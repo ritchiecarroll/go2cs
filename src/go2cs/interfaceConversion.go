@@ -476,8 +476,27 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 				key := implementRecordKey(pkg.Name(),
 					getCoreSanitizedIdentifier(named.Obj().Name()), recordKeyInterfaceName, ifacePkgName)
 
+				// A CLOSED instance of a production GENERIC type (client-go's `&typedResourceEventHandler[*v1.Pod]{}`
+				// in tools/cache's internal test, `&delayingType[any]{}` in util/workqueue's) is carried by the
+				// production record of the OPEN pair, `GoImplement(typeof(typedResourceEventHandler<,>), …)`, which
+				// importedPointerImplements does not hold. Missing it, the test recorded the closed instance again;
+				// go2cs-gen gave that record a CLOSED non-generic adapter, while this cast trails the type arguments
+				// for a generic one (CS0308). The open set's key drops the interface's type arguments, as the record
+				// does (importedOpenPointerImplements).
+				openKey := ""
+
+				if named.TypeArgs().Len() > 0 {
+					openKey = implementRecordKey(pkg.Name(), getCoreSanitizedIdentifier(named.Obj().Name()),
+						stripAdapterInterfaceTypeArgs(recordKeyInterfaceName), ifacePkgName)
+				}
+
 				packageLock.Lock()
 				productionPointerImplemented = importedPointerImplements.Contains(key) && !implementRecordKeyNamesAnotherPackage(pkg, interfaceType, key)
+
+				if !productionPointerImplemented && openKey != "" {
+					productionPointerImplemented = importedOpenPointerImplements.Contains(openKey) && !implementRecordKeyNamesAnotherPackage(pkg, interfaceType, openKey)
+				}
+
 				packageLock.Unlock()
 			}
 		}

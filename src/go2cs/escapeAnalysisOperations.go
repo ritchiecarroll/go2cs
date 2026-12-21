@@ -869,7 +869,9 @@ func (v *Visitor) paramAddressTakenNeedsBox(obj types.Object, body ast.Node) boo
 		return false
 	}
 
-	return v.objectAddressTaken(obj, body, isInherentlyHeapAllocatedType(obj.Type()))
+	// A type parameter's array is the exception: an element address points into the parameter's own storage, as it
+	// does for a concrete array, so every address form boxes it (see isTypeParamArray).
+	return v.objectAddressTaken(obj, body, isInherentlyHeapAllocatedType(obj.Type()) && !isTypeParamArray(obj.Type()))
 }
 
 // objectAddressTaken reports whether the storage of obj has its address taken anywhere in body
@@ -1541,7 +1543,7 @@ func storageChainRootsAtIdent(expr ast.Expr, identObj types.Object, info *types.
 				return false
 			}
 
-			if _, isArray := containerType.Underlying().(*types.Array); !isArray {
+			if _, isArray := arrayCore(containerType); !isArray {
 				return false
 			}
 
@@ -2206,7 +2208,32 @@ func (v *Visitor) identHasHeapBox(obj types.Object, identType types.Type) bool {
 	// when its address is genuinely needed: `&ident` taken, captured by-box in a closure, OR a
 	// capture-mode pointer-receiver method is called on it (`frontier.Push(…)` with Push on
 	// `*orderEventList`), which needs the ж overload's receiver box (CS1929 without it).
-	return v.isLambdaBoxRefVar(obj) || v.identAddressTaken(obj) || v.isCaptureModeBoxIdent(obj)
+	return v.isLambdaBoxRefVar(obj) || v.identAddressTaken(obj) || v.isCaptureModeBoxIdent(obj) ||
+		v.typeParamArrayElementAddressTaken(obj, identType)
+}
+
+// typeParamArrayElementAddressTaken reports whether obj is a type parameter's array (isTypeParamArray) whose element,
+// or a field chain under one, has its address taken anywhere in the declaration that declares it: `&a[0]`,
+// `&a[i].base.inner`. coreArrayElementBox spells that address through the box `Ꮡa`, so this is the reason the
+// declaration must create the box; without it the address named a box nothing declared (CS0103). Memoized beside
+// identAddressTaken, on the same per-object reasoning.
+func (v *Visitor) typeParamArrayElementAddressTaken(obj types.Object, identType types.Type) bool {
+	if !isTypeParamArray(identType) {
+		return false
+	}
+
+	if taken, found := v.typeParamArrayAddressCache[obj]; found {
+		return taken
+	}
+
+	taken := v.objectAddressTaken(obj, v.addressTakenScope(obj), false)
+
+	if v.typeParamArrayAddressCache == nil {
+		v.typeParamArrayAddressCache = make(map[types.Object]bool)
+	}
+
+	v.typeParamArrayAddressCache[obj] = taken
+	return taken
 }
 
 // identAddressTaken reports whether the bare form `&ident` occurs for obj anywhere in the current

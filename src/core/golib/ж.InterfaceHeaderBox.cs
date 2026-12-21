@@ -51,7 +51,8 @@ namespace go;
 /// for P's nil, so <c>unpackEFace(P(p)).data == unsafe.Pointer(p)</c> as in Go (COORD 2026-12-08). Every other dynamic
 /// type reads a pointer to a fresh box holding a copy of the value. That box is new on each read, so such a Data word has no stable identity, where Go's
 /// is stable per interface value. A map, chan, func or one-pointer struct, a DIRECT interface type in Go, reads this
-/// way too: its Go word is the value itself, which golib's reference types cannot be an unsafe.Pointer to.</item>
+/// way too: its Go word is the value itself, which golib's reference types cannot be an unsafe.Pointer to. The word of
+/// a map, chan or func still has the one NUMBER Go's has (<see cref="InterfaceWordCopy"/>).</item>
 /// </list>
 /// <para>
 /// WRITES commit through <see cref="OnHeaderStore"/>: a WHOLE store, <c>*(*eface)(unsafe.Pointer(&amp;i)) = h</c>,
@@ -60,8 +61,10 @@ namespace go;
 /// class of a named pointer type, whose nil is that type's canonical nil instance; otherwise a copy of
 /// the value Data's box holds. A Data word that carries no box, the number reflect hands out (<c>Value.UnsafePointer</c>),
 /// names the box that number resolves to, as reflect.NewAt resolves it, so the header and reflect are one pointer family
-/// (COORD 2026-12-07). A word this runtime did not mint, a Data whose value is not of the Type, and a value that
-/// does not implement a non-empty source interface are refused by name. A FIELD store through a reinterpreted local
+/// (COORD 2026-12-07). A Data word that points at a struct, under a pointer to the type of the node at the struct's
+/// offset 0 (its first field), names that node, as reflect.NewAt resolves it (COORD 2026-12-18). A word this runtime
+/// did not mint, a Data whose value is not of the Type, and a value that does not implement a non-empty source
+/// interface are refused by name. A FIELD store through a reinterpreted local
 /// (<c>e.rtype = r</c>, upstream reflect2's packEFace) writes the materialized copy: the box refuses by name on its next
 /// access (the header family's L1), and the write is lost when the box is never touched again. Write the header whole.
 /// </para>
@@ -82,9 +85,9 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
     /// <summary>Whether <typeparamref name="T"/> and <typeparamref name="TDst"/> are an interface and its header.</summary>
     internal static readonly bool Applies;
 
-    [DynamicDependency("FromBoxObject", "go.unsafe_package.Pointer", "go.unsafe")]
+    [DynamicDependency("FromInterfaceWord", "go.unsafe_package.Pointer", "go.unsafe")]
     [UnconditionalSuppressMessage("Trimming", "IL2075",
-        Justification = "The word type is unsafe.Pointer, whose FromBoxObject the DynamicDependency on this constructor keeps.")]
+        Justification = "The word type is unsafe.Pointer, whose FromInterfaceWord the DynamicDependency on this constructor keeps.")]
     [UnconditionalSuppressMessage("Trimming", "IL2090",
         Justification = "The header struct is referenced by the converted code that reinterprets to it.")]
     static InterfaceHeaderBox()
@@ -126,7 +129,7 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
             }
         }
 
-        MethodInfo? fromBox = words[0].FieldType.GetMethod("FromBoxObject", BindingFlags.Public | BindingFlags.Static, [typeof(object)]);
+        MethodInfo? fromBox = words[0].FieldType.GetMethod("FromInterfaceWord", BindingFlags.Public | BindingFlags.Static, [typeof(object)]);
 
         if (fromBox is null || !words[0].FieldType.IsAssignableFrom(fromBox.ReturnType))
             return;
@@ -235,7 +238,8 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
         if (isPointer)
         {
             // A Go pointer's Data is the pointer: the box itself, or that type's nil pointer.
-            if (carried is null)
+            // A nil word is nil whatever it carries: the nil word of a map or of a one-pointer struct carries that value's box.
+            if (carried is null || IsNilWord(dataWord))
             {
                 if (!IsNilWord(dataWord))
                     throw Refusal("its Data word names no box");
@@ -256,6 +260,16 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
                 // A pointee the managed model cannot alias still refuses below.
                 value = viewed;
             }
+            else if (dataWord is ж<uintptr> word && pointeeType is not null &&
+                     GoReflect.ResolveNewAtSource(carried, word.Value.Value, pointeeType) is { } node && pointerType.IsInstanceOfType(node))
+            {
+                // Go's Data names an ADDRESS, and the Type says what is there: a struct's address under a pointer to the type
+                // of the node at its offset 0, its first field (through first fields and first elements), is that node.
+                // reflect2's UnsafeStructField.Get packs `&o.inner` under `*int` (Go's FieldByIndex([0, 0]) answers Index
+                // [0]), which Go reads as &o.inner.N. reflect.NewAt resolves the same word to the same node, its first step,
+                // so the header and reflect stay one pointer family (COORD 2026-12-18, the reflect2 (i) seat).
+                value = node;
+            }
             else
             {
                 throw Refusal($"its Data word is a {carried.GetType().Name} where the Type names {dynamic.Name}");
@@ -265,12 +279,40 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
             if (wrapNamedPointer is not null)
                 value = value is INilPointer { IsNilPointer: true } ? GoReflect.CanonicalNilPointer(dynamic) : wrapNamedPointer.Invoke([value]);
         }
+        else if (InterfaceHeaders.IsUnsafePointer(dynamic))
+        {
+            // unsafe.Pointer is one pointer word, so its Data word is the value.
+            if (IsNilWord(dataWord))
+                System.Runtime.CompilerServices.RuntimeHelpers.RunModuleConstructor(dynamic.Module.ModuleHandle);
+
+            value = IsNilWord(dataWord) ? TypedNilOfExtensions.UnsafePointerNil : dataWord;
+        }
+        else if (GoReflect.TryUnsafePointerWrapper(dynamic, out ConstructorInfo? wrapUnsafePointer))
+        {
+            value = wrapUnsafePointer.Invoke([IsNilWord(dataWord) ? null : dataWord]);
+        }
+        else if (IsNilWord(dataWord) && typeof(Delegate).IsAssignableFrom(dynamic))
+        {
+            // A nil func's Data word is nil and carries no box. Its type is all there is to it.
+            value = GoReflect.CanonicalNilFunc(dynamic);
+        }
+        else if (IsNilWord(dataWord) && InterfaceHeaders.OneWordZeroOf(descriptor) is { } zero)
+        {
+            // So is the nil word of any other type that is one pointer word: a map, a chan, a one-pointer array or struct.
+            value = zero;
+        }
         else
         {
-            if (carried is not IGoReflectPointer pointee)
-                throw Refusal("its Data word names no value");
+            // A word loaded from a map, chan or func variable equals the Data word, whose box holds a copy, but carries the
+            // value itself, or for a func only the number (unsafe.Pointer.OfFunc).
+            if (carried is IGoReflectPointer pointee)
+                value = pointee.ReadReflectSlot();
+            else
+                value = InterfaceHeaders.OneWordValueOf(carried, (dataWord as ж<uintptr>)?.Value.Value ?? 0) ?? throw Refusal("its Data word names no value");
 
-            value = pointee.ReadReflectSlot();
+            // Go reads the word as the Type: one map, chan or func under another type of the same underlying type.
+            if (value is not null && !dynamic.IsInstanceOfType(value))
+                value = InterfaceHeaders.OneWordValueAs(value, dynamic) ?? value;
 
             if (value is not null && !dynamic.IsInstanceOfType(value))
                 throw Refusal($"its Data word holds a {value.GetType().Name} where the Type names {dynamic.Name}");

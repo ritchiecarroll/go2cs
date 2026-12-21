@@ -275,6 +275,7 @@ func main() {
 	testOracleGOARCHCmd := commandLine.String("test-oracle-goarch", "", clihelp.Summary("test-oracle-goarch"))
 	testConfigCmd := commandLine.String("test-config", "Release", clihelp.Summary("test-config"))
 	testTieredCmd := commandLine.Bool("test-tiered", false, clihelp.Summary("test-tiered"))
+	testOptimizeCmd := commandLine.String("test-optimize", "", clihelp.Summary("test-optimize"))
 	testBuildMaxCPUCmd := commandLine.Int("test-build-maxcpu", 0, clihelp.Summary("test-build-maxcpu"))
 	testPublishBinlogCmd := commandLine.Bool("test-publish-binlog", false, clihelp.Summary("test-publish-binlog"))
 	testModuleDisclosuresCmd := commandLine.String("module-disclosures", "", clihelp.Summary("module-disclosures"))
@@ -716,6 +717,14 @@ func main() {
 				}
 			}
 		}
+
+		testOptimize, err := parseTestOptimizeList(*testOptimizeCmd)
+
+		if err != nil {
+			log.Fatalf("Invalid -test-optimize %q: %v\n", *testOptimizeCmd, err)
+		}
+
+		options.testOptimize = testOptimize
 	}
 
 	// Load custom .csproj template if specified
@@ -1041,6 +1050,13 @@ func main() {
 		}
 	}
 
+	// A -test-optimize entry that no -tests conversion of this run reached did nothing: name it, since a mistyped import
+	// path is otherwise silent.
+	for _, importPath := range unreachedTestOptimizeEntries(options) {
+		log.Printf("WARNING: -test-optimize names %s, and no -tests conversion in this run reached that package; "+
+			"its entry did nothing\n", importPath)
+	}
+
 	// The converter never exits 0 after emitting raw Go text. A dynamic type no lift resolved is written as its
 	// Go signature, which cannot compile; the record of those sites is process-global and never reset per
 	// package, so this one check, after whichever driver ran (single package, -tests, -stdlib, -recurse,
@@ -1048,6 +1064,13 @@ func main() {
 	// keeps its own earlier return of the same error (conversionDriver.go), which fails before its build step.
 	// An anonymous interface whose lift could not be chosen between two (GO2CS2020) is written as raw Go text too;
 	// checked first, so the summary names the lifts rather than only the raw text they leave behind.
+	//
+	// Ahead of both, a type go/types could not resolve, written as its `invalid type` placeholder (invalidTypeGate.go):
+	// an import that did not load is a cause, and the gates below would only show its effects.
+	if err := invalidTypeError(); err != nil {
+		log.Fatalf("%v\n", err)
+	}
+
 	if err := ambiguousImportedLiftError(); err != nil {
 		log.Fatalf("%v\n", err)
 	}

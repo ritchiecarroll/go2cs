@@ -342,6 +342,42 @@ namespace go;
         return unchecked((nuint)(IdentityBand | ((id >> 15 & 0x3FFF) << 48) | ((id & 0x7FFF) << 32)));
     }
 
+    /// <summary>
+    /// The number of the one machine word a Go map or channel value is, the pointer to its storage: 0 for nil, else the
+    /// identity token of the map's store or the channel's core, whatever box or named wrapper <paramref name="value"/> is
+    /// held in. Null for any other value.
+    /// </summary>
+    /// <remarks>
+    /// ONE definition, because a Go program may compare any two of them: reflect's <c>Pointer</c> and
+    /// <c>UnsafePointer</c>, the word loaded from a map variable (<c>*(*unsafe.Pointer)(unsafe.Pointer(&amp;m))</c>) and the
+    /// Data word of an interface holding the map are one number in Go.
+    /// </remarks>
+    public static nuint? MapOrChanNumber(object? value)
+    {
+        if (value is not (IMap or IChannel))
+            return null;
+
+        if (GoReflect.IsNilGoValue(value))
+            return 0;
+
+        // A named map or channel type's value is a generated wrapper that holds golib's own.
+        object held = GoReflect.TryUnwrapWrapperValue(value, out object? underlying) && underlying is IMap or IChannel ? underlying : value;
+
+        return held is IChannel channel ? channel.PointerOrderToken : IdentityToken((held as IGoReflectMapFirstEntry)?.ReflectStore ?? held);
+    }
+
+    /// <summary>
+    /// The number of the machine word of any Go value that is ONE word and no pointer: a map's or channel's
+    /// (<see cref="MapOrChanNumber"/>), or a func's cookie. Null for any other value. The word loaded from a variable
+    /// (<c>unsafe.Pointer.OfWordValue</c>) and an interface's Data word both ask it, so the two are one number, as in Go.
+    /// </summary>
+    public static nuint? OneWordNumber(object? value) => value is Delegate fn ? GoFuncCookie.Of(fn) : MapOrChanNumber(value);
+
+    // Whether number is the word of the map or channel that source, a box over one, holds: the number an interface's Data
+    // word carries beside its box (unsafe.Pointer.FromInterfaceWord), which names that box at offset 0.
+    internal static bool IsHeldWord(object? source, nuint number) =>
+        IsIdentityToken(number) && source is IGoReflectPointer box && MapOrChanNumber(box.ReadReflectSlot()) == number;
+
     // The next id of the ONE id space identity tokens and ж tokens share: 29 bits, never 0.
     internal static ulong NextIdentity()
     {
@@ -496,23 +532,39 @@ namespace go;
         return Resolve(allocationBase);
     }
 
-    // Stores registrant under key and reports whether it ADDED the key, so a caller counts only a new entry.
-    // An existing entry is replaced by compare, and a key removed meanwhile is added, never lost.
-    private static bool Store(nuint key, WeakReference<object> registrant)
+    // Stores registrant under key, keeping beside it (KeepDisplaced) the registrant it REPLACES where `keeps` says that
+    // one still answers here; reports whether it ADDED the key. The replace compares against the entry that was kept,
+    // so a registrant another thread stored after this one looked is kept too, or the swap fails and the loop takes it:
+    // reading the entry, keeping it and then replacing whatever the table held by then lost a live pinned box from both
+    // the table and the list whenever two threads registered one address at once. Keeping an entry twice is harmless:
+    // a full list keeps one per box (Registrants.Compact).
+    private static bool StoreKeeping(nuint key, WeakReference<object> registrant, object box, Func<object, nuint, object, bool> keeps)
     {
         while (true)
         {
-            if (s_table.TryGetValue(key, out WeakReference<object>? current))
+            if (!s_table.TryGetValue(key, out WeakReference<object>? current))
             {
-                if (s_table.TryUpdate(key, registrant, current))
-                    return false;
+                if (s_table.TryAdd(key, registrant))
+                    return true;
+
+                continue;
             }
-            else if (s_table.TryAdd(key, registrant))
-            {
-                return true;
-            }
+
+            if (current.TryGetTarget(out object? held) && !ReferenceEquals(held, box) && keeps(held, key, box))
+                KeepDisplaced(key, current, held.GetType());
+
+            if (s_table.TryUpdate(key, registrant, current))
+                return false;
         }
     }
+
+    // RegisterPinned keeps an earlier registrant that is still pinned at the address; Register keeps one of another box
+    // type that still answers for the number (G2: a container and its first element share it).
+    private static readonly Func<object, nuint, object, bool> s_keepsPinned = static (held, key, _) =>
+        held is INilPointer pinned && pinned.IsPinnedAt(key);
+
+    private static readonly Func<object, nuint, object, bool> s_keepsAnotherType = static (held, key, box) =>
+        held.GetType() != box.GetType() && answersFor(held, key);
 
     public static void Register(nuint token, object box)
     {
@@ -537,14 +589,13 @@ namespace go;
             // were written into that copy and lost. A registrant of ANOTHER box type that still answers here is kept
             // beside the latest, as RegisterPinned keeps one (KeepDisplaced), and ResolveWhere asks it. A re-mint of
             // the same box type (a fresh FieldRefBox per call) still overwrites, which bounds the list by box types.
-            if (remembered.GetType() != box.GetType() && answersFor(remembered, token))
-                KeepDisplaced(token, existing);
         }
 
         // Count BEFORE the key is visible, and uncount an overwrite after: the count never reads below the
-        // table, so the `== 0` fast paths cannot skip a key this thread has just stored.
+        // table, so the `== 0` fast paths cannot skip a key this thread has just stored. The store keeps a registrant
+        // of another box type that still answers here (StoreKeeping), whichever one it replaces.
         int count = Interlocked.Increment(ref s_count);
-        bool added = Store(token, new WeakReference<object>(box));
+        bool added = StoreKeeping(token, new WeakReference<object>(box), box, s_keepsAnotherType);
 
         // An element token over a managed backing array remembers that backing, so a number stepped from it by the
         // element's Go size resolves to the sibling element (C45-INTERIOR-REACH (a), ж.ElementStorage.cs).
@@ -618,17 +669,14 @@ namespace go;
         {
             if (ReferenceEquals(remembered, box))
                 return;
-
-            // The entry is about to name the LATEST registrant. One that is alive and still pinned here is kept beside
-            // it (KeepDisplaced), or its number would stop resolving the moment this later registrant died.
-            if (remembered is INilPointer pinned && pinned.IsPinnedAt(address))
-                KeepDisplaced(address, existing);
         }
 
-        // Counted before the key is visible; only a new key keeps the count (as in Register).
+        // Counted before the key is visible; only a new key keeps the count (as in Register). The entry is about to
+        // name the LATEST registrant: the one it replaces, if alive and still pinned here, is kept beside it
+        // (StoreKeeping), or its number would stop resolving the moment this later registrant died.
         int count = Interlocked.Increment(ref s_count);
 
-        if (!Store(address, new WeakReference<object>(box)))
+        if (!StoreKeeping(address, new WeakReference<object>(box), box, s_keepsPinned))
         {
             Interlocked.Decrement(ref s_count);
             return;
@@ -813,23 +861,65 @@ namespace go;
         internal int Count;
         internal int PrunedAtCollection = -1;
 
+        // The one box type every entry has, or null once two types were kept (or the list is empty). Set at each append,
+        // recomputed from the live entries at each Prune and Compact; Promote's removal leaves it, since a removal never
+        // adds a type. ResolveWhere reads it: a list of the latest registrant's own type has nothing else to offer.
+        internal Type? OnlyType;
+
+        internal void Kept(Type type) =>
+            OnlyType = Count == 0 || OnlyType == type ? type : null;
+
         // Drops the registrants whose box is dead. Under the list's lock.
         internal void Prune()
         {
             int kept = 0;
+            Type? only = null;
+            bool mixed = false;
 
             for (int i = 0; i < Count; i++)
             {
-                if (Items[i].TryGetTarget(out _))
+                if (Items[i].TryGetTarget(out object? box))
+                {
                     Items[kept++] = Items[i];
+                    mixed |= only is not null && only != box.GetType();
+                    only ??= box.GetType();
+                }
             }
 
             Array.Clear(Items, kept, Count - kept);
             Count = kept;
+            OnlyType = mixed ? null : only;
+        }
+
+        // Drops the dead and all but the newest entry of each BOX. A number whose latest registrant alternates between a
+        // container and its first element mints a new weak reference to the same live box at each turn, which would grow
+        // the list by one per turn with nothing for Prune to drop. Under the list's lock.
+        internal void Compact()
+        {
+            System.Collections.Generic.HashSet<object> seen = new(System.Collections.Generic.ReferenceEqualityComparer.Instance);
+            int kept = Items.Length;
+            Type? only = null;
+            bool mixed = false;
+
+            for (int i = Count - 1; i >= 0; i--)
+            {
+                if (Items[i].TryGetTarget(out object? box) && seen.Add(box))
+                {
+                    Items[--kept] = Items[i];
+                    mixed |= only is not null && only != box.GetType();
+                    only ??= box.GetType();
+                }
+            }
+
+            int live = Items.Length - kept;
+            Array.Copy(Items, kept, Items, 0, live);
+            Array.Clear(Items, live, Items.Length - live);
+            Count = live;
+            OnlyType = mixed ? null : only;
         }
     }
 
-    private static void KeepDisplaced(nuint address, WeakReference<object> registrant)
+    private static void KeepDisplaced(nuint address, WeakReference<object> registrant, Type type)
     {
         while (true)
         {
@@ -842,13 +932,13 @@ namespace go;
                     Interlocked.Increment(ref s_displacedCount);
             }
 
-            if (KeepIn(list, address, registrant))
+            if (KeepIn(list, address, registrant, type))
                 return;
         }
     }
 
     // False when the list was emptied and removed before its lock was taken: the caller takes the address's list again.
-    private static bool KeepIn(Registrants list, nuint address, WeakReference<object> registrant)
+    private static bool KeepIn(Registrants list, nuint address, WeakReference<object> registrant, Type type)
     {
         lock (list)
         {
@@ -863,21 +953,18 @@ namespace go;
                 list.PrunedAtCollection = collections;
             }
 
-            // Kept once per BOX, not per weak reference: a number whose latest registrant alternates between a
-            // container and its first element mints a new weak reference to the same live box at each turn, and a
-            // list keyed on the reference would grow by one per turn with nothing for Prune to drop.
-            registrant.TryGetTarget(out object? keeping);
-
-            for (int i = 0; i < list.Count; i++)
+            // Only a full list is compacted, and it doubles unless that freed half of it: the walk is paid for by the
+            // appends since the last one. Looking for the box at every append made the k-th pin of one address cost k
+            // (gorilla/websocket's maskBytes pins &b[0] once per word).
+            if (list.Count == list.Items.Length)
             {
-                if (ReferenceEquals(list.Items[i], registrant) ||
-                    keeping is not null && list.Items[i].TryGetTarget(out object? kept) && ReferenceEquals(kept, keeping))
-                    return true;
+                list.Compact();
+
+                if (list.Count > list.Items.Length / 2)
+                    Array.Resize(ref list.Items, list.Items.Length * 2);
             }
 
-            if (list.Count == list.Items.Length)
-                Array.Resize(ref list.Items, list.Count * 2);
-
+            list.Kept(type);
             list.Items[list.Count++] = registrant;
             return true;
         }
@@ -901,8 +988,10 @@ namespace go;
     /// <see cref="ResolveWhere(nuint, Func{object, object?})"/> for a caller that already holds <see cref="Resolve"/>'s
     /// answer for <paramref name="number"/> as <paramref name="latest"/>, so the number is not resolved twice (a
     /// resolve evicts a dead entry, and the number conversion's census counts what one resolve saw).
+    /// <paramref name="acceptByTypeAlone"/> says <paramref name="accept"/>'s answer depends on nothing but the box's
+    /// type (a type test), so a registrant of a type it has already refused need not be offered.
     /// </summary>
-    internal static object? ResolveWhere(nuint number, object? latest, Func<object, object?> accept)
+    internal static object? ResolveWhere(nuint number, object? latest, Func<object, object?> accept, bool acceptByTypeAlone = false)
     {
 
         if (latest is not null && accept(latest) is { } taken)
@@ -916,6 +1005,16 @@ namespace go;
 
         lock (list)
         {
+            // Nothing to offer, for an accept that answers by the box's type alone, when every kept registrant is of
+            // the latest's own box type: accept refused the latest, so it refuses each of them. This is the steady
+            // state of a loop that takes one address again and again (gorilla/websocket's maskBytes converts &b[0] to
+            // a number once per word, and each number back to a pointer): the list then holds every box pinned there
+            // since the last collection, and walking it at each read made a frame's cost grow with the frames before
+            // it. An accept that tells boxes of one type apart (by identity, or by the storage each reaches) is offered
+            // every live registrant, as before.
+            if (acceptByTypeAlone && latest is not null && list.OnlyType == latest.GetType())
+                return null;
+
             for (int i = list.Count - 1; i >= 0; i--)
             {
                 if (list.Items[i].TryGetTarget(out object? box) && !ReferenceEquals(box, latest) && answersFor(box, number))
@@ -953,8 +1052,9 @@ namespace go;
                 // this registrant stays kept beside it.
                 if (s_table.TryUpdate(address, candidate, failed))
                 {
-                    list.Items[i] = list.Items[--list.Count];
-                    list.Items[list.Count] = null!;
+                    // Removed in place, so the rest keep their order: newest last, as ResolveWhere offers them.
+                    Array.Copy(list.Items, i + 1, list.Items, i, list.Count - i - 1);
+                    list.Items[--list.Count] = null!;
                 }
 
                 return box;
@@ -980,8 +1080,7 @@ namespace go;
         return box switch
         {
             INilPointer p => p.PointerOrderToken,
-            IChannel c => c.PointerOrderToken,
-            _ => IdentityToken(box)
+            _ => MapOrChanNumber(box) ?? IdentityToken(box)
         };
     }
 

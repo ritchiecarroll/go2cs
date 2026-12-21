@@ -51,6 +51,39 @@ null-forgiving operator says nothing there. `default(T)!` stays where the type m
      14 D1 literals; guards NilCompareShapes (behavioral, Output compared with Go) and
      TestNilCompareRendersNilForInterfaceAndFuncOperands. -->
 
+## A nil converted to a func-type literal is that delegate's typed nil
+
+`(func(int) int)(nil)` renders `(Func<nint, nint>)(default)`, a cast of `default` to the delegate. It renders the
+same way inside a generic body, where the func's parameter is a type parameter, and in the unparenthesized
+spelling the compiler accepts and gofmt rewrites:
+
+<!-- source: src/tests/Behavioral/FuncTypeNilConversion/FuncTypeNilConversion.go:86, 123-124 -->
+```go
+	d1 := func(int) int(nil)
+…
+func genericNil[T any]() func(T) T {
+	f := (func(T) T)(nil)
+```
+<!-- source: src/tests/Behavioral/FuncTypeNilConversion/FuncTypeNilConversion.cs.target:46, 83-84 -->
+```csharp
+    var d1 = (Func<nint, nint>)(default);
+…
+internal static Func<T, T> genericNil<T>() {
+    var f = (Func<T, T>)(default);
+```
+
+A func-type literal is not a callee `isTypeConversion` classifies, so the conversion would otherwise take the
+call path. That path reads the target's parameters as the call's: it cast the nil to a type-parameter parameter,
+`(Func<T, T>)((T)(default))` (CS0030). The unparenthesized spelling put the type bare in front of the argument
+list, `Func<nint, nint>(default)`, which invokes a type (CS1955). A non-nil operand through the unparenthesized
+spelling, `func(int) int(f)`, takes the parenthesized spelling's cast too.
+
+Guarded by: `FuncTypeNilConversion` (behavioral, Output compared with Go; its A arms cover the variadic targets).
+
+<!-- C1, 2026-12-18: converter convCallExpr.go (funcTypeNilConversion, and the parenthesized func-type callee);
+     guard FuncTypeNilConversion's D arms (behavioral, Output compared with Go). reflect and internal/poll, the
+     two converted packages holding the shape, convert byte-identically. -->
+
 ## A slice, map or channel compared with `nil` reads `nil` too
 
 An untyped `nil` compared with a slice, a map or a channel (named or not, directional or not, on either side)
@@ -625,9 +658,9 @@ A name whose declaration has a different head starts a new run, so the merge nev
 a package-level `StaticBox` pair) stands alone, and a name declared over several lines, such as a lifted
 anonymous struct or a func literal with a body, is left as written. The merge reads only the text the spec itself
 wrote: the post-pass first checks that the output ahead of the spec is unchanged, and declines otherwise.
-<!-- The merge: src/go2cs/visitValueSpec.go:2072
+<!-- The merge: src/go2cs/visitValueSpec.go:2087
      `func (v *Visitor) mergeMultiNameDeclarations(guard string, starts []int, names []string, commentAt int) {`;
-     the line it accepts: src/go2cs/visitValueSpec.go:2018
+     the line it accepts: src/go2cs/visitValueSpec.go:2033
      `func parseMultiNameDeclaration(segment, indent, name string, commentAt int) multiNameDeclaration {`.
      Guard: src/tests/Behavioral/MultiNameVarSpec (Tour visual-parity item 2). -->
 

@@ -1,0 +1,2 @@
+#module	package	test	evidence
+k8s.io/client-go	k8s.io/client-go/transport	TestCacheLeak	2026-12-20 G, linux/amd64 at v0.37.0: 7 TLS-cache tests fail as built and the whole package passes optimized

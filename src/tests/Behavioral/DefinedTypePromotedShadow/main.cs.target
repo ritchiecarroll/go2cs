@@ -30,6 +30,8 @@ internal static partial void main() {
 
     set(Ꮡd, 1);
     fmt.Println(count(Ꮡd), d.bits.Clone());
+
+    elemShape();
 }
 
 } // end main_package

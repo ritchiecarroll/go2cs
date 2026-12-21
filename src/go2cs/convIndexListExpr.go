@@ -15,9 +15,17 @@ import (
 )
 
 func (v *Visitor) convIndexListExpr(indexListExpr *ast.IndexListExpr) string {
+	// A generic func instantiation used as a value lifts its written type arguments' anonymous structs.
+	v.liftUncalledInstantiationAnonStructs(indexListExpr.X, indexListExpr.Indices)
+
 	// A type argument taking a constraint proxy renders through the resolved type (see proxiedTypeInstantiation).
 	if render, ok := v.proxiedTypeInstantiation(indexListExpr); ok {
 		return render
+	}
+
+	// A generic function instantiated as a VALUE under the non-self constraint proxy (see convIndexExpr).
+	if wrapper, ok := v.constrainedFuncValueInstantiation(indexListExpr, indexListExpr.X); ok {
+		return wrapper
 	}
 
 	callExprContext := DefaultCallExprContext()
