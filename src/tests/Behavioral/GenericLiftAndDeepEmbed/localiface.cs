@@ -23,12 +23,12 @@ internal static partial (bool, T) localIface<T>(T v) {
     return (isNil, g.Get());
 }
 
-internal partial interface localIfaceSecond_setter<V> /*dyn*/ {
+internal partial interface localIfaceSecond_setter<K, V> /*dyn*/ {
     void Set(V _);
 }
 
 internal static partial V localIfaceSecond<K, V>(K k, V v) {
-    localIfaceSecond_setter<V> s = new gvalжlocalIfaceSecond_setter<V>(Ꮡ(new gval<V>()));
+    localIfaceSecond_setter<K, V> s = new gvalжlocalIfaceSecond_setter<K, V>(Ꮡ(new gval<V>()));
     s.Set(v);
     return s._<ж<gval<V>>>().Get();
 }

@@ -27,8 +27,6 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoDynamicTypeLift("676f3263732f4c6f63616c5479706546756c6c54797065417267732e696572", "names_ier")]
-[assembly: GoDynamicTypeLift("696e746572666163657b6d28297d", "names_ier")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -67,13 +65,13 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoLocalName("ier")] internal partial interface names_ier {}
-    [GoLocalName("plain")] internal partial struct mk_plain {}
+    [GoLocalName("ier")] internal partial interface names_ier<K, V> {}
+    [GoLocalName("plain")] internal partial struct mk_plain<T> {}
     [GoLocalName("both")] [GoValueClone("k", "v")] internal partial struct names_both<K, V> {}
-    [GoLocalName("none")] internal partial struct names_none {}
-    [GoLocalName("onlyV")] [GoValueClone("v")] internal partial struct names_onlyV<V> {}
-    [GoLocalName("vs")] internal partial struct names_vs<V> {}
-    [GoLocalName("plain")] internal partial struct probe_plain {}
+    [GoLocalName("none")] internal partial struct names_none<K, V> {}
+    [GoLocalName("onlyV")] [GoValueClone("v")] internal partial struct names_onlyV<K, V> {}
+    [GoLocalName("vs")] internal partial struct names_vs<K, V> {}
+    [GoLocalName("plain")] internal partial struct probe_plain<T> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

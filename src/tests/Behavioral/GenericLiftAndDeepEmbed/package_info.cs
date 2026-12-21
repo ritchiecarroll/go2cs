@@ -39,7 +39,7 @@ using static go.main_package;
 
 // <InterfaceImplementations>
 [assembly: GoImplement(typeof(gval<>), typeof(localEmbeds_both<>), Pointer = true)]
-[assembly: GoImplement(typeof(gval<>), typeof(localIfaceSecond_setter<>), Pointer = true)]
+[assembly: GoImplement(typeof(gval<>), typeof(localIfaceSecond_setter<,>), Pointer = true, TargetArguments = new[] { 1 })]
 [assembly: GoImplement(typeof(gval<>), typeof(localIface_getter<>))]
 [assembly: GoImplement(typeof(localWrapped_tagged<>), typeof(fmt_package.Stringer))]
 [assembly: GoImplement(typeof(localWrapped_wrap<>), typeof(localWrapped_getter<>))]
@@ -81,7 +81,7 @@ public static partial class main_package
     [GoLocalName("both")] internal partial interface localEmbeds_both<T> {}
     [GoLocalName("getter")] internal partial interface localEmbeds_getter<T> {}
     [GoLocalName("setter")] internal partial interface localEmbeds_setter<T> {}
-    [GoLocalName("setter")] internal partial interface localIfaceSecond_setter<V> {}
+    [GoLocalName("setter")] internal partial interface localIfaceSecond_setter<K, V> {}
     [GoLocalName("getter")] internal partial interface localIface_getter<T> {}
     [GoLocalName("getter")] internal partial interface localWrapped_getter<T> {}
     internal partial interface peeker<T> {}
@@ -92,12 +92,12 @@ public static partial class main_package
     [GoLocalName("outer")] [GoValueClone("@in")] internal partial struct fieldThroughLocal_outer<K> {}
     [GoValueClone("v")] internal partial struct gval<T> {}
     internal partial struct label {}
-    [GoLocalName("ap")] internal partial struct localKinds_ap<V> {}
-    [GoLocalName("arr")] internal partial struct localKinds_arr<V> {}
-    [GoLocalName("ch")] internal partial struct localKinds_ch<V> {}
-    [GoLocalName("nest")] internal partial struct localKinds_nest<V> {}
+    [GoLocalName("ap")] internal partial struct localKinds_ap<K, V> {}
+    [GoLocalName("arr")] internal partial struct localKinds_arr<K, V> {}
+    [GoLocalName("ch")] internal partial struct localKinds_ch<K, V> {}
+    [GoLocalName("nest")] internal partial struct localKinds_nest<K, V> {}
     [GoLocalName("ks")] internal partial struct localOneOfTwo_ks<K, V> {}
-    [GoLocalName("vs")] internal partial struct localOneOfTwo_vs<V> {}
+    [GoLocalName("vs")] internal partial struct localOneOfTwo_vs<K, V> {}
     [GoLocalName("tagged")] [GoValueClone("v")] internal partial struct localWrapped_tagged<T> {}
     [GoLocalName("wrap")] [GoValueClone("gval")] internal partial struct localWrapped_wrap<T> {}
     [GoLocalName("ts")] internal partial struct size_ts<T> {}

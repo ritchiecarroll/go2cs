@@ -6,11 +6,11 @@ using sort = sort_package;
 
 partial class main_package {
 
-internal partial struct names_none /*dyn*/ {
+internal partial struct names_none<K, V> /*dyn*/ {
     internal nint n;
 }
 
-internal partial struct names_onlyV<V> /*dyn*/ {
+internal partial struct names_onlyV<K, V> /*dyn*/ {
     internal V v;
 }
 
@@ -19,16 +19,16 @@ internal partial struct names_both<K, V> /*dyn*/ {
     internal V v;
 }
 
-internal partial struct names_vs<V> /*[]V*/;
+internal partial struct names_vs<K, V> /*[]V*/;
 
-[GoLocalName("fn")] internal delegate nint names_fn(nint _);
+[GoLocalName("fn")] internal delegate nint names_fn<K, V>(nint _);
 
-internal partial interface names_ier /*dyn*/ {
+internal partial interface names_ier<K, V> /*dyn*/ {
     void m();
 }
 
 internal static slice<any> names<K, V>(K k, V v) {
-    return [new names_none(1), new names_onlyV<V>(v.ΔCopy()), new names_both<K, V>(k.ΔCopy(), v.ΔCopy()), new names_vs<V>(new V[]{v.ΔCopy()}.slice()), (default(names_fn)!).OrTypedNilFunc(), (ж<names_ier>)nil];
+    return [new names_none<K, V>(1), new names_onlyV<K, V>(v.ΔCopy()), new names_both<K, V>(k.ΔCopy(), v.ΔCopy()), new names_vs<K, V>(new V[]{v.ΔCopy()}.slice()), (default(names_fn<K, V>)!).OrTypedNilFunc(), (ж<names_ier<K, V>>)nil];
 }
 
 internal static void show(slice<any> xs) {
@@ -39,25 +39,25 @@ internal static void show(slice<any> xs) {
     fmt.Printf("%#v\n"u8, xs[0]);
 }
 
-internal partial struct mk_plain /*dyn*/ {
+internal partial struct mk_plain<T> /*dyn*/ {
     internal nint n;
 }
 
 internal static any mk<T>() {
-    return new mk_plain();
+    return new mk_plain<T>();
 }
 
-internal partial struct probe_plain /*dyn*/ {
+internal partial struct probe_plain<T> /*dyn*/ {
     internal nint n;
 }
 
 internal static (any, @string) probe<T>(any x) {
     switch (x.type()) {
-    case probe_plain: {
-        return (new probe_plain(), "mine");
+    case probe_plain<T>: {
+        return (new probe_plain<T>(), "mine");
     }}
 
-    return (new probe_plain(), "other");
+    return (new probe_plain<T>(), "other");
 }
 
 internal static void identity() {

@@ -84,7 +84,7 @@ public static partial class main_package
     internal partial interface show_T {}
     internal partial interface stringer<ΔT> {}
     [GoValueClone("v")] internal partial struct box<T> {}
-    [GoLocalName("holder")] internal partial struct elems_holder {}
+    [GoLocalName("holder")] internal partial struct elems_holder<T> {}
     public partial struct E {}
     public partial struct Mode {}
     public partial struct N {}
