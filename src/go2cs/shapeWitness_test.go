@@ -1098,6 +1098,121 @@ func TestMarks(t *testing.T) { _ = values[item, *item]([]item{{"b"}}).marks() }
 	}
 }
 
+// TestShapeWitnessTestVariantReusesProductionsMintedFamily: production MINTS the witness family of another package's
+// interface that publishes none (shapeWitnessMintsInterface: `api.Object` as a production carrier's constraint), and a
+// -tests variant calling that carrier names production's family, declaring none of it again. Before, the production
+// set (shapeWitnessProductionDeclaredInterfaces) held the package's OWN interfaces only, so the variant re-declared
+// `apiꓸObjectΔshape<T>` with its Of and Dyn witnesses; its nested copy shadowed production's (reached through the
+// `global using static`), and the call's `apiꓸObjectΔshapeOf<api.Object>` failed production's `where TΔObject`
+// constraint: CS0315 x3 in client-go's util/consistencydetector test (client-go R5).
+func TestShapeWitnessTestVariantReusesProductionsMintedFamily(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	t.Cleanup(resetShapeWitnessState)
+
+	dir := t.TempDir()
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod": "module example/mfp\n\ngo 1.23\n",
+		"api/api.go": `package api
+
+type Object interface{ Kind() string }
+`,
+		"chk/chk.go": `package chk
+
+import "example/mfp/api"
+
+type ListFunc[T api.Object] func() (T, error)
+
+func Check[T api.Object](list ListFunc[T]) string {
+	v, _ := list()
+	return v.Kind()
+}
+`,
+		"chk/chk_test.go": `package chk
+
+import (
+	"testing"
+
+	"example/mfp/api"
+)
+
+type item struct{}
+
+func (*item) Kind() string { return "item" }
+
+type lister struct{}
+
+func (lister) List() (api.Object, error) { return &item{}, nil }
+
+func TestCheck(t *testing.T) {
+	var l lister
+	_ = Check(l.List)
+}
+`,
+		"chk/ext_test.go": "package chk_test\n\nimport \"testing\"\n\nfunc TestNothing(t *testing.T) {}\n",
+	})
+
+	inputPath := filepath.Join(dir, "chk")
+
+	loaded, err := packages.Load(&packages.Config{Mode: packages.LoadAllSyntax, Dir: inputPath, Tests: true}, ".")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	production := findProductionPackage(loaded, inputPath)
+	internal, external := findTestVariants(loaded, production)
+
+	if production == nil || internal == nil || external == nil {
+		t.Fatal("the fixture must load a production package and both test variants")
+	}
+
+	outputPath := t.TempDir()
+
+	resetPackageState(&packages.Package{})
+	packageNamespace = "go"
+
+	options := Options{
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+		convertTests:        true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		testPackagePath:     production.PkgPath,
+		testPackageName:     production.Name,
+	}
+
+	model := selectTestProjectModel(internal, external)
+
+	if !model.referencesProduction() {
+		t.Fatalf("the fixture must select a production-reference model, got %v", model)
+	}
+
+	if _, err = convertTestVariants(model, production, internal, external, selectCompileExcludedTestFiles(internal, external),
+		inputPath, outputPath, "go", hashset.NewHashSet(supportedTestCapabilities()), options); err != nil {
+		t.Fatalf("convertTestVariants: %v", err)
+	}
+
+	testInfo := strings.ReplaceAll(readGenerated(t, filepath.Join(outputPath, testPackageInfoFileName)), "\r\n", "\n")
+	internalTest := strings.ReplaceAll(readGenerated(t, filepath.Join(outputPath, "chk_test.cs")), "\r\n", "\n")
+
+	// Positive control: the call is witnessed at all, with the minted family's generic witness.
+	if !strings.Contains(internalTest, "apiꓸObjectΔshapeOf<api.Object>>(") {
+		t.Fatalf("the test's call does not pass the minted family's generic witness:\n%s", internalTest)
+	}
+
+	if strings.Contains(internalTest, "global::go.example.mfp.chk_package.apiꓸObjectΔshape") {
+		t.Errorf("the test's call names production's witness through a qualified spelling; the bare name resolves through the global using static:\n%s", internalTest)
+	}
+
+	if start, end := strings.Index(testInfo, "// <"+ShapeWitnessSection+">"), strings.Index(testInfo, "// </"+ShapeWitnessSection+">"); start >= 0 && end > start {
+		section := testInfo[start:end]
+
+		if strings.Contains(section, "apiꓸObjectΔshape") {
+			t.Errorf("the variant declares again a witness family production mints, which shadows production's (CS0315):\n%s", section)
+		}
+	}
+}
+
 // TestShapeWitnessErasedPositionHolderArity: a witnessed generic type's erased pointer-method position is REPLACED by
 // its witness, so the open name its method holder records counts the Go parameters (`values<,>`), not the Go
 // parameters plus the witness (`values<,,>`, CS0305). Reached once the named spelling's exported declarations are
