@@ -4331,26 +4331,30 @@ public class D4_OutputComparisonTests : BehavioralTestBase
         string goExe = GetGoExeFile(projPath, targetProject);
         Assert.IsTrue(File.Exists(goExe), $"Expected Go executable does not exist: {goExe}");
 
-        StringBuilder goOutput = new();
-        StringBuilder goError = new();
-
+        // On the windows host fatal (GoHostFatal.cs) this is the run of a rebuild with a larger stack reserve.
         stopwatch.Restart();
-        int goExitCode = Exec(goExe, null, Path.GetDirectoryName(projPath), goOutputHandler, RunExecTimeoutMs, goErrorHandler);
+        GoHostFatal.Run goRun = GoHostFatal.Reference(goExe, Path.Combine(projPath, "bin", TargetConfig, "GoRebuilt"), OperatingSystem.IsWindows(),
+            exe => Capture(exe, null, Path.GetDirectoryName(projPath), RunExecTimeoutMs),
+            arguments => Capture("go", arguments, projPath, DefaultExecTimeoutMs),
+            out string? goNote);
         stopwatch.Stop();
 
         TestContext?.WriteLine($"Go execution Time: {stopwatch.ElapsedMilliseconds:N0} ms");
 
+        if (goNote is not null)
+            TestContext?.WriteLine($"The Go program hit the windows host fatal ({GoHostFatal.Issue}): {goNote}");
+
         // The Go binary is the oracle: exit codes must MATCH rather than both be zero, so a program
         // that legitimately crashes (e.g. an unrecovered panic exits 2, like Go) is validated
         // differentially instead of being rejected outright.
-        Assert.AreEqual(goExitCode, csExitCode, $"Exit code mismatch: C# executable exited {csExitCode:N0}, Go executable exited {goExitCode:N0}");
+        Assert.AreEqual(goRun.ExitCode, csExitCode, $"Exit code mismatch: C# executable exited {csExitCode:N0}, Go executable exited {goRun.ExitCode:N0}");
 
-        Assert.AreEqual(csOutput.ToString(), goOutput.ToString(), "Output mismatch between C# and Go executables");
+        Assert.AreEqual(csOutput.ToString(), goRun.StdOut, "Output mismatch between C# and Go executables");
 
         // stderr is compared by FIRST LINE only: Go's panic report appends a machine-specific
         // goroutine stack trace, so a full comparison can never match. The first line carries the
         // deterministic report (e.g. "panic: goroutine boom") and is empty for clean runs.
-        Assert.AreEqual(FirstLine(goError), FirstLine(csError), "stderr first-line mismatch between C# and Go executables");
+        Assert.AreEqual(FirstLine(new StringBuilder(goRun.StdErr)), FirstLine(csError), "stderr first-line mismatch between C# and Go executables");
 
         return;
 
@@ -4365,18 +4369,19 @@ public class D4_OutputComparisonTests : BehavioralTestBase
             if (e.Data is not null)
                 csError.AppendLine(e.Data);
         }
+    }
 
-        void goOutputHandler(object sender, DataReceivedEventArgs e)
-        {
-            if (e.Data is not null)
-                goOutput.AppendLine(e.Data);
-        }
+    // One run with its two streams captured apart. A timeout throws, as every Exec does.
+    private GoHostFatal.Run Capture(string application, string? arguments, string? workingDir, int timeoutMs)
+    {
+        StringBuilder output = new();
+        StringBuilder error = new();
 
-        void goErrorHandler(object sender, DataReceivedEventArgs e)
-        {
-            if (e.Data is not null)
-                goError.AppendLine(e.Data);
-        }
+        int exitCode = Exec(application, arguments, workingDir,
+            (_, e) => { if (e.Data is not null) output.AppendLine(e.Data); }, timeoutMs,
+            (_, e) => { if (e.Data is not null) error.AppendLine(e.Data); });
+
+        return new GoHostFatal.Run(exitCode, output.ToString(), error.ToString());
     }
 
     private static string FirstLine(StringBuilder buffer)

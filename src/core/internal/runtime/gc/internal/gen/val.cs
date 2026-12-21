@@ -26,8 +26,7 @@ partial interface Word :
 // then it can't mutate the Value.
 public partial interface wrap<T> :
     Value
-
-    where T : Value{
+{
     T wrap(ж<op> x);
 }
 
@@ -91,9 +90,9 @@ internal static Ptr<T, TΔValue> /*y*/ AddConst⁔<T, TΔValue>(/*this*/ Ptr<T, 
     return y;
 }
 
-public static T Deref<W, T, WΔwrap>(Ptr<W, WΔwrap> ptr)
-    where T : Value
+public static T Deref<W, T, WΔwrap, TΔValue>(Ptr<W, WΔwrap> ptr)
     where WΔwrap : struct, wrapΔshape<W, T>
+    where TΔValue : struct, ValueΔshape<T>
 {
     ref var off = ref heap(new nint(), out var Ꮡoff);
     var @base = ptr.op;

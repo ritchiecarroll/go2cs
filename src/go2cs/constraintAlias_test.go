@@ -72,6 +72,10 @@ type NumAlias = Number
 
 type Stringish = fmt.Stringer
 
+type Cons[T any] interface{ ~int | ~string }
+
+type CA = Cons[func(struct{ X int }) int]
+
 type Celsius int
 
 func (c Celsius) String() string { return fmt.Sprint(int(c)) }
@@ -88,9 +92,12 @@ func keep[T Stringish](v T) T { return v }
 
 func twice[T lib.NumStr](v T) string { return (v * 2).String() }
 
+func pick[T CA](v T) T { return v }
+
 func main() {
 	_, _, _ = eqAlias(1, 1), eqNamed(2, 2), eqDefined(3, 3)
 	_, _, _ = sum(1, 2), keep(Celsius(4)), twice(Celsius(5))
+	_ = pick(6)
 	_ = lib.Has([]int{1}, 1)
 }
 `)
@@ -135,6 +142,7 @@ func main() {
 		{"main.cs", mainCs, "internal static T keep<T>(T v) {\n"},                                       // a method-set alias's arm
 		{"main.cs", mainCs, "    where T : example.com.cmpalias.lib_package.NumStrᴛ1<T>, new()\n"},      // an imported literal's lift
 		{"lib.cs", libCs, "public static bool Has<K>(slice<K> s, K k) {\n"},                             // an alias across packages
+		{"main.cs", mainCs, "partial struct CAᴛ1 /*dyn*/ {\n"},                                          // a struct in an alias's type argument
 	} {
 		if !strings.Contains(want.text, want.line) {
 			t.Errorf("a constraint through an alias lost its form: want %q in %s:\n%s", want.line, want.file, want.text)
