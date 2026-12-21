@@ -4231,6 +4231,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckWindowsSyscallFloatReturn() => CheckTarget("WindowsSyscallFloatReturn");
 
     [TestMethod]
+    public void CheckWindowsSyscallKeepAliveOrder() => CheckTarget("WindowsSyscallKeepAliveOrder");
+
+    [TestMethod]
     public void CheckWitnessCrossFamily() => CheckTarget("WitnessCrossFamily");
 
     [TestMethod]

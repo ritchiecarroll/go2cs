@@ -90,6 +90,10 @@ func (v *Visitor) visitFile(file *ast.File) {
 	// Index the file's function declarations for methodSetConstraintNeeded
 	v.collectFileFuncDecls(file)
 
+	// The calls that are the whole value of their statement, where a system call's keep-alive temp takes its box
+	// ahead of the statement (collectSyscallFunnelRoots)
+	v.collectSyscallFunnelRoots(file)
+
 	// Bind each ambiguous import qualifier as this file imports it (ambiguousQualifiers.go)
 	v.fileAmbiguousReferents = v.ambiguousReferentsOf(file)
 

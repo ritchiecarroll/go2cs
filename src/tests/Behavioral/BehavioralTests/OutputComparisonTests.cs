@@ -4154,6 +4154,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckWindowsSyscallFloatReturn() => CheckTarget("WindowsSyscallFloatReturn");
 
     [TestMethod]
+    public void CheckWindowsSyscallKeepAliveOrder() => CheckTarget("WindowsSyscallKeepAliveOrder");
+
+    [TestMethod]
     public void CheckWitnessCrossFamily() => CheckTarget("WitnessCrossFamily");
 
     [TestMethod]

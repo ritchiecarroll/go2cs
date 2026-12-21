@@ -2015,6 +2015,7 @@
     <Project Path="tests/Behavioral/WindowsIocpTwoOverlappeds/WindowsIocpTwoOverlappeds.csproj" />
     <Project Path="tests/Behavioral/WindowsNewCallback/WindowsNewCallback.csproj" />
     <Project Path="tests/Behavioral/WindowsSyscallFloatReturn/WindowsSyscallFloatReturn.csproj" />
+    <Project Path="tests/Behavioral/WindowsSyscallKeepAliveOrder/WindowsSyscallKeepAliveOrder.csproj" />
     <Project Path="tests/Behavioral/WitnessCrossFamily/WitnessCrossFamily.csproj" />
     <Project Path="tests/Behavioral/WitnessCrossFamily/api/WitnessCrossFamily.api.csproj" />
     <Project Path="tests/Behavioral/WitnessCrossFamily/check/WitnessCrossFamily.check.csproj" />

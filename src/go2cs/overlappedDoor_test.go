@@ -445,6 +445,7 @@ import (
 var (
 	modkernel32                    = syscall.NewLazyDLL("kernel32.dll")
 	procReadFile                   = modkernel32.NewProc("ReadFile")
+	procWriteFile                  = modkernel32.NewProc("WriteFile")
 	procCloseHandle                = modkernel32.NewProc("CloseHandle")
 	procCancelIoEx                 = modkernel32.NewProc("CancelIoEx")
 	procPostQueuedCompletionStatus = modkernel32.NewProc("PostQueuedCompletionStatus")
@@ -607,6 +608,309 @@ func first(r1, r2 uintptr, e syscall.Errno) uintptr { return r1 }
 
 var gfield = first(syscall.SyscallN(procCloseHandle.Addr(), 7))
 `, "cannot follow a CloseHandle call in a package-level initializer", nil, "package main\n\nfunc main() {}\n"},
+	// Any funnel call that passes a pointer in a package-level initializer stops: the temp that keeps the
+	// pointer's box alive has no statement to be declared in, routed by the door or not (P3HR10 ka).
+	{"pkgwrite.go", `
+var kab byte
+var kax = first(syscall.SyscallN(procWriteFile.Addr(), fds, uintptr(unsafe.Pointer(&kab)), 1, 0, 0))
+`, "WriteFile call in a package-level initializer cannot pass a pointer", nil, ""},
+	// A door call that adds nothing after itself (an OVERLAPPED of 0) and passes a pointer (P3HR12 pj).
+	{"pkgpostkey.go", `
+var pjk uint32
+var pjx = first(syscall.SyscallN(procPostQueuedCompletionStatus.Addr(), fds, 0, uintptr(unsafe.Pointer(&pjk)), 0))
+`, "PostQueuedCompletionStatus call in a package-level initializer cannot pass a pointer", nil, ""},
+	// The same with a buffer (P3HR13 pm).
+	{"pkgreadbuf.go", `
+var pmbuf [8]byte
+var pmn uint32
+var pmx = first(syscall.SyscallN(procReadFile.Addr(), fds, uintptr(unsafe.Pointer(&pmbuf[0])), 8, uintptr(unsafe.Pointer(&pmn)), 0))
+`, "ReadFile call in a package-level initializer cannot pass a pointer", nil, ""},
+	// A tuple initializer go2cs moves into an init method.
+	{"pkgtuplebuf.go", `
+var tub byte
+var tur, _, _ = syscall.SyscallN(procWriteFile.Addr(), fds, uintptr(unsafe.Pointer(&tub)), 1, 0, 0)
+`, "WriteFile call in a package-level initializer cannot pass a pointer", nil, ""},
+	// A spread into a static field.
+	{"pkgfieldbuf.go", `
+var procWriteFile *syscall.LazyProc
+
+func first(r1, r2 uintptr, e syscall.Errno) uintptr { return r1 }
+
+var fb byte
+var fx = first(syscall.SyscallN(procWriteFile.Addr(), 7, uintptr(unsafe.Pointer(&fb)), 1, 0, 0))
+`, "WriteFile call in a package-level initializer cannot pass a pointer", nil, "package main\n\nfunc main() {}\n"},
+	// A tuple initializer into a static field.
+	{"pkgfieldtuple.go", `
+var procWriteFile *syscall.LazyProc
+
+var tb byte
+var ftr, _, _ = syscall.SyscallN(procWriteFile.Addr(), 7, uintptr(unsafe.Pointer(&tb)), 1, 0, 0)
+`, "WriteFile call in a package-level initializer cannot pass a pointer", nil, "package main\n\nfunc main() {}\n"},
+	// Controls: a pointer in a funnel call that has a statement around it converts, in a function literal of a
+	// package-level initializer and in a return statement.
+	{"pkgfunclitbuf.go", `
+var lb byte
+var writer = func(h uintptr) uintptr {
+	r1, _, _ := syscall.SyscallN(procWriteFile.Addr(), h, uintptr(unsafe.Pointer(&lb)), 1, 0, 0)
+	return r1
+}
+`, "", nil, ""},
+	{"retbuf.go", `
+func retBuf(h uintptr, b *byte) (uintptr, uintptr, syscall.Errno) {
+	return syscall.SyscallN(procWriteFile.Addr(), h, uintptr(unsafe.Pointer(b)), 1, 0, 0)
+}
+`, "", nil, ""},
+	// In a function, a var declaration of several names declares the temp in a prelude before itself, as a var
+	// of one name does, and keeps the box alive after itself.
+	{"fnvarbuf.go", `
+func fnVarBuf(h uintptr, b *byte) uintptr {
+	var r, _, _ = syscall.SyscallN(procWriteFile.Addr(), h, uintptr(unsafe.Pointer(b)), 1, 0, 0)
+	return r
+}
+`, "", []string{"var ᴋ0 = b;", "var (r, _, _) = syscall.SyscallN(procWriteFile.Addr(), h, (uintptr)ᴋ0, 1, 0, 0);", "System.GC.KeepAlive(ᴋ0);", "return r;"}, ""},
+	// Go reads the pointer where the argument stands. After && an earlier operand may change it, so the temp is declared
+	// ahead with no read and takes the box at the argument, in a var declaration of several names (CS0103 before the
+	// sink, then a read ahead of mutPtr) and in a short variable declaration.
+	{"fnandvar.go", `
+func both(ok bool) (bool, int) { return ok, 0 }
+
+func mutPtr(p **byte) bool { *p = nil; return true }
+
+func fnAndVar(h uintptr, b *byte) bool {
+	var ok, _ = both(mutPtr(&b) && first(syscall.SyscallN(procWriteFile.Addr(), h, uintptr(unsafe.Pointer(b)), 1, 0, 0)) == 6)
+	return ok
+}
+`, "", []string{"var ᴋ0 = false ? b : default;", "(uintptr)(ᴋ0 = b), 1, 0, 0) is var (ᴛ1, ᴛ2, ᴛ3) && first(ᴛ1, ᴛ2, ᴛ3) == 6", "System.GC.KeepAlive(ᴋ0);"}, ""},
+	{"fnanddef.go", `
+func mutPtr(p **byte) bool { *p = nil; return true }
+
+func fnAndDef(h uintptr, b *byte) bool {
+	ok := mutPtr(&b) && first(syscall.SyscallN(procWriteFile.Addr(), h, uintptr(unsafe.Pointer(b)), 1, 0, 0)) == 6
+	return ok
+}
+`, "", []string{"var ᴋ0 = false ? b : default;", "(uintptr)(ᴋ0 = b), 1, 0, 0) is var (ᴛ1, ᴛ2, ᴛ3) && first(ᴛ1, ᴛ2, ᴛ3) == 6", "System.GC.KeepAlive(ᴋ0);"}, ""},
+	// A loop condition is evaluated every iteration, so the temp takes the box there every time: declared once ahead of
+	// the loop, it read the pointer once.
+	{"fnforcond.go", `
+func fnForCond(h uintptr, bs []*byte) int {
+	n, b := 0, bs[0]
+	for n < len(bs)-1 && first(syscall.SyscallN(procWriteFile.Addr(), h, uintptr(unsafe.Pointer(b)), 1, 0, 0)) != 0 {
+		n++
+		b = bs[n]
+	}
+	return n
+}
+`, "", []string{"var ᴋ0 = false ? b : default;", "(uintptr)(ᴋ0 = b), 1, 0, 0) is var", "System.GC.KeepAlive(ᴋ0);"}, ""},
+	// A condition whose first-evaluated call spreads its results spills into the loop body, where the temp's declaration
+	// runs every iteration, so it reads the box ahead of the call as a statement's first call does.
+	{"fnforspill.go", `
+func fnForSpill(h uintptr, bs []*byte) int {
+	n, b := 0, bs[0]
+	for first(syscall.SyscallN(procWriteFile.Addr(), h, uintptr(unsafe.Pointer(b)), 1, 0, 0)) != 0 && n < len(bs)-1 {
+		n++
+		b = bs[n]
+	}
+	return n
+}
+`, "", []string{"for (;;) {", "var ᴋ0 = b;", "(uintptr)ᴋ0, 1, 0, 0);", "System.GC.KeepAlive(ᴋ0);"}, ""},
+	// The door reads an OVERLAPPED's temp inside the argument it rewrites, so one read at the argument (here, after an
+	// operand that runs first) would be a temp never assigned: it stops.
+	{"fnaddov.go", `
+func fnAddOv(h syscall.Handle, p *byte, ov *syscall.Overlapped) uintptr {
+	r := nextFd() + first(syscall.SyscallN(procReadFile.Addr(), uintptr(h), uintptr(unsafe.Pointer(p)), 1, 0, uintptr(unsafe.Pointer(ov))))
+	return r
+}
+`, "door cannot take the OVERLAPPED of a ReadFile call here", nil, ""},
+	// The left side's index operand runs before the call (bump changes the pointer), so the temp takes the box at the
+	// argument; a left side that evaluates nothing does not change that a statement's first call reads ahead.
+	{"fnidxlhs.go", `
+func bump(p **byte) int { *p = nil; return 0 }
+
+func fnIdxLhs(h uintptr, b *byte, a []uintptr) {
+	a[bump(&b)], _, _ = syscall.SyscallN(procWriteFile.Addr(), h, uintptr(unsafe.Pointer(b)), 1, 0, 0)
+}
+`, "", []string{"var ᴋ0 = false ? b : default;", "(uintptr)(ᴋ0 = b), 1, 0, 0)", "System.GC.KeepAlive(ᴋ0);"}, ""},
+	// An if statement's init runs before its condition, so the condition's call is not its statement's first.
+	{"fnifinit.go", `
+func bump(p **byte) int { *p = nil; return 0 }
+
+func fnIfInit(h uintptr, b *byte) int {
+	if n := bump(&b); first(syscall.SyscallN(procWriteFile.Addr(), h, uintptr(unsafe.Pointer(b)), 1, 0, 0)) != 0 {
+		return n
+	}
+	return 1
+}
+`, "", []string{"var ᴋ0 = false ? b : default;", "(uintptr)(ᴋ0 = b), 1, 0, 0)", "System.GC.KeepAlive(ᴋ0);"}, ""},
+	// A function literal in a loop condition declares its temps in its own body, where they read the pointer each time the
+	// literal runs: the condition converts as Go runs it (the while, three-clause and && forms).
+	{"fnlitcond.go", `
+func fnLitCond(b *byte, words [][]byte) int {
+	n := 0
+	for func() bool { r, _, _ := syscall.SyscallN(procWriteFile.Addr(), uintptr(unsafe.Pointer(b))); return r != 0 }() {
+		n++
+		b = &words[n][0]
+	}
+	return n
+}
+`, "", []string{"while (func(", "var ᴋ0 = Ꮡb;", "(uintptr)ᴋ0);", "System.GC.KeepAlive(ᴋ0);", "return r != 0;"}, ""},
+	{"fnlitthree.go", `
+func fnLitThree(b *byte) int {
+	n := 0
+	for i := 0; func() bool { r, _, _ := syscall.SyscallN(procWriteFile.Addr(), uintptr(unsafe.Pointer(b))); return r != 0 }(); i++ {
+		n++
+	}
+	return n
+}
+`, "", []string{"for (nint i = 0; func(", "var ᴋ0 = b;", "(uintptr)ᴋ0);", "System.GC.KeepAlive(ᴋ0);", "return r != 0;"}, ""},
+	{"fnlitand.go", `
+func fnLitAnd(b *byte) int {
+	n := 0
+	for n < 10 && func() bool { return first(syscall.SyscallN(procWriteFile.Addr(), uintptr(unsafe.Pointer(b)))) != 0 }() {
+		n++
+	}
+	return n
+}
+`, "", []string{"func(", "var ᴋ0 = b;", "(uintptr)ᴋ0);", "System.GC.KeepAlive(ᴋ0);", "return ᴛ"}, ""},
+	// A condition's KeepAlive drains after the first statement converted after it; when that statement is a jump, the
+	// KeepAlive goes before it, as a return's does, or it would be unreachable and nothing would hold the box during the
+	// call in an optimized build.
+	{"fnbrkcond.go", `
+func fnBrkCond(b *byte, stop bool) int {
+	n := 0
+	for n < 10 && first(syscall.SyscallN(procWriteFile.Addr(), uintptr(unsafe.Pointer(b)))) != 0 {
+		if stop {
+			break
+		}
+		n++
+	}
+	return n
+}
+`, "", []string{"var ᴋ0 = false ? b : default;", "if (stop) {", "System.GC.KeepAlive(ᴋ0);", "break;"}, ""},
+	{"fnifbrk.go", `
+func fnIfBrk(p *byte) int {
+	n := 0
+	for {
+		if first(syscall.SyscallN(procWriteFile.Addr(), uintptr(unsafe.Pointer(p)))) == 0 {
+			break
+		}
+		n++
+	}
+	return n
+}
+`, "", []string{"var ᴋ0 = p;", "if (first(", "System.GC.KeepAlive(ᴋ0);", "break;"}, ""},
+	{"fnifcont.go", `
+func fnIfCont(p *byte) int {
+	n := 0
+	for n < 10 {
+		n++
+		if first(syscall.SyscallN(procWriteFile.Addr(), uintptr(unsafe.Pointer(p)))) == 0 {
+			continue
+		}
+		n++
+	}
+	return n
+}
+`, "", []string{"var ᴋ0 = p;", "if (first(", "System.GC.KeepAlive(ᴋ0);", "continue;"}, ""},
+	{"fnifgoto.go", `
+func fnIfGoto(p *byte) int {
+	n := 0
+again:
+	n++
+	if first(syscall.SyscallN(procWriteFile.Addr(), uintptr(unsafe.Pointer(p)))) == 0 && n < 10 {
+		goto again
+	}
+	return n
+}
+`, "", []string{"var ᴋ0 = p;", "if (first(", "System.GC.KeepAlive(ᴋ0);", "goto again;"}, ""},
+	// A labeled break out of the inner loop is a goto to the outer loop's break label.
+	{"fnlblbrk.go", `
+func fnLblBrk(p *byte) int {
+	n := 0
+outer:
+	for n < 10 {
+		for {
+			if first(syscall.SyscallN(procWriteFile.Addr(), uintptr(unsafe.Pointer(p)))) == 0 {
+				break outer
+			}
+			n++
+		}
+	}
+	return n
+}
+`, "", []string{"var ᴋ0 = p;", "if (first(", "System.GC.KeepAlive(ᴋ0);", "goto break_outer;"}, ""},
+	// A fallthrough is a flag assignment followed by the next case, so a KeepAlive drained at it is already reachable.
+	{"fnfall.go", `
+func fnFall(p *byte, x int) int {
+	n := 0
+	if first(syscall.SyscallN(procWriteFile.Addr(), uintptr(unsafe.Pointer(p)))) == 0 {
+		switch x {
+		case 1:
+			fallthrough
+		case 2:
+			n++
+		}
+	}
+	return n
+}
+`, "", []string{"var ᴋ0 = p;", "if (x is 1) {", "System.GC.KeepAlive(ᴋ0);", "fallthrough = true;"}, ""},
+	// A case label, evaluated only when the cases before it fail, has no statement before it to declare the temp in.
+	{"fnifpanic.go", `
+func fnIfPanic(p *byte) {
+	if first(syscall.SyscallN(procWriteFile.Addr(), uintptr(unsafe.Pointer(p)))) == 0 {
+		panic("empty")
+	}
+}
+`, "", []string{"var ᴋ0 = p;", "if (first(", "System.GC.KeepAlive(ᴋ0);", "throw panic(\"empty\");"}, ""},
+	{"fnandpanic.go", `
+func fnAndPanic(i int, b *byte) {
+	if i >= 0 && first(syscall.SyscallN(procWriteFile.Addr(), uintptr(unsafe.Pointer(b)))) == 0 {
+		panic("empty")
+	}
+}
+`, "", []string{"var ᴋ0 = false ? b : default;", "System.GC.KeepAlive(ᴋ0);", "throw panic(\"empty\");"}, ""},
+	{"fncasebuf.go", `
+func fnCaseBuf(h uintptr, b *byte) int {
+	switch {
+	case first(syscall.SyscallN(procWriteFile.Addr(), h, uintptr(unsafe.Pointer(b)), 1, 0, 0)) != 0:
+		return 1
+	}
+	return 0
+}
+`, "WriteFile call here cannot pass a pointer", nil, ""},
+	// Nor does the index of an increment statement.
+	{"fnincbuf.go", `
+func fnIncBuf(h uintptr, b *byte, a []int) int {
+	a[first(syscall.SyscallN(procWriteFile.Addr(), h, uintptr(unsafe.Pointer(b)), 1, 0, 0))]++
+	return a[0]
+}
+`, "WriteFile call here cannot pass a pointer", nil, ""},
+	// The sink is the declaration's own: a function literal in its initializer does not reach it, so a case label
+	// inside the literal still stops.
+	{"fnvarlit.go", `
+func pair(f func(*byte) int) (uintptr, int) { return 0, f(nil) }
+
+func fnVarLit(h uintptr) uintptr {
+	var r, _ = pair(func(b *byte) int {
+		switch {
+		case first(syscall.SyscallN(procWriteFile.Addr(), h, uintptr(unsafe.Pointer(b)), 1, 0, 0)) != 0:
+			return 1
+		}
+		return 0
+	})
+	return r
+}
+`, "WriteFile call here cannot pass a pointer", nil, ""},
+	// Nor does a case label after the declaration.
+	{"fnvarcase.go", `
+func fnVarCase(h uintptr, b *byte) int {
+	var r, _, _ = syscall.SyscallN(procWriteFile.Addr(), h, uintptr(unsafe.Pointer(b)), 1, 0, 0)
+	switch {
+	case first(syscall.SyscallN(procWriteFile.Addr(), r, uintptr(unsafe.Pointer(b)), 1, 0, 0)) != 0:
+		return 1
+	}
+	return 0
+}
+`, "WriteFile call here cannot pass a pointer", nil, ""},
 	// A function literal in a package-level initializer has its own statements.
 	{"pkgfunclit.go", `
 var closer = func(h uintptr) uintptr {
@@ -697,6 +1001,78 @@ func requireOrderedLines(t *testing.T, out, name string, lines []string) {
 
 // TestOverlappedDoorStops: each shape the door cannot route stops its file's conversion by name
 // (GO2CS2008), never a Submit on handle 0 or an after-call statement on one path only.
+// TestLoopCondKeepAliveStopsASingleResultFunnel reaches visitForStmt's assertLoopCondKeepAlive. A funnel with one
+// result (darwin's crypto/x509/internal/macos syscall) does not spread its results, so as a loop condition's first call
+// it declares its temp ahead of the loop, where the temp would read the pointer once, and the condition does not spill.
+// The fixture's own package stands in for that one: the test widens the funnel set to it and restores the set after.
+func TestLoopCondKeepAliveStopsASingleResultFunnel(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	const module = "example.com/loopcondfunnel"
+
+	syscallFunnelPackagePaths[module] = true
+	t.Cleanup(func() { delete(syscallFunnelPackagePaths, module) })
+
+	takeDroppedFiles()
+	t.Cleanup(func() { takeDroppedFiles() })
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module "+module+"\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+import "unsafe"
+
+// Syscall has macos syscall's shape: one result.
+func Syscall(fn, a1 uintptr) uintptr { return 0 }
+
+func count(bs []*byte) int {
+	n, p := 0, bs[0]
+	for Syscall(1, uintptr(unsafe.Pointer(p))) != 0 && n < len(bs)-1 {
+		n++
+		p = bs[n]
+	}
+	return n
+}
+
+func main() { println(count([]*byte{new(byte)})) }
+`)
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      "windows/amd64",
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	err := droppedFileError()
+
+	if err == nil || !strings.Contains(err.Error(), "@assertLoopCondKeepAlive") {
+		t.Fatalf("a single-result funnel in a loop condition must stop at the loop-condition assertion; got %v", err)
+	}
+}
+
 func TestOverlappedDoorStops(t *testing.T) {
 	isolateConverterPathGlobals(t)
 	if testing.Short() {

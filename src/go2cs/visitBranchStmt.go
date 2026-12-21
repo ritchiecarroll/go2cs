@@ -14,6 +14,14 @@ import (
 )
 
 func (v *Visitor) visitBranchStmt(branchStmt *ast.BranchStmt) {
+	// A KeepAlive an enclosing condition queued drains after the first statement converted after it. When that
+	// statement is a jump, it goes BEFORE the jump, as a return's does (visitReturnStmt), or it would be unreachable and
+	// nothing would hold the box during the call in an optimized build. A fallthrough is a flag assignment and needs
+	// nothing: the KeepAlive drained after it is reachable.
+	if branchStmt.Tok != token.FALLTHROUGH {
+		v.drainSyscallKeepAlive()
+	}
+
 	// FALLTHROUGH is handled in visitSwitchStmt.go
 	switch branchStmt.Tok {
 	case token.BREAK:
