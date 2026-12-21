@@ -334,6 +334,104 @@ internal static nint recvClosure<A, Aᴀ>(nint v)
     return a[0].v;
 }
 
+internal static nint assignRow<A, B, Aᴀ, Bᴀ>(nint v)
+    where A : /* ~[2]B */ IArray<B>, new()
+    where B : /* ~[3]int */ IArray<nint>, new()
+    where Aᴀ : IGoArrayDims
+    where Bᴀ : IGoArrayDims
+{
+    ref var a = ref heap(GoArrayZero.Of<A, Aᴀ>(), out var Ꮡa);
+    B z = GoArrayZero.Of<B, Bᴀ>();
+    var p = Ꮡa.at<B>(1).at<nint>(2);
+    global::go.golib.GoValueAssign.CopyInto(ref a[1], z);
+    p.Value = v;
+    return a[1][2];
+}
+
+private sealed class ᴀ3 : IGoArrayDims { public static nint[] Dims { get; } = [3]; }
+
+internal static nint assignLit<A, B, Aᴀ>(nint v)
+    where A : /* ~[2]B */ IArray<B>, new()
+    where B : /* ~[3]int */ IArray<nint>, new()
+    where Aᴀ : IGoArrayDims
+{
+    ref var a = ref heap(GoArrayZero.Of<A, Aᴀ>(), out var Ꮡa);
+    var p = Ꮡa.at<B>(1).at<nint>(2);
+    global::go.golib.GoValueAssign.CopyInto(ref a[1], new B{});
+    p.Value = v;
+    return a[1][2];
+}
+
+internal static (nint, A) assignSwap<A, B, Aᴀ>(nint v)
+    where A : /* ~[2]B */ IArray<B>, new()
+    where B : /* ~[3]int */ IArray<nint>, new()
+    where Aᴀ : IGoArrayDims
+{
+    ref var a = ref heap(GoArrayZero.Of<A, Aᴀ>(), out var Ꮡa);
+    (a[0][0], a[1][0]) = (1, 2);
+    var p = Ꮡa.at<B>(1).at<nint>(2);
+    ref var aᴛ1 = ref a[1];
+    ref var aᴛ3 = ref a[0];
+    (var aᴛ2, var aᴛ4) = (a[0].ΔCopy(), a[1].ΔCopy());
+    global::go.golib.GoValueAssign.CopyInto(ref aᴛ1, aᴛ2);
+    global::go.golib.GoValueAssign.CopyInto(ref aᴛ3, aᴛ4);
+    p.Value = v;
+    return (a[1][2], a.ΔCopy());
+}
+
+internal static nint assignSlice<A, B, Aᴀ, Bᴀ>(nint v)
+    where A : /* ~[2]B */ IArray<B>, new()
+    where B : /* ~[3]int */ IArray<nint>, new()
+    where Aᴀ : IGoArrayDims
+    where Bᴀ : IGoArrayDims
+{
+    A a = GoArrayZero.Of<A, Aᴀ>();
+    B z = GoArrayZero.Of<B, Bᴀ>();
+    var s = a[1][..];
+    global::go.golib.GoValueAssign.CopyInto(ref a[1], z);
+    s[2] = v;
+    return a[1][2];
+}
+
+internal static nint assignAdd<A, B, Aᴀ, Bᴀ>(nint v)
+    where A : /* ~[2]B */ IArray<B>, new()
+    where B : /* ~[3]int */ IArray<nint>, new()
+    where Aᴀ : IGoArrayDims
+    where Bᴀ : IGoArrayDims
+{
+    ref var a = ref heap(GoArrayZero.Of<A, Aᴀ>(), out var Ꮡa);
+    B z = GoArrayZero.Of<B, Bᴀ>();
+    z[2] = 700;
+    var p = Ꮡa.at<B>(1).at<nint>(2);
+    global::go.golib.GoValueAssign.CopyInto(ref a[1], z);
+    p.Value += v;
+    return a[1][2];
+}
+
+internal static nint assignWhole<A, Aᴀ>(nint v)
+    where A : /* ~[2]go2cs/ArrayElementBoxReceiverWrites.outer */ IArray<outer>, new()
+    where Aᴀ : IGoArrayDims
+{
+    ref var a = ref heap(GoArrayZero.Of<A, Aᴀ>(), out var Ꮡa);
+    A z = GoArrayZero.Of<A, Aᴀ>();
+    var p = Ꮡa.at<outer>(1).of(outer.Ꮡv);
+    global::go.golib.GoValueAssign.CopyInto(ref a, z);
+    p.Value = v;
+    return a[1].v;
+}
+
+internal static nint assignConcrete(nint v) {
+    ref var a = ref heap(new array<array<nint>>(2, () => new(3)), out var Ꮡa);
+    array<nint> z = new(3);
+    var p = Ꮡa.at<array<nint>>(1).at<nint>(2);
+    a[1].Assign(z);
+    p.Value = v;
+    return a[1][2];
+}
+
+partial struct row3 /*[3]nint*/;
+partial struct rows2 /*[2]row3*/;
+
 /*[2]*/ partial struct NP /*ж<array<outer>>*/;
 
 internal static partial void main() {
@@ -418,6 +516,16 @@ internal static partial void main() {
     fmt.Println("follow defer local:", followDeferLocal<array<outer>, ᴀ2>(40));
     fmt.Println("follow defer named:", followDeferNamed<array<outer>, ᴀ2>(41)[0].v);
     fmt.Println("promoted receiver:", recvLocal<array<outer>, ᴀ2>(1), recvRange<array<outer>, ᴀ2>(5), recvClosure<array<outer>, ᴀ2>(6));
+    fmt.Println("assign row:", assignRow<array<array<nint>>, array<nint>, ᴀ2_3, ᴀ3>(4), assignRow<rows2, row3, ᴀnone, ᴀnone>(42));
+    fmt.Println("assign literal:", assignLit<array<array<nint>>, array<nint>, ᴀ2_3>(5));
+    var (ᴛ6, ᴛ7) = assignSwap<array<array<nint>>, array<nint>, ᴀ2_3>(6);
+    fmt.Println(ᴛ6, ᴛ7);
+    var (ᴛ8, ᴛ9) = assignSwap<rows2, row3, ᴀnone>(61);
+    fmt.Println(ᴛ8, ᴛ9);
+    fmt.Println("assign slice:", assignSlice<array<array<nint>>, array<nint>, ᴀ2_3, ᴀ3>(7));
+    fmt.Println("assign add:", assignAdd<array<array<nint>>, array<nint>, ᴀ2_3, ᴀ3>(407));
+    fmt.Println("assign whole:", assignWhole<array<outer>, ᴀ2>(8));
+    fmt.Println("assign concrete:", assignConcrete(9));
 
     ah.at(arrs.Ꮡsh, 1).Ꮡmu.Lock();
     fmt.Println("one field:", !ah.at(arrs.Ꮡsh, 1).Ꮡmu.TryLock());
