@@ -499,3 +499,9 @@
   goroutine. The C# reads closer to the Go as well: `deferᶠ(c.Close, ref ᒐ)`.
   <!-- Behavioral row DeferNilInterface; docs/ConversionStrategies-Reference/defer-panic-recover.md, "A nil interface
        receiver panics at the defer or go statement", which lists the three differences that remain. -->
+- SEAT claude/g-defer-deref-param — **Fixed: `defer f(*p)` and `go f(*p)` with a pointer parameter `p` compile.** When a
+  function only dereferences a pointer parameter, a deferred or `go` call that took `*p`, `**pp` or `(*p)[i]` as an
+  operand named a variable the C# does not declare (CS0103). The operand now reads the value when the statement runs,
+  as in Go.
+  <!-- src/go2cs/convStarExpr.go, the parameter shortcut's lambda arm, which now has the ref-lowered guard convIdent's has;
+       behavioral row DeferDerefParam. Found as A's NOTE 2 on the L1 follow-ups (a ***int parameter); G, 2026-12-21. -->
