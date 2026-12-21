@@ -1793,8 +1793,9 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
         // below carries the zero-size, nil, native-backing and growth arms, so no JIT inlines it without a trusted
         // profile, and Native AOT has none: there a hot append loop paid a call per append. This arm writes exactly what
         // the full body's within-capacity arm writes, so every other case, and an empty append (which returns the slice
-        // itself), goes there unchanged.
-        if (!GoZeroSizeFacts<T>.IsZeroSize && slice.m_nativeBase == 0 && slice.m_array is not null &&
+        // itself), goes there unchanged. So does an element that owns array storage, which is stored into its slot's own.
+        if (!GoZeroSizeFacts<T>.IsZeroSize && !GoElementCopy.ElementOwnsStorage<T>() &&
+            slice.m_nativeBase == 0 && slice.m_array is not null &&
             elems.Length != 0 && elems.Length <= slice.Available)
         {
             T[] array = slice.m_array;
@@ -1821,7 +1822,8 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
         return Append(slice, elems, elemsAreCopies: false);
     }
 
-    // elemsAreCopies: the elements are values of their own, so new storage takes them as they are. Otherwise they are
+    // elemsAreCopies: the elements are values of their own, so new storage takes them as they are, and an existing slot
+    // takes each into its own storage (GoElementCopy.StoreInto), as Go writes it. Otherwise they are
     // another slice's, and an element that owns array storage (array<T>.ElementNeedsDeepCopy) would carry that storage
     // along and leave two slices holding one inner array: within capacity each is copied INTO its slot
     // (GoElementCopy.CopyInto, as copy() writes), and into new storage each is copied on its own (CloneInto). The old
@@ -1894,10 +1896,10 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
             // Single-element append is the dominant Go idiom — store directly instead of span-copying.
             if (!elemsAreCopies)
                 GoElementCopy.CopyInto(elems, new Span<T>(slice.m_array, (int)slice.High, elems.Length));
-            else if (elems.Length == 1)
+            else if (elems.Length == 1 && !GoElementCopy.ElementOwnsStorage<T>())
                 slice.m_array[slice.High] = elems[0];
             else
-                elems.CopyTo(new Span<T>(slice.m_array, (int)slice.High, elems.Length));
+                GoElementCopy.StoreInto(elems, new Span<T>(slice.m_array, (int)slice.High, elems.Length));
 
             return new slice<T>(slice.m_array, slice.m_low, slice.High + elems.Length, slice.m_low + slice.m_capacity);
         }

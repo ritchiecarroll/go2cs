@@ -1591,8 +1591,9 @@ public static partial class builtin
             return;
         }
 
-        for (int i = 0; i < span.Length; i++)
-            span[i] = GoZero(span[i]);
+        // Each element is zeroed in its own storage, as Go's clear writes the zeros: a slice or a pointer taken from an
+        // element beforehand still names it afterwards.
+        GoElementCopy.ZeroInPlace(span);
     }
 
     /// <summary>
