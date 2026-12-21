@@ -969,19 +969,19 @@ internal static ref array<sync.Pool> http2dataChunkPools => ref ((StaticBox<arra
 internal static slice<byte> http2getDataBufferChunk(int64 size) {
     switch (ᐧ) {
     case {} when size <= (int64)1 << 10: {
-        return Ꮡhttp2dataChunkPools.at<sync.Pool>(0).Get()._<ж<array<byte>>>().slice();
+        return Ꮡhttp2dataChunkPools.at<sync.Pool>(0).Get()._<ж<array<byte>>>(1024).slice();
     }
     case {} when size <= (int64)2 << 10: {
-        return Ꮡhttp2dataChunkPools.at<sync.Pool>(1).Get()._<ж<array<byte>>>().slice();
+        return Ꮡhttp2dataChunkPools.at<sync.Pool>(1).Get()._<ж<array<byte>>>(2048).slice();
     }
     case {} when size <= (int64)4 << 10: {
-        return Ꮡhttp2dataChunkPools.at<sync.Pool>(2).Get()._<ж<array<byte>>>().slice();
+        return Ꮡhttp2dataChunkPools.at<sync.Pool>(2).Get()._<ж<array<byte>>>(4096).slice();
     }
     case {} when size <= (int64)8 << 10: {
-        return Ꮡhttp2dataChunkPools.at<sync.Pool>(3).Get()._<ж<array<byte>>>().slice();
+        return Ꮡhttp2dataChunkPools.at<sync.Pool>(3).Get()._<ж<array<byte>>>(8192).slice();
     }
     default: {
-        return Ꮡhttp2dataChunkPools.at<sync.Pool>(4).Get()._<ж<array<byte>>>().slice();
+        return Ꮡhttp2dataChunkPools.at<sync.Pool>(4).Get()._<ж<array<byte>>>(16384).slice();
     }}
 }
 

@@ -842,7 +842,7 @@ internal static readonly ж<sync.Pool> ᏑcopyBufPool = new StaticBox<sync.Pool>
 internal static ref sync.Pool copyBufPool => ref ((StaticBox<sync.Pool>)ᏑcopyBufPool).ValueSlot;
 
 internal static slice<byte> getCopyBuf() {
-    return ᏑcopyBufPool.Get()._<ж<array<byte>>>().slice();
+    return ᏑcopyBufPool.Get()._<ж<array<byte>>>(32768).slice();
 }
 
 internal static void putCopyBuf(slice<byte> b) {
