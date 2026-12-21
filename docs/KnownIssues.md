@@ -3452,7 +3452,7 @@ program's types in .NET and lists none, so `TypeByName` finds no type, including
      a json-iterator v1.1.12 + reflect2 v1.0.2 -recurse probe of 17 cases, Release JIT and Native AOT (linux-x64),
      read case by case and identical on both. (a) The int and defined-int fields are served under Native AOT too:
      this probe's AOT run and i9's atlas reduced-14 AOT reading (COORD 20261212T163156Z). (b) The slice stop is
-     named as measured: reflect2's UnsafeIsNil (unsafe_slice.go:57, (*sliceHeader)(ptr).Data == nil) through
+     named as measured: reflect2's UnsafeIsNil (line 57 of the module's own unsafe_slice.go, (*sliceHeader)(ptr).Data == nil) through
      unsafe.To, at a slice field at offset 0 or 8 and on a top-level slice; IntRef{ID int; Tags []string} stops
      there in both directions while IntStr{ID int; S string} runs. (c) The slice Cause is corrected: golib serves a
      slice header over a slice for the direct cast (SliceHeaderBox, which accepts reflect2's header struct), and
@@ -3466,7 +3466,7 @@ program's types in .NET and lists none, so `TypeByName` finds no type, including
      unstable/ast.go:98 (*Node).Child, via internal/tracker/seen.go:280 and unmarshaler.go:277; json-iterator v1.1.12
      at reflect_native.go:281 (*int64Codec).Encode, via reflect_struct_encoder.go:110 and config.go:299 Marshal, on a
      struct whose first field is an int; reflect2 v1.0.3-0.20250322232337-35a7c28c31ee at UnsafeStructField.Set,
-     through its typedmemmove linkname (unsafe_link.go:8). The stub's exception is not adopted as a Go panic by
+     through its typedmemmove linkname (line 8 of the module's own unsafe_link.go). The stub's exception is not adopted as a Go panic by
      design (GoFrame's foreign-unwind rule), which is why recover does not see it.
      Pinned without the modules by the AtlasNamedRefusals behavioral row: go-toml's Stride over a []node, and
      json-iterator's read of an int field through a *int64 at a reflect offset from an interface's data word, each
@@ -3628,7 +3628,7 @@ literal (`f := func(v int) { g.Set(v) }`). Both convert, and run as Go does.
      (src/go2cs/genericDefinedMethodValuePin_test.go). -->
 <!-- 2026-12-19 (H, claude/h-defined-embed-addr; the A review of item 4, SHOULD-FIX 3, via COORD 20261219T165727Z): the
      entry said every type defined over a non-generic struct was unaffected; a FUNCTION-LOCAL one is not, as
-     definedTypePromotedForwarders.go:37#e6abe8 states ("Not covered: a generic defined type, and a type declared in a function
+     definedTypePromotedForwarders.go:38#e6abe8 states ("Not covered: a generic defined type, and a type declared in a function
      body"). Measured at 1f0dc3eb2d's converter (runs/dset/e2e6): `f := l.Set` CS1061 and `g := (&l).Set` CS1929 at
      build; `l.Set(1)` and both workarounds build and print as go run does. The pin carries the function-local arms. -->
 
