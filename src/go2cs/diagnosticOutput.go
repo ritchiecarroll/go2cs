@@ -254,6 +254,11 @@ const (
 	// on, and the converted code cannot name the unexported embed to take it (methodValuePastPointerRefusal.go).
 	diagnosticMethodValuePastPointerRefused = "GO2CS2026"
 
+	// diagnosticUnsafeSlotWriteRefused: a write through `(*unsafe.Pointer)(unsafe.Pointer(p))` whose converted conversion
+	// is a box over a copy of p's pointee, so the write would be lost: a slot other than an unnamed pointer, a value other
+	// than nil or `unsafe.Pointer(e)` of the slot's type, or a store not in a single assignment (unsafeSlotWrite.go).
+	diagnosticUnsafeSlotWriteRefused = "GO2CS2027"
+
 	// diagnosticFuncValueIdentityAnonymousStruct: a WARNING. A generic function taken as a value, through golib's
 	// GoFuncValue or as a plain instantiation, with a type argument that mentions an anonymous struct. Each
 	// package lifts the struct to its own C# type, so the value taken in two packages is two functions to reflection,

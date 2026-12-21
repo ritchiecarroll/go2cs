@@ -100,7 +100,10 @@ The rule and its guards are in
 `reflect.NewAt(t, p)` reads the variable `p` was taken from as `t`, as in Go, when `p` is `unsafe.Pointer(&x)` or
 an interface's Data word: float64 bits as `uint64`, a struct as another struct with the same fields, and a write
 through the result lands in `x`. Where the two types have no one representation, such as a string read as an `int`,
-NewAt panics, naming both types, where Go reads the string header's first word as the `int`.
+NewAt panics, naming both types, where Go reads the string header's first word as the `int`. A pointer to a byte
+element read as a wider type, such as `reflect.NewAt(reflect.TypeOf(uint32(0)), unsafe.Pointer(&b[1]))` or a
+`[4]byte` over it, is refused the same way, where Go reads the bytes from that element on. Read such bytes with
+`encoding/binary` instead: `binary.LittleEndian.Uint32(b[1:])`.
 
 A pointer rebuilt from a number, `unsafe.Pointer(uintptr(unsafe.Pointer(&x)))`, no longer carries the variable it
 came from. NewAt over it still finds `x` when `t` is `x`'s own type. With any
@@ -172,6 +175,49 @@ with a pointer receiver or to a `func(*withIP)`, the view panics with the same t
      (`.Value.b`), which this does not reach. Pinned by GolibTests ReinterpretClrFieldOrderTests and by the row
      DefinedPointerStorageReinterpret's "struct view" arms (each prints "ok" for Go's reading or the refusal and reds when
      the offset test is lost) and its "struct view scalar" arm (= Go, red with TokenField disabled). -->
+
+## A write through `(*unsafe.Pointer)(unsafe.Pointer(&p))` reaches `p` only when `p` is a typed pointer {#unsafe-pointer-slot-write}
+
+`(*unsafe.Pointer)(unsafe.Pointer(&p))`, where `p` is a variable of another type than `unsafe.Pointer`, reads `p`'s
+word as in Go. A write through it reaches `p` when `p` is a `*T` and the value is `nil` or `unsafe.Pointer(e)` with
+`e` a `*T`, written as one assignment, `*(*unsafe.Pointer)(unsafe.Pointer(&p)) = v`, or as `atomic.StorePointer`,
+`atomic.SwapPointer` or `atomic.CompareAndSwapPointer` on it. `&p` can be any `**T`, such as a parameter. Any other
+write in those two places stops the conversion with `GO2CS2027`, naming it: one into a struct, a `uintptr` or a named
+pointer type, one of another value, or one inside a tuple assignment. Two writes are not caught, and are lost: one
+through the converted pointer held in a variable first (`a := (*unsafe.Pointer)(unsafe.Pointer(&p)); *a = v`), and
+one through it handed to a function that writes `*a`. Workaround: write `p` through its own type, `p = (*T)(v)`, or
+keep it in an `atomic.Pointer[T]`.
+<!-- 2026-12-21, claude/g-unsafe-slot-write (COORD's L1 seat, ruled a cure 2026-12-20): the conversion's carrying form
+     (convCallExpr.go reinterpretManagedEmission) is a fresh box over the slot's word, so every write landed in that box;
+     the cure writes the slot's own box (unsafeSlotWrite.go, golib sync/atomic doc_impl.cs's ж<ж<T>> overloads), and
+     the refusal reads the same predicate. Pinned by the row UnsafePointerSlotWrite (each write arm red at e1e1c70955)
+     and unsafeSlotWrite_test.go. The two uncaught writes were probed against go run (go1.26.12): Go reaches p in
+     both, the converted program does not. The census over std and the top-25 module set found the refusal at no
+     site and the cure at two, both protobuf (internal/protolazy's index store and internal/impl's presence CAS). -->
+
+## A pointer to an array's first element compares unequal to the array's pointer converted to it {#a-pointer-to-an-arrays-first-element-compares-unequal-to-the-arrays-pointer}
+
+`&arr[0] == (*E)(unsafe.Pointer(&arr))` is false, where Go says true, and so is the same comparison made as
+`unsafe.Pointer`, for an array variable, an array on the heap or a slice's backing array. Only element 0 against the
+whole array differs: a read or a write through the converted pointer reaches `arr[0]`, a struct's first field
+compares equal to the struct's pointer converted, and pointers at other offsets compare as in Go. Workaround: compare
+element pointers with element pointers, `&arr[0] == &pa[0]` for `pa := &arr`.
+
+## A typed pointer stored through an `unsafe.Pointer` variable's address panics {#a-typed-pointer-stored-through-an-unsafe-pointer-variables-address-panics}
+
+`*(**T)(unsafe.Pointer(&up)) = &x`, where `up` is an `unsafe.Pointer` variable, panics with `runtime error:
+dereference of a managed pointer with no address`, where Go stores `&x` in `up`. Workaround: `up =
+unsafe.Pointer(&x)`.
+
+## `reflect.Value.SetPointer` on an `unsafe.Pointer` field panics {#reflect-value-setpointer-on-an-unsafe-pointer-field-panics}
+
+`v.Field(i).SetPointer(p)`, for an `unsafe.Pointer` field of an addressable struct `v`, panics with a nil
+dereference, where Go stores `p` in the field. Workaround: `v.Field(i).Set(reflect.ValueOf(p))`, or assign the
+field.
+<!-- 2026-12-21, claude/g-unsafe-slot-write (COORD's L1 seat): the three entries above come from G's pointer-shape census
+     (S1 narrowed to element 0 against the whole array, the reverse store and SetPointer), measured with a converted
+     probe against go run (go1.26.12) at e1e1c70955, and each workaround probed the same way. The NewAt sentence on a
+     byte element read as a wider type is the census's S2, a refusal by name. -->
 
 ## A slice of pointers, or a map, read as one of another type is refused {#a-slice-of-pointers-or-a-map-read-as-one-of-another-type-is-refused}
 

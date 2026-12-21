@@ -1,0 +1,118 @@
+// unsafeSlotWrite_test.go - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
+//
+// SPDX-License-Identifier: AGPL-3.0-only
+// Use of this source code is governed by the GNU Affero General Public License
+// version 3 only, which can be found in the LICENSE file.
+// Additional permission for emitted output: see LICENSE-EXCEPTION (AGPL section 7).
+
+package main
+
+import (
+	"strings"
+	"testing"
+)
+
+func writeUnsafeSlotWriteModule(t *testing.T, body string) string {
+	t.Helper()
+
+	dir := t.TempDir()
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod":  "module example/usw\n\ngo 1.24\n",
+		"main.go": "package main\n\nimport (\n\t\"sync/atomic\"\n\t\"unsafe\"\n)\n\nvar _ = atomic.LoadPointer\n\nvar _ unsafe.Pointer\n\n" + body + "\n",
+	})
+
+	return dir
+}
+
+// TestUnsafeSlotWriteRefusedThroughTheCommandLine: a write the cure does not take is refused by name at the conversion,
+// not converted into a write that lands in a box over a copy, and the run exits non-zero.
+func TestUnsafeSlotWriteRefusedThroughTheCommandLine(t *testing.T) {
+	dir := writeUnsafeSlotWriteModule(t, "type s struct{ p *int }\n\nfunc main() {\n\tvar v s\n\tx := 1\n\t*(*unsafe.Pointer)(unsafe.Pointer(&v)) = unsafe.Pointer(&x)\n}")
+
+	stderr, err := runConverterOnFixture(t, dir, "CGO_ENABLED=0")
+
+	if err == nil {
+		t.Fatalf("a store through (*unsafe.Pointer)(unsafe.Pointer(&v)) over a struct would be lost; the conversion must be refused with a non-zero exit\nstderr:\n%s", stderr)
+	}
+
+	if !strings.Contains(stderr, "Refusing to convert: package example/usw") {
+		t.Errorf("the human-readable refusal line is missing\nstderr:\n%s", stderr)
+	}
+
+	requireStderrLine(t, stderr, dir, "main.go", "(17,2): error GO2CS2027: a store through (*unsafe.Pointer)(unsafe.Pointer(&v)) is not converted: "+
+		"the converted conversion is a box over a copy of the word &v points at, so the write would be lost. go2cs writes such a slot only when "+
+		"it holds an unnamed pointer *T and the value is nil or unsafe.Pointer(e) with e a *T, in a single assignment or an atomic StorePointer, "+
+		"SwapPointer or CompareAndSwapPointer; write the slot through its own type instead (docs/KnownIssues.md#unsafe-pointer-slot-write)")
+}
+
+// TestUnsafeSlotWriteSites: each write through the carrying form the cure does not take is refused, and each shape the
+// cure writes, every read, and every conversion that is not the carrying form converts.
+func TestUnsafeSlotWriteSites(t *testing.T) {
+	cases := []struct {
+		name    string
+		body    string
+		refused int
+	}{
+		// Refused: the slot is not an unnamed pointer.
+		{"store into a struct", `type s struct{ p *int }; func main() { var v s; x := 1; *(*unsafe.Pointer)(unsafe.Pointer(&v)) = unsafe.Pointer(&x) }`, 1},
+		{"store into a uintptr", `func main() { var u uintptr; *(*unsafe.Pointer)(unsafe.Pointer(&u)) = nil }`, 1},
+		{"StorePointer into a struct", `type s struct{ p *int }; func main() { var v s; atomic.StorePointer((*unsafe.Pointer)(unsafe.Pointer(&v)), nil) }`, 1},
+		{"SwapPointer into a named pointer type", `type P *int; func main() { var q P; atomic.SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&q)), nil) }`, 1},
+		{"CompareAndSwapPointer into a struct", `type s struct{ p *int }; func main() { var v s; atomic.CompareAndSwapPointer((*unsafe.Pointer)(unsafe.Pointer(&v)), nil, nil) }`, 1},
+
+		// Refused: the value is not nil or unsafe.Pointer(e) of the slot's own type.
+		{"store of an unsafe.Pointer variable", `func main() { var ip *int; var up unsafe.Pointer; *(*unsafe.Pointer)(unsafe.Pointer(&ip)) = up }`, 1},
+		{"SwapPointer of another pointer type", `func main() { var ip *int; f := 1.0; atomic.SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&ip)), unsafe.Pointer(&f)) }`, 1},
+		{"StorePointer of an unsafe.Pointer through a parameter", `func set(p **int, o unsafe.Pointer) { atomic.StorePointer((*unsafe.Pointer)(unsafe.Pointer(p)), o) }; func main() { set(nil, nil) }`, 1},
+		{"CompareAndSwapPointer with an unsafe.Pointer old", `func cas(p **int, o unsafe.Pointer) bool { return atomic.CompareAndSwapPointer((*unsafe.Pointer)(unsafe.Pointer(p)), o, nil) }; func main() { cas(nil, nil) }`, 1},
+
+		// Refused: a store that is not a single plain assignment.
+		{"tuple store", `func main() { var ip, jp *int; x := 1; *(*unsafe.Pointer)(unsafe.Pointer(&ip)), jp = unsafe.Pointer(&x), nil; _ = jp }`, 1},
+		{"two refused stores", `func main() { var u, w uintptr; *(*unsafe.Pointer)(unsafe.Pointer(&u)) = nil; *(*unsafe.Pointer)(unsafe.Pointer(&w)) = nil }`, 2},
+
+		// Converts: the shapes the cure writes.
+		{"plain store through a field", `type n struct{ next *int }; func main() { v := &n{}; x := 1; *(*unsafe.Pointer)(unsafe.Pointer(&v.next)) = unsafe.Pointer(&x) }`, 0},
+		{"plain store of nil through a local", `func main() { x := 1; ip := &x; *(*unsafe.Pointer)(unsafe.Pointer(&ip)) = nil }`, 0},
+		{"plain store through a parameter", `func set(p **int, v *int) { *(*unsafe.Pointer)(unsafe.Pointer(p)) = unsafe.Pointer(v) }; func main() { set(nil, nil) }`, 0},
+		{"StorePointer through a parameter", `func set(p **[]byte, v *[]byte) { atomic.StorePointer((*unsafe.Pointer)(unsafe.Pointer(p)), unsafe.Pointer(v)) }; func main() { set(nil, nil) }`, 0},
+		{"SwapPointer through a field", `type n struct{ next *int }; func main() { v := &n{}; x := 1; _ = atomic.SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&v.next)), unsafe.Pointer(&x)) }`, 0},
+		{"CompareAndSwapPointer from nil through a parameter", `func cas(p **[]byte, v *[]byte) { atomic.CompareAndSwapPointer((*unsafe.Pointer)(unsafe.Pointer(p)), nil, unsafe.Pointer(v)) }; func main() { cas(nil, nil) }`, 0},
+
+		// Converts: reads, the alias of an unsafe.Pointer slot, and a defined type over unsafe.Pointer.
+		{"LoadPointer from a struct", `type s struct{ p *int }; func main() { var v s; _ = atomic.LoadPointer((*unsafe.Pointer)(unsafe.Pointer(&v))) }`, 0},
+		{"LoadPointer through a parameter", `func get(p **int) *int { return (*int)(atomic.LoadPointer((*unsafe.Pointer)(unsafe.Pointer(p)))) }; func main() { _ = get(nil) }`, 0},
+		{"read of a uintptr's word", `func main() { var u uintptr; _ = *(*unsafe.Pointer)(unsafe.Pointer(&u)) }`, 0},
+		{"store through an unsafe.Pointer slot", `func main() { var up unsafe.Pointer; *(*unsafe.Pointer)(unsafe.Pointer(&up)) = nil }`, 0},
+		{"store into a func variable (funcWordOperations' w4)", `func set(f func(), v unsafe.Pointer) { *(*unsafe.Pointer)(unsafe.Pointer(&f)) = v }; func main() { set(nil, nil) }`, 0},
+		{"StorePointer into a defined type over unsafe.Pointer", `type P unsafe.Pointer; func main() { var q P; atomic.StorePointer((*unsafe.Pointer)(unsafe.Pointer(&q)), nil) }`, 0},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			refusal := refuseUnsafeSlotWrites(loadProductionForDir(t, writeUnsafeSlotWriteModule(t, c.body)))
+
+			got := 0
+
+			if refusal != nil {
+				got = len(refusal.sites)
+			}
+
+			if got != c.refused {
+				var texts []string
+
+				if refusal != nil {
+					for _, site := range refusal.sites {
+						texts = append(texts, site.position.String()+": "+site.text)
+					}
+				}
+
+				t.Fatalf("refused %d site(s), want %d\n%s", got, c.refused, strings.Join(texts, "\n"))
+			}
+
+			if refusal != nil && !strings.Contains(refusal.sites[0].text, "docs/KnownIssues.md#unsafe-pointer-slot-write") {
+				t.Errorf("the diagnostic does not point at its known issue: %s", refusal.sites[0].text)
+			}
+		})
+	}
+}

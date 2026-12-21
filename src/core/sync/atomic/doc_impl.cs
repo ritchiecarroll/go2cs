@@ -319,7 +319,7 @@ partial class atomic_package
     // CompareAndSwapPointer.
     private static ref T pointerSlot<T>(ж<T> addr)
     {
-        if (addr.IsNilPointer)
+        if (addr is null || addr.IsNilPointer)
             throw global::go.golib.RuntimeErrorPanic.NilPointerDereference();
 
         return ref addr.ValueSlot;
@@ -335,6 +335,10 @@ partial class atomic_package
     // acquire/release ordering Go's LoadPointer/StorePointer require. Additive overloads: the
     // `ж<ж<T>>` argument never matches the existing `ж<@unsafe.Pointer>` (= `ж<Pointer>`) signature,
     // so ordinary `unsafe.Pointer` atomics are unaffected.
+    //
+    // The slot is read STRUCTURALLY (pointerSlot): a heap box's Value peeks at the value it holds and panics when that
+    // is a nil pointer, which is the slot's ordinary state before the first store (`var p *T` taken by address). Only a
+    // nil ADDRESS is Go's nil dereference.
     public static ж<T> LoadPointer<T>(ж<ж<T>> addr)
     {
         return Volatile.Read(ref pointerSlot(addr));
@@ -343,5 +347,35 @@ partial class atomic_package
     public static void StorePointer<T>(ж<ж<T>> addr, ж<T> val)
     {
         Volatile.Write(ref pointerSlot(addr), val);
+    }
+
+    // The same slot reached by SwapPointer and CompareAndSwapPointer: `(*unsafe.Pointer)(unsafe.Pointer(p))` with p a
+    // **T, which the converter emits on p's box for a write (protobuf's internal/protolazy and internal/impl write a
+    // lazily built index and a presence shadow this way). Before, the write went to a box over a COPY of the slot and
+    // was lost; CompareAndSwapPointer reported true and the slot kept its value.
+    //
+    // SwapPointer returns the old pointer as Go's unsafe.Pointer, the converter's own `unsafe.Pointer(p)`, so a
+    // caller's `(*T)(old)` gets the same box back. CompareAndSwapPointer compares Go POINTERS: ж<T>'s == says a null
+    // slot and a nil box are one nil, as Go has one nil. It then exchanges the very reference it read, so a store that
+    // races in between fails the exchange and the loop reads again (the managed unsafe.Pointer arm above does the same).
+    public static @unsafe.Pointer SwapPointer<T>(ж<ж<T>> addr, ж<T> @new)
+    {
+        return @unsafe.Pointer.FromPinnedBox(Interlocked.Exchange(ref pointerSlot(addr), @new));
+    }
+
+    public static bool CompareAndSwapPointer<T>(ж<ж<T>> addr, ж<T> old, ж<T> @new)
+    {
+        ref ж<T> slot = ref pointerSlot(addr);
+
+        while (true)
+        {
+            ж<T> current = Volatile.Read(ref slot);
+
+            if (current != old)
+                return false;
+
+            if (ReferenceEquals(Interlocked.CompareExchange(ref slot, @new, current), current))
+                return true;
+        }
     }
 } // end atomic_package
