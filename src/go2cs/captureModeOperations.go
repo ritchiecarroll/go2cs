@@ -1556,6 +1556,16 @@ func bodyTakesReceiverFieldAddress(body *ast.BlockStmt, recvName string, recvObj
 			return true
 		}
 
+		// A pointer method selected on an element of a type parameter's array takes that element's address implicitly.
+		if selectorExpr, ok := node.(*ast.SelectorExpr); ok {
+			if selectsPointerMethod(selectorExpr, info) && receiverTypeParamArrayElement(selectorExpr.X, recvName, recvObj, info) {
+				found = true
+				return false
+			}
+
+			return true
+		}
+
 		// The operand whose address the node takes: `&v.f`.
 		var addressed ast.Expr
 
@@ -1563,6 +1573,11 @@ func bodyTakesReceiverFieldAddress(body *ast.BlockStmt, recvName string, recvObj
 			addressed = unaryExpr.X
 		} else {
 			return true
+		}
+
+		if receiverTypeParamArrayElement(addressed, recvName, recvObj, info) {
+			found = true
+			return false
 		}
 
 		if selectorExpr, ok := addressed.(*ast.SelectorExpr); ok {
@@ -1620,6 +1635,71 @@ func bodyTakesReceiverFieldAddress(body *ast.BlockStmt, recvName string, recvObj
 	})
 
 	return found
+}
+
+// selectsPointerMethod reports whether selectorExpr selects a method whose receiver is a pointer.
+func selectsPointerMethod(selectorExpr *ast.SelectorExpr, info *types.Info) bool {
+	selection, ok := info.Selections[selectorExpr]
+
+	if !ok || selection.Kind() != types.MethodVal {
+		return false
+	}
+
+	method, ok := selection.Obj().(*types.Func)
+
+	return ok && methodHasPointerReceiver(method)
+}
+
+// receiverTypeParamArrayElement reports whether expr is an element of a TYPE PARAMETER's array held in the receiver's own
+// storage, or a value field under one: `h.arr[i]`, `h.arr[i].in.v`, `h.in.arr[i][j]`. coreArrayElementBox spells its
+// address through the field's box, `Ꮡh.Ꮡarr.at<E>(i)`, so the method needs the receiver's box. A concrete array needs
+// none: its element is boxed over the shared backing, `Ꮡ(h.arr, i)`. A hop through a pointer, a slice or a map leaves
+// the receiver's storage and answers false.
+func receiverTypeParamArrayElement(expr ast.Expr, recvName string, recvObj types.Object, info *types.Info) bool {
+	sawElement := false
+
+	for {
+		switch x := ast.Unparen(expr).(type) {
+		case *ast.IndexExpr:
+			baseType := info.TypeOf(x.X)
+
+			if baseType == nil {
+				return false
+			}
+
+			if _, isArray := arrayCore(baseType); !isArray {
+				return false
+			}
+
+			sawElement = sawElement || isTypeParamArray(baseType)
+			expr = x.X
+		case *ast.SelectorExpr:
+			selection, ok := info.Selections[x]
+
+			if !ok || selection.Kind() != types.FieldVal {
+				return false
+			}
+
+			base := ast.Unparen(x.X)
+
+			// The receiver itself is a pointer, `h.arr` or `(*h).arr`; every other hop must be by value.
+			if star, isStar := base.(*ast.StarExpr); isStar {
+				base = ast.Unparen(star.X)
+			}
+
+			if ident, isIdent := base.(*ast.Ident); isIdent {
+				return sawElement && ident.Name == recvName && (recvObj == nil || info.ObjectOf(ident) == recvObj)
+			}
+
+			if selection.Indirect() {
+				return false
+			}
+
+			expr = x.X
+		default:
+			return false
+		}
+	}
 }
 
 // exprIsReceiverValueFieldChain reports whether expr is a VALUE-struct field chain rooted at the
