@@ -86,7 +86,23 @@ public static class InterfaceHeaders
         if (SliceHeaderViews.IsSliceType(dynamicValue.GetType()))
             s_sliceDataWordCopies.AddOrUpdate(copy, dynamicValue);
 
-        return (DescriptorOf(value), new InterfaceWordCopy(copy, ManagedPointerTokens.OneWordNumber(dynamicValue)));
+        return (DescriptorOf(value), new InterfaceWordCopy(copy, ManagedPointerTokens.OneWordNumber(dynamicValue) ?? (IsNilOnePointerValue(dynamicValue) ? 0 : null)));
+    }
+
+    // Whether value is an array or struct that reduces to one pointer, and that pointer is nil. Go stores such a value directly
+    // in an interface, so its Data word is nil, which is what a caller tests before it reads. A live one's word is still the
+    // address of the copy.
+    private static bool IsNilOnePointerValue(object value)
+    {
+        Type type = value.GetType();
+        nint kind = GoReflect.KindOf(type);
+
+        if (kind is not (GoReflect.Array or GoReflect.Struct))
+            return false;
+
+        nint[]? dims = kind == GoReflect.Array ? GoReflect.ArrayDimsOfValue(value) : null;
+
+        return GoReflect.GoIsDirectIface(type, dims) && GoReflect.GoDirectIfaceWordIsNil(value, type, dims);
     }
 
     // Whether box is a Data box WordSourcesOf minted as a copy of a slice an interface holds.
@@ -127,8 +143,8 @@ public static class InterfaceHeaders
 
 /// <summary>
 /// A Data word whose box is a copy of the value the interface holds. <paramref name="Number"/> is Go's word for a map,
-/// channel or func, a value that is itself one pointer (0 for nil), and null for any other value, whose Go word is the
-/// address of a copy that no program holds another pointer to.
+/// channel or func (0 for nil), and 0 for an array or struct that reduces to one nil pointer. It is null for any other
+/// value: its word is the address of the copy, to which no program holds another pointer.
 /// </summary>
 internal sealed record InterfaceWordCopy(object Box, nuint? Number);
 

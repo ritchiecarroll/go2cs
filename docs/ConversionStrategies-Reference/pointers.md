@@ -2210,14 +2210,15 @@ their emission. It materializes the header from the live interface on each acces
   Data of a pointer, have the number `unsafe.Pointer(p)` has; an `unsafe.Pointer` is its own Data. A map, chan or func is
   one word, with one number (`ManagedPointerTokens.OneWordNumber`): the map's store, the channel's core or the func's
   cookie, 0 for nil. `*(*unsafe.Pointer)(p)` over the variable answers it too, and so does a map's or chan's
-  `reflect.Value.Pointer`. Data of any other value is a copy no program holds a second pointer to: today's address.
+  `reflect.Value.Pointer`. An array or struct that reduces to one nil pointer (`[1]*T`, `struct{ P *T }`) has the nil word
+  too. Data of any other value is a copy no program holds a second pointer to: its number is the copy's address today.
 
 A WHOLE store, `*(*H)(unsafe.Pointer(&x)) = h` with `x` an interface, commits: the converter emits it as
 `global::go.golib.HeaderStore.Store(Ꮡx.Reinterpret<any, H>(), h);` (`interfaceHeaderStore`), which stores and calls
 `OnHeaderStore`, because a store through `Value`'s `ref` is invisible to the box (the wall
 `nativeBackedArrayPointerStore` answers for another shape). The interface becomes nil for a nil Type, the pointer
 for a pointer type (for a named pointer type, the box wrapped into its struct, and the struct's default, its typed nil, for a
-nil Data word), otherwise a copy of the value Data's box holds; into a non-empty interface it goes through
+nil Data word), the typed nil for a func type and a nil Data word, otherwise a copy of the value Data's box holds; into a non-empty interface it goes through
 golib's own assertion. A Type word this runtime did not mint, a Data of another type, and a value that does not
 implement the interface are refused by name. The limits are in
 [Known issues](../KnownIssues.md#an-interfaces-type-and-data-words-through-unsafe-have-four-limits).

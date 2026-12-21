@@ -286,6 +286,11 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
 
             value = IsNilWord(dataWord) ? TypedNilOfExtensions.UnsafePointerNil : dataWord;
         }
+        else if (IsNilWord(dataWord) && typeof(Delegate).IsAssignableFrom(dynamic))
+        {
+            // A nil func's Data word is nil and carries no box. Its type is all there is to it.
+            value = GoReflect.CanonicalNilFunc(dynamic);
+        }
         else
         {
             if (carried is not IGoReflectPointer pointee)
