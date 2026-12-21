@@ -52,9 +52,9 @@ internal static void main() {
     fmt.Println("field CompareAndSwapPointer:", ok, n.next == Ꮡx);
     ok = atomic.CompareAndSwapPointer(n.Ꮡnext, Ꮡy, Ꮡy);
     fmt.Println("field CompareAndSwapPointer, stale old:", ok, n.next == Ꮡx);
-    n.Ꮡnext.ValueSlot = Ꮡy;
+    n.next = Ꮡy;
     fmt.Println("field plain store:", n.next == Ꮡy);
-    n.Ꮡnext.ValueSlot = default;
+    n.next = nil;
     fmt.Println("field plain store nil:", n.next == nil);
 
     var m = Ꮡ(new node(id: 2));
@@ -73,7 +73,7 @@ internal static void main() {
     fmt.Println("param CompareAndSwapPointer from nil, taken:", casNilP(m.Ꮡnext, Ꮡy), m.next == Ꮡx);
 
     ref var ip = ref heap<ж<nint>>(out var Ꮡip);
-    Ꮡip.ValueSlot = Ꮡx;
+    ip = Ꮡx;
     fmt.Println("local plain store:", ip == Ꮡx);
 
     ref var lp = ref heap<ж<nint>>(out var Ꮡlp);

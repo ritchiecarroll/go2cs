@@ -337,7 +337,7 @@ func refuseUnsafeSlotWrites(pkg *packages.Package) *unsafeSlotWriteRefusal {
 
 					src, _, isWrite, cured := v.plainSlotStore(lhs, rhs)
 
-					if isWrite && !cured {
+					if isWrite && !cured && !v.carriedWordStoreTakes(src, rhs) {
 						refuse(lhs, src, "a store")
 					}
 				}
@@ -352,4 +352,29 @@ func refuseUnsafeSlotWrites(pkg *packages.Package) *unsafeSlotWriteRefusal {
 	}
 
 	return refusal
+}
+
+// carriedWordStoreTakes reports whether unsafePointerCarriedWordStore (unsafePointerWordDoor.go) writes the store of rhs
+// into the slot src names: any word into an unnamed pointer or a uintptr variable, and nil or the word read out of a
+// variable of the identical type into a map or a channel.
+func (v *Visitor) carriedWordStoreTakes(src ast.Expr, rhs ast.Expr) bool {
+	srcPtr, isPtr := types.Unalias(v.info.TypeOf(src)).(*types.Pointer)
+
+	if !isPtr || rhs == nil {
+		return false
+	}
+
+	switch slotType := types.Unalias(srcPtr.Elem()).(type) {
+	case *types.Pointer:
+		return true
+	case *types.Basic:
+		return slotType.Kind() == types.Uintptr
+	}
+
+	switch srcPtr.Elem().Underlying().(type) {
+	case *types.Map, *types.Chan:
+		return v.info.Types[ast.Unparen(rhs)].IsNil() || v.unsafePointerWordReadOf(rhs, srcPtr.Elem()) != nil
+	}
+
+	return false
 }
