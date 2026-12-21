@@ -10,7 +10,6 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
-using gdlib = go.GenericDefinedForeignShapes.gdlib_package;
 // </ImportedTypeAliases>
 
 using go;
@@ -44,12 +43,6 @@ using static go.main_package;
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
-[assembly: GoImplicitConv<MD<user>, gdlib.ID<user>>(Inverted = false, ValueType = "nint")]
-[assembly: GoImplicitConv<MID<user>, gdlib.UID<user>>(Inverted = false, ValueType = "nint")]
-[assembly: GoImplicitConv<MP, gdlib.ID<user>>(Inverted = false, ValueType = "nint")]
-[assembly: GoImplicitConv<MU<T>, gdlib.ID<T>>(Inverted = true, ValueType = "nint")]
-[assembly: GoImplicitConv<MU<user>, gdlib.ID<user>>(Inverted = true, ValueType = "nint")]
-[assembly: GoImplicitConv<Top<@string>, gdlib.ID<@string>>(Inverted = false, ValueType = "nint")]
 // </ImplicitConversions>
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
