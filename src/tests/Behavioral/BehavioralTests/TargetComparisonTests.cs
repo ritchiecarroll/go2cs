@@ -1045,6 +1045,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckForeignAliasFieldAccess() => CheckTarget("ForeignAliasFieldAccess");
 
     [TestMethod]
+    public void CheckForeignAliasPointerEmbed() => CheckTarget("ForeignAliasPointerEmbed");
+
+    [TestMethod]
     public void CheckForeignAndUnnamedStructConversion() => CheckTarget("ForeignAndUnnamedStructConversion");
 
     [TestMethod]
