@@ -3591,15 +3591,17 @@ explicitly before the call, so that in Go too the write does not reach what the 
 ## A generic function value over an anonymous struct is two functions across packages {#a-generic-function-value-over-an-anonymous-struct-is-two-functions-across-packages}
 
 **Symptom.** A function value of a generic function instantiated with a type argument that mentions an anonymous
-struct, such as `lib.Pick[*item, struct{ A int }]`, taken in two functions, in one package or two, is two
-functions in the converted program where Go has one: `reflect.ValueOf(f).Pointer()` differs between the two
-functions, and a map keyed by that pointer holds two entries. Within one function every value of it is one
-function, as in Go, and calling it gives Go's result everywhere.
+struct, such as `lib.Pick[*item, struct{ A int }]`, is two functions in the converted program, where Go has one, when
+it is taken in two packages, or in two functions that each infer the struct from a variable of their own:
+`reflect.ValueOf(f).Pointer()` differs between the two, and a map keyed by that pointer holds two entries. Within one
+function every value of it is one function, as in Go. So are the values taken in two functions of one package that
+write the struct in the type argument (`id[struct{ C int }]`) or pass a literal of it (`apply(id, struct{ D int }{})`).
+Calling it gives Go's result everywhere.
 
-**Cause.** go2cs declares an anonymous struct as a C# type in each function that spells it, so the two functions
-instantiate the function with two different C# types. On the master branch the conversion warns at each such
-function value (`GO2CS2028`), written (`id[struct{ C int }]`) or inferred (`apply(id, struct{ D int }{})`); a call
-is not warned.
+**Cause.** go2cs declares an anonymous struct as a C# type in each package that spells it, and in each function that
+declares a variable of it, so the two values instantiate the function with two different C# types. On the master
+branch the conversion warns at each such function value (`GO2CS2028`), written or inferred, because it cannot see how
+another package takes it; a call is not warned.
 
 **Workaround.** Give the struct a name (`type pair struct{ A int }`) and use the name in both packages.
 <!-- 2026-12-18 (C1, NOTE 2 identity fold, COORD 20261218T045300Z): Go 1.26.12 reads lib.One[T] taken in two
@@ -3611,6 +3613,11 @@ is not warned.
      warning: std on 5 targets 2 generic func values, 0 with an anonymous struct; client-go 63, 0; behavioral
      1429 in 1420 modules, 0. The cure, one lifted type shared across packages, is queued for the release after
      .5 (Roadmap). -->
+<!-- 2026-12-21 (COORD, train 39 union): the NestedAnonStructLift seat publishes the lift of a struct written in an
+     uncalled instantiation, so two functions of one package now share it. Read from the emission of a probe at the
+     union, not run: both functions render one type for the written form and for a literal argument, one type each for
+     a struct inferred from a local variable, and the second package renders its own. The written form is pinned by
+     TestFuncValueWarnsAnAnonymousStructTypeArgument. -->
 
 ## A method value of a method a generic or function-local defined type promotes does not build {#a-method-value-of-a-method-a-generic-or-function-local-defined-type-promotes-does-not-build}
 
