@@ -1494,17 +1494,22 @@ var q *node
 *(*unsafe.Pointer)(unsafe.Pointer(&q)) = unsafe.Pointer(&node{16})
 *(*unsafe.Pointer)(unsafe.Pointer(&q)) = w           // w an unsafe.Pointer variable
 *(*unsafe.Pointer)(unsafe.Pointer(&h.np)) = unsafe.Pointer(&node{18})
-*(*unsafe.Pointer)(unsafe.Pointer(pq)) = nil         // pq a **node
 var u uintptr
 *(*unsafe.Pointer)(unsafe.Pointer(&u)) = w
+*(*unsafe.Pointer)(unsafe.Pointer(pq)) = nil         // pq a **node
 ```
 
+<!-- source: src/tests/Behavioral/UnsafePointerCastStore/main.cs.target:182, 192, 197, 217, 235 -->
 ```csharp
-q = Ꮡ(new node(16));
-q = @unsafe.Pointer.To<node>(w);
-hʗ3.np = Ꮡ(new node(18));
-pq.ValueSlot = nil;
-u = (uintptr)w;
+        q = Ꮡ(new node(16));
+…
+        q = @unsafe.Pointer.To<node>(w);
+…
+        hʗ3.np = Ꮡ(new node(18));
+…
+        u = (uintptr)w;
+…
+        pq.ValueSlot = nil;
 ```
 
 A pointer slot takes the pointer itself when the value is `unsafe.Pointer(p)` of the slot's own type,
