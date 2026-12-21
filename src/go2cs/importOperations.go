@@ -1444,6 +1444,20 @@ func loadPackageImplementLines(lines []string, rootPackageName string, importPat
 		packageLock.Unlock()
 	}
 
+	// Record the package's OPEN generic pointer pairs (importedOpenPointerImplements), keyed with the interface's
+	// type arguments dropped, as the white-box use side composes its key.
+	{
+		pairs := parseExportedOpenPointerImplementLines(lines)
+
+		packageLock.Lock()
+
+		for _, pair := range pairs {
+			importedOpenPointerImplements.Add(implementRecordKey(rootPackageName, pair[0], pair[1], rootPackageName))
+		}
+
+		packageLock.Unlock()
+	}
+
 	// Record the package's VALUE-form GoImplement pairs (plain or Promoted): the foreign
 	// struct's own assembly implements the interface, so a value cast here converts
 	// implicitly and needs no local adapter (see the both-foreign value arm in
@@ -1929,6 +1943,31 @@ func parseExportedPointerImplementLines(lines []string) [][2]string {
 		// name composes from exactly that (see adapterTypeRef / the ImplementGenerator). The
 		// INTERFACE side keeps its qualifier (canonicalized at the populate site).
 		pairs = append(pairs, [2]string{simpleCSTypeName(matches[1]), matches[2]})
+	}
+
+	return pairs
+}
+
+// openPointerImplementPattern matches an OPEN generic pointer record, the form the converter writes for a local
+// generic type converted to an interface from inside generic code (`GoImplement(typeof(box<>), typeof(Getter),
+// Pointer = true)`), and for a generic interface over the type's own parameters (`typeof(Value<>)`, with an optional
+// trailing `InterfaceArguments = new[] { … }`). The STRUCT side must be BARE: the declaring package writes its own type
+// unqualified, and a qualified struct is a local adapter for a FOREIGN generic, which proves nothing about this one.
+var openPointerImplementPattern = regexp.MustCompile(`^\[assembly: GoImplement\(typeof\(([^.()<>,]+)<,*>\), typeof\(([^()]+?)\), Pointer = true(?:, InterfaceArguments = new\[\] \{[^{}]*\})?\)\]$`)
+
+// parseExportedOpenPointerImplementLines parses package-info lines for OPEN generic pointer records, returning
+// (struct bare name, interface without type arguments) pairs. See importedOpenPointerImplements.
+func parseExportedOpenPointerImplementLines(lines []string) [][2]string {
+	var pairs [][2]string
+
+	for _, line := range lines {
+		matches := openPointerImplementPattern.FindStringSubmatch(strings.TrimSpace(line))
+
+		if matches == nil {
+			continue
+		}
+
+		pairs = append(pairs, [2]string{matches[1], stripAdapterInterfaceTypeArgs(matches[2])})
 	}
 
 	return pairs

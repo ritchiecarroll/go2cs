@@ -713,3 +713,170 @@ func TestTestsRecurseRootsTheImportOfAPackageNamedUnlikeItsDirectory(t *testing.
 		}
 	}
 }
+
+// writeClosedInstanceModule writes the closed-instance fixture: production package gp declares a generic type its own
+// package converts to a non-generic interface only from inside a generic function, so production records the pair by
+// its OPEN definition (`GoImplement(typeof(box<>), typeof(Getter), Pointer = true)`). Its tests convert CLOSED
+// instances, the shape of client-go's tools/cache typed_test.go (`&typedResourceEventHandler[*v1.Pod]{}`) and
+// util/workqueue's rate_limiting_queue_test.go (`&delayingType[any]{}`), both internal tests.
+func writeClosedInstanceModule(t *testing.T, root string) string {
+	t.Helper()
+
+	moduleDir := filepath.Join(root, "arity")
+
+	writeModuleFile(t, filepath.Join(moduleDir, "go.mod"), "module example.test/arity\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "gp", "gp.go"), `package gp
+
+// Getter mentions no type parameter: every instantiation satisfies it the same way.
+type Getter interface{ Get() any }
+
+type box[T any] struct{ v T }
+
+func (b *box[T]) Get() any { return b.v }
+
+// Box is the exported twin of box.
+type Box[T any] struct{ V T }
+
+func (b *Box[T]) Get() any { return b.V }
+
+// NewGetter is the production-package control: an open cast, recorded by the open definition.
+func NewGetter[T any](v T) Getter { return &box[T]{v: v} }
+
+// NewBoxGetter records the exported pair the same way.
+func NewBoxGetter[T any](v T) Getter { return &Box[T]{V: v} }
+`)
+	// (a) The internal test converts a closed instance of the UNEXPORTED production generic.
+	writeModuleFile(t, filepath.Join(moduleDir, "gp", "gp_internal_test.go"), `package gp
+
+import "testing"
+
+func TestClosedInstanceInternal(t *testing.T) {
+	var g Getter = &box[int]{v: 7}
+	if g.Get() != 7 {
+		t.Fatalf("got %v", g.Get())
+	}
+	if NewGetter("x").Get() != "x" {
+		t.Fatal("production control")
+	}
+}
+`)
+	// (b) The external test can reach only the EXPORTED generic.
+	writeModuleFile(t, filepath.Join(moduleDir, "gp", "gp_external_test.go"), `package gp_test
+
+import (
+	"testing"
+
+	"example.test/arity/gp"
+)
+
+func TestClosedInstanceExternal(t *testing.T) {
+	var g gp.Getter = &gp.Box[int]{V: 9}
+	if g.Get() != 9 {
+		t.Fatalf("got %v", g.Get())
+	}
+}
+`)
+	// (c) A FOREIGN, non-test consumer of the exported open pair.
+	writeModuleFile(t, filepath.Join(moduleDir, "consumer", "consumer.go"), `package consumer
+
+import "example.test/arity/gp"
+
+func Get() any {
+	var g gp.Getter = &gp.Box[string]{V: "c"}
+	return g.Get()
+}
+`)
+	writeModuleFile(t, filepath.Join(moduleDir, "consumer", "consumer_test.go"), `package consumer
+
+import "testing"
+
+func TestForeignConsumer(t *testing.T) {
+	if Get() != "c" {
+		t.Fatalf("got %v", Get())
+	}
+}
+`)
+
+	return moduleDir
+}
+
+// TestTestsRecurseClosedInstanceReusesProductionAdapter: an internal test's cast of a CLOSED instance of a production
+// generic names production's ONE generic adapter and records nothing of its own. The test re-recorded the closed
+// instance, which go2cs-gen realizes as a closed non-generic adapter, while the cast trailed the type arguments for a
+// generic one: `new gp_test_package.gp_boxжGetter<nint>(…)`, CS0308 (client-go's tools/cache and util/workqueue test
+// projects). The external test, the foreign consumer and production itself are controls whose emission must not move.
+func TestTestsRecurseClosedInstanceReusesProductionAdapter(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: builds the converter and converts a module with its tests")
+	}
+
+	root := t.TempDir()
+	moduleDir := writeClosedInstanceModule(t, root)
+	outRoot := filepath.Join(root, "out")
+
+	output, err := runTestsRecurse(t, moduleDir, outRoot)
+
+	if err != nil {
+		t.Fatalf("go2cs -tests -recurse failed: %v\n%s", err, output)
+	}
+
+	gpDir := filepath.Join(outRoot, "src", "example.test", "arity", "gp")
+	internalTest := readGenerated(t, filepath.Join(gpDir, "gp_internal_test.cs"))
+
+	if !strings.Contains(internalTest, "new global::go.example.test.arity.gp_package.boxжGetter<nint>(") {
+		t.Errorf("(a) the internal test's closed-instance cast does not name production's generic adapter:\n%s", internalTest)
+	}
+
+	if strings.Contains(internalTest, "gp_boxжGetter") {
+		t.Errorf("(a) the internal test names a closed adapter of its own (CS0308 against its type arguments):\n%s", internalTest)
+	}
+
+	testInfo := readGenerated(t, filepath.Join(gpDir, "package_test_info.cs"))
+
+	for _, line := range strings.Split(testInfo, "\n") {
+		if strings.Contains(line, "GoImplement") && strings.Contains(line, "box<") {
+			t.Errorf("(a) the test assembly records the production pair again: %s", strings.TrimSpace(line))
+		}
+	}
+
+	consumerDir := filepath.Join(outRoot, "src", "example.test", "arity", "consumer")
+
+	controls := map[string]string{
+		filepath.Join(gpDir, "gp_external_test.cs"): "new gp_BoxжGetter<nint>(",
+		filepath.Join(consumerDir, "consumer.cs"):   "new gp_BoxжGetter<@string>(",
+		filepath.Join(gpDir, "gp.cs"):               "new boxжGetter<T>(",
+	}
+
+	for path, want := range controls {
+		if emitted := readGenerated(t, path); !strings.Contains(emitted, want) {
+			t.Errorf("control %s no longer emits %s:\n%s", filepath.Base(path), want, emitted)
+		}
+	}
+}
+
+// TestTestsRecurseClosedInstanceBuildsAndRuns is the same fixture built and run against go test: (a) failed to compile
+// before (CS0308), and (b), (c) and the production control must stay validated.
+func TestTestsRecurseClosedInstanceBuildsAndRuns(t *testing.T) {
+	if os.Getenv(testsE2EEnv) != "1" {
+		t.Skipf("opt-in (%s=1): builds and runs the converted tests against the converted standard library", testsE2EEnv)
+	}
+
+	if _, err := exec.LookPath("dotnet"); err != nil {
+		t.Fatalf("%s=1 needs the .NET SDK on PATH: %v", testsE2EEnv, err)
+	}
+
+	root := t.TempDir()
+	moduleDir := writeClosedInstanceModule(t, root)
+
+	output, err := runTestsRecurseAction(t, "all", moduleDir, filepath.Join(root, "out"))
+
+	if err != nil {
+		t.Errorf("go2cs -tests -recurse -test-action all failed: %v\n%s", err, output)
+	}
+
+	for _, want := range []string{"-tests example.test/arity/gp: validated", "-tests example.test/arity/consumer: validated"} {
+		if !strings.Contains(output, want) {
+			t.Errorf("missing %q\n%s", want, output)
+		}
+	}
+}
