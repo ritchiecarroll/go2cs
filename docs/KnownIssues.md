@@ -154,10 +154,13 @@ references are viewed only in a Go slice or array of T here, and ptr points into
 shares the memory. Two shapes reach it:
 - a variable or a field: `x := &n; s := unsafe.Slice(&x, 1)`, `unsafe.Slice(&st.p, 1)`, a `string` variable, a
   struct variable that holds a pointer;
-- elements of another type: for `type PT *int` and `s` a `[]PT`, `unsafe.Slice((**int)(unsafe.Pointer(&s[0])),
-  len(s))`.
+- elements of another type that go2cs cannot read as the element type: for `type PT *int` and `s` a `[]PT`,
+  `unsafe.Slice((**int)(unsafe.Pointer(&s[0])), len(s))`, or two struct types of one size whose pointer fields lie
+  in different places.
 A slice or array of the element's own type works as in Go: `unsafe.Slice(&s[0], len(s))` over a `[]*int` shares the
-elements. So does one variable of a type that holds no pointer, `unsafe.Slice(&k, 1)` for an `int k`, and any
+elements. So do elements of another struct type of the same size that holds the same fields in the same places, a
+`[]Named` over a `[]string` with `type Named struct{ S string }`; one variable of a type that holds no pointer,
+`unsafe.Slice(&k, 1)` for an `int k`; and any
 `unsafe.Slice(p, 0)`, which is Go's empty slice. Workaround: keep such values in a slice, `xs := []*int{&n}` and
 `unsafe.Slice(&xs[0], 1)`, or convert the elements one at a time, `(*int)(s[i])`.
 <!-- 2026-12-17/18, claude/r-defined-ptr-struct (COORD 165611Z / 173441Z / 005734Z, the A-reviewer's RD6 "slice view" and
@@ -170,6 +173,11 @@ elements. So does one variable of a type that holds no pointer, `unsafe.Slice(&k
      box's pinnable one-element slot, which had read a snapshot (`unsafe.Slice(&k, 1)`; s[0] = 9 left k at 7). Pinned by
      PointerWordViewTests .AnUnsafeSliceOverReferenceElementsOfAnotherTypeIsRefusedByName and the row's "slice of a
      variable" and "slice of a pointer, n 0" arms, each red with its code removed. -->
+<!-- 2026-12-21, i9 Note A seat (claude/i9-unsafe-slice-alias), COORD's ruling 2026-12-20 ("alias, not refuse"): a
+     same-size cast of an element now shares the array where golib's layout rule admits the pair and both element
+     types are value types (ReinterpretWindow), so `[]Named` over `[]string` stopped panicking and the "elements of
+     another type" line narrowed to the pairs still refused. PT read as `**int` keeps the refusal, because a
+     value-type array cannot be read as a reference-typed one; PointerWordViewTests still pins it. -->
 
 <a id="the-packages-do-not-ship-linux-arm64"></a>
 ## Converting modernc sqlite for Windows needs a seed for libc's `largeInteger` {#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger}

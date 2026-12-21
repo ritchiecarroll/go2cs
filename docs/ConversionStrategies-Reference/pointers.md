@@ -3715,12 +3715,16 @@ index) pair pointer equality uses — so a pointer taken through a re-sliced vie
 would — and the result is a `slice<T>` over that backing with `len == cap == n`, exactly Go's shape.
 A REINTERPRETING pointer to such an element (`(*U)(unsafe.Pointer(&s[i]))`, U another element type)
 aliases too. Where U is the element's size and the layout rule the cast itself is made under admits the
-pair (every pair of reference-free elements, and a one-field wrapper over the element type), golib's
+pair and both are value types (every pair of reference-free elements, and a one-field struct over the element
+type), golib's
 `ReinterpretWindow.TryGet` reads the element's own array as a `U[]` at the same index, as
 `slice.AliasOfElement` does, so `unsafe.Slice((*int8)(unsafe.Pointer(&b[0])), len(b))` writes through to
 `b` and sees writes to it. Where U is another size the cast takes the pinned-address route, which already
 shared the bytes. A heap box or a struct-field ref has no element storage and keeps the snapshot, and a
-pair of reference-bearing elements the rule does not admit is refused by name. Guarded by GolibTests'
+pair of reference-bearing elements the rule does not admit is refused by name, as is a pair where either
+side is a reference type (`(**int)(unsafe.Pointer(&s[0]))` over a `[]PT` with `type PT *int`, PT being a
+struct over its box): the CLR checks every element access of a reference-typed array against the array's
+own element type, so a value-type array cannot be read as one. Guarded by GolibTests'
 `UnsafeSliceReinterpretAliasTests`, each case written through the view and read through the source, and the
 reverse, with the values `go run` prints.
 <!-- 2026-12-21, i9 Note A seat (claude/i9-unsafe-slice-alias), ruled by COORD 2026-12-20 ("alias, not refuse").

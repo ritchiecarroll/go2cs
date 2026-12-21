@@ -607,10 +607,16 @@ internal static class ReinterpretWindow
     {
         window = default;
 
-        if (length < 0 || ptr is not IReinterpretView { ReinterpretRoot: not null })
+        // Both element types must be value types. An array whose element type is a reference type is read and written
+        // through the CLR's covariance checks, which compare against the array's ACTUAL element type, so a value-type
+        // array read as one throws ArrayTypeMismatchException at the first access: `(**int)(unsafe.Pointer(&s[0]))`
+        // over a []PT with `type PT *int` (PT is a struct over its box) keeps the refusal after this arm
+        // (PointerWordViewTests.AnUnsafeSliceOverReferenceElementsOfAnotherTypeIsRefusedByName).
+        if (length < 0 || !typeof(T).IsValueType || ptr is not IReinterpretView { ReinterpretRoot: not null })
             return false;
 
-        if (ReinterpretAliasing.UltimateRoot(ptr) is not IReinterpretSource root || root.PointeeSize != Unsafe.SizeOf<T>() ||
+        if (ReinterpretAliasing.UltimateRoot(ptr) is not IReinterpretSource root || !root.PointeeType.IsValueType ||
+            root.PointeeSize != Unsafe.SizeOf<T>() ||
             !ReinterpretAliasing.HoldsForRoot(root, typeof(T), Unsafe.SizeOf<T>(), RuntimeHelpers.IsReferenceOrContainsReferences<T>()) ||
             !root.TryGetElementArray(out Array? backing, out nint absoluteIndex))
         {
