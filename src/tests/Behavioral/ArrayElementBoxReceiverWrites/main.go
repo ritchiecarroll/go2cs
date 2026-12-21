@@ -125,6 +125,92 @@ func coreParam[A ~[2]outer](a A, v int) int {
 	return a[0].v
 }
 
+// The follow-ups: a by-value parameter written through an element in place keeps the caller's array as it was, a
+// local copy written that way keeps the original, an element address through two type parameters and a deferred
+// element method inside a func literal reach the array itself.
+func followSet[A ~[2]outer](a A, v int) int { a[0].v = v; return a[0].v }
+
+func followDeep[A ~[2]outer](a A, v int) int {
+	a[1].base.inner.v += v
+	return a[1].base.inner.v
+}
+
+func followInc[A ~[2]outer](a A) int {
+	a[0].v++
+	return a[0].v
+}
+
+func followMeth[A ~[2]outer](a A, v int) int {
+	a[0].Add(v)
+	return a[0].v
+}
+
+func followRange[A ~[2]outer](a A, v int) int {
+	for i := range a {
+		a[i].v = v
+	}
+	return a[0].v + a[1].v
+}
+
+func followNested[A ~[2]B, B ~[3]int](a A, v int) int {
+	a[1][2] = v
+	return a[1][2]
+}
+
+func followLit[A ~[2]outer](ps A, v int) int {
+	got := 0
+	f := func(a A) { a[0].v = v; got = a[0].v }
+	f(ps)
+	return got
+}
+
+func followLocal[A ~[2]outer](a A, v int) (int, int) {
+	b := a
+	b[0].v = v
+	return a[0].v, b[0].v
+}
+
+func followTwo[A ~[2]B, B ~[3]int](v int) int {
+	var a A
+	p := &a[1][2]
+	*p = v
+	return a[1][2]
+}
+
+func followDeferLocal[A ~[2]outer](v int) int {
+	var a A
+	func() { defer a[0].Add(v) }()
+	return a[0].v
+}
+
+func followDeferNamed[A ~[2]outer](v int) (a A) {
+	func() { defer a[0].Add(v) }()
+	return
+}
+
+func recvLocal[A ~[2]outer](v int) int {
+	var a A
+	a[0].Add(v)
+	a[1].base.inner.Add(v + 1)
+	return a[0].v*100 + a[1].v
+}
+
+func recvRange[A ~[2]outer](v int) int {
+	var a A
+	for i := range a {
+		a[i].Add(v + i)
+	}
+	return a[0].v*100 + a[1].v
+}
+
+func recvClosure[A ~[2]outer](v int) int {
+	var a A
+	f := func() { a[0].Add(v) }
+	f()
+	f()
+	return a[0].v
+}
+
 type NP *[2]outer
 
 func main() {
@@ -193,6 +279,20 @@ func main() {
 	fmt.Println(coreFirstCopy[[2]outer](20))
 	var pa [2]outer
 	fmt.Println("core param:", coreParam(pa, 21), pa[0].v)
+	var fa [2]outer
+	fmt.Println("follow set:", followSet(fa, 31), fa[0].v)
+	fmt.Println("follow deep:", followDeep(fa, 32), fa[1].v)
+	fmt.Println("follow inc:", followInc(fa), fa[0].v)
+	fmt.Println("follow method:", followMeth(fa, 34), fa[0].v)
+	fmt.Println("follow range:", followRange(fa, 35), fa[0].v, fa[1].v)
+	var fn [2][3]int
+	fmt.Println("follow nested:", followNested(fn, 36), fn[1][2])
+	fmt.Println("follow literal:", followLit(fa, 37), fa[0].v)
+	fmt.Println(followLocal(fa, 38))
+	fmt.Println("follow two:", followTwo[[2][3]int](39))
+	fmt.Println("follow defer local:", followDeferLocal[[2]outer](40))
+	fmt.Println("follow defer named:", followDeferNamed[[2]outer](41)[0].v)
+	fmt.Println("promoted receiver:", recvLocal[[2]outer](1), recvRange[[2]outer](5), recvClosure[[2]outer](6))
 
 	// controls: one field past the element, the promoted spelling, a slice element and a local array
 	ah.sh[1].mu.Lock()

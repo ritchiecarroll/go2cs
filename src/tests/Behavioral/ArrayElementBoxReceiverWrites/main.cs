@@ -184,6 +184,156 @@ internal static nint coreParam<A>(A aʗp, nint v)
     return a[0].v;
 }
 
+internal static nint followSet<A>(A a, nint v)
+    where A : /* ~[2]go2cs/ArrayElementBoxReceiverWrites.outer */ IArray<outer>, new()
+{
+    a = a.ΔCopy();
+
+    a[0].v = v;
+    return a[0].v;
+}
+
+internal static nint followDeep<A>(A a, nint v)
+    where A : /* ~[2]go2cs/ArrayElementBoxReceiverWrites.outer */ IArray<outer>, new()
+{
+    a = a.ΔCopy();
+
+    a[1].@base.inner.v += v;
+    return a[1].@base.inner.v;
+}
+
+internal static nint followInc<A>(A a)
+    where A : /* ~[2]go2cs/ArrayElementBoxReceiverWrites.outer */ IArray<outer>, new()
+{
+    a = a.ΔCopy();
+
+    a[0].v++;
+    return a[0].v;
+}
+
+internal static nint followMeth<A>(A a, nint v)
+    where A : /* ~[2]go2cs/ArrayElementBoxReceiverWrites.outer */ IArray<outer>, new()
+{
+    a = a.ΔCopy();
+
+    a[0].@base.inner.Add(v);
+    return a[0].v;
+}
+
+internal static nint followRange<A>(A a, nint v)
+    where A : /* ~[2]go2cs/ArrayElementBoxReceiverWrites.outer */ IArray<outer>, new()
+{
+    a = a.ΔCopy();
+
+    foreach (var i in range(len(a))) {
+        a[i].v = v;
+    }
+    return a[0].v + a[1].v;
+}
+
+internal static nint followNested<A, B>(A a, nint v)
+    where A : /* ~[2]B */ IArray<B>, new()
+    where B : /* ~[3]int */ IArray<nint>, new()
+{
+    a = a.ΔCopy();
+
+    a[1][2] = v;
+    return a[1][2];
+}
+
+internal static nint followLit<A>(A ps, nint v)
+    where A : /* ~[2]go2cs/ArrayElementBoxReceiverWrites.outer */ IArray<outer>, new()
+{
+    nint got = 0;
+    [GoFunc("followLit[...].func1")] void f(A a) {
+        a = a.ΔCopy();
+        a[0].v = v;
+        got = a[0].v;
+    }
+    f(ps);
+    return got;
+}
+
+internal static (nint, nint) followLocal<A>(A a, nint v)
+    where A : /* ~[2]go2cs/ArrayElementBoxReceiverWrites.outer */ IArray<outer>, new()
+{
+    a = a.ΔCopy();
+
+    var b = a.ΔCopy();
+    b[0].v = v;
+    return (a[0].v, b[0].v);
+}
+
+internal static nint followTwo<A, B, Aᴀ>(nint v)
+    where A : /* ~[2]B */ IArray<B>, new()
+    where B : /* ~[3]int */ IArray<nint>, new()
+    where Aᴀ : IGoArrayDims
+{
+    ref var a = ref heap(GoArrayZero.Of<A, Aᴀ>(), out var Ꮡa);
+    var p = Ꮡa.at<B>(1).at<nint>(2);
+    p.Value = v;
+    return a[1][2];
+}
+
+private sealed class ᴀ2_3 : IGoArrayDims { public static nint[] Dims { get; } = [2, 3]; }
+
+internal static nint followDeferLocal<A, Aᴀ>(nint v)
+    where A : /* ~[2]go2cs/ArrayElementBoxReceiverWrites.outer */ IArray<outer>, new()
+    where Aᴀ : IGoArrayDims
+{
+    ref var a = ref heap(GoArrayZero.Of<A, Aᴀ>(), out var Ꮡa);
+    func([GoFunc("followDeferLocal[...].func1")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡa.at<outer>(0).of(outer.Ꮡinner).Add, v, ref ᒐ);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
+    return a[0].v;
+}
+
+internal static A /*a*/ followDeferNamed<A, Aᴀ>(nint v)
+    where A : /* ~[2]go2cs/ArrayElementBoxReceiverWrites.outer */ IArray<outer>, new()
+    where Aᴀ : IGoArrayDims
+{
+    ref var a = ref heap(GoArrayZero.Of<A, Aᴀ>(), out var Ꮡa);
+
+    func([GoFunc("followDeferNamed[...].func1")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡa.at<outer>(0).of(outer.Ꮡinner).Add, v, ref ᒐ);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
+    return a;
+}
+
+internal static nint recvLocal<A, Aᴀ>(nint v)
+    where A : /* ~[2]go2cs/ArrayElementBoxReceiverWrites.outer */ IArray<outer>, new()
+    where Aᴀ : IGoArrayDims
+{
+    A a = GoArrayZero.Of<A, Aᴀ>();
+    a[0].@base.inner.Add(v);
+    a[1].@base.inner.Add(v + 1);
+    return a[0].v * 100 + a[1].v;
+}
+
+internal static nint recvRange<A, Aᴀ>(nint v)
+    where A : /* ~[2]go2cs/ArrayElementBoxReceiverWrites.outer */ IArray<outer>, new()
+    where Aᴀ : IGoArrayDims
+{
+    A a = GoArrayZero.Of<A, Aᴀ>();
+    foreach (var i in range(len(a))) {
+        a[i].@base.inner.Add(v + i);
+    }
+    return a[0].v * 100 + a[1].v;
+}
+
+internal static nint recvClosure<A, Aᴀ>(nint v)
+    where A : /* ~[2]go2cs/ArrayElementBoxReceiverWrites.outer */ IArray<outer>, new()
+    where Aᴀ : IGoArrayDims
+{
+    ref var a = ref heap(GoArrayZero.Of<A, Aᴀ>(), out var Ꮡa);
+    [GoFunc("recvClosure[...].func1")] void f() {
+        Ꮡa.at<outer>(0).of(outer.Ꮡinner).Add(v);
+    }
+    f();
+    f();
+    return a[0].v;
+}
+
 /*[2]*/ partial struct NP /*ж<array<outer>>*/;
 
 internal static partial void main() {
@@ -253,6 +403,21 @@ internal static partial void main() {
     fmt.Println(ᴛ1, ᴛ2, ᴛ3);
     array<outer> pa = new(2, () => new(nil));
     fmt.Println("core param:", coreParam(pa, 21), pa[0].v);
+    array<outer> fa = new(2, () => new(nil));
+    fmt.Println("follow set:", followSet(fa, 31), fa[0].v);
+    fmt.Println("follow deep:", followDeep(fa, 32), fa[1].v);
+    fmt.Println("follow inc:", followInc(fa), fa[0].v);
+    fmt.Println("follow method:", followMeth(fa, 34), fa[0].v);
+    fmt.Println("follow range:", followRange(fa, 35), fa[0].v, fa[1].v);
+    array<array<nint>> fn = new(2, () => new(3));
+    fmt.Println("follow nested:", followNested<array<array<nint>>, array<nint>>(fn, 36), fn[1][2]);
+    fmt.Println("follow literal:", followLit(fa, 37), fa[0].v);
+    var (ᴛ4, ᴛ5) = followLocal(fa, 38);
+    fmt.Println(ᴛ4, ᴛ5);
+    fmt.Println("follow two:", followTwo<array<array<nint>>, array<nint>, ᴀ2_3>(39));
+    fmt.Println("follow defer local:", followDeferLocal<array<outer>, ᴀ2>(40));
+    fmt.Println("follow defer named:", followDeferNamed<array<outer>, ᴀ2>(41)[0].v);
+    fmt.Println("promoted receiver:", recvLocal<array<outer>, ᴀ2>(1), recvRange<array<outer>, ᴀ2>(5), recvClosure<array<outer>, ᴀ2>(6));
 
     ah.at(arrs.Ꮡsh, 1).Ꮡmu.Lock();
     fmt.Println("one field:", !ah.at(arrs.Ꮡsh, 1).Ꮡmu.TryLock());
