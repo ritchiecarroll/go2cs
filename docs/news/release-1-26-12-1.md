@@ -954,6 +954,15 @@
        exported defined pointer types over std (go/build, four targets) found syscall.Pointer (windows) and the
        hand-owned unsafe.Pointer, a class this seat does not change. If this seat ships after 1.26.12.1, this
        bullet moves to that release's entry and the break floor is re-read. -->
+- **`atomic.LoadPointer` over a typed pointer variable returns `unsafe.Pointer`.** Go's
+  `atomic.LoadPointer((*unsafe.Pointer)(unsafe.Pointer(&p)))`, with `p` a `*T`, converts to a call of
+  `LoadPointer<T>(ж<ж<T>>)` on `p`'s own box. That method returned `ж<T>` in 1.26.11.1; it now returns
+  `unsafe.Pointer`, Go's own result type, so the result passes to a `func(unsafe.Pointer)` as Go passes it. The
+  parameter is unchanged. Rebuild an assembly built against 1.26.11.1 that calls it; C# written by hand that wants the
+  typed pointer back writes `@unsafe.Pointer.To<T>(LoadPointer(addr))`, as converted code does for `(*T)(...)`.
+  <!-- 2026-12-21 (C1): claude/c1-unsafe-cast-store, the change itself 2d77b7b727. push-nuget's binary-compatibility
+       guard compared all 362 packages of that seat's aot-smoke pack against 1.26.11.1 and named this one CP0002,
+       now suppressed in src/core/sync/atomic/CompatibilitySuppressions.xml (COORD 2026-12-21T13:08:30Z). -->
 
 ## Every change since 1.26.11.1, merge by merge
 
@@ -1120,6 +1129,7 @@ changes the announcement names.
 | d62a18c559 | A defined func type is a delegate of its own. |
 | beec1e9f99 | A major-version package keeps its version in its namespace: `math/rand/v2` is `rand_package` in `go.math.rand.v2`. |
 | fb2526882a | `net/http/httptest`'s `ResponseRecorder.Result` loses its `ref` form. |
+| *C1's cast-store seat (claude/c1-unsafe-cast-store)* | `sync/atomic`'s `LoadPointer<T>(ж<ж<T>>)` returns `unsafe.Pointer`, where it returned `ж<T>`. |
 | *SF1-NOTE1 (claude/g-sf1-note1-defgen)* | A promoted method Go hides behind a field of the same name is no longer generated: `internal/abi`'s `ArrayType`, `ChanType`, `MapType`, `PtrType` and `SliceType` lose `Elem`, `Len` and `Key`. Call through the embed (`x.Type.Elem()`). |
 | 9b71871b51 | A converted Go `internal` or vendored package's assembly records its root, and warning `GO2CS0022` names hand-written C# that uses one of its types from outside it. |
 | 11f0a5dde1, c7cba87148, 528c057cfa, 067cccd25e, b297ccaa5e, 93ba8fd1a3, b84fd81611 | The named-wrapper members, `Δrecord`, the `Δ` names, the numeric caster, `@new<T>()`, `text/template`'s accessors and the registry `Key`, each described in *Upgrading* above. |
