@@ -660,6 +660,7 @@
     <None Include="$(MSBuildThisFileDirectory)loaderEnvironment.go" />
     <None Include="$(MSBuildThisFileDirectory)loaderEnvironment_test.go" />
     <None Include="$(MSBuildThisFileDirectory)localFuncTypeLift_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)localGenericTypeLift_test.go" />
     <None Include="$(MSBuildThisFileDirectory)localStringConstHoist_test.go" />
     <None Include="$(MSBuildThisFileDirectory)localTypeLift_test.go" />
     <None Include="$(MSBuildThisFileDirectory)localValueIfaceCallConversion_test.go" />
