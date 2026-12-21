@@ -120,4 +120,18 @@ func main() {
 		t := packEFace(rtypeWord, unpackEFace(m).rtype).(reflect.Type)
 		return fmt.Sprint(t.String(), " ", t.Kind(), " ", t.Key(), " ", t.Elem())
 	})
+
+	// An unsafe.Pointer held as a Value hands back the pointer it holds: the round trip names what the pointer
+	// points at, so it equals the original, whether that is passed directly, held in a variable or a struct field.
+	u := unsafe.Pointer(&n)
+	type cell struct {
+		name string
+		p    unsafe.Pointer
+	}
+	try("UnsafePointer of an unsafe.Pointer Value", func() string {
+		got := reflect.ValueOf(u).UnsafePointer()
+		var w unsafe.Pointer = u
+		c := cell{"x", u}
+		return fmt.Sprint(got == u, " ", reflect.ValueOf(w).UnsafePointer() == w, " ", got == c.p, " ", *(*int)(got) == n)
+	})
 }

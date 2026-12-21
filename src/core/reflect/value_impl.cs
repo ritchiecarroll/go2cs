@@ -1641,7 +1641,14 @@ internal static uintptr reflectPointerToken(Value v, bool asNumber = true) {
     // only orders or nil-tests the result sees precisely what it saw before.
     // The type-descriptor path above is deliberately excluded: its tokens are packed type NAMES,
     // shared by every descriptor with the same name, and so are not identities to recover.
-    ManagedPointerTokens.Register((nuint)token.Value, cur);
+    //
+    // An unsafe.Pointer VALUE names what it points at, not itself: the token is its number, and the
+    // association is to its referent. Registering the Pointer object made the round trip resolve to
+    // that object rather than to the box it retains, so `ValueOf(u).UnsafePointer() == u` compared
+    // the Pointer's identity against the box's and answered false for the very pointer the Value
+    // holds (reflect's TestValuePointerAndUnsafePointer/unsafe.Pointer).
+    object registered = cur is @unsafe.Pointer { Referent: { } referent } ? referent : cur;
+    ManagedPointerTokens.Register((nuint)token.Value, registered);
     return token;
 }
 
