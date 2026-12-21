@@ -780,6 +780,7 @@
     <None Include="$(MSBuildThisFileDirectory)packageStateOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)packageVarFuncSlot_test.go" />
     <None Include="$(MSBuildThisFileDirectory)parenFuncLitGoDeferCallee_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)parenTypeSpec.go" />
     <None Include="$(MSBuildThisFileDirectory)parenTypeSpecBase_test.go" />
     <None Include="$(MSBuildThisFileDirectory)parityOperatorEmission.go" />
     <None Include="$(MSBuildThisFileDirectory)parityOperatorEmission_test.go" />
