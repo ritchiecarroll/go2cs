@@ -965,7 +965,7 @@ namespace go;
             return null;
 
         // Read under the list's lock, asked outside it: accept walks reflect's layout, and that may register.
-        System.Collections.Generic.List<object> candidates = [];
+        System.Collections.Generic.List<object> candidates;
 
         lock (list)
         {
@@ -978,6 +978,8 @@ namespace go;
             // every live registrant, as before.
             if (acceptByTypeAlone && latest is not null && list.OnlyType == latest.GetType())
                 return null;
+
+            candidates = [];
 
             for (int i = list.Count - 1; i >= 0; i--)
             {

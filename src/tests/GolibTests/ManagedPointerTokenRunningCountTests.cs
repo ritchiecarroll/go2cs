@@ -391,6 +391,44 @@ public class ManagedPointerTokenRunningCountTests
         GC.KeepAlive(whole);
     }
 
+    // The same list read right after a collection. Prune recomputes the one-type mark from the live entries, and the read
+    // that follows the first pin after the collection is the one that meets Prune's answer before a full list is compacted
+    // (Compact recomputes the mark too, and would hide a wrong one from a later read). The array's box is pinned between
+    // element boxes, so the live entries' first type and last type are both the element's, and only the mixed answer is
+    // right: a Prune that kept either type would let the reader skip the array's box.
+    [TestMethod]
+    public void AReaderOfAnotherTypeIsOfferedItsBoxRightAfterACollection()
+    {
+        array<byte> backing = new(16);
+        ж<array<byte>> whole = Ꮡ(backing);
+        slice<byte> elements = backing[..];
+        List<ж<byte>> held = [];
+        const int collectAt = 24;
+
+        for (int i = 0; i < 64; i++)
+        {
+            ж<byte> box = Ꮡ(elements, 0);
+            held.Add(box);
+            uintptr address = box;
+
+            if (i == 8)
+                Assert.AreEqual(address, (uintptr)whole, "the array's pointer and its first element's share the address");
+
+            if (i == collectAt)
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                GC.Collect();
+            }
+
+            if (i > collectAt)
+                Assert.AreSame(whole, (ж<array<byte>>)address, $"read {i - collectAt} after the collection: a read as the array's pointer answers the array's own box");
+        }
+
+        GC.KeepAlive(held);
+        GC.KeepAlive(whole);
+    }
+
     // Drops the newest `count` boxes and answers their address, read from the latest: converting a box to a number pins it
     // again and makes it the latest. In its own frame, so a Debug build's temporaries keep none of them alive.
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
