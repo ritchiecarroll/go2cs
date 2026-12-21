@@ -3588,7 +3588,7 @@ before the call, when the element is an array or a struct holding one, follows t
 with the slot:
 
 ```go
-rows := [][2]int{{3, 1}, {1, 2}}
+rows := [][2]int{0: {3, 1}, 1: {1, 2}}
 first := rows[0][:]
 slices.SortFunc(rows, func(a, b [2]int) int { return a[0] - b[0] })
 fmt.Println(rows, first) // Go: [[1 2] [3 1]] [1 2]; here: [[1 2] [3 1]] [3 1]
