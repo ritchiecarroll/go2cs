@@ -532,23 +532,39 @@ namespace go;
         return Resolve(allocationBase);
     }
 
-    // Stores registrant under key and reports whether it ADDED the key, so a caller counts only a new entry.
-    // An existing entry is replaced by compare, and a key removed meanwhile is added, never lost.
-    private static bool Store(nuint key, WeakReference<object> registrant)
+    // Stores registrant under key, keeping beside it (KeepDisplaced) the registrant it REPLACES where `keeps` says that
+    // one still answers here; reports whether it ADDED the key. The replace compares against the entry that was kept,
+    // so a registrant another thread stored after this one looked is kept too, or the swap fails and the loop takes it:
+    // reading the entry, keeping it and then replacing whatever the table held by then lost a live pinned box from both
+    // the table and the list whenever two threads registered one address at once. Keeping an entry twice is harmless:
+    // a full list keeps one per box (Registrants.Compact).
+    private static bool StoreKeeping(nuint key, WeakReference<object> registrant, object box, Func<object, nuint, object, bool> keeps)
     {
         while (true)
         {
-            if (s_table.TryGetValue(key, out WeakReference<object>? current))
+            if (!s_table.TryGetValue(key, out WeakReference<object>? current))
             {
-                if (s_table.TryUpdate(key, registrant, current))
-                    return false;
+                if (s_table.TryAdd(key, registrant))
+                    return true;
+
+                continue;
             }
-            else if (s_table.TryAdd(key, registrant))
-            {
-                return true;
-            }
+
+            if (current.TryGetTarget(out object? held) && !ReferenceEquals(held, box) && keeps(held, key, box))
+                KeepDisplaced(key, current);
+
+            if (s_table.TryUpdate(key, registrant, current))
+                return false;
         }
     }
+
+    // RegisterPinned keeps an earlier registrant that is still pinned at the address; Register keeps one of another box
+    // type that still answers for the number (G2: a container and its first element share it).
+    private static readonly Func<object, nuint, object, bool> s_keepsPinned = static (held, key, _) =>
+        held is INilPointer pinned && pinned.IsPinnedAt(key);
+
+    private static readonly Func<object, nuint, object, bool> s_keepsAnotherType = static (held, key, box) =>
+        held.GetType() != box.GetType() && answersFor(held, key);
 
     public static void Register(nuint token, object box)
     {
@@ -573,14 +589,13 @@ namespace go;
             // were written into that copy and lost. A registrant of ANOTHER box type that still answers here is kept
             // beside the latest, as RegisterPinned keeps one (KeepDisplaced), and ResolveWhere asks it. A re-mint of
             // the same box type (a fresh FieldRefBox per call) still overwrites, which bounds the list by box types.
-            if (remembered.GetType() != box.GetType() && answersFor(remembered, token))
-                KeepDisplaced(token, existing);
         }
 
         // Count BEFORE the key is visible, and uncount an overwrite after: the count never reads below the
-        // table, so the `== 0` fast paths cannot skip a key this thread has just stored.
+        // table, so the `== 0` fast paths cannot skip a key this thread has just stored. The store keeps a registrant
+        // of another box type that still answers here (StoreKeeping), whichever one it replaces.
         int count = Interlocked.Increment(ref s_count);
-        bool added = Store(token, new WeakReference<object>(box));
+        bool added = StoreKeeping(token, new WeakReference<object>(box), box, s_keepsAnotherType);
 
         // An element token over a managed backing array remembers that backing, so a number stepped from it by the
         // element's Go size resolves to the sibling element (C45-INTERIOR-REACH (a), ж.ElementStorage.cs).
@@ -654,17 +669,14 @@ namespace go;
         {
             if (ReferenceEquals(remembered, box))
                 return;
-
-            // The entry is about to name the LATEST registrant. One that is alive and still pinned here is kept beside
-            // it (KeepDisplaced), or its number would stop resolving the moment this later registrant died.
-            if (remembered is INilPointer pinned && pinned.IsPinnedAt(address))
-                KeepDisplaced(address, existing);
         }
 
-        // Counted before the key is visible; only a new key keeps the count (as in Register).
+        // Counted before the key is visible; only a new key keeps the count (as in Register). The entry is about to
+        // name the LATEST registrant: the one it replaces, if alive and still pinned here, is kept beside it
+        // (StoreKeeping), or its number would stop resolving the moment this later registrant died.
         int count = Interlocked.Increment(ref s_count);
 
-        if (!Store(address, new WeakReference<object>(box)))
+        if (!StoreKeeping(address, new WeakReference<object>(box), box, s_keepsPinned))
         {
             Interlocked.Decrement(ref s_count);
             return;
@@ -1005,8 +1017,9 @@ namespace go;
                 // this registrant stays kept beside it.
                 if (s_table.TryUpdate(address, candidate, failed))
                 {
-                    list.Items[i] = list.Items[--list.Count];
-                    list.Items[list.Count] = null!;
+                    // Removed in place, so the rest keep their order: newest last, as ResolveWhere offers them.
+                    Array.Copy(list.Items, i + 1, list.Items, i, list.Count - i - 1);
+                    list.Items[--list.Count] = null!;
                 }
 
                 return box;
