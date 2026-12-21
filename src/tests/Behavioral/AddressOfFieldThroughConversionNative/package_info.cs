@@ -89,11 +89,11 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct expr {}
+    [GoBoxViews] internal partial struct expr {}
     internal partial struct expr_u {}
     internal partial struct expr_w {}
     internal partial struct main_type {}
-    internal partial struct rec {}
+    [GoBoxViews] internal partial struct rec {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
