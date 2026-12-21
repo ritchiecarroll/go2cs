@@ -24,7 +24,9 @@ namespace go2cs.Tests;
 /// Go names an embedded field after its type as spelled, so the member is <c>ж&lt;IP&gt; IP</c>, and its symbol
 /// resolves <c>IP</c> to <c>Pointer&lt;nint&gt;</c>. The pointer-embed lookup matched the member name against the
 /// element type's name, so the alias embed was not found. The hop element's box methods were then unknown, and
-/// every promoted pointer-receiver forwarder dereferenced first: <c>this.IP.Value.Load()</c> (CS1929).
+/// every promoted pointer-receiver forwarder dereferenced first: <c>this.IP.Value.Load()</c> (CS1929). A VALUE embed
+/// spelled through an alias has no package qualifier in its spelling, which is how the value form decided an embed was
+/// foreign, so its forwarder called the embed's extension directly from a namespace that cannot see it (CS1929).
 /// </remarks>
 [TestClass]
 public class ForeignAliasPointerEmbedTests
@@ -51,6 +53,8 @@ public class ForeignAliasPointerEmbedTests
             }
 
             public static bool Load(this ж<Bool> Ꮡx) => Ꮡx.Value.v;
+
+            public static bool Val(this Bool x) => x.v;
         }
         """;
 
@@ -168,6 +172,43 @@ public class ForeignAliasPointerEmbedTests
         string all = string.Join("\n", parts.Values);
 
         StringAssert.Contains(all, "boolLoader.Load() => this.IB.Load();", "the forwarder binds on the embedded box:\n" + all);
+        Assert.AreEqual(0, errors.Length, "the generated parts compile:\n" + string.Join("\n", errors));
+    }
+
+    private const string AliasValuePackage =
+        """
+        global using IB = go.sync.atomic_package.Bool;
+
+        using go;
+
+        [assembly: GoImplement<global::go.main_package.flag, global::go.main_package.valer>]
+
+        namespace go;
+
+        [GoPackage("main")]
+        public static partial class main_package
+        {
+            // A foreign struct embedded by VALUE through an alias: no qualifier in the spelling.
+            [GoType] internal partial struct flag
+            {
+                /*embed*/ public IB IB;
+            }
+
+            [GoType] internal partial interface valer
+            {
+                bool Val();
+            }
+        }
+        """;
+
+    [TestMethod]
+    public void AnAliasSpelledValueEmbedOfAForeignStructCallsItsPackageClass()
+    {
+        (Dictionary<string, string> parts, string[] errors) = Run(AliasValuePackage);
+        string all = string.Join("\n", parts.Values);
+
+        StringAssert.Contains(all, "valer.Val() => global::go.sync.atomic_package.Val(this.IB);",
+            "the embed's extension is out of reach, so the forwarder calls its package class:\n" + all);
         Assert.AreEqual(0, errors.Length, "the generated parts compile:\n" + string.Join("\n", errors));
     }
 

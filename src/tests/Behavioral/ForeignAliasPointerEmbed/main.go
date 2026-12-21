@@ -28,6 +28,11 @@ type WV struct{ IB }
 
 type WPV struct{ IP }
 
+// Controls: the same embeds spelled without an alias.
+type WV0 struct{ impl.Box[int] }
+
+type WPV0 struct{ impl.Plain }
+
 func main() {
 	w := W{&IB{V: 2}}
 	var g Getter = w
@@ -53,4 +58,14 @@ func main() {
 	var vpv Valer = *wpv
 	spv.Set(4)
 	fmt.Println(wpv.Get(), vpv.Val(), wpv.N)
+
+	wv0 := &WV0{}
+	var sv0 Setter = wv0
+	var vv0 Valer = wv0
+	sv0.Set(5)
+	wpv0 := &WPV0{}
+	var spv0 Setter = wpv0
+	var vpv0 Valer = wpv0
+	spv0.Set(8)
+	fmt.Println(vv0.Val(), wv0.Get(), vpv0.Val(), wpv0.Get())
 }

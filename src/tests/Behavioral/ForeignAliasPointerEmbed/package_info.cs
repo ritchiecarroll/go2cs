@@ -46,9 +46,15 @@ using static go.main_package;
 [assembly: GoImplement<WP, Valer>]
 [assembly: GoImplement<WPV, Setter>(Pointer = true)]
 [assembly: GoImplement<WPV, Valer>]
+[assembly: GoImplement<WPV0, Setter>(Pointer = true)]
+[assembly: GoImplement<WPV0, Valer>(Pointer = true)]
+[assembly: GoImplement<WPV0, Valer>]
 [assembly: GoImplement<WV, Getter>(Pointer = true)]
 [assembly: GoImplement<WV, Setter>(Pointer = true)]
 [assembly: GoImplement<WV, Valer>]
+[assembly: GoImplement<WV0, Setter>(Pointer = true)]
+[assembly: GoImplement<WV0, Valer>(Pointer = true)]
+[assembly: GoImplement<WV0, Valer>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -69,7 +75,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ACc+goKCgoLUgoKCgoKUgoKCgpSCgoKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "AC9IgoKCgoLUgoKCgoKUgoKCgpSCgoKClIKCgoKCgoKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -91,7 +97,9 @@ public static partial class main_package
     public partial struct W {}
     public partial struct WP {}
     [GoBoxViews] public partial struct WPV {}
+    [GoBoxViews] public partial struct WPV0 {}
     [GoBoxViews] public partial struct WV {}
+    [GoBoxViews] public partial struct WV0 {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

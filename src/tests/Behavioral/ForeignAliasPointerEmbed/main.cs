@@ -37,6 +37,14 @@ partial struct WPV {
     /*embed*/ public IP IP;
 }
 
+partial struct WV0 {
+    /*embed*/ public ForeignAliasPointerEmbed.impl_package.Box<nint> Box;
+}
+
+partial struct WPV0 {
+    /*embed*/ public ForeignAliasPointerEmbed.impl_package.Plain Plain;
+}
+
 internal static partial void main() {
     var w = new W(Ꮡ(new IB(V: 2)));
     Getter g = w;
@@ -66,6 +74,16 @@ internal static partial void main() {
     Valer vpv = wpv.Value;
     spv.Set(4);
     fmt.Println(wpv.of(WPV.ᏑIP).Get(), vpv.Val(), wpv.N);
+
+    var wv0 = Ꮡ(new WV0());
+    Setter sv0 = new WV0жSetter(wv0);
+    Valer vv0 = new WV0жValer(wv0);
+    sv0.Set(5);
+    var wpv0 = Ꮡ(new WPV0());
+    Setter spv0 = new WPV0жSetter(wpv0);
+    Valer vpv0 = new WPV0жValer(wpv0);
+    spv0.Set(8);
+    fmt.Println(vv0.Val(), wv0.of(WV0.ᏑBox).Get(), vpv0.Val(), wpv0.of(WPV0.ᏑPlain).Get());
 }
 
 } // end main_package
