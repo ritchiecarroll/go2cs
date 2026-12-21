@@ -746,6 +746,11 @@ and `ArrayValueCopySites`' `namedAssignCopies` — named `:=`/`var`/`any`-boxed 
 The other copy sites of the same defect class — range elements, composite-literal elements,
 returns, channel sends, append elements — are covered by the follow-up section below.
 
+An assignment into an EXISTING location whose type owns array storage copies in place instead of swapping in a
+clone (`valueAssignMethod`): a concrete array takes `a[1].Assign(z)`, a struct holding one `h.AssignFrom(k)`, and a type
+parameter's array takes golib's `GoValueAssign.CopyInto(ref a[1], z)`, a static call because a type argument declares no
+member to call on the location.
+
 ## Array VALUE-COPY at every transfer site (range, composite, return, send, append) — DEEP for nested arrays
 
 Go copies the whole array at **every** value transfer, not just assignment and parameter passing —
