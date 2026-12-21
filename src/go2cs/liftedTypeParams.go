@@ -92,6 +92,12 @@ func liftCapturedTypeParams(t types.Type) []*types.TypeParam {
 				// so it is walked through: an interface reaching T only through the local interfaces it embeds
 				// (`type both interface{ getter; setter }`) lifted binding nothing (CS0246).
 				walk(typ.Underlying())
+
+				// A generic one also mentions parameters it declares itself (`type LI[T any] interface{ String() T }`),
+				// which it captures from nothing.
+				for i := 0; i < typ.TypeParams().Len(); i++ {
+					delete(found, typ.TypeParams().At(i))
+				}
 			}
 		case *types.Alias:
 			walk(types.Unalias(typ))

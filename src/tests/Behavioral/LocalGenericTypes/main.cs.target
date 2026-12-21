@@ -104,7 +104,7 @@ internal partial interface again_LI<K, V> /*dyn*/ {
     V Get();
 }
 
-internal static void again() {
+internal static partial void again() {
     var s = new again_LS<@string, nint>("x", [5]);
     again_LI<nint, @string> i = ((named)(@string)"o");
     var evalᴛ1 = i.Get();
