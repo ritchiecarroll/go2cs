@@ -159,10 +159,14 @@ func collectCaptureModeMethods(pkg *packages.Package) {
 	}
 
 	scan(pkg)
+	closeCaptureModeCandidates()
+	selectRefReturnPrimaries(pkg)
+}
 
-	// Transitive fixpoint: a method that calls a direct-ж method on its own receiver must itself
-	// become direct-ж (so it has a receiver box `Ꮡrecv` to route the call through). Repeat until
-	// stable, since the callee may only have been marked direct-ж in an earlier pass.
+// closeCaptureModeCandidates runs the transitive fixpoint over captureModeCandidates: a method that calls a direct-ж
+// method on its own receiver must itself become direct-ж (so it has a receiver box `Ꮡrecv` to route the call through).
+// It repeats until stable, since the callee may only have been marked direct-ж in an earlier pass.
+func closeCaptureModeCandidates() {
 	for changed := true; changed; {
 		changed = false
 
@@ -181,8 +185,6 @@ func collectCaptureModeMethods(pkg *packages.Package) {
 			}
 		}
 	}
-
-	selectRefReturnPrimaries(pkg)
 }
 
 // selectionCandidate pairs an eligible capture-mode candidate with its resolved receiver object,

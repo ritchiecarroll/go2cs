@@ -286,15 +286,12 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		return fmt.Errorf("failed to parse files in directory %q: %w", inputFilePath, err)
 	}
 
-	// `&(*r).c` becomes `&r.c` and range-over-func loops direct calls, on the syntax itself, in every package of the
-	// load, before anything below reads a function body (addressDerefFieldOperand.go, rangeFuncLowering.go).
-	rangeFuncLoad := lowerRangeFuncLoopsInLoad(normalizeDerefFieldAddressOperandsInLoad(pkgs))
+	// `&(*r).c` becomes `&r.c`, range-over-func loops direct calls and a parenthesized method call `(o.Read)()` is
+	// `o.Read()`, on the syntax itself, before anything below reads a function body (normalizeLoadSyntax).
+	rangeFuncLoad := normalizeLoadSyntax(pkgs, pkgs)
 
 	for _, pkg := range pkgs {
 		reportRangeFuncKept(pkg.PkgPath, rangeFuncLoad[pkg])
-
-		// One form for a parenthesized method call, `(o.Read)()`, before any pass reads the syntax (parenMethodCalls.go).
-		normalizeParenMethodCalls(pkg)
 
 		// Keep production reference spelling stable between ordinary and -tests conversion:
 		// go/packages omits `_test.go` from this production package, so cheaply scan the
