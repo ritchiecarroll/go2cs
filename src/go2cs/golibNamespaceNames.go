@@ -227,6 +227,7 @@ var golibFriendNamespaceTypes = nameSet(
 	"Q44RegistryCensus",
 	"ReadOnlyStringBacking",
 	"ReinterpretAliasing",
+	"ReinterpretWindow",
 	"RuntimeArrayViewCheck",
 	"SelectPending",
 	"SelectRuntime",
