@@ -1714,6 +1714,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckLocalFunctionEmission() => CheckTarget("LocalFunctionEmission");
 
     [TestMethod]
+    public void CheckLocalGenericTypes() => CheckTarget("LocalGenericTypes");
+
+    [TestMethod]
     public void CheckLocalNamedPointerConversion() => CheckTarget("LocalNamedPointerConversion");
 
     [TestMethod]

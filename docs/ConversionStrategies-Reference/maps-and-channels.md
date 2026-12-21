@@ -621,6 +621,17 @@ uses the assignment form `var np NodePtr = &Node{V: 9}`, so the conversion form 
 (CS0246); a probe converted at 3e3f18925a on linux/amd64 emits new main_NodePtr(Ꮡ(new Node(V: 9))) and
 (main_Tally)m. -->
 
+A local type may be GENERIC (`type LS[T any] []T` in function `main`). Its lift declares its own type parameters,
+`main_LS<T>`, and every use names the lift at the instantiation's arguments: `new main_LS<nint>(…)`,
+`ж<main_LP<@string>>`, `e._<main_LP<nint>>(ᐧ)`. The lift is registered under the declaration, so an instantiation,
+a type of its own to `go/types`, finds it through its origin. A local generic interface is declared with its
+parameters too, and two of them never share a lift by the text of their methods, because `Get() T` names a different
+`T` in each. A generic type declared inside a GENERIC function does not yet bind the function's own parameters and
+does not compile (CS0246). (Guarded by the `LocalGenericTypes` behavioral test, output-compared vs `go run`, and
+`TestLocalGenericTypeNamesItsLift`.)
+<!-- history: 2026-12-21. Before, each use kept the Go name, `LS<nint>`, which nothing declares (CS0246), and the
+interface was declared without parameters. -->
+
 ## An embedded field's NAME is the UNQUALIFIED type name (dot-imported embeds)
 
 An embedded struct field's name is, per the Go spec, the *unqualified* type name. A cross-package
