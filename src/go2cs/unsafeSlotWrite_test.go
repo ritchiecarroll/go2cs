@@ -9,6 +9,7 @@
 package main
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -86,6 +87,10 @@ func TestUnsafeSlotWriteSites(t *testing.T) {
 		{"store through an unsafe.Pointer slot", `func main() { var up unsafe.Pointer; *(*unsafe.Pointer)(unsafe.Pointer(&up)) = nil }`, 0},
 		{"store into a func variable (funcWordOperations' w4)", `func set(f func(), v unsafe.Pointer) { *(*unsafe.Pointer)(unsafe.Pointer(&f)) = v }; func main() { set(nil, nil) }`, 0},
 		{"StorePointer into a defined type over unsafe.Pointer", `type P unsafe.Pointer; func main() { var q P; atomic.StorePointer((*unsafe.Pointer)(unsafe.Pointer(&q)), nil) }`, 0},
+
+		// unsafe.Pointer(nil) is the nil literal, through a parameter as through a local.
+		{"plain store of unsafe.Pointer(nil) through a parameter", `func clear(p **int) { *(*unsafe.Pointer)(unsafe.Pointer(p)) = unsafe.Pointer(nil) }; func main() { clear(nil) }`, 0},
+		{"StorePointer of unsafe.Pointer(nil) through a parameter", `func clear(p **int) { atomic.StorePointer((*unsafe.Pointer)(unsafe.Pointer(p)), unsafe.Pointer(nil)) }; func main() { clear(nil) }`, 0},
 	}
 
 	for _, c := range cases {
@@ -114,5 +119,66 @@ func TestUnsafeSlotWriteSites(t *testing.T) {
 				t.Errorf("the diagnostic does not point at its known issue: %s", refusal.sites[0].text)
 			}
 		})
+	}
+}
+
+const unsafeSlotWriteStatementFixture = `package main
+
+import (
+	"sync/atomic"
+	"unsafe"
+)
+
+type node struct{ next *int }
+
+func deferCAS(v *int) (ip *int) {
+	defer atomic.CompareAndSwapPointer((*unsafe.Pointer)(unsafe.Pointer(&ip)), nil, unsafe.Pointer(v))
+	return nil
+}
+
+func deferStoreField(n *node, v *int) {
+	defer atomic.StorePointer((*unsafe.Pointer)(unsafe.Pointer(&n.next)), unsafe.Pointer(v))
+}
+
+func goStore(p **int, v *int) {
+	go atomic.StorePointer((*unsafe.Pointer)(unsafe.Pointer(p)), unsafe.Pointer(v))
+}
+
+func forPost(p **int, v *int) {
+	for i := 0; i < 1; *(*unsafe.Pointer)(unsafe.Pointer(p)) = unsafe.Pointer(v) {
+		i++
+	}
+}
+
+func main() {
+	var ip *int
+	x := 1
+	_ = deferCAS(&x)
+	deferStoreField(&node{}, &x)
+	goStore(&ip, &x)
+	forPost(&ip, &x)
+}
+`
+
+// TestUnsafeSlotWriteStatementForms: a cured write under defer and go takes the statement's temp-parameter form, its
+// operands in the eager-argument slots (a nil typed as the slot's pointer), and a for loop's post statement carries a
+// cured plain store without the statement's semicolon. Each of these left an argument slot empty or a semicolon in the
+// for header (CS0839, CS1003).
+func TestUnsafeSlotWriteStatementForms(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: converts a module")
+	}
+
+	cs := readGenerated(t, filepath.Join(convertKnownIssueModule(t, "uswstmt", map[string]string{"main.go": unsafeSlotWriteStatementFixture}), "main.cs"))
+
+	for _, want := range []string{
+		"defer((ᴛ1, ᴛ2, ᴛ3) => atomic.CompareAndSwapPointer(ᴛ1, ᴛ2, ᴛ3), Ꮡip, default(ж<nint>), v, ref ᒐ);",
+		"defer((ᴛ1, ᴛ2) => atomic.StorePointer(ᴛ1, ᴛ2), n.Ꮡnext, v, ref ᒐ);",
+		"goǃ((ᴛ1, ᴛ2) => atomic.StorePointer(ᴛ1, ᴛ2), p, v);",
+		"for (nint i = 0; i < 1; p.ValueSlot = v) {",
+	} {
+		if !strings.Contains(cs, want) {
+			t.Errorf("the emission lacks %q\n%s", want, cs)
+		}
 	}
 }
