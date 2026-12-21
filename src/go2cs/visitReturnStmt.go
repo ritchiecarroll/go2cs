@@ -310,14 +310,14 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 
 				temp := v.getTempVarName(strings.TrimPrefix(v.namedReturnNames[i], "@"))
 				lhs[i] = "var " + temp
-				inPlaceAssigns = append(inPlaceAssigns, fmt.Sprintf("%s.%s(%s);", target, inPlaceMethods[i], temp))
+				inPlaceAssigns = append(inPlaceAssigns, valueAssignCall(inPlaceMethods[i], target, temp)+";")
 			}
 
 			result.WriteString("(" + strings.Join(lhs, ", ") + ") = ")
 		} else if len(assignTargets) == 1 {
 			if inPlaceMethods[0] != "" {
 				singleInPlace = true
-				result.WriteString(assignTargets[0] + "." + inPlaceMethods[0] + "(")
+				result.WriteString(valueAssignOpen(inPlaceMethods[0], assignTargets[0]))
 			} else {
 				result.WriteString(assignTargets[0] + " = ")
 			}
