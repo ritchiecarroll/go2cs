@@ -23,7 +23,15 @@ partial struct Top<T> /*num:nint*/;
 partial struct MP /*num:nint*/;
 
 internal static gdlib.ID<T> toID<T>(MU<T> m) { return (gdlib.ID<T>)(nint)m; }
-(gdlib.ID<nint>)(gdlib.ID<T>)(@int)
+
+partial struct PID /*num:nint*/;
+
+partial struct PG<T> /*num:nint*/;
+
+partial struct PL /*num:nint*/;
+
+internal partial struct main_PF /*num:float64*/;
+
 internal static void main() {
     gdlib.ID<user> id = gdlib.First<user>();
     fmt.Println(id, id.Next(), (nint)id.Next().Next());
@@ -74,8 +82,8 @@ internal static void main() {
     Top<@string> t = (Top<@string>)5;
     fmt.Println((gdlib.ID<@string>)(nint)t, (Top<@string>)(nint)((gdlib.ID<@string>)6));
     MP mp = (MP)4;
-    fmt.Println((gdlib.ID<user>)(nint)mp, (MP)(nint)((gdlib.ID<user>)9), toID<nint>((MU<nint>)7), toID<user>((MU<user>)8).Next());(float64)
-    fmt.Println(((PID)3) + 1, (nint)((PID)3), (PG<user>)4, (nint)((nint)((PG<user>)4) * 2), ((PL)5) + ((PL)1), ((PF)1.5D) * 2D);
+    fmt.Println((gdlib.ID<user>)(nint)mp, (MP)(nint)((gdlib.ID<user>)9), toID<nint>((MU<nint>)7), toID<user>((MU<user>)8).Next());
+    fmt.Println(((PID)3) + 1, (nint)((PID)3), (PG<user>)4, (nint)((nint)((PG<user>)4) * 2), ((PL)5) + ((PL)1), ((main_PF)1.5D) * 2D);
 }
 
 } // end main_package
