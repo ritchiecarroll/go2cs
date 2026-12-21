@@ -1106,18 +1106,113 @@ func TestMarks(t *testing.T) { _ = values[item, *item]([]item{{"b"}}).marks() }
 // `global using static`), and the call's `apiꓸObjectΔshapeOf<api.Object>` failed production's `where TΔObject`
 // constraint: CS0315 x3 in client-go's util/consistencydetector test (client-go R5).
 func TestShapeWitnessTestVariantReusesProductionsMintedFamily(t *testing.T) {
-	isolateConverterPathGlobals(t)
-	t.Cleanup(resetShapeWitnessState)
+	files := convertShapeWitnessVariantFixture(t, shapeWitnessMintedFamilyProduction, shapeWitnessMintedFamilyInternalTest,
+		"package chk_test\n\nimport \"testing\"\n\nfunc TestNothing(t *testing.T) {}\n")
 
-	dir := t.TempDir()
+	internalTest := files["chk_test.cs"]
 
-	writeModuleFiles(t, dir, map[string]string{
-		"go.mod": "module example/mfp\n\ngo 1.23\n",
-		"api/api.go": `package api
+	// Positive control: the call is witnessed at all, with the minted family's generic witness.
+	if !strings.Contains(internalTest, "apiꓸObjectΔshapeOf<api.Object>>(") {
+		t.Fatalf("the test's call does not pass the minted family's generic witness:\n%s", internalTest)
+	}
 
-type Object interface{ Kind() string }
-`,
-		"chk/chk.go": `package chk
+	if strings.Contains(internalTest, "global::go.example.mfp.chk_package.apiꓸObjectΔshape") {
+		t.Errorf("the test's call names production's witness through a qualified spelling; the bare name resolves through the global using static:\n%s", internalTest)
+	}
+
+	for _, name := range []string{testPackageInfoFileName, internalTestPackageInfoFileName} {
+		if strings.Contains(shapeWitnessSectionOf(files[name]), "apiꓸObjectΔshape") {
+			t.Errorf("%s declares again a witness family production mints, which shadows production's (CS0315):\n%s", name, files[name])
+		}
+	}
+}
+
+// TestShapeWitnessTestVariantMintsAFamilyProductionOnlyNames is the carrier rule's red arm (shapeWitnessProductionDeclaredInterfaces
+// skips a decl that is not a carrier): production declares `ListFunc[T api.Object]`, a generic TYPE over the foreign
+// interface, and no carrier, so it mints nothing; the carrier `Check` is the internal test's own. The variant mints the
+// family itself, into the bridge unit its call resolves in. Counted as production's, it was declared nowhere and the
+// call named a type that does not exist (CS0246 x4, the A reviewer's plant p3 on R5).
+func TestShapeWitnessTestVariantMintsAFamilyProductionOnlyNames(t *testing.T) {
+	files := convertShapeWitnessVariantFixture(t, `package chk
+
+import "example/mfp/api"
+
+type ListFunc[T api.Object] func() (T, error)
+`, `package chk
+
+import (
+	"testing"
+
+	"example/mfp/api"
+)
+
+func Check[T api.Object](list ListFunc[T]) string {
+	v, _ := list()
+	return v.Kind()
+}
+
+type item struct{}
+
+func (*item) Kind() string { return "item" }
+
+func TestCheck(t *testing.T) {
+	_ = Check(ListFunc[*item](func() (*item, error) { return &item{}, nil }))
+}
+`, "package chk_test\n\nimport \"testing\"\n\nfunc TestNothing(t *testing.T) {}\n")
+
+	internalTest := files["chk_test.cs"]
+
+	// Positive control: the test's carrier is witnessed, and its call passes the pair witness for `*item`.
+	if !strings.Contains(internalTest, "where TΔObject : struct, apiꓸObjectΔshape<T>") || !strings.Contains(internalTest, "itemжapiꓸObjectΔshape>(") {
+		t.Fatalf("the test's carrier or its call is not witnessed:\n%s", internalTest)
+	}
+
+	if !strings.Contains(shapeWitnessSectionOf(files[internalTestPackageInfoFileName]), "public interface apiꓸObjectΔshape<T>") {
+		t.Errorf("the internal variant does not declare the family its own carrier mints, which production does not (CS0246):\n%s",
+			files[internalTestPackageInfoFileName])
+	}
+}
+
+// TestShapeWitnessExternalVariantFamilyStaysInTheTestClass: the EXTERNAL test package mints the family for a carrier of its
+// own (`ExtCheck[T api.Object]`), beside an internal test calling production's `Check`, whose family production mints.
+// The external variant's witnesses are written into package_test_info.cs, the test class's file; merged into the bridge
+// unit as well, they declared a second family inside the bridge, which shadowed production's for the internal call
+// (CS0315 x4) and named the external test's own type there (CS0246): A's SHOULD-FIX 1 on R5.
+func TestShapeWitnessExternalVariantFamilyStaysInTheTestClass(t *testing.T) {
+	files := convertShapeWitnessVariantFixture(t, shapeWitnessMintedFamilyProduction, shapeWitnessMintedFamilyInternalTest, `package chk_test
+
+import (
+	"testing"
+
+	"example/mfp/api"
+	"example/mfp/chk"
+)
+
+func ExtCheck[T api.Object](list chk.ListFunc[T]) string {
+	v, _ := list()
+	return v.Kind()
+}
+
+type extItem struct{}
+
+func (*extItem) Kind() string { return "ext" }
+
+func TestExt(t *testing.T) {
+	_ = ExtCheck(chk.ListFunc[*extItem](func() (*extItem, error) { return &extItem{}, nil }))
+}
+`)
+
+	// Positive control: the external variant mints the family for its own carrier, in its own class's file.
+	if !strings.Contains(shapeWitnessSectionOf(files[testPackageInfoFileName]), "public interface apiꓸObjectΔshape<T>") {
+		t.Fatalf("the external variant does not declare the family its carrier mints:\n%s", files[testPackageInfoFileName])
+	}
+
+	if section := shapeWitnessSectionOf(files[internalTestPackageInfoFileName]); strings.Contains(section, "apiꓸObjectΔshape") || strings.Contains(section, "extItem") {
+		t.Errorf("the bridge unit declares the external variant's witnesses (CS0315 on the internal call, CS0246 on extItem):\n%s", section)
+	}
+}
+
+const shapeWitnessMintedFamilyProduction = `package chk
 
 import "example/mfp/api"
 
@@ -1127,8 +1222,9 @@ func Check[T api.Object](list ListFunc[T]) string {
 	v, _ := list()
 	return v.Kind()
 }
-`,
-		"chk/chk_test.go": `package chk
+`
+
+const shapeWitnessMintedFamilyInternalTest = `package chk
 
 import (
 	"testing"
@@ -1148,8 +1244,34 @@ func TestCheck(t *testing.T) {
 	var l lister
 	_ = Check(l.List)
 }
-`,
-		"chk/ext_test.go": "package chk_test\n\nimport \"testing\"\n\nfunc TestNothing(t *testing.T) {}\n",
+`
+
+// shapeWitnessSectionOf is a package_info.cs's ShapeWitnesses section, or "" when it has none.
+func shapeWitnessSectionOf(info string) string {
+	start, end := strings.Index(info, "// <"+ShapeWitnessSection+">"), strings.Index(info, "// </"+ShapeWitnessSection+">")
+
+	if start < 0 || end <= start {
+		return ""
+	}
+
+	return info[start:end]
+}
+
+// convertShapeWitnessVariantFixture converts the test variants of module example/mfp's package chk, over package api's
+// interface `Object`, from the three given sources, and returns every emitted .cs by name with LF line endings.
+func convertShapeWitnessVariantFixture(t *testing.T, chkGo, chkTestGo, extTestGo string) map[string]string {
+	t.Helper()
+	isolateConverterPathGlobals(t)
+	t.Cleanup(resetShapeWitnessState)
+
+	dir := t.TempDir()
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod":          "module example/mfp\n\ngo 1.23\n",
+		"api/api.go":      "package api\n\ntype Object interface{ Kind() string }\n",
+		"chk/chk.go":      chkGo,
+		"chk/chk_test.go": chkTestGo,
+		"chk/ext_test.go": extTestGo,
 	})
 
 	inputPath := filepath.Join(dir, "chk")
@@ -1192,25 +1314,20 @@ func TestCheck(t *testing.T) {
 		t.Fatalf("convertTestVariants: %v", err)
 	}
 
-	testInfo := strings.ReplaceAll(readGenerated(t, filepath.Join(outputPath, testPackageInfoFileName)), "\r\n", "\n")
-	internalTest := strings.ReplaceAll(readGenerated(t, filepath.Join(outputPath, "chk_test.cs")), "\r\n", "\n")
+	files := map[string]string{}
+	entries, err := os.ReadDir(outputPath)
 
-	// Positive control: the call is witnessed at all, with the minted family's generic witness.
-	if !strings.Contains(internalTest, "apiꓸObjectΔshapeOf<api.Object>>(") {
-		t.Fatalf("the test's call does not pass the minted family's generic witness:\n%s", internalTest)
+	if err != nil {
+		t.Fatal(err)
 	}
 
-	if strings.Contains(internalTest, "global::go.example.mfp.chk_package.apiꓸObjectΔshape") {
-		t.Errorf("the test's call names production's witness through a qualified spelling; the bare name resolves through the global using static:\n%s", internalTest)
-	}
-
-	if start, end := strings.Index(testInfo, "// <"+ShapeWitnessSection+">"), strings.Index(testInfo, "// </"+ShapeWitnessSection+">"); start >= 0 && end > start {
-		section := testInfo[start:end]
-
-		if strings.Contains(section, "apiꓸObjectΔshape") {
-			t.Errorf("the variant declares again a witness family production mints, which shadows production's (CS0315):\n%s", section)
+	for _, entry := range entries {
+		if strings.HasSuffix(entry.Name(), ".cs") {
+			files[entry.Name()] = strings.ReplaceAll(readGenerated(t, filepath.Join(outputPath, entry.Name())), "\r\n", "\n")
 		}
 	}
+
+	return files
 }
 
 // TestShapeWitnessErasedPositionHolderArity: a witnessed generic type's erased pointer-method position is REPLACED by

@@ -1633,6 +1633,32 @@ value where the embed can be named. That is planned for a later release.
      std on windows, linux and darwin, and 0 in std with tests on all three. Pinned by TestMethodValuePastPointerSites
      (5 refused shapes added, 3 converting) and TestPointerMethodValuePastPointerText. -->
 
+## A generic function over a generic func type, called with a func literal, does not build {#generic-func-type-parameter-called-with-a-func-literal}
+
+**Symptom.** A generic function whose type parameter is constrained by another package's interface takes a generic
+named func type, and is called with a func literal:
+
+```go
+type listFunc[T api.Object] func() (T, error)
+
+func checkNamed[T api.Object](list listFunc[T]) string { v, _ := list(); return v.Kind() }
+
+checkNamed(func() (*item, error) { return &item{}, nil })
+```
+
+Go infers `T` from the literal. The C# build fails with CS0411 at the call: C# cannot infer `T` from a lambda for
+the parameter type `listFunc<T>`. Writing the type argument, `checkNamed[*item](…)`, fails with CS0311 instead, and
+converting the literal, `listFunc[*item](…)`, is refused with GO2CS2005.
+
+**Workaround.** Declare the parameter with the func type itself, `list func() (T, error)`. That form builds and
+runs as in Go.
+<!-- 2026-12-20 (C2, claude/c2-r5-followups, the A reviewer's NOTE on R5 at 85291e20f5; COORD 20261220T152700Z: add
+     it to KnownIssues, post-.5). Measured on linux with the converter at this branch: a -recurse module (api, main)
+     converts, and the build fails CS0411 x2 at the checkNamed call (main.cs:
+     `checkNamed(builtin.widenResult<ж<item>, api.Object>(…))`); with `checkNamed[*item]` CS0311 x2; with
+     `listFunc[*item](…)` the package is refused, GO2CS2005. The workaround (`check[T api.Object](list func() (T,
+     error))`) builds and prints go run's "item". Neither signature takes a witness parameter here. -->
+
 ## A conversion to a func type literal that is called at once does not build {#func-type-literal-conversion-called-at-once}
 
 **Symptom.** A call of a conversion to a func type literal, `(func(int) int)(double)(8)`, converts to
