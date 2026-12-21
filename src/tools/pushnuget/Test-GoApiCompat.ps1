@@ -960,9 +960,9 @@ public sealed class ScriptedFeed : HttpMessageHandler
 }
 '@
     $guardModule = Get-Module GoApiCompat
-    $pauses = @(& $guardModule { $script:GoApiCompatRetryPauses })
+    $pauses = @(& $guardModule { $script:GoNuGetFeedRetryPauses })
     Check 'the guard asks five times, with a pause before each repeat' ($pauses.Count -eq 4 -and -not ($pauses | Where-Object { $_ -le 0 })) "pauses: $($pauses -join ', ')"
-    & $guardModule { $script:GoApiCompatRetryPauses = @(0, 0, 0, 0) }
+    & $guardModule { $script:GoNuGetFeedRetryPauses = @(0, 0, 0, 0) }
     try {
         # Runs $Ask against a feed that answers $Statuses in turn; returns what it answered or threw, and the feed.
         function Ask-Feed([int[]]$Statuses, [scriptblock]$Ask) {
@@ -994,7 +994,7 @@ public sealed class ScriptedFeed : HttpMessageHandler
         $r = Ask-Feed @(304, 200) { param($client) Save-GoApiCompatBaseline $client 'https://feed.test/' 'go.Fmt' '1.26.12.2' $cache 3>$null }
         Check 'a baseline package is downloaded again the same way' ($r.Threw -ceq '' -and (Test-Path -LiteralPath (Join-Path $cache 'go.fmt.1.26.12.2.nupkg')) -and $r.Feed.Requests.Count -eq 2) "$($r.Threw); $($r.Feed.Requests.Count) requests"
     }
-    finally { & $guardModule { param($pauses) $script:GoApiCompatRetryPauses = $pauses } $pauses }
+    finally { & $guardModule { param($pauses) $script:GoNuGetFeedRetryPauses = $pauses } $pauses }
 
     Write-Host 'the release path runs it'
     $push = [System.IO.File]::ReadAllText((Join-Path $repoRoot 'src/push-nuget.ps1'))
