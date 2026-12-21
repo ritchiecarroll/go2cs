@@ -1116,6 +1116,7 @@
     <Project Path="tests/Behavioral/LocalTypeAliasScope/LocalTypeAliasScope.csproj" />
     <Project Path="tests/Behavioral/LocalTypeConstraintProxy/LocalTypeConstraintProxy.csproj" />
     <Project Path="tests/Behavioral/LocalTypeFullTypeArgs/LocalTypeFullTypeArgs.csproj" />
+    <Project Path="tests/Behavioral/LocalTypeOpenForms/LocalTypeOpenForms.csproj" />
     <Project Path="tests/Behavioral/LocalTypeSliceElement/LocalTypeSliceElement.csproj" />
     <Project Path="tests/Behavioral/LongPathRoundTrip/LongPathRoundTrip.csproj" />
     <Project Path="tests/Behavioral/LookupServicePort/LookupServicePort.csproj" />
@@ -1493,6 +1494,7 @@
     <Project Path="tests/Behavioral/PointerParamAddressOf/PointerParamAddressOf.csproj" />
     <Project Path="tests/Behavioral/PointerParamClosureRepoint/PointerParamClosureRepoint.csproj" />
     <Project Path="tests/Behavioral/PointerReceiverIndexedElement/PointerReceiverIndexedElement.csproj" />
+    <Project Path="tests/Behavioral/PointerReceiverMapKey/PointerReceiverMapKey.csproj" />
     <Project Path="tests/Behavioral/PointerReceiverRepoint/PointerReceiverRepoint.csproj" />
     <Project Path="tests/Behavioral/RepointTypeParamPointer/RepointTypeParamPointer.csproj" />
     <Project Path="tests/Behavioral/PointerReceiverSliceSwap/PointerReceiverSliceSwap.csproj" />

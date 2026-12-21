@@ -1837,6 +1837,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckLocalTypeFullTypeArgs() => CheckTarget("LocalTypeFullTypeArgs");
 
     [TestMethod]
+    public void CheckLocalTypeOpenForms() => CheckTarget("LocalTypeOpenForms");
+
+    [TestMethod]
     public void CheckLocalTypeSliceElement() => CheckTarget("LocalTypeSliceElement");
 
     [TestMethod]
@@ -2915,6 +2918,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckPointerReceiverIndexedElement() => CheckTarget("PointerReceiverIndexedElement");
+
+    [TestMethod]
+    public void CheckPointerReceiverMapKey() => CheckTarget("PointerReceiverMapKey");
 
     [TestMethod]
     public void CheckPointerReceiverNilCompare() => CheckTarget("PointerReceiverNilCompare");

@@ -1840,6 +1840,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckLocalTypeFullTypeArgs() => CheckTarget("LocalTypeFullTypeArgs");
 
     [TestMethod]
+    public void CheckLocalTypeOpenForms() => CheckTarget("LocalTypeOpenForms");
+
+    [TestMethod]
     public void CheckLocalTypeSliceElement() => CheckTarget("LocalTypeSliceElement");
 
     [TestMethod]
@@ -2918,6 +2921,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckPointerReceiverIndexedElement() => CheckTarget("PointerReceiverIndexedElement");
+
+    [TestMethod]
+    public void CheckPointerReceiverMapKey() => CheckTarget("PointerReceiverMapKey");
 
     [TestMethod]
     public void CheckPointerReceiverNilCompare() => CheckTarget("PointerReceiverNilCompare");
