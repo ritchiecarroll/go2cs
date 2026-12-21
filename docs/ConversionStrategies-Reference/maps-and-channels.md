@@ -394,9 +394,9 @@ alias-free `.g.cs` — `canonicalizeQualifierRename` reverts a leading import-re
 nested-namespace consumer package importing both `IoLike` and `IoLike/FsLike`, with a named slice
 of the subpackage's type used across the assembly boundary.)
 
-A map indexed by a **non-empty interface key** converts a concrete key expression through the same interface-adapter path used by assignments and call arguments. For example, `seen[item] = "kept"` where `seen` is `map[Node]string` and `item` is `*Item` emits `seen[new ItemжNode(item)] = "kept"`; the comma-ok read emits the same adapter for the key, `seen[new ItemжNode(item), ꟷ]`. This records the pointer implementation (`GoImplement<Item, Node>(Pointer = true)`) and keeps dictionary lookup semantics aligned with Go's interface key identity. Empty-interface map keys keep their existing literal handling (`map[any]...` turns string literals into Go strings rather than UTF-8 spans), and pointer-typed map keys keep the direct pointer-box path. (Guarded by `InterfaceMapKeyPointer`.)
+A map indexed by a **non-empty interface key** converts a concrete key expression through the same interface-adapter path used by assignments and call arguments. For example, `seen[item] = "kept"` where `seen` is `map[Node]string` and `item` is `*Item` emits `seen[new ItemжNode(item)] = "kept"`; the comma-ok read emits the same adapter for the key, `seen[new ItemжNode(item), ꟷ]`. This records the pointer implementation (`GoImplement<Item, Node>(Pointer = true)`) and keeps dictionary lookup semantics aligned with Go's interface key identity. Empty-interface map keys keep their existing literal handling (`map[any]...` turns string literals into Go strings rather than UTF-8 spans), and pointer-typed map keys keep the direct pointer-box path. The key of a map **literal** takes the adapter too, around the box a pointer receiver or parameter holds: `map[incr]string{c: "key"}` in a method of `*ctr` emits `new map<incr, @string>{[new ctrжincr(Ꮡc)] = "key"}`. (Guarded by `InterfaceMapKeyPointer` and `PointerReceiverMapKey`.)
 
-A **pointer-keyed** map indexed by the method's **receiver** supplies the receiver's box as the key, exactly like the deref-aliased pointer-parameter case: `t.m[c]` inside `func (c *conn) …` emits `t.m[Ꮡc]` (plain read, write, and the comma-ok `t.m[Ꮡc, ꟷ]` alike) — net/http transport.go's idle-connection bookkeeping (`t.idleLRU.m[pc]`) needs the box where the deref-aliased VALUE would not bind `ж<persistConn>` (CS1503 plus the `(v, ok)` deconstruction cascade). The box exists only on a **direct-ж** method, so the receiver-as-map-key body shape itself *promotes* the method to direct-ж (`bodyUsesReceiverAsPointerValue` has an `IndexExpr` case, gated on a pointer-KEYED map operand) — a method whose only pointer-use of its receiver is the map key still gets `this ж<conn> Ꮡc`. A pointer LOCAL is the key itself (no `Ꮡ`), and `delete(t.m, c)` boxes through the ordinary pointer-argument rule once the method is direct-ж. (Guarded by `PtrKeyMapReceiverLookup` — pure-shape promotion, plain read/write, comma-ok, and delete through two distinct receiver identities, values vs Go.)
+A map with a **pointer, interface or `any` key** indexed by the method's **receiver** supplies the receiver's box as the key, exactly like the deref-aliased pointer-parameter case: `t.m[c]` inside `func (c *conn) …` emits `t.m[Ꮡc]` (plain read, write, and the comma-ok `t.m[Ꮡc, ꟷ]` alike) — net/http transport.go's idle-connection bookkeeping (`t.idleLRU.m[pc]`) needs the box where the deref-aliased VALUE would not bind `ж<persistConn>` (CS1503 plus the `(v, ok)` deconstruction cascade). The box exists only on a **direct-ж** method, so the receiver-as-map-key body shape itself *promotes* the method to direct-ж (`bodyUsesReceiverAsPointerValue` has an `IndexExpr` case, gated on a map operand whose key holds a pointer: a pointer, an interface or `any`; the receiver is matched as a variable, so a local of its name does not promote) — a method whose only pointer-use of its receiver is the map key still gets `this ж<conn> Ꮡc`. A pointer LOCAL is the key itself (no `Ꮡ`), and `delete(t.m, c)` boxes through the ordinary pointer-argument rule once the method is direct-ж. (Guarded by `PtrKeyMapReceiverLookup` — pure-shape promotion, plain read/write, comma-ok, and delete through two distinct receiver identities, values vs Go; by `PointerReceiverMapKey` for the interface and `any` keys, and by the converter test `TestReceiverUsedAsPointerValue`.)
 
 A value sent into a channel of **non-empty interface element type** converts through the same
 interface-adapter path used by assignments and call arguments; the test for interface-ness is made on
@@ -684,7 +684,7 @@ loses its GoDynamicTypeLift records, as a lifted generic local struct has none. 
 
 An interface that reaches `T` only through the local interfaces it **embeds** binds it the same way
 (`localEmbeds_both<T>`, whose bases are `localEmbeds_getter<T>` and `localEmbeds_setter<T>`). A local **struct** of a
-generic function lifts over the parameters it names too, so one converted to an interface is recorded by its open
+generic function binds every enclosing parameter too, so one converted to an interface is recorded by its open
 definition, whatever the interface: a local one, a generic package-level one, or `fmt.Stringer`, by value and by
 pointer:
 
@@ -717,6 +717,28 @@ item 3 on dcc22668f3): liftCapturedTypeParams stopped at a named type, so an int
 over T lifted binding nothing (CS0246 on T, then CS0535/CS0540 in the generated pointer adapter); it now walks through
 a function-local named type. A local struct's conversion was recorded closed, `GoImplement<localWrapped_wrap<T>, …>`,
 with T unbound (CS0246 in package_info.cs); localTypeArgs gives the record the parameters the lift declares. -->
+
+A local struct that **embeds** a local interface over `T` takes the interface's methods as generic forwarders over
+its own parameters, and an interface written in place over `T`, in a type assertion, lifts over the parameters it
+names and is spelled with them at the use (`boxed._<asserts_type<T>>(ᐧ)`):
+
+<!-- source: src/tests/Behavioral/LocalTypeOpenForms/LocalTypeOpenForms.go:17-22 -->
+```go
+	type holder struct {
+		accessor
+		n int
+	}
+	h := holder{accessor: &gval[T]{t}, n: 2}
+	var a accessor = h
+```
+<!-- source: src/tests/Behavioral/LocalTypeOpenForms/LocalTypeOpenForms.cs.target:26 -->
+```csharp
+internal static T Get<T>(this embeds_holder<T> recvᴛ) => recvᴛ.accessor.Get();
+```
+A field of a local type reached through a pointer (`p.R = other` where `p := &o`) records the type's definition,
+`[assembly: GoFieldAccess(typeof(fields_pair<>))]`. (Guarded by `LocalTypeOpenForms`, output-compared against
+`go run`.)<!-- 2026-12-21, P1 pair E: the forwarder and the field-access record named the lift without its parameters,
+and the in-place interface lifted with none (CS0246 in the red commit's build). -->
 
 **The ALIAS kind takes the lift too — and for a different reason.** A local declaration that emits a
 `using` ALIAS rather than a nested type — a real `type X = Y`, or a defined type over a *named*
