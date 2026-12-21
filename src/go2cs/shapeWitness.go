@@ -561,9 +561,15 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 
 					named, ok := typeName.Type().(*types.Named)
 
-					if !ok || named.TypeParams() == nil || types.IsInterface(named) {
+					if !ok || named.TypeParams() == nil {
 						continue
 					}
+
+					// A generic INTERFACE over a method constraint is selected as a generic struct is, and is no carrier of
+					// its own (it has no bodies): only its C# clause drops, so it keeps its arity. A selected holder or
+					// function hands it the witnessed T, which no nominal clause admits (`Informer[T Object]` holding a
+					// `Handler[T]`, the shape 1.26.11.1 converted). One whose methods name a carrier becomes a carrier
+					// through the closure.
 
 					tps := map[int]*types.TypeParam{}
 
@@ -640,7 +646,7 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 									typeParams = sig.TypeParams()
 								}
 							} else if typeName, ok := origin.(*types.TypeName); ok && !typeName.IsAlias() {
-								if named, ok = typeName.Type().(*types.Named); ok && !types.IsInterface(named) {
+								if named, ok = typeName.Type().(*types.Named); ok {
 									typeParams = named.TypeParams()
 								}
 							}
@@ -3984,6 +3990,11 @@ func (v *Visitor) shapeWitnessInterfaceClauses(named *types.Named) string {
 		}
 
 		if iface, ok := constraint.Underlying().(*types.Interface); !ok || iface.NumMethods() == 0 || !iface.IsMethodSet() {
+			continue
+		}
+
+		// A selected interface dropped the clause, and its own users hand it a T that meets none.
+		if shapeWitnessed(named.Origin().Obj(), i) {
 			continue
 		}
 
