@@ -135,7 +135,10 @@ func main() {
 	}{
 		{"faRow", []string{copyInto + "ref a[1], z);"}, []string{"a[1] = z"}},
 		{"faLit", []string{copyInto + "ref a[1], new B{});"}, []string{"a[1] = new B{}"}},
-		{"faSwap", []string{copyInto + "ref a[1], ", copyInto + "ref a[0], "}, []string{"(a[1], a[0]) = (a[0], a[1]);"}},
+		// The swap takes each location by ref first and copies each operand, as a concrete array's swap does: an
+		// operand read as it stands would share the row the first copy overwrites.
+		{"faSwap", []string{"ref var aᴛ1 = ref a[1];", "ref var aᴛ3 = ref a[0];", "(var aᴛ2, var aᴛ4) = (a[0].ΔCopy(), a[1].ΔCopy());",
+			copyInto + "ref aᴛ1, aᴛ2);", copyInto + "ref aᴛ3, aᴛ4);"}, []string{"(a[1], a[0]) = (a[0], a[1]);"}},
 		{"faSlice", []string{copyInto + "ref a[1], z);"}, []string{"a[1] = z"}},
 		{"faAdd", []string{copyInto + "ref a[1], z);"}, []string{"a[1] = z"}},
 		{"faWhole", []string{copyInto + "ref a, z);"}, []string{"a = z"}},
