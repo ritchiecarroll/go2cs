@@ -38,8 +38,8 @@ public class ForeignNamedMapWrapperTests
         global using any = System.Object;
         """;
 
-    // The other package: a named map with a composite value (http.Header's shape) and a struct value, a GENERIC named
-    // map, and a named struct, each with the [GoType] definition the converter writes.
+    // The other package: a named map with a composite value (http.Header's shape) and a struct value, and a named
+    // struct, each with the [GoType] definition the converter writes.
     private const string Upstream =
         """
         namespace go;
@@ -55,8 +55,6 @@ public class ForeignNamedMapWrapperTests
             [GoType("map[@string, slice<@string>]")] public partial struct Header;
 
             [GoType("map[nint, Entry]")] public partial struct Table;
-
-            [GoType("map[K, V]")] public partial struct Pairs<K, V>;
 
             [GoType] public partial struct Point
             {
@@ -189,22 +187,18 @@ public class ForeignNamedMapWrapperTests
     }
 
     [TestMethod]
-    public void AForeignGenericNamedMapAndAForeignStructKeepTheirWrappers()
+    public void AForeignStructKeepsItsWrapper()
     {
-        // A generic base's open definition names its key and value in its own type parameters, which would not bind
-        // here, so it keeps the plain wrapper it had; a struct base keeps its forwarded fields.
+        // A struct base keeps its forwarded fields. A generic named map is GenericDefinedContainerWrapperTests' case.
         (Diagnostic[] errors, Dictionary<string, string> generated) = Run(
             """
-                [GoType("global::go.lib_package.Pairs<nint, @string>")] partial struct pairsView;
-
                 [GoType("global::go.lib_package.Point")] partial struct pointView;
 
-                internal static nint Probe(pairsView s, pointView p) => p.X + (s == default ? 0 : 1);
+                internal static nint Probe(pointView p) => p.X;
             """);
 
         Assert.AreEqual(0, errors.Length, "the wrappers no longer compile:\n" + string.Join("\n", errors.Select(error => error.ToString())));
 
-        Assert.IsFalse(Part(generated, "pairsView").Contains("IMap<", StringComparison.Ordinal), "the generic base took the map template");
         Assert.IsFalse(Part(generated, "pointView").Contains("IMap<", StringComparison.Ordinal), "the struct base took the map template");
         StringAssert.Contains(Part(generated, "pointView"), "ref nint X", "the struct base lost its forwarded field");
     }

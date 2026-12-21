@@ -37,8 +37,7 @@ public class ForeignNamedSliceWrapperTests
         global using any = System.Object;
         """;
 
-    // The other package: a named slice of a struct (colltab.ContractTrieSet's shape), a GENERIC named slice, and a
-    // named struct, each with the [GoType] definition the converter writes.
+    // The other package: a named slice of a struct (colltab.ContractTrieSet's shape) and a named struct, each with the [GoType] definition the converter writes.
     private const string Upstream =
         """
         namespace go;
@@ -52,8 +51,6 @@ public class ForeignNamedSliceWrapperTests
             }
 
             [GoType("[]Entry")] public partial struct Set;
-
-            [GoType("[]T")] public partial struct Seq<T>;
 
             [GoType] public partial struct Point
             {
@@ -173,22 +170,18 @@ public class ForeignNamedSliceWrapperTests
     }
 
     [TestMethod]
-    public void AForeignGenericNamedSliceAndAForeignStructKeepTheirWrappers()
+    public void AForeignStructKeepsItsWrapper()
     {
-        // A generic base's open definition names its element in its own type parameter, which would not bind here, so
-        // it keeps the plain wrapper it had; a struct base keeps its forwarded fields.
+        // A struct base keeps its forwarded fields. A generic named slice is GenericDefinedContainerWrapperTests' case.
         (Diagnostic[] errors, Dictionary<string, string> generated) = Run(
             """
-                [GoType("global::go.lib_package.Seq<nint>")] partial struct seqView;
-
                 [GoType("global::go.lib_package.Point")] partial struct pointView;
 
-                internal static nint Probe(seqView s, pointView p) => p.X + (s == default ? 0 : 1);
+                internal static nint Probe(pointView p) => p.X;
             """);
 
         Assert.AreEqual(0, errors.Length, "the wrappers no longer compile:\n" + string.Join("\n", errors.Select(error => error.ToString())));
 
-        Assert.IsFalse(Part(generated, "seqView").Contains("ISlice<", StringComparison.Ordinal), "the generic base took the slice template");
         Assert.IsFalse(Part(generated, "pointView").Contains("ISlice<", StringComparison.Ordinal), "the struct base took the slice template");
         StringAssert.Contains(Part(generated, "pointView"), "ref nint X", "the struct base lost its forwarded field");
     }
