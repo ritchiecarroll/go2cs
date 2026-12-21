@@ -469,6 +469,9 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 					// A type ARGUMENT of the declared type, `var seen Set[struct{…}]` (see liftDeclaredAnonStructTypeArgs).
 					v.liftDeclaredAnonStructTypeArgs(valueSpecType, csIDName)
 
+					// A struct inside a FUNC type of the declared type, `var f func(struct{…})` (see liftFuncTypeAnonStructs).
+					v.liftFuncTypeAnonStructs(valueSpecType, csIDName, nil)
+
 					// This name's own type object takes the spec's lifts (see aliasPerNameLifts).
 					if v.inFunction && valueSpecType != nil {
 						v.aliasPerNameLifts(v.info.TypeOf(valueSpecType), def.Type())
@@ -793,6 +796,7 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 						}
 
 						v.liftDeclaredAnonStructTypeArgs(valueSpec.Type, goIDName)
+						v.liftFuncTypeAnonStructs(valueSpec.Type, goIDName, nil)
 
 						if subInterfaceType, exprType := v.extractInterfaceType(valueSpec.Type); subInterfaceType != nil && !v.liftedTypeExists(subInterfaceType) {
 							v.visitInterfaceType(subInterfaceType, exprType, goIDName, valueSpec.Comment, true, nil)

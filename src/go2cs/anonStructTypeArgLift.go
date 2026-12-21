@@ -8,7 +8,11 @@
 
 package main
 
-import "go/ast"
+import (
+	"go/ast"
+	"go/types"
+	"strings"
+)
 
 // explicitCallTypeArgs returns the type-argument expressions a call WRITES at its Fun, or nil when
 // the call has none. `F[A](x)` parses as *ast.IndexExpr and `F[A, B](x)` as *ast.IndexListExpr, so
@@ -132,23 +136,66 @@ func (v *Visitor) liftExplicitAnonStructTypeArgs(callExpr *ast.CallExpr) {
 		return
 	}
 
-	for _, typeArg := range explicitCallTypeArgs(callExpr.Fun) {
+	v.liftWrittenTypeArgAnonStructs(explicitCallTypeArgs(callExpr.Fun))
+}
+
+// liftWrittenTypeArgAnonStructs lifts and publishes the anonymous structs a list of WRITTEN type arguments
+// carries: the one each argument reaches by composition (`[]*struct{…}`), and every one inside a func type
+// within it (`func(struct{…})`, see funcTypeAnonStructs). A call writes the list at its callee
+// (liftExplicitAnonStructTypeArgs); an instantiation that is a VALUE, `fv := two[int, []*struct{ B string }]`,
+// writes it at the index expression (liftUncalledInstantiationAnonStructs).
+func (v *Visitor) liftWrittenTypeArgAnonStructs(typeArgs []ast.Expr) {
+	for _, typeArg := range typeArgs {
 		structType, exprType := v.extractStructType(typeArg)
 
-		if structType == nil || v.liftedTypeExists(structType) {
-			continue
+		if structType != nil && !v.liftedTypeExists(structType) {
+			// The same toggle the call-ARGUMENT pre-visit uses (convCallExpr's argument classification):
+			// a written type argument is externally significant across function scopes in exactly the
+			// sense liftAtCallBoundary's doc comment describes, so the lift publishes and two functions
+			// writing the identical shape unify on one C# type instead of minting one each.
+			v.liftAtCallBoundary = true
+			v.indentLevel++
+			v.visitStructType(structType, exprType, "type", nil, true, nil)
+			v.indentLevel--
+			v.liftAtCallBoundary = false
 		}
 
-		// The same toggle the call-ARGUMENT pre-visit uses (convCallExpr's argument classification):
-		// a written type argument is externally significant across function scopes in exactly the
-		// sense liftAtCallBoundary's doc comment describes, so the lift publishes and two functions
-		// writing the identical shape unify on one C# type instead of minting one each.
-		v.liftAtCallBoundary = true
 		v.indentLevel++
-		v.visitStructType(structType, exprType, "type", nil, true, nil)
+		v.liftFuncTypeAnonStructs(typeArg, "type", nil)
 		v.indentLevel--
-		v.liftAtCallBoundary = false
 	}
+}
+
+// liftUncalledInstantiationAnonStructs lifts the written type arguments of a generic FUNCTION instantiation
+// used as a value rather than called, `fv := two[int, []*struct{ B string }]`. A called instantiation is
+// lifted by convCallExpr before its callee renders; a value instantiation renders through convIndexExpr or
+// convIndexListExpr and was never lifted, so the raw Go `struct{…}` text reached the C# type argument. A
+// call's own callee reaches here too when convCallExpr renders it, and then every struct is already lifted
+// (liftedTypeExists), so nothing is minted twice. A generic TYPE instantiation (`pair[int, *struct{…}]{}`)
+// is not this function's: its composite type lifts on its own path, unchanged.
+func (v *Visitor) liftUncalledInstantiationAnonStructs(base ast.Expr, typeArgs []ast.Expr) {
+	var ident *ast.Ident
+
+	switch typed := ast.Unparen(base).(type) {
+	case *ast.Ident:
+		ident = typed
+	case *ast.SelectorExpr:
+		ident = typed.Sel
+	default:
+		return
+	}
+
+	instance, isInstance := v.info.Instances[ident]
+
+	if !isInstance {
+		return
+	}
+
+	if _, isFunc := instance.Type.(*types.Signature); !isFunc {
+		return
+	}
+
+	v.liftWrittenTypeArgAnonStructs(typeArgs)
 }
 
 // liftConversionTargetAnonStruct lifts -- and publishes, as liftExplicitAnonStructTypeArgs does -- a non-empty
@@ -249,4 +296,100 @@ func declaredTypeArgs(typeExpr ast.Expr) []ast.Expr {
 	}
 
 	return typeArgs
+}
+
+// funcTypeAnonStructs returns every non-empty anonymous struct literal written inside a FUNC TYPE that a declared
+// type expression reaches, in source order: `var f func(struct{ X int }) int`, a struct field `f func(struct{…})`,
+// an alias `type A = func(struct{…})`, a func type nested in a declared signature `func takes(cb func(struct{…}))`,
+// and every composition around and under the func type (`chan func(struct{…})`, `func(*struct{…},
+// map[K]struct{…})`). A type argument is walked too, so `Set[func(struct{…})]` and `func(Set[struct{…}])` are found.
+//
+// The declared-type lifts each site already makes (extractStructType, declaredTypeArgs) walk composition and
+// instantiation but stop at a func type, and a func declaration or func literal lifts only its OWN parameter and
+// result structs (liftSignatureDynamicTypes), so a struct one func type further down had no lift: the declaration
+// rendered the raw Go `struct{…}` text and the run was refused by name as an unresolved dynamic type (the
+// NestedAnonStructLift guard). A struct reached by composition alone, outside any func type, is not returned:
+// those lifts already exist and are left exactly as they are.
+//
+// A struct found here is not descended into: lifting it visits its fields, and a field's own func type is lifted
+// at the struct-field site, which calls this walker as well.
+func funcTypeAnonStructs(typeExpr ast.Expr) []*ast.StructType {
+	var found []*ast.StructType
+	var walk func(expr ast.Expr, underFunc bool)
+
+	walk = func(expr ast.Expr, underFunc bool) {
+		switch typed := expr.(type) {
+		case nil:
+			return
+		case *ast.StructType:
+			if underFunc && !isEmptyStruct(typed) {
+				found = append(found, typed)
+			}
+		case *ast.FuncType:
+			for _, fields := range []*ast.FieldList{typed.Params, typed.Results} {
+				if fields == nil {
+					continue
+				}
+
+				for _, field := range fields.List {
+					walk(field.Type, true)
+				}
+			}
+		case *ast.IndexExpr:
+			walk(typed.Index, underFunc)
+		case *ast.IndexListExpr:
+			for _, index := range typed.Indices {
+				walk(index, underFunc)
+			}
+		default:
+			for _, operand := range composedTypeOperands(expr) {
+				walk(operand, underFunc)
+			}
+		}
+	}
+
+	walk(typeExpr, false)
+
+	return found
+}
+
+// liftFuncTypeAnonStructs lifts -- and publishes, as liftDeclaredAnonStructTypeArgs does -- every anonymous struct
+// funcTypeAnonStructs finds in a declared type, under the name a struct written as the declared type itself takes.
+// target is the builder the site's own struct lift writes to (nil for the current output), so each lift lands
+// beside the declaration's other lifts, and it reports whether any struct was lifted. Publishing is what lets the func literal assigned to the declaration, which
+// spells the same struct in its own signature, name the same C# type.
+func (v *Visitor) liftFuncTypeAnonStructs(typeExpr ast.Expr, name string, target *strings.Builder) (lifted bool) {
+	for _, structType := range funcTypeAnonStructs(typeExpr) {
+		if v.liftedTypeExists(structType) {
+			continue
+		}
+
+		lifted = true
+
+		savedBoundary := v.liftAtCallBoundary
+		v.liftAtCallBoundary = true
+		v.visitStructType(structType, v.getType(structType, false), name, nil, true, target)
+		v.liftAtCallBoundary = savedBoundary
+	}
+
+	return lifted
+}
+
+// liftCallTypeOperandAnonStructs lifts and publishes every anonymous struct inside a func type that a call writes in a
+// TYPE position: a builtin's type operand (`make(chan func(struct{ I int }) int, 1)`, `new(func(struct{…}))`) or a
+// conversion's target (`(func(struct{…}))(f)`). It runs first in convCallExpr, ahead of every arm that renders a type,
+// because the make and new arms return early. A struct such a type reaches by composition alone is not this
+// function's: those positions lift on their own paths, unchanged.
+func (v *Visitor) liftCallTypeOperandAnonStructs(callExpr *ast.CallExpr) {
+	operands := append([]ast.Expr{callExpr.Fun}, callExpr.Args...)
+
+	for _, operand := range operands {
+		if tv, ok := v.info.Types[operand]; !ok || !tv.IsType() {
+			continue
+		}
+
+		v.indentLevel++
+		v.liftFuncTypeAnonStructs(operand, "type", nil)
+		v.indentLevel--
+	}
 }

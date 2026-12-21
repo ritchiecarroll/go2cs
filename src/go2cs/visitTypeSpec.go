@@ -151,6 +151,17 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 			return
 		}
 
+		// A struct inside a FUNC type of the aliased type, `type A = func(struct{…})` (see liftFuncTypeAnonStructs).
+		if v.inFunction {
+			v.indentLevel++
+		}
+
+		v.liftFuncTypeAnonStructs(typeSpec.Type, name, nil)
+
+		if v.inFunction {
+			v.indentLevel--
+		}
+
 		// A `global using` RHS is the one rendering that lands at COMPILATION scope, so — unlike
 		// every code-body rendering — nothing in it may lean on `namespace go` or on the enclosing
 		// `<pkg>_package` class being in scope. Both halves of that are switched on here and only

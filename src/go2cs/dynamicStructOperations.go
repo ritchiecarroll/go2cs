@@ -286,8 +286,8 @@ func (v *Visitor) extractStructType(expr ast.Expr) (*ast.StructType, types.Type)
 // `Ꮡux.Reinterpret<…>` were emitted as raw Go (sqlite-cs L1, modernc.org/libc's Xcopysignf on linux). The two types
 // are walked in step, so a struct nested in a pointer, slice, array, map, channel or field takes its lift too.
 //
-// A FUNCTION type is deliberately not walked: no lift is made for an anonymous struct inside a local func type at
-// all (`var f func(struct{A int})` is refused for a single name too, loudly), so there is nothing to alias.
+// A FUNCTION type is walked through its parameters and results: a struct under a func type is lifted by
+// liftFuncTypeAnonStructs (`var lf, lg func(struct{D int}) int`), so each name's own signature takes the lift too.
 func (v *Visitor) aliasPerNameLifts(specType, nameType types.Type) {
 	if specType == nil || nameType == nil || specType == nameType {
 		return
@@ -337,5 +337,21 @@ func (v *Visitor) aliasPerNameLifts(specType, nameType types.Type) {
 		if named, ok := nameType.(*types.Chan); ok {
 			v.aliasPerNameLifts(spec.Elem(), named.Elem())
 		}
+	case *types.Signature:
+		if named, ok := nameType.(*types.Signature); ok {
+			v.aliasPerNameTupleLifts(spec.Params(), named.Params())
+			v.aliasPerNameTupleLifts(spec.Results(), named.Results())
+		}
+	}
+}
+
+// aliasPerNameTupleLifts walks two signatures' parameter or result lists in step for aliasPerNameLifts.
+func (v *Visitor) aliasPerNameTupleLifts(spec, named *types.Tuple) {
+	if spec == nil || named == nil || spec.Len() != named.Len() {
+		return
+	}
+
+	for i := range spec.Len() {
+		v.aliasPerNameLifts(spec.At(i).Type(), named.At(i).Type())
 	}
 }

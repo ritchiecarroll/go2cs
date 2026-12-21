@@ -411,12 +411,17 @@ func (v *Visitor) liftSignatureDynamicTypes(funcDecl *ast.FuncDecl) {
 				v.visitInterfaceType(interfaceType, exprType, fieldName, field.Comment, true, nil)
 				v.indentLevel--
 			}
+
+			// A struct inside a FUNC type of the result, `func ret() func() struct{…}` (see liftFuncTypeAnonStructs).
+			v.indentLevel++
+			v.liftFuncTypeAnonStructs(field.Type, fieldName, nil)
+			v.indentLevel--
 		}
 	}
 
 	// Loop through function parameters to check if any are structs
 	if funcDecl.Type.Params != nil {
-		for _, field := range funcDecl.Type.Params.List {
+		for index, field := range funcDecl.Type.Params.List {
 			for _, name := range field.Names {
 				// Check if the parameter type is a struct or pointer to a struct
 				if structType, exprType := v.extractStructType(field.Type); structType != nil && !v.liftedTypeExists(structType) {
@@ -432,6 +437,19 @@ func (v *Visitor) liftSignatureDynamicTypes(funcDecl *ast.FuncDecl) {
 					v.indentLevel--
 				}
 			}
+
+			// A struct inside a FUNC type of the parameter, `func takes(cb func(struct{…}))` (see
+			// liftFuncTypeAnonStructs). Once per field, not per name: the names share one type. An unnamed
+			// parameter takes its position, as an unnamed result does.
+			paramName := fmt.Sprintf("P%d", index)
+
+			if len(field.Names) > 0 {
+				paramName = field.Names[0].Name
+			}
+
+			v.indentLevel++
+			v.liftFuncTypeAnonStructs(field.Type, paramName, nil)
+			v.indentLevel--
 		}
 	}
 

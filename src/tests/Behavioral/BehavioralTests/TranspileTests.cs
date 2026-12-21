@@ -2383,6 +2383,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckNestedAliasUser() => CheckTarget("NestedAliasUser");
 
     [TestMethod]
+    public void CheckNestedAnonStructLift() => CheckTarget("NestedAnonStructLift");
+
+    [TestMethod]
     public void CheckNestedConstraint() => CheckTarget("NestedConstraint");
 
     [TestMethod]

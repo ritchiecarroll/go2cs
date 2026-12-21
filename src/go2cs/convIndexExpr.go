@@ -17,6 +17,9 @@ import (
 )
 
 func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprContext) string {
+	// A generic func instantiation used as a value lifts its written type arguments' anonymous structs.
+	v.liftUncalledInstantiationAnonStructs(indexExpr.X, []ast.Expr{indexExpr.Index})
+
 	// ccgo's __ccgo_fp, an interface's data word read as a func's number (funcWordOperations.go).
 	if emission, ok := v.funcWordEmission(indexExpr); ok {
 		return emission

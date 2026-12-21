@@ -292,6 +292,10 @@ func identIsUntypedConst(info *types.Info, ident *ast.Ident) bool {
 }
 
 func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) string {
+	// A struct inside a func type the call WRITES as a type -- `make(chan func(struct{ I int }) int, 1)`, `new(…)`,
+	// or a conversion's target -- lifts before any arm renders it (see liftCallTypeOperandAnonStructs).
+	v.liftCallTypeOperandAnonStructs(callExpr)
+
 	// A call through cmd/cgo's pointer-check closure converts as the call it makes (cgoRoute.go).
 	if closure, found := cgoCheckClosures[callExpr]; found {
 		return v.convCgoCheckClosure(closure, context)
