@@ -28,7 +28,7 @@ internal partial struct takes_cb /*dyn*/ {
     public nint E;
 }
 
-internal static nint takes(Func<takes_cb, nint> cb) {
+internal static partial nint takes(Func<takes_cb, nint> cb) {
     return cb(new takes_cb(5));
 }
 

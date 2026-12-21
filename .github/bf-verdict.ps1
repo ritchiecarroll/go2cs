@@ -212,7 +212,7 @@ function Get-ShardLine($Key, $Index, $Count, $Result, $JobConclusion) {
     if ($JobConclusion -and $JobConclusion -ne 'success') {
         return @{ red = $true; line = "- $label **RED** -- the slice passed and its job concluded $JobConclusion" }
     }
-    return @{ red = $false; line = "- $label green -- $($Result.size) of $($Result.measurable) measurable$(if ($Result.verdict -match 'NOT COMPARED') { " ($($Result.verdict))" })" }
+    return @{ red = $false; line = "- $label green -- $($Result.size) of $($Result.measurable) measurable$(if ($Result.verdict -match 'NOT COMPARED|COMPARED WITH A REBUILT GO PROGRAM') { " ($($Result.verdict))" })" }
 }
 
 function Get-Verdict {
@@ -295,7 +295,10 @@ function Get-Verdict {
     }
 
     $head = if ($redTargets.Count -eq 0) {
-        "## behavioral-full verdict: GREEN -- $(@($targets).Count) target(s), every shard green, every partition proven"
+        # A green run on a host that breaks Go says so here: those rows passed against a rebuilt Go program.
+        $rebuilt = @($lines | Where-Object { $_ -match 'COMPARED WITH A REBUILT GO PROGRAM' }).Count
+        $r = if ($rebuilt -gt 0) { "; $rebuilt shard(s) ran on a host that breaks Go ($($script:HostFatalIssue))" } else { '' }
+        "## behavioral-full verdict: GREEN -- $(@($targets).Count) target(s), every shard green, every partition proven$r"
     } else {
         $k = if ($known -gt 0) { " ($known shard(s) are the known Go-side host fatal: rerun those)" } else { '' }
         "## behavioral-full verdict: RED -- $($redTargets -join ', ')$k"
@@ -377,7 +380,11 @@ function Invoke-SelfTest {
 
         Build-Root $root { param($s) }
         $v = Get-Verdict $matrix $root $null
-        Check 'green: all shards green, partition proven' (-not $v.red -and ($v.lines[0] -match 'GREEN'))
+        Check 'green: all shards green, partition proven' (-not $v.red -and ($v.lines[0] -match 'GREEN -- .*every partition proven$'))
+
+        Build-Root $root { param($s) if ($s.goos -eq 'windows' -and $s.i -eq 1) { $s.tail = @('PASS (2 COMPARED WITH A REBUILT GO PROGRAM)  (2 projects, 1.0s)') } }
+        $v = Get-Verdict $matrix $root $null
+        Check 'rebuilt Go programs: green, counted on the shard line and in the headline' (-not $v.red -and ($v.lines -match 'shard 1/4 green .*\(PASS \(2 COMPARED WITH A REBUILT GO PROGRAM\)') -and ($v.lines[0] -match 'GREEN.*; 1 shard\(s\) ran on a host that breaks Go \(golang/go#81238\)$'))
 
         Build-Root $root { param($s) if ($s.goos -eq 'windows' -and $s.i -eq 3) { $s.slice = @('Ee') } }
         $v = Get-Verdict $matrix $root $null

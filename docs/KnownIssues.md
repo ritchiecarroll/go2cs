@@ -301,18 +301,21 @@ assignment first, `var recv <-chan int = ch`, and use `recv` in the conversion's
 by name in three cases. Go returns a slice that shares the memory.
 - The element holds a pointer (a pointer, a string, a struct with a pointer field): `elements that hold references
   are viewed only in a Go slice or array of T here, and ptr points into none`. It is reached from a variable or a
-  field, `x := &n; s := unsafe.Slice(&x, 1)` or `unsafe.Slice(&st.p, 1)`, and from elements of another type: for
-  `type PT *int` and `s` a `[]PT`, `unsafe.Slice((**int)(unsafe.Pointer(&s[0])), len(s))`.
+  field, `x := &n; s := unsafe.Slice(&x, 1)` or `unsafe.Slice(&st.p, 1)`, and from elements of another type: when
+  either element type is itself a pointer, func, map, chan or interface, or is an array (a `[]PT` with `type PT *int`
+  read as `*int` elements, a `[]*int` read as `struct{ P *int }` elements), or when the two do not hold the same fields
+  in the same places (a `[]string` read as `struct{ p unsafe.Pointer; n int }`).
 - The element is an array, even one that holds no pointer: `var a [2]int; unsafe.Slice(&a, 1)` panics with
   `elements that are arrays are viewed only in a Go slice or array of [?]int here` (go2cs names an array type without
   its length).
-- `p` is a field of a struct that holds a pointer, even a field that holds none: for `h := holds{&n, 1}`,
-  `unsafe.Slice(&h.k, 1)` panics with `ptr points into a struct that holds references, whose fields no slice can
-  share here`.
+- `p` is a field of a variable whose struct type holds a pointer, even a field that holds none: for
+  `h := holds{&n, 1}`, `unsafe.Slice(&h.k, 1)` panics with `ptr points into a struct that holds references, whose
+  fields no slice can share here`. The same field of a slice element, `unsafe.Slice(&hs[1].k, 1)`, works as in Go.
 A slice or array of the element's own type works as in Go: `unsafe.Slice(&s[0], len(s))` over a `[]*int` shares the
-elements. So does one variable or one field of a type that holds no pointer, in a struct that holds none:
-`unsafe.Slice(&k, 1)` for an `int k` and `unsafe.Slice(&st.b, 1)` for `st := pair{1, 2}` share it, and `&s[0]` and
-`unsafe.SliceData(s)` are `&k` and `&st.b`. Any `unsafe.Slice(p, 0)` is Go's empty slice. Workaround: keep such
+elements. So do elements of another type of the same size outside the cases above, a `[]Named` over a `[]string` with
+`type Named struct{ S string }`, and so does one variable or one field of a type that holds no pointer, in a struct
+that holds none: `unsafe.Slice(&k, 1)` for an `int k` and `unsafe.Slice(&st.b, 1)` for `st := pair{1, 2}` share it, and
+`&s[0]` and `unsafe.SliceData(s)` are `&k` and `&st.b`. Any `unsafe.Slice(p, 0)` is Go's empty slice. Workaround: keep such
 values in a slice, `xs := []*int{&n}` and `unsafe.Slice(&xs[0], 1)`, or convert the elements one at a time,
 `(*int)(s[i])`.
 <!-- 2026-12-17/18, claude/r-defined-ptr-struct (COORD 165611Z / 173441Z / 005734Z, the A-reviewer's RD6 "slice view" and
@@ -336,6 +339,11 @@ values in a slice, `xs := []*int{&n}` and `unsafe.Slice(&xs[0], 1)`, or convert 
      beside the variable would share its elements and not the variable). The heading was renamed with the entry; no link
      named the old anchor. Pinned by GolibTests UnsafeSliceOneElementTests (all four red at 99cfd8774c) and the row's
      "slice of a field" arms. -->
+<!-- 2026-12-21, i9 Note A seat (claude/i9-unsafe-slice-alias), COORD's ruling 2026-12-20 ("alias, not refuse"): a
+     same-size cast of an element now shares the array where golib's layout rule admits the pair and both element
+     types are value types (ReinterpretWindow), so `[]Named` over `[]string` stopped panicking and the "elements of
+     another type" line narrowed to the pairs still refused. PT read as `**int` keeps the refusal, because a
+     value-type array cannot be read as a reference-typed one; PointerWordViewTests still pins it. -->
 
 <a id="the-packages-do-not-ship-linux-arm64"></a>
 ## Converting modernc sqlite for Windows needs a seed for libc's `largeInteger` {#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger}
