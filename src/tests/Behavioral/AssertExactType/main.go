@@ -190,6 +190,21 @@ func funcs() {
 	_, b = n.(func() error)
 	fmt.Println("named", a, b)
 
+	// An array's length is part of a signature too.
+	var s any = func([3]int) [2]bool { return [2]bool{true} }
+	_, a = s.(func([3]int) [2]bool)
+	_, b = s.(func([4]int) [2]bool)
+	_, c = s.(func([3]int) [1]bool)
+	fmt.Println("func([3]int) [2]bool", a, b, c)
+
+	switch f := s.(type) {
+	case func([4]int) [2]bool:
+		fmt.Println("func([4]int) [2]bool")
+	case func([3]int) [2]bool:
+		fmt.Println("func([3]int) [2]bool", f([3]int{}))
+	}
+
+	catch("s.(func([4]int) [2]bool)", func() { fmt.Println(s.(func([4]int) [2]bool)([4]int{})) })
 	catch("f.(func() any)", func() { fmt.Println(f.(func() any)()) })
 
 	for _, v := range []any{f, g, n, func() any { return 1 }, func(error) {}, (func() error)(nil)} {
@@ -224,10 +239,41 @@ func kind[T any](v any) bool {
 	return false
 }
 
+// Lengths behind a defined empty interface, a direct one, and more than one hop.
+type box interface{}
+
+func deep() {
+	var b box = [][]map[[2]int]*[3]int{nil, {nil, {{1}: {4, 5, 6}}}}
+	_, a := b.([][]map[[2]int]*[3]int)
+	_, c := b.([][]map[[2]int]*[4]int)
+	_, d := b.([][]map[[1]int]*[3]int)
+	fmt.Println("deep", a, c, d)
+	var keyed any = map[[2]int][3]int{}
+	catch("map[[2]int][3]int", func() { fmt.Println(keyed.(map[[1]int][3]int)) })
+
+	var p any = [2]*[3]int{nil, {1}}
+	_, a = p.([2]*[3]int)
+	_, c = p.([2]*[2]int)
+	q, d := p.([3]*[3]int)
+	fmt.Println("[2]*[3]int", a, c, d, len(q))
+
+	var n any = [2]quad{{1}, {2}}
+	_, a = n.([2]quad)
+	m, c := n.([3]quad)
+	fmt.Println("[2]quad", a, c, m)
+}
+
 func generic() {
 	_, a := as[func() any](func() error { return nil })
 	_, b := as[func() error](func() error { return nil })
 	fmt.Println(a, b, kind[func() any](func() error { return nil }), kind[func() error](func() error { return nil }))
+
+	x, isFour := as[[4]int]([3]int{1, 2, 3})
+	y, isThree := as[[3]int]([3]int{1, 2, 3})
+	fmt.Println(x, isFour, y, isThree, kind[[4]int]([3]int{}), kind[[3]int]([3]int{}), kind[[2][2]int]([2][3]int{}))
+	z, isInt := as[int](5)
+	e, isError := as[error](fail{})
+	fmt.Println(z, isInt, e, isError)
 }
 
 func main() {
@@ -240,5 +286,6 @@ func main() {
 	}
 
 	funcs()
+	deep()
 	generic()
 }

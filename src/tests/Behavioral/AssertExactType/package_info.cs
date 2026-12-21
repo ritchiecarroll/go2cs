@@ -50,7 +50,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABMmlIKCgriCgpSCgoKCgpSUgIK2gIKCtpCSkJKQpoKCgoKClIKCgpSCgoKQAAsGgpCkgoKCgpSCgoKUgoKClIKCgpSCgoKUgoKUgoKClIKCgpSCgoKUgoKClIKCgoKUgoKClIKCgpSAkoCSgLaCpLS0tKSkpKTEpKSmpoKCgoKClJKCgpSCgoKUkJSilLSCtIK0tNqCgqaClKamgoKCpoKClJSmgg==", "22-26:1;50-50:1;51-51:2;52-52:3;70-70:4;74-74:1;142-142:2;143-143:3;144-144:4;177-177:1;183-183:2;188-188:3;193-193:4;195-195:5;195-195:6;228-228:1;229-229:2;230-230:3;230-230:4", "", "", "", "23:41,24:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABUmlIKCgriCgpSCgoKCgpSUgIK2gIKCtpCSkJKQpoKCgoKClIKCgpSCgoKQAAsGgpCkgoKCgpSCgoKUgoKClIKCgpSCgoKUgoKUgoKClIKCgpSCgoKUgoKClIKCgoKUgoKClIKCgpSAkoCSgLaCpLS0tKSkpKTEpKSmpoKCgoKClJKCgpSCgoKWgoKCgpSUtLaQkpCUopS0grSCtLTaooLWopSmzIKCgoKCgoKQpIKCgoKUgoKCpoKCgpSCgoKCgqaCgpSUpoKC", "22-26:1;50-50:1;51-51:2;52-52:3;70-70:4;74-74:1;142-142:2;143-143:3;144-144:4;177-177:1;183-183:2;188-188:3;194-194:4;207-207:5;208-208:6;210-210:7;210-210:8;252-252:1;267-267:1;268-268:2;269-269:3;269-269:4", "", "", "", "25:41,26:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -66,6 +66,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoLocalName("box")] internal partial interface boxᴅ {}
     internal partial struct fail {}
     [GoValueClone("tags")] internal partial struct item {}
     [GoValueClone("a")] internal partial struct nested_type {}
