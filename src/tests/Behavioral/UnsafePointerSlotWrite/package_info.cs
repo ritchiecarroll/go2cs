@@ -45,6 +45,11 @@ using static go.main_package;
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(node))]
 
+// The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
+// their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
+[assembly: GoBoundedGoroutine("main.cs", 97, 5, 0)]
+[assembly: GoBoundedGoroutine("main.cs", 101, 5, 1)]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -53,7 +58,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA4mgqaCpoKmgqaCpoKmgsaCgoKCgoKCgoKCgoKCloKCgoKCgoKCgoKCgoKWgoKWgoKCgoKCgoKCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA8sgqaCpoKmgqaCpoKmgqaCpqKCpqKCpqKCpoKClIKClrKCgqaCgoKmuIKmgqaClIKmpoKCuILGgoKCgoKCgoKCgoKCgpaCgoKCgoKCgoKCgoKCloKCloKCgoKCgoKCgoKWgoKCgoKWgoKCgoKCgoKCgoKCgoKCgoKCgpaCgoKC", "", "", "", "51:23,58:23,65:27,70:23,74:23,81:23,97:21,101:25")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -80,6 +85,7 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸruntime() => builtin.initPackage(typeof(runtime_package));
     [GoInit] internal static void initᴛᴛimportꓸsyncꓸatomic() => builtin.initPackage(typeof(sync.atomic_package));
     // </ImportInitializers>
 }

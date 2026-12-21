@@ -939,6 +939,10 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 		if store, isStore := v.unsafeSlotPlainStore(lhsExprs[0], rhsExprs[0]); isStore {
 			result.WriteString(store)
 
+			if format.includeSemiColon {
+				result.WriteRune(';')
+			}
+
 			if hoistBuf != nil && hoistBuf.Len() > 0 {
 				v.outputBuilder.WriteString(hoistBuf.String())
 			} else if format.useNewLine {
