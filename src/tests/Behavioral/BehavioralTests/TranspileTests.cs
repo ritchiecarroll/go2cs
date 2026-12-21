@@ -4012,6 +4012,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckUnsafePointerReinterpret() => CheckTarget("UnsafePointerReinterpret");
 
     [TestMethod]
+    public void CheckUnsafePointerSlotWrite() => CheckTarget("UnsafePointerSlotWrite");
+
+    [TestMethod]
     public void CheckUnsafePointerToFirstFieldDefinition() => CheckTarget("UnsafePointerToFirstFieldDefinition");
 
     [TestMethod]
