@@ -993,7 +993,13 @@ under the JIT with one of them.
      (docs/phase4/DESIGN-object-lifetime-disclosure.md). The helper-function workaround
      was measured the same day with a three-test probe module run through the driver on linux-x64: Go passes all
      three; as built the C# host fails all three; with -test-optimize a dropped local and the call moved into a
-     helper pass, and the same call made in the test function still fails. -->
+     helper pass, and the same call made in the test function still fails.
+     A's read of 39100ebcae (COORD 2026-12-20): on windows-x64 a two-result call returning (*Thing, error) also stays
+     live optimized, and so does `_, ok, _ := s.Get("k")` with the pointer discarded; observed behaviour, no JIT
+     listing read, so the second case names multi-result calls and the platform it was seen on. The admission rule
+     reads _test.go files only: a runtime.Caller helper in a non-test file or another package, or a log.Lshortfile
+     line whose expected text is built at run time, is admitted, and optimized code then reports a call spread over
+     several lines at the statement's first line (`two(\n Where(),\n Where(),\n)` reads 39 39 where Go reads 39 40). -->
 Go's collector can take an object as soon as the running function stops using it. .NET can keep a reference alive in
 a function's frame until the function returns. A test that drops its last reference to an object, runs `runtime.GC()`
 and then waits for the object's finalizer, or counts what a cache still holds, can then wait until its deadline or
@@ -1003,13 +1009,16 @@ count one object too many. Two cases are known.
 compiled without optimization, so that lines read from test code match Go (see the section above), and a function
 compiled without optimization keeps every variable alive until it returns. If a package's tests check that objects
 are collected, build its test host optimized with [`-test-optimize`](CommandLine.md#option-test-optimize). go2cs
-refuses the option for a package whose tests read caller lines. The standard library's tests that need it are already
-built this way.
+refuses the option for a package whose test files call `runtime.Caller`, `Callers` or `CallersFrames`, or hold a
+`_test.go:NN` literal. It cannot see a test that reads caller lines through a helper elsewhere, such as in a non-test
+file or another package, or that builds the expected text as it runs: do not list such a package, since optimized
+code can report a call written over several lines at the line it starts on. The standard library's tests that need
+the option are already built this way.
 
-**A call with several results keeps them alive in the caller.** Even in optimized code, a call whose results come
-back in a `ValueTuple` too large for registers keeps its pointer results alive in the caller's frame until the
-calling function returns. A Go function such as `func (s *Store) Get(key string) (any, bool, error)` returns this
-way. In Go code you control, move the call into a small helper function that returns only what the caller needs: the
+**A call with several results keeps them alive in the caller.** Even in optimized code, a call that returns more
+than one result can keep its pointer results alive in the caller's frame until the calling function returns, also when
+the caller discards them. This was seen with three results on Linux and Windows, as from
+`func (s *Store) Get(key string) (any, bool, error)`, and with two results, such as `(*Thing, error)`, on Windows. In Go code you control, move the call into a small helper function that returns only what the caller needs: the
 results then live in the helper's frame, which ends when the helper returns.
 
 ## Inside a range-over-func loop kept as a `foreach`, `runtime.Caller` names the enclosing function {#inside-a-range-over-func-loop-kept-as-a-foreach-runtimecaller-names-the-enclosing-function}

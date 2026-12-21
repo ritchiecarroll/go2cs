@@ -10,11 +10,14 @@ package main
 
 import (
 	"go/ast"
+	"go/build"
 	"go/parser"
 	"go/token"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -183,6 +186,12 @@ func TestTestOptimizeAdmission(t *testing.T) {
 		{"expected line literal", "TestOne", map[string]string{"p_test.go": clean,
 			"q_test.go": "package p\n\nconst want = \"q_test.go:12\"\n"},
 			"expected line"},
+		{"runtime.Callers in a test file", "TestOne", map[string]string{"p_test.go": clean,
+			"q_test.go": "package p\n\nimport \"runtime\"\n\nfunc pcs() int { return runtime.Callers(1, make([]uintptr, 4)) }\n"},
+			"runtime.Callers"},
+		{"runtime.CallersFrames in a test file", "TestOne", map[string]string{"p_test.go": clean,
+			"q_test.go": "package p\n\nimport \"runtime\"\n\nvar frames = runtime.CallersFrames(nil)\n"},
+			"runtime.CallersFrames"},
 	} {
 		err := admitOptimizedTestHost("example.test/m/p", tc.test, optimizeAdmissionPackage(t, tc.sources))
 
@@ -190,4 +199,151 @@ func TestTestOptimizeAdmission(t *testing.T) {
 			t.Errorf("%s: admitOptimizedTestHost = %v; want an error naming %q", tc.name, err, tc.want)
 		}
 	}
+}
+
+// The external test package's files are read too: a caller-line reader in package p_test refuses the entry, as one in
+// package p does.
+func TestTestOptimizeAdmissionReadsTheExternalTestPackage(t *testing.T) {
+	const clean = "package p\n\nimport \"testing\"\n\nfunc TestOne(t *testing.T) {}\n"
+	const reader = "package p_test\n\nimport \"runtime\"\n\nfunc line() int { _, _, l, _ := runtime.Caller(1); return l }\n"
+
+	internal := optimizeAdmissionPackage(t, map[string]string{"p_test.go": clean})
+	external := optimizeAdmissionPackage(t, map[string]string{"x_test.go": reader})
+
+	if err := admitOptimizedTestHost("example.test/m/p", "TestOne", internal); err != nil {
+		t.Fatalf("the internal variant alone was refused: %v", err)
+	}
+
+	err := admitOptimizedTestHost("example.test/m/p", "TestOne", append(internal, external...))
+
+	if err == nil || !strings.Contains(err.Error(), "x_test.go:5") {
+		t.Errorf("admitOptimizedTestHost = %v; want an error naming x_test.go:5, the external test package's reader", err)
+	}
+}
+
+// An entry that no -tests conversion of the run reached, such as a mistyped import path, is named at the end of the run;
+// none is named when no -tests conversion ran.
+func TestTestOptimizeNamesAnEntryNoConversionReached(t *testing.T) {
+	resetTestOptimizeReach(t)
+
+	options := Options{testOptimize: map[string]string{"example.test/m/b": "TestB", "example.test/m/a": "TestA",
+		"example.test/m/typo": "TestC"}}
+
+	if got := unreachedTestOptimizeEntries(options); len(got) != 0 {
+		t.Errorf("with no -tests conversion run, unreached = %v; want none", got)
+	}
+
+	noteTestConversion("example.test/m/a", options)
+	noteTestConversion("example.test/m/unlisted", options)
+	noteTestConversion("example.test/m/b", options)
+
+	if got, want := unreachedTestOptimizeEntries(options), []string{"example.test/m/typo"}; !slices.Equal(got, want) {
+		t.Errorf("unreached = %v; want %v", got, want)
+	}
+}
+
+// The admission rule runs where a module's tests are converted (testConversion.go): driven through
+// processTestConversion, a listed package whose external test package reads caller lines is refused by name, and a
+// clean listed package converts, gains the property, and counts as reached, while a mistyped entry beside it does not.
+func TestTestOptimizeAdmissionRunsInTheTestConversion(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	resetTestOptimizeReach(t)
+
+	const property = "<GoTestOptimize>true</GoTestOptimize>"
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	for _, tc := range []struct {
+		name    string
+		extra   map[string]string
+		refusal string
+	}{
+		{"clean", nil, ""},
+		{"external reader", map[string]string{"widget/x_test.go": "package widget_test\n\nimport (\n\t\"runtime\"\n\t\"testing\"\n)\n\n" +
+			"func TestWhere(t *testing.T) {\n\tif _, _, line, _ := runtime.Caller(0); line == 0 {\n\t\tt.Fatal(line)\n\t}\n}\n"},
+			"x_test.go:9"},
+	} {
+		dir := t.TempDir()
+		files := map[string]string{
+			"go.mod":           "module example/optcall\n\ngo 1.23\n",
+			"widget/widget.go": "package widget\n\nfunc Name() string { return \"widget\" }\n",
+			"widget/widget_test.go": "package widget\n\nimport \"testing\"\n\n" +
+				"func TestOne(t *testing.T) {\n\tif Name() != \"widget\" {\n\t\tt.Fatal(Name())\n\t}\n}\n",
+		}
+
+		for name, source := range tc.extra {
+			files[name] = source
+		}
+
+		writeModuleFiles(t, dir, files)
+
+		outputPath := t.TempDir()
+
+		resetPackageState(&packages.Package{})
+		packageNamespace = "go"
+
+		options := Options{
+			goRoot:              goRoot,
+			indentSpaces:        4,
+			preferVarDecl:       true,
+			useChannelOperators: true,
+			convertTests:        true,
+			targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+			testOptimize:        map[string]string{"example/optcall/widget": "TestOne", "example/optcall/typo": "TestOne"},
+		}
+
+		err := processTestConversion(filepath.Join(dir, "widget"), outputPath, options)
+
+		if tc.refusal != "" {
+			if err == nil || !strings.Contains(err.Error(), "-test-optimize") || !strings.Contains(err.Error(), tc.refusal) {
+				t.Errorf("%s: processTestConversion = %v; want the -test-optimize refusal naming %s", tc.name, err, tc.refusal)
+			}
+
+			continue
+		}
+
+		if err != nil {
+			t.Fatalf("%s: processTestConversion: %v", tc.name, err)
+		}
+
+		projects, _ := filepath.Glob(filepath.Join(outputPath, "*.tests.csproj"))
+
+		if len(projects) != 1 {
+			t.Fatalf("%s: want one test project, got %v", tc.name, projects)
+		}
+
+		contents, err := os.ReadFile(projects[0])
+
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if got := strings.Count(string(contents), property); got != 1 {
+			t.Errorf("%s: %s appears %d times in the test project, want 1", tc.name, property, got)
+		}
+
+		// The mistyped entry is named and the converted one is not: the conversion recorded its reach.
+		if got, want := unreachedTestOptimizeEntries(options), []string{"example/optcall/typo"}; !slices.Equal(got, want) {
+			t.Errorf("%s: unreached = %v after converting the listed package; want %v", tc.name, got, want)
+		}
+	}
+}
+
+// resetTestOptimizeReach empties the run's reach record for a test and restores it after.
+func resetTestOptimizeReach(t *testing.T) {
+	t.Helper()
+
+	testOptimizeReach.Lock()
+	ran, reached := testOptimizeReach.ran, testOptimizeReach.reached
+	testOptimizeReach.ran, testOptimizeReach.reached = false, nil
+	testOptimizeReach.Unlock()
+
+	t.Cleanup(func() {
+		testOptimizeReach.Lock()
+		testOptimizeReach.ran, testOptimizeReach.reached = ran, reached
+		testOptimizeReach.Unlock()
+	})
 }

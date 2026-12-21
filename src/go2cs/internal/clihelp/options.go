@@ -395,7 +395,10 @@ var options = []Option{
 			"that drops an object, collects and checks that it is gone can fail. The list is comma-separated, and each " +
 			"entry is an import path and the " +
 			"test that needs it, such as `example.com/m/cache=TestEviction`. go2cs refuses an entry whose package does " +
-			"not have that test, or whose tests read caller lines, which an optimized host can report wrongly. An " +
+			"not have that test, or whose test files call `runtime.Caller`, `Callers` or `CallersFrames` or hold a " +
+			"`_test.go:NN` literal, since an optimized host can report such a line wrongly. Do not list a package whose " +
+			"tests read caller lines through a helper elsewhere, such as in a non-test file or another package: go2cs " +
+			"cannot see it. An entry that no converted package matches is named in a warning at the end of the run. An " +
 			"explicit `-p:GoTestOptimize=false` still builds the host without optimization. See " +
 			"[Known issues](KnownIssues.md#converted-tests-that-check-collection).",
 	},

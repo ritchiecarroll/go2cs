@@ -16,6 +16,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 
 	"golang.org/x/tools/go/packages"
 )
@@ -112,8 +113,57 @@ func callerLineReadersOf(fileSet *token.FileSet, file *ast.File) (readers []stri
 	return readers, funcs
 }
 
+// testOptimizeReach records, for the end-of-run warning, whether any -tests conversion ran and which -test-optimize
+// entries one reached. Guarded, since one run's conversions can be concurrent.
+var testOptimizeReach struct {
+	sync.Mutex
+	ran     bool
+	reached map[string]bool
+}
+
+// noteTestConversion records that a -tests conversion reached importPath (testConversion.go, at the admission check).
+func noteTestConversion(importPath string, options Options) {
+	testOptimizeReach.Lock()
+	defer testOptimizeReach.Unlock()
+
+	testOptimizeReach.ran = true
+
+	if _, listed := options.testOptimize[importPath]; listed {
+		if testOptimizeReach.reached == nil {
+			testOptimizeReach.reached = map[string]bool{}
+		}
+
+		testOptimizeReach.reached[importPath] = true
+	}
+}
+
+// unreachedTestOptimizeEntries answers, sorted, the -test-optimize entries that no -tests conversion of this run
+// reached, such as a mistyped import path. It answers none when no -tests conversion ran: then no entry could have.
+func unreachedTestOptimizeEntries(options Options) []string {
+	testOptimizeReach.Lock()
+	defer testOptimizeReach.Unlock()
+
+	var unreached []string
+
+	if !testOptimizeReach.ran {
+		return unreached
+	}
+
+	for importPath := range options.testOptimize {
+		if !testOptimizeReach.reached[importPath] {
+			unreached = append(unreached, importPath)
+		}
+	}
+
+	sort.Strings(unreached)
+
+	return unreached
+}
+
 // admitOptimizedTestHost applies the admission rule to a -test-optimize entry, over the _test.go files of the package's
-// test variants.
+// test variants, the external test package's included. It reads those files only: a package whose tests read caller
+// lines through a helper in a non-test file or in another package, or build the expected text at run time, is
+// admitted, and must not be listed (docs/KnownIssues.md, converted-tests-that-check-collection).
 func admitOptimizedTestHost(importPath, test string, variants []*packages.Package) error {
 	seen := map[string]bool{}
 	found := false

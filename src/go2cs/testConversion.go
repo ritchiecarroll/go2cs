@@ -1127,7 +1127,9 @@ func processTestConversion(inputPath, outputPath string, options Options) (err e
 	addMissingImportDirs([]*packages.Package{production, internal, external})
 
 	// A -test-optimize entry is held to the rule the standard library's list is held to (testOptimize.go), here, where the
-	// package's test files are in hand.
+	// package's test files are in hand. The reach is recorded for the end-of-run warning on an entry nothing reached.
+	noteTestConversion(production.PkgPath, options)
+
 	if test, listed := options.testOptimize[production.PkgPath]; listed {
 		if err := admitOptimizedTestHost(production.PkgPath, test, []*packages.Package{internal, external}); err != nil {
 			return err

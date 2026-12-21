@@ -1050,6 +1050,13 @@ func main() {
 		}
 	}
 
+	// A -test-optimize entry that no -tests conversion of this run reached did nothing: name it, since a mistyped import
+	// path is otherwise silent.
+	for _, importPath := range unreachedTestOptimizeEntries(options) {
+		log.Printf("WARNING: -test-optimize names %s, and no -tests conversion in this run reached that package; "+
+			"its entry did nothing\n", importPath)
+	}
+
 	// The converter never exits 0 after emitting raw Go text. A dynamic type no lift resolved is written as its
 	// Go signature, which cannot compile; the record of those sites is process-global and never reset per
 	// package, so this one check, after whichever driver ran (single package, -tests, -stdlib, -recurse,
