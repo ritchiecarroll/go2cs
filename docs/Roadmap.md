@@ -196,10 +196,12 @@ Compiling is not the same as running correctly, which is what Phase 4 is for.
      rulings it cited are in the 2026-11-15 block above. -->
 
 **In short.** 1.26.12.1, built from Go 1.26.12, is the published release. The main line of development carries
-the work for the release after it, which has no number or date yet. Its first item is a conversion to a Go-defined
-func type that is as fast under Native AOT as under the JIT
-([Known issues](KnownIssues.md#under-native-aot-converting-a-function-to-a-go-defined-func-type-is-slow),
-[issue #43](https://github.com/ritchiecarroll/go2cs/issues/43)).
+the work for the release after it, which has no number or date yet.
+<!-- 2026-12-18 (P5, the KnownIssues #43 docs seat, COORD dispatch 20261218T051105Z item 4b): the paragraph went on "Its
+     first item is a conversion to a Go-defined func type that is as fast under Native AOT as under the JIT", linking the
+     Known issues entry and issue #43. That conversion is on master since 12-04 (8af9691a5a, a nil-safe delegate copy
+     with no reflection) and ships in 1.26.12.1. The slow form is in 1.26.11.1 and earlier, and its Known issues entry
+     moved under Issues in older versions (P3's VERDICT 20261218T070227Z). -->
 <!-- 2026-12-04 (G), the .5 release day pass (claude/g-dot5-release-docs on master b84fd81611, COORD dispatch
      20261204T074925Z item 4): 1.26.11.2 is the published release. The fix the owner placed in the next release ("C is
      fine, fix it in .6", relayed in the dispatch) leads its list; no number or date is ruled for it. -->
@@ -765,7 +767,7 @@ something else finishing first.
 
 | When | Planned |
 |:--|:--|
-| Now | On the main line, after 1.26.12.1: a conversion to a Go-defined func type as fast under Native AOT as under the JIT, goroutine scheduling, the trimming work for Native AOT, and the start-up cost of a converted process ([1.26.12.1, and the release after it](#the-next-two-releases)). |
+| Now | On the main line, after 1.26.12.1: goroutine scheduling, the trimming work for Native AOT, and the start-up cost of a converted process ([1.26.12.1, and the release after it](#the-next-two-releases)). |
 | Next | Publishing cgo packages, against `go.lib` 1.26.12.1, which checks the platform when a package loads. The `net` resolver converted with cgo. The .NET 11 measurement stage. The generic-methods design for Go 1.27. The decision on how often later hops run. |
 | Q1 2027 | Go 1.27 hop, by about February. The Phase 4D design kickoff. The allocation work, whose design is written. |
 | Unscheduled | An `//export` C calls by name, and a callback on a thread C made. The Phase 5 stubs that no exported call reaches, each closed when a real use needs it. Interface-conversion performance work. The remaining stack-string increments. Open converter items. |
