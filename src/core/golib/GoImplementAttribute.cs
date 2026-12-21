@@ -64,6 +64,14 @@ namespace go;
     /// parameters in order, and has as many.
     /// </summary>
     public int[]? InterfaceArguments { get; set; }
+
+    /// <summary>
+    /// Gets or sets, for an unbound generic <see cref="InterfaceType"/> that takes parameters the type definition does
+    /// not, the position of the interface's parameter that each of the definition's type arguments names, in order:
+    /// <c>*gval[V]</c> implementing a function-local <c>setter[K, V]</c> is <c>TargetArguments = new[] { 1 }</c>. The
+    /// adapter is then generic over the interface's parameters and wraps the definition constructed from them.
+    /// </summary>
+    public int[]? TargetArguments { get; set; }
 }
 
 /// <summary>

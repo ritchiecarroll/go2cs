@@ -441,6 +441,26 @@ public class ImplementGenerator : ISourceGenerator
                 interfaceName = interfaceType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
             }
 
+            // A DEFINITION record whose interface takes parameters the type does not, `GoImplement(typeof(gval<>),
+            // typeof(localIfaceSecond_setter<,>), Pointer = true, TargetArguments = new[] { 1 })`: the converter writes it
+            // for a local generic pointer converted inside a generic function to an interface over more of the function's
+            // parameters (a function-local interface binds every one: `&gval[V]{}` as `setter[K, V]`). The type is
+            // constructed over the interface's parameters as TargetArguments names them, `gval<V>`, and the pointer
+            // adapter below is generic over the INTERFACE's parameters: `gvalжlocalIfaceSecond_setter<K, V>` wrapping
+            // `ж<gval<V>>`, which is what the cast site names.
+            INamedTypeSymbol? widerInterfaceDefinition = null;
+
+            if (pointer && structType is INamedTypeSymbol { TypeKind: TypeKind.Struct, IsGenericType: true } narrowerDefinition &&
+                SymbolEqualityComparer.Default.Equals(narrowerDefinition, narrowerDefinition.OriginalDefinition) &&
+                SymbolEqualityComparer.Default.Equals(narrowerDefinition.ContainingAssembly, context.Compilation.Assembly) &&
+                interfaceType is INamedTypeSymbol { IsGenericType: true } widerDefinition &&
+                SymbolEqualityComparer.Default.Equals(widerDefinition, widerDefinition.OriginalDefinition) &&
+                TargetArgumentPositions(arguments, widerDefinition.TypeParameters.Length, narrowerDefinition.TypeParameters.Length) is { } targetPositions)
+            {
+                structType = narrowerDefinition.Construct(targetPositions.Select(position => (ITypeSymbol)widerDefinition.TypeParameters[position]).ToArray());
+                widerInterfaceDefinition = widerDefinition;
+            }
+
             if (structType.TypeKind == TypeKind.Interface)
             {
                 // A generic SOURCE interface is spelled from its symbol, fully qualified: GetFullTypeName's generic arm
@@ -1627,6 +1647,18 @@ public class ImplementGenerator : ISourceGenerator
                         // resolved to nothing (CS0246). Qualified HERE rather than in the shared
                         // helper so every existing caller of GetFullTypeName stays byte-identical.
                         foreignClosedStructName = GlobalQualify(genericStructType.ToDisplayString());
+                    }
+                    else if (widerInterfaceDefinition is not null)
+                    {
+                        // An interface over more parameters than the type (TargetArguments above): ONE adapter over the
+                        // interface's parameters, wrapping the type constructed from them.
+                        if (!emittedGenericPointerAdapters.Add($"wider|{genericStructType.ToDisplayString()}|{interfaceName}"))
+                            continue;
+
+                        adapterBaseName = genericStructType.Name;
+                        localClosedStructName = genericStructType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+                        adapterTypeParameters = $"<{string.Join(", ", widerInterfaceDefinition.TypeParameters.Select(typeParameter => typeParameter.Name))}>";
+                        adapterConstraintClause = GetGenericConstraintClause(widerInterfaceDefinition.TypeParameters);
                     }
                     else if (closed)
                     {
@@ -4259,6 +4291,27 @@ public class ImplementGenerator : ISourceGenerator
             .ToArray();
 
         return positions.Length == interfaceArity && positions.All(position => position < definitionArity) ? positions : null;
+    }
+
+    /// <summary>
+    /// Gets the positions of a generic interface definition's parameters that a definition record's type is constructed
+    /// over, one per type parameter: the record's <c>TargetArguments = new[] { 1 }</c>. Null when the record names none,
+    /// or they cannot be: a count that does not match the type's, a position out of range, or a position named twice.
+    /// </summary>
+    private static int[]? TargetArgumentPositions((string name, string value)[] arguments, int interfaceArity, int definitionArity)
+    {
+        string? named = arguments.FirstOrDefault(argument => argument.name.Equals("TargetArguments")).value;
+
+        if (named is null)
+            return null;
+
+        int[] positions = System.Text.RegularExpressions.Regex.Matches(named, "[0-9]+")
+            .Cast<System.Text.RegularExpressions.Match>()
+            .Select(match => int.Parse(match.Value, System.Globalization.CultureInfo.InvariantCulture))
+            .ToArray();
+
+        return positions.Length == definitionArity && positions.All(position => position < interfaceArity) &&
+            positions.Distinct().Count() == positions.Length ? positions : null;
     }
 
     // The golib pointer box over the open target, ж<target<T…>>, matched by the box's own (glyph) name.
