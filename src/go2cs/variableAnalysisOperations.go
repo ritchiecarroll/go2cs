@@ -2540,7 +2540,9 @@ func (v *Visitor) receiverStorageRoot(expr ast.Expr) *ast.Ident {
 				return nil
 			}
 
-			if _, isArray := baseType.Underlying().(*types.Array); !isArray {
+			// A type parameter's array is the value's own storage as a concrete array is (its underlying type is the
+			// constraint interface, so arrayCore answers its core array).
+			if _, isArray := arrayCore(baseType); !isArray {
 				return nil
 			}
 

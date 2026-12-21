@@ -1911,7 +1911,7 @@ func (v *Visitor) arrayOperandRoutesThroughBox(expr ast.Expr) bool {
 // whose box serves `ж<A>.at<T>(i)` over the array's shared backing. The array branch below reads an array from its
 // type's name and the pointer branch from the pointer's element, so neither sees a type parameter, and the naive
 // fallback boxed a COPY of the element (`Ꮡ(a[1])`, `Ꮡ((p)[1])`): a write through the element's address, or through a
-// field under it, was lost.
+// field under it, was lost. An element that is itself a type parameter's array takes its box from the outer element.
 func (v *Visitor) coreArrayElementBox(x ast.Expr) (string, types.Type, bool) {
 	boxIdentContext := DefaultIdentContext()
 	boxIdentContext.isPointer = true
@@ -1948,6 +1948,26 @@ func (v *Visitor) coreArrayElementBox(x ast.Expr) (string, types.Type, bool) {
 		}
 
 		return v.convExpr(base.X, []ExprContext{boxIdentContext}), core.Elem(), true
+	case *ast.IndexExpr:
+		// An element that is itself a type parameter's array, `a[1]` with `[A ~[2]B, B ~[3]int]`: its box is the outer
+		// element's, `Ꮡa.at<B>(1)`, so `&a[1][2]` is `Ꮡa.at<B>(1).at<nint>(2)` over the same shared backing.
+		if _, isTypeParam := types.Unalias(v.getType(base, false)).(*types.TypeParam); !isTypeParam {
+			return "", nil, false
+		}
+
+		core, ok := arrayCore(v.getType(base, false))
+
+		if !ok {
+			return "", nil, false
+		}
+
+		outerBox, outerElem, ok := v.coreArrayElementBox(base.X)
+
+		if !ok {
+			return "", nil, false
+		}
+
+		return fmt.Sprintf("%s.at<%s>(%s)", outerBox, v.getCSharpTypeName(outerElem), v.convArrayIndex(base.Index)), core.Elem(), true
 	}
 
 	return "", nil, false

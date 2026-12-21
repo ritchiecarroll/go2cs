@@ -1872,7 +1872,9 @@ and nowhere else:
 
 - In a method of a generic type, the zero value of a type parameter (`var z T`, a named result, blank or not, `new(T)`, a map miss
   that returns a value), or of a struct that holds one by value (`var c Cell[T]`, a miss of `map[K]Cell[T]`), panics
-  with the message above when the type argument is an unnamed array. It is right for every other type argument. A
+  with the message above when the type argument is an unnamed array. It is right for every other type argument. In a
+  generic function, the zero value of a generic struct that holds the function's type parameter by value panics the
+  same way (`var w wrap[A]` with `type wrap[A ~[2]T] struct{ arr A }`), though the function's own `var a A` is right. A
   comma-ok map read whose value a miss never shows (`_, ok := m[k]`; `if v, ok := m[k]; ok { ... }`, or
   `ok && ...`, that does not read `v` in an `else`; `if v, ok := m[k]; !ok || ... { ... }` that does not read `v` in
   its body, as `maps.Equal` and `maps.EqualFunc` do) does not panic. Nor does a `new(T)` that the next statement overwrites (`p := new(T); *p = v`), which
@@ -1890,11 +1892,12 @@ and nowhere else:
 A named array type (`type A2 [2]int`) converts to a type that knows its length, and is not affected by either.
 
 These forms are not covered yet and build a length-0 array silently: a channel receive from a closed channel, a failed
-type assertion, a composite literal that leaves a type-parameter field out, the elements of `make([]T, n)`, and the
-elements of an array of a type parameter (`var a [2]T`), in generic code; and the zero value of a generic struct that
-holds both its type parameter and an array field of its own. A slice or an array whose elements are all assigned before
-they are read is right. `ArrayTypeArgZeroRefusals` pins the two element forms: each element of `make([]T, n)` and of
-`[2]T` has length 0 there, where Go's has 2.
+type assertion, a composite literal that leaves a type-parameter field out, an empty composite literal of the type
+parameter itself (`a := A{}` with `[A ~[2]T]`, whose first index then panics with `index out of range`), the elements of
+`make([]T, n)`, and the elements of an array of a type parameter (`var a [2]T`), in generic code; and the zero value of
+a generic struct that holds both its type parameter and an array field of its own. A slice or an array whose elements
+are all assigned before they are read is right. `ArrayTypeArgZeroRefusals` pins the two element forms: each element of
+`make([]T, n)` and of `[2]T` has length 0 there, where Go's has 2.
 
 A `[0]E` type argument panics too, where Go's zero value (an empty array) would be right. It cannot be told from
 any other length when the program runs: `Table[string, [0]int]` and `Table[string, [2]int]` are one C# type,
@@ -1924,6 +1927,26 @@ that is never shown, as in the stack and the cache above, ran there and panics n
      COORD 042025Z: std + cmd 3095 packages, behavioral and performance 1151 module dirs, module cache 30 roots, 0
      (control: probe g27z reads 1; the same walk counts 59 non-zero array type arguments). Guards: ArrayTypeArgZeroRefusals, TestArrayTypeArgZero,
      GolibTests.GoZeroArrayRefusalTests. -->
+
+## A composite literal with elements, of a type parameter whose core type is an array, does not build {#a-composite-literal-of-a-type-parameter-array-does-not-build}
+
+**Symptom.** In a generic function with `[A ~[2]T]`, a composite literal of `A` that lists elements, such as
+`A{1, 2}` or `A{ {v}, {v + 1} }`, converts to a C# collection initializer on `A`, and the build fails with CS1929 and
+CS1950: `A` has no `Add` method.
+
+**Cause.** `A` renders as a type parameter constrained to `IArray<T>`, which has no `Add` for a collection
+initializer to call. A composite literal of a named or unnamed array type converts through its own constructor; a
+type parameter has none. With no elements, `A{}` builds but holds a length-0 array for an unnamed array type argument
+(see [the zero value of a type parameter whose type argument is an array](#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array)).
+
+**Workaround.** Declare the zero value and assign the elements: `var a A; a[0], a[1] = 1, 2`. It builds, and gives
+Go's values for a named or an unnamed array type argument.
+<!-- 2026-12-21, H (claude/h-array-elem-followups), COORD 000202Z item 5 after A's review of the element-address seat:
+     measured at the follow-ups cure converter. Probes runs/aef/p11b (A{ {v}, {v + 1} }) and p11c (A{1, 2}): CS1929 and
+     CS1950 x2 at the literal; p11a (a := A{}, unnamed [2]outer): index out of range [1] with length 0, Go 1; p11d
+     (var w wrap[A], unnamed): the zero-value refusal panic, Go 3; p11e: both right with named type arguments; p11f:
+     the var-then-assign workaround matches Go for both literal shapes and for A{}. The zero-value entry above gains the
+     wrap[A] form (p11d) in its first item and A{} (p11a) in its list of silent length-0 forms. -->
 
 ## Reflection refuses the length of an unnamed array type built without a value {#reflection-refuses-the-length-of-an-unnamed-array-type-built-without-a-value}
 
