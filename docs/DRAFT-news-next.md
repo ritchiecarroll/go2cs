@@ -441,3 +441,12 @@
   and `unsafe.Add` from such a pointer were wrong the same way. `w[0]` and `w[1]` were always right.
   <!-- src/core/golib: IArray.WindowLow, PinnedBuffer.OfWindow and WindowPointer, and the readers of the pin; behavioral
        row ArrayWindowAddress and GolibTests ArrayWindowAddressTests. COORD's finding, 2026-12-21. -->
+- SEAT claude/g-unsafe-slice-array-pointer — **Fixed: a write through `unsafe.Slice` over an array or a
+  variable's bytes was lost.** `unsafe.Slice((*byte)(unsafe.Pointer(&a)), len(a))` over a `[4]byte`, the bytes of a
+  slice's elements, and the same over a `[2]uint32`, an
+  `int` or a struct, returned a copy; it now shares the storage, as in Go. A length past the storage read unrelated
+  memory and now panics by name, which also stops `unsafe.Slice(&m[0][0], 6)` over a `[3][2]int32`, a flattening Go
+  allows ([Known issues](https://github.com/ritchiecarroll/go2cs/blob/master/docs/KnownIssues.md)).
+  <!-- src/core/unsafe/unsafe.cs ArrayWindow and HeldSlice; behavioral row UnsafeSliceArrayPointer and GolibTests
+       UnsafeSliceArrayPointerTests. Found by G beside the array-window address seat; the 2-D read by the account-A
+       reviewer on i9's Note A; COORD, 2026-12-21. -->

@@ -311,8 +311,12 @@ A struct field, and a variable set through a pointer to it, answer as in Go. Wor
 
 ## `unsafe.Slice` outside a slice or array of its element type is refused for some elements {#unsafe-slice-outside-a-slice-or-array-of-its-element-type-is-refused-for-some-elements}
 
-`unsafe.Slice(p, n)` with `n` above zero, where `p` does not point into a slice or array of the element type, panics
-by name in three cases. Go returns a slice that shares the memory.
+`unsafe.Slice(p, n)` with `n` above zero panics by name in four cases. Go returns a slice that shares the memory.
+- `n` passes the end of the array or variable `p` points into: `length 6 passes the end of the Go array or variable
+  ptr points into`. The case Go allows is an array of arrays, `var m [3][2]int32; unsafe.Slice(&m[0][0], 6)`: Go lays
+  the rows end to end, and go2cs keeps each inner array in storage of its own. A `[][8]byte` read as `uint64` elements is
+  the same: one element shares the storage, and two are refused. Workaround: declare the storage flat, `var m [6]int32`,
+  or take one slice for each row, `m[i][:]`.
 - The element holds a pointer (a pointer, a string, a struct with a pointer field): `elements that hold references
   are viewed only in a Go slice or array of T here, and ptr points into none`. It is reached from a variable or a
   field, `x := &n; s := unsafe.Slice(&x, 1)` or `unsafe.Slice(&st.p, 1)`, and from elements of another type: when
@@ -330,12 +334,11 @@ A slice or array of the element's own type works as in Go: `unsafe.Slice(&s[0], 
 elements. So do elements of another type of the same size outside the cases above, a `[]Named` over a `[]string` with
 `type Named struct{ S string }`, and so does one variable or one field of a type that holds no pointer, in a struct
 that holds none: `unsafe.Slice(&k, 1)` for an `int k` and `unsafe.Slice(&st.b, 1)` for `st := pair{1, 2}` share it, and
-`&s[0]` and `unsafe.SliceData(s)` are `&k` and `&st.b`. Any `unsafe.Slice(p, 0)` is Go's empty slice. Workaround: keep such
-values in a slice, `xs := []*int{&n}` and `unsafe.Slice(&xs[0], 1)`, or convert the elements one at a time,
+`&s[0]` and `unsafe.SliceData(s)` are `&k` and `&st.b`. So do the elements of an array reached by a cast,
+`unsafe.Slice((*byte)(unsafe.Pointer(&a)), len(a))`, and the bytes of a slice's elements, an array or a variable that
+holds no pointer. Any `unsafe.Slice(p, 0)` is Go's empty slice. Workaround for the other three: keep such values in a
+slice, `xs := []*int{&n}` and `unsafe.Slice(&xs[0], 1)`, or convert the elements one at a time,
 `(*int)(s[i])`.
-
-One such read is silent. Elements that are arrays, read as a type that holds no pointer (`unsafe.Slice` over a
-`[][8]byte` read as `uint64` elements), give the right values, but a write through the view is lost.
 <!-- 2026-12-17/18, claude/r-defined-ptr-struct (COORD 165611Z / 173441Z / 005734Z, the A-reviewer's RD6 "slice view" and
      single-variable probes): at aa2ae8173b the other-type read panicked by name ("dereference of a managed pointer with
      no address"); at 5d3f9c0b92, where a defined pointer type became a struct over its box, unsafe.Slice's fallback built
@@ -366,7 +369,10 @@ One such read is silent. Elements that are arrays, read as a type that holds no 
      go run (go1.26.12) three times: `[]MM` read as map[string]int, `[]MC` as chan int and `[]any` as `[]ME`, each both
      ways, run as in Go, so maps, channels and `any` left the refused list. Pointers and funcs both ways, an array as the
      view's element type, one named interface read as another, and `[]Wrap` (Wrap{Inner Pair}) read as Twin panic by name.
-     The silent sentence: `[][8]byte` read as uint64 and `[]Arr4` as uint32 lose the write, the same before that change. -->
+     The silent sentence: `[][8]byte` read as uint64 and `[]Arr4` as uint32 lose the write, the same before that change.
+     2026-12-22, claude/g-unsafe-slice-array-pointer: that sentence is retired. The copy is gone; one element shares the
+     array's storage and more are refused, as is any length past the storage (`unsafe.Slice(&m[0][0], 6)` over a
+     [3][2]int32 read other objects). Pinned by GolibTests UnsafeSliceArrayPointerTests. -->
 
 <a id="the-packages-do-not-ship-linux-arm64"></a>
 ## <a id="converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger"></a>Converting modernc sqlite for Windows needs a seed for libc's `largeInteger` {#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger}

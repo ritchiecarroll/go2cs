@@ -4087,6 +4087,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckUnsafePointerWordRead() => CheckTarget("UnsafePointerWordRead");
 
     [TestMethod]
+    public void CheckUnsafeSliceArrayPointer() => CheckTarget("UnsafeSliceArrayPointer");
+
+    [TestMethod]
     public void CheckUnsafeSliceDataAliasing() => CheckTarget("UnsafeSliceDataAliasing");
 
     [TestMethod]

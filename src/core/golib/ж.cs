@@ -860,7 +860,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
             // The pin is made once (pinnedArrayData) and holds the elements the array had then. A whole
             // assignment gives the array new ones (`a = b` is emitted `a = b.Clone()`), and the pin still holds the
             // old: a window over them would read what the variable no longer is and lose every write (the review of
-            // 2026-11-15, fix 1). So the pinned elements must be the array's own now.
+            // 2026-11-15, fix 1). So they must be the array's own now. (No Go shape moves a window: that half is for a new caller.)
             if (ValueSlot is not IArray current || !ReferenceEquals(current.Source, target) || current.WindowLow != pin.WindowLow)
                 return false;
 
