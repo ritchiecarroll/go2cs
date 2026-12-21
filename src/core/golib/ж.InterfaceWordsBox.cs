@@ -45,7 +45,7 @@ namespace go.golib;
 // its vtable for every ж<T> a program has: i9 attributed +7.95 MB of a 20-case module's map to it (3,991 vtables). Only
 // ONE instantiation can ever apply, an array of unsafe.Pointer, and golib cannot name it. So the conversion asks the
 // non-generic InterfaceWordsViews below, and the unsafe package's module initializer registers that one instantiation
-// (InterfaceWordsRegistration, unsafe.cs) with unsafe.Pointer's own FromBoxObject as the word factory: no reflection
+// (InterfaceWordsRegistration, unsafe.cs) with unsafe.Pointer's own FromInterfaceWord as the word factory: no reflection
 // over the word type, and no InterfaceWordsBox<T> named from generic code.
 
 /// <summary>
@@ -96,7 +96,7 @@ internal static class InterfaceWordsViews
 /// </summary>
 internal sealed class InterfaceWordsBox<TDst> : ж<TDst>
 {
-    // unsafe.Pointer.FromBoxObject, registered with the one instantiation that applies.
+    // unsafe.Pointer.FromInterfaceWord, registered with the one instantiation that applies.
     private static Func<object?, object>? s_wordOf;
 
     /// <summary>Whether <typeparamref name="TDst"/> is the registered array of the unsafe.Pointer class.</summary>
@@ -104,7 +104,7 @@ internal sealed class InterfaceWordsBox<TDst> : ж<TDst>
 
     /// <summary>
     /// Registers this instantiation, <c>array&lt;unsafe.Pointer&gt;</c>, with <paramref name="wordOf"/> (unsafe.Pointer's
-    /// FromBoxObject) as the factory of each word, and makes it the target <see cref="InterfaceWordsViews"/> answers.
+    /// FromInterfaceWord) as the factory of each word, and makes it the target <see cref="InterfaceWordsViews"/> answers.
     /// </summary>
     internal static void Register(Func<object?, object> wordOf)
     {

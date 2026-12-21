@@ -342,6 +342,42 @@ namespace go;
         return unchecked((nuint)(IdentityBand | ((id >> 15 & 0x3FFF) << 48) | ((id & 0x7FFF) << 32)));
     }
 
+    /// <summary>
+    /// The number of the one machine word a Go map or channel value is, the pointer to its storage: 0 for nil, else the
+    /// identity token of the map's store or the channel's core, whatever box or named wrapper <paramref name="value"/> is
+    /// held in. Null for any other value.
+    /// </summary>
+    /// <remarks>
+    /// ONE definition, because a Go program may compare any two of them: reflect's <c>Pointer</c> and
+    /// <c>UnsafePointer</c>, the word loaded from a map variable (<c>*(*unsafe.Pointer)(unsafe.Pointer(&amp;m))</c>) and the
+    /// Data word of an interface holding the map are one number in Go.
+    /// </remarks>
+    public static nuint? MapOrChanNumber(object? value)
+    {
+        if (value is not (IMap or IChannel))
+            return null;
+
+        if (GoReflect.IsNilGoValue(value))
+            return 0;
+
+        // A named map or channel type's value is a generated wrapper that holds golib's own.
+        object held = GoReflect.TryUnwrapWrapperValue(value, out object? underlying) && underlying is IMap or IChannel ? underlying : value;
+
+        return held is IChannel channel ? channel.PointerOrderToken : IdentityToken((held as IGoReflectMapFirstEntry)?.ReflectStore ?? held);
+    }
+
+    /// <summary>
+    /// The number of the machine word of any Go value that is ONE word and no pointer: a map's or channel's
+    /// (<see cref="MapOrChanNumber"/>), or a func's cookie. Null for any other value. The word loaded from a variable
+    /// (<c>unsafe.Pointer.OfWordValue</c>) and an interface's Data word both ask it, so the two are one number, as in Go.
+    /// </summary>
+    public static nuint? OneWordNumber(object? value) => value is Delegate fn ? GoFuncCookie.Of(fn) : MapOrChanNumber(value);
+
+    // Whether number is the word of the map or channel that source, a box over one, holds: the number an interface's Data
+    // word carries beside its box (unsafe.Pointer.FromInterfaceWord), which names that box at offset 0.
+    internal static bool IsHeldWord(object? source, nuint number) =>
+        IsIdentityToken(number) && source is IGoReflectPointer box && MapOrChanNumber(box.ReadReflectSlot()) == number;
+
     // The next id of the ONE id space identity tokens and ж tokens share: 29 bits, never 0.
     internal static ulong NextIdentity()
     {
@@ -980,8 +1016,7 @@ namespace go;
         return box switch
         {
             INilPointer p => p.PointerOrderToken,
-            IChannel c => c.PointerOrderToken,
-            _ => IdentityToken(box)
+            _ => MapOrChanNumber(box) ?? IdentityToken(box)
         };
     }
 

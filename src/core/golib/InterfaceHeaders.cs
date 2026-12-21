@@ -62,23 +62,31 @@ public static class InterfaceHeaders
     // The objects a non-nil interface value's two words carry, ONE definition for every header view (InterfaceHeaderBox,
     // InterfaceWordsBox): Type is the canonical descriptor; Data is the GO value the interface holds, not a carrier around
     // it (reflect.Type holds its *rtype through an adapter, and boxing the adapter gave every read a new word where Go's
-    // is the *rtype itself), as the pointer itself for a Go pointer and as a fresh box holding a copy otherwise. A named
+    // is the *rtype itself), as the pointer itself for a Go pointer or an unsafe.Pointer and as a fresh box holding a copy otherwise. A named
     // pointer's Data is the pointer it IS, the ж<T> box its wrapper holds (nil for P's nil), never a box around the
     // wrapper: Go's unpackEFace(P(p)).data == unsafe.Pointer(p). view and over name the reading view in a refusal.
+    // A Data box that is a copy of the value travels as an InterfaceWordCopy, so the word's factory can give it the number
+    // Go's word has where the value itself is one word.
     internal static (object Type, object? Data) WordSourcesOf(object value, Type view, Type over)
     {
         object? dynamicValue = GoReflect.GoDynamicValueOf(value);
 
-        object? data = dynamicValue is null ? null :
-            IsGoPointer(dynamicValue.GetType()) ? dynamicValue :
-            GoReflect.TryNamedPointerWrapper(dynamicValue.GetType(), out _, out _) ? NamedPointerDataBox(dynamicValue, view, over) :
-            GoTypeOps.Of(dynamicValue.GetType()).NewBox(dynamicValue);
+        if (dynamicValue is null)
+            return (DescriptorOf(value), null);
+
+        if (IsGoPointer(dynamicValue.GetType()) || IsUnsafePointer(dynamicValue.GetType()))
+            return (DescriptorOf(value), dynamicValue);
+
+        if (GoReflect.TryNamedPointerWrapper(dynamicValue.GetType(), out _, out _))
+            return (DescriptorOf(value), NamedPointerDataBox(dynamicValue, view, over));
+
+        object copy = GoTypeOps.Of(dynamicValue.GetType()).NewBox(dynamicValue);
 
         // A copy of a slice the interface holds: a store through a header view of it would never reach the interface.
-        if (data is not null && !ReferenceEquals(data, dynamicValue) && SliceHeaderViews.IsSliceType(dynamicValue!.GetType()))
-            s_sliceDataWordCopies.AddOrUpdate(data, dynamicValue);
+        if (SliceHeaderViews.IsSliceType(dynamicValue.GetType()))
+            s_sliceDataWordCopies.AddOrUpdate(copy, dynamicValue);
 
-        return (DescriptorOf(value), data);
+        return (DescriptorOf(value), new InterfaceWordCopy(copy, ManagedPointerTokens.OneWordNumber(dynamicValue)));
     }
 
     // Whether box is a Data box WordSourcesOf minted as a copy of a slice an interface holds.
@@ -102,6 +110,9 @@ public static class InterfaceHeaders
     internal static bool IsGoPointer(Type type) =>
         type.IsClass && typeof(IGoReflectBox).IsAssignableFrom(type) && !typeof(IUnsafePointer).IsAssignableFrom(type);
 
+    // unsafe.Pointer itself, which golib cannot name. Its value IS one pointer word.
+    internal static bool IsUnsafePointer(Type type) => type.IsClass && typeof(IUnsafePointer).IsAssignableFrom(type);
+
     [DynamicDependency(DynamicallyAccessedMemberTypes.NonPublicFields | DynamicallyAccessedMemberTypes.PublicFields, "go.internal.abi_package", "go.internal.abi")]
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "abi_package is kept by the DynamicDependency above.")]
     [UnconditionalSuppressMessage("Trimming", "IL2057", Justification = "abi_package is kept by the DynamicDependency above.")]
@@ -113,6 +124,13 @@ public static class InterfaceHeaders
         return s_provider ?? throw new PanicException("interface header: internal/abi is not loaded, so no type descriptor names an interface's Type word");
     }
 }
+
+/// <summary>
+/// A Data word whose box is a copy of the value the interface holds. <paramref name="Number"/> is Go's word for a map,
+/// channel or func, a value that is itself one pointer (0 for nil), and null for any other value, whose Go word is the
+/// address of a copy that no program holds another pointer to.
+/// </summary>
+internal sealed record InterfaceWordCopy(object Box, nuint? Number);
 
 /// <summary>
 /// The converter's WHOLE store through a header reinterpretation, <c>*(*H)(unsafe.Pointer(&amp;x)) = h</c> with x an

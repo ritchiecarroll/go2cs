@@ -1612,13 +1612,13 @@ internal static uintptr reflectPointerToken(Value v, bool asNumber = true) {
     // self-referential map or slice was never detected, `interfaceEncoder`→`mapEncoder` recursed
     // without bound, and the process died of stack exhaustion (0xc00000fd) — taking every verdict
     // the run had not yet produced with it. The storage identity is the SAME root deepValueEqual
-    // keys its cycle detection on (mapBacking / sliceData), so the two walks cannot disagree about
+    // keys its cycle detection on (mapBacking / sliceData; ManagedPointerTokens.MapOrChanNumber answers the same store), so the two walks cannot disagree about
     // what "the same map" means. A slice folds its window offset in, as Go's `&s[0]` does.
     // Anything else (a func delegate) falls back to reference identity.
     uintptr token = cur switch {
         INilPointer p => ((uintptr)(asNumber ? ManagedPointerTokens.PointerNumber(p) : p.PointerOrderToken)),
-        IChannel c => ((uintptr)c.PointerOrderToken),
-        IMap => ((uintptr)ManagedPointerTokens.IdentityToken(mapBacking(cur) ?? cur)),
+        // A channel's core or a map's store: the number its word and an interface's Data word have too.
+        IChannel or IMap => ((uintptr)ManagedPointerTokens.MapOrChanNumber(cur)!.Value),
         ISlice => sliceStorageToken(cur),
         // A FUNC value is a delegate, and a delegate is minted FRESH on every read of a method value
         // — `ValueOf(p).Method(1)` hands back a new closure each time — so the default arm below,

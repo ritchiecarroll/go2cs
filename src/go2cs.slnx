@@ -1029,6 +1029,7 @@
     <Project Path="tests/Behavioral/InterfaceHeaderNamedPointer/InterfaceHeaderNamedPointer.csproj" />
     <Project Path="tests/Behavioral/InterfaceHeaderPointerFamily/InterfaceHeaderPointerFamily.csproj" />
     <Project Path="tests/Behavioral/InterfaceHeaderWords/InterfaceHeaderWords.csproj" />
+    <Project Path="tests/Behavioral/InterfaceWordNumbers/InterfaceWordNumbers.csproj" />
     <Project Path="tests/Behavioral/InterfaceImplementation/InterfaceImplementation.csproj" />
     <Project Path="tests/Behavioral/InterfaceInheritance/InterfaceInheritance.csproj" />
     <Project Path="tests/Behavioral/InterfaceIntraFunction/InterfaceIntraFunction.csproj" />

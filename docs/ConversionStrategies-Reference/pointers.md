@@ -941,7 +941,7 @@ So the run-time form answers through **`GoReflect.TryGoSizeOf`** — the same Go
 reflection bridge already stamps into a descriptor's `Size_`, and the same one `reflect.Type.Size()`
 reads:
 
-<!-- source: src/core/unsafe/unsafe.cs:2030-2038 -->
+<!-- source: src/core/unsafe/unsafe.cs:2054-2062 -->
 ```csharp
 public static uintptr Sizeof<T>(T x) {
     // TryGoSizeOf answers derivability separately from the size, which matters here: the old
@@ -1959,7 +1959,7 @@ internal static ж<bool> boolFieldAddr(ж<types.Config> conf, @string name) {
 }
 ```
 
-The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:705 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1170 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
+The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:729 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1170 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
 
 The information needed to do better is never actually lost. `reflect.Value.Addr` surfaces the **real aliasing box** — an addressable Value already carries `addrBox`, minted by `GoReflect.FieldAliasBox` — and only the projection to a scalar discards it. So golib's `ManagedPointerTokens` (`golib/ж.PointerTokens.cs`) remembers the association the projection drops: the token that was handed out, and the box it named. `reflectPointerToken` registers on the way out, and the `uintptr → ж<T>` operator consults the table **first**, so a token that came from there recovers its own box and aliases the original storage exactly as Go's pointer would. Everything else keeps the native-address route.
 
@@ -2205,6 +2205,12 @@ their emission. It materializes the header from the live interface on each acces
   generated struct over the `ж<T>` box, and its Data is the box the struct holds, nil for P's nil, so
   `unpackEFace(P(p)).data == unsafe.Pointer(p)` as in Go. Every other dynamic type reads a pointer to a fresh box
   holding a copy.
+- **The numbers** (`uintptr(word)`) are the ones a Go program can compare, and they survive a collection: reflect2 and
+  goccy/go-json key a cache on `uintptr(type word)`. `unsafe.Pointer.FromInterfaceWord` mints both words. Type, and
+  Data of a pointer, have the number `unsafe.Pointer(p)` has; an `unsafe.Pointer` is its own Data. A map, chan or func is
+  one word, with one number (`ManagedPointerTokens.OneWordNumber`): the map's store, the channel's core or the func's
+  cookie, 0 for nil. `*(*unsafe.Pointer)(p)` over the variable answers it too, and so does a map's or chan's
+  `reflect.Value.Pointer`. Data of any other value is a copy no program holds a second pointer to: today's address.
 
 A WHOLE store, `*(*H)(unsafe.Pointer(&x)) = h` with `x` an interface, commits: the converter emits it as
 `global::go.golib.HeaderStore.Store(Ꮡx.Reinterpret<any, H>(), h);` (`interfaceHeaderStore`), which stores and calls
@@ -2223,6 +2229,11 @@ behavioral `InterfaceHeaderWords` (reflect agreement for int32, string, a struct
 round trips; a pointer pack; against Go). A named pointer type: GolibTests' `InterfaceHeaderNamedPointerTests` and
 the behavioral `InterfaceHeaderNamedPointer` (`type P *pair`, `type Q *int` and `type PA *[4]int` packed with nil and live Data words,
 type assertions, a write through the result, reflect, and the unpacked Data word of P(p) and P(nil), against Go).
+The numbers: GolibTests' `InterfaceWordNumberTests` and the behavioral `InterfaceWordNumbers` (a cache keyed on the type
+word across a collection; a map, chan and func loaded, unpacked and reflected; against Go).
+<!-- 2026-12-19, claude/i9-type-word (G's design read, COORD ruling: .5). Red at e1e1c70955: 19 of the row's 21 lines,
+     the cache missing every type after a collection. Both words came from FromBoxObject, whose number is the box's
+     transient slot address; json-iterator stopped escaping HTML once its string encoder was looked up again. -->
 <!-- 2026-12-08, claude/p5-eface-namedptr (COORD dispatch, i9's probe). Red at 93f68bcabe: packs refused by name
      ("its Data word names no value", "holds a pair where the Type names P") and the unpack of P(p), P(nil) and
      Q(p) read false where Go reads true, because IsGoPointer is false for the wrapper class. -->

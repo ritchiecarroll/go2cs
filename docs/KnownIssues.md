@@ -57,18 +57,21 @@ Go, as protobuf and reflect2 use it. Four things differ:
   header. The next access through that pointer panics by name ("interface header written through a
   reinterpretation"), and if nothing touches it again the write is lost. Write the header whole:
   `*(*eface)(unsafe.Pointer(&i)) = eface{rtype: r, data: d}`.
-- **A value's Data word is new on each read.** For any dynamic type other than a pointer, Data points to a fresh
-  copy of the value, so two reads of one interface give two different words, where Go gives one.
+- **A value's Data word is new on each read.** For any dynamic type other than a pointer, `unsafe.Pointer`, map,
+  chan or func, Data points to a fresh copy of the value, so two reads of one interface give two different words, where Go gives one.
 - **A map, chan, func or one-pointer struct reads as a pointer to a copy.** In Go such a value is its own Data word.
-  Code that reads the word as the value itself, rather than handing it back through the header, reads a pointer to
-  a box.
+  The word of a map, chan or func compares as Go's does: it equals the word loaded from the variable, and a nil one is
+  nil. But code that reads the word as the value itself, rather than handing it back through the header, reads a
+  pointer to a box.
 - **A non-empty interface's itab is not served.** `(*iface)(ptr).itab.rtype` (reflect2's `IFaceToEFace`) has no
   view; read `reflect.NewAt(t, ptr).Elem().Interface()` instead.
 
 The rule and its guards are in
 [the conversion reference](ConversionStrategies-Reference/pointers.md#an-interfaces-type-data-header-read-through-unsafe--efaceunsafepointeri).
 <!-- 2026-12-06, claude/g-iface-header-box: the four limits of golib's InterfaceHeaderBox (COORD ruling, protobuf
-     option 1; the field-store limit to be named here per COORD's acceptance of the converter arm). -->
+     option 1; the field-store limit to be named here per COORD's acceptance of the converter arm).
+     2026-12-19, claude/i9-type-word: the word of a map, chan or func has one number (limits 2 and 3). Guards:
+     GolibTests InterfaceWordNumberTests, behavioral InterfaceWordNumbers. -->
 
 ## `reflect.NewAt` over a pointer rebuilt from a `uintptr` reads another type as a zero value {#reflect-newat-over-a-pointer-rebuilt-from-a-uintptr-reads-another-type-as-a-zero-value}
 

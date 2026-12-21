@@ -1604,6 +1604,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckInterfaceHeaderWords() => CheckTarget("InterfaceHeaderWords");
 
     [TestMethod]
+    public void CheckInterfaceWordNumbers() => CheckTarget("InterfaceWordNumbers");
+
+    [TestMethod]
     public void CheckInterfaceImplementation() => CheckTarget("InterfaceImplementation");
 
     [TestMethod]

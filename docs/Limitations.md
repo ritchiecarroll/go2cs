@@ -390,13 +390,19 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
     (`n := uintptr(unsafe.Pointer(p))`, then `(*T)(unsafe.Pointer(n))`) can name memory that has since moved, and
     the number does not keep the value alive. Go calls this invalid too, but it often works there. Do the
     arithmetic and the conversion in one expression, or use `unsafe.Add`.
+  * Two pointers taken at different times to one live slice element or string (`&s[0]`, `unsafe.SliceData(s)`,
+    `unsafe.StringData(str)`) can have different `uintptr` numbers when a garbage collection ran between them. Go never
+    moves the heap, so there they are equal. A pointer you keep does not change its number.
   * A pointer to a field made by arithmetic does not compare equal to the field's own address:
     `(*int64)(unsafe.Add(unsafe.Pointer(&p), 8)) == &p.y` is false where Go says true.
   <!-- docs/phase4/DESIGN-interior-pointer-root.md (P5, 2026-11-14): the first item is its section 4.2 and the
-       review's SHOULD of that date; the second is shape 9 of its section 1.1, measured false at master 314e1d8b60
+       review's SHOULD of that date; the last is shape 9 of its section 1.1, measured false at master 314e1d8b60
        and at H's 83fbf28560, disclosed by COORD's ruling 2 (section 10.9) until increment I5 lands. Read again
        on 2026-11-14 at master c2919b8b16 with the named-array floor, before this landed: for a local and for a
-       heap value Go prints `true`, the conversion `false`, and both read the field's value. -->
+       heap value Go prints `true`, the conversion `false`, and both read the field's value.
+       2026-12-19, claude/i9-type-word (COORD ruling): the second item. Measured at e1e1c70955 and at that branch: of
+       34 kinds of pointer read twice across five runtime.GC() calls, Go changed none; &s[0] and &s[3] of an []int,
+       SliceData and StringData changed, and an unsafe.Pointer held from the first read did not. -->
   <!-- 2026-11-15 (P4, docs audit before 1.26.11.1): the bullet "A type switch's `case int:` also catches an
        `int32` or `rune`..." was removed: fixed in 1.26.10.2 (NEWS.md, November 2026 entry; converter
        visitTypeSwitchStmt.go, "an int32 (or rune) must NOT take the int arm"; Behavioral TypeSwitchIntWidthCases). -->
