@@ -403,6 +403,198 @@ func main() {
 	}
 }
 
+// The follow-ups to a type parameter's array (COORD's review of the element-address seat). A by-value parameter whose
+// element is written in place -- a field of an element, `a[0].v = v`, an element of an element, `a[1][2] = v`, or a
+// pointer method's receiver, `a[0].Add(v)` -- takes its entry copy, as an element assignment does, so the write stays in
+// the callee's own array (genericElementPathWritten); a local copy written that way takes its own copy too. An element
+// address through two type parameters is aliased through the outer element's box. A deferred pointer method on an
+// element, inside a func literal, shares the array's box rather than a snapshot whose box is never declared. A pointer
+// method called on an element with no `&` keeps the plain local.
+func TestATypeParameterArrayElementWrittenInPlaceStaysTheCalleesOwn(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/tparrwrite\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+type inner struct{ v int }
+
+func (i *inner) Add(n int) { i.v += n }
+
+type base struct{ inner inner }
+
+type outer struct {
+	base  base
+	inner inner
+	v     int
+}
+
+func (o *outer) Add(n int) { o.v += n }
+
+func (o outer) Get() int { return o.v }
+
+func fuSet[A ~[2]outer](a A, v int) { a[0].v = v }
+
+func fuDeep[A ~[2]outer](a A, v int) int {
+	a[1].base.inner.v += v
+	return a[1].base.inner.v
+}
+
+func fuInc[A ~[2]outer](a A) int {
+	a[0].v++
+	return a[0].v
+}
+
+func fuMeth[A ~[2]outer](a A, v int) { a[0].Add(v) }
+
+func fuRange[A ~[2]outer](a A, v int) {
+	for i := range a {
+		a[i].v = v
+	}
+}
+
+func fuNested[A ~[2]B, B ~[3]int](a A, v int) { a[1][2] = v }
+
+func fuLit[A ~[2]outer](ps A, v int) {
+	f := func(a A) { a[0].v = v }
+	f(ps)
+}
+
+func fuLocal[A ~[2]outer](a A, v int) int {
+	b := a
+	b[0].v = v
+	return a[0].v
+}
+
+func fuRead[A ~[2]outer](a A) int { return a[0].v }
+
+func fuFieldRead[A ~[2]outer](a A) int {
+	x := a[1].base.inner.v
+	return x
+}
+
+func fuValueMethod[A ~[2]outer](a A) int { return a[0].Get() }
+
+func fuTwo[A ~[2]B, B ~[3]int](v int) int {
+	var a A
+	p := &a[1][2]
+	*p = v
+	return a[1][2]
+}
+
+func fuDeferLocal[A ~[2]outer](v int) int {
+	var a A
+	func() { defer a[0].Add(v) }()
+	return a[0].v
+}
+
+func fuDeferNamed[A ~[2]outer](v int) (a A) {
+	func() { defer a[0].Add(v) }()
+	return
+}
+
+func fuImplicit[A ~[2]outer](v int) int {
+	var a A
+	a[0].Add(v)
+	return a[0].v
+}
+
+func fuImplicitRange[A ~[2]outer](v int) int {
+	var a A
+	for i := range a {
+		a[i].Add(v)
+	}
+	return a[0].v
+}
+
+type arr [2]outer
+
+type arr2 [2][3]int
+
+func main() {
+	var ps arr
+	fuSet(ps, 1)
+	_, _ = fuDeep(ps, 2), fuInc(ps)
+	fuMeth(ps, 3)
+	fuRange(ps, 4)
+	fuNested[arr2, [3]int](arr2{}, 5)
+	fuLit(ps, 6)
+	_, _, _, _ = fuLocal(ps, 7), fuRead(ps), fuFieldRead(ps), fuValueMethod(ps)
+	_, _ = fuTwo[arr2, [3]int](8), fuDeferLocal[arr](9)
+	_ = fuDeferNamed[arr](10)
+	_, _ = fuImplicit[arr](11), fuImplicitRange[arr](12)
+}
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	mainCs := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "tparrwrite", "main.cs"))
+	const entryCopy = "a = a.ΔCopy();"
+
+	arms := []struct {
+		function string
+		want     []string
+		refuse   []string
+	}{
+		{"fuSet", []string{entryCopy, "a[0].v = v;"}, nil},
+		{"fuDeep", []string{entryCopy, "a[1].@base.inner.v += v;"}, nil},
+		{"fuInc", []string{entryCopy, "a[0].v++;"}, nil},
+		{"fuMeth", []string{entryCopy, "a[0].Add(v);"}, nil},
+		{"fuRange", []string{entryCopy, "a[i].v = v;"}, nil},
+		{"fuNested", []string{entryCopy, "a[1][2] = v;"}, nil},
+		{"fuLit", []string{entryCopy, "a[0].v = v;"}, nil},
+		{"fuLocal", []string{entryCopy, "var b = a.ΔCopy();"}, nil},
+		// Reads take no copy.
+		{"fuRead", []string{"return a[0].v;"}, []string{"ΔCopy"}},
+		{"fuFieldRead", []string{"x = a[1].@base.inner.v;"}, []string{"ΔCopy"}},
+		{"fuValueMethod", []string{"return a[0].Get();"}, []string{"ΔCopy"}},
+		{"fuTwo", []string{"var p = Ꮡa.at<B>(1).at<nint>(2);"}, []string{"Ꮡ(a["}},
+		{"fuDeferLocal", []string{"defer(Ꮡa.at<outer>(0).Add, v, ref ᒐ);"}, []string{"aʗ1"}},
+		{"fuDeferNamed", []string{"defer(Ꮡa.at<outer>(0).Add, v, ref ᒐ);"}, []string{"aʗ1"}},
+		{"fuImplicit", []string{"a[0].Add(v);"}, []string{"Ꮡa"}},
+		{"fuImplicitRange", []string{"a[i].Add(v);"}, []string{"Ꮡa"}},
+	}
+
+	for _, arm := range arms {
+		body := unitFunction(t, mainCs, arm.function)
+
+		for _, want := range arm.want {
+			if !strings.Contains(body, want) {
+				t.Errorf("%s: want %q in\n%s", arm.function, want, body)
+			}
+		}
+
+		for _, refuse := range arm.refuse {
+			if strings.Contains(body, refuse) {
+				t.Errorf("%s: want no %q in\n%s", arm.function, refuse, body)
+			}
+		}
+	}
+}
+
 // unitFunction answers a function's emission, one-line bodies included: its declaration line through the line before
 // the next declaration. A generic function's header names it as `name<`.
 func unitFunction(t *testing.T, mainCs, name string) string {
