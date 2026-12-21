@@ -8,7 +8,9 @@
 // or the interface call answers with the embedded one. A conversion between generic
 // defined basic types of different packages, where neither is the other's written
 // base, hops through the underlying number and records no conversion operator,
-// which no generic operand can host (CS0264, CS0556, CS0246 otherwise).
+// which no generic operand can host (CS0264, CS0556, CS0246 otherwise). A type
+// written over a parenthesized base is declared as its unparenthesized twin is
+// (CS8124 otherwise).
 package main
 
 import (
@@ -38,6 +40,13 @@ type MP int
 
 // toID converts inside a generic function, where the pair is written in T.
 func toID[T any](m MU[T]) gdlib.ID[T] { return gdlib.ID[T](m) }
+
+// PID, PG and PL are written over parenthesized bases, which Go reads as grouping.
+type PID (gdlib.ID[int])
+
+type PG[T any] (gdlib.ID[T])
+
+type PL (int)
 
 func main() {
 	id := gdlib.First[user]()
@@ -88,4 +97,6 @@ func main() {
 	fmt.Println(gdlib.ID[string](t), Top[string](gdlib.ID[string](6)))
 	mp := MP(4)
 	fmt.Println(gdlib.ID[user](mp), MP(gdlib.ID[user](9)), toID(MU[int](7)), toID(MU[user](8)).Next())
+	type PF (float64)
+	fmt.Println(PID(3)+1, int(PID(3)), PG[user](4), int(PG[user](4))*2, PL(5)+PL(1), PF(1.5)*2)
 }
