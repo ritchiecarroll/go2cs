@@ -1180,7 +1180,9 @@ public class TypeGenerator : ISourceGenerator
     // `map[K]V` bottom and returns K and V, or null once the chain reaches anything else. A hop's SOURCE is
     // read only in this compilation: its definition is a bare name relative to its own package. A hop
     // reached as METADATA, another package's named map, is read from the map surface its own package's
-    // pass declared on it instead (ForeignMapTypes).
+    // pass declared on it instead (ForeignMapTypes). A hop over an INSTANTIATED generic map
+    // (`type IDict Dict[string, int]`) reads the generic declaration's definition at the instantiation's
+    // types (InstantiateDefinition), never in the declaration's own type parameters, which bind nothing here.
     private static (string keyTypeName, string valueTypeName)? ResolveMapTypes(GeneratorExecutionContext context, string typeName, HashSet<string> seen)
     {
         if (!seen.Add(typeName))
@@ -1195,22 +1197,25 @@ public class TypeGenerator : ISourceGenerator
             return null;
 
         if (definition.StartsWith("map["))
-            return SplitMapTypes(definition);
+        {
+            (string keyTypeName, string valueTypeName) = SplitMapTypes(definition);
+            return (InstantiateDefinition(keyTypeName, structDecl, typeName), InstantiateDefinition(valueTypeName, structDecl, typeName));
+        }
 
         // Another named hop (`type A B`, `type B C`, `type C map[K]V`); anything else ends the walk.
         return definition.StartsWith("[") || definition.StartsWith("chan ") || definition.Contains('(') ?
-            null : ResolveMapTypes(context, definition, seen);
+            null : ResolveMapTypes(context, InstantiateDefinition(definition, structDecl, typeName), seen);
     }
 
     // The key and value of another package's named map, reached as compiled METADATA. Its own package's
     // TypeGenerator pass gave it the map template, the one template that declares IMap<K, V>, so K and V
     // are read as symbols and written fully qualified: they bind here however the other package spells
-    // them. Null (the plain named-base wrapper, as before) for anything else: a type of this compilation,
-    // a type that is not a named map, or a GENERIC one, whose open definition names K and V in its own
-    // type parameters.
+    // them. A generic map's K and V are its own type parameters, so they take the arguments typeName gives
+    // them. Null (the plain named-base wrapper, as before) for anything else: a type of this compilation, or
+    // a type that is not a named map.
     private static (string keyTypeName, string valueTypeName)? ForeignMapTypes(GeneratorExecutionContext context, string typeName)
     {
-        if (context.FindUnderlyingStructSymbol(typeName) is not { IsGenericType: false } symbol ||
+        if (context.FindUnderlyingStructSymbol(typeName) is not { } symbol ||
             SymbolEqualityComparer.Default.Equals(symbol.ContainingAssembly, context.Compilation.Assembly))
             return null;
 
@@ -1218,9 +1223,19 @@ public class TypeGenerator : ISourceGenerator
             face is { Name: "IMap", Arity: 2, ContainingNamespace: { Name: "go", ContainingNamespace.IsGlobalNamespace: true } });
 
         return map is null ? null :
-            (map.TypeArguments[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
-             map.TypeArguments[1].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
+            (InstantiateDefinition(map.TypeArguments[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), symbol, typeName),
+             InstantiateDefinition(map.TypeArguments[1].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), symbol, typeName));
     }
+
+    // A type spelling read from a generic declaration, written in the declaration's own type parameters, at
+    // the types the instantiation typeName gives them: `T` of `List<T>` read through `List<nint>` is `nint`.
+    // Unchanged for a declaration that is not generic.
+    private static string InstantiateDefinition(string definition, StructDeclarationSyntax declaration, string typeName) =>
+        TypeArgumentSubstitution.Substitute(definition, TypeArgumentSubstitution.TypeParameters(declaration), TypeArgumentSubstitution.TypeArguments(typeName));
+
+    // The same for a declaration reached as a symbol.
+    private static string InstantiateDefinition(string definition, INamedTypeSymbol declaration, string typeName) =>
+        TypeArgumentSubstitution.Substitute(definition, TypeArgumentSubstitution.TypeParameters(declaration), TypeArgumentSubstitution.TypeArguments(typeName));
 
     // Whether a defined type's named base is public, for the conversions to and from it: the base is this
     // compilation's source, or another package's metadata (ForeignMapTypes).
@@ -1318,6 +1333,7 @@ public class TypeGenerator : ISourceGenerator
     // bottoms out at something else (a struct with real fields, an interface, a slice, an
     // unresolvable name) before ever reaching a `[N]elem` definition. `seen` guards against a
     // malformed cycle looping forever; Go itself forbids one, same posture as the embed walk above.
+    // Each hop's definition is read at the instantiation's types (InstantiateDefinition).
     private static string? ResolveArrayElementType(GeneratorExecutionContext context, string typeName, HashSet<string> seen)
     {
         if (!seen.Add(typeName))
@@ -1346,7 +1362,7 @@ public class TypeGenerator : ISourceGenerator
         if (definition.StartsWith("[") && !definition.StartsWith("[]"))
         {
             int closeBracket = definition.IndexOf(']');
-            return closeBracket > 0 && closeBracket < definition.Length - 1 ? definition[(closeBracket + 1)..].Trim() : null;
+            return closeBracket > 0 && closeBracket < definition.Length - 1 ? Instantiated(definition[(closeBracket + 1)..].Trim()) : null;
         }
 
         // A BARE name (no `.` at all) is Go's own same-package convention — `type pallocBits
@@ -1356,10 +1372,16 @@ public class TypeGenerator : ISourceGenerator
         // restores a missing `go.` ROOT, not an entirely missing PACKAGE segment — so a bare
         // recursion target is qualified with the CURRENT hop's own containing package before the
         // next lookup, reusing the exact qualified form that already resolves everywhere else.
-        if (!definition.Contains('.') && containingType is not null)
+        // Only the name counts: a type argument (`Arr<lib_package.Point>`) carries its own qualification.
+        definition = Instantiated(definition);
+
+        if (!definition.Split('<')[0].Contains('.') && containingType is not null)
             definition = $"{containingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}.{definition}";
 
         return ResolveArrayElementType(context, definition, seen);
+
+        string Instantiated(string text) => structDecl is not null ? InstantiateDefinition(text, structDecl, typeName) :
+            context.FindUnderlyingStructSymbol(typeName) is { } generic ? InstantiateDefinition(text, generic, typeName) : text;
     }
 
     // The SLICE twin of ResolveArrayElementType: walks a defined-type-over-defined-type chain to its
@@ -1368,6 +1390,7 @@ public class TypeGenerator : ISourceGenerator
     // element spelled in another package's terms would not bind in this one. A hop reached as METADATA
     // (another package's named slice, `type entrySort colltab.ContractTrieSet` in x/text's collate/build)
     // is read from the slice surface its own package's pass declared on it instead (ForeignSliceElementType).
+    // Each hop's definition is read at the instantiation's types (`type IList List[int]`), as the map walk's is.
     private static string? ResolveSliceElementType(GeneratorExecutionContext context, string typeName, HashSet<string> seen)
     {
         if (!seen.Add(typeName))
@@ -1382,22 +1405,22 @@ public class TypeGenerator : ISourceGenerator
             return null;
 
         if (definition.StartsWith("[]"))
-            return definition[2..].Trim();
+            return InstantiateDefinition(definition[2..].Trim(), structDecl, typeName);
 
         // Another named hop (`type A B`, `type B C`, `type C []T`); anything else ends the walk.
         return definition.StartsWith("[") || definition.StartsWith("map[") || definition.StartsWith("chan ") || definition.Contains('(') ?
-            null : ResolveSliceElementType(context, definition, seen);
+            null : ResolveSliceElementType(context, InstantiateDefinition(definition, structDecl, typeName), seen);
     }
 
     // The element of another package's named slice, reached as compiled METADATA. Its own package's
     // TypeGenerator pass gave it the slice template, whose ISliceWrap<Self, E> no other template declares,
     // so E is read as a symbol and written fully qualified: it binds here however the other package
-    // spells it. Null (the plain named-base wrapper, as before) for anything else: a type of this
-    // compilation, a type that is not a named slice, or a GENERIC one, whose open definition names E in
-    // its own type parameters.
+    // spells it. A generic slice's E is written in its own type parameters, so it takes the arguments
+    // typeName gives them. Null (the plain named-base wrapper, as before) for anything else: a type of this
+    // compilation, or a type that is not a named slice.
     private static string? ForeignSliceElementType(GeneratorExecutionContext context, string typeName)
     {
-        if (context.FindUnderlyingStructSymbol(typeName) is not { IsGenericType: false } symbol ||
+        if (context.FindUnderlyingStructSymbol(typeName) is not { } symbol ||
             SymbolEqualityComparer.Default.Equals(symbol.ContainingAssembly, context.Compilation.Assembly))
             return null;
 
@@ -1405,7 +1428,8 @@ public class TypeGenerator : ISourceGenerator
             face is { Name: "ISliceWrap", Arity: 2, ContainingNamespace: { Name: "go", ContainingNamespace.IsGlobalNamespace: true } } &&
             SymbolEqualityComparer.Default.Equals(face.TypeArguments[0], symbol));
 
-        return sliceWrap?.TypeArguments[1].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        return sliceWrap is null ? null :
+            InstantiateDefinition(sliceWrap.TypeArguments[1].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), symbol, typeName);
     }
 
     // Reads a struct declaration's own [GoType("…")] definition string (first constructor argument,
