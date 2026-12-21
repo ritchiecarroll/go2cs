@@ -1118,12 +1118,13 @@ public static class StructDeclarationSyntaxExtensions
     /// counting its methods made the foreign adapter forward a bare <c>m_box.M()</c>, which binds only
     /// that local extension (CS1929: fiber via msgp's <c>Reader</c>, gorm's <c>DB</c>, go-mssqldb's
     /// <c>Conn</c>). An unresolved receiver is the struct's only when it spells the struct's own name: an alias that
-    /// binds nothing (<c>using Gone = …missing…</c>) names no struct, though the pre-filter admits every alias.
+    /// binds nothing (<c>using Gone = …missing…</c>) names no struct, though the pre-filter admits every alias. The name is
+    /// compared without the verbatim <c>@</c> of a Go name that is a C# keyword (<c>ж&lt;@event&gt;</c>).
     /// </summary>
     private static bool IsReceiverOf(ITypeSymbol? receiver, ITypeSymbol structType, string spelled)
     {
         if (receiver is null || receiver.TypeKind == TypeKind.Error)
-            return Common.GetSimpleName(spelled, dropGeneric: true) == structType.Name;
+            return Common.GetSimpleName(spelled, dropGeneric: true).TrimStart('@') == structType.Name;
 
         return SymbolEqualityComparer.Default.Equals(receiver.OriginalDefinition, structType.OriginalDefinition);
     }
@@ -1135,7 +1136,9 @@ public static class StructDeclarationSyntaxExtensions
     // PushHead` in another test file). Only a pre-filter: the bound receiver decides (IsReceiverOf).
     private static bool ReceiverSpellingMayName(string spelled, string simpleTypeName, SyntaxTree tree, HashSet<string> globalAliases)
     {
-        string name = Common.GetSimpleName(spelled, dropGeneric: true);
+        // A Go name that is a C# keyword is spelled verbatim (`ж<@event>`, an alias `@checked`); Symbol.Name and an alias's
+        // ValueText carry no `@`, so compare without it.
+        string name = Common.GetSimpleName(spelled, dropGeneric: true).TrimStart('@');
 
         if (name == simpleTypeName || globalAliases.Contains(name))
             return true;
