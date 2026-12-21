@@ -4,6 +4,7 @@ using fmt = fmt_package;
 using reflect = reflect_package;
 using lib = ReflectArrayTypeArgField.lib_package;
 using ReflectArrayTypeArgField;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -38,7 +39,7 @@ internal static void @try(@string label, Func<@string> f) { GoFrame ᒐ = defaul
     fmt.Println(label + ":", evalᴛ1);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static @string describe(reflect.Type t) {
+internal static partial @string describe(reflect.Type t) {
     return fmt.Sprint(t.Kind(), " ", t.Len());
 }
 
@@ -48,22 +49,22 @@ public static T Zero<T>(this Plain<T> p) {
 }
 
 internal static void main() {
-    @try("foreign zero", [GoFunc("main.func1")] () => describe(reflect.TypeOf(new Plain<array<lib.Item>>()).Field(0).Type));
-    @try("local zero", [GoFunc("main.func2")] () => describe(reflect.TypeOf(new Plain<array<local>>()).Field(0).Type));
-    @try("int zero", [GoFunc("main.func3")] () => describe(reflect.TypeOf(new Plain<array<nint>>()).Field(0).Type));
-    @try("field set", [GoFunc("main.func4")] () => describe(reflect.TypeOf(new Plain<array<lib.Item>>(V: new lib.Item[]{}.array(3))).Field(0).Type));
+    @try("foreign zero", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => describe(reflect.TypeOf(new Plain<array<lib.Item>>()).Field(0).Type));
+    @try("local zero", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func2")] () => describe(reflect.TypeOf(new Plain<array<local>>()).Field(0).Type));
+    @try("int zero", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func3")] () => describe(reflect.TypeOf(new Plain<array<nint>>()).Field(0).Type));
+    @try("field set", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func4")] () => describe(reflect.TypeOf(new Plain<array<lib.Item>>(V: new lib.Item[]{}.array(3))).Field(0).Type));
     @try("var zero", [GoFunc("main.func5")] () => {
         Plain<array<byte>> z = new();
         return describe(reflect.TypeOf(z.ΔClone()).Field(0).Type);
     });
-    @try("pointer elem", [GoFunc("main.func6")] () => describe(reflect.TypeOf(Ꮡ(new Plain<array<lib.Item>>())).Elem().Field(0).Type));
-    @try("inside a struct", [GoFunc("main.func7")] () => describe(reflect.TypeOf(new Outer()).Field(0).Type.Field(0).Type));
-    @try("array of the parameter", [GoFunc("main.func8")] () => describe(reflect.TypeOf(new Pair<array<nint>>()).Field(0).Type));
-    @try("array of the parameter, element", [GoFunc("main.func9")] () => describe(reflect.TypeOf(new Pair<array<nint>>()).Field(0).Type.Elem()));
+    @try("pointer elem", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func6")] () => describe(reflect.TypeOf(Ꮡ(new Plain<array<lib.Item>>())).Elem().Field(0).Type));
+    @try("inside a struct", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func7")] () => describe(reflect.TypeOf(new Outer()).Field(0).Type.Field(0).Type));
+    @try("array of the parameter", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func8")] () => describe(reflect.TypeOf(new Pair<array<nint>>()).Field(0).Type));
+    @try("array of the parameter, element", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func9")] () => describe(reflect.TypeOf(new Pair<array<nint>>()).Field(0).Type.Elem()));
     @try("kind only", [GoFunc("main.func10")] () => reflect.TypeOf(new Plain<array<nint>>()).Field(0).Type.Kind().String());
 
-    @try("declared [0]", [GoFunc("main.func11")] () => describe(reflect.TypeOf(new Fixed()).Field(0).Type));
-    @try("declared [3]", [GoFunc("main.func12")] () => describe(reflect.TypeOf(new Fixed()).Field(1).Type));
+    @try("declared [0]", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func11")] () => describe(reflect.TypeOf(new Fixed()).Field(0).Type));
+    @try("declared [3]", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func12")] () => describe(reflect.TypeOf(new Fixed()).Field(1).Type));
     @try("slice argument", [GoFunc("main.func13")] () => reflect.TypeOf(new Plain<slice<nint>>()).Field(0).Type.String());
     @try("value length", [GoFunc("main.func14")] () => fmt.Sprint(len(new Plain<array<nint>>(V: array<nint>([1, 2, 3])).V)));
 
