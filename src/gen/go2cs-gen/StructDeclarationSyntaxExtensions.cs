@@ -1305,7 +1305,11 @@ public static class StructDeclarationSyntaxExtensions
                  // marks the MEMBER (sqlx's Conn embeds *sql.Conn as ΔConn), exactly as GetForeignValueEmbeds admits
                  // for a value embed. Unresolved, the hop element's box methods and namespace were both lost: every
                  // forwarder deref'd to `.Value` or found no using, and bound a local same-named extension (CS1929).
-                 member.Name == ShadowVarMarker + elementType.Name && structType.Name == elementType.Name) &&
+                 member.Name == ShadowVarMarker + elementType.Name && structType.Name == elementType.Name ||
+                 // An embed spelled through an ALIAS is named after the alias (`type IB = impl.Box[int];
+                 // struct{ *IB }` emits `ж<IB> IB`), and the symbol resolves IB to Box<nint>, so the names no
+                 // longer agree. The member's declared type still spells the alias (SpellsPointerTo).
+                 SpellsPointerTo(member)) &&
                 // A FIELD spelled so is an embed only when marked one: the foreign pointer arm took a named
                 // `Writer *inner.Writer` for the only pointer embed declaring Write and forwarded a promoted Write
                 // to it (Go: `inner 3 named 0`). GetForeignValueEmbeds and FieldAccessGenerator gate the same way.
@@ -1316,6 +1320,47 @@ public static class StructDeclarationSyntaxExtensions
         }
 
         return embeds;
+    }
+
+    /// <summary>
+    /// Reports whether <paramref name="member"/>'s declared type, as written in source, is <c>ж&lt;N&gt;</c> with
+    /// <c>N</c>'s simple name equal to the member's name: Go names an embedded field after its type as SPELLED,
+    /// which an alias changes and the resolved symbol does not show. A metadata member has no syntax and answers
+    /// false.
+    /// </summary>
+    private static bool SpellsPointerTo(ISymbol member)
+    {
+        foreach (SyntaxReference reference in member.DeclaringSyntaxReferences)
+        {
+            TypeSyntax? type = reference.GetSyntax() switch
+            {
+                VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax declaration } => declaration.Type,
+                PropertyDeclarationSyntax property => property.Type,
+                _ => null
+            };
+
+            if (type is RefTypeSyntax refType)
+                type = refType.Type;
+
+            if (type is QualifiedNameSyntax qualified)
+                type = qualified.Right;
+
+            if (type is GenericNameSyntax { Identifier.Text: PointerPrefix, TypeArgumentList.Arguments: [TypeSyntax element] })
+            {
+                SimpleNameSyntax? elementName = element switch
+                {
+                    QualifiedNameSyntax qualifiedElement => qualifiedElement.Right,
+                    AliasQualifiedNameSyntax aliasQualified => aliasQualified.Name,
+                    SimpleNameSyntax simple => simple,
+                    _ => null
+                };
+
+                if (elementName?.Identifier.Text == member.Name)
+                    return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
