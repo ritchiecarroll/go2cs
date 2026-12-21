@@ -921,6 +921,8 @@
     <Project Path="tests/Behavioral/GenericIfaceEmbedForwarder/workerlib/GenericIfaceEmbedForwarder.workerlib.csproj" />
     <Project Path="tests/Behavioral/GenericImplCarrierShapes/GenericImplCarrierShapes.csproj" />
     <Project Path="tests/Behavioral/GenericInPlaceInterface/GenericInPlaceInterface.csproj" />
+    <Project Path="tests/Behavioral/GenericInPlaceInterfaceCrossPackage/GenericInPlaceInterfaceCrossPackage.csproj" />
+    <Project Path="tests/Behavioral/GenericInPlaceInterfaceCrossPackage/slots/GenericInPlaceInterfaceCrossPackage.slots.csproj" />
     <Project Path="tests/Behavioral/GenericInstClosedIface/GenericInstClosedIface.csproj" />
     <Project Path="tests/Behavioral/GenericInstClosedIfaceConsumer/GenericInstClosedIfaceConsumer.csproj" />
     <Project Path="tests/Behavioral/GenericInstClosedIfaceConsumer/boxlib/GenericInstClosedIfaceConsumer.boxlib.csproj" />

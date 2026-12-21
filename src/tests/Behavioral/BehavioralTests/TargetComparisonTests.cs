@@ -1309,6 +1309,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckGenericInPlaceInterface() => CheckTarget("GenericInPlaceInterface");
 
     [TestMethod]
+    public void CheckGenericInPlaceInterfaceCrossPackage() => CheckTarget("GenericInPlaceInterfaceCrossPackage");
+
+    [TestMethod]
     public void CheckGenericInstClosedIface() => CheckTarget("GenericInstClosedIface");
 
     [TestMethod]
