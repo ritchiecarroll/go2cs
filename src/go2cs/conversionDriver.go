@@ -287,7 +287,8 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 	}
 
 	// `&(*r).c` becomes `&r.c`, range-over-func loops direct calls and a parenthesized method call `(o.Read)()` is
-	// `o.Read()`, on the syntax itself, before anything below reads a function body (normalizeLoadSyntax).
+	// `o.Read()`, on the syntax itself, before anything below reads a function body or a declaration
+	// (normalizeLoadSyntax).
 	rangeFuncLoad := normalizeLoadSyntax(pkgs, pkgs)
 
 	for _, pkg := range pkgs {
