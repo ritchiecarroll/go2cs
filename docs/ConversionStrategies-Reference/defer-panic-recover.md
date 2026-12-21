@@ -1061,7 +1061,11 @@ recovered value's text is `runtime error: makeslice: len out of range` (or `cap`
 `recover()` cannot catch, so a deferred recover never ran and the process died. The constructor
 validates first and throws `RuntimeErrorPanic.MakeSliceLenOutOfRange()` /
 `MakeSliceCapOutOfRange()` (recoverable `PanicException`s carrying Go's message text), using
-`Array.MaxLength` as .NET's `maxAlloc` equivalent. The same validation class applies to the
+`Array.MaxLength` as .NET's `maxAlloc` equivalent. A capacity below the length, negative ones included,
+panics `cap out of range` too. A written capacity binds to the two-argument `slice<T>(nint length, nint capacity)`,
+because `-1` is the three-argument constructor's mark for "none given".<!-- 2026-12-21, i9
+claude/i9-syncmap-go-equality: any smaller capacity was taken, `make([]int, 5, 3)` giving cap 3 and
+`make([]int, 5, 0)` cap 5. --> The same validation class applies to the
 hand-owned `internal/bytealg.MakeNoZero` (`bytealg_impl.cs`) — Go's runtime implementation of it
 panics `len out of range` before allocating, and strings/bytes `TestRepeatCatchesOverflow`
 recovers that panic and matches on `"out of range"` (`strings.Repeat` of a
@@ -1069,8 +1073,8 @@ near-`maxInt` product reaches `MakeNoZero` after passing Repeat's own overflow p
 Like the established golib runtime-panic convention, the panic STATE is the message string, not
 an `error` value — a recovering type switch takes Go's `case error:` arm only in Go; both sides
 converge on the same `err.Error()` text through the `fmt.Errorf("%s", v)` default arm. (Guarded
-by the `MakeSlicePanicRange` behavioral test — in-range, negative, huge-length, and huge-capacity
-`make` under `recover()`, messages compared vs Go.)
+by the `MakeSlicePanicRange` behavioral test — in-range, negative, huge-length, huge-capacity and
+capacity-below-length `make` under `recover()`, messages compared vs Go.)
 
 ## A panicked C# `string` boxes as Go `string` at golib's boxing boundary
 Go's `panic` takes an `any`, so the panicked value's **dynamic type** is observable on the recover

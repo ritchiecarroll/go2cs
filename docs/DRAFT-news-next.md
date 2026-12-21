@@ -399,3 +399,17 @@
   already did. Each now converts as the explicit literal does.
   <!-- convCompositeLit.go recordStructFieldFuncWraps, called by the typed and both elided struct arms; behavioral
        row GenericFuncTypeAssign; the A close-check of the NOTE 2 fold. -->
+- SEAT claude/i9-syncmap-go-equality — **Fixed: `sync.Map` missed an entry stored under a pointer when it was looked
+  up through an interface.** After `conns.Store(c, v)` with `c` a pointer, `Load`, `LoadOrStore`, `Swap` and `Delete`
+  through an interface holding `c` did not find it, so a registry cleaned up through its interface kept every entry.
+  `sync.Map` now compares keys and values as Go's `==` does: an unhashable key panics, a NaN is never found again, and
+  `CompareAndSwap` with an old value of another type answers false instead of panicking. A plain `map[any]T` no longer
+  finds a NaN key either, when one boxed NaN is used twice.
+  <!-- internal/sync/hashtriemap.cs takes golib's GoEqualityComparer.ForKeys and builtin.AreEqual; the identity leg of
+       GoEqualityComparer.Equals is for pointers alone; ж<T>.Equals(object) answers for an adapter over the pointer.
+       Row InterfaceAssertionMapKey, GolibTests SyncMapGoEqualityTests. Found by the hunter C4 at 691f8bb007. -->
+- SEAT claude/i9-syncmap-go-equality — **Fixed: `make` with a capacity below the length did not panic.**
+  `make([]int, 5, 3)`, and a zero or negative capacity, now panic with `makeslice: cap out of range`, as in Go. One case
+  remains: a capacity of exactly `-1` in a generic function that makes its type parameter (Known issues).
+  <!-- golib slice.cs, the constructors a written capacity binds to; go2cs-gen ISliceTypeTemplate for a named slice; row
+       MakeSlicePanicRange. -->

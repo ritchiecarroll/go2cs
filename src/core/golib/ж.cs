@@ -15,6 +15,7 @@ using go.golib;
 [assembly:InternalsVisibleTo("go.unsafe")]
 [assembly:InternalsVisibleTo("GolibTests")]
 [assembly:InternalsVisibleTo("go.runtime")] // runtime.Gosched delegates to golib's GoschedBackoff escalation
+[assembly:InternalsVisibleTo("go.internal.sync")] // HashTrieMap (sync.Map) compares keys as map does, GoEqualityComparer.ForKeys
 
 namespace go;
 
@@ -673,9 +674,14 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     public abstract bool Equals(ж<T>? other);
 
     /// <inheritdoc/>
+    /// <remarks>
+    /// An interface adapter over this pointer answers equal to it, so the pointer answers equal to the adapter: a .NET
+    /// collection asks whichever of the two it holds. Their hash codes already agree (an adapter's is its box's).
+    /// </remarks>
     public override bool Equals(object? obj)
     {
-        return obj is ж<T> other && Equals(other);
+        return obj is ж<T> other ? Equals(other) :
+            obj is IInterfaceAdapter or IжAdapter && GoEqualityComparer.RootOf(obj) is ж<T> root && Equals(root);
     }
 
     /// <inheritdoc/>
