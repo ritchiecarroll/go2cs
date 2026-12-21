@@ -1,0 +1,244 @@
+package main
+
+import "fmt"
+
+// An assertion matches a value's dynamic type exactly. An array's length is part of its type, at any depth, and a
+// func type matches no other func type, whatever its results implement.
+
+type quad [4]int
+
+type item struct {
+	n    int
+	tags [2]string
+}
+
+type named func() error
+
+type fail struct{}
+
+func (fail) Error() string { return "fail" }
+
+func catch(label string, f func()) {
+	defer func() {
+		if r := recover(); r != nil {
+			fmt.Println(label, "panics:", r)
+		}
+	}()
+
+	f()
+	fmt.Println(label, "returned")
+}
+
+func arrays() {
+	m := map[string]any{"id": [16]byte{1}, "sum": [32]byte{2}}
+	id, isID := m["sum"].([16]byte)
+	fmt.Println(isID, len(id))
+	sum, isSum := m["sum"].([32]byte)
+	fmt.Println(isSum, sum[0], len(sum))
+
+	var v any = [3]int{1, 2, 3}
+
+	if a, ok := v.([4]int); !ok {
+		fmt.Println("not [4]int", a)
+	}
+
+	if a, ok := v.([3]int); ok {
+		a[0] = 9
+		fmt.Println("[3]int", a, v)
+	}
+
+	catch("v.([4]int)", func() { fmt.Println(v.([4]int)) })
+	catch("v.([3]int)", func() { fmt.Println(v.([3]int)) })
+	catch("v.(string)", func() { fmt.Println(v.(string)) })
+
+	// The zero value a failed assertion leaves has the asserted length.
+	pair, ok := v.([2]any)
+	fmt.Println(pair, ok)
+	grid, ok := v.([2][3]string)
+	fmt.Printf("%q %v\n", grid, ok)
+	items, ok := v.([2]item)
+	fmt.Printf("%q %v\n", items[1].tags, ok)
+
+	var q any = quad{1, 2, 3, 4}
+	_, isArray := q.([4]int)
+	_, isQuad := q.(quad)
+	fmt.Println(isArray, isQuad)
+
+	var empty any
+	none, ok := empty.([2]bool)
+	fmt.Println(none, ok)
+	catch("nil.([2]bool)", func() { fmt.Println(empty.([2]bool)) })
+}
+
+func nested() {
+	report := func(name string, got ...bool) { fmt.Println(name, got) }
+
+	var g any = [2][4]int{{1}, {2}}
+	_, a := g.([2][4]int)
+	_, b := g.([2][3]int)
+	_, c := g.([3][4]int)
+	report("[2][4]int", a, b, c)
+
+	var s any = [][3]int{{1, 2, 3}}
+	_, a = s.([][3]int)
+	_, b = s.([][2]int)
+	report("[][3]int", a, b)
+
+	s = [][3]int{}
+	_, a = s.([][3]int)
+	_, b = s.([][2]int)
+	report("empty [][3]int", a, b)
+
+	s = [][3]int(nil)
+	_, a = s.([][3]int)
+	_, b = s.([][2]int)
+	report("nil [][3]int", a, b)
+
+	s = [][][3]int{{{1}}}
+	_, a = s.([][][3]int)
+	_, b = s.([][][2]int)
+	report("[][][3]int", a, b)
+
+	s = [][]int{{1}, {2}}
+	_, a = s.([][]int)
+	report("[][]int", a)
+
+	var p any = &[3]int{1, 2, 3}
+	_, a = p.(*[3]int)
+	_, b = p.(*[2]int)
+	report("*[3]int", a, b)
+
+	p = (*[3]int)(nil)
+	_, a = p.(*[3]int)
+	_, b = p.(*[2]int)
+	report("nil *[3]int", a, b)
+
+	var mv any = map[string][3]int{"a": {1}}
+	_, a = mv.(map[string][3]int)
+	_, b = mv.(map[string][2]int)
+	report("map[string][3]int", a, b)
+
+	mv = map[[2]int]bool{}
+	_, a = mv.(map[[2]int]bool)
+	_, b = mv.(map[[3]int]bool)
+	report("map[[2]int]bool", a, b)
+
+	mv = map[[2]int][3]int{{1}: {2}}
+	_, a = mv.(map[[2]int][3]int)
+	_, b = mv.(map[[2]int][2]int)
+	_, c = mv.(map[[3]int][3]int)
+	report("map[[2]int][3]int", a, b, c)
+
+	var ch any = make(chan [3]int, 1)
+	_, a = ch.(chan [3]int)
+	_, b = ch.(chan [2]int)
+	report("chan [3]int", a, b)
+
+	var st any = struct{ a [3]int }{[3]int{1, 2, 3}}
+	_, a = st.(struct{ a [3]int })
+	_, b = st.(struct{ a [2]int })
+	report("struct{ a [3]int }", a, b)
+
+	catch("[][3]int", func() { fmt.Println(any([][3]int{{1}}).([][2]int)) })
+	catch("*[3]int", func() { fmt.Println(any(new([3]int)).(*[2]int)) })
+	catch("map[string][3]int", func() { fmt.Println(any(map[string][3]int{}).(map[string][2]int)) })
+}
+
+func switches(v any) string {
+	switch x := v.(type) {
+	case [2]int:
+		return fmt.Sprint("[2]int ", x)
+	case [3]int:
+		return fmt.Sprint("[3]int ", x)
+	case [2][2]int:
+		return fmt.Sprint("[2][2]int ", x)
+	case [2][3]int:
+		return fmt.Sprint("[2][3]int ", x)
+	case [][2]int:
+		return fmt.Sprint("[][2]int ", len(x))
+	case [][3]int:
+		return fmt.Sprint("[][3]int ", len(x))
+	case *[2]int:
+		return fmt.Sprint("*[2]int ", x[1])
+	case *[3]int:
+		return fmt.Sprint("*[3]int ", x[1])
+	case map[string][2]int, map[string][3]int:
+		return fmt.Sprintf("map %d", len(x.(map[string][3]int)))
+	case map[[2]int]bool:
+		return "map[[2]int]bool"
+	case map[[3]int]bool:
+		return "map[[3]int]bool"
+	}
+
+	return "none"
+}
+
+func funcs() {
+	var f any = func() error { return fail{} }
+	_, a := f.(func() any)
+	_, b := f.(func() error)
+	_, c := f.(named)
+	fmt.Println("func() error", a, b, c)
+
+	var g any = func(any) {}
+	_, a = g.(func(error))
+	_, b = g.(func(any))
+	fmt.Println("func(any)", a, b)
+
+	var n any = named(func() error { return nil })
+	_, a = n.(named)
+	_, b = n.(func() error)
+	fmt.Println("named", a, b)
+
+	catch("f.(func() any)", func() { fmt.Println(f.(func() any)()) })
+
+	for _, v := range []any{f, g, n, func() any { return 1 }, func(error) {}, (func() error)(nil)} {
+		switch x := v.(type) {
+		case func() any:
+			fmt.Println("func() any", x())
+		case func(error):
+			x(nil)
+			fmt.Println("func(error)")
+		case func(any):
+			x(nil)
+			fmt.Println("func(any)")
+		case func() error:
+			fmt.Println("func() error", x == nil)
+		case named:
+			fmt.Println("named", x())
+		}
+	}
+}
+
+func as[T any](v any) (T, bool) {
+	t, ok := v.(T)
+	return t, ok
+}
+
+func kind[T any](v any) bool {
+	switch v.(type) {
+	case T:
+		return true
+	}
+
+	return false
+}
+
+func generic() {
+	_, a := as[func() any](func() error { return nil })
+	_, b := as[func() error](func() error { return nil })
+	fmt.Println(a, b, kind[func() any](func() error { return nil }), kind[func() error](func() error { return nil }))
+}
+
+func main() {
+	arrays()
+	nested()
+
+	for _, v := range []any{[3]int{1}, [2]int{2}, [4]int{}, [2][3]int{}, [2][2]int{}, [2][4]int{}, [][3]int{{1}}, [][2]int{}, [][4]int{{1}},
+		&[3]int{1, 2}, &[2]int{1, 3}, map[string][3]int{"a": {}}, map[[3]int]bool{}, map[[2]int]bool{{1}: true}} {
+		fmt.Println(switches(v))
+	}
+
+	funcs()
+	generic()
+}
