@@ -207,6 +207,7 @@ func renderTestCsprojTemplateFor(importPath string) string {
 		TestProjectReferencesMarker: "\r\n    <ProjectReference Include=\"$(go2csPath)core\\testing\\testing.csproj\" />",
 		TestCpuProfilerMarker:       testCpuProfilerProperty(importPath),
 		TestReadyToRunMarker:        testReadyToRunProperty(importPath),
+		TestOptimizeMarker:          testOptimizeProperty(importPath, Options{}),
 	} {
 		contents = strings.ReplaceAll(contents, marker, value)
 	}

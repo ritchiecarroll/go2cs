@@ -26,9 +26,9 @@ partial struct stmt {
     internal nint id;
 }
 
-internal static void runWith(this ref stmt s, Action fn) { fn(); }
+internal static partial void runWith(this ref stmt s, Action fn) { fn(); }
 
-internal static void exec(this ж<stmt> Ꮡs) {
+internal static partial void exec(this ж<stmt> Ꮡs) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     s.runWith([GoFunc("(*stmt).exec.func1")] () => {

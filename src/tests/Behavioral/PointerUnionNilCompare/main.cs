@@ -52,17 +52,25 @@ internal static @string String<T>(this link<T> l) {
     return describe(l.from) + "->"u8 + describe(l.to);
 }
 
-partial struct holder<P> {
+partial struct holder<P>
+    where P : /* *go2cs/PointerUnionNilCompare.Type */ ICorePointer<P, Type>
+{
     internal P p;
 }
 
-internal static bool empty<P>(this holder<P> h) { return GoReflect.IsNilGoValue(h.p); }
+internal static bool empty<P>(this holder<P> h)
+    where P : /* *go2cs/PointerUnionNilCompare.Type */ ICorePointer<P, Type>
+{ return GoReflect.IsNilGoValue(h.p); }
 
-partial struct holderOf<P, T> {
+partial struct holderOf<P, T>
+    where P : /* *T */ ICorePointer<P, T>
+{
     internal P p;
 }
 
-internal static bool empty<P, T>(this holderOf<P, T> h) { return GoReflect.IsNilGoValue(h.p); }
+internal static bool empty<P, T>(this holderOf<P, T> h)
+    where P : /* *T */ ICorePointer<P, T>
+{ return GoReflect.IsNilGoValue(h.p); }
 
 internal static void main() {
     var n = Ꮡ(new ast.Node(Kind: 4));

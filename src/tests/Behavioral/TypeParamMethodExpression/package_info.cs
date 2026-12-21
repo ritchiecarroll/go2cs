@@ -81,7 +81,7 @@ public static partial class main_package
     // <TypeAccessibility>
     public partial interface Sizer {}
     public partial interface Stringer {}
-    public partial struct Bag<T, TΔStringer> {}
+    [GoTypeArgs("T")] public partial struct Bag<T, TΔStringer> {}
     public partial struct Box {}
     public partial struct ID {}
     public partial struct Name {}

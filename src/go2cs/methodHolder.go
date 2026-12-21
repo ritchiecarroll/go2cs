@@ -241,6 +241,25 @@ func methodsMayStayInPackageClass(origin *types.Named) bool {
 				return false
 			}
 		}
+
+		// A defined type over another struct takes a Go method set entry for each method that struct promotes, and the
+		// converter writes it beside the type as it writes a declared method (emitDefinedTypePromotedForwarders), so an
+		// entry is counted as one: `type D B` whose embed promotes Elem, in a package that declares a type Elem, keeps
+		// its holder, or the entry and go2cs-gen's receiver overload of it hide the type (CS0102).
+		if base := definedTypeDeclaringStruct(origin, nil); base != nil && base != origin && origin.TypeParams().Len() == 0 {
+			for i := range methodSet.Len() {
+				fn, isFunc := methodSet.At(i).Obj().(*types.Func)
+
+				// Another package's unexported method takes no entry (definedTypeEntryCandidate).
+				if !isFunc || len(methodSet.At(i).Index()) < 2 || (!fn.Exported() && fn.Pkg() != origin.Obj().Pkg()) || !clashes(fn.Name()) {
+					continue
+				}
+
+				if _, hasEntry := definedTypeEntryPath(origin, base, fn); hasEntry {
+					return false
+				}
+			}
+		}
 	}
 
 	return true
@@ -297,8 +316,9 @@ func (v *Visitor) methodHolderClass(named *types.Named, method types.Object) (ho
 	typeofTarget = declaringClass + "." + escaped
 
 	if typeParams := named.Origin().TypeParams(); typeParams != nil && typeParams.Len() > 0 {
-		// A shape-witness carrier's C# arity counts its witness parameters too (shapeWitness.go).
-		typeofTarget += "<" + strings.Repeat(",", typeParams.Len()-1+shapeWitnessArity(named.Origin().Obj())) + ">"
+		// A shape-witness carrier's C# arity counts its witness parameters too, less the erased pointer-method
+		// positions they replace (shapeWitnessArityDelta).
+		typeofTarget += "<" + strings.Repeat(",", typeParams.Len()-1+shapeWitnessArityDelta(named.Origin().Obj())) + ">"
 	}
 
 	holder = strings.TrimSuffix(v.fileClassName, PackageSuffix) + TempVarMarker + bare

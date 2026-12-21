@@ -39,7 +39,7 @@ func (v *Visitor) visitIdent(ident *ast.Ident, identType types.Type, name string
 
 	// A defined type over a named POINTER type (`type P2 P`, with `type P *pair`) is itself a pointer type: its
 	// underlying is `*pair`, it has no methods, and it is nil-able and reaches the pointee's fields. It takes the
-	// named pointer's own form, a `[GoType("ж<pair>")] partial class` over the underlying pointer (visitTypeSpec's
+	// named pointer's own form, a `[GoType("ж<pair>")] partial struct` over the underlying pointer (visitTypeSpec's
 	// StarExpr arm), never a struct wrapping P's class, which had none of the pointer's nil handling, field access
 	// or conversions (CS0019, CS1061, CS0030).
 	_, definedOverNamedPointer := underlyingIdentType.(*types.Pointer)
@@ -108,8 +108,8 @@ func (v *Visitor) visitIdent(ident *ast.Ident, identType types.Type, name string
 
 	if strings.HasPrefix(name, PointerPrefix) || definedOverNamedPointer {
 		// Handle pointer types
-		v.recordTypeAccessibility("class", getSanitizedIdentifier(name), "", access, localNameRecord)
-		v.writeString(target, "%spartial class %s%s;", access, getSanitizedIdentifier(name), goTypeComment)
+		v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), "", access, localNameRecord)
+		v.writeString(target, "%spartial struct %s%s;", access, getSanitizedIdentifier(name), goTypeComment)
 		usesUnsafeCode = true
 	} else {
 		// A defined type over a struct that carries fixed-size ARRAY fields inherits the by-value
@@ -185,6 +185,14 @@ func (v *Visitor) localTypeUsedTypeParams(t types.Type) []string {
 
 		switch shape := current.(type) {
 		case *types.TypeParam:
+			// An ERASED parameter is not in the emitted generic parameter list: it renders as its pointer type, so a
+			// local type over it binds what that pointer type mentions (`struct{ p P }` under `[P *T, T any]` binds
+			// T, under `[P *cell]` nothing).
+			if pointer, erased := v.typeParamErased(shape); erased {
+				walk(pointer, depth+1)
+				return
+			}
+
 			used[shape.Obj().Name()] = true
 		case *types.Struct:
 			for i := 0; i < shape.NumFields(); i++ {
@@ -247,6 +255,18 @@ func (v *Visitor) localTypeUsedTypeParams(t types.Type) []string {
 // the AST's own type-parameter list, a method had none, so a local type or anonymous struct over the receiver's
 // parameters was lifted binding nothing (`Count_entry`, CS0246 on its `K`).
 func (v *Visitor) enclosingFuncTypeParamNames() []string {
+	typeParams := v.enclosingFuncTypeParams()
+	names := make([]string, 0, len(typeParams))
+
+	for _, typeParam := range typeParams {
+		names = append(names, typeParam.Obj().Name())
+	}
+
+	return names
+}
+
+// enclosingFuncTypeParams is enclosingFuncTypeParamNames as the parameters themselves.
+func (v *Visitor) enclosingFuncTypeParams() []*types.TypeParam {
 	if v.currentFuncDecl == nil || v.currentFuncDecl.Name == nil {
 		return nil
 	}
@@ -269,13 +289,13 @@ func (v *Visitor) enclosingFuncTypeParamNames() []string {
 		typeParams = signature.RecvTypeParams()
 	}
 
-	names := make([]string, 0, typeParams.Len())
+	params := make([]*types.TypeParam, 0, typeParams.Len())
 
 	for i := range typeParams.Len() {
-		names = append(names, typeParams.At(i).Obj().Name())
+		params = append(params, typeParams.At(i))
 	}
 
-	return names
+	return params
 }
 
 // liftedTypeParamList renders a lifted local type's type-parameter list, or the empty string when

@@ -21,6 +21,14 @@
 // The variadic CALLS at the end are the controls that must NOT change: they are the shape the arm
 // exists for, and `len(args)` is a real behavioral read — if the cast were lost, C# would bind the
 // normal form, pass a null array, and print 0.
+//
+// The D arms reach the same conversion by the routes the variadic predicate does not cover. A
+// type-parameter parameter takes the inferred-generic nil arm, which cast the operand to the
+// parameter: `(Func<T, T>)((T)(default))`, CS0030. And the UNPARENTHESIZED spelling, which gofmt
+// rewrites but the compiler accepts, rendered the type bare in front of the argument list,
+// `Func<nint, nint>(default)`, an invocation of a type, CS1955; a real func and a func literal
+// through that spelling failed the same way. Each arm prints a read Go answers, at a local, a
+// field and a return.
 package main
 
 import "fmt"
@@ -70,7 +78,58 @@ func main() {
 	fmt.Println("C4 spread:", countArgs("x", []any{1, nil, 3}...))
 	fmt.Println("C5 typed nil slice arg:", countPtrs(nil, nil))
 	fmt.Println("C6 sum:", sum(4, 5, 6))
+
+	// ---- D: the same conversion reached by the routes the A arms do not take ----
+
+	// The UNPARENTHESIZED spelling is the same Go expression. The type rendered bare in front of
+	// an argument list reads as an invocation of the type, CS1955.
+	d1 := func(int) int(nil)
+	fmt.Println("D1 unparenthesized local nil:", d1 == nil)
+
+	var hold holder
+	hold.f = func(int) int(nil)
+	fmt.Println("D2 unparenthesized field nil:", hold.f == nil)
+	fmt.Println("D3 unparenthesized return nil:", unparenthesizedNil() == nil)
+
+	held := holder{f: (func(int) int)(nil)}
+	fmt.Println("D4 parenthesized field nil:", held.f == nil)
+	fmt.Println("D5 parenthesized return nil:", parenthesizedNil() == nil)
+
+	// A real func through the unparenthesized spelling still calls.
+	d6 := func(int) int(double)
+	fmt.Println("D6 unparenthesized real func:", d6(21))
+
+	d7 := func(int) int(func(x int) int { return x + 1 })
+	fmt.Println("D7 unparenthesized func literal:", d7(41))
+
+	// Inside a generic body the target's parameter is a TYPE PARAMETER, and the arm that casts an
+	// untyped nil bound to a type-parameter parameter cast this operand to it: `(Func<T, T>)((T)(default))`.
+	fmt.Println("D8 generic local nil:", genericNil[int]() == nil, genericNil[string]() == nil)
+	fmt.Println("D9 generic field nil:", genericField[int]().f == nil)
+
+	// The typed nil keeps its type in an interface.
+	var boxed any = func(int) int(nil)
+	fmt.Println("D10 typed nil in an interface:", boxed == nil, boxed.(func(int) int) == nil)
 }
+
+type holder struct{ f func(int) int }
+
+type genericHolder[T any] struct{ f func(T) T }
+
+func unparenthesizedNil() func(int) int { return func(int) int(nil) }
+
+func parenthesizedNil() func(int) int { return (func(int) int)(nil) }
+
+func genericNil[T any]() func(T) T {
+	f := (func(T) T)(nil)
+	return f
+}
+
+func genericField[T any]() genericHolder[T] {
+	return genericHolder[T]{f: func(T) T(nil)}
+}
+
+func double(x int) int { return 2 * x }
 
 func sum(xs ...int) int {
 	t := 0

@@ -9,11 +9,11 @@ partial struct P /*global::go.unsafe_package.Pointer*/;
 
 partial struct words /*[4]uint16*/;
 
-/*[8]*/ partial class BP /*ж<array<byte>>*/;
+/*[8]*/ partial struct BP /*ж<array<byte>>*/;
 
 partial struct A8 /*[8]byte*/;
 
-/*[8]*/ partial class BPA /*ж<A8>*/;
+/*[8]*/ partial struct BPA /*ж<A8>*/;
 
 internal static void main() {
     ref var x = ref heap(new array<byte>(8), out var Ꮡx);

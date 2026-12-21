@@ -10,7 +10,7 @@ partial interface Marshaler {
 
 public delegate @string Handler<T>(T _);
 
-internal static @string Handle⁔<T>(/*this*/ Handler<T> h, any v) {
+internal static partial @string Handle⁔<T>(/*this*/ Handler<T> h, any v) {
     var (t, ok) = v._<T>(ᐧ);
     if (!ok) {
         return fmt.Sprintf("handler: not a %T"u8, (t.ΔCopy()).OrTypedNilOf());
@@ -20,6 +20,6 @@ internal static @string Handle⁔<T>(/*this*/ Handler<T> h, any v) {
 
 public delegate T Getter<T>();
 
-internal static T Get⁔<T>(/*this*/ Getter<T> g) { return g(); }
+internal static partial T Get⁔<T>(/*this*/ Getter<T> g) { return g(); }
 
 } // end fnlib_package

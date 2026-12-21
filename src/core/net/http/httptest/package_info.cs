@@ -99,7 +99,7 @@ public static partial class httptest_package
     // <TypeAccessibility>
     internal partial interface closeIdleTransport {}
     public partial struct ResponseRecorder {}
-    public partial struct Server {}
+    [GoBoxViews] public partial struct Server {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

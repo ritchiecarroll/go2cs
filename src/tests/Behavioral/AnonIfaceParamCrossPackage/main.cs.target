@@ -22,7 +22,7 @@ partial interface kinder {
     @string KindString();
 }
 
-internal static @string local(go.anonifacedbg_package.Fail_n n) { return "local:"u8 + n.KindString(); }
+internal static partial @string local(go.anonifacedbg_package.Fail_n n) { return "local:"u8 + n.KindString(); }
 
 internal static void main() {
     fmt.Println(local(new nodeжFail_n(Ꮡ(new node(k: "l")))));

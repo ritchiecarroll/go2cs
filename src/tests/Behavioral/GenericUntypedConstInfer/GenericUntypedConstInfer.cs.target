@@ -138,7 +138,7 @@ internal static streamState add(this ref counter c, streamState v) {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string oneˢ = "one"u8;
 
-internal static void main() {
+internal static partial void main() {
     nint i = 7;
 
     wantValue((nint)0)(i, false);

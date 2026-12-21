@@ -66,7 +66,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     public partial struct MyArray {}
-    public partial struct MyBytes {}
+    [GoBoxViews] public partial struct MyBytes {}
     public partial struct MyEmptyArray {}
     public partial struct MyInts {}
     // </TypeAccessibility>

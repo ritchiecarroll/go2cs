@@ -65,8 +65,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial class intRef {}
     internal partial struct @base {}
+    internal partial struct intRef {}
     internal partial struct tail {}
     internal partial struct view {}
     // </TypeAccessibility>

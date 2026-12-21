@@ -55,6 +55,6 @@ top:unmapped:const	2
 top:unmapped:func	384
 top:unmapped:method	169
 top:unmapped:type-alias	62
-top:unmapped:type-other	73
+top:unmapped:type-other	68
 top:unmapped:type-struct	8
 top:unmapped:var	5

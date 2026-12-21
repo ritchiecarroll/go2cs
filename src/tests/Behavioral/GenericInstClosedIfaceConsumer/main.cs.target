@@ -6,7 +6,7 @@ using GenericInstClosedIfaceConsumer;
 
 partial class main_package {
 
-internal static void main() {
+internal static partial void main() {
     var lib = boxlib.Wrap(1, 2);
     fmt.Println("library", lib.Val().X, lib.Val().Y);
 

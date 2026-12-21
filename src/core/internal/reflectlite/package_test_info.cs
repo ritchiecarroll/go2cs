@@ -173,9 +173,6 @@ public static partial class reflectlite_test_package
     internal partial struct typeᴛ28_x {}
     internal partial struct typeᴛ29_x {}
     internal partial struct visitor {}
-    public partial class IntPtr {}
-    public partial class IntPtr1 {}
-    public partial class Loop {}
     [GoLocalName("Loopy")] public partial interface Loopyᴅ {}
     public partial interface Δtypeᴛ30 {}
     public partial struct A {}
@@ -185,6 +182,9 @@ public static partial class reflectlite_test_package
     public partial struct D1 {}
     public partial struct D2 {}
     public partial struct DeepEqualTest {}
+    public partial struct IntPtr {}
+    public partial struct IntPtr1 {}
+    public partial struct Loop {}
     public partial struct NotBasic {}
     public partial struct Point {}
     public partial struct S {}

@@ -316,7 +316,11 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 		if len(exprs) == 1 && callArgs == nil && !spreadArg && (tupleHoist != nil || shortCircuit) {
 			if innerCall, isCall := expr.(*ast.CallExpr); isCall {
 				if tuple, isTuple := v.getExprType(innerCall).(*types.Tuple); isTuple && tuple.Len() > 1 {
+					queuedBefore := len(v.pendingSyscallKeepAlive)
+					savedSpreadSink := v.overlappedDoorSpreadSink
+					v.overlappedDoorSpreadSink = !shortCircuit && !globalFieldHoist
 					innerExpr := v.convExpr(innerCall, contexts)
+					v.overlappedDoorSpreadSink = savedSpreadSink
 					tempNames := make([]string, tuple.Len())
 
 					if shortCircuit {
@@ -348,6 +352,14 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 						tupleHoist.WriteString(v.indent(v.indentLevel))
 						tupleHoist.WriteString(fmt.Sprintf("var (%s) = %s;", strings.Join(tempNames, ", "), innerExpr))
 						tupleHoist.WriteString(v.newline)
+
+						// The user-owned IOCP door's after-call statements run right after the call, ahead of
+						// any condition its results feed (overlappedDoor.go).
+						for _, statement := range v.takeOverlappedDoorStatements(queuedBefore) {
+							tupleHoist.WriteString(v.indent(v.indentLevel))
+							tupleHoist.WriteString(statement)
+							tupleHoist.WriteString(v.newline)
+						}
 					}
 
 					// A result converts into its parameter as a written argument does: a func of another func type
@@ -417,6 +429,14 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 			resultExpr = clonedElement(v.convExpr(expr, contexts))
 		}
 
+		// The crossing between a parameter with one core pointer type and its unnamed pointer
+		// (pointerIntoUnerasedPointerCore): `use[P](q)` passes `P.FromBox(Ꮡq)`, `plain(p)` the box p holds.
+		if slotType, ok := callContext.corePointerArgTarget(i); ok && !spreadArg && !totalReplacement {
+			if converted, ok := v.pointerIntoUnerasedPointerCore(slotType, expr, resultExpr); ok {
+				resultExpr = converted
+			}
+		}
+
 		// A POINTER crossing into an EMPTY-interface slot — an `any` parameter, the variadic
 		// `...any` of the fmt family, an `[]any{…}` element — carries its Go type across, so a
 		// null box renders as the canonical typed nil (typedNilInterfaceBoxing.go). The
@@ -444,12 +464,6 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 		// the row's `==` flipped to Go's opposite. reflect's TestIsZero table is the same shape.
 		if callContext != nil && callContext.anyBoxedUnsafePointerArgs[i] && !spreadArg && !totalReplacement {
 			resultExpr = v.applyTypedNilUnsafePointerBox(v.getType(expr, false), v.unsafePointerExprNeverRendersNull(expr), resultExpr)
-		}
-
-		// The NAMED-pointer sibling (`type P *T`): its wrapper class's zero value is a null reference, so a nil one
-		// crosses as the type's canonical typed nil.
-		if callContext != nil && callContext.anyBoxedNamedPointerArgs[i] && !spreadArg && !totalReplacement {
-			resultExpr = v.applyTypedNilNamedPointerBox(v.getType(expr, false), v.namedPointerExprNeverRendersNull(expr), resultExpr)
 		}
 
 		// The CONTAINER sibling: a nil slice or map whose element, key or value reaches an array.

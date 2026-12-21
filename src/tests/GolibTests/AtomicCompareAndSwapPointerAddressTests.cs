@@ -90,6 +90,26 @@ public class AtomicCompareAndSwapPointerAddressTests
         Assert.IsNull(global::go.ж<@unsafe.Pointer>.NilBox.ValueSlot, "the shared nil box's slot still holds nothing");
     }
 
+    // A swap through a POINTER VARIABLE'S word, `CompareAndSwapPointer((*unsafe.Pointer)(unsafe.Pointer(&v)), nil, x)` with
+    // `v *T`: protobuf's opaque-API AtomicInitializePointer over an empty lazy field. The held pointer is nil, which is
+    // Go's zero word, so a nil old swaps once and a second swap from nil does not. The comparison read the nil held
+    // pointer's number, which it has none of, and panicked "nil pointer dereference" instead.
+    [TestMethod]
+    public void ANilOldSwapsAPointerVariableHoldingNil()
+    {
+        ж<ж<long>> variable = builtin.@new<ж<long>>();
+        ж<@unsafe.Pointer> word = @unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(variable));
+        ж<long> first = builtin.@new<long>();
+        ж<long> second = builtin.@new<long>();
+
+        Assert.IsTrue(atomic.CompareAndSwapPointer(word, (@unsafe.Pointer)nil, @unsafe.Pointer.FromPinnedBox(first)), "the variable holds nil");
+        Assert.AreSame(first, variable.Value, "and the swap stored the new pointer into the variable");
+        Assert.IsFalse(atomic.CompareAndSwapPointer(word, (@unsafe.Pointer)nil, @unsafe.Pointer.FromPinnedBox(second)), "a second swap from nil fails");
+        Assert.AreSame(first, variable.Value, "and leaves the variable as it was");
+        Assert.IsTrue(atomic.CompareAndSwapPointer(word, @unsafe.Pointer.FromPinnedBox(first), @unsafe.Pointer.FromPinnedBox(second)), "the held pointer as old swaps");
+        Assert.AreSame(second, variable.Value);
+    }
+
     // Pointers minted from Go variables, as converted code mints `unsafe.Pointer(&x)`: their equality is the referent's
     // identity (unsafe.Pointer.Equals), and the CAS compares their numbers. The two must agree: one variable is one
     // pointer, two variables are two. Once for a reference-free pointee (a pinned address) and once for a pointee that

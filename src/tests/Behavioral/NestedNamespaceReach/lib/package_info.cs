@@ -69,7 +69,7 @@ public static partial class lib_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct Counter {}
+    [GoBoxViews] public partial struct Counter {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

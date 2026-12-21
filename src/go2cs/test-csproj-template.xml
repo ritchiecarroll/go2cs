@@ -50,7 +50,7 @@
          internal/testenv dragging io/fs, namespace go.io) collides with the converter's
          in-namespace `using io = io_package;` alias emission (CS0576) — the alias machinery is
          computed against the direct import closure only. -->
-    <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>>>MARKER:TEST_CPU_PROFILER<<
+    <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>>>MARKER:TEST_CPU_PROFILER<<>>MARKER:TEST_OPTIMIZE<<
   </PropertyGroup>
 
   <!-- reflect.StructOf mints synthesized structs into the fixed-name dynamic assembly

@@ -114,8 +114,10 @@ func (v *Visitor) cloneValueCopy(lhs ast.Expr, rhs ast.Expr, rhsExpr string) str
 	}
 
 	// A swap inside a generic body (`s[i], s[j] = s[j], s[i]`) moves each value into one place and leaves no two
-	// sharing storage, so a type parameter's value is not copied there (tupleIsPermutation).
-	if v.assignIsPermutation && !typeNeedsValueClone(v.getExprType(rhs)) {
+	// sharing storage, so a type parameter's value is not copied there (tupleIsPermutation). A type parameter's ARRAY is
+	// copied in place instead (typeParamValueAssign), into storage another operand still reads, so it takes its copy,
+	// as a concrete array's swap does.
+	if v.assignIsPermutation && !typeNeedsValueClone(v.getExprType(rhs)) && !isTypeParamArray(v.getExprType(rhs)) {
 		return rhsExpr
 	}
 
@@ -425,27 +427,15 @@ func wholeExprIsCastOfType(expr, castType string) bool {
 
 // balancedCloseIndex returns the index of the `)` closing the `(` at openIdx, or -1 when the
 // parentheses do not balance before the end of expr. Parens inside a char/string literal
-// (`(rune)'('`) are skipped so a paren CHARACTER does not perturb the depth.
+// (`(rune)'('`) are skipped so a paren CHARACTER does not perturb the depth; csharpLiteralEnd reads
+// each literal by its own C# rule, so a Go raw string's verbatim form (`@"\"`) ends where C# ends it.
 func balancedCloseIndex(expr string, openIdx int) int {
 	depth := 0
 
 	for i := openIdx; i < len(expr); i++ {
 		switch expr[i] {
 		case '\'', '"':
-			// Skip the literal's contents. C# escapes an embedded quote as `\'`/`\"`, so honor
-			// the backslash escape.
-			quote := expr[i]
-
-			for i++; i < len(expr); i++ {
-				if expr[i] == '\\' {
-					i++ // skip the escaped character
-					continue
-				}
-
-				if expr[i] == quote {
-					break
-				}
-			}
+			i = csharpLiteralEnd(expr, i)
 		case '(':
 			depth++
 		case ')':
@@ -458,6 +448,47 @@ func balancedCloseIndex(expr string, openIdx int) int {
 	}
 
 	return -1
+}
+
+// csharpLiteralEnd returns the index of the quote that closes the C# string or character literal opening at
+// text[start], or len(text) when it does not close. Each form ends by its own rule: a regular literal at its first
+// unescaped quote; a verbatim string (`@"…"`, `$@"…"`, `@$"…"`), which is how a one-line Go raw string renders, at a
+// quote that is not doubled, since a backslash escapes nothing there; a raw string (three or more quotes, how a
+// multi-line Go raw string renders) at the next run of as many quotes. Reading every literal by the regular rule
+// ran `@"\"` past its end, and the parens after it then balanced the wrong way.
+func csharpLiteralEnd(text string, start int) int {
+	quote := text[start]
+	verbatim := quote == '"' && (start > 0 && text[start-1] == '@' || start > 1 && text[start-1] == '$' && text[start-2] == '@')
+
+	// A verbatim string whose text begins with a quote opens with three (`@"""q"`), so verbatim is decided first.
+	if quote == '"' && !verbatim {
+		run := 0
+
+		for start+run < len(text) && text[start+run] == '"' {
+			run++
+		}
+
+		if run >= 3 {
+			if end := strings.Index(text[start+run:], strings.Repeat(`"`, run)); end >= 0 {
+				return start + run + end + run - 1
+			}
+
+			return len(text)
+		}
+	}
+
+	for i := start + 1; i < len(text); i++ {
+		switch {
+		case verbatim && text[i] == '"' && i+1 < len(text) && text[i+1] == '"':
+			i++
+		case !verbatim && text[i] == '\\':
+			i++
+		case text[i] == quote:
+			return i
+		}
+	}
+
+	return len(text)
 }
 
 // nativeIntConstCastType returns the C# native-integer type (`uintptr`/`nuint`/`nint`) a computed
@@ -888,6 +919,31 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 	if lhsLen == 1 && rhsLen == 1 && assignStmt.Tok == token.ASSIGN {
 		if mint, isMint := v.nativeBackedArrayPointerStore(lhsExprs[0], rhsExprs[0]); isMint {
 			result.WriteString(mint)
+
+			if hoistBuf != nil && hoistBuf.Len() > 0 {
+				v.outputBuilder.WriteString(hoistBuf.String())
+			} else if format.useNewLine {
+				v.outputBuilder.WriteString(v.newline)
+			}
+
+			if format.useIndent {
+				v.outputBuilder.WriteString(v.indent(v.indentLevel))
+			}
+
+			v.outputBuilder.WriteString(result.String())
+			return
+		}
+	}
+
+	// A store through `(*unsafe.Pointer)(unsafe.Pointer(p))` over a typed pointer slot writes the slot, p's box, where the
+	// conversion's carrying form would write a box over a copy (unsafeSlotWrite.go).
+	if lhsLen == 1 && rhsLen == 1 && assignStmt.Tok == token.ASSIGN {
+		if store, isStore := v.unsafeSlotPlainStore(lhsExprs[0], rhsExprs[0]); isStore {
+			result.WriteString(store)
+
+			if format.includeSemiColon {
+				result.WriteRune(';')
+			}
 
 			if hoistBuf != nil && hoistBuf.Len() > 0 {
 				v.outputBuilder.WriteString(hoistBuf.String())
@@ -1740,8 +1796,13 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			leftExprs.Add(lhsExpr)
 
 			// A single in-place copy on `*p` for an unnamed array calls the box's own Assign (valueAssignTarget, C6).
+			// A type parameter's array takes golib's static copy, which opens before the location (valueAssignOpen).
 			if lhsLen == 1 && rhsLen == 1 && assignStmt.Tok == token.ASSIGN && v.valueAssignInPlace(assignStmt, lhs) {
 				lhsExpr = valueAssignTarget(lhs, v.info.TypeOf(lhs), lhsExpr)
+
+				if valueAssignMethod(v.info.TypeOf(lhs)) == typeParamValueAssign {
+					lhsExpr = typeParamValueAssign + "(ref " + lhsExpr
+				}
 			}
 
 			// A tuple operand that takes the in-place copy (P5's C5) becomes a temporary in the deconstruction, and its
@@ -1774,7 +1835,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				}
 
 				tupleTemp = v.getTempVarName(root)
-				tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("%s.%s(%s)", target, valueAssignMethod(lhsType), tupleTemp))
+				tupleInPlaceAssigns = append(tupleInPlaceAssigns, valueAssignCall(valueAssignMethod(lhsType), target, tupleTemp))
 
 				if tupleInForPost {
 					if v.hoistedDecls.Len() == 0 {
@@ -1845,7 +1906,11 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 		inPlace := lhsLen == 1 && rhsLen == 1 && assignStmt.Tok == token.ASSIGN && v.valueAssignInPlace(assignStmt, lhsExprs[0])
 
 		if inPlace {
-			result.WriteString("." + valueAssignMethod(v.info.TypeOf(lhsExprs[0])) + "(")
+			if method := valueAssignMethod(v.info.TypeOf(lhsExprs[0])); method == typeParamValueAssign {
+				result.WriteString(", ")
+			} else {
+				result.WriteString("." + method + "(")
+			}
 		} else {
 			result.WriteString(operator)
 		}
@@ -2084,6 +2149,9 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				rhsExpr = v.renderTupleResultThroughParens(rhs, v.appendNilArrayDimsContext(contexts, rhs, lhs))
 			} else {
 				rhsExpr = v.convExpr(rhs, v.appendNilArrayDimsContext(contexts, rhs, lhs))
+				// The all-reassigned branch: a `+=` whose left side counts as reassigned. A target with no identifier root,
+				// `*f() += c` or `(acc) += c`, takes the mixed branch's no-identifier arm below instead.
+				rhsExpr = v.compoundConcatOperand(assignStmt, rhs, rhsExpr)
 			}
 
 			if signedAssignOmitOperand {
@@ -2134,6 +2202,12 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				// An ERASED pointer-core type parameter is its pointer's ж<T>: the pointer arm above boxes it.
 				if typeParam, ok := v.getType(rhs, false).(*types.TypeParam); ok && isEmptyInterfaceTarget(v.getType(lhs, false)) && !v.typeIsErasedPointerCore(typeParam) {
 					rhsExpr = applyTypedNilTypeParamBox(typeParam, rhsExpr)
+				}
+			} else if _, isPointer := types.Unalias(v.getType(lhs, false)).(*types.Pointer); isPointer {
+				// A value of a parameter with one core pointer type assigned to an LHS of the unnamed `*T` (`r = p`) is
+				// the box it holds (pointerIntoUnerasedPointerCore).
+				if converted, ok := v.pointerIntoUnerasedPointerCore(v.getType(lhs, false), rhs, rhsExpr); ok {
+					rhsExpr = converted
 				}
 			}
 
@@ -2565,21 +2639,25 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 				inPlace := v.valueAssignInPlace(assignStmt, lhs)
 
+				var target string
+
 				if len(signedAssignTarget) > 0 {
-					result.WriteString(signedAssignTarget)
+					target = signedAssignTarget
 				} else if inPlace {
-					result.WriteString(valueAssignTarget(lhs, v.info.TypeOf(lhs), v.convExpr(lhs, lhsContexts)))
+					target = valueAssignTarget(lhs, v.info.TypeOf(lhs), v.convExpr(lhs, lhsContexts))
 				} else {
-					result.WriteString(v.convExpr(lhs, lhsContexts))
+					target = v.convExpr(lhs, lhsContexts)
 				}
 
 				if inPlace {
-					result.WriteString("." + valueAssignMethod(v.info.TypeOf(lhs)) + "(")
+					result.WriteString(valueAssignOpen(valueAssignMethod(v.info.TypeOf(lhs)), target))
 				} else {
-					result.WriteString(operator)
+					result.WriteString(target + operator)
 				}
 
 				rhsExpr := v.convExpr(rhs, v.appendNilArrayDimsContext(v.appendEmptyIfaceLitContext(v.appendRhsPtrContext(contexts, rhs), lhs), rhs, lhs))
+				// The mixed branch's no-identifier arm: a `+=` target with no identifier root, `*f() += c` or `(acc) += c`.
+				rhsExpr = v.compoundConcatOperand(assignStmt, rhs, rhsExpr)
 
 				if signedAssignOmitOperand {
 					rhsExpr = ""
@@ -2657,21 +2735,23 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				}
 			} else {
 				if v.isReassignment(ident) {
-					if len(signedAssignTarget) > 0 {
-						result.WriteString(signedAssignTarget)
-					} else {
-						result.WriteString(v.convExpr(lhs, lhsContexts))
+					target := signedAssignTarget
+
+					if len(target) == 0 {
+						target = v.convExpr(lhs, lhsContexts)
 					}
 
 					inPlace := v.valueAssignInPlace(assignStmt, lhs)
 
 					if inPlace {
-						result.WriteString("." + valueAssignMethod(v.info.TypeOf(lhs)) + "(")
+						result.WriteString(valueAssignOpen(valueAssignMethod(v.info.TypeOf(lhs)), target))
 					} else {
-						result.WriteString(operator)
+						result.WriteString(target + operator)
 					}
 
 					rhsExpr := v.convExpr(rhs, v.appendNilArrayDimsContext(v.appendEmptyIfaceLitContext(v.appendRhsPtrContext(contexts, rhs), lhs), rhs, lhs))
+					// The mixed branch's reassigned-identifier arm. No `+=` is known to reach it; the call is kept defensively.
+					rhsExpr = v.compoundConcatOperand(assignStmt, rhs, rhsExpr)
 
 					if signedAssignOmitOperand {
 						rhsExpr = ""
@@ -2843,6 +2923,8 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					}
 
 					rhsExpr := v.convExpr(rhs, v.appendRhsPtrContext(contexts, rhs))
+					// The mixed branch's declared-identifier arm. No `+=` is known to reach it; the call is kept defensively.
+					rhsExpr = v.compoundConcatOperand(assignStmt, rhs, rhsExpr)
 
 					v.emitStringConvAsSString = false
 

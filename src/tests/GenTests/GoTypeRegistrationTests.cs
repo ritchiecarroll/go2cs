@@ -50,7 +50,7 @@ public class GoTypeRegistrationTests
 
             partial struct Pipe /*chan nint*/;
 
-            partial class Ref /*ж<nint>*/;
+            partial struct Ref /*ж<nint>*/;
 
             [GoType("[]nint")] partial struct Marked;
 

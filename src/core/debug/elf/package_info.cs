@@ -119,7 +119,7 @@ public static partial class elf_package
     public partial struct DynamicVersionDep {}
     public partial struct DynamicVersionFlag {}
     public partial struct DynamicVersionNeed {}
-    public partial struct File {}
+    [GoBoxViews] public partial struct File {}
     public partial struct FileHeader {}
     public partial struct FormatError {}
     [GoValueClone("Ident")] public partial struct Header32 {}
@@ -128,7 +128,7 @@ public static partial class elf_package
     public partial struct Machine {}
     public partial struct NType {}
     public partial struct OSABI {}
-    public partial struct Prog {}
+    [GoBoxViews] public partial struct Prog {}
     public partial struct Prog32 {}
     public partial struct Prog64 {}
     public partial struct ProgFlag {}
@@ -150,7 +150,7 @@ public static partial class elf_package
     public partial struct Rel64 {}
     public partial struct Rela32 {}
     public partial struct Rela64 {}
-    public partial struct Section {}
+    [GoBoxViews] public partial struct Section {}
     public partial struct Section32 {}
     public partial struct Section64 {}
     public partial struct SectionFlag {}

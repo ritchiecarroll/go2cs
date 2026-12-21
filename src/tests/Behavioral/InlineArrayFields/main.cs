@@ -117,6 +117,21 @@ internal static void main() {
     mq.Ifindex = 2;
     var mb = mreqn.Bytes(Ꮡmq);
     fmt.Println(mq.Multiaddr[0], mq.Multiaddr[3], mq.Address[3], mb[0], mb[7], mb[8], len(mb));
+    fmt.Println(mq.Multiaddr == new array4<byte>(224, 0, 0, 1), new array4<byte>() != mq.Address, mq.Address == new array4<byte>(default, default, default, 8));
+    switch (mq.Multiaddr) {
+    case var ᴛ when ᴛ == new array4<byte>(224, 0, 0, 2): {
+        fmt.Println("all routers");
+        break;
+    }
+    case var ᴛ when ᴛ == new array4<byte>(224, 0, 0, 1): {
+        fmt.Println("all hosts");
+        break;
+    }
+    default: {
+        fmt.Println("other group");
+        break;
+    }}
+
 }
 
 } // end main_package

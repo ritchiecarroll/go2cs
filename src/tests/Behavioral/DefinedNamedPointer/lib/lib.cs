@@ -6,7 +6,7 @@ partial struct T {
     public nint N;
 }
 
-partial class P /*ж<T>*/;
+partial struct P /*ж<T>*/;
 
 public static P New(nint n) {
     return Ꮡ(new T(N: n));

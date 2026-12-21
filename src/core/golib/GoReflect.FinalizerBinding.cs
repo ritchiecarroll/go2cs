@@ -42,7 +42,7 @@
 // A Go DEFINED POINTER TYPE is emitted as a WRAPPER, not as a subclass. go2cs-gen's
 // InheritedTypeTemplate gives `type Tintptr *int` this shape:
 //
-//     partial class Tintptr : IPointer<nint>, INilPointer
+//     partial struct Tintptr : IPointer<nint>, INilPointer
 //     {
 //         private ж<nint> m_value;
 //         public static implicit operator Tintptr(ж<nint> value) => new Tintptr(value);

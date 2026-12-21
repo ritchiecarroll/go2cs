@@ -65,7 +65,7 @@ func TestSliceWideningWriteRefusedThroughTheCommandLine(t *testing.T) {
 		t.Errorf("the human-readable refusal line is missing\nstderr:\n%s", stderr)
 	}
 
-	requireStderrLine(t, stderr, dir, "repro.go", "(19,10): error GO2CS2006: reverse(...) receives all as []N; reverse may write it: an element is assigned at repro.go:13")
+	requireStderrLine(t, stderr, dir, "repro.go", "(19,10): error GO2CS2006: reverse(...) receives all as []N; reverse may write it or keep it past the call: an element is assigned at repro.go:13")
 }
 
 // TestSliceWideningReadOnlyCalleeStillConverts: the same program with a callee that only ranges over the slice
@@ -84,6 +84,97 @@ func TestSliceWideningReadOnlyCalleeStillConverts(t *testing.T) {
 		t.Fatalf("a read-only callee must convert, got %v\nstderr:\n%s", err, stderr)
 	} else if strings.Contains(stderr, "GO2CS2006") {
 		t.Fatalf("a read-only callee was refused\nstderr:\n%s", stderr)
+	}
+}
+
+// sliceWideningFuncValueRepro is the repro's reverse used as a FUNC VALUE (nonSelfConstraintProxyFuncValue.go): the
+// value converts to a lambda that widens its argument exactly as a call does, so every call through it hands reverse
+// a copy, and the refusal names the value as it names a call.
+const sliceWideningFuncValueRepro = `package main
+
+import "fmt"
+
+type Named interface{ Name() string }
+
+type item struct{ n string }
+
+func (i *item) Name() string { return i.n }
+
+func reverse[N Named](ns []N) {
+	for i, j := 0, len(ns)-1; i < j; i, j = i+1, j-1 {
+		ns[i], ns[j] = ns[j], ns[i]
+	}
+}
+
+func main() {
+	all := []*item{{"a"}, {"b"}, {"c"}}
+	f := reverse[*item]
+	f(all)
+	for _, x := range all {
+		fmt.Print(x.Name())
+	}
+	fmt.Println()
+}
+`
+
+// TestSliceWideningFuncValueWriteRefused: a func value of a callee that writes its widened slice is refused by name, at
+// the value, and the run exits non-zero. Before the func-value wrapper it emitted reverse<ж<item>> (CS0311) with no
+// diagnostic.
+func TestSliceWideningFuncValueWriteRefused(t *testing.T) {
+	dir := t.TempDir()
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod":   "module example/repro\n\ngo 1.24\n",
+		"repro.go": sliceWideningFuncValueRepro,
+	})
+
+	stderr, err := runConverterOnFixture(t, dir, "CGO_ENABLED=0")
+
+	if err == nil {
+		t.Fatalf("reverse writes the widened slice; a func value of it must be refused with a non-zero exit\nstderr:\n%s", stderr)
+	}
+
+	requireStderrLine(t, stderr, dir, "repro.go", "(19,7): error GO2CS2006: reverse used as a func value receives its ns argument as []N at every call through it; reverse may write it or keep it past the call: an element is assigned at repro.go:13")
+}
+
+// TestSliceWideningFuncValueReadOnlyConverts: the same func value of a read-only callee converts, and is the lambda.
+func TestSliceWideningFuncValueReadOnlyConverts(t *testing.T) {
+	dir := t.TempDir()
+
+	readOnly := strings.Replace(sliceWideningFuncValueRepro, "ns[i], ns[j] = ns[j], ns[i]", "_, _ = ns[i].Name(), ns[j].Name()", 1)
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod":   "module example/repro\n\ngo 1.24\n",
+		"repro.go": readOnly,
+	})
+
+	treeSrc, err := filepath.Abs("..")
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	out := t.TempDir()
+	var stderr bytes.Buffer
+	cmd := exec.Command(driverBinary(t), "-go2cspath", treeSrc, dir, out)
+	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=", "CGO_ENABLED=0")
+	cmd.Stdout, cmd.Stderr = &bytes.Buffer{}, &stderr
+
+	if err := cmd.Run(); err != nil {
+		t.Fatalf("a func value of a read-only callee must convert, got %v\nstderr:\n%s", err, stderr.String())
+	} else if strings.Contains(stderr.String(), "GO2CS2006") {
+		t.Fatalf("a func value of a read-only callee was refused\nstderr:\n%s", stderr.String())
+	}
+
+	emitted, err := os.ReadFile(filepath.Join(out, "repro.cs"))
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// One delegate per instantiation (golib GoFuncValue), named as Go names the function: a value's identity is Go's.
+	if want := `var f = global::go.golib.GoFuncValue.Of<Action<slice<ж<item>>>>("example/repro.reverse[*example/repro.item]", [GoWrapper("reverse[...]")] (slice<ж<item>> ᴛ0) => reverse<Named>(builtin.widen<ж<item>, Named>(ᴛ0, elemᴛ0 => new itemжNamed(elemᴛ0))));`; !bytes.Contains(emitted, []byte(want)) {
+		t.Errorf("the func value is not the shared widening lambda; want %q in\n%s", want, emitted)
 	}
 }
 
@@ -179,6 +270,112 @@ func sortedBy[N Named](ns []N, less func(a, b N) bool) {
 }
 func boxWrite[N Named](ns []N, x N) { ns[0] = x }
 
+func kept[N Named](ns []N) func() string      { return func() string { return ns[0].Name() } }
+func keptSpread[N Named](ns ...N) func() string { return func() string { return ns[0].Name() } }
+func spawns[N Named](ns []N)                   { go func() { _ = ns[0].Name() }() }
+func spawnsCall[N Named](ns []N)               { go walk(ns) }
+func invokedRead[N Named](ns []N)              { func() { _ = ns[0].Name() }() }
+func deferredRead[N Named](ns []N)             { defer func() { _ = ns[0].Name() }() }
+func names[N Named](ns ...N) {
+	for _, n := range ns {
+		_ = n.Name()
+	}
+}
+
+type visitor interface{ Visit() }
+
+func callbackRead[N Named](ns []N, f func()) string { f(); return ns[0].Name() }
+func callbackLoop[N Named](ns []N, v visitor) {
+	for range ns {
+		v.Visit()
+	}
+}
+func callbackAfter[N Named](ns []N, f func()) { _ = ns[0].Name(); f() }
+func callbackLoopRead[N Named](ns []N, v visitor) {
+	for _, x := range ns {
+		v.Visit()
+		_ = x.Name()
+	}
+}
+
+type opts struct{ F func() }
+type concrete struct{}
+
+func (concrete) Do() {}
+
+var hook = func() {}
+
+func helper() {}
+
+func localFunc[N Named](ns []N, f func()) string      { g := f; g(); return ns[0].Name() }
+func methodValue[N Named](ns []N, v visitor) string   { g := v.Visit; g(); return ns[0].Name() }
+func parenCall[N Named](ns []N, f func()) string      { (f)(); return ns[0].Name() }
+func fieldCall[N Named](ns []N, o opts) string        { o.F(); return ns[0].Name() }
+func ptrFieldCall[N Named](ns []N, o *opts) string    { o.F(); return ns[0].Name() }
+func mapFunc[N Named](ns []N, m map[string]func()) string { m["k"](); return ns[0].Name() }
+func assertMethod[N Named](ns []N, v any) string      { v.(visitor).Visit(); return ns[0].Name() }
+func methodExpr[N Named](ns []N, v visitor) string    { visitor.Visit(v); return ns[0].Name() }
+func packageFunc[N Named](ns []N) string              { hook(); return ns[0].Name() }
+func deferredCallback[N Named](ns []N, f func()) string { defer f(); return ns[0].Name() }
+func spawnedCallback[N Named](ns []N, f func()) string  { go f(); return ns[0].Name() }
+func typeParamFunc[N Named, F ~func()](ns []N, f F) string { f(); return ns[0].Name() }
+func rangeFuncs[N Named](ns []N, fs []func()) string {
+	for _, f := range fs {
+		f()
+	}
+	return ns[0].Name()
+}
+func unusedClosure[N Named](ns []N, f func()) string { h := func() { f() }; _ = h; return ns[0].Name() }
+func concreteMethod[N Named](ns []N, c concrete) string { c.Do(); return ns[0].Name() }
+func declaredFunc[N Named](ns []N) string { helper(); return ns[0].Name() }
+func argumentRead[N Named](ns []N, f func(string)) { f(ns[0].Name()) }
+func elemMethodExpr[N Named](ns []N) {
+	f := N.Name
+	for _, x := range ns {
+		_ = f(x)
+	}
+}
+func elemMethodValue[N Named](ns []N, one N) string { g := one.Name; _ = g(); return ns[0].Name() }
+func elemMethodMixed[N Named](ns []N, other func(N) string) {
+	f := N.Name
+	if other != nil {
+		f = other
+	}
+	for _, x := range ns {
+		_ = f(x)
+	}
+}
+func elemMethodParam[N Named](ns []N, f func(N) string) {
+	f = N.Name
+	for _, x := range ns {
+		_ = f(x)
+	}
+}
+func sortCallback[N Named](ns []N, less func(a, b N) bool) {
+	out := make([]int, len(ns))
+	sort.Slice(out, func(i, j int) bool { return less(ns[i], ns[j]) && ns[i].Name() != "" })
+}
+type wrap struct{ visitor }
+
+func promoted[N Named](ns []N, w wrap) string     { w.Visit(); return ns[0].Name() }
+func promotedPtr[N Named](ns []N, w *wrap) string { w.Visit(); return ns[0].Name() }
+func elemMethodRange[N Named](ns []N, fs []func() string) {
+	f := ns[0].Name
+	for _, f = range fs {
+		_ = f()
+	}
+	_ = ns[1].Name()
+}
+func takeAddr[N Named](p *func(N) string) { _ = p }
+func elemMethodAddr[N Named](ns []N) {
+	f := N.Name
+	takeAddr(&f)
+	for _, x := range ns {
+		_ = f(x)
+	}
+}
+func elementTyped[N Named](first N, rest []N) string { return first.Name() + rest[0].Name() }
+
 func sites(all, other []*item, one *item) {
 	walk(all) // shape:walk
 	reverse(all) // shape:reverse
@@ -210,6 +407,47 @@ func sites(all, other []*item, one *item) {
 	_ = keptReslice(all) // shape:keptReslice
 	sortedBy(all, func(a, b *item) bool { return a.n < b.n }) // shape:sortedBy
 	boxWrite(all, one) // shape:boxWrite
+	_ = kept(all) // shape:kept
+	_ = keptSpread(all...) // shape:keptSpread
+	spawns(all) // shape:spawns
+	spawnsCall(all) // shape:spawnsCall
+	invokedRead(all) // shape:invokedRead
+	deferredRead(all) // shape:deferredRead
+	defer walk(all) // shape:deferred
+	go walk(all) // shape:spawned
+	defer names(all...) // shape:deferredSpread
+	defer func() { walk(all) }() // shape:deferredClosure
+	_ = callbackRead(all, func() {}) // shape:callbackRead
+	callbackLoop(all, nil) // shape:callbackLoop
+	callbackAfter(all, func() {}) // shape:callbackAfter
+	callbackLoopRead(all, nil) // shape:callbackLoopRead
+	_ = localFunc(all, nil) // shape:localFunc
+	_ = methodValue(all, nil) // shape:methodValue
+	_ = parenCall(all, nil) // shape:parenCall
+	_ = fieldCall(all, opts{}) // shape:fieldCall
+	_ = ptrFieldCall(all, nil) // shape:ptrFieldCall
+	_ = mapFunc(all, nil) // shape:mapFunc
+	_ = assertMethod(all, nil) // shape:assertMethod
+	_ = methodExpr(all, nil) // shape:methodExpr
+	_ = packageFunc(all) // shape:packageFunc
+	_ = deferredCallback(all, nil) // shape:deferredCallback
+	_ = spawnedCallback(all, nil) // shape:spawnedCallback
+	_ = typeParamFunc(all, func() {}) // shape:typeParamFunc
+	_ = rangeFuncs(all, nil) // shape:rangeFuncs
+	_ = unusedClosure(all, nil) // shape:unusedClosure
+	_ = concreteMethod(all, concrete{}) // shape:concreteMethod
+	_ = declaredFunc(all) // shape:declaredFunc
+	argumentRead(all, nil) // shape:argumentRead
+	sortCallback(all, func(a, b *item) bool { return a.n < b.n }) // shape:sortCallback
+	_ = promoted(all, wrap{}) // shape:promoted
+	_ = promotedPtr(all, nil) // shape:promotedPtr
+	elemMethodRange(all, nil) // shape:elemMethodRange
+	elemMethodExpr(all) // shape:elemMethodExpr
+	_ = elemMethodValue(all, one) // shape:elemMethodValue
+	elemMethodMixed(all, nil) // shape:elemMethodMixed
+	elemMethodParam(all, nil) // shape:elemMethodParam
+	elemMethodAddr(all) // shape:elemMethodAddr
+	_ = elementTyped(one, all) // shape:elementTyped
 }
 `
 
@@ -246,6 +484,47 @@ var sliceWideningShapes = []struct{ shape, arg, write string }{
 	{"sent", "all", "it is used where a read is not proven at fx.go:"},
 	{"keptReslice", "all", "it is resliced and the reslice kept at fx.go:"},
 	{"sortedBy", "all", "an element is assigned at fx.go:"},
+	{"kept", "all", "it is captured by a closure at fx.go:"},
+	{"keptSpread", "all", "it is captured by a closure at fx.go:"},
+	{"spawns", "all", "it is used in a go statement at fx.go:"},
+	{"spawnsCall", "all", "it is used in a go statement at fx.go:"},
+	{"invokedRead", "all", ""},
+	{"deferredRead", "all", ""},
+	{"deferred", "all", "in a defer statement: the widened copy is made when the statement runs"},
+	{"spawned", "all", "in a go statement: the widened copy is made when the statement runs"},
+	{"deferredSpread", "all", "in a defer statement: the widened copy is made when the statement runs"},
+	{"deferredClosure", "all", ""},
+	{"callbackRead", "all", "it calls f at fx.go:"},
+	{"callbackLoop", "all", ""},
+	{"callbackAfter", "all", ""},
+	{"callbackLoopRead", "all", "it calls v.Visit at fx.go:"},
+	{"localFunc", "all", "it calls g at fx.go:"},
+	{"methodValue", "all", "it calls g at fx.go:"},
+	{"parenCall", "all", "it calls (f) at fx.go:"},
+	{"fieldCall", "all", "it calls o.F at fx.go:"},
+	{"ptrFieldCall", "all", "it calls o.F at fx.go:"},
+	{"mapFunc", "all", `it calls m["k"] at fx.go:`},
+	{"assertMethod", "all", "it calls v.(visitor).Visit at fx.go:"},
+	{"methodExpr", "all", "it calls visitor.Visit at fx.go:"},
+	{"packageFunc", "all", "it calls hook at fx.go:"},
+	{"deferredCallback", "all", "it defers a call to f at fx.go:"},
+	{"spawnedCallback", "all", "it starts f in a go statement at fx.go:"},
+	{"typeParamFunc", "all", "it calls f at fx.go:"},
+	{"rangeFuncs", "all", "it calls f at fx.go:"},
+	{"unusedClosure", "all", ""},
+	{"concreteMethod", "all", ""},
+	{"declaredFunc", "all", ""},
+	{"argumentRead", "all", ""},
+	{"sortCallback", "all", "it is captured by a closure at fx.go:"},
+	{"promoted", "all", "it calls w.Visit at fx.go:"},
+	{"promotedPtr", "all", "it calls w.Visit at fx.go:"},
+	{"elemMethodRange", "all", "it calls f at fx.go:"},
+	{"elemMethodExpr", "all", ""},
+	{"elemMethodValue", "all", ""},
+	{"elemMethodMixed", "all", "it calls f at fx.go:"},
+	{"elemMethodParam", "all", "it calls f at fx.go:"},
+	{"elemMethodAddr", "all", "it calls f at fx.go:"},
+	{"elementTyped", "all", ""},
 }
 
 // sliceWideningUnexamined is each site the gate must NOT examine: the call copies nothing there (class B's elided
@@ -319,8 +598,9 @@ func TestSliceWideningVerdictPerShape(t *testing.T) {
 }
 
 // The trigger-agreement fixture: read-only callees only, so the package converts, reached through every call form
-// the converter treats differently (a local and a foreign callee, an explicit instantiation, a defer, a go statement,
-// a closure).
+// the converter treats differently (a local and a foreign callee, an explicit instantiation, a deferred closure, a go
+// statement's closure, a closure). A call a defer or go statement runs directly is refused (its copy is made when the
+// statement runs and read later), so those forms reach the widening through a closure, which widens when it runs.
 var sliceWideningAgreementFixture = map[string]string{
 	"go.mod": "module example/agree\n\ngo 1.24\n",
 	"a/a.go": `package a
@@ -353,8 +633,8 @@ func calls(all []*item) {
 	_ = walk(all)
 	a.Walk(all)
 	_ = walk[*item](all)
-	defer a.Walk(all)
-	go a.Walk(all)
+	defer func() { a.Walk(all) }()
+	go func() { a.Walk(all) }()
 	func() { _ = walk(all) }()
 }
 `,

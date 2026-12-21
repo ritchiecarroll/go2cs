@@ -103,14 +103,14 @@ public static partial class strings_package
     internal partial struct asciiSet {}
     internal partial struct byteReplacer {}
     [GoValueClone("replacements")] internal partial struct byteStringReplacer {}
-    [GoValueClone("mapping")] internal partial struct genericReplacer {}
+    [GoBoxViews] [GoValueClone("mapping")] internal partial struct genericReplacer {}
     internal partial struct singleStringReplacer {}
     [GoValueClone("badCharSkip")] internal partial struct stringFinder {}
     internal partial struct stringWriter {}
     internal partial struct trieNode {}
     public partial struct Builder {}
     public partial struct Reader {}
-    public partial struct Replacer {}
+    [GoBoxViews] public partial struct Replacer {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

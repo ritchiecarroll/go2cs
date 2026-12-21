@@ -18,12 +18,14 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 namespace go2cs.Tests;
 
 /// <summary>
-/// A named pointer type (<c>type P *pair</c>) is a generated pointer CLASS, and its zero value is a C# null
-/// (<c>P np = default;</c>). Every OUTBOUND conversion the generator writes for it must read that null as Go's nil
-/// pointer: to the box (<c>(ж&lt;pair&gt;)np</c>), to <c>uintptr</c> and to <c>void*</c>. Each defers to the box's
-/// own operator, which already answers a null box (0 and null), so the wrapper reads its box with <c>?.</c>. With
-/// <c>value.m_value</c> the conversion faulted where Go's <c>uintptr(unsafe.Pointer(np))</c> is 0 and
-/// <c>unsafe.Pointer(np) == nil</c> is true. Compiled with the real golib and the generated part, then RUN.
+/// A named pointer type (<c>type P *pair</c>) is a generated pointer STRUCT over its box (option A, 2026-12-16), and its
+/// zero value holds a null box (<c>P np = default;</c>). Every OUTBOUND conversion the generator writes for it must read
+/// that null box as Go's nil pointer: to the box (<c>(ж&lt;pair&gt;)np</c>), to <c>uintptr</c> and to <c>void*</c>. Each
+/// defers to the box's own operator, which already answers a null box (0 and null), so the wrapper hands over its box as
+/// it is. (While the wrapper was a CLASS its zero value was itself null, and the operators read the box with <c>?.</c>:
+/// with <c>value.m_value</c> they faulted where Go's <c>uintptr(unsafe.Pointer(np))</c> is 0 and <c>unsafe.Pointer(np) ==
+/// nil</c> is true. A struct cannot be null, so that fault has no route.) Compiled with the real golib and the generated
+/// part, then RUN.
 /// The behavioral row DefinedNamedPointer carries the same lines through the converter.
 /// </summary>
 [TestClass]
@@ -42,7 +44,7 @@ public class NamedPointerNilOperatorTests
                 public nint A;
             }
 
-            public partial class P /*ж<pair>*/;
+            public partial struct P /*ж<pair>*/;
 
             public static unsafe string Probe()
             {
@@ -109,9 +111,10 @@ public class NamedPointerNilOperatorTests
         // Go: var np P; uintptr(unsafe.Pointer(np)) is 0, unsafe.Pointer(np) == nil and (*pair)(np) == nil are true.
         Assert.AreEqual("0 True True", probe.Invoke(null, null)!.ToString());
 
-        // The generated operators themselves, each reading its box with `?.`.
-        StringAssert.Contains(generated, "public static unsafe implicit operator uintptr(P value) => (uintptr)value?.m_value;");
-        StringAssert.Contains(generated, "public static unsafe implicit operator void*(P value) => (void*)value?.m_value;");
-        StringAssert.Contains(generated, "public static implicit operator ж<pair>(P value) => value?.m_value;");
+        // The generated operators themselves, each handing over its box as it is.
+        StringAssert.Contains(generated, "public static unsafe implicit operator uintptr(P value) => (uintptr)value.m_value;");
+        StringAssert.Contains(generated, "public static unsafe implicit operator void*(P value) => (void*)value.m_value;");
+        StringAssert.Contains(generated, "public static implicit operator ж<pair>(P value) => value.m_value;");
+        Assert.IsFalse(generated.Contains("?.m_value"), "a struct wrapper is never null, so nothing reads its box with `?.`");
     }
 }

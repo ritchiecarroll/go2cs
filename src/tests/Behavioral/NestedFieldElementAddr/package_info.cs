@@ -71,10 +71,10 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoValueClone("entries")] internal partial struct cacheT {}
-    [GoValueClone("wbBuf")] internal partial struct pstate {}
+    [GoBoxViews] [GoValueClone("entries")] internal partial struct cacheT {}
+    [GoBoxViews] [GoValueClone("wbBuf")] internal partial struct pstate {}
     internal partial struct store {}
-    [GoValueClone("buf")] internal partial struct wbBuf {}
+    [GoBoxViews] [GoValueClone("buf")] internal partial struct wbBuf {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

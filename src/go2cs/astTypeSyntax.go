@@ -95,6 +95,27 @@ func firstAnonymousTypeLiteral(expr ast.Expr, match func(ast.Expr) bool) ast.Exp
 	return nil
 }
 
+// allAnonymousTypeLiterals is firstAnonymousTypeLiteral's every-match twin, in the same depth-first order: it returns
+// each node the predicate accepts and does not descend into one it returned, whose interior belongs to that node's own
+// visit. A lifting caller that can name several types per declaration (liftDefinedTypeComponent) uses it.
+func allAnonymousTypeLiterals(expr ast.Expr, match func(ast.Expr) bool) []ast.Expr {
+	if expr == nil {
+		return nil
+	}
+
+	if match(expr) {
+		return []ast.Expr{expr}
+	}
+
+	var found []ast.Expr
+
+	for _, operand := range composedTypeOperands(expr) {
+		found = append(found, allAnonymousTypeLiterals(operand, match)...)
+	}
+
+	return found
+}
+
 func (v *Visitor) getUnderlyingType(expr ast.Expr) types.Type {
 	typ := v.info.TypeOf(expr)
 	if typ == nil {

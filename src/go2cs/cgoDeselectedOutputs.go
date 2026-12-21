@@ -128,7 +128,7 @@ func cgoDeselectedOutputs(packageOutputPath, target string, cgoOffFiles, cgoOnFi
 			continue
 		}
 
-		stem := strings.TrimSuffix(base, ".go")
+		stem := goFileOutputStem(base)
 
 		for _, folder := range folders {
 			path := filepath.Join(folder, stem+".cs")
@@ -173,7 +173,7 @@ func cgoDeselectedOutputs(packageOutputPath, target string, cgoOffFiles, cgoOnFi
 	}
 
 	for _, path := range stale {
-		source := strings.TrimSuffix(filepath.Base(path), ".cs") + ".go"
+		source := goSourceFileName(path)
 
 		if dryRun {
 			fmt.Printf("cgo: would remove %s: go2cs's emission of %s, which the cgo-on load deselects (-cgo-removals-dry-run)\n", path, source)

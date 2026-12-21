@@ -29,7 +29,7 @@ internal static void elems(slice<array<nint>> _Δp0, map<@string, array<nint>> _
 internal static void varArr(params variadic<array<nint>> ʗp) { }
 internal static void mapKey(map<array<nint>, bool> _) { }
 
-internal static void show(@string name, reflect.Type t) {
+internal static partial void show(@string name, reflect.Type t) {
     fmt.Println(name + ":", t.String());
 }
 

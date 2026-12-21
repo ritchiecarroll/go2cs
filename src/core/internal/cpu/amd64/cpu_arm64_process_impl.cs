@@ -122,3 +122,7 @@ partial class cpu_package
         }.slice();
     }
 }
+
+// This file takes field views of ARM64ᴛ1 on the amd64 flavours, whose emission does not, so their stamp is this
+// file's (the converter stamps the types its emission views: the arm64 flavours' package_info does).
+partial class cpu_package { [GoBoxViews] partial struct ARM64ᴛ1 {} }

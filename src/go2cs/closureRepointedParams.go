@@ -168,6 +168,13 @@ func (v *Visitor) boxNameReadsThroughBox(boxName string) bool {
 	return false
 }
 
+// isPlainPointerType reports whether t is a pointer type: a receiver's classification, since a receiver is never an
+// erased type parameter.
+func isPlainPointerType(t types.Type) bool {
+	_, isPointer := types.Unalias(t).(*types.Pointer)
+	return isPointer
+}
+
 // addressTakenPointerParams returns the pointer parameters (and the pointer receiver) of funcDecl whose OWN address
 // the body takes, `&p` anywhere, a func literal included. Go's `&p` is the address of the parameter variable that
 // holds the pointer, so a write through it re-points p: `q := &p; *q = other`. The usual pointer-parameter form has
@@ -176,7 +183,12 @@ func (v *Visitor) boxNameReadsThroughBox(boxName string) bool {
 // a parameter is declared as a pointer-typed LOCAL instead, boxed at entry like a heap-boxed value parameter (`ref
 // var p = ref heap(pʗp, out var Ꮡp)`), so `&p` is the box `Ꮡp` and every other use renders as it would for a
 // local pointer whose address is taken. An address that is only converted to unsafe.Pointer or printed does not count.
-func addressTakenPointerParams(funcDecl *ast.FuncDecl, info *types.Info) map[types.Object]bool {
+//
+// isPointer classifies a parameter's type: the declaration's own classification (paramPointerType) counts an ERASED
+// type parameter (`p P` under `[P *cell]`, declared `ж<cell> Ꮡp`), whose `&p` is the same address of the variable.
+// Classified by its Go type alone it was missed, so both forms were declared, the deref alias and the entry box, and
+// p was declared twice (CS0128).
+func addressTakenPointerParams(funcDecl *ast.FuncDecl, info *types.Info, isPointer func(types.Type) bool) map[types.Object]bool {
 	if funcDecl == nil || funcDecl.Body == nil || info == nil {
 		return nil
 	}
@@ -194,10 +206,8 @@ func addressTakenPointerParams(funcDecl *ast.FuncDecl, info *types.Info) map[typ
 					continue
 				}
 
-				if obj := info.Defs[name]; obj != nil {
-					if _, isPtr := types.Unalias(obj.Type()).(*types.Pointer); isPtr {
-						candidates[obj] = true
-					}
+				if obj := info.Defs[name]; obj != nil && isPointer(obj.Type()) {
+					candidates[obj] = true
 				}
 			}
 		}
@@ -277,7 +287,10 @@ func (v *Visitor) pointerParamIsBoxedLocal(obj types.Object) bool {
 
 	if v.addressTakenPointerParamsDecl != v.currentFuncDecl {
 		v.addressTakenPointerParamsDecl = v.currentFuncDecl
-		v.addressTakenPointerParamsSet = addressTakenPointerParams(v.currentFuncDecl, v.info)
+		v.addressTakenPointerParamsSet = addressTakenPointerParams(v.currentFuncDecl, v.info, func(t types.Type) bool {
+			_, isPointer := v.paramPointerType(t)
+			return isPointer
+		})
 	}
 
 	return v.addressTakenPointerParamsSet[obj]

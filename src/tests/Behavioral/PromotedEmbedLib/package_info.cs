@@ -73,7 +73,7 @@ public static partial class PromotedEmbedLib_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct common {}
+    [GoBoxViews] internal partial struct common {}
     public partial struct Counter {}
     public partial struct Reading {}
     // </TypeAccessibility>

@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using spl = global::go.go.namedunsafeptr.spl_package;
 using @unsafe = unsafe_package;
+using bytes = bytes_package;
 
 partial class main_package {
 
@@ -19,6 +20,11 @@ internal static void importedArm() {
     (m, k) = (default, default);
     churn();
     fmt.Println("imported retained", spl.ReadKept(0), spl.ReadKept(1), m == nil, k == nil);
+
+    var (fp, fr) = (spl.NewP(5), spl.NewR("abc"));
+    spl.Ptr sp = new spl.Ptr(@unsafe.Pointer.FromPinnedBox<spl.secret>(fp));
+    spl.Ptr sr = new spl.Ptr(@unsafe.Pointer.FromPinnedBox<bytes.Buffer>(fr));
+    fmt.Println("imported foreign", spl.GetP((spl.P)@unsafe.Pointer.To<spl.secret>(sp)), spl.LenR((spl.R)@unsafe.Pointer.To<bytes.Buffer>(sr)));
 }
 
 } // end main_package

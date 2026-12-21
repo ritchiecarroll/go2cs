@@ -34,6 +34,13 @@ public static class Common
     // AllowMultiple, so a partial TYPE carries it from exactly one generator; elsewhere it marks members.
     public const string NonUserCodeAttribute = "global::System.Diagnostics.DebuggerNonUserCode";
 
+    // An interface member a struct implements by FORWARDING to its own Go method (or to a promoted one) is a frame Go
+    // does not have: Go reaches the method through the itab's wrapper, which its tracebacks and runtime.Callers elide.
+    // StackTraceHidden is the mark golib's frame walk already skips (runtime's isGoSourceFrame), so a runtime.Caller on
+    // the far side counts Go's frames: logr's LogSink.Info implemented by a VALUE receiver named this forwarder one frame
+    // too low (behavioral CallerViaInterface; P4's class A seat, COORD ruling 2026-12-15).
+    public const string ForwarderAttributes = NonUserCodeAttribute + ", global::System.Diagnostics.StackTraceHidden";
+
     // Generated PLUMBING: names converted code needs and a C# consumer never writes (docs/PublicSurface.md, tier 2), kept
     // out of IntelliSense. On a plumbing type, or on a generated member no Go declaration names (a canonical delegate
     // field, a named pointer's DerefOrNull); never on a Go-declared member or a contract member such as a box overload

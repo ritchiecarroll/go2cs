@@ -33,6 +33,7 @@ Advanced options: testing:
   -test-filter <regex>        With -tests: a regular expression both sides run, as go test -run
   -test-config <config>       With -tests: build and run the test host as Release (default) or Debug
   -test-tiered                With -test-config Release: turn the CLR's tiered JIT back on
+  -test-optimize <list>       With -tests: build the listed packages' test hosts optimized
   -test-build-maxcpu <n>      With -tests: cap the test host's dotnet publish at n MSBuild nodes
   -test-publish-binlog        With -tests: keep an MSBuild binary log of a failed test-host publish
   -test-oracle-vet-off        With -tests: run go test with -vet=off

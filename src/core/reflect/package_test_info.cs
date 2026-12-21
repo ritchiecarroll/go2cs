@@ -197,18 +197,6 @@ public static partial class reflect_test_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoLocalName("V")] internal partial class BenchmarkMap_V {}
-    [GoLocalName("T")] internal partial class TestArrayOfGC_T {}
-    [GoLocalName("T")] internal partial class TestChanOfGC_T {}
-    [GoLocalName("BigP")] internal partial class TestExported_BigP {}
-    [GoLocalName("P2")] internal partial class TestExported_P2 {}
-    [GoLocalName("p")] internal partial class TestExported_p {}
-    [GoLocalName("p3")] internal partial class TestExported_p3 {}
-    [GoLocalName("T")] internal partial class TestMapOfGCKeys_T {}
-    [GoLocalName("T")] internal partial class TestMapOfGCValues_T {}
-    [GoLocalName("T")] internal partial class TestPtrToGC_T {}
-    [GoLocalName("T")] internal partial class TestSliceOfGC_T {}
-    [GoLocalName("T")] internal partial class TestStructOfGC_T {}
     internal partial interface BenchmarkSetZero_type_Interface {}
     [GoLocalName("T1")] internal partial interface TestCallPanic_T1 {}
     [GoLocalName("t0")] internal partial interface TestCallPanic_t0 {}
@@ -231,6 +219,7 @@ public static partial class reflect_test_package
     [GoLocalName("Int512")] [GoValueClone("a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10", "a11", "a12", "a13", "a14", "a15", "a16")] internal partial struct BenchmarkIsZero_Int512 {}
     [GoValueClone("ArrayComparable", "ArrayIncomparable", "StructIncomparable", "ArrayInt_4", "ArrayInt_1024", "ArrayInt_1024_NoZero", "ArrayStruct4Int_1024", "ArrayChanInt_1024", "StructInt_512")] internal partial struct BenchmarkIsZero_s {}
     [GoLocalName("S")] internal partial struct BenchmarkMap_S {}
+    [GoLocalName("V")] internal partial struct BenchmarkMap_V {}
     internal partial struct BenchmarkMap_tests {}
     [GoLocalName("T")] internal partial struct BenchmarkPtrTo_T {}
     [GoValueClone("Array")] internal partial struct BenchmarkSetZero_type {}
@@ -248,6 +237,7 @@ public static partial class reflect_test_package
     internal partial struct TestAppend_i {}
     [GoLocalName("T")] internal partial struct TestArrayOfDirectIface_T {}
     [GoLocalName("T")] internal partial struct TestArrayOfDirectIface_Tᴛ1 {}
+    [GoLocalName("T")] internal partial struct TestArrayOfGC_T {}
     [GoLocalName("T")] internal partial struct TestArrayOf_T {}
     [GoLocalName("Tfloat")] internal partial struct TestArrayOf_Tfloat {}
     [GoLocalName("Tint")] internal partial struct TestArrayOf_Tint {}
@@ -286,12 +276,17 @@ public static partial class reflect_test_package
     internal partial struct TestCanSetField_tests {}
     [GoLocalName("T")] internal partial struct TestChanOfDir_T {}
     [GoLocalName("T1")] internal partial struct TestChanOfDir_T1 {}
+    [GoLocalName("T")] internal partial struct TestChanOfGC_T {}
     [GoLocalName("T")] internal partial struct TestChanOf_T {}
     [GoLocalName("T1")] internal partial struct TestChanOf_T1 {}
     internal partial struct TestClear_tests {}
     [GoLocalName("myFloat32")] internal partial struct TestConvertNaNs_myFloat32 {}
+    [GoLocalName("BigP")] internal partial struct TestExported_BigP {}
     [GoLocalName("P")] internal partial struct TestExported_P {}
+    [GoLocalName("P2")] internal partial struct TestExported_P2 {}
     [GoLocalName("exportTest")] internal partial struct TestExported_exportTest {}
+    [GoLocalName("p")] internal partial struct TestExported_p {}
+    [GoLocalName("p3")] internal partial struct TestExported_p3 {}
     [GoLocalName("ΦExported")] internal partial struct TestExported_ΦExported {}
     [GoLocalName("φUnexported")] internal partial struct TestExported_φUnexported {}
     [GoLocalName("A")] internal partial struct TestFieldByIndexErr_A {}
@@ -351,11 +346,14 @@ public static partial class reflect_test_package
     [GoLocalName("T")] internal partial struct TestMakeFuncValidReturnAssignments_T {}
     internal partial struct TestMakeFuncValidReturnAssignments_i {}
     [GoLocalName("KV")] internal partial struct TestMapOfGCBigKey_KV {}
+    [GoLocalName("T")] internal partial struct TestMapOfGCKeys_T {}
+    [GoLocalName("T")] internal partial struct TestMapOfGCValues_T {}
     [GoLocalName("K")] internal partial struct TestMapOf_K {}
     [GoLocalName("V")] internal partial struct TestMapOf_V {}
     [GoLocalName("S")] internal partial struct TestMap_S {}
     internal partial struct TestMethodPkgPath_tests {}
     internal partial struct TestMethodValue_type {}
+    [GoLocalName("T")] internal partial struct TestPtrToGC_T {}
     internal partial struct TestPtrToMethods_y {}
     [GoLocalName("B")] internal partial struct TestSetBytes_B {}
     internal partial struct TestSetIter_i {}
@@ -363,6 +361,7 @@ public static partial class reflect_test_package
     [GoLocalName("T2")] internal partial struct TestSetPanic_T2 {}
     [GoLocalName("t0")] internal partial struct TestSetPanic_t0 {}
     [GoLocalName("t1")] internal partial struct TestSetPanic_t1 {}
+    [GoLocalName("T")] internal partial struct TestSliceOfGC_T {}
     [GoLocalName("T")] internal partial struct TestSliceOf_T {}
     [GoLocalName("T1")] internal partial struct TestSliceOf_T1 {}
     [GoLocalName("T")] internal partial struct TestSmallZero_T {}
@@ -375,6 +374,7 @@ public static partial class reflect_test_package
     internal partial struct TestStructOfExportRules_tests {}
     [GoLocalName("ΦType")] internal partial struct TestStructOfExportRules_ΦType {}
     [GoLocalName("φType")] internal partial struct TestStructOfExportRules_φType {}
+    [GoLocalName("T")] internal partial struct TestStructOfGC_T {}
     internal partial struct TestStructOfGenericAlg_tests {}
     [GoLocalName("test")] internal partial struct TestStructOfTooLarge_test {}
     internal partial struct TestStructOfWithInterface_tests {}
@@ -460,11 +460,6 @@ public static partial class reflect_test_package
     internal partial struct typeᴛ32_x {}
     internal partial struct typeᴛ34_x {}
     internal partial struct unexp {}
-    public partial class IntPtr {}
-    public partial class IntPtr1 {}
-    public partial class Loop {}
-    public partial class MyBytesArrayPtr {}
-    public partial class MyBytesArrayPtr0 {}
     [GoLocalName("Loopy")] public partial interface Loopyᴅ {}
     public partial interface Tinter {}
     public partial interface Δtypeᴛ35 {}
@@ -489,13 +484,18 @@ public static partial class reflect_test_package
     public partial struct IntChan {}
     public partial struct IntChanRecv {}
     public partial struct IntChanSend {}
+    public partial struct IntPtr {}
+    public partial struct IntPtr1 {}
     public partial struct KeepMethodLive {}
+    public partial struct Loop {}
     public partial struct M {}
     public partial struct MagicLastTypeNameForTestingRegisterABI {}
     public partial struct MyByte {}
     public partial struct MyBytes {}
     public partial struct MyBytesArray {}
     public partial struct MyBytesArray0 {}
+    public partial struct MyBytesArrayPtr {}
+    public partial struct MyBytesArrayPtr0 {}
     public partial struct MyRunes {}
     public partial struct MyString {}
     public partial struct MyStruct {}

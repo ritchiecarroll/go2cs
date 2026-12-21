@@ -51,7 +51,7 @@ partial struct BuilderWrapper {
     /*embed*/ public ж<strings_package.Builder> Builder;
 }
 
-public static slice<@string> Probe() {
+public static partial slice<@string> Probe() {
     var w = new ExitErrorWrapper(Ꮡ(new osexec.ExitError()));
     ExitError e = w;
     ExitCoder v = new ValueWrapper();

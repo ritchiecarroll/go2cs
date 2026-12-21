@@ -22,7 +22,7 @@ partial struct outer {
     internal rec @in;
 }
 
-partial class recp /*ж<rec>*/;
+partial struct recp /*ж<rec>*/;
 
 internal static partial ж<rec> same(ж<rec> p) { return p.nilcheck(); }
 

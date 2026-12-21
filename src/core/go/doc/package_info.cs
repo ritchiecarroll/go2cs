@@ -128,14 +128,14 @@ public static partial class doc_package
     // <TypeAccessibility>
     internal partial struct embeddedSet {}
     internal partial struct methodSet {}
-    internal partial struct namedType {}
-    internal partial struct reader {}
+    [GoBoxViews] internal partial struct namedType {}
+    [GoBoxViews] internal partial struct reader {}
     public partial struct Example {}
-    public partial struct Func {}
+    [GoBoxViews] public partial struct Func {}
     public partial struct Mode {}
     public partial struct Note {}
-    public partial struct Package {}
-    public partial struct Type {}
+    [GoBoxViews] public partial struct Package {}
+    [GoBoxViews] public partial struct Type {}
     public partial struct Value {}
     // </TypeAccessibility>
 

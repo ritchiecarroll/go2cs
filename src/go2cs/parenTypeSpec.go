@@ -21,7 +21,7 @@ import (
 // a declaration dispatches on the right-hand side's syntax, and none took a ParenExpr: the declaration was the base's
 // type text alone, `(lib.ID<nint>)`, an orphan expression at class scope (CS8124), and no wrapper was declared.
 // A tree a test variant shares with its production package is rewritten once; the rewrite is idempotent.
-func normalizeParenTypeSpecsInLoad(loaded []*packages.Package) []*packages.Package {
+func normalizeParenTypeSpecsInLoad(loaded []*packages.Package) {
 	packages.Visit(loaded, nil, func(pkg *packages.Package) {
 		for _, file := range pkg.Syntax {
 			ast.Inspect(file, func(node ast.Node) bool {
@@ -35,6 +35,4 @@ func normalizeParenTypeSpecsInLoad(loaded []*packages.Package) []*packages.Packa
 			})
 		}
 	})
-
-	return loaded
 }

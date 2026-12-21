@@ -101,7 +101,7 @@ internal static ж<nint> fPtr(ж<nint> Ꮡa) {
     return Ꮡb;
 }
 
-public partial class TestPtrAlias /*ж<nint>*/;
+public partial struct TestPtrAlias /*ж<nint>*/;
 
 internal static TestPtrAlias fPtrAlias(TestPtrAlias a) { return a; }
 

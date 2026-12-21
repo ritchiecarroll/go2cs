@@ -44,7 +44,7 @@ partial struct Ptr<T> {
     internal nint n;
 }
 
-public static T Get<T>(this ref Ptr<T> p) {
+public static partial T Get<T>(this ref Ptr<T> p) {
     p.n++;
     return p.Getter.Get();
 }
@@ -61,7 +61,7 @@ internal partial interface main_g /*dyn*/ {
     @string Get();
 }
 
-internal static void main() {
+internal static partial void main() {
     main_p p = new Stackжmain_p(Ꮡ(new Stack<nint>()));
     p.Push(3);
     p.Push(4);

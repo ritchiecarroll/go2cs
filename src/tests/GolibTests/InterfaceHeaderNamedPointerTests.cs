@@ -35,47 +35,72 @@ public class InterfaceHeaderNamedPointerTests
     // A stand-in for the go2cs-gen named-pointer wrapper, the same shape NamedPointerAssignabilityTests reproduces: a
     // [GoType("ж<...>")] class with a private `m_value` box, a constructor over the box and a NilType constructor.
     [GoType("ж<Pair>")]
-    private sealed class pairPtr : IPointer<Pair>, INilPointer
+    private struct pairPtr : IPointer<Pair>, ICorePointer<pairPtr, Pair>, INilPointer, System.IEquatable<pairPtr>
     {
         private readonly ж<Pair> m_value;
-
         public pairPtr(ж<Pair> value) => m_value = value;
-
         public pairPtr(NilType _) => m_value = default!;
-
-        internal static pairPtr NilInstance { get; } = new(nil);
-
-        internal ж<Pair> Box => m_value;
-
-        public ref Pair Value => ref m_value.Value;
-
+        internal static pairPtr NilInstance => default;
+        public bool Equals(pairPtr other) => m_value == other.m_value;
+        public override bool Equals(object? obj) => obj is pairPtr other && m_value == other.m_value;
+        public override int GetHashCode() => m_value?.GetHashCode() ?? 0;
+        public static bool operator ==(pairPtr left, pairPtr right) => left.m_value == right.m_value;
+        public static bool operator !=(pairPtr left, pairPtr right) => !(left == right);
+        public static bool operator ==(pairPtr value, NilType _) => value.m_value is null || value.m_value.IsNilPointer;
+        public static bool operator !=(pairPtr value, NilType _) => !(value == nil);
+        public static implicit operator pairPtr(ж<Pair> value) => new(value);
+        public static implicit operator ж<Pair>(pairPtr value) => value.m_value;
+        public ref Pair Value => ref (m_value ?? global::go.ж<Pair>.NilBox).Value;
+        public ref Pair ValueSlot => ref m_value.ValueSlot;
         public bool IsNull => m_value is null || m_value.IsNull;
-
         public bool IsNilPointer => m_value is null || m_value.IsNilPointer;
-
+        nuint INilPointer.PointerOrderToken => (m_value ?? global::go.ж<Pair>.NilBox).PointerOrderToken;
+        object INilPointer.ReferentObject => (m_value ?? global::go.ж<Pair>.NilBox).ReferentObject;
+        nuint INilPointer.StableAddress() => ((INilPointer)(m_value ?? global::go.ж<Pair>.NilBox)).StableAddress();
+        object? INilPointer.PinnableStorage => (m_value ?? global::go.ж<Pair>.NilBox).PinnableStorage;
+        bool INilPointer.IsPinnedAt(nuint address) => (m_value ?? global::go.ж<Pair>.NilBox).IsPinnedAt(address);
+        bool INilPointer.IsOrderTokenAt(nuint number) => (m_value ?? global::go.ж<Pair>.NilBox).IsOrderTokenAt(number);
+        object? IGoReflectPointer.ReadReflectSlot() => ((IGoReflectPointer)(m_value ?? global::go.ж<Pair>.NilBox)).ReadReflectSlot();
+        void IGoReflectPointer.WriteReflectSlot(object? value) => ((IGoReflectPointer)(m_value ?? global::go.ж<Pair>.NilBox)).WriteReflectSlot(value);
         static Pair IPointer<Pair>.operator ~(IPointer<Pair> value) => value.Value;
+        ж<Pair> ICorePointer<pairPtr, Pair>.Box => m_value;
+        static pairPtr ICorePointer<pairPtr, Pair>.FromBox(ж<Pair> box) => new(box);
+        internal ж<Pair> Box => m_value;
     }
 
     // A named-pointer wrapper that hands out no box: no `m_value` field, so the wrapper unwrap finds nothing. No go2cs-gen
     // wrapper has this shape; it stands for a hand-written type the header must refuse rather than read as nil.
     [GoType("ж<Pair>")]
-    private sealed class boxlessPairPtr : IPointer<Pair>, INilPointer
+    private struct boxlessPairPtr : IPointer<Pair>, ICorePointer<boxlessPairPtr, Pair>, INilPointer, System.IEquatable<boxlessPairPtr>
     {
         private readonly ж<Pair> m_box;
-
         public boxlessPairPtr(ж<Pair> value) => m_box = value;
-
         public boxlessPairPtr(NilType _) => m_box = default!;
-
-        internal static boxlessPairPtr NilInstance { get; } = new(nil);
-
-        public ref Pair Value => ref m_box.Value;
-
+        internal static boxlessPairPtr NilInstance => default;
+        public bool Equals(boxlessPairPtr other) => m_box == other.m_box;
+        public override bool Equals(object? obj) => obj is boxlessPairPtr other && m_box == other.m_box;
+        public override int GetHashCode() => m_box?.GetHashCode() ?? 0;
+        public static bool operator ==(boxlessPairPtr left, boxlessPairPtr right) => left.m_box == right.m_box;
+        public static bool operator !=(boxlessPairPtr left, boxlessPairPtr right) => !(left == right);
+        public static bool operator ==(boxlessPairPtr value, NilType _) => value.m_box is null || value.m_box.IsNilPointer;
+        public static bool operator !=(boxlessPairPtr value, NilType _) => !(value == nil);
+        public static implicit operator boxlessPairPtr(ж<Pair> value) => new(value);
+        public static implicit operator ж<Pair>(boxlessPairPtr value) => value.m_box;
+        public ref Pair Value => ref (m_box ?? global::go.ж<Pair>.NilBox).Value;
+        public ref Pair ValueSlot => ref m_box.ValueSlot;
         public bool IsNull => m_box is null || m_box.IsNull;
-
         public bool IsNilPointer => m_box is null || m_box.IsNilPointer;
-
+        nuint INilPointer.PointerOrderToken => (m_box ?? global::go.ж<Pair>.NilBox).PointerOrderToken;
+        object INilPointer.ReferentObject => (m_box ?? global::go.ж<Pair>.NilBox).ReferentObject;
+        nuint INilPointer.StableAddress() => ((INilPointer)(m_box ?? global::go.ж<Pair>.NilBox)).StableAddress();
+        object? INilPointer.PinnableStorage => (m_box ?? global::go.ж<Pair>.NilBox).PinnableStorage;
+        bool INilPointer.IsPinnedAt(nuint address) => (m_box ?? global::go.ж<Pair>.NilBox).IsPinnedAt(address);
+        bool INilPointer.IsOrderTokenAt(nuint number) => (m_box ?? global::go.ж<Pair>.NilBox).IsOrderTokenAt(number);
+        object? IGoReflectPointer.ReadReflectSlot() => ((IGoReflectPointer)(m_box ?? global::go.ж<Pair>.NilBox)).ReadReflectSlot();
+        void IGoReflectPointer.WriteReflectSlot(object? value) => ((IGoReflectPointer)(m_box ?? global::go.ж<Pair>.NilBox)).WriteReflectSlot(value);
         static Pair IPointer<Pair>.operator ~(IPointer<Pair> value) => value.Value;
+        ж<Pair> ICorePointer<boxlessPairPtr, Pair>.Box => m_box;
+        static boxlessPairPtr ICorePointer<boxlessPairPtr, Pair>.FromBox(ж<Pair> box) => new(box);
     }
 
     private static Eface Header(object? value)

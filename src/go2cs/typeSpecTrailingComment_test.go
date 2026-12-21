@@ -95,7 +95,7 @@ func main() {
 	for _, c := range []struct{ decl, comment string }{
 		{"partial struct sortedHint", "// hint for pdqsort when choosing the pivot"},
 		{"partial struct depSet", "// set of true bools"},
-		{"partial class byteptr", "// used when the value is a string"},
+		{"partial struct byteptr", "// used when the value is a string"},
 		{"partial struct signals", "// delivered in order"},
 		{"partial struct int64Val", "// Int values representable as an int64"},
 		{"partial struct intVal", "// Int values not representable as an int64"},

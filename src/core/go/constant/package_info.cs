@@ -94,7 +94,7 @@ public static partial class constant_package
     internal partial struct int64Val {}
     internal partial struct intVal {}
     internal partial struct ratVal {}
-    internal partial struct stringVal {}
+    [GoBoxViews] internal partial struct stringVal {}
     internal partial struct unknownVal {}
     public partial interface Value {}
     public partial struct Kind {}

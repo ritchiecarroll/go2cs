@@ -65,12 +65,12 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial class intPtr {}
     internal partial struct byteArray {}
     internal partial struct counter {}
     internal partial struct empty {}
     internal partial struct inner {}
     internal partial struct intChan {}
+    internal partial struct intPtr {}
     internal partial struct intSET {}
     internal partial struct layout {}
     internal partial struct outer {}

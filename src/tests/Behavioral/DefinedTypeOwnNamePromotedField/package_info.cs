@@ -70,11 +70,11 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct @file {}
-    internal partial struct Δunion {}
-    public partial struct Lbl {}
+    [GoBoxViews] internal partial struct @file {}
+    [GoBoxViews] internal partial struct Δunion {}
+    [GoBoxViews] public partial struct Lbl {}
     public partial struct Mark {}
-    public partial struct N {}
+    [GoBoxViews] public partial struct N {}
     public partial struct S3 {}
     public partial struct S5 {}
     public partial struct S6 {}
@@ -84,7 +84,7 @@ public static partial class main_package
     public partial struct T5 {}
     public partial struct T6 {}
     public partial struct T7 {}
-    public partial struct Tag {}
+    [GoBoxViews] public partial struct Tag {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

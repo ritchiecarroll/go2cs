@@ -141,8 +141,12 @@ internal static class GoArrayElement<T>
 [Serializable]
 [System.Diagnostics.DebuggerDisplay("len = {Length}")]
 [System.Diagnostics.DebuggerTypeProxy(typeof(array<>.DebugView))]
-public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>, IEquatable<IArray>, IGoZeroShaped, IGoEquatable, IGoValueAssign<array<T>>
+public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>, IEquatable<IArray>, IGoZeroShaped, IGoEquatable, IGoValueAssign<array<T>>, IUnsizedArray
 {
+    // A default array (no constructor ran) has no backing at all, where every array the conversion builds has one,
+    // even an empty [0]T. Reflection reads that as "no length was recorded" rather than as length 0.
+    bool IUnsizedArray.IsUnsized => m_array is null;
+
     // The debugger's view (DebuggerTypeProxy): the array's elements. Built only when a debugger expands one.
     internal sealed class DebugView(array<T> value)
     {

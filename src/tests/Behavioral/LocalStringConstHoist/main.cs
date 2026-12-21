@@ -124,7 +124,7 @@ internal static void init() {
     initValue = fromInit;
 }
 
-internal static void main() {
+internal static partial void main() {
     fmt.Println(greeting);
     fmt.Println(atoi(""), atoi("42"));
     fmt.Println(named());

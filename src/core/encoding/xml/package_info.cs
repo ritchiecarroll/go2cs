@@ -117,16 +117,16 @@ public static partial class xml_package
     [GoLocalName("Token")] public partial interface Tokenᴅ {}
     public partial interface Unmarshaler {}
     public partial interface UnmarshalerAttr {}
-    public partial struct Attr {}
+    [GoBoxViews] public partial struct Attr {}
     public partial struct CharData {}
     public partial struct Comment {}
     [GoMemberRecord("nextToken", GoMemberFact.Descriptor, typeof(Tokenᴅ))] public partial struct Decoder {}
     public partial struct Directive {}
-    public partial struct Encoder {}
-    public partial struct EndElement {}
+    [GoBoxViews] public partial struct Encoder {}
+    [GoBoxViews] public partial struct EndElement {}
     public partial struct Name {}
     public partial struct ProcInst {}
-    public partial struct StartElement {}
+    [GoBoxViews] public partial struct StartElement {}
     public partial struct SyntaxError {}
     public partial struct TagPathError {}
     public partial struct UnmarshalError {}

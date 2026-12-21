@@ -88,7 +88,7 @@ public static partial class scanner_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct Error {}
+    [GoBoxViews] public partial struct Error {}
     public partial struct ErrorList {}
     public partial struct Mode {}
     public partial struct Scanner {}

@@ -86,7 +86,7 @@ public static partial class buildcfg_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct ExperimentFlags {}
+    [GoBoxViews] public partial struct ExperimentFlags {}
     public partial struct Goarm64Features {}
     public partial struct GoarmFeatures {}
     public partial struct gowasmFeatures {}

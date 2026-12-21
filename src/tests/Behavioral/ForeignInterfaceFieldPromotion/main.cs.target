@@ -23,7 +23,7 @@ partial struct R {
     /*embed*/ public ForeignInterfaceFieldPromotion.lib_package.Sentinel Sentinel;
 }
 
-internal static void main() {
+internal static partial void main() {
     var s = new S(I: lib.New("s"), label: "own");
     fmt.Println(lib.CallM(s), s.I.Name(), s.label);
 

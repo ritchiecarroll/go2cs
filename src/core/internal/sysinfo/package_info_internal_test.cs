@@ -52,7 +52,5 @@ public static partial class sysinfo_internal_test_package
     // item of the project guarantees.
 
     // <ImportInitializers>
-    [GoInit] internal static void initᴛᴛimportꓸinternalꓸsysinfo() => builtin.initPackage(typeof(go.@internal.sysinfo_package));
-    [GoInit] internal static void initᴛᴛimportꓸtesting() => builtin.initPackage(typeof(testing_package));
     // </ImportInitializers>
 }

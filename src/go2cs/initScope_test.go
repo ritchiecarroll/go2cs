@@ -383,7 +383,9 @@ func TestInitScopeDropsTheBlockWhenNoNameCollides(t *testing.T) {
 // refuse each other only by `ok` fold together, and a fold frees a sibling refused only by the `ok` it gave up.
 func TestInitScopeFoldsAHeadIfRefusedOnlyForOk(t *testing.T) {
 	assertInitScopeBodies(t, map[string]string{
-		"foldAssert": `internal static nint foldAssert(any x) {
+		// partial: the body calls an interface method (a.M), so the module closure keeps its frame
+		// (callerInliningAnalysis.go, THE DYNAMIC-CALL FORWARDER), as do elseIfAssert and refuseFoldValueCollides.
+		"foldAssert": `internal static partial nint foldAssert(any x) {
     if (x._<A>(out var a)) {
         return a.M();
     }
@@ -438,7 +440,7 @@ func TestInitScopeFoldsAHeadIfRefusedOnlyForOk(t *testing.T) {
 // else block.
 func TestInitScopeFoldsAnElseIfsOwnInit(t *testing.T) {
 	assertInitScopeBodies(t, map[string]string{
-		"elseIfAssert": `internal static nint elseIfAssert(any x) {
+		"elseIfAssert": `internal static partial nint elseIfAssert(any x) {
     if (x == nil) {
         return 0;
     } else if (x._<A>(out var m)) {
@@ -578,7 +580,7 @@ func TestInitScopeKeepsTheBlockForEachRefusal(t *testing.T) {
     }
     return default;
 }`,
-		"refuseFoldValueCollides": `internal static nint refuseFoldValueCollides(any x) {
+		"refuseFoldValueCollides": `internal static partial nint refuseFoldValueCollides(any x) {
     {
         var (a, ok) = x._<A>(ᐧ); if (ok) {
             return a.M();

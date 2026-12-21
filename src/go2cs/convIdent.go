@@ -82,6 +82,17 @@ func (v *Visitor) convIdent(ident *ast.Ident, context IdentContext) string {
 		}
 	}
 
+	// An ERASED type parameter written as a type (`slotOf[P, T]{p: p}`, `identity[P](p)`) renders as its pointer
+	// type, `ж<T>`: the parameter is gone from the emitted generic parameter list, so its bare name binds nothing
+	// (CS0246). The type-driven renderers already erase it (getAliasQualifiedTypeName); this is the AST twin.
+	if typeName, ok := v.info.Uses[ident].(*types.TypeName); ok {
+		if typeParam, ok := typeName.Type().(*types.TypeParam); ok {
+			if pointer, erased := v.typeParamErased(typeParam); erased {
+				return v.getCSharpTypeName(pointer)
+			}
+		}
+	}
+
 	// The Go literal `nil` (see identIsUniverseNil): pointer context renders golib's `nil`, value
 	// context the typeless `default`. A shadowing object is not the literal and falls through to
 	// normal identifier rendering, mirroring the `true`/`false` handling below.
@@ -463,6 +474,12 @@ func (v *Visitor) convIdent(ident *ast.Ident, context IdentContext) string {
 
 	if !context.suppressGenericTypeArgs && !context.isMethod && !context.isType {
 		if _, isFunc := v.info.Uses[ident].(*types.Func); isFunc {
+			// A type argument taking the non-self constraint proxy: the value is a lambda that makes the proxied call
+			// (nonSelfConstraintProxyFuncValue.go), as the method group converts to no delegate of Go's signature.
+			if wrapper, ok := v.constrainedFuncValueWrapper(ident, ident, name); ok {
+				return wrapper
+			}
+
 			if inst, ok := v.info.Instances[ident]; ok && inst.TypeArgs != nil && inst.TypeArgs.Len() > 0 {
 				// Erased (pointer-core) positions leave the emitted list (see renderedTypeArgs);
 				// a list that erases to empty falls through to the bare form.

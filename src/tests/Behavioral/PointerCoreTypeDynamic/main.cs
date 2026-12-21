@@ -24,7 +24,7 @@ internal static error Marshal(this ж<user> Ꮡu, ж<marsh.Encoder> Ꮡenc) {
     return default;
 }
 
-internal static void main() {
+internal static partial void main() {
     var users = slice<user>([new(name: "a"), new(name: "b"), new(name: "c")]);
 
     ref var enc = ref heap(new marsh.Encoder(), out var Ꮡenc);

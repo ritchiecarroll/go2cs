@@ -1098,3 +1098,7 @@ partial class syscall_package
         return default!;
     }
 }
+
+// This file takes field views of SockaddrInet4 and SockaddrInet6 and the emission does not, so their stamps are this
+// file's (the converter stamps the types its emission views).
+partial class syscall_package { [GoBoxViews] partial struct SockaddrInet4 {} [GoBoxViews] partial struct SockaddrInet6 {} }

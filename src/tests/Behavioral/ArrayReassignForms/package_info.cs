@@ -69,7 +69,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoValueClone("v")] public partial struct E {}
+    [GoBoxViews] [GoValueClone("v")] public partial struct E {}
     public partial struct N {}
     [GoValueClone("arr")] public partial struct S {}
     // </TypeAccessibility>

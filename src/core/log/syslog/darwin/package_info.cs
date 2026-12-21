@@ -86,7 +86,7 @@ public static partial class syslog_package
     internal partial interface serverConn {}
     internal partial struct netConn {}
     public partial struct Priority {}
-    public partial struct Writer {}
+    [GoBoxViews] public partial struct Writer {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

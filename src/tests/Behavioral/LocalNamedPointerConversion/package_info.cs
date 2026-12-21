@@ -69,14 +69,14 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoLocalName("sPtr")] internal partial class fromNil_sPtr {}
-    [GoLocalName("sPtr")] internal partial class inClosure_sPtr {}
-    internal partial class itemPtr {}
-    [GoLocalName("sPtr")] internal partial class topLevel_sPtr {}
     [GoLocalName("s")] internal partial struct fromNil_s {}
+    [GoLocalName("sPtr")] internal partial struct fromNil_sPtr {}
     [GoLocalName("s")] internal partial struct inClosure_s {}
+    [GoLocalName("sPtr")] internal partial struct inClosure_sPtr {}
     internal partial struct item {}
+    internal partial struct itemPtr {}
     [GoLocalName("s")] internal partial struct topLevel_s {}
+    [GoLocalName("sPtr")] internal partial struct topLevel_sPtr {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

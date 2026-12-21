@@ -159,7 +159,7 @@ public static partial class x509_package
     internal partial interface newDNSConstraints_R0 {}
     internal partial interface newEmailConstraints_R0 {}
     internal partial interface newIPNetConstraints_R0 {}
-    internal partial struct AppendCertsFromPEM_lazyCert {}
+    [GoBoxViews] internal partial struct AppendCertsFromPEM_lazyCert {}
     internal partial struct CreateCertificateRequest_attr {}
     internal partial struct authKeyId {}
     internal partial struct authorityInfoAccess {}
@@ -182,7 +182,7 @@ public static partial class x509_package
     [GoLocalName("pkcs10Attribute")] internal partial struct parseCSRExtensions_pkcs10Attribute {}
     internal partial struct parsedURI {}
     internal partial struct pkcs1PrivateKey {}
-    internal partial struct pkcs1PublicKey {}
+    [GoBoxViews] internal partial struct pkcs1PublicKey {}
     internal partial struct pkcs8 {}
     internal partial struct pkixPublicKey {}
     internal partial struct policyGraph {}
@@ -195,9 +195,9 @@ public static partial class x509_package
     internal partial struct signatureAlgorithmDetailsᴛ1 {}
     internal partial struct sum224 {}
     public partial struct CertPool {}
-    public partial struct Certificate {}
+    [GoBoxViews] public partial struct Certificate {}
     public partial struct CertificateInvalidError {}
-    public partial struct CertificateRequest {}
+    [GoBoxViews] public partial struct CertificateRequest {}
     public partial struct ConstraintViolationError {}
     public partial struct ExtKeyUsage {}
     public partial struct HostnameError {}
@@ -208,8 +208,8 @@ public static partial class x509_package
     public partial struct PEMCipher {}
     public partial struct PolicyMapping {}
     public partial struct PublicKeyAlgorithm {}
-    public partial struct RevocationList {}
-    public partial struct RevocationListEntry {}
+    [GoBoxViews] public partial struct RevocationList {}
+    [GoBoxViews] public partial struct RevocationListEntry {}
     public partial struct SignatureAlgorithm {}
     public partial struct SystemRootsError {}
     public partial struct UnhandledCriticalExtension {}

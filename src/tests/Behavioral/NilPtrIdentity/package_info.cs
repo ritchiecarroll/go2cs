@@ -65,9 +65,9 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial class nodePtr {}
     internal partial struct holder {}
     internal partial struct node {}
+    internal partial struct nodePtr {}
     // </TypeAccessibility>
 
     // Go initializes the packages of a program, then runs main. This program's packages initialize from

@@ -85,7 +85,7 @@ func TestGenericInterfaceRecordNamePositions(t *testing.T) {
 			ifaceName = "Swap<V, T>"
 		}
 
-		record, positions, ok := genericInterfaceRecordName(results.At(0).Type(), results.At(1).Type(), ifaceName)
+		record, positions, ok := genericInterfaceRecordName(results.At(0).Type(), results.At(1).Type(), ifaceName, nil, nil)
 
 		if record != c.record || !reflect.DeepEqual(positions, c.positions) || ok != c.ok {
 			t.Errorf("%s: got (%q, %v, %v), want (%q, %v, %v)", c.function, record, positions, ok, c.record, c.positions, c.ok)

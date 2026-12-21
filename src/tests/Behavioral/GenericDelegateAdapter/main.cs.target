@@ -14,7 +14,7 @@ partial struct Field {
 
 internal delegate Field anyFieldC<T>(@string _Δp0, T _Δp1);
 
-internal static Field Any⁔<T>(/*this*/ anyFieldC<T> f, @string key, any val) {
+internal static partial Field Any⁔<T>(/*this*/ anyFieldC<T> f, @string key, any val) {
     var (v, _) = val._<T>(ᐧ);
     return f(key, v);
 }
@@ -26,7 +26,7 @@ partial interface AnyField {
 public static Field Bool(@string key, bool v) { return new Field(key, fmt.Sprint(v)); }
 public static Field Int(@string key, nint v) { return new Field(key, fmt.Sprint(v)); }
 public static Field Strings(@string key, slice<@string> v) { return new Field(key, strings.Join(v, ",")); }
-public static Field Object(@string key, fnlib.Marshaler v) {
+public static partial Field Object(@string key, fnlib.Marshaler v) {
     if (v == nil) {
         return new Field(key, "<nil>");
     }
@@ -73,7 +73,7 @@ internal delegate Field ordFieldC<T>(@string _Δp0, T _Δp1)
     where T : /* cmp.Ordered */ IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 ;
 
-internal static Field Any⁔<T>(/*this*/ ordFieldC<T> f, @string key, any val)
+internal static partial Field Any⁔<T>(/*this*/ ordFieldC<T> f, @string key, any val)
     where T : /* cmp.Ordered */ IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 {
     var (v, _) = val._<T>(ᐧ);
@@ -90,7 +90,7 @@ internal delegate Field stringerFieldC<T>(@string _Δp0, T _Δp1)
     where T : stringer
 ;
 
-internal static Field Any⁔<T>(/*this*/ stringerFieldC<T> f, @string key, any val)
+internal static partial Field Any⁔<T>(/*this*/ stringerFieldC<T> f, @string key, any val)
     where T : stringer
 {
     var (v, ok) = val._<T>(ᐧ);
@@ -116,7 +116,7 @@ partial interface handler {
 
 internal delegate T counter<T>();
 
-internal static T Next<T>(this counter<T> c) { return c(); }
+internal static partial T Next<T>(this counter<T> c) { return c(); }
 
 internal partial interface main_next /*dyn*/ {
     nint Next();

@@ -260,43 +260,43 @@ public static partial class net_package
     internal partial struct byName {}
     internal partial struct byPref {}
     internal partial struct byPriorityWeight {}
-    internal partial struct byRFC6724Info {}
+    [GoBoxViews] internal partial struct byRFC6724Info {}
     internal partial struct canceledError {}
     internal partial struct conf {}
     internal partial struct conn {}
     [GoLocalName("dialResult")] internal partial struct dialParallel_dialResult {}
-    internal partial struct dnsConfig {}
+    [GoBoxViews] internal partial struct dnsConfig {}
     internal partial struct fileAddr {}
     [GoLocalName("result")] internal partial struct goLookupIPCNAMEOrder_result {}
     internal partial struct hostLookupOrder {}
-    internal partial struct hostsᴛ1 {}
+    [GoBoxViews] internal partial struct hostsᴛ1 {}
     internal partial struct ipAttr {}
-    internal partial struct ipStackCapabilities {}
-    internal partial struct ipv6ZoneCache {}
-    internal partial struct listenerBacklogCacheᴛ1 {}
+    [GoBoxViews] internal partial struct ipStackCapabilities {}
+    [GoBoxViews] internal partial struct ipv6ZoneCache {}
+    [GoBoxViews] internal partial struct listenerBacklogCacheᴛ1 {}
     internal partial struct mdnsTest {}
     internal partial struct mptcpStatusDial {}
     internal partial struct mptcpStatusListen {}
-    internal partial struct netFD {}
+    [GoBoxViews] internal partial struct netFD {}
     internal partial struct noReadFrom {}
     internal partial struct noWriteTo {}
     internal partial struct notFoundError {}
     internal partial struct nssConf {}
     internal partial struct nssCriterion {}
     internal partial struct nssSource {}
-    internal partial struct nsswitchConfig {}
+    [GoBoxViews] internal partial struct nsswitchConfig {}
     internal partial struct onlyValuesCtx {}
-    internal partial struct pipe {}
+    [GoBoxViews] internal partial struct pipe {}
     internal partial struct pipeAddr {}
     internal partial struct pipeDeadline {}
     internal partial struct policyTable {}
     internal partial struct policyTableEntry {}
-    internal partial struct probe_type {}
+    [GoBoxViews] internal partial struct probe_type {}
     internal partial struct rawConn {}
     internal partial struct rawListener {}
-    internal partial struct resolverConfig {}
-    internal partial struct sysDialer {}
-    internal partial struct sysListener {}
+    [GoBoxViews] internal partial struct resolverConfig {}
+    [GoBoxViews] internal partial struct sysDialer {}
+    [GoBoxViews] internal partial struct sysListener {}
     internal partial struct tcpConnWithoutReadFrom {}
     internal partial struct tcpConnWithoutWriteTo {}
     internal partial struct temporaryError {}
@@ -307,7 +307,7 @@ public static partial class net_package
     public partial interface Listener {}
     public partial interface PacketConn {}
     public partial struct AddrError {}
-    public partial struct Buffers {}
+    [GoBoxViews] public partial struct Buffers {}
     public partial struct DNSConfigError {}
     public partial struct DNSError {}
     public partial struct Dialer {}
@@ -315,7 +315,7 @@ public static partial class net_package
     public partial struct HardwareAddr {}
     public partial struct IP {}
     public partial struct IPAddr {}
-    public partial struct IPConn {}
+    [GoBoxViews] public partial struct IPConn {}
     public partial struct IPMask {}
     public partial struct IPNet {}
     public partial struct Interface {}
@@ -326,16 +326,16 @@ public static partial class net_package
     public partial struct NS {}
     public partial struct OpError {}
     public partial struct ParseError {}
-    public partial struct Resolver {}
+    [GoBoxViews] public partial struct Resolver {}
     public partial struct SRV {}
     public partial struct TCPAddr {}
-    public partial struct TCPConn {}
+    [GoBoxViews] public partial struct TCPConn {}
     public partial struct TCPListener {}
     public partial struct UDPAddr {}
-    public partial struct UDPConn {}
+    [GoBoxViews] public partial struct UDPConn {}
     public partial struct UnixAddr {}
-    public partial struct UnixConn {}
-    public partial struct UnixListener {}
+    [GoBoxViews] public partial struct UnixConn {}
+    [GoBoxViews] public partial struct UnixListener {}
     public partial struct UnknownNetworkError {}
     public partial struct scope {}
     // </TypeAccessibility>

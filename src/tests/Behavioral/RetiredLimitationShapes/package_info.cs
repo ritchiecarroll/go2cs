@@ -69,8 +69,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoValueClone("name")] internal partial struct dirent {}
-    [GoValueClone("dirent")] internal partial struct wrap {}
+    [GoBoxViews] [GoValueClone("name")] internal partial struct dirent {}
+    [GoBoxViews] [GoValueClone("dirent")] internal partial struct wrap {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

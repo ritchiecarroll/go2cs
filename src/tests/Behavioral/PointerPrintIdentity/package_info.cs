@@ -71,8 +71,8 @@ public static partial class main_package
 
     // <TypeAccessibility>
     [GoLocalName("count")] internal partial struct main_count {}
-    internal partial struct pair {}
-    internal partial struct plain {}
+    [GoBoxViews] internal partial struct pair {}
+    [GoBoxViews] internal partial struct plain {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

@@ -246,13 +246,14 @@ func main() {
 	}
 }
 
-// TestApproxConstraintOpenShapesPinned pins two shapes beside a type-term constraint. One still does not compile,
-// recorded in docs/KnownIssues.md under "A constraint with a method and a type term does not compile" (Still open
-// on the master branch): an alias of the constraint used as a constraint, which emits the alias over the generic
-// interface without its type argument. When a fix changes that emission this test fails: retire the line of the
-// Known issue with it. The other, a value of the type parameter converted to an interface its methods satisfy,
-// is cured by the type-parameter route (interfaceConversion.go, typeParamReachesInterface; H's
-// typeparam-iface-conv seat), and its arm pins the cured form, the run-time interface assert.
+// TestApproxConstraintOpenShapesPinned pins two shapes beside a type-term constraint, both cured. An alias of the
+// constraint used as a constraint (`type S2 = Stringer`, `[T S2]`) emitted `global using S2 = …Stringer;`, the generic
+// interface without its type argument, and `where T : S2`, which did not compile; a constraint now reads through the
+// alias to the interface it names (constraintDeclaredTarget), and the alias is a one-line comment, so its arms pin
+// the `// type S2 = Stringer` comment and the same clause the constraint's own name gets. The other, a value of the
+// type parameter converted to an interface its methods satisfy, is cured by the type-parameter route
+// (interfaceConversion.go, typeParamReachesInterface; H's typeparam-iface-conv seat), and its arm pins the cured
+// form, the run-time interface assert.
 func TestApproxConstraintOpenShapesPinned(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
@@ -311,16 +312,20 @@ func main() {
 		t.Fatalf("ConvertModule: %v", err)
 	}
 
-	main := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "approxopen", "main.cs"))
+	main := strings.ReplaceAll(readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "approxopen", "main.cs")), "\r\n", "\n")
 
 	for _, arm := range []struct{ name, want string }{
-		{"the alias names the generic interface without its type argument", "global using S2 = go.example.com.main_package.Stringer;"},
-		{"the alias is the type parameter's whole constraint", "where T : S2"},
+		{"the alias is a one-line comment", "// type S2 = Stringer\n"},
+		{"a constraint written through the alias is the interface it names", "internal static partial @string viaAlias<T>(T t)\n    where T : Stringer<T>, IByteSeq<T, byte>, new()\n"},
 		{"the interface conversion goes through the run-time interface assert", "fmt.Stringer s = ((any)(t).OrTypedNilOf())?._<fmt.Stringer>();"},
 	} {
 		if !strings.Contains(main, arm.want) {
-			t.Errorf("%s: missing %s (if a fix changed it, retire the matching Known issue line)", arm.name, arm.want)
+			t.Errorf("%s: missing %q", arm.name, arm.want)
 		}
+	}
+
+	if strings.Contains(main, "global using S2") || strings.Contains(main, "where T : S2") {
+		t.Errorf("the alias is still declared or named as a C# type")
 	}
 
 	if t.Failed() {

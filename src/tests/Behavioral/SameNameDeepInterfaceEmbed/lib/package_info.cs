@@ -85,7 +85,7 @@ public static partial class lib_package
     internal partial struct rawOpt {}
     public partial struct Conn {}
     public partial struct Extra {}
-    public partial struct PacketConn {}
+    [GoBoxViews] public partial struct PacketConn {}
     public partial struct Wrapper {}
     // </TypeAccessibility>
 

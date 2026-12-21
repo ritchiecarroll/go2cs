@@ -183,7 +183,18 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 				tuple, isTuple := v.info.TypeOf(valueSpec.Values[0]).(*types.Tuple)
 
 				if isTuple && tuple.Len() == len(valueSpec.Names) {
+					// A funnel call passing a pointer declares its keep-alive temp before the declaration, as a var of
+					// one name does (syscallKeepAliveDeclSink); the statement drain keeps it alive after.
+					keepAliveSink := &strings.Builder{}
+					savedKeepAliveSink := v.syscallKeepAliveDeclSink
+					v.syscallKeepAliveDeclSink = keepAliveSink
 					value := v.convExpr(ast.Unparen(valueSpec.Values[0]), contexts)
+					v.syscallKeepAliveDeclSink = savedKeepAliveSink
+					prelude := v.newline
+
+					if keepAliveSink.Len() > 0 {
+						prelude = strings.TrimRight(keepAliveSink.String(), " \t")
+					}
 
 					if valueSpec.Type == nil && !v.anyNameHasHeapBox(valueSpec.Names) {
 						names := make([]string, len(valueSpec.Names))
@@ -192,7 +203,7 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 							names[i] = getSanitizedIdentifier(v.getIdentName(ident))
 						}
 
-						v.outputBuilder.WriteString(v.newline)
+						v.outputBuilder.WriteString(prelude)
 						v.writeOutput("var (%s) = %s;", strings.Join(names, ", "), value)
 						return
 					}
@@ -207,7 +218,7 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 						}
 					}
 
-					v.outputBuilder.WriteString(v.newline)
+					v.outputBuilder.WriteString(prelude)
 					v.writeOutput("var (%s) = %s;", strings.Join(temps, ", "), value)
 
 					for i, ident := range valueSpec.Names {
@@ -457,6 +468,9 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 
 					// A type ARGUMENT of the declared type, `var seen Set[struct{…}]` (see liftDeclaredAnonStructTypeArgs).
 					v.liftDeclaredAnonStructTypeArgs(valueSpecType, csIDName)
+
+					// A struct inside a FUNC type of the declared type, `var f func(struct{…})` (see liftFuncTypeAnonStructs).
+					v.liftFuncTypeAnonStructs(valueSpecType, csIDName, nil)
 
 					// This name's own type object takes the spec's lifts (see aliasPerNameLifts).
 					if v.inFunction && valueSpecType != nil {
@@ -782,6 +796,7 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 						}
 
 						v.liftDeclaredAnonStructTypeArgs(valueSpec.Type, goIDName)
+						v.liftFuncTypeAnonStructs(valueSpec.Type, goIDName, nil)
 
 						if subInterfaceType, exprType := v.extractInterfaceType(valueSpec.Type); subInterfaceType != nil && !v.liftedTypeExists(subInterfaceType) {
 							v.visitInterfaceType(subInterfaceType, exprType, goIDName, valueSpec.Comment, true, nil)
@@ -828,6 +843,14 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 						// A func value reaching a slot of a different func type: a defined func type and its unnamed
 						// signature convert implicitly in Go (see funcValueForSlot).
 						valExpr = v.funcValueForSlot(def.Type(), valueSpec.Values[i], valExpr)
+
+						// A value of a parameter with one core pointer type declared as the unnamed `*T` (`var q *node =
+						// p`) is the box it holds (pointerIntoUnerasedPointerCore).
+						if _, isPointer := types.Unalias(def.Type()).(*types.Pointer); isPointer {
+							if converted, ok := v.pointerIntoUnerasedPointerCore(def.Type(), valueSpec.Values[i], valExpr); ok {
+								valExpr = converted
+							}
+						}
 
 						// A slice- or map-cored type parameter as a typed var's value (see coreTypeParamValue).
 						if materialized := v.coreTypeParamValue(def.Type(), v.info.TypeOf(valueSpec.Values[i]), valExpr); materialized != "" {

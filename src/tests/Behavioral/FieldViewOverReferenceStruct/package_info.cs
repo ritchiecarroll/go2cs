@@ -72,9 +72,9 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct pair {}
-    [GoValueClone("addr", "zero")] internal partial struct rawInet4 {}
-    [GoValueClone("addr", "raw")] internal partial struct sockInet4 {}
-    internal partial struct Δrecord {}
+    [GoBoxViews] [GoValueClone("addr", "zero")] internal partial struct rawInet4 {}
+    [GoBoxViews] [GoValueClone("addr", "raw")] internal partial struct sockInet4 {}
+    [GoBoxViews] internal partial struct Δrecord {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

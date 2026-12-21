@@ -87,8 +87,8 @@ public static partial class ed25519_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoValueClone("seed", "pub", "s", "prefix")] public partial struct PrivateKey {}
-    [GoValueClone("aBytes")] public partial struct PublicKey {}
+    [GoBoxViews] [GoValueClone("seed", "pub", "s", "prefix")] public partial struct PrivateKey {}
+    [GoBoxViews] [GoValueClone("aBytes")] public partial struct PublicKey {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

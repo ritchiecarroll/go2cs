@@ -99,7 +99,7 @@ internal static partial slice<nint> ret() {
         line());
 }
 
-internal static void main() {
+internal static partial void main() {
     show(false, "pkgSlice", pkgSlice);
     show(false, "pkgSum", pkgSum);
     show(false, "pkgStructs", pkgStructs);

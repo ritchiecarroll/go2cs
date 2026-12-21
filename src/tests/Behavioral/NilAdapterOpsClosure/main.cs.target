@@ -7,7 +7,7 @@ partial class main_package {
 
 public delegate void Greeter(@string name);
 
-public static void Greet(this Greeter g, @string name) {
+public static partial void Greet(this Greeter g, @string name) {
     g(name);
 }
 

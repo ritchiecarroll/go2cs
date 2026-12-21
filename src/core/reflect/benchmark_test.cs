@@ -554,7 +554,7 @@ private static readonly @string mapIndexˢᵇ = "MapIndex"u8;
 internal static ref readonly @string setMapIndexˢ => ref setMapIndexˢᵇ;
 private static readonly @string setMapIndexˢᵇ = "SetMapIndex"u8;
 
-internal partial class BenchmarkMap_V /*ж<nint>*/;
+internal partial struct BenchmarkMap_V /*ж<nint>*/;
 
 internal partial struct BenchmarkMap_S /*@string*/;
 

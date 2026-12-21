@@ -102,7 +102,7 @@ public static partial class cpu_package
     internal partial struct bigEndian {}
     internal partial struct littleEndian {}
     internal partial struct option {}
-    public partial struct ARM64ᴛ1 {}
+    [GoBoxViews] public partial struct ARM64ᴛ1 {}
     public partial struct ARMᴛ1 {}
     public partial struct CacheLinePad {}
     public partial struct Loong64ᴛ1 {}

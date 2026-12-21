@@ -16,7 +16,7 @@ internal static namer viaAny(any a) {
     return a._<namer>();
 }
 
-internal static void show(@string label, namer n) {
+internal static partial void show(@string label, namer n) {
     fmt.Println(label, n.Name());
     fmt.Printf("%T\n"u8, n);
     fmt.Printf("%v\n"u8, n);
@@ -59,7 +59,7 @@ internal static void reads(@string label, namer n) {
 
 }
 
-internal static void round(@string label, namer n) {
+internal static partial void round(@string label, namer n) {
     var v = reflect.ValueOf(n);
     var back = v.Interface();
     fmt.Println(label, back._<namer>().Name(), reflect.ValueOf(n) == reflect.ValueOf(n));

@@ -112,7 +112,7 @@ partial interface Bumper {
     nint BumpedRecv();
 }
 
-internal static void main() {
+internal static partial void main() {
     var p = clipParam(new Rect(0, 16));
     fmt.Println("param       :", p.Min, p.Max);
 

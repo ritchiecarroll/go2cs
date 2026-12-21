@@ -70,8 +70,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct Counter {}
-    public partial struct Flag {}
+    [GoBoxViews] public partial struct Counter {}
+    [GoBoxViews] public partial struct Flag {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

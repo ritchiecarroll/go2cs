@@ -38,7 +38,7 @@ public class NamedPointerValueSlotTests
             {
                 [GoType("map[nint, nint]")] partial struct M;
 
-                [GoType("ж<M>")] partial class P;
+                [GoType("ж<M>")] partial struct P;
             }
         }
         """;
@@ -85,8 +85,9 @@ public class NamedPointerValueSlotTests
 
     // TS row C18: a *T parameter the converter lowers to `ref T` takes `ref p.DerefOrNull()` at the call site, and a named
     // pointer argument is the wrapper, which the box's extension does not reach. The wrapper's own alias is an EXTENSION
-    // method of the package class, null-safe, because a named pointer's zero value is a null reference and Go's `f(p)`
-    // with a nil p panics inside f, at its first dereference, not at the call.
+    // method of the package class that answers through the box's own null-safe alias: a nil named pointer holds a null box
+    // (the wrapper is a struct, option A, 2026-12-16), and Go's `f(p)` with a nil p panics inside f, at its first
+    // dereference, not at the call.
     [TestMethod]
     public void ANamedPointerGetsANullSafeDerefAliasBesideIt()
     {
@@ -104,7 +105,7 @@ public class NamedPointerValueSlotTests
         Assert.AreEqual("demo_package", (alias.Parent as ClassDeclarationSyntax)?.Identifier.Text, "the alias must live in the package class, beside the wrapper");
 
         string body = alias.ExpressionBody?.Expression.ToString() ?? "";
-        StringAssert.Contains(body, "ʗp is null ? ref global::System.Runtime.CompilerServices.Unsafe.NullRef<M>()", "a null wrapper must bind a null ref");
-        StringAssert.Contains(body, "((ж<M>)ʗp).DerefOrNull()", "a wrapper must answer the box's own alias");
+        StringAssert.Contains(body, "((ж<M>)ʗp).DerefOrNull()", "a wrapper must answer the box's own alias, which binds a null ref for a null box");
+        Assert.IsFalse(body.Contains("ʗp is null"), "a struct wrapper is never null: only the box it holds can be");
     }
 }

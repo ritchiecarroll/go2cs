@@ -18,7 +18,7 @@ partial struct svc {
 
 internal static @string GetName(this ref svc s) { return "svc "u8 + s.name; }
 
-internal static void main() {
+internal static partial void main() {
     var pods = cache.NewTypedInformer<ж<pod>, cache.ObjectΔshapeDyn<ж<pod>>>(cache.NewInformer("pods"));
     pods.AddTyped(Ꮡ(new pod(name: "a")));
     pods.AddTyped(Ꮡ(new pod(name: "b")));

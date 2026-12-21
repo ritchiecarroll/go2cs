@@ -20,7 +20,7 @@ partial interface byName {
     (nint, error) FindByName(@string name);
 }
 
-internal static void main() {
+internal static partial void main() {
     var t = new lib.Table(Base: 10);
 
     var l = new local(resolver: new AnonIfaceIdentityLib_TableᴠOptions_Resolver(t));
