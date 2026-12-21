@@ -407,3 +407,13 @@
   <!-- convBinaryExpr.go castNamedUntypedStringConst casts a literal that renders as an @string,
        convBasicLit.go stringLiteralRendersAsGoString; behavioral row NamedStringConcat (rawliteral.go); COORD's
        order of 2026-12-21 18:30Z, item 4, from G's protobuf finding. -->
+- SEAT claude/i9-unsafe-slice-alias — **`unsafe.Slice` over an element read as another type of the same size
+  shares the array.** `unsafe.Slice((*int8)(unsafe.Pointer(&b[0])), len(b))` over a `[]byte`, and the same through
+  `unsafe.SliceData`, a struct read as another of one layout, `int64` read as `uint64` and an array's elements, made
+  a copy: writes through the result did not reach `b`, and writes to `b` were not seen through it. Each now shares
+  the array, as in Go. One shape that panicked by name now runs: a `[]Named` over a `[]string`, with
+  `type Named struct{ S string }`. A pair whose elements hold references in different layouts, and `**int` over a
+  `[]PT` with `type PT *int`, are still refused by name.
+  <!-- golib ReinterpretWindow (ж.ElemRefBox.cs), reached from unsafe.Slice after ElementWindow; GolibTests
+       UnsafeSliceReinterpretAliasTests, 9 cases, 7 red with the window neutered; PointerWordViewTests pins the PT
+       refusal. COORD's ruling 2026-12-20 ("alias, not refuse") and its NEWS order: a refusal became an alias. -->

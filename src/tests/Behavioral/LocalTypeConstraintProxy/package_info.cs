@@ -76,7 +76,7 @@ public static partial class main_package
     [GoLocalName("item")] internal partial struct first_item {}
     internal partial struct node<T> {}
     [GoLocalName("item")] internal partial struct second_item {}
-    [GoLocalName("ranked")] internal partial struct third_ranked {}
+    [GoBoxViews] [GoLocalName("ranked")] internal partial struct third_ranked {}
     public partial interface Lesser<T> {}
     public partial interface Namer {}
     // </TypeAccessibility>
