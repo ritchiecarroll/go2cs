@@ -26,6 +26,7 @@ func main() {
 	slotArms()
 	clearArms()
 	nestedMapArms()
+	handedOutArms()
 }
 
 func copyArms() {
@@ -263,4 +264,36 @@ func nestedMapArms() {
 	from[0] = 5
 	ms[1][0] = from
 	fmt.Println("one map element stored into another:", ms, from)
+}
+
+func twice[T any](t T) (T, T) {
+	return t, t
+}
+
+func boxed[T any](t T) (T, any) {
+	return t, any(t)
+}
+
+// A panic value, and each result of a repeated return, is a copy of its own.
+func handedOutArms() {
+	arr := [2]int{1, 2}
+	func() {
+		defer func() {
+			arr[0] = 9
+			fmt.Println("recovered, after a write to the array:", recover(), arr)
+		}()
+		panic(arr)
+	}()
+
+	a, b := twice([2]int{1, 2})
+	a[0] = 9
+	fmt.Println("one array returned twice:", a, b)
+
+	p, q := twice(pair{[2]int{1, 2}, 3})
+	q.a[1] = 9
+	fmt.Println("one struct returned twice:", p, q)
+
+	c, d := boxed([2]int{1, 2})
+	c[1] = 9
+	fmt.Println("returned and boxed:", c, d)
 }

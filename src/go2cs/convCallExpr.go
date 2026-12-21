@@ -3966,6 +3966,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			contexts := v.emptyInterfacePointerContexts(panicValueType, callExpr.Args[0], []ExprContext{context})
 			panicValue := v.boxPointerIntoEmptyInterface(panicValueType, callExpr.Args[0], v.convExpr(callExpr.Args[0], contexts))
 
+			// The panic value is a COPY, as any value boxed into an interface is: the recover may run after the
+			// array it was read from is written again.
+			panicValue = v.cloneValueCopy(nil, callExpr.Args[0], panicValue)
+
 			// ...and the UNTYPED-CONSTANT boundary is the same story one step on. `panic`'s
 			// parameter is `any`, so an untyped constant argument takes Go's DEFAULT type there —
 			// `panic(0xdead)` panics with an `int` — and every ordinary call site already applies
