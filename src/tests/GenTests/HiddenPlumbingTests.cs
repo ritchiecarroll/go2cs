@@ -50,7 +50,7 @@ public class HiddenPlumbingTests
                 internal slice<byte> data;
             }
 
-            [GoType("ж<Buffer>")] partial class BufferPtr;
+            [GoType("ж<Buffer>")] partial struct BufferPtr;
 
             internal static nint Val(this inner i) => i.n;
 
@@ -255,7 +255,7 @@ public class HiddenPlumbingTests
             "type go.hideᴛBufferᴛpkg",                                           // promoted-method host
             "type go.hide_package.Buffer.Field‿Tokens",                          // field-token holder
             "member go.hide_package.Countᶠ",                                     // canonical delegate field
-            "member go.hide_package.DerefOrNull(go.hide_package.BufferPtr?)"     // named pointer's DerefOrNull
+            "member go.hide_package.DerefOrNull(go.hide_package.BufferPtr)"     // named pointer's DerefOrNull
         ];
 
         foreach (string kind in expected)

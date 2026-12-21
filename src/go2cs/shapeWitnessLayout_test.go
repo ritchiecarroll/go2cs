@@ -152,7 +152,7 @@ func TestGenericInterfaceRecordNameWitnessCarrier(t *testing.T) {
 		signature := fn.Type().(*types.Signature)
 		target := identityRecordFixtureTarget(t, pkg.TypesInfo, fn)
 
-		got, _, _ := genericInterfaceRecordName(target, signature.Results().At(0).Type(), row.iface)
+		got, _, _ := genericInterfaceRecordName(target, signature.Results().At(0).Type(), row.iface, nil, nil)
 
 		if got != row.want {
 			t.Errorf("genericInterfaceRecordName(%s) = %q, want %q", row.fn, got, row.want)

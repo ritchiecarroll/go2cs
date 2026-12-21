@@ -21,7 +21,7 @@ partial struct pathError {
     public error Err;
 }
 
-internal static @string Error(this pathError e) { return e.Op + " "u8 + e.Path + ": "u8 + e.Err.Error(); }
+internal static partial @string Error(this pathError e) { return e.Op + " "u8 + e.Path + ": "u8 + e.Err.Error(); }
 
 partial struct pair<K, V> {
     public K Key;
@@ -34,7 +34,7 @@ partial struct node {
 
 internal delegate nint thunk();
 
-internal static nint Len(this thunk f) {
+internal static partial nint Len(this thunk f) {
     if (f == nil) {
         return -1;
     }

@@ -154,7 +154,7 @@ public class FieldAccessGeneratorTests
     private static string Header(string fieldType, string name, string type) =>
         $"public {fieldType} {name} {{ {Getter} get => ʗp.field({type}.Ꮡ{name}); {Getter} set {{ ʗp.field({type}.Ꮡ{name}) = value; ʗp.OnHeaderStore(); }} }}";
 
-    // TS row C18: a named pointer type, `type PP *point`, is go2cs-gen's wrapper class over the box, declared by the
+    // TS row C18: a named pointer type, `type PP *point`, is go2cs-gen's wrapper struct over the box, declared by the
     // converter with its definition as a comment. The converter records the WRAPPER for a field selected through it.
     private const string NamedPointer = """
         namespace go;
@@ -164,7 +164,7 @@ public class FieldAccessGeneratorTests
         {
             public partial struct point { public long x, y; public int NilInstance; }
 
-            partial class PP /*ж<point>*/;
+            partial struct PP /*ж<point>*/;
         }
         """;
 
@@ -204,7 +204,7 @@ public class FieldAccessGeneratorTests
                     public static ref ushort ᏑFamily(ref Sockaddr instance) => ref instance.Family;
                 }
 
-                public partial class SockaddrPtr : IPointer<Sockaddr> { }
+                public partial struct SockaddrPtr : IPointer<Sockaddr> { }
             }
             """;
 

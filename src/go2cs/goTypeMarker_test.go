@@ -137,7 +137,7 @@ func main() {
 		"partial struct Point {",
 		"partial interface Shape {",
 		"partial struct Duration /*num:int64*/;",
-		"partial class IntPtr /*ж<nint>*/;",
+		"partial struct IntPtr /*ж<nint>*/;",
 		"partial struct Names /*[]@string*/;",
 		"partial struct Block /*[4]byte*/;",
 		"partial struct Index /*map[@string, nint]*/;",

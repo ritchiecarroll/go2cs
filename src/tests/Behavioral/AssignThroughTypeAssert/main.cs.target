@@ -22,11 +22,11 @@ partial struct ValueSpec {
 
 internal static void node(this ref ValueSpec _) { }
 
-internal static void walk(Node root, Func<Node, bool> f) {
+internal static partial void walk(Node root, Func<Node, bool> f) {
     f(root);
 }
 
-internal static void fixSpec(Node root) {
+internal static partial void fixSpec(Node root) {
     walk(root, [GoFunc("fixSpec.func1")] (Node n) => {
         switch (n.type()) {
         case ж<ValueSpec> nΔ1: {
@@ -55,7 +55,7 @@ internal static nint renumber(Node root, nint i) {
     return i;
 }
 
-internal static void bump(Node root) {
+internal static partial void bump(Node root) {
     walk(root, [GoFunc("bump.func1")] (Node n) => {
         switch (n.type()) {
         case ж<ValueSpec> nΔ1: {
@@ -66,7 +66,7 @@ internal static void bump(Node root) {
     });
 }
 
-internal static void tag(Node root) {
+internal static partial void tag(Node root) {
     walk(root, [GoFunc("tag.func1")] (Node n) => {
         switch (n.type()) {
         case ж<ValueSpec> nΔ1: {

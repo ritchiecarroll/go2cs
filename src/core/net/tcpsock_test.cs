@@ -557,7 +557,7 @@ public static partial void TestTCPReadWriteAllocs(ж<testing.T> t) { GoFrame ᒐ
     var errΔ2 = ᐸꟷ(errc); if (errΔ2 != nil) {
         t.Fatal(errΔ2);
     }
-    defer(() => Ꮡserver.ValueSlot.Close(), ref ᒐ);
+    defer(ᴛ0 => ᴛ0.Close(), Ꮡserver.ValueSlot, ref ᒐ);
 
     ref var buf = ref heap(new array<byte>(128), out var Ꮡbuf);
     var bufʗ1 = buf;
@@ -871,7 +871,7 @@ public static partial void BenchmarkSetReadDeadline(ж<testing.B> Ꮡb) { GoFram
     var errΔ2 = ᐸꟷ(done); if (errΔ2 != nil) {
         Ꮡb.Fatal(errΔ2);
     }
-    defer(() => Ꮡserv.ValueSlot.Close(), ref ᒐ);
+    defer(ᴛ0 => ᴛ0.Close(), Ꮡserv.ValueSlot, ref ᒐ);
     c.SetWriteDeadline(time.Now().Add((time.Duration)(7200000000000L)));
     var deadline = time.Now().Add(time.Hour);
     b.ResetTimer();

@@ -49,6 +49,30 @@ type Pinger interface {
 	Ping() string
 }
 
+// baseClient is the pointer embed of the go-redis shape; it declares Process but none of cmdable's methods.
+type baseClient struct{ addr string }
+
+func (c *baseClient) Process(cmd string) string { return c.addr + " <= " + cmd }
+
+// hooks is a value struct embed, so the struct carries mixed embed kinds.
+type hooks struct{ n int }
+
+func (h hooks) Hooks() int { return h.n }
+
+// redisClient is go-redis's Client: ONE pointer embed, an embedded func type and a value struct.
+// Ping and Get come from cmdable alone; a forwarder routed through *baseClient binds nothing.
+type redisClient struct {
+	*baseClient
+	cmdable
+	hooks
+}
+
+// pingProcessor needs members from the func-type embed AND the pointer embed.
+type pingProcessor interface {
+	Ping() string
+	Process(cmd string) string
+}
+
 // Another package's func type, embedded.
 type server struct {
 	fnlib.Handler
@@ -108,4 +132,12 @@ func main() {
 	var acv any = cv
 	g, ok6 := acv.(interface{ Get(key string) string })
 	fmt.Println(ok3, ok4, ok5, pg.Ping(), ok6, g.Get("w"))
+
+	// go-redis's Client by VALUE and by POINTER: Ping promotes from the func-type embed, Process from *baseClient.
+	rc := redisClient{baseClient: &baseClient{addr: "r:1"}, hooks: hooks{n: 2}}
+	rc.cmdable = rc.baseClient.Process
+	var pp pingProcessor = rc
+	fmt.Println(pp.Ping(), "|", pp.Process("x"), rc.Hooks())
+	var ppp pingProcessor = &rc
+	fmt.Println(ppp.Ping(), "|", ppp.Process("y"))
 }

@@ -12,15 +12,15 @@ partial interface Clock :
     nint Sleep(nint _);
 }
 
-internal static nint viaForeign(clock.Clock c) {
+internal static partial nint viaForeign(clock.Clock c) {
     return c.Now();
 }
 
-internal static @string viaLocal(Clock c) {
+internal static partial @string viaLocal(Clock c) {
     return fmt.Sprintf("%d|%d"u8, c.Now(), c.Sleep(5));
 }
 
-internal static void main() {
+internal static partial void main() {
     var r = new clock.Real(Base: 10);
     fmt.Println(viaLocal(new clock_RealᴠClock(r)));
     fmt.Println(viaForeign(new clock_Realᴠclock_Clock(r)));

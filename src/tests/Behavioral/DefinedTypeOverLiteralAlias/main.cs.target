@@ -40,7 +40,7 @@ partial struct DAR /*[2]global::go.io.fs_package.FileMode*/;
 partial struct DM /*map[@string, fs.FileMode]*/;
 partial struct DCH /*chan fs.FileMode*/;
 public delegate bool DF(fs.FileMode _);
-partial class DP /*ж<global::go.io.fs_package.FileMode>*/;
+partial struct DP /*ж<global::go.io.fs_package.FileMode>*/;
 partial struct DST {
     public fs.FileMode M;
 }
@@ -57,7 +57,7 @@ partial struct XAR /*[2]global::go.io.fs_package.FileMode*/;
 partial struct XM /*map[@string, fs.FileMode]*/;
 partial struct XCH /*chan fs.FileMode*/;
 public delegate bool XF(fs.FileMode _);
-partial class XP /*ж<fs.FileMode>*/;
+partial struct XP /*ж<fs.FileMode>*/;
 partial struct XST {
     public fs.FileMode M;
 }
@@ -69,7 +69,7 @@ partial struct LS /*[]global::go.io.fs_package.FileMode*/;
 partial struct LAR /*[2]global::go.io.fs_package.FileMode*/;
 partial struct LM /*map[@string, fs.FileMode]*/;
 partial struct LCH /*chan fs.FileMode*/;
-partial class LP /*ж<global::go.io.fs_package.FileMode>*/;
+partial struct LP /*ж<global::go.io.fs_package.FileMode>*/;
 
 partial struct dirent /*@string*/;
 

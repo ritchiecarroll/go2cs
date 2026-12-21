@@ -10,28 +10,28 @@ partial struct T {
     internal nint n;
 }
 
-partial class P /*ж<T>*/;
+partial struct P /*ж<T>*/;
 
-partial class IP /*ж<nint>*/;
+partial struct IP /*ж<nint>*/;
 
 partial struct holder {
     internal P p;
     internal IP ip;
 }
 
-internal static any boxP(P p) { return (p ?? (P)nil); }
+internal static any boxP(P p) { return p; }
 
 internal static any /*r*/ retP() {
     any r = default;
 
     P p = default;
-    r = (p ?? (P)nil);
+    r = p;
     return r;
 }
 
 internal static any retPDirect() {
     P p = default;
-    return (p ?? (P)nil);
+    return p;
 }
 
 internal static any boxE<E>(E e) {
@@ -41,7 +41,7 @@ internal static any boxE<E>(E e) {
 }
 
 internal static P pkgP;
-internal static any pkgAny = (pkgP ?? (P)nil);
+internal static any pkgAny = pkgP;
 
 internal static any boxVar(params ꓸꓸꓸany xsʗp) {
     var xs = xsʗp.sslice();
@@ -51,18 +51,18 @@ internal static any boxVar(params ꓸꓸꓸany xsʗp) {
 
 internal static (any, error) retPair() {
     P p = default;
-    return ((p ?? (P)nil), default);
+    return (p, default);
 }
 
 internal static any /*r*/ panicP(P p) { any r = default; GoFrame ᒐ = default; try {
     defer([GoFunc("panicP.func1")] () => {
         r = recover();
     }, ref ᒐ);
-    throw panic((p ?? (P)nil));
+    throw panic(p);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return r; }
 
 internal static void deferP(P p) { GoFrame ᒐ = default; try {
-    defer(ᴛ1 => report("defer P", ᴛ1), (p ?? (P)nil), ref ᒐ);
+    defer(ᴛ1 => report("defer P", ᴛ1), p, ref ᒐ);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void reportDone(@string label, any x, channel<bool> done) {
@@ -99,11 +99,11 @@ internal static void report(@string label, any x) {
 
 internal static partial void main() {
     P p = default;
-    any x = (p ?? (P)nil);
+    any x = p;
     report("assign P", x);
 
     IP ip = default;
-    any y = (ip ?? (IP)nil);
+    any y = ip;
     report("assign IP", y);
 
     ж<T> up = default;
@@ -113,30 +113,30 @@ internal static partial void main() {
     report("conv P(nil)", (any)((P)nil));
 
     report("conv P(*T nil)", new P(up));
-    report("conv P(P nil)", ((P)p) ?? (P)nil);
+    report("conv P(P nil)", (P)p);
 
-    report("arg P", (p ?? (P)nil));
+    report("arg P", p);
     report("arg *T", up.OrTypedNil());
 
     report("ret P param", boxP(p));
     report("ret P named", retP());
     report("ret P direct", retPDirect());
 
-    var m = new map<@string, any>{["p"] = (p ?? (P)nil), ["up"] = up.OrTypedNil()};
+    var m = new map<@string, any>{["p"] = p, ["up"] = up.OrTypedNil()};
     report("map P", m["p"]);
     report("map *T", m["up"]);
 
     var mp = new map<@string, P>{};
-    report("map miss P", (mp["absent"] ?? (P)nil));
+    report("map miss P", mp["absent"]);
 
     holder h = default;
-    report("field P", (h.p ?? (P)nil));
-    report("field IP", (h.ip ?? (IP)nil));
+    report("field P", h.p);
+    report("field IP", h.ip);
 
     var s = new slice<P>(1);
-    report("elem P", (s[0] ?? (P)nil));
+    report("elem P", s[0]);
 
-    var xs = slice<any>([(p ?? (P)nil), (ip ?? (IP)nil), up.OrTypedNil()]);
+    var xs = slice<any>([p, ip, up.OrTypedNil()]);
     foreach (var (i, e) in range(xs)) {
         report(fmt.Sprint("slice[", i, "]"), e);
     }
@@ -149,9 +149,9 @@ internal static partial void main() {
     report("conv *T(unsafe nil)", @unsafe.Pointer.To<T>((@unsafe.Pointer)default).OrTypedNil());
 
     var ch = new channel<any>(1);
-    ch.ᐸꟷ((p ?? (P)nil));
+    ch.ᐸꟷ(p);
     report("chan send P", ᐸꟷ(ch));
-    var chᴛ1 = ch.ᐸꟷ((p ?? (P)nil), ꓸꓸꓸ);
+    var chᴛ1 = ch.ᐸꟷ(p, ꓸꓸꓸ);
     switch (select(chᴛ1)) {
     case 0: {
         break;
@@ -159,20 +159,20 @@ internal static partial void main() {
     report("select send P", ᐸꟷ(ch));
 
     var mk = new map<any, nint>{};
-    mk[(p ?? (P)nil)] = 1;
+    mk[p] = 1;
     foreach (var (k, _) in mk) {
         report("map key store P", k);
     }
-    var (v1, ok1) = mk[(p ?? (P)nil), ꟷ];
+    var (v1, ok1) = mk[p, ꟷ];
     var (_, okNil) = mk[default, ꟷ];
     fmt.Println("map key index P:", v1, ok1, "nil key:", okNil);
-    var ml = new map<any, nint>{[(p ?? (P)nil)] = 2};
+    var ml = new map<any, nint>{[p] = 2};
     foreach (var (k, _) in ml) {
         report("map key literal P", k);
     }
 
-    report("variadic P", boxVar((p ?? (P)nil)));
-    var @as = append(slice<any>([]), (any)(p ?? (P)nil));
+    report("variadic P", boxVar(p));
+    var @as = append(slice<any>([]), (any)(p));
     report("append P", @as[0]);
 
     var r = panicP(p);
@@ -182,11 +182,11 @@ internal static partial void main() {
 
     deferP(p);
     var done = new channel<bool>(0);
-    goǃ((ᴛ1, ᴛ2) => reportDone("go P", ᴛ1, ᴛ2), (p ?? (P)nil), done);
+    goǃ((ᴛ1, ᴛ2) => reportDone("go P", ᴛ1, ᴛ2), p, done);
     ᐸꟷ(done);
 
     var pʗ1 = p;
-    [GoFunc("main.func1")] any f() => (pʗ1 ?? (P)nil);
+    [GoFunc("main.func1")] any f() => pʗ1;
     report("closure P", f());
     var (a, err) = retPair();
     report("ret pair P", a);
@@ -202,7 +202,7 @@ internal static partial void main() {
     any x2 = ((P)nil);
     fmt.Println("x==x2", AreEqual(x, x2), "x==z", AreEqual(x, z), "x==y", AreEqual(x, y));
 
-    fmt.Println("x==p", AreEqual(x, (p ?? (P)nil)), "z==up", AreEqual(z, up.OrTypedNil()));
+    fmt.Println("x==p", AreEqual(x, p), "z==up", AreEqual(z, up.OrTypedNil()));
 
     fmt.Println("P(nil)==P(up)", AreEqual(((any)((P)nil)), ((any)new P(up))), "x==P(up)", AreEqual(x, ((any)new P(up))));
     var keys = new map<any, nint>{};
@@ -213,7 +213,7 @@ internal static partial void main() {
 
     var t = Ꮡ(new T(n: 7));
     P q = t;
-    any w = (q ?? (P)nil);
+    any w = q;
     report("non-nil P", w);
     fmt.Println("non-nil P value:", w._<P>().n);
 }

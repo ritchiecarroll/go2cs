@@ -65,7 +65,8 @@ func split(a int) int { return a + 1 }
 // CONTROL 3 -- the word in ordinary comment text: see go:noinline.
 func prose(a int) int { return a * 2 }
 
-// CONTROL 4 -- an opaque forwarder in a package with no runtime.Caller user.
+// POSITIVE 3 -- an opaque forwarder in a package with no runtime.Caller user: in a module its call through the
+// function value keeps its frame (THE DYNAMIC-CALL FORWARDER, callerInliningAnalysis.go), not the directive.
 func (f sinkFunc) Put(v int) { f(v) }
 
 func main() {
@@ -110,13 +111,13 @@ func TestNoinlineDirectiveKeepsTheFunctionsOwnFrame(t *testing.T) {
 	isolateConverterPathGlobals(t)
 	mainCs := convertNoinlineDirectiveFixture(t)
 
-	for _, name := range []string{"mid", "bump"} {
+	for _, name := range []string{"mid", "bump", "Put"} {
 		if line := declarationLine(t, mainCs, name); !keepsOwnFrame(line) {
-			t.Errorf("//go:noinline function %s is not marked: %s", name, line)
+			t.Errorf("%s should keep its own frame and is not marked: %s", name, line)
 		}
 	}
 
-	for _, name := range []string{"fwd", "split", "prose", "Put"} {
+	for _, name := range []string{"fwd", "split", "prose"} {
 		if line := declarationLine(t, mainCs, name); keepsOwnFrame(line) {
 			t.Errorf("%s is marked, but Go's source does not mark it //go:noinline: %s", name, line)
 		}

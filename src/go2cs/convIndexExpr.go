@@ -17,6 +17,9 @@ import (
 )
 
 func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprContext) string {
+	// A generic func instantiation used as a value lifts its written type arguments' anonymous structs.
+	v.liftUncalledInstantiationAnonStructs(indexExpr.X, []ast.Expr{indexExpr.Index})
+
 	// ccgo's __ccgo_fp, an interface's data word read as a func's number (funcWordOperations.go).
 	if emission, ok := v.funcWordEmission(indexExpr); ok {
 		return emission
@@ -74,7 +77,8 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 			// passed a typeInfo where ж<typeInfo> was expected (CS1503). The isPointer ident
 			// context renders the box (`building[Ꮡinfo]`), mirroring the pointer-field struct
 			// initializer in convKeyValueExpr.
-			_, mapKeyIsPointer := types.Unalias(mapType.Key()).(*types.Pointer)
+			// An ERASED type-parameter key (`map[P]int`, `[P *T]` erased) is the pointer type itself.
+			_, mapKeyIsPointer := v.paramPointerType(mapType.Key())
 
 			// The box (`Ꮡ`) key rendering applies ONLY where the box exists under the raw name:
 			// a deref-aliased pointer PARAMETER (its value alias `ref var info = ref Ꮡinfo.Value`
@@ -196,6 +200,19 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 					ptrDeref = "." + v.wrapperValueMember(ptr.Elem())
 				}
 			}
+		} else if _, isCore := v.unerasedCorePointerType(typeAndVal.Type); isCore {
+			// A type parameter with a core pointer type to an array (`[P ~*[3]int]`) indexes through the interface's
+			// Value, which names the array rather than a copy, so `p[1] = 9` writes through p, as a range over p
+			// reads it (visitRangeStmt). The bare `p[1]` indexed P itself (CS0021).
+			ptrDeref = ".Value"
+		} else if _, erased := v.paramPointerType(typeAndVal.Type); erased {
+			// An ERASED type parameter (`[P *[3]int]`) is its pointer's box, ж<[N]E>, so it indexes through the box's
+			// Value as the plain pointer arm above does. Only the parameter's own name is the deref alias that indexes
+			// directly; reached any other way, `ps[0][1]`, `(*pp)[1]`, `getE(p)[1]`, a local `q := p`, it indexed the
+			// box itself (CS0021).
+			if ident, isBare := ast.Unparen(indexExpr.X).(*ast.Ident); !isBare || !v.isDerefdPointerParamIdent(ident) {
+				ptrDeref = ".Value"
+			}
 		}
 	}
 
@@ -203,6 +220,12 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 		// A type argument taking a constraint proxy renders through the resolved type (see proxiedTypeInstantiation).
 		if render, ok := v.proxiedTypeInstantiation(indexExpr); ok {
 			return render
+		}
+
+		// A generic function instantiated as a VALUE with a type argument taking the non-self constraint proxy is a
+		// lambda making the proxied call (nonSelfConstraintProxyFuncValue.go).
+		if wrapper, ok := v.constrainedFuncValueInstantiation(indexExpr, indexExpr.X); ok {
+			return wrapper
 		}
 
 		context := DefaultIdentContext()
@@ -390,6 +413,14 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 	// `(*p)[i]`, p a local bound by the field view, is the same element, in place.
 	if star, ok := ast.Unparen(indexExpr.X).(*ast.StarExpr); ok && ptrDeref == "" && (v.isNativeFieldArrayViewLocal(star.X) || v.isKeptArrayDoorLocal(star.X)) {
 		return fmt.Sprintf("%s.ElementRef(%s)", v.convExpr(star.X, xContexts), index)
+	}
+
+	// `p[i]` and `(*p)[i]`, p a parameter a view may reach, read the element through the parameter's box: every box
+	// kind answers ElementRef, a view in place and an ordinary box through Value (arrayViewParams.go).
+	if base := ast.Unparen(indexExpr.X); v.isArrayViewParam(base) {
+		return fmt.Sprintf("%s.ElementRef(%s)", v.arrayViewParamBox(base), index)
+	} else if star, ok := base.(*ast.StarExpr); ok && v.isArrayViewParam(star.X) {
+		return fmt.Sprintf("%s.ElementRef(%s)", v.arrayViewParamBox(star.X), index)
 	}
 
 	if derefd != nil && ptrDeref == "" {

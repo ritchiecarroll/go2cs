@@ -14,20 +14,20 @@ public delegate error F(@string _);
 
 public delegate nint G(nint _);
 
-public static nint Twice(this G g, nint x) { return g(g(x)); }
+public static partial nint Twice(this G g, nint x) { return g(g(x)); }
 
 partial struct holder {
     internal F f;
     internal slice<F> fs;
 }
 
-internal static void show(@string label, any v) {
+internal static partial void show(@string label, any v) {
     var t = reflect.TypeOf(v);
     fmt.Printf("%s: %%T=%T name=%q string=%q kind=%v\n"u8, label, v, t.Name(), t.String(), t.Kind());
 }
 
-internal static @string takeF(F f) { return fmt.Sprint(f("x") == nil); }
-internal static @string takePlain(Func<@string, error> f) { return fmt.Sprint(f("y") == nil); }
+internal static partial @string takeF(F f) { return fmt.Sprint(f("x") == nil); }
+internal static partial @string takePlain(Func<@string, error> f) { return fmt.Sprint(f("y") == nil); }
 internal static F retF(Func<@string, error> plain) { return (plain is {} fnᴛ1 ? new F(fnᴛ1) : null); }
 internal static Func<@string, error> retPlain(F f) { return (f is {} fnᴛ1 ? new Func<@string, error>(fnᴛ1) : null); }
 

@@ -10,7 +10,7 @@ partial class main_package {
 
 internal static void emit(Δio.Writer w, @string s) { fmt.Fprintf(w, "<%s>"u8, s); }
 
-internal static void main() {
+internal static partial void main() {
     var b = @new<snvlib.Buffer>();
     Δio.Writer w = new snvlib_BufferжWriter(b);
     emit(w, "one");

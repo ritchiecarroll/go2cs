@@ -10,7 +10,7 @@ partial interface counter {
     void bump();
 }
 
-internal static void main() {
+internal static partial void main() {
     var t = Ꮡ(new tally());
     ref var d = ref heap<Data>(new Data(new data(tally: t)), out var Ꮡd);
     counter c = new Dataжcounter(Ꮡd);
@@ -30,6 +30,8 @@ internal static void main() {
 
     set(Ꮡd, 1);
     fmt.Println(count(Ꮡd), d.bits.Clone());
+
+    elemShape();
 }
 
 } // end main_package

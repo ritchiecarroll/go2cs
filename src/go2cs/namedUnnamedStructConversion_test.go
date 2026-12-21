@@ -87,17 +87,19 @@ func TestEachNamedUnnamedStructMoveRecordsItsConversion(t *testing.T) {
 	}
 
 	// U2U: both sides are the unnamed type, under two lifts. Inside one function the converter makes one C#
-	// type of every place the type is written, and a function declared LATER adopts a lift that a signature
-	// or a package-level declaration above it has registered. So each site here has its slot written inside
-	// F and takes its value from a declaration BELOW F, which leaves two lifts and one move between them.
-	// A return, a package variable and a type assertion have no such form: their slot's lift is registered
-	// before the value's is made. `alias` moves a value of an alias of the type.
+	// type of every place the type is written, a function declared LATER adopts a lift that a signature or a
+	// package-level declaration above it has registered, and a function adopts the lift of a field of a type
+	// declared BELOW it (the `declared` controls). So each site here has its slot written inside F and takes
+	// its value from a function declared BELOW F, which leaves two lifts and one move between them; the field
+	// sites move that value into the field of a type declared below that function, whose lift F adopts. A return, a package variable and a
+	// type assertion have no such form: their slot's lift is registered before the value's is made. `alias`
+	// moves a value of an alias of the type.
 	const src = "\n\nfunc src() (r ANON) { return }"
 
 	lifts := map[string]string{
 		"var":      "func F() int { var x ANON = src(); return x.Hz }" + src,
 		"assign":   "func F() int { var x ANON; x = src(); return x.Hz }" + src,
-		"setfield": "func F() int { var v ANON; var b box; b.V = v; return b.V.Hz }\n\ntype box struct{ V ANON }",
+		"setfield": "func F() int { var b box; b.V = src(); return b.V.Hz }" + src + "\n\ntype box struct{ V ANON }",
 		"setelem":  "func F() int { var s [1]ANON; s[0] = src(); return s[0].Hz }" + src,
 		"setmap":   "func F() int { m := map[string]ANON{}; m[\"k\"] = src(); return len(m) }" + src,
 		"setderef": "func F() int { var x ANON; p := &x; *p = src(); return x.Hz }" + src,
@@ -109,8 +111,8 @@ func TestEachNamedUnnamedStructMoveRecordsItsConversion(t *testing.T) {
 		"goarg":    "func F() { var v ANON; go take(v) }\n\nfunc take(x ANON) {}",
 		"funclit":  "func F() int { f := func() ANON { return src() }; return f().Hz }" + src,
 		"funclit2": "func F() int { f := func() (ANON, error) { return src(), nil }; x, _ := f(); return x.Hz }" + src,
-		"field":    "func F() int { var v ANON; b := box{V: v}; return b.V.Hz }\n\ntype box struct{ V ANON }",
-		"fieldpos": "func F() int { var v ANON; b := box{v}; return b.V.Hz }\n\ntype box struct{ V ANON }",
+		"field":    "func F() int { b := box{V: src()}; return b.V.Hz }" + src + "\n\ntype box struct{ V ANON }",
+		"fieldpos": "func F() int { b := box{src()}; return b.V.Hz }" + src + "\n\ntype box struct{ V ANON }",
 		"elem":     "func F() int { s := []ANON{src()}; return s[0].Hz }" + src,
 		"arrelem":  "func F() int { s := [1]ANON{src()}; return s[0].Hz }" + src,
 		"mapval":   "func F() int { m := map[string]ANON{\"k\": src()}; return len(m) }" + src,
@@ -126,6 +128,10 @@ func TestEachNamedUnnamedStructMoveRecordsItsConversion(t *testing.T) {
 		"tuple":    "func F() int { var x ANON; var ok bool; x, ok = two(); _ = ok; return x.Hz }\n\nfunc two() (r ANON, ok bool) { return r, true }",
 		"rangevar": "func F() int { var x ANON; for _, x = range all() { }; return x.Hz }\n\nfunc all() []ANON { return nil }",
 		"alias":    "func F() int { var x ANON = mk(); return x.Hz }\n\nfunc mk() (r later) { return }\n\ntype later = ANON",
+		// F's local takes the lift of a field of a type declared below the value's function, so its record
+		// names that lift by the deferred declared-lift key.
+		"declvar": "func F() int { var x ANON = src(); return x.Hz }" + src + "\n\ntype box struct{ V ANON }",
+		"declarg": "func F() int { var v ANON; return take(v) }\n\nfunc take(x ANON) int { return x.Hz }\n\ntype box struct{ V ANON }",
 		// A comparison casts one operand to the other's lift: to the left operand's, or to the one lift
 		// that has its name where the comparison is written.
 		"cmp":     "func F() bool { var x ANON; return x == src() || src() != x }" + src,
@@ -135,14 +141,17 @@ func TestEachNamedUnnamedStructMoveRecordsItsConversion(t *testing.T) {
 
 	// ONE LIFT: the controls. Where the converter already gives both places one C# type there is no move
 	// between two types, and nothing is recorded: the value's declaration is above F (a result, a
-	// parameter, an alias), or the slot is not F's own (a channel element, a conversion, a result).
+	// parameter, an alias), the slot is not F's own (a channel element, a conversion, a result), or F's
+	// local takes the lift of a field of a type declared below F (`declared`, `declaredset`).
 	oneLift := map[string]string{
-		"above":  "func mk() (r ANON) { return }\n\nfunc F() int { var x ANON = mk(); return x.Hz }",
-		"alias":  "type S = ANON\n\nfunc mk() (r S) { return }\n\nfunc F() int { var x ANON = mk(); return x.Hz }",
-		"arg":    "func take(x ANON) int { return x.Hz }\n\nfunc F() int { var v ANON; return take(v) }",
-		"send":   "func F() int { c := make(chan ANON, 1); c <- src(); return (<-c).Hz }" + src,
-		"conv":   "func F() int { x := ANON(src()); return x.Hz }" + src,
-		"result": "func F() int { return get().Hz }\n\nfunc get() ANON { var x ANON; return x }",
+		"declared":    "func F() int { var v ANON; b := box{V: v}; return b.V.Hz }\n\ntype box struct{ V ANON }",
+		"declaredset": "func F() int { var v ANON; var b box; b.V = v; return b.V.Hz }\n\ntype box struct{ V ANON }",
+		"above":       "func mk() (r ANON) { return }\n\nfunc F() int { var x ANON = mk(); return x.Hz }",
+		"alias":       "type S = ANON\n\nfunc mk() (r S) { return }\n\nfunc F() int { var x ANON = mk(); return x.Hz }",
+		"arg":         "func take(x ANON) int { return x.Hz }\n\nfunc F() int { var v ANON; return take(v) }",
+		"send":        "func F() int { c := make(chan ANON, 1); c <- src(); return (<-c).Hz }" + src,
+		"conv":        "func F() int { x := ANON(src()); return x.Hz }" + src,
+		"result":      "func F() int { return get().Hz }\n\nfunc get() ANON { var x ANON; return x }",
 	}
 
 	sites := map[string]map[string]string{"n2a": {}, "a2n": {}, "u2u": {}, "one": {}}

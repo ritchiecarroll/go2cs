@@ -63,11 +63,11 @@ internal static void walkAll<S>(slice<S> shapes)
     }
 }
 
-internal static void show(Shape s) {
+internal static partial void show(Shape s) {
     fmt.Printf("%s: %.2f\n"u8, s.Name(), s.Area());
 }
 
-internal static @string makeShape<S>(Func<S> factory)
+internal static partial @string makeShape<S>(Func<S> factory)
     where S : Shape
 {
     if (factory == nil) {

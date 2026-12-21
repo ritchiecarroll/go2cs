@@ -18,7 +18,7 @@ partial struct Pair {
 
 public static @string Into(this Pair p, @string k) { return p.a + k + p.b; }
 
-internal static K apply<K, T>(T v, K k)
+internal static partial K apply<K, T>(T v, K k)
     where T : into<K>
 {
     return v.Into(k);
@@ -31,7 +31,7 @@ partial struct holder<K, T>
     internal K k;
 }
 
-internal static K run<K, T>(this holder<K, T> h)
+internal static partial K run<K, T>(this holder<K, T> h)
     where T : into<K>
 { return h.v.Into(h.k); }
 
@@ -43,7 +43,7 @@ partial struct Age /*num:nint*/;
 
 public static bool Less(this Age a, Age b) { return a < b; }
 
-internal static T minOf<T>(T a, T b)
+internal static partial T minOf<T>(T a, T b)
     where T : lesser<T>
 {
     a = a.ΔCopy();
@@ -69,11 +69,11 @@ partial struct Rank /*num:nint*/;
 
 public static nint With(this Rank r, @string u) { return (nint)r + len(u); }
 
-internal static nint pair<T, U>(T t, U u)
+internal static partial nint pair<T, U>(T t, U u)
     where T : pairer<T, U>
 { return t.With(u); }
 
-internal static nint pairI<T, U>(T t, U u)
+internal static partial nint pairI<T, U>(T t, U u)
     where T : pairerI<T, U>, IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 { return t.With(u); }
 

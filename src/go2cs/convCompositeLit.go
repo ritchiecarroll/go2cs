@@ -84,10 +84,14 @@ func (v *Visitor) recordStructFieldInterfaceCasts(compositeLit *ast.CompositeLit
 							// recorded because this arm previously matched only a NAMED value, not a
 							// pointer). types.Implements is tested on the ELEMENT type (the pointer
 							// method set), while the non-interface guard tests the pointee.
-							implSource := eltType
+							//
+							// The pointee is read through its alias: a fork of a standard library package
+							// declares the original's error type under the fork's name (`type ParseError =
+							// net.ParseError`), and `&ParseError{…}` in an `error` field went bare (CS1503).
+							implSource := types.Unalias(eltType)
 
-							if ptr, ok := types.Unalias(eltType).(*types.Pointer); ok {
-								implSource = ptr.Elem()
+							if ptr, ok := implSource.(*types.Pointer); ok {
+								implSource = types.Unalias(ptr.Elem())
 							}
 
 							if named, ok := implSource.(*types.Named); ok {
@@ -112,7 +116,8 @@ func (v *Visitor) recordStructFieldInterfaceCasts(compositeLit *ast.CompositeLit
 							}
 						}
 					}
-				} else if ok := isPointer(fieldType); ok {
+				} else if ok := isPointer(fieldType) || v.typeIsErasedPointerCore(fieldType); ok {
+					// An erased type-parameter field (`slotOf[P, T]{p}`) is the pointer type itself.
 					callContext.argTypeIsPtr[i] = true
 				}
 			}
@@ -406,6 +411,10 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 						// `ж<AddrError>` to the embedded `error` parameter with no `AddrErrorжerror`
 						// wrap (CS1503). The `[]struct{…}` sibling shape routed correctly all along.
 						v.recordStructFieldInterfaceCasts(compositeLit, st, ptrElidedContext)
+
+						// And a FUNC field, as the typed literal does: `[]*pbox{{f: h}}` handed the bare h
+						// to the generated constructor (CS1503).
+						v.recordStructFieldFuncWraps(compositeLit, st, u.Elem(), ptrElidedContext)
 					}
 
 					v.withValueCloneArgs(compositeLit.Elts, ptrElidedContext, compositeLit)
@@ -472,6 +481,10 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 				// pointer fields lost the `new <T>ж<Iface>(…)` adapter wrap and a value form
 				// used only here was never recorded at all (errors' wrap_test, CS1503 ×17).
 				v.recordStructFieldInterfaceCasts(compositeLit, st, elidedContext)
+
+				// And a FUNC field, as the typed literal does: `[]pbox{{f: h}}` handed the bare h to the
+				// generated constructor (CS1503).
+				v.recordStructFieldFuncWraps(compositeLit, st, inferred, elidedContext)
 			}
 		}
 
@@ -589,127 +602,18 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 		// (keyed elements take convKeyValueExpr's `any`-field arm instead).
 		v.markAnyFieldLits(structType, compositeLit.Elts, callContext)
 
+		// A positional field between a parameter with one core pointer type and its unnamed pointer.
+		v.markCorePointerElems(func(i int) types.Type {
+			if i < structType.NumFields() {
+				return structType.Field(i).Type()
+			}
+
+			return nil
+		}, compositeLit.Elts, callContext)
+
 		v.recordStructFieldInterfaceCasts(compositeLit, structType, callContext)
 
-		// A NAMED FUNC-type field initialized with a value of a DIFFERENT delegate type must
-		// wrap in the target delegate's constructor — C# has no implicit conversion between
-		// distinct delegate types (internal/concurrent's `keyHash: mapType.Hasher` feeding a
-		// hashFunc field from a Func<…,…> field, CS1503 ×3). The MIRROR direction is handled
-		// too, matching the call-site rule (see convCallExpr): a STRUCTURAL func-type field
-		// receiving a value that RENDERS as a named delegate re-wraps in the synthesized
-		// structural delegate (sort example_keys_test's planetSorter `by: by` — the `By` value
-		// against the written `func(p1, p2 *Planet) bool` field, CS1503). Keyed-aware: elements
-		// resolve their field by NAME, so a reordered/partial literal maps correctly. FuncLit
-		// values (anonymous-method conversion applies), method groups (convert natively), and
-		// nil stay bare.
-		fieldByName := map[string]*types.Var{}
-
-		for i := range structType.NumFields() {
-			fieldByName[structType.Field(i).Name()] = structType.Field(i)
-		}
-
-		// A struct instantiated over a constraint proxy (nistCurve<P224PointжnistPoint>) renders its
-		// Point-typed FUNC fields with the proxy (`Func<P224PointжnistPoint> newPoint`), so a
-		// method-group / func-value initializer needs a lambda re-wrap below (see wrapArgWithLambda).
-		compositeHasProxy := false
-
-		if litNamed, ok := types.Unalias(exprType).(*types.Named); ok {
-			compositeHasProxy = v.namedHasConstraintProxy(litNamed)
-		}
-
-		for i, elt := range compositeLit.Elts {
-			var fieldVar *types.Var
-			var valueExpr ast.Expr
-
-			if keyValue, ok := elt.(*ast.KeyValueExpr); ok {
-				if keyIdent, ok := keyValue.Key.(*ast.Ident); ok {
-					fieldVar = fieldByName[keyIdent.Name]
-				}
-
-				valueExpr = keyValue.Value
-			} else {
-				if i < structType.NumFields() {
-					fieldVar = structType.Field(i)
-				}
-
-				valueExpr = elt
-			}
-
-			if fieldVar == nil || valueExpr == nil {
-				continue
-			}
-
-			// FUNC field of a constraint-proxy instantiation: re-wrap the initializer as a lambda so
-			// the proxy delegate position applies the ж↔proxy conversion a method-group conversion
-			// can't (nistCurve's `newPoint: nistec.NewP224Point` → `() => nistec.NewP224Point()`,
-			// CS0407). A FuncLit initializer already targets the proxy return, and nil stays bare.
-			if compositeHasProxy {
-				if sig, isSig := fieldVar.Type().Underlying().(*types.Signature); isSig {
-					if _, isLit := valueExpr.(*ast.FuncLit); !isLit {
-						if tv, isNil := v.info.Types[valueExpr]; !isNil || !tv.IsNil() {
-							if callContext.wrapArgWithLambda == nil {
-								callContext.wrapArgWithLambda = make(map[int]string)
-							}
-
-							params := make([]string, sig.Params().Len())
-
-							for p := range params {
-								params[p] = fmt.Sprintf("%sp%d", ShadowVarMarker, p)
-							}
-
-							callContext.wrapArgWithLambda[i] = strings.Join(params, ", ")
-							continue
-						}
-					}
-				}
-			}
-
-			if _, isLit := valueExpr.(*ast.FuncLit); isLit {
-				continue
-			}
-
-			if tv, ok := v.info.Types[valueExpr]; ok && tv.IsNil() {
-				continue
-			}
-
-			valueType := v.info.TypeOf(valueExpr)
-
-			if valueType == nil {
-				continue
-			}
-
-			wrapDelegate := false
-
-			if named, ok := types.Unalias(fieldVar.Type()).(*types.Named); ok {
-				// NAMED func-type field ← any different delegate type.
-				if _, isSig := named.Underlying().(*types.Signature); isSig {
-					wrapDelegate = !types.Identical(types.Unalias(valueType), types.Unalias(fieldVar.Type()))
-				}
-			} else if _, isSig := types.Unalias(fieldVar.Type()).(*types.Signature); isSig && !typeContainsTypeParams(fieldVar.Type()) && !signatureMentionsTypeParams(fieldVar.Type()) {
-				// The MIRROR: STRUCTURAL func-type field ← value rendering as a named delegate.
-				// Same two named-rendering shapes as the call-site rule (convCallExpr): a value
-				// whose GO type is a named func type, and a `:=` local
-				// declared from a method group (typed with the matching package named delegate
-				// by visitAssignStmt's methodGroupDelegateType). Method groups and func literals
-				// themselves convert natively and are excluded by both gates.
-				if argNamed, ok := types.Unalias(valueType).(*types.Named); ok {
-					if _, argIsSig := argNamed.Underlying().(*types.Signature); argIsSig {
-						wrapDelegate = true
-					}
-				} else if argSig, ok := types.Unalias(valueType).(*types.Signature); ok {
-					if argIdent, ok := valueExpr.(*ast.Ident); ok &&
-						v.namedFuncTypeNameForSignature(argSig) != "" && v.identDeclaredFromMethodGroup(argIdent) {
-						wrapDelegate = true
-					}
-				}
-			}
-
-			if !wrapDelegate {
-				continue
-			}
-
-			v.recordDelegateArgWrap(callContext, i, fieldVar.Type(), valueExpr, valueType)
-		}
+		v.recordStructFieldFuncWraps(compositeLit, structType, exprType, callContext)
 	}
 
 	// Dispatch on the UNALIASED type (*types.Alias, Go 1.22+): an alias to an unnamed array
@@ -812,10 +716,12 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 		// the VALUE alias into a `ж<CommentGroup>[]` array (go/ast addComment, CS0029). Gated
 		// to bare idents of pointer type: keyed elements (maps) and address-of/composite
 		// elements manage their own pointer rendering.
-		if _, ok := elementType.Underlying().(*types.Pointer); ok {
+		// An ERASED type parameter is a pointer type on either side: `[]P{p}` and `[]*T{p}` with `p P` under an
+		// erased `[P *T]` take the box too.
+		if _, ok := elementType.Underlying().(*types.Pointer); ok || v.typeIsErasedPointerCore(elementType) {
 			for i, elt := range compositeLit.Elts {
 				if ident, ok := elt.(*ast.Ident); ok {
-					if _, isPtr := types.Unalias(v.getType(ident, false)).(*types.Pointer); isPtr {
+					if _, isPtr := v.paramPointerType(v.getType(ident, false)); isPtr {
 						callContext.argTypeIsPtr[i] = true
 					}
 				}
@@ -865,6 +771,9 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 		if isEmptyInterfaceTarget(elementType) {
 			v.markEmptyInterfaceElems(compositeLit.Elts, callContext)
 		}
+
+		// An element between a parameter with one core pointer type and its unnamed pointer (`[]P{q}`).
+		v.markCorePointerElems(func(int) types.Type { return elementType }, compositeLit.Elts, callContext)
 	}
 
 	// A NARROW-INTEGER element type (int8/uint8/int16/uint16) receiving a binary/unary
@@ -1310,7 +1219,9 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 		}
 	}
 
-	// Convert elements with potential interface casting
+	// Convert elements with potential interface casting. A POINTER element or value goes in as its box
+	// (pointerValueContexts): the pointer adapter wraps the box, and a deref-aliased parameter's value alias in its
+	// place is CS1503 (`[]fmt.Stringer{p}`, `[]fmt.Stringer{1: p}`, `map[int]fmt.Stringer{1: p}`).
 	if needsInterfaceCast && !isEmpty {
 		elements := &strings.Builder{}
 
@@ -1335,7 +1246,12 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 				keyContext.compositeType = callContext.keyValueCompositeType
 
 				keyStr := v.sparseArrayKey(kv.Key, keyContext)
-				valStr := v.cloneValueCopy(nil, kv.Value, v.convExpr(kv.Value, v.erasedPointerCoreInterfaceContexts(elementType, kv.Value, nil)))
+
+				if callContext.keyValueSource == MapSource {
+					keyStr = v.mapSourceKey(kv.Key, keyContext)
+				}
+
+				valStr := v.cloneValueCopy(nil, kv.Value, v.convExpr(kv.Value, v.erasedPointerCoreInterfaceContexts(elementType, kv.Value, v.pointerValueContexts(kv.Value))))
 
 				if callContext.keyValueSource == MapSource {
 					expr = fmt.Sprintf("[%s] = %s", keyStr, v.convertToInterfaceType(elementType, v.getType(kv.Value, false), valStr))
@@ -1344,7 +1260,7 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 				}
 			} else {
 				// Handle regular elements
-				expr = v.convertToInterfaceType(elementType, v.getType(elt, false), v.cloneValueCopy(nil, elt, v.convExpr(elt, v.erasedPointerCoreInterfaceContexts(elementType, elt, nil))))
+				expr = v.convertToInterfaceType(elementType, v.getType(elt, false), v.cloneValueCopy(nil, elt, v.convExpr(elt, v.erasedPointerCoreInterfaceContexts(elementType, elt, v.pointerValueContexts(elt)))))
 			}
 
 			if takesBuiltin {
@@ -1387,6 +1303,135 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 	return result.String()
 }
 
+// recordStructFieldFuncWraps marks each func field of a struct literal whose value needs the target delegate
+// (litType is the literal's type, which tells a constraint-proxy instantiation). The typed literal and the ELIDED
+// one (`[]pbox{{f: h}}`, `[]*pbox{{h}}`) share it: an elided element resolves its struct by inference and took
+// none of these wraps, so its func value reached the generated constructor bare (CS1503).
+func (v *Visitor) recordStructFieldFuncWraps(compositeLit *ast.CompositeLit, structType *types.Struct, litType types.Type, callContext *CallExprContext) {
+	// A NAMED FUNC-type field initialized with a value of a DIFFERENT delegate type must
+	// wrap in the target delegate's constructor — C# has no implicit conversion between
+	// distinct delegate types (internal/concurrent's `keyHash: mapType.Hasher` feeding a
+	// hashFunc field from a Func<…,…> field, CS1503 ×3). The MIRROR direction is handled
+	// too, matching the call-site rule (see convCallExpr): a STRUCTURAL func-type field
+	// receiving a value that RENDERS as a named delegate re-wraps in the synthesized
+	// structural delegate (sort example_keys_test's planetSorter `by: by` — the `By` value
+	// against the written `func(p1, p2 *Planet) bool` field, CS1503). Keyed-aware: elements
+	// resolve their field by NAME, so a reordered/partial literal maps correctly. FuncLit
+	// values (anonymous-method conversion applies) and nil stay bare. A function name stays
+	// bare in a STRUCTURAL field; a field of a DEFINED func type wraps it as any other value
+	// of a different type (delegateWrap gives a method group the constructor), so
+	// `entry{handler: Index}` emits `new entry(handler: new HandlerFunc(Index))` while
+	// `var c HandlerFunc = Index` stays bare.
+	fieldByName := map[string]*types.Var{}
+
+	for i := range structType.NumFields() {
+		fieldByName[structType.Field(i).Name()] = structType.Field(i)
+	}
+
+	// A struct instantiated over a constraint proxy (nistCurve<P224PointжnistPoint>) renders its
+	// Point-typed FUNC fields with the proxy (`Func<P224PointжnistPoint> newPoint`), so a
+	// method-group / func-value initializer needs a lambda re-wrap below (see wrapArgWithLambda).
+	compositeHasProxy := false
+
+	if litNamed, ok := types.Unalias(litType).(*types.Named); ok {
+		compositeHasProxy = v.namedHasConstraintProxy(litNamed)
+	}
+
+	for i, elt := range compositeLit.Elts {
+		var fieldVar *types.Var
+		var valueExpr ast.Expr
+
+		if keyValue, ok := elt.(*ast.KeyValueExpr); ok {
+			if keyIdent, ok := keyValue.Key.(*ast.Ident); ok {
+				fieldVar = fieldByName[keyIdent.Name]
+			}
+
+			valueExpr = keyValue.Value
+		} else {
+			if i < structType.NumFields() {
+				fieldVar = structType.Field(i)
+			}
+
+			valueExpr = elt
+		}
+
+		if fieldVar == nil || valueExpr == nil {
+			continue
+		}
+
+		// FUNC field of a constraint-proxy instantiation: re-wrap the initializer as a lambda so
+		// the proxy delegate position applies the ж↔proxy conversion a method-group conversion
+		// can't (nistCurve's `newPoint: nistec.NewP224Point` → `() => nistec.NewP224Point()`,
+		// CS0407). A FuncLit initializer already targets the proxy return, and nil stays bare.
+		if compositeHasProxy {
+			if sig, isSig := fieldVar.Type().Underlying().(*types.Signature); isSig {
+				if _, isLit := valueExpr.(*ast.FuncLit); !isLit {
+					if tv, isNil := v.info.Types[valueExpr]; !isNil || !tv.IsNil() {
+						if callContext.wrapArgWithLambda == nil {
+							callContext.wrapArgWithLambda = make(map[int]string)
+						}
+
+						params := make([]string, sig.Params().Len())
+
+						for p := range params {
+							params[p] = fmt.Sprintf("%sp%d", ShadowVarMarker, p)
+						}
+
+						callContext.wrapArgWithLambda[i] = strings.Join(params, ", ")
+						continue
+					}
+				}
+			}
+		}
+
+		if _, isLit := valueExpr.(*ast.FuncLit); isLit {
+			continue
+		}
+
+		if tv, ok := v.info.Types[valueExpr]; ok && tv.IsNil() {
+			continue
+		}
+
+		valueType := v.info.TypeOf(valueExpr)
+
+		if valueType == nil {
+			continue
+		}
+
+		wrapDelegate := false
+
+		if named, ok := types.Unalias(fieldVar.Type()).(*types.Named); ok {
+			// NAMED func-type field ← any different delegate type.
+			if _, isSig := named.Underlying().(*types.Signature); isSig {
+				wrapDelegate = !types.Identical(types.Unalias(valueType), types.Unalias(fieldVar.Type()))
+			}
+		} else if _, isSig := types.Unalias(fieldVar.Type()).(*types.Signature); isSig && !v.typeParamsOutOfScope(fieldVar.Type()) {
+			// The MIRROR: STRUCTURAL func-type field ← value rendering as a named delegate.
+			// Same two named-rendering shapes as the call-site rule (convCallExpr): a value
+			// whose GO type is a named func type, and a `:=` local
+			// declared from a method group (typed with the matching package named delegate
+			// by visitAssignStmt's methodGroupDelegateType). Method groups and func literals
+			// themselves convert natively and are excluded by both gates.
+			if argNamed, ok := types.Unalias(valueType).(*types.Named); ok {
+				if _, argIsSig := argNamed.Underlying().(*types.Signature); argIsSig {
+					wrapDelegate = true
+				}
+			} else if argSig, ok := types.Unalias(valueType).(*types.Signature); ok {
+				if argIdent, ok := valueExpr.(*ast.Ident); ok &&
+					v.namedFuncTypeNameForSignature(argSig) != "" && v.identDeclaredFromMethodGroup(argIdent) {
+					wrapDelegate = true
+				}
+			}
+		}
+
+		if !wrapDelegate {
+			continue
+		}
+
+		v.recordDelegateArgWrap(callContext, i, fieldVar.Type(), valueExpr, valueType)
+	}
+}
+
 // recordFuncElementConversions marks each positional element of a slice or array literal whose element type is a
 // func type the element is not: Go converts a defined func type and its unnamed signature implicitly (`[]F{plain}`),
 // and the element converts through the nil-safe delegate copy as an assignment does (funcValueForSlot). A
@@ -1397,7 +1442,7 @@ func (v *Visitor) recordFuncElementConversions(elts []ast.Expr, elementType type
 		return
 	}
 
-	if _, isSig := elementType.Underlying().(*types.Signature); !isSig || typeContainsTypeParams(elementType) || signatureMentionsTypeParams(elementType) {
+	if _, isSig := elementType.Underlying().(*types.Signature); !isSig || v.typeParamsOutOfScope(elementType) {
 		return
 	}
 
@@ -1408,7 +1453,7 @@ func (v *Visitor) recordFuncElementConversions(elts []ast.Expr, elementType type
 
 		eltType := v.info.TypeOf(elt)
 
-		if eltType == nil || types.Identical(eltType, elementType) || typeContainsTypeParams(eltType) || signatureMentionsTypeParams(eltType) {
+		if eltType == nil || types.Identical(eltType, elementType) || v.typeParamsOutOfScope(eltType) {
 			continue
 		}
 
@@ -1624,7 +1669,7 @@ func (v *Visitor) elidedElemContext(elem types.Type, elts []ast.Expr) *CallExprC
 	}
 
 	if !isEmptyInterfaceTarget(elem) {
-		return v.elidedPointerElemContext(elem, elts)
+		return v.withFuncElementConversions(v.elidedPointerElemContext(elem, elts), elem, elts)
 	}
 
 	context := DefaultCallExprContext()
@@ -1641,6 +1686,35 @@ func (v *Visitor) elidedElemContext(elem types.Type, elts []ast.Expr) *CallExprC
 	return context
 }
 
+// withFuncElementConversions adds the typed path's per-element func conversion (recordFuncElementConversions) to an
+// ELIDED literal's element context, so the inner `{h}` of `[][]nf{{h}, {h, h}}` converts each element as the explicit
+// `[]nf{h}` does; the bare element was CS0029. A nil context stays nil unless an element converts.
+func (v *Visitor) withFuncElementConversions(context *CallExprContext, elem types.Type, elts []ast.Expr) *CallExprContext {
+	if _, isSig := elem.Underlying().(*types.Signature); !isSig {
+		return context
+	}
+
+	if context != nil {
+		v.recordFuncElementConversions(elts, elem, context)
+		return context
+	}
+
+	candidate := DefaultCallExprContext()
+
+	// Preserve the nil-context default, u8StringOK true per element (see elidedPointerElemContext).
+	for i := range elts {
+		candidate.u8StringArgOK[i] = true
+	}
+
+	v.recordFuncElementConversions(elts, elem, candidate)
+
+	if len(candidate.nilSafeDelegateArgs) == 0 && len(candidate.wrapArgWithNew) == 0 {
+		return nil
+	}
+
+	return candidate
+}
+
 // elidedPointerElemContext renders a bare pointer-typed IDENT element of an ELIDED (type-inferred)
 // slice/array literal as its box (`Ꮡc`, the pointer value) instead of a deref-aliased value alias —
 // the untyped-elided twin of the TYPED pointer-element path (argTypeIsPtr, see convCompositeLit
@@ -1650,8 +1724,11 @@ func (v *Visitor) elidedElemContext(elem types.Type, elts []ast.Expr) *CallExprC
 // not a pointer OR no element is a bare pointer ident, so every already-correct elided literal keeps
 // its exact nil-context rendering (zero golden churn). u8StringArgOK is set to preserve the
 // nil-context default (u8StringOK true per element) that switching to a non-nil context would drop.
+//
+// An ERASED type parameter is a pointer type on either side, as in the typed path: the inner `{p}` of `[][]P{{p}}`
+// and of `map[P][]P{p: {p}}` with `p P` under an erased `[P *T]` takes the box too.
 func (v *Visitor) elidedPointerElemContext(elem types.Type, elts []ast.Expr) *CallExprContext {
-	if _, ok := elem.Underlying().(*types.Pointer); !ok {
+	if _, ok := elem.Underlying().(*types.Pointer); !ok && !v.typeIsErasedPointerCore(elem) {
 		return nil
 	}
 
@@ -1662,7 +1739,7 @@ func (v *Visitor) elidedPointerElemContext(elem types.Type, elts []ast.Expr) *Ca
 		context.u8StringArgOK[i] = true
 
 		if ident, ok := elt.(*ast.Ident); ok {
-			if _, isPtr := types.Unalias(v.getType(ident, false)).(*types.Pointer); isPtr {
+			if _, isPtr := v.paramPointerType(v.getType(ident, false)); isPtr {
 				context.argTypeIsPtr[i] = true
 				hasPtrIdent = true
 			}
@@ -1783,11 +1860,6 @@ func (v *Visitor) markAnyFieldLits(structType *types.Struct, elts []ast.Expr, co
 				context.markAnyBoxedUnsafePointerArg(i)
 			}
 
-			// The named-pointer sibling: `[]struct{ v any }{{p}}` with `var p P` (type P *T).
-			if isNamedPointerType(eltType) {
-				context.markAnyBoxedNamedPointerArg(i)
-			}
-
 			// The container sibling: `[]struct{ v any }{{s}}` with `var s [][2]byte`.
 			if typedNilContainerAccessorFor(eltType) != "" {
 				context.markAnyBoxedContainerArg(i)
@@ -1797,6 +1869,38 @@ func (v *Visitor) markAnyFieldLits(structType *types.Struct, elts []ast.Expr, co
 			if typeParam, isTypeParam := eltType.(*types.TypeParam); isTypeParam && typeParamCanHoldNilReference(typeParam) && !v.typeIsErasedPointerCore(typeParam) {
 				context.markAnyBoxedTypeParamArg(i)
 			}
+		}
+	}
+}
+
+// markCorePointerElems marks the positional elements of a composite literal that cross between a parameter with one
+// core pointer type and its unnamed pointer, by the slot type slotOf gives each (corePointerArgTargets): `[]P{q}` and
+// `holder[P]{q}` take `P.FromBox(Ꮡq)`, a P element of a `[]*T` the box it holds. A keyed element routes through
+// convKeyValueExpr instead.
+func (v *Visitor) markCorePointerElems(slotOf func(int) types.Type, elts []ast.Expr, context *CallExprContext) {
+	if context == nil {
+		return
+	}
+
+	for i, elt := range elts {
+		if _, keyed := elt.(*ast.KeyValueExpr); keyed {
+			continue
+		}
+
+		slotType := slotOf(i)
+
+		if slotType == nil {
+			continue
+		}
+
+		eltType := v.getType(elt, false)
+		_, intoCore := v.unerasedCorePointerType(slotType)
+		_, eltIsPointer := types.Unalias(eltType).(*types.Pointer)
+		_, slotIsPointer := types.Unalias(slotType).(*types.Pointer)
+		_, outOfCore := v.unerasedCorePointerType(eltType)
+
+		if (intoCore && eltIsPointer) || (slotIsPointer && outOfCore) {
+			context.markCorePointerArg(i, slotType)
 		}
 	}
 }
@@ -1860,12 +1964,6 @@ func (v *Visitor) markEmptyInterfaceElems(elts []ast.Expr, context *CallExprCont
 				marked = true
 			}
 
-			// And the named-pointer sibling: `[]any{p}` with `var p P` (type P *T).
-			if isNamedPointerType(eltType) {
-				context.markAnyBoxedNamedPointerArg(i)
-				marked = true
-			}
-
 			// And the container sibling: `[]any{s}` with `var s [][2]byte`.
 			if typedNilContainerAccessorFor(eltType) != "" {
 				context.markAnyBoxedContainerArg(i)
@@ -1881,4 +1979,18 @@ func (v *Visitor) markEmptyInterfaceElems(elts []ast.Expr, context *CallExprCont
 	}
 
 	return marked
+}
+
+// pointerValueContexts renders a POINTER-typed value as the pointer itself, the box (`Ꮡp`) of a deref-aliased
+// parameter rather than its value alias, as the call-argument and struct-field interface arms do; nil for any other
+// value, which keeps its default rendering.
+func (v *Visitor) pointerValueContexts(expr ast.Expr) []ExprContext {
+	if _, isPtr := v.paramPointerType(v.getType(expr, false)); !isPtr {
+		return nil
+	}
+
+	identContext := DefaultIdentContext()
+	identContext.isPointer = true
+
+	return []ExprContext{identContext}
 }

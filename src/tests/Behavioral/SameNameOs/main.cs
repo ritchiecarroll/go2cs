@@ -8,11 +8,11 @@ using io;
 
 partial class main_package {
 
-internal static @string describe(fs.FileInfo fi) {
+internal static partial @string describe(fs.FileInfo fi) {
     return fmt.Sprintf("%s %d %v"u8, fi.Name(), fi.Size(), fi.IsDir());
 }
 
-internal static void main() {
+internal static partial void main() {
     var h = los.NewFileInfo("a.txt", 42);
     fmt.Println(describe(new os_FileInfoжFileInfo(h)));
 

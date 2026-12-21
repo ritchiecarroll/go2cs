@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -77,8 +78,9 @@ internal static Func<nint> boxedLocal() {
     var pʗ1 = p;
     return [GoFunc("boxedLocal.func1")] () => {
         var nʗ1 = Ꮡn.Value;
+        var recvʗ1 = Ꮡn.Value;
         
-        var f = () => nʗ1.Val();
+        var f = () => recvʗ1.Val();
         Ꮡn.Value.kind = 6;
         return f() + pʗ1.kind * 0;
     };
@@ -102,13 +104,13 @@ internal static Func<Func<nint>> returned(ж<holder> h) {
     return [GoFunc("returned.func1")] () => h.Value.attrs.Kind;
 }
 
-internal static nint call(Func<nint> f) { return f(); }
+internal static partial nint call(Func<nint> f) { return f(); }
 
 internal static Func<nint> argument(ж<holder> h) {
-    return [GoFunc("argument.func1")] () => call(h.Value.attrs.Kind);
+    return [MethodImpl(MethodImplOptions.NoInlining), GoFunc("argument.func1")] () => call(h.Value.attrs.Kind);
 }
 
-internal static void main() {
+internal static partial void main() {
     var h = Ꮡ(new holder(attrs: Ꮡ(new node(kind: 7)), inner: new node(kind: 3)));
     fmt.Println(viaParam(h)(), valueThroughField(h)(), valueOnParam(Ꮡ(new node(kind: 4)))(), h.viaReceiver()(), nested(h)());
 

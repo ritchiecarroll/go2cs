@@ -56,7 +56,7 @@ internal static @string read(Δio.Reader r) {
     return (@string)b;
 }
 
-internal static void main() {
+internal static partial void main() {
     fmt.Println(read(foreignAsReader(asRWC(new nopRWC(strings.NewReader("foreign"), "f")))));
     fmt.Println(read(localAsReader(new nopRWC(strings.NewReader("local"), "l"))));
     var d = new nopRWC(strings.NewReader("deep"), "d");

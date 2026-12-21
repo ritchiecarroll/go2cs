@@ -8,7 +8,7 @@ partial interface Object {
 
 public delegate (T, error) ListFunc<T>();
 
-public static @string First<T, TΔObject>(ListFunc<T> fn)
+public static partial @string First<T, TΔObject>(ListFunc<T> fn)
     where TΔObject : struct, ObjectΔshape<T>
 {
     var (v, err) = fn();
@@ -18,7 +18,7 @@ public static @string First<T, TΔObject>(ListFunc<T> fn)
     return "first "u8 + TΔObject.Kind(v);
 }
 
-public static @string Named<T, TΔObject>(@string name, ListFunc<T> fn)
+public static partial @string Named<T, TΔObject>(@string name, ListFunc<T> fn)
     where TΔObject : struct, ObjectΔshape<T>
 {
     var (v, _) = fn();
@@ -33,7 +33,7 @@ public static @string Twice<T, TΔObject>(ListFunc<T> fn)
 
 public delegate (T, error) LookupFunc<T>(@string name);
 
-public static @string Lookup<T, TΔObject>(LookupFunc<T> fn)
+public static partial @string Lookup<T, TΔObject>(LookupFunc<T> fn)
     where TΔObject : struct, ObjectΔshape<T>
 {
     var (v, err) = fn("b");
@@ -45,7 +45,7 @@ public static @string Lookup<T, TΔObject>(LookupFunc<T> fn)
 
 public delegate (T, error) QueryFunc<T>(@string name, nint limit);
 
-public static @string Query<T, TΔObject>(QueryFunc<T> fn)
+public static partial @string Query<T, TΔObject>(QueryFunc<T> fn)
     where TΔObject : struct, ObjectΔshape<T>
 {
     var (v, err) = fn("c", 2);

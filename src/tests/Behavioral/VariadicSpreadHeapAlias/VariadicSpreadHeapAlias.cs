@@ -103,7 +103,7 @@ internal static nint bump(params ꓸꓸꓸnint xsʗp) {
 
 partial struct ints /*[]nint*/;
 
-internal static void viaConstraint<S, E>(S s, Actionꓸꓸꓸ<E> g)
+internal static partial void viaConstraint<S, E>(S s, Actionꓸꓸꓸ<E> g)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
 { g(s.ꓸꓸꓸ); }
 

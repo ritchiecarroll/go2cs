@@ -6,11 +6,11 @@ using sync;
 
 partial class main_package {
 
-internal static nint apply(ж<atomic.Int32> v, Func<ж<atomic.Int32>, nint> f) {
+internal static partial nint apply(ж<atomic.Int32> v, Func<ж<atomic.Int32>, nint> f) {
     return f(v);
 }
 
-internal static void consume(ж<atomic.Int32> v, Action<ж<atomic.Int32>> sink) {
+internal static partial void consume(ж<atomic.Int32> v, Action<ж<atomic.Int32>> sink) {
     sink(v);
 }
 
@@ -18,7 +18,7 @@ partial struct runner {
     internal Func<ж<atomic.Int32>, nint> gen;
 }
 
-internal static nint invoke(this runner r, ж<atomic.Int32> v) {
+internal static partial nint invoke(this runner r, ж<atomic.Int32> v) {
     return r.gen(v);
 }
 
@@ -26,7 +26,7 @@ internal delegate int32 loadFunc(ж<int32> _);
 
 internal delegate nint readFunc(ж<atomic.Int32> _);
 
-internal static int32 loadTwice(loadFunc f, ж<int32> p) {
+internal static partial int32 loadTwice(loadFunc f, ж<int32> p) {
     return f(p) + f(p);
 }
 

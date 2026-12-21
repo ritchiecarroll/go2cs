@@ -45,7 +45,7 @@ internal static pointer pointerOf(ж<message> m) {
     return new pointer(p: @unsafe.Pointer.FromPinnedBox(m));
 }
 
-internal static uintptr offsetOf(@string name) {
+internal static partial uintptr offsetOf(@string name) {
     var (field, _) = reflect.TypeOf(new message()).FieldByName(name);
     return field.Offset;
 }

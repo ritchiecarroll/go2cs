@@ -71,9 +71,9 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct @lock {}
-    internal partial struct mutex {}
-    internal partial struct point {}
+    [GoBoxViews] internal partial struct @lock {}
+    [GoBoxViews] internal partial struct mutex {}
+    [GoBoxViews] internal partial struct point {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

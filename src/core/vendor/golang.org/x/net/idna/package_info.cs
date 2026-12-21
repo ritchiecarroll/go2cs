@@ -103,7 +103,7 @@ public static partial class idna_package
     internal partial struct runeError {}
     internal partial struct sparseBlocks {}
     internal partial struct valueRange {}
-    public partial struct Profile {}
+    [GoBoxViews] public partial struct Profile {}
     public partial struct options {}
     // </TypeAccessibility>
 

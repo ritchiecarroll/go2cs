@@ -14,7 +14,7 @@ partial interface inlineIface {
     void Do();
 }
 
-internal static void nameOf<T, Tᴺ>(@string label) {
+internal static partial void nameOf<T, Tᴺ>(@string label) {
     var t = reflect.TypeFor<Tᴺ>();
     fmt.Printf("%-11s Name=%q String=%q PkgPath=%q Kind=%v\n"u8, label, t.Name(), t.String(), t.PkgPath(), t.Kind());
 }

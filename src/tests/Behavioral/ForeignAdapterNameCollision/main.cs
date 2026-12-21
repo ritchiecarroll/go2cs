@@ -8,11 +8,11 @@ using ForeignAdapterNameCollision;
 
 partial class main_package {
 
-internal static @string describe(kinds.Object k, meta.Object m) {
+internal static partial @string describe(kinds.Object k, meta.Object m) {
     return k.Kind() + "/"u8 + m.Name();
 }
 
-internal static void main() {
+internal static partial void main() {
     var item = objs.New("Pod", "web");
 
     kinds.Object k = new objs.Itemжkinds_Object(item);

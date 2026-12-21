@@ -18,7 +18,7 @@ internal static void mustEmbedUnimplementedGreeterServer⁔(/*this*/ Unimplement
 
 internal static slice<GreeterServer> servers;
 
-public static void RegisterGreeterServer(GreeterServer s) {
+public static partial void RegisterGreeterServer(GreeterServer s) {
     s.mustEmbedUnimplementedGreeterServer();
     servers = append(servers, s);
 }

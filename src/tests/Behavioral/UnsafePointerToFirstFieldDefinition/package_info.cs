@@ -79,7 +79,7 @@ public static partial class main_package
     public partial struct MessageState {}
     public partial struct Pointer {}
     public partial struct StringValue {}
-    public partial struct messageState {}
+    [GoBoxViews] public partial struct messageState {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

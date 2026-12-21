@@ -43,7 +43,7 @@ public static ж<PacketConn> NewPacketConn(shapes.PacketConn c) {
     return Ꮡ(new PacketConn(new genericOpt(64), new payloadHandler(PacketConn: c)));
 }
 
-internal static error Close⁔(/*this*/ ж<PacketConn> Ꮡc) {
+internal static partial error Close⁔(/*this*/ ж<PacketConn> Ꮡc) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (!Ꮡc.ᏑpayloadHandler.ok()) {
@@ -52,7 +52,7 @@ internal static error Close⁔(/*this*/ ж<PacketConn> Ꮡc) {
     return c.payloadHandler.PacketConn.Close();
 }
 
-internal static @string Network⁔(/*this*/ ж<PacketConn> Ꮡc) {
+internal static partial @string Network⁔(/*this*/ ж<PacketConn> Ꮡc) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (!Ꮡc.ᏑpayloadHandler.ok()) {

@@ -92,9 +92,9 @@ public static partial class plan9obj_package
     internal partial struct formatError {}
     internal partial struct prog {}
     internal partial struct sym {}
-    public partial struct File {}
+    [GoBoxViews] public partial struct File {}
     public partial struct FileHeader {}
-    public partial struct Section {}
+    [GoBoxViews] public partial struct Section {}
     public partial struct SectionHeader {}
     public partial struct Sym {}
     // </TypeAccessibility>

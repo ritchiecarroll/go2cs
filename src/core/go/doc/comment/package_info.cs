@@ -111,11 +111,11 @@ public static partial class comment_package
     // <TypeAccessibility>
     internal partial struct commentPrinter {}
     internal partial struct htmlPrinter {}
-    internal partial struct mdPrinter {}
-    internal partial struct parseDoc {}
+    [GoBoxViews] internal partial struct mdPrinter {}
+    [GoBoxViews] internal partial struct parseDoc {}
     internal partial struct span {}
     internal partial struct spanKind {}
-    internal partial struct textPrinter {}
+    [GoBoxViews] internal partial struct textPrinter {}
     [GoLocalName("score")] internal partial struct wrap_score {}
     public partial interface Block {}
     public partial interface Text {}

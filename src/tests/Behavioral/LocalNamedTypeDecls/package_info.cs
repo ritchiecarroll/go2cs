@@ -65,8 +65,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoLocalName("NodePtr")] internal partial class main_NodePtr {}
     [GoLocalName("Node")] internal partial struct main_Node {}
+    [GoLocalName("NodePtr")] internal partial struct main_NodePtr {}
     [GoLocalName("Point")] internal partial struct main_Point {}
     [GoLocalName("Points")] internal partial struct main_Points {}
     [GoLocalName("Stream")] internal partial struct main_Stream {}

@@ -29,9 +29,9 @@ partial struct wrapper {
     internal @string prefix;
 }
 
-internal static @string Handle(this wrapper w, @string msg) { return w.prefix + w.Handler.Handle(msg); }
+internal static partial @string Handle(this wrapper w, @string msg) { return w.prefix + w.Handler.Handle(msg); }
 
-internal static void main() {
+internal static partial void main() {
     var l = new Logger(name: "test");
     fmt.Println(l.Handler());
 

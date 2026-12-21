@@ -77,7 +77,7 @@ public static partial class main_package
     public partial struct PeopleByAge {}
     public partial struct PeopleByShoeSize {}
     public partial struct Person {}
-    public partial struct Roster {}
+    [GoBoxViews] public partial struct Roster {}
     // </TypeAccessibility>
 
     // Go initializes the packages of a program, then runs main. This program's packages initialize from

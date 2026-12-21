@@ -8,13 +8,13 @@ partial struct item {
     internal nint n;
 }
 
-partial class itemPtr /*ж<item>*/;
+partial struct itemPtr /*ж<item>*/;
 
 internal partial struct topLevel_s /*dyn*/ {
     internal nint i;
 }
 
-internal partial class topLevel_sPtr /*ж<topLevel_s>*/;
+internal partial struct topLevel_sPtr /*ж<topLevel_s>*/;
 
 internal static void topLevel() {
     var ps = Ꮡ(new topLevel_s(1));
@@ -26,7 +26,7 @@ internal partial struct inClosure_s /*dyn*/ {
     internal nint i;
 }
 
-internal partial class inClosure_sPtr /*ж<inClosure_s>*/;
+internal partial struct inClosure_sPtr /*ж<inClosure_s>*/;
 
 internal static void inClosure() {
     [GoFunc("inClosure.func1")] void run() {
@@ -43,7 +43,7 @@ internal partial struct fromNil_s /*dyn*/ {
     internal nint i;
 }
 
-internal partial class fromNil_sPtr /*ж<fromNil_s>*/;
+internal partial struct fromNil_sPtr /*ж<fromNil_s>*/;
 
 internal static void fromNil() {
     fromNil_sPtr dps = ((fromNil_sPtr)nil);

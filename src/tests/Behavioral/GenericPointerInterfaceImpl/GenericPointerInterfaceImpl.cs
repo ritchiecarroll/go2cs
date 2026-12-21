@@ -61,17 +61,17 @@ internal static @string Name<Point>(this ref curve<Point> c)
     where Point : point<Point>
 { return c.name; }
 
-internal static @string BaseLabel<Point>(this ref curve<Point> c)
+internal static partial @string BaseLabel<Point>(this ref curve<Point> c)
     where Point : point<Point>
 { return c.@base.label(); }
 
-internal static @string Combined<Point>(this ref curve<Point> c)
+internal static partial @string Combined<Point>(this ref curve<Point> c)
     where Point : point<Point>
 {
     return c.@base.combine(c.@base).label();
 }
 
-internal static @string Fresh<Point>(this ref curve<Point> c)
+internal static partial @string Fresh<Point>(this ref curve<Point> c)
     where Point : point<Point>
 {
     var p = c.newPoint();
@@ -79,7 +79,7 @@ internal static @string Fresh<Point>(this ref curve<Point> c)
     return r.label();
 }
 
-internal static @string describe<P>(P p)
+internal static partial @string describe<P>(P p)
     where P : point<P>
 {
     p = p.ΔCopy();
@@ -87,7 +87,7 @@ internal static @string describe<P>(P p)
     return p.label() + "/"u8 + p.combine(p).label();
 }
 
-internal static @string build<P>(Func<P> newPoint, @string tag)
+internal static partial @string build<P>(Func<P> newPoint, @string tag)
     where P : point<P>
 {
     var p = newPoint();

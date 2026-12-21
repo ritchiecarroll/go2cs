@@ -60,7 +60,7 @@ internal static @string describe(any x) {
     return "other";
 }
 
-internal static @string classify(any x) {
+internal static partial @string classify(any x) {
     if (x._<Shape>(out var s)) {
         return fmt.Sprint("area ", s.Area());
     }
@@ -86,7 +86,7 @@ internal static nint lookup(map<@string, nint> m, @string k) {
     return 100;
 }
 
-internal static @string chain(any x, map<@string, nint> m, nint n) {
+internal static partial @string chain(any x, map<@string, nint> m, nint n) {
     if (x == nil) {
         return "nil";
     } else if (x._<Shape>(out var s)) {

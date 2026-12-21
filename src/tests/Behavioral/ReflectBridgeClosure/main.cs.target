@@ -39,7 +39,7 @@ partial struct host {
 
 internal delegate error handler(nint _);
 
-internal static error call(this handler h, nint n) { return h(n); }
+internal static partial error call(this handler h, nint n) { return h(n); }
 
 internal static void noArgs() { }
 internal static void oneIn(nint _) { }
@@ -67,7 +67,7 @@ partial struct sliceKey {
     internal nint len;
 }
 
-internal static (bool, bool) zeroAgrees<T, Tᴀ>()
+internal static partial (bool, bool) zeroAgrees<T, Tᴀ>()
     where Tᴀ : IGoArrayDims
 {
     var p = GoArrayZero.New<T, Tᴀ>();

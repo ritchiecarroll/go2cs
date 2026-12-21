@@ -87,7 +87,7 @@ internal static UntypedInt finBlockSize => /* 4 * 1024 */ 4096;
 // finBlock is allocated from non-GC'd memory, so any heap pointers
 // must be specially handled. GC currently assumes that the finalizer
 // queue does not grow during marking (but it can shrink).
-[GoType] partial struct finBlock {
+[GoBoxViews] [GoType] partial struct finBlock {
     internal sys.NotInHeap _;
     internal ж<finBlock> alllink;
     internal ж<finBlock> next;
@@ -531,6 +531,13 @@ public static void SetFinalizer(any obj, any finalizer) {
     // run; invocation timing follows the .NET GC.
     if (obj is null or NilType) {
         @throw("runtime.SetFinalizer: first argument is nil"u8);
+    }
+    // A NIL POINTER names no allocation -- a nil *T, and a defined pointer type's nil (`type PT *int`, whose zero value
+    // holds a null box). Go's findObject finds no span for address 0 and isGoPointerWithoutSpan(nil) is false, so Go
+    // throws here (mfinal.go, SetFinalizer). Registering instead would key the finalizer on the element type's
+    // canonical nil box, which every nil pointer of that type shares (DefinedPointerStorageReinterpret).
+    if (obj is INilPointer { IsNilPointer: true }) {
+        @throw("runtime.SetFinalizer: pointer not in allocated block"u8);
     }
     // Key the registration on the REFERENT, not on the pointer box. Go finalizes the *object* a
     // pointer points at, and a go2cs pointer box is frequently a per-expression temporary: the

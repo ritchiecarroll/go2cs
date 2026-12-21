@@ -21,6 +21,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Reflection;
 using System.Text;
 using go.golib;
 using static go2cs.Symbols;
@@ -736,10 +737,15 @@ public static partial class GoReflect
         string name = goBareTypeName(t);
 
         if (goPackageNameOf(t.DeclaringType) is { Length: > 0 } packageName)
-            return packageName + "." + name;
+            return (t_typeArgumentDepth > 0 ? GoPackagePath(t) : packageName) + "." + name;
 
         return name;
     }
+
+    // Nonzero while goTypeArgumentName renders a type ARGUMENT: every defined type inside it, at any depth, is
+    // qualified by import path. Per thread, because the rendering is a synchronous recursion through GoTypeName.
+    [ThreadStatic]
+    private static int t_typeArgumentDepth;
 
     // The UNQUALIFIED Go name of a converted named type — GoQualifiedName without the package
     // prefix. An INSTANTIATED generic type replaces the CLR arity spelling (`B`1`) with Go's
@@ -777,12 +783,19 @@ public static partial class GoReflect
 
                 builder.Append('[');
 
-                for (int i = 0; i < args.Length; i++)
+                if (goTypeArgsOf(t, args) is { } goArgs)
                 {
-                    if (i > 0)
-                        builder.Append(',');
+                    builder.Append(goArgs);
+                }
+                else
+                {
+                    for (int i = 0; i < args.Length; i++)
+                    {
+                        if (i > 0)
+                            builder.Append(',');
 
-                    builder.Append(goTypeArgumentName(args[i]));
+                        builder.Append(goTypeArgumentName(args[i]));
+                    }
                 }
 
                 name = builder.Append(']').ToString();
@@ -792,10 +805,48 @@ public static partial class GoReflect
         return name;
     }
 
+    // A type declared through the pointer-method idiom (`Box[T any, PT interface{ *T; M() }]`) does
+    // not carry Go's type arguments: its C# type drops PT or holds a shape witness in its place. The
+    // converter stamps the Go list on the definition ([GoTypeArgs("T", "*T")]), each entry a C# type
+    // parameter by name or a pointer to one, so the instantiation renders as Go's `Box[main.Label,
+    // *main.Label]`. Null when the definition carries no stamp, or names a parameter it does not have.
+    private static string? goTypeArgsOf(Type t, Type[] args)
+    {
+        Type definition = t.GetGenericTypeDefinition();
+
+        if (definition.GetCustomAttribute<GoTypeArgsAttribute>(inherit: false) is not { } stamp)
+            return null;
+
+        Type[] parameters = definition.GetGenericArguments();
+        StringBuilder builder = new();
+
+        for (int i = 0; i < stamp.Args.Length; i++)
+        {
+            string entry = stamp.Args[i];
+            bool pointer = entry.StartsWith('*');
+            string parameterName = pointer ? entry[1..] : entry;
+            int index = System.Array.FindIndex(parameters, parameter => parameter.Name == parameterName);
+
+            if (index < 0 || index >= args.Length)
+                return null;
+
+            if (i > 0)
+                builder.Append(',');
+
+            if (pointer)
+                builder.Append('*');
+
+            builder.Append(goTypeArgumentName(args[index]));
+        }
+
+        return builder.ToString();
+    }
+
     // Go qualifies the type ARGUMENTS of an instantiated type by IMPORT PATH, never by package
     // name — `B[internal/reflectlite_test.A]`, verified against the toolchain by reflectlite's
     // TestNames. A predeclared or unnamed argument keeps its ordinary Go spelling (`B[int]`,
-    // `B[[]byte]`), and nesting recurses through the same rule.
+    // `B[[]byte]`), and nesting recurses through the same rule, into an unnamed argument too:
+    // `B[[]example/lib.Item]`, `B[map[string]*example/lib.Item]`.
     //
     // A pointer-sourced adapter stands for *T here as everywhere (R10, TryAdapterWrappedType), and a
     // self-referential CONSTRAINT PROXY is the one adapter that reaches a type argument: Go's
@@ -808,8 +859,24 @@ public static partial class GoReflect
 
         string path = GoPackagePath(t);
 
-        if (path.Length == 0)
-            return GoTypeName(t);
+        // A lifted anonymous struct or interface sits in a package class, so it has a path, and has no Go name: it renders
+        // structurally as well (`main.Plain[struct { X example/lib.Item }]`), never by its lifted C# name.
+        if (path.Length == 0 || !HasGoName(t))
+        {
+            // An unnamed argument (`*lib.Item`, `[]lib.Item`, `map[string]*lib.Item`, `func(*lib.Item)`, a struct
+            // literal) renders structurally, and Go qualifies every defined type inside it by import path as well:
+            // `main.Plain[[]example/lib.Item]`. GoQualifiedName reads the depth, so the whole recursion follows it.
+            t_typeArgumentDepth++;
+
+            try
+            {
+                return GoTypeName(t);
+            }
+            finally
+            {
+                t_typeArgumentDepth--;
+            }
+        }
 
         return path + "." + goBareTypeName(t);
     }

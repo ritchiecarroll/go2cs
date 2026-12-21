@@ -71,9 +71,9 @@ public static partial class main_package
     internal partial struct direct {}
     internal partial struct foreign {}
     internal partial struct gbox {}
-    internal partial struct holder {}
+    [GoBoxViews] internal partial struct holder {}
     internal partial struct ibox {}
-    internal partial struct pforeign {}
+    [GoBoxViews] internal partial struct pforeign {}
     internal partial struct pholder {}
     public partial struct Again {}
     [GoValueClone("V")] public partial struct Box<T> {}

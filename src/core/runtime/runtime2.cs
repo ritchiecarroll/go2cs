@@ -211,12 +211,12 @@ public static (int size, string? mismatch) GoMutexClrLayout => (Unsafe.SizeOf<mu
 }
 
 // variable-size, fn-specific data here
-[GoType] partial struct iface {
+[GoBoxViews] [GoType] partial struct iface {
     internal ж<itab> tab;
     internal @unsafe.Pointer data;
 }
 
-[GoType] partial struct eface {
+[GoBoxViews] [GoType] partial struct eface {
     internal ж<_type> _type;
     internal @unsafe.Pointer data;
 }
@@ -282,7 +282,7 @@ internal static ж<eface> efaceOf(ж<any> Ꮡep) {
 
 // go2cs generated this placeholder — func setMNoWB is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
-[GoType] partial struct gobuf {
+[GoBoxViews] [GoType] partial struct gobuf {
     // The offsets of sp, pc, and g are known to (hard-coded in) libmach.
     //
     // ctxt is unusual with respect to GC: it may be a
@@ -314,7 +314,7 @@ internal static ж<eface> efaceOf(ж<any> Ꮡep) {
 //
 // Do not set fields manually. Use methods instead.
 // Extend this type with additional methods if needed.
-[GoType] internal partial struct maybeTraceablePtr {
+[GoBoxViews] [GoType] internal partial struct maybeTraceablePtr {
     internal @unsafe.Pointer vp; // For liveness only.
     internal uintptr vu;        // Source of truth.
 }
@@ -365,7 +365,7 @@ internal static ж<eface> efaceOf(ж<any> Ꮡep) {
 // to track hchan pointers.
 //
 // Do not set fields manually. Use methods instead.
-[GoType] internal partial struct maybeTraceableChan {
+[GoBoxViews] [GoType] internal partial struct maybeTraceableChan {
     /*embed*/ internal maybeTraceablePtr maybeTraceablePtr;
 }
 
@@ -393,7 +393,7 @@ internal static ж<eface> efaceOf(ж<any> Ꮡep) {
 //
 // sudogs are allocated from a special pool. Use acquireSudog and
 // releaseSudog to allocate and free them.
-[GoType] partial struct sudog {
+[GoBoxViews] [GoType] partial struct sudog {
 // The following fields are protected by the hchan.lock of the
 // channel this sudog is blocking on. shrinkstack depends on
 // this for sudogs involved in channel ops.
@@ -451,7 +451,7 @@ internal static ж<eface> efaceOf(ж<any> Ꮡep) {
     internal lockRank rank;
 }
 
-[GoType] internal partial struct g {
+[GoBoxViews] [GoType] internal partial struct g {
     // Stack parameters.
     // stack describes the actual stack memory: [stack.lo, stack.hi).
     // stackguard0 is the stack pointer compared in the Go stack growth prologue.
@@ -581,7 +581,7 @@ internal static UntypedInt freeMStack => 0; // M done, free stack and reference.
 internal static UntypedInt freeMRef => 1; // M done, free reference.
 internal static UntypedInt freeMWait => 2; // M still in use.
 
-[GoType] internal partial struct m {
+[GoBoxViews] [GoType] internal partial struct m {
     internal ж<g> g0;  // goroutine with scheduling stack
     internal gobuf morebuf;  // gobuf arg to morestack
     internal uint32 divmod; // div/mod denominator for arm - known to liblink (cmd/internal/obj/arm/obj5.go)
@@ -698,7 +698,7 @@ internal static UntypedInt freeMWait => 2; // M still in use.
 
 internal static UntypedInt mRedZoneSize => /* (16 << 3) * asanenabledBit */ 0; // redZoneSize(2048)
 
-[GoType] partial struct mPadded {
+[GoBoxViews] [GoType] partial struct mPadded {
     /*embed*/ internal m m;
     // Size the runtime.m structure so it fits in the 2048-byte size class, and
     // not in the next-smallest (1792-byte) size class. That leaves the 11 low
@@ -755,7 +755,7 @@ internal static void clear(this mWeakPointer w) {
     internal array<ж<mspan>> buf = new(128);
 }
 
-[GoType] internal partial struct p {
+[GoBoxViews] [GoType] internal partial struct p {
     internal int32 id;
     internal uint32 status; // one of pidle/prunning/...
     internal puintptr link;
@@ -876,13 +876,13 @@ internal static void clear(this mWeakPointer w) {
     internal xRegPerP xRegs;
 }
 
-[GoType("dyn")] partial struct schedt_disable {
+[GoBoxViews] [GoType("dyn")] partial struct schedt_disable {
     // user disables scheduling of user goroutines.
     internal bool user;
     internal gQueue runnable; // pending runnable Gs
 }
 
-[GoType("dyn")] partial struct schedt_gFree {
+[GoBoxViews] [GoType("dyn")] partial struct schedt_gFree {
     internal mutex @lock;
     internal gList stack; // Gs with stacks
     internal gList noStack; // Gs without stacks
@@ -890,7 +890,7 @@ internal static void clear(this mWeakPointer w) {
 
 // Padding is no longer needed. False sharing is now not a worry because p is large enough
 // that its size class is an integer multiple of the cache line size (for any of our architectures).
-[GoType] partial struct schedt {
+[GoBoxViews] [GoType] partial struct schedt {
     internal atomic.Uint64 goidgen;
     internal atomic.Int64 lastpoll; // time of last network poll, 0 if currently polling
     internal atomic.Int64 pollUntil; // time to which current poll is sleeping
@@ -1041,7 +1041,7 @@ internal static UntypedInt _SigIgn => 256; // _SIG_DFL action is to ignore the s
 // by the first uintptr.
 //
 // TODO(austin): Can we merge this with inlinedCall?
-[GoType] partial struct funcinl {
+[GoBoxViews] [GoType] partial struct funcinl {
     internal uint32 ones;  // set to ^0 to distinguish from _func
     internal uintptr entry; // entry of the real (the "outermost") frame
     internal @string name;
@@ -1052,12 +1052,12 @@ internal static UntypedInt _SigIgn => 256; // _SIG_DFL action is to ignore the s
 
 // Lock-free stack node.
 // Also known to export_test.go.
-[GoType] partial struct lfnode {
+[GoBoxViews] [GoType] partial struct lfnode {
     internal uint64 next;
     internal uintptr pushcnt;
 }
 
-[GoType] partial struct forcegcstate {
+[GoBoxViews] [GoType] partial struct forcegcstate {
     internal mutex @lock;
     internal ж<g> g;
     internal atomic.Bool idle;
@@ -1071,7 +1071,7 @@ internal static UntypedInt _SigIgn => 256; // _SIG_DFL action is to ignore the s
 // All defers are logically part of the stack, so write barriers to
 // initialize them are not required. All defers must be manually scanned,
 // and for heap defers, marked.
-[GoType] partial struct _defer {
+[GoBoxViews] [GoType] partial struct _defer {
     internal bool heap;
     internal bool rangefunc;    // true for rangefunc list
     internal uintptr sp; // sp at time of defer
@@ -1091,7 +1091,7 @@ internal static UntypedInt _SigIgn => 256; // _SIG_DFL action is to ignore the s
 // handling during stack growth: because they are pointer-typed and
 // _panic values only live on the stack, regular stack pointer
 // adjustment takes care of them.
-[GoType] internal partial struct _panic {
+[GoBoxViews] [GoType] internal partial struct _panic {
     internal any arg;     // argument to panic
     internal ж<_panic> link; // link to earlier panic
     // startPC and startSP track where _panic.start was called.

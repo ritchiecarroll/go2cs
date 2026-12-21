@@ -17,13 +17,13 @@ partial interface Fooer {
     [GoName("ΔFoo")] @string ΔFoo();
 }
 
-public static @string Call(Fooer f) { return f.ΔFoo(); }
+public static partial @string Call(Fooer f) { return f.ΔFoo(); }
 
 partial interface Lower {
     [GoName("Δfoo")] @string Δfoo();
 }
 
-public static @string CallLower(Lower f) { return f.Δfoo(); }
+public static partial @string CallLower(Lower f) { return f.Δfoo(); }
 
 public partial struct ΔEmbL {
     public nint N;
@@ -45,7 +45,7 @@ partial struct WrapRec {
 
 [GoName("ΔFn")] public delegate nint ΔFn(nint _);
 
-public static nint ApplyΔ(ΔFn f, nint n) { return f(n); }
+public static partial nint ApplyΔ(ΔFn f, nint n) { return f(n); }
 
 [GoName("Δfn")] public delegate @string Δfn();
 

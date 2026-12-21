@@ -41,15 +41,15 @@ internal static uintptr wordOfHolder(holder hʗp) {
     return (uintptr)GoFuncCookie.Of(h.f);
 }
 
-internal static nint callR1(uintptr x, nint a, nint b) {
+internal static partial nint callR1(uintptr x, nint a, nint b) {
     return GoFuncCookie.Func<Func<nint, nint, nint>>(x)(a, b);
 }
 
-internal static nint callR1Named(uintptr x, nint a, nint b) {
+internal static partial nint callR1Named(uintptr x, nint a, nint b) {
     return GoFuncCookie.Func<binop>(x)(a, b);
 }
 
-internal static nint callR2(uintptr x, nint a, nint b) {
+internal static partial nint callR2(uintptr x, nint a, nint b) {
     return GoFuncCookie.Func<Func<nint, nint, nint>>(x)(a, b);
 }
 

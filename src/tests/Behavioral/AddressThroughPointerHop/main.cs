@@ -100,7 +100,7 @@ partial struct GO<T> {
     /*embed*/ public ж<GE<T>> GE;
 }
 
-internal static void genericOwner<T>(GO<T> o, Action<ж<T>> set) {
+internal static partial void genericOwner<T>(GO<T> o, Action<ж<T>> set) {
     var p = Ꮡ(o).of(GO<T>.Ꮡe).Ꮡv;
     set(p);
 }

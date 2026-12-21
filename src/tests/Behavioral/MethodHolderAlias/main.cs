@@ -29,7 +29,7 @@ partial struct 尺 {
 
 internal static nint Ruler⁔(/*this*/ field f, main_package.尺 r) { return r.n + 量; }
 
-internal static void main() {
+internal static partial void main() {
     ref var s = ref heap<geom.Shape>(new Shape(W: new part.Side(Len: 4), H: new part.Side(Len: 5)), out var Ꮡs);
     fmt.Println("child namespace", s.Area(), s.Unit(), Area(2, 3), (nint)(Unit));
 

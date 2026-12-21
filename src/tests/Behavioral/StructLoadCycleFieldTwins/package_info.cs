@@ -86,21 +86,21 @@ public static partial class main_package
     public partial struct ChanB {}
     public partial struct DHolder {}
     public partial struct DNode {}
-    public partial struct E {}
+    [GoBoxViews] public partial struct E {}
     [GoValueClone("v")] public partial struct GKids<T> {}
     [GoValueClone("g")] public partial struct GNode<T> {}
     public partial struct Inner {}
-    public partial struct Message {}
-    public partial struct MessageL1 {}
-    public partial struct Messages {}
+    [GoBoxViews] public partial struct Message {}
+    [GoBoxViews] public partial struct MessageL1 {}
+    [GoBoxViews] public partial struct Messages {}
     public partial struct ONode {}
-    public partial struct Outer {}
+    [GoBoxViews] public partial struct Outer {}
     public partial struct PHolder {}
-    public partial struct RKids {}
+    [GoBoxViews] public partial struct RKids {}
     public partial struct RNode {}
     public partial struct SHolder {}
     public partial struct SNode {}
-    public partial struct Schema {}
+    [GoBoxViews] public partial struct Schema {}
     public partial struct SchemaProps {}
     // </TypeAccessibility>
 

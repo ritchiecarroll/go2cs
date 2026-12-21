@@ -101,12 +101,6 @@
       "history": "runtime-capability: the verifyGCBitsSlice path compares a slice's HEAP-ALLOCATION GC bitmap. Go's gcbits(*E) reads the heap object at the pointer and returns the element's pointer bits REPEATED by the allocation's size class -- have [1] want [1 1], have [1] want [1 1 ...x10000], have [0 1] want [0 1 0 1]. The managed gcbits answers from the POINTEE TYPE's layout (GoReflect.GoGCMaskOf) -- the element's bits ONCE -- because the managed model has no allocation size class to repeat by, and reflect.NewAt's *E carries no cap it was never given. The non-slice verifyGCBits path (New(typ).Interface()) is unaffected. Same managed-model class as the alloc-count and pointer-identity disclosures (coordinator ruling 2026-09-02; C2's gcbits authority, R mints the reflect manifest entry)."
     },
     {
-      "name": "TestPtrToGC",
-      "class": "runtime-capability",
-      "signature": "value of type **uintptr cannot be converted to type *reflect_test.T",
-      "reason": "runtime-capability: the test converts a **uintptr to a DEFINED pointer type. A defined pointer type emits as a go2cs-gen wrapper CLASS, so there is no aliasing view of the outer slot to hand out and the conversion cannot be performed at all -- which is why increment E3 refused it BY NAME rather than approximating it. The refusal is the honest answer: an approximation would hand back a wrapper over a COPY, and this test's whole point is that the collector must see the pointer through the conversion. reflect's own Convert is correct for every shape where an aliasing view exists; this is the one where the object model does not admit one."
-    },
-    {
       "name": "TestCallReturnsEmpty",
       "class": "codegen-liveness",
       "signature": "cleanup did not run",

@@ -89,19 +89,19 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoLocalName("u")] internal partial struct Uncommon_u {}
-    [GoLocalName("u")] internal partial struct Uncommon_uᴛ1 {}
-    [GoLocalName("u")] internal partial struct Uncommon_uᴛ2 {}
-    [GoLocalName("u")] internal partial struct Uncommon_uᴛ3 {}
-    [GoLocalName("u")] internal partial struct Uncommon_uᴛ4 {}
-    [GoLocalName("u")] internal partial struct Uncommon_uᴛ5 {}
-    [GoLocalName("u")] internal partial struct Uncommon_uᴛ6 {}
-    [GoLocalName("u")] internal partial struct Uncommon_uᴛ7 {}
-    internal partial struct structTypeUncommon {}
+    [GoBoxViews] [GoLocalName("u")] internal partial struct Uncommon_u {}
+    [GoBoxViews] [GoLocalName("u")] internal partial struct Uncommon_uᴛ1 {}
+    [GoBoxViews] [GoLocalName("u")] internal partial struct Uncommon_uᴛ2 {}
+    [GoBoxViews] [GoLocalName("u")] internal partial struct Uncommon_uᴛ3 {}
+    [GoBoxViews] [GoLocalName("u")] internal partial struct Uncommon_uᴛ4 {}
+    [GoBoxViews] [GoLocalName("u")] internal partial struct Uncommon_uᴛ5 {}
+    [GoBoxViews] [GoLocalName("u")] internal partial struct Uncommon_uᴛ6 {}
+    [GoBoxViews] [GoLocalName("u")] internal partial struct Uncommon_uᴛ7 {}
+    [GoBoxViews] internal partial struct structTypeUncommon {}
     public partial struct ArchFamilyType {}
-    public partial struct ArrayType {}
+    [GoBoxViews] public partial struct ArrayType {}
     public partial struct ChanDir {}
-    public partial struct ChanType {}
+    [GoBoxViews] public partial struct ChanType {}
     public partial struct EmptyInterface {}
     public partial struct FuncFlag {}
     public partial struct FuncID {}
@@ -114,14 +114,14 @@ public static partial class main_package
     public partial struct InterfaceSwitchCacheEntry {}
     public partial struct InterfaceType {}
     public partial struct Kind {}
-    public partial struct MapType {}
+    [GoBoxViews] public partial struct MapType {}
     public partial struct Method {}
     public partial struct Name {}
     public partial struct NameOff {}
-    public partial struct PtrType {}
+    [GoBoxViews] public partial struct PtrType {}
     public partial struct RF_State {}
     [GoValueClone("Ints", "Floats", "Ptrs", "ReturnIsPtr")] public partial struct RegArgs {}
-    public partial struct SliceType {}
+    [GoBoxViews] public partial struct SliceType {}
     public partial struct StructField {}
     public partial struct StructType {}
     public partial struct TFlag {}

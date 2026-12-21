@@ -37,7 +37,7 @@ internal static @string G(this localImpl l) { return fmt.Sprint("g", l.N); }
 
 internal delegate nint meter();
 
-internal static nint Value(this meter m) { return m(); }
+internal static partial nint Value(this meter m) { return m(); }
 
 partial struct gauge /*num:nint*/;
 

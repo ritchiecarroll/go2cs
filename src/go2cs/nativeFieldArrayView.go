@@ -272,7 +272,7 @@ func (v *Visitor) nativeFieldArrayViewDerefIsUnevaluated(expr ast.Expr) bool {
 // nativeFieldArrayViewPointer reports whether x, parentheses aside, is a pointer the field view answered: the
 // conversion itself, or a local bound by it and never re-pointed. It answers the C# name of the element type.
 func (v *Visitor) nativeFieldArrayViewPointer(x ast.Expr) (string, bool) {
-	if !v.isNativeFieldArrayViewConversion(x) && !v.isNativeFieldArrayViewLocal(x) {
+	if !v.isNativeFieldArrayViewConversion(x) && !v.isNativeFieldArrayViewLocal(x) && !v.isArrayViewParam(x) {
 		return "", false
 	}
 
@@ -304,7 +304,7 @@ func (v *Visitor) nativeFieldArrayViewLoad(star *ast.StarExpr) (string, bool) {
 		return "", false
 	}
 
-	return fmt.Sprintf("@unsafe.ArrayPointer<%s>.Load(%s)", elem, v.convExpr(star.X, nil)), true
+	return fmt.Sprintf("@unsafe.ArrayPointer<%s>.Load(%s)", elem, v.nativeFieldArrayViewBase(star.X)), true
 }
 
 // nativeFieldArrayViewLoadIsOwnCopy reports whether expr is a dereference the load helper renders. Its answer
@@ -336,22 +336,42 @@ func (v *Visitor) nativeFieldArrayViewStore(lhs ast.Expr, rhs ast.Expr) (string,
 		return "", false
 	}
 
-	return fmt.Sprintf("@unsafe.ArrayPointer<%s>.Store(%s, %s);", elem, v.convExpr(star.X, nil), v.convExpr(rhs, nil)), true
+	return fmt.Sprintf("@unsafe.ArrayPointer<%s>.Store(%s, %s);", elem, v.nativeFieldArrayViewBase(star.X), v.convExpr(rhs, nil)), true
+}
+
+// nativeFieldArrayViewBase renders the pointer a field-view form reads: the expression itself, or the box of a
+// parameter a view may reach, never its value (arrayViewParams.go).
+func (v *Visitor) nativeFieldArrayViewBase(x ast.Expr) string {
+	if v.isArrayViewParam(x) {
+		return v.arrayViewParamBox(x)
+	}
+
+	return v.convExpr(x, nil)
 }
 
 // nativeFieldArrayViewRangeWindow renders the operand of a range that reads the values of a field view, the
 // pointer itself and not its dereference, as the view's window. Go reads each element when its round comes, and
 // so does a range over the window; a range over the dereference copies first, and takes the load helper.
-func (v *Visitor) nativeFieldArrayViewRangeWindow(rangeStmt *ast.RangeStmt) (string, types.Type, bool) {
+//
+// A parameter a view may reach ranges its elements instead, each read through the element door when its round
+// comes (`@unsafe.ArrayPointer<E>.Elements(p, N)`): the parameter may hold a view of a field's bytes, which has no
+// window, and the element door answers every kind. elements reports that form, which foreach takes bare.
+func (v *Visitor) nativeFieldArrayViewRangeWindow(rangeStmt *ast.RangeStmt) (window string, elem types.Type, ok bool, elements bool) {
 	if !rangeReadsValues(rangeStmt) {
-		return "", nil, false
+		return "", nil, false, false
 	}
 
-	if _, ok := v.nativeFieldArrayViewPointer(rangeStmt.X); !ok {
-		return "", nil, false
+	elemName, ok := v.nativeFieldArrayViewPointer(rangeStmt.X)
+
+	if !ok {
+		return "", nil, false, false
 	}
 
 	arr := types.Unalias(v.info.TypeOf(rangeStmt.X).Underlying().(*types.Pointer).Elem()).(*types.Array)
 
-	return v.convExpr(rangeStmt.X, nil) + ".slice()", arr.Elem(), true
+	if v.isArrayViewParam(rangeStmt.X) {
+		return fmt.Sprintf("@unsafe.ArrayPointer<%s>.Elements(%s, %s)", elemName, v.arrayViewParamBox(rangeStmt.X), csNintLiteral(arr.Len())), arr.Elem(), true, true
+	}
+
+	return v.convExpr(rangeStmt.X, nil) + ".slice()", arr.Elem(), true, false
 }

@@ -8,17 +8,17 @@ using ꓸꓸꓸnint = variadic<nint>;
 
 partial class main_package {
 
-internal static void header(Actionꓸꓸꓸ<@string, any> w, nint n) { w("n=%d %s", n, (@string)"x"); }
+internal static partial void header(Actionꓸꓸꓸ<@string, any> w, nint n) { w("n=%d %s", n, (@string)"x"); }
 
 internal delegate void logFunc(@string format, params ꓸꓸꓸany argsʗp);
 
-internal static void headerNamed(logFunc w, nint n) { w("named n=%d", n); }
+internal static partial void headerNamed(logFunc w, nint n) { w("named n=%d", n); }
 
 partial struct sink {
     internal Actionꓸꓸꓸ<@string, any> write;
 }
 
-internal static nint sum(Funcꓸꓸꓸ<nint, nint> add) { return add(1, 2, 3); }
+internal static partial nint sum(Funcꓸꓸꓸ<nint, nint> add) { return add(1, 2, 3); }
 
 internal static void main() {
     @string @out = "";

@@ -7,19 +7,19 @@ using ForeignValueEmbedBoxReceiver;
 
 partial class main_package {
 
-internal static void show(meta.Object o) {
+internal static partial void show(meta.Object o) {
     fmt.Println("kind:", o.GetObjectKind().Kind());
 }
 
-internal static void both(meta.KindedObject o) {
+internal static partial void both(meta.KindedObject o) {
     fmt.Println("both:", o.GetObjectKind().Kind(), o.Kind());
 }
 
-internal static void describe(meta.Describer d) {
+internal static partial void describe(meta.Describer d) {
     fmt.Println(d.Describe());
 }
 
-internal static void main() {
+internal static partial void main() {
     var p = Ꮡ(new api.Pod(TypeMeta: new meta.TypeMeta(K: "Pod"), Name: "web"));
     show(new api_PodжObject(p));
     both(new api_PodжKindedObject(p));

@@ -51,6 +51,25 @@ public class CrossPackagePromotedForwarderTests
             public class GoRecvAttribute : System.Attribute { }
 
             public class GoEmbeddedAttribute : System.Attribute { }
+
+            // What MemberRecordGenerator writes on a struct for each `/*embed*/` field, read back from METADATA.
+            public enum GoMemberFact : byte { Embedded = 1 }
+
+            [System.AttributeUsage(System.AttributeTargets.Struct, AllowMultiple = true)]
+            public sealed class GoMemberRecordAttribute : System.Attribute
+            {
+                public GoMemberRecordAttribute(string member, GoMemberFact fact) { }
+            }
+
+            public class GoPromotedAttribute : System.Attribute
+            {
+                public int Depth { get; init; }
+            }
+
+            public class GoPromotedHostAttribute : System.Attribute
+            {
+                public GoPromotedHostAttribute(System.Type @struct) { }
+            }
         }
         """;
 
@@ -67,7 +86,7 @@ public class CrossPackagePromotedForwarderTests
 
                 public partial struct Foreign { }
 
-                public partial struct Box<T> { }
+                public partial struct Box<T> { public T Val; public int Tag; }
 
                 internal partial struct hidden { }
 
@@ -110,6 +129,63 @@ public class CrossPackagePromotedForwarderTests
                 public static int M(this Foreign f) => 0;
 
                 public static int Get<T>(this Box<T> b) => 0;
+
+                // Box's methods as its method holder declares them: over the type's own parameter, and
+                // one hand-owned extension on ONE instantiation, which is no method of another.
+                public static T Peek<T>(this Box<T> b, T fallback) => fallback;
+
+                public static int OnlyString(this Box<string> b) => 0;
+
+                // `type Wrap struct{ Foreign }`: Wrap promotes Foreign's M, one level below it.
+                public partial struct Wrap { }
+
+                // A struct with a FIELD named like Inner's method.
+                public partial struct HasName { public int Name; }
+
+                // A field M, and DeepM holding it one level further down (the inline embed marker): two levels below a
+                // struct that embeds DeepM.
+                public partial struct HasM { public int M; }
+
+                public partial struct DeepM { public HasM ʗHasM; }
+
+                // Veiled shows M as an accessor property only: the field lies below a backing field no member record
+                // marks as an embed, at a depth no consumer can read. The converter never emits this; a hand-written
+                // package, or one built before member records, can.
+                internal partial struct veil { public int M; }
+
+                public partial struct Veiled
+                {
+                    internal veil veil;
+                    private static int s_m;
+                    public ref int M => ref s_m;
+                }
+
+                // `type Shrouded struct{ shroud }`, shroud unexported and holding `M int` and `m int`, as the converter
+                // emits it: the embed is an internal field its member record marks, shroud is internal, and the
+                // accessor for M is public. The walk reads M at its depth, one level below the embed.
+                internal partial struct shroud
+                {
+                    public int M;
+                    internal int m;
+                }
+
+                [GoMemberRecord("shroud", GoMemberFact.Embedded)]
+                public partial struct Shrouded
+                {
+                    internal shroud shroud;
+
+                    [System.Diagnostics.CodeAnalysis.UnscopedRef] public ref int M => ref shroud.M;
+                }
+            }
+
+            // Wrap's promoted-method class, as xa's own generator writes it: the forwarder says how deep Go reaches M.
+            [GoPromotedHost(typeof(xa_package.Wrap))]
+            public static class xaᴛWrapᴛpromoted
+            {
+                [GoPromoted(Depth = 1)] public static int M(this xa_package.Wrap w) => 0;
+
+                // The unmarked box shim beside the forwarder: a promotion too, never a method Wrap declares.
+                public static int M(this ж<xa_package.Wrap> Ꮡw) => 0;
             }
         }
         """;
@@ -260,7 +336,98 @@ public class CrossPackagePromotedForwarderTests
                     internal partial ref localDeep localDeep { get; }
                 }
 
-                // Generics are not served: a generic enclosing struct, and a generic embed.
+                // xa.Wrap promotes M from depth 2 of these structs. Tied: deep's M is at depth 2 as well. Wins:
+                // deep's M is at depth 3, below localDeeper.
+                [GoType] partial struct localDeeper
+                {
+                    internal partial ref localDeep localDeep { get; }
+                }
+
+                [GoType] partial struct WrapTied
+                {
+                    public partial ref xa_package.Wrap Wrap { get; }
+                    internal partial ref localDeep localDeep { get; }
+                }
+
+                [GoType] partial struct WrapWins
+                {
+                    public partial ref xa_package.Wrap Wrap { get; }
+                    internal partial ref localDeeper localDeeper { get; }
+                }
+
+                // Inner's Name method and HasName's Name field, both one level down: Go selects neither.
+                [GoType] partial struct FieldTie
+                {
+                    public partial ref xa_package.Inner Inner { get; }
+                    public partial ref xa_package.HasName HasName { get; }
+                }
+
+                // A field of the struct's own hides the M its embed promotes.
+                [GoType] partial struct OwnField
+                {
+                    internal partial ref local local { get; }
+                    public int M;
+                }
+
+                // deep's M, two levels down: the forwarder says so.
+                [GoType] partial struct DeepOnly
+                {
+                    internal partial ref localDeep localDeep { get; }
+                }
+
+                // Fields below the first level. hasM2 holds the field M two levels below a struct that embeds it,
+                // hasM3 three; localDeep holds deep's M two levels down, localDeeper three.
+                [GoType] partial struct hasM
+                {
+                    public int M;
+                }
+
+                [GoType] partial struct hasM2
+                {
+                    internal partial ref hasM hasM { get; }
+                }
+
+                [GoType] partial struct hasM3
+                {
+                    internal partial ref hasM2 hasM2 { get; }
+                }
+
+                // The method and the field both two levels down: Go promotes neither.
+                [GoType] partial struct FieldTie2
+                {
+                    internal partial ref localDeep localDeep { get; }
+                    internal partial ref hasM2 hasM2 { get; }
+                }
+
+                // The field two levels down hides the method three down.
+                [GoType] partial struct FieldHides2
+                {
+                    internal partial ref localDeeper localDeeper { get; }
+                    internal partial ref hasM2 hasM2 { get; }
+                }
+
+                // The control: the method two levels down is promoted past the field three down.
+                [GoType] partial struct MethodWins2
+                {
+                    internal partial ref localDeep localDeep { get; }
+                    internal partial ref hasM3 hasM3 { get; }
+                }
+
+                // Another package's field two levels down ties deep's M.
+                [GoType] partial struct ForeignFieldTie2
+                {
+                    internal partial ref localDeep localDeep { get; }
+                    public partial ref xa_package.DeepM DeepM { get; }
+                }
+
+                // xa.Wrap's M, two levels down by its forwarder's mark, ties the field two down.
+                [GoType] partial struct WrapFieldTie2
+                {
+                    public partial ref xa_package.Wrap Wrap { get; }
+                    internal partial ref hasM2 hasM2 { get; }
+                }
+
+                // A generic enclosing struct is not served; a generic embed of a non-generic one is.
                 [GoType] partial struct Holder<T>
                 {
                     public partial ref xa_package.Inner Inner { get; }
@@ -269,6 +436,167 @@ public class CrossPackagePromotedForwarderTests
                 [GoType] partial struct HasBox
                 {
                     public partial ref xa_package.Box<int> Box { get; }
+                }
+
+                public partial struct Item { }
+
+                // Box at a POINTER to a type of this package (client-go's ResourceIndexer[*v1.Pod]).
+                [GoType] partial struct HasPtrBox
+                {
+                    public partial ref xa_package.Box<ж<Item>> Box { get; }
+                }
+
+                // Box embedded by POINTER (`struct{ *xa.Box[int] }`).
+                [GoType] partial struct HasBoxPtr
+                {
+                    public partial ref ж<xa_package.Box<int>> Box { get; }
+                }
+            }
+        }
+        """;
+
+    // Veiled's M sits at least two levels below a struct that embeds it, at a depth no consumer can read.
+    // VeiledBelow: local's M, one level down, is shallower than any field Veiled can hold, so Go calls it.
+    // VeiledDeep: deep's M, two levels down, may tie Veiled's field or lose to it; the struct is refused.
+    // VeiledWrap: xa.Wrap's M, two levels down by its forwarder's mark, is refused the same way.
+    private const string VeiledConsumer =
+        """
+        using go;
+
+        namespace go
+        {
+            [GoPackage("main")]
+            public static partial class main_package
+            {
+                [GoType] partial struct local
+                {
+                }
+
+                internal static int M(this local l) => 1;
+
+                [GoType] partial struct deep
+                {
+                }
+
+                internal static int M(this deep d) => 2;
+
+                [GoType] partial struct localDeep
+                {
+                    internal partial ref deep deep { get; }
+                }
+
+                [GoType] partial struct VeiledBelow
+                {
+                    internal partial ref local local { get; }
+                    public partial ref xa_package.Veiled Veiled { get; }
+                }
+
+                [GoType] partial struct VeiledDeep
+                {
+                    internal partial ref localDeep localDeep { get; }
+                    public partial ref xa_package.Veiled Veiled { get; }
+                }
+
+                [GoType] partial struct VeiledWrap
+                {
+                    public partial ref xa_package.Wrap Wrap { get; }
+                    public partial ref xa_package.Veiled Veiled { get; }
+                }
+            }
+        }
+        """;
+
+    // Shrouded's M is two levels below a struct that embeds it, behind lib's unexported embed (the account-A reviewer's
+    // MUST-FIX 1 on fold 3). ShroudedBelow: local's M, one level down, wins. ShroudedDeep: deep's M, two levels down,
+    // ties the field, and Go promotes neither. ShroudedWrap: xa.Wrap's M, two levels down by its mark, ties it too.
+    // ShroudedDeeper: deeper's M, three levels down, is hidden by it. shroud's own m is xa's name: deep's m, two
+    // levels down, is promoted past it.
+    private const string ShroudedConsumer =
+        """
+        using go;
+
+        namespace go
+        {
+            [GoPackage("main")]
+            public static partial class main_package
+            {
+                [GoType] partial struct local
+                {
+                }
+
+                internal static int M(this local l) => 1;
+
+                [GoType] partial struct deep
+                {
+                }
+
+                internal static int M(this deep d) => 2;
+
+                internal static int m(this deep d) => 2;
+
+                [GoType] partial struct localDeep
+                {
+                    internal partial ref deep deep { get; }
+                }
+
+                [GoType] partial struct localDeeper
+                {
+                    internal partial ref localDeep localDeep { get; }
+                }
+
+                [GoType] partial struct ShroudedBelow
+                {
+                    internal partial ref local local { get; }
+                    public partial ref xa_package.Shrouded Shrouded { get; }
+                }
+
+                [GoType] partial struct ShroudedDeep
+                {
+                    internal partial ref localDeep localDeep { get; }
+                    public partial ref xa_package.Shrouded Shrouded { get; }
+                }
+
+                [GoType] partial struct ShroudedWrap
+                {
+                    public partial ref xa_package.Wrap Wrap { get; }
+                    public partial ref xa_package.Shrouded Shrouded { get; }
+                }
+
+                [GoType] partial struct ShroudedDeeper
+                {
+                    internal partial ref localDeeper localDeeper { get; }
+                    public partial ref xa_package.Shrouded Shrouded { get; }
+                }
+            }
+        }
+        """;
+
+    // The -tests seam: a struct of xa's own Go package, compiled in another assembly. shroud's unexported m is this Go
+    // package's name here, so it ties deep's m two levels down and Go promotes neither.
+    private const string ShroudedSeamConsumer =
+        """
+        using go;
+
+        namespace go
+        {
+            [GoPackage("xa")]
+            public static partial class xa_seam_package
+            {
+                [GoType] partial struct deep
+                {
+                }
+
+                internal static int m(this deep d) => 2;
+
+                [GoType] partial struct localDeep
+                {
+                    internal partial ref deep deep { get; }
+                }
+
+                [GoType] partial struct SeamDeep
+                {
+                    internal partial ref localDeep localDeep { get; }
+                    public partial ref xa_package.Shrouded Shrouded { get; }
                 }
             }
         }
@@ -366,13 +694,13 @@ public class CrossPackagePromotedForwarderTests
 
         // A value-receiver method: the value form by value, and its pointer twin. The value form is marked promoted,
         // which golib's reflect binder reads (a nil *T is the nil-pointer fault there, not panicwrap).
-        StringAssert.Contains(sibling, $"[global::go.GoPromoted] public static string Name(this {DirectType} target) => target.Inner.Name();");
+        StringAssert.Contains(sibling, $"[global::go.GoPromoted(Depth = 1)] public static string Name(this {DirectType} target) => target.Inner.Name();");
         StringAssert.Contains(sibling, $"public static string Name(this ж<{DirectType}> Ꮡtarget)");
 
         // A pointer-receiver method through a VALUE hop is in the pointer set alone: the value
         // form mirrors its source's `this ref` and carries [GoRecv], which keeps it out of the
         // run-time value set and off the copy-binding path.
-        StringAssert.Contains(sibling, $"[global::go.GoPromoted] [global::go.GoRecv] public static void Set(this ref {DirectType} target, int n) => target.Inner.Set(n);");
+        StringAssert.Contains(sibling, $"[global::go.GoPromoted(Depth = 1)] [global::go.GoRecv] public static void Set(this ref {DirectType} target, int n) => target.Inner.Set(n);");
         StringAssert.Contains(sibling, $"public static void Set(this ж<{DirectType}> Ꮡtarget, int n)");
 
         // A direct-ж (box) primary through a direct value embed: the pointer shim alone.
@@ -517,31 +845,132 @@ public class CrossPackagePromotedForwarderTests
     {
         Run run = GenerateClean(Consumer);
 
-        // KNOWN DIVERGENCES, pinned. Where a cross-package method meets a same-package method of
-        // the same name, the cross one is not minted and the same-package forwarder is left as
-        // it was:
-        //   S1  {xa.Foreign; local}            Go: ambiguous, no M.     Here: local's M stays.
-        //   S3  {xa.Foreign; localDeep{deep}}  Go: Foreign.M.           Here: deep's M (membership right, dispatch wrong).
+        // A KNOWN DIVERGENCE, pinned. Where a cross-package method meets a same-package method of the same name,
+        // the cross one is not minted and the same-package forwarder is left as it was:
         //   S4  {xb.MidForeign; localDeep}     Go: ambiguous, no M.     Here: deep's M stays.
-        foreach ((string structName, string hop) in new[] { ("S1", "local"), ("S3", "localDeep"), ("S4", "localDeep") })
-        {
-            string generated = GeneratedFor(run, structName);
+        // MidForeign promotes its M from another package, in its cross-package sibling class, which the ranking does
+        // not read, so it is not ranked.
+        string s4 = GeneratedFor(run, "S4");
 
-            Assert.IsFalse(generated.Contains("ᴛxpkg"), $"{structName} must mint no cross-package forwarder");
-            StringAssert.Contains(generated, $"public static int M(this global::go.main_package.{structName} target) => target.{hop}.M();",
-                $"{structName} keeps its same-package forwarder; a change here is a behavior change to re-measure against Go");
-        }
+        Assert.IsFalse(s4.Contains("ᴛxpkg"), "S4 must mint no cross-package forwarder");
+        StringAssert.Contains(s4, "public static int M(this global::go.main_package.S4 target) => target.localDeep.M();",
+            "S4 keeps its same-package forwarder; a change here is a behavior change to re-measure against Go");
+
+        // S1 {xa.Foreign; local}: both declare M, at depth 1. Go promotes it from neither, and neither is promoted.
+        // local's forwarder was (the account-A reviewer's NOTE 5: an assertion to the interface Go rejects succeeded).
+        string s1 = GeneratedFor(run, "S1");
+
+        Assert.IsFalse(s1.Contains("ᴛxpkg"), $"S1 must mint no cross-package forwarder\n{s1}");
+        Assert.IsFalse(s1.Contains("target.local.M()"), $"S1 writes no forwarder to local's M\n{s1}");
+        StringAssert.Contains(s1, "'local.M' promotion is AMBIGUOUS with an embed of another package", $"S1 says why\n{s1}");
     }
 
+    // Another package's struct that PROMOTES the method says how deep in its forwarder's mark ([GoPromoted(Depth = 1)]
+    // on xa.Wrap's M), and is ranked there: one level below Wrap. WrapTied {xa.Wrap; localDeep}: deep's M is at depth 2
+    // too, so Go promotes neither (it promoted deep's, read as the only one). WrapWins {xa.Wrap; localDeeper}: deep's is
+    // at depth 3, so Go calls Wrap's (it called deep's: the reviewer's NOTE 4).
     [TestMethod]
-    public void GenericsAreNotServedAndABoxedEmbedIsNotMistakenForOne()
+    public void AMethodAForeignEmbedPromotesIsRankedAtTheDepthItsForwarderSays()
     {
         Run run = GenerateClean(Consumer);
 
-        // A generic enclosing struct and a generic embed mint nothing (their forwarders would
-        // need type parameters and constraints re-declared).
+        string tied = GeneratedFor(run, "WrapTied");
+        Assert.IsFalse(tied.Contains("ᴛxpkg"), $"WrapTied must mint no cross-package forwarder\n{tied}");
+        Assert.IsFalse(tied.Contains("target.localDeep.M()"), $"WrapTied writes no forwarder to deep's M\n{tied}");
+        StringAssert.Contains(tied, "'localDeep.M' promotion is AMBIGUOUS with an embed of another package", $"WrapTied says why\n{tied}");
+
+        string wins = GeneratedFor(run, "WrapWins");
+        (string package, string sibling) = Split(wins, "mainᴛWrapWinsᴛxpkg");
+        StringAssert.Contains(sibling, " M(this global::go.main_package.WrapWins target) => target.Wrap.M();", $"WrapWins forwards M to Wrap's\n{wins}");
+        StringAssert.Contains(sibling, "[global::go.GoPromoted(Depth = 2)] ", $"WrapWins' forwarder is marked at depth 2\n{wins}");
+        Assert.IsFalse(wins.Contains("target.localDeeper.M()"), $"WrapWins writes no forwarder to deep's M\n{wins}");
+        StringAssert.Contains(package, "'localDeeper.M' is SHADOWED by 'Wrap.M'", $"WrapWins says why\n{wins}");
+    }
+
+    // A field of another package's embed, as shallow as that of another's method, ties with it: Go promotes neither.
+    [TestMethod]
+    public void AFieldOfAnotherPackagesEmbedTiesWithItsMethod()
+    {
+        (_, string sibling) = Split(GeneratedFor(GenerateClean(Consumer), "FieldTie"), "mainᴛFieldTieᴛxpkg");
+
+        Assert.IsFalse(sibling.Contains(" Name("), $"FieldTie promotes no Name\n{sibling}");
+        StringAssert.Contains(sibling, " Unix(this global::go.main_package.FieldTie target)", "the other methods still promote");
+    }
+
+    // A field of the name hides every method of that name below it (the reviewer's NOTE 5, `struct{ X; Decode int }`).
+    [TestMethod]
+    public void AFieldOfTheNameHidesAPromotedMethod()
+    {
+        string generated = GeneratedFor(GenerateClean(Consumer), "OwnField");
+
+        Assert.IsFalse(generated.Contains("target.local.M()"), $"OwnField writes no forwarder to local's M\n{generated}");
+        StringAssert.Contains(generated, "'local.M' is HIDDEN by a field 'M' at depth 0", $"OwnField says why\n{generated}");
+    }
+
+    // A promoted forwarder says how far below the struct Go reaches the method, so another package's struct that embeds
+    // this one ranks it there.
+    [TestMethod]
+    public void APromotedForwarderSaysHowDeepGoReachesIt()
+    {
+        string generated = GeneratedFor(GenerateClean(Consumer), "DeepOnly");
+
+        StringAssert.Contains(generated, "[global::go.GoPromoted(Depth = 2)] public static int M(this global::go.main_package.DeepOnly target) => target.localDeep.M();",
+            $"DeepOnly's forwarder to deep's M is marked at depth 2\n{generated}");
+    }
+
+    // S3 {xa.Foreign; localDeep{deep}}: Foreign DECLARES M, so Go reaches it at depth 1 exactly, and deep's at depth 2.
+    // Go calls Foreign's. The cross-package M was minted only when its name occurred once in the tree, so deep's
+    // forwarder was the struct's M and every call and adapter called deep's (silent; the account-A reviewer's FOUND 3).
+    [TestMethod]
+    public void AMethodAForeignEmbedDeclaresOutranksADeeperSamePackageOne()
+    {
+        string generated = GeneratedFor(GenerateClean(Consumer), "S3");
+        (string package, string sibling) = Split(generated, "mainᴛS3ᴛxpkg");
+
+        StringAssert.Contains(sibling, " M(this global::go.main_package.S3 target) => target.Foreign.M();", $"S3 forwards M to Foreign's\n{generated}");
+        Assert.IsFalse(generated.Contains("target.localDeep.M()"), $"S3 writes no forwarder to deep's M\n{generated}");
+        StringAssert.Contains(package, "'localDeep.M' is SHADOWED by 'Foreign.M'", $"S3 says why deep's M is not promoted\n{generated}");
+    }
+
+    [TestMethod]
+    public void AGenericEmbedPromotesItsFieldsAtTheInstantiation()
+    {
+        Run run = GenerateClean(Consumer);
+
+        // Box<T>'s fields are declared over T in metadata; the struct embeds Box<int>, so the promoted accessor
+        // names `int`, and through the pointer embed it descends the box.
+        (string box, _) = Split(GeneratedFor(run, "HasBox"), "mainᴛHasBoxᴛxpkg");
+        StringAssert.Contains(box, "public ref int Val => ref Box.Val;");
+        StringAssert.Contains(box, "public ref int Tag => ref Box.Tag;");
+
+        (string ptrBox, _) = Split(GeneratedFor(run, "HasPtrBox"), "mainᴛHasPtrBoxᴛxpkg");
+        StringAssert.Contains(ptrBox, "public ref global::go.ж<global::go.main_package.Item> Val => ref Box.Val;");
+
+        (string boxPtr, _) = Split(GeneratedFor(run, "HasBoxPtr"), "mainᴛHasBoxPtrᴛxpkg");
+        StringAssert.Contains(boxPtr, "public ref int Val => ref Box.Value.Val;");
+        StringAssert.Contains(boxPtr, "public ref int Tag => ref Box.Value.Tag;");
+    }
+
+    [TestMethod]
+    public void AGenericEmbedIsBoundAGenericStructIsNotServedAndABoxedEmbedIsNotMistakenForOne()
+    {
+        Run run = GenerateClean(Consumer);
+
+        // A generic enclosing struct mints nothing (its forwarders would need type parameters and
+        // constraints re-declared).
         Assert.IsFalse(GeneratedFor(run, "Holder_T_").Contains("ᴛxpkg"), "a generic enclosing struct mints no cross-package forwarder");
-        Assert.IsFalse(GeneratedFor(run, "HasBox").Contains("ᴛxpkg"), "a generic embed mints no cross-package forwarder");
+
+        // A generic EMBED of a non-generic struct is served (client-go's `struct{ listers.ResourceIndexer[*v1.Pod] }`):
+        // each method is bound to the instantiation's arguments, so the forwarder names `int` where Box declared `T`.
+        (_, string boxSibling) = Split(GeneratedFor(run, "HasBox"), "mainᴛHasBoxᴛxpkg");
+        StringAssert.Contains(boxSibling, "[global::go.GoPromoted(Depth = 1)] public static int Get(this global::go.main_package.HasBox target) => target.Box.Get();");
+        StringAssert.Contains(boxSibling, "public static int Get(this ж<global::go.main_package.HasBox> Ꮡtarget)");
+        StringAssert.Contains(boxSibling, "[global::go.GoPromoted(Depth = 1)] public static int Peek(this global::go.main_package.HasBox target, int fallback) => target.Box.Peek(fallback);");
+        Assert.IsFalse(boxSibling.Contains(" OnlyString("), "an extension on Box<string> is no method of Box<int>");
+        Assert.IsFalse(boxSibling.Contains("<T>"), "a bound forwarder declares no type parameter");
+
+        (_, string ptrBoxSibling) = Split(GeneratedFor(run, "HasPtrBox"), "mainᴛHasPtrBoxᴛxpkg");
+        StringAssert.Contains(ptrBoxSibling, "public static global::go.ж<global::go.main_package.Item> Peek(this global::go.main_package.HasPtrBox target, global::go.ж<global::go.main_package.Item> fallback) => target.Box.Peek(fallback);");
 
         // The test is on the SYMBOL: `ж<xa.Inner>` is a pointer embed, not a generic one.
         StringAssert.Contains(GeneratedFor(run, "PtrDirect"), "public static class mainᴛPtrDirectᴛxpkg");
@@ -556,16 +985,120 @@ public class CrossPackagePromotedForwarderTests
         // IDE's project-to-project view) its struct is found as SYNTAX and takes the same-package
         // path, exactly as before this class existed. Run-time method sets come from an MSBuild
         // build, where every cross-package embed is metadata.
-        foreach (string source in run.Sources.Values)
-            Assert.IsFalse(source.Contains("ᴛxpkg"), "the CompilationReference view moved: re-measure it against the metadata view");
+        // HasPtrBox is the exception, and it takes the metadata view's form: its embed is spelled
+        // `global::go.xa_package.Box<global::go.ж<global::go.main_package.Item>>`, the syntax lookup across a
+        // CompilationReference splits that name on EVERY dot, its type argument's included, and finds no package
+        // `main_package` declaring `Item>>`, so the embed is read from its symbol as a build reads it.
+        foreach ((string name, string source) in run.Sources.Where(source => !source.Key.Contains("HasPtrBox")))
+            Assert.IsFalse(source.Contains("ᴛxpkg"), $"the CompilationReference view moved ({name}): re-measure it against the metadata view");
+
+        StringAssert.Contains(GeneratedFor(run, "HasPtrBox"), "public static class mainᴛHasPtrBoxᴛxpkg");
 
         //
         // The forwarder itself is public: Name is an exported method, and its return type is public whatever it
         // is called (PromotedForwarderScopeTests). It was internal here for the lowercase spelling of `string`.
-        StringAssert.Contains(GeneratedFor(run, "Direct"), "[global::go.GoPromoted] public static string Name(this global::go.main_package.Direct target) => target.Inner.Name();");
+        StringAssert.Contains(GeneratedFor(run, "Direct"), "[global::go.GoPromoted(Depth = 1)] public static string Name(this global::go.main_package.Direct target) => target.Inner.Name();");
 
         // The control: Leak is exported too, and returns a type that is not public.
-        StringAssert.Contains(GeneratedFor(run, "Direct"), "[global::go.GoPromoted] internal static global::go.xa_package.hidden Leak(this global::go.main_package.Direct target) => target.Inner.Leak();");
+        StringAssert.Contains(GeneratedFor(run, "Direct"), "[global::go.GoPromoted(Depth = 1)] internal static global::go.xa_package.hidden Leak(this global::go.main_package.Direct target) => target.Inner.Leak();");
+    }
+
+    // A field below the first level ranks against a promoted method like one above it (the account-A reviewer's OPEN 1
+    // on fold 2): only the struct's own fields and its direct embeds' were ranked, so a field two levels down hid
+    // nothing, and FieldTie2, FieldHides2, ForeignFieldTie2 and WrapFieldTie2 promoted the M Go promotes from none.
+    [TestMethod]
+    [DataRow("FieldTie2", "'localDeep.M' is HIDDEN by a field 'M' at depth 2", "target.localDeep.M()")]
+    [DataRow("FieldHides2", "'localDeeper.M' is HIDDEN by a field 'M' at depth 2", "target.localDeeper.M()")]
+    [DataRow("ForeignFieldTie2", "'localDeep.M' is HIDDEN by a field 'M' at depth 2", "target.localDeep.M()")]
+    public void AFieldBelowTheFirstLevelHidesOrTiesAPromotedMethod(string structName, string says, string forwarder)
+    {
+        string generated = GeneratedFor(GenerateClean(Consumer), structName);
+
+        Assert.IsFalse(generated.Contains(forwarder), $"{structName} writes no forwarder to {forwarder}\n{generated}");
+        StringAssert.Contains(generated, says, $"{structName} says why\n{generated}");
+    }
+
+    // Another package's method ties a field of this package's at the depth its forwarder's mark says.
+    [TestMethod]
+    public void AFieldBelowTheFirstLevelTiesAMethodAForeignEmbedPromotes()
+    {
+        string generated = GeneratedFor(GenerateClean(Consumer), "WrapFieldTie2");
+
+        Assert.IsFalse(generated.Contains("ᴛxpkg"), $"WrapFieldTie2 must mint no cross-package forwarder\n{generated}");
+        Assert.IsFalse(generated.Contains("target.Wrap.M()"), $"WrapFieldTie2 writes no forwarder to Wrap's M\n{generated}");
+    }
+
+    // The control: a field deeper than the method hides nothing.
+    [TestMethod]
+    public void AFieldDeeperThanThePromotedMethodHidesNothing()
+    {
+        string generated = GeneratedFor(GenerateClean(Consumer), "MethodWins2");
+
+        StringAssert.Contains(generated, "[global::go.GoPromoted(Depth = 2)] public static int M(this global::go.main_package.MethodWins2 target) => target.localDeep.M();",
+            $"MethodWins2 forwards M to deep's\n{generated}");
+    }
+
+    // Another package's struct that shows a field only as an accessor holds it at a depth no consumer can read. A method
+    // shallower than any depth that field can have is promoted; one that may tie it or lose to it is refused, by name.
+    [TestMethod]
+    public void AFieldWhoseDepthCannotBeReadIsRefusedWhereItCouldDecide()
+    {
+        Run run = Generate(VeiledConsumer);
+
+        Assert.AreEqual(2, run.Diagnostics.Count, string.Join("; ", run.Diagnostics));
+        Assert.IsTrue(run.Diagnostics.All(each => each.Id == "GO2CS0003" && each.GetMessage().Contains("the method 'M'")), string.Join("; ", run.Diagnostics));
+        Assert.IsTrue(run.Diagnostics.Any(each => each.GetMessage().Contains("'VeiledDeep'")), string.Join("; ", run.Diagnostics));
+        Assert.IsTrue(run.Diagnostics.Any(each => each.GetMessage().Contains("'VeiledWrap'")), string.Join("; ", run.Diagnostics));
+
+        string wrap = GeneratedFor(run, "VeiledWrap");
+        Assert.IsFalse(wrap.Contains("target.Wrap.M()"), $"VeiledWrap writes no forwarder to Wrap's M\n{wrap}");
+
+        string deep = GeneratedFor(run, "VeiledDeep");
+        Assert.IsFalse(deep.Contains("target.localDeep.M()"), $"VeiledDeep writes no forwarder to deep's M\n{deep}");
+        StringAssert.Contains(deep, "may be HIDDEN by a field of another package's struct", $"VeiledDeep says why\n{deep}");
+
+        StringAssert.Contains(GeneratedFor(run, "VeiledBelow"), "[global::go.GoPromoted(Depth = 1)] public static int M(this global::go.main_package.VeiledBelow target) => target.local.M();",
+            "VeiledBelow forwards M to local's");
+    }
+
+    // Another package's field promoted through its UNEXPORTED embed ranks at its depth (the account-A reviewer's
+    // MUST-FIX 1 on fold 3). The walk reached it, but its struct is internal, so the field was not accessible here,
+    // was not ranked, and, being found, was not floored either: ShroudedDeep, ShroudedWrap and ShroudedDeeper promoted
+    // the M Go promotes from none. Its depth is readable, so nothing is refused.
+    [TestMethod]
+    [DataRow("ShroudedDeep", "'localDeep.M' is HIDDEN by a field 'M' at depth 2", "target.localDeep.M()")]
+    [DataRow("ShroudedDeeper", "'localDeeper.M' is HIDDEN by a field 'M' at depth 2", "target.localDeeper.M()")]
+    [DataRow("ShroudedWrap", null, "target.Wrap.M()")]
+    public void AFieldBehindAnUnexportedForeignEmbedRanksAtItsDepth(string structName, string? says, string forwarder)
+    {
+        string generated = GeneratedFor(GenerateClean(ShroudedConsumer), structName);
+
+        Assert.IsFalse(generated.Contains(forwarder), $"{structName} writes no forwarder to {forwarder}\n{generated}");
+
+        if (says is not null)
+            StringAssert.Contains(generated, says, $"{structName} says why\n{generated}");
+    }
+
+    // The controls: a shallower method wins over the field, and the unexported field m is xa's own name, which hides
+    // nothing of this package's m.
+    [TestMethod]
+    public void AFieldBehindAnUnexportedForeignEmbedHidesNoShallowerMethodAndNoUnexportedName()
+    {
+        Run run = GenerateClean(ShroudedConsumer);
+
+        StringAssert.Contains(GeneratedFor(run, "ShroudedBelow"), "[global::go.GoPromoted(Depth = 1)] public static int M(this global::go.main_package.ShroudedBelow target) => target.local.M();",
+            "ShroudedBelow forwards M to local's");
+        StringAssert.Contains(GeneratedFor(run, "ShroudedDeep"), "=> target.localDeep.m();", "ShroudedDeep forwards m to deep's");
+    }
+
+    // Across the -tests seam the unexported field is this Go package's own name, and it ranks.
+    [TestMethod]
+    public void AnUnexportedFieldRanksWithinItsOwnGoPackageAcrossTheTestsSeam()
+    {
+        string generated = GeneratedFor(GenerateClean(ShroudedSeamConsumer), "SeamDeep");
+
+        Assert.IsFalse(generated.Contains("target.localDeep.m()"), $"SeamDeep writes no forwarder to deep's m\n{generated}");
+        StringAssert.Contains(generated, "'localDeep.m' is HIDDEN by a field 'm' at depth 2", $"SeamDeep says why\n{generated}");
     }
 
     [TestMethod]

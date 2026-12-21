@@ -18,7 +18,7 @@ internal static @string gather(@string prefix, params ꓸꓸꓸnint valsʗp) {
     return fmt.Sprintf("%s:%d(%d)"u8, prefix, total, len(vals));
 }
 
-internal static void apply(Funcꓸꓸꓸ<@string, nint, @string> f) {
+internal static partial void apply(Funcꓸꓸꓸ<@string, nint, @string> f) {
     fmt.Println(f("loose", 1, 2, 3));
     fmt.Println(f("empty"));
 
@@ -26,7 +26,7 @@ internal static void apply(Funcꓸꓸꓸ<@string, nint, @string> f) {
     fmt.Println(f("spread"u8, nums.ꓸꓸꓸ));
 }
 
-internal static void report(Actionꓸꓸꓸ<@string, any> emit) {
+internal static partial void report(Actionꓸꓸꓸ<@string, any> emit) {
     emit("%s=%d", (@string)"x", (nint)7);
     emit("bare");
 }
@@ -47,7 +47,7 @@ internal static void logf(this ref logger l, @string format, params ꓸꓸꓸany
     fmt.Printf(l.tag + "~"u8 + format + "\n"u8, args.ꓸꓸꓸ);
 }
 
-internal static void swapEmitter(ж<logger> l, bool swap) {
+internal static partial void swapEmitter(ж<logger> l, bool swap) {
     Actionꓸꓸꓸ<@string, any> emit = (@string p1, params ꓸꓸꓸany p2) => l.errorf(p1, p2);
 
     if (swap) {

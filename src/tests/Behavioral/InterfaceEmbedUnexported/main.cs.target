@@ -88,16 +88,16 @@ partial struct box {
 internal static secret Hold(this box b) { return b.s; }
 internal static @string Label(this box b) { return "box"; }
 
-internal static @string describe(Descriptor d) {
+internal static partial @string describe(Descriptor d) {
     d.ProtoType(d);
     return d.FullName();
 }
 
-internal static nint depth(Layered l) {
+internal static partial nint depth(Layered l) {
     return l.@base() + l.middle() + l.Top();
 }
 
-internal static void main() {
+internal static partial void main() {
     Descriptor d = new desc("google.protobuf.Any");
     fmt.Println(describe(d));
 

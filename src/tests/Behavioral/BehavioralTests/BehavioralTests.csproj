@@ -31,7 +31,9 @@
     <Compile Include="../../ConverterBuildInputs.cs" Link="ConverterBuildInputs.cs" />
     <Compile Include="../../PlatformExclusive.cs" Link="PlatformExclusive.cs" />
     <Compile Include="../../BestEffortConversion.cs" Link="BestEffortConversion.cs" />
+    <Compile Include="../../GoHostFatal.cs" Link="GoHostFatal.cs" />
     <Compile Include="../../BehavioralPackages.cs" Link="BehavioralPackages.cs" />
+    <Compile Include="../../ConvertedFileNames.cs" Link="ConvertedFileNames.cs" />
   </ItemGroup>
 
   <!-- Define Go type aliases -->

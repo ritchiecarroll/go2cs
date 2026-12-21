@@ -71,11 +71,11 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct A {}
-    public partial struct B {}
-    public partial struct DB {}
-    public partial struct DD {}
-    public partial struct DS {}
+    [GoBoxViews] public partial struct A {}
+    [GoBoxViews] public partial struct B {}
+    [GoBoxViews] public partial struct DB {}
+    [GoBoxViews] public partial struct DD {}
+    [GoBoxViews] public partial struct DS {}
     public partial struct Nodes {}
     public partial struct S {}
     // </TypeAccessibility>

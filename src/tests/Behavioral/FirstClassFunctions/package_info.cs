@@ -76,7 +76,7 @@ public static partial class main_package
     internal partial struct registry {}
     internal partial struct resolver {}
     internal partial struct score {}
-    internal partial struct worker {}
+    [GoBoxViews] internal partial struct worker {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

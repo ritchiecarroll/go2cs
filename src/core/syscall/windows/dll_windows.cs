@@ -204,6 +204,10 @@ private static unsafe (uintptr r1, uintptr r2, Errno err) syscalln(nuint fn, Rea
         ? NativeStructMarshal.CallDeep(words, fn, &callNative)
         : callNative(fn, words);
 
+    // The user-owned completion port's door reads this call's last error after the statement that
+    // made it (golib GoOverlappedDoor.Submitted / Harvested / the handle observers).
+    go.golib.GoOverlappedDoor.NoteFunnelError(lastError);
+
     return (r1, r2, (Errno)(uint32)lastError);
 }
 
@@ -960,7 +964,7 @@ public static ж<Proc> MustFindProc(this ж<DLL> Ꮡd, @string name) {
 //
 // Use LazyDLL in golang.org/x/sys/windows for a secure way to
 // load system DLLs.
-[GoType] public partial struct LazyDLL {
+[GoBoxViews] [GoType] public partial struct LazyDLL {
     internal Δsync.Mutex mu;
     internal ж<DLL> dll; // non nil once DLL is loaded
     public @string Name;
@@ -1026,7 +1030,7 @@ public static ж<LazyDLL> NewLazyDLL(@string name) {
 
 // A LazyProc implements access to a procedure inside a [LazyDLL].
 // It delays the lookup until the [LazyProc.Addr], [LazyProc.Call], or [LazyProc.Find] method is called.
-[GoType] public partial struct LazyProc {
+[GoBoxViews] [GoType] public partial struct LazyProc {
     internal Δsync.Mutex mu;
     public @string Name;
     internal ж<LazyDLL> l;

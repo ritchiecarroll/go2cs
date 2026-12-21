@@ -110,9 +110,9 @@ public static partial class json_package
     // <TypeAccessibility>
     internal partial struct arrayEncoder {}
     internal partial struct condAddrEncoder {}
-    internal partial struct decodeState {}
+    [GoBoxViews] internal partial struct decodeState {}
     internal partial struct encOpts {}
-    internal partial struct encodeState {}
+    [GoBoxViews] internal partial struct encodeState {}
     internal partial struct encode_ptr {}
     internal partial struct errorContext {}
     internal partial struct field {}
@@ -131,7 +131,7 @@ public static partial class json_package
     [GoLocalName("Token")] public partial interface Tokenᴅ {}
     public partial interface Unmarshaler {}
     public partial interface isZeroer {}
-    public partial struct Decoder {}
+    [GoBoxViews] public partial struct Decoder {}
     public partial struct Delim {}
     public partial struct Encoder {}
     public partial struct InvalidUTF8Error {}

@@ -18,7 +18,7 @@ partial struct lister<T, L, TΔnamed, LΔObject>
     internal L list;
 }
 
-internal static @string ListName⁔<T, L, TΔnamed, LΔObject>(/*this*/ ref lister<T, L, TΔnamed, LΔObject> l)
+internal static partial @string ListName⁔<T, L, TΔnamed, LΔObject>(/*this*/ ref lister<T, L, TΔnamed, LΔObject> l)
     where TΔnamed : struct, namedΔshape<T>
     where LΔObject : struct, apiꓸObjectΔshape<L>
 { return LΔObject.GetName(l.list); }
@@ -56,7 +56,7 @@ internal static api.Object First⁔<T, L, TΔnamed, LΔObject>(/*this*/ ref Clie
     where LΔObject : struct, apiꓸObjectΔshape<L>
 { return ((any)(c.items[0].ΔCopy()).OrTypedNilOf())?._<api.Object>(); }
 
-internal static slice<@string> Views⁔<T, L, TΔnamed, LΔObject>(/*this*/ ref Client<T, L, TΔnamed, LΔObject> c)
+internal static partial slice<@string> Views⁔<T, L, TΔnamed, LΔObject>(/*this*/ ref Client<T, L, TΔnamed, LΔObject> c)
     where TΔnamed : struct, namedΔshape<T>
     where LΔObject : struct, apiꓸObjectΔshape<L>
 {
@@ -72,7 +72,7 @@ internal static slice<@string> Views⁔<T, L, TΔnamed, LΔObject>(/*this*/ ref 
     return slice<@string>([a.GetName(), b.GetName(), @explicit.GetName(), lit[0].GetName(), m["k"].GetName(), (ᐸꟷ(ch)).GetName(), nameOf(((any)(t).OrTypedNilOf())?._<api.Object>())]);
 }
 
-internal static @string nameOf(api.Object o) { return o.GetName(); }
+internal static partial @string nameOf(api.Object o) { return o.GetName(); }
 
 internal static slice<@string> names<T, TΔObject, TΔcheckꓸObject>(check.ListFunc<T> list)
     where TΔObject : struct, apiꓸObjectΔshape<T>

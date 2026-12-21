@@ -38,7 +38,7 @@ public static WithMixed_R0 WithMixed(nint n) {
     return new bothжWithMixed_R0(Ꮡ(new both(n)));
 }
 
-public static @string Take(With_R0 v) {
+public static partial @string Take(With_R0 v) {
     return v.Name();
 }
 

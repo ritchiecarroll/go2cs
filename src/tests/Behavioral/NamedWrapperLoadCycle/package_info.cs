@@ -86,7 +86,7 @@ public static partial class main_package
     [GoValueClone("v")] public partial struct GA<T> {}
     public partial struct GB<T> {}
     public partial struct Job {}
-    public partial struct Node {}
+    [GoBoxViews] public partial struct Node {}
     public partial struct Nodes {}
     public partial struct Queue {}
     [GoValueClone("v")] public partial struct Tree<T> {}

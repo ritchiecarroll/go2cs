@@ -34,7 +34,7 @@ partial class sync_package {
 // the return from any call of once.Do(f).
 //
 // [the Go memory model]: https://go.dev/ref/mem
-[GoType] public partial struct Once {
+[GoBoxViews] [GoType] public partial struct Once {
     internal noCopy _;
     // done indicates whether the action has been performed.
     // It is first in the struct because it is used in the hot path.

@@ -89,7 +89,7 @@ public static partial class main_package
     internal partial struct localTok {}
     public partial struct Broken {}
     public partial struct BufP {}
-    public partial struct Direct {}
+    [GoBoxViews] public partial struct Direct {}
     public partial struct Five {}
     public partial struct GCounter {}
     public partial struct HideC {}

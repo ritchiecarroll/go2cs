@@ -71,7 +71,7 @@ public static partial class check_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct Store<T, TΔObject> {}
+    [GoTypeArgs("T")] public partial struct Store<T, TΔObject> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

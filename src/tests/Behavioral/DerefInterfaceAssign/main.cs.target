@@ -35,7 +35,7 @@ private static readonly @string callˢ = "call"u8;
 private static readonly @string ifaceˢ = "iface"u8;
 private static readonly @string anyˢ = "any"u8;
 
-internal static void main() {
+internal static partial void main() {
     ref var g = ref heap<Greeter>(out var Ꮡg);
 
     @unsafe.Pointer ptr = @unsafe.Pointer.FromPinnedBox(Ꮡg);

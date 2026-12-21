@@ -229,7 +229,8 @@ namespace PerformanceRunner
 
         /// <summary>
         /// golib's Native AOT defaults, the other import the performance tree's targets may carry, at exactly this Project
-        /// expression: method body folding off and no native debug symbols unless a project chose. A NuGet consumer of the
+        /// expression: method body folding off, no native debug symbols and concurrent garbage collection off unless a
+        /// project chose. A NuGet consumer of the
         /// go.* packages gets them from go.lib.targets and a -recurse conversion from the targets it generates, so a
         /// headline Native AOT column published without them is not what a user's publish produces.
         /// <see cref="AotDefaultsRefusals"/> reads each publish back.
@@ -362,9 +363,13 @@ namespace PerformanceRunner
         /// <summary>The compiler switch a publish carries when it writes native debug symbols.</summary>
         internal const string NativeSymbolsSwitch = "-g";
 
+        /// <summary>The runtime knob a publish carries when golib's default turned concurrent garbage collection off.</summary>
+        internal const string ConcurrentGcOffKnob = "--runtimeknob:System.GC.Concurrent=false";
+
         /// <summary>
         /// Why a Native AOT publish was not compiled with golib's defaults (<see cref="AotTargetsImport"/>), read back
-        /// from the .ilc.rsp it wrote, one finding each: folding left on, or native debug symbols written. A default
+        /// from the .ilc.rsp it wrote, one finding each: folding left on, native debug symbols written, or concurrent garbage
+        /// collection left on. A default
         /// the project's file chose itself is its own (and <see cref="ProjectFileRefusals"/>' to judge), so that half
         /// is not read. A null <paramref name="ilcRsp"/> is a publish whose response file was not found.
         /// </summary>
@@ -387,12 +392,17 @@ namespace PerformanceRunner
             if (!Sets(csproj, "NativeDebugSymbols") && lines.Contains(NativeSymbolsSwitch))
                 refusals.Add(new(Column, $"{label} native debug symbols", NativeSymbolsSwitch, $"no {NativeSymbolsSwitch}, {Why}"));
 
+            if (!Sets(csproj, "ConcurrentGarbageCollection") && !lines.Contains(ConcurrentGcOffKnob))
+                refusals.Add(new(Column, $"{label} concurrent garbage collection",
+                    lines.FirstOrDefault(l => l.StartsWith("--runtimeknob:System.GC.Concurrent=", StringComparison.Ordinal)) ?? "no System.GC.Concurrent knob",
+                    $"{ConcurrentGcOffKnob}, {Why}"));
+
             return refusals;
         }
 
         // A project's own choice is read as "the csproj names the property". The match is textual: a tag inside an XML
         // comment, or in a group whose condition is false, also counts, and that half of the readback is then skipped.
-        // No suite project names either property today; a project that does is trusted to mean it.
+        // No suite project names any of the three properties today; a project that does is trusted to mean it.
         private static bool Sets(string projectFile, string property) =>
             Regex.IsMatch(projectFile, $"<{property}(\\s[^>]*)?>", RegexOptions.CultureInvariant);
 

@@ -91,11 +91,11 @@ public static partial class syntax_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct categoryAliasesᴛ1 {}
+    [GoBoxViews] internal partial struct categoryAliasesᴛ1 {}
     internal partial struct charGroup {}
     internal partial struct compiler {}
     internal partial struct frag {}
-    internal partial struct parser {}
+    [GoBoxViews] internal partial struct parser {}
     internal partial struct patchList {}
     internal partial struct printFlags {}
     internal partial struct ranges {}
@@ -107,7 +107,7 @@ public static partial class syntax_package
     public partial struct InstOp {}
     public partial struct Op {}
     public partial struct Prog {}
-    [GoValueClone("Sub0", "Rune0")] public partial struct Regexp {}
+    [GoBoxViews] [GoValueClone("Sub0", "Rune0")] public partial struct Regexp {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

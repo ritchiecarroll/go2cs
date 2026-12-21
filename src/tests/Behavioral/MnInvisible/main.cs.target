@@ -41,7 +41,7 @@ internal static (Action wait, Action set) channelEvent() {
     });
 }
 
-internal static void blocker(channel<EmptyStruct> gate, Action wait, channel/*<-*/<nint> done) {
+internal static partial void blocker(channel<EmptyStruct> gate, Action wait, channel/*<-*/<nint> done) {
     ᐸꟷ(gate);
     wait();
     done.ᐸꟷ(1);
@@ -94,7 +94,7 @@ internal static void v1(nint k) {
     fmt.Println("V1 goroutines released from a managed wait, which the scheduler sensed:", ok);
 }
 
-internal static void v2(nint k) {
+internal static partial void v2(nint k) {
     var mk = newNativeFlag;
     if (mk == nil) {
         mk = channelEvent;
@@ -304,7 +304,7 @@ internal static partial nint censusPipe(nint k) {
     return n;
 }
 
-internal static void acceptor(channel<EmptyStruct> gate, Δnet.Listener l, channel/*<-*/<nint> done) {
+internal static partial void acceptor(channel<EmptyStruct> gate, Δnet.Listener l, channel/*<-*/<nint> done) {
     ᐸꟷ(gate);
     var (c, err) = l.Accept();
     if (err == nil) {
@@ -343,7 +343,7 @@ internal static partial nint censusAccept(nint k) { GoFrame ᒐ = default; try {
     return n;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static void connReader(channel<EmptyStruct> gate, Δnet.Conn c, channel/*<-*/<nint> done) {
+internal static partial void connReader(channel<EmptyStruct> gate, Δnet.Conn c, channel/*<-*/<nint> done) {
     ᐸꟷ(gate);
     var b = new slice<byte>(1);
     var (n, _) = c.Read(b);
@@ -478,7 +478,7 @@ internal static partial nint censusDNS(nint k) {
     return n;
 }
 
-internal static void census(@string row, nint k, Func<nint, nint> pass) {
+internal static partial void census(@string row, nint k, Func<nint, nint> pass) {
     if (Δos.Getenv("MN_INV_WARM") == "1"u8) {
         pass(k);
     }

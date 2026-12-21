@@ -6,7 +6,7 @@ using PackageInfoUsingsClash;
 
 partial class main_package {
 
-internal static void main() {
+internal static partial void main() {
     ref var m = ref heap<clashlib.MethodImpl>(clashlib.New(2), out var Ꮡm);
     fmt.Println(m.Get());
 

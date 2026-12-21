@@ -89,7 +89,7 @@ public static partial class drbg_package
 
     // <TypeAccessibility>
     public partial interface DefaultReader {}
-    [GoValueClone("c")] public partial struct Counter {}
+    [GoBoxViews] [GoValueClone("c")] public partial struct Counter {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

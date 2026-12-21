@@ -84,7 +84,7 @@ partial interface namer {
     @string String();
 }
 
-internal static void aliasedIfaceConv() {
+internal static partial void aliasedIfaceConv() {
     aliasedIfaceConv_S s = new Header(Name: "alias.txt", Size: 2);
     namer n = fmt_Stringerᴠnamer.ᐧFrom(s);
 

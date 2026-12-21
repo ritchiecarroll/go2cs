@@ -15,7 +15,7 @@ partial interface Ner {
     nint N();
 }
 
-internal static void main() {
+internal static partial void main() {
     ref var o = ref heap<lib.Outer>(lib.New(), out var Ꮡo);
     o.IncB();
     o.IncO();

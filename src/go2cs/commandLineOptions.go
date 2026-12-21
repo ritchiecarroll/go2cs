@@ -92,6 +92,11 @@ type Options struct {
 	testProductionPath     string        // original package path retained after reference-mode self-binding is cleared
 	testProductionName     string        // original package name retained for white-box object routing
 	testExternalVariant    bool          // current variant is the external <name>_test package
+
+	// testOptimize is -test-optimize: import path -> the test that needs it. That package's test host is built optimized
+	// (GoTestOptimize=true), the module twin of go.lib.symbols.targets' GoOptimizedTestHosts (testOptimize.go).
+	testOptimize map[string]string
+
 	// testProductionAbsent reports that the package under test is TEST-ONLY -- every one of its Go
 	// files is a `_test.go` -- so the production conversion emitted no `<pkg>_package` class at all
 	// and this variant's emission must name none. DERIVED from the loaded production package in
@@ -99,6 +104,10 @@ type Options struct {
 	// excludes. Negative sense on purpose: the zero value is "production exists", which is every
 	// ordinary package, so no Options built without knowledge of this field changes behavior.
 	testProductionAbsent bool
+	// testProductionExe reports that the package under test builds an executable (getAssemblyOutputType), whose
+	// assembly is named after its last import-path segment, so its test assembly follows that name (testAssemblyName).
+	// DERIVED in processTestConversion; the zero value is a library, every package that is not a program.
+	testProductionExe bool
 	// testProductionInternalsVisible reports whether the COMPILATION this variant emits into may
 	// name production's INTERNAL declarations. It is a property of the test ASSEMBLY, not of the Go
 	// variant, and testVariantOptions — the one place that knows the model AND the variant — is what
@@ -403,6 +412,10 @@ func absoluteGo2CSPath(path string) string {
 // directory the user named, and <name>.cs beside the input when no output was given.
 func singleFileOutputPath(inputFile string, outputArg string) string {
 	name := strings.TrimSuffix(filepath.Base(inputFile), filepath.Ext(inputFile)) + ".cs"
+
+	if filepath.Ext(inputFile) == ".go" {
+		name = goFileOutputStem(inputFile) + ".cs"
+	}
 
 	if len(outputArg) == 0 {
 		return filepath.Join(filepath.Dir(inputFile), name)

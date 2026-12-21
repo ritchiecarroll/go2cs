@@ -9,6 +9,7 @@ extern alias golib;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -18,8 +19,9 @@ namespace go2cs.Tests;
 /// <summary>
 /// Guards the generated operations face (golib's IGoTypeOpsSource; trim stage 3c-2b, docs/PLAN-golib-full-trim.md
 /// section 9): every struct and struct-kind named type names exactly <c>GoTypeOps&lt;itself&gt;</c> and
-/// nothing more (a pointer is a reference type, whose operations golib's fallback loads under Native AOT); a class wrapper
-/// (a named pointer type) names none.
+/// nothing more (a pointer is a reference type, whose operations golib's fallback loads under Native AOT). A defined pointer
+/// type is a struct over its box (option A, 2026-12-16) and names its own operations too: a value type that names none
+/// reaches the fallback, whose MakeGenericType Native AOT cannot load for a value type.
 /// </summary>
 /// <remarks>
 /// THE HAZARD GUARD (COORD's ruling on section 9's hazard rule): a face member that named its own type inside its own
@@ -49,7 +51,7 @@ public class GoTypeOpsSourceTests
 
             [GoType("[]nint")] partial struct Ints;
 
-            [GoType("ж<Plain>")] partial class PlainPtr;
+            [GoType("ж<Plain>")] partial struct PlainPtr;
 
             partial struct Unpointed { internal nint x; }
 
@@ -89,7 +91,11 @@ public class GoTypeOpsSourceTests
             .RunGenerators(compilation).GetRunResult().GeneratedTrees.Select(tree => tree.ToString())];
     }
 
-    private static string PartFor(string declaration) => GeneratedParts().Single(source => source.Contains(declaration));
+    // A declaration matches only when it ends at the name: " partial struct Plain" must not also select PlainPtr's part.
+    private static bool Declares(string source, string declaration) =>
+        Regex.IsMatch(source, Regex.Escape(declaration) + @"(?![\w])");
+
+    private static string PartFor(string declaration) => GeneratedParts().Single(source => Declares(source, declaration));
 
     private static void AssertFace(string part, string self)
     {
@@ -131,9 +137,11 @@ public class GoTypeOpsSourceTests
     }
 
     [TestMethod]
-    public void ANamedPointerTypeCarriesNoFace()
+    public void ANamedPointerTypeNamesItsOwnFace()
     {
-        Assert.IsFalse(PartFor(" partial class PlainPtr").Contains("IGoTypeOpsSource"), "a pointer's source would name a pointer to a pointer, and so on");
+        // Its operations are GoTypeOps<PlainPtr>, never the box's: GoTypeOps<T> reaches ж<T> only as a reference type, so
+        // the face names no level over itself (EveryFaceMemberNamesOnlyItself reads the same part).
+        AssertFace(PartFor(" partial struct PlainPtr"), "PlainPtr");
     }
 
     [TestMethod]
@@ -143,9 +151,9 @@ public class GoTypeOpsSourceTests
 
         foreach (string part in GeneratedParts())
         {
-            foreach (string declaration in new[] { "Plain", "Generic<T>", "Needy", "WrappedPlain", "Ints", "Unpointed" })
+            foreach (string declaration in new[] { "Plain", "Generic<T>", "Needy", "WrappedPlain", "Ints", "Unpointed", "PlainPtr" })
             {
-                if (!part.Contains($" partial struct {declaration}") || !part.Contains("IGoTypeOpsSource"))
+                if (!Declares(part, $" partial struct {declaration}") || !part.Contains("IGoTypeOpsSource"))
                     continue;
 
                 foreach (string argument in GoTypeOpsArguments(part))
@@ -155,7 +163,7 @@ public class GoTypeOpsSourceTests
             }
         }
 
-        Assert.AreEqual(6, checkedFaces, "the guard read every face it exists for");
+        Assert.AreEqual(7, checkedFaces, "the guard read every face it exists for");
     }
 
     [TestMethod]

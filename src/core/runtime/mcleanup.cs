@@ -637,7 +637,7 @@ internal sealed class GoCleanupSentinel
 
 internal static UntypedInt cleanupBlockSize => 512;
 
-[GoType] internal partial struct cleanupBlock {
+[GoBoxViews] [GoType] internal partial struct cleanupBlock {
     /*embed*/ internal cleanupBlockHeader cleanupBlockHeader;
     internal array<cleanupFn> cleanups = new((uintptr)((uintptr)cleanupBlockSize - /* unsafe.Sizeof(cleanupBlockHeader{}) */ (uintptr)32) / /* unsafe.Sizeof(cleanupFn{}) */ (uintptr)24);
 }
@@ -661,7 +661,7 @@ internal static ref array<byte> cleanupBlockPtrMask => ref ᏑcleanupBlockPtrMas
     internal uint32 n;
 }
 
-[GoType] internal partial struct cleanupQueue {
+[GoBoxViews] [GoType] internal partial struct cleanupQueue {
     internal lfstack full;
     internal atomic.Uint64 workUnits;
     internal array<byte> _ = new((uintptr)((uintptr)cpu.CacheLinePadSize - /* unsafe.Sizeof(lfstack(0)) */ (uintptr)8) - /* unsafe.Sizeof(atomic.Uint64{}) */ (uintptr)8);

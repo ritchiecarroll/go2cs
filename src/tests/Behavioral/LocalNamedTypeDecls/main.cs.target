@@ -20,7 +20,7 @@ internal partial struct main_Node /*dyn*/ {
     public nint V;
 }
 
-internal partial class main_NodePtr /*ж<main_Node>*/;
+internal partial struct main_NodePtr /*ж<main_Node>*/;
 
 internal partial struct main_recursiveSlice /*[]main_recursiveSlice*/;
 

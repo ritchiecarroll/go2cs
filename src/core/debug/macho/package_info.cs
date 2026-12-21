@@ -121,12 +121,12 @@ public static partial class macho_package
     public partial struct Cpu {}
     public partial struct Dylib {}
     public partial struct DylibCmd {}
-    public partial struct Dysymtab {}
+    [GoBoxViews] public partial struct Dysymtab {}
     public partial struct DysymtabCmd {}
-    public partial struct FatArch {}
+    [GoBoxViews] public partial struct FatArch {}
     public partial struct FatArchHeader {}
-    public partial struct FatFile {}
-    public partial struct File {}
+    [GoBoxViews] public partial struct FatFile {}
+    [GoBoxViews] public partial struct File {}
     public partial struct FileHeader {}
     public partial struct FormatError {}
     public partial struct LoadBytes {}
@@ -142,11 +142,11 @@ public static partial class macho_package
     public partial struct RelocTypeX86_64 {}
     public partial struct Rpath {}
     public partial struct RpathCmd {}
-    public partial struct Section {}
+    [GoBoxViews] public partial struct Section {}
     [GoValueClone("Name", "Seg")] public partial struct Section32 {}
     [GoValueClone("Name", "Seg")] public partial struct Section64 {}
     public partial struct SectionHeader {}
-    public partial struct Segment {}
+    [GoBoxViews] public partial struct Segment {}
     [GoValueClone("Name")] public partial struct Segment32 {}
     [GoValueClone("Name")] public partial struct Segment64 {}
     public partial struct SegmentHeader {}

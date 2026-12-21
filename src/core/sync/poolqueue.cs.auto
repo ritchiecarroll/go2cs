@@ -65,7 +65,7 @@ internal static UntypedInt dequeueLimit => /* (1 << dequeueBits) / 4 */ 10737418
 // dequeueNil is used in poolDequeue to represent interface{}(nil).
 // Since we use nil to represent empty slots, we need a sentinel value
 // to represent nil.
-partial class dequeueNil /*ж<EmptyStruct>*/;
+partial struct dequeueNil /*ж<EmptyStruct>*/;
 
 internal static (uint32 head, uint32 tail) unpack⁔(/*this*/ ref poolDequeue d, uint64 ptrs) {
     uint32 head = default;

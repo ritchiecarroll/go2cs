@@ -80,10 +80,8 @@ public static partial class main_package
     [GoLocalName("S")] internal partial struct main_S {}
     [GoLocalName("SB")] internal partial struct main_SB {}
     [GoLocalName("chanSlots")] internal partial struct main_chanSlots {}
-    [GoLocalName("holder")] internal partial struct main_holder {}
+    [GoBoxViews] [GoLocalName("holder")] internal partial struct main_holder {}
     [GoLocalName("ptrSlots")] internal partial struct main_ptrSlots {}
-    public partial class MyBytesArrayPtr {}
-    public partial class MyBytesArrayPtr0 {}
     public partial struct IntChan {}
     public partial struct IntChanRecv {}
     public partial struct IntChanSend {}
@@ -91,6 +89,8 @@ public static partial class main_package
     public partial struct MyBytes {}
     public partial struct MyBytesArray {}
     public partial struct MyBytesArray0 {}
+    public partial struct MyBytesArrayPtr {}
+    public partial struct MyBytesArrayPtr0 {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

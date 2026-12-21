@@ -82,7 +82,7 @@ public static partial class ppembedlib_package
     public partial struct Emph {}
     public partial struct Image {}
     public partial struct Inline {}
-    public partial struct Link {}
+    [GoBoxViews] public partial struct Link {}
     public partial struct Para {}
     public partial struct Tag {}
     // </TypeAccessibility>

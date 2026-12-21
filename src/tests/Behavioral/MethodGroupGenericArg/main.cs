@@ -56,7 +56,7 @@ internal static void reverse<S, E>(S s)
     }
 }
 
-internal static void applyTo<S>(S v, Action<S> f) { f(v); }
+internal static partial void applyTo<S>(S v, Action<S> f) { f(v); }
 
 partial struct namedInts /*[]nint*/;
 

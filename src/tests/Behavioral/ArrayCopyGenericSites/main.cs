@@ -18,7 +18,7 @@ internal static T id<T>(T x) {
     return x;
 }
 
-internal static void mutate<T>(T xʗp, Action<ж<T>> f) {
+internal static partial void mutate<T>(T xʗp, Action<ж<T>> f) {
     ref var x = ref heap(xʗp.ΔCopy(), out var Ꮡx);
 
     f(Ꮡx);

@@ -166,7 +166,7 @@ partial struct S {
     internal array<nint> a = new(3);
 }
 
-internal static void main() {
+internal static partial void main() {
     var s = slice<nint>([1, 2, 3]);
     keep(s.ꓸꓸꓸ);
     kept[0] = 10;
