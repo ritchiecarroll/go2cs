@@ -560,4 +560,11 @@ internal interface IUntypedSlotAccess
     /// pointer, which cannot be loaded through.
     /// </summary>
     bool TryLoadThrough(out object? value);
+
+    /// <summary>
+    /// Stores one machine word into a slot whose type is one word: 0 is that type's zero value, and the word of a map,
+    /// channel or func is that value under the slot's type. <paramref name="carried"/> is what the word's
+    /// <c>unsafe.Pointer</c> retains. Answers <c>false</c> for a nil pointer and for any other word.
+    /// </summary>
+    bool TryStoreOneWord(object? carried, nuint word);
 }

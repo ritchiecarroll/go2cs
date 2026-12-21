@@ -379,16 +379,24 @@ private static bool copiesAddressableValue(Kind k) =>
 // *main.Nested (mapstructure's decodeMapFromStruct, which stores a nil *Nested field with
 // SetMapIndex). Append writes through Set. Any other slot keeps the datum: a typed nil is an
 // INTERFACE-space encoding, and a *T slot holds the plain null.
-internal static object? storedDatum(Value x, Kind slotKind) =>
-    slotKind == Interface ? packInterfaceValue(x) : transferDatum(x);
+internal static object? storedDatum(Value x, Kind slotKind, System.Type slotType) =>
+    slotKind == Interface ? packInterfaceValue(x) : transferDatum(x, slotType);
 
 // transferDatum is the datum a value takes when it leaves an ADDRESSABLE location for another one (a map entry, a
 // channel, a call argument). Go copies the value there. A managed array (or a struct holding one) read out of its
 // slot is a second handle on the slot's backing, so it is cloned: a later in-place store to the slot (Set, SetZero,
 // which assign into the existing array since the in-place reassignment) would otherwise reach the stored value.
 // encoding/gob's decodeMap reuses one reflect.New element and zeroes it after every SetMapIndex.
-internal static object? transferDatum(Value x) {
+//
+// A channel read out of a `<-chan T` field names its direction in x's type only. Into a slot of a DEFINED channel type
+// (`type C chan T`) the value carries it along, so the marshalling refuses the pair as Go does. An unnamed slot's own
+// direction is not known at every one of these writes, so nothing is added there.
+internal static object? transferDatum(Value x, System.Type slotType) {
     object? cur = x.live;
+    if (cur is IChannel { Direction: GoChanDir.Unstamped } channel && typeof(IChannel).IsAssignableFrom(slotType) && GoReflect.HasGoName(slotType) &&
+        x.kind() == Chan && chanDirChainOfReflectType(x.Type()) is { Length: > 0 } chain && chain[0] is GoChanDir.Send or GoChanDir.Recv) {
+        return GoReflect.WithChanCargo(cur, ChanCargo.Of(chain, channel.Cargo?.ElemDims));
+    }
     return x.addrBox is not null && ownsArrayStorage(cur) ? ((ICloneable)cur!).Clone() : cur;
 }
 
@@ -1832,7 +1840,7 @@ public static Value MapIndex(this Value v, Value key) {
     // identical text -- so the rule lives in one place and this caller keeps its own message.
     // The key is marshalled as SetMapIndex stores it (storedDatum): a typed-nil *T key into an
     // interface-keyed map is (type=*T, value=nil), and its raw datum looked up the NIL interface key.
-    if (!GoReflect.TryMarshalAssignable(storedDatum(key, v.Type().Key().Kind()), keyType, out object? k, GoReflect.GoTypeRelation.Assignable)) {
+    if (!GoReflect.TryMarshalAssignable(storedDatum(key, v.Type().Key().Kind(), keyType), keyType, out object? k, GoReflect.GoTypeRelation.Assignable)) {
         // Go's own text, from assignTo: "value of type", not "key of type".
         throw panic("reflect.Value.MapIndex: value of type " + GoReflect.GoTypeName(key.live?.GetType()) +
                     " is not assignable to type " + GoReflect.GoTypeName(keyType));
@@ -1877,7 +1885,7 @@ public static void Set(this Value v, Value x) {
     // a direction nor a defined type's name.
     Type dstReflectType = v.Type();
     GoChanDir dstDir = chanDirOfReflectType(dstReflectType);
-    if (!GoReflect.TryMarshalAssignable(storedDatum(x, v.kind()), dstType, out object? marshalled, GoReflect.GoTypeRelation.Assignable, dstDir)) {
+    if (!GoReflect.TryMarshalAssignable(storedDatum(x, v.kind(), dstType), dstType, out object? marshalled, GoReflect.GoTypeRelation.Assignable, dstDir)) {
         throw panic("reflect.Set: value of type " + x.Type().String() +
                     " is not assignable to type " + dstReflectType.String());
     }
@@ -2434,7 +2442,7 @@ public static void SetMapIndex(this Value v, Value key, Value elem) {
     // Guarding both arms together made the DELETE inherit the ASSIGN path's panic (reflect's own
     // TestNilMap), while the assignment beside it was already right, down to Go's exact text.
     if (elem.flag == 0) {
-        if (!GoReflect.TryMarshalAssignable(storedDatum(key, keyKind), keyType, out object? dk, GoReflect.GoTypeRelation.Assignable)) {
+        if (!GoReflect.TryMarshalAssignable(storedDatum(key, keyKind, keyType), keyType, out object? dk, GoReflect.GoTypeRelation.Assignable)) {
             throw panic("reflect.Value.SetMapIndex: key of type " + GoReflect.GoTypeName(key.live?.GetType()) +
                         " is not assignable to type " + GoReflect.GoTypeName(keyType));
         }
@@ -2451,11 +2459,11 @@ public static void SetMapIndex(this Value v, Value key, Value elem) {
     if (nilMap) {
         throw global::go.golib.RuntimeErrorPanic.PlainError("assignment to entry in nil map");
     }
-    if (!GoReflect.TryMarshalAssignable(storedDatum(key, keyKind), keyType, out object? k, GoReflect.GoTypeRelation.Assignable)) {
+    if (!GoReflect.TryMarshalAssignable(storedDatum(key, keyKind, keyType), keyType, out object? k, GoReflect.GoTypeRelation.Assignable)) {
         throw panic("reflect.Value.SetMapIndex: key of type " + GoReflect.GoTypeName(key.live?.GetType()) +
                     " is not assignable to type " + GoReflect.GoTypeName(keyType));
     }
-    if (!GoReflect.TryMarshalAssignable(storedDatum(elem, v.Type().Elem().Kind()), elemType, out object? e, GoReflect.GoTypeRelation.Assignable)) {
+    if (!GoReflect.TryMarshalAssignable(storedDatum(elem, v.Type().Elem().Kind(), elemType), elemType, out object? e, GoReflect.GoTypeRelation.Assignable)) {
         throw panic("reflect.Value.SetMapIndex: value of type " + GoReflect.GoTypeName(elem.live?.GetType()) +
                     " is not assignable to type " + GoReflect.GoTypeName(elemType));
     }
@@ -2641,7 +2649,7 @@ internal static object? marshalCallArg(Value arg, System.Type want) {
 // bridge actually reads is dropped, so the receiving side gets null. Keeping the two on one
 // renderer is what makes a channel send and a call argument box a typed nil the same way.
 internal static bool marshalIntoSlot(Value arg, System.Type want, out object? marshalled) {
-    object? source = want.IsInterface || want == typeof(object) ? packInterfaceValue(arg) : transferDatum(arg);
+    object? source = want.IsInterface || want == typeof(object) ? packInterfaceValue(arg) : transferDatum(arg, want);
     return GoReflect.TryMarshalAssignable(source, want, out marshalled, GoReflect.GoTypeRelation.Assignable);
 }
 
@@ -4848,6 +4856,19 @@ internal static bool tryConvertOnlyShape(Value v, Type t, System.Type dstType, o
     // side is its generated wrapper: unwrapped on the way in, constructed on the way out. Nil converts
     // to the destination's typed nil with the source's read-only bit (TestConvert's channel rows).
     if (srcKind == Chan && dstKind == Chan) {
+        // Go's convertOp decides the PAIR first, nil or not: a direction never widens, and two named types differ by it.
+        // A map, slice or array element, a func result and a received value lose their direction in v's type, and the
+        // channel still carries it: asked of a destination that states one (a DEFINED type, or a directional one), the
+        // channel's own answers, as in transferDatum. A plain `chan T` destination may have lost its direction as well.
+        Type from = v.Type();
+        if (from.Name() == ""u8 && chanDirOfReflectType(from) is not (GoChanDir.Send or GoChanDir.Recv) &&
+            (t.Name() != ""u8 || chanDirOfReflectType(t) is GoChanDir.Send or GoChanDir.Recv) &&
+            v.live is IChannel { Direction: GoChanDir.Send or GoChanDir.Recv } narrowed) {
+            from = makeTypedValue(narrowed, narrowed.GetType(), arrayDimsOfReflectType(from), default, narrowed.Cargo?.DirChain, null).Type();
+        }
+        if (!from.ConvertibleTo(t)) {
+            throw panic("reflect.Value.Convert: value of type " + from.String() + " cannot be converted to type " + t.String());
+        }
         if (v.IsNil()) {
             result = Zero(t);
             result.flag |= v.flag.ro();

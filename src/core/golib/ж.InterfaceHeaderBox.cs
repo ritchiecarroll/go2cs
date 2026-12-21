@@ -238,7 +238,8 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
         if (isPointer)
         {
             // A Go pointer's Data is the pointer: the box itself, or that type's nil pointer.
-            if (carried is null)
+            // A nil word is nil whatever it carries: the nil word of a map or of a one-pointer struct carries that value's box.
+            if (carried is null || IsNilWord(dataWord))
             {
                 if (!IsNilWord(dataWord))
                     throw Refusal("its Data word names no box");
@@ -286,17 +287,32 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
 
             value = IsNilWord(dataWord) ? TypedNilOfExtensions.UnsafePointerNil : dataWord;
         }
+        else if (GoReflect.TryUnsafePointerWrapper(dynamic, out ConstructorInfo? wrapUnsafePointer))
+        {
+            value = wrapUnsafePointer.Invoke([IsNilWord(dataWord) ? null : dataWord]);
+        }
         else if (IsNilWord(dataWord) && typeof(Delegate).IsAssignableFrom(dynamic))
         {
             // A nil func's Data word is nil and carries no box. Its type is all there is to it.
             value = GoReflect.CanonicalNilFunc(dynamic);
         }
+        else if (IsNilWord(dataWord) && InterfaceHeaders.OneWordZeroOf(descriptor) is { } zero)
+        {
+            // So is the nil word of any other type that is one pointer word: a map, a chan, a one-pointer array or struct.
+            value = zero;
+        }
         else
         {
-            if (carried is not IGoReflectPointer pointee)
-                throw Refusal("its Data word names no value");
+            // A word loaded from a map, chan or func variable equals the Data word, whose box holds a copy, but carries the
+            // value itself, or for a func only the number (unsafe.Pointer.OfFunc).
+            if (carried is IGoReflectPointer pointee)
+                value = pointee.ReadReflectSlot();
+            else
+                value = InterfaceHeaders.OneWordValueOf(carried, (dataWord as ж<uintptr>)?.Value.Value ?? 0) ?? throw Refusal("its Data word names no value");
 
-            value = pointee.ReadReflectSlot();
+            // Go reads the word as the Type: one map, chan or func under another type of the same underlying type.
+            if (value is not null && !dynamic.IsInstanceOfType(value))
+                value = InterfaceHeaders.OneWordValueAs(value, dynamic) ?? value;
 
             if (value is not null && !dynamic.IsInstanceOfType(value))
                 throw Refusal($"its Data word holds a {value.GetType().Name} where the Type names {dynamic.Name}");

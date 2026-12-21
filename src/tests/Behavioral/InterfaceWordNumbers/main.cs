@@ -18,6 +18,11 @@ partial struct Δrecord {
 
 partial struct namedMap /*map[@string, nint]*/;
 partial struct namedChan /*chan nint*/;
+internal delegate nint namedFunc();
+partial struct namedPointer /*global::go.unsafe_package.Pointer*/;
+partial struct holder {
+    internal ж<Δrecord> p;
+}
 
 internal static eface words(any vʗp) {
     ref var v = ref heap(vʗp, out var Ꮡv);
@@ -26,6 +31,18 @@ internal static eface words(any vʗp) {
 }
 
 internal static @unsafe.Pointer load(@unsafe.Pointer p) { return @unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(p)); }
+
+internal static void store(@unsafe.Pointer p, @unsafe.Pointer word) { @unsafe.Pointer.StoreWord(@unsafe.Pointer.To<@unsafe.Pointer>(p), word); }
+
+internal static any /*back*/ pack(@unsafe.Pointer typ, @unsafe.Pointer data) {
+    ref var back = ref heap<any>(out var Ꮡback);
+
+    eface h = default;
+    h.typ = typ;
+    h.data = data;
+    global::go.golib.HeaderStore.Store(Ꮡback.Reinterpret<any, eface>(), h);
+    return back;
+}
 
 internal static void collect() {
     for (nint i = 0; i < 5; i++) {
@@ -97,6 +114,298 @@ internal static void main() {
     fmt.Println("round trip:", m["b"], len(m));
     global::go.golib.HeaderStore.Store(Ꮡback.Reinterpret<any, eface>(), words(@unsafe.Pointer.OrTypedNil(up)));
     fmt.Println("round trip of an unsafe.Pointer:", back._<@unsafe.Pointer>() == up, (@unsafe.Pointer.To<Δrecord>(back._<@unsafe.Pointer>())).Value.Name);
+
+    packed(p, m, nm, c, f);
+    structs(up);
+    directions(c);
+    lostDirections(c);
+    twoNames(nm, nc);
+    nilWords(p, m, c, f);
+    stored(m, nm, c, f);
+}
+
+internal static partial void packed(ж<Δrecord> p, map<@string, nint> mʗp, namedMap nmʗp, channel<nint> cʗp, Func<nint> fʗp) {
+    ref var m = ref heap(mʗp, out var Ꮡm);
+    ref var nm = ref heap(nmʗp, out var Ꮡnm);
+    ref var c = ref heap(cʗp, out var Ꮡc);
+    ref var f = ref heap(fʗp, out var Ꮡf);
+
+    pack(words(m).typ, load(@unsafe.Pointer.FromPinnedBox(Ꮡm)))._<map<@string, nint>>()["packed"] = 3;
+    System.GC.KeepAlive(Ꮡm);
+    c.ᐸꟷ(5);
+    var evalᴛ1 = words(nm);
+    var evalᴛ2 = load(@unsafe.Pointer.FromPinnedBox(Ꮡnm));
+    var evalᴛ3 = pack(evalᴛ1.typ, evalᴛ2);
+    var evalᴛ4 = evalᴛ3._<namedMap>();
+    var evalᴛ5 = words(c);
+    var evalᴛ6 = load(@unsafe.Pointer.FromPinnedBox(Ꮡc));
+    var evalᴛ7 = pack(evalᴛ5.typ, evalᴛ6);
+    var evalᴛ8 = evalᴛ7._<channel<nint>>();
+    var evalᴛ9 = ᐸꟷ(evalᴛ8);
+    var evalᴛ10 = words((f).OrTypedNilFunc());
+    var evalᴛ11 = load(@unsafe.Pointer.FromPinnedBox(Ꮡf));
+    var evalᴛ12 = pack(evalᴛ10.typ, evalᴛ11);
+    var evalᴛ13 = evalᴛ12._ᶠ<Func<nint>>();
+    var evalᴛ14 = evalᴛ13();
+    fmt.Println("packed:", m["packed"], evalᴛ4["a"],
+        evalᴛ9, evalᴛ14);
+    System.GC.KeepAlive(Ꮡnm);
+    System.GC.KeepAlive(Ꮡc);
+    System.GC.KeepAlive(Ꮡf);
+    var evalᴛ15 = words(nm);
+    var evalᴛ16 = load(@unsafe.Pointer.FromPinnedBox(Ꮡm));
+    var evalᴛ17 = pack(evalᴛ15.typ, evalᴛ16);
+    var evalᴛ18 = evalᴛ17._<namedMap>();
+    var evalᴛ19 = words((default(namedFunc)!).OrTypedNilFunc());
+    var evalᴛ20 = load(@unsafe.Pointer.FromPinnedBox(Ꮡf));
+    var evalᴛ21 = pack(evalᴛ19.typ, evalᴛ20);
+    var evalᴛ22 = evalᴛ21._ᶠ<namedFunc>();
+    var evalᴛ23 = evalᴛ22();
+    var evalᴛ24 = words((default(namedFunc)!).OrTypedNilFunc());
+    var evalᴛ25 = words((f).OrTypedNilFunc());
+    var evalᴛ26 = pack(evalᴛ24.typ, evalᴛ25.data);
+    var evalᴛ27 = evalᴛ26._ᶠ<namedFunc>();
+    var evalᴛ28 = evalᴛ27();
+    fmt.Println("packed as another type:", evalᴛ18["packed"],
+        evalᴛ23, evalᴛ28);
+    System.GC.KeepAlive(Ꮡm);
+    System.GC.KeepAlive(Ꮡf);
+
+    @unsafe.Pointer up = @unsafe.Pointer.FromPinnedBox(p);
+    namedPointer v = (namedPointer)up;
+    var evalᴛ29 = words(v);
+    var evalᴛ30 = evalᴛ29.data == up;
+    var evalᴛ31 = words((namedPointer)default);
+    var evalᴛ32 = evalᴛ31.data == nil;
+    var evalᴛ33 = words(v);
+    var evalᴛ34 = pack(evalᴛ33.typ, up);
+    var evalᴛ35 = evalᴛ34._<namedPointer>();
+    var evalᴛ36 = words(v);
+    var evalᴛ37 = pack(evalᴛ36.typ, nil);
+    fmt.Println("named unsafe.Pointer:", evalᴛ30, evalᴛ32,
+        (@unsafe.Pointer.To<Δrecord>(evalᴛ35)).Value.Name, (@unsafe.Pointer)(evalᴛ37._<namedPointer>()) == nil);
+}
+
+partial struct wordHolder {
+    internal @unsafe.Pointer p;
+}
+partial struct wordAndNumber {
+    internal @unsafe.Pointer p;
+    internal nint n;
+}
+
+internal static void structs(@unsafe.Pointer up) {
+    fmt.Println("struct of an unsafe.Pointer:", words(new wordHolder(up.Value)).data == nil, words(new wordHolder()).data == nil,
+        rebuilt(new wordHolder(up.Value))._<wordHolder>().p == up, rebuilt(new wordHolder())._<wordHolder>().p == nil);
+    var both = rebuilt(new wordAndNumber(up.Value, 2))._<wordAndNumber>();
+    fmt.Println("beside a number:", words(new wordAndNumber(up.Value, 2)).data == nil, both.p == up, both.n);
+    ref var v = ref heap<any>(out var Ꮡv);
+
+    v = new wordHolder(up.Value);
+    global::go.golib.HeaderStore.Store(Ꮡv.Reinterpret<any, eface>(), words(new wordHolder()));
+    fmt.Println("nil over a live one:", v._<wordHolder>().p == nil);
+}
+
+internal static any rebuilt(any v) { return pack(words(v).typ, words(v).data); }
+
+partial struct otherMap /*map[@string, nint]*/;
+partial struct otherChan /*chan nint*/;
+partial struct overNamed /*namedChan*/;
+partial struct recvChan /*<-chan nint*/;
+partial struct sendChan /*chan<- nint*/;
+partial struct recvField {
+    public /*<-*/channel<nint> R = /*<-*/channel<nint>.RecvOnly;
+}
+
+internal static void twoNames(namedMap nmʗp, namedChan ncʗp) {
+    ref var nm = ref heap(nmʗp, out var Ꮡnm);
+    ref var nc = ref heap(ncʗp, out var Ꮡnc);
+
+    var evalᴛ1 = words((otherMap)default);
+    var evalᴛ2 = load(@unsafe.Pointer.FromPinnedBox(Ꮡnm));
+    var evalᴛ3 = pack(evalᴛ1.typ, evalᴛ2);
+    var evalᴛ4 = evalᴛ3._<otherMap>();
+    var evalᴛ5 = words((otherMap)default);
+    var evalᴛ6 = words(nm);
+    var evalᴛ7 = pack(evalᴛ5.typ, evalᴛ6.data);
+    fmt.Println("one map, two names:", evalᴛ4["a"], evalᴛ7._<otherMap>()["a"]);
+    System.GC.KeepAlive(Ꮡnm);
+    fmt.Println("one channel, two names:", ((channel<nint>)(pack(words((otherChan)default).typ, load(@unsafe.Pointer.FromPinnedBox(Ꮡnc)))._<otherChan>())) == ((channel<nint>)nc),
+        cap(pack(words((recvChan)default).typ, load(@unsafe.Pointer.FromPinnedBox(Ꮡnc)))._<recvChan>()) == cap(nc));
+    System.GC.KeepAlive(Ꮡnc);
+    fmt.Println("a type over the named one:", pack(words((overNamed)default).typ, load(@unsafe.Pointer.FromPinnedBox(Ꮡnc)))._<overNamed>() != nil);
+    System.GC.KeepAlive(Ꮡnc);
+    ref var toMap = ref heap<otherMap>(out var ᏑtoMap);
+    ref var toChan = ref heap<otherChan>(out var ᏑtoChan);
+    store(@unsafe.Pointer.FromPinnedBox(ᏑtoMap), load(@unsafe.Pointer.FromPinnedBox(Ꮡnm)));
+    System.GC.KeepAlive(Ꮡnm);
+    store(@unsafe.Pointer.FromPinnedBox(ᏑtoChan), load(@unsafe.Pointer.FromPinnedBox(Ꮡnc)));
+    System.GC.KeepAlive(Ꮡnc);
+    toMap["two names"] = 6;
+    fmt.Println("stored under another name:", nm["two names"], ((channel<nint>)toChan) == ((channel<nint>)nc));
+    delete(nm, "two names"u8);
+}
+
+internal static void directions(channel<nint> c) {
+    /*<-*/channel<nint> recv = c.AsRecvOnly();
+    var (named, receive) = (reflect.TypeOf((namedChan)default), reflect.TypeOf((recvChan)default));
+    foreach (var (_, vᴛ1) in range(slice<reflect.Value>([reflect.ValueOf(c), reflect.ValueOf(recv), reflect.ValueOf(new recvField(c)).Field(0), reflect.ValueOf((recvChan)c), reflect.ValueOf((sendChan)c), reflect.ValueOf((recvChan)default)]))) {
+        ref var v = ref heap(new reflect.Value(), out var Ꮡv);
+        v = vᴛ1;
+
+        foreach (var (_, t) in range(slice<reflect.Type>([named, receive]))) {
+            var evalᴛ1 = v.Type();
+            var tʗ1 = t;
+            var vʗ1 = v;
+            var evalᴛ2 = refused([GoFunc("directions.func1")] () => {
+                fmt.Print(vʗ1.Convert(tʗ1).Type(), " ");
+            });
+            var tʗ2 = t;
+            var vʗ2 = v;
+            var evalᴛ3 = refused([GoFunc("directions.func2")] () => {
+                reflect.New(tʗ2).Elem().Set(vʗ2);
+            });
+            var tʗ3 = t;
+            var vʗ3 = v;
+            var evalᴛ4 = refused([GoFunc("directions.func3")] () => {
+                reflect.MakeMap(reflect.MapOf(reflect.TypeOf((nint)0), tʗ3)).SetMapIndex(reflect.ValueOf((nint)1), vʗ3);
+            });
+            fmt.Println(evalᴛ1, "to", t, evalᴛ2, evalᴛ3,
+                evalᴛ4);
+        }
+    }
+}
+
+internal partial struct lostDirections_type /*dyn*/ {
+    internal @string name;
+    internal reflect.Value v;
+}
+
+internal static void lostDirections(channel<nint> c) {
+    /*<-*/channel<nint> recv = c.AsRecvOnly();
+    channel/*<-*/<nint> send = c.AsSendOnly();
+    var (receivers, senders) = (new channel</*<-*/channel<nint>>(1, ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Recv }, null)), new channel<channel/*<-*/<nint>>(1, ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Send }, null)));
+    receivers.ᐸꟷ(recv);
+    senders.ᐸꟷ(send);
+    var key = reflect.ValueOf("k");
+    var evalᴛ1 = new map<@string, /*<-*/channel<nint>>{["k"] = recv};
+    var evalᴛ2 = reflect.ValueOf(evalᴛ1);
+    var evalᴛ3 = evalᴛ2.MapIndex(key);
+    var evalᴛ4 = reflect.ValueOf(slice</*<-*/channel<nint>>([recv]));
+    var evalᴛ5 = evalᴛ4.Index(0);
+    var evalᴛ6 = array</*<-*/channel<nint>>([recv]);
+    var evalᴛ7 = reflect.ValueOf(evalᴛ6);
+    var evalᴛ8 = evalᴛ7.Index(0);
+    var recvʗ1 = recv;
+    var evalᴛ9 = reflect.ValueOf([GoFunc("lostDirections.func1")] /*<-*/channel<nint> () => recvʗ1);
+    var evalᴛ10 = evalᴛ9.Call(default);
+    var evalᴛ11 = received(receivers);
+    var evalᴛ12 = new map<@string, channel/*<-*/<nint>>{["k"] = send};
+    var evalᴛ13 = reflect.ValueOf(evalᴛ12);
+    var evalᴛ14 = evalᴛ13.MapIndex(key);
+    var evalᴛ15 = reflect.ValueOf(slice<channel/*<-*/<nint>>([send]));
+    var evalᴛ16 = evalᴛ15.Index(0);
+    var evalᴛ17 = array<channel/*<-*/<nint>>([send]);
+    var evalᴛ18 = reflect.ValueOf(evalᴛ17);
+    var evalᴛ19 = evalᴛ18.Index(0);
+    var sendʗ1 = send;
+    var evalᴛ20 = reflect.ValueOf([GoFunc("lostDirections.func2")] channel/*<-*/<nint> () => sendʗ1);
+    var evalᴛ21 = evalᴛ20.Call(default);
+    var evalᴛ22 = received(senders);
+    var evalᴛ23 = reflect.ValueOf(new map<@string, channel<nint>>{["k"] = c});
+    var evalᴛ24 = evalᴛ23.MapIndex(key);
+    foreach (var (_, vᴛ1) in range(slice<lostDirections_type>([
+        new("recv map", evalᴛ3),
+        new("recv slice", evalᴛ5),
+        new("recv array", evalᴛ8),
+        new("recv result", evalᴛ10[0]),
+        new("recv received", evalᴛ11),
+        new("send map", evalᴛ14),
+        new("send slice", evalᴛ16),
+        new("send array", evalᴛ19),
+        new("send result", evalᴛ21[0]),
+        new("send received", evalᴛ22),
+        new("both map", evalᴛ24)
+    ]))) {
+        ref var from = ref heap(new lostDirections_type(), out var Ꮡfrom);
+        from = vᴛ1;
+
+        foreach (var (_, t) in range(slice<reflect.Type>([reflect.TypeOf((namedChan)default), reflect.TypeOf((recvChan)default), reflect.TypeOf((sendChan)default), reflect.TypeOf(recv), reflect.TypeOf(send)]))) {
+            var fromʗ1 = from;
+            var tʗ1 = t;
+            var evalᴛ25 = refused([GoFunc("lostDirections.func3")] () => {
+                fmt.Print(fromʗ1.v.Convert(tʗ1).Type(), " ");
+            });
+            var fromʗ2 = from;
+            var tʗ2 = t;
+            var evalᴛ26 = refused([GoFunc("lostDirections.func4")] () => {
+                reflect.New(tʗ2).Elem().Set(fromʗ2.v);
+            });
+            fmt.Println(from.name, "to", t, evalᴛ25, evalᴛ26);
+        }
+    }
+}
+
+internal static reflect.Value received(any from) {
+    var (v, _) = reflect.ValueOf(from).Recv();
+    return v;
+}
+
+internal static bool /*no*/ refused(Action f) { bool no = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("refused.func1")] () => {
+        no = recover() != nil;
+    }, ref ᒐ);
+    f();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return no; }
+
+internal static void nilWords(ж<Δrecord> Ꮡp, map<@string, nint> mʗp, channel<nint> c, Func<nint> f) {
+    ref var p = ref Ꮡp.DerefOrNull();
+    ref var m = ref heap(mʗp, out var Ꮡm);
+
+    fmt.Println("nil word:", pack(words(m).typ, nil)._<map<@string, nint>>() == nil, pack(words(c).typ, nil)._<channel<nint>>() == nil,
+        pack(words((f).OrTypedNilFunc()).typ, nil)._ᶠ<Func<nint>>() == nil, pack(words(new holder(Ꮡp)).typ, nil)._<holder>().p == nil, pack(words(Ꮡp.OrTypedNil()).typ, nil)._<ж<Δrecord>>() == nil);
+    var Δarray = pack(words(array<ж<Δrecord>>([Ꮡp])).typ, nil);
+    fmt.Printf("nil word of an array: %T %d %v\n"u8, Δarray, len(Δarray._<array<ж<Δrecord>>>()), Δarray._<array<ж<Δrecord>>>()[0] == nil);
+    @unsafe.Pointer word = words(new holder()).data;
+    fmt.Println("another value's nil word:", pack(words(m).typ, word)._<map<@string, nint>>() == nil, pack(words(new ж<Δrecord>[]{}.array(1)).typ, word)._<array<ж<Δrecord>>>()[0] == nil,
+        pack(words(Ꮡ(new holder())).typ, word)._<ж<holder>>() == nil, pack(words(Ꮡm).typ, words((map<@string, nint>)default).data)._<ж<map<@string, nint>>>() == nil);
+}
+
+internal static void stored(map<@string, nint> mʗp, namedMap nm, channel<nint> c, Func<nint> fʗp) {
+    ref var m = ref heap(mʗp, out var Ꮡm);
+    ref var f = ref heap(fʗp, out var Ꮡf);
+
+    ref var toMap = ref heap<map<@string, nint>>(out var ᏑtoMap);
+    ref var toNamed = ref heap<namedMap>(out var ᏑtoNamed);
+    ref var toChan = ref heap<channel<nint>>(out var ᏑtoChan);
+    ref var toFunc = ref heap<namedFunc>(out var ᏑtoFunc);
+    store(@unsafe.Pointer.FromPinnedBox(ᏑtoMap), words(m).data);
+    store(@unsafe.Pointer.FromPinnedBox(ᏑtoNamed), load(@unsafe.Pointer.FromPinnedBox(Ꮡm)));
+    System.GC.KeepAlive(Ꮡm);
+    store(@unsafe.Pointer.FromPinnedBox(ᏑtoChan), words(c).data);
+    store(@unsafe.Pointer.FromPinnedBox(ᏑtoFunc), load(@unsafe.Pointer.FromPinnedBox(Ꮡf)));
+    System.GC.KeepAlive(Ꮡf);
+    toMap["stored"] = 4;
+    var evalᴛ1 = toChan == c;
+    var evalᴛ2 = toFunc();
+    fmt.Println("stored:", m["stored"], toNamed["stored"], evalᴛ1, evalᴛ2);
+
+    var number = (uintptr)load(@unsafe.Pointer.FromPinnedBox(Ꮡf));
+    fmt.Println("one func, two types:", load(@unsafe.Pointer.FromPinnedBox(ᏑtoFunc)) == words((f).OrTypedNilFunc()).data, words((toFunc).OrTypedNilFunc()).data == words((f).OrTypedNilFunc()).data);
+    f = default;
+    collect();
+    store(@unsafe.Pointer.FromPinnedBox(Ꮡf), load(@unsafe.Pointer.FromPinnedBox(ᏑtoFunc)));
+    System.GC.KeepAlive(ᏑtoFunc);
+    fmt.Println("after a collection:", f(), (uintptr)load(@unsafe.Pointer.FromPinnedBox(Ꮡf)) == number);
+
+    foreach (var (_, variable) in range(slice<@unsafe.Pointer>([@unsafe.Pointer.FromPinnedBox(ᏑtoMap), @unsafe.Pointer.FromPinnedBox(ᏑtoNamed), @unsafe.Pointer.FromPinnedBox(ᏑtoChan), @unsafe.Pointer.FromPinnedBox(ᏑtoFunc)]))) {
+        store(variable, nil);
+    }
+    fmt.Println("stored nil:", toMap == nil, toNamed == nil, toChan == nil, toFunc == nil, len(m) > 0);
+
+    reflect.ValueOf(ᏑtoNamed).Elem().Set(reflect.ValueOf(m));
+    var named = reflect.ValueOf(c).Convert(reflect.TypeOf((namedChan)default)).Interface()._<namedChan>();
+    fmt.Println("reflect:", toNamed["stored"], cap(named) == cap(c));
 }
 
 } // end main_package

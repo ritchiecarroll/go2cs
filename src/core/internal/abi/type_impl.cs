@@ -496,7 +496,9 @@ private static readonly System.Collections.Concurrent.ConcurrentDictionary<(Syst
 // descriptor and the CLR type behind it are registered here, and golib runs this class's initialization on first use.
 private static readonly bool s_interfaceHeadersRegistered = global::go.golib.InterfaceHeaders.Register(
     static value => TypeOf(value),
-    static descriptor => (descriptor as ж<Type>)?.Value.sysType);
+    static descriptor => (descriptor as ж<Type>)?.Value.sysType,
+    static descriptor => descriptor is ж<Type> { Value: { sysType: { } st } t } && (t.TFlag & TFlagDirectIface) != 0
+        ? GoReflect.ZeroValueOf(st, t.arrayDims, t.chanDirChain is [var dir, ..] ? dir : GoChanDir.Unstamped) : null);
 
 // TypeOf returns the abi.Type of some value. The descriptor stands for the value's GO dynamic
 // type: an interface-carrier wrapper (IжAdapter / IInterfaceAdapter chain) unwraps to the *T box

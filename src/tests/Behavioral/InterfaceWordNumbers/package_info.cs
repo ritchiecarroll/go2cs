@@ -53,7 +53,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABUwoKaUgoK6lLKCgoKUAAgGgoKClIKCgpSWgpaCgoKCkoqCgpSCgpSCgoKCgqiCgoKCgg==", "68-68:1", "", "80=words/1/2/1,words/2/2/1,ValueOf/1/1/1,Pointer/1/1/1;91=words/4/6/1,words/5/6/1,words/6/6/1")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABo2oKaWlqKCgoKCpoKCupSygoKClAAIBoKCgpSCgoKUloKWgoKCgpKKgoKUgoKUgoKCgoKogoKCgoKUgoKCgoKCqtKSggASBAASCIKCABQYgpSCgqKCpgAKFLIACAKkkoKCkpKCgqiCgoKygrDAwgAMDIKCgoKCgoIAKSCCoMDqgoKmgoCSgpiylIKCgrqygoKCgoKSgpKCtoKCgoKSlIKUloKC", "83-83:1;187-187:1;187-187:2;188-188:3;208-208:1;213-213:2;218-218:3;218-218:4;229-229:1", "", "97=words/1/2/1,words/2/2/1,ValueOf/1/1/1,Pointer/1/1/1;108=words/4/6/1,words/5/6/1,words/6/6/1;136=words/2/3/1,load/2/3/1,pack/2/3/1,words/3/3/1,load/3/3/1,pack/3/3/1,Invoke/1/1/1;155=words/2/4/1,load/2/2/1,pack/2/3/1,Invoke/1/2/1,words/3/4/1,words/4/4/1,pack/3/3/1,Invoke/2/2/1;176=words/3/4/1,pack/1/2/1,words/4/4/1,pack/2/2/1;198=rebuilt/1/2/1,rebuilt/2/2/1;233=words/2/2/1,load/2/2/1,pack/2/2/1;257=refused/3/3/1;365=words/3/5/1,pack/3/5/1,words/4/5/1,pack/4/5/1,words/5/5/1,pack/5/5/1;370=words/3/5/1,pack/3/4/1,words/4/5/1,words/5/5/1,pack/4/4/1", "", "355:43,356:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -70,9 +70,20 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct eface {}
+    internal partial struct holder {}
+    internal partial struct lostDirections_type {}
     internal partial struct main_rows {}
     internal partial struct namedChan {}
     internal partial struct namedMap {}
+    internal partial struct namedPointer {}
+    internal partial struct otherChan {}
+    internal partial struct otherMap {}
+    internal partial struct overNamed {}
+    internal partial struct recvChan {}
+    internal partial struct recvField {}
+    internal partial struct sendChan {}
+    internal partial struct wordAndNumber {}
+    internal partial struct wordHolder {}
     internal partial struct Δrecord {}
     // </TypeAccessibility>
 

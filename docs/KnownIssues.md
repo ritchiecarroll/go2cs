@@ -62,15 +62,17 @@ Go, as protobuf and reflect2 use it. Four things differ:
   Go gives one.
 - **A live map, chan, func, one-pointer array or one-pointer struct reads as a pointer to a copy.** In Go such a value
   is its own Data word. The word of a nil one is nil, as in Go, and the word of a map, chan or func equals the word
-  loaded from the variable. For a live `map[string]int` and its Data word `p`, reading the word as the value,
-  `*(*map[string]int)(unsafe.Pointer(&p))`, panics by name; read through the word instead, `*(*map[string]int)(p)`.
+  loaded from the variable. For a `map[string]int` and its Data word `p`, reading the word as the value,
+  `*(*map[string]int)(unsafe.Pointer(&p))`, panics by name, also where the word is nil and Go reads a nil map; read
+  through a live word instead, `*(*map[string]int)(p)`.
 
   reflect2's `LikePtr` tells its caller which of those two reads to make. reflect2 v1.0.2 decides it from the type
   alone, so for `map[string]int`, `map[int]bool`, `chan int`, `func()`, `[1]*int` and `struct{ P *int }` it answers
   true, as in Go, and a caller that follows the answer reads the word as the value. json-iterator's `Marshal` does:
   given a live `[1]*int` or `struct{ P *int }` by value it panics ("dereference of a managed pointer with no address"),
-  while a nil one, and a map, marshal as in Go. Pass a pointer, `Marshal(&v)`, which gives Go's output, as does such a
-  value inside a slice. The go2cs fork of reflect2, not part of a release yet, answers false for those six types, which
+  while a nil one, and a map, marshal as in Go. Pass a pointer, `Marshal(&v)`, which gives Go's output, as does a slice
+  of one such value. A slice of two or more panics ("unsafe pointer arithmetic on a managed pointer with no address"),
+  and so does `Unmarshal` into one. The go2cs fork of reflect2, not part of a release yet, answers false for those six types, which
   is the true answer for these words, and json-iterator over the fork marshals all of these as Go does.
 - **A non-empty interface's itab is not served.** `(*iface)(ptr).itab.rtype` (reflect2's `IFaceToEFace`) has no
   view; read `reflect.NewAt(t, ptr).Elem().Interface()` instead.
@@ -88,6 +90,8 @@ The rule and its guards are in
      Marshal calls. Guard: GolibTests InterfaceHeaderDirectKindTests, red when a Data word becomes direct.
      2026-12-20, same branch: the word of a nil one-pointer array or struct is nil too, and a nil func's header written back
      whole keeps its type; the same guard holds both. Measured as above, 122 rows over v1.0.2 and over the fork.
+     2026-12-20, claude/i9-unsafe-word-followups: the read of a nil word and the slice of two or more, both measured as above
+     (the slice over v1.0.2 only: []struct{ P *int }, []map[string]int of nil and of live maps).
      2026-12-19, claude/i9-type-word: the word of a map, chan or func has one number (limits 2 and 3). Guards:
      GolibTests InterfaceWordNumberTests, behavioral InterfaceWordNumbers. -->
 
@@ -168,6 +172,19 @@ with a pointer receiver or to a `func(*withIP)`, the view panics with the same t
      (`.Value.b`), which this does not reach. Pinned by GolibTests ReinterpretClrFieldOrderTests and by the row
      DefinedPointerStorageReinterpret's "struct view" arms (each prints "ok" for Go's reading or the refusal and reds when
      the offset test is lost) and its "struct view scalar" arm (= Go, red with TokenField disabled). -->
+
+## A channel converted to one direction is still bidirectional to `reflect` {#a-channel-converted-to-one-direction-is-still-bidirectional-to-reflect}
+
+`reflect.TypeOf((<-chan int)(ch))`, where `ch` is a `chan int`, prints `chan int`. Go prints `<-chan int`. `(chan<- int)(ch)`
+does the same, and so does a `chan int` placed directly where a directional channel is declared: a field of a struct literal,
+an element of a map or slice literal, or a value sent on a channel. So `reflect` accepts such a value where Go panics: `Set`,
+`Convert`, `SetMapIndex`, `Append` and `Call` put it in a `type C chan int`. Workaround: give the channel its direction by
+assignment first, `var recv <-chan int = ch`, and use `recv` in the conversion's or the literal's place.
+<!-- 2026-12-20 (i9, claude/i9-unsafe-word-followups; COORD routed the cure to C2's converter seat): the conversion emits no
+     direction, and neither does storing into a literal's element or field or sending, so the live channel carries none and
+     reflect's check has nothing to read (the A-review of e0e2704b17 named the literal and send sources). At the seat's
+     base a defined channel type was no destination at all for reflect. A `var recv <-chan int` source is refused by a
+     defined bidirectional type, as in Go. -->
 
 ## `unsafe.Slice` outside a slice or array of its element type is refused for some elements {#unsafe-slice-outside-a-slice-or-array-of-its-element-type-is-refused-for-some-elements}
 

@@ -222,6 +222,192 @@ public class InterfaceWordNumberTests
         }
     }
 
+    // go2cs-gen's two shapes over one unsafe.Pointer, with the same one-argument constructor: `type UP unsafe.Pointer`, whose
+    // value IS the pointer, and `type SU struct{ U unsafe.Pointer }`, whose value is a struct (protobuf's `type pointer
+    // struct{ p unsafe.Pointer }`). Only the definition the marker names tells them apart.
+    [GoType("global::go.unsafe_package.Pointer")]
+    private readonly struct NamedWord(@unsafe.Pointer value)
+    {
+        private readonly @unsafe.Pointer m_value = value;
+
+        public @unsafe.Pointer Value => m_value;
+    }
+
+    [GoType]
+    private struct WordHolder(@unsafe.Pointer U = default!)
+    {
+        public @unsafe.Pointer U = U;
+    }
+
+    [GoType]
+    private struct WordAndNumber(@unsafe.Pointer U = default!, nint N = default)
+    {
+        public @unsafe.Pointer U = U;
+        public nint N = N;
+    }
+
+    private static T RoundTrip<T>(T value, object? over = null)
+    {
+        heap<object?>(value, out ж<object?> source);
+        heap(over, out ж<object?> target);
+        HeaderStore.Store(target.Reinterpret<object?, Eface>(), source.Reinterpret<object?, Eface>().Value);
+        Assert.IsInstanceOfType(target.ValueSlot, typeof(T));
+        return (T)target.ValueSlot!;
+    }
+
+    [TestMethod]
+    public void AStructHoldingAnUnsafePointerIsNotADefinedPointer()
+    {
+        heap(new Holder { S = "s" }, out ж<Holder> box);
+        @unsafe.Pointer p = @unsafe.Pointer.FromPinnedBox(box);
+
+        Assert.IsFalse(Header(new WordHolder(p)).data == nil, "a live pointer in a struct is not a nil word");
+        Assert.IsTrue(RoundTrip(new WordHolder(p)).U.Equals(p), "the struct keeps its pointer");
+        Assert.IsFalse(Header(new WordAndNumber(p, 2)).data == nil, "two fields");
+        Assert.IsTrue(RoundTrip(new WordAndNumber(p, 2)) is { N: 2 } both && both.U.Equals(p), "two fields keep both");
+
+        Assert.IsTrue(Header(default(WordHolder)).data == nil, "Go stores a one-pointer struct directly, so a nil one is a nil word");
+        Assert.IsTrue(RoundTrip(default(WordHolder), over: new WordHolder(p)).U == nil, "a nil one over a live one");
+
+        Assert.AreEqual(Number(p), Number(Header(new NamedWord(p)).data), "a defined pointer is the pointer it holds");
+        Assert.IsTrue(RoundTrip(new NamedWord(p)).Value.Equals(p), "a defined pointer keeps its pointer");
+        Assert.IsTrue(Header(default(NamedWord)).data == nil, "a nil defined pointer");
+    }
+
+    [TestMethod]
+    public void AWordThatIsNotItsMapsNumberNamesNoMap()
+    {
+        map<@string, nint> m = new() { ["a"] = 1 };
+        @unsafe.Pointer moved = @unsafe.Add(@unsafe.Pointer.OfWordValue(m), (uintptr)(nuint)1);
+
+        Assert.AreEqual((nint)1, ((map<@string, nint>)Pack(Header(m).rtype, @unsafe.Pointer.OfWordValue(m))!)["a"], "the map's own word");
+        Assert.ThrowsException<PanicException>(() => Pack(Header(m).rtype, moved), "a word moved off the map");
+        Assert.IsNull(InterfaceHeaders.OneWordValueOf(new map<@string, nint>(), Number(@unsafe.Pointer.OfWordValue(m))), "a map carried beside another map's number");
+    }
+
+    private delegate nint OtherFunc();
+
+    private static object? Pack(@unsafe.Pointer rtype, @unsafe.Pointer data)
+    {
+        heap<object?>(null, out ж<object?> target);
+        HeaderStore.Store(target.Reinterpret<object?, Eface>(), new Eface { rtype = rtype, data = data });
+        return target.ValueSlot;
+    }
+
+    [TestMethod]
+    public void AWordLoadedFromAVariableIsPackedAsItsDataWordIs()
+    {
+        nint captured = 42;
+        Func<nint> fn = () => captured;
+        map<@string, nint> m = new() { ["a"] = 1 };
+        channel<nint> c = new(1);
+
+        Assert.AreSame(fn, Pack(Header(fn).rtype, @unsafe.Pointer.OfWordValue(fn)), "func, loaded through a pointer");
+        Assert.AreSame(fn, Pack(Header(fn).rtype, @unsafe.Pointer.OfFunc(fn)), "func, the number alone");
+        Assert.IsTrue(Pack(Header(c).rtype, @unsafe.Pointer.OfWordValue(c)) is channel<nint> back && back == c, "chan");
+
+        map<@string, nint> packed = (map<@string, nint>)Pack(Header(m).rtype, @unsafe.Pointer.OfWordValue(m))!;
+        packed["z"] = 9;
+        Assert.AreEqual((nint)9, m["z"], "the packed map is the map, not a copy");
+    }
+
+    [TestMethod]
+    public void AFuncWordIsPackedAsAnotherFuncType()
+    {
+        nint captured = 42;
+        Func<nint> fn = () => captured;
+        OtherFunc other = () => 0;
+
+        foreach (@unsafe.Pointer word in new[] { Header(fn).data, @unsafe.Pointer.OfWordValue(fn), @unsafe.Pointer.OfFunc(fn) })
+            Assert.AreEqual((nint)42, ((OtherFunc)Pack(Header(other).rtype, word)!)());
+    }
+
+    [TestMethod]
+    public void AWordMovedOffAFuncIsStillRefused()
+    {
+        nint captured = 42;
+        Func<nint> fn = () => captured;
+        @unsafe.Pointer moved = @unsafe.Add(@unsafe.Pointer.OfWordValue(fn), (uintptr)1);
+
+        Assert.ThrowsException<PanicException>(() => Pack(Header(fn).rtype, moved));
+    }
+
+    [TestMethod]
+    public void AFuncReboundAsAnotherFuncTypeKeepsItsWord()
+    {
+        nint captured = 42;
+        Func<nint> fn = () => captured;
+        OtherFunc rebound = GoFuncCookie.Func<OtherFunc>(GoFuncCookie.Of(fn));
+
+        Assert.AreEqual((nint)42, rebound());
+        Assert.AreEqual(GoFuncCookie.Of(fn), GoFuncCookie.Of(rebound), "one funcval under two func types");
+        Assert.AreSame(fn, GoFuncCookie.Func<Func<nint>>(GoFuncCookie.Of(rebound)), "and back");
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static OtherFunc ReboundOverAFuncNobodyHolds()
+    {
+        nint captured = 42;
+        Func<nint> fn = () => captured;
+        return GoFuncCookie.Func<OtherFunc>(GoFuncCookie.Of(fn));
+    }
+
+    [TestMethod]
+    public void AReboundFuncsWordResolvesAfterItsFirstFuncIsDropped()
+    {
+        OtherFunc rebound = ReboundOverAFuncNobodyHolds();
+        nuint word = GoFuncCookie.Of(rebound);
+
+        Move();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        Assert.AreEqual((nint)42, GoFuncCookie.Func<Func<nint>>(word)());
+        GC.KeepAlive(rebound);
+    }
+
+    private static void Put<T>(ж<T> variable, @unsafe.Pointer? word) =>
+        @unsafe.Pointer.StoreWord(@unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(variable)), word);
+
+    [TestMethod]
+    public void ANilDataWordIsTheZeroOfAOneWordType()
+    {
+        map<@string, nint> m = new() { ["a"] = 1 };
+        channel<nint> c = new(1);
+        @unsafe.Pointer nilMapWord = Header(default(map<@string, nint>)).data;
+
+        Assert.IsTrue(((map<@string, nint>)Pack(Header(m).rtype, null!)!) == nil, "map");
+        Assert.IsTrue(((channel<nint>)Pack(Header(c).rtype, null!)!) == nil, "chan");
+        Assert.IsTrue(((channel<nint>)Pack(Header(c).rtype, nilMapWord)!) == nil, "a nil map's word under a chan type");
+        Assert.IsTrue((ж<nint>)Pack(Header(Ꮡ((nint)1)).rtype, nilMapWord)! == nil, "a nil map's word under *int");
+    }
+
+    [TestMethod]
+    public void AOneWordVariableTakesNilAndAnothersWord()
+    {
+        map<@string, nint> m = new() { ["a"] = 1 };
+        heap(m, out ж<map<@string, nint>> map);
+        Put(map, null);
+        Assert.IsTrue(map.ValueSlot == nil, "nil into a map variable");
+        Put(map, Header(m).data);
+        Assert.AreEqual((nint)1, map.ValueSlot["a"], "a map's Data word");
+
+        channel<nint> c = new(1);
+        heap(c, out ж<channel<nint>> chan);
+        Put(chan, null);
+        Assert.IsTrue(chan.ValueSlot == nil, "nil into a chan variable");
+        Put(chan, Header(c).data);
+        Assert.IsTrue(chan.ValueSlot == c, "a chan's Data word");
+
+        nint captured = 42;
+        Func<nint> fn = () => captured;
+        heap<OtherFunc>(null!, out ж<OtherFunc> other);
+        Put(other, @unsafe.Pointer.OfWordValue(fn));
+        Assert.AreEqual((nint)42, other.ValueSlot(), "a func's word into a variable of another func type");
+        Put(other, null);
+        Assert.IsNull(other.ValueSlot, "nil into a func variable");
+    }
+
     [TestMethod]
     public void AMapIsStillReadThroughItsDataWord()
     {
