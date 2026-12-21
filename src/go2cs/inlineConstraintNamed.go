@@ -476,6 +476,10 @@ func resetInlineConstraintState() {
 	importedInlineConstraintLifts = map[string]map[inlineConstraintDecl]string{}
 	inlineConstraintLiftsLock.Unlock()
 
+	declaredCapturedInterfacesLock.Lock()
+	declaredCapturedInterfaces = map[*types.Info]map[token.Pos]*types.Interface{}
+	declaredCapturedInterfacesLock.Unlock()
+
 	deferredConstraintRecordsLock.Lock()
 	deferredConstraintRecords = nil
 	replayingConstraintRecords = false

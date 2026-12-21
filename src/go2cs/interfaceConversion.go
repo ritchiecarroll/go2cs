@@ -175,6 +175,10 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 	// writes under the target's name (CS0246).
 	interfaceType = interfaceAliasTarget(interfaceType)
 
+	// An interface written in place over a type parameter is the generic interface it lifts to, at this site's
+	// arguments (`held_s<nint>`).
+	interfaceType, targetType = v.anonymousInterfaceNamed(interfaceType), v.anonymousInterfaceNamed(targetType)
+
 	interfaceTypeName := v.interfaceSlotTypeName(interfaceType)
 
 	targetTypeName := convertToCSTypeName(v.getFullyQualifiedTypeName(targetType, false))
@@ -1382,6 +1386,9 @@ func valueAdapterTypeRef(structTypeName string, interfaceTypeName string, identi
 		}
 
 		ifaceSimple = stripSanitizationMarkers(ifaceSimple)
+	} else {
+		// A generic lift's marker carries the type arguments after it.
+		ifaceSimple = stripAdapterInterfaceTypeArgs(ifaceSimple)
 	}
 
 	composed := structSimple + ValueAdapterInfix + ifaceSimple
@@ -1711,6 +1718,9 @@ func adapterTypeRef(structTypeName string, interfaceTypeName string, identity ..
 		// A keyword-escaped interface part cannot carry its "@" marker into the composed
 		// class name — see stripSanitizationMarkers.
 		ifaceSimple = stripSanitizationMarkers(ifaceSimple)
+	} else {
+		// The adapter class is named without the interface's type arguments; a generic lift's marker carries them after it.
+		ifaceSimple = stripAdapterInterfaceTypeArgs(ifaceSimple)
 	}
 
 	// A GENERIC struct's closed type-argument list must TRAIL the adapter name, not sit inside
@@ -2581,6 +2591,7 @@ func (v *Visitor) interfaceElementTakesAdapter(declared, actual types.Type) bool
 	}
 
 	interfaceType, targetType := interfaceAliasTarget(types.Unalias(declared)), types.Unalias(actual)
+	interfaceType, targetType = v.anonymousInterfaceNamed(interfaceType), v.anonymousInterfaceNamed(targetType)
 	targetTypeName := convertToCSTypeName(v.getFullyQualifiedTypeName(targetType, false))
 
 	if targetTypeName == "" || targetTypeName == "nil" || targetTypeName == "any" {

@@ -64,6 +64,8 @@
     <None Include="$(MSBuildThisFileDirectory)constraintPublicization_test.go" />
     <None Include="$(MSBuildThisFileDirectory)anonStructTypeArgLift.go" />
     <None Include="$(MSBuildThisFileDirectory)anonStructTypeArgLift_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)anonymousInterfaceInstance.go" />
+    <None Include="$(MSBuildThisFileDirectory)anonymousInterfaceInstance_test.go" />
     <None Include="$(MSBuildThisFileDirectory)appendOfMake_test.go" />
     <None Include="$(MSBuildThisFileDirectory)approxPointerConstraintDeref_test.go" />
     <None Include="$(MSBuildThisFileDirectory)approxStringMethodConstraintPin_test.go" />
