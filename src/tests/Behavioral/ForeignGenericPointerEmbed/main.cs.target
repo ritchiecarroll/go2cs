@@ -14,7 +14,7 @@ partial struct W {
     /*embed*/ public ж<ForeignGenericPointerEmbed.impl_package.Box<nint>> Box;
 }
 
-internal static void main() {
+internal static partial void main() {
     var w = new W(Ꮡ(new impl.Box<nint>(V: 7)));
     Selfer s = w;
     var evalᴛ1 = s.Self();
