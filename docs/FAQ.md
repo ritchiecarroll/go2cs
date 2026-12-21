@@ -65,11 +65,12 @@ Read about the journey: [How AI is used in this project](AIAssistance.md).
 
 - **Parts of cgo.** `go2cs -cgo`, on a machine with a C compiler, converts a package that uses cgo when every C use
   it makes is one go2cs binds. In go2cs 1.26.12.1 that is calls of C library functions, C the package defines itself
-  (in its preamble or its own C files, built into a library beside the package), C variables of a scalar or struct
-  type, Go code that walks C memory through pointer fields, and C calling an `//export` back through a function
-  pointer Go handed it. C may keep a Go pointer past the call when a `runtime.Pinner` pins it, as cgo requires.
+  (in its preamble or its own C files, built into a library beside the package), a `void *` into Go memory that
+  holds no Go pointers, C variables of a scalar or struct type, Go code that walks C memory through pointer fields,
+  and C calling an `//export` back through a function pointer Go handed it. C may keep a Go pointer past the call
+  when a `runtime.Pinner` pins it, as cgo requires.
   [go-sqlite3-cs](https://github.com/ritchiecarroll/go-sqlite3-cs) is github.com/mattn/go-sqlite3, the cgo SQLite
-  driver for `database/sql`, converted this way.
+  driver for `database/sql`, converted by go2cs.
   Other C uses are refused, by name: among them unions, a package's own C++, Objective-C or Fortran files, a
   callback on a thread the C library made, and Go memory that holds Go pointers handed to C, pinned or not
   ([cgo](Limitations.md#cgo)). Without `-cgo`, a package that imports `"C"` stops the run
@@ -82,7 +83,10 @@ Read about the journey: [How AI is used in this project](AIAssistance.md).
        name" (unions; C++, Objective-C and Fortran files; an //export on a thread the C library made). The Go-pointer
        clause was re-checked against Pinner: a void * into Go memory holding Go pointers is still refused, and a
        struct member pointing at pinned memory is refused where Go proceeds (Limitations.md, "Where it differs from
-       Go"; GoCgoArgs.PointerMember reads no pin), so "pinned or not". -->
+       Go"; GoCgoArgs.PointerMember reads no pin), so "pinned or not".
+       Fold of P3's read (P6 inbox 2026-12-21T18:35:34Z, CLEAR WITH NITS): NIT 1 adds the void * into Go memory
+       holding no Go pointers to the lead (Limitations.md's 1.26.12.1 paragraph); NOTE 2 drops "this way", so the
+       line does not say which release converted go-sqlite3-cs (its own README names the release). -->
   <!-- Heading was "Most of cgo" until 2026-11-20: true before `-cgo` converted anything, stale once it did (owner,
        first post-.4 docs batch, COORD 07:19Z). The README's FAQ list reads "Parts of cgo" to match. -->
 - **Hand-written assembly.** A function whose body lives in a `.s` file becomes a stub that throws when
