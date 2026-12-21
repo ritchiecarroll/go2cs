@@ -41,6 +41,7 @@ using System.Runtime.CompilerServices;
 
 // <InterfaceImplementations>
 [assembly: GoImplement(typeof(adapter<>), typeof(PlainReconciler), Pointer = true)]
+[assembly: GoImplement(typeof(go.WitnessGenericInterface.lib_package.Mem<,>), typeof(go.WitnessGenericInterface.lib_package.Store<>), Pointer = true, InterfaceArguments = new[] { 0 })]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -58,7 +59,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("ctrl.go", "ctrl.cs", "AA4YwoIAEx6UgoKClKjCgqKk")]
+[assembly: GoPositionMap("ctrl.go", "ctrl.cs", "AA4YwoIAEx6UgoKClKjCgqKkqMKCgpQ=")]
 // </GoSourcePositionMaps>
 
 namespace go.WitnessGenericInterface;

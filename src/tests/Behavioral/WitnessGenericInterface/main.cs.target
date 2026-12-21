@@ -30,14 +30,14 @@ internal static error Reconcile(this printing p, item o) {
 }
 
 partial struct steps {
-    internal nint left;
+    internal ж<nint> left;
 }
 
-internal static item Value(this ref steps s) { return new item(fmt.Sprint("step", s.left)); }
+internal static item Value(this steps s) { return new item(fmt.Sprint("step", s.left.Value)); }
 
-internal static bool Next(this ref steps s) {
-    s.left--;
-    return s.left >= 0;
+internal static bool Next(this steps s) {
+    s.left.Value--;
+    return s.left.Value >= 0;
 }
 
 partial struct @fixed {
@@ -59,14 +59,15 @@ internal static partial void main() {
     lib.Notify<item, lib.ObjectΔshapeDyn<item>>(new printing("notified"), new item("x"), new item("y"));
 
     fmt.Println(new lib.Printers<item, lib.fmtꓸStringerΔshapeDyn<item>>(All: [new printing("1"), new printing("2")]).Print(new item("s")));
-    fmt.Println(lib.Walk<item, ж<steps>>(Ꮡ(new steps(2))));
+    ref var left = ref heap<nint>(2, out var Ꮡleft);
+    fmt.Println(lib.Walk<item, steps>(new steps(Ꮡleft)));
 
     var store = lib.NewMem<item, lib.ObjectΔshapeDyn<item>>();
     store.OnAdd(new item("m"));
     var (got, ok) = store.Get("m");
     fmt.Println(got, ok, lib.Names<item, lib.ObjectΔshapeDyn<item>>(store));
 
-    fmt.Println(new lib.Walker<item, @fixed, lib.ObjectΔshapeDyn<item>, lib.Object>ΔshapeDyn<@fixed, item>>(Start: new @fixed(new item("fixed"))).First());
+    fmt.Println(new lib.Walker<item, @fixed, lib.ObjectΔshapeDyn<item>, lib.NodeΔshapeDyn<@fixed, item>>(Start: new @fixed(new item("fixed"))).First());
     fmt.Println((Ꮡ(new lib.Sinks<item>(All: [new printing("s")]))).Put(new item("sink")));
 
     fmt.Println(new ctrl.Controller<item, lib.ObjectΔshapeDyn<item>>(Handler: new printing("ctrl")).Run(new item("c")));
@@ -75,6 +76,8 @@ internal static partial void main() {
     fmt.Println(r.Reconcile(new ctrl.Request(Name: "known")), r.Reconcile(new ctrl.Request(Name: "other")));
 
     pointers();
+    setters();
+    adapters();
 }
 
 } // end main_package

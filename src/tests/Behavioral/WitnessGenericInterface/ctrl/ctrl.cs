@@ -63,4 +63,16 @@ public static PlainReconciler AsReconciler<T, TΔObject>(Reconciler<T> inner, pa
     return new adapterжPlainReconciler<T>(a);
 }
 
+public static lib.Store<T> Stored<T, TΔObject>(params variadic<T> itemsʗp)
+    where TΔObject : struct, lib.ObjectΔshape<T>
+{
+    var items = itemsʗp.sslice();
+
+    var m = Ꮡ(new lib.Mem<T, TΔObject>());
+    foreach (var (_, o) in range(items)) {
+        m.OnAdd(o);
+    }
+    return new lib_MemжStore<T, TΔObject>(m);
+}
+
 } // end ctrl_package

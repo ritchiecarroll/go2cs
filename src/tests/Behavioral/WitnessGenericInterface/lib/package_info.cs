@@ -41,10 +41,18 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(Mem<,>), typeof(Store<>), Pointer = true, InterfaceArguments = new[] { 0 })]
+[assembly: GoImplement(typeof(maker<,>), typeof(Maker<>), Pointer = true, InterfaceArguments = new[] { 0 })]
+[assembly: GoImplement(typeof(seen<>), typeof(Handler<>), Pointer = true)]
+[assembly: GoImplement(typeof(seen<>), typeof(Locally_adder<>), Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
 // </ImplicitConversions>
+
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(seen<>))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -54,7 +62,9 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
+[assembly: GoPositionMap("adapters.go", "adapters.cs", "7MrCgpQACBTSggAICqD2woaClIKUgpSClAAJEJA=")]
 [assembly: GoPositionMap("lib.go", "lib.cs", "ABQekJTCggAKFKKCgpSowoIAFCDSgpQABxTSgoKUAAgMkJSQgpCCwqKCpgAJDNKCABEQ0oKU")]
+[assembly: GoPositionMap("setter.go", "setter.cs", "ABcesoKCgqagAAgKoA==")]
 // </GoSourcePositionMaps>
 
 namespace go.WitnessGenericInterface;
@@ -72,19 +82,28 @@ public static partial class lib_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoLocalName("adder")] internal partial interface Locally_adder<T> {}
+    [GoTypeArgs("T", "*T")] internal partial struct maker<T, PΔSetter> {}
+    internal partial struct seen<T> {}
+    public partial interface Chain<T> {}
     public partial interface Handler<T> {}
     public partial interface Lister<T> {}
+    public partial interface Maker<T> {}
     public partial interface Node<T> {}
     public partial interface Object {}
     public partial interface Printer<T> {}
+    public partial interface Setter<T> {}
     public partial interface Sink<T> {}
     public partial interface Sink_T {}
     public partial interface Store<T> {}
+    [GoTypeArgs("T")] public partial struct Handlers<T, TΔObject> {}
     public partial struct Holder<T> {}
     [GoTypeArgs("T")] public partial struct Informer<T, TΔObject> {}
+    [GoTypeArgs("T", "*T")] public partial struct Made<T, PΔSetter> {}
     [GoTypeArgs("T")] public partial struct Mem<T, TΔObject> {}
     [GoTypeArgs("T")] public partial struct Printers<T, TΔStringer> {}
     public partial struct Sinks<T> {}
+    [GoTypeArgs("T")] [GoValueClone("V")] public partial struct Tin<T, TΔObject> {}
     [GoTypeArgs("T", "N")] [GoValueClone("Start")] public partial struct Walker<T, N, TΔObject, NΔNode> {}
     // </TypeAccessibility>
 
@@ -106,11 +125,14 @@ public static partial class lib_package
     // <ShapeWitnesses>
     public interface NodeΔshape<TΔself, T> { static abstract bool Next(TΔself self); static abstract T Value(TΔself self); }
     public interface ObjectΔshape<T> { static abstract @string Name(T self); }
+    public interface SetterΔshape<TΔself, T> { static abstract @string Get(TΔself self); static abstract void Set(TΔself self, @string s); }
     public interface fmtꓸStringerΔshape<T> { static abstract @string String(T self); }
     public readonly partial struct NodeΔshapeDyn<TΔself, T> : NodeΔshape<TΔself, T> { static global::System.Func<TΔself, bool> ᴛNext; public static bool Next(TΔself self) => global::go.golib.GoShapeWitness.Bind(ref ᴛNext, typeof(TΔself), "Next")(self); static global::System.Func<TΔself, T> ᴛValue; public static T Value(TΔself self) => global::go.golib.GoShapeWitness.Bind(ref ᴛValue, typeof(TΔself), "Value")(self); }
     public readonly partial struct NodeΔshapeOf<TΔself, T> : NodeΔshape<TΔself, T> where TΔself : Node<T> { public static bool Next(TΔself self) => self.Next(); public static T Value(TΔself self) => self.Value(); }
     public readonly partial struct ObjectΔshapeDyn<T> : ObjectΔshape<T> { static global::System.Func<T, @string> ᴛName; public static @string Name(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛName, typeof(T), "Name")(self); }
     public readonly partial struct ObjectΔshapeOf<T> : ObjectΔshape<T> where T : Object { public static @string Name(T self) => self.Name(); }
+    public readonly partial struct SetterΔshapeDyn<TΔself, T> : SetterΔshape<TΔself, T> { static global::System.Func<TΔself, @string> ᴛGet; public static @string Get(TΔself self) => global::go.golib.GoShapeWitness.Bind(ref ᴛGet, typeof(TΔself), "Get")(self); static global::System.Action<TΔself, @string> ᴛSet; public static void Set(TΔself self, @string s) => global::go.golib.GoShapeWitness.Bind(ref ᴛSet, typeof(TΔself), "Set")(self, s); }
+    public readonly partial struct SetterΔshapeOf<TΔself, T> : SetterΔshape<TΔself, T> where TΔself : Setter<T> { public static @string Get(TΔself self) => self.Get(); public static void Set(TΔself self, @string s) => self.Set(s); }
     public readonly partial struct fmtꓸStringerΔshapeDyn<T> : fmtꓸStringerΔshape<T> { static global::System.Func<T, @string> ᴛString; public static @string String(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛString, typeof(T), "String")(self); }
     public readonly partial struct fmtꓸStringerΔshapeOf<T> : fmtꓸStringerΔshape<T> where T : fmt_package.Stringer { public static @string String(T self) => self.String(); }
     // </ShapeWitnesses>
@@ -123,11 +145,17 @@ public static partial class lib_package
 // in Go's declaration order.
 
 // <MethodHolders>
+[GoMethodHost(typeof(lib_package.HandlerFunc<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛHandlerFunc;
+[GoMethodHost(typeof(lib_package.Handlers<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛHandlers;
 [GoMethodHost(typeof(lib_package.Informer<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛInformer;
+[GoMethodHost(typeof(lib_package.Made<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛMade;
 [GoMethodHost(typeof(lib_package.Mem<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛMem;
 [GoMethodHost(typeof(lib_package.Printers<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛPrinters;
 [GoMethodHost(typeof(lib_package.Sinks<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛSinks;
+[GoMethodHost(typeof(lib_package.Tin<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛTin;
 [GoMethodHost(typeof(lib_package.Walker<,,,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛWalker;
+[GoMethodHost(typeof(lib_package.maker<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛmaker;
+[GoMethodHost(typeof(lib_package.seen<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛseen;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -135,9 +163,18 @@ public static partial class lib_package
 // forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
 // the body's frame as the Go method.
 // <MethodForwarders>
+partial class libᴛHandlerFunc {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void OnAdd<T>(this HandlerFunc<T> f, T o) => lib_package.OnAdd⁔<T>(f, o);
+}
+partial class libᴛHandlers {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint All<T, TΔObject>(this Handlers<T, TΔObject> s, T o) where TΔObject : struct, ObjectΔshape<T> => lib_package.All⁔<T, TΔObject>(s, o);
+}
 partial class libᴛInformer {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void SetHandler<T, TΔObject>(this ref Informer<T, TΔObject> i, Handler<T> h) where TΔObject : struct, ObjectΔshape<T> => lib_package.SetHandler⁔<T, TΔObject>(ref i, h);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Add<T, TΔObject>(this ref Informer<T, TΔObject> i, T o) where TΔObject : struct, ObjectΔshape<T> => lib_package.Add⁔<T, TΔObject>(ref i, o);
+}
+partial class libᴛMade {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Use<T, PΔSetter>(this Made<T, PΔSetter> m, @string s) /* where P : Setter[T] (erased: P renders as ж<T>) */ where PΔSetter : struct, SetterΔshape<ж<T>, T> => lib_package.Use⁔<T, PΔSetter>(m, s);
 }
 partial class libᴛMem {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void OnAdd<T, TΔObject>(this ref Mem<T, TΔObject> m, T o) where TΔObject : struct, ObjectΔshape<T> => lib_package.OnAdd⁔<T, TΔObject>(ref m, o);
@@ -150,7 +187,16 @@ partial class libᴛPrinters {
 partial class libᴛSinks {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint /*sum*/ Put<T>(this ref Sinks<T> s, T o) where T : Sink_T => lib_package.Put⁔<T>(ref s, o);
 }
+partial class libᴛTin {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name<T, TΔObject>(this ref Tin<T, TΔObject> b) where TΔObject : struct, ObjectΔshape<T> => lib_package.Name⁔<T, TΔObject>(ref b);
+}
 partial class libᴛWalker {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string First<T, N, TΔObject, NΔNode>(this Walker<T, N, TΔObject, NΔNode> w) where TΔObject : struct, ObjectΔshape<T> where NΔNode : struct, NodeΔshape<N, T> => lib_package.First⁔<T, N, TΔObject, NΔNode>(w);
+}
+partial class libᴛmaker {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<T> Make<T, PΔSetter>(this ref maker<T, PΔSetter> m, @string s) /* where P : Setter[T] (erased: P renders as ж<T>) */ where PΔSetter : struct, SetterΔshape<ж<T>, T> => lib_package.Make⁔<T, PΔSetter>(ref m, s);
+}
+partial class libᴛseen {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void OnAdd<T>(this ref seen<T> s, T o) where T : Object => lib_package.OnAdd⁔<T>(ref s, o);
 }
 // </MethodForwarders>

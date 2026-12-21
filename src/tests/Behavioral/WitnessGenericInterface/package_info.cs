@@ -36,9 +36,13 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(go.WitnessGenericInterface.lib_package.HandlerFunc<>), typeof(go.WitnessGenericInterface.lib_package.Handler<>))]
+[assembly: GoImplement(typeof(go.WitnessGenericInterface.lib_package.Mem<,>), typeof(go.WitnessGenericInterface.lib_package.Lister<>), Pointer = true, InterfaceArguments = new[] { 0 })]
+[assembly: GoImplement<chained, go.WitnessGenericInterface.lib_package.Chain<ж<pod>>>(Pointer = true)]
 [assembly: GoImplement<item, go.WitnessGenericInterface.lib_package.Object>]
 [assembly: GoImplement<item, go.WitnessGenericInterface.lib_package.Sink_T>]
 [assembly: GoImplement<item, named>]
+[assembly: GoImplement<pod, go.WitnessGenericInterface.lib_package.Object>(ConstraintProxy = true)]
 [assembly: GoImplement<printing, go.WitnessGenericInterface.ctrl_package.Reconciler<item>>]
 [assembly: GoImplement<printing, go.WitnessGenericInterface.lib_package.Handler<item>>]
 [assembly: GoImplement<printing, go.WitnessGenericInterface.lib_package.Lister<item>>(Pointer = true)]
@@ -50,6 +54,8 @@ using static go.main_package;
 [assembly: GoImplement<renaming, go.WitnessGenericInterface.lib_package.Lister<ж<pod>>>(Pointer = true)]
 [assembly: GoImplement<renaming, go.WitnessGenericInterface.lib_package.Printer<ж<pod>>>(Pointer = true)]
 [assembly: GoImplement<renaming, local<ж<pod>>>(Pointer = true)]
+[assembly: GoImplement<shouting, go.WitnessGenericInterface.lib_package.Maker<cfg>>]
+[assembly: GoImplement<steps, go.WitnessGenericInterface.lib_package.Node<item>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -57,6 +63,7 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(cfg))]
 [assembly: GoFieldAccess(typeof(pod))]
 [assembly: GoFieldAccess(typeof(renaming))]
 
@@ -68,8 +75,10 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA0YgtiCgpSUgoLqkoCA6IKUgoKClIKUgpSClIKCgpSClJSClA==")]
+[assembly: GoPositionMap("adapters.go", "adapters.cs", "AA0YgoK4ooKmgoKAkoCkgpSCgpSUgoKClIKCgpSCgoI=", "25-25:1;26-26:2")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0YgtiCgpSUgoLqkoCA6IKUgoKClIKUgpSCgpSCgoKUgpSUgpSCgg==")]
 [assembly: GoPositionMap("pointers.go", "pointers.cs", "AA0agtiigpSSoKKggAAQEsKCpoKClIKCgoKkgoKkgoKClIKCgg==")]
+[assembly: GoPositionMap("setters.go", "setters.cs", "AAwYgsiUgoKCkg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -88,11 +97,14 @@ public static partial class main_package
     internal partial interface local<T> {}
     internal partial interface named {}
     internal partial struct @fixed {}
+    internal partial struct cfg {}
+    internal partial struct chained {}
     internal partial struct item {}
     [GoTypeArgs("T")] internal partial struct localHolder<T, TΔnamed> {}
     internal partial struct pod {}
     internal partial struct printing {}
     internal partial struct renaming {}
+    internal partial struct shouting {}
     internal partial struct steps {}
     // </TypeAccessibility>
 

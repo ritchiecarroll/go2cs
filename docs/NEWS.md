@@ -316,7 +316,8 @@ this section. Each change below is described in full on the
 - **Generic arity that changed:** an exported generic under a named pointer-method constraint, such as zap's
   `ObjectValues[T any, P ObjectMarshalerPtr[T]]`, takes a shape-witness type parameter for `P`
   (`ObjectValues<T, PΔObjectMarshalerPtr>`), so a program can instantiate it at a pointer. A generic interface
-  under such a constraint is not witnessed, and `GO2CS2013` refuses a generic that hands it `P`. An exported generic
+  takes no witness parameter and keeps its arity; one under a named method constraint loses its `where` clause
+  (`Handler<T>`, not `Handler<T> where T : Object`). An exported generic
   under a named constraint whose body writes or keeps a `[]T` parameter, such as zap's `Objects`, takes one too
   (`Objects<T, TΔObjectMarshaler>`), and passes the caller's slice as it is. No package of the standard
   library has either.

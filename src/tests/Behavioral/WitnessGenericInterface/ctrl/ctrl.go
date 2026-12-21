@@ -44,3 +44,12 @@ func AsReconciler[T lib.Object](inner Reconciler[T], objects ...T) PlainReconcil
 	}
 	return a
 }
+
+// Stored converts lib's own implementation to lib's interface inside this package's generic function.
+func Stored[T lib.Object](items ...T) lib.Store[T] {
+	m := &lib.Mem[T]{}
+	for _, o := range items {
+		m.OnAdd(o)
+	}
+	return m
+}

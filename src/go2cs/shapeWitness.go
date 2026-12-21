@@ -2023,7 +2023,9 @@ func (v *Visitor) shapeWitnessFormType(t types.Type, form shapeWitnessForm) stri
 // shapeWitnessForeignQualifier splits another package's interface, as a witness form spells it, into the qualifier its
 // witnesses take and its own C# name: (`decl.`, `Object`).
 func (v *Visitor) shapeWitnessForeignQualifier(iface *types.Named, form shapeWitnessForm) (string, string) {
-	rendered := v.shapeWitnessFormType(iface.Origin(), form)
+	// The instantiation, not the origin: an origin renders its parameter list, whose constraint is spelled with an import
+	// path (`Node[T example.com/lib.Object]`), and the cut below would answer the constraint's name.
+	rendered := v.shapeWitnessFormType(iface, form)
 
 	if i := strings.IndexAny(rendered, "<["); i >= 0 {
 		rendered = rendered[:i]
@@ -3191,6 +3193,12 @@ func refuseShapeWitnessSites(pkg *packages.Package, selection map[types.Object]*
 					scope := shapeWitnessScope{}
 
 					if typeSpec, ok := spec.(*ast.TypeSpec); ok && typeSpec.TypeParams != nil {
+						// A generic alias has no C# declaration, only its uses do, each rendered as the target at its own
+						// type arguments and judged there: `type BoxAlias[T Object] = Box[T]` names no witness for T.
+						if typeSpec.Assign.IsValid() {
+							continue
+						}
+
 						single := &ast.GenDecl{Tok: decl.Tok, Specs: []ast.Spec{typeSpec}}
 						scope = shapeWitnessScopeOf(shapeWitnessClosureScopes(pkg, single), selection)
 					}
@@ -3785,6 +3793,20 @@ func shapeWitnessArityDelta(object types.Object) int {
 	}
 
 	return delta
+}
+
+// shapeWitnessKeptPosition is the position a declaration's Go type parameter i takes among its C# ones: the witnesses
+// follow the Go parameters, and each erased pointer-method parameter before i leaves no place.
+func shapeWitnessKeptPosition(object types.Object, i int) int {
+	position := i
+
+	for j := range i {
+		if shapeWitnessErasedPosition(object, j) {
+			position--
+		}
+	}
+
+	return position
 }
 
 // shapeWitnessSameLayout reports whether two generic declarations place their shape-witness parameters alike: neither

@@ -1035,8 +1035,50 @@ partial struct Client<T, TΔObject, TΔcheckꓸObject>
 A method value taken through a witnessed type parameter (`f := x.M`) is refused with `GO2CS2013`; a closure that
 calls the method converts. So is a type parameter whose constraint is not a named interface
 (`T interface{ api.Object; comparable }`) forwarded into a carrier: it has no witness interface of its own to forward.
-A generic interface is not witnessed, so an exported generic that hands its witnessed `P` to one
-(`NewGetter[T any, P MarkerPtr[T]](v T) Getter[T, P]`) is refused there too.
+
+A generic interface over a method constraint is selected with the generics around it, from its declaration where it is
+exported. It has no bodies that call `T`'s methods, so it takes no witness parameter and its C# arity stays Go's: only
+its `where` clause drops, since the holder or function that hands it a witnessed `T` meets none. A program can so
+instantiate it with a value or a pointer:
+
+<!-- source: src/tests/Behavioral/WitnessGenericInterface/lib/lib.go:9-20 -->
+```go
+// Handler uses T only as a plain parameter.
+type Handler[T Object] interface{ OnAdd(o T) }
+
+// Informer holds the interface.
+type Informer[T Object] struct{ h Handler[T] }
+
+func (i *Informer[T]) SetHandler(h Handler[T]) { i.h = h }
+
+func (i *Informer[T]) Add(o T) {
+	fmt.Println("adding", o.Name())
+	i.h.OnAdd(o)
+}
+```
+
+<!-- source: src/tests/Behavioral/WitnessGenericInterface/lib/lib.cs:11-23 -->
+```csharp
+partial interface Handler<T> {
+    void OnAdd(T o);
+}
+
+partial struct Informer<T, TΔObject>
+    where TΔObject : struct, ObjectΔshape<T>
+{
+    internal Handler<T> h;
+}
+
+internal static void SetHandler⁔<T, TΔObject>(/*this*/ ref Informer<T, TΔObject> i, Handler<T> h)
+    where TΔObject : struct, ObjectΔshape<T>
+{ i.h = h; }
+```
+
+An interface under a named pointer-method constraint drops `P` as a type under it does
+(`Maker[T any, P Setter[T]] interface{ Make(s string) P }` is `Maker<T>`, whose `Make` answers `ж<T>`). An interface
+one of whose methods names a generic that carries a witness takes that witness parameter, as client-go's
+`TypedResourceEventHandler[T]` does. Guarded by the `WitnessGenericInterface` behavioral test, a library and its consumers output-compared
+against `go run`.
 
 A pointer-method idiom generic whose constraint is spelled inline keeps the predicate of its own package: it is
 witnessed where its package instantiates it with a pointer, since its pointer instantiations convert without a witness

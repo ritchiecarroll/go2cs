@@ -25,10 +25,10 @@ func (p printing) Reconcile(o item) error {
 	return nil
 }
 
-type steps struct{ left int }
+type steps struct{ left *int }
 
-func (s *steps) Value() item { return item{fmt.Sprint("step", s.left)} }
-func (s *steps) Next() bool  { s.left--; return s.left >= 0 }
+func (s steps) Value() item { return item{fmt.Sprint("step", *s.left)} }
+func (s steps) Next() bool  { *s.left--; return *s.left >= 0 }
 
 type fixed struct{ v item }
 
@@ -47,7 +47,8 @@ func main() {
 	lib.Notify[item](printing{"notified"}, item{"x"}, item{"y"})
 
 	fmt.Println(lib.Printers[item]{All: []lib.Printer[item]{printing{"1"}, printing{"2"}}}.Print(item{"s"}))
-	fmt.Println(lib.Walk[item](&steps{2}))
+	left := 2
+	fmt.Println(lib.Walk[item](steps{&left}))
 
 	store := lib.NewMem[item]()
 	store.OnAdd(item{"m"})
@@ -63,4 +64,6 @@ func main() {
 	fmt.Println(r.Reconcile(ctrl.Request{Name: "known"}), r.Reconcile(ctrl.Request{Name: "other"}))
 
 	pointers()
+	setters()
+	adapters()
 }
