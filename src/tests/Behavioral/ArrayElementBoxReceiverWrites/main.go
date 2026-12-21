@@ -211,6 +211,73 @@ func recvClosure[A ~[2]outer](v int) int {
 	return a[0].v
 }
 
+// An assignment to a type parameter's array copies INTO the row or the array, so an address or a slice taken from it
+// beforehand still names it.
+func assignRow[A ~[2]B, B ~[3]int](v int) int {
+	var a A
+	var z B
+	p := &a[1][2]
+	a[1] = z
+	*p = v
+	return a[1][2]
+}
+
+func assignLit[A ~[2]B, B ~[3]int](v int) int {
+	var a A
+	p := &a[1][2]
+	a[1] = B{}
+	*p = v
+	return a[1][2]
+}
+
+func assignSwap[A ~[2]B, B ~[3]int](v int) (int, A) {
+	var a A
+	a[0][0], a[1][0] = 1, 2
+	p := &a[1][2]
+	a[1], a[0] = a[0], a[1]
+	*p = v
+	return a[1][2], a
+}
+
+func assignSlice[A ~[2]B, B ~[3]int](v int) int {
+	var a A
+	var z B
+	s := a[1][:]
+	a[1] = z
+	s[2] = v
+	return a[1][2]
+}
+
+func assignAdd[A ~[2]B, B ~[3]int](v int) int {
+	var a A
+	var z B
+	z[2] = 700
+	p := &a[1][2]
+	a[1] = z
+	*p += v
+	return a[1][2]
+}
+
+func assignWhole[A ~[2]outer](v int) int {
+	var a, z A
+	p := &a[1].v
+	a = z
+	*p = v
+	return a[1].v
+}
+
+func assignConcrete(v int) int {
+	var a [2][3]int
+	var z [3]int
+	p := &a[1][2]
+	a[1] = z
+	*p = v
+	return a[1][2]
+}
+
+type row3 [3]int
+type rows2 [2]row3
+
 type NP *[2]outer
 
 func main() {
@@ -293,6 +360,14 @@ func main() {
 	fmt.Println("follow defer local:", followDeferLocal[[2]outer](40))
 	fmt.Println("follow defer named:", followDeferNamed[[2]outer](41)[0].v)
 	fmt.Println("promoted receiver:", recvLocal[[2]outer](1), recvRange[[2]outer](5), recvClosure[[2]outer](6))
+	fmt.Println("assign row:", assignRow[[2][3]int](4), assignRow[rows2](42))
+	fmt.Println("assign literal:", assignLit[[2][3]int](5))
+	fmt.Println(assignSwap[[2][3]int](6))
+	fmt.Println(assignSwap[rows2](61))
+	fmt.Println("assign slice:", assignSlice[[2][3]int](7))
+	fmt.Println("assign add:", assignAdd[[2][3]int](407))
+	fmt.Println("assign whole:", assignWhole[[2]outer](8))
+	fmt.Println("assign concrete:", assignConcrete(9))
 
 	// controls: one field past the element, the promoted spelling, a slice element and a local array
 	ah.sh[1].mu.Lock()
