@@ -872,6 +872,65 @@ func TestPromotedForwarderTakesTheSuffixFormInItsStructsHolder(t *testing.T) {
 	}, nil)
 }
 
+// A defined type's Go method set entry (a method the struct it is defined over promotes) is one of its methods, so an
+// entry named like a type of the package gives the defined type a holder, as a declared method of that name does: the
+// entry's body `Elem⁔` in the package class, and its Go-named forwarder in the holder. Without the holder the entry
+// `Elem` stood beside the type `Elem` (CS0102, and again in go2cs-gen's receiver overload). The base it is defined over
+// declares no method and keeps none, and a defined type whose entries clash with nothing keeps its entries bare.
+func TestDefinedTypeEntryNamedLikeATypeTakesTheSuffixForm(t *testing.T) {
+	emitted := convertMethodHolderFixture(t, map[string]string{"main.go": definedTypeEntryHolderSource})
+
+	requireEmitted(t, "main.cs", emitted["main.cs"], []string{
+		"internal static Elem Elem⁔(/*this*/ inner i) { return i.e; }\n",
+		"internal static Elem Elem⁔(/*this*/ d1 recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<d1, m1>(ref recvᴛ).inner.Elem();\n",
+		"internal static nint Size(this d2 recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<d2, m2>(ref recvᴛ).other.Size();\n",
+	}, []string{
+		"static Elem Elem(this d1",
+	})
+
+	requireEmitted(t, "package_info.cs", emitted["package_info.cs"], []string{
+		"[GoMethodHost(typeof(main_package.d1)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛd1;\n",
+		"internal static Elem Elem(this d1 recvᴛ) => main_package.Elem⁔(recvᴛ);\n",
+	}, []string{
+		"partial class mainᴛm1",
+		"partial class mainᴛd2",
+	})
+}
+
+const definedTypeEntryHolderSource = `package main
+
+import "fmt"
+
+type Elem struct{ v int }
+
+type inner struct{ e Elem }
+
+func (i inner) Elem() Elem { return i.e }
+
+type m1 struct {
+	inner
+	tag string
+}
+
+type d1 m1
+
+type other struct{ n int }
+
+func (o other) Size() int { return o.n }
+
+type m2 struct{ other }
+
+type d2 m2
+
+func main() {
+	var d d1
+	d.e = Elem{7}
+	var e d2
+	e.n = 2
+	fmt.Println(d.Elem().v, e.Size())
+}
+`
+
 const dotImportHolderLibSource = `package lib
 
 const size = 64

@@ -185,9 +185,12 @@ Why: wrapping the named base gave the wrapper exactly one conversion, to and fro
 
 In the converted standard library this changes the public surface of one package: `internal/syscall/windows/registry`'s `type Key syscall.Handle` is now `partial struct Key /*num:uintptr*/;`, so it no longer has the constructor, the `Value` getter or the two implicit conversions over `syscall.Handle`. The package is internal, so no Go code outside the standard library imports it; converted code reaches the handle as `(syscall.Handle)(uintptr)k`.
 
-Limits: a base that is a generic instantiation, or a type over a COMPOSITE named type, keeps the named-base wrapper and the routes below.
+A base that is an instantiation of a generic named basic type takes the same form, in its own package or another and whether the defined type is itself generic or not. `type UID[T any] ID[T]`, with `type ID[T any] int`, is `partial struct UID<T> /*num:nint*/;`, `type UKey[K comparable, V any] Key[K, V]` over a `string` is `partial struct UKey<K, V> /*@string*/`, and `type IntID ID[int]` is `partial struct IntID /*num:nint*/;`. A wrapper of the instantiation (`/*ID<T>*/`) converted neither to nor from the number, so `int(u)` and `ID[T](u)` did not compile (CS0030).
 
-Guarded by: `NamedForeignBasicBase` (string, int64, float64 and bool bases from a nested library, a chain over a named type over a named type, and `time.Duration`; conversions both ways, fmt verbs, map keys and the method-set rule), `ForeignDefinedConversion`.
+Limits: a type over a COMPOSITE named type, generic or not, keeps the named-base wrapper and the routes below.
+
+Guarded by: `NamedForeignBasicBase` (string, int64, float64 and bool bases from a nested library, a chain over a named type over a named type, and `time.Duration`; conversions both ways, fmt verbs, map keys and the method-set rule), `ForeignDefinedConversion`, and `GenericDefinedForeignShapes` (`UID`, `UKey` and `IntID` over a sub-package's generic bases, `MID[T]` and `MIntID` over them from `main`; output vs Go) with `genericNamedBasicBase_test.go` on the declarations.
+<!-- 2026-12-18, P5, claude/p5-uid-generic-defined-basic: the generic instantiation was a Limit here until this cut. -->
 <!-- 2026-11-30, H, claude/h-named-foreign-basic: found by docker/docker client's closure. This section
      replaced "A constant or a basic value converted into a type written over another package's named numeric
      hops through that base", which described the named-base wrapper and its `((ΔLevel)(logrus.Level)0)` hop;

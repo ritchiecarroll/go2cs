@@ -149,13 +149,15 @@ public static partial class GoReflect
     }
 
     // The carried source names offset 0 of a managed box: a non-nil, non-zerobase box with no native address, and a
-    // number that is its address rather than a tagged token, or that is the box's own order token.
+    // number that is its address rather than a tagged token, or that is the box's own order token or the word of the map
+    // or channel the box holds.
     private static bool sourceNamesOffsetZero(object? source, nuint number)
     {
         if (number == 0 || source is not IGoReflectBox { NativeAddress: 0, IsNilPointer: false, NamesZeroBase: false })
             return false;
 
-        return !ManagedPointerTokens.IsTaggedToken(number) || source is INilPointer pointer && pointer.PointerOrderToken == number;
+        return !ManagedPointerTokens.IsTaggedToken(number) || source is INilPointer pointer && pointer.PointerOrderToken == number ||
+               ManagedPointerTokens.IsHeldWord(source, number);
     }
 
     /// <summary>

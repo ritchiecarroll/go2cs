@@ -229,12 +229,12 @@ internal static class PointerOfWordRegistration {
 }
 
 // Registers the one instantiation of golib's interface-words view that can apply, an interface variable read as
-// [2]unsafe.Pointer (go-toml's MakeTypeID; ж.InterfaceWordsBox.cs), with this package's FromBoxObject as the factory of
+// [2]unsafe.Pointer (go-toml's MakeTypeID; ж.InterfaceWordsBox.cs), with this package's FromInterfaceWord as the factory of
 // each word. golib cannot name array<Pointer>, and naming the box from its generic number conversion built it for every
 // pointee type under Native AOT (COORD 20261212T174306Z).
 internal static class InterfaceWordsRegistration {
     [System.Runtime.CompilerServices.ModuleInitializer]
-    internal static void Register() => InterfaceWordsBox<array<Pointer>>.Register(static box => Pointer.FromBoxObject(box));
+    internal static void Register() => InterfaceWordsBox<array<Pointer>>.Register(static box => Pointer.FromInterfaceWord(box));
 }
 
 public class Pointer : StandardBox<uintptr>, IUnsafePointer {
@@ -436,7 +436,8 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     {
         nuint number = Value.Value;
 
-        return ManagedPointerTokens.IsTaggedToken(number) ? number : ReferentToken(referent);
+        // A func's word is its cookie, whichever box carries it: one func read from two interfaces is one pointer.
+        return ManagedPointerTokens.IsTaggedToken(number) || GoFuncCookie.IsCookie(number) ? number : ReferentToken(referent);
     }
 
     public override int GetHashCode()
@@ -599,6 +600,29 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
             return new Pointer((uintptr)face.NativeAddress, box);
 
         return new Pointer((uintptr)face.TransientSlotAddress(), box);
+    }
+
+    // A word of an interface value (golib's InterfaceHeaders.WordSourcesOf names its source). A program may keep the number
+    // alone (reflect2 and go-json key a cache on uintptr(type word)), so a pointer or a type descriptor answers the number
+    // `unsafe.Pointer(p)` has, a map, channel or func the number of its one word, and an unsafe.Pointer is its own word. Only
+    // the copy of any other value keeps FromBoxObject's transient slot address, which changes after a collection.
+    public static Pointer FromInterfaceWord(object? source)
+    {
+        switch (source)
+        {
+            case Pointer held:
+                return held;
+            case null or INilPointer { IsNilPointer: true }:
+                return new Pointer(nil);
+            case InterfaceWordCopy { Number: { } number } word:
+                return new Pointer((uintptr)number, word.Box);
+            case InterfaceWordCopy copy:
+                return FromBoxObject(copy.Box);
+            case INilPointer pointer:
+                return new Pointer((uintptr)pointer.StableAddress(), source);
+            default:
+                throw new global::System.ArgumentException($"unsafe.Pointer.FromInterfaceWord: {source.GetType()} is not a pointer box", nameof(source));
+        }
     }
 
     // The converter's mint for `unsafe.Pointer(&x)` — an address TAKEN, as opposed to FromBox's
@@ -1292,12 +1316,12 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     // Whether p came straight from a mint over a MANAGED box and holds an address for it: FromBox, FromBoxObject or
     // FromPinnedBox over storage that has one. Such a pointer names its source at offset 0 by construction, because
     // every derivation replaces the source (Add carries the native box NativeDerivation.Moved made). A zerobase
-    // pointer, a native alias and a token (tagged; its arithmetic keeps the source, see Add) are not this case.
+    // pointer, a native alias, a func's word and a token (tagged; its arithmetic keeps the source, see Add) are not this case.
     private static bool NamesAManagedSourceByAddress(Pointer p, [NotNullWhen(true)] out IGoReflectBox? source)
     {
         source = p.m_retainedSource as IGoReflectBox;
 
-        return source is { NativeAddress: 0, IsNilPointer: false, NamesZeroBase: false } && !ManagedPointerTokens.IsTaggedToken((nuint)p.Value.Value);
+        return source is { NativeAddress: 0, IsNilPointer: false, NamesZeroBase: false } && !ManagedPointerTokens.IsTaggedToken((nuint)p.Value.Value) && !GoFuncCookie.IsCookie((nuint)p.Value.Value);
     }
 
     // Whether p names its MANAGED source at offset 0, by address (NamesAManagedSourceByAddress) or by the source's own
@@ -1313,7 +1337,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
         nuint number = (nuint)p.Value.Value;
 
-        return !ManagedPointerTokens.IsTaggedToken(number) || ManagedPointerTokens.CurrentToken(source) == number;
+        return !ManagedPointerTokens.IsTaggedToken(number) || ManagedPointerTokens.CurrentToken(source) == number || ManagedPointerTokens.IsHeldWord(source, number);
     }
 
     // The number a derivation from p starts at (design 10.1): for a pointer that names a managed box by address, the
@@ -1689,21 +1713,22 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (held is INilPointer pointer)
             return new Pointer((uintptr)pointer.StableAddress(), held);
 
-        return new Pointer((uintptr)ManagedPointerTokens.IdentityToken(held!), held);
+        return new Pointer((uintptr)(ManagedPointerTokens.OneWordNumber(held) ?? ManagedPointerTokens.IdentityToken(held!)), held);
     }
 
     private static void StoreVariable(IUntypedSlotAccess variable, Pointer? v)
     {
-        if (v is null || v.IsNull)
-        {
-            if (variable.TryStoreThrough(null))
-                return;
-        }
-        else if (v.RetainedSource is { } referent && variable.TryStoreThrough(referent) ||
-                 ManagedPointerTokens.ResolveWhere((nuint)BaseOf(v).Value, box => variable.TryStoreThrough(box) ? box : null) is not null)
+        nuint word = v is null || v.IsNull ? 0 : (nuint)BaseOf(v).Value;
+
+        if (word != 0 && (v!.RetainedSource is { } referent && variable.TryStoreThrough(referent) ||
+                          ManagedPointerTokens.ResolveWhere(word, box => variable.TryStoreThrough(box) ? box : null) is not null))
         {
             return;
         }
+
+        // Nil, the word of a map, chan or func variable of another type, or such a value's Data word.
+        if (variable.TryStoreOneWord(v?.RetainedSource, word))
+            return;
 
         throw RuntimeErrorPanic.RuntimeRaised(VariableStoreText);
     }
@@ -2409,9 +2434,14 @@ public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.N
     if (ElementWindow.TryGet(ptr, n, out slice<T> window))
         return window;
 
-    // No aliasable managed storage — a heap box, a struct field, or a REINTERPRETING pointer over a
-    // differently-typed array (a T[] view over another element type does not exist in the managed
-    // model). Reading the n elements through the pinned referent is still exact; writes through the
+    // The same pointer read as another element type of one size, `unsafe.Slice((*B)(unsafe.Pointer(&s[i])), n)`: the
+    // window over s's array, read as B where the layout rule lets it be (ReinterpretWindow).
+    if (ReinterpretWindow.TryGet(ptr, n, out window))
+        return window;
+
+    // No aliasable managed storage — a heap box, a struct field, or a REINTERPRETING pointer over an
+    // element the window above does not take (its root is no element, or the layout rule refuses the
+    // pair). Reading the n elements through the pinned referent is still exact; writes through the
     // result do not reach the source.
     //
     // ONE ELEMENT that no slice or array holds, of a type that holds no references: a variable (`unsafe.Slice(&k, 1)`

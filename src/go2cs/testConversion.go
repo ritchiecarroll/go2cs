@@ -308,6 +308,7 @@ const (
 	TestProjectReferencesMarker = ">>MARKER:TEST_PROJECT_REFERENCES<<"
 	TestCpuProfilerMarker       = ">>MARKER:TEST_CPU_PROFILER<<"
 	TestReadyToRunMarker        = ">>MARKER:TEST_READY_TO_RUN<<"
+	TestOptimizeMarker          = ">>MARKER:TEST_OPTIMIZE<<"
 )
 
 // cpuProfilerTestPackages names the packages whose -tests host opts into the CPU sampler
@@ -818,8 +819,10 @@ func processTestConversion(inputPath, outputPath string, options Options) (err e
 	resetStructTwinFields()
 
 	// The variants share each production file's syntax tree with the production package, so `&(*r).c` and the loops
-	// are rewritten once per tree, for every package that holds it (addressDerefFieldOperand.go, rangeFuncLowering.go).
-	rangeFuncLoad := lowerRangeFuncLoopsInLoad(normalizeDerefFieldAddressOperandsInLoad(loaded))
+	// are rewritten once per tree, for every package that holds it (normalizeLoadSyntax). Every loaded package is a
+	// root here: a test file's parenthesized callee, `(i.set)(v)`, is the plain call as it is in a production file, and
+	// dropping a ParenExpr from a tree a variant shares is the same edit for each package that holds it.
+	rangeFuncLoad := normalizeLoadSyntax(loaded, loaded)
 
 	production := findProductionPackage(loaded, inputPath)
 	if production == nil {
@@ -1124,6 +1127,16 @@ func processTestConversion(inputPath, outputPath string, options Options) (err e
 	// them through holds the last converted variant's alone: complete it first (addMissingImportDirs). Placed after the
 	// reference walks, which read the map too, so the reference set they compute is unchanged.
 	addMissingImportDirs([]*packages.Package{production, internal, external})
+
+	// A -test-optimize entry is held to the rule the standard library's list is held to (testOptimize.go), here, where the
+	// package's test files are in hand. The reach is recorded for the end-of-run warning on an entry nothing reached.
+	noteTestConversion(production.PkgPath, options)
+
+	if test, listed := options.testOptimize[production.PkgPath]; listed {
+		if err := admitOptimizedTestHost(production.PkgPath, test, []*packages.Package{internal, external}); err != nil {
+			return err
+		}
+	}
 
 	testProjectName := projectFileBaseName(projectName) + ".tests.csproj"
 	if err := writeTestProject(filepath.Join(outputPath, testProjectName), projectName, projectNamespace, production.PkgPath, model, productionFiles, outputFiles, fixtures, referenceImports, options); err != nil {
@@ -4213,6 +4226,17 @@ func writeWhiteboxVariantMetadata(testInfoPath, outputPath, productionClassName,
 			packageImportInits = map[string]string{}
 		}
 
+		// The external variant's shape witnesses follow the same rule: they belong to the test class, and they are
+		// written into package_test_info.cs below. Merged into this unit they declare, inside the bridge, a second
+		// copy of a family production mints, which shadows production's for the internal calls (CS0315, a client-go
+		// shape: an external carrier ExtCheck[T api.Object] beside an internal test calling production's Check), and
+		// a witness naming an external test type the bridge cannot see (CS0246). The merge keeps the bridge's own.
+		savedShapeWitnessPairs := shapeWitnessPairs
+
+		if !bridgeVariant {
+			shapeWitnessPairs = map[string]string{}
+		}
+
 		bridgeAnchored.install()
 		metadataAnchorClassPrefix = internalAnchor
 		packageMethodHolders = bridgeHolders
@@ -4224,6 +4248,7 @@ func writeWhiteboxVariantMetadata(testInfoPath, outputPath, productionClassName,
 		err = writePackageInfoFile(unitPath, true)
 		cgoPseudoPackageStampElsewhere = savedStampElsewhere
 		packageImportInits = savedImportInits
+		shapeWitnessPairs = savedShapeWitnessPairs
 
 		importedTypeAliases, exportedTypeAliases = savedImported, savedExported
 		packageEmittedTypeAccess = savedAccess
@@ -5314,6 +5339,7 @@ func writeTestProject(projectFile, projectName, namespace, importPath string, mo
 		TestProjectReferencesMarker, referenceItems.String(),
 		TestCpuProfilerMarker, testCpuProfilerProperty(importPath),
 		TestReadyToRunMarker, testReadyToRunProperty(importPath),
+		TestOptimizeMarker, testOptimizeProperty(importPath, options),
 	).Replace(string(testCsprojTemplate)))
 
 	if needToWriteFile(projectFile, contents) {

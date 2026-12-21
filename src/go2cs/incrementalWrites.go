@@ -54,6 +54,12 @@ func writeSourceIfChanged(fileName string, content []byte) (written bool, err er
 		content = []byte(stripAlignSentinels(string(content)))
 	}
 
+	// The invalid-type gate says which files carry go/types' placeholder (invalidTypeGate.go); an unchanged file
+	// still carries it, so this is read before the skip.
+	if bytes.Contains(content, []byte(invalidTypePlaceholder)) {
+		recordInvalidTypeWrite(fileName)
+	}
+
 	if !alwaysWriteSources.Load() && !needToWriteFile(fileName, content) {
 		return false, nil
 	}
