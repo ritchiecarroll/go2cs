@@ -1740,7 +1740,7 @@ that is never shown, as in the stack and the cache above, ran there and panics n
 ## A composite literal with elements, of a type parameter whose core type is an array, does not build {#a-composite-literal-of-a-type-parameter-array-does-not-build}
 
 **Symptom.** In a generic function with `[A ~[2]T]`, a composite literal of `A` that lists elements, such as
-`A{1, 2}` or `A{{v}, {v + 1}}`, converts to a C# collection initializer on `A`, and the build fails with CS1929 and
+`A{1, 2}` or `A{ {v}, {v + 1} }`, converts to a C# collection initializer on `A`, and the build fails with CS1929 and
 CS1950: `A` has no `Add` method.
 
 **Cause.** `A` renders as a type parameter constrained to `IArray<T>`, which has no `Add` for a collection
@@ -1751,7 +1751,7 @@ type parameter has none. With no elements, `A{}` builds but holds a length-0 arr
 **Workaround.** Declare the zero value and assign the elements: `var a A; a[0], a[1] = 1, 2`. It builds, and gives
 Go's values for a named or an unnamed array type argument.
 <!-- 2026-12-21, H (claude/h-array-elem-followups), COORD 000202Z item 5 after A's review of the element-address seat:
-     measured at the follow-ups cure converter. Probes runs/aef/p11b (A{{v}, {v + 1}}) and p11c (A{1, 2}): CS1929 and
+     measured at the follow-ups cure converter. Probes runs/aef/p11b (A{ {v}, {v + 1} }) and p11c (A{1, 2}): CS1929 and
      CS1950 x2 at the literal; p11a (a := A{}, unnamed [2]outer): index out of range [1] with length 0, Go 1; p11d
      (var w wrap[A], unnamed): the zero-value refusal panic, Go 3; p11e: both right with named type arguments; p11f:
      the var-then-assign workaround matches Go for both literal shapes and for A{}. The zero-value entry above gains the
