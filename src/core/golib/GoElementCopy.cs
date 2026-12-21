@@ -111,6 +111,26 @@ internal static class GoElementCopy
         }
     }
 
+    /// <summary>
+    /// Go's <c>a, b = b, a</c> of two elements of one slice. Elements that own array storage exchange their values and
+    /// keep their storage, which costs one copy to hold a's value; any other element type is a plain exchange.
+    /// </summary>
+    internal static void Swap<T>(ref T a, ref T b)
+    {
+        if (!ElementOwnsStorage<T>() || !array<T>.ElementAssignsInPlace)
+        {
+            (a, b) = (b, a);
+            return;
+        }
+
+        if (Unsafe.AreSame(ref a, ref b))
+            return;
+
+        T held = Clone(a);
+        a = CopyOf(a, b);
+        b = CopyOf(b, held);
+    }
+
     // Whether a slot is all zero bits, as spare capacity nothing was stored into is: it then holds no storage.
     private static bool IsUnwritten<T>(ref T slot) =>
         !MemoryMarshal.CreateReadOnlySpan(ref Unsafe.As<T, byte>(ref slot), Unsafe.SizeOf<T>()).ContainsAnyExcept((byte)0);

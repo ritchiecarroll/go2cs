@@ -4198,6 +4198,10 @@ public static Action<nint, nint> Swapper(any Δslice) {
         if (!s.IndexIsValid(i) || !s.IndexIsValid(j)) {
             throw panic("reflect: slice index out of range");
         }
+        // In place, as Go's typedmemmove swap is: an element that is an array keeps its storage (golib's ReflectSwap).
+        if (s is IGoReflectSlice elements && elements.ReflectSwap(i, j)) {
+            return;
+        }
         (s[i], s[j]) = (s[j], s[i]);
     };
 }
@@ -5148,6 +5152,10 @@ public static void Clear(this Value v) {
         System.Type? elem = st is null ? null : GoReflect.ElementType(st);
         if (elem is null) {
             throw panic(Ꮡ(new ValueError("reflect.Value.Clear"u8, k)));
+        }
+        // In place, element by element: one boxed zero stored into every slot gave array elements ONE shared storage.
+        if (arr is IGoReflectSlice elements && elements.ReflectClear()) {
+            return;
         }
         object? zero = GoReflect.ZeroValueOf(elem, null);
         for (nint i = 0; i < arr.Length; i++) {

@@ -21,3 +21,26 @@ public partial interface IGoReflectSlice
     /// <summary>Zeroes every element in place; false where this slice cannot, and the caller stores the zero value.</summary>
     bool ReflectClear() => false;
 }
+
+public partial interface ISlice<T>
+{
+    // A slice of C memory of a C struct that holds a pointer word lends no ref to an element (slice<T>.IsNativeStructWindow),
+    // so its elements move by value, as the caller moves them.
+    bool IGoReflectSlice.ReflectSwap(nint i, nint j)
+    {
+        if (this is slice<T> { IsNativeStructWindow: true })
+            return false;
+
+        GoElementCopy.Swap(ref this[i], ref this[j]);
+        return true;
+    }
+
+    bool IGoReflectSlice.ReflectClear()
+    {
+        if (this is slice<T> { IsNativeStructWindow: true })
+            return false;
+
+        builtin.clear(this);
+        return true;
+    }
+}
