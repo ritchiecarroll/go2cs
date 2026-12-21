@@ -31,6 +31,23 @@ z`
 w`
 	fmt.Println(len(joined), len(prefixed), len(acc))
 
+	// protobuf's internal/impl test splices two names into one descriptor text, and converts the result to
+	// bytes: every raw piece spans lines, so each `+` in the chain is a site.
+	text := []byte(`
+name: "` + n + `"
+type: "` + takeName(n) + `"
+`)
+	fmt.Println(len(text), string(text))
+
+	// An ordering, a parenthesized literal, and a literal beside a constant of the type.
+	const typed descName = "k"
+	fmt.Println(n < `z
+z`, n == (`m
+n`), len(typed+`
+t`), len(typed+"\xff"), len(takeName(typed+`
+u
+`)))
+
 	// Slots that convert implicitly already: a switch label, a struct field, a map key, an argument and an
 	// assignment.
 	switch n {

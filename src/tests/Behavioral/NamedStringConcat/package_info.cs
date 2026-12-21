@@ -57,7 +57,7 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("main.go", "main.cs", "AAgelAAIBIKWgoKWgpaWgpaCloKWlII=")]
-[assembly: GoPositionMap("rawliteral.go", "rawliteral.cs", "AAgYlNSCyAAJCLS0grSYxrTGxIK0AAsKgoKC", "", "", "72=takeName/1/1/1,size/2/3/2,size/3/3/2")]
+[assembly: GoPositionMap("rawliteral.go", "rawliteral.cs", "AAgYlNSCyAAJCLS0grSYAAkIloIADhLGtMbEgrQACwqCgoI=", "", "", "48=takeName/1/1/2;61=takeName/1/1/3;100=takeName/1/1/1,size/2/3/2,size/3/3/2")]
 [assembly: GoPositionMap("untypedconst.go", "untypedconst.cs", "AAwagoKU5oKCloKCgoKIhIKCgoKCgpiCgoKCloI=", "45-45:1")]
 // </GoSourcePositionMaps>
 

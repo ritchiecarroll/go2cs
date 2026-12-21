@@ -20,30 +20,58 @@ m
 n
 """u8.Raw();
 
-    fmt.Println(n == """
+    fmt.Println(n == ((descName)"""
 m
 n
-"""u8.Raw(), """
+"""u8.Raw()), ((descName)"""
 m
 n
-"""u8.Raw() == n, n != """
+"""u8.Raw()) == n, n != ((descName)"""
 x
 y
-"""u8.Raw());
-    descName joined = n + """
+"""u8.Raw()));
+    descName joined = n + ((descName)"""
 
 z
-"""u8.Raw();
-    descName prefixed = """
+"""u8.Raw());
+    descName prefixed = ((descName)"""
 a
 
-"""u8.Raw() + n;
+"""u8.Raw()) + n;
     descName acc = n;
-    acc += """
+    acc += ((descName)"""
 
 w
-"""u8.Raw();
+"""u8.Raw());
     fmt.Println(len(joined), len(prefixed), len(acc));
+
+    var text = slice<byte>((@string)(((descName)"""
+
+name: "
+"""u8.Raw()) + n + ((descName)"""
+"
+type: "
+"""u8.Raw()) + takeName(n) + ((descName)"""
+"
+
+"""u8.Raw())));
+    fmt.Println(len(text), (@string)text);
+
+    descName typed = "k"u8;
+    fmt.Println(n < ((descName)"""
+z
+z
+"""u8.Raw()), n == ((descName)("""
+m
+n
+"""u8.Raw())), len(typed + """
+
+t
+""".Raw()), len(typed + ((descName)((@string)(new byte[]{0xff})))), len(takeName(typed + ((descName)"""
+
+u
+
+"""u8.Raw()))));
 
     switch (ᐧ) {
     case {} when n == (descName)("""
@@ -82,8 +110,8 @@ l
 """u8.Raw()], evalᴛ3, evalᴛ4);
 
     descName b = (descName)(@string)((@string)(new byte[]{0xff}));
-    fmt.Println(b == ((@string)(new byte[]{0xff})), ((@string)(new byte[]{0xfe})) != b, len(b + ((@string)(new byte[]{0xfd}))), len(((@string)(new byte[]{0xfc})) + b));
-    b += ((@string)(new byte[]{0xfb}));
+    fmt.Println(b == ((descName)((@string)(new byte[]{0xff}))), ((descName)((@string)(new byte[]{0xfe}))) != b, len(b + ((descName)((@string)(new byte[]{0xfd})))), len(((descName)((@string)(new byte[]{0xfc}))) + b));
+    b += ((descName)((@string)(new byte[]{0xfb})));
     fmt.Println(len(b));
 }
 
