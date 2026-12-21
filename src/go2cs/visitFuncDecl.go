@@ -359,7 +359,7 @@ func (v *Visitor) litNoInliningPrefix(funcLit *ast.FuncLit) string {
 		tailCallsObservingValue(v.info, funcLit.Body, v.needsNoInlining)
 
 	if !needsIt {
-		if target := thinForwarderTarget(v.info, v.pkg, funcLit.Body); target != nil {
+		if target := thinForwarderTargetIn(v.info, v.pkg, funcLit.Body, true); target != nil {
 			needsIt = v.needsNoInlining[target]
 		}
 	}
@@ -753,6 +753,20 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 		}
 
 		if signature != nil && signature.Recv() == obj && !directBoxReceiver {
+			continue
+		}
+
+		if v.closureRepointedParams == nil {
+			v.closureRepointedParams = map[types.Object]bool{}
+		}
+
+		v.closureRepointedParams[obj] = true
+	}
+
+	// A pointer parameter a view may reach is read through its box the same way (arrayViewParams.go): the entry
+	// alias would dereference a view, which has no array<E> to answer.
+	for _, obj := range v.arrayViewParamsOf(funcDecl, signature) {
+		if _, isPtr := v.paramPointerType(obj.Type()); !isPtr || v.pointerParamIsBoxedLocal(obj) {
 			continue
 		}
 

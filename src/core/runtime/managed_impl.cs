@@ -7669,3 +7669,7 @@ partial class runtime_package
     // end of the class, so it moves no cited line above it.
     public static nint SetMaxThreadsManaged(nint @in) => global::go.golib.GoScheduler.SetMaxThreads(@in);
 }
+
+// This file takes field views of metricData and the emission does not, so its stamp is this file's
+// (the converter stamps the types its emission views).
+partial class runtime_package { [GoBoxViews] partial struct metricData {} }

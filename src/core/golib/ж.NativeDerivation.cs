@@ -214,6 +214,17 @@ internal static class NativeSliceAnchors<T>
     internal static object? OfAnchor(T[]? anchor) =>
         anchor is not null && GoBoxTables.SliceRoots.TryGetValue(anchor, out object? root) ? root : null;
 
+    // The pointer the element at `address` of a native-backed slice IS, when the slice's root is a Go pointer of the
+    // element's own type held still at exactly that address, else null (the element is then the address box over it).
+    // unsafe.Slice roots a slice over ONE variable or field in the pointer it was given (its single-element arm), so
+    // `&s[0] == &k` and `unsafe.SliceData(s) == &k` read true, as Go's do, where an address box read them false: a
+    // native box never equals a managed pointer (COORD 063714Z, NOTE 4). Only a slice with a root pays the compare.
+    internal static unsafe ж<T>? SourceAt(object? root, nuint address) =>
+        root is ж<T> source && source.StorageKind is PointerStorage.Pinnable &&
+        (nuint)System.Runtime.CompilerServices.Unsafe.AsPointer(ref source.ValueSlot) == address
+            ? source
+            : null;
+
     // The root a native-backed slice keeps, or null: one reference compare for every slice that keeps none.
     internal static object? Of(in slice<T> view) =>
         view.IsNativeBacked && !ReferenceEquals(view.m_array, Array.Empty<T>()) && GoBoxTables.SliceRoots.TryGetValue(view.m_array, out object? root)

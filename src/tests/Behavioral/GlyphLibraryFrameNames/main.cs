@@ -11,7 +11,7 @@ partial class main_package {
 partial struct local {
 }
 
-internal static @string Name(this local l) {
+internal static partial @string Name(this local l) {
     return framelib.Here();
 }
 

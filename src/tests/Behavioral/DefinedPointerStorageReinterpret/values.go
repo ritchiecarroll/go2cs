@@ -183,6 +183,14 @@ type withIP struct {
 	b int
 }
 
+// Two structs for unsafe.Slice over one field: one holds no pointer and one holds a pointer beside the field.
+type pairInts struct{ a, b int }
+
+type holdsInt struct {
+	p *int
+	k int
+}
+
 func honestB(read func() int) (out string) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -241,5 +249,38 @@ func layoutArm() {
 		x := &n
 		s := unsafe.Slice(&x, 0)
 		return fmt.Sprint(len(s), cap(s), s == nil)
+	})
+	// One field of a struct that holds no pointer is aliased too, and the slice's element IS the field's pointer, as the
+	// variable's element is the variable's (COORD 063714Z, SF1 and NOTE 4).
+	arm("slice of a field", func() string {
+		st := pairInts{1, 2}
+		s := unsafe.Slice(&st.b, 1)
+		s[0] = 9
+		r := st.b
+		st.b = 4
+		return fmt.Sprint(r, " ", s[0], " ", st.a, " ", &s[0] == &st.b, " ", unsafe.SliceData(s) == &st.b)
+	})
+	arm("slice of a variable, its pointer", func() string {
+		k := 7
+		s := unsafe.Slice(&k, 1)
+		return fmt.Sprint(&s[0] == &k, " ", unsafe.SliceData(s) == &k)
+	})
+	// A field beside a pointer, and an array variable, are refused by name: "ok" is Go's reading (the write reaches the
+	// source) or the refusal, and a silent copy prints what it read.
+	arm("slice of a field beside a pointer", func() string {
+		return honestB(func() int {
+			h := holdsInt{&n, 1}
+			s := unsafe.Slice(&h.k, 1)
+			s[0] = 5
+			return h.k
+		})
+	})
+	arm("slice of an array variable", func() string {
+		return honestB(func() int {
+			var a [2]int
+			s := unsafe.Slice(&a, 1)
+			s[0][1] = 5
+			return a[1]
+		})
 	})
 }

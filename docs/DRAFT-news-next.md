@@ -248,3 +248,140 @@
   `func poll[F ~func() (bool, error)](f F)` converted to a declaration that did not build; the conversion now stops
   with the new error `GO2CS2025`, naming the declaration and its type parameter (see Known issues).
   <!-- funcTypeParamRefusal.go, TestFuncTypeParamRefused; P3 SF1 on the funclit seat; COORD 000015Z option A. -->
+- SEAT claude/p2-embedded-generic-promotion — **A struct that embeds another package's generic struct has its
+  methods.** `type podLister struct{ listers.ResourceIndexer[*v1.Pod] }`, as every client-go lister declares it, now
+  has `List` and `Get` and satisfies `PodLister` through them, as in Go. Before, the package failed to build
+  (CS0411 in each lister's interface implementation). The embedded struct's fields are promoted too, through a value
+  or a pointer embed (`e.Name` over `*gentype.Client[…]`, which was CS1061).
+  <!-- go2cs-gen GetUnderlyingTypeName unwraps a box only at the head of a name (`Indexer<ж<Pod>>` read as `Pod>`);
+       StructTypeTemplate.GetMetadataPromotedMethods binds a cross-package generic embed's methods to its
+       instantiation (ResolveEmbedInstantiation, BindToInstantiation); EmitCrossPackage serves a generic embed of a
+       non-generic struct. Behavioral row EmbeddedGenericPromotion; GenTests CrossPackagePromotedForwarderTests.
+       674 CS0411 in 51 client-go listers packages (P2 pass 5, 2fee9c02ae). -->
+- SEAT claude/p2-unexported-embed-ptr-recv — **A method promoted through another package's pointer embed and an
+  unexported embed below it is called.** client-go's typed `events` embeds `*gentype.ClientWithListAndApply[…]`, whose
+  unexported `alsoLister` holds `List`; `e.List(ctx, opts)` now builds and runs as in Go. Before, the package failed
+  to build (CS0117 naming the embed's internal field reference). A value-receiver method promoted through such an
+  embed, called or taken as a method value, builds too (it was CS0122).
+  <!-- convSelectorExpr.go, the pointer-embed-then-value-tail arm (the census's ptrtail kind) calls the method on the
+       pointer embed's box when a tail hop is a foreign unexported embed. Behavioral row
+       PromotedPointerEmbedUnexportedTail; census std 0 on three targets, client-go 1 (typed/core/v1). -->
+- SEAT claude/p2-method-value-past-pointer — **A method value bound past another package's unexported embed and a
+  pointer builds, or stops by name.** Where the path reaches an exported field that Go promotes past the unexported
+  embed (`ch.Total` through `Chain{ link }`, `link{ *Tally }`), the method value now builds and binds Go's copy; it
+  was CS0122. Where the value lies past the unexported embed itself (`pi.Read` through `PtrIn{ *counter }`), a method
+  value, a deferred call or a `go` statement's call now stops with the new error `GO2CS2026`, naming the binding (see
+  Known issues); a plain call converts. A parenthesized method call, `(pi.Read)()`, `go (p.Send)(c)` or
+  `defer (r.Move)(1)`, is now the plain call; the first was CS0149 and CS0122. So is a parenthesized func value,
+  `(s.fn)()` or `(strings.ToUpper)("q")`, which was CS1525, CS0118 or CS0426.
+  <!-- convSelectorExpr.go nameablePromotionPath (promotedThroughHop); methodValuePastPointerRefusal.go,
+       TestMethodValuePastPointerSites; COORD 002741Z, ruling 011028Z. -->
+- SEAT claude/p2-exported-field-type-args — **An exported field may name an unexported type as a type argument.**
+  A field such as `Pods lib.Box[*pod]`, or an embed of `lib.Box[*pod]` as client-go's listers write it, failed to
+  build when `pod` was unexported (CS0052, and CS0050, CS0051, CS0053 in the generated accessors). The type is now
+  made public, as it already was when the field named it directly.
+  <!-- typeAccessibilityOperations.go collectUnexportedNamedTypes TypeArgs; behavioral row
+       ExportedFieldTypeArgUnexported; COORD 002741Z (NOTE1). -->
+- T38 claude/p2-main-ancestor-naming — **A package below a command's directory builds.** A module may keep packages
+  under a command, as client_golang keeps `examples/middleware/httpmiddleware` under the command
+  `examples/middleware`. Such a package was named after the command's directory instead of its import path, so the
+  command and any other importer failed to find it (CS0234). It is now named by its import path, like every other
+  package of the module. Reconverting an earlier conversion writes the new project file beside the old one, which
+  is named after the command's directory (`mw/sub/mw.sub.csproj`); delete the old one, or `dotnet build` with no
+  project argument in that folder stops with MSB1011.
+  <!-- importOperations.go getProjectName (a command's main.go above the package is a fallback, not a stop);
+       TestProjectNameBelowACommandIsItsImportPath, behavioral row PackageBelowCommand; COORD 120004Z. P3 seat read
+       92: with no go.mod, the nearest command names the package even past a folder with no Go files (SHOULD-FIX 1);
+       the old project file left beside the new one (NOTE 3). -->
+- SEAT claude/p2-promoted-pointer-defer — **A deferred or spawned pointer method promoted through an embedded
+  pointer builds.** `defer o.Move(7)` and `go o.Later(c)`, with `outer` embedding `*point`, bind the embedded
+  pointer's box at the statement, as Go evaluates it; they were CS1503, CS1620, CS1615 or CS1113. Through a
+  pointer to a defined type over the outer struct the deferred call built but moved the point the embed held when
+  it ran, printing `5 107` where Go prints `12 100`. A promoted method with a result, `defer op.Show()`, built
+  everywhere but read the embed when the call ran, through a pointer outer, an element or a second pointer embed,
+  and a nil outer faulted at exit rather than at the statement; it now binds the pointer at the statement as well.
+  So does a method with a result on a value embed below a pointer embed, which read the pointer embed late.
+  One rule now covers every such binding: a deferred or spawned call, or a method value, binds its final receiver
+  at the statement through every pointer on the path, as Go evaluates it. Past two pointer embeds, in a method
+  value through a pointer or on a value variable (`f := o.Get`), and on a parameter the function re-points
+  (`defer p.Show(); p = other`, a range clause `for _, p = range ps`, or `return b` into a named result `r`),
+  the converted code read a pointer when the call ran and moved the call; a void
+  method with an argument past two pointers was CS1503.
+  Past another package's unexported embed it builds where Go
+  promotes an exported pointer embed through it, and is otherwise refused by name (GO2CS2026).
+  A parenthesized instantiated generic, `(gen[int])(9)`, is now the plain call too; it was CS0119, or CS1002
+  with two type arguments. A conversion to a func type literal called at once still does not build (see Known issues).
+  <!-- visitDeferStmt.go pointerPromotedBoxGroup; behavioral row PromotedPointerEmbedDeferGo; census std 0 on
+       three targets. P3 NOTE 2 at 105805Z, COORD 111855Z. Fold 3 NITs 1-2 and NOTE 3 (P3 131932Z) ride here,
+       COORD 132648Z: parenMethodCalls.go also takes an index callee; the type guard stays, pinned (it
+       keeps runtime mfinal.cs.auto's echoed `unsafe.Sizeof((any)(nil))`). P3 170100Z SF1-SF2 fold: the walk
+       takes nameablePromotionPath; methodValuePastPointerRefusal.go refuses the rest; four row arms added.
+       Reviewer read of b65a06da5d (COORD 174302Z): the result-method shape takes the ᴛ0 snapshot through
+       deferGoLateReceiver and deferGoPointerPromotedReceiver; nil arms; unit pin promotedPointerBoxGroup_test.go.
+       Follow-up branch claude/p2-promoted-value-embed-defer (COORD 183434Z): pointerMethodBelowPointerEmbed.
+       Uniform rule (COORD 191851Z, 195716Z): pointerMethodFinalBox binds the last pointer's box at every defer,
+       go and method-value site; GO2CS2026 extends to a method value and to a value below an unexported pointer. -->
+- SEAT claude/p6-init-order-scc — **Fixed: a package variable could be initialized before a variable it reads.**
+  When a variable's initializer reached a variable of another file only through functions that call each other
+  (`var W = q`, with `q` and `p` calling each other), or through a method of a generic type (`var B = box[int]{}.get()`),
+  the conversion sometimes kept it a field initializer, which C# may run first. Whether it did depended on map order
+  and on which initializer was read first. Such a variable is now always initialized in Go's order, in the package's
+  init.
+  <!-- initOrderReach.go computeFuncReach (one answer per call-graph component) and initOrderOperations.go collectRefs
+       (callees keyed by Origin); pinned by TestInitOrderRelocationIgnoresVisitOrder. COORD 132621Z; the account-A
+       reviewer's NIT 1 (CLEAR WITH NITS, COORD 192253Z): `var F = func() int { return even(2) }` moves outside std. -->
+- SEAT claude/p2-select-recv-ptr-param — **Fixed: a `select` case that receives into a pointer parameter did not
+  compile.** `case p = <-ch:` on a `*T` parameter, or on a pointer receiver the method repoints, now repoints the
+  parameter as an assignment does, where the channel's element type is that same `*T`; before, the conversion
+  failed with CS1503.
+  <!-- src/go2cs/visitSelectStmt.go, selectRepointedPointerBinding; COORD 213016Z FOUND from the reviewer's read of
+       the uniform-rule seat. Pinned by TestSelectReceiveRepointsADerefAliasedPointer and PointerParamWalk's
+       select arms, both red at 2fee9c02ae. -->
+- SEAT claude/p2-select-recv-convert — **Fixed: a `select` case that receives into a variable of another type
+  did not compile.** Go lets `case x = <-ch:` assign to any variable the value is assignable to: an `error` from a
+  `chan *MyErr`, an `any` from a `chan int`, a `*Node` from a channel of a defined pointer type, or a defined bool
+  for the ok value. These cases failed with CS1503 and now convert the value as an assignment does.
+  <!-- src/go2cs/visitSelectStmt.go, selectReceiveConverts; COORD 20261217T024713Z queue item. Pinned by
+       TestSelectReceiveConvertsIntoAnAssignableTarget and the SelectRecvConvertedTarget row, both red at
+       f4f50da5d0. -->
+- SEAT claude/p2-generic-iface-any-literal — **Fixed: a string literal passed to a method of a generic interface
+  did not build.** With `var l Limiter[any]`, a call like `l.When("x")` failed with `GO2CS0005`; the literal now
+  reaches the method as a Go string, as it does for a method of a generic struct.
+  <!-- hoistedLiteralOperations.go interceptableAnyArgAs; behavioral row GenericInterfaceAnyLiteral and the
+       TestAnySlotsGoInterceptorsCannotReachKeepTheHoist pins; COORD FLEET 021515Z. -->
+- T38 claude/i9-aot-gc-default — **A Native AOT publish turns concurrent garbage collection off by default.** A
+  converted program published with `PublishAot=true` now collects garbage in the foreground with a larger youngest
+  generation. The TypeScript checker ran its corpus in about a third less time, using about 15 to 23 percent more peak
+  memory, and started about a fifth faster. Not every program gains: one Performance-suite program ran about 7% slower
+  with about 70% more peak memory. The cost is longer pauses:
+  the checker's longest pause about doubled, to about 140 ms. A server or an interactive program should set
+  `ConcurrentGarbageCollection=true`, or `DOTNET_gcConcurrent=1` for one run, to have the .NET default back
+  ([Tuning](Tuning.md#native-aot-concurrent-gc)). The JIT keeps the .NET default.
+  <!-- golib buildTransitive/go.lib.aot.targets, pinned by TestRecurseLocalRefsImportTheAotFoldDefault; owner ruling
+       relayed by COORD 2026-12-15; readings in Tuning.md's comment beside the section. -->
+- SEAT claude/p2-foreign-adapter-same-name — **A package that has its own struct named like another package's
+  struct can pass the other one as an interface.** client-go's `tools/events` declares an `EventSinkImpl` and passes
+  `&typedv1core.EventSinkImpl{…}` as a `record.EventSink`; the package failed to build (CS1501 x3), because the
+  interface adapter called the local struct's same-named methods. It now builds and calls the other package's
+  methods, as in Go. With the other T38 seats it was the last of client-go's 645 packages that did not compile.
+  The follow-up seat claude/p2-generic-same-name-adapter does the same for a generic struct beside a same-named
+  local generic struct (`impl.Box[T]` beside main's `Box[T]`), which failed to build in the adapter (CS1929,
+  CS0246).
+  <!-- go2cs-gen StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNamesBySimpleName /
+       GetRefReceiverMethodNamesBySimpleName bind each candidate's receiver; behavioral row
+       ForeignAdapterSameNameStruct; GenTests FriendBridgeBoxReceiverTests; COORD GO 121833Z. -->
+- SEAT claude/p2-generic-functype-assign — **Inside a generic function, a func value converts to a defined
+  generic func type.** With `type gf[T any] func() T`, `var f gf[T] = h` for a `func() T` value `h` did not build
+  (CS0029), and neither did an assignment, a result, the conversion back, a `callee[T](h)` argument, a slice or
+  array element (`[]gf[T]{h, h}`) or a func field (`sbox[T]{f: x}`, CS1503). Each now converts as it does outside a
+  generic function. The inner `{h}` of a nested `[][]F` literal also converts now, in any function; it did not
+  build (CS0029).
+  <!-- delegateArgWrap.go funcSlotDelegateName, convCallExpr.go named delegate arguments and convCompositeLit.go
+       element and field slots take typeParamsDeclaredByCurrentFunc; elidedElemContext gains the func element
+       conversion; behavioral row GenericFuncTypeAssign; NOTE 2 of the select-convert review and its A-review. -->
+- SEAT claude/p2-elided-struct-func-field — **A struct element written without its type converts a func field's
+  value.** In `[]pbox{…}` with `type pbox struct{ f nf }`, an element `{f: h}` or `{h}` for a `func() int` value `h`
+  did not build (CS1503), nor did the same element of a `[]*pbox` or of a generic struct; the explicit `pbox{f: h}`
+  already did. Each now converts as the explicit literal does.
+  <!-- convCompositeLit.go recordStructFieldFuncWraps, called by the typed and both elided struct arms; behavioral
+       row GenericFuncTypeAssign; the A close-check of the NOTE 2 fold. -->

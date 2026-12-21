@@ -16,7 +16,7 @@ internal partial interface main_Printer /*dyn*/ {
     void Print();
 }
 
-internal static void main() {
+internal static partial void main() {
     main_Printer p = new Message("Hello, from a function-scoped interface!");
     p.Print();
 }

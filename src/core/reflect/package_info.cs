@@ -122,18 +122,18 @@ public static partial class reflect_package
     internal partial struct fieldScan {}
     internal partial struct flag {}
     internal partial struct funcLookupCacheᴛ1 {}
-    internal partial struct interfaceType {}
+    [GoBoxViews] internal partial struct interfaceType {}
     internal partial struct layoutKey {}
     [GoValueClone("abid")] internal partial struct layoutType {}
-    [GoValueClone("regPtrs")] internal partial struct makeFuncCtxt {}
+    [GoBoxViews] [GoValueClone("regPtrs")] internal partial struct makeFuncCtxt {}
     [GoValueClone("makeFuncCtxt")] internal partial struct makeFuncImpl {}
     [GoValueClone("makeFuncCtxt")] internal partial struct methodValue {}
     internal partial struct nonEmptyInterface {}
-    internal partial struct ptrType {}
-    internal partial struct rtype {}
+    [GoBoxViews] internal partial struct ptrType {}
+    [GoBoxViews] internal partial struct rtype {}
     internal partial struct runtimeSelect {}
     internal partial struct sliceType {}
-    internal partial struct structType {}
+    [GoBoxViews] internal partial struct structType {}
     internal partial struct structTypeUncommon {}
     internal partial struct visibleFieldsWalker {}
     internal partial struct visit {}

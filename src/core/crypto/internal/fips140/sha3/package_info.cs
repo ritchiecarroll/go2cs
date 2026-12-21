@@ -92,8 +92,8 @@ public static partial class sha3_package
 
     // <TypeAccessibility>
     internal partial struct spongeDirection {}
-    [GoValueClone("a")] public partial struct Digest {}
-    [GoValueClone("d")] public partial struct SHAKE {}
+    [GoBoxViews] [GoValueClone("a")] public partial struct Digest {}
+    [GoBoxViews] [GoValueClone("d")] public partial struct SHAKE {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

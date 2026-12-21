@@ -63,7 +63,7 @@ internal static options apply(params ꓸꓸꓸOption optsʗp) {
     return o;
 }
 
-internal static void main() {
+internal static partial void main() {
     var o = apply(Early, IgnoreCase, FoldWidth, Big, Nothing, Literal);
     fmt.Println(o.ignoreCase, o.foldWidth, o.n, o.trace);
     fmt.Println("Nothing is nil:", Nothing == nil, "Early is nil:", Early == nil);

@@ -70,15 +70,15 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct D {}
-    public partial struct D2 {}
+    [GoBoxViews] public partial struct D {}
+    [GoBoxViews] public partial struct D2 {}
     public partial struct E {}
     public partial struct S {}
     public partial struct S2 {}
     public partial struct T {}
-    public partial struct U {}
+    [GoBoxViews] public partial struct U {}
     public partial struct V {}
-    public partial struct X {}
+    [GoBoxViews] public partial struct X {}
     public partial struct Y {}
     // </TypeAccessibility>
 

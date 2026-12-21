@@ -6,7 +6,7 @@ using GenericForeignAdapterInstantiations;
 
 partial class main_package {
 
-internal static void show(@string label, fieldlib.Field f) {
+internal static partial void show(@string label, fieldlib.Field f) {
     fmt.Println(label, f.IsPresent(), f.Describe());
 }
 

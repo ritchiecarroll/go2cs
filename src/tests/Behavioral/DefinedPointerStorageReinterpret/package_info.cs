@@ -48,6 +48,8 @@ using static go.main_package;
 [assembly: GoFieldAccess(typeof(PB))]
 [assembly: GoFieldAccess(typeof(big))]
 [assembly: GoFieldAccess(typeof(go.os.exec_package.Cmd))]
+[assembly: GoFieldAccess(typeof(holdsInt))]
+[assembly: GoFieldAccess(typeof(pairInts))]
 [assembly: GoFieldAccess(typeof(withIP))]
 [assembly: GoFieldAccess(typeof(withPT))]
 
@@ -63,7 +65,7 @@ using static go.main_package;
 [assembly: GoPositionMap("generic.go", "generic.cs", "7sKClKaQlIKCgoI=")]
 [assembly: GoPositionMap("main.go", "main.cs", "AAomgoKCppKUgoKCprKitIKCgICSgICAgJKAgICAgJKCgICAgJKAgICAgKSCgoKCgoKCgoKC", "20-24:1;38-38:1;39-39:2;40-40:3;41-41:4;42-42:5;43-43:6;44-44:7;45-45:8", "", "", "", "12:39,13:9")]
 [assembly: GoPositionMap("nil.go", "nil.cs", "ABUsgoKCgraSkoKUgoSCoqSQkKKQkKKQkKK2goCSgqaClKQACxiClILEgoKSkrSmgoKSgoKSgoKCgpSCgpSCgoKCgqaWlIKCgoKApIKCtILY", "26-28:1;29-29:2;30-33:3;35-35:4;38-38:5;39-39:6;41-41:7;41-41:7.1;42-42:8;42-42:8.1;43-43:9;43-43:9.1;44-44:10;48-48:1;74-74:1;78-78:2;79-79:3;115-119:1;118-118:1.1", "", "150=Invoke/1/1/4", "122:17", "72:45,73:9")]
-[assembly: GoPositionMap("values.go", "values.cs", "AAwggrKCgoKC0rKwgMqCgqKCgoKClLS0lIKCvIKygoKCogAJCJKClIKCgpSigoLkooKC9KKCgvSikpKUooKCgpSigoIABxKCsoKCgpSCgoKClIKCgoKCmoKCgoKCgpSCgoKCgoKUgoKCgoKClIKCgoKClIKCgoKCAA0kgoKCpoKUpoKCgoKUgoKkgoKYgoKCgoKCmIKCgoKCloKCgoKCgpSCgoI=", "22-22:1;23-25:2;24-24:2.1;32-43:1;44-47:2;57-59:1;62-65:2;66-70:3;71-75:4;76-80:5;81-85:6;86-90:7;91-96:8;97-101:9;111-115:1;116-121:2;122-128:3;132-139:4;140-147:5;148-155:6;156-162:7;163-169:8;187-191:1;200-203:1;202-202:1.1;204-207:2;206-206:2.1;208-211:3;210-210:3.1;214-221:4;224-230:5;232-239:6;240-244:7", "", "", "", "242:43,243:9")]
+[assembly: GoPositionMap("values.go", "values.cs", "AAwggrKCgoKC0rKwgMqCgqKCgoKClLS0lIKCvIKygoKCogAJCJKClIKCgpSigoLkooKC9KKCgvSikpKUooKCgpSigoIABxKCsoKCgpSCgoKClIKCgoKCmoKCgoKCgpSCgoKCgoKUgoKCgoKClIKCgoKClIKCgoKCABY0goKCpoKUpoKCgoKUgoKkgoKYgoKCgoKCmIKCgoKCloKCgoKCgpSCgoKYgoKCgoKCtIKCgpgABRA=", "22-22:1;23-25:2;24-24:2.1;32-43:1;44-47:2;57-59:1;62-65:2;66-70:3;71-75:4;76-80:5;81-85:6;86-90:7;91-96:8;97-101:9;111-115:1;116-121:2;122-128:3;132-139:4;140-147:5;148-155:6;156-162:7;163-169:8;195-199:1;208-211:1;210-210:1.1;212-215:2;214-214:2.1;216-219:3;218-218:3.1;222-229:4;232-238:5;240-247:6;248-252:7;255-262:8;263-267:9;270-277:10;271-276:10.1;278-285:11;279-284:11.1", "", "", "", "251:43,252:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -81,7 +83,9 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct holder {}
     internal partial struct holder2 {}
-    internal partial struct withIP {}
+    [GoBoxViews] internal partial struct holdsInt {}
+    [GoBoxViews] internal partial struct pairInts {}
+    [GoBoxViews] internal partial struct withIP {}
     internal partial struct withPT {}
     public partial struct PB {}
     public partial struct PT {}

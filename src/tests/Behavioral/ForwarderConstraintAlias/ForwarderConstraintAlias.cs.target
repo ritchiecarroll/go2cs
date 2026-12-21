@@ -17,7 +17,7 @@ partial struct box<T>
     internal T v;
 }
 
-internal static @string Show⁔<T>(/*this*/ box<T> b)
+internal static partial @string Show⁔<T>(/*this*/ box<T> b)
     where T : fmt.Stringer
 { return "box:"u8 + b.v.String(); }
 
@@ -80,7 +80,7 @@ partial struct joiner<T>
     internal T v;
 }
 
-internal static @string Build⁔<T>(/*this*/ joiner<T> j)
+internal static partial @string Build⁔<T>(/*this*/ joiner<T> j)
     where T : joiner_T
 {
     ref var sb = ref heap(new strings.Builder(), out var Ꮡsb);

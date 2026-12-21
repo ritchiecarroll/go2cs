@@ -99,10 +99,10 @@ public static partial class fstest_package
     // <TypeAccessibility>
     internal partial struct fsOnly {}
     internal partial struct fsTester {}
-    internal partial struct mapDir {}
+    [GoBoxViews] internal partial struct mapDir {}
     internal partial struct mapFileInfo {}
     internal partial struct noSub {}
-    internal partial struct openMapFile {}
+    [GoBoxViews] internal partial struct openMapFile {}
     public partial struct MapFS {}
     public partial struct MapFile {}
     // </TypeAccessibility>

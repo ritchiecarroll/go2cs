@@ -7,7 +7,7 @@ partial class main_package {
 
 partial struct Grid /*[3]nint*/;
 
-internal static void show(@string label, any v) {
+internal static partial void show(@string label, any v) {
     fmt.Printf("%-16s %%T=%-18T String()=%s\n"u8, label, v, reflect.TypeOf(v).String());
 }
 
@@ -20,7 +20,7 @@ internal partial interface main_mixedExportedness /*dyn*/ {
     void Alpha(nint x);
 }
 
-internal static void main() {
+internal static partial void main() {
     show("[6]uint8", new uint8[]{}.array(6));
     show("[][6]uint8", GoReflect.WithElemDims(new array<uint8>[]{new uint8[]{}.array(6)}.slice(), 6));
     show("[][3]int", GoReflect.WithElemDims(new array<nint>[]{new nint[]{}.array(3)}.slice(), 3));

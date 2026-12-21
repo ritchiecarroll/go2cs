@@ -79,8 +79,8 @@ public static partial class main_package
     internal partial struct pinned {}
     public partial interface Replaceable<T> {}
     public partial interface Value<T> {}
-    public partial struct Atomic<T> {}
-    public partial struct LastSuccess<T> {}
+    [GoBoxViews] public partial struct Atomic<T> {}
+    [GoBoxViews] public partial struct LastSuccess<T> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

@@ -43,7 +43,7 @@ partial struct deep {
     internal uint16 tag;
 }
 
-internal static void main() {
+internal static partial void main() {
     var v = new int32Any(val: 42);
     int32Any.ᏑbaseAny(ref v).Reset();
 

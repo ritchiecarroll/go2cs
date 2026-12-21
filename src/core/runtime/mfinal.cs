@@ -87,7 +87,7 @@ internal static UntypedInt finBlockSize => /* 4 * 1024 */ 4096;
 // finBlock is allocated from non-GC'd memory, so any heap pointers
 // must be specially handled. GC currently assumes that the finalizer
 // queue does not grow during marking (but it can shrink).
-[GoType] partial struct finBlock {
+[GoBoxViews] [GoType] partial struct finBlock {
     internal sys.NotInHeap _;
     internal ж<finBlock> alllink;
     internal ж<finBlock> next;

@@ -78,7 +78,9 @@ func main() {
 	for _, want := range []string{
 		"internal static nint viaInt<P>(P p)\n    where P : /* ~*int */ ICorePointer<P, nint>\n{ return p.Value + 1; }",
 		"internal static nint viaStruct<P>(P p)\n    where P : /* ~*example.com/approxptr.pair */ ICorePointer<P, pair>\n{ return (p.Value).A; }",
-		"internal static nint viaFunc<P>(P p)\n    where P : /* ~*func() int */ ICorePointer<P, Func<nint>>\n{ return p.ValueSlot(); }",
+		// partial: a module function that calls through a function value takes the NoInlining partial, so a
+		// runtime.Caller in the callee counts its frame (callerInliningAnalysis.go, THE DYNAMIC-CALL FORWARDER).
+		"internal static partial nint viaFunc<P>(P p)\n    where P : /* ~*func() int */ ICorePointer<P, Func<nint>>\n{ return p.ValueSlot(); }",
 		"internal static nint viaExact(ж<nint> Ꮡp)", // control: the exact pointer constraint is erased
 	} {
 		if !strings.Contains(mainCs, want) {

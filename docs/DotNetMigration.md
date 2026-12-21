@@ -532,6 +532,22 @@ The §4 ladder again, in full, **plus** the `-tests` pipeline proven on a repres
 generated test host carries its own TFM fallback and its own publish shape, and it is the surface
 §8 is about to change.
 
+### 5.4 The framework's type names are converter input
+
+Every converted project imports `System` and `System.Numerics` as global usings, so a Go type named
+like any top-level type of those namespaces is ambiguous in the file-scope assembly records (CS0104)
+unless the converter roots it. The converter roots the names in `systemCollidingTypeNames`
+(`src/go2cs/visitImportSpec.go`), which is the namespaces' whole public surface on the current
+framework. A new framework can add public types there, so this stage runs
+`SystemCollidingTypeNamesTests` in `GenTests` on the new runtime:
+
+    dotnet test src/tests/GenTests/GenTests.csproj --filter "FullyQualifiedName~SystemCollidingTypeNamesTests"
+
+A failure lists the missing names. Add them to the set, keeping its two per-namespace groups sorted,
+then run the converter's `go test ./...` and `check-no-regression.ps1`, since the converter source
+moved. The test reads the namespaces from the two csproj templates, so a template that gains a global
+using fails it too, and that namespace's names join the set the same way.
+
 ---
 
 ## 6. The performance re-measurement protocol
@@ -788,6 +804,7 @@ habit of writing *"not run; accounting stated"*.
 | `go2cs.slnx` | **yes** at both, and again after any golib API change |
 | full behavioral suite (four phases) | **yes** at both |
 | `GolibTests` | **yes** at both |
+| `GenTests`, including `SystemCollidingTypeNamesTests` (§5.4) | **yes** at the TFM stage, on the new runtime |
 | `check-no-regression.ps1` | **no** for the SDK and TFM properties themselves — CNR measures converter emission and the converter is a Go binary. **Yes** the moment a converter source **or embedded asset** moves (§5.2) |
 | converter `go test ./...` | same accounting, plus **yes** whenever the `unsupportedRuntimeCapabilities` map or a csproj template changes |
 | full validated-roster sweep | **yes once**, at the migration's closing gate, coordinator-owned and backgrounded |

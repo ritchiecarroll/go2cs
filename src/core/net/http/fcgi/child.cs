@@ -385,7 +385,7 @@ public static partial error Serve(net.Listener l, http.Handler handler) { GoFram
         if (err != nil) {
             return err;
         }
-        defer(() => l.Close(), ref ᒐ);
+        defer(ᴛ0 => ᴛ0.Close(), l, ref ᒐ);
     }
     if (handler == nil) {
         handler = new http.ServeMuxжHandler(http.DefaultServeMux);

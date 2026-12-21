@@ -14,7 +14,7 @@ partial struct holder {
     internal ж<node> p;
 }
 
-internal static bool apply(Func<nint> f) { return f() > 0; }
+internal static partial bool apply(Func<nint> f) { return f() > 0; }
 
 internal static @string andGuard(ж<node> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();

@@ -338,7 +338,7 @@ public abstract class BehavioralTestBase
 
                 foreach (FileInfo goFile in goFiles)
                 {
-                    FileInfo csFile = new(Path.ChangeExtension(goFile.FullName, ".cs"));
+                    FileInfo csFile = new(ConvertedFileNames.CsFileFor(goFile.FullName));
 
                     if (csFile.Exists && csFile.LastWriteTimeUtc > goFile.LastWriteTimeUtc && csFile.LastWriteTimeUtc > go2csTime)
                         continue;

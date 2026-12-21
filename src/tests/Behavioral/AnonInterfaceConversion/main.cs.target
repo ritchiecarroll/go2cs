@@ -14,7 +14,7 @@ internal partial interface main_d /*dyn*/ {
     nint Foo();
 }
 
-internal static void main() {
+internal static partial void main() {
     nint p = 42;
     var t = new T(7);
 

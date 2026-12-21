@@ -209,7 +209,7 @@ with zero bytes allocated, Go's aliasing and equality, the chunk cost, a type wi
 fresh boxes, and a dropped backing being collected.)
 <!-- The table: src/core/golib/ж.ElemRefBox.cs:168 (`internal static ж<T> OfArrayElement(array<T> array, int index)`),
      the chunk: src/core/golib/ж.ElemRefBox.cs:160 (`private const int ElementBoxChunk = 64;`), the first of the
-     three Ꮡ(array<T>, …) overloads: src/core/golib/builtin.cs:2816 (`return ElemRefBox<T>.OfArrayElement(target, index);`).
+     three Ꮡ(array<T>, …) overloads: src/core/golib/builtin.cs:2828 (`return ElemRefBox<T>.OfArrayElement(target, index);`).
      Commits 8a714cf6dd, edb753ebca, 29d469bc11. The slice<T> overloads keep a fresh box per expression. -->
 
 (Guarded by the `SlicePointerIdentity` behavioral output test — self identity, distinctness, re-slice and re-slice-of-re-slice aliasing, the in-capacity `append` result, array-vs-slice-over-that-array, struct elements, a write through an element pointer observed through both views, and `map[*int]` store/overwrite/lookup/miss including a lookup keyed through a *different* window — vs `go run`. Counter-proven: pre-fix **every** identity assertion printed `false`, both map lookups returned empty, and `len(m)` grew from 2 to 3 on the overwrite.)
@@ -600,6 +600,8 @@ behavioral corpus has 0 besides the new extension. -->
 
 **A repoint inside a `for` clause keeps the pair in that clause, as one expression list.** A `for` INIT or POST holds no `;`, so the box-repoint and the re-alias cannot be two statements there. They are written as a C# expression list, which is legal in both clauses and accepts a `ref` reassignment — the tree-walker idiom `for n = n.Parent; n != nil; n = n.Parent` emits `for (Ꮡn = n.Parent, n = ref Ꮡn.DerefOrNull(); Ꮡn != nil; Ꮡn = n.Parent, n = ref Ꮡn.DerefOrNull())`, and a tuple repoint appends one re-alias per repointed parameter (`(Ꮡa, Ꮡb) = (Ꮡb, Ꮡa), a = ref Ꮡa.DerefOrNull(), b = ref Ꮡb.DerefOrNull()`). This is Go's order: the alias is current before the CONDITION runs, on a `continue`, and after the loop. The order is the rule, not a style choice — the post's re-alias was once injected as the first statement of the loop body, and a condition that reads through the pointer (`for ; p != nil && p.val < limit; p = p.next`) then read the PREVIOUS node through the stale alias and the program printed the wrong numbers with no diagnostic; the init wrote the two steps with nothing between them (CS1003). A post that is lowered out of the header (its arguments spill a multi-value call) closes the body with the pair as two statements, `Ꮡp = pick(ᴛ1, ᴛ2); p = ref Ꮡp.DerefOrNull();`, still ahead of the condition. (Guarded by the `PointerParamWalk` extensions `firstAtLeast`, `lastVal`, `after`, `initOnly`, `from`, `swapWalk`, `nested`, `spillWalk` and `spillSkip`, values vs Go, and by the `TestAPointerParameterRepointedInAForClauseReAliasesInThatClause` converter test.)
 
+**A select receive repoints the box, too.** `case p = <-ch:` on a deref-aliased `*T` parameter (or a pointer receiver the method repoints) cannot receive into the value alias either: the `when` guard receives into the box and the clause body opens with the re-alias, the order an assignment takes — `case 0 when chᴛ1.ꟷᐳ(out Ꮡp): { p = ref Ꮡp.DerefOrNull(); …`, and `out Ꮡp, out ok` for the two-value form. The case used to bind the alias, `out p`, which handed a `ref node` slot to an `out ж<node>` (CS1503) and, had it compiled, would have written the received pointer over the caller's node. Inside a func literal the repointed parameter is its own box (see `closureRepointedPointerParams`) and the case receives into it with no re-alias; it used to emit `out p.DerefOrNull()`. (Guarded by the `PointerParamWalk` extensions `selectWalk`, `selectOk`, `selectSkip` (a `break` and a `continue` out of the clause), `hop` and `selectClosure`, values vs Go, and by the `TestSelectReceiveRepointsADerefAliasedPointer` converter test.)
+
 **Reassigning the RECEIVER is itself a direct-ж trigger.** Go's pointer receiver is an ordinary local, so a method may repoint it to walk a structure — `func (s *fakeStmt) QueryContext(…) { for { …; if s.next == nil { break }; s = s.next } }` (database/sql's `fakedb_test.go`) — and the rebind is local to the callee. The emission is the receiver twin of the parameter case directly above (`Ꮡs = s.next; s = ref Ꮡs.DerefOrNull();`), and `visitAssignStmt`'s arm for it has existed as long as the parameter's — but it is reachable only through the box `Ꮡs`, which exists only when the method is emitted **direct-ж**. So the repoint is itself a trigger: a method whose receiver is repointed but which returns nothing, compares nothing to nil and takes no field address matches none of the other predicates, and without this one would keep the boxless `this ref T s` and assign a `ж<T>` into a `ref T` (CS0029). `bodyReassignsReceiver` is that trigger, matching by **object identity** so an inner `:=` that shadows the receiver's name — a different variable — does not promote the method. The trigger is invisible on the production corpus by construction: every stdlib method that repoints its receiver is *also* carried by a neighbouring predicate (`container/ring`'s `Move` and `go/types`' `LookupParent` return it; `math/big`'s `fmtX`, `net/http`'s `addBytes` and `time`'s two `(*Location)` lookups likewise already emit `this ж<T> Ꮡx`), which is why the gap first surfaced in a test file — and why adding the trigger moves no production emission. (Guarded by the `PointerReceiverRepoint` behavioral test — three methods that repoint the receiver to walk a list, one summing, one advancing a bounded number of steps and reading a field afterward, one *writing* through the receiver at every step so a stale alias would scale the head repeatedly; all deliberately free of every other trigger, with the caller's head pointer proven unmoved by the callee's rebind, output-compared vs Go.)
 
 **A box accessor's qualifier names the class that DECLARES the type, which under `-tests` can be the bridge.** The accessor `Type.Ꮡfield` in `receiver.of(Type.Ꮡfield)` package-qualifies whenever a bare name could be shadowed (see [Field address of a collision-renamed heap-boxed local](#field-address-of-a-collision-renamed-heap-boxed-local-uses-the-raw-box-name)). For a type an internal `_test.go` declares, the production `<pkg>_package` class is the wrong qualifier — the white-box emission unit is the bridge (`<pkg>_internal_test_package`), so the reference resolves to nothing (CS0117). `database/sql`'s `fakedb_test.go` is the corpus instance and it is forced into the qualifying path: `type table struct { mu sync.Mutex; … }` sits beside `func (db *fakeDB) table(string) (*table, bool)`, so the *type* is Δ-renamed, and Δ-renamed always qualifies — every one of the six `t.mu.Lock()`/`Unlock()` sites would emit `sql_package.Δtable.Ꮡmu`. The qualifier resolves through `packageScopeClassName`, the same helper that already draws the production/bridge line for package-level *value* references, so both halves stay addressable from the one bridge file. Production conversions are unaffected by construction — outside `-tests` there is no class override and the helper returns the production class. (Guarded by the `TestTestVariantBoxAccessorNamesBridgeDeclaringClass` converter test, which asserts both directions: the bridge class appears and the production class does not.)
@@ -939,7 +941,7 @@ So the run-time form answers through **`GoReflect.TryGoSizeOf`** — the same Go
 reflection bridge already stamps into a descriptor's `Size_`, and the same one `reflect.Type.Size()`
 reads:
 
-<!-- source: src/core/unsafe/unsafe.cs:2025-2033 -->
+<!-- source: src/core/unsafe/unsafe.cs:2030-2038 -->
 ```csharp
 public static uintptr Sizeof<T>(T x) {
     // TryGoSizeOf answers derivability separately from the size, which matters here: the old
@@ -1193,10 +1195,10 @@ internal static stringptr fromParam(ж<cell> c) { return new stringptr(@unsafe.P
 …
 internal static stringptr self(this ж<cell> Ꮡc) { return new stringptr(@unsafe.Pointer.FromPinnedBox(Ꮡc)); }
 ```
-The mint must retain: the `stringptr` is often the only reference to what it points at, and a pointer minted from the bare address loses its referent to the collector. Under an enclosing `uintptr(…)` only the address is read, so `uintptr(stringptr(c))` builds no wrapper, as `uintptr(unsafe.Pointer(c))` builds no `Pointer`. An operand that is already an `unsafe.Pointer` or a `uintptr` keeps the conversion it had. The emission spells `@unsafe.Pointer`, and Go allows the conversion to ANOTHER package's such type from a file that does not import `unsafe` (`spl.Ptr(&n)`), so the conversion records the file's use of `unsafe` and the file gets `using @unsafe = unsafe_package;`, exactly as for a short-form type it names without importing the package.
-<!-- golang.org/x/tools' internal/event/label stores a string's data pointer this way; the x/text census found it as CS1503 at `new stringptr(box)`. Red-first: the base converter's emission of the row fails 7 x CS1503; the cut's emission with the retaining mint swapped for `new @unsafe.Pointer(box)` loses 62-63 of 64 cells after a GC, 3 runs of 3. The imported arm, red-first: the converter at 3cf74ab3f7 emits imported.cs with no `using @unsafe` and the build fails 3 x CS0103 (`unsafe`). Before the fix only a file that ALSO passed such a value as some call's sole argument got the `using`, by coincidence, because that call renders its argument's underlying type; the arm's calls take two arguments so nothing else supplies it. -->
+The mint must retain: the `stringptr` is often the only reference to what it points at, and a pointer minted from the bare address loses its referent to the collector. Under an enclosing `uintptr(…)` only the address is read, so `uintptr(stringptr(c))` builds no wrapper, as `uintptr(unsafe.Pointer(c))` builds no `Pointer`. An operand that is already an `unsafe.Pointer` or a `uintptr` keeps the conversion it had, while a POINTER operand takes the mint whatever it points at: a pointer to a pointer (`impl.Pointer(&x.p)` with `p *T`, protobuf's opaque-API getters), to an `unsafe.Pointer`, to a `uintptr` or to the type itself. Each of those pointees converts to the type too, so the conversion arm once claimed them and cast the box (CS0030; `NamedUnsafePointerConversion`'s `ptrfield.go`). A DEFINED pointer type is a pointer operand too (`type intptr *int`, `stringptr(intptr(&n))`): its wrapper converts to its box implicitly, and C# infers no type argument through a user-defined conversion, so the mint names the element type, `new stringptr(@unsafe.Pointer.FromPinnedBox<nint>(new intptr(Ꮡn)))`. The conversion arm cast that wrapper as well (CS0030; `namedptr.go`). The same operand converting to `unsafe.Pointer` itself, or to an alias of it, takes the same mint, `@unsafe.Pointer.FromPinnedBox<cell>(p)`: the conversion arm cast the wrapper through its number, `(@unsafe.Pointer)(uintptr)(p)`, which compiles and keeps no box. The emission spells `@unsafe.Pointer`, and Go allows the conversion to ANOTHER package's such type from a file that does not import `unsafe` (`spl.Ptr(&n)`), so the conversion records the file's use of `unsafe` and the file gets `using @unsafe = unsafe_package;`, exactly as for a short-form type it names without importing the package.
+<!-- golang.org/x/tools' internal/event/label stores a string's data pointer this way; the x/text census found it as CS1503 at `new stringptr(box)`. Red-first: the base converter's emission of the row fails 7 x CS1503; the cut's emission with the retaining mint swapped for `new @unsafe.Pointer(box)` loses 62-63 of 64 cells after a GC, 3 runs of 3. The defined-pointer-type arm, red-first: the converter at 067fb4c649 emits `(stringptr)new intptr(Ꮡn)` and the build fails 6 x CS0030, one per conversion in `namedptr.go`; reading a `*intptr` target back as `**int` panics at master through `unsafe.Pointer(&ip)` as well, a separate defect, so the arm reads it back as `*intptr`. The imported arm, red-first: the converter at 3cf74ab3f7 emits imported.cs with no `using @unsafe` and the build fails 3 x CS0103 (`unsafe`). The unsafe.Pointer-target arm, red-first: at b70fe57d49 `unsafe.Pointer(p)`, `ptr(p)` and `stringptr(unsafe.Pointer(p))` over a `cellptr` emit `(@unsafe.Pointer)(uintptr)(p)`, and in Release 16 of 16 only-reference cells per spelling are finalized after churn, 3 runs of 3, with garbage read back; the cut reads 0 of 16 for each, as Go does. With `FromPinnedBox` planted to keep no box, all four spellings read 16 of 16 finalized, 6 runs of 6, so the arm catches the mint as well as the route. The cut moves `DefinedNamedPointer`'s five `unsafe.Pointer(np)` sites onto the mint, and the std census found two more (net, lookup_windows.go). Before the fix only a file that ALSO passed such a value as some call's sole argument got the `using`, by coincidence, because that call renders its argument's underlying type; the arm's calls take two arguments so nothing else supplies it. -->
 
-Guarded by: `NamedUnsafePointerConversion` (a string's data pointer, a parameter, a receiver, a local and a fresh allocation; 64 pointers that are the only reference to their cells, read back after allocation churn and `runtime.GC()`; `unsafe.Pointer`, alias and defined-from-`unsafe.Pointer` controls; in `imported.go`, a file without an `unsafe` import converting to the `spllib` sub-library's such type as a call argument, as a `return`, and as a pointer the library retains), output-compared vs `go run`.
+Guarded by: `NamedUnsafePointerConversion` (a string's data pointer, a parameter, a receiver, a local and a fresh allocation; 64 pointers that are the only reference to their cells, read back after allocation churn and `runtime.GC()`; `unsafe.Pointer`, alias and defined-from-`unsafe.Pointer` controls; in `imported.go`, a file without an `unsafe` import converting to the `spllib` sub-library's such type as a call argument, as a `return`, and as a pointer the library retains; in `namedptr.go`, defined pointer types to an `int`, to such a pointer and to a struct, a write through the pointer, a nil one and the address it carries, and 16 only-reference cells per spelling, through the defined type over unsafe.Pointer, unsafe.Pointer, its alias and both, counted by finalizer; in `imported.go`, another package's defined pointer types over an unexported element and over a type from a package the file does not import), output-compared vs `go run`.
 
 ## Pointer-derived funnel arguments and bridged `unsafe.Pointer` arguments keep their box alive across the call — the statement-scoped `GC.KeepAlive` drain
 
@@ -1847,7 +1849,7 @@ internal static uintptr ccgoFP(any fʗp) {
 ```
 <!-- source: src/tests/Behavioral/FuncWordShapes/main.cs:44-46 -->
 ```csharp
-internal static nint callR1(uintptr x, nint a, nint b) {
+internal static partial nint callR1(uintptr x, nint a, nint b) {
     return GoFuncCookie.Func<Func<nint, nint, nint>>(x)(a, b);
 }
 ```
@@ -4584,6 +4586,96 @@ converter's `TestNativeFieldArrayViewEmitsTheDoorAndElementRef`,
 `TestNativeFieldArrayViewWholeArrayGoesThroughTheHelpers` and
 `TestNativeFieldArrayViewTakesAChainOfFieldSelections`.
 
+## A pointer parameter that a view reaches reads its elements through the pointer
+
+A view such as `(*[25]uint64)(unsafe.Pointer(&d.a))` has no array value of its own: its elements are the memory
+it names. When a package passes one to a `*[N]E` parameter of its own functions, directly or through a variable
+that holds it, the converter keeps the parameter a pointer and reads it in place, wherever the caller's pointer
+came from. The shape is `golang.org/x/crypto/sha3`'s, a pointer that is either a fresh array or a view:
+
+<!-- source: src/tests/Behavioral/ArrayViewParameter/main.go:17-28 -->
+```go
+// mix reads and writes every element.
+func mix(a *[25]uint64) {
+	for i := range a {
+		a[i] = a[i]*31 + uint64(i)
+	}
+}
+
+// twice passes the pointer on.
+func twice(a *[25]uint64) {
+	mix(a)
+	mix(a)
+}
+```
+<!-- source: src/tests/Behavioral/ArrayViewParameter/main.go:196-205 -->
+```go
+func (d *state) permute() {
+	var a *[25]uint64
+	if uintptr(unsafe.Pointer(&d.a))%8 != 0 {
+		a = new([25]uint64)
+	} else {
+		a = (*[25]uint64)(unsafe.Pointer(&d.a))
+	}
+	twice(a)
+	d.n++
+}
+```
+<!-- source: src/tests/Behavioral/ArrayViewParameter/main.cs.target:14-23 -->
+```csharp
+internal static void mix(/*[25]*/ ж<array<uint64>> a) {
+    foreach (var i in range(25)) {
+        a.ElementRef(i) = a.ElementRef(i) * 31 + (uint64)i;
+    }
+}
+
+internal static void twice(/*[25]*/ ж<array<uint64>> a) {
+    mix(a);
+    mix(a);
+}
+```
+<!-- source: src/tests/Behavioral/ArrayViewParameter/main.cs.target:186-197 -->
+```csharp
+internal static void permute(this ж<state> Ꮡd) {
+    ref var d = ref Ꮡd.DerefOrNull();
+
+    ж<array<uint64>> a = ж<array<uint64>>.NilBoxOfDims(25L);
+    if ((uintptr)Ꮡd.Ꮡa % 8 != 0) {
+        a = Ꮡ(new array<uint64>(25));
+    } else {
+        a = @unsafe.ArrayPointer<uint64>.Of(Ꮡd.Ꮡa, 25);
+    }
+    twice(a);
+    d.n++;
+}
+```
+
+The parameter is the pointer, `ж<array<uint64>>`, with no value alias, and the call passes it as it is. Every
+form reads through it: an index is `a.ElementRef(i)`; `*a` read for its value is
+`@unsafe.ArrayPointer<E>.Load(a)` and `*a = v` is `@unsafe.ArrayPointer<E>.Store(a, v)`; a range over the
+pointer reads each element when its round comes, `foreach (var (i, x) in @unsafe.ArrayPointer<E>.Elements(a, N))`,
+and a range over `*a` copies once, `range(@unsafe.ArrayPointer<E>.Load(a))`, as Go's does; a slice is
+`a.slice(lo, hi)` and an element's address `a.at<E>(i)`. Each answers an ordinary array as well, so a function
+that is also called with `&m` reads `m` the same way. A function no view reaches keeps the usual form, a
+`ref array<E>` parameter or a value alias.
+
+**Why.** A pointer parameter normally opens with `ref var a = ref Ꮡa.DerefOrNull();`, or is lowered to
+`ref array<E>` at every call, and both read the pointer's array value once. A view has none to read, so that read
+panics by name. Reading through the pointer works for every kind of pointer the parameter can hold.
+
+**Limits.** The calls followed are the package's own direct calls of its functions and methods. A view passed
+from another package, through a function value, a method value or an interface, or stored in a struct field
+first, reaches a parameter that opens with the value alias, which panics by name. Over a struct that holds a
+reference, a slice of the view and an element's address panic by name, as for the view itself. See
+[the Known issues entry](../KnownIssues.md#an-array-view-passed-to-a-parameter-is-read-in-place-only-within-its-own-package).
+<!-- 2026-12-16, P6 sha3 seat (claude/p6-sha3-native-array off master 2fee9c02ae), COORD ruling 20261216T082307Z.
+     Design: docs/phase4/DESIGN-array-pointer-doors.md section 24. Before it the callee read `.Value` through a
+     ref-lowered call or an entry alias, and golang.org/x/crypto/sha3's five legacy Keccak tests panicked in C#. -->
+
+Guarded by: the behavioral program `ArrayViewParameter` (a view of a plain struct and of a struct that holds a
+reference, through every form above, against Go, with an ordinary array through the same functions), and the
+converter's `TestArrayViewParameterReadsThroughItsBox`.
+
 ## A same-type array view of a struct field
 
 `(*[N]T)(unsafe.Pointer(&p.f))` where `f` is itself a `T` reads `f` and the fields after it as the array's
@@ -4937,28 +5029,30 @@ A pointer to an array is itself the box the chain roots on:
     var p = pr.at<row>(1).at(row.Ꮡcells, 2);
 ```
 
-A pointer-method VALUE reached through an element's embedded pointer binds that pointer, so the element's copy box
-serves as its receiver when the array has no box:
+A pointer-method VALUE reached through an element's embedded pointer binds that pointer, read at the binding, as Go
+evaluates it there; no box of the element is needed:
 
 <!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.go:230 -->
 ```go
 	f := r[0].Bump
 ```
-<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:266 -->
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:266-267 -->
 ```csharp
-    var f = Ꮡ(r[0]).Bump;
+    var recvʗ1 = r[0].Ep;
+    var f = recvʗ1.Bump;
 ```
 
-The same holds for a value field of the element, any number of fields down: the copy of the field holds the same
-pointer.
+The same holds for a value field of the element, any number of fields down: the field's embedded pointer is the
+receiver.
 
 <!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.go:276 -->
 ```go
 	f := r[0].in.Bump
 ```
-<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:324 -->
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:326-327 -->
 ```csharp
-    var f = Ꮡ(r[0].@in).Bump;
+    var recvʗ1 = r[0].@in.Ep;
+    var f = recvʗ1.Bump;
 ```
 
 A deferred promoted method keeps the element box whatever the index holds, a shift or a string key with a bracket in
@@ -4968,7 +5062,7 @@ it included:
 ```go
 		defer pss[i>>1][0].mids[1].inc()
 ```
-<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:281 -->
+<!-- source: src/tests/Behavioral/SliceElementArrayAddress/main.cs.target:283 -->
 ```csharp
             defer(Ꮡ(pssʗ2[(i >> 1)], 0).at(pouter.Ꮡmids, 1).of(pmid.Ꮡcounter).inc, ref ᒐ);
 ```

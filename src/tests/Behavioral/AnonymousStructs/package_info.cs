@@ -71,7 +71,7 @@ public static partial class main_package
     internal partial struct cycleMemo_memo {}
     internal partial struct main_type {}
     internal partial struct processAnonymousStruct_data {}
-    internal partial struct settingsᴛ1 {}
+    [GoBoxViews] internal partial struct settingsᴛ1 {}
     public partial struct Person {}
     // </TypeAccessibility>
 

@@ -71,9 +71,9 @@ public static partial class lib_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoValueClone("list")] internal partial struct lister<T, L, TΔnamed, LΔObject> {}
+    [GoTypeArgs("T", "L")] [GoValueClone("list")] internal partial struct lister<T, L, TΔnamed, LΔObject> {}
     public partial interface named {}
-    [GoValueClone("lister")] public partial struct Client<T, L, TΔnamed, LΔObject> {}
+    [GoTypeArgs("T", "L")] [GoValueClone("lister")] public partial struct Client<T, L, TΔnamed, LΔObject> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

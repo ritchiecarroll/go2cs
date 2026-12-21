@@ -50,6 +50,22 @@ internal static class GoMethodHosts
     private static readonly ConditionalWeakTable<INamespaceSymbol, Hosts> s_hosts = new();
 
     /// <summary>
+    /// Whether <paramref name="method"/> carries golib's <c>[GoPromoted]</c> mark: a promoted method's forwarder, or a
+    /// defined type's Go method set entry.
+    /// </summary>
+    public static bool IsPromotedMark(IMethodSymbol method) =>
+        method.GetAttributes().Any(attribute => attribute.AttributeClass is { Name: "GoPromotedAttribute", ContainingNamespace.Name: "go" });
+
+    /// <summary>
+    /// Whether <paramref name="method"/> is an unmarked method of a promoted-method class: the box shim the TypeGenerator
+    /// writes beside each forwarder. It is a promotion, at the depth its marked twin says, and never a method its
+    /// receiver declares.
+    /// </summary>
+    public static bool IsPromotedHostShim(IMethodSymbol method) =>
+        !IsPromotedMark(method) && method.ContainingType is INamedTypeSymbol host &&
+        host.GetAttributes().Any(attribute => attribute.AttributeClass?.Name == PromotedHostAttributeName);
+
+    /// <summary>
     /// Gets the methods <paramref name="type"/> declares: those of <paramref name="packageClass"/> followed by
     /// those of each of the type's method holders.
     /// </summary>

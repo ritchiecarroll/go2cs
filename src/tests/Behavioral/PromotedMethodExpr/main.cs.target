@@ -38,7 +38,7 @@ partial struct box<T> {
 
 internal static uintptr pc(any f) { return reflect.ValueOf(f).Pointer(); }
 
-internal static uintptr tablePC(reflect.Type t, @string name) {
+internal static partial uintptr tablePC(reflect.Type t, @string name) {
     var (m, _) = t.MethodByName(name);
     return m.Func.Pointer();
 }

@@ -23,10 +23,17 @@ public static class GeneratorExecutionContextExtensions
         // (crypto/elliptic's `P256PointжnistPoint` self-referential-constraint proxy), slicing the
         // name into garbage so the struct declaration it names can never resolve (a struct embedding
         // a generic instantiation over such a proxy then promotes nothing — CS1061/CS1929/CS1501).
-        int startIndex = typeName.IndexOf($"{PointerPrefix}<", StringComparison.Ordinal);
+        // And only at the HEAD of the name (bare, `go.` or `global::go.` qualified): a `ж<` inside a type
+        // argument list is the argument's box, not the name's, and unwrapping there sliced
+        // `lib_package.Indexer<ж<Pod>>` to `Pod>`, so a struct embedding an instantiation at a pointer
+        // type promoted nothing (client-go's `struct{ listers.ResourceIndexer[*v1.Pod] }`).
+        string head = typeName.StartsWith("global::", StringComparison.Ordinal) ? typeName["global::".Length..] : typeName;
 
-        if (startIndex > -1 && typeName.EndsWith(">"))
-            typeName = typeName[(startIndex + 2)..^1];
+        if (head.StartsWith("go.", StringComparison.Ordinal))
+            head = head["go.".Length..];
+
+        if (head.StartsWith($"{PointerPrefix}<", StringComparison.Ordinal) && head.EndsWith(">"))
+            typeName = head[(PointerPrefix.Length + 1)..^1];
 
         return typeName;
     }
@@ -59,7 +66,14 @@ public static class GeneratorExecutionContextExtensions
         // request to its base name + arity so a same-named, same-arity generic declaration resolves.
         // Needed to promote a struct that embeds a generic instantiation — crypto/elliptic's
         // p256Curve embeds nistCurve<P256PointжnistPoint>, which must resolve to nistCurve<Point>.
+        // A FULLY qualified request (`go.….impl_package.Box<int>`, a symbol's display string) also names
+        // the declaration's package, and a same-named, same-arity generic struct of ANOTHER package is
+        // not it: main's own `Box[T]` is not impl's `Box[T]`, which a foreign record names and whose
+        // declaration this compilation does not hold. A request spelled the way a converted file
+        // spells it (unqualified, or through an import alias) keeps the name + arity match. A verbatim name
+        // (`@event<int>`) is compared without its `@`, as the symbol's Name carries none.
         string? genericBaseName = null;
+        string? genericQualifier = null;
         int genericArity = 0;
         int ltIndex = structTypeName.IndexOf('<');
 
@@ -67,8 +81,11 @@ public static class GeneratorExecutionContextExtensions
         {
             string baseName = structTypeName[..ltIndex];
             int lastDot = baseName.LastIndexOf('.');
-            genericBaseName = lastDot >= 0 ? baseName[(lastDot + 1)..] : baseName;
+            genericBaseName = (lastDot >= 0 ? baseName[(lastDot + 1)..] : baseName).TrimStart('@');
             genericArity = CountTopLevelTypeArguments(structTypeName);
+
+            if (lastDot > 0 && NormalizeQualifier(baseName[..lastDot]) is var qualifier && (qualifier == "go" || qualifier.StartsWith("go.", StringComparison.Ordinal)))
+                genericQualifier = qualifier;
         }
 
         StructDeclarationSyntax[] matches = compilation.SyntaxTrees
@@ -103,7 +120,8 @@ public static class GeneratorExecutionContextExtensions
                 return genericBaseName is not null &&
                        symbol is INamedTypeSymbol { Arity: > 0 } namedSymbol &&
                        namedSymbol.Arity == genericArity &&
-                       namedSymbol.Name == genericBaseName;
+                       namedSymbol.Name == genericBaseName &&
+                       (genericQualifier is null || namedSymbol.ContainingSymbol is { } container && NormalizeQualifier(container.ToDisplayString()) == genericQualifier);
             })
             .ToArray();
 
@@ -115,6 +133,16 @@ public static class GeneratorExecutionContextExtensions
         // roughly half the corpus. The fallback keeps the previous first-match behavior for a
         // declaration with no [GoType] attribute at all.
         return matches.FirstOrDefault(structDecl => structDecl.IsGoTypeDefinition()) ?? matches.FirstOrDefault();
+    }
+
+    // A qualifier compared without `global::` and without verbatim `@`s, so `global::go.@internal.x_package`
+    // and `go.internal.x_package` are one.
+    private static string NormalizeQualifier(string qualifier)
+    {
+        if (qualifier.StartsWith("global::", StringComparison.Ordinal))
+            qualifier = qualifier["global::".Length..];
+
+        return qualifier.Replace("@", "");
     }
 
     /// <summary>

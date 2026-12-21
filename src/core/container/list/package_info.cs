@@ -81,7 +81,7 @@ public static partial class list_package
 
     // <TypeAccessibility>
     public partial struct Element {}
-    public partial struct List {}
+    [GoBoxViews] public partial struct List {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

@@ -25,7 +25,7 @@ internal static error Invoke(this point p) {
     return default;
 }
 
-public static void AppendInvoke(ж<error> Ꮡinto, Invoker invoker) {
+public static partial void AppendInvoke(ж<error> Ꮡinto, Invoker invoker) {
     ref var into = ref Ꮡinto.DerefOrNull();
 
     var err = invoker.Invoke(); if (err != nil) {
@@ -84,7 +84,7 @@ internal static void invokeAndDone(ж<Δsync.WaitGroup> wg, Invoker invoker) { G
     invoker.Invoke();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void invokeNow(Invoker invoker) { invoker.Invoke(); }
+internal static partial void invokeNow(Invoker invoker) { invoker.Invoke(); }
 
 partial struct count /*num:nint*/;
 

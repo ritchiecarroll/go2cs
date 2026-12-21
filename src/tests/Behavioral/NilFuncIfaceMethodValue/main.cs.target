@@ -7,14 +7,14 @@ partial class main_package {
 
 public delegate @string Greeter();
 
-public static @string Greet(this Greeter g) {
+public static partial @string Greet(this Greeter g) {
     if (g == nil) {
         return "nil greeter";
     }
     return g();
 }
 
-public static @string Shout(this Greeter g) { return g() + "!"u8; }
+public static partial @string Shout(this Greeter g) { return g() + "!"u8; }
 
 partial interface Greetable {
     @string Greet();

@@ -6,7 +6,7 @@ partial class main_package {
 
 public delegate nint Mapper(nint _);
 
-public static nint Apply(this Mapper m, nint x) { return m(x); }
+public static partial nint Apply(this Mapper m, nint x) { return m(x); }
 
 public delegate nint BinderOp(ж<binder> _Δp0, nint _Δp1);
 
@@ -25,7 +25,7 @@ internal static nint @double(nint x) { return x * 2; }
 
 internal static Mapper wrap(Func<nint, nint> f) { return f is {} fnᴛ1 ? new Mapper(fnᴛ1) : null; }
 
-internal static nint apply(Mapper m, nint x) {
+internal static partial nint apply(Mapper m, nint x) {
     if (m == nil) {
         return -1;
     }

@@ -48,9 +48,9 @@ partial struct c {
 
 internal static @string Convert(this c _) { return "converted"; }
 
-internal static @string use(Both b) { return b.Write() + " / "u8 + b.Convert(); }
+internal static partial @string use(Both b) { return b.Write() + " / "u8 + b.Convert(); }
 
-internal static void main() {
+internal static partial void main() {
     Both b = new writeWrapper(Writer: new w("value"));
     fmt.Println("value:", use(b));
 

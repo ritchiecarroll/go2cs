@@ -610,6 +610,13 @@ func (v *Visitor) getConstraintsFromType(typ types.Type) []types.Type {
 			constraints = append(constraints, v.getConstraintsFromType(term.Type())...)
 		}
 
+	case *types.Alias:
+		// An alias stands for the type it names (`type NumAlias = Number` embedded in a constraint, a union term
+		// `NumAlias | ~string`, an alias of an instantiated method-set interface `type IntGetter = Getter[int]`), so
+		// its terms are that type's. Taken as one term of its own it held no operators, which emptied a nested
+		// alias's arithmetic (CS0019) and sent a method-set alias to the composite arm's `new()` (CS1929, CS0310).
+		constraints = append(constraints, v.getConstraintsFromType(types.Unalias(t))...)
+
 	case *types.Pointer, *types.Array, *types.Chan, *types.Struct:
 		// These composite types are valid constraints, add them directly
 		constraints = append(constraints, t)
@@ -1439,7 +1446,7 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 			if pointer, ok := pointerMethodCore(typeParam); ok {
 				erasedParams[i] = true
 				constraintNames = append(constraintNames, fmt.Sprintf("%s%s    /* where %s : %s (erased: %s renders as %s) */",
-					v.newline, v.indent(v.indentLevel), typeParamNames[i], v.getAliasQualifiedTypeName(typeParam.Constraint(), false), typeParamNames[i], v.pointerMethodCoreBox(pointer)))
+					v.newline, v.indent(v.indentLevel), typeParamNames[i], v.erasedConstraintName(typeParam, genericOwner(named, signature, typeParams), i), typeParamNames[i], v.pointerMethodCoreBox(pointer)))
 			}
 
 			continue
@@ -1466,7 +1473,9 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 			v.showWarning("@getGenericDefinition - approximate/union/method-carrying pointer constraint `%s` on `%s` is not erased; emission may not compile", typeParam.Constraint().String(), srcType.String())
 		}
 
-		constraint := typeParam.Constraint()
+		// A constraint named through an alias, or through a defined type over an interface, is decided and spelled by
+		// the interface it names when C# has no name for it (constraintDeclaredTarget).
+		constraint := constraintDeclaredTarget(typeParam.Constraint())
 		var constraintName string
 
 		// Check if the constraint type is an anonymous interface. One carrying methods was LIFTED to a
@@ -1482,7 +1491,12 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 			constraintName = v.getAliasQualifiedTypeName(constraint, false)
 		}
 
-		if len(constraintName) == 0 || constraintName == "any" || constraintName == "interface{}" {
+		if len(constraintName) == 0 || constraintName == "any" || constraintName == "interface{}" || embeddedAddsNoTerm(constraint, 0) {
+			// A constraint that narrows by no term, `comparable` or `any` reached through a named interface
+			// (`type Cmp interface{ comparable }`), an inline one or an alias, takes the answer the bare `comparable`
+			// arm below takes: no clause. `where T : Cmp, new()` admitted no Go type (CS0315), and the inline form
+			// was emitted as Go text.
+			//
 			// An unconstrained (`any`) type parameter gets NO C# constraint. Previously `new()` was
 			// added (so `@new<T>`/`make` could construct it, and to force `@string` over `System.String`
 			// for generic string args). But `new()` rejects a delegate/func type argument — Go's
@@ -1498,6 +1512,10 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 				iface = typ
 			case *types.Named:
 				iface = typ.Underlying().(*types.Interface)
+			case *types.Alias:
+				// An alias of a method-set interface keeps its name, which its `global using` declares; the arms
+				// below decide by the interface it names. Read past it, they warned and spelled the bare name.
+				iface, _ = types.Unalias(typ).Underlying().(*types.Interface)
 			case *types.Signature:
 				iface = typ.Recv().Type().Underlying().(*types.Interface)
 			default:
@@ -1990,7 +2008,11 @@ func (v *Visitor) liftedConstraintName(iface *types.Interface, owner *types.Name
 	if !ok {
 		if name = lookupDynamicTypeName(iface.String()); name == "" {
 			if name = lookupProductionDynamicTypeName(iface.String()); name == "" {
-				name = dynamicTypeMarker(iface.String())
+				// A constraint written through another package's alias of an interface literal (`type NumStr =
+				// interface{ ~int; String() string }`) names the lift that package published for it.
+				if name = v.importedDynamicInterfaceName(iface); name == "" {
+					name = dynamicTypeMarker(iface.String())
+				}
 			}
 		}
 	}
@@ -2000,6 +2022,18 @@ func (v *Visitor) liftedConstraintName(iface *types.Interface, owner *types.Name
 	}
 
 	return name + liftedTypeParamList(capturedTypeParamNames(captured))
+}
+
+// erasedConstraintName spells an erased pointer-method parameter's constraint for its breadcrumb comment the way the
+// declaration's own where clause spells it: an inline constraint carrying methods by its lift. A method of a generic
+// type reaches the constraint as its receiver's own copy, whose Go text no lift is registered under, so spelling it
+// as Go left the raw interface in the comment and stopped the conversion as an unresolved dynamic type.
+func (v *Visitor) erasedConstraintName(typeParam *types.TypeParam, owner *types.Named, index int) string {
+	if iface, ok := typeParam.Constraint().(*types.Interface); ok && iface.NumMethods() > 0 {
+		return v.liftedConstraintName(iface, owner, index)
+	}
+
+	return v.getAliasQualifiedTypeName(typeParam.Constraint(), false)
 }
 
 // genericOwner is the generic TYPE whose parameter list typeParams is: the named type itself, or a
@@ -3496,6 +3530,35 @@ func interfacePointerTermsOnly(iface *types.Interface, allowTilde bool, depth in
 	}
 
 	return terms
+}
+
+// isConstraintOnlyInterface reports whether t, seen through any alias, is an interface only a constraint can name: the
+// predeclared `comparable`, or an interface with a type set beyond its methods (a type term, or an embedded
+// comparable). Go allows no value of such a type, and C# declares it generic in the implementing type (`Number<ΔT>`)
+// or not at all, so no `global using` can name it: `global using CmpAlias = go.comparable;` was CS0305.
+func isConstraintOnlyInterface(t types.Type) bool {
+	if isPredeclaredComparable(t) {
+		return true
+	}
+
+	iface, ok := types.Unalias(t).Underlying().(*types.Interface)
+
+	return ok && !iface.IsMethodSet()
+}
+
+// constraintDeclaredTarget answers the interface a constraint names when it names it through a declaration C# does
+// not carry: an alias (`type CmpAlias = comparable`, `type NumAlias = Number`) or a defined type over an interface
+// (`type Cmp2 Cmp`) whose target is constraint-only (isConstraintOnlyInterface). Such a declaration emits no
+// `global using` (visitTypeSpec), so the constraint is decided and spelled by its target. Any other constraint is
+// answered as it is.
+func constraintDeclaredTarget(constraint types.Type) types.Type {
+	target := types.Unalias(interfaceAliasTarget(constraint))
+
+	if target != constraint && isConstraintOnlyInterface(target) {
+		return target
+	}
+
+	return constraint
 }
 
 // embeddedAddsNoTerm reports whether an element embedded in a constraint narrows its type set by no term: the

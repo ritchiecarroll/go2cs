@@ -23,7 +23,7 @@ internal static void showAll(params ꓸꓸꓸShower showsʗp) {
     }
 }
 
-internal static void main() {
+internal static partial void main() {
     showAll(new a_util_KindᴠShower(((autil.Kind)1)), new b_util_KindᴠShower(((butil.Kind)2)));
 
     var ac = Ꮡ(new autil.Clock(Ticks: 3));

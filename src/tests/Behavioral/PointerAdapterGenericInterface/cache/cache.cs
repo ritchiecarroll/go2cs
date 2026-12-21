@@ -26,7 +26,7 @@ partial struct Item<T, TΔObject>
     public T Obj;
 }
 
-internal static @string Key⁔<T, TΔObject>(/*this*/ Item<T, TΔObject> i)
+internal static partial @string Key⁔<T, TΔObject>(/*this*/ Item<T, TΔObject> i)
     where TΔObject : struct, ObjectΔshape<T>
 { return "key/"u8 + TΔObject.GetName(i.Obj); }
 

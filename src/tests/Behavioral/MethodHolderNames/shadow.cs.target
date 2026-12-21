@@ -19,7 +19,7 @@ internal static nint Count⁔(/*this*/ meter m) { return Count + m.main; }
 
 internal static Func<nint> limitPlus = [GoFunc("init.func1")] () => (nint)Limit + Scale(1);
 
-internal static void shadows() {
+internal static partial void shadows() {
     var m = new meter(main: 2);
     fmt.Println("shadows", m.Limit(), m.Scale(3), m.Count());
     fmt.Println("after a method", limitPlus());

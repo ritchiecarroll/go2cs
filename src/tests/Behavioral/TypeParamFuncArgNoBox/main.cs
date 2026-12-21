@@ -30,7 +30,7 @@ partial struct gen {
 
 internal static bool isUnique(this ref gen g, @string name, bool @private) { return !g.used[name]; }
 
-internal static @string makeName(@string @base, Func<@string, bool, bool> check) {
+internal static partial @string makeName(@string @base, Func<@string, bool, bool> check) {
     if (check == nil || check(@base, false)) {
         return @base;
     }

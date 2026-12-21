@@ -453,6 +453,27 @@ func TestTheFreeFormsAreRefused(t *testing.T) {
 	}
 }
 
+// A converted file whose Go name ends in _impl carries the converter's collision marker in its own
+// name (z_impl.go -> z_Δimpl.cs, so it stays out of the hand-own *_impl.cs name space); a sample
+// read from that file is cited by that name and reproduces like any other.
+func TestAFileNameCarryingTheCollisionMarkerIsRead(t *testing.T) {
+	in := page(
+		"<!-- source: g/z_Δimpl.cs.target:11-14 -->",
+		"```csharp",
+		"[GoRecv] public static nint Read(this ref Reader r, slice<byte> p) {",
+		"    r.N += len(p);",
+		"    return r.N;",
+		"}",
+		"```",
+	)
+
+	src := files(map[string]string{"g/z_Δimpl.cs.target": golden})
+
+	if _, outcomes := regenerate("p.md", in, src, src, options{}); classes(outcomes) != "same" {
+		t.Errorf("outcomes %+v, want the sample read and the same", outcomes)
+	}
+}
+
 func TestLineMap(t *testing.T) {
 	m := diffLines(splitLines(golden), splitLines(lifted))
 

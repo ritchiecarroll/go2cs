@@ -81,7 +81,7 @@ partial struct gc<T>
     internal T v;
 }
 
-internal static void use(worker w) {
+internal static partial void use(worker w) {
     w.run();
     fmt.Println(w.name());
     w.input((nint)7);

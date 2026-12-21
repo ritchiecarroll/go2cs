@@ -106,7 +106,7 @@ public static partial class bidi_package
     public partial struct Class {}
     public partial struct Direction {}
     public partial struct Ordering {}
-    public partial struct Paragraph {}
+    [GoBoxViews] public partial struct Paragraph {}
     public partial struct Properties {}
     public partial struct Run {}
     public partial struct options {}

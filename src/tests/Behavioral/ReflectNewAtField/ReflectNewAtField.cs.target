@@ -23,7 +23,7 @@ partial struct P {
     internal ж<nint> ptr;
 }
 
-internal static reflect.Value field(reflect.Value v, nint i) {
+internal static partial reflect.Value field(reflect.Value v, nint i) {
     var f = v.Type().Field(i);
     return reflect.NewAt(f.Type, @unsafe.Add((@unsafe.Pointer)v.UnsafeAddr(), f.Offset)).Elem();
 }

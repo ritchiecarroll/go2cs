@@ -70,8 +70,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct holder {}
-    [GoLocalName("local")] internal partial struct main_local {}
+    [GoBoxViews] internal partial struct holder {}
+    [GoBoxViews] [GoLocalName("local")] internal partial struct main_local {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

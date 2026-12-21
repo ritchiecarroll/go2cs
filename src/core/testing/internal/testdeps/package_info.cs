@@ -93,7 +93,7 @@ public static partial class testdeps_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct testLog {}
+    [GoBoxViews] internal partial struct testLog {}
     public partial struct TestDeps {}
     // </TypeAccessibility>
 

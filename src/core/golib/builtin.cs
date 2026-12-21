@@ -2635,7 +2635,10 @@ public static partial class builtin
         {
             unsafe
             {
-                return new NativeBox<T>(view.NativeElementAddress(index), retainedSource: NativeSliceAnchors<T>.Of(view));
+                nuint address = view.NativeElementAddress(index);
+                object? root = NativeSliceAnchors<T>.Of(view);
+
+                return NativeSliceAnchors<T>.SourceAt(root, address) ?? new NativeBox<T>(address, retainedSource: root);
             }
         }
 
@@ -2664,7 +2667,10 @@ public static partial class builtin
         {
             unsafe
             {
-                return new NativeBox<T>(view.NativeElementAddress(index), retainedSource: NativeSliceAnchors<T>.Of(view));
+                nuint address = view.NativeElementAddress(index);
+                object? root = NativeSliceAnchors<T>.Of(view);
+
+                return NativeSliceAnchors<T>.SourceAt(root, address) ?? new NativeBox<T>(address, retainedSource: root);
             }
         }
 
@@ -2752,7 +2758,10 @@ public static partial class builtin
             {
                 // Unchecked here too: the length-checked NativeElementAddress refused SliceData over an
                 // empty native window.
-                return new NativeBox<T>(target.NativeElementAddressUnchecked(index), retainedSource: NativeSliceAnchors<T>.Of(target));
+                nuint address = target.NativeElementAddressUnchecked(index);
+                object? root = NativeSliceAnchors<T>.Of(target);
+
+                return NativeSliceAnchors<T>.SourceAt(root, address) ?? new NativeBox<T>(address, retainedSource: root);
             }
         }
 
@@ -2782,7 +2791,10 @@ public static partial class builtin
         {
             unsafe
             {
-                return new NativeBox<T>(target.NativeElementAddress(index), retainedSource: NativeSliceAnchors<T>.Of(target));
+                nuint address = target.NativeElementAddress(index);
+                object? root = NativeSliceAnchors<T>.Of(target);
+
+                return NativeSliceAnchors<T>.SourceAt(root, address) ?? new NativeBox<T>(address, retainedSource: root);
             }
         }
 

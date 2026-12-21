@@ -99,10 +99,10 @@ public static partial class nistec_package
     internal partial struct p384Table {}
     internal partial struct p521Table {}
     public partial struct P224Point {}
-    [GoValueClone("x", "y", "z")] public partial struct P256Point {}
+    [GoBoxViews] [GoValueClone("x", "y", "z")] public partial struct P256Point {}
     public partial struct P384Point {}
     public partial struct P521Point {}
-    [GoValueClone("x", "y")] public partial struct p256AffinePoint {}
+    [GoBoxViews] [GoValueClone("x", "y")] public partial struct p256AffinePoint {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

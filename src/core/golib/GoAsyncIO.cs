@@ -325,6 +325,11 @@ namespace go.golib;
         ArgumentNullException.ThrowIfNull(key);
         ArgumentNullException.ThrowIfNull(factory);
 
+        // A user-owned completion port's door may hold this OVERLAPPED too (GoOverlappedDoor): an idle
+        // door record is retired, one still in flight is refused. Free until a program uses the door.
+        if (GoOverlappedDoor.Used)
+            GoOverlappedDoor.OnSeamBind(key);
+
         while (true)
         {
             operationSlot slot = s_operationState.GetOrAdd(key, _ =>

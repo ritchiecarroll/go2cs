@@ -73,7 +73,7 @@ public static partial class lib_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct Client<T, TΔObject, TΔcheckꓸObject> {}
+    [GoTypeArgs("T")] public partial struct Client<T, TΔObject, TΔcheckꓸObject> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

@@ -43,11 +43,12 @@ func (v *Visitor) writeFuncTypeDelegate(resultsSignature, parameterSignature str
 	// it from the signature emitted a NON-generic delegate (`delegate void Seq(Func<V, bool>…)`)
 	// whose V was undefined (CS0246) while uses correctly said `Seq<V>` (CS0308).
 	typeParams, constraints := v.getGenericDefinition(identType)
+	typeParams = v.liftedDeclTypeParams(identType, typeParams)
 
 	// A func type declared inside a function body is lifted to member level, as every other local type kind is
 	// (liftLocalTypeDecl): C# declares no delegate in a method body. Its Go name rides [GoLocalName], so reflection
 	// prints `main.aFunc`, not the lifted `main.grouped_aFunc`. A package-level declaration is unchanged.
-	localName := v.localNameAttrFor(identType)
+	localName := v.localNameAttrFor(identType) + v.goTypeArgsAttr(identType)
 	name, target, finish := v.liftLocalTypeDecl(name, identType)
 
 	// The delegate's access follows its Go name at package level (getGoAccess: a Δ-led name is exported), as its

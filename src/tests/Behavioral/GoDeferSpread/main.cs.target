@@ -384,7 +384,7 @@ internal delegate void stopper(error _);
 
 internal static channel<@string> stopc = new channel<@string>(0);
 
-internal static void useStop(nint n, stopper s) {
+internal static partial void useStop(nint n, stopper s) {
     if (s != nil) {
         s(default);
     }

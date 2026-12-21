@@ -70,7 +70,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct lazyProc {}
+    [GoBoxViews] internal partial struct lazyProc {}
     internal partial struct proc {}
     // </TypeAccessibility>
 

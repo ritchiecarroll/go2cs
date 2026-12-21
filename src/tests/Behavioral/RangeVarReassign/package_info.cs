@@ -71,7 +71,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct point {}
-    internal partial struct row {}
+    [GoBoxViews] internal partial struct row {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

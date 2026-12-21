@@ -100,15 +100,15 @@ public static partial class abi_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoLocalName("u")] internal partial struct Uncommon_u {}
-    [GoLocalName("u")] internal partial struct Uncommon_uᴛ1 {}
-    [GoLocalName("u")] internal partial struct Uncommon_uᴛ2 {}
-    [GoLocalName("u")] internal partial struct Uncommon_uᴛ3 {}
-    [GoLocalName("u")] internal partial struct Uncommon_uᴛ4 {}
-    [GoLocalName("u")] internal partial struct Uncommon_uᴛ5 {}
-    [GoLocalName("u")] internal partial struct Uncommon_uᴛ6 {}
-    [GoLocalName("u")] internal partial struct Uncommon_uᴛ7 {}
-    internal partial struct structTypeUncommon {}
+    [GoBoxViews] [GoLocalName("u")] internal partial struct Uncommon_u {}
+    [GoBoxViews] [GoLocalName("u")] internal partial struct Uncommon_uᴛ1 {}
+    [GoBoxViews] [GoLocalName("u")] internal partial struct Uncommon_uᴛ2 {}
+    [GoBoxViews] [GoLocalName("u")] internal partial struct Uncommon_uᴛ3 {}
+    [GoBoxViews] [GoLocalName("u")] internal partial struct Uncommon_uᴛ4 {}
+    [GoBoxViews] [GoLocalName("u")] internal partial struct Uncommon_uᴛ5 {}
+    [GoBoxViews] [GoLocalName("u")] internal partial struct Uncommon_uᴛ6 {}
+    [GoBoxViews] [GoLocalName("u")] internal partial struct Uncommon_uᴛ7 {}
+    [GoBoxViews] internal partial struct structTypeUncommon {}
     public partial struct ArrayType {}
     public partial struct BoundsErrorCode {}
     public partial struct ChanDir {}

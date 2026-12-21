@@ -133,7 +133,7 @@ internal static void assertions() {
     fmt.Println("assert fresh:", fresh);
 }
 
-internal static void methodValues() {
+internal static partial void methodValues() {
     var a = new A(array<nint>([1, 2]));
     var recvʗ1 = a.ΔClone();
     
@@ -174,7 +174,7 @@ internal static void methodValues() {
     fmt.Println("pointer-receiver method value:", pf());
 }
 
-internal static void interfaceConversions() {
+internal static partial void interfaceConversions() {
     var a = new A(array<nint>([1, 2]));
     F f = a.ΔClone();
     a.Arr[0] = 10;

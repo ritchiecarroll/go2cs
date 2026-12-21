@@ -23,7 +23,7 @@ internal partial interface classify_type /*dyn*/ :
     bool Temporary();
 }
 
-internal static @string classify(error err) {
+internal static partial @string classify(error err) {
     var (te, ok) = err._<classify_type>(ᐧ); if (ok) {
         return fmt.Sprintf("temporary=%v msg=%v"u8, te.Temporary(), te.Error());
     }
@@ -62,7 +62,7 @@ internal partial interface describe_type /*dyn*/ :
     nint Depth();
 }
 
-internal static @string describe(any v) {
+internal static partial @string describe(any v) {
     var (d, ok) = v._<describe_type>(ᐧ); if (ok) {
         return fmt.Sprintf("%v %v %v"u8, d.String(), d.Name(), d.Depth());
     }

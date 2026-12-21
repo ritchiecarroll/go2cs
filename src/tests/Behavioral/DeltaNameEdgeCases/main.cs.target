@@ -101,7 +101,7 @@ partial struct pair<T> {
     internal T first, second;
 }
 
-internal static (pair<T>, @string) keep<T, TΔTexter>(T v)
+internal static partial (pair<T>, @string) keep<T, TΔTexter>(T v)
     where TΔTexter : struct, TexterΔshape<T>
 { return (new pair<T>(v.ΔCopy(), v.ΔCopy()), "[" + TΔTexter.Text(v) + "]"); }
 
@@ -117,7 +117,7 @@ internal partial interface bareDeltaMethod_type /*dyn*/ {
     [GoName("Δ")] @string Δ();
 }
 
-internal static void bareDeltaMethod() {
+internal static partial void bareDeltaMethod() {
     fmt.Println(new Q().Δ());
     any i = new Q();
     var (d, ok) = i._<bareDeltaMethod_type>(ᐧ);
@@ -136,7 +136,7 @@ partial struct R {
 
 public static nint UΔ(this R r) { return r.tΔ * 2; }
 
-internal static void nonLeadingDelta() {
+internal static partial void nonLeadingDelta() {
     var r = new R(tΔ: 5);
     fmt.Println(fmt.Sprintf("%+v"u8, r), r.UΔ(), reflect.TypeOf(r).Field(0).Name, reflect.TypeOf(r).Method(0).Name);
 }
@@ -153,7 +153,7 @@ partial struct label {
 
 internal static @string String(this label l) { return "label "u8 + l.s; }
 
-internal static (slice<S>, @string) strs<S>(S v)
+internal static partial (slice<S>, @string) strs<S>(S v)
     where S : fmt.Stringer
 { return (slice<S>([v.ΔCopy()]), v.String()); }
 

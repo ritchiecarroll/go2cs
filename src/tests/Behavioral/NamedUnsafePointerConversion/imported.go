@@ -24,4 +24,10 @@ func importedArm() {
 	m, k = nil, nil
 	churn()
 	fmt.Println("imported retained", spl.ReadKept(0), spl.ReadKept(1), m == nil, k == nil)
+
+	// Another package's defined pointer types as the operand: one over an unexported element, one over a type from a
+	// package this file does not import.
+	fp, fr := spl.NewP(5), spl.NewR("abc")
+	sp, sr := spl.Ptr(fp), spl.Ptr(fr)
+	fmt.Println("imported foreign", spl.GetP(spl.P(sp)), spl.LenR(spl.R(sr)))
 }

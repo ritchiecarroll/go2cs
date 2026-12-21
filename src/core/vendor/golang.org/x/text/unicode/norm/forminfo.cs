@@ -60,23 +60,23 @@ partial struct formInfo {
     form: NFC,
     composing: true,
     compatibility: false,
-    info: lookupInfoNFC,
-    nextMain: nextComposed)), Ꮡ(new formInfo(
+    info: new lookupFunc(lookupInfoNFC),
+    nextMain: new iterFunc(nextComposed))), Ꮡ(new formInfo(
     form: NFD,
     composing: false,
     compatibility: false,
-    info: lookupInfoNFC,
-    nextMain: nextDecomposed)), Ꮡ(new formInfo(
+    info: new lookupFunc(lookupInfoNFC),
+    nextMain: new iterFunc(nextDecomposed))), Ꮡ(new formInfo(
     form: NFKC,
     composing: true,
     compatibility: true,
-    info: lookupInfoNFKC,
-    nextMain: nextComposed)), Ꮡ(new formInfo(
+    info: new lookupFunc(lookupInfoNFKC),
+    nextMain: new iterFunc(nextComposed))), Ꮡ(new formInfo(
     form: NFKD,
     composing: false,
     compatibility: true,
-    info: lookupInfoNFKC,
-    nextMain: nextDecomposed))
+    info: new lookupFunc(lookupInfoNFKC),
+    nextMain: new iterFunc(nextDecomposed)))
 ]; }
 
 // We do not distinguish between boundaries for NFC, NFD, etc. to avoid

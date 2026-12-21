@@ -64,7 +64,7 @@ internal partial interface show_T /*dyn*/ {
     @string String();
 }
 
-internal static @string show<T>(T v)
+internal static partial @string show<T>(T v)
     where T : show_T
 {
     v = v.ΔCopy();
@@ -98,7 +98,7 @@ internal static slice<fmt.Stringer> many<T>(params variadic<T> vsʗp)
     return @out;
 }
 
-internal static @string assign<T>(T v)
+internal static partial @string assign<T>(T v)
     where T : namer2
 {
     v = v.ΔCopy();
@@ -107,7 +107,7 @@ internal static @string assign<T>(T v)
     return n.Name();
 }
 
-internal static @string @explicit<T>(T v)
+internal static partial @string @explicit<T>(T v)
     where T : namer2
 {
     v = v.ΔCopy();
@@ -123,9 +123,9 @@ internal static namer ret<T>(T v)
     return ((any)(v).OrTypedNilOf())?._<namer>();
 }
 
-internal static @string take(namer n) { return n.Name(); }
+internal static partial @string take(namer n) { return n.Name(); }
 
-internal static @string arg<T>(T v)
+internal static partial @string arg<T>(T v)
     where T : namer2
 {
     v = v.ΔCopy();
@@ -137,7 +137,7 @@ internal partial struct elems_holder /*dyn*/ {
     internal namer n;
 }
 
-internal static @string elems<T>(T v)
+internal static partial @string elems<T>(T v)
     where T : namer2
 {
     v = v.ΔCopy();
@@ -150,7 +150,7 @@ internal static @string elems<T>(T v)
     return s[1].Name() + m["k"].Name() + (ᐸꟷ(c)).Name() + h.n.Name();
 }
 
-internal static (namer, nint) multi<T>(T v)
+internal static partial (namer, nint) multi<T>(T v)
     where T : namer2
 {
     v = v.ΔCopy();
@@ -188,7 +188,7 @@ internal static namer toNamer<T>(T v)
     return ((namer)((any)(v).OrTypedNilOf())?._<namer>());
 }
 
-internal static void ifaceArg() {
+internal static partial void ifaceArg() {
     namer2 b = default;
     fmt.Println(ret(b) == nil, toNamer(b) == nil);
     b = new V(14);
@@ -205,7 +205,7 @@ partial interface stringer<ΔT> /*operators = Sum, Comparable, Ordered*/ {
     @string String();
 }
 
-internal static @string termAssign<T>(T t)
+internal static partial @string termAssign<T>(T t)
     where T : stringer<T>, IByteSeq<T, byte>, new()
 {
     fmt.Stringer s = ((any)(t).OrTypedNilOf())?._<fmt.Stringer>();
@@ -216,7 +216,7 @@ internal static fmt.Stringer termReturn<T>(T t)
     where T : stringer<T>, IByteSeq<T, byte>, new()
 { return ((any)(t).OrTypedNilOf())?._<fmt.Stringer>(); }
 
-internal static @string termExplicit<T>(T t)
+internal static partial @string termExplicit<T>(T t)
     where T : stringer<T>, IByteSeq<T, byte>, new()
 { return ((fmt.Stringer)((any)(t).OrTypedNilOf())?._<fmt.Stringer>()).String(); }
 
@@ -234,7 +234,7 @@ partial interface setter :
     void Set(@string _);
 }
 
-internal static fmt.Stringer reset<T>(T v)
+internal static partial fmt.Stringer reset<T>(T v)
     where T : setter
 {
     v = v.ΔCopy();

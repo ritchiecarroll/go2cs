@@ -18,7 +18,7 @@ partial struct Box {
     public nint V;
 }
 
-public static nint ApplyVar(Var f, params ꓸꓸꓸnint xsʗp) {
+public static partial nint ApplyVar(Var f, params ꓸꓸꓸnint xsʗp) {
     var xs = xsʗp;
 
     return f(xs.ꓸꓸꓸ);

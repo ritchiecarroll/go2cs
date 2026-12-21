@@ -433,7 +433,7 @@ namespace PerformanceRunner
 
             foreach (string go in Directory.GetFiles(projPath, "*.go"))
             {
-                string cs = Path.ChangeExtension(go, ".cs");
+                string cs = ConvertedFileNames.CsFileFor(go);
 
                 if (!File.Exists(cs))
                     return false;

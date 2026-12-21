@@ -61,7 +61,9 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA0WkJaQlpCUooKokJaQ+pCUkJaQlJCUoJaQmKKCpqKCppD6ooIADRyQlJCUkJSQ+pCUkPiQmJCUkJSigoKmlKKCgoKmkJaQzMimqAAIEJD+kLqigoKUgpSCgpSCgpSmwoKClKiigoKUqKiCgoKCAAgQkJSQlqiCgpSClKbIgoKUgpSqlKDoooKCqJCUkJaQmKKCgoKC6qKCAAoOooKCpqKCgqaUooKCgoKmooKCgoKmwoKCgoKmwoKCgoKmgoKUlIKClIKCgoKkgpSClJSClIKUgoKC0oKUgoKCgrKClIKCtIKCgoKCgoKC1IKCgsSCgoKigoKUgoKCgoCAkoKCgICSgICSgoKCgoLC8g==", "411-411:1;414-414:2;415-415:3")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0WkJaQlpCUooKokJaQ+pCUkJaQlJCUoJaQmKKCpqKCppD6ooIADRyQlJCUkJSQ+pCUkPiQmJCUkJSigoKmlKKCgoKmkJaQzMimqAAIEJD+kLqigoKUgpSCgpSCgpSmwoKClKiigoKUqKiCgoKCAAgQkJSQlqiCgpSClKbIgoKUgpSqlKDoooKCqJCUkJaQmKKCgoKC6qKCAAoOooKCpqKCgqaUooKCgoKmooKCgoKmwoKCgoKmwoKCgoKmgoKUlIKClIKCgoKkgpSClJSClIKUgoKC0oKUgoKCgrKClIKCtIKCgoKCgoKC1IKCgsSCgoKigoKUgoKCgoCAkoKCgICSgICSgoKCgoLC8sKC", "411-411:1;414-414:2;415-415:3")]
+[assembly: GoPositionMap("nestedindex.go", "nestedindex.cs", "AAoUoICioICAgKKggKKggKKggKKggKiigoKCgoKCppCUooKmwoKCAAgKooKmooKCgqaigoKCpoKCgoKCgoKCgoKUgoKCgoKCgoKCgg==")]
+[assembly: GoPositionMap("slicedconv.go", "slicedconv.cs", "AAYQooKCgoKCgoKCgoKCpsKCgqaigoKCgqiigoKCpqKCpqKCpqKCqsKCgoKCgoKmooKCgoKCgqbCgoKCgoKCgoKmgoKCgoKCgoKCgoKCgoKCgoKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -80,22 +82,24 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct approxCmpHolder<P> {}
-    [GoValueClone("arr")] internal partial struct arrHolder {}
-    [GoValueClone("@in")] internal partial struct arrOuter {}
-    internal partial struct cell {}
+    [GoBoxViews] [GoValueClone("arr")] internal partial struct arrHolder {}
+    [GoBoxViews] [GoValueClone("@in")] internal partial struct arrOuter {}
+    [GoBoxViews] internal partial struct cell {}
     internal partial struct cmpHolder<P> {}
     internal partial struct derefHolder<P> {}
     internal partial struct exactDerefHolder<P, T> {}
     internal partial struct exactHolder<P, T> {}
     internal partial struct holder<P> {}
-    internal partial struct inner {}
-    [GoValueClone("t")] internal partial struct pairHolder<T, P> {}
+    [GoBoxViews] internal partial struct inner {}
+    [GoBoxViews] [GoValueClone("@in")] internal partial struct nestCell {}
+    [GoBoxViews] [GoValueClone("t")] internal partial struct pairHolder<T, P> {}
     internal partial struct plainHolder {}
+    internal partial struct reachHolder<P> {}
     public partial interface Cmp {}
     public partial struct ArrPtr {}
     public partial struct DeepPtr {}
     public partial struct NodePtr {}
-    public partial struct deep {}
+    [GoBoxViews] public partial struct deep {}
     public partial struct node {}
     // </TypeAccessibility>
 

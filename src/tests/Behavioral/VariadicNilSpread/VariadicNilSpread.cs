@@ -57,7 +57,7 @@ internal static nint lists(params variadic<slice<nint>> xsʗp) {
     return len(xs);
 }
 
-internal static void main() {
+internal static partial void main() {
     fmt.Println("sum(nil...) =", sum(slice<nint>(default).ꓸꓸꓸ));
     fmt.Println("sum() =", sum());
     fmt.Println("sum([]int(nil)...) =", sum(slice<nint>(default).ꓸꓸꓸ));

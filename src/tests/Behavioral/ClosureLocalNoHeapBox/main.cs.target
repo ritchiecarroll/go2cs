@@ -16,9 +16,9 @@ internal static void add(this ref counter c, nint k) {
 
 internal static void writeThrough(ref counter p, nint k) { p.n += k; }
 
-internal static void run(Action f) { f(); }
+internal static partial void run(Action f) { f(); }
 
-internal static void n1() {
+internal static partial void n1() {
     run([GoFunc("n1.func1")] () => {
         counter c = default;
         c.add(3);
@@ -27,7 +27,7 @@ internal static void n1() {
     });
 }
 
-internal static void n2() {
+internal static partial void n2() {
     run([GoFunc("n2.func1")] () => {
         ref var c = ref heap(new counter(), out var Ꮡc);
         var p = Ꮡc;
@@ -37,7 +37,7 @@ internal static void n2() {
     });
 }
 
-internal static void n3() {
+internal static partial void n3() {
     run([GoFunc("n3.func1")] () => {
         ref var c = ref heap(new counter(), out var Ꮡc);
         [GoFunc("n3.func1.1")] void inner(nint k) {
@@ -57,7 +57,7 @@ internal static void n4() {
     fmt.Println("N4:", c.n);
 }
 
-internal static void n5() {
+internal static partial void n5() {
     run([GoFunc("n5.func1")] () => {
         ref var a = ref heap(new array<nint>(3), out var Ꮡa);
         var q = Ꮡa.at<nint>(1);
@@ -66,7 +66,7 @@ internal static void n5() {
     });
 }
 
-internal static void n6() {
+internal static partial void n6() {
     run([GoFunc("n6.func1")] () => {
         ref var c = ref heap(new counter(), out var Ꮡc);
         writeThrough(ref (Ꮡc).DerefOrNull(), 11);
@@ -74,7 +74,7 @@ internal static void n6() {
     });
 }
 
-internal static void n7() {
+internal static partial void n7() {
     run([GoFunc("n7.func1")] () => {
         counter c = default;
         c.n = 5;
@@ -84,7 +84,7 @@ internal static void n7() {
     });
 }
 
-internal static void n8() {
+internal static partial void n8() {
     run([GoFunc("n8.func1")] () => {
         ref var c = ref heap(new counter(), out var Ꮡc);
         var bump = Ꮡc.add;

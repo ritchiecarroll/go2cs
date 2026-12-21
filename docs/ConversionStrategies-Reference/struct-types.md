@@ -1,4 +1,5 @@
 # Struct Types
+<!-- {% raw %} — Jekyll/Liquid guard: this page contains Go composite-literal and template syntax ({{ … }}) that Liquid would otherwise parse; the HTML comment hides the tag on GitHub. -->
 
 [Reference index](README.md) · [Summary of this topic](../ConversionStrategies.md#struct-types)
 Go structs are converted to C# `struct` types and used on the stack to optimize memory use and reduce GC pressure; when an instance must escape the stack it is wrapped in a heap box, [`ж<T>`](https://github.com/ritchiecarroll/go2cs/blob/master/src/core/golib/%D0%B6.cs) (see [Pointers](pointers.md#pointers)). Rather than spell out the whole struct body, the converter emits a bare partial struct, and the `TypeGenerator` source generator synthesizes the members (equality, `ISupportMake`, embedding promotion, etc.):
@@ -132,10 +133,11 @@ built on its first read, see
 [Package-Level Variable Initialization Order](../ConversionStrategies.md#a-pure-data-var-is-built-on-its-first-read).)
 
 This strictly widens what lifts: anything that lifted before still lifts, under the same name. The
-walk is deliberately **first-match**, because each lifting caller can name only one anonymous type
+walk is deliberately **first-match**, because each of these lifting callers can name only one anonymous type
 per declaration — a type expression carrying two *distinct* anonymous literals (`map[struct{…}]struct{…}`)
 lifts the value's and leaves the key's. That residual used to apply to every composed shape; it is
-now confined to that one. The map-value case had its own one-off probe, which the recursion subsumes
+now confined to that one, and a defined map or a defined slice or array lifts every literal of its own
+(see [the next section](#a-defined-map-type-lifts-an-anonymous-key-or-value-as-a-defined-array-lifts-its-element)). The map-value case had its own one-off probe, which the recursion subsumes
 and which was deleted with it.
 
 Scope, measured by a whole-standard-library A/B reconvert against a converter built from the previous
@@ -224,6 +226,182 @@ fields are read at their ZERO values on purpose — *constructing* a value of an
 lifts a second, function-scoped name for the same Go type, and a container of it has no implicit
 conversion to bridge the two. That is the recorded cross-context anonymous-lift identity split, which
 applies equally to the one-level shape and is not closed here.)
+
+## A defined map type lifts an anonymous key or value, as a defined array lifts its element
+
+A defined map type whose key or value is an anonymous struct or interface lifts that component to a
+named type, named after the map with the `ᴛ` suffix, before the map itself is declared. A defined
+array already lifted its element this way; a defined map did not lift anything, so its key and value
+reached the C# declaration and every literal of the type as raw Go text, and the conversion stopped
+with an unresolved dynamic type. Both components lift, so `map[struct{…}]struct{…}` gets two names,
+and a component that reaches more than one anonymous struct or interface lifts each of them (the
+first-match walk above still governs a component reached inside a variable declaration's type
+expression).
+
+```go
+func use() int {
+	u := U{"a": {X: 1}}
+	return u["a"].X
+}
+
+type U map[string]struct{ X int }
+
+type B map[struct{ K int }]struct{ V string }
+
+type P map[string]*struct{ Z int }
+```
+
+<!-- source: src/tests/Behavioral/NamedMapAnonElement/main.cs.target:7-10 -->
+```csharp
+internal static nint use() {
+    var u = new U(new map<@string, Uᴛ1>{["a"] = new(X: 1)});
+    return u["a"].X;
+}
+```
+
+<!-- source: src/tests/Behavioral/NamedMapAnonElement/main.cs.target:23-27 -->
+```csharp
+partial struct Uᴛ1 /*dyn*/ {
+    public nint X;
+}
+
+partial struct U /*map[@string, Uᴛ1]*/;
+```
+
+<!-- source: src/tests/Behavioral/NamedMapAnonElement/main.cs.target:35-49 -->
+```csharp
+partial struct Bᴛ1 /*dyn*/ {
+    public nint K;
+}
+
+partial struct Bᴛ2 /*dyn*/ {
+    public @string V;
+}
+
+partial struct B /*map[Bᴛ1, Bᴛ2]*/;
+
+partial struct Pᴛ1 /*dyn*/ {
+    public nint Z;
+}
+
+partial struct P /*map[@string, ж<Pᴛ1>]*/;
+```
+
+`use` is declared ABOVE `U`, so its literal is converted before `U`'s declaration records the lift; it
+adopts the declaration's name through the same pending-lift marker as a function above a struct type
+whose field lifts (see [A struct value moves between a named type, an unnamed type and a second lift
+of the unnamed type](#a-struct-value-moves-between-a-named-type-an-unnamed-type-and-a-second-lift-of-the-unnamed-type)). A function-local defined map takes the local naming of a function-local
+defined array: the component is `main_L` and the map `main_Lᴛ1` with `[GoLocalName("L")]`.
+
+A defined slice or array whose element reaches an anonymous struct or interface through a composition
+(a map, a pointer, another slice) lifts that struct or interface the same way, under the slice's or
+array's name. The element itself is not the lift, so the declaration's marker renders it from the type
+system, which now reads the lift: a map reached this way renders structurally (`map<@string, Sᴛ1>`)
+rather than as Go text. The lift is keyed by the component's signature, so `F`'s interface reuses the
+`Iᴛ1` that `I` lifted.
+
+```go
+func useSlice() int {
+	s := S{{"a": {W: 6}}}
+	return s[0]["a"].W
+}
+
+type S []map[string]struct{ W int }
+
+type A [2]*struct{ Q int }
+
+type Q [][]struct{ R int }
+
+type F []map[string]interface{ M() int }
+```
+
+<!-- source: src/tests/Behavioral/NamedMapAnonElement/main.cs.target:12-21 -->
+```csharp
+internal static nint useSlice() {
+    var s = new S(new map<@string, Sᴛ1>[]{new map<@string, Sᴛ1>{["a"] = new(W: 6)}}.slice());
+    return s[0]["a"].W;
+}
+
+partial struct Sᴛ1 /*dyn*/ {
+    public nint W;
+}
+
+partial struct S /*[]map<@string, Sᴛ1>*/;
+```
+
+<!-- source: src/tests/Behavioral/NamedMapAnonElement/main.cs.target:57-69 -->
+```csharp
+partial struct Aᴛ1 /*dyn*/ {
+    public nint Q;
+}
+
+partial struct A /*[2]ж<Aᴛ1>*/;
+
+partial struct Qᴛ1 /*dyn*/ {
+    public nint R;
+}
+
+partial struct Q /*[]slice<Qᴛ1>*/;
+
+partial struct F /*[]map<@string, Iᴛ1>*/;
+```
+
+A nested map's key and value are two anonymous structs, and each takes a name of its own, under a
+defined map and under a defined slice alike:
+
+```go
+type N map[string]map[struct{ C int }]struct{ D int }
+
+type T []map[struct{ E int }]struct{ G int }
+```
+
+<!-- source: src/tests/Behavioral/NamedMapAnonElement/main.cs.target:71-89 -->
+```csharp
+partial struct Nᴛ1 /*dyn*/ {
+    public nint D;
+}
+
+partial struct Nᴛ2 /*dyn*/ {
+    public nint C;
+}
+
+partial struct N /*map[@string, map<Nᴛ2, Nᴛ1>]*/;
+
+partial struct Tᴛ1 /*dyn*/ {
+    public nint G;
+}
+
+partial struct Tᴛ2 /*dyn*/ {
+    public nint E;
+}
+
+partial struct T /*[]map<Tᴛ2, Tᴛ1>*/;
+```
+
+**A literal that names a type parameter is not lifted.** A lift is a non-generic C# type, so
+`type G[T any] map[string]struct{ V T }`, or `type L map[string]struct{ V T }` inside a generic
+function, keeps the literal as Go text, and the conversion refuses it by name as an unresolved dynamic
+type rather than emit a type over an unbound `T`. **A func-typed component is not walked**: no lift is
+made for the anonymous struct in `type FN map[string]func(int) struct{ Y int }`, which is refused the
+same way. Both are listed in [Known issues](../KnownIssues.md#an-anonymous-struct-or-interface-over-a-type-parameter-is-refused).
+
+Guarded by: `NamedMapAnonElement` (a value, a key, both, a pointer value, an interface value, a
+function above the map and a function-local map; a slice of maps with a function above it, an array of
+pointers, a slice of slices and a slice of maps of an interface; a map and a slice of maps whose
+nested key and value are both anonymous structs; each read back and output-compared with Go), the
+converter test `TestNamedMapAndConversionOnlyInterfaceLiteralsLift`, and the refusal pins
+`TestKnownIssueDefinedComponentLiftRefusalsPinned` and `TestKnownIssueGenericLocalComponentEmissionPinned`.
+<!-- 2026-12-15, P6 item D. Red at 6d105ec583: the guard project fails conversion with 7 unresolved dynamic types; a
+     19-shape probe read rc 1 on every map shape. Census, both shapes, std (with tests) and 42 atlas module roots on
+     linux/windows/darwin: 0 defined-map sites, so the stdlib -stdlib and -tests footprint is predicted 0.
+     Composed elements (P3 neighbour, 2026-12-15): `type S []map[string]struct{ X int }` under a function building
+     an S literal was rc 1 at 6d105ec583 and at master; a probe of S, `[2]*struct`, `[][]struct` and
+     `[]map[string]interface` read rc 1 with 3 unresolved at base, rc 0 at the cut, built and matched go run.
+     Census with a composed-array arm, same population: 0 sites.
+     2026-12-16, the D fold (P3 SEAT READ D SHOULD-FIX 1 and 2, COORD 015456Z): the walk lifted the FIRST literal a
+     component reached, so `map[string]map[struct{ A int }]struct{ B int }` and its slice twin left the key raw (rc 1
+     at 087662ad9f); every literal now lifts. A literal naming a type parameter, which the D tip lifted non-generic
+     (CS0246 'T'), is left to the refusal again, as at 6d105ec583. -->
 
 ## A global addressed only by the package's own `_test.go` is still heap-boxed
 A Go pointer to a package-level var aliases that var's real storage, which in C# means the global
@@ -909,7 +1087,7 @@ internal static nint caseLocal(anonBox_V a, hertz h) {
   names the source by its QUALIFIED name. Two packages that each declare a `Pitch` are two records and get an
   operator each (they were one by simple name: CS0030 at the second). The source named bare was CS0246.
 
-<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/package_info.cs:46, 49-50, 66, 72 -->
+<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/package_info.cs:48, 51-52, 68, 74 -->
 ```csharp
 [assembly: GoImplicitConv<anonBox_V, hertz>]
 …
@@ -924,14 +1102,16 @@ internal static nint caseLocal(anonBox_V a, hertz h) {
 ### Two lifts of one unnamed type
 The same unnamed struct type written in two places is ONE Go type. The lifter gives both places one C# type when
 they are in one function, or when the second is written below a signature or package-level declaration that
-already registered its lift. It makes TWO when a function's own slot takes its value from a declaration BELOW
-it (a later function's result or parameter, a later type's field, a later alias). The value then moves between
+already registered its lift. A function's own slot written ABOVE a type whose field repeats the struct takes that
+field's lift too (`collectPendingPackageAnonStructLifts` names the field first, and the slot resolves to it after
+the files are visited). It makes TWO when a function's own slot takes its value from a declaration BELOW it (a
+later function's result or parameter, a later alias). The value then moves between
 two C# types with nothing written in Go, exactly as a named and an unnamed value do, so the same pass records
 the pair (`recordStructLiftMove`), and a comparison or `switch` casts one operand to the other's lift
 (`structLiftComparisonCast`). Where the lifter already made one type there is no move between two types and
-nothing is recorded; the converter's unit matrix holds six such one-lift forms to no record.
+nothing is recorded; the converter's unit matrix holds eight such one-lift forms to no record.
 
-<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/main.go:542-546, 618-622, 642-645 -->
+<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/main.go:542-546, 618-622, 642-645, 664 -->
 ```go
 func liftVar() int {
 	var x struct{ Bpm int } = laterTempo()
@@ -949,20 +1129,22 @@ func laterTempo() (r struct{ Bpm int }) {
 	r.Bpm = 60
 	return
 }
+…
+type laterBox struct{ V struct{ Bpm int } }
 ```
 
-<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/main.cs.target:674-828 -->
+<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/main.cs.target:670-784 -->
 ```csharp
 internal static nint liftVar() {
-    liftVar_x x = laterTempo();
+    laterBox_V x = laterTempo();
     x.Bpm++;
     return x.Bpm + laterTempo().Bpm;
 }
 …
 internal static (bool, bool) liftCompare(nint bpm) {
-    liftCompare_x x = default;
+    laterBox_V x = default;
     x.Bpm = bpm;
-    return (x == (liftCompare_x)laterTempo(), (liftCompare_x)laterTempo() != x);
+    return (x == (laterBox_V)laterTempo(), (laterBox_V)laterTempo() != x);
 }
 …
 internal static laterTempo_r /*r*/ laterTempo() {
@@ -973,11 +1155,10 @@ internal static laterTempo_r /*r*/ laterTempo() {
 }
 ```
 
-<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/package_info.cs:54, 60 -->
+<!-- source: src/tests/Behavioral/ForeignAndUnnamedStructConversion/package_info.cs:55-56 -->
 ```csharp
-[assembly: GoImplicitConv<laterTempo_r, liftCompare_x>]
-…
-[assembly: GoImplicitConv<laterTempo_r, liftVar_x>]
+[assembly: GoImplicitConv<laterBox_V, laterTempo_r>]
+[assembly: GoImplicitConv<laterTempo_r, laterBox_V>]
 ```
 
 (Guarded by the `ForeignAndUnnamedStructConversion` behavioral test, three packages whose output is compared with
@@ -1156,10 +1337,14 @@ does, and otherwise builds a delegate over the same function (`fnᴛ1` is the pa
 function; see [A wrapped func value is nil-safe](#a-wrapped-func-value-is-nil-safe-and-a-same-delegate-value-is-not-wrapped)).
 Every assignment site takes it: an
 assignment (`a = plain`), a declaration with a type (`var a F = plain`), a result (`return plain`), a call
-argument, a struct-literal field, a slice or array literal element (`[]F{plain}`), a keyed map, array or slice
+argument, a struct-literal field (an elided element's too, `f: plain` in `[]S{{f: plain}}`), a slice or array
+literal element (`[]F{plain}`, and the inner `{plain}` of a nested
+`[][]F` literal), a keyed map, array or slice
 element (`map[string]F{"a": plain}`), an `append` element, a channel send (`ch <- plain`), and a conversion either
 way (`F(plain)`, `(func(string) error)(f)`). A func literal and a method group convert to the delegate natively and
-are left as they are; a method expression, `(*node).add`, is a cast of its method group to the unnamed delegate, so
+are left as they are, with one exception: a struct-literal field of a defined func type wraps a function name in
+that type's constructor, as it wraps any value of a different type (`entry{handler: Index}` gives
+`new entry(handler: new HandlerFunc(Index))`, while `var c HandlerFunc = Index` stays bare); a method expression, `(*node).add`, is a cast of its method group to the unnamed delegate, so
 it reaches a defined func type through that type's constructor, `new handler((Func<ж<node>, nint, nint>)(…))`.
 
 With `type Mapper func(int) int`, `m3` a `Mapper`, and `nilFn` and `fv` two `func(int) int` values (`nilFn` nil):
@@ -1257,6 +1442,68 @@ wraps it as `Func<U, U, bool>`; the same holds inside a func literal in the meth
 ```csharp
     var (_, found) = t.items.find(v, (t.less is {} fnᴛ1 ? new Func<U, U, bool>(fnᴛ1) : null));
 ```
+
+The same rule holds at every other assignment site inside a generic function or a method of a generic type: a
+func value whose type, or whose slot's type, mentions the function's own type parameters takes the nil-safe
+delegate copy as a non-generic one does. With `type gf[T any] func() T` and `h` a `func() T`, a declaration,
+an assignment, a result, the conversion back to the unnamed signature, a call argument to a defined func type
+parameter, a slice or array literal element, a nested literal's inner element and a struct field all convert:
+
+<!-- source: src/tests/Behavioral/GenericFuncTypeAssign/main.go:9-11 -->
+```go
+func plain[T any](h func() T) T {
+	var f gf[T] = h
+	return f()
+```
+
+<!-- source: src/tests/Behavioral/GenericFuncTypeAssign/main.cs.target:11-13 -->
+```csharp
+internal static partial T plain<T>(Func<T> h) {
+    gf<T> f = (h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null);
+    return f();
+```
+
+<!-- source: src/tests/Behavioral/GenericFuncTypeAssign/main.cs.target:34 -->
+```csharp
+    return callee<T>((h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null));
+```
+
+<!-- source: src/tests/Behavioral/GenericFuncTypeAssign/main.go:100-101 -->
+```go
+func nestedGeneric[T any](h func() T) T {
+	fs := [][]gf[T]{{h}, {h, h}}
+```
+
+<!-- source: src/tests/Behavioral/GenericFuncTypeAssign/main.cs.target:113-114 -->
+```csharp
+internal static partial T nestedGeneric<T>(Func<T> h) {
+    var fs = slice<slice<gf<T>>>([[(h is {} fnᴛ1 ? new gf<T>(fnᴛ1) : null)], [(h is {} fnᴛ2 ? new gf<T>(fnᴛ2) : null), (h is {} fnᴛ3 ? new gf<T>(fnᴛ3) : null)]]);
+```
+
+A type parameter that is not the function's own, such as a generic callee's declared parameter type before the
+call instantiates it, has no C# name in scope at the site, and such a value is left as it is. (Guarded by the
+`GenericFuncTypeAssign` behavioral test: a declaration, an assignment, the conversion back, a result, a call
+argument, a nil value, a func literal inside the generic body, a method of a generic type, a defined type with
+two type parameters, slice, array and keyed slice elements, a plain and a named struct field, and a nested literal
+in a plain and a generic function, and elided struct and pointer-to-struct elements with func fields, keyed and
+positional; output-compared with Go.)
+<!-- 2026-12-17, P2 NOTE 2 (reviewer note on the select-convert seat, COORD 20261217T055348Z): funcSlotDelegateName
+     refused every type that mentions a type parameter, so `var f gf[T] = h` was CS0029. It now refuses only a type
+     parameter the converted function does not declare (typeParamsDeclaredByCurrentFunc), and the named delegate
+     call-argument path in convCallExpr.go takes the same test after substitution. std census: 7 sites, all func
+     literals in maps and slices iterators, which convert natively.
+     2026-12-17 fold (A-review of NOTE 2, COORD 20261217T173323Z): SF1, recordFuncElementConversions and the
+     structural func field arm in convCompositeLit.go still refused every type parameter ([]gf[T]{h, h} CS0029,
+     sbox[T]{f: x} CS1503); they now take typeParamsOutOfScope. NOTE 2, pre-existing in plain code too: an elided
+     inner literal's element context (elidedElemContext) never ran the func element conversion (the inner {h} of a
+     [][]nf literal, CS0029);
+     withFuncElementConversions adds it.
+     2026-12-17, seat claude/p2-elided-struct-func-field (the NOTE 2 fold's A close-check, COORD 20261217T200627Z):
+     an elided struct element (`[]pbox{{f: h}}`, `[]*pbox{{h}}`) resolved its struct by inference and took none of
+     the typed literal's func field wraps (CS1503); both elided arms now call recordStructFieldFuncWraps.
+     Fold (A-review NIT 2, COORD 20261217T222707Z): the "left as they are" sentence named its one exception, a
+     defined func-type struct field wrapping a function name, which the typed arm already did at base; the seat's
+     footprint is that form reaching elided elements (x/text norm forminfo.cs, net/http/pprof pprof_test.cs). -->
 
 A defined type over a NAMED func type declares its own delegate too, over the base type's signature with any type
 arguments substituted: `type ItemIterator ItemIteratorG[int]` (over a generic func type), `type Twice Doubler`,
@@ -2351,3 +2598,4 @@ never stores apart. (Guarded by the
 ---
 
 [← Type Switch Statements](type-switch.md) · [Index](README.md) · [Struct Type Embedding →](struct-embedding.md)
+<!-- {% endraw %} -->

@@ -48,19 +48,7 @@ var packageInfoSystemClashes []string
 // An external test package's package_info.cs also carries `using static` of the package it tests, so that package's
 // names count with its own.
 func systemUsingClashes(pkg *types.Package) []string {
-	if pkg == nil {
-		return nil
-	}
-
-	scopes := []*types.Scope{pkg.Scope()}
-
-	if tested, isExternalTest := strings.CutSuffix(pkg.Path(), "_test"); isExternalTest {
-		for _, imported := range pkg.Imports() {
-			if imported.Path() == tested {
-				scopes = append(scopes, imported.Scope())
-			}
-		}
-	}
+	scopes := packageInfoTypeScopes(pkg)
 
 	enumName := func(name string) bool { return name == "MethodImplOptions" || name == "EditorBrowsableState" }
 	seen := map[string]bool{}
@@ -98,6 +86,27 @@ func systemUsingClashes(pkg *types.Package) []string {
 	return clashes
 }
 
+// packageInfoTypeScopes returns the scopes whose names a package_info.cs of pkg reads bare: pkg's own, and for an
+// external test package the scope of the package it tests, whose `using static` the file also carries. Nil for a nil
+// pkg.
+func packageInfoTypeScopes(pkg *types.Package) []*types.Scope {
+	if pkg == nil {
+		return nil
+	}
+
+	scopes := []*types.Scope{pkg.Scope()}
+
+	if tested, isExternalTest := strings.CutSuffix(pkg.Path(), "_test"); isExternalTest {
+		for _, imported := range pkg.Imports() {
+			if imported.Path() == tested {
+				scopes = append(scopes, imported.Scope())
+			}
+		}
+	}
+
+	return scopes
+}
+
 // respellSystemAttributes rewrites a holder declaration or a forwarder line, in either spelling, to the short one
 // (short) or the global:: one, and returns any other line unchanged.
 func respellSystemAttributes(line string, short bool) string {
@@ -120,10 +129,17 @@ func respellSystemAttributes(line string, short bool) string {
 }
 
 // systemAttributeLineKind reports whether a trimmed package_info.cs line is a method-holder declaration or a
-// forwarder, in either spelling.
+// forwarder, in either spelling. A defined type's Go method set entry leads its forwarder with its depth mark
+// (definedTypePromotedForwarders.go), which is read past, so the entry is spelled as every other forwarder is.
 func systemAttributeLineKind(trimmed string) (holder bool, forwarder bool) {
 	if methodHolderLineClass(trimmed) != "" {
 		return true, false
+	}
+
+	if mark := "[global::" + RootNamespace + ".GoPromoted(Depth = "; strings.HasPrefix(trimmed, mark) {
+		if end := strings.Index(trimmed, ")] "); end > 0 {
+			trimmed = trimmed[end+len(")] "):]
+		}
 	}
 
 	return false, strings.HasPrefix(trimmed, "["+methodForwarderAttributes+"]") || strings.HasPrefix(trimmed, "["+methodForwarderAttributesShort+"]")

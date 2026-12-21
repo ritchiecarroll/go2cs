@@ -67,7 +67,7 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct cycle {}
     internal partial struct holder {}
-    [GoValueClone("future")] internal partial struct rec {}
+    [GoBoxViews] [GoValueClone("future")] internal partial struct rec {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

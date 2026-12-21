@@ -91,7 +91,7 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct autoSpan {}
     internal partial struct controlSpan {}
-    internal partial struct deepSpan {}
+    [GoBoxViews] internal partial struct deepSpan {}
     internal partial struct inner {}
     internal partial struct outer {}
     internal partial struct promotedSpan {}

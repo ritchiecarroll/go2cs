@@ -70,7 +70,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct holder {}
-    internal partial struct pub {}
+    [GoBoxViews] internal partial struct pub {}
     internal partial struct pubPtr {}
     // </TypeAccessibility>
 

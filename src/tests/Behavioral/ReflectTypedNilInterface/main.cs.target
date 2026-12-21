@@ -64,7 +64,7 @@ internal static @string sink(params ꓸꓸꓸany argsʗp) {
         args[0] == nil, reflect.ValueOf(args[0]).IsValid(), reflect.TypeOf(args[0]), fmt.Sprint(args[0]));
 }
 
-internal static void report(@string label, reflect.Value v) {
+internal static partial void report(@string label, reflect.Value v) {
     var iface = v.Interface();
     fmt.Printf("%s: kind=%v isNil=%v ifaceIsNil=%v type=%v\n"u8, label, v.Kind(), v.IsNil(), iface == nil, reflect.TypeOf(iface));
     var (e, ok) = iface._<Encoder>(ᐧ);

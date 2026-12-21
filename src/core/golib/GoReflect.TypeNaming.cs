@@ -21,6 +21,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Reflection;
 using System.Text;
 using go.golib;
 using static go2cs.Symbols;
@@ -777,12 +778,19 @@ public static partial class GoReflect
 
                 builder.Append('[');
 
-                for (int i = 0; i < args.Length; i++)
+                if (goTypeArgsOf(t, args) is { } goArgs)
                 {
-                    if (i > 0)
-                        builder.Append(',');
+                    builder.Append(goArgs);
+                }
+                else
+                {
+                    for (int i = 0; i < args.Length; i++)
+                    {
+                        if (i > 0)
+                            builder.Append(',');
 
-                    builder.Append(goTypeArgumentName(args[i]));
+                        builder.Append(goTypeArgumentName(args[i]));
+                    }
                 }
 
                 name = builder.Append(']').ToString();
@@ -790,6 +798,43 @@ public static partial class GoReflect
         }
 
         return name;
+    }
+
+    // A type declared through the pointer-method idiom (`Box[T any, PT interface{ *T; M() }]`) does
+    // not carry Go's type arguments: its C# type drops PT or holds a shape witness in its place. The
+    // converter stamps the Go list on the definition ([GoTypeArgs("T", "*T")]), each entry a C# type
+    // parameter by name or a pointer to one, so the instantiation renders as Go's `Box[main.Label,
+    // *main.Label]`. Null when the definition carries no stamp, or names a parameter it does not have.
+    private static string? goTypeArgsOf(Type t, Type[] args)
+    {
+        Type definition = t.GetGenericTypeDefinition();
+
+        if (definition.GetCustomAttribute<GoTypeArgsAttribute>(inherit: false) is not { } stamp)
+            return null;
+
+        Type[] parameters = definition.GetGenericArguments();
+        StringBuilder builder = new();
+
+        for (int i = 0; i < stamp.Args.Length; i++)
+        {
+            string entry = stamp.Args[i];
+            bool pointer = entry.StartsWith('*');
+            string parameterName = pointer ? entry[1..] : entry;
+            int index = System.Array.FindIndex(parameters, parameter => parameter.Name == parameterName);
+
+            if (index < 0 || index >= args.Length)
+                return null;
+
+            if (i > 0)
+                builder.Append(',');
+
+            if (pointer)
+                builder.Append('*');
+
+            builder.Append(goTypeArgumentName(args[index]));
+        }
+
+        return builder.ToString();
     }
 
     // Go qualifies the type ARGUMENTS of an instantiated type by IMPORT PATH, never by package

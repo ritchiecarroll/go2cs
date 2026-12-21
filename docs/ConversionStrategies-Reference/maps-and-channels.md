@@ -488,7 +488,8 @@ no public surface is lost. (Guarded by `NamedChannelType` — the closeWaiter tr
 `type intQueue chan int` exercising make/send/len/cap/receive/comma-ok/close/range/select, output
 vs Go.)
 
-## A GENERIC defined map, channel or slice keeps its type parameters
+<a id="a-generic-defined-map-channel-or-slice-keeps-its-type-parameters"></a>
+## A GENERIC defined map, channel, slice or basic type keeps its type parameters
 
 A generic defined map or channel type declares its type parameters, and their constraints, on the
 forward declaration AND on the accessibility line, exactly as a generic defined array or slice
@@ -517,6 +518,17 @@ instantiations from `main`, output vs Go — plus `genericDefinedMapChan_test.go
 and `GenericInheritedShellConstructorTests` on the generated constructors.)
 <!-- history: before this both lines dropped the parameter list, and the behavioral corpus declared no such type, so
 nothing exercised either half until a third-party module did. -->
+
+A generic defined type over a BASIC type takes the same rule. `type ID[T any] int` declares
+`partial struct ID<T> /*num:nint*/;` with `public partial struct ID<T> {}` on the accessibility line, and a
+constrained parameter carries its `where` clause on the declaration (`type Small[T ~int | ~int8] uint8`).
+Without the list every use of `ID<T>` is CS0308. A NON-generic defined type keeps `partial struct Plain
+/*num:nint*/;`. (Guarded by `GenericDefinedForeignShapes` — `ID`, `Key[K, V]`, `Small` and `Code` declared in a
+sub-package and used from `main`, output vs Go — plus `genericDefinedBasicDeclaration_test.go` on the
+declarations.)
+<!-- history: NOTE4 (P5, 2026-12-16). The struct shell in visitIdent wrote no parameter list while the array and map
+shells did. Census at the time: 0 generic defined types over an identifier or selector in GOROOT src or the
+behavioral corpus, so the shape first appeared in a third-party module probe. -->
 
 ## A function-LOCAL named type declaration hoists to member level (slice/map/channel/array/pointer)
 
@@ -548,7 +560,9 @@ Two completions of the same rule, both demonstrated by `encoding/gob`'s test sui
   the body, its `partial struct X /*ж<…>*/;` is `CS1525 Invalid expression term 'partial'` (gob's
   `codec_test.go` `type Rec ***Rec`) and takes the rest of the function with it. The lift is taken
   **before** `convStarExpr` renders the pointer text so a self-referential declaration resolves its
-  own name through `liftedTypeMap`.
+  own name through `liftedTypeMap`. A pointer type a generic function declares over its type parameters
+  (`type pt *T`) is the exception: it would lift as a generic named pointer, whose class takes no type
+  parameters, so the conversion refuses it by name (`GO2CS2022`, see the Known issues).
 * **A SELF-REFERENTIAL local type re-resolves its element after the hoist.** The array/map/channel
   emitters resolve the element/key/value name *before* the declaration's own hoist registers its
   lifted name, so `type recursiveSlice []recursiveSlice` / `type recursiveMap
@@ -558,6 +572,112 @@ Two completions of the same rule, both demonstrated by `encoding/gob`'s test sui
   `liftedTypeMap` **when the hoist actually renamed the declaration**; a package-level declaration
   never renames, so its emission is untouched (`main_recursiveSlice /*[]main_recursiveSlice*/` in
   the `LocalNamedTypeDecls` golden).
+
+**In a generic function the lifted declaration binds the type parameters the local type names.** A lifted
+local type declares no type parameters of its own, so a `type ts []T` written in `func (b *bag[T])` or a
+`type ks map[K]vs` in `func localOneOfTwo[K comparable, V any]` takes the enclosing ones it names, in the
+function's order, exactly as a lifted local struct does, and every use names the constructed type. A local
+type naming one parameter of two binds that one alone, and one naming none lifts as before:
+
+<!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/localtypes.go:14-15, 36-39 -->
+```go
+func (b *bag[T]) size() int {
+	type ts []T
+…
+func localOneOfTwo[K comparable, V any](k K, v V) int {
+	type vs []V
+	type ks map[K]vs
+	m := ks{k: vs{v, v}}
+```
+<!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/localtypes.cs:13, 16, 44, 46, 51 -->
+```csharp
+internal partial struct size_ts<T> /*[]T*/;
+…
+    var s = (size_ts<T>)b.items;
+…
+internal partial struct localOneOfTwo_vs<V> /*[]V*/;
+…
+internal partial struct localOneOfTwo_ks<K, V> /*map[K, localOneOfTwo_vs<V>]*/;
+…
+    var m = new localOneOfTwo_ks<K, V>(new map<K, localOneOfTwo_vs<V>>{[k.ΔCopy()] = new localOneOfTwo_vs<V>(new V[]{v.ΔCopy(), v.ΔCopy()}.slice())});
+```
+
+The same holds for a local array, channel and func type and a type defined over an instantiation
+(`type ap atomic.Pointer[V]`). An erased pointer-core parameter is not in the emitted list, so a local type over
+it binds what its pointer type names: `type ps []P` under `[P *cell]` is `/*[]ж<cell>*/` with no parameters,
+under `[P *T, T any]` it binds `T`. (Guarded by `GenericLiftAndDeepEmbed` and `PointerCoreConstraints`,
+output-compared against `go run`, and by the converter test `TestLocalNonStructTypeBindsTheTypeParameters`.)
+<!-- 2026-12-17, P1 pair A (COORD post-T38 queue item 1): liftLocalTypeDecl registered the bare name and the
+     declaration sites wrote getGenericDefinition's list, empty for a local type, so each such lift named T out
+     of scope: CS0246 in its generated part at the red commit (localKinds_arr, localKinds_ap, localBoundTypes_mp).
+     visitArrayType's written-name fast path kept `P` for an erased element. -->
+
+A local **interface** type binds the same way, `type getter interface{ Get() T }` lifting as `localIface_getter<T>`,
+and the implementation record for a generic type that satisfies it names both open, as the record for a package-level
+generic interface does:
+
+<!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/localiface.go:14-17 -->
+```go
+func localIface[T any](v T) (bool, T) {
+	type getter interface{ Get() T }
+	var g getter
+	isNil := g == nil
+```
+<!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/localiface.cs.target:15-21 -->
+```csharp
+internal partial interface localIface_getter<T> /*dyn*/ {
+    T Get();
+}
+
+internal static partial (bool, T) localIface<T>(T v) {
+    localIface_getter<T> g = default;
+    var isNil = g == nil;
+```
+<!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/package_info.cs:43 -->
+```csharp
+[assembly: GoImplement(typeof(gval<>), typeof(localIface_getter<>))]
+```
+(Guarded by `GenericLiftAndDeepEmbed`, a value and a pointer implementation, output-compared against `go run`, and
+by `TestErasedAndLocalShapesBindAsTheirOuterForms`.)<!-- 2026-12-17, P1 pair A fold (the reviewer's SF2 on
+1a2ef8c37c): visitInterfaceType lifted a local interface with the parameters its method set captured, none for a
+named one, so `T Get()` named T out of scope (CS0246), and the record named the closed form. The lifted name also
+loses its GoDynamicTypeLift records, as a lifted generic local struct has none. -->
+
+An interface that reaches `T` only through the local interfaces it **embeds** binds it the same way
+(`localEmbeds_both<T>`, whose bases are `localEmbeds_getter<T>` and `localEmbeds_setter<T>`). A local **struct** of a
+generic function lifts over the parameters it names too, so one converted to an interface is recorded by its open
+definition, whatever the interface: a local one, a generic package-level one, or `fmt.Stringer`, by value and by
+pointer:
+
+<!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/localembed.go:27-39 -->
+```go
+func localWrapped[T any](v T) (T, T, T, string) {
+	type getter interface{ Get() T }
+	type wrap struct{ gval[T] }
+	type tagged struct {
+		label
+		v T
+	}
+	var c getter = wrap{gval[T]{v}}
+	var d peeker[T] = wrap{gval[T]{v}}
+	var e getter = &wrap{gval[T]{v}}
+	var s fmt.Stringer = tagged{"t", v}
+	return c.Get(), d.Get(), e.Get(), s.String()
+}
+```
+<!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/package_info.cs:44-47 -->
+```csharp
+[assembly: GoImplement(typeof(localWrapped_tagged<>), typeof(fmt_package.Stringer))]
+[assembly: GoImplement(typeof(localWrapped_wrap<>), typeof(localWrapped_getter<>))]
+[assembly: GoImplement(typeof(localWrapped_wrap<>), typeof(localWrapped_getter<>), Pointer = true)]
+[assembly: GoImplement(typeof(localWrapped_wrap<>), typeof(peeker<>))]
+```
+(Guarded by `GenericLiftAndDeepEmbed`, output-compared against `go run`, and by
+`TestLocalTypesAndHeldReceiversBindTheirOpenForms`.)<!-- 2026-12-17, P1 pair A fold 2 (the A-reviewer's OPEN 1 and
+item 3 on dcc22668f3): liftCapturedTypeParams stopped at a named type, so an interface that embeds local interfaces
+over T lifted binding nothing (CS0246 on T, then CS0535/CS0540 in the generated pointer adapter); it now walks through
+a function-local named type. A local struct's conversion was recorded closed, `GoImplement<localWrapped_wrap<T>, …>`,
+with T unbound (CS0246 in package_info.cs); localTypeArgs gives the record the parameters the lift declares. -->
 
 **The ALIAS kind takes the lift too — and for a different reason.** A local declaration that emits a
 `using` ALIAS rather than a nested type — a real `type X = Y`, or a defined type over a *named*
@@ -914,7 +1034,7 @@ fmt.Println("chosen:", m["chosen"]);
 
 The comma-ok form (`case m[k], ok = <-ch:`) binds the temp and keeps `out ok`, and a closed channel stores the zero
 value, as Go does. Every other target (a variable, a field, a slice element, a pointer's target) is a C# variable
-and keeps the direct `out` binding.
+and keeps the direct `out` binding, unless its type differs from the received one (next section).
 
 The store is the map's assignment, never the read form. A map whose element is an array reads through an indexer that
 takes a zero-value factory (so a missing key yields a fresh array), and that indexer has no setter; the store uses the
@@ -984,6 +1104,120 @@ Go.
      read path, so a map of arrays stored as `arrs[1, () => …] = …` (no setter), and the `Underlying().(*types.Map)`
      test missed the type-parameter map and left `out m[k]`; the row failed CS0200 x2 and CS0206 x2. selectCommBinding
      renders the store with isAssignmentTarget set and admits a type-parameter map through typeParamMapCore. -->
+
+## A receive into a target of another type binds a temp and converts it in the clause body
+
+Go assigns a received value to any target it is assignable to, so the target's type need not be the channel's element
+type: a `chan np` (with `type np *node`) into a `*node`, a `chan *myErr` into an `error`, a `chan int` into an `any`, a
+defined slice or array type into its literal, or the ok value into a defined bool. A C# `out` argument takes no
+conversion, not even an implicit one, so the case receives into a temp of the element type and the clause body stores
+it first, converted as an assignment converts it. The temp has no expression of its own, so it takes the by-type
+conversion every converter-minted temp bound for a typed slot takes (a spread argument and a forwarded result take it
+too). A non-empty interface target takes the interface conversion (here the adapter a pointer needs); a func type
+that renders as another delegate takes the nil-safe delegate copy; every other pair is an implicit C# conversion:
+
+<!-- source: src/tests/Behavioral/SelectRecvConvertedTarget/main.go:113-119 -->
+```go
+func toError(ch chan *myErr) error {
+	var e error
+	select {
+	case e = <-ch:
+	}
+	return e
+}
+```
+
+<!-- source: src/tests/Behavioral/SelectRecvConvertedTarget/main.cs.target:135-144 -->
+```csharp
+internal static error toError(channel<ж<myErr>> ch) {
+    error e = default;
+    var chᴛ1 = ch;
+    switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
+    case 0 when chᴛ1.ꟷᐳ(out var eᴛ1): {
+        e = new myErrжerror(eᴛ1);
+        break;
+    }}
+    return e;
+}
+```
+
+The store is the target's own assignment. A pointer parameter repoints its box and re-aliases, as a plain `p = q` does
+(see [pointers](pointers.md)); a map element stores through the indexer, as in the section above:
+
+<!-- source: src/tests/Behavioral/SelectRecvConvertedTarget/main.go:47-52 -->
+```go
+func param(p *node, ch chan np) int {
+	select {
+	case p = <-ch:
+	}
+	return p.val
+}
+```
+
+<!-- source: src/tests/Behavioral/SelectRecvConvertedTarget/main.cs.target:40-50 -->
+```csharp
+internal static nint param(ж<node> Ꮡp, channel<np> ch) {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    var chᴛ1 = ch;
+    switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
+    case 0 when chᴛ1.ꟷᐳ(out var pᴛ1): {
+        Ꮡp = pᴛ1; p = ref Ꮡp.DerefOrNull();
+        break;
+    }}
+    return p.val;
+}
+```
+
+The empty interface takes the typed-nil boundary, as the plain assignment `b = p` does (`b = p.OrTypedNil()`): a nil
+`*T` received into `any` is Go's non-nil interface over a nil pointer, whose type is `*T`. A bare store would make it
+the nil interface, silently:
+
+<!-- source: src/tests/Behavioral/SelectRecvConvertedTarget/main.go:197-204 -->
+```go
+func nilIntoAny(ch chan *myErr) (any, bool) {
+	var b any
+	select {
+	case b = <-ch:
+	}
+	_, isErr := b.(*myErr)
+	return b, isErr
+}
+```
+
+<!-- source: src/tests/Behavioral/SelectRecvConvertedTarget/main.cs.target:251-261 -->
+```csharp
+internal static (any, bool) nilIntoAny(channel<ж<myErr>> ch) {
+    any b = default;
+    var chᴛ1 = ch;
+    switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
+    case 0 when chᴛ1.ꟷᐳ(out var bᴛ1): {
+        b = bᴛ1.OrTypedNil();
+        break;
+    }}
+    var (_, isErr) = b._<ж<myErr>>(ᐧ);
+    return (b, isErr);
+}
+```
+
+Each of the two values converts on its own: in `case v, ok = <-ch:` with `var ok flag`, the value keeps `out v` and
+only the ok value takes a temp. A target of the received type keeps the direct `out`.
+
+Guarded by: `SelectRecvConvertedTarget` (a defined pointer and its literal both ways, into a local, a comma-ok local,
+a pointer parameter, the method's receiver, a func literal's and a captured local; a value into `any`, `error` with a
+nil pointer, a named interface, a field, a map element, a pointer's target and from a type parameter; a nil pointer
+into `any` directly, through a field, a map element and the two-value form; a defined func type both ways and a nil
+func; a defined slice, a defined array and a defined bool for ok; a clause that reads its target first, in a loop with
+a default), output-compared with Go.
+<!-- 2026-12-17 (P2, COORD 20261217T024713Z, the select-gap queue item after T38): at f4f50da5d0 every one of these
+     targets was bound in the `out` slot and failed CS1503 (16 sites in the row). selectCommBinding receives into a
+     temp when the target's type is not types.Identical to the received type (selectReceiveConverts), converting
+     through convertToInterfaceType for a non-empty interface. Census: GOROOT std and its tests, windows/linux/darwin,
+     hold no such select site. -->
+<!-- 2026-12-17 (P2, reviewer CHANGES via COORD 20261217T042342Z): at 5440ce356e only a NON-empty interface target was
+     converted, so a nil *T into `any` stored the bare temp and became the nil interface (silent: `true <nil> false`
+     where Go prints `false *main.myErr true`), and a defined func type either way was CS0029. selectReceivedValue now
+     calls spreadResultForParam, the by-type conversion the spread argument and the forwarded result already use. -->
 
 ## Known exposure: marker-shaped USER identifiers can collide with synthetic names
 

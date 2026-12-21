@@ -83,7 +83,7 @@ internal static T /*r*/ pick<T, Tᴀ>(T a, T b, bool first)
     return r;
 }
 
-internal static void main() {
+internal static partial void main() {
     var (a, b) = z<array<byte>, ᴀ16>();
     fmt.Println("[16]byte:", a, b);
 

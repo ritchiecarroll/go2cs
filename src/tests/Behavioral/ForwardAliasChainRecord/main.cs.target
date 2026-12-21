@@ -6,7 +6,7 @@ using ForwardAliasChainRecord;
 
 partial class main_package {
 
-internal static void main() {
+internal static partial void main() {
     libꓸSqlite3_vtab_cursor c = lib.Open(2);
     c.FpVtab++;
 

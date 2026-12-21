@@ -64,7 +64,7 @@ internal static void deferArray() { GoFrame ᒐ = default; try {
     s.arr[0] = 30;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void arrayCopies() {
+internal static partial void arrayCopies() {
     var w = new AW(Ꮡ(new AC(array<nint>([4, 0]))));
     var recvʗ1 = w.AC.Value.ΔClone();
     var wf = () => recvʗ1.First();

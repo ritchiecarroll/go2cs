@@ -201,7 +201,7 @@ internal static nint viaAddrParen() {
     return s.@in.x.n;
 }
 
-internal static ж<St> id(ж<St> q, Func<nint> f) {
+internal static partial ж<St> id(ж<St> q, Func<nint> f) {
     _ = f();
     return q;
 }

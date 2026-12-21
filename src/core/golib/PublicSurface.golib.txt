@@ -157,6 +157,9 @@ go.GoParamDimsAttribute
 go.GoParamSigDimsAttribute
 go.GoPlatformExclusiveAttribute
 go.GoPositionMapAttribute
+# go.GoPromotedAttribute: gains the init property Depth 2026-12-17, which the converter sets on the Go method set
+# entries of a defined type over a struct. Ruled 2026-12-17 (COORD, the SF1-NOTE1 defgen fold): a member of a
+# [go-tier2] attribute, so no [tier1-members] line.
 go.GoPromotedAttribute
 go.GoPromotedHostAttribute
 go.GoRecvAttribute
@@ -184,6 +187,9 @@ go.GoSyntheticPC
 go.GoTakesCSharpStringAttribute
 go.GoTestMatchingConsoleOutputAttribute
 go.GoTwinForwarderAttribute
+# go.GoTypeArgsAttribute: added 2026-12-16 with the pointer-method type-name cure, on each generic type whose C# type parameters are not Go's.
+# Ruled 2026-12-16 (10:35:51Z, GO with the stamp): a converter-emitted attribute, as GoNameAttribute; [go-tier2] by ruling
+go.GoTypeArgsAttribute
 go.GoTypeAliasAttribute
 go.GoTypeAttribute
 go.GoTypeOps

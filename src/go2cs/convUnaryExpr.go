@@ -550,6 +550,20 @@ func (v *Visitor) unerasedCorePointerType(t types.Type) (*types.Pointer, bool) {
 	return typeParamCorePointer(typeParam)
 }
 
+// typeParamPointerCore reports the pointer a TYPE PARAMETER stands for: erased (paramPointerType) or with one core
+// pointer type (unerasedCorePointerType). A plain pointer is not one.
+func (v *Visitor) typeParamPointerCore(t types.Type) (*types.Pointer, bool) {
+	if _, isTypeParam := types.Unalias(t).(*types.TypeParam); !isTypeParam {
+		return nil, false
+	}
+
+	if pointer, ok := v.paramPointerType(t); ok {
+		return pointer, true
+	}
+
+	return v.unerasedCorePointerType(t)
+}
+
 // typeParamPointerToStruct reports whether expr is a type parameter, erased or with one core pointer type, whose
 // pointer is to a struct: the root of `&(*p).f` and `&(*p).in.f`, which pointerToStruct does not see, since a type
 // parameter's underlying type is its constraint.
@@ -1827,6 +1841,16 @@ func (v *Visitor) arrayOperandRoutesThroughBox(expr ast.Expr) bool {
 
 			if baseType == nil {
 				return false
+			}
+
+			// A type parameter that stands for a pointer to an array, erased (`[P *[2][3]int]`) or with one core pointer
+			// type (`[P ~*[2][3]int]`), is that pointer's box (`Ꮡp.at<array<nint>>(1)`, `(p?.Box).at<array<nint>>(1)`),
+			// as a plain pointer is below. Its underlying type is its constraint, so `&p[1][2]` and `&p[1].in[0]` fell to
+			// the naive prefix (`Ꮡp.Value[1].at<nint>(2)`, CS0103; `p[1].at<nint>(2)`, CS1061).
+			if pointer, ok := v.typeParamPointerCore(baseType); ok {
+				_, pointsAtArray := pointer.Elem().Underlying().(*types.Array)
+
+				return pointsAtArray
 			}
 
 			switch base := baseType.Underlying().(type) {

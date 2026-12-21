@@ -176,6 +176,38 @@ func TestMergingWriteRespellsSystemAttributesInBothDirections(t *testing.T) {
 	}
 }
 
+// A defined type's Go method set entry leads its forwarder with its depth mark, and is spelled as every other
+// forwarder is: short without a clash. Classed by its first attribute, it kept the global:: spelling, and the entries
+// of a package's holder read in one spelling beside the other forwarders' in another.
+func TestADepthMarkedForwarderIsSpelledAsTheOthers(t *testing.T) {
+	saved := packageInfoSystemClashes
+	t.Cleanup(func() { packageInfoSystemClashes = saved })
+	packageInfoSystemClashes = nil
+
+	mark := "[global::" + RootNamespace + ".GoPromoted(Depth = 2)] "
+	lines := []string{
+		"using go;",
+		"",
+		"namespace go;",
+		"// <MethodForwarders>",
+		"partial class appᴛD {",
+		"    " + mark + "[" + methodForwarderAttributes + "] public static nint Get(this D recvᴛ) => app_package.Get⁔(recvᴛ);",
+		"}",
+		"// </MethodForwarders>",
+	}
+
+	got := strings.Join(applyPackageInfoSystemUsings(lines), "\n")
+	want := "    " + mark + "[" + methodForwarderAttributesShort + "] public static nint Get(this D recvᴛ) => app_package.Get⁔(recvᴛ);"
+
+	if !strings.Contains(got, want) {
+		t.Errorf("the marked forwarder is not spelled short\n got:\n%s\nwant a line:\n%s", got, want)
+	}
+
+	if _, forwarder := systemAttributeLineKind(strings.TrimSpace(want)); !forwarder {
+		t.Errorf("a marked forwarder is not classed as one: %s", want)
+	}
+}
+
 // A forwarder an earlier write spelled short is the same forwarder as this write's global:: rendering of it, so a
 // merging write keeps one of them.
 func TestMergingWriteKeepsOneForwarderWhateverItsEarlierSpelling(t *testing.T) {

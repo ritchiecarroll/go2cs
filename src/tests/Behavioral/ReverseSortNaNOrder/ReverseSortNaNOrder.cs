@@ -25,7 +25,7 @@ partial struct reverse {
     /*embed*/ public Interface Interface;
 }
 
-internal static bool Less(this reverse r, nint i, nint j) {
+internal static partial bool Less(this reverse r, nint i, nint j) {
     return r.Interface.Less(j, i);
 }
 
