@@ -706,6 +706,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckDefinedOverForeignNamedSlice() => CheckTarget("DefinedOverForeignNamedSlice");
 
     [TestMethod]
+    public void CheckDefinedOverGenericContainer() => CheckTarget("DefinedOverGenericContainer");
+
+    [TestMethod]
     public void CheckDefinedOverNamedComposite() => CheckTarget("DefinedOverNamedComposite");
 
     [TestMethod]
