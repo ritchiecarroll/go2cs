@@ -3169,6 +3169,7 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 	// The load-scoped caches empty first, before that pre-pass can fill them, and not again in this variant, so the
 	// pre-pass and the emission share their first answers (resetLoadScopedCaches).
 	resetLoadScopedCaches()
+	routeProbeOptions = options
 
 	if refusal := prepareShapeWitness(pkg); refusal != nil {
 		refusal.report()

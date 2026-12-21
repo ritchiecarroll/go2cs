@@ -43,6 +43,17 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 	access := v.pendingTypeAccess
 	v.pendingTypeAccess = ""
 
+	// A type parameter's constraint written in place (liftTypeParamConstraints). Its `where` clause, constraint proxy and
+	// shape witness name the lift of its own declaration, so it reuses no lift of another assembly, and none at all where
+	// a shape witness was given its name ahead of the visit (registerShapeWitnessInlineConstraint).
+	constraintLift := v.pendingConstraintLift
+	v.pendingConstraintLift = false
+	witnessLift := false
+
+	if iface, ok := identType.(*types.Interface); constraintLift && ok {
+		_, witnessLift = shapeWitnessPredictedLifts[iface]
+	}
+
 	// A lifted ANONYMOUS interface in an exported signature — go-cmp's `func Reporter(r interface{…})
 	// Option` — is recorded by the publicize pre-pass (collectSignatureTypes interns the anonymous
 	// type, since a lift has no *types.Object) and must emit `public`, exactly as the struct twin does
@@ -204,7 +215,7 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 		// own `-tests`, both false, 0 in the five reflect-importer canaries' `-tests`.)
 		// A lift that closes over type parameters is never reused or registered by signature: its
 		// signature text names `T`/`V`, which mean something different in every generic declaration.
-		if signatureType := v.getType(interfaceType, false); signatureType != nil && len(capturedTypeParams) == 0 {
+		if signatureType := v.getType(interfaceType, false); signatureType != nil && len(capturedTypeParams) == 0 && !witnessLift {
 			signature := signatureType.String()
 			existing := lookupDynamicTypeName(signature)
 			admissible := existing != "" && (v.inFunction || !liftNameNeedsPublicType(name) || liftDeclaredPublic(existing))
@@ -239,7 +250,7 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 				}
 			}
 
-			if admissible {
+			if admissible && !(constraintLift && strings.Contains(existing, ".")) {
 				if identType != nil {
 					v.liftedTypeMap[identType] = existing
 				}
@@ -311,11 +322,14 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 		// name need the lifted name — the raw Go literal's `}` breaks the assembly
 		// attribute parse, CS1730 cascade). Mirrors the lifted anonymous-struct
 		// registration (visitStructType); see convertToInterfaceType for the resolution.
-		if identType != nil && len(capturedTypeParams) == 0 {
+		// A witness's own lift beside an earlier one of the same Go type leaves that one the type's name.
+		shared := len(capturedTypeParams) == 0 && !(witnessLift && identType != nil && lookupDynamicTypeName(identType.String()) != "")
+
+		if identType != nil && shared {
 			registerDynamicTypeName(identType.String(), interfaceTypeName)
 		}
 
-		if t := v.getType(interfaceType, false); t != nil && len(capturedTypeParams) == 0 {
+		if t := v.getType(interfaceType, false); t != nil && shared {
 			registerDynamicTypeName(t.String(), interfaceTypeName)
 			recordLiftDeclaredPublic(interfaceTypeName, access)
 		}

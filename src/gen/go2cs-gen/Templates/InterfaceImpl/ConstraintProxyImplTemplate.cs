@@ -27,6 +27,9 @@ internal class ConstraintProxyImplTemplate : TemplateBase
 {
     // Template Parameters
     public required string ProxyName;       // e.g. "P224PointжnistPoint"
+    public string TypeParameters = "";      // e.g. "<T>", a generic element's own parameters
+    public string OpenTypeParameters = "";  // e.g. "<>", the same list as a typeof names it
+    public string TypeConstraints = "";     // e.g. " where T : …", the element's own constraints
     public required string InterfaceRef;    // e.g. "global::go.crypto.elliptic_package.nistPoint<P224PointжnistPoint>"
     public required string ElementName;     // e.g. "global::go.crypto.@internal.nistec_package.P224Point"
     public required string AdapterScope;
@@ -40,12 +43,12 @@ internal class ConstraintProxyImplTemplate : TemplateBase
              /// ITSELF), so it can serve as a constrained generic type argument.
              /// </summary>
              [global::System.Diagnostics.DebuggerNonUserCode, {{HiddenAttribute}}]
-             {{AdapterScope}} sealed class {{ProxyName}} : {{InterfaceRef}}, IжAdapter
+             {{AdapterScope}} sealed class {{ProxyName}}{{TypeParameters}} : {{InterfaceRef}}, IжAdapter{{TypeConstraints}}
              {
                  private readonly ж<{{ElementName}}> m_box;
 
                  // The dependency registers this proxy for trimming (golib's GoTypeRegistry) whenever it is constructed.
-                 {{string.Format(AdapterRegistration, ProxyName)}}
+                 {{string.Format(AdapterRegistration, ProxyName + OpenTypeParameters)}}
                  // A nil pointer is held as its canonical typed nil, as AdapterImplTemplate holds it, so the
                  // proxy keeps the dynamic type *T: asserted to an interface the constraint does not name
                  // (`any(v).(namer)`) it re-derives from the box, where a null box read as Go's nil interface.
@@ -56,10 +59,10 @@ internal class ConstraintProxyImplTemplate : TemplateBase
                  // Implicit conversions marshal every self-typed (T) boundary automatically: a box
                  // flows INTO the proxy at the constrained instantiation, and the forwarders below
                  // unwrap T-typed arguments to the box and rewrap T-typed results back to the proxy.
-                 public static implicit operator {{ProxyName}}(ж<{{ElementName}}> box) => new {{ProxyName}}(box);
+                 public static implicit operator {{ProxyName}}{{TypeParameters}}(ж<{{ElementName}}> box) => new {{ProxyName}}{{TypeParameters}}(box);
 
                  // A NULL proxy is Go's zero value of the type parameter (`var zero O`, default(proxy)): a nil pointer.
-                 public static implicit operator ж<{{ElementName}}>({{ProxyName}} proxy) => proxy is null ? null! : proxy.m_box;
+                 public static implicit operator ж<{{ElementName}}>({{ProxyName}}{{TypeParameters}} proxy) => proxy is null ? null! : proxy.m_box;
 
                  {{MethodsImplementation}}
 

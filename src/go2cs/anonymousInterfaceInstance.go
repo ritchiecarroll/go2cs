@@ -133,7 +133,7 @@ func (v *Visitor) anonymousInterfaceNamed(t types.Type) types.Type {
 		args[i] = arg
 	}
 
-	origin, _ := v.inlineConstraintOrigin(declared.iface, captured, foreignName)
+	origin, _ := v.inlineConstraintOrigin(captured[0].Obj().Pkg(), declared.iface, captured, foreignName)
 
 	if instance, err := types.Instantiate(nil, origin, args, false); err == nil {
 		return instance

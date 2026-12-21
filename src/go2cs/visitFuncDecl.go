@@ -503,6 +503,7 @@ func (v *Visitor) liftTypeParamConstraints(typeParams *ast.FieldList, owner stri
 			name = owner + "_" + name
 		}
 
+		v.pendingConstraintLift = true
 		liftName := v.visitInterfaceType(interfaceType, iface, name, nil, true, nil)
 		v.confirmShapeWitnessInlineLift(iface, liftName)
 
@@ -515,10 +516,8 @@ func (v *Visitor) liftTypeParamConstraints(typeParams *ast.FieldList, owner stri
 			}
 		}
 
-		if len(liftCapturedTypeParams(iface)) > 0 {
-			for i := first; i < index; i++ {
-				publishInlineConstraintLift(goOwner, i, liftName)
-			}
+		for i := first; i < index; i++ {
+			publishInlineConstraintLift(goOwner, i, liftName)
 		}
 	}
 }

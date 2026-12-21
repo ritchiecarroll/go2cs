@@ -38,39 +38,111 @@ import (
 // foreign: no other assembly declares a non-self proxy for the pair.
 const nonSelfConstraintProxyKey = "nonself|"
 
-// nonSelfConstraintShape reports whether a (type parameter, type argument) pair has the non-self proxy's SHAPE:
-// a pointer to a named type, against a NON-generic named method-set interface with at least one method. It returns
-// the element and the constraint. The callee-dependent gates (direct position, emitted clause) are separate.
-func nonSelfConstraintShape(typeParam *types.TypeParam, typeArg types.Type) (*types.Named, *types.Named, bool) {
-	if typeParam == nil || typeArg == nil {
-		return nil, nil, false
+// nonSelfClosedConstraintProxyKey prefixes the entry of a non-self proxy whose constraint is a generic interface closed
+// over the call's own type arguments (`[T any, M mover[T]]` at `walk[item](&steps{}, …)`). Its record names the closed
+// interface and says so (`Closed = true`), since a generic interface otherwise marks the self-referential form.
+const nonSelfClosedConstraintProxyKey = nonSelfConstraintProxyKey + "closed|"
+
+// nonSelfConstraint is the constraint a non-self proxy implements at one instantiation. resolved is false while an
+// in-place constraint's lift has no name yet: constraint then carries the deferred marker as its name, and the record
+// waits for the barrier (deferConstraintRecord). open is the constraint over the element's own type parameters
+// (openProxyConstraint), which the record names; it is nil, with unforwardable saying why, where no one proxy class can
+// implement the constraint for every instantiation, and the site is refused by name (nonSelfConstraintProxyRefusals.go).
+type nonSelfConstraint struct {
+	constraint    *types.Named
+	resolved      bool
+	open          *types.Named
+	unforwardable string
+}
+
+// nonSelfConstraintShape reports whether position i of an instantiation has the non-self proxy's SHAPE: a pointer to a
+// named type, against a method-set interface with at least one method that does not mention the type parameter itself.
+// The interface is a named one (`[O optionParser]`), a generic one closed over the instantiation's own arguments
+// (`[T any, M mover[T]]`), or one written in place, read through its lift (`[T interface{ Len() int }]`,
+// `[T any, M interface{ Move(T) T }]`). It returns the element and the constraint. The callee-dependent gates (direct
+// position, emitted clause) are separate.
+func (v *Visitor) nonSelfConstraintShape(typeParams *types.TypeParamList, typeArgs *types.TypeList, i int) (*types.Named, nonSelfConstraint, bool) {
+	none := nonSelfConstraint{}
+
+	if typeParams == nil || typeArgs == nil || i >= typeParams.Len() || i >= typeArgs.Len() {
+		return nil, none, false
 	}
 
-	ptr, ok := types.Unalias(typeArg).(*types.Pointer)
+	ptr, ok := types.Unalias(typeArgs.At(i)).(*types.Pointer)
 
 	if !ok {
-		return nil, nil, false
+		return nil, none, false
 	}
 
 	elemNamed, ok := types.Unalias(ptr.Elem()).(*types.Named)
 
 	if !ok {
-		return nil, nil, false
+		return nil, none, false
 	}
 
-	constraintNamed, ok := types.Unalias(typeParam.Constraint()).(*types.Named)
+	typeParam := typeParams.At(i)
+	constraintNamed, resolved, ok := v.namedMethodConstraint(typeParam)
 
-	if !ok || constraintNamed.TypeArgs().Len() > 0 || constraintNamed.Obj().Pkg() == nil {
-		return nil, nil, false
+	if !ok || constraintNamed.Obj().Pkg() == nil {
+		return nil, none, false
 	}
 
 	iface, ok := constraintNamed.Underlying().(*types.Interface)
 
 	if !ok || iface.NumMethods() == 0 || !(iface.IsMethodSet() || isMethodSetWithPointerNamedUnion(iface)) {
-		return nil, nil, false
+		return nil, none, false
 	}
 
-	return elemNamed, constraintNamed, true
+	if constraintNamed.TypeArgs().Len() > 0 {
+		// A constraint that names the parameter it constrains is the self-referential proxy's (constraintProxyFor).
+		if typeMentionsTypeParam(constraintNamed, typeParam, map[types.Type]bool{}) {
+			return nil, none, false
+		}
+
+		mapping := make(map[*types.TypeParam]types.Type, typeParams.Len())
+
+		for j := range min(typeParams.Len(), typeArgs.Len()) {
+			mapping[typeParams.At(j)] = typeArgs.At(j)
+		}
+
+		if constraintNamed, ok = substituteTypeParams(constraintNamed, mapping).(*types.Named); !ok {
+			return nil, none, false
+		}
+	}
+
+	open, unforwardable := openProxyConstraint(elemNamed, constraintNamed)
+
+	return elemNamed, nonSelfConstraint{constraintNamed, resolved, open, unforwardable}, true
+}
+
+// namedMethodConstraint is a type parameter's constraint as a named interface: the declared one, or the lift of one
+// written in place, whether or not it captures a type parameter (inlineConstraintNamed reads the capturing form).
+func (v *Visitor) namedMethodConstraint(typeParam *types.TypeParam) (constraint *types.Named, resolved bool, ok bool) {
+	if named, isNamed := types.Unalias(typeParam.Constraint()).(*types.Named); isNamed {
+		return named, true, true
+	}
+
+	if named, resolved, ok := v.inlineConstraintNamed(typeParam); ok {
+		return named, resolved, true
+	}
+
+	iface, isInterface := typeParam.Constraint().(*types.Interface)
+
+	if !isInterface || iface.NumMethods() == 0 || len(liftCapturedTypeParams(iface)) > 0 {
+		return nil, false, false
+	}
+
+	foreignName := ""
+
+	if typeParam.Obj().Pkg() != v.pkg {
+		if foreignName = v.importedInlineConstraintLift(typeParam); foreignName == "" {
+			return nil, false, false
+		}
+	}
+
+	named, resolved := v.inlineConstraintOrigin(typeParam.Obj().Pkg(), iface, nil, foreignName)
+
+	return named, resolved, true
 }
 
 // typeParamIsDirectPosition reports whether the type parameter is, by itself, a parameter or result of the signature.
@@ -253,69 +325,83 @@ func (v *Visitor) sliceWideningRoute(callExpr *ast.CallExpr, typeParam *types.Ty
 // nonSelfConstraintProxyPair is the element and the constraint of the non-self proxy for position `i` of the generic
 // function `funIdent` names, when the route applies there. It records nothing, so the GO2CS2006 gate can ask it before
 // any emission.
-func (v *Visitor) nonSelfConstraintProxyPair(funIdent *ast.Ident, typeParams *types.TypeParamList, typeArgs *types.TypeList, i int) (*types.Named, *types.Named, bool) {
+func (v *Visitor) nonSelfConstraintProxyPair(funIdent *ast.Ident, typeParams *types.TypeParamList, typeArgs *types.TypeList, i int) (*types.Named, nonSelfConstraint, bool) {
+	none := nonSelfConstraint{}
 	fn, ok := v.info.ObjectOf(funIdent).(*types.Func)
 
 	if !ok {
-		return nil, nil, false
+		return nil, none, false
 	}
 
 	signature, ok := fn.Origin().Type().(*types.Signature)
 
 	if !ok || signature.Recv() != nil {
-		return nil, nil, false
+		return nil, none, false
 	}
 
 	typeParam := typeParams.At(i)
-	elemNamed, constraintNamed, ok := nonSelfConstraintShape(typeParam, typeArgs.At(i))
+	elemNamed, constraint, ok := v.nonSelfConstraintShape(typeParams, typeArgs, i)
 
 	if !ok || !typeParamTakesProxyRoute(signature, typeParam) {
-		return nil, nil, false
+		return nil, none, false
 	}
 
 	// The existing routes keep their sites: a func-result projection, and an elided clause (the box binds).
 	if _, _, projected := v.funcResultProjection(funIdent, typeArgs, i); projected {
-		return nil, nil, false
+		return nil, none, false
 	}
 
-	if !v.methodSetConstraintNeeded(fn.Origin(), i) {
-		return nil, nil, false
+	if constraint.open == nil || !v.methodSetConstraintNeeded(fn.Origin(), i) {
+		return nil, none, false
 	}
 
-	return elemNamed, constraintNamed, true
+	return elemNamed, constraint, true
 }
 
 // nonSelfConstraintProxyFor is constraintProxySigArg's fallback when constraintProxyFor gives no (self-referential)
 // proxy: the non-self proxy's name for position `i` of the generic function `funIdent` names, recorded for
 // package_info, or false when the route does not apply.
 func (v *Visitor) nonSelfConstraintProxyFor(funIdent *ast.Ident, typeParams *types.TypeParamList, typeArgs *types.TypeList, i int) (string, bool) {
-	elemNamed, constraintNamed, ok := v.nonSelfConstraintProxyPair(funIdent, typeParams, typeArgs, i)
+	elemNamed, constraint, ok := v.nonSelfConstraintProxyPair(funIdent, typeParams, typeArgs, i)
 
 	if !ok {
 		return "", false
 	}
 
-	// Proxy name element-simple + ж + interface-simple + ᴾ — MUST match ImplementGenerator.EmitConstraintProxy. The
-	// suffix keeps it distinct from the same-package pointer adapter, element + ж + interface.
-	proxyName := v.proxyElementName(elemNamed) + PointerPrefix + constraintNamed.Obj().Name() + NonSelfConstraintProxySuffix
-
-	elementFullName := v.getFullyQualifiedTypeName(elemNamed, false)
-
-	if elemNamed.Obj().Pkg() != v.pkg {
-		elementFullName = convertToCSFullTypeName(elementFullName)
+	if constraint.resolved {
+		v.recordNonSelfConstraintProxy(elemNamed, constraint.open)
+	} else if !v.routeProbe {
+		v.deferConstraintRecord(typeParams.At(i), func() {
+			if elemNamed, constraint, ok := v.nonSelfConstraintShape(typeParams, typeArgs, i); ok && constraint.resolved && constraint.open != nil {
+				v.recordNonSelfConstraintProxy(elemNamed, constraint.open)
+			}
+		})
 	}
 
-	interfaceFullName := v.getFullyQualifiedTypeName(constraintNamed, false)
+	// Proxy name element-simple + ж + interface-simple + ᴾ — MUST match ImplementGenerator.EmitConstraintProxy. The
+	// suffix keeps it distinct from the same-package pointer adapter, element + ж + interface. A generic element's proxy
+	// is generic over its parameters (genericElementProxy.go).
+	_, elementArgs := v.proxyElementRecord(elemNamed)
 
-	if constraintNamed.Obj().Pkg() != v.pkg {
+	return v.proxyElementName(elemNamed) + PointerPrefix + constraint.constraint.Obj().Name() + NonSelfConstraintProxySuffix + elementArgs, true
+}
+
+// recordNonSelfConstraintProxy records the pair for package_info.
+func (v *Visitor) recordNonSelfConstraintProxy(elemNamed *types.Named, open *types.Named) {
+	elementRecord, _ := v.proxyElementRecord(elemNamed)
+	key, interfaceFullName := nonSelfConstraintProxyKey, ""
+
+	if open.TypeArgs().Len() > 0 {
+		key = nonSelfClosedConstraintProxyKey
+		interfaceFullName = convertToCSTypeName(v.getFullyQualifiedTypeName(v.placeholderProxyConstraint(elemNamed, open), false))
+		interfaceFullName = strings.ReplaceAll(interfaceFullName, proxyTypeParameterStandIn, proxyTypeParameterPlaceholder)
+	} else if interfaceFullName = v.getFullyQualifiedTypeName(open, false); open.Obj().Pkg() != v.pkg {
 		interfaceFullName = convertToCSFullTypeName(interfaceFullName)
 	}
 
 	packageLock.Lock()
-	constraintProxies[nonSelfConstraintProxyKey+elementFullName+"|"+interfaceFullName] = [3]string{elementFullName, interfaceFullName, ""}
+	constraintProxies[key+elementRecord+"|"+interfaceFullName] = [3]string{elementRecord, interfaceFullName, ""}
 	packageLock.Unlock()
-
-	return proxyName, true
 }
 
 // proxiedResultCast casts a generic call's result back to the box wherever the callee returns a type parameter

@@ -1217,6 +1217,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGenericCompositeType() => CheckTarget("GenericCompositeType");
 
     [TestMethod]
+    public void CheckGenericConstraintProxy() => CheckTarget("GenericConstraintProxy");
+
+    [TestMethod]
     public void CheckGenericConstraintRecord() => CheckTarget("GenericConstraintRecord");
 
     [TestMethod]
@@ -4215,6 +4218,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckWindowsSyscallKeepAliveOrder() => CheckTarget("WindowsSyscallKeepAliveOrder");
+
+    [TestMethod]
+    public void CheckWitnessConstraintForms() => CheckTarget("WitnessConstraintForms");
 
     [TestMethod]
     public void CheckWitnessCrossFamily() => CheckTarget("WitnessCrossFamily");

@@ -400,6 +400,8 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 
 		// The narrow shape witness (shapeWitness.go): select its declarations into package state FIRST, so every proxy
 		// route and refusal below declines a witnessed position, and refuse what the current stage cannot place.
+		routeProbeOptions = options
+
 		if refusal := prepareShapeWitness(pkg); refusal != nil {
 			refusal.report()
 			return refusePackage(options, diagnosticShapeWitnessRefused, refusal)

@@ -75,11 +75,28 @@ func ReadSlice[T Script](xs []T) string { return xs[0].Text() } // NOT read-only
 
 func Sorted[T lesser[T]](xs []T) []T { xs[0].Less(xs[0]); return xs } // NOT self-referential
 
-func ViaInline[T interface{ Text() string }](s T) []T { s.Text(); return nil } // NOT inline constraint
+func ViaInline[T interface{ Text() string }](s T) []T { s.Text(); return nil } // SELECTED constraint written in place
+
+func ViaInlineSelf[T interface{ Less(T) bool }](s T) []T { s.Less(s); return nil } // NOT self-referential, in place
+
+type cell[T any] struct{ v T }
+
+func (c *cell[T]) FileName() string { return "c" }
+func (c *cell[T]) Text() string     { return "c" }
+
+func overCell[T any](v T) Index[*cell[T]] { return Index[*cell[T]]{} } // NOT the pointer has a witness of its own
 
 func ViaForeign[T fmt.Stringer](s T) []T { s.String(); return nil } // SELECTED exported, foreign constraint
 
-func viaForeign[T fmt.Stringer](s T) []T { s.String(); return nil } // NOT foreign constraint, unexported
+func viaForeign[T fmt.Stringer](s T) []T { s.String(); return nil } // NOT foreign constraint, unexported and never instantiated
+
+func viaForeignPointer[T fmt.Stringer](s T) []T { s.String(); return nil } // SELECTED foreign constraint, a pointer instantiation
+
+type label struct{}
+
+func (l *label) String() string { return "l" }
+
+var _ = viaForeignPointer(&label{})
 
 func onlyValue[T Script](s T) []T { s.Text(); return nil } // NOT only a nominal instantiation
 
@@ -157,7 +174,7 @@ func stringer[U fmt.Stringer](u U) string { return u.String() }
 
 func labels[T stringish](x T) []T {
 	_ = x.String()
-	_ = ext(x)      // REFUSED onward
+	_ = ext(x)      // CONVERTS onward
 	_ = stringer(x) // REFUSED other-witness
 	return []T{x}
 }
@@ -223,10 +240,11 @@ func shapeWitnessFixtureLine(t *testing.T, fixture, marker string) int {
 // TestShapeWitnessSelection: the narrow selection takes exactly the SELECTED declarations -- an aliasing result, a
 // generic named type, the closure's forwarder, an unexported declaration a pointer instantiates, a helper a selected body
 // hands its T to (DOWNWARD), an EXPORTED declaration selected from its own source whatever instantiates it (COORD's
-// ruling (b)), a foreign constraint included, and a []T parameter the body may write or keep -- and none of the NOT
-// ones: a plain parameter, a []T parameter the body only reads (class B's copy serves it), a self-referential
-// or inline constraint (each EXPORTED, so the declaration-intrinsic keep holds it and only its own rule can exclude it),
-// an unexported foreign constraint, an unexported declaration instantiated only nominally, a helper whose clause is
+// ruling (b)), a foreign constraint and one written in place included, and a []T parameter the body may write or keep --
+// and none of the NOT ones: a plain parameter, a []T parameter the body only reads (class B's copy serves it), a
+// self-referential constraint, named or in place (each EXPORTED, so the declaration-intrinsic keep holds it and only its
+// own rule can exclude it), a function whose T sits inside a pointer that has a witness of its own (`Index[*cell[T]]`),
+// an unexported declaration of either constraint instantiated only nominally, a helper whose clause is
 // elided (its T binds the box as it is). Each NOT line is a red arm of its own (safety floor 13): loosen its rule and its name joins the set.
 func TestShapeWitnessSelection(t *testing.T) {
 	pkg := loadShapeWitnessFixture(t, "sw", shapeWitnessSelectionFixture)
@@ -241,11 +259,58 @@ func TestShapeWitnessSelection(t *testing.T) {
 	sort.Strings(got)
 
 	want := []string{"ExportedNominal carrier=true", "GHolder carrier=false", "GIndex carrier=false", "Index carrier=true", "Outer carrier=true", "Reversed carrier=true", "Span carrier=false", "Spans carrier=true",
-		"ViaForeign carrier=true", "forward carrier=true", "helperText carrier=true", "keptByPointer carrier=true", "stringerHolder carrier=true"}
+		"ViaForeign carrier=true", "ViaInline carrier=true", "forward carrier=true", "helperText carrier=true", "keptByPointer carrier=true", "stringerHolder carrier=true", "viaForeignPointer carrier=true"}
 
 	if fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Fatalf("selected %v\nwant     %v", got, want)
 	}
+}
+
+// TestShapeWitnessForeignKeptClauseRefused: a witnessed T handed to ANOTHER package's generic that keeps its C# clause
+// (a plain parameter, which that package's own conversion does not select) is refused on its own line. A generic of this
+// package takes the witness instead, its constraint named or written in place (the CONVERTS onward site above).
+func TestShapeWitnessForeignKeptClauseRefused(t *testing.T) {
+	const fixture = `package swk
+
+import "example/swk/lib"
+
+type tag struct{ s string }
+
+func (t *tag) String() string { return t.s }
+
+func Labels[T lib.Stringish](x T) []T {
+	_ = x.String()
+	_ = lib.Ext(x) // REFUSED
+	return []T{x}
+}
+
+var _ = Labels(&tag{})
+`
+
+	dir := t.TempDir()
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod":     "module example/swk\n\ngo 1.23\n",
+		"swk.go":     fixture,
+		"lib/lib.go": "package lib\n\ntype Stringish interface{ String() string }\n\nfunc Ext[U Stringish](u U) string { return u.String() }\n",
+	})
+
+	t.Cleanup(resetShapeWitnessState)
+	refusal := prepareShapeWitness(loadProductionForDir(t, dir))
+
+	if refusal == nil {
+		t.Fatal("the foreign generic's kept clause was not refused")
+	}
+
+	line := shapeWitnessFixtureLine(t, fixture, "// REFUSED")
+
+	for _, site := range refusal.sites {
+		if site.position.Line == line && strings.Contains(site.text, "keeps its C# constraint") {
+			return
+		}
+	}
+
+	t.Errorf("want a refusal at line %d naming \"keeps its C# constraint\", got %v", line, refusal.sites)
 }
 
 // TestShapeWitnessRefusalsFireBySite: each arm the witness does not serve refuses (GO2CS2013) on exactly its own line,
@@ -261,7 +326,6 @@ func TestShapeWitnessRefusalsFireBySite(t *testing.T) {
 
 	reasons := map[string]string{
 		"REFUSED method-value":  "needs a witness delegate",
-		"REFUSED onward":        "keeps its C# constraint",
 		"REFUSED other-witness": "where Stringer is required",
 	}
 
@@ -285,7 +349,7 @@ func TestShapeWitnessRefusalsFireBySite(t *testing.T) {
 		t.Errorf("unexpected refusal at line %d: %s", line, text)
 	}
 
-	for _, marker := range []string{"// ALLOWED", "// FOREIGN-ALLOWED", "CONVERTS to-interface", "CONVERTS non-carrier", "CONVERTS funclit", "CONVERTS composite", "CONVERTS send"} {
+	for _, marker := range []string{"// ALLOWED", "// FOREIGN-ALLOWED", "CONVERTS onward", "CONVERTS to-interface", "CONVERTS non-carrier", "CONVERTS funclit", "CONVERTS composite", "CONVERTS send"} {
 		if line := shapeWitnessFixtureLine(t, shapeWitnessRefusalFixture, marker); got[line] != "" {
 			t.Errorf("the witnessed site at line %d was refused", line)
 		}
@@ -583,7 +647,7 @@ func TestShapeWitnessForeignPointerHome(t *testing.T) {
 	}
 
 	for marker, reason := range map[string]string{
-		"REFUSED foreign-unexported": "is not to a non-generic named type this package can name",
+		"REFUSED foreign-unexported": "is not to a named type this package can name",
 		"REFUSED pair-clash":         "would share its pair witness with *example/fph/dep.Meta",
 	} {
 		line := shapeWitnessFixtureLine(t, shapeWitnessForeignPointerRoot, marker)

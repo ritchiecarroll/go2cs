@@ -585,12 +585,15 @@ public class ImplementGenerator : ISourceGenerator
             // A NON-generic interface has no generic proxy to bind anywhere, so a foreign one (fmt.Stringer) is proxied here
             // like a local one, by the concrete non-self proxy (DESIGN-constraint-proxy-nonself 3.1). Its identity is
             // per-consumer, which is sound because the converter admits the non-self route only at generic FUNCTION calls,
-            // never in a generic named type's identity (the design's ruling 1).
+            // never in a generic named type's identity (the design's ruling 1). A generic interface the record marks Closed is
+            // one of them: a constraint closed over the call's own type arguments (`[T any, M mover[T]]`).
             if (constraintProxy)
             {
-                if (SymbolEqualityComparer.Default.Equals(interfaceType.ContainingAssembly, context.Compilation.Assembly) ||
+                bool closedConstraint = bool.Parse(arguments.FirstOrDefault(arg => arg.name.Equals("Closed")).value?.Trim() ?? "false");
+
+                if (closedConstraint || SymbolEqualityComparer.Default.Equals(interfaceType.ContainingAssembly, context.Compilation.Assembly) ||
                     ((INamedTypeSymbol)interfaceType).OriginalDefinition.TypeParameters.Length == 0)
-                    EmitConstraintProxy(context, structType, (INamedTypeSymbol)interfaceType, packageNamespace, packageName, packageClassName, usingStatements, emittedHintNames, emittedGenericPointerAdapters);
+                    EmitConstraintProxy(context, structType, (INamedTypeSymbol)interfaceType, closedConstraint, packageNamespace, packageName, packageClassName, usingStatements, emittedHintNames, emittedGenericPointerAdapters);
                 else
                     EmitConstraintProxyBind(context, attributeSyntax, structType, (INamedTypeSymbol)interfaceType, packageNamespace, packageName, usingStatements, emittedHintNames, emittedGenericPointerAdapters);
 
@@ -2753,15 +2756,25 @@ public class ImplementGenerator : ISourceGenerator
     // conversions and one forwarder per interface method (the body forwards to the box's like-named
     // extension; the implicit conversions marshal every self-typed T argument/result). See
     // ConstraintProxyImplTemplate for the rationale.
-    private static void EmitConstraintProxy(GeneratorExecutionContext context, ITypeSymbol elementType, INamedTypeSymbol interfaceType, string packageNamespace, string packageName, string packageClassName, string[] usingStatements, HashSet<string> emittedHintNames, HashSet<string> emittedProxies)
+    private static void EmitConstraintProxy(GeneratorExecutionContext context, ITypeSymbol elementType, INamedTypeSymbol interfaceType, bool closedInterface, string packageNamespace, string packageName, string packageClassName, string[] usingStatements, HashSet<string> emittedHintNames, HashSet<string> emittedProxies)
     {
-        INamedTypeSymbol interfaceDef = interfaceType.OriginalDefinition;
+        // A GENERIC element (`GoImplement(typeof(box<>), typeof(lener), ConstraintProxy = true)`) takes one proxy class
+        // generic over the element's own parameters, `boxжlenerᴾ<T>`, which a call names at the element's arguments.
+        INamedTypeSymbol? elementDefinition = elementType is INamedTypeSymbol { IsGenericType: true } genericElement ? genericElement.OriginalDefinition : null;
+        ImmutableArray<ITypeParameterSymbol> elementParameters = elementDefinition?.TypeParameters ?? ImmutableArray<ITypeParameterSymbol>.Empty;
+        string typeParameters = elementDefinition is null ? "" : $"<{string.Join(", ", elementParameters.Select(parameter => parameter.Name))}>";
+
+        // A generic interface closed over a call's own type arguments is implemented as the record closes it, with each
+        // placeholder (golib's GoTypeParameter0) read as the element's parameter at that position.
+        INamedTypeSymbol interfaceDef = closedInterface
+            ? (INamedTypeSymbol)ReplaceTypeParameterPlaceholders(context.Compilation, interfaceType, elementParameters)
+            : interfaceType.OriginalDefinition;
 
         // A NON-self-referential constraint (a non-generic method-set interface, tsc's `O optionParser`) takes the same
         // proxy with NO self parameter: nothing mentions the proxy, so every method forwards as written and nothing is
         // refused (docs/phase4/DESIGN-constraint-proxy-nonself.md). A generic interface keeps the self-referential form
         // (its one type parameter is the self); any other arity is not a constraint proxy.
-        bool nonSelf = interfaceDef.TypeParameters.Length == 0;
+        bool nonSelf = closedInterface || interfaceDef.TypeParameters.Length == 0;
 
         if (!nonSelf && interfaceDef.TypeParameters.Length != 1)
             return;
@@ -2778,15 +2791,19 @@ public class ImplementGenerator : ISourceGenerator
 
         // The boxed pointee, fully qualified so a FOREIGN element resolves (nistec.P224Point used
         // from crypto/elliptic).
-        string elementName = GlobalQualify(elementType.GetFullTypeName(true));
+        string elementName = elementDefinition is null
+            ? GlobalQualify(elementType.GetFullTypeName(true))
+            : elementDefinition.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+
+        string proxyRef = proxyName + typeParameters;
 
         // The interface closed over the proxy ITSELF: `nistPoint<P224PointжnistPoint>`; a non-self interface as it is.
         string interfaceRef = nonSelf
-            ? GlobalQualify(interfaceDef.ToDisplayString())
-            : $"{StripGenericTypeArguments(GlobalQualify(interfaceDef.ToDisplayString()))}<{proxyName}>";
+            ? interfaceDef.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
+            : $"{StripGenericTypeArguments(GlobalQualify(interfaceDef.ToDisplayString()))}<{proxyRef}>";
 
         ITypeParameterSymbol? selfParameter = nonSelf ? null : interfaceDef.TypeParameters[0];
-        ProxyForms forms = new(selfParameter, $"{PointerPrefix}<{elementName}>", proxyName);
+        ProxyForms forms = new(selfParameter, $"{PointerPrefix}<{elementName}>", proxyRef);
         StringBuilder methods = new();
 
         // A Go constraint interface may EMBED other interfaces, and Go embedding emits as C#
@@ -2812,7 +2829,7 @@ public class ImplementGenerator : ISourceGenerator
         List<(string DeclaringRef, INamedTypeSymbol Interface)> methodSets = [(interfaceRef, interfaceDef)];
 
         methodSets.AddRange(interfaceDef.AllInterfaces
-            .Select(embedded => (DeclaringRef: RenderWithProxy(embedded, selfParameter, proxyName), Interface: embedded))
+            .Select(embedded => (DeclaringRef: RenderWithProxy(embedded, selfParameter, proxyRef), Interface: embedded))
             .OrderBy(entry => entry.DeclaringRef, StringComparer.Ordinal));
 
         foreach ((string declaringRef, INamedTypeSymbol methodSet) in methodSets)
@@ -2820,8 +2837,8 @@ public class ImplementGenerator : ISourceGenerator
             foreach (IMethodSymbol method in methodSet.GetMembers().OfType<IMethodSymbol>().Where(member => member.MethodKind == MethodKind.Ordinary && !member.IsStatic && !IsTwinMember(member)))
             {
                 string methodName = EscapeCsKeyword(method.Name);
-                string returnType = RenderWithProxy(method.ReturnType, selfParameter, proxyName);
-                string parameters = string.Join(", ", method.Parameters.Select((parameter, index) => $"{RenderWithProxy(parameter.Type, selfParameter, proxyName)} {SafeParameterName(parameter.Name, index)}"));
+                string returnType = RenderWithProxy(method.ReturnType, selfParameter, proxyRef);
+                string parameters = string.Join(", ", method.Parameters.Select((parameter, index) => $"{RenderWithProxy(parameter.Type, selfParameter, proxyRef)} {SafeParameterName(parameter.Name, index)}"));
                 List<string> refused = UnforwardablePositions(method, forms);
 
                 if (methods.Length > 0)
@@ -2829,7 +2846,7 @@ public class ImplementGenerator : ISourceGenerator
 
                 if (refused.Count > 0)
                 {
-                    methods.Append($"{returnType} {declaringRef}.{methodName}({parameters}) => {RefusedForwarderBody(proxyName, interfaceDef, method, refused)};");
+                    methods.Append($"{returnType} {declaringRef}.{methodName}({parameters}) => {RefusedForwarderBody(proxyRef, interfaceDef, method, refused)};");
                     continue;
                 }
 
@@ -2855,6 +2872,9 @@ public class ImplementGenerator : ISourceGenerator
             PackageNamespace = packageNamespace,
             PackageName = packageName,
             ProxyName = proxyName,
+            TypeParameters = typeParameters,
+            OpenTypeParameters = elementDefinition is null ? "" : $"<{new string(',', elementParameters.Length - 1)}>",
+            TypeConstraints = GetGenericConstraintClause(elementParameters),
             InterfaceRef = interfaceRef,
             ElementName = elementName,
             // The interface adapter's own rule (public when both sides are public): a proxy is a TYPE ARGUMENT of whatever
@@ -2869,6 +2889,30 @@ public class ImplementGenerator : ISourceGenerator
 
         context.AddGeneratedSource(GetUniqueHintName(emittedHintNames, GetValidFileName($"{packageNamespace}.{packageClassName}.{proxyName}-proxy.g.cs")), proxySource);
     }
+
+    // The interface of a constraint-proxy record with each of golib's placeholder types (`GoTypeParameter0`, which a typeof
+    // argument can name where it cannot name the element's own parameter) replaced by the parameter at its position.
+    private static ITypeSymbol ReplaceTypeParameterPlaceholders(Compilation compilation, ITypeSymbol type, ImmutableArray<ITypeParameterSymbol> parameters)
+    {
+        switch (type)
+        {
+            case INamedTypeSymbol { IsGenericType: true } named:
+                return named.OriginalDefinition.Construct(named.TypeArguments.Select(argument => ReplaceTypeParameterPlaceholders(compilation, argument, parameters)).ToArray());
+
+            case INamedTypeSymbol { TypeKind: TypeKind.Struct } named when named.Name.StartsWith(TypeParameterPlaceholder, StringComparison.Ordinal) &&
+                named.ContainingNamespace?.ToDisplayString() == $"{Namespace}.golib" && int.TryParse(named.Name[TypeParameterPlaceholder.Length..], out int position) && position < parameters.Length:
+                return parameters[position];
+
+            case IArrayTypeSymbol array:
+                return compilation.CreateArrayTypeSymbol(ReplaceTypeParameterPlaceholders(compilation, array.ElementType, parameters), array.Rank);
+
+            default:
+                return type;
+        }
+    }
+
+    // golib's placeholders are `GoTypeParameter0`, `GoTypeParameter1` and so on. MUST match the converter's proxyTypeParameterPlaceholder.
+    private const string TypeParameterPlaceholder = "GoTypeParameter";
 
     // The generic constraint proxy's name: the interface's simple name behind the pointer marker, `жLesser<E>`. The
     // converter names it so at every instantiation that reaches it, and the binder finds it so.

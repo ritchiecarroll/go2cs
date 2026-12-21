@@ -1517,8 +1517,8 @@ as one taking the interface as a parameter that Go does not inline, prints the w
 <!-- P4, 2026-12-16, class N of the client-go unit-test scout (COORD 161940Z ruling 3, option c; revised COORD
      204548Z after the reviewer measured that a //go:noinline callee taking the interface prints panicwrap in Go 3 of 3,
      so the nil-pointer text needs the call devirtualized inside one function). All three routes follow the rule:
-     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:994 (`ValueMethodRecvCall`), and
-     :1106 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
+     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:997 (`ValueMethodRecvCall`), and
+     :1109 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
      route 2, InterfaceShellEmitter's typed shell; route 3, golib GoShellBinding.Invoke (the Native AOT tier); and
      golib error<T>. Measured with go1.26.12, 3 runs each: NilPointerValueReceiverCall's conversion and call in one
      closure prints the nil-pointer text under Go, so that arm prints only that the panic is a runtime.Error.
@@ -2466,31 +2466,26 @@ Go in go2cs 1.26.12.1: see [a constraint written through an alias](#with-go2cs-1
      constraints, built for linux and run, prints Go's `mode a mode b 5 3.5`; TestApproxConstraintOpenShapesPinned
      pins the cured form and is red at 6726efdc13. -->
 
-**Still open**, for a constraint with a type term (with or without a method):
+**Still open**: a type parameter passed from one generic function to another where both spell the same inline constraint and its
+method names another type parameter (`[K comparable, T interface{ ~[2]int; Key() K }]` on both, the outer one calling
+`inner[K](v)`) does not compile (CS0314): each function's constraint becomes its own interface, and the outer
+function's `T` does not satisfy the inner one's. The constraint may have no type term at all
+(`[K comparable, T interface{ Key() K }]`) and fails the same way. In either spelling, take the method as a function
+value rather than naming it in the constraint: `func inner[K comparable, T ~[2]int](v T, key func(T) K) K`, or
+`T any` where there is no type term, called as `inner(v, Pair.Key)`.
 
-- A type parameter passed from one generic function to another, when both spell the same inline constraint and its
-  method names another type parameter (`[K comparable, T interface{ ~[2]int; Key() K }]` on both, the outer one calling
-  `inner[K](v)`), does not compile (CS0314): each function's constraint becomes its own interface, and the outer
-  function's `T` does not satisfy the inner one's. The constraint may have no type term at all
-  (`[K comparable, T interface{ Key() K }]`) and fails the same way. In either spelling, take the method as a function
-  value rather than naming it in the constraint: `func inner[K comparable, T ~[2]int](v T, key func(T) K) K`, or
-  `T any` where there is no type term, called as `inner(v, Pair.Key)`.
-- A named generic constraint given another type parameter nested inside a type (`[K any, T into[[]K]]`, called as
-  `nested(Many{2}, []int{1})`) does not compile (CS0315), with or without a type term: the constraint is closed over
-  the instantiation only where its argument is the other type parameter itself (`into[K]`), so no record says `Many`
-  implements `into<slice<nint>>`. Take the method as a function value, as above, or give the constraint the bare
-  parameter (`into[K]` with `K` the slice type).
-- A pointer type argument under a constraint naming another type parameter (`func ptr[K any, T into[K]](v T, k K) K`,
-  called as `ptr(&Box{7}, 1)` with a pointer-receiver `Into`) does not compile (CS0311): the call passes `ж<Box>`
-  against `where T : into<K>`, and neither the record nor the pointer proxy a constraint naming only its own type
-  parameter gets is written for it. Pass the method as a function value, or instantiate with a value-receiver type.
-- A pointer type argument under an INSTANTIATED generic-interface constraint (`func tpRecv2[S TSink[any]](s S, item
-  any)`, called as `tpRecv2(si, 1)` with `si` a `*sinkImpl`) does not compile (CS0311): the call passes `ж<sinkImpl>`
-  against `where S : TSink<any>`. The method's receiver does not matter, and an explicit instantiation
-  (`tpRecv2[*sinkImpl]`) or another type argument (`TSink[int]`) fails the same way. A non-generic constraint
-  (`[S Sink]`) instantiates the parameter at the pointer adapter, `tpRecv<sinkImplжSinkᴾ>(si)`; an instantiated
-  generic interface gets no such type argument. Pass an interface value instead (`var ts TSink[any] = si`, then
-  `tpRecv2(ts, 2)`), which converts, builds and runs as in Go.
+Fixed on the master branch for the next release:
+
+- a named generic constraint given another type parameter nested inside a type (`[K any, T into[[]K]]`, called as
+  `nested(Many{2}, []int{1})`), which did not compile (CS0315);
+- a pointer type argument under a constraint naming another type parameter (`func ptr[K any, T into[K]](v T, k K) K`,
+  called as `ptr(&Box{7}, 1)` with a pointer-receiver `Into`), which did not compile (CS0311);
+- a pointer type argument under an instantiated generic interface (`func tpRecv2[S TSink[any]](s S, item any)`,
+  called as `tpRecv2(si, 1)` with `si` a `*sinkImpl`), which did not compile (CS0311).
+
+In go2cs 1.26.12.1 and earlier, take the method as a function value (`func nested[K, T any](v T, k K, into func(T, K) K) K`),
+or for the last shape pass an interface value (`var ts TSink[any] = si`, then `tpRecv2(ts, 2)`). See
+[the reference](ConversionStrategies-Reference/generic-constraints.md#a-pointer-under-a-generic-in-place-or-another-packages-constraint-takes-the-proxy-too).
 
 <!-- 2026-11-30 (C1, CS0315 seat, COORD ruling 20:32Z (ii)): found beside the ~string fix and kept out of it. Probe:
      ApproxStringMethodConstraint at claude/c1-approx-string-method-constraint (773d5f7f30); solution-build at that probe
@@ -2510,7 +2505,9 @@ Go in go2cs 1.26.12.1: see [a constraint written through an alias](#with-go2cs-1
      throwaway probe at 7161aeefe1 (built for linux, run): `bare(Many{2}, []int{1})` with `[K any, T into[K]]`,
      `viaFunc(Many{2}, []int{1}, Many.Into)`, `viaFunc(&Box{7}, 1, (*Box).Into)` and `bare(ValBox{7}, 1)` print
      `[1 2]`, `[1 2]`, `8`, `8`, as Go does. Pin:
-     TestSiblingConstraintOpenShapesPinned (src/go2cs/approxStringMethodConstraintPin_test.go). -->
+     TestSiblingConstraintOpenShapesPinned (src/go2cs/approxStringMethodConstraintPin_test.go).
+     2026-12-22 (P1, pair F): both cured; the pin is now TestSiblingConstraintNestedAndPointerArguments, and the row is
+     GenericConstraintProxy. -->
 <!-- 2026-12-16 (P2, the GO2CS0005 seat's owed probe; COORD 082307Z item 3: census, then a Known issue with a pin if 0).
      Probe arm on the GenericInterfaceAnyLiteral row at 94db49e78d: `tpRecv2(si)` CS0311 at main.cs(91,5); with an
      interface value the row builds and its output matches Go. Census (go/types, a pointer-to-named type argument at
@@ -2521,7 +2518,9 @@ Go in go2cs 1.26.12.1: see [a constraint written through an alias](#with-go2cs-1
      `TSink[int]` fail the same way, and the workaround builds and prints Go's lines at master when the generic body
      passes a parameter; with a string literal in the instantiated interface's `any` slot it is GO2CS0005 at master,
      which the GO2CS0005 seat cures (its row arm at 94db49e78d is where the literal form was measured). Pin:
-     TestClosedGenericConstraintPointerArgumentPinned (src/go2cs/closedGenericConstraintPointerPin_test.go). -->
+     TestClosedGenericConstraintPointerArgumentPinned.
+     2026-12-22 (P1, pair F): cured; the pin is now TestClosedGenericConstraintPointerArgument
+     (src/go2cs/closedGenericConstraintPointer_test.go). -->
 
 ## A type parameter constrained to a func type is refused {#func-type-parameter-refused}
 
@@ -2785,8 +2784,9 @@ That is go2cs 1.26.12.1; go2cs 1.26.11.1 has no shape witness and does not conve
 Three uses are refused by name with [`GO2CS2013`](DiagnosticCodes.md), and the package is not converted (a `PT`
 converted to a non-empty interface converts, through its dynamic type):
 - a method value taken through `PT`: `f := p.Set`;
-- a type argument whose pointer is not to a non-generic named type the converted package can name (its own, or an
-  exported one of a package it imports): `F[Pair[int]]`, or another package's unexported type reached by inference;
+- a type argument whose pointer is not to a named type the converted package can name (its own, or an exported one of
+  a package it imports): another package's unexported type, reached by inference. A pointer to a generic named type
+  (`F[Pair[int]]`) is refused in go2cs 1.26.12.1 and earlier; on the master branch it converts for the next release;
 - `PT` passed on to a generic function whose constraint is neither `PT`'s own constraint nor one that constraint
   embeds, where the two constraints are not both the converting package's own, or where a type argument of `PT`'s
   constraint is none of the callee constraint's: from `[T any, PT Labeled[T, string]]` to `[T any, PT Setter[T]]`.
@@ -2810,7 +2810,7 @@ witness; converting `PT` to the interface and calling the method on the interfac
 (`func (b Box[S, P]) Do() string { return P(&b.s).Name() }`) is refused the same way: the type's methods are not
 witnessed, so write the operation as a generic function under the same constraint. Its other methods convert.
 **Workaround**: call the method through a func literal, `f := func(s string) { p.Set(s) }`; or instantiate over a
-non-generic named type of the package that declares the method itself; or make the wider constraint embed the narrower one
+named type of the package that declares the method itself; or make the wider constraint embed the narrower one
 (`type SetGetter[T any] interface{ Setter[T]; Get() string }`).
 A package that instantiates another package's generic at its own pointer type through a generic named pointer-method
 constraint, as a caller of zap's `ObjectValues[T any, P ObjectMarshalerPtr[T]]` does, is refused with

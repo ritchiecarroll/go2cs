@@ -887,6 +887,8 @@
     <Project Path="tests/Behavioral/GenericBodyArrayCopies/GenericBodyArrayCopies.csproj" />
     <Project Path="tests/Behavioral/GenericCompositeLiterals/GenericCompositeLiterals.csproj" />
     <Project Path="tests/Behavioral/GenericCompositeType/GenericCompositeType.csproj" />
+    <Project Path="tests/Behavioral/GenericConstraintProxy/GenericConstraintProxy.csproj" />
+    <Project Path="tests/Behavioral/GenericConstraintProxy/lib/GenericConstraintProxy.lib.csproj" />
     <Project Path="tests/Behavioral/GenericConstraintRecord/GenericConstraintRecord.csproj" />
     <Project Path="tests/Behavioral/GenericDefinedForeignShapes/GenericDefinedForeignShapes.csproj" />
     <Project Path="tests/Behavioral/GenericDefinedForeignShapes/gdlib/GenericDefinedForeignShapes.gdlib.csproj" />
@@ -2042,6 +2044,8 @@
     <Project Path="tests/Behavioral/WindowsNewCallback/WindowsNewCallback.csproj" />
     <Project Path="tests/Behavioral/WindowsSyscallFloatReturn/WindowsSyscallFloatReturn.csproj" />
     <Project Path="tests/Behavioral/WindowsSyscallKeepAliveOrder/WindowsSyscallKeepAliveOrder.csproj" />
+    <Project Path="tests/Behavioral/WitnessConstraintForms/WitnessConstraintForms.csproj" />
+    <Project Path="tests/Behavioral/WitnessConstraintForms/lib/WitnessConstraintForms.lib.csproj" />
     <Project Path="tests/Behavioral/WitnessCrossFamily/WitnessCrossFamily.csproj" />
     <Project Path="tests/Behavioral/WitnessCrossFamily/api/WitnessCrossFamily.api.csproj" />
     <Project Path="tests/Behavioral/WitnessCrossFamily/check/WitnessCrossFamily.check.csproj" />

@@ -31,6 +31,10 @@ import (
 // is the publishing package's own interface, so it is bare (`Point<…>`); a qualified one is a bind record (rule 2).
 var publishedConstraintProxyPattern = regexp.MustCompile(`^\[assembly: GoImplement<(.+?), ([^<>.]+)<.+>>\(ConstraintProxy = true\)\]$`)
 
+// publishedGenericElementProxyPattern matches the same record for a generic element, which names both definitions
+// (`GoImplement(typeof(node<>), typeof(Lesser<>), ConstraintProxy = true)`, genericElementProxy.go).
+var publishedGenericElementProxyPattern = regexp.MustCompile(`^\[assembly: GoImplement\(typeof\(([^<>]+)<,*>\), typeof\(([^<>.]+)<>\), ConstraintProxy = true\)\]$`)
+
 // publishedConstraintProxyElements returns the element of every concrete constraint proxy named proxyName that the
 // package pkg publishes, as its records spell them. Read from whichever source the conversion has for the package
 // (importPackageInfoLines), once per package.
@@ -45,7 +49,14 @@ func (v *Visitor) publishedConstraintProxyElements(pkg *types.Package, proxyName
 		if info, ok := getImportPackageInfo([]string{pkg.Path()}, v.options)[pkg.Path()]; ok && info.Err == nil {
 			if lines, ok := importPackageInfoLines(info, v.options); ok {
 				for _, line := range lines {
-					if matches := publishedConstraintProxyPattern.FindStringSubmatch(strings.TrimSpace(line)); matches != nil {
+					line = strings.TrimSpace(line)
+					matches := publishedConstraintProxyPattern.FindStringSubmatch(line)
+
+					if matches == nil {
+						matches = publishedGenericElementProxyPattern.FindStringSubmatch(line)
+					}
+
+					if matches != nil {
 						name := simpleCSTypeName(matches[1]) + PointerPrefix + matches[2]
 						proxies[name] = append(proxies[name], matches[1])
 					}
@@ -99,7 +110,8 @@ func (v *Visitor) foreignConstraintProxy(interfaceOrigin, elemNamed *types.Named
 	switch published := v.publishedConstraintProxyElements(interfaceOrigin.Obj().Pkg(), proxyName); len(published) {
 	case 0:
 	case 1:
-		return qualifier + proxyName, true
+		_, elementArgs := v.proxyElementRecord(elemNamed)
+		return qualifier + proxyName + elementArgs, true
 	default:
 		v.showWarning("@constraintProxyFor - package %s publishes %d constraint proxies named `%s` (%s); refusing to choose one, the box is left in place (emission will not compile)",
 			interfaceOrigin.Obj().Pkg().Path(), len(published), proxyName, strings.Join(published, ", "))
@@ -110,6 +122,9 @@ func (v *Visitor) foreignConstraintProxy(interfaceOrigin, elemNamed *types.Named
 
 	if elemNamed.Obj().Pkg() != v.pkg {
 		elementFullName = convertToCSFullTypeName(elementFullName)
+	} else {
+		// An instantiation of a local generic element, `node[int]`, binds as `node<nint>`.
+		elementFullName = convertToCSTypeName(elementFullName)
 	}
 
 	interfaceFullName := v.getFullyQualifiedTypeName(interfaceOrigin, false)

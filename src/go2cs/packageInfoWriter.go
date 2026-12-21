@@ -779,8 +779,17 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 		// so the element doubles as the dummy — except where the interface constrains itself (see
 		// constraintProxyFor). See constraintProxyArg / EmitConstraintProxy.
 		for key, proxy := range constraintProxies {
-			elementRef := qualifyLocalTypeRef(proxy[0])
 			interfaceRef := qualifyLocalTypeRef(proxy[1])
+
+			// A generic element's record names definitions, which only typeof arguments can (genericElementProxy.go).
+			genericElement := strings.HasPrefix(proxy[0], openGenericImplementRecordPrefix)
+			elementRef := ""
+
+			if genericElement {
+				elementRef = openGenericTypeofRef(proxy[0])
+			} else {
+				elementRef = qualifyLocalTypeRef(proxy[0])
+			}
 
 			// The proxy CLASS is emitted per record into the assembly that CARRIES the record, and
 			// it is named for the (element, interface) pair alone — so two assemblies holding the
@@ -803,9 +812,26 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 				continue
 			}
 
+			closed := ""
+
+			// A non-self record of a generic interface closes it over the call's own arguments, and says so.
+			if strings.HasPrefix(key, nonSelfClosedConstraintProxyKey) {
+				closed = "Closed = true, "
+			}
+
+			if genericElement {
+				// The self-referential form names the interface's definition, which the generator closes over the proxy.
+				if !nonSelf {
+					interfaceRef += "<>"
+				}
+
+				lines.Add(fmt.Sprintf("[assembly: GoImplement(%s, typeof(%s), %sConstraintProxy = true)]", elementRef, interfaceRef, closed))
+				continue
+			}
+
 			// A non-self record names the interface as it is: there is no type parameter to close over a placeholder.
 			if nonSelf {
-				lines.Add(fmt.Sprintf("[assembly: GoImplement<%s, %s>(ConstraintProxy = true)]", elementRef, interfaceRef))
+				lines.Add(fmt.Sprintf("[assembly: GoImplement<%s, %s>(%sConstraintProxy = true)]", elementRef, interfaceRef, closed))
 				continue
 			}
 

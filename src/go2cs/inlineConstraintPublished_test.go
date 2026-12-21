@@ -23,7 +23,7 @@ import (
 // parameter index, lift), and main reads it, finding the declaration by the type parameter itself: the value records
 // its implementation of the lift and the pointer takes the lift's generic proxy (foreignConstraintProxy).
 //
-// Control: lib.Show's inline constraint does not capture its parameter, so nothing is published for it.
+// lib.Show's inline constraint captures no parameter; it is published the same way, for an importer's constraint proxy.
 
 func TestForeignInlineConstraintTakesThePublishedLift(t *testing.T) {
 	isolateConverterPathGlobals(t)
@@ -113,7 +113,8 @@ func main() {
 		}
 	}
 
-	if strings.Contains(libInfo, `GoInlineConstraintLift("Show"`) {
-		t.Errorf("control: a lift that captures no parameter is not published by declaration")
+	// One that captures no parameter is published too: an importer's constraint proxy names it (`lib.Show_T`).
+	if !strings.Contains(libInfo, `GoInlineConstraintLift("Show", 0, "Show_T")`) {
+		t.Errorf("a lift that captures no parameter is not published by declaration")
 	}
 }

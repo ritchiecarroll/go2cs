@@ -116,7 +116,9 @@ func refuseNonSelfConstraintProxies(pkg *packages.Package) *nonSelfProxyRefusal 
 				continue
 			}
 
-			if _, _, ok := nonSelfConstraintShape(typeParam, typeArg); !ok {
+			_, constraint, ok := v.nonSelfConstraintShape(typeParams, instance.TypeArgs, i)
+
+			if !ok {
 				continue
 			}
 
@@ -142,6 +144,11 @@ func refuseNonSelfConstraintProxies(pkg *packages.Package) *nonSelfProxyRefusal 
 			}
 
 			// The route applies here: refuse what it cannot carry.
+			if constraint.open == nil {
+				refuse(position, "%s: %s", subject, constraint.unforwardable)
+				continue
+			}
+
 			if where := aliasingTypeParamPosition(signature, typeParam); where != "" {
 				refuse(position, "%s: %s shares the element's storage in Go, and the constraint proxy is a separate object per pointer, so the call cannot convert it without a copy (DESIGN-constraint-proxy-nonself section 5)", subject, where)
 			}
@@ -179,6 +186,10 @@ func refuseNonSelfConstraintProxies(pkg *packages.Package) *nonSelfProxyRefusal 
 	return refusal
 }
 
+// routeProbeOptions is the options of the conversion the pre-passes run for. A probe that names another package's in-place
+// constraint reads that package's published lift (importedInlineConstraintLift), whose location the options decide.
+var routeProbeOptions Options
+
 // newGenericRouteVisitor is a visitor that answers the generic-call routes (the non-self proxy, sliceWideningRoute)
 // before any emission, as the conversion will. Those routes need methodSetConstraintNeeded, which asks the callee's
 // body: this visitor holds the package's declarations. A foreign callee's body is read from the loaded graph, which is
@@ -187,7 +198,7 @@ func refuseNonSelfConstraintProxies(pkg *packages.Package) *nonSelfProxyRefusal 
 func newGenericRouteVisitor(pkg *packages.Package) *Visitor {
 	currentLoadedPackage = pkg
 
-	v := &Visitor{info: pkg.TypesInfo, fileFuncDecls: map[*types.Func]*ast.FuncDecl{}, routeProbe: true}
+	v := &Visitor{pkg: pkg.Types, options: routeProbeOptions, info: pkg.TypesInfo, fileFuncDecls: map[*types.Func]*ast.FuncDecl{}, routeProbe: true}
 
 	for _, file := range pkg.Syntax {
 		for _, decl := range file.Decls {

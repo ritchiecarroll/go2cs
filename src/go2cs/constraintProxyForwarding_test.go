@@ -202,3 +202,75 @@ func TestEveryExactShapeForwards(t *testing.T) {
 		}
 	}
 }
+
+// TestForeignConstraintProxyOverAnOpenElementRefused: another package's self-referential constraint takes that package's
+// generic proxy, which this package binds at start-up to each element it names. A pointer whose element is still open
+// over the enclosing function's type parameters (`lib.Least(&node[T]{…}, …)` in a generic function) names no one type to
+// bind, and unbound the proxy's first call would panic, so the site is refused. The same call at a closed element, and
+// this package's own constraint at an open one, are not.
+func TestForeignConstraintProxyOverAnOpenElementRefused(t *testing.T) {
+	const fixture = `package open
+
+import "example/open/lib"
+
+type node[T any] struct{ n int }
+
+func (a *node[T]) Less(b *node[T]) bool { return a.n < b.n }
+
+type lesser[T any] interface{ Less(T) bool }
+
+func least[T lesser[T]](a, b T) T {
+	if b.Less(a) {
+		return b
+	}
+
+	return a
+}
+
+func in[T any]() (*node[T], *node[T]) {
+	a, b := &node[T]{1}, &node[T]{2}
+	return lib.Least(a, b), least(a, b) // REFUSED
+}
+
+func local[T any](n int) int {
+	type cell struct{ node[T] }
+	_ = cell{}
+	return lib.Least(&node[int]{n}, &node[int]{2}).n
+}
+`
+
+	dir := t.TempDir()
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod":  "module example/open\n\ngo 1.23\n",
+		"open.go": fixture,
+		"lib/lib.go": `package lib
+
+type Lesser[T any] interface{ Less(T) bool }
+
+func Least[T Lesser[T]](a, b T) T {
+	if b.Less(a) {
+		return b
+	}
+
+	return a
+}
+`,
+	})
+
+	refusal := refuseUnforwardableConstraintProxies(loadProductionForDir(t, dir))
+
+	if refusal == nil {
+		t.Fatal("the open element was not refused")
+	}
+
+	if len(refusal.sites) != 1 {
+		t.Fatalf("want 1 refused site, got %d: %v", len(refusal.sites), refusal.sites)
+	}
+
+	site := refusal.sites[0]
+
+	if line := shapeWitnessFixtureLine(t, fixture, "// REFUSED"); site.position.Line != line || !strings.Contains(site.text, "still open over the type parameters") {
+		t.Errorf("want a refusal at line %d naming the open element, got line %d: %s", line, site.position.Line, site.text)
+	}
+}

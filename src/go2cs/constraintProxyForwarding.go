@@ -32,6 +32,7 @@ package main
 
 import (
 	"fmt"
+	"go/ast"
 	"go/token"
 	"go/types"
 	"sort"
@@ -225,6 +226,17 @@ func refuseUnforwardableConstraintProxies(pkg *packages.Package) *constraintProx
 
 	refusal := &constraintProxyRefusal{pkgPath: pkg.PkgPath}
 	seen := map[string]bool{}
+	var probe *Visitor
+
+	refuse := func(ident *ast.Ident, format string, args ...any) {
+		position := pkg.Fset.Position(ident.Pos())
+		text := fmt.Sprintf(format, args...)
+
+		if key := position.String() + "|" + text; !seen[key] {
+			seen[key] = true
+			refusal.sites = append(refusal.sites, constraintProxyRefusalSite{position, text})
+		}
+	}
 
 	for ident, instance := range pkg.TypesInfo.Instances {
 		typeParams := genericTypeParams(pkg.TypesInfo.Uses[ident], instance.Type)
@@ -240,7 +252,9 @@ func refuseUnforwardableConstraintProxies(pkg *packages.Package) *constraintProx
 				continue
 			}
 
-			if _, ok := types.Unalias(ptr.Elem()).(*types.Named); !ok {
+			elemNamed, ok := types.Unalias(ptr.Elem()).(*types.Named)
+
+			if !ok {
 				continue
 			}
 
@@ -250,20 +264,33 @@ func refuseUnforwardableConstraintProxies(pkg *packages.Package) *constraintProx
 				continue
 			}
 
+			// Another package's constraint takes that package's generic proxy, bound at start-up to each element this
+			// package names (foreignConstraintProxy). An element still open over the enclosing declaration's type
+			// parameters names no one type to bind, unless the constraint's package published the element's own proxy.
+			if typeContainsTypeParams(elemNamed) || len(localTypeEnclosingParams(elemNamed)) > 0 {
+				if owner := constraintOwnerPackage(typeParams.At(i)); owner != nil && owner.Path() != pkg.PkgPath {
+					if probe == nil {
+						probe = newGenericRouteVisitor(pkg)
+					}
+
+					proxyName := getSanitizedIdentifier(elemNamed.Obj().Name()) + PointerPrefix + interfaceName
+
+					if len(probe.publishedConstraintProxyElements(owner, proxyName)) == 0 {
+						refuse(ident, "%s[%s] needs package %s's constraint proxy for %s bound to %s, which is still open over the type parameters of the declaration around it, so go2cs has no one type to bind. go2cs refuses this instantiation; a value element (not a pointer), or an element closed at the call, converts",
+							ident.Name, types.TypeString(instance.TypeArgs.At(i), types.RelativeTo(pkg.Types)), owner.Path(), interfaceName, types.TypeString(elemNamed, types.RelativeTo(pkg.Types)))
+						continue
+					}
+				}
+			}
+
 			phrases := unforwardableConstraintMethods(interfaceName, iface, self)
 
 			if len(phrases) == 0 {
 				continue
 			}
 
-			position := pkg.Fset.Position(ident.Pos())
-			text := fmt.Sprintf("%s[%s] needs a C# constraint proxy for %s, and the proxy cannot forward %s: in Go those values share the element's own storage, while each proxy is a separate C# object, so a forwarded copy would break that sharing. go2cs refuses this instantiation; a value element (not a pointer) converts",
+			refuse(ident, "%s[%s] needs a C# constraint proxy for %s, and the proxy cannot forward %s: in Go those values share the element's own storage, while each proxy is a separate C# object, so a forwarded copy would break that sharing. go2cs refuses this instantiation; a value element (not a pointer) converts",
 				ident.Name, types.TypeString(instance.TypeArgs.At(i), types.RelativeTo(pkg.Types)), interfaceName, strings.Join(phrases, ", "))
-
-			if key := position.String() + "|" + text; !seen[key] {
-				seen[key] = true
-				refusal.sites = append(refusal.sites, constraintProxyRefusalSite{position, text})
-			}
 		}
 	}
 
@@ -286,6 +313,16 @@ func refuseUnforwardableConstraintProxies(pkg *packages.Package) *constraintProx
 	})
 
 	return refusal
+}
+
+// constraintOwnerPackage is the package whose assembly declares a type parameter's constraint interface: the named
+// interface's, and for one written in place the package of the declaration it is written on, which lifts it.
+func constraintOwnerPackage(typeParam *types.TypeParam) *types.Package {
+	if named, ok := types.Unalias(typeParam.Constraint()).(*types.Named); ok {
+		return named.Obj().Pkg()
+	}
+
+	return typeParam.Obj().Pkg()
 }
 
 // genericTypeParams is the type-parameter list an instantiation closes: a generic function's, or a

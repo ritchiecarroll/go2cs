@@ -574,6 +574,10 @@ type Visitor struct {
 	// consumed (read and cleared) by the type-kind emitter (visitArrayType/visitStructType/…).
 	pendingTypeAccess string
 
+	// pendingConstraintLift says the next visitInterfaceType lifts a type parameter's constraint written in place
+	// (liftTypeParamConstraints). Read and cleared on entry, as pendingTypeAccess is.
+	pendingConstraintLift bool
+
 	// pendingTypeDoc carries the doc comment of the type spec being declared to the forward-declaration
 	// type-kind emitters (named ident, array/slice, map, chan, func, pointer and cross-package types),
 	// which write it after their leading line break; see writePendingTypeDoc. The struct and interface

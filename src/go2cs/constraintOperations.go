@@ -2291,16 +2291,20 @@ func (v *Visitor) recordClosedConstraint(typeParam *types.TypeParam, typeArg typ
 
 	for i := range closedArgs {
 		arg := constraintNamed.TypeArgs().At(i)
+		mapping := map[*types.TypeParam]types.Type{}
 
-		if tp, ok := arg.(*types.TypeParam); ok && tp == typeParam {
-			closedArgs[i] = typeArg
-		} else if sibling, found := closeSibling(arg, siblings); found {
-			closedArgs[i] = sibling
-		} else if typeContainsTypeParams(arg) {
-			return
-		} else {
-			closedArgs[i] = arg
+		// The argument is a type parameter or a type naming some (`into[K]`, `into[[]K]`).
+		for _, tp := range liftCapturedTypeParams(arg) {
+			if tp == typeParam {
+				mapping[tp] = typeArg
+			} else if sibling, found := closeSibling(tp, siblings); found {
+				mapping[tp] = sibling
+			} else {
+				return
+			}
 		}
+
+		closedArgs[i] = substituteTypeParams(arg, mapping)
 	}
 
 	closed, err := types.Instantiate(nil, constraintNamed.Origin(), closedArgs, true)
@@ -2330,8 +2334,8 @@ func (v *Visitor) recordClosedConstraint(typeParam *types.TypeParam, typeArg typ
 }
 
 // constraintNamedTypeParams lists the type parameters typeParam's constraint names: those an inline
-// constraint's lift captures, or the bare type-parameter arguments of a named generic constraint
-// (`into[K]` names K). Any other constraint names none.
+// constraint's lift captures, or those the arguments of a named generic constraint name (`into[K]` and
+// `into[[]K]` name K). Any other constraint names none.
 func constraintNamedTypeParams(typeParam *types.TypeParam) []*types.TypeParam {
 	if iface, inline := typeParam.Constraint().(*types.Interface); inline {
 		return liftCapturedTypeParams(iface)
@@ -2346,9 +2350,7 @@ func constraintNamedTypeParams(typeParam *types.TypeParam) []*types.TypeParam {
 	var params []*types.TypeParam
 
 	for i := range named.TypeArgs().Len() {
-		if tp, ok := named.TypeArgs().At(i).(*types.TypeParam); ok {
-			params = append(params, tp)
-		}
+		params = append(params, liftCapturedTypeParams(named.TypeArgs().At(i))...)
 	}
 
 	return params
@@ -2356,10 +2358,8 @@ func constraintNamedTypeParams(typeParam *types.TypeParam) []*types.TypeParam {
 
 // closeSibling answers the argument a constraint's OTHER type parameter takes in this instantiation,
 // when it is known and concrete; siblings is given only by recordInstantiatedConstraint.
-func closeSibling(arg types.Type, siblings func(*types.TypeParam) (types.Type, bool)) (types.Type, bool) {
-	tp, ok := arg.(*types.TypeParam)
-
-	if !ok || siblings == nil {
+func closeSibling(tp *types.TypeParam, siblings func(*types.TypeParam) (types.Type, bool)) (types.Type, bool) {
+	if siblings == nil {
 		return nil, false
 	}
 
@@ -2513,11 +2513,9 @@ func (v *Visitor) constraintProxyFor(typeParam *types.TypeParam, typeArg types.T
 	// `crypto.@internal.nistec_package.P224Point`, resolving the slash path); a SAME-PACKAGE
 	// element stays BARE (convertToCSFullTypeName would root-qualify it to the wrong `go.p224`,
 	// exactly as it would the local interface name below).
-	elementFullName := v.getFullyQualifiedTypeName(elemNamed, false)
-
-	if elemNamed.Obj().Pkg() != v.pkg {
-		elementFullName = convertToCSFullTypeName(elementFullName)
-	}
+	// A GENERIC element is recorded by its definition, and its proxy is generic over its parameters (genericElementProxy.go).
+	elementFullName, elementArgs := v.proxyElementRecord(elemNamed)
+	proxyName += elementArgs
 
 	interfaceFullName := v.getFullyQualifiedTypeName(interfaceOrigin, false)
 
