@@ -23,6 +23,9 @@ func main() {
 	appendArms()
 	structArms()
 	otherArms()
+	slotArms()
+	clearArms()
+	nestedMapArms()
 }
 
 func copyArms() {
@@ -168,4 +171,96 @@ func otherArms() {
 	copy(dst, [][2]int{{4, 5}})
 	p[1] = 6
 	fmt.Println("element pointer:", *p, dst)
+}
+
+// An append within capacity stores INTO the shared backing's elements, so a slice, an element pointer or a pointer to
+// the element taken beforehand names the appended value afterwards.
+func slotArms() {
+	rows := [][2]int{{1, 2}, {3, 4}}
+	r1 := rows[1][:]
+	e1 := &rows[1][1]
+	p1 := &rows[1]
+	rows = append(rows[:1], [2]int{5, 6})
+	fmt.Println("append in place, read through old views:", r1, *e1, *p1)
+	r1[0] = 9
+	*e1 = 8
+	fmt.Println("...and written through them:", rows, r1, *p1)
+
+	// Several elements, and a value that stays the caller's own.
+	two := [][2]int{{1, 2}, {3, 4}}
+	v0, v1 := two[0][:], two[1][:]
+	x := [2]int{5, 6}
+	two = append(two[:0], x, [2]int{7, 8})
+	x[0] = 0
+	v0[1], v1[1] = 60, 80
+	fmt.Println("several appended in place:", two, v0, v1, x)
+
+	// An array field of a struct element.
+	es := []pair{{[2]int{1, 2}, 1}, {[2]int{3, 4}, 2}}
+	f := es[1].a[:]
+	es = append(es[:1], pair{[2]int{5, 6}, 7})
+	f[0] = 9
+	fmt.Println("a struct element's array:", es, f)
+
+	// Nested arrays, down to the inner row.
+	ns := [][2][2]int{{{1, 2}, {3, 4}}}
+	in := ns[0][1][:]
+	ns = append(ns[:0], [2][2]int{{5, 6}, {7, 8}})
+	in[0] = 9
+	fmt.Println("nested arrays:", ns, in)
+
+	// The element appended is read from the slot's own backing.
+	self := [][2]int{{1, 2}, {3, 4}, {5, 6}}
+	s2 := self[1][:]
+	self = append(self[:1], self[2])
+	s2[0] = 9
+	fmt.Println("an element of the same backing:", self, self[:3], s2)
+	self = append(self[:1], self[1])
+	s2[1] = 8
+	fmt.Println("the slot's own element:", self, s2)
+
+	// Spare capacity that was never written takes the value, and stays apart from it.
+	room := make([][2]int, 0, 4)
+	y := [2]int{1, 2}
+	room = append(room, y, y)
+	y[0] = 9
+	room[0][1] = 7
+	fmt.Println("spare capacity:", room, y)
+}
+
+func clearArms() {
+	rows := [][2]int{{1, 2}, {3, 4}}
+	r1 := rows[1][:]
+	p1 := &rows[1]
+	clear(rows)
+	fmt.Println("clear, read through old views:", rows, r1, *p1)
+	r1[0] = 7
+	fmt.Println("...and written through one:", rows, r1, *p1)
+
+	es := []pair{{[2]int{1, 2}, 1}, {[2]int{3, 4}, 2}}
+	f := es[1].a[:]
+	clear(es[1:])
+	f[1] = 7
+	fmt.Println("clear of struct elements:", es, f)
+}
+
+// A map element reached through a slice, a map or an array holds a copy of the array stored into it.
+func nestedMapArms() {
+	row := [2]int{1, 2}
+	ms := []map[int][2]int{{}, {}}
+	ms[1][0] = row
+	mm := map[string]map[int][2]int{"a": {}}
+	mm["a"][0] = row
+	am := [1]map[int]pair{{}}
+	pr := pair{row, 1}
+	am[0][5] = pr
+	row[0] = 9
+	pr.a[1] = 9
+	fmt.Println("map elements, then writes to the sources:", ms, mm, am, row, pr)
+
+	ms[0][1] = ms[1][0]
+	from := ms[1][0]
+	from[0] = 5
+	ms[1][0] = from
+	fmt.Println("one map element stored into another:", ms, from)
 }
