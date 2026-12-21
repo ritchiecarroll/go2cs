@@ -8,8 +8,7 @@ partial interface EncapKey {
     slice<byte> Bytes();
 }
 
-partial interface DecapKey<E> 
-    where E : EncapKey{
+partial interface DecapKey<E> {
     slice<byte> Bytes();
     E EncapsulationKey();
 }
