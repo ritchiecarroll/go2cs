@@ -3031,7 +3031,17 @@ channel and func by the guard rows' nil tests): `Marshal` of a struct with a `*i
 and `Unmarshal` of a struct with a `map[string]string` field or a field of a named map type, run as in Go on the
 JIT. A string or slice field read the same way still stops by name (`unsafe pointer arithmetic on a managed
 pointer with no address`), and so does a map field's word held in a variable and read back as the map, or loaded
-from another map variable and stored at the field; json-iterator does neither.
+from another map variable and stored at the field; json-iterator does neither. reflect2's `TypeByName` returns
+nil rather than ending the program: its `typelinks2` reaches `reflect`'s own `typelinks`, which has no table of the
+program's types in .NET and lists none, so `TypeByName` finds no type, including those Go finds.
+<!-- 2026-12-18, i9 (claude/i9-typelinks-forward, the reflect2 (iii) seat; COORD 2026-12-18 ruling (A)). The
+     typelinks sentence is new. Before the seat the pull was a throwing stub (go2cs-gen's typelinks2 stub file), so
+     TypeByName ended the program with NotImplementedException, exit 2. The fork of reflect2 states the empty answer
+     as its contract (src/forks/github.com/modern-go/reflect2@v1.0.2/FORK.md row 5, on claude/i9-reflect2-fork).
+     Pinned by the fork's identity program, converted -recurse and run Release on windows/amd64: its TypeByName lines
+     for main.outer, main.inner and reflect.Value read "not found" where go run prints the type; main.nosuch reads
+     "not found" on both. Guarded by TestRecurseLinknameMapBridgeShapes (the forward) and
+     TestLinknameForwardTargetsMatchGoSource (the bridge row). -->
 <!-- 2026-12-14, P5 (claude/p5-field-word-view, json-iterator step 2; COORD 20261214T113219Z and 20261214T122302Z,
      T37). The pointer-and-map-field sentences replace "json-iterator also still stops by name on a pointer field,
      and on a map field of a struct, which its encoder reads as *unsafe.Pointer at the field's offset (unsafe pointer

@@ -60,8 +60,10 @@ namespace go;
 /// class of a named pointer type, whose nil is that type's canonical nil instance; otherwise a copy of
 /// the value Data's box holds. A Data word that carries no box, the number reflect hands out (<c>Value.UnsafePointer</c>),
 /// names the box that number resolves to, as reflect.NewAt resolves it, so the header and reflect are one pointer family
-/// (COORD 2026-12-07). A word this runtime did not mint, a Data whose value is not of the Type, and a value that
-/// does not implement a non-empty source interface are refused by name. A FIELD store through a reinterpreted local
+/// (COORD 2026-12-07). A Data word that points at a struct, under a pointer to the type of the node at the struct's
+/// offset 0 (its first field), names that node, as reflect.NewAt resolves it (COORD 2026-12-18). A word this runtime
+/// did not mint, a Data whose value is not of the Type, and a value that does not implement a non-empty source
+/// interface are refused by name. A FIELD store through a reinterpreted local
 /// (<c>e.rtype = r</c>, upstream reflect2's packEFace) writes the materialized copy: the box refuses by name on its next
 /// access (the header family's L1), and the write is lost when the box is never touched again. Write the header whole.
 /// </para>
@@ -255,6 +257,16 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
                 // as the Data of reflect's *rtype Type word, and reflect's *rtype IS that view of the descriptor (toRType).
                 // A pointee the managed model cannot alias still refuses below.
                 value = viewed;
+            }
+            else if (dataWord is ж<uintptr> word && pointeeType is not null &&
+                     GoReflect.ResolveNewAtSource(carried, word.Value.Value, pointeeType) is { } node && pointerType.IsInstanceOfType(node))
+            {
+                // Go's Data names an ADDRESS, and the Type says what is there: a struct's address under a pointer to the type
+                // of the node at its offset 0, its first field (through first fields and first elements), is that node.
+                // reflect2's UnsafeStructField.Get packs `&o.inner` under `*int` (Go's FieldByIndex([0, 0]) answers Index
+                // [0]), which Go reads as &o.inner.N. reflect.NewAt resolves the same word to the same node, its first step,
+                // so the header and reflect stay one pointer family (COORD 2026-12-18, the reflect2 (i) seat).
+                value = node;
             }
             else
             {

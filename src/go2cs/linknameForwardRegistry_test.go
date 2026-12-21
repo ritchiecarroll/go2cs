@@ -158,7 +158,8 @@ func verifyHandOwnedForwardTarget(t *testing.T, pkgPath, symbol string) {
 		return
 	}
 
-	declaration := regexp.MustCompile(`public static [^(\n]*\b` + regexp.QuoteMeta(symbol) + `\(`)
+	// The return type may be a C# tuple, the shape a Go function with two or more results takes (GoLinknameTypelinks).
+	declaration := regexp.MustCompile(`public static (?:\([^)\n]*\) )?[^(\n]*\b` + regexp.QuoteMeta(symbol) + `\(`)
 
 	for _, file := range files {
 		content, err := os.ReadFile(file)

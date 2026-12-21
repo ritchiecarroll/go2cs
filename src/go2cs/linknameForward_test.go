@@ -195,8 +195,9 @@ func TestPackageFuncAccessKeepsABridgedTargetsGoAccess(t *testing.T) {
 // TestRecurseLinknameMapBridgeShapes holds the map and allocation bridge forwards (T36 MAP-FORWARDS) to the shapes
 // their bridges answer: a result (makemap, mapaccess, unsafe_New) is returned from the bridge, and an iterator whose
 // first two fields are unsafe.Pointer words passes the box and a ref to each word, in the puller's own field names.
-// A pull of another shape stays the bodyless partial: an iterator whose second field is not an unsafe.Pointer, and a
-// mapaccess whose key is typed. Transpile-only, asserted as text.
+// reflect2's typelinks2 pull, whose two results are slices, takes both from the typelinks bridge. A pull of another
+// shape stays the bodyless partial: an iterator whose second field is not an unsafe.Pointer, a mapaccess whose key is
+// typed, and a typelinks pull whose offsets are one level of slice short. Transpile-only, asserted as text.
 func TestRecurseLinknameMapBridgeShapes(t *testing.T) {
 	isolateConverterPathGlobals(t)
 	if testing.Short() {
@@ -219,8 +220,11 @@ func TestRecurseLinknameMapBridgeShapes(t *testing.T) {
 			"//go:linkname mapaccess reflect.mapaccess\nfunc mapaccess(rtype unsafe.Pointer, m unsafe.Pointer, key unsafe.Pointer) (val unsafe.Pointer)\n\n"+
 			"//go:linkname typedAccess reflect.mapaccess\nfunc typedAccess(rtype unsafe.Pointer, m unsafe.Pointer, key *string) (val unsafe.Pointer)\n\n"+
 			"//go:linkname unsafe_New reflect.unsafe_New\nfunc unsafe_New(rtype unsafe.Pointer) unsafe.Pointer\n\n"+
+			"//go:linkname typelinks2 reflect.typelinks\nfunc typelinks2() (sections []unsafe.Pointer, offset [][]int32)\n\n"+
+			"//go:linkname flatLinks reflect.typelinks\nfunc flatLinks() (sections []unsafe.Pointer, offset []int32)\n\n"+
 			"func main() {\n\tit := new(hiter)\n\tmapiterinit(nil, nil, it)\n\tmapiternext(it)\n\tbadNext(nil)\n"+
-			"\tm := makemap(nil, 0)\n\tmapassign(nil, m, nil, nil)\n\t_ = mapaccess(nil, m, nil)\n\t_ = typedAccess(nil, m, nil)\n\t_ = unsafe_New(nil)\n}\n")
+			"\tm := makemap(nil, 0)\n\tmapassign(nil, m, nil, nil)\n\t_ = mapaccess(nil, m, nil)\n\t_ = typedAccess(nil, m, nil)\n\t_ = unsafe_New(nil)\n"+
+			"\t_, _ = typelinks2()\n\t_, _ = flatLinks()\n}\n")
 
 	goRoot := build.Default.GOROOT
 	if goRoot == "" {
@@ -256,6 +260,7 @@ func TestRecurseLinknameMapBridgeShapes(t *testing.T) {
 		"go.reflect_package.GoLinknameMapassign(rtype, m, key, val);",
 		"return go.reflect_package.GoLinknameMapaccess(rtype, m, key);",
 		"return go.reflect_package.GoLinknameUnsafeNew(rtype);",
+		"= go.reflect_package.GoLinknameTypelinks();",
 	} {
 		if !strings.Contains(mainCs, want) {
 			t.Errorf("missing forward %q:\n%s", want, mainCs)
@@ -270,7 +275,11 @@ func TestRecurseLinknameMapBridgeShapes(t *testing.T) {
 		t.Errorf("want one mapaccess forward (the typed-key pull has another shape), got %d:\n%s", got, mainCs)
 	}
 
-	for _, partial := range []string{`static partial void badNext\(ж<badIter> it\);`, `static partial @unsafe\.Pointer /\*val\*/ typedAccess\(`} {
+	if got := strings.Count(mainCs, "GoLinknameTypelinks("); got != 1 {
+		t.Errorf("want one typelinks forward (the flatLinks pull's offsets are []int32, not [][]int32), got %d:\n%s", got, mainCs)
+	}
+
+	for _, partial := range []string{`static partial void badNext\(ж<badIter> it\);`, `static partial @unsafe\.Pointer /\*val\*/ typedAccess\(`, `static partial \([^)]*\) flatLinks\(\);`} {
 		if !regexp.MustCompile(partial).MatchString(mainCs) {
 			t.Errorf("a pull of another shape is not left the bodyless partial (%s):\n%s", partial, mainCs)
 		}
