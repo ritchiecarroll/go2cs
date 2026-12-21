@@ -1591,8 +1591,7 @@ public static partial class builtin
             return;
         }
 
-        // Each element is zeroed in its own storage, as Go's clear writes the zeros: a slice or a pointer taken from an
-        // element beforehand still names it afterwards.
+        // Each in its own storage, as Go's clear writes the zeros: a view taken from an element beforehand still names it.
         GoElementCopy.ZeroInPlace(span);
     }
 
