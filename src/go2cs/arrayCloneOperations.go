@@ -1657,6 +1657,71 @@ func (v *Visitor) genericValueUses(obj *types.Var, body *ast.BlockStmt, bindIden
 	return uses, ok
 }
 
+// genericElementPathWritten reports whether the element path ending at stack's last node -- an index of the value --
+// is written in place. The path climbs through further indexes of an array (an element of an element is still the
+// value's storage) and value-field selections (`a[0].base.inner.v`), and is written when its top is an assignment's
+// target, an increment or decrement, a range key or value, an address operand, a sliced operand, or the receiver of a
+// pointer method. An index of a slice, map or pointer leaves the value's storage, so the climb stops there.
+func (v *Visitor) genericElementPathWritten(stack []ast.Node) bool {
+	i := len(stack) - 1
+	top := stack[i]
+
+	for i--; i >= 0; i-- {
+		switch n := stack[i].(type) {
+		case *ast.ParenExpr:
+			top = n
+			continue
+		case *ast.IndexExpr:
+			if n.X == top {
+				if _, isArray := arrayCore(v.info.TypeOf(top.(ast.Expr))); isArray {
+					top = n
+					continue
+				}
+			}
+		case *ast.SelectorExpr:
+			if selection := v.info.Selections[n]; n.X == top && selection != nil {
+				if selection.Kind() == types.FieldVal && !selection.Indirect() {
+					top = n
+					continue
+				}
+
+				if selection.Kind() == types.MethodVal {
+					if signature, ok := selection.Obj().Type().(*types.Signature); ok && signature.Recv() != nil {
+						if _, isPointer := types.Unalias(signature.Recv().Type()).(*types.Pointer); isPointer {
+							return true
+						}
+					}
+				}
+			}
+		}
+
+		break
+	}
+
+	if i < 0 {
+		return false
+	}
+
+	switch n := stack[i].(type) {
+	case *ast.AssignStmt:
+		for _, target := range n.Lhs {
+			if target == top {
+				return true
+			}
+		}
+	case *ast.IncDecStmt:
+		return true
+	case *ast.RangeStmt:
+		return n.Key == top || n.Value == top
+	case *ast.UnaryExpr:
+		return n.Op == token.AND
+	case *ast.SliceExpr:
+		return n.X == top
+	}
+
+	return false
+}
+
 // genericUseReads reports whether one use of a type-parameter value only reads it, or hands it to a site that takes
 // its own copy: an operand of a comparison or other binary operator, a switch tag or case value, an argument to a
 // parameter that is not an interface (the callee copies what it keeps), an appended value, the value stored into an
@@ -1737,6 +1802,12 @@ func (v *Visitor) genericUseReadsAt(use ast.Node, stack []ast.Node, selected boo
 	case *ast.CaseClause:
 		return true
 	case *ast.IndexExpr:
+		// An element is read unless the path from it -- further array indexes and value fields, `a[0].base.v`,
+		// `a[1][2]` -- is written, addressed, sliced or a pointer method's receiver (genericElementPathWritten).
+		if p.X == child {
+			return !v.genericElementPathWritten(stack[:i+1])
+		}
+
 		switch g := grandparent.(type) {
 		case *ast.AssignStmt:
 			for _, target := range g.Lhs {
