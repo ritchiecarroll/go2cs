@@ -200,7 +200,7 @@ func main() {
 }
 
 // TestLocalNonStructTypeBindsTheTypeParameters guards a slice, array, map, channel, func or defined-over-instantiation
-// type declared in a generic function: its lifted declaration binds the enclosing type parameters it names, as a
+// type declared in a generic function: its lifted declaration binds every enclosing type parameter, named or not, as a
 // lifted local struct's does (liftedDeclTypeParams), every use names the constructed type (liftLocalTypeDecl's
 // registration), and a slice over an erased P spells P's pointer type (visitArrayType). One line per mechanism.
 // Behavioral GenericLiftAndDeepEmbed and PointerCoreConstraints run the shapes against Go.
@@ -250,13 +250,13 @@ func main() {
 `)
 
 	for _, want := range []string{
-		"internal partial struct size_ts<T> /*[]T*/;\n",                                        // a slice over a receiver's parameter
-		"    return len((size_ts<T>)b.items);\n",                                               // and its use names the constructed type
-		"internal partial struct kinds_ch<V> /*chan V*/;\n",                                    // a channel binds the one it names
-		"internal delegate V kinds_fn<K, V>(K _Δp0);\n",                                        // a func type
-		"internal partial struct kinds_ks<K, V> /*map[K, slice<V>]*/;\n",                       // a map
-		"internal partial struct kinds_ap<V> /*global::go.sync.atomic_package.Pointer<V>*/;\n", // a type over an instantiation
-		"internal partial struct erased_ps /*[]ж<cell>*/;\n",                                   // a slice over an erased P binds nothing
+		"internal partial struct size_ts<T> /*[]T*/;\n",                                           // a slice over a receiver's parameter
+		"    return len((size_ts<T>)b.items);\n",                                                  // and its use names the constructed type
+		"internal partial struct kinds_ch<K, V> /*chan V*/;\n",                                    // a channel binds both, naming one
+		"internal delegate V kinds_fn<K, V>(K _Δp0);\n",                                           // a func type
+		"internal partial struct kinds_ks<K, V> /*map[K, slice<V>]*/;\n",                          // a map
+		"internal partial struct kinds_ap<K, V> /*global::go.sync.atomic_package.Pointer<V>*/;\n", // a type over an instantiation
+		"internal partial struct erased_ps /*[]ж<cell>*/;\n",                                      // a slice over an erased P binds nothing
 	} {
 		if !strings.Contains(mainCs, want) {
 			t.Errorf("a local type over a type parameter lost its binding: want %q in main.cs:\n%s", want, mainCs)

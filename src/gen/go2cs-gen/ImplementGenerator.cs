@@ -447,10 +447,13 @@ public class ImplementGenerator : ISourceGenerator
             // parameters (a function-local interface binds every one: `&gval[V]{}` as `setter[K, V]`). The type is
             // constructed over the interface's parameters as TargetArguments names them, `gval<V>`, and the pointer
             // adapter below is generic over the INTERFACE's parameters: `gvalжlocalIfaceSecond_setter<K, V>` wrapping
-            // `ж<gval<V>>`, which is what the cast site names.
+            // `ж<gval<V>>`, which is what the cast site names. A VALUE record takes the value adapter instead, generic the
+            // same way (`gvalᴠlocalIfaceSecond_getter<K, V>` holding a `gval<V>` copy): a partial of the type cannot
+            // implement an interface over a parameter the type does not have.
             INamedTypeSymbol? widerInterfaceDefinition = null;
 
-            if (pointer && structType is INamedTypeSymbol { TypeKind: TypeKind.Struct, IsGenericType: true } narrowerDefinition &&
+            if (structType is INamedTypeSymbol { IsGenericType: true } narrowerDefinition &&
+                (narrowerDefinition.TypeKind == TypeKind.Struct || !pointer && narrowerDefinition.TypeKind == TypeKind.Delegate) &&
                 SymbolEqualityComparer.Default.Equals(narrowerDefinition, narrowerDefinition.OriginalDefinition) &&
                 SymbolEqualityComparer.Default.Equals(narrowerDefinition.ContainingAssembly, context.Compilation.Assembly) &&
                 interfaceType is INamedTypeSymbol { IsGenericType: true } widerDefinition &&
@@ -1868,7 +1871,7 @@ public class ImplementGenerator : ISourceGenerator
             // bind on the wrapped copy. A CLOSED CARRIER pair (see `closed` above) takes it too:
             // its partial could only extend the OPEN definition, which is the defect the carrier
             // exists for, so it never reaches the open-definition fold below.
-            if (structType.TypeKind == TypeKind.Delegate || closed ||
+            if (structType.TypeKind == TypeKind.Delegate || closed || widerInterfaceDefinition is not null ||
                 (structDecl is null && !SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, syntaxContext.SemanticModel.Compilation.Assembly)))
             {
                 // A GENERIC wrapped type is named and spelled from the SYMBOL, never from structName:
@@ -1894,7 +1897,17 @@ public class ImplementGenerator : ISourceGenerator
                 // A FOREIGN generic STRUCT's DEFINITION record takes the same generic class: the converter writes it for a
                 // conversion inside a generic function to a generic interface over the struct's own parameters, which the
                 // definition-record arm above constructs (`cache_HandlerFuncsᴠHandler<T, TΔObject> : Handler<T, TΔObject>`).
-                if (genericValueTarget is not null && !closed &&
+                // A WIDER record (TargetArguments, see widerInterfaceDefinition) takes ONE class over the interface's
+                // parameters, holding the type constructed from them.
+                if (widerInterfaceDefinition is not null && genericValueTarget is not null)
+                {
+                    if (!emittedGenericValueImpls.Add($"wider|{genericValueTarget.ToDisplayString()}|{interfaceName}"))
+                        continue;
+
+                    valueTypeParameters = $"<{string.Join(", ", widerInterfaceDefinition.TypeParameters.Select(typeParameter => typeParameter.Name))}>";
+                    valueConstraintClause = GetGenericConstraintClause(widerInterfaceDefinition.TypeParameters);
+                }
+                else if (genericValueTarget is not null && !closed &&
                     (structType.TypeKind == TypeKind.Delegate && SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, syntaxContext.SemanticModel.Compilation.Assembly) ||
                      SymbolEqualityComparer.Default.Equals(genericValueTarget, genericValueTarget.OriginalDefinition)))
                 {

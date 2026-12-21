@@ -44,11 +44,17 @@ func swapped[T, V any]() (listMerger[T, V], Swap[V, T]) { panic(0) }
 func sliced[T any]() (Result[T], Value[[]T]) { panic(0) }
 
 func closed[T any]() (Result[int], Value[int]) { panic(0) }
+
+func wider[K, V any]() (Result[V], Swap[K, V]) { panic(0) }
+
+func widerPointer[K, V any]() (*Result[V], Swap[V, K]) { panic(0) }
 `
 
 // The interface side of an open record, and the positions of the target's parameters it takes: none when they are the
 // target's in order, the position of each otherwise; no record for an argument that is not a bare parameter, or for a
-// target that is not open.
+// target that is not open. An interface over parameters the target does not take (a function-local interface binds
+// every parameter of its function) gives no interface positions but the target's: the interface argument each target
+// parameter is, `Result[V]` as `Swap[K, V]` taking V from position 1.
 func TestGenericInterfaceRecordNamePositions(t *testing.T) {
 	fset := token.NewFileSet()
 	file, err := parser.ParseFile(fset, "m.go", genericInterfaceRecordSource, 0)
@@ -67,28 +73,36 @@ func TestGenericInterfaceRecordNamePositions(t *testing.T) {
 		function  string
 		record    string
 		positions []int
+		targets   []int
 		ok        bool
 	}{
-		{"inOrder", "typeof(Value<>)", nil, true},
-		{"pointer", "typeof(Value<>)", nil, true},
-		{"second", "typeof(Value<>)", []int{1}, true},
-		{"swapped", "typeof(Swap<,>)", []int{1, 0}, true},
-		{"sliced", "", nil, false},
-		{"closed", "", nil, false},
+		{"inOrder", "typeof(Value<>)", nil, nil, true},
+		{"pointer", "typeof(Value<>)", nil, nil, true},
+		{"second", "typeof(Value<>)", []int{1}, nil, true},
+		{"swapped", "typeof(Swap<,>)", []int{1, 0}, nil, true},
+		{"sliced", "", nil, nil, false},
+		{"closed", "", nil, nil, false},
+		{"wider", "typeof(Swap<,>)", nil, []int{1}, true},
+		{"widerPointer", "typeof(Swap<,>)", nil, []int{0}, true},
 	}
 
 	for _, c := range cases {
 		results := pkg.Scope().Lookup(c.function).Type().(*types.Signature).Results()
 		ifaceName := "Value<T>"
 
-		if c.function == "swapped" {
+		switch c.function {
+		case "swapped":
 			ifaceName = "Swap<V, T>"
+		case "wider":
+			ifaceName = "Swap<K, V>"
+		case "widerPointer":
+			ifaceName = "Swap<V, K>"
 		}
 
-		record, positions, ok := genericInterfaceRecordName(results.At(0).Type(), results.At(1).Type(), ifaceName, nil, nil)
+		record, positions, targets, ok := genericInterfaceRecordName(results.At(0).Type(), results.At(1).Type(), ifaceName, nil, nil)
 
-		if record != c.record || !reflect.DeepEqual(positions, c.positions) || ok != c.ok {
-			t.Errorf("%s: got (%q, %v, %v), want (%q, %v, %v)", c.function, record, positions, ok, c.record, c.positions, c.ok)
+		if record != c.record || !reflect.DeepEqual(positions, c.positions) || !reflect.DeepEqual(targets, c.targets) || ok != c.ok {
+			t.Errorf("%s: got (%q, %v, %v, %v), want (%q, %v, %v, %v)", c.function, record, positions, targets, ok, c.record, c.positions, c.targets, c.ok)
 		}
 	}
 }

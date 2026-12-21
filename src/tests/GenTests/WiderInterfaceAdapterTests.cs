@@ -17,7 +17,8 @@ namespace go2cs.Tests;
 /// <summary>
 /// A DEFINITION record whose interface takes parameters the type does not, <c>[assembly: GoImplement(typeof(gval&lt;&gt;),
 /// typeof(setter&lt;,&gt;), Pointer = true, TargetArguments = new[] { 1 })]</c>, generates ONE pointer adapter generic
-/// over the INTERFACE's parameters, <c>gvalжsetter&lt;K, V&gt;</c> wrapping <c>ж&lt;gval&lt;V&gt;&gt;</c>.
+/// over the INTERFACE's parameters, <c>gvalжsetter&lt;K, V&gt;</c> wrapping <c>ж&lt;gval&lt;V&gt;&gt;</c>; a VALUE record
+/// generates the value adapter the same way, <c>gvalᴠgetter&lt;K, V&gt;</c> holding a <c>gval&lt;V&gt;</c> copy.
 /// </summary>
 /// <remarks>
 /// The converter writes the record for a local generic pointer converted inside a generic function to an interface over
@@ -40,6 +41,8 @@ public class WiderInterfaceAdapterTests
             }
 
             public interface IжAdapter { object? Box { get; } }
+
+            public interface IValueAdapter { object? Value { get; } }
 
             public static class AdapterRegistry
             {
@@ -88,9 +91,16 @@ public class WiderInterfaceAdapterTests
 
             internal static void Set<T>(this ж<gval<T>> Ꮡg, T v) => Ꮡg.Value.v = v;
 
+            internal static T Get<T>(this gval<T> g) => g.v;
+
             internal partial interface setter<K, V>
             {
                 void Set(V _);
+            }
+
+            internal partial interface getter<K, V>
+            {
+                V Get();
             }
 
             // The cast site the converter writes inside localIfaceSecond[K, V].
@@ -101,6 +111,13 @@ public class WiderInterfaceAdapterTests
                 s.Set(v);
                 return box.Value.v;
             }
+
+            // The value form's cast site.
+            internal static V SecondValue<K, V>(V v)
+            {
+                getter<K, V> g = new gvalᴠgetter<K, V>(new gval<V> { v = v });
+                return g.Get();
+            }
         }
         """;
 
@@ -110,6 +127,10 @@ public class WiderInterfaceAdapterTests
     private const string MiscountedPointer = "[assembly: GoImplement(typeof(go.probe_package.gval<>), typeof(go.probe_package.setter<,>), Pointer = true, TargetArguments = new[] { 0, 1 })]";
 
     private const string WiderAdapter = "class gvalжsetter<K, V> : global::go.probe_package.setter<K, V>";
+
+    private const string WiderValue = "[assembly: GoImplement(typeof(go.probe_package.gval<>), typeof(go.probe_package.getter<,>), TargetArguments = new[] { 1 })]";
+
+    private const string WiderValueAdapter = "class gvalᴠgetter<K, V> : global::go.probe_package.getter<K, V>";
 
     private static IEnumerable<MetadataReference> CoreReferences()
     {
@@ -168,7 +189,7 @@ public class WiderInterfaceAdapterTests
     [TestMethod]
     public void AWiderInterfaceRecordGeneratesAnAdapterOverTheInterfacesParameters()
     {
-        (Dictionary<string, string> sources, Compilation updated) = Run(WiderPointer);
+        (Dictionary<string, string> sources, Compilation updated) = Run(WiderPointer, WiderValue);
 
         Assert.AreEqual("", Errors(updated), "the adapter and the cast site must compile");
 
@@ -184,7 +205,7 @@ public class WiderInterfaceAdapterTests
     [TestMethod]
     public void TwoWiderInterfaceRecordsOfOnePairGenerateOneAdapter()
     {
-        (Dictionary<string, string> sources, Compilation updated) = Run(WiderPointer, WiderPointer);
+        (Dictionary<string, string> sources, Compilation updated) = Run(WiderPointer, WiderPointer, WiderValue, WiderValue);
 
         Assert.AreEqual("", Errors(updated), "a second class of one name is CS0101");
         Assert.AreEqual(1, Declaring(sources, WiderAdapter).Count, $"one adapter was expected, saw: {string.Join(" | ", sources.Keys)}");
@@ -197,9 +218,26 @@ public class WiderInterfaceAdapterTests
     [TestMethod]
     public void AMiscountedTargetArgumentsWritesNoWiderAdapter()
     {
-        (Dictionary<string, string> sources, Compilation updated) = Run(MiscountedPointer);
+        (Dictionary<string, string> sources, Compilation updated) = Run(MiscountedPointer, WiderValue);
 
         Assert.AreEqual(0, Declaring(sources, WiderAdapter).Count, "no wider adapter was expected");
         StringAssert.Contains(Errors(updated), "CS0246", "the cast site must not bind");
+    }
+
+    /// <summary>
+    /// The value record generates ONE value adapter over the interface's parameters, holding gval constructed at the
+    /// interface's V, and the value cast site compiles against it. A partial of gval could not implement getter&lt;K, V&gt;.
+    /// </summary>
+    [TestMethod]
+    public void AWiderValueRecordGeneratesAValueAdapterOverTheInterfacesParameters()
+    {
+        (Dictionary<string, string> sources, Compilation updated) = Run(WiderPointer, WiderValue, WiderValue);
+
+        Assert.AreEqual("", Errors(updated), "the value adapter and the value cast site must compile");
+
+        List<string> adapters = Declaring(sources, WiderValueAdapter);
+
+        Assert.AreEqual(1, adapters.Count, $"one value adapter was expected, saw: {string.Join(" | ", sources.Keys)}");
+        StringAssert.Contains(adapters[0], "global::go.probe_package.gval<V>", "the value adapter must hold gval constructed at the interface's V");
     }
 }
