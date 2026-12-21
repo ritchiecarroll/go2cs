@@ -260,6 +260,8 @@
     <None Include="$(MSBuildThisFileDirectory)unsafePointerWordDoor.go" />
     <None Include="$(MSBuildThisFileDirectory)unsafePointerWordDoor_test.go" />
     <None Include="$(MSBuildThisFileDirectory)unsafePointerCarriedWordStore_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)unsafeSlotWrite.go" />
+    <None Include="$(MSBuildThisFileDirectory)unsafeSlotWrite_test.go" />
     <None Include="$(MSBuildThisFileDirectory)untypedTypeParamArgs_test.go" />
     <None Include="$(MSBuildThisFileDirectory)constraintProxyPointerUnion_test.go" />
     <None Include="$(MSBuildThisFileDirectory)convArrayType.go" />

@@ -4647,6 +4647,13 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		return fmt.Sprintf("%s(%s)", funcName, strings.Join(arguments, ", "))
 	}
 
+	// An atomic WRITE through `(*unsafe.Pointer)(unsafe.Pointer(p))` over a typed pointer slot that the idiom above does
+	// not take (SwapPointer, CompareAndSwapPointer, or p not spelled `&x.field`): rendered on p's box, the slot itself,
+	// where the conversion's carrying form would write a box over a copy (unsafeSlotWrite.go).
+	if emission, ok := v.atomicSlotWriteEmission(callExpr, funcName); ok {
+		return emission
+	}
+
 	// ---- Phase 8: generic instantiation type arguments ----
 
 	if len(typeParamExpr) > 0 && !strings.HasSuffix(funcName, typeParamExpr) {

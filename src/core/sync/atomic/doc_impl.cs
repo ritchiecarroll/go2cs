@@ -319,7 +319,7 @@ partial class atomic_package
     // CompareAndSwapPointer.
     private static ref T pointerSlot<T>(ж<T> addr)
     {
-        if (addr.IsNilPointer)
+        if (addr is null || addr.IsNilPointer)
             throw global::go.golib.RuntimeErrorPanic.NilPointerDereference();
 
         return ref addr.ValueSlot;
