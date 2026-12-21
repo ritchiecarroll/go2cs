@@ -133,6 +133,12 @@ public class ReinterpretSliceElementTests
         public @string More;
     }
 
+    // A defined pointer type, `type PT *int`: a single-field struct over the pointer.
+    private struct PT
+    {
+        public ж<nint> P;
+    }
+
     private const string NoAddress = "dereference of a managed pointer with no address";
 
     private static EnvA[] Live() => [new EnvA { Name = "a", Value = "1" }, new EnvA { Name = "b", Value = "2" }, default, default];
@@ -242,6 +248,18 @@ public class ReinterpretSliceElementTests
     [TestMethod]
     public void AStructWhoseArrayFieldHasAnotherLengthIsRefused() =>
         Refused<Key3, Key4>(new Key3());
+
+    // []*int read as []PT. The element types have one size and one layout, but a pointer element IS a reference, so an
+    // array of them read as an array of structs would be an object of the wrong type to every reader (the CLR's
+    // ArrayTypeMismatchException where a value-type element is not required).
+    [TestMethod]
+    public void ASliceOfPointersReadAsASliceOfADefinedPointerTypeIsRefused() =>
+        Refused<slice<ж<nint>>, slice<PT>>(new slice<ж<nint>>([Ꮡ((nint)1), Ꮡ((nint)2)]));
+
+    // []int64 read as []int32: elements of another size cannot share an array, whatever they hold.
+    [TestMethod]
+    public void ASliceOfElementsOfAnotherSizeIsRefused() =>
+        Refused<slice<long>, slice<int>>(new slice<long>([1L, 2L]));
 
     [TestMethod]
     public void ANilSliceStaysNil()

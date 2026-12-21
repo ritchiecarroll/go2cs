@@ -182,9 +182,17 @@ address (…)` when the value is a struct field. Go reads the same storage under
 typed .NET references, and a reference of one type cannot be read as another. A `[]*T` read as a slice of a struct that
 holds an `unsafe.Pointer` is refused the same way, and so is a slice of structs whose pointers or strings sit at
 different places in the two types. A struct holding a Go array read as one holding an array of another length is refused
-too. A slice of structs, strings or numbers read as a slice of another
-type of the same layout works as in Go, sharing one array. Workaround: build the other slice or map in a loop, converting
-each element.
+too, read as a value, as a slice element or through a pointer: for `type K3 struct{ K [3]byte }` and
+`type K4 struct{ K [4]byte }`, `v := (*K4)(unsafe.Pointer(&k3))` refuses `len(v.K[:])`, a range over it and `v.K[i]`.
+A slice of structs, strings or numbers read as a slice of another type works as in Go, sharing one array, when the two
+element types have one size and the same fields at the same places. Some shapes of the same layout are still refused:
+- a reference field (a map, func, interface, channel or pointer) beside a number field of another type:
+  `[]struct{ M map[string]int; N int32 }` read as the same struct with `N uint32`;
+- slices of arrays: `[][4]byte` read as `[]K4`, and `[][2]int32` as `[][2]uint32`;
+- a defined slice type on one side: `[]B` read as `type BS []B`, and `[]string` as `type Strs []Str`;
+- elements of another size: `[]int64` read as `[]int32`.
+
+Workaround: build the other slice or map in a loop, converting each element.
 
 ## A channel converted to one direction is still bidirectional to `reflect` {#a-channel-converted-to-one-direction-is-still-bidirectional-to-reflect}
 

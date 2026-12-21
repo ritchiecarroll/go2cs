@@ -45,6 +45,7 @@ using static go.main_package;
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(ConfigA))]
 [assembly: GoFieldAccess(typeof(EnvB))]
+[assembly: GoFieldAccess(typeof(Key4))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -54,7 +55,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AFWkAYKCgqaSlIKCgqaCgoKClIKCgpSCgoKUgoKCgoKClIKCgoKClIKCgoKClIKCgoKUgoKCgpSCgoKCgpSCgoKCgpSCgoKClIKCgoKCgoKUgoKCgoKUlIKCgoKCgoKCgpSCgoKCkoK0goKCgoIACASCgoKUgoKCgoKUgoKCgoKCgpSClIKCgoKUgoKCgoKClIKCgoKClIKCgoKUgoKCgoKCgpSCgoKCgoKUgoKCgpSCgoKClIKCgoKCgg==", "83-87:1;98-102:1;103-107:2;108-112:3;113-120:4;121-127:5;128-134:6;135-140:7;141-146:8;147-153:9;154-160:10;161-166:11;167-175:12;176-184:13;185-195:14;196-203:15;200-200:15.1;204-210:16;211-215:17;216-222:18;223-234:19;235-240:20;241-248:21;249-255:22;256-261:23;262-270:24;271-278:25;279-284:26;285-290:27;291-298:28", "", "", "", "87:39,88:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AF2yAYKCgqaSlIKCgoKCuIKUpoKCgqaCgoKClIKCgpSCgoKUgoKCgoKClIKCgoKClIKCgoKClIKCgoKUgoKCgpSCgoKCgpSCgoKCgpSCgoKClIKCgoKCgoKUgoKCgoKUlIKCgoKCgoKCgpSCgoKCkoK0goKCgoIACASCgoKUgoKCgoKUgoKCgoKCgpSClIKCgoKUgoKCgoKClIKCgoKClIKCgoKUgoKCgoKCgpSCgoKCgoKUgoKCgpSCgoKClIKCgoKCgpSCgoKCAAkGgpSkgKKAgA==", "90-94:1;99-106:1;120-124:1;125-129:2;130-134:3;135-142:4;143-149:5;150-156:6;157-162:7;163-168:8;169-175:9;176-182:10;183-188:11;189-197:12;198-206:13;207-217:14;218-225:15;222-222:15.1;226-232:16;233-237:17;238-244:18;245-256:19;257-262:20;263-270:21;271-277:22;278-283:23;284-292:24;293-300:25;301-306:26;307-312:27;313-320:28;321-336:29;326-326:29.1;327-332:29.2;333-333:29.3;334-334:29.4", "", "341=fourOrRefused/1/4/1,fourOrRefused/2/4/2,fourOrRefused/3/4/8,fourOrRefused/4/4/9", "", "95:39,96:9,105:49,106:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -76,6 +77,8 @@ public static partial class main_package
     public partial struct EnvB {}
     public partial struct HeadA {}
     public partial struct HeadB {}
+    [GoValueClone("K")] public partial struct Key3 {}
+    [GoBoxViews] [GoValueClone("K")] public partial struct Key4 {}
     [GoValueClone("K")] public partial struct KeyA {}
     [GoValueClone("K")] public partial struct KeyB {}
     public partial struct NumA {}
@@ -101,5 +104,6 @@ public static partial class main_package
     [GoInit] internal static void initᴛᴛimportꓸruntime() => builtin.initPackage(typeof(runtime_package));
     [GoInit] internal static void initᴛᴛimportꓸslices() => builtin.initPackage(typeof(slices_package));
     [GoInit] internal static void initᴛᴛimportꓸsort() => builtin.initPackage(typeof(sort_package));
+    [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
     // </ImportInitializers>
 }

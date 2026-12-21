@@ -1975,12 +1975,12 @@ The convert-back is not limited to the field's own type. gojq's code tests read 
 
 Kubernetes' conversion-gen converts a slice by its header when the two element types have one layout:
 
-<!-- source: src/tests/Behavioral/UnsafeSliceElementView/main.go:109-110 -->
+<!-- source: src/tests/Behavioral/UnsafeSliceElementView/main.go:131-132 -->
 ```go
 		in := ConfigA{Env: live()}
 		out := *(*[]EnvB)(unsafe.Pointer(&in.Env))
 ```
-<!-- source: src/tests/Behavioral/UnsafeSliceElementView/main.cs.target:114-115 -->
+<!-- source: src/tests/Behavioral/UnsafeSliceElementView/main.cs.target:137-138 -->
 ```csharp
         ref var @in = ref heap<ConfigA>(new ConfigA(Env: live()), out var Ꮡin);
         var @out = ~Ꮡin.ᏑEnv.Reinterpret<slice<EnvA>, slice<EnvB>>();

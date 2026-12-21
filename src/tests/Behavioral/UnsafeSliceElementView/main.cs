@@ -5,6 +5,7 @@ using reflect = reflect_package;
 using runtime = runtime_package;
 using slices = slices_package;
 using sort = sort_package;
+using strings = strings_package;
 using @unsafe = unsafe_package;
 
 partial class main_package {
@@ -68,6 +69,13 @@ partial struct KeyB {
     public @string N;
 }
 
+partial struct Key3 {
+    public array<byte> K = new(3);
+}
+partial struct Key4 {
+    public array<byte> K = new(4);
+}
+
 partial struct ConfigA {
     public @string Command;
     public slice<@string> Args;
@@ -92,6 +100,21 @@ internal static void @try(@string name, Func<any> f) { GoFrame ᒐ = default; tr
     var evalᴛ1 = f();
     fmt.Println(name, evalᴛ1);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static @string /*s*/ fourOrRefused(Func<nint> f) { @string s = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("fourOrRefused.func1")] () => {
+        var r = recover(); if (r != nil) {
+            s = "4 or refused";
+            if (strings.Contains(fmt.Sprint(r), "index out of range")) {
+                s = "index out of range";
+            }
+        }
+    }, ref ᒐ);
+    nint n = f(); if (n != 4) {
+        s = fmt.Sprint(n); goto ᒐdone;
+    }
+    s = "4 or refused";
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return s; }
 
 internal static slice<EnvA> live() {
     var s = new slice<EnvA>(2, 4);
@@ -310,6 +333,35 @@ internal static void main() {
         @out.Deep[0][1].Value = "deep";
         @out.Pair[0].Name = "copied";
         return fmt.Sprint(@in, @out);
+    });
+    @try("pointer form, another length", [GoFunc("main.func29")] () => {
+        ref var k = ref heap<Key3>(new Key3(K: array<byte>([1, 2, 3])), out var Ꮡk);
+        var v = Ꮡk.Reinterpret<Key3, Key4>();
+        nint count = 0;
+            var vʗ2 = v;
+
+            var vʗ3 = v;
+
+            var vʗ4 = v;
+
+            var vʗ5 = v;
+        return fmt.Sprintf("%s, %s, %s, %s"u8,
+            fourOrRefused([GoFunc("main.func29.1")] () => len(vʗ2.of(Key4.ᏑK).slice())),
+            fourOrRefused([GoFunc("main.func29.2")] () => {
+                foreach (var _ᴛ1 in range(len(vʗ3.of(Key4.ᏑK).slice()))) {
+                    count++;
+                }
+                return count;
+            }),
+            fourOrRefused([GoFunc("main.func29.3")] () => {
+                var a = vʗ4.K.Clone();
+                return len(a[..]);
+            }),
+            fourOrRefused([GoFunc("main.func29.4")] () => {
+                nint i = 3;
+                _ = vʗ5.of(Key4.ᏑK).ElementRef(i);
+                return 4;
+            }));
     });
 }
 
