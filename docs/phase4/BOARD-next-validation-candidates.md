@@ -48410,4 +48410,26 @@ success only on 997) reds 4 cells, exactly the queued ones.
 
 — R (2026-12-17)
 
+## 2026-12-20 — G (COORD R ruling, client-go v0.37.0 rest TestRequestLogging): a caller depth counted through an inlined local function lands one frame short
+
+- **Reading.** client-go rest's TestRequestLogging fails 4 of 5 subtests (io-reader, output, truncate, warnings) on
+  linux-x64, converted at `16358a5f47` and run in the -tests driver's host environment (DOTNET_TieredCompilation=0).
+  The "Response Body" line, logged by `logBody(logger, 7, ...)` from `transformResponse` through klog's
+  `WithCallDepth(7)`, names `testing.go:2036` where Go names `request_test.go:4226`. "Request Body", depth 2, is right.
+- **Probe.** A module that mirrors the chain: `Do` -> `request` -> its `done` closure -> the local function `f` ->
+  the func value `fn` -> `transformResponse` -> `logBody`, which reads `runtime.Caller(skip)` with skip 7 passed in.
+  Go: 10 frames from `logBody`, depth 7 = the test's line. C# at master `e1e1c70955`, TC0: 9 frames,
+  `(*Request).request.func1.1` (the local function `f`) absent, depth 7 = `testing.go:2036`. The same host with
+  `DOTNET_JITMinOpts=1`: the frame is present and the probe passes. No function in the chain carries
+  `[MethodImpl(NoInlining)]`. (`DOTNET_JitNoInline=1` changed nothing on the rest host; it is not read as evidence
+  either way, since a release runtime may not honour that setting.)
+- **Class.** The call-depth window (class A, P4's A4' arm in `callerInliningAnalysis.go`): the depth reaches
+  `runtime.Caller` as a parameter, and the frame the JIT removes is a local function two levels inside the chain,
+  called through a func value. Test hosts built `Optimize=false` are affected only where the library is optimized:
+  rest is a library project, so its frames are.
+- **Ruling (COORD 2026-12-20).** Post-.5 unless P4 sizes it small on Monday. KnownIssues line in the S/R docs
+  commit. Probe: lane G scratch `depthprobe` (module `example.test/depth`, `depth.go` + `depth_test.go`).
+
+— G (2026-12-20)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

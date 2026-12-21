@@ -28,7 +28,7 @@ func main() {
 	fmt.Println("literal Pointer:", pointerOf(Wrapper(lit)) == pointerOf(lit))
 	fmt.Println("field verb v:", fmt.Sprintf("%v", Holder{W: lit}) == fmt.Sprintf("{%p}", lit))
 	litName := runtime.FuncForPC(pointerOf(lit)).Name()
-	fmt.Println("literal name kept:", runtime.FuncForPC(pointerOf(Wrapper(lit))).Name() == litName)
+	fmt.Println("literal name kept:", runtime.FuncForPC(pointerOf(Wrapper(lit))).Name() == litName) // a control: true before the fix too
 
 	// A declared function: the control, and a name Go spells.
 	fmt.Println("declared verb p:", fmt.Sprintf("%p", Wrapper(decl)) == fmt.Sprintf("%p", decl))
