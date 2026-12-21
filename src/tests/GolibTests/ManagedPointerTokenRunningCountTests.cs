@@ -117,38 +117,55 @@ public class ManagedPointerTokenRunningCountTests
     // ONE ADDRESS PINNED AGAIN AND AGAIN. gorilla/websocket's maskBytes takes `&b[0]` once per word, so each turn pins a
     // fresh box at one address, and every earlier box that is still alive is kept beside the latest. The k-th pin used to
     // look through all of them, so masking n words cost n*n. The boxes are held here, so no collection shortens the list.
+    //
+    // The bar is a RATIO on the same host, so a slow runner slows both sides: a pin where Live boxes are pinned against
+    // a pin at an address of its own, where at most Short are. Each side keeps its best of five rounds. A pin that looks
+    // through the earlier boxes reads about Live / (Short / 2) times slower (57651 ns against about 400 ns measured
+    // before the fix); a pin that does not reads about 1x.
     [TestMethod]
     public void PinningOneAddressCostsTheSameHoweverManyBoxesItHas()
     {
+        const int Short = 200;
+        const double BoundRatio = 10;
         slice<byte> buffer = new(16);
-        List<ж<byte>> held = new(Live + 5 * Batch);
+        List<ж<byte>> held = new(Live + 5 * Batch + 5 * Short);
 
-        void pin(int count)
+        void pin(slice<byte> at, int count)
         {
             for (int i = 0; i < count; i++)
             {
-                ж<byte> box = Ꮡ(buffer, 0);
+                ж<byte> box = Ꮡ(at, 0);
                 held.Add(box);
                 s_sink = box;
             }
         }
 
-        pin(Live);
-        double best = double.MaxValue;
-
-        for (int round = 0; round < 5; round++)
+        double bestOf(Func<slice<byte>> at, int count)
         {
-            Stopwatch clock = Stopwatch.StartNew();
-            pin(Batch);
-            clock.Stop();
-            best = Math.Min(best, clock.Elapsed.TotalMilliseconds * 1_000_000 / Batch);
+            double best = double.MaxValue;
+
+            for (int round = 0; round < 5; round++)
+            {
+                slice<byte> target = at();
+                Stopwatch clock = Stopwatch.StartNew();
+                pin(target, count);
+                clock.Stop();
+                best = Math.Min(best, clock.Elapsed.TotalMilliseconds * 1_000_000 / count);
+            }
+
+            return best;
         }
 
-        Console.WriteLine($"READING PinningOneAddress: best {best:F0} ns per pin with {Live} boxes pinned there (bound {BoundNs} ns)");
-        Assert.IsTrue(best < BoundNs, $"a pin of an address {Live} live boxes are pinned at costs {best:F0} ns (bound {BoundNs} ns)");
+        double alone = bestOf(() => new slice<byte>(16), Short);
+        pin(buffer, Live);
+        double crowded = bestOf(() => buffer, Batch);
+        double ratio = crowded / alone;
+
+        Console.WriteLine($"READING PinningOneAddress: best {crowded:F0} ns per pin with {Live} boxes pinned there, {alone:F0} ns with at most {Short}; ratio {ratio:F1} (bound {BoundRatio})");
+        Assert.IsTrue(ratio < BoundRatio, $"a pin of an address {Live} live boxes are pinned at costs {crowded:F0} ns, {ratio:F1} times a pin of one with at most {Short} ({alone:F0} ns; bound {BoundRatio}x)");
 
         // Each of them still answers for the address.
-        foreach (int i in new[] { 0, 1, Live / 2, Live, held.Count - 1 })
+        foreach (int i in new[] { 5 * Short, 5 * Short + 1, 5 * Short + Live / 2, 5 * Short + Live, held.Count - 1 })
             Assert.AreSame(held[i], ManagedPointerTokens.ResolveWhere((nuint)s_sink, box => ReferenceEquals(box, held[i]) ? box : null));
 
         GC.KeepAlive(held);
@@ -241,6 +258,40 @@ public class ManagedPointerTokenRunningCountTests
 
         foreach (object one in after)
             Assert.AreSame(one, ManagedPointerTokens.ResolveWhere((nuint)address, box => ReferenceEquals(box, one) ? box : null));
+
+        GC.KeepAlive(boxes);
+        GC.KeepAlive(buffer);
+    }
+
+    // A promotion changes no reader's order either. When the latest box at an address dies, a read gives the table's
+    // entry to the newest live box kept beside it, and takes that one out of the list. The boxes left are offered newest
+    // first, as before. Promote removes in place. Moving the list's last entry into the freed place instead could not
+    // red this guard: every entry after the promoted one fails answersFor, which reads only the box and the address and
+    // is applied before any reader's own accept, so no reader is ever offered one of them.
+    [TestMethod]
+    public void APromotionKeepsTheOrderReadersAreOffered()
+    {
+        slice<byte> buffer = new(16);
+        List<ж<byte>?> boxes = pinBoxes(buffer, 8);
+        // The address is read from the latest box: converting a box to a number pins it again and makes it the latest.
+        uintptr address = boxes[7]!;
+
+        // The latest and the two pinned just before it die; box 4 is then the newest live one.
+        boxes[5] = boxes[6] = boxes[7] = null;
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        Assert.AreSame(boxes[4], (ж<byte>)address, "a read promotes the newest live box kept beside the latest");
+
+        ж<byte> next = Ꮡ(buffer, 0);
+        Assert.AreEqual(address, (uintptr)next, "a pin of the element reports its address");
+        List<object> order = offered((nuint)address);
+        object[] expected = [next, boxes[4]!, boxes[3]!, boxes[2]!, boxes[1]!, boxes[0]!];
+        Assert.AreEqual(expected.Length, order.Count, "after a promotion a reader is offered every live box once");
+
+        for (int i = 0; i < expected.Length; i++)
+            Assert.AreSame(expected[i], order[i], $"after a promotion the box a reader is offered at place {i} changed");
 
         GC.KeepAlive(boxes);
         GC.KeepAlive(buffer);
