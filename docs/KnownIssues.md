@@ -151,15 +151,22 @@ scalars, or copy the fields by name, `withIP{(*int)(w.a), w.b}`.
 
 ## A write through `(*unsafe.Pointer)(unsafe.Pointer(&p))` reaches `p` only when `p` is a typed pointer {#unsafe-pointer-slot-write}
 
-`(*unsafe.Pointer)(unsafe.Pointer(&p))`, where `p` is a variable of another type than `unsafe.Pointer`, reads `p`'s
-word as in Go. A write through it reaches `p` when `p` is a `*T` and the value is `nil` or `unsafe.Pointer(e)` with
-`e` a `*T`, written as one assignment, `*(*unsafe.Pointer)(unsafe.Pointer(&p)) = v`, or as `atomic.StorePointer`,
-`atomic.SwapPointer` or `atomic.CompareAndSwapPointer` on it. `&p` can be any `**T`, such as a parameter. Any other
-write in those two places stops the conversion with `GO2CS2027`, naming it: one into a struct, a `uintptr` or a named
-pointer type, one of another value, or one inside a tuple assignment. Two writes are not caught, and are lost: one
-through the converted pointer held in a variable first (`a := (*unsafe.Pointer)(unsafe.Pointer(&p)); *a = v`), and
-one through it handed to a function that writes `*a`. Workaround: write `p` through its own type, `p = (*T)(v)`, or
-keep it in an `atomic.Pointer[T]`.
+`(*unsafe.Pointer)(unsafe.Pointer(&p))`, where `p` is a variable of another type than `unsafe.Pointer`, reads `p` as
+in Go when `p` is itself one pointer, a `*T`. Over a struct it does not read the struct's first pointer field: for
+`v := struct{ p, q *int }{p: &x}`, `(*int)(atomic.LoadPointer((*unsafe.Pointer)(unsafe.Pointer(&v)))) == &x` is
+false, where Go says true. A write through it reaches `p` when `p` is a `*T` and the value is `nil`,
+`unsafe.Pointer(nil)` or `unsafe.Pointer(e)` with `e` a `*T`, written as one assignment,
+`*(*unsafe.Pointer)(unsafe.Pointer(&p)) = v`, or as `atomic.StorePointer`, `atomic.SwapPointer` or
+`atomic.CompareAndSwapPointer` on it, also under `defer` and `go` and in a `for` loop's post statement. `&p` can be
+any `**T`, such as a parameter. Any other write in those places stops the conversion with `GO2CS2027`, naming it: one
+into a struct, a `uintptr` or a named pointer type, one of another value, or one inside a tuple assignment. One
+spelling fails to build instead: `atomic.StorePointer` on a struct field's address, `&x.f`, into a field of a named
+pointer type, or with a value of another pointer type, is a C# error (CS1503). Three writes are not caught, and are
+lost: one through the converted pointer held in a variable first,
+`a := (*unsafe.Pointer)(unsafe.Pointer(&p)); *a = v`, one through it handed to a function that writes `*a`, and
+`atomic.StorePointer` called through a func value,
+`f := atomic.StorePointer; f((*unsafe.Pointer)(unsafe.Pointer(&p)), v)`. Workaround: write `p` through its own
+type, `p = (*T)(v)`, or keep it in an `atomic.Pointer[T]`; read a struct's field by name.
 <!-- 2026-12-21, claude/g-unsafe-slot-write (COORD's L1 seat, ruled a cure 2026-12-20): the conversion's carrying form
      (convCallExpr.go reinterpretManagedEmission) is a fresh box over the slot's word, so every write landed in that box;
      the cure writes the slot's own box (unsafeSlotWrite.go, golib sync/atomic doc_impl.cs's ж<ж<T>> overloads), and
@@ -167,14 +174,24 @@ keep it in an `atomic.Pointer[T]`.
      and unsafeSlotWrite_test.go. The two uncaught writes were probed against go run (go1.26.12): Go reaches p in
      both, the converted program does not. The census over std and the top-25 module set found the refusal at no
      site and the cure at two, both protobuf (internal/protolazy's index store and internal/impl's presence CAS). -->
+<!-- 2026-12-21, claude/g-unsafe-slot-write-followups (A's review of the seat, CLEAR WITH NITS, routed by COORD): a cured
+     write under defer or go emitted empty argument slots (CS0839), and a cured plain store in a for post statement
+     carried its statement's semicolon into the header (CS1003); both compiled at e1e1c70955 and lost the write. They
+     now take the statement's temp-parameter form (slotCallEmission) and the post statement's form; the &x.field route's
+     load and store under defer and go take the same form. unsafe.Pointer(nil) is now nil through a parameter too (it
+     was refused there). Red at e6c152e290 in the row UnsafePointerSlotWrite and unsafeSlotWrite_test.go. The struct
+     read, the func-value store and the CS1503 pair were probed with go run (go1.26.12) against the converted program
+     at the follow-up tip, each beside a control that equals Go. -->
 
 ## A pointer to an array's first element compares unequal to the array's pointer converted to it {#a-pointer-to-an-arrays-first-element-compares-unequal-to-the-arrays-pointer}
 
 `&arr[0] == (*E)(unsafe.Pointer(&arr))` is false, where Go says true, and so is the same comparison made as
-`unsafe.Pointer`, for an array variable, an array on the heap or a slice's backing array. Only element 0 against the
-whole array differs: a read or a write through the converted pointer reaches `arr[0]`, a struct's first field
-compares equal to the struct's pointer converted, and pointers at other offsets compare as in Go. Workaround: compare
-element pointers with element pointers, `&arr[0] == &pa[0]` for `pa := &arr`.
+`unsafe.Pointer`, for an array variable, an array on the heap or a slice's backing array. The same holds inside
+`atomic.CompareAndSwapPointer`: with the slot holding `&arr[0]`, an old of
+`unsafe.Pointer((*E)(unsafe.Pointer(&arr)))` does not swap, where Go swaps. Only element 0 against the whole array
+differs: a read or a write through the converted pointer reaches `arr[0]`, a struct's first field compares equal to
+the struct's pointer converted, and pointers at other offsets compare as in Go. Workaround: compare element pointers
+with element pointers, `&arr[0] == &pa[0]` for `pa := &arr`.
 
 ## A typed pointer stored through an `unsafe.Pointer` variable's address panics {#a-typed-pointer-stored-through-an-unsafe-pointer-variables-address-panics}
 
