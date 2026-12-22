@@ -1017,6 +1017,8 @@
     <None Include="$(MSBuildThisFileDirectory)samePackageImplements.go" />
     <None Include="$(MSBuildThisFileDirectory)samePackageImplements_test.go" />
     <None Include="$(MSBuildThisFileDirectory)sanitization_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)sealedThroughEmbed.go" />
+    <None Include="$(MSBuildThisFileDirectory)sealedThroughEmbed_test.go" />
     <None Include="$(MSBuildThisFileDirectory)section11AttributesGuard_test.go" />
     <None Include="$(MSBuildThisFileDirectory)shadowedImportAlias_test.go" />
     <None Include="$(MSBuildThisFileDirectory)shapeWitness.go" />

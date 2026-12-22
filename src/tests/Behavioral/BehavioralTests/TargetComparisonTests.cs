@@ -3799,6 +3799,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckSealedInterfaceForeignValue() => CheckTarget("SealedInterfaceForeignValue");
 
     [TestMethod]
+    public void CheckSealedInterfaceThroughEmbed() => CheckTarget("SealedInterfaceThroughEmbed");
+
+    [TestMethod]
     public void CheckSelectEscapeBinding() => CheckTarget("SelectEscapeBinding");
 
     [TestMethod]
