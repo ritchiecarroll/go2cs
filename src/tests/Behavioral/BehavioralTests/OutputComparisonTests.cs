@@ -2009,6 +2009,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckMemProfileAllocFrames() => CheckTarget("MemProfileAllocFrames");
 
     [TestMethod]
+    public void CheckMethodExprArguments() => CheckTarget("MethodExprArguments");
+
+    [TestMethod]
     public void CheckMethodExprDotImport() => CheckTarget("MethodExprDotImport");
 
     [TestMethod]

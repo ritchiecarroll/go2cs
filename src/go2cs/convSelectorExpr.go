@@ -1735,7 +1735,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 	// (`I.M(nil)`) parses `(T)(x)(args)` as `(T)(x(args))` — invoking the uncast x first, CS0149 —
 	// unless the whole cast is `((T)(x))(args)`.
 	if sel, ok := v.info.Selections[selectorExpr]; ok && sel.Kind() == types.MethodExpr {
-		delegateType := convertToCSTypeName(v.getCSharpTypeName(v.info.TypeOf(selectorExpr)))
+		delegateType := v.getCSharpTypeName(v.info.TypeOf(selectorExpr))
 		methodName := v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))
 
 		// An INTERFACE method expression (`I.M`, runtime stack_test.go's `I.M(nil)` /
