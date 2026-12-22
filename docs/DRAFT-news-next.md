@@ -441,3 +441,21 @@
   and `unsafe.Add` from such a pointer were wrong the same way. `w[0]` and `w[1]` were always right.
   <!-- src/core/golib: IArray.WindowLow, PinnedBuffer.OfWindow and WindowPointer, and the readers of the pin; behavioral
        row ArrayWindowAddress and GolibTests ArrayWindowAddressTests. COORD's finding, 2026-12-21. -->
+- SEAT claude/p1-generic-interface-witness, with claude/p1-witness-method-value — **A generic interface whose type
+  parameter has a method constraint can be instantiated at a pointer.** `type Ciphertext[K Key] interface{ ... }` used
+  as `Ciphertext[*privateKey]` did not build (CS0311). It now does, as a generic struct over the same constraint
+  already did, and a method value taken through such a parameter (`f := k.Bytes`) converts too.
+  <!-- shapeWitness.go shapeWitnessInTypeParams; rows WitnessGenericInterface, WitnessMethodValue; claude/p1-generic-constraint-forms holds both. -->
+- SEAT claude/p1-local-generic-types — **Types declared inside a generic function have the name and identity Go gives
+  them.** Two instantiations of the function now make two types, `%T` prints them as Go does, and such a type converts
+  to an interface that is also declared in the function. A pointer receiver can be the key of a map whose key type is
+  an interface.
+  <!-- rows LocalTypeOpenForms, PointerReceiverMapKey and the generic function's local type rows; pair D. -->
+- SEAT claude/p1-generic-constraint-forms — **More forms of generic constraint convert, and urfave/cli v2 builds.** An
+  interface written in place over a type parameter (`struct{ s interface{ Get() T } }`) takes conversions, also across
+  packages. A pointer type argument meets a constraint that is generic, written in place or declared in another
+  package. A constraint that names its own parameter (`N Tree[N]`) accepts a `T` held in a field, a slice or a map.
+  Two conversions that each need an adapter of their own, such as urfave/cli's int and string slice flags, no longer
+  share one class name (CS0102).
+  <!-- rows GenericInPlaceInterface, GenericInPlaceInterfaceCrossPackage, GenericConstraintProxy, WitnessConstraintForms, SelfConstraintValues,
+       ClosedAdapterInstantiations; closedCarrier.go assignClosedAdapterOrdinals. -->

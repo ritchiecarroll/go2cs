@@ -381,8 +381,8 @@ public class ImplementGenerator : ISourceGenerator
             bool closed = bool.Parse(arguments.FirstOrDefault(arg => arg.name.Equals("Closed")).value?.Trim() ?? "false") &&
                 structType is INamedTypeSymbol { IsGenericType: true };
 
-            // An adapter class written for ONE instantiation of a generic type, a closed carrier's or a foreign generic's,
-            // is named from the type and the interface without their arguments. The first record of a name keeps it, and
+            // An adapter class written for ONE instantiation, of the type or of the interface, is named from the two
+            // without their arguments. The first record of a name keeps it, and
             // the converter numbers each later one (`Ordinal = 2`), which is named with the number after it
             // (`pairᴠvaluerᴛ2`), as the conversion sites spell it. See the converter's assignClosedAdapterOrdinals.
             int ordinal = int.Parse(arguments.FirstOrDefault(arg => arg.name.Equals("Ordinal")).value?.Trim() ?? "1");
@@ -549,7 +549,7 @@ public class ImplementGenerator : ISourceGenerator
                 // identifier token — an interior marker (`lockᴠ@lock`) lexes as two tokens. The
                 // composed name (always containing the infix) is never a keyword, so no marker is
                 // needed. Keep in sync with the converter's valueAdapterTypeRef composition.
-                string adapterName = ValueAdapterName(structType, interfaceType, interfaceName, packageClassName, context.Compilation, collidingValueAdapterNames, valueAxisDepths);
+                string adapterName = $"{ValueAdapterName(structType, interfaceType, interfaceName, packageClassName, context.Compilation, collidingValueAdapterNames, valueAxisDepths)}{adapterNumber}";
 
                 if (!emittedInterfaceAdapters.Add($"{adapterName}|{interfaceName}"))
                     continue;

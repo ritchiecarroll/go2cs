@@ -51,4 +51,38 @@ partial struct Same<A, B> {
 
 internal static @string Tag⁔<A, B>(/*this*/ Same<A, B> s) { return s.S; }
 
+partial interface Getter<T> {
+    T Get();
+    nint Size();
+}
+
+partial struct Ints {
+    public slice<nint> V;
+}
+
+internal static slice<nint> Get⁔(/*this*/ Ints i) { return i.V; }
+internal static nint Size⁔(/*this*/ Ints i) { return len(i.V); }
+
+partial struct Strings {
+    public slice<@string> V;
+}
+
+internal static slice<@string> Get⁔(/*this*/ ref Strings s) { return s.V; }
+internal static nint Size⁔(/*this*/ ref Strings s) { return len(s.V); }
+
+partial struct Plain {
+    public @string S;
+}
+
+internal static @string Tag⁔(/*this*/ Plain p) { return p.S; }
+
+partial struct Counted {
+    public nint N;
+}
+
+internal static @string Tag⁔(/*this*/ ref Counted c) {
+    c.N++;
+    return (@string)(rune)('0' + c.N);
+}
+
 } // end boxlib_package

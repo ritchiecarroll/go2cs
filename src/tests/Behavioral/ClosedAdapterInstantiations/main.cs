@@ -118,6 +118,23 @@ internal static V second<K, V>(this ref both<K, V> b) { return b.v.ΔCopy(); }
 
 internal static partial void showEnds<T>(ends<T> e) { fmt.Println((e.first()).OrTypedNilOf(), (e.second()).OrTypedNilOf()); }
 
+partial interface lister<E> {
+    slice<E> Get();
+}
+
+partial struct label {
+    internal nint n;
+}
+
+internal static @string Tag(this ref label l) {
+    l.n++;
+    return fmt.Sprint("label ", l.n);
+}
+
+internal delegate @string tagFunc();
+
+internal static partial @string Tag(this tagFunc f) { return f(); }
+
 internal static @string describe(valuer v) {
     switch (v.type()) {
     case pair<point, nint> vΔ1: {
@@ -186,6 +203,39 @@ internal static void main() {
     boxlib.Tagged<nint> ti = new boxlib_SameᴠTaggedᴛ2(new boxlib.Same<nint, nint>(S: "t1"));
     boxlib.Tagged<bool> tb = new boxlib_SameᴠTagged(new boxlib.Same<@string, bool>(S: "t2"));
     fmt.Println(ti.Tag(), tb.Tag());
+
+    boxlib.Getter<slice<nint>> gi = new boxlib_IntsᴠGetter(new boxlib.Ints(V: [1, 2]));
+    boxlib.Getter<slice<@string>> gs = new boxlib_StringsжGetter(Ꮡ(new boxlib.Strings(V: ["x"])));
+    lister<nint> li = boxlib_Getterᴠlisterᴛ2.ᐧFrom(gi);
+    lister<@string> ls = boxlib_Getterᴠlister.ᐧFrom(gs);
+    fmt.Println(li.Get(), ls.Get());
+
+    var (_, sized) = li._<boxlib.Getter<slice<nint>>>(ᐧ);
+    fmt.Println(sized);
+
+    gs = default;
+    ls = boxlib_Getterᴠlister.ᐧFrom(gs);
+    fmt.Println(ls == nil);
+
+    var plain = new boxlib.Plain(S: "plain");
+    boxlib.Tagged<nint> pi = new boxlib_PlainᴠTaggedᴛ2(plain);
+    boxlib.Tagged<bool> pb = new boxlib_PlainᴠTagged(plain);
+    fmt.Println(pi.Tag(), pb.Tag(), AreEqual(pi, ((boxlib.Tagged<nint>)new boxlib_PlainᴠTaggedᴛ2(plain))));
+
+    var counted = Ꮡ(new boxlib.Counted());
+    boxlib.Tagged<nint> ni = new boxlib_CountedжTaggedᴛ2(counted);
+    boxlib.Tagged<bool> nb = new boxlib_CountedжTagged(counted);
+    fmt.Println(ni.Tag(), nb.Tag(), counted.N, ni._<boxlib.Tagged<nint>, ж<boxlib.Counted>>() == counted, nb._<boxlib.Tagged<bool>, ж<boxlib.Counted>>() == counted);
+
+    var l = Ꮡ(new label());
+    boxlib.Tagged<nint> bi = new labelжTaggedᴛ2(l);
+    boxlib.Tagged<bool> bb = new labelжTagged(l);
+    fmt.Println(bi.Tag(), bb.Tag(), l.n, AreEqual(((any)bi), ((any)bb)));
+
+    var f = new tagFunc([GoFunc("main.func1")] () => "func");
+    boxlib.Tagged<nint> fa = new tagFuncᴠTaggedᴛ2(f);
+    boxlib.Tagged<bool> fb = new tagFuncᴠTagged(f);
+    fmt.Println(fa.Tag(), fb.Tag());
 }
 
 } // end main_package

@@ -473,8 +473,12 @@ const closedAdapterRecordOrdinal = "Ordinal = "
 
 // closedAdapterOrdinalMarker registers a recorded pair whose adapter class is written per instantiation, and returns the
 // marker the conversion site writes after the adapter's name. `interfaceTypeName` and `recordName` are the pair as
-// interfaceImplementations holds it.
+// interfaceImplementations holds it. A pair with no type arguments is the only one of its name, and takes no marker.
 func (v *Visitor) closedAdapterOrdinalMarker(interfaceTypeName, recordName string) string {
+	if !strings.Contains(strings.TrimPrefix(recordName, PointerPrefix+"<"), "<") && !strings.Contains(interfaceTypeName, "<") {
+		return ""
+	}
+
 	key := closedCarrierPairKey(interfaceTypeName, recordName)
 	site := key
 
@@ -552,15 +556,18 @@ func closedAdapterNameGroup(record string) (string, bool) {
 }
 
 // closedAdapterPerInstantiation reports whether a record already in a package-info file has an adapter class written for
-// its one instantiation: a closed carrier's, or another package's generic type's.
+// its one instantiation: a closed carrier's, another package's type's, or the pointer adapter of a type that is not
+// generic. The pointer adapter of the package's own generic type is one class for all of them.
 func closedAdapterPerInstantiation(record string) bool {
 	if strings.Contains(record, closedCarrierRecordArgument) {
 		return true
 	}
 
-	structRef, _, _ := strings.Cut(strings.TrimPrefix(record, "[assembly: GoImplement<"), "<")
+	types, arguments, _ := strings.Cut(strings.TrimSuffix(strings.TrimPrefix(record, "[assembly: GoImplement<"), "]"), ">(")
+	structRef, _, ok := splitImplementRecordTypes(types)
+	bare, _, generic := strings.Cut(structRef, "<")
 
-	return strings.Contains(structRef, ".") && !strings.Contains(structRef, ",")
+	return ok && (strings.Contains(bare, ".") || !generic && strings.Contains(arguments, "Pointer = true"))
 }
 
 // assignClosedAdapterOrdinals numbers the closed adapters among a package-info file's final records, which arrive sorted,

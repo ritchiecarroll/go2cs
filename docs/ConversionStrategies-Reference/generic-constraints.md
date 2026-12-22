@@ -1827,7 +1827,7 @@ took the generic adapter, whose Push(T) could not implement Push(nint) (CS0029).
 An adapter written for one instantiation carries no type arguments in its name, so a package that converts two of
 them to one interface needs two names. The second record in `package_info.cs` is numbered:
 
-<!-- source: src/tests/Behavioral/ClosedAdapterInstantiations/package_info.cs:54-57 -->
+<!-- source: src/tests/Behavioral/ClosedAdapterInstantiations/package_info.cs:64-67 -->
 ```csharp
 [assembly: GoImplement<pair<point, @string>, valuer>(Closed = true)]
 [assembly: GoImplement<pair<point, bool>, valuer>(Pointer = true, Closed = true)]
@@ -1846,7 +1846,10 @@ belongs to one instantiation, by value and by pointer:
 - another package's type that promotes a required method from an embedded struct, or whose own type parameter is
   carried by a shape witness;
 - a generic interface with a type parameter that none of its methods names (`Tagged[T]` with only `Tag() string`):
-  nothing says which of the type's parameters it takes, so each conversion keeps its own adapter.
+  nothing says which of the type's parameters it takes, so each conversion keeps its own adapter;
+- one type with no type parameters behind two instantiations of `Tagged`, whose adapters differ in the interface only;
+- an interface value converted to another interface that only its type arguments satisfy: `lib.Getter[[]int]` as
+  `Lister[int]`, whose `Get` returns `[]E` (`lib_GetterᴠListerᴛ2.ᐧFrom(…)`).
 
 Guarded by `ClosedAdapterInstantiations`, output-compared against Go.
 <!-- 2026-12-22 (P1): the pairs, measured red at the seat base: CS0102, CS0111, CS0579 and CS8646 for two adapters of

@@ -187,8 +187,8 @@ namespace go;
 
     /// <summary>
     /// Gets or sets the number that ends the name of an adapter class written for one instantiation: that of a
-    /// <see cref="Closed"/> record, or of another package's generic type. The class is named from the type and the
-    /// interface without their type arguments, so several instantiations of one pair compose one name: the first
+    /// <see cref="Closed"/> record, of another package's type, or of one interface instantiation. The class is named
+    /// from the type and the interface without their type arguments, so several of one pair compose one name: the first
     /// record keeps it (<c>pairᴠvaluer</c>) and carries no number, and each later one takes the number after it
     /// (<c>Ordinal = 2</c> is <c>pairᴠvaluerᴛ2</c>).
     /// </summary>

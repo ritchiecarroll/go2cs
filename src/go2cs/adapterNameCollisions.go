@@ -1051,7 +1051,7 @@ func valueAdapterNameMarkerIdentity(payload string) string {
 // `lib_RealᴠI`, ONE class name: they group, and the foreign one is qualified. An arity in the key
 // would split them into two groups and leave both bare (CS0102). One struct converted to two
 // instantiations of ONE generic interface counts as one interface in its group, so it is not
-// qualified and composes one name twice: CS0102, the pointer adapter's ruled behaviour. go2cs-gen's
+// qualified, and the second record's number separates the names (closedCarrier.go). go2cs-gen's
 // ValueAdapterGroupKey (ImplementGenerator.cs) keys the same way.
 func valueAdapterGroupKey(structBase string, interfaceTypeName string) string {
 	return adapterStructKey(structBase) + ValueAdapterInfix + adapterInterfaceSimpleName(stripAdapterInterfaceTypeArgs(interfaceTypeName))

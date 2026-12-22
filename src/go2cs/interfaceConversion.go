@@ -935,6 +935,8 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 
 		if genericSourceOpen {
 			typeArgs = v.genericAdapterTypeArguments(targetType)
+		} else {
+			typeArgs = v.closedAdapterOrdinalMarker(interfaceTypeName, targetTypeName)
 		}
 
 		return fmt.Sprintf("%s%s.ᐧFrom(%s)", v.testOwnedAdapterRef(valueAdapterTypeRef(adapterSource, interfaceTypeName, adapterSourceIdentity), targetTypeName, interfaceTypeName), typeArgs, exprResult)
@@ -983,8 +985,9 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 			// The open interface pair's adapter is generic over the definition's C# parameters, witness parameters
 			// included, so its arguments are the target's own as rendered: `cache_HandlerFuncsᴠHandler<T, TΔObject>`.
 			typeArgs = foreignOpenInterfaceAdapterArguments(targetTypeName)
-		} else if strings.Contains(targetTypeName, "<") {
-			// Any other foreign generic has an adapter class per instantiation, and all of them compose this one name.
+		} else {
+			// Any other foreign generic has an adapter class per instantiation, and so has a type converted to two
+			// instantiations of one generic interface. All of them compose this one name.
 			typeArgs = v.closedAdapterOrdinalMarker(interfaceTypeName, targetTypeName)
 		}
 
@@ -1026,6 +1029,10 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 			if _, isSig := named.Underlying().(*types.Signature); isSig {
 				typeArgs := v.genericDelegateAdapterTypeArguments(targetType)
 
+				if typeArgs == "" {
+					typeArgs = v.closedAdapterOrdinalMarker(interfaceTypeName, targetTypeName)
+				}
+
 				// The generic adapter carries the delegate's type parameters, and a generic interface's own argument
 				// list stays out of the class name (valueAdapterTypeRef drops it for every value adapter): the
 				// reference is `new valueFuncᴠValue<T>(…)`, where it once read `valueFuncᴠValue<T><T>` (CS1526).
@@ -1041,7 +1048,14 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 			return fmt.Sprintf("new %s(%s)", adapterTypeRef(v.whiteboxVariantAdapterStructName(closedCarrierBareName(targetTypeName)+wider), interfaceTypeName), exprResult)
 		}
 
-		return fmt.Sprintf("new %s(%s)", adapterTypeRef(v.whiteboxVariantAdapterStructName(targetTypeName), interfaceTypeName), exprResult)
+		// A generic type's adapter is generic over its parameters; any other type's is one class for each interface.
+		ordinal := ""
+
+		if !strings.Contains(targetTypeName, "<") {
+			ordinal = v.closedAdapterOrdinalMarker(interfaceTypeName, PointerPrefix+"<"+targetTypeName+">")
+		}
+
+		return fmt.Sprintf("new %s%s(%s)", adapterTypeRef(v.whiteboxVariantAdapterStructName(targetTypeName), interfaceTypeName), ordinal, exprResult)
 	}
 
 	// A POINTER-sourced cast to an interface implemented by a FOREIGN type routes through the
@@ -1225,7 +1239,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 					// Two closed instantiations of one pair compose this one name, so each site carries its own number.
 					ordinal := ""
 
-					if !openForeignGeneric && strings.Contains(targetTypeName, "<") {
+					if !openForeignGeneric {
 						ordinal = v.closedAdapterOrdinalMarker(interfaceTypeName, recordName)
 					}
 

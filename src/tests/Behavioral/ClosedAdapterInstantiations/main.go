@@ -95,6 +95,18 @@ func (b *both[K, V]) second() V { return b.v }
 
 func showEnds[T any](e ends[T]) { fmt.Println(e.first(), e.second()) }
 
+// lister takes the element type of what a boxlib.Getter hands out.
+type lister[E any] interface{ Get() []E }
+
+// label and tagFunc have no type parameters, and implement every instantiation of Tagged.
+type label struct{ n int }
+
+func (l *label) Tag() string { l.n++; return fmt.Sprint("label ", l.n) }
+
+type tagFunc func() string
+
+func (f tagFunc) Tag() string { return f() }
+
 func describe(v valuer) string {
 	switch v := v.(type) {
 	case pair[point, int]:
@@ -172,4 +184,39 @@ func main() {
 	var ti boxlib.Tagged[int] = boxlib.Same[int, int]{S: "t1"}
 	var tb boxlib.Tagged[bool] = boxlib.Same[string, bool]{S: "t2"}
 	fmt.Println(ti.Tag(), tb.Tag())
+
+	// An interface value, converted to another generic interface.
+	var gi boxlib.Getter[[]int] = boxlib.Ints{V: []int{1, 2}}
+	var gs boxlib.Getter[[]string] = &boxlib.Strings{V: []string{"x"}}
+	var li lister[int] = gi
+	var ls lister[string] = gs
+	fmt.Println(li.Get(), ls.Get())
+
+	_, sized := li.(boxlib.Getter[[]int])
+	fmt.Println(sized)
+
+	gs = nil
+	ls = gs
+	fmt.Println(ls == nil)
+
+	// One type, converted to two instantiations of one generic interface.
+	plain := boxlib.Plain{S: "plain"}
+	var pi boxlib.Tagged[int] = plain
+	var pb boxlib.Tagged[bool] = plain
+	fmt.Println(pi.Tag(), pb.Tag(), pi == boxlib.Tagged[int](plain))
+
+	counted := &boxlib.Counted{}
+	var ni boxlib.Tagged[int] = counted
+	var nb boxlib.Tagged[bool] = counted
+	fmt.Println(ni.Tag(), nb.Tag(), counted.N, ni.(*boxlib.Counted) == counted, nb.(*boxlib.Counted) == counted)
+
+	l := &label{}
+	var bi boxlib.Tagged[int] = l
+	var bb boxlib.Tagged[bool] = l
+	fmt.Println(bi.Tag(), bb.Tag(), l.n, any(bi) == any(bb))
+
+	f := tagFunc(func() string { return "func" })
+	var fa boxlib.Tagged[int] = f
+	var fb boxlib.Tagged[bool] = f
+	fmt.Println(fa.Tag(), fb.Tag())
 }

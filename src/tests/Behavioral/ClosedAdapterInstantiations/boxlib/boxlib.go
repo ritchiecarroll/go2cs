@@ -38,3 +38,28 @@ type Tagged[T any] interface{ Tag() string }
 type Same[A, B any] struct{ S string }
 
 func (s Same[A, B]) Tag() string { return s.S }
+
+// Getter hands out one T.
+type Getter[T any] interface {
+	Get() T
+	Size() int
+}
+
+type Ints struct{ V []int }
+
+func (i Ints) Get() []int { return i.V }
+func (i Ints) Size() int  { return len(i.V) }
+
+type Strings struct{ V []string }
+
+func (s *Strings) Get() []string { return s.V }
+func (s *Strings) Size() int     { return len(s.V) }
+
+// Plain and Counted have no type parameters.
+type Plain struct{ S string }
+
+func (p Plain) Tag() string { return p.S }
+
+type Counted struct{ N int }
+
+func (c *Counted) Tag() string { c.N++; return string(rune('0' + c.N)) }

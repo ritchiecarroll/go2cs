@@ -2764,51 +2764,6 @@ expression as written, and C# computes it in float32, rounding at each step. The
      base with CS0102 and printing Go's output at the cure. The pin TestKnownIssueSameNamedValueAdapterCollisionPinned
      went red at the cure as written ("if the names now differ, retire this pin") and is removed with this entry. -->
 
-## One type converted to two instantiations of one generic interface does not build {#one-type-converted-to-two-instantiations-of-one-generic-interface-does-not-build}
-
-**Symptom.** A package converts a value of another package's type to two instantiations of one generic interface
-whose methods do not mention the type parameter (`type Tagged[T any] interface{ Name() string }`, then
-`var a Tagged[int] = clock.Real{}` and `var b Tagged[string] = clock.Real{}`), and the converted project fails to
-build with CS0102: the type already contains a definition for `clock_RealᴠTagged`.
-
-**Cause.** The C# adapter that lets a value type meet an interface is named from the type and the interface's name
-without its type arguments, so both instantiations get one adapter name. The pointer adapter is named the same way.
-
-**Workaround.** Convert one of the two through a type of the converting package that forwards the methods the
-interface needs, as for the entry above.
-<!-- 2026-12-10, P1 seat VALUE-ADAPTER-CLOSED-GENERIC (COORD 20261210T224606Z ruled this shape loud CS0102, matching
-     the pointer adapter, census 0). The value adapter's name drops a closed generic interface's argument list on both
-     halves (go2cs-gen ValueAdapterName, the converter's valueAdapterTypeRef), and the collision key counts an
-     interface by its definition, so the two records are one group of one interface and neither is qualified.
-     Measured at the seat tip with a built probe (linux): CS0102 on clock_RealᴠTagged, with CS0111, CS8646 and CS0579
-     beside it. Guarded the other way by ValueAdapterClosedGeneric, whose main.go names this as the shape it
-     refuses. -->
-
-## Two instantiations of one generic interface, converted to one interface through a closed adapter, do not build {#two-instantiations-of-one-generic-interface-converted-to-one-interface-through-a-closed-adapter-do-not-build}
-
-**Symptom.** A package converts interface values of two instantiations of one generic interface to two instantiations
-of another generic interface whose type arguments are not the source's own (`var a ifc.Getter[[]int]` and
-`var b ifc.Getter[[]string]`, then `var la Lister[int] = a` and `var lb Lister[string] = b`, with
-`type Lister[T any] interface{ Get() []T }`), and the converted project fails to build with CS0102: the type already
-contains a definition for `ifc_GetterᴠLister`.
-
-**Cause.** When the target's type arguments are not the source's, the C# adapter that carries an interface value over
-to another interface is one class per conversion, named from the two interfaces without their type arguments, so
-both conversions get one adapter name. A target that takes the source's type arguments in order, or a non-generic
-target every instantiation satisfies, is one generic adapter and does not collide.
-
-**Workaround.** Assert the value back to its concrete type and convert that (`var la Lister[int] = a.(clock.Ints)`),
-or convert through a type of the converting package that forwards the methods the target needs.
-<!-- 2026-12-11, P4 seat VALUE-ADAPTER-IFACE-SOURCE-CLOSED-GENERIC (COORD 20261211T023400Z ruled the closed case loud
-     CS0102, as the value and pointer adapters of a closed generic interface are). The closed arm of
-     interfaceConversion.go names the adapter by closedCarrierBareName on the source and the stripped target, and
-     go2cs-gen's ValueAdapterStructPart takes the bare name of a generic interface. Measured at the seat cure 9c9b6b568cd
-     with a built probe (linux): CS0102 x2 on ifc_GetterᴠLister, with CS0111 and CS0579 beside it; go run prints
-     `[1 2] [a]`. The assert-back workaround built and printed `[1 2] [a]` in a second probe with the same converter.
-     Pinned by KnownIssueTwoClosedConversionsBetweenTheSameTwoGenericInterfacesCollidePinned (src/tests/GenTests,
-     GenericSourceInterfaceAdapterTests.cs), which asserts CS0102 on GetterᴠLister from the two closed records; a cure
-     turns it red and retires this entry. Population: std 0, behavioral 0 interface-sourced sites with a generic source at the base. -->
-
 ## A generic type converted to one generic interface by two choices of its type parameters does not build {#a-generic-type-converted-to-one-generic-interface-by-two-choices-of-its-type-parameters-does-not-build}
 
 **Symptom.** A package converts a generic type to a generic interface over the type's own parameters, choosing a
@@ -3774,6 +3729,63 @@ interface needs, so the two conversions name different adapters.
      into the Fix. The kept classes are numbered (GoImplementAttribute.Ordinal, assignClosedAdapterOrdinals), and an
      interface whose type parameter none of its methods names takes a closed adapter (interfaceHasPhantomTypeParam). Held by
      TestForeignClosedInstantiationsKeptOnTheClosedRoute (src/go2cs) and the ClosedAdapterInstantiations behavioral row. -->
+
+## With go2cs 1.26.12.1 or earlier, one type converted to two instantiations of one generic interface does not build {#one-type-converted-to-two-instantiations-of-one-generic-interface-does-not-build}
+
+**Symptom.** A package converts a value of another package's type to two instantiations of one generic interface
+whose methods do not mention the type parameter (`type Tagged[T any] interface{ Name() string }`, then
+`var a Tagged[int] = clock.Real{}` and `var b Tagged[string] = clock.Real{}`), and the converted project fails to
+build with CS0102: the type already contains a definition for `clock_RealᴠTagged`.
+
+**Cause.** The C# adapter that lets a value type meet an interface is named from the type and the interface's name
+without its type arguments, so both instantiations get one adapter name. The pointer adapter is named the same way.
+
+**Fix.** Move to a release after 1.26.12.1. Its converter numbers the second adapter (`clock_RealᴠTaggedᴛ2`), so each
+conversion has a class of its own, by value and by pointer.
+
+**Workaround on 1.26.12.1.** Convert one of the two through a type of the converting package that forwards the methods the
+interface needs, so the two conversions name different adapters.
+<!-- 2026-12-10, P1 seat VALUE-ADAPTER-CLOSED-GENERIC (COORD 20261210T224606Z ruled this shape loud CS0102, matching
+     the pointer adapter, census 0). The value adapter's name drops a closed generic interface's argument list on both
+     halves (go2cs-gen ValueAdapterName, the converter's valueAdapterTypeRef), and the collision key counts an
+     interface by its definition, so the two records are one group of one interface and neither is qualified.
+     Measured at the seat tip with a built probe (linux): CS0102 on clock_RealᴠTagged, with CS0111, CS8646 and CS0579
+     beside it. Guarded the other way by ValueAdapterClosedGeneric, whose main.go names this as the shape it
+     refuses. -->
+<!-- 2026-12-22, P1 (claude/p1-generic-constraint-forms): cured, moved here from the open issues with its id. A pair with
+     type arguments on either side takes the number (closedAdapterOrdinalMarker, src/go2cs/closedCarrier.go). Held by
+     TestClosedAdapterOrdinals and the ClosedAdapterInstantiations row's Plain, Counted, label and tagFunc arms. -->
+
+## With go2cs 1.26.12.1 or earlier, two instantiations of one generic interface, converted to one interface through a closed adapter, do not build {#two-instantiations-of-one-generic-interface-converted-to-one-interface-through-a-closed-adapter-do-not-build}
+
+**Symptom.** A package converts interface values of two instantiations of one generic interface to two instantiations
+of another generic interface whose type arguments are not the source's own (`var a ifc.Getter[[]int]` and
+`var b ifc.Getter[[]string]`, then `var la Lister[int] = a` and `var lb Lister[string] = b`, with
+`type Lister[T any] interface{ Get() []T }`), and the converted project fails to build with CS0102: the type already
+contains a definition for `ifc_GetterᴠLister`.
+
+**Cause.** When the target's type arguments are not the source's, the C# adapter that carries an interface value over
+to another interface is one class per conversion, named from the two interfaces without their type arguments, so
+both conversions get one adapter name. A target that takes the source's type arguments in order, or a non-generic
+target every instantiation satisfies, is one generic adapter and does not collide.
+
+**Fix.** Move to a release after 1.26.12.1. Its converter numbers the second adapter (`ifc_GetterᴠListerᴛ2`), so each
+conversion has a class of its own.
+
+**Workaround on 1.26.12.1.** Assert the value back to its concrete type and convert that (`var la Lister[int] = a.(clock.Ints)`),
+or convert through a type of the converting package that forwards the methods the target needs.
+<!-- 2026-12-11, P4 seat VALUE-ADAPTER-IFACE-SOURCE-CLOSED-GENERIC (COORD 20261211T023400Z ruled the closed case loud
+     CS0102, as the value and pointer adapters of a closed generic interface are). The closed arm of
+     interfaceConversion.go names the adapter by closedCarrierBareName on the source and the stripped target, and
+     go2cs-gen's ValueAdapterStructPart takes the bare name of a generic interface. Measured at the seat cure 9c9b6b568cd
+     with a built probe (linux): CS0102 x2 on ifc_GetterᴠLister, with CS0111 and CS0579 beside it; go run prints
+     `[1 2] [a]`. The assert-back workaround built and printed `[1 2] [a]` in a second probe with the same converter.
+     Pinned by KnownIssueTwoClosedConversionsBetweenTheSameTwoGenericInterfacesCollidePinned (src/tests/GenTests,
+     GenericSourceInterfaceAdapterTests.cs), which asserts CS0102 on GetterᴠLister from the two closed records; a cure
+     turns it red and retires this entry. Population: std 0, behavioral 0 interface-sourced sites with a generic source at the base. -->
+<!-- 2026-12-22, P1 (claude/p1-generic-constraint-forms): cured, moved here from the open issues with its id, and the pin
+     flipped to EachClosedConversionBetweenTheSameTwoGenericInterfacesHasAnAdapterOfItsOwn. Held end to end by the
+     ClosedAdapterInstantiations row's lister arms. -->
 
 ## With go2cs 1.26.12.1 or earlier, another package's generic type converted to its generic interface does not build {#another-packages-generic-type-converted-to-its-generic-interface-inside-a-generic-function-does-not-build}
 

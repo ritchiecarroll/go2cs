@@ -54,7 +54,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("boxlib.go", "boxlib.cs", "AA0WAAkOgoIAChAADhg=")]
+[assembly: GoPositionMap("boxlib.go", "boxlib.cs", "AA0WAAkOgoIAChAADhgAChSC2ILa2ICA")]
 // </GoSourcePositionMaps>
 
 namespace go.ClosedAdapterInstantiations;
@@ -72,13 +72,18 @@ public static partial class boxlib_package
 
     // <TypeAccessibility>
     public partial interface Conv<T, R> {}
+    public partial interface Getter<T> {}
     public partial interface Keyed {}
     public partial interface Named {}
     public partial interface Tagged<T> {}
+    public partial struct Counted {}
     [GoValueClone("ΔK", "ΔV")] public partial struct Entry<K, V> {}
     public partial struct Fixed<T> {}
     public partial struct Inner {}
+    public partial struct Ints {}
+    public partial struct Plain {}
     public partial struct Same<A, B> {}
+    public partial struct Strings {}
     [GoValueClone("V")] public partial struct Wrap<T> {}
     // </TypeAccessibility>
 
@@ -99,10 +104,14 @@ public static partial class boxlib_package
 // in Go's declaration order.
 
 // <MethodHolders>
+[GoMethodHost(typeof(boxlib_package.Counted)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class boxlibᴛCounted;
 [GoMethodHost(typeof(boxlib_package.Entry<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class boxlibᴛEntry;
 [GoMethodHost(typeof(boxlib_package.Fixed<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class boxlibᴛFixed;
 [GoMethodHost(typeof(boxlib_package.Inner)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class boxlibᴛInner;
+[GoMethodHost(typeof(boxlib_package.Ints)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class boxlibᴛInts;
+[GoMethodHost(typeof(boxlib_package.Plain)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class boxlibᴛPlain;
 [GoMethodHost(typeof(boxlib_package.Same<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class boxlibᴛSame;
+[GoMethodHost(typeof(boxlib_package.Strings)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class boxlibᴛStrings;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -110,6 +119,9 @@ public static partial class boxlib_package
 // forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
 // the body's frame as the Go method.
 // <MethodForwarders>
+partial class boxlibᴛCounted {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Tag(this ref Counted c) => boxlib_package.Tag⁔(ref c);
+}
 partial class boxlibᴛEntry {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static K Key<K, V>(this Entry<K, V> e) => boxlib_package.Key⁔<K, V>(e);
 }
@@ -119,7 +131,18 @@ partial class boxlibᴛFixed {
 partial class boxlibᴛInner {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this Inner i) => boxlib_package.Name⁔(i);
 }
+partial class boxlibᴛInts {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<nint> Get(this Ints i) => boxlib_package.Get⁔(i);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Size(this Ints i) => boxlib_package.Size⁔(i);
+}
+partial class boxlibᴛPlain {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Tag(this Plain p) => boxlib_package.Tag⁔(p);
+}
 partial class boxlibᴛSame {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Tag<A, B>(this Same<A, B> s) => boxlib_package.Tag⁔<A, B>(s);
+}
+partial class boxlibᴛStrings {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<@string> Get(this ref Strings s) => boxlib_package.Get⁔(ref s);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Size(this ref Strings s) => boxlib_package.Size⁔(ref s);
 }
 // </MethodForwarders>

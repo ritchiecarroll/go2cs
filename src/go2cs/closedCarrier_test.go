@@ -246,6 +246,12 @@ func TestClosedAdapterOrdinals(t *testing.T) {
 		sharedInt    = "[assembly: GoImplement<box<nint>, sizer>(Pointer = true)]"
 		sharedString = "[assembly: GoImplement<box<@string>, sizer>(Pointer = true)]"
 		plain        = "[assembly: GoImplement<lib_package.Thing, valuer>]"
+		sourceInt    = "[assembly: GoImplement<lib_package.Getter<slice<nint>>, lister<nint>>]"
+		sourceString = "[assembly: GoImplement<lib_package.Getter<slice<@string>>, lister<@string>>]"
+		oneInt       = "[assembly: GoImplement<lib_package.Thing, tagged<nint>>]"
+		oneBool      = "[assembly: GoImplement<lib_package.Thing, tagged<bool>>]"
+		localInt     = "[assembly: GoImplement<thing, tagged<nint>>(Pointer = true)]"
+		localBool    = "[assembly: GoImplement<thing, tagged<bool>>(Pointer = true)]"
 	)
 
 	number := func(merged []string, own ...string) []string {
@@ -277,6 +283,10 @@ func TestClosedAdapterOrdinals(t *testing.T) {
 		{"the pointer form is another name", nil, []string{pairInt, pairPointer}, []string{pairInt, pairPointer}},
 		{"foreign, with no arguments", nil, []string{foreignInt, foreignBool, plain},
 			[]string{foreignBool, "[assembly: GoImplement<lib_package.Entry<@string, nint>, lib_package.Keyed>(Ordinal = 2)]", plain}},
+		{"an interface source", nil, []string{sourceInt, sourceString}, []string{sourceString, withClosedAdapterOrdinal(sourceInt, 2)}},
+		{"one type, two interfaces of one definition", nil, []string{oneInt, oneBool}, []string{oneBool, withClosedAdapterOrdinal(oneInt, 2)}},
+		{"the same, in a merged file", []string{oneInt}, []string{oneBool}, []string{withClosedAdapterOrdinal(oneBool, 2), oneInt}},
+		{"the package's own type by pointer", []string{localInt}, []string{localBool}, []string{withClosedAdapterOrdinal(localBool, 2), localInt}},
 		{"one shared adapter", nil, []string{sharedInt, sharedString}, []string{sharedString, sharedInt}},
 		{"a merged record keeps the bare name", []string{pairInt}, []string{pairString}, []string{withClosedAdapterOrdinal(pairString, 2), pairInt}},
 		{"a merged record written again", []string{pairInt}, []string{pairInt, pairString}, []string{withClosedAdapterOrdinal(pairString, 2), pairInt}},
@@ -289,7 +299,7 @@ func TestClosedAdapterOrdinals(t *testing.T) {
 		}
 	}
 
-	for _, record := range []string{pairInt, pairPointer, foreignInt} {
+	for _, record := range []string{pairInt, pairPointer, foreignInt, oneInt, localInt} {
 		if got, ordinal := splitClosedAdapterOrdinal(withClosedAdapterOrdinal(record, 12)); got != record || ordinal != 12 {
 			t.Errorf("split of %q numbered 12 = %q, %d", record, got, ordinal)
 		}

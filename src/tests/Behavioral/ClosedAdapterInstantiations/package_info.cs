@@ -40,17 +40,27 @@ using static go.main_package;
 [assembly: GoImplement<both<nint, nint>, ends<nint>>(Pointer = true, Closed = true, Ordinal = 2)]
 [assembly: GoImplement<cell<nint, @string>, counter>(Pointer = true, Closed = true)]
 [assembly: GoImplement<cell<nint, bool>, counter>(Pointer = true, Closed = true, Ordinal = 2)]
+[assembly: GoImplement<go.ClosedAdapterInstantiations.boxlib_package.Counted, go.ClosedAdapterInstantiations.boxlib_package.Tagged<bool>>(Pointer = true)]
+[assembly: GoImplement<go.ClosedAdapterInstantiations.boxlib_package.Counted, go.ClosedAdapterInstantiations.boxlib_package.Tagged<nint>>(Pointer = true, Ordinal = 2)]
 [assembly: GoImplement<go.ClosedAdapterInstantiations.boxlib_package.Entry<@string, bool>, go.ClosedAdapterInstantiations.boxlib_package.Keyed>]
 [assembly: GoImplement<go.ClosedAdapterInstantiations.boxlib_package.Entry<@string, nint>, go.ClosedAdapterInstantiations.boxlib_package.Keyed>(Ordinal = 2)]
 [assembly: GoImplement<go.ClosedAdapterInstantiations.boxlib_package.Fixed<@string>, go.ClosedAdapterInstantiations.boxlib_package.Conv<@string, nint>>(Pointer = true)]
 [assembly: GoImplement<go.ClosedAdapterInstantiations.boxlib_package.Fixed<nint>, go.ClosedAdapterInstantiations.boxlib_package.Conv<nint, nint>>(Pointer = true, Ordinal = 2)]
+[assembly: GoImplement<go.ClosedAdapterInstantiations.boxlib_package.Getter<slice<@string>>, lister<@string>>]
+[assembly: GoImplement<go.ClosedAdapterInstantiations.boxlib_package.Getter<slice<nint>>, lister<nint>>(Ordinal = 2)]
+[assembly: GoImplement<go.ClosedAdapterInstantiations.boxlib_package.Ints, go.ClosedAdapterInstantiations.boxlib_package.Getter<slice<nint>>>]
+[assembly: GoImplement<go.ClosedAdapterInstantiations.boxlib_package.Plain, go.ClosedAdapterInstantiations.boxlib_package.Tagged<bool>>]
+[assembly: GoImplement<go.ClosedAdapterInstantiations.boxlib_package.Plain, go.ClosedAdapterInstantiations.boxlib_package.Tagged<nint>>(Ordinal = 2)]
 [assembly: GoImplement<go.ClosedAdapterInstantiations.boxlib_package.Same<@string, bool>, go.ClosedAdapterInstantiations.boxlib_package.Tagged<bool>>]
 [assembly: GoImplement<go.ClosedAdapterInstantiations.boxlib_package.Same<nint, nint>, go.ClosedAdapterInstantiations.boxlib_package.Tagged<nint>>(Ordinal = 2)]
+[assembly: GoImplement<go.ClosedAdapterInstantiations.boxlib_package.Strings, go.ClosedAdapterInstantiations.boxlib_package.Getter<slice<@string>>>(Pointer = true)]
 [assembly: GoImplement<go.ClosedAdapterInstantiations.boxlib_package.Wrap<@string>, go.ClosedAdapterInstantiations.boxlib_package.Named>(Pointer = true)]
 [assembly: GoImplement<go.ClosedAdapterInstantiations.boxlib_package.Wrap<@string>, go.ClosedAdapterInstantiations.boxlib_package.Named>]
 [assembly: GoImplement<go.ClosedAdapterInstantiations.boxlib_package.Wrap<nint>, go.ClosedAdapterInstantiations.boxlib_package.Named>(Pointer = true, Ordinal = 2)]
 [assembly: GoImplement<go.ClosedAdapterInstantiations.boxlib_package.Wrap<nint>, go.ClosedAdapterInstantiations.boxlib_package.Named>(Ordinal = 2)]
 [assembly: GoImplement<intFlag, target<nint>>(Pointer = true)]
+[assembly: GoImplement<label, go.ClosedAdapterInstantiations.boxlib_package.Tagged<bool>>(Pointer = true)]
+[assembly: GoImplement<label, go.ClosedAdapterInstantiations.boxlib_package.Tagged<nint>>(Pointer = true, Ordinal = 2)]
 [assembly: GoImplement<pair<point, @string>, valuer>(Closed = true)]
 [assembly: GoImplement<pair<point, bool>, valuer>(Pointer = true, Closed = true)]
 [assembly: GoImplement<pair<point, nint>, valuer>(Closed = true, Ordinal = 2)]
@@ -58,6 +68,8 @@ using static go.main_package;
 [assembly: GoImplement<sliceFlag<ж<floatFlag>, slice<float64>, float64, floatFlagжtargetΔshape>, target<float64>>(Pointer = true, Closed = true)]
 [assembly: GoImplement<sliceFlag<ж<intFlag>, slice<nint>, nint, intFlagжtargetΔshape>, target<nint>>(Pointer = true, Closed = true, Ordinal = 2)]
 [assembly: GoImplement<sliceFlag<ж<stringFlag>, slice<@string>, @string, stringFlagжtargetΔshape>, target<@string>>(Pointer = true, Closed = true, Ordinal = 3)]
+[assembly: GoImplement<tagFunc, go.ClosedAdapterInstantiations.boxlib_package.Tagged<bool>>]
+[assembly: GoImplement<tagFunc, go.ClosedAdapterInstantiations.boxlib_package.Tagged<nint>>(Ordinal = 2)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -65,8 +77,10 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(go.ClosedAdapterInstantiations.boxlib_package.Counted))]
 [assembly: GoFieldAccess(typeof(go.ClosedAdapterInstantiations.boxlib_package.Fixed<>))]
 [assembly: GoFieldAccess(typeof(intFlag))]
+[assembly: GoFieldAccess(typeof(label))]
 [assembly: GoFieldAccess(typeof(multiInt))]
 [assembly: GoFieldAccess(typeof(multiString))]
 [assembly: GoFieldAccess(typeof(pair<,>))]
@@ -80,7 +94,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABsuoJKwgKKg2IKC2IKC2IKCAAESgpaiggAPGgAKEgALGoKUlIKUpKSmpoKCgoKCgoKUgoKUroKmloKCgoKWgpSCgpSCgoKUroKmgpaCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABsuoJKwgKKg2IKC2IKC2IKCAAESgpaiggAPGgAKEgALGoKUAAkQgIDIlIKUpKSmpoKCgoKCgoKUgoKUroKmloKCgoKWgpSCgpSCgoKUroKmgpaCgpaCgoKClIKUgoKWgoKClIKCgpSCgoKUgoKC", "218-218:1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -98,12 +112,14 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial interface counter {}
     internal partial interface ends<T> {}
+    internal partial interface lister<E> {}
     internal partial interface target<E> {}
     internal partial interface valuer {}
     [GoValueClone("k", "v")] internal partial struct both<K, V> {}
     [GoValueClone("v", "u")] internal partial struct cell<T, U> {}
     internal partial struct floatFlag {}
     internal partial struct intFlag {}
+    internal partial struct label {}
     [GoValueClone("a", "b")] internal partial struct pair<T, U> {}
     internal partial struct point {}
     [GoTypeArgs("T", "S", "E")] [GoValueClone("inner")] internal partial struct sliceFlag<T, S, E, TΔtarget> {}
