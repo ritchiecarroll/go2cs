@@ -4255,6 +4255,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckVariadicPackPassThrough() => CheckTarget("VariadicPackPassThrough");
 
     [TestMethod]
+    public void CheckVariadicParamAddress() => CheckTarget("VariadicParamAddress");
+
+    [TestMethod]
     public void CheckVariadicPointerParam() => CheckTarget("VariadicPointerParam");
 
     [TestMethod]
