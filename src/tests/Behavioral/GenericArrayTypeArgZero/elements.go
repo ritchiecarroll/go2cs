@@ -25,6 +25,20 @@ func keyedLit[V any](one V) [3]V   { return [...]V{2: one} }
 func keyedSlice[V any](one V) []V  { return []V{2: one} }
 func fullLit[V any](one V) [2]V    { return [2]V{one, one} }
 
+func missed[V any]() [2]V { m := map[string][2]V{}; return m["x"] }
+
+// A struct declared in the function is a C# type outside it, so its own array of V takes no length (Known issues); the
+// function still builds, and its other zeros are right.
+func localStruct[V any]() (V, int) {
+	var z V
+	var s struct {
+		a [2]V
+		n int
+	}
+	made := make([]struct{ a [2]V }, 1)
+	return z, len(s.a) + len(made[0].a)
+}
+
 func address[V any]() *V {
 	xs := make([]V, 2)
 	return &xs[1]
@@ -56,6 +70,8 @@ func rows[V any](name string, one V) {
 	fmt.Println(name, shortLit(one), keyedLit(one), keyedSlice(one), fullLit(one))
 	n, last := ranged[V]()
 	fmt.Println(name, *address[V](), n, last, appended(one), inLiteral[V](), forwarded[V]())
+	z, count := localStruct[V]()
+	fmt.Println(name, missed[V](), z, count)
 }
 
 func elements() {

@@ -27,6 +27,7 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("7374727563747b61205b325d567d", "localStruct_type")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -49,7 +50,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("elements.go", "elements.cs", "AAsckNKggKKQkqCAgKKggMKggKKQgpCSwKKQgpCCkIKUooKm0qKClKbCpqKCqJCUwoLSgoIACQaCgoKCgoKCloKCgoKC", "46-46:1")]
+[assembly: GoPositionMap("elements.go", "elements.cs", "AAsckNKggKKQkqCAgKKggMKggKKQgpCSwKKQgpCCkIKUoIAACwiigoiCpqKCptKigpSmwqaigqiQlMKC0oKCwoLWgoKCgoKCgpaCgoKCgg==", "60-60:1")]
 [assembly: GoPositionMap("main.go", "main.cs", "AAwkooKC5qKCqMKowoLsooKmoqbigpSmpoKClIKUgpSClIKClJSCgoKCgoKCmIKClA==")]
 // </GoSourcePositionMaps>
 
@@ -68,6 +69,8 @@ public static partial class main_package
     // <TypeAccessibility>
     [GoValueClone("id")] internal partial struct held {}
     [GoValueClone("a")] internal partial struct holder {}
+    [GoValueClone("a")] internal partial struct localStruct_s<V> {}
+    [GoValueClone("a")] internal partial struct localStruct_type<V> {}
     [GoValueClone("a")] internal partial struct withArray {}
     // </TypeAccessibility>
 

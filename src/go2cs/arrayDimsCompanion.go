@@ -560,17 +560,7 @@ func zeroSinkTypeParams(info *types.Info, decl *ast.FuncDecl, fn *types.Func) []
 
 	markNamedResults(decl.Type)
 
-	stores := map[ast.Expr]bool{}
-
-	ast.Inspect(decl.Body, func(node ast.Node) bool {
-		if assign, isAssign := node.(*ast.AssignStmt); isAssign && assign.Tok != token.DEFINE {
-			for _, lhs := range assign.Lhs {
-				stores[ast.Unparen(lhs)] = true
-			}
-		}
-
-		return true
-	})
+	stores := storeTargets(decl.Body)
 
 	ast.Inspect(decl.Body, func(node ast.Node) bool {
 		switch n := node.(type) {
@@ -608,16 +598,35 @@ func zeroSinkTypeParams(info *types.Info, decl *ast.FuncDecl, fn *types.Func) []
 	return indices
 }
 
+// storeTargets returns the expressions body assigns to, whose old value is not read: `m[k] = v` builds no map-miss zero.
+func storeTargets(body *ast.BlockStmt) map[ast.Expr]bool {
+	stores := map[ast.Expr]bool{}
+
+	ast.Inspect(body, func(node ast.Node) bool {
+		if assign, isAssign := node.(*ast.AssignStmt); isAssign && assign.Tok != token.DEFINE {
+			for _, lhs := range assign.Lhs {
+				stores[ast.Unparen(lhs)] = true
+			}
+		}
+
+		return true
+	})
+
+	return stores
+}
+
 // elementSinkTypeParams returns the indices of fn's own type parameters whose zero value decl builds as an ELEMENT:
 // `make([]T, n)`, the zero of an array of T (`var a [2]T`, `new([2]T)`, a named result), and an array or slice literal
-// that leaves an element out (`[3]T{x}`, `[]T{2: x}`), each through any nesting of arrays (`make([][2]T, n)`). The
-// element factory reads the companion (arrayElemFactory). Like an assertion, and unlike the zeros above, a generic whose
-// arity is public is not refused for one: `make([]T, n)` whose elements are all assigned is right, and common.
+// that leaves an element out (`[3]T{x}`, `[]T{2: x}`), and a map read whose miss is an array of T (`map[K][2]T`), each
+// through any nesting of arrays (`make([][2]T, n)`). The element factory reads the companion (arrayElemFactory). Like
+// an assertion, and unlike the zeros above, a generic whose arity is public is not refused for one: `make([]T, n)` whose
+// elements are all assigned is right, and common.
 func elementSinkTypeParams(info *types.Info, decl *ast.FuncDecl, fn *types.Func) []int {
 	typeParams := fn.Type().(*types.Signature).TypeParams()
 	seen := map[int]bool{}
 
-	// The type parameter at the bottom of a nesting of unnamed arrays. A named array type sizes its own elements.
+	// The type parameter at the bottom of a nesting of unnamed arrays. A named array type sizes its own elements, except a
+	// generic one over T (`type pair[T any] [2]T`), whose elements no companion reaches (KnownIssues.md).
 	mark := func(elem types.Type) {
 		elem = types.Unalias(elem)
 
@@ -637,6 +646,8 @@ func elementSinkTypeParams(info *types.Info, decl *ast.FuncDecl, fn *types.Func)
 			}
 		}
 	}
+
+	stores := storeTargets(decl.Body)
 
 	markArray := func(t types.Type) {
 		if array, isArray := types.Unalias(t).(*types.Array); isArray {
@@ -678,6 +689,12 @@ func elementSinkTypeParams(info *types.Info, decl *ast.FuncDecl, fn *types.Func)
 					return isKeyed
 				}) {
 					mark(literal.Elem())
+				}
+			}
+		case *ast.IndexExpr:
+			if indexed := info.TypeOf(n.X); indexed != nil && !stores[n] {
+				if mapType, isMap := indexed.Underlying().(*types.Map); isMap {
+					markArray(mapType.Elem())
 				}
 			}
 		case *ast.CallExpr:

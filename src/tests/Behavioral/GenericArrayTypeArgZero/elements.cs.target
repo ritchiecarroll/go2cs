@@ -78,6 +78,31 @@ internal static slice<V> keyedSlice<V, Vᴀ>(V one)
 { return new slice<V>(3, () => GoArrayZero.Of<V, Vᴀ>()){[2] = one.ΔCopy()}; }
 internal static /*[2]*/ array<V> fullLit<V>(V one) { return array<V>([one.ΔCopy(), one.ΔCopy()]); }
 
+internal static /*[2]*/ array<V> missed<V, Vᴀ>()
+    where Vᴀ : IGoArrayDims
+{
+    var m = GoReflect.WithMapElemDims(new map<@string, array<V>>{}, 2);
+    return m["x", () => new array<V>(2, () => GoArrayZero.Of<V, Vᴀ>())].Clone();
+}
+
+internal partial struct localStruct_s<V> /*dyn*/ {
+    internal array<V> a = new(2);
+    internal nint n;
+}
+
+internal partial struct localStruct_type<V> /*dyn*/ {
+    internal array<V> a = new(2);
+}
+
+internal static (V, nint) localStruct<V, Vᴀ>()
+    where Vᴀ : IGoArrayDims
+{
+    V z = GoArrayZero.Of<V, Vᴀ>();
+    localStruct_s<V> s = new();
+    var made = new slice<localStruct_type<V>>(1, () => new());
+    return (z, len(s.a) + (/* len(made[0].a) */ (nint)2));
+}
+
 internal static ж<V> address<V, Vᴀ>()
     where Vᴀ : IGoArrayDims
 {
@@ -138,6 +163,8 @@ internal static void rows<V, Vᴀ>(@string name, V one)
     var evalᴛ8 = inLiteral<V, Vᴀ>();
     var evalᴛ9 = forwarded<V, Vᴀ>();
     fmt.Println(name, (evalᴛ6.ValueSlot.ΔCopy()).OrTypedNilOf(), n, (last).OrTypedNilOf(), evalᴛ7, (evalᴛ8).OrTypedNilOf(), evalᴛ9);
+    var (z, count) = localStruct<V, Vᴀ>();
+    fmt.Println(name, missed<V, Vᴀ>(), (z).OrTypedNilOf(), count);
 }
 
 private sealed class ᴀ2 : IGoArrayDims { public static nint[] Dims { get; } = [2]; }

@@ -137,6 +137,22 @@ public static slice<T> Fill<K, T>(this ref Table<K, T> t, nint n) {
     return new slice<T>(n);
 }
 
+partial struct pairOfT<T> /*[2]T*/;
+
+internal partial struct unreached_s<T> /*dyn*/ {
+    internal array<T> a = new(2);
+}
+
+internal static (/*[2]*/ array<T> inStruct, /*[2]*/ array<T> received, pairOfT<T> named, slice<Cell<T>> cells) unreached<T, Tᴀ>()
+    where Tᴀ : IGoArrayDims
+{
+    unreached_s<T> s = new();
+    var ch = new channel<array<T>>(0, ChanCargo.Of(null, new nint[] { 2 }));
+    close(ch);
+    pairOfT<T> p = default;
+    return (s.a.Clone(), ᐸꟷ(ch), p.Clone(), new slice<Cell<T>>(1));
+}
+
 public static /*[2]*/ array<T> PairOf<K, T>(this ref Table<K, T> t) {
     array<T> a = new(2);
     return a.Clone();
@@ -350,6 +366,10 @@ internal static void main() {
     @try("method make([]T, n) element length (Go: 2)", [GoFunc("main.func36")] () => fmt.Sprint(len(tʗ13.Fill(2)[0])));
     var tʗ14 = t;
     @try("method [2]T element length (Go: 2)", [GoFunc("main.func37")] () => fmt.Sprint(len(tʗ14.PairOf()[0])));
+    @try("function elements (Go: each [0 0])", [GoFunc("main.func38")] () => {
+        var (ᴛ3, ᴛ4, ᴛ5, ᴛ6) = unreached<array<nint>, ᴀ2>();
+        return fmt.Sprint(ᴛ3, ᴛ4, ᴛ5, ᴛ6);
+    });
 
     fmt.Println("not reached in the conversion:", t.Zero());
 }

@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABIygqaygqiCgqqCgqiCgqiiqKKCqIKoooSogoKCqKKAkpiCgqiCgqbugqaCgoKmgoLssoKsosaCpoKCqqKCopSCgoKUgpSCpqKCppSCpMqCgqiigoKmgoKClIKmuJKUgoKClJCAkpKSkpCAkoKCpIKClJCAkpCAqICSgJKQgJCAkpKCkoKqgpKSkpCAkoCAkoKCgpSQgJKSkKKSkpKCkICSgICSgICSgoKClIKCgpSQgKSCgpKk", "85-85:1;194-204:1;214-214:1;215-215:2;216-216:3;217-217:4;218-218:5;219-219:6;220-220:7;221-221:8;227-227:9;228-228:10;232-232:11;233-233:12;234-234:13;235-240:14;245-245:15;246-246:16;247-247:17;248-248:18;249-249:19;250-254:20;255-255:21;256-256:22;257-257:23;258-258:24;259-259:25;260-260:26;261-261:27;262-262:28;263-263:29;264-264:30;265-269:31;270-274:32;275-275:33;277-277:34;278-278:35;279-279:36;280-280:37", "", "", "", "79:60,80:9,198:39,199:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABIygqaygqiCgqqCgqiCgqiiqKKCqIKoooSogoKCqKKAkpiCgqiCgqbugqaCgoKmgoLssoKsosaCAAgQooKCgoKmgoKqooKilIKCgpSClIKmooKmlIKkyoKCqKKCgqaCgoKUgqa4kpSCgoKUkICSkpKSkICSgoKkgoKUkICSkICogJKAkpCAkICSkoKSgqqCkpKSkICSgICSgoKClJCAkpKQopKSkoKQgJKAgJKAgJKCgoKUgoKClJCApIKCkpKAtA==", "85-85:1;207-217:1;227-227:1;228-228:2;229-229:3;230-230:4;231-231:5;232-232:6;233-233:7;234-234:8;240-240:9;241-241:10;245-245:11;246-246:12;247-247:13;248-253:14;258-258:15;259-259:16;260-260:17;261-261:18;262-262:19;263-267:20;268-268:21;269-269:22;270-270:23;271-271:24;272-272:25;273-273:26;274-274:27;275-275:28;276-276:29;277-277:30;278-282:31;283-287:32;288-288:33;290-290:34;291-291:35;292-292:36;293-293:37;294-294:38", "", "", "", "79:60,80:9,214:39,215:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -64,6 +64,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct pairOfT<T> {}
+    [GoValueClone("a")] internal partial struct unreached_s<T> {}
     public partial struct Cache<K, V> {}
     [GoValueClone("V")] public partial struct Cell<T> {}
     public partial struct Stack<T> {}

@@ -2222,7 +2222,8 @@ and nowhere else:
   that returns a value), or of a struct that holds one by value (`var c Cell[T]`, a miss of `map[K]Cell[T]`), panics
   with the message above when the type argument is an unnamed array. It is right for every other type argument. In a
   generic function, the zero value of a generic struct that holds the function's type parameter by value panics the
-  same way (`var w wrap[A]` with `type wrap[A ~[2]T] struct{ arr A }`), though the function's own `var a A` is right. A
+  same way (`var w wrap[A]` with `type wrap[A ~[2]T] struct{ arr A }`), though the function's own `var a A` is right. As
+  an element (`make([]Cell[T], n)`, `var a [2]Cell[T]`) such a struct is not refused: its array has length 0. A
   miss of `map[K]T` itself (a cache's `v, ok := c.m[k]; return v, ok`) is right when the map knows the length: it holds
   an entry, or it was made outside generic code. A miss of an empty map that generic code made panics. A
   comma-ok map read whose value a miss never shows (`_, ok := m[k]`; `if v, ok := m[k]; ok { ... }`, or
@@ -2250,13 +2251,23 @@ method of a generic type or an exported generic function of a package another im
 
 - of `make([]T, n)`, and of `make([]T, n, c)` past its length, which a re-slice shows;
 - of an array of a type parameter, `var a [2]T`, `[2]T{}` or `new([2]T)`, and of a slice of those, `make([][2]T, n)`;
+- of the array a miss of `map[K][2]T` returns;
 - that a literal leaves out, `[...]T{1: x}`, `[3]T{x}` or `[]T{2: x}`;
 
 whether it is read by index, through its address (`&xs[1]`) or by a range. So is the zero value of
 a generic struct that holds both its type parameter and an array field of its own. A slice or an array whose elements
-are all assigned before they are read is right, and so is every one of these element forms in any other generic
-function, which the length reaches. `ArrayTypeArgZeroRefusals` pins two of them in methods: each element of
-`make([]T, n)` and of `[2]T` has length 0 there, where Go's has 2.
+are all assigned before they are read is right, and so is every one of the listed element forms in any other generic
+function, which the length reaches, unless an exported function of an importable package calls it with its own type
+parameter: that caller has no length to hand on.
+
+In every generic function, that one included, these elements have length 0:
+
+- of an array of a type parameter in a struct declared in the function, `var s struct{ a [2]T }`;
+- of an array of a type parameter received from a closed channel, `chan [2]T`;
+- of a generic named array, `var p pair[T]` with `type pair[T any] [2]T`;
+- the array inside an element of a generic struct, `make([]Cell[T], n)`, as above.
+
+`ArrayTypeArgZeroRefusals` pins `make([]T, n)` and `[2]T` in methods, and these four in a function.
 
 A `[0]E` type argument panics too, where Go's zero value (an empty array) would be right. It cannot be told from
 any other length when the program runs: `Table[string, [0]int]` and `Table[string, [2]int]` are one C# type,
