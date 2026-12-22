@@ -563,6 +563,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckComplexImaginaryShadow() => CheckTarget("ComplexImaginaryShadow");
 
     [TestMethod]
+    public void CheckComplexSlotConstants() => CheckTarget("ComplexSlotConstants");
+
+    [TestMethod]
     public void CheckComplexSwitchLabels() => CheckTarget("ComplexSwitchLabels");
 
     [TestMethod]

@@ -15,8 +15,8 @@ import (
 	"go/token"
 	"go/types"
 	"math"
-	"regexp"
 	"math/big"
+	"regexp"
 	"strconv"
 	"strings"
 )
