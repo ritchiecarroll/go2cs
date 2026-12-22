@@ -373,6 +373,11 @@
   ([Tuning](Tuning.md#native-aot-concurrent-gc)). The JIT keeps the .NET default.
   <!-- golib buildTransitive/go.lib.aot.targets, pinned by TestRecurseLocalRefsImportTheAotFoldDefault; owner ruling
        relayed by COORD 2026-12-15; readings in Tuning.md's comment beside the section. -->
+- SEAT claude/p5-gen-struct-lookup — **A large converted package compiles in a fraction of the time.** The source
+  generator searched the whole package again for every struct it filled in. It now reads the package once. The converted
+  `runtime` package compiled in about 10 minutes and takes about 2 on the same machine; the generated code is the same.
+  <!-- src/gen/go2cs-gen/DeclarationIndex.cs, GenTests DeclarationIndexTests. Readings 2026-12-22, core/runtime, Release,
+       linux, another conversion running beside both: csc over 9 min of CPU before, 1 min 43 s after. -->
 - SEAT claude/p2-foreign-adapter-same-name — **A package that has its own struct named like another package's
   struct can pass the other one as an interface.** client-go's `tools/events` declares an `EventSinkImpl` and passes
   `&typedv1core.EventSinkImpl{…}` as a `record.EventSink`; the package failed to build (CS1501 x3), because the

@@ -4,7 +4,9 @@
 // Use of this source code is governed by an MIT-style license
 // that can be found in the LICENSE file.
 
+using System;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -27,6 +29,48 @@ public class DeclarationIndexTests
 
         Assert.AreSame(DeclarationIndex.Of(compilation), DeclarationIndex.Of(compilation));
         Assert.AreNotSame(DeclarationIndex.Of(compilation), DeclarationIndex.Of(Compile("struct A {}")));
+    }
+
+    // An edit in an IDE makes a new compilation out of the old one: the index answers for the one it is asked about.
+    [TestMethod]
+    public void AnEditedCompilationHasItsOwnAnswers()
+    {
+        CSharpCompilation before = Compile("struct A {}");
+
+        Assert.IsNotNull(before.FindStructDeclaration("A"));
+        Assert.IsNull(before.FindStructDeclaration("B"));
+
+        CSharpCompilation after = before.ReplaceSyntaxTree(before.SyntaxTrees[0], CSharpSyntaxTree.ParseText("struct B {}"));
+
+        Assert.IsNull(after.FindStructDeclaration("A"));
+        Assert.IsNotNull(after.FindStructDeclaration("B"));
+        Assert.IsNotNull(before.FindStructDeclaration("A"));
+    }
+
+    // The index refers to its compilation and lives in a static table, and still does not keep the compilation alive.
+    [TestMethod]
+    public void TheIndexDoesNotKeepACompilationAlive()
+    {
+        WeakReference compilation = IndexOneAndLetItGo();
+
+        for (int i = 0; i < 10 && compilation.IsAlive; i++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+        }
+
+        Assert.IsFalse(compilation.IsAlive);
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static WeakReference IndexOneAndLetItGo()
+        {
+            CSharpCompilation indexed = Compile("static class C { static void M(this int i) {} } struct A {}");
+
+            Assert.IsNotNull(indexed.FindStructDeclaration("A"));
+            Assert.AreEqual(1, DeclarationIndex.Of(indexed).StaticMethods.Count);
+
+            return new WeakReference(indexed);
+        }
     }
 
     [TestMethod]

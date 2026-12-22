@@ -22,8 +22,13 @@ namespace go2cs;
 /// The generators ask by NAME for a struct's declaration or its extension methods, several times for every struct
 /// they fill in, and each question used to walk every node of every tree. That made the work the number of structs
 /// times the size of the package. The lists here hold the declarations in the order that walk met them, so a caller
-/// that takes the first match still takes the same one. A compilation never changes, so neither does its index; it is
-/// dropped with the compilation.
+/// that takes the first match still takes the same one.
+/// <para>
+/// An IDE keeps the compiler running and makes a new compilation for every edit. A <see cref="Compilation"/> is
+/// immutable, so its index never goes stale, and the table compares its keys by reference, so a new compilation gets
+/// a new index. The table holds a key weakly, and an index that refers back to its own compilation does not keep it
+/// alive, so both are collected as soon as the compiler lets the compilation go.
+/// </para>
 /// </remarks>
 internal sealed class DeclarationIndex
 {
