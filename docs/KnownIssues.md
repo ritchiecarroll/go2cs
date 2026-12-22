@@ -2199,21 +2199,16 @@ defines the type.
 
 A generic function with a method constraint takes a func type, or a value type of another package, as its type
 argument (`lib.Describe(time.Second)` against `func Describe[S fmt.Stringer](s S) string`). Some calls still fail to
-build with CS0315 or CS0311. Where the generic function is in another package:
-
-- Its body writes a slice with elements (`[]S{s}`), prints a slice or a map of its type parameter that it made, converts
-  one to `any`, or clears one; or it hands the type parameter to a generic function whose body does.
-- It is used as a value: `f := lib.Describe[time.Duration]`.
-- Its signature puts the type parameter inside a func type: `func each[S fmt.Stringer](f func(S), s S)`.
+build with CS0315 or CS0311. One is where the generic function is in another package and its signature puts the type
+parameter inside a func type: `func each[S fmt.Stringer](f func(S), s S)`.
 
 In any package, a constraint with a type term beside its method does not take another package's value type. With
 `type StringerInt interface{ ~int64; String() string }` and `func Tag[T StringerInt](x T) string` in `lib`,
 `lib.Tag(time.Duration(3))` fails to build with CS0535 in generated code.
 
 **Workaround.** Name the constraint as the type argument, `lib.Describe[fmt.Stringer](time.Second)`, where the function
-only calls the methods. For a function value, wrap the call in a func literal
-(`f := func(d time.Duration) string { return lib.Describe(d) }`). Otherwise, give the function a type of your own
-package: `type seconds time.Duration` with a `String` method satisfies the clause.
+only calls the methods. Otherwise, give the function a type of your own package: `type seconds time.Duration` with a
+`String` method satisfies the clause.
 <!-- 2026-12-22 (P2, seat claude/p2-value-constraint-proxy, COORD 20261222T003228Z finding 1). The rest of the family is
      fixed: see "With go2cs 1.26.11.1 or earlier, a func type or another package's value type under a method constraint
      does not build" below. The callee was compiled with `where S : fmt.Stringer`, so a caller cannot add a witness; the
@@ -2224,7 +2219,10 @@ package: `type seconds time.Duration` with a `String` method satisfies the claus
      The same day (P2, seat claude/p2-xpkg-value-types, COORD 20261222T160347Z): a type parameter named in a func literal,
      as a map key, in a slice that starts empty or as a type argument, and comparable beside a method, build (row
      ForeignValueConstraintBody). The Tag program is COORD's B4; `type wait time.Duration` with a `String` method was
-     built for it and compared with Go. -->
+     built for it and compared with Go.
+     The same day (P1, claude/p1-value-slice): a body that makes a []S, a map or a channel of S, or converts what holds S to
+     an interface, itself or through another generic, takes the witness too, and the generic as a value renders a func value
+     that makes the call. Row ForeignValueSlice. -->
 
 ## A generic type that embeds another package's struct does not build in three forms {#a-generic-type-that-embeds-another-packages-struct-does-not-build-in-three-forms}
 

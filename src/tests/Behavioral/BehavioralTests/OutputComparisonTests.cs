@@ -1274,6 +1274,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckForeignValueImplementSuppression() => CheckTarget("ForeignValueImplementSuppression");
 
     [TestMethod]
+    public void CheckForeignValueSlice() => CheckTarget("ForeignValueSlice");
+
+    [TestMethod]
     public void CheckForeignValueTypeConstraint() => CheckTarget("ForeignValueTypeConstraint");
 
     [TestMethod]

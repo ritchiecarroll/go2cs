@@ -41,6 +41,7 @@ func main() {
 	fmt.Println(r.Reach(), err)
 	var none *pod
 	fmt.Println(lib.ReachVar(func() (lib.Reacher, lib.Reacher) { return &pod{"x"}, none }))
+	fmt.Println(lib.ReachVar(func() (*pod, *pod) { return &pod{"y"}, none }))
 	fmt.Println(lib.ReachArg(reach))
 	fmt.Println(lib.ReachKept(reach, &pod{"k"}))
 }

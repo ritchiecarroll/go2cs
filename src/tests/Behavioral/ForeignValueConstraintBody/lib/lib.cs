@@ -55,8 +55,8 @@ public static @string Longest<T>(slice<T> xs)
     return best.String();
 }
 
-public static nint Count<K>(params variadic<K> xsʗp)
-    where K : Keyed
+public static nint Count<K, KΔKeyed>(params variadic<K> xsʗp)
+    where KΔKeyed : struct, KeyedΔshape<K>
 {
     var xs = xsʗp.sslice();
 
@@ -65,7 +65,7 @@ public static nint Count<K>(params variadic<K> xsʗp)
     foreach (var (_, vᴛ1) in range(xs)) {
         var x = vᴛ1.ΔCopy();
 
-        if (!seen[x] && x.String() != ""u8) {
+        if (!seen[x] && KΔKeyed.String(x) != ""u8) {
             n++;
         }
         seen[x] = true;
@@ -73,8 +73,8 @@ public static nint Count<K>(params variadic<K> xsʗp)
     return n;
 }
 
-public static (@string, nint) Most<K>(slice<K> xs)
-    where K : Keyed
+public static (@string, nint) Most<K, KΔKeyed>(slice<K> xs)
+    where KΔKeyed : struct, KeyedΔshape<K>
 {
     var counts = new map<K, nint>();
     K2 best = default;
@@ -83,7 +83,7 @@ public static (@string, nint) Most<K>(slice<K> xs)
 
         counts[x]++;
         if (counts[x] > best.n) {
-            best = new K2(x.String(), counts[x]);
+            best = new K2(KΔKeyed.String(x), counts[x]);
         }
     }
     return (best.name, best.n);
@@ -94,8 +94,8 @@ partial struct K2 {
     internal nint n;
 }
 
-public static @string Distinct<K>(slice<K> xs)
-    where K : Keyed
+public static @string Distinct<K, KΔKeyed>(slice<K> xs)
+    where KΔKeyed : struct, KeyedΔshape<K>
 {
     var @out = new slice<K>(0, len(xs));
     foreach (var (_, vᴛ1) in range(xs)) {
@@ -107,13 +107,13 @@ public static @string Distinct<K>(slice<K> xs)
     }
     slice<@string> names = default;
     foreach (var (_, x) in range(@out)) {
-        names = append(names, x.String());
+        names = append(names, KΔKeyed.String(x));
     }
     return strings.Join(names, ",");
 }
 
-public static K Last<K>(params variadic<K> xsʗp)
-    where K : Keyed
+public static K Last<K, KΔKeyed>(params variadic<K> xsʗp)
+    where KΔKeyed : struct, KeyedΔshape<K>
 {
     var xs = xsʗp.sslice();
 
@@ -121,7 +121,7 @@ public static K Last<K>(params variadic<K> xsʗp)
     foreach (var (_, vᴛ1) in range(xs)) {
         var x = vᴛ1.ΔCopy();
 
-        if (x.String() != ""u8) {
+        if (KΔKeyed.String(x) != ""u8) {
             kept = append(kept, x.ΔCopy());
         }
     }

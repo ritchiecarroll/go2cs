@@ -37,19 +37,14 @@ using static go.main_package;
 
 // <InterfaceImplementations>
 [assembly: GoImplement(typeof(go.ForeignValueConstraintBody.lib_package.Pipe<>), typeof(go.ForeignValueConstraintBody.lib_package.Stringer))]
-[assembly: GoImplement<go.ForeignValueConstraintBody.lib_package.ID, go.ForeignValueConstraintBody.lib_package.Keyed>]
 [assembly: GoImplement<go.ForeignValueConstraintBody.lib_package.Namer, go.ForeignValueConstraintBody.lib_package.Stringer>]
-[assembly: GoImplement<go.ForeignValueConstraintBody.lib_package.Point, go.ForeignValueConstraintBody.lib_package.Keyed>]
-[assembly: GoImplement<go.ForeignValueConstraintBody.lib_package.Reading, go.ForeignValueConstraintBody.lib_package.Keyed>]
 [assembly: GoImplement<label, go.ForeignValueConstraintBody.lib_package.Stringer>]
 [assembly: GoImplement<own, go.ForeignValueConstraintBody.lib_package.Keyed>]
 [assembly: GoImplement<own, go.ForeignValueConstraintBody.lib_package.Stringer>]
 [assembly: GoImplement<time_package.Duration, go.ForeignValueConstraintBody.lib_package.Keyed>]
 [assembly: GoImplement<time_package.Duration, go.ForeignValueConstraintBody.lib_package.Stringer>]
-[assembly: GoImplement<time_package.Month, go.ForeignValueConstraintBody.lib_package.Keyed>]
 [assembly: GoImplement<time_package.Month, go.ForeignValueConstraintBody.lib_package.Stringer>]
 [assembly: GoImplement<time_package.Time, go.ForeignValueConstraintBody.lib_package.Keyed>]
-[assembly: GoImplement<time_package.Weekday, go.ForeignValueConstraintBody.lib_package.Keyed>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
