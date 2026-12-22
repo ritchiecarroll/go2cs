@@ -426,6 +426,6 @@
 - SEAT claude/c2-defer-nil-interface — **A deferred or spawned call on a nil interface panics where Go does.** With `c` nil,
   `defer c.Close()` and `go c.Close()` panic at the statement, so nothing after it runs. Before, a method that returns a
   result ran on and panicked when the function returned, and in a `go` statement the panic ended the program from the new
-  goroutine. The C# reads closer to the Go as well: `defer(c.Close, ref ᒐ)`.
+  goroutine. The C# reads closer to the Go as well: `deferᶠ(c.Close, ref ᒐ)`.
   <!-- Behavioral row DeferNilInterface; docs/ConversionStrategies-Reference/defer-panic-recover.md, "A nil interface
        receiver panics at the defer or go statement", which lists the three differences that remain. -->

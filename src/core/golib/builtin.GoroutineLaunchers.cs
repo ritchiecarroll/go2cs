@@ -7,7 +7,6 @@
 // ReSharper disable InconsistentNaming
 
 using System;
-using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using go.golib;
@@ -69,17 +68,6 @@ public static partial class builtin
     public static void goǃ(Action action, [CallerFilePath] string ᴛcallerFile = "", [CallerLineNumber] int ᴛcallerLine = 0)
     {
         Goroutine.Start(action, ᴛcallerFile, ᴛcallerLine);
-    }
-
-    /// <summary>
-    /// Executes a value-returning method taking no arguments as a Go routine, discarding the result. Bound by a method
-    /// group, <c>goǃ(c.Close)</c>; a lambda keeps the <see cref="Action"/> overload, which outranks this one.
-    /// </summary>
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    [OverloadResolutionPriority(-1)]
-    public static void goǃ<TResult>(Func<TResult> action, [CallerFilePath] string ᴛcallerFile = "", [CallerLineNumber] int ᴛcallerLine = 0)
-    {
-        Goroutine.Start(() => { action(); }, action, ᴛcallerFile, ᴛcallerLine);
     }
 
     // ** Go Routine Handlers with Parameters **
@@ -628,14 +616,6 @@ public static partial class builtin
     public static void goǃ(Action action, GoStack stack, [CallerFilePath] string ᴛcallerFile = "", [CallerLineNumber] int ᴛcallerLine = 0)
     {
         Goroutine.Start(action, stack, ᴛcallerFile, ᴛcallerLine);
-    }
-
-    /// <summary>Starts a goroutine the converter proved cannot recurse, on a <paramref name="stack"/> reservation.</summary>
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    [OverloadResolutionPriority(-1)]
-    public static void goǃ<TResult>(Func<TResult> action, GoStack stack, [CallerFilePath] string ᴛcallerFile = "", [CallerLineNumber] int ᴛcallerLine = 0)
-    {
-        Goroutine.Start(() => { action(); }, action, stack, ᴛcallerFile, ᴛcallerLine);
     }
 
     /// <summary>Starts a goroutine the converter proved cannot recurse, on a <paramref name="stack"/> reservation.</summary>

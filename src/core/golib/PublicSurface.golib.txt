@@ -299,6 +299,7 @@ ConvertToType
 ConvertToUInt64
 copy
 defer
+deferᶠ
 delete
 ElementAddressUnchecked
 fallthrough

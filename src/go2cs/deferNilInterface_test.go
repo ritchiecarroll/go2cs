@@ -34,12 +34,14 @@ func TestADeferredInterfaceCallChecksItsReceiverAtTheStatement(t *testing.T) {
 	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
 
 type closer interface {
+	Flush()
 	Close() error
 	Sum(xs ...int) int
 }
 
 type file struct{ name string }
 
+func (f file) Flush()            {}
 func (f file) Close() error       { println("close", f.name); return nil }
 func (f file) Sum(xs ...int) int { return len(xs) }
 
@@ -60,10 +62,12 @@ func generic[T closer](c T) {
 }
 
 func run(c closer, o outer, s []closer) {
+	defer c.Flush()
 	defer c.Close()
 	defer c.Sum(1)
 	defer o.Close()
 	defer s[0].Close()
+	go c.Flush()
 	go c.Close()
 	_ = c.Close
 	f := file{"value"}
@@ -105,14 +109,16 @@ func main() {
 	mainCs := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "dni", "main.cs"))
 
 	for _, want := range []string{
-		`defer(c.Close, ref ᒐ);`,
+		`defer(c.Flush, ref ᒐ);`,
+		`deferᶠ(c.Close, ref ᒐ);`,
 		`defer((ᴛ0, ᴛ1) => ᴛ0.Sum(ᴛ1), builtin.nonnil(c), 1, ref ᒐ);`,
-		`defer(oʗ1.wrap.Value.closer.Close, ref ᒐ);`,
-		`defer(sʗ1[0].Close, ref ᒐ);`,
-		`goǃ(c.Close);`,
+		`deferᶠ(oʗ1.wrap.Value.closer.Close, ref ᒐ);`,
+		`deferᶠ(sʗ1[0].Close, ref ᒐ);`,
+		`goǃ(c.Flush);`,
+		`goǃ(ᴛ0 => ᴛ0.Close(), builtin.nonnil(c));`,
 		`_ = (Func<error>)(builtin.nonnil(c).Close);`,
 		// An interface field of the receiver is registered, not lowered into the finally, which reads it at exit.
-		`defer(Ꮡs.Value.conn.Close, ref ᒐ);`,
+		`deferᶠ(Ꮡs.Value.conn.Close, ref ᒐ);`,
 	} {
 		if !strings.Contains(mainCs, want) {
 			t.Errorf("want %q: Go panics at the statement for a nil interface:\n%s", want, mainCs)

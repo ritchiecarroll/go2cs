@@ -415,7 +415,11 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 	}
 
 	if paramCount == 0 {
-		result.WriteString("defer(")
+		if interfaceGroup && hasResults {
+			result.WriteString("defer" + FuncValueMarker + "(") // golib's form for a method group with a result
+		} else {
+			result.WriteString("defer(")
+		}
 
 		// A nullary deferred call on a POINTER-receiver method whose receiver is already a
 		// pointer binds the BOX method group — the plain-call trim leaves the deref-alias form

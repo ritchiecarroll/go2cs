@@ -1736,21 +1736,26 @@ element, output-compared with Go.)<!-- Before the change arms 3 and 5 printed th
 
 Go looks up the method of `defer c.Close()` in the interface when the statement runs. When `c` is nil the statement
 panics, and nothing after it runs; `go c.Close()` panics in the goroutine that spawns. C# makes the same check when it
-binds a method group to an interface value, so an interface method is passed as one, also when it returns a result:
-golib's arity-0 `defer` and `goǃ` take a `Func<TResult>` as well as an `Action`, and discard the result. The receiver
-is read once, at the statement:
+binds a method group to an interface value, so an interface method is passed as one. A method that returns a result
+takes golib's `deferᶠ`, which discards it (ᶠ marks a func value). The receiver is read once, at the statement:
 
 <!-- source: src/tests/Behavioral/DeferNilInterface/main.cs:114 -->
 ```csharp
-defer(cʗ1.Close, ref ᒐ);
+deferᶠ(cʗ1.Close, ref ᒐ);
 ```
 <!-- source: src/tests/Behavioral/DeferNilInterface/main.cs:146 -->
 ```csharp
-defer(mʗ1["a"].Close, ref ᒐ);
+deferᶠ(mʗ1["a"].Close, ref ᒐ);
 ```
 
-A call that still needs a lambda (a variadic method, or an argument C# has to convert) passes the interface as the
-lambda's first argument, through golib's `builtin.nonnil`, which panics when it is nil:
+`deferᶠ` is a name of its own, not an overload of `defer` for `Func<TResult>`. The compiler binds a lambda's body once
+for each overload it could convert to, so with two of them every nested `defer(() => { … })` would double the work.
+<!-- Measured 2026-12-22 with csc on nested goǃ closures: at 8 levels the overload brings CS9236 ("requires binding the
+lambda expression at least 100 times") and at 10 levels 2.2 s against 0.76 s. -->
+
+A call that needs a lambda (a variadic method, an argument C# has to convert, or a `go` statement whose method returns
+a result) passes the interface as the lambda's first argument, through golib's `builtin.nonnil`, which panics when it is
+nil:
 
 <!-- source: src/tests/Behavioral/DeferNilInterface/main.cs:241 -->
 ```csharp

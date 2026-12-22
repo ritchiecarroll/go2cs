@@ -229,6 +229,10 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 
 	if interfaceCallee {
 		interfaceGroup, recvSnapshot = interfaceCalleeForm(paramCount, renderLambdaParams, variadicCallee)
+
+		if paramCount == 0 && hasResults {
+			interfaceGroup, recvSnapshot = false, true // `goǃ` takes no group with a result
+		}
 	}
 
 	// A callee that is a function VALUE (`go getw()("x", xs...)`, `go h.f(xs...)`) is read on the current goroutine in

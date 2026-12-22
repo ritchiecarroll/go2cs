@@ -359,6 +359,7 @@ var golibBuiltinMembers = nameSet(
 	"complex",
 	"copy",
 	"defer",
+	"deferᶠ",
 	"delete",
 	"fallthrough",
 	"fatal",

@@ -8,7 +8,6 @@
 
 using System;
 using System.ComponentModel;
-using System.Runtime.CompilerServices;
 
 namespace go;
 
@@ -70,12 +69,12 @@ public static partial class builtin
     /// Registers a deferred call to a value-returning method taking no arguments, discarding the result.
     /// </summary>
     /// <remarks>
-    /// Bound by a method group, <c>defer(c.Close, ref ᒐ)</c>. A lambda whose body has a value keeps the
-    /// <see cref="Action"/> overload, which outranks this one.
+    /// Takes a method group, <c>deferᶠ(c.Close, ref ᒐ)</c> (ᶠ marks a func value). It is not an overload of
+    /// <c>defer</c>: the compiler binds a lambda's body once for each overload it could convert to, so a second one
+    /// that takes no arguments would double the work for every nested closure.
     /// </remarks>
     [EditorBrowsable(EditorBrowsableState.Never)]
-    [OverloadResolutionPriority(-1)]
-    public static void defer<TResult>(Func<TResult> action, ref GoFrame frame, bool recovers = false)
+    public static void deferᶠ<TResult>(Func<TResult> action, ref GoFrame frame, bool recovers = false)
     {
         frame.Push(GoFrame.Recovering(() => { action(); }, recovers));
     }

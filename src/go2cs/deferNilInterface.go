@@ -41,10 +41,10 @@ func (v *Visitor) interfaceMethodValue(expr ast.Expr) bool {
 }
 
 // interfaceCalleeForm picks the form a `defer` or `go` statement gives an interface method callee, which has to read the
-// receiver at the statement (see interfaceMethodValue). A method group does, since C# refuses to bind one to null, and a
-// method WITH results takes it as one without does: `defer(c.Close, ref ᒐ)` (golib's arity-0 `defer` and `go` have a Func
-// twin that discards the result). Where a lambda is the form (a variadic method, a spread, an argument converted
-// to an interface), the receiver is the thunk's nil-checked snapshot: `defer((ᴛ0, ᴛ1) => ᴛ0.Take(ᴛ1), builtin.nonnil(c), n, ref ᒐ)`.
+// receiver at the statement (see interfaceMethodValue). A method group does, since C# refuses to bind one to null:
+// `defer(c.Lock, ref ᒐ)`, and `deferᶠ(c.Close, ref ᒐ)` for a method with a result. Where a lambda is the form (a variadic
+// method, a spread, an argument converted to an interface, a spawned method with a result), the receiver is the thunk's
+// nil-checked snapshot: `defer((ᴛ0, ᴛ1) => ᴛ0.Take(ᴛ1), builtin.nonnil(c), n, ref ᒐ)`, `goǃ(ᴛ0 => ᴛ0.Close(), builtin.nonnil(c))`.
 func interfaceCalleeForm(paramCount int, renderLambdaParams, variadicCallee bool) (methodGroup, snapshot bool) {
 	if paramCount == 0 {
 		return !variadicCallee, variadicCallee
