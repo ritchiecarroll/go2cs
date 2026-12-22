@@ -3594,7 +3594,7 @@ internal static partial error Serve⁔(/*this*/ ж<Server> Ꮡs, net.Listener l�
 
     var origListener = l;
     l = new onceCloseListenerжListener(Ꮡ(new onceCloseListener(Listener: l)));
-    defer(ᴛ0 => ᴛ0.Close(), Ꮡl.ValueSlot, ref ᒐ);
+    deferᶠ(Ꮡl.ValueSlot.Close, ref ᒐ);
 
     {
         var err = Ꮡs.setupHTTP2_Serve(); if (err != nil) {
@@ -3928,7 +3928,7 @@ internal static error ListenAndServeTLS⁔(/*this*/ ж<Server> Ꮡs, @string cer
     }
 
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
 
     return Ꮡs.ServeTLS(ln, certFile, keyFile);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }

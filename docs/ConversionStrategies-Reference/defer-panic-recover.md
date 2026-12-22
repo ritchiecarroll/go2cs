@@ -386,9 +386,9 @@ A deferred or spawned call that **spreads** its last argument (`defer f(nums...)
 An empty variadic call is NOT such a wall: `f()` on `func f(parts ...int)` answers `parts == nil` as `true`, as in
 Go, because the empty pack's `.slice()` copies no elements and keeps Go's nil for a zero-argument call.
 <!-- src/core/golib/variadicPack.cs:118-119#b93221: a literal pack's .slice() is `pack.Elements.slice()`, the Span copy below. -->
-<!-- src/core/golib/slice.cs:2222 `if (IsNilSpan(source))`. history: this was listed here as a second wall (an
+<!-- src/core/golib/slice.cs:2241 `if (IsNilSpan(source))`. history: this was listed here as a second wall (an
      empty slice where Go passes nil); golib's Span-to-slice copy has since kept nil-ness,
-     slice.cs:2192 `NIL-NESS CROSSES THIS BOUNDARY`. -->
+     slice.cs:2211 `NIL-NESS CROSSES THIS BOUNDARY`. -->
 
 ## A SPREAD argument to a deferred or spawned call is passed as the slice and spread in the thunk
 
@@ -1066,7 +1066,11 @@ recovered value's text is `runtime error: makeslice: len out of range` (or `cap`
 `recover()` cannot catch, so a deferred recover never ran and the process died. The constructor
 validates first and throws `RuntimeErrorPanic.MakeSliceLenOutOfRange()` /
 `MakeSliceCapOutOfRange()` (recoverable `PanicException`s carrying Go's message text), using
-`Array.MaxLength` as .NET's `maxAlloc` equivalent. The same validation class applies to the
+`Array.MaxLength` as .NET's `maxAlloc` equivalent. A capacity below the length, negative ones included,
+panics `cap out of range` too. A written capacity binds to the two-argument `slice<T>(nint length, nint capacity)`,
+because `-1` is the three-argument constructor's mark for "none given".<!-- 2026-12-21, i9
+claude/i9-syncmap-go-equality: any smaller capacity was taken, `make([]int, 5, 3)` giving cap 3 and
+`make([]int, 5, 0)` cap 5. --> The same validation class applies to the
 hand-owned `internal/bytealg.MakeNoZero` (`bytealg_impl.cs`) — Go's runtime implementation of it
 panics `len out of range` before allocating, and strings/bytes `TestRepeatCatchesOverflow`
 recovers that panic and matches on `"out of range"` (`strings.Repeat` of a
@@ -1074,8 +1078,8 @@ near-`maxInt` product reaches `MakeNoZero` after passing Repeat's own overflow p
 Like the established golib runtime-panic convention, the panic STATE is the message string, not
 an `error` value — a recovering type switch takes Go's `case error:` arm only in Go; both sides
 converge on the same `err.Error()` text through the `fmt.Errorf("%s", v)` default arm. (Guarded
-by the `MakeSlicePanicRange` behavioral test — in-range, negative, huge-length, and huge-capacity
-`make` under `recover()`, messages compared vs Go.)
+by the `MakeSlicePanicRange` behavioral test — in-range, negative, huge-length, huge-capacity and
+capacity-below-length `make` under `recover()`, messages compared vs Go.)
 
 ## A panicked C# `string` boxes as Go `string` at golib's boxing boundary
 Go's `panic` takes an `any`, so the panicked value's **dynamic type** is observable on the recover
@@ -1589,7 +1593,7 @@ The no-arg defer arm passes a bare method group (`defer(k.Close, ref ᒐ)`) only
 ```csharp
 defer(() => hʗ1.close(), ref ᒐ);
 ```
-Guarded by `DeferTypelessReturns`.
+An INTERFACE method is the exception: it binds as a method group whatever it returns ([below](#a-nil-interface-receiver-panics-at-the-defer-or-go-statement)). Guarded by `DeferTypelessReturns`.
 
 ## Deferred pointer-receiver nullary calls bind the box method group
 `defer conf.releaseSema()` with `conf *resolverConfig` (net nss.go / dnsclient_unix.go) trimmed to the deref-alias method group `Ꮡconf.Value.releaseSema` — a struct VALUE against the `this ref` extension, which cannot create a delegate (CS1113). The emission binds the BOX method group instead:
@@ -1708,9 +1712,7 @@ alike:
 
 <!-- illustration: not converter output -->
 ```csharp
-defer(ᴛ0 => ᴛ0.Close(), cʗ1[i], ref ᒐ);                // defer c[i].Close(), c a [N]closer
-defer(ᴛ0 => ᴛ0.Close(), (~resʗ1).Body, ref ᒐ);         // defer res.Body.Close()
-goǃ(ᴛ0 => ᴛ0.Close(), cʗ1[0]);                         // go c[0].Close()
+defer(ᴛ0 => ᴛ0.Close(), Ꮡs.Value.cur, ref ᒐ);          // defer s.cur.Close(), cur a struct
 defer(ᴛ0 => ᴛ0.Close(), Ꮡv.at<conn>(0), ref ᒐ);        // defer v[0].Close(), v a [N]conn, Close on *conn
 defer(Ꮡv.at<conn>(0).Reset, ref ᒐ);                    // defer v[0].Reset(), Reset on *conn, no result
 ```
@@ -1729,17 +1731,60 @@ has no box; before, the call named one (`Ꮡpʗ1.ValueSlot.shut0`, CS0103).
 A pointer method PROMOTED to a value through an embedded field, and another package's variable (whose address
 binds a copy, a documented limitation), keep their earlier emission.
 
-Not covered: a nil interface receiver panics in Go at the statement, and the snapshot passes it to the thunk, which
-panics when it runs. An IDENTIFIER receiver keeps the capture copy above. (Guarded by the `GoDeferSpread` behavioral test's `boxedCallees`, a slice receiver a later literal writes, and
-`lateReceivers`, seven receivers whose variable a later literal replaces, and by
-the `DeferLoopCapture` behavioral test's arms 3, 4 and 5, each of which fails without this rule: an
-panics when it runs. An IDENTIFIER receiver keeps the capture copy above, unless its value holds an array: that copy
+An INTERFACE receiver reads its element or field at the statement as a method group does
+([next section](#a-nil-interface-receiver-panics-at-the-defer-or-go-statement)). An IDENTIFIER receiver keeps the capture copy above, unless its value holds an array: that copy
 shares the backing, so `defer s.Report()` and `go s.Send(ch)` take the snapshot with its clone
 (`defer(ᴛ0 => ᴛ0.Report(), sʗ1.ΔClone(), ref ᒐ)`), and a method promoted through a pointer clones the dereferenced
 struct (`(~pvʗ1).ΔClone()`; `ArrayCopyAliasSites`, its `deferGoReceivers` row). (Guarded by the `GoDeferSpread`
-behavioral test's `boxedCallees`, a slice receiver a later literal writes, and
+behavioral test's `boxedCallees`, a slice receiver a later literal writes, and `lateReceivers`, seven receivers whose
+variable a later literal replaces, and by the `DeferLoopCapture` behavioral test's arms 3, 4 and 5: an
 interface, pointer and value element reassigned after a `defer` or `go` on it, and a pointer method on a value
 element, output-compared with Go.)<!-- Before the change arms 3 and 5 printed the new element and arm 4 did not compile. -->
+
+## A nil interface receiver panics at the defer or go statement
+
+Go looks up the method of `defer c.Close()` in the interface when the statement runs. When `c` is nil the statement
+panics, and nothing after it runs; `go c.Close()` panics in the goroutine that spawns. C# makes the same check when it
+binds a method group to an interface value, so an interface method is passed as one. A method that returns a result
+takes golib's `deferᶠ`, which discards it (ᶠ marks a func value). The receiver is read once, at the statement:
+
+<!-- source: src/tests/Behavioral/DeferNilInterface/main.cs:114 -->
+```csharp
+deferᶠ(cʗ1.Close, ref ᒐ);
+```
+<!-- source: src/tests/Behavioral/DeferNilInterface/main.cs:146 -->
+```csharp
+deferᶠ(mʗ1["a"].Close, ref ᒐ);
+```
+
+`deferᶠ` is a name of its own, not an overload of `defer` for `Func<TResult>`. The compiler binds a lambda's body once
+for each overload it could convert to, so with two of them every nested `defer(() => { … })` would double the work.
+<!-- Measured 2026-12-22 with csc on nested goǃ closures: at 8 levels the overload brings CS9236 ("requires binding the
+lambda expression at least 100 times") and at 10 levels 2.2 s against 0.76 s. -->
+
+A call that needs a lambda (a variadic method, an argument C# has to convert, or a `go` statement whose method returns
+a result) passes the interface as the lambda's first argument, through golib's `builtin.nonnil`, which panics when it is
+nil:
+
+<!-- source: src/tests/Behavioral/DeferNilInterface/main.cs:241 -->
+```csharp
+defer((ᴛ0, ᴛ1) => ᴛ0.Sum(ᴛ1.ꓸꓸꓸ), builtin.nonnil(cʗ8), xs, ref ᒐ);
+```
+
+A method promoted from an interface through two or more embeds is bound over that interface, walked from the receiver,
+because the member the struct itself has reads the interface only when it runs. A deferred call on an interface field of
+the receiver is not lowered into the `finally`, which would read the field at exit.
+
+A method value whose result is discarded, `_ = c.Close`, panics in Go too. C# drops a delegate nothing uses, and the
+check with it, so the receiver takes `builtin.nonnil` there as well.
+
+Three differences remain. Go evaluates the arguments of `defer c.Put(f())` before it finds `c` nil, so `f` runs; here the
+receiver is checked first, and `f` does not. And a method promoted through an unexported embed of another package binds
+the struct's own member, which panics when the call runs, as does a method of a type parameter whose type argument is an
+interface. (Guarded by the `DeferNilInterface` behavioral test,
+output-compared with Go.)<!-- Before the change every nullary result-returning row, every lambda row and every `go`
+row of that test ran on past the statement. Standard library at the change: 30 sites in 19 files, the same on
+linux, windows and darwin. -->
 
 ## A deferred pointer-receiver method on an escaping value local captures by-box, not by-copy
 The emission above binds the box (`Ꮡstate.free`) for a `defer state.free()` on a value local — but the CAPTURE analysis must cooperate. `defer`/`go`/closure bodies are lambda-conversion scopes: a variable used inside them that escapes to the heap is normally snapshot-copied into a `var stateʗ1 = state;` declaration so the C# closure captures a value, not an uncapturable ref-local. For an escaping value local used **only** as the receiver of a pointer-receiver method call (`state` a `handleState` value, `free` a `*handleState` method — log/slog handler.go's `defer state.free()`), that snapshot is doubly wrong: the address-taking is *implicit* (Go auto-takes `&state`), so the emission still binds the box — but of the *snapshot name* `Ꮡstateʗ1`, which is a plain value with no `Ꮡ` companion:

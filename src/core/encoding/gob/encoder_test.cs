@@ -444,7 +444,7 @@ public static void TestRecursiveMapType(ж<testing.T> t) {
 internal partial struct TestRecursiveSliceType_recursiveSlice /*[]TestRecursiveSliceType_recursiveSlice*/;
 
 public static void TestRecursiveSliceType(ж<testing.T> t) {
-    var r1 = new TestRecursiveSliceType_recursiveSlice(new array<TestRecursiveSliceType_recursiveSlice>(2){[0] = new TestRecursiveSliceType_recursiveSlice(new array<TestRecursiveSliceType_recursiveSlice>(1){[0] = default}), [1] = default});
+    var r1 = new TestRecursiveSliceType_recursiveSlice(new slice<TestRecursiveSliceType_recursiveSlice>(2){[0] = new TestRecursiveSliceType_recursiveSlice(new slice<TestRecursiveSliceType_recursiveSlice>(1){[0] = default}), [1] = default});
     ref var r2 = ref heap<TestRecursiveSliceType_recursiveSlice>(new TestRecursiveSliceType_recursiveSlice(0), out var Ꮡr2);
     var err = encAndDec(r1, Ꮡr2); if (err != nil) {
         t.Error(err);

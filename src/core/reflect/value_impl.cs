@@ -24,7 +24,7 @@
 //   Value.SetLen, Value.SetCap, Value.Grow, Value.extendSlice, Value.IsZero, Value.Elem, Value.Addr, Value.Bytes,
 //   Value.SetBytes, Value.runes, Value.setRunes, Value.NumField, Value.Field, Value.UnsafePointer, Value.Pointer,
 //   Value.UnsafeAddr, Value.InterfaceData, Value.Set, Value.Close, Value.SetBool, Value.SetInt, Value.SetUint,
-//   Value.SetFloat, Value.SetComplex, Value.SetString, Value.SetZero, Value.Call, Value.Method, Value.CallSlice,
+//   Value.SetFloat, Value.SetComplex, Value.SetString, Value.SetPointer, Value.SetZero, Value.Call, Value.Method, Value.CallSlice,
 //   flag.mustBeExported, Value.Type, Value.recv, Value.send, Value.Convert, Value.MethodByName, Value.Clear. The same
 //   contract over the boxed managed value: Go's guards, panics and doc comments are kept, the reads and writes go
 //   through golib's GoReflect bridge; where a body departs from Go's shape its own comment says so.
@@ -1435,7 +1435,10 @@ public static Value Field(this Value v, nint i) {
 // object-identity token for a non-nil pointer (opaque, like the guintptr manual model) and 0 for nil —
 // fmt uses it only to test nil-ness (`f.UnsafePointer() != nil`) and to print an address for %p.
 public static @unsafe.Pointer UnsafePointer(this Value v) {
-    return ((@unsafe.Pointer)reflectPointerToken(v));
+    uintptr token = reflectPointerToken(v);
+    // An unsafe.Pointer value IS the answer, as in Go. Its number alone drops the storage it retains: rebuilt from the
+    // number, a pointer to a pointer variable had only native memory to read (`**(**int)(v.UnsafePointer())`).
+    return unsafePointerOf(v.live) ?? ((@unsafe.Pointer)token);
 }
 
 // Pointer returns v's value as a uintptr (the deprecated form of UnsafePointer).
@@ -1588,6 +1591,8 @@ internal static uintptr reflectPointerToken(Value v, bool asNumber = true) {
     if (cur is IValueAdapter valueAdapter) {
         cur = valueAdapter.Value;
     }
+    // A defined unsafe.Pointer (`type P unsafe.Pointer`) is a wrapper struct over the pointer whose address is asked for.
+    cur = unsafePointerOf(cur) ?? cur;
     // A nil CHANNEL (or any other golib container struct whose zero value is Go's nil — a boxed
     // struct is never a null REFERENCE, only its backing core is) needs the same zero-address
     // answer a nil pointer gets, or two independently-boxed copies of "the same" nil channel
@@ -1655,8 +1660,25 @@ internal static uintptr reflectPointerToken(Value v, bool asNumber = true) {
     // only orders or nil-tests the result sees precisely what it saw before.
     // The type-descriptor path above is deliberately excluded: its tokens are packed type NAMES,
     // shared by every descriptor with the same name, and so are not identities to recover.
-    ManagedPointerTokens.Register((nuint)token.Value, cur);
+    //
+    // An unsafe.Pointer VALUE names what it points at, not itself: the token is its number, and the
+    // association is to its referent. Registering the Pointer object made the round trip resolve to
+    // that object rather than to the box it retains, so `ValueOf(u).UnsafePointer() == u` compared
+    // the Pointer's identity against the box's and answered false for the very pointer the Value
+    // holds (reflect's TestValuePointerAndUnsafePointer/unsafe.Pointer).
+    object registered = cur is @unsafe.Pointer { Referent: { } referent } ? referent : cur;
+    ManagedPointerTokens.Register((nuint)token.Value, registered);
     return token;
+}
+
+// unsafePointerOf answers the pointer a value of Kind UnsafePointer holds, itself or through a defined type's wrapper;
+// null for any other value, and for a wrapper over nil.
+internal static @unsafe.Pointer? unsafePointerOf(object? value) {
+    if (value is @unsafe.Pointer pointer) {
+        return pointer;
+    }
+    return value is not null and not INilPointer && GoReflect.KindOf(value.GetType()) == GoReflect.UnsafePointer &&
+        GoReflect.TryUnwrapWrapperValue(value, out object? held) ? held as @unsafe.Pointer : null;
 }
 
 // typeDescriptorOrderToken answers the order token for a pointer to a TYPE DESCRIPTOR (*rtype or
@@ -2372,13 +2394,15 @@ public static Value MakeChan(Type typ, nint buffer) {
         throw panic("reflect.MakeChan: negative buffer size");
     }
     // A MADE channel is bidirectional whatever the descriptor it came from carried.
-    // It carries the key dims of the map its element chain reaches, as a converted `make` does in its cargo.
+    // It carries its element's array dims, which the zero a closed channel yields is built from, and the key dims of
+    // the map its element chain reaches, as a converted `make` does in its cargo.
     object made = GoReflect.MakeContainer(st, buffer);
+    nint[]? elemDims = arrayDimsOfReflectType(typ);
     nint[]? keyDims = keyDimsOfReflectType(typ);
-    if (keyDims is { Length: > 0 }) {
-        made = GoReflect.WithChanCargo(made, ChanCargo.Of(null, arrayDimsOfReflectType(typ), keyDims));
+    if (elemDims is { Length: > 0 } || keyDims is { Length: > 0 }) {
+        made = GoReflect.WithChanCargo(made, ChanCargo.Of(null, elemDims, keyDims));
     }
-    return makeTypedValue(made, st, null, default, GoChanDir.Both, keyDims);
+    return makeTypedValue(made, st, elemDims, default, GoChanDir.Both, keyDims);
 }
 
 public static Value MakeMapWithSize(Type typ, nint n) {
@@ -2531,6 +2555,17 @@ public static void SetComplex(this Value v, complex128 x) {
 public static void SetString(this Value v, @string x) {
     v.mustBeAssignable(); v.mustBeKind("reflect.Value.SetString"u8, reflect_package.String);
     setKinded(v, x, "SetString"u8);
+}
+
+// SetPointer sets the unsafe.Pointer value v to x. Go's body stores the word through v.ptr, which names no storage here:
+// the slot is v's box, and a defined type's slot takes its wrapper over x.
+public static void SetPointer(this Value v, @unsafe.Pointer x) {
+    v.mustBeAssignable(); v.mustBeKind("reflect.Value.SetPointer"u8, reflect_package.UnsafePointer);
+    if (GoReflect.IsNilGoValue(x)) {
+        v.SetZero();
+        return;
+    }
+    setKinded(v, x, "SetPointer"u8);
 }
 
 // SetZero sets v to be the zero value of v's type — the same zero rule Zero/New use.
@@ -3741,9 +3776,11 @@ public static (nint chosen, Value recv, bool recvOK) Select(slice<SelectCase> ca
     // A receive win builds the result Value from the channel's element type — a closed-and-drained
     // receive delivers the element's zero (RunSelect returns null there, ok=false), fabricated
     // through the one zero-builder so IsZero()/Interface() agree with reflect.Zero of the same type.
+    // An array element takes its lengths from the channel's type.
     if (recvElem[(int)opWinner] is {} elemType) {
-        object? boxed = recvOk ? recvValue : GoReflect.ZeroValueOf(elemType, null);
-        return (chosen, makeTypedValue(boxed, elemType, null, (flag)0), recvOk);
+        nint[]? dims = arrayDimsOfReflectType(cases[chosen].Chan.Type());
+        object? boxed = recvOk ? recvValue : GoReflect.ZeroValueOf(elemType, dims);
+        return (chosen, makeTypedValue(boxed, elemType, dims, (flag)0), recvOk);
     }
     return (chosen, new Value(nil), false);
 }
@@ -3766,9 +3803,11 @@ internal static (Value val, bool ok) recv(this Value v, bool nb) {
     // A closed-and-drained receive yields the ELEMENT's zero, which the channel reports as its own
     // default — null for a reference element, where Go's zero is a typed nil. Fabricating it here
     // through the one zero-builder the bridge uses everywhere keeps `x.IsZero()`/`x.Interface()` on
-    // a closed channel's value agreeing with reflect.Zero of the same type.
-    object? boxed = ok ? received : GoReflect.ZeroValueOf(elem, null);
-    return (makeTypedValue(boxed, elem, null, (flag)0), ok);
+    // a closed channel's value agreeing with reflect.Zero of the same type. An array element takes its lengths
+    // from the channel's type.
+    nint[]? dims = arrayDimsOfReflectType(v.Type());
+    object? boxed = ok ? received : GoReflect.ZeroValueOf(elem, dims);
+    return (makeTypedValue(boxed, elem, dims, (flag)0), ok);
 }
 
 // send sends x on a channel Value, blocking unless nb. x is assigned to the channel's element type
