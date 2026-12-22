@@ -156,25 +156,28 @@ func main() {
 	}
 }
 
-// Known issue "Another package's type as a type argument, where the type or its interface is generic": the declaring
-// package records the pairs its importers need (recordSamePackageImplements) and skips a pair with a generic side, so
-// the importer's call meets a struct that does not implement the interface in C# (CS0315). The plain pair is the
-// control.
-func TestGenericSamePackageImplementKnownIssue(t *testing.T) {
+// TestGenericSamePackageImplements holds the records a package writes for its pairs with a generic side
+// (recordSamePackageGenericImplements), one for each shape, and the pairs it leaves out. The behavioral row
+// GenericHomePairs runs the shapes. Maps is Known issue "Another package's generic type as a type argument, under an
+// interface at an argument built from its parameters": if it is recorded, give it a row and retire that entry.
+func TestGenericSamePackageImplements(t *testing.T) {
 	dir := convertKnownIssueFixture(t, "example.com/homepairs", map[string]string{
 		"main.go": `package main
 
 import "example.com/homepairs/lib"
 
-func main() {
-	println(lib.Reduce[lib.M](1, 2), lib.Call[lib.G[int]](), lib.Call[lib.P]())
-}
+func main() { println(lib.Call(lib.P{})) }
 `,
 		"lib/lib.go": `package lib
 
 type Plain interface{ Name() string }
 
 type Merger[E any] interface{ Merge(a, b E) E }
+
+type Mover[A, B any] interface {
+	To(a A) B
+	From(b B) A
+}
 
 type P struct{}
 
@@ -188,27 +191,52 @@ type G[K comparable] struct{ K K }
 
 func (G[K]) Name() string { return "G" }
 
-func Call[T Plain]() string { var t T; return t.Name() }
+type Last[E any] struct{}
 
-func Reduce[L Merger[E], E any](es ...E) (e E) {
-	var l L
-	for _, x := range es {
-		e = l.Merge(e, x)
-	}
-	return e
+func (Last[E]) Merge(a, b E) E { return b }
+
+type Swap[A, B any] struct {
+	a A
+	b B
 }
+
+func (s Swap[A, B]) To(b B) A { return s.a }
+
+func (s Swap[A, B]) From(a A) B { return s.b }
+
+// Uneven fixes E to two types, so it satisfies no Merger.
+type Uneven struct{}
+
+func (Uneven) Merge(a int, b string) int { return a }
+
+// OnPointer satisfies Plain by its pointer only.
+type OnPointer[K comparable] struct{ K K }
+
+func (*OnPointer[K]) Name() string { return "pointer" }
+
+type Maps[K comparable, V any] struct{}
+
+func (Maps[K, V]) Merge(a, b map[K]V) map[K]V { return b }
+
+func Call[T Plain](t T) string { return t.Name() }
 `})
 	info := readGenerated(t, filepath.Join(dir, "lib", "package_info.cs"))
 
-	if want := "[assembly: GoImplement<P, Plain>]"; !strings.Contains(info, want) {
-		t.Errorf("the plain pair is not recorded: missing %q\n%s", want, info)
+	for _, record := range []string{
+		"[assembly: GoImplement<P, Plain>]",
+		"[assembly: GoImplement<M, Merger<nint>>]",
+		"[assembly: GoImplement(typeof(G<>), typeof(Plain))]",
+		"[assembly: GoImplement(typeof(Last<>), typeof(Merger<>))]",
+		"[assembly: GoImplement(typeof(Swap<,>), typeof(Mover<,>), InterfaceArguments = new[] { 1, 0 })]",
+	} {
+		if !strings.Contains(info, record) {
+			t.Errorf("missing %s\n%s", record, info)
+		}
 	}
 
-	for _, pair := range []string{"[assembly: GoImplement<M,", "[assembly: GoImplement(typeof(G<>)"} {
-		if strings.Contains(info, pair) {
-			t.Errorf("a pair with a generic side is recorded (%s): give it a behavioral row, and retire this pin and "+
-				"docs/KnownIssues.md #another-packages-value-type-as-a-type-argument-where-the-type-or-its-interface-is-generic "+
-				"together\n%s", pair, info)
+	for _, absent := range []string{"GoImplement<Uneven", "typeof(OnPointer<", "typeof(Maps<", "GoImplement<Maps"} {
+		if strings.Contains(info, absent) {
+			t.Errorf("a pair that this package cannot state is recorded: %s\n%s", absent, info)
 		}
 	}
 }

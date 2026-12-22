@@ -2071,8 +2071,8 @@ the record order is deterministic across runs.
   cannot be a partial struct, so `ImplementGenerator` emits an adapter CLASS for it; a consumer trusting
   THAT record hands a bare delegate to an interface slot (CS0029 — net/http's `HandlerFunc` → `ΔHandler`).
   This is the declaring-side half of `valueRecordRealizesAsPartialStruct` above.
-* **Neither side is GENERIC.** A type argument cannot appear in an assembly-attribute type argument
-  (CS0246) — the same exclusion `convertToInterfaceType`'s `targetIsOpenGeneric` makes.
+* **A pair with a GENERIC side is recorded only where one record states it for every instantiation**, and in the
+  value form alone: see [Pairs with a generic side](#pairs-with-a-generic-side).
 * **Both sides are declared in a file this run CONVERTS.** A package scope holds every file's
   declarations, including build-constraint-excluded ones, and a record naming a type no emitted file
   declares is CS0246.
@@ -2117,13 +2117,62 @@ motivated it.
 
 Guarded by the `SamePackageImplementNoWitness` behavioral test — a sibling `ledger` package that
 declares an exported interface and value implementers and never converts one to the other, with its
-negatives live rather than asserted (a named FUNC type, an unexported interface, a generic; the
+negatives live rather than asserted (a named FUNC type, an unexported interface; the
 pointer-only implementer is a positive under the next section). The converter mints one adapter there,
 the delegate negative's (`ledger_MeterᴠMetric`). `CrossPkgLib`/`CrossPkgUser` and
 `ValueAdapterDynamicType` carry the same shape and pass the bare value. The realizability gate
 is guarded by COMPILE rather than by a golden, and by the corpus case that found it: `CrossPkgUser`'s
 `rig` is the depth-2 promotion, so dropping the gate puts a `GoImplement<rig, Labeled>` back and the suite
 goes red on CS1503 in the generated forwarder.
+
+### Pairs with a generic side
+
+An importer can give a value type of this package as a type argument under a constraint of this package. C# then needs
+the struct itself to implement the interface, and only the declaring assembly can say so. No adapter replaces it there,
+so a missing record is an error in the importer (CS0315) rather than a second identity:
+
+<!-- source: src/tests/Behavioral/GenericHomePairs/main.go:18-22 -->
+```go
+	fmt.Println(lib.Reduce[lib.Add](1, 2, 3), lib.Reduce[mul](1, 2, 3))
+	fmt.Println(lib.Reduce[lib.Pick](&lib.Node{ID: 4}, &lib.Node{ID: 9}, &lib.Node{ID: 2}).ID)
+	fmt.Println(lib.Call(lib.Tag[int]{K: 7}), lib.Call(lib.Tag[string]{K: "s"}), lib.Call(&lib.Counter{N: 3}))
+	fmt.Println(lib.Reduce[lib.Last[string]]("a", "b"), reduceWith(1.5, 2.5))
+	fmt.Println(lib.Reduce[lib.Flip[int, mul]](1, 2, 3))
+```
+
+`recordSamePackageGenericImplements` finds the interface's type arguments the way Go infers them, by matching the
+interface's method signatures with the type's own (`interfaceInstanceOf`), and records three shapes: a plain type at a
+closed instance of the interface, a generic type at a plain interface, and a generic type at an interface over its own
+parameters, in any order:
+
+<!-- source: src/tests/Behavioral/GenericHomePairs/lib/package_info.cs:41-56 -->
+```csharp
+// <InterfaceImplementations>
+[assembly: GoImplement(typeof(Flip<,,>), typeof(Merger<>), InterfaceArguments = new[] { 0 })]
+[assembly: GoImplement(typeof(Last<>), typeof(Merger<>))]
+[assembly: GoImplement(typeof(Named<>), typeof(Both<>))]
+[assembly: GoImplement(typeof(Named<>), typeof(Lister<>))]
+[assembly: GoImplement(typeof(Named<>), typeof(Plain))]
+[assembly: GoImplement(typeof(Pair<,>), typeof(Keyed<,>), InterfaceArguments = new[] { 1, 0 })]
+[assembly: GoImplement(typeof(Seq<>), typeof(Both<>))]
+[assembly: GoImplement(typeof(Seq<>), typeof(Lister<>))]
+[assembly: GoImplement(typeof(Seq<>), typeof(Plain))]
+[assembly: GoImplement(typeof(Tag<>), typeof(Plain))]
+[assembly: GoImplement<Add, Merger<nint>>]
+[assembly: GoImplement<Counter, Plain>(Pointer = true)]
+[assembly: GoImplement<Pick, Merger<ж<Node>>>]
+[assembly: GoImplement<Words, Lister<@string>>]
+// </InterfaceImplementations>
+```
+
+Three pairs stay out. An interface argument built from the type's parameters (`Merger[map[K]V]` for a `Maps[K, V]`)
+has no record form and is a [Known issue](../KnownIssues.md#another-packages-value-type-as-a-type-argument-where-the-type-or-its-interface-is-generic).
+An interface that carries a shape witness is decided by the witness selection
+([generic constraints](generic-constraints.md#the-pointer-method-idiom-t-any-pt-interface-t-m--erases-pt-and-calls-its-methods-through-a-shape-witness)).
+A pointer to a generic type is converted through an adapter that the importer mints. (Guarded by `GenericHomePairs`,
+each shape as a type argument from another package, and by `TestGenericSamePackageImplements`.)<!-- 2026-12-22, P1
+(claude/p1-generic-home-pairs): found with golang.org/x/tools internal/flow, whose MapLattice is the pair that stays
+out. -->
 
 ## The POINTER method set records the same way, for a different contract
 
