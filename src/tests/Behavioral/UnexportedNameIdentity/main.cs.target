@@ -138,6 +138,29 @@ partial struct interfaces {
     /*embed*/ public UnexportedNameIdentity.lib_package.Only Only;
 }
 
+partial struct inner {
+    /*embed*/ public UnexportedNameIdentity.lib_package.Sealed Sealed;
+}
+partial struct half {
+    /*embed*/ internal inner inner;
+}
+
+internal static @string Dec(this half _) { return "half dec"; }
+internal static @string seal(this half _) { return "half"; }
+
+partial struct quarter {
+    /*embed*/ internal half half;
+}
+partial struct halfPlain {
+    /*embed*/ internal inner inner;
+}
+
+// Go method set entry for the promoted 'Sealed.seal()' - selected through an interface embedded
+// below a struct embed of halfPlain; the struct or a shallower embed supplies its other methods.
+[global::go.golib.GoPromotedFrom(typeof(global::go.UnexportedNameIdentity.lib_package.Sealed))] internal static @string seal(this halfPlain recvᴛ) => recvᴛ.Sealed.seal();
+
+internal static @string Dec(this halfPlain _) { return "half plain dec"; }
+
 partial struct plain {
     /*embed*/ public UnexportedNameIdentity.lib_package.Sealed Sealed;
 }
@@ -191,6 +214,12 @@ internal static partial void main() {
     fmt.Println(g.seal(), ((sealer)g).seal(), ((sealer)new besideGenericжsealer(Ꮡg)).seal());
     ref var i = ref heap<interfaces>(new interfaces(new mid.Own(Sealed: v), v), out var Ꮡi);
     fmt.Println("interfaces:", mid.Seal(i), mid.Seal(new interfacesжSealer(Ꮡi)), lib.SealOnly(i), lib.SealOnly(new interfacesжOnly(Ꮡi)));
+
+    ref var h = ref heap<half>(new half(new inner(v)), out var Ꮡh);
+    show("half", h, new halfжSealed(Ꮡh));
+    show("quarter", new quarter(h), new quarterжSealed(Ꮡ(new quarter(h))));
+    show("halfPlain", new halfPlain(new inner(v)), new halfPlainжSealed(Ꮡ(new halfPlain(new inner(v)))));
+    fmt.Println(h.seal(), new quarter(h).seal(), ((sealer)new quarter(h)).seal(), ((lib.Sealed)new quarter(h)).Dec());
 
     show("mid.Own", new mid.Own(Sealed: v), new mid.OwnжSealed(Ꮡ(new mid.Own(Sealed: v))));
     show("mid.Deep", new mid.Deep(Own: new mid.Own(Sealed: v)), new mid.DeepжSealed(Ꮡ(new mid.Deep(Own: new mid.Own(Sealed: v)))));

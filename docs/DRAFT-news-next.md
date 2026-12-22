@@ -772,7 +772,8 @@
   of the same name.** With `type T struct{ lib.A }`, where `lib.A` is an interface with an unexported `seal`, and
   `func (T) seal() string` in your package, `a.seal()` in `lib` called your method, where Go calls the method of the value in
   `lib.A`. Nothing reported it. The same happened to a `seal` from another embed, and a direct call `t.seal()` in your package
-  could reach `lib`'s. An own `seal` with another signature did not build (CS0266). Two conversions answered a zero value with no
+  could reach `lib`'s. An own `seal` with another signature did not build (CS0266), nor did one beside an own version of
+  another of the interface's methods, a level further down (CS0111). Two conversions answered a zero value with no
   message, and are fixed too: one of `lib`'s interfaces converted to another in your package (`lib.CallOnly(a)`), and a pointer
   to another package's struct that embeds such an interface.
   <!-- embeddedInterfaceMethodNeedsRecord (foreignUnexportedPromotionRefusal.go); go2cs-gen ForeignPromotions.Find and

@@ -104,6 +104,18 @@ type interfaces struct {
 	lib.Only
 }
 
+// These replace the interface's other method, one level down, and all but halfPlain have a seal of main's too.
+type inner struct{ lib.Sealed }
+type half struct{ inner }
+
+func (half) Dec() string  { return "half dec" }
+func (half) seal() string { return "half" }
+
+type quarter struct{ half }
+type halfPlain struct{ inner }
+
+func (halfPlain) Dec() string { return "half plain dec" }
+
 // These have lib's alone.
 type plain struct{ lib.Sealed }
 
@@ -152,6 +164,12 @@ func main() {
 	fmt.Println(g.seal(), sealer(g).seal(), sealer(&g).seal())
 	i := interfaces{mid.Own{Sealed: v}, v}
 	fmt.Println("interfaces:", mid.Seal(i), mid.Seal(&i), lib.SealOnly(i), lib.SealOnly(&i))
+
+	h := half{inner{v}}
+	show("half", h, &h)
+	show("quarter", quarter{h}, &quarter{h})
+	show("halfPlain", halfPlain{inner{v}}, &halfPlain{inner{v}})
+	fmt.Println(h.seal(), quarter{h}.seal(), sealer(quarter{h}).seal(), lib.Sealed(quarter{h}).Dec())
 
 	// Mid's types, converted here.
 	show("mid.Own", mid.Own{Sealed: v}, &mid.Own{Sealed: v})
