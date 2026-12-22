@@ -989,7 +989,9 @@ namespace go;
     /// answer for <paramref name="number"/> as <paramref name="latest"/>, so the number is not resolved twice (a
     /// resolve evicts a dead entry, and the number conversion's census counts what one resolve saw).
     /// <paramref name="acceptByTypeAlone"/> says <paramref name="accept"/>'s answer depends on nothing but the box's
-    /// type (a type test), so a registrant of a type it has already refused need not be offered.
+    /// type (a type test), so a registrant of a type it has already refused need not be offered. Never for an interior
+    /// WALK: an array's length is in the box's value and not in its type, so a walk that a [1]int box refuses is
+    /// answered by a [4]int box of the same type at the same number.
     /// </summary>
     internal static object? ResolveWhere(nuint number, object? latest, Func<object, object?> accept, bool acceptByTypeAlone = false)
     {
@@ -1001,7 +1003,7 @@ namespace go;
             return null;
 
         // Read under the list's lock, asked outside it: accept walks reflect's layout, and that may register.
-        System.Collections.Generic.List<object> candidates = [];
+        System.Collections.Generic.List<object> candidates;
 
         lock (list)
         {
@@ -1010,10 +1012,12 @@ namespace go;
             // state of a loop that takes one address again and again (gorilla/websocket's maskBytes converts &b[0] to
             // a number once per word, and each number back to a pointer): the list then holds every box pinned there
             // since the last collection, and walking it at each read made a frame's cost grow with the frames before
-            // it. An accept that tells boxes of one type apart (by identity, or by the storage each reaches) is offered
-            // every live registrant, as before.
+            // it. An accept that tells boxes of one type apart (by identity, by the storage each reaches, or by the
+            // array length each holds, as every interior walk does) is offered every live registrant, as before.
             if (acceptByTypeAlone && latest is not null && list.OnlyType == latest.GetType())
                 return null;
+
+            candidates = [];
 
             for (int i = list.Count - 1; i >= 0; i--)
             {

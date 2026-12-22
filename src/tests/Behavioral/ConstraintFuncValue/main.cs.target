@@ -22,11 +22,11 @@ internal static @string Name(this ж<item> Ꮡi) {
     return i.n;
 }
 
-internal static @string own<T>(T x)
+internal static partial @string own<T>(T x)
     where T : lib.Namer
 { return "own:"u8 + x.Name(); }
 
-internal static @string apply(Func<ж<item>, @string> f, ж<item> x) { return f(x); }
+internal static partial @string apply(Func<ж<item>, @string> f, ж<item> x) { return f(x); }
 
 partial struct twin {
     internal @string n;
