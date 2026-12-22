@@ -1,3 +1,19 @@
+// arrayLengthFold.go - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
+//
+// SPDX-License-Identifier: AGPL-3.0-only
+// Use of this source code is governed by the GNU Affero General Public License
+// version 3 only, which can be found in the LICENSE file.
+// Additional permission for emitted output: see LICENSE-EXCEPTION (AGPL section 7).
+
+// This file owns `len(x)`, `cap(x)` and `for i := range x` over an array Go does not evaluate.
+//
+// The length of an array is part of its type, so Go never evaluates x there unless x calls a function or receives from
+// a channel (spec, "Length and capacity" and "For range"). With `var h *hdr`, `len(h.a)` is 4 and `for i := range h.a`
+// runs four times. The C# `len(h.a)` reads `h.a` first and panics.
+//
+// The constant is written only where evaluating x could panic, and not where the function has already read through the
+// same pointer: `if s.n == len(s.buf)` has panicked on `s.n` by then, and keeps its own text.
 package main
 
 import (
@@ -8,15 +24,6 @@ import (
 	"go/types"
 	"math"
 )
-
-// arrayLengthFold.go: `len(x)`, `cap(x)` and `for i := range x` over an array Go does not evaluate.
-//
-// The length of an array is part of its type, so Go never evaluates x there unless x calls a function or receives from
-// a channel (spec, "Length and capacity" and "For range"). With `var h *hdr`, `len(h.a)` is 4 and `for i := range h.a`
-// runs four times. The C# `len(h.a)` reads `h.a` first and panics.
-//
-// The constant is written only where evaluating x could panic, and not where the function has already read through the
-// same pointer: `if s.n == len(s.buf)` has panicked on `s.n` by then, and keeps its own text.
 
 // unevaluatedArrayLength answers the constant length to write for expr, the operand of a len, a cap or an index-only
 // range, and whether to write it.
