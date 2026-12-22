@@ -16,15 +16,14 @@ import (
 	"testing"
 )
 
-// The adapter-name parse reads a definition record as the closed one it stands for, so both fall into one collision
-// group. The arguments that map the definitions onto each other are dropped; Pointer decides the adapter's marker and
-// stays. A line that is not a definition record comes back as it was.
+// The adapter-name parse reads the definition record of a type with no type parameters as the closed one it stands for,
+// so both fall into one collision group. A generic type's definition record, and any other line, comes back as it was.
 func TestDefinitionRecordReadsAsClosed(t *testing.T) {
 	cases := [][2]string{
 		{"[assembly: GoImplement(typeof(None), typeof(Option<>))]", "[assembly: GoImplement<None, Option<>>]"},
 		{"[assembly: GoImplement(typeof(Count), typeof(go.m.lib_package.Option<>), Pointer = true)]", "[assembly: GoImplement<Count, go.m.lib_package.Option<>>(Pointer = true)]"},
-		{"[assembly: GoImplement(typeof(gval<>), typeof(setter<,>), Pointer = true, TargetArguments = new[] { 1 })]", "[assembly: GoImplement<gval<>, setter<,>>(Pointer = true)]"},
-		{"[assembly: GoImplement(typeof(swap<,>), typeof(Pair<,>), InterfaceArguments = new[] { 1, 0 })]", "[assembly: GoImplement<swap<,>, Pair<,>>]"},
+		{"[assembly: GoImplement(typeof(gval<>), typeof(setter<,>), Pointer = true, TargetArguments = new[] { 1 })]", "[assembly: GoImplement(typeof(gval<>), typeof(setter<,>), Pointer = true, TargetArguments = new[] { 1 })]"},
+		{"[assembly: GoImplement(typeof(swap<,>), typeof(Pair<,>), InterfaceArguments = new[] { 1, 0 })]", "[assembly: GoImplement(typeof(swap<,>), typeof(Pair<,>), InterfaceArguments = new[] { 1, 0 })]"},
 		{"  [assembly: GoImplement<None, Namer>(Pointer = true)]", "[assembly: GoImplement<None, Namer>(Pointer = true)]"},
 		{"[assembly: GoFieldAccess(typeof(Count))]", "[assembly: GoFieldAccess(typeof(Count))]"},
 	}

@@ -3215,7 +3215,7 @@ both output-compared against `go run`; by GenTests' `WiderInterfaceAdapterTests`
 `TestPlainTypeBehindGenericInterfaceIsRecordedByDefinition` and `TestDefinitionRecordReadsAsClosed` in the converter.
 <!-- 2026-12-22 (C3, claude/c3-generic-interface-return; found by Go's test/typeparam/issue52026 and issue49049): the
      closed route recorded `GoImplement<None, Option<T>>`, a type parameter in an assembly attribute (CS0246). The
-     collision parse now reads definition records too, since two interfaces of one name behind one type compose one
+     collision parse now reads these records too, since two interfaces of one name behind one type compose one
      adapter name whichever way they are recorded. -->
 
 A shape-witness carrier on either side (a type whose type parameter's constraint takes a witness, so its C# arity is

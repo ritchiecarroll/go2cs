@@ -212,10 +212,10 @@ func recordEmittedPointerAdapterPairs(lines []string) {
 	packageLock.Unlock()
 }
 
-// definitionRecordAsClosed spells a DEFINITION record, `GoImplement(typeof(None), typeof(Option<>), Pointer = true)`, the
-// way a closed one is written, `GoImplement<None, Option<>>(Pointer = true)`, so one parse reads both: its adapter is
-// named by the same rule and falls into the same collision groups, where go2cs-gen counts it. The two arguments that say
-// how the definitions map onto each other are no part of a name. Any other line comes back trimmed.
+// definitionRecordAsClosed spells the DEFINITION record of a type with no type parameters, `GoImplement(typeof(None),
+// typeof(Option<>), Pointer = true)`, the way a closed one is written, `GoImplement<None, Option<>>(Pointer = true)`, so
+// one parse reads both: its adapter is named by the same rule and falls into the same collision groups, where go2cs-gen
+// counts it. Any other line comes back trimmed, the definition record of a generic type among them.
 func definitionRecordAsClosed(line string) string {
 	line = strings.TrimSpace(line)
 	inner, isDefinition := strings.CutPrefix(line, "[assembly: GoImplement("+openGenericImplementRecordPrefix)
@@ -228,16 +228,8 @@ func definitionRecordAsClosed(line string) string {
 	structRef, rest, isPair := strings.Cut(inner, "), "+openGenericImplementRecordPrefix)
 	interfaceRef, arguments, hasArguments := strings.Cut(rest, ")")
 
-	if !isPair || !hasArguments {
+	if !isPair || !hasArguments || strings.Contains(structRef, "<") {
 		return line
-	}
-
-	for _, mapping := range []string{", InterfaceArguments = ", ", TargetArguments = "} {
-		if start := strings.Index(arguments, mapping); start >= 0 {
-			if end := strings.Index(arguments[start:], "}"); end >= 0 {
-				arguments = arguments[:start] + arguments[start+end+1:]
-			}
-		}
 	}
 
 	closed := "[assembly: GoImplement<" + structRef + ", " + interfaceRef + ">"
