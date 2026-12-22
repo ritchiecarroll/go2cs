@@ -420,6 +420,24 @@ field is a place in the struct, so that a first field equals its struct, and the
      offset: giving it the element's would break `unsafe.Pointer(&x) == unsafe.Pointer(&x.arr)`, arr the first field,
      which is right. Census (P4): 0 sites in the standard library, the atlas top 25 and client-go. -->
 
+## A pointer moved from an array to the field beside it cannot be read or written {#a-pointer-moved-from-an-array-to-the-field-beside-it-cannot-be-read-or-written}
+
+**Symptom.** For `type T struct { tag byte; arr [4]int; n int }` and `t` a `*T`, Go's
+`(*int)(unsafe.Add(unsafe.Pointer(&t.arr[3]), 8))` is `&t.n`. Here a read or a write through it panics with
+`a *int that pointer arithmetic moved outside the Go array or variable it was made from cannot be read or written`. So does a
+pointer moved the other way, from `&t.n` down into `t.arr`, and one moved from field to field in a struct that holds an array,
+a string, a slice, a map or a pointer. The pointer itself works as in Go: it is compared, moved on and moved back in.
+
+**Cause.** go2cs keeps every array in storage of its own, also one inside a struct, so the field beside it is not beside it in
+memory. .NET may also lay out a struct that holds references in another order.
+
+**Workaround.** Start from the struct: `(*int)(unsafe.Add(unsafe.Pointer(t), unsafe.Offsetof(t.n)))` works as in Go. In a
+struct of numbers alone, pointers move from field to field as in Go.
+<!-- 2026-12-22, claude/g-outside-its-array (the account-A reviewer's find at the close of claude/g-rounded-pointer, COORD's
+     ruling: by name, and never the memory). Before, the read answered whatever lay there and the write damaged another object,
+     in silence; GO2CS2009 warned at the conversion. golib NativeExtent; GolibTests OutsideItsArrayTests. Measured with a
+     converted probe of 13 shapes against go run. -->
+
 ## A large array pointer over a slice of another type, kept in a variable, cannot be sliced {#a-large-array-pointer-over-a-slice-of-another-type-kept-in-a-variable-cannot-be-sliced}
 
 **Symptom.** For `data` a `[]byte`, `p := (*[1 << 29]uint16)(unsafe.Pointer(&data[0]))` converts, and `p[:n]` then panics
@@ -2692,7 +2710,7 @@ functions by following the calls a package makes to its own functions and method
 not followed:
 
 - **A call from another package.** An exported `func F(a *[N]E)` that only another package calls with such a view
-  panics on entry ("... over memory that is not a Go array has no array<T> to dereference"), where Go reads the array.
+  panics on entry ("... over memory that does not start a Go array of its own has no array<T> to dereference"), where Go reads the array.
 - **An indirect call, or a view stored first.** A call through a function value, a method value or an interface,
   and a view that reaches the function through a struct field or a variable a closure assigns, panic the same way.
 - **A view returned by a function, a copy the function makes, or an element's address through the dereference.**

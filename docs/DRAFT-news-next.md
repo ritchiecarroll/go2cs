@@ -664,6 +664,13 @@
   do `& ^mask` and a pointer rounded down, as in an atomic operation on the word a byte is in.
   <!-- src/go2cs/pointerArithmetic.go, golib unsafe.Number and unsafe.MoveTo; behavioral row RoundedPointer, GolibTests
        RoundedPointerTests. Found answering COORD's question on the identity seat, 2026-12-22; the same at cb4422509e. -->
+- SEAT claude/g-outside-its-array — **Fixed: a pointer moved past an array could read and damage other memory.** With
+  `type T struct { arr [4]int; n int }`, `(*int)(unsafe.Add(unsafe.Pointer(&t.arr[3]), 8))` is `&t.n` in Go. go2cs keeps the
+  array apart from the struct, so the read gave a wrong value and the write went into another object, with no error. Both now
+  panic by name, also from a slice, a string and an array variable, and in both directions
+  ([Known issues](KnownIssues.md#a-pointer-moved-from-an-array-to-the-field-beside-it-cannot-be-read-or-written)). A walk
+  over an array with `unsafe.Add` is 5 to 15 percent faster than before.
+  <!-- golib NativeExtent, NativeBox; GolibTests OutsideItsArrayTests; behavioral row RoundedPointer (moves). -->
 - SEAT claude/i9-map-comma-ok-copy — **Fixed: a write to `v` after `v, ok := m[k]` changed the map.** With `m` a
   `map[string][2]int`, `if v, ok := m[k]; ok { v[0] = 9 }` wrote into `m[k]`, with no error, and in a loop
   `for v, ok := m[k]; ok; v, ok = m[next]` the next read was stored over the first entry. It held for every value that is
