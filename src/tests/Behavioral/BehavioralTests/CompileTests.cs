@@ -4618,6 +4618,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckValueTypeMethodConstraint() => CheckTarget("ValueTypeMethodConstraint");
 
     [TestMethod]
+    public void CheckVariadicPromotedInterface() => CheckTarget("VariadicPromotedInterface");
+
+    [TestMethod]
     public void CheckVarInitAfterFuncScope() => CheckTarget("VarInitAfterFuncScope");
 
     [TestMethod]

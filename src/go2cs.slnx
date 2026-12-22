@@ -2212,6 +2212,8 @@
     <Project Path="tests/Behavioral/VariadicPointerParam/VariadicPointerParam.csproj" />
     <Project Path="tests/Behavioral/VariadicPromotedForwarder/VariadicPromotedForwarder.csproj" />
     <Project Path="tests/Behavioral/VariadicPromotedForwarder/varhostlib/go.varhost.csproj" />
+    <Project Path="tests/Behavioral/VariadicPromotedInterface/VariadicPromotedInterface.csproj" />
+    <Project Path="tests/Behavioral/VariadicPromotedInterface/logs/VariadicPromotedInterface.logs.csproj" />
     <Project Path="tests/Behavioral/VariadicSlotInterfaces/VariadicSlotInterfaces.csproj" />
     <Project Path="tests/Behavioral/VariadicSpreadHeapAlias/VariadicSpreadHeapAlias.csproj" />
     <Project Path="tests/Behavioral/VariadicSpreadShares/VariadicSpreadShares.csproj" />
