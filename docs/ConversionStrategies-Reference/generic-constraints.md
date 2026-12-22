@@ -3499,7 +3499,7 @@ internal static (nint, nint) sum<T>(T t)
 ```
 
 A type argument meets the constraint as `Mode : Stringer<Mode>`, so its implementation record names the interface with that argument. The record is written in the `typeof` form, because C# refuses an interface with static abstract members as an attribute's generic type argument; go2cs-gen reads both forms the same way:
-<!-- source: src/tests/Behavioral/ApproxStringMethodConstraint/package_info.cs:43-45 -->
+<!-- source: src/tests/Behavioral/ApproxStringMethodConstraint/package_info.cs:44-46 -->
 ```csharp
 [assembly: GoImplement(typeof(Level), typeof(Leveler<Level>))]
 [assembly: GoImplement(typeof(Mode), typeof(Stringer<Mode>))]
