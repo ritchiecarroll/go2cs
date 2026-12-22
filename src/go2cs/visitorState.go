@@ -306,6 +306,10 @@ type Visitor struct {
 	// nested call inside the same statement (whose result IS consumed) keeps its conversion.
 	resultDiscardedExpr ast.Expr
 
+	// instantiationTypeArgs is the C# spelling of each type argument in the list convForeignGenericValueCall gives the
+	// call it is converting, by the expression that stands for it there.
+	instantiationTypeArgs map[ast.Expr]string
+
 	// globalDeclHoist, when non-nil, is the PACKAGE-LEVEL var-initializer spill sink: a
 	// multi-value inner call spread at a package-level initializer (`var debug = template.Must(
 	// template.New(…).Parse(…))`) has no statement sink, so convExprList emits a hidden static
