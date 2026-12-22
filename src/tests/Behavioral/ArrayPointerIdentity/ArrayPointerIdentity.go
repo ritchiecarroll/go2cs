@@ -110,7 +110,9 @@ func lengths() {
 	compare("a field", (*[2]int)(v.arr[:2]), &v.arr)
 	compare("moved, one length", (*[4]int)(unsafe.Add(unsafe.Pointer(&a[1]), -8)), &a)
 	compare("moved, two lengths", (*[2]int)(unsafe.Add(unsafe.Pointer(&s[1]), -8)), (*[4]int)(s))
-	compare("over a struct", (*[1]int)(unsafe.Pointer(&v.inner)), (*[2]int)(unsafe.Pointer(&v.inner)))
+	k := scalars{1, 2, 3}
+	compare("over a struct", (*[1]uint64)(unsafe.Pointer(&k)), (*[2]uint64)(unsafe.Pointer(&k)))
+	compare("over a struct, one length", (*[2]uint64)(unsafe.Pointer(&k)), (*[2]uint64)(unsafe.Pointer(&k)))
 	compare("nil", (*[2]int)(nil), (*[4]int)(nil))
 	p, moved := &a, (*[4]int)(unsafe.Add(unsafe.Pointer(&a[1]), -8))
 	fmt.Println("a moved key", p == moved, map[*[4]int]int{p: 1}[moved], map[*[4]int]int{moved: 1}[p])

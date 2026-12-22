@@ -112,7 +112,9 @@ internal static void lengths() {
     compare("a field", Ꮡ(array<nint>.Alias(v.arr[..2], 2)).OrTypedNil(2L), Ꮡv.of(outer.Ꮡarr));
     compare("moved, one length", @unsafe.Pointer.ToArray<nint>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡa.at<nint>(1)), -8), 4).OrTypedNil(4L), Ꮡa);
     compare("moved, two lengths", @unsafe.Pointer.ToArray<nint>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(s, 1)), -8), 2).OrTypedNil(2L), Ꮡ(array<nint>.Alias(s, 4)).OrTypedNil(4L));
-    compare("over a struct", @unsafe.ArrayPointer<nint>.Of(Ꮡv.Ꮡinner, 1).OrTypedNil(1L), @unsafe.ArrayPointer<nint>.Of(Ꮡv.Ꮡinner, 2).OrTypedNil(2L));
+    ref var k = ref heap<scalars>(new scalars(1, 2, 3), out var Ꮡk);
+    compare("over a struct", @unsafe.Pointer.ToArray<uint64>(@unsafe.Pointer.FromPinnedBox(Ꮡk), 1).OrTypedNil(1L), @unsafe.Pointer.ToArray<uint64>(@unsafe.Pointer.FromPinnedBox(Ꮡk), 2).OrTypedNil(2L));
+    compare("over a struct, one length", @unsafe.Pointer.ToArray<uint64>(@unsafe.Pointer.FromPinnedBox(Ꮡk), 2).OrTypedNil(2L), @unsafe.Pointer.ToArray<uint64>(@unsafe.Pointer.FromPinnedBox(Ꮡk), 2).OrTypedNil(2L));
     compare("nil", ж<array<nint>>.NilBoxOfDims(2L), ж<array<nint>>.NilBoxOfDims(4L));
     var (p, moved) = (Ꮡa, @unsafe.Pointer.ToArray<nint>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡa.at<nint>(1)), -8), 4));
     fmt.Println("a moved key", p == moved, GoReflect.WithMapKeyDims(new map<ж<array<nint>>, nint>{[p] = 1}, 4)[moved], GoReflect.WithMapKeyDims(new map<ж<array<nint>>, nint>{[moved] = 1}, 4)[p]);
