@@ -46,6 +46,7 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(eface))]
 [assembly: GoFieldAccess(typeof(fieldStores_type))]
 [assembly: GoFieldAccess(typeof(first))]
 [assembly: GoFieldAccess(typeof(holder))]
@@ -54,6 +55,7 @@ using static go.main_package;
 [assembly: GoFieldAccess(typeof(reflect_package.StringHeader))]
 [assembly: GoFieldAccess(typeof(second))]
 [assembly: GoFieldAccess(typeof(sliceHeader))]
+[assembly: GoFieldAccess(typeof(stringHeader))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -63,7 +65,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ADp2ooKCgoKCpoKCgqaSlJSgpJaUoKSigqagpKCklJSw5KKQkoC2oJCQlJSUlJSUlLCkoKSgpKAACASilIKCgpSCgoKUkICAgJKCgoKClIKygoKUgoKClIKCgoKUgICAkoCAgJKAgICSgoKClJCAgJKQgICSkICAgJKQgICAkpCAgJKCgoKUkICAgJKQgICgkJKQgICSkICAkoKygpSSssKUkoKCgqKUkoKClJSAgICSgICAgICSkICAgJKQgICSkoKCgqKUkICAgJKCgoqUkpLKlJKCipSCgoKUkICAgAAIBqKUgICAgJKAgICSgICAgJKAgICAkoCAgICSgICAgJKAgICSkICAgJKCgoKClICAgJKCgoKUgoKCgoKUgoKCgoKCgpSAgJKAgJKCgICAgJKCgoKCgoKUgoKCgoKUgICAkoCAgJKAgICAkoCAgICSgICAgJKCgoKClICAgJKAgICAkoKCiJSCgoKCgoKCgpSAgICAgLaCgoI=", "69-73:1;104-104:1;105-105:2;108-108:1;133-137:1;138-142:2;143-143:3;144-149:4;150-155:5;156-160:6;161-166:7;167-167:8;168-168:9;169-169:10;170-174:11;175-175:12;176-176:13;177-177:14;178-178:15;179-179:16;180-184:17;185-185:18;186-186:19;186-186:19.1;187-187:20;188-188:21;189-193:22;194-198:23;199-205:24;206-212:25;213-213:26;214-214:27;215-215:28;216-216:29;217-223:30;224-224:31;225-233:32;234-242:33;243-251:34;252-256:35;257-257:36;263-263:1;264-264:2;265-265:3;266-266:4;267-267:5;268-268:6;269-269:7;270-270:8;271-276:9;277-277:10;278-282:11;283-289:12;290-298:13;299-299:14;300-300:15;301-301:16;302-302:17;303-310:18;311-317:19;318-318:20;319-319:21;320-320:22;321-321:23;322-322:24;323-328:25;329-329:26;330-330:27;331-338:28;339-348:29;349-349:30", "", "", "", "71:39,72:9,148:47,149:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ADp2ooKCgoKCpoKCgqaSlJSgpJaUoKSigqagpKCklJSw5KKQkoC2oJCQlJSUlJSUlLCkoKSgpKAACASilIKCgpSCgoKUkICAgJKCgoKClIKygoKUgoKClIKCgoKUgICAkoCAgJKAgICSgoKClJCAgJKQgICSkICAgJKQgICAkpCAgJKCgoKUkICAgJKQgICgkJKQgICSkICAkoKygpSSssKUkoKCgqKUkoKClJSAgICSgICAgICSkICAgJKQgICSkoKCgqKUkICAgJKCgoqUkpLKlJKCipSCgoKUkICAgAAIBqKUgICAgJKAgICSgICAgJKAgICAkoCAgICSgICAgJKAgICSkICAgJKCgoKClICAgJKCgoKCgpSCsoKClIKCgoKClIKCgoKClIKCgpSCgoKCgpSCgoKCgoKClICAkoCAkoKAgICAkoKCgoKCgpSCgoKCgpSAgICSgICAkoCAgICSgICAgJKAgICAkoKCgoKUgICAkoCAgICSgoKIlIKCgoKCgoKClICAgICAtoKCgg==", "69-73:1;104-104:1;105-105:2;108-108:1;133-137:1;138-142:2;143-143:3;144-149:4;150-155:5;156-160:6;161-166:7;167-167:8;168-168:9;169-169:10;170-174:11;175-175:12;176-176:13;177-177:14;178-178:15;179-179:16;180-184:17;185-185:18;186-186:19;186-186:19.1;187-187:20;188-188:21;189-193:22;194-198:23;199-205:24;206-212:25;213-213:26;214-214:27;215-215:28;216-216:29;217-223:30;224-224:31;225-233:32;234-242:33;243-251:34;252-256:35;257-257:36;263-263:1;264-264:2;265-265:3;266-266:4;267-267:5;268-268:6;269-269:7;270-270:8;271-276:9;277-277:10;278-284:11;285-290:12;291-297:13;298-304:14;305-309:15;310-316:16;317-325:17;326-326:18;327-327:19;328-328:20;329-329:21;330-337:22;338-344:23;345-345:24;346-346:25;347-347:26;348-348:27;349-349:28;350-355:29;356-356:30;357-357:31;358-365:32;366-375:33;376-376:34", "", "", "", "71:39,72:9,148:47,149:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
