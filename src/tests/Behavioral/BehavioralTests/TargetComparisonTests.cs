@@ -298,6 +298,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckAssignThroughTypeAssert() => CheckTarget("AssignThroughTypeAssert");
 
     [TestMethod]
+    public void CheckAssignmentStoreOrder() => CheckTarget("AssignmentStoreOrder");
+
+    [TestMethod]
     public void CheckAtlasNamedRefusals() => CheckTarget("AtlasNamedRefusals");
 
     [TestMethod]

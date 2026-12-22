@@ -1346,6 +1346,24 @@ on the division; the converted program panics first, so `bump` never runs.
 **Workaround.** Make the call its own statement first, then read the variable: `b := bump()` and then
 `x := pick(g, b)` reads `g` after the call in both languages.
 
+## A multiple assignment that panics can leave other values than in Go {#a-multiple-assignment-that-panics-can-leave-other-values-than-in-go}
+
+**Symptom.** One statement assigns several targets and panics part way. The program then reads one of the targets, in a
+deferred function or after it recovers. Two forms can leave another value there than Go does. In both, `x` has three
+elements:
+
+- `x[1], x[3] = 4, 5`: Go stores `x[1]` and then panics, so `x[1]` is 4. In the converted program `x[1]` keeps its old
+  value. `v, x[3] = f()`, where `f` returns two results, loses the store to `v` in the same way.
+- `n, v := 2, x[9]`, where `n` already exists: Go panics before it stores anything, so `n` keeps its old value. In the
+  converted program `n` is 2.
+
+**Cause.** Go evaluates the right side first, and then stores the targets from left to right. go2cs writes the first form
+as one C# deconstruction, which finds the location of every target before it stores any of them. It can write the second
+form as one statement per target, so `n` is stored before `x[9]` is read.
+
+**Workaround.** Use separate statements in the Go: `x[1] = 4` and then `x[3] = 5`; `a, b := f()`, then `v = a` and
+`x[3] = b`; `v := x[9]` and then `n = 2`.
+
 ## Two goroutines writing one map are not always caught {#two-goroutines-writing-one-map-are-not-always-caught}
 
 **Symptom.** A program writes one map from two goroutines without a lock. Go usually stops it with `fatal error:

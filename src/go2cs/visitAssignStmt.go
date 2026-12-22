@@ -1534,16 +1534,10 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 	// Route such a read-after-write hazard through the tuple deconstruction path below, where C# evaluates
 	// the whole RHS tuple before deconstructing. The existing swap fix covers the PURE-reassigned parallel
 	// case (`lhsLen == reassignedCount`); this covers the mixed declared/reassigned case. Scoped to the
-	// actual hazard (a written target reused in a later RHS) so drift stays minimal, and it inherits the
-	// same int/string/unsafe.Pointer exclusions as the declared branch (the tuple path cannot infer those
-	// cleanly — a hazard on those narrow types keeps its explicit-typed sequential decls, a separate follow-up).
-	// A newly-declared int/uint element cannot use `var` (the RHS may infer C# 32-bit `int` instead of
-	// the Go-int-target `nint`/`nuint`); the per-element declared prefix below emits its explicit type
-	// instead, so int hazards are NOT excluded here. String is excluded — an `@string`'s u8 span cannot
-	// sit on a value-tuple LHS — as is unsafe.Pointer (rare; `var` would infer uintptr); those keep their
-	// buggy-but-compiling sequential form, a documented parallel-hazard limitation.
-	parallelHazard := rhsLen == lhsLen && lhsLen > 1 && reassignedCount > 0 && declaredCount > 0 &&
-		!anyTypeIsString && !anyTypeIsUnsafePointer && v.lhsReusedInLaterRhs(lhsExprs, rhsExprs)
+	// actual hazard (defineStoresEarly: a later RHS names a written target, or runs code that can reach it) so
+	// drift stays minimal. An element `var` cannot type (an int, a string, an unsafe.Pointer or a function
+	// value) takes its explicit type from the per-element declared prefix below.
+	parallelHazard := rhsLen == lhsLen && reassignedCount > 0 && reassignedCount < lhsLen && v.defineStoresEarly(lhsExprs, rhsExprs)
 
 	// An all-new parallel define whose right-hand side holds a FUNCTION VALUE -- a func literal, a method group, a
 	// method value or a generic func instantiation -- cannot take the tuple form either: those render as a C#
@@ -1878,10 +1872,10 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 			if mixedDeclare && lhsIsDirectIdent && ident != nil && ident.Name != "_" && !v.isReassignment(ident) && !escaping[i] {
 				// A parallel-hazard int/uint element takes its EXPLICIT type: `var` would infer C# 32-bit
-				// `int` from a literal/int32 RHS instead of the Go-int-target `nint`/`nuint` (see the
-				// anyTypeIsInt note above), so `(a, b, nint c) = (b, a, a + b)` types c correctly. Scoped
-				// to the hazard path so existing call-deconstruction mixed tuples keep their `var`.
-				if parallelHazard && lhsTypeIsInt[i] {
+				// `int` from a literal/int32 RHS instead of the Go-int-target `nint`/`nuint`, so
+				// `(a, b, nint c) = (b, a, a + b)` types c correctly. Scoped to the hazard path so existing
+				// call-deconstruction mixed tuples keep their `var`.
+				if parallelHazard && (lhsTypeIsInt[i] || lhsTypeIsString[i] || lhsTypeIsUnsafePointer[i] || v.rhsIsFunctionValue(rhsExprs[i])) {
 					result.WriteString(convertToCSTypeName(v.getExpressionTypeName(ident, false)))
 					result.WriteRune(' ')
 				} else {
