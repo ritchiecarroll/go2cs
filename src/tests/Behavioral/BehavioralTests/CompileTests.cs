@@ -2485,6 +2485,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckNegativeConstCast() => CheckTarget("NegativeConstCast");
 
     [TestMethod]
+    public void CheckNegativeConstOperand() => CheckTarget("NegativeConstOperand");
+
+    [TestMethod]
     public void CheckNegativeShiftCount() => CheckTarget("NegativeShiftCount");
 
     [TestMethod]
