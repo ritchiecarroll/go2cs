@@ -455,7 +455,7 @@ public class FieldAccessGenerator : ISourceGenerator
 
             bool reachable = compilation.IsSymbolAccessibleWithin(field, compilation.Assembly) || twin && char.IsUpper(twinName[0]);
 
-            if (IsBlank(name) || s_collisionNames.Contains(name) || !reachable || ShadowsPromotedMethod(fieldOwner, name))
+            if (IsBlank(name, field) || s_collisionNames.Contains(name) || !reachable || ShadowsPromotedMethod(fieldOwner, name))
                 continue;
 
             string accessor = $"{AddressPrefix}{name}";
@@ -695,7 +695,7 @@ public class FieldAccessGenerator : ISourceGenerator
     {
         bool foreign = !type.Locations.Any(location => location.IsInSource);
 
-        return type.GetMembers().OfType<IFieldSymbol>().Where(field => !field.IsStatic && !field.IsConst && !field.IsImplicitlyDeclared && !IsBlank(field.Name) &&
+        return type.GetMembers().OfType<IFieldSymbol>().Where(field => !field.IsStatic && !field.IsConst && !field.IsImplicitlyDeclared && !IsBlank(field.Name, field) &&
             (foreign || HasGeneratedAccessor(compilation, type, field)));
     }
 
@@ -906,7 +906,8 @@ public class FieldAccessGenerator : ISourceGenerator
         name is "extension" or "field" ? $"@{name}" : EscapeCsKeyword(name);
 
     // Go's blank field and the converter's uniquified repeats of it (`_`, `__`, ...) have no address and no accessor.
-    private static bool IsBlank(string name) => name.Length > 0 && name.All(c => c == '_');
+    // A field Go itself spells `__` carries a [GoName] stamp and is an ordinary one.
+    private static bool IsBlank(string name, IFieldSymbol field) => name.Length > 0 && name.All(c => c == '_') && Common.GetGoNameStamp(field) is null;
 
     private static string TypeParameterList(INamedTypeSymbol type) =>
         type.TypeParameters.Length == 0 ? "" : $"<{string.Join(", ", type.TypeParameters.Select(parameter => EscapeCsKeyword(parameter.Name)))}>";
