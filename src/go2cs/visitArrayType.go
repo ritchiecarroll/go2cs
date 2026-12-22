@@ -515,6 +515,12 @@ func (v *Visitor) arrayElemFactory(elemType types.Type) string {
 		return ""
 	}
 
+	// An element of a type parameter that carries an array-dims companion is an array of the dims the call site supplied,
+	// or the plain zero where it supplied none (arrayDimsCompanion.go).
+	if companion := v.arrayDimsCompanionFor(elemType); companion != "" {
+		return fmt.Sprintf("GoArrayZero.Of<%s, %s>()", v.getCSharpTypeName(elemType), companion)
+	}
+
 	// A NAMED element keeps its own zero-value handling — an array wrapper allocates its backing
 	// lazily, and a struct routes through the constructor forms below — so only an unnamed nested
 	// array needs its length threaded through here.

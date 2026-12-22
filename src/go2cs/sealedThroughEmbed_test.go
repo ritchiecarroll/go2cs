@@ -1,0 +1,154 @@
+// sealedThroughEmbed_test.go - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
+//
+// SPDX-License-Identifier: AGPL-3.0-only
+// Use of this source code is governed by the GNU Affero General Public License
+// version 3 only, which can be found in the LICENSE file.
+// Additional permission for emitted output: see LICENSE-EXCEPTION (AGPL section 7).
+
+package main
+
+import (
+	"fmt"
+	"go/ast"
+	"go/importer"
+	"go/parser"
+	"go/token"
+	"go/types"
+	"strings"
+	"testing"
+)
+
+const sealedEmbedLib = `package lib
+
+type Sealed interface {
+	Decode() string
+	seal() string
+}
+
+type Marker interface{ mark() }
+type hidden interface{ seal() string }
+type Open interface{ Decode() string }
+type Of[T any] interface{ seal() T }
+
+type V struct{}
+
+func (V) Decode() string { return "" }
+func (V) seal() string   { return "" }
+
+type P struct{}
+
+func (*P) Decode() string { return "" }
+func (*P) seal() string   { return "" }
+
+type M struct{}
+
+func (M) mark() {}
+
+type Gen[T any] struct{}
+
+func (Gen[T]) mark() {}
+
+type Text struct{}
+
+func (Text) Decode() string { return "" }
+
+type wrapped interface{ mark() }
+type Wrap struct{ wrapped }
+`
+
+type sealedEmbedImporter struct {
+	lib  *types.Package
+	next types.Importer
+}
+
+func (i sealedEmbedImporter) Import(path string) (*types.Package, error) {
+	if path == "lib" {
+		return i.lib, nil
+	}
+
+	return i.next.Import(path)
+}
+
+func sealedEmbedPackage(t *testing.T, path, source string, imports types.Importer) *types.Package {
+	t.Helper()
+
+	fset := token.NewFileSet()
+	file, err := parser.ParseFile(fset, path+".go", source, 0)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	pkg, err := (&types.Config{Importer: imports}).Check(path, fset, []*ast.File{file}, nil)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return pkg
+}
+
+// TestSealedPairsThroughEmbed: the interfaces recorded at the declaration of T, by value and by pointer.
+func TestSealedPairsThroughEmbed(t *testing.T) {
+	lib := sealedEmbedPackage(t, "lib", sealedEmbedLib, importer.Default())
+
+	for _, c := range []struct {
+		name, source, want string
+	}{
+		{"value embed", `type T struct{ lib.V }`, "Sealed *Sealed"},
+		{"pointer embed", `type T struct{ *lib.V }`, "Sealed *Sealed"},
+		{"pointer receiver", `type T struct{ lib.P }`, "*Sealed"},
+		{"pointer receiver through a pointer", `type T struct{ *lib.P }`, "Sealed *Sealed"},
+		{"two levels", `type U struct{ lib.V }; type T struct{ U }`, "Sealed *Sealed"},
+		{"defined over a struct", `type U struct{ lib.V }; type T U`, "Sealed *Sealed"},
+		{"generic", `type T[E any] struct { lib.V; e E }`, "Sealed *Sealed"},
+		{"own method of the unexported name", `type T struct{ lib.V }; func (T) seal() string { return "" }`, "Sealed *Sealed"},
+		{"marker", `type T struct{ lib.M }`, "Marker *Marker"},
+		{"two embeds", `type T struct { lib.M; lib.V }`, "Marker *Marker Sealed *Sealed"},
+		{"generic embed", `type T struct{ lib.Gen[int] }`, "Marker *Marker"},
+		{"own interface over lib's", `type Mine interface { lib.Sealed; X() }; type T struct{ lib.V }; func (*T) X() {}`, "Sealed *Sealed *Mine"},
+
+		{"a field, not an embed", `type T struct{ v lib.V }`, ""},
+		{"no unexported method", `type T struct{ lib.Text }`, ""},
+		{"another signature", `type T struct{ lib.V }; func (T) Decode() int { return 0 }`, ""},
+		{"an embedded interface implements itself", `type T struct{ lib.Sealed }`, ""},
+		{"an unexported field holds the interface", `type T struct{ lib.Wrap }`, ""},
+		// Two embeds with a Decode at different depths: go2cs-gen can take the deeper.
+		{"two providers of an exported method", `type U struct{ lib.Text }; type T struct { U; lib.V }`, ""},
+		{"no struct", `type T []lib.V`, ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			pkg := sealedEmbedPackage(t, "main", "package main\nimport \"lib\"\nvar _ lib.V\n"+c.source+"\nfunc main() {}\n", sealedEmbedImporter{lib, importer.Default()})
+			var got []string
+
+			for _, pair := range sealedPairsThroughEmbed(pkg.Scope().Lookup("T").Type().(*types.Named), pkg) {
+				_, isPointer := pair.source.(*types.Pointer)
+				got = append(got, fmt.Sprintf("%s%s", map[bool]string{true: "*"}[isPointer], pair.target.Obj().Name()))
+			}
+
+			if text := strings.Join(got, " "); text != c.want {
+				t.Errorf("recorded %q, want %q", text, c.want)
+			}
+		})
+	}
+}
+
+// TestDefinedOverStruct: only the type that is written with the fields declares them.
+func TestDefinedOverStruct(t *testing.T) {
+	pkg := sealedEmbedPackage(t, "main", `package main
+
+type After Declares
+type Declares struct{ X int }
+type Before Declares
+type Again Before
+type Alone struct{ X int }
+type Empty struct{}
+`, importer.Default())
+
+	for name, want := range map[string]bool{"After": true, "Declares": false, "Before": true, "Again": true, "Alone": false, "Empty": false} {
+		if got := definedOverStruct(pkg.Scope().Lookup(name).Type().(*types.Named)); got != want {
+			t.Errorf("definedOverStruct(%s) = %t, want %t", name, got, want)
+		}
+	}
+}

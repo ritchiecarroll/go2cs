@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABIygqaygqiCgqqCgqiCgqiiqKKCqIKoooSogoKCqKKAkpiCgqiCgqbugqaCgoKmgoLssoKqgqqigqKUgoKClIKUgqaCgqaUgqTKgoKoooKCxoKCgpSCpriSlIKCgpSQgJKSkpKQgJKCgqSCgpSQgJKQgKiAkoCSkICQgJKSgpKCqoKSkpKQgJKAgJKCgoKUkICSkpCikpKSgpCAkoCAkoCAkoKCgpSCgoKUkICkgpQ=", "85-85:1;184-194:1;204-204:1;205-205:2;206-206:3;207-207:4;208-208:5;209-209:6;210-210:7;211-211:8;217-217:9;218-218:10;222-222:11;223-223:12;224-224:13;225-230:14;235-235:15;236-236:16;237-237:17;238-238:18;239-239:19;240-244:20;245-245:21;246-246:22;247-247:23;248-248:24;249-249:25;250-250:26;251-251:27;252-252:28;253-253:29;254-254:30;255-259:31;260-264:32;265-265:33;267-267:34;268-268:35", "", "", "", "79:60,80:9,185:39,186:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABIygqaygqiCgqqCgqiCgqiiqKKCqIKoooSogoKCqKKAkpiCgqiCgqbugqaCgoKmgoLssoKsosaCAAgQooKCgoKmgoKqooKilIKCgpSClIKmooKmlIKkyoKCqKKCgqaCgoKUgqa4kpSCgoKUkICSkpKSkICSgoKkgoKUkICSkICogJKAkpCAkICSkoKSgqqCkpKSkICSgICSgoKClJCAkpKQopKSkoKQgJKAgJKAgJKCgoKUgoKClJCApIKCkpKAtA==", "85-85:1;207-217:1;227-227:1;228-228:2;229-229:3;230-230:4;231-231:5;232-232:6;233-233:7;234-234:8;240-240:9;241-241:10;245-245:11;246-246:12;247-247:13;248-253:14;258-258:15;259-259:16;260-260:17;261-261:18;262-262:19;263-267:20;268-268:21;269-269:22;270-270:23;271-271:24;272-272:25;273-273:26;274-274:27;275-275:28;276-276:29;277-277:30;278-282:31;283-287:32;288-288:33;290-290:34;291-291:35;292-292:36;293-293:37;294-294:38", "", "", "", "79:60,80:9,214:39,215:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -64,6 +64,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct pairOfT<T> {}
+    [GoValueClone("a")] internal partial struct unreached_s<T> {}
     public partial struct Cache<K, V> {}
     [GoValueClone("V")] public partial struct Cell<T> {}
     public partial struct Stack<T> {}

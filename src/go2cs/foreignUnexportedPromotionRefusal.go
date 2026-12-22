@@ -583,18 +583,90 @@ func (promotion foreignUnexportedPromotion) reason(current *types.Package) strin
 // where the adapter go2cs-gen writes from the names alone would be wrong: it would bind a method of that name source has
 // of its own, return a zero value for a method that returns one, or do nothing for a method that does something. It is
 // nil when no method of the pair is of that kind: an empty method with no rival keeps the adapter's no-op, the
-// sealed-marker idiom, and a pair that holds one method of that kind carries its empty methods too.
+// sealed-marker idiom, and a pair that holds one method of that kind carries its empty methods too. Nor is it nil where
+// go2cs-gen could not tell that the no-op stands for the method (adapterFindsOneEmbed).
 //
 // Source can be a type of the converting package that embeds the other package's, or the other package's own
 // (`lib.Use(lib.Named{})`), for a pair that package does not implement itself.
 func foreignUnexportedPromotions(source, target types.Type, current *types.Package) []foreignUnexportedPromotion {
 	promotions, answers := unexportedMethodsOfOthers(source, target, current)
 
-	if answers || slices.ContainsFunc(promotions, func(promotion foreignUnexportedPromotion) bool { return methodActs(promotion.promoted) }) {
+	if answers || !adapterFindsOneEmbed(source, current) || slices.ContainsFunc(promotions, func(promotion foreignUnexportedPromotion) bool { return methodActs(promotion.promoted) }) {
 		return promotions
 	}
 
 	return nil
+}
+
+// adapterFindsOneEmbed reports whether go2cs-gen, from the C# declaration of source alone, finds the one embed another
+// package's marker can come from: source is declared as a struct literal with a single embed, of another package's type
+// that is not generic. Between several embeds, or in a type defined over a struct (`type renamed own`), it does not know
+// that the method is out of its reach, and writes a call of the marker that does not compile (CS1929, CS1061).
+func adapterFindsOneEmbed(source types.Type, current *types.Package) bool {
+	named := namedOrPointerNamed(source)
+
+	if named == nil || named.Obj().Pkg() != current {
+		return true
+	}
+
+	structType, ok := named.Underlying().(*types.Struct)
+
+	if !ok {
+		return true
+	}
+
+	var embedded *types.Var
+
+	for i := range structType.NumFields() {
+		if field := structType.Field(i); field.Embedded() {
+			if embedded != nil {
+				return false
+			}
+
+			embedded = field
+		}
+	}
+
+	if embedded == nil {
+		return true
+	}
+
+	embed := namedOrPointerNamed(embedded.Type())
+
+	return embed != nil && embed.Obj().Pkg() != current && embed.TypeArgs().Len() == 0 && !definedOverStruct(named)
+}
+
+// definedOverStruct reports whether named is defined over another type's struct (`type renamed own`). Go gives such a
+// type that struct's own fields, so the two share them, and the fields stand in the declaration of the type that is
+// written with them: the last of the sharing types declared before the first field.
+func definedOverStruct(named *types.Named) bool {
+	structType, ok := named.Underlying().(*types.Struct)
+
+	if !ok || structType.NumFields() == 0 {
+		return false
+	}
+
+	field := structType.Field(0)
+
+	if named.Obj().Pkg() != field.Pkg() || named.Obj().Pos() > field.Pos() {
+		return true
+	}
+
+	for scope := named.Obj().Parent(); scope != nil && scope != types.Universe; scope = scope.Parent() {
+		for _, name := range scope.Names() {
+			other, ok := scope.Lookup(name).(*types.TypeName)
+
+			if !ok || other.IsAlias() || other.Pos() <= named.Obj().Pos() || other.Pos() > field.Pos() {
+				continue
+			}
+
+			if otherStruct, ok := other.Type().Underlying().(*types.Struct); ok && otherStruct.NumFields() > 0 && otherStruct.Field(0) == field {
+				return true
+			}
+		}
+	}
+
+	return false
 }
 
 // methodActs reports whether the body of a loaded package's method holds a statement. One whose source is not loaded is
