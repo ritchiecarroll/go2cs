@@ -3373,27 +3373,6 @@ variable holding that number, would answer false where Go answers true, so go2cs
      numeric (row ComplexTypeParamConst); the entry keeps what constraintTermTypes over-reads. Pin:
      TestComplexConstantComparisonRefused. -->
 
-## Bool operations on a bool type parameter do not compile {#bool-operations-on-a-bool-type-parameter-do-not-compile}
-
-**Symptom.** A converted package fails to build (CS0023, CS0019, CS0029, CS0030) when a generic function whose type
-parameter is constrained to bool or a defined bool type (`[T ~bool]`) uses a value of it as a bool: `!a`, `a && b`,
-`a || b`, a condition (`if a`), a constant (`return true`), or a conversion (`bool(a)`, `T(b)`).
-
-**Cause.** go2cs writes each of these as it stands. C# has no logical operator, condition or conversion on a type
-parameter, and no .NET interface states one that a constraint could name. `==` and `!=` on the same parameter convert
-and run as in Go.
-
-**Workaround.** Write the bool logic on the concrete type and pass it in as a function value
-(`func not[T ~bool](a T, neg func(T) T) T`), or write the function for the concrete type.
-
-<!-- 2026-12-01 (R, r-union-constraint seat, COORD ruling 07:46:56Z item 3: a cure only if it is one line in the union
-     seat, else Known issues and a pin). Found while writing the wall 8 row (UnionBoolConstraint); widened to the other
-     bool forms by P3's early read (inbox/R/20261201T114134Z-P3.md, SHOULD-FIX 2). Not one line: golib's
-     ConvertToType<T> has no bool overload and a defined bool type is a [GoType] struct, so a cure needs a golib helper.
-     Census (go/types, controlled): no type parameter whose set is bool alone, and none holding bool beside other kinds,
-     in the standard library on five targets with tests, nor in the nine nugetgo modules, logrus or testify; otel 1.44.0
-     holds four (sliceElem) and applies no `!` to them. Pin: TestBoolTypeParamNotEmissionPinned. -->
-
 ## In generic code, `x /= b` on a target whose index is a call can divide complex values by .NET's rule {#in-generic-code-x--b-on-a-target-whose-index-is-a-call-can-divide-complex-values-by-nets-rule}
 **Symptom.** In a generic function whose type parameter allows `complex128`, `xs[next()] /= b` divides by .NET's
 rule for complex numbers, so a zero divisor gives `(NaN+NaNi)` where Go gives `(+Inf+NaNi)` for `(1+0i)/0`. A finite,
@@ -5482,6 +5461,29 @@ one C# assignment, `(p.Value, y) = (y, (p.Value));`.
      on 3f7dca663b: nine of thirteen lines wrong). The nuget-1.26.11.1 converter writes the same two statements. Cured in
      parenTargets.go. Held by the row ParenthesizedTargets (values and panics beside go run) and by
      TestAParenthesizedTargetEmitsAsThePlainOne. -->
+
+## With go2cs 1.26.11.1 or earlier, bool operations on a bool type parameter do not compile, and a comparison with a constant is wrong {#bool-operations-on-a-bool-type-parameter-do-not-compile}
+
+**Symptom.** In a generic function whose type parameter is constrained to bool or a defined bool type (`[T ~bool]`),
+`v == true` is false for every value of a defined bool type, `v != true` is true, and `switch v { case true: … }` takes no
+case. The program builds and prints no message. Other uses of such a value as a bool do not build (CS0023, CS0019,
+CS0029, CS0030): `!a`, `a && b`, `a || b`, a condition (`if a`), `return true`, and a conversion (`bool(a)`, `T(b)`).
+
+**Cause.** go2cs wrote each of these as it stands. The constant stayed a C# `bool`, which is never equal to a value of
+another type, and C# has no logical operator, condition or conversion on a type parameter.
+
+**Fixed in 1.26.12.1.** A bool that Go types as the parameter converts to it, and a value of the parameter that C# needs as
+a bool converts to one. All of these run as in Go.
+
+**Workaround on 1.26.11.1 or earlier.** Write the bool logic for the concrete type, and pass it in as a function value
+where the generic function needs it.
+
+<!-- 2026-12-01 (R, r-union-constraint seat, COORD ruling 07:46:56Z item 3) recorded the forms that do not build, and said
+     that == and != convert and run as in Go, which holds for two values of T only. 2026-12-22 (C3): the comparison with a
+     constant found while clearing Go's test/typeparam/issue54537.go; golib BoolToType<T> and TypeToBool<T>, go2cs-gen's
+     IGoBoolWrapper<T>, src/go2cs/boolTypeParam.go. Census of 2026-12-01: no type parameter whose set is bool alone in the
+     standard library on five targets with tests, nor in nine nugetgo modules, logrus or testify. Rows BoolTypeParam and
+     UnionBoolConstraint; test TestBoolTypeParamConverts. -->
 
 ## With go2cs 1.26.11.1 or earlier, an untyped constant shifted into a named integer type wraps its count {#with-go2cs-126111-or-earlier-an-untyped-constant-shifted-into-a-named-integer-type-wraps-its-count}
 

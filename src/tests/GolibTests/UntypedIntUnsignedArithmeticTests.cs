@@ -4,6 +4,7 @@
 // Use of this source code is governed by an MIT-style license
 // that can be found in the LICENSE file.
 
+using System.Numerics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
 
@@ -119,6 +120,18 @@ public class UntypedIntUnsignedArithmeticTests
 
         Assert.AreEqual("1099511627776", Text(+bigc));
         Assert.AreEqual("14313749767032793493", Text(+M));
+    }
+
+    // `huge + c`, a constant past 64 bits (a BigInteger) beside one that fits: the small one converts by value.
+    [TestMethod]
+    public void AConstantBesideABigOneConvertsByValue()
+    {
+        BigInteger huge = BigInteger.One << 100;
+
+        Assert.AreEqual(huge - 1, huge + (UntypedInt)(-1));
+        Assert.AreEqual(huge + ulong.MaxValue, (UntypedInt)ulong.MaxValue + huge);
+        Assert.IsTrue((UntypedInt)5 < huge);
+        Assert.IsTrue(huge != (UntypedInt)5);
     }
 
     // Controls: signed arithmetic inside int64 reads as it did.

@@ -1339,6 +1339,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			}
 		}
 
+		// A bool type parameter on either end, `T(b)` or `bool(t)` with T ~bool (boolTypeParam.go).
+		if converted, ok := v.boolTypeParamConversion(callExpr, arg, expr, targetTypeName); ok {
+			return converted
+		}
+
 		// A slice type parameter on either end, `T(s)` or `string(t)` with T ~[]byte (sliceTypeParamConversion.go).
 		if converted, ok := v.sliceTypeParamConversion(callExpr, arg, expr); ok {
 			return converted
@@ -1466,6 +1471,14 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		if targetTP, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.TypeParam); ok && typeParamIsNumeric(targetTP) {
 			if tv, ok := v.info.Types[arg]; ok && tv.Value != nil {
 				return fmt.Sprintf("builtin.ConvertToType<%s>(%s)", targetTypeName, v.typeParamConstText(arg, expr))
+			}
+		}
+
+		// A complex VALUE converted to a complex type parameter, `T(complex(d, 0))` with T ~complex64 | ~complex128. The
+		// cast picks the overload: a complex64 operand widens to complex128 exactly.
+		if targetTP, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.TypeParam); ok && typeParamIsNumeric(targetTP) {
+			if basic, ok := v.info.TypeOf(arg).Underlying().(*types.Basic); ok && basic.Info()&types.IsComplex != 0 {
+				return fmt.Sprintf("builtin.ConvertToType<%s>((complex128)%s)", targetTypeName, expr)
 			}
 		}
 

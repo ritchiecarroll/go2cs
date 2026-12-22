@@ -292,6 +292,7 @@ appendꓸꓸꓸ
 AreEqual
 array
 bitcast
+BoolToType
 ByteSeqToType
 cap
 clear
@@ -372,6 +373,7 @@ trySelect
 TryTypeAssert
 type
 TypeImplements
+TypeToBool
 widen
 widenResult
 wrapperRecv

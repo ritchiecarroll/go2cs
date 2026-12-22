@@ -66,6 +66,7 @@
     <None Include="$(MSBuildThisFileDirectory)anonStructNamedConversion_test.go" />
     <None Include="$(MSBuildThisFileDirectory)anonStructPublicization_test.go" />
     <None Include="$(MSBuildThisFileDirectory)constraintPublicization_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)boolTypeParam.go" />
     <None Include="$(MSBuildThisFileDirectory)constSlotKind.go" />
     <None Include="$(MSBuildThisFileDirectory)constSlotKind_test.go" />
     <None Include="$(MSBuildThisFileDirectory)anonStructTypeArgLift.go" />
@@ -123,7 +124,7 @@
     <None Include="$(MSBuildThisFileDirectory)blankTypeParams_test.go" />
     <None Include="$(MSBuildThisFileDirectory)blockEventFrames_test.go" />
     <None Include="$(MSBuildThisFileDirectory)bodyBlankLines_test.go" />
-    <None Include="$(MSBuildThisFileDirectory)boolTypeParamNotPin_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)boolTypeParam_test.go" />
     <None Include="$(MSBuildThisFileDirectory)boundedGoOrdinal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)boxViewsStamp.go" />
     <None Include="$(MSBuildThisFileDirectory)boxViewsStamp_test.go" />

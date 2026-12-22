@@ -391,6 +391,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckBlankTypeParam() => CheckTarget("BlankTypeParam");
 
     [TestMethod]
+    public void CheckBoolTypeParam() => CheckTarget("BoolTypeParam");
+
+    [TestMethod]
     public void CheckBoxedMapFieldWrite() => CheckTarget("BoxedMapFieldWrite");
 
     [TestMethod]
@@ -611,6 +614,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckCompositeLiteralElements() => CheckTarget("CompositeLiteralElements");
+
+    [TestMethod]
+    public void CheckConstantOperandKinds() => CheckTarget("ConstantOperandKinds");
 
     [TestMethod]
     public void CheckConstComplementFloatContext() => CheckTarget("ConstComplementFloatContext");
