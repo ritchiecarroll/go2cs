@@ -214,6 +214,13 @@ public class HeaderWriteThroughTests
             LoseOthers(200);
             Assert.ThrowsException<PanicException>(() => Store(data, 6), $"after {200 * (i + 1)} others");
         }
+
+        // One the hold has forgotten by the time it is first stored: only the registry says it is gone.
+        data = ReadNumber(Text(1));
+        LoseOthers(300);
+        Collect();
+        Assert.ThrowsException<PanicException>(() => Store(data, 6), "first");
+        Assert.ThrowsException<PanicException>(() => Store(data, 6), "again");
     }
 
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
