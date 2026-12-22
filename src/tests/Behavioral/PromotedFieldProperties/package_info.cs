@@ -71,11 +71,11 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct Deep {}
-    public partial struct Labeled {}
+    [GoBoxViews] public partial struct Deep {}
+    [GoBoxViews] public partial struct Labeled {}
     public partial struct Named {}
     public partial struct Point {}
-    public partial struct Shape {}
+    [GoBoxViews] public partial struct Shape {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

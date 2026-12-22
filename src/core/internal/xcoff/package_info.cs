@@ -115,7 +115,7 @@ public static partial class xcoff_package
     [GoValueClone("Flmagic", "Flmemoff", "Flgstoff", "Flgst64off", "Flfstmoff", "Fllstmoff", "Flfreeoff")] internal partial struct bigarFileHeader {}
     [GoValueClone("Arsize", "Arnxtmem", "Arprvmem", "Ardate", "Aruid", "Argid", "Armode", "Arnamlen")] internal partial struct bigarMemberHeader {}
     internal partial struct nobitsSectionReader {}
-    public partial struct Archive {}
+    [GoBoxViews] public partial struct Archive {}
     public partial struct ArchiveHeader {}
     public partial struct AuxCSect32 {}
     public partial struct AuxCSect64 {}
@@ -125,7 +125,7 @@ public static partial class xcoff_package
     public partial struct AuxSect64 {}
     public partial struct AuxiliaryCSect {}
     public partial struct AuxiliaryFcn {}
-    public partial struct File {}
+    [GoBoxViews] public partial struct File {}
     public partial struct FileHeader {}
     public partial struct FileHeader32 {}
     public partial struct FileHeader64 {}
@@ -134,12 +134,12 @@ public static partial class xcoff_package
     public partial struct LoaderHeader64 {}
     [GoValueClone("Lname")] public partial struct LoaderSymbol32 {}
     public partial struct LoaderSymbol64 {}
-    public partial struct Member {}
+    [GoBoxViews] public partial struct Member {}
     public partial struct MemberHeader {}
     public partial struct Reloc {}
     public partial struct Reloc32 {}
     public partial struct Reloc64 {}
-    public partial struct Section {}
+    [GoBoxViews] public partial struct Section {}
     public partial struct SectionHeader {}
     [GoValueClone("Sname")] public partial struct SectionHeader32 {}
     [GoValueClone("Sname")] public partial struct SectionHeader64 {}

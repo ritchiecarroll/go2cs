@@ -56,7 +56,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAwalJQADBCoAAsSgoKCgqaogqiCgoKogoKCpoKmggAJBqiC7IKCpg==")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AAwalJQADBCoAAsSgoKCgqaogqiCgoKogoKCpoKmggAJBqiCAAgMooKmkA==")]
 // </GoSourcePositionMaps>
 
 namespace go.PointerCoreTypeDynamic;
@@ -116,8 +116,8 @@ partial class marshᴛEncoder {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<@string> Lines(this ref Encoder e) => marsh_package.Lines⁔(ref e);
 }
 partial class marshᴛHolder {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Holder<P, T> Set<P, T>(this Holder<P, T> h, ж<T> Ꮡv) => marsh_package.Set⁔<P, T>(h, Ꮡv);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool IsNil<P, T>(this Holder<P, T> h) => marsh_package.IsNil⁔<P, T>(h);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Holder<P, T> Set<P, T>(this Holder<P, T> h, ж<T> Ꮡv) where P : /* *T */ ICorePointer<P, T> => marsh_package.Set⁔<P, T>(h, Ꮡv);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool IsNil<P, T>(this Holder<P, T> h) where P : /* *T */ ICorePointer<P, T> => marsh_package.IsNil⁔<P, T>(h);
 }
 partial class marshᴛobjectValues {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error MarshalArray<T, P>(this objectValues<T, P> os, ж<Encoder> Ꮡenc) => marsh_package.MarshalArray⁔<T, P>(os, Ꮡenc);

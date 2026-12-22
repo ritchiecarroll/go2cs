@@ -72,7 +72,7 @@ internal static (ж<tn>, ж<tn>) twoNil() { return (default, Ꮡ(new tn(n: 2)));
 
 internal static @string nTwo(any a, any b) { return fmt.Sprintf("%T %v %v %v"u8, a, a == nil, b, b == nil); }
 
-internal static @string sTwo(fmt.Stringer a, fmt.Stringer b) { return a.String() + " "u8 + b.String(); }
+internal static partial @string sTwo(fmt.Stringer a, fmt.Stringer b) { return a.String() + " "u8 + b.String(); }
 
 internal static (U, U) pairU<U>(U u) {
     u = u.ΔCopy();
@@ -96,7 +96,7 @@ internal static @string spreadP<T>(ж<T> p)
     return nTwo(ᴛ15.OrTypedNil(), ᴛ16.OrTypedNil());
 }
 
-internal static void show(any a, fmt.Stringer b) { fmt.Println("deferred spread", nTwo(a, default), b.String()); }
+internal static partial void show(any a, fmt.Stringer b) { fmt.Println("deferred spread", nTwo(a, default), b.String()); }
 
 internal static void deferred() { GoFrame ᒐ = default; try {
     defer(ᴛ1 => show(ᴛ1.Item1.OrTypedNil(), new tnжStringer(ᴛ1.Item2)), twoNil(), ref ᒐ);

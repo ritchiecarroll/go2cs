@@ -74,7 +74,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct counter {}
+    [GoBoxViews] internal partial struct counter {}
     internal partial struct p {}
     internal partial struct tagger {}
     // </TypeAccessibility>

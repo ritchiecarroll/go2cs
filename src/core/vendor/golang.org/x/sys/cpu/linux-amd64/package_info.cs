@@ -112,7 +112,7 @@ public static partial class cpu_package
     public partial struct PPC64ᴛ1 {}
     public partial struct RISCV64ᴛ1 {}
     public partial struct S390Xᴛ1 {}
-    public partial struct X86ᴛ1 {}
+    [GoBoxViews] public partial struct X86ᴛ1 {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

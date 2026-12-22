@@ -208,7 +208,7 @@ internal static error /*err*/ initWorker(this ref worker w, nint level) {
     return default;
 }
 
-internal static nint run(this ж<worker> Ꮡw, slice<byte> b) {
+internal static partial nint run(this ж<worker> Ꮡw, slice<byte> b) {
     ref var w = ref Ꮡw.DerefOrNull();
 
     w.step(Ꮡw);

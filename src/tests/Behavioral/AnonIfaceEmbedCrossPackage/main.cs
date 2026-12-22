@@ -13,9 +13,9 @@ partial struct mine {
 internal static nint Apply(this mine _) { return 5; }
 internal static @string Name(this mine _) { return "mine"; }
 
-internal static nint useOption(lib.Option o) { return o.Apply(); }
+internal static partial nint useOption(lib.Option o) { return o.Apply(); }
 
-internal static @string useOther(lib.Other o) { return o.Name(); }
+internal static partial @string useOther(lib.Other o) { return o.Name(); }
 
 partial struct local {
     internal nint n;
@@ -23,7 +23,7 @@ partial struct local {
 
 internal static nint run(this local l) { return l.n + 1; }
 
-internal static void main() {
+internal static partial void main() {
     fmt.Println(useOption(lib.With(3)));
     fmt.Println(useOther(lib.With(3)));
     fmt.Println(useOption(lib.WithMixed(4)));
@@ -45,7 +45,7 @@ internal partial interface useRun_r /*dyn*/ {
     nint run();
 }
 
-internal static nint useRun(useRun_r r) { return r.run(); }
+internal static partial nint useRun(useRun_r r) { return r.run(); }
 
 partial interface runs {
     nint run();

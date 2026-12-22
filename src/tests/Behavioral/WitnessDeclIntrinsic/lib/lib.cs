@@ -50,7 +50,7 @@ partial struct Lister<T, TΔObject>
     internal slice<T> items;
 }
 
-internal static @string First⁔<T, TΔObject>(/*this*/ ref Lister<T, TΔObject> l)
+internal static partial @string First⁔<T, TΔObject>(/*this*/ ref Lister<T, TΔObject> l)
     where TΔObject : struct, apiꓸObjectΔshape<T>
 { return TΔObject.GetName(l.items[0]).Value; }
 

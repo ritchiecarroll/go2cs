@@ -70,9 +70,9 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct cachelike {}
+    [GoBoxViews] internal partial struct cachelike {}
     internal partial struct counter {}
-    internal partial struct gauge {}
+    [GoBoxViews] internal partial struct gauge {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

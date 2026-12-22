@@ -92,10 +92,10 @@ public static partial class main_package
     internal partial struct holder {}
     internal partial struct inner {}
     internal partial struct node {}
-    internal partial struct outer {}
+    [GoBoxViews] internal partial struct outer {}
     [GoValueClone("First")] internal partial struct pair<T> {}
-    internal partial struct point {}
-    internal partial struct sized {}
+    [GoBoxViews] internal partial struct point {}
+    [GoBoxViews] internal partial struct sized {}
     internal partial struct wire {}
     // </TypeAccessibility>
 

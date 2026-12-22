@@ -107,16 +107,16 @@ public static partial class norm_package
     internal partial struct insertErr {}
     internal partial struct nfcTrie {}
     internal partial struct nfkcTrie {}
-    [GoValueClone("rb")] internal partial struct normReader {}
-    [GoValueClone("rb")] internal partial struct normWriter {}
+    [GoBoxViews] [GoValueClone("rb")] internal partial struct normReader {}
+    [GoBoxViews] [GoValueClone("rb")] internal partial struct normWriter {}
     internal partial struct qcInfo {}
-    [GoValueClone("rune", "@byte")] internal partial struct reorderBuffer {}
+    [GoBoxViews] [GoValueClone("rune", "@byte")] internal partial struct reorderBuffer {}
     internal partial struct sparseBlocks {}
     internal partial struct ssState {}
     internal partial struct streamSafe {}
     internal partial struct valueRange {}
     public partial struct Form {}
-    [GoValueClone("rb", "buf")] public partial struct Iter {}
+    [GoBoxViews] [GoValueClone("rb", "buf")] public partial struct Iter {}
     public partial struct Properties {}
     // </TypeAccessibility>
 

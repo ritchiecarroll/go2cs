@@ -102,8 +102,8 @@ public class PromotedMetadataEmbedTests
 
                 // A method and a package-level FUNCTION sharing one name — legal in Go
                 // (different scopes: net's LookupHost function vs (*Resolver).LookupHost).
-                // The forwarder for the METHOD must be suppressed, or it shadows every bare
-                // call of the FUNCTION inside the test class.
+                // Both must stay callable from the test package: the function bare, the method
+                // through the embedding struct.
                 internal static bool lookupColliding(this ref resolverConfig conf) => true;
 
                 internal static bool lookupColliding(string host) => true;
@@ -154,27 +154,33 @@ public class PromotedMetadataEmbedTests
         yield return MetadataReference.CreateFromFile(Path.Combine(coreDir, "System.Runtime.dll"));
     }
 
-    private static Dictionary<string, string> RunTypeGeneratorOverFriendShape()
+    private static readonly CSharpParseOptions ParseOptions = new(LanguageVersion.Latest);
+
+    // The test compilation over the emitted production assembly, with any extra trees beside TestSource.
+    private static CSharpCompilation FriendTestCompilation(params SyntaxTree[] extra)
     {
-        CSharpParseOptions parseOptions = new(LanguageVersion.Latest);
         CSharpCompilationOptions libraryOptions = new(OutputKind.DynamicallyLinkedLibrary);
 
         CSharpCompilation production = CSharpCompilation.Create(
             "promo-production",
-            [CSharpSyntaxTree.ParseText(ProductionSource, parseOptions)],
+            [CSharpSyntaxTree.ParseText(ProductionSource, ParseOptions)],
             CoreReferences(),
             libraryOptions);
 
         using MemoryStream image = new();
         EmitResult emitted = production.Emit(image);
         Assert.IsTrue(emitted.Success, $"production compilation must emit clean: {string.Join("; ", emitted.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error))}");
-        image.Position = 0;
 
-        CSharpCompilation test = CSharpCompilation.Create(
+        return CSharpCompilation.Create(
             "promo-test",
-            [CSharpSyntaxTree.ParseText(TestSource, parseOptions)],
+            [CSharpSyntaxTree.ParseText(TestSource, ParseOptions), .. extra],
             CoreReferences().Append(MetadataReference.CreateFromImage(image.ToArray())),
             libraryOptions);
+    }
+
+    private static Dictionary<string, string> RunTypeGeneratorOverFriendShape()
+    {
+        CSharpCompilation test = FriendTestCompilation();
 
         GeneratorDriver driver = CSharpGeneratorDriver.Create(new TypeGenerator());
         driver = driver.RunGenerators(test);
@@ -223,12 +229,46 @@ public class PromotedMetadataEmbedTests
         StringAssert.Contains(generated, "target.resolverConfig.init()",
             "a direct-ж (box) primary binds the embed's box, not the deref'd value");
 
-        // The collision control: a promoted method whose name a package-level FUNCTION also
-        // carries must NOT be minted — the forwarder would live in the test class and shadow
-        // the `using static` import for every bare `lookupColliding(host)` call (net's 54
-        // CS1501s on LookupHost/LookupIP/… when lookupCustomResolver embeds *Resolver).
-        Assert.IsFalse(generated.Contains("lookupColliding"),
-            "a forwarder colliding with a package-level function must be suppressed — it shadows the bare function call");
+        // A promoted method whose name a package-level FUNCTION also carries is minted like any other: Go's method set
+        // has it. Its forwarder lives in the struct's holder class, which nothing imports `using static`, so it cannot
+        // shadow the bare function call (TheFunctionAndThePromotedMethodOfOneNameBothBind compiles both).
+        StringAssert.Contains(generated, "lookupColliding(this ref global::go.net_internal_test_package.resolvConfTest target",
+            "a method named like a package-level function must still promote");
+        StringAssert.Contains(generated, "target.resolverConfig.Value.lookupColliding()",
+            "its forwarder descends through the pointer embed's deref'd hop like any ref-receiver method");
+    }
+
+    // net's lookupCustomResolver embeds *Resolver, whose LookupHost is also a package function. The test package
+    // calls the function bare and the method through the embedding struct; both must bind. A forwarder minted into
+    // the package class once shadowed the bare call (54 CS1501 in net); one skipped left the promoted call to bind
+    // the production extension on the wrong receiver (CS1929).
+    [TestMethod]
+    public void TheFunctionAndThePromotedMethodOfOneNameBothBind()
+    {
+        const string Probe =
+            """
+            namespace go
+            {
+                using static go.net_package;
+
+                public static partial class net_internal_test_package
+                {
+                    internal static bool probeBare() => lookupColliding("h");
+                    internal static bool probePromoted(ref resolvConfTest t) => t.lookupColliding();
+                }
+            }
+            """;
+
+        CSharpCompilation test = FriendTestCompilation(CSharpSyntaxTree.ParseText(Probe, ParseOptions, path: "probe.cs"));
+
+        CSharpGeneratorDriver.Create(new TypeGenerator()).RunGeneratorsAndUpdateCompilation(test, out Compilation output, out _);
+
+        Diagnostic[] probeErrors = output.GetDiagnostics()
+            .Where(d => d.Severity == DiagnosticSeverity.Error && d.Location.SourceTree?.FilePath == "probe.cs")
+            .ToArray();
+
+        Assert.AreEqual(0, probeErrors.Length,
+            "the bare function call and the promoted method call must both bind:\n" + string.Join("\n", probeErrors.Select(d => d.ToString())));
     }
 
     [TestMethod]

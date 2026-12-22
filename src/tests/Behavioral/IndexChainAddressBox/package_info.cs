@@ -70,8 +70,8 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct counter {}
-    [GoValueClone("counts", "local", "plain")] internal partial struct hist {}
-    [GoValueClone("h")] internal partial struct wrap {}
+    [GoBoxViews] [GoValueClone("counts", "local", "plain")] internal partial struct hist {}
+    [GoBoxViews] [GoValueClone("h")] internal partial struct wrap {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

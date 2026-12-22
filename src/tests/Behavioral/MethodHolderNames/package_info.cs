@@ -86,13 +86,13 @@ public static partial class main_package
     internal partial struct meter {}
     internal partial struct words {}
     public partial struct Box {}
-    public partial struct Chest {}
+    [GoBoxViews] public partial struct Chest {}
     public partial struct Kind {}
     [GoValueClone("a", "b")] public partial struct Pair<T> {}
-    public partial struct Seal {}
+    [GoBoxViews] public partial struct Seal {}
     public partial struct Shelf {}
     public partial struct SliceBuilder {}
-    public partial struct Tag {}
+    [GoBoxViews] public partial struct Tag {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

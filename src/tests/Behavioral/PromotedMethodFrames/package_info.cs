@@ -69,7 +69,7 @@ public static partial class main_package
     internal partial interface ptrer {}
     internal partial struct inner {}
     internal partial struct mid {}
-    internal partial struct outer {}
+    [GoBoxViews] internal partial struct outer {}
     internal partial struct pouter {}
     // </TypeAccessibility>
 

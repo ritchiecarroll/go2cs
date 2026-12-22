@@ -232,3 +232,7 @@ partial class runtime_package
         return (pa, pb, inPersistentAlloc((uintptr)pa), inPersistentAlloc((uintptr)pb), inPersistentAlloc((uintptr)0x10));
     }
 }
+
+// This file takes field views of globalAllocᴛ1 and the emission does not, so its stamp is this file's
+// (the converter stamps the types its emission views).
+partial class runtime_package { [GoBoxViews] partial struct globalAllocᴛ1 {} }

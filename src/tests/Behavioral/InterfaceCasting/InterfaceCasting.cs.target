@@ -275,7 +275,7 @@ partial struct plumbing {
 
 partial struct sinks /*[]sink*/;
 
-internal static @string runPlumbing() {
+internal static partial @string runPlumbing() {
     var p = new plumbing(name: "n1");
     var batch = new sinks(new sink[]{new basin(tag: "x"), new basin(tag: "y")}.slice());
     slice<sink> all = default;

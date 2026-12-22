@@ -101,22 +101,22 @@ public static partial class regexp_package
 
     // <TypeAccessibility>
     internal partial interface input {}
-    internal partial struct bitState {}
+    [GoBoxViews] internal partial struct bitState {}
     internal partial struct entry {}
     internal partial struct inputBytes {}
     internal partial struct inputReader {}
     internal partial struct inputString {}
-    internal partial struct inputs {}
+    [GoBoxViews] internal partial struct inputs {}
     internal partial struct job {}
     internal partial struct lazyFlag {}
-    internal partial struct machine {}
-    internal partial struct onePassMachine {}
+    [GoBoxViews] internal partial struct machine {}
+    [GoBoxViews] internal partial struct onePassMachine {}
     internal partial struct onePassProg {}
     internal partial struct queue {}
     internal partial struct queueOnePass {}
     internal partial struct thread {}
     public partial struct Regexp {}
-    public partial struct onePassInst {}
+    [GoBoxViews] public partial struct onePassInst {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

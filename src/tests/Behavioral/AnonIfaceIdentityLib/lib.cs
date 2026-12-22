@@ -32,7 +32,7 @@ internal static (@string, error) FindByNumber⁔(/*this*/ Table t, nint n) {
     return (fmt.Sprintf("n%d"u8, n + t.Base), default);
 }
 
-public static @string Use(Options o) {
+public static partial @string Use(Options o) {
     if (o.Resolver == nil) {
         return "nil resolver";
     }

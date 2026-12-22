@@ -26,7 +26,7 @@ partial interface stamper {
     @string Stamp();
 }
 
-internal static void main() {
+internal static partial void main() {
     greeter g = new loudжgreeter(Ꮡ(new loud(n: 1)));
     fmt.Printf("%T\n"u8, g);
 

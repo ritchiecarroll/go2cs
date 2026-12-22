@@ -68,7 +68,7 @@ partial class bcache_package {
 // This means that clients need to be able to cope with cache entries
 // disappearing, but it also means that clients don't need to worry about
 // cache entries keeping the keys from being collected.
-[GoType] public partial struct Cache<K, V> {
+[GoBoxViews] [GoType] public partial struct Cache<K, V> {
     // The runtime atomically stores nil to ptable at the start of each GC.
     internal atomic.Pointer<cacheTable<K, V>> ptable;
 }
@@ -77,7 +77,7 @@ partial class bcache_package {
 partial struct cacheTable<K, V>;
 
 // A cacheEntry is a single entry in the linked list for a given hash table entry.
-[GoType] partial struct cacheEntry<K, V> {
+[GoBoxViews] [GoType] partial struct cacheEntry<K, V> {
     internal ж<K> k;             // immutable once created
     internal atomic.Pointer<V> v; // read and written atomically to allow updates
     internal ж<cacheEntry<K, V>> next; // immutable once linked into table

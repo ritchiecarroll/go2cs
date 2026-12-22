@@ -43,7 +43,7 @@ partial struct message {
     public nint Code;
 }
 
-internal static @string describe(Type t) { return fmt.Sprint(t, "/", t.Protocol()); }
+internal static partial @string describe(Type t) { return fmt.Sprint(t, "/", t.Protocol()); }
 
 internal static void main() {
     fmt.Println("key:", names[new proto_ICMPTypeᴠType(((proto.ICMPType)8))], names[new proto_ICMPTypeᴠType(proto.TypeEchoReply)], names[((local)3)], len(names));

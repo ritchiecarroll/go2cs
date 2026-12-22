@@ -1040,6 +1040,7 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 		}
 
 		lines.UnionWith(packageEmittedTypeAccess.Keys())
+		lines = stampBoxViews(lines)
 
 		// Sort lines on the DECLARATION, ignoring any movable-attribute prefix, so an entry that
 		// carries attributes keeps the place it would have had without them (typeAccessibilityKey).

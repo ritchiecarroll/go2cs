@@ -10,7 +10,7 @@ public static @string String(this Counter c) {
     return fmt.Sprint((nint)c);
 }
 
-internal static void main() {
+internal static partial void main() {
     Counter c = 5;
     var recvʗ1 = c;
     var f = () => recvʗ1.String();

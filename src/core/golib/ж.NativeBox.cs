@@ -98,8 +98,12 @@ namespace go;
     /// type-safety hole the native-array-view floor refuses one container over.
     /// </para>
     /// </remarks>
+    // A number past the token's base is token ARITHMETIC (a field's Go offset into the view: FieldRefBox.NativeFieldAt), and
+    // answers that refusal's text rather than claiming offset 0.
     private PanicException OrderTokenRefusal() =>
-        RuntimeErrorPanic.UnsafePointerOrderTokenDereferenced(typeof(T), m_nativeAddr);
+        ((ulong)m_nativeAddr & 0xFFFFFFFFu) != 0
+            ? RuntimeErrorPanic.UnsafePointerArithmeticWithoutAddress()
+            : RuntimeErrorPanic.UnsafePointerOrderTokenDereferenced(typeof(T), m_nativeAddr);
 
     // The address every dereference below reads or writes, refused first where no memory answers:
     // arm 2a's named refusal for a flagged order token, then the minted class as a whole
@@ -123,6 +127,12 @@ namespace go;
     // pointer slot) read only the word, so they take DereferenceableAddress directly. Decided once per T.
     private unsafe void* ValueAddress()
     {
+        // An order token first: no memory answers it, which is the reason a read fails before any layout is (COORD 005734Z
+        // NIT 3a). The layout refusal below came first, and a field read (FieldRef) took the token first only for a field
+        // that holds no reference, so one struct view answered two texts by which field was read first.
+        if (m_aliasesAnOrderToken)
+            throw OrderTokenRefusal();
+
         if (s_layoutMismatch is { } reason)
             throw RuntimeErrorPanic.NativeStructLayoutMismatch(typeof(T), reason);
 
@@ -271,6 +281,17 @@ namespace go;
     /// </remarks>
     internal unsafe ref TF FieldRef<TF>(FieldRefFunc<T, TF> fieldRefFunc)
     {
+        // No field of an order token is in memory either. It is the named object's own field at the same Go offset, where
+        // one of this type sits there (FieldRefBox.NativeFieldAt): the view's scalar beside a reference reads and writes
+        // the source's. Any other field answers the whole-value read's text, whichever field is read first (ValueAddress).
+        if (m_aliasesAnOrderToken)
+        {
+            if (FieldRefBox<TF>.NativeFieldAt(this, fieldRefFunc) is { } field and not NativeBox<TF> { AliasesAnOrderToken: true })
+                return ref field.Value;
+
+            throw OrderTokenRefusal();
+        }
+
         nint offset = FieldRefBox<TF>.GoFieldOffsetOf(this, fieldRefFunc);
 
         if (offset < 0)

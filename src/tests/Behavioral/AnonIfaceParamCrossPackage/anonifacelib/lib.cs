@@ -11,7 +11,7 @@ public partial interface Fail_n /*dyn*/ {
     @string KindString();
 }
 
-public static @string Fail(Fail_n n, params ꓸꓸꓸany messageʗp) {
+public static partial @string Fail(Fail_n n, params ꓸꓸꓸany messageʗp) {
     var message = messageʗp;
 
     return "fail:"u8 + n.KindString() + fmt.Sprint(message.ꓸꓸꓸ);
@@ -22,7 +22,7 @@ public partial interface Describe_d /*dyn*/ {
     Kind Kind();
 }
 
-public static @string Describe(Describe_d d) {
+public static partial @string Describe(Describe_d d) {
     return fmt.Sprintf("%s/%d"u8, d.Name(), d.Kind());
 }
 

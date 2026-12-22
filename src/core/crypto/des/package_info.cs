@@ -85,7 +85,7 @@ public static partial class des_package
 
     // <TypeAccessibility>
     [GoValueClone("subkeys")] internal partial struct desCipher {}
-    [GoValueClone("cipher1", "cipher2", "cipher3")] internal partial struct tripleDESCipher {}
+    [GoBoxViews] [GoValueClone("cipher1", "cipher2", "cipher3")] internal partial struct tripleDESCipher {}
     public partial struct KeySizeError {}
     // </TypeAccessibility>
 

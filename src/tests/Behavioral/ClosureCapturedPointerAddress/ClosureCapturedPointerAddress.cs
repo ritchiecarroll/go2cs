@@ -9,7 +9,7 @@ partial struct node {
     internal ж<node> next;
 }
 
-internal static void run(Action f) {
+internal static partial void run(Action f) {
     f();
 }
 

@@ -79,23 +79,23 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct app {}
+    [GoBoxViews] internal partial struct app {}
     internal partial struct counter {}
-    internal partial struct getter {}
+    [GoBoxViews] internal partial struct getter {}
     [GoValueClone("t")] internal partial struct gmid<T> {}
     internal partial struct gmidE {}
     [GoValueClone("b")] internal partial struct gouter<T> {}
-    internal partial struct gtop {}
-    internal partial struct holder {}
+    [GoBoxViews] internal partial struct gtop {}
+    [GoBoxViews] internal partial struct holder {}
     internal partial struct inner {}
-    internal partial struct lockedMap {}
+    [GoBoxViews] internal partial struct lockedMap {}
     internal partial struct outer {}
-    internal partial struct pbox {}
+    [GoBoxViews] internal partial struct pbox {}
     internal partial struct pe {}
     internal partial struct pembed {}
     internal partial struct pembedPtr {}
-    [GoValueClone("slots")] internal partial struct server {}
-    internal partial struct stats {}
+    [GoBoxViews] [GoValueClone("slots")] internal partial struct server {}
+    [GoBoxViews] internal partial struct stats {}
     internal partial struct tally {}
     internal partial struct wrap {}
     // </TypeAccessibility>

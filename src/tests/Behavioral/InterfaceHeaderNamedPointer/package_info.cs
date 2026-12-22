@@ -71,9 +71,9 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct eface {}
-    public partial class P {}
-    public partial class PA {}
-    public partial class Q {}
+    public partial struct P {}
+    public partial struct PA {}
+    public partial struct Q {}
     public partial struct pair {}
     // </TypeAccessibility>
 

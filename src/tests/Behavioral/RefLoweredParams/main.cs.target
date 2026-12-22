@@ -76,7 +76,7 @@ internal static partial uint64 goWrites() {
     return x;
 }
 
-internal static void main() {
+internal static partial void main() {
     uint64 total = default;
     addTo(ref total, 5);
     addTo(ref total, 7);

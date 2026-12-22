@@ -66,9 +66,9 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct words {}
-    public partial class BP {}
-    public partial class BPA {}
     public partial struct A8 {}
+    public partial struct BP {}
+    public partial struct BPA {}
     public partial struct P {}
     // </TypeAccessibility>
 

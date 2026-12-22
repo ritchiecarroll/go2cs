@@ -84,7 +84,7 @@ internal static slice<nint> vs(Nodes list) {
     return @out;
 }
 
-internal static void main() {
+internal static partial void main() {
     ref var d = ref heap(new DB(), out var Ꮡd);
     var p = Ꮡd.of(DB.ᏑList);
     p.ValueSlot = append(p.ValueSlot, new A(Tag: 1));

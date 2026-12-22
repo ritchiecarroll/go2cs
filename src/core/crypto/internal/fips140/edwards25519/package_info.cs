@@ -95,10 +95,10 @@ public static partial class edwards25519_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct affineCached {}
+    [GoBoxViews] internal partial struct affineCached {}
     [GoValueClone("points")] internal partial struct affineLookupTable {}
-    [GoValueClone("table")] internal partial struct basepointNafTablePrecompᴛ1 {}
-    [GoValueClone("table")] internal partial struct basepointTablePrecompᴛ1 {}
+    [GoBoxViews] [GoValueClone("table")] internal partial struct basepointNafTablePrecompᴛ1 {}
+    [GoBoxViews] [GoValueClone("table")] internal partial struct basepointTablePrecompᴛ1 {}
     internal partial struct fiatScalarInt1 {}
     internal partial struct fiatScalarMontgomeryDomainFieldElement {}
     internal partial struct fiatScalarNonMontgomeryDomainFieldElement {}
@@ -106,11 +106,11 @@ public static partial class edwards25519_package
     internal partial struct incomparable {}
     [GoValueClone("points")] internal partial struct nafLookupTable5 {}
     [GoValueClone("points")] internal partial struct nafLookupTable8 {}
-    internal partial struct projCached {}
+    [GoBoxViews] internal partial struct projCached {}
     [GoValueClone("points")] internal partial struct projLookupTable {}
-    internal partial struct projP1xP1 {}
-    internal partial struct projP2 {}
-    public partial struct Point {}
+    [GoBoxViews] internal partial struct projP1xP1 {}
+    [GoBoxViews] internal partial struct projP2 {}
+    [GoBoxViews] public partial struct Point {}
     [GoValueClone("s")] public partial struct Scalar {}
     // </TypeAccessibility>
 

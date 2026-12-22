@@ -1,0 +1,14 @@
+foreign zero: panic: runtime error: the length of [?]lib.Item is not known (the length of [?]lib.Item is not carried for an unnamed array type argument)
+local zero: panic: runtime error: the length of [?]main.local is not known (the length of [?]main.local is not carried for an unnamed array type argument)
+int zero: panic: runtime error: the length of [?]int is not known (the length of [?]int is not carried for an unnamed array type argument)
+field set: panic: runtime error: the length of [?]lib.Item is not known (the length of [?]lib.Item is not carried for an unnamed array type argument)
+var zero: panic: runtime error: the length of [?]uint8 is not known (the length of [?]uint8 is not carried for an unnamed array type argument)
+pointer elem: panic: runtime error: the length of [?]lib.Item is not known (the length of [?]lib.Item is not carried for an unnamed array type argument)
+inside a struct: panic: runtime error: the length of [?]int is not known (the length of [?]int is not carried for an unnamed array type argument)
+array of the parameter: array 2
+array of the parameter, element: panic: runtime error: the length of [?]int is not known (the length of [?]int is not carried for an unnamed array type argument)
+kind only: array
+declared [0]: array 0
+declared [3]: array 3
+slice argument: []int
+value length: 3

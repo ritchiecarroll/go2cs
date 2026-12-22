@@ -118,9 +118,11 @@ public class ImplicitConvGenerator : ISourceGenerator
             // int16` in github.com/mattn/go-colorable) is declared `partial struct @short`, so the
             // operator's host, return, and `new` must use `@short` too — the raw symbol name `short`
             // yields `partial struct short`, which parses the operator into the enclosing static class
-            // (CS0715/CS0057). EscapeCsKeyword is a no-op for every non-keyword (and generic) name.
-            string sourceTypeName = EscapeCsKeyword(sourceType.GetFullTypeName());
-            string targetTypeName = EscapeCsKeyword(targetType.GetFullTypeName());
+            // (CS0715/CS0057). The host is a DECLARATION, so a CONTEXTUAL keyword C# refuses as a type
+            // name takes the escape too (`type scoped int16` hosts `partial struct @scoped`, not the
+            // CS9062 `partial struct scoped`). EscapeCsRefusedTypeName is a no-op for every other name.
+            string sourceTypeName = EscapeCsRefusedTypeName(sourceType.GetFullTypeName());
+            string targetTypeName = EscapeCsRefusedTypeName(targetType.GetFullTypeName());
 
             bool indirect = bool.Parse(arguments.FirstOrDefault(arg => arg.name.Equals("Indirect")).value?.Trim() ?? "false");
             string? valueType = arguments.FirstOrDefault(arg => arg.name.Equals("ValueType")).value?.Trim();
@@ -224,7 +226,7 @@ public class ImplicitConvGenerator : ISourceGenerator
             {
                 valueType = valueType![1..^1];
                 structMembers = [];
-                targetTypeName = EscapeCsKeyword(targetType.GetFullTypeName(true));
+                targetTypeName = EscapeCsRefusedTypeName(targetType.GetFullTypeName(true));
             }
 
             // Cross-package numeric conversion whose operator constructs a FOREIGN named-numeric type
@@ -290,7 +292,7 @@ public class ImplicitConvGenerator : ISourceGenerator
 
                         if (sourceIsForeign && targetIsLocal)
                         {
-                            hostTypeNameOverride = targetType.Name;
+                            hostTypeNameOverride = EscapeCsRefusedTypeName(targetType.Name);
                             rhTypeNameOverride = targetType.ToDisplayString(s_qualifiedFormat);
                         }
                     }
@@ -314,7 +316,7 @@ public class ImplicitConvGenerator : ISourceGenerator
                 !EffectiveScopeIsPublic(targetType, GetSimpleName(targetType.Name, dropCollisionPrefix: true)) &&
                 SymbolEqualityComparer.Default.Equals(targetType.ContainingAssembly, context.Compilation.Assembly))
             {
-                hostTypeNameOverride = targetType.Name;
+                hostTypeNameOverride = EscapeCsRefusedTypeName(targetType.Name);
             }
 
             // A mixed-accessibility pair whose LESS accessible side lives in ANOTHER assembly has no
@@ -417,14 +419,16 @@ public class ImplicitConvGenerator : ISourceGenerator
             // class is named through its class, since its bare name resolves only inside its own.
             if (genericHost is null)
             {
-                bool hostIsTarget = hostTypeNameOverride is not null && (hostTypeNameOverride == targetType.Name || hostTypeNameOverride == targetTypeName);
+                // The host name is escaped where a contextual keyword names the type (`@required`), so it is compared escaped too.
+                bool hostIsTarget = hostTypeNameOverride is not null &&
+                    (hostTypeNameOverride == targetType.Name || hostTypeNameOverride == EscapeCsRefusedTypeName(targetType.Name) || hostTypeNameOverride == targetTypeName);
                 ITypeSymbol hostType = hostIsTarget ? targetType : sourceType;
                 INamedTypeSymbol? hostHolder = hostType.ContainingType;
 
                 if (IsCgoPseudoPackageClass(hostHolder))
                 {
                     packageName = hostHolder!.Name[..^PackageSuffix.Length];
-                    hostTypeNameOverride = EscapeCsKeyword(hostType.GetFullTypeName());
+                    hostTypeNameOverride = EscapeCsRefusedTypeName(hostType.GetFullTypeName());
                 }
 
                 // A name an earlier arm already qualified (a foreign target's display string) is left as it is.
@@ -479,12 +483,12 @@ public class ImplicitConvGenerator : ISourceGenerator
     // is declared here (the package class's own nested type), else qualified; the type arguments always qualified.
     private static string GenericStructName(INamedTypeSymbol type, IAssemblySymbol thisAssembly) =>
         SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, thisAssembly) ?
-            $"{EscapeCsKeyword(type.Name)}<{string.Join(", ", type.TypeArguments.Select(argument => argument.ToDisplayString(s_qualifiedFormat)))}>" :
+            $"{EscapeCsRefusedTypeName(type.Name)}<{string.Join(", ", type.TypeArguments.Select(argument => argument.ToDisplayString(s_qualifiedFormat)))}>" :
             type.ToDisplayString(s_qualifiedFormat);
 
     // The OPEN spelling of a generic struct declared here: its name over its own type parameters, `C<V>`.
     private static string OpenStructName(INamedTypeSymbol type) =>
-        $"{EscapeCsKeyword(type.Name)}<{string.Join(", ", type.OriginalDefinition.TypeParameters.Select(parameter => parameter.Name))}>";
+        $"{EscapeCsRefusedTypeName(type.Name)}<{string.Join(", ", type.OriginalDefinition.TypeParameters.Select(parameter => parameter.Name))}>";
 
     // The form of a conversion with a GENERIC struct operand: the source and target spellings and the type that
     // hosts the operator, or null when C# has no operator for the pair (the conversion site then fails to
@@ -512,7 +516,7 @@ public class ImplicitConvGenerator : ISourceGenerator
             if (!IsLocal(host) || IsPublic(host) && !IsPublic(generic))
                 return null;
 
-            string hostName = EscapeCsKeyword(host.GetFullTypeName());
+            string hostName = EscapeCsRefusedTypeName(host.GetFullTypeName());
             string genericName = GenericStructName(generic, thisAssembly);
 
             return sourceGeneric ? (genericName, hostName, hostName) : (hostName, genericName, hostName);

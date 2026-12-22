@@ -73,11 +73,11 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct box {}
-    internal partial struct end {}
+    [GoBoxViews] internal partial struct end {}
     internal partial struct name {}
     internal partial struct named {}
     internal partial struct resolver {}
-    internal partial struct start {}
+    [GoBoxViews] internal partial struct start {}
     public partial struct NS {}
     // </TypeAccessibility>
 

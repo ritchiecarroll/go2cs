@@ -98,11 +98,11 @@ public static partial class gcm_package
     // <TypeAccessibility>
     internal partial struct gcmFieldElement {}
     internal partial struct gcmPlatformData {}
-    [GoValueClone("b", "k1", "k2")] public partial struct CMAC {}
-    [GoValueClone("mac")] public partial struct CounterKDF {}
-    [GoValueClone("cipher")] public partial struct GCM {}
-    [GoValueClone("g")] public partial struct GCMWithCounterNonce {}
-    [GoValueClone("g")] public partial struct GCMWithXORCounterNonce {}
+    [GoBoxViews] [GoValueClone("b", "k1", "k2")] public partial struct CMAC {}
+    [GoBoxViews] [GoValueClone("mac")] public partial struct CounterKDF {}
+    [GoBoxViews] [GoValueClone("cipher")] public partial struct GCM {}
+    [GoBoxViews] [GoValueClone("g")] public partial struct GCMWithCounterNonce {}
+    [GoBoxViews] [GoValueClone("g")] public partial struct GCMWithXORCounterNonce {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

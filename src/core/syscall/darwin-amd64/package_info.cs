@@ -269,7 +269,7 @@ public static partial class syscall_package
     internal partial struct _Gid_t {}
     internal partial struct anyMessage {}
     [GoValueClone("name")] internal partial struct ivalue {}
-    internal partial struct mmapper {}
+    [GoBoxViews] internal partial struct mmapper {}
     [GoLocalName("linkLayerAddr")] internal partial struct parseLinkLayerAddr_linkLayerAddr {}
     public partial interface Conn {}
     public partial interface RawConn {}
@@ -313,8 +313,8 @@ public static partial class syscall_package
     [GoValueClone("Data")] public partial struct RawSockaddr {}
     [GoValueClone("Addr", "Pad")] public partial struct RawSockaddrAny {}
     [GoValueClone("Data")] public partial struct RawSockaddrDatalink {}
-    [GoValueClone("Addr", "Zero")] public partial struct RawSockaddrInet4 {}
-    [GoValueClone("Addr")] public partial struct RawSockaddrInet6 {}
+    [GoBoxViews] [GoValueClone("Addr", "Zero")] public partial struct RawSockaddrInet4 {}
+    [GoBoxViews] [GoValueClone("Addr")] public partial struct RawSockaddrInet6 {}
     [GoValueClone("Path")] public partial struct RawSockaddrUnix {}
     public partial struct Rlimit {}
     [GoValueClone("Header")] public partial struct RouteMessage {}
@@ -322,10 +322,10 @@ public static partial class syscall_package
     [GoValueClone("Pad_cgo_0", "Rmx")] public partial struct RtMsghdr {}
     [GoValueClone("Utime", "Stime")] public partial struct Rusage {}
     public partial struct Signal {}
-    [GoValueClone("Data", "raw")] public partial struct SockaddrDatalink {}
+    [GoBoxViews] [GoValueClone("Data", "raw")] public partial struct SockaddrDatalink {}
     [GoValueClone("Addr", "raw")] public partial struct SockaddrInet4 {}
     [GoValueClone("Addr", "raw")] public partial struct SockaddrInet6 {}
-    [GoValueClone("raw")] public partial struct SockaddrUnix {}
+    [GoBoxViews] [GoValueClone("raw")] public partial struct SockaddrUnix {}
     public partial struct SocketControlMessage {}
     [GoValueClone("Pad_cgo_0", "Qspare")] public partial struct Stat_t {}
     [GoValueClone("Fsid", "Fstypename", "Mntonname", "Mntfromname", "Reserved")] public partial struct Statfs_t {}

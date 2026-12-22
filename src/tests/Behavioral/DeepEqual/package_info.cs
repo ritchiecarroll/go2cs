@@ -72,7 +72,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct charData {}
-    internal partial struct guarded {}
+    [GoBoxViews] internal partial struct guarded {}
     internal partial struct hooks {}
     internal partial struct myByte {}
     internal partial struct myBytes {}

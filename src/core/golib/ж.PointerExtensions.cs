@@ -9,6 +9,7 @@
 
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -272,9 +273,19 @@ namespace go;
         if (box is null || box.IsNilPointer)
             return ж<TDst>.NilBox;
 
-        // A native-backed box IS its address; reinterpreting it keeps aliasing that address.
+        // A native-backed box IS its address; reinterpreting it keeps aliasing that address. Except where the "address" is a
+        // managed ORDER TOKEN: the box is a view minted over a reference-bearing pointee that has no address (the
+        // unpinnable class at the end of this method), and no memory answers to the number. Reinterpreting it again is
+        // the number conversion of that token, which resolves it to the box it names -- `(**int)(unsafe.Pointer(w))` with
+        // `w := (*uintptr)(unsafe.Pointer(&p))` is `&p` again, as in Go -- where a native box over the token read a nil
+        // reference (COORD 165611Z, the reviewer's RD9 word view).
         if (box.IsNative)
+        {
+            if (ManagedPointerTokens.IsTaggedToken(box.NativeAddress))
+                return ж<TDst>.FromNumber(new uintptr(box.NativeAddress), NativeDerivation.Kept(box));
+
             return new NativeBox<TDst>(box.NativeAddress, retainedSource: NativeDerivation.Kept(box));
+        }
 
         // A FUNC read back out of a machine word -- `*(*func())(unsafe.Pointer(&lparam))`, the inbound
         // half of Go's closure-through-an-lParam idiom (runtime's `callback`). The word was minted by
@@ -1026,6 +1037,10 @@ internal interface IReinterpretSource
 
     /// <summary>The pointee's storage as bytes, recomputed from the live box on each access (GC-safe, as ValueSlot is).</summary>
     ref byte RawSlot { get; }
+
+    /// <summary>The real managed element array behind the box and the pointee's index in it, as the box's own
+    /// TryGetElementStorage answers it; false for every box that is not an element of one (ReinterpretWindow).</summary>
+    bool TryGetElementArray([NotNullWhen(true)] out Array? backing, out nint index);
 }
 
 public abstract partial class ж<T> : IReinterpretSource
@@ -1037,6 +1052,13 @@ public abstract partial class ж<T> : IReinterpretSource
     bool IReinterpretSource.PointeeContainsReferences => RuntimeHelpers.IsReferenceOrContainsReferences<T>();
 
     ref byte IReinterpretSource.RawSlot => ref Unsafe.As<T, byte>(ref ValueSlot);
+
+    bool IReinterpretSource.TryGetElementArray([NotNullWhen(true)] out Array? backing, out nint index)
+    {
+        bool found = TryGetElementStorage(out T[]? typed, out index);
+        backing = typed;
+        return found;
+    }
 
     // The accessor of a reinterpret view over a chain's ROOT (PointerExtensions.Reinterpret): the root's own storage read as T,
     // through IReinterpretSource, so it needs no type argument for the root's pointee. Static, so two such views of one root
@@ -1053,16 +1075,20 @@ internal static class ReinterpretAliasing
     private static readonly ConcurrentDictionary<(Type Root, Type Dst), bool> s_rootAliases = new();
 
     internal static bool Holds(Type src, int srcSize, bool srcRefs, Type dst, int dstSize, bool dstRefs) =>
-        dst.IsValueType &&
-        (src.IsValueType ? dstSize <= srcSize && ((!srcRefs && !dstRefs) || LayoutCompatible(src, dst)) : WrapsReference(dst, src));
+        dst.IsValueType
+            ? src.IsValueType ? dstSize <= srcSize && ((!srcRefs && !dstRefs) || LayoutCompatible(src, dst)) : WrapsReference(dst, src)
+            : src.IsValueType && WrapsReference(src, dst);
 
     // A REFERENCE-typed pointee read as a single-field struct over that same reference type: `(*Pointer)(&up)` with
-    // `type Pointer unsafe.Pointer`, unsafe.Pointer being a class here (NamedUnsafePointerReverseAndNil). The struct's whole
-    // layout is the one object reference the source slot holds, so the view aliases the slot exactly as Go's does, and the
-    // collector sees the same reference through both. Any other pair with a reference-typed side is not a layout this
-    // model can alias, and keeps the routes after the alias arm, where the address route refuses it by name.
-    private static bool WrapsReference(Type dst, Type src) =>
-        UnwrapSingleField(dst) == src;
+    // `type Pointer unsafe.Pointer`, unsafe.Pointer being a class here (NamedUnsafePointerReverseAndNil), and `(*PT)(&ip)`
+    // with `type PT *int`, PT being a struct over ж<nint>. The struct's whole layout is the one object reference the source
+    // slot holds, so the view aliases the slot exactly as Go's does, and the collector sees the same reference through
+    // both. The MIRROR holds for the same reason: the single-field struct read as the reference it wraps, `(**int)(&pt)`,
+    // and a one-field struct of one, `(**int)(&holder{p PT})`. DefinedPointerStorageReinterpret's holder and reflect NewAt
+    // arms are its pin: each reds when the mirror arm answers false. Any other pair with a reference-typed side is not a layout this model can alias,
+    // and keeps the routes after the alias arm, where the address route refuses it by name.
+    private static bool WrapsReference(Type wrapper, Type reference) =>
+        UnwrapSingleField(wrapper) == reference;
 
     internal static bool HoldsForRoot(IReinterpretSource root, Type dst, int dstSize, bool dstRefs) =>
         s_rootAliases.GetOrAdd((root.PointeeType, dst),
@@ -1091,10 +1117,18 @@ internal static class ReinterpretAliasing
 
     // Layout compatibility, limited to the correspondences the converter actually generates —
     // it is never a general claim about two arbitrary C# structs.
-    private static bool LayoutCompatible(Type src, Type dst)
+    private static bool LayoutCompatible(Type src, Type dst, HashSet<(Type, Type)>? comparedElements = null, bool sameLength = false)
     {
         if (src == dst)
             return true;
+
+        // Two Go fixed arrays, [n]A read as [m]B: the types do not say whether n is m, so only a field pair whose
+        // declared lengths agree (SameArrayLength) brings them here as compatible.
+        if (IsFixedArray(src) && IsFixedArray(dst) && !sameLength)
+            return false;
+
+        if (src.IsSZArray && dst.IsSZArray)
+            return ElementsCompatible(src.GetElementType()!, dst.GetElementType()!, comparedElements ?? []);
 
         // Go's struct-embedding idiom and the generated named-type wrappers: one side is a
         // (possibly nested) single-field wrapper over the other, so the wrapped field starts at
@@ -1103,19 +1137,116 @@ internal static class ReinterpretAliasing
             return true;
 
         // Otherwise require the same fields in the same order, all the way down — two spellings
-        // of one shape (the `(*view)(unsafe.Pointer(h))` struct-pun).
+        // of one shape (the `(*view)(unsafe.Pointer(h))` struct-pun) — each pair at the same CLR
+        // offset. The CLR lays out a reference-bearing struct automatically (object references,
+        // then scalars, then struct-typed fields), so a single-field struct over a reference — a
+        // defined pointer type, `type UP unsafe.Pointer`, an embedded `inner{p *int}` — is placed
+        // after a scalar beside it while the bare reference it wraps is placed before it, and the
+        // two declaration orders agree where the storage does not. Go's layout follows the
+        // declaration, so such a pair cannot alias here: it keeps the routes after the alias arm,
+        // where the dereference refuses by name (ReinterpretClrFieldOrderTests).
         Type[] srcFields = FieldTypes(src), dstFields = FieldTypes(dst);
 
-        if (srcFields.Length != dstFields.Length)
+        // No fields on either side (a class, a primitive, an empty struct) is no shape to compare, and the offsets
+        // below are measured only over a value type's own fields.
+        if (srcFields.Length != dstFields.Length || srcFields.Length == 0)
             return false;
+
+        nint[] srcOffsets = ClrOffsets(src), dstOffsets = ClrOffsets(dst);
 
         for (int i = 0; i < srcFields.Length; i++)
         {
-            if (srcFields[i] != dstFields[i] && !LayoutCompatible(srcFields[i], dstFields[i]))
+            if (srcOffsets[i] != dstOffsets[i])
+                return false;
+
+            bool? lengths = GoReflect.KindOf(srcFields[i]) == GoReflect.Array && GoReflect.KindOf(dstFields[i]) == GoReflect.Array
+                ? SameArrayLength(src, dst, i)
+                : null;
+
+            // Asked of two fields of ONE array type as well: a [3]byte and a [4]byte field are both an array<byte>.
+            if (lengths == false)
+                return false;
+
+            if (srcFields[i] != dstFields[i] && !LayoutCompatible(srcFields[i], dstFields[i], comparedElements, sameLength || lengths == true))
                 return false;
         }
 
-        return srcFields.Length > 0;
+        return true;
+    }
+
+    private static bool IsFixedArray(Type type) => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(array<>);
+
+    // Whether the i-th fields (FieldTypes' order) of two structs, both Go arrays, have one length at every level, or null
+    // where a declaration does not say. A defined array type (`type Key [3]byte`) is a wrapper that declares its own.
+    private static bool? SameArrayLength(Type src, Type dst, int i)
+    {
+        nint[]? srcDims = dims(src), dstDims = dims(dst);
+
+        return srcDims is null || dstDims is null ? null : srcDims.AsSpan().SequenceEqual(dstDims);
+
+        [UnconditionalSuppressMessage("Trimming", "IL2070",
+            Justification = "Reinterpreted Go struct surrogates are referenced by the converted code that reinterprets them.")]
+        nint[]? dims(Type owner) =>
+            GoReflect.KindOf(owner) == GoReflect.Array
+                ? GoReflect.DeclaredArrayDims(owner)
+                : GoReflect.FieldArrayDims(owner, owner.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)[i]);
+    }
+
+    // Two backing arrays, A[] read as B[]: Go's `*(*[]B)(unsafe.Pointer(&as))`, with A and B two structs of the same fields
+    // (Kubernetes' conversion-gen), or a defined type and its underlying type ([]Str, []string). Go's two slices share one
+    // array, so they share it here. That is sound for VALUE-TYPE elements of one size and one layout: the CLR checks an
+    // array's element type only where the element is a reference, and the collector reads the array's own type, whose
+    // references sit at the same offsets. An element that IS a reference ([]*A as []*B) would be an object of the wrong
+    // type to every reader, so that pair keeps the routes after the alias arm and refuses by name.
+    //
+    // A type that holds a slice of itself (`type A struct{ Kids []A }`) meets its own pair again on the way down. Every
+    // step of the comparison is a conjunction, so a pair already being compared adds nothing and answers true: any
+    // difference there is still found where the pair was first met.
+    private static bool ElementsCompatible(Type src, Type dst, HashSet<(Type, Type)> compared)
+    {
+        if (src == dst || !compared.Add((src, dst)))
+            return true;
+
+        if (!src.IsValueType || !dst.IsValueType || RuntimeHelpers.SizeOf(src.TypeHandle) != RuntimeHelpers.SizeOf(dst.TypeHandle))
+            return false;
+
+        return !NativeStructMarshal.ContainsReferences(src) && !NativeStructMarshal.ContainsReferences(dst) ||
+               LayoutCompatible(src, dst, compared);
+    }
+
+    private static readonly ConcurrentDictionary<Type, nint[]> s_clrOffsets = new();
+
+    // Each instance field's managed CLR offset, in FieldTypes' order: the address TypedReference gives the field, less the
+    // boxed zero's first byte, read while the box is fixed so neither can move between the two reads (GoImage.measure).
+    private static nint[] ClrOffsets(Type type) => s_clrOffsets.GetOrAdd(type, static key => MeasureClrOffsets(key));
+
+    [UnconditionalSuppressMessage("Trimming", "IL2070",
+        Justification = "Reinterpreted Go struct surrogates are referenced by the converted code that reinterprets them.")]
+    [UnconditionalSuppressMessage("Trimming", "IL2067",
+        Justification = "A value type's zero needs no constructor: GetUninitializedObject runs none.")]
+    private static unsafe nint[] MeasureClrOffsets(Type type)
+    {
+        FieldInfo[] fields = type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        nint[] offsets = new nint[fields.Length];
+        object zero = RuntimeHelpers.GetUninitializedObject(type);
+
+        fixed (byte* data = &Unsafe.As<RawBox>(zero).Data)
+        {
+            for (int i = 0; i < fields.Length; i++)
+            {
+                TypedReference reference = TypedReference.MakeTypedReference(zero, [fields[i]]);
+                offsets[i] = *(nint*)&reference - (nint)data;
+            }
+        }
+
+        return offsets;
+    }
+
+    // The first byte of a boxed value type's data (CoreLib's RuntimeHelpers.GetRawData): a box is its type pointer followed
+    // by the value.
+    private sealed class RawBox
+    {
+        public byte Data;
     }
 
     private static Type UnwrapSingleField(Type type)

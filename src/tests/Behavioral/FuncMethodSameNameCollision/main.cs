@@ -18,7 +18,7 @@ public static bool Deep(ж<Node> Ꮡn) {
     return n.Depth > 5;
 }
 
-internal static void main() {
+internal static partial void main() {
     var n = Ꮡ(new Node(Depth: 3));
     fmt.Println("local", n.Deep(), Deep(n));
 

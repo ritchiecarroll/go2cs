@@ -75,11 +75,11 @@ public static partial class cache_package
     public partial interface Handler<T, TΔObject> {}
     public partial interface Object {}
     public partial interface Setter<T> {}
-    [GoValueClone("OptionalObj")] public partial struct DeletedObject<T, TΔObject> {}
-    public partial struct FilteringHandler<T, TΔObject> {}
-    public partial struct HandlerFuncs<T, TΔObject> {}
+    [GoTypeArgs("T")] [GoValueClone("OptionalObj")] public partial struct DeletedObject<T, TΔObject> {}
+    [GoTypeArgs("T")] public partial struct FilteringHandler<T, TΔObject> {}
+    [GoTypeArgs("T")] public partial struct HandlerFuncs<T, TΔObject> {}
     public partial struct Named {}
-    public partial struct Wrapped<T, TΔObject> {}
+    [GoTypeArgs("T")] public partial struct Wrapped<T, TΔObject> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

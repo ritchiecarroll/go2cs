@@ -214,7 +214,7 @@ internal static void nestedCall(ж<testing.T> t, Action fʗp) { GoFrame ᒐ = de
     var c = syscall.NewCallback(callback);
     var d = GetDLL(t, kernel32Dllˢ);
     var dʗ1 = d;
-    defer(() => dʗ1.Value.ΔDLL.Value.Release(), ref ᒐ);
+    defer(ᴛ0 => ᴛ0.Release(), dʗ1.Value.ΔDLL, ref ᒐ);
     uintptr LOCALE_NAME_USER_DEFAULT = 0;
     d.Proc(enumTimeFormatsExˢ).Call(c, LOCALE_NAME_USER_DEFAULT, 0, (uintptr)(~Ꮡ(@unsafe.Pointer.OfFunc(f))));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }

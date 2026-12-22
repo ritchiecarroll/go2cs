@@ -40,7 +40,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement<go.go.gilib_package.Counter<nint>, go.go.gilib_package.TypedLimiter<nint>>(Pointer = true)]
+[assembly: GoImplement(typeof(go.go.gilib_package.Counter<>), typeof(go.go.gilib_package.TypedLimiter<>), Pointer = true)]
 [assembly: GoImplement<table, Lookup<@string, nint>>]
 // </InterfaceImplementations>
 

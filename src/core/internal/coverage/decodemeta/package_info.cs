@@ -92,8 +92,8 @@ public static partial class decodemeta_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoValueClone("hdr")] public partial struct CoverageMetaDataDecoder {}
-    [GoValueClone("hdr")] public partial struct CoverageMetaFileReader {}
+    [GoBoxViews] [GoValueClone("hdr")] public partial struct CoverageMetaDataDecoder {}
+    [GoBoxViews] [GoValueClone("hdr")] public partial struct CoverageMetaFileReader {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

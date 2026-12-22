@@ -18,6 +18,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/ritchiecarroll/hashset"
@@ -38,24 +39,79 @@ var packageQualifiedNameRegex = regexp.MustCompile(`@?[\p{L}_][\p{L}\p{N}_]*(?:\
 // base pattern is unaffected.
 var rootQualifyScanRegex = regexp.MustCompile(`(?:global::)?@?[\p{L}_][\p{L}\p{N}_]*(?:\.@?[\p{L}_][\p{L}\p{N}_]*)*`)
 
-// systemCollidingTypeNames are top-level types of C# namespace `System` whose names a Go package can
-// legitimately reuse for one of its own exported types (e.g. `internal/profile.ValueType`,
-// `go/ast.Object`, `bytes.Buffer`). Assembly-level GoImplement/GoImplicitConv attributes are emitted
-// at file scope where BOTH `using System;` and `using static go.<pkg>_package;` are in scope, so a
-// BARE reference to such a local type is ambiguous between the System type and the package type
-// (CS0104). qualifySystemCollidingLocalTypeRefs roots those bare references at the package class so
-// they resolve unambiguously to the local type. Only names in this curated set are touched, so
-// attributes whose type names never collide with System (every behavioral-test case) emit
-// byte-identically (no golden churn). The same file-scope rule reaches the field-access records
-// (`[assembly: GoFieldAccess(typeof(T))]`), which name a package's own atomic types since seat #32:
-// internal/runtime/atomic's Int32 and Int64 against System.Int32 and System.Int64.
+// systemCollidingTypeNames are the top-level type names of the C# namespaces that every converted project
+// imports as GLOBAL usings: `System` and `System.Numerics` (csproj-template.xml, test-csproj-template.xml).
+// Assembly-level records (GoImplement, GoImplicitConv, GoFieldAccess) are emitted at file scope where BOTH
+// those usings and `using static go.<pkg>_package;` are in scope, so a BARE reference to a package type of
+// one of these names is ambiguous with the framework type (CS0104): internal/profile's `ValueType`,
+// internal/runtime/atomic's `Int32`, go-redis v9's `Vector` and gogo/protobuf's `Complex` are measured
+// instances. qualifySystemCollidingLocalTypeRefs roots those references at the package class when the
+// package declares a type of that name with as many type parameters as the reference has type arguments
+// (packageSystemCollidingTypeNames), so the set can err toward inclusion: a generic framework type is listed
+// by its name alone, without arity, and the declared type decides the arity a reference must have.
+//
+// The set is the namespaces' WHOLE public surface, not a sample. It is read from the shared framework's
+// assemblies (net10.0), which define every type the reference pack exposes plus three implementation-only
+// names (CultureAwareComparer, OrdinalComparer, UnitySerializationHolder). GenTests'
+// SystemCollidingTypeNamesTests re-derives it from the framework the tests run on and from the templates'
+// usings, and fails on any difference, so a .NET hop that adds a type cannot leave the set silently short.
 var systemCollidingTypeNames = hashset.NewHashSet([]string{
-	"Action", "Activator", "Array", "Attribute", "Boolean", "Buffer", "Byte", "Char", "Comparison",
-	"Console", "Convert", "DateTime", "Decimal", "Delegate", "Double", "Enum", "Environment", "Exception",
-	"Func", "Guid", "Half", "Index", "Int16", "Int32", "Int64", "Int128", "Lazy", "Math", "Memory", "Nullable",
-	"Object", "Predicate", "Progress", "Random", "Range", "SByte", "Single", "Span", "String", "TimeSpan",
-	"TimeZone", "TimeZoneInfo", "Tuple", "Type", "UInt16", "UInt32", "UInt64", "UInt128", "Uri", "ValueType",
-	"Version",
+	// namespace System
+	"AccessViolationException", "Action", "Activator", "AggregateException", "AppContext", "AppDomain",
+	"AppDomainSetup", "AppDomainUnloadedException", "ApplicationException", "ApplicationId", "ArgIterator",
+	"ArgumentException", "ArgumentNullException", "ArgumentOutOfRangeException", "ArithmeticException", "Array",
+	"ArraySegment", "ArrayTypeMismatchException", "AssemblyLoadEventArgs", "AssemblyLoadEventHandler",
+	"AsyncCallback", "Attribute", "AttributeTargets", "AttributeUsageAttribute", "BadImageFormatException",
+	"Base64FormattingOptions", "BitConverter", "Boolean", "Buffer", "Byte", "CLSCompliantAttribute",
+	"CannotUnloadAppDomainException", "Char", "CharEnumerator", "Comparison", "Console",
+	"ConsoleCancelEventArgs", "ConsoleCancelEventHandler", "ConsoleColor", "ConsoleKey", "ConsoleKeyInfo",
+	"ConsoleModifiers", "ConsoleSpecialKey", "ContextBoundObject", "ContextMarshalException",
+	"ContextStaticAttribute", "Convert", "Converter", "CultureAwareComparer", "DBNull",
+	"DataMisalignedException", "DateOnly", "DateTime", "DateTimeKind", "DateTimeOffset", "DayOfWeek", "Decimal",
+	"Delegate", "DivideByZeroException", "DllNotFoundException", "Double", "DuplicateWaitObjectException",
+	"EntryPointNotFoundException", "Enum", "Environment", "EnvironmentVariableTarget", "EventArgs",
+	"EventHandler", "Exception", "ExecutionEngineException", "FieldAccessException", "FileStyleUriParser",
+	"FlagsAttribute", "FormatException", "FormattableString", "FtpStyleUriParser", "Func", "GC",
+	"GCCollectionMode", "GCGenerationInfo", "GCKind", "GCMemoryInfo", "GCNotificationStatus",
+	"GenericUriParser", "GenericUriParserOptions", "GopherStyleUriParser", "Guid", "Half", "HashCode",
+	"HttpStyleUriParser", "IAsyncDisposable", "IAsyncResult", "ICloneable", "IComparable", "IConvertible",
+	"ICustomFormatter", "IDisposable", "IEquatable", "IFormatProvider", "IFormattable", "IObservable",
+	"IObserver", "IParsable", "IProgress", "IServiceProvider", "ISpanFormattable", "ISpanParsable",
+	"IUtf8SpanFormattable", "IUtf8SpanParsable", "Index", "IndexOutOfRangeException",
+	"InsufficientExecutionStackException", "InsufficientMemoryException", "Int128", "Int16", "Int32", "Int64",
+	"IntPtr", "InvalidCastException", "InvalidOperationException", "InvalidProgramException",
+	"InvalidTimeZoneException", "Lazy", "LdapStyleUriParser", "LoaderOptimization",
+	"LoaderOptimizationAttribute", "LocalDataStoreSlot", "MTAThreadAttribute", "MarshalByRefObject", "Math",
+	"MathF", "MemberAccessException", "Memory", "MemoryExtensions", "MethodAccessException", "MidpointRounding",
+	"MissingFieldException", "MissingMemberException", "MissingMethodException", "ModuleHandle",
+	"MulticastDelegate", "MulticastNotSupportedException", "NetPipeStyleUriParser", "NetTcpStyleUriParser",
+	"NewsStyleUriParser", "NonSerializedAttribute", "NotFiniteNumberException", "NotImplementedException",
+	"NotSupportedException", "NullReferenceException", "Nullable", "Object", "ObjectDisposedException",
+	"ObsoleteAttribute", "OperatingSystem", "OperationCanceledException", "OrdinalComparer",
+	"OutOfMemoryException", "OverflowException", "ParamArrayAttribute", "PlatformID",
+	"PlatformNotSupportedException", "Predicate", "Progress", "Random", "Range", "RankException",
+	"ReadOnlyMemory", "ReadOnlySpan", "ResolveEventArgs", "ResolveEventHandler", "RuntimeArgumentHandle",
+	"RuntimeFieldHandle", "RuntimeMethodHandle", "RuntimeTypeHandle", "SByte", "STAThreadAttribute",
+	"SequencePosition", "SerializableAttribute", "Single", "Span", "StackOverflowException", "String",
+	"StringComparer", "StringComparison", "StringNormalizationExtensions", "StringSplitOptions",
+	"SystemException", "ThreadStaticAttribute", "TimeOnly", "TimeProvider", "TimeSpan", "TimeZone",
+	"TimeZoneInfo", "TimeZoneNotFoundException", "TimeoutException", "Tuple", "TupleExtensions", "Type",
+	"TypeAccessException", "TypeCode", "TypeInitializationException", "TypeLoadException",
+	"TypeUnloadedException", "TypedReference", "UInt128", "UInt16", "UInt32", "UInt64", "UIntPtr",
+	"UnauthorizedAccessException", "UnhandledExceptionEventArgs", "UnhandledExceptionEventHandler",
+	"UnitySerializationHolder", "Uri", "UriBuilder", "UriComponents", "UriCreationOptions", "UriFormat",
+	"UriFormatException", "UriHostNameType", "UriKind", "UriParser", "UriPartial", "UriTypeConverter",
+	"ValueTuple", "ValueType", "Version", "Void", "WeakReference",
+	// namespace System.Numerics
+	"BigInteger", "BitOperations", "Complex", "IAdditionOperators", "IAdditiveIdentity",
+	"IBinaryFloatingPointIeee754", "IBinaryInteger", "IBinaryNumber", "IBitwiseOperators",
+	"IComparisonOperators", "IDecrementOperators", "IDivisionOperators", "IEqualityOperators",
+	"IExponentialFunctions", "IFloatingPoint", "IFloatingPointConstants", "IFloatingPointIeee754",
+	"IHyperbolicFunctions", "IIncrementOperators", "ILogarithmicFunctions", "IMinMaxValue", "IModulusOperators",
+	"IMultiplicativeIdentity", "IMultiplyOperators", "INumber", "INumberBase", "IPowerFunctions",
+	"IRootFunctions", "IShiftOperators", "ISignedNumber", "ISubtractionOperators", "ITrigonometricFunctions",
+	"IUnaryNegationOperators", "IUnaryPlusOperators", "IUnsignedNumber", "Matrix3x2", "Matrix4x4", "Plane",
+	"Quaternion", "TotalOrderIeee754Comparer", "Vector", "Vector2", "Vector3", "Vector4",
 })
 
 // rootQualifySubNamespaceTypeRefs prefixes the root namespace ("go.") onto package-qualified type
@@ -210,13 +266,107 @@ func stripLocalTypeQualifier(name string, localTypePrefix string) string {
 }
 
 // qualifySystemCollidingLocalTypeRefs roots any BARE (single-segment) type reference whose name is a
-// System type (systemCollidingTypeNames) at packagePrefix (e.g. `go.@internal.profile_package`), so it
-// resolves to the LOCAL package type rather than being ambiguous with the `using System;`-imported type
-// (CS0104) at the file scope where GoImplement/GoImplicitConv attributes are emitted. Dotted references
-// (foreign `pkg_package.Type`, already-rooted `go.…`) are left untouched: a bare System-colliding name
-// in these attributes can only be a local package type (foreign types are always package-qualified).
+// System type the package declares (packageSystemCollidingTypeNames) at packagePrefix (e.g.
+// `go.@internal.profile_package`), so it resolves to the LOCAL package type rather than being ambiguous with
+// the `using System;`-imported type (CS0104) at the file scope where GoImplement/GoImplicitConv attributes
+// are emitted. Dotted references (foreign `pkg_package.Type`, already-rooted `go.…`) are left untouched:
+// foreign types are always package-qualified. A bare listed name the package does NOT declare is the
+// framework type itself, and stays bare: the converter writes a Go func type as `Action` or `Func<…>`, so a
+// generic instantiated over one records `Box<Action>`, and rooting that named nothing (CS0426). So does a
+// listed name whose type-argument count differs from the declared type's type-parameter count: beside a
+// declared `type Action struct{…}`, `Box[func(string)]` records `Box<Action<@string>>`, and the delegate is
+// meant (rooted, `go.main_package.Action<@string>` was CS0308).
 func qualifySystemCollidingLocalTypeRefs(name string, packagePrefix string) string {
-	return qualifyBareTypeReferences(name, systemCollidingTypeNames, packagePrefix)
+	if len(packageSystemCollidingTypeNames) == 0 {
+		return name
+	}
+
+	var result strings.Builder
+	last := 0
+
+	for _, span := range packageQualifiedNameRegex.FindAllStringIndex(name, -1) {
+		match := name[span[0]:span[1]]
+
+		arities := packageSystemCollidingTypeNames[match]
+
+		if strings.Contains(match, ".") || !slices.Contains(arities, typeArgumentCount(name, span[1])) {
+			continue
+		}
+
+		result.WriteString(name[last:span[0]])
+		result.WriteString(packagePrefix + "." + match)
+		last = span[1]
+	}
+
+	result.WriteString(name[last:])
+
+	return result.String()
+}
+
+// typeArgumentCount returns how many type arguments the C# type reference ending at end carries: the
+// top-level commas plus one of a `<…>` that opens at end, or 0 when none does.
+func typeArgumentCount(name string, end int) int {
+	if end >= len(name) || name[end] != '<' {
+		return 0
+	}
+
+	count, depth := 1, 0
+
+	for _, char := range name[end:] {
+		switch char {
+		case '<', '(', '[':
+			depth++
+		case '>', ')', ']':
+			depth--
+
+			if depth == 0 {
+				return count
+			}
+		case ',':
+			if depth == 1 {
+				count++
+			}
+		}
+	}
+
+	return count
+}
+
+// packageSystemCollidingTypeNames maps each name of systemCollidingTypeNames that the package being converted
+// declares as a package-scope type, with those of the package an external test package tests (its
+// package_info.cs carries a `using static` of both), to the type-parameter counts it is declared with; set by
+// resetPackageState. A type declared inside a function is lifted under its function's name
+// (`localType_Int32` for an `Int32` declared in `localType`), so it never reaches the set's spelling.
+var packageSystemCollidingTypeNames map[string][]int
+
+// declaredSystemCollidingTypeNames maps the names in systemCollidingTypeNames that pkg declares as defined
+// types to their type-parameter counts. An alias is left out: the converter writes it as a global using of
+// its target (`type Action = func()` is `global using Action = System.Action;`), which a bare reference
+// already names, and rooting it at the package class named nothing (CS0426).
+func declaredSystemCollidingTypeNames(pkg *types.Package) map[string][]int {
+	declared := map[string][]int{}
+
+	for _, scope := range packageInfoTypeScopes(pkg) {
+		for _, name := range scope.Names() {
+			typeName, isType := scope.Lookup(name).(*types.TypeName)
+
+			if !isType || typeName.IsAlias() || !systemCollidingTypeNames.Contains(name) {
+				continue
+			}
+
+			arity := 0
+
+			if named, isNamed := typeName.Type().(*types.Named); isNamed {
+				arity = named.TypeParams().Len()
+			}
+
+			if !slices.Contains(declared[name], arity) {
+				declared[name] = append(declared[name], arity)
+			}
+		}
+	}
+
+	return declared
 }
 
 // qualifyBareTypeReferences roots every BARE (dotless) type reference inside name that appears in
@@ -1173,12 +1323,17 @@ func convertImportPathToNamespace(importPath string, packageSuffix string) strin
 	// embedded C# keyword is escaped per namespace level (the `in` of gopkg.in → `gopkg.@in`), which is
 	// exactly what the DECLARATION side (getProjectName → getCoreSanitizedIdentifier) has always done —
 	// the two agreeing is what makes a `gopkg.in/*` dependency referenceable from its importers.
+	//
+	// A namespace element also takes the declaring side's golib-reserved rename (importNamespaceElement):
+	// a `slice/` directory is `Δslice` on both sides. The class element keeps getSanitizedImport alone,
+	// since it may already carry the `_package` suffix the rename would otherwise read as reserved.
 	for i, part := range importPathParts {
 		if i == len(importPathParts)-1 {
-			part = part + packageSuffix
+			importPathParts[i] = getSanitizedImport(part + packageSuffix)
+			continue
 		}
 
-		importPathParts[i] = getSanitizedImport(part)
+		importPathParts[i] = importNamespaceElement(part)
 	}
 
 	return strings.Join(importPathParts, ".")

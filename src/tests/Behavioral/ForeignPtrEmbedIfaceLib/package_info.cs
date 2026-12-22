@@ -74,7 +74,7 @@ public static partial class ForeignPtrEmbedIfaceLib_package
 
     // <TypeAccessibility>
     public partial struct Gauge {}
-    public partial struct Meter {}
+    [GoBoxViews] public partial struct Meter {}
     public partial struct Pair {}
     // </TypeAccessibility>
 

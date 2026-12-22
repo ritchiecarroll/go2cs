@@ -10,7 +10,7 @@ internal static @string foo() {
     return "Stringy function";
 }
 
-internal static void takesAFunction(Stringy foo) {
+internal static partial void takesAFunction(Stringy foo) {
     fmt.Printf("takesAFunction \u0049: %v\n"u8, foo());
 }
 

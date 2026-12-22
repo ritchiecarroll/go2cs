@@ -8,7 +8,7 @@ using encoding;
 
 partial class main_package {
 
-internal static void main() {
+internal static partial void main() {
     ref var r = ref heap<jsonꓸRawMessage>((jsonꓸRawMessage)slice<byte>((@string)@"{""a"":1}"u8), out var Ꮡr);
     var empty = (jsonꓸRawMessage)default;
 

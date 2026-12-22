@@ -2104,7 +2104,7 @@ private static readonly @string goroutineLaunchesˢᵇ = "goroutine launches"u8;
 // T is a pointer type so it won't be allocated by the tiny
 // allocator, which can lead to its finalizer not being called
 // during this test
-internal partial class TestGoroutineProfileConcurrency_T /*ж<byte>*/;
+internal partial struct TestGoroutineProfileConcurrency_T /*ж<byte>*/;
 
 public static void TestGoroutineProfileConcurrency(ж<testing.T> t) {
     testenv.MustHaveParallelism(new pprof_internal_test_package.testing_TжTB(t));
@@ -2383,7 +2383,7 @@ public static partial void TestGoroutineProfileCoro(ж<testing.T> t) {
 // T is a pointer type so it won't be allocated by the tiny
 // allocator, which can lead to its finalizer not being called
 // during this test.
-internal partial class TestGoroutineProfileIssue74090_T /*ж<byte>*/;
+internal partial struct TestGoroutineProfileIssue74090_T /*ж<byte>*/;
 
 // This test tries to provoke a situation wherein the finalizer goroutine is
 // erroneously inspected by the goroutine profiler in such a way that could

@@ -96,7 +96,7 @@ func TestFuncValueKeySpellsFunctionLocalTypes(t *testing.T) {
 
 // A type argument that mentions an anonymous struct is lifted to a C# type per function, so the shared delegate is
 // shared within one function only, where Go reads the value taken in two functions as one function (anonA, anonB). The conversion warns
-// (GO2CS2026) at that site, once, and at no site whose type arguments are all named.
+// (GO2CS2028) at that site, once, and at no site whose type arguments are all named.
 const funcValueAnonymousStructRepro = `package repro
 
 type Namer interface{ Name() string }
@@ -157,12 +157,12 @@ func TestFuncValueWarnsAnAnonymousStructTypeArgument(t *testing.T) {
 		t.Fatalf("conversion failed: %v\nstderr:\n%s", err, stderr.String())
 	}
 
-	warnings := regexp.MustCompile(`repro\.go\((\d+),\d+\): warning GO2CS2026: [^\n]*`).FindAllSubmatch(stderr.Bytes(), -1)
+	warnings := regexp.MustCompile(`repro\.go\((\d+),\d+\): warning GO2CS2028: [^\n]*`).FindAllSubmatch(stderr.Bytes(), -1)
 
 	// Two values through the shared delegate, two plain instantiations (explicit and inferred), and one value in each
 	// of two functions (each function lifts the struct to its own C# type); never a call.
 	if len(warnings) != 6 {
-		t.Fatalf("want 6 GO2CS2026 warnings (the six anonymous struct values), got %d:\n%s", len(warnings), stderr.String())
+		t.Fatalf("want 6 GO2CS2028 warnings (the six anonymous struct values), got %d:\n%s", len(warnings), stderr.String())
 	}
 
 	for i, line := range []string{"20", "21", "25", "26", "32", "34"} {
@@ -182,14 +182,16 @@ func TestFuncValueWarnsAnAnonymousStructTypeArgument(t *testing.T) {
 	}
 
 	// A warning, not a refusal: every constrained site still takes the shared delegate, and the two anonymous sites
-	// share one key. The plain sites (id) take the method group, one lifted type per function (id<anonA_type>).
+	// share one key. The plain sites (id) take the method group. A struct WRITTEN as a type argument is one C# type for
+	// the package (liftWrittenTypeArgAnonStructs publishes it), so anonA and anonB return one function, as in Go; the
+	// INFERRED one is its function's own (id<use_v>).
 	if n := len(regexp.MustCompile(`GoFuncValue\.Of<`).FindAll(emitted, -1)); n != 4 {
 		t.Errorf("want 4 shared func values, got %d in\n%s", n, emitted)
 	}
 
-	for _, lifted := range []string{"id<anonA_type>", "id<anonB_type>"} {
-		if !bytes.Contains(emitted, []byte(lifted)) {
-			t.Errorf("want %s, each function lifting its own struct type, in\n%s", lifted, emitted)
+	for _, function := range []string{"anonA() { return id<anonA_type>; }", "anonB() { return id<anonA_type>; }", "apply<use_v>(id<use_v>, "} {
+		if !bytes.Contains(emitted, []byte(function)) {
+			t.Errorf("want %s in\n%s", function, emitted)
 		}
 	}
 

@@ -341,7 +341,7 @@ func censusOneTarget(options Options, target string, packageFilter []string) (*r
 			syntax = append(syntax, file)
 
 			outputFile := platformLayoutPath(pkgCorpusDir, target,
-				strings.TrimSuffix(filepath.Base(filename), ".go")+".cs")
+				goFileOutputStem(filename)+".cs")
 
 			if manual, probeErr := containsManualConversionMarker(outputFile); probeErr == nil && manual {
 				manualFiles[file] = true

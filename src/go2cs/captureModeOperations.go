@@ -106,7 +106,7 @@ func resetLoadScopedCaches() {
 
 	packageClassMethodTypes.Clear()
 
-	// A site warned GO2CS2026 is named by its position, which one load's conversion never meets twice across roots.
+	// A site warned GO2CS2028 is named by its position, which one load's conversion never meets twice across roots.
 	funcValueIdentityWarned.Clear()
 
 	// A foreign package's witness record (its selection, interfaces and pairs) is read from that package's syntax in
@@ -116,6 +116,15 @@ func resetLoadScopedCaches() {
 	descriptorCompanionCacheLock.Lock()
 	descriptorCompanionCache = map[*types.Func][]int{}
 	descriptorCompanionCacheLock.Unlock()
+
+	// An imported package's no-inline set holds that package's objects from THIS load (callerInliningAnalysis.go).
+	importedNoInliningSetsLock.Lock()
+	importedNoInliningSets = map[*types.Package]map[types.Object]bool{}
+	importedNoInliningSetsLock.Unlock()
+
+	importedCallDepthCarrierSetsLock.Lock()
+	importedCallDepthCarrierSets = map[*types.Package]map[types.Object][]callDepthCarrier{}
+	importedCallDepthCarrierSetsLock.Unlock()
 }
 
 // collectCaptureModeMethods records every non-generic pointer-receiver method whose body
@@ -150,10 +159,14 @@ func collectCaptureModeMethods(pkg *packages.Package) {
 	}
 
 	scan(pkg)
+	closeCaptureModeCandidates()
+	selectRefReturnPrimaries(pkg)
+}
 
-	// Transitive fixpoint: a method that calls a direct-ж method on its own receiver must itself
-	// become direct-ж (so it has a receiver box `Ꮡrecv` to route the call through). Repeat until
-	// stable, since the callee may only have been marked direct-ж in an earlier pass.
+// closeCaptureModeCandidates runs the transitive fixpoint over captureModeCandidates: a method that calls a direct-ж
+// method on its own receiver must itself become direct-ж (so it has a receiver box `Ꮡrecv` to route the call through).
+// It repeats until stable, since the callee may only have been marked direct-ж in an earlier pass.
+func closeCaptureModeCandidates() {
 	for changed := true; changed; {
 		changed = false
 
@@ -172,8 +185,6 @@ func collectCaptureModeMethods(pkg *packages.Package) {
 			}
 		}
 	}
-
-	selectRefReturnPrimaries(pkg)
 }
 
 // selectionCandidate pairs an eligible capture-mode candidate with its resolved receiver object,
@@ -598,7 +609,7 @@ func scanFileForCaptureModeMethods(file *ast.File, info *types.Info) {
 		// set a by-ref receiver took the value-receiver preamble instead and boxed a COPY of the pointee, so
 		// `n.v++` beside `q := &n` never reached the caller (P3's read of C2): the box is the receiver here too,
 		// so the declaration, the body and the call sites read one source.
-		recvAddressTaken := recvObj != nil && addressTakenPointerParams(funcDecl, info)[recvObj]
+		recvAddressTaken := recvObj != nil && addressTakenPointerParams(funcDecl, info, isPlainPointerType)[recvObj]
 
 		if recvIsFunc || recvAddressTaken || bodyTakesReceiverFieldAddress(funcDecl.Body, recvName, recvObj, info) || bodyReturnsReceiver(funcDecl.Body, recvName) || bodyReassignsReceiver(funcDecl.Body, recvName, signature.Recv(), info) || bodyUsesReceiverAsPointerValue(funcDecl.Body, recvName, info) || bodyCapturesReceiverInClosure(funcDecl.Body, recvName, signature.Recv(), info) || bodyHasPointerMethodValueOnReceiver(funcDecl.Body, recvName, info) || bodyCapturesReceiverInValueMethodValue(funcDecl.Body, recvName, info) || bodyHasGoStmtLambdaCapturingReceiver(funcDecl.Body, recvName, signature.Recv(), info) || bodyHasGoStmtBoxMethodGroupOnReceiver(funcDecl.Body, recvName, signature.Recv(), info) || bodyPassesReceiverAsPointerArg(funcDecl.Body, recvName, info) || bodyWrappedInDeferContext(funcDecl.Body, recvName, info) || bodyCallsValueMethodOnReceiver(funcDecl.Body, recvName, info) {
 			// Key by the generic origin so instantiated call sites (Set[int]) match.
@@ -1265,6 +1276,16 @@ func bodyUsesReceiverAsPointerValue(body *ast.BlockStmt, recvName string, info *
 					return false
 				}
 			}
+		case *ast.ValueSpec:
+			// The receiver as a VAR declaration's value (`var x incr = r`, `var y = r`, `var w any = r`) is stored
+			// whole, as the assignment above is. A value-ref receiver had only the deref'd value, which the pointer,
+			// interface and any forms do not take (CS0029, CS1503, CS0411).
+			for _, value := range n.Values {
+				if ident, ok := value.(*ast.Ident); ok && ident.Name == recvName && identIsPointerTyped(ident, info) {
+					found = true
+					return false
+				}
+			}
 		case *ast.BinaryExpr:
 			if n.Op == token.EQL || n.Op == token.NEQ {
 				if ident, ok := n.X.(*ast.Ident); ok && ident.Name == recvName {
@@ -1338,8 +1359,9 @@ func bodyUsesReceiverAsPointerValue(body *ast.BlockStmt, recvName string, info *
 							// which only exists when the method is direct-ж (CS1503 ×4). This
 							// was previously excluded because the old (broken) lifted-anon-embed
 							// emission compiled without it; the embed is a real interface member
-							// now, so the conversion genuinely needs the box.
-							if fieldIface, isEmpty := isInterface(structType.Field(fieldIdx).Type()); fieldIface && !isEmpty {
+							// now, so the conversion genuinely needs the box. An EMPTY interface
+							// field holds the pointer too (`struct{ v any }{r}`, CS0411 without it).
+							if fieldIface, _ := isInterface(structType.Field(fieldIdx).Type()); fieldIface {
 								found = true
 								return false
 							}
@@ -1349,21 +1371,40 @@ func bodyUsesReceiverAsPointerValue(body *ast.BlockStmt, recvName string, info *
 			case *types.Slice:
 				// `descendents := []*UserTaskSummary{s}` inside `func (s *UserTaskSummary)
 				// Descendents()` (internal/trace summary.go): the receiver becomes a POINTER element
-				// of the slice, so `s` must render as its box `Ꮡs`, not the value alias (CS0029).
-				if _, isPtr := types.Unalias(litType.Elem()).(*types.Pointer); isPtr && compositeLitHasReceiverElement(n.Elts, recvName) {
+				// of the slice, so `s` must render as its box `Ꮡs`, not the value alias (CS0029). An
+				// INTERFACE element holds the pointer as well (`[]incr{1: r}`, an elided inner
+				// `[][]incr{{r}}`, `[]any{r}`): the pointer adapter wraps the box (CS1503 without it),
+				// and an `any` element is the box (CS0411 without it).
+				if receiverHoldingSlot(litType.Elem()) && compositeLitHasReceiverElement(n.Elts, recvName) {
 					found = true
 					return false
 				}
 			case *types.Array:
-				if _, isPtr := types.Unalias(litType.Elem()).(*types.Pointer); isPtr && compositeLitHasReceiverElement(n.Elts, recvName) {
+				if receiverHoldingSlot(litType.Elem()) && compositeLitHasReceiverElement(n.Elts, recvName) {
 					found = true
 					return false
 				}
-				// NOTE: a pointer-value/pointer-key MAP literal (`map[K]*T{k: s}`) also stores the
-				// receiver's pointer identity, but convCompositeLit's map-element emission does not
-				// yet box a pointer VALUE (it renders the value alias, CS0029 — a general map-literal
-				// gap independent of the receiver), so promoting here would not help. Deliberately
-				// out of scope until the map-element boxing is fixed.
+			case *types.Map:
+				// A MAP literal stores the receiver's pointer as a value (`map[string]incr{"k": r}`,
+				// `map[string]*T{"k": r}`) or as a key (`map[*T]int{r: 1}`); the keyed element boxes
+				// a pointer value or key (convKeyValueExpr), which needs the box the direct-ж form has.
+				for _, elt := range n.Elts {
+					kv, ok := elt.(*ast.KeyValueExpr)
+
+					if !ok {
+						continue
+					}
+
+					if ident, ok := kv.Value.(*ast.Ident); ok && ident.Name == recvName && receiverHoldingSlot(litType.Elem()) {
+						found = true
+						return false
+					}
+
+					if ident, ok := kv.Key.(*ast.Ident); ok && ident.Name == recvName && receiverHoldingSlot(litType.Key()) {
+						found = true
+						return false
+					}
+				}
 			}
 		case *ast.IndexExpr:
 			// The receiver used as a POINTER-keyed map INDEX — `t.m[c]` inside `func (c *conn)`
@@ -1388,6 +1429,26 @@ func bodyUsesReceiverAsPointerValue(body *ast.BlockStmt, recvName string, info *
 	})
 
 	return found
+}
+
+// receiverHoldingSlot reports whether a composite literal's element (or a map's key) of this type stores a pointer
+// receiver whole: a pointer slot, or an interface slot, which holds the pointer.
+func receiverHoldingSlot(slot types.Type) bool {
+	if _, isPtr := types.Unalias(slot).(*types.Pointer); isPtr {
+		return true
+	}
+
+	isIface, _ := isInterface(slot)
+
+	return isIface
+}
+
+// identIsPointerTyped reports whether an identifier's type is a pointer, which keeps a shadowing local of the
+// receiver's name of another type from promoting.
+func identIsPointerTyped(ident *ast.Ident, info *types.Info) bool {
+	_, isPtr := types.Unalias(info.TypeOf(ident)).(*types.Pointer)
+
+	return isPtr
 }
 
 // compositeLitHasReceiverElement reports whether the receiver ident appears as a bare-ident element
@@ -1498,6 +1559,16 @@ func bodyTakesReceiverFieldAddress(body *ast.BlockStmt, recvName string, recvObj
 			return true
 		}
 
+		// A pointer method selected on an element of a type parameter's array takes that element's address implicitly.
+		if selectorExpr, ok := node.(*ast.SelectorExpr); ok {
+			if selectsPointerMethod(selectorExpr, info) && receiverTypeParamArrayElement(selectorExpr.X, recvName, recvObj, info) {
+				found = true
+				return false
+			}
+
+			return true
+		}
+
 		// The operand whose address the node takes: `&v.f`.
 		var addressed ast.Expr
 
@@ -1505,6 +1576,11 @@ func bodyTakesReceiverFieldAddress(body *ast.BlockStmt, recvName string, recvObj
 			addressed = unaryExpr.X
 		} else {
 			return true
+		}
+
+		if receiverTypeParamArrayElement(addressed, recvName, recvObj, info) {
+			found = true
+			return false
 		}
 
 		if selectorExpr, ok := addressed.(*ast.SelectorExpr); ok {
@@ -1562,6 +1638,71 @@ func bodyTakesReceiverFieldAddress(body *ast.BlockStmt, recvName string, recvObj
 	})
 
 	return found
+}
+
+// selectsPointerMethod reports whether selectorExpr selects a method whose receiver is a pointer.
+func selectsPointerMethod(selectorExpr *ast.SelectorExpr, info *types.Info) bool {
+	selection, ok := info.Selections[selectorExpr]
+
+	if !ok || selection.Kind() != types.MethodVal {
+		return false
+	}
+
+	method, ok := selection.Obj().(*types.Func)
+
+	return ok && methodHasPointerReceiver(method)
+}
+
+// receiverTypeParamArrayElement reports whether expr is an element of a TYPE PARAMETER's array held in the receiver's own
+// storage, or a value field under one: `h.arr[i]`, `h.arr[i].in.v`, `h.in.arr[i][j]`. coreArrayElementBox spells its
+// address through the field's box, `Ꮡh.Ꮡarr.at<E>(i)`, so the method needs the receiver's box. A concrete array needs
+// none: its element is boxed over the shared backing, `Ꮡ(h.arr, i)`. A hop through a pointer, a slice or a map leaves
+// the receiver's storage and answers false.
+func receiverTypeParamArrayElement(expr ast.Expr, recvName string, recvObj types.Object, info *types.Info) bool {
+	sawElement := false
+
+	for {
+		switch x := ast.Unparen(expr).(type) {
+		case *ast.IndexExpr:
+			baseType := info.TypeOf(x.X)
+
+			if baseType == nil {
+				return false
+			}
+
+			if _, isArray := arrayCore(baseType); !isArray {
+				return false
+			}
+
+			sawElement = sawElement || isTypeParamArray(baseType)
+			expr = x.X
+		case *ast.SelectorExpr:
+			selection, ok := info.Selections[x]
+
+			if !ok || selection.Kind() != types.FieldVal {
+				return false
+			}
+
+			base := ast.Unparen(x.X)
+
+			// The receiver itself is a pointer, `h.arr` or `(*h).arr`; every other hop must be by value.
+			if star, isStar := base.(*ast.StarExpr); isStar {
+				base = ast.Unparen(star.X)
+			}
+
+			if ident, isIdent := base.(*ast.Ident); isIdent {
+				return sawElement && ident.Name == recvName && (recvObj == nil || info.ObjectOf(ident) == recvObj)
+			}
+
+			if selection.Indirect() {
+				return false
+			}
+
+			expr = x.X
+		default:
+			return false
+		}
+	}
 }
 
 // exprIsReceiverValueFieldChain reports whether expr is a VALUE-struct field chain rooted at the

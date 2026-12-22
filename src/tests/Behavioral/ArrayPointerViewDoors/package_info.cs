@@ -70,7 +70,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoValueClone("buf")] internal partial struct hdr {}
+    [GoBoxViews] [GoValueClone("buf")] internal partial struct hdr {}
     internal partial struct smallMem {}
     public partial struct RawMem {}
     // </TypeAccessibility>

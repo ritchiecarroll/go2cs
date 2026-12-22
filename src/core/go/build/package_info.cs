@@ -116,7 +116,7 @@ public static partial class build_package
     public partial struct ImportMode {}
     public partial struct MultiplePackageError {}
     public partial struct NoGoError {}
-    public partial struct Package {}
+    [GoBoxViews] public partial struct Package {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

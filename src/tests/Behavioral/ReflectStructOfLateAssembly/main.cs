@@ -9,7 +9,7 @@ using global::go.go;
 
 partial class main_package {
 
-internal static void main() {
+internal static partial void main() {
     fmt.Println("main");
     var st = reflect.StructOf(slice<reflect.StructField>([new(Name: "LateField7", Type: reflect.TypeOf((nint)0))]));
     var pt = reflect.StructOf(slice<reflect.StructField>([

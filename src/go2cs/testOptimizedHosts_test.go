@@ -9,7 +9,6 @@
 package main
 
 import (
-	"go/ast"
 	"go/build"
 	"go/parser"
 	"go/token"
@@ -17,7 +16,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"strconv"
 	"strings"
 	"testing"
 )
@@ -51,8 +49,6 @@ var callerLineExceptions = map[string]string{
 
 // callerLineCitationPattern is what an exception's citation must carry: a date and an equal sweep's counts.
 var callerLineCitationPattern = regexp.MustCompile(`\d{4}-\d{2}-\d{2}.*sweep.*\d+ matching.*equal`)
-
-var expectedTestLinePattern = regexp.MustCompile(`_test\.go:[0-9]+`)
 
 // optimizedTestHosts reads GoOptimizedTestHosts from golib's go.lib.symbols.targets as project name -> test name.
 func optimizedTestHosts(t *testing.T) map[string]string {
@@ -107,41 +103,12 @@ func callerLineReaders(t *testing.T, dir string) (readers []string, tests map[st
 			t.Fatal(err)
 		}
 
-		runtimeName := ""
+		fileReaders, funcs := callerLineReadersOf(fileSet, parsed)
+		readers = append(readers, fileReaders...)
 
-		for _, spec := range parsed.Imports {
-			if path, _ := strconv.Unquote(spec.Path.Value); path == "runtime" {
-				runtimeName = "runtime"
-
-				if spec.Name != nil {
-					runtimeName = spec.Name.Name
-				}
-			}
+		for _, fn := range funcs {
+			tests[fn] = true
 		}
-
-		for _, decl := range parsed.Decls {
-			if fn, ok := decl.(*ast.FuncDecl); ok && fn.Recv == nil {
-				tests[fn.Name.Name] = true
-			}
-		}
-
-		ast.Inspect(parsed, func(node ast.Node) bool {
-			switch n := node.(type) {
-			case *ast.SelectorExpr:
-				if ident, ok := n.X.(*ast.Ident); ok && runtimeName != "" && ident.Name == runtimeName {
-					switch n.Sel.Name {
-					case "Caller", "Callers", "CallersFrames":
-						readers = append(readers, fileSet.Position(n.Pos()).String()+" runtime."+n.Sel.Name)
-					}
-				}
-			case *ast.BasicLit:
-				if n.Kind == token.STRING && expectedTestLinePattern.MatchString(n.Value) {
-					readers = append(readers, fileSet.Position(n.Pos()).String()+" expected line "+n.Value)
-				}
-			}
-
-			return true
-		})
 	}
 
 	return readers, tests

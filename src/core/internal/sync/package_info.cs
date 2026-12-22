@@ -88,7 +88,7 @@ public static partial class sync_package
     // via declarations below.
 
     // <TypeAccessibility>
-    public partial struct Mutex {}
+    [GoBoxViews] public partial struct Mutex {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

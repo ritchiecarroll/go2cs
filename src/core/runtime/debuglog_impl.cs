@@ -60,7 +60,7 @@ partial class runtime_package
 {
     // printDebugLogImpl's two local types, lifted to package level as the converter lifts them.
     // Displacing the converted body displaces its lifted types with it, so they are declared here.
-    [GoType("dyn")] [GoLocalName("readState")] internal partial struct printDebugLogImpl_readState {
+    [GoBoxViews] [GoType("dyn")] [GoLocalName("readState")] internal partial struct printDebugLogImpl_readState {
         /*embed*/ internal debugLogReader debugLogReader;
         internal bool first;
         internal uint64 lost;
@@ -364,3 +364,7 @@ partial class runtime_package
 } partial class runtime_package {
 
 }
+
+// This file takes field views of debugLogWriter and the emission does not, so its stamp is this file's
+// (the converter stamps the types its emission views).
+partial class runtime_package { [GoBoxViews] partial struct debugLogWriter {} }

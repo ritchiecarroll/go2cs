@@ -126,7 +126,7 @@ func TestGoCommentsAreNeverMarkers(t *testing.T) {
 	// DEFINED map's are the key dims comment before its declaration, ahead of its element's dims comment.
 	for _, want := range []string{
 		"/*[2][3]*/ partial struct nn /*[2]array<nint>*/;",
-		"/*[4]*/ partial class P /*ж<array<byte>>*/;",
+		"/*[4]*/ partial struct P /*ж<array<byte>>*/;",
 		"/*key[2]*/ partial struct MK /*map[array<nint>, nint]*/;",
 		"/*key[2]*/ /*[3]*/ partial struct MKS /*map[array<nint>, array<nint>]*/;",
 		"internal /*[3]*/ ж<array<nint>> p;",

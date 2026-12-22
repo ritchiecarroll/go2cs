@@ -102,7 +102,7 @@ type fileReader func(path string) ([]string, error)
 var (
 	sourceComment    = regexp.MustCompile(`^(\s*)<!--\s*source:\s*(.*?)\s*-->\s*$`)
 	uncheckedComment = regexp.MustCompile(`^(\s*)<!--\s*source \(not checked\):\s*(.*?)\s*-->\s*$`)
-	strictSource     = regexp.MustCompile(`^([A-Za-z0-9_./+\-]+\.[A-Za-z0-9.]+):(\d+(?:-\d+)?(?:\s*(?:,|and)\s*:?\d+(?:-\d+)?)*)((?:\s+at\s+\S+(?:\s+\S+)?)?(?:\s*\(.*\))?)$`)
+	strictSource     = regexp.MustCompile(`^([A-Za-z0-9_./+\-Δ]+\.[A-Za-z0-9.]+):(\d+(?:-\d+)?(?:\s*(?:,|and)\s*:?\d+(?:-\d+)?)*)((?:\s+at\s+\S+(?:\s+\S+)?)?(?:\s*\(.*\))?)$`)
 	atRef            = regexp.MustCompile(`^\s+at\s+([^\s(]+)`)
 	rangeToken       = regexp.MustCompile(`(\d+)(?:-(\d+))?`)
 	fenceOpen        = regexp.MustCompile("^(\\s*)(`{3,}|~{3,})")

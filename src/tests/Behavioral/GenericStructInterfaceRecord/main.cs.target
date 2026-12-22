@@ -27,7 +27,7 @@ partial struct once<T> {
     internal Result<T> result;
 }
 
-internal static (T, @string, error) Get<T>(this ref once<T> c) {
+internal static partial (T, @string, error) Get<T>(this ref once<T> c) {
     if (!c.done) {
         c.done = true;
         (c.result.Value, c.result.Etag, c.result.Err) = c.data.Get();
@@ -62,7 +62,7 @@ partial interface Pair<K, E> {
 
 internal delegate (E, K) swapFunc<K, E>();
 
-internal static E Key<K, E>(this swapFunc<K, E> f) {
+internal static partial E Key<K, E>(this swapFunc<K, E> f) {
     var (e, _) = f();
     return e;
 }

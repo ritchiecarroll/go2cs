@@ -230,7 +230,7 @@ internal static partial void closeBreaksBlockedWrite() { GoFrame ᒐ = default; 
     }}
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void main() {
+internal static partial void main() {
     roundTrip("ipv4", "tcp", "127.0.0.1:0");
 
     var (probe, err) = Δnet.Listen("tcp", "[::1]:0"); if (err == nil) {

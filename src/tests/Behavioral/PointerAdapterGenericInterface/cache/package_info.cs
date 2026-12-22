@@ -74,11 +74,11 @@ public static partial class cache_package
 
     // <TypeAccessibility>
     internal partial struct informer {}
-    internal partial struct typedInformer<T, TΔObject> {}
+    [GoTypeArgs("T")] internal partial struct typedInformer<T, TΔObject> {}
     public partial interface Informer {}
     public partial interface Object {}
     public partial interface TypedInformer<T, TΔObject> {}
-    [GoValueClone("Obj")] public partial struct Item<T, TΔObject> {}
+    [GoTypeArgs("T")] [GoValueClone("Obj")] public partial struct Item<T, TΔObject> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

@@ -103,7 +103,7 @@ public static partial class ecdsa_package
     internal partial struct plainPersonalizationString {}
     public partial interface Point<P> {}
     public partial struct Curve<P> {}
-    public partial struct PrivateKey {}
+    [GoBoxViews] public partial struct PrivateKey {}
     public partial struct PublicKey {}
     public partial struct Signature {}
     public partial struct hmacDRBG {}

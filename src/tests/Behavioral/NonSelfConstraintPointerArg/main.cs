@@ -47,7 +47,7 @@ internal static O zeroOr<O>(bool ok, O parser) {
     return zero;
 }
 
-internal static (O, error) parse<O>(O parser, @string key)
+internal static partial (O, error) parse<O>(O parser, @string key)
     where O : optionParser
 {
     parser = parser.ΔCopy();
@@ -79,7 +79,7 @@ partial interface named :
     @string Name();
 }
 
-internal static S show<S>(S s)
+internal static partial S show<S>(S s)
     where S : fmt.Stringer
 {
     s = s.ΔCopy();
@@ -88,7 +88,7 @@ internal static S show<S>(S s)
     return s;
 }
 
-internal static N describe<N>(N n)
+internal static partial N describe<N>(N n)
     where N : named
 {
     n = n.ΔCopy();
@@ -120,7 +120,7 @@ partial struct impl {
 
 internal static ж<impl> Clone(this ref impl p) { return Ꮡ(new impl(p.n + 1)); }
 
-internal static T dup<T>(T x)
+internal static partial T dup<T>(T x)
     where T : Cloner<T>
 { return x.Clone(); }
 

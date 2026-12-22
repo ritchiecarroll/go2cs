@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using System.Runtime.CompilerServices;
 
 partial class main_package {
 
@@ -25,9 +26,9 @@ partial struct intList /*[]nint*/;
 
 internal static void push(this ref intList l, nint v) { l = append(l, v); }
 
-internal static nint applyInt(Func<nint, nint> f, nint a, nint b) { return f(a) + f(b); }
+internal static partial nint applyInt(Func<nint, nint> f, nint a, nint b) { return f(a) + f(b); }
 
-internal static void applyPush(Action<nint> f) {
+internal static partial void applyPush(Action<nint> f) {
     f(1);
     f(2);
     f(3);
@@ -70,7 +71,7 @@ internal static (nint, nint) viaNamedSlice() {
     return (len(l), total);
 }
 
-internal static nint valueReceiverCopies() {
+internal static partial nint valueReceiverCopies() {
     var c = new counter(n: 7);
     
     var cʗ1 = c;
@@ -94,7 +95,7 @@ internal static nint directCallStaysUnboxed() {
 
 internal static nint viaClosure() {
     ref var c = ref heap<counter>(new counter(n: 60), out var Ꮡc);
-    [GoFunc("viaClosure.func1")] void run() {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("viaClosure.func1")] void run() {
         applyInt(Ꮡc.dec, 8, 9);
     }
     run();

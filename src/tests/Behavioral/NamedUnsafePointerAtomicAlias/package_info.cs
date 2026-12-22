@@ -74,10 +74,10 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct atomicInfo {}
-    internal partial struct main_m3 {}
-    internal partial struct main_mp {}
-    internal partial struct main_mv {}
+    [GoBoxViews] internal partial struct atomicInfo {}
+    [GoBoxViews] internal partial struct main_m3 {}
+    [GoBoxViews] internal partial struct main_mp {}
+    [GoBoxViews] internal partial struct main_mv {}
     public partial struct Pointer {}
     public partial struct Pointer2 {}
     public partial struct Pointer3 {}

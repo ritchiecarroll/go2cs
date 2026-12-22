@@ -86,8 +86,8 @@ public static partial class netip_package
     internal partial struct addrDetail {}
     internal partial struct parseAddrError {}
     internal partial struct parsePrefixError {}
-    internal partial struct uint128 {}
-    public partial struct Addr {}
+    [GoBoxViews] internal partial struct uint128 {}
+    [GoBoxViews] public partial struct Addr {}
     public partial struct AddrPort {}
     public partial struct Prefix {}
     // </TypeAccessibility>

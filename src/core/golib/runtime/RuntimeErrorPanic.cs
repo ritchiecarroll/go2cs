@@ -113,7 +113,9 @@ namespace go.golib;
     /// </remarks>
     public static PanicException UnsafePointerOrderTokenDereferenced(Type pointee, nuint token)
     {
-        return new PanicException(string.Format(OrderTokenDereferenceMessage, pointee.Name, token.ToString("x")));
+        // The pointee in Go's spelling (`*int64`, `*[?]*int`), never the CLR's (`Int64`, `array`1`), so a user reads the
+        // type they wrote (COORD 005734Z NIT 3). An array's length is not in the managed type at this site: `[?]`.
+        return new PanicException(string.Format(OrderTokenDereferenceMessage, GoReflect.GoTypeName(pointee), token.ToString("x")));
     }
 
     private const string NativeArrayViewMessage =

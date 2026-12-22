@@ -131,6 +131,12 @@ func (v *Visitor) paramIsRefLowered(param *types.Var) bool {
 // tolerated — v.hoistedDecls is the statement-level fallback sink, and a site with no sink at
 // all takes the boxed fallback.
 func (v *Visitor) refLoweredArgReplacement(arg ast.Expr, paramType types.Type, deferredDecls *strings.Builder) string {
+	// A value of a parameter with one core pointer type (`plain(p)` under `[P ~*T]`) holds its box behind the
+	// constraint: the ref derefs that box (corePointerBox), as row 3 derefs a pointer variable's.
+	if _, core := v.unerasedCorePointerType(v.getType(arg, false)); core {
+		return fmt.Sprintf("ref %s.DerefOrNull()", corePointerBox(v.convExpr(arg, nil)))
+	}
+
 	shape, detail := (&refLoweringAnalysis{info: v.info}).classifyArgShape(arg, false)
 
 	switch shape {

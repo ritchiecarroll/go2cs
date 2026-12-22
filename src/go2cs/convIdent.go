@@ -82,6 +82,17 @@ func (v *Visitor) convIdent(ident *ast.Ident, context IdentContext) string {
 		}
 	}
 
+	// An ERASED type parameter written as a type (`slotOf[P, T]{p: p}`, `identity[P](p)`) renders as its pointer
+	// type, `ж<T>`: the parameter is gone from the emitted generic parameter list, so its bare name binds nothing
+	// (CS0246). The type-driven renderers already erase it (getAliasQualifiedTypeName); this is the AST twin.
+	if typeName, ok := v.info.Uses[ident].(*types.TypeName); ok {
+		if typeParam, ok := typeName.Type().(*types.TypeParam); ok {
+			if pointer, erased := v.typeParamErased(typeParam); erased {
+				return v.getCSharpTypeName(pointer)
+			}
+		}
+	}
+
 	// The Go literal `nil` (see identIsUniverseNil): pointer context renders golib's `nil`, value
 	// context the typeless `default`. A shadowing object is not the literal and falls through to
 	// normal identifier rendering, mirroring the `true`/`false` handling below.

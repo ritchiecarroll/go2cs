@@ -74,7 +74,7 @@ public static partial class main_package
     internal partial interface point<T> {}
     [GoValueClone("seed")] internal partial struct curve<Point> {}
     internal partial struct p224 {}
-    internal partial struct p224Curve {}
+    [GoBoxViews] internal partial struct p224Curve {}
     public partial interface Named {}
     // </TypeAccessibility>
 

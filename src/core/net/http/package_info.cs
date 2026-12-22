@@ -438,8 +438,8 @@ public static partial class http_package
     [GoLocalName("canceler")] internal partial interface setRequestCancel_canceler {}
     internal partial interface sniffSig {}
     internal partial struct Write_r1 {}
-    internal partial struct body {}
-    internal partial struct bodyEOFSignal {}
+    [GoBoxViews] internal partial struct body {}
+    [GoBoxViews] internal partial struct bodyEOFSignal {}
     internal partial struct bodyLocked {}
     internal partial struct bufioFlushWriter {}
     internal partial struct byteReader {}
@@ -447,10 +447,10 @@ public static partial class http_package
     internal partial struct checkConnErrorWriter {}
     internal partial struct chunkWriter {}
     internal partial struct condResult {}
-    internal partial struct conn {}
+    [GoBoxViews] internal partial struct conn {}
     internal partial struct connLRU {}
     internal partial struct connOrError {}
-    [GoValueClone("byteBuf")] internal partial struct connReader {}
+    [GoBoxViews] [GoValueClone("byteBuf")] internal partial struct connReader {}
     internal partial struct connectMethod {}
     internal partial struct connectMethodKey {}
     internal partial struct countingWriter {}
@@ -459,7 +459,7 @@ public static partial class http_package
     internal partial struct eofReader {}
     internal partial struct errorReader {}
     internal partial struct exactSig {}
-    internal partial struct expectContinueReader {}
+    [GoBoxViews] internal partial struct expectContinueReader {}
     internal partial struct extraHeader {}
     internal partial struct fakeLocker {}
     internal partial struct fileHandler {}
@@ -473,18 +473,18 @@ public static partial class http_package
     internal partial struct http1ClientConn {}
     internal partial struct http2ConnectionError {}
     internal partial struct http2ContinuationFrame {}
-    internal partial struct http2DataFrame {}
+    [GoBoxViews] internal partial struct http2DataFrame {}
     internal partial struct http2FrameHeader {}
     [GoValueClone("headerBuf")] internal partial struct http2Framer {}
     internal partial struct http2GoAwayError {}
     internal partial struct http2GoAwayFrame {}
-    internal partial struct http2HeadersFrame {}
+    [GoBoxViews] internal partial struct http2HeadersFrame {}
     internal partial struct http2HeadersFrameParam {}
-    internal partial struct http2MetaHeadersFrame {}
+    [GoBoxViews] internal partial struct http2MetaHeadersFrame {}
     [GoValueClone("Data")] internal partial struct http2PingFrame {}
     internal partial struct http2PriorityFrame {}
     internal partial struct http2PriorityWriteSchedulerConfig {}
-    internal partial struct http2PushPromiseFrame {}
+    [GoBoxViews] internal partial struct http2PushPromiseFrame {}
     internal partial struct http2PushPromiseParam {}
     internal partial struct http2RSTStreamFrame {}
     internal partial struct http2RoundTripOpt {}
@@ -493,18 +493,18 @@ public static partial class http_package
     internal partial struct http2Setting {}
     internal partial struct http2SettingsFrame {}
     internal partial struct http2StreamError {}
-    internal partial struct http2Transport {}
+    [GoBoxViews] internal partial struct http2Transport {}
     internal partial struct http2UnknownFrame {}
-    internal partial struct http2WindowUpdateFrame {}
+    [GoBoxViews] internal partial struct http2WindowUpdateFrame {}
     internal partial struct http2addConnCall {}
     internal partial struct http2bodyReadMsg {}
     internal partial struct http2bufferedWriter {}
     internal partial struct http2bufferedWriterTimeoutWriter {}
     internal partial struct http2chunkWriter {}
     internal partial struct http2clientConnIdleState {}
-    internal partial struct http2clientConnPool {}
+    [GoBoxViews] internal partial struct http2clientConnPool {}
     internal partial struct http2clientConnReadLoop {}
-    internal partial struct http2clientStream {}
+    [GoBoxViews] internal partial struct http2clientStream {}
     internal partial struct http2closeWaiter {}
     internal partial struct http2connError {}
     internal partial struct http2connOutflow {}
@@ -515,7 +515,7 @@ public static partial class http_package
     internal partial struct http2erringRoundTripper {}
     internal partial struct http2errorReader {}
     internal partial struct http2flushFrameWriter {}
-    internal partial struct http2frameCache {}
+    [GoBoxViews] internal partial struct http2frameCache {}
     internal partial struct http2frameWriteResult {}
     internal partial struct http2goAwayFlowError {}
     internal partial struct http2goroutineLock {}
@@ -534,27 +534,27 @@ public static partial class http_package
     internal partial struct http2noDialClientConnPool {}
     internal partial struct http2noDialH2RoundTripper {}
     internal partial struct http2outflow {}
-    internal partial struct http2pipe {}
-    internal partial struct http2priorityNodeRFC7540 {}
+    [GoBoxViews] internal partial struct http2pipe {}
+    [GoBoxViews] internal partial struct http2priorityNodeRFC7540 {}
     internal partial struct http2priorityNodeStateRFC7540 {}
-    internal partial struct http2priorityWriteSchedulerRFC7540 {}
+    [GoBoxViews] internal partial struct http2priorityWriteSchedulerRFC7540 {}
     [GoValueClone("heads")] internal partial struct http2priorityWriteSchedulerRFC9218 {}
     internal partial struct http2pseudoHeaderError {}
     internal partial struct http2randomWriteScheduler {}
     internal partial struct http2readFrameResult {}
-    internal partial struct http2requestBody {}
+    [GoBoxViews] internal partial struct http2requestBody {}
     internal partial struct http2resAndError {}
     internal partial struct http2responseWriter {}
-    internal partial struct http2responseWriterState {}
+    [GoBoxViews] internal partial struct http2responseWriterState {}
     internal partial struct http2roundRobinWriteScheduler {}
-    [GoValueClone("sentPingData")] internal partial struct http2serverConn {}
-    internal partial struct http2serverInternalState {}
+    [GoBoxViews] [GoValueClone("sentPingData")] internal partial struct http2serverConn {}
+    [GoBoxViews] internal partial struct http2serverInternalState {}
     internal partial struct http2serverMessage {}
     internal partial struct http2sortPriorityNodeSiblingsRFC7540 {}
     internal partial struct http2sorter {}
     internal partial struct http2startPushRequest {}
     internal partial struct http2stickyErrWriter {}
-    internal partial struct http2stream {}
+    [GoBoxViews] internal partial struct http2stream {}
     internal partial struct http2streamMetadata {}
     internal partial struct http2streamState {}
     internal partial struct http2transportResponseBody {}
@@ -587,25 +587,25 @@ public static partial class http_package
     internal partial struct muxEntry {}
     internal partial struct noopHandler {}
     internal partial struct nothingWrittenError {}
-    internal partial struct onceCloseListener {}
+    [GoBoxViews] internal partial struct onceCloseListener {}
     internal partial struct pattern {}
-    internal partial struct persistConn {}
+    [GoBoxViews] internal partial struct persistConn {}
     internal partial struct persistConnWriter {}
     internal partial struct populateResponse {}
-    internal partial struct readTrackingBody {}
+    [GoBoxViews] internal partial struct readTrackingBody {}
     internal partial struct readWriteCloserBody {}
     internal partial struct redirectHandler {}
     internal partial struct relationship {}
     internal partial struct requestAndChan {}
     internal partial struct requestBodyReadError {}
-    [GoValueClone("dateBuf", "clenBuf", "statusBuf")] internal partial struct response {}
+    [GoBoxViews] [GoValueClone("dateBuf", "clenBuf", "statusBuf")] internal partial struct response {}
     internal partial struct responseAndError {}
     internal partial struct routingIndex {}
     internal partial struct routingIndexKey {}
-    internal partial struct routingNode {}
+    [GoBoxViews] internal partial struct routingNode {}
     internal partial struct rᴛ1 {}
     internal partial struct segment {}
-    internal partial struct serveMux121 {}
+    [GoBoxViews] internal partial struct serveMux121 {}
     internal partial struct serverHandler {}
     internal partial struct socksAddr {}
     internal partial struct socksCommand {}
@@ -619,7 +619,7 @@ public static partial class http_package
     internal partial struct textSig {}
     internal partial struct timeoutError {}
     internal partial struct timeoutHandler {}
-    internal partial struct timeoutWriter {}
+    [GoBoxViews] internal partial struct timeoutWriter {}
     internal partial struct tlsHandshakeTimeoutError {}
     internal partial struct transferReader {}
     internal partial struct transferWriter {}
@@ -645,10 +645,10 @@ public static partial class http_package
     public partial interface http2ClientConnPool {}
     public partial interface http2WriteScheduler {}
     public partial struct Client {}
-    public partial struct ClientConn {}
+    [GoBoxViews] public partial struct ClientConn {}
     public partial struct ConnState {}
     public partial struct Cookie {}
-    public partial struct CrossOriginProtection {}
+    [GoBoxViews] public partial struct CrossOriginProtection {}
     public partial struct Dir {}
     public partial struct HTTP2Config {}
     public partial struct Header {}
@@ -656,15 +656,15 @@ public static partial class http_package
     public partial struct ProtocolError {}
     public partial struct Protocols {}
     public partial struct PushOptions {}
-    public partial struct Request {}
-    public partial struct Response {}
+    [GoBoxViews] public partial struct Request {}
+    [GoBoxViews] public partial struct Response {}
     public partial struct ResponseController {}
     public partial struct SameSite {}
-    public partial struct ServeMux {}
-    public partial struct Server {}
-    public partial struct Transport {}
+    [GoBoxViews] public partial struct ServeMux {}
+    [GoBoxViews] public partial struct Server {}
+    [GoBoxViews] public partial struct Transport {}
     public partial struct contextKey {}
-    public partial struct http2ClientConn {}
+    [GoBoxViews] public partial struct http2ClientConn {}
     public partial struct http2ClientConnState {}
     public partial struct http2ErrCode {}
     public partial struct http2Flags {}

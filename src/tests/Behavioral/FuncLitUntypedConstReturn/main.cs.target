@@ -8,17 +8,17 @@ internal static UntypedInt maxRune => /* '\U0010FFFF' */ 1114111;
 internal static UntypedInt runeSelf => 0x80;
 internal static UntypedInt bigConst => /* 1 << 40 */ 1099511627776;
 
-internal static rune apply(Func<rune, rune> f, rune r) { return f(r); }
+internal static partial rune apply(Func<rune, rune> f, rune r) { return f(r); }
 
-internal static nint compareWith(uint16 a, uint16 b, Func<uint16, uint16, nint> cmp) { return cmp(a, b); }
+internal static partial nint compareWith(uint16 a, uint16 b, Func<uint16, uint16, nint> cmp) { return cmp(a, b); }
 
-internal static int64 applyInt64(Func<bool, int64> f, bool v) { return f(v); }
+internal static partial int64 applyInt64(Func<bool, int64> f, bool v) { return f(v); }
 
-internal static int32 applyInt32(Func<bool, int32> f, bool v) { return f(v); }
+internal static partial int32 applyInt32(Func<bool, int32> f, bool v) { return f(v); }
 
-internal static float32 applyFloat32(Func<float32> f) { return f(); }
+internal static partial float32 applyFloat32(Func<float32> f) { return f(); }
 
-internal static float64 applyFloat64(Func<float64> f) { return f(); }
+internal static partial float64 applyFloat64(Func<float64> f) { return f(); }
 
 internal static void main() {
     var maxFn = [GoFunc("main.func1")] rune (rune _) => maxRune;

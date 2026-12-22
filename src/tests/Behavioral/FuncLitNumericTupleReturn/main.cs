@@ -7,7 +7,7 @@ partial class main_package {
 
 internal static error errSeek = errors.New("cannot seek");
 
-internal static @string take64(Func<(int64, error)> f) {
+internal static partial @string take64(Func<(int64, error)> f) {
     var (n, err) = f();
     if (err != nil) {
         return "err:"u8 + err.Error();
@@ -15,7 +15,7 @@ internal static @string take64(Func<(int64, error)> f) {
     return fmt.Sprintf("ok:%d"u8, n);
 }
 
-internal static @string takeF64(Func<(float64, error)> f) {
+internal static partial @string takeF64(Func<(float64, error)> f) {
     var (x, err) = f();
     if (err != nil) {
         return "err:"u8 + err.Error();
@@ -81,7 +81,7 @@ internal static @string intControl(bool ok) {
     return fmt.Sprintf("ok:%d"u8, n);
 }
 
-internal static @string takeSplit(Func<slice<byte>, bool, (nint, slice<byte>, error)> f, slice<byte> data, bool atEOF) {
+internal static partial @string takeSplit(Func<slice<byte>, bool, (nint, slice<byte>, error)> f, slice<byte> data, bool atEOF) {
     var (a, t, err) = f(data, atEOF);
     if (err != nil) {
         return fmt.Sprintf("adv:%d tok:[%s] err:%s"u8, a, (@string)t, err.Error());

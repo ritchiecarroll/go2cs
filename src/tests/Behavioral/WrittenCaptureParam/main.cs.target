@@ -12,7 +12,7 @@ internal static @string String(this label l) {
     return l.name;
 }
 
-internal static (fmt.Stringer, nint) swap(fmt.Stringer s) {
+internal static partial (fmt.Stringer, nint) swap(fmt.Stringer s) {
     return (new label(name: "swapped:"u8 + s.String()), 1);
 }
 

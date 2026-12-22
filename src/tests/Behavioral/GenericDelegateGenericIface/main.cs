@@ -10,7 +10,7 @@ partial interface Value<T> {
 
 internal delegate T valueFunc<T>();
 
-internal static T Get<T>(this valueFunc<T> f) { return f(); }
+internal static partial T Get<T>(this valueFunc<T> f) { return f(); }
 
 public static Value<T> Func<T>(Func<T> fn) {
     return new valueFuncᴠValue<T>((fn is {} fnᴛ1 ? new valueFunc<T>(fnᴛ1) : null));
@@ -18,7 +18,7 @@ public static Value<T> Func<T>(Func<T> fn) {
 
 internal delegate U otherFunc<U>();
 
-internal static U Get<U>(this otherFunc<U> f) { return f(); }
+internal static partial U Get<U>(this otherFunc<U> f) { return f(); }
 
 public static Value<V> Other<V>(Func<V> fn) {
     return new otherFuncᴠValue<V>((fn is {} fnᴛ1 ? new otherFunc<V>(fnᴛ1) : null));
@@ -31,12 +31,12 @@ partial interface Pair<K, E> {
 
 internal delegate (K, E) pairFunc<K, E>();
 
-internal static K Key<K, E>(this pairFunc<K, E> f) {
+internal static partial K Key<K, E>(this pairFunc<K, E> f) {
     var (k, _) = f();
     return k;
 }
 
-internal static E Elem<K, E>(this pairFunc<K, E> f) {
+internal static partial E Elem<K, E>(this pairFunc<K, E> f) {
     var (_, e) = f();
     return e;
 }

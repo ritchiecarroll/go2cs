@@ -33,7 +33,7 @@ partial struct ifaceHeader {
 internal static @unsafe.Pointer typeOf(any tʗp) {
     ref var t = ref heap(tʗp, out var Ꮡt);
 
-    return (Ꮡt.Reinterpret<any, ifaceHeader>()).Value.Type;
+    return (Ꮡt.Reinterpret<any, ifaceHeader>()).Type;
 }
 
 partial struct value {

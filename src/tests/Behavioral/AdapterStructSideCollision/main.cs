@@ -20,7 +20,7 @@ internal static ж<pbv2.Identity> v2Identity(@string uid) {
     return Ꮡ(new pbv2.Identity(IdentityOneof: new v2_pb_Identity_Uidжv2_pb_isIdentity_IdentityOneof(Ꮡ(new pbv2.Identity_Uid(Uid: uid)))));
 }
 
-internal static void main() {
+internal static partial void main() {
     fmt.Println(v1Identity("alpha").Describe());
     fmt.Println(v2Identity("beta").Describe());
 

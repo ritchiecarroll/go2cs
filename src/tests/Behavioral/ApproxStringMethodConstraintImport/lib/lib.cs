@@ -12,7 +12,7 @@ partial interface Stringer<ΔT> /*operators = Sum, Comparable, Ordered*/ {
     @string String();
 }
 
-public static @string Show<T>(T t)
+public static partial @string Show<T>(T t)
     where T : Stringer<T>, IByteSeq<T, byte>, new()
 { return t.String() + "/"u8 + t.ToGoString(); }
 

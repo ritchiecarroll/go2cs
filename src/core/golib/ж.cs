@@ -85,7 +85,7 @@ namespace go;
 
 [System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 [System.Diagnostics.DebuggerTypeProxy(typeof(ж<>.DebugView))]
-public abstract partial class ж<T> : IPointer<T>, IEquatable<ж<T>>, INilPointer, IUntypedSlotAccess, IGoReflectBox, IAllocationIdentity, IPrintPointer, IGoEquatable, IHeldStorage
+public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>, INilPointer, IUntypedSlotAccess, IGoReflectBox, IAllocationIdentity, IPrintPointer, IGoEquatable, IHeldStorage
 {
     // The debugger's view (DebuggerTypeProxy): the pointee, or null for the nil pointer -- reading a nil
     // box's Value would be Go's nil dereference, which a debugger must never trigger.
@@ -805,12 +805,12 @@ public abstract partial class ж<T> : IPointer<T>, IEquatable<ж<T>>, INilPointe
             return false;
 
         // A fixed-array buffer's provenance entry records the pinned DATA address
-        // (pinnedArrayData) — a different allocation than the value slot — so the pin answers
-        // for its own storage first. Without this arm those entries register but never resolve,
+        // (pinnedArrayData, a window's own element 0): another allocation than the value slot, so
+        // the pin answers for its own storage first. Without this arm those entries register but never resolve,
         // and the keystone tether is blind to exactly the buffer arguments (pipe2's `*[2]int32`,
         // readlinkat's `*[N]byte`) whose mid-syscall unpinning the record exists to prevent.
         // Pin-only holds are zero-length by construction and never take this arm.
-        if (pin.Length > 0 && pin.PinnedTarget is not null && (nuint)pin.Pointer == address)
+        if (pin.Length > 0 && pin.PinnedTarget is not null && (nuint)pin.WindowPointer == address)
             return true;
 
         fixed (void* ptr = &this.ValueSlot)
@@ -825,14 +825,14 @@ public abstract partial class ж<T> : IPointer<T>, IEquatable<ж<T>>, INilPointe
 
     bool IHeldStorage.TryHeldExtent(out nuint start, out nuint end) => heldExtent(out start, out end);
 
-    bool IHeldStorage.TryHeldTarget(out object target, out nuint start, out nuint end)
+    unsafe bool IHeldStorage.TryHeldTarget(out object target, out nuint origin, out nuint start, out nuint end)
     {
-        target = null!;
+        (target, origin) = (null!, 0);
 
-        if (!heldExtent(out start, out end) || m_pin?.PinnedTarget is not { } pinned)
+        if (!heldExtent(out start, out end) || m_pin is not { PinnedTarget: { } pinned } pin)
             return false;
 
-        target = pinned;
+        (target, origin) = (pinned, (nuint)pin.Pointer);
         return true;
     }
 
@@ -851,7 +851,7 @@ public abstract partial class ж<T> : IPointer<T>, IEquatable<ж<T>>, INilPointe
         if (pin is null || NativeAddress != 0 || pin.PinnedTarget is not Array target)
             return false;
 
-        nuint first = (nuint)pin.Pointer;
+        nuint first = (nuint)pin.WindowPointer; // the array's own start, inside the pinned object for a window
         int elements;
 
         // A Go array's box pins the array's elements and records the array's length; a pin-only hold records 0.
@@ -861,10 +861,10 @@ public abstract partial class ж<T> : IPointer<T>, IEquatable<ж<T>>, INilPointe
             // assignment gives the array new ones (`a = b` is emitted `a = b.Clone()`), and the pin still holds the
             // old: a window over them would read what the variable no longer is and lose every write (the review of
             // 2026-11-15, fix 1). So the pinned elements must be the array's own now.
-            if (ValueSlot is not IArray current || !ReferenceEquals(current.Source, target))
+            if (ValueSlot is not IArray current || !ReferenceEquals(current.Source, target) || current.WindowLow != pin.WindowLow)
                 return false;
 
-            elements = (int)Math.Min(pin.Length, target.Length);
+            elements = (int)Math.Min(pin.WindowLow + pin.Length, target.Length);
             end = (nuint)(nint)System.Runtime.InteropServices.Marshal.UnsafeAddrOfPinnedArrayElement(target, elements);
         }
         else
@@ -913,9 +913,9 @@ public abstract partial class ж<T> : IPointer<T>, IEquatable<ж<T>>, INilPointe
         return NativeAddress == 0 && StorageKind is PointerStorage.None && PointerOrderToken == number;
     }
 
-    // Returns a stable native pointer to the first element of this box's Go fixed-array data,
-    // pinning the array's backing for the box's lifetime (idempotent; a concurrent first touch
-    // can at worst allocate one extra handle that the finalizer frees).
+    // Returns a stable native pointer to the first element of this box's Go fixed array, which for a window
+    // (`(*[N]T)(s[1:])`) is past the backing's first byte, pinning the backing for the box's lifetime (idempotent; a
+    // concurrent first touch can at worst allocate one extra handle that the finalizer frees).
     // Whether T is a Go fixed array (array<E>, or a defined `type A [N]E` wrapper) whose element E holds a
     // managed reference. Per T and static, so the pointer conversion pays one static read for it, the
     // PrefixChain gate's posture. A reference-type T (any) asks the array it holds instead.
@@ -948,10 +948,10 @@ public abstract partial class ж<T> : IPointer<T>, IEquatable<ж<T>>, INilPointe
                     "the array was built as default rather than as its Go zero value");
             }
 
-            m_pin ??= PinnedBuffer.Of(arr.Source, arr.Length);
+            m_pin ??= PinnedBuffer.OfWindow(arr.Source, arr.WindowLow, arr.Length);
         }
 
-        return m_pin.Pointer;
+        return m_pin.WindowPointer;
     }
 
     // ---- untyped slot access (the bare-unsafe.Pointer store/load-through seam — I5) ----
@@ -982,6 +982,24 @@ public abstract partial class ж<T> : IPointer<T>, IEquatable<ж<T>>, INilPointe
             default:
                 return false;
         }
+    }
+
+    bool IUntypedSlotAccess.TryStoreOneWord(object? carried, nuint word)
+    {
+        if (IsNilPointer)
+            return false;
+
+        if (word == 0)
+        {
+            ValueSlot = default!;
+            return true;
+        }
+
+        if (InterfaceHeaders.OneWordValueOf(carried, word) is not { } value || InterfaceHeaders.OneWordValueAs(value, typeof(T)) is not T typed)
+            return false;
+
+        ValueSlot = typed;
+        return true;
     }
 
     bool IUntypedSlotAccess.TryLoadThrough(out object? value)
@@ -1116,6 +1134,11 @@ public abstract partial class ж<T> : IPointer<T>, IEquatable<ж<T>>, INilPointe
     /// </summary>
     public static ж<T> NilBox { get; } = new StandardBox<T>(nil);
 
+    // The box is its own core pointer (ICorePointer): `(*T)(p)` with p a ж<T> is p, and `P(q)` with P = *T is q.
+    ж<T> ICorePointer<ж<T>, T>.Box => this;
+
+    static ж<T> ICorePointer<ж<T>, T>.FromBox(ж<T> box) => box;
+
     public static implicit operator ж<T>(NilType _)
     {
         // The canonical instance, not a fresh box — see NilBox.
@@ -1208,7 +1231,7 @@ public abstract partial class ж<T> : IPointer<T>, IEquatable<ж<T>>, INilPointe
         // registered there last may be the inner value's: `(*S)(p)` after a reflect-minted `&s.A` resolves the field
         // box. A live registrant that the number still names and whose pointee type IS T is the alias, as above.
         if (resolved is not null &&
-            ManagedPointerTokens.ResolveWhere((nuint)value.Value, resolved, static box => box as ж<T>) is ж<T> shared)
+            ManagedPointerTokens.ResolveWhere((nuint)value.Value, resolved, static box => box as ж<T>, acceptByTypeAlone: true) is ж<T> shared)
         {
             if (Q44RegistryCensus.Enabled)
                 Q44RegistryCensus.Arm1();
@@ -1487,6 +1510,16 @@ public abstract partial class ж<T> : IPointer<T>, IEquatable<ж<T>>, INilPointe
 
     // The interior-alias step's one call shape, shared by both refusal arms: walk, record the path
     // shape when the census is on, and answer the alias box or null (today's refusal stands).
+    /// <summary>
+    /// The field at Go offset <paramref name="offset"/> of the Go object an ORDER TOKEN names, as a box of
+    /// <typeparamref name="T"/>: the object's own field there, where one of this type sits at that offset (the interior
+    /// walk the token-arithmetic arm of FromNumber takes), else null. A token names no memory, so this is the only answer a
+    /// field of a view over it has (FieldRefBox.NativeFieldAt): `(*withIP)(unsafe.Pointer(&w)).b` over a `withPT` w, whose
+    /// reference field has no address, reads w.b, as Go does (COORD 005734Z NIT 3a, the A-reviewer's RD7).
+    /// </summary>
+    internal static ж<T>? TokenField(nuint token, nuint offset) =>
+        ManagedPointerTokens.ResolveWhere(token, box => resolveInterior(box, offset, fromArm3: false)) as ж<T>;
+
     private static ж<T>? resolveInterior(object baseBox, nuint offset, bool fromArm3)
     {
         object? alias = GoReflect.ResolveInteriorAlias(baseBox, offset, typeof(T), out string shape, out object? scalarTerminal);

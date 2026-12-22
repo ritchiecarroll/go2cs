@@ -99,7 +99,7 @@ partial struct gxb<T> {
 // interface field in *gxb's method set; see the pointer-only satisfaction record.
 internal static void Reset<T>(this gxb<T> recvᴛ) => recvᴛ.Source.Reset();
 
-internal static (T, bool) Next<T>(this ref gxb<T> g) {
+internal static partial (T, bool) Next<T>(this ref gxb<T> g) {
     var (v, ok) = g.Source.Next();
     return (v, ok);
 }
@@ -135,7 +135,7 @@ internal static void drain<T>(@string name, Source<T> src) {
     }
 }
 
-internal static void main() {
+internal static partial void main() {
     var nodes = slice<ж<Node>>([Ꮡ(new Node(Kind: 1, Pos: 10)), Ꮡ(new Node(Kind: 2, Pos: 20))]);
 
     Source<ж<Node>> a = new sliceSourceжSource<ж<Node>>(Ꮡ(new sliceSource<ж<Node>>(s: nodes)));

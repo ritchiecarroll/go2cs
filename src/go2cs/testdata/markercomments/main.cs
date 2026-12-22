@@ -62,7 +62,7 @@ partial struct tagged {
 
 /*[2][3]*/ partial struct nn /*[2]array<nint>*/;
 
-/*[4]*/ partial class P /*ж<array<byte>>*/;
+/*[4]*/ partial struct P /*ж<array<byte>>*/;
 
 /*key[2]*/ partial struct MK /*map[array<nint>, nint]*/;
 

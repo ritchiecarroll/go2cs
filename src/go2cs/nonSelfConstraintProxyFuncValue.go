@@ -282,7 +282,7 @@ func (v *Visitor) constrainedFuncValueWrapper(valueExpr ast.Expr, funIdent *ast.
 	return fmt.Sprintf("global::go.golib.GoFuncValue.Of<%s>(%q, %s)", v.getCSharpTypeName(instantiated), v.funcValueKey(fn, instance), lambda), true
 }
 
-// reportFuncValueAnonymousStructTypeArgs warns (GO2CS2026) at each generic function in file taken as a value, not
+// reportFuncValueAnonymousStructTypeArgs warns (GO2CS2028) at each generic function in file taken as a value, not
 // called, whose type arguments mention an anonymous struct: a value through golib's GoFuncValue (this file's wrapper)
 // and a plain instantiation (`id<main_type>`) alike, since either way each package declares the struct as a C# type of
 // its own.
@@ -344,10 +344,10 @@ func calleeFuncIdent(fun ast.Expr) *ast.Ident {
 	}
 }
 
-// funcValueIdentityWarned holds the positions warned GO2CS2026, so a site rendered twice warns once.
+// funcValueIdentityWarned holds the positions warned GO2CS2028, so a site rendered twice warns once.
 var funcValueIdentityWarned sync.Map
 
-// warnFuncValueIdentityAcrossPackages warns (GO2CS2026) at a func value whose type argument mentions an anonymous
+// warnFuncValueIdentityAcrossPackages warns (GO2CS2028) at a func value whose type argument mentions an anonymous
 // struct, key naming the instantiation. Each function lifts such a struct to a C# type of its own, so the value taken in
 // two functions, in one package or two, is two functions, where Go reads one. Within one function the identity holds. The cure, one lifted type
 // shared across packages, is queued (KnownIssues).

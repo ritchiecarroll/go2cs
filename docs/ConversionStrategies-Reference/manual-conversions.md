@@ -214,7 +214,7 @@ is a golib slice-model capability rather than a per-GOOS hand-own (`src/core/gol
      Mprotect(b[:pagesize],
      PROT_NONE) and Munmap(b) answered `invalid argument` (the kernel was handed a managed element address); writes
      landed
-     in the copy. The native-backed arm that retires it: src/core/unsafe/unsafe.cs:2347
+     in the copy. The native-backed arm that retires it: src/core/unsafe/unsafe.cs:2377
      (`A pointer that ALIASES a GENUINELY NATIVE address yields a NATIVE-BACKED slice over that`); the door:
      src/core/golib/slice.cs:411 (`The single creation door for a native-backed slice`). -->
 
@@ -844,7 +844,7 @@ field is an embed to `reflect`* below).
 <!-- history: Anonymous first waited on field ORDER, because go2cs-gen declared the promoted-embed backing box
      after the declared fields, so struct{X; y; Inner; inner; Ptr} walked as X, y, Ptr, Inner, inner; GoFields'
      reorder by the all-fields constructor and the Anonymous projection landed together. The converter has since
-     declared embeds in place (src/go2cs/visitStructType.go:1133 `// declaration order, marked like every other embed:`). -->
+     declared embeds in place (src/go2cs/visitStructType.go:1174 `// declaration order, marked like every other embed:`). -->
 
 Guard: `tests/Behavioral/ReflectUnexportedFieldFlags`, byte-identical to `go run` — the indexed
 walk's `IsExported`/`PkgPath`/`Tag`, `FieldByName` carrying the same flags (including the blank
@@ -977,9 +977,9 @@ literal or local function carries the attribute `[GoSigDims("func([5])")]`.
 ```go
 func nestedDecl(f func([2]uintptr, M) [2]uintptr, a0 [2]uintptr) [2]uintptr { return f(a0, M{}) }
 ```
-<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:25-25 -->
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:25 -->
 ```csharp
-internal static /*[2]*/ array<uintptr> nestedDecl(/*func([2],)([2])*/ Func<array<uintptr>, M, array<uintptr>> f, /*[2]*/ array<uintptr> a0) {
+internal static partial /*[2]*/ array<uintptr> nestedDecl(/*func([2],)([2])*/ Func<array<uintptr>, M, array<uintptr>> f, /*[2]*/ array<uintptr> a0) {
 ```
 
 `GoReflect.FuncSigDims` (a func value) and `GoReflect.MethodSigDims` (a method's type) read it back
@@ -1001,7 +1001,7 @@ interface member carries the same text on its return value, `[return: GoSigDims(
 ```go
 func retArr() [4]int32 { return [4]int32{} }
 ```
-<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:43-43 -->
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:43 -->
 ```csharp
 internal static /*[4]*/ array<int32> retArr() { return new int32[]{}.array(4); }
 ```
@@ -1009,15 +1009,15 @@ internal static /*[4]*/ array<int32> retArr() { return new int32[]{}.array(4); }
 ```go
 func mixed(f func(int, [1]uint32, float64, M) (int, [1]uint32, float64), a0 int, a1 [1]uint32, a2 float64) (int, [1]uint32, float64) {
 ```
-<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:31-31 -->
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:31 -->
 ```csharp
-internal static (nint, /*[1]*/ array<uint32>, float64) mixed(/*func(,[1],,)(,[1],)*/ Func<nint, array<uint32>, float64, M, (nint, array<uint32>, float64)> f, nint a0, /*[1]*/ array<uint32> a1, float64 a2) {
+internal static partial (nint, /*[1]*/ array<uint32>, float64) mixed(/*func(,[1],,)(,[1],)*/ Func<nint, array<uint32>, float64, M, (nint, array<uint32>, float64)> f, nint a0, /*[1]*/ array<uint32> a1, float64 a2) {
 ```
 
 ```go
 show("lambda result Out(0).Len", func() any { return reflect.TypeOf(func() [3]int { return [3]int{} }).Out(0).Len() })
 ```
-<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:154-154 -->
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:154 -->
 ```csharp
     show("lambda result Out(0).Len", [GoFunc("main.func21")] () => reflect.TypeOf([GoFunc("main.func21.1")] [return: GoSigDims("func()([3])")] array<nint> () => new nint[]{}.array(3)).Out(0).Len());
 ```
@@ -2395,7 +2395,7 @@ partial struct stringMap /*map[@string, nint]*/;
 
 partial struct intChan /*chan nint*/;
 
-partial class intPtr /*ж<nint>*/;
+partial struct intPtr /*ж<nint>*/;
 ```
 
 Three further answers change with it, all in the same direction and none of them a value Go can
@@ -2588,6 +2588,28 @@ return the converter re-stamps the copy — `ch.AsSendOnly()` (or `ch.AsRecvOnly
 (`chanDirNarrowedValue`, `chanDirectionCargo.go`). It was first left out for want of a consumer; reflect's
 `TestMakeFuncInvalidReturnAssignments` measured one (Go refuses to widen a narrowed `<-chan int` back
 into a `chan int` result), and the `ReflectChanNarrowing` behavioral test guards all four positions.
+
+The EXPLICIT spelling of that narrowing, a conversion `(<-chan int)(c)` or `(chan<- int)(c)` of a live
+bidirectional channel, takes the same re-stamp: it emits `c.AsRecvOnly()` / `c.AsSendOnly()` where it
+used to emit a bare cast `(/*<-*/channel<nint>)(c)` that kept no direction, so `%T`, `ChanDir`,
+`AssignableTo`, a reflect `Set` and `Convert` all answered as for `chan int`. The conversion arm
+declines the pair (a directional and a bidirectional channel do not share an underlying type), so
+the narrowing is claimed ahead of it in `convCallExpr`. An untyped `nil` is not a channel and keeps
+the directional nil factory. Guarded by `ChanDirectionLiveConversion`.
+
+The narrowing has three more IMPLICIT positions with no statement of their own: a composite
+literal's slot (a struct field, keyed or positional, and a map, slice or array key or element of a
+directional channel type) and the operand of a send on a channel whose element type is directional.
+`h{R: ch}` emits `new h(R: ch.AsRecvOnly())`, `[]chan<- int{ch}` emits `[ch.AsSendOnly()]`, and
+`cc <- ch` emits `cc.ᐸꟷ(ch.AsRecvOnly())`. Composite literals render through several paths, so the
+slots are recorded once per file (`markChanDirNarrowSlots`) and `convExpr` re-stamps whichever path
+renders the value. Guarded by `ChanDirectionLiterals`.
+
+A value of a DEFINED channel type (`type C chan int`) narrows the same way at every one of these positions, but it is
+a go2cs-gen wrapper with no cargo of its own, so it is first cast to its underlying channel:
+`((channel<nint>)(dc)).AsRecvOnly()`. And the zero value of an address-taken directional local is the directional
+nil, `heap(/*<-*/channel<nint>.RecvOnly, out var Ꮡc)`, as the unboxed local's is, so a reflect `Set` of a value of
+its own direction through `&c` is accepted. Both are guarded by `ChanDirectionLiterals` too.
 
 The remaining boundaries are deliberate, and each is the same shape as one the array dims already draw:
 
@@ -2934,7 +2956,7 @@ Limits:
   non-empty interface refuses by name, as below. A local or package variable declared with its zero value or
   with `= nil` takes the box a typed nil takes, and the empty-interface boundary hands the lengths to any
   other nil (see [a nil pointer to an array carries its lengths into `any`](#a-nil-pointer-to-an-array-carries-its-lengths-into-any--an-empty-map-records-them-where-it-is-made)).
-- **A DEFINED pointer type** (`type P *[4]int32`) converts to a wrapper class and takes no box.
+- **A DEFINED pointer type** (`type P *[4]int32`) converts to its own struct over the box and takes no such stamped box.
 
 Guarded by: `ReflectNilArrayDimsThroughContainers` (output-compared with `go run`: each position above,
 each container, and controls for a direct `*[4]T`, a named array element and a struct element; every line
@@ -2961,23 +2983,23 @@ assigned, and so do `encoding/gob` and `reflect.Value.Set` when they fill `s` th
 	var n Named
 ```
 
-<!-- source: src/tests/Behavioral/SliceArrayAddrDims/main.cs.target:47-48 -->
+<!-- source: src/tests/Behavioral/SliceArrayAddrDims/main.cs.target:48-49 -->
 ```csharp
     ref var s = ref heap<slice<array<int32>>>(out var Ꮡs, 4L);
-    @try("&s nil var Elem.Elem", [GoFunc("main.func1")] () => lenOf(reflect.TypeOf(Ꮡs).Elem().Elem()));
+    @try("&s nil var Elem.Elem", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => lenOf(reflect.TypeOf(Ꮡs).Elem().Elem()));
 ```
 
-<!-- source: src/tests/Behavioral/SliceArrayAddrDims/main.cs.target:59 -->
+<!-- source: src/tests/Behavioral/SliceArrayAddrDims/main.cs.target:60 -->
 ```csharp
     ref var m = ref heap<map<@string, array<int32>>>(out var Ꮡm, 4L);
 ```
 
-<!-- source: src/tests/Behavioral/SliceArrayAddrDims/main.cs.target:64 -->
+<!-- source: src/tests/Behavioral/SliceArrayAddrDims/main.cs.target:65 -->
 ```csharp
     var h = @newOfDims<slice<array<int32>>>(4L);
 ```
 
-<!-- source: src/tests/Behavioral/SliceArrayAddrDims/main.cs.target:67 -->
+<!-- source: src/tests/Behavioral/SliceArrayAddrDims/main.cs.target:68 -->
 ```csharp
     ref var n = ref heap<Named>(out var Ꮡn, 4L);
 ```
@@ -3220,19 +3242,19 @@ live pointer asks the map it points at, which recorded its key's lengths when `m
 	line("field pm into any", func() any { return keyOf(reflect.TypeOf(h.pm).Elem()) })
 ```
 
-<!-- source: src/tests/Behavioral/ReflectArrayDimsCarriers/main.cs.target:71 -->
+<!-- source: src/tests/Behavioral/ReflectArrayDimsCarriers/main.cs.target:72 -->
 ```csharp
-    line("TypeFor[map[[3]byte]string]", [GoFunc("main.func3")] () => keyOf(reflect.TypeOf(ж<map<array<byte>, @string>>.NilBoxOfKeyDims([3L])).Elem()));
+    line("TypeFor[map[[3]byte]string]", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func3")] () => keyOf(reflect.TypeOf(ж<map<array<byte>, @string>>.NilBoxOfKeyDims([3L])).Elem()));
 ```
 
-<!-- source: src/tests/Behavioral/ReflectArrayDimsCarriers/main.cs.target:83 -->
+<!-- source: src/tests/Behavioral/ReflectArrayDimsCarriers/main.cs.target:84 -->
 ```csharp
     ж<map<array<int32>, bool>> pm = ж<map<array<int32>, bool>>.NilBoxOfKeyDims([2L]);
 ```
 
-<!-- source: src/tests/Behavioral/ReflectArrayDimsCarriers/main.cs.target:87 -->
+<!-- source: src/tests/Behavioral/ReflectArrayDimsCarriers/main.cs.target:88 -->
 ```csharp
-    line("field pm into any", [GoFunc("main.func12")] () => keyOf(reflect.TypeOf(Ꮡh.Value.pm.OrTypedNilKeyDims([2L])).Elem()));
+    line("field pm into any", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func12")] () => keyOf(reflect.TypeOf(Ꮡh.Value.pm.OrTypedNilKeyDims([2L])).Elem()));
 ```
 
 Why: a pointer descriptor already hands its key cargo down to the map in `Elem()`; nothing filled it from a
@@ -3683,7 +3705,7 @@ MINI-BRIDGE* above; `GoStructLayoutTests.FieldOrder_IsGoDeclarationOrder_NotMeta
      encoding/json's dominance rules are decided by DEPTH and tag, never by declaration order, and its one
      order-sensitive test (TestMarshalEmbeds) declares its single plain field first. The section then named
      declaration-order cargo as the remedy; the constructor reorder landed instead, and the converter later declared
-     embeds in place (src/go2cs/visitStructType.go:1133 `// declaration order, marked like every other embed:`). The
+     embeds in place (src/go2cs/visitStructType.go:1174 `// declaration order, marked like every other embed:`). The
      legacy property shape: src/core/golib/GoReflect.FieldAccess.cs:558 (`An embed is emitted by the converter as a partial PROPERTY`). -->
 
 ## An UNNAMED func type renders STRUCTURALLY, exactly as an unnamed struct does
@@ -3712,7 +3734,7 @@ no marker — so it reported non-variadic and `In(1)` handed back the raw tail t
 ``func(string, Span`1)`` in the releases whose tail was a `Span<T>`. A `variadic<T>` parameter cannot
 arise any other way in converted code (Go has no such type, and the converter emits one only for a
 variadic tail), so testing for it subsumes the name test rather than widening it.
-<!-- the shape test: src/core/golib/GoReflect.TypeLayout.cs:1978 `tail.GetGenericTypeDefinition() == typeof(variadic<>);` (wall E moved it from Span<>). -->
+<!-- the shape test: src/core/golib/GoReflect.TypeLayout.cs:2012 `tail.GetGenericTypeDefinition() == typeof(variadic<>);` (wall E moved it from Span<>). -->
 
 Every defined func type, with or without methods, is its own delegate and keeps its name: `%T`,
 `Name()` and `String()` answer `main.F`, `"F"` and `"main.F"` for `type F func(string) error`. Until
@@ -5381,7 +5403,7 @@ exactly what the descriptor's **dims cargo** already carries for every declared 
 construction is the `(managed type, dims)` pair `abi.TypeOf` reaches from a live `[n]T` value. The hand-own
 `reflect/value_impl.cs` builds it, beside its sibling constructor `PointerTo`:
 
-<!-- source: src/core/reflect/value_impl.cs:4064-4086 -->
+<!-- source: src/core/reflect/value_impl.cs:4092-4114 -->
 ```csharp
 public static Type ArrayOf(nint length, Type elem) {
     if (length < 0) {
@@ -5522,7 +5544,7 @@ twice, in two contexts, the lift with the ordinal-least assembly-qualified name 
 result does not depend on load order; `==` between those two lifts already splits (the cross-context
 anonymous-lift identity split). Under trimming the index roots nothing: a lift the trimmer removed has no
 values and is not a candidate, so minting is the right answer for it.
-<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:4518 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
+<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:4546 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
      the resolver overload in src/core/golib/GoStructSynthesis.cs. Until this seat the list below opened with
      "1. Interning is StructOf-local": the lift and the minted type were different CLR types, so == was false
      where Go answers true, while AssignableTo, ConvertibleTo, Convert and assignment already behaved. -->

@@ -10,7 +10,7 @@ partial struct Node {
 
 public delegate (ж<Node> pkg, error err) Importer(map<@string, ж<Node>> imports, @string path);
 
-internal static ж<Node> newPackage(Importer importer, map<@string, ж<Node>> files) {
+internal static partial ж<Node> newPackage(Importer importer, map<@string, ж<Node>> files) {
     var (n, _) = importer(files, "root");
     return n;
 }

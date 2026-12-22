@@ -20,7 +20,7 @@ internal partial interface describe_type /*dyn*/ {
     @string Get();
 }
 
-internal static @string describe(any x) {
+internal static partial @string describe(any x) {
     var (g, ok) = x._<describe_type>(ᐧ); if (ok) {
         return "string getter: "u8 + g.Get();
     }

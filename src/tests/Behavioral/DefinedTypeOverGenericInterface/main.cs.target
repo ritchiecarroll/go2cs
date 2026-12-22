@@ -23,7 +23,7 @@ internal static (nint, bool) Get(this table t, @string k) {
     return (v, ok);
 }
 
-internal static nint use(lib.TypedLimiter<any> l, any item) { return l.When(item); }
+internal static partial nint use(lib.TypedLimiter<any> l, any item) { return l.When(item); }
 
 internal static @string kind(any v) {
     switch (v.type()) {
@@ -39,7 +39,7 @@ internal static @string kind(any v) {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly object podAˢ = (@string)"pod/a"u8;
 
-internal static void main() {
+internal static partial void main() {
     var l = lib.NewLimiter();
     any key = podAˢ;
     fmt.Println(l.When(key), l.When(key), use(l, key));
@@ -51,7 +51,7 @@ internal static void main() {
     Local loc = back;
     fmt.Println(loc.When(key), AreEqual(back, l), typed != nil);
 
-    var ints = ((Ints)new gilib_CounterжTypedLimiter(lib.NewCounter<nint>()));
+    var ints = ((Ints)new gilib_CounterжTypedLimiter<nint>(lib.NewCounter<nint>()));
     fmt.Println(ints.When(7), ints.When(7), ints.When(8));
 
     Names n = new table(new map<@string, nint>{["a"] = 1});

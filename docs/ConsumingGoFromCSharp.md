@@ -115,9 +115,25 @@ module packed some other way, under an ID that does not start with `nugetgo.`, i
 
 ## Imports
 
-A Go package becomes a static class named `<name>_package`, in a namespace made of `go` and the rest of its import
-path: `strings` is `go.strings_package`, `unicode/utf8` is `go.unicode.utf8_package`, and `github.com/google/uuid`
-is `go.github.com.google.uuid_package`. An exported Go function is a static method on that class, and a Go type is
+A Go package becomes a static class named `<name>_package`, where `<name>` is the name in its `package` clause. The
+namespace is `go` and the import path without its last element: `strings` is `go.strings_package`, `unicode/utf8` is
+`go.unicode.utf8_package`, and `github.com/google/uuid` is `go.github.com.google.uuid_package`. When the package name
+differs from the last element of the path, that element stays in the namespace, a version such as `v5` included. A
+character that a C# name cannot hold, such as a hyphen, becomes `_`, and an element that is a C# keyword gets an `@`:
+
+| Import path | Go package name | C# class |
+|:--|:--|:--|
+| `github.com/google/uuid` | `uuid` | `go.github.com.google.uuid_package` |
+| `github.com/golang-jwt/jwt/v5` | `jwt` | `go.github.com.golang_jwt.jwt.v5.jwt_package` |
+| `github.com/dustin/go-humanize` | `humanize` | `go.github.com.dustin.go_humanize.humanize_package` |
+| `gopkg.in/yaml.v3` | `yaml` | `go.gopkg.@in.yaml.v3.yaml_package` |
+
+The `package_info.cs` file in a converted package's folder holds its namespace and class.
+<!-- src/go2cs/visitImportSpec.go: packageKeepsDirectorySegment and namespaceWithDirectorySegment. C5, 2026-12-21: read
+     from the converted output of 15 packages, the four above among them. A `main` package never keeps the element, and
+     a difference in letter case alone does not count. -->
+
+An exported Go function is a static method on that class, and a Go type is
 nested in it, so `strings.Builder` is `strings_package.Builder`. A Go method is a C# extension method.
 
 **The recommended form is one alias per package**, so call sites read like Go. These are the imports behind every
@@ -252,7 +268,7 @@ build time. Give it the same version as your other `go.*` packages, for example:
      with every method and two interfaces the consumer declares (Namer, and generic Source[T]). Without go.gen:
      Namer ok=False, Source[int] ok=False, and thing.(Namer) panics "interface conversion"; the build exits 0 with no
      warning. With go.gen (PrivateAssets="all"): all three match Go. The -recurse=nuget emission:
-     src/go2cs/projectFileWriter.go:426 `<PackageReference Include="go.gen" Version="$(GoStdLibVersion)" PrivateAssets="all" />`. -->
+     src/go2cs/projectFileWriter.go:428 `<PackageReference Include="go.gen" Version="$(GoStdLibVersion)" PrivateAssets="all" />`. -->
 
 ## Numbers
 
@@ -328,8 +344,8 @@ shortest exact text.
 `fmt.Sprintf("%v", x)` gives the Go text of any value as an `@string`. Converted Go code's `print` and `println`
 print a named value's underlying value and a pointer's address, as in Go, never its `String()`. That holds for a
 type-parameter value in generic code too.
-<!-- A pointer: src/core/golib/builtin.cs:3506 (`IPrintPointer pointer => pointer.PrintPointer(),`).
-     Every other value: src/core/golib/builtin.cs:3507 (`_ => GoPrintText.Text(arg) ?? arg.ToString()`).
+<!-- A pointer: src/core/golib/builtin.cs:3518 (`IPrintPointer pointer => pointer.PrintPointer(),`).
+     Every other value: src/core/golib/builtin.cs:3519 (`_ => GoPrintText.Text(arg) ?? arg.ToString()`).
      The run-time unwrap of a named basic type:
      src/core/golib/GoPrintText.cs:31 (`GoReflect.TryUnwrapWrapperValue(value, out object? underlying)`).
      Guard:
@@ -390,6 +406,9 @@ static error CheckName(@string name)
     return null;                        // a nil error: write null (or default)
 }
 ```
+
+A project made by `dotnet new` has nullable warnings on, and there the compiler warns about a `null` returned as an
+`error` (CS8603, or CS8619 in a tuple). Write `null!` instead, or set `<Nullable>annotations</Nullable>` in the project.
 
 Where the rest of a C# program expects exceptions, turn the error into one at the boundary:
 

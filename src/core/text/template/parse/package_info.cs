@@ -137,7 +137,7 @@ public static partial class parse_package
     public partial struct Mode {}
     public partial struct NilNode {}
     public partial struct NodeType {}
-    public partial struct NumberNode {}
+    [GoBoxViews] public partial struct NumberNode {}
     public partial struct PipeNode {}
     public partial struct Pos {}
     public partial struct RangeNode {}

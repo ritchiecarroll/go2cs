@@ -40,7 +40,7 @@ internal static @string /*s*/ l(reflect.Type t) { @string s = default; GoFrame �
     s = fmt.Sprint(t.Len());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return s; }
 
-internal static void row(@string name, reflect.Type v, reflect.Type ty, Func<reflect.Type, reflect.Type> walk) {
+internal static partial void row(@string name, reflect.Type v, reflect.Type ty, Func<reflect.Type, reflect.Type> walk) {
     fmt.Println(name, "eq", AreEqual(v, ty), "len", l(walk(v)), l(walk(ty)), v.String());
 }
 

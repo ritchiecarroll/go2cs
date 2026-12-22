@@ -438,7 +438,7 @@ type declared in a function spells alike in two functions, so the key then also 
 (`TestFuncValueKeySpellsFunctionLocalTypes`). The lambda is `[GoWrapper("One[...]", "<path>")]`: FuncForPC reads Go's
 name, and runtime.Callers skips the frame, as Go's traceback skips its instantiation wrapper. Not honoured: an
 ANONYMOUS struct type argument taken in two packages (go2cs lifts it into each package, two C# types, two delegate
-caches); Go would answer one PC. Ruled LOUD (COORD 20261218T045300Z): the conversion warns `GO2CS2026` at such a
+caches); Go would answer one PC. Ruled LOUD (COORD 20261218T045300Z): the conversion warns `GO2CS2028` at such a
 site, once, and at a plain generic func value too, which has the same limit (COORD 20261218T070506Z; one per-file
 pass, `reportFuncValueAnonymousStructTypeArgs`); the cure, one lifted type shared across packages, is queued
 after .5. Correction (2026-12-18, COORD 20261218T085852Z, SHOULD-FIX A): the lift is per FUNCTION, not per

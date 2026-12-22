@@ -232,6 +232,13 @@ func refusesPointerCorePlusMethods(typeParam *types.TypeParam, typeArg types.Typ
 		return false
 	}
 
+	return namedPointerCorePlusMethods(typeParam)
+}
+
+// namedPointerCorePlusMethods reports whether typeParam's constraint is a NAMED generic interface holding a pointer to
+// a type parameter beside methods (zap's `ObjectMarshalerPtr[T]`): the shape no route but a shape witness carries for a
+// pointer type argument (refusesPointerCorePlusMethods). Spelled inline, the same constraint is erased to the box.
+func namedPointerCorePlusMethods(typeParam *types.TypeParam) bool {
 	named, ok := types.Unalias(typeParam.Constraint()).(*types.Named)
 
 	if !ok || named.TypeArgs().Len() == 0 {

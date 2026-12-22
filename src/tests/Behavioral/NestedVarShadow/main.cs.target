@@ -32,7 +32,7 @@ internal static (nint, error) check(@string s) {
     return (len(s), default);
 }
 
-internal static @string g(@string s) {
+internal static partial @string g(@string s) {
     nint n = len(s); if (n >= 0) {
         var (vΔ1, errΔ1) = check("");
         if (errΔ1 != nil) {

@@ -7,8 +7,9 @@ this page are readings from one release and one machine each, so read them for t
 For the numbers, see the [performance comparison](Performance.md), which names the release and machine it was
 measured on.
 
-**In short:** keep the .NET defaults, apart from the one go2cs changes for you: a Native AOT publish does not fold
-identical method bodies ([below](#native-aot-method-body-folding)). Publish with ReadyToRun or Native AOT when start
+**In short:** keep the .NET defaults, apart from the ones go2cs changes for you: a Native AOT publish does not fold
+identical method bodies ([below](#native-aot-method-body-folding)) and does not collect garbage concurrently
+([below](#native-aot-concurrent-gc)). Publish with ReadyToRun or Native AOT when start
 time matters, and prefer the JIT over Native AOT when tight loops dominate. Do not turn tiered compilation or dynamic
 PGO off for speed: on `win-x64`, the default runtime ran a pointer-heavy benchmark in roughly 40% less time than with
 either one off.
@@ -270,7 +271,6 @@ symbols that folder holds far less.
      master 4a56f17a3a; ILC 139 -> 128 s, peak memory 8.3 -> 6.9 GB, executable 144.7 MB both
      (docs/phase4/DATA-aot-lane.md section 3 on claude/i9-aot-lane). -->
 
-
 ## .NET runtime settings
 
 Under the JIT and ReadyToRun, .NET compiles code in tiers. A method first gets a quick compile; one that keeps running
@@ -326,6 +326,7 @@ The settings, if you need them, each in three equivalent forms: a property in th
 | Call-counting delay | `<GoCallCountingDelayMs>0</GoCallCountingDelayMs>` (a converted program's own property) | `"System.Runtime.TieredCompilation.CallCountingDelayMs": 0` | `DOTNET_TC_CallCountingDelayMs=0` |
 | Server garbage collection | `<ServerGarbageCollection>true</ServerGarbageCollection>` | `"System.GC.Server": true` | `DOTNET_gcServer=1` |
 | Dynamic adaptation (DATAS) | `<GarbageCollectionAdaptationMode>0</GarbageCollectionAdaptationMode>` | `"System.GC.DynamicAdaptationMode": 0` | `DOTNET_GCDynamicAdaptationMode=0` |
+| Concurrent garbage collection | `<ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>` | `"System.GC.Concurrent": false` | `DOTNET_gcConcurrent=0` |
 
 Microsoft documents every runtime compilation setting in
 [Runtime configuration options for compilation](https://learn.microsoft.com/dotnet/core/runtime-config/compilation). The garbage collector's settings are in
@@ -348,6 +349,117 @@ workstation GC, because most programs are small or short-lived and do not repay 
      server GC with DATAS on: 25.3 s (-29%). Owner ruling 2026-11-13: an option in this guide, on in the TypeScript
      project as a tuned change, not the converted-project default. Spellings checked against the Microsoft page
      linked above (Workstation vs. server; Dynamic adaptation to application sizes). -->
+
+<a id="native-aot-concurrent-gc"></a>
+
+### Concurrent garbage collection
+
+**A Native AOT publish turns concurrent garbage collection off unless the project asks for it.** .NET collects
+garbage concurrently by default: a background thread marks the oldest generation while the program keeps running,
+and the youngest generation is kept small so each pause stays short. A converted Go program allocates heavily, so it
+collects far more often under that default than it needs to. With concurrent collection off, the youngest generation
+grows to suit the program and collections are fewer. go2cs therefore compiles a Native AOT publish
+(`PublishAot=true`) with concurrent collection off unless the project or the command line set
+`ConcurrentGarbageCollection`. Under the JIT and ReadyToRun a converted program keeps the .NET default, even when its
+project file carries `<PublishAot>true</PublishAot>`: `dotnet build` and `dotnet run` are not affected.
+
+On `win-x64`, with four CPUs, four Native AOT readings against the .NET default:
+
+| Program | Run time | Peak memory |
+|:--|--:|--:|
+| TypeScript `checkdemo`, type-checking its corpus | about a third less | about 15 to 23 percent more |
+| TypeScript `checkdemo`, start-up | about a fifth less | slightly less |
+| Performance suite's PerfString | the same | about a seventh less |
+| Performance suite's PerfFuncConv | about 7% more | about 70% more |
+
+Some allocation-heavy programs run slower with concurrent collection off; set `ConcurrentGarbageCollection=true` to
+opt out. Where the default helps, neither half alone gives the whole gain: the larger youngest generation and the
+foreground collection of the oldest each gave about half of it.
+
+**What it costs: longer pauses.** With concurrent collection on, most of the work on the oldest generation happens
+while the program runs, so its pauses stay short. With it off, every collection of the oldest generation stops the
+program until it finishes, and the pause grows with the live heap. In the TypeScript checker's run, the longest pause
+about doubled, from about 60 to 70 ms to about 130 to 145 ms, and a typical collection of the oldest generation went
+from a pause of under a millisecond to one of about 50 ms. The program was paused for less time in total, about 4 s
+of each run against 11 s, because it collected far less often. A batch program, a build tool or a compiler does not
+notice longer pauses; a program that must answer quickly can. Go's own collector runs concurrently with
+short pauses, so a converted server (`net/http`), an interactive tool or anything else that relied on Go's short
+pauses should turn concurrent collection back on, and so should a program where peak memory matters more than run
+time:
+
+| Where | How |
+|:--|:--|
+| The program's project file | `<ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>` in a `<PropertyGroup>` |
+| One publish, on the command line | `dotnet publish -r <rid> -p:PublishAot=true -p:ConcurrentGarbageCollection=true` |
+| Every project under a folder | the same property in a `<PropertyGroup>` of a `Directory.Build.props` there |
+| One run of a published program | the environment variable `DOTNET_gcConcurrent=1` |
+
+The setting is compiled into the executable, and the environment variable overrides it for one run. A
+`RuntimeHostConfigurationOption` item named `System.GC.Concurrent` is a choice too. Native AOT ignores
+`runtimeconfig.template.json` (the SDK warns when a publish has one), so a template does not opt out: use the
+`ConcurrentGarbageCollection` property. A build, `dotnet run` and a publish without Native AOT are unaffected, even
+with `PublishAot` set in the project file.
+
+**Under the JIT, turning it off is an option, not the default.** Run under the JIT on `win-x64` with four CPUs, the same
+TypeScript checker took about 30% less time with concurrent collection off, and its peak memory grew by more than
+half. A program that can afford the memory can turn it off: `<ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>`
+in its project file, or `DOTNET_gcConcurrent=0` for one run. An earlier reading of the same checker on `linux-x64`
+found only 7% less time. That reading differed in operating system, processor, the size of the workload and the
+go2cs version, so measure your own program on the machine it will run on.
+<!-- JIT arm, 2026-12-15 (the i9, PRED d07f93bf9, score 8cdd75d7f, accepted by COORD the same day): checkdemo JIT, S arm
+     bins 02eb4f1749, 101 units, 4 of 24 CPUs (affinity 0xF), GOMAXPROCS=4, D C C D, 10 runs after 1 warm-up, output equal
+     to native Go: check 34.506 -> 23.829 s (-30.9%), cpu 44.52 -> 34.43 s (-22.7%), peak working set 677.9 -> 1,102.0 MB
+     (+62.6%); startup 2.642 -> 2.547 s (-3.6%), +3.9 MB. COORD's bar for a JIT default was a clear win with modest
+     memory, and +62.6% failed it. The earlier reading: docs/phase4/SCOUT-ts-perf.md section 4 (P4, linux-x64 4 vCPU Xeon,
+     JIT, master 651c4ad147, the first 25 units, 1 warm-up + median of 3): 35.8 -> 33.2 s (-7%), no peak memory recorded
+     for that arm. -->
+
+go2cs did not choose concurrent collection before this: it is .NET's own default, and a converted program inherited
+it because its project file set nothing.
+<!-- 2026-12-15 (i9 seat claude/i9-aot-gc-default; owner ruling relayed by COORD 2026-12-15, quoting the owner:
+     "a great idea, perhaps a good default"; COORD's addendum the same day asked for the history and the use case for keeping
+     it). The default is golib's buildTransitive/go.lib.aot.targets, imported by go.lib.targets, by the -recurse output
+     root's Directory.Build.targets and by the Performance suite's, the same importers as the fold and symbol defaults;
+     the default is a System.GC.Concurrent RuntimeHostConfigurationOption item added by a target that runs only before
+     the ILC response file is written (--runtimeknob in the .ilc.rsp), and PerformanceRunner's AotDefaultsRefusals
+     reads that knob back. It was first the ConcurrentGarbageCollection property (7f7c43007c); P3 read the seat and
+     found (SF1) that the SDK writes that property into runtimeconfig.json in every build, so a project with PublishAot
+     in its file ran `dotnet build` and `dotnet run` under the JIT with concurrent collection off. Arms on a scratch
+     PublishAot project, one project folder each, SDK 10.0.405, ILC 10.0.16: the property's build wrote
+     "System.GC.Concurrent": false and ran ConcurrentGC=False; the target's build wrote no key and ran True; its
+     publish read the knob false and ran False; -p:ConcurrentGarbageCollection=true and a direct item each read true
+     and ran True. That fold (7a60cb66c6) also stepped aside for a runtimeconfig.template.json naming the key; P3's
+     NOTE1 found the reverse of what such a template wrote, and COORD reversed its ruling the same day: at 7a60cb66c6 a
+     template writing false read no knob and ran ConcurrentGC=True; with the template arm removed it reads false and
+     runs False, and a template writing true reads false too (the SDK's unsupported-template warning printed in each).
+     test-package-symbols.ps1's AOT arm judges the knob with a template writing false beside the consumer, the
+     opt-out and the JIT build's runtimeconfig.json. History: `git log -S` over src/go2cs,
+     src/core/golib, src/tests/Performance and this page at 2fee9c02ae finds no commit that set ConcurrentGarbageCollection,
+     gcConcurrent or System.GC.Concurrent for a converted program; the one hit, 1e3f492cdb, lists ConcurrentGarbageCollection
+     among the knob names the perf runner refuses in the environment. Readings: win-x64, 4 of 24 CPUs (affinity 0xF),
+     GOMAXPROCS=4, workstation GC, Native AOT of checkdemo at the GBV S arm (02eb4f1749) and of PerfString,
+     DOTNET_gcConcurrent=0 against the default in D C C D rounds, output equal to native Go in every run. checkdemo check:
+     29.98 -> 19.60 s (-34.6%), peak working set 575.1 -> 659.3 MB (+14.6%; +23.4% in the first series). Startup:
+     0.572 -> 0.469 s (-17.9%; -20.7% in the first series), 302.9 -> 288.5 MB. PerfString: +0.1% time, -14.4% peak
+     memory. The split on check: GCgen0size=128 MB alone (concurrent on) -20.5%, 60% of the saving; concurrent
+     collection off with the 18 MB budget kept (DOTNET_GCgen0MaxBudget=0x1200000) -19.0%, 55%; the two overlap by about
+     1.5 s of the 10.4 s saved. Record: the i9's AOT-gc-record-2026-12-15, posted to COORD (mailbox 18967a46c). Pauses (PRED 67aa2647a,
+     score d78279180): one Native AOT publish of the same checkdemo with this file's line, the knob read back from the
+     .ilc.rsp, and a probe polling GC.GetGCMemoryInfo every 20 ms for each GC's pause durations, D C C D over 12 processes
+     per arm. Default (DOTNET_gcConcurrent=1; the probe read ConcurrentGC=True in 12 of 12, so the variable overrides the
+     knob): gen2 longest pause max 62.7 ms, p99 37.6, p50 0.7 (1,801 background, 187 blocking); any GC max 70.0 ms; total
+     pause 11.1 s per run. Concurrent off (no variable): gen2 max 133.3 ms, p99 126.7, p50 51.7, all blocking; any GC max
+     143.7 ms; total pause 4.1 s. Gen2 coverage 311 of 371 off and 1,988 of 2,008 on (a constant 5 and 1-2 missed per
+     process); totals count every GC. Confirm run from that publish, no variable: check 19.513 s, startup 0.479 s.
+     PerfChannel and PerfFuncConv (PRED 251bcb05c, abgc.py, the same AOT exe of each from the seat tree 7f7c43007c, D C C D,
+     1 warm-up + 11 runs, median of the program's own elapsed_ns, peak working set after exit): Channel 91.1 / 108.8 ms on,
+     82.7 / 81.5 ms off (-17.8%), 96.9-102.2 MB on, 80.5-80.9 MB off; FuncConv 429.0 / 424.8 ms on, 457.2 / 460.0 ms off
+     (+7.4%), 129.1 MB on, 221.1-221.2 MB off. Found when the seat-tree perf suite read FuncConv +12.9% and Channel +23.9%
+     against PRED-perf37; Channel's miss was its own spread (77.5-125.2 ms on), not the default, so Channel stays out of
+     the table (COORD ruling 2026-12-15). Earlier JIT reading:
+     docs/phase4/SCOUT-ts-perf.md section 4 (P4, linux-x64 4 vCPU, JIT, master 651c4ad147), gcConcurrent=0 at -7% on
+     checkdemo. Side note: GC.RegisterForFullGCNotification needs background GC off; golib's MemStats recorder does not
+     use it (manual-conversions.md), and this default changes nothing there. -->
 
 ### Start-up or steady state: the call-counting delay
 

@@ -101,9 +101,9 @@ public static partial class sync_package
     internal partial struct noCopy {}
     internal partial struct notifyList {}
     internal partial struct rlocker {}
-    public partial struct Cond {}
-    public partial struct Map {}
-    public partial struct RWMutex {}
+    [GoBoxViews] public partial struct Cond {}
+    [GoBoxViews] public partial struct Map {}
+    [GoBoxViews] public partial struct RWMutex {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

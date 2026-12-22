@@ -463,15 +463,32 @@ public static partial class GoReflect
     private static object? ValueMethodPointee(object? box, MethodInfo method)
     {
         if (box is null || box is INilPointer { IsNilPointer: true })
-        {
-            golib.TypeExtensions.IsCopyBoundReceiver(method, out Type receiverType);
-
-            throw method.IsDefined(typeof(GoPromotedAttribute), inherit: false)
-                ? RuntimeErrorPanic.WrapperNilReceiver()
-                : RuntimeErrorPanic.Panicwrap(PanicwrapText(receiverType, method.Name));
-        }
+            throw NilValueMethodReceiver(method);
 
         return ReadPointerSlot(box);
+    }
+
+    /// <summary>
+    /// The pointee a value method reached through <c>*T</c> is called on, for go2cs-gen's typed interface shell: read
+    /// at the call, by the rule of the binder's own form above. A nil <c>*T</c> is Go's panicwrap for a method the
+    /// type declares and the nil-pointer fault for one it promotes (<see cref="GoPromotedAttribute"/>).
+    /// </summary>
+    /// <param name="box">The pointer the shell holds.</param>
+    /// <param name="method">The by-value method the shell bound.</param>
+    /// <returns>The pointee, when <paramref name="box"/> is not nil.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static T ValueMethodPointee<T>(ж<T>? box, MethodInfo method) =>
+        box is null || box.IsNilPointer ? throw NilValueMethodReceiver(method) : box.Value;
+
+    // Go's panic for a value method called through a nil *T: panicwrap for a declared method, the nil-pointer fault
+    // for a [GoPromoted] one (Go's wrapper dereferences the embed there). GoShellBinding raises it too.
+    internal static PanicException NilValueMethodReceiver(MethodInfo method)
+    {
+        golib.TypeExtensions.IsCopyBoundReceiver(method, out Type receiverType);
+
+        return method.IsDefined(typeof(GoPromotedAttribute), inherit: false)
+            ? RuntimeErrorPanic.WrapperNilReceiver()
+            : RuntimeErrorPanic.Panicwrap(PanicwrapText(receiverType, method.Name));
     }
 
     private static readonly MethodInfo s_valueMethodPointee =

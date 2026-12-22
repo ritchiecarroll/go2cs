@@ -110,10 +110,10 @@ public static partial class fmt_package
     internal partial struct buffer {}
     [GoValueClone("intbuf")] internal partial struct fmt {}
     internal partial struct fmtFlags {}
-    [GoValueClone("fmt")] internal partial struct pp {}
+    [GoBoxViews] [GoValueClone("fmt")] internal partial struct pp {}
     [GoValueClone("buf", "pendBuf")] internal partial struct readRune {}
     internal partial struct scanError {}
-    internal partial struct ss {}
+    [GoBoxViews] internal partial struct ss {}
     internal partial struct ssave {}
     internal partial struct stringReader {}
     internal partial struct wrapError {}

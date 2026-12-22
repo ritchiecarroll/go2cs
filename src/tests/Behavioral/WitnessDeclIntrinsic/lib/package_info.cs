@@ -72,8 +72,8 @@ public static partial class lib_package
 
     // <TypeAccessibility>
     public partial interface named {}
-    public partial struct Client<T, TΔnamed> {}
-    public partial struct Lister<T, TΔObject> {}
+    [GoTypeArgs("T")] public partial struct Client<T, TΔnamed> {}
+    [GoTypeArgs("T")] public partial struct Lister<T, TΔObject> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

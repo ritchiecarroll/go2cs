@@ -1401,7 +1401,7 @@ internal static error serverHandle(net.Conn c, ж<testing.T> t) { GoFrame ᒐ = 
             }
             var config = Ꮡ(new tls.Config(Certificates: [keypair]));
             c = new tls.ConnжConn(tls.Server(c, config));
-            defer(() => c.Close(), ref ᒐ);
+            defer(ᴛ0 => ᴛ0.Close(), c, ref ᒐ);
             return serverHandleTLS(c, t);
         }
         default: {

@@ -12,7 +12,7 @@ partial struct Source<T> {
     public Func<(T, error)> List;
 }
 
-public static @string Check<T, TΔObject>(Source<T> s)
+public static partial @string Check<T, TΔObject>(Source<T> s)
     where TΔObject : struct, ObjectΔshape<T>
 {
     Object list = default;
@@ -28,14 +28,14 @@ public static @string Check<T, TΔObject>(Source<T> s)
     return "assigned "u8 + list.Kind();
 }
 
-public static (Object, error) Get<T, TΔObject>(Source<T> s)
+public static partial (Object, error) Get<T, TΔObject>(Source<T> s)
     where TΔObject : struct, ObjectΔshape<T>
 {
     var (ᴛ3, ᴛ4) = s.List();
     return (((any)(ᴛ3).OrTypedNilOf())?._<Object>(), ᴛ4);
 }
 
-public static @string Failing<T, TΔObject>(Source<T> s)
+public static partial @string Failing<T, TΔObject>(Source<T> s)
     where TΔObject : struct, ObjectΔshape<T>
 {
     Object list = default;
@@ -45,7 +45,7 @@ public static @string Failing<T, TΔObject>(Source<T> s)
     return fmt2(list != nil, err);
 }
 
-public static @string Define<T, TΔObject>(Source<T> s)
+public static partial @string Define<T, TΔObject>(Source<T> s)
     where TΔObject : struct, ObjectΔshape<T>
 {
     Object list = default;
@@ -61,7 +61,7 @@ partial interface Reacher {
     @string Reach();
 }
 
-public static @string ReachAssign<T>(Func<(T, error)> f)
+public static partial @string ReachAssign<T>(Func<(T, error)> f)
     where T : Reacher
 {
     Reacher r = default;
@@ -73,7 +73,7 @@ public static @string ReachAssign<T>(Func<(T, error)> f)
     return "assigned "u8 + r.Reach();
 }
 
-public static @string ReachDefine<T>(Func<(T, error)> f)
+public static partial @string ReachDefine<T>(Func<(T, error)> f)
     where T : Reacher
 {
     Reacher r = default;
@@ -84,13 +84,13 @@ public static @string ReachDefine<T>(Func<(T, error)> f)
     return "defined "u8 + r.Reach();
 }
 
-public static (Reacher, error) ReachReturn<T>(Func<(T, error)> f)
+public static partial (Reacher, error) ReachReturn<T>(Func<(T, error)> f)
     where T : Reacher
 {
     return f();
 }
 
-public static @string ReachVar<T>(Func<(T, T)> f)
+public static partial @string ReachVar<T>(Func<(T, T)> f)
     where T : Reacher
 {
 
@@ -100,21 +100,21 @@ public static @string ReachVar<T>(Func<(T, T)> f)
     return a.Reach() + "+"u8 + b.Reach();
 }
 
-public static @string ReachArg<T>(Func<(T, error)> f)
+public static partial @string ReachArg<T>(Func<(T, error)> f)
     where T : Reacher
 {
     var (ᴛ9, ᴛ10) = f();
     return describe(ᴛ9, ᴛ10);
 }
 
-internal static @string describe(Reacher r, error err) {
+internal static partial @string describe(Reacher r, error err) {
     if (err != nil) {
         return "err: "u8 + err.Error();
     }
     return "argument "u8 + r.Reach();
 }
 
-public static @string ReachKept<T>(Func<(T, error)> f, T t)
+public static partial @string ReachKept<T>(Func<(T, error)> f, T t)
     where T : Reacher
 {
     t = t.ΔCopy();

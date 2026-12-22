@@ -13,8 +13,8 @@ using static global::go.runtime_internal_test_package;
 
 partial class runtime_test_package {
 
-partial class Tintptr /*ж<nint>*/; // assignable to *int
-partial struct Tint /*num:nint*/;  // *Tint implements Tinter, interface{}
+partial struct Tintptr /*ж<nint>*/; // assignable to *int
+partial struct Tint /*num:nint*/;   // *Tint implements Tinter, interface{}
 
 internal static void m⁔(/*this*/ ref Tint t) { }
 
@@ -292,7 +292,7 @@ partial struct Object2 {
 public static ж<Object2> Foo2 = Ꮡ(new Object2());
 public static ж<Object1> Foo1 = Ꮡ(new Object1());
 
-internal partial class TestDeferKeepAlive_T /*ж<nint>*/; // needs to be a pointer base type to avoid tinyalloc and its never-finalized behavior.
+internal partial struct TestDeferKeepAlive_T /*ж<nint>*/; // needs to be a pointer base type to avoid tinyalloc and its never-finalized behavior.
 
 public static void TestDeferKeepAlive(ж<testing.T> t) { GoFrame ᒐ = default; try {
     if (flagQuick.Value) {

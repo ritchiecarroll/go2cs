@@ -6,13 +6,13 @@ partial class main_package {
 
 partial struct M /*map[nint, nint]*/;
 
-partial class P /*ж<M>*/;
+partial struct P /*ж<M>*/;
 
-partial class PM /*ж<map<@string, nint>>*/;
+partial struct PM /*ж<map<@string, nint>>*/;
 
-partial class PS /*ж<slice<nint>>*/;
+partial struct PS /*ж<slice<nint>>*/;
 
-partial class PP /*ж<ж<nint>>*/;
+partial struct PP /*ж<ж<nint>>*/;
 
 internal static void namedMap() {
     ref var m = ref heap<M>(new M(new map<nint, nint>{[1] = 1, [2] = 2}), out var Ꮡm);

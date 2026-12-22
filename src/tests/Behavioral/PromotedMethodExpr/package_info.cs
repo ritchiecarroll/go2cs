@@ -68,7 +68,7 @@ public static partial class main_package
     [GoValueClone("v")] internal partial struct box<T> {}
     internal partial struct deep {}
     internal partial struct inner {}
-    internal partial struct myType {}
+    [GoBoxViews] internal partial struct myType {}
     internal partial struct outer {}
     internal partial struct own {}
     // </TypeAccessibility>

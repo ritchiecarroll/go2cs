@@ -28,7 +28,7 @@ internal static @string slashJoin(params ꓸꓸꓸstring elemʗp) {
     return joined;
 }
 
-internal static @string join(this ref Context c, params ꓸꓸꓸstring elemʗp) {
+internal static partial @string join(this ref Context c, params ꓸꓸꓸstring elemʗp) {
     var elem = elemʗp.slice();
 
     if (c.JoinPath != nil) {

@@ -112,7 +112,7 @@ func emitAutoConversionSiblings(markedFiles []FileEntry, fset *token.FileSet, pa
 			// goroutines, this loop is sequential by construction (see the comment above it).
 			projectImports.UnionWithSet(visitor.importQueue)
 
-			baseName := strings.TrimSuffix(filepath.Base(fileEntry.filePath), ".go")
+			baseName := goFileOutputStem(fileEntry.filePath)
 			// The tree's own per-GOOS sibling when it holds one there (reviewSiblingLayoutPath), flat otherwise.
 			autoFileName := flatReviewSiblingLayoutPath(packageOutputPath, options.targetPlatform, baseName)
 

@@ -69,7 +69,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoValueClone("buf")] internal partial struct holder {}
+    [GoBoxViews] [GoValueClone("buf")] internal partial struct holder {}
     internal partial struct small {}
     // </TypeAccessibility>
 

@@ -21,20 +21,20 @@ internal static slice<T> rename<T>(params variadic<T> xsʗp) {
 internal static void main() {
     var (x, y) = (Ꮡ(new item("x")), Ꮡ(new item("y")));
 
-    fmt.Println(lib.Names<itemжNamerᴾ>(x, y));
+    fmt.Println(lib.Names<ж<item>, lib.NamerΔshapeDyn<ж<item>>>(x, y));
     var items = slice<ж<item>>([x, y]);
-    fmt.Println(lib.Names<itemжNamerᴾ>(builtin.widen<ж<item>, itemжNamerᴾ>(items, elemᴛ0 => new itemжNamerᴾ(elemᴛ0)).ꓸꓸꓸ));
-    fmt.Println(lib.Names<itemжNamerᴾ>(builtin.widen<ж<item>, itemжNamerᴾ>(items[1..], elemᴛ0 => new itemжNamerᴾ(elemᴛ0)).ꓸꓸꓸ));
-    fmt.Println(lib.Tagged<itemжNamerᴾ>("m", x, y));
+    fmt.Println(lib.Names<ж<item>, lib.NamerΔshapeDyn<ж<item>>>(items.ꓸꓸꓸ));
+    fmt.Println(lib.Names<ж<item>, lib.NamerΔshapeDyn<ж<item>>>(items[1..].ꓸꓸꓸ));
+    fmt.Println(lib.Tagged<ж<item>, lib.NamerΔshapeDyn<ж<item>>>("m", x, y));
     fmt.Println(lib.Mix<itemжNamerᴾ>(x, builtin.widen<ж<item>, itemжNamerᴾ>(items, elemᴛ1 => new itemжNamerᴾ(elemᴛ1)).ꓸꓸꓸ), lib.Mix<itemжNamerᴾ>(y));
 
     slice<ж<item>> none = default;
-    fmt.Println(lib.Names<itemжNamerᴾ>(builtin.widen<ж<item>, itemжNamerᴾ>(none, elemᴛ0 => new itemжNamerᴾ(elemᴛ0)).ꓸꓸꓸ), lib.IsNil<itemжNamerᴾ>(builtin.widen<ж<item>, itemжNamerᴾ>(none, elemᴛ0 => new itemжNamerᴾ(elemᴛ0)).ꓸꓸꓸ), lib.IsNil<itemжNamerᴾ>(builtin.widen<ж<item>, itemжNamerᴾ>(items[..0], elemᴛ0 => new itemжNamerᴾ(elemᴛ0)).ꓸꓸꓸ), lib.IsNil<itemжNamerᴾ>());
+    fmt.Println(lib.Names<ж<item>, lib.NamerΔshapeDyn<ж<item>>>(none.ꓸꓸꓸ), lib.IsNil<itemжNamerᴾ>(builtin.widen<ж<item>, itemжNamerᴾ>(none, elemᴛ0 => new itemжNamerᴾ(elemᴛ0)).ꓸꓸꓸ), lib.IsNil<itemжNamerᴾ>(builtin.widen<ж<item>, itemжNamerᴾ>(items[..0], elemᴛ0 => new itemжNamerᴾ(elemᴛ0)).ꓸꓸꓸ), lib.IsNil<itemжNamerᴾ>());
 
     fmt.Println(lib.Count<ж<item>>(), lib.Count(x), lib.Count(items.ꓸꓸꓸ));
 
     fmt.Println(lib.Local());
-    fmt.Println(lib.Names<OwnжNamerᴾ>(Ꮡ(new lib.Own(N: "o")), Ꮡ(new lib.Own(N: "p"))));
+    fmt.Println(lib.Names<ж<lib.Own>, lib.OwnжNamerΔshape>(Ꮡ(new lib.Own(N: "o")), Ꮡ(new lib.Own(N: "p"))));
 
     var got = rename(x, y);
     got[0].n = "changed";

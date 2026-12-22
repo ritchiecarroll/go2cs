@@ -37,8 +37,20 @@ using static go.main_package;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<ForeignPtrEmbedIfaceLib_package.Pair, combo>(Pointer = true)]
+[assembly: GoImplement<List, lener>(Pointer = true)]
+[assembly: GoImplement<List, lener>]
+[assembly: GoImplement<Ring, lener>(Pointer = true)]
+[assembly: GoImplement<Writer, flushWriter>(Pointer = true)]
+[assembly: GoImplement<go.container.list_package.List, lener>(Pointer = true)]
+[assembly: GoImplement<go.container.ring_package.Ring, lener>(Pointer = true)]
+[assembly: GoImplement<go.text.tabwriter_package.Writer, flushWriter>(Pointer = true)]
+[assembly: GoImplement<holder, loadStorer>(Pointer = true)]
+[assembly: GoImplement<holder, loadStorer>]
 [assembly: GoImplement<meterBox, accumulator>(Pointer = true)]
 [assembly: GoImplement<meterBox, accumulator>]
+[assembly: GoImplement<outer, loadStorer>(Pointer = true)]
+[assembly: GoImplement<outer, loadStorer>]
+[assembly: GoImplement<sink, lener>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -52,7 +64,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABZChoKCgoKYgoKYgoKCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "ADSeAZKAgKLa2gAPIoIAChaGgoKCgpiCgpiCgoKCloKCgoKCgpSCgoKCmIKCgoKCgoKUgpSCsoKCgoKCtNKCgoKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -70,7 +82,19 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial interface accumulator {}
     internal partial interface combo {}
+    internal partial interface flushWriter {}
+    internal partial interface lener {}
+    internal partial interface loadStorer {}
+    internal partial struct deep {}
+    internal partial struct holder {}
+    internal partial struct hooks {}
     internal partial struct meterBox {}
+    internal partial struct mid {}
+    internal partial struct outer {}
+    internal partial struct sink {}
+    public partial struct List {}
+    public partial struct Ring {}
+    public partial struct Writer {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -81,5 +105,8 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸos() => builtin.initPackage(typeof(os_package));
+    [GoInit] internal static void initᴛᴛimportꓸsyncꓸatomic() => builtin.initPackage(typeof(sync.atomic_package));
+    [GoInit] internal static void initᴛᴛimportꓸtextꓸtabwriter() => builtin.initPackage(typeof(text.tabwriter_package));
     // </ImportInitializers>
 }

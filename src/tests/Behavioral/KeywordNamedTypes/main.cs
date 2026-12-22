@@ -49,7 +49,7 @@ internal partial interface keywordLocalIface_params /*dyn*/ {
     bool held();
 }
 
-internal static nint keywordLocalIface() {
+internal static partial nint keywordLocalIface() {
     keywordLocalIface_params @params = default;
     if (@params == nil) {
         return -1;
@@ -110,7 +110,7 @@ internal static Δsafe keep<Δsafe>(Δsafe v) {
 
 internal static sizer std = new @fixed(n: 3);
 
-internal static void main() {
+internal static partial void main() {
     fmt.Println(std.size("hello"));
 
     ref var f = ref heap<@fixed>(new @fixed(n: 1), out var Ꮡf);

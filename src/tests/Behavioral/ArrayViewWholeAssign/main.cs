@@ -518,7 +518,7 @@ internal static (named a, error err) retNamedTuple() { named a = default; error 
     (var aᴛ1, err) = (array<uint64>(8, [1, 2]), default); a.Assign(aᴛ1);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (a, err); }
 
-internal static void returns() {
+internal static partial void returns() {
     var a = retSlice();
     fmt.Println("ret slice  :", a[0], a[1]);
     a.Assign(retElemPtr());

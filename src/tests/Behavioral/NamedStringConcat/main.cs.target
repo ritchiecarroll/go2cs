@@ -39,6 +39,9 @@ internal static void main() {
     fmt.Println(typed, elided, inMap["k"], inStruct.v);
 
     fmt.Println(@short.tag(), joined.tag());
+
+    untypedConstArm();
+    rawLiteralArm();
 }
 
 } // end main_package

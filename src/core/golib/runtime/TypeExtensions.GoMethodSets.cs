@@ -714,6 +714,12 @@ public static partial class TypeExtensions
     {
         return s_goMethodSetEntries.GetOrAdd((valueElement, valueIsPointer), static key =>
         {
+            // A DEFINED POINTER type (`type PT *T`) has no methods in Go, nor does *PT: a method on it is an invalid
+            // receiver, and it does not inherit T's. The extensions go2cs-gen writes for it (its deref alias DerefOrNull,
+            // PointerTypeTemplate.DerefAlias) are not Go methods, so reflect, the assert and NumMethod see none.
+            if (GoReflect.IsDefinedPointerType(key.element))
+                return [];
+
             Dictionary<string, MethodInfo> byGoName = [];
 
             foreach (MethodInfo candidate in GetGoMethodSetCandidates(key.element, key.isPointer))

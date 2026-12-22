@@ -137,7 +137,7 @@ public static partial class parser_package
     internal partial struct bailout {}
     internal partial struct field {}
     internal partial struct parseIfHeader_semi {}
-    internal partial struct parser {}
+    [GoBoxViews] internal partial struct parser {}
     internal partial struct resolver {}
     public partial struct Mode {}
     // </TypeAccessibility>

@@ -4,7 +4,7 @@ using fs = DefinedTypeOverLiteralAlias.lib_package;
 
 partial class main_package {
 
-partial class RP /*ж<global::go.io.fs_package.FileMode>*/;
+partial struct RP /*ж<global::go.io.fs_package.FileMode>*/;
 partial interface REI :
     global::go.io.fs_package.DirEntry
 {

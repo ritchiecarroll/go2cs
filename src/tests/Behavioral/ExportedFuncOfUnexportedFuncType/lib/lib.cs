@@ -30,7 +30,7 @@ internal static bool Less⁔(/*this*/ ref sorter s, nint a, nint b) {
     return false;
 }
 
-public static bool Apply(lessFunc f, nint a, nint b) {
+public static partial bool Apply(lessFunc f, nint a, nint b) {
     return f(a, b);
 }
 

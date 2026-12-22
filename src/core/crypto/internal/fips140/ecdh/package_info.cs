@@ -93,7 +93,7 @@ public static partial class ecdh_package
     internal partial struct curveID {}
     public partial interface Point<P> {}
     public partial struct Curve<P> {}
-    public partial struct PrivateKey {}
+    [GoBoxViews] public partial struct PrivateKey {}
     public partial struct PublicKey {}
     // </TypeAccessibility>
 

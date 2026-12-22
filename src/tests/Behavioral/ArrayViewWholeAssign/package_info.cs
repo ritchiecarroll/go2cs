@@ -70,9 +70,9 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoValueClone("x")] internal partial struct holder {}
+    [GoBoxViews] [GoValueClone("x")] internal partial struct holder {}
     internal partial struct named {}
-    [GoValueClone("h")] internal partial struct outerHolder {}
+    [GoBoxViews] [GoValueClone("h")] internal partial struct outerHolder {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
