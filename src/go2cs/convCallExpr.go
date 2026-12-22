@@ -952,19 +952,17 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		// slice's storage in both directions. It was a plain `(T)s` cast, CS0030, and the pointer form `(ж<T>)s`.
 		// A type-parameter target's underlying is its constraint, never an array, so it keeps its own path.
 		if _, argIsSlice := v.getType(arg, false).Underlying().(*types.Slice); argIsSlice {
-			if resultArr, ok := v.info.TypeOf(callExpr).Underlying().(*types.Array); ok {
-				elemName := convertToCSTypeName(v.getAliasQualifiedTypeName(resultArr.Elem(), false))
-				copied := fmt.Sprintf("new array<%s>(%s, %d)", elemName, v.convExpr(arg, nil), resultArr.Len())
-
-				if definedName, ok := v.definedArrayTargetName(v.info.TypeOf(callExpr)); ok {
-					return fmt.Sprintf("((%s)%s)", definedName, copied)
-				}
-
-				return copied
+			if typeIsArrayValue(v.info.TypeOf(callExpr)) {
+				return v.sliceToArray("new array<%s>", arg, v.info.TypeOf(callExpr))
 			}
 
 			if resultPtr, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Pointer); ok {
 				if resultArr, ok := resultPtr.Elem().Underlying().(*types.Array); ok {
+					// An array that is only read here needs no pointer (sliceArrayRead.go).
+					if read := packageSliceArrayReads[callExpr]; read != sliceArrayNotRead {
+						return v.sliceArrayReadEmission(read, arg, resultPtr.Elem())
+					}
+
 					elemName := convertToCSTypeName(v.getAliasQualifiedTypeName(resultArr.Elem(), false))
 
 					// A NIL slice converts to a NIL pointer ("if the slice is nil, the result is a nil pointer"), and
@@ -2165,6 +2163,8 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				namedIntegerHop(argType)
 			}
 
+			expr = v.unsignedStringOperand(arg, expr, hopped)
+
 			if namedStringTarget {
 				// A cast binds tighter than a binary operator: `literalErr(d+1)` converts the sum. A
 				// hopped operand is already a whole cast expression.
@@ -3081,15 +3081,29 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			// then fixes the type argument to exactly what Go declared. Only a RESULT-position
 			// type parameter qualifies — one appearing solely in the callee's parameter list
 			// (slices.SortFunc's `cmp func(a, b E) int`) is inferred from the lambda's own typed
-			// parameters, which are already correct.
+			// parameters, which are already correct. A parameter that IS the type parameter (`pass[T any](f T)`)
+			// takes the lambda's whole natural type, so it qualifies too, and so does each literal of a variadic one.
 			if paramHasArg {
-				if _, isFuncLit := callExpr.Args[i].(*ast.FuncLit); isFuncLit {
-					if paramSig, ok := types.Unalias(paramType).(*types.Signature); ok && signatureResultsContainTypeParams(paramSig) {
+				paramSig, isSignature := types.Unalias(paramType).(*types.Signature)
+				_, isTypeParam := types.Unalias(paramType).(*types.TypeParam)
+
+				if isTypeParam || isSignature && signatureResultsContainTypeParams(paramSig) {
+					lastArg := i
+
+					if funcSignature.Variadic() && i == params.Len()-1 && !callExpr.Ellipsis.IsValid() {
+						lastArg = len(callExpr.Args) - 1
+					}
+
+					for j := i; j <= lastArg; j++ {
+						if _, isFuncLit := callExpr.Args[j].(*ast.FuncLit); !isFuncLit {
+							continue
+						}
+
 						if callExprContext.genericResultInferredFuncArgs == nil {
 							callExprContext.genericResultInferredFuncArgs = make(map[int]bool)
 						}
 
-						callExprContext.genericResultInferredFuncArgs[i] = true
+						callExprContext.genericResultInferredFuncArgs[j] = true
 					}
 				}
 			}

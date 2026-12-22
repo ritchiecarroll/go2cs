@@ -254,6 +254,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckArrayNaNEquality() => CheckTarget("ArrayNaNEquality");
 
     [TestMethod]
+    public void CheckAssertExactType() => CheckTarget("AssertExactType");
+
+    [TestMethod]
     public void CheckArrayOfCrossPackageType() => CheckTarget("ArrayOfCrossPackageType");
 
     [TestMethod]
@@ -359,6 +362,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckBlankReceiverTypeParam() => CheckTarget("BlankReceiverTypeParam");
 
     [TestMethod]
+    public void CheckBlankTypeDecl() => CheckTarget("BlankTypeDecl");
+
+    [TestMethod]
     public void CheckBlankTypeParam() => CheckTarget("BlankTypeParam");
 
     [TestMethod]
@@ -420,6 +426,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckCaptureModeValueParamUser() => CheckTarget("CaptureModeValueParamUser");
+
+    [TestMethod]
+    public void CheckCaseLabelFuncLiteral() => CheckTarget("CaseLabelFuncLiteral");
 
     [TestMethod]
     public void CheckCastNegativeNamedType() => CheckTarget("CastNegativeNamedType");
@@ -533,7 +542,13 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckComparableMethodPointerWitness() => CheckTarget("ComparableMethodPointerWitness");
 
     [TestMethod]
+    public void CheckComplexConstCompare() => CheckTarget("ComplexConstCompare");
+
+    [TestMethod]
     public void CheckComplexConstContext() => CheckTarget("ComplexConstContext");
+
+    [TestMethod]
+    public void CheckComplexConstOperand() => CheckTarget("ComplexConstOperand");
 
     [TestMethod]
     public void CheckComplexConstantParts() => CheckTarget("ComplexConstantParts");
@@ -650,6 +665,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckDeferClosure() => CheckTarget("DeferClosure");
 
     [TestMethod]
+    public void CheckDeferDerefParam() => CheckTarget("DeferDerefParam");
+
+    [TestMethod]
     public void CheckDeferDiscardedMultiValue() => CheckTarget("DeferDiscardedMultiValue");
 
     [TestMethod]
@@ -731,6 +749,12 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckDefinedArrayChainSlice() => CheckTarget("DefinedArrayChainSlice");
 
     [TestMethod]
+    public void CheckDefinedArrayConversion() => CheckTarget("DefinedArrayConversion");
+
+    [TestMethod]
+    public void CheckDefinedChainCompare() => CheckTarget("DefinedChainCompare");
+
+    [TestMethod]
     public void CheckDefinedComplexConst() => CheckTarget("DefinedComplexConst");
 
     [TestMethod]
@@ -770,6 +794,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckDefinedOverTwinField() => CheckTarget("DefinedOverTwinField");
 
     [TestMethod]
+    public void CheckDefinedPlainCompare() => CheckTarget("DefinedPlainCompare");
+
+    [TestMethod]
     public void CheckDefinedPointerStorageReinterpret() => CheckTarget("DefinedPointerStorageReinterpret");
 
     [TestMethod]
@@ -777,6 +804,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckDefinedStructConversionCopy() => CheckTarget("DefinedStructConversionCopy");
+
+    [TestMethod]
+    public void CheckDefinedTypeChain() => CheckTarget("DefinedTypeChain");
 
     [TestMethod]
     public void CheckDefinedTypeEmbedFields() => CheckTarget("DefinedTypeEmbedFields");
@@ -1181,6 +1211,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckForwarderDirectionalChannel() => CheckTarget("ForwarderDirectionalChannel");
 
     [TestMethod]
+    public void CheckFractionalIntConst() => CheckTarget("FractionalIntConst");
+
+    [TestMethod]
     public void CheckFrameFuncIdentity() => CheckTarget("FrameFuncIdentity");
 
     [TestMethod]
@@ -1437,6 +1470,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckGenericTypeNameCompanion() => CheckTarget("GenericTypeNameCompanion");
+
+    [TestMethod]
+    public void CheckGenericUnnamedStructFields() => CheckTarget("GenericUnnamedStructFields");
 
     [TestMethod]
     public void CheckGenericUntypedConstInfer() => CheckTarget("GenericUntypedConstInfer");
@@ -3762,6 +3798,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckStringLiteralSliceConversion() => CheckTarget("StringLiteralSliceConversion");
+
+    [TestMethod]
+    public void CheckStringOfInteger() => CheckTarget("StringOfInteger");
 
     [TestMethod]
     public void CheckStringPassByValue() => CheckTarget("StringPassByValue");

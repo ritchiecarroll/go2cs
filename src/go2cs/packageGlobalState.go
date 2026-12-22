@@ -540,6 +540,16 @@ var (
 	packageDeclaredAnonStructLiftNames map[string]string
 )
 
+// packageGenericStructLifts holds the unnamed structs that name a type parameter in this conversion's package-level
+// generic struct declarations (collectGenericStructLifts), by the expression that declares each; Shapes, the first of
+// each shape, for a struct written elsewhere; and Fields, by the declared fields, for an instantiated copy, whose fields
+// keep them as their origins. All guarded by packageLock.
+var (
+	packageGenericStructLifts      map[*ast.StructType]*genericStructLift
+	packageGenericStructLiftShapes map[string]*genericStructLift
+	packageGenericStructLiftFields map[*types.Var]*genericStructLift
+)
+
 // packageConversionOnlyInterfaceLiterals holds the signature of every non-empty anonymous interface literal this
 // conversion's visited files write only as a conversion's target (collectConversionOnlyInterfaceLiterals), the literals
 // the conversion itself lifts. Guarded by packageLock.

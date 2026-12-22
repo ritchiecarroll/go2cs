@@ -20,6 +20,14 @@ import (
 )
 
 func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
+	// Go checks a type named `_` and then forgets it: no code can name it, and a package may declare any number, most
+	// often to check a size when it compiles, `type _ [16 - unsafe.Sizeof(T{})]byte`. As a C# type, a second `_` in
+	// the package is a duplicate, and the generated constructor `_(…)` does not parse. The Go text stays as a comment.
+	if isBlank(typeSpec.Name) {
+		v.writeBlankTypeComment(typeSpec, doc)
+		return
+	}
+
 	name := v.getIdentName(typeSpec.Name)
 	identType := v.getIdentType(typeSpec.Name)
 
@@ -1222,6 +1230,23 @@ func oneLineDeclaration(printed string) string {
 	}
 
 	return joined.String()
+}
+
+// writeBlankTypeComment writes a type declaration named `_` as one comment line, under its doc comment.
+func (v *Visitor) writeBlankTypeComment(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
+	declaration := *typeSpec
+	declaration.Doc = nil
+
+	if !v.inFunction {
+		if v.options.includeComments && doc != nil {
+			v.outputBuilder.WriteString(v.newline)
+		}
+
+		v.writeDoc(doc, typeSpec.Pos())
+	}
+
+	v.writeDeclarationComment(strings.ReplaceAll(oneLineDeclaration(v.getPrintedNode(&declaration)), "\t", " "))
+	v.discardStandAloneComments(typeSpec.Pos(), typeSpec.End())
 }
 
 // writeDeclarationComment writes the one-line `// type <declaration>` comment that stands for a type declaration with

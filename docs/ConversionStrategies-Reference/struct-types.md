@@ -229,6 +229,64 @@ lifts a second, function-scoped name for the same Go type, and a container of it
 conversion to bridge the two. That is the recorded cross-context anonymous-lift identity split, which
 applies equally to the one-level shape and is not closed here.)
 
+## A generic struct's field of an unnamed struct lifts generic over the parameters it names
+In a generic declaration the field's struct may name the type parameters, and the struct lifted for it declares them:
+
+<!-- source: src/tests/Behavioral/GenericUnnamedStructFields/main.go:23-29, 35-36, 37 -->
+```go
+type Queue[T any] struct {
+	items []struct {
+		v  T
+		at int
+	}
+	last struct{ v T }
+}
+…
+	}{v, len(q.items) + 1})
+	q.last.v = v
+	q.last = struct{ v T }{v}
+```
+
+<!-- source: src/tests/Behavioral/GenericUnnamedStructFields/main.cs.target:16-28, 33-35 -->
+```csharp
+partial struct Queue_items<T> /*dyn*/ {
+    internal T v;
+    internal nint at;
+}
+
+partial struct Queue_last<T> /*dyn*/ {
+    internal T v;
+}
+
+partial struct Queue<T> {
+    internal slice<Queue_items<T>> items;
+    internal Queue_last<T> last;
+}
+…
+    q.items = append(q.items, new Queue_items<T>(v.ΔCopy(), len(q.items) + 1));
+    q.last.v = v.ΔCopy();
+    q.last.AssignFrom(new Queue_last<T>(v.ΔCopy()));
+```
+
+The lift binds only the parameters its fields name, in the order they appear, and carries no constraint clause: the
+declaration's own govern every use. Go writes the struct again wherever code fills the field, so each reference is
+resolved from the type, never from its text (`genericStructLift.go`):
+
+- a struct written in a type parameter matches the declaration of its shape, its text with each parameter numbered in
+  order of appearance. A receiver may rename the parameters (`func (p *Pair[A, B]) Put` writes `new Pair_E<A, B>`), and
+  another declaration of the same shape, its parameters in any order, names the first one's lift: the two are one Go type;
+- an instantiated copy, `Pair[string, int]`'s field, keeps the declaration's field objects, which name the lift, and
+  its arguments are read from the copy beside the declaration;
+- a function above the declaration, or in an earlier file, names the lift through a deferred marker.
+
+A struct written with the concrete types, `struct{ X int }{3}` for a field of `U[int]`, still lifts to a type of its
+own. The two convert to each other field by field, `u.F = new take_e(3)`, but a pointer to one, or a slice of them, does
+not ([Known issues](../KnownIssues.md#a-few-generic-shapes-declared-inside-a-function-do-not-build)). A type parameter
+has no name outside its declaration, so passing the field to a generic function writes no conversion record. (Guarded by
+the `GenericUnnamedStructFields` behavioral test, whose output is compared with Go's, and by
+`TestGenericStructUnnamedFieldLiftIsGeneric`. The interface form is in
+[Interfaces](interfaces.md#an-anonymous-interface-lifted-out-of-a-generic-declaration-binds-its-type-parameters-and-each-instantiations-concrete-lift-derives-it).)
+
 ## A defined map type lifts an anonymous key or value, as a defined array lifts its element
 
 A defined map type whose key or value is an anonymous struct or interface lifts that component to a
@@ -932,11 +990,31 @@ var open = (Δio.ReadCloser, error) (@string name) => {
 ```
 The forwarded-call test is the predicate `visitReturnStmt` uses to decide the element-wise
 conversion (`forwardedReturnNeedsConversion`), so the type is stated exactly when the return emits
-adapter wrapping. A SINGLE-result literal returning one concrete adapter (`return
-new slog.JSONHandlerжΔHandler(…)` against `slog.Handler`) is left unprefixed: delegate covariance
-converts `Func<…, Adapter>` to `Func<…, Handler>`, and testing/slogtest's validated test suite compiles that
-shape. Guarded by the `PanicOnlyFuncLiteralVar` and `FuncLiteralDeclaredResultIface` behavioral
+adapter wrapping. Guarded by the `PanicOnlyFuncLiteralVar` and `FuncLiteralDeclaredResultIface` behavioral
 tests.
+
+**A return arm with a type of its own hides a declared interface.** Go's `func() error { return &fail{} }` is a
+`func() error`. C# types the lambda from the arm, as a `Func<failжerror>`. It is accepted wherever a `Func<error>`
+is, but it is another type to an assertion, a type switch and `reflect`, each of which compares exactly. So where C#
+infers the delegate, on the right of `:=` or as an argument to a type parameter (`pass[T any](f T)`), the literal
+states its declared result when an arm's type is not the declared interface. In a multi-value literal one arm typed
+exactly as declared is enough, for C# takes that one. An arm that is itself a func literal is asked the same question.
+```go
+pointer := func() error { return &fail{} }
+wider := func() any { return error(fail{}) }
+constant := func() any { return 5 }
+```
+<!-- source: src/tests/Behavioral/AssertExactType/main.cs.target:434-436 -->
+```csharp
+var pointer = [GoFunc("literals.func2")] error () => new failжerror(Ꮡ(new fail()));
+var wider = [GoFunc("literals.func3")] any () => (error)new fail();
+var constant = [GoFunc("literals.func4")] any () => (nint)5;
+```
+A literal that C# types from its target (a declared variable, a field, a parameter, a result) needs nothing. Guarded by
+the `AssertExactType` behavioral test.
+<!-- 2026-12-22, P5 (claude/p5-assert-exact-types), P3's review 20261222T045721Z finding 2: the covariant delegate
+     passed for the declared type until the same seat made a func assertion exact. This replaces the older rule that
+     left a single concrete adapter unprefixed. -->
 
 ## Lifted function-local types: anonymous structs dedupe, named types carry [GoLocalName]
 C# forbids type declarations in method bodies, so the converter lifts function-local types to
@@ -2731,4 +2809,21 @@ never stores apart. (Guarded by the
 ---
 
 [← Type Switch Statements](type-switch.md) · [Index](README.md) · [Struct Type Embedding →](struct-embedding.md)
+
+## A type named `_` is a comment
+
+Go checks a type declaration named `_` when the package compiles, and no code can name the type after that. The usual one
+holds the size of a struct: the array length is a constant that must not be negative. The converter runs Go's own checks,
+so the C# keeps only the text:
+
+<!-- source: src/tests/Behavioral/BlankTypeDecl/main.cs.target:13-14 -->
+```csharp
+// type _ [16 - unsafe.Sizeof(point{})]byte
+// type _ [unsafe.Sizeof(point{}) - 16]byte
+```
+
+A package may declare any number of them, and two C# types named `_` are one type declared twice. A type parameter named
+`_` is a different case: see
+[blank type parameters](generic-constraints.md#a-blank-type-parameter-is-named-_δtn). (Row `BlankTypeDecl`.)
+
 <!-- {% endraw %} -->
