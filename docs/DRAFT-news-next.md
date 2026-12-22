@@ -535,6 +535,10 @@
   <!-- golib ReinterpretWindow (ж.ElemRefBox.cs), reached from unsafe.Slice after ElementWindow; GolibTests
        UnsafeSliceReinterpretAliasTests, 9 cases, 7 red with the window neutered; PointerWordViewTests pins the PT
        refusal. COORD's ruling 2026-12-20 ("alias, not refuse") and its NEWS order: a refusal became an alias. -->
+- SEAT claude/c2-external-only-witness — **An external test package's own generic function builds.** In a package whose
+  only test files are `package chk_test`, a test function such as `func ExtCheck[T api.Object](list chk.ListFunc[T]) string`,
+  constrained by another package's interface, could fail to build (CS0246).
+  <!-- testConversion.go writeExternalVariantMetadata; TestShapeWitnessRecompiledExternalSuiteDeclaresItsFamilyInTheTestClass. -->
 - SEAT claude/c2-generic-system-name-collision — **Fixed: a generic Go type named like a generic .NET type did not
   build.** `type Action[T any]`, `Func`, `Lazy`, `Predicate`, `Span`, `Tuple[A, B]` and the rest of `System` and
   `System.Numerics` failed with CS0104 when a value of the type was converted to an interface inside a generic

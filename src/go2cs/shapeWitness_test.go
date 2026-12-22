@@ -9,6 +9,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"go/build"
 	"go/types"
@@ -1419,7 +1420,19 @@ func TestCheck(t *testing.T) {
 // unit as well, they declared a second family inside the bridge, which shadowed production's for the internal call
 // (CS0315 x4) and named the external test's own type there (CS0246): A's SHOULD-FIX 1 on R5.
 func TestShapeWitnessExternalVariantFamilyStaysInTheTestClass(t *testing.T) {
-	files := convertShapeWitnessVariantFixture(t, shapeWitnessMintedFamilyProduction, shapeWitnessMintedFamilyInternalTest, `package chk_test
+	files := convertShapeWitnessVariantFixture(t, shapeWitnessMintedFamilyProduction, shapeWitnessMintedFamilyInternalTest, shapeWitnessMintedFamilyExternalTest)
+
+	// Positive control: the external variant mints the family for its own carrier, in its own class's file.
+	if !strings.Contains(shapeWitnessSectionOf(files[testPackageInfoFileName]), "public interface apiꓸObjectΔshape<T>") {
+		t.Fatalf("the external variant does not declare the family its carrier mints:\n%s", files[testPackageInfoFileName])
+	}
+
+	if section := shapeWitnessSectionOf(files[internalTestPackageInfoFileName]); strings.Contains(section, "apiꓸObjectΔshape") || strings.Contains(section, "extItem") {
+		t.Errorf("the bridge unit declares the external variant's witnesses (CS0315 on the internal call, CS0246 on extItem):\n%s", section)
+	}
+}
+
+const shapeWitnessMintedFamilyExternalTest = `package chk_test
 
 import (
 	"testing"
@@ -1440,15 +1453,77 @@ func (*extItem) Kind() string { return "ext" }
 func TestExt(t *testing.T) {
 	_ = ExtCheck(chk.ListFunc[*extItem](func() (*extItem, error) { return &extItem{}, nil }))
 }
-`)
+`
 
-	// Positive control: the external variant mints the family for its own carrier, in its own class's file.
-	if !strings.Contains(shapeWitnessSectionOf(files[testPackageInfoFileName]), "public interface apiꓸObjectΔshape<T>") {
-		t.Fatalf("the external variant does not declare the family its carrier mints:\n%s", files[testPackageInfoFileName])
-	}
+// TestShapeWitnessRecompiledExternalSuiteDeclaresItsFamilyInTheTestClass: a package whose ONLY test file is external, and
+// which records an interface implementation of a production type (`*Thing` as a fmt.Stringer), is recompiled with its
+// production sources, so package_test_info.cs's class is production's. The external carrier's family belongs to the test
+// class, in package_info_external_test.cs. Written into production's class, it left the carrier's where clause naming
+// nothing (CS0246 x2, A's SHOULD-FIX A on the R5 follow-ups); a test that also declares a type had both.
+func TestShapeWitnessRecompiledExternalSuiteDeclaresItsFamilyInTheTestClass(t *testing.T) {
+	const production = `package chk
 
-	if section := shapeWitnessSectionOf(files[internalTestPackageInfoFileName]); strings.Contains(section, "apiꓸObjectΔshape") || strings.Contains(section, "extItem") {
-		t.Errorf("the bridge unit declares the external variant's witnesses (CS0315 on the internal call, CS0246 on extItem):\n%s", section)
+import "example/mfp/api"
+
+type ListFunc[T api.Object] func() (T, error)
+
+type Thing struct{ N string }
+
+func (t *Thing) Kind() string { return t.N }
+
+func (t *Thing) String() string { return t.N }
+`
+
+	const external = `package chk_test
+
+import (
+	"fmt"
+	"testing"
+
+	"example/mfp/api"
+	"example/mfp/chk"
+)
+
+func ExtCheck[T api.Object](list chk.ListFunc[T]) string {
+	v, _ := list()
+	return v.Kind()
+}
+
+func TestExt(t *testing.T) {
+	_ = ExtCheck(chk.ListFunc[*chk.Thing](func() (*chk.Thing, error) { return &chk.Thing{}, nil }))
+
+	var s fmt.Stringer = &chk.Thing{}
+	_ = s
+}
+`
+
+	const declaresType = `
+type extItem struct{}
+
+func (*extItem) Kind() string { return "ext" }
+
+func TestExtItem(t *testing.T) {
+	_ = ExtCheck(chk.ListFunc[*extItem](func() (*extItem, error) { return &extItem{}, nil }))
+}
+`
+
+	for name, source := range map[string]string{"no type of its own": external, "a type of its own": external + declaresType} {
+		t.Run(name, func(t *testing.T) {
+			files := convertShapeWitnessVariantFixture(t, production, "", source)
+
+			// Positive control: the suite took the recompile model, whose first class is production's.
+			if !strings.Contains(files[testPackageInfoFileName], "partial class chk_package") {
+				t.Fatalf("the fixture was not recompiled with its production sources:\n%s", files[testPackageInfoFileName])
+			}
+
+			if !strings.Contains(shapeWitnessSectionOf(files[externalTestPackageInfoFileName]), "public interface apiꓸObjectΔshape<T>") {
+				t.Errorf("the test class does not declare the family its carrier mints (CS0246):\n%s", files[externalTestPackageInfoFileName])
+			}
+
+			if section := shapeWitnessSectionOf(files[testPackageInfoFileName]); section != "" {
+				t.Errorf("production's class declares the external variant's witnesses:\n%s", section)
+			}
+		})
 	}
 }
 
@@ -1506,13 +1581,18 @@ func convertShapeWitnessVariantFixture(t *testing.T, chkGo, chkTestGo, extTestGo
 
 	dir := t.TempDir()
 
-	writeModuleFiles(t, dir, map[string]string{
+	sources := map[string]string{
 		"go.mod":          "module example/mfp\n\ngo 1.23\n",
 		"api/api.go":      "package api\n\ntype Object interface{ Kind() string }\n",
 		"chk/chk.go":      chkGo,
-		"chk/chk_test.go": chkTestGo,
 		"chk/ext_test.go": extTestGo,
-	})
+	}
+
+	if chkTestGo != "" {
+		sources["chk/chk_test.go"] = chkTestGo
+	}
+
+	writeModuleFiles(t, dir, sources)
 
 	inputPath := filepath.Join(dir, "chk")
 
@@ -1524,14 +1604,14 @@ func convertShapeWitnessVariantFixture(t *testing.T, chkGo, chkTestGo, extTestGo
 	production := findProductionPackage(loaded, inputPath)
 	internal, external := findTestVariants(loaded, production)
 
-	if production == nil || internal == nil || external == nil {
-		t.Fatal("the fixture must load a production package and both test variants")
+	if production == nil || (internal == nil) != (chkTestGo == "") || external == nil {
+		t.Fatal("the fixture must load a production package and the test variants it has files for")
 	}
 
 	outputPath := t.TempDir()
 
 	resetPackageState(&packages.Package{})
-	packageNamespace = "go"
+	packageNamespace = "go.example.mfp"
 
 	options := Options{
 		indentSpaces:        4,
@@ -1549,8 +1629,26 @@ func convertShapeWitnessVariantFixture(t *testing.T, chkGo, chkTestGo, extTestGo
 		t.Fatalf("the fixture must select a production-reference model, got %v", model)
 	}
 
-	if _, err = convertTestVariants(model, production, internal, external, selectCompileExcludedTestFiles(internal, external),
-		inputPath, outputPath, "go", hashset.NewHashSet(supportedTestCapabilities()), options); err != nil {
+	convert := func(model testProjectModel) error {
+		_, err := convertTestVariants(model, production, internal, external, selectCompileExcludedTestFiles(internal, external),
+			inputPath, outputPath, packageNamespace, hashset.NewHashSet(supportedTestCapabilities()), options)
+
+		return err
+	}
+
+	// The fallback processTestConversion makes when a suite's records must anchor to the production class.
+	if err = convert(model); errors.Is(err, errProductionAnchoredRecords) {
+		// The recompile model builds package_test_info.cs from the production package's metadata file.
+		seed := externalTestPackageInfoSeed("go.example.mfp", "chk_package", "chk_package")
+
+		if err = os.WriteFile(filepath.Join(outputPath, "package_info.cs"), []byte(seed), 0644); err != nil {
+			t.Fatal(err)
+		}
+
+		err = convert(testProjectRecompile)
+	}
+
+	if err != nil {
 		t.Fatalf("convertTestVariants: %v", err)
 	}
 

@@ -2570,6 +2570,40 @@ that is never shown, as in the stack above, ran there and panics now.
      (control: probe g27z reads 1; the same walk counts 59 non-zero array type arguments). Guards: ArrayTypeArgZeroRefusals, TestArrayTypeArgZero,
      GolibTests.GoZeroArrayRefusalTests. -->
 
+## Generic functions constrained by two interfaces of one name, from two packages of one name, do not build {#generic-functions-constrained-by-two-interfaces-of-one-name-do-not-build}
+
+**Symptom.** One package has two generic functions, one constrained by `Object` of `example/a/api` and one by `Object`
+of `example/b/api`, and each takes a generic func type of the same constraint, as in
+`func kindOf[T aapi.Object](list la.ListFunc[T]) string`. Go builds it. The converted project does not build: the
+compiler reports, for the second function, that a type `itemжapiꓸObjectΔshape` or `apiꓸObjectΔshape` lacks a method.
+
+**Cause.** The helper types that stand for a constraint of another package are named from that package's name and the
+interface's name, not from its import path, so the two constraints share one name and only the first is declared.
+
+**Workaround.** Declare the second constraint in the converting package, `type bObject interface{ bapi.Object }`, and
+constrain the function with it, or move one of the two functions to a package of its own.
+<!-- 2026-12-22 (C2, COORD 20261220T193306Z item 4: loud, older, a KnownIssues line now and the cure post-.5). A measured
+     CS0535 x4 with both carriers in one test package. The recursive conversion reproduces it with the carriers in a
+     main package: package_info.cs declares apiꓸObjectΔshape once, with a/api's method alone. -->
+
+## A `_test` package that converts one of the package's structs to its own struct may not build {#a-test-package-that-converts-the-packages-struct-to-its-own-may-not-build}
+
+**Symptom.** With `-tests`, the test project of a package does not build: error `CS0246` in a generated file, naming a
+struct of the package under test. The package's tests are in a `_test` package that converts between that struct and a
+struct of its own, such as `m := mine(chk.Named{N: "x"})` or `chk.Named(m)`.
+
+**Cause.** go2cs writes a C# conversion operator for the two structs. For some suites the test project compiles the
+package's own source files too, and then the operator names the package's struct without its package, which does not
+resolve in the test package's class. When the test project references the package's assembly instead, the operator has
+the full name and builds.
+
+**Workaround.** Copy the fields: `m := mine{N: v.N}`.
+<!-- 2026-12-22 (C2), present at f2016d7b96. src/gen/go2cs-gen/ImplicitConvGenerator.cs qualifies an operand by comparing
+     ContainingAssembly (the foreign-source and foreign-target arms); a recompiled external suite holds chk_package and
+     chk_test_package in one assembly. Measured: one probe module of three tests, CS0246 x2 with the base converter and with
+     claude/c2-external-only-witness; the conversion alone in the suite, without the recompile, builds and passes. The
+     cure's place is the CgoName step, which already names a C type through its class. -->
+
 ## Some assertions to a type that holds an array ignore its length {#some-assertions-to-a-type-that-holds-an-array-ignore-its-length}
 
 **Symptom.** An assertion or a type-switch case succeeds for an array of another length, where Go's fails. **Nothing
