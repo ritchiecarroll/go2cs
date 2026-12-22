@@ -18,7 +18,7 @@ using go.golib;
 
 namespace go;
 
-[EditorBrowsable(EditorBrowsableState.Never)] public interface IArray : IEnumerable, ICloneable
+[EditorBrowsable(EditorBrowsableState.Never)] public partial interface IArray : IEnumerable, ICloneable
 {
     Array? Source { get; }
 
@@ -273,8 +273,8 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         checkArrayConversionLength(source.Length, length);
 
         // A nil/zero slice with length 0 has no backing to window — the empty array is the whole
-        // of what the conversion can address, and its (absent) storage is shared vacuously.
-        return source.m_array is null
+        // of what the conversion can address. A native-backed slice has none either (ArrayWindows.cs).
+        return source.m_array is null || source.IsNativeBacked && NativeSliceArrays.RefuseUnlessEmpty(source, length)
             ? new array<T>([], 0, 0)
             : new array<T>(source.m_array, (int)source.Low, (int)length);
     }
@@ -367,7 +367,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         // the native kind over its address, with Go's N, since nothing here knows how far the block extends. The
         // raw route would build an array view no native memory can back, which the reverse conversion refuses.
         if (length >= 0 && element is not null && nativeElementAddress(element) is var address and not 0)
-            return builtin.NativeArrayPointer<T>(address, length);
+            return builtin.NativeArrayPointer<T>(address, length, NativeDerivation.Kept(element));
 
         return (ж<array<T>>)(uintptr)element!;
     }
@@ -1211,6 +1211,20 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
             return value;
 
         return golib.GoValueAssign.Copy(value);
+    }
+
+    /// <summary>
+    /// The receiver Go saves when a method value is taken through a type parameter (<c>f := t.M</c>): the value's copy
+    /// (<see cref="ΔCopy{T}"/>), after the nil dereference panic Go raises there when the type argument is an interface
+    /// and the value holds none.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static T ΔReceiver<T>(this T value)
+    {
+        if (typeof(T).IsInterface && value is null)
+            throw RuntimeErrorPanic.NilPointerDereference();
+
+        return value.ΔCopy();
     }
 
     // Go's `a = b` on an EXISTING array location (a variable, a field, an element, *p) copies b's elements INTO a's own

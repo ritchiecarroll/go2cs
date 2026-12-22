@@ -53,7 +53,7 @@ public static void TestFileConn(ж<testing.T> t) {
             case {} when exprᴛ2 == "udp"u8: {
                 var c = newLocalPacketListener(new net_test_package.testing_TжTB(tΔ1), ttʗ1.network);
                 var cʗ1 = c;
-                defer(() => cʗ1.Close(), ref ᒐ);
+                deferᶠ(cʗ1.Close, ref ᒐ);
                 network = c.LocalAddr().Network();
                 address = c.LocalAddr().String();
                 break;
@@ -65,7 +65,7 @@ public static void TestFileConn(ж<testing.T> t) {
                         return;
                     }
                     var cʗ2 = c;
-                    defer(() => cʗ2.Close(), ref ᒐ);
+                    deferᶠ(cʗ2.Close, ref ᒐ);
                     array<byte> b = new(1);
                     c.Read(b[..]);
                 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
@@ -127,7 +127,7 @@ public static void TestFileConn(ж<testing.T> t) {
                 tΔ1.Fatal(err);
             }
             var c2ʗ1 = c2;
-            defer(() => c2ʗ1.Close(), ref ᒐ);
+            deferᶠ(c2ʗ1.Close, ref ᒐ);
 
             {
                 var (_, errΔ3) = c2.Write(slice<byte>("FILECONN TEST"u8)); if (errΔ3 != nil) {
@@ -192,7 +192,7 @@ public static void TestFileListener(ж<testing.T> t) {
             switch (ᐧ) {
             case {} when exprᴛ3 == "unix"u8 || exprᴛ3 == "unixpacket"u8: {
                 var ln1ʗ1 = ln1;
-                defer(() => ln1ʗ1.Close(), ref ᒐ); // UnixListener.Close calls syscall.Unlink internally
+                deferᶠ(ln1ʗ1.Close, ref ᒐ); // UnixListener.Close calls syscall.Unlink internally
                 break;
             }
             default: {
@@ -219,7 +219,7 @@ public static void TestFileListener(ж<testing.T> t) {
                 tΔ1.Fatal(err);
             }
             var ln2ʗ1 = ln2;
-            defer(() => ln2ʗ1.Close(), ref ᒐ);
+            deferᶠ(ln2ʗ1.Close, ref ᒐ);
 
             ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
             Ꮡwg.Add(1);
@@ -320,7 +320,7 @@ public static void TestFilePacketConn(ж<testing.T> t) {
                 tΔ1.Fatal(err);
             }
             var c2ʗ1 = c2;
-            defer(() => c2ʗ1.Close(), ref ᒐ);
+            deferᶠ(c2ʗ1.Close, ref ᒐ);
 
             var (_, errΔ3) = c2.WriteTo(slice<byte>("FILEPACKETCONN TEST"u8), addr); if (errΔ3 != nil) {
                 var perr = parseWriteError(errΔ3); if (perr != nil) {
@@ -356,7 +356,7 @@ public static partial void TestFileCloseRace(ж<testing.T> t) { GoFrame ᒐ = de
             return;
         }
         var cʗ1 = c;
-        defer(() => cʗ1.Close(), ref ᒐ);
+        deferᶠ(cʗ1.Close, ref ᒐ);
         array<byte> b = new(1);
         c.Read(b[..]);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };

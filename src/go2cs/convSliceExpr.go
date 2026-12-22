@@ -831,9 +831,27 @@ func typeParamIsNumericWithFloat(tp *types.TypeParam) bool {
 // integer or float basic underlying (`~int32 | ~int64`, `~int32 | ~float64`, `~float32 | ~float64`). Go types
 // an untyped constant that meets such a parameter AS the parameter, and golib's ConvertToType<T> has an
 // overload for every constant it can be (long, ulong, double), so the constant is materialized through it. A
-// complex term is not real: ConvertToType has no complex overload.
+// complex term is not real: Go converts no integer or float VALUE to it, so the conversions keyed on this
+// predicate never name one. A constant asks typeParamIsNumeric instead.
 func typeParamIsRealNumeric(tp *types.TypeParam) bool {
 	return typeParamIsInteger(tp) || typeParamIsNumericWithFloat(tp)
+}
+
+// typeParamIsNumeric reports whether every term of the type parameter's constraint type-set has an integer, float
+// or COMPLEX basic underlying (`~complex64 | ~complex128`, or samber/lo's Sum[T Float | Integer | Complex]). Go
+// types an untyped constant that meets such a parameter AS the parameter, `var sum T = 0` or `v == 1`, and golib's
+// ConvertToType<T> builds it for every kind such a set holds, a defined complex type's through go2cs-gen's
+// IGoComplexWrapper.
+func typeParamIsNumeric(tp *types.TypeParam) bool {
+	terms := typeParamTermTypes(tp)
+
+	for _, term := range terms {
+		if basic, ok := term.Underlying().(*types.Basic); !ok || basic.Info()&types.IsNumeric == 0 {
+			return false
+		}
+	}
+
+	return len(terms) > 0
 }
 
 // typeParamIsString reports whether every term of the type parameter's constraint type-set has a string

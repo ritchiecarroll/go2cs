@@ -2521,11 +2521,11 @@ public static partial class builtin
     /// <param name="p2">Second integer parameter, commonly for capacity.</param>
     /// <typeparam name="T">Type of object.</typeparam>
     /// <returns>New object.</returns>
+    /// <remarks>The type's own <c>Make</c> answers every call, <c>make(M)</c> and <c>make(S, 0)</c> included.
+    /// <c>new T()</c> on a defined map or slice type is its zero value, nil, and Go's <c>make</c> never returns nil.
+    /// </remarks>
     public static T make<T>(nint p1 = 0, nint p2 = -1) where T : ISupportMake<T>, new()
     {
-        if (p1 == 0 && p2 == -1)
-            return new T();
-
         return T.Make(p1, p2);
     }
 
@@ -3838,7 +3838,7 @@ public static partial class builtin
             return false;
         }
 
-        // Only dynamic, unnamed types can be converted to each other in Go, so an assert to a NAMED
+        // Two lifts of one anonymous struct type are one Go type (GoReflect.AnonymousStructs.cs). An assert to a NAMED
         // struct — the ordinary `v, ok := x.(T)` — is already decided a MISS here. Testing that from
         // the hoisted per-T fact keeps the miss off IsDynamicType, whose custom-attribute lookup is
         // ~780 ns and 368 bytes a call: PerfIface's assert misses 4 of every 6 iterations and that
@@ -3847,36 +3847,19 @@ public static partial class builtin
         {
             Type targetType = target.GetType();
 
-            if (targetType.IsValueType && targetType.IsDynamicType())
+            if (targetType.IsValueType && GoReflect.AreIdenticalAnonymousStructs(targetType, typeOfT))
             {
-                ImmutableHashSet<string> typeOfTFieldNames = typeOfT.GetStructFieldNames();
+                // Create a new instance of the asserted type — held BOXED for the copy:
+                // FieldInfo.SetValue on an unboxed struct mutates a fresh transient box per
+                // call and the writes vanish (the copy came back all zeros).
+                // typeof(T), not typeOfT: the trim analyzer follows T's member annotations from typeof(T), and not
+                // through AssertFacts<T>.Type, a field.
+                object newInstance = Activator.CreateInstance(typeof(T))!;
 
-                // Check if target type has the same fields as the asserted type
-                if (targetType.GetStructFieldNames().Except(typeOfTFieldNames).Count == 0)
-                {
-                    // Create a new instance of the asserted type — held BOXED for the copy:
-                    // FieldInfo.SetValue on an unboxed struct mutates a fresh transient box per
-                    // call and the writes vanish (the copy came back all zeros).
-                    // typeof(T), not typeOfT: the trim analyzer follows T's member annotations from typeof(T), and not
-                    // through AssertFacts<T>.Type, a field.
-                    object newInstance = Activator.CreateInstance(typeof(T))!;
+                GoReflect.CopyAnonymousStruct(target, newInstance);
 
-                    // Copy the values of the fields from the target to the new instance. The
-                    // lookup must span NONPUBLIC fields: an unexported Go field emits `internal`,
-                    // so the public-only GetField(string) answered null and the copy of any
-                    // struct with a lowercase field NRE'd — reflectlite's TestBigUnnamedStruct
-                    // (`struct{ a, b, c, d int64 }` lifted twice by two spellings) was the
-                    // measured caller of both halves.
-                #pragma warning disable IL2075
-                    const BindingFlags CopyFlags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-
-                    foreach (string field in typeOfTFieldNames)
-                        typeof(T).GetField(field, CopyFlags)!.SetValue(newInstance, targetType.GetField(field, CopyFlags)!.GetValue(target));
-                #pragma warning restore IL2075
-
-                    value = (T)newInstance;
-                    return true;
-                }
+                value = AssertedCopy((T)newInstance);
+                return true;
             }
         }
 

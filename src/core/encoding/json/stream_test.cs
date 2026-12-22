@@ -450,7 +450,7 @@ public static void TestBlocking(ж<testing.T> t) {
         t.Run(tt.Name, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestBlocking.func1")] (ж<testing.T> tΔ1) => {
             var (r, w) = net.Pipe();
             var wʗ1 = w;
-            goǃ(ᴛ1 => wʗ1.Write(ᴛ1), slice<byte>(ttʗ1.@in));
+            goǃ((ᴛ0, ᴛ1) => ᴛ0.Write(ᴛ1), builtin.nonnil(wʗ1), slice<byte>(ttʗ1.@in));
             ref var val = ref heap<any>(out var Ꮡval);
 
             // If Decode reads beyond what w.Write writes above,
@@ -619,7 +619,7 @@ public static void TestHTTPDecoding(ж<testing.T> t) { GoFrame ᒐ = default; tr
         log.Fatalf("http.Get error: %v", err);
     }
     var resʗ1 = res;
-    defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+    deferᶠ(resʗ1.Body.Close, ref ᒐ);
 
     ref var foo = ref heap<TestHTTPDecoding_foo>(new TestHTTPDecoding_foo(), out var Ꮡfoo);
 

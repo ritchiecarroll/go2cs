@@ -127,7 +127,7 @@ func (i *item) Name() string { return i.n }
 func values[T Named](xs []T) ([]T, []func() string) {
 	var out []func() string
 	for _, x := range xs {
-		out = append(out, x.Name) // REFUSED method-value
+		out = append(out, x.Name) // CONVERTS method-value
 	}
 	return xs, out
 }
@@ -260,7 +260,6 @@ func TestShapeWitnessRefusalsFireBySite(t *testing.T) {
 	}
 
 	reasons := map[string]string{
-		"REFUSED method-value":  "needs a witness delegate",
 		"REFUSED onward":        "keeps its C# constraint",
 		"REFUSED other-witness": "where Stringer is required",
 	}
@@ -285,7 +284,7 @@ func TestShapeWitnessRefusalsFireBySite(t *testing.T) {
 		t.Errorf("unexpected refusal at line %d: %s", line, text)
 	}
 
-	for _, marker := range []string{"// ALLOWED", "// FOREIGN-ALLOWED", "CONVERTS to-interface", "CONVERTS non-carrier", "CONVERTS funclit", "CONVERTS composite", "CONVERTS send"} {
+	for _, marker := range []string{"// ALLOWED", "// FOREIGN-ALLOWED", "CONVERTS method-value", "CONVERTS to-interface", "CONVERTS non-carrier", "CONVERTS funclit", "CONVERTS composite", "CONVERTS send"} {
 		if line := shapeWitnessFixtureLine(t, shapeWitnessRefusalFixture, marker); got[line] != "" {
 			t.Errorf("the witnessed site at line %d was refused", line)
 		}
@@ -954,11 +953,34 @@ func TestValues(t *testing.T) {
 	}
 }
 
-// TestShapeWitnessNamedPointerMethodInterfaceRefuses: a generic INTERFACE under a named pointer-method constraint is
-// not witnessed, so an exported generic that hands it its witnessed P is refused where it does so (GO2CS2013), not
-// emitted with P undeclared (CS0246) as before the named spelling was witnessed from its declaration.
-func TestShapeWitnessNamedPointerMethodInterfaceRefuses(t *testing.T) {
+// TestShapeWitnessSelectsGenericInterfaces: a generic INTERFACE under a method constraint is selected as a generic
+// struct is, so an exported generic that hands it its witnessed parameter converts (GO2CS2013 at 1.26.12 development
+// builds, where 1.26.11.1 converted it). It is no carrier, so its arity stays, unless a method of its names one. An
+// unexported interface is reached downward from the declaration that uses it. The named pointer-method constraint, whose
+// P the interface drops, is the second half.
+func TestShapeWitnessSelectsGenericInterfaces(t *testing.T) {
 	const fixture = `package swi
+
+type Object interface{ Name() string }
+
+type Handler[T Object] interface{ OnAdd(o T) }
+
+type inner[T Object] interface{ Take(o T) }
+
+type Informer[T Object] struct {
+	h Handler[T]
+	i inner[T]
+}
+
+func (i *Informer[T]) Add(o T) string {
+	i.h.OnAdd(o)
+	i.i.Take(o)
+	return o.Name()
+}
+
+type Watcher[T Object] interface{ Watch(i *Informer[T]) }
+
+func Notify[T Object](h Handler[T], o T) { h.OnAdd(o) }
 
 type Marker interface{ Mark() string }
 
@@ -973,24 +995,116 @@ type holder[T any, P MarkerPtr[T]] struct{ v T }
 
 func (h *holder[T, P]) Get() P { return &h.v }
 
-func NewGetter[T any, P MarkerPtr[T]](v T) Getter[T, P] { return &holder[T, P]{v} } // REFUSED interface
+func NewGetter[T any, P MarkerPtr[T]](v T) Getter[T, P] { return &holder[T, P]{v} }
+
+type key interface{ Bytes() []byte }
+
+type keyHolder[E key] interface{ Key() E }
+
+type item struct{}
+
+func (*item) Bytes() []byte { return nil }
+func (*item) Key() *item    { return nil }
+
+func size[E key, D keyHolder[E]](d D) int { return len(d.Key().Bytes()) }
+
+func held[E key](h keyHolder[E]) int { return len(h.Key().Bytes()) }
+
+func Sizes() int { return size(&item{}) + held[*item](&item{}) }
 `
 
-	refusal := prepareShapeWitness(loadShapeWitnessFixture(t, "swi", fixture))
-
-	if refusal == nil {
-		t.Fatal("no site was refused; NewGetter hands its witnessed P to the unwitnessed interface Getter")
+	if refusal := prepareShapeWitness(loadShapeWitnessFixture(t, "swi", fixture)); refusal != nil {
+		t.Fatalf("refused %d site(s):\n%s", len(refusal.sites), refusal.Error())
 	}
 
-	line := shapeWitnessFixtureLine(t, fixture, "REFUSED interface")
+	carriers := map[string]bool{}
 
-	for _, site := range refusal.sites {
-		if site.position.Line == line && strings.Contains(site.text, "keeps its C# constraint") {
-			return
+	for object, decl := range shapeWitnessDecls {
+		carriers[object.Name()] = decl.carrier
+	}
+
+	for name, carrier := range map[string]bool{
+		"Handler": false, "inner": false, "Informer": true, "Watcher": true, "Notify": true, "Getter": false, "NewGetter": true,
+	} {
+		if got, selected := carriers[name]; !selected {
+			t.Errorf("%s is not selected; a generic that hands it a witnessed parameter would be refused", name)
+		} else if got != carrier {
+			t.Errorf("%s carries a witness parameter: %v, want %v", name, got, carrier)
 		}
 	}
 
-	t.Errorf("no refusal on line %d naming Getter's kept C# constraint:\n%s", line, refusal.Error())
+	// size names the selected keyHolder in its own type parameter list alone. Bound by it, E would stay the pointer while
+	// D's argument is widened over key, and the call would not compile (crypto/mlkem's testRoundTrip, CS0311). held takes
+	// the interface as a parameter's type, which the control shows still binds.
+	if _, selected := carriers["size"]; selected {
+		t.Error("size is selected through its type parameter's constraint; its call widens D over key's interface form")
+	}
+
+	if _, selected := carriers["held"]; !selected {
+		t.Error("control: held, which takes a keyHolder[E], is not selected")
+	}
+}
+
+// TestShapeWitnessConstraintOnlyInterfaceKnownIssue pins KnownIssues.md's entry on a generic interface that a function
+// names only in its own type parameter list. With no witness the function keeps its C# constraint, which a value holder
+// at a pointer element does not meet (CS0311 in C#); with one, the package is refused. The interface as a parameter's
+// type is the workaround. A change here is likely a cure: retire the entry with it.
+func TestShapeWitnessConstraintOnlyInterfaceKnownIssue(t *testing.T) {
+	const declarations = `
+
+type key interface{ Bytes() []byte }
+
+type holder[E key] interface{ Key() E }
+
+type smallKey struct{ b []byte }
+
+func (k *smallKey) Bytes() []byte { return k.b }
+
+type pocket struct{ k *smallKey }
+
+func (p pocket) Key() *smallKey { return p.k }
+`
+
+	refusal := prepareShapeWitness(loadShapeWitnessFixture(t, "coi", "package coi"+declarations+`
+func size[E key, D holder[E]](d D) int { return len(d.Key().Bytes()) }
+
+func Size() int { return size(pocket{&smallKey{}}) }
+`))
+
+	if refusal != nil {
+		t.Fatalf("size is refused, where it converts to a call that does not compile:\n%s", refusal.Error())
+	}
+
+	for object := range shapeWitnessDecls {
+		if object.Name() == "size" {
+			t.Error("size takes a witness; check whether its call at a value holder now compiles")
+		}
+	}
+
+	refusal = prepareShapeWitness(loadShapeWitnessFixture(t, "coi", "package coi"+declarations+`
+func fill[E key, D holder[E]](dst map[string]E, d D) { dst["a"] = d.Key() }
+
+func Fill() { fill(map[string]*smallKey{}, pocket{&smallKey{}}) }
+`))
+
+	if refusal == nil {
+		t.Error("fill, whose E needs a witness, is no longer refused")
+	}
+
+	refusal = prepareShapeWitness(loadShapeWitnessFixture(t, "coi", "package coi"+declarations+`
+func size[E key](h holder[E]) int { return len(h.Key().Bytes()) }
+
+func fill[E key](dst map[string]E, h holder[E]) { dst["a"] = h.Key() }
+
+func Both() int {
+	fill(map[string]*smallKey{}, pocket{&smallKey{}})
+	return size[*smallKey](pocket{&smallKey{}})
+}
+`))
+
+	if refusal != nil {
+		t.Errorf("the workaround is refused:\n%s", refusal.Error())
+	}
 }
 
 // TestShapeWitnessTestVariantPairsNameProductionsWitness: in a -tests variant, a test file's type instantiating a
@@ -1567,5 +1681,128 @@ func TestShapeWitnessDeclTypeRootsAQualifierAtANameStartOnly(t *testing.T) {
 		if got := replaceQualifierAtTokenStart(text, qualifier, rooted); got != want {
 			t.Errorf("%q: got %q, want %q", text, got, want)
 		}
+	}
+}
+
+// TestShapeWitnessMethodUsingsSitInsideTheNamespace: the using a pair's forwarders need to bind their element's
+// methods goes below package_info.cs's file-scoped namespace declaration, never with the compilation-unit directives,
+// where the [assembly:] records name package classes bare and a host namespace holding a package named like a standard
+// one made them ambiguous (CS0104; the WitnessForeignConstraintAppend row's fmt sibling). The forwarder pass's
+// directives there stay beside it; a whole-package write drops a using no pair needs any more, and the file reads as it
+// did before; a merging write keeps the one it read before the forwarder pass took the directives out.
+func TestShapeWitnessMethodUsingsSitInsideTheNamespace(t *testing.T) {
+	t.Cleanup(resetShapeWitnessState)
+
+	join := func(lines []string) string { return strings.Join(lines, "\n") }
+
+	before := []string{
+		"using go;",
+		"[assembly: GoImplement<named, fmt_package.Stringer>]",
+		"namespace go;",
+		"",
+		"[GoPackage(\"main\")]",
+	}
+
+	shapeWitnessMethodNamespaces["go.app"] = true
+	with := applyShapeWitnessMethodUsings(append([]string(nil), before...), nil)
+	want := []string{"using go;", "[assembly: GoImplement<named, fmt_package.Stringer>]", "namespace go;", "", "using go.app;", "", "[GoPackage(\"main\")]"}
+
+	if join(with) != join(want) {
+		t.Fatalf("pair using written as:\n%s\nwant:\n%s", join(with), join(want))
+	}
+
+	if again := applyShapeWitnessMethodUsings(append([]string(nil), with...), nil); join(again) != join(with) {
+		t.Errorf("a second whole-package write moved the block:\n%s", join(again))
+	}
+
+	forwarded := []string{"namespace go.archive;", "", "using static go.archive.tar_package;", "using io = go.io_package;", "", "[GoPackage(\"tar\")]"}
+	wantForwarded := []string{"namespace go.archive;", "", "using go.app;", "using static go.archive.tar_package;", "using io = go.io_package;", "", "[GoPackage(\"tar\")]"}
+
+	if got := applyShapeWitnessMethodUsings(append([]string(nil), forwarded...), nil); join(got) != join(wantForwarded) {
+		t.Errorf("the forwarder pass's directives did not stay beside the pair using:\n%s", join(got))
+	}
+
+	resetShapeWitnessState()
+
+	if unchanged := applyShapeWitnessMethodUsings(append([]string(nil), forwarded...), nil); join(unchanged) != join(forwarded) {
+		t.Errorf("a file with no pair using changed:\n%s", join(unchanged))
+	}
+
+	prior := shapeWitnessMethodUsingLines(with)
+
+	if merged := applyShapeWitnessMethodUsings(append([]string(nil), before...), prior); join(merged) != join(with) {
+		t.Errorf("a merging write with no pair of its own dropped the using it read (%v):\n%s", prior, join(merged))
+	}
+
+	if rebuilt := applyShapeWitnessMethodUsings(append([]string(nil), with...), nil); join(rebuilt) != join(before) {
+		t.Errorf("a whole-package write with no pair left kept the using, want the file as it was:\n%s", join(rebuilt))
+	}
+}
+
+// TestShapeWitnessMethodUsingsKeepTheFilesNamesBound: the usings sit inside the package's namespace, where they are read
+// before the enclosing ones. A go/* package in the import closure makes `go` the namespace go.go there, so the using is
+// rooted (CS0234 before). A root-level class the body names bare is rooted when an imported host namespace holds a class
+// of its name (`typeof(flag_package)` bound to that one, silently), and only then: a name the file's namespace declares,
+// one no host shares, a qualified one and an [assembly:] record above the namespace stay as written.
+func TestShapeWitnessMethodUsingsKeepTheFilesNamesBound(t *testing.T) {
+	previousQualified, previousChildren, previousNamespace := packageQualifiedNamespaces, packageChildNamespaces, packageNamespace
+
+	t.Cleanup(func() {
+		packageQualifiedNamespaces, packageChildNamespaces, packageNamespace = previousQualified, previousChildren, previousNamespace
+		resetShapeWitnessState()
+	})
+
+	join := func(lines []string) string { return strings.Join(lines, "\n") }
+
+	packageNamespace = "go.app.client"
+	packageChildNamespaces = map[string]bool{"go.app": true, "go.app.meta": true, "go.app.client": true}
+	packageQualifiedNamespaces = map[string]bool{
+		"go.flag_package": true, "go.app.meta.flag_package": true,
+		"go.io_package": true, "go.app.meta.io_package": true, "go.app.client.io_package": true,
+		"go.strings_package": true, "go.app.meta.v1_package": true,
+	}
+
+	file := func(using, flag string) []string {
+		return []string{
+			"[assembly: GoImplement<named, flag_package.Value>]",
+			"namespace go.app.client;",
+			"",
+			using,
+			"",
+			"// flag_package in a comment",
+			"    [GoInit] internal static void a() => builtin.initPackage(typeof(" + flag + "));",
+			"    pair(" + flag + "," + flag + ".Value, io_package.Reader, strings_package.Builder, app.meta.flag_package.F)",
+		}
+	}
+
+	written := func(lines []string) []string { return append(append([]string(nil), lines[:3]...), lines[5:]...) }
+
+	shapeWitnessMethodNamespaces["go.app.meta"] = true
+
+	want := file("using go.app.meta;", "global::go.flag_package")
+
+	if got := applyShapeWitnessMethodUsings(written(file("", "flag_package")), nil); join(got) != join(want) {
+		t.Errorf("written as:\n%s\nwant:\n%s", join(got), join(want))
+	}
+
+	packageChildNamespaces["go.go"] = true
+
+	want = file("using global::go.app.meta;", "global::go.flag_package")
+	shadowed := applyShapeWitnessMethodUsings(written(file("", "flag_package")), nil)
+
+	if join(shadowed) != join(want) {
+		t.Errorf("beside a go/* package, written as:\n%s\nwant:\n%s", join(shadowed), join(want))
+	}
+
+	if again := applyShapeWitnessMethodUsings(append([]string(nil), shadowed...), nil); join(again) != join(want) {
+		t.Errorf("a second write moved the file:\n%s", join(again))
+	}
+
+	// A merging write with no pair of its own reads the host namespaces from the usings it keeps.
+	prior := shapeWitnessMethodUsingLines(shadowed)
+	resetShapeWitnessState()
+
+	if merged := applyShapeWitnessMethodUsings(written(file("", "flag_package")), prior); join(merged) != join(want) {
+		t.Errorf("a merging write left a captured name bare (%v):\n%s", prior, join(merged))
 	}
 }

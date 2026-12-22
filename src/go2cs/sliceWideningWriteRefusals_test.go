@@ -137,6 +137,46 @@ func TestSliceWideningFuncValueWriteRefused(t *testing.T) {
 	requireStderrLine(t, stderr, dir, "repro.go", "(19,7): error GO2CS2006: reverse used as a func value receives its ns argument as []N at every call through it; reverse may write it or keep it past the call: an element is assigned at repro.go:13")
 }
 
+// The same write under a SELF-referential constraint. The type argument there is the proxy, not the constraint, so no
+// slice is widened and GO2CS2006 has nothing to say.
+const selfReferentialSliceFuncValue = `package main
+
+type Lesser[T any] interface{ Less(T) bool }
+
+type item struct{ n int }
+
+func (i *item) Less(o *item) bool { return i.n < o.n }
+
+func swap[T Lesser[T]](xs []T) {
+	if xs[1].Less(xs[0]) {
+		xs[0], xs[1] = xs[1], xs[0]
+	}
+}
+
+func main() {
+	f := swap[*item]
+	f([]*item{{2}, {1}})
+}
+`
+
+// TestSelfReferentialFuncValueIsNoSliceWidening: the value of a self-referential instantiation is not reported as a
+// widened slice. Its emission does not build (KnownIssues, "A generic function under a self-referential constraint does not build in some shapes"),
+// so this pins the diagnostic and not a working conversion.
+func TestSelfReferentialFuncValueIsNoSliceWidening(t *testing.T) {
+	dir := t.TempDir()
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod":   "module example/repro\n\ngo 1.24\n",
+		"repro.go": selfReferentialSliceFuncValue,
+	})
+
+	stderr, err := runConverterOnFixture(t, dir, "CGO_ENABLED=0")
+
+	if err != nil || strings.Contains(stderr, "GO2CS2006") {
+		t.Fatalf("swap[*item] widens no slice, so GO2CS2006 must not name it (err %v)\nstderr:\n%s", err, stderr)
+	}
+}
+
 // TestSliceWideningFuncValueReadOnlyConverts: the same func value of a read-only callee converts, and is the lambda.
 func TestSliceWideningFuncValueReadOnlyConverts(t *testing.T) {
 	dir := t.TempDir()

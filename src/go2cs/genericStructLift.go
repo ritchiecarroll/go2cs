@@ -318,7 +318,7 @@ func matchTypeArguments(declared, instance types.Type, params []*types.TypeParam
 
 	switch declared := declared.(type) {
 	case *types.Pointer:
-		instance, ok := instance.(*types.Pointer)
+		instance, ok := types.Unalias(instance).(*types.Pointer)
 		return ok && match(declared.Elem(), instance.Elem())
 	case *types.Slice:
 		instance, ok := instance.(*types.Slice)

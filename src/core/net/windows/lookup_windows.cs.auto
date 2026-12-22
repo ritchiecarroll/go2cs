@@ -161,16 +161,16 @@ internal static partial (slice<IPAddr>, error) lookupIP⁔(/*this*/ ж<Resolver>
         defer(syscall.FreeAddrInfoW, result, ref ᒐ);
         var addrs = new slice<IPAddr>(0, 5);
         for (; result != nil; result = result.Next) {
-            @unsafe.Pointer addr = (@unsafe.Pointer)(uintptr)(result.Addr);
+            @unsafe.Pointer addr = @unsafe.Pointer.FromPinnedBox<EmptyStruct>(result.Addr);
             switch (result.Family) {
             case var ᴛ when ᴛ == syscall.AF_INET: {
-                var a = (@unsafe.Pointer.To<syscall.RawSockaddrInet4>(addr)).Value.Addr.Clone();
+                var a = (@unsafe.Pointer.To<syscall.RawSockaddrInet4>(addr)).Addr.Clone();
                 addrs = append(addrs, new IPAddr(IP: copyIP(a[..])));
                 break;
             }
             case var ᴛ when ᴛ == syscall.AF_INET6: {
-                var a = (@unsafe.Pointer.To<syscall.RawSockaddrInet6>(addr)).Value.Addr.Clone();
-                @string zone = zoneCache.name((nint)(@unsafe.Pointer.To<syscall.RawSockaddrInet6>(addr)).Value.Scope_id);
+                var a = (@unsafe.Pointer.To<syscall.RawSockaddrInet6>(addr)).Addr.Clone();
+                @string zone = zoneCache.name((nint)(@unsafe.Pointer.To<syscall.RawSockaddrInet6>(addr)).Scope_id);
                 addrs = append(addrs, new IPAddr(IP: copyIP(a[..]), Zone: zone));
                 break;
             }
@@ -278,7 +278,7 @@ internal static (nint, error) lookupPort⁔(/*this*/ ж<Resolver> Ꮡr, context.
     if (result == nil) {
         return (0, new DNSErrorжerror(newDNSError(syscall.EINVAL, network + "/"u8 + service, ""u8)));
     }
-    @unsafe.Pointer addr = (@unsafe.Pointer)(uintptr)(result.Addr);
+    @unsafe.Pointer addr = @unsafe.Pointer.FromPinnedBox<EmptyStruct>(result.Addr);
     switch (result.Family) {
     case var ᴛ when ᴛ == syscall.AF_INET: {
         var a = @unsafe.Pointer.To<syscall.RawSockaddrInet4>(addr);
@@ -505,7 +505,7 @@ Cname:
             if (!syscall.DnsNameCompare(Ꮡname, p.Name)) {
                 continue;
             }
-            Ꮡname = (r.at(syscall.DNSRecord.ᏑData, 0).Reinterpret<byte, syscall.DNSPTRData>()).Value.Host; name = ref Ꮡname.DerefOrNull();
+            Ꮡname = (r.at(syscall.DNSRecord.ᏑData, 0).Reinterpret<byte, syscall.DNSPTRData>()).Host; name = ref Ꮡname.DerefOrNull();
             goto continue_Cname;
         }
         break;

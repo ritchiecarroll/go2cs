@@ -110,16 +110,16 @@ public static partial class slog_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial struct groupptr {}
-    internal partial struct stringptr {}
-    internal partial struct timeLocation {}
     [GoBoxViews] internal partial struct commonHandler {}
     internal partial struct defaultHandler {}
     internal partial struct discardHandler {}
+    internal partial struct groupptr {}
     internal partial struct handleState {}
     internal partial struct handlerWriter {}
     internal partial struct jsonEncoder {}
     internal partial struct kind {}
+    internal partial struct stringptr {}
+    internal partial struct timeLocation {}
     internal partial struct timeTime {}
     public partial interface Handler {}
     public partial interface Leveler {}

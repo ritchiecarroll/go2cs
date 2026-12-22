@@ -114,7 +114,7 @@ internal static class NativeBoxDereferenceCensus
             // The split is ClrLayoutMismatch's own first test: it reads a layout for a Go struct VALUE and answers
             // null for everything else. A struct that reaches here holds a reference and was not refused, so its
             // layout is the unproven kind.
-            bool goStructValue = typeof(T).IsValueType && GoReflect.KindOf(typeof(T)) == GoReflect.Struct;
+            bool goStructValue = typeof(T).IsValueType && GoReflect.KindOf(typeof(T)) is GoReflect.Struct or GoReflect.UnsafePointer;
 
             return new Pointee(typeof(T), goStructValue ? ClassB2b : ClassB2a);
         }

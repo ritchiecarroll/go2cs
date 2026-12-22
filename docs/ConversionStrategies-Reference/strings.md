@@ -160,11 +160,16 @@ Some slots cannot take a span, and the literal changes form there:
 | `panic`, `print`, a vararg `...any` concatenation | `"text"` (a C# string) | the operand of an `object` concat cannot be a span |
 | a conversion to a named string type | `((errorString)(@string)"kaboom")` | C# applies only one user-defined conversion |
 | `""` returned as a named string type | `(@string)""` | the same one-conversion limit |
+| a sliced literal in an `any` / interface slot, or one C# infers a type argument from | `(@string)"abc"u8[1..]` | a span can be neither boxed nor a type argument |
+| a sliced literal a `range` reads | `(@string)"héllo"u8[1..]` | a span yields bytes, and Go's `range` over a string yields runes |
+| a `switch` tag that is a literal, a concatenation of literals or a sliced literal | `var exprᴛ1 = (@string)"abc"u8[..n];` | the cases compare with `==`, which on two spans compares their addresses |
 | a sliced literal in a concatenation | `((@string)"012345678"u8[..n]) + "000"u8[..m]` | a slice of a `u8` literal is not a literal, so C# cannot fold it |
 | `[]rune("…")`, or `[]byte` of a constant concatenation | `slice<rune>((@string)"héllo")` | the rune conversion goes through `@string` |
 | a comparison whose two operands are both literals, concatenations of literals or sliced literals | `((@string)"ab"u8) > "b"u8` | C# has no `<` on two spans (CS0019), and its `==` on two spans compares their addresses, not their bytes |
 
-Parentheses are transparent: `(x)` renders exactly as `x` would in the same slot. The behavioral tests `StringLiteralSliceConversion`, `NamedStringConversion`, `NamedStringZeroValue`, `CompositeElementStringConcat`, `AnyStringLitComposite` and `ParenthesizedConcatContext` cover these forms. `InterfaceSwitchConstCase` covers the two-literal comparison, including `"ab"[:1] == "a"`, which compared two spans' addresses before the cast and read false.
+A sliced literal keeps its span everywhere else, a slot typed `string` included: `"abc"[i:]` passed to a `string` parameter is `"abc"u8.slice(i)`. A slice of a slice, or of a concatenation of literals, takes the same forms.
+
+Parentheses are transparent: `(x)` renders exactly as `x` would in the same slot. The behavioral tests `StringLiteralSliceConversion`, `NamedStringConversion`, `NamedStringZeroValue`, `CompositeElementStringConcat`, `AnyStringLitComposite` and `ParenthesizedConcatContext` cover these forms. `SlicedLiteralStringSlots` covers a sliced literal in every slot that takes no span, and `SwitchStringLiteralTag` the switch tags. `InterfaceSwitchConstCase` covers the two-literal comparison, including `"ab"[:1] == "a"`, which compared two spans' addresses before the cast and read false.
 <!-- R, claude/r-switch-literals: i9's C2 (inbox/COORD/20261130T213747Z-i9.md). One operand is cast, and golib's
 `operator <(@string, ReadOnlySpan<byte>)` and its siblings (string.cs) compare the bytes. -->
 

@@ -27,7 +27,7 @@ private static readonly @string testOverˢᵇ = "test over"u8;
 public static partial void TestTransportPersistConnReadLoopEOF(ж<testing.T> t) { GoFrame ᒐ = default; try {
     var ln = newLocalListener(t);
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
 
     var connc = new channel<net.Conn>(1);
     var conncʗ1 = connc;
@@ -250,7 +250,7 @@ public static partial void TestTransportBodyAltRewind(ж<testing.T> t) { GoFrame
     }
     var ln = newLocalListener(t);
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
 
     var certʗ1 = cert;
     var lnʗ2 = ln;

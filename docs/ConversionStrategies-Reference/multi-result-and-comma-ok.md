@@ -81,6 +81,32 @@ The types that support these tuple-returns are defined in the [`golib`](https://
 
 **An UNNAMED or BLANK variadic parameter emits no rebinding at all.** Go permits a variadic parameter with no name (`func cmdPipeTest(...string)`) or with the blank name (`func f(_ ...int)`); either spelling leaves the parameter unreferenceable from the body, so the rebound `slice<T>` local is dead by construction. Emitting it anyway was broken rather than merely redundant. An **unnamed** parameter named that local with the EMPTY string — `var  = ʗp.slice();`, which the C# parser reads as an assignment to a nonexistent `var` (three CS0103 in `os/exec`'s converted test sources: `cmdPipeTest`, `cmdStdinClose`, `cmdStderrFail`) — and inside a **function literal** it was doubly wrong: the literal's signature builder normalizes the absent name to `_` and declares `params ꓸꓸꓸnint _ʗp`, while the prologue kept rendering `ʗp` from the raw name, so the dead local carried both an empty name *and* a name the signature never declared. A **blank** parameter emitted `var _ = _ʗp.slice();`, which compiles but declares a REAL local named `_` (a plain `var _ = e;` declaration is a variable, not a discard) that then hijacks every `_ = …` discard the body writes — the same CS0029 class `bodyUsesBlankDiscard` exists to prevent for a blank *parameter* name. Both spellings now emit no rebinding; the signature is untouched, keeping the `params` array under its own `ʗp` name and simply leaving it unread, exactly as the Go parameter does. This is the same rule, for the same reason, that an unnamed/blank **pointer** parameter's deref alias already takes (it would otherwise emit `ref var  = ref Ꮡ.Value;`). A **named** variadic still rebinds — the skip is scoped to the two unreferenceable spellings, not to variadic parameters at large. (Guarded by the `UnnamedParams` behavioral test, which pins all three shapes — unnamed, blank, and a named control that IS read — at declaration, method and function-literal positions, output-compared vs Go.) In the standard library the one production site, `syscall/syscall_linux.go`'s `func cgocaller(unsafe.Pointer, ...uintptr) uintptr`, is bodyless (a `//go:uintptrescapes` linkname target, emitted `internal static partial uintptr cgocaller(@unsafe.Pointer _Δp0, params ꓸꓸꓸuintptr ʗp);`) so it has no prologue to skip on any target; the other sites are in `os/exec`'s test sources.
 
+**A variadic parameter whose address is taken is declared in a heap box.** The box holds the slice the pack gives, so a
+store through the pointer and a later read of the parameter see one variable, as in Go. In a spread call that slice is
+the caller's, so a store to an element still reaches the caller:
+
+<!-- source: src/tests/Behavioral/VariadicParamAddress/main.go:11-14 -->
+```go
+func store(vals ...int) {
+	p := &vals
+	*p = append(*p, 9)
+	fmt.Println("store", vals, len(vals), p == &vals)
+```
+<!-- source: src/tests/Behavioral/VariadicParamAddress/main.cs.target:12-17 -->
+```csharp
+internal static void store(params ꓸꓸꓸnint valsʗp) {
+    ref var vals = ref heap(valsʗp.slice(), out var Ꮡvals);
+
+    var p = Ꮡvals;
+    p.ValueSlot = append(p.ValueSlot, (nint)9);
+    fmt.Println("store", vals, len(vals), p == Ꮡvals);
+```
+
+A function literal is written the same way. A function that only lends the address to a helper that does not keep it
+(`withDefaults(ref opts)`) needs no box, and neither does one that never takes the address: both keep
+`var xs = xsʗp.slice();`. (Guarded by the `VariadicParamAddress` behavioral test and by the converter's
+`TestVariadicParamAddress`.)
+
 **A non-escaping variadic parameter binds through the stack-only `sslice<T>` view.** The C# signature
 already receives the arguments as a `params` pack (golib's `variadic<T>`; `Span<T>` before it, see the
 pack paragraph below), so a prologue whose uses are proven frame-local

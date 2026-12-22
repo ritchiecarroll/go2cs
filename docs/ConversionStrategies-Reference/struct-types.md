@@ -263,7 +263,7 @@ partial struct Queue<T> {
 …
     q.items = append(q.items, new Queue_items<T>(v.ΔCopy(), len(q.items) + 1));
     q.last.v = v.ΔCopy();
-    q.last = new Queue_last<T>(v.ΔCopy());
+    q.last.AssignFrom(new Queue_last<T>(v.ΔCopy()));
 ```
 
 The lift binds only the parameters its fields name, in the order they appear, and carries no constraint clause: the
@@ -1041,6 +1041,12 @@ package scope under a function-prefixed name. Two Go type-identity rules ride th
   every occurrence after the first was CS0305. A local ALIAS of such a struct (`type pair = struct{ K K; V V }`
   in a generic function) is still emitted as a `global using`, which cannot bind a method's type parameters:
   it does not build, a Known-issues candidate. -->
+- **A named type written in a generic function prints with its type arguments.** Go makes a type for each
+  instantiation, and `%T` of `type item struct{ V T }` in `one[T any]` is `main.item[int]`. The lift is
+  `one_item<T>`, stamped `[GoLocalName("item")]`, and golib writes the name from the stamp and the arguments from the
+  C# type. The lift binds only the parameters the type mentions, so a type that leaves one out cannot name it, and one
+  that mentions none is a single C# type ([KnownIssues.md](../KnownIssues.md#a-type-declared-in-a-generic-function-that-leaves-out-a-type-parameter)).
+  (Guarded by `GenericLocalTypeNames`.)
 - **A lifted local NAMED type carries its original Go name** via the golib `[GoLocalName]`
   attribute — a SEPARATE attribute, never a definition-comment token (the TypeGenerator
   matches that slot by exact string and throws on unknown forms). The reflection bridge's
@@ -2163,6 +2169,11 @@ group as a `map[string]any` element, through a plain assignment, and as an `[]an
 asserted back; plus a NON-variadic literal direct to `any` as the control that must keep matching
 without a cast. Neutering the cast prints `no match` on all four and leaves the control passing.)
 
+An argument for an `any` parameter takes the same cast: `kind(sum)` converts to
+`kind(((Funcꓸꓸꓸ<nint, nint>)(sum)))`, so a type switch inside `kind` finds `func(...int) int`. A method value
+converted straight to `any` is parenthesized, `((any)((nint p1) => t.M(p1)))`, because a C# cast in front of a bare
+lambda reads only its parameter list. (Guarded by `FuncValueTypes`.)
+
 **A variadic METHOD VALUE keeps its variadic tail too.**
 <!-- 2026-08-26: it was the one shape in the family still frozen at fixed arity. -->
 `errorf := t.Errorf` — go/types' and `slices`' own idiom, `errorf = t.Logf` one statement later, then
@@ -2189,6 +2200,10 @@ value, so there is exactly one spelling of this type in the emission. Non-variad
 method bound by `:=`, conditionally reassigned to a second variadic method, then called with loose
 args, an empty tail and a spread; it fails on the pre-change converter with CS1503 + CS1593 + CS7036,
 which is exactly the `slices` `TestGrow`/`TestConcat` error set.)
+
+A VALUE receiver's method value renders its lambda in one more place: a return, an argument, a struct field, or a map
+or slice element. That lambda takes its parameters from the same routine (`methodValueLambdaParams`), so its tail is
+variadic too: `return (params ꓸꓸꓸnint p1) => t.V(p1);`. (Guarded by `FuncValueTypes`.)
 
 A/B footprint: this is the half of the arc that moves anything outside its own guard, and it moves
 two lines. Re-converting the behavioral tests changes `DeferCallOrder` and `GoCallVariations`, both

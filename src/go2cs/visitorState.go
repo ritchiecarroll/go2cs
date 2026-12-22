@@ -153,6 +153,11 @@ type Visitor struct {
 	// (goImageCopyView.go).
 	goImageCopySlices map[*ast.SliceExpr]bool
 
+	// gotoBlockLabeled is the labeled statement whose own statement starts the C# block gotoBlockOfLabeled
+	// (gotoLoopBlocks.go).
+	gotoBlockLabeled   *ast.LabeledStmt
+	gotoBlockOfLabeled gotoBlock
+
 	// The selector of the deferred or spawned call whose own text visitDeferStmt/visitGoStmt are rendering, or nil.
 	// That text is split at its last dot into the receiver Go evaluates at the statement and the method, so a value
 	// method's receiver there must be the copied value, never the box a twin would copy from later (convSelectorExpr).
@@ -319,6 +324,10 @@ type Visitor struct {
 	// targetedSliceLiterals marks the slice literals whose position gives C# their slice<T> target, which render as
 	// a bare collection expression, `[1, 2]` (see markTargetedSliceLiterals).
 	targetedSliceLiterals map[*ast.CompositeLit]bool
+
+	// slicedLiteralStrings marks the sliced string literals whose slot takes no span, which render as an @string,
+	// `(@string)"abc"u8[1..]` (see markSlicedLiteralStrings).
+	slicedLiteralStrings map[*ast.SliceExpr]bool
 
 	// ImportSpec variables
 	currentImportPath     string
@@ -808,6 +817,11 @@ type Visitor struct {
 	// its own emission is cast back to, because its consumer is not wrap-invariant (see
 	// markNarrowArithmeticContexts). convBinaryExpr and convUnaryExpr consult it.
 	narrowArithmeticCasts map[ast.Expr]string
+
+	// chanDirNarrowSlots maps an expression that fills a DIRECTIONAL channel slot of a composite
+	// literal, or a send operand, with a bidirectional channel to that slot type (see
+	// markChanDirNarrowSlots). convExpr re-stamps its rendering through chanDirNarrowedSlot.
+	chanDirNarrowSlots map[ast.Expr]types.Type
 
 	// emptyInterfaceFuncLits marks the func literals whose Go destination is an empty interface, at
 	// any position (see markEmptyInterfaceFuncLits). convFuncLit then states the declared result type.
