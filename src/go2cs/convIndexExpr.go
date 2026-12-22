@@ -443,7 +443,7 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 		baseExpr = "(" + baseExpr + ")"
 	}
 
-	if context.isAssignmentTarget && ptrDeref == "" && v.isReturnedMapValue(indexExpr.X) {
+	if context.isAssignmentTarget && ptrDeref == "" && v.isMapElementMap(indexExpr.X) {
 		return fmt.Sprintf("builtin.MapRef(%s)[%s]", baseExpr, index)
 	}
 
@@ -470,38 +470,30 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 	return fmt.Sprintf("%s%s[%s]", baseExpr, ptrDeref, index)
 }
 
-// isReturnedMapValue reports whether expr is a map that C# holds as a value rather than a variable: the element of
-// another map (`m[a]` in `m[a][b]++`), a call's result (`counts()[k] += n`) or a type assertion's. A map is a C# struct,
-// and storing through its indexer needs a variable (CS1612), which golib's MapRef makes of it. A slice or array element,
-// a field and a dereferenced pointer are variables already. The plain nested store `m[a][b] = v` never asks: it is
+// isMapElementMap reports whether expr is a map that is itself another map's element, `m[a]` in `m[a][b]++`. A map is
+// a C# struct, and C# does not write through a struct an indexer returned (CS1612), so the write takes golib's MapRef.
+// It does write through a struct a call or a type assertion returned, because the map's setter is readonly, and a slice
+// or array element, a field and a dereferenced pointer are variables. The plain store `m[a][b] = v` never asks: it is
 // `m[a].Set(b, v)` (visitAssignStmt).
-func (v *Visitor) isReturnedMapValue(expr ast.Expr) bool {
-	exprType := v.info.TypeOf(expr)
+func (v *Visitor) isMapElementMap(expr ast.Expr) bool {
+	index, isIndex := ast.Unparen(expr).(*ast.IndexExpr)
 
-	if exprType == nil {
+	if !isIndex {
 		return false
 	}
 
-	if _, isMap := exprType.Underlying().(*types.Map); !isMap {
-		return false
-	}
+	isMap := func(e ast.Expr) bool {
+		exprType := v.info.TypeOf(e)
 
-	switch expr := ast.Unparen(expr).(type) {
-	case *ast.IndexExpr:
-		baseType := v.info.TypeOf(expr.X)
-
-		if baseType == nil {
+		if exprType == nil {
 			return false
 		}
 
-		_, isMapElement := baseType.Underlying().(*types.Map)
-
-		return isMapElement
-	case *ast.CallExpr, *ast.TypeAssertExpr:
-		return true
+		_, ok := exprType.Underlying().(*types.Map)
+		return ok
 	}
 
-	return false
+	return isMap(index) && isMap(index.X)
 }
 
 // mapReadShapedZero renders the CALL-SITE zero factory a map READ must supply when the map's

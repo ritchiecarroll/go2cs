@@ -142,7 +142,7 @@ both units.)
 
 ## An update of a map inside a map goes through `MapRef`
 
-golib's map is a C# struct over a shared backing store, and C# does not run an indexer's setter on a struct that is not a variable (CS1612). The element of another map is a returned value, and so is the map a call or a type assertion returns. The plain nested store `m[a][b] = v` is a method call, `m[a].Set(b, v)`. Every other write takes golib's `builtin.MapRef`, which returns a reference to the returned copy; the store reaches the backing store that every copy shares:
+golib's map is a C# struct over a shared backing store, and C# does not write through a struct that an indexer returned (CS1612), which is what another map's element is. The plain nested store `m[a][b] = v` is a method call, `m[a].Set(b, v)`. Every other write takes golib's `builtin.MapRef`, which returns a reference to the returned copy; the write reaches the backing store that every copy shares:
 
 ```go
 m["a"]["x"]++
@@ -154,7 +154,7 @@ builtin.MapRef(m["a"])["x"]++;
 builtin.MapRef(m["a"])["y"] += 4;
 ```
 
-The same form serves a store of two targets, a range clause's target, a for clause, `h.names("a")["v"] = 9` and `v.(map[string]int)["k"]++`. A slice or array element, a field and a dereferenced pointer are variables already and keep the bare index. (`isReturnedMapValue`, `convIndexExpr.go`; behavioral test `NestedMapElementUpdate`.)
+The same form serves a store of two targets, a range clause's target and a for clause. A map that a call or a type assertion returns keeps the bare index, `h.names("a")["w"]++`: its setter is readonly, so C# runs it there. A slice or array element, a field and a dereferenced pointer are variables. (`isMapElementMap`, `convIndexExpr.go`; behavioral test `NestedMapElementUpdate`.)
 
 ## The NIL map key
 

@@ -77,16 +77,16 @@ internal static void main() {
     fmt.Println(m["a"]["w"], trace);
 
     var h = Ꮡ(new holder(byName: m));
-    builtin.MapRef(h.names("a"))["w"]++;
-    builtin.MapRef(h.names("a"))["v"] = 9;
+    h.names("a")["w"]++;
+    h.names("a")["v"] = 9;
     builtin.MapRef(h.byName["b"])["h"]++;
     any v = inner;
-    builtin.MapRef(v._<map<@string, nint>>())["any"]++;
-    builtin.MapRef(v._<map<@string, nint>>())["set"] = 3;
+    v._<map<@string, nint>>()["any"]++;
+    v._<map<@string, nint>>()["set"] = 3;
     var tʗ1 = t;
-    builtin.MapRef(func([GoFunc("main.func1")] counts () => {
+    func([GoFunc("main.func1")] counts () => {
         return tʗ1["t"];
-    })())["call"] -= 2;
+    })()["call"] -= 2;
     fmt.Println(m, t);
 
     (builtin.MapRef(m["a"])["p"], builtin.MapRef(m["b"])["q"]) = (1, 2);

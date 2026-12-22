@@ -15,10 +15,9 @@ public static partial class builtin
     /// <c>builtin.MapRef(m[1])["a"]++</c> for Go's <c>m[1]["a"]++</c>.
     /// </summary>
     /// <remarks>
-    /// A map is a C# struct over a shared backing store, and C# refuses to run an indexer's setter on a struct that is not
-    /// a variable (CS1612): one that another map's indexer, a call or a type assertion returned. The reference is to the
-    /// copy the caller holds, and the store reaches the backing every copy shares. Converted code calls it; a program
-    /// written in C# has no use for it.
+    /// A map is a C# struct over a shared backing store, and C# refuses to write through a struct that an indexer returned,
+    /// as another map's does (CS1612). The reference is to the copy the caller holds, and the write reaches the backing
+    /// every copy shares. Converted code calls it; a program written in C# has no use for it.
     /// </remarks>
     [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
