@@ -4289,6 +4289,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckUnexportedIfaceDynamicAssert() => CheckTarget("UnexportedIfaceDynamicAssert");
 
     [TestMethod]
+    public void CheckUnexportedNameIdentity() => CheckTarget("UnexportedNameIdentity");
+
+    [TestMethod]
     public void CheckUnicodeConsoleOutput() => CheckTarget("UnicodeConsoleOutput");
 
     [TestMethod]

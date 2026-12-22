@@ -1,0 +1,197 @@
+// go2cs code converter defines `global using` statements here for imported type
+// aliases as package references are encountered via `import' statements. Exported
+// type aliases that need a `global using` declaration will be loaded from the
+// referenced package by parsing its 'package_info.cs' source file and reading its
+// defined `GoTypeAlias` attributes.
+
+// Package name separator "dot" used in imported type aliases is extended Unicode
+// character '\uA4F8' which is a valid character in a C# identifier name. This is
+// used to simulate Go's package level type aliases since C# does not yet support
+// importing type aliases at a namespace level.
+
+// <ImportedTypeAliases>
+// </ImportedTypeAliases>
+
+using go;
+using static go.main_package;
+
+// For encountered type alias declarations, e.g., `type Table = map[string]int`,
+// go2cs code converter will generate a `global using` statement for the alias in
+// the converted source, e.g.: `global using Table = go.map<go.@string, nint>;`.
+// Although scope of `global using` is available to all files in the project, all
+// converted Go code for the project targets the same package, so `global using`
+// statements will effectively have package level scope.
+
+// Additionally, `GoTypeAlias` attributes will be generated here for exported type
+// aliases. This allows the type alias to be imported and used from other packages
+// when referenced.
+
+// <ExportedTypeAliases>
+// </ExportedTypeAliases>
+
+// As types are cast to interfaces in Go source code, the go2cs code converter
+// will generate an assembly level `GoImplement` attribute for each unique cast.
+// This allows the interface to be implemented in the C# source code using source
+// code generation (see go2cs-gen). Resolving each duck-typed cast at compile time
+// this way is what keeps startup free of reflection.
+
+// <InterfaceImplementations>
+[assembly: GoForeignPromotion(typeof(besideStruct), "mark", "V")]
+[assembly: GoForeignPromotion(typeof(besideStruct), "number", "V")]
+[assembly: GoForeignPromotion(typeof(besideStruct), "seal", "V")]
+[assembly: GoForeignPromotion(typeof(overMid), "seal", "Own")]
+[assembly: GoImplement(typeof(generic<>), typeof(go.UnexportedNameIdentity.lib_package.Sealed), Promoted = true)]
+[assembly: GoImplement<beside, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<beside, go.UnexportedNameIdentity.lib_package.Sealed>(Promoted = true)]
+[assembly: GoImplement<beside, go.UnexportedNameIdentity.lib_package.Sealed>]
+[assembly: GoImplement<beside, sealer>(Pointer = true)]
+[assembly: GoImplement<beside, sealer>]
+[assembly: GoImplement<besideBox, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<besideBox, go.UnexportedNameIdentity.lib_package.Sealed>(Promoted = true)]
+[assembly: GoImplement<besideBox, go.UnexportedNameIdentity.lib_package.Sealed>]
+[assembly: GoImplement<besideBox, sealer>(Pointer = true)]
+[assembly: GoImplement<besideBox, sealer>]
+[assembly: GoImplement<besideCounter, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<besideCounter, go.UnexportedNameIdentity.lib_package.Sealed>(Promoted = true)]
+[assembly: GoImplement<besideCounter, go.UnexportedNameIdentity.lib_package.Sealed>]
+[assembly: GoImplement<besideCounter, sealer>(Pointer = true)]
+[assembly: GoImplement<besideGeneric, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<besideGeneric, go.UnexportedNameIdentity.lib_package.Sealed>(Promoted = true)]
+[assembly: GoImplement<besideGeneric, go.UnexportedNameIdentity.lib_package.Sealed>]
+[assembly: GoImplement<besideGeneric, sealer>(Pointer = true)]
+[assembly: GoImplement<besideGeneric, sealer>]
+[assembly: GoImplement<besideStruct, go.UnexportedNameIdentity.lib_package.Marker>(Pointer = true)]
+[assembly: GoImplement<besideStruct, go.UnexportedNameIdentity.lib_package.Marker>]
+[assembly: GoImplement<besideStruct, go.UnexportedNameIdentity.lib_package.Numbered>(Pointer = true)]
+[assembly: GoImplement<besideStruct, go.UnexportedNameIdentity.lib_package.Numbered>]
+[assembly: GoImplement<besideStruct, go.UnexportedNameIdentity.lib_package.Only>(Pointer = true)]
+[assembly: GoImplement<besideStruct, go.UnexportedNameIdentity.lib_package.Only>]
+[assembly: GoImplement<besideStruct, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<besideStruct, go.UnexportedNameIdentity.lib_package.Sealed>]
+[assembly: GoImplement<besideStruct, sealer>(Pointer = true)]
+[assembly: GoImplement<besideStruct, sealer>]
+[assembly: GoImplement<deep, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<deep, go.UnexportedNameIdentity.lib_package.Sealed>(Promoted = true)]
+[assembly: GoImplement<deep, go.UnexportedNameIdentity.lib_package.Sealed>]
+[assembly: GoImplement<deep, sealer>]
+[assembly: GoImplement<field, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<field, go.UnexportedNameIdentity.lib_package.Sealed>(Promoted = true)]
+[assembly: GoImplement<field, go.UnexportedNameIdentity.lib_package.Sealed>]
+[assembly: GoImplement<generic<@string>, go.UnexportedNameIdentity.lib_package.Sealed>]
+[assembly: GoImplement<generic<nint>, go.UnexportedNameIdentity.lib_package.Sealed>]
+[assembly: GoImplement<go.UnexportedNameIdentity.lib_package.Sealed, go.UnexportedNameIdentity.lib_package.Only>]
+[assembly: GoImplement<go.UnexportedNameIdentity.mid_package.Deep, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<go.UnexportedNameIdentity.mid_package.Own, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<go.UnexportedNameIdentity.mid_package.Plain, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<interfaces, go.UnexportedNameIdentity.lib_package.Only>(Pointer = true)]
+[assembly: GoImplement<interfaces, go.UnexportedNameIdentity.lib_package.Only>(Promoted = true)]
+[assembly: GoImplement<interfaces, go.UnexportedNameIdentity.lib_package.Only>]
+[assembly: GoImplement<interfaces, go.UnexportedNameIdentity.mid_package.Sealer>(Pointer = true)]
+[assembly: GoImplement<interfaces, go.UnexportedNameIdentity.mid_package.Sealer>(Promoted = true)]
+[assembly: GoImplement<interfaces, go.UnexportedNameIdentity.mid_package.Sealer>]
+[assembly: GoImplement<otherSignature, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<otherSignature, go.UnexportedNameIdentity.lib_package.Sealed>(Promoted = true)]
+[assembly: GoImplement<otherSignature, go.UnexportedNameIdentity.lib_package.Sealed>]
+[assembly: GoImplement<overMid, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<overMid, go.UnexportedNameIdentity.lib_package.Sealed>(Promoted = true)]
+[assembly: GoImplement<overMid, go.UnexportedNameIdentity.lib_package.Sealed>]
+[assembly: GoImplement<overMid, go.UnexportedNameIdentity.mid_package.Sealer>(Pointer = true)]
+[assembly: GoImplement<overMid, go.UnexportedNameIdentity.mid_package.Sealer>]
+[assembly: GoImplement<own, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<own, go.UnexportedNameIdentity.lib_package.Sealed>(Promoted = true)]
+[assembly: GoImplement<own, go.UnexportedNameIdentity.lib_package.Sealed>]
+[assembly: GoImplement<own, sealer>(Pointer = true)]
+[assembly: GoImplement<own, sealer>]
+[assembly: GoImplement<ownMark, go.UnexportedNameIdentity.lib_package.Marker>(Pointer = true)]
+[assembly: GoImplement<ownMark, go.UnexportedNameIdentity.lib_package.Marker>(Promoted = true)]
+[assembly: GoImplement<ownMark, go.UnexportedNameIdentity.lib_package.Marker>]
+[assembly: GoImplement<ownNumber, go.UnexportedNameIdentity.lib_package.Numbered>(Pointer = true)]
+[assembly: GoImplement<ownNumber, go.UnexportedNameIdentity.lib_package.Numbered>(Promoted = true)]
+[assembly: GoImplement<ownNumber, go.UnexportedNameIdentity.lib_package.Numbered>]
+[assembly: GoImplement<ownOnly, go.UnexportedNameIdentity.lib_package.Only>(Pointer = true)]
+[assembly: GoImplement<ownOnly, go.UnexportedNameIdentity.lib_package.Only>(Promoted = true)]
+[assembly: GoImplement<ownOnly, go.UnexportedNameIdentity.lib_package.Only>]
+[assembly: GoImplement<ownPointer, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<ownPointer, go.UnexportedNameIdentity.lib_package.Sealed>(Promoted = true)]
+[assembly: GoImplement<ownPointer, go.UnexportedNameIdentity.lib_package.Sealed>]
+[assembly: GoImplement<ownPointer, sealer>(Pointer = true)]
+[assembly: GoImplement<plain, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<plain, go.UnexportedNameIdentity.lib_package.Sealed>(Promoted = true)]
+[assembly: GoImplement<plain, go.UnexportedNameIdentity.lib_package.Sealed>]
+[assembly: GoImplement<renamed, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<renamed, go.UnexportedNameIdentity.lib_package.Sealed>]
+[assembly: GoImplement<renamedOwn, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<renamedOwn, go.UnexportedNameIdentity.lib_package.Sealed>]
+[assembly: GoImplement<throughHolder, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<throughHolder, go.UnexportedNameIdentity.lib_package.Sealed>(Promoted = true)]
+[assembly: GoImplement<throughHolder, go.UnexportedNameIdentity.lib_package.Sealed>]
+[assembly: GoImplement<throughPointer, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<throughPointer, go.UnexportedNameIdentity.lib_package.Sealed>(Promoted = true)]
+[assembly: GoImplement<throughPointer, go.UnexportedNameIdentity.lib_package.Sealed>]
+// </InterfaceImplementations>
+
+// <ImplicitConversions>
+// </ImplicitConversions>
+
+// Go source positions are recorded here, one `GoPositionMap` attribute per converted
+// source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
+// can name the GO file and line a frame was converted from rather than the emitted C# one.
+// Each record carries the Go file's identity and an encoded C#-line to Go-line table
+// TOGETHER: a frame either has a record and reports a position that exists in the Go tree,
+// or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
+
+// <GoSourcePositionMaps>
+[assembly: GoPositionMap("main.go", "main.cs", "ABIi2NjY2NjYAAkMAAsM2NoACRTYgIDoAB48goKUgsKCgoKCgoKCgoKCgoKCgoKUgoKClIKCgoKCgoKCgoKCgoKCgoKWgoKCqKKEuIKClKag", "", "115=main.own.seal")]
+// </GoSourcePositionMaps>
+
+namespace go;
+
+[GoPackage("main")]
+public static partial class main_package
+{
+    // C# nested types declared with no access modifier are always private, and the
+    // Go type declarations in this package's converted sources are deliberately
+    // bare so they read more like the original Go code. The real accessibility for
+    // the types - public for a Go-exported name, internal otherwise - are defined
+    // via declarations below.
+
+    // <TypeAccessibility>
+    internal partial interface sealer {}
+    internal partial struct beside {}
+    internal partial struct besideBox {}
+    [GoBoxViews] internal partial struct besideCounter {}
+    internal partial struct besideGeneric {}
+    internal partial struct besideStruct {}
+    internal partial struct counter {}
+    internal partial struct deep {}
+    internal partial struct field {}
+    internal partial struct generic<T> {}
+    internal partial struct interfaces {}
+    [GoValueClone("held")] internal partial struct of<T> {}
+    internal partial struct otherSignature {}
+    internal partial struct overMid {}
+    internal partial struct own {}
+    internal partial struct ownMark {}
+    internal partial struct ownNumber {}
+    internal partial struct ownOnly {}
+    internal partial struct ownPointer {}
+    internal partial struct plain {}
+    internal partial struct renamed {}
+    internal partial struct renamedOwn {}
+    internal partial struct throughHolder {}
+    internal partial struct throughPointer {}
+    internal partial struct value {}
+    // </TypeAccessibility>
+
+    // Go initializes an imported package before the importing package, for every import
+    // form - not only the blank one. .NET would never load an assembly nothing has touched
+    // yet, so each import that initializes anything is forced below: once per assembly, and
+    // ahead of this package's own `init` functions, which this file being the first compile
+    // item of the project guarantees.
+
+    // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸUnexportedNameIdentityꓸlib() => builtin.initPackage(typeof(UnexportedNameIdentity.lib_package));
+    [GoInit] internal static void initᴛᴛimportꓸUnexportedNameIdentityꓸmid() => builtin.initPackage(typeof(UnexportedNameIdentity.mid_package));
+    [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    // </ImportInitializers>
+}

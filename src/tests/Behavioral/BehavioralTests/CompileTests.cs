@@ -4363,6 +4363,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckUnexportedIfaceDynamicAssert() => CheckTarget("UnexportedIfaceDynamicAssert");
 
     [TestMethod]
+    public void CheckUnexportedNameIdentity() => CheckTarget("UnexportedNameIdentity");
+
+    [TestMethod]
     public void CheckUnicodeConsoleOutput() => CheckTarget("UnicodeConsoleOutput");
 
     [TestMethod]
