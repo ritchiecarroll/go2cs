@@ -3023,9 +3023,10 @@ public class ImplementGenerator : ISourceGenerator
 
     // A constraint interface's member as the element's own method declares it: a self-referential constraint names the
     // element's box where the interface names its type parameter (`less(T)` over `*Node` is `less(ж<Node>)`).
+    // A CLOSED constraint (`MoverOf<nint>`) names no self parameter: its member already states the call's own types.
     private static IMethodSymbol MemberOverBox(Compilation compilation, ITypeSymbol elementType, INamedTypeSymbol interfaceDef, IMethodSymbol member)
     {
-        if (interfaceDef.TypeParameters.Length != 1 || compilation.GetTypeByMetadataName($"{Namespace}.{PointerPrefix}`1") is not { } box)
+        if (!interfaceDef.IsDefinition || interfaceDef.TypeParameters.Length != 1 || compilation.GetTypeByMetadataName($"{Namespace}.{PointerPrefix}`1") is not { } box)
             return member;
 
         INamedTypeSymbol overBox = interfaceDef.Construct(box.Construct(elementType));

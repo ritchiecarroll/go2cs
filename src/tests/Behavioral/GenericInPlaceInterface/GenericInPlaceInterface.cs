@@ -10,6 +10,7 @@ internal static void main() {
     between();
     back();
     pairs();
+    inferred();
 }
 
 internal static partial void fields() {
@@ -131,7 +132,7 @@ partial interface held_src<T> /*dyn*/ {
     T Get();
 }
 partial interface made_R0 : held_src<nint> {}
-
+partial interface local_source : held_src<@string> {}
 
 partial struct held<T> {
     internal held_src<T> src;
@@ -178,5 +179,29 @@ internal static partial (K, bool) Lookup<K, V>(this ref inverse<K, V> i, V v) {
 }
 
 internal static pair<V, K> swap<K, V>(pair<K, V> p) { return new pair<V, K>(conv: new inverseжpair_conv<K, V>(Ꮡ(new inverse<K, V>(p)))); }
+
+internal static partial void inferred() {
+    fmt.Println(read<nint>(new intsжread_s(Ꮡ(new ints(21)))), read<@string>(new value<@string>("r")), read<bool>(new counterжread_s<bool>(Ꮡ(new counter<bool>(true)))));
+    var h = new held<@string>(src: new value<@string>("s"));
+    fmt.Println(read<@string>(held_srcᴠread_s<@string>.ᐧFrom(h.src)), again(h).Get(), h.read(), readHeld(new held<nint>(src: new intsжheld_src(Ꮡ(new ints(22))))));
+    fmt.Println(readAll(slice<nint>([3]), new intsжreadAll_s(Ꮡ(new ints(23)))), local(), inner<nint>(24), inner((@string)"t"));
+}
+
+internal static partial T read⁔<T>(/*this*/ held<T> h) { return read<T>(held_srcᴠread_s<T>.ᐧFrom(h.src)); }
+
+internal static partial T readHeld<T>(held<T> h) { return read<T>(held_srcᴠread_s<T>.ᐧFrom(h.src)); }
+
+internal partial interface local_source /*dyn*/ {
+    new @string Get();
+}
+
+internal static @string local() {
+    local_source s = new valueᴠlocal_source(new value<@string>("u"));
+    return read<@string>(local_sourceᴠread_s.ᐧFrom(s)) + read<@string>(local_sourceᴠread_s.ᐧFrom(s));
+}
+
+internal static T inner<T>(T v)
+    where T : /* int | string */ IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+{ return read<T>(held_srcᴠread_s<T>.ᐧFrom(wrap<T>(v).src)) + read<T>(new value<T>(v)); }
 
 } // end main_package

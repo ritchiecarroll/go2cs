@@ -113,6 +113,24 @@ func compared[T cmp](v T) any {
 	return z
 }
 
+// spare shows a zero value past the length of a slice made with capacity.
+func spare[T namer]() string { s := make([]T, 0, 2); s = s[:1]; return s[0].Name() }
+
+// The same zero values under a constraint closed over T itself.
+type lesser[T any] interface {
+	Less(T) bool
+	Name() string
+}
+
+func (p *pod) Less(o *pod) bool { return p == nil && o != nil }
+func (v val) Less(o val) bool   { return v < o }
+
+func selfZero[T lesser[T]]() string           { var z T; return z.Name() }
+func selfLess[T lesser[T]](x T) (bool, bool)  { var z T; return z.Less(x), x.Less(z) }
+func selfSpare[T lesser[T]]() string          { s := make([]T, 0, 2); s = s[:1]; return s[0].Name() }
+func selfAny[T lesser[T]]() any               { var z T; return z }
+func selfBoth[T lesser[T]](x T) (string, any) { ok, _ := selfLess(x); return selfZero[T](), ok }
+
 func show(vs ...any) {
 	for _, v := range vs {
 		if n, ok := v.(namer); ok {
@@ -145,4 +163,10 @@ func zeroValues() {
 	p := ps[0]
 	fmt.Println(inline(p, 1) != nil, byName(p, 1) != nil, inlineS([]*pod{p}, 1) != nil, compared(p) != nil)
 	fmt.Println(pick(p) == nil, pick(p).Name(), pick(vs[0]).Name())
+	fmt.Println(spare[*pod](), spare[val](), selfSpare[*pod](), selfSpare[val]())
+	fmt.Println(selfZero[*pod](), selfZero[val]())
+	fmt.Println(selfLess(p))
+	fmt.Println(selfLess(vs[0]))
+	fmt.Println(selfBoth(p))
+	show(selfAny[*pod](), selfAny[val]())
 }

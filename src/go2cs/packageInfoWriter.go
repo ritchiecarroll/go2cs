@@ -835,6 +835,11 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 				continue
 			}
 
+			// Each unexported method the element meets by promotion from another package (foreignPromotionRecord.go).
+			for _, record := range foreignPromotionRecords[foreignPromotionSource(proxy[0])] {
+				lines.Add(record.line(recordTypeofRef(foreignPromotionSource(proxy[0]))))
+			}
+
 			closed := ""
 
 			// A non-self record of a generic interface closes it over the call's own arguments, and says so.

@@ -3232,10 +3232,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 
 				// A generic interface parameter takes the interface as this call instantiates it, inferred type arguments
 				// included: `count(b)` for `count[E any](t src[E])` hands b to src[int]'s adapter, as `count[int](b)`
-				// does. The declared src[E] names a type parameter of the callee, for which no adapter exists.
+				// does. The declared src[E] names a type parameter of the callee, for which no adapter exists. So does an
+				// interface written in place over one (`func use[T any](x interface{ Get() T })`).
 				boundaryType := paramType
 
-				if _, isTypeParam := types.Unalias(paramType).(*types.TypeParam); !isTypeParam && typeContainsTypeParams(paramType) {
+				if _, isTypeParam := types.Unalias(paramType).(*types.TypeParam); !isTypeParam && len(liftCapturedTypeParams(paramType)) > 0 {
 					if instantiated := v.instantiatedParamType(callExpr, i); instantiated != nil {
 						boundaryType = instantiated
 					}

@@ -37,6 +37,7 @@ using static go.main_package;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<item, Named>(ConstraintProxy = true)]
+[assembly: GoImplement<step, mover>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -54,7 +55,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABEilLCkooKylKiipqKCgoKClKiiooKmgqiCgpSowoKCgqamgpaWoKaCgoKCgpaCxg==", "81-81:1;93-93:2;93-93:3")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABEilLCkooKylKiipqKCgoKClKiiooKmgqiCgpSowoKCgqbsgPiUooKUgrjAgKSggKSClpagpoKCgoKCloLGloKCgoKCgoKCgoKCgoKCsoKC", "103-103:1;115-115:2;115-115:3")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -70,7 +71,9 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface mover {}
     internal partial struct item {}
+    internal partial struct step {}
     public partial interface Named {}
     // </TypeAccessibility>
 
@@ -92,7 +95,10 @@ public static partial class main_package
     // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
 
     // <ShapeWitnesses>
+    internal interface moverΔshape<T> { static abstract void Move(T self, nint p0); }
     internal readonly partial struct itemжNamedΔshape : NamedΔshape<ж<item>> { public static @string Name(ж<item> self) => self.Name(); }
+    internal readonly partial struct itemжmoverΔshape : moverΔshape<ж<item>> { public static void Move(ж<item> self, nint p0) => self.Move(p0); }
+    internal readonly partial struct moverΔshapeOf<T> : moverΔshape<T> where T : mover { public static void Move(T self, nint p0) => self.Move(p0); }
     public interface NamedΔshape<T> { static abstract @string Name(T self); }
     public readonly partial struct NamedΔshapeOf<T> : NamedΔshape<T> where T : Named { public static @string Name(T self) => self.Name(); }
     // </ShapeWitnesses>

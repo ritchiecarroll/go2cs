@@ -279,6 +279,8 @@ func refuseForeignUnexportedPromotions(pkg *packages.Package) *foreignUnexported
 		ast.Inspect(file, visit)
 	}
 
+	probe := newGenericRouteVisitor(pkg)
+
 	// A type argument meets its constraint by the same bare-name binding the adapter uses.
 	for ident, instance := range info.Instances {
 		var typeParams *types.TypeParamList
@@ -303,7 +305,28 @@ func refuseForeignUnexportedPromotions(pkg *packages.Package) *foreignUnexported
 				continue
 			}
 
-			if text := foreignUnexportedPromotionText(instance.TypeArgs.At(i), typeParams.At(i).Constraint(), pkg.Types, "is a type argument for a type parameter constrained by"); text != "" {
+			typeArg, constraint := instance.TypeArgs.At(i), typeParams.At(i).Constraint()
+			how := "is a type argument for a type parameter constrained by"
+			text := foreignUnexportedPromotionText(typeArg, constraint, pkg.Types, how)
+
+			// A constraint proxy calls every method, where the adapter answers a void one with a no-op. So does the shape
+			// witness this package declares for another package's function (shapeWitnessForeignArg).
+			if text == "" {
+				elemNamed, _, ok := probe.nonSelfConstraintProxyPair(ident, typeParams, instance.TypeArgs, i)
+
+				if fn, isFunc := info.Uses[ident].(*types.Func); !ok && isFunc && fn.Pkg() != nil && fn.Pkg() != pkg.Types && !types.IsInterface(typeArg) {
+					if decl := shapeWitnessDeclFor(fn); decl != nil && decl.tps[i] != nil {
+						elemNamed = namedOrPointerNamed(typeArg)
+						ok = elemNamed != nil
+					}
+				}
+
+				if ok {
+					text = foreignUnexportedMethodText(proxyUnexportedMethods(elemNamed, constraint, pkg.Types), typeArg, constraint, pkg.Types, how)
+				}
+			}
+
+			if text != "" {
 				seen[key] = true
 				sites = append(sites, foreignUnexportedPromotionSite{position: pkg.Fset.Position(ident.Pos()), text: text})
 			}
@@ -488,7 +511,12 @@ func checkElements(elements []ast.Expr, key, elem types.Type, check func(ast.Exp
 // when it is not. target is an interface with an unexported method that source satisfies only through a method promoted
 // from another package, which the adapter cannot call. how says what the use is: "is converted to", or a type argument's.
 func foreignUnexportedPromotionText(source, target types.Type, current *types.Package, how string) string {
-	for _, promotion := range foreignUnexportedPromotions(source, target, current) {
+	return foreignUnexportedMethodText(foreignUnexportedPromotions(source, target, current), source, target, current, how)
+}
+
+// foreignUnexportedMethodText is foreignUnexportedPromotionText for the methods of the pair that need a record.
+func foreignUnexportedMethodText(methods []foreignUnexportedPromotion, source, target types.Type, current *types.Package, how string) string {
+	for _, promotion := range methods {
 		var reason string
 
 		switch {
@@ -499,6 +527,11 @@ func foreignUnexportedPromotionText(source, target types.Type, current *types.Pa
 			reason = "The adapter names that method by its signature, which is written over the type parameters of the generic type that declares it, where the interface's is written over their arguments"
 		default:
 			continue
+		}
+
+		if len(promotion.path) == 0 {
+			return fmt.Sprintf("%s %s %s, whose unexported method %s is package %s's own. %s. go2cs refuses this conversion", types.TypeString(source, types.RelativeTo(current)), how,
+				types.TypeString(target, types.RelativeTo(current)), promotion.promoted.Name(), promotion.promoted.Pkg().Path(), reason)
 		}
 
 		receiverName := types.TypeString(promotion.promoted.Signature().Recv().Type(), types.RelativeTo(current))
@@ -527,14 +560,25 @@ type foreignUnexportedPromotion struct {
 // kind: a void method with no rival keeps the adapter's no-op, the sealed-marker idiom, and a pair that holds one method
 // of that kind carries its void methods too.
 func foreignUnexportedPromotions(source, target types.Type, current *types.Package) []foreignUnexportedPromotion {
+	if promotions, needed := promotedForeignUnexportedMethods(source, target, current); needed {
+		return promotions
+	}
+
+	return nil
+}
+
+// promotedForeignUnexportedMethods is every unexported method of target that source meets by promotion from another
+// package, and whether the pair is one foreignUnexportedPromotions answers. A constraint proxy takes them all: it has no
+// adapter's no-op for the void ones.
+func promotedForeignUnexportedMethods(source, target types.Type, current *types.Package) ([]foreignUnexportedPromotion, bool) {
 	targetInterface, ok := underlyingOf(target).(*types.Interface)
 
 	if !ok || source == nil || types.IsInterface(source) {
-		return nil
+		return nil, false
 	}
 
 	if _, isTypeParam := types.Unalias(source).(*types.TypeParam); isTypeParam {
-		return nil
+		return nil, false
 	}
 
 	ownPackage := current
@@ -601,11 +645,7 @@ func foreignUnexportedPromotions(source, target types.Type, current *types.Packa
 		}
 	}
 
-	if !needed {
-		return nil
-	}
-
-	return promotions
+	return promotions, needed
 }
 
 // unreachableEmbeddedField is the first field on the embedding path index from source that is unexported and declared in

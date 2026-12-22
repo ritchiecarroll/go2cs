@@ -1,7 +1,7 @@
 // A []T argument under a NON-self-referential method-set constraint, where T is ALSO reached outside the slice and is
 // instantiated with a pointer (TS readiness class B, tsc's tsbaseline.GetErrorBaseline[T diagnosticwriter.Diagnostic]
 // with a compareDiagnostics func(a, b T) int). Go instantiates T as the pointer: the callback receives the caller's
-// pointers, a T result IS the caller's pointer, and the caller's slice is read, never written.
+// pointers, a T result IS the caller's pointer, and an element the function stores is stored in the caller's slice.
 package main
 
 import (
@@ -71,6 +71,28 @@ func countLike[T Named](xs []T, like T) int {
 	return n
 }
 
+// T is reached only through the []T parameter, whose elements the function swaps and stores.
+type mover interface{ Move(int) }
+
+func (i *item) Move(d int) { i.n += strings.Repeat("+", d) }
+
+type step struct{ at *int }
+
+func (s step) Move(d int) { *s.at += d }
+
+func reverse[M mover](ms []M) {
+	for i, j := 0, len(ms)-1; i < j; i, j = i+1, j-1 {
+		ms[i], ms[j] = ms[j], ms[i]
+	}
+	for i, m := range ms {
+		m.Move(i)
+	}
+}
+
+func reversed[M mover](ms ...M) []M { reverse(ms); return ms }
+
+func store[M mover](ms []M, m M) { ms[0] = m; ms[1].Move(1) }
+
 func main() {
 	items := wrap("b", "a")
 
@@ -94,4 +116,24 @@ func main() {
 
 	// A direct parameter beside the slice.
 	fmt.Println("countLike:", countLike(items, &item{"b"}), countLike(wrap("b", "c", "b"), items[0]))
+
+	// The caller's slice, and a part of it, take the swapped and stored pointers.
+	a, b, c := &item{"a"}, &item{"b"}, &item{"c"}
+	xs := []*item{a, b, c}
+	reverse(xs)
+	fmt.Println("reverse:", xs[0] == c, xs[1] == b, xs[2] == a, a.n, b.n, c.n)
+	reverse(xs[1:])
+	fmt.Println("part:", xs[0] == c, xs[1] == a, xs[2] == b, a.n, b.n, c.n)
+	ys := reversed(xs...)
+	fmt.Println("spread:", &ys[0] == &xs[0], xs[0] == b, xs[2] == c)
+	store(xs, c)
+	fmt.Println("store:", xs[0] == c, xs[1].n)
+	f := reverse[*item]
+	f(xs)
+	fmt.Println("value:", xs[0] == c, xs[1] == a, xs[2] == c, c.n)
+	reverse[*item](nil)
+	i, j := 1, 2
+	steps := []step{{&i}, {&j}}
+	reverse(steps)
+	fmt.Println("struct:", steps[0].at == &j, steps[1].at == &i, i, j)
 }

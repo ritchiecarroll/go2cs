@@ -70,6 +70,36 @@ func recordForeignPromotions(implementation string, source types.Type, promotion
 	}
 }
 
+// recordProxyPromotions keeps the promotions a pointer to element meets constraint with, for the constraint proxy whose
+// record names element. Called under packageLock.
+func (v *Visitor) recordProxyPromotions(element string, elemNamed, constraint *types.Named) {
+	recordForeignPromotions(element, types.NewPointer(elemNamed), proxyUnexportedMethods(elemNamed, constraint, v.pkg))
+}
+
+// proxyUnexportedMethods is each unexported method of constraint that a pointer to elemNamed meets with a method of a
+// package other than current, which writes the constraint proxy.
+func proxyUnexportedMethods(elemNamed *types.Named, constraint types.Type, current *types.Package) []foreignUnexportedPromotion {
+	source := types.NewPointer(elemNamed)
+	promotions, _ := promotedForeignUnexportedMethods(source, constraint, current)
+
+	// An element of another package has unexported methods of its own too (`*ast.Ident` under ast.Expr): the proxy is
+	// written in this package's assembly, and reaches them the same way, along no embed.
+	if iface, ok := constraint.Underlying().(*types.Interface); ok && elemNamed.Obj().Pkg() != current {
+		for method := range iface.Methods() {
+			object, index, _ := types.LookupFieldOrMethod(source, false, method.Pkg(), method.Name())
+
+			if own, ok := object.(*types.Func); ok && !method.Exported() && len(index) == 1 {
+				promotions = append(promotions, foreignUnexportedPromotion{
+					promoted:           own,
+					namesTypeParameter: mentionsTypeParam(own.Origin().Type(), map[types.Type]bool{}),
+				})
+			}
+		}
+	}
+
+	return promotions
+}
+
 // foreignPromotionSource is the implementing type an implementation record names, without the pointer, and by its
 // definition when it is generic: every instantiation reaches a promoted method along the same embeds.
 func foreignPromotionSource(implementation string) string {

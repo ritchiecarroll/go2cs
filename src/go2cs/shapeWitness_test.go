@@ -1712,6 +1712,28 @@ func TestShapeWitnessMergeTakesThePartialSpelling(t *testing.T) {
 	}
 }
 
+// TestShapeWitnessMergeReplacesAResolvedAdapterName: a witness that calls through an adapter names it by a marker until
+// the file's records are final, and the file a merging write starts from has the name. The union holds the witness once.
+func TestShapeWitnessMergeReplacesAResolvedAdapterName(t *testing.T) {
+	t.Cleanup(resetShapeWitnessState)
+
+	const declared = "internal readonly partial struct ownжlibꓸMarkedΔshape"
+	const members = " : lib_package.MarkedΔshape<ж<own>> { public static void mark(ж<own> self) => ((lib_package.Marked)new %s(self)).mark(); }"
+	current := declared + fmt.Sprintf(members, adapterNameMarker("own", "lib_package.Marked"))
+
+	shapeWitnessPairs["ownжlibꓸMarkedΔshape"] = current
+
+	lines := applyShapeWitnessSection([]string{
+		typeAccessibilityIndent + "// <" + ShapeWitnessSection + ">",
+		typeAccessibilityIndent + declared + fmt.Sprintf(members, "ownжMarked"),
+		typeAccessibilityIndent + "// </" + ShapeWitnessSection + ">",
+	}, true)
+
+	if len(lines) != 3 || strings.TrimSpace(lines[1]) != current {
+		t.Fatalf("the merged section does not hold this run's witness alone:\n%s", strings.Join(lines, "\n"))
+	}
+}
+
 // TestShapeWitnessSectionLeavesWithTheLastWitness: a whole-package conversion rebuilds the section from its own
 // witnesses, so a package that had one and has none now loses the section and the prose above it, and the file reads
 // as it did before the section was first written. A merging write (a single-file conversion, the -tests path) keeps

@@ -187,6 +187,59 @@ internal static partial any compared<T, TΔcmp>(T v)
     return (z).OrTypedNilOf();
 }
 
+internal static partial @string spare<T, TΔnamer>()
+    where TΔnamer : struct, namerΔshape<T>
+{
+    var s = new slice<T>(0, 2);
+    s = s[..1];
+    return TΔnamer.Name(s[0]);
+}
+
+partial interface lesser<T> :
+    lib.Namer
+{
+    bool Less(T _);
+}
+
+internal static bool Less(this ж<pod> Ꮡp, ж<pod> o) { return Ꮡp == nil && o != nil; }
+internal static bool Less(this val v, val o) { return v < o; }
+
+internal static partial @string selfZero<T, TΔlesser>()
+    where TΔlesser : struct, lesserΔshape<T, T>
+{
+    T z = builtin.GoZero<T>();
+    return TΔlesser.Name(z);
+}
+
+internal static partial (bool, bool) selfLess<T, TΔlesser>(T x)
+    where TΔlesser : struct, lesserΔshape<T, T>
+{
+    x = x.ΔCopy();
+
+    T z = builtin.GoZero<T>();
+    return (TΔlesser.Less(z, x), TΔlesser.Less(x, z));
+}
+
+internal static partial @string selfSpare<T, TΔlesser>()
+    where TΔlesser : struct, lesserΔshape<T, T>
+{
+    var s = new slice<T>(0, 2);
+    s = s[..1];
+    return TΔlesser.Name(s[0]);
+}
+
+internal static any selfAny<T>() {
+    T z = builtin.GoZero<T>();
+    return (z).OrTypedNilOf();
+}
+
+internal static (@string, any) selfBoth<T, TΔlesser>(T x)
+    where TΔlesser : struct, lesserΔshape<T, T>
+{
+    var (ok, _) = selfLess<T, TΔlesser>(x);
+    return (selfZero<T, TΔlesser>(), ok);
+}
+
 internal static void show(params ꓸꓸꓸany vsʗp) {
     var vs = vsʗp.sslice();
 
@@ -219,6 +272,15 @@ internal static partial void zeroValues() {
     var p = ps[0];
     fmt.Println(inline<nint, ж<pod>, podжinline_TΔshape>(p, 1) != nil, byName<nint, ж<pod>, podжnamedΔshape>(p, 1) != nil, inlineS<nint, ж<pod>, podжinlineS_TΔshape>(slice<ж<pod>>([p]), 1) != nil, compared<ж<pod>, podжcmpΔshape>(p) != nil);
     fmt.Println(pick(p) == nil, pick(p).Name(), pick(vs[0]).Name());
+    fmt.Println(spare<ж<pod>, podжnamerΔshape>(), spare<val, namerΔshapeOf<val>>(), selfSpare<ж<pod>, podжlesserΔshape>(), selfSpare<val, lesserΔshapeOf<val, val>>());
+    fmt.Println(selfZero<ж<pod>, podжlesserΔshape>(), selfZero<val, lesserΔshapeOf<val, val>>());
+    var (ᴛ1, ᴛ2) = selfLess<ж<pod>, podжlesserΔshape>(p);
+    fmt.Println(ᴛ1, ᴛ2);
+    var (ᴛ3, ᴛ4) = selfLess<val, lesserΔshapeOf<val, val>>(vs[0]);
+    fmt.Println(ᴛ3, ᴛ4);
+    var (ᴛ5, ᴛ6) = selfBoth<ж<pod>, podжlesserΔshape>(p);
+    fmt.Println(ᴛ5, ᴛ6);
+    show(selfAny<ж<pod>>(), selfAny<val>());
 }
 
 } // end main_package
