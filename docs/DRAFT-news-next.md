@@ -747,9 +747,12 @@
 - SEAT claude/p5-foreign-alias-names, claude/p5-record-spelling — **More modules build in full: gin, golang/protobuf,
   apimachinery and grpc.** Their C# did not compile where a package names a type of another package through an alias,
   where a generic type of another package meets a generic interface, or where a struct embeds two interfaces of the same
-  name. The converted tests of protobuf's `proto` and `internal/impl`, `golang.org/x/sys/unix` and
-  `golang.org/x/net/ipv6` build too, and so does a `foo_test` package that declares a type under a name `foo` has.
-  <!-- behavioral tests ForeignAliasSpelling, ForeignGenericClosedAdapterPairs, SameNameInterfaceEmbed; Go tests
+  name, or has a field with its own name (`type C struct { A; C string }`) that an embedded struct has too; and where a
+  defined type is a slice of maps that hold another package's type (`type list []map[string]json.RawMessage`). The converted
+  tests of protobuf's `proto` and `internal/impl`, `golang.org/x/sys/unix`, `golang.org/x/net/ipv6` and apimachinery's
+  `pkg/runtime` build too, and so does a `foo_test` package that declares a type under a name `foo` has.
+  <!-- behavioral tests ForeignAliasSpelling, ForeignGenericClosedAdapterPairs, SameNameInterfaceEmbed, FieldNamedAsType,
+       DefinedOverForeignNamedSlice; Go tests TestDefinedContainerOfAForeignTypedMapNamesTheMap,
        TestForeignClosedInstantiationsShareTheOpenAdapter, TestInlineArrayRecordsAreInOneTestFile,
        TestExternalVariantNonSelfProxyAnchorsAtTheTestClass, TestInlineArrayCopyConvertsANamedSliceOperand. Found by the hosted
        builds of the 25 most used modules, 2026-12-22. -->

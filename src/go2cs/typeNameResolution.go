@@ -755,6 +755,28 @@ func typeReachesAnonymousComposite(t types.Type) bool {
 	return false
 }
 
+// typeReachesSlashedPath reports whether t is, or is composed of, a named type of another package whose import path has a
+// slash.
+func (v *Visitor) typeReachesSlashedPath(t types.Type) bool {
+	switch typ := types.Unalias(t).(type) {
+	case *types.Named:
+		pkg := typ.Obj().Pkg()
+		return pkg != nil && pkg != v.pkg && strings.Contains(pkg.Path(), "/")
+	case *types.Pointer:
+		return v.typeReachesSlashedPath(typ.Elem())
+	case *types.Slice:
+		return v.typeReachesSlashedPath(typ.Elem())
+	case *types.Array:
+		return v.typeReachesSlashedPath(typ.Elem())
+	case *types.Chan:
+		return v.typeReachesSlashedPath(typ.Elem())
+	case *types.Map:
+		return v.typeReachesSlashedPath(typ.Key()) || v.typeReachesSlashedPath(typ.Elem())
+	}
+
+	return false
+}
+
 func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) string {
 	if t == nil {
 		return ""
@@ -864,7 +886,11 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 		// A map whose key or value reaches an anonymous struct or interface takes it too: the fall-through spells the
 		// anonymous type as Go text, which is never C#, where the structural render reads its lift (`type S
 		// []map[string]struct{ X int }` marked its element `map<@string, struct{X int}>` beside the lifted Sᴛ1).
-		if v.inUsingAliasTarget || typeReachesAnonymousComposite(composite) {
+		//
+		// So does one whose key or value reaches a type of a package with a slash in its path: the fall-through keeps what
+		// follows the last slash, and dropped the map with the rest of the path (grpc's `type intermediateBalancerConfig
+		// []map[string]json.RawMessage` was marked `[]json.RawMessage`, and ranging it was CS1503).
+		if v.inUsingAliasTarget || typeReachesAnonymousComposite(composite) || v.typeReachesSlashedPath(composite) {
 			return fmt.Sprintf("map[%s]%s", v.getFullyQualifiedTypeName(composite.Key(), isUnderlying), v.getFullyQualifiedTypeName(composite.Elem(), isUnderlying))
 		}
 	}
