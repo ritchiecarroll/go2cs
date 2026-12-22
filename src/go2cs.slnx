@@ -929,6 +929,8 @@
     <Project Path="tests/Behavioral/ForeignGenericClosedAdapterPairs/lib/ForeignGenericClosedAdapterPairs.lib.csproj" />
     <Project Path="tests/Behavioral/ForeignGenericEmbedField/ForeignGenericEmbedField.csproj" />
     <Project Path="tests/Behavioral/ForeignGenericEmbedField/boxlib/ForeignGenericEmbedField.boxlib.csproj" />
+    <Project Path="tests/Behavioral/ForeignGenericInstantiations/ForeignGenericInstantiations.csproj" />
+    <Project Path="tests/Behavioral/ForeignGenericInstantiations/lib/ForeignGenericInstantiations.lib.csproj" />
     <Project Path="tests/Behavioral/ForeignGenericOpenInterfaceCast/ForeignGenericOpenInterfaceCast.csproj" />
     <Project Path="tests/Behavioral/ForeignGenericOpenInterfaceCast/cache/ForeignGenericOpenInterfaceCast.cache.csproj" />
     <Project Path="tests/Behavioral/ForeignGenericOpenInterfaceCast/lib/ForeignGenericOpenInterfaceCast.lib.csproj" />

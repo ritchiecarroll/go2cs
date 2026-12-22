@@ -30,6 +30,7 @@
   (`c.Lock()`) were right. Third, a method name that occurs at two depths: the struct now has the shallower one, as in
   Go, where one of them comes from another package. Assigning such a struct to a `sync.Locker` variable could stop the
   build (CS0411, CS1929), and `struct { time.Time; in }` over `type in struct { time.Time }` did (CS0111).
+  build (CS0411, CS1929), and so could two instantiations of another package's generic struct in one package.
   <!-- src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs EmitCrossPackage; behavioral test
        EmbeddedGenericPromotion (generic_struct.go, repeated_embed.go) and XpkgPromotedMethodSet (levels.go); GenTests
        CrossPackagePromotedForwarderTests. COORD 20261222T052906Z. -->
@@ -872,6 +873,13 @@
   <!-- variableAnalysisOperations.go capturedInClause, visitForStmt.go forClausePerIterVars, visitIncDecStmt.go; rows
        ClauseFuncLiterals and IncDecIndexOrder; two Known issues moved to the fixed entries. The type switch guard's
        came with claude/c2-shadow-literal-assign. -->
+- SEAT claude/p2-generic-defined-entries — **Fixed: a generic type defined over a struct did not satisfy the interfaces
+  its embedded fields give it.** With `type locked[V any] cache[int, V]` over a struct that embeds `sync.Mutex`,
+  `var l sync.Locker = &x` stopped the C# build with CS1929, and so did a method value, `f := x.Lock`, with CS1061. The
+  type has those methods now, as a defined type that is not generic already had. Direct calls were right.
+  <!-- definedTypePromotedForwarders.go; behavioral row ForeignGenericInstantiations, which also holds two instantiations
+       of another package's generic struct as one interface (cured by the Ordinal of claude/p1-generic-constraint-forms
+       and the forwarders of claude/p2-generic-struct-foreign-methods). P3's verdict 20261222T190720Z, 1 to 3. -->
 - SEAT claude/p2-parenthesized-targets — **Fixed: a swap whose targets stand in parentheses lost a value.**
   `(*p), y = y, (*p)`, and a swap function with the body `(*a), (*b) = (*b), (*a)`, left the same value in both; they
   swap now. The same holds for a variable, a field, an element or a map entry in parentheses, and when the right side

@@ -1258,6 +1258,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckForeignGenericEmbedField() => CheckTarget("ForeignGenericEmbedField");
 
     [TestMethod]
+    public void CheckForeignGenericInstantiations() => CheckTarget("ForeignGenericInstantiations");
+
+    [TestMethod]
     public void CheckForeignGenericOpenInterfaceCast() => CheckTarget("ForeignGenericOpenInterfaceCast");
 
     [TestMethod]

@@ -1258,6 +1258,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckForeignGenericEmbedField() => CheckTarget("ForeignGenericEmbedField");
 
     [TestMethod]
+    public void CheckForeignGenericInstantiations() => CheckTarget("ForeignGenericInstantiations");
+
+    [TestMethod]
     public void CheckForeignGenericOpenInterfaceCast() => CheckTarget("ForeignGenericOpenInterfaceCast");
 
     [TestMethod]
