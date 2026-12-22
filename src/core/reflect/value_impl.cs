@@ -718,10 +718,10 @@ internal static @string goStringOf(Value v) {
 // managed form, and on the bridge's never-populated ptr slot it dereferenced a nil ж outright
 // (`op_OnesComplement`). encoding/asn1's parseField copies every parsed []byte into its destination
 // through it, so this NRE was crypto/x509's ParsePKCS8PrivateKey and therefore crypto/ecdsa's
-// TestEqual. Copying element-wise through the same golib container interfaces every other bridged
-// container method uses keeps the aliasing exact: a slice VALUE windows the backing store it shares
-// with its parent, so a write through the indexer is a write the parent sees — which is what Go's
-// typedslicecopy does to the same memory.
+// TestEqual. golib's own copy (GoReflect.CopyElements) keeps the aliasing exact: a slice VALUE windows
+// the backing store it shares with its parent, so a write into the window is a write the parent sees
+// — which is what Go's typedslicecopy does to the same memory. It copies each element's value, and
+// the two operands may overlap.
 public static nint Copy(Value dst, Value src) {
     Kind dk = dst.kind();
     if (dk != Array && dk != Slice) {
@@ -745,13 +745,12 @@ public static nint Copy(Value dst, Value src) {
     src.flag.mustBeExported("");
     if (!stringCopy) {
         System.Type? srcElem = GoReflect.ElementType(src.typ_ == nil ? null : src.typ_.Value.sysType);
-        if (dstElem is null || srcElem is null || dstElem != srcElem) {
-            throw panic("reflect.Copy: type mismatch: " + GoReflect.GoTypeName(srcElem) +
-                        " is not assignable to type " + GoReflect.GoTypeName(dstElem));
+        if (dstElem is null || srcElem is null || dstElem != srcElem || !sameElemLengths(dst, src, dstElem)) {
+            throw panic("reflect.Copy: "u8 + dst.Type().Elem().String() + " != "u8 + src.Type().Elem().String());
         }
     }
     // A nil container on either side copies nothing — Go's headers report length 0 there.
-    if (dst.live is not IArray dstArr) {
+    if ((dk == Array ? addressedArray(dst, dstElem) : dst.live) is not IArray dstArr) {
         return 0;
     }
     nint n;
@@ -767,10 +766,37 @@ public static nint Copy(Value dst, Value src) {
         return 0;
     }
     n = dstArr.Length < srcArr.Length ? dstArr.Length : srcArr.Length;
-    for (nint i = 0; i < n; i++) {
-        dstArr[i] = srcArr[i];
-    }
+    // An element that is an array, or holds one, is copied into dst's own storage, so dst and src share none
+    // of it afterwards. dst and src may overlap, as in Go.
+    GoReflect.CopyElements(dstArr, srcArr, dstElem!, n);
     return n;
+}
+
+// The value of an addressable array, sharing the variable's storage. A defined array type (`type hash [32]byte`) makes
+// its storage on first use, and a zero one read out of its box would make it in the copy, where the variable never sees
+// what is stored. Taking an element's address makes it in the variable first, as Value.Index does.
+internal static object? addressedArray(Value v, System.Type? elemType) {
+    object? live = v.live;
+    if (elemType is null || v.addrBox is null || live is not IArray { Length: > 0 } || !GoReflect.TryBoxPointee(v.addrBox.GetType(), out _)) {
+        return live;
+    }
+    System.Type arrayType = live.GetType();
+    if (arrayType.IsGenericType && arrayType.GetGenericTypeDefinition() == typeof(array<>)) {
+        return live;
+    }
+    GoReflect.ElementAliasBoxOfBox(v.addrBox, elemType, 0);
+    return v.live;
+}
+
+// Whether the elements of two sequences of one C# element type are one Go type as far as is known: `[2]int` and `[3]int`
+// are both array<nint>, and their lengths are the descriptors' dims. A length nothing carried is taken to match.
+internal static bool sameElemLengths(Value x, Value y, System.Type elemType) {
+    if (!elemType.IsGenericType || elemType.GetGenericTypeDefinition() != typeof(array<>)) {
+        return true;
+    }
+    nint[]? xs = reflectᴛValue.windowElemDims(x, x.kind());
+    nint[]? ys = reflectᴛValue.windowElemDims(y, y.kind());
+    return xs is null || ys is null || xs.Length != ys.Length || xs.AsSpan().SequenceEqual(ys);
 }
 
 } partial class reflectᴛValue {

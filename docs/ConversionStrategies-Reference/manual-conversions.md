@@ -2325,10 +2325,10 @@ move with no managed form, and on the bridge's never-populated `ptr` slot it der
 through it, so this was `crypto/x509`'s `ParsePKCS8PrivateKey` and therefore the second half of
 `crypto/ecdsa`'s `TestEqual` — reached only once the tag fix above let the marshal succeed.
 
-The bridge copies element-wise through the same golib container interfaces every other bridged
-container method uses, which keeps the ALIASING exact rather than approximating it: a slice
-VALUE windows the backing store it shares with its parent, so an indexer write is a write the
-parent sees — precisely what `typedslicecopy` does to the same memory. Kind and element-type
+The bridge uses golib's own `copy` (`GoElementCopy.CopyInto`): a slice VALUE windows the backing store it shares with
+its parent, so the parent sees the copy, as after `typedslicecopy`. Each element is copied by value, so the two sides
+share no array element, and they may overlap, as in `reflect.Copy(s[1:], s)`. `reflect.AppendSlice` ends in the same
+copy. (Guarded by the `ReflectCopyArrayElements` behavioral test.) Kind and element-type
 validation mirror Go's, including the documented special case where `src` may be a `String`
 when `dst`'s element type is `byte`; a nil container on either side copies nothing, matching
 Go's zero-length header. (Guarded by the `ReflectStructTagCopy` behavioral test — slice←slice
@@ -5544,7 +5544,7 @@ twice, in two contexts, the lift with the ordinal-least assembly-qualified name 
 result does not depend on load order; `==` between those two lifts already splits (the cross-context
 anonymous-lift identity split). Under trimming the index roots nothing: a lift the trimmer removed has no
 values and is not a candidate, so minting is the right answer for it.
-<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:4539 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
+<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:4565 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
      the resolver overload in src/core/golib/GoStructSynthesis.cs. Until this seat the list below opened with
      "1. Interning is StructOf-local": the lift and the minted type were different CLR types, so == was false
      where Go answers true, while AssignableTo, ConvertibleTo, Convert and assignment already behaved. -->

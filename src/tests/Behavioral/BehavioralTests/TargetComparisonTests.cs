@@ -3214,6 +3214,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckReflectConvertAssignable() => CheckTarget("ReflectConvertAssignable");
 
     [TestMethod]
+    public void CheckReflectCopyArrayElements() => CheckTarget("ReflectCopyArrayElements");
+
+    [TestMethod]
     public void CheckReflectDefinedContainerDims() => CheckTarget("ReflectDefinedContainerDims");
 
     [TestMethod]
