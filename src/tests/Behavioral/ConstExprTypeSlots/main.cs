@@ -120,6 +120,11 @@ internal static void narrowIntegers() {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string nmiˢ = "nmi"u8;
+private static readonly @string nmQˢ = "nm\nq"u8;
+
+internal partial struct namedStrings_holder /*dyn*/ {
+    internal Name f;
+}
 
 internal static void namedStrings() {
     show("e1", nm + "x"u8 + "y"u8);
@@ -150,6 +155,50 @@ internal static void namedStrings() {
     any ia = nm + "i"u8;
     var (_, isName) = ia._<Name>(ᐧ);
     fmt.Println("e13", isName, AreEqual(ia, ((any)((Name)(@string)nmiˢ))), AreEqual(ia, nm + "i"u8));
+    fmt.Printf("e14 %T %q\n"u8, (any)(nm + ((Name)"""
+
+r
+"""u8.Raw())), nm + ((Name)"""
+
+r
+"""u8.Raw()));
+    fmt.Printf("e15 %T %d %q\n"u8, (any)(nm + ((Name)((@string)(new byte[]{0xff})))), len(nm + ((Name)((@string)(new byte[]{0xff})))), gen(nm + ((Name)"""
+
+g
+"""u8.Raw())));
+    ref var h = ref heap<namedStrings_holder>(new namedStrings_holder(f: (@string)"h"), out var Ꮡh);
+    h.f += ((Name)"""
+
+a
+"""u8.Raw());
+    var arr = slice<Name>([(@string)"e"]);
+    arr[0] += ((Name)"""
+
+b
+"""u8.Raw());
+    var mp = new map<@string, Name>{["k"] = (@string)"m"};
+    mp["k"] += ((Name)"""
+
+c
+"""u8.Raw());
+    var p = Ꮡh.Ꮡf;
+    p.Value += ((Name)"""
+
+d
+"""u8.Raw());
+    fmt.Printf("e16 %q %q %q %q\n"u8, h.f, arr[0], mp["k"], p.Value);
+    any ir = nm + ((Name)"""
+
+i
+"""u8.Raw());
+    var (_, isRawName) = ir._<Name>(ᐧ);
+    fmt.Println("e17", isRawName, len(nm + ((Name)"""
+
+x
+"""u8.Raw()) + "y"u8), nm + ((Name)"""
+
+q
+"""u8.Raw()) == ((Name)(@string)nmQˢ));
 }
 
 internal partial struct moreSlots_pt /*dyn*/ {

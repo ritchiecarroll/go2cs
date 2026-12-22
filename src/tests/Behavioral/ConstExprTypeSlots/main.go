@@ -124,6 +124,34 @@ func namedStrings() {
 	var ia any = nm + "i"
 	_, isName := ia.(Name)
 	fmt.Println("e13", isName, ia == any(Name("nmi")), ia == nm+"i")
+	// A raw string that spans lines, or a string holding a raw byte, beside the named constant: still a Name
+	// in a type slot. The cast such a literal takes beside a defined string type also reaches `+=` on a
+	// field, an element, a map entry and through a pointer.
+	fmt.Printf("e14 %T %q\n", any(nm+`
+r`), nm+`
+r`)
+	fmt.Printf("e15 %T %d %q\n", any(nm+"\xff"), len(nm+"\xff"), gen(nm+`
+g`))
+	type holder struct{ f Name }
+	h := holder{f: "h"}
+	h.f += `
+a`
+	arr := []Name{"e"}
+	arr[0] += `
+b`
+	mp := map[string]Name{"k": "m"}
+	mp["k"] += `
+c`
+	p := &h.f
+	*p += `
+d`
+	fmt.Printf("e16 %q %q %q %q\n", h.f, arr[0], mp["k"], *p)
+	var ir any = nm + `
+i`
+	_, isRawName := ir.(Name)
+	fmt.Println("e17", isRawName, len(nm+`
+x`+"y"), nm+`
+q` == Name("nm\nq"))
 }
 
 func moreSlots() {
