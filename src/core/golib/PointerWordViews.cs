@@ -157,9 +157,13 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
 
         internal override void Commit()
         {
-            object? stored = ViewOf(m_value, PointeeOf(held));
+            // A store that is refused leaves nothing here: the next access reads the variable.
+            object? value = m_value;
+            m_value = m_given;
+
+            object? stored = ViewOf(value, PointeeOf(held));
             Held = stored;
-            (m_from, m_given) = (stored, m_value);
+            (m_from, m_given, m_value) = (stored, value, value);
         }
     }
 
@@ -258,10 +262,12 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
         {
             (object? backing, nint low, nint len, nint cap) = Describe(m_value);
 
+            // The next access reads the variable, whether this store is refused or not.
+            m_value = null;
+
             if (backing is not Array words)
             {
                 Held = Zero(held);
-                m_given = Describe(m_value);
                 return;
             }
 
@@ -303,7 +309,6 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
             }
 
             Store(pointers, low, len, cap);
-            m_given = Describe(m_value);
         }
 
         internal override void Append(ReadOnlySpan<object?> words)

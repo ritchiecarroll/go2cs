@@ -113,9 +113,9 @@ public class PointerFieldWordTests
         Assert.AreEqual(3, m.Value.all[1].Value.value);
 
         // Over a plain slice it is the append.
-        ж<slice<word>> plain = new StandardBox<slice<word>>(default);
+        ref slice<word> variable = ref heap(new slice<word>(), out ж<slice<word>> plain);
         HeaderStore.AppendSlot(plain, new word(), new word());
-        Assert.AreEqual((nint)2, plain.Value.Length);
+        Assert.AreEqual((nint)2, variable.Length);
     }
 
     [TestMethod]
