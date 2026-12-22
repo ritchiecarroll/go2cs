@@ -421,6 +421,50 @@ public unsafe class NativeStructMarshalTests
     }
 
     [TestMethod]
+    public void ARecordAnotherGoroutineFillsDuringTheCallKeepsItsValue()
+    {
+        // recvfrom(fd, p, 0, &addresses[0], &n) while another reader's own call fills addresses[1]: the copy reaches the
+        // end of the slice, and only the record the kernel wrote is written back. Then a call that writes nothing, made
+        // through one variable of its own.
+        slice<RawSockaddrAny> addresses = new slice<RawSockaddrAny>(3);
+
+        for (nint i = 0; i < 3; i++)
+            addresses[i] = new RawSockaddrAny();
+
+        ж<RawSockaddrAny> first = new ElemRefBox<RawSockaddrAny>(addresses, 0);
+
+        NativeStructMarshal.Call(new uintptr(45), new uintptr(5), Zero, Zero, Zero, first, Zero, (num, a1, a2, a3, a4, a5, a6) =>
+        {
+            byte* at = (byte*)(nuint)a5;
+
+            addresses[1].Addr.Family = 2;
+            addresses[1].Addr.Data[1] = 22;
+            addresses[1].Pad[4] = 44;
+
+            *(ushort*)at = 10;
+            at[2 + 3] = 33;
+            return (Zero, Zero, Zero);
+        });
+
+        Assert.AreEqual((ushort)10, addresses[0].Addr.Family);
+        Assert.AreEqual((sbyte)33, addresses[0].Addr.Data[3]);
+        Assert.AreEqual((ushort)2, addresses[1].Addr.Family, "a write made during the call is kept");
+        Assert.AreEqual((sbyte)22, addresses[1].Addr.Data[1]);
+        Assert.AreEqual((sbyte)44, addresses[1].Pad[4]);
+        Assert.AreEqual((ushort)0, addresses[2].Addr.Family);
+
+        heap(new RawSockaddrAny(), out ж<RawSockaddrAny> one);
+
+        NativeStructMarshal.Call(new uintptr(45), new uintptr(5), Zero, Zero, Zero, one, Zero, (num, a1, a2, a3, a4, a5, a6) =>
+        {
+            one.Value.Addr.Family = 2;
+            return (Zero, Zero, new uintptr(4));
+        });
+
+        Assert.AreEqual((ushort)2, one.Value.Addr.Family, "a failed call writes nothing back");
+    }
+
+    [TestMethod]
     public void AFieldAnotherGoroutineWritesDuringTheCallKeepsItsValue()
     {
         // recvmsg(fd, &c.Message, 0) with the header as the first field of c, which c.Closed and c.Count follow: the
