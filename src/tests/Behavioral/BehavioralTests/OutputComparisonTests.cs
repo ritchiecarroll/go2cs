@@ -2411,6 +2411,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckNegativeConstCast() => CheckTarget("NegativeConstCast");
 
     [TestMethod]
+    public void CheckNegativeConstOperand() => CheckTarget("NegativeConstOperand");
+
+    [TestMethod]
     public void CheckNegativeShiftCount() => CheckTarget("NegativeShiftCount");
 
     [TestMethod]
