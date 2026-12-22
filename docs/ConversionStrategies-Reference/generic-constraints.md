@@ -725,7 +725,7 @@ instantiation, because the constraint's own `*T` term is the argument, so its ty
 (`New[Ref]` emits `New<Ref, RefжSetterΔshape>("1234567")`). The witness structs and the witness interface are
 emitted in `package_info.cs`:
 
-<!-- source: src/tests/Behavioral/PointerMethodConstraint/package_info.cs:168-189 -->
+<!-- source: src/tests/Behavioral/PointerMethodConstraint/package_info.cs:167-188 -->
 ```csharp
     public interface SetterΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); }
 …
@@ -781,7 +781,7 @@ public static partial @string CoverForward<T, PTΔSetGetter>(@string s)
 The bridge is declared once in `package_info.cs`, generic over the callee interface's own type parameters, so every
 forward between the two interfaces with the same arrangement of type arguments shares it:
 
-<!-- source: src/tests/Behavioral/PointerMethodConstraint/package_info.cs:194 -->
+<!-- source: src/tests/Behavioral/PointerMethodConstraint/package_info.cs:193 -->
 ```csharp
     public readonly partial struct SetterΔshapeViaSetGetter<TΔself, T, W> : SetterΔshape<TΔself, T> where W : struct, SetGetterΔshape<TΔself, T> { public static void Set(TΔself self, @string p0) => W.Set(self, p0); }
 ```
