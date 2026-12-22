@@ -273,7 +273,7 @@ internal static slice<byte> /*next*/ nextDecomposed(ж<Iter> Ꮡi) {
                 i.rb.src.copySlice(i.buf.slice(outCopyStart), inCopyStart, i.p);
                 // TODO: this condition should not be possible, but we leave it
                 // in for defensive purposes.
-                if (p > len(i.buf)) {
+                if (p > /* len(i.buf) */ 128) {
                     return i.buf.slice(0, outp);
                 }
             } else if (i.info.multiSegment()) {
@@ -329,7 +329,7 @@ internal static slice<byte> /*next*/ nextDecomposed(ж<Iter> Ꮡi) {
             }
         } else {
             nint p = outp + sz;
-            if (p > len(i.buf)) {
+            if (p > /* len(i.buf) */ 128) {
                 break;
             }
             outp = p;
@@ -417,7 +417,7 @@ internal static slice<byte> nextComposed(ж<Iter> Ꮡi) {
             sz = 1; // illegal rune: copy byte-by-byte
         }
         nint p = outp + sz;
-        if (p > len(i.buf)) {
+        if (p > /* len(i.buf) */ 128) {
             break;
         }
         outp = p;

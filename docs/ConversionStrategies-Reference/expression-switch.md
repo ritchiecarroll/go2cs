@@ -647,6 +647,24 @@ continue must keep binding inward, a labeled `continue outer` through a wrapper,
 per-iteration-capture loop whose wrapped continue must flow through the carrier copy-back — all
 output-compared vs Go.
 
+## A func literal called in a case label declares its captures ahead of the switch
+A case label may call a func literal, `case func() string { x[0] = 'b'; return "b" }():`. The copy a C# lambda makes of a
+captured variable is a statement, which a label has no room for, so it goes before the switch (`caseLabelExpr`). Only the
+captures move: the call itself still runs when its label is tested, in Go's order.
+
+<!-- source: src/tests/Behavioral/CaseLabelFuncLiteral/main.cs.target:18-24 -->
+```csharp
+    var xʗ1 = x;
+    var exprᴛ1 = ((@string)x);
+    switch (ᐧ) {
+    case {} when exprᴛ1 == func([GoFunc("main.func1")] @string () => {
+        xʗ1[0] = (byte)'b';
+        return "b";
+    })(): {
+```
+
+Guarded by: `CaseLabelFuncLiteral` (output compared with Go).
+
 ---
 
 [← Defer / Panic / Recover](defer-panic-recover.md) · [Index](README.md) · [Type Switch Statements →](type-switch.md)

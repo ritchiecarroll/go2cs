@@ -170,16 +170,74 @@ func (v *Visitor) funcLitReturnArmTypes(funcLit *ast.FuncLit) (armTypes []types.
 	return armTypes, hasSingleReturn, allArmsUntypedNil
 }
 
-// rendersAsValueArm reports whether a return arm's type is a concrete value, neither an interface nor a pointer, so
-// that it renders as a C# value type, which delegate covariance does not convert to an interface: a struct
-// (`canonical{…}`, a generic `wrap[T]{v}`) or a named non-struct type with methods.
-func rendersAsValueArm(armType types.Type) bool {
-	switch armType.Underlying().(type) {
-	case *types.Interface, *types.Pointer:
+// funcLitHidesInterfaceResult reports whether a return arm of the literal has a type of its own where the literal
+// declares an interface result: `func() error { return &myErr{} }`, `func() any { return errors.New("x") }`. Go's func
+// type names the declared interface. A C# lambda in an inferred position takes its result from the arms instead, a
+// `Func<myErrжerror>`, which is a different func type to a type assertion, a type switch and reflect. An arm that is a
+// func literal is asked the same question, for the outer delegate names the inner one.
+func (v *Visitor) funcLitHidesInterfaceResult(funcLit *ast.FuncLit) bool {
+	litSig, ok := v.getType(funcLit, false).(*types.Signature)
+
+	if !ok || litSig.Results().Len() == 0 {
 		return false
 	}
 
-	return true
+	results := litSig.Results()
+	hides := false
+
+	ast.Inspect(funcLit.Body, func(n ast.Node) bool {
+		if _, isLit := n.(*ast.FuncLit); isLit || hides {
+			return false // a nested literal's returns belong to it
+		}
+
+		ret, ok := n.(*ast.ReturnStmt)
+
+		if !ok {
+			return true
+		}
+
+		if len(ret.Results) == 1 && results.Len() > 1 {
+			// `return f()`: the call's tuple is the arm.
+			if tuple, isTuple := v.getType(ret.Results[0], false).(*types.Tuple); isTuple && tuple.Len() == results.Len() {
+				for i := range tuple.Len() {
+					hides = hides || typeHidesInterface(tuple.At(i).Type(), results.At(i).Type())
+				}
+			}
+
+			return true
+		}
+
+		if len(ret.Results) == results.Len() {
+			for i, value := range ret.Results {
+				hides = hides || v.returnArmHidesInterface(value, results.At(i).Type())
+			}
+		}
+
+		return true // an arm can hold no other return of this literal, but the walk is cheap
+	})
+
+	return hides
+}
+
+// returnArmHidesInterface is funcLitHidesInterfaceResult's question of one return element.
+func (v *Visitor) returnArmHidesInterface(value ast.Expr, declared types.Type) bool {
+	if inner, isLit := ast.Unparen(value).(*ast.FuncLit); isLit && !isInterfaceType(declared) {
+		return v.funcLitHidesInterfaceResult(inner)
+	}
+
+	return typeHidesInterface(v.getType(value, false), declared)
+}
+
+// typeHidesInterface reports whether a value of type actual, returned as the interface declared, renders with a
+// natural C# type other than that interface. The untyped nil renders `default`, which has none.
+func typeHidesInterface(actual types.Type, declared types.Type) bool {
+	if actual == nil || !isInterfaceType(declared) || types.Identical(actual, declared) {
+		return false
+	}
+
+	basic, isBasic := actual.(*types.Basic)
+
+	return !isBasic || basic.Kind() != types.UntypedNil
 }
 
 // rendersAsTypelessFuncValue reports whether a return-arm element renders as a C# lambda or a method group: a
@@ -744,7 +802,7 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 			// hoists these decls to a valid position before the statement.
 			v.hoistedDecls.WriteString(strings.TrimRight(v.afterOperandHoist(v.hoistedDecls, decls), " "))
 		default:
-			result.WriteString(decls)
+			result.WriteString(v.takeCaseLabelDecls(decls))
 		}
 	}
 
@@ -831,8 +889,8 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 	// the OUTER literal's `b.Run(…)` ExprStmt buffer: `var statsʗ1 = stats;` two blocks above the
 	// declaration of `stats` (CS0103 ×3). Detach for the body so a nested hoist can only reach a
 	// position inside it, and restore afterward so the enclosing statement keeps its own sink.
-	savedHoist := v.hoistedDecls
-	v.hoistedDecls = nil
+	savedHoist, savedLabelDecls := v.hoistedDecls, v.caseLabelDecls
+	v.hoistedDecls, v.caseLabelDecls = nil, nil
 	savedArgSink := v.deferGoArgSink
 	v.deferGoArgSink = nil
 	savedKeepAliveSink := v.syscallKeepAliveDeclSink
@@ -866,7 +924,7 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 	v.pendingSyscallKeepAlive = savedPendingKeepAlive
 	v.syscallKeepAliveAheadDecls = savedAheadDecls
 
-	v.hoistedDecls = savedHoist
+	v.hoistedDecls, v.caseLabelDecls = savedHoist, savedLabelDecls
 	v.deferGoArgSink = savedArgSink
 	v.syscallKeepAliveDeclSink = savedKeepAliveSink
 
@@ -1283,6 +1341,13 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 				// (TestFailure #3). State the declared Go result type explicitly. (Multi-result
 				// literals in `any` slots keep natural tuple typing — no demonstrated consumer.)
 				returnTypePrefix = convertToCSTypeName(v.getAliasQualifiedTypeName(results.At(0).Type(), false)) + " "
+			} else if context.inferredDelegate && v.funcLitHidesInterfaceResult(funcLit) {
+				// Every arm converts to the declared interface where the lambda states it. A literal stored to
+				// a declared func type is target-typed by its delegate, so only a `:=` needs this.
+				// It is also what lets a VALUE arm through: delegate covariance takes `Func<…, adapter>` as
+				// `Func<…, Interface>` but does not apply to a value type, so gorilla/handlers' `fn := func(h
+				// http.Handler) http.Handler { return canonical{h, domain, code} }` failed at `return fn` (CS0029).
+				returnTypePrefix = convertToCSTypeName(v.getAliasQualifiedTypeName(results.At(0).Type(), false)) + " "
 			} else if basic, ok := results.At(0).Type().(*types.Basic); ok && basic.Kind() == types.UnsafePointer {
 				returnTypePrefix = convertToCSTypeName(v.getAliasQualifiedTypeName(results.At(0).Type(), false)) + " "
 			} else if declaredIsIface, isEmpty := isInterface(results.At(0).Type()); declaredIsIface && !isEmpty {
@@ -1302,17 +1367,11 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 				// literal is target-typed by its delegate, where an explicit return type could
 				// only add an identity-match constraint against the target's own result type.
 				//
-				// A SINGLE-typed literal keeps the inferred form only where its one arm type converts
-				// to the interface through the delegate: a pointer arm renders as an adapter class and
-				// an interface arm as the interface, both reference types, so delegate covariance takes
-				// `Func<…, adapter>` as `Func<…, Interface>`. A VALUE arm does not: covariance does not
-				// apply to a value type, so gorilla/handlers' `fn := func(h http.Handler) http.Handler {
-				// return canonical{h, domain, code} }` inferred `Func<Handler, canonical>`, and its
-				// `return fn` failed (CS0029). A value arm states the declared result, in assignment
-				// position only, for the reason above.
+				// A SINGLE-typed literal keeps the inferred form where its one arm type is the declared
+				// interface; another one is funcLitHidesInterfaceResult's, above.
 				armTypes, hasSingleReturn, allArmsUntypedNil := v.funcLitReturnArmTypes(funcLit)
 
-				if len(armTypes) > 1 || (context.isAssignment && hasSingleReturn && allArmsUntypedNil) || (context.isAssignment && len(armTypes) == 1 && rendersAsValueArm(armTypes[0])) {
+				if len(armTypes) > 1 || (context.isAssignment && hasSingleReturn && allArmsUntypedNil) {
 					returnTypePrefix = convertToCSTypeName(v.getAliasQualifiedTypeName(results.At(0).Type(), false)) + " "
 				}
 			} else if context.isAssignment && v.funcLitAllReturnArmsAreUntypedNil(funcLit) {
@@ -1690,7 +1749,11 @@ func (v *Visitor) returnArmInfersDeclaredTuple(values []ast.Expr, results *types
 		declared := results.At(i).Type()
 
 		if isInterfaceType(declared) {
-			continue // the converter converts the element to the declared interface
+			if v.returnArmHidesInterface(value, declared) {
+				return false
+			}
+
+			continue
 		}
 
 		if untyped, numeric := v.untypedConstantExpr(value); untyped {

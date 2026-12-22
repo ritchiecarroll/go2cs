@@ -103,6 +103,9 @@ internal class InheritedTypeTemplate : TemplateBase
     // and indexing bind IArray). Null for every other inherited kind.
     public string? UnderlyingArrayElementType = null;
 
+    // Whether that array converts to and from this type: each wrapper of the chain converts the next one.
+    public bool ConvertsFromUnderlyingArray = false;
+
     // Set when the converter stamped [GoValueClone("Value")] on this wrapper — a defined type whose
     // underlying is a STRUCT carrying fixed-size ARRAY fields (`type IpMaskString IpAddressString`,
     // whose underlying holds a `[16]byte`). The wrapper's entire deep copy is its one Value member's,
@@ -218,7 +221,7 @@ internal class InheritedTypeTemplate : TemplateBase
         // A Go method named GetEnumerator takes the public enumerator, so `foreach` reads IEnumerable<T> (IChannelTypeTemplate).
         "Channel" => $" : IChannel<{TargetTypeName}>, ISupportMake<{ObjectName}>" +
             (GoMethodNames.Contains("GetEnumerator") ? $", global::System.Collections.Generic.IEnumerable<{TargetTypeName}>" : ""),
-        "Array" => $" : IArray<{TargetTypeName}>, ISupportMake<{ObjectName}>, global::go.golib.IGoValueAssign<{ObjectName}>",
+        "Array" => $" : IArray<{TargetTypeName}>, ISupportMake<{ObjectName}>, global::go.golib.IGoValueAssign<{ObjectName}>, global::go.golib.IGoArrayStorage<{ObjectName}, {TargetTypeName}>",
         "Pointer" => $" : IPointer<{TargetTypeName}>, ICorePointer<{ObjectName}, {TargetTypeName}>, INilPointer, global::System.IEquatable<{ObjectName}>",
         // Generic-math declarations so a [GoType num:] wrapper satisfies converter-emitted
         // numeric constraints as a type ARGUMENT — slices.Sort's `cmp.Ordered` maps to
@@ -228,7 +231,7 @@ internal class InheritedTypeTemplate : TemplateBase
         // struct precedent).
         "Numeric" => NumericInterfaces,
         _ when TypeName == "@string" => StringInterfaces,
-        _ => UnderlyingArrayElementType is null ? "" : $" : IArray<{UnderlyingArrayElementType}>, global::go.golib.IGoValueAssign<{ObjectName}>"
+        _ => UnderlyingArrayElementType is null ? "" : $" : IArray<{UnderlyingArrayElementType}>, global::go.golib.IGoValueAssign<{ObjectName}>, global::go.golib.IGoArrayStorage<{ObjectName}, {UnderlyingArrayElementType}>"
     };
 
     // A named type over `string` is ORDERED in Go: `cmp.Ordered` admits it, so `slices.Sort` over `[]Path` (`type Path
@@ -546,6 +549,18 @@ internal class InheritedTypeTemplate : TemplateBase
                 public static implicit operator {{ObjectName}}({{NamedBaseTypeName}} value) => new {{ObjectName}}(({{TypeName}})value);
 
                 public static implicit operator {{NamedBaseTypeName}}({{ObjectName}} value) => ({{NamedBaseTypeName}})value.{{Value}};
+        """;
+
+    // Go converts between a type defined over a named array and the array itself, `board([2]int{1, 2})` and
+    // `[2]int(b)` with `type board grid`, and C# applies one implicit conversion, which stops at `grid`.
+    private string ArrayConversionOperators => !ConvertsFromUnderlyingArray ? "" :
+        $$"""
+
+
+                // Handle conversions between 'array<{{UnderlyingArrayElementType}}>' and struct '{{ObjectName}}'
+                public static implicit operator {{ObjectName}}(array<{{UnderlyingArrayElementType}}> value) => new {{ObjectName}}(({{TypeName}})value);
+
+                public static implicit operator array<{{UnderlyingArrayElementType}}>({{ObjectName}} value) => (array<{{UnderlyingArrayElementType}}>)value.view;
         """;
 
     private string UnderlyingConversionOperators => TypeName is "any" or "object" || OmitUnderlyingConversionOperators ? "" :
@@ -1132,7 +1147,7 @@ internal class InheritedTypeTemplate : TemplateBase
         
                 public static bool operator !=({{ObjectName}} left, {{ObjectName}} right) => !(left == right);
         
-        {{UnderlyingConversionOperators}}{{NamedBaseConversionOperators}}
+        {{UnderlyingConversionOperators}}{{ArrayConversionOperators}}{{NamedBaseConversionOperators}}
                     {{UintptrBridgeOperators}}{{UntypedIntBridgeOperator}}{{UntypedFloatBridgeOperator}}{{BasicNumericConversionOperators}}{{ComplexBridgeOperators}}{{StringSurfaceMembers}}
                 // Handle comparisons between 'nil' and {{ObjectKind}} '{{ObjectName}}'
                 public static bool operator ==({{ObjectName}} value, NilType nil) => {{NilComparisonExpression}};
