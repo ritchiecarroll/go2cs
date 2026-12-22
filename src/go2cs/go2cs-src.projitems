@@ -339,6 +339,7 @@
     <None Include="$(MSBuildThisFileDirectory)definedComponentLiftPins_test.go" />
     <None Include="$(MSBuildThisFileDirectory)definedOverAliasTargetRefusal.go" />
     <None Include="$(MSBuildThisFileDirectory)definedOverAliasTargetRefusal_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)definedTypeChain_test.go" />
     <None Include="$(MSBuildThisFileDirectory)definedTypePromotedForwarders.go" />
     <None Include="$(MSBuildThisFileDirectory)deferredClosureSites_test.go" />
     <None Include="$(MSBuildThisFileDirectory)deferredSyscallFunnel_test.go" />

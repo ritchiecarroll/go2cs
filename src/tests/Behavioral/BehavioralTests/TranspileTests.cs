@@ -781,6 +781,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckDefinedStructConversionCopy() => CheckTarget("DefinedStructConversionCopy");
 
     [TestMethod]
+    public void CheckDefinedTypeChain() => CheckTarget("DefinedTypeChain");
+
+    [TestMethod]
     public void CheckDefinedTypeEmbedFields() => CheckTarget("DefinedTypeEmbedFields");
 
     [TestMethod]
