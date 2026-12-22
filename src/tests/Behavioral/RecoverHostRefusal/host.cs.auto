@@ -9,23 +9,23 @@ namespace go;
 partial class main_package {
 
 internal static nint unsupported() {
-    throw panic("go2cs: stand-in: not supported");
+    throw panic("go2cs: .NET does not support this operation: stand-in: not supported");
 }
 
 internal static nint unsupportedOnSystem() {
-    throw panic("go2cs: stand-in: not supported on this system");
+    throw panic("go2cs: .NET does not support this operation on this system: stand-in: not supported on this system");
 }
 
 internal static nint unsupportedInInitializer() {
-    throw panic("go2cs: stand-in: not supported, found while a type starts");
+    throw panic("go2cs: .NET does not support this operation: stand-in: not supported");
 }
 
 internal static nint refusedInInitializer() {
-    throw panic("go2cs: stand-in: a named refusal, found while a type starts");
+    throw panic("go2cs: a named refusal, found while a type starts");
 }
 
 internal static nint noCode() {
-    throw panic("go2cs: stand-in: no code for a type");
+    throw panic("go2cs: .NET does not support this operation: stand-in: no code for a type");
 }
 
 } // end main_package

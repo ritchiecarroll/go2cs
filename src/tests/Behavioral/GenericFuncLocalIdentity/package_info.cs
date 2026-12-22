@@ -58,7 +58,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("kinds.go", "kinds.cs", "AA0YggA0FqIAAC6CgoKCgoKCgoKCgoKCgoKCgpQAFgyC+IKKggAIBoKYpKSkpJQADxCirIyAkoKCgpSCggAIBqKGgpSAgJKClIKC9qIACQiCiqKkgoKUqIKClIIACwKCgoKAkpKSgoI=", "57-57:1;124-124:1;142-142:1;182-182:1", "", "91=ToUpper/1/1/1", "", "175:53,176:9")]
+[assembly: GoPositionMap("kinds.go", "kinds.cs", "AA0YggA0FqIAAC6CgoKCgoKCgoKCgoKCgoKCgpQAFAyC+IKKggAIBoKYpKSkpJQADxCirIyAkoKCgpSCggAIBqKGgpSAgJKClIKC9qIACQiCiqKkgoKUqIKClIIACwKCgoKAkpKSgoI=", "57-57:1;124-124:1;142-142:1;182-182:1", "", "91=ToUpper/1/1/1", "", "173:53,174:9")]
 [assembly: GoPositionMap("main.go", "main.cs", "AAkQgsiC6ILYgoQACgqCAAoIgoL2gpakpoKCgoKCsoKCgoKCgg==", "38-38:1")]
 [assembly: GoPositionMap("uses.go", "uses.cs", "AB4SooSCgoqIgoKCkpKCgpCAkoKCgoKCgoKUgoKCgoKCABEMsoqigoKmlIKUgoKUpqaCggALAqI=", "26-26:1;27-27:2;30-30:3;58-65:1;59-63:1.1;83-83:1", "", "68=Invoke/3/3/1", "", "94:53,95:13")]
 // </GoSourcePositionMaps>

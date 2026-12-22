@@ -79,7 +79,7 @@ internal static void runTimePairs() {
     ref var h = ref heap<slot>(new slot(T: Ꮡn), out var Ꮡh);
     var inside = @unsafe.Pointer.To<ж<nint>>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡh), /* unsafe.Offsetof(h.T) */ (uintptr)8));
     fmt.Println("a defined pointer in a field:", (inside.ValueSlot).Value);
-    inside.ValueSlot = Ꮡm;
+    global::go.golib.HeaderStore.StoreSlot(inside, Ꮡm);
     fmt.Println("written:", h.T.Value);
 
     var k = reflect.ValueOf(Ꮡn).Convert(reflect.TypeOf((ж<count>)nil));

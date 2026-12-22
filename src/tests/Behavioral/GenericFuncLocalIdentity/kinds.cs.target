@@ -91,16 +91,14 @@ internal static slice<any> kinds<T>(T v) {
     var evalᴛ1 = len(s);
     var evalᴛ2 = ᐸꟷ<nint>(c1);
     var evalᴛ3 = f(4);
-    var evalᴛ4 = new kinds_ov<T>(new over<nint>(1));
-    var evalᴛ5 = new kinds_ot<T>(new over<T>(v.ΔCopy()));
-    var evalᴛ6 = len(n.s);
-    var evalᴛ7 = n.p == nil;
-    var evalᴛ8 = new kinds_inner<T>((@string)"q");
-    var evalᴛ9 = new kinds_inner<T>((@string)"q") == new kinds_inner<T>((@string)"q");
-    var evalᴛ10 = a == new kinds_ar<T>(new nint[]{0, 4, 0}.array());
-    var evalᴛ11 = strings.ToUpper((@string)c);
-    return slice<any>([a.Clone(), evalᴛ1, s[0], m["b"], evalᴛ2, evalᴛ3, c, k, (kinds_bo<T>)true, (kinds_dt<T>)(int64)time.Second, evalᴛ4, evalᴛ5, p.Value, evalᴛ6, evalᴛ7,
-        evalᴛ8, evalᴛ9, (kinds_chain<T>)(@string)"z", evalᴛ10, ((kinds_st<T>)(@string)"a") + c, evalᴛ11, @new<kinds_tm<T>>() != nil]);
+    var evalᴛ4 = new kinds_ot<T>(new over<T>(v.ΔCopy()));
+    var evalᴛ5 = len(n.s);
+    var evalᴛ6 = n.p == nil;
+    var evalᴛ7 = new kinds_inner<T>((@string)"q") == new kinds_inner<T>((@string)"q");
+    var evalᴛ8 = a == new kinds_ar<T>(new nint[]{0, 4, 0}.array());
+    var evalᴛ9 = strings.ToUpper((@string)c);
+    return slice<any>([a.Clone(), evalᴛ1, s[0], m["b"], evalᴛ2, evalᴛ3, c, k, (kinds_bo<T>)true, (kinds_dt<T>)(int64)time.Second, new kinds_ov<T>(new over<nint>(1)), evalᴛ4, p.Value, evalᴛ5, evalᴛ6,
+        new kinds_inner<T>((@string)"q"), evalᴛ7, (kinds_chain<T>)(@string)"z", evalᴛ8, ((kinds_st<T>)(@string)"a") + c, evalᴛ9, @new<kinds_tm<T>>() != nil]);
 }
 
 partial struct nst2<T> {
