@@ -1590,7 +1590,9 @@ elements:
 - `x[1], x[3] = 4, 5`: Go stores `x[1]` and then panics, so `x[1]` is 4. In the converted program `x[1]` keeps its old
   value. `v, x[3] = f()`, where `f` returns two results, loses the store to `v` in the same way.
 - `n, v := 2, x[9]`, where `n` already exists: Go panics before it stores anything, so `n` keeps its old value. In the
-  converted program `n` is 2.
+  converted program `n` is 2. It is the same where the later value is a division by zero, a failed type assertion
+  `i.(string)` or a read through a nil pointer, and for `n, _ = 2, x[9]`. Where `n` is a named result, a function that
+  recovers returns 2 and Go's returns the old value. Nothing reports it.
 
 **Cause.** Go evaluates the right side first, and then stores the targets from left to right. go2cs writes the first form
 as one C# deconstruction, which finds the location of every target before it stores any of them. It can write the second
@@ -1598,6 +1600,10 @@ form as one statement per target, so `n` is stored before `x[9]` is read.
 
 **Workaround.** Use separate statements in the Go: `x[1] = 4` and then `x[3] = 5`; `a, b := f()`, then `v = a` and
 `x[3] = b`; `v := x[9]` and then `n = 2`.
+<!-- 2026-12-22, P1, from P3's verdict on claude/p1-order-and-address (its note 1, COORD 20261222T215026Z): the second
+     form's list. Run beside go run at that seat's tip, linux: a named result reads 7 for Go's 1 with an index, 10/zero,
+     i.(string), *p and p.v; a captured x, _ = 7, s[k] the same; a package variable with i.(string) and _ reads 9 for 1.
+     As Go: x, y = 7, s[k] with two existing targets, a call that panics, and the workaround. -->
 
 ## An assignment of a whole array or struct and of one of its own elements or fields, in one statement, keeps the whole value {#an-assignment-of-a-whole-array-and-one-of-its-elements}
 
@@ -2579,8 +2585,8 @@ C# type of its own, so every one of these forms is exact.
 
 ## A composite literal with elements, of a type parameter whose core type is an array, does not build {#a-composite-literal-of-a-type-parameter-array-does-not-build}
 
-**Symptom.** In a generic function with `[A ~[2]T]`, a composite literal of `A` that lists elements, such as
-`A{1, 2}` or `A{ {v}, {v + 1} }`, converts to a C# collection initializer on `A`, and the build fails with CS1929 and
+**Symptom.** In a generic function with `[A ~[2]T]` or `[A ~[2]byte]`, a composite literal of `A` that lists elements,
+such as `A{1, 2}`, `A{'x', 'y'}` or `A{ {v}, {v + 1} }`, converts to a C# collection initializer on `A`, and the build fails with CS1929 and
 CS1950: `A` has no `Add` method.
 
 **Cause.** `A` renders as a type parameter constrained to `IArray<T>`, which has no `Add` for a collection
@@ -5417,12 +5423,15 @@ reports it. `Count += 2`, or an assignment beside a second use of the name, stop
 
 **Fix.** Fixed in go2cs 1.26.12.1; re-convert with it. The address of a variable whose type is a pointer or an interface
 [is still a copy](#writes-through-the-address-of-another-packages-pointer-or-interface-variable-are-lost), as it is for
-`lib.Count`.
+`lib.Count`. One form still does not build: a local variable declared with the same name after the function has used the
+imported one, `Count, k := 30, *p` below `fmt.Println(Count)` (CS0841). Give the local another name.
 
 **Workaround on 1.26.11.1.** Import the package by its name and write `lib.Count = 5` and `&lib.Count`.
 <!-- 2026-12-22 (P1). Cured by claude/c5-dot-import-assign (the assignment) and claude/p1-order-and-address (the address):
      isBoxedVarOfOtherPackage in src/go2cs/globalAddressOperations.go, row DotImportVariableAssign. Built
-     with the nuget-1.26.11.1 converter, linux: Count stays 0 after both programs, and the workaround equals go run. -->
+     with the nuget-1.26.11.1 converter, linux: Count stays 0 after both programs, and the workaround equals go run.
+     The CS0841 form is P3's (note 2 on claude/p1-order-and-address): `Count := 30` fails too; a local declared before
+     any use of the imported name, and one with another name, build and equal go run. -->
 
 ## With go2cs 1.26.11.1 or earlier, an untyped constant shifted into a named integer type wraps its count {#with-go2cs-126111-or-earlier-an-untyped-constant-shifted-into-a-named-integer-type-wraps-its-count}
 
