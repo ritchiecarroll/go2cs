@@ -814,6 +814,7 @@ lst := []any{b}                        // interface boxing    → slice<any>([b.
 return h.arr                           // return              → return h.arr.Clone();
 ch <- a                                // channel send        → ch.ᐸꟷ(a.Clone())
 s = append(s, a)                       // append element      → s = append(s, a.Clone())
+v, ok := mv["x"]                       // comma-ok map read   → var (v, ok) = mv["x", …, ꟷ].ΔCopy();
 ```
 
 An array boxed into an interface PARAMETER clones at the call (`take(a)` with `take(f F)` emits `take(a.Clone())`),
@@ -853,9 +854,9 @@ channel operation, or a store into anything but the body's own locals keeps the 
 operand (its method receiver or an argument) that runs no code, with no later operand that does, ends the window:
 it copies at entry, so nothing after it, the store taking its result included, can reach the value again. The same window
 decides a local bound once and only read: nothing in it may write the local's source. Also not written: a generic
-swap, and an owned local moved for the last time into another local, a return or an interface. A local bound by a
-comma-ok map read or a type assertion shares its source's array, so it is not owned and its return copies
-(`return v.ΔCopy();`, as concrete code writes `return v.Clone();`). A type switch clause variable of type-parameter
+swap, and an owned local moved for the last time into another local, a return or an interface. A local bound by
+a type assertion shares its source's array, so it is not owned and its return copies (`return v.ΔCopy();`, as concrete
+code writes `return v.Clone();`), while a comma-ok map read takes its copy where it binds. A type switch clause variable of type-parameter
 type is copied where the clause binds it (`case T v: { v = v.ΔCopy();`), as a concrete one is, so a write through it
 or its address leaves the interface's array alone. A pointer method called on the
 value keeps the entry copy, and so does a deferred method call (`defer a.Put(out)`), which reads its receiver when
@@ -2371,7 +2372,7 @@ v := nilMap[7]                        // quadMap is map[int][4]byte, nil — len
 ```csharp
 var x = entity2["notthere", () => new array<rune>(2)].Clone();
 …
-var (z, ok) = entity2["alsomissing", () => new array<rune>(2), ꟷ];
+var (z, ok) = entity2["alsomissing", () => new array<rune>(2), ꟷ].ΔCopy();
 …
 var n = nested["zzz", () => new array<array<nint>>(2, () => new(3))].Clone();
 …

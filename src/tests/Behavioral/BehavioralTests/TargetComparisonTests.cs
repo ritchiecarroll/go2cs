@@ -2065,6 +2065,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckMapCommaOk() => CheckTarget("MapCommaOk");
 
     [TestMethod]
+    public void CheckMapCommaOkArrayCopy() => CheckTarget("MapCommaOkArrayCopy");
+
+    [TestMethod]
     public void CheckMapIndexShiftCount() => CheckTarget("MapIndexShiftCount");
 
     [TestMethod]

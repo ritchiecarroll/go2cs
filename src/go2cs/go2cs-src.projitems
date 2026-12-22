@@ -252,6 +252,7 @@
     <None Include="$(MSBuildThisFileDirectory)constExprTypeAndValue_test.go" />
     <None Include="$(MSBuildThisFileDirectory)constraintAlias_test.go" />
     <None Include="$(MSBuildThisFileDirectory)commandLineOptions.go" />
+    <None Include="$(MSBuildThisFileDirectory)commaOkMapCopy_test.go" />
     <None Include="$(MSBuildThisFileDirectory)commentParityUtf8_test.go" />
     <None Include="$(MSBuildThisFileDirectory)constraintOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)constraintElementType_test.go" />
