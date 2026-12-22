@@ -1025,6 +1025,8 @@
     <Project Path="tests/Behavioral/GenericReceiverFieldAddress/GenericReceiverFieldAddress.csproj" />
     <Project Path="tests/Behavioral/GenericResultLambdaInfer/GenericResultLambdaInfer.csproj" />
     <Project Path="tests/Behavioral/GenericStringTypeArg/GenericStringTypeArg.csproj" />
+    <Project Path="tests/Behavioral/GenericStructConversions/GenericStructConversions.csproj" />
+    <Project Path="tests/Behavioral/GenericStructConversions/gsclib/GenericStructConversions.gsclib.csproj" />
     <Project Path="tests/Behavioral/GenericStructEquality/GenericStructEquality.csproj" />
     <Project Path="tests/Behavioral/GenericStructFields/GenericStructFields.csproj" />
     <Project Path="tests/Behavioral/GenericStructInterfaceRecord/GenericStructInterfaceRecord.csproj" />

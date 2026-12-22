@@ -405,6 +405,15 @@
   ([Tuning](Tuning.md#native-aot-concurrent-gc)). The JIT keeps the .NET default.
   <!-- golib buildTransitive/go.lib.aot.targets, pinned by TestRecurseLocalRefsImportTheAotFoldDefault; owner ruling
        relayed by COORD 2026-12-15; readings in Tuning.md's comment beside the section. -->
+- SEAT claude/p5-generic-struct-conv — **A conversion between two struct types where one is generic builds.**
+  `A[int](b)` with `type A[T any] struct{ V T }` and `type B[T any] struct{ V T }`, `A[T](b)` in a generic function, and
+  the same with another package's struct failed to build (CS0030). They now convert as Go does.
+  <!-- src/go2cs/genericStructConversion.go calls golib's structcast, which reads the storage as the other type. Row
+       GenericStructConversions; GolibTests StructConversionTests; P3's neighbour 1 of SF1. -->
+- SEAT claude/p5-generic-struct-conv — **Two types defined over `unsafe.Pointer` convert to each other.** `PQ(pp)` with
+  `type PP unsafe.Pointer` and `type PQ unsafe.Pointer` failed to build (CS0246).
+  <!-- isNamedUnsafePointerType: no conversion record, the wrappers' own operators carry it. Row
+       NamedUnsafePointerConversion; P3's neighbour 2 of SF1. -->
 - SEAT claude/p5-generic-defined-container — **A type defined over an instantiated generic slice, map or array
   builds.** With `type list[T any] []T`, `type ints list[int]` failed to build (CS0246), and over another package's
   `type Dict[K comparable, V any] map[K]V`, `type scores lib.Dict[string, int]` had no index or `len` (CS0021,

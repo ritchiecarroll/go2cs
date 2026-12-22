@@ -599,6 +599,12 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		return converted
 	}
 
+	// A conversion between two struct types where a generic one leaves no operator, `A[int](b)` with b a `B[int]`:
+	// golib's structcast (genericStructConversion.go).
+	if converted, ok := v.genericStructConversion(callExpr); ok {
+		return converted
+	}
+
 	// A conversion of a LIVE bidirectional channel to a directional type — `(<-chan int)(c)`,
 	// `(chan<- int)(c)` — makes a value of a new TYPE, and the direction is carried on the value
 	// (chanDirectionCargo.go). The plain cast kept none, so %T, ChanDir, AssignableTo, reflect Set
@@ -5132,8 +5138,12 @@ func (v *Visitor) applyImplicitConversionOf(funcType, argType types.Type, target
 				// the conversion site of a named numeric operand hops through the underlying basic
 				// (argIsDistinctNamedNumeric in convCallExpr), `(lib.ID<user>)(nint)mu`, and binds no operator
 				// this record would add.
+				//
+				// So is a type over unsafe.Pointer, `PQ(pp)`: its site hops through that, `(PQ)(@unsafe.Pointer)pp`, and
+				// the record's ValueType named a bare Pointer, which the generated operator could not resolve (CS0246).
 				if targetTypeName != argTypeName && !typeIsPrimitiveAlias(argType) && !typeIsPrimitiveAlias(funcType) &&
 					!isGenericNamedInstance(argType) && !isGenericNamedInstance(funcType) &&
+					!isNamedUnsafePointerType(argType) && !isNamedUnsafePointerType(funcType) &&
 					v.conversionRecordHasLocalOperand(funcType, argType, false) && !v.cgoTypeWithForeignOperand(funcType, argType) {
 					// The recorded conversion type names use cross-package import aliases (e.g.
 					// `driver.IsolationLevel`); register them so package_info.cs emits a resolving

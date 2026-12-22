@@ -410,6 +410,7 @@ var golibBuiltinMembers = nameSet(
 	"selectꞏtwin",
 	"slice",
 	"str",
+	"structcast",
 	"subslice",
 	"subslice3",
 	"tmpstring",

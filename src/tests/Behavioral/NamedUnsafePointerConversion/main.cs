@@ -11,6 +11,10 @@ partial class main_package {
 
 partial struct stringptr /*global::go.unsafe_package.Pointer*/;
 
+partial struct otherptr /*global::go.unsafe_package.Pointer*/;
+
+partial struct deepptr /*global::go.unsafe_package.Pointer*/;
+
 partial struct cell {
     internal nint n;
 }
@@ -70,6 +74,9 @@ internal static void main() {
     ptr a = ptr.FromPinnedBox(c);
     fmt.Println((@unsafe.Pointer.To<cell>(q)).n, (@unsafe.Pointer.To<cell>((@unsafe.Pointer)q)).n, (@unsafe.Pointer.To<cell>(a)).n);
     fmt.Println((uintptr)c == (uintptr)c, new stringptr(@unsafe.Pointer.FromPinnedBox(c)) == q);
+    otherptr o = (otherptr)(@unsafe.Pointer)q;
+    deepptr d = (deepptr)(@unsafe.Pointer)o;
+    fmt.Println((@unsafe.Pointer.To<cell>(o)).n, (@unsafe.Pointer.To<cell>(d)).n, ((stringptr)(@unsafe.Pointer)d) == q, ((stringptr)(@unsafe.Pointer)o) == q, (@unsafe.Pointer)o == @unsafe.Pointer.FromPinnedBox(c));
 
     importedArm();
     foreignArm();
