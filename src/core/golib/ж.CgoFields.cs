@@ -25,7 +25,7 @@ public abstract partial class ж<T>
     /// receiver reads the C word at the field's Go offset: 0 is nil, a word of C memory is a native box over it, and a
     /// word that names Go memory is refused by name, since go2cs keeps no record of a Go pointer stored there.
     /// </remarks>
-    public ж<U> cgoPointerField<U>(FieldRefFunc<T, ж<U>> fieldRefFunc) =>
+    [EditorBrowsable(EditorBrowsableState.Never)] public ж<U> cgoPointerField<U>(FieldRefFunc<T, ж<U>> fieldRefFunc) =>
         this is NativeBox<T> ? CgoPointerFieldRead(fieldRefFunc) : fieldRefFunc(ref Value);
 
     /// <summary>
@@ -37,7 +37,7 @@ public abstract partial class ж<T>
     /// the address of a pointer to C memory, and a Go pointer is refused by name: C memory must not hold one, and a C
     /// struct laid over Go memory does not record one in 3.2.
     /// </remarks>
-    public void cgoPointerField<U>(FieldRefFunc<T, ж<U>> fieldRefFunc, ж<U> value)
+    [EditorBrowsable(EditorBrowsableState.Never)] public void cgoPointerField<U>(FieldRefFunc<T, ж<U>> fieldRefFunc, ж<U> value)
     {
         if (this is NativeBox<T>)
             CgoPointerFieldWrite(fieldRefFunc, value);
@@ -55,7 +55,7 @@ public abstract partial class ж<T>
     /// offset is refused by name. <c>of</c> keeps a managed view there, which the word doors would read at the CLR slot of
     /// a struct in native memory: the wrong bytes, with no refusal.
     /// </remarks>
-    public ж<TF> cgoWordField<TF>(FieldRefFunc<T, TF> fieldRefFunc)
+    [EditorBrowsable(EditorBrowsableState.Never)] public ж<TF> cgoWordField<TF>(FieldRefFunc<T, TF> fieldRefFunc)
     {
         if (this is NativeBox<T>)
             RequireGoFieldOffset(fieldRefFunc);

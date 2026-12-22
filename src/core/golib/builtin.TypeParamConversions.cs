@@ -140,7 +140,7 @@ public static partial class builtin
     /// rounded to float32, and a defined complex type the one its kind takes. A real constant goes through the integer
     /// and float overloads, which build the same types with a zero imaginary part.
     /// </summary>
-    public static T ConvertToType<T>(complex128 value) where T : new() => ComplexToType<T>(value, (complex64)value);
+    [EditorBrowsable(EditorBrowsableState.Never)] public static T ConvertToType<T>(complex128 value) where T : new() => ComplexToType<T>(value, (complex64)value);
 
     /// <summary>
     /// The two-value form for a complex constant whose complex64 value, each exact part rounded once, differs from the
@@ -363,7 +363,7 @@ public static partial class builtin
     /// through its 64-bit value, so an integer keeps every bit a route through float64 would lose. A defined numeric
     /// type's kind is read from its go2cs-gen wrapper, once per type.
     /// </summary>
-    public static TTo ConvertNumeric<TTo, TFrom>(TFrom value) where TTo : new() where TFrom : new() =>
+    [EditorBrowsable(EditorBrowsableState.Never)] public static TTo ConvertNumeric<TTo, TFrom>(TFrom value) where TTo : new() where TFrom : new() =>
         NumericKindOf<TFrom>.Kind switch
         {
             NumericKindFloat => ConvertToType<TTo>(ConvertToFloat64(value)),
@@ -420,7 +420,7 @@ public static partial class builtin
     /// type converts through the wrapper go2cs-gen generates for it (<see cref="IGoStringWrapper{TSelf}"/>), with no
     /// reflection. Any other type argument is refused by name: Go's checker admits only a string-underlying type here.
     /// </summary>
-    public static T StringToType<T>(@string value) where T : new()
+    [EditorBrowsable(EditorBrowsableState.Never)] public static T StringToType<T>(@string value) where T : new()
     {
         if (typeof(T) == typeof(@string)) return (T)(object)value;
 
@@ -435,7 +435,7 @@ public static partial class builtin
     /// <see cref="StringToType{T}(@string)"/> converts it; a defined <c>[]byte</c> type converts through its go2cs-gen
     /// wrapper's <see cref="IGoByteSliceWrapper{TSelf}"/>, over a copy of the bytes.
     /// </summary>
-    public static T ByteSeqToType<T>(@string value) where T : new()
+    [EditorBrowsable(EditorBrowsableState.Never)] public static T ByteSeqToType<T>(@string value) where T : new()
     {
         if (typeof(T) == typeof(@string)) return (T)(object)value;
 
@@ -453,7 +453,7 @@ public static partial class builtin
     /// <c>string(b)</c> does; a defined string type converts through its go2cs-gen wrapper, and a defined <c>[]byte</c>
     /// type wraps the same backing array, as Go's conversion between two byte-slice types does.
     /// </summary>
-    public static T ByteSeqToType<T>(slice<byte> value) where T : new()
+    [EditorBrowsable(EditorBrowsableState.Never)] public static T ByteSeqToType<T>(slice<byte> value) where T : new()
     {
         if (typeof(T) == typeof(slice<byte>)) return (T)(object)value;
 
