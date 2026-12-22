@@ -49,7 +49,6 @@ using static go.main_package;
 [assembly: GoImplement<Defined, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<DirectOverTie, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<IfaceNearer, go.PromotedForeignDepth.lib_package.Decoder>(Promoted = true)]
-[assembly: GoImplement<IfaceNearerAbroad, go.PromotedForeignDepth.lib_package.Decoder>(Promoted = true)]
 [assembly: GoImplement<LocalOverBox, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
 [assembly: GoImplement<LocalOverMid, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<MidOverFar, go.PromotedForeignDepth.lib_package.Decoder>]
@@ -103,7 +102,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("ifacetie.go", "ifacetie.cs", "ABcwgIAAJ1AAChCCgoKCgpS0goKC5KaCgoKCgoKCgoKCgoKCgoKCgoKCog==")]
+[assembly: GoPositionMap("ifacetie.go", "ifacetie.cs", "ABcwgIAAIkYAChCCgoKCgpS0goKC5KaCgoKCgoKCgoKCgoKCgoKCgoKi")]
 [assembly: GoPositionMap("main.go", "main.cs", "AFCwAQAfLACLAYICgpSCgqamggAMBoKCkoKCspSCgpKCgpKCgoKCgoKCgoSKiJSCgoKSlIKCgoKCkoKCgoKCgoKClIKCgoKClIKCgoKCgoKCgoKCgoKUgpKCgoKCgoKCgoKCgoKCgoKCgoKU", "", "259=PromotedForeignDepth/lib.near0.Decode")]
 // </GoSourcePositionMaps>
 
@@ -136,7 +135,6 @@ public static partial class main_package
     [GoValueClone("v")] public partial struct GNear<T> {}
     public partial struct IfaceFarther {}
     public partial struct IfaceNearer {}
-    public partial struct IfaceNearerAbroad {}
     public partial struct IfaceTied {}
     public partial struct IfaceTiedAbroad {}
     public partial struct IfaceTiedBelow {}

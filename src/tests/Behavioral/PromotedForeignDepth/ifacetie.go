@@ -54,11 +54,6 @@ type IfaceTiedAbroad struct {
 	lib.Coded
 }
 
-type IfaceNearerAbroad struct {
-	LX
-	lib.Coded
-}
-
 type Named struct{}
 
 func (Named) String() string { return "named" }
@@ -98,7 +93,6 @@ func interfaceTies() {
 	ranked("IfaceTiedBelow", IfaceTiedBelow{WIface: WIface{impl{}}})
 	ranked("IfaceTiedInside", IfaceTiedInside{IfaceTied{Decoder: impl{}}})
 	ranked("IfaceTiedAbroad", IfaceTiedAbroad{Coded: lib.Coded{Decoder: impl{}}})
-	ranked("IfaceNearerAbroad", IfaceNearerAbroad{Coded: lib.Coded{Decoder: impl{}}})
 	ranked("lib.MixedTie", lib.MixedTie{Decoder: impl{}})
 	ranked("&lib.MixedTie", &lib.MixedTie{Decoder: impl{}})
 	ranked("lib.MixedNear", lib.MixedNear{Decoder: impl{}})

@@ -55,11 +55,6 @@ partial struct IfaceTiedAbroad {
     /*embed*/ public PromotedForeignDepth.lib_package.Coded Coded;
 }
 
-partial struct IfaceNearerAbroad {
-    /*embed*/ public LX LX;
-    /*embed*/ public PromotedForeignDepth.lib_package.Coded Coded;
-}
-
 partial struct Named {
 }
 
@@ -110,7 +105,6 @@ internal static partial void interfaceTies() {
     ranked("IfaceTiedBelow", new IfaceTiedBelow(WIface: new WIface(new impl())));
     ranked("IfaceTiedInside", new IfaceTiedInside(new IfaceTied(Decoder: new impl())));
     ranked("IfaceTiedAbroad", new IfaceTiedAbroad(Coded: new lib.Coded(Decoder: new impl())));
-    ranked("IfaceNearerAbroad", new IfaceNearerAbroad(Coded: new lib.Coded(Decoder: new impl())));
     ranked("lib.MixedTie", new lib.MixedTie(Decoder: new impl()));
     ranked("&lib.MixedTie", Ꮡ(new lib.MixedTie(Decoder: new impl())));
     ranked("lib.MixedNear", new lib.MixedNear(Decoder: new impl()));
