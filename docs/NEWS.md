@@ -176,7 +176,8 @@ security release.
        page). The break is in Upgrading. -->
 - **More of the runtime is Go's.** `sync.RWMutex` is Go's own code; `sync.Pool` ages its caches at every garbage
   collection; `atomic.CompareAndSwapPointer` compares addresses; `%p` prints the number `unsafe.Pointer(p)` carries;
-  and `GOMAXPROCS` follows Go's rule, the cgroup's CPU limit on Linux included.
+  an `unsafe.Pointer` read through `reflect` or printed is still the same pointer; and `GOMAXPROCS` follows Go's rule,
+  the cgroup's CPU limit on Linux included.
   <!-- Trains 1, 2 and 6 (the draft's bullets, on the companion page): bfdb234ea5, cfab663076, bf262dff62,
        a61eec7463, ebbb1c850f, 0f96e28773. -->
 - **Windows, macOS and Native AOT.** On Apple silicon the packages carry the `arm64` standard library, and
