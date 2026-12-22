@@ -101,6 +101,10 @@ func (v *Visitor) visitArrayType(arrayType *ast.ArrayType, identType types.Type,
 				}
 			}
 
+			if len(arrayLenValue) > 0 {
+				arrayLenExpr = v.arrayLengthNote(arrayType.Len, arrayLenExpr)
+			}
+
 			return arrayLenValue, arrayLenExpr
 		}
 	}
@@ -160,17 +164,8 @@ func (v *Visitor) emitDefinedArrayType(csTypeName, goTypeName string, eltType ty
 		arrayLenValue, arrayLenExpr := length()
 
 		if len(arrayLenValue) > 0 && arrayLenValue != arrayLenExpr {
-			// arrayLenExpr may itself carry a `/* Go source */` comment from a folded
-			// unsafe.Sizeof/Offsetof/Alignof sub-expression (foldUnsafeConstBuiltin) — fine as the
-			// SOLE comment on a line (a const declaration site) but not here: this annotation wraps
-			// the WHOLE expression in ITS OWN outer comment, and C# does not nest block comments
-			// (runtime's `largePointer` array, whose length folds unsafe.Sizeof, emitted an outer
-			// comment that terminated at the fold's OWN "*/", spilling the rest as raw code —
-			// W2c). Strip the embedded delimiters; the readable Go text between them is unaffected,
-			// now sitting directly inside the one outer comment instead of a redundant nested one.
-			annotatedLenExpr := strings.NewReplacer("/*", "", "*/", "").Replace(arrayLenExpr)
 			definition = fmt.Sprintf("[%s]%s", arrayLenValue, rootGoTypeDescriptor(csTypeName))
-			annotation = fmt.Sprintf("/* [%s]%s */%s", annotatedLenExpr, csTypeName, v.newline)
+			annotation = fmt.Sprintf("/* [%s]%s */%s", arrayLenExpr, csTypeName, v.newline)
 		} else {
 			definition = fmt.Sprintf("[%s]%s", arrayLenExpr, rootGoTypeDescriptor(csTypeName))
 		}

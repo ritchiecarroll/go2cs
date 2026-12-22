@@ -72,6 +72,7 @@ public static partial class hoplib_package
     public partial struct C {}
     public partial struct EI {}
     public partial struct Emb {}
+    public partial struct Session {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

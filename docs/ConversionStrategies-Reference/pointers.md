@@ -941,7 +941,7 @@ So the run-time form answers through **`GoReflect.TryGoSizeOf`** — the same Go
 reflection bridge already stamps into a descriptor's `Size_`, and the same one `reflect.Type.Size()`
 reads:
 
-<!-- source: src/core/unsafe/unsafe.cs:2055-2063 -->
+<!-- source: src/core/unsafe/unsafe.cs:2056-2064 -->
 ```csharp
 public static uintptr Sizeof<T>(T x) {
     // TryGoSizeOf answers derivability separately from the size, which matters here: the old
@@ -1499,7 +1499,7 @@ var u uintptr
 *(*unsafe.Pointer)(unsafe.Pointer(pq)) = nil         // pq a **node
 ```
 
-<!-- source: src/tests/Behavioral/UnsafePointerCastStore/main.cs.target:189, 199, 204, 224, 242 -->
+<!-- source: src/tests/Behavioral/UnsafePointerCastStore/main.cs.target:194, 204, 209, 229, 247 -->
 ```csharp
         q = Ꮡ(new node(16));
 …
@@ -2002,7 +2002,7 @@ internal static ж<bool> boolFieldAddr(ж<types.Config> conf, @string name) {
 }
 ```
 
-The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:729 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1194 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
+The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:729 `return ж<T>.FromNumber(number, p.m_retainedSource, bare: p.m_retainedSource is null);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1204 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
 
 The information needed to do better is never actually lost. `reflect.Value.Addr` surfaces the **real aliasing box** — an addressable Value already carries `addrBox`, minted by `GoReflect.FieldAliasBox` — and only the projection to a scalar discards it. So golib's `ManagedPointerTokens` (`golib/ж.PointerTokens.cs`) remembers the association the projection drops: the token that was handed out, and the box it named. `reflectPointerToken` registers on the way out, and the `uintptr → ж<T>` operator consults the table **first**, so a token that came from there recovers its own box and aliases the original storage exactly as Go's pointer would. Everything else keeps the native-address route.
 
@@ -3652,15 +3652,63 @@ collision-named field.
   pointer type (its wrapper declares `of`, not the property) and the field an element address fuses with,
   `&p.arr[i]` as `p.at(T.Ꮡarr, i)`.
 - **A header-shaped struct** gets GET/SET properties instead of `ref` ones. Such a struct is an `unsafe.Pointer`
-  field followed by one or two `int` fields: internal/unsafeheader's `Slice` and `String`, and runtime's `slice`
-  and `stringStruct`. The setter is
+  or `uintptr` field followed by one or two `int` fields: internal/unsafeheader's `Slice` and `String`, runtime's
+  `slice` and `stringStruct`, and reflect's `SliceHeader` and `StringHeader`. The setter is
   `set { ʗp.field(T.ᏑLen) = value; ʗp.OnHeaderStore(); }`. golib views a slice or string variable as such a
   header (`(*unsafeheader.Slice)(unsafe.Pointer(&s))`), and the setter is the only point at which golib can commit
   each store to the variable. A `ref` cannot be intercepted, and the last store of a field-by-field build is
   followed by no access of the box. Reads, stores and compound assignments bind the property as before; a `ref`
-  to such a field does not compile. The commit and its three limits belong to golib: the header boxes in
-  `ж.SliceHeaderBox.cs` and `ж.StringHeaderBox.cs`. Guarded by GenTests' two header arms and GolibTests'
-  `HeaderWriteThroughTests`; internal/unsafeheader's `TestWriteThroughHeader` validates against Go.
+  to such a field does not compile. The converter decides by the pointee's shape, however the pointer was reached,
+  since the header box may be made in another function (`headerStore.go`):
+  - a field store through a pointer (`h.Len = n`, `(*h).Len`, a tuple target, `+=`, `++`) names the property;
+  - a whole store, `*h = o`, emits `HeaderStore.Store(h, o)`, and `*h = *g` emits `HeaderStore.Copy(h, g)`, which
+    keeps `g`'s box alive across the store: a header whose `Data` is a number names memory only while the box it was
+    read from lives. A whole store in a parallel assignment goes to a temporary and is stored after the statement,
+    through the pointer read before it;
+  - a parameter or receiver the function stores through is declared as a pointer-typed local, and a receiver as a
+    box receiver, because a `ref` alias to the struct writes the box's copy and commits nothing;
+  - the pointer is always the box. A defined pointer type (`type P *sliceHeader`) is a struct around it, so the store
+    casts it, `((ж<sliceHeader>)p).Len = n`; a field promoted through an embedded pointer names that pointer,
+    `w.sliceHeader.Len = n`; and `(*pp).Len`, `pp` a `**sliceHeader`, stores through `*pp`. An unnamed struct of the
+    shape has the property too, and an unnamed struct stored into a named header converts at the call,
+    `HeaderStore.Store<sliceHeader>(h, o)`;
+  - a pointer whose type is a type parameter (`func set[P ~*sliceHeader](p P, o sliceHeader)`) keeps the plain form,
+    `p.Value = o`, which does not commit: its C# type parameter is not a box.
+
+  A header whose `Data` is a number passes only that number to the next one (`bh.Data = (*reflect.SliceHeader)(p).Data`),
+  and the header it was read from is dead once it is read. golib's `HeaderNumberHold` keeps the element box behind the
+  last few numbers a thread read, until the store that takes the number commits, so a collection between the two finds
+  the bytes in place. `unsafe.Pointer(h.Data)` carries the box itself and releases the hold. A number computed from a held
+  one (`h2.Data = h1.Data + n`) names an element of the same array. A box that nothing settles stays, with its pinned
+  bytes, until its goroutine ends or four more numbers wait after it: the hold gives a new number a free place first and
+  then the oldest one's. The hold moves with a goroutine that changes thread. A store whose `Data` is a number the hold
+  let go is refused by name, because the bytes may have moved. golib remembers the last 256 such arrays by address. So a
+  goroutine that reads a number, hands it to another as a `uintptr` and ends leaves a number that is refused.
+
+  Two views of one variable are two boxes, as in `(*reflect.StringHeader)(unsafe.Pointer(&s)).Data = d` followed by
+  `(*reflect.StringHeader)(unsafe.Pointer(&s)).Len = n`. While the variable does not show the stored words (an
+  incomplete header, or an empty slice or string, whose window does not say what `Data` was given), golib's
+  `HeaderPending` records the box, and the next view of the same variable through the same struct takes the words over.
+  A goroutine keeps the last sixteen, and they go when it ends. So a program that gives twenty variables their `Data`, then
+  all twenty their `Len`, then their `Cap`, each through a new view, has none of the twenty right (each later store takes
+  the place the next variable's words were in), and a header one goroutine starts and another completes through a new view
+  leaves the slice as it was. Neither is reported. One view kept in a variable (`h := (*reflect.SliceHeader)(...)`) has neither
+  limit.
+
+  A field's ADDRESS is a store left out (`p := &h.Len; *p = n`): nothing sees it. The conversion warns where the address
+  is taken, when the package, or the one that declares the struct, views a slice or string through that struct
+  (`GO2CS2029`, `reportLostHeaderStores`). A view made only in a third package is not found, and no warning is given for the
+  stores the converter does not see as a header's: through a pointer of a type parameter's type, in a generic function
+  that takes the header pointer as a `*T`, by reflection, through an address computed with `unsafe.Add` or
+  `unsafe.Offsetof`, and to a header that is a field of a larger struct viewed over another.
+
+  A header struct declared over another named type of the program (`type H reflect.SliceHeader`) has no header view:
+  golib panics by name where the pointer is first used. A header VALUE whose `Data` is a number, held or passed on after
+  the pointer it was read through is gone (`h := *(*reflect.StringHeader)(unsafe.Pointer(&s))`), does not keep the
+  memory it names in place: a garbage collection can move it. Go's rules for `unsafe.Pointer` forbid such values for the
+  same reason (reflect's header types are only for pointers over a real slice or string). The commit and its three limits belong to golib: the header boxes in
+  `ж.SliceHeaderBox.cs` and `ж.StringHeaderBox.cs`. Guarded by the behavioral row `HeaderStoreCommits`, the converter's
+  `TestSliceAndStringHeaderStoresCommit` and `TestHeaderStoreThatCannotCommitIsWarned`, GenTests' three header arms and GolibTests' `HeaderWriteThroughTests`; internal/unsafeheader's `TestWriteThroughHeader` validates against Go.
   A slice reached by POINTER rather than by its variable's address takes the same view: a slice field at its byte
   offset in a struct, or the slice behind an interface's data word, which reflect2 reads as `(*sliceHeader)(ptr)`.
   The view reads the field or the boxed slice as it is now, and a header store through a field's view commits into
@@ -4249,7 +4297,7 @@ dereference that reads only the index runs `N` rounds the same way:
 ```
 <!-- source: src/tests/Behavioral/ArrayPointerElementDoors/main.cs.target:244 -->
 ```csharp
-    fmt.Println("len, cap Go, 64 behind  :", 4, 4, 4);
+    fmt.Println("len, cap Go, 64 behind  :", /* len(*(*[4]byte)(g)) */ (nint)4, /* cap(*(*[4]byte)(g)) */ (nint)4, /* cap((*[4]byte)(g)) */ (nint)4);
 ```
 <!-- source: src/tests/Behavioral/ArrayPointerElementDoors/main.go:274 -->
 ```go
@@ -4257,7 +4305,7 @@ dereference that reads only the index runs `N` rounds the same way:
 ```
 <!-- source: src/tests/Behavioral/ArrayPointerElementDoors/main.cs.target:251 -->
 ```csharp
-    foreach (var i in range(4)) {
+    foreach (var i in range(/* *(*[4]byte)(g) */ 4)) {
 ```
 Where Go does evaluate the dereference it is a load: a range that reads the values ranges a copy of the
 array, and an operand with a call in it runs the call once.
@@ -4551,9 +4599,9 @@ func derefUnread(h *hdr) int {
 ```csharp
 internal static nint derefUnread(ж<hdr> h) {
     var p = @unsafe.ArrayPointer<byte>.Of(h.Ꮡport, 2);
-    nint n = 2 * 10;
+    nint n = /* len(*p) */ 2 * 10;
 
-    foreach (var i in range(2)) {
+    foreach (var i in range(/* *p */ 2)) {
         n += i;
     }
 
@@ -4747,7 +4795,7 @@ func (d *state) permute() {
 <!-- source: src/tests/Behavioral/ArrayViewParameter/main.cs.target:14-23 -->
 ```csharp
 internal static void mix(/*[25]*/ ж<array<uint64>> a) {
-    foreach (var i in range(25)) {
+    foreach (var i in range(/* a */ 25)) {
         a.ElementRef(i) = a.ElementRef(i) * 31 + (uint64)i;
     }
 }
@@ -4822,7 +4870,7 @@ the end of the struct is refused by name:
 ```csharp
     var p = Ꮡ(new P(1, 2));
     var ar = @unsafe.ArrayPointer<nint>.Of(p.ᏑA, 2);
-    fmt.Println("1 first field as [2]int:", ar.ElementRef(0), ar.ElementRef(1), 2);
+    fmt.Println("1 first field as [2]int:", ar.ElementRef(0), ar.ElementRef(1), /* len(ar) */ (nint)2);
 
     ar.ElementRef(1) = 9;
     fmt.Println("2 write through to the next field:", p.B, @unsafe.ArrayPointer<nint>.Load(ar));

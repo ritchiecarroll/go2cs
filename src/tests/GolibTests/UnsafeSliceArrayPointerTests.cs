@@ -382,4 +382,57 @@ public class UnsafeSliceArrayPointerTests
         ж<array<uint>> box = Ꮡ(new array<uint>(new uint[] { 0x07070707, 0x07070707 }));
         return @unsafe.Slice(box.Reinterpret<array<uint>, byte>(), 8);
     }
+
+    // A POINTER MADE FROM A NUMBER may name a length past the object it is in: Go checks neither the object nor the page, and
+    // libc's strlen views memory to the end of the page to read up to the NUL. Refusing it stopped every program built on
+    // modernc.org/libc. The bytes inside the object are the object's own.
+    [TestMethod]
+    public void ANumbersSliceMayPassTheObjectsEnd()
+    {
+        slice<byte> b = new byte[] { (byte)'h', (byte)'i', 0 };
+        uintptr p = (uintptr)@unsafe.Pointer.FromPinnedBox(Ꮡ(b, 0));
+
+        slice<byte> page = @unsafe.Slice(@unsafe.Pointer.To<byte>((@unsafe.Pointer)p), 4096);
+        Assert.AreEqual((nint)4096, page.Length);
+        page[1] = (byte)'o';
+        Assert.AreEqual((byte)'o', b[1], "the object's own bytes are shared");
+
+        ref ulong k = ref heap(0x0000000000434241UL, out ж<ulong> Ꮡk);
+        uintptr word = (uintptr)@unsafe.Pointer.FromPinnedBox(Ꮡk);
+        slice<byte> bytes = @unsafe.Slice(@unsafe.Pointer.To<byte>((@unsafe.Pointer)word), 4096);
+        bytes[0] = (byte)'Z';
+        Assert.AreEqual(0x000000000043425AUL, k, "and a value's of another type");
+
+        ref flat f = ref heap(new flat(), out ж<flat> Ꮡf);
+        uintptr field = (uintptr)@unsafe.Pointer.FromPinnedBox(Ꮡf.of((ref flat v) => ref v.b));
+        @unsafe.Slice(@unsafe.Pointer.To<byte>((@unsafe.Pointer)field), 4096)[0] = 7;
+        Assert.AreEqual(7, (int)f.b, "and a field's");
+
+        // The same number, kept as an array pointer and moved.
+        ж<array<ushort>> huge = @unsafe.Pointer.ToArray<ushort>((@unsafe.Pointer)word, 1 << 20);
+        Assert.AreEqual((ushort)0x425A, huge.slice(0, 4, 4)[0]);
+        GC.KeepAlive(Ꮡf);
+        GC.KeepAlive(Ꮡk);
+    }
+
+    // The same lengths from a pointer made from a Go value are refused as before, and golib's own number conversions, which
+    // serve a cast of a Go pointer, are no program's number.
+    [TestMethod]
+    public void AGoPointersSliceMayNotPassTheObjectsEnd()
+    {
+        slice<byte> b = new byte[] { (byte)'h', (byte)'i', 0 };
+        Refused(() => @unsafe.Slice(Ꮡ(b, 0), 4096), PastTheEnd);
+        Refused(() => @unsafe.Slice(@unsafe.Pointer.To<byte>(@unsafe.Pointer.FromPinnedBox(Ꮡ(b, 0))), 4096), PastTheEnd);
+        Refused(() => @unsafe.Slice(Ꮡ(b, 0).Reinterpret<byte, ushort>(), 2), PastTheEnd);
+
+        slice<array<int>> m = new[] { new array<int>(2), new array<int>(2), new array<int>(2) };
+        Refused(() => @unsafe.Slice(Ꮡ(m[0], 0), 6), PastTheEnd);
+        Refused(() => @unsafe.Slice(@unsafe.Pointer.To<int>(@unsafe.Pointer.FromPinnedBox(Ꮡ(m[0], 0))), 6), PastTheEnd);
+        Refused(() => @unsafe.Slice(Ꮡ(m[0], 0).Reinterpret<int, byte>(), 24), PastTheEnd);
+
+        ref ulong k = ref heap(0UL, out ж<ulong> Ꮡk);
+        Refused(() => @unsafe.Slice(Ꮡk.Reinterpret<ulong, byte>(), 9), PastTheEnd);
+        Refused(() => @unsafe.Slice(@unsafe.Pointer.To<byte>(@unsafe.Pointer.FromPinnedBox(Ꮡk)), 9), PastTheEnd);
+        Assert.AreEqual(0UL, k);
+    }
 }

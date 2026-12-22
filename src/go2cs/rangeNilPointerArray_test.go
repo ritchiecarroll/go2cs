@@ -92,10 +92,10 @@ func main() {
 	cs := readGenerated(t, filepath.Join(convertFieldAccessModule(t, root), "main.cs"))
 
 	for _, want := range []struct{ fn, form string }{
-		{"lowered(", "in range(3))"},
-		{"aliased(", "in range(6))"},
-		{"named(", "in range(4))"},
-		{"count(", "in range(5))"},
+		{"lowered(", "in range(/* p */ 3))"},
+		{"aliased(", "in range(/* p */ 6))"},
+		{"named(", "in range(/* b */ 4))"},
+		{"count(", "in range(/* p */ 5))"},
 	} {
 		if body := funcBody(t, cs, want.fn); !strings.Contains(body, want.form) {
 			t.Errorf("an index-only range over a dereferenced *[N]T in %s does not take the count range (want %q):\n%s", want.fn, want.form, body)

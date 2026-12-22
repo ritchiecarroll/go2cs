@@ -64,7 +64,7 @@ internal static void main() {
     var q = GoReflect.WithElemDims(new slice<array<int32>>(3, () => new(4)), 4);
     q[1][2] = 7;
     clear(q);
-    fmt.Println(len(q[1]), q[1][2]);
+    fmt.Println(/* len(q[1]) */ (nint)4, q[1][2]);
     q[2][3] = 9;
     fmt.Println(q[2]);
 
@@ -72,7 +72,7 @@ internal static void main() {
     c[0].v[1] = 3;
     c[0].m = new map<@string, nint>{["x"] = 1};
     clear(c);
-    fmt.Println(len(c[0].v), c[0].v[1], c[0].m == nil);
+    fmt.Println(/* len(c[0].v) */ (nint)4, c[0].v[1], c[0].m == nil);
     c[0].v[1] += 4;
     fmt.Println(c[0].v);
 

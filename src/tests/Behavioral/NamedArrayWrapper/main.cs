@@ -19,7 +19,7 @@ internal static uint64 get(this ref pageBits b, nuint i) { return b.Value[i]; }
 internal static void fill(this ж<pallocBits> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
-    for (nint i = 0; i < 4; i++) {
+    for (nint i = 0; i < /* len(b) */ 4; i++) {
         b.Value[i] = (uint64)(i * 10 + 1);
     }
 }
@@ -91,7 +91,7 @@ internal static void main() {
     var h = new holder(trace: Ꮡc);
     h.trace.Value[0] = 0x10;
     h.trace.Value[1] = h.trace.Value[0] + 2;
-    fmt.Println(4, h.trace.Value[0], h.trace.Value[1], c[0]);
+    fmt.Println(/* len(h.trace) */ (nint)4, h.trace.Value[0], h.trace.Value[1], c[0]);
     var dst = new slice<uintptr>(2);
     nint nc = copy(dst, h.trace.Value[..2]);
     fmt.Println(nc, dst[1]);
@@ -147,13 +147,13 @@ partial struct scal {
 }
 
 internal static void fromBytes(ref array<uint64> @out, uint64 seed) {
-    foreach (var i in range(4)) {
+    foreach (var i in range(/* out */ 4)) {
         @out[i] = seed + (uint64)i;
     }
 }
 
 internal static void @double(ref mont @out, ref nonMont arg) {
-    foreach (var i in range(4)) {
+    foreach (var i in range(/* out */ 4)) {
         @out[i] = arg[i] * 2;
     }
 }

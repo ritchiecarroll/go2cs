@@ -73,10 +73,10 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("io/fs/format.go", "format.cs", "AAkiAAgCgoKClIKCgpSClIKCgoKCgpSCgpSClIKCpgACEgAIAoK4gpSCgoKClA==")]
 [assembly: GoPositionMap("io/fs/fs.go", "fs.cs", "ADiAAQAKAoKmlLiCgoKUgoKUgpQAPoYBgoKCgpaCgoKCADRegoKCgoKCgqaCgpSCgoKUlJSqoqqiqJKokgAJFIC01pKC")]
 [assembly: GoPositionMap("io/fs/glob.go", "glob.cs", "ABNCAAwCpraigpSCuIKUgoKUpoKUgriCpoKCgpSCgoKmqJKUpAADEPKCgoKmgoKCgpSCpqqigpSm")]
-[assembly: GoPositionMap("io/fs/readdir.go", "readdir.cs", "ABo64oKmgoKUpIKCpoKGAAcQgqaCpoKmgqaCqqKClA==", "46-48:1")]
-[assembly: GoPositionMap("io/fs/readfile.go", "readfile.cs", "ABhAAAgCgqaCgpSkgoKCgriCgoKClIKCgoKU")]
+[assembly: GoPositionMap("io/fs/readdir.go", "readdir.cs", "ABo64oKmgoKUlIKCpoKGAAcQgqaCpoKmgqaCqqKClA==", "46-48:1")]
+[assembly: GoPositionMap("io/fs/readfile.go", "readfile.cs", "ABhAAAgCgqaCgpSUgoKCgriCgoKClIKCgoKU")]
 [assembly: GoPositionMap("io/fs/readlink.go", "readlink.cs", "ABY0soKClAACENKCgpQ=")]
-[assembly: GoPositionMap("io/fs/stat.go", "stat.cs", "ABAowoKmgoKUkg==")]
+[assembly: GoPositionMap("io/fs/stat.go", "stat.cs", "ABAowoKmgoKUgg==")]
 [assembly: GoPositionMap("io/fs/sub.go", "sub.cs", "ABJGAA8CgpSClIKUpoKCgoIABhCSgpSokoKUgpSokoKCpuaCgoKUguaCgoKUgqaCgoKUguaCgoKUgoKU5oKCgpSCgpSmlIKUgqaCgoKCgpSU5qKClJKClA==")]
 [assembly: GoPositionMap("io/fs/walk.go", "walk.cs", "AA0eygAyaJKClJSmgpSCgoKUuIKCgoKUpgACHgAMAoKClJSClA==")]
 // </GoSourcePositionMaps>

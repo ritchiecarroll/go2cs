@@ -41,7 +41,7 @@ internal static void main() {
     ref var a = ref heap<array<nint>>(array<nint>([1, 2]), out var Ꮡa);
 
     var s = GoReflect.WithElemDims(new slice<array<nint>>(3, () => new(2)){[2] = a.Clone()}, 2);
-    fmt.Println(s.OrTypedNil(2L), len(s[0]), len(s[1]), s[0] == new nint[]{}.array(2));
+    fmt.Println(s.OrTypedNil(2L), /* len(s[0]) */ (nint)2, /* len(s[1]) */ (nint)2, s[0] == new nint[]{}.array(2));
     s[0][1] = 7;
     s[1][0] = 8;
     fmt.Println(s.OrTypedNil(2L), a);
@@ -57,7 +57,7 @@ internal static void main() {
     limits[mid][0] = 3;
     limits[mid][1] = 4;
     fmt.Println(limits.OrTypedNil(2L));
-    fmt.Printf("%q %d\n"u8, words.OrTypedNil(2L), len(words[0]));
+    fmt.Printf("%q %d\n"u8, words.OrTypedNil(2L), /* len(words[0]) */ (nint)2);
 
     var g = new grid(GoReflect.WithElemDims(new slice<array<nint>>(2, () => new(2)){[1] = a.Clone()}, 2));
     g[0][0] = 9;

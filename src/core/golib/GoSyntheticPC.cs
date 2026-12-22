@@ -7,6 +7,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Reflection.Emit;
 
 namespace go;
 
@@ -72,6 +73,9 @@ namespace go;
     private static readonly object s_gate = new();
     private static readonly Dictionary<RuntimeMethodHandle, nuint> s_tokens = [];
     private static readonly List<MethodBase> s_functions = [];
+    private static readonly MethodBase s_makeFuncStub = ((Action)makeFuncStub).Method;
+
+    private static void makeFuncStub() { }
 
     /// <summary>
     /// Returns the synthetic PC of the function <paramref name="target"/> was formed over, minting
@@ -99,6 +103,11 @@ namespace go;
                 "range overlaps ManagedPointerTokens and a resolver could answer a pointer token as " +
                 "a function");
         }
+
+        // The body of a reflect.MakeFunc function is a DynamicMethod, which has no handle. All of them answer the PC of
+        // one stand-in, as all of Go's share the entry of reflect.makeFuncStub.
+        if (method is DynamicMethod)
+            method = s_makeFuncStub;
 
         RuntimeMethodHandle handle = method.MethodHandle;
 

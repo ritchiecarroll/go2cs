@@ -370,6 +370,13 @@ internal class InterfaceImplTemplate : TemplateBase
                 if (result.Length > 0)
                     result.Append("\r\n\r\n        ");
 
+                if (method.ForeignPromotion is { } promotion)
+                {
+                    result.Append($"// '{simpleInterfaceName}.{simpleMethodName}()' is unexported in the package that declares it; its method is promoted through '{promotion.Path}':\r\n        ");
+                    result.Append($"[{ForwarderAttributes}] {method.ReturnType} {method.GetSignature()} => {promotion.Text("this", isBox: false, open: StructTypeParameters.Length > 0, method.CallParameters)};");
+                    continue;
+                }
+
                 if (Promoted && !methodOverriden)
                 {
                     // The forwarding receiver is the embedded interface FIELD, which carries the
@@ -390,8 +397,9 @@ internal class InterfaceImplTemplate : TemplateBase
                     // server's mustEmbedUnimplemented...Server()), has nothing to forward to: the promoted method is
                     // internal there. Stub it, as the pointer and value adapters do. Only then: where the path ends in
                     // this assembly, at an interface field, or in an assembly granting this one access (an internal test
-                    // assembly), the forward below binds and a stub would answer a silent zero value. GO2CS2016 refuses
-                    // the shapes where the stub would be wrong (a rival method of the same name, or a returned value).
+                    // assembly), the forward below binds and a stub would answer a silent zero value. A method the
+                    // stub would be wrong for (one with a rival of the same name, or a result) never comes here: the converter
+                    // records it (ForeignPromotion, above) or refuses it (GO2CS2016).
                     result.Append($"// '{simpleInterfaceName}.{simpleMethodName}()' is internal to another assembly; a stub stands in for the promoted method:\r\n        ");
                     result.Append($"[{NonUserCodeAttribute}] {method.ReturnType} {method.GetSignature()}{(method.ReturnType == "void" ? " { }" : " => default!;")}");
                 }
