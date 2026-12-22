@@ -326,6 +326,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckAtomicValues() => CheckTarget("AtomicValues");
 
     [TestMethod]
+    public void CheckBareReturnResultCopy() => CheckTarget("BareReturnResultCopy");
+
+    [TestMethod]
     public void CheckBclTypeNameShadow() => CheckTarget("BclTypeNameShadow");
 
     [TestMethod]
