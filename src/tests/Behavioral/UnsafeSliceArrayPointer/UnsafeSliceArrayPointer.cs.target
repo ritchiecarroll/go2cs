@@ -293,6 +293,18 @@ partial struct outer {
     internal map<@string, nint> m;
 }
 
+partial struct inside {
+    internal uint32 a, b;
+    internal point p;
+}
+
+partial struct wide {
+    internal int64 n;
+    internal @string name;
+    internal int64 m;
+    internal inside @in;
+}
+
 partial struct embedded {
     /*embed*/ internal ж<outer> outer;
     /*embed*/ internal state state;
@@ -414,7 +426,31 @@ internal static void fields() {
         churn();
         fmt.Println("outlives its pointer", b);
     });
-    attempt("many", [GoFunc("fields.func10")] () => {
+    attempt("runs inside a plain struct", [GoFunc("fields.func10")] () => {
+        var w = Ꮡ(new wide(n: 1, name: "w", m: 2, @in: new inside(1, 2, new point(3, 4))));
+        var s = @unsafe.Slice(w.Ꮡin.Ꮡa, 2);
+        s[1] = 20;
+        var b = @unsafe.Slice(w.Ꮡin.Ꮡb.Reinterpret<uint32, byte>(), 12);
+        b[4] = 30;
+        var p = @unsafe.Slice(w.Ꮡin.Ꮡp.Ꮡx, 2);
+        churn();
+        p[1] = 40;
+        fmt.Println("runs inside a plain struct", w.Value, s, b, p, Ꮡ(s, 0) == w.Ꮡin.Ꮡa, Ꮡ(p, 0) == w.Ꮡin.Ꮡp.Ꮡx);
+        var ws = slice<wide>([new(), new(@in: new inside(a: 5, b: 6))]);
+        fmt.Println("in an element", @unsafe.Slice(Ꮡ(ws, 1).Ꮡin.Ꮡa, 2), @unsafe.Slice(Ꮡ(ws, 1).Ꮡin.Reinterpret<inside, uint64>(), 2));
+    });
+    attempt("a loop over elements", [GoFunc("fields.func11")] () => {
+        var rs = new slice<rec>(5000, () => new());
+        foreach (var i in range(len(rs))) {
+            rs[i].n = (uint32)i;
+        }
+        uint32 h = default;
+        foreach (var i in range(len(rs))) {
+            h = h * 31 + crc32.ChecksumIEEE(bytes4(Ꮡ(rs, i).Ꮡn));
+        }
+        fmt.Println("a loop over elements", h);
+    });
+    attempt("many", [GoFunc("fields.func12")] () => {
         slice<slice<byte>> bs = default;
         slice<ж<state>> all = default;
         for (nint i = 0; i < 300; i++) {
