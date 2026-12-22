@@ -137,10 +137,10 @@ internal static void main() {
 
     fmt.Println("join:", join<itemжNamedᴾ>(builtin.widen<ж<item>, itemжNamedᴾ>(items, elemᴛ0 => new itemжNamedᴾ(elemᴛ0)), (Δp0, Δp1) => compareItems(Δp0, Δp1)), len(items), items[0].n);
 
-    fmt.Println("literal:", join<itemжNamedᴾ>(builtin.widen<ж<item>, itemжNamedᴾ>(items, elemᴛ0 => new itemжNamedᴾ(elemᴛ0)), [GoFunc("main.func1")] (itemжNamedᴾ aΔ1Δp, itemжNamedᴾ bΔ1Δp) => {
-        var aΔ1 = (ж<item>)aΔ1Δp;
-        var bΔ1 = (ж<item>)bΔ1Δp;
-        return strings.Compare(bΔ1.n, aΔ1.n);
+    fmt.Println("literal:", join<itemжNamedᴾ>(builtin.widen<ж<item>, itemжNamedᴾ>(items, elemᴛ0 => new itemжNamedᴾ(elemᴛ0)), [GoFunc("main.func1")] (itemжNamedᴾ aΔp, itemжNamedᴾ bΔp) => {
+        var a = (ж<item>)aΔp;
+        var b = (ж<item>)bΔp;
+        return strings.Compare(b.n, a.n);
     }));
 
     var (got, ok) = find<ж<item>, itemжNamedΔshape>(items, "a");
@@ -157,7 +157,10 @@ internal static void main() {
     fmt.Println("firstOr:", firstOr(items, [GoFunc("main.func2")] ж<item> () => spareʗ1) == items[0], firstOr(default, [GoFunc("main.func3")] ж<item> () => spareʗ2) == spare);
 
     fmt.Println("countLike:", countLike<itemжNamedᴾ>(builtin.widen<ж<item>, itemжNamedᴾ>(items, elemᴛ0 => new itemжNamedᴾ(elemᴛ0)), Ꮡ(new item("b"))), countLike<itemжNamedᴾ>(builtin.widen<ж<item>, itemжNamedᴾ>(wrap("b", "c", "b"), elemᴛ0 => new itemжNamedᴾ(elemᴛ0)), items[0]));
+    stored();
+}
 
+internal static partial void stored() {
     var (a, b, c) = (Ꮡ(new item("a")), Ꮡ(new item("b")), Ꮡ(new item("c")));
     var xs = slice<ж<item>>([a, b, c]);
     reverse<ж<item>, itemжmoverΔshape>(xs);

@@ -116,8 +116,11 @@ func main() {
 
 	// A direct parameter beside the slice.
 	fmt.Println("countLike:", countLike(items, &item{"b"}), countLike(wrap("b", "c", "b"), items[0]))
+	stored()
+}
 
-	// The caller's slice, and a part of it, take the swapped and stored pointers.
+// The caller's slice, and a part of it, take the swapped and stored pointers.
+func stored() {
 	a, b, c := &item{"a"}, &item{"b"}, &item{"c"}
 	xs := []*item{a, b, c}
 	reverse(xs)

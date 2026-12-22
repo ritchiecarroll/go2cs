@@ -2606,11 +2606,11 @@ so the converter finds the declaration by its method's position, reads the argum
 names the lift at them: `new intsжheld_src(Ꮡ(new ints(8)))` with its record `GoImplement<ints, held_src<nint>>`, and
 inside generic code the open pair, `GoImplement(typeof(counter<>), typeof(held_src<>), Pointer = true)`:
 
-<!-- source: src/tests/Behavioral/GenericInPlaceInterface/GenericInPlaceInterface.go:95 -->
+<!-- source: src/tests/Behavioral/GenericInPlaceInterface/GenericInPlaceInterface.go:96 -->
 ```go
 func (c *counter[T]) hold() held[T]  { return held[T]{src: c} }
 ```
-<!-- source: src/tests/Behavioral/GenericInPlaceInterface/GenericInPlaceInterface.cs.target:104 -->
+<!-- source: src/tests/Behavioral/GenericInPlaceInterface/GenericInPlaceInterface.cs.target:105 -->
 ```csharp
 internal static held<T> hold<T>(this ж<counter<T>> Ꮡc) { return new held<T>(src: new counterжheld_src<T>(Ꮡc)); }
 ```

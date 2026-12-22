@@ -2251,7 +2251,7 @@ internal static nint open<T>(T v) {
 The record names the element's definition. A constraint that is generic as well needs its arguments over the element's
 parameters, which a `typeof` cannot name, so golib's placeholder types stand for them by position:
 
-<!-- source: src/tests/Behavioral/GenericConstraintProxy/package_info.cs:45-47 -->
+<!-- source: src/tests/Behavioral/GenericConstraintProxy/package_info.cs:53-55 -->
 ```csharp
 [assembly: GoImplement(typeof(box<>), typeof(aller<slice<go.golib.GoTypeParameter0>>), Closed = true, ConstraintProxy = true)]
 [assembly: GoImplement(typeof(box<>), typeof(lener), ConstraintProxy = true)]
@@ -2707,7 +2707,7 @@ forwarder throw the same refusal. The interface's own package still compiles: wi
 default the refusal is fatal to the conversion; `-warn GO2CS2002` downgrades it to a warning, and each refused site
 then panics with the refusal text when it is reached. The converted standard library reaches no refused shape.
 <!-- census of 2026-10-19 (Go 1.24 corpus): 6 self-referential interfaces in std, 12 in the behavioral tree, 0 sharing
-shapes. src/go2cs/conversionDriver.go:419 `return refusePackage(options, diagnosticProxyRefused, refusal)`, fatal outside -recurse: src/go2cs/recurseRefusal.go:44 `log.Fatalf("Refusing to convert: %s\n", err)`. -->
+shapes. src/go2cs/conversionDriver.go:420 `return refusePackage(options, diagnosticProxyRefused, refusal)`, fatal outside -recurse: src/go2cs/recurseRefusal.go:44 `log.Fatalf("Refusing to convert: %s\n", err)`. -->
 
 (Guarded by the converter's `constraintProxyForwarding_test.go`,
 GenTests `ProxyContainerForwardingTests`, which executes both proxy kinds, and behavioral
@@ -2732,11 +2732,11 @@ The remedy is the same principle: **move the conversion to a position C# perform
 is declared at the proxy under a synthesized name and the body opens with the natural-typed alias, through the proxy's
 own implicit operator:
 
-<!-- source: src/tests/Behavioral/NonSelfConstraintSliceArg/main.go:81 -->
+<!-- source: src/tests/Behavioral/NonSelfConstraintSliceArg/main.go:103 -->
 ```go
 fmt.Println("literal:", join(items, func(a, b *item) int { return strings.Compare(b.n, a.n) }))
 ```
-<!-- source: src/tests/Behavioral/NonSelfConstraintSliceArg/main.cs.target:98-102 -->
+<!-- source: src/tests/Behavioral/NonSelfConstraintSliceArg/main.cs.target:140-144 -->
 ```csharp
 fmt.Println("literal:", join<itemжNamedᴾ>(builtin.widen<ж<item>, itemжNamedᴾ>(items, elemᴛ0 => new itemжNamedᴾ(elemᴛ0)), [GoFunc("main.func1")] (itemжNamedᴾ aΔp, itemжNamedᴾ bΔp) => {
     var a = (ж<item>)aΔp;
