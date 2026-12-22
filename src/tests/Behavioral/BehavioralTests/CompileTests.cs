@@ -343,6 +343,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckBitwiseUntypedConst() => CheckTarget("BitwiseUntypedConst");
 
     [TestMethod]
+    public void CheckBlankFieldValue() => CheckTarget("BlankFieldValue");
+
+    [TestMethod]
     public void CheckBlankGenericFuncDiscard() => CheckTarget("BlankGenericFuncDiscard");
 
     [TestMethod]
