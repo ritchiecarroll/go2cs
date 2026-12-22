@@ -609,7 +609,7 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 						}
 					} else if v.lossyUntypedFloatComparand(expr, v.info.TypeOf(tag)) {
 						// The label is a named constant of another precision: compared at the tag's type, as `==` is.
-						labelCast = v.concreteNumericCSType(v.info.TypeOf(tag))
+						labelCast = v.constOperandCSType(v.info.TypeOf(tag))
 					}
 				}
 

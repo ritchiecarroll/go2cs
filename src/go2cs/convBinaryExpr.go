@@ -1243,8 +1243,8 @@ func (v *Visitor) concreteNumericCSType(t types.Type) string {
 			// syscall Errno.Error). The named wrapper's UintptrBridgeOperators provide the
 			// one-step UntypedInt conversion (`(Errno)APPLICATION_ERROR`), and the named type's
 			// single predefined-type conversion (nuint) then binds unambiguously. Non-uintptr
-			// named types keep the underlying cast (`(Tag)c` would be CS0030 — see above), but a complex one converts from UntypedComplex.
-			if _, isNamed := t.(*types.Named); isNamed && (basic.Kind() == types.Uintptr || basic.Info()&types.IsComplex != 0) {
+			// named types keep the underlying cast (`(Tag)c` would be CS0030 — see above).
+			if _, isNamed := t.(*types.Named); isNamed && basic.Kind() == types.Uintptr {
 				return convertToCSTypeName(v.getAliasQualifiedTypeName(t, false))
 			}
 
@@ -1253,6 +1253,16 @@ func (v *Visitor) concreteNumericCSType(t types.Type) string {
 	}
 
 	return ""
+}
+
+// constOperandCSType is the type a named constant is cast to beside a value of type t: concreteNumericCSType, except that a
+// named complex type is cast to itself, since its wrapper converts from UntypedComplex and has the operators of its own.
+func (v *Visitor) constOperandCSType(t types.Type) string {
+	if tn := v.concreteNumericCSType(t); tn != "complex64" && tn != "complex128" {
+		return tn
+	}
+
+	return convertToCSTypeName(v.getAliasQualifiedTypeName(types.Unalias(t), false))
 }
 
 // overflowingConstLiteral reports the folded literal form of a SIGNED compile-time integer constant
@@ -2945,7 +2955,7 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 		// above renders `(uint64)(4503599627370496L - 1)` for `1<<52 - 1` — needs no second one;
 		// the same doubling the Go-conversion exclusion in untypedConstOperand guards against.
 		if castLeft {
-			if tn := v.concreteNumericCSType(rhsType); tn != "" && !wholeExprIsCastOfType(leftOperand, tn) {
+			if tn := v.constOperandCSType(rhsType); tn != "" && !wholeExprIsCastOfType(leftOperand, tn) {
 				// A COMPUTED float const operand with a named-const ref, in a float64/float32
 				// context, FOLDS to a single-rounded literal instead of casting the runtime
 				// arithmetic (which rounds twice — the `1 / Ln10` double-round; see HOOK 1).
@@ -2958,7 +2968,7 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 				}
 			}
 		} else if castRight {
-			if tn := v.concreteNumericCSType(lhsType); tn != "" && !wholeExprIsCastOfType(rightOperand, tn) {
+			if tn := v.constOperandCSType(lhsType); tn != "" && !wholeExprIsCastOfType(rightOperand, tn) {
 				if folded := v.foldedNamedFloatConstLiteral(binaryExpr.Y, tn); folded != "" {
 					rightOperand = folded
 				} else if v.needsParentheses(binaryExpr.Y) {
