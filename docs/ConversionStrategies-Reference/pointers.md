@@ -2429,7 +2429,28 @@ golib entry. Both panic Go-style on a short slice.
   a `(low, length)` window for exactly this one construction; every other construction spans its
   whole backing, where the window is inert.
 
-**A copy here would be a silent wrong answer, not a performance detail** — every write through the
+**A pointer form that is only read where it stands needs no pointer.** `*(*[8]byte)(b)` used as a value is Go's spelling
+of `[8]byte(b)` before Go 1.20, and it emits the same copy. An index that is only read, and a method with a value
+receiver, copy no array: they read through `array<T>.Read`, which shares the slice's storage as `Alias` does.
+
+| Go | C# |
+|---|---|
+| `a := *(*[8]byte)(b)` | `var a = new array<byte>(b, 8);` |
+| `(*[8]byte)(b)[i]`, read | `array<byte>.Read(b, 8)[i]` |
+| `(*tag)(b).first()`, `first` with a value receiver | `((tag)array<byte>.Read(b, 2)).first()` |
+| `*(*[2]byte)(b) = v` | `(Ꮡ(array<byte>.Alias(b, 2))).Assign(v);` |
+| `(*[4]byte)(b)[3] += 36` | `(Ꮡ(array<byte>.Alias(b, 4))).Value[3] += 36;` |
+
+Both read any slice. A shared window needs a C# array behind the slice, which the bytes of a variable,
+`unsafe.Slice((*byte)(unsafe.Pointer(&k)), 8)`, do not have, and `Read` copies the elements there. A use that writes,
+addresses or slices the array, or calls a method with a pointer receiver on it, keeps `Alias`, as does an index that
+calls a function: Go reads the element after the call, which may have written the slice.
+<!-- 2026-12-22, claude/c1-array-copy-spelling: src/go2cs/sliceArrayRead.go. Census by go/types the same day, `std` with
+     its tests on linux, windows and darwin: 78 slice-to-array-pointer conversions, none dereferenced or indexed where it
+     stands, so no corpus line changes. The row: SliceToArrayPointerAlias, functions reads and written; Read:
+     GolibTests UnsafeSliceArrayPointerTests.AnArrayOnlyReadSharesASliceAndCopiesAView. -->
+
+**A copy under a pointer that is written through would be a silent wrong answer, not a performance detail** — every write through the
 pointer would be discarded. <!-- history: it was a copy until 2026-07-31. --> `image/png`'s encoder is the corpus
 witness: its `cbTCA8` row loop converts each four-byte destination window and writes the
 un-premultiplied pixel through it,

@@ -289,6 +289,17 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
     }
 
     /// <summary>
+    /// The array of a conversion <c>(*[N]T)(s)</c> that is only read where it stands, as <c>(*[8]byte)(b)[i]</c> is.
+    /// </summary>
+    /// <param name="source">Slice whose first <paramref name="length"/> elements the array holds.</param>
+    /// <param name="length">Go array length <c>N</c>; the slice must be at least this long.</param>
+    /// <returns><see cref="Alias"/>'s window, which copies nothing, or a copy where the slice is a view of other memory and
+    /// has no array to share. A read cannot tell the two apart; a write could, so the converter emits
+    /// <see cref="Alias"/> for one.</returns>
+    public static array<T> Read(slice<T> source, nint length) =>
+        source.IsNativeBacked ? new array<T>(source, length) : Alias(source, length);
+
+    /// <summary>
     /// Go's slice-to-array-POINTER conversion, <c>(*[N]T)(s)</c>, as a POINTER: the aliasing window of
     /// <see cref="Alias"/> behind a box, or Go's nil pointer when <paramref name="source"/> is a nil slice.
     /// </summary>

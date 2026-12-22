@@ -41,6 +41,10 @@ using static go.main_package;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(cell))]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -49,7 +53,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAY4goKCgoKogoKCqIKCgoKCgoKUgoKCyoSCgoKWgoKWgpaCgpaCgpaWyoKClg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAc+goKCgoKogoKCqIKCgoKCgoKUgoKC7qCmooKm7tiCgJKClJiCgoKCgoKClIKCgoKCgrKCgoKClIKClLaCgpKCgoKClIKQkpCSgpCSkLiCgoKCgoKCgoKCgoKCgqKkgoKUlIKCgoKCgoKCgoKClIKCgoKQgJKSgLaCgoKCloKCgpaCgpaCloKCloKClpbKgoKWgqik", "86-86:1;133-133:1;134-134:2;136-136:3;137-137:4;181-181:1;183-183:2", "125=main.tag.first", "", "", "68:45,69:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -65,7 +69,18 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoValueClone("tag")] internal partial struct cell {}
+    [GoValueClone("key")] internal partial struct holder {}
+    internal partial struct tag {}
     // </TypeAccessibility>
+
+    // Go initializes the packages of a program, then runs main. This program's packages initialize from
+    // ᴛᴛinit (package_init.cs), which the entry point runs before main, outside every
+    // module initializer. Registering it here, first, tells the imported packages that it will.
+
+    // <PackageInitializers>
+    [GoInit] internal static void initᴛᴛprogram() => builtin.initProgram(ᴛᴛinit);
+    // </PackageInitializers>
 
     // Go initializes an imported package before the importing package, for every import
     // form - not only the blank one. .NET would never load an assembly nothing has touched
