@@ -32,7 +32,8 @@ earlier release, convert it again. The standard library is converted from Go 1.2
 release.
 
 - **Wrong results with no error are fixed.** Copies of arrays, constant arithmetic, the order of assignments, type
-  assertions, struct and pointer comparison, map keys, and what a `defer` statement keeps now follow Go.
+  assertions, struct and pointer comparison, map keys, and the results
+  that a deferred function reads now follow Go.
   [The list](news/release-1-26-12-1.md#wrong-results-with-no-error-now-gos) shows the code each one is about, so you can
   see whether your program was affected.
 - **Programs start and stop as in Go.** Packages initialize in Go's order before `main`. A program whose goroutines are
@@ -47,7 +48,7 @@ release.
 - **cgo packages build their own C code.** `go2cs -cgo` compiles the C functions in a preamble and a package's `.c` files,
   and converts together with the rest of a module. [More](news/release-1-26-12-1.md#cgo).
 - **Large packages build faster.** The source generator reads a package once, so a build of the whole converted standard
-  library takes about a third less time. [More](news/release-1-26-12-1.md#speed).
+  library takes about a third less time on Linux, where we measured it. [More](news/release-1-26-12-1.md#speed).
 - **The project's test programs now also run on Linux on ARM**, and on Apple silicon the packages carry Go's `arm64`
   standard library. [More](news/release-1-26-12-1.md#the-standard-library-the-runtime-and-platforms).
 - **An experiment: goroutines on a small pool of threads**, as Go runs them, through [async twins](AsyncTwins.md). It is
