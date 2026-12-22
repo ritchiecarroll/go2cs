@@ -3746,6 +3746,46 @@ another package takes it; a call is not warned.
      a struct inferred from a local variable, and the second package renders its own. The written form is pinned by
      TestFuncValueWarnsAnAnonymousStructTypeArgument. -->
 
+## The same anonymous struct written in two functions compares unequal in an interface {#the-same-anonymous-struct-written-in-two-functions-compares-unequal-in-an-interface}
+
+**Symptom.** Two functions each write the anonymous struct type `struct{ X, Y int }`, and values of it are kept in
+`any` (or in another interface). Go has one type there. The converted program treats the values as two types where it
+compares them as interface values, with no error:
+
+- `a() == b()` is false, where Go compares the fields;
+- a map with interface keys does not find an entry stored under the other function's value, and stores a second one;
+- `reflect.TypeOf` gives two types, and `reflect.DeepEqual` is false;
+- a type assertion or a type-switch case for a pointer, slice, map, channel or func over the struct, such as
+  `*struct{ X int }`, `[]struct{ X int }` or `map[string]struct{ X int }`, does not match.
+
+A type assertion or a type-switch case for the struct itself, `v, ok := a().(struct{ X, Y int })`, compares the fields'
+names, order, types, tags and embedding, and matches a value from either function. Two cases differ from Go:
+
+- **It stops where a field refers to another anonymous struct.** `[]struct{ N int }` or `*struct{ N int }` has a C# type
+  in each function too (`[]interface{ M() }`, in each package). A nil field is carried across, and so is an array, element
+  by element. A slice, map, pointer, channel or func that is not nil cannot be: a copy would no longer share what the
+  original refers to. The assertion panics there, in the comma-ok form as well, with `go2cs: cannot assert to an
+  anonymous struct that another function wrote: its field ...`.
+- **It matches where C# does not record the difference.** The assertion succeeds, with no error, where Go's fails
+  because the two structs differ only in
+  - an array length in a func's signature: `func([2]int)` and `func([3]int)`;
+  - an array length in a map inside another map: `map[string]map[string][2]int` and `map[string]map[string][3]int`;
+  - a channel's direction inside another type: `[]chan<- int` and `[]chan int`, or `chan (<-chan int)` and
+    `chan chan int`;
+  - a defined type over `any` inside another type: `[]T` with `type T any`, and `[]any`.
+
+**Cause.** go2cs writes a C# struct for an anonymous struct in each function that spells it, and .NET compares two boxed
+values of different structs as unequal. An assertion to the struct compares the two types field by field and copies the
+value across.
+
+**Workaround.** Name the struct type once (`type point struct{ X, Y int }`, or the alias `type point = struct{ X, Y int }`
+to keep it anonymous) at package level, and use that name in every function.
+<!-- 2026-12-22 (C4, seat claude/c4-anon-struct-assert): measured on linux/amd64 with a probe of 11 such uses in two
+     functions; every line above is a line of it. The alias form is in the probe too and compares equal. The assertion
+     and the case label are row AnonStructAssertIdentity. Fields that refer to another anonymous struct (C3, seat
+     claude/c3-anon-struct-assert-fold, 2026-12-22): row AnonStructAssertFieldTypes for what is carried, GolibTests
+     AnonymousStructAssertTests for the panic. The four matches Go refuses were measured on linux/amd64 beside go run. -->
+
 ## A method value of a method a generic or function-local defined type promotes does not build {#a-method-value-of-a-method-a-generic-or-function-local-defined-type-promotes-does-not-build}
 
 A type defined over a struct promotes the methods of the struct's embedded fields, as Go says, and calling one works:

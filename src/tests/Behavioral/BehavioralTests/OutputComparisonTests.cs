@@ -140,6 +140,12 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckAnonStructArrayPointerDoor() => CheckTarget("AnonStructArrayPointerDoor");
 
     [TestMethod]
+    public void CheckAnonStructAssertFieldTypes() => CheckTarget("AnonStructAssertFieldTypes");
+
+    [TestMethod]
+    public void CheckAnonStructAssertIdentity() => CheckTarget("AnonStructAssertIdentity");
+
+    [TestMethod]
     public void CheckAnonStructAssertLiftDedupe() => CheckTarget("AnonStructAssertLiftDedupe");
 
     [TestMethod]

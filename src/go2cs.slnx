@@ -283,6 +283,10 @@
     <Project Path="tests/Behavioral/AliasPromotedCollidingField/lib/AliasPromotedCollidingField.lib.csproj" />
     <Project Path="tests/Behavioral/AnonInterfaceConversion/AnonInterfaceConversion.csproj" />
     <Project Path="tests/Behavioral/AnonInterfaceParamPublic/AnonInterfaceParamPublic.csproj" />
+    <Project Path="tests/Behavioral/AnonStructAssertFieldTypes/AnonStructAssertFieldTypes.csproj" />
+    <Project Path="tests/Behavioral/AnonStructAssertFieldTypes/lib/AnonStructAssertFieldTypes.lib.csproj" />
+    <Project Path="tests/Behavioral/AnonStructAssertFieldTypes/other/AnonStructAssertFieldTypes.other.csproj" />
+    <Project Path="tests/Behavioral/AnonStructAssertIdentity/AnonStructAssertIdentity.csproj" />
     <Project Path="tests/Behavioral/ArrayElementBoxReceiverWrites/ArrayElementBoxReceiverWrites.csproj" />
     <Project Path="tests/Behavioral/ArrayNaNEquality/ArrayNaNEquality.csproj" />
     <Project Path="tests/Behavioral/AtomicValueTypedNilFunc/AtomicValueTypedNilFunc.csproj" />
