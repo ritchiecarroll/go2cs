@@ -227,8 +227,9 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
 * **`unsafe` works over plain numbers and stops at anything .NET's garbage collector tracks**
   ([the rules](ConversionStrategies.md#unsafepointer-and-uintptr)). A pointer to anything holding a
   string, slice, map, interface, pointer or fixed-size array gets a stand-in number, not an address, so
-  the older tricks (the `*(*string)(unsafe.Pointer(&b))` pun, a hand-built slice header) don't convert
-  mechanically.
+  arithmetic on it, or a read of it as another type, panics by name unless go2cs knows the trick. It knows the
+  common ones: the `*(*string)(unsafe.Pointer(&b))` pun, and a string or slice read
+  [through its header](ConversionStrategies-Reference/pointers.md) or out of one the program built.
 * **A func variable takes a pointer word stored into it only when the word is another func value's word.**
   `*(*unsafe.Pointer)(unsafe.Pointer(&f)) = p` copies the func when `p` was read the same way from another func,
   and nil is the nil func. A hand-built `funcval` whose word is a code address panics by name: go2cs does not bind a
@@ -387,8 +388,11 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
        BOARD row (2026-11-24). -->
   * A pointer's number kept in a `uintptr` and turned back into a pointer in a later statement
     (`n := uintptr(unsafe.Pointer(p))`, then `(*T)(unsafe.Pointer(n))`) can name memory that has since moved, and
-    the number does not keep the value alive. Go calls this invalid too, but it often works there. Do the
-    arithmetic and the conversion in one expression, or use `unsafe.Add`.
+    the number does not keep the value alive. Go calls this invalid too, but it often works there. **It is silent**: a
+    write goes to whatever is there now. Rounding in steps is the common case, `x := uintptr(unsafe.Pointer(&buf[0]))`,
+    `x = (x + 63) &^ 63`, `at := unsafe.Pointer(x)`, and so is a helper that takes and returns a `uintptr`; `go vet`
+    reports both. Do the arithmetic and the conversion in one expression,
+    `unsafe.Pointer((uintptr(unsafe.Pointer(&buf[0])) + 63) &^ 63)`, or use `unsafe.Add`.
   * Two pointers taken at different times to one live slice element or string (`&s[0]`, `unsafe.SliceData(s)`,
     `unsafe.StringData(str)`) can have different `uintptr` numbers when a garbage collection ran between them. Go never
     moves the heap, so there they are equal. A pointer you keep does not change its number.
@@ -996,6 +1000,12 @@ The [validated modules](ValidatedModules.md) page lists the modules validated so
   conversion warns about (`GO2CS2029`), and gives the way around: `unsafe.Slice` and `unsafe.String`.
   <!-- P6, the whole-header-store seat (T39), COORD 20261221T211023Z: SliceHeaderBox and StringHeaderBox, limit L1. A
        ref to a field cannot be intercepted; HeaderStoreCommits holds the field and whole stores against go run. -->
+* **A slice stored through a pointer to a header the program built does not change the header.** A slice or a string read
+  out of such a header, `*(*[]byte)(unsafe.Pointer(&h))`, is the one Go reads. After `p := (*[]byte)(unsafe.Pointer(&h))`
+  the pointer follows `h`, but `*p = append(*p, x)` leaves `h.Len` as it was, and the conversion warns at such a store
+  (`GO2CS2029`). Assign the slice to a variable and view that variable's header instead. A header whose capacity runs past the
+  array its `Data` points into panics by name when it is read, where Go builds the slice.
+  <!-- P6, 2026-12-22, claude/p6-header-read-back: golib's HeaderValueBox; the rows are HeaderReadBack and HeaderValueTests. -->
 * **One bad dependency blocks everything above it.** A package that fails to convert, or that the
   converter refuses, is reported and skipped: the rest of the module still converts, and every project
   that imports it fails to build. The run ends with exit 1, and its summary names each such package

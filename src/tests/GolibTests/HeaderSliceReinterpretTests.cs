@@ -124,14 +124,21 @@ public class HeaderSliceReinterpretTests
     }
 
     [TestMethod]
-    public void AManagedElementBoxIsRefusedByName()
+    public void AManagedElementBoxSharesItsArray()
     {
         slice<byte> managed = new(new byte[8]);
-        NativeHeaderShape header = new() { array = Ꮡ(managed, 0), len = 8, cap = 8 };
+        NativeHeaderShape header = new() { array = Ꮡ(managed, 2), len = 3, cap = 6 };
         ref NativeHeaderShape sl = ref heap(header, out ж<NativeHeaderShape> Ꮡsl);
 
+        slice<byte> read = ~Ꮡsl.Reinterpret<NativeHeaderShape, slice<byte>>();
+        read[1] = 7;
+        Assert.AreEqual(3, (int)len(read));
+        Assert.AreEqual(6, (int)cap(read));
+        Assert.AreEqual((byte)7, managed[3], "the slice shares the array the element box names");
+
+        sl.cap = 7;
         PanicException refusal = Assert.ThrowsException<PanicException>(() => _ = ~Ꮡsl.Reinterpret<NativeHeaderShape, slice<byte>>());
-        StringAssert.Contains(refusal.Message, "names MANAGED storage");
+        StringAssert.Contains(refusal.Message, "passes the end of the array");
     }
 
     [TestMethod]
