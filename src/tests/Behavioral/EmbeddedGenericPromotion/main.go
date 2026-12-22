@@ -131,4 +131,5 @@ func main() {
 	fmt.Println(gi.Label, gp.Label, gx.Label)
 
 	genericStructs()
+	repeatedEmbeds()
 }

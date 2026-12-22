@@ -164,6 +164,10 @@ the same way at any depth: `type layered struct{ cache }` over `type cache struc
 body goes through `layered.Ꮡcache` to the forwarder of `cache`. (Guarded by `XpkgPromotedMethodSet`, `levels.go`, which
 compares the value and pointer method sets of twenty such types with Go.)
 
+A struct that reaches another package's type at two depths, `type direct struct{ lib.Box; in }` over
+`type in struct{ lib.Box }`, gets one forwarder for each method, through the shallower embed, whichever is written first.
+(Guarded by `EmbeddedGenericPromotion`, `repeated_embed.go`.)
+
 (Guarded by
 the `EmbeddedGenericPromotion` behavioral test: a pointer, a value and a constrained type argument from another
 package, a same-package generic at a pointer type, generic enclosing structs at a value and at a pointer embed, one and

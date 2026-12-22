@@ -44,6 +44,10 @@ using System.Runtime.CompilerServices;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(Box))]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -52,7 +56,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AA0ioqiWloKClIIADBTApqKCgpQ=")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AA0ioqiWloKClIIADBTApqKCgpQADBaCguo=")]
 // </GoSourcePositionMaps>
 
 namespace go.EmbeddedGenericPromotion;
@@ -70,9 +74,11 @@ public static partial class lib_package
 
     // <TypeAccessibility>
     public partial interface Object {}
+    [GoBoxViews] public partial struct Box {}
     public partial struct Guard {}
     public partial struct Indexer<T> {}
     [GoTypeArgs("T")] public partial struct Kinds<T, TΔObject> {}
+    public partial struct Val {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -105,8 +111,10 @@ public static partial class lib_package
 // in Go's declaration order.
 
 // <MethodHolders>
+[GoMethodHost(typeof(lib_package.Box)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛBox;
 [GoMethodHost(typeof(lib_package.Indexer<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛIndexer;
 [GoMethodHost(typeof(lib_package.Kinds<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛKinds;
+[GoMethodHost(typeof(lib_package.Val)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛVal;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -114,6 +122,9 @@ public static partial class lib_package
 // forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
 // the body's frame as the Go method.
 // <MethodForwarders>
+partial class libᴛBox {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Decode(this ж<Box> Ꮡb) => lib_package.Decode⁔(Ꮡb);
+}
 partial class libᴛIndexer {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Add<T>(this ref Indexer<T> r, T v) => lib_package.Add⁔<T>(ref r, v);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (slice<T> ret, error err) List<T>(this Indexer<T> r, @string prefix) => lib_package.List⁔<T>(r, prefix);
@@ -121,5 +132,8 @@ partial class libᴛIndexer {
 }
 partial class libᴛKinds {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<@string> KindNames<T, TΔObject>(this Kinds<T, TΔObject> k) where TΔObject : struct, ObjectΔshape<T> => lib_package.KindNames⁔<T, TΔObject>(k);
+}
+partial class libᴛVal {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Encode(this Val v) => lib_package.Encode⁔(v);
 }
 // </MethodForwarders>
