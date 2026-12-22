@@ -4562,7 +4562,9 @@ public static partial class builtin
         // Two lifts of one anonymous struct type are one Go type (GoReflect.AnonymousStructs.cs), as the assertion has it.
         bool twoLifts = leftType != rightType;
 
-        if (twoLifts && !(leftType.IsValueType && rightType.IsValueType && GoReflect.AreIdenticalAnonymousStructs(leftType, rightType)))
+        // An int or a string against anything else is the common mismatch, and never such a pair: it skips the lookup.
+        if (twoLifts && (left is nint or @string || right is nint or @string || !leftType.IsValueType || !rightType.IsValueType ||
+            !GoReflect.AreIdenticalAnonymousStructs(leftType, rightType)))
             return false;
 
         // Go's `==` on two interface values PANICS when their shared dynamic type has no equal
