@@ -37,6 +37,10 @@ func writeBlankImportModule(t *testing.T, root string) string {
 		"inside/in_test.go":  "package inside\n\nimport (\n\t\"testing\"\n\n\t\"example.test/blank/app\"\n\t_ \"example.test/blank/tail\"\n)\n\nvar name = app.Need(\"tail\")\n\nfunc TestIn(t *testing.T) {\n\tif name != \"tail\" || Two() != 2 {\n\t\tt.Fatal(name)\n\t}\n}\n",
 		"noimport/noimp.go":  "package noimport\n\nfunc Three() int { return 3 }\n",
 		"noimport/n_test.go": "package noimport\n\nimport \"testing\"\n\nfunc TestThree(t *testing.T) {\n\tif Three() != 3 {\n\t\tt.Fatal()\n\t}\n}\n",
+		"waits/waits.go":     "package waits\n\nvar table = map[string]int{\"a\": 1, \"b\": 2}\n\nvar total int\n\nfunc init() {\n\tdone := make(chan int)\n\n\tgo func() { done <- sum() }()\n\n\ttotal = <-done\n}\n\nfunc sum() int {\n\tn := 0\n\n\tfor _, v := range table {\n\t\tn += v\n\t}\n\n\treturn n\n}\n\nfunc Total() int { return total }\n",
+		"waits/w_test.go":    "package waits\n\nimport \"testing\"\n\nfunc TestTotal(t *testing.T) {\n\tif total != 3 {\n\t\tt.Fatal(total)\n\t}\n}\n",
+		"asks/asks.go":       "package asks\n\nfunc Four() int { return 4 }\n",
+		"asks/a_test.go":     "package asks\n\nimport (\n\t\"testing\"\n\n\t\"example.test/blank/waits\"\n)\n\nvar seen = waits.Total()\n\nfunc TestAsks(t *testing.T) {\n\tif seen != 3 || Four() != 4 {\n\t\tt.Fatal(seen)\n\t}\n}\n",
 	} {
 		writeModuleFile(t, filepath.Join(moduleDir, filepath.FromSlash(name)), source)
 	}
@@ -60,24 +64,31 @@ func TestTestHostInitializesTheTestFilesImportsFirst(t *testing.T) {
 	}
 
 	appDir := filepath.Join(outRoot, "src", "example.test", "blank", "app")
-	host := readGenerated(t, filepath.Join(appDir, testHostFileName))
-	at := strings.Index(host, "[GoInit] internal static void init"+TempVarMarker+TempVarMarker+"imports()")
 
-	if at < 0 {
-		t.Fatalf("the test host does not initialize the test files' imports:\n%s", host)
-	}
+	for name, targets := range map[string][]string{
+		// Go: tail, then zdeep (which side needs), then side. side's own initialization runs zdeep's.
+		"app": {"testing_package", "tail_package", "side_package"},
+		// The package under test, which its internal test files do not import, comes last.
+		"inside": {"testing_package", "app_package", "tail_package", "inside_package"},
+		"waits":  {"testing_package", "waits_package"},
+	} {
+		host := readGenerated(t, filepath.Join(filepath.Dir(appDir), name, testHostFileName))
+		last := strings.Index(host, "[GoInit] internal static void init"+TempVarMarker+TempVarMarker+"imports() => global::go.builtin.initPackages(static () => [")
 
-	last := at
-
-	// Go: tail, then zdeep (which side needs), then side. side's own initialization runs zdeep's.
-	for _, target := range []string{"testing_package", "tail_package", "side_package"} {
-		next := strings.Index(host, target+"));")
-
-		if next <= last {
-			t.Errorf("%s is missing or out of Go's order:\n%s", target, host)
+		if last < 0 {
+			t.Errorf("the test host of %s does not initialize the packages before the test files:\n%s", name, host)
+			continue
 		}
 
-		last = next
+		for _, target := range targets {
+			next := strings.Index(host, target+")")
+
+			if next <= last {
+				t.Errorf("%s: %s is missing or out of Go's order:\n%s", name, target, host)
+			}
+
+			last = next
+		}
 	}
 
 	project := readGenerated(t, filepath.Join(appDir, "example.test.blank.app.tests.csproj"))
@@ -93,7 +104,9 @@ func TestTestHostInitializesTheTestFilesImportsFirst(t *testing.T) {
 }
 
 // TestTestHostInitializesTheTestFilesImportsFirstRuns is the same module built and run against go test. Without the
-// host's initializer both app and inside end before their first test, on the panic in Need.
+// host's initializer both app and inside end before their first test, on the panic in Need. The init function of waits
+// waits for a goroutine that calls waits: it returns in the tests of waits and in those of asks, which imports it, only
+// because the host runs it outside the package's own module initializer.
 func TestTestHostInitializesTheTestFilesImportsFirstRuns(t *testing.T) {
 	if os.Getenv(testsE2EEnv) != "1" {
 		t.Skipf("opt-in (%s=1): builds and runs the converted tests against the converted standard library", testsE2EEnv)
@@ -110,7 +123,7 @@ func TestTestHostInitializesTheTestFilesImportsFirstRuns(t *testing.T) {
 		t.Errorf("go2cs -tests -recurse -test-action all failed: %v\n%s", err, output)
 	}
 
-	for _, name := range []string{"app", "inside", "noimport"} {
+	for _, name := range []string{"app", "asks", "inside", "noimport", "waits"} {
 		if want := "-tests example.test/blank/" + name + ": validated"; !strings.Contains(output, want) {
 			t.Errorf("missing %q\n%s", want, output)
 		}

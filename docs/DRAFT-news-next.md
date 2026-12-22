@@ -1050,3 +1050,10 @@
   `type Over Fields` in `lib`, Go gives `struct{ lib.Over; C }` no `Decode` method when `C` has one: the field is as
   deep. A type assertion on it was true and called C's. Two shapes that go2cs refused by name for the same reason convert.
   <!-- go2cs-gen StructTypeTemplate, DefinedOver; row PromotedForeignDepth (definedtie.go). R's random programs. -->
+- SEAT claude/p5-test-host-init-threads — **Fixed: a module's converted tests no longer hang when a package's `init`
+  function starts a goroutine of the package and waits for it.** The package initialized under a .NET lock that the
+  goroutine needed, so the test run ended at its deadline with no results, as in nine packages of Prometheus's
+  client library. A converted program was not affected.
+  <!-- src/core/golib/builtin.PackageInit.cs initPackages; src/go2cs/testConversion.go writeTestHost,
+       withProductionInit; converter test TestTestHostInitializesTheTestFilesImportsFirstRuns (packages waits and
+       asks). github.com/prometheus/client_golang's own tests, 2026-12-22. -->

@@ -2046,8 +2046,8 @@ initializer. Or pass the goroutine the values it needs as arguments.
 host, or the test host of a package `main`), and in the host that runs a package's converted tests (`-tests`), an imported
 package still initializes before its importer, but two packages that do not import each other initialize in the
 order .NET loads them, where Go sorts them by import path. An `init` function, or a package variable's
-initializer, that starts a goroutine which calls the package and waits for it hangs there. *Cause.* With no Go
-`main`, each package runs its initialization from its
+initializer, that starts a goroutine which calls the package and waits for it hangs there; in a converted test host,
+only one that a test file declares does. *Cause.* With no Go `main`, each package runs its initialization from its
 own module initializer, and a module initializer holds a lock that the goroutine waits on. *Workaround.* Do not
 depend on the order of two packages that do not import each other; import the one that must come first. Start such
 a goroutine on first use rather than from `init`.
