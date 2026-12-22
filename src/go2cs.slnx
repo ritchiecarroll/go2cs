@@ -695,6 +695,7 @@
     <Project Path="tests/Behavioral/InlineConstraintLift/InlineConstraintLift.csproj" />
     <Project Path="tests/Behavioral/NewExpr/NewExpr.csproj" />
     <Project Path="tests/Behavioral/RawStringLineEndings/RawStringLineEndings.csproj" />
+    <Project Path="tests/Behavioral/RecoverWithoutRuntime/RecoverWithoutRuntime.csproj" />
     <Project Path="tests/Behavioral/ReflectCopyArrayElements/ReflectCopyArrayElements.csproj" />
     <Project Path="tests/Behavioral/ReflectDefinedArraySlices/ReflectDefinedArraySlices.csproj" />
     <Project Path="tests/Behavioral/RootPackageName/RootPackageName.csproj" />

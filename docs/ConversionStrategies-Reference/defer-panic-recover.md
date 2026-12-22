@@ -1089,16 +1089,22 @@ is **inverted**: golib exposes `RuntimeErrorPanic.IntegerDivideByZeroValue` and 
 registers its own canonical value through a `[ModuleInitializer]` in the hand-owned
 `runtime/panicvalues_impl.cs` bridge. An implicit (trapped) divide-by-zero then carries the *same*
 value an explicit `panicdivide()` would — which is precisely Go's own invariant — and
-`err.(runtime.Error)` resolves through the generated `errorString`→`Error` adapter. A converted
-program that never links `runtime` keeps the plain-message fallback, which reads and prints
-identically and loses only the assertion.
+`err.(runtime.Error)` resolves through the generated `errorString`→`Error` adapter.
+
+A program that imports nothing, or only packages that do not reach `runtime` (`math`, `math/bits`,
+`unicode`, `unicode/utf8`, `cmp`, `unsafe`), never loads that package, and nothing registers a value.
+golib then raises one of its own (`runtime/RuntimeFallbackErrors.cs`): `errorString`, `plainError`,
+`boundsError`, `TypeAssertionError` or `PanicNilError`, each an `error` with Go's text and a
+`RuntimeError` method. So `recover().(error)`, `case error:` and an interface of the program's own with
+`RuntimeError()` answer as in Go. The last two are pointers in Go and values here, so `%T` would print
+them without the star, which a program that imports `fmt` never sees, since `fmt` loads `runtime`.
 
 (The `DivideByZeroPanic` behavioral test prints the recovered value, which reads the same on either
 path; the `runtime.Error`-typed path is guarded by math/bits' own Go test suite, `TestDiv32PanicZero`,
-run through the converted test pipeline.)
-<!-- history: the typed path was untestable in a behavioral test while those built against a src/core without a
-     runtime package; src/core/runtime/panicvalues_impl.cs is in the one tree now, but no behavioral test asserts
-     err.(runtime.Error). -->
+run through the converted test pipeline. The values of a program that never loads `runtime` are guarded by
+`RecoverWithoutRuntime`, which imports nothing.)
+<!-- history: 2026-12-22 (C3, claude/c3-conformance-4). Before, such a program recovered the text as a string, so
+     `err, ok := recover().(error)` answered false. Found by Go's test/interface/embed3.go. -->
 
 ## `make([]T, len[, cap])` out-of-range panics are RECOVERABLE, with Go's messages
 

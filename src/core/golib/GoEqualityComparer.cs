@@ -154,8 +154,8 @@ internal static partial class GoEqualityComparer
         // every map operation panics rather than answering (runtime.TestEmptyMapWithInterfaceKey).
         // The BCL would hash the slice/map struct's fields, or the delegate, and carry on. The type
         // alone decides here; a struct or array root checks its own interface parts as it hashes.
-        if (root is not (null or IConvertible or @string) && s_unhashableTypes.GetOrAdd(root.GetType(), static t => unhashableWithin(t, 0)) is { } unhashable)
-            throw go.golib.RuntimeErrorPanic.ErrorString($"hash of unhashable type {GoReflect.GoTypeName(unhashable)}");
+        if (root is not (null or IConvertible or @string) && s_unhashableTypes.GetOrAdd(root.GetType(), static t => isUnhashable(t, 0)))
+            throw go.golib.RuntimeErrorPanic.ErrorString($"hash of unhashable type {GoReflect.GoTypeName(root.GetType())}");
 
         return root?.GetHashCode() ?? 0;
     }
@@ -218,32 +218,37 @@ internal static partial class GoEqualityComparer
     private static readonly Complex128KeyComparer s_complex128Keys = new();
     private static readonly Complex64KeyComparer s_complex64Keys = new();
 
+    // A NaN key equals no key, itself included, so every store of one adds an entry. Go gives each a random hash
+    // (runtime.f64hash). With one hash for all of them they would share a bucket, and storing n of them would take
+    // time in n squared.
+    private static int NaNHash() => Random.Shared.Next();
+
     private sealed class Float64KeyComparer : IEqualityComparer<double>
     {
         public bool Equals(double x, double y) => x == y;
 
-        public int GetHashCode(double value) => value.GetHashCode();
+        public int GetHashCode(double value) => double.IsNaN(value) ? NaNHash() : value.GetHashCode();
     }
 
     private sealed class Float32KeyComparer : IEqualityComparer<float>
     {
         public bool Equals(float x, float y) => x == y;
 
-        public int GetHashCode(float value) => value.GetHashCode();
+        public int GetHashCode(float value) => float.IsNaN(value) ? NaNHash() : value.GetHashCode();
     }
 
     private sealed class Complex128KeyComparer : IEqualityComparer<System.Numerics.Complex>
     {
         public bool Equals(System.Numerics.Complex x, System.Numerics.Complex y) => x == y;
 
-        public int GetHashCode(System.Numerics.Complex value) => value.GetHashCode();
+        public int GetHashCode(System.Numerics.Complex value) => value == value ? value.GetHashCode() : NaNHash();
     }
 
     private sealed class Complex64KeyComparer : IEqualityComparer<complex64>
     {
         public bool Equals(complex64 x, complex64 y) => x == y;
 
-        public int GetHashCode(complex64 value) => value.GetHashCode();
+        public int GetHashCode(complex64 value) => value == value ? value.GetHashCode() : NaNHash();
     }
 
     /// <summary>
@@ -270,7 +275,7 @@ internal static partial class GoEqualityComparer
         return value;
     }
 
-    private static readonly ConcurrentDictionary<Type, Type?> s_unhashableTypes = new();
+    private static readonly ConcurrentDictionary<Type, bool> s_unhashableTypes = new();
     private static readonly ConcurrentDictionary<Type, bool> s_signedZeroTypes = new();
 
     /// <summary>
@@ -331,9 +336,10 @@ internal static partial class GoEqualityComparer
 
     private static Type? UnhashableTypeOf(object? root) => unhashableValueOf(root, 0);
 
-    // The unhashable type in a key's VALUE: first its type (unhashableWithin, cached), then, where the type has an
+    // The unhashable type in a key's VALUE: first its type (isUnhashable, cached), then, where the type has an
     // interface part, the dynamic value held there, as Go's hash follows it: `[1]any{f}` with f a func reports
-    // `func()`, and a struct whose `any` field holds a slice reports `[]int`.
+    // `func()`, and a struct whose `any` field holds a slice reports `[]int`. The type reported is the whole dynamic
+    // type, as in Go: a struct `T` with a slice field is `main.T`, not `[]int`.
     private static Type? unhashableValueOf(object? root, int depth)
     {
         // The dominant dynamic types are hashable and answer without the per-type cache.
@@ -342,8 +348,8 @@ internal static partial class GoEqualityComparer
 
         Type type = root.GetType();
 
-        if (s_unhashableTypes.GetOrAdd(type, static t => unhashableWithin(t, 0)) is { } unhashable)
-            return unhashable;
+        if (s_unhashableTypes.GetOrAdd(type, static t => isUnhashable(t, 0)))
+            return type;
 
         if (depth > 64 || !HasInterfaceParts(type))
             return null;
@@ -371,33 +377,32 @@ internal static partial class GoEqualityComparer
         }
     }
 
-    // The type Go's mapKeyError names: the slice, map or func itself, found by recursing through
-    // struct fields and array elements -- so `struct{ s []int }` reports `[]int`, as Go does. An
-    // interface-typed FIELD is not followed here (its dynamic value is not in the type):
+    // Whether a type has no hash in Go (its abi.Type.Equal is nil): a slice, map or func, and a struct or array with a
+    // part that is one. An interface-typed FIELD is not followed here (its dynamic value is not in the type):
     // unhashableValueOf follows it by value.
-    private static Type? unhashableWithin(Type type, int depth)
+    private static bool isUnhashable(Type type, int depth)
     {
         if (depth > 64)
-            return null;
+            return false;
 
         switch (GoReflect.KindOf(type))
         {
             case GoReflect.Slice:
             case GoReflect.Map:
             case GoReflect.Func:
-                return type;
+                return true;
             case GoReflect.Array:
-                return GoReflect.ElementType(type) is { } element ? unhashableWithin(element, depth + 1) : null;
+                return GoReflect.ElementType(type) is { } element && isUnhashable(element, depth + 1);
             case GoReflect.Struct:
                 foreach (GoReflect.GoFieldInfo field in GoReflect.GoFields(type))
                 {
-                    if (unhashableWithin(field.Type, depth + 1) is { } unhashable)
-                        return unhashable;
+                    if (isUnhashable(field.Type, depth + 1))
+                        return true;
                 }
 
-                return null;
+                return false;
             default:
-                return null;
+                return false;
         }
     }
 

@@ -4227,24 +4227,6 @@ program cannot read a blank field, and `==` leaves it out.
      declares such a variable as `default`, which runs no field initializer; the generator's constructors build the
      field. Behavioral row GenericStructEquality (blank.go) holds the constructed forms. -->
 
-## In a program that imports no package, a recovered run-time error is not an `error` {#recovered-run-time-error-without-an-import}
-
-`err, ok := recover().(error)` answers `ok == false` for a run-time panic (an index out of range, a failed type assertion,
-an unhashable map key) when the program has no `import` at all, and `recover().(error)` without `ok` panics again. Add
-`import _ "runtime"`, or import any package that uses it, such as `fmt`.
-<!-- 2026-12-22 (C3, claude/c3-conformance-3; COORD: one line here, the fix is for a later release): Go's
-     test/interface/embed3.go. Six run-time panics measured with no import, with `import _ "runtime"` and with
-     `import _ "errors"`: the first answers false for all six, the other two true as in Go. -->
-
-## An unhashable map key is reported by its inner type {#unhashable-map-key-names-the-inner-type}
-
-With `type T struct{ c []int }` and a `T` as the key of a `map[any]int`, Go panics with
-`hash of unhashable type main.T`; the converted program says `hash of unhashable type []int`, the part of the key that has
-no hash. The panic comes at the same point and is an `error` as in Go. Compare such a message by its
-`unhashable type` part.
-<!-- 2026-12-22 (C3, claude/c3-conformance-3; COORD: one line here, the fix is for a later release): Go's
-     test/recover2.go. -->
-
 ## Issues in older versions {#issues-in-older-versions}
 
 These issues are fixed and affect only the releases each entry names.

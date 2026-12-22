@@ -495,9 +495,15 @@ public static partial class TypeExtensions
         if (string.IsNullOrEmpty(name))
             return;
 
-        // Ignore extension methods from the .NET framework, and golib's own: they are C# helpers, not Go methods
+        // Ignore extension methods from the .NET framework, and golib's own: they are C# helpers, not Go methods. The one
+        // exception holds the methods of golib's stand-ins for runtime's panic values (RuntimeFallbackErrors.cs).
         if (assembly == typeof(TypeExtensions).Assembly)
+        {
+            if (ExtensionHost.Read(fallback.runtime_package.Host) is { } fallbackErrors)
+                hosts.Add(fallbackErrors);
+
             return;
+        }
 
         if (name.StartsWith("System.") || name.StartsWith("netstandard") || name.StartsWith("Microsoft.") || name.StartsWith("WindowsBase") || name.StartsWith("go.golib."))
             return;

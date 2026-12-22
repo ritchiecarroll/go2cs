@@ -744,3 +744,15 @@
   interface's now. Calls written in the program were always right.
   <!-- go2cs-gen StructTypeTemplate, m_interfaceMethods; GenTests EmbeddedInterfaceTieTests, behavioral row
        PromotedForeignDepth (ifacetie.go). R's random programs, COORD 20261222T141050Z. -->
+- SEAT claude/c3-conformance-4 — **Fixed: a recovered run-time error was a string in a program that imports little.**
+  When a program imports nothing, or only packages such as `math`, `math/bits`, `unicode` or `unicode/utf8`,
+  `err, ok := recover().(error)` answered false for an index out of range, a nil dereference or any other run-time
+  error, and `case string:` was taken where Go takes `case error:`. `recover()` after `panic(nil)` gave nil. Such a
+  program now recovers an `error` with a `RuntimeError` method, as every Go program does. Programs that import `fmt`,
+  `errors` or `os` were always right.
+  **Fixed: storing many NaN keys in a map took time in n squared**, and **an unhashable map key is reported by its own
+  type** (`hash of unhashable type main.T`), not by the part of it that has no hash.
+  <!-- src/core/golib/runtime/RuntimeFallbackErrors.cs, RuntimeErrorPanic.cs, GoEqualityComparer.cs; behavioral row
+       RecoverWithoutRuntime; GolibTests RuntimeErrorPanicValueTests, RuntimeErrorClassesTests, NilPanicHookTests,
+       NestedUnhashableKeyTests. Go's test/recover2.go and maplinear.go match; interface/embed3.go also needs the
+       promotion of an unexported method through an embed. -->

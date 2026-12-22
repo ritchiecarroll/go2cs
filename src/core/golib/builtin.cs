@@ -311,9 +311,8 @@ public static partial class builtin
         // which keeps the nil and counts a non-default event. That rule is runtime.gopanic's, and golib
         // sits below the runtime and cannot name PanicNilError, so the runtime registers it here
         // (panicvalues_impl.cs -- the same inversion as RuntimeErrorPanic.IntegerDivideByZeroValue).
-        // With no runtime loaded the nil stays nil, the pre-1.21 behavior.
-        if (state is null && NilPanicValue is { } nilPanicValue)
-            state = nilPanicValue();
+        // With no runtime loaded golib's own PanicNilError stands in.
+        state ??= NilPanicValue is { } nilPanicValue ? nilPanicValue() : new golib.fallback.runtime_package.PanicNilError();
 
         // An explicit panic: runtime.Callers splices gopanic straight over its site (PanicFaultKind).
         return new PanicException(state is string s ? (@string)s : state) { FaultKind = PanicFaultKind.Explicit, StringSource = state as string };
@@ -321,7 +320,8 @@ public static partial class builtin
 
     /// <summary>
     /// The value <c>panic(nil)</c> carries -- registered by the runtime package, which owns Go's rule
-    /// (a <c>*PanicNilError</c>, or nil under GODEBUG=panicnil=1). Null until the runtime is loaded.
+    /// (a <c>*PanicNilError</c>, or nil under GODEBUG=panicnil=1). Null in a program that never loads the runtime, where golib's
+    /// own value stands in.
     /// </summary>
     public static Func<object?>? NilPanicValue { get; set; }
 

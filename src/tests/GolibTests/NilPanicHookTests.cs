@@ -36,14 +36,15 @@ public class NilPanicHookTests
     }
 
     [TestMethod]
-    public void WithNoRuntimeRegisteredANilPanicStaysNil()
+    public void WithNoRuntimeRegisteredANilPanicIsStillAnError()
     {
         Func<object?>? saved = builtin.NilPanicValue;
 
         try
         {
             builtin.NilPanicValue = null;
-            Assert.IsNull(builtin.panic(null!).State, "a program that never loads the runtime keeps the pre-1.21 nil");
+            Assert.IsInstanceOfType(builtin.panic(null!).State, typeof(error));
+            Assert.AreEqual("panic called with nil argument", ((error)builtin.panic(null!).State!).Error().ToString());
         }
         finally
         {

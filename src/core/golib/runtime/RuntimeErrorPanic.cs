@@ -25,6 +25,7 @@
 
 using System;
 using System.Diagnostics.CodeAnalysis;
+using go.golib.fallback;
 
 namespace go.golib;
 
@@ -52,7 +53,7 @@ namespace go.golib;
     /// </summary>
     public static PanicException Panicwrap(string message)
     {
-        return new PanicException(PlainErrorValue?.Invoke(message) ?? (@string)message) { FaultKind = PanicFaultKind.Panicwrap, RaisedByWrapper = true };
+        return new PanicException(PlainErrorValue?.Invoke(message) ?? new runtime_package.plainError(message)) { FaultKind = PanicFaultKind.Panicwrap, RaisedByWrapper = true };
     }
 
     public static PanicException NilPointerDereference()
@@ -299,13 +300,13 @@ namespace go.golib;
     /// <remarks>
     /// The value comes from <see cref="BoundsErrorValue"/>, so its <c>Error()</c> is Go's own
     /// formatting: <c>index out of range [2] with length 2</c>, and for a NEGATIVE index
-    /// <c>index out of range [-1]</c> with no length. Unregistered, the fallback string carries the
-    /// same text; see <see cref="BoundsErrorValue"/> for that bound.
+    /// <c>index out of range [-1]</c> with no length. Unregistered, golib's own value carries the
+    /// same text; see <see cref="BoundsErrorValue"/>.
     /// </remarks>
     public static PanicException IndexOutOfRange(int64 index, int64 length)
     {
         return new PanicException(BoundsErrorValue?.Invoke(index, length, true, BoundsIndex) ??
-                                  string.Format(index < 0 ? IndexNegativeMessage : IndexOutOfRangeMessage, index, length)) { RuntimeThrowText = "index out of range" };
+                                  new runtime_package.boundsError(string.Format(index < 0 ? IndexNegativeMessage : IndexOutOfRangeMessage, index, length))) { RuntimeThrowText = "index out of range" };
     }
 
     /// <summary>
@@ -317,7 +318,7 @@ namespace go.golib;
     public static PanicException IndexOutOfRange(uint64 index, int64 length)
     {
         return new PanicException(BoundsErrorValue?.Invoke(unchecked((int64)index), length, false, BoundsIndex) ??
-                                  string.Format(IndexOutOfRangeMessage, index, length)) { RuntimeThrowText = "index out of range" };
+                                  new runtime_package.boundsError(string.Format(IndexOutOfRangeMessage, index, length))) { RuntimeThrowText = "index out of range" };
     }
 
     /// <summary>
@@ -332,16 +333,14 @@ namespace go.golib;
     /// <c>s[2]</c>.
     /// </para>
     /// <para>
-    /// THE DESIGN LIMIT, shared by every hook here (this one, <see cref="PlainErrorValue"/> and
+    /// UNREGISTERED, shared by every hook here (this one, <see cref="PlainErrorValue"/> and
     /// <see cref="IntegerDivideByZeroValue"/>): a hook is registered by runtime's module initializer,
-    /// so a program whose import closure never reaches runtime has nothing registered, and these
-    /// panics recover as a STRING rather than a value satisfying <c>runtime.Error</c>. The TEXT is
-    /// Go's either way; only the type differs. Measured (COORD review, 2026-09-28): a program with no
-    /// imports has no runtime.dll in its output and recovers strings, while one importing
-    /// <c>errors</c> matches Go exactly, because every package's import hooks force its imports'
-    /// initializers and errors reaches runtime through internal/reflectlite (so do strings, io,
-    /// strconv, sort, fmt, os and sync). Only closures made entirely of leaf packages (math,
-    /// math/bits, unicode, unicode/utf8, cmp, unsafe) stay unregistered.
+    /// so a program whose import closure never reaches runtime has nothing registered. Such a program
+    /// imports nothing, or only leaf packages (math, math/bits, unicode, unicode/utf8, cmp, unsafe):
+    /// strings, io, strconv, sort, fmt, os, sync and errors all reach runtime. There the panics carry
+    /// golib's own values (<c>RuntimeFallbackErrors.cs</c>), which have Go's text and type names and
+    /// satisfy <c>error</c> and <c>runtime.Error</c>'s method set, as Go's do. Until 2026-12-22 they
+    /// carried strings, and <c>recover().(error)</c> answered false.
     /// </para>
     /// </remarks>
     public static Func<long, long, bool, byte, object>? BoundsErrorValue { get; set; }
@@ -364,7 +363,7 @@ namespace go.golib;
     /// </summary>
     public static PanicException PlainError(string message)
     {
-        return new PanicException(PlainErrorValue?.Invoke(message) ?? message);
+        return new PanicException(PlainErrorValue?.Invoke(message) ?? new runtime_package.plainError(message));
     }
 
     private const string MakeChanSizeOutOfRangeMessage = "makechan: size out of range";
@@ -405,11 +404,11 @@ namespace go.golib;
     private const byte BoundsSlice3C = 7;
 
     // A slice-bounds panic whose value is runtime.boundsError{x, y, signed: true, code}, formatted by Go's own
-    // Error(). Unregistered (see BoundsErrorValue), the fallback string is the same text: Go's boundsErrorFmts, or
+    // Error(). Unregistered (see BoundsErrorValue), golib's own value has the same text: Go's boundsErrorFmts, or
     // boundsNegErrorFmts when x is negative (a negative bound prints without its partner).
     private static PanicException SliceBoundsError(int64 x, int64 y, byte code)
     {
-        return new PanicException(BoundsErrorValue?.Invoke(x, y, true, code) ?? SliceBoundsOutOfRangeMessage + code switch
+        return new PanicException(BoundsErrorValue?.Invoke(x, y, true, code) ?? new runtime_package.boundsError(SliceBoundsOutOfRangeMessage + code switch
         {
             BoundsSliceAlen => x < 0 ? $"[:{x}]" : $"[:{x}] with length {y}",
             BoundsSliceAcap => x < 0 ? $"[:{x}]" : $"[:{x}] with capacity {y}",
@@ -418,7 +417,7 @@ namespace go.golib;
             BoundsSlice3Acap => x < 0 ? $"[::{x}]" : $"[::{x}] with capacity {y}",
             BoundsSlice3B => x < 0 ? $"[:{x}:]" : $"[:{x}:{y}]",
             _ => x < 0 ? $"[{x}::]" : $"[{x}:{y}:]"
-        }) { RuntimeThrowText = "slice bounds out of range" };
+        })) { RuntimeThrowText = "slice bounds out of range" };
     }
 
     // Go's check ORDER (cmd/compile's ssagen slice): the highest bound against the length or capacity first, then
@@ -443,8 +442,8 @@ namespace go.golib;
     /// </summary>
     /// <remarks>
     /// Every slice-bounds builder raises <c>runtime.boundsError</c> through <see cref="BoundsErrorValue"/>, so the
-    /// panic recovers as a <c>runtime.Error</c> whose <c>Error()</c> is Go's formatting. Unregistered, the fallback
-    /// string carries the same text.
+    /// panic recovers as a <c>runtime.Error</c> whose <c>Error()</c> is Go's formatting. Unregistered, golib's own
+    /// value carries the same text.
     /// </remarks>
     public static PanicException SliceBoundsOutOfRange(int64 low, int64 high, int64 capacity)
     {
@@ -487,13 +486,13 @@ namespace go.golib;
     /// </summary>
     public static PanicException ArrayConversionLength(int64 sourceLength, int64 length)
     {
-        return new PanicException(BoundsErrorValue?.Invoke(length, sourceLength, true, BoundsConvert) ?? string.Format(ArrayConversionLengthMessage, sourceLength, length))
+        return new PanicException(BoundsErrorValue?.Invoke(length, sourceLength, true, BoundsConvert) ?? new runtime_package.boundsError(string.Format(ArrayConversionLengthMessage, sourceLength, length)))
         {
             RuntimeThrowText = "slice length too short to convert to array or pointer to array"
         };
     }
 
-    private const string IntegerDivideByZeroMessage = $"{RuntimeErrorMessage}integer divide by zero";
+    private const string IntegerDivideByZeroText = "integer divide by zero";
 
     /// <summary>
     /// Supplies the Go runtime's OWN divide-by-zero panic value (<c>runtime.divideError</c>, whose
@@ -506,8 +505,8 @@ namespace go.golib;
     /// division in <c>Div32</c>, unlike Div/Div64 which panic explicitly. golib sits UNDER the converted
     /// <c>runtime</c> package and so cannot name that value; the runtime package registers it here
     /// (see its <c>panicvalues_impl.cs</c> bridge), leaving this layer dependency-free. When nothing has
-    /// registered — a converted program that never links <c>runtime</c> — the panic falls back to the
-    /// plain message below, which still reads and prints identically and only loses the type assertion.
+    /// registered — a converted program that never links <c>runtime</c> — golib's own errorString stands in
+    /// (<c>RuntimeFallbackErrors.cs</c>).
     /// </remarks>
     public static Func<object>? IntegerDivideByZeroValue { get; set; }
 
@@ -525,10 +524,10 @@ namespace go.golib;
     public static PanicException IntegerDivideByZero()
     {
         // Go reaches gopanic through panicdivide, the compiler's zero check (runtime's captureCallers splices it).
-        return new PanicException(IntegerDivideByZeroValue?.Invoke() ?? IntegerDivideByZeroMessage) { FaultKind = PanicFaultKind.Divide };
+        return new PanicException(IntegerDivideByZeroValue?.Invoke() ?? new runtime_package.errorString(IntegerDivideByZeroText)) { FaultKind = PanicFaultKind.Divide };
     }
 
-    private const string NegativeShiftAmountMessage = $"{RuntimeErrorMessage}negative shift amount";
+    private const string NegativeShiftAmountText = "negative shift amount";
 
     /// <summary>
     /// The <c>runtime.shiftError</c> value (<c>runtime.Error</c>), as the converted runtime registers
@@ -542,7 +541,7 @@ namespace go.golib;
     /// </summary>
     public static PanicException NegativeShiftAmount()
     {
-        return new PanicException(ShiftErrorValue?.Invoke() ?? NegativeShiftAmountMessage) { RuntimeThrowText = "negative shift amount" };
+        return new PanicException(ShiftErrorValue?.Invoke() ?? new runtime_package.errorString(NegativeShiftAmountText)) { RuntimeThrowText = NegativeShiftAmountText };
     }
 
     private const string ComparingUncomparableTypeText = "comparing uncomparable type {0}";
@@ -731,7 +730,7 @@ namespace go.golib;
     /// <c>Error()</c> is <c>"hash of unhashable type: " + T</c> -- no <c>runtime error: </c> prefix and a
     /// colon -- and it satisfies <c>runtime.Error</c> through its <c>RuntimeError()</c> method. Go 1.24
     /// raised the prefixed <c>errorString</c> there instead; the hash path itself (a populated map, any
-    /// assignment) still does. Unregistered, the bare text stands.
+    /// assignment) still does. Unregistered, golib's plainError stands in with the same text.
     /// </remarks>
     public static Func<Type, object>? UnhashableKeyErrorValue { get; set; }
 
@@ -742,7 +741,7 @@ namespace go.golib;
     /// <param name="unhashable">The slice, map or func type Go names, found inside the key's dynamic type.</param>
     public static PanicException UnhashableKey(Type unhashable)
     {
-        return new PanicException(UnhashableKeyErrorValue?.Invoke(unhashable) ?? $"hash of unhashable type: {GoReflect.GoTypeName(unhashable)}");
+        return new PanicException(UnhashableKeyErrorValue?.Invoke(unhashable) ?? new runtime_package.plainError($"hash of unhashable type: {GoReflect.GoTypeName(unhashable)}"));
     }
 
     /// <summary>
@@ -753,8 +752,8 @@ namespace go.golib;
     /// <remarks>
     /// Registered by the runtime package, as <see cref="PlainErrorValue"/> is. The message is the text
     /// WITHOUT the prefix: <c>errorString.Error()</c> prepends <c>runtime error: </c>, and the value
-    /// satisfies <c>runtime.Error</c> through <c>RuntimeError()</c>. Unregistered, the prefixed text
-    /// stands as a plain string.
+    /// satisfies <c>runtime.Error</c> through <c>RuntimeError()</c>. Unregistered, golib's own
+    /// errorString stands in.
     /// </remarks>
     public static Func<string, object>? ErrorStringValue { get; set; }
 
@@ -770,10 +769,10 @@ namespace go.golib;
     // runtime's abi.BoundsConvert: a slice shorter than the array it converts to (x is the array length, y the slice's).
     private const byte BoundsConvert = 8;
 
-    // The state of a runtime.errorString panic: the registered value, or the prefixed text when runtime never loaded.
+    // The state of a runtime.errorString panic: the registered value, or golib's own when runtime never loaded.
     private static object ErrorStringState(string message)
     {
-        return ErrorStringValue?.Invoke(message) ?? RuntimeErrorMessage + message;
+        return ErrorStringValue?.Invoke(message) ?? new runtime_package.errorString(message);
     }
 
     /// <summary>
@@ -784,7 +783,7 @@ namespace go.golib;
     /// Registered by the runtime package, as <see cref="PlainErrorValue"/> is. The arguments are runtime's own
     /// fields: the static interface type the assertion started from (<c>null</c> when asserting to an
     /// interface, as getitab's is), the dynamic type (<c>null</c> for a nil interface), the asserted type and the
-    /// first method the asserted interface needs that the dynamic type lacks (empty for a concrete mismatch). Unregistered, the same sentence stands as a plain string.
+    /// first method the asserted interface needs that the dynamic type lacks (empty for a concrete mismatch). Unregistered, golib's own value has the same sentence.
     /// </remarks>
     public static Func<Type?, Type?, Type, string, object>? TypeAssertionErrorValue { get; set; }
 
@@ -840,7 +839,7 @@ namespace go.golib;
             return new PanicException(
                 SizedTypeAssertionErrorValue?.Invoke(null, target, asserted, missing, null, null, null) ??
                 TypeAssertionErrorValue?.Invoke(null, concrete, asserted, missing) ??
-                (concrete is null ? $"interface conversion: interface is nil, not {assertedName}" :
+                new runtime_package.TypeAssertionError(concrete is null ? $"interface conversion: interface is nil, not {assertedName}" :
                     missing.Length > 0 ? $"interface conversion: {GoReflect.GoTypeName(concrete)} is not {assertedName}: missing method {missing}" :
                     $"interface conversion: interface is {GoReflect.GoTypeName(concrete)}, not {assertedName}"));
         }
@@ -850,7 +849,7 @@ namespace go.golib;
         return new PanicException(
             SizedTypeAssertionErrorValue?.Invoke(source, target, asserted, "", dims, keyDims, sig) ??
             TypeAssertionErrorValue?.Invoke(source, concrete, asserted, "") ??
-            $"interface conversion: {sourceName} is {builtin.GetGoTypeName(target)}, not {assertedName}");
+            new runtime_package.TypeAssertionError($"interface conversion: {sourceName} is {builtin.GetGoTypeName(target)}, not {assertedName}"));
     }
 
     /// <summary>
@@ -880,7 +879,7 @@ namespace go.golib;
         string sourceName = source == typeof(object) ? "interface {}" : GoReflect.GoTypeName(source);
         string concreteName = target is IChannel { Cargo: { } cargo } ? GoReflect.GoTypeName(target.GetType(), cargo.ElemDims, cargo.DirChain, cargo.KeyDims) : builtin.GetGoTypeName(target);
 
-        return new PanicException($"interface conversion: {sourceName} is {concreteName}, not {GoReflect.GoTypeName(asserted, dims, assertedChain, keyDims)}");
+        return new PanicException(new runtime_package.TypeAssertionError($"interface conversion: {sourceName} is {concreteName}, not {GoReflect.GoTypeName(asserted, dims, assertedChain, keyDims)}"));
     }
 
     private const string ReadOnlyStringDataText =

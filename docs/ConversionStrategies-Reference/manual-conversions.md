@@ -3949,8 +3949,9 @@ difference out of `%v` of a map — `map[NaN:1]` against Go's `map[NaN:1 NaN:1]`
 
 `GoEqualityComparer.ForKeys` therefore supplies a per-representation, non-boxing comparer for the four
 float representations, whose entire implementation is `==` — because C#'s float `==` IS the IEEE
-relation Go's map applies. The hash stays the type's own, and a NaN that hashes consistently while
-comparing unequal builds exactly the same-bucket/never-equal chain Go's map builds for it. Scoped to
+relation Go's map applies. The hash is the type's own, except for a NaN, which gets a random one each
+time, as in Go (`runtime.f64hash`). With one hash for every NaN, all of them shared a bucket and n
+stores took time in n squared: Go's `test/maplinear.go`, which stores 30,000 and more, did not finish. Scoped to
 the raw representations: a NAMED float type's wrapper, and a struct or array that CONTAINS a float,
 still compare through their generated equality and inherit the BCL rule. No measured consumer reaches
 those, and covering them would mean routing every struct-keyed map through the reflective relation.
