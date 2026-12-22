@@ -87,6 +87,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [Casting a negative value to a non-keyword type parenthesizes the operand](named-numeric-types.md#casting-a-negative-value-to-a-non-keyword-type-parenthesizes-the-operand)
   - [A cast's operand asks TWO questions: parse ambiguity AND precedence](named-numeric-types.md#a-casts-operand-asks-two-questions-parse-ambiguity-and-precedence)
   - [A stacked sign keeps its space: `- -a` never becomes `--a`](named-numeric-types.md#a-stacked-sign-keeps-its-space----a-never-becomes---a)
+  - [A unary plus over a defined type is the operand alone](named-numeric-types.md#a-unary-plus-over-a-defined-type-is-the-operand-alone)
   - [A named complex type emits only Go's complex operator set](named-numeric-types.md#a-named-complex-type-emits-only-gos-complex-operator-set)
 - **[Floating-Point Formatting](floating-point-formatting.md)**
   - [A folded constant of a NAMED type carries its type in the fold](floating-point-formatting.md#a-folded-constant-of-a-named-type-carries-its-type-in-the-fold)
@@ -198,6 +199,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
 - **[Maps and Channels](maps-and-channels.md)**
   - [A `range` body may MUTATE the map it is ranging over — the enumerator walks a KEY SNAPSHOT](maps-and-channels.md#a-range-body-may-mutate-the-map-it-is-ranging-over--the-enumerator-walks-a-key-snapshot)
   - [`m[string(b)]` — the map-READ key does not copy (`tmpstring`)](maps-and-channels.md#mstringb--the-map-read-key-does-not-copy-tmpstring)
+  - [An update of a map inside a map goes through `MapRef`](maps-and-channels.md#an-update-of-a-map-inside-a-map-goes-through-mapref)
   - [The NIL map key](maps-and-channels.md#the-nil-map-key)
   - [An INTERFACE map key compares by Go equality, never by adapter identity](maps-and-channels.md#an-interface-map-key-compares-by-go-equality-never-by-adapter-identity)
   - [Named map types and constrained map access](maps-and-channels.md#named-map-types-and-constrained-map-access)
@@ -235,6 +237,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [A generic struct implementing an interface BY VALUE partials at its OPEN definition](generic-constraints.md#a-generic-struct-implementing-an-interface-by-value-partials-at-its-open-definition)
   - [A conversion at a generic type's OWN type parameters is recorded by the type's DEFINITION](generic-constraints.md#a-conversion-at-a-generic-types-own-type-parameters-is-recorded-by-the-types-definition)
   - [The `string | []byte` union](generic-constraints.md#the-string--byte-union)
+  - [A conversion to or from a slice type parameter goes through its core slice](generic-constraints.md#a-conversion-to-or-from-a-slice-type-parameter-goes-through-its-core-slice)
   - [Explicit type arguments come from the callee's instantiation](generic-constraints.md#explicit-type-arguments-come-from-the-callees-instantiation)
   - [A CONSTANT argument that fixes a type parameter is retyped to the instantiation](generic-constraints.md#a-constant-argument-that-fixes-a-type-parameter-is-retyped-to-the-instantiation)
   - [A type parameter fixed only by untyped constants gets explicit type arguments](generic-constraints.md#a-type-parameter-fixed-only-by-untyped-constants-gets-explicit-type-arguments)
@@ -318,6 +321,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [A `break` in a case that also `fallthrough`s must skip the fallthrough](expression-switch.md#a-break-in-a-case-that-also-fallthroughs-must-skip-the-fallthrough)
   - [A `continue` in a break-wrapped case targets the LOOP, not the wrapper](expression-switch.md#a-continue-in-a-break-wrapped-case-targets-the-loop-not-the-wrapper)
   - [A func literal called in a case label declares its captures ahead of the switch](expression-switch.md#a-func-literal-called-in-a-case-label-declares-its-captures-ahead-of-the-switch)
+  - [A named constant label is compared at the tag's type](expression-switch.md#a-named-constant-label-is-compared-at-the-tags-type)
 - **[Type Switch Statements](type-switch.md)**
 - **[Struct Types](struct-types.md)**
   - [Lifted anonymous structs embedding an interface](struct-types.md#lifted-anonymous-structs-embedding-an-interface)
@@ -512,6 +516,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [A range-over-int index is `nint` (golib's `range` helper yields Go's `int`)](labels-and-loop-variables.md#a-range-over-int-index-is-nint-golibs-range-helper-yields-gos-int)
   - [Range-over-integer covers EVERY integer type, and the iteration variable keeps the operand's width](labels-and-loop-variables.md#range-over-integer-covers-every-integer-type-and-the-iteration-variable-keeps-the-operands-width)
   - [An index-only range over a slice or array reads no element](labels-and-loop-variables.md#an-index-only-range-over-a-slice-or-array-reads-no-element)
+  - [A range clause that assigns two targets stores the value first when its target reads the key](labels-and-loop-variables.md#a-range-clause-that-assigns-two-targets-stores-the-value-first-when-its-target-reads-the-key)
   - [A blank scalar range variable never emits as `_`](labels-and-loop-variables.md#a-blank-scalar-range-variable-never-emits-as-_)
   - [`for range` over a slice allocates NOTHING — `range(s)` and `GetEnumerator()` return structs](labels-and-loop-variables.md#for-range-over-a-slice-allocates-nothing--ranges-and-getenumerator-return-structs)
   - [`range` over an ARRAY VALUE iterates a COPY — the snapshot is the range EXPRESSION's `ΔRangeSnapshot()`](labels-and-loop-variables.md#range-over-an-array-value-iterates-a-copy--the-snapshot-is-the-range-expressions-δrangesnapshot)
