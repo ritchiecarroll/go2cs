@@ -4793,7 +4793,7 @@ the Go type may declare ([Struct Types](#struct-types)). An array reached only t
 **Converting a slice to an array copies; converting it to an array pointer shares.** Go has both forms,
 and go2cs keeps the difference:
 
-<!-- source: src/tests/Behavioral/SliceToArrayPointerAlias/main.go:28-41 -->
+<!-- source: src/tests/Behavioral/SliceToArrayPointerAlias/main.go:31-44 -->
 ```go
 func writeThrough(dst []byte) {
 	d := (*[4]byte)(dst)
@@ -4810,7 +4810,7 @@ func valueCopy(src []byte) [4]byte {
 	return a
 }
 ```
-<!-- source: src/tests/Behavioral/SliceToArrayPointerAlias/main.cs.target:7-19 -->
+<!-- source: src/tests/Behavioral/SliceToArrayPointerAlias/main.cs.target:8-20 -->
 ```csharp
 internal static void writeThrough(slice<byte> dst) {
     var d = Ꮡ(array<byte>.Alias(dst, 4));
@@ -8724,7 +8724,7 @@ pointer's deref alias, golden DirectBoxReceiverPassedWhole/main.cs.target:18#151
 RuntimeErrorPanic.NilPointerDereference(). No divide check is emitted anywhere in src/go2cs.
 The catch filter maps DivideByZeroException and NullReferenceException:
 src/core/golib/runtime/RuntimeErrorPanic.cs:675#351d17 (TryAsPanic). Bounds checks throw
-RuntimeErrorPanic.IndexOutOfRange directly: src/core/golib/slice.cs:389#ae078f, array.cs:448#ae078f.
+RuntimeErrorPanic.IndexOutOfRange directly: src/core/golib/slice.cs:389#ae078f, array.cs:459#ae078f.
 2026-09-27 accuracy pass: `divide` has no frame, so the mapping happens in outerGuard's catch filter. -->
 **Runtime errors are panics too.** In `divide`, `a / b` with `b` zero raises .NET's `DivideByZeroException`.
 `outerGuard`'s `catch`, the nearest one up the call stack, turns it into Go's panic,
@@ -10889,7 +10889,7 @@ to a pointer is a box that holds a box. Go's `int` is `nint`
 
 A local that a closure, a `go` statement or a `defer` statement shares with the function that declares
 the local can also get this form, so both sides see one variable. [Function Values and Closures](#function-values-and-closures)
-covers captures. <!-- other routes to the box: `&a`, a method that keeps its receiver's address, a pointer-method value: src/go2cs/escapeAnalysisOperations.go:1353, 1360#e568f1. rule: src/go2cs/escapeAnalysisOperations.go:1337-1339 (`escapes = (closureContainsIdent && !isValueType(...)) || takesAddress || usedAsRef`; isValueType is true only for basic types, variableAnalysisOperations.go:3182-3191#4ff829); go/defer arms: escapeAnalysisOperations.go:1192, 1236#49f594; written-after-capture picks box versus snapshot routing: variableAnalysisOperations.go:2259-2266#9a0790. reference-shaped types: escapeAnalysisOperations.go:2510-2518, 2193-2213#a1be01; probeI1 src/tests/Behavioral/ClosureWriteVisibility/main.go:152#ddb363 -> main.cs.target:144#25037b. Examples in src/tests/Behavioral/ClosureWriteVisibility: probeA1 boxed and written through the box, main.cs.target:18-21 (`ref var t = ref heap<Tally>(new Tally(5, "s"), out var Ꮡt);` … `Ꮡt.Value.total += 100;`); probeA3 boxed but read-only after all writes, so the closure takes a snapshot, main.cs.target:37-41 (`var tʗ1 = t;`); probeN1 captured int stays plain, main.go:193-197#2efa30 -> main.cs.target:188-193 (`nint n = 0; [GoFunc("probeN1.func1")] void inc() { n++; }`). Reference: pointers.md:478#ca6b44. heap overloads: src/core/golib/builtin.cs:3094#f029f1 (zero value) and :3173#1853dd (starting value). -->
+covers captures. <!-- other routes to the box: `&a`, a method that keeps its receiver's address, a pointer-method value: src/go2cs/escapeAnalysisOperations.go:1356, 1363#e568f1. rule: src/go2cs/escapeAnalysisOperations.go:1340-1342 (`escapes = (closureContainsIdent && !isValueType(...)) || takesAddress || usedAsRef`; isValueType is true only for basic types, variableAnalysisOperations.go:3182-3191#4ff829); go/defer arms: escapeAnalysisOperations.go:1195, 1239#49f594; written-after-capture picks box versus snapshot routing: variableAnalysisOperations.go:2259-2266#9a0790. reference-shaped types: escapeAnalysisOperations.go:2513-2521, 2196-2216#a1be01; probeI1 src/tests/Behavioral/ClosureWriteVisibility/main.go:152#ddb363 -> main.cs.target:144#25037b. Examples in src/tests/Behavioral/ClosureWriteVisibility: probeA1 boxed and written through the box, main.cs.target:18-21 (`ref var t = ref heap<Tally>(new Tally(5, "s"), out var Ꮡt);` … `Ꮡt.Value.total += 100;`); probeA3 boxed but read-only after all writes, so the closure takes a snapshot, main.cs.target:37-41 (`var tʗ1 = t;`); probeN1 captured int stays plain, main.go:193-197#2efa30 -> main.cs.target:188-193 (`nint n = 0; [GoFunc("probeN1.func1")] void inc() { n++; }`). Reference: pointers.md:478#ca6b44. heap overloads: src/core/golib/builtin.cs:3094#f029f1 (zero value) and :3173#1853dd (starting value). -->
 
 A package-level variable whose address is taken is declared the same way, as a static box `ᏑX` and a `ref`
 property `X => ref ((StaticBox<T>)ᏑX).ValueSlot` that reads and writes through it, so `&X` is `ᏑX`. Every exported

@@ -367,6 +367,11 @@ a panic that `recover` catches.
 
 **Cause.** go2cs keeps a Go array in a C# array of its element type, and the bytes of a `uint64` have none.
 
+An array pointer converted from the slice and only read where it stands works: `*(*[4]byte)(b)` used as a value,
+`(*[4]byte)(b)[i]` where `i` calls no function, and a method with a value receiver. A pointer that is kept,
+`a := (*[8]byte)(b)`, is refused even when the program only reads through it: write `a := b[:8:8]` to share the memory, or
+`a := [8]byte(b)` to copy it.
+
 **Workaround.** Use a slice, which shares the memory: `b[:4:4]` for `(*[4]byte)(b)`, and `p[:]` for `p`. The value form
 `[4]byte(b)` copies the elements, as in Go. A slice whose elements are the array's own size, such as an `[8]byte` read as
 `int8`, converts as in Go.
@@ -374,7 +379,8 @@ a panic that `recover` catches.
      (B now; array<T> over native memory is its own seat). At the base unsafe.Slice copied here, so these read right and
      lost their writes; sharing the memory made (*[4]byte)(b) throw a .NET IndexOutOfRangeException that ended the
      process. A slice over C memory did that before. Pinned by UnsafeSliceArrayPointerTests
-     .KnownIssueAnArrayPointerOverAViewIsRefusedByNamePinned; a cure turns it red and retires this entry. -->
+     .KnownIssueAnArrayPointerOverAViewIsRefusedByNamePinned; a cure turns it red and retires this entry. The reads:
+     claude/c1-array-copy-spelling, the row SliceToArrayPointerAlias ("view" lines). -->
 
 ## `unsafe.Slice` outside a slice or array of its element type is refused for some elements {#unsafe-slice-outside-a-slice-or-array-of-its-element-type-is-refused-for-some-elements}
 
