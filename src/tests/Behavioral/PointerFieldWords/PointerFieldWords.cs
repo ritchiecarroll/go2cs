@@ -154,7 +154,58 @@ internal static void messages() {
     fmt.Println("a defined slice", len(x.nm), x.nm[1] == nil, x.nm[2] == x.nm[0], len(sp.ValueSlot), cap(x.nm) >= 3);
 }
 
+partial interface part {
+    void mark();
+}
+partial struct oneof {
+    internal nint n;
+}
+partial struct other /*num:nint*/;
+
+internal static void mark(this ref oneof _) { }
+internal static void mark(this other _) { }
+
+partial struct holder {
+    internal @string pre;
+    internal part i;
+    internal any e;
+    internal ж<holder> m;
+}
+
+internal static @unsafe.Pointer word(@unsafe.Pointer p) { return @unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(p)); }
+internal static (@unsafe.Pointer i, @unsafe.Pointer e) words(ж<holder> v) {
+    @unsafe.Pointer p = @unsafe.Pointer.FromPinnedBox(v);
+    return (word(@unsafe.Add(p, /* unsafe.Offsetof(v.i) */ (uintptr)16)), word(@unsafe.Add(p, /* unsafe.Offsetof(v.e) */ (uintptr)32)));
+}
+
+internal static void interfaces() {
+    var x = Ꮡ(new oneof(1));
+    var all = slice<ж<holder>>([Ꮡ(new holder()), Ꮡ(new holder(i: new oneofжpart(x), e: x.OrTypedNil())), Ꮡ(new holder(i: new oneofжpart(((ж<oneof>)nil)), e: ((ж<oneof>)nil))), Ꮡ(new holder(i: ((other)0), e: (nint)0)), Ꮡ(new holder(i: ((other)3), e: (@string)"x")), Ꮡ(new holder(i: new oneofжpart(Ꮡ(new oneof(2))), e: slice<nint>(default)))]);
+    foreach (var (_, vΔ1) in range(all)) {
+        var (iΔ1, eΔ1) = words(vΔ1);
+        fmt.Println(iΔ1 == nil, eΔ1 == nil);
+    }
+    var (i1, e1) = words(all[1]);
+    var (i2, e2) = words(all[2]);
+    var (i3, e3) = words(all[3]);
+    var (i5, _) = words(all[5]);
+    fmt.Println("one type, one word", i1 == i2, i1 == i5, e1 == e2, i1 == i3, e1 == e3, i1 == e1);
+    var v = all[1];
+    (v.i, v.e) = (default, default);
+    var (i, e) = words(v);
+    fmt.Println(i == nil, e == nil);
+    ref var l = ref heap<part>(out var Ꮡl);
+
+    l = new oneofжpart(x);
+    ref var k = ref heap<any>(out var Ꮡk);
+    k = (nint)5;
+    ref var z = ref heap<part>(out var Ꮡz);
+    fmt.Println("variables", ~Ꮡ(@unsafe.Pointer.OfInterface<part>(l)) == nil, ~Ꮡ(@unsafe.Pointer.OfInterface<any>(k)) == nil, ~Ꮡ(@unsafe.Pointer.OfInterface<part>(z)) == nil);
+    fmt.Println("elements", word(@unsafe.Pointer.FromPinnedBox(Ꮡ(slice<any>([default, (nint)1]), 1))) == nil, word(@unsafe.Pointer.FromPinnedBox(Ꮡ(slice<part>([default, new oneofжpart(x)]), 0))) == nil);
+}
+
 internal static void main() {
+    interfaces();
     forms();
     messages();
     var x = Ꮡ(new msg());

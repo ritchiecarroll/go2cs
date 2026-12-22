@@ -158,8 +158,8 @@ field through `sp := (*[]unsafe.Pointer)(p)`, or as a slice of `struct{ p unsafe
 The conversion warns at each of them (`GO2CS2029`), and the next use of the pointer, or the next load of the slice, panics by
 name. Store through the pointer in the package that converted it, or store the whole slice.
 
-Two related limits panic by name: the first word of a slice or a string, `*(*unsafe.Pointer)(p)`, can be read but not stored
-alone, and the first word of an interface field cannot be read this way.
+The first word of a slice, a string or an interface, `*(*unsafe.Pointer)(p)`, can be read and tested for nil. Storing that word
+alone panics by name. So does reading through the word of an interface, Go's type pointer: it can only be compared.
 <!-- 2026-12-22, claude/g-protobuf-words (P5's build of the top 25 modules, COORD's order). golib PointerWordViews.cs, unsafe.cs
      OfWordValue and StoreVariable; converter headerStore.go isPointerWordPointee. Behavioral row PointerFieldWords; GolibTests
      PointerFieldWordTests. A *Enum and a *int32 are objects of two classes here, so a store has to be converted back. -->

@@ -719,6 +719,9 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (p is null || p.IsNull)
             return ж<T>.FromNumber(default, carried: null);
 
+        if (p.m_retainedSource is InterfaceTypeWord)
+            throw RuntimeErrorPanic.RuntimeRaised(InterfaceWordReadText);
+
         // A moved pointer names no managed box, which is all that the arms before the number ask.
         if (p.m_retainedSource is NativeBox<byte> { NativeAddress: var at and not 0 } && at == (nuint)p.Value.Value)
             return PointerVariableView<T>(at) ?? ж<T>.FromNumber(p.Value, p.m_retainedSource);
@@ -1571,6 +1574,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     // Before this, `p.Value` went through the reference floor's exemption and stored a CLR REFERENCE in the word, which
     // the collector does not trace (found 2026-11-16); the exemption is deleted with this door (W4).
 
+    private const string InterfaceWordReadText = "unsafe.Pointer conversion: the pointer is the type word of an interface, which can be compared and not read";
     private const string StoreUnheldText = "unsafe.Pointer store: the stored pointer's storage can be neither pinned nor tokened";
     private const string StoreIntoCText = "unsafe.Pointer store: storing a Go pointer into C memory is refused (C memory must not hold a Go pointer)";
     private const string LoadFromCText = "unsafe.Pointer load: a Go pointer read out of C memory is refused (C memory must not hold a Go pointer)";
@@ -1650,6 +1654,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
     private const string VariableStoreText = "unsafe.Pointer store: the stored pointer names no live Go object the pointer-shaped variable can hold";
 
+    private const string InterfaceWordStoreText = "unsafe.Pointer store: the type word of an interface cannot be stored alone; store the interface";
     private const string HeaderWordStoreText = "unsafe.Pointer store: the data word of a slice or a string cannot be stored alone; store the slice or the string";
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, bool> s_pointerShaped = new();
@@ -1666,6 +1671,11 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
                 Type x = t.GetGenericArguments()[0];
 
                 if (typeof(Delegate).IsAssignableFrom(x))
+                    return true;
+
+                // An interface's FIRST word says which type it holds (2026-12-22, protobuf's `p.Apply(f).Elem().IsNil()` over a
+                // oneof field): it is read, to be tested for nil and compared (InterfaceTypeWord), and never stored.
+                if (IsInterfaceVariable(x))
                     return true;
 
                 // A NAMED map or channel type (`type Labels map[string]int`) converts to a struct over the map or channel,
@@ -1749,7 +1759,31 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
     private static Pointer LoadVariable(IUntypedSlotAccess variable)
     {
-        return variable.TryLoadThrough(out object? held) ? OfWordValue(held) : Nil;
+        if (!variable.TryLoadThrough(out object? held))
+            return Nil;
+
+        Type type = ((IReinterpretSource)variable).PointeeType;
+
+        return !IsInterfaceVariable(type) ? OfWordValue(held) : held is null ? Nil : OfTypeWord(InterfaceTypeWord.Of(type, go.GoReflect.GoDynamicTypeOf(held)));
+    }
+
+    /// <summary>The first word of a variable of the interface type <typeparamref name="T"/>, <c>*(*unsafe.Pointer)(unsafe.Pointer(&amp;i))</c>.</summary>
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static Pointer OfInterface<T>(T value) =>
+        value is null ? Nil : OfTypeWord(InterfaceTypeWord.Of(typeof(T), go.GoReflect.GoDynamicTypeOf(value)));
+
+    private static bool IsInterfaceVariable(Type type) => type == typeof(object) || type.IsInterface;
+
+    private static Pointer OfTypeWord(InterfaceTypeWord word) => new((uintptr)ManagedPointerTokens.IdentityToken(word), word);
+
+    // The first word of an interface that is not nil: Go's *itab, or the *_type of an `any`. go2cs keeps neither, so this names
+    // the pair of the interface's type and the type of the value in it, one object for each pair, as Go has one itab. It is not
+    // nil, equals the word of another such interface, and names no memory. Two array types that differ in length alone are one.
+    private sealed class InterfaceTypeWord
+    {
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<(Type Interface, Type Held), InterfaceTypeWord> s_words = new();
+
+        internal static InterfaceTypeWord Of(Type type, Type held) => s_words.GetOrAdd((type, held), static _ => new InterfaceTypeWord());
     }
 
     /// <summary>
@@ -1787,6 +1821,15 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     private static void StoreVariable(IUntypedSlotAccess variable, Pointer? v)
     {
         nuint word = v is null || v.IsNull ? 0 : (nuint)BaseOf(v).Value;
+
+        // An interface's type word alone names no new value. Asked first: the variable's slot would take any object.
+        if (IsInterfaceVariable(((IReinterpretSource)variable).PointeeType))
+        {
+            if ((nuint)BaseOf(LoadVariable(variable)).Value == word)
+                return;
+
+            throw RuntimeErrorPanic.RuntimeRaised(InterfaceWordStoreText);
+        }
 
         // A slice's or a string's data word alone names no new slice or string: its length would stay.
         if (variable.TryLoadThrough(out object? held) && (held is ISlice || held is not null && IsGoString(held)))
