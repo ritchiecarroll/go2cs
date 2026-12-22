@@ -721,6 +721,31 @@ buffer lists in ascending order. The standard library's own network calls, and t
      kernel. golib NativeStructMarshal.Deep.cs: refuseViewAlias and addressInRun. The panic is raised after
      runtime.entersyscall, so the recovered goroutine is still marked as in a system call ("status is 3"). -->
 
+## On Linux, reading a socket address through golang.org/x/sys panics {#on-linux-reading-a-socket-address-through-golang-org-x-sys-panics}
+
+A call of `golang.org/x/sys/unix` that returns a socket address, `Getsockname`, `Getpeername`, `Accept`, `Recvfrom` and
+`RecvmsgBuffers` among them, ends with this panic when the address is an IPv4, an IPv6 or a Unix one:
+
+> `reflect: field RawSockaddr.Data is a Go array held inline (go.arrays); reflection does not read or address it`
+
+So does a read of one UDP message through `golang.org/x/net`: `ReadFrom` on `ipv4.PacketConn` and `ipv6.PacketConn`.
+
+The package reads the kernel's bytes as one struct type after another, by the address family, and go2cs keeps the arrays of
+those struct types outside the struct. The converter warns with `GO2CS2009` when it converts the package. Calls that only
+send an address (`Bind`, `Connect`, `Sendto`, `SendmsgBuffers`) work, and so does the whole `net` package.
+
+**To avoid it:**
+
+- with `golang.org/x/net`, read with `ReadBatch` and a list of one message. It works, address included;
+- with `golang.org/x/sys/unix`, call the function of the same name in the standard library's `syscall` package.
+  `RecvmsgBuffers` is `syscall.Recvmsg` there, with one buffer.
+<!-- 2026-12-22, P5: a converted program over x/sys v0.51.0 on linux/amd64 at 8739421969, IPv4 and Unix sockets, each call
+     against go run; the same program over the syscall package equals Go. The ReadFrom rows are x/net v0.58.0's own tests
+     (internal/socket TestUDP/Message, ipv6 TestPacketConnConcurrentReadWriteUnicast/UDP/ToFrom); its Messages rows pass.
+     IPv6 by the same code path, not run (no IPv6 on the box). Cause: anyToSockaddr's (*RawSockaddrInet4)(unsafe.Pointer(rsa)),
+     where RawSockaddr is admitted inline and RawSockaddrInet4 is not (its Addr is sliced and copied whole), so the view goes
+     through GoReflect's interior walk. The cure is inline storage for arrays used that way. -->
+
 ## <a id="goroutines-on-a-shared-pool-of-threads-mn-are-experimental-and-off-unless-you-build-and-run-for-them"></a>Goroutines on a shared pool of threads (M:N) are experimental, and off unless you build and run for them {#goroutines-on-a-shared-pool-of-threads-mn-are-experimental-and-off-unless-you-build-and-run-for-them}
 
 By default each goroutine is an operating-system thread, which is what the two sections above describe. go2cs also has

@@ -745,10 +745,12 @@
   <!-- go2cs-gen StructTypeTemplate, m_interfaceMethods; GenTests EmbeddedInterfaceTieTests, behavioral row
        PromotedForeignDepth (ifacetie.go). R's random programs, COORD 20261222T141050Z. -->
 - SEAT claude/p5-linux-message-arguments — **Fixed: on Linux, a system call that takes a message header or a list of
-  buffers panicked.** `unix.Recvmsg`, `unix.Sendmsg`, `unix.Readv` and `unix.Writev` from `golang.org/x/sys`, and
-  `ReadFrom`, `WriteTo` and `ReadBatch` on `golang.org/x/net`'s `ipv4.PacketConn` and `ipv6.PacketConn`, ended with
-  "whose field Name holds a managed reference". An HTTP/3 server over `quic-go` ended the same way. The header now
-  crosses with the buffers it names. The standard library's own network calls were never affected.
+  buffers panicked.** `unix.Sendmsg`, `unix.Readv` and `unix.Writev` from `golang.org/x/sys`, and `WriteTo` and
+  `ReadBatch` on `golang.org/x/net`'s `ipv4.PacketConn` and `ipv6.PacketConn`, ended with "whose field Name holds a
+  managed reference". An HTTP/3 server over `quic-go` ended the same way. The header now crosses with the buffers it
+  names. The standard library's own network calls were never affected. `unix.Recvmsg` and `ReadFrom` now receive, and then
+  panic on the sender's address
+  ([Known issues](KnownIssues.md#on-linux-reading-a-socket-address-through-golang-org-x-sys-panics) has what to use).
   <!-- golib NativeStructMarshal: the linux keystone takes the deep form when an argument has a pointer field.
        GolibTests NativeStructMarshalTests, one arm on the real kernel. Found by the top 25 modules' own tests
        (gin's TestRunQUIC, x/net), 2026-12-22. -->
