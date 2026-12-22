@@ -529,6 +529,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckComplexConstContext() => CheckTarget("ComplexConstContext");
 
     [TestMethod]
+    public void CheckComplexConstantParts() => CheckTarget("ComplexConstantParts");
+
+    [TestMethod]
     public void CheckComplexFormat() => CheckTarget("ComplexFormat");
 
     [TestMethod]

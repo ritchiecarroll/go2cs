@@ -631,6 +631,16 @@ its float32-range question, a named-untyped-const pair in both a complex128 and 
 complex64 context, and the mixed call that must stay unchanged; neuter-proven — with the arm removed
 the guard's `over` prints `(+Inf+Infi)` and `over-fits-float32 true` where Go says `false`).
 
+`real` and `imag` of an untyped constant have the same two overloads, so the operand is cast to the complex type of the
+call's own float type (`constantComplexPart`). Without the cast `fmt.Println(real(third))` printed a `float32`:
+
+<!-- source: src/tests/Behavioral/ComplexConstantParts/main.cs.target:18 -->
+```csharp
+    show(real((complex128)third));
+```
+
+Guarded by: `ComplexConstantParts` (output compared with Go).
+
 ## A named untyped integer constant beside a FLOAT operand compares and computes as a float
 Go converts an untyped constant to the other operand's type, so `f >= math.MaxUint64` compares two
 `float64`s and `f * c` multiplies two. The converter emits both as written —

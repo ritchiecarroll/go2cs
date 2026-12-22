@@ -529,6 +529,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckComplexConstContext() => CheckTarget("ComplexConstContext");
 
     [TestMethod]
+    public void CheckComplexConstantParts() => CheckTarget("ComplexConstantParts");
+
+    [TestMethod]
     public void CheckComplexFormat() => CheckTarget("ComplexFormat");
 
     [TestMethod]
