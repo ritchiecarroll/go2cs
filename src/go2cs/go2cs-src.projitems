@@ -237,6 +237,7 @@
     <None Include="$(MSBuildThisFileDirectory)compilerIntrinsic_test.go" />
     <None Include="$(MSBuildThisFileDirectory)compilerPropertyClass_test.go" />
     <None Include="$(MSBuildThisFileDirectory)complexDivision.go" />
+    <None Include="$(MSBuildThisFileDirectory)complexParts.go" />
     <None Include="$(MSBuildThisFileDirectory)compositeLitBlankLines_test.go" />
     <None Include="$(MSBuildThisFileDirectory)compositeLitComments_test.go" />
     <None Include="$(MSBuildThisFileDirectory)compoundShiftGuard_test.go" />
@@ -505,6 +506,8 @@
     <None Include="$(MSBuildThisFileDirectory)initChainGoPathTarget_test.go" />
     <None Include="$(MSBuildThisFileDirectory)initChainKnownLimits_test.go" />
     <None Include="$(MSBuildThisFileDirectory)initChainTestHostAssembly_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)initOrderChangedVars.go" />
+    <None Include="$(MSBuildThisFileDirectory)initOrderChangedVars_test.go" />
     <None Include="$(MSBuildThisFileDirectory)initOrderInvisibleCall_test.go" />
     <None Include="$(MSBuildThisFileDirectory)initOrderOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)initOrderReach.go" />

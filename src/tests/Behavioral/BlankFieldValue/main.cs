@@ -35,7 +35,7 @@ partial struct pair<T> {
 
 partial struct scored {
     internal nint n;
-    internal nint __;
+    [GoName("__")] internal nint __;
 }
 
 internal static nint noted(@string s, nint v) {
