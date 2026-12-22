@@ -21,7 +21,8 @@ internal static partial @string Run⁔<T, TΔObject>(/*this*/ Controller<T, TΔO
     return "ran "u8 + TΔObject.Name(o);
 }
 
-partial interface Reconciler<T> {
+partial interface Reconciler<T> 
+    /* where T : lib.Object (not a C# clause: a pointer does not implement lib.Object) */{
     error Reconcile(T o);
 }
 

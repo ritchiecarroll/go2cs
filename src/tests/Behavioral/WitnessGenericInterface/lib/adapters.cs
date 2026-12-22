@@ -22,7 +22,8 @@ internal static nint All⁔<T, TΔObject>(/*this*/ Handlers<T, TΔObject> s, T o
 
 partial interface Chain<T> :
     Handler<T>
-{
+
+    /* where T : Object (not a C# clause: a pointer does not implement Object) */{
     Chain<T> With(Handler<T> h);
 }
 
