@@ -1492,14 +1492,16 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			}
 		}
 
-		// A CONSTANT converted to a type parameter whose set admits a float, `T(9)` or `T(0.5)` with
-		// T ~int32 | ~float64, is the parameter's value, as an untyped constant meeting it is: a cast is CS0030,
+		// A CONSTANT converted to a type parameter whose set admits a float or a complex type, `T(9)` or `T(0.5)`
+		// with T ~int32 | ~float64, is the parameter's value, as an untyped constant meeting it is: a cast is CS0030,
 		// so it takes the same ConvertToType<T>, the constant folded exactly as convExpr folds one.
-		if targetTP, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.TypeParam); ok && typeParamIsRealNumeric(targetTP) {
+		if targetTP, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.TypeParam); ok && typeParamIsNumeric(targetTP) {
 			if tv, ok := v.info.Types[arg]; ok && tv.Value != nil {
 				return fmt.Sprintf("builtin.ConvertToType<%s>(%s)", targetTypeName, v.typeParamConstText(arg, expr))
 			}
+		}
 
+		if targetTP, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.TypeParam); ok && typeParamIsRealNumeric(targetTP) {
 			// A source that is ITSELF a numeric type parameter, `U(v)`: golib's ConvertNumeric reads the source by its
 			// kind at run time, since a float, a signed and an unsigned integer each convert differently.
 			if argTP, ok := types.Unalias(v.info.TypeOf(arg)).(*types.TypeParam); ok && typeParamIsRealNumeric(argTP) {
@@ -7142,6 +7144,16 @@ func (v *Visitor) isTypeConversion(callExpr *ast.CallExpr) (bool, string) {
 	if !convertible && originalArgType != nil {
 		if targetIsIface, _ := isInterface(targetType); targetIsIface {
 			convertible = types.ConvertibleTo(originalArgType, targetType)
+		}
+	}
+
+	// A CONSTANT converted to a type parameter that admits a complex type, `T(3)` with T ~complex64 | ~complex128: Go
+	// records the operand at its default type, int, and an int VALUE converts to no complex type, so the probe above
+	// answers no for a constant Go accepts.
+	if !convertible {
+		if tp, ok := types.Unalias(targetType).(*types.TypeParam); ok && !isPointer && typeParamIsNumeric(tp) {
+			tv, ok := v.info.Types[callExpr.Args[0]]
+			convertible = ok && tv.Value != nil
 		}
 	}
 

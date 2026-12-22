@@ -1492,11 +1492,15 @@ The binary-operand wrap above, the per-argument cast and the bitwise compound ri
 operand that is already `T`. Guarded by `TypeParamUntypedConst` (fifteen arms over `~uint8 | ~uint32 | ~int8 |
 ~int64`, values vs Go) and `typeParamUntypedConst_test.go`.
 
-"Numeric" is `typeParamIsRealNumeric`: every term of the type set has an integer or float underlying. A set that
-mixes the two, or holds only floats, takes the same wraps, because golib's `ConvertToType<T>` has a `long`, a
-`ulong` and a `double` overload, one for every constant such a set admits: `v * 3` with `T ~int32 | ~float64` is
+"Numeric" is `typeParamIsNumeric`: every term of the type set has an integer, float or complex underlying. A set
+that mixes them, or holds only floats, takes the same wraps, because golib's `ConvertToType<T>` has a `long`, a
+`ulong`, a `double` and a `complex128` overload, one for every constant such a set admits: `v * 3` with `T ~int32 | ~float64` is
 `v * builtin.ConvertToType<T>(3)`, `v * 0.5` with `T ~float32 | ~float64` is `v * builtin.ConvertToType<T>(0.5D)`.
-A complex term excludes the set, since `ConvertToType` has no complex overload. Equality takes the generic
+A set with a complex term takes them too: `var sum T = 0` is `T sum = builtin.ConvertToType<T>(0);`, and `v == 1i`
+with `T ~complex64 | ~complex128` is `AreEqual(v, builtin.ConvertToType<T>(1D.i()))`. Each overload builds a
+`complex64` or a `complex128`, and a defined complex type through the `IGoComplexWrapper<T>` go2cs-gen gives it.
+A constant with an imaginary part goes in folded to its exact value, and the row `ComplexTypeParamConst` runs each
+position.<!-- src/tests/Behavioral/ComplexTypeParamConst/main.go --> Equality takes the generic
 `AreEqual<T>` once the constant is a `T`, so runtime's `fmin`, whose `x != 0` was `!AreEqual(x, 0)` (the object
 overload, a boxed `double` against a boxed `int`), is now
 `!AreEqual(x, builtin.ConvertToType<F>(0))`.<!-- src/core/runtime/minmax.cs fmin and fmax. --> A `var x T = 2`

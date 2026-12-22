@@ -49,9 +49,9 @@ internal static class NumericTypeTemplate
 
     // Whether the wrapper implements golib's IGoNumericWrapper<T>, the conversions golib's ConvertToType, ConvertToUInt64,
     // ConvertToFloat64 and ConvertToFloat32 take for a named numeric type argument (`T(x)` with T instantiated as
-    // `type stringID uint64`). Complex is left out: Go converts no integer or float to a complex type, and golib's
-    // ladder has no complex rung for the unnamed kinds either. InheritedTypeTemplate declares the interface on the
-    // same gate.
+    // `type stringID uint64`). Complex is left out: Go converts no integer or float value to a complex type, so a complex
+    // wrapper needs only what a CONSTANT meeting the type parameter takes, golib's IGoComplexWrapper<T>
+    // (GetComplexWrapperMember). InheritedTypeTemplate declares each interface on the same gate.
     internal static bool ImplementsNumericWrapper(string typeName) => !typeName.StartsWith("complex");
 
     // Each member converts through golib's ladder for the wrapper's own kind and wraps or unwraps the result, so a named
@@ -64,7 +64,7 @@ internal static class NumericTypeTemplate
     private static string GetNumericWrapperMembers(string typeName, string targetTypeName)
     {
         if (!ImplementsNumericWrapper(typeName))
-            return "";
+            return GetComplexWrapperMember(typeName, targetTypeName);
 
         string wrapper = $"global::go.golib.IGoNumericWrapper<{targetTypeName}>";
         string fromInteger = typeName.StartsWith("float") ? $"new(({typeName})value)" : $"new(global::go.builtin.ConvertToType<{typeName}>(value))";
@@ -85,6 +85,15 @@ internal static class NumericTypeTemplate
                 float {wrapper}.ToFloat32({targetTypeName} value) => global::go.builtin.ConvertToFloat32(value.m_value);
         """;
     }
+
+    // golib's ConvertToType hands a complex wrapper the constant at both precisions, and the wrapper keeps the one its
+    // underlying type holds, so a complex64 kind never rounds a float64 a second time.
+    private static string GetComplexWrapperMember(string typeName, string targetTypeName) =>
+        $"""
+
+
+                {targetTypeName} global::go.golib.IGoComplexWrapper<{targetTypeName}>.FromComplex(complex128 value, complex64 complex64Value) => new({(typeName == "complex64" ? "complex64Value" : "value")});
+        """;
 
     // Go defines the ordered comparisons on every numeric kind EXCEPT complex (the spec limits
     // complex types to == / !=), and C#'s complex representations have no <//<=/>/>= either —

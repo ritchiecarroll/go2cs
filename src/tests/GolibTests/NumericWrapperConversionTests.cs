@@ -7,6 +7,7 @@
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using System.Numerics;
 using System.Reflection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
@@ -85,6 +86,47 @@ public class NumericWrapperConversionTests
         Assert.AreEqual((byte)255, builtin.ConvertToType<Small>(ulong.MaxValue).Value);
     }
 
+    // Written as go2cs-gen writes a wrapper over complex64 (`type wave complex64`).
+    private readonly struct Wave : IGoComplexWrapper<Wave>
+    {
+        public readonly complex64 Value;
+
+        public Wave(complex64 value) => Value = value;
+
+        Wave IGoComplexWrapper<Wave>.FromComplex(Complex value, complex64 complex64Value) => new(complex64Value);
+    }
+
+    // An untyped constant that meets a type parameter admitting a complex type: complex128 and complex64 themselves, and
+    // a defined kind through IGoComplexWrapper. A real constant has a zero imaginary part; of the two-value forms'
+    // values, a complex128 takes the first and a complex64 the second, which is the exact constant rounded once.
+    [TestMethod]
+    public void AComplexKindTakesARealOrComplexConstant()
+    {
+        Assert.AreEqual(new Complex(1, 0), builtin.ConvertToType<Complex>(1L));
+        Assert.AreEqual(new Complex(18446744073709551615.0, 0), builtin.ConvertToType<Complex>(ulong.MaxValue));
+        Assert.AreEqual(new Complex(0.1, 0), builtin.ConvertToType<Complex>(0.1));
+        Assert.AreEqual(new Complex(1, -2), builtin.ConvertToType<Complex>(new Complex(1, -2)));
+        Assert.AreEqual(new complex64(-1F, 0F), builtin.ConvertToType<complex64>(-1L));
+        Assert.AreEqual(9223373136366403584F, builtin.ConvertToType<complex64>(9223372586610589697UL).Real);
+        Assert.AreEqual(new complex64(0.1F, 0F), builtin.ConvertToType<complex64>(0.1));
+        Assert.AreEqual(new complex64(0.1F, 0.2F), builtin.ConvertToType<complex64>(new Complex(0.1, 0.2)));
+        Assert.AreEqual(new complex64(1F, 0F), builtin.ConvertToType<Wave>(1L).Value);
+        Assert.AreEqual(new complex64(0F, 2F), builtin.ConvertToType<Wave>(new Complex(0, 2)).Value);
+
+        Assert.AreEqual(new Complex(1, 0), builtin.ConvertToType<Complex>(1.0, 2F));
+        Assert.AreEqual(new Complex(1, 0), builtin.ConvertToType<Complex>(1L, 2F));
+        Assert.AreEqual(new Complex(1, 0), builtin.ConvertToType<Complex>(1UL, 2F));
+        Assert.AreEqual(new Complex(1, 1), builtin.ConvertToType<Complex>(new Complex(1, 1), new complex64(2F, 2F)));
+        Assert.AreEqual(new complex64(2F, 0F), builtin.ConvertToType<complex64>(1.0, 2F));
+        Assert.AreEqual(new complex64(2F, 0F), builtin.ConvertToType<complex64>(1L, 2F));
+        Assert.AreEqual(new complex64(2F, 0F), builtin.ConvertToType<Wave>(1UL, 2F).Value);
+        Assert.AreEqual(new complex64(2F, 2F), builtin.ConvertToType<Wave>(new Complex(1, 1), new complex64(2F, 2F)).Value);
+
+        // Go's checker lets no complex constant meet a real kind, so this overload has nothing to answer there.
+        NotSupportedException refused = Assert.ThrowsException<NotSupportedException>(() => builtin.ConvertToType<double>(new Complex(1, 2)));
+        Assert.AreEqual($"ConvertToType: no complex wrapper surface on {typeof(double)}", refused.Message);
+    }
+
     [TestMethod]
     public void ATypeThatIsNotAWrapperIsRefusedByName()
     {
@@ -124,7 +166,7 @@ public class NumericWrapperConversionTests
             .Where(method => method.Name is "ConvertToType" or "ConvertToUInt64" or "ConvertToFloat64" or "ConvertToFloat32")
             .ToArray();
 
-        Assert.AreEqual(9, conversions.Length, "the conversion set changed: " + string.Join(", ", conversions.Select(method => method.ToString())));
+        Assert.AreEqual(11, conversions.Length, "the conversion set changed: " + string.Join(", ", conversions.Select(method => method.ToString())));
 
         string[] annotated = conversions
             .Where(method => method.GetGenericArguments().Any(parameter => parameter.IsDefined(typeof(DynamicallyAccessedMembersAttribute))))
