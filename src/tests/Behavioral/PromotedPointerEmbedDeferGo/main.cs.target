@@ -365,7 +365,7 @@ partial interface shower {
 }
 
 internal static void rangeReassignedInterface(shower sΔ1, slice<shower> ss) { GoFrame ᒐ = default; try {
-    defer(ᴛ0 => ᴛ0.Show(), sΔ1, ref ᒐ);
+    deferᶠ(sΔ1.Show, ref ᒐ);
     foreach (var (_, vᴛ1) in range(ss)) {
         sΔ1 = vᴛ1;
 
@@ -400,7 +400,7 @@ internal static sayer /*s*/ namedInterfaceResult(ж<point> b) { sayer s = defaul
     defer([GoFunc("namedInterfaceResult.func1")] () => {
         fmt.Println("recovered", recover() != nil);
     }, ref ᒐ);
-    defer(ᴛ0 => ᴛ0.Say(), s, ref ᒐ);
+    deferᶠ(s.Say, ref ᒐ);
     s = new pointжsayer(b);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return s; }
 

@@ -22,8 +22,8 @@ public unsafe class UnsafeSliceProvenanceTests
     // storage — whose pin is held only by the ORIGINAL box's liveness — and unsafe.Slice minted a
     // native-backed slice that dangles the moment that box is collected. The consult closes it: a
     // Resolve HIT of ANY type means managed-pinned, so the pointer falls through to the managed
-    // arms (here the documented snapshot arm — reads exact, no dangle) instead of aliasing an
-    // address whose pin it does not hold.
+    // arms. Those answered a copy, which lost every write; the slice now views the storage and is
+    // ANCHORED on the box the number resolved to, so the pin lives as long as the slice does.
 
     [TestMethod]
     public void SameTypedRoundTripRecoversTheBoxBeforeTheNativeArm()
@@ -47,7 +47,29 @@ public unsafe class UnsafeSliceProvenanceTests
     }
 
     [TestMethod]
-    public void CrossTypedRoundTripOverAPinnedBoxMustNotMintANativeBackedSlice()
+    public void CrossTypedRoundTripOverAPinnedBoxSharesItAndKeepsItsPin()
+    {
+        (slice<byte> view, WeakReference box) = CrossTypedViewOfABoxNothingElseHolds();
+
+        // The slice is all that is left, and it holds the box: its pin is not released, nothing moves, and the bytes
+        // written through it are the box's own.
+        for (int i = 0; i < 3; i++)
+        {
+            GC.Collect(2, GCCollectionMode.Forced, true, true);
+            GC.WaitForPendingFinalizers();
+            _ = new byte[1 << 16];
+        }
+
+        Assert.AreEqual((nint)8, view.Length);
+        Assert.IsTrue(box.IsAlive, "the slice does not hold the box, so its pin can be released under the slice");
+
+        view[0] = 0x99;
+        Assert.AreEqual(0x1122334455667799UL, ((ж<ulong>)box.Target!).Value, "a write through the slice reaches the box");
+        GC.KeepAlive(view.IsNativeBacked);
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static (slice<byte>, WeakReference) CrossTypedViewOfABoxNothingElseHolds()
     {
         // A heap box, pinned by its own uintptr conversion — the registration the mechanism makes
         // at the only moment the address is known to be managed-held-still.
@@ -60,24 +82,9 @@ public unsafe class UnsafeSliceProvenanceTests
         Assert.IsTrue(reinterpreted.IsNative, "premise: the cross-typed rebuild carries the raw address");
 
         slice<byte> view = @unsafe.Slice(reinterpreted, 8);
-
-        // The fix's whole content: a Resolve HIT of any type means managed-pinned, so this must
-        // NOT be a native-backed slice — the pin belongs to `box`, and a native-backed slice
-        // retains nothing that keeps it alive (DESIGN-pointer-provenance §3: the slice would keep
-        // reading the old address after collection releases the pin).
-        Assert.IsFalse(view.IsNativeBacked,
-            "a native-backed slice over pinned managed storage drops the pin — the consult must " +
-            "send a resolve HIT down the managed arms");
-
-        // The managed fall-through lands in the documented snapshot arm for this carrier-less
-        // shape: the bytes are exact.
-        Assert.AreEqual((nint)8, view.Length);
-        ulong reassembled = 0;
-        for (int i = 7; i >= 0; i--)
-            reassembled = (reassembled << 8) | view[i];
-        Assert.AreEqual(0x1122334455667788UL, reassembled, "the snapshot did not read the pinned slot's real bytes");
-
         GC.KeepAlive(box);
+
+        return (view, new WeakReference(box));
     }
 
     [TestMethod]

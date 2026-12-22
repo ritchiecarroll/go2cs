@@ -176,7 +176,8 @@ security release.
        page). The break is in Upgrading. -->
 - **More of the runtime is Go's.** `sync.RWMutex` is Go's own code; `sync.Pool` ages its caches at every garbage
   collection; `atomic.CompareAndSwapPointer` compares addresses; `%p` prints the number `unsafe.Pointer(p)` carries;
-  and `GOMAXPROCS` follows Go's rule, the cgroup's CPU limit on Linux included.
+  an `unsafe.Pointer` read through `reflect` or printed is still the same pointer; and `GOMAXPROCS` follows Go's rule,
+  the cgroup's CPU limit on Linux included.
   <!-- Trains 1, 2 and 6 (the draft's bullets, on the companion page): bfdb234ea5, cfab663076, bf262dff62,
        a61eec7463, ebbb1c850f, 0f96e28773. -->
 - **Windows, macOS and Native AOT.** On Apple silicon the packages carry the `arm64` standard library, and
@@ -208,9 +209,10 @@ security release.
   <!-- Train 2, merge 00b0dc37dd; train 22, merges 4b5dd225ec and 6c470216a4 (the draft's bullets, on the companion
        page). -->
 - **github.com/json-iterator/go converts with a copy of its reflect2 dependency that go2cs carries.**
-  github.com/modern-go/reflect2 reaches into Go's runtime through `//go:linkname`, which a converted program cannot
-  follow, so the first such call stops it. The repository now holds reflect2 v1.0.2 with those calls written over
-  package `reflect`, at `src/forks/github.com/modern-go/reflect2@v1.0.2`. A module that depends on reflect2 converts
+  github.com/modern-go/reflect2 reaches into Go's runtime through `//go:linkname`. go2cs connects some of those calls
+  to package `reflect`; any other, such as the one that allocates a slice's array, stops the program. The repository
+  now holds reflect2 v1.0.2 with those calls written over package `reflect`, at
+  `src/forks/github.com/modern-go/reflect2@v1.0.2`. A module that depends on reflect2 converts
   with `replace github.com/modern-go/reflect2 => <go2cs clone>/src/forks/github.com/modern-go/reflect2@v1.0.2` in its
   `go.mod`. Under Go, json-iterator's own tests give the same results with the copy as with the original. The copy's
   `LikePtr` answers false for maps, chans, funcs, and structs and arrays holding a single one of those or a pointer;
@@ -294,7 +296,8 @@ this section. Each change below is described in full on the
   so the build stops an assembly built against an earlier release with `GO2CS3002`, which names it.
 - **Signatures that changed:** `net/http/httptest`'s `ResponseRecorder.Result` loses its `ref` form;
   `text/template`'s `Template.ᏑName`, `ᏑParseName`, `ᏑRoot` and `ᏑMode` return `ж<T>`; the internal
-  `internal/syscall/windows/registry` package's `Key` wraps `uintptr`; `net/http/fcgi`'s `record` type is `Δrecord`.
+  `internal/syscall/windows/registry` package's `Key` wraps `uintptr`; `net/http/fcgi`'s `record` type is `Δrecord`;
+  `sync/atomic`'s `LoadPointer` over a typed pointer variable (`ж<ж<T>>`) returns `unsafe.Pointer`, as Go's does.
 - **A major-version package keeps its version in its namespace:** `math/rand/v2` is `rand_package` in
   `namespace go.math.rand.v2`, where it was `go.math.rand`, so two majors of one module can be referenced together.
   It affects C# written by hand that names `go.math.rand.rand_package` or one of its types, such as `ChaCha8`: write
@@ -316,10 +319,11 @@ this section. Each change below is described in full on the
 - **Generic arity that changed:** an exported generic under a named pointer-method constraint, such as zap's
   `ObjectValues[T any, P ObjectMarshalerPtr[T]]`, takes a shape-witness type parameter for `P`
   (`ObjectValues<T, PΔObjectMarshalerPtr>`), so a program can instantiate it at a pointer. A generic interface
-  under such a constraint is not witnessed, and `GO2CS2013` refuses a generic that hands it `P`. An exported generic
+  takes no witness parameter and keeps its arity; one under a named method constraint loses its `where` clause
+  (`Handler<T>`, not `Handler<T> where T : Object`). An exported generic
   under a named constraint whose body writes or keeps a `[]T` parameter, such as zap's `Objects`, takes one too
-  (`Objects<T, TΔObjectMarshaler>`), and passes the caller's slice as it is. No package of the standard
-  library has either.
+  (`Objects<T, TΔObjectMarshaler>`), and passes the caller's slice as it is. No public package of the standard
+  library changes arity, only `internal/runtime/gc/internal/gen`, which a program cannot import.
 - **New diagnostics:** `GO2CS2015` refuses a Go name spelled with a letter go2cs uses in generated names;
   `GO2CS2016` refuses another package's unexported interface method met through a struct embed; `GO2CS2019` warns
   where a type parameter's zero value is an unnamed array, which now panics by name; `GO2CS0022` warns when C# names a
@@ -1436,7 +1440,7 @@ goroutine, nor for the deadlock report: those went to stderr alone. They now rea
      twice); behavioral DeadlockGoroutineBlocks; golib + hand-owned runtime only, 0 corpus lines; no platform named.
      Limitations.md and GoFeatureSupport.md stated it at this release (fingerprints #ab9ea8, #21160f). Amended
      2026-12-01 (G, claude/g-deadlock-detect): a Go program now reports the ordinary waits too, and those pages say so
-     at Limitations.md:161-164#4a3145 and GoFeatureSupport.md:124#c14b8a. Crash output: merge 456b550a46 (b60eef7b07):
+     at Limitations.md:159-162#4a3145 and GoFeatureSupport.md:124#c14b8a. Crash output: merge 456b550a46 (b60eef7b07):
      builtin.WriteFatalReport; GolibTests BackstopCrashOutputTests red with the crash file empty, green, linux. -->
 
 **A profiled program no longer hangs.** With the block or mutex profiler on, the first event on a stack the profiler
@@ -1503,7 +1507,7 @@ reported it abandoned instead of its own result. `t.Deadline()` now reports the 
      time"; GolibTests ProfilerOwnAllocationTests, child-process bound; found as an 84-minute hang of GolibTests Debug in
      batch 283's battery; no platform named). GOARCH: merge 26186c1739 (28cfcf657e darwin, 030725e30e windows: Windows on
      Arm UNMEASURED, no package ships for it; osx-arm64 debug/buildinfo 211, net/http/pprof 15, go/build 57, gcimporter
-     634 validate per the merge subject); KnownIssues.md:4278-4282#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, and 2026-12-18 for the #43 move, where
+     634 validate per the merge subject); KnownIssues.md:4487-4491#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, and 2026-12-18 for the #43 move, where
      the entry, condensed, moved under Issues in older versions); NEWS 1.26.10.3 (line
      229) called it planned work. FuncForPC: merge 40b021f8c4 (b20b20c5db; rows read as master on linux, darwin both
      RIDs and windows). os.Args: merge 813f55b5e8 (6a87a161f4: GolibTests WindowsCommandLineTests, windows/amd64; the

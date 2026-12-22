@@ -54,4 +54,25 @@ func typedKeysArm() {
 		}
 	}
 	fmt.Println(len(shapedKeys))
+	localKeysArm()
+}
+
+// The same table keyed by constants declared inside the function. An untyped one that is only ever used as an int is a
+// C# `const nint` there, where the package-level kUnt above is an UntypedInt, so it needs the cast the typed keys take.
+// A map key takes none, and neither does a constant with uses of several types, which stays an UntypedInt.
+func localKeysArm() {
+	const (
+		low = iota
+		mid
+		high
+	)
+	names := []string{low: "low", mid: "mid", high: "high"}
+	fmt.Println(names, len(names), names[mid])
+
+	const first, last = 0, 3
+	fmt.Println([4]int{first: 5, last: 7}, [...]string{last: "last"}, [][]int{{first: 1}, {last: 4}}, map[int]string{last: "m"})
+
+	const typed int = 1
+	const shared = 2
+	fmt.Println([]any{typed: "any", shared: 1.5}, []error{typed: nil, shared: nil}, []int{shared + 1: 6}, float64(shared)/4)
 }

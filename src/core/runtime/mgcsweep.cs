@@ -639,7 +639,7 @@ internal static bool sweep⁔(/*this*/ ref sweepLocked sl, bool preserve) {
             // object is still live
             if (siter.s.kind == _KindSpecialReachable) {
                 var special = siter.unlinkAndNext();
-                (special.Reinterpret<special, specialReachable>()).Value.reachable = true;
+                (special.Reinterpret<special, specialReachable>()).reachable = true;
                 freeSpecial(special, (@unsafe.Pointer)p, size);
             } else {
                 // keep special record

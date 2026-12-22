@@ -28,10 +28,46 @@ func tryMake(length, capacity int) (r any) {
 	return nil
 }
 
+type ints []int
+type empty struct{}
+
+// The capacity as written, whatever it is: Go panics "cap out of range" for one below the length, zero and
+// negative ones included, and refuses a bad length first. The constructor took any smaller capacity for the length.
+func tryCap(name string, f func() (int, int)) {
+	defer func() {
+		if r := recover(); r != nil {
+			fmt.Println(name, r)
+		}
+	}()
+	l, c := f()
+	fmt.Println(name, l, c)
+}
+
+func capacities() {
+	for _, p := range [][2]int{{5, 3}, {5, 0}, {5, -1}, {5, -7}, {0, -1}, {-1, -1}, {-1, 2}, {5, 5}, {5, 6}, {0, 0}, {1 << 33, 2}, {1 << 33, -1}} {
+		l, c := p[0], p[1]
+		tryCap(fmt.Sprint("ints ", l, " ", c), func() (int, int) { s := make([]int, l, c); return len(s), cap(s) })
+		tryCap(fmt.Sprint("empty ", l, " ", c), func() (int, int) { s := make([]empty, l, c); return len(s), cap(s) })
+		tryCap(fmt.Sprint("arrays ", l, " ", c), func() (int, int) { s := make([][2]int, l, c); return len(s), cap(s) })
+		tryCap(fmt.Sprint("named ", l, " ", c), func() (int, int) { s := make(ints, l, c); return len(s), cap(s) })
+	}
+
+	l, c := 3, 1
+	tryCap("append", func() (int, int) { s := append([]int{1}, make([]int, l, c)...); return len(s), l })
+	tryCap("generic", func() (int, int) { s := makeOf[ints](l, c); return len(s), cap(s) })
+	tryCap("generic in range", func() (int, int) { s := makeOf[[]string](c, l); return len(s), cap(s) })
+	tryCap("generic big", func() (int, int) { s := makeOf[ints](1<<33, l); return len(s), cap(s) })
+	tryCap("generic no cap", func() (int, int) { s := makeLen[ints](l); return len(s), cap(s) })
+}
+
+func makeOf[S ~[]E, E any](l, c int) S { return make(S, l, c) }
+func makeLen[S ~[]E, E any](l int) S   { return make(S, l) }
+
 func main() {
 	fmt.Println(tryMake(4, -1))       // in range: no panic
 	fmt.Println(tryMake(0, -1))       // zero length: no panic
 	fmt.Println(tryMake(-1, -1))      // negative length
 	fmt.Println(tryMake(1<<62, -1))   // over-allocatable length (64-bit)
 	fmt.Println(tryMake(1, 1<<62))    // over-allocatable capacity (64-bit)
+	capacities()
 }

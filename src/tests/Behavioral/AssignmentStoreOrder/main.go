@@ -1,0 +1,259 @@
+// Go evaluates every expression on the right of an assignment before it stores anything, so a := that reuses a variable
+// must not let a later call see the new value.
+package main
+
+import (
+	"fmt"
+	"strings"
+)
+
+type point struct{ x, y int }
+
+type counter struct{ n int }
+
+func (c *counter) inc() int { c.n++; return c.n }
+
+func bump(p *int) int { *p += 10; return *p }
+
+// A := that reuses a variable evaluates its whole right side before it stores anything.
+func reuseInt() {
+	x := 0
+	next := func() int { x++; return x }
+	x, y := next(), next()
+	fmt.Println("both calls", x, y)
+	x, z := 100, next()
+	fmt.Println("later call reads the old value", x, z)
+	x, a, b := next(), next(), next()
+	fmt.Println("three", x, a, b)
+	w, x := next(), 5
+	fmt.Println("reused last", w, x)
+	x, d := next()*2, x > 0 && next() > 0
+	fmt.Println("inside an expression", x, d)
+}
+
+func reuseAddress() {
+	n := 1
+	p := &n
+	n, m := 50, bump(p)
+	fmt.Println("through a pointer", n, m)
+	n, k := bump(&n), bump(&n)
+	fmt.Println("address in the call", n, k)
+}
+
+func reuseString() {
+	s := "a"
+	add := func() string { s += "b"; return s }
+	s, t := add(), add()
+	fmt.Println("strings", s, t)
+	s, n := "new", len(add())
+	fmt.Println("literal then call", s, n)
+	n, u := len(add()), "lit"
+	fmt.Println("int then literal", n, u, s)
+	s, first := s[1:], s[0]
+	fmt.Println("shift", s, string(first))
+	head, s := s[:1], strings.ToUpper(s)
+	fmt.Println("split", head, s)
+	s, rest := strings.TrimSpace(s), s+"!"
+	fmt.Println("plain read", s, rest)
+}
+
+func reuseOther() {
+	var err error
+	check := func() bool { return err == nil }
+	err, ok := fmt.Errorf("bad"), check()
+	fmt.Println("error", err, ok)
+	f := 1.5
+	double := func() float64 { f *= 2; return f }
+	f, g := double(), double()
+	fmt.Println("float", f, g)
+	pt := point{1, 2}
+	move := func() point { pt.x++; return pt }
+	pt, old := move(), move()
+	fmt.Println("struct", pt, old)
+	var fn func() int
+	call := func() int {
+		if fn == nil {
+			return -1
+		}
+		return fn()
+	}
+	fn, r := func() int { return 7 }, call()
+	fmt.Println("func", fn(), r)
+	i := 1
+	get := func() int { return i }
+	i, h, j := 9, func() string { return "h" }, get()
+	fmt.Println("func in the middle", i, h(), j)
+	c := make(chan int)
+	go func() { c <- i }()
+	i, v := 20, <-c
+	fmt.Println("receive", i, v)
+}
+
+func reuseResult(n int) (res int, err error) {
+	defer func() { fmt.Println("deferred sees", res) }()
+	fail := func() int { panic("late") }
+	defer func() { recover() }()
+	res = n
+	res, extra := n*2, fail()
+	return res, fmt.Errorf("%d", extra)
+}
+
+func blankTargets() {
+	n := 1
+	get := func() int { return n }
+	n, _ = 5, get()
+	seen := 0
+	see := func() int { seen = n; return n }
+	n, _ = 6, see()
+	fmt.Println("blank", n, seen)
+	xs := []int{1, 2}
+	_, xs[0] = get(), 9
+	n, _, xs[1] = 7, get(), see()
+	fmt.Println("blank and element", n, seen, xs)
+}
+
+var calls int
+
+func count() int { calls++; return calls }
+
+var atPackageLevel = func() string {
+	a := 1
+	up := func() int { a++; return a }
+	a, b := up(), up()
+	return fmt.Sprint("package level ", a, b)
+}
+
+func total(xs []int) (sum int) {
+	for _, x := range xs {
+		sum += x
+	}
+	return
+}
+
+// No function literal names the variable here: the method value and the slice hold its address.
+func reachedByAddress() {
+	c := counter{1}
+	inc := c.inc
+	c, n := counter{10}, inc()
+	fmt.Println("method value", c, n)
+	arr := [3]int{1, 2, 3}
+	window := arr[:]
+	arr, sum := [3]int{7, 8, 9}, total(window)
+	fmt.Println("array slice", arr, sum, window)
+}
+
+// The caller reads a named result after the panic, and nothing else in the function reaches it.
+func resultAfterPanic(n int) (res int, err error) {
+	fail := func() int { panic("late") }
+	defer func() { recover() }()
+	res = n
+	res, extra := n*2, fail()
+	return res, fmt.Errorf("%d", extra)
+}
+
+func first[T comparable](xs []T, want T, next func() T) (T, bool) {
+	cur := xs[0]
+	matches := func() bool { return cur == want }
+	cur, matched := next(), matches()
+	return cur, matched
+}
+
+func moreTypes() {
+	var small uint8 = 250
+	step := func() uint8 { small += 3; return small }
+	small, b, c, d, e, f, g, h, i := step(), step(), step(), step(), step(), step(), step(), step(), step()
+	fmt.Println("nine", small, b, c, d, e, f, g, h, i)
+	var err error = fmt.Errorf("start")
+	text := func() string { return err.Error() }
+	err, was := nil, text()
+	fmt.Println("nil error", err, was)
+	var v any = 1
+	get := func() any { return v }
+	v, old := "text", get()
+	fmt.Println("any", v, old)
+	m := map[string]int{"k": 1}
+	look := func() int { return m["k"] }
+	m, k := map[string]int{"k": 2}, look()
+	fmt.Println("map", m, k)
+	fmt.Println(first([]string{"q"}, "q", func() string { return "w" }))
+}
+
+func inLoops() {
+	for i := range 2 {
+		s := fmt.Sprint(i)
+		add := func() string { s += "-"; return s }
+		s, t := add(), add()
+		func() {
+			s, u := s+"in", add()
+			fmt.Println("shadowed", s, u)
+		}()
+		fmt.Println("loop", s, t)
+	}
+	depth := 1
+	var down func(int) int
+	down = func(n int) int {
+		if n == 0 {
+			return depth
+		}
+		depth, below := n, down(n-1)
+		return depth*10 + below
+	}
+	depth, r := down(1), down(2)
+	fmt.Println("recursive", depth, r)
+}
+
+// A variadic parameter that a function literal captures and a := reuses.
+func variadic(xs ...int) {
+	see := func() int { return xs[0] }
+	xs, x := []int{5}, see()
+	fmt.Println("variadic", xs, x, see())
+}
+
+func variadicLiterals() {
+	lit := func(n int, xs ...string) {
+		add := func() { xs = append(xs, "x") }
+		add()
+		xs, size := xs[1:], len(xs)
+		add()
+		fmt.Println("variadic literal", n, xs, size)
+	}
+	lit(1, "p", "q")
+	func(xs ...int) {
+		see := func() int { return xs[0] }
+		xs, x := []int{5}, see()
+		fmt.Println("called in place", xs, x)
+	}(1, 2)
+}
+
+// An = reads every location on the left before it stores: a call in a later target sees the old values, and a panic
+// there comes before any store.
+func laterTargets() {
+	x := []int{1, 2, 3}
+	at := func() int { return x[0] }
+	x[0], x[at()] = 2, 50
+	fmt.Println("call in a later index", x)
+	func() {
+		defer func() { recover() }()
+		var none [][]int
+		x[0], none[len(x)][0] = 100, 200
+	}()
+	fmt.Println("panic in a later index", x)
+}
+
+func main() {
+	reuseInt()
+	reuseAddress()
+	reuseString()
+	reuseOther()
+	fmt.Println(reuseResult(3))
+	blankTargets()
+	calls, _ = count(), count()
+	fmt.Println(calls, atPackageLevel())
+	reachedByAddress()
+	fmt.Println(resultAfterPanic(3))
+	moreTypes()
+	inLoops()
+	variadic(1, 2)
+	variadicLiterals()
+	laterTargets()
+}

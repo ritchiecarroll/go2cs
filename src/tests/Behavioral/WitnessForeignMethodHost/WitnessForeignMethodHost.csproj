@@ -188,6 +188,7 @@
 
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
     <ProjectReference Include="client/tools/cache/WitnessForeignMethodHost.client.tools.cache.csproj" />
+    <ProjectReference Include="client/tools/events/WitnessForeignMethodHost.client.tools.events.csproj" />
   </ItemGroup>
 
   <ItemGroup>

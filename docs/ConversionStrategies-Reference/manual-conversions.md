@@ -1270,7 +1270,7 @@ borrow expressions; each word-size function is a single expression with no `Uint
 behavioral test, whose output matches Go over the edge cases and a 100,000-value sweep.
 <!-- src/core/math/bits/bits_impl.cs:159 `public static (uint64 hi, uint64 lo) Mul64(uint64 x, uint64 y)`,
      :129 `public static (uint64 sum, uint64 carryOut) Add64(uint64 x, uint64 y, uint64 carry)`,
-     :70-71 (`MEASURED (linux/amd64, min over seven`); src/go2cs/manualTypeOperations.go:2923 (`"math/bits": {`);
+     :70-71 (`MEASURED (linux/amd64, min over seven`); src/go2cs/manualTypeOperations.go:2925 (`"math/bits": {`);
      src/tests/Behavioral/MathBitsLeaves/main.go:37 (`for i := 0; i < 100000; i++ {`); commit d89ec81a23. -->
 
 ## A cross-package `//go:linkname` PULL emits a forwarder, not a throwing stub
@@ -1881,15 +1881,21 @@ member for member:
 | `NewHashTrieMap[K, V]()` | `Ꮡ(new HashTrieMap<K, V>(store: new mapStore<K, V>()))` | the store is a CLASS, so a by-value copy of the struct shares one map — exactly what Go's `root *indirect[K,V]` pointer gives |
 | `(*HashTrieMap).Load(key)` | `TryGetValue`; miss returns `(*new(V), false)` as `@new<V>().ValueSlot` | `this ref`, so the RecvGenerator still mints the `ж<…>` overload `unique` binds |
 | `(*HashTrieMap).LoadOrStore(key, value)` | `TryGetValue` → `TryAdd` retry loop | exactly one caller of a racing set observes `loaded == false`; `GetOrAdd` is a single call but cannot report WHICH outcome occurred, and `unique.Make` depends on that answer |
-| `(*HashTrieMap).CompareAndDelete(key, old)` | `ContainsKey` gate → `TryRemove(KeyValuePair)` | the pair overload is an atomic compare-and-remove under `EqualityComparer<V>.Default`; the gate reproduces Go's order (a missing key returns false *without* comparing values) |
+| `(*HashTrieMap).CompareAndDelete(key, old)` | `ContainsKey` gate → `TryRemove(KeyValuePair)` | the pair overload is an atomic compare-and-remove on the cell just compared; the gate reproduces Go's order (a missing key returns false *without* comparing values) |
 | `(*HashTrieMap).All()` | closure over the store's enumerator | ConcurrentDictionary's enumeration is **weakly consistent** — never throws on concurrent mutation, visits each live key once, promises no order — which is Go's documented contract verbatim, and is what lets `unique`'s cleanup pass `CompareAndDelete` while it walks |
 | zero `HashTrieMap` | `storeOf` lazily installs the store (`Interlocked.CompareExchange`) | Go 1.23's zero value is unusable (nil `root`/`keyHash`); nothing depends on that panic, and the same `gateOf` idiom `sync.Mutex` uses removes a whole class of null dereference |
-| `keyHash` + `keyEqual` | `EqualityComparer<K>.Default` | see below — verified to BE Go's `==` for every key shape the corpus interns |
-| `valEqual` | `EqualityComparer<V>.Default`, guarded by `mustBeComparable` | Go's value comparison panics for an INTERFACE `V` holding an uncomparable dynamic type (`V comparable` admits `any` since Go 1.20, moving the check to run time); the guard mirrors that panic instead of letting the comparer answer a question Go refuses to. Inert for a non-interface `V`, resolved once per instantiation |
+| `keyHash` + `keyEqual` | `GoEqualityComparer.ForKeys<K>()`, the comparer behind golib's `map`; `EqualityComparer<K>.Default` for a K it leaves alone | an interface K (`sync.Map`'s `any`) compares the dynamic value under its adapter, panics for an unhashable one and never finds a NaN; the default is verified to BE Go's `==` for every concrete key shape the corpus interns, see below |
+| `valEqual` | `valuesEqual`: `builtin.AreEqual` for an INTERFACE `V`, else `V`'s key comparer | Go's value comparison answers false for two dynamic types and panics for two values of one uncomparable type (`V comparable` admits `any` since Go 1.20, moving the check to run time); `AreEqual` is golib's one definition of that relation |
 
 **The equality/hash bridge is the correctness question, and it was measured, not reasoned.** Go hashes and
-compares keys by K's own `==`; the managed implementation uses `EqualityComparer<K>.Default`. For every key
-shape the converted corpus actually interns these agree:
+compares keys by K's own `==`. For an interface K that is golib's map-key comparer: the pointer `c` and an
+interface holding `c` are one key, though the interface value is another .NET object (its adapter), so
+`conns.Store(c, v)` is found by `conns.Load(i)` and removed by `conns.Delete(i)`. Guarded by the
+`InterfaceAssertionMapKey` row and GolibTests' `SyncMapGoEqualityTests`.<!-- 2026-12-21, i9
+claude/i9-syncmap-go-equality: the store took the default comparer for every K until then, so that lookup missed,
+an unhashable key was stored without Go's panic, and a NaN key was found again (found by the hunter C4 at
+691f8bb007). --> For a concrete K the managed implementation uses `EqualityComparer<K>.Default`, and for every key
+shape the converted corpus actually interns the two agree:
 
 * **`ж<T>`** (`unique`'s own `map[*abi.Type]any`) implements `IEquatable<ж<T>>` as pointer IDENTITY with a
   matching identity hash, and `abi.TypeFor<T>()` interns one descriptor box per `System.Type` — so one Go
@@ -2597,15 +2603,16 @@ declines the pair (a directional and a bidirectional channel do not share an und
 the narrowing is claimed ahead of it in `convCallExpr`. An untyped `nil` is not a channel and keeps
 the directional nil factory. Guarded by `ChanDirectionLiveConversion`.
 
-The narrowing has three more IMPLICIT positions with no statement of their own: a composite
+The narrowing has four more IMPLICIT positions with no statement of their own: a composite
 literal's slot (a struct field, keyed or positional, and a map, slice or array key or element of a
-directional channel type) and the operand of a send on a channel whose element type is directional.
+directional channel type, an inner literal under a pointer element included), the operand of a send
+on a channel whose element type is directional, and a variadic argument after the first, `append`'s too.
 `h{R: ch}` emits `new h(R: ch.AsRecvOnly())`, `[]chan<- int{ch}` emits `[ch.AsSendOnly()]`, and
 `cc <- ch` emits `cc.ᐸꟷ(ch.AsRecvOnly())`. Composite literals render through several paths, so the
 slots are recorded once per file (`markChanDirNarrowSlots`) and `convExpr` re-stamps whichever path
 renders the value. Guarded by `ChanDirectionLiterals`.
 
-A value of a DEFINED channel type (`type C chan int`) narrows the same way at every one of these positions, but it is
+A value of a DEFINED channel type (`type C chan int`, or the already directional `type RC <-chan int`) narrows the same way at every one of these positions, but it is
 a go2cs-gen wrapper with no cargo of its own, so it is first cast to its underlying channel:
 `((channel<nint>)(dc)).AsRecvOnly()`. And the zero value of an address-taken directional local is the directional
 nil, `heap(/*<-*/channel<nint>.RecvOnly, out var Ꮡc)`, as the unboxed local's is, so a reflect `Set` of a value of
@@ -5403,7 +5410,7 @@ exactly what the descriptor's **dims cargo** already carries for every declared 
 construction is the `(managed type, dims)` pair `abi.TypeOf` reaches from a live `[n]T` value. The hand-own
 `reflect/value_impl.cs` builds it, beside its sibling constructor `PointerTo`:
 
-<!-- source: src/core/reflect/value_impl.cs:4085-4107 -->
+<!-- source: src/core/reflect/value_impl.cs:4124-4146 -->
 ```csharp
 public static Type ArrayOf(nint length, Type elem) {
     if (length < 0) {
@@ -5544,7 +5551,7 @@ twice, in two contexts, the lift with the ordinal-least assembly-qualified name 
 result does not depend on load order; `==` between those two lifts already splits (the cross-context
 anonymous-lift identity split). Under trimming the index roots nothing: a lift the trimmer removed has no
 values and is not a candidate, so minting is the right answer for it.
-<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:4539 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
+<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:4578 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
      the resolver overload in src/core/golib/GoStructSynthesis.cs. Until this seat the list below opened with
      "1. Interning is StructOf-local": the lift and the minted type were different CLR types, so == was false
      where Go answers true, while AssignableTo, ConvertibleTo, Convert and assignment already behaved. -->

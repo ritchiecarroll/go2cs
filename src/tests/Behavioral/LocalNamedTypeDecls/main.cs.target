@@ -47,7 +47,7 @@ internal static void main() {
     }
 
     main_NodePtr np = Ꮡ(new main_Node(V: 9));
-    fmt.Println(((ж<main_Node>)(np)).Value.V);
+    fmt.Println(((ж<main_Node>)(np)).V);
 
     var rs = new main_recursiveSlice(new main_recursiveSlice[]{new main_recursiveSlice(new main_recursiveSlice[]{default}.slice()), default}.slice());
     fmt.Println(len(rs), len(rs[0]));
