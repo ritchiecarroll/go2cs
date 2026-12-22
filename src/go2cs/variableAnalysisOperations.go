@@ -13,6 +13,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"slices"
 	"sort"
 	"strings"
 
@@ -2257,7 +2258,8 @@ func (v *Visitor) processPotentialCapture(ident *ast.Ident) {
 		// after capture in the same iteration shares it too: a snapshot would miss that write.
 		if facts := v.varShareFacts(varObj); (facts.loopStmtDefined && v.loopVarsPerLoop(varObj.Pos())) ||
 			facts.writtenAfterCapture && (!facts.loopStmtDefined || isRangeFuncLit(lit)) || facts.writtenInIteration {
-			if escapesToHeap {
+			// A variadic parameter is a plain C# local (`var xs = xsʗp.slice();`) with no box, which the lambda shares.
+			if escapesToHeap && !v.isVariadicParam(varObj) {
 				v.lambdaCapture.boxRefVars[varObj] = true
 			}
 
@@ -2271,6 +2273,24 @@ func (v *Visitor) processPotentialCapture(ident *ast.Ident) {
 	}
 
 	v.lambdaCapture.stmtCaptures[v.lambdaCapture.currentLambda][ident] = true
+}
+
+// isVariadicParam reports whether varObj is the variadic parameter of a function declaration or function literal of the
+// current file.
+func (v *Visitor) isVariadicParam(varObj types.Object) bool {
+	found := false
+
+	ast.Inspect(v.astFile, func(node ast.Node) bool {
+		if field, isField := node.(*ast.Field); isField {
+			if _, isVariadic := field.Type.(*ast.Ellipsis); isVariadic {
+				found = found || slices.ContainsFunc(field.Names, func(name *ast.Ident) bool { return v.info.Defs[name] == varObj })
+			}
+		}
+
+		return !found
+	})
+
+	return found
 }
 
 // varAddressTakenInLambda reports whether the address of varObj is taken inside the lambda currently
@@ -2715,6 +2735,9 @@ func (v *Visitor) computeCaptureShareFacts(varObj types.Object) captureShareFact
 	// durable alias to the receiver and therefore counts as a write at any time.
 	calledSelectors := make(map[*ast.SelectorExpr]bool)
 
+	// gotoLoops holds the extent of each loop a backward goto makes, from its label to the goto.
+	var gotoLoops []site
+
 	snapshotLoops := func() []ast.Node {
 		return append([]ast.Node(nil), loopStack...)
 	}
@@ -2838,6 +2861,14 @@ func (v *Visitor) computeCaptureShareFacts(varObj types.Object) captureShareFact
 				recordWrite(node)
 			}
 
+		case *ast.BranchStmt:
+			// A goto back over the variable's own declaration makes a new variable, so it is no loop for this one.
+			if node.Tok == token.GOTO {
+				if label := v.info.Uses[node.Label]; label != nil && declPos < label.Pos() && label.Pos() < node.Pos() {
+					gotoLoops = append(gotoLoops, site{label.Pos(), node.End(), nil})
+				}
+			}
+
 		case *ast.UnaryExpr:
 			// `&t` hands out a pointer. Every write through that pointer from here on is
 			// syntactically invisible to this walk, so the address-taking itself is treated as a
@@ -2915,7 +2946,7 @@ func (v *Visitor) computeCaptureShareFacts(varObj types.Object) captureShareFact
 	//	lit.pos inside [w.pos, w.end)      the literal is created BY the write, evaluated as part
 	//	                                   of its right-hand side, so the write lands afterwards
 	//	they share a loop                  a later iteration's write follows an earlier
-	//	                                   iteration's capture
+	//	                                   iteration's capture; a backward goto makes a loop too
 	//
 	// writtenInIteration asks the same with the defining loop left out of the third test.
 	for _, w := range bodyWrites {
@@ -2925,6 +2956,10 @@ func (v *Visitor) computeCaptureShareFacts(varObj types.Object) captureShareFact
 			// still-nil delegate and every recursive call NREd (regexp's makeOnePass, which made
 			// `^.$` and most of the package's patterns uncompilable).
 			ordered := w.pos > lit.pos || (lit.pos > w.pos && lit.pos < w.end)
+
+			for _, loop := range gotoLoops {
+				ordered = ordered || loop.pos < w.pos && lit.pos < loop.end
+			}
 
 			if ordered || sharesLoop(w.loops, lit.loops, nil) {
 				facts.writtenAfterCapture = true
@@ -3091,10 +3126,15 @@ func (v *Visitor) methodValueBindsReceiverAddress(sel *ast.SelectorExpr) bool {
 // methodValueTakesNoReceiverSnapshot reports a method value whose receiver the assignment path must not snapshot: one
 // that binds the receiver's address (methodValueBindsReceiverAddress), or a method promoted through a pointer, whose
 // emission copies the embed itself (pointerPromotedValuePath) or binds over the embedded interface
-// (pointerPromotedInterfacePath), or a receiver the assignment arm copies into its own temp. A snapshot of the outer
-// receiver would be declared and never read.
+// (pointerPromotedInterfacePath), or one through a witnessed type parameter, or a receiver the assignment arm copies
+// into its own temp. A snapshot of the outer receiver would be declared and never read.
 func (v *Visitor) methodValueTakesNoReceiverSnapshot(sel *ast.SelectorExpr) bool {
 	if v.methodValueBindsReceiverAddress(sel) {
+		return true
+	}
+
+	// A method value through a witnessed type parameter saves its own receiver (shapeWitnessBoundReceiver).
+	if v.shapeWitnessReceiverCall(sel.X) != "" {
 		return true
 	}
 

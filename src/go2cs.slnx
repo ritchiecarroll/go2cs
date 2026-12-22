@@ -283,6 +283,10 @@
     <Project Path="tests/Behavioral/AliasPromotedCollidingField/lib/AliasPromotedCollidingField.lib.csproj" />
     <Project Path="tests/Behavioral/AnonInterfaceConversion/AnonInterfaceConversion.csproj" />
     <Project Path="tests/Behavioral/AnonInterfaceParamPublic/AnonInterfaceParamPublic.csproj" />
+    <Project Path="tests/Behavioral/AnonStructAssertFieldTypes/AnonStructAssertFieldTypes.csproj" />
+    <Project Path="tests/Behavioral/AnonStructAssertFieldTypes/lib/AnonStructAssertFieldTypes.lib.csproj" />
+    <Project Path="tests/Behavioral/AnonStructAssertFieldTypes/other/AnonStructAssertFieldTypes.other.csproj" />
+    <Project Path="tests/Behavioral/AnonStructAssertIdentity/AnonStructAssertIdentity.csproj" />
     <Project Path="tests/Behavioral/ArrayElementBoxReceiverWrites/ArrayElementBoxReceiverWrites.csproj" />
     <Project Path="tests/Behavioral/ArrayNaNEquality/ArrayNaNEquality.csproj" />
     <Project Path="tests/Behavioral/AtomicValueTypedNilFunc/AtomicValueTypedNilFunc.csproj" />
@@ -385,6 +389,7 @@
     <Project Path="tests/Behavioral/AssignThroughTypeAssert/AssignThroughTypeAssert.csproj" />
     <Project Path="tests/Behavioral/AtomicValue/AtomicValue.csproj" />
     <Project Path="tests/Behavioral/BclTypeNameShadow/BclTypeNameShadow.csproj" />
+    <Project Path="tests/Behavioral/ClosedChannelArrayElem/ClosedChannelArrayElem.csproj" />
     <Project Path="tests/Behavioral/DeadlockAsleepShapes/DeadlockAsleepShapes.csproj" />
     <Project Path="tests/Behavioral/DeadlockNearMisses/DeadlockNearMisses.csproj" />
     <Project Path="tests/Behavioral/DeferPrintNoArguments/DeferPrintNoArguments.csproj" />
@@ -427,12 +432,16 @@
     <Project Path="tests/Behavioral/ForwarderConstraintAlias/ForwarderConstraintAlias.csproj" />
     <Project Path="tests/Behavioral/ForwarderDirectionalChannel/ForwarderDirectionalChannel.csproj" />
     <Project Path="tests/Behavioral/FuncConversionIdentity/FuncConversionIdentity.csproj" />
+    <Project Path="tests/Behavioral/FuncLiteralOperand/FuncLiteralOperand.csproj" />
     <Project Path="tests/Behavioral/FuncLitTupleResultInfer/FuncLitTupleResultInfer.csproj" />
     <Project Path="tests/Behavioral/FuncLiteralAfterCallInSlice/FuncLiteralAfterCallInSlice.csproj" />
     <Project Path="tests/Behavioral/GeneratedSuffixGoFile/GeneratedSuffixGoFile.csproj" />
+    <Project Path="tests/Behavioral/GenericLocalTypeNames/GenericLocalTypeNames.csproj" />
+    <Project Path="tests/Behavioral/GotoLoopVariables/GotoLoopVariables.csproj" />
     <Project Path="tests/Behavioral/ImplSuffixGoFile/ImplSuffixGoFile.csproj" />
     <Project Path="tests/Behavioral/InterfaceKeyAdapterHash/InterfaceKeyAdapterHash.csproj" />
     <Project Path="tests/Behavioral/GenericIntegerSliceBound/GenericIntegerSliceBound.csproj" />
+    <Project Path="tests/Behavioral/KeyedSliceArrayGaps/KeyedSliceArrayGaps.csproj" />
     <Project Path="tests/Behavioral/KeywordNamedTypeAlias/KeywordNamedTypeAlias.csproj" />
     <Project Path="tests/Behavioral/NamedFuncTupleResult/NamedFuncTupleResult.csproj" />
     <Project Path="tests/Behavioral/NestedUnhashableKey/NestedUnhashableKey.csproj" />
@@ -524,6 +533,7 @@
     <Project Path="tests/Behavioral/ArrayViewWholeAssign/ArrayViewWholeAssign.csproj" />
     <Project Path="tests/Behavioral/ArrayWideIndexAddress/ArrayWideIndexAddress.csproj" />
     <Project Path="tests/Behavioral/ArrayWindowAddress/ArrayWindowAddress.csproj" />
+    <Project Path="tests/Behavioral/AssignmentStoreOrder/AssignmentStoreOrder.csproj" />
     <Project Path="tests/Behavioral/AtlasNamedRefusals/AtlasNamedRefusals.csproj" />
     <Project Path="tests/Behavioral/AtomicFieldThroughPointer/AtomicFieldThroughPointer.csproj" />
     <Project Path="tests/Behavioral/AtomicPointerToNil/AtomicPointerToNil.csproj" />
@@ -658,6 +668,7 @@
     <Project Path="tests/Behavioral/DeferLoopCapture/DeferLoopCapture.csproj" />
     <Project Path="tests/Behavioral/DeferLambdaReceiverCopy/DeferLambdaReceiverCopy.csproj" />
     <Project Path="tests/Behavioral/DeferMultiValueSpread/DeferMultiValueSpread.csproj" />
+    <Project Path="tests/Behavioral/DeferNilInterface/DeferNilInterface.csproj" />
     <Project Path="tests/Behavioral/DeferPanicArg/DeferPanicArg.csproj" />
     <Project Path="tests/Behavioral/DeferPointerMethodResults/DeferPointerMethodResults.csproj" />
     <Project Path="tests/Behavioral/DeferPointerReceiver/DeferPointerReceiver.csproj" />
@@ -1316,6 +1327,7 @@
     <Project Path="tests/Behavioral/NamedUnsafePointerAtomicAlias/NamedUnsafePointerAtomicAlias.csproj" />
     <Project Path="tests/Behavioral/NamedUnsafePointerConversion/NamedUnsafePointerConversion.csproj" />
     <Project Path="tests/Behavioral/NamedUnsafePointerConversion/spllib/go.namedunsafeptr.csproj" />
+    <Project Path="tests/Behavioral/NamedUnsafePointerReflect/NamedUnsafePointerReflect.csproj" />
     <Project Path="tests/Behavioral/NamedUnsafePointerReverseAndNil/NamedUnsafePointerReverseAndNil.csproj" />
     <Project Path="tests/Behavioral/NamedValueTypeClash/NamedValueTypeClash.csproj" />
     <Project Path="tests/Behavioral/NamedValueTypeClash/arrval/NamedValueTypeClash.arrval.csproj" />
@@ -1737,6 +1749,7 @@
     <Project Path="tests/Behavioral/ShadowedStdlibImportAlias/ShadowedStdlibImportAlias.csproj" />
     <Project Path="tests/Behavioral/ShadowedStdlibImportAlias/errors/ShadowedStdlibImportAlias.errors.csproj" />
     <Project Path="tests/Behavioral/SliceElementArrayAddress/SliceElementArrayAddress.csproj" />
+    <Project Path="tests/Behavioral/SlicedLiteralStringSlots/SlicedLiteralStringSlots.csproj" />
     <Project Path="tests/Behavioral/SparseArrayIfaceElem/SparseArrayIfaceElem.csproj" />
     <Project Path="tests/Behavioral/SparseArrayNamedIntKey/SparseArrayNamedIntKey.csproj" />
     <Project Path="tests/Behavioral/ShadowedAssignTargetShapes/ShadowedAssignTargetShapes.csproj" />
@@ -1825,6 +1838,7 @@
     <Project Path="tests/Behavioral/SwitchBreakBeforeFallthrough/SwitchBreakBeforeFallthrough.csproj" />
     <Project Path="tests/Behavioral/SwitchBreakContinueWrapper/SwitchBreakContinueWrapper.csproj" />
     <Project Path="tests/Behavioral/SwitchBreakInCase/SwitchBreakInCase.csproj" />
+    <Project Path="tests/Behavioral/SwitchStringLiteralTag/SwitchStringLiteralTag.csproj" />
     <Project Path="tests/Behavioral/SynthesizedDelegateChildPkg/SynthesizedDelegateChildPkg.csproj" />
     <Project Path="tests/Behavioral/SynthesizedDelegateChildPkg/inner/SynthesizedDelegateChildPkg.inner.csproj" />
     <Project Path="tests/Behavioral/SynthesizedDelegateCrossPkg/SynthesizedDelegateCrossPkg.csproj" />
@@ -1953,6 +1967,7 @@
     <Project Path="tests/Behavioral/ReflectTypedmemmovePull/ReflectTypedmemmovePull.csproj" />
     <Project Path="tests/Behavioral/UnsafePointerArgPassing/UnsafePointerArgPassing.csproj" />
     <Project Path="tests/Behavioral/UnsafePointerCallResultLifetime/UnsafePointerCallResultLifetime.csproj" />
+    <Project Path="tests/Behavioral/UnsafePointerCastStore/UnsafePointerCastStore.csproj" />
     <Project Path="tests/Behavioral/UnsafePointerInferredNoImport/UnsafePointerInferredNoImport.csproj" />
     <Project Path="tests/Behavioral/UnsafePointerKeywordParam/UnsafePointerKeywordParam.csproj" />
     <Project Path="tests/Behavioral/UnsafePointerParamAssign/UnsafePointerParamAssign.csproj" />
@@ -1966,6 +1981,7 @@
     <Project Path="tests/Behavioral/UnsafePointerTypeAlias/ualias/go.ualias.csproj" />
     <Project Path="tests/Behavioral/UnsafePointerWordNilSlot/UnsafePointerWordNilSlot.csproj" />
     <Project Path="tests/Behavioral/UnsafeStringEmpty/UnsafeStringEmpty.csproj" />
+    <Project Path="tests/Behavioral/UnsafeSliceArrayPointer/UnsafeSliceArrayPointer.csproj" />
     <Project Path="tests/Behavioral/UnsafeSliceDataAliasing/UnsafeSliceDataAliasing.csproj" />
     <Project Path="tests/Behavioral/UnsafeSliceElementView/UnsafeSliceElementView.csproj" />
     <Project Path="tests/Behavioral/UnsignedIndexPastIntRange/UnsignedIndexPastIntRange.csproj" />
@@ -2093,6 +2109,8 @@
     <Project Path="tests/Behavioral/WitnessKeptBody/api/WitnessKeptBody.api.csproj" />
     <Project Path="tests/Behavioral/WitnessKeptBody/check/WitnessKeptBody.check.csproj" />
     <Project Path="tests/Behavioral/WitnessKeptBody/lib/WitnessKeptBody.lib.csproj" />
+    <Project Path="tests/Behavioral/WitnessMethodValue/WitnessMethodValue.csproj" />
+    <Project Path="tests/Behavioral/WitnessMethodValue/flow/WitnessMethodValue.flow.csproj" />
     <Project Path="tests/Behavioral/WitnessNamedPointerMethod/WitnessNamedPointerMethod.csproj" />
     <Project Path="tests/Behavioral/WitnessNamedPointerMethod/lib/WitnessNamedPointerMethod.lib.csproj" />
     <Project Path="tests/Behavioral/WitnessRetainedSlice/WitnessRetainedSlice.csproj" />
