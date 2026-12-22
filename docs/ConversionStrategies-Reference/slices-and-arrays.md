@@ -1670,6 +1670,37 @@ element, a named-element counter-case, package-level, and both indexed forms.) <
 as `nested empty 2 0 0` against Go's `2 3 3`, followed by the panic, and `keyed nested 4 0 3 0 3` against
 Go's `4 3 3 3 3`. -->
 
+**A keyed SLICE literal's gaps take the same factory.** A slice literal never pads, but a keyed one leaves a zero
+element at every index it skips: `[][2]int{2: {1, 2}}` has a `[2]int` of length 2 at 0 and at 1. When the element's
+zero value must be constructed and the literal skips an index, both slice forms pass the factory, `slice<T>`'s
+constructor for literal keys and `.slice(Func<T>)` for the `SparseArray` projection:
+
+<!-- source: src/tests/Behavioral/KeyedSliceArrayGaps/main.go:48 -->
+```go
+	s := [][2]int{2: a}
+```
+<!-- source: src/tests/Behavioral/KeyedSliceArrayGaps/main.cs.target:43 -->
+```csharp
+    var s = GoReflect.WithElemDims(new slice<array<nint>>(3, () => new(2)){[2] = a.Clone()}, 2);
+```
+
+<!-- source: src/tests/Behavioral/KeyedSliceArrayGaps/main.go:61 -->
+```go
+	c := [][2]int{second: a, fourth: a}
+```
+<!-- source: src/tests/Behavioral/KeyedSliceArrayGaps/main.cs.target:54 -->
+```csharp
+    var c = GoReflect.WithElemDims(new golib.SparseArray<array<nint>>{[second] = a.Clone(), [fourth] = a.Clone()}.slice(() => new(2)), 2);
+```
+
+A defined slice type wraps the same inner literal: `grid{1: a}` is `new grid(… new slice<array<nint>>(2, () => new(2)){[1] = a.Clone()} …)`,
+and a constant key takes the `SparseArray` there too, in a defined array type as well as a slice.
+
+A literal that writes every index has no gap and keeps the plain form, as does an element whose `default(T)` is
+already its Go zero value. (Guarded by `KeyedSliceArrayGaps`: literal and constant keys, mixed positional and keyed
+elements, defined and aliased types, a pointer to one, nested arrays, structs holding an array, elided inner
+literals, package-level tables, and the array form as the control.)
+
 ## An ELIDED element carries the same construction as the spelling it elides
 
 Go lets a composite literal **elide** its element's own type, and in two directions: the element's
@@ -1766,7 +1797,7 @@ element to measure. `make` of such a slice takes it too, below.)
 The sharpest witness is `[2][2][3]int{{}}`, where both spellings meet in ONE expression: its outer
 literal is written and takes the typed padding `.array(2, () => new(2, () => new(3)))`, and its single
 elided element must take the same factory, or one Go value has two lengths in the same line. A full
-literal, a slice literal, and an element whose `default(T)` is already the
+literal, a slice literal that skips no index, and an element whose `default(T)` is already the
 Go zero value (every scalar, and every named array element) take no factory.
 
 (Both guarded by the `CompositeLiteralElements` behavioral test, output-compared against `go run`
