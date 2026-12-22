@@ -27,9 +27,11 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("696e746572666163657b4c656e282920696e747d", "count_T")]
 [assembly: GoDynamicTypeLift("7374727563747b496e207374727563747b4e20696e747d7d", "Nested_R0")]
 [assembly: GoDynamicTypeLift("7374727563747b4e20696e747d", "Nested_R0_In")]
 [assembly: GoDynamicTypeLift("7374727563747b5820696e747d", "Anon_R0")]
+[assembly: GoInlineConstraintLift("count", 0, "count_T")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -41,6 +43,10 @@ using static go.main_package;
 // <InterfaceImplementations>
 [assembly: GoImplement<item, go.ExplicitConstraintInstantiation.lib_package.Namer>(ConstraintProxy = true)]
 [assembly: GoImplement<item, go.ExplicitConstraintInstantiation.lib_package.Namer>(Pointer = true)]
+[assembly: GoImplement<steps, count_T>(Pointer = true)]
+[assembly: GoImplement<steps, go.ExplicitConstraintInstantiation.lib_package.Count_T>(Pointer = true)]
+[assembly: GoImplement<steps, go.ExplicitConstraintInstantiation.lib_package.Mover<item>>(Pointer = true)]
+[assembly: GoImplement<steps, mover<item>>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -54,7 +60,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("ExplicitConstraintInstantiation.go", "ExplicitConstraintInstantiation.cs", "AAwWlqKC5pQACQSCgoKmgpaCgpaWgoKWgqKC")]
+[assembly: GoPositionMap("ExplicitConstraintInstantiation.go", "ExplicitConstraintInstantiation.cs", "AAwWlqKC5pQACQSCgoKmgpaCgpaWgoKWgqKC9A==")]
+[assembly: GoPositionMap("widened.go", "widened.cs", "AAwWgICi2sKClOjCgpSqgoKCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -70,7 +77,10 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface count_T {}
+    internal partial interface mover<T> {}
     internal partial struct item {}
+    internal partial struct steps {}
     public partial struct Anon_R0 {}
     public partial struct Nested_R0 {}
     public partial struct Nested_R0_In {}

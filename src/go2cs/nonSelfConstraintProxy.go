@@ -401,7 +401,7 @@ func (v *Visitor) sliceOnlyConstraintTypeArg(funIdent *ast.Ident, typeArgs *type
 	}
 
 	typeParam := signature.TypeParams().At(i)
-	_, constraintNamed, ok := nonSelfConstraintShape(typeParam, typeArgs.At(i))
+	_, constraint, ok := v.nonSelfConstraintShape(signature.TypeParams(), typeArgs, i)
 
 	if !ok || shapeWitnessed(fn.Origin(), i) || typeParamIsVariadicParameter(signature, typeParam) || typeParamReachedBesideSliceParameters(signature, typeParam) {
 		return nil, false
@@ -420,7 +420,7 @@ func (v *Visitor) sliceOnlyConstraintTypeArg(funIdent *ast.Ident, typeArgs *type
 		return nil, false
 	}
 
-	return constraintNamed, true
+	return constraint.constraint, true
 }
 
 // nonSelfConstraintProxyFor is constraintProxySigArg's fallback when constraintProxyFor gives no (self-referential)

@@ -2628,8 +2628,9 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 							wrapped = fmt.Sprintf("new %s(%s)", proxyName, elemVar)
 						}
 					case wideningToConstraint:
-						target = v.getCSharpTypeName(tp.Constraint())
-						wrapped = v.convertToInterfaceType(tp.Constraint(), ptrElem, elemVar)
+						constraint := v.wideningConstraint(callExpr, tp)
+						target = v.getCSharpTypeName(constraint)
+						wrapped = v.convertToInterfaceType(constraint, ptrElem, elemVar)
 					}
 
 					if isAdapterWrap(wrapped, elemVar) {

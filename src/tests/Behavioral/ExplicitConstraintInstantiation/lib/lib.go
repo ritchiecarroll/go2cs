@@ -36,3 +36,21 @@ func Ptr() *struct{ P int } { return &struct{ P int }{3} }
 func Keyed() map[string]struct{ K int } { return map[string]struct{ K int }{"k": {4}} }
 
 func Both() (struct{ B int }, error) { return struct{ B int }{6}, nil }
+
+type Mover[T any] interface{ Move(T) T }
+
+// WalkAll reaches M only inside []M, and M's constraint names the other type parameter.
+func WalkAll[T any, M Mover[T]](ms []M, v T) T {
+	for _, m := range ms {
+		v = m.Move(v)
+	}
+	return v
+}
+
+// Count reaches T only inside []T, under a constraint written in place.
+func Count[T interface{ Len() int }](xs []T) (n int) {
+	for _, x := range xs {
+		n += x.Len()
+	}
+	return
+}

@@ -1752,8 +1752,10 @@ ever holds one. The check over-approximates: it refuses a call that writes nothi
 after every read. Reads of only `len` or `cap`, and reads inside the call's own arguments, are exempt, and so is a
 closure that is never called. What the check cannot see, a callback handed on to a declared function or a write
 through an element's method or a package variable, is a [known issue](../KnownIssues.md#a-generic-callee-can-miss-a-write-made-to-a-widened-slice-during-the-call). `convertToInterfaceType` supplies the adapter reference and the
-`GoImplement` recording, exactly as at scalar `*T→iface` call sites. (Guarded by
-`GenericInterfaceConstraint` — pointer, interface, and embedded-interface instantiations of a
+`GoImplement` recording, exactly as at scalar `*T→iface` call sites. A constraint that names another type parameter is
+closed over the call's type arguments (`walkAll[T any, M mover[T]](ms []M, v T)` widens to `mover<item>`), and one
+written in place takes its lifted name, in the callee's package. (Guarded by
+`ExplicitConstraintInstantiation` for those two forms, and by `GenericInterfaceConstraint` — pointer, interface, and embedded-interface instantiations of a
 method-set-constrained generic, calling a constraint method on the parameter and widening
 walkList-style, values vs Go — and by `TestSliceWideningVerdictPerShape`, one call per proven read and
 per refused write.)

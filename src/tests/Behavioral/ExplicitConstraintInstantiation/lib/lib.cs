@@ -75,4 +75,34 @@ public partial struct Both_R0 /*dyn*/ {
 
 public static (Both_R0, error) Both() { return (new Both_R0(6), default); }
 
+partial interface Mover<T> {
+    T Move(T _);
+}
+
+public static T WalkAll<T, M>(slice<M> ms, T v)
+    where M : Mover<T>
+{
+    v = v.ΔCopy();
+
+    foreach (var (_, m) in range(ms)) {
+        v = m.Move(v);
+    }
+    return v;
+}
+
+public partial interface Count_T /*dyn*/ {
+    nint Len();
+}
+
+public static nint /*n*/ Count<T>(slice<T> xs)
+    where T : Count_T
+{
+    nint n = default;
+
+    foreach (var (_, x) in range(xs)) {
+        n += x.Len();
+    }
+    return n;
+}
+
 } // end lib_package

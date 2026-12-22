@@ -27,6 +27,7 @@ using static go.ExplicitConstraintInstantiation.lib_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("696e746572666163657b4c656e282920696e747d", "Count_T")]
 [assembly: GoDynamicTypeLift("7374727563747b4120696e747d", "Pair_R0")]
 [assembly: GoDynamicTypeLift("7374727563747b4220696e747d", "Both_R0")]
 [assembly: GoDynamicTypeLift("7374727563747b496e204578706c69636974436f6e73747261696e74496e7374616e74696174696f6e2f6c69622e68696464656e7d", "Mentions_R0")]
@@ -34,6 +35,7 @@ using static go.ExplicitConstraintInstantiation.lib_package;
 [assembly: GoDynamicTypeLift("7374727563747b5020696e747d", "Ptr_R0")]
 [assembly: GoDynamicTypeLift("7374727563747b5120696e747d", "Shared_R0")]
 [assembly: GoDynamicTypeLift("7374727563747b5220696e747d", "Rows_R0")]
+[assembly: GoInlineConstraintLift("Count", 0, "Count_T")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -56,7 +58,7 @@ using static go.ExplicitConstraintInstantiation.lib_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAgMooKClKiQ1IKC6AAJCtTU1NTU")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AAgMooKClKiQ1IKC6AAJCtTU1NTU2sKClOjCgpQ=")]
 // </GoSourcePositionMaps>
 
 namespace go.ExplicitConstraintInstantiation;
@@ -72,6 +74,8 @@ public static partial class lib_package
 
     // <TypeAccessibility>
     internal partial struct helper_v {}
+    public partial interface Count_T {}
+    public partial interface Mover<T> {}
     public partial interface Namer {}
     public partial struct Both_R0 {}
     public partial struct Keyed_R0 {}

@@ -66,6 +66,8 @@ internal static partial void main() {
     var evalᴛ7 = lib.Shared();
     var evalᴛ8 = lib.Mentions();
     fmt.Println(evalᴛ3.A, evalᴛ4[0].R, (~evalᴛ5).P, evalᴛ6["k"].K, b.B, evalᴛ7.Q, evalᴛ8.In);
+
+    widened();
 }
 
 } // end main_package

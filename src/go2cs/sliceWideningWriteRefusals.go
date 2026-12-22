@@ -108,11 +108,52 @@ func (v *Visitor) elementWiseSliceWidening(callExpr *ast.CallExpr, i int) (*type
 
 	ptrElem, ok := types.Unalias(instSlice.Elem()).(*types.Pointer)
 
-	if !ok || !types.Implements(ptrElem, iface) {
+	if !ok {
+		return nil, nil
+	}
+
+	// A constraint that names another type parameter (`[T any, M mover[T]]`) is met at the call's own type arguments.
+	if constraint := v.wideningConstraint(callExpr, tp); constraint != nil {
+		if closed, isInterface := constraint.Underlying().(*types.Interface); isInterface {
+			iface = closed
+		}
+	}
+
+	if !types.Implements(ptrElem, iface) {
 		return nil, nil
 	}
 
 	return tp, ptrElem
+}
+
+// wideningConstraint is the constraint of the type parameter tp as the call instantiates it and as C# names it: closed
+// over the call's type arguments where it is generic, and by the lift where it is written in place, whose name is
+// another package's when the callee is. It is tp's own constraint where that is a plain named interface.
+func (v *Visitor) wideningConstraint(callExpr *ast.CallExpr, tp *types.TypeParam) types.Type {
+	funIdent := getCallFunIdent(callExpr.Fun)
+
+	if funIdent == nil {
+		return tp.Constraint()
+	}
+
+	fn, ok := v.info.ObjectOf(funIdent).(*types.Func)
+
+	if !ok {
+		return tp.Constraint()
+	}
+
+	signature, ok := fn.Origin().Type().(*types.Signature)
+	index := tp.Index()
+
+	if !ok || signature.TypeParams() == nil || index >= signature.TypeParams().Len() || signature.TypeParams().At(index) != tp {
+		return tp.Constraint()
+	}
+
+	if _, constraint, ok := v.nonSelfConstraintShape(signature.TypeParams(), v.info.Instances[funIdent].TypeArgs, index); ok && constraint.resolved {
+		return constraint.constraint
+	}
+
+	return tp.Constraint()
 }
 
 // sliceWideningSite is one argument the trigger names, with the callee's verdict for the receiving parameter.
