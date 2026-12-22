@@ -836,9 +836,13 @@ C# rendering of the operand's static type — one rule for *every* operand shape
 `Alignof(s.f)` is the required alignment of the **field's own type**, which is exactly what golib's
 two-argument overload resolves to anyway. **`unsafe.Offsetof(s.f)` emits `@unsafe.Offsetof(typeof(S),
 "f")`**, where `S` comes from `types.Selection.Recv()` with any implicit pointer dereference stripped,
-and a *promoted* field is walked down its embedding chain so the offset is measured against the struct
-that declares it (Go's rule: relative to the immediately enclosing struct). The field name is the
-emitted identifier with any keyword escape removed, since reflection sees `@out` as `out`.
+and a *promoted* field becomes the sum over its embedding chain, since Go measures it against the operand's
+own struct: `unsafe.Offsetof(d.B)` with `B` in the embedded `Embedded` emits
+`(@unsafe.Offsetof(typeof(S<K>), "Embedded") + @unsafe.Offsetof(typeof(Embedded), "B"))`. golib answers each step from
+the Go layout `Sizeof` and `reflect` use. The field name is the emitted identifier with any keyword escape removed,
+since reflection sees `@out` as `out`.
+<!-- 2026-12-22 (lane R, Go's test/fixedbugs/issue53137.go): the promoted form had measured against the declaring struct,
+     and each step read the CLR's layout through Marshal.OffsetOf. Guarded by UnsafeOperations (offsetof.go). -->
 
 Reading the shape off the **converted C# text** instead (splitting on `.`) would mistake any dotted
 *rendering* for a selector: a conversion operand renders with a leading cast, so `unsafe.Alignof(uint32(0))`
@@ -853,9 +857,7 @@ test, extended with a conversion operand, an index operand, a selector through a
 selector, and a field whose name is a C# keyword; all output-compared vs `go run`.
 
 **This shape is the FALLBACK, not the normal path** — expression sites fold to the constant (next
-section), and only a variable-size operand still reaches the `typeof(T)` emission. The promoted-field
-rule stated above is also *wrong about Go*, and the fold supersedes it: Go measures a promoted field
-against the **operand** struct, not against the struct that declares it.
+section), and only a variable-size operand still reaches the `typeof(T)` emission.
 
 ## `unsafe.Sizeof` / `Alignof` / `Offsetof` FOLD to a constant at expression sites
 Go computes all three at compile time from the operand's **static type**, never evaluates the operand,

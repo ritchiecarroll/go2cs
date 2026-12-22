@@ -249,7 +249,6 @@ using System.Runtime.CompilerServices;
 [assembly: GoFieldAccess(typeof(traceTypeTable))]
 [assembly: GoFieldAccess(typeof(typeCacheBucket))]
 [assembly: GoFieldAccess(typeof(ucontext))]
-[assembly: GoFieldAccess(typeof(uncommontype))]
 [assembly: GoFieldAccess(typeof(unwinder))]
 [assembly: GoFieldAccess(typeof(updateMaxProcsGState))]
 [assembly: GoFieldAccess(typeof(usigactiont))]
@@ -429,7 +428,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("runtime/tracestring.go", "tracestring.cs", "ABo2xIKClIKmqJKCpoKClAACEAAIBIKmgpaSgpS4goKCpoKu4oKCgoKUuA==", "33-35:1;47-49:1;92-96:1")]
 [assembly: GoPositionMap("runtime/tracetime.go", "tracetime.cs", "AC50AAsCgpQABCKCpqamgqaCgoKUgoKCgoKCppKCgg==", "107-111:1")]
 [assembly: GoPositionMap("runtime/tracetype.go", "tracetype.cs", "ABc04oKmkqyygoKUgqaigqae0oKUuIKCgoKCpoKCgpSU")]
-[assembly: GoPositionMap("runtime/type.go", "type.cs", "AB0ikgAJLIKmgoKUgoKCgpS0pJSuwoKUlIKkgpQAAhDylJQABxQACw6UgqaCgpTagsaCuIKCgriCAAsc1LiCppSCgoKUgoKCpoKmgoKCgpSCpoIACAoADBKCgpSUgriUgqaClIKCgsaCgoKCgpS4gpSUlIKCxgAaMIKCgriCgpQACAaCgpSCgoKCgoKUyoKCgoKCgpSUpoIACAaCppSCgoKCgqaCgoKCgoKClJSUgpSCgoKUpoLmgqaUgoKCgoKmgoKCgoKCgpSUlIIAAiqCgpSCgoKClIKCgqqigpSUgoKUgoKCgpSmgoKCpsa4goKCgoKCgoKCprgACBKCAAYeAA8CgoLclIKUgoKUgoKUgoKCgpSCgoKmgpSUpIKCpIKCpIKCgpSCgoKmgoKCpqSCgoKUgpSCgqaCgoKUgpSCgoKmpIKCpIKCpIKCpIKCgpSClIKCgoKUgpSClIKUgqakgoI=", "135-137:1")]
+[assembly: GoPositionMap("runtime/type.go", "type.cs", "AB0ikgAJLIKmgoKUgoKCgpS0pJQABDbylJQABxQACw6UgqaCgpTagsaCuIKCgriCAAsc1LiCppSCgoKUgoKCpoKmgoKCgpSCpoIACAoADBKCgpSUgriUgqaClIKCgsaCgoKCgpS4gpSUlIKCxgAaMIKCgriCgpQACAaCgpSCgoKCgoKUyoKCgoKCgpSUpoIACAaCppSCgoKCgqaCgoKCgoKClJSUgpSCgoKUpoLmgqaUgoKCgoKmgoKCgoKCgpSUlIIAAiqCgpSCgoKClIKCgqqigpSUgoKUgoKCgpSmgoKCpsa4goKCgoKCgoKCprgACBKCAAYeAA8CgoLclIKUgoKUgoKUgoKCgpSCgoKmgpSUpIKCpIKCpIKCgpSCgoKmgoKCpqSCgoKUgpSCgqaCgoKUgpSCgoKmpIKCpIKCpIKCpIKCgpSClIKCgoKUgpSClIKUgqakgoI=", "135-137:1")]
 [assembly: GoPositionMap("runtime/unsafe.go", "unsafe.cs", "AAwagoKmgoKUupKCgpTmgriC+ILmgqiSgqaCgriCgoKUupKCgpTmgriCuKbokoKmpuiSgqiS")]
 [assembly: GoPositionMap("runtime/utf8.go", "utf8.cs", "ACRWkoKClAACGAAMApSCppSmgoKCguqCgoKC6oKCgoLaqrSkgqSCgoKkgqSCgoKCpIKCgoKC")]
 [assembly: GoPositionMap("runtime/valgrind0.go", "valgrind0.cs", "AA0egoKCgoKCgoKCgg==")]
@@ -1811,7 +1810,6 @@ partial class runtimeᴛrandomOrder {
 partial class runtimeᴛrtype {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<uncommontype> uncommon(this rtype t) => runtime_package.uncommon⁔(t);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string name(this rtype t) => runtime_package.name⁔(t);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string pkgpath(this rtype t) => runtime_package.pkgpath⁔(t);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static name nameOff(this rtype t, nameOff off) => runtime_package.nameOff⁔(t, off);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<_type> typeOff(this rtype t, typeOff off) => runtime_package.typeOff⁔(t, off);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static unsafe_package.Pointer textOff(this rtype t, textOff off) => runtime_package.textOff⁔(t, off);
