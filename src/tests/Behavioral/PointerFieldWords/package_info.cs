@@ -56,7 +56,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("PointerFieldWords.go", "PointerFieldWords.cs", "AAwWgoKUgoKCgoKCgoKCACNIgoKCpoKUgoKmsKSCgoK4goKCgoKCgoKiooLCgoKCwoKUpoKCgoKUgoKUgoKCgoKygoKCgoKCgoKCgoIACg6CAAgSgoKCpoKCgoKClIKCgoKCgoKCgqKSgoKmgoKCgoKCgoKCgsKgAAsEooKUopKigsSCgoKCgoKygoKmopKCgoKCgoKCgpKCgoKUopKCgpSikoKClKKSgoKUopKCgpSikoKClIKCgoKCgoKClKKSgpSikoKUspKCkpSigpKCkg==", "61-65:1;189-189:1;191-194:2;195-200:3;201-211:4;213-228:5;229-234:6;235-240:7;241-246:8;247-252:9;253-258:10;259-268:11;269-273:12;274-278:13;279-284:14;285-291:15", "", "", "", "63:39,64:9")]
+[assembly: GoPositionMap("PointerFieldWords.go", "PointerFieldWords.cs", "AAwWgoKUgoKCgoKCgoKCACNIgoKCpoKUgoKmsKSCgoK4goKCgoKCgoKiooLCgoKCwoKUpoKCgoKUgoKUgoKCgoKygoKCgoKCgoKCgoIACg6CAAgSgoKCpoKCgoKClIKCgoKCgoKCgqKSgoKmgoKCgoKCgoKCgsKgAAsEooKUopKCgsSCgoKCgoKygoKmopKCgoKCgoKCgpKCgoKUopKCgpSikoKClKKSgoKUopKCgpSikoKClIKCgoKCgoKClKKSgpSikoKUspKCkpSigpKCkg==", "61-65:1;189-189:1;191-194:2;195-200:3;201-211:4;213-228:5;229-234:6;235-240:7;241-246:8;247-252:9;253-258:10;259-268:11;269-273:12;274-278:13;279-284:14;285-291:15", "", "", "", "63:39,64:9")]
 // </GoSourcePositionMaps>
 
 namespace go;

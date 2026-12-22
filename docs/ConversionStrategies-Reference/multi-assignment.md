@@ -610,7 +610,7 @@ Note the tell in the "before": the very next statement of the same Go function s
 
 ## A target in PARENTHESES is the target inside them
 
-Go reads the parentheses of `(*p), y = y, (*p)` as grouping alone. The converter decides from a target's syntax whether it is a variable, an element, a field or a dereference, and with that whether the statement is one deconstruction, so `parenTargets.go` removes a target's parentheses from the loaded syntax before any function body is read. That holds for the targets of `=`, `:=`, `op=`, `++` and `--`, of a range clause and of a select case's receive, and for a plain name, field or element that the target reaches through (`(a)[i]`, `(s).f`). `(*p).f` keeps its parentheses, which bind the dereference, and an operand on the right keeps its own.
+Go reads the parentheses of `(*p), y = y, (*p)` as grouping alone. The converter decides from a target's syntax whether it is a variable, an element, a field or a dereference, and with that whether the statement is one deconstruction, so `parenTargets.go` removes a target's parentheses from the loaded syntax before any function body is read. That holds for the targets of `=`, `op=`, `++` and `--`, of a range clause and of a select case's receive, and for a plain name, field or element that the target reaches through (`(a)[i]`, `(s).f`). `(*p).f` keeps its parentheses, which bind the dereference, and an operand on the right keeps its own.
 
 <!-- source: src/tests/Behavioral/ParenthesizedTargets/main.go:36 -->
 ```go
