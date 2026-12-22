@@ -373,6 +373,12 @@
   ([Tuning](Tuning.md#native-aot-concurrent-gc)). The JIT keeps the .NET default.
   <!-- golib buildTransitive/go.lib.aot.targets, pinned by TestRecurseLocalRefsImportTheAotFoldDefault; owner ruling
        relayed by COORD 2026-12-15; readings in Tuning.md's comment beside the section. -->
+- SEAT claude/p5-generic-defined-container — **A type defined over an instantiated generic slice, map or array
+  builds.** With `type list[T any] []T`, `type ints list[int]` failed to build (CS0246), and over another package's
+  `type Dict[K comparable, V any] map[K]V`, `type scores lib.Dict[string, int]` had no index or `len` (CS0021,
+  CS0315). Each is now made, indexed, appended to and ranged as in Go.
+  <!-- go2cs-gen TypeGenerator reads the base at the definition's arguments; row DefinedOverGenericContainer,
+       GenericDefinedContainerWrapperTests. -->
 - SEAT claude/p2-foreign-adapter-same-name — **A package that has its own struct named like another package's
   struct can pass the other one as an interface.** client-go's `tools/events` declares an `EventSinkImpl` and passes
   `&typedv1core.EventSinkImpl{…}` as a `record.EventSink`; the package failed to build (CS1501 x3), because the
