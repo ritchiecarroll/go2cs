@@ -160,6 +160,10 @@ func recordEmittedPointerAdapterPairs(lines []string) {
 	valuePairs := [][2]string{}
 
 	for _, line := range lines {
+		// A closed adapter's number is no part of the pair, nor of its collision group: every member of a numbered set
+		// is one interface of one struct.
+		line, _ = splitClosedAdapterOrdinal(strings.TrimSpace(line))
+
 		if structRef, interfaceRef, ok := valueRecordTypes(line); ok {
 			valuePairs = append(valuePairs, [2]string{structRef, interfaceRef})
 			continue
@@ -918,6 +922,9 @@ func resolveAdapterNameMarkers(outputFileNames []string, metadataAnchor ...strin
 
 			return valueAdapterResolvedName(composed, structSimple, interfaceTypeName, valueColliding), true
 		})
+
+	// The number a closed adapter takes after its name (closedCarrier.go).
+	resolveClosedAdapterMarkers(outputFileNames)
 }
 
 // THE VALUE FORM. A value adapter class (go2cs-gen's value route: a struct from another assembly,

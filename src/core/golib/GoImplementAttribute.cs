@@ -172,10 +172,11 @@ namespace go;
 
     /// <summary>
     /// Gets or sets flag indicating this records a CLOSED CARRIER: <c>TStruct</c> is ONE instantiation
-    /// of a generic type, and it satisfies the non-generic <c>TInterface</c> only because a member the
-    /// interface requires names the type's own type parameter (Go's <c>box[point]</c> against
-    /// <c>interface{ val() point }</c>, where <c>box[T]</c> declares <c>val() T</c>). No other
-    /// instantiation satisfies the interface that way, so the generic definition cannot implement it:
+    /// of a generic type, and it satisfies <c>TInterface</c> only because a member the interface requires
+    /// names the type's own type parameter (Go's <c>box[point]</c> against <c>interface{ val() point }</c>,
+    /// where <c>box[T]</c> declares <c>val() T</c>). No other instantiation satisfies the interface that way,
+    /// so the generic definition cannot implement it. A generic interface is recorded so when it cannot be
+    /// written over the type's own parameters (<c>SetValue(S)</c>, with <c>S ~[]E</c>, against <c>SetValue([]E)</c>):
     /// the generator emits an adapter class for the one instantiation instead (<c>boxᴠvaluer</c> holding
     /// a copy for a value, <c>boxжvaluer</c> holding the box when <see cref="Pointer"/> is also set),
     /// and the converter wraps each conversion in it. <c>TStruct</c> does NOT implement
@@ -183,6 +184,15 @@ namespace go;
     /// interface". Keep in sync with the converter's <c>closedCarrier.go</c>.
     /// </summary>
     public bool Closed { get; set; }
+
+    /// <summary>
+    /// Gets or sets the number that ends the name of an adapter class written for one instantiation: that of a
+    /// <see cref="Closed"/> record, or of another package's generic type. The class is named from the type and the
+    /// interface without their type arguments, so several instantiations of one pair compose one name: the first
+    /// record keeps it (<c>pairᴠvaluer</c>) and carries no number, and each later one takes the number after it
+    /// (<c>Ordinal = 2</c> is <c>pairᴠvaluerᴛ2</c>).
+    /// </summary>
+    public int Ordinal { get; set; }
 }
 
 /// <summary>

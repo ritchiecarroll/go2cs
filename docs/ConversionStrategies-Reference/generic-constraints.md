@@ -1810,12 +1810,44 @@ one partial and an argument that only coincides with the target's (a `namer[E]` 
 A same-package generic whose interface method names its OWN type parameter satisfies a NON-generic interface for
 one instantiation only (`Stack[T]`'s `Push(T)` against `Push(int)`). No re-open applies, so that pair takes a
 CLOSED CARRIER: an adapter class written for the one instantiation, named from the type's bare name and
-recorded with `Closed = true`. The interface may be named or ANONYMOUS: `var p interface{ Push(int) } =
-&Stack[int]{}` lifts the interface to a named C# interface of the package (`main_p`), which is never generic,
-so it is carried the same way, `new Stackжmain_p(Ꮡ(new Stack<nint>()))`. (Guarded by `GenericImplCarrierShapes`,
-pointer and value forms beside a named interface, output-compared against `go run`.)
+recorded with `Closed = true`. The interface may be named, an instantiation of a generic interface that does not
+re-open (urfave/cli's `SliceFlag[T, S, E]` as `SliceFlagTarget[E]`, whose S is `[]E`), or ANONYMOUS:
+`var p interface{ Push(int) } = &Stack[int]{}` lifts the interface to a named C# interface of the package
+(`main_p`), which is never generic, so it is carried the same way, `new Stackжmain_p(Ꮡ(new Stack<nint>()))`.
+(Guarded by `GenericImplCarrierShapes`, pointer and value forms beside a named interface, output-compared against
+`go run`.)
 <!-- 2026-11-30, P2 hunt 3c shape A: the anonymous interface fell outside the carrier's named-interface check and
 took the generic adapter, whose Push(T) could not implement Push(nint) (CS0029). -->
+
+### A pair only its own type arguments satisfy takes an adapter of its own
+
+An adapter written for one instantiation carries no type arguments in its name, so a package that converts two of
+them to one interface needs two names. The second record in `package_info.cs` is numbered, and the conversions that
+use it spell the number after the adapter's name:
+
+```csharp
+[assembly: GoImplement<pair<point, @string>, valuer>(Closed = true)]
+[assembly: GoImplement<pair<point, nint>, valuer>(Closed = true, Ordinal = 2)]
+
+new pairᴠvaluer(new pair<point, @string>(…))
+new pairᴠvaluerᴛ2(new pair<point, nint>(…))
+```
+
+go2cs-gen names the class from the record's `Ordinal`. The number follows the order the records are written in, so one
+instantiation keeps the plain name and a package with no such pair is unchanged. The rule covers every adapter that
+belongs to one instantiation, by value and by pointer:
+- a type of the package behind an interface that names the type's own parameter (the closed carrier above);
+- another package's type behind an interface only its arguments satisfy: `lib.Entry[string, int]`, whose `Key` returns
+  `K`, as an interface whose `Key` returns `string`;
+- another package's type that promotes a required method from an embedded struct, or whose own type parameter is
+  carried by a shape witness;
+- a generic interface with a type parameter that none of its methods names (`Tagged[T]` with only `Tag() string`):
+  nothing says which of the type's parameters it takes, so each conversion keeps its own adapter.
+
+Guarded by `ClosedAdapterInstantiations`, output-compared against Go.
+<!-- 2026-12-22 (P1): the pairs, measured red at the seat base: CS0102, CS0111, CS0579 and CS8646 for two adapters of
+     one name, CS0246 for Tagged. urfave/cli v2 has the first (its slice flags). assignClosedAdapterOrdinals
+     (src/go2cs/closedCarrier.go) numbers the records; ImplementGenerator.cs reads GoImplementAttribute.Ordinal. -->
 
 The POINTER form takes the same re-open. `var a Source[*Node] = &sliceSource[*Node]{…}` beside
 `var b Source[int] = &sliceSource[int]{…}` records two closed pointer pairs, and the local generic
@@ -1853,14 +1885,14 @@ CS1929.)
      over the type's parameters, re-opens per the paragraph after the next one (P2 hunt 3c shape B), so the claim
      was dropped here. -->
 
-One pointer shape keeps the closed interface and does not build: an interface that
-needs its one argument at two of the type's parameters at once (`Pair[T]` with `First() T` and `Second() T`, met
-by `both[K, V]`, whose `First` returns `K` and whose `Second` returns `V`, at `both[int, int]`): every mapping
-fails one of the two methods, so the adapter forwards a result it cannot convert (CS0029). C# has no constraint
-that says `K` equals `V`, so this shape needs an adapter per instantiation, not another mapping.
+An interface that needs its one argument at two of the type's parameters at once (`Pair[T]` with `First() T` and
+`Second() T`, met by `both[K, V]`, whose `First` returns `K` and whose `Second` returns `V`, at `both[int, int]`)
+does not re-open: every mapping fails one of the two methods, and C# has no constraint that says `K` equals `V`. It
+takes the closed carrier above, `new bothжPair(Ꮡ(new both<nint, nint>(1, 2)))`.
 <!-- 2026-11-30 (visitor docs fixes; P3's NIT 1 on the gen seat, COORD inbox 20261129T185254Z-P3.md): built at
      bf079ea94a, the open adapter bothжPair<K, V> fails CS0029 twice (K to nint, V to nint). Recorded on the BOARD,
-     "one interface argument met at two type parameters" (2026-11-29, P6). -->
+     "one interface argument met at two type parameters" (2026-11-29, P6). 2026-12-22 (P1): cured by the closed carrier
+     for a generic interface (closedCarrierReopens); held by ClosedAdapterInstantiations. -->
 
 A type whose methods all come from an embedded INTERFACE over its own parameters (`Wrapper[T]{ Getter[T] }`,
 `gy[T]{ Source[T] }`) re-opens. No record can name that promotion (`typeof(Getter<T>)` leaves `T` unbound), so

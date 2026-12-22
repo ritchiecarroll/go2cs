@@ -424,9 +424,11 @@ instantiated spelling once landed inside the identifier itself (`anyFieldC<bool>
   `GoImplement(typeof(go.GenericDelegateAdapter.fnlib_package.Handler<>), typeof(handler))`, written when every
   method the interface requires is declared without the type parameters (the rule the pointer arm's open foreign
   generic uses). The class is package-qualified like every foreign adapter, `new fnlib_Handlerᴠhandler<nint>(…)`.
-- A pair whose interface names the type parameter keeps a class for its one instantiation, since Go lets only one
-  instantiation satisfy it: a local one is a closed carrier (`new counterᴠmain_next(…)`, recorded `Closed = true`),
-  a foreign one keeps its closed record (`new fnlib_Getterᴠmain_get(…)`).
+- A pair whose interface names the type parameter keeps a class for its one instantiation: a local one is a closed
+  carrier (`new counterᴠmain_next(…)`, recorded `Closed = true`), a foreign one keeps its closed record
+  (`new fnlib_Getterᴠmain_get(…)`). Where a package converts two such instantiations to one interface, the second
+  class's name takes a number (see
+  [one adapter for one instantiation](generic-constraints.md#a-pair-only-its-own-type-arguments-satisfy-takes-an-adapter-of-its-own)).
 
 Guarded by `GenericDelegateAdapter`, output-compared against Go: the zap shape with an unqualified, a qualified and a
 composite type argument, a named interface, two constrained delegates, a conversion inside a generic function, a

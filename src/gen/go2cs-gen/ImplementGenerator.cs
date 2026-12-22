@@ -381,6 +381,13 @@ public class ImplementGenerator : ISourceGenerator
             bool closed = bool.Parse(arguments.FirstOrDefault(arg => arg.name.Equals("Closed")).value?.Trim() ?? "false") &&
                 structType is INamedTypeSymbol { IsGenericType: true };
 
+            // An adapter class written for ONE instantiation of a generic type, a closed carrier's or a foreign generic's,
+            // is named from the type and the interface without their arguments. The first record of a name keeps it, and
+            // the converter numbers each later one (`Ordinal = 2`), which is named with the number after it
+            // (`pairᴠvaluerᴛ2`), as the conversion sites spell it. See the converter's assignClosedAdapterOrdinals.
+            int ordinal = int.Parse(arguments.FirstOrDefault(arg => arg.name.Equals("Ordinal")).value?.Trim() ?? "1");
+            string adapterNumber = ordinal > 1 ? $"{TempVarMarker}{ordinal}" : "";
+
             // A VALUE record for a CONSTRUCTED generic target (`wrap<@string>` implementing
             // `Lesser<wrap<@string>>`) extends the OPEN definition, since a partial declaration can only
             // extend that (see emittedGenericValueImpls), and left the interface CLOSED:
@@ -401,8 +408,9 @@ public class ImplementGenerator : ISourceGenerator
             // `(T, bool)` (CS0029), and each further instantiation minted the same class again under its own
             // closed key (CS0102). Re-opened, every instantiation collapses to `sliceSourceжSource<T> : Source<T>`.
             // A pointer method set holds the pointer-receiver methods too (`this ref sliceSource<T>`). A CLOSED
-            // CARRIER keeps its own per-instantiation adapter, and a foreign target keeps today's routes.
-            if ((!pointer || !closed) && !constraintProxy && structType.TypeKind != TypeKind.Interface &&
+            // CARRIER keeps its own per-instantiation adapter, and a foreign target keeps today's routes: the converter
+            // writes Closed for a generic interface only when this re-open answers null (its closedCarrierReopens).
+            if (!closed && !constraintProxy && structType.TypeKind != TypeKind.Interface &&
                 structType is INamedTypeSymbol { IsGenericType: true } constructedTarget &&
                 interfaceType is INamedTypeSymbol { IsGenericType: true } closedInterface &&
                 SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, context.Compilation.Assembly) &&
@@ -1596,18 +1604,13 @@ public class ImplementGenerator : ISourceGenerator
                 //     — the nistCurve/Curve shape — every instantiation satisfies it, which is the
                 //     local branch above and stays generic.)
                 //
-                // ⚠ COLLISION HAZARD, named because it is not defended against. The foreign name
-                // composes WITHOUT a per-instantiation suffix (`sync_HashTrieMapжmapInterface`), so
-                // two DIFFERENT closed instantiations of one foreign generic recorded against one
-                // interface compose one class twice — CS0102. A suffix was considered and rejected:
-                // the converter must compose the SAME name at the cast site and it spells the
-                // arguments in GO-ALIAS form (`any`) where this generator spells them in C# keyword
-                // form (`object`), so a name derived from the argument spelling cannot be kept in
-                // sync across the two halves — the very failure the name exists to prevent. The key
-                // below is therefore the CLOSED instantiation rather than the open definition, so a
-                // second instantiation emits a second class and fails LOUDLY at CS0102 instead of
-                // silently binding the first instantiation's arguments. Unreachable from Go for an
-                // interface that mentions the type arguments (see above); no corpus instance.
+                // Two DIFFERENT closed instantiations of one foreign generic against one interface
+                // compose one name (`sync_HashTrieMapжmapInterface`), and a generic interface makes
+                // that reachable from Go. A name derived from the arguments cannot be kept in sync:
+                // the converter composes the same name at the cast site and spells them in GO-ALIAS
+                // form (`any`) where this generator spells them in C# keyword form (`object`). The
+                // record carries a NUMBER instead (adapterNumber, above), and the key below is the
+                // CLOSED instantiation rather than the open definition, so each record has its class.
                 string adapterBaseName = structName;
                 string adapterTypeParameters = "";
                 string adapterConstraintClause = "";
@@ -1637,7 +1640,7 @@ public class ImplementGenerator : ISourceGenerator
                     }
                     else if (foreignStruct)
                     {
-                        if (!emittedGenericPointerAdapters.Add($"closed|{genericStructType.ToDisplayString()}|{interfaceName}"))
+                        if (!emittedGenericPointerAdapters.Add($"closed|{genericStructType.ToDisplayString()}|{interfaceName}|{ordinal}"))
                             continue;
 
                         // The adapter identifier is minted from the symbol's BARE name — never from
@@ -1672,7 +1675,7 @@ public class ImplementGenerator : ISourceGenerator
                         // instantiation, `boxжvaluer` wrapping `ж<box<point>>`. The identifier is the
                         // symbol's bare name, as on the foreign closed route above, and the wrapped type is
                         // spelled in full so the argument list resolves from anywhere in the assembly.
-                        if (!emittedGenericPointerAdapters.Add($"closed|{genericStructType.ToDisplayString()}|{interfaceName}"))
+                        if (!emittedGenericPointerAdapters.Add($"closed|{genericStructType.ToDisplayString()}|{interfaceName}|{ordinal}"))
                             continue;
 
                         adapterBaseName = genericStructType.Name;
@@ -1836,7 +1839,7 @@ public class ImplementGenerator : ISourceGenerator
                     // group key it asks with is this same expression's — so a production member of a
                     // colliding group composes exactly what the production pass already wrote into
                     // the .cs this assembly recompiles. See KeepsProductionAdapterName.
-                    AdapterName = $"{(foreignStruct ? foreignAdapterBaseName : adapterBaseName)}{PointerPrefix}{(collidingAdapterNames.Contains(adapterGroupKey) && !KeepsProductionAdapterName(adapterGroupKey, production, productionFacetCounts) ? AdapterAxisInterfacePrefix(interfaceType, packageClassName, adapterGroupKey, pointerAxisDepths.Interfaces) : "")}{adapterInterfaceName}",
+                    AdapterName = $"{(foreignStruct ? foreignAdapterBaseName : adapterBaseName)}{PointerPrefix}{(collidingAdapterNames.Contains(adapterGroupKey) && !KeepsProductionAdapterName(adapterGroupKey, production, productionFacetCounts) ? AdapterAxisInterfacePrefix(interfaceType, packageClassName, adapterGroupKey, pointerAxisDepths.Interfaces) : "")}{adapterInterfaceName}{adapterNumber}",
                     TypeParameters = adapterTypeParameters,
                     ConstraintClause = adapterConstraintClause,
                     AdapterScope = adapterScope,
@@ -2032,7 +2035,7 @@ public class ImplementGenerator : ISourceGenerator
                     // in sync with the converter's valueAdapterTypeRef composition. A generic interface's argument list
                     // stays out of the identifier (see ValueAdapterName). A colliding group (see
                     // collidingValueAdapterNames) qualifies a FOREIGN interface.
-                    AdapterName = ValueAdapterName(structType, interfaceType, interfaceName, packageClassName, context.Compilation, collidingValueAdapterNames, valueAxisDepths),
+                    AdapterName = $"{ValueAdapterName(structType, interfaceType, interfaceName, packageClassName, context.Compilation, collidingValueAdapterNames, valueAxisDepths)}{adapterNumber}",
                     AdapterScope = valueAdapterScope,
                     ImplementsFormattable = implementsFormattable,
                     Methods = methods,
@@ -2419,8 +2422,8 @@ public class ImplementGenerator : ISourceGenerator
     /// interface's argument list never reaches the name (see <see cref="ValueAdapterName"/>), so
     /// <c>I&lt;nint&gt;</c> and a plain <c>I</c> of another package compose ONE class name and must group;
     /// keyed apart, both stayed bare (CS0102). Two instantiations of one interface count once in a
-    /// group and are not qualified, so they compose one name twice: CS0102, the pointer form's ruled
-    /// behaviour. The symbol's name keeps a foreign generic's argument list out of the key (a display
+    /// group and are not qualified: the number their records carry (<c>Ordinal</c>) tells their classes
+    /// apart, as in the pointer form. The symbol's name keeps a foreign generic's argument list out of the key (a display
     /// string's last dot falls inside <c>G&lt;global::go.@string&gt;</c>). Keep in sync with the
     /// converter's valueAdapterGroupKey in adapterNameCollisions.go.
     /// </summary>

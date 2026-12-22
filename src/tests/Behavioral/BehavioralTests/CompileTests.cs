@@ -448,6 +448,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckCloseWakesBlocked() => CheckTarget("CloseWakesBlocked");
 
     [TestMethod]
+    public void CheckClosedAdapterInstantiations() => CheckTarget("ClosedAdapterInstantiations");
+
+    [TestMethod]
     public void CheckClosureBareReturnNamedResults() => CheckTarget("ClosureBareReturnNamedResults");
 
     [TestMethod]

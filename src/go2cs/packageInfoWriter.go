@@ -516,6 +516,11 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 		// Read existing interface lines from package info file
 		lines := hashset.HashSet[string]{}
 
+		// The records merged in from the file, and the conversion sites that wait for each record's closed-adapter
+		// number (assignClosedAdapterOrdinals, below).
+		mergedLines := hashset.HashSet[string]{}
+		closedAdapterRecordSites := map[string][]string{}
+
 		// If processing a single file, instead of all package files, merge interface implementations
 		if mergeExisting {
 			for i := startLineIndex + 1; i < endLineIndex; i++ {
@@ -539,6 +544,7 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 				}
 
 				lines.Add(line)
+				mergedLines.Add(line)
 			}
 		}
 
@@ -631,19 +637,30 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 			for implementation := range implementations {
 				// The implementation side takes the same resolution: a conversion FROM an anonymous interface reached
 				// before its own lift (a function declared later in the file returns it) records the marker.
+				recordedImplementation := implementation
 				implementation, okImpl := resolveImplicitConvTypeName(implementation)
 
 				if !okImpl {
 					continue
 				}
 
+				// addPairRecord adds the pair's record. A pair whose adapter class is written for its one instantiation
+				// also leaves its conversion sites' key, to be given the number the record takes.
+				addPairRecord := func(record string) {
+					lines.Add(record)
+
+					if site, ok := closedAdapterSites[closedCarrierPairKey(recordedInterfaceName, recordedImplementation)]; ok {
+						closedAdapterRecordSites[record] = append(closedAdapterRecordSites[record], site)
+					}
+				}
+
 				// A closed-carrier pair (closedCarrier.go) is written with `Closed = true`, after `Pointer = true`
 				// for the pointer form. go2cs-gen reads the argument and writes a closed adapter class for the pair.
-				if closedCarrierImplementations.Contains(closedCarrierPairKey(recordedInterfaceName, implementation)) {
+				if closedCarrierImplementations.Contains(closedCarrierPairKey(recordedInterfaceName, recordedImplementation)) {
 					if inner, ok := strings.CutPrefix(implementation, PointerPrefix+"<"); ok {
-						lines.Add(fmt.Sprintf("[assembly: GoImplement<%s, %s>(Pointer = true, %s)]", qualifyLocalTypeRef(strings.TrimSuffix(inner, ">")), qualifyLocalTypeRef(interfaceName), closedCarrierRecordArgument))
+						addPairRecord(fmt.Sprintf("[assembly: GoImplement<%s, %s>(Pointer = true, %s)]", qualifyLocalTypeRef(strings.TrimSuffix(inner, ">")), qualifyLocalTypeRef(interfaceName), closedCarrierRecordArgument))
 					} else {
-						lines.Add(fmt.Sprintf("[assembly: GoImplement<%s, %s>(%s)]", qualifyLocalTypeRef(implementation), qualifyLocalTypeRef(interfaceName), closedCarrierRecordArgument))
+						addPairRecord(fmt.Sprintf("[assembly: GoImplement<%s, %s>(%s)]", qualifyLocalTypeRef(implementation), qualifyLocalTypeRef(interfaceName), closedCarrierRecordArgument))
 					}
 
 					continue
@@ -736,7 +753,7 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 						continue
 					}
 
-					lines.Add(record)
+					addPairRecord(record)
 					continue
 				}
 
@@ -747,12 +764,9 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 					continue
 				}
 
-				lines.Add(fmt.Sprintf("[assembly: GoImplement<%s, %s>]", qualifyLocalTypeRef(implementation), qualifyLocalTypeRef(interfaceName)))
+				addPairRecord(fmt.Sprintf("[assembly: GoImplement<%s, %s>]", qualifyLocalTypeRef(implementation), qualifyLocalTypeRef(interfaceName)))
 			}
 		}
-
-		// Two closed instantiations of one generic type for one interface would share a carrier name: named here.
-		warnClosedCarrierCollisions(closedCarrierImplementations.Keys())
 
 		// Add new promoted interface implementations to package info file (hashset ensures uniqueness)
 		for interfaceName, implementations := range promotedInterfaceImplementations {
@@ -855,6 +869,9 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 		// twice. Applied BEFORE recordEmittedPointerAdapterPairs so the adapter-naming authority
 		// below sees the deduplicated set and cannot manufacture a false collision.
 		sortedLines = dedupeRootEscapedRecords(sortedLines)
+
+		// Several closed adapters that compose one class name are numbered here, where the records are final.
+		sortedLines = assignClosedAdapterOrdinals(sortedLines, closedAdapterRecordSites, mergedLines)
 
 		// These lines ARE the adapter-naming authority: go2cs-gen composes each pointer-adapter
 		// class from exactly this pair set, and resolveAdapterNameMarkers resolves the cast sites

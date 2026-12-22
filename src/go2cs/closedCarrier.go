@@ -9,11 +9,14 @@
 package main
 
 import (
+	"encoding/hex"
 	"fmt"
 	"go/types"
 	"sort"
+	"strconv"
 	"strings"
 
+	"github.com/ritchiecarroll/hashset"
 	"golang.org/x/tools/go/packages"
 )
 
@@ -31,9 +34,21 @@ import (
 // instantiation, `boxᴠvaluer` holding a `box<point>` for the value form and `boxжvaluer` holding its box for the
 // pointer form. The record carries `Closed = true`, which is what go2cs-gen reads, and the conversion site wraps.
 //
-// The closed carrier is named from the type's BARE name, so one (type, interface) pair has room for one closed
-// instantiation in a package. A second one (`pair[point, int]` and `pair[point, string]` to one interface) is
-// refused by warning. Two more shapes are refused by the same warning, and keep the emission they had:
+// A GENERIC interface takes the same carrier when it cannot be written over the type's own parameters. Most can:
+// go2cs-gen re-opens `source[point]` to `source[T]`, and one `box<T> : source<T>` serves every instantiation. A method
+// that writes a parameter of its own where the interface writes something else cannot (urfave/cli):
+//
+//	type SliceFlag[T target[E], S ~[]E, E any] struct{ ... }
+//	func (x *SliceFlag[T, S, E]) SetValue(slice S)
+//	type SliceFlagTarget[E any] interface{ SetValue(slice []E) }
+//
+// `SetValue(S)` implements `SetValue([]E)` only where S is []E, which one instantiation at a time says.
+//
+// The closed carrier is named from the type's BARE name. When a package closes several instantiations of one
+// (type, interface) pair, the first keeps that name and each later one takes a number after it, `SliceFlagжSliceFlagTarget`
+// and `SliceFlagжSliceFlagTargetᴛ2`, which its record carries as `Ordinal = 2` (see assignClosedAdapterOrdinals).
+//
+// Two shapes are refused by warning, and keep the emission they had:
 //
 //   - the instantiation as a TYPE ARGUMENT whose constraint is the interface (`use[V valuer]` called with
 //     `box[point]`): C# checks the constraint nominally, and `box<point>` does not implement `valuer`;
@@ -57,9 +72,11 @@ const (
 // closedCarrierRouteOf decides whether converting `targetType` (a value or a pointer) to `interfaceType` takes a
 // closed carrier. It answers closedCarrierNone, which leaves the emission exactly as it was, unless ALL of these hold:
 // the target is an instantiation of a generic type `pkg` declares, with concrete type arguments; the interface is a
-// named, non-generic interface or an anonymous one; the generic definition has every method the interface requires; and at least one of
-// those methods names a type parameter of the definition in its parameters or results. The signature read is the
-// SELECTION's, so a method promoted from an embedded `box[T]` is seen with the outer type's parameter in it.
+// named one, with concrete type arguments when it is generic, or an anonymous one; the generic definition has every
+// method the interface requires; at least one of those methods names a type parameter of the definition in its
+// parameters or results; and a generic interface does not re-open over those parameters (closedCarrierReopens). The
+// signature read is the SELECTION's, so a method promoted from an embedded `box[T]` is seen with the outer type's
+// parameter in it.
 func closedCarrierRouteOf(targetType, interfaceType types.Type, pkg *types.Package) closedCarrierRoute {
 	if targetType == nil || interfaceType == nil || pkg == nil {
 		return closedCarrierNone
@@ -82,14 +99,26 @@ func closedCarrierRouteOf(targetType, interfaceType types.Type, pkg *types.Packa
 		}
 	}
 
-	// A named, non-generic interface, or an ANONYMOUS one (`var p interface{ Push(int) } = &Stack[int]{}`), which the
-	// converter lifts to a named C# interface of the package and which is never generic.
+	// A named interface, or an ANONYMOUS one (`var p interface{ Push(int) } = &Stack[int]{}`), which the converter lifts
+	// to a named C# interface of the package and which is never generic. A generic one is closed here, or it is a
+	// definition or an open instantiation, which no closed adapter can implement.
 	var iface *types.Interface
+	var genericInterface *types.Named
 
 	switch t := types.Unalias(interfaceType).(type) {
 	case *types.Named:
-		if t.TypeArgs().Len() > 0 || t.TypeParams().Len() > 0 {
+		if t.TypeArgs().Len() == 0 && t.TypeParams().Len() > 0 {
 			return closedCarrierNone
+		}
+
+		for i := range t.TypeArgs().Len() {
+			if mentionsTypeParam(t.TypeArgs().At(i), map[types.Type]bool{}) {
+				return closedCarrierNone
+			}
+		}
+
+		if t.TypeArgs().Len() > 0 {
+			genericInterface = t
 		}
 
 		iface, ok = t.Underlying().(*types.Interface)
@@ -132,10 +161,176 @@ func closedCarrierRouteOf(targetType, interfaceType types.Type, pkg *types.Packa
 	switch {
 	case !namesTypeParam:
 		return closedCarrierNone
+	case genericInterface != nil && closedCarrierReopens(named, genericInterface):
+		return closedCarrierNone
 	case promoted:
 		return closedCarrierRefused
 	default:
 		return closedCarrierClosed
+	}
+}
+
+// closedCarrierReopens reports whether a closed generic interface can be written over the target's own type parameters,
+// so that one adapter or partial over the target's definition serves every instantiation: `source[point]` for
+// `box[point]` is `source[T]` for `box[T]`. It is the converter's side of go2cs-gen's ReopenInterfaceOverTarget, with the
+// same two steps. An interface argument that is one of the target's arguments becomes that parameter, at any depth
+// (`[]point` is `[]T`), and an argument the target takes at several parameters is tried at each. The result holds only
+// if the target's methods, over its own parameters, have exactly the signatures the re-opened interface requires. Keep
+// the two in step: where this answers true the generator re-opens, and where it answers false the record says Closed.
+func closedCarrierReopens(target, iface *types.Named) bool {
+	params := target.Origin().TypeParams()
+	arguments := target.TypeArgs()
+	open := make([]types.Type, params.Len())
+
+	for i := range params.Len() {
+		open[i] = params.At(i)
+	}
+
+	openTarget, err := types.Instantiate(nil, target.Origin(), open, false)
+
+	if err != nil {
+		return false
+	}
+
+	// chosen[i] is the parameter that argument i stands for: itself, or another one that takes an identical argument.
+	chosen := make([]int, arguments.Len())
+	choices := make([][]int, arguments.Len())
+
+	for i := range arguments.Len() {
+		for j := range arguments.Len() {
+			if types.Identical(arguments.At(i), arguments.At(j)) {
+				choices[i] = append(choices[i], j)
+			}
+		}
+
+		// Identical arguments are one choice, made at the first of them.
+		if choices[i][0] != i {
+			choices[i] = choices[i][:1]
+		}
+
+		chosen[i] = choices[i][0]
+	}
+
+	var reopen func(t types.Type) types.Type
+
+	reopenTuple := func(tuple *types.Tuple) *types.Tuple {
+		vars := make([]*types.Var, tuple.Len())
+
+		for i := range tuple.Len() {
+			vars[i] = types.NewVar(tuple.At(i).Pos(), tuple.At(i).Pkg(), tuple.At(i).Name(), reopen(tuple.At(i).Type()))
+		}
+
+		return types.NewTuple(vars...)
+	}
+
+	reopen = func(t types.Type) types.Type {
+		if types.Identical(t, target) {
+			return openTarget
+		}
+
+		for i := range arguments.Len() {
+			if types.Identical(t, arguments.At(i)) {
+				return open[chosen[i]]
+			}
+		}
+
+		switch t := types.Unalias(t).(type) {
+		case *types.Pointer:
+			return types.NewPointer(reopen(t.Elem()))
+		case *types.Slice:
+			return types.NewSlice(reopen(t.Elem()))
+		case *types.Array:
+			return types.NewArray(reopen(t.Elem()), t.Len())
+		case *types.Map:
+			return types.NewMap(reopen(t.Key()), reopen(t.Elem()))
+		case *types.Chan:
+			return types.NewChan(t.Dir(), reopen(t.Elem()))
+		case *types.Signature:
+			return types.NewSignatureType(nil, nil, nil, reopenTuple(t.Params()), reopenTuple(t.Results()), t.Variadic())
+		case *types.Named:
+			if t.TypeArgs().Len() > 0 {
+				nested := make([]types.Type, t.TypeArgs().Len())
+
+				for i := range nested {
+					nested[i] = reopen(t.TypeArgs().At(i))
+				}
+
+				if instance, err := types.Instantiate(nil, t.Origin(), nested, false); err == nil {
+					return instance
+				}
+			}
+		}
+
+		return t
+	}
+
+	methods := types.NewMethodSet(types.NewPointer(openTarget))
+
+	satisfied := func() bool {
+		candidateArguments := make([]types.Type, iface.TypeArgs().Len())
+		reopened := false
+
+		for i := range candidateArguments {
+			candidateArguments[i] = reopen(iface.TypeArgs().At(i))
+			reopened = reopened || !types.Identical(candidateArguments[i], iface.TypeArgs().At(i))
+		}
+
+		if !reopened {
+			return false
+		}
+
+		candidate, err := types.Instantiate(nil, iface.Origin(), candidateArguments, false)
+
+		if err != nil {
+			return false
+		}
+
+		required, ok := candidate.Underlying().(*types.Interface)
+
+		if !ok {
+			return false
+		}
+
+		for i := range required.NumMethods() {
+			method := required.Method(i)
+			selection := methods.Lookup(method.Pkg(), method.Name())
+
+			if selection == nil || !types.Identical(selection.Type(), method.Type()) {
+				return false
+			}
+		}
+
+		return true
+	}
+
+	// Every combination of the choices, as an odometer over the arguments that have more than one.
+	for {
+		if satisfied() {
+			return true
+		}
+
+		position := 0
+
+		for ; position < len(chosen); position++ {
+			next := 0
+
+			for k, choice := range choices[position] {
+				if choice == chosen[position] {
+					next = k + 1
+				}
+			}
+
+			if next < len(choices[position]) {
+				chosen[position] = choices[position][next]
+				break
+			}
+
+			chosen[position] = choices[position][0]
+		}
+
+		if position == len(chosen) {
+			return false
+		}
 	}
 }
 
@@ -258,47 +453,221 @@ func warnClosedCarrierTypeArguments(pkg *packages.Package) {
 	}
 }
 
-// warnClosedCarrierCollisions reports, at package-info write time, every closed pair whose carrier name another
-// closed instantiation of the same generic type and interface already took. `records` are closedCarrierImplementations'
-// keys, `interface|record`. Both records are still written, so the C# build fails on the duplicate class as well.
-func warnClosedCarrierCollisions(records []string) {
-	groups := map[string][]string{}
+// THE NUMBER OF A CLOSED ADAPTER. An adapter class written for one instantiation is named from the generic type and the
+// interface without their type arguments, so two instantiations of one pair compose one name: `pair[point, int]` and
+// `pair[point, string]` as a `valuer` are both `pairᴠvaluer`, and `lib.Box[int]` and `lib.Box[string]` of another
+// package both `lib_BoxжGetter`. The first record of a name keeps it, and each later one carries `Ordinal = N` and is
+// named with the number after it, `pairᴠvaluerᴛ2`. go2cs-gen reads the number from the record, so neither side derives
+// it from the arguments, which the two spell differently (`any` here, `object` there).
+//
+// The number is known when the package's records are final, long after the conversion site was written, so the site
+// carries a marker (closedAdapterOrdinalMarker) that resolveAdapterNameMarkers replaces, as it does the name's own.
+const (
+	closedAdapterMarkerPrefix = "«CLOSEDADAPTER:"
+	closedAdapterMarkerSuffix = ":CLOSEDADAPTER»"
+)
 
-	for _, record := range records {
-		interfaceName, implementation, ok := strings.Cut(record, "|")
+// closedAdapterRecordOrdinal is the text before the number in a record's argument list: `, Ordinal = 2)]`, or
+// `(Ordinal = 2)]` when the record has no other argument.
+const closedAdapterRecordOrdinal = "Ordinal = "
 
-		if !ok {
+// closedAdapterOrdinalMarker registers a recorded pair whose adapter class is written per instantiation, and returns the
+// marker the conversion site writes after the adapter's name. `interfaceTypeName` and `recordName` are the pair as
+// interfaceImplementations holds it.
+func (v *Visitor) closedAdapterOrdinalMarker(interfaceTypeName, recordName string) string {
+	key := closedCarrierPairKey(interfaceTypeName, recordName)
+	site := key
+
+	// The package path tells the pairs of a `-tests` run's two variants apart: the file is written once for each, and
+	// the sites of both are resolved after the last.
+	if v.pkg != nil {
+		site = v.pkg.Path() + "|" + key
+	}
+
+	packageLock.Lock()
+	closedAdapterSites[key] = site
+	packageLock.Unlock()
+
+	return closedAdapterMarkerPrefix + hex.EncodeToString([]byte(site)) + closedAdapterMarkerSuffix
+}
+
+// splitClosedAdapterOrdinal separates a GoImplement record from the number it carries. A record with none is its
+// adapter's first, 1.
+func splitClosedAdapterOrdinal(record string) (string, int) {
+	at := strings.LastIndex(record, closedAdapterRecordOrdinal)
+
+	if at < 0 || !strings.HasSuffix(record, ")]") {
+		return record, 1
+	}
+
+	ordinal, err := strconv.Atoi(record[at+len(closedAdapterRecordOrdinal) : len(record)-len(")]")])
+
+	if err != nil {
+		return record, 1
+	}
+
+	if arguments, more := strings.CutSuffix(record[:at], ", "); more {
+		return arguments + ")]", ordinal
+	}
+
+	return strings.TrimSuffix(record[:at], "(") + "]", ordinal
+}
+
+// withClosedAdapterOrdinal writes a number into a GoImplement record, which has none; 1 leaves the record as it is.
+func withClosedAdapterOrdinal(record string, ordinal int) string {
+	if ordinal < 2 {
+		return record
+	}
+
+	if arguments, ok := strings.CutSuffix(record, ")]"); ok {
+		return fmt.Sprintf("%s, %s%d)]", arguments, closedAdapterRecordOrdinal, ordinal)
+	}
+
+	return fmt.Sprintf("%s(%s%d)]", strings.TrimSuffix(record, "]"), closedAdapterRecordOrdinal, ordinal)
+}
+
+// closedAdapterNameGroup is the name a record's adapter class composes, as a key: its form and its two types without
+// their type arguments. ok is false for a line that is not a record with an adapter of its own.
+func closedAdapterNameGroup(record string) (string, bool) {
+	inner, isRecord := strings.CutPrefix(record, "[assembly: GoImplement<")
+
+	if !isRecord {
+		return "", false
+	}
+
+	types, arguments, _ := strings.Cut(strings.TrimSuffix(inner, "]"), ">(")
+	structRef, interfaceRef, ok := splitImplementRecordTypes(types)
+
+	if !ok || strings.Contains(arguments, "Promoted = true") || strings.Contains(arguments, "ConstraintProxy = true") {
+		return "", false
+	}
+
+	form := "value"
+
+	if strings.Contains(arguments, "Pointer = true") {
+		form = "pointer"
+	}
+
+	return form + "|" + closedCarrierBareName(structRef) + "|" + closedCarrierBareName(interfaceRef), true
+}
+
+// closedAdapterPerInstantiation reports whether a record already in a package-info file has an adapter class written for
+// its one instantiation: a closed carrier's, or another package's generic type's.
+func closedAdapterPerInstantiation(record string) bool {
+	if strings.Contains(record, closedCarrierRecordArgument) {
+		return true
+	}
+
+	structRef, _, _ := strings.Cut(strings.TrimPrefix(record, "[assembly: GoImplement<"), "<")
+
+	return strings.Contains(structRef, ".") && !strings.Contains(structRef, ",")
+}
+
+// assignClosedAdapterOrdinals numbers the closed adapters among a package-info file's final records, which arrive sorted,
+// and returns the lines with the numbers written. `sites` holds the records this run knows to have an adapter class of
+// their own, by record text, with the conversion-site keys that wait for their number. `merged` holds the records the
+// file already had: each keeps the number it has, because the C# written from it already spells it. A new record takes
+// the lowest number its name has free, in the order of the records.
+func assignClosedAdapterOrdinals(lines []string, sites map[string][]string, merged hashset.HashSet[string]) []string {
+	ordinals := map[string]int{}
+	taken := map[string]map[int]bool{}
+
+	// Two records that differ by a root escape alone were made one before this pass (dedupeRootEscapedRecords), so a
+	// site finds its record by the spelling without the escape.
+	unescaped := func(record string) string { return strings.ReplaceAll(record, rootEscapePrefix, "") }
+	waiting := map[string][]string{}
+
+	for record, keys := range sites {
+		waiting[unescaped(record)] = append(waiting[unescaped(record)], keys...)
+	}
+
+	number := func(record, group string, ordinal int) {
+		if taken[group] == nil {
+			taken[group] = map[int]bool{}
+		}
+
+		ordinals[record] = ordinal
+		taken[group][ordinal] = true
+	}
+
+	for _, line := range lines {
+		if !merged.Contains(line) {
 			continue
 		}
 
-		form := "value"
+		record, ordinal := splitClosedAdapterOrdinal(line)
 
-		if inner, isPointer := strings.CutPrefix(implementation, PointerPrefix+"<"); isPointer {
-			implementation = strings.TrimSuffix(inner, ">")
-			form = "pointer"
-		}
-
-		key := form + "|" + closedCarrierBareName(implementation) + "|" + interfaceName
-		groups[key] = append(groups[key], implementation)
-	}
-
-	keys := make([]string, 0, len(groups))
-
-	for key, members := range groups {
-		if len(members) > 1 {
-			keys = append(keys, key)
+		if group, ok := closedAdapterNameGroup(record); ok && closedAdapterPerInstantiation(record) {
+			number(record, group, ordinal)
 		}
 	}
 
-	sort.Strings(keys)
+	for _, line := range lines {
+		record, _ := splitClosedAdapterOrdinal(line)
+		_, numbered := ordinals[record]
+		group, ok := closedAdapterNameGroup(record)
 
-	for _, key := range keys {
-		members := groups[key]
-		sort.Strings(members)
-		parts := strings.SplitN(key, "|", 3)
+		if _, own := waiting[unescaped(record)]; !own || numbered || !ok {
+			continue
+		}
 
-		reportWarningDiagnostic("", diagnosticClosedCarrierRefused, fmt.Sprintf(
-			"%s each need a closed carrier to %s (%s form), and the carrier is named from the generic type alone, so a package has room for one; "+
-				"the C# build fails on the duplicate class", strings.Join(members, " and "), parts[2], parts[0]))
+		ordinal := 1
+
+		for taken[group][ordinal] {
+			ordinal++
+		}
+
+		number(record, group, ordinal)
 	}
+
+	result := make([]string, 0, len(lines))
+	written := map[string]bool{}
+
+	for _, line := range lines {
+		record, _ := splitClosedAdapterOrdinal(line)
+
+		if ordinal, ok := ordinals[record]; ok {
+			line = withClosedAdapterOrdinal(record, ordinal)
+		}
+
+		if !written[line] {
+			written[line] = true
+			result = append(result, line)
+		}
+	}
+
+	packageLock.Lock()
+
+	for record, ordinal := range ordinals {
+		for _, site := range waiting[unescaped(record)] {
+			closedAdapterOrdinals[site] = ordinal
+		}
+	}
+
+	packageLock.Unlock()
+
+	return result
+}
+
+// resolveClosedAdapterMarkers writes each closed adapter's number after its name: nothing for the first.
+func resolveClosedAdapterMarkers(outputFileNames []string) {
+	rewriteDeferredMarkers(outputFileNames, "closed-adapter", closedAdapterMarkerPrefix, closedAdapterMarkerSuffix,
+		func(fileName string, line int, payload string) (string, bool) {
+			site, err := hex.DecodeString(payload)
+
+			if err != nil {
+				refuseMarkerPass(fmt.Sprintf("%s:%d", fileName, line), "a closed-adapter marker's payload does not decode, so the conversion it stands for names no adapter")
+				return "", false
+			}
+
+			packageLock.Lock()
+			ordinal := closedAdapterOrdinals[string(site)]
+			packageLock.Unlock()
+
+			if ordinal < 2 {
+				return "", true
+			}
+
+			return TempVarMarker + strconv.Itoa(ordinal), true
+		})
 }

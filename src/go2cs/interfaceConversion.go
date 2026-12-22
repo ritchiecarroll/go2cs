@@ -983,6 +983,9 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 			// The open interface pair's adapter is generic over the definition's C# parameters, witness parameters
 			// included, so its arguments are the target's own as rendered: `cache_HandlerFuncsᴠHandler<T, TΔObject>`.
 			typeArgs = foreignOpenInterfaceAdapterArguments(targetTypeName)
+		} else if strings.Contains(targetTypeName, "<") {
+			// Any other foreign generic has an adapter class per instantiation, and all of them compose this one name.
+			typeArgs = v.closedAdapterOrdinalMarker(interfaceTypeName, targetTypeName)
 		}
 
 		return fmt.Sprintf("new %s%s(%s)", v.testOwnedAdapterRef(valueAdapterTypeRef(qualifiedTarget, interfaceTypeName, qualifiedIdentity), targetTypeName, interfaceTypeName), typeArgs, exprResult)
@@ -994,10 +997,12 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 		bareTarget := closedCarrierBareName(targetTypeName)
 
 		if pointerTarget {
-			return fmt.Sprintf("new %s(%s)", adapterTypeRef(v.whiteboxVariantAdapterStructName(bareTarget), interfaceTypeName), exprResult)
+			ordinal := v.closedAdapterOrdinalMarker(interfaceTypeName, PointerPrefix+"<"+targetTypeName+">")
+			return fmt.Sprintf("new %s%s(%s)", adapterTypeRef(v.whiteboxVariantAdapterStructName(bareTarget), interfaceTypeName), ordinal, exprResult)
 		}
 
-		return fmt.Sprintf("new %s(%s)", v.testOwnedAdapterRef(valueAdapterTypeRef(bareTarget, interfaceTypeName), targetTypeName, interfaceTypeName), exprResult)
+		ordinal := v.closedAdapterOrdinalMarker(interfaceTypeName, targetTypeName)
+		return fmt.Sprintf("new %s%s(%s)", v.testOwnedAdapterRef(valueAdapterTypeRef(bareTarget, interfaceTypeName), targetTypeName, interfaceTypeName), ordinal, exprResult)
 	}
 
 	// A LOCAL NAMED FUNC type with methods (flag's funcValue implementing Value): a C#
@@ -1217,7 +1222,14 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 
 					qualifiedTarget := getSanitizedIdentifier(pkg.Name()) + "_" + simpleTarget + typeArgs
 
-					return fmt.Sprintf("new %s(%s)", adapterTypeRef(qualifiedTarget, interfaceTypeName, targetTypeName), exprResult)
+					// Two closed instantiations of one pair compose this one name, so each site carries its own number.
+					ordinal := ""
+
+					if !openForeignGeneric && strings.Contains(targetTypeName, "<") {
+						ordinal = v.closedAdapterOrdinalMarker(interfaceTypeName, recordName)
+					}
+
+					return fmt.Sprintf("new %s%s(%s)", adapterTypeRef(qualifiedTarget, interfaceTypeName, targetTypeName), ordinal, exprResult)
 				}
 			}
 		}
@@ -1552,8 +1564,9 @@ func foreignGenericAdapterIsOpen(named *types.Named, interfaceType types.Type) b
 //
 // A CLOSED instantiation is eligible too, at its closed arguments: the closed route's adapter name carries no type
 // arguments, so two closed instantiations of one pair composed one class twice. The closed route stays for an
-// argument-dependent pair, which the definitions do not confirm, and for a shape-witness carrier (`HandlerFuncs[*pod]`),
-// whose non-generic adapter shares the name at another arity.
+// argument-dependent pair, which the definitions do not confirm, for a shape-witness carrier (`HandlerFuncs[*pod]`),
+// whose non-generic adapter shares the name at another arity, and for an interface with a type parameter none of its
+// methods names (interfaceHasPhantomTypeParam).
 func (v *Visitor) foreignGenericInterfaceAdapterIsOpen(targetType, interfaceType types.Type, targetTypeName, interfaceTypeName string, eligible bool) bool {
 	if !eligible {
 		return false
@@ -1589,6 +1602,10 @@ func (v *Visitor) foreignGenericInterfaceAdapterIsOpen(targetType, interfaceType
 	iface, ok := interfaceType.Underlying().(*types.Interface)
 
 	if !ok || iface.NumMethods() == 0 {
+		return false
+	}
+
+	if !mentionsTypeParam(interfaceType, map[types.Type]bool{}) && interfaceHasPhantomTypeParam(interfaceType) {
 		return false
 	}
 
@@ -1649,6 +1666,42 @@ func foreignOpenInterfaceAdapterArguments(targetTypeName string) string {
 	}
 
 	return ""
+}
+
+// interfaceHasPhantomTypeParam reports whether a generic interface declares a type parameter that none of its methods
+// names (`Tagged[T]`, whose only method is `Tag() string`). Every instantiation of such an interface is the same method
+// set, so nothing ties its argument to one parameter of the type converted to it: two sites can read two different
+// positions (`Same[int, int]` as `Tagged[int]`, `Same[string, bool]` as `Tagged[bool]`), which one definition record
+// cannot carry (recordGenericInterfaceImplementation drops it).
+func interfaceHasPhantomTypeParam(interfaceType types.Type) bool {
+	named, ok := types.Unalias(interfaceType).(*types.Named)
+
+	if !ok {
+		return false
+	}
+
+	iface, ok := named.Origin().Underlying().(*types.Interface)
+
+	if !ok {
+		return false
+	}
+
+	for i := range named.Origin().TypeParams().Len() {
+		mentioned := false
+
+		for j := range iface.NumMethods() {
+			if typeMentionsTypeParam(iface.Method(j).Type(), named.Origin().TypeParams().At(i), map[types.Type]bool{}) {
+				mentioned = true
+				break
+			}
+		}
+
+		if !mentioned {
+			return true
+		}
+	}
+
+	return false
 }
 
 // mentionsTypeParam reports whether t contains a type parameter anywhere in its structure, through

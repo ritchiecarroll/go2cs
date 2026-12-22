@@ -559,6 +559,8 @@
     <Project Path="tests/Behavioral/ChannelSendToClosed/ChannelSendToClosed.csproj" />
     <Project Path="tests/Behavioral/ChannelSendToNil/ChannelSendToNil.csproj" />
     <Project Path="tests/Behavioral/ClearBuiltinShadow/ClearBuiltinShadow.csproj" />
+    <Project Path="tests/Behavioral/ClosedAdapterInstantiations/ClosedAdapterInstantiations.csproj" />
+    <Project Path="tests/Behavioral/ClosedAdapterInstantiations/boxlib/ClosedAdapterInstantiations.boxlib.csproj" />
     <Project Path="tests/Behavioral/ClosureBareReturnNamedResults/ClosureBareReturnNamedResults.csproj" />
     <Project Path="tests/Behavioral/ClosureCapturedPointerAddress/ClosureCapturedPointerAddress.csproj" />
     <Project Path="tests/Behavioral/ClosureDefer/ClosureDefer.csproj" />
