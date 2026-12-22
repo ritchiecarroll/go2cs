@@ -377,6 +377,7 @@ internal static partial void main() {
     ref var tg = ref heap(new lib2.ThirdGeneric<nint>(), out var Ꮡtg);
     show("&ThirdGeneric", new lib2_ThirdGenericжDecoder(Ꮡtg), tg.Direct.Decode());
 
+    generics();
     interfaceTies();
 }
 
