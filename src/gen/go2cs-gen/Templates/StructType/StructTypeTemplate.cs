@@ -205,7 +205,7 @@ internal class StructTypeTemplate : TemplateBase
 
                 public override string ToString() => global::go.GoMethodText.Of(this) ?? string.Concat("{", string.Join(" ",
                 [
-                    {{(ComparedMembers.Count > 0 ? string.Join(",\r\n            ", ComparedMembers.Select(GetToStringImplementation)) : "\"\"")}}
+                    {{(PrintedMembers.Count > 0 ? string.Join(",\r\n            ", PrintedMembers.Select(GetToStringImplementation)) : "\"\"")}}
                 ]), "}");
             }{{GoEquatablePart}}{{ManagedLayoutPart}}
         """;
@@ -560,7 +560,7 @@ internal class StructTypeTemplate : TemplateBase
                 // promoted member TYPE (a generic embed's field carries `Point`, out of scope here).
                 Dictionary<string, string> typeArgMap = GetEmbedTypeArgumentMap(promotedStructType);
 
-                foreach ((string typeName, string memberName, int depth, string? goName) in GetPromotedStructMembers(promotedStructType))
+                foreach ((string typeName, string memberName, int depth, string? goName, _) in GetPromotedStructMembers(promotedStructType))
                 {
                     // A blank `_` field (padding / embedded unexported marker) is never promoted or
                     // selectable in Go; emitting an accessor for it collides with the enclosing
@@ -615,7 +615,7 @@ internal class StructTypeTemplate : TemplateBase
             {
                 Dictionary<string, string> typeArgMap = GetEmbedTypeArgumentMap(promotedStructType);
 
-                foreach ((string typeName, string memberName, int depth, string? goName) in GetPromotedStructMembers(promotedStructType))
+                foreach ((string typeName, string memberName, int depth, string? goName, bool crossesPointer) in GetPromotedStructMembers(promotedStructType))
                 {
                     // Blank `_` field — unaddressable in Go, and its `Ꮡ_` would collide with the
                     // enclosing struct's own `Ꮡ_` (CS0111). Every uniquified spelling counts; see
@@ -657,9 +657,16 @@ internal class StructTypeTemplate : TemplateBase
                     // overload for it, so no call site changes — and let the INNER type's own
                     // accessor build the reference, which composes for a multi-level embed
                     // (fileWithoutReadFrom → *File → *file) because that accessor may itself be
-                    // this shape. Value embeds keep the plain `ref` form: their promoted fields
-                    // live in the enclosing allocation, so the existing rooting is already right.
+                    // this shape. A value embed's promoted fields live in the enclosing allocation, so
+                    // it keeps the plain `ref` form, unless the path to the field crosses an embedded
+                    // pointer further down (`Handler{ Session }`, `Session{ *Conn }`, `&h.n`): the value
+                    // embed's own accessor is then the pointer-returning shape, and this one forwards it.
                     string? pointerEmbedInnerType = PointerEmbedInnerType(promotedStructType, promotedMemberName, accessorRef);
+
+                    string? fieldBox =
+                        pointerEmbedInnerType is not null ? $"instance.{promotedMemberName}.of({pointerEmbedInnerType}.{accessorRef})" :
+                        crossesPointer && !IsPointerHop(promotedStructType) ? $"{promotedStructType}.{accessorRef}(ref instance.{promotedMemberName})" :
+                        null;
 
                     // A depth-1 readonly zero-size member answers the shared slot, as the ref property above.
                     // Through a readonly zero-size embed of this struct too, as the accessor above.
@@ -667,10 +674,10 @@ internal class StructTypeTemplate : TemplateBase
                         ? ZeroSizeSlotRef(promotedFieldType)
                         : $"ref {TwinFields.RefTo($"instance.{EmbedHop(promotedStructType, promotedMemberName)}", memberName, depth == 1 ? TwinsOf(promotedStructType) : null)}";
 
-                    result.Append(pointerEmbedInnerType is null
+                    result.Append(fieldBox is null
                         ? $"\r\n{TypeElemIndent}{typeScope} static ref {promotedFieldType} {accessorRef}(ref {StructName} instance) => {promotedRefTarget};"
-                        : $"\r\n{TypeElemIndent}{typeScope} static {PointerPrefix}<{promotedFieldType}> {accessorRef}(ref {StructName} instance) => instance.{promotedMemberName}.of({pointerEmbedInnerType}.{accessorRef});");
-                    PromotedFieldReferences.Add((promotedFieldType, accessorRef, typeScope, pointerEmbedInnerType is not null));
+                        : $"\r\n{TypeElemIndent}{typeScope} static {PointerPrefix}<{promotedFieldType}> {accessorRef}(ref {StructName} instance) => {fieldBox};");
+                    PromotedFieldReferences.Add((promotedFieldType, accessorRef, typeScope, fieldBox is not null));
                 }
             }
 
@@ -698,7 +705,7 @@ internal class StructTypeTemplate : TemplateBase
 
             foreach ((string promotedStructType, _, _, _, _) in StructMembers.Where(item => item.isPromotedStruct))
             {
-                foreach ((_, string memberName, int memberDepth, _) in GetPromotedStructMembers(promotedStructType))
+                foreach ((_, string memberName, int memberDepth, _, _) in GetPromotedStructMembers(promotedStructType))
                 {
                     string name = GetSimpleName(memberName);
 
@@ -752,7 +759,11 @@ internal class StructTypeTemplate : TemplateBase
             new Dictionary<string, (string door, string storage)>();
     }
 
-    private IEnumerable<(string typeName, string memberName, int depth, string? goName)> GetPromotedStructMembers(string structTypeName)
+    // crossesPointer says that structTypeName's own accessor reference for the member, `Ꮡ<member>`, returns the field's
+    // box rather than a ref: below structTypeName, the path to the member crosses an embedded pointer that accessor
+    // takes first (PointerEmbedInnerType). The first pointer on the path decides, since every value embed above it
+    // forwards the shape it finds.
+    private IEnumerable<(string typeName, string memberName, int depth, string? goName, bool crossesPointer)> GetPromotedStructMembers(string structTypeName)
     {
         // Collect the embedded struct's members TRANSITIVELY: a member promoted into the
         // enclosing struct may itself come from a NESTED embedded struct (Go promotes through
@@ -774,9 +785,9 @@ internal class StructTypeTemplate : TemplateBase
         // Feeding the counter every occurrence does not re-open the case it was written for
         // (macho's `FatArch`, Cpu at depth 1 and depth 2): minDepth 1 with count 1 still
         // emits the depth-1 accessor and skips the depth-2 one.
-        List<(string typeName, string memberName, int depth, string? goName)> collected = [];
+        List<(string typeName, string memberName, int depth, string? goName, bool crossesPointer)> collected = [];
 
-        collect(structTypeName, [], 1, s_noTypeArgs);
+        collect(structTypeName, [], 1, s_noTypeArgs, null);
 
         return collected;
 
@@ -809,7 +820,8 @@ internal class StructTypeTemplate : TemplateBase
         // `Box<V>`, so Box's members, written over Box's `T`, are collected over Pair's `V`, which the caller maps to
         // the instantiation's argument. Without it a depth-2 member kept Box's `T`, out of scope in the outer struct
         // (CS0246 in `ref T Val => ref Pair.Val`; `Named{ Pair[string, []int] }`).
-        void collect(string typeName, HashSet<string> seenTypes, int depth, Dictionary<string, string> substitution)
+        // pointerEmbed is the first pointer embed crossed below structTypeName, or null while there is none.
+        void collect(string typeName, HashSet<string> seenTypes, int depth, Dictionary<string, string> substitution, string? pointerEmbed)
         {
             // Go forbids embedding cycles, but guard anyway so a malformed input can't loop. A cycle
             // repeats a type ON THE PATH, so a path-scoped set still catches it.
@@ -831,7 +843,7 @@ internal class StructTypeTemplate : TemplateBase
                 // embeds need it); the emitted single-hop accessor resolves through the embedded
                 // type's own generated promotion when it exists.
                 foreach ((string fieldTypeName, string fieldName, string? fieldGoName) in getMetadataStructFields(typeName))
-                    collected.Add((SubstituteTypeParameters(fieldTypeName, substitution), fieldName, depth, fieldGoName));
+                    collected.Add((SubstituteTypeParameters(fieldTypeName, substitution), fieldName, depth, fieldGoName, pointerEmbed is null ? MetadataAccessorReturnsBox(typeName, fieldName) : crosses(fieldName)));
 
                 return;
             }
@@ -849,7 +861,7 @@ internal class StructTypeTemplate : TemplateBase
             {
                 string definedOver = SubstituteTypeParameters(definition, substitution);
 
-                collect(definedOver, seenTypes, depth, GetEmbedTypeArgumentMap(definedOver));
+                collect(definedOver, seenTypes, depth, GetEmbedTypeArgumentMap(definedOver), pointerEmbed);
 
                 return;
             }
@@ -860,7 +872,7 @@ internal class StructTypeTemplate : TemplateBase
             {
                 string memberType = SubstituteTypeParameters(declaredMemberType, substitution);
 
-                collected.Add((memberType, memberName, depth, goNames.TryGetValue(memberName.TrimStart('@'), out string? memberGoName) ? memberGoName : null));
+                collected.Add((memberType, memberName, depth, goNames.TryGetValue(memberName.TrimStart('@'), out string? memberGoName) ? memberGoName : null, crosses(memberName)));
 
                 // An embedded struct field contributes its own members transitively. The
                 // converter emits every embed - value or POINTER - as a `partial ref`
@@ -869,8 +881,13 @@ internal class StructTypeTemplate : TemplateBase
                 // name (`RCode RCode` in dnsmessage.Header) is a plain FIELD and must not
                 // contribute nested promotions.
                 if (isEmbedded)
-                    collect(memberType, [.. seenTypes], depth + 1, GetEmbedTypeArgumentMap(memberType));
+                    collect(memberType, [.. seenTypes], depth + 1, GetEmbedTypeArgumentMap(memberType), pointerEmbed ?? (IsPointerHop(memberType) ? memberType : null));
             }
+
+            return;
+
+            bool crosses(string memberName) =>
+                pointerEmbed is not null && PointerEmbedInnerType(pointerEmbed, memberName, $"{AddressPrefix}{GetUnsanitizedIdentifier(memberName)}") is not null;
         }
 
         IEnumerable<(string typeName, string fieldName, string? goName)> getMetadataStructFields(string typeName)
@@ -2823,6 +2840,13 @@ internal class StructTypeTemplate : TemplateBase
         return declaresAccessor ? typeArguments[0] : null;
     }
 
+    // Whether another assembly's struct declares its accessor reference for a member in the pointer-returning shape, and
+    // where this assembly can call it. That struct's own compilation decided the shape; its metadata says which.
+    private bool MetadataAccessorReturnsBox(string structTypeName, string memberName) =>
+        Context.FindUnderlyingStructSymbol(structTypeName) is { } symbol &&
+        symbol.OriginalDefinition.GetMembers($"{AddressPrefix}{GetUnsanitizedIdentifier(memberName)}")
+            .Any(member => member is IMethodSymbol { IsStatic: true, ReturnsByRef: false } && Context.Compilation.IsSymbolAccessibleWithin(member, Context.Compilation.Assembly));
+
     private static readonly Dictionary<string, string> s_noTypeArgs = new(StringComparer.Ordinal);
 
     // Builds the type-parameter → type-argument substitution for a promoted embed that is a GENERIC
@@ -3325,6 +3349,11 @@ internal class StructTypeTemplate : TemplateBase
 
         foreach ((string typeName, string memberName, bool isReferenceType, bool isPromotedStruct, _) in structMembers)
         {
+            // Go evaluates a composite literal's value for a blank field and never stores it: `T{1, 7, 2}` over
+            // `struct{ a int; _ int; b int }` prints `{1 0 2}`. The parameter stays, since the literal passes the value.
+            if (IsGoBlankMemberName(GetSimpleName(memberName)))
+                continue;
+
             result.Append($"{TypeElemIndent}    ");
 
             // A POINTER embed (its member type is the reference type ж<T>) whose argument is
@@ -3441,9 +3470,14 @@ internal class StructTypeTemplate : TemplateBase
         return item.isReferenceType ? $"{item.memberName}?.ToString() ?? \"<nil>\"" : $"{item.memberName}.ToString()";
     }
 
-    // The members equality, hashing and ToString read: every member but an alignment carrier.
-    private List<(string typeName, string memberName, bool isReferenceType, bool isPromotedStruct, bool isPublic)> ComparedMembers =>
+    // The members ToString prints: every member but an alignment carrier.
+    private List<(string typeName, string memberName, bool isReferenceType, bool isPromotedStruct, bool isPublic)> PrintedMembers =>
         AlignmentCarrierMembers.Count == 0 ? StructMembers : StructMembers.Where(member => !AlignmentCarrierMembers.Contains(member.memberName)).ToList();
+
+    // The members equality and hashing read: the printed ones but the blank fields, since Go's == compares "corresponding
+    // non-blank field values". The two read one list, so values that compare equal are one map key.
+    private List<(string typeName, string memberName, bool isReferenceType, bool isPromotedStruct, bool isPublic)> ComparedMembers =>
+        PrintedMembers.Where(member => !IsGoBlankMemberName(GetSimpleName(member.memberName))).ToList();
 
     private string CompareFields => ComparedMembers.Count == 0 ? "true /* empty */" :
         HasEqualityOperators || EqualityFallbackMembers is not null ?

@@ -1058,8 +1058,25 @@ internal static ж<FD> Ꮡpfd(ref File instance) => instance.@file.of(global::go
 Call sites are untouched (`Ꮡf.of(File.Ꮡpfd)` still): golib gains a `FieldPtrFunc<T, TElem>` delegate
 plus matching `of`/`at` overloads, and C# picks the overload by the accessor's return type. The form
 composes for a multi-level embed (`fileWithoutReadFrom` → `*File` → `*file`) because the inner
-accessor may itself be this shape. **Value embeds keep the plain `ref` form** — their promoted fields
-live in the enclosing allocation, so the existing rooting is already right.
+accessor may itself be this shape. **Value embeds keep the plain `ref` form** where their promoted
+fields live in the enclosing allocation, so the existing rooting is already right. A field that a value
+embed itself reaches through a pointer does not: for `type Session struct{ *Conn }` and
+`type Handler struct{ Session }`, `&h.n` is a field of `*h.Conn`. The value embed's own accessor already
+answers the pointee's field, so the outer one forwards it, through any number of value embeds:
+
+<!-- illustration: not converter output -->
+```csharp
+internal static ж<nint> Ꮡn(ref Handler instance) => global::go.main_package.Session.Ꮡn(ref instance.Session);
+```
+
+<!-- 2026-12-21, lane R (COORD 231603Z, C3's find on the train 39 tree): the plain form `ref instance.Session.n` ran the
+     hop at each use, so `p := &h.n; h.Conn = &Conn{}; *p = 10` wrote the new Conn and `p == &old.n` was false. The first
+     pointer on the path decides (GetPromotedStructMembers' crossesPointer); for a struct of another assembly, its
+     accessor's metadata does (MetadataAccessorReturnsBox). -->
+(Guarded by the `EmbeddedPointerFieldIdentity` behavioral test, which replaces the pointer after taking the address
+through a pointer, a global, a local, a slice element, a map element, a deeper value embed, a defined type, a generic
+embed and a second pointer, and by `CrossPackagePointerEmbedHop` across packages; the generator tests in
+`PromotedFieldBelowValueEmbedTests` pin the accessors.)
 
 A **cross-package** pointer embed takes the same form wherever the inner type DECLARES the accessor
 in its metadata. Its declaration syntax is unavailable to the generator, and the member list comes

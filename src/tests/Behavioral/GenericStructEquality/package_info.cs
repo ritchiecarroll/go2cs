@@ -49,7 +49,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("GenericStructEquality.go", "GenericStructEquality.cs", "ABxEgrKClIKClIKUgpSClIKCgoI=")]
+[assembly: GoPositionMap("GenericStructEquality.go", "GenericStructEquality.cs", "ABxEgrKClIKClIKUgpSClIKCgoKU")]
+[assembly: GoPositionMap("blank.go", "blank.cs", "ACFAgoL2goKCgoKUgpSCgoKClIKCgpSClIKClIKClICSgoI=", "69-69:1", "", "", "", "76:47,77:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -65,9 +66,15 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoValueClone("v")] internal partial struct blankBox<T> {}
+    internal partial struct blankFields_anon1 {}
+    internal partial struct blanks {}
     [GoValueClone("v")] internal partial struct box<T> {}
     internal partial struct handle<T> {}
     internal partial struct meta<T> {}
+    [GoValueClone("arr")] internal partial struct nested {}
+    internal partial struct noCompare {}
+    internal partial struct onlyBlank {}
     [GoValueClone("v")] internal partial struct optval<T> {}
     [GoValueClone("inner")] internal partial struct outer<T> {}
     // </TypeAccessibility>

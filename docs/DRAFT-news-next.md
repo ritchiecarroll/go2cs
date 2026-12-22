@@ -441,3 +441,16 @@
   and `unsafe.Add` from such a pointer were wrong the same way. `w[0]` and `w[1]` were always right.
   <!-- src/core/golib: IArray.WindowLow, PinnedBuffer.OfWindow and WindowPointer, and the readers of the pin; behavioral
        row ArrayWindowAddress and GolibTests ArrayWindowAddressTests. COORD's finding, 2026-12-21. -->
+- SEAT claude/r-promoted-field-address — **Fixed: the address of a field reached through an embedded struct that
+  itself embeds a pointer followed the pointer when it was replaced.** With `type Session struct{ *Conn }` and
+  `type Handler struct{ Session }`, `p := &h.n` followed by `h.Conn = &Conn{}` made `p` write the new `Conn`, where Go
+  keeps writing the one `p` was taken from, with no panic. A method bound or deferred on such a field, as in
+  `defer h.counter.Add(1)`, went to the wrong value the same way. Embedding the pointer directly was always right.
+  <!-- go2cs-gen StructTypeTemplate, GetPromotedStructMembers' crossesPointer; GenTests
+       PromotedFieldBelowValueEmbedTests, behavioral rows EmbeddedPointerFieldIdentity (valuehop.go) and
+       CrossPackagePointerEmbedHop. C3's find, COORD 20261221T231603Z. -->
+- SEAT claude/r-promoted-field-address — **Fixed: `==` and map keys compared a struct's blank fields.** For
+  `type T struct{ a int; _ int }`, `T{1, 7} == T{1, 8}` was false and the two were two map keys; both now read as in
+  Go. The value a literal gives a blank field is evaluated and dropped, so printing `T{1, 7}` gives `{1 0}`.
+  <!-- go2cs-gen StructTypeTemplate, ComparedMembers and GenerateConstructor; behavioral row GenericStructEquality
+       (blank.go). C3's find, COORD 20261221T231603Z. -->
