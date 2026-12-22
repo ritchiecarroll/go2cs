@@ -866,6 +866,23 @@ Hand-owned generic stores take the same copies (`sync.OnceValue`, `internal/sync
 `runtime.AddCleanup`, `unique`'s clone). Guarded by `GenericBodyArrayCopies` and `ArrayCopyGenericSites`
 (output-compared).
 
+**A bare return copies a named result the function kept.** An explicit `return r, p` copies `r` by the rule above. A
+bare `return` names its results only in the emission, and it copies one when something can still reach the variable
+after the return (`variableKept`, `namedResultCopy.go`): the function took its address, or an element's or a field's,
+sliced it, called a pointer method on it, or captured it in a function literal that can outlive the return.
+
+```go
+func address(t [2]int) (r [2]int, p *[2]int) { r = t; p = &r; return }  // → return (r.Clone(), p);
+func plain(t [2]int) (r [2]int, ok bool)     { r = t; return }          // → return (r, ok);
+```
+<!-- illustration: the emission's return statements, from BareReturnResultCopy -->
+
+The same holds where deferred calls run first and the results are read after them (`return (Ꮡr.Value.Clone(), p);`),
+for an explicit return there too, since it assigns the results before the deferred calls. A use that is over before
+the caller has the value takes no copy: `copy(r[:], b)`, `len(r[:])`, `range r[:]`, `string(r[:])`,
+`append(b, r[:]...)`, and a function literal called where it is written or by `defer`. Any other call given `r[:]` or
+`&r` counts as keeping it, because the callee can. Guarded by `BareReturnResultCopy` (output-compared).
+
 The range emission routes an array-valued key/value through the same iterate-a-temp mechanism a
 reassigned range var uses (a C# foreach variable cannot be redeclared from itself); a map range KEY
 of array type clones the same way. A range over an array VALUE iterates golib's `ΔRangeSnapshot()`,
