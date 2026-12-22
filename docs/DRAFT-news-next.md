@@ -396,6 +396,11 @@
   ([Tuning](Tuning.md#native-aot-concurrent-gc)). The JIT keeps the .NET default.
   <!-- golib buildTransitive/go.lib.aot.targets, pinned by TestRecurseLocalRefsImportTheAotFoldDefault; owner ruling
        relayed by COORD 2026-12-15; readings in Tuning.md's comment beside the section. -->
+- SEAT claude/p5-gen-struct-lookup — **A large converted package compiles in a fraction of the time.** The source
+  generator searched the whole package again for every struct it filled in. It now reads the package once. The converted
+  `runtime` package compiled in about 10 minutes and takes about 2 on the same machine; the generated code is the same.
+  <!-- src/gen/go2cs-gen/DeclarationIndex.cs, GenTests DeclarationIndexTests. Readings 2026-12-22, core/runtime, Release,
+       linux, another conversion running beside both: csc over 9 min of CPU before, 1 min 43 s after. -->
 - SEAT claude/p2-foreign-adapter-same-name — **A package that has its own struct named like another package's
   struct can pass the other one as an interface.** client-go's `tools/events` declares an `EventSinkImpl` and passes
   `&typedv1core.EventSinkImpl{…}` as a `record.EventSink`; the package failed to build (CS1501 x3), because the
@@ -483,3 +488,30 @@
   embedding it, `holder{dp}` did not build (CS1503). `holder{O: dp}` and `holder{Obj(dp)}` did, and all three now do.
   <!-- convCompositeLit.go recordStructFieldInterfaceCasts; behavioral row LiteralInterfaceField; the account-A reviewer's
        finding, COORD 2026-12-22. -->
+- SEAT claude/g-unsafe-slice-array-pointer — **Fixed: a write through `unsafe.Slice` over an array or a
+  variable's bytes was lost.** `unsafe.Slice((*byte)(unsafe.Pointer(&a)), len(a))` over a `[4]byte`, the bytes of a
+  slice's elements, and the same over a `[2]uint32`, an
+  `int` or a struct, returned a copy; it now shares the storage, as in Go. A length past the storage read unrelated
+  memory and now panics by name, which also stops `unsafe.Slice(&m[0][0], 6)` over a `[3][2]int32`, a flattening Go
+  allows ([Known issues](https://github.com/ritchiecarroll/go2cs/blob/master/docs/KnownIssues.md)).
+  <!-- src/core/unsafe/unsafe.cs ArrayWindow and HeldSlice; behavioral row UnsafeSliceArrayPointer and GolibTests
+       UnsafeSliceArrayPointerTests. Found by G beside the array-window address seat; the 2-D read by the account-A
+       reviewer on i9's Note A; COORD, 2026-12-21. -->
+- SEAT claude/c2-defer-nil-interface — **`defer s.conn.Close()` closes the connection the method had when it deferred.** In
+  `defer s.conn.Close(); s.conn = other`, with `conn` an interface field of the method's receiver, Go closes the first
+  connection; the converted code closed `other` and left the first open. The same held for a method promoted through two
+  embedded fields.
+  <!-- The defer was lowered into the method's finally, which read the field at exit (deferFinallyLowering.go,
+       interfaceMethodValue). Behavioral row DeferNilInterface, arms "receiver's field" and "embedded twice". -->
+- SEAT claude/c2-defer-nil-interface — **A deferred or spawned call on a nil interface panics where Go does.** With `c` nil,
+  `defer c.Close()` and `go c.Close()` panic at the statement, so nothing after it runs. Before, a method that returns a
+  result ran on and panicked when the function returned, and in a `go` statement the panic ended the program from the new
+  goroutine. The C# reads closer to the Go as well: `deferᶠ(c.Close, ref ᒐ)`.
+  <!-- Behavioral row DeferNilInterface; docs/ConversionStrategies-Reference/defer-panic-recover.md, "A nil interface
+       receiver panics at the defer or go statement", which lists the three differences that remain. -->
+- SEAT claude/c2-chan-direction-followups — **Three more places keep a channel's direction.** With `ch` a `chan int`,
+  an inner literal in a `[]*T` (`T` has a `<-chan int` field), a value of `type RC <-chan int` stored in a `[]<-chan int` or a field, and every argument after
+  the first of `append(s, a, b)` or of a variadic call now read `<-chan int`, as in Go. They read `chan int`, with no
+  error.
+  <!-- P3's review of claude/c2-chan-direction-literals (F1, F2 and its variadic note); src/go2cs/chanDirectionCargo.go
+       markChanDirNarrowSlots and chanDirNarrowedValue; behavioral row ChanDirectionLiterals (followups.go). -->

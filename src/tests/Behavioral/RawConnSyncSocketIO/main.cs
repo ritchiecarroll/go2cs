@@ -51,7 +51,7 @@ internal static partial (ж<Δnet.TCPConn>, ж<Δnet.TCPConn>) pair() { GoFrame 
         throw panic(fmt.Sprintf("Listen: %v"u8, err));
     }
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
 
     var accepted = new channel<Δnet.Conn>(1);
     var acceptedʗ1 = accepted;

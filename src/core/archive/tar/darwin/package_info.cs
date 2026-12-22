@@ -96,7 +96,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("archive/tar/stat_actime2.go", "stat_actime2.cs", "AAscorai")]
 [assembly: GoPositionMap("archive/tar/stat_unix.go", "stat_unix.cs", "ABIkggAJDqKCgpSCgriCgoKClIKCgoKmgqaCgqSCgoLGgoKCgsaCgsaCgsaCgsaCgoLGgoKC+g==")]
 [assembly: GoPositionMap("archive/tar/strconv.go", "strconv.cs", "AA0gkqiSgoKmqsKClIKCgqYAChqigpSokoKUgoLcgoIAAxbygqzojNKCpoKigoKUgoKUlIKClIKUuKqigoKmgoKClIKmgqbclIKUgoKUpoKCgqaUgpSqooKssqamgoKUgsqCgqSktoKClKqikoK4goKCgpSs9IKCuIKClIKCuKKCuIKCpoKUqqKCpoKCgqaCgpQAAhoACgKClJSk")]
-[assembly: GoPositionMap("archive/tar/writer.go", "writer.cs", "ACJIkgAJHtKClIKUgpSCrvKClLiCgpQACBKCgoKmgpSCpIKkgqS4tJKCqJKCgoKClAAIBrIAJEimgoSkgoKClKiSgoKCgpSUgoKUgoKUgILKkoCSgoKAggAPHua0koKCgqaCgoK6koKCgoKUggAnUIKAgsiUgpSUAAYcAAkClIKCpoKCgoKCgoKClIKCgoKUrNKmgoKUlIKCgoKCgoKCgoKCuIKUgqzSgIKkgIKkgpSCguyygoKUgpSCgpSCgoKCgpSClIKClIKClIKUgpSCgpSSgryigoKCgoKCpoKCgoKUAAIU8oKUgoKUAAIaAAoCgpSCgpSssoKUgriCgriCAAgSsoKClIKClJSkpPiCqJKokgAJFMKCgqaCgoKCkoKClIKUgoKCuIKUpKSkpLjCgoKCpoKmgoKCgpKCgoKClJSClIKC3IKCpoKUpKSkpLiCpoLsgoKCpqiSgpSkpA==", "209-209:1;407-449:1", "", "", "495:21")]
+[assembly: GoPositionMap("archive/tar/writer.go", "writer.cs", "ACJIkgAJHtKClIKUgpSCrvKClLiCgpQACBKCgoKmgpSCpIKkgqS4tJKCqJKCgoKClAAIBrIAJEimgoSkgoKClKiSgoKCgpSUgoKUgoKUgILKkoCSgoKAggAPHua0koKCgqaCgoK6koKCgoKUggAnUIKAgsiUgpSUAAYcAAkClIKCpoKCgoKCgoKClIKCgoKUrNKmgoKUlIKCgoKCgoKCgoKCuIKUgqzSgIKkgIKkgpSCguyygoKUgpSCgpSCgoKCgpSClIKClIKClIKUgpSCgpSSgryigoKCgoKCpoKCgoKUAAIU8oKUgoKUAAIaAAoCgpSCgpSssoKUgriCgriCAAgSsoKClIKClJSkpPiCqJKokgAJFMKCgqaCgoKCkoKClIKUgoKCuIKUpKSkpLjCgoKCpoKmgoKCgpKCgoKClJSClIKC3IKCpoKUpKSkpLiCpoLsgoKCpqiSgpSkpA==", "209-209:1;407-449:1")]
 // </GoSourcePositionMaps>
 
 namespace go.archive;

@@ -72,7 +72,7 @@ public static (ж<types.Package> pkg, error err) Import(ж<token.FileSet> fset, 
         rc = new os_FileжReadCloser(f);
     }
     var rcʗ1 = rc;
-    defer(() => rcʗ1.Close(), ref ᒐ);
+    deferᶠ(rcʗ1.Close, ref ᒐ);
 
     var buf = bufio.NewReader(rc);
     (var data, err) = exportdata.ReadUnified(buf);

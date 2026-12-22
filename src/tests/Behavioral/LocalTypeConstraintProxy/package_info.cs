@@ -39,6 +39,7 @@ using static go.main_package;
 [assembly: GoImplement<first_item, Namer>(ConstraintProxy = true)]
 [assembly: GoImplement<second_item, Namer>(ConstraintProxy = true)]
 [assembly: GoImplement<third_ranked, Lesser<third_ranked>>(ConstraintProxy = true)]
+[assembly: GoImplement<val, Lesser<val>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -56,7 +57,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("LocalTypeConstraintProxy.go", "LocalTypeConstraintProxy.cs", "AA4clJAACQ6A2NKClOaChOaChPaCioKCgsaCgoI=", "51-51:1")]
+[assembly: GoPositionMap("LocalTypeConstraintProxy.go", "LocalTypeConstraintProxy.cs", "AA4clJAACQ6A2NKClOaChOaChPaCioKCgu6UgoKmgoKCgg==", "51-51:1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -77,6 +78,7 @@ public static partial class main_package
     internal partial struct node<T> {}
     [GoLocalName("item")] internal partial struct second_item {}
     [GoBoxViews] [GoLocalName("ranked")] internal partial struct third_ranked {}
+    internal partial struct val {}
     public partial interface Lesser<T> {}
     public partial interface Namer {}
     // </TypeAccessibility>

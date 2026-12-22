@@ -302,6 +302,9 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 				// test the pattern made, and the carrier by its func type. The exception is a pair of func
 				// labels on ONE C# delegate type whose bodies differ (collidingFuncCases): those stay type
 				// patterns, so the build still stops at CS8120.
+				//
+				// An ANONYMOUS STRUCT label takes it as well: a value made in another function has that function's
+				// C# struct for the one Go type, which `_<T>` admits and a type pattern does not.
 				patternExpr := fmt.Sprintf("%s %s", caseExpr, bindIdent)
 				funcKey, isFuncCase := v.funcCaseLabelKey(expr)
 				mergeKey := ""
@@ -310,7 +313,7 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 					mergeKey = funcKey
 				}
 
-				if v.isInterfaceCaseLabel(expr) || v.isTypeParamCaseLabel(expr) || (isFuncCase && !collidingFuncCases[funcKey]) {
+				if v.isInterfaceCaseLabel(expr) || v.isTypeParamCaseLabel(expr) || v.isAnonymousStructCaseLabel(expr) || (isFuncCase && !collidingFuncCases[funcKey]) {
 					// A func label asserts through golib's `_ᶠ`, whose delegate type argument carries no trim
 					// annotation (see funcAssertExpr).
 					assertName := "_"
@@ -573,6 +576,20 @@ func (v *Visitor) isTypeParamCaseLabel(expr ast.Expr) bool {
 	_, isTypeParam := types.Unalias(labelType).(*types.TypeParam)
 
 	return isTypeParam
+}
+
+// isAnonymousStructCaseLabel reports whether a type-switch case label is an unnamed struct type with fields. The empty
+// struct is golib's one EmptyStruct in every function, so its label stays a type pattern.
+func (v *Visitor) isAnonymousStructCaseLabel(expr ast.Expr) bool {
+	labelType := v.getType(expr, false)
+
+	if labelType == nil {
+		return false
+	}
+
+	structType, isStruct := types.Unalias(labelType).(*types.Struct)
+
+	return isStruct && structType.NumFields() > 0
 }
 
 // funcCaseLabelKey reports whether a type-switch case label denotes a FUNC type - unnamed, or named
