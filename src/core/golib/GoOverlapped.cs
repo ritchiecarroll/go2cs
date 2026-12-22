@@ -129,7 +129,7 @@ public static class GoOverlapped
 
         if ((nuint)completionRoutine != 0)
             throw new InvalidOperationException(
-                "golib: an OVERLAPPED submitted with a completion routine: the routine runs with no dequeue the door can see, so the native copy could never be released (docs/Limitations.md, user-owned IOCP)");
+                "golib: an OVERLAPPED submitted with a completion routine: go2cs cannot see it complete, so the native copy could never be released (docs/Limitations.md, user-owned IOCP)");
 
         if (GoAsyncIO.TryGetOperationState(overlapped, out _))
             throw new InvalidOperationException(

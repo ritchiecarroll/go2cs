@@ -762,8 +762,8 @@ var options = []Option{
 		//   With -stdlib and two or more -platforms targets: convert once per target into an isolated seeded staging
 		//   root under this directory, classify the emissions (shared/variant/partial/exclusive) and write
 		//   platform-manifest.json there. Emits NO corpus output
-		Name: "platform-census", Value: "<dir>", Class: Advanced, Group: "Multi-platform and census",
-		Summary: "With -stdlib and several -platforms: write a per-target emission census here",
+		Name: "platform-census", Value: "<dir>", Class: Advanced, Group: "Multi-platform and analysis",
+		Summary: "With -stdlib and several -platforms: write a JSON list here of the files that differ by platform, and no C# code",
 		Details: "" +
 			"With `-stdlib` and two or more `-platforms` targets: convert once per target into an isolated, seeded " +
 			"staging root under `<dir>`, compare what each run actually emitted, and write " +
@@ -776,7 +776,7 @@ var options = []Option{
 		//   Directory a multi-platform -stdlib EMISSION stages its per-target conversions in (kept afterwards for
 		//   inspection); when omitted, the run stages in .go2cs-platform-stage under the output root, reclaims anything
 		//   an earlier run left there, and removes it at the end
-		Name: "platform-stage", Value: "<dir>", Class: Advanced, Group: "Multi-platform and census",
+		Name: "platform-stage", Value: "<dir>", Class: Advanced, Group: "Multi-platform and analysis",
 		Summary: "With -stdlib and several -platforms: stage the per-target conversions here",
 		Details: "" +
 			"With `-stdlib` and two or more `-platforms` targets: the directory the per-target conversions are " +
@@ -788,10 +788,10 @@ var options = []Option{
 		//   With -stdlib: run the ж-box A1 ref-lowering classification census (analysis only, never emits) over the
 		//   standard library — once per -platforms target — and write the JSON report to this path. See
 		//   docs/phase4/DESIGN-zh-box-reduction.md §9 stage A1
-		Name: "ref-census", Value: "<file>", Class: Advanced, Group: "Multi-platform and census",
-		Summary: "With -stdlib: write the box-to-reference lowering census to this file",
+		Name: "ref-census", Value: "<file>", Class: Advanced, Group: "Multi-platform and analysis",
+		Summary: "With -stdlib: write a JSON report to this file of the pointers go2cs can pass as C# references, and no C# code",
 		Details: "" +
-			"With `-stdlib`: run an analysis-only census of how the converter would lower heap boxes to references, " +
+			"With `-stdlib`: analyze which pointer parameters and locals the converter can turn into C# references, " +
 			"over the standard library and once per `-platforms` target, and write its JSON report to this file. It " +
 			"emits no C#.",
 	},

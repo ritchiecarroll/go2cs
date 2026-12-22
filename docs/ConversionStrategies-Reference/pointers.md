@@ -4217,7 +4217,7 @@ a same-element view of an unnamed array is `array<T>.AliasPointer`; and a view o
 `@unsafe.ArrayPointer<T>.Of(field, N)`. No operand keeps the copying span; the span is retired. A slice over an
 `unsafe.Pointer` operand (its underlying type, so a defined `type P unsafe.Pointer` too) that no door takes and no
 other rule renders is refused by name at the site: an element that holds a reference with "over a managed element has
-no managed aliasing pair", and any other with "has no aliasing door for its operand". Any other operand is not a view
+no managed aliasing pair", and any other with "cannot share its operand's memory". Any other operand is not a view
 of raw memory and slices as ordinary Go: a slice, `(*[8]byte)(s)[2:6]` (Go 1.17's slice-to-array-pointer conversion,
 which aliases `s`), or a defined pointer type, `type BP *[8]byte`, whose `(*[8]byte)(bp)[lo:hi]` slices the array
 `bp` points to (over a named array, `type BPA *A8`, `(*A8)(bpa)[lo:hi]` is `((ж<A8>)(bpa)).Value[lo..hi]`, the cast

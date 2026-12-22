@@ -487,28 +487,28 @@ func readP(p *byte, ov *syscall.Overlapped) uintptr {
 	r1, _, _ := syscall.SyscallN(procReadFile.Addr(), uintptr(unsafe.Pointer(p)), 0, 0, 0, uintptr(unsafe.Pointer(ov)))
 	return r1
 }
-`, "cannot find the handle of a ReadFile call", nil, ""},
+`, "overlapped I/O call, ReadFile: its handle was not found", nil, ""},
 	// A pointer in the handle position, Syscall6's form, which counts first.
 	{"syscall6p.go", `
 func readP6(p *byte, ov *syscall.Overlapped) uintptr {
 	r1, _, _ := syscall.Syscall6(procReadFile.Addr(), 5, uintptr(unsafe.Pointer(p)), 0, 0, 0, uintptr(unsafe.Pointer(ov)), 0)
 	return r1
 }
-`, "cannot find the handle of a ReadFile call", nil, ""},
+`, "overlapped I/O call, ReadFile: its handle was not found", nil, ""},
 	// No handle at all.
 	{"closenone.go", `
 func closeNone() uintptr {
 	r1, _, _ := syscall.SyscallN(procCloseHandle.Addr())
 	return r1 + uintptr(unsafe.Sizeof(r1))
 }
-`, "cannot find the handle of a CloseHandle call", nil, ""},
+`, "overlapped I/O call, CloseHandle: its handle was not found", nil, ""},
 	// CloseHandle needs its handle with no OVERLAPPED in the call.
 	{"closep.go", `
 func closeP(p *byte) uintptr {
 	r1, _, _ := syscall.SyscallN(procCloseHandle.Addr(), uintptr(unsafe.Pointer(p)))
 	return r1
 }
-`, "cannot find the handle of a CloseHandle call", nil, ""},
+`, "overlapped I/O call, CloseHandle: its handle was not found", nil, ""},
 	// PostQueuedCompletionStatus needs none: its OVERLAPPED is the packet's, not a request on the handle.
 	{"postp.go", `
 func postP(p *byte, ov *syscall.Overlapped) uintptr {
@@ -524,7 +524,7 @@ func readIfFlag(h syscall.Handle, p *byte, ov *syscall.Overlapped) int {
 	}
 	return 0
 }
-`, "cannot follow a ReadFile call", nil, ""},
+`, "overlapped I/O call, ReadFile: it is in an operand that may not run", nil, ""},
 	// So does one in a case label, which runs only when the labels before it did not match. A CloseHandle,
 	// whose note needs no temp: one with an OVERLAPPED stops first, at its temp (caselookup.go).
 	{"caselabel.go", `
@@ -537,7 +537,7 @@ func closeInCase(h syscall.Handle) int {
 	}
 	return 0
 }
-`, "cannot follow a CloseHandle call", nil, ""},
+`, "overlapped I/O call, CloseHandle: it is in an operand that may not run", nil, ""},
 	// A handle that is a call, after ||: hoisting it would run it when the operand does not.
 	{"shorthandle.go", `
 func cancelIfFlag(ov *syscall.Overlapped) int {
@@ -546,26 +546,26 @@ func cancelIfFlag(ov *syscall.Overlapped) int {
 	}
 	return 0
 }
-`, "cannot evaluate the handle of a CancelIoEx call once", nil, ""},
+`, "overlapped I/O call, CancelIoEx: its handle cannot be evaluated once", nil, ""},
 	// A deferred observer runs at unwind; its note would run at the defer statement, before it.
 	{"deferclose.go", `
 func deferClose(h syscall.Handle) {
 	defer syscall.SyscallN(procCloseHandle.Addr(), uintptr(h))
 	use(0)
 }
-`, "cannot follow a deferred or spawned CloseHandle call", nil, ""},
+`, "overlapped I/O call, CloseHandle: it is deferred or started by go", nil, ""},
 	// So does a spawned one, on another goroutine.
 	{"goassoc.go", `
 func goAssociate(h, port syscall.Handle) {
 	go syscall.SyscallN(procCreateIoCompletionPort.Addr(), uintptr(h), uintptr(port), 0, 0)
 }
-`, "cannot follow a deferred or spawned CreateIoCompletionPort call", nil, ""},
+`, "overlapped I/O call, CreateIoCompletionPort: it is deferred or started by go", nil, ""},
 	// The counted form, deferred.
 	{"defermodes.go", `
 func deferModes(h syscall.Handle) {
 	defer syscall.Syscall(procSetFileCompletionNotificationModes.Addr(), 2, uintptr(h), 1, 0)
 }
-`, "cannot follow a deferred or spawned SetFileCompletionNotificationModes call", nil, ""},
+`, "overlapped I/O call, SetFileCompletionNotificationModes: it is deferred or started by go", nil, ""},
 	// A door call that is an ARGUMENT of a deferred call runs at the defer statement: its note follows it.
 	{"deferarg.go", `
 func deferArg(h syscall.Handle) {
@@ -575,7 +575,7 @@ func deferArg(h syscall.Handle) {
 	// A package-level initializer has no statement after it: the note would land in the next function's body.
 	{"pkgtuple.go", `
 var gr, _, _ = syscall.SyscallN(procCloseHandle.Addr(), fds)
-`, "cannot follow a CloseHandle call in a package-level initializer", nil, ""},
+`, "overlapped I/O call, CloseHandle: it is in a package-level initializer", nil, ""},
 	// Unless its results are spread into another call in the variable's init method: the note follows the
 	// spread's tuple there, before the call that reads it (fds, declared in another file, relocates gpc).
 	{"pkgfirst.go", `
@@ -586,7 +586,7 @@ var gpc = first(syscall.SyscallN(procCloseHandle.Addr(), fds))
 var gpc2 = first(syscall.SyscallN(procCloseHandle.Addr(), fds))
 
 var gr2, _, _ = syscall.SyscallN(procCloseHandle.Addr(), fds)
-`, "cannot follow a CloseHandle call in a package-level initializer", nil, ""},
+`, "overlapped I/O call, CloseHandle: it is in a package-level initializer", nil, ""},
 	// A spread whose call passes a pointer still stops: its keep-alive temps have nowhere to be declared in
 	// the init method, and their KeepAlive statements would land in the next function's body.
 	{"pkgqueued.go", `
@@ -594,12 +594,12 @@ var qn uint32
 var qkey uintptr
 var qovp *syscall.Overlapped
 var gqx = first(syscall.SyscallN(procGetQueuedCompletionStatus.Addr(), fds, uintptr(unsafe.Pointer(&qn)), uintptr(unsafe.Pointer(&qkey)), uintptr(unsafe.Pointer(&qovp)), 0))
-`, "cannot follow a GetQueuedCompletionStatus call in a package-level initializer", nil, ""},
+`, "overlapped I/O call, GetQueuedCompletionStatus: it is in a package-level initializer", nil, ""},
 	// The same with a pointer completion key.
 	{"pkgkey.go", `
 var kkey uint32
 var gkx = first(syscall.SyscallN(procCreateIoCompletionPort.Addr(), fds, 0, uintptr(unsafe.Pointer(&kkey)), 0))
-`, "cannot follow a CreateIoCompletionPort call in a package-level initializer", nil, ""},
+`, "overlapped I/O call, CreateIoCompletionPort: it is in a package-level initializer", nil, ""},
 	// A spread into a static field, a variable with nothing in another file to wait for, has no statement after it.
 	{"pkgfield.go", `
 var procCloseHandle *syscall.LazyProc
@@ -607,7 +607,7 @@ var procCloseHandle *syscall.LazyProc
 func first(r1, r2 uintptr, e syscall.Errno) uintptr { return r1 }
 
 var gfield = first(syscall.SyscallN(procCloseHandle.Addr(), 7))
-`, "cannot follow a CloseHandle call in a package-level initializer", nil, "package main\n\nfunc main() {}\n"},
+`, "overlapped I/O call, CloseHandle: it is in a package-level initializer", nil, "package main\n\nfunc main() {}\n"},
 	// Any funnel call that passes a pointer in a package-level initializer stops: the temp that keeps the
 	// pointer's box alive has no statement to be declared in, routed by the door or not (P3HR10 ka).
 	{"pkgwrite.go", `
@@ -720,7 +720,7 @@ func fnAddOv(h syscall.Handle, p *byte, ov *syscall.Overlapped) uintptr {
 	r := nextFd() + first(syscall.SyscallN(procReadFile.Addr(), uintptr(h), uintptr(unsafe.Pointer(p)), 1, 0, uintptr(unsafe.Pointer(ov))))
 	return r
 }
-`, "door cannot take the OVERLAPPED of a ReadFile call here", nil, ""},
+`, "overlapped I/O call, ReadFile: its OVERLAPPED must be read before the call", nil, ""},
 	// The left side's index operand runs before the call (bump changes the pointer), so the temp takes the box at the
 	// argument; a left side that evaluates nothing does not change that a statement's first call reads ahead.
 	{"fnidxlhs.go", `
@@ -947,7 +947,7 @@ func cancelInCase(h syscall.Handle, ov *syscall.Overlapped) int {
 	}
 	return 0
 }
-`, "cannot declare the OVERLAPPED of a CancelIoEx call", nil, ""},
+`, "overlapped I/O call, CancelIoEx: no statement comes before it", nil, ""},
 	// A var declaration of several names, in a function, declares it ahead of itself as the := form does.
 	{"varread.go", `
 func varRead(h syscall.Handle, ov *syscall.Overlapped) uintptr {
@@ -967,7 +967,7 @@ func incRead(h syscall.Handle, ov *syscall.Overlapped, a []int) int {
 	a[first(syscall.SyscallN(procReadFile.Addr(), uintptr(h), 0, 0, 0, uintptr(unsafe.Pointer(ov))))]++
 	return a[0]
 }
-`, "cannot take the OVERLAPPED of a ReadFile call here (after && or ||, in a loop condition or inside another expression", nil, ""},
+`, "overlapped I/O call, ReadFile: its OVERLAPPED must be read before the call, and here it is read at the argument (after && or ||, in a loop condition or inside another expression", nil, ""},
 	// A for INIT clause has no statement after it either; the stop renders the note it would have run.
 	{"forinit.go", `
 func forInit(h syscall.Handle) int {

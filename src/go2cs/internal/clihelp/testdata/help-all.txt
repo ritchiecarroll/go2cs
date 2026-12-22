@@ -72,11 +72,12 @@ Advanced options: output:
                                   Override which packages' structs hold their arrays inline
   -warn <code>[,<code>...]        Downgrade the listed converter refusal codes to warnings
 
-Advanced options: multi-platform and census:
-  -platform-census <dir>  With -stdlib and several -platforms: write a per-target emission census
-                          here
+Advanced options: multi-platform and analysis:
+  -platform-census <dir>  With -stdlib and several -platforms: write a JSON list here of the files
+                          that differ by platform, and no C# code
   -platform-stage <dir>   With -stdlib and several -platforms: stage the per-target conversions here
-  -ref-census <file>      With -stdlib: write the box-to-reference lowering census to this file
+  -ref-census <file>      With -stdlib: write a JSON report to this file of the pointers go2cs can
+                          pass as C# references, and no C# code
 
 Advanced options: diagnostics:
   -tree   Print each file's Go parse tree during conversion

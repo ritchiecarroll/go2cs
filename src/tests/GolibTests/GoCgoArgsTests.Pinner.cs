@@ -311,7 +311,7 @@ public unsafe partial class GoCgoArgsTests
         try
         {
             GoCgoImages images = default;
-            StringAssert.Contains(RefusalOf(() => GoCgoArgs.StructPointer(root.Reinterpret<pinIn4, pinAny>(), "keep", ref images, out _, out _)), "a view of a Go value no door can hand over in place");
+            StringAssert.Contains(RefusalOf(() => GoCgoArgs.StructPointer(root.Reinterpret<pinIn4, pinAny>(), "keep", ref images, out _, out _)), "a view of a Go value that go2cs cannot pin");
         }
         finally
         {

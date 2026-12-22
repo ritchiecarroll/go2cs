@@ -7,6 +7,9 @@ threads instead: a goroutine that waits gives its thread back, and another gorou
 **Async twins** let a converted program work the same way. They are experimental and opt-in: a program gets them
 only when it is built with twins and run with the scheduler switched on, as [How to opt in](#how-to-opt-in) describes.
 A program that does not opt in runs exactly as it does without them.
+
+Only the environment variables and build properties named on this page are supported. Others that you find in the
+generated files or in golib may change or go away in any release.
 <!-- 2026-11-24 (P4, row 18; COORD 2026-11-21 15:45Z, the owner's request; G's fact sheet 16:07Z and its correction
      23:39Z, re-read at master cb6def82a2). Written against master cb6def82a2. Passages marked (b)-dependent describe
      the standard library as it ships twinned or not; COORD names the shipping form when .5's scope freezes, and each
