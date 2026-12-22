@@ -47,4 +47,5 @@ func main() {
 	fmt.Println(short.tag(), joined.tag())
 
 	untypedConstArm()
+	rawLiteralArm()
 }

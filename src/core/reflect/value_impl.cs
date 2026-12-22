@@ -1655,7 +1655,14 @@ internal static uintptr reflectPointerToken(Value v, bool asNumber = true) {
     // only orders or nil-tests the result sees precisely what it saw before.
     // The type-descriptor path above is deliberately excluded: its tokens are packed type NAMES,
     // shared by every descriptor with the same name, and so are not identities to recover.
-    ManagedPointerTokens.Register((nuint)token.Value, cur);
+    //
+    // An unsafe.Pointer VALUE names what it points at, not itself: the token is its number, and the
+    // association is to its referent. Registering the Pointer object made the round trip resolve to
+    // that object rather than to the box it retains, so `ValueOf(u).UnsafePointer() == u` compared
+    // the Pointer's identity against the box's and answered false for the very pointer the Value
+    // holds (reflect's TestValuePointerAndUnsafePointer/unsafe.Pointer).
+    object registered = cur is @unsafe.Pointer { Referent: { } referent } ? referent : cur;
+    ManagedPointerTokens.Register((nuint)token.Value, registered);
     return token;
 }
 
@@ -2372,13 +2379,15 @@ public static Value MakeChan(Type typ, nint buffer) {
         throw panic("reflect.MakeChan: negative buffer size");
     }
     // A MADE channel is bidirectional whatever the descriptor it came from carried.
-    // It carries the key dims of the map its element chain reaches, as a converted `make` does in its cargo.
+    // It carries its element's array dims, which the zero a closed channel yields is built from, and the key dims of
+    // the map its element chain reaches, as a converted `make` does in its cargo.
     object made = GoReflect.MakeContainer(st, buffer);
+    nint[]? elemDims = arrayDimsOfReflectType(typ);
     nint[]? keyDims = keyDimsOfReflectType(typ);
-    if (keyDims is { Length: > 0 }) {
-        made = GoReflect.WithChanCargo(made, ChanCargo.Of(null, arrayDimsOfReflectType(typ), keyDims));
+    if (elemDims is { Length: > 0 } || keyDims is { Length: > 0 }) {
+        made = GoReflect.WithChanCargo(made, ChanCargo.Of(null, elemDims, keyDims));
     }
-    return makeTypedValue(made, st, null, default, GoChanDir.Both, keyDims);
+    return makeTypedValue(made, st, elemDims, default, GoChanDir.Both, keyDims);
 }
 
 public static Value MakeMapWithSize(Type typ, nint n) {
@@ -3741,9 +3750,11 @@ public static (nint chosen, Value recv, bool recvOK) Select(slice<SelectCase> ca
     // A receive win builds the result Value from the channel's element type — a closed-and-drained
     // receive delivers the element's zero (RunSelect returns null there, ok=false), fabricated
     // through the one zero-builder so IsZero()/Interface() agree with reflect.Zero of the same type.
+    // An array element takes its lengths from the channel's type.
     if (recvElem[(int)opWinner] is {} elemType) {
-        object? boxed = recvOk ? recvValue : GoReflect.ZeroValueOf(elemType, null);
-        return (chosen, makeTypedValue(boxed, elemType, null, (flag)0), recvOk);
+        nint[]? dims = arrayDimsOfReflectType(cases[chosen].Chan.Type());
+        object? boxed = recvOk ? recvValue : GoReflect.ZeroValueOf(elemType, dims);
+        return (chosen, makeTypedValue(boxed, elemType, dims, (flag)0), recvOk);
     }
     return (chosen, new Value(nil), false);
 }
@@ -3766,9 +3777,11 @@ internal static (Value val, bool ok) recv(this Value v, bool nb) {
     // A closed-and-drained receive yields the ELEMENT's zero, which the channel reports as its own
     // default — null for a reference element, where Go's zero is a typed nil. Fabricating it here
     // through the one zero-builder the bridge uses everywhere keeps `x.IsZero()`/`x.Interface()` on
-    // a closed channel's value agreeing with reflect.Zero of the same type.
-    object? boxed = ok ? received : GoReflect.ZeroValueOf(elem, null);
-    return (makeTypedValue(boxed, elem, null, (flag)0), ok);
+    // a closed channel's value agreeing with reflect.Zero of the same type. An array element takes its lengths
+    // from the channel's type.
+    nint[]? dims = arrayDimsOfReflectType(v.Type());
+    object? boxed = ok ? received : GoReflect.ZeroValueOf(elem, dims);
+    return (makeTypedValue(boxed, elem, dims, (flag)0), ok);
 }
 
 // send sends x on a channel Value, blocking unless nb. x is assigned to the channel's element type

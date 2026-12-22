@@ -225,9 +225,9 @@ func (v *Visitor) constrainedFuncValueWrapper(valueExpr ast.Expr, funIdent *ast.
 				return "", false
 			}
 
+			// typeArgs holds this proxy already: renderedTypeArgs asks constraintProxyFor the same question first.
 			route.typeArg = proxyName
 			routes[typeParam] = route
-			typeArgs[i] = proxyName
 		case funcValueFuncResult, funcValueSliceWidening:
 			route.typeArg = v.getCSharpTypeName(route.constraint)
 			routes[typeParam] = route

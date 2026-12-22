@@ -1026,7 +1026,7 @@ func (v *Visitor) methodExpressionBody(fn *types.Func) string {
 		return ""
 	}
 
-	return v.packageScopeClassName(origin) + "." + suffixBodyName(getSanitizedFunctionName(origin.Name()))
+	return v.packageScopeClassName(origin) + "." + suffixBodyName(getMethodName(origin, origin.Name()))
 }
 
 // suffixBodyName is the C# name of a suffix-form method's body: the method's name, any verbatim `@` dropped (the

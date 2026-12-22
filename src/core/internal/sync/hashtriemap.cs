@@ -11,7 +11,7 @@
 //   HashTrieMap.CompareAndSwap, HashTrieMap.LoadAndDelete, HashTrieMap.Delete, HashTrieMap.CompareAndDelete,
 //   HashTrieMap.All, HashTrieMap.Range, HashTrieMap.Clear. The same map contract and panics over a concurrent
 //   dictionary in place of the hash-trie; Go's doc comments verbatim.
-// - storeOf, zeroValue, newSeed, installKeyHash, mustBeStaticallyComparable, mustBeComparable and the key wrapper's
+// - storeOf, zeroValue, newSeed, installKeyHash, mustBeStaticallyComparable, valuesEqual and the key wrapper's
 //   Equals and GetHashCode: original go2cs code. The store and its helpers.
 
 // go2cs NATIVE IMPLEMENTATION (hand-owned; replaces the converted hashtriemap.go output). Go's
@@ -33,8 +33,11 @@
 // a managed-native rewrite that keeps the Go API and its concurrency contract while dropping the
 // mechanism. Semantics over mechanism — nothing below is a trie. The store is a
 // ConcurrentDictionary, whose guarantees line up member for member (see each method), and Go's
-// keyHash/valEqual pair becomes EqualityComparer<K>/<V>.Default, which for every key shape the
-// converted corpus interns IS Go's `==`:
+// keyHash/valEqual pair becomes golib's map-key comparer (GoEqualityComparer.ForKeys, the one that backs
+// `map`) and builtin.AreEqual. For an interface K (sync.Map's `any`) that compares the dynamic value under
+// whatever adapter the static type calls for, refuses an unhashable one with Go's panic, and never finds a
+// NaN. For every other K it is EqualityComparer<K>.Default, which for every key shape the converted corpus
+// interns IS Go's `==`:
 //
 //   - ж<T> — unique's own `map[*abi.Type]any` — implements IEquatable<ж<T>> as pointer IDENTITY with
 //     a matching identity hash, and abi.TypeFor<T>() interns one descriptor box per System.Type, so
@@ -191,17 +194,19 @@ internal sealed class mapStore<K, V> : ConcurrentDictionary<K, valueCell<V>>
     internal readonly uintptr seed;
 
     // The installed whitebox hash hook, or null in the normal case, where the store hashes through
-    // EqualityComparer<K>.Default. Held so HashTrieMap.keyHash can read back what was written, and
+    // GoEqualityComparer.ForKeys. Held so HashTrieMap.keyHash can read back what was written, and
     // so a store rebuilt for any other reason — Clear, or installKeyHash — can carry the hook across.
     internal readonly Func<@unsafe.Pointer, uintptr, uintptr>? hashHook;
 
     internal mapStore() : this(newSeed(), null) { }
 
-    // A hooked store is built through hookedHash; an unhooked one passes null and gets
-    // ConcurrentDictionary's default comparer, which keeps the fast path — the one unique and
-    // net/netip actually run on — free of the seam entirely.
+    // A hooked store is built through hookedHash; an unhooked one takes `map`'s own key comparer. For a
+    // concrete K that is null, i.e. ConcurrentDictionary's default, which keeps the fast path (the one
+    // unique and net/netip actually run on) free of the seam entirely. The default was wrong for an
+    // interface K: it compared the ADAPTER an interface value is held in, so a sync.Map entry stored under a
+    // pointer was not found through an interface holding that pointer.
     internal mapStore(uintptr seed, Func<@unsafe.Pointer, uintptr, uintptr>? hook)
-        : base(hook is null ? null : new hookedHash<K>(hook, seed))
+        : base(hook is null ? GoEqualityComparer.ForKeys<K>() : new hookedHash<K>(hook, seed))
     {
         this.seed = seed;
         this.hashHook = hook;
@@ -213,6 +218,8 @@ internal sealed class mapStore<K, V> : ConcurrentDictionary<K, valueCell<V>>
 // wherever the hook says.
 internal sealed partial class hookedHash<K> : IEqualityComparer<K>
 {
+    private static readonly IEqualityComparer<K> s_equality = GoEqualityComparer.ForKeys<K>() ?? EqualityComparer<K>.Default;
+
     private readonly Func<@unsafe.Pointer, uintptr, uintptr> hook;
     private readonly uintptr seed;
 
@@ -224,7 +231,7 @@ internal sealed partial class hookedHash<K> : IEqualityComparer<K>
 
     public bool Equals(K? x, K? y)
     {
-        return EqualityComparer<K>.Default.Equals(x, y);
+        return s_equality.Equals(x, y);
     }
 
     // The hook's answer IS the hash code. The width narrows — Go's uintptr is 64-bit here and a
@@ -383,18 +390,16 @@ public static bool /*swapped*/ CompareAndSwap<K, V>(this ж<HashTrieMap<K, V>> �
         if (prior is null) {
             return false;
         }
-        mustBeComparable(old);
-        return EqualityComparer<V>.Default.Equals(prior.value, old) &&
+        return valuesEqual(prior.value, old) &&
                ReferenceEquals(Interlocked.CompareExchange(ref store.nilKey, replacement, prior), prior);
     }
     while (ᐧ) {
         // Go reaches its value comparison only once the key is found, and only then can that
-        // comparison panic — mirror both the order and the panic (see mustBeComparable).
+        // comparison panic — mirror both the order and the panic (see valuesEqual).
         if (!store.TryGetValue(key, out valueCell<V>? prior)) {
             return false;
         }
-        mustBeComparable(old);
-        if (!EqualityComparer<V>.Default.Equals(prior!.value, old)) {
+        if (!valuesEqual(prior!.value, old)) {
             return false;
         }
         // Identity CAS again: the values compared equal, so the only question left is whether the
@@ -452,20 +457,18 @@ public static bool /*deleted*/ CompareAndDelete<K, V>(this ж<HashTrieMap<K, V>>
         if (cell is null) {
             return false;
         }
-        mustBeComparable(old);
-        return EqualityComparer<V>.Default.Equals(cell.value, old) &&
+        return valuesEqual(cell.value, old) &&
                ReferenceEquals(Interlocked.CompareExchange(ref store.nilKey, null, cell), cell);
     }
     // Go reaches its value comparison only once the key is found, and only then can that comparison
-    // panic — mirror both the order and the panic (see mustBeComparable).
+    // panic — mirror both the order and the panic (see valuesEqual).
     if (!store.TryGetValue(key, out valueCell<V>? current)) {
         return false;
     }
-    mustBeComparable(old);
     // Atomic compare-and-remove: the pair overload removes only if the stored CELL is still the one
     // just compared, so the V comparison above is made exactly once and by us — never a second time
     // by EqualityComparer<V> inside the dictionary.
-    return EqualityComparer<V>.Default.Equals(current!.value, old) &&
+    return valuesEqual(current!.value, old) &&
            store.TryRemove(new KeyValuePair<K, valueCell<V>>(key, current!));
 }
 
@@ -614,25 +617,19 @@ private static class staticallyComparable<V> {
     internal static readonly bool applies = GoReflect.IsComparable(typeof(V));
 }
 
-// 1.24's SECOND panic, and the older one. Go compares the two values with V's own `==`, and for an
-// INTERFACE V that comparison panics when the dynamic type is not comparable — the static check
-// above admits `any`, which moves the question to run time. Mirror the panic rather than letting
-// EqualityComparer<V>.Default answer a question Go refuses to answer. Inert for every other V: a
-// non-interface V that got past the static check was comparable at the Go type check too.
-internal static void mustBeComparable<V>(V value) {
-    if (!dynamicallyComparable<V>.applies || value is null) {
-        return;
-    }
-    Type dynamicType = value.GetType();
-    if (!GoReflect.IsComparable(dynamicType)) {
-        throw RuntimeErrorPanic.ComparingUncomparableType(GoReflect.GoTypeName(dynamicType)); // Go's runtime error, raised from runtime.efaceeq
-    }
-}
+// Go's valEqual. For an INTERFACE V it is efaceeq: values of two dynamic types are unequal, and two of one
+// type compare with that type's `==`, which PANICS when the type has none (1.24's SECOND panic, and the older
+// one; the static check above admits `any`, which moves the question to run time). builtin.AreEqual is golib's
+// one definition of that relation. Any other V got past the static check, so it compares as a map key of its
+// type does: its own equality, with Go's IEEE rule for a float.
+internal static bool valuesEqual<V>(V stored, V old) =>
+    dynamicallyComparable<V>.applies ? AreEqual(stored, old) : dynamicallyComparable<V>.equality.Equals(stored, old);
 
 // Whether V's comparability is a run-time question at all, resolved once per instantiation. Only an
 // interface-typed V is: `any` converts to object, a named Go interface to a C# interface.
 private static class dynamicallyComparable<V> {
     internal static readonly bool applies = typeof(V).IsInterface || typeof(V) == typeof(object);
+    internal static readonly IEqualityComparer<V> equality = GoEqualityComparer.ForKeys<V>() ?? EqualityComparer<V>.Default;
 }
 
 } // end sync_package

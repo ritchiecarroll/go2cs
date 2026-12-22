@@ -263,8 +263,8 @@ func (v *Visitor) convIdent(ident *ast.Ident, context IdentContext) string {
 		// (golang.org/x/net/html/atom's `atom.Main`) is declared unrenamed, so its read is too.
 		if context.isField {
 			name = getCoreSanitizedIdentifier(ident.Name)
-		} else if _, isFunc := v.info.ObjectOf(ident).(*types.Func); isFunc {
-			name = getSanitizedFunctionName(v.getIdentName(ident))
+		} else if fn, isFunc := v.info.ObjectOf(ident).(*types.Func); isFunc {
+			name = getMethodName(fn, v.getIdentName(ident))
 		} else {
 			name = getCoreSanitizedIdentifier(v.getIdentName(ident))
 		}

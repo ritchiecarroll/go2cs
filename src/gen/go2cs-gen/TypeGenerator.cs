@@ -265,6 +265,7 @@ public class TypeGenerator : ISourceGenerator
                             Scope = scope,
                             TypeName = $"channel<{typeName}>",
                             TargetTypeName = typeName,
+                            ElementDims = MemberMarkers.DimsOf(targetSyntax),
                             TypeClass = "Channel",
                             GoMethodNames = GoMethodNames(semanticModel, targetSyntax),
                             TwinValue = HasTwinValueStamp(targetSyntax, semanticModel),

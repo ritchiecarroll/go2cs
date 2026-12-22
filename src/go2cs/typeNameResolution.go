@@ -1798,23 +1798,6 @@ func convertToCSFullTypeName(typeName string) string {
 	return renderCSFullTypeName(typeName, false)
 }
 
-// delegateRoot returns the namespace qualifier a rendered delegate name needs when the rendering
-// must resolve at COMPILATION scope (rootNested — see renderCSFullTypeName). The two delegate
-// spellings root to DIFFERENT namespaces: plain `Action`/`Func` are the BCL delegates in `System`,
-// while the variadic FAMILY `Actionꓸꓸꓸ`/`Funcꓸꓸꓸ` (family == EllipsisOperator) is golib's, in the
-// root namespace. Outside that context it contributes nothing, since both are in scope there.
-func delegateRoot(rootNested bool, family string) string {
-	if !rootNested {
-		return ""
-	}
-
-	if family == EllipsisOperator {
-		return RootNamespace + "."
-	}
-
-	return "System."
-}
-
 // renderCSFullTypeName is convertToCSFullTypeName plus the ROOTED-NESTING switch.
 //
 // Every rendering in this file roots only the OUTERMOST name and elides the root namespace from
@@ -2008,7 +1991,7 @@ func renderCSFullTypeNameAs(typeName string, rootNested bool, declared bool) str
 	}
 
 	if typeName == "func()" {
-		return delegateRoot(rootNested, "") + "Action"
+		return delegateTypeName(rootNested, "Action", "", 0)
 	}
 
 	if strings.HasPrefix(typeName, "func(") {
@@ -2029,7 +2012,7 @@ func renderCSFullTypeNameAs(typeName string, rootNested bool, declared bool) str
 		}
 
 		if closingParenIndex == -1 {
-			return delegateRoot(rootNested, "") + "Action" // Malformed input (unexpected)
+			return delegateTypeName(rootNested, "Action", "", 0) // Malformed input (unexpected)
 		}
 
 		// Extract parameter types, handling nested functions
@@ -2068,18 +2051,18 @@ func renderCSFullTypeNameAs(typeName string, rootNested bool, declared bool) str
 			csReturnType := convertToCSResultList(remainingType, rootNested)
 
 			if len(csTypeNames) > 0 {
-				return fmt.Sprintf("%sFunc%s<%s, %s>", delegateRoot(rootNested, family), family, strings.Join(csTypeNames, ", "), csReturnType)
+				return fmt.Sprintf("%s<%s, %s>", delegateTypeName(rootNested, "Func", family, len(csTypeNames)+1), strings.Join(csTypeNames, ", "), csReturnType)
 			}
 
-			return fmt.Sprintf("%sFunc<%s>", delegateRoot(rootNested, ""), csReturnType)
+			return fmt.Sprintf("%s<%s>", delegateTypeName(rootNested, "Func", "", 1), csReturnType)
 		}
 
 		// No return type, use Action
 		if len(csTypeNames) > 0 {
-			return fmt.Sprintf("%sAction%s<%s>", delegateRoot(rootNested, family), family, strings.Join(csTypeNames, ", "))
+			return fmt.Sprintf("%s<%s>", delegateTypeName(rootNested, "Action", family, len(csTypeNames)), strings.Join(csTypeNames, ", "))
 		}
 
-		return delegateRoot(rootNested, "") + "Action"
+		return delegateTypeName(rootNested, "Action", "", 0)
 	}
 
 	// Handle pointer types

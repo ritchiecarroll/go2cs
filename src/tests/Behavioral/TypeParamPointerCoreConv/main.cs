@@ -13,7 +13,7 @@ partial struct NodePtr /*ж<node>*/;
 
 internal static nint value<T>(T p)
     where T : /* ~*go2cs/TypeParamPointerCoreConv.node */ ICorePointer<T, node>
-{ return (p?.Box).Value.v; }
+{ return (p?.Box).v; }
 
 internal static T wrap<T>(ж<node> q)
     where T : /* ~*go2cs/TypeParamPointerCoreConv.node */ ICorePointer<T, node>
@@ -32,11 +32,11 @@ internal static void bump<T>(T p)
 
 internal static nint either<T>(T p)
     where T : /* *go2cs/TypeParamPointerCoreConv.node | go2cs/TypeParamPointerCoreConv.NodePtr */ ICorePointer<T, node>
-{ return (p?.Box).Value.v + (p.Value).v; }
+{ return (p?.Box).v + (p.Value).v; }
 
 internal static nint exact(ж<node> p)
     /* where T : *node (erased: T renders as ж<node>) */
-{ return (p).Value.v; }
+{ return (p).v; }
 
 partial struct holder<P>
     where P : /* ~*go2cs/TypeParamPointerCoreConv.node */ ICorePointer<P, node>
@@ -46,7 +46,7 @@ partial struct holder<P>
 
 internal static nint get<P>(this holder<P> h)
     where P : /* ~*go2cs/TypeParamPointerCoreConv.node */ ICorePointer<P, node>
-{ return (h.p?.Box).Value.v; }
+{ return (h.p?.Box).v; }
 
 internal static bool same<P>(this holder<P> h, ж<node> q)
     where P : /* ~*go2cs/TypeParamPointerCoreConv.node */ ICorePointer<P, node>
@@ -200,7 +200,7 @@ internal static void incAny(ж<nint> Ꮡp)
 internal static nint readAny<T>(T p)
     where T : /* interface{~*go2cs/TypeParamPointerCoreConv.node; any} */ ICorePointer<T, node>
 {
-    return (p?.Box).Value.v + (p.Value).v;
+    return (p?.Box).v + (p.Value).v;
 }
 
 partial struct cmpHolder<P>
@@ -221,7 +221,7 @@ partial struct approxCmpHolder<P>
 
 internal static nint read⁔<P>(/*this*/ approxCmpHolder<P> c)
     where P : /* interface{~*go2cs/TypeParamPointerCoreConv.node; go2cs/TypeParamPointerCoreConv.Cmp} */ ICorePointer<P, node>
-{ return (c.p.Value).v + (c.p?.Box).Value.v; }
+{ return (c.p.Value).v + (c.p?.Box).v; }
 
 /*[3]*/ partial struct ArrPtr /*ж<array<nint>>*/;
 
@@ -466,7 +466,7 @@ internal static void main() {
     var h = new holder<NodePtr>(p: np);
     fmt.Println(h.get(), h.same(n), h.same(Ꮡ(new node(v: n.v))));
 
-    fmt.Println((ж<node>)(named(n)) == n, fromNamed<ж<node>>(np) == n, (across<NodePtr, ж<node>>(np)).Value.v);
+    fmt.Println((ж<node>)(named(n)) == n, fromNamed<ж<node>>(np) == n, (across<NodePtr, ж<node>>(np)).v);
 
     holder<ж<node>> zero = default;
     fmt.Println(zero.same(nil), zero.same(n), isZero(zero.p), isZero(np));
@@ -482,7 +482,7 @@ internal static void main() {
     var evalᴛ4 = make1<ж<node>>(n);
     var evalᴛ5 = ret<NodePtr>(n);
     var evalᴛ6 = ret<ж<node>>(nil);
-    fmt.Println(evalᴛ3, evalᴛ4.v, ((ж<node>)(evalᴛ5)).Value.v, evalᴛ6 == nil);
+    fmt.Println(evalᴛ3, evalᴛ4.v, ((ж<node>)(evalᴛ5)).v, evalᴛ6 == nil);
     var e = new exactHolder<ж<node>, node>().set(n);
     fmt.Println(e.p == n, e.p.v);
 

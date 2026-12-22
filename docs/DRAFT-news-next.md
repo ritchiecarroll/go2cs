@@ -1,4 +1,4 @@
-# DRAFT — the go.* release notes after 1.26.11.2
+# DRAFT — the go.* release notes after 1.26.11.1, for 1.26.12.1
 
 <!-- DRAFT for owner and COORD review, started 2026-12-08 by COORD's hop fork on coord/hop-1.26.12 (base master
      1053fcf9ce), on the precedent of the draft that became the 1.26.11.2 entry (d4e8291bec, moved into docs/NEWS.md by
@@ -35,6 +35,17 @@
        client-go's TestWebSocketClient_MultipleWriteChannels, whose package ran 235 s before and 46 s after on G's
        box. The race: 8 threads x 200 pins of one address lost 4219-4791 of 80000 live boxes at e1e1c70955 and
        26582-29844 at 0806a9835e, 0 with the fix; A found it not observable from Go programs. -->
+- SEAT claude/p2-delegate-names — **Fixed: a Go type named `Action`, `Exception` or `Func` broke the C# beside it.** The
+  converted code writes those .NET names itself, for a func type and for a function that defers, and C# found the Go
+  type instead. In a package with such a type the .NET one is now written in full (`System.Action`); every other package
+  is unchanged.
+  <!-- src/go2cs/hiddenSystemNames.go; behavioral test SystemTypeNameShadows; go2cs-gen's `ICloneable` is rooted too. -->
+- SEAT claude/p2-delegate-names — **Fixed: a method named `Invoke` on a func type was never called.** With
+  `type Handler func(string)` and a method `Invoke`, `h.Invoke("a")` ran the func `h` itself, with no error. The methods
+  `Clone`, `Method`, `Target` and any other named like a member of every C# delegate had the same problem or did not
+  compile. They now run as in Go.
+  <!-- src/go2cs/identifierNaming.go getMethodName; go2cs-gen Common.IsDelegateMemberName; behavioral test DelegateNames;
+       GenTests SystemDelegateMemberNamesTests and DelegateMethodForwardTests. -->
 - SEAT claude/h-deterministic-prune — **Fixed: converting the same package twice could produce different interface
   records.** A value type that implements a chain of embedded interfaces (`WithTicker` embeds `Clock`, which embeds
   `PassiveClock`) sometimes kept a redundant `GoImplement` record for the innermost interface, depending on map order.
@@ -115,7 +126,7 @@
 - T35 claude/p5-slice-header-cure — **json-iterator's `Marshal` of a slice runs.** reflect2 reads a slice through
   `unsafe.Pointer` as its own slice header, at a struct field's offset or through an interface's data word; that read
   used to panic by name, and `Marshal` of a slice, or of a struct with a slice field, now runs as in Go. `Unmarshal`
-  into a slice still ends the program at reflect2's `unsafe_NewArray` stub
+  into a slice needs go2cs's copy of reflect2
   ([Known issues](KnownIssues.md#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal)).
   <!-- golib SliceHeaderBox, reached from unsafe.To's three entrances (SliceHeaderViews); GolibTests
        SliceHeaderViewTests and the AtlasNamedRefusals row's slice line, now served. COORD 20261212T164831Z, T35. -->
@@ -189,12 +200,24 @@
   `clock` value or pointer to an interface in another package of the module built with CS0246; it now builds.
   <!-- Lane H, ROOT-NAME RECORD (COORD's GO of 2026-12-12). Row RootPackageName, output-compared vs Go. -->
 
+**Upgrading from an earlier release.**
+
+- SEAT claude/i9-syncmap-go-equality — In C# that creates a slice with a capacity, `new slice<int>(5, 3)`, a capacity
+  below the length now panics, zero and negative ones included, as Go's `make` does. Leave the capacity out to mean
+  "the same as the length". Code compiled against an earlier release that passes exactly `-1` changes only when it is
+  recompiled.
+  <!-- golib slice.cs: a written capacity binds to a constructor of its own, hidden and tier 2 (COORD ruling,
+       2026-12-22). Older binaries call the three-parameter constructor, which refuses every capacity below the length
+       but -1, its default's value. -->
+
 **Known issues.**
 
-- T33 claude/i9-atlas-named-refusals-ki — **`github.com/json-iterator/go` stops with a named refusal on pointer
-  fields and slices, and a map ends the program.** Each uses `unsafe` in a way .NET cannot serve, on the JIT and
-  under Native AOT. Use `encoding/json` instead
-  ([Known issues](KnownIssues.md#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal)).
+- T33 claude/i9-atlas-named-refusals-ki — **`github.com/json-iterator/go` needs go2cs's copy of reflect2 to decode
+  into a slice.** With the original reflect2, `Unmarshal` into a slice ends the program, and `Marshal` of a
+  `jsoniter.RawMessage` field panics by name. A `replace` line in `go.mod` that names the copy in the go2cs repository
+  gives Go's results for both ([Known issues](KnownIssues.md#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal)).
+  <!-- 2026-12-21, P6 (claude/p6-dot5-docs-accuracy): reworded from "stops with a named refusal on pointer fields and
+       slices, and a map ends the program", which trains 34 to 39 cured. 54 cases on the T39 union; the entry has them. -->
   <!-- 2026-12-12, P5: narrowed by the T34 C45 line above. go-toml's Unmarshal, json-iterator's int and
        defined-integer fields and reflect2's UnsafeStructField.Set are cured, so the bullet names only what still
        stops (AtlasNamedRefusals at C45's tip: the pointer-field and sliceHeader lines still refuse). -->
@@ -403,12 +426,38 @@
   <!-- delegateArgWrap.go funcSlotDelegateName, convCallExpr.go named delegate arguments and convCompositeLit.go
        element and field slots take typeParamsDeclaredByCurrentFunc; elidedElemContext gains the func element
        conversion; behavioral row GenericFuncTypeAssign; NOTE 2 of the select-convert review and its A-review. -->
+- SEAT claude/p5-paren-base-decl — **A program that converts between a generic numeric defined type and another
+  numeric defined type builds.** `A[int](b)` with `type A[T any] int` and `type B[T any] int`, `P(a)` with
+  `type P int`, and the same between packages failed to build (CS0264, CS0556, CS0246). They now convert as Go does.
+  <!-- applyImplicitConversionOf records no operator over a generic operand (isGenericNamedInstance): the site already
+       hops through the underlying number. Row GenericDefinedForeignShapes, TestGenericNumericConversionRecordDeclined;
+       wording from P3's read of 704739aa7a. -->
+- SEAT claude/p5-paren-base-decl — **A type declared with its right-hand side in parentheses, such as
+  `type T (struct{ X int })` or `type Port (int)`, builds.** The parentheses reached the C# (CS8124); Go reads them
+  as grouping.
+  <!-- src/go2cs/parenTypeSpec.go, removed from the syntax once at load. Row GenericDefinedForeignShapes,
+       TestParenthesizedDefinedTypeBaseDeclares. -->
 - SEAT claude/p2-elided-struct-func-field — **A struct element written without its type converts a func field's
   value.** In `[]pbox{…}` with `type pbox struct{ f nf }`, an element `{f: h}` or `{h}` for a `func() int` value `h`
   did not build (CS1503), nor did the same element of a `[]*pbox` or of a generic struct; the explicit `pbox{f: h}`
   already did. Each now converts as the explicit literal does.
   <!-- convCompositeLit.go recordStructFieldFuncWraps, called by the typed and both elided struct arms; behavioral
        row GenericFuncTypeAssign; the A close-check of the NOTE 2 fold. -->
+- SEAT claude/p2-raw-literal-named-string — **A multi-line raw string beside a defined string type builds.** With
+  `type Name string` and `n Name`, comparing `n` with a raw string that spans lines, or joining the two with `+` or
+  `+=`, did not build (CS9342); neither did an interpreted string holding a raw byte, such as `n + "\xff"`. Both now
+  convert, as single-line strings already did. This stopped the test suite of protobuf's `internal/impl` from
+  building.
+  <!-- convBinaryExpr.go castNamedUntypedStringConst casts a literal that renders as an @string,
+       convBasicLit.go stringLiteralRendersAsGoString; behavioral row NamedStringConcat (rawliteral.go); COORD's
+       order of 2026-12-21 18:30Z, item 4, from G's protobuf finding. -->
+- SEAT claude/p2-alias-pointer-embed — **A struct from another package embedded through an alias promotes its
+  methods to an interface.** With `type IB = impl.Box[int]`, `struct{ *IB }` assigned to an interface of Box's
+  pointer methods did not build (CS1929), nor did `struct{ IP }` with `type IP = impl.Plain` for a value method.
+  Both now build and call Box's and Plain's methods, as `struct{ *impl.Box[int] }` and `struct{ impl.Plain }` do.
+  An alias from a third package, `struct{ *mid.IP }`, works the same way.
+  <!-- go2cs-gen GetPointerEmbeds SpellsPointerTo and ImplementGenerator soleValueHopForeign; behavioral row
+       ForeignAliasPointerEmbed; GenTests ForeignAliasPointerEmbedTests; the A-reviewer's N2, COORD 190127Z. -->
 - SEAT claude/i9-unsafe-slice-alias — **`unsafe.Slice` over an element read as another type of the same size
   shares the array.** `unsafe.Slice((*int8)(unsafe.Pointer(&b[0])), len(b))` over a `[]byte`, and the same through
   `unsafe.SliceData`, a struct read as another of one layout, `int64` read as `uint64` and an array's elements, made
@@ -419,3 +468,44 @@
   <!-- golib ReinterpretWindow (ж.ElemRefBox.cs), reached from unsafe.Slice after ElementWindow; GolibTests
        UnsafeSliceReinterpretAliasTests, 9 cases, 7 red with the window neutered; PointerWordViewTests pins the PT
        refusal. COORD's ruling 2026-12-20 ("alias, not refuse") and its NEWS order: a refusal became an alias. -->
+- SEAT claude/g-array-window-address — **Fixed: `unsafe.Pointer` of an array pointer into the middle of a slice named
+  the slice's first element.** For `w := (*[2]int)(s[1:])`, reading or writing through `unsafe.Pointer(w)` or its
+  `uintptr` reached `s[0]` where Go reaches `s[1]`, with no panic. A defined array type, a view of another element type
+  and `unsafe.Add` from such a pointer were wrong the same way. `w[0]` and `w[1]` were always right.
+  <!-- src/core/golib: IArray.WindowLow, PinnedBuffer.OfWindow and WindowPointer, and the readers of the pin; behavioral
+       row ArrayWindowAddress and GolibTests ArrayWindowAddressTests. COORD's finding, 2026-12-21. -->
+- SEAT claude/i9-syncmap-go-equality — **Fixed: `sync.Map` missed an entry stored under a pointer when it was looked
+  up through an interface.** After `conns.Store(c, v)` with `c` a pointer, `Load`, `LoadOrStore`, `Swap` and `Delete`
+  through an interface holding `c` did not find it, so a registry cleaned up through its interface kept every entry.
+  `sync.Map` now compares keys and values as Go's `==` does: an unhashable key panics, a NaN is never found again, and
+  `CompareAndSwap` with an old value of another type answers false instead of panicking. A plain `map[any]T` no longer
+  finds a NaN key either, when one boxed NaN is used twice.
+  <!-- internal/sync/hashtriemap.cs takes golib's GoEqualityComparer.ForKeys and builtin.AreEqual; the identity leg of
+       GoEqualityComparer.Equals is for pointers alone; ж<T>.Equals(object) answers for an adapter over the pointer.
+       Row InterfaceAssertionMapKey, GolibTests SyncMapGoEqualityTests. Found by the hunter C4 at 691f8bb007. -->
+- SEAT claude/i9-syncmap-go-equality — **Fixed: `make` with a capacity below the length did not panic.**
+  `make([]int, 5, 3)`, and a zero or negative capacity, now panic with `makeslice: cap out of range`, as in Go. One case
+  remains: a capacity of exactly `-1` in a generic function that makes its type parameter (Known issues).
+  <!-- golib slice.cs, the constructors a written capacity binds to; go2cs-gen ISliceTypeTemplate for a named slice; row
+       MakeSlicePanicRange. -->
+- SEAT claude/g-unsafe-slice-array-pointer — **Fixed: a write through `unsafe.Slice` over an array or a
+  variable's bytes was lost.** `unsafe.Slice((*byte)(unsafe.Pointer(&a)), len(a))` over a `[4]byte`, the bytes of a
+  slice's elements, and the same over a `[2]uint32`, an
+  `int` or a struct, returned a copy; it now shares the storage, as in Go. A length past the storage read unrelated
+  memory and now panics by name, which also stops `unsafe.Slice(&m[0][0], 6)` over a `[3][2]int32`, a flattening Go
+  allows ([Known issues](https://github.com/ritchiecarroll/go2cs/blob/master/docs/KnownIssues.md)).
+  <!-- src/core/unsafe/unsafe.cs ArrayWindow and HeldSlice; behavioral row UnsafeSliceArrayPointer and GolibTests
+       UnsafeSliceArrayPointerTests. Found by G beside the array-window address seat; the 2-D read by the account-A
+       reviewer on i9's Note A; COORD, 2026-12-21. -->
+- SEAT claude/c2-defer-nil-interface — **`defer s.conn.Close()` closes the connection the method had when it deferred.** In
+  `defer s.conn.Close(); s.conn = other`, with `conn` an interface field of the method's receiver, Go closes the first
+  connection; the converted code closed `other` and left the first open. The same held for a method promoted through two
+  embedded fields.
+  <!-- The defer was lowered into the method's finally, which read the field at exit (deferFinallyLowering.go,
+       interfaceMethodValue). Behavioral row DeferNilInterface, arms "receiver's field" and "embedded twice". -->
+- SEAT claude/c2-defer-nil-interface — **A deferred or spawned call on a nil interface panics where Go does.** With `c` nil,
+  `defer c.Close()` and `go c.Close()` panic at the statement, so nothing after it runs. Before, a method that returns a
+  result ran on and panicked when the function returned, and in a `go` statement the panic ended the program from the new
+  goroutine. The C# reads closer to the Go as well: `deferᶠ(c.Close, ref ᒐ)`.
+  <!-- Behavioral row DeferNilInterface; docs/ConversionStrategies-Reference/defer-panic-recover.md, "A nil interface
+       receiver panics at the defer or go statement", which lists the three differences that remain. -->
