@@ -41,7 +41,7 @@ public static void ExampleHijacker() {
         }
         // Don't forget to close the connection:
         var connʗ1 = conn;
-        defer(() => connʗ1.Close(), ref ᒐ);
+        deferᶠ(connʗ1.Close, ref ᒐ);
         bufrw.Value.Writer.Value.WriteString(nowWeReSpeakingRawTcpSayˢ);
         bufrw.Value.Writer.Value.Flush();
         (var s, err) = bufrw.Value.Reader.Value.ReadString((byte)'\n');

@@ -390,7 +390,7 @@ internal static partial /*<-*/channel<ж<ast.Ident>> idents(ж<ast.File> f) {
         ast.Walk(vʗ1, new ast.FileжNode(f));
         close<ж<ast.Ident>>(vʗ1);
     });
-    return v;
+    return ((channel<ж<ast.Ident>>)(v)).AsRecvOnly();
 }
 
 // identCount returns the number of identifiers found in f.

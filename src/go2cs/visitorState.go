@@ -145,6 +145,10 @@ type lambdaConversionState struct {
 }
 
 type Visitor struct {
+	// funcParents holds the parent of each node in the function funcParentsOf (arrayLengthFold.go).
+	funcParents   map[ast.Node]ast.Node
+	funcParentsOf *ast.FuncDecl
+
 	// inlineArrayLiterals marks the array literals that initialize an inline array field (inlineArrayEmission.go),
 	// each with the array type the go.arrays member is named after.
 	inlineArrayLiterals map[*ast.CompositeLit]*types.Array
@@ -152,6 +156,11 @@ type Visitor struct {
 	// The slices of copy's arguments that take the Go-image view, marked before the call's arguments convert
 	// (goImageCopyView.go).
 	goImageCopySlices map[*ast.SliceExpr]bool
+
+	// gotoBlockLabeled is the labeled statement whose own statement starts the C# block gotoBlockOfLabeled
+	// (gotoLoopBlocks.go).
+	gotoBlockLabeled   *ast.LabeledStmt
+	gotoBlockOfLabeled gotoBlock
 
 	// The selector of the deferred or spawned call whose own text visitDeferStmt/visitGoStmt are rendering, or nil.
 	// That text is split at its last dot into the receiver Go evaluates at the statement and the method, so a value

@@ -671,13 +671,13 @@ public static void TestCloseError(ж<testing.T> t) {
     t.Run(tcpˢ, [GoFunc("TestCloseError.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
         var ln = newLocalListener(new net_test_package.testing_TжTB(tΔ1), tcpˢ);
         var lnʗ1 = ln;
-        defer(() => lnʗ1.Close(), ref ᒐ);
+        deferᶠ(lnʗ1.Close, ref ᒐ);
         var (c, err) = Dial(ln.Addr().Network(), ln.Addr().String());
         if (err != nil) {
             tΔ1.Fatal(err);
         }
         var cʗ1 = c;
-        defer(() => cʗ1.Close(), ref ᒐ);
+        deferᶠ(cʗ1.Close, ref ᒐ);
 
         for (nint i = 0; i < 3; i++) {
             err = c._<ж<global::go.net_package.TCPConn>>().CloseRead();
@@ -717,7 +717,7 @@ public static void TestCloseError(ж<testing.T> t) {
             tΔ2.Fatal(err);
         }
         var pcʗ1 = pc;
-        defer(() => pcʗ1.Close(), ref ᒐ);
+        deferᶠ(pcʗ1.Close, ref ᒐ);
 
         for (nint i = 0; i < 3; i++) {
             err = pc.Close();

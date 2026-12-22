@@ -118,7 +118,7 @@ public static void TestTCPServer(ж<testing.T> t) {
                     tΔ1.Fatal(errΔ2);
                 }
                 var cʗ1 = c;
-                defer(() => cʗ1.Close(), ref ᒐ);
+                deferᶠ(cʗ1.Close, ref ᒐ);
                 trchs = append(trchsᴷ, trchs, new channel<error>(1));
                 goǃ(transceiver, c, slice<byte>("TCP SERVER TEST"u8), trchs[iΔ3].AsSendOnly());
             }
@@ -208,7 +208,7 @@ public static partial void TestUnixAndUnixpacketServer(ж<testing.T> t) { GoFram
             }
 
             var cʗ1 = c;
-            defer(() => cʗ1.Close(), ref ᒐ);
+            deferᶠ(cʗ1.Close, ref ᒐ);
             trchs = append(trchsᴷ, trchs, new channel<error>(1));
             goǃ(transceiver, c, slice<byte>("UNIX AND UNIXPACKET SERVER TEST"u8), trchs[iΔ3].AsSendOnly());
         }
@@ -320,7 +320,7 @@ public static void TestUDPServer(ж<testing.T> t) {
                     tΔ1.Fatal(errΔ2);
                 }
                 var c2ʗ1 = c2;
-                defer(() => c2ʗ1.Close(), ref ᒐ);
+                deferᶠ(c2ʗ1.Close, ref ᒐ);
                 goǃ(transceiver, c2, slice<byte>("UDP SERVER TEST"u8), trch.AsSendOnly());
             } else {
                 var (c2, errΔ3) = ListenPacket(ttʗ1.tnet, JoinHostPort(ttʗ1.taddr, "0"));
@@ -331,7 +331,7 @@ public static void TestUDPServer(ж<testing.T> t) {
                     tΔ1.Fatal(errΔ3);
                 }
                 var c2ʗ2 = c2;
-                defer(() => c2ʗ2.Close(), ref ᒐ);
+                deferᶠ(c2ʗ2.Close, ref ᒐ);
                 (var dst, errΔ3) = ResolveUDPAddr(ttʗ1.tnet, JoinHostPort(ttʗ1.taddr, port));
                 if (errΔ3 != nil) {
                     tΔ1.Fatal(errΔ3);
@@ -422,7 +422,7 @@ public static void TestUnixgramServer(ж<testing.T> t) {
                 }
                 defer(Δos.Remove, c2.LocalAddr().String(), ref ᒐ);
                 var c2ʗ1 = c2;
-                defer(() => c2ʗ1.Close(), ref ᒐ);
+                deferᶠ(c2ʗ1.Close, ref ᒐ);
                 goǃ(transceiver, c2, slice<byte>(c2.LocalAddr().String()), trch.AsSendOnly());
             } else {
                 var (c2, errΔ3) = ListenPacket(unixgramˢ, ttʗ1.caddr);
@@ -434,7 +434,7 @@ public static void TestUnixgramServer(ж<testing.T> t) {
                 }
                 defer(Δos.Remove, c2.LocalAddr().String(), ref ᒐ);
                 var c2ʗ2 = c2;
-                defer(() => c2ʗ2.Close(), ref ᒐ);
+                deferᶠ(c2ʗ2.Close, ref ᒐ);
                 goǃ(packetTransceiver, c2, slice<byte>("UNIXGRAM SERVER TEST"u8), ls.PacketConn.LocalAddr(), trch.AsSendOnly());
             }
 

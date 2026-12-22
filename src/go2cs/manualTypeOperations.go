@@ -1543,13 +1543,15 @@ var manualConversionFuncs = map[string]map[string]goosScope{
 		// Value.Slice3 joined the set on 2026-08-19 (text/template's three-index `slice` builtin):
 		// the auto form is the same raw unsafeheader.Slice walk Slice's was, over the ptr slot the
 		// bridge never populates, so it nil-dereferenced rather than degrading.
-		"Value.Slice3":      goosAny,
-		"Value.SetBool":     goosAny,
-		"Value.SetInt":      goosAny,
-		"Value.SetUint":     goosAny,
-		"Value.SetFloat":    goosAny,
-		"Value.SetComplex":  goosAny,
-		"Value.SetString":   goosAny,
+		"Value.Slice3":     goosAny,
+		"Value.SetBool":    goosAny,
+		"Value.SetInt":     goosAny,
+		"Value.SetUint":    goosAny,
+		"Value.SetFloat":   goosAny,
+		"Value.SetComplex": goosAny,
+		"Value.SetString":  goosAny,
+		// SetPointer stores through v.ptr, which names no storage here; the hand-owned one writes the Value's slot.
+		"Value.SetPointer":  goosAny,
 		"Value.SetZero":     goosAny,
 		"Value.SetMapIndex": goosAny,
 		"New":               goosAny,

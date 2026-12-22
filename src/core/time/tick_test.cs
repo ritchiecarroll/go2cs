@@ -115,7 +115,7 @@ public static void TestTicker(ж<Δtesting.T> t) {
 // Issue 21874
 public static void TestTickerStopWithDirectInitialization(ж<Δtesting.T> t) {
     var c = new channel<Δtime.Time>(0);
-    var tk = Ꮡ(new Ticker(C: c));
+    var tk = Ꮡ(new Ticker(C: c.AsRecvOnly()));
     tk.Stop();
 }
 
@@ -793,7 +793,7 @@ public static void TestManualTicker(ж<Δtesting.T> t) {
     // Make sure this doesn't crash.
     // See go.dev/issue/21874.
     var c = new channel<Δtime.Time>(0);
-    var tick = Ꮡ(new Ticker(C: c));
+    var tick = Ꮡ(new Ticker(C: c.AsRecvOnly()));
     tick.Stop();
 }
 
