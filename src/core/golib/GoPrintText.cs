@@ -157,4 +157,21 @@ internal static class GoPrintText
 
         return $"({Format(real, width)}{im}i)";
     }
+
+    /// <summary>
+    /// The runtime printer's text for a nil pointer, map, channel, func or slice, or null for any other value. gc prints
+    /// the first four as an address (printpointer), and a slice as its length, capacity and address (printslice).
+    /// </summary>
+    internal static string? NilText(object? value)
+    {
+        return value switch
+        {
+            INilPointer { IsNilPointer: true } or NilFuncValue or IMap { IsNil: true } => "0x0",
+            // A named channel type's wrapper answers through the channel it holds.
+            IChannel channel => GoReflect.TryUnwrapWrapperValue(value, out object? held) ? NilText(held) :
+                channel.PointerOrderToken == 0 ? "0x0" : null,
+            ISlice { IsNil: true } => "[0/0]0x0",
+            _ => null
+        };
+    }
 }
