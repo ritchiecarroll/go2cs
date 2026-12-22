@@ -1829,6 +1829,11 @@
     <Project Path="tests/Behavioral/SystemCertVerify/SystemCertVerify.csproj" />
     <Project Path="tests/Behavioral/SystemCollidingTypeName/SystemCollidingTypeName.csproj" />
     <Project Path="tests/Behavioral/SystemNumericsTypeNames/SystemNumericsTypeNames.csproj" />
+    <Project Path="tests/Behavioral/SystemTypeNameShadows/SystemTypeNameShadows.csproj" />
+    <Project Path="tests/Behavioral/SystemTypeNameShadows/aliased/SystemTypeNameShadows.aliased.csproj" />
+    <Project Path="tests/Behavioral/SystemTypeNameShadows/dotted/SystemTypeNameShadows.dotted.csproj" />
+    <Project Path="tests/Behavioral/SystemTypeNameShadows/names/SystemTypeNameShadows.names.csproj" />
+    <Project Path="tests/Behavioral/SystemTypeNameShadows/rooted/SystemTypeNameShadows.rooted.csproj" />
     <Project Path="tests/Behavioral/TcpLoopbackRoundTrip/TcpLoopbackRoundTrip.csproj" />
     <Project Path="tests/Behavioral/TempNamedAfterIdentifier/TempNamedAfterIdentifier.csproj" />
     <Project Path="tests/Behavioral/TempNameFamilies/TempNameFamilies.csproj" />
@@ -1994,6 +1999,8 @@
     <Project Path="tests/Behavioral/DefinedTypePromotedMethods/DefinedTypePromotedMethods.csproj" />
     <Project Path="tests/Behavioral/DefinedTypePromotedMethods/dtpmlib/go.dtpmlib.csproj" />
     <Project Path="tests/Behavioral/DefinedTypePromotedShadow/DefinedTypePromotedShadow.csproj" />
+    <Project Path="tests/Behavioral/DelegateNames/DelegateNames.csproj" />
+    <Project Path="tests/Behavioral/DelegateNames/lib/DelegateNames.lib.csproj" />
     <Project Path="tests/Behavioral/VarInitAfterFuncScope/VarInitAfterFuncScope.csproj" />
     <Project Path="tests/Behavioral/VarInitAfterFuncSwitchTag/VarInitAfterFuncSwitchTag.csproj" />
     <Project Path="tests/Behavioral/VarInitLambdaAddressLift/VarInitLambdaAddressLift.csproj" />

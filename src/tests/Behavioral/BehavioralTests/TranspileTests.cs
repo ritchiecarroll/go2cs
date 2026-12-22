@@ -793,6 +793,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckDefinedTypePromotedShadow() => CheckTarget("DefinedTypePromotedShadow");
 
     [TestMethod]
+    public void CheckDelegateNames() => CheckTarget("DelegateNames");
+
+    [TestMethod]
     public void CheckDeltaNameEdgeCases() => CheckTarget("DeltaNameEdgeCases");
 
     [TestMethod]
@@ -3764,6 +3767,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckSystemNumericsTypeNames() => CheckTarget("SystemNumericsTypeNames");
+
+    [TestMethod]
+    public void CheckSystemTypeNameShadows() => CheckTarget("SystemTypeNameShadows");
 
     [TestMethod]
     public void CheckTcpLoopbackRoundTrip() => CheckTarget("TcpLoopbackRoundTrip");
