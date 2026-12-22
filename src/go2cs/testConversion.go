@@ -1067,7 +1067,7 @@ func processTestConversion(inputPath, outputPath string, options Options) (err e
 	// one of them is a `go.go` (cobra/doc: production imports go.yaml.in/yaml/v3, namespace go.go.yaml.@in.yaml).
 	dependencyClosure := testDependencyClosureImports([]*packages.Package{production, internal, external}, production.PkgPath)
 
-	importInits := testHostImportInits(conversion.importInits, production, internal, external)
+	importInits := testHostImportInits(withProductionInit(conversion.importInits, model, production, projectNamespace), production, internal, external)
 	options.testHostCompiledFirst = len(importInits) > 0
 
 	if err := writeTestHost(outputPath, projectNamespace, production.PkgPath, declarations, testMain, fixtures, fixtureDirectories, fixtureLinks, modulePath, moduleDependencies, defaultGodebug, dependencyClosureShadowsRoot(dependencyClosure), importInits...); err != nil {
@@ -5041,6 +5041,10 @@ func (a testCapabilityAnalysis) requiredFor(fn *types.Func) hashset.HashSet[stri
 // `import _ ".../msetextpb"` registers, and the test host died before its first test). The host class holds no Go
 // variable, and the project compiles it first, so its module initializer runs ahead of the test class.
 //
+// The production package (withProductionInit) comes after them, unless one of them imports it. The host initializes
+// them all with builtin.initPackages, outside their own module initializers, as a Go program's entry point does: an
+// `init` that starts a goroutine of its package and waits for it returns.
+//
 // Nil for a standard-library package, whose hosts stay as they are.
 func testHostImportInits(inits map[string]string, production, internal, external *packages.Package) []string {
 	if len(inits) == 0 || !packageOutsideGoroot(production) {
@@ -5055,7 +5059,7 @@ func testHostImportInits(inits map[string]string, production, internal, external
 		}
 	}
 
-	position := map[string]int{}
+	position := map[string]int{production.PkgPath: len(closure) + 1}
 
 	for i, pkg := range goInitOrder(closure) {
 		position[pkg.PkgPath] = i + 1
@@ -5170,15 +5174,11 @@ func writeTestHost(outputPath, namespace, importPath string, declarations []test
 	b.WriteString("    }\r\n")
 
 	if len(importInits) > 0 {
-		b.WriteString("\r\n    // Go initializes the packages a test file imports before the test file's own package-level variables. This\r\n")
-		b.WriteString("    // runs first of the assembly's module initializers, in a class that holds no Go variable.\r\n")
-		b.WriteString(fmt.Sprintf("    [GoInit] internal static void init%simports()\r\n    {\r\n", TempVarMarker+TempVarMarker))
-
-		for _, target := range importInits {
-			b.WriteString(fmt.Sprintf("        global::go.builtin.initPackage(typeof(%s));\r\n", target))
-		}
-
-		b.WriteString("    }\r\n")
+		b.WriteString("\r\n    // Go initializes these packages before the test files' own package-level variables. This runs first of the\r\n")
+		b.WriteString("    // assembly's module initializers, in a class that holds no Go variable.\r\n")
+		// One call: builtin.initPackages loads every module before it runs the first initialization.
+		b.WriteString(fmt.Sprintf("    [GoInit] internal static void init%simports() => global::go.builtin.initPackages(\r\n", TempVarMarker+TempVarMarker))
+		b.WriteString("        typeof(" + strings.Join(importInits, "),\r\n        typeof(") + "));\r\n")
 	}
 
 	b.WriteString("}\r\n")
@@ -12758,4 +12758,22 @@ func dependencyClosureShadowsRoot(closure []string) bool {
 	}
 
 	return false
+}
+
+// withProductionInit adds the package under test to inits, the packages its test files import, when it is an assembly
+// of its own that no external test file imports: Go initializes it before the test files' package-level variables too.
+func withProductionInit(inits map[string]string, model testProjectModel, production *packages.Package, projectNamespace string) map[string]string {
+	if _, imported := inits[production.PkgPath]; imported || model == testProjectRecompile || !productionClassEmitted(production) {
+		return inits
+	}
+
+	inits = maps.Clone(inits)
+
+	if inits == nil {
+		inits = map[string]string{}
+	}
+
+	inits[production.PkgPath] = fmt.Sprintf("global::%s.%s", projectNamespace, getSanitizedImport(production.Name+PackageSuffix))
+
+	return inits
 }
