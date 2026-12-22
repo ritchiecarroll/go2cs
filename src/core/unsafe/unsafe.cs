@@ -237,6 +237,12 @@ internal static class InterfaceWordsRegistration {
     internal static void Register() => InterfaceWordsBox<array<Pointer>>.Register(static box => Pointer.FromInterfaceWord(box));
 }
 
+// The word of a pointer, for golib's view of a []*T as a slice of words (PointerWordViews.cs).
+internal static class PointerWordsRegistration {
+    [System.Runtime.CompilerServices.ModuleInitializer]
+    internal static void Register() => PointerWords.Register(static pointer => Pointer.FromInterfaceWord(pointer));
+}
+
 public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     // The ZERO address IS the nil pointer: Go's `unsafe.Pointer(uintptr(0)) == nil` holds, and
     // every uintptr round-trip of a nil pointer lands here (the converter bridges an
@@ -1644,6 +1650,8 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
     private const string VariableStoreText = "unsafe.Pointer store: the stored pointer names no live Go object the pointer-shaped variable can hold";
 
+    private const string HeaderWordStoreText = "unsafe.Pointer store: the data word of a slice or a string cannot be stored alone; store the slice or the string";
+
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, bool> s_pointerShaped = new();
 
     // Whether box is a live ж<X> with X a pointer, map, channel or func type: a variable whose Go value is one word.
@@ -1666,7 +1674,9 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
                 // map's does. A named POINTER type is not admitted: a load projects a pointer's word from the box it holds.
                 int kind = go.GoReflect.KindOf(x);
 
-                if (kind is go.GoReflect.Map or go.GoReflect.Chan)
+                // A slice's or a string's FIRST word is its data pointer (2026-12-22, protobuf's `p.Apply(f).Elem().IsNil()`,
+                // asked of every repeated field): it is read, and a store that would change it is refused (StoreVariable).
+                if (kind is go.GoReflect.Map or go.GoReflect.Chan or go.GoReflect.Slice or go.GoReflect.String)
                     return true;
 
                 if (!x.IsGenericType)
@@ -1755,6 +1765,16 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (go.GoReflect.IsNilGoValue(held))
             return Nil;
 
+        // The first word of a slice or a string: &s[0] (the zerobase where s has no capacity), and the first byte.
+        if (held is IGoReflectSlice elements)
+            return FromInterfaceWord(elements.ReflectElementZero());
+
+        if (IsGoString(held!))
+        {
+            @string text = held is @string plain ? plain : go.GoReflect.TryConvertTo(held, typeof(@string), out object? converted) ? (@string)converted! : default;
+            return text.Length == 0 ? Nil : FromInterfaceWord(StringData(text));
+        }
+
         // The fold's projection of `*(*unsafe.Pointer)(unsafe.Pointer(&pp))`: FromPinnedBox(pp).
         if (held is INilPointer pointer)
             return new Pointer((uintptr)pointer.StableAddress(), held);
@@ -1762,9 +1782,20 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         return new Pointer((uintptr)(ManagedPointerTokens.OneWordNumber(held) ?? ManagedPointerTokens.IdentityToken(held!)), held);
     }
 
+    private static bool IsGoString(object held) => held is @string || go.GoReflect.KindOf(held.GetType()) == go.GoReflect.String;
+
     private static void StoreVariable(IUntypedSlotAccess variable, Pointer? v)
     {
         nuint word = v is null || v.IsNull ? 0 : (nuint)BaseOf(v).Value;
+
+        // A slice's or a string's data word alone names no new slice or string: its length would stay.
+        if (variable.TryLoadThrough(out object? held) && (held is ISlice || held is not null && IsGoString(held)))
+        {
+            if ((nuint)BaseOf(OfWordValue(held)).Value == word)
+                return;
+
+            throw RuntimeErrorPanic.RuntimeRaised(HeaderWordStoreText);
+        }
 
         if (word != 0 && (v!.RetainedSource is { } referent && variable.TryStoreThrough(referent) ||
                           ManagedPointerTokens.ResolveWhere(word, box => variable.TryStoreThrough(box) ? box : null) is not null))

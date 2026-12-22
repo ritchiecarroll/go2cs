@@ -1,0 +1,348 @@
+// PointerWordViews.cs - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
+//
+// Use of this source code is governed by an MIT-style license
+// that can be found in the LICENSE file.
+
+// ReSharper disable InconsistentNaming
+
+using System;
+using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+
+namespace go.golib;
+
+// A POINTER VARIABLE READ AS A POINTER OF ANOTHER TYPE: protobuf's `(**int32)(p)` over a field `e *Enum`, `type Enum int32`,
+// and `*(*[]pointer)(p)` over a field `msgs []*Msg`, `type pointer struct{ p unsafe.Pointer }`.
+//
+// Go reads and writes the same word. Here the variable holds an object, the box of a *Enum, and a *int32 is an object of
+// another class over the same storage. So the pointer (**int32)(p) is a reinterpret view whose storage is one of the two
+// holders below: a load answers what the variable holds now, as the other type, and a store is written back to the variable
+// when the store says so (HeaderStore, which the converter emits for a whole store through such a pointer).
+//
+// A store that does not say so, through a `ref` the holder never sees again, cannot be written back. It is refused by name at
+// the next access, as an interface header's is (InterfaceHeaderBox).
+internal abstract class PointerWordView(object variable) : INilPointer, IInteriorPointer, IAllocationIdentity, IReinterpretView, IReinterpretSource
+{
+    private static readonly ConcurrentDictionary<(Type Held, Type Read), bool> s_pairs = new();
+    private static readonly ConcurrentDictionary<(Type Held, Type Read), bool> s_slicePairs = new();
+
+    /// <summary>
+    /// What a pointer to <paramref name="read"/> over the variable <paramref name="node"/> is a view of: the variable itself,
+    /// where its storage is read as it is (the direct cast's own rule, for one size), one of the two holders, or null.
+    /// </summary>
+    // Not generic, so the number conversion's code for each pointee carries only the box it mints (AOT size).
+    internal static IReinterpretSource? RootFor(object node, Type read, int size, bool readsReferences)
+    {
+        if (ReinterpretAliasing.UltimateRoot(node) is not IReinterpretSource root || root.PointeeSize != size && !typeof(ISlice).IsAssignableFrom(read))
+            return null;
+
+        if (root.PointeeSize == size && root.PointeeContainsReferences == readsReferences && ReinterpretAliasing.HoldsForRoot(root, read, size, readsReferences))
+            return root;
+
+        if (!readsReferences || node is not IUntypedSlotAccess)
+            return null;
+
+        Type held = root.PointeeType;
+
+        if (IsBox(held) && IsBox(read))
+            return s_pairs.GetOrAdd((held, read), static key => ReinterpretAliasing.SameStorage(PointeeOf(key.Held), PointeeOf(key.Read))) ? new PointerView(root, held, read) : null;
+
+        return s_slicePairs.GetOrAdd((held, read), static key => PointerSliceView.Reads(key.Held, key.Read)) ? new PointerSliceView(root, held, read) : null;
+    }
+
+    private static bool IsBox(Type type) => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ж<>);
+
+    private protected static Type PointeeOf(Type box) => box.GetGenericArguments()[0];
+
+    private protected readonly object Variable = variable;
+
+    private protected object? Held
+    {
+        get => ((IUntypedSlotAccess)Variable).TryLoadThrough(out object? held) ? held : throw RuntimeErrorPanic.NilPointerDereference();
+        set
+        {
+            if (!((IUntypedSlotAccess)Variable).TryStoreThrough(value))
+                throw Refusal("the value stored is not one the variable can hold");
+        }
+    }
+
+    /// <summary>The first byte of the value a load reads and a store writes.</summary>
+    public abstract ref byte RawSlot { get; }
+
+    /// <summary>Writes what was stored in <see cref="RawSlot"/> back to the variable.</summary>
+    internal abstract void Commit();
+
+    private protected abstract Type Read { get; }
+
+    private protected PanicException Refusal(string why) =>
+        new((@string)$"go2cs: a *{GoReflect.GoTypeName(((IReinterpretSource)Variable).PointeeType)} read as a *{GoReflect.GoTypeName(Read)}: {why}");
+
+    private protected PanicException Uncommitted() =>
+        Refusal("a value was stored through it in a way that cannot reach the variable; store it whole, *p = v");
+
+    // The pointer is the variable's own, read as another type.
+
+    object IReinterpretView.ReinterpretRoot => Variable;
+
+    public bool IsNilPointer => false;
+
+    public nuint PointerOrderToken => ((INilPointer)Variable).PointerOrderToken;
+
+    public object ReferentObject => ((INilPointer)Variable).ReferentObject;
+
+    public ulong AllocationId => ((IAllocationIdentity)Variable).AllocationId;
+
+    Type IReinterpretSource.PointeeType => Read;
+
+    int IReinterpretSource.PointeeSize => RuntimeHelpers.SizeOf(Read.TypeHandle);
+
+    bool IReinterpretSource.PointeeContainsReferences => true;
+
+    bool IReinterpretSource.TryGetElementArray([NotNullWhen(true)] out Array? backing, out nint index)
+    {
+        (backing, index) = (null, 0);
+        return false;
+    }
+
+    object IReinterpretSource.ViewOver(object root) => throw Refusal("it has no pointee of its own");
+
+    public override bool Equals(object? obj) => obj is PointerWordView other && Variable.Equals(other.Variable);
+
+    public override int GetHashCode() => Variable.GetHashCode();
+
+    // `(*T)(unsafe.Pointer(p))` for a box p and a pointee type known at run time: p's own storage, read as a T.
+    private protected static object? ViewOf(object? pointer, Type pointee)
+    {
+        if (pointer is null or INilPointer { IsNilPointer: true })
+            return null;
+
+        object root = ReinterpretAliasing.UltimateRoot(pointer);
+
+        if (root is IReinterpretSource { PointeeType: var held } && held == pointee)
+            return root;
+
+        return ((IReinterpretSource)GoTypeOps.Of(pointee).NilBox()).ViewOver(root);
+    }
+
+    /// <summary>A variable of type *A read as one of type *B, A and B of one storage.</summary>
+    private sealed class PointerView(object variable, Type held, Type read) : PointerWordView(variable)
+    {
+        private object? m_value;   // what a load answers and a store writes
+        private object? m_given;   // m_value as this view made it
+        private object? m_from;    // the variable's pointer m_given was made from
+
+        private protected override Type Read => read;
+
+        public override ref byte RawSlot
+        {
+            get
+            {
+                if (!ReferenceEquals(m_value, m_given))
+                    throw Uncommitted();
+
+                object? now = Held;
+
+                if (!ReferenceEquals(now, m_from))
+                    (m_from, m_given) = (now, m_value = ViewOf(now, PointeeOf(read)));
+
+                return ref Unsafe.As<object?, byte>(ref m_value);
+            }
+        }
+
+        internal override void Commit()
+        {
+            object? stored = ViewOf(m_value, PointeeOf(held));
+            Held = stored;
+            (m_from, m_given) = (stored, m_value);
+        }
+    }
+
+    /// <summary>
+    /// A variable of type []*A read as a slice of unsafe.Pointer, or of a struct that is one unsafe.Pointer.
+    /// </summary>
+    // The two slices cannot share an array, so each array of *A has a mirror, an array of words, which lives as long as it
+    // does. A load brings the mirror up to date and answers the same slice of it; only elements that changed are made anew.
+    // An append that stays within the capacity lands in the mirror, and one that does not makes a new array of words; storing
+    // the slice back writes the array of *A behind it. So a loop of appends costs what Go's does, and one compare an element.
+    // An element stored through the loaded slice, `s[i] = p`, is refused by name at the next load.
+    private sealed class PointerSliceView(object variable, Type held, Type read) : PointerWordView(variable)
+    {
+        private sealed class Mirror(Array words)
+        {
+            internal readonly Array Words = words;                             // what the program reads
+            internal readonly object?[] Made = new object?[words.Length];      // each word as this view made it
+            internal readonly object?[] From = Unknown(words.Length);          // the *A it was made from
+
+            private static object?[] Unknown(int length)
+            {
+                object?[] from = new object?[length];
+                from.AsSpan().Fill(s_unknown);
+                return from;
+            }
+        }
+
+        private static readonly object s_unknown = new();
+        private static readonly ConditionalWeakTable<Array, Mirror> s_mirrors = new();
+
+        private object? m_value;                                                // a boxed slice of words
+        private (object? backing, nint low, nint len, nint cap) m_given;
+
+        private protected override Type Read => read;
+
+        internal static bool Reads(Type held, Type read) =>
+            typeof(ISlice).IsAssignableFrom(held) && read.IsGenericType && read.GetGenericTypeDefinition() == typeof(slice<>) &&
+            GoReflect.ElementType(held) is { } from && IsBox(from) &&
+            ReinterpretAliasing.SoleField(read.GetGenericArguments()[0]) is { IsClass: true } word && typeof(IUnsafePointer).IsAssignableFrom(word);
+
+        private Type Element => GoReflect.ElementType(held)!;
+
+        private Type Word => read.GetGenericArguments()[0];
+
+        private static ref object? At(Array array, nint index) => ref Unsafe.Add(ref Unsafe.As<byte, object?>(ref MemoryMarshal.GetArrayDataReference(array)), index);
+
+        private static (object? backing, nint low, nint len, nint cap) Describe(object? value) => value is IGoReflectSlice slice ? slice.ReflectDescribe() : default;
+
+        public override ref byte RawSlot
+        {
+            get
+            {
+                if (m_value is not null && Describe(m_value) != m_given)
+                    throw Uncommitted();
+
+                (object? backing, nint low, nint len, nint cap) = Describe(Held);
+                object zero = RuntimeHelpers.GetUninitializedObject(read);
+
+                if (backing is null)
+                    m_value = zero;
+                else if (backing is Array pointers)
+                    m_value = ((IGoReflectSlice)zero).ReflectRebase(UpToDate(pointers, low, len).Words, low, low + len, low + cap) ?? throw Refusal("its elements are not words");
+                else
+                    throw Refusal("its elements are not in a Go array");
+
+                m_given = Describe(m_value);
+                return ref Unsafe.As<RawData>(m_value!).First;
+            }
+        }
+
+        private Mirror UpToDate(Array pointers, nint low, nint len)
+        {
+            Mirror mirror = s_mirrors.GetValue(pointers, key => new Mirror(NewArray(Word, key.Length)));
+
+            if (mirror.Words.GetType().GetElementType() != Word)
+                s_mirrors.AddOrUpdate(pointers, mirror = new Mirror(NewArray(Word, pointers.Length)));
+
+            lock (mirror)
+            {
+                for (nint i = low; i < low + len; i++)
+                {
+                    object? from = At(pointers, i);
+
+                    if (!ReferenceEquals(mirror.From[i], from))
+                        (mirror.From[i], mirror.Made[i]) = (from, At(mirror.Words, i) = PointerWords.Of(from));
+                    else if (!ReferenceEquals(mirror.Made[i], At(mirror.Words, i)))
+                        throw Refusal($"element {i - low} was stored through it, which cannot reach the variable");
+                }
+            }
+
+            return mirror;
+        }
+
+        internal override void Commit()
+        {
+            (object? backing, nint low, nint len, nint cap) = Describe(m_value);
+            object zero = RuntimeHelpers.GetUninitializedObject(held);
+
+            if (backing is not Array words)
+            {
+                Held = zero;
+                m_given = Describe(m_value);
+                return;
+            }
+
+            Array? pointers = Describe(Held).backing as Array;
+
+            // Still the mirror of the variable's own array: the append stayed within the capacity.
+            if (pointers is null || !s_mirrors.TryGetValue(pointers, out Mirror? mirror) || !ReferenceEquals(mirror.Words, words))
+            {
+                // What the words of the old array were made from is known, so only new words are resolved.
+                Mirror? before = null;
+
+                if (pointers is not null)
+                    s_mirrors.TryGetValue(pointers, out before);
+
+                pointers = NewArray(Element, words.Length);
+                mirror = new Mirror(words);
+
+                for (nint i = 0; before is not null && i < Math.Min(before.Made.Length, words.Length); i++)
+                {
+                    if (before.Made[i] is { } made && ReferenceEquals(made, At(words, i)))
+                        (mirror.From[i], mirror.Made[i], At(pointers, i)) = (before.From[i], made, before.From[i]);
+                }
+
+                s_mirrors.AddOrUpdate(pointers, mirror);
+            }
+
+            lock (mirror)
+            {
+                for (nint i = low; i < low + len; i++)
+                {
+                    object? word = At(words, i);
+
+                    if (!ReferenceEquals(mirror.From[i], s_unknown) && ReferenceEquals(mirror.Made[i], word))
+                        continue;
+
+                    object? pointer = PointerWords.To(word, Element) ?? (PointerWords.IsNil(word) ? null : throw Refusal($"element {i - low} is not a pointer to a {GoReflect.GoTypeName(PointeeOf(Element))}"));
+                    (mirror.From[i], mirror.Made[i], At(pointers, i)) = (pointer, word, pointer);
+                }
+            }
+
+            Held = ((IGoReflectSlice)zero).ReflectRebase(pointers, low, low + len, low + cap) ?? throw Refusal("its elements are not pointers");
+            m_given = Describe(m_value);
+        }
+
+        [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "The array type of a slice's element is the slice's own backing type, which the program compiled with the slice.")]
+        private static Array NewArray(Type element, int length) => Array.CreateInstance(element, length);
+
+        // A boxed value's data: its type pointer comes first, then the value.
+        private sealed class RawData
+        {
+            internal byte First;
+        }
+    }
+}
+
+/// <summary>unsafe.Pointer's two directions for a view above golib: the word of a pointer, and the pointer of a word.</summary>
+// golib is below the unsafe package, which registers them.
+[System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+public static class PointerWords
+{
+    private static Func<object?, object>? s_of;
+
+    /// <summary>The unsafe package's own registration.</summary>
+    public static void Register(Func<object?, object> of) => s_of = of;
+
+    internal static object? Of(object? pointer) =>
+        pointer is null or INilPointer { IsNilPointer: true } ? null : (s_of ?? throw new InvalidOperationException("the unsafe package is not loaded"))(pointer);
+
+    internal static bool IsNil(object? word) => word is null or INilPointer { IsNilPointer: true };
+
+    // The box of type `box` a word names, or null: the one it carries, that one read as the type, or the one its number names.
+    internal static object? To(object? word, Type box)
+    {
+        if (IsNil(word))
+            return null;
+
+        object? carried = (word as IUnsafePointer)?.RetainedSource;
+
+        if (box.IsInstanceOfType(carried))
+            return carried;
+
+        if (carried is not null && GoReflect.TryConvertPointer(carried, box, out object? viewed) && box.IsInstanceOfType(viewed))
+            return viewed;
+
+        return word is ж<uintptr> number && GoReflect.ResolveNewAtPointee(number.Value.Value, box.GetGenericArguments()[0]) is { } named && box.IsInstanceOfType(named) ? named : null;
+    }
+}

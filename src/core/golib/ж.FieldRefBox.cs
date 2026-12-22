@@ -155,6 +155,10 @@ internal interface IFirstFieldView
     /// <inheritdoc/>
     public override ref T ValueSlot => ref m_accessor(m_source);
 
+    /// <inheritdoc/>
+    // A pointer variable viewed as a pointer of another type writes the store back (PointerWordViews.cs).
+    public override void OnHeaderStore() => (m_source as golib.PointerWordView)?.Commit();
+
     // A field reference resolves through Value without a null check — the base's IsNull default
     // (m_isNull, always false for this kind) is exactly the pre-split predicate's answer.
 
