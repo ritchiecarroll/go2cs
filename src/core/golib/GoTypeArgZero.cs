@@ -63,3 +63,12 @@ public static class GoTypeArgZero
         }
     }
 }
+
+/// <summary>
+/// Above zero while this thread receives for a caller that shows the program no zero value (<c>ChanCore.RecvUnseen</c>).
+/// </summary>
+internal static class UnseenZero
+{
+    // Raised and lowered in a try/finally around one receive, which may park: the goroutine keeps the thread while it does.
+    [ThreadStatic] internal static int Depth;
+}

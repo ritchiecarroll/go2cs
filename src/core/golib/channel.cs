@@ -577,13 +577,6 @@ internal abstract class ChanCore
     #endregion
 }
 
-// Above zero while this thread receives for a caller that shows the program no zero value (ChanCore<T>.RecvUnseen).
-internal static class UnseenZero
-{
-    [ThreadStatic]
-    internal static int Depth;
-}
-
 /// <summary>
 /// Typed channel core implementing Go's chansend/chanrecv/closechan over a Monitor lock, a circular
 /// buffer (null when unbuffered) and intrusive parked-waiter queues.

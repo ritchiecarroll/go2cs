@@ -2170,7 +2170,7 @@ methods hand back a zero value when they have nothing to return:
 |---|---|
 | a cache miss, `v, ok := c.m[k]; return v, ok` or `return c.m[k]` | right once the map holds an entry; panics while a map that generic code made is empty |
 | `var zero V; return zero`, `new(V)` | panics |
-| a named result, `func (c *Cache[K, V]) Get(k K) (v V, ok bool)` | right when the first statement assigns it, `v, ok = c.m[k]`; panics otherwise |
+| a named result, `func (c *Cache[K, V]) Get(k K) (v V, ok bool)` | right when the first statement assigns it, `v, ok = c.m[k]`; panics otherwise, on entry, even if a later statement assigns it before the return |
 | a receive from a closed channel, `v, ok := <-c.ch` | right once a value was sent, or when the channel was made outside generic code; panics otherwise. `for v := range c.ch` is always right |
 | a failed type assertion, `v, ok := x.(V)` | an array of length 0, with no message |
 
@@ -2219,8 +2219,14 @@ struct that holds an array (`type S struct{ id [3]int }`): its constructor knows
 zero values of generic code too, the elements of `make([]T, n)` included.
 
 These forms are not covered yet and build a length-0 array silently: a failed type assertion to the type parameter in a method or an exported function, a composite literal that leaves a type-parameter field out, an empty composite literal of the type
-parameter itself (`a := A{}` with `[A ~[2]T]`, whose first index then panics with `index out of range`), the elements of
-`make([]T, n)`, and the elements of an array of a type parameter (`var a [2]T`), in generic code; and the zero value of
+parameter itself (`a := A{}` with `[A ~[2]T]`, whose first index then panics with `index out of range`), and, in generic
+code, an element that nothing assigned:
+
+- of `make([]T, n)`, and of `make([]T, n, c)` past its length, which a re-slice shows;
+- of an array of a type parameter, `var a [2]T`, `[2]T{}` or `new([2]T)`, and of a slice of those, `make([][2]T, n)`;
+- that a literal leaves out, `[...]T{1: x}`, `[3]T{x}` or `[]T{2: x}`;
+
+whether it is read by index, through its address (`&xs[1]`) or by a range. So is the zero value of
 a generic struct that holds both its type parameter and an array field of its own. A slice or an array whose elements
 are all assigned before they are read is right. `ArrayTypeArgZeroRefusals` pins the two element forms: each element of
 `make([]T, n)` and of `[2]T` has length 0 there, where Go's has 2.
