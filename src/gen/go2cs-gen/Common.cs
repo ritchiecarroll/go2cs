@@ -249,6 +249,21 @@ public static class Common
         return declaredNames.Contains(projected) ? projected : null;
     }
 
+    // The public members System.Delegate and System.MulticastDelegate give every delegate, with the compiler's Invoke,
+    // BeginInvoke and EndInvoke. C# binds one of them before any extension method, so the converter declares a func
+    // type's Go method of that name with ShadowVarMarker (getMethodName in the converter, whose delegateMemberNames is
+    // this list; GenTests' SystemDelegateMemberNamesTests compares both with the runtime's Action).
+    private static readonly HashSet<string> s_delegateMemberNames = new(StringComparer.Ordinal)
+    {
+        "BeginInvoke", "Clone", "Combine", "CreateDelegate", "DynamicInvoke", "EndInvoke", "EnumerateInvocationList",
+        "GetInvocationList", "GetObjectData", "HasSingleTarget", "Invoke", "Method", "Remove", "RemoveAll", "Target"
+    };
+
+    /// <summary>
+    /// Gets whether every C# delegate has a member named <paramref name="name"/>.
+    /// </summary>
+    public static bool IsDelegateMemberName(string name) => s_delegateMemberNames.Contains(name);
+
     // A generated reference that BEGINS with the root namespace must be global::-qualified:
     // inside a package whose namespace nests a same-named segment (go/build/constraint →
     // namespace go.go.build), C# binds the leading `go` RELATIVELY to go.go, so every
