@@ -132,7 +132,7 @@ internal static class IArrayViewTypeTemplate
                 static global::go.array<{{targetTypeName}}> global::go.golib.IGoArrayStorage<{{objectName}}, {{targetTypeName}}>.ElementsOf(ref {{objectName}} self) =>
                     global::go.golib.GoArrayStorage.ElementsOf<{{typeName}}, {{targetTypeName}}>(ref self.m_value);
 
-                static {{objectName}} global::go.golib.IGoArrayStorage<{{objectName}}, {{targetTypeName}}>.Over(global::go.array<{{targetTypeName}}> elements) =>
-                    new {{objectName}}(global::go.golib.GoArrayStorage.Over<{{typeName}}, {{targetTypeName}}>(elements));
+                static {{objectName}} global::go.golib.IGoArrayStorage<{{objectName}}, {{targetTypeName}}>.FromElements(global::go.array<{{targetTypeName}}> elements) =>
+                    new {{objectName}}(global::go.golib.GoArrayStorage.FromElements<{{typeName}}, {{targetTypeName}}>(elements));
         """;
 }

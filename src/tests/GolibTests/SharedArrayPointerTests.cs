@@ -133,7 +133,7 @@ public class SharedArrayPointerTests
         IEnumerator<nint> IEnumerable<nint>.GetEnumerator() => ((IEnumerable<nint>)Value).GetEnumerator();
 
         static array<nint> IGoArrayStorage<Arr3, nint>.ElementsOf(ref Arr3 self) => self.Value;
-        static Arr3 IGoArrayStorage<Arr3, nint>.Over(array<nint> elements) => new(elements);
+        static Arr3 IGoArrayStorage<Arr3, nint>.FromElements(array<nint> elements) => new(elements);
     }
 
     private struct Sib3(array<nint> value) : IArray<nint>, IGoArrayStorage<Sib3, nint>
@@ -154,6 +154,6 @@ public class SharedArrayPointerTests
         IEnumerator<nint> IEnumerable<nint>.GetEnumerator() => ((IEnumerable<nint>)Value).GetEnumerator();
 
         static array<nint> IGoArrayStorage<Sib3, nint>.ElementsOf(ref Sib3 self) => self.Value;
-        static Sib3 IGoArrayStorage<Sib3, nint>.Over(array<nint> elements) => new(elements);
+        static Sib3 IGoArrayStorage<Sib3, nint>.FromElements(array<nint> elements) => new(elements);
     }
 }

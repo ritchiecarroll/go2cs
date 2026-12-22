@@ -157,7 +157,7 @@ internal static class IArrayTypeTemplate
                 // A pointer to this type converts to a pointer to another array type over the same elements (IGoArrayStorage).
                 static {{typeName}} global::go.golib.IGoArrayStorage<{{structName}}, {{targetTypeName}}>.ElementsOf(ref {{structName}} self) => self.{{ValueMember(structName)}};
 
-                static {{structName}} global::go.golib.IGoArrayStorage<{{structName}}, {{targetTypeName}}>.Over({{typeName}} elements) => new {{structName}}(elements);
+                static {{structName}} global::go.golib.IGoArrayStorage<{{structName}}, {{targetTypeName}}>.FromElements({{typeName}} elements) => new {{structName}}(elements);
 
                 {{Claimable(goMethods, "Make",
                     $"public static {structName} Make(nint p1 = 0, nint p2 = -1) => new {structName}();",

@@ -245,7 +245,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
 
     static array<T> IGoArrayStorage<array<T>, T>.ElementsOf(ref array<T> self) => self;
 
-    static array<T> IGoArrayStorage<array<T>, T>.Over(array<T> elements) => elements;
+    static array<T> IGoArrayStorage<array<T>, T>.FromElements(array<T> elements) => elements;
 
     // This array's window with its element type hidden, and back (GoArrayShape).
     internal SharedElements Share() => new(m_array, m_low, m_length);

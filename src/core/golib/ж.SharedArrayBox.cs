@@ -57,7 +57,7 @@ internal sealed class SharedArrayBox<T> : ж<T>, IReinterpretView, IPointerNumbe
     internal static ж<T>? TryOver(object root, in SharedElements elements) =>
         GoArrayShape<T>.Of is { } shape && elements.Backing?.GetType().GetElementType() == shape.Element &&
         (shape.DeclaredLength < 0 || shape.DeclaredLength == elements.Length)
-            ? new SharedArrayBox<T>(root, shape.Over(elements))
+            ? new SharedArrayBox<T>(root, shape.FromElements(elements))
             : null;
 
     /// <inheritdoc/>

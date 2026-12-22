@@ -32,7 +32,7 @@ public interface IGoArrayStorage<TSelf, E> : IGoArrayStorage where TSelf : struc
     static abstract array<E> ElementsOf(ref TSelf self);
 
     /// <summary>A value of this type over the elements of <paramref name="elements"/>.</summary>
-    static abstract TSelf Over(array<E> elements);
+    static abstract TSelf FromElements(array<E> elements);
 
     object IGoArrayStorage.Shape => GoArrayShape<TSelf, E>.Instance;
 }
@@ -55,8 +55,8 @@ public static class GoArrayStorage
     /// <inheritdoc cref="IGoArrayStorage{TSelf, E}.ElementsOf"/>
     public static array<E> ElementsOf<T, E>(ref T value) where T : struct, IGoArrayStorage<T, E> => T.ElementsOf(ref value);
 
-    /// <inheritdoc cref="IGoArrayStorage{TSelf, E}.Over"/>
-    public static T Over<T, E>(array<E> elements) where T : struct, IGoArrayStorage<T, E> => T.Over(elements);
+    /// <inheritdoc cref="IGoArrayStorage{TSelf, E}.FromElements"/>
+    public static T FromElements<T, E>(array<E> elements) where T : struct, IGoArrayStorage<T, E> => T.FromElements(elements);
 }
 
 /// <summary>
@@ -74,7 +74,7 @@ internal abstract class GoArrayShape<T>
 
     internal abstract SharedElements Share(ref T value);
 
-    internal abstract T Over(in SharedElements elements);
+    internal abstract T FromElements(in SharedElements elements);
 }
 
 // An array<E>'s own three fields, with E known only to the two shapes that write and read it.
@@ -90,7 +90,7 @@ internal sealed class GoArrayShape<T, E> : GoArrayShape<T> where T : struct, IGo
 
     internal override SharedElements Share(ref T value) => T.ElementsOf(ref value).Share();
 
-    internal override T Over(in SharedElements elements) => T.Over(array<E>.OverShared(elements));
+    internal override T FromElements(in SharedElements elements) => T.FromElements(array<E>.OverShared(elements));
 
     private static nint measureLength()
     {

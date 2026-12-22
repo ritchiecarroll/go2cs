@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"go/ast"
 	"go/types"
+	"strings"
 )
 
 // arrayPointerConversionEmission renders Go's conversion of a pointer to an array to a pointer to another array type of
@@ -35,6 +36,10 @@ func (v *Visitor) arrayPointerConversionEmission(arg ast.Expr, argElem types.Typ
 		return "", false
 	}
 
+	if emission, ok := v.freshArrayPointerEmission(arg, argElem, resultElem); ok {
+		return emission, true
+	}
+
 	identContext := DefaultIdentContext()
 	identContext.isPointer = true
 
@@ -42,4 +47,30 @@ func (v *Visitor) arrayPointerConversionEmission(arg ast.Expr, argElem types.Typ
 		v.parenthesizeConversionBase(arg, v.convExpr(arg, []ExprContext{identContext})),
 		convertToCSTypeName(v.getAliasQualifiedTypeName(argElem, false)),
 		convertToCSTypeName(v.getAliasQualifiedTypeName(resultElem, false))), true
+}
+
+// freshArrayPointerEmission renders the conversion where the pointer converted is `new` of an unnamed array, reflect's
+// `(*MyBytesArray0)(new([0]byte))` or Go 1.26's `(*row)(new(raw))`. No other name reaches that array, so the defined type
+// is constructed over it, as `&MyBytesArray{…}` is: `Ꮡ(new MyBytesArray0(new array<byte>(0)))`, `Ꮡ(new row(raw.Clone()))`.
+func (v *Visitor) freshArrayPointerEmission(arg ast.Expr, argElem types.Type, resultElem types.Type) (string, bool) {
+	call, isCall := ast.Unparen(arg).(*ast.CallExpr)
+
+	if !isCall {
+		return "", false
+	}
+
+	if ident, isIdent := ast.Unparen(call.Fun).(*ast.Ident); !isIdent || ident.Name != "new" || !v.identIsUniverseBuiltin(ident) {
+		return "", false
+	}
+
+	_, argUnnamed := types.Unalias(argElem).(*types.Array)
+	_, resultNamed := types.Unalias(resultElem).(*types.Named)
+	allocation := v.convExpr(ast.Unparen(arg), nil)
+
+	if !argUnnamed || !resultNamed || !strings.HasPrefix(allocation, AddressPrefix+"(") || !isFullyParenthesized(strings.TrimPrefix(allocation, AddressPrefix)) {
+		return "", false
+	}
+
+	return fmt.Sprintf("%s(new %s%s)", AddressPrefix,
+		convertToCSTypeName(v.getAliasQualifiedTypeName(resultElem, false)), strings.TrimPrefix(allocation, AddressPrefix)), true
 }
