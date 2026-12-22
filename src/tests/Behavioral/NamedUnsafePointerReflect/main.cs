@@ -105,7 +105,7 @@ internal static void main() {
         return fmt.Sprint(p.UnsafePointer() == u, p.Interface()._<@unsafe.Pointer>() == u);
     });
     @try("field", [GoFunc("main.func19")] () => {
-        ref var h = ref heap<holder>(new holder(1, (UP)u, u.Value), out var Ꮡh);
+        ref var h = ref heap<holder>(new holder(1, (UP)u, u), out var Ꮡh);
         var v = reflect.ValueOf(Ꮡh).Elem();
         @string s = fmt.Sprint(v.Field(1).Kind(), v.Field(1).UnsafePointer() == u, v.Field(2).UnsafePointer() == u, v.Field(1).IsNil());
         v.Field(1).SetZero();
@@ -125,7 +125,7 @@ internal static void main() {
     });
     @try("deepequal", [GoFunc("main.func22")] () => {
         ref var m = ref heap<nint>(7, out var Ꮡm);
-        return fmt.Sprint(reflect.DeepEqual((UP)u, (UP)u), reflect.DeepEqual((UP)u, new UP(@unsafe.Pointer.FromPinnedBox(Ꮡm))), reflect.DeepEqual(new holder(1, (UP)u, u.Value), new holder(1, (UP)u, u.Value)), reflect.DeepEqual(new holder(1, (UP)u, u.Value), new holder(1, new UP(@unsafe.Pointer.FromPinnedBox(Ꮡm)), u.Value)));
+        return fmt.Sprint(reflect.DeepEqual((UP)u, (UP)u), reflect.DeepEqual((UP)u, new UP(@unsafe.Pointer.FromPinnedBox(Ꮡm))), reflect.DeepEqual(new holder(1, (UP)u, u), new holder(1, (UP)u, u)), reflect.DeepEqual(new holder(1, (UP)u, u), new holder(1, new UP(@unsafe.Pointer.FromPinnedBox(Ꮡm)), u)));
     });
     @try("value equal", [GoFunc("main.func23")] () => {
         ref var m = ref heap<nint>(7, out var Ꮡm);

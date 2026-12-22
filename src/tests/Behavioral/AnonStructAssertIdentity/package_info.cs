@@ -27,6 +27,8 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("7374727563747b4d20696e747d", "main_typeᴛ17_In")]
+[assembly: GoDynamicTypeLift("7374727563747b4e20696e747d", "nested_type_In")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -51,7 +53,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA0e1MLC8sLCgtjCwsLCAAgCwsLiguyCmtSCqIKAkoIAbASCgIKkgoKCgoKCgoKCgoKCgoKCgoKChoKGgoKCgoKCgoKCgoKCgoiCgoKCgoKCgoKCgoKCgoKCgoKCioKCgoKCgoKCgoSCgpSClLSUtLS0tLS01MTIgJKAkoCSgA==", "33-33:1;56-56:1;172-172:1;173-173:2;174-174:3;175-175:4", "", "110=New/1/1/3", "", "123:45,124:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0e1MLC8sLCgtjCwsLCAAgCwsLiguyCmtSCqIKAkoIAaASCgIKkgoKCgoKCgoKCgoKCgoKCgoKChoKGgoKCgoKCgoKCgoKCgoiCgoKCgoKCgoKCgoKCgoKCgoKCioKCgoKCgoKCgoSCgpSClLSUtLS0tLS01MTIgJKAkoCSgA==", "33-33:1;56-56:1;172-172:1;173-173:2;174-174:3;175-175:4", "", "110=New/1/1/3", "", "123:45,124:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -88,7 +90,6 @@ public static partial class main_package
     [GoValueClone("A")] internal partial struct main_typeᴛ14 {}
     [GoValueClone("A")] internal partial struct main_typeᴛ15 {}
     internal partial struct main_typeᴛ16 {}
-    internal partial struct main_typeᴛ16_In {}
     internal partial struct main_typeᴛ17 {}
     internal partial struct main_typeᴛ17_In {}
     internal partial struct main_typeᴛ18 {}
