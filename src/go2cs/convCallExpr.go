@@ -3359,28 +3359,33 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			// A pointer-to-array CONVERSION, dereferenced or not: the length is the type's, and a box of the whole
 			// array would answer the length of whatever Go array the address holds (arrayPointerElementDoor.go).
 			if length, ok := v.arrayPointerConversionLength(callExpr.Args[0]); ok {
-				return fmt.Sprintf("%d", length)
+				return v.foldedLength(callExpr, length)
 			}
 
 			// The dereference of a field view: the type's length. The view has no array<T> to ask
 			// (nativeFieldArrayView.go).
 			if v.nativeFieldArrayViewDerefIsUnevaluated(callExpr.Args[0]) {
 				if arr, isArray := types.Unalias(v.info.TypeOf(callExpr.Args[0])).Underlying().(*types.Array); isArray {
-					return fmt.Sprintf("%d", arr.Len())
+					return v.foldedLength(callExpr, arr.Len())
 				}
 			}
 
 			// An inline array (a go.arrays member, inlineArrayEmission.go) has its length in its type, and golib's len
 			// cannot see the family: the constant, unless the operand calls or receives.
 			if arr, isArray := types.Unalias(v.info.TypeOf(callExpr.Args[0])).Underlying().(*types.Array); isArray && v.isInlineArrayExpr(callExpr.Args[0]) && !v.exprHasCallOrReceive(callExpr.Args[0]) {
-				return fmt.Sprintf("%d", arr.Len())
+				return v.foldedLength(callExpr, arr.Len())
+			}
+
+			// `len(h.a)` through a pointer that may be nil: Go does not evaluate it (arrayLengthFold.go).
+			if length, ok := v.unevaluatedArrayLength(callExpr.Args[0]); ok {
+				return v.foldedLength(callExpr, length)
 			}
 
 			// A NAMED pointer to an array (`type Features *flagSet`) folds the same way.
 			if ptr, ok := types.Unalias(v.info.TypeOf(callExpr.Args[0])).Underlying().(*types.Pointer); ok {
 				if arr, isArray := ptr.Elem().Underlying().(*types.Array); isArray {
 					if !v.exprHasCallOrReceive(callExpr.Args[0]) {
-						return fmt.Sprintf("%d", arr.Len())
+						return v.foldedLength(callExpr, arr.Len())
 					}
 
 					// Go evaluates an operand that calls or receives, and the answer is still the type's: a nil pointer
@@ -3404,7 +3409,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			if erasedCore || unerasedCore {
 				if arr, isArray := corePointer.Elem().Underlying().(*types.Array); isArray {
 					if !v.exprHasCallOrReceive(callExpr.Args[0]) {
-						return fmt.Sprintf("%d", arr.Len())
+						return v.foldedLength(callExpr, arr.Len())
 					}
 
 					// The operand is evaluated, once, and a nil pointer still gives N, as for a *[N]T operand above.
@@ -8967,13 +8972,19 @@ func (v *Visitor) exprHasCallOrReceive(expr ast.Expr) bool {
 		}
 
 		switch node := n.(type) {
+		case *ast.FuncLit:
+			// The body does not run here.
+			return false
 		case *ast.CallExpr:
 			// A CONVERSION is not a call — `len((*[4]byte)(p))` evaluates nothing. Only a call whose
 			// callee is a value (function or builtin) counts.
-			if ident, ok := node.Fun.(*ast.Ident); ok {
-				if _, isType := v.info.ObjectOf(ident).(*types.TypeName); isType {
-					return true
-				}
+			if v.info.Types[node.Fun].IsType() {
+				return true
+			}
+
+			// Nor is a constant one, `len(a)` in `len(m[len(a)-1])`.
+			if v.info.Types[node].Value != nil {
+				return false
 			}
 
 			found = true

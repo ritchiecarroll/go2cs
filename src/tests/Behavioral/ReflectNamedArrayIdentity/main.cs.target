@@ -239,7 +239,7 @@ internal static void main() {
     var qʗ10 = q;
     fmt.Println("set:", cell([GoFunc("main.func47")] () => {
         reflect.ValueOf(Ꮡdst).Elem().Set(reflect.MakeSlice(reflect.SliceOf(qʗ10), 1, 1));
-        return fmt.Sprint(len(Ꮡdst.ValueSlot), len(Ꮡdst.ValueSlot[0]));
+        return fmt.Sprint(len(Ꮡdst.ValueSlot), (nint)4);
     }));
     var qʗ11 = q;
     fmt.Println("convert:", cell([GoFunc("main.func48")] () => {

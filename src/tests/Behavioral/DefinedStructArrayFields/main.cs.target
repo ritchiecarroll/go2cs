@@ -71,7 +71,7 @@ internal static void main() {
 
     var s = new slice<Counts>(2, () => new());
     s[1].vals[3] = 2;
-    fmt.Println("slice:", len(s[1].vals), s[1].vals, s[0].vals);
+    fmt.Println("slice:", (nint)4, s[1].vals, s[0].vals);
 }
 
 partial struct holder {

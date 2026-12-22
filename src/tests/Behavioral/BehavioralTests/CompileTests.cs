@@ -235,6 +235,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckArrayElementBoxReceiverWrites() => CheckTarget("ArrayElementBoxReceiverWrites");
 
     [TestMethod]
+    public void CheckArrayLengthUnevaluated() => CheckTarget("ArrayLengthUnevaluated");
+
+    [TestMethod]
     public void CheckArrayLiteralBuiltin() => CheckTarget("ArrayLiteralBuiltin");
 
     [TestMethod]

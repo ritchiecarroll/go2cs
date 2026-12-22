@@ -954,7 +954,16 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 
 		arrayType, isArrayPointee := rangeType.Underlying().(*types.Array)
 
+		unevaluatedLength, isUnevaluated := int64(0), false
+
+		if !rangedThroughPointer && rangeStmt.Value == nil {
+			unevaluatedLength, isUnevaluated = v.unevaluatedArrayLength(rangeStmt.X)
+		}
+
 		switch {
+		case isUnevaluated:
+			// `for i := range h.a` through a pointer that may be nil: Go does not evaluate h.a (arrayLengthFold.go).
+			v.writeOutput("foreach (%s%s in range(%s))", decl, iterExpr, csNintLiteral(unevaluatedLength))
 		case isArrayPointee && rangedThroughPointer && derefdValue:
 			v.writeOutput("foreach (%s%s in range(%d))", decl, iterExpr, arrayType.Len())
 		case isArrayPointee && v.isInlineArrayExpr(rangeStmt.X) && !v.exprHasCallOrReceive(rangeStmt.X):

@@ -206,7 +206,7 @@ internal static /*[25]*/ array<uint64> snapshot(this ref state d, /*[25]*/ ж<ar
 
 internal static void main() {
     var d = @new<state>();
-    foreach (var i in range(len(d.a))) {
+    foreach (var i in range(200)) {
         d.a[i] = (byte)i;
     }
     d.permute();
@@ -228,7 +228,7 @@ internal static void main() {
     fmt.Println(w, d.a[24], evalᴛ1, evalᴛ2);
 
     var r = Ꮡ(new rstate(name: "r"));
-    foreach (var i in range(len(r.a))) {
+    foreach (var i in range(200)) {
         r.a[i] = (byte)(i * 3);
     }
     r.run();

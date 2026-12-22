@@ -16,7 +16,7 @@ internal static partial ж<holder> makeHolder(@string name) {
         tail: new slice<nint>(2)
     ));
 
-    foreach (var i in range(len(h.tbl))) {
+    foreach (var i in range(8)) {
         h.tbl[i] = len(name);
     }
 
@@ -33,7 +33,7 @@ internal static void main() {
         sum += i * v;
     }
 
-    fmt.Println(h.name, len(h.tbl), sum, h.tbl[3], len(h.tail));
+    fmt.Println(h.name, (nint)8, sum, h.tbl[3], len(h.tail));
 
     var src = array<nint>([1, 2, 3, 4, 5, 6, 7, 8]);
     var g = new holder(name: "xyz", tbl: src.Clone());

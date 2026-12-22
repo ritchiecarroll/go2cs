@@ -74,7 +74,7 @@ internal static void main() {
     fmt.Println("positional:", len(new embeds(new inner(), 1).V));
     fmt.Println("foreign:", len(new foreign(N: 1).V), new foreign(N: 1).V);
     fmt.Println("generic:", len(new gemb(N: 1).V), new gemb(N: 1).V);
-    fmt.Println("generic outer:", len(new gouter<@string>(N: 1).V), new gouter<nint>(N: 1).V);
+    fmt.Println("generic outer:", (nint)2, new gouter<nint>(N: 1).V);
     fmt.Println("named array:", len(new withPair(N: 1).pair), new withPair(N: 1).pair);
     fmt.Println("pointer embed nil:", new ptrEmbed(N: 1).inner == nil);
     fmt.Println("another package's outer:", len(new lib.Outer(N: 1).V), new lib.Outer(N: 1).V);

@@ -238,6 +238,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckArrayElementBoxReceiverWrites() => CheckTarget("ArrayElementBoxReceiverWrites");
 
     [TestMethod]
+    public void CheckArrayLengthUnevaluated() => CheckTarget("ArrayLengthUnevaluated");
+
+    [TestMethod]
     public void CheckArrayLiteralBuiltin() => CheckTarget("ArrayLiteralBuiltin");
 
     [TestMethod]

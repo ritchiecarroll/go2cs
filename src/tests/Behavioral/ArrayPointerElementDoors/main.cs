@@ -240,9 +240,9 @@ internal static void lengths() {
 
     @unsafe.Pointer none = default;
 
-    fmt.Println("len, cap native         :", 4, 4, 4, 64);
-    fmt.Println("len, cap Go, 64 behind  :", 4, 4, 4);
-    fmt.Println("len, cap nil            :", 4, 4);
+    fmt.Println("len, cap native         :", (nint)4, (nint)4, (nint)4, (nint)64);
+    fmt.Println("len, cap Go, 64 behind  :", (nint)4, (nint)4, (nint)4);
+    fmt.Println("len, cap nil            :", (nint)4, (nint)4);
     fmt.Println("len with a call         :", len(@unsafe.Pointer.LoadArray<byte>(ptr(p), 4)));
 
     nint sum = 0;

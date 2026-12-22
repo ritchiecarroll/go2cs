@@ -259,7 +259,7 @@ internal static void main() {
     foreach (var (i, e) in range(pv.Value‿)) {
         sum3 += i * e;
     }
-    fmt.Println("type Value:", pv.Value‿, v1, pv.Value‿[..2], 3, sum3, pv != nil);
+    fmt.Println("type Value:", pv.Value‿, v1, pv.Value‿[..2], (nint)3, sum3, pv != nil);
     fmt.Println("type Value len/cap through a call:", len(through(pv), 3), cap(through(pv), 3));
     ref var sl = ref heap<slice<nint>>(slice<nint>([1, 2]), out var Ꮡsl);
     ValueSlot ps = Ꮡsl;
@@ -267,7 +267,7 @@ internal static void main() {
     fmt.Println("type ValueSlot:", len(ps.ΔValueSlot), sl);
     ref var arr = ref heap<array<nint>>(array<nint>([4, 5]), out var Ꮡarr);
     IsNilPointer pn = Ꮡarr;
-    fmt.Println("type IsNilPointer:", pn.Value[1], 2, pn != nil);
+    fmt.Println("type IsNilPointer:", pn.Value[1], (nint)2, pn != nil);
     NilInstance ni = default;
     any boxed = ((NilInstance)nil);
     var (_, isNilInstance) = boxed._<NilInstance>(ᐧ);

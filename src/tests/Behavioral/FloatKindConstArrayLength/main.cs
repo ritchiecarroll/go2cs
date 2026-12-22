@@ -99,13 +99,13 @@ internal static void main() {
     fmt.Println("composite", len(lit), lit[0], lit[9]);
 
     ж<array<byte>> ptr = Ꮡlit;
-    fmt.Println("pointer", 10, ptr.Value[1]);
+    fmt.Println("pointer", (nint)10, ptr.Value[1]);
 
     var m = GoReflect.WithMapElemDims(new map<@string, array<byte>>{["k"] = lit.Clone()}, 10);
     fmt.Println("map value", len(m["k", () => new array<byte>(10)]), m["k", () => new array<byte>(10)][1]);
 
     var sl = GoReflect.WithElemDims(new array<byte>[]{lit.Clone()}.slice(), 10);
-    fmt.Println("slice elem", len(sl), len(sl[0]), sl[0][1]);
+    fmt.Println("slice elem", len(sl), (nint)10, sl[0][1]);
 
     uintptr u = 1;
     nuint n = 1;

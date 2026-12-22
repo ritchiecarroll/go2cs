@@ -230,6 +230,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckArrayElementBoxReceiverWrites() => CheckTarget("ArrayElementBoxReceiverWrites");
 
     [TestMethod]
+    public void CheckArrayLengthUnevaluated() => CheckTarget("ArrayLengthUnevaluated");
+
+    [TestMethod]
     public void CheckArrayLiteralBuiltin() => CheckTarget("ArrayLiteralBuiltin");
 
     [TestMethod]

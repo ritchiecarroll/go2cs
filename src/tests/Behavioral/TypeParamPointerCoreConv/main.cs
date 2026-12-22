@@ -342,7 +342,7 @@ internal static (ж<deep>, nint, slice<ж<deep>>, plainHolder, plainHolder, slic
 
 internal static (nint, nint) sizeExact(ж<array<nint>> p)
     /* where P : *[3]int (erased: P renders as ж<array<nint>>) */
-{ return (3, 3); }
+{ return ((nint)3, (nint)3); }
 
 internal static partial nint sizeCall<P>(Func<P> f)
     where P : /* ~*[3]int */ ICorePointer<P, array<nint>>

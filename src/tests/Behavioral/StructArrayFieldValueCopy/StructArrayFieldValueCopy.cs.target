@@ -11,7 +11,7 @@ partial struct digest {
 }
 
 internal static void bump(this ref digest d) {
-    foreach (var i in range(len(d.h))) {
+    foreach (var i in range(4)) {
         d.h[i]++;
     }
     d.x[0]++;

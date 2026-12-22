@@ -365,7 +365,7 @@ internal static void nilWords(ж<Δrecord> Ꮡp, map<@string, nint> mʗp, channe
     fmt.Println("nil word:", pack(words(m).typ, nil)._<map<@string, nint>>() == nil, pack(words(c).typ, nil)._<channel<nint>>() == nil,
         pack(words((f).OrTypedNilFunc()).typ, nil)._ᶠ<Func<nint>>() == nil, pack(words(new holder(Ꮡp)).typ, nil)._<holder>().p == nil, pack(words(Ꮡp.OrTypedNil()).typ, nil)._<ж<Δrecord>>() == nil);
     var Δarray = pack(words(array<ж<Δrecord>>([Ꮡp])).typ, nil);
-    fmt.Printf("nil word of an array: %T %d %v\n"u8, Δarray, len(Δarray._<array<ж<Δrecord>>>()), Δarray._<array<ж<Δrecord>>>()[0] == nil);
+    fmt.Printf("nil word of an array: %T %d %v\n"u8, Δarray, (nint)1, Δarray._<array<ж<Δrecord>>>()[0] == nil);
     @unsafe.Pointer word = words(new holder()).data;
     fmt.Println("another value's nil word:", pack(words(m).typ, word)._<map<@string, nint>>() == nil, pack(words(new ж<Δrecord>[]{}.array(1)).typ, word)._<array<ж<Δrecord>>>()[0] == nil,
         pack(words(Ꮡ(new holder())).typ, word)._<ж<holder>>() == nil, pack(words(Ꮡm).typ, words((map<@string, nint>)default).data)._<ж<map<@string, nint>>>() == nil);

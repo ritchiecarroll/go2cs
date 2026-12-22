@@ -723,6 +723,32 @@ other element type takes a fresh box per expression. Equality is (backing, index
 <!-- landed 2026-10 for crypto/internal/fips140/nistec's p256Table.Select, which takes &table[i] sixteen times
 a lookup and then the x, y and z views of each (P-256 R3). -->
 
+## The length of an array Go does not evaluate is written as a constant
+
+An array's length is part of its Go type, so Go does not evaluate `x` in `len(x)`, `cap(x)` or `for i := range x` unless
+`x` calls a function or receives from a channel. For a nil `h`, `len(h.a)` is 4, where the C# `len(h.a)` reads `h.a`
+first and panics. The converter writes the constant where reading `x` could panic: through a pointer, a slice index or a
+type assertion.
+
+It keeps the Go text where the function has already read through the same pointer on every path, since a nil one has
+panicked by then. After `x.a[2] = 5`:
+
+<!-- source: src/tests/Behavioral/ArrayLengthUnevaluated/main.cs.target:222 -->
+```csharp
+    fmt.Println(len(x.a), x.a, len(x.@in.b), len(x.a[1..3]));
+```
+
+Go's `len` is an `int`, and a bare C# literal is Go's `int32`: `9.Lsh(40)` is 0, and `9` in an `any` prints `int32` for
+`%T`. So the constant takes an `nint` cast, except where its place already makes it one, such as a comparison with an
+`int` or an index:
+
+<!-- source: src/tests/Behavioral/ArrayLengthUnevaluated/main.cs.target:283 -->
+```csharp
+    fmt.Println(x, ((nint)9).Lsh(sh), 9 * big, -((nint)9) * big, 9 * 9 * big);
+```
+
+(Guarded by `ArrayLengthUnevaluated`.)
+
 ## Array ASSIGNMENT copies the whole array (`.Clone()` on the RHS)
 
 Go array assignment copies the array — `data := ints` yields independent storage — but the emitted
