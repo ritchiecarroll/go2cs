@@ -1007,6 +1007,24 @@ public static partial class TypeExtensions
     }
 
     /// <summary>
+    /// Gets the names of all fields in a struct type. Nothing here calls it: it stays for assemblies compiled against an
+    /// earlier go.lib.
+    /// </summary>
+    /// <param name="valueType">Struct type to search.</param>
+    /// <returns>Names of all fields in the struct type.</returns>
+    /// <exception cref="ArgumentException">Thrown when the provided type is not a value type.</exception>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static ImmutableHashSet<string> GetStructFieldNames(this Type valueType)
+    {
+        if (!valueType.IsValueType)
+            throw new ArgumentException($"Type '{valueType.FullName}' is not a value type.", nameof(valueType));
+
+        FieldInfo[] fields = valueType.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly);
+
+        return [..fields.Select(field => field.Name)];
+    }
+
+    /// <summary>
     /// Names the first method of <paramref name="interfaceType"/> that a value of <paramref name="valueType"/>
     /// does not carry, in Go's method order: <c>itabInit</c>'s <c>missingMethod</c>, the name a failed
     /// <c>x.(I)</c> reports ("... is not I: missing method M").
