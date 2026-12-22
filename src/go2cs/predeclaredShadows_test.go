@@ -55,7 +55,25 @@ func guard(x any) any {
 
 type fields struct{ nil int }
 
+type list []*fields
+
 func (f fields) read() int { return f.nil }
+
+func keys(nil int) (fields, list, map[fields]fields, any, map[int]int) {
+	type nil2 = fields
+	return fields{nil: nil}, list{{nil: nil}, 3: {nil: 1}}, map[fields]fields{{nil: 1}: {nil: nil}},
+		struct{ nil nil2 }{nil: nil2{nil: nil}}, map[int]int{nil: nil}
+}
+
+func array() [9]int {
+	const nil = 4
+	return [9]int{nil: 1}
+}
+
+func localType() any {
+	type nil struct{ nil int }
+	return nil{nil: 1}
+}
 `
 
 const predeclaredShadowsWant = `package m
@@ -95,11 +113,29 @@ func guard(x any) any {
 
 type fields struct{ nil int }
 
+type list []*fields
+
 func (f fields) read() int { return f.nil }
+
+func keys(Δnil int) (fields, list, map[fields]fields, any, map[int]int) {
+	type nil2 = fields
+	return fields{nil: Δnil}, list{{nil: Δnil}, 3: {nil: 1}}, map[fields]fields{{nil: 1}: {nil: Δnil}},
+		struct{ nil nil2 }{nil: nil2{nil: Δnil}}, map[int]int{Δnil: Δnil}
+}
+
+func array() [9]int {
+	const Δnil = 4
+	return [9]int{Δnil: 1}
+}
+
+func localType() any {
+	type nil struct{ nil int }
+	return nil{nil: 1}
+}
 `
 
 // A type parameter named like a predeclared identifier, and a function-level nil, are renamed with their own uses where
-// the file is parsed; a field, a method, a literal's key, a package-level use and the predeclared name itself are not.
+// the file is parsed; a field, a method, a struct literal's key, a local type and the predeclared name itself are not.
 func TestPredeclaredShadowsAreRenamedWithTheirUses(t *testing.T) {
 	fset := token.NewFileSet()
 	file, err := parseFileUnparenAddressOperands(fset, "m.go", []byte(predeclaredShadowsSource))

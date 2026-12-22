@@ -10,7 +10,10 @@ package main
 
 import (
 	"go/ast"
+	"go/parser"
+	"go/token"
 	"go/types"
+	"path/filepath"
 )
 
 // Go lets a declaration take a predeclared name: `func pick[string any](s string) string` returns its own type
@@ -20,15 +23,16 @@ import (
 //     Go string, and `any`, `int` or `len` rendered as nothing at all (CS1031);
 //   - a function-level `nil`. golib's nil is a member C# finds by its simple name, so a local of that name hides it for
 //     the whole block, a use above the declaration included (CS0841); and rules throughout the converter read an
-//     identifier spelled `nil` as the zero value, so `switch nil := x.(type)` wrote `case nint default:` (CS1003).
+//     identifier spelled `nil` as the zero value, so `switch nil := x.(type)` wrote `case nint default:` (CS1003). A
+//     local TYPE named nil keeps its name: it is lifted under a name of its own, and %T and reflect print it.
 //
 // Each takes the Δ prefix of any other rename, `Δstring` or `Δnil`, where the file is parsed and before go/types runs,
 // as a blank type parameter takes its name (blankTypeParams.go). Every later pass then sees an ordinary name. The
 // parser has already resolved each identifier within its function, so a rename reaches its own uses and no others.
 
 // namePredeclaredShadows renames each type parameter named like a predeclared identifier, and each function-level
-// declaration named nil, with their uses.
-func namePredeclaredShadows(file *ast.File) {
+// declaration named nil, with their uses. filename is the file's own, whose directory holds the package's other files.
+func namePredeclaredShadows(file *ast.File, filename string) {
 	shadows := map[*ast.Object]bool{}
 	typeParams := map[*ast.Object]bool{}
 
@@ -42,7 +46,7 @@ func namePredeclaredShadows(file *ast.File) {
 	}
 
 	members := map[*ast.Object]bool{}
-	fieldKeys := map[*ast.Ident]bool{}
+	literalKeys := map[*ast.Ident]bool{}
 
 	// The identifiers to rename that the parser gives no object: a receiver's type parameters and their uses.
 	shadowed := map[*ast.Ident]bool{}
@@ -67,7 +71,7 @@ func namePredeclaredShadows(file *ast.File) {
 			}
 		case *ast.KeyValueExpr:
 			if key, isIdent := n.Key.(*ast.Ident); isIdent {
-				fieldKeys[key] = true
+				literalKeys[key] = true
 			}
 		}
 
@@ -75,10 +79,13 @@ func namePredeclaredShadows(file *ast.File) {
 	})
 
 	// A package-level nil keeps its name: another file's use of it is not resolved here.
+	nilKeys := false
+
 	ast.Inspect(file, func(node ast.Node) bool {
-		if ident, isIdent := node.(*ast.Ident); isIdent && ident.Name == "nil" && ident.Obj != nil && ident.Obj.Kind != ast.Lbl &&
-			!members[ident.Obj] && file.Scope.Lookup(ident.Name) != ident.Obj {
+		if ident, isIdent := node.(*ast.Ident); isIdent && ident.Name == "nil" && ident.Obj != nil &&
+			(ident.Obj.Kind == ast.Var || ident.Obj.Kind == ast.Con) && !members[ident.Obj] && file.Scope.Lookup(ident.Name) != ident.Obj {
 			shadows[ident.Obj] = true
+			nilKeys = nilKeys || literalKeys[ident]
 		}
 
 		return true
@@ -88,11 +95,19 @@ func namePredeclaredShadows(file *ast.File) {
 		return
 	}
 
+	// The parser resolves a literal's key like any other name, so `rec{nil: nil}` reads as two uses of a local nil. The key
+	// of a struct literal is a field; that of a map, slice or array literal is a use.
+	structKeys := map[*ast.Ident]bool{}
+
+	if nilKeys {
+		structKeys = structLiteralKeys(file, filename)
+	}
+
 	ast.Inspect(file, func(node ast.Node) bool {
 		ident, isIdent := node.(*ast.Ident)
 
-		// The parser resolves a struct literal's key to a type parameter of the same name; no type is a key, so it is a field.
-		if !isIdent || !shadowed[ident] && (!shadows[ident.Obj] || fieldKeys[ident] && typeParams[ident.Obj]) {
+		// No type is a literal's key, so one that resolves to a type parameter is a field.
+		if !isIdent || !shadowed[ident] && (!shadows[ident.Obj] || structKeys[ident] || literalKeys[ident] && typeParams[ident.Obj]) {
 			return true
 		}
 
@@ -161,4 +176,133 @@ func receiverUses(file *ast.File, decl *ast.FuncDecl, shadowed map[*ast.Ident]bo
 
 		return true
 	})
+}
+
+// structLiteralKeys returns the keys of file's struct literals, which name fields. A literal's type is read from the
+// syntax: written out, or a name this package declares, in this file or, read only for this, in another file of its
+// directory. An elided inner literal takes the element type of the literal around it. A type of another package is never
+// asked for: its field named nil is not exported, so no literal here can set it.
+func structLiteralKeys(file *ast.File, filename string) map[*ast.Ident]bool {
+	keys := map[*ast.Ident]bool{}
+
+	var siblings map[string]*ast.TypeSpec
+
+	// underlying answers the type literal expr names, through a pointer, parentheses, an instantiation and any number of
+	// type declarations; nil when it names none of this package's.
+	underlying := func(expr ast.Expr) ast.Expr {
+		for range 100 { // a chain of declarations; an invalid cycle ends
+			switch typed := expr.(type) {
+			case *ast.ParenExpr:
+				expr = typed.X
+			case *ast.StarExpr:
+				expr = typed.X
+			case *ast.IndexExpr:
+				expr = typed.X
+			case *ast.IndexListExpr:
+				expr = typed.X
+			case *ast.Ident:
+				var spec *ast.TypeSpec
+
+				if typed.Obj != nil {
+					spec, _ = typed.Obj.Decl.(*ast.TypeSpec)
+				} else if types.Universe.Lookup(typed.Name) == nil {
+					if siblings == nil {
+						siblings = packageTypeSpecs(file, filename)
+					}
+
+					spec = siblings[typed.Name]
+				}
+
+				if spec == nil {
+					return nil
+				}
+
+				expr = spec.Type
+			default:
+				return expr
+			}
+		}
+
+		return nil
+	}
+
+	var mark func(literal *ast.CompositeLit, literalType ast.Expr)
+
+	markElided := func(expr ast.Expr, elementType ast.Expr) {
+		if literal, isLiteral := expr.(*ast.CompositeLit); isLiteral && literal.Type == nil {
+			mark(literal, elementType)
+		}
+	}
+
+	mark = func(literal *ast.CompositeLit, literalType ast.Expr) {
+		var keyType, elementType ast.Expr
+
+		switch typed := underlying(literalType).(type) {
+		case *ast.StructType:
+			for _, element := range literal.Elts {
+				if pair, isPair := element.(*ast.KeyValueExpr); isPair {
+					if key, isIdent := pair.Key.(*ast.Ident); isIdent {
+						keys[key] = true
+					}
+				}
+			}
+
+			return
+		case *ast.ArrayType:
+			elementType = typed.Elt
+		case *ast.MapType:
+			keyType, elementType = typed.Key, typed.Value
+		default:
+			return
+		}
+
+		for _, element := range literal.Elts {
+			if pair, isPair := element.(*ast.KeyValueExpr); isPair {
+				markElided(pair.Key, keyType)
+				element = pair.Value
+			}
+
+			markElided(element, elementType)
+		}
+	}
+
+	ast.Inspect(file, func(node ast.Node) bool {
+		if literal, isLiteral := node.(*ast.CompositeLit); isLiteral && literal.Type != nil {
+			mark(literal, literal.Type)
+		}
+
+		return true
+	})
+
+	return keys
+}
+
+// packageTypeSpecs returns the package-level types file's package declares, by name, read from the Go files beside it.
+// Files for other platforms count too: a type two of them declare is a struct in both or in neither, in practice.
+func packageTypeSpecs(file *ast.File, filename string) map[string]*ast.TypeSpec {
+	specs := map[string]*ast.TypeSpec{}
+
+	add := func(source *ast.File) {
+		for _, decl := range source.Decls {
+			if general, isGeneral := decl.(*ast.GenDecl); isGeneral {
+				for _, spec := range general.Specs {
+					if typeSpec, isType := spec.(*ast.TypeSpec); isType {
+						specs[typeSpec.Name.Name] = typeSpec
+					}
+				}
+			}
+		}
+	}
+
+	names, _ := filepath.Glob(filepath.Join(filepath.Dir(filename), "*.go"))
+
+	for _, name := range names {
+		if source, _ := parser.ParseFile(token.NewFileSet(), name, nil, parser.SkipObjectResolution); source != nil && source.Name.Name == file.Name.Name {
+			add(source)
+		}
+	}
+
+	add(file)
+
+	return specs
 }

@@ -2,6 +2,13 @@ namespace go;
 
 partial class main_package {
 
+partial struct elsewhere {
+    internal nint nil;
+    internal elsewheres list;
+}
+
+[global::go.golib.GoTwinValue] partial struct elsewheres /*[]elsewhere*/;
+
 internal static void main() {
     typeParams();
     nils();
