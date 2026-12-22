@@ -1424,7 +1424,7 @@ convert as Go runs them. A package-level `var` has no such form; give its operan
      Pins: TestVarCommaOkDeclarationLeavesASpreadUnspilled and TestVarCommaOkDeclarationLeavesAMethodValueUncopied
      (spreadCalleeOrder_test.go), each against the `:=` control in the same fixture; both made to fail once by writing
      the fixture's two `var` lines as `:=`. Emission pinned as it is: `var (y, ok) = m[f(g()), ꟷ];` and
-     `var (f1, ok1) = ((any)() => c.Get())._ᶠ<Func<nint>>(ᐧ);` (the `:=` form copies, `var cʗ1 = c;`).
+     `var (f1, ok1) = ((any)(() => c.Get()))._ᶠ<Func<nint>>(ᐧ);` (the `:=` form copies, `var cʗ1 = c;`).
      Census std (+tests) at go1.26.11, parsed, on windows/amd64, darwin/amd64, linux/amd64 and linux/arm64: 2
      function-local two-name, one-value `var` declarations on each, 0 with a spread and 0 with a method value in the
      operand (predicate controlled both ways on the fixture: 1 and 1 with `var`, 0 with `:=`). -->
