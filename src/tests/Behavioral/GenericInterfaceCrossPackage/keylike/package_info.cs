@@ -49,7 +49,7 @@ using static go.GenericInterfaceCrossPackage.keylike_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("keylike.go", "keylike.cs", "AA8isoKCgpSCgoKClA==")]
+[assembly: GoPositionMap("keylike.go", "keylike.cs", "ABAisoKCgpSCgoKClA==")]
 // </GoSourcePositionMaps>
 
 namespace go.GenericInterfaceCrossPackage;
