@@ -1307,6 +1307,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGenericLiftedInterfaceField() => CheckTarget("GenericLiftedInterfaceField");
 
     [TestMethod]
+    public void CheckGenericLocalTypeNames() => CheckTarget("GenericLocalTypeNames");
+
+    [TestMethod]
     public void CheckGenericMapArgPointerImpl() => CheckTarget("GenericMapArgPointerImpl");
 
     [TestMethod]
