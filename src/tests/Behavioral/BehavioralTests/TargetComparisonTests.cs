@@ -448,6 +448,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckChannelSendToNil() => CheckTarget("ChannelSendToNil");
 
     [TestMethod]
+    public void CheckClauseFuncLiterals() => CheckTarget("ClauseFuncLiterals");
+
+    [TestMethod]
     public void CheckClearBuiltinShadow() => CheckTarget("ClearBuiltinShadow");
 
     [TestMethod]
@@ -1589,6 +1592,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckImportedAnonStructLiftReuse() => CheckTarget("ImportedAnonStructLiftReuse");
+
+    [TestMethod]
+    public void CheckIncDecIndexOrder() => CheckTarget("IncDecIndexOrder");
 
     [TestMethod]
     public void CheckIncDecPointerField() => CheckTarget("IncDecPointerField");

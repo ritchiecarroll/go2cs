@@ -973,6 +973,21 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 
 	var visitNode func(n ast.Node)
 
+	// visitInit walks the expressions of a control statement's init clause. The clause's own declarations are made by the
+	// caller, through its varProcessor; every other form, `if use(func() { i = 2 }); i == 2`, is walked as the
+	// statement it is, or an assignment inside a func literal there declares a variable of the literal's own.
+	visitInit := func(init ast.Stmt) {
+		switch init := init.(type) {
+		case nil:
+		case *ast.AssignStmt:
+			for _, rhs := range init.Rhs {
+				visitNode(rhs)
+			}
+		default:
+			visitNode(init)
+		}
+	}
+
 	// visitAssignTarget gives an assignment TARGET its shadow renames: the root ident (when reassignRoot) and every
 	// ident the target's chain evaluates on the way down to it -- index and key expressions, slice bounds, a call's
 	// receiver and arguments. It is the ONE walk for every statement that assigns through a target: a regular `=`
@@ -1464,11 +1479,7 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 				// `if e, ok := err.(*strconv.NumError); ok`, leaves `err` unrenamed if the
 				// assert is skipped — fmt convertFloat, CS0841/CS8130 x6), and the
 				// recover-detection walk needs the call expressions among them.
-				if assign, ok := node.Init.(*ast.AssignStmt); ok {
-					for _, rhs := range assign.Rhs {
-						visitNode(rhs)
-					}
-				}
+				visitInit(node.Init)
 			}
 
 			// Visit condition
@@ -1518,13 +1529,7 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 
 			// Visit the init statement's RHS expressions (shadow renames must reach idents
 			// inside them — mirrors the IfStmt init walk above)
-			if node.Init != nil {
-				if assign, ok := node.Init.(*ast.AssignStmt); ok {
-					for _, rhs := range assign.Rhs {
-						visitNode(rhs)
-					}
-				}
-			}
+			visitInit(node.Init)
 
 			// Visit tag and body
 			if node.Tag != nil {
@@ -1652,7 +1657,7 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 			// (CS1503); stmt.go's `s.Else`/`s.Assign` tags dereferenced the outer subject (CS0023);
 			// and decl.go's `switch d.(type)` TESTED the wrong variable where it compiled. The
 			// guard's own DEFINE ident is not a use (per-case implicits carry it, handled above), so
-			// this maps only references. The general walk never descends into node.Assign.
+			// this maps only references.
 			ast.Inspect(node.Assign, func(n ast.Node) bool {
 				if ident, ok := n.(*ast.Ident); ok {
 					if obj := v.info.Uses[ident]; obj != nil {
@@ -1667,6 +1672,19 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 			})
 
 			tracker.processing = false
+
+			// The init clause and the guard's operand are walked as any expression is: a func literal there
+			// (`switch v := func() any { i = 2; return i }().(type)`) assigns the enclosing variable.
+			visitInit(node.Init)
+
+			switch assign := node.Assign.(type) {
+			case *ast.ExprStmt:
+				visitNode(assign.X)
+			case *ast.AssignStmt:
+				for _, rhs := range assign.Rhs {
+					visitNode(rhs)
+				}
+			}
 
 			// Each case body is its OWN implicit block: a `sz :=` in one clause must not make
 			// a sibling clause's `sz :=` a reassignment — the C# emission braces each case, so
@@ -1860,13 +1878,7 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 			// renamed `bΔ1`). processAssignStmt only processed the init's LHS (the newly declared
 			// loop vars), so traverse the RHS too, or those uses keep the raw name and resolve to the
 			// wrong/forward variable (CS0841 / wrong binding).
-			if node.Init != nil {
-				if init, ok := node.Init.(*ast.AssignStmt); ok {
-					for _, rhs := range init.Rhs {
-						visitNode(rhs)
-					}
-				}
-			}
+			visitInit(node.Init)
 
 			if node.Cond != nil {
 				visitNode(node.Cond)
@@ -2254,9 +2266,10 @@ func (v *Visitor) processPotentialCapture(ident *ast.Ident) {
 		// written after capture: a snapshot would hand each closure its own iteration's value.
 		// A captured loop variable is per iteration in C# as well (a range variable and its box are declared inside the
 		// foreach body; a captured for-clause variable is redeclared from its carrier at the top of the body), so a write
-		// after capture in the same iteration shares it too: a snapshot would miss that write.
+		// after capture in the same iteration shares it too: a snapshot would miss that write. So does a variable that a
+		// literal of its own loop's condition or post captures (capturedInClause).
 		if facts := v.varShareFacts(varObj); (facts.loopStmtDefined && v.loopVarsPerLoop(varObj.Pos())) ||
-			facts.writtenAfterCapture && (!facts.loopStmtDefined || isRangeFuncLit(lit)) || facts.writtenInIteration {
+			facts.writtenAfterCapture && (!facts.loopStmtDefined || isRangeFuncLit(lit)) || facts.writtenInIteration || facts.capturedInClause {
 			if escapesToHeap {
 				v.lambdaCapture.boxRefVars[varObj] = true
 			}
@@ -2570,9 +2583,13 @@ type captureShareFacts struct {
 	// shared-loop test: a later pass writes the next iteration's variable, not this one. The emission
 	// gives such a variable per-iteration C# storage (a range variable and its box are declared in
 	// the foreach body; a for-clause variable captured in the body is redeclared from its carrier at
-	// the top of the body, visitForStmt.go), so shared routing keeps Go's semantics. A literal in a
-	// for clause is left out: the clause sees a box hoisted over the whole loop.
+	// the top of the body, visitForStmt.go), so shared routing keeps Go's semantics.
 	writtenInIteration bool
+	// capturedInClause: a for-init clause defines the variable, and a func literal of that loop's condition or post
+	// references it. The variable is shared then: a boxed one is declared in the body, where the two clauses move
+	// (forClausePerIterVars), and an unboxed one is the C# loop's own variable, or its carrier. A snapshot would be
+	// declared ahead of the loop, before the variable.
+	capturedInClause bool
 }
 
 // closureBodyCaptureLit returns the func literal whose BODY the capture analysis is currently
@@ -2884,6 +2901,7 @@ func (v *Visitor) computeCaptureShareFacts(varObj types.Object) captureShareFact
 	for _, lit := range litRefs {
 		if perIteration && (lit.pos < definingBody.Pos() || lit.pos >= definingBody.End()) {
 			perIteration = false
+			_, facts.capturedInClause = definingLoop.(*ast.ForStmt)
 		}
 	}
 
