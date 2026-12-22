@@ -56,6 +56,22 @@ class TestClasses(unittest.TestCase):
         self.assertEqual(r[0], 'tests-fail')
         self.assertIn('sub: not built: test project example.com.m.sub.tests.csproj: CS0234:1', r[5])
 
+    def test_a_package_the_vet_off_run_refused_has_its_verdict_from_the_run_before(self):
+        head = '2026/12/06 20:00:00 -tests -recurse failed: phase B: %d of 3 package(s) failed:\n'
+        before = make({'.': rec({'A': 'pass'}, {'A': 'pass'}, 'validated'), 'red': rec({'R': 'pass'}, {'R': 'fail'})},
+                      head % 2 + '  example.com/m/red: failing: R: Go="pass" C#="fail"\n'
+                      '  example.com/m/vet: failed: test action "all": the Go side did not build (vet: x);\n')
+        self.addCleanup(shutil.rmtree, before[0], True)
+        refused = ('failed: test action "all": -test-oracle-vet-off: go test\'s vet checks pass for %s, so its go test runs '
+                   'with them\n')
+        out, path = make({'vet': rec({'V': 'pass'}, {'V': 'pass'}, 'validated')}, head % 2 +
+                         '  example.com/m: ' + refused % MOD + '  example.com/m/red: ' + refused % (MOD + '/red'))
+        self.addCleanup(shutil.rmtree, out, True)
+        self.assertEqual(testclass.classify(MOD, out, path)[:5], ('tests-fail', 1, 1, 0, ['.', 'red']))
+        r = testclass.classify(MOD, out, path, before)
+        self.assertEqual(r[:5], ('tests-fail', 2, 3, 0, []))
+        self.assertEqual([f[:4] for f in r[6]], [('red', 'R', 'pass', 'fail')])
+
     def test_pass_needs_skip_matched_by_skip(self):
         self.assertEqual(self.cls({'.': rec({'A': 'pass', 'B': 'skip'}, {'A': 'pass', 'B': 'skip'}, 'validated')})[0], 'tests-pass')
         self.assertEqual(self.cls({'.': rec({'A': 'pass', 'B': 'skip'}, {'A': 'pass', 'B': 'pass'})})[0], 'tests-fail')

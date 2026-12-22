@@ -4,6 +4,7 @@
 # When Go's own test binary does not build, the run is repeated once with -test-oracle-vet-off: go test's vet is not
 # test behaviour (pkg/errors' test binary fails Go 1.26's printf check), go2cs records what vet said on the comparison
 # record, and go2cs itself refuses the option for a package whose vet passes -- so a non-vet build failure stays one.
+# A refused package takes its verdict from the first run, whose comparison records are kept in <out-root>.vet-on.
 # Run as root, it drops CAP_DAC_OVERRIDE (via capsh), so a root container cannot write a 0400 file that Go's own
 # tests expect to be refused (cobra's TestFailGenFishCompletionFile panicked the oracle otherwise).
 # While the run lasts, free disk under <out-root> is read every ATLAS_DISK_POLL_S seconds (default 15); under
@@ -27,7 +28,7 @@ export CreateHardLinksForAdditionalFilesIfPossible=${CreateHardLinksForAdditiona
 export CreateHardLinksForPublishFilesIfPossible=${CreateHardLinksForPublishFilesIfPossible:-true}
 here=$(cd "$(dirname "$0")" && pwd)
 dir=$(go mod download -json "$mv" | python3 -I -c 'import json,sys;print(json.load(sys.stdin)["Dir"])') || exit 2
-rm -rf "${out:?}"; log=$out.log
+rm -rf "${out:?}" "${out:?}.vet-on"; log=$out.log vet=()
 diskout=$out.disk  # written by the watch when it kills the run
 optimize=$(awk -F'\t' -v m="${mv%@*}" '$1 == m { printf "%s%s=%s", n++ ? "," : "", $2, $3 }' "$here/test-optimize.tsv")
 optflag=(); [ -n "$optimize" ] && optflag=(-test-optimize "$optimize")
@@ -58,11 +59,12 @@ run() {  # run <log> [extra converter flags...]; returns the run's exit, or 200 
 t0=$(date +%s)
 run "$log"; rc=$?
 if [ $rc -ne 124 ] && [ $rc -ne 137 ] && [ $rc -ne 200 ] && grep -q 'the Go side did not build' "$log"; then
-  mv "$log" "$out.vet-on.log"; rm -rf "${out:?}"
+  mv "$log" "$out.vet-on.log"; mv "$out" "$out.vet-on"; vet=(--vet-on "$out.vet-on" "$out.vet-on.log")
+  find "$out.vet-on" -type f ! -name go2cs_test_comparison.json ! -name go2cs_test_results.json -delete
   run "$log" -test-oracle-vet-off; rc=$?
   echo "testrun: Go's test binary did not build with vet on (see $(basename "$out").vet-on.log); re-ran with -test-oracle-vet-off" >> "$log"
 fi
 echo "testrun rc=$rc $(( $(date +%s)-t0 ))s" >> "$log"
 if [ $rc -eq 200 ]; then printf '%s\tunfinished(disk)\t0\t0\t0\t0\t%s\n' "${mv%@*}" "$(cat "$diskout")"; rm -f "$diskout"; exit 0; fi
 if [ $rc -eq 124 ] || [ $rc -eq 137 ]; then printf '%s\tunfinished\t0\t0\t0\t0\ttest cap %ss expired\n' "${mv%@*}" "$cap"; exit 0; fi
-python3 -I "$here/testclass.py" "${mv%@*}" "$out" "$log" --roots
+python3 -I "$here/testclass.py" "${mv%@*}" "$out" "$log" --roots "${vet[@]}"

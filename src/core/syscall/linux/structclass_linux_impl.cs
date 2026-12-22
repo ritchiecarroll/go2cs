@@ -30,7 +30,7 @@
 // - SetsockoptIPMreqn, GetsockoptIPMreq, GetsockoptIPMreqn, GetsockoptIPv6Mreq, GetsockoptICMPv6Filter: DERIVED FROM
 //   src/syscall/syscall_linux.go, Go 1.26.11, funcs SetsockoptIPMreqn, GetsockoptIPMreq, GetsockoptIPMreqn,
 //   GetsockoptIPv6Mreq, GetsockoptICMPv6Filter. The option value is passed in a native buffer.
-// - the native mirrors and their copy helpers: original go2cs code.
+// - the native mirrors and their copy helpers, GoLinknameGetsockopt, GoLinknameSetsockopt: original go2cs code.
 
 // The syscall STRUCT-PASSING class, closed PROACTIVELY for the five remaining Linux members whose
 // converted struct carries `array<>` fields. zsyscall_linux_amd64_impl.cs carries the class's full
@@ -872,5 +872,27 @@ partial class syscall_package
 
         for (int i = 0; i < utsnameFieldLength; i++)
             destination[i] = source[i];
+    }
+
+    // GoLinknameGetsockopt and GoLinknameSetsockopt are the bodies a //go:linkname pull of syscall.getsockopt and
+    // syscall.setsockopt forwards to (linknameForwardBridges). golang.org/x/net's internal/socket declares both pulls:
+    // `func syscall_getsockopt(s, level, name int, val unsafe.Pointer, vallen *uint32) error` and
+    // `func syscall_setsockopt(s, level, name int, val unsafe.Pointer, vallen uintptr) error`. Go authorizes them with the
+    // two handles in badlinkname_unix.go. Each calls the generated wrapper. The length is the one difference: the puller
+    // has a *uint32 where syscall declares a *_Socklen, so it goes in and comes back by value, also when the call fails,
+    // because Go's kernel writes through the caller's own pointer.
+    public static error GoLinknameGetsockopt(nint s, nint level, nint name, unsafe_package.Pointer val, ж<uint32> vallen) {
+        if (vallen is null || vallen.IsNilPointer) {
+            return getsockopt(s, level, name, val, default!);
+        }
+
+        ref _Socklen length = ref heap((_Socklen)vallen.Value, out ж<_Socklen> Ꮡlength);
+        error err = getsockopt(s, level, name, val, Ꮡlength);
+        vallen.Value = (uint32)length;
+        return err;
+    }
+
+    public static error GoLinknameSetsockopt(nint s, nint level, nint name, unsafe_package.Pointer val, uintptr vallen) {
+        return setsockopt(s, level, name, val, vallen);
     }
 }

@@ -133,3 +133,29 @@ func TestExternalVariantFieldAccessRecordPartition(t *testing.T) {
 
 	resetPackageState(&packages.Package{})
 }
+
+// A non-self constraint proxy of an external suite goes to the test anchor, though both its types are another package's: its
+// class is declared where the record is, and the call names it bare from the test class (CS0246, protobuf's proto tests:
+// `proto.CloneOf(want)` over a testpb message). A self proxy over foreign types keeps the production anchor.
+func TestExternalVariantNonSelfProxyAnchorsAtTheTestClass(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	resetPackageState(&packages.Package{})
+	packageNamespace = "go"
+
+	const element, constraint = "example.com.msg_package.All", "example.com.iface_package.Message"
+	nonSelf := nonSelfConstraintProxyKey + element + "|" + constraint
+	self := element + "|" + constraint
+	constraintProxies[nonSelf] = [3]string{element, constraint, ""}
+	constraintProxies[self] = [3]string{element, constraint, ""}
+
+	testAnchored, productionAnchored := splitExternalVariantRecords("value_package", false)
+
+	if _, ok := testAnchored.proxies[nonSelf]; !ok || len(testAnchored.proxies) != 1 {
+		t.Errorf("test-anchored proxies = %v, want the non-self one alone", testAnchored.proxies)
+	}
+	if _, ok := productionAnchored.proxies[self]; !ok || len(productionAnchored.proxies) != 1 {
+		t.Errorf("production-anchored proxies = %v, want the self one alone", productionAnchored.proxies)
+	}
+
+	resetPackageState(&packages.Package{})
+}

@@ -982,6 +982,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckDotImportRenamedType() => CheckTarget("DotImportRenamedType");
 
     [TestMethod]
+    public void CheckDotImportVariableAssign() => CheckTarget("DotImportVariableAssign");
+
+    [TestMethod]
     public void CheckDottedModulePath() => CheckTarget("DottedModulePath");
 
     [TestMethod]
@@ -1300,10 +1303,16 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckForeignUnexportedPtrEmbed() => CheckTarget("ForeignUnexportedPtrEmbed");
 
     [TestMethod]
+    public void CheckForeignValueConstraintBody() => CheckTarget("ForeignValueConstraintBody");
+
+    [TestMethod]
     public void CheckForeignValueEmbedBoxReceiver() => CheckTarget("ForeignValueEmbedBoxReceiver");
 
     [TestMethod]
     public void CheckForeignValueImplementSuppression() => CheckTarget("ForeignValueImplementSuppression");
+
+    [TestMethod]
+    public void CheckForeignValueSlice() => CheckTarget("ForeignValueSlice");
 
     [TestMethod]
     public void CheckForeignValueTypeConstraint() => CheckTarget("ForeignValueTypeConstraint");
@@ -3199,6 +3208,12 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckPointerFieldSelectors() => CheckTarget("PointerFieldSelectors");
 
     [TestMethod]
+    public void CheckPointerFieldStores() => CheckTarget("PointerFieldStores");
+
+    [TestMethod]
+    public void CheckPointerFieldWords() => CheckTarget("PointerFieldWords");
+
+    [TestMethod]
     public void CheckPointerInterfaceStructField() => CheckTarget("PointerInterfaceStructField");
 
     [TestMethod]
@@ -3997,6 +4012,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckSockaddrRoundTrip() => CheckTarget("SockaddrRoundTrip");
 
     [TestMethod]
+    public void CheckSocketOptionLinknamePull() => CheckTarget("SocketOptionLinknamePull");
+
+    [TestMethod]
     public void CheckSolitaire() => CheckTarget("Solitaire");
 
     [TestMethod]
@@ -4607,6 +4625,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckValueTypeMethodConstraint() => CheckTarget("ValueTypeMethodConstraint");
+
+    [TestMethod]
+    public void CheckVariadicPromotedInterface() => CheckTarget("VariadicPromotedInterface");
 
     [TestMethod]
     public void CheckVarInitAfterFuncScope() => CheckTarget("VarInitAfterFuncScope");

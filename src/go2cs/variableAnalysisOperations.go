@@ -825,6 +825,12 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 		adjustedName, named := v.varNames[varObj]
 
 		if !named {
+			// A variable of a dot-imported package (`Count = 5`): this package gives it no name, and it is no new
+			// variable. Its name is the reader's business (convIdent).
+			if varObj.Pkg() != v.pkg {
+				v.isReassigned[ident] = true
+			}
+
 			return
 		}
 

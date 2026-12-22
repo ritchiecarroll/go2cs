@@ -38,4 +38,14 @@ internal static partial @string check⁔(/*this*/ ref Core c, @string msg) { ret
 
 internal static partial @string Info⁔(/*this*/ ref Core c, @string msg) { return c.check(msg); }
 
+public static partial @string Stack(@string key) {
+    key += ":"u8;
+    return StackSkip(key, 1);
+}
+
+public static partial @string StackSkip(@string key, nint skip) {
+    key += " "u8;
+    return key + stacklib.Take(skip + 1);
+}
+
 } // end sinklib_package
