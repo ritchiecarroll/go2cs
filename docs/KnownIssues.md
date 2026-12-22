@@ -3522,12 +3522,25 @@ literal (`type RateLimiter interface{ TypedRateLimiter[any] }`), which is a real
      reflect.ValueOf(t.M).Pointer() == reflect.ValueOf(t.M).Pointer() is false where Go answers true. Go checked by G
      the same day (go1.26.12): true for one receiver at two sites, and true for two receivers. Not re-measured in C#
      by G. Not a parity target: reflect documents a func's Pointer as "not necessarily enough to identify a single
-     function uniquely". -->
+     function uniquely".
+     2026-12-22 (i9): MEASURED on windows/amd64, JIT and Native AOT alike, beside claude/i9-aot-func-identity: false for
+     a.Name and b.Name, Name a value-receiver method, and false for opener.Open twice, opener an interface; go1.26.12
+     prints true for both. A pointer-receiver method value, a concrete method expression and a method value through an
+     interface agree with Go (row FuncPointerIdentity). The names, at fba4b3c04f, one case of a scratch program: the JIT
+     answers main.server.Name-fm for a.Name and for b.Name as Go does; Native AOT answers main.main.func15 and
+     main.main.func16, so comparing names is offered for the JIT alone. Cure after the release (COORD, 2026-12-22). -->
 In Go, every method value of a method, such as `t.M`, runs through one wrapper, so `reflect.ValueOf(t.M).Pointer()`
 and `fmt.Sprintf("%p", t.M)` give the same number wherever `t.M` is written and whatever the receiver. In a converted
 program a method value of a value-receiver method is a new function at each place it is written, so two such values
-can report different numbers. Go documents a func's pointer as not enough to identify a function uniquely; code that
-compares func pointers to decide that two func values are the same method can decide differently.
+can report different numbers. So is a method expression of an interface type, `opener.Open` with `opener` an interface.
+Method values of pointer-receiver methods and method expressions of concrete types (`T.M`, `(*T).M`) are not affected.
+Go documents a func's pointer as not enough to identify a function uniquely; code that compares func pointers to decide
+that two func values are the same method can decide differently, with no error.
+
+**Workaround.** Take the func value once, keep it in a variable, and compare or register that variable. In a program that
+runs under the JIT, comparing names works too: `runtime.FuncForPC(reflect.ValueOf(f).Pointer()).Name()` gives Go's name,
+the same for each such value. In a Native AOT executable the name of a value-receiver method value also differs from
+place to place.
 
 ## On Windows, `time.LoadLocation` finds no time zone unless the program brings the zone data {#on-windows-timeloadlocation-finds-no-time-zone-unless-the-program-brings-the-zone-data}
 
@@ -3832,13 +3845,14 @@ returns (`len(f())`).
 ## Under Native AOT, `reflect.New`, `MakeSlice`, `MakeChan` and `MakeMap` can exit with status 2 for a type built at run time {#under-native-aot-reflect-new-makechan-and-makemap-can-exit-for-a-type-built-at-run-time}
 
 **Symptom.** In a Native AOT executable (`PublishAot`), these calls can end the program with exit status 2 and a
-`System.NotSupportedException` ("... is missing native code or metadata"), where Go and the JIT run them. A
-"defined pointer" below is a defined type whose underlying type is a pointer, such as `type P *T`:
+`System.NotSupportedException` ("... is missing native code or metadata"), where Go and the JIT run them. `recover`
+does not catch it. A "defined type" below is one declared over a number, string, pointer, slice, map or channel, such
+as `type Celsius int` or `type P *T`; a defined func type is not affected:
 
-- `reflect.New` of an array type made with `reflect.ArrayOf`, for a struct or defined-pointer element type;
-- `reflect.MakeSlice(reflect.SliceOf(t), n, n)`, for a defined-pointer element type;
-- `reflect.MakeChan(reflect.ChanOf(dir, t), n)`, for a struct, string or defined-pointer element type;
-- `reflect.MakeMap(reflect.MapOf(k, v))`, for a struct or defined-pointer key or value type, or a pointer key.
+- `reflect.New` of an array type made with `reflect.ArrayOf`, for a struct or defined element type;
+- `reflect.MakeSlice(reflect.SliceOf(t), n, n)`, for a defined element type;
+- `reflect.MakeChan(reflect.ChanOf(dir, t), n)`, for a struct, string or defined element type;
+- `reflect.MakeMap(reflect.MapOf(k, v))`, for a struct or defined key or value type, or a pointer key.
 
 It happens when no compiled code in the program uses that pointer, array, slice, channel or map type itself. Building
 the type alone works: `reflect.PointerTo`, `ArrayOf`, `SliceOf`, `ChanOf` and `MapOf` return Go's answer, and
@@ -3850,7 +3864,7 @@ the type alone works: `reflect.PointerTo`, `ArrayOf`, `SliceOf`, `ChanOf` and `M
 `slice<T>`, `channel<T>` or `map<K, V>`. The JIT compiles such a type when it is first used. A Native AOT image has
 only the code compiled into it, and when one of the type arguments is a .NET value type and nothing in the program
 used that exact type, there is none. A Go struct is a .NET value type, and so are a Go string, which golib
-represents as a struct, and a defined pointer type, which go2cs makes a struct over the pointer.
+represents as a struct, and a defined type, which go2cs makes a struct over the value it holds.
 
 **Workaround.** Publish without Native AOT: the converted project's default `dotnet publish` (ReadyToRun) and a
 framework-dependent build run the same code under the JIT. Where Native AOT is required, use the type the call makes
@@ -3904,7 +3918,17 @@ somewhere in the program (`make(chan T)`, `map[K]V{}`), so the compiler has the 
      pointer type was a class, one ILC publish: all twelve cases print go's line. So option A moves seven cases (1-6
      and 12) from running to exit 2: a reference-type argument took the shared canonical code, a struct argument
      needs its own instantiation.
-     The per-type AOT roots that would cure one level are a separate seat (COORD 132608Z (b)). -->
+     The per-type AOT roots that would cure one level are a separate seat (COORD 132608Z (b)).
+     2026-12-22 (i9): "defined pointer" widened to "defined type", and the line about recover added. Measured win-x64 at
+     fba4b3c04f with a scratch program, one case per process, its main holding a deferred recover; the JIT == go run in
+     every case. Exit 2 for a map value, channel, slice and array element of type chan int, map[string]int, []int, int and
+     string, each defined (20 of 20), and for a map key of the defined chan and string. A defined func type passed all
+     four. The workaround, with map[int]T{} and make(chan T, 1) in compiled code: the map value and the channel passed for
+     the defined chan, map and slice, and so did map[T]int{} for a defined chan key; not measured for a slice type. A
+     defined bool, float or array type is by the cause, not measured. The row InterfaceWordNumbers reaches the entry at
+     MakeMap(MapOf(int, namedChan)); a copy of it with the two map types in compiled code prints Go's 109 lines. Why
+     recover misses it: golib's RuntimeErrorPanic.TryAsPanic turns only .NET exceptions it knows into Go panics, and
+     NotSupportedException is not one of them. -->
 
 ## Under Native AOT, `reflect.MakeFunc` panics for a func type that only `reflect.FuncOf` built {#under-native-aot-reflectmakefunc-panics-for-a-func-type-that-only-reflectfuncof-built}
 
