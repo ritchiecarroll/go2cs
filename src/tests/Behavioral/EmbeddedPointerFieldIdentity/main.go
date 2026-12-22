@@ -35,4 +35,6 @@ func main() {
 	// A write through one spelling must be visible through the other.
 	*(&w.c.sema) = 7
 	fmt.Println("shared storage:", h.c.sema, w.c.sema)
+
+	valueHops()
 }

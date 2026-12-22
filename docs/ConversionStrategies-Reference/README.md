@@ -71,6 +71,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [A `:=` from a named untyped constant materializes the default type](constants.md#a--from-a-named-untyped-constant-materializes-the-default-type)
   - [A rune literal is a bare C# char where its slot takes one](constants.md#a-rune-literal-is-a-bare-c-char-where-its-slot-takes-one)
   - [A computed untyped float constant materializes at its destination's float width](constants.md#a-computed-untyped-float-constant-materializes-at-its-destinations-float-width)
+  - [An untyped constant beside a complex value is cast to that value's type](constants.md#an-untyped-constant-beside-a-complex-value-is-cast-to-that-values-type)
   - [`complex()` over a NAMED untyped constant pins the element width](constants.md#complex-over-a-named-untyped-constant-pins-the-element-width)
   - [A named untyped integer constant beside a FLOAT operand compares and computes as a float](constants.md#a-named-untyped-integer-constant-beside-a-float-operand-compares-and-computes-as-a-float)
   - [Arithmetic around a named untyped integer constant that leaves int64 folds to Go's value](constants.md#arithmetic-around-a-named-untyped-integer-constant-that-leaves-int64-folds-to-gos-value)
@@ -314,6 +315,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [A clause's `else` may only be dropped when EVERY preceding clause terminates](expression-switch.md#a-clauses-else-may-only-be-dropped-when-every-preceding-clause-terminates)
   - [A `break` in a case that also `fallthrough`s must skip the fallthrough](expression-switch.md#a-break-in-a-case-that-also-fallthroughs-must-skip-the-fallthrough)
   - [A `continue` in a break-wrapped case targets the LOOP, not the wrapper](expression-switch.md#a-continue-in-a-break-wrapped-case-targets-the-loop-not-the-wrapper)
+  - [A func literal called in a case label declares its captures ahead of the switch](expression-switch.md#a-func-literal-called-in-a-case-label-declares-its-captures-ahead-of-the-switch)
   - [A named constant label is compared at the tag's type](expression-switch.md#a-named-constant-label-is-compared-at-the-tags-type)
 - **[Type Switch Statements](type-switch.md)**
 - **[Struct Types](struct-types.md)**
@@ -350,6 +352,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [An empty struct literal `T{}` reads `new T()`](struct-types.md#an-empty-struct-literal-t-reads-new-t)
   - [A ONE-FIELD struct's positional `nil` literal names its field constructor](struct-types.md#a-one-field-structs-positional-nil-literal-names-its-field-constructor)
   - [A field that closes a struct cycle .NET cannot load is stored as its layout twin](struct-types.md#a-field-that-closes-a-struct-cycle-net-cannot-load-is-stored-as-its-layout-twin)
+  - [A type named `_` is a comment](struct-types.md#a-type-named-_-is-a-comment)
 - **[Struct Type Embedding](struct-embedding.md)**
   - [An embedded struct is an INLINE field, so a value copy copies it](struct-embedding.md#an-embedded-struct-is-an-inline-field-so-a-value-copy-copies-it)
   - [The address of a FIELD of a slice or array element aliases the element](struct-embedding.md#the-address-of-a-field-of-a-slice-or-array-element-aliases-the-element)

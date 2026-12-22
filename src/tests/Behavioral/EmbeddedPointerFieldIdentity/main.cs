@@ -44,6 +44,8 @@ internal static void main() {
 
     (w.of(wrapper.Ꮡc).Ꮡsema).Value = 7;
     fmt.Println("shared storage:", h.c.sema, w.c.sema);
+
+    valueHops();
 }
 
 } // end main_package

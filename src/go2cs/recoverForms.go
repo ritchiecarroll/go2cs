@@ -229,7 +229,8 @@ func deferMayCallRecoverer(fun ast.Expr, info *types.Info, recoverers map[types.
 			switch {
 			case selection.Kind() == types.FieldVal:
 				return matches(selection.Type(), "")
-			case types.IsInterface(selection.Recv()):
+			case types.IsInterface(selection.Recv()), isInterfaceMethod(selection.Obj()):
+				// The method's own receiver decides: a struct that embeds the interface promotes a dynamic call too.
 				return matches(selection.Type(), callee.Sel.Name)
 			default:
 				if method, ok := selection.Obj().(*types.Func); ok {
@@ -255,6 +256,13 @@ func deferMayCallRecoverer(fun ast.Expr, info *types.Info, recoverers map[types.
 
 		return false
 	}
+}
+
+// isInterfaceMethod reports whether a selected method is declared by an interface.
+func isInterfaceMethod(method types.Object) bool {
+	signature, ok := method.Type().(*types.Signature)
+
+	return ok && signature.Recv() != nil && types.IsInterface(signature.Recv().Type())
 }
 
 // directRecoverCalls returns the builtin recover() calls a function body makes itself: not those of a nested

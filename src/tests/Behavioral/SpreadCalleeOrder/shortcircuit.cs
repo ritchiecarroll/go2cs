@@ -47,7 +47,7 @@ internal static (T, T) spair<T>(T v) {
     v = v.ΔCopy();
 
     snote("spair");
-    return (v, v);
+    return (v.ΔCopy(), v);
 }
 
 internal static bool ssame<T>(T a, T b) {
@@ -67,9 +67,9 @@ internal static bool sret(bool ok) { return ok && (sg() is var (ᴛ1, ᴛ2) && s
 
 internal static bool sT = true;
 internal static bool pkgAndCallee;
-internal static void initᴛpkgAndCallee() { pkgAndCallee = sT && ((spick()) is var evalᴛ5 && sg() is var (ᴛ3, ᴛ4) && evalᴛ5(ᴛ3, ᴛ4)); }
+internal static void initᴛpkgAndCallee() { pkgAndCallee = sT && ((spick()) is var evalᴛ6 && sg() is var (ᴛ3, ᴛ4) && evalᴛ6(ᴛ3, ᴛ4)); }
 internal static bool pkgOrReceiver;
-internal static void initᴛpkgOrReceiver() { pkgOrReceiver = !sT || ((smk()) is var evalᴛ6 && sg() is var (ᴛ5, ᴛ6) && evalᴛ6.add(ᴛ5, ᴛ6)); }
+internal static void initᴛpkgOrReceiver() { pkgOrReceiver = !sT || ((smk()) is var evalᴛ7 && sg() is var (ᴛ5, ᴛ6) && evalᴛ7.add(ᴛ5, ᴛ6)); }
 
 internal static void printShortCircuit() {
     var evalᴛ1 = strings.Join(strace, ",");

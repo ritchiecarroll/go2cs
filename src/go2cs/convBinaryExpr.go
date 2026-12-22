@@ -286,14 +286,18 @@ func (v *Visitor) foldedTypedNamedConstLiteral(expr ast.Expr) string {
 // otherwise: Go's constant is exact
 // and, under an integer type, integral, so the fold renders that value in the float fold's comment form,
 // typed the way overflowingConstLiteral types its folds.
-// Pure-integer and pure-float expressions, and a float operand beside only integer LITERALS, keep
-// their emission: C# already evaluates those correctly.
+// A pure-integer expression keeps its emission, and so does one whose float parts are all whole numbers
+// (`1e3 * 60`): C# evaluates those correctly.
 //
 // The SECOND trigger is pure-integer arithmetic around a named untyped-int constant whose UntypedInt
 // (int64) evaluation reaches a different value than Go's exact constant: an intermediate that leaves
 // int64 (`maxUint64 / 5`) or a shift count of 64 or more (`(div1e8m*5^8) % (1<<64) - 1`, internal/strconv's
 // compile-time assert). See untypedIntEvaluationDiffers. Arithmetic whose int64 evaluation agrees with
 // Go keeps its operators.
+//
+// The THIRD trigger is a step that is not a whole number, `0.29 * 100` or `rate * 100` (see hasFractionalConstStep).
+// The emitted arithmetic runs in double, which has no implicit conversion to an integer (`time.Sleep(0.1 * 1e9)`), and
+// a conversion truncates what double rounded down: `int(0.29 * 100)` was 28 where Go's constant is exactly 29.
 func (v *Visitor) foldedMixedIntegerConstLiteral(expr ast.Expr) string {
 	tv, ok := v.info.Types[expr]
 
@@ -307,7 +311,9 @@ func (v *Visitor) foldedMixedIntegerConstLiteral(expr ast.Expr) string {
 		return ""
 	}
 
-	if !v.containsUntypedNamedIntegerConstRef(expr) || !v.containsFloatConstOperand(expr) && !v.untypedIntEvaluationDiffers(expr) {
+	mixed := v.containsUntypedNamedIntegerConstRef(expr) && (v.containsFloatConstOperand(expr) || v.untypedIntEvaluationDiffers(expr))
+
+	if !mixed && !v.hasFractionalConstStep(expr) {
 		return ""
 	}
 
@@ -360,6 +366,54 @@ func (v *Visitor) foldedMixedIntegerConstLiteral(expr ast.Expr) string {
 	default:
 		return "(" + csType + ")(" + lit + ")"
 	}
+}
+
+// typeFractionalShiftCount gives the count of a shift, `x << (0.29 * 100)`, the type Go converts it to: uint. go/types
+// checks that the constant fits uint and leaves its recorded type untyped float, which no integer fold reads.
+func (v *Visitor) typeFractionalShiftCount(count ast.Expr) {
+	tv, ok := v.info.Types[count]
+
+	if !ok || tv.Value == nil || !v.hasFractionalConstStep(count) {
+		return
+	}
+
+	if basic, ok := tv.Type.(*types.Basic); !ok || basic.Info()&types.IsUntyped == 0 {
+		return
+	}
+
+	tv.Type = types.Typ[types.Uint]
+	v.info.Types[count] = tv
+
+	if paren, ok := count.(*ast.ParenExpr); ok {
+		v.typeFractionalShiftCount(paren.X)
+	}
+}
+
+// hasFractionalConstStep reports whether any subexpression of the constant expression expr is a real number that is not
+// a whole one: a literal (`0.29`), a named constant (`rate`) or a quotient (`7.0 / 2`). It does not look inside a
+// conversion or a call, whose result has a type of its own.
+func (v *Visitor) hasFractionalConstStep(expr ast.Expr) bool {
+	found := false
+
+	ast.Inspect(expr, func(n ast.Node) bool {
+		if found {
+			return false
+		}
+
+		if _, isCall := n.(*ast.CallExpr); isCall {
+			return false
+		}
+
+		if step, ok := n.(ast.Expr); ok {
+			if tv, ok := v.info.Types[step]; ok && tv.Value != nil && tv.Value.Kind() == constant.Float {
+				found = constant.ToInt(tv.Value).Kind() != constant.Int
+			}
+		}
+
+		return !found
+	})
+
+	return found
 }
 
 // containsFloatConstOperand reports whether any subexpression is a FLOAT literal or a reference to a
@@ -1969,6 +2023,10 @@ func (v *Visitor) convBinaryExpr(binaryExpr *ast.BinaryExpr, context PatternMatc
 		return lit
 	}
 
+	if binaryExpr.Op == token.SHL || binaryExpr.Op == token.SHR {
+		v.typeFractionalShiftCount(binaryExpr.Y)
+	}
+
 	core := v.convBinaryExprCore(binaryExpr, context, litContext)
 
 	// A TYPED-integer constant expression whose VALUE fits its target type but whose emitted
@@ -2517,10 +2575,10 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 			// `type Hash [32]byte`, x/mod's sumdb/tlog): Go converts the unnamed side to the named type.
 			// In C# both `Hash == Hash` and `array<byte> == array<byte>` apply, because the wrapper
 			// converts implicitly both ways, so the comparison is ambiguous (CS0034). Cast the unnamed
-			// side to the named type, which is the comparison Go makes.
-			if named, ok := v.namedArrayOverUnnamed(lhsType, rhsType); ok {
+			// side to the named type, which is the comparison Go makes. A channel and a pointer do the same.
+			if named, ok := namedOverUnnamed(lhsType, rhsType); ok {
 				rightOperand = fmt.Sprintf("((%s)(%s))", convertToCSTypeName(v.getAliasQualifiedTypeName(named, false)), rightOperand)
-			} else if named, ok := v.namedArrayOverUnnamed(rhsType, lhsType); ok {
+			} else if named, ok := namedOverUnnamed(rhsType, lhsType); ok {
 				leftOperand = fmt.Sprintf("((%s)(%s))", convertToCSTypeName(v.getAliasQualifiedTypeName(named, false)), leftOperand)
 			}
 		} else if binaryOp == "<<" || binaryOp == ">>" {
@@ -2951,6 +3009,18 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 			castRight = !castLeft && (computedUntypedConstOperand(binaryExpr.Y) || v.lossyUntypedFloatComparand(binaryExpr.Y, lhsType))
 		}
 
+		// A complex operand gives its own type to the constant beside it (complexConstOperand.go)
+		switch binaryExpr.Op {
+		case token.ADD, token.SUB, token.MUL, token.QUO, token.EQL, token.NEQ:
+			var cast bool
+
+			if leftOperand, cast = v.complexConstOperand(binaryExpr.X, leftOperand, rhsType); cast {
+				castLeft, castRight = false, false
+			} else if rightOperand, cast = v.complexConstOperand(binaryExpr.Y, rightOperand, lhsType); cast {
+				castLeft, castRight = false, false
+			}
+		}
+
 		// An operand whose own emission is ALREADY exactly this cast — the widened-const narrowing
 		// above renders `(uint64)(4503599627370496L - 1)` for `1<<52 - 1` — needs no second one;
 		// the same doubling the Go-conversion exclusion in untypedConstOperand guards against.
@@ -3120,30 +3190,27 @@ func (v *Visitor) constExprOperandExceeds(expr ast.Expr, limit uint64) bool {
 	return found
 }
 
-// namedArrayOverUnnamed reports the defined type when namedType is declared directly over an unnamed
-// array type (`type Hash [4]byte`) and other is that unnamed array type. Only such a wrapper converts
-// implicitly to and from array<E>; a type written over another NAMED array converts to that type
-// instead, and an unknown declaration (writtenRHSIsUnnamedArray misses) keeps the existing emission.
-func (v *Visitor) namedArrayOverUnnamed(namedType, other types.Type) (*types.Named, bool) {
+// namedOverUnnamed reports the defined type when namedType is a defined array, channel or pointer type
+// (`type Hash [4]byte`, `type queue chan int`, `type ref *int`) and other is the unnamed type below it.
+// Each of the two C# types converts to the other and declares `==`. A channel of either direction is one
+// C# type, so the direction does not matter.
+func namedOverUnnamed(namedType, other types.Type) (*types.Named, bool) {
 	named, ok := types.Unalias(namedType).(*types.Named)
 
 	if !ok {
 		return nil, false
 	}
 
-	array, ok := named.Underlying().(*types.Array)
+	switch unnamed := types.Unalias(other).(type) {
+	case *types.Array, *types.Pointer:
+		return named, types.Identical(named.Underlying(), unnamed)
+	case *types.Chan:
+		channel, ok := named.Underlying().(*types.Chan)
 
-	if !ok {
-		return nil, false
+		return named, ok && types.Identical(channel.Elem(), unnamed.Elem())
 	}
 
-	otherArray, ok := types.Unalias(other).(*types.Array)
-
-	if !ok || !types.Identical(array, otherArray) || !writtenRHSIsUnnamedArray(named) {
-		return nil, false
-	}
-
-	return named, true
+	return nil, false
 }
 
 // isUntypedConstShift reports whether expr is a shift whose recorded type is an untyped integer
@@ -3357,6 +3424,14 @@ func (v *Visitor) castNamedUntypedStringConst(expr ast.Expr, operand string) str
 // branch and each arm of the mixed branch. Any other statement, and any operand castNamedUntypedStringConst leaves
 // alone, is returned unchanged.
 func (v *Visitor) compoundConcatOperand(assignStmt *ast.AssignStmt, rhs ast.Expr, rhsExpr string) string {
+	// A complex target gives its own type to a constant operand (complexConstOperand.go)
+	switch assignStmt.Tok {
+	case token.ADD_ASSIGN, token.SUB_ASSIGN, token.MUL_ASSIGN, token.QUO_ASSIGN:
+		if cast, ok := v.complexConstOperand(rhs, rhsExpr, v.info.TypeOf(assignStmt.Lhs[0])); ok {
+			return cast
+		}
+	}
+
 	if assignStmt.Tok != token.ADD_ASSIGN {
 		return rhsExpr
 	}

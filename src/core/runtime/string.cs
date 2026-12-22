@@ -350,7 +350,7 @@ internal static slice<byte> /*b*/ rawbyteslice(nint size) {
         memclrNoHeapPointers(add(p, (uintptr)size), cap - (uintptr)size);
     }
 
-    (Ꮡb.Reinterpret<slice<byte>, Δslice>()).Value = new Δslice(p, size, (nint)cap);
+    global::go.golib.HeaderStore.Store(Ꮡb.Reinterpret<slice<byte>, Δslice>(), new Δslice(p, size, (nint)cap));
     return b;
 }
 
@@ -367,7 +367,7 @@ internal static slice<rune> /*b*/ rawruneslice(nint size) {
         memclrNoHeapPointers(add(p, (uintptr)size * 4), mem - (uintptr)size * 4);
     }
 
-    (Ꮡb.Reinterpret<slice<rune>, Δslice>()).Value = new Δslice(p, size, (nint)(mem / 4));
+    global::go.golib.HeaderStore.Store(Ꮡb.Reinterpret<slice<rune>, Δslice>(), new Δslice(p, size, (nint)(mem / 4)));
     return b;
 }
 
@@ -390,7 +390,7 @@ internal static slice<byte> /*b*/ gobytes(ж<byte> p, nint n) {
     @unsafe.Pointer bp = mallocgc((uintptr)n, nil, false);
     memmove(bp, @unsafe.Pointer.FromPinnedBox(p), (uintptr)n);
 
-    (Ꮡb.Reinterpret<slice<byte>, Δslice>()).Value = new Δslice(bp, n, n);
+    global::go.golib.HeaderStore.Store(Ꮡb.Reinterpret<slice<byte>, Δslice>(), new Δslice(bp, n, n));
     return b;
 }
 
