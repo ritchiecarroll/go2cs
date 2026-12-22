@@ -10,6 +10,7 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+using fmt = go.fmt_package;
 // </ImportedTypeAliases>
 
 using go;
@@ -56,12 +57,13 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "7KKCppSigoKUpsCkkJSggICkgqS0+MiCppSQlMCApMCkooKClKbCgoKUppD8lJCUwoKClKaiguqigoKigpSUypTCgoCSooKm", "111-111:1")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "7KKCppSigoKUpsCkkJSggICkgqS0+MiCppSQlMCApMCkooKClKbCgoKUppD8lJCUwoKClKaiguqigoKigpSUypTCgoCSooKmAAYQwoKmwoKCpsKCgqaUooKilKjApMCk+JCUkA==", "111-111:1")]
 // </GoSourcePositionMaps>
 
 namespace go.ForeignValueSlice;
 
 using static go.ForeignValueSlice.lib_package;
+using fmt = go.fmt_package;
 
 [GoPackage("lib")]
 public static partial class lib_package
@@ -74,8 +76,10 @@ public static partial class lib_package
 
     // <TypeAccessibility>
     public partial interface Inline_S {}
+    public partial interface Keyed {}
     public partial interface Mapper<T> {}
     public partial interface Server {}
+    [GoTypeArgs("T")] [GoValueClone("V")] public partial struct Named<T, TΔStringer> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -95,11 +99,14 @@ public static partial class lib_package
 
     // <ShapeWitnesses>
     public interface Inline_SΔshape<T> { static abstract @string String(T self); }
+    public interface KeyedΔshape<T> { static abstract @string String(T self); }
     public interface MapperΔshape<TΔself, T> { static abstract T Map(TΔself self, T p0); }
     public interface ServerΔshape<T> { static abstract nint Serve(T self, nint p0); }
     public interface fmtꓸStringerΔshape<T> { static abstract @string String(T self); }
     public readonly partial struct Inline_SΔshapeDyn<T> : Inline_SΔshape<T> { static global::System.Func<T, @string> ᴛString; public static @string String(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛString, typeof(T), "String")(self); }
     public readonly partial struct Inline_SΔshapeOf<T> : Inline_SΔshape<T> where T : Inline_S { public static @string String(T self) => self.String(); }
+    public readonly partial struct KeyedΔshapeDyn<T> : KeyedΔshape<T> { static global::System.Func<T, @string> ᴛString; public static @string String(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛString, typeof(T), "String")(self); }
+    public readonly partial struct KeyedΔshapeOf<T> : KeyedΔshape<T> where T : Keyed { public static @string String(T self) => self.String(); }
     public readonly partial struct MapperΔshapeDyn<TΔself, T> : MapperΔshape<TΔself, T> { static global::System.Func<TΔself, T, T> ᴛMap; public static T Map(TΔself self, T p0) => global::go.golib.GoShapeWitness.Bind(ref ᴛMap, typeof(TΔself), "Map")(self, p0); }
     public readonly partial struct MapperΔshapeOf<TΔself, T> : MapperΔshape<TΔself, T> where TΔself : Mapper<T> { public static T Map(TΔself self, T p0) => self.Map(p0); }
     public readonly partial struct ServerΔshapeDyn<T> : ServerΔshape<T> { static global::System.Func<T, nint, nint> ᴛServe; public static nint Serve(T self, nint p0) => global::go.golib.GoShapeWitness.Bind(ref ᴛServe, typeof(T), "Serve")(self, p0); }
@@ -118,6 +125,7 @@ public static partial class lib_package
 // <MethodHolders>
 [GoMethodHost(typeof(lib_package.HandlerFunc)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛHandlerFunc;
 [GoMethodHost(typeof(lib_package.MapFunc<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛMapFunc;
+[GoMethodHost(typeof(lib_package.Named<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛNamed;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -130,5 +138,9 @@ partial class libᴛHandlerFunc {
 }
 partial class libᴛMapFunc {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static T Map<T>(this MapFunc<T> f, T v) => lib_package.Map⁔<T>(f, v);
+}
+partial class libᴛNamed {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Label<T, TΔStringer>(this Named<T, TΔStringer> n) where TΔStringer : struct, fmtꓸStringerΔshape<T> => lib_package.Label⁔<T, TΔStringer>(n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Put<T, TΔStringer>(this ref Named<T, TΔStringer> n, T v) where TΔStringer : struct, fmtꓸStringerΔshape<T> => lib_package.Put⁔<T, TΔStringer>(ref n, v);
 }
 // </MethodForwarders>

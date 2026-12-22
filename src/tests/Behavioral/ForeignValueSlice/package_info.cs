@@ -42,10 +42,14 @@ using static go.main_package;
 [assembly: GoImplement<Text, go.ForeignValueSlice.mid_package.Pass_S>]
 [assembly: GoImplement<V, fmt_package.Stringer>]
 [assembly: GoImplement<V, go.ForeignValueSlice.lib_package.Inline_S>]
+[assembly: GoImplement<V, go.ForeignValueSlice.lib_package.Keyed>]
 [assembly: GoImplement<go.ForeignValueSlice.lib_package.HandlerFunc, go.ForeignValueSlice.lib_package.Server>]
+[assembly: GoImplement<go.ForeignValueSlice.mid_package.Level, fmt_package.Stringer>]
+[assembly: GoImplement<go.ForeignValueSlice.mid_package.Level, go.ForeignValueSlice.lib_package.Keyed>]
 [assembly: GoImplement<go.ForeignValueSlice.mid_package.Name, fmt_package.Stringer>]
 [assembly: GoImplement<time_package.Duration, fmt_package.Stringer>]
 [assembly: GoImplement<time_package.Duration, go.ForeignValueSlice.lib_package.Inline_S>]
+[assembly: GoImplement<time_package.Duration, go.ForeignValueSlice.lib_package.Keyed>]
 [assembly: GoImplement<time_package.Duration, go.ForeignValueSlice.mid_package.Pass_S>]
 [assembly: GoImplement<time_package.Month, fmt_package.Stringer>]
 // </InterfaceImplementations>
@@ -61,7 +65,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABAg2Li4uJSUooKUppSUgoKCgoKClIKCgoKCgoKCgoKCgoKSgpKCgoKCgpKSgoKCloKCgoKCgoKC", "76-76:1;76-76:2;77-77:3;77-77:4;85-85:1;86-86:2;88-88:3;89-89:4")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABAg2Li4uJSUooKUppSUgoKCgoKClIKCgoKCgoKCgoKCgoKCgpKCkoKCgoKCkpKCgoKWgoKCgoKCgoKogoKSgoKmloKCgoKCgoKCgqY=", "78-78:1;78-78:2;79-79:3;79-79:4;87-87:1;88-88:2;90-90:3;91-91:4;101-101:1")]
 // </GoSourcePositionMaps>
 
 namespace go;

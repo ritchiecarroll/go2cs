@@ -1,4 +1,4 @@
-// Package lib makes slices of its type parameters and has functions other packages take as values.
+// Package lib makes slices, maps and channels of its type parameters and has functions other packages take as values.
 package lib
 
 import "fmt"
@@ -116,3 +116,48 @@ func Local[S fmt.Stringer](xs ...S) int {
 	}
 	return len(kept)
 }
+
+type Keyed interface {
+	comparable
+	String() string
+}
+
+func Printed[K Keyed](k K) string {
+	m := map[K]bool{k: true}
+	return k.String() + fmt.Sprintf(" %v %T", m, m)
+}
+
+func Cleared[K Keyed](k K) (string, int) {
+	m := map[string]K{"k": k}
+	clear(m)
+	return k.String(), len(m)
+}
+
+func Sent[S fmt.Stringer](s S) string {
+	c := make(chan S, 1)
+	c <- s
+	return fmt.Sprintf("%T ", c) + (<-c).String()
+}
+
+func wrap[T any](x T) []T { return []T{x} }
+
+func index[T comparable](xs ...T) map[T]int {
+	m := map[T]int{}
+	for i, x := range xs {
+		m[x] = i
+	}
+	return m
+}
+
+// Wrapped and Indexed hand their type parameter to a function that makes the container.
+func Wrapped[S fmt.Stringer](s S) string { return s.String() + fmt.Sprintf(" %T", wrap(s)) }
+
+func Indexed[K Keyed](k K) string { return k.String() + fmt.Sprintf(" %T", index(k)) }
+
+func Wrap[T any](x T) []T { return wrap(x) }
+
+type Named[T fmt.Stringer] struct{ V T }
+
+func (n Named[T]) Label() string { return "named " + n.V.String() }
+
+func (n *Named[T]) Put(v T) { n.V = v }

@@ -1,5 +1,5 @@
-// A generic function of another package that makes a slice of its type parameter, or is taken as a value, instantiated
-// with value types and func types that cannot implement its constraint in C#.
+// A generic function of another package that makes a slice, a map or a channel of its type parameter, or is taken as a
+// value, instantiated with value types and func types that cannot implement its constraint in C#.
 package main
 
 import (
@@ -65,6 +65,8 @@ func main() {
 	do := lib.Do[time.Duration]
 	do(time.Second)
 	funcTypes()
+	containers()
+	values()
 	defer do(time.Minute)
 	fmt.Printf("%T %T\n", do, two)
 	a, b := lib.Show[time.Duration], lib.Show[time.Duration]
@@ -91,3 +93,29 @@ func funcTypes() {
 	f := lib.Local[Text]
 	fmt.Println(f(t, t))
 }
+
+// containers gives lib's generics that make a map or a channel, themselves or through another generic, a value type.
+func containers() {
+	fmt.Println(lib.Printed(time.Second), lib.Printed(V{1}), lib.Printed(mid.Level(2)))
+	fmt.Println(lib.Cleared(time.Second))
+	fmt.Println(lib.Sent(time.Second), lib.Sent(V{2}), lib.Sent(Text(func(n int) string { return fmt.Sprint("t", n) })))
+	fmt.Println(lib.Wrapped(time.Second), lib.Wrapped(V{3}), lib.Indexed(time.Second), lib.Indexed(mid.Level(4)))
+	fmt.Println(mid.Twice(time.Second), mid.Twice(mid.Level(5)))
+}
+
+var topShow = lib.Show[time.Duration]
+
+// values uses lib's generics as values that another package holds, as arguments and as method expressions.
+func values() {
+	fmt.Println(topShow(time.Second), mid.ShowDur(time.Minute), mid.ShowLevel(3))
+	fmt.Println(mid.Table["show"](time.Second), mid.Table["print"](time.Second))
+	fmt.Println(each([]mid.Level{1, 2}, lib.Show[mid.Level]), apply(mid.ShowDur, time.Hour))
+	fmt.Println(level(lib.Same[mid.Level], 6))
+	label := lib.Named[time.Duration].Label
+	put := (*lib.Named[time.Duration]).Put
+	n := lib.Named[time.Duration]{V: 1}
+	put(&n, time.Minute)
+	fmt.Println(label(n), n.Label(), lib.Named[mid.Level].Label(lib.Named[mid.Level]{V: 7}))
+}
+
+func level(f func(mid.Level) mid.Level, l mid.Level) mid.Level { return f(l) }

@@ -707,24 +707,107 @@ func shapeWitnessZeroObserved(decl *ast.FuncDecl, info *types.Info, tp *types.Ty
 	})) > 0
 }
 
-// shapeWitnessMakesSlice reports whether decl's body writes the type []T of its type parameter tp: `[]T{x}`,
-// `make([]T, n)`, `append([]T(nil), x)`. A caller in another package whose T cannot implement the constraint in C# passes
-// the constraint's interface instead (foreignGenericValueCall.go), and that slice would hold interfaces, which %T, a type
-// switch and a zero element all show; with a witness T stays the caller's own type.
-func shapeWitnessMakesSlice(decl *ast.FuncDecl, info *types.Info, tp *types.TypeParam) bool {
-	makes := false
+// shapeWitnessMakesContainer reports whether decl's body writes a slice, map or channel type of its type parameter tp
+// (`[]T{x}`, `make([]T, n)`, `map[T]bool{}`), declares a type that names tp, or shows a type that holds tp as an interface
+// (`fmt.Printf("%T", &x)`). A caller in another package whose T cannot implement the constraint in C# passes the
+// constraint's interface instead (foreignGenericValueCall.go), and %T, a type switch and a zero element would all show
+// that interface; with a witness T stays the caller's own type. A generic function the body hands T to is read the same
+// way (`wrap(x)`, where wrap returns `[]E{x}`), in pkg, the package that declares decl, or in a package that one imports:
+// a conversion of decl's package and one of its importer's must agree.
+func shapeWitnessMakesContainer(pkg *packages.Package, decl *ast.FuncDecl, tp *types.TypeParam, seen map[*types.TypeParam]bool) bool {
+	if seen[tp] {
+		return false
+	}
+
+	seen[tp] = true
+	makes, info := false, pkg.TypesInfo
+	var parents []ast.Node
+
+	names := func(expr ast.Expr) bool {
+		return types.Unalias(info.TypeOf(expr)) == types.Type(tp)
+	}
 
 	ast.Inspect(decl.Body, func(n ast.Node) bool {
-		array, ok := n.(*ast.ArrayType)
-
-		if ok && array.Len == nil {
-			makes = makes || types.Unalias(info.TypeOf(array.Elt)) == types.Type(tp)
+		if n == nil {
+			parents = parents[:len(parents)-1]
+			return false
 		}
 
-		return !makes
+		if makes {
+			return false
+		}
+
+		switch t := n.(type) {
+		case *ast.ArrayType:
+			makes = t.Len == nil && names(t.Elt)
+		case *ast.MapType:
+			makes = names(t.Key) || names(t.Value)
+		case *ast.ChanType:
+			makes = names(t.Value)
+		case *ast.TypeSpec:
+			makes = typeNamesTypeParam(info, t.Type, tp.Obj())
+		case *ast.Ident:
+			makes = shapeWitnessHandsToMaker(pkg, t, tp, seen)
+		}
+
+		if expr, ok := n.(ast.Expr); ok && !makes {
+			makes = !foreignValueContainerAgrees(info, expr, tp, parents)
+		}
+
+		parents = append(parents, n)
+		return true
 	})
 
 	return makes
+}
+
+// shapeWitnessHandsToMaker reports whether ident names a generic function at tp whose own body makes a container of it.
+func shapeWitnessHandsToMaker(pkg *packages.Package, ident *ast.Ident, tp *types.TypeParam, seen map[*types.TypeParam]bool) bool {
+	fn, ok := pkg.TypesInfo.Uses[ident].(*types.Func)
+	instance := pkg.TypesInfo.Instances[ident]
+
+	if !ok || instance.TypeArgs == nil {
+		return false
+	}
+
+	owner, source := declaredGenericFunc(pkg, fn.Origin())
+
+	if source == nil || source.Body == nil {
+		return false
+	}
+
+	for i := range instance.TypeArgs.Len() {
+		if types.Unalias(instance.TypeArgs.At(i)) == types.Type(tp) &&
+			shapeWitnessMakesContainer(owner, source, fn.Origin().Type().(*types.Signature).TypeParams().At(i), seen) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// declaredGenericFunc is the declaration of fn, a function pkg declares or imports, with the package that holds it; nil
+// where the load carries no syntax for it.
+func declaredGenericFunc(pkg *packages.Package, fn *types.Func) (*packages.Package, *ast.FuncDecl) {
+	owner := loadedPackageSource(pkg, fn.Pkg())
+
+	if owner == nil || owner.TypesInfo == nil {
+		return nil, nil
+	}
+
+	for _, file := range owner.Syntax {
+		if fn.Pos() < file.FileStart || fn.Pos() > file.FileEnd {
+			continue
+		}
+
+		for _, decl := range file.Decls {
+			if funcDecl, ok := decl.(*ast.FuncDecl); ok && owner.TypesInfo.Defs[funcDecl.Name] == types.Object(fn) {
+				return owner, funcDecl
+			}
+		}
+	}
+
+	return nil, nil
 }
 
 // shapeWitnessWithinLength reports whether the end of a reslice of slice is the slice's own length, less than one, or
@@ -860,8 +943,8 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 	plain := map[types.Object]bool{}
 	library := pkg.Name != "main"
 
-	// makesSlice is each function of a library whose body makes a []T (shapeWitnessMakesSlice).
-	makesSlice := map[types.Object]bool{}
+	// makesContainer is each function of a library whose body makes a slice, map or channel of T.
+	makesContainer := map[types.Object]bool{}
 	writes := newSliceWriteAnalysis(pkg)
 
 	// A value type argument no C# clause admits selects the generic it instantiates (shapeWitnessValuePair.go).
@@ -926,9 +1009,9 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 						tps[i] = tp
 					}
 
-					if library && decl.Body != nil && shapeWitnessMakesSlice(decl, pkg.TypesInfo, tp) {
+					if library && decl.Body != nil && shapeWitnessMakesContainer(pkg, decl, tp, map[*types.TypeParam]bool{}) {
 						tps[i] = tp
-						makesSlice[fn] = true
+						makesContainer[fn] = true
 					}
 
 					for j := range sig.Params().Len() {
@@ -1215,18 +1298,18 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 	// (ruling 1, section 5), so a GO2CS2013 refusal only ever stands where master already refuses by name.
 	kept := map[types.Object]bool{}
 
-	// An exported function that hands its T to one whose body makes a []T is such a function itself (`Outer[S](s S)`
+	// An exported function that hands its T to one whose body makes a container of it is such a function itself (`Outer[S](s S)`
 	// calling the unexported `pair[S](s S)`): no caller in another package can name the one it calls.
 	for changed := true; changed; {
 		changed = false
 
-		for object := range makesSlice {
+		for object := range makesContainer {
 			for _, forwarder := range forwarders[object] {
-				if _, isFunc := forwarder.(*types.Func); !isFunc || makesSlice[forwarder] || selected[forwarder] == nil {
+				if _, isFunc := forwarder.(*types.Func); !isFunc || makesContainer[forwarder] || selected[forwarder] == nil {
 					continue
 				}
 
-				makesSlice[forwarder] = true
+				makesContainer[forwarder] = true
 				changed = true
 
 				if forwarder.Exported() && shapeWitnessRefusedAcross(selected[forwarder].tps) {

@@ -71,7 +71,7 @@ func refusalAdvice(pkg *types.Package, constraint types.Type) string {
 }
 
 func (refusal *nonSelfProxyRefusal) Error() string {
-	return fmt.Sprintf("package %s instantiates a non-self-referential method-set constraint over a pointer element where the constraint proxy cannot carry Go's semantics (%d site(s)); see the %s diagnostics",
+	return fmt.Sprintf("package %s instantiates a non-self-referential method-set constraint over a pointer element that go2cs cannot convert with Go's semantics (%d site(s)); see the %s diagnostics",
 		refusal.pkgPath, len(refusal.sites), diagnosticNonSelfProxyRefused)
 }
 
@@ -133,17 +133,17 @@ func refuseNonSelfConstraintProxies(pkg *packages.Package) *nonSelfProxyRefusal 
 			}
 
 			if refusesPointerCorePlusMethods(typeParam, typeArg) {
-				refuse(position, "%s: a constraint that holds a pointer to a type parameter beside methods (`interface{ *T; M() }`) is neither erased as a pointer core nor carried by a constraint proxy, so its conversion P(&t) and method calls have no C# form. "+refusalAdviceOwnType, subject)
+				refuse(position, "%s: a constraint that holds a pointer to a type parameter beside methods (`interface{ *T; M() }`) has no C# form, and neither have its conversion P(&t) and its method calls. "+refusalAdviceOwnType, subject)
 				continue
 			}
 
 			if refusesPointerUnderComparableMethods(typeParam, typeArg) && v.constraintClauseKept(object, i) {
-				refuse(position, "%s: a constraint that holds comparable beside methods is carried by neither a GoImplement record nor a constraint proxy, so a pointer type argument cannot satisfy it. %s", subject, advice)
+				refuse(position, "%s: go2cs has no C# form for a constraint that holds comparable beside methods and takes a pointer type argument. %s", subject, advice)
 				continue
 			}
 
 			if refusesUnionPlusMethods(typeParam, typeArg) {
-				refuse(position, "%s: a constraint that mixes a type-term union with methods is neither erased nor carried by a constraint proxy, so a pointer type argument cannot satisfy it. "+refusalAdviceOwnType, subject)
+				refuse(position, "%s: go2cs has no C# form for a constraint that mixes a type-term union with methods and takes a pointer type argument. "+refusalAdviceOwnType, subject)
 				continue
 			}
 
@@ -156,7 +156,7 @@ func refuseNonSelfConstraintProxies(pkg *packages.Package) *nonSelfProxyRefusal 
 			fn, isFunc := object.(*types.Func)
 
 			if !isFunc {
-				refuse(position, "%s: a pointer type argument to a generic NAMED type under a non-self-referential method-set constraint would put a constraint proxy in the type's identity, and its fields share the element's storage. %s", subject, advice)
+				refuse(position, "%s: a pointer type argument to a generic NAMED type under a non-self-referential method-set constraint would put a C# wrapper in the type's identity, and its fields share the element's storage. %s", subject, advice)
 				continue
 			}
 
@@ -181,22 +181,22 @@ func refuseNonSelfConstraintProxies(pkg *packages.Package) *nonSelfProxyRefusal 
 			}
 
 			if where := aliasingTypeParamPosition(signature, typeParam); where != "" {
-				refuse(position, "%s: %s shares the element's storage in Go, and the constraint proxy is a separate object per pointer, so the call cannot convert it without a copy. %s", subject, where, advice)
+				refuse(position, "%s: %s shares the element's storage in Go, and go2cs passes each pointer in a C# wrapper object of its own, so the call cannot convert it without a copy. %s", subject, where, advice)
 			}
 
 			for j := range signature.TypeParams().Len() {
 				if sibling := signature.TypeParams().At(j); j != i && constraintMentionsTypeParam(sibling.Constraint(), typeParam) {
-					refuse(position, "%s: the sibling type parameter %s %s mentions %s, and its type argument would carry the pointer where the proxy stands. %s", subject, sibling.Obj().Name(), sibling.Constraint(), typeParam.Obj().Name(), advice)
+					refuse(position, "%s: the sibling type parameter %s %s mentions %s, and its type argument would hold the pointer where go2cs passes its C# wrapper. %s", subject, sibling.Obj().Name(), sibling.Constraint(), typeParam.Obj().Name(), advice)
 				}
 			}
 
 			if decl, info := v.genericFuncSource(fn.Origin()); decl != nil && decl.Body != nil && info != nil {
 				for _, misuse := range zeroValueMisuses(decl, info, typeParam) {
-					refuse(position, "%s: inside %s, %s, and Go's zero value of the type parameter is a typed nil pointer where the constraint proxy's is a null reference. "+refusalAdviceOwnType, subject, fn.Name(), misuse)
+					refuse(position, "%s: inside %s, %s, and Go's zero value of the type parameter is a typed nil pointer, where the C# wrapper go2cs passes would be a null reference. "+refusalAdviceOwnType, subject, fn.Name(), misuse)
 				}
 
 				for _, onward := range onwardGenericCalls(decl, info, typeParam) {
-					refuse(position, "%s: inside %s, %s, which the constraint proxy does not carry. %s", subject, fn.Name(), onward.phrase, onward.advice(typeParam, advice))
+					refuse(position, "%s: inside %s, %s, which the C# wrapper go2cs passes for the pointer does not support. %s", subject, fn.Name(), onward.phrase, onward.advice(typeParam, advice))
 				}
 			}
 		}

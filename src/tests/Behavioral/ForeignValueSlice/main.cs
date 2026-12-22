@@ -70,6 +70,8 @@ internal static void main() { GoFrame ᒐ = default; try {
     var @do = global::go.golib.GoFuncValue.Of<Action<time.Duration>>("ForeignValueSlice/lib.Do[time.Duration]", [GoWrapper("Do[...]", "ForeignValueSlice/lib")] (time.Duration ᴛ0) => lib.Do<fmt.Stringer>(new time_DurationᴠStringer(ᴛ0)));
     @do(time.Second);
     funcTypes();
+    containers();
+    values();
     var doʗ1 = @do;
     defer(doʗ1, time.Minute, ref ᒐ);
     fmt.Printf("%T %T\n"u8, (@do).OrTypedNilFunc(), (two).OrTypedNilFunc());
@@ -99,5 +101,30 @@ internal static void funcTypes() {
     Funcꓸꓸꓸ<Text, nint> f = lib.Local<Text, TextᴠlibꓸfmtꓸStringerΔshape>;
     fmt.Println(f(t, t));
 }
+
+internal static void containers() {
+    fmt.Println(lib.Printed<time.Duration, lib.KeyedΔshapeDyn<time.Duration>>(time.Second), lib.Printed<V, lib.KeyedΔshapeDyn<V>>(new V(1)), lib.Printed<mid.Level, lib.KeyedΔshapeDyn<mid.Level>>((mid.Level)2));
+    var (ᴛ1, ᴛ2) = lib.Cleared<time.Duration, lib.KeyedΔshapeDyn<time.Duration>>(time.Second);
+    fmt.Println(ᴛ1, ᴛ2);
+    fmt.Println(lib.Sent<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second), lib.Sent<V, lib.fmtꓸStringerΔshapeDyn<V>>(new V(2)), lib.Sent<Text, TextᴠlibꓸfmtꓸStringerΔshape>(new Text([GoFunc("containers.func1")] (nint n) => fmt.Sprint("t", n))));
+    fmt.Println(lib.Wrapped<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second), lib.Wrapped<V, lib.fmtꓸStringerΔshapeDyn<V>>(new V(3)), lib.Indexed<time.Duration, lib.KeyedΔshapeDyn<time.Duration>>(time.Second), lib.Indexed<mid.Level, lib.KeyedΔshapeDyn<mid.Level>>((mid.Level)4));
+    fmt.Println(mid.Twice<time.Duration, mid.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second), mid.Twice<mid.Level, mid.fmtꓸStringerΔshapeOf<mid.Level>>((mid.Level)5));
+}
+
+internal static Func<time.Duration, @string> topShow = global::go.golib.GoFuncValue.Of<Func<time.Duration, @string>>("ForeignValueSlice/lib.Show[time.Duration]", [GoWrapper("Show[...]", "ForeignValueSlice/lib")] (time.Duration ᴛ0) => lib.Show<fmt.Stringer>(new time_DurationᴠStringer(ᴛ0)));
+
+internal static partial void values() {
+    fmt.Println(topShow(time.Second), mid.ShowDur(time.Minute), mid.ShowLevel(3));
+    fmt.Println(mid.Table["show"](time.Second), mid.Table["print"](time.Second));
+    fmt.Println(each<mid.Level>(slice<mid.Level>([1, 2]), lib.Show<mid.Level>), apply(mid.ShowDur, time.Hour));
+    fmt.Println(level(lib.Same<mid.Level>, 6));
+    var label = ((Func<lib.Named<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>, @string>)(global::go.ForeignValueSlice.libᴛNamed.Label));
+    var put = ((Action<ж<lib.Named<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>>, time.Duration>)(global::go.ForeignValueSlice.libᴛNamed.Put));
+    ref var n = ref heap<lib.Named<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>>(new lib.Named<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(V: 1), out var Ꮡn);
+    put(Ꮡn, time.Minute);
+    fmt.Println(label(n), n.Label(), ((Func<lib.Named<mid.Level, lib.fmtꓸStringerΔshapeDyn<mid.Level>>, @string>)(global::go.ForeignValueSlice.libᴛNamed.Label))(new lib.Named<mid.Level, lib.fmtꓸStringerΔshapeDyn<mid.Level>>(V: 7)));
+}
+
+internal static partial mid.Level level(Func<mid.Level, mid.Level> f, mid.Level l) { return f(l); }
 
 } // end main_package

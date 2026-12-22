@@ -1279,6 +1279,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckForeignUnexportedPtrEmbed() => CheckTarget("ForeignUnexportedPtrEmbed");
 
     [TestMethod]
+    public void CheckForeignValueConstraintBody() => CheckTarget("ForeignValueConstraintBody");
+
+    [TestMethod]
     public void CheckForeignValueEmbedBoxReceiver() => CheckTarget("ForeignValueEmbedBoxReceiver");
 
     [TestMethod]

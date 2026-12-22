@@ -1397,11 +1397,31 @@ adapter, a `[]S` as a new slice of adapters, and a result of type `S` is asserte
 ```
 
 golib reads through a value adapter wherever a program asks for the value's own type, so the callee's body answers as in
-Go as long as it only passes its `S` values on. The converter reads that body, and leaves the call alone where the body
-names `S` itself or hands `S` to a generic that does: the interface would answer differently there. Such a call does not
-build. A body that observes a zero value of `S` (`var s S`, `any(x).(S)`, a named result) takes a witness from its own
-declaration, so its call builds, and so does an exported function whose body makes a `[]S` (`[]S{s}`, `make([]S, n)`), itself
-or through a function of its package that does
+Go as long as it only passes its `S` values on. The body may name `S` in a func literal's signature and as a type
+argument, and the constraint may hold `comparable` beside its methods.
+
+A body that can tell the interface from the value takes a witness from its own declaration instead, so `S` stays the
+caller's type. It observes a zero value of `S` (`var s S`, `any(x).(S)`, a named result); it makes a `[]S`, a map or a
+channel of `S`; it declares a type that names `S`; or it converts something that holds an `S` to an interface
+(`fmt.Printf("%T", &s)`). A body that does one of these through another generic function takes it too:
+
+<!-- source: src/tests/Behavioral/ForeignValueConstraintBody/lib/lib.go:49-50 -->
+```go
+func Count[K Keyed](xs ...K) int {
+	seen := map[K]bool{}
+```
+
+<!-- source: src/tests/Behavioral/ForeignValueConstraintBody/main.go:26 -->
+```go
+	fmt.Println(lib.Count(lib.ID(1), lib.ID(1), lib.ID(2)), lib.Count(time.Second, time.Second, time.Minute), lib.Count(own(1), 1))
+```
+
+<!-- source: src/tests/Behavioral/ForeignValueConstraintBody/main.cs.target:24 -->
+```csharp
+    fmt.Println(lib.Count<lib.ID, lib.KeyedΔshapeOf<lib.ID>>((lib.ID)1, (lib.ID)1, (lib.ID)2), lib.Count<time.Duration, lib.KeyedΔshapeDyn<time.Duration>>(time.Second, time.Second, time.Minute), lib.Count<own, lib.KeyedΔshapeDyn<own>>((own)1, (own)1));
+```
+
+A signature that puts `S` inside a func type does not build yet
 ([Known issues](../KnownIssues.md#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build)).
 
 Such a function used as a VALUE is a func value that makes the same call. The key gives every use of one instantiation one
@@ -1421,9 +1441,8 @@ A value of a named func type has no method set a dynamic witness can bind, so a 
 a pair that the CALLER's package declares (`TextᴠlibꓸfmtꓸStringerΔshape`, for the witnesses `lib` declares for
 `fmt.Stringer`). A generic TYPE of another package over a func type is refused (`GO2CS2013`), since two packages would name
 two C# types for it.
-Guarded by the `ValueTypeMethodConstraint`, `ForeignValueTypeConstraint` and `ForeignValueSlice` behavioral tests
-(output-compared vs Go) and
-`shapeWitnessValuePair_test.go`.
+Guarded by the `ValueTypeMethodConstraint`, `ForeignValueTypeConstraint`, `ForeignValueConstraintBody` and
+`ForeignValueSlice` behavioral tests (output-compared vs Go) and `shapeWitnessValuePair_test.go`.
 
 ### A generic type's pointer-core parameter that no witness carries is cast through `object`
 

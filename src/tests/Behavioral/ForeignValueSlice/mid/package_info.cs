@@ -41,6 +41,8 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<Level, Pass_S>]
+[assembly: GoImplement<Level, fmt_package.Stringer>]
 [assembly: GoImplement<Name, Pass_S>]
 [assembly: GoImplement<Name, fmt_package.Stringer>]
 [assembly: GoImplement<time_package.Duration, fmt_package.Stringer>]
@@ -57,7 +59,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("mid.go", "mid.cs", "AAsWlNSglA==", "13-13:1")]
+[assembly: GoPositionMap("mid.go", "mid.cs", "AAsYlNSglJSkpMiUwA==", "14-14:1")]
 // </GoSourcePositionMaps>
 
 namespace go.ForeignValueSlice;
@@ -75,7 +77,15 @@ public static partial class mid_package
 
     // <TypeAccessibility>
     public partial interface Pass_S {}
+    public partial struct Level {}
     // </TypeAccessibility>
+
+    // This package initializes from ᴛᴛinit (package_init.cs). A program's entry point runs
+    // it before main; with no Go main to do that (a library used from C#, a test host), this runs it.
+
+    // <PackageInitializers>
+    [GoInit] internal static void initᴛᴛpackage() => builtin.initLibrary(ᴛᴛinit);
+    // </PackageInitializers>
 
     // Go initializes an imported package before the importing package, for every import
     // form - not only the blank one. .NET would never load an assembly nothing has touched
@@ -85,6 +95,7 @@ public static partial class mid_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸForeignValueSliceꓸlib() => builtin.initPackage(typeof(go.ForeignValueSlice.lib_package));
+    [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸtime() => builtin.initPackage(typeof(time_package));
     // </ImportInitializers>
 
@@ -95,9 +106,12 @@ public static partial class mid_package
 
     // <ShapeWitnesses>
     public interface Pass_SΔshape<T> { static abstract @string String(T self); }
+    public interface fmtꓸStringerΔshape<T> { static abstract @string String(T self); }
     public readonly partial struct NameᴠlibꓸfmtꓸStringerΔshape : global::go.ForeignValueSlice.lib_package.fmtꓸStringerΔshape<Name> { public static @string String(Name self) => self.String(); }
     public readonly partial struct Pass_SΔshapeDyn<T> : Pass_SΔshape<T> { static global::System.Func<T, @string> ᴛString; public static @string String(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛString, typeof(T), "String")(self); }
     public readonly partial struct Pass_SΔshapeOf<T> : Pass_SΔshape<T> where T : Pass_S { public static @string String(T self) => self.String(); }
+    public readonly partial struct fmtꓸStringerΔshapeDyn<T> : fmtꓸStringerΔshape<T> { static global::System.Func<T, @string> ᴛString; public static @string String(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛString, typeof(T), "String")(self); }
+    public readonly partial struct fmtꓸStringerΔshapeOf<T> : fmtꓸStringerΔshape<T> where T : fmt_package.Stringer { public static @string String(T self) => self.String(); }
     // </ShapeWitnesses>
 }
 
@@ -108,6 +122,7 @@ public static partial class mid_package
 // in Go's declaration order.
 
 // <MethodHolders>
+[GoMethodHost(typeof(mid_package.Level)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class midᴛLevel;
 [GoMethodHost(typeof(mid_package.Name)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class midᴛName;
 // </MethodHolders>
 
@@ -116,6 +131,9 @@ public static partial class mid_package
 // forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
 // the body's frame as the Go method.
 // <MethodForwarders>
+partial class midᴛLevel {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this Level l) => mid_package.String⁔(l);
+}
 partial class midᴛName {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this Name n) => mid_package.String⁔(n);
 }

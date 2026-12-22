@@ -191,4 +191,83 @@ public static nint Local<S, SΔStringer>(params variadic<S> xsʗp)
     return len(kept);
 }
 
+partial interface Keyed {
+    @string String();
+}
+
+public static partial @string Printed<K, KΔKeyed>(K k)
+    where KΔKeyed : struct, KeyedΔshape<K>
+{
+    k = k.ΔCopy();
+
+    var m = new map<K, bool>{[k.ΔCopy()] = true};
+    return KΔKeyed.String(k) + fmt.Sprintf(" %v %T"u8, m, m);
+}
+
+public static partial (@string, nint) Cleared<K, KΔKeyed>(K k)
+    where KΔKeyed : struct, KeyedΔshape<K>
+{
+    k = k.ΔCopy();
+
+    var m = new map<@string, K>{["k"] = k.ΔCopy()};
+    clear(m);
+    return (KΔKeyed.String(k), len(m));
+}
+
+public static partial @string Sent<S, SΔStringer>(S s)
+    where SΔStringer : struct, fmtꓸStringerΔshape<S>
+{
+    s = s.ΔCopy();
+
+    var c = new channel<S>(1);
+    c.ᐸꟷ(s.ΔCopy());
+    return fmt.Sprintf("%T "u8, c) + SΔStringer.String((ᐸꟷ(c)));
+}
+
+internal static slice<T> wrap<T>(T x) { return [x.ΔCopy()]; }
+
+internal static map<T, nint> index<T>(params variadic<T> xsʗp) {
+    var xs = xsʗp.sslice();
+
+    var m = new map<T, nint>{};
+    foreach (var (i, vᴛ1) in range(xs)) {
+        var x = vᴛ1.ΔCopy();
+
+        m[x] = i;
+    }
+    return m;
+}
+
+public static partial @string Wrapped<S, SΔStringer>(S s)
+    where SΔStringer : struct, fmtꓸStringerΔshape<S>
+{
+    s = s.ΔCopy();
+
+    return SΔStringer.String(s) + fmt.Sprintf(" %T"u8, wrap(s));
+}
+
+public static partial @string Indexed<K, KΔKeyed>(K k)
+    where KΔKeyed : struct, KeyedΔshape<K>
+{
+    k = k.ΔCopy();
+
+    return KΔKeyed.String(k) + fmt.Sprintf(" %T"u8, index(k));
+}
+
+public static slice<T> Wrap<T>(T x) { return wrap(x); }
+
+partial struct Named<T, TΔStringer>
+    where TΔStringer : struct, fmtꓸStringerΔshape<T>
+{
+    public T V;
+}
+
+internal static partial @string Label⁔<T, TΔStringer>(/*this*/ Named<T, TΔStringer> n)
+    where TΔStringer : struct, fmtꓸStringerΔshape<T>
+{ return "named "u8 + TΔStringer.String(n.V); }
+
+internal static void Put⁔<T, TΔStringer>(/*this*/ ref Named<T, TΔStringer> n, T v)
+    where TΔStringer : struct, fmtꓸStringerΔshape<T>
+{ n.V = v.ΔCopy(); }
+
 } // end lib_package

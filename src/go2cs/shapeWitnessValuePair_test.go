@@ -111,7 +111,11 @@ func Named[S fmt.Stringer](s S) (r S) { _ = s.String(); return s }
 
 func Makes[S fmt.Stringer](s S) string { return append(make([]S, 0), s)[0].String() }
 
-func Hands[S fmt.Stringer](s S) string { return Makes(s) }
+func Filled[S fmt.Stringer](s S) string { return []S{s}[0].String() }
+
+func Hands[S fmt.Stringer](s S) string { return Filled(s) }
+
+func Spelled[S fmt.Stringer](s S) string { f := through[S]; return f(s) + through[S](s) }
 
 func literal[S fmt.Stringer](s S) string { return []S{s}[0].String() }
 
@@ -128,6 +132,82 @@ func Keys[S interface {
 	}
 	return r
 }
+
+func Strings[S fmt.Stringer](ss ...S) []string {
+	return each(ss, func(s S) string { return s.String() })
+}
+
+func each[A, B any](xs []A, f func(A) B) (r []B) {
+	for _, x := range xs {
+		r = append(r, f(x))
+	}
+	return r
+}
+
+type Keyed interface {
+	comparable
+	String() string
+}
+
+func Count[K Keyed](ks ...K) int {
+	seen, kept := map[K]bool{}, make([]K, 0, len(ks))
+	for _, k := range ks {
+		if !seen[k] && k.String() != "" {
+			seen[k], kept = true, append(kept, k)
+		}
+	}
+	return len(kept)
+}
+
+func Sized[S fmt.Stringer](s S) string { ss := make([]S, 2); ss[0] = s; return ss[1].String() }
+
+func Valued[S fmt.Stringer](s S) string { return map[string]S{}[s.String()].String() }
+
+func Asserted[S fmt.Stringer](s S) string { _, ok := any(s.String()).(S); return fmt.Sprint(ok) }
+
+func Boxed[S fmt.Stringer](s S) string { ss := append(make([]S, 0), s); return fmt.Sprintf("%T", ss) + s.String() }
+
+func wrap[T any](x T) []T { return []T{x} }
+
+func Wraps[S fmt.Stringer](s S) string { return wrap(s)[0].String() }
+
+func Shown[S fmt.Stringer](s S) string { p := &s; return fmt.Sprintf("%T", p) + s.String() }
+
+func Local[S fmt.Stringer](s S) string { type one struct{ v S }; o := one{s}; return o.v.String() }
+
+func Printed[K Keyed](k K) string { m := map[K]bool{k: true}; return k.String() + fmt.Sprint(m) }
+
+func Capped[S fmt.Stringer](s S) string { ss := make([]S, 0, 2); return ss[:cap(ss)][1].String() + s.String() }
+
+func Cleared[S fmt.Stringer](s S) string {
+	ss := append(make([]S, 0), s)
+	clear(ss)
+	return ss[0].String()
+}
+
+func Unset[S fmt.Stringer](s S) string { return func(S) (r S) { return }(s).String() }
+
+type Equaler[T any] interface{ Equal(T) bool }
+
+func IndexEq[T Equaler[T]](ts []T, t T) int {
+	for i := range ts {
+		if ts[i].Equal(t) {
+			return i
+		}
+	}
+	return -1
+}
+
+type ID int
+
+func (i ID) Equal(o ID) bool { return i == o }
+
+type StringerInt interface {
+	~int64
+	String() string
+}
+
+func Tag[T StringerInt](t T) string { return t.String() }
 `
 
 // TestForeignValueConstraintCallsNameTheInterface: a call that gives another package's constrained generic a value C#
@@ -153,6 +233,8 @@ func main() {
 	println(lib.Describe(own(1)))
 	println(lib.Join([]time.Month{1}))
 	println(lib.Pick(time.Second, time.Hour) > 1)
+	println(len(lib.Strings(time.Second)), lib.Count(time.Second), lib.Count(own(1)))
+	println(lib.Makes(time.Second), lib.Spelled(time.Second))
 }
 `,
 	})
@@ -164,6 +246,11 @@ func main() {
 		"lib.Describe((own)1)",
 		"lib.Join<fmt.Stringer>(builtin.widen<time.Month, fmt.Stringer>(slice<time.Month>([1]), elemᴛ0 => new time_MonthᴠStringer(elemᴛ0)))",
 		"lib.Pick<fmt.Stringer>(new time_DurationᴠStringer(time.Second), new time_DurationᴠStringer(time.Hour))._<time.Duration>()",
+		"lib.Strings<fmt.Stringer>(new time_DurationᴠStringer(time.Second))",
+		"lib.Count<time.Duration, lib.KeyedΔshapeDyn<time.Duration>>(time.Second)",
+		"lib.Count<own, lib.KeyedΔshapeDyn<own>>((own)1)",
+		"lib.Makes<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second)",
+		"lib.Spelled<fmt.Stringer>(new time_DurationᴠStringer(time.Second))",
 	} {
 		if !strings.Contains(emitted, want) {
 			t.Errorf("the emission lacks %s:\n%s", want, emitted)
@@ -173,11 +260,12 @@ func main() {
 
 // TestForeignValueConstraintOpenShapes pins docs/KnownIssues.md, "A few calls that give another package's generic a
 // value type do not build". The callee's signature puts its type parameter inside a func type, so the interface would not
-// answer as the value does: the call keeps the source's type argument, which C# rejects (CS0315). When it changes, retire
-// its line there. A callee that observes a zero value of its type parameter takes a shape witness, and so does one whose
-// signature puts it inside a map, or whose body makes a slice of it, itself or through a function that no other package
-// can name (shapeWitness.go): the call names that package's dynamic witness, which builds. A func type has no method set
-// for that one, so a call gives it a pair of its own package. The generic as a value makes the call the interface takes.
+// answer as the value does: the call keeps the source's type argument, which C# rejects (CS0315). A type term admits no
+// interface. When one of these changes, retire its line there. A callee that observes a zero value of its type parameter
+// or asserts to it takes a shape witness, and so does one whose signature puts it inside a map, whose constraint names it,
+// or whose body makes a slice, a map or a channel of it or shows a type that holds it, itself or through another generic
+// (shapeWitness.go): the call names that package's dynamic witness, which builds. A func type has no method set for that
+// one, so a call gives it a pair of its own package. The generic as a value makes the call the interface takes.
 func TestForeignValueConstraintOpenShapes(t *testing.T) {
 	dir := convertKnownIssueModule(t, "fvo", map[string]string{
 		"lib/lib.go": strings.ReplaceAll(foreignValueConstraintLib, "example.com/fvc", "example.com/fvo"),
@@ -199,10 +287,14 @@ func main() {
 	println(lib.Named(time.Second) > 1)
 	println(lib.Keys(map[time.Duration]int{}))
 	println(lib.Makes(time.Second))
-	println(lib.Hands(time.Second))
+	println(lib.Filled(time.Second), lib.Hands(time.Second))
 	println(lib.Hides(time.Second))
+	println(lib.Wraps(time.Second), lib.Shown(time.Second), lib.Local(time.Second))
 	println(lib.Hides(name(func() string { return "n" })))
 	println(lib.Gives(func() time.Duration { return 1 }))
+	println(lib.Sized(time.Second), lib.Valued(time.Second), lib.Asserted(time.Second), lib.Boxed(time.Second))
+	println(lib.Printed(time.Second), lib.Capped(time.Second), lib.Cleared(time.Second), lib.Unset(time.Second))
+	println(lib.IndexEq([]lib.ID{1, 2}, 2), lib.Tag(time.Duration(3)))
 	f := lib.Describe[time.Duration]
 	println(f(1))
 }
@@ -217,10 +309,23 @@ func main() {
 		"lib.Named<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second) > 1",
 		"lib.Keys<time.Duration, lib.Keys_SΔshapeDyn<time.Duration>>(new map<time.Duration, nint>",
 		"lib.Makes<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second)",
+		"lib.Filled<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second)",
 		"lib.Hands<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second)",
 		"lib.Hides<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second)",
+		"lib.Wraps<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second)",
+		"lib.Shown<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second)",
+		"lib.Local<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second)",
+		"lib.Sized<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second)",
+		"lib.Valued<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second)",
+		"lib.Asserted<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second)",
+		"lib.Boxed<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second)",
+		"lib.Cleared<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second)",
+		"lib.Capped<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second)",
+		"lib.Unset<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second)",
 		"lib.Hides<name, nameᴠlibꓸfmtꓸStringerΔshape>(",
 		"lib.Gives(",
+		"lib.Printed<time.Duration, lib.KeyedΔshapeDyn<time.Duration>>(time.Second)",
+		"lib.IndexEq<lib.ID, lib.EqualerΔshapeOf<lib.ID, lib.ID>>(slice<lib.ID>([1, 2]), (lib.ID)2)", "lib.Tag((time.Duration)3)",
 		"(time.Duration ᴛ0) => lib.Describe<fmt.Stringer>(new time_DurationᴠStringer(ᴛ0)));",
 	} {
 		if !strings.Contains(emitted, want) {

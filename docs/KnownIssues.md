@@ -2168,8 +2168,9 @@ argument (`lib.Describe(time.Second)` against `func Describe[S fmt.Stringer](s S
 build with CS0315 or CS0311. One is where the generic function is in another package and its signature puts the type
 parameter inside a func type: `func each[S fmt.Stringer](f func(S), s S)`.
 
-In any package, a constraint with a type term beside its method (`interface{ ~int64; String() string }`) does not take
-another package's value type (CS0535).
+In any package, a constraint with a type term beside its method does not take another package's value type. With
+`type StringerInt interface{ ~int64; String() string }` and `func Tag[T StringerInt](x T) string` in `lib`,
+`lib.Tag(time.Duration(3))` fails to build with CS0535 in generated code.
 
 **Workaround.** Name the constraint as the type argument, `lib.Describe[fmt.Stringer](time.Second)`, where the function
 only calls the methods. Otherwise, give the function a type of your own package: `type seconds time.Duration` with a
@@ -2181,8 +2182,13 @@ only calls the methods. Otherwise, give the function a type of your own package:
      src/go2cs/foreignGenericValueCall.go). Pin: TestForeignValueConstraintOpenShapes.
      The same day (P1, seat claude/p1-generic-constraint-forms): a body that observes a zero value, an assertion to S or a
      named result, and a signature with S in a map, a pointer or a channel, take a shape witness now, so they build.
-     The same day (P1, claude/p1-value-slice): a body that makes a []S, itself or through an unexported function, takes the
-     witness too, and the generic as a value renders a func value that makes the call. Row ForeignValueSlice. -->
+     The same day (P2, seat claude/p2-xpkg-value-types, COORD 20261222T160347Z): a type parameter named in a func literal,
+     as a map key, in a slice that starts empty or as a type argument, and comparable beside a method, build (row
+     ForeignValueConstraintBody). The Tag program is COORD's B4; `type wait time.Duration` with a `String` method was
+     built for it and compared with Go.
+     The same day (P1, claude/p1-value-slice): a body that makes a []S, a map or a channel of S, or converts what holds S to
+     an interface, itself or through another generic, takes the witness too, and the generic as a value renders a func value
+     that makes the call. Row ForeignValueSlice. -->
 
 ## A generic type that embeds another package's struct does not build in three forms {#a-generic-type-that-embeds-another-packages-struct-does-not-build-in-three-forms}
 
