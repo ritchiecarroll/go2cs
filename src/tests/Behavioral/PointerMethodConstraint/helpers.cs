@@ -38,7 +38,7 @@ public static partial void StartSet<T, PTΔSetGetter>(ж<T> v, @string s)
     /* where PT : SetGetter[T] (erased: PT renders as ж<T>) */
     where PTΔSetGetter : struct, SetGetterΔshape<ж<T>, T>
 {
-    goǃ(ᴛ1 => PTΔSetGetter.Set(v, ᴛ1), s);
+    goǃ((ᴛ0, ᴛ1) => PTΔSetGetter.Set(ᴛ0, ᴛ1), v, s);
 }
 
 internal static partial void setVia<T, PTΔSetGetter>(ж<T> p, @string s)

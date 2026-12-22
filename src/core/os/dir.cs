@@ -172,8 +172,7 @@ public static error CopyFS(@string dir, fs.FS fsys) {
             if (errΔ4 != nil) {
                 return errΔ4;
             }
-            var rʗ1 = r;
-            deferᶠ(rʗ1.Close, ref ᒐ);
+            deferᶠ(r.Close, ref ᒐ);
             (var info, errΔ4) = r.Stat();
             if (errΔ4 != nil) {
                 return errΔ4;

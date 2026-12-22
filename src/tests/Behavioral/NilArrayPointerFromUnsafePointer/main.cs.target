@@ -54,7 +54,7 @@ internal static void main() {
     show("language nil", language.OrTypedNil(4L), language == nil);
 
     fmt.Println("equal to the language's nil:", literal == language, variable == language, number == language);
-    fmt.Println("len:", 4, 3, 4);
+    fmt.Println("len:", /* len(literal) */ (nint)4, /* len(records) */ (nint)3, /* len(words) */ (nint)4);
 
     pinned(np);
 }

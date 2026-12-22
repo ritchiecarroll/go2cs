@@ -153,6 +153,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
 - **[Multi-Result Values and Comma-Ok Forms](multi-result-and-comma-ok.md)**
   - [A grouped var spec with one multi-result call deconstructs](multi-result-and-comma-ok.md#a-grouped-var-spec-with-one-multi-result-call-deconstructs)
 - **[Slices and Arrays](slices-and-arrays.md)**
+  - [The length of an array Go does not evaluate is written as a constant](slices-and-arrays.md#the-length-of-an-array-go-does-not-evaluate-is-written-as-a-constant)
   - [Array ASSIGNMENT copies the whole array (`.Clone()` on the RHS)](slices-and-arrays.md#array-assignment-copies-the-whole-array-clone-on-the-rhs)
   - [Array VALUE-COPY at every transfer site (range, composite, return, send, append) — DEEP for nested arrays](slices-and-arrays.md#array-value-copy-at-every-transfer-site-range-composite-return-send-append--deep-for-nested-arrays)
   - [A STRUCT carrying array fields copies through its generated `ΔClone()`](slices-and-arrays.md#a-struct-carrying-array-fields-copies-through-its-generated-δclone)
