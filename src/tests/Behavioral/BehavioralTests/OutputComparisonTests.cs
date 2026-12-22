@@ -1868,6 +1868,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckMainSelectForeverWorkerExits() => CheckTarget("MainSelectForeverWorkerExits");
 
     [TestMethod]
+    public void CheckMakeFuncGoroutine() => CheckTarget("MakeFuncGoroutine");
+
+    [TestMethod]
     public void CheckMakeLenNamedNumeric() => CheckTarget("MakeLenNamedNumeric");
 
     [TestMethod]
