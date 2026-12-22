@@ -50,7 +50,8 @@
     packed, signed or tagged, and the signing certificate is not needed. HEAD must be the release's
     local record commit (Phase 1b), not yet pushed: it is checked before the confirmation, and nothing is
     pushed otherwise. Every package in the folder must carry that version, or nothing is pushed. Refused
-    with -OfflineSigning.
+    with -OfflineSigning. Run once more after the feed has indexed a finished push, it proves the push: it
+    should read "pushed: 0" and "exists, not listed yet (409): 0".
 
 .PARAMETER Source
     The feed Phase 3 pushes to: nuget.org's v3 service index unless a rehearsal names another
@@ -503,7 +504,8 @@ catch {
     Write-Host "  $($_.Exception.Message)" -ForegroundColor Red
     Die "Phase 3 (push) STOPPED. The signed packages are still in $OutDir; once resolved, finish with .\release-nuget.ps1 -ResumePush -- do NOT re-pack, the version is already minted and signed."
 }
-Write-Host "  pushed           : $($result.Pushed); already published: $($result.AlreadyPublished); rate-limit waits: $($result.Waits)"
+$pushSummary = @(Get-GoNuGetPushSummary $result $Source '.\release-nuget.ps1 -ResumePush')
+Write-Host "  $($pushSummary[0])"
 
 # ---- Phase 4: record --------------------------------------------------------------------------
 # The published version, its frozen proof snapshot and the badge links pointing at it are ONE
@@ -534,4 +536,6 @@ Write-Host "    .\sign-release-binaries.ps1 -Tag nuget-$ver -Apply" -ForegroundC
 Write-Host "    gh workflow run attest-release.yml -f tag=nuget-$ver" -ForegroundColor DarkGray
 Write-Host ''
 Write-Host '  Publish the draft only after that workflow succeeds.'
+Write-Host ''
+foreach ($line in $pushSummary) { Write-Host "  $line" }
 exit 0

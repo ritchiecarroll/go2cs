@@ -87,6 +87,13 @@ collection-expression element spelled `with(…)` is the collection's constructi
 element, such as a call's argument, keeps its bare spelling. (Guarded by the converter test
 `TestCSharp15ReservedTypeNamesAreRenamedWhereTheyBite`.)
 
+A function literal carries its Go name as an attribute, `[GoFunc("main.func1")] (nint v) => v`. C# reads a `[` that
+could open an attributed lambda by parsing attributes from it, so some element lists ahead of such a literal turn the
+whole collection into a syntax error: a name or a call, with or without an indexed argument
+(`[times(ns[0]), [GoFunc("main.func1")] …]`). Those literals keep the `new Func<…>[]{…}.slice()` form
+(`attributedLiteralOpensCollection`), and the ones C# reads correctly keep the collection expression. (Guarded by the
+converter test `TestAttributedLiteralOpensCollectionReadsTheFirstBracket` and by `FuncLiteralAfterCallInSlice`.)
+
 An alias to an unnamed slice type is that type, so its literal converts too: with `type strs = []string`,
 `strs{"a", "b"}` → `slice<@string>(["a", "b"])`, and a generic alias `List[int]{4, 5}` → `slice<nint>([4, 5])`. So does an
 elided element of a named slice type, which takes no constructor and binds through the type's implicit conversion:

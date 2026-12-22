@@ -49,6 +49,47 @@ $restored = Get-NugetgoRestoredClosure -PackagesFolder $folder
 Check 'go.* packages and their versions, nothing else' ($restored.Count -eq 3 -and $restored['go.lib'] -contains '1.24.13.4' -and -not $restored.ContainsKey('microsoft.net.illink.tasks')) "read [$(($restored.Keys | Sort-Object) -join ', ')]"
 Remove-Item -Recurse -Force $folder
 
+Write-Host 'nuget.org is asked again before the pack gives up on it'
+# PowerShell 7 references the whole framework by default; Windows PowerShell has to be given the HTTP client.
+$references = @{}
+if ($PSVersionTable.PSVersion.Major -lt 6) { $references.ReferencedAssemblies = 'System.Net.Http' }
+Add-Type @references -TypeDefinition @'
+using System.Collections.Generic;
+using System.Net;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
+
+// Answers each request with the next scripted status; 200 carries a version list.
+public sealed class ScriptedVersions : HttpMessageHandler
+{
+    public readonly Queue<int> Statuses = new Queue<int>();
+    public int Requests;
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel)
+    {
+        Requests++;
+        int status = Statuses.Dequeue();
+        return Task.FromResult(new HttpResponseMessage((HttpStatusCode)status) { Content = new StringContent(status == 200 ? "{\"versions\":[\"1.24.13.3\",\"1.24.13.4\"]}" : "") });
+    }
+}
+'@
+$closureModule = Get-Module NugetgoClosure
+& $closureModule { $script:GoNuGetFeedRetryPauses = @(0, 0, 0, 0) }
+foreach ($c in @(
+        # name, statuses, versions answered, error fragment ('' = none)
+        @('a list that answers is asked for once', @(200), '1.24.13.3 1.24.13.4', ''),
+        @('a 304 and a 503 are asked again', @(304, 503, 200), '1.24.13.3 1.24.13.4', ''),
+        @('a 404 is an answer: no published version', @(404), '', ''),
+        @('five odd answers stop the pack, naming the id and the status', @(304, 304, 304, 304, 304), '', "published versions of go.lib: it answered 304"))) {
+    $handler = New-Object ScriptedVersions
+    foreach ($status in $c[1]) { $handler.Statuses.Enqueue($status) }
+    $client = New-Object System.Net.Http.HttpClient $handler
+    $versions = @(); $threw = ''
+    try { $versions = @(Get-NugetgoPublishedVersions -Id 'go.lib' -Client $client 3>$null) } catch { $threw = "$_" } finally { $client.Dispose() }
+    Check $c[0] (($versions -join ' ') -ceq $c[2] -and $(if ($c[3]) { $threw.Contains($c[3]) } else { $threw -ceq '' }) -and $handler.Requests -eq $c[1].Count) "answered '$($versions -join ' ')' $threw; $($handler.Requests) requests"
+}
+
 Write-Host 'the pack uses it'
 $pack = [System.IO.File]::ReadAllText((Join-Path $PSScriptRoot 'nugetgo-pack.ps1'))
 Check 'nugetgo-pack.ps1 restores, checks the closure, then packs without restoring' (
