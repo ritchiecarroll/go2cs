@@ -1219,7 +1219,15 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
     /// zero already.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static (T, bool) ΔCopy<T>(this (T value, bool ok) read) => read.ok ? (read.value.ΔCopy(), true) : read;
+    public static (T, bool) ΔCopy<T>(this (T value, bool ok) read)
+    {
+        // The one-value ΔCopy's tests, asked before ok so that a pair they decide returns with no branch on it.
+        if (!RuntimeHelpers.IsReferenceOrContainsReferences<T>() || !typeof(T).IsValueType || typeof(T) == typeof(@string) ||
+            !global::go.array<T>.ElementNeedsDeepCopy || !read.ok)
+            return read;
+
+        return (golib.GoValueAssign.Copy(read.value), true);
+    }
 
     /// <summary>
     /// The receiver Go saves when a method value is taken through a type parameter (<c>f := t.M</c>): the value's copy
