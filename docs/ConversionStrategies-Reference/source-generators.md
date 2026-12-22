@@ -612,8 +612,8 @@ run.
      (`internal bool RunFor(Type first, Type? second = null)`); Native AOT :52 (`Native AOT is unchanged`). Each
      consumer runs the registrations that can name its key on a miss, then looks again:
      src/core/golib/AdapterRegistry.cs:116 (`GoDeferredRegistrations.Adapters.RunFor(key.Item1, interfaceType)`),
-     src/core/golib/builtin.cs:1794 (`GoDeferredRegistrations.ZeroFactories.RunFor(typeof(T))`),
-     src/core/golib/GoTypeOps.cs:272 (`GoDeferredRegistrations.EscapeRegistry.RunFor(type)`),
+     src/core/golib/builtin.cs:1814 (`GoDeferredRegistrations.ZeroFactories.RunFor(typeof(T))`),
+     src/core/golib/GoTypeOps.cs:280 (`GoDeferredRegistrations.EscapeRegistry.RunFor(type)`),
      src/core/golib/GoReflect.VariadicRegistry.cs:51 (`GoDeferredRegistrations.EscapeRegistry.RunFor(familyType)`),
      src/core/golib/NativeArrayOpeners.cs:57 (`GoDeferredRegistrations.NativeArrayOpeners.RunFor(element)`), :67
      (`GoDeferredRegistrations.NativeArrayOpeners.RunFor(element)`),
