@@ -75,11 +75,14 @@ public class ChanAssertionTests
     public void InterfaceEqualityComparesTheDirectionAndTheTypedOperatorDoesNot()
     {
         channel<nint> c = new(0);
+        object both = c;
+        object recv = c.AsRecvOnly();
 
-        Assert.IsTrue(AreEqual(c, c));
-        Assert.IsTrue(AreEqual(c.AsRecvOnly(), c.AsRecvOnly()));
-        Assert.IsFalse(AreEqual(c, c.AsRecvOnly()));
-        Assert.IsFalse(AreEqual(c.AsSendOnly(), c.AsRecvOnly()));
+        // Boxed operands: two typed ones bind AreEqual<T>, the comparison of one static type.
+        Assert.IsTrue(AreEqual(both, (object)c));
+        Assert.IsTrue(AreEqual(recv, (object)c.AsRecvOnly()));
+        Assert.IsFalse(AreEqual(both, recv));
+        Assert.IsFalse(AreEqual((object)c.AsSendOnly(), recv));
         Assert.IsTrue(c == c.AsRecvOnly(), "Go's typed comparison is identity alone");
     }
 }
