@@ -275,6 +275,33 @@ func fieldStores(data []byte) {
 		return string(b)
 	})
 	try("field, reflect cast", func() any { b := []byte("abc"); (*reflect.SliceHeader)(unsafe.Pointer(&b)).Len--; return string(b) })
+	try("field, inline slice words", func() any {
+		s := []int{1, 2, 3}
+		t := []int{7, 8, 9}
+		(*sliceHeader)(unsafe.Pointer(&s)).Data = unsafe.Pointer(&t[0])
+		(*sliceHeader)(unsafe.Pointer(&s)).Len = 2
+		return fmt.Sprint(s, cap(s))
+	})
+	try("field, inline string words", func() any {
+		s, t := "hello", "world"
+		(*stringHeader)(unsafe.Pointer(&s)).Data = (*stringHeader)(unsafe.Pointer(&t)).Data
+		(*stringHeader)(unsafe.Pointer(&s)).Len = 2
+		return s
+	})
+	try("field, reflect.StringHeader", func() any {
+		s := "hello"
+		h := (*reflect.StringHeader)(unsafe.Pointer(&s))
+		h.Len = 3
+		(*reflect.StringHeader)(unsafe.Pointer(&s)).Len--
+		return s
+	})
+	try("field, bytes to string inline", func() any {
+		b := []byte("abc")
+		var s string
+		(*reflect.StringHeader)(unsafe.Pointer(&s)).Data = (*reflect.SliceHeader)(unsafe.Pointer(&b)).Data
+		(*reflect.StringHeader)(unsafe.Pointer(&s)).Len = len(b)
+		return s
+	})
 	try("field, reflect parameter", func() any {
 		b := []byte("abc")
 		setNumLen((*reflect.SliceHeader)(unsafe.Pointer(&b)), 2)

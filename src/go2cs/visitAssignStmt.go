@@ -114,10 +114,11 @@ func (v *Visitor) cloneValueCopy(lhs ast.Expr, rhs ast.Expr, rhsExpr string) str
 	}
 
 	// A swap inside a generic body (`s[i], s[j] = s[j], s[i]`) moves each value into one place and leaves no two
-	// sharing storage, so a type parameter's value is not copied there (tupleIsPermutation). A type parameter's ARRAY is
-	// copied in place instead (typeParamValueAssign), into storage another operand still reads, so it takes its copy,
-	// as a concrete array's swap does.
-	if v.assignIsPermutation && !typeNeedsValueClone(v.getExprType(rhs)) && !isTypeParamArray(v.getExprType(rhs)) {
+	// sharing storage, so a type parameter's value is not copied there (tupleIsPermutation). A type assigned IN PLACE
+	// (valueAssignMethod: an array, a type parameter's array, a struct holding or possibly holding either) is copied
+	// into storage another operand still reads, so its operand takes the copy. Asking that same function keeps the two
+	// decisions from drifting apart.
+	if v.assignIsPermutation && valueAssignMethod(v.getExprType(rhs)) == "" {
 		return rhsExpr
 	}
 

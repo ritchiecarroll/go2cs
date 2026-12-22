@@ -9,11 +9,11 @@ partial class main_package {
 
 internal static readonly ж<@string> Ꮡ__ccgo_ts1 = new StaticBox<@string>("hello\x00world\x00%s=%d\x00table\x00");
 internal static ref @string __ccgo_ts1 => ref ((StaticBox<@string>)Ꮡ__ccgo_ts1).ValueSlot;
-internal static uintptr __ccgo_ts = (Ꮡ__ccgo_ts1.Reinterpret<@string, reflect.StringHeader>()).Value.Data;
+internal static uintptr __ccgo_ts = (Ꮡ__ccgo_ts1.Reinterpret<@string, reflect.StringHeader>()).Data;
 
 internal static readonly ж<@string> Ꮡts1 = new StaticBox<@string>("unix-none\x00unix-dotfile\x00");
 internal static ref @string ts1 => ref ((StaticBox<@string>)Ꮡts1).ValueSlot;
-internal static uintptr ts = (Ꮡts1.Reinterpret<@string, reflect.StringHeader>()).Value.Data;
+internal static uintptr ts = (Ꮡts1.Reinterpret<@string, reflect.StringHeader>()).Data;
 
 internal static slice<slice<byte>> sink;
 

@@ -25,41 +25,41 @@ internal static uintptr alloc() {
 }
 
 internal static void enter(uintptr m, int32 id) {
-    if (!(@unsafe.Pointer.To<mutex>((@unsafe.Pointer)m)).Value.recursive) {
+    if (!(@unsafe.Pointer.To<mutex>((@unsafe.Pointer)m)).recursive) {
         (@unsafe.Pointer.To<mutex>((@unsafe.Pointer)m)).Lock();
         atomic.StoreInt32(@unsafe.Pointer.To<mutex>((@unsafe.Pointer)m).Ꮡid, id);
         return;
     }
     if (atomic.LoadInt32(@unsafe.Pointer.To<mutex>((@unsafe.Pointer)m).Ꮡid) == id) {
-        (@unsafe.Pointer.To<mutex>((@unsafe.Pointer)m)).Value.cnt++;
+        (@unsafe.Pointer.To<mutex>((@unsafe.Pointer)m)).cnt++;
         return;
     }
     (@unsafe.Pointer.To<mutex>((@unsafe.Pointer)m)).Lock();
     atomic.StoreInt32(@unsafe.Pointer.To<mutex>((@unsafe.Pointer)m).Ꮡid, id);
-    (@unsafe.Pointer.To<mutex>((@unsafe.Pointer)m)).Value.cnt = 1;
+    (@unsafe.Pointer.To<mutex>((@unsafe.Pointer)m)).cnt = 1;
 }
 
 internal static bool tryEnter(uintptr m, int32 id) {
-    if ((@unsafe.Pointer.To<mutex>((@unsafe.Pointer)m)).Value.recursive && atomic.LoadInt32(@unsafe.Pointer.To<mutex>((@unsafe.Pointer)m).Ꮡid) == id) {
-        (@unsafe.Pointer.To<mutex>((@unsafe.Pointer)m)).Value.cnt++;
+    if ((@unsafe.Pointer.To<mutex>((@unsafe.Pointer)m)).recursive && atomic.LoadInt32(@unsafe.Pointer.To<mutex>((@unsafe.Pointer)m).Ꮡid) == id) {
+        (@unsafe.Pointer.To<mutex>((@unsafe.Pointer)m)).cnt++;
         return true;
     }
     if (!(@unsafe.Pointer.To<mutex>((@unsafe.Pointer)m)).TryLock()) {
         return false;
     }
     atomic.StoreInt32(@unsafe.Pointer.To<mutex>((@unsafe.Pointer)m).Ꮡid, id);
-    (@unsafe.Pointer.To<mutex>((@unsafe.Pointer)m)).Value.cnt = 1;
+    (@unsafe.Pointer.To<mutex>((@unsafe.Pointer)m)).cnt = 1;
     return true;
 }
 
 internal static void leave(uintptr m) {
-    if (!(@unsafe.Pointer.To<mutex>((@unsafe.Pointer)m)).Value.recursive) {
+    if (!(@unsafe.Pointer.To<mutex>((@unsafe.Pointer)m)).recursive) {
         atomic.StoreInt32(@unsafe.Pointer.To<mutex>((@unsafe.Pointer)m).Ꮡid, 0);
         (@unsafe.Pointer.To<mutex>((@unsafe.Pointer)m)).Unlock();
         return;
     }
-    (@unsafe.Pointer.To<mutex>((@unsafe.Pointer)m)).Value.cnt--;
-    if ((@unsafe.Pointer.To<mutex>((@unsafe.Pointer)m)).Value.cnt == 0) {
+    (@unsafe.Pointer.To<mutex>((@unsafe.Pointer)m)).cnt--;
+    if ((@unsafe.Pointer.To<mutex>((@unsafe.Pointer)m)).cnt == 0) {
         atomic.StoreInt32(@unsafe.Pointer.To<mutex>((@unsafe.Pointer)m).Ꮡid, 0);
         (@unsafe.Pointer.To<mutex>((@unsafe.Pointer)m)).Unlock();
     }
@@ -88,7 +88,7 @@ internal static partial int64 count(uintptr m, nint n) {
 internal static void main() {
     var fast = alloc();
     var rec = alloc();
-    (@unsafe.Pointer.To<mutex>((@unsafe.Pointer)rec)).Value.recursive = true;
+    (@unsafe.Pointer.To<mutex>((@unsafe.Pointer)rec)).recursive = true;
     fmt.Println("sizeof mutex:", /* unsafe.Sizeof(mutex{}) */ (uintptr)20, "sizeof sync.Mutex:", /* unsafe.Sizeof(sync.Mutex{}) */ (uintptr)8);
 
     enter(fast, 1);
@@ -99,8 +99,8 @@ internal static void main() {
 
     enter(rec, 2);
     enter(rec, 2);
-    fmt.Println("recursive: cnt after two enters:", (@unsafe.Pointer.To<mutex>((@unsafe.Pointer)rec)).Value.cnt);
-    fmt.Println("recursive: tryEnter by the owner:", tryEnter(rec, 2), (@unsafe.Pointer.To<mutex>((@unsafe.Pointer)rec)).Value.cnt);
+    fmt.Println("recursive: cnt after two enters:", (@unsafe.Pointer.To<mutex>((@unsafe.Pointer)rec)).cnt);
+    fmt.Println("recursive: tryEnter by the owner:", tryEnter(rec, 2), (@unsafe.Pointer.To<mutex>((@unsafe.Pointer)rec)).cnt);
     fmt.Println("recursive: tryEnter by another id:", tryEnter(rec, 3));
     leave(rec);
     leave(rec);

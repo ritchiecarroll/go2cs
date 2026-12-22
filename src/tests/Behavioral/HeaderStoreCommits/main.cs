@@ -82,7 +82,7 @@ internal static ж<sliceHeader> header(ж<slice<byte>> b) { return b.Reinterpret
 internal static @unsafe.Pointer dataWord(any vʗp) {
     ref var v = ref heap(vʗp, out var Ꮡv);
 
-    return (Ꮡv.Reinterpret<any, eface>()).Value.data;
+    return (Ꮡv.Reinterpret<any, eface>()).data;
 }
 
 internal static @unsafe.Pointer add(@unsafe.Pointer p, uintptr offset) { return @unsafe.Add(p, offset); }
@@ -513,19 +513,49 @@ internal static void fieldStores(slice<byte> dataʗp) {
         Ꮡb.Reinterpret<slice<byte>, reflect.SliceHeader>().Len--;
         return (@string)b;
     });
-    @try("field, reflect parameter", [GoFunc("fieldStores.func11")] () => {
+    @try("field, inline slice words", [GoFunc("fieldStores.func11")] () => {
+        ref var s = ref heap<slice<nint>>(slice<nint>([1, 2, 3]), out var Ꮡs);
+        var t = slice<nint>([7, 8, 9]);
+        Ꮡs.Reinterpret<slice<nint>, sliceHeader>().Data = @unsafe.Pointer.FromPinnedBox(Ꮡ(t, 0));
+        Ꮡs.Reinterpret<slice<nint>, sliceHeader>().Len = 2;
+        return fmt.Sprint(s, cap(s));
+    });
+    @try("field, inline string words", [GoFunc("fieldStores.func12")] () => {
+        ref var s = ref heap<@string>(out var Ꮡs);
+        s = "hello";
+        ref var t = ref heap<@string>(out var Ꮡt);
+        t = "world";
+        Ꮡs.Reinterpret<@string, stringHeader>().Data = (Ꮡt.Reinterpret<@string, stringHeader>()).Value.Data;
+        Ꮡs.Reinterpret<@string, stringHeader>().Len = 2;
+        return s;
+    });
+    @try("field, reflect.StringHeader", [GoFunc("fieldStores.func13")] () => {
+        ref var s = ref heap<@string>("hello", out var Ꮡs);
+        var h = Ꮡs.Reinterpret<@string, reflect.StringHeader>();
+        h.Len = 3;
+        Ꮡs.Reinterpret<@string, reflect.StringHeader>().Len--;
+        return s;
+    });
+    @try("field, bytes to string inline", [GoFunc("fieldStores.func14")] () => {
+        ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8), out var Ꮡb);
+        ref var s = ref heap(new @string(), out var Ꮡs);
+        Ꮡs.Reinterpret<@string, reflect.StringHeader>().Data = (Ꮡb.Reinterpret<slice<byte>, reflect.SliceHeader>()).Data;
+        Ꮡs.Reinterpret<@string, reflect.StringHeader>().Len = len(b);
+        return s;
+    });
+    @try("field, reflect parameter", [GoFunc("fieldStores.func15")] () => {
         ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8), out var Ꮡb);
         setNumLen(Ꮡb.Reinterpret<slice<byte>, reflect.SliceHeader>(), 2);
         return (@string)b;
     });
-    @try("field, own number header", [GoFunc("fieldStores.func12")] () => {
+    @try("field, own number header", [GoFunc("fieldStores.func16")] () => {
         ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8), out var Ꮡb);
         var h = Ꮡb.Reinterpret<slice<byte>, numHeader>();
         h.Len = 2;
         h.Cap = 2;
         return fmt.Sprint((@string)b, cap(b));
     });
-    @try("field, bytes to string", [GoFunc("fieldStores.func13")] () => {
+    @try("field, bytes to string", [GoFunc("fieldStores.func17")] () => {
         ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8), out var Ꮡb);
         ref var s = ref heap(new @string(), out var Ꮡs);
         var bh = Ꮡb.Reinterpret<slice<byte>, reflect.SliceHeader>();
@@ -534,22 +564,22 @@ internal static void fieldStores(slice<byte> dataʗp) {
         sh.Len = bh.Len;
         return s;
     });
-    @try("field, string to bytes", [GoFunc("fieldStores.func14")] () => {
+    @try("field, string to bytes", [GoFunc("fieldStores.func18")] () => {
         ref var s = ref heap<@string>(fmt.Sprint("abc", len(Ꮡdata.ValueSlot)), out var Ꮡs);
         return (@string)stringBytes(Ꮡs);
     });
-    @try("field, literal to bytes", [GoFunc("fieldStores.func15")] () => {
+    @try("field, literal to bytes", [GoFunc("fieldStores.func19")] () => {
         ref var s = ref heap<@string>("abc", out var Ꮡs);
         return (@string)stringBytes(Ꮡs);
     });
-    @try("field, package string to bytes", [GoFunc("fieldStores.func16")] () => (@string)stringBytes(Ꮡgreeting));
-    @try("field, pointer to pointer", [GoFunc("fieldStores.func17")] () => {
+    @try("field, package string to bytes", [GoFunc("fieldStores.func20")] () => (@string)stringBytes(Ꮡgreeting));
+    @try("field, pointer to pointer", [GoFunc("fieldStores.func21")] () => {
         ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8), out var Ꮡb);
         ref var h = ref heap<ж<sliceHeader>>(header(Ꮡb), out var Ꮡh);
         setThrough(ref (Ꮡh).DerefOrNull(), 2);
         return (@string)b;
     });
-    @try("field, local pointer to pointer", [GoFunc("fieldStores.func18")] () => {
+    @try("field, local pointer to pointer", [GoFunc("fieldStores.func22")] () => {
         ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8), out var Ꮡb);
         ref var h = ref heap<ж<sliceHeader>>(header(Ꮡb), out var Ꮡh);
         var p = Ꮡh;
@@ -557,64 +587,64 @@ internal static void fieldStores(slice<byte> dataʗp) {
         p.ValueSlot.Len--;
         return (@string)b;
     });
-    @try("field, defined pointer", [GoFunc("fieldStores.func19")] () => {
+    @try("field, defined pointer", [GoFunc("fieldStores.func23")] () => {
         ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8), out var Ꮡb);
         var h = new headerPointer(header(Ꮡb));
         ((ж<sliceHeader>)h).Len--;
         ((ж<sliceHeader>)h).Cap = 2;
         return fmt.Sprint((@string)b, cap(b));
     });
-    @try("field, defined cast", [GoFunc("fieldStores.func20")] () => {
+    @try("field, defined cast", [GoFunc("fieldStores.func24")] () => {
         ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8), out var Ꮡb);
         ((ж<sliceHeader>)((headerPointer)@unsafe.Pointer.To<sliceHeader>(@unsafe.Pointer.FromPinnedBox(Ꮡb)))).Len = 2;
         return (@string)b;
     });
-    @try("field, defined parameter", [GoFunc("fieldStores.func21")] () => {
+    @try("field, defined parameter", [GoFunc("fieldStores.func25")] () => {
         ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8), out var Ꮡb);
         setDefined(header(Ꮡb), 2);
         return (@string)b;
     });
-    @try("field, defined no view", [GoFunc("fieldStores.func22")] () => {
+    @try("field, defined no view", [GoFunc("fieldStores.func26")] () => {
         var h = new numPointer(Ꮡ(new numHeader()));
         ((ж<numHeader>)h).Len = 2;
         ((ж<numHeader>)h).Len++;
         return h.Value;
     });
-    @try("field, embedded pointer", [GoFunc("fieldStores.func23")] () => {
+    @try("field, embedded pointer", [GoFunc("fieldStores.func27")] () => {
         ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8), out var Ꮡb);
         var e = new embedded(header(Ꮡb));
         e.sliceHeader.Len = 2;
         return (@string)b;
     });
-    @try("field, pointer to embedded", [GoFunc("fieldStores.func24")] () => {
+    @try("field, pointer to embedded", [GoFunc("fieldStores.func28")] () => {
         ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8), out var Ꮡb);
         var e = Ꮡ(new embedded(header(Ꮡb)));
         e.Value.sliceHeader.Len--;
         return (@string)b;
     });
-    @try("field, embedded twice", [GoFunc("fieldStores.func25")] () => {
+    @try("field, embedded twice", [GoFunc("fieldStores.func29")] () => {
         ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8), out var Ꮡb);
         var e = new nested(new embedded(header(Ꮡb)));
         (e.embedded.sliceHeader.Len, e.embedded.sliceHeader.Cap) = (1, 2);
         return (@string)b;
     });
-    @try("field, embedded parameter", [GoFunc("fieldStores.func26")] () => {
+    @try("field, embedded parameter", [GoFunc("fieldStores.func30")] () => {
         ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8), out var Ꮡb);
         setEmbedded(new embedded(header(Ꮡb)), 2);
         return (@string)b;
     });
-    @try("field, embedded receiver", [GoFunc("fieldStores.func27")] () => {
+    @try("field, embedded receiver", [GoFunc("fieldStores.func31")] () => {
         ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8), out var Ꮡb);
         var e = new embedded(header(Ꮡb));
         e.trimEmbedded(2);
         return (@string)b;
     });
-    @try("field, unnamed struct", [GoFunc("fieldStores.func28")] () => {
+    @try("field, unnamed struct", [GoFunc("fieldStores.func32")] () => {
         ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8), out var Ꮡb);
         Ꮡb.Reinterpret<slice<byte>, fieldStores_type>().n = 2;
         return (@string)b;
     });
-    @try("field, data stored last", [GoFunc("fieldStores.func29")] () => {
+    @try("field, data stored last", [GoFunc("fieldStores.func33")] () => {
         ref var b = ref heap<slice<byte>>(out var Ꮡb);
         var (sh, bh) = (Ꮡgreeting.Reinterpret<@string, reflect.StringHeader>(), Ꮡb.Reinterpret<slice<byte>, reflect.SliceHeader>());
         bh.Len = sh.Len;
@@ -624,7 +654,7 @@ internal static void fieldStores(slice<byte> dataʗp) {
         bh.Cap = len(greeting);
         return (@string)b;
     });
-    @try("field, no view", [GoFunc("fieldStores.func30")] () => {
+    @try("field, no view", [GoFunc("fieldStores.func34")] () => {
         var h = Ꮡ(new numHeader());
         var p = h.ᏑLen;
         p.Value = 4;

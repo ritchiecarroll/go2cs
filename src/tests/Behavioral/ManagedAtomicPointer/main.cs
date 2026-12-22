@@ -65,12 +65,12 @@ internal static void fromNil() { GoFrame ᒐ = default; try {
         fmt.Println(atomic.LoadPointer(p) == nil);
         atomic.StorePointer(p, @unsafe.Pointer.FromPinnedBox(Ꮡ(new proc(addr: 1))));
         var evalᴛ1 = atomic.LoadPointer(p);
-        fmt.Println((@unsafe.Pointer.To<proc>(@unsafe.Pointer.LoadWord(p))).Value.addr, (@unsafe.Pointer.To<proc>(evalᴛ1)).Value.addr);
+        fmt.Println((@unsafe.Pointer.To<proc>(@unsafe.Pointer.LoadWord(p))).addr, (@unsafe.Pointer.To<proc>(evalᴛ1)).addr);
         atomic.StorePointer(p, nil);
         @unsafe.Pointer old = atomic.SwapPointer(p, @unsafe.Pointer.FromPinnedBox(Ꮡ(new proc(addr: 2))));
-        fmt.Println(old == nil, (@unsafe.Pointer.To<proc>(@unsafe.Pointer.LoadWord(p))).Value.addr);
+        fmt.Println(old == nil, (@unsafe.Pointer.To<proc>(@unsafe.Pointer.LoadWord(p))).addr);
         old = atomic.SwapPointer(p, nil);
-        fmt.Println((@unsafe.Pointer.To<proc>(old)).Value.addr, @unsafe.Pointer.LoadWord(p) == nil);
+        fmt.Println((@unsafe.Pointer.To<proc>(old)).addr, @unsafe.Pointer.LoadWord(p) == nil);
     }
 
     ref var q = ref heap<ж<proc>>(out var Ꮡq);
