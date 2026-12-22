@@ -520,10 +520,38 @@ function Get-GoApiCompatBaselineVersion([string[]]$Published, [Parameter(Mandato
     if ($best.Count) { $best[0].Text } else { $null }
 }
 
+# The seconds between one request to the feed and the next while it does not answer (Get-GoApiCompatResponse).
+$script:GoApiCompatRetryPauses = @(2, 5, 15, 30)
+
+# The feed's answer for $Url: 200, or 404 for something never published. Any other status, and a request that does not
+# complete, is asked again after a pause, because one bad answer throws away the pack the guard ends: nuget.org
+# answered 304 to a plain request for a version list, at the end of a 198-minute pack. A repeat asks for an uncached
+# answer. When the last try fails too, its response is returned or its error thrown, and the caller names it.
+function Get-GoApiCompatResponse([System.Net.Http.HttpClient]$Client, [string]$Url) {
+    for ($try = 0; ; $try++) {
+        $request = New-Object System.Net.Http.HttpRequestMessage ([System.Net.Http.HttpMethod]::Get), $Url
+        if ($try) { $request.Headers.CacheControl = New-Object System.Net.Http.Headers.CacheControlHeaderValue -Property @{ NoCache = $true } }
+        $last = $try -ge $script:GoApiCompatRetryPauses.Count
+        try {
+            $response = $Client.SendAsync($request).GetAwaiter().GetResult()
+            if ($last -or [int]$response.StatusCode -in 200, 404) { return $response }
+            $why = "answered $([int]$response.StatusCode)"
+            $response.Dispose()
+        }
+        catch {
+            if ($last) { throw }
+            $why = "did not answer ($($_.Exception.GetBaseException().Message))"
+        }
+        $pause = $script:GoApiCompatRetryPauses[$try]
+        Write-Warning "$Url $why; asking again in $pause s"
+        Start-Sleep -Seconds $pause
+    }
+}
+
 # The versions the flat container lists for an id; an empty list when the id was never published (404).
 function Get-GoApiCompatPublishedVersions([System.Net.Http.HttpClient]$Client, [string]$FlatContainer, [string]$Id) {
     $url = "$FlatContainer$($Id.ToLowerInvariant())/index.json"
-    $response = $Client.GetAsync($url).GetAwaiter().GetResult()
+    $response = Get-GoApiCompatResponse $Client $url
     try {
         $status = [int]$response.StatusCode
         if ($status -eq 404) { return @() }
@@ -539,7 +567,7 @@ function Save-GoApiCompatBaseline([System.Net.Http.HttpClient]$Client, [string]$
     $path = Join-Path $Dir "$id.$v.nupkg"
     if (Test-Path -LiteralPath $path) { return $path }
     $url = "$FlatContainer$id/$v/$id.$v.nupkg"
-    $response = $Client.GetAsync($url).GetAwaiter().GetResult()
+    $response = Get-GoApiCompatResponse $Client $url
     try {
         if ([int]$response.StatusCode -ne 200) { throw "Cannot download the baseline $Id ${Version}: $url answered $([int]$response.StatusCode)" }
         New-Item -ItemType Directory -Force $Dir | Out-Null
