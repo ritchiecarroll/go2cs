@@ -331,6 +331,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckBitwiseUntypedConst() => CheckTarget("BitwiseUntypedConst");
 
     [TestMethod]
+    public void CheckBlankFieldValue() => CheckTarget("BlankFieldValue");
+
+    [TestMethod]
     public void CheckBlankGenericFuncDiscard() => CheckTarget("BlankGenericFuncDiscard");
 
     [TestMethod]

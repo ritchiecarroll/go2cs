@@ -334,6 +334,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckBitwiseUntypedConst() => CheckTarget("BitwiseUntypedConst");
 
     [TestMethod]
+    public void CheckBlankFieldValue() => CheckTarget("BlankFieldValue");
+
+    [TestMethod]
     public void CheckBlankGenericFuncDiscard() => CheckTarget("BlankGenericFuncDiscard");
 
     [TestMethod]

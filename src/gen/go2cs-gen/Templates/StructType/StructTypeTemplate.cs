@@ -3325,6 +3325,10 @@ internal class StructTypeTemplate : TemplateBase
 
         foreach ((string typeName, string memberName, bool isReferenceType, bool isPromotedStruct, _) in structMembers)
         {
+            // Go evaluates the value a literal gives a blank field and drops it: the field keeps its zero.
+            if (BlankMembers.Contains(memberName))
+                continue;
+
             result.Append($"{TypeElemIndent}    ");
 
             // A POINTER embed (its member type is the reference type ж<T>) whose argument is
@@ -3402,6 +3406,25 @@ internal class StructTypeTemplate : TemplateBase
         }
 
         result.Append($"{TypeElemIndent}}}");
+    }
+
+    // The struct's blank fields, which the converter names by occurrence: `_`, then `__`, then `___` (visitStructType.go).
+    // A Go field that is itself spelled `__` follows no `_`, so it is not one.
+    private HashSet<string> BlankMembers => m_blankMembers ??= GetBlankMembers();
+
+    private HashSet<string>? m_blankMembers;
+
+    private HashSet<string> GetBlankMembers()
+    {
+        HashSet<string> blanks = new(StringComparer.Ordinal);
+
+        foreach (string memberName in StructMembers.Select(member => member.memberName))
+        {
+            if (memberName == new string('_', blanks.Count + 1))
+                blanks.Add(memberName);
+        }
+
+        return blanks;
     }
 
     // A plain (non-embed) VALUE-struct member whose own zero value is broken — its type needs
