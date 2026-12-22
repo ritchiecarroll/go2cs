@@ -117,6 +117,46 @@ func roundTo[T uint32 | uint64](p unsafe.Pointer, n T) unsafe.Pointer {
 	return unsafe.Pointer((uintptr(p) + uintptr(n) - 1) &^ uintptr(n-1))
 }
 
+type record struct {
+	tag byte
+	arr [4]int
+	n   int
+}
+
+type three struct{ a, b, c int }
+
+type header struct{ first, second uint32 }
+
+// moves: pointers that leave their array and come back, and moves inside a struct, all as in Go. A read outside the array is
+// refused by go2cs, which keeps the array apart from its struct (Known issues).
+func moves() {
+	s := []int32{1, 2, 3, 4}
+	end := unsafe.Add(unsafe.Pointer(&s[0]), 16)
+	n := 0
+	for p := unsafe.Pointer(&s[0]); p != end; p = unsafe.Add(p, 4) {
+		n += int(*(*int32)(p))
+	}
+	far := unsafe.Add(unsafe.Pointer(&s[3]), 400)
+	back := (*int32)(unsafe.Add(far, -400))
+	fmt.Println("a walk", n, *back, back == &s[3], uintptr(far)-uintptr(end), *(*int64)(unsafe.Add(unsafe.Pointer(&s[0]), 8)))
+	c := s[:2]
+	fmt.Println("within the capacity", *(*int32)(unsafe.Add(unsafe.Pointer(&c[0]), 12)))
+	q := three{1, 2, 3}
+	*(*int)(unsafe.Add(unsafe.Pointer(&q.a), 16)) = 30
+	fmt.Println("a struct of numbers", q, *(*int)(unsafe.Add(unsafe.Pointer(&q.c), -8)))
+	t := &record{n: 9}
+	*(*int)(unsafe.Add(unsafe.Pointer(t), unsafe.Offsetof(t.n))) = 10
+	m := (*int)(unsafe.Add(unsafe.Pointer(&t.n), 0))
+	churn(50)
+	*m++
+	fmt.Println("from the struct", t.n, m == &t.n, map[*int]int{&t.n: 1}[m])
+	b := []byte{0, 0, 0, 0, 1, 0, 0, 0}
+	h := (*header)(unsafe.Add(unsafe.Pointer(&b[0]), 4))
+	fmt.Println("a short buffer", h.first)
+	str := "abcdef"
+	fmt.Println("a string", *(*byte)(unsafe.Add(unsafe.Pointer(unsafe.StringData(str[1:3])), 3)))
+}
+
 func main() {
 	a := [4]int{1, 2, 3, 4}
 	p := (*int)(unsafe.Pointer((uintptr(unsafe.Pointer(&a[0])) + 9) &^ 7))
@@ -223,4 +263,5 @@ func main() {
 	*wp = 9
 	fmt.Println("beside a string", ws.pair, ws.name)
 	places()
+	moves()
 }

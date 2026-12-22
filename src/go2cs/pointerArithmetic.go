@@ -50,7 +50,8 @@ const pointerArithmeticSentinel = "ᐧpointerArithmeticBaseᐧ"
 // conversion to unsafe.Pointer whose operand is a chain of `+`, `-`, `&^` and `&` whose LEFTMOST operand is a
 // conversion to uintptr of an unsafe.Pointer value. The leftmost position is go vet's rule (unsafeptr's isSafeArith):
 // in `off + uintptr(p)` the pointer is not the base of the sum, and the form stays a number. vet admits `+`, `-` and
-// `&^`; `&` is here for `& ^mask`, which is `&^ mask` spelled out. rounded reports that a mask is in the chain.
+// `&^`; `&` is here for `& ^mask`, which is `&^ mask` spelled out, and any other `&` of a pointer,
+// `uintptr(p) & 0xfff`, takes the same way: as in Go it answers a small number, and reading there panics. rounded reports that a mask is in the chain.
 func (v *Visitor) pointerArithmeticLeaf(callExpr *ast.CallExpr) (leaf *ast.CallExpr, rounded bool) {
 	if len(callExpr.Args) != 1 || !v.callExprIsTypeConversion(callExpr) {
 		return nil, false

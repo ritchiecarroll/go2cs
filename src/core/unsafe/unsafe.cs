@@ -713,6 +713,10 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (p is null || p.IsNull)
             return ж<T>.FromNumber(default, carried: null);
 
+        // A moved pointer names no managed box, which is all that the arms before the number ask.
+        if (p.m_retainedSource is NativeBox<byte> { NativeAddress: var at and not 0 } && at == (nuint)p.Value.Value)
+            return PointerVariableView<T>(at) ?? ж<T>.FromNumber(p.Value, p.m_retainedSource);
+
         bool atOffsetZero = NamesAManagedSourceAtOffsetZero(p, out IGoReflectBox? source);
 
         if (p.m_retainedSource is ж<T> itself && (atOffsetZero || NamesAManagedSourceByAddress(p, out _)))
@@ -1424,6 +1428,16 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (ptr is null || ptr.IsNull)
             return new Pointer((uintptr)offset);
 
+        // A pointer already moved, the step of a walk: it knows its source and the source's memory.
+        if (ptr.m_retainedSource is NativeBox<byte> before && before.NativeAddress == (nuint)ptr.Value.Value && before.Onward<byte>(before.NativeAddress + offset) is { } next)
+            return new Pointer((uintptr)next.NativeAddress, next);
+
+        // A number field of a struct that holds references, `unsafe.Add(unsafe.Pointer(&t.n), -8)`: no box can pin the struct,
+        // so the moved pointer named an address nothing held, and the bytes there were in the CLR's order and not Go's. The
+        // hold that unsafe.Slice takes on such a field (FieldHold.cs) keeps it still and knows where its bytes end.
+        if (HeldField(ptr) is { } hold)
+            return FromBox(new NativeBox<byte>(hold.Address + offset, retainedSource: hold));
+
         nuint value = (nuint)BaseOf(ptr).Value + offset;
 
         if (NativeDerivation.Moved(ptr.m_retainedSource, value) is { } moved)
@@ -1435,8 +1449,19 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         return new Pointer((uintptr)value);
     }
 
+    // The hold on the number field ptr points at, or null for every pointer whose own box can hold its storage.
+    private static FieldHold? HeldField(Pointer ptr) =>
+        ptr.m_retainedSource is IFieldHolder { FieldSource: not null } source && NamesAManagedSourceByAddress(ptr, out _) &&
+        ReinterpretAliasing.UltimateRoot(source) is IFieldHolder field
+            ? field.HoldField(source)
+            : null;
+
     // The number Moved measures a move from: P's own, where its storage is held.
     internal static nuint NumberOf(Pointer? ptr) => ptr is null || ptr.IsNull ? 0 : (nuint)BaseOf(ptr).Value;
+
+    // P itself, or, for a field that only a hold keeps still, the pointer to it that carries the hold: a number read from the
+    // one it answers stays the field's.
+    internal static Pointer Held(Pointer ptr) => ptr is not null && !ptr.IsNull && HeldField(ptr) is not null ? Moved(ptr, 0) : ptr!;
 
     // The word a Go FUNC value answers when it is read AS a word -- `*(*unsafe.Pointer)(unsafe.Pointer(&f))`,
     // emitted for a func-typed f. Go's func value is one pointer (to a funcval); a managed one is a
@@ -2203,6 +2228,7 @@ public static Pointer Add<TLen>(Pointer ptr, TLen len) where TLen : System.Numer
 // the buffer stays where it is for as long as the pointer lives.
 [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
 public static Pointer Number(Pointer ptr, out uintptr number) {
+    ptr = Pointer.Held(ptr);
     number = (uintptr)Pointer.NumberOf(ptr);
     return ptr;
 }
