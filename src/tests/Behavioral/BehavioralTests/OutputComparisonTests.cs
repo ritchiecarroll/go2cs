@@ -4226,6 +4226,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckUnsafePointerWordRead() => CheckTarget("UnsafePointerWordRead");
 
     [TestMethod]
+    public void CheckRoundedPointer() => CheckTarget("RoundedPointer");
+
+    [TestMethod]
     public void CheckUnsafeSliceArrayPointer() => CheckTarget("UnsafeSliceArrayPointer");
 
     [TestMethod]

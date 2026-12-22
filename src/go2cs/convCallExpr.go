@@ -343,7 +343,8 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		return cgoUnsafeArgsBlockPointer(lift)
 	}
 
-	// Pointer arithmetic in Go's one valid form, `unsafe.Pointer(uintptr(P) + n)`, is emitted as unsafe.Add; and
+	// Pointer arithmetic in Go's one valid form, `unsafe.Pointer(uintptr(P) + n)`, is emitted as unsafe.Add, and a rounded
+	// pointer, `unsafe.Pointer(uintptr(P) &^ m)`, as a move to the number it computes; and
 	// unsafe.Add's own first argument is marked as a pointer golib receives (pointerArithmetic.go).
 	if callExpr == v.pointerArithmeticBase {
 		return pointerArithmeticSentinel
