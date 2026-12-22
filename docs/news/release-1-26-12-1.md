@@ -32,6 +32,12 @@ with the 1.26.12.1 packages.
 The standard library is converted from Go 1.26.12, Go's December 2026 security release
 ([below](#the-standard-library-the-runtime-and-platforms)).
 
+In this section: [wrong results with no error](#wrong-results-with-no-error-now-gos),
+[starting, stopping and stack traces](#starting-stopping-and-stack-traces),
+[`reflect` and `unsafe`](#reflect-and-unsafe-now-gos), [Go code that did not build](#go-code-that-did-not-build),
+[cgo](#cgo), [the C# that go2cs writes](#converted-c-that-reads-closer-to-go), [speed](#speed), and
+[the standard library, the runtime and platforms](#the-standard-library-the-runtime-and-platforms).
+
 ### Wrong results with no error, now Go's
 
 Much of this list comes from comparing generated programs with Go, statement by statement: arithmetic, conversions,
@@ -947,8 +953,8 @@ does not build or behaves otherwise:
        (claude/p1-syscall-stack-block, SECURITY: CFG and the stack-block check), 23be375b13, 9a55ccbd4f, 3d7aa8fbf1
        (claude/i9-aot-fold-default); train 22, merges 787d62cafa (claude/i9-ctrl-close-grace) and d093136bab
        (claude/i9-aot-nopdb-default). -->
-- **Linux on ARM is tested as widely as the other platforms.** The project's own test programs, each compared line by
-  line with the same program run by Go, now also run on linux/arm64, and all of them match.
+- **The project's test programs now also run on Linux on ARM.** Each converted program's output is compared with the
+  same program run by Go, and on linux/arm64 all of them match.
   <!-- Train 39, merge 40847a0541 (row 161): the behavioral stages run on linux-arm64; its subject line has the first
        reading. -->
 - **`GOMAXPROCS`

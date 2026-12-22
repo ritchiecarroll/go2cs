@@ -26,15 +26,15 @@ their full text.
 
 **NuGet 1.26.12.1.** go2cs converts Go programs and the Go packages they use to C#, and a converted program should
 print what the Go program prints. For this release, many small programs, Go's own test programs and well-known modules
-were converted and compared with Go. Where a converted program ran and gave another answer, with no error to warn you,
-it now gives Go's; what remains is described in [Known issues](KnownIssues.md). If you converted a program with an
+were converted and compared with Go. Many converted programs ran and gave another answer than Go, with no error to warn
+you. Those found this way are fixed, or described in [Known issues](KnownIssues.md). If you converted a program with an
 earlier release, convert it again. The standard library is converted from Go 1.26.12, Go's December 2026 security
 release.
 
 - **Wrong results with no error are fixed.** Copies of arrays, constant arithmetic, the order of assignments, type
   assertions, struct and pointer comparison, map keys, and what a `defer` statement keeps now follow Go.
-  [The list](news/release-1-26-12-1.md#wrong-results-with-no-error-now-gos) shows each with an example, so you can see
-  whether your program was affected.
+  [The list](news/release-1-26-12-1.md#wrong-results-with-no-error-now-gos) shows the code each one is about, so you can
+  see whether your program was affected.
 - **Programs start and stop as in Go.** Packages initialize in Go's order before `main`. A program whose goroutines are
   all blocked stops with Go's `all goroutines are asleep - deadlock!`, where it hung, and stack traces use Go's function
   names. [More](news/release-1-26-12-1.md#starting-stopping-and-stack-traces).
@@ -48,7 +48,7 @@ release.
   and converts together with the rest of a module. [More](news/release-1-26-12-1.md#cgo).
 - **Large packages build faster.** The source generator reads a package once, so a build of the whole converted standard
   library takes about a third less time. [More](news/release-1-26-12-1.md#speed).
-- **Linux on ARM is tested as widely as the other platforms**, and on Apple silicon the packages carry Go's `arm64`
+- **The project's test programs now also run on Linux on ARM**, and on Apple silicon the packages carry Go's `arm64`
   standard library. [More](news/release-1-26-12-1.md#the-standard-library-the-runtime-and-platforms).
 - **An experiment: goroutines on a small pool of threads**, as Go runs them, through [async twins](AsyncTwins.md). It is
   off unless you build and run a program for it.
