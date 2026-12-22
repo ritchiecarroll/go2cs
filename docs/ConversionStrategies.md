@@ -8417,7 +8417,7 @@ the NoInlining pin on runtime.Caller callers. src/core/golib/GoFrame.cs: m_d0..m
 fifth registration allocates the List<Action> overflow. PanicException: src/core/golib/PanicException.cs:32#6fd451.
 Run() re-throws a panic no deferred call recovered: GoFrame.cs:120-149#1286a5. Capture parks it for recover():
 GoFrame.cs:712-743#7c8067; builtin.recover reads and clears that slot: builtin.cs:349#9159ef. defer/panic/recover live on
-the partial class builtin (builtin.DeferRegistrations.cs:55#ffe49b, builtin.cs:299#09e845, :349#9159ef); the project-wide
+the partial class builtin (builtin.DeferRegistrations.cs:56#ffe49b, builtin.cs:299#09e845, :349#9159ef); the project-wide
 `using static go.builtin` is described at builtin.cs:35#bbc027. A non-panic exception fails IsPanic and propagates
 unchanged while the finally still runs the defers: GoFrame.cs:636-707#093b3c. -->
 **A function that defers wraps its body in `try`/`catch`/`finally`.** This is the smallest `defer`:
@@ -9012,7 +9012,7 @@ Anything the proof cannot follow keeps the full stack, unrecorded. That includes
 func value, a range-over-func loop, and a goroutine that reaches either through the standard library, so a
 goroutine that does I/O, formats with `fmt` or serves a connection keeps the default 256 MiB
 reservation. A mistaken mark would crash where Go grows the stack, so the proof gives up rather than guess.
-<!-- The proof: src/go2cs/goroutineStackAnalysis.go; the mark: src/go2cs/visitGoStmt.go:326
+<!-- The proof: src/go2cs/goroutineStackAnalysis.go; the mark: src/go2cs/visitGoStmt.go:342
      `recorded := bounded && v.boundedGoRecordable()`, recorded by src/go2cs/goroutineStackRecords.go:136
      `func applyBoundedGoRecords(packageInfoLines []string, packageInfoFileName string, mergeExisting bool) []string {`;
      the interception: src/gen/go2cs-gen/BoundedGoroutineInterceptorGenerator.cs:55
