@@ -1581,6 +1581,12 @@ on the division; the converted program panics first, so `bump` never runs.
 **Workaround.** Make the call its own statement first, then read the variable: `b := bump()` and then
 `x := pick(g, b)` reads `g` after the call in both languages.
 
+## `recover` returns nil in a method deferred through `reflect.Type`'s method {#recover-returns-nil-in-a-method-deferred-through-reflect-types-method}
+
+A method taken as `reflect.TypeOf(x).Method(i).Func.Interface().(func(*T))` and deferred gets nil from its own `recover()`,
+so the panic goes on, where Go stops it. Defer the method of the value instead, which recovers as in Go:
+`reflect.ValueOf(x).Method(i).Interface().(func())`, or `x.M` itself.
+
 ## A multiple assignment that panics can leave other values than in Go {#a-multiple-assignment-that-panics-can-leave-other-values-than-in-go}
 
 **Symptom.** One statement assigns several targets and panics part way. The program then reads one of the targets, in a
