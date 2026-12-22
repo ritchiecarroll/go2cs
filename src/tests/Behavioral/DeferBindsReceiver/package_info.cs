@@ -57,7 +57,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoYkoCA6IKCkoCAyIKCuIIAESCCgpaigoKClKKCgoKWooKCgpSigoKClKKCgoKUooKCgpaigoKClKKCgoCSlKKCgoKUooKCgpSigoKCAAYQooKCgpSigoKC2KKCgoKWooKCgoKCgpSigoKUgpaigoKCpIKWooKCgoKCgoKC7oCAgAAIDtKCgoKUwoKCgoIACg6ggNqCgoLqooKCpoKAyIKCgqaCgpSCgJKAkoCSgJKAkoCSgICAkoCSgJKAkoCSgJKAkoCSgJKAgJKAkoCSgJKAkoKA", "99-99:1;236-236:1;241-245:1;251-251:1;252-252:2;253-253:3;254-254:4;255-255:5;256-256:6;257-257:7;258-258:8;259-259:9;260-260:10;261-261:11;262-262:12;263-263:13;264-264:14;265-265:15;266-266:16;267-267:17;268-268:18;269-269:19;270-270:20;272-272:21", "", "", "74:17,82:17,90:17,98:17,106:17,114:17,132:17,140:17,148:17,169:17,255:17,265:25", "315:39,316:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoYkoCA6IKCkoCAyIKCuIIAESCCgpaigoKClKKCgoKWooKCgpSigoKClKKCgoKUooKCgpaigoKClKKCgoCSlKKCgoKUooKCgpSigoKCAAYQooKCgpSigoKC2KKCgoKWooKCgoKCgpSigoKUgpaigoKCpIKWooKCgoKCgoKC7oCAgAAIDtKCgoKUwoKCgoIAChCigoKCAAkMoIDagoKC6qKCgqaCgMiCgoKmgoKUgoCSgJKAkoCSgJKAkoCAgJKAkoCSgJKAkoCSgJKAkoCSgICSgJKAkoCSgJKAkoKA", "99-99:1;247-247:1;252-256:1;262-262:1;263-263:2;264-264:3;265-265:4;266-266:5;267-267:6;268-268:7;269-269:8;270-270:9;271-271:10;272-272:11;273-273:12;274-274:13;275-275:14;276-276:15;277-277:16;278-278:17;279-279:18;280-280:19;281-281:20;282-282:21;284-284:22", "", "", "74:17,82:17,90:17,98:17,106:17,114:17,132:17,140:17,148:17,169:17,255:17,265:25", "331:39,332:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -76,6 +76,7 @@ public static partial class main_package
     internal partial interface closer {}
     internal partial interface recoverer {}
     [GoTypeArgs("T")] [GoValueClone("c")] internal partial struct box<T, TΔcloser> {}
+    internal partial struct common {}
     internal partial struct conn {}
     [GoBoxViews] internal partial struct embedded {}
     internal partial struct guard {}
@@ -84,6 +85,7 @@ public static partial class main_package
     internal partial struct list {}
     internal partial struct nested {}
     [GoBoxViews] internal partial struct server {}
+    [GoBoxViews] internal partial struct sharing {}
     internal partial struct tags {}
     internal partial struct wrap {}
     internal partial struct wrapper {}

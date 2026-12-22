@@ -268,6 +268,22 @@ internal static partial void spawn<T, TΔcloser>(this ref box<T, TΔcloser> b, T
     ᐸꟷ(done);
 }
 
+partial struct common {
+    internal conn v;
+}
+
+partial struct sharing {
+    /*embed*/ internal ж<common> common;
+}
+
+internal static void promotedField(this ж<sharing> Ꮡs) { GoFrame ᒐ = default; try {
+    ref var s = ref Ꮡs.DerefOrNull();
+
+    s.v.Touch();
+    defer(Ꮡs.of(sharing.Ꮡv).Close, ref ᒐ);
+    s.common = Ꮡ(new common(new conn("new")));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
 partial interface recoverer {
     void Recover();
 }
@@ -385,8 +401,11 @@ internal static void main() {
     run("type parameter, go", [GoFunc("main.func20")] () => {
         (Ꮡ(new box<ж<conn>, connжcloserΔshape>(c: Ꮡ(new conn("old"))))).spawn(Ꮡ(new conn("new")), new channel<bool>(0));
     });
+    run("promoted field", [GoFunc("main.func21")] () => {
+        (Ꮡ(new sharing(Ꮡ(new common(new conn("old")))))).promotedField();
+    });
     run("embedded recover", embeddedRecover);
-    run("field recover", [GoFunc("main.func21")] () => {
+    run("field recover", [GoFunc("main.func22")] () => {
         (Ꮡ(new nested(Ꮡ(new wrap(new guard("field")))))).fieldRecover();
     });
 }

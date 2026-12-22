@@ -209,6 +209,17 @@ func (b *box[T]) spawn(next T, done chan bool) {
 	<-done
 }
 
+type common struct{ v conn }
+
+type sharing struct{ *common }
+
+// The field itself is reached through the embedded pointer.
+func (s *sharing) promotedField() {
+	s.v.Touch()
+	defer s.v.Close()
+	s.common = &common{conn{"new"}}
+}
+
 type recoverer interface{ Recover() }
 
 type guard struct{ name string }
@@ -268,6 +279,7 @@ func main() {
 	run("fixed", func() { newServer().fixed() })
 	run("type parameter", func() { (&box[*conn]{c: &conn{"old"}}).use(&conn{"new"}) })
 	run("type parameter, go", func() { (&box[*conn]{c: &conn{"old"}}).spawn(&conn{"new"}, make(chan bool)) })
+	run("promoted field", func() { (&sharing{&common{conn{"old"}}}).promotedField() })
 	run("embedded recover", embeddedRecover)
 	run("field recover", func() { (&nested{&wrap{guard{"field"}}}).fieldRecover() })
 }
