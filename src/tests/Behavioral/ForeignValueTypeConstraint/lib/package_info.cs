@@ -55,7 +55,9 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
+[assembly: GoPositionMap("dot.go", "dot.cs", "AAcSwqaggIA=")]
 [assembly: GoPositionMap("lib.go", "lib.cs", "AAcSkJSygpSmooKClKbApNCkwIDokLiWoICmooKUptKClKbApJDkqIKClAAIDMKClLaQ")]
+[assembly: GoPositionMap("renamed.go", "renamed.cs", "AAwcwqjApKKCpqaggA==")]
 [assembly: GoPositionMap("unsafe.go", "unsafe.cs", "AA0gwKSQlsCkwoKmwqbApsKC")]
 // </GoSourcePositionMaps>
 
@@ -74,6 +76,7 @@ public static partial class lib_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct pair {}
     public partial interface Keyed {}
     public partial interface Keys_S {}
     public partial interface Server {}

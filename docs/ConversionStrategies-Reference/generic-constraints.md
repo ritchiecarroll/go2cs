@@ -1424,7 +1424,7 @@ A body that can tell the interface from the value takes a witness from its own d
 caller's type. It observes a zero value of `S` (`var s S`, `any(x).(S)`, a named result); it makes a `[]S`, a map or a
 channel of `S`; it declares a type that names `S`; it converts something that holds an `S` to an interface
 (`fmt.Printf("%T", &s)`); or it reads the memory of an `S` through package `unsafe` (`unsafe.Sizeof(s)`,
-`unsafe.Pointer(&s)`). A body that does one of these through another generic function takes it too:
+`unsafe.Pointer(&s)`, `*(*S)(p)`). A body that does one of these through another generic function takes it too:
 
 <!-- source: src/tests/Behavioral/ForeignValueConstraintBody/lib/lib.go:49-50 -->
 ```go
@@ -1440,6 +1440,20 @@ func Count[K Keyed](xs ...K) int {
 <!-- source: src/tests/Behavioral/ForeignValueConstraintBody/main.cs.target:24 -->
 ```csharp
     fmt.Println(lib.Count<lib.ID, lib.KeyedΔshapeOf<lib.ID>>((lib.ID)1, (lib.ID)1, (lib.ID)2), lib.Count<time.Duration, lib.KeyedΔshapeDyn<time.Duration>>(time.Second, time.Second, time.Minute), lib.Count<own, lib.KeyedΔshapeDyn<own>>((own)1, (own)1));
+```
+
+A generic function of a third package may stand between the two, and hand its own `S` to such a body and to an ordinary
+one. Its `S` has a witness then, so C# knows no method of it, and the ordinary function gets the interface: `S`'s own
+value as `any`, asserted to the constraint at run time. A nil interface stays nil.
+
+<!-- source: src/tests/Behavioral/ForeignValueTypeConstraint/lib/mid/mid.go:11 -->
+```go
+func Report[S fmt.Stringer](s S) string { return fmt.Sprint(lib.Size(s), " ", lib.Name(s)) }
+```
+
+<!-- source: src/tests/Behavioral/ForeignValueTypeConstraint/lib/mid/mid.cs:15 -->
+```csharp
+    return fmt.Sprint(lib.Size<S, SΔlibꓸStringer>(s), " ", lib.Name<fmt.Stringer>(((any)(s).OrTypedNilOf())?._<fmt.Stringer>()));
 ```
 
 A signature that puts `S` inside a func type does not build yet

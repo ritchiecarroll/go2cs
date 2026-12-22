@@ -33,6 +33,14 @@ import (
 // foreignValuePositions is each type-parameter position of the foreign generic function a call names whose argument
 // takes the interface form, with the constraint it converts to; nil when the call has none, or holds one it cannot carry.
 func (v *Visitor) foreignValuePositions(fn *types.Func, instance types.Instance) map[int]types.Type {
+	return v.foreignValuePositionsIn(fn, instance, v.currentShapeWitnessClauseDropped)
+}
+
+// foreignValuePositionsIn is foreignValuePositions in a declaration whose witnessed type parameters clauseDropped names. A
+// witnessed S has no C# clause and holds any value, so `lib.Name(s)` takes the interface form as a value type does:
+//
+//	lib.Name<fmt.Stringer>(((any)(s).OrTypedNilOf())?._<fmt.Stringer>())
+func (v *Visitor) foreignValuePositionsIn(fn *types.Func, instance types.Instance, clauseDropped func(*types.TypeParam) bool) map[int]types.Type {
 	signature, ok := fn.Origin().Type().(*types.Signature)
 
 	if !ok || signature.Recv() != nil || signature.TypeParams() == nil || fn.Pkg() == nil || v.pkg == nil || fn.Pkg().Path() == v.pkg.Path() {
@@ -45,9 +53,11 @@ func (v *Visitor) foreignValuePositions(fn *types.Func, instance types.Instance)
 		typeParam, typeArg := signature.TypeParams().At(i), instance.TypeArgs.At(i)
 
 		instantiated := shapeWitnessInstantiatedConstraint(typeParam, instance.TypeArgs)
+		argTypeParam, isTypeParam := types.Unalias(typeArg).(*types.TypeParam)
+		witnessed := isTypeParam && clauseDropped(argTypeParam)
 
 		// A type whose own package implements the interface needs no adapter, and satisfies the clause as it is.
-		if !shapeWitnessTakesValuePair(v.pkg, typeArg, instantiated) || shapeWitnessed(fn.Origin(), i) {
+		if !witnessed && !shapeWitnessTakesValuePair(v.pkg, typeArg, instantiated) || shapeWitnessed(fn.Origin(), i) {
 			continue
 		}
 
@@ -68,7 +78,7 @@ func (v *Visitor) foreignValuePositions(fn *types.Func, instance types.Instance)
 		}
 
 		// So does one whose record this package has read.
-		if probe := TempVarMarker + "probe"; !isAdapterWrap(v.convertToInterfaceType(constraint, typeArg, probe), probe) {
+		if probe := TempVarMarker + "probe"; !witnessed && !isAdapterWrap(v.convertToInterfaceType(constraint, typeArg, probe), probe) {
 			continue
 		}
 
@@ -80,6 +90,16 @@ func (v *Visitor) foreignValuePositions(fn *types.Func, instance types.Instance)
 	}
 
 	return positions
+}
+
+// foreignValueWrapped reports whether converting name, a value of typeArg, to the interface gave the form a call passes:
+// the value adapter, or a type parameter's own conversion (`((any)(name).OrTypedNilOf())?._<I>()`).
+func foreignValueWrapped(typeArg types.Type, wrapped, name string) bool {
+	if _, isTypeParam := types.Unalias(typeArg).(*types.TypeParam); isTypeParam {
+		return wrapped != name
+	}
+
+	return isAdapterWrap(wrapped, name)
 }
 
 // foreignValuePositionConverts reports whether every place the signature names the type parameter is one whose value
@@ -170,7 +190,8 @@ func (v *Visitor) foreignValueBodyAgrees(fn *types.Func, index int, constraint *
 }
 
 // foreignValueReadUnsafely reports whether a call asks package unsafe about a value of the type parameter:
-// `unsafe.Sizeof(s)`, or `unsafe.Pointer(&s)` of any pointer to one. The interface has its own size and its own memory.
+// `unsafe.Sizeof(s)`, `unsafe.Pointer(&s)` of any pointer to one, or `(*S)(p)` of an unsafe pointer. The interface has
+// its own size and its own memory.
 func foreignValueReadUnsafely(info *types.Info, call *ast.CallExpr, typeParam *types.TypeParam) bool {
 	if len(call.Args) == 0 {
 		return false
@@ -179,20 +200,14 @@ func foreignValueReadUnsafely(info *types.Info, call *ast.CallExpr, typeParam *t
 	arg := info.TypeOf(call.Args[0])
 
 	if info.Types[call.Fun].IsType() {
-		basic, ok := info.TypeOf(call.Fun).Underlying().(*types.Basic)
-		return ok && basic.Kind() == types.UnsafePointer && typeMentionsTypeParam(arg, typeParam, map[types.Type]bool{})
-	}
+		target := info.TypeOf(call.Fun)
 
-	selector, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
-
-	if !ok || types.Unalias(arg) != types.Type(typeParam) {
-		return false
+		return isUnsafePointer(target) && typeMentionsTypeParam(arg, typeParam, map[types.Type]bool{}) ||
+			isUnsafePointer(arg) && typeMentionsTypeParam(target, typeParam, map[types.Type]bool{})
 	}
 
 	// Sizeof, Alignof, Offsetof: the rest of package unsafe takes a pointer, a slice or a string.
-	builtin, ok := info.Uses[selector.Sel].(*types.Builtin)
-
-	return ok && builtin.Pkg() == types.Unsafe
+	return types.Unalias(arg) == types.Type(typeParam) && unsafeBuiltin(info, call) != nil
 }
 
 // foreignValueNamedResults reports whether a signature names a result whose type holds the type parameter: such a result
@@ -585,7 +600,13 @@ func (v *Visitor) foreignValueResultCast(callExpr *ast.CallExpr, rendered string
 
 	for r := range signature.Results().Len() {
 		if typeParam, ok := types.Unalias(signature.Results().At(r).Type()).(*types.TypeParam); ok && positions[typeParam.Index()] != nil {
-			casts[r] = fmt.Sprintf("._<%s>()", v.getCSharpTypeName(typeArgs.At(typeParam.Index())))
+			typeArg := typeArgs.At(typeParam.Index())
+			casts[r] = fmt.Sprintf("._<%s>()", v.getCSharpTypeName(typeArg))
+
+			// A type parameter can stand for an interface, and a nil one stays nil.
+			if _, isTypeParam := types.Unalias(typeArg).(*types.TypeParam); isTypeParam {
+				casts[r] = fmt.Sprintf(" switch { { } %[1]sv => %[1]sv%[2]s, _ => default! }", TempVarMarker, casts[r])
+			}
 		}
 	}
 
@@ -594,6 +615,10 @@ func (v *Visitor) foreignValueResultCast(callExpr *ast.CallExpr, rendered string
 	}
 
 	if signature.Results().Len() == 1 {
+		if strings.HasPrefix(casts[0], " ") {
+			return fmt.Sprintf("(%s%s)", rendered, casts[0])
+		}
+
 		return rendered + casts[0]
 	}
 

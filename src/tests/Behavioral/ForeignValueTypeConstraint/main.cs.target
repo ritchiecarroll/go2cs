@@ -52,6 +52,7 @@ internal static partial void main() { GoFrame ᒐ = default; try {
     fmt.Println(lib.Receive<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(c), lib.Keys<time.Duration, lib.Keys_SΔshapeDyn<time.Duration>>(new map<time.Duration, nint>{[time.Second] = 2, [time.Hour] = 3}));
     fmt.Println(lib.SameUtil<lib.Keyed>(new time_DurationᴠKeyed(time.Second), new time_DurationᴠKeyed(time.Minute)), lib.SameUtil<lib.Keyed>(new time_DurationᴠKeyed(x), new time_DurationᴠKeyed(x)), lib.IdentUtil<fmt.Stringer>(new time_DurationᴠStringer(x)));
     fmt.Println(lib.Size<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(x), lib.Bits<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(x), lib.Data<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(x, (time.Duration)1), lib.SizeUtil<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(x), lib.Counted<fmt.Stringer>(new time_DurationᴠStringer(x)), lib.Size<own, lib.fmtꓸStringerΔshapeDyn<own>>((own)1));
+    middle();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end main_package
