@@ -93,7 +93,7 @@ public unsafe class NamedUnsafePointerKindTests
 
         try
         {
-            Assert.ThrowsException<PanicException>(() => { P value = ~new NativeBox<P>(memory); GC.KeepAlive(value.Value); });
+            Assert.ThrowsException<PanicException>(() => { P value = new NativeBox<P>(memory).GoValue(); GC.KeepAlive(value.Value); });
         }
         finally
         {
