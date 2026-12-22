@@ -978,7 +978,7 @@ mapped:
             // double the array each time, this can lead
             // to at most 2x waste.
         }
-        (arenaList) = (arenaList).slice(0, len((arenaList)) + 1);
+        arenaList = (arenaList).slice(0, len((arenaList)) + 1);
         (arenaList)[len((arenaList)) - 1] = ri;
 
         // Store atomically just in case an object from the

@@ -49,14 +49,14 @@ internal static partial void main() {
     fmt.Println(g.Hello());
 
     var p = Ꮡg;
-    (p).ValueSlot = ((MyString)(@string)parenˢ);
+    p.ValueSlot = ((MyString)(@string)parenˢ);
     fmt.Println(g.Hello());
 
     slotPtr().ValueSlot = ((MyString)(@string)callˢ);
     fmt.Println(slot.Hello());
 
     Greeter other = ((MyString)(@string)ifaceˢ);
-    (p).ValueSlot = other;
+    p.ValueSlot = other;
     fmt.Println(g.Hello());
 
     ref var a = ref heap<any>(out var Ꮡa);
