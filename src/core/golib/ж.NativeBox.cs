@@ -205,6 +205,11 @@ namespace go;
         if (s_isReference && address != null)
             throw RuntimeErrorPanic.NativeStructLayoutMismatch(typeof(T), ManagedReferenceReason);
 
+        // And of a slice or a string, which is a struct holding one: whatever words are there, a header's (HeaderValueBox
+        // reads the ones a Go variable holds) or any other value's, the read took one of them for the reference.
+        if (s_isSliceOrString && address != null)
+            throw RuntimeErrorPanic.NativeStructLayoutMismatch(typeof(T), ManagedReferenceReason);
+
         // The dereference census (NativeBoxDereferenceCensus): a T that holds a reference and was not refused above, and
         // a box derived from storage that cannot be pinned. Counted after the refusals, so no refused read is counted.
         // Every count at a non-zero address is a read or a write that happened; a nil box passes the floors above and is
@@ -235,6 +240,8 @@ namespace go;
 
     // The reference floor's fact about T, read by ValueAddress above. Decided once per T.
     private static readonly bool s_isReference = !typeof(T).IsValueType;
+
+    private static readonly bool s_isSliceOrString = HeaderValues.IsTarget(typeof(T));
 
     private const string ManagedReferenceReason = "a managed reference where Go stores words";
 

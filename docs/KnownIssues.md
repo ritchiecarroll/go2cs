@@ -131,6 +131,10 @@ The bytes stay in place for the last four such headers a goroutine read, and a r
 a fifth header is read before the number is stored, or the goroutine ends, the oldest is let go, and a store of its number
 panics by name if a garbage collection ran in between.
 
+A slice stored through a pointer to a header the program built, `h := reflect.SliceHeader{...}`, then
+`p := (*[]byte)(unsafe.Pointer(&h)); *p = b`, stays with `p`: `h` keeps its words. The conversion warns at the store
+(`GO2CS2029`) when `h`'s address is taken in the same file. Reading the slice through `p`, and storing its elements, work.
+
 `unsafe.Slice`, `unsafe.SliceData`, `unsafe.String` and `unsafe.StringData` do the same work with none of these limits, and
 Go recommends them: `b = unsafe.Slice(p, n)` instead of a header store. The rule is in
 [the conversion reference](ConversionStrategies-Reference/pointers.md#a-field-reached-through-a-pointer-reinterpreted-from-unsafepointer-reads-at-its-go-offset--the-field-property).

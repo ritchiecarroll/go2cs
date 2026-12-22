@@ -66,7 +66,7 @@ namespace go;
 /// SCOPE. <typeparamref name="T"/> is a value type whose three instance fields are, in declaration
 /// order, a constructed <c>ж&lt;Y&gt;</c> (the <c>notInHeapSlice</c> shape) and two <c>nint</c>s;
 /// <typeparamref name="TDst"/> is exactly <c>slice&lt;X&gt;</c>. Every other header, <c>unsafe.Pointer</c>-first
-/// or with a number, is <see cref="HeaderValueBox{T, TDst}"/>'s.
+/// or with a number, is <see cref="HeaderValueBox{TDst}"/>'s.
 /// </para>
 /// </remarks>
 internal sealed class HeaderSliceBox<T, TDst> : ж<TDst>

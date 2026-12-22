@@ -1000,8 +1000,9 @@ The [validated modules](ValidatedModules.md) page lists the modules validated so
        ref to a field cannot be intercepted; HeaderStoreCommits holds the field and whole stores against go run. -->
 * **A slice stored through a pointer to a header the program built does not change the header.** A slice or a string read
   out of such a header, `*(*[]byte)(unsafe.Pointer(&h))`, is the one Go reads. After `p := (*[]byte)(unsafe.Pointer(&h))`
-  the pointer follows `h`, but `*p = append(*p, x)` leaves `h.Len` as it was. Assign the slice to a variable and view that
-  variable's header instead.
+  the pointer follows `h`, but `*p = append(*p, x)` leaves `h.Len` as it was, and the conversion warns at such a store
+  (`GO2CS2029`). Assign the slice to a variable and view that variable's header instead. A header whose capacity runs past the
+  array its `Data` points into panics by name when it is read, where Go builds the slice.
   <!-- P6, 2026-12-22, claude/p6-header-read-back: golib's HeaderValueBox; the rows are HeaderReadBack and HeaderValueTests. -->
 * **One bad dependency blocks everything above it.** A package that fails to convert, or that the
   converter refuses, is reported and skipped: the rest of the module still converts, and every project

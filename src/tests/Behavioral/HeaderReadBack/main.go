@@ -287,4 +287,65 @@ func main() {
 		return *(*string)(p)
 	})
 	show("collected", collected)
+
+	// A string and an int, the fields of an ordinary struct: a pointer to a string is its first field, not a header.
+	show("first field, carried", func() any {
+		v := inner{"a", 1}
+		setString(unsafe.Pointer(&v), "b")
+		return fmt.Sprint(v, *(*string)(unsafe.Pointer(&v)))
+	})
+	show("carried pointer follows", func() any {
+		h := sliceHeader{unsafe.Pointer(&b[0]), 2, 11}
+		p := unsafe.Pointer(&h)
+		v := (*[]byte)(p)
+		first := string(*v)
+		h.data, h.len, h.cap = unsafe.Pointer(&b[6]), 5, 5
+		return first + " " + string(*v)
+	})
+
+	// A number the program computes from an address it took.
+	show("computed", func() any {
+		h := reflect.SliceHeader{Data: uintptr(unsafe.Pointer(&b[0])) + 6, Len: 3, Cap: 5}
+		v := *(*[]byte)(unsafe.Pointer(&h))
+		runtime.GC()
+		s := reflect.StringHeader{Data: uintptr(unsafe.Pointer(&b[10])) - 1, Len: 2}
+		return string(v) + " " + string(v[:5]) + " " + *(*string)(unsafe.Pointer(&s))
+	})
+	show("computed, many", func() any {
+		sum := 0
+		for i := range 60 {
+			source := make([]byte, 16)
+			source[8] = byte(i)
+			h := reflect.SliceHeader{Data: uintptr(unsafe.Pointer(&source[0])) + 8, Len: 8, Cap: 8}
+			v := *(*[]byte)(unsafe.Pointer(&h))
+			v[1] = 1
+			sum += int(v[0]) + int(source[9])
+		}
+		return sum
+	})
+
+	// The words as uintptrs, in a struct and in an array.
+	show("three words", func() any {
+		data := uintptr(unsafe.Pointer(&b[0]))
+		w := threeWords{data, 5, 11}
+		a := [3]uintptr{data, 4, 11}
+		s := [2]uintptr{data, 3}
+		return string(*(*[]byte)(unsafe.Pointer(&w))) + " " + string(*(*[]byte)(unsafe.Pointer(&a))) + " " + *(*string)(unsafe.Pointer(&s))
+	})
+	show("first field, direct", func() any {
+		v := inner{"a", 1}
+		*(*string)(unsafe.Pointer(&v)) = "c"
+		p := (*string)(unsafe.Pointer(&v))
+		v.S += "d"
+		return fmt.Sprint(v, *p)
+	})
 }
+
+type threeWords struct{ data, len, cap uintptr }
+
+type inner struct {
+	S string
+	K int
+}
+
+func setString(p unsafe.Pointer, s string) { *(*string)(p) = s }

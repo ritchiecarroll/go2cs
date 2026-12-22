@@ -116,6 +116,24 @@ public class HeaderValueTests
         StringAssert.Contains(Refusal(() => _ = At(new StringAndCap(s, 9)).Reinterpret<StringAndCap, slice<byte>>().Value), "passes the end");
     }
 
+    // An ordinary struct of a string and an int, `type Inner struct{ S string; K int }`, is not a header where the pointer is to
+    // a string: it names the first field, and a store reaches the struct. json-iterator decodes a string field this way.
+    [TestMethod]
+    public void AStringAndAnIntReadAsAStringIsTheFirstField()
+    {
+        Assert.IsTrue(HeaderValues.Reads(typeof(StringAndCap), typeof(slice<byte>)));
+        Assert.IsFalse(HeaderValues.Reads(typeof(StringAndCap), typeof(@string)));
+
+        ж<StringAndCap> carried = At(new StringAndCap("a", 1));
+        @unsafe.Pointer.To<@string>(@unsafe.Pointer.FromBox(carried)).Value = "b";
+        Assert.AreEqual("b", carried.Value.s.ToString());
+
+        ж<StringAndCap> direct = At(new StringAndCap("a", 1));
+        direct.Reinterpret<StringAndCap, @string>().Value = "c";
+        Assert.AreEqual("c", direct.Value.s.ToString());
+        Assert.AreEqual(1, (int)direct.Value.Cap);
+    }
+
     [TestMethod]
     public void ThePointerFollowsTheHeader()
     {
@@ -127,6 +145,29 @@ public class HeaderValueTests
         header.Value.len = 5;
         Assert.AreEqual("hello", ((@string)value.Value).ToString());
         Assert.IsTrue(value.Equals(header.Reinterpret<PointerSlice, slice<byte>>()), "two conversions of one pointer are equal");
+    }
+
+    [TestMethod]
+    public void ACarriedPointerFollowsTheHeaderToo()
+    {
+        slice<byte> b = new("hello world"u8.ToArray());
+        ж<PointerSlice> header = At(new PointerSlice(@unsafe.Pointer.FromBox(Ꮡ(b, 0)), 2, 11));
+        ж<slice<byte>> value = @unsafe.Pointer.To<slice<byte>>(@unsafe.Pointer.FromBox(header));
+
+        Assert.AreEqual("he", ((@string)value.Value).ToString());
+        header.Value.len = 5;
+        Assert.AreEqual("hello", ((@string)value.Value).ToString());
+        header.Value.data = @unsafe.Pointer.FromBox(Ꮡ(b, 6));
+        header.Value.cap = 5;
+        Assert.AreEqual("world", ((@string)value.Value).ToString());
+        Assert.IsTrue(value.Equals(header.Reinterpret<PointerSlice, slice<byte>>()), "carried or not, it is one pointer");
+
+        // Converted back, it is the pointer to the header.
+        Assert.IsTrue((uintptr)value == (uintptr)header);
+        Assert.AreSame(header, value.Reinterpret<slice<byte>, PointerSlice>());
+        Assert.AreSame(header, @unsafe.Pointer.To<PointerSlice>(@unsafe.Pointer.FromBox(value)));
+        ж<NumberSlice> number = At(default(NumberSlice));
+        Assert.AreSame(number, @unsafe.Pointer.To<NumberSlice>(@unsafe.Pointer.FromBox(number.Reinterpret<NumberSlice, slice<byte>>())));
     }
 
     [TestMethod]
@@ -202,6 +243,105 @@ public class HeaderValueTests
         CollectionAssert.AreEqual(new byte[] { 0, 2, 1, 0, 0 }, middle.ToSpan().ToArray());
     }
 
+    // `uintptr(unsafe.Pointer(&b[i]))`, the pointer dropped.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static nuint NumberOf<E>(slice<E> source, int index) => ((uintptr)Ꮡ(source, index)).Value;
+
+    [TestMethod]
+    public void ANumberComputedFromAnAddressTheProgramTookNamesItsElement()
+    {
+        slice<byte> b = new("hello world"u8.ToArray());
+        slice<byte> bytes = At(new NumberSlice(NumberOf(b, 0) + 6, 3, 5)).Reinterpret<NumberSlice, slice<byte>>().Value;
+        Collect();
+        Assert.AreEqual("wor", ((@string)bytes).ToString());
+        bytes[0] = (byte)'W';
+        Assert.AreEqual("hello World", ((@string)b).ToString(), "the array itself, not a view of where it was");
+        Assert.AreEqual("ld", ((@string)bytes[3..5]).ToString());
+
+        // Backwards, past the end of no element, and between two.
+        Assert.AreEqual("lo", At(new NumberString(NumberOf(b, 6) - 3, 2)).Reinterpret<NumberString, @string>().Value.ToString());
+        Assert.AreEqual(0, (int)len(At(new NumberSlice(NumberOf(b, 0) + 11, 0, 0)).Reinterpret<NumberSlice, slice<byte>>().Value));
+        slice<int> v = new([1, 2, 258]);
+        slice<byte> middle = At(new NumberSlice(NumberOf(v, 0) + 7, 5, 5)).Reinterpret<NumberSlice, slice<byte>>().Value;
+        Collect();
+        CollectionAssert.AreEqual(new byte[] { 0, 2, 1, 0, 0 }, middle.ToSpan().ToArray());
+        middle[1] = 3;
+        Assert.AreEqual(259, v[2]);
+        StringAssert.Contains(Refusal(() => _ = At(new NumberSlice(NumberOf(b, 0) + 6, 3, 6)).Reinterpret<NumberSlice, slice<byte>>().Value), "passes the end");
+
+        // As an unsafe.Pointer, and out of a struct variable.
+        Assert.AreEqual("world", At(new PointerString(new @unsafe.Pointer((uintptr)(NumberOf(b, 0) + 6)), 5)).Reinterpret<PointerString, @string>().Value.ToString().ToLowerInvariant());
+        ж<ThreeInts> variable = At(new ThreeInts { a = 1, b = 2, c = 3 });
+        slice<nint> tail = At(new NumberSlice(((uintptr)variable).Value + 8, 2, 2)).Reinterpret<NumberSlice, slice<nint>>().Value;
+        tail[0] = 5;
+        Assert.AreEqual(5, variable.Value.b);
+        Assert.AreEqual(3, tail[1]);
+    }
+
+    // The header is read after the array may have moved: the element, or a refusal, and never other memory.
+    [TestMethod]
+    public void AComputedNumberIsNeverReadWhereItsArrayWas()
+    {
+        int refused = 0;
+
+        for (int i = 0; i < 60; i++)
+        {
+            byte[] made = new byte[32];
+            Array.Fill(made, (byte)(i + 1));
+            slice<byte> source = new(made);
+            nuint number = NumberOf(source, 0) + 8;
+
+            if (i % 3 == 0)
+                Collect();
+
+            try
+            {
+                slice<byte> read = At(new NumberSlice(number, 8, 8)).Reinterpret<NumberSlice, slice<byte>>().Value;
+                Collect();
+                read[0] = 200;
+                Assert.AreEqual(200, made[8], "it is the array");
+                Assert.AreEqual(i + 1, read[7]);
+            }
+            catch (PanicException panic)
+            {
+                StringAssert.Contains(panic.Message, "nothing kept the pointer");
+                refused++;
+            }
+
+            GC.KeepAlive(made);
+        }
+
+        Assert.IsTrue(refused <= 20, $"refused {refused}, where only 20 were collected first");
+    }
+
+    [TestMethod]
+    public void AComputedNumberWhoseArrayIsGoneIsRefusedByName()
+    {
+        nuint lost = numberOfNew();
+        Collect();
+        Collect(); // the first released the pin that kept the array
+        StringAssert.Contains(Refusal(() => _ = At(new NumberString(lost + 1, 3)).Reinterpret<NumberString, @string>().Value), "nothing kept the pointer");
+        StringAssert.Contains(Refusal(() => _ = At(new PointerSlice(new @unsafe.Pointer((uintptr)(lost + 2)), 1, 1)).Reinterpret<PointerSlice, slice<byte>>().Value), "nothing kept the pointer");
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static nuint numberOfNew() => NumberOf(new slice<byte>("hello"u8.ToArray()), 0);
+    }
+
+    // Older than the last 256 addresses taken, with a pointer that keeps the array where it is.
+    [TestMethod]
+    public void AComputedNumberIsFoundThroughALivePointer()
+    {
+        slice<byte> b = new("hello world"u8.ToArray());
+        ж<byte> first = Ꮡ(b, 0);
+        nuint number = ((uintptr)first).Value + 6;
+
+        for (int i = 0; i < 300; i++)
+            NumberOf(new slice<byte>(new byte[8]), 0);
+
+        Assert.AreEqual("world", At(new NumberString(number, 5)).Reinterpret<NumberString, @string>().Value.ToString());
+        GC.KeepAlive(first);
+    }
+
     [TestMethod]
     public void ANumberNothingKeptIsRefusedByName()
     {
@@ -235,6 +375,28 @@ public class HeaderValueTests
     }
 
     [TestMethod]
+    public unsafe void NativeMemoryAFieldPointerNamesStaysNative()
+    {
+        ThreeInts* memory = (ThreeInts*)NativeMemory.AllocZeroed(2, (nuint)sizeof(ThreeInts));
+
+        try
+        {
+            memory[1].a = 'n';
+            ж<ThreeInts> element = new ElemRefBox<ThreeInts>(go.slice<ThreeInts>.OverNativeMemory((nuint)memory, 2, 2), 0);
+            ж<nint> field = element.of(static (ref ThreeInts x) => ref x.c);
+            Assert.AreEqual((nuint)(&memory->c), ((uintptr)field).Value);
+            Assert.IsFalse(PinnedRuns.InHeap((nuint)memory));
+
+            slice<byte> bytes = At(new NumberSlice(((uintptr)field).Value + 8, 8, 8)).Reinterpret<NumberSlice, slice<byte>>().Value;
+            Assert.AreEqual((byte)'n', bytes[0]);
+        }
+        finally
+        {
+            NativeMemory.Free(memory);
+        }
+    }
+
+    [TestMethod]
     public void NilAndEmptyHeaders()
     {
         Assert.IsTrue(At(default(NumberSlice)).Reinterpret<NumberSlice, slice<byte>>().Value == nil);
@@ -259,6 +421,62 @@ public class HeaderValueTests
         StringAssert.Contains(Refusal(() => _ = At(new PointerSlice(@unsafe.Pointer.FromBox(Ꮡ(s, 0)), 1, 1)).Reinterpret<PointerSlice, slice<byte>>().Value), "string");
     }
 
+    // struct{ data, len, cap uintptr }, and [3]uintptr{data, len, cap}.
+    private struct ThreeWords(nuint data, nuint len, nuint cap)
+    {
+        public uintptr data = (uintptr)data;
+        public uintptr len = (uintptr)len;
+        public uintptr cap = (uintptr)cap;
+    }
+
+    [TestMethod]
+    public void WordsReadAsTheHeaderTheyAre()
+    {
+        slice<byte> b = new("hello world"u8.ToArray());
+        ж<byte> first = Ꮡ(b, 0);
+        nuint data = ((uintptr)first).Value;
+
+        Assert.AreEqual("hello", ((@string)At(new ThreeWords(data, 5, 11)).Reinterpret<ThreeWords, slice<byte>>().Value).ToString());
+
+        ж<array<uintptr>> words = At(new array<uintptr>([(uintptr)data, (uintptr)5, (uintptr)11]));
+        slice<byte> bytes = words.Reinterpret<array<uintptr>, slice<byte>>().Value;
+        Assert.AreEqual("hello", ((@string)bytes).ToString());
+        Assert.AreEqual(11, (int)cap(bytes));
+        bytes[0] = (byte)'J';
+        Assert.AreEqual((byte)'J', b[0]);
+        ж<slice<byte>> carried = @unsafe.Pointer.To<slice<byte>>(@unsafe.Pointer.FromBox(words));
+        words.Value[1] = (uintptr)3;
+        Assert.AreEqual("Jel", ((@string)carried.Value).ToString());
+        Assert.AreEqual("Jel", words.Reinterpret<array<uintptr>, @string>().Value.ToString());
+
+        ж<array<uintptr>> two = At(new array<uintptr>([(uintptr)data, (uintptr)5]));
+        Assert.AreEqual("Jello", two.Reinterpret<array<uintptr>, @string>().Value.ToString());
+        StringAssert.Contains(Refusal(() => _ = two.Reinterpret<array<uintptr>, slice<byte>>().Value), "it has 2 words");
+        GC.KeepAlive(first);
+    }
+
+    // Any other memory holds no slice and no string: reading it as one took its words for a .NET reference.
+    [TestMethod]
+    public unsafe void OtherMemoryReadAsASliceOrAStringIsRefusedByName()
+    {
+        const string Reason = "a managed reference where Go stores words";
+        StringAssert.Contains(Refusal(() => _ = At(new ThreeInts { a = 1, b = 2, c = 3 }).Reinterpret<ThreeInts, slice<byte>>().Value), Reason);
+        StringAssert.Contains(Refusal(() => _ = @unsafe.Pointer.To<@string>(@unsafe.Pointer.FromBox(At(new ThreeInts { a = 1, b = 2, c = 3 }))).Value), Reason);
+        StringAssert.Contains(Refusal(() => _ = At(new array<byte>(24)).Reinterpret<array<byte>, @string>().Value), Reason);
+
+        nint* memory = (nint*)NativeMemory.AllocZeroed(24);
+
+        try
+        {
+            memory[0] = memory[1] = 1;
+            StringAssert.Contains(Refusal(() => _ = ((ж<slice<byte>>)(uintptr)(nuint)memory).Value), Reason);
+        }
+        finally
+        {
+            NativeMemory.Free(memory);
+        }
+    }
+
     [TestMethod]
     public void OtherStructsAreNotHeaders()
     {
@@ -266,6 +484,6 @@ public class HeaderValueTests
         Assert.IsFalse(HeaderValues.Reads(typeof(PointerSlice), typeof(PointerSlice)));
         Assert.IsFalse(HeaderValues.Reads(typeof(@string), typeof(slice<byte>)));
         Assert.IsFalse(HeaderValues.Reads(typeof(slice<byte>), typeof(@string)));
-        Assert.IsNull(HeaderValues.TryRead(typeof(slice<byte>), At(default(ThreeInts))));
+        Assert.IsNull(HeaderValueBox<slice<byte>>.TryMint(At(default(ThreeInts)), typeof(ThreeInts)));
     }
 }

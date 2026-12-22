@@ -308,6 +308,66 @@ internal static void main() {
         return ~@unsafe.Pointer.To<@string>(p);
     });
     show("collected", collected);
+
+    show("first field, carried", [GoFunc("main.func30")] () => {
+        ref var v = ref heap<inner>(new inner("a", 1), out var Ꮡv);
+        setString(@unsafe.Pointer.FromPinnedBox(Ꮡv), "b");
+        return fmt.Sprint(v, ~Ꮡv.Reinterpret<inner, @string>());
+    });
+    show("carried pointer follows", [GoFunc("main.func31")] () => {
+        ref var h = ref heap<sliceHeader>(new sliceHeader(@unsafe.Pointer.FromPinnedBox(Ꮡ(Ꮡb.ValueSlot, 0)), 2, 11), out var Ꮡh);
+        @unsafe.Pointer p = @unsafe.Pointer.FromPinnedBox(Ꮡh);
+        var v = @unsafe.Pointer.To<slice<byte>>(p);
+        sstring first = (sstring)(v.ValueSlot);
+        (h.data, h.len, h.cap) = (@unsafe.Pointer.FromPinnedBox(Ꮡ(Ꮡb.ValueSlot, 6)), 5, 5);
+        return first + " " + ((@string)(v.ValueSlot));
+    });
+
+    show("computed", [GoFunc("main.func32")] () => {
+        ref var h = ref heap<reflect.SliceHeader>(new reflect.SliceHeader(Data: (uintptr)Ꮡ(Ꮡb.ValueSlot, 0) + 6, Len: 3, Cap: 5), out var Ꮡh);
+        var v = ~Ꮡh.Reinterpret<reflect.SliceHeader, slice<byte>>();
+        runtime.GC();
+        ref var sΔ1 = ref heap<reflect.StringHeader>(new reflect.StringHeader(Data: (uintptr)Ꮡ(Ꮡb.ValueSlot, 10) - 1, Len: 2), out var ᏑsΔ1);
+        return ((sstring)v) + " " + ((@string)(v[..5])) + " " + ~ᏑsΔ1.Reinterpret<reflect.StringHeader, @string>();
+    });
+    show("computed, many", [GoFunc("main.func33")] () => {
+        nint sum = 0;
+        foreach (var i in range(60)) {
+            var source = new slice<byte>(16);
+            source[8] = (byte)i;
+            ref var h = ref heap<reflect.SliceHeader>(new reflect.SliceHeader(Data: (uintptr)Ꮡ(source, 0) + 8, Len: 8, Cap: 8), out var Ꮡh);
+            var v = ~Ꮡh.Reinterpret<reflect.SliceHeader, slice<byte>>();
+            v[1] = 1;
+            sum += (nint)v[0] + (nint)source[9];
+        }
+        return sum;
+    });
+
+    show("three words", [GoFunc("main.func34")] () => {
+        var data = (uintptr)Ꮡ(Ꮡb.ValueSlot, 0);
+        ref var w = ref heap<threeWords>(new threeWords(data, 5, 11), out var Ꮡw);
+        ref var a = ref heap<array<uintptr>>(array<uintptr>([data, 4, 11]), out var Ꮡa);
+        ref var sΔ2 = ref heap<array<uintptr>>(array<uintptr>([data, 3]), out var ᏑsΔ2);
+        return ((sstring)(~Ꮡw.Reinterpret<threeWords, slice<byte>>())) + " " + ((@string)(~Ꮡa.Reinterpret<array<uintptr>, slice<byte>>())) + " " + ~ᏑsΔ2.Reinterpret<array<uintptr>, @string>();
+    });
+    show("first field, direct", [GoFunc("main.func35")] () => {
+        ref var v = ref heap<inner>(new inner("a", 1), out var Ꮡv);
+        (Ꮡv.Reinterpret<inner, @string>()).Value = "c";
+        var p = Ꮡv.Reinterpret<inner, @string>();
+        v.S += "d"u8;
+        return fmt.Sprint(v, p.Value);
+    });
 }
+
+partial struct threeWords {
+    internal uintptr data, len, cap;
+}
+
+partial struct inner {
+    public @string S;
+    public nint K;
+}
+
+internal static void setString(@unsafe.Pointer p, @string s) { (@unsafe.Pointer.To<@string>(p)).Value = s; }
 
 } // end main_package

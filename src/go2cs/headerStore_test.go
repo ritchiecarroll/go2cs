@@ -20,6 +20,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -392,5 +393,92 @@ func Wrap(b *[]byte) Wrapper { return Wrapper{(*hidden)(unsafe.Pointer(b))} }
 
 	if count := strings.Count(stderr.String(), diagnosticHeaderStoreLost); count != len(want) || len(warnings) != len(want) {
 		t.Errorf("want %d %s warnings, got %d:\n%s", len(want), diagnosticHeaderStoreLost, count, stderr.String())
+	}
+}
+
+// A slice or a string stored through a pointer converted from the address of a header the program built is warned at the
+// store (GO2CS2029): the header does not get it. A pointer that may be to the slice variable itself is not.
+func TestHeaderValueStoreIsWarned(t *testing.T) {
+	dir := t.TempDir()
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod": "module example/repro\n\ngo 1.24\n",
+		"repro.go": `package repro
+
+import (
+	"reflect"
+	"unsafe"
+)
+
+type inner struct {
+	S string
+	K int
+}
+
+type words [3]uintptr
+
+func local(b, c []byte, vs [][]byte) (reflect.SliceHeader, string) {
+	h := reflect.SliceHeader{Data: uintptr(unsafe.Pointer(&b[0])), Len: 1, Cap: 1}
+	p := (*[]byte)(unsafe.Pointer(&h))
+	*p = c
+	*(*[]byte)(unsafe.Pointer(&h)) = c
+	*p = append(*p, 1)
+	(*p)[0] = 2
+	for _, *p = range vs {
+	}
+	var s reflect.StringHeader
+	carried := unsafe.Pointer(&s)
+	q := (*string)(carried)
+	*q += "x"
+	n := new(words)
+	*(*[]byte)(unsafe.Pointer(n)) = c
+	cap := &struct {
+		string
+		Cap int
+	}{"a", 1}
+	*(*[]byte)(unsafe.Pointer(cap)) = c
+	return h, *q
+}
+
+func notHeaders(b *[]byte, c []byte, h *reflect.SliceHeader, up unsafe.Pointer) string {
+	*b = c
+	v := (*reflect.SliceHeader)(unsafe.Pointer(b))
+	*(*[]byte)(unsafe.Pointer(v)) = c
+	*(*[]byte)(unsafe.Pointer(h)) = c
+	*(*[]byte)(up) = c
+	i := inner{"a", 1}
+	*(*string)(unsafe.Pointer(&i)) = "b"
+	p := &c
+	*p = nil
+	return i.S
+}
+`,
+	})
+
+	treeSrc, err := filepath.Abs("..")
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var stderr bytes.Buffer
+	cmd := exec.Command(driverBinary(t), "-go2cspath", treeSrc, dir, t.TempDir())
+	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=", "CGO_ENABLED=0")
+	cmd.Stdout, cmd.Stderr = &bytes.Buffer{}, &stderr
+
+	if err := cmd.Run(); err != nil {
+		t.Fatalf("conversion failed: %v\nstderr:\n%s", err, stderr.String())
+	}
+
+	var got []string
+
+	for _, warning := range regexp.MustCompile(`repro\.go\((\d+),\d+\): warning GO2CS2029: a store to ([^\n]*?) does not reach the header it points to, ([^\n]*?):`).FindAllStringSubmatch(stderr.String(), -1) {
+		got = append(got, strings.Join(warning[1:], " "))
+	}
+
+	want := []string{"18 *p h", "19 *(*[]byte)(unsafe.Pointer(&h)) h", "20 *p h", "22 *p h", "27 *q s", "29 *(*[]byte)(unsafe.Pointer(n)) words", "34 *(*[]byte)(unsafe.Pointer(cap)) struct{string; Cap int}{…}"}
+
+	if !slices.Equal(got, want) || strings.Count(stderr.String(), diagnosticHeaderStoreLost) != len(want) {
+		t.Errorf("warnings\n got %q\nwant %q\n%s", got, want, stderr.String())
 	}
 }

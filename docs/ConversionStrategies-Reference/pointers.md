@@ -941,7 +941,7 @@ So the run-time form answers through **`GoReflect.TryGoSizeOf`** — the same Go
 reflection bridge already stamps into a descriptor's `Size_`, and the same one `reflect.Type.Size()`
 reads:
 
-<!-- source: src/core/unsafe/unsafe.cs:2060-2068 -->
+<!-- source: src/core/unsafe/unsafe.cs:2064-2072 -->
 ```csharp
 public static uintptr Sizeof<T>(T x) {
     // TryGoSizeOf answers derivability separately from the size, which matters here: the old
@@ -2002,7 +2002,7 @@ internal static ж<bool> boolFieldAddr(ж<types.Config> conf, @string name) {
 }
 ```
 
-The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:733 `return ж<T>.FromNumber(number, p.m_retainedSource, bare: p.m_retainedSource is null);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1204 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
+The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:737 `return ж<T>.FromNumber(number, p.m_retainedSource, bare: p.m_retainedSource is null);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1204 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
 
 The information needed to do better is never actually lost. `reflect.Value.Addr` surfaces the **real aliasing box** — an addressable Value already carries `addrBox`, minted by `GoReflect.FieldAliasBox` — and only the projection to a scalar discards it. So golib's `ManagedPointerTokens` (`golib/ж.PointerTokens.cs`) remembers the association the projection drops: the token that was handed out, and the box it named. `reflectPointerToken` registers on the way out, and the `uintptr → ж<T>` operator consults the table **first**, so a token that came from there recovers its own box and aliases the original storage exactly as Go's pointer would. Everything else keeps the native-address route.
 
@@ -3718,18 +3718,28 @@ collision-named field.
   `h` a `reflect.SliceHeader`, a struct of the program's with the same words, or gin's
   `struct{ string; Cap int }{s, len(s)}`, answers the slice the words name, and `*(*string)(unsafe.Pointer(&h))` the
   string. `Data` may be a `uintptr`, an `unsafe.Pointer` or a `*T`, and the pointer to the header may be carried through
-  an `unsafe.Pointer`. The result shares the Go array `Data` points into, strings and pointers included. Over native
+  an `unsafe.Pointer`. The lengths may be `uintptr`s, and `[3]uintptr{data, len, cap}` is a header too. A struct of a
+  string and an int is a header of a slice only: a `*string` to it is its first field, as in Go. Any other value read as a
+  slice or a string panics by name. The result shares the Go array `Data` points into, strings and pointers included. Over native
   memory a slice views it and a string copies it. Over an array of another element type (an `[]int32` read as a `[]byte`
   with its length times four) it views the array's bytes, when they hold no references. A header that names nothing
-  panics by name, `go2cs: a reflect.StringHeader read as a string names no value that can be built: ...`: a length past
-  the array, a nil `Data` with a length, a string header read as a slice, whose capacity Go reads from the word after it.
-  The pointer converted from the header follows it, so `h.Len = n` is seen by the next `*p`; a store of the slice through
-  that pointer (`*p = append(*p, x)`) does not change `h`, and a pointer carried through an `unsafe.Pointer` reads the
-  header as it was at the conversion. A number in `Data` keeps nothing alive or in place, as Go's rules for
-  `unsafe.Pointer` say of a `uintptr`: keep the pointer it was taken from until the header is read. A number read or
-  computed from another header (`Data: h.Data + n`) names its element while `HeaderNumberHold` keeps that header's box, and
-  one it let go is refused by name. golib's
-  `HeaderValues` (`ж.HeaderValueBox.cs`); guarded by the behavioral row `HeaderReadBack` and GolibTests' `HeaderValueTests`.
+  panics by name, `go2cs: a reflect.StringHeader read as a string names no value that can be built: ...`: a length or a
+  capacity past the array, a nil `Data` with a length, a string header read as a slice, whose capacity Go reads from the word
+  after it. So `h.data, h.len = unsafe.Pointer(&b[6]), 2`, with `h.cap` left at `cap(b)`, panics, where Go builds a slice
+  whose capacity runs past the array. The pointer converted from the header follows it, so `h.Len = n` is seen by the next
+  `*p`. A store of the slice through that pointer (`*p = append(*p, x)`) does not change `h`, and another pointer to `h` does
+  not see it; the conversion warns at the store when the header's address is taken in the same file (`GO2CS2029`,
+  `reportLostHeaderValueStores`).
+
+  A number in `Data` keeps nothing alive or in place, as Go's rules for `unsafe.Pointer` say of a `uintptr`: keep the pointer
+  it was taken from until the header is read. A number read or computed from another header (`Data: h.Data + n`) names its
+  element while `HeaderNumberHold` keeps that header's box. One computed from an address the program took itself,
+  `uintptr(unsafe.Pointer(&b[0])) + n`, names its element while the array has not moved: `PinnedRuns` remembers the last 256
+  arrays whose address was taken, weakly, and finds an older one through a pointer that is still alive. The slice or string
+  read from the header then holds the array still. Any other number in the collector's heap is refused by name, and never read
+  as native memory. golib's
+  `HeaderValues` (`ж.HeaderValueBox.cs`); guarded by the behavioral row `HeaderReadBack`, GolibTests' `HeaderValueTests` and
+  the converter's `TestHeaderValueStoreIsWarned`.
   <!-- 2026-12-22, P6 (claude/p6-header-read-back): the address route read the header's words as golib's own slice or
        string struct. With a uintptr Data that was silent (an empty string, or a number where .NET expects a reference);
        the other headers were refused by name. -->

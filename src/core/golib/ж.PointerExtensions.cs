@@ -359,8 +359,8 @@ namespace go;
 
         // Every other header, `*(*string)(unsafe.Pointer(&h))` over a reflect.StringHeader or a struct the program declares:
         // the address route read the header's words as golib's own string or slice struct (HeaderValueBox).
-        if (typeof(TDst).IsValueType && HeaderValueBox<T, TDst>.Applies)
-            return HeaderValueBox<T, TDst>.Mint(box);
+        if (typeof(TDst).IsValueType && HeaderValueBox<TDst>.IsTarget && HeaderValueBox<TDst>.TryMint(box, typeof(T)) is { } headerValue)
+            return headerValue;
 
         // Not representable as an alias, so the derived pointer has to name the source's storage by
         // ADDRESS — which is only a pointer at all while that storage is held still. Pin it for the
@@ -1130,6 +1130,11 @@ internal static class ReinterpretAliasing
         // Two Go fixed arrays, [n]A read as [m]B: the types do not say whether n is m, so only a field pair whose
         // declared lengths agree (SameArrayLength) brings them here as compatible.
         if (IsFixedArray(src) && IsFixedArray(dst) && !sameLength)
+            return false;
+
+        // Go's array is its elements and its string is a header: `*(*string)(unsafe.Pointer(&a))` with a [16]byte is no view of
+        // the elements, though golib's two structs have the same fields.
+        if (IsFixedArray(src) != IsFixedArray(dst) && HeaderValues.IsTarget(IsFixedArray(src) ? dst : src))
             return false;
 
         if (src.IsSZArray && dst.IsSZArray)
