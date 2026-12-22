@@ -3732,7 +3732,9 @@ collision-named field.
   reads both forms.
 - **A foreign type** gets a property for each field whose `Ꮡ` accessor it can see; a type of the same package
   gets one for every declared field, since the type generator emits the accessors in the same run. A generic
-  struct gets `extension<T>(ж<G<T>> p)` with its constraints.
+  struct is recorded by its open definition, `typeof(pair<,>)`, and gets `extension<T>(ж<G<T>> p)` with its
+  constraints. So is a type declared inside a generic function, whose C# form takes the function's type parameters
+  that it mentions: `typeof(count_node<>)` for a `node` in `func count[T any]` (`GenericFuncLocalNodes`).
 - **A field named like a member of `ж<T>`** (`Value`, `of`, `at`, `IsNull`, …) gets no property, because an
   instance member binds first and the property would silently lose to it; the site emits
   `p.of(T.ᏑValue).Value`. The list is `src/go2cs/fieldAccessCollisions.txt`, read by the converter, go2cs-gen
