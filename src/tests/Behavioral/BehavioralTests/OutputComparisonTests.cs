@@ -2516,6 +2516,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckNamedResultLambdaInfer() => CheckTarget("NamedResultLambdaInfer");
 
     [TestMethod]
+    public void CheckNamedResultReadByDefer() => CheckTarget("NamedResultReadByDefer");
+
+    [TestMethod]
     public void CheckNamedReturnDefer() => CheckTarget("NamedReturnDefer");
 
     [TestMethod]

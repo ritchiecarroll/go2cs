@@ -2563,6 +2563,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckNamedResultLambdaInfer() => CheckTarget("NamedResultLambdaInfer");
 
     [TestMethod]
+    public void CheckNamedResultReadByDefer() => CheckTarget("NamedResultReadByDefer");
+
+    [TestMethod]
     public void CheckNamedReturnDefer() => CheckTarget("NamedReturnDefer");
 
     [TestMethod]
