@@ -113,7 +113,6 @@ public static partial class GoReflect
     /// </remarks>
     public static bool TryConvertTypedPointer(object? box, Type dstPointerType, out object? result) => tryConvertPointer(box, dstPointerType, view: false, out result);
 
-    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("AOT", "IL3050", Justification = global::go.GoTypeRegistry.AotReflectOnlyJustification)]
     private static bool tryConvertPointer(object? box, Type dstPointerType, bool view, out object? result)
     {
         result = null;
@@ -152,13 +151,7 @@ public static partial class GoReflect
         }
         else if (view)
         {
-            if (s_pointerViews.GetOrAdd((srcPointee, dstPointee), static key =>
-                {
-                    MethodInfo aliasOnly = typeof(PointerExtensions).GetMethod(nameof(PointerExtensions.AliasOnlyReinterpret), BindingFlags.NonPublic | BindingFlags.Static)!
-                        .MakeGenericMethod(key.Item1, key.Item2);
-
-                    return b => aliasOnly.Invoke(null, [b]);
-                })(src) is { } aliased)
+            if (aliasOnlyView(src, srcPointee, dstPointee) is { } aliased)
             {
                 converted = aliased;
             }
@@ -178,22 +171,9 @@ public static partial class GoReflect
                 return false;
             }
         }
-        else if (s_pointerReinterpreters.GetOrAdd((srcPointee, dstPointee), static key =>
-                 {
-                     (Type from, Type to) = key;
-                     bool representable = (bool)typeof(PointerExtensions.ReinterpretAliasesStorage<,>)
-                         .MakeGenericType(from, to).GetField("Value", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
-
-                     if (!representable)
-                         return null;
-
-                     MethodInfo reinterpret = typeof(PointerExtensions).GetMethod(nameof(PointerExtensions.Reinterpret), BindingFlags.Public | BindingFlags.Static)!
-                         .MakeGenericMethod(from, to);
-
-                     return b => reinterpret.Invoke(null, [b])!;
-                 }) is { } reinterpreter)
+        else if (reinterpretView(src, srcPointee, dstPointee) is { } reinterpreted)
         {
-            converted = reinterpreter(src);
+            converted = reinterpreted;
         }
         else if (tryRetypeArrayPointer(src, srcPointee, dstPointee, dstBoxType, view, out object? retyped))
         {
@@ -206,6 +186,49 @@ public static partial class GoReflect
 
         result = wrapPointerBox(converted, dstPointerType);
         return true;
+    }
+
+    // The view door's (*TDst)(p), PointerExtensions.AliasOnlyReinterpret over the pair. Native AOT has no code for a pair no
+    // compiled conversion names, and closing the method there ended the program: it takes the destination's own compiled
+    // view (GoTypeOps.IStorageViews), the same arms but for a package's projection of a descriptor: the one there is
+    // answers *abi.MapType, and a program cannot import internal/abi to name it.
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("AOT", "IL3050", Justification = global::go.GoTypeRegistry.AotGuardedJustification)]
+    private static object? aliasOnlyView(object src, Type srcPointee, Type dstPointee)
+    {
+        if (!golib.TypeExtensions.IsDynamicCodeSupported)
+            return ((GoTypeOps.IStorageViews)GoTypeOps.Of(dstPointee)).View(src);
+
+        return s_pointerViews.GetOrAdd((srcPointee, dstPointee), static key =>
+        {
+            MethodInfo aliasOnly = typeof(PointerExtensions).GetMethod(nameof(PointerExtensions.AliasOnlyReinterpret), BindingFlags.NonPublic | BindingFlags.Static)!
+                .MakeGenericMethod(key.Item1, key.Item2);
+
+            return b => aliasOnly.Invoke(null, [b]);
+        })(src);
+    }
+
+    // The Value.Convert door's (*TDst)(p), PointerExtensions.Reinterpret over a pair whose storage aliases, or null. Native AOT
+    // takes the compiled view, as above.
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("AOT", "IL3050", Justification = global::go.GoTypeRegistry.AotGuardedJustification)]
+    private static object? reinterpretView(object src, Type srcPointee, Type dstPointee)
+    {
+        if (!golib.TypeExtensions.IsDynamicCodeSupported)
+            return GoTypeOps.Of(dstPointee) is GoTypeOps.IStorageViews views && views.Aliases(src) ? views.View(src) : null;
+
+        return s_pointerReinterpreters.GetOrAdd((srcPointee, dstPointee), static key =>
+        {
+            (Type from, Type to) = key;
+            bool representable = (bool)typeof(PointerExtensions.ReinterpretAliasesStorage<,>)
+                .MakeGenericType(from, to).GetField("Value", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
+
+            if (!representable)
+                return null;
+
+            MethodInfo reinterpret = typeof(PointerExtensions).GetMethod(nameof(PointerExtensions.Reinterpret), BindingFlags.Public | BindingFlags.Static)!
+                .MakeGenericMethod(from, to);
+
+            return b => reinterpret.Invoke(null, [b])!;
+        })?.Invoke(src);
     }
 
     // An ARRAY pointee re-typed through its header: the array arm of both pointer doors.

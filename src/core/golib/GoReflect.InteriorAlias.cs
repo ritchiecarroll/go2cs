@@ -358,7 +358,7 @@ public static partial class GoReflect
                     // tables Go fields, and this is none), so FieldAliasBox would emit one, which ends a Native AOT program.
                     GoFieldInfo held = GoFields(nodeType)[0];
 
-                    node = ((GoTypeOps.IReferenceViews)GoTypeOps.Of(held.Type)).NewReferenceView(node);
+                    node = ((GoTypeOps.IStorageViews)GoTypeOps.Of(held.Type)).View(node)!;
                     nodeType = held.Type;
                     dims = null;
                     shape += $".{held.Name}";
@@ -369,7 +369,7 @@ public static partial class GoReflect
                 {
                     // A defined pointer type (`type PT *int`) is a wrapper over its box the same way: `(**int)(p)` with p a
                     // *PT names the box it holds. Only that box's own type: the walk goes no further into a pointer.
-                    node = ((GoTypeOps.IReferenceViews)GoTypeOps.Of(held)).NewReferenceView(node);
+                    node = ((GoTypeOps.IStorageViews)GoTypeOps.Of(held)).View(node)!;
                     nodeType = held;
                     dims = null;
                     shape += ".*";

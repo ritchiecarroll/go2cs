@@ -86,7 +86,7 @@ public interface IGoTypeOps
 /// self-nesting a face over a generic container would cause (trim stage 3c, section 9's hazard rule).
 /// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)]
-public sealed class GoTypeOps<T> : IGoTypeOps, GoTypeOps.IDimsBox, GoTypeOps.ISharedArrayBoxes, GoTypeOps.IReferenceViews
+public sealed class GoTypeOps<T> : IGoTypeOps, GoTypeOps.IDimsBox, GoTypeOps.ISharedArrayBoxes, GoTypeOps.IStorageViews
 {
     /// <summary>The one instance.</summary>
     public static readonly GoTypeOps<T> Instance = new();
@@ -105,15 +105,36 @@ public sealed class GoTypeOps<T> : IGoTypeOps, GoTypeOps.IDimsBox, GoTypeOps.ISh
 
     object? GoTypeOps.ISharedArrayBoxes.NewSharedArrayBox(object root, in SharedElements elements) => SharedArrayBox<T>.TryOver(root, elements);
 
-    // Only for a reference type, the one its interface asks for: a value type's operations keep no view code under Native AOT.
-    object GoTypeOps.IReferenceViews.NewReferenceView(object wrapperBox)
-    {
-        if (typeof(T).IsValueType)
-            throw new NotSupportedException($"{typeof(T)} is a value type: only a reference has a view over the struct that wraps it");
+    bool GoTypeOps.IStorageViews.Aliases(object box) => box is IReinterpretSource source && AliasesStorage(source);
 
-        object root = ReinterpretAliasing.UltimateRoot(wrapperBox);
-        return root as ж<T> ?? new FieldRefBox<T>(root, ж<T>.RootReinterpretRef);
+    object? GoTypeOps.IStorageViews.View(object box)
+    {
+        if (box is IGoReflectBox { NativeAddress: not 0 and var address })
+        {
+            if (box is not IReinterpretSource native || !AliasesStorage(native))
+                return null;
+
+            return ManagedPointerTokens.IsTaggedToken(address)
+                ? ж<T>.FromNumber(new uintptr(address), NativeDerivation.Kept(box))
+                : new NativeBox<T>(address, retainedSource: NativeDerivation.Kept(box));
+        }
+
+        object root = ReinterpretAliasing.UltimateRoot(box);
+
+        if (root is ж<T> same)
+            return same;
+
+        if (root is IReinterpretSource rootSource && AliasesStorage(rootSource))
+            return new FieldRefBox<T>(root, ж<T>.RootReinterpretRef);
+
+        if (!ReferenceEquals(root, box) && box is IReinterpretSource source && AliasesStorage(source))
+            return new FieldRefBox<T>(box, ж<T>.RootReinterpretRef);
+
+        return PointerExtensions.FirstFieldDefinitionOf<T>(box);
     }
+
+    private static bool AliasesStorage(IReinterpretSource source) =>
+        ReinterpretAliasing.HoldsForRoot(source, typeof(T), Unsafe.SizeOf<T>(), RuntimeHelpers.IsReferenceOrContainsReferences<T>());
 
     /// <inheritdoc/>
     public object NilBox() => ж<T>.NilBox;
@@ -237,19 +258,22 @@ public interface IGoMethodSet
     }
 
     /// <summary>
-    /// A pointer to a defined type over a REFERENCE (<c>type P unsafe.Pointer</c>, a struct whose one field is that
-    /// reference), viewed as a pointer to the reference itself: Go's <c>(*unsafe.Pointer)(unsafe.Pointer(&amp;p))</c>, for a
-    /// type known only at run time. Internal, as <see cref="IDimsBox"/> is.
+    /// Go's <c>(*T)(unsafe.Pointer(p))</c> for a T and a <c>p</c> known only at run time: the arms
+    /// <see cref="PointerExtensions.Reinterpret{T,TDst}"/> takes for a pair whose storage aliases, as code compiled for T
+    /// alone. Closing that method over the pair at run time ends a Native AOT program, and so does a generated field
+    /// accessor. Internal, as <see cref="IDimsBox"/> is.
     /// </summary>
-    internal interface IReferenceViews
+    internal interface IStorageViews
     {
+        /// <summary>Whether the pointee of <paramref name="box"/> and this type have one representation, so that a view aliases it.</summary>
+        bool Aliases(object box);
+
         /// <summary>
-        /// <paramref name="wrapperBox"/>, a pointer to the wrapper, as a pointer to this type over the same storage: the
-        /// reinterpret view the conversion of a statically known pointer builds, at Go offset 0 and with its order token,
-        /// or the box a chain of such views started from when it already is a pointer to this type. Compiled code reads
-        /// the slot, where a field accessor would be generated at run time, which Native AOT cannot do.
+        /// <paramref name="box"/>, a pointer that is not nil, as a pointer to this type over the same storage: the pointer a
+        /// chain of conversions started from where that is one to this type, a view with that pointer's identity, a native
+        /// pointer at the same address, or the first field a definition names. <c>null</c> where the storage does not alias.
         /// </summary>
-        object NewReferenceView(object wrapperBox);
+        object? View(object box);
     }
 
     private static readonly ConcurrentDictionary<Type, IGoTypeOps> s_ops = new();
