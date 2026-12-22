@@ -301,20 +301,27 @@ assignment first, `var recv <-chan int = ch`, and use `recv` in the conversion's
 by name in three cases. Go returns a slice that shares the memory.
 - The element holds a pointer (a pointer, a string, a struct with a pointer field): `elements that hold references
   are viewed only in a Go slice or array of T here, and ptr points into none`. It is reached from a variable or a
-  field, `x := &n; s := unsafe.Slice(&x, 1)` or `unsafe.Slice(&st.p, 1)`, and from elements of another type: for
-  `type PT *int` and `s` a `[]PT`, `unsafe.Slice((**int)(unsafe.Pointer(&s[0])), len(s))`.
+  field, `x := &n; s := unsafe.Slice(&x, 1)` or `unsafe.Slice(&st.p, 1)`, and from elements of another type: when
+  either element type is itself a pointer or a func (a `[]PT` with `type PT *int` read as `*int` elements, a `[]*int`
+  read as `struct{ P *int }` elements), when the view's element type is an array, when one named interface type is read
+  as another, or when the two do not hold the same fields in the same places (a `[]string` read as
+  `struct{ p unsafe.Pointer; n int }`, or a struct that nests another read as the flat struct with the same fields).
 - The element is an array, even one that holds no pointer: `var a [2]int; unsafe.Slice(&a, 1)` panics with
   `elements that are arrays are viewed only in a Go slice or array of [?]int here` (go2cs names an array type without
   its length).
-- `p` is a field of a struct that holds a pointer, even a field that holds none: for `h := holds{&n, 1}`,
-  `unsafe.Slice(&h.k, 1)` panics with `ptr points into a struct that holds references, whose fields no slice can
-  share here`.
+- `p` is a field of a variable whose struct type holds a pointer, even a field that holds none: for
+  `h := holds{&n, 1}`, `unsafe.Slice(&h.k, 1)` panics with `ptr points into a struct that holds references, whose
+  fields no slice can share here`. The same field of a slice element, `unsafe.Slice(&hs[1].k, 1)`, works as in Go.
 A slice or array of the element's own type works as in Go: `unsafe.Slice(&s[0], len(s))` over a `[]*int` shares the
-elements. So does one variable or one field of a type that holds no pointer, in a struct that holds none:
-`unsafe.Slice(&k, 1)` for an `int k` and `unsafe.Slice(&st.b, 1)` for `st := pair{1, 2}` share it, and `&s[0]` and
-`unsafe.SliceData(s)` are `&k` and `&st.b`. Any `unsafe.Slice(p, 0)` is Go's empty slice. Workaround: keep such
+elements. So do elements of another type of the same size outside the cases above, a `[]Named` over a `[]string` with
+`type Named struct{ S string }`, and so does one variable or one field of a type that holds no pointer, in a struct
+that holds none: `unsafe.Slice(&k, 1)` for an `int k` and `unsafe.Slice(&st.b, 1)` for `st := pair{1, 2}` share it, and
+`&s[0]` and `unsafe.SliceData(s)` are `&k` and `&st.b`. Any `unsafe.Slice(p, 0)` is Go's empty slice. Workaround: keep such
 values in a slice, `xs := []*int{&n}` and `unsafe.Slice(&xs[0], 1)`, or convert the elements one at a time,
 `(*int)(s[i])`.
+
+One such read is silent. Elements that are arrays, read as a type that holds no pointer (`unsafe.Slice` over a
+`[][8]byte` read as `uint64` elements), give the right values, but a write through the view is lost.
 <!-- 2026-12-17/18, claude/r-defined-ptr-struct (COORD 165611Z / 173441Z / 005734Z, the A-reviewer's RD6 "slice view" and
      single-variable probes): at aa2ae8173b the other-type read panicked by name ("dereference of a managed pointer with
      no address"); at 5d3f9c0b92, where a defined pointer type became a struct over its box, unsafe.Slice's fallback built
@@ -336,9 +343,19 @@ values in a slice, `xs := []*int{&n}` and `unsafe.Slice(&xs[0], 1)`, or convert 
      beside the variable would share its elements and not the variable). The heading was renamed with the entry; no link
      named the old anchor. Pinned by GolibTests UnsafeSliceOneElementTests (all four red at 99cfd8774c) and the row's
      "slice of a field" arms. -->
+<!-- 2026-12-21, i9 Note A seat (claude/i9-unsafe-slice-alias), COORD's ruling 2026-12-20 ("alias, not refuse"): a
+     same-size cast of an element now shares the array where golib's layout rule admits the pair and both element
+     types are value types (ReinterpretWindow), so `[]Named` over `[]string` stopped panicking and the "elements of
+     another type" line narrowed to the pairs still refused. PT read as `**int` keeps the refusal, because a
+     value-type array cannot be read as a reference-typed one; PointerWordViewTests still pins it. -->
+<!-- 2026-12-21, the A-reviewer's close-check of claude/i9-unsafe-slice-alias-followups at 80c5848b5c, each shape against
+     go run (go1.26.12) three times: `[]MM` read as map[string]int, `[]MC` as chan int and `[]any` as `[]ME`, each both
+     ways, run as in Go, so maps, channels and `any` left the refused list. Pointers and funcs both ways, an array as the
+     view's element type, one named interface read as another, and `[]Wrap` (Wrap{Inner Pair}) read as Twin panic by name.
+     The silent sentence: `[][8]byte` read as uint64 and `[]Arr4` as uint32 lose the write, the same before that change. -->
 
 <a id="the-packages-do-not-ship-linux-arm64"></a>
-## Converting modernc sqlite for Windows needs a seed for libc's `largeInteger` {#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger}
+## <a id="converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger"></a>Converting modernc sqlite for Windows needs a seed for libc's `largeInteger` {#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger}
 
 A converted `modernc.org/sqlite` program on Windows panics the first time it opens a database in WAL mode when
 libc was converted without a seed for its `largeInteger` type. A `-recurse` conversion of the
@@ -484,7 +501,7 @@ at once end the program the same way (`PAL_SEHException`, then an abort); the sa
      runs (bounded reserve 16 MiB and 1 MiB, three each) aborted at 16,226-16,229 threads. The record is the dated O1
      amendment in docs/phase4/DESIGN-mn-scheduler.md. -->
 
-## Goroutines on a shared pool of threads (M:N) are experimental, and off unless you build and run for them {#goroutines-on-a-shared-pool-of-threads-mn-are-experimental-and-off-unless-you-build-and-run-for-them}
+## <a id="goroutines-on-a-shared-pool-of-threads-mn-are-experimental-and-off-unless-you-build-and-run-for-them"></a>Goroutines on a shared pool of threads (M:N) are experimental, and off unless you build and run for them {#goroutines-on-a-shared-pool-of-threads-mn-are-experimental-and-off-unless-you-build-and-run-for-them}
 
 By default each goroutine is an operating-system thread, which is what the two sections above describe. go2cs also has
 an experimental M:N scheduler, in which goroutines take turns on a small pool of threads as Go's do
@@ -1050,7 +1067,7 @@ the same space there, and it has neither `-probe-cache` nor `GO2CS_PROBE_CACHE`.
      never created (TestStackAppendOffRunsNoProbe, with the gate removed it reads 4 harvests and the cache created). -->
 
 
-## By default, `cap()` after appending to a slice that does not escape can differ from Go {#by-default-cap-after-appending-to-a-slice-that-does-not-escape-can-differ-from-go}
+## <a id="by-default-cap-after-appending-to-a-slice-that-does-not-escape-can-differ-from-go"></a>By default, `cap()` after appending to a slice that does not escape can differ from Go {#by-default-cap-after-appending-to-a-slice-that-does-not-escape-can-differ-from-go}
 
 **Symptom.** In a program converted without `-stdlib` or `-tests`, `cap()` of a slice built by `append` inside one
 function can read lower than Go's. Go 1.25 and later give the first `append` to an empty slice that does not escape a
@@ -1128,7 +1145,7 @@ Under Native AOT, `runtime.Caller` reports line 0 instead of the call's line, me
 name it reports matches Go. Neither route above applies to a Native AOT program, so for Go's lines run the program
 under the JIT with one of them.
 
-## A converted test that checks an object was collected can fail {#converted-tests-that-check-collection}
+## <a id="converted-tests-that-check-collection"></a>A converted test that checks an object was collected can fail {#converted-tests-that-check-collection}
 
 <!-- 2026-12-20, lane G, client-go v0.37.0 converted at 16358a5f47 and run on linux-x64 with the -tests driver's host
      environment (DOTNET_TieredCompilation=0). transport: 7 TLS-cache tests (TestCacheLeak and kin) fail as built and
@@ -3605,15 +3622,17 @@ too, except in 1.26.12.1 and earlier, where they do the same as the functions ab
 ## A generic function value over an anonymous struct is two functions across packages {#a-generic-function-value-over-an-anonymous-struct-is-two-functions-across-packages}
 
 **Symptom.** A function value of a generic function instantiated with a type argument that mentions an anonymous
-struct, such as `lib.Pick[*item, struct{ A int }]`, taken in two functions, in one package or two, is two
-functions in the converted program where Go has one: `reflect.ValueOf(f).Pointer()` differs between the two
-functions, and a map keyed by that pointer holds two entries. Within one function every value of it is one
-function, as in Go, and calling it gives Go's result everywhere.
+struct, such as `lib.Pick[*item, struct{ A int }]`, is two functions in the converted program, where Go has one, when
+it is taken in two packages, or in two functions that each infer the struct from a variable of their own:
+`reflect.ValueOf(f).Pointer()` differs between the two, and a map keyed by that pointer holds two entries. Within one
+function every value of it is one function, as in Go. So are the values taken in two functions of one package that
+write the struct in the type argument (`id[struct{ C int }]`) or pass a literal of it (`apply(id, struct{ D int }{})`).
+Calling it gives Go's result everywhere.
 
-**Cause.** go2cs declares an anonymous struct as a C# type in each function that spells it, so the two functions
-instantiate the function with two different C# types. On the master branch the conversion warns at each such
-function value (`GO2CS2028`), written (`id[struct{ C int }]`) or inferred (`apply(id, struct{ D int }{})`); a call
-is not warned.
+**Cause.** go2cs declares an anonymous struct as a C# type in each package that spells it, and in each function that
+declares a variable of it, so the two values instantiate the function with two different C# types. On the master
+branch the conversion warns at each such function value (`GO2CS2028`), written or inferred, because it cannot see how
+another package takes it; a call is not warned.
 
 **Workaround.** Give the struct a name (`type pair struct{ A int }`) and use the name in both packages.
 <!-- 2026-12-18 (C1, NOTE 2 identity fold, COORD 20261218T045300Z): Go 1.26.12 reads lib.One[T] taken in two
@@ -3625,6 +3644,11 @@ is not warned.
      warning: std on 5 targets 2 generic func values, 0 with an anonymous struct; client-go 63, 0; behavioral
      1429 in 1420 modules, 0. The cure, one lifted type shared across packages, is queued for the release after
      .5 (Roadmap). -->
+<!-- 2026-12-21 (COORD, train 39 union): the NestedAnonStructLift seat publishes the lift of a struct written in an
+     uncalled instantiation, so two functions of one package now share it. Read from the emission of a probe at the
+     union, not run: both functions render one type for the written form and for a literal argument, one type each for
+     a struct inferred from a local variable, and the second package renders its own. The written form is pinned by
+     TestFuncValueWarnsAnAnonymousStructTypeArgument. -->
 
 ## A method value of a method a generic or function-local defined type promotes does not build {#a-method-value-of-a-method-a-generic-or-function-local-defined-type-promotes-does-not-build}
 

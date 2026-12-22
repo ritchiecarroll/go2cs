@@ -28,7 +28,7 @@ partial interface elemer {
     Elem Elem();
 }
 
-internal static void elemShape() {
+internal static partial void elemShape() {
     elemDefined d = new(nil);
     d.e = new Elem(7);
     d.tag = "t";

@@ -8,6 +8,15 @@ dotnet tool install -g go2cs
 go2cs -version
 ```
 
+If your shell does not find `go2cs`, the folder .NET installs tools in is not on your `PATH`. On Linux and macOS, run
+this line, and add it to your shell's profile (`~/.bashrc` or `~/.zshrc`) so that new shells have it too:
+
+```bash
+export PATH="$PATH:$HOME/.dotnet/tools"
+```
+<!-- C5, 2026-12-21, linux-x64: in a fresh home with the SDK unpacked from its archive, `go2cs -version` right after
+     the install exited 127; with the line above it ran. macOS not checked. -->
+
 Until the first conversion, `go2cs -version` prints `go.packages=unknown` and `go.toolchain=unknown`: the tool
 downloads its Go on first use, and these two lines are read from that Go.
 <!-- src/go2cs/versionReport.go: go.packages and go.toolchain come from goVersion() (readme.go, `go env GOVERSION`)
@@ -45,7 +54,8 @@ compiles it once to collect hints for the C#. A tool release converts with one G
 packages are converted from (Go 1.26.12 for go2cs 1.26.12.x). It uses the first of these that is set:
 
 1. `GO2CS_GOROOT`, the root of an existing install of that release. Any other release is refused.
-2. `GOROOT`, when you set it. go2cs leaves your choice alone.
+2. `GOROOT`, when you set it. go2cs leaves your choice alone and runs the `go` on `PATH`, so put that install's `bin`
+   folder on `PATH` too. With no `go` there, the conversion stops and says a dependency is missing.
 3. The `go` on `PATH`, when it is that release.
 4. Its own copy in the user cache folder, downloaded on the first conversion that needs it.
 

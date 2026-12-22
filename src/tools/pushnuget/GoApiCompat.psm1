@@ -520,10 +520,12 @@ function Get-GoApiCompatBaselineVersion([string[]]$Published, [Parameter(Mandato
     if ($best.Count) { $best[0].Text } else { $null }
 }
 
+. (Join-Path $PSScriptRoot '../../_nugetfeed.ps1')
+
 # The versions the flat container lists for an id; an empty list when the id was never published (404).
 function Get-GoApiCompatPublishedVersions([System.Net.Http.HttpClient]$Client, [string]$FlatContainer, [string]$Id) {
     $url = "$FlatContainer$($Id.ToLowerInvariant())/index.json"
-    $response = $Client.GetAsync($url).GetAwaiter().GetResult()
+    $response = Get-GoNuGetFeedResponse $Client $url
     try {
         $status = [int]$response.StatusCode
         if ($status -eq 404) { return @() }
@@ -539,7 +541,7 @@ function Save-GoApiCompatBaseline([System.Net.Http.HttpClient]$Client, [string]$
     $path = Join-Path $Dir "$id.$v.nupkg"
     if (Test-Path -LiteralPath $path) { return $path }
     $url = "$FlatContainer$id/$v/$id.$v.nupkg"
-    $response = $Client.GetAsync($url).GetAwaiter().GetResult()
+    $response = Get-GoNuGetFeedResponse $Client $url
     try {
         if ([int]$response.StatusCode -ne 200) { throw "Cannot download the baseline $Id ${Version}: $url answered $([int]$response.StatusCode)" }
         New-Item -ItemType Directory -Force $Dir | Out-Null

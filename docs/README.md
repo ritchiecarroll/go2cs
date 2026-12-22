@@ -23,6 +23,15 @@ on Windows, on Linux (x64 and Arm64) and on macOS (Intel and Apple silicon); the
      reading; every row but the two Windows-only ones (internal/syscall/windows and its registry child) carries a linux-arm64
      reading and a darwin reading, each chip shown where Intel and Apple silicon differ. -->
 
+**Start here.** Install the [.NET 10 SDK](https://dotnet.microsoft.com/download), then the converter:
+
+```shell
+dotnet tool install -g go2cs
+```
+
+[Converting a real-world Go module](ConvertingAModule.md) then takes a small Go program to a running .NET program in
+four steps. [Installing the converter](#installing-the-converter) says what to do when your shell does not find `go2cs`.
+
 ## 📰 NEWS — Packages initialize in Go's order, deadlocks stop as in Go, and code that reads closer to Go
 
 <!-- HELD for release day with the NEWS.md entry (the .2 and .4 precedent): "December XX" and the anchor's
@@ -130,6 +139,9 @@ Install it as a .NET tool:
 dotnet tool install -g go2cs
 ```
 
+If your shell does not find `go2cs` on Linux or macOS, run `export PATH="$PATH:$HOME/.dotnet/tools"`, and add that
+line to your shell's profile.
+
 The tool is the converter itself, built for Windows, Linux and macOS on x64 and Arm64, and it needs no Go: the
 first conversion downloads the Go release go2cs converts with, checks it against hashes built into go2cs, and
 keeps it in your user cache folder. [The go2cs dotnet tool](DotnetTool.md) explains where that Go comes from,
@@ -164,13 +176,13 @@ go2cs -recurse=nuget module_dir out
 # only the module's own packages:
 go2cs "-recurse=module,nuget" module_dir out
 
-# one package; it builds against a go2cs clone: dotnet build -p:go2csPath=<go2cs>/src/:
-go2cs package_dir out
+# one package; it builds against a go2cs clone, and the first build compiles the packages it uses from there:
+go2cs -go2cspath <go2cs>/src package_dir out
 
 # convert for another operating system:
 go2cs -platforms linux/amd64 -recurse=nuget module_dir out-linux
 
-# convert a module, run its tests, compare with go test:
+# convert a module, run its tests, compare with go test; the go2cs clone is of the converter's own release:
 go2cs -tests -recurse -go2cspath <go2cs>/src -test-action all module_dir out
 
 # which release this converter belongs to:
@@ -201,8 +213,10 @@ Give the output directory when you convert a package: without it, the C# is writ
 
 Four steps take a Go program with third-party dependencies to a running .NET program:
 
-1. **Start from Go that builds.** Set `GOTOOLCHAIN=local`, so Go uses the release go2cs tracks, and
-   run `go build ./...` in your module. With no Go installed, the go2cs dotnet tool provides that release
+1. **Start from Go that builds.** Set `GOTOOLCHAIN=local`, so Go uses the release you have and does not download
+   another, and run `go build ./...` in your module. The `go` line of its `go.mod` must not name a newer Go than the
+   one go2cs converts with: `go mod edit -go=1.26` lowers it.
+   With no Go installed, the go2cs dotnet tool provides that release
    ([The Go it converts with](DotnetTool.md#the-go-it-converts-with)). A dependency that needs a newer Go has to be pinned to an older
    release first.
 2. **Convert it.** In the module's directory, `go2cs -recurse=nuget . csharp` writes the C# for your

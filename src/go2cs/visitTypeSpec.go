@@ -139,6 +139,19 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 			}
 		}
 
+		// A struct inside a FUNC type of the aliased type, `type A = func(struct{…})` (see liftFuncTypeAnonStructs).
+		// It precedes the constraint-only return below, because an alias of an instantiated constraint can carry one in
+		// its type argument, `type CA = Cons[func(struct{ X int }) int]`, and a constraint written through CA names it.
+		if v.inFunction {
+			v.indentLevel++
+		}
+
+		v.liftFuncTypeAnonStructs(typeSpec.Type, name, nil)
+
+		if v.inFunction {
+			v.indentLevel--
+		}
+
 		// An alias of an interface only a constraint can name (`type CmpAlias = comparable`, `type NumAlias = Number`,
 		// `type Num = interface{ ~int | ~float64 }`), or a defined type over one, has no C# form either: C# declares
 		// such an interface generic in its implementer or not at all, so `global using CmpAlias = go.comparable;` was
@@ -149,17 +162,6 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 		if isConstraintOnlyInterface(typeSpecType) {
 			v.writeDeclarationComment(oneLineDeclaration(v.getPrintedNode(typeSpec)))
 			return
-		}
-
-		// A struct inside a FUNC type of the aliased type, `type A = func(struct{…})` (see liftFuncTypeAnonStructs).
-		if v.inFunction {
-			v.indentLevel++
-		}
-
-		v.liftFuncTypeAnonStructs(typeSpec.Type, name, nil)
-
-		if v.inFunction {
-			v.indentLevel--
 		}
 
 		// A `global using` RHS is the one rendering that lands at COMPILATION scope, so — unlike
@@ -459,8 +461,6 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 		v.visitInterfaceType(typeSpecType, v.info.Defs[typeSpec.Name].Type(), name, doc, v.inFunction, nil)
 	case *ast.MapType:
 		v.visitMapType(typeSpecType, identType, name)
-	case *ast.ParenExpr:
-		v.outputBuilder.WriteString(v.convParenExpr(typeSpecType, DefaultLambdaContext(), DefaultBasicLitContext()))
 	case *ast.SelectorExpr, *ast.IndexExpr, *ast.IndexListExpr:
 		// A DEFINED type over a cross-package named type (`type stdFunction unsafe.Pointer`,
 		// `type goroutineProfileStateHolder atomic.Uint32`). Emit an inherited `[GoType]` wrapper of
