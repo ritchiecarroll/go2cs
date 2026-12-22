@@ -252,6 +252,7 @@
     <None Include="$(MSBuildThisFileDirectory)compositeLitComments_test.go" />
     <None Include="$(MSBuildThisFileDirectory)compoundShiftGuard_test.go" />
     <None Include="$(MSBuildThisFileDirectory)constExprTypeAndValue_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)caseLabelAndConstContext_test.go" />
     <None Include="$(MSBuildThisFileDirectory)constraintAlias_test.go" />
     <None Include="$(MSBuildThisFileDirectory)commandLineOptions.go" />
     <None Include="$(MSBuildThisFileDirectory)commaOkMapCopy_test.go" />

@@ -92,8 +92,15 @@ func (v *Visitor) propagateUntypedConstContext(expr ast.Expr, context types.Type
 		v.assignUntypedConstContext(e.X, context)
 	case *ast.UnaryExpr:
 		switch e.Op {
-		case token.ADD, token.SUB, token.XOR:
+		case token.ADD, token.SUB:
 			v.assignUntypedConstContext(e.X, context)
+		case token.XOR:
+			// `^` takes an integer operand whatever the context: `var f float32 = ^0` complements the
+			// integer 0 and converts the result. Under a float or complex context the operand keeps
+			// its integer rendering (`~0`, which C# converts), where the context gave `~0F` (CS0023).
+			if intContext {
+				v.assignUntypedConstContext(e.X, context)
+			}
 		}
 	case *ast.BinaryExpr:
 		// Arithmetic operands adopt the result type; shifts, comparisons, and the

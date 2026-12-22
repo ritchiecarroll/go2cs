@@ -1646,7 +1646,14 @@ func (v *Visitor) overflowingConstLiteral(expr ast.Expr) string {
 		// So does a STEP no C# operator can take: an untyped operator subexpression past int64
 		// (`var m mode = (1 << 64) >> 40`), which emitted `(1 << 64) >> (uint64)40`, an `int` shifted
 		// by a `ulong` (CS0019). No named constant can hold such a step, so no name is lost.
-		if (smallLiteralOverflow || v.constExprHasUnrenderableLiteralStep(expr)) && (csType == "uint8" || csType == "uint16" || csType == "uint32") {
+		//
+		// And so does a tree of integer literals alone with an operand past uint32, the shape the
+		// plain-basic arm above folds: `var k Kind = (1 << 40) >> 38` with `type Kind uint8` emitted
+		// `(1099511627776L) >> (uint64)38`, a `long` shifted by a `ulong` (CS0019). A tree of bare
+		// literals has no names to lose, which is the reason the plain arm keeps named targets out.
+		literalOperandOverflow := constExprIsIntLiteralArithmetic(expr) && v.constExprOperandExceeds(expr, math.MaxUint32)
+
+		if (smallLiteralOverflow || literalOperandOverflow || v.constExprHasUnrenderableLiteralStep(expr)) && (csType == "uint8" || csType == "uint16" || csType == "uint32") {
 			if named, isNamed := tv.Type.(*types.Named); isNamed {
 				if u, exact := constant.Uint64Val(val); exact {
 					return "(" + convertToCSTypeName(v.getScopeCheckedTypeName(named)) + ")(" + strconv.FormatUint(u, 10) + "UL)"
@@ -1760,9 +1767,9 @@ func (v *Visitor) overflowingConstLiteral(expr ast.Expr) string {
 }
 
 // smallLiteralArithmeticOverflowsInt32 reports whether a constant expression is built only of
-// int32-range integer literals joined by `+`, `-`, `*` (with parentheses and unary `+`/`-`) and its
-// value lies outside int32. That is exactly the set C# evaluates in `int` and refuses as a
-// compile-time overflow (CS0220). A shift, any other operator, a named constant or a conversion
+// int32-range integer literals (or float literals holding such an integer) joined by `+`, `-`, `*`
+// (with parentheses and unary `+`/`-`) and its value lies outside int32. That is exactly the set C#
+// evaluates in `int` and refuses as a compile-time overflow (CS0220). A shift, any other operator, a named constant or a conversion
 // anywhere in the tree answers false: each of those already has its own emission route.
 func (v *Visitor) smallLiteralArithmeticOverflowsInt32(expr ast.Expr, val constant.Value) bool {
 	if i, exact := constant.Int64Val(val); exact && i >= math.MinInt32 && i <= math.MaxInt32 {
@@ -1781,7 +1788,9 @@ func (v *Visitor) smallLiteralArithmeticOverflowsInt32(expr ast.Expr, val consta
 			return (node.Op == token.ADD || node.Op == token.SUB || node.Op == token.MUL) &&
 				onlySmallLiterals(node.X) && onlySmallLiterals(node.Y)
 		case *ast.BasicLit:
-			if node.Kind != token.INT {
+			// A float literal with an integer value counts: under the integer target it renders as
+			// the same `int` literal (`123456789.0 * 1000` emits `123456789 * 1000`).
+			if node.Kind != token.INT && node.Kind != token.FLOAT {
 				return false
 			}
 
@@ -1791,7 +1800,13 @@ func (v *Visitor) smallLiteralArithmeticOverflowsInt32(expr ast.Expr, val consta
 				return false
 			}
 
-			i, exact := constant.Int64Val(constant.ToInt(tv.Value))
+			lit := constant.ToInt(tv.Value)
+
+			if lit.Kind() != constant.Int {
+				return false
+			}
+
+			i, exact := constant.Int64Val(lit)
 
 			return exact && i >= math.MinInt32 && i <= math.MaxInt32
 		}
