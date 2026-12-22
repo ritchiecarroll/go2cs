@@ -74,7 +74,7 @@ internal static void main() {
 
     var done = new channel<EmptyStruct>(1);
     any anyDone = done;
-    var (ch, chOK) = anyDone._<channel<EmptyStruct>>(ᐧ);
+    var (ch, chOK) = anyDone._ᶜʰ<channel<EmptyStruct>>(ᐧ, GoChanDir.Both);
     ch.ᐸꟷ(new EmptyStruct());
     ᐸꟷ(done);
     fmt.Println("chan assert:", chOK, len(done));

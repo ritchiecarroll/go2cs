@@ -177,30 +177,10 @@ internal static block zeroBlock;
 partial struct block /*[512]byte*/;
 
 // Convert block to any number of formats.
-internal static ж<headerV7> toV7⁔(/*this*/ ж<block> Ꮡb) {
-    ref var b = ref Ꮡb.DerefOrNull();
-
-    return Ꮡ((headerV7)(b.Value));
-}
-
-internal static ж<headerGNU> toGNU⁔(/*this*/ ж<block> Ꮡb) {
-    ref var b = ref Ꮡb.DerefOrNull();
-
-    return Ꮡ((headerGNU)(b.Value));
-}
-
-internal static ж<headerSTAR> toSTAR⁔(/*this*/ ж<block> Ꮡb) {
-    ref var b = ref Ꮡb.DerefOrNull();
-
-    return Ꮡ((headerSTAR)(b.Value));
-}
-
-internal static ж<headerUSTAR> toUSTAR⁔(/*this*/ ж<block> Ꮡb) {
-    ref var b = ref Ꮡb.DerefOrNull();
-
-    return Ꮡ((headerUSTAR)(b.Value));
-}
-
+internal static ж<headerV7> toV7⁔(/*this*/ ж<block> Ꮡb) { return Ꮡb.Reinterpret<block, headerV7>(); }
+internal static ж<headerGNU> toGNU⁔(/*this*/ ж<block> Ꮡb) { return Ꮡb.Reinterpret<block, headerGNU>(); }
+internal static ж<headerSTAR> toSTAR⁔(/*this*/ ж<block> Ꮡb) { return Ꮡb.Reinterpret<block, headerSTAR>(); }
+internal static ж<headerUSTAR> toUSTAR⁔(/*this*/ ж<block> Ꮡb) { return Ꮡb.Reinterpret<block, headerUSTAR>(); }
 internal static sparseArray toSparse⁔(/*this*/ ref block b) { return (sparseArray)(b.Value[..]); }
 
 // getFormat checks that the block is a valid tar header based on the checksum.
@@ -318,12 +298,7 @@ internal static slice<byte> linkName⁔(/*this*/ ref headerV7 h) { return h.Valu
 /* [blockSize]byte */
 partial struct headerGNU /*[512]byte*/;
 
-internal static ж<headerV7> v7⁔(/*this*/ ж<headerGNU> Ꮡh) {
-    ref var h = ref Ꮡh.DerefOrNull();
-
-    return Ꮡ((headerV7)(h.Value));
-}
-
+internal static ж<headerV7> v7⁔(/*this*/ ж<headerGNU> Ꮡh) { return Ꮡh.Reinterpret<headerGNU, headerV7>(); }
 internal static slice<byte> magic⁔(/*this*/ ref headerGNU h) { return h.Value[257..][..6]; }
 internal static slice<byte> version⁔(/*this*/ ref headerGNU h) { return h.Value[263..][..2]; }
 internal static slice<byte> userName⁔(/*this*/ ref headerGNU h) { return h.Value[265..][..32]; }
@@ -338,12 +313,7 @@ internal static slice<byte> realSize⁔(/*this*/ ref headerGNU h) { return h.Val
 /* [blockSize]byte */
 partial struct headerSTAR /*[512]byte*/;
 
-internal static ж<headerV7> v7⁔(/*this*/ ж<headerSTAR> Ꮡh) {
-    ref var h = ref Ꮡh.DerefOrNull();
-
-    return Ꮡ((headerV7)(h.Value));
-}
-
+internal static ж<headerV7> v7⁔(/*this*/ ж<headerSTAR> Ꮡh) { return Ꮡh.Reinterpret<headerSTAR, headerV7>(); }
 internal static slice<byte> magic⁔(/*this*/ ref headerSTAR h) { return h.Value[257..][..6]; }
 internal static slice<byte> version⁔(/*this*/ ref headerSTAR h) { return h.Value[263..][..2]; }
 internal static slice<byte> userName⁔(/*this*/ ref headerSTAR h) { return h.Value[265..][..32]; }
@@ -358,12 +328,7 @@ internal static slice<byte> trailer⁔(/*this*/ ref headerSTAR h) { return h.Val
 /* [blockSize]byte */
 partial struct headerUSTAR /*[512]byte*/;
 
-internal static ж<headerV7> v7⁔(/*this*/ ж<headerUSTAR> Ꮡh) {
-    ref var h = ref Ꮡh.DerefOrNull();
-
-    return Ꮡ((headerV7)(h.Value));
-}
-
+internal static ж<headerV7> v7⁔(/*this*/ ж<headerUSTAR> Ꮡh) { return Ꮡh.Reinterpret<headerUSTAR, headerV7>(); }
 internal static slice<byte> magic⁔(/*this*/ ref headerUSTAR h) { return h.Value[257..][..6]; }
 internal static slice<byte> version⁔(/*this*/ ref headerUSTAR h) { return h.Value[263..][..2]; }
 internal static slice<byte> userName⁔(/*this*/ ref headerUSTAR h) { return h.Value[265..][..32]; }
