@@ -405,6 +405,12 @@
   ([Tuning](Tuning.md#native-aot-concurrent-gc)). The JIT keeps the .NET default.
   <!-- golib buildTransitive/go.lib.aot.targets, pinned by TestRecurseLocalRefsImportTheAotFoldDefault; owner ruling
        relayed by COORD 2026-12-15; readings in Tuning.md's comment beside the section. -->
+- SEAT claude/p5-assert-exact-types — **A type assertion tells arrays of different lengths apart, and related func
+  types.** `v.([4]int)` succeeded for a `[3]int`, and `case func() any:` took a `func() error`. Each now answers as
+  Go does, for a slice, pointer or map of such an array too, and a failed assertion to an array leaves a zero value
+  of the length asked for. [Known issues](KnownIssues.md#some-assertions-to-a-type-that-holds-an-array-ignore-its-length)
+  lists the forms that still ignore a length, such as an assertion to a type parameter in an exported generic function.
+  <!-- golib's sized assertion overloads and _ᶠ; rows AssertExactType, GolibTests.SizedAssertionTests. -->
 - SEAT claude/p5-gen-struct-lookup — **A large converted package compiles in a fraction of the time.** The source
   generator searched the whole package again for every struct it filled in. It now reads the package once. The converted
   `runtime` package compiled in about 10 minutes and takes about 2 on the same machine; the generated code is the same.
@@ -478,6 +484,16 @@
   and `unsafe.Add` from such a pointer were wrong the same way. `w[0]` and `w[1]` were always right.
   <!-- src/core/golib: IArray.WindowLow, PinnedBuffer.OfWindow and WindowPointer, and the readers of the pin; behavioral
        row ArrayWindowAddress and GolibTests ArrayWindowAddressTests. COORD's finding, 2026-12-21. -->
+- SEAT claude/c2-var-spec-spread — **Fixed: a package variable set from a multi-line string literal could lose the
+  indentation of the literal's lines.** When the literal was an argument of a call that passes several results to
+  another call (`var help = join(split(prefix + "..."))`), and the initializer had to wait for another variable, the
+  spaces and tabs at the start of each line were dropped, with no error. The text is now the same as in Go.
+- SEAT claude/c2-var-spec-spread — **Fixed: `var a, b = f(g())` did not compile when `g` returns several values.** The
+  call `f(g())` passes all of them to `f`, which already worked with `:=`, `=` and one name. The declaration of several
+  names, at package level or in a function, failed with CS7036. In a function such a declaration now also copies a
+  method value's receiver as Go does (`var get, ok = any(c.Get).(func() int)`), where a later change to `c` showed.
+  <!-- src/go2cs/visitValueSpec.go (visitPackageTupleVarSpec, writeSpilledInitMethod, the in-function tuple branch);
+       row SpreadCalleeOrder (vardecl.go, pkglevel.go), output-compared with Go. COORD's queue item CS7036. -->
 - SEAT claude/i9-syncmap-go-equality — **Fixed: `sync.Map` missed an entry stored under a pointer when it was looked
   up through an interface.** After `conns.Store(c, v)` with `c` a pointer, `Load`, `LoadOrStore`, `Swap` and `Delete`
   through an interface holding `c` did not find it, so a registry cleaned up through its interface kept every entry.

@@ -57,7 +57,7 @@ internal static void main() {
     fmt.Println("variable:", makeName("x", IfElse(true, f, (Func<@string, bool, bool>)(default))), makeName("x", IfElse(false, f, (Func<@string, bool, bool>)(default))));
 
     fmt.Println("method value:", makeName("x", IfElse<Func<@string, bool, bool>>(true, g.isUnique, (Func<@string, bool, bool>)(default))));
-    fmt.Println("literal:", makeName("y", IfElse(true, [GoFunc("main.func2")] (@string _Δp0, bool _Δp1) => false, (Func<@string, bool, bool>)(default))));
+    fmt.Println("literal:", makeName("y", IfElse(true, [GoFunc("main.func2")] bool (@string _Δp0, bool _Δp1) => false, (Func<@string, bool, bool>)(default))));
 
     pick(default, true);
     pick([GoFunc("main.func3")] () => 1, true);

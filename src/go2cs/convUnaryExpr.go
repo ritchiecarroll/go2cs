@@ -457,6 +457,13 @@ func (v *Visitor) convUnaryExpr(unaryExpr *ast.UnaryExpr, context UnaryExprConte
 			if lit := v.foldedTypedNamedConstLiteral(unaryExpr); lit != "" {
 				return lit
 			}
+
+			// `-(0.29 * 100)` at an integer type (foldedMixedIntegerConstLiteral)
+			if v.hasFractionalConstStep(unaryExpr) {
+				if lit := v.foldedMixedIntegerConstLiteral(unaryExpr); lit != "" {
+					return lit
+				}
+			}
 		}
 	}
 
