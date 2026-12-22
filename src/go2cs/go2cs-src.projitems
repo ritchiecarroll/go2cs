@@ -987,6 +987,7 @@
     <None Include="$(MSBuildThisFileDirectory)methodValueAddressedGlobals_test.go" />
     <None Include="$(MSBuildThisFileDirectory)siblingPackageNamespace_test.go" />
     <None Include="$(MSBuildThisFileDirectory)signedDivisionOperations.go" />
+    <None Include="$(MSBuildThisFileDirectory)sliceTypeParamConversion.go" />
     <None Include="$(MSBuildThisFileDirectory)sliceBoundsMethodEmission_test.go" />
     <None Include="$(MSBuildThisFileDirectory)sliceToNamedArray_test.go" />
     <None Include="$(MSBuildThisFileDirectory)slicedLiteralStrings.go" />
