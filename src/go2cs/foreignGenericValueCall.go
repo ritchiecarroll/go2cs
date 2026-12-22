@@ -54,10 +54,10 @@ func (v *Visitor) foreignValuePositionsIn(fn *types.Func, instance types.Instanc
 
 		instantiated := shapeWitnessInstantiatedConstraint(typeParam, instance.TypeArgs)
 		argTypeParam, isTypeParam := types.Unalias(typeArg).(*types.TypeParam)
-		witnessed := isTypeParam && clauseDropped(argTypeParam)
+		dynamic := isTypeParam && (clauseDropped(argTypeParam) || v.typeParamConvertsDynamically(argTypeParam, instantiated))
 
 		// A type whose own package implements the interface needs no adapter, and satisfies the clause as it is.
-		if !witnessed && !shapeWitnessTakesValuePair(v.pkg, typeArg, instantiated) || shapeWitnessed(fn.Origin(), i) {
+		if !dynamic && !shapeWitnessTakesValuePair(v.pkg, typeArg, instantiated) || shapeWitnessed(fn.Origin(), i) {
 			continue
 		}
 
@@ -78,7 +78,7 @@ func (v *Visitor) foreignValuePositionsIn(fn *types.Func, instance types.Instanc
 		}
 
 		// So does one whose record this package has read.
-		if probe := TempVarMarker + "probe"; !witnessed && !isAdapterWrap(v.convertToInterfaceType(constraint, typeArg, probe), probe) {
+		if probe := TempVarMarker + "probe"; !dynamic && !isAdapterWrap(v.convertToInterfaceType(constraint, typeArg, probe), probe) {
 			continue
 		}
 
