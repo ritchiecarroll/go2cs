@@ -68,6 +68,7 @@ internal static partial void main() {
     fmt.Println(evalᴛ3.A, evalᴛ4[0].R, (~evalᴛ5).P, evalᴛ6["k"].K, b.B, evalᴛ7.Q, evalᴛ8.In);
 
     widened();
+    zeroValues();
 }
 
 } // end main_package

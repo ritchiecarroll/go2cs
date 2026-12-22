@@ -1760,6 +1760,9 @@ method-set-constrained generic, calling a constraint method on the parameter and
 walkList-style, values vs Go — and by `TestSliceWideningVerdictPerShape`, one call per proven read and
 per refused write.)
 
+A callee that calls no method through its type parameter drops the C# clause, so its call passes the caller's slice as
+it is (`lib.Zero(ps)` for `func Zero[T Namer](xs []T) any { var z T; return z }`).
+
 A callee that may write the slice or keep it takes the shape witness instead, when it needs its constraint (it calls
 a method through the type parameter, or names a generic type over it) and a witness can carry that constraint: a
 named interface of the callee's own package, or of any package for an exported generic of a package other than
@@ -2151,12 +2154,11 @@ constraint itself would print as an interface:
     var f = global::go.golib.GoFuncValue.Of<Func<@string>>("ExplicitConstraintInstantiation.viaGeneric[*ExplicitConstraintInstantiation.item]", [GoWrapper("viaGeneric[...]")] () => viaGeneric<itemжNamerᴾ>());
 ```
 
-Such a callee is refused, by name, if it assigns the type parameter's zero value to an interface, as any callee on
-the proxy route is (ruling 2): Go's zero value is a typed nil pointer, and the proxy's is a null reference.
+Such a callee takes [the shape witness](#a-generic-function-that-uses-the-zero-value-of-its-type-parameter-takes-a-shape-witness)
+where it makes the type parameter's zero value, because the proxy's is a null reference.
 
 Guarded by: `ExplicitConstraintInstantiation`, output-compared against `go run`, which also covers exported functions
-whose results mention anonymous structs, in the main package and in `lib`. Refusal pinned by
-`TestNonSelfProxyRefusalsFireBySite` (`unreached-zero`).
+whose results mention anonymous structs, in the main package and in `lib`.
 <!-- 2026-12-19, C1 N3 (COORD 20261218T100635Z). At 8445db4272 `lib.Walk[*item](nil)` and `viaGeneric[*item]()`
      both emitted the box as the type argument (`lib.Walk<ж<item>>`, `viaGeneric<ж<item>>`, CS0311): a written
      instantiation never reached the call-site routing, and a type parameter no argument reaches had no route. Three
@@ -2334,9 +2336,9 @@ assembly. `OrTypedNilOf()` keeps a nil pointer's dynamic type, and `?.` keeps a 
 interface type argument holding nil converts to nil in Go too). A conversion whose target is itself a type parameter
 (`U(v)`) is not an interface conversion and keeps its own route. A POINTER type argument arrives as the
 constraint proxy, which holds a nil pointer as `ж<T>.NilBox` (as the ordinary pointer adapter does), so
-`ret[*P](nil)` is a non-nil interface holding `(*P)(nil)`, as in Go. The ZERO value of such a type argument is a
-null proxy, which would convert to Go's nil interface, so returning, sending or storing it as an interface is refused
-by name (`GO2CS2005`): see [Known issues](../KnownIssues.md#pointer-type-argument-zero-value-through-a-method-constraint).
+`ret[*P](nil)` is a non-nil interface holding `(*P)(nil)`, as in Go. The ZERO value of such a type argument would
+be a null proxy, which converts to Go's nil interface, so a function that makes one
+[takes a shape witness](#a-generic-function-that-uses-the-zero-value-of-its-type-parameter-takes-a-shape-witness).
 
 Limit: the assert costs a type test and, the first time per dynamic type and interface, a binder lookup that
 golib caches. Only the sites the constraint does not reach pay it.
@@ -2519,6 +2521,49 @@ unnamed array argument prints its length as `?`, a known limit
 `TypeArgumentImportPath`, output-compared vs Go, and GolibTests `TypeArgumentImportPathTests`.)
 <!-- 2026-12-18, C1 NOTE 3: before this, an unnamed (composite) type argument fell back to GoTypeName,
      which qualified by package NAME; measured red at 354c485e9d (2 of 4 GolibTests). -->
+
+### A generic function that uses the zero value of its type parameter takes a shape witness
+
+Go's zero value of `T` = `*pod` is a nil `*pod`: its methods run with a nil receiver, and an interface that holds it is
+not `nil`. The adapter and the constraint proxy that carry a pointer to a method-set constraint are C# objects, whose
+zero value is a null reference: a nil interface, with no method to call. So a function takes a
+[shape witness](#the-pointer-method-idiom-t-any-pt-interface-t-m--erases-pt-and-calls-its-methods-through-a-shape-witness)
+where its body makes a zero `T` and uses a `T` as a method receiver or as an interface:
+
+<!-- source: src/tests/Behavioral/ExplicitConstraintInstantiation/zero.go:41-46 -->
+```go
+func send[T namer](xs []T) namer {
+	c := make(chan namer, 1)
+	var z T
+	c <- z
+	return <-c
+}
+```
+<!-- source: src/tests/Behavioral/ExplicitConstraintInstantiation/zero.cs.target:56-63 -->
+```csharp
+internal static namer send<T, TΔnamer>(slice<T> xs)
+    where TΔnamer : struct, namerΔshape<T>
+{
+    var c = new channel<namer>(1);
+    T z = builtin.GoZero<T>();
+    c.ᐸꟷ(((any)(z.ΔCopy()).OrTypedNilOf())?._<namer>());
+    return ᐸꟷ(c);
+}
+```
+
+A zero `T` comes from a `var`, a named result, `new(T)`, a `make` whose length is not the constant 0, an array, a map, a
+channel, a struct field or an assertion to `T`. The converter does not trace which value reaches the use. A function
+that only makes the zero value (`func pick[T namer](_ T) T { var z T; return z }`) keeps its route, since the null
+reference converts back to a nil pointer.
+
+Guarded by: `ExplicitConstraintInstantiation` (`zero.go`: a `var`, a named result, `new`, `make`, a map miss and a send,
+under named, in-place, generic and `comparable` constraints, over a pointer and a value, here and in another package),
+output-compared vs Go.
+<!-- 2026-12-22 (COORD 20261222T085216Z, from the account A reviewer's audit): the []T widening bound T to the interface,
+     and `zeroSlice(ps) == nil` was true. The proxy route refused the same body by name (GO2CS2005, ruling 2 of
+     DESIGN-constraint-proxy-nonself.md); the refusal stays in nonSelfConstraintProxyRefusals.go behind the witness, and no
+     conversion measured reaches it. Which part of a body reads the zero value is not traced, so a function can take the
+     witness where the adapter would also do: the results are the same, and the call copies no slice. -->
 
 ### A self-referential constraint takes a shape witness where a T is held
 

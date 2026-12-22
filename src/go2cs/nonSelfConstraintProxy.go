@@ -271,7 +271,7 @@ const (
 
 // sliceWideningRoute decides what an argument elementWiseSliceWidening names projects to, from how the call renders the
 // type parameter. convCallExpr's emission and the GO2CS2006 gate both ask it, so the gate examines exactly the
-// arguments that are copied. A type parameter reached only in []T parameters keeps today's widening to the constraint.
+// arguments that are copied. A type parameter reached only in []T parameters widens to the constraint.
 func (v *Visitor) sliceWideningRoute(callExpr *ast.CallExpr, typeParam *types.TypeParam) sliceWidening {
 	funIdent := getCallFunIdent(callExpr.Fun)
 
@@ -308,14 +308,15 @@ func (v *Visitor) sliceWideningRoute(callExpr *ast.CallExpr, typeParam *types.Ty
 		return wideningNone
 	}
 
-	// A variadic ...T takes the non-self proxy at every call (typeParamTakesProxyRoute), so a spread slice widens to it;
-	// where the clause is elided T binds the box, and the spread slice binds as it is, shared as in Go.
+	// Where the clause is elided T binds the box, and the slice binds as it is, shared as in Go, with T's own zero value and
+	// type inside the callee.
+	if !v.methodSetConstraintNeeded(fn.Origin(), index) {
+		return wideningNone
+	}
+
+	// A variadic ...T takes the non-self proxy at every call (typeParamTakesProxyRoute), so a spread slice widens to it.
 	if !typeParamReachedBesideSliceParameters(signature, typeParam) {
 		if typeParamIsVariadicParameter(signature, typeParam) {
-			if !v.methodSetConstraintNeeded(fn.Origin(), index) {
-				return wideningNone
-			}
-
 			if _, self := v.constraintProxyFor(typeParam, instance.TypeArgs.At(index)); !self {
 				if _, _, ok := v.nonSelfConstraintProxyPair(funIdent, signature.TypeParams(), instance.TypeArgs, index); ok {
 					return wideningToProxy
@@ -336,13 +337,8 @@ func (v *Visitor) sliceWideningRoute(callExpr *ast.CallExpr, typeParam *types.Ty
 		return wideningToProxy
 	}
 
-	// An elided clause binds the box, so the caller's slice is passed as it is. A kept clause the proxy does not
-	// carry keeps today's widening: no census site reaches it, and the shapes the tsc closure holds are refused by name
-	// (GO2CS2005 ruling 1, GO2CS2006).
-	if !v.methodSetConstraintNeeded(fn.Origin(), index) {
-		return wideningNone
-	}
-
+	// A kept clause the proxy does not carry keeps today's widening: no census site reaches it, and the shapes the tsc
+	// closure holds are refused by name (GO2CS2005 ruling 1, GO2CS2006).
 	return wideningToConstraint
 }
 

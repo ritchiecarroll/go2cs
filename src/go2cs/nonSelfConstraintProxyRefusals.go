@@ -425,14 +425,18 @@ func zeroValueMisuses(decl *ast.FuncDecl, info *types.Info, typeParam *types.Typ
 		return nil
 	}
 
-	isZero := func(e ast.Expr) (string, bool) {
+	return typeParamObservations(decl, info, func(e ast.Expr) (string, bool) {
 		if ident, ok := ast.Unparen(e).(*ast.Ident); ok && zeros[info.Uses[ident]] {
 			return ident.Name, true
 		}
 
 		return "", false
-	}
+	})
+}
 
+// typeParamObservations lists, as phrases, each use inside decl of a value isZero names as a method receiver or converted
+// to an interface: the two uses that tell a nil pointer apart from a nil interface.
+func typeParamObservations(decl *ast.FuncDecl, info *types.Info, isZero func(e ast.Expr) (string, bool)) []string {
 	interfaceTarget := func(t types.Type) bool {
 		if t == nil {
 			return false

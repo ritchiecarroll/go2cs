@@ -382,8 +382,8 @@ func TestShapeWitnessRefusalsFireBySite(t *testing.T) {
 
 // TestShapeWitnessLiftsNonSelfRefusals: through the pipeline (the selection installed first, as processConversion does),
 // the GO2CS2005 shapes the witness carries -- a generic NAMED type over a pointer, a map[string]O parameter, a []O
-// result -- are no longer refused, and every shape it does not select still is. Remove the shapeWitnessed check in
-// refuseNonSelfConstraintProxies and the first three come back.
+// result, a zero O used as a receiver or an interface -- are no longer refused, and every shape it does not select still
+// is. Remove the shapeWitnessed check in refuseNonSelfConstraintProxies and the first five come back.
 func TestShapeWitnessLiftsNonSelfRefusals(t *testing.T) {
 	dir := t.TempDir()
 
@@ -408,13 +408,13 @@ func TestShapeWitnessLiftsNonSelfRefusals(t *testing.T) {
 		}
 	}
 
-	for _, marker := range []string{"REFUSED named", "REFUSED aliasing", "REFUSED aliasing-result"} {
+	for _, marker := range []string{"REFUSED named", "REFUSED aliasing", "REFUSED aliasing-result", "REFUSED zero-call", "REFUSED zero-any"} {
 		if line := nonSelfFixtureLine(t, marker); refused[line] {
 			t.Errorf("line %d (%s) is still refused; the shape witness carries it", line, marker)
 		}
 	}
 
-	for _, marker := range []string{"REFUSED union", "REFUSED sibling", "REFUSED zero-call", "REFUSED zero-any", "REFUSED onward", "REFUSED onward-any"} {
+	for _, marker := range []string{"REFUSED union", "REFUSED sibling", "REFUSED onward", "REFUSED onward-any"} {
 		if line := nonSelfFixtureLine(t, marker); !refused[line] {
 			t.Errorf("line %d (%s) is no longer refused; the shape witness does not select it", line, marker)
 		}

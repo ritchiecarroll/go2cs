@@ -29,6 +29,7 @@ package main
 import (
 	"fmt"
 	"go/ast"
+	"go/constant"
 	"go/token"
 	"go/types"
 	"regexp"
@@ -625,6 +626,109 @@ func shapeWitnessSliceKept(writes *sliceWriteAnalysis, fn *types.Func, j int, tp
 	return typeParamIsSliceParameter(fn.Type().(*types.Signature).Params().At(j).Type(), tp) && writes.sliceArgWrite(fn, j) != ""
 }
 
+// shapeWitnessZeroObserved reports whether decl's body makes a zero value of tp and uses a value of tp as a method
+// receiver or as an interface. Go's zero value of `T` = `*P` is a nil `*P`, whose methods run and which an interface holds
+// as a typed nil; the interface form and the constraint proxy both have a null there instead, which is a nil interface.
+// The witness leaves T the box, so the zero value stays the nil pointer. Which value reaches the use is not traced.
+func shapeWitnessZeroObserved(decl *ast.FuncDecl, info *types.Info, tp *types.TypeParam) bool {
+	// holds reports whether a zero value of t gives a zero value of tp: tp itself, an array element or a struct field, or
+	// what a missing map key or a closed channel answers. A nil slice, pointer or func holds none.
+	var holds func(t types.Type) bool
+
+	holds = func(t types.Type) bool {
+		if t == nil {
+			return false
+		}
+
+		if t = types.Unalias(t); t == types.Type(tp) {
+			return true
+		}
+
+		switch x := t.Underlying().(type) {
+		case *types.Array:
+			return holds(x.Elem())
+		case *types.Map:
+			return holds(x.Elem())
+		case *types.Chan:
+			return holds(x.Elem())
+		case *types.Struct:
+			if named, ok := t.(*types.Named); ok {
+				return typeMentionsTypeParam(named, tp, map[types.Type]bool{})
+			}
+
+			for i := range x.NumFields() {
+				if holds(x.Field(i).Type()) {
+					return true
+				}
+			}
+		}
+
+		return false
+	}
+
+	makesZero := false
+
+	if decl.Type.Results != nil {
+		for _, field := range decl.Type.Results.List {
+			makesZero = makesZero || len(field.Names) > 0 && holds(info.TypeOf(field.Type))
+		}
+	}
+
+	ast.Inspect(decl.Body, func(n ast.Node) bool {
+		switch x := n.(type) {
+		case *ast.ValueSpec:
+			makesZero = makesZero || len(x.Values) == 0 && x.Type != nil && holds(info.TypeOf(x.Type))
+		case *ast.CompositeLit:
+			makesZero = makesZero || holds(info.TypeOf(x))
+		case *ast.TypeAssertExpr:
+			makesZero = makesZero || x.Type != nil && holds(info.TypeOf(x.Type))
+		case *ast.FuncLit:
+			if signature, ok := info.TypeOf(x).(*types.Signature); ok {
+				for i := range signature.Results().Len() {
+					result := signature.Results().At(i)
+					makesZero = makesZero || result.Name() != "" && holds(result.Type())
+				}
+			}
+		case *ast.CallExpr:
+			ident, ok := ast.Unparen(x.Fun).(*ast.Ident)
+
+			if !ok || len(x.Args) == 0 {
+				return true
+			}
+
+			if builtin, ok := info.Uses[ident].(*types.Builtin); ok {
+				switch builtin.Name() {
+				case "new":
+					makesZero = makesZero || holds(info.TypeOf(x.Args[0]))
+				case "make":
+					made := info.TypeOf(x.Args[0])
+
+					// `make([]T, 0, n)` holds no zero value until an append puts a value there.
+					if slice, ok := made.Underlying().(*types.Slice); ok && len(x.Args) > 1 {
+						if length := info.Types[x.Args[1]].Value; length != nil && constant.Sign(length) == 0 {
+							return true
+						}
+
+						made = slice.Elem()
+					}
+
+					makesZero = makesZero || holds(made)
+				}
+			}
+		}
+
+		return true
+	})
+
+	return makesZero && len(typeParamObservations(decl, info, func(e ast.Expr) (string, bool) {
+		if t := info.TypeOf(e); t != nil && types.Unalias(t) == types.Type(tp) {
+			return types.ExprString(e), true
+		}
+
+		return "", false
+	})) > 0
+}
+
 // shapeWitnessMethodsUseTypeParam reports whether a generic named type's OWN methods call a method through one of its
 // type parameters: then the type carries the witness parameter.
 func shapeWitnessMethodsUseTypeParam(pkg *packages.Package, named *types.Named) bool {
@@ -789,6 +893,10 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 						}
 
 						continue
+					}
+
+					if decl.Body != nil && shapeWitnessZeroObserved(decl, pkg.TypesInfo, tp) {
+						tps[i] = tp
 					}
 
 					for j := range sig.Params().Len() {

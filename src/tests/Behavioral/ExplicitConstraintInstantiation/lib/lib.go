@@ -54,3 +54,27 @@ func Count[T interface{ Len() int }](xs []T) (n int) {
 	}
 	return
 }
+
+// Zero returns the zero value of a type parameter it reaches only inside []T.
+func Zero[T Namer](xs []T) any { var z T; return z }
+
+// Last stores the zero value, then the elements, in a variable of the constraint.
+func Last[T Namer](xs []T) (last Namer) {
+	var z T
+	last = z
+	for _, x := range xs {
+		last = x
+	}
+	return
+}
+
+// Boxed puts the elements and the zero values of a longer slice in a []any.
+func Boxed[T interface{ Name() string }](xs []T) []any {
+	pad := make([]T, len(xs)+1)
+	copy(pad, xs)
+	out := []any{}
+	for _, p := range pad {
+		out = append(out, p)
+	}
+	return out
+}

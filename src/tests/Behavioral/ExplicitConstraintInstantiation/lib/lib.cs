@@ -105,4 +105,38 @@ public static nint /*n*/ Count<T>(slice<T> xs)
     return n;
 }
 
+public static any Zero<T>(slice<T> xs) {
+    T z = builtin.GoZero<T>();
+    return (z).OrTypedNilOf();
+}
+
+public static Namer /*last*/ Last<T, TΔNamer>(slice<T> xs)
+    where TΔNamer : struct, NamerΔshape<T>
+{
+    Namer last = default;
+
+    T z = builtin.GoZero<T>();
+    last = ((any)(z.ΔCopy()).OrTypedNilOf())?._<Namer>();
+    foreach (var (_, vᴛ1) in range(xs)) {
+        var x = vᴛ1.ΔCopy();
+
+        last = ((any)(x.ΔCopy()).OrTypedNilOf())?._<Namer>();
+    }
+    return last;
+}
+
+public partial interface Boxed_T /*dyn*/ {
+    @string Name();
+}
+
+public static slice<any> Boxed<T>(slice<T> xs) {
+    var pad = new slice<T>(len(xs) + 1);
+    copy(pad, xs);
+    var @out = slice<any>([]);
+    foreach (var (_, p) in range(pad)) {
+        @out = append(@out, (any)((p.ΔCopy()).OrTypedNilOf()));
+    }
+    return @out;
+}
+
 } // end lib_package

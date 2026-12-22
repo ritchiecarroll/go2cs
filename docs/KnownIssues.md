@@ -3003,34 +3003,6 @@ the interface forms, `size<key, holder<key>>`. A value type has no such form, an
 `size[*smallKey](pocket{k})`. Both cases convert and run as in Go.
 <!-- 2026-12-22, P3 030952Z (P3I4, N4, N7) on the fold ea90f4d0be. Pin: TestShapeWitnessConstraintOnlyInterfaceKnownIssue. -->
 
-## A pointer type argument's zero value through a method constraint is refused {#pointer-type-argument-zero-value-through-a-method-constraint}
-**Symptom.** Converting a package stops with error `GO2CS2005` where the zero value of a type parameter constrained
-by methods is returned, sent on a channel or stored in a composite literal as an interface, and the type parameter
-reaches a constraint proxy. With `func zero[T both]() namer { var z T; return z }`, both `zero[*P]()` and a call
-that infers `T` = `*P` from an argument are refused. The diagnostic names the line and the interface.
-**Cause.** A pointer type argument is passed as a constraint proxy, a generated class that wraps the pointer and
-implements the constraint
-([generic constraints](ConversionStrategies-Reference/generic-constraints.md#method-set-interface-constraints-bind-the-interface-directly-pointer-instantiations-project-through-the-adapter)).
-Go's zero value of `T` = `*P` is a nil `*P`, and an interface holding it is not `nil`: `zero[*P]() == nil` is false
-and a method call on it runs with a nil receiver. The proxy's zero value is a null reference, which converts to a nil
-interface, so the converted program would answer true and panic on the method call. The conversion is refused rather
-than emitted with that difference.
-**Workaround.** Return or convert a value the caller supplies (`func pick[T both](v T) namer { return v }` keeps the
-type).
-<!-- 2026-12-02 (H, claude/h-typeparam-iface-conv; COORD 095035Z on P3's read 090426Z of 04b10665a6, its MUST-FIX 2(b)
-     and FOUND 4 and 5). The zero value: builtin.GoZero<T>() answers default for a proxy class (no zero factory, not an
-     IGoZeroConstructed type), at master through the plain conversion and on this branch through the type-parameter
-     route as well; a cure is a zero factory per proxy (the generic proxy cannot register one) or a golib arm, a
-     run-time change across the corpus, sized out of the seat. The explicit instantiation: nonSelfConstraintProxy.go
-     takes the non-self proxy only where the type parameter is a direct parameter or result
-     (docs/phase4/DESIGN-constraint-proxy-nonself.md, section 9's rulings), so widening it is a ruling, not a fix.
-     Both pinned by TestTypeParamProxyZeroValueKnownIssuesArePinned (src/go2cs/typeParamInterfaceConversion_test.go).
-     2026-12-20 (C1, claude/c1-n3): N3 widened the proxy route to a type parameter that is not a direct parameter or
-     result, so the explicit instantiation zero[*P]() now emits zero<Pжbothᴾ>() and builds, which made the null-proxy
-     zero value reachable without a refusal. zeroValueMisuses (nonSelfConstraintProxyRefusals.go) now refuses it by
-     name for a return, a channel send and a composite-literal element or map key typed as an interface, under ruling
-     2 of DESIGN-constraint-proxy-nonself.md. The pin test is now TestTypeParamProxyZeroValueIsRefusedByName. -->
-
 ## A generic named pointer type is refused {#generic-named-pointer-refused}
 
 **Symptom.** Converting a package stops with error `GO2CS2022` where it declares a generic named pointer type,

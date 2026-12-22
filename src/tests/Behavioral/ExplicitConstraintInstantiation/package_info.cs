@@ -32,6 +32,8 @@ using static go.main_package;
 [assembly: GoDynamicTypeLift("7374727563747b4e20696e747d", "Nested_R0_In")]
 [assembly: GoDynamicTypeLift("7374727563747b5820696e747d", "Anon_R0")]
 [assembly: GoInlineConstraintLift("count", 0, "count_T")]
+[assembly: GoInlineConstraintLift("inline", 1, "inline_T")]
+[assembly: GoInlineConstraintLift("inlineS", 1, "inlineS_T")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -43,10 +45,13 @@ using static go.main_package;
 // <InterfaceImplementations>
 [assembly: GoImplement<item, go.ExplicitConstraintInstantiation.lib_package.Namer>(ConstraintProxy = true)]
 [assembly: GoImplement<item, go.ExplicitConstraintInstantiation.lib_package.Namer>(Pointer = true)]
+[assembly: GoImplement<pod, namer>(Pointer = true)]
 [assembly: GoImplement<steps, count_T>(Pointer = true)]
 [assembly: GoImplement<steps, go.ExplicitConstraintInstantiation.lib_package.Count_T>(Pointer = true)]
 [assembly: GoImplement<steps, go.ExplicitConstraintInstantiation.lib_package.Mover<item>>(Pointer = true)]
 [assembly: GoImplement<steps, mover<item>>(Pointer = true)]
+[assembly: GoImplement<val, both>]
+[assembly: GoImplement<val, embeds>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -60,8 +65,9 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("ExplicitConstraintInstantiation.go", "ExplicitConstraintInstantiation.cs", "AAwWlqKC5pQACQSCgoKmgpaCgpaWgoKWgqKC9A==")]
+[assembly: GoPositionMap("ExplicitConstraintInstantiation.go", "ExplicitConstraintInstantiation.cs", "AAwWlqKC5pQACQSCgoKmgpaCgpaWgoKWgqKC9II=")]
 [assembly: GoPositionMap("widened.go", "widened.cs", "AAwWgICi2sKClOjCgpSqgoKCgg==")]
+[assembly: GoPositionMap("zero.go", "zero.cs", "AB0uooKUlIK4gpSAgKSAgKSigoKCpqKCopSmwoKUpqCAoqCAosKCgpSogICkwoKCgpQACgrSgoKm0oKC5sKCggAGEMKCgqaigoKUpqqCgoKCgoKCgoKCgoKCgoKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -77,10 +83,19 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface both {}
+    internal partial interface cmp {}
     internal partial interface count_T {}
+    internal partial interface embeds {}
+    internal partial interface inlineS_T<E> {}
+    internal partial interface inline_T<E> {}
     internal partial interface mover<T> {}
+    internal partial interface named<E> {}
+    internal partial interface namer {}
     internal partial struct item {}
+    internal partial struct pod {}
     internal partial struct steps {}
+    internal partial struct val {}
     public partial struct Anon_R0 {}
     public partial struct Nested_R0 {}
     public partial struct Nested_R0_In {}
@@ -95,4 +110,33 @@ public static partial class main_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>
+
+    // A generic declaration under a non-self method-set constraint can take a SHAPE WITNESS: its type
+    // parameter stays the Go type itself, and a method call through it goes through a witness struct.
+    // Each constraint's witness interface, its generic witness for a type that implements it in C#, and
+    // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
+
+    // <ShapeWitnesses>
+    internal interface bothΔshape<T> { static abstract nint Extra(T self); static abstract @string Name(T self); }
+    internal interface cmpΔshape<T> { static abstract bool Take(T self, nint p0); }
+    internal interface embedsΔshape<T> : namerΔshape<T> { static abstract nint Extra(T self); }
+    internal interface inlineS_TΔshape<T, E> { static abstract bool Take(T self, E p0); }
+    internal interface inline_TΔshape<T, E> { static abstract bool Take(T self, E p0); }
+    internal interface namedΔshape<T, E> { static abstract bool Take(T self, E p0); }
+    internal interface namerΔshape<T> { static abstract @string Name(T self); }
+    internal readonly partial struct bothΔshapeOf<T> : bothΔshape<T> where T : both { public static nint Extra(T self) => self.Extra(); public static @string Name(T self) => self.Name(); }
+    internal readonly partial struct cmpΔshapeOf<T> : cmpΔshape<T> where T : cmp { public static bool Take(T self, nint p0) => self.Take(p0); }
+    internal readonly partial struct embedsΔshapeOf<T> : embedsΔshape<T> where T : embeds { public static nint Extra(T self) => self.Extra(); public static @string Name(T self) => self.Name(); }
+    internal readonly partial struct inlineS_TΔshapeOf<T, E> : inlineS_TΔshape<T, E> where T : inlineS_T<E> { public static bool Take(T self, E p0) => self.Take(p0); }
+    internal readonly partial struct inline_TΔshapeOf<T, E> : inline_TΔshape<T, E> where T : inline_T<E> { public static bool Take(T self, E p0) => self.Take(p0); }
+    internal readonly partial struct namedΔshapeOf<T, E> : namedΔshape<T, E> where T : named<E> { public static bool Take(T self, E p0) => self.Take(p0); }
+    internal readonly partial struct namerΔshapeOf<T> : namerΔshape<T> where T : namer { public static @string Name(T self) => self.Name(); }
+    internal readonly partial struct podжbothΔshape : bothΔshape<ж<pod>> { public static nint Extra(ж<pod> self) => self.Extra(); public static @string Name(ж<pod> self) => self.Name(); }
+    internal readonly partial struct podжcmpΔshape : cmpΔshape<ж<pod>> { public static bool Take(ж<pod> self, nint p0) => self.Take(p0); }
+    internal readonly partial struct podжembedsΔshape : embedsΔshape<ж<pod>> { public static nint Extra(ж<pod> self) => self.Extra(); public static @string Name(ж<pod> self) => self.Name(); }
+    internal readonly partial struct podжinlineS_TΔshape : inlineS_TΔshape<ж<pod>, nint> { public static bool Take(ж<pod> self, nint p0) => self.Take(p0); }
+    internal readonly partial struct podжinline_TΔshape : inline_TΔshape<ж<pod>, nint> { public static bool Take(ж<pod> self, nint p0) => self.Take(p0); }
+    internal readonly partial struct podжnamedΔshape : namedΔshape<ж<pod>, nint> { public static bool Take(ж<pod> self, nint p0) => self.Take(p0); }
+    internal readonly partial struct podжnamerΔshape : namerΔshape<ж<pod>> { public static @string Name(ж<pod> self) => self.Name(); }
+    // </ShapeWitnesses>
 }

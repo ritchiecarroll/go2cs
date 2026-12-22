@@ -49,4 +49,5 @@ func main() {
 	fmt.Println(lib.Pair().A, lib.Rows()[0].R, lib.Ptr().P, lib.Keyed()["k"].K, b.B, lib.Shared().Q, lib.Mentions().In)
 
 	widened()
+	zeroValues()
 }
