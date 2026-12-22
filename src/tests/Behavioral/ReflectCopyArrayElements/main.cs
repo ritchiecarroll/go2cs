@@ -116,16 +116,16 @@ internal static void overlap() {
 
 internal static void appendSlice() {
     var src = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2]), array<nint>([3, 4])}.slice(), 2);
-    var grown = reflect.AppendSlice(reflect.ValueOf(GoReflect.WithElemDims(new array<nint>[]{array<nint>([0, 0])}.slice(), 2)), reflect.ValueOf(src.OrTypedNil(2L))).Interface()._<slice<array<nint>>>();
+    var grown = reflect.AppendSlice(reflect.ValueOf(GoReflect.WithElemDims(new array<nint>[]{array<nint>([0, 0])}.slice(), 2)), reflect.ValueOf(src.OrTypedNil(2L))).Interface()._<slice<array<nint>>>(2);
     src[0][0] = 9;
     fmt.Println("append", grown.OrTypedNil(2L), src.OrTypedNil(2L));
 
     var room = GoReflect.WithElemDims(new slice<array<nint>>(1, () => new(2), 4), 2);
-    var within = reflect.AppendSlice(reflect.ValueOf(room.OrTypedNil(2L)), reflect.ValueOf(src.OrTypedNil(2L))).Interface()._<slice<array<nint>>>();
+    var within = reflect.AppendSlice(reflect.ValueOf(room.OrTypedNil(2L)), reflect.ValueOf(src.OrTypedNil(2L))).Interface()._<slice<array<nint>>>(2);
     src[1][1] = 8;
     fmt.Println("append in place", within.OrTypedNil(2L), (GoReflect.WithElemDims(room[..3], 2)).OrTypedNil(2L), src.OrTypedNil(2L));
 
-    within = reflect.AppendSlice(reflect.ValueOf(within.OrTypedNil(2L)), reflect.ValueOf((GoReflect.WithElemDims(within[..1], 2)).OrTypedNil(2L))).Interface()._<slice<array<nint>>>();
+    within = reflect.AppendSlice(reflect.ValueOf(within.OrTypedNil(2L)), reflect.ValueOf((GoReflect.WithElemDims(within[..1], 2)).OrTypedNil(2L))).Interface()._<slice<array<nint>>>(2);
     within[0][0] = 5;
     fmt.Println("append itself", within.OrTypedNil(2L));
 }

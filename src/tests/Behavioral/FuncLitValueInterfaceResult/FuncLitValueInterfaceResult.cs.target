@@ -71,7 +71,7 @@ public static @string Called() {
 }
 
 public static Func<Handler, Handler> Pointer(@string s) {
-    var fn = [GoFunc("Pointer.func1")] (Handler h) => new ptrOnlyжHandler(Ꮡ(new ptrOnly(s)));
+    var fn = [GoFunc("Pointer.func1")] Handler (Handler h) => new ptrOnlyжHandler(Ꮡ(new ptrOnly(s)));
 
     return fn;
 }

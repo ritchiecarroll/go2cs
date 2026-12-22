@@ -502,6 +502,21 @@ evalᴛ13.ptr.show(ᴛ19, ᴛ20);
 
 The same rule orders a call with no spread, `runs()[0](one(), 2)`: the callee keeps its place among the calls the statement orders (`earlyCallee`). (Guarded by `CalleeValueOrder`, output compared with Go. Known issue: [A func variable called with arguments that replace it](../KnownIssues.md#a-func-value-replaced-by-its-own-arguments).)
 
+A declaration of several names takes the same hoists, so a spread inside its call goes ahead of it: temps in a function, hidden fields at package level, statements in the init method.
+
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/pkglevel.go:49 -->
+```go
+var pkgPair1, pkgPair2 = pswap(pswap(pg()))
+```
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/pkglevel.cs.target:50-54 -->
+```csharp
+internal static (nint, nint) tupleᴛ3ʗ = pg();
+internal static (nint, nint) tupleᴛ4ʗ = pswap(tupleᴛ3ʗ.Item1, tupleᴛ3ʗ.Item2);
+internal static (nint, nint) tupleᴛ5ʗ = pswap(tupleᴛ4ʗ.Item1, tupleᴛ4ʗ.Item2);
+internal static nint pkgPair1 = tupleᴛ5ʗ.Item1;
+internal static nint pkgPair2 = tupleᴛ5ʗ.Item2;
+```
+
 A `go` or `defer` statement whose own call is the spread evaluates its callee at the statement too. The thunk takes the tuple as its one argument and spreads it when it runs, so the callee goes into the statement's prelude, and the thunk reads it:
 
 <!-- source: src/tests/Behavioral/SpreadCalleeOrder/main.go:170 -->

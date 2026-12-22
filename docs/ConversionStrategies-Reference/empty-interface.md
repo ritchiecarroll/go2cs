@@ -536,6 +536,10 @@ site, at build, because a converted executable sets `PublishTrimmed`. `_ᶠ` tak
 annotation and answers exactly what `_<T>` answers for a delegate: a live delegate by its type, a typed nil func's
 carrier by its func type, and a value unwrapped from an interface adapter.
 
+"By its type" is exact, as in Go. .NET lets a delegate stand in for one of a related signature (a `Func<error>` is a
+`Func<any>`, and an `Action<any>` is an `Action<error>`), so a C# type test alone would let a `func() error` take
+`case func() any:`. golib compares the delegate's own type instead, in `_ᶠ` and, for a type argument, in `_<T>`.
+
 No generated overload exists for `_ᶠ`, so the source interface is named in the call wherever the converter can
 name it, `reader._ᶠ<io.Reader, rw>()`, and a failure's text is Go's: `main.Named is main.tag, not main.Handler`.
 `error` is named too (`err._ᶠ<error, rw>()`). A source the converter cannot name, the empty interface included,
@@ -546,6 +550,54 @@ prints each failure's panic text from `any`, an exported and an unexported inter
 two nil sources, output-compared vs `go run`, and by `TestFuncTypeAssertForms`.)
 <!-- 2026-11-28, P2: at master 4a56f17a3a a Debug linux build of go2cs.slnx read 183 IL2026 and 183 IL2111, all
 from func-type assertions in 15 behavioral projects; AtomicValueTypedNilFunc alone read 3 and 3. -->
+
+## An assertion states the array lengths of its type
+
+A Go array's length is part of its type: `v.([4]int)` fails for a `[3]int`. C# spells every `[N]E` as the one
+`array<E>`, so the C# type test cannot tell the two apart. The assertion therefore states the lengths, and golib
+compares them with the value's:
+
+<!-- source: src/tests/Behavioral/AssertExactType/main.cs.target:36-40 -->
+```csharp
+    var m = new map<@string, any>{["id"] = array<byte>(16, [1]), ["sum"] = array<byte>(32, [2])};
+    var (id, isID) = m["sum"]._<array<byte>>(ᐧ, 16);
+    fmt.Println(isID, len(id));
+    var (sum, isSum) = m["sum"]._<array<byte>>(ᐧ, 32);
+    fmt.Println(isSum, sum[0], len(sum));
+```
+
+The list holds every unnamed array on the element chain, outermost first, through slices, pointers, channels and map
+values: `v.([2][3]string)` is `v._<array<array<@string>>>(ᐧ, 2, 3)` and `v.([][3]int)` is
+`v._<slice<array<nint>>>(ᐧ, 3)`. The lengths of a map's key are a list of their own, `keyDims:`. A named array type
+(`type quad [4]int`) has a C# type of its own, so nothing is stated for it. An assertion to an unnamed func type
+states the lengths in its signature as text, `s._ᶠ<Func<array<nint>, array<bool>>>(ᐧ, "func([3])([2])")`. An
+assertion to a type parameter passes the lengths its [array-dims companion](generic-constraints.md#an-unnamed-array-type-argument-carries-its-length-through-an-array-dims-companion)
+carries, `v._<T>(ᐧ, Tᴀ.Dims)`.
+
+The stated lengths do three things:
+
+- They decide the answer. An array answers from its own length. A slice, a map, a pointer or a channel answers from
+  the lengths recorded where it was made, and otherwise from its elements. A func value answers from the lengths on its lambda or method.
+- They build the zero value. After `a, ok := v.([4]int)` fails, `a` has length 4.
+- They are in the panic's text, which is Go's: `interface conversion: interface {} is [3]int, not [4]int`. A length
+  the value does not record at the depth asked prints as `[?]`.
+
+An assertion to a type that holds no unnamed array is emitted as before. The new golib overloads are hidden from
+IntelliSense, and the single-value form names its source interface wherever the converter can, as `_ᶠ` does.
+
+A struct literal type lifts to one C# type for each spelling, so an assertion between two of them compares the
+fields: names, tags, embedding, types and array lengths, in order. `any(struct{ a [3]int }{…})` is not a
+`struct{ a [2]int }`.
+
+An array that no site sized, such as what a receive from a closed `chan [3]int` gives, agrees too, and the assertion
+returns the zero value of the asserted length.
+
+A value that shows no length agrees with any: see
+[Known issues](../KnownIssues.md#some-assertions-to-a-type-that-holds-an-array-ignore-its-length). Type-switch labels
+follow the same rule: see [Type Switch Statements](type-switch.md). (Guarded by the `AssertExactType` behavioral
+test, output-compared vs `go run`, and by `TestAssertedArrayDims`.)
+<!-- 2026-12-21, P5 (claude/p5-assert-exact-types; COORD 20261221T221627Z): the class is P5's of the same day. Before,
+the length was dropped in every form and both answers were silent. -->
 
 ## A conversion to an interface type LITERAL is wrapped whole under a postfix
 

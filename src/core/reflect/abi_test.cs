@@ -79,7 +79,7 @@ public static void TestMethodValueCallABI(ж<Δtesting.T> t) { GoFrame ᒐ = def
     }
 
     (s, i) = makeMethodValue(regsAndStackCallˢ);
-    var f1 = i._ᶠ<Func<StructFewRegs, array<uint64>, MagicLastTypeNameForTestingRegisterABI, (StructFewRegs, array<uint64>)>>();
+    var f1 = i._ᶠ<Func<StructFewRegs, array<uint64>, MagicLastTypeNameForTestingRegisterABI, (StructFewRegs, array<uint64>)>>("func(,[4],)(,[4])");
     (r0, var r1) = f1(a0, a1, new MagicLastTypeNameForTestingRegisterABI());
     if (r0 != a0) {
         t.Errorf("bad method value call: got %#v, want %#v", r0, a0);
