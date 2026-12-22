@@ -1,6 +1,8 @@
 namespace go;
 
 using fmt = fmt_package;
+using reflect = reflect_package;
+using sort = sort_package;
 
 partial class main_package {
 
@@ -21,6 +23,7 @@ internal static void main() {
     clearArms();
     nestedMapArms();
     handedOutArms();
+    swapArms();
 }
 
 internal static void copyArms() {
@@ -278,6 +281,35 @@ internal static void handedOutArms() {
     var (c, d) = boxed(array<nint>([1, 2]));
     c[1] = 9;
     fmt.Println("returned and boxed:", c.Clone(), d);
+}
+
+internal static void swapArms() {
+    var rows = GoReflect.WithElemDims(new array<nint>[]{array<nint>([3, 1]), array<nint>([1, 2]), array<nint>([2, 3])}.slice(), 2);
+    var (r0, p2) = (rows[0][..], Ꮡ(rows, 2));
+    var rowsʗ1 = rows;
+    sort.Slice(rows.OrTypedNil(2L), [GoFunc("swapArms.func1")] (nint i, nint j) => rowsʗ1[i][0] < rowsʗ1[j][0]);
+    fmt.Println("sort.Slice, read through old views:", rows.OrTypedNil(2L), r0, p2.Value);
+    (r0[1], p2.Value[1]) = (20, 30);
+    fmt.Println("...and written through them:", rows.OrTypedNil(2L), r0, p2.Value);
+
+    var es = slice<pair>([new(array<nint>([3, 4]), 2), new(array<nint>([1, 2]), 1)]);
+    var f = es[0].a[..];
+    var esʗ1 = es;
+    sort.SliceStable(es, [GoFunc("swapArms.func2")] (nint i, nint j) => esʗ1[i].n < esʗ1[j].n);
+    f[1] = 9;
+    fmt.Println("struct elements:", es, f);
+
+    var swap = reflect.Swapper(rows.OrTypedNil(2L));
+    swap(0, 2);
+    swap(1, 1);
+    fmt.Println("reflect.Swapper:", rows.OrTypedNil(2L), r0, p2.Value);
+
+    reflect.ValueOf(rows.OrTypedNil(2L)).Clear();
+    fmt.Println("reflect clear:", rows.OrTypedNil(2L), r0, p2.Value);
+    r0[0] = 7;
+    fmt.Println("...and a write through an old view:", rows.OrTypedNil(2L), r0, p2.Value);
+    rows[1][1] = 8;
+    fmt.Println("...and one element apart from the rest:", rows.OrTypedNil(2L));
 }
 
 } // end main_package
