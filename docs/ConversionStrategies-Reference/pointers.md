@@ -1499,7 +1499,7 @@ var u uintptr
 *(*unsafe.Pointer)(unsafe.Pointer(pq)) = nil         // pq a **node
 ```
 
-<!-- source: src/tests/Behavioral/UnsafePointerCastStore/main.cs.target:194-247 -->
+<!-- source: src/tests/Behavioral/UnsafePointerCastStore/main.cs.target:194, 204, 209, 229, 247 -->
 ```csharp
         q = Ꮡ(new node(16));
 …
