@@ -423,6 +423,17 @@ func operandKeyAlgorithm(sizes types.Sizes, t types.Type) operandKeyClass {
 	return operandKeyOther
 }
 
+// tupleOperands returns what a statement with count left sides and one right side evaluates on the right: a comma-ok
+// form's operands, or the multi-value call, which stays where it is while its arguments' calls move (operandOrderRoot).
+func (v *Visitor) tupleOperands(count int, values []ast.Expr) []ast.Expr {
+	if operands := commaOkOperands(count, values); operands != nil {
+		return operands
+	}
+
+	v.operandOrderRoot = ast.Unparen(values[0])
+	return values
+}
+
 // operandStoreTargets returns the types an assignment's right sides are converted to, one for each left side.
 func (v *Visitor) operandStoreTargets(stores []ast.Expr) []types.Type {
 	targets := make([]types.Type, len(stores))

@@ -45,6 +45,9 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 		v.operandOrderTargets = v.operandStoreTargets(names)
 		endOperandOrder := v.beginOperandOrderPrelude(valueSpec.Values...)
 		defer endOperandOrder()
+	} else if v.inFunction && tok == token.VAR && len(valueSpec.Values) == 1 {
+		endOperandOrder := v.beginOperandOrderPrelude(v.tupleOperands(len(valueSpec.Names), valueSpec.Values)...)
+		defer endOperandOrder()
 	}
 
 	v.outputBuilder.WriteString(v.newline)

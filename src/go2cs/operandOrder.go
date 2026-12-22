@@ -149,10 +149,14 @@ func (w *operandOrderWalk) walkUnit(unit ast.Expr, kind operandOrderKind, target
 // when gc reads it at its place (operandBoxedEarly).
 func (w *operandOrderWalk) walkTo(expr ast.Expr, target types.Type) {
 	if target != nil && w.v.operandBoxedEarly(expr, target) {
-		// `&x` and a pointer conversion move nothing unless they read an operand a call can write (`&s[i]`).
-		if isPointerUnderlying(w.v.getExprType(expr)) && !isAddressOfLiteral(expr) {
-			w.walkCopied(expr)
-			return
+		// `&x`, a function's name and a conversion of either move nothing unless they read an operand a call can write
+		// (`&s[i]`, a func variable).
+		switch types.Unalias(w.v.getExprType(expr)).Underlying().(type) {
+		case *types.Pointer, *types.Signature, *types.Map, *types.Chan:
+			if !isAddressOfLiteral(expr) {
+				w.walkCopied(expr)
+				return
+			}
 		}
 
 		first := len(w.events)
@@ -1055,8 +1059,8 @@ func (v *Visitor) assignmentReceiverIsCopied(sel *ast.SelectorExpr) bool {
 // package-level initializer move what runs before a spread, and nothing for a read, which needs a statement.
 func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []ast.Expr, readTriggers bool) []ast.Expr {
 	// Taken here, before any operand renders: a statement inside one of them plans its own order.
-	call, targets := v.operandOrderCall, v.operandOrderTargets
-	v.operandOrderCall, v.operandOrderTargets = nil, nil
+	call, targets, root := v.operandOrderCall, v.operandOrderTargets, v.operandOrderRoot
+	v.operandOrderCall, v.operandOrderTargets, v.operandOrderRoot = nil, nil, nil
 
 	walkAll := func(walk *operandOrderWalk) *operandOrderWalk {
 		if call != nil {
@@ -1092,7 +1096,7 @@ func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []a
 	last := -1
 
 	for i, event := range walk.events {
-		if event.kind != operandOrderCall {
+		if event.kind != operandOrderCall || event.node == root {
 			continue
 		}
 
@@ -1352,7 +1356,7 @@ func operandAncestorsWithin(inner, outer map[ast.Expr]bool) bool {
 // prelude sink, or one holding a multi-value call among the hoists, keeps C#'s order.
 func (v *Visitor) beginOperandOrder(stores []ast.Expr, readStores bool, exprs ...ast.Expr) func() {
 	if v.hoistedDecls == nil {
-		v.operandOrderTargets = nil
+		v.operandOrderTargets, v.operandOrderRoot = nil, nil
 		return func() {}
 	}
 
