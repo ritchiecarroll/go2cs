@@ -970,6 +970,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckExplicitAddressReceiverWrites() => CheckTarget("ExplicitAddressReceiverWrites");
 
     [TestMethod]
+    public void CheckExplicitConstraintInstantiation() => CheckTarget("ExplicitConstraintInstantiation");
+
+    [TestMethod]
     public void CheckExplicitDerefConversionStore() => CheckTarget("ExplicitDerefConversionStore");
 
     [TestMethod]
