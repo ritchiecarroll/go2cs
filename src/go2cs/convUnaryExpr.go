@@ -79,6 +79,11 @@ func (v *Visitor) lazyArrayBackingProjection(baseType types.Type) string {
 func (v *Visitor) convArrayIndex(index ast.Expr) string {
 	expr := v.convExpr(index, nil)
 
+	// An integer TYPE PARAMETER converts to none of the three (CS1503) and takes the bridge a slice index takes.
+	if tp, ok := types.Unalias(v.info.TypeOf(index)).(*types.TypeParam); ok && typeParamIsInteger(tp) {
+		return v.numericCastOperand(index, expr, "nint")
+	}
+
 	if basic, ok := v.getType(index, true).(*types.Basic); ok {
 		info := basic.Info()
 

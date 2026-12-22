@@ -1599,6 +1599,18 @@ An array reached through a pointer (`p[i]`, where `p` is a `*[5]int`) takes the 
 
 Guarded by: `ArrayPointerInt64Index` (output compared with Go).
 
+A type parameter takes the same bridge wherever Go converts an integer to a size or an index: the length, capacity or
+size hint of `make` (a type parameter has no conversion to `nint`, so the call bound `slice<T>(T[])` and failed, CS1503),
+a string's index, and the element address `&a[i]`:
+
+<!-- source: src/tests/Behavioral/IntegerTypeParamSizes/main.cs.target:18 -->
+```csharp
+    var s = new slice<T>((nint)(builtin.ConvertToUInt64<T>(n)));
+```
+
+Guarded by: `IntegerTypeParamSizes` (sizes and indices of signed, unsigned and defined types, and the panic of each one
+out of range).
+
 The companion **shift-*count*** case —
 `1 << (id % 8)` where the count is a numeric type parameter, coerced to `int` by `intCastOperand`
 (the same coercion the shift-width machinery uses) — routes through the same bridge, with the constant
