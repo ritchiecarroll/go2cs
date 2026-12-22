@@ -491,6 +491,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckChannelSendToNil() => CheckTarget("ChannelSendToNil");
 
     [TestMethod]
+    public void CheckClauseFuncLiterals() => CheckTarget("ClauseFuncLiterals");
+
+    [TestMethod]
     public void CheckClearBuiltinShadow() => CheckTarget("ClearBuiltinShadow");
 
     [TestMethod]
@@ -1481,6 +1484,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGenericInterfaceAnyLiteral() => CheckTarget("GenericInterfaceAnyLiteral");
 
     [TestMethod]
+    public void CheckGenericInterfaceBelowEmbeds() => CheckTarget("GenericInterfaceBelowEmbeds");
+
+    [TestMethod]
     public void CheckGenericInterfaceConstraint() => CheckTarget("GenericInterfaceConstraint");
 
     [TestMethod]
@@ -1758,6 +1764,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckImportedAnonStructLiftReuse() => CheckTarget("ImportedAnonStructLiftReuse");
+
+    [TestMethod]
+    public void CheckIncDecIndexOrder() => CheckTarget("IncDecIndexOrder");
 
     [TestMethod]
     public void CheckIncDecPointerField() => CheckTarget("IncDecPointerField");
@@ -2780,6 +2789,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckNilReceiverNormalization() => CheckTarget("NilReceiverNormalization");
 
     [TestMethod]
+    public void CheckNilSliceArrayLength() => CheckTarget("NilSliceArrayLength");
+
+    [TestMethod]
     public void CheckNilSliceConversion() => CheckTarget("NilSliceConversion");
 
     [TestMethod]
@@ -3045,6 +3057,12 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckPlainSendOperandOrder() => CheckTarget("PlainSendOperandOrder");
+
+    [TestMethod]
+    public void CheckPlainTypeForeignGenericInterface() => CheckTarget("PlainTypeForeignGenericInterface");
+
+    [TestMethod]
+    public void CheckPlainTypeGenericInterface() => CheckTarget("PlainTypeGenericInterface");
 
     [TestMethod]
     public void CheckPointerAdapterClosedGeneric() => CheckTarget("PointerAdapterClosedGeneric");

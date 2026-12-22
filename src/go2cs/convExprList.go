@@ -435,8 +435,8 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 		// null box renders as the canonical typed nil (typedNilInterfaceBoxing.go). The
 		// box-vs-value-alias half of the same boundary is already applied above, through
 		// argTypeIsPtr's identContext.isPointer.
-		if callContext != nil && callContext.anyBoxedPtrArgs[i] && !spreadArg && !totalReplacement && !v.pointerExprNeverRendersNull(expr) {
-			resultExpr += "." + typedNilBoxAccessorFor(v.getType(expr, false))
+		if callContext != nil && callContext.anyBoxedPtrArgs[i] && !spreadArg && !totalReplacement {
+			resultExpr = v.withPointerBoundaryAccessor(expr, resultExpr)
 		}
 
 		// The FUNC twin of the boundary above. applyTypedNilFuncBox is a no-op for every non-func

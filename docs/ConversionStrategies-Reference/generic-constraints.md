@@ -2065,7 +2065,12 @@ forward a call that cannot bind (CS1929). go2cs-gen therefore RE-OPENS the inter
 own parameters (`wrap<E> : Lesser<wrap<E>>`), at any depth of nesting (`ReopenInterfaceOverTarget`),
 validated member by member against the target's Go methods, so every closed record of `wrap` shares
 one partial and an argument that only coincides with the target's (a `namer[E]` whose `Get` returns
-`string`) keeps the closed form. (GenTests `GenericValueInterfaceReopenTests`.)
+`string`) keeps the closed form. The methods it has from an embedded struct, interface or func type count
+(`holder[T]` over `struct{ Pipe[T] }`, with `type Pipe[T any] func(T) T`). A Go method names its receiver's type
+parameters itself, so `cell[T]` may have `func (c cell[E]) Once(v E) E`; the forwarder in a struct that embeds a `cell`
+is written in the embedding struct's names. (GenTests
+`GenericValueInterfaceReopenTests` and `GenericPointerInterfaceReopenValidationTests`; behavioral test
+`EmbeddedFuncTypePromotion`.)
 
 A same-package generic whose interface method names its OWN type parameter satisfies a NON-generic interface for
 one instantiation only (`Stack[T]`'s `Push(T)` against `Push(int)`). No re-open applies, so that pair takes a
@@ -3290,6 +3295,57 @@ so a pair the package converts with two different choices of its parameters (`pa
 place and as `Named[B]` in another, or `swap[K, E]` as `Pair[K, E]` and as `Pair[K, K]`) stays unrecorded, like
 the `listFunc` pair; before, the pair kept one list (a choice other than in order over the in-order one, and the
 last such choice over earlier ones), and the other site's adapter implemented the wrong interface. Guarded by `TestGenericInterfaceRecordWithTwoChoicesRecordsNeither` in the converter.
+
+A type with NO type parameters can implement a generic interface too, when the interface's methods do not name its
+parameters or name them in ways the type's do not contradict. `return None{}` in a function that returns `Option[T]`
+converts `None` to an `Option[T]` for every `T`:
+
+<!-- source: src/tests/Behavioral/PlainTypeGenericInterface/main.go:35-40 -->
+```go
+func find[T any](v T, ok bool) Option[T] {
+	if ok {
+		return Some[T]{v}
+	}
+	return None{}
+}
+```
+
+A partial of `None` would have to name every `Option<T>`, so `None` does not implement the interface itself. The record
+pairs the type with the interface's definition, and go2cs-gen writes one adapter generic over the INTERFACE's
+parameters, `NoneᴠOption<T> : Option<T>` around a `None`, or `CountжOption<T>` around a `ж<Count>` for a pointer. The
+cast site instantiates it at the interface's arguments, whatever they are (`Option[[]T]` takes `NoneᴠOption<slice<T>>`):
+
+<!-- source: src/tests/Behavioral/PlainTypeGenericInterface/main.cs.target:51-56 -->
+```csharp
+internal static Option<T> find<T>(T v, bool ok) {
+    if (ok) {
+        return new Some<T>(v.ΔCopy());
+    }
+    return new NoneᴠOption<T>(new None());
+}
+```
+
+<!-- source: src/tests/Behavioral/PlainTypeGenericInterface/package_info.cs:41-44 -->
+```csharp
+[assembly: GoImplement(typeof(Count), typeof(Option<>), Pointer = true)]
+[assembly: GoImplement(typeof(Deep), typeof(Option<>))]
+[assembly: GoImplement(typeof(None), typeof(Option<>))]
+[assembly: GoImplement(typeof(None), typeof(Pair<,>))]
+```
+
+The type has to implement the interface at every argument, which the converter asks of the interface at its own
+parameters. A type that implements only some instantiations (`Get() int` as `Getter[K, int]`), one instantiation of a
+generic type (`Some[int]{}` as `Option[T]`) and an interface value (a `Namer` as `Option[T]`) have no adapter; see
+[Known issues](../KnownIssues.md#a-few-values-returned-as-a-generic-interface-in-a-generic-function-do-not-build).
+Guarded by the `PlainTypeGenericInterface` behavioral test (value, pointer, promoted, array and named-int types, two
+interface parameters, `==`, assertions, type switches and `%T`) and `PlainTypeForeignGenericInterface` (the type, the
+interface or both from another package, two interfaces named `Option`, a function-local interface, composite arguments),
+both output-compared against `go run`; by GenTests' `WiderInterfaceAdapterTests`; and by
+`TestPlainTypeBehindGenericInterfaceIsRecordedByDefinition` and `TestDefinitionRecordReadsAsClosed` in the converter.
+<!-- 2026-12-22 (C3, claude/c3-generic-interface-return; found by Go's test/typeparam/issue52026 and issue49049): the
+     closed route recorded `GoImplement<None, Option<T>>`, a type parameter in an assembly attribute (CS0246). The
+     collision parse now reads these records too, since two interfaces of one name behind one type compose one
+     adapter name whichever way they are recorded. -->
 
 A shape-witness carrier on either side (a type whose type parameter's constraint takes a witness, so its C# arity is
 not its Go arity) takes the record only for the identity: the interface takes the type's parameters in order, and

@@ -87,9 +87,9 @@ internal static void main() {
     ref var h = ref heap(new holder(), out var Ꮡh);
     line("field pm into any", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func12")] () => keyOf(reflect.TypeOf(Ꮡh.Value.pm.OrTypedNilKeyDims([2L])).Elem()));
     ref var m = ref heap<map<array<int32>, bool>>(GoReflect.WithMapKeyDims(new map<array<int32>, bool>(), 2), out var Ꮡm);
-    line("TypeOf(&m).Elem()", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func13")] () => keyOf(reflect.TypeOf(Ꮡm).Elem()));
+    line("TypeOf(&m).Elem()", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func13")] () => keyOf(reflect.TypeOf(Ꮡm.OrTypedNilKeyDims([2L])).Elem()));
     ref var pp = ref heap<ж<map<array<int32>, bool>>>(Ꮡm, out var Ꮡpp);
-    line("TypeOf(&pp).Elem().Elem()", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func14")] () => keyOf(reflect.TypeOf(Ꮡpp).Elem().Elem()));
+    line("TypeOf(&pp).Elem().Elem()", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func14")] () => keyOf(reflect.TypeOf(Ꮡpp.OrTypedNilKeyDims([2L])).Elem().Elem()));
     h.pm = Ꮡm;
     line("live field pm into any", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func15")] () => keyOf(reflect.TypeOf(Ꮡh.Value.pm.OrTypedNilKeyDims([2L])).Elem()));
 

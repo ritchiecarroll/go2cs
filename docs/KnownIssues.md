@@ -277,7 +277,12 @@ with element pointers, `&arr[0] == &pa[0]` for `pa := &arr`.
 
 `*(**T)(unsafe.Pointer(&up)) = &x`, where `up` is an `unsafe.Pointer` variable, panics with `runtime error:
 dereference of a managed pointer with no address`, where Go stores `&x` in `up`. Workaround: `up =
-unsafe.Pointer(&x)`.
+unsafe.Pointer(&x)`. A read or a store through `(**arr)(unsafe.Pointer(&p))`, where `p` is a `*[3]int` variable and `arr` is
+`type arr [3]int`, panics with the same text. Workaround: convert `p` itself, `q := (*arr)(p)`, and store with
+`p = (*[3]int)(q)`.
+<!-- 2026-12-22, claude/c1-native-memory-fast-path (COORD): the `(**arr)` sentence, measured on go1.26.12 against the
+     converted probe at d061da9372 plus this branch: Go prints 2 and stores; the read and the store both panic by name, and
+     the workaround reads and writes the one array. -->
 <!-- 2026-12-21, claude/g-unsafe-slot-write (COORD's L1 seat): the entries above come from G's pointer-shape census
      (S1 narrowed to element 0 against the whole array, the reverse store and
      SetPointer, now under Issues in older versions), measured with a converted
@@ -1681,25 +1686,6 @@ A callee that runs a call, `runs()[0](one())`, keeps gc's order
      orders the calls and leaves the read of the variable open; go1.26.12 reads it last. docs/DESIGN-operand-order.md
      already ruled that a func variable stays in place. Pinned by TestAFuncVariableStaysAheadOfItsArguments. -->
 
-## A method value in the index of `x++` or `x--` sees later writes to its receiver {#a-method-value-in-the-index-of-an-increment-sees-later-writes}
-
-**Symptom.** An increment or decrement statement's index saves a method value whose receiver is a value, and a later
-statement changes that receiver. The saved func value reads the later value in the converted program and the value at
-the statement under Go. For example, `xs[store(o.Get)]++` followed by `o.n = 9`: a later call of the saved func value
-returns 9 in the converted program and the earlier value under Go.
-
-**Cause.** go2cs copies a value receiver where Go evaluates the method value, in a declaration ahead of the statement
-([Every receiver a later write could reach is copied at binding](ConversionStrategies-Reference/value-receiver-delegates.md#every-receiver-a-later-write-could-reach-is-copied-at-binding)).
-An increment or decrement statement has no place for that declaration yet, so the func value reads the variable
-itself. An assignment, including `xs[store(o.Get)] += 1`, copies as it should.
-
-**Workaround.** Evaluate the index as its own statement first: `i := store(o.Get)` and then `xs[i]++`.
-<!-- P1, 2026-12-01: P3's FOUND 3 on claude/p1-method-value-binding 626e6e77a9 (053347Z), present at master.
-     COORD 060011Z: rides only if it is one line, else a Known issue. It is not one line: visitIncDecStmt opens no
-     statement prelude (visitExprStmt's hoistedDecls buffer), and a for statement's post clause, where x++ also
-     stands, has none to open. Pinned by TestMethodValueInAnIncDecIndexTakesNoCopy (refRootedMethodValueHoist_test.go),
-     made to fail once by inverting its copy check. -->
-
 ## A method named like its own struct cannot be called from another package through an unexported embedded interface {#a-method-named-like-its-struct-through-a-hidden-embed}
 
 **Symptom.** A package declares an unexported interface and an exported struct named like one of its methods, which
@@ -1774,8 +1760,8 @@ as one taking the interface as a parameter that Go does not inline, prints the w
 <!-- P4, 2026-12-16, class N of the client-go unit-test scout (COORD 161940Z ruling 3, option c; revised COORD
      204548Z after the reviewer measured that a //go:noinline callee taking the interface prints panicwrap in Go 3 of 3,
      so the nil-pointer text needs the call devirtualized inside one function). All three routes follow the rule:
-     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:1018 (`ValueMethodRecvCall`), and
-     :1130 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
+     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:1104 (`ValueMethodRecvCall`), and
+     :1216 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
      route 2, InterfaceShellEmitter's typed shell; route 3, golib GoShellBinding.Invoke (the Native AOT tier); and
      golib error<T>. Measured with go1.26.12, 3 runs each: NilPointerValueReceiverCall's conversion and call in one
      closure prints the nil-pointer text under Go, so that arm prints only that the panic is a runtime.Error.
@@ -2339,6 +2325,35 @@ Each shape fails at build time; none builds and then runs differently.
      2026-12-22 (P5, claude/p5-local-generic-type): shape (1) is cured for a local generic type that names only its own
      parameters, in any function (row LocalGenericTypes); the entry and pin 1 now state the case left. -->
 
+## A few values returned as a generic interface in a generic function do not build {#a-few-values-returned-as-a-generic-interface-in-a-generic-function-do-not-build}
+
+**Symptom.** With `type Option[T any] interface{ Name() string }`, a function generic over `T` can return a value whose
+type does not mention `T` as an `Option[T]`. The converted package fails to build (CS0246 or CS0266) when that value is:
+
+- one instantiation of a generic type: `func f[T any]() Option[T] { return Some[int]{3} }`;
+- an interface value: `func f[T any](n Namer) Option[T] { return n }`;
+- a value of a type that implements the interface for some type arguments only: `return One{}` as a `Getter[K, int]`,
+  where `Getter[K, V]` has `Get() V` and `One` has `Get() int`.
+
+It also fails for an interface whose type parameter is constrained by the interface itself, `type I[T I[T]] interface`,
+from another package: `var _ a.I[*S] = &S{}`.
+
+A type with no type parameters that implements the interface for every `T`, such as `None{}`, converts and runs as in Go.
+
+**Cause.** The C# class that carries the value behind the interface is generic over the interface's type parameters. In
+these shapes it would need the parameters of the value's own type, or a fixed argument, as well.
+
+**Workaround.** For the first two, embed the value in a struct type of your own and return that:
+`type someInt struct{ Some[int] }` and `return someInt{Some[int]{3}}`; `type named struct{ Namer }` and
+`return named{n}`. For the third, make the type generic over the argument it fixes, `type One[V any] struct{ v V }`, and
+return `One[V]{v}` as a `Getter[K, V]`.
+
+Each shape fails at build time; none builds and then runs differently.
+<!-- 2026-12-22 (C3, claude/c3-generic-interface-return). Measured on linux/amd64, Release: CS0246 on the record
+     `GoImplement<Some<nint>, Option<T>>`, CS0266 at the interface source, CS0246 on `Getter<K, nint>`; the self-constrained
+     shape is Go's test/typeparam/issue48306 (CS0246 on the unqualified package name in the record). The workarounds were
+     converted and run against go run. -->
+
 ## A type declared in a generic function that leaves out a type parameter is shared by its instantiations {#a-type-declared-in-a-generic-function-that-leaves-out-a-type-parameter}
 
 **Symptom.** In `func f[T any]() any { type fixed struct{ N int }; return fixed{1} }`, Go makes a `fixed` for each
@@ -2556,9 +2571,11 @@ rather than answer 0. These types carry no length:
 - the key or element of a nil map of arrays taken from its value by the same routes, `reflect.TypeOf(v).Elem()`
   for a nil `map[string][4]int` passed as `v T`;
 - the key of a map with an array key reached through a slice, an array, a channel or another map's value,
-  `reflect.TypeFor[[]map[[2]int]bool]().Elem().Key()`, and the key of a NIL map behind a pointer the program made:
-  the address of a nil map, `reflect.TypeOf(&m).Elem().Key()` for `var m map[[2]int]bool`, and
-  `new(map[[2]int]bool)`;
+  `reflect.TypeFor[[]map[[2]int]bool]().Elem().Key()`, and the key of
+  the nil map `new(map[[2]int]bool)` makes, read in the same expression, `reflect.TypeOf(new(map[[2]int]bool))`
+  (through a variable, `q := new(map[[2]int]bool)`, `reflect.TypeOf(q)` answers);
+- the inner array of an array whose elements are slices or maps, taken from a value or an address,
+  `reflect.TypeOf(&a).Elem().Elem().Elem()` for `var a [2][][3]int`;
 - the key under a nil defined pointer to a map with an array key, `reflect.TypeOf(pm).Elem().Key()` for `var pm PM`
   and `type PM *map[[2]int32]bool`;
 - a struct field whose type is a type parameter with an unnamed array type argument,
@@ -2594,7 +2611,10 @@ way. A live channel value keeps its direction: `reflect.TypeOf(p.V)` and `%T` of
      behavioral harness's expected-output mechanism expresses only a refusal panic. -->
 
 `Type.Len`, `Type.Size`, `reflect.New`, `reflect.Zero`, and `Value.CanConvert` or `Value.Convert` from a slice to
-such an array type then panic, and so does package code that reads the length. In `encoding/gob`, encoding a
+such an array type then panic, and so does package code that reads the length. `reflect.Value.SetLen` and
+`reflect.MakeSlice` panic where they would expose an element of such a type, so `encoding/json` panics when it
+decodes into a nil `[][2]int` that reaches it through a type parameter (`func f[T any](v T)` passing `&v`), or into
+a `[2][][2]int` as a whole (`&a`; `&a[0]` decodes). In `encoding/gob`, encoding a
 nil slice of arrays that reaches `Encode` through a type parameter panics where Go encodes it; passed directly
 (`enc.Encode(s)` for `var s [][4]int32`) it encodes as in Go.
 
@@ -2604,7 +2624,10 @@ where Go prints `[][4]uint8`. Every shape listed above prints that way. Printing
 In go2cs 1.26.11.1 the name dropped the length and printed `[]int` and `[][]uint8`, the names of slice types.
 
 Decoding into a slice of arrays through its address (`dec.Decode(&s)`), into a struct field of one, or into a
-named slice of arrays fills it as in Go. go2cs 1.26.11.1 returns an error there instead,
+named slice of arrays fills it as in Go, whatever nil or empty value the slice held. go2cs 1.26.11.2 and earlier
+filled it with arrays of length 0, and reported no error, when `encoding/json` decoded into a nil that came from a
+conversion (`[][2]int(nil)`), a parameter, a result, a later `s = nil`, an element or a map, or into an array under
+two containers (`[][][2]float64`, `map[string][][3]int`). go2cs 1.26.11.1 returns an error there instead,
 `gob: decoding into local type *[][]int32`.
 
 Types taken from a value (`reflect.TypeOf([4]int{})`), a struct field or `reflect.ArrayOf` carry their lengths and
@@ -2749,7 +2772,10 @@ to `any` itself rather than through a type parameter. To send a nil slice of arr
      TypeFor[M], a6 TypeOf(&dm) and a7 TypeOf(M{}) read 2 at the restack. Three lines still refuse, each under a
      bullet: a1 `&m` of a nil unnamed map and a2 `new(map[[2]int32]bool)` under the NIL-map-behind-a-pointer bullet,
      and a5 the nil PM under the narrowed bullet. The pin, renamed TestDefinedPointerToMapCarriesNoKeyLengthsYet,
-     keeps PM's declaration and takes M's stamp as its control. -->
+     keeps PM's declaration and takes M's stamp as its control.
+     2026-12-22 (C3, claude/c3-nil-slice-array-length): the address of a nil map and a variable holding
+     `new(map[[2]int]bool)` answer, since the pointer names the lengths where it enters any; the two GolibTests arms
+     flipped. Measured with a probe against go run: only `reflect.TypeOf(new(map[[2]int]bool))` still refuses. -->
 <!-- P2-DIMS-FOLLOWON E1, 2026-12-08 (COORD rulings 2026-12-08T08:55Z and 09:42Z, i9's reflect2 probe table relayed
      08:38Z): reflect.New of a type whose zero value cannot say its array lengths -- a nil slice, map, pointer or
      channel -- mints a box that carries them (GoReflect.NewPointerBox with dims, an ArrayDimsBox with key dims), and the
@@ -3243,19 +3269,6 @@ so each type is converted with one choice.
      TestGenericInterfaceRecordWithTwoChoicesRecordsNeither (src/go2cs), which asserts neither pair is recorded and a
      one-choice control keeps its record; a cure turns it red and retires this entry. -->
 
-## A loop condition that reads a struct loop variable inside a function literal does not compile {#a-loop-condition-that-reads-a-struct-loop-variable-inside-a-function-literal-does-not-compile}
-**Symptom.** Building the converted program fails with error `CS0841` (a local variable used before it is declared)
-at a three-clause `for` loop whose variable is a struct and whose condition reads that variable inside a function
-literal, such as `for t := (T{0}); ok(func() int { return t.n }, 30); t.n += 10 { ... }`.
-**Cause.** The converter writes the literal's copy of the variable (`var tʗ1 = t;`) ahead of the loop, before the
-line that declares `t`. A loop variable of a basic type such as `int` in the same place converts and runs as in Go.
-**Workaround.** Move the test into the loop's body, where the literal reads the variable as Go does:
-`for t := (T{0}); ; t.n += 10 { if !ok(func() int { return t.n }, 30) { break }; ... }`.
-<!-- 2026-12-01, P3 080005Z FOUND 2, routed by COORD 084154Z as a Known issue plus pin. Converted by the master-era
-     converter (claude/p4-clause-method-write) and by the nuget-1.26.11.1 tag's: both emit "var tʗ1 = t;" and then
-     "ref var t = ref heap<T>(out var Ꮡt);" (the clause-literal fallback keeps one box hoisted over the loop), and the
-     build reads "error CS0841: Cannot use local variable 't' before it is declared". The int control emits no snapshot.
-     The workaround form converted and ran as Go (0 10 20). Pin: TestClauseConditionLiteralStructSnapshotPin. -->
 ## Two uses of the pointer-method constraint idiom are refused {#three-uses-of-the-pointer-method-constraint-idiom-are-refused}
 The idiom `func F[T any, PT interface{ *T; M() }]`, in its inline spelling or through a named constraint such as
 `type Setter[T any] interface{ *T; Set(string) }`, converts and runs as in Go: `PT` becomes `ж<T>` and its methods
@@ -4290,7 +4303,7 @@ should.
      changing its wanted line. -->
 <!-- 2026-12-22: cured, moved here from the open issues with its id; the entry's text is P1's
      (claude/p1-statement-known-issues), the walk (visitInit) came with claude/c2-shadow-literal-assign. Held by
-     TestClosureInATypeSwitchGuardAssignsTheCapturedVariable and the ShadowInitializerAssign row. -->
+     TestClosureInATypeSwitchGuardAssignsTheCapturedVariable and the ShadowInitializerAssign and ClauseFuncLiterals rows. -->
 
 ## With go2cs 1.26.11.1 or earlier, an assignment inside a new variable's initializer is lost {#with-go2cs-126121-or-earlier-an-assignment-inside-a-new-variables-initializer-is-lost}
 
@@ -4568,7 +4581,54 @@ package and convert that. For a pointer to an unexported type, export the type. 
      1.26.12.1 the concrete form fails with CS0305, so the entry's workaround is now a different form, read and not
      built at that release. The anchor is unchanged. -->
 
-## With go2cs 1.26.11.1 or earlier, a func type or another package's value type under a method constraint does not build {#with-go2cs-126121-or-earlier-a-value-type-under-a-method-constraint-does-not-build}
+## With go2cs 1.26.11.1 or earlier, a method value in the index of `x++` or `x--` sees later writes to its receiver {#a-method-value-in-the-index-of-an-increment-sees-later-writes}
+
+**Symptom.** An increment or decrement statement's index saves a method value whose receiver is a value, and a later
+statement changes that receiver. The saved func value reads the later value in the converted program and the value at
+the statement under Go. For example, `xs[store(o.Get)]++` followed by `o.n = 9`: a later call of the saved func value
+returns 9 in the converted program and the earlier value under Go.
+
+**Cause.** go2cs copies a value receiver where Go evaluates the method value, in a declaration ahead of the statement
+([Every receiver a later write could reach is copied at binding](ConversionStrategies-Reference/value-receiver-delegates.md#every-receiver-a-later-write-could-reach-is-copied-at-binding)).
+An increment or decrement statement has no place for that declaration yet, so the func value reads the variable
+itself. An assignment, including `xs[store(o.Get)] += 1`, copies as it should.
+
+**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it. It evaluates the operand of `x++` as it does the left side of
+`x += 1`: the receiver is copied, and the operand's calls run, before the statement.
+
+**Workaround on 1.26.11.1.** Evaluate the index as its own statement first: `i := store(o.Get)` and then `xs[i]++`.
+<!-- P1, 2026-12-01: P3's FOUND 3 on claude/p1-method-value-binding 626e6e77a9 (053347Z), present at master.
+     COORD 060011Z: rides only if it is one line, else a Known issue. It is not one line: visitIncDecStmt opens no
+     statement prelude (visitExprStmt's hoistedDecls buffer), and a for statement's post clause, where x++ also
+     stands, has none to open. Pinned by TestMethodValueInAnIncDecIndexTakesNoCopy (refRootedMethodValueHoist_test.go),
+     made to fail once by inverting its copy check. -->
+<!-- 2026-12-22, P1 (claude/p1-statement-known-issues): cured, moved here from the open issues with its id. visitIncDecStmt
+     opens a prelude as visitExprStmt does, and a for statement's post clause has the one visitForStmt gives it. The
+     operand's reads after its calls (`xs[b.at + b.bump()]++`) and a spread in it (`xs[add(two())]++`, no build before)
+     came with it. Held by TestMethodValueInAnIncDecIndexCopiesItsReceiver and the IncDecIndexOrder row. -->
+
+## With go2cs 1.26.11.1 or earlier, a loop condition that reads a struct loop variable inside a function literal does not compile {#a-loop-condition-that-reads-a-struct-loop-variable-inside-a-function-literal-does-not-compile}
+**Symptom.** Building the converted program fails with error `CS0841` (a local variable used before it is declared)
+at a three-clause `for` loop whose variable is a struct and whose condition reads that variable inside a function
+literal, such as `for t := (T{0}); ok(func() int { return t.n }, 30); t.n += 10 { ... }`.
+**Cause.** The converter writes the literal's copy of the variable (`var tʗ1 = t;`) ahead of the loop, before the
+line that declares `t`. A loop variable of a basic type such as `int` in the same place converts and runs as in Go.
+**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it. A post clause whose literal writes the variable
+(`for t := (T{0}); t.n < 30; do(func() { t.n += 10 })`), which built and never ended, is fixed with it.
+**Workaround on 1.26.11.1.** Move the test into the loop's body, where the literal reads the variable as Go does:
+`for t := (T{0}); ; t.n += 10 { if !ok(func() int { return t.n }, 30) { break }; ... }`.
+<!-- 2026-12-01, P3 080005Z FOUND 2, routed by COORD 084154Z as a Known issue plus pin. Converted by the master-era
+     converter (claude/p4-clause-method-write) and by the nuget-1.26.11.1 tag's: both emit "var tʗ1 = t;" and then
+     "ref var t = ref heap<T>(out var Ꮡt);" (the clause-literal fallback keeps one box hoisted over the loop), and the
+     build reads "error CS0841: Cannot use local variable 't' before it is declared". The int control emits no snapshot.
+     The workaround form converted and ran as Go (0 10 20). Pin: TestClauseConditionLiteralStructSnapshotPin. -->
+<!-- 2026-12-22, P1 (claude/p1-statement-known-issues): cured, moved here from the open issues with its id. Both clauses
+     move into the body, below the iteration's box (forClausePerIterVars). Held by
+     TestClauseConditionLiteralReadsTheIterationsVariable and the ClauseFuncLiterals row (loops.go). 2026-12-22: this
+     entry and the one above name 1.26.11.1, the last release without the cures; read in the emission of tag
+     nuget-1.26.11.1's converter for one program with all three shapes. -->
+
+## With go2cs 1.26.12.1 or earlier, a func type or another package's value type under a method constraint does not build {#with-go2cs-126121-or-earlier-a-value-type-under-a-method-constraint-does-not-build}
 
 **Symptom.** A generic function or type whose type parameter has a method constraint is given a func type with
 methods (`run(HandlerFunc(f))` against `func run[S Server](s S)`) or a value type of another package

@@ -1746,12 +1746,13 @@ func (v *Visitor) beginOperandOrderPrelude(exprs ...ast.Expr) func() {
 // it, and every later rendering of the tag reads the temp, so the tag runs once, before the cases, as Go runs it.
 // A tag that holds no spread but a method value whose receiver is copied (methodValueCopies) is rendered once in the
 // same place, the copy declared in the prelude, and needs no temp of its own: `var cʗ1 = c; switch (store(() =>
-// cʗ1.Get())) {`. Every later rendering reads that text.
-// It returns the function that ends the switch, or nil when the tag holds neither.
+// cʗ1.Get())) {`. Every later rendering reads that text. A func literal in the tag takes the same place for the copies
+// of what it captures: `var errʗ1 = err; switch (func(() => errʗ1).type()) {`.
+// It returns the function that ends the switch, or nil when the tag holds none of them.
 func (v *Visitor) hoistSpreadTag(tag ast.Expr) func() {
 	spread := len(v.spreadSources([]ast.Expr{tag})) > 0
 
-	if !spread && len(v.methodValueCopies([]ast.Expr{tag}, false)) == 0 {
+	if !spread && !holdsFuncLit(tag) && len(v.methodValueCopies([]ast.Expr{tag}, false)) == 0 {
 		return nil
 	}
 
@@ -1779,6 +1780,19 @@ func (v *Visitor) hoistSpreadTag(tag ast.Expr) func() {
 	return func() {
 		delete(v.operandTemps, tag)
 	}
+}
+
+// holdsFuncLit reports whether a func literal stands anywhere in expr.
+func holdsFuncLit(expr ast.Expr) (found bool) {
+	ast.Inspect(expr, func(node ast.Node) bool {
+		if _, ok := node.(*ast.FuncLit); ok {
+			found = true
+		}
+
+		return !found
+	})
+
+	return found
 }
 
 // convShortCircuitOperand converts the right operand of an && or ||. Go evaluates it only when the left operand lets it,

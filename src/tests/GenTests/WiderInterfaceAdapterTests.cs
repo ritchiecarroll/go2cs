@@ -144,7 +144,9 @@ public class WiderInterfaceAdapterTests
     /// Runs the REAL generator over one compilation carrying the given records and answers the generated sources
     /// (keyed by hint name) and the compilation they were folded into.
     /// </summary>
-    private static (Dictionary<string, string> Sources, Compilation Updated) Run(params string[] records)
+    private static (Dictionary<string, string> Sources, Compilation Updated) Run(params string[] records) => RunSource(PackageSource, records);
+
+    private static (Dictionary<string, string> Sources, Compilation Updated) RunSource(string packageSource, params string[] records)
     {
         CSharpParseOptions parseOptions = new(LanguageVersion.Latest);
 
@@ -154,7 +156,7 @@ public class WiderInterfaceAdapterTests
                 CSharpSyntaxTree.ParseText(GolibSurface, parseOptions),
                 // The records head the package class's own file, as they do in package_info.cs: the generator places
                 // each implementation in the package class its record's file declares.
-                CSharpSyntaxTree.ParseText("using go;\n\n" + string.Join("\n", records) + "\n\n" + PackageSource, parseOptions)
+                CSharpSyntaxTree.ParseText("using go;\n\n" + string.Join("\n", records) + "\n\n" + packageSource, parseOptions)
             ],
             CoreReferences(),
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
@@ -239,5 +241,81 @@ public class WiderInterfaceAdapterTests
 
         Assert.AreEqual(1, adapters.Count, $"one value adapter was expected, saw: {string.Join(" | ", sources.Keys)}");
         StringAssert.Contains(adapters[0], "global::go.probe_package.gval<V>", "the value adapter must hold gval constructed at the interface's V");
+    }
+
+    // A type with NO type parameters behind generic interfaces, two of them named Option in two packages. The cast sites
+    // are the converter's: `return None{}` and `return &Count{}` in a function generic over T. The records' package class
+    // comes first, since the generator writes into the first one of the file.
+    private const string PlainPackageSource =
+        """
+        namespace go;
+
+        public static partial class probe_package
+        {
+            public partial struct None
+            {
+                public int why;
+            }
+
+            public partial struct Count
+            {
+                public int n;
+            }
+
+            internal static int Name(this None n) => n.why;
+
+            internal static int Name(this ж<Count> Ꮡc) => ++Ꮡc.Value.n;
+
+            public partial interface Option<T>
+            {
+                int Name();
+            }
+
+            internal static Option<T> Find<T>() => new NoneᴠOption<T>(new None());
+
+            internal static Option<T> Pointer<T>(ж<Count> c) => new CountжOption<T>(c);
+        }
+
+        public static partial class other_package
+        {
+            public partial interface Option<T>
+            {
+                int Name();
+            }
+        }
+        """;
+
+    private const string PlainValue = "[assembly: GoImplement(typeof(go.probe_package.None), typeof(go.probe_package.Option<>))]";
+
+    private const string PlainPointer = "[assembly: GoImplement(typeof(go.probe_package.Count), typeof(go.probe_package.Option<>), Pointer = true)]";
+
+    private const string PlainForeignValue = "[assembly: GoImplement(typeof(go.probe_package.None), typeof(go.other_package.Option<>))]";
+
+    /// <summary>
+    /// A type with no type parameters recorded against a generic interface's definition takes one adapter generic over the
+    /// interface's parameters, by value and by pointer: a partial of None cannot name every Option&lt;T&gt;.
+    /// </summary>
+    [TestMethod]
+    public void APlainTypeRecordGeneratesAnAdapterOverTheInterfacesParameters()
+    {
+        (Dictionary<string, string> sources, Compilation updated) = RunSource(PlainPackageSource, PlainValue, PlainPointer);
+
+        Assert.AreEqual("", Errors(updated), "the adapters and the cast sites must compile");
+        Assert.AreEqual(1, Declaring(sources, "class NoneᴠOption<T> : global::go.probe_package.Option<T>").Count, $"one value adapter was expected, saw: {string.Join(" | ", sources.Keys)}");
+        Assert.AreEqual(1, Declaring(sources, "class CountжOption<T> : global::go.probe_package.Option<T>").Count, $"one pointer adapter was expected, saw: {string.Join(" | ", sources.Keys)}");
+    }
+
+    /// <summary>
+    /// Two interfaces of one simple name behind one plain type take two class names, the other package's qualified by its
+    /// package, as the converter spells it at the cast site. One name for both was CS0102.
+    /// </summary>
+    [TestMethod]
+    public void APlainTypeBehindTwoInterfacesOfOneNameTakesTwoAdapters()
+    {
+        (Dictionary<string, string> sources, Compilation updated) = RunSource(PlainPackageSource, PlainValue, PlainPointer, PlainForeignValue);
+
+        Assert.AreEqual("", Errors(updated), "both adapters must compile");
+        Assert.AreEqual(1, Declaring(sources, "class NoneᴠOption<T> : global::go.probe_package.Option<T>").Count, "the package's own interface keeps the short name");
+        Assert.AreEqual(1, Declaring(sources, "class Noneᴠother_Option<T> : global::go.other_package.Option<T>").Count, "the other package's interface is qualified");
     }
 }

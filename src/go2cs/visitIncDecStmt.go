@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"go/ast"
 	"go/token"
+	"strings"
 )
 
 func (v *Visitor) visitIncDecStmt(incDecStmt *ast.IncDecStmt, format FormattingContext) {
@@ -42,9 +43,29 @@ func (v *Visitor) visitIncDecStmt(incDecStmt *ast.IncDecStmt, format FormattingC
 		contexts = append(contexts, starExprContext)
 	}
 
-	ident := v.convExpr(incDecStmt.X, contexts)
+	// The operand can need declarations of its own ahead of the statement, as any statement's can (visitExprStmt): the
+	// copy of a method value's receiver in an index, `xs[store(o.Get)]++`, or a call Go runs before it reads an operand.
+	// Go defines `x++` as `x += 1`, so the operand is ordered as that statement's left side is. A for statement's post
+	// clause brings a sink of its own (visitForStmt).
+	savedHoist := v.hoistedDecls
+	var hoistBuf *strings.Builder
 
 	if format.useNewLine {
+		hoistBuf = &strings.Builder{}
+		v.hoistedDecls = hoistBuf
+	}
+
+	defer func() { v.hoistedDecls = savedHoist }()
+
+	endOperandOrder := v.beginOperandOrder([]ast.Expr{incDecStmt.X}, true)
+	defer endOperandOrder()
+
+	ident := v.convExpr(incDecStmt.X, contexts)
+
+	if hoistBuf != nil && hoistBuf.Len() > 0 {
+		// The hoisted declarations carry their own leading newline and indentation.
+		v.outputBuilder.WriteString(hoistBuf.String())
+	} else if format.useNewLine {
 		v.outputBuilder.WriteString(v.newline)
 	}
 
