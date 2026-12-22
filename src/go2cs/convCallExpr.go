@@ -4568,10 +4568,21 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		if funcName == "@unsafe.Offsetof" {
 			v.showWarning("Go code converted to C# using 'unsafe.Offsetof' may not produce same value as Go - verify usage: %s", v.getPrintedNode(callExpr))
 
-			if structType, fieldName, ok := v.unsafeFieldOperand(arg); ok {
+			if path, ok := v.unsafeFieldOperandPath(arg); ok {
 				// `unsafe.Offsetof(structValue.field)` to
-				// `@unsafe.Offsetof(typeof(StructType), "field")`
-				return fmt.Sprintf("%s(typeof(%s), \"%s\")", funcName, v.getCSharpTypeName(structType), fieldName)
+				// `@unsafe.Offsetof(typeof(StructType), "field")`, and a promoted field to the sum over its
+				// embedding chain
+				steps := make([]string, len(path))
+
+				for i, step := range path {
+					steps[i] = fmt.Sprintf("%s(typeof(%s), \"%s\")", funcName, v.getCSharpTypeName(step.structType), step.fieldName)
+				}
+
+				if len(steps) == 1 {
+					return steps[0]
+				}
+
+				return "(" + strings.Join(steps, " + ") + ")"
 			}
 
 			v.showWarning("Unexpected 'unsafe.Offsetof' argument format: %s", v.getPrintedNode(arg))
@@ -8344,43 +8355,47 @@ func (v *Visitor) foldUnsafeConstBuiltin(callExpr *ast.CallExpr) (string, bool) 
 	return fmt.Sprintf("/* %s */ (%s)%d", strings.TrimSpace(v.getPrintedNode(callExpr)), csTypeName, value), true
 }
 
-// unsafeFieldOperand resolves an `unsafe.Offsetof` operand — Go requires the form
-// `structValue.field`, possibly reached through pointers and embedded fields — to the struct type
-// that DECLARES the field, plus the field's emitted C# name. Offsetof is relative to the
-// immediately enclosing struct, so a PROMOTED field is walked down its embedding chain and the
-// type returned is the one the field is actually declared in. The name is the emitted identifier
-// with any keyword escape removed, because reflection sees `@out` as `out`.
-func (v *Visitor) unsafeFieldOperand(arg ast.Expr) (types.Type, string, bool) {
-	selectorExpr, isSelector := arg.(*ast.SelectorExpr)
+// unsafeFieldStep is one field on the way to an `unsafe.Offsetof` operand: the struct type that declares it and its
+// emitted C# name, with any keyword escape removed, because reflection sees `@out` as `out`.
+type unsafeFieldStep struct {
+	structType types.Type
+	fieldName  string
+}
+
+// unsafeFieldOperandPath resolves an `unsafe.Offsetof` operand, which Go requires in the form `structValue.field`, to
+// the fields from structValue's own struct down to the field. The offset is relative to structValue, so for a PROMOTED
+// field it is the sum over the path: `Offsetof(d.B)` with B promoted from an embedded struct is that struct's offset in
+// d plus B's in the struct. Go refuses a path through an embedded pointer, so every step stays in one allocation.
+func (v *Visitor) unsafeFieldOperandPath(arg ast.Expr) ([]unsafeFieldStep, bool) {
+	selectorExpr, isSelector := ast.Unparen(arg).(*ast.SelectorExpr)
 
 	if !isSelector {
-		return nil, "", false
+		return nil, false
 	}
 
 	selection := v.info.Selections[selectorExpr]
 
 	if selection == nil || selection.Kind() != types.FieldVal {
-		return nil, "", false
+		return nil, false
 	}
+
+	var path []unsafeFieldStep
 
 	structType := unsafeOperandStructType(selection.Recv())
-	index := selection.Index()
 
-	for _, embedded := range index[:len(index)-1] {
+	for _, index := range selection.Index() {
 		structUnder, isStruct := structType.Underlying().(*types.Struct)
 
-		if !isStruct || embedded >= structUnder.NumFields() {
-			return nil, "", false
+		if !isStruct || index >= structUnder.NumFields() {
+			return nil, false
 		}
 
-		structType = unsafeOperandStructType(structUnder.Field(embedded).Type())
+		field := structUnder.Field(index)
+		path = append(path, unsafeFieldStep{structType, strings.TrimPrefix(getSanitizedIdentifier(field.Name()), "@")})
+		structType = field.Type()
 	}
 
-	if _, isStruct := structType.Underlying().(*types.Struct); !isStruct {
-		return nil, "", false
-	}
-
-	return structType, strings.TrimPrefix(getSanitizedIdentifier(selection.Obj().Name()), "@"), true
+	return path, true
 }
 
 // unsafeOperandStructType strips the implicit dereference a Go field selection performs through a

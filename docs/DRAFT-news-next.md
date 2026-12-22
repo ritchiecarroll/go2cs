@@ -614,3 +614,14 @@
        223407Z and 231243Z 2026-12-21; the shift width by the seat's own probes. The cast of a negative left
        operand, `(nint)(-8) & 0xff`, is claude/c3-negative-operand-cast, row NegativeConstOperand;
        ConstSignLedOperand adds forms. -->
+- SEAT claude/r-conformance-small — **Fixed: the error of a failed type assertion between two types of one name could
+  not be read.** With a `type T` declared in two functions, `x.(T)` on the other one's value panicked as it should, but
+  calling `Error()` on the recovered value panicked again. It now reads as in Go: `interface conversion: interface {} is
+  main.T, not main.T (types from different scopes)`.
+  <!-- runtime rtype.pkgpath, src/core/runtime/typestring_impl.cs; behavioral row ParenthesizedTypeAssertion
+       (samename.go). Found by Go's test/fixedbugs/issue26094.go. -->
+- SEAT claude/r-conformance-small — **Fixed: `unsafe.Offsetof` of a promoted field in a generic function.** For
+  `type S[K any] struct{ A K; Embedded }`, `unsafe.Offsetof(d.B)` with `B` in `Embedded` gave the offset inside
+  `Embedded`; it now counts from `d`, as in Go. Outside generic code the value was already right.
+  <!-- convCallExpr.go unsafeFieldOperandPath and unsafe.cs Offsetof; behavioral row UnsafeOperations (offsetof.go).
+       Found by Go's test/fixedbugs/issue53137.go. -->
