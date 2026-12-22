@@ -417,8 +417,9 @@ internal static class SliceHeaderViews
     }
 
     /// <summary>
-    /// A golib <c>slice&lt;X&gt;</c>; a defined slice type is <see cref="GoReflect.SliceTypeUnder"/>'s. Asked BEFORE the box's shape, here rather than on the box, so a pair whose source is not a slice never runs the
-    /// box's constructor (which reads the header type's field metadata).
+    /// A golib <c>slice&lt;X&gt;</c>; a defined slice type is <see cref="GoReflect.SliceTypeUnder"/>'s. Asked BEFORE the
+    /// box's shape, here rather than on the box, so a pair whose source is not a slice never runs the box's constructor
+    /// (which reads the header type's field metadata).
     /// </summary>
     internal static bool IsSliceType(Type type) => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(slice<>);
 

@@ -2232,7 +2232,11 @@ their emission. It materializes the header from the live interface on each acces
   word is the `*rtype`, not the adapter. A named pointer type (`type P *T`) is a pointer too: it is emitted as a
   generated struct over the `ж<T>` box, and its Data is the box the struct holds, nil for P's nil, so
   `unpackEFace(P(p)).data == unsafe.Pointer(p)` as in Go. Every other dynamic type reads a pointer to a fresh box
-  holding a copy.
+  holding a copy. Go's word for a live `struct{ P *T }` or `[1]*T` is the P. Here it is the copy's address too, and the
+  copy remembers the P (`InterfaceHeaders.OnePointerIn`): a program that keeps the word in a variable and loads a pointer
+  through that variable's address, `*(*unsafe.Pointer)(unsafe.Pointer(&word))`, gets the P (`Pointer.LoadWord`), which is
+  json-iterator's read wherever reflect2's `LikePtr` answers true. The P packed as Data under such a type is the value
+  that holds it (`OnePointerValueOf`).
 - **The numbers** (`uintptr(word)`) are the ones a Go program can compare, and they survive a collection: reflect2 and
   goccy/go-json key a cache on `uintptr(type word)`. `unsafe.Pointer.FromInterfaceWord` mints both words. Type, and
   Data of a pointer, have the number `unsafe.Pointer(p)` has; an `unsafe.Pointer` is its own Data. A map, chan or func is
@@ -2260,7 +2264,9 @@ implement the interface are refused by name. The limits are in
 A FIELD store, `e.rtype = r; e.data = d` (reflect2's `packEFace`), commits too. The converter follows the assignment with
 `global::go.golib.HeaderStore.Commit(e);` (`headerStore.go`) when the pointer's struct is an interface header the package
 being converted views an interface through somewhere; a pointer that is no variable, `(*eface)(unsafe.Pointer(&i)).data = d`,
-is read once into a temporary. One word at a time passes through headers no interface value has: a Type beside a nil Data,
+is read once into a temporary. A pointer of a defined type, `(*pp).data` and a field promoted through an embedded header
+pointer commit the same way. The store through a field's address, and one in a `for` clause, which has no room for the
+commit, are warned of (`GO2CS2029`). One word at a time passes through headers no interface value has: a Type beside a nil Data,
 or beside the old value's. The box holds such a header (`OnHeaderFieldStore`): the header reads back its own words, the
 interface keeps its last value, and the store of the other word commits the two. If both words have been stored and still
 name no value, the store is refused by name. A direct assignment to the interface in between wins over a held header.
@@ -2304,12 +2310,13 @@ started from (`Pointer.Moved`), so each of these resolves the NUMBER, never that
 `*[]T`. The commit answers a new variable holding the slice those words name, sharing its elements
 (`SliceHeaderViews.SliceBoxOf`); a header VIEW of a slice variable answers that variable. MakeMap packs `&m`, where `m` is
 the map's word in an `unsafe.Pointer` variable, under `*map[K]V`: the commit answers a variable holding that map
-(`GoReflect.MapBoxOfWordSlot`). Go would make the header struct and the slice one variable; here a later store to one is not
+(`GoReflect.MapBoxOfWordSlot`). `unsafe.Pointer(&m)` keeps `&m` as written, in a positional struct literal too: `eface{t, p}`
+is emitted `new eface(t, p)`, since `p.Value` is the number alone. Go would make the header struct and the slice one variable; here a later store to one is not
 seen through the other.
 
 Guarded by: GolibTests' `InterfaceHeaderBoxTests`, the converter's
-`TestInterfaceHeaderStoresCommitThroughAViewedInterfaceOnly` (the two whole stores commit; a field store, a
-listNode-like struct, the header shape over a non-interface and a padded shape keep their emission), and the
+`TestInterfaceHeaderStoresCommitThroughAViewedInterfaceOnly` (the two whole stores commit, and so does a field store; a
+listNode-like struct and a padded shape keep their emission), and the
 behavioral `InterfaceHeaderWords` (reflect agreement for int32, string, a struct, `*T`, a map and nil; typeOf;
 round trips; a pointer pack; against Go). The field stores: `TestInterfaceHeaderFieldStoresCommit` and the behavioral
 `ReflectSliceLinknamePull` (`packEFace` of a pointer, a string, a defined int and a nil pointer; Data before Type; a store over
