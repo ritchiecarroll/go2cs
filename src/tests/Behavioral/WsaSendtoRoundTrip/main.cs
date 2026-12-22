@@ -20,7 +20,7 @@ internal static void roundTrip() { GoFrame ᒐ = default; try {
         return;
     }
     var serverʗ1 = server;
-    defer(() => serverʗ1.Close(), ref ᒐ);
+    deferᶠ(serverʗ1.Close, ref ᒐ);
 
     var (dst, ok) = sockaddrOf(server.LocalAddr());
     if (!ok) {
@@ -79,7 +79,7 @@ internal static void zeroLengthDatagram() { GoFrame ᒐ = default; try {
         return;
     }
     var serverʗ1 = server;
-    defer(() => serverʗ1.Close(), ref ᒐ);
+    deferᶠ(serverʗ1.Close, ref ᒐ);
 
     var (dst, ok) = sockaddrOf(server.LocalAddr());
     if (!ok) {

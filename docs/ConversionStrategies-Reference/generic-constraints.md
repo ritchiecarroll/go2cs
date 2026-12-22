@@ -2089,9 +2089,11 @@ as a call does:
     var evalᴛ1 = ((ж<third_ranked>)(smaller<third_rankedжLesser>(a, b)));
 ```
 
-A self-referential type parameter reached through a func parameter is not wrapped, and its value still
-renders the method group over the box, which does not compile. One reached through a slice
-[takes a shape witness](#a-self-referential-constraint-takes-a-shape-witness-where-a-t-is-held) instead of the proxy.
+A self-referential type parameter reached through a slice, a func parameter, a `*T` or a variadic `...T` is not
+wrapped: its value still renders the method group over the box, which does not compile (CS8917, and CS0311 for `...T`).
+With a `[]T` result the value is wrapped, and the wrapper does not compile (CS0029), because the result cast covers a
+`T` and not a slice of them. Some direct calls of these shapes fail too
+([Known issues](../KnownIssues.md#a-generic-function-under-a-self-referential-constraint-does-not-build-in-some-shapes)).
 
 Guarded by: `LocalTypeConstraintProxy`, output-compared against `go run`. Its local types sit in two functions under a
 non-self constraint and in a third under a self-referential one, and the embedded type is named `base`, a C# keyword.
@@ -3428,7 +3430,7 @@ The same conversion covers Go's `T(s)` and `var s T = "a"`, which declares `T` r
 
 `StringToType<T>` throws `NotSupportedException` only for a type argument that lacks the `IGoStringWrapper<T>` member, and go2cs-gen gives that member to every defined string type, hand-owned files included; the one type that could lack it is a hand-written struct that does not pass through go2cs-gen, and no string-only constraint in std is instantiated with one.
 <!-- the throw: src/core/golib/builtin.TypeParamConversions.cs:424 `StringWrapperOf<T>.Instance ?? throw new NotSupportedException`; the member:
-     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:744 `.FromString(@string value) => new`.
+     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:748 `.FromString(@string value) => new`.
      Census of string-only constraints in std instantiated with a hand-written struct: 0 (C1, the CS0315 ~string seat). -->
 
 The conversion is a separate method rather than a `ConvertToType<T>(@string)` overload: `@string` converts implicitly from a rune, so an `@string` overload would make the numeric `ConvertToType<T>(int literal)` calls ambiguous.
@@ -4066,7 +4068,7 @@ a pointer or slice type argument, nor a struct that holds the parameter only thr
 **Limits.** A zero that Go builds and never shows refuses too: a `var zero T` returned only on one branch (a stack's
 `Pop`, whose other branch returns an element) refuses on every call, and named results that a map hit overwrites
 refuse on the hit. Refusing where the zero is read instead was measured and declined: it puts a test on every length
-read of every array. Not covered: a receive from a closed channel, a failed type assertion, a composite literal
+read of every array. Not covered: a receive from a closed channel made there (`make(chan T)`), a failed type assertion, a composite literal
 that leaves a type-parameter field out, and the elements of `make([]T, n)` and of an array of `T` (`var a [2]T`), in
 generic code (a slice or array whose elements are all assigned before they are read is right); and a generic struct holding both its type
 parameter and an array field of its own (it is built through its constructor before the zero check is

@@ -138,6 +138,63 @@ public unsafe class ArrayWindowAddressTests
         GC.KeepAlive(whole);
     }
 
+    // memclr and memmove drop and carry entries by the pointer they were handed (TryLocateCarried), which measures the
+    // window's word from the object's first byte as the load above does. Both tests are the account-A reviewer's.
+    [TestMethod]
+    public void AClearThroughAWindowDropsTheWindowsWordAndNoOther()
+    {
+        slice<uintptr> words = new uintptr[4];
+        ж<array<uintptr>> window = Ꮡ(go.array<uintptr>.Alias(words[2..], 2));
+        ж<array<uintptr>> whole = Ꮡ(go.array<uintptr>.Alias(words, 4));
+        nuint number = Number(window);
+        nuint first = Number(whole);
+        object a = new(), b = new();
+
+        GoPointerWords.Store(new NativeBox<uintptr>(first, retainedSource: whole), 0x1111, a);
+        GoPointerWords.Store(new NativeBox<uintptr>(number, retainedSource: window), 0x2222, b);
+
+        GoPointerWords.ClearEntries(window, number, (nuint)sizeof(nuint));
+
+        GoPointerWords.Load(new NativeBox<uintptr>(first, retainedSource: whole), out object? kept);
+        GoPointerWords.Load(new NativeBox<uintptr>(number, retainedSource: whole), out object? dropped);
+
+        Assert.AreSame(a, kept, "the word at the backing's first element was not in the cleared range");
+        Assert.IsNull(dropped, "the window's own word was cleared and still has its entry");
+        GC.KeepAlive(window);
+        GC.KeepAlive(whole);
+    }
+
+    [TestMethod]
+    public void ACopyOutOfAWindowCarriesTheWindowsWord()
+    {
+        slice<uintptr> words = new uintptr[4];
+        slice<uintptr> copy = new uintptr[2];
+        ж<array<uintptr>> window = Ꮡ(go.array<uintptr>.Alias(words[2..], 2));
+        ж<array<uintptr>> target = Ꮡ(go.array<uintptr>.Alias(copy, 2));
+        nuint number = Number(window);
+        nuint to = Number(target);
+        object b = new();
+
+        GoPointerWords.Store(new NativeBox<uintptr>(number, retainedSource: window), 0x2222, b);
+        *(nuint*)to = *(nuint*)number;
+        GoPointerWords.CopyEntries(target, to, window, number, (nuint)sizeof(nuint));
+
+        Assert.AreEqual((nuint)0x2222, GoPointerWords.Load(new NativeBox<uintptr>(to, retainedSource: target), out object? found));
+        Assert.AreSame(b, found, "the copied word lost its referent");
+        GC.KeepAlive(window);
+        GC.KeepAlive(target);
+    }
+
+    // Go's zero-capacity re-slice keeps the operand's pointer, so `(*[0]int)(s[5:])` over five elements is &s[0].
+    [TestMethod]
+    public void AnEmptyWindowAtTheEndIsNotTheAddressPastIt()
+    {
+        slice<nint> s = Five();
+
+        Assert.AreEqual((nint)0, ((IArray)go.array<nint>.Alias(s[5..], 0)).WindowLow);
+        Assert.AreEqual((nint)4, ((IArray)go.array<nint>.Alias(s[4..], 0)).WindowLow, "inside the backing it is its own");
+    }
+
     // What C receives for a window's pointer: the pinned object and the window's byte offset in it.
     [TestMethod]
     public void ACgoPinOfAWindowHasTheWindowsOffset()

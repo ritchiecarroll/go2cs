@@ -784,7 +784,7 @@ internal static void serveFile(ResponseWriter w, ж<Request> Ꮡr, FileSystem fs
         return;
     }
     var fʗ1 = f;
-    defer(() => fʗ1.Close(), ref ᒐ);
+    deferᶠ(fʗ1.Close, ref ᒐ);
 
     (var d, err) = f.Stat();
     if (err != nil) {
@@ -828,7 +828,7 @@ internal static void serveFile(ResponseWriter w, ж<Request> Ꮡr, FileSystem fs
         var (ff, errΔ1) = fs.Open(index);
         if (errΔ1 == nil) {
             var ffʗ1 = ff;
-            defer(() => ffʗ1.Close(), ref ᒐ);
+            deferᶠ(ffʗ1.Close, ref ᒐ);
             var (dd, errΔ2) = ff.Stat();
             if (errΔ2 == nil) {
                 d = dd;

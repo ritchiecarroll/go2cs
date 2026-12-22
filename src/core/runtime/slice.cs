@@ -310,7 +310,7 @@ internal static Δslice growslice(@unsafe.Pointer oldPtr, nint newLen, nint oldC
     }
     memmove(p, oldPtr, lenmem);
 
-    return new Δslice(p.Value, newLen, newcap);
+    return new Δslice(p, newLen, newcap);
 }
 
 // growsliceNoAlias is like growslice but only for the case where
@@ -577,7 +577,7 @@ internal static Δslice growsliceBuf(@unsafe.Pointer oldPtr, nint newLen, nint o
         memclrNoHeapPointers(add(bufPtr, (uintptr)newLen * et.Size_), (uintptr)(newCap - newLen) * et.Size_);
     }
 
-    return new Δslice(bufPtr.Value, newLen, newCap);
+    return new Δslice(bufPtr, newLen, newCap);
 }
 
 // growsliceBufNoAlias is a combination of growsliceBuf and growsliceNoAlias.

@@ -585,12 +585,34 @@ internal sealed class ChanCore<T> : ChanCore
     private int m_sendx;
     private int m_recvx;
 
-    internal ChanCore(nint size) : base(size)
+    // The lengths of the element when it is an unnamed array, outermost first, which `make` hands over in the cargo
+    // (ChanCargo.ElemDims); null for any other element. They live here as well as on the value because a receive from
+    // a closed channel needs them, and the value a receiver holds may have lost its cargo: `<-chan [2]int` and a
+    // generic function's `chan T` are the same core under another channel<T>. Set once, when the channel is made.
+    private nint[]? m_elemDims;
+
+    internal ChanCore(nint size, nint[]? elemDims = null) : base(size)
     {
+        SetElemDims(elemDims);
+
         // Only the ring buffer here — the core object and its lock/queues are charged by the base
         // constructor above, which runs for every derived core.
         m_buf = size > 0 ? AllocationCounter.NewArray<T>(size) : null;
     }
+
+    /// <summary>Records the element array's lengths, when the element is an unnamed array and nothing has yet.</summary>
+    internal void SetElemDims(nint[]? elemDims)
+    {
+        if (elemDims is { Length: > 0 } && typeof(T).IsGenericType && typeof(T).GetGenericTypeDefinition() == typeof(array<>))
+            m_elemDims ??= elemDims;
+    }
+
+    /// <summary>
+    /// What a receive from this channel yields once it is closed and drained: the element type's Go ZERO value. An
+    /// array element takes its lengths from <c>make</c>, a needy struct is constructed (<see cref="builtin.GoZero{T}()"/>).
+    /// </summary>
+    internal T ClosedZero() =>
+        m_elemDims is null ? builtin.GoZeroUnchecked<T>() : (T)GoReflect.MakeSizedArray(typeof(T), m_elemDims, 0);
 
     /// <summary>
     /// Go's chansend. Blocking mode parks until the value is delivered (panicking on wake if the
@@ -682,9 +704,7 @@ internal sealed class ChanCore<T> : ChanCore
         if (Closed && Qcount == 0)
         {
             Monitor.Exit(SyncRoot);
-            // A receive from a closed, drained channel yields the element type's Go ZERO value, which for a
-            // needy struct must be constructed (builtin.GoZero).
-            value = builtin.GoZeroUnchecked<T>();
+            value = ClosedZero();
             ok = false;
             return true;
         }
@@ -764,7 +784,7 @@ internal sealed class ChanCore<T> : ChanCore
         // Woken by a send, Elem is the value; woken by close, it is null and the receive yields the element type's
         // Go ZERO value, which for a needy struct must be constructed (builtin.GoZero), exactly as the arm above for
         // a channel that was already closed. The zero must not depend on whether this receive parked first.
-        value = parked.Elem is null ? builtin.GoZeroUnchecked<T>() : (T)parked.Elem;
+        value = parked.Elem is null ? ClosedZero() : (T)parked.Elem;
         ok = parked.Ok;
         return true;
     }
@@ -963,7 +983,7 @@ internal sealed class ChanCore<T> : ChanCore
             if (TryCommitRecvLocked(out object? committed, out bool committedOk))
             {
                 // As Recv: a closed, drained channel yields the element type's Go zero value.
-                T received = committedOk ? (committed is null ? default! : (T)committed) : builtin.GoZeroUnchecked<T>();
+                T received = committedOk ? (committed is null ? default! : (T)committed) : ClosedZero();
                 return Task.FromResult((received, committedOk));
             }
 
@@ -979,7 +999,7 @@ internal sealed class ChanCore<T> : ChanCore
         await AwaitParked(parked, token).ConfigureAwait(false);
 
         // As Recv's parked arm: woken by close, Elem is null and the receive yields the Go zero value.
-        T value = parked.Elem is null ? builtin.GoZeroUnchecked<T>() : (T)parked.Elem;
+        T value = parked.Elem is null ? ClosedZero() : (T)parked.Elem;
         return (value, parked.Ok);
     }
 
@@ -1085,7 +1105,7 @@ internal sealed class ChanCore<T> : ChanCore
             // Again under the lock that publishes the waiter: a send or a close may have landed since.
             if (TryCommitRecvLocked(out object? committed, out bool committedOk))
             {
-                T received = committedOk ? (committed is null ? default! : (T)committed) : builtin.GoZeroUnchecked<T>();
+                T received = committedOk ? (committed is null ? default! : (T)committed) : ClosedZero();
                 return (received, committedOk);
             }
 
@@ -1098,7 +1118,7 @@ internal sealed class ChanCore<T> : ChanCore
         scope.Dispose();
 
         // As Recv's parked arm: woken by close, Elem is null and the receive yields the Go zero value.
-        return (parked.Elem is null ? builtin.GoZeroUnchecked<T>() : (T)parked.Elem, parked.Ok);
+        return (parked.Elem is null ? ClosedZero() : (T)parked.Elem, parked.Ok);
     }
 
     private async Task awaitSend(Waiter parked, CancellationToken token)
@@ -1795,7 +1815,7 @@ public struct channel<T> : IChannel<T>, IEnumerable<T>, ISupportMake<channel<T>>
         // buffer size where Go panics.
         checkMakeChanSize(size);
 
-        m_core = new ChanCore<T>(size);
+        m_core = new ChanCore<T>(size, cargo?.ElemDims);
         m_cargo = cargo;
     }
 
@@ -1803,7 +1823,13 @@ public struct channel<T> : IChannel<T>, IEnumerable<T>, ISupportMake<channel<T>>
     public static channel<T> Nil(ChanCargo? cargo) => new((ChanCore<T>?)null, cargo);
 
     /// <summary>The same core with a different cargo, the live-copy narrowing carrier, cargo-wide.</summary>
-    public channel<T> WithCargo(ChanCargo? cargo) => new(m_core, cargo);
+    public channel<T> WithCargo(ChanCargo? cargo)
+    {
+        // reflect.MakeChan makes the channel first and stamps it here.
+        m_core?.SetElemDims(cargo?.ElemDims);
+
+        return new channel<T>(m_core, cargo);
+    }
 
     // reflect.Value.Convert's re-stamp between channel types (GoReflect.WithChanCargo; trim stage 3c-1), compiled for every
     // channel type the program has.
@@ -2295,7 +2321,7 @@ public struct channel<T> : IChannel<T>, IEnumerable<T>, ISupportMake<channel<T>>
     {
         if (SelectPending.TryConsume(m_core, out object? pending, out _))
         {
-            value = pending is null ? builtin.GoZeroUnchecked<T>() : (T)pending;
+            value = pending is null ? m_core!.ClosedZero() : (T)pending;
             return true;
         }
 
@@ -2322,7 +2348,7 @@ public struct channel<T> : IChannel<T>, IEnumerable<T>, ISupportMake<channel<T>>
     {
         if (SelectPending.TryConsume(m_core, out object? pending, out ok))
         {
-            value = pending is null ? builtin.GoZeroUnchecked<T>() : (T)pending;
+            value = pending is null ? m_core!.ClosedZero() : (T)pending;
             return true;
         }
 

@@ -94,6 +94,9 @@ func (v *Visitor) visitFile(file *ast.File) {
 	// Mark the slice literals that render as a bare collection expression (see markTargetedSliceLiterals)
 	v.markTargetedSliceLiterals(file)
 
+	// Mark the sliced string literals whose slot takes no span (see markSlicedLiteralStrings)
+	v.markSlicedLiteralStrings(file)
+
 	// Index the file's function declarations for methodSetConstraintNeeded
 	v.collectFileFuncDecls(file)
 

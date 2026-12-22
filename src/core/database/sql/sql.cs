@@ -776,18 +776,18 @@ partial struct driverStmt {
 
 // Close ensures driver.Stmt is only closed once and always returns the same
 // result.
-internal static error Close⁔(/*this*/ ж<driverStmt> Ꮡds) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+internal static error Close⁔(/*this*/ ж<driverStmt> Ꮡds) { GoFrame ᒐ = default; try {
     ref var ds = ref Ꮡds.DerefOrNull();
 
     ds.Locker.Lock();
-    /* defer ds.Unlock() */ ᒐd1 = true;
+    defer(Ꮡds.Value.Locker.Unlock, ref ᒐ);
     if (ds.closed) {
         return ds.closeErr;
     }
     ds.closed = true;
     ds.closeErr = ds.si.Close();
     return ds.closeErr;
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡds.DerefOrNull().Locker.Unlock(); ᒐ.Run(); } }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // depSet is a finalCloser's outstanding dependencies
 partial struct depSet /*map[any, bool]*/; // set of true bools
@@ -3865,17 +3865,19 @@ partial struct driverResult {
     internal driver.Result resi;
 }
 
-internal static (int64, error) LastInsertId⁔(/*this*/ driverResult dr) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+internal static (int64, error) LastInsertId⁔(/*this*/ driverResult dr) { GoFrame ᒐ = default; try {
     dr.Locker.Lock();
-    /* defer dr.Unlock() */ ᒐd1 = true;
+    var drʗ1 = dr;
+    defer(drʗ1.Locker.Unlock, ref ᒐ);
     return dr.resi.LastInsertId();
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) dr.Locker.Unlock(); ᒐ.Run(); } }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static (int64, error) RowsAffected⁔(/*this*/ driverResult dr) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+internal static (int64, error) RowsAffected⁔(/*this*/ driverResult dr) { GoFrame ᒐ = default; try {
     dr.Locker.Lock();
-    /* defer dr.Unlock() */ ᒐd1 = true;
+    var drʗ1 = dr;
+    defer(drʗ1.Locker.Unlock, ref ᒐ);
     return dr.resi.RowsAffected();
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) dr.Locker.Unlock(); ᒐ.Run(); } }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static partial @string stack() {
     array<byte> buf = new(2048); /* (2 << 10) */

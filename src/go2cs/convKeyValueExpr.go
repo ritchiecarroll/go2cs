@@ -390,7 +390,8 @@ func (v *Visitor) sparseArrayKey(key ast.Expr, context KeyValueContext) string {
 			// hop, and golib's uintptr converts to int itself. A composite key keeps its symbolic form inside
 			// the parentheses, since its operands are all one C# type. A name or a selector (`os.O_RDWR`), and a
 			// key that is already one parenthesized group, take no second pair. An untyped key renders as an int
-			// literal or an UntypedInt, which the indexer takes, and stays as it is.
+			// literal or an UntypedInt, which the indexer takes, and stays as it is, unless it reads a function-local
+			// constant, which is a `const nint` too.
 			//
 			// Go accepts a typed key past int32 (`const huge int = 1 << 31` on a 64-bit target), and the cast then
 			// fails at run time with an OverflowException where it failed to compile before (CS1503). The indexer
@@ -414,7 +415,8 @@ func (v *Visitor) sparseArrayKey(key ast.Expr, context KeyValueContext) string {
 // with a basic type (`infoLog` under `const infoLog int = iota`), or it is built by a call, which a conversion
 // (`int(n)`) or a builtin (`len(a)`) always is. go/types records an untyped constant key at the type its context
 // gives it, so the key's own type cannot tell `infoLog` from `2`; their renderings can (`const nint` against an int
-// literal).
+// literal). A function-local untyped constant is typed too when every use of it takes one type: `const low = 0` inside a
+// function is declared `const nint low = 0;` (tightenedConsts), where the same constant at package level is an UntypedInt.
 func (v *Visitor) keyHasTypedValue(key ast.Expr) bool {
 	typed := false
 
@@ -424,7 +426,13 @@ func (v *Visitor) keyHasTypedValue(key ast.Expr) bool {
 			typed = true
 		case *ast.Ident:
 			if c, ok := v.info.ObjectOf(n).(*types.Const); ok {
-				if basic, ok := c.Type().(*types.Basic); ok && basic.Info()&types.IsUntyped == 0 {
+				declType := c.Type()
+
+				if tightenedType, isTightened := v.tightenedConsts[c]; isTightened {
+					declType = tightenedType
+				}
+
+				if basic, ok := declType.(*types.Basic); ok && basic.Info()&types.IsUntyped == 0 {
 					typed = true
 				}
 			}

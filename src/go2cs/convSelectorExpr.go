@@ -2094,6 +2094,14 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 		}
 	}
 
+	// The callee of a `defer` or `go` statement, promoted from an interface two or more embeds down: the method group
+	// binds over the interface itself, so a nil one panics at the statement (deferNilInterface.go).
+	if selectorExpr == v.deferGoCallSelector {
+		if receiver := v.deferGoInterfaceReceiver(selectorExpr); receiver != "" {
+			return fmt.Sprintf("%s.%s", receiver, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
+		}
+	}
+
 	// The same interface-promoted method as a METHOD VALUE, reached past an exported embed of another package that
 	// hides a field below it (`fv := ov.Decode` over lib's `Handle{ holder }`): the method group binds the member
 	// go2cs-gen gives the struct the walk stops at, over that struct's value, once (hiddenInterfaceCutMember).
@@ -3922,9 +3930,17 @@ func methodValueSignature(sel *types.Selection) *types.Signature {
 // pointer or one of the embeds is; nil when every step is a value embed, since a copy of the outer value then copies
 // the embed too.
 func promotedPathCrossingPointer(sel *types.Selection) []*types.Var {
-	_, crossesPointer := types.Unalias(sel.Recv()).Underlying().(*types.Pointer)
+	if path, crossesPointer := promotedPath(sel); crossesPointer {
+		return path
+	}
 
-	var path []*types.Var
+	return nil
+}
+
+// promotedPath returns the embedded fields a promoted selection walks, and whether the receiver expression or one of
+// them is a pointer. The path is nil when a step is not an embed of a named type.
+func promotedPath(sel *types.Selection) (path []*types.Var, crossesPointer bool) {
+	_, crossesPointer = types.Unalias(sel.Recv()).Underlying().(*types.Pointer)
 
 	owner := sel.Recv()
 
@@ -3932,13 +3948,13 @@ func promotedPathCrossingPointer(sel *types.Selection) []*types.Var {
 		structType, ok := types.Unalias(promotionDeref(owner)).Underlying().(*types.Struct)
 
 		if !ok || idx >= structType.NumFields() {
-			return nil
+			return nil, false
 		}
 
 		field := structType.Field(idx)
 
 		if !field.Embedded() || promotionNamed(field.Type()) == nil {
-			return nil
+			return nil, false
 		}
 
 		if _, isPtr := types.Unalias(field.Type()).(*types.Pointer); isPtr {
@@ -3949,11 +3965,7 @@ func promotedPathCrossingPointer(sel *types.Selection) []*types.Var {
 		owner = field.Type()
 	}
 
-	if !crossesPointer {
-		return nil
-	}
-
-	return path
+	return path, crossesPointer
 }
 
 // hoistPointerPromotedReceiver declares the embedded value a pointerPromotedValuePath method value is bound to, walked

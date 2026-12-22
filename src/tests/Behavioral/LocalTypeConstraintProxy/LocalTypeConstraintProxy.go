@@ -55,8 +55,20 @@ func third() string {
 	return smaller(a, b).label + " " + pick(b, a).label
 }
 
+// A value type argument meets the same constraint with no proxy, and its instantiation is a func value too. The record
+// that lets it (`GoImplement<val, Lesser<val>>`) is written once, by the site and not by the pre-pass that asks first.
+type val int
+
+func (v val) Less(other val) bool { return v < other }
+
+func fourth() string {
+	pick := smaller[val]
+	return fmt.Sprint(pick(9, 4), smaller[val](3, 8))
+}
+
 func main() {
 	fmt.Println(first())
 	fmt.Println(second())
 	fmt.Println(third())
+	fmt.Println(fourth())
 }

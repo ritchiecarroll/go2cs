@@ -757,17 +757,16 @@ public static partial class GoReflect
         string name = t.Name;
 
         // A lifted function-local type's [GoLocalName] IS its Go name, so no marker is removed from it.
+        // One written in a generic function has the function's type arguments in Go, `item[int]`, and
+        // the C# type has those it mentions, so its arity suffix is kept for the arguments below.
         // Any other type takes its [GoName] stamp when the Go name starts with Δ, or loses the
         // converter's leading rename marker. The stamp carries no CLR arity suffix: keep the emitted one
         // so an instantiated generic still renders its type arguments below.
         if (goLocalNameOf(t) is { } localName)
         {
-            int localArity = name.IndexOf('`');
+            int arity = name.IndexOf('`');
 
-            // A local type of a generic function is lifted over every one of the function's type
-            // parameters, and Go names it with them all (main.plain[int,string]): the [GoLocalName] stamp
-            // carries no arity suffix either, so the emitted one is kept for the block below.
-            name = localName.Name + (localArity >= 0 ? name[localArity..] : "");
+            name = arity >= 0 ? localName.Name + name[arity..] : localName.Name;
         }
         else if (name.StartsWith(ShadowVarMarker, StringComparison.Ordinal))
         {
