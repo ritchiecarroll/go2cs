@@ -494,7 +494,7 @@ vs Go.)
 direction. Matching the C# type alone would answer true for all three, so an assertion to an unnamed channel type goes
 through golib's `_ᶜʰ`, which also tests the direction the value carries (ᶜʰ marks a channel, as ᶠ marks a func value):
 
-<!-- source: src/tests/Behavioral/ChanDirectionAssert/main.cs:70 -->
+<!-- source: src/tests/Behavioral/ChanDirectionAssert/main.cs:71 -->
 ```csharp
 var (_, isRecv) = ri._ᶜʰ</*<-*/channel<nint>>(ᐧ, GoChanDir.Recv);
 ```
