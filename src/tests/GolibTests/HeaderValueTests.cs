@@ -351,7 +351,71 @@ public class HeaderValueTests
             DataOf("other"u8.ToArray());
 
         Collect();
+        Collect(); // the first released the pin that kept the array
         StringAssert.Contains(Refusal(() => _ = At(new NumberString(lost, 5)).Reinterpret<NumberString, @string>().Value), "nothing kept the pointer");
+    }
+
+    // The array's box left the four a goroutine holds, and the array is alive where it was.
+    [TestMethod]
+    public void AComputedNumberOfALiveArrayOutlivesTheHold()
+    {
+        byte[] big = "0123456789abcdef"u8.ToArray();
+        ж<byte> first = Ꮡ(new slice<byte>(big), 0);
+        nuint number = ((uintptr)first).Value + 8;
+        DataOf(big);
+
+        for (int i = 0; i < 5; i++)
+            DataOf("other"u8.ToArray());
+
+        Assert.AreEqual("89ab", At(new NumberString(number, 4)).Reinterpret<NumberString, @string>().Value.ToString());
+        slice<byte> tail = At(new NumberSlice(number, 4, 8)).Reinterpret<NumberSlice, slice<byte>>().Value;
+        tail[0] = (byte)'x';
+        Assert.AreEqual((byte)'x', big[8]);
+        GC.KeepAlive(first);
+    }
+
+    // `fmt.Printf("%p", p)` and `uintptr(unsafe.Pointer(&s[i].f))` remember the pointer's number. C memory stays where it
+    // is when that pointer is collected, and a Go value may not.
+    [TestMethod]
+    public unsafe void NativeMemoryStaysNativeWhenAPointerToItIsCollected()
+    {
+        ThreeInts* memory = (ThreeInts*)NativeMemory.AllocZeroed(2, (nuint)sizeof(ThreeInts));
+
+        try
+        {
+            memory[0].a = 'a';
+            memory[1].c = 'c';
+            registerRoot((nuint)memory);
+            registerField((nuint)memory);
+            Collect();
+            Assert.IsNull(ManagedPointerTokens.Resolve((nuint)memory, out bool collected));
+            Assert.IsFalse(collected);
+            Assert.AreEqual("a", At(new NumberString((nuint)memory, 1)).Reinterpret<NumberString, @string>().Value.ToString());
+            Assert.AreEqual("c", At(new NumberString((nuint)(&memory[1].c), 1)).Reinterpret<NumberString, @string>().Value.ToString());
+
+            // Once a Go value has answered for a number, a pointer made from the bare number does not make it C memory's.
+            const nuint number = 0x7654_3210;
+            registerValue(number);
+            Collect();
+            registerRoot(number);
+            Collect();
+            Assert.IsNull(ManagedPointerTokens.Resolve(number, out collected));
+            Assert.IsTrue(collected);
+        }
+        finally
+        {
+            NativeMemory.Free(memory);
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void registerRoot(nuint address) => ManagedPointerTokens.Register(address, new NativeBox<ThreeInts>(address));
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void registerValue(nuint address) => ManagedPointerTokens.Register(address, At(new ThreeInts()));
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void registerField(nuint address) =>
+            _ = ((uintptr)new ElemRefBox<ThreeInts>(go.slice<ThreeInts>.OverNativeMemory(address, 2, 2), 1).of(static (ref ThreeInts x) => ref x.c)).Value;
     }
 
     [TestMethod]

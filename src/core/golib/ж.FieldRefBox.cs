@@ -37,6 +37,11 @@ internal interface INativeRooted
 {
     bool IsNativeRooted { get; }
     bool IsGenuinelyNativeRoot => false; // true for a NativeBox over C memory alone (NativeBox's own remarks)
+    /// <summary>
+    /// Whether what the pointer names lies in C memory alone: a genuinely native root, or a field of one at any depth, which
+    /// the cgo doors ask about by its root instead.
+    /// </summary>
+    bool IsInCMemory => IsGenuinelyNativeRoot;
     /// <summary>The native base address when this box IS a native root (a <see cref="NativeBox{T}"/>), else 0.</summary>
     nuint NativeRootAddress => 0;
 
@@ -322,6 +327,8 @@ internal interface IFirstFieldView
 
     /// <inheritdoc/>
     bool INativeRooted.IsNativeRooted => IsNativeRootedView;
+
+    bool INativeRooted.IsInCMemory => m_source is INativeRooted { IsInCMemory: true };
 
     // A field of a package-level variable is package-level storage too (Go: outside every heap span).
     bool IPackageLevelStorage.IsPackageLevel => m_source is IPackageLevelStorage { IsPackageLevel: true };
