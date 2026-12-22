@@ -7,6 +7,8 @@ partial struct Entry {
     public nint N;
 }
 
+partial struct Name /*@string*/;
+
 partial struct Set /*[]Entry*/;
 
 internal static nint Total⁔(/*this*/ Set s) {

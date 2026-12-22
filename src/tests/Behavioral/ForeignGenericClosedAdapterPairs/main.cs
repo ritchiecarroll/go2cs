@@ -36,6 +36,25 @@ internal static partial void main() {
     lib.Named n = new lib_LabeledᴠNamed<int64>(new lib.Labeled<int64>(Named: new shut("int64"), V: 4));
     lib.Named m = new lib_LabeledᴠNamed<float64>(new lib.Labeled<float64>(Named: new shut("float64"), V: 0.5D));
     fmt.Println("named", n.Name(), m.Name());
+
+    ref var into = ref heap<lib.Aggregation>(out var Ꮡinto);
+    collect(ref into, (int64)6);
+    fmt.Println("collect", lib.Kind(into), into._<lib.Aggregation, lib.Hist<int64>>().Total());
+    collect(ref into, 1.5D);
+    fmt.Println("collect", lib.Kind(into), into._<lib.Aggregation, lib.Hist<float64>>().Total());
+    fmt.Println("label", label((int64)8).Name(), label(2.5D).Name());
+}
+
+internal static void collect<N>(ref lib.Aggregation dest, N n)
+    where N : /* int64 | float64 */ IAdditionOperators<N, N, N>, ISubtractionOperators<N, N, N>, IMultiplyOperators<N, N, N>, IDivisionOperators<N, N, N>, IIncrementOperators<N>, IDecrementOperators<N>, IUnaryNegationOperators<N, N>, IEqualityOperators<N, N, bool>, IComparisonOperators<N, N, bool>, new()
+{
+    dest = new lib_HistᴠAggregation<N>(new lib.Hist<N>(Count: n));
+}
+
+internal static lib.Named label<N>(N n)
+    where N : /* int64 | float64 */ IAdditionOperators<N, N, N>, ISubtractionOperators<N, N, N>, IMultiplyOperators<N, N, N>, IDivisionOperators<N, N, N>, IIncrementOperators<N>, IDecrementOperators<N>, IUnaryNegationOperators<N, N>, IEqualityOperators<N, N, bool>, IComparisonOperators<N, N, bool>, new()
+{
+    return new lib_LabeledᴠNamed<N>(new lib.Labeled<N>(Named: new shut(fmt.Sprint(n)), V: n));
 }
 
 partial struct shut {

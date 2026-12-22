@@ -3630,6 +3630,9 @@ arguments. Guarded by the `ForeignGenericClosedAdapterPairs` behavioral test (re
 CS0111, CS0579 and CS8646 by value and CS1503 by pointer, output-compared against `go run`) and by
 `TestForeignClosedInstantiationsShareTheOpenAdapter` in the converter, whose `IntGetter` arm is the
 argument-dependent control.
+
+A conversion inside a generic function, at the function's own type parameter, names the same adapter at that
+parameter: `*dest = lib.Hist[N]{Count: n}` is `new lib_HistᴠAggregation<N>(new lib.Hist<N>(Count: n))`.
 <!-- 2026-12-16, P5 F2 cure (COORD 20261216T002756Z ruled (a)). The F2 census at master (atlas ranks 1-70) found 11
      collision groups, all in grpc's closure: 6 of GenericClientStream/GenericServerStream as the generic streaming
      interfaces and 5 of otel metricdata types as the non-generic Aggregation marker, by value. The row's two halves

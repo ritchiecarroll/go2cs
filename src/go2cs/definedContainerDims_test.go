@@ -188,3 +188,73 @@ func main() {
 		t.Errorf("pin R-FUNCRESULT-DIMS: want FR's result emitted with no dims:\n%s", mainCs)
 	}
 }
+
+// TestDefinedContainerOfAForeignTypedMapNamesTheMap pins the element of a defined slice, array or channel whose element
+// is a map holding a type of a package with a slash in its path. The comment go2cs-gen reads lost the map (grpc's
+// `type intermediateBalancerConfig []map[string]json.RawMessage`), so ranging the type was CS1503 and CS8130.
+// DefinedOverForeignNamedSlice is the row that builds and runs it.
+func TestDefinedContainerOfAForeignTypedMapNamesTheMap(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/dcm\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(appDir, "raw", "raw.go"), "package raw\n\ntype Message []byte\n\ntype Key int\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+import "example.com/dcm/raw"
+
+type own []byte
+
+type S []map[string]raw.Message
+type A [2]map[raw.Key]*raw.Message
+type N []map[string]map[raw.Key]int
+type O []map[string]own
+
+func main() {
+	println(len(S{}), len(A{}), len(N{}), len(O{}))
+}
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	mainCs := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "dcm", "main.cs"))
+
+	for _, want := range []string{
+		"partial struct S /*[]map<@string, global::go.example.com.dcm.raw_package.Message>*/;",
+		"partial struct A /*[2]map<global::go.example.com.dcm.raw_package.Key, ж<global::go.example.com.dcm.raw_package.Message>>*/;",
+		"partial struct N /*[]map<@string, map<global::go.example.com.dcm.raw_package.Key, nint>>*/;",
+		// CONTROL: a map of the package's own type keeps its spelling.
+		"partial struct O /*[]map<@string, own>*/;",
+	} {
+		if !strings.Contains(mainCs, want) {
+			t.Errorf("want %q in main.cs:\n%s", want, mainCs)
+		}
+	}
+}

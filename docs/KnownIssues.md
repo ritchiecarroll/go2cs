@@ -1824,8 +1824,8 @@ as one taking the interface as a parameter that Go does not inline, prints the w
 <!-- P4, 2026-12-16, class N of the client-go unit-test scout (COORD 161940Z ruling 3, option c; revised COORD
      204548Z after the reviewer measured that a //go:noinline callee taking the interface prints panicwrap in Go 3 of 3,
      so the nil-pointer text needs the call devirtualized inside one function). All three routes follow the rule:
-     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:1104 (`ValueMethodRecvCall`), and
-     :1216 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
+     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:1118 (`ValueMethodRecvCall`), and
+     :1230 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
      route 2, InterfaceShellEmitter's typed shell; route 3, golib GoShellBinding.Invoke (the Native AOT tier); and
      golib error<T>. Measured with go1.26.12, 3 runs each: NilPointerValueReceiverCall's conversion and call in one
      closure prints the nil-pointer text under Go, so that arm prints only that the panic is a runtime.Error.
@@ -4634,7 +4634,7 @@ the interface needs.
   the conversion fails with CS0246, by value and by pointer. So does a
   conversion at a composite of the type parameter (`lib.Box[[]T]{...}` as `lib.Getter[[]T]`), at a func type over it
   (`&lib.Box[func() T]{...}` as `lib.Getter[func() T]`) or at one parameter
-  repeated (`lib.Pair[T, T]{...}` as `lib.Valuer[T]`).
+  repeated (`lib.Pair[T, T]{...}` as `lib.Valuer[T]`), or by value to an interface with no type parameters (otel's `Aggregation`).
 - A pointer conversion at a type the program keeps unexported (`&lib.Box[*pod]{...}` as `lib.Getter[*pod]`) fails with
   CS0051.
 

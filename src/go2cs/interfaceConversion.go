@@ -748,9 +748,13 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 	// otel's metricdata `Histogram[int64]` and `Histogram[float64]`, both converted by value to the `Aggregation` marker.
 	// A shape-witness carrier keeps the closed route: its C# definition carries witness parameters the instantiation's
 	// Go arguments do not name.
+	//
+	// An instantiation at the enclosing function's own type parameters takes the same record and the same adapter,
+	// instantiated at them: `*dest = metricdata.Sum[N]{...}` in otel's aggregations is `new metricdata_SumᴠAggregation<N>`.
+	// The open target had neither the record nor the arguments (CS0246).
 	openForeignGenericValue := false
 
-	if recordableValueForeign && !targetIsOpenGeneric && v.genericAdapterTypeArguments(targetType) != "" {
+	if recordableValueForeign && v.genericAdapterTypeArguments(targetType) != "" {
 		if named, ok := types.Unalias(targetType).(*types.Named); ok && !isInterfaceType(named) && shapeWitnessArity(named.Origin().Obj()) == 0 {
 			openForeignGenericValue = foreignGenericAdapterIsOpen(named, interfaceType)
 		}
@@ -788,7 +792,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 		}
 	}
 
-	if ((recordable && !productionPointerImplemented) || recordableValueForeign || recordableValueSameAssembly) && !targetIsOpenGeneric && !foreignOpenInterface && plainAdapterArguments == "" {
+	if ((recordable && !productionPointerImplemented) || recordableValueForeign || recordableValueSameAssembly) && (!targetIsOpenGeneric || openForeignGenericValue) && !foreignOpenInterface && plainAdapterArguments == "" {
 		// A POINTER-sourced cast records the ж<T>-wrapped name; the attribute emission unwraps
 		// it to `GoImplement<T, Iface>(Pointer = true)`, which generates the IжAdapter wrapper
 		// instead of the value-boxing partial struct (see convert-to-interface emission below).

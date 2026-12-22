@@ -5,6 +5,7 @@
 // that can be found in the LICENSE file.
 
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using static go2cs.Common;
 using static go2cs.Symbols;
@@ -39,6 +40,10 @@ internal class InterfaceImplTemplate : TemplateBase
     private string OpenInterfaceName => StripGenericTypeArguments(InterfaceName);
 
     public required bool Promoted;
+
+    // The interface's full name when the struct promotes ANOTHER interface of the same simple name, which would name
+    // the class of promoted methods alike (PromotedTwinsClass); otherwise empty.
+    public string PromotedNameQualifier = "";
 
     // The promoted interface is embedded BELOW a struct embed (`Wrapper{inner}` over `inner{Addrer}`), not as a field of
     // the struct itself. The converter writes a call through a pointer to such a struct as a method call on the box,
@@ -216,9 +221,15 @@ internal class InterfaceImplTemplate : TemplateBase
             // source-level call ever binds a twin (the struct MEMBER always wins) and the method-set
             // registry discovers these by scanning every non-nested static class, never by name. The
             // rename is therefore invisible everywhere except in this declaration.
+            //
+            // The interface half is the simple name unless the struct promotes two interfaces of that name, net.Conn and
+            // syscall.Conn (PromotedNameQualifier): then each half is the interface's full name. Only that case, which
+            // could not compile before, so no published class of a public struct changes its name.
             string packagePart = PackageName.Replace("@", "");
             string structPart = StructName.Split('<')[0].Replace("@", "");
-            string interfacePart = GetSimpleName(OpenInterfaceName).Replace("@", "");
+            string interfacePart = PromotedNameQualifier.Length == 0 ?
+                GetSimpleName(OpenInterfaceName).Replace("@", "") :
+                new string([.. PromotedNameQualifier.Select(c => char.IsLetterOrDigit(c) ? c : '_')]);
 
             string className = DeclareExtensionHost($"{packagePart}{TempVarMarker}{structPart}{TempVarMarker}{interfacePart}{TempVarMarker}promoted");
 

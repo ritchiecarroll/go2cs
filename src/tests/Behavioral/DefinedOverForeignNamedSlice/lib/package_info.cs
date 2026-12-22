@@ -52,7 +52,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAsagoKClA==")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AA0ggoKClA==")]
 // </GoSourcePositionMaps>
 
 namespace go.DefinedOverForeignNamedSlice;
@@ -70,6 +70,7 @@ public static partial class lib_package
 
     // <TypeAccessibility>
     public partial struct Entry {}
+    public partial struct Name {}
     public partial struct Set {}
     // </TypeAccessibility>
 

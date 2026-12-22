@@ -41,6 +41,24 @@ func main() {
 	var n lib.Named = lib.Labeled[int64]{Named: shut{"int64"}, V: 4}
 	var m lib.Named = lib.Labeled[float64]{Named: shut{"float64"}, V: 0.5}
 	fmt.Println("named", n.Name(), m.Name())
+
+	// The same generic, converted INSIDE a generic function at its own type parameter, to the non-generic interface.
+	var into lib.Aggregation
+	collect(&into, int64(6))
+	fmt.Println("collect", lib.Kind(into), into.(lib.Hist[int64]).Total())
+	collect(&into, 1.5)
+	fmt.Println("collect", lib.Kind(into), into.(lib.Hist[float64]).Total())
+	fmt.Println("label", label(int64(8)).Name(), label(2.5).Name())
+}
+
+// collect is the shape of go.opentelemetry.io/otel/sdk/metric's aggregations, which store metricdata.Sum[N] so.
+func collect[N int64 | float64](dest *lib.Aggregation, n N) {
+	*dest = lib.Hist[N]{Count: n}
+}
+
+// label's interface method is promoted from the foreign generic's embedded interface.
+func label[N int64 | float64](n N) lib.Named {
+	return lib.Labeled[N]{Named: shut{fmt.Sprint(n)}, V: n}
 }
 
 type shut struct{ id string }

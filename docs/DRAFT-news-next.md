@@ -833,6 +833,23 @@
   interface's now. Calls written in the program were always right.
   <!-- go2cs-gen StructTypeTemplate, m_interfaceMethods; GenTests EmbeddedInterfaceTieTests, behavioral row
        PromotedForeignDepth (ifacetie.go). R's random programs, COORD 20261222T141050Z. -->
+- SEAT claude/p5-foreign-alias-names, claude/p5-record-spelling — **More modules build in full: gin, golang/protobuf,
+  apimachinery and grpc.** Their C# did not compile where a package names a type of another package through an alias,
+  where a generic type of another package meets a generic interface, or where a struct embeds two interfaces of the same
+  name, or has a field with its own name (`type C struct { A; C string }`) that an embedded struct has too; and where a
+  defined type is a slice of maps that hold another package's type (`type list []map[string]json.RawMessage`). The converted
+  tests of protobuf's `proto` and `internal/impl`, `golang.org/x/sys/unix`, `golang.org/x/net/ipv6` and apimachinery's
+  `pkg/runtime` build too, and so does a `foo_test` package that declares a type under a name `foo` has.
+  <!-- behavioral tests ForeignAliasSpelling, ForeignGenericClosedAdapterPairs, SameNameInterfaceEmbed, FieldNamedAsType,
+       DefinedOverForeignNamedSlice; Go tests TestDefinedContainerOfAForeignTypedMapNamesTheMap,
+       TestForeignClosedInstantiationsShareTheOpenAdapter, TestInlineArrayRecordsAreInOneTestFile,
+       TestExternalVariantNonSelfProxyAnchorsAtTheTestClass, TestInlineArrayCopyConvertsANamedSliceOperand. Found by the hosted
+       builds of the 25 most used modules, 2026-12-22. -->
+- SEAT claude/p5-record-spelling — **Fixed: a helper that passes its `skip` on reported the wrong line in an optimized
+  build.** `zap.Stack` calls `StackSkip`, which adds one and calls on down to `runtime.Callers`; the stack began one
+  function too far out. Every function on such a chain now keeps its own frame.
+  <!-- src/go2cs/callerInliningAnalysis.go; behavioral test CallerViaInterface, TestCrossPackageSkipCarrierSelectsZapShape in
+       dynamicCallerClosure_test.go. zap v1.28.0 TestStackField. -->
 - SEAT claude/c3-nil-slice-array-length — **Fixed: decoding JSON into a nil slice of arrays lost the arrays, with no
   error.** With `x := [][2]int(nil)`, `json.Unmarshal([]byte("[[1,2]]"), &x)` left `[[]]` where Go leaves `[[1 2]]`. The
   same held for a nil that came from a parameter, a function's result, a later `x = nil`, a slice element or a map, and

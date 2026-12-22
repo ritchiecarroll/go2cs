@@ -27,6 +27,19 @@ internal static slice<ж<Node>> buildList() {
     ];
 }
 
+partial struct Bark {
+    public bool Leaf;
+    public nint Rings;
+}
+
+partial struct Leaf {
+    /*embed*/ public Bark Bark;
+    public @string Name;
+    public @string ΔLeaf;
+}
+
+internal static void rename(this ref Leaf l, @string to) { l.ΔLeaf = to; }
+
 internal static void main() {
     var root = new Node(value: 1);
     ref var a = ref heap<Node>(new Node(value: 2), out var Ꮡa);
@@ -45,6 +58,13 @@ internal static void main() {
 
     var list = buildList();
     fmt.Println(len(list), list[0].value, list[1].value);
+
+    ref var leaf = ref heap<Leaf>(new Leaf(Bark: new Bark(Leaf: true, Rings: 3), Name: "oak", ΔLeaf: "own"), out var Ꮡleaf);
+    var p = Ꮡleaf.ᏑΔLeaf;
+    p.Value += "!"u8;
+    leaf.rename(leaf.ΔLeaf + "?"u8);
+    fmt.Println(leaf.ΔLeaf, leaf.Bark.Leaf, leaf.Rings);
+    fmt.Printf("%+v\n"u8, leaf);
 }
 
 } // end main_package

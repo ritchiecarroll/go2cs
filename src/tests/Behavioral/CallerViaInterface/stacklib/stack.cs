@@ -17,4 +17,12 @@ public static partial @string Capture(nint skip) {
     return fmt.Sprintf("%s:%d"u8, filepath.Base(frame.File), frame.Line);
 }
 
+public static partial @string Take(nint skip) {
+    @string frame = Capture(skip + 1);
+    if (frame == "???"u8) {
+        return "no frame";
+    }
+    return frame;
+}
+
 } // end stacklib_package
