@@ -5,13 +5,16 @@ package main
 import (
 	"fmt"
 	"reflect"
+	"runtime"
 	"unsafe"
+	"weak"
 )
 
 type arr [3]int
 type sib [3]int
 type chain arr
 type names [2]string
+type pair [2]int
 type grid [2]arr
 
 type holder struct {
@@ -24,8 +27,6 @@ type wrap struct {
 	p *[3]int
 	q *sib
 }
-
-func (h *holder) reset() { *(*[3]int)(&h.s) = [3]int{3, 2, 1} }
 
 func (a *arr) sum() int { return a[0] + a[1] + a[2] }
 
@@ -88,6 +89,7 @@ func main() {
 	h.reset()
 	(*arr)(&h.raw)[1] = 2
 	fmt.Println("field", h, (*[3]int)(&h.s) == (*[3]int)(&h.s), (*arr)(&h.raw) == (*arr)(&h.raw))
+	fmt.Println("field number", unsafe.Pointer((*[3]int)(&h.s)) == unsafe.Pointer(&h.s), unsafe.Pointer((*arr)(&h.raw)) == unsafe.Pointer(&h.raw))
 	rows := make([]arr, 2)
 	(*[3]int)(&rows[1])[0] = 1
 	rows[0] = arr{9, 9, 9}
@@ -103,6 +105,13 @@ func main() {
 	(*[3]int)(fresh)[1] = 1
 	fmt.Println("fresh", *fresh)
 
+	// A weak pointer made from the converted pointer lives as long as the array.
+	held := weak.Make((*[3]int)(fresh))
+	runtime.GC()
+	runtime.GC()
+	fmt.Println("weak", held.Value() != nil, held.Value() == (*[3]int)(fresh))
+	runtime.KeepAlive(fresh)
+
 	// Passed straight to a function, in a struct literal, in an interface.
 	var dst arr
 	src := sib{1, 2, 3}
@@ -117,6 +126,17 @@ func main() {
 	fmt.Println("interface", ok, isArr, back == w.p, i == any((*[3]int)(&dst)))
 	fmt.Printf("%T %T %T %v\n", p, (*sib)(p), d, p)
 	fmt.Println("generic", view((*[3]int)(&dst)) == w.p)
+
+	// Two lengths from one start are two types, so two pointers, in an interface and as map keys.
+	run := []int{1, 2, 3, 4}
+	two, three := any((*[2]int)(run)), any((*[3]int)(run))
+	ctwo, cthree := any((*[2]int)((*pair)(run))), any((*[3]int)((*arr)(run)))
+	fmt.Println("lengths", two == three, ctwo == cthree, two == cthree, ctwo == three)
+	kinds := map[any]int{two: 2, three: 3}
+	kinds[cthree]++
+	fmt.Println("length keys", kinds[two], kinds[any((*[4]int)(run))])
+	conv2 := map[any]string{ctwo: "two", cthree: "three"}
+	fmt.Println("converted length keys", len(conv2), conv2[ctwo], conv2[cthree])
 
 	// reflect.
 	v := reflect.ValueOf((*[3]int)(&dst))

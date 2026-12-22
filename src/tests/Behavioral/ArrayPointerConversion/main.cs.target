@@ -2,7 +2,9 @@ namespace go;
 
 using fmt = fmt_package;
 using reflect = reflect_package;
+using runtime = runtime_package;
 using @unsafe = unsafe_package;
+using weak = weak_package;
 
 partial class main_package {
 
@@ -10,6 +12,7 @@ partial struct arr /*[3]nint*/;
 partial struct sib /*[3]nint*/;
 partial struct chain /*arr*/;
 partial struct names /*[2]@string*/;
+partial struct pair /*[2]nint*/;
 partial struct grid /*[2]arr*/;
 
 partial struct holder {
@@ -22,8 +25,6 @@ partial struct wrap {
     internal /*[3]*/ ж<array<nint>> p;
     internal ж<sib> q;
 }
-
-internal static void reset(this ж<holder> Ꮡh) { (Ꮡh.Ꮡs.Reinterpret<arr, array<nint>>()).Assign(array<nint>([3, 2, 1])); }
 
 internal static nint sum(this ref arr a) { return a.Value[0] + a.Value[1] + a.Value[2]; }
 
@@ -87,6 +88,7 @@ internal static void main() { GoFrame ᒐ = default; try {
     Ꮡh.reset();
     (Ꮡh.Ꮡraw.Reinterpret<array<nint>, arr>()).Value[1] = 2;
     fmt.Println("field", h, Ꮡh.Ꮡs.Reinterpret<arr, array<nint>>() == Ꮡh.Ꮡs.Reinterpret<arr, array<nint>>(), Ꮡh.Ꮡraw.Reinterpret<array<nint>, arr>() == Ꮡh.Ꮡraw.Reinterpret<array<nint>, arr>());
+    fmt.Println("field number", @unsafe.Pointer.FromPinnedBox(Ꮡh.Ꮡs.Reinterpret<arr, array<nint>>()) == @unsafe.Pointer.FromPinnedBox(Ꮡh.Ꮡs), @unsafe.Pointer.FromPinnedBox(Ꮡh.Ꮡraw.Reinterpret<array<nint>, arr>()) == @unsafe.Pointer.FromPinnedBox(Ꮡh.Ꮡraw));
     var rows = GoReflect.WithElemDims(new slice<arr>(2), 3);
     (Ꮡ(rows, 1).Reinterpret<arr, array<nint>>()).Value[0] = 1;
     rows[0].Assign(new arr(new nint[]{9, 9, 9}.array()));
@@ -101,6 +103,12 @@ internal static void main() { GoFrame ᒐ = default; try {
     var fresh = @new<arr>();
     (fresh.Reinterpret<arr, array<nint>>()).Value[1] = 1;
     fmt.Println("fresh", fresh.Value);
+
+    var held = weak.Make<array<nint>>(fresh.Reinterpret<arr, array<nint>>());
+    runtime.GC();
+    runtime.GC();
+    fmt.Println("weak", held.Value() != nil, held.Value() == fresh.Reinterpret<arr, array<nint>>());
+    runtime.KeepAlive(fresh.OrTypedNil(3L));
 
     ref var dst = ref heap(new arr(), out var Ꮡdst);
     var src = new sib(new nint[]{1, 2, 3}.array());
@@ -120,6 +128,16 @@ internal static void main() { GoFrame ᒐ = default; try {
     fmt.Println("interface", ok, isArr, back == w.p, AreEqual(i, ((any)Ꮡdst.Reinterpret<arr, array<nint>>())));
     fmt.Printf("%T %T %T %v\n"u8, p.OrTypedNil(3L), p.Reinterpret<array<nint>, sib>().OrTypedNil(3L), d.OrTypedNil(3L), p.OrTypedNil(3L));
     fmt.Println("generic", view(Ꮡdst.Reinterpret<arr, array<nint>>()) == w.p);
+
+    var run = slice<nint>([1, 2, 3, 4]);
+    var (two, three) = ((any)Ꮡ(array<nint>.Alias(run, 2)).OrTypedNil(2L), (any)Ꮡ(array<nint>.Alias(run, 3)).OrTypedNil(3L));
+    var (ctwo, cthree) = (((any)(Ꮡ((pair)array<nint>.Alias(run, 2))).Reinterpret<pair, array<nint>>().OrTypedNil(2L)), ((any)(Ꮡ((arr)array<nint>.Alias(run, 3))).Reinterpret<arr, array<nint>>().OrTypedNil(3L)));
+    fmt.Println("lengths", AreEqual(two, three), AreEqual(ctwo, cthree), AreEqual(two, cthree), AreEqual(ctwo, three));
+    var kinds = new map<any, nint>{[two] = 2, [three] = 3};
+    kinds[cthree]++;
+    fmt.Println("length keys", kinds[two], kinds[((any)Ꮡ(array<nint>.Alias(run, 4)).OrTypedNil(4L))]);
+    var conv2 = new map<any, @string>{[ctwo] = "two", [cthree] = "three"};
+    fmt.Println("converted length keys", len(conv2), conv2[ctwo], conv2[cthree]);
 
     var v = reflect.ValueOf(Ꮡdst.Reinterpret<arr, array<nint>>());
     v.Elem().Index(2).SetInt(33);

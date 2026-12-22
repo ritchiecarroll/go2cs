@@ -76,6 +76,13 @@
   which panicked, stores the pointer, for a `P` and for an `unsafe.Pointer`.
   <!-- 2026-12-22, claude/c1-unsafe-pointer-kind: GoReflect.KindOf and ZeroValueOf (golib), reflectPointerToken and a
        hand-owned SetPointer (src/core/reflect/value_impl.cs). The row: NamedUnsafePointerReflect. -->
+- **A pointer to an array converted to a pointer to another array type is the same pointer.** With `type arr [3]int` and
+  `var b arr`, `(*[3]int)(&b)` reached `b`'s elements but was equal to no other pointer, `unsafe.Pointer` and `weak.Make`
+  of it did not name `b`, and a nil `*arr` converted this way panicked. `(*arr)(&a)` for `a` a `[3]int`, and
+  `*(*[3]int)(&h.s) = v` in a file that does not import `unsafe`, did not compile. All of them now do what Go does, and
+  so does the same conversion made with `reflect.Value.Convert`.
+  <!-- 2026-12-22, claude/c1-array-pointer-conversion-own: src/core/golib/ж.SharedArrayBox.cs, IGoArrayStorage.cs,
+       src/go2cs/arrayPointerConversion.go. The rows: ArrayPointerConversion; GolibTests SharedArrayPointerTests. -->
 - **`%p` prints the number `unsafe.Pointer(p)` carries.** `fmt`'s `%p`, `reflect.Value`'s
   `Pointer` and `UnsafePointer`, and the order `fmt` prints a map with pointer keys in, now read the same number as
   `unsafe.Pointer(p)`, so `fmt.Sprintf("%p", p) == fmt.Sprintf("%v", unsafe.Pointer(p))` holds as in Go. A pointer to
