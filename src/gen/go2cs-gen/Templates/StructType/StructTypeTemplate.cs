@@ -354,7 +354,14 @@ internal class StructTypeTemplate : TemplateBase
     // new(T) and `var z T` of a struct whose only constructed member is such a field lost its cargo
     // (ChanDirectionChain's zero rows; P3's review of new<T>). GolibTests' GoZeroConstructionGuardTests holds every
     // converted struct whose constructed value differs from `default` to carrying the hook.
-    private bool NeedsZeroConstruction => IsNeedy || HasBlankArrayMember || HasInstanceFieldInitializer;
+    //
+    // A member whose type names a type parameter (TypeArgMayNeedConstruction) is a fourth: whether its zero must be built is
+    // the type argument's question, so such a struct carries the hook for every type argument and golib asks, once per
+    // closed type, whether the zero it builds differs from `default` (builtin.ZeroFacts). The constructor that takes the
+    // fields stores its arguments as they are: a literal that leaves such a field out names its zero (the converter's
+    // omittedFieldZero.go), since a test there cost every literal of a generic struct a copy (GoTypeArgZero).
+    private bool NeedsZeroConstruction => IsNeedy || HasBlankArrayMember || HasInstanceFieldInitializer || StructMembers.Any(member =>
+        GetSimpleName(member.memberName) != "_" && !member.isPromotedStruct && TypeArgMayNeedConstruction(member.typeName, member.isReferenceType));
 
     private bool HasBlankArrayMember => StructMembers.Any(member =>
         GetSimpleName(member.memberName) == "_" && !member.isReferenceType && member.typeName.Contains("go.array<"));
@@ -3137,12 +3144,78 @@ internal class StructTypeTemplate : TemplateBase
                 continue;
             }
 
+            // `v T` of `Box[T]`, or `b Box[S]`: `default` unless the type argument holds an array (golib's GoTypeArgZero).
+            if (!IsBlankMember(memberName) && TypeArgMayNeedConstruction(typeName, isReferenceType))
+            {
+                result.Append($"{TypeElemIndent}    this.{memberName} = global::go.golib.GoTypeArgZero.Of<{typeName}>();\r\n");
+                continue;
+            }
+
             if (isReferenceType || !StructTypeNeedsConstruction(typeName))
                 continue;
 
             result.Append($"{TypeElemIndent}    ");
             result.Append($"this.{memberName} = new {typeName}(nil);\r\n");
         }
+    }
+
+    private readonly Dictionary<string, bool> m_typeArgCache = new(StringComparer.Ordinal);
+
+    // Reports whether the zero value of a member of type typeName must be built for SOME type argument: the type is one of
+    // this struct's type parameters, or a converted struct that holds one of its own by value, at any depth (`Box[T]`,
+    // and `Box[S]` in a struct that is not generic). The type argument decides, and only golib can ask it, so the
+    // constructors read such a member through golib's GoTypeArgZero. A type whose zero is built whatever the argument is
+    // answers false here: StructTypeNeedsConstruction constructs it, and its own constructor fills its type parameters.
+    // A bare type parameter reports as a reference type, so it is asked first; any other reference's zero is nil.
+    private bool TypeArgMayNeedConstruction(string typeName, bool isReferenceType)
+    {
+        if (m_typeArgCache.TryGetValue(typeName, out bool cached))
+            return cached;
+
+        bool result = TypeArgumentSubstitution.TypeArguments(StructName).Contains(typeName) ||
+            !isReferenceType && !StructTypeNeedsConstruction(typeName) && HoldsTypeParameter(Context, typeName, []);
+
+        m_typeArgCache[typeName] = result;
+        return result;
+    }
+
+    // The walk of NeedsConstruction above, with one question changed: does the struct typeName names hold a type parameter
+    // by value? Read from the declaration, or from the symbol of a struct that is metadata here.
+    private static bool HoldsTypeParameter(GeneratorExecutionContext context, string typeName, HashSet<string> seen)
+    {
+        if (!seen.Add(typeName))
+            return false;
+
+        (StructDeclarationSyntax? structDecl, Compilation? compilation) = context.GetStructDeclaration(typeName);
+
+        if (structDecl is null)
+            return context.Compilation.FindTypeSymbol(typeName) is { TypeKind: TypeKind.Struct } typeSymbol && HoldsTypeParameter(typeSymbol, []);
+
+        if (InheritedStructDefinition(structDecl) is { } definition)
+            return HoldsTypeParameter(context, definition, seen);
+
+        string[] typeParameters = TypeArgumentSubstitution.TypeParameters(structDecl);
+
+        // A type parameter's member reports as a reference type (IsReferenceTypeOrUnconstrainedGeneric), so it is asked first.
+        return structDecl.GetStructMembers(compilation!, true).Any(member =>
+            GetSimpleName(member.memberName) != "_" &&
+            (typeParameters.Contains(member.typeName) || !member.isReferenceType && HoldsTypeParameter(context, member.typeName, seen)));
+    }
+
+    private static bool HoldsTypeParameter(INamedTypeSymbol structType, HashSet<INamedTypeSymbol> seen)
+    {
+        INamedTypeSymbol definition = structType.OriginalDefinition;
+
+        // Only a converted struct's constructor builds its members (see NeedsConstruction's symbol walk).
+        if (!seen.Add(definition) || !definition.InstanceConstructors.Any(constructor =>
+                constructor.DeclaredAccessibility == Accessibility.Public &&
+                constructor.Parameters.Length == 1 &&
+                constructor.Parameters[0].Type.Name == "NilType"))
+            return false;
+
+        return definition.GetMembers().OfType<IFieldSymbol>().Any(field =>
+            !field.IsStatic && !field.IsImplicitlyDeclared && GetSimpleName(field.Name) != "_" &&
+            (field.Type.TypeKind == TypeKind.TypeParameter || field.Type is INamedTypeSymbol { TypeKind: TypeKind.Struct } nested && HoldsTypeParameter(nested, seen)));
     }
 
     // The TYPE a pointer member declares (`ж<T>`) is abstract under the B1 per-kind split, so a

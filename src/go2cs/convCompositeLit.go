@@ -562,6 +562,7 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 		}
 
 		result.WriteString(fmt.Sprintf("new(%s%s", wrapOpen, v.convExprList(compositeLit.Elts, compositeLit.Lbrace, elidedContext)))
+		result.WriteString(v.omittedFieldZeros(compositeLit, elidedContext.keyValueCompositeType))
 		v.writeStandAloneCommentString(result, compositeLit.Rbrace, nil, " ")
 		result.WriteString(fmt.Sprintf("%s%s)", rparenSuffix, wrapClose))
 
@@ -1358,6 +1359,7 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 		v.recordFuncElementConversions(compositeLit.Elts, elementType, callContext)
 		v.collectionExpressionElements = takesBuiltin
 		result.WriteString(v.convExprList(compositeLit.Elts, compositeLit.Lbrace, callContext))
+		result.WriteString(v.omittedFieldZeros(compositeLit, exprType))
 
 		// Comments after the last element stay inside the literal, above its closing brace, which a line
 		// comment must not take onto its own line.

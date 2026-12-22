@@ -2172,7 +2172,9 @@ and nowhere else:
   unnamed array type argument. The zero value of that struct (a `var`, `new`, `make`, a map miss, or a literal that
   leaves the field out) holds a length-0 array.
 
-A named array type (`type A2 [2]int`) converts to a type that knows its length, and is not affected by either.
+A named array type (`type A2 [2]int`) converts to a type that knows its length, and is not affected by either. Nor is a
+struct that holds an array (`type S struct{ id [3]int }`): its constructor knows the length, and golib runs it for the
+zero values of generic code too, the elements of `make([]T, n)` included.
 
 These forms are not covered yet and build a length-0 array silently: a receive from a closed channel that generic code
 made, a failed type assertion to the type parameter in a method or an exported function, a composite literal that leaves a type-parameter field out, an empty composite literal of the type

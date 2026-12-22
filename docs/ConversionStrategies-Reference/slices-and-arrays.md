@@ -2218,7 +2218,8 @@ gofuzz's `MakeSlice` and reflect2's `UnsafeGetIndex`.
 golib carries the run-time form of `arrayElemFactory`, `GoReflect.ElementZeroFactory`:
 
 - an unnamed, generic, non-inline array element whose dims the descriptor carries is built at those dims;
-- a converted struct that implements go2cs-gen's construction hook (`IGoZeroConstructed`) is built through that hook;
+- a converted struct that implements go2cs-gen's construction hook (`IGoZeroConstructed`) is built through that hook,
+  unless the zero it builds is `default` (`Box[int]`, which carries the hook because `Box[T]` does);
 - every other element returns null, so `default(T)` stands.
 
 <!-- source: src/core/golib/GoReflect.ValueMarshalling.cs:852-868 -->
@@ -2234,6 +2235,9 @@ internal static Func<object>? ElementZeroFactory(Type elem, nint[]? elemDims)
 
     if (elem.IsValueType && typeof(IGoZeroConstructed).IsAssignableFrom(elem))
     {
+        if (GoTypeOps.Of(elem) is GoTypeOps.IDimsBox { ZeroIsBuilt: false })
+            return null;
+
         IGoZeroConstructed template = (IGoZeroConstructed)DefaultValueOf(elem)!;
         return template.GoZeroNew;
     }

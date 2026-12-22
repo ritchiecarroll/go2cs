@@ -3841,13 +3841,22 @@ A comma-ok read whose value a miss never shows keeps the plain read: a blank val
 or `ok && …` with no `else` that reads `v`; and `if v, ok := m[k]; !ok || … { … }` whose body does not read `v`, the
 form `maps.Equal` and `maps.EqualFunc` use (every later operand of such a chain runs only on a hit).
 
+**A struct that holds an array is built.** The panic and the warning are for a type argument that is itself an
+unnamed array. A struct such as `type S struct{ id [3]int; n int }` knows its array's length: its constructor builds it,
+and only `default` skips that. The converter writes the constructor where it sees the struct (`make([]S, n)` is
+`new slice<S>(n, () => new())`). In `func zeros[T any](n int) []T { return make([]T, n) }` it sees only `T`, so golib
+asks, once per closed `T`, whether the struct's own zero differs from `default`, and builds each element where it does:
+the elements of `make([]T, n)` with its spare capacity, of `[2]T`, and those a literal leaves out. A generic struct's
+`T` field is read the same way by the constructors go2cs-gen writes, so `var b Box[S]`, `Box[S]{}`, `new(Box[S])` and a
+miss of `map[K]Box[S]` hold a whole `S`. For every other type argument the test is a constant that the JIT removes.
+
 **A concrete instantiation is warned.** Outside generic code (`var c Cell[[2]int]`) no type parameter is
 left to test when the program runs, so the converter reports warning `GO2CS2019` at each instantiation
 site of a generic struct that holds its type parameter by value with an unnamed array type argument.
 A named array type argument converts to a struct that knows its own length and is not warned; neither is
 a pointer or slice type argument, nor a struct that holds the parameter only through a pointer.
 
-**Limits.** A zero that Go builds and never shows refuses too: a `var zero T` returned only on one branch (a stack's
+**Limits.** All of these are for a type argument that is itself an unnamed array. A zero that Go builds and never shows refuses too: a `var zero T` returned only on one branch (a stack's
 `Pop`, whose other branch returns an element) refuses on every call, and named results that a map hit overwrites
 refuse on the hit. Refusing where the zero is read instead was measured and declined: it puts a test on every length
 read of every array. Not covered: a receive from a closed channel made there (`make(chan T)`), a failed type
@@ -3882,7 +3891,8 @@ a hit, a blank miss, an ok-guarded miss, slice and int arguments run; the elemen
 `TestArrayTypeArgZero` (the emitted forms, the two exempt reads, exactly two `GO2CS2019` warnings at the
 two unnamed-array sites) and `TestUnsizedNewStore` (the paired box, and the shapes that keep `@new<T>()`);
 `GolibTests.GoZeroArrayRefusalTests` (every overload, array and non-array, and the unchecked
-zero golib's map reads); `GenericArrayTypeArgZero` (an unexported generic function's named result, read unassigned and
+zero golib's map reads); `ZeroValueNeedyStructPaths` (every zero above with a struct that holds an array, output-compared
+against `go run`), `GolibTests.GoTypeArgZeroTests` and `GenTests.GoZeroConstructionHookTests`; `GenericArrayTypeArgZero` (an unexported generic function's named result, read unassigned and
 assigned, and its blank named result, sized by its companion; non-generic blank results of an array and of a struct
 holding one; `maps.Equal` over array values on a miss and a hit; output-compared against `go run`).
 

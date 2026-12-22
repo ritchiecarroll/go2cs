@@ -1760,13 +1760,25 @@ public static partial class builtin
         return ZeroFacts<T>.IsDefault;
     }
 
+    /// <summary>
+    /// Whether the Go zero value of <typeparamref name="T"/> is one its constructor builds, a per-T constant: never for a
+    /// fixed-size <see cref="array{T}"/>, whose length no constructor of its type knows. See <see cref="GoTypeArgZero"/>.
+    /// </summary>
+    internal static bool ZeroIsConstructed<T>() => ZeroFacts<T>.IsConstructed;
+
     // Per-closed-generic classification of how T's Go zero value is produced. Same shape (and same
     // reasoning) as AssertFacts<T> below: the answer is an immutable fact about the type, and reading
     // it as a static field lets the JIT fold the test to a constant for the closed instantiation.
     private static class ZeroFacts<T>
     {
-        // A converted struct whose constructor builds what `default` skips carries go2cs-gen's construction hook.
-        internal static readonly bool IsConstructed = typeof(T).IsValueType && typeof(IGoZeroConstructed).IsAssignableFrom(typeof(T));
+        // A converted struct whose constructor builds what `default` skips carries go2cs-gen's construction hook. The hook
+        // says that the constructor MAY build something: a generic struct that holds its type parameter by value carries
+        // it for every type argument, and a struct type defined over another always does. So one zero is built and its bits
+        // are asked, once per closed T: Box<nint> and a wrapper of plain fields are `default` everywhere below.
+        internal static readonly bool IsConstructed =
+            typeof(T).IsValueType && default(T) is IGoZeroConstructed hook && !IsAllZero((T)hook.GoZeroNew());
+
+        private static bool IsAllZero(T zero) => GoElementCopy.IsUnwritten(ref zero);
 
         internal static readonly bool IsDefault = Classify();
 

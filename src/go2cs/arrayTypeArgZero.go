@@ -106,24 +106,25 @@ func (v *Visitor) unsizedZeroParams(t types.Type) (params []*types.TypeParam, is
 func typeParamMayBeUnnamedArray(typeParam *types.TypeParam) bool {
 	iface, ok := typeParam.Constraint().Underlying().(*types.Interface)
 
-	return !ok || iface.NumMethods() == 0 && typeSetMayHoldUnnamedArray(iface, 0)
+	return !ok || iface.NumMethods() == 0 && typeSetMayHold(iface, 0, func(term types.Type) bool {
+		_, isArray := term.(*types.Array)
+		return isArray
+	})
 }
 
-// typeSetMayHoldUnnamedArray is typeParamMayBeUnnamedArray's walk over the elements of a method-free constraint.
-func typeSetMayHoldUnnamedArray(iface *types.Interface, depth int) bool {
+// typeSetMayHold reports whether every element of a constraint admits a type whose underlying type is of the kind isKind
+// names. A constraint of methods alone names no type, and admits every kind.
+func typeSetMayHold(iface *types.Interface, depth int, isKind func(types.Type) bool) bool {
 	if iface.IsMethodSet() || depth > 8 {
 		return true
 	}
 
-	termMayBeArray := func(t types.Type) bool {
-		switch underlying := t.Underlying().(type) {
-		case *types.Array:
-			return true
-		case *types.Interface:
-			return typeSetMayHoldUnnamedArray(underlying, depth+1)
+	termMayBeKind := func(t types.Type) bool {
+		if underlying, isIface := t.Underlying().(*types.Interface); isIface {
+			return typeSetMayHold(underlying, depth+1, isKind)
 		}
 
-		return false
+		return isKind(t.Underlying())
 	}
 
 	for i := range iface.NumEmbeddeds() {
@@ -131,10 +132,10 @@ func typeSetMayHoldUnnamedArray(iface *types.Interface, depth int) bool {
 
 		if union, isUnion := iface.EmbeddedType(i).(*types.Union); isUnion {
 			for j := range union.Len() {
-				admits = admits || termMayBeArray(union.Term(j).Type())
+				admits = admits || termMayBeKind(union.Term(j).Type())
 			}
 		} else {
-			admits = termMayBeArray(iface.EmbeddedType(i))
+			admits = termMayBeKind(iface.EmbeddedType(i))
 		}
 
 		if !admits {
