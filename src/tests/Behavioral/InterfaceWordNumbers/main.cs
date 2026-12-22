@@ -249,7 +249,7 @@ internal static void twoNames(namedMap nmʗp, namedChan ncʗp) {
 internal static void directions(channel<nint> c) {
     /*<-*/channel<nint> recv = c.AsRecvOnly();
     var (named, receive) = (reflect.TypeOf((namedChan)default), reflect.TypeOf((recvChan)default));
-    foreach (var (_, vᴛ1) in range(slice<reflect.Value>([reflect.ValueOf(c), reflect.ValueOf(recv), reflect.ValueOf(new recvField(c)).Field(0), reflect.ValueOf((recvChan)c), reflect.ValueOf((sendChan)c), reflect.ValueOf((recvChan)default)]))) {
+    foreach (var (_, vᴛ1) in range(slice<reflect.Value>([reflect.ValueOf(c), reflect.ValueOf(recv), reflect.ValueOf(new recvField(c.AsRecvOnly())).Field(0), reflect.ValueOf((recvChan)c), reflect.ValueOf((sendChan)c), reflect.ValueOf((recvChan)default)]))) {
         ref var v = ref heap(new reflect.Value(), out var Ꮡv);
         v = vᴛ1;
 
