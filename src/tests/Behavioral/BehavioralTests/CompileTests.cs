@@ -1672,6 +1672,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckHexByteStringLiteral() => CheckTarget("HexByteStringLiteral");
 
     [TestMethod]
+    public void CheckHexFloatComplex() => CheckTarget("HexFloatComplex");
+
+    [TestMethod]
     public void CheckIfStatements() => CheckTarget("IfStatements");
 
     [TestMethod]

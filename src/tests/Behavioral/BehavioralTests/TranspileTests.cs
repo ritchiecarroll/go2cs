@@ -1672,6 +1672,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckHexByteStringLiteral() => CheckTarget("HexByteStringLiteral");
 
     [TestMethod]
+    public void CheckHexFloatComplex() => CheckTarget("HexFloatComplex");
+
+    [TestMethod]
     public void CheckIfStatements() => CheckTarget("IfStatements");
 
     [TestMethod]

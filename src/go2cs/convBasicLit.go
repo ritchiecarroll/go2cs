@@ -664,6 +664,12 @@ func (v *Visitor) convBasicLit(basicLit *ast.BasicLit, context BasicLitContext) 
 		if tv, ok := v.info.Types[basicLit]; ok && tv.Type != nil {
 			constVal = tv.Value
 
+			// A float literal in a complex slot (`var c complex128 = 0x1p-2`, or `2.`) folds to a COMPLEX constant.
+			// The text written is its real part: goFloatLiteralText reads a float, and panicked on the whole value.
+			if constVal != nil && constVal.Kind() == constant.Complex {
+				constVal = constant.Real(constVal)
+			}
+
 			if basic, ok := tv.Type.Underlying().(*types.Basic); ok {
 				if basic.Info()&types.IsInteger != 0 && tv.Value != nil {
 					intForm = tv.Value.ExactString()
