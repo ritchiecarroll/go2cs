@@ -655,7 +655,8 @@ func (v *Visitor) namedResultBoxAliasLines(sig *types.Signature, indentLevel int
 
 // namedReturnBoxReadNames maps named-result return names to their box-read form (`Ꮡerr.ValueSlot`)
 // for heap-box-backed results — used where the plain value alias is not in scope: the final
-// post-wrapper `return <named>;` of namedReturnDeferMode (the alias lives inside the wrapper).
+// post-wrapper `return <named>;` of namedReturnDeferMode (the alias lives inside the wrapper). A result the function
+// kept is read as a copy (namedResultCopy.go).
 func (v *Visitor) namedReturnBoxReadNames(sig *types.Signature, names []string) []string {
 	results := sig.Results()
 
@@ -672,6 +673,8 @@ func (v *Visitor) namedReturnBoxReadNames(sig *types.Signature, names []string) 
 		if ident := v.namedResultHeapBoxIdent(param); ident != nil {
 			mapped[i] = AddressPrefix + v.boxBaseName(ident) + namedResultBoxAccessor(param.Type())
 		}
+
+		mapped[i] = v.namedResultCopy(param, mapped[i])
 	}
 
 	return mapped

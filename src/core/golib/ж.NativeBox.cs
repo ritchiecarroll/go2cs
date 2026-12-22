@@ -380,7 +380,7 @@ namespace go;
     /// <inheritdoc/>
     // A native alias hashes by the address it aliases, so two boxes over one address (which
     // Equals reports as the same pointer) land in the same bucket.
-    public override int GetHashCode() => IsNilPointer ? 0 : m_nativeAddr.GetHashCode();
+    public override int GetHashCode() => IsNilPointer ? 0 : DerivedPlaces.HashOf(this, m_nativeAddr);
 
     // ---- the atomic pointer-word boundary (unchanged bodies, relocated with their kind) ----
     //

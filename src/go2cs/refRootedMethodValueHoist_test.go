@@ -313,18 +313,17 @@ func main() {
 }
 `
 
-// TestClosureInATypeSwitchGuardDeclaresItsAssignment pins a limit present at master: an assignment to a captured local
-// inside a func literal in a type switch guard is emitted as a new declaration, so the write stays inside the lambda.
-// When the limit is cured this pin fails, and its Known issues entry goes with it.
-func TestClosureInATypeSwitchGuardDeclaresItsAssignment(t *testing.T) {
+// TestClosureInATypeSwitchGuardAssignsTheCapturedVariable pins the walk of a type switch's guard: the func literal in it
+// assigns the enclosing function's variable. Until 2026-12-22 the assignment was emitted as a declaration, so the write
+// stayed inside the lambda. The ShadowInitializerAssign behavioral row runs the shape.
+func TestClosureInATypeSwitchGuardAssignsTheCapturedVariable(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test: runs the real converter over a module fixture")
 	}
 
 	cs := convertSpreadCalleeOrderFixture(t, closureInTypeSwitchGuardFixture)
 
-	if want := "nint i = 2;"; !strings.Contains(cs, want) {
-		t.Errorf("the guard's func literal no longer declares its assignment; the limit is cured, retire this pin and "+
-			"its Known issues entry:\n%s", cs)
+	if !strings.Contains(cs, "i = 2;") || strings.Contains(cs, "nint i = 2;") {
+		t.Errorf("the guard's func literal does not assign the captured variable:\n%s", cs)
 	}
 }

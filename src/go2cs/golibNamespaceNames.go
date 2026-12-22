@@ -27,6 +27,7 @@ var golibNamespaceTypes = nameSet(
 	"EmptyStruct",
 	"FieldViewCache",
 	"GoAllocEntry",
+	"GoAmbiguousPromotionAttribute",
 	"GoArchExclusiveAttribute",
 	"GoArrayDimsAttribute",
 	"GoArrayDimsCompanionAttribute",

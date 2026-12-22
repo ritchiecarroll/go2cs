@@ -392,6 +392,26 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         return (ж<array<T>>)(uintptr)element!;
     }
 
+    /// <summary>
+    /// The pointer to <paramref name="length"/> elements where <paramref name="p"/>'s array starts: Go's
+    /// <c>(*[2]int)(unsafe.Pointer(&amp;a))</c>, <c>a</c> a <c>[4]int</c>.
+    /// </summary>
+    /// <remarks>
+    /// The two pointer types are one C# type, so the conversion found <c>&amp;a</c> itself, with <c>a</c>'s length: <c>p[:]</c> had
+    /// 4 elements, and <c>*p = [2]int{5, 6}</c> zeroed the other two. A window over the same storage is the same place
+    /// (ж.ArrayIdentity.cs). It is clamped to the storage there is, as <see cref="AliasPointer"/>'s is, and a pointer over
+    /// memory that is no <c>T[]</c> has its own length already.
+    /// </remarks>
+    internal static ж<array<T>> PointerOfLength(ж<array<T>> p, nint length)
+    {
+        if (!p.TryArrayStart(out IArray array, out Array start, out nint low) || start is not T[] backing)
+            return p;
+
+        nint window = Math.Min(length, backing.Length - low);
+
+        return window == array.Length ? p : new StandardBox<array<T>>(new array<T>(backing, (int)low, (int)window));
+    }
+
     private static nuint nativeElementAddress(ж<T> element) =>
         element.NativeAddress is var address and not 0 ? address : element is ElemRefBox<T> run ? run.NativeElementAddress : 0;
 
@@ -1236,6 +1256,22 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
             return value;
 
         return golib.GoValueAssign.Copy(value);
+    }
+
+    /// <summary>
+    /// Go's comma-ok map read as a value of its own, <c>var (v, ok) = m[k, ꟷ].ΔCopy();</c>: written where the value is an
+    /// array, a struct holding one, or a type parameter's, so that a write to <c>v</c> stays out of the map. A miss is a new
+    /// zero already.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static (T, bool) ΔCopy<T>(this (T value, bool ok) read)
+    {
+        // The one-value ΔCopy's tests, asked before ok so that a pair they decide returns with no branch on it.
+        if (!RuntimeHelpers.IsReferenceOrContainsReferences<T>() || !typeof(T).IsValueType || typeof(T) == typeof(@string) ||
+            !global::go.array<T>.ElementNeedsDeepCopy || !read.ok)
+            return read;
+
+        return (golib.GoValueAssign.Copy(read.value), true);
     }
 
     /// <summary>

@@ -301,6 +301,12 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		return v.convCgoCheckClosure(closure, context)
 	}
 
+	// A value no C# clause admits, handed to another package's generic, converts with the constraint as its type argument
+	// (foreignGenericValueCall.go).
+	if rendered, ok := v.convForeignGenericValueCall(callExpr, context); ok {
+		return rendered
+	}
+
 	// The call's `)` bounds the comments its argument list writes after its last argument (convExprList).
 	firstArg := token.NoPos
 

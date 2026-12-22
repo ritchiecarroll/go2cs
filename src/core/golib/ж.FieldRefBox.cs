@@ -172,6 +172,7 @@ internal interface IFirstFieldView
     // every view the allocation's base, so &s[0].f and &s[1].f, and &o.X.f and &o.Y.f, shared a number.
     private static nuint SourceBase(object source) =>
         source is IInteriorPointer interior && interior.PointerOrderToken is var token and not 0 ? token :
+        source is golib.IArrayPointer { ArrayToken: var start and not 0 } ? start :
         AllocationBase(ManagedPointerTokens.AllocationIdOf(source));
 
     internal override ulong AllocationId => ManagedPointerTokens.AllocationIdOf(m_source);
@@ -241,6 +242,11 @@ internal interface IFirstFieldView
         if (ReferenceEquals(this, other))
             return true;
 
+        // A field that is an array (`&x.arr`), or a view of one, is that array, whichever pointer names it
+        // (ж.ArrayIdentity.cs).
+        if (IsArrayPointee && TryArrayEquals(other, out bool sameArray))
+            return sameArray;
+
         // Two MANAGED-EXACT views (IsManagedExact) are one Go pointer exactly when they share a root and a Go offset. Their
         // order tokens are the root's id over the Go offset, cached per view, so unequal tokens answer at once; equal tokens
         // are confirmed by the root itself, since the id space is finite. Every arm below answers the same for such a pair:
@@ -249,10 +255,11 @@ internal interface IFirstFieldView
         // SameGoAddress arms each conclude. Against any other kind such a view is unequal, as the native arm and the kind
         // test below answer. The arms below are the rule; this is their answer without the walk, which TypeScript's checker
         // measured at hundreds of nanoseconds per compare (a *Type is a field promoted through five embedded structs, C51).
+        // A native pointer derived from the root may name the field too (DerivedPlaces.cs), so the native arm is asked.
         if (IsManagedExact)
         {
             if (other is not FieldRefBox<T> view)
-                return false;
+                return equalsAMovedPointer(other);
 
             if (view.IsManagedExact)
                 return PointerOrderToken == view.PointerOrderToken && ReferenceEquals(ReferentObject, view.ReferentObject);
@@ -303,11 +310,15 @@ internal interface IFirstFieldView
         return SameGoAddress(fr);
     }
 
+    // Apart, so that the compare of two views does not carry it.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private bool equalsAMovedPointer(ж<T> other) => TryNativeIdentityEquals(other, out bool place) && place;
+
     /// <inheritdoc/>
     // Consistent with Equals on both arms: a native-rooted reference hashes by the address it compares
     // by (NativeBox hashes the same number), every other one by its source identity.
     public override int GetHashCode() =>
-        NativeSlotAddress is var address and not 0 ? address.GetHashCode() : SourceIdentityHash(m_source);
+        NativeSlotAddress is var address and not 0 ? golib.DerivedPlaces.HashOf(this, address) : IsArrayPointee && TryArrayHash(out int hash) ? hash : SourceIdentityHash(m_source);
 
     /// <inheritdoc/>
     bool INativeRooted.IsNativeRooted => IsNativeRootedView;
@@ -734,6 +745,9 @@ internal interface IFirstFieldView
     internal object? ReinterpretRoot => IsReinterpretAccessor(m_token) ? m_source : null;
 
     object? IReinterpretView.ReinterpretRoot => ReinterpretRoot;
+
+    // ReinterpretUnaliased's accessor refuses every read, so such a view names no array that can be asked for its start.
+    private protected override bool HasNoArrayStart => m_token.Method.Name == nameof(ж<byte>.UnaliasedRef);
 
     // ReinterpretUnaliased's refusing accessor is a reinterpret view too: same address, same root.
     private static bool IsReinterpretAccessor(Delegate fieldId) =>

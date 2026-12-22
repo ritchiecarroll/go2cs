@@ -22,10 +22,12 @@ namespace go;
 /// docs/phase4/DESIGN-array-reassign-in-place.md), so what either pointer writes the other reads.
 /// </para>
 /// <para>
-/// It is the source pointer read as another type, so it has no identity of its own: its token, allocation, referent,
-/// equality, hash and number are the source's. Two conversions of one pointer are equal and are one map key, and
-/// converting back answers the source itself (<see cref="IReinterpretView"/>). The box is never nil: a nil pointer
-/// converts to the destination type's nil before one is made.
+/// It is the source pointer read as another type, so it has no identity of its own: its token, allocation, referent and
+/// number are the source's. Its value is a header over the source's elements, so its equality and hash are those of every
+/// pointer to an array, where the array starts (ж.ArrayIdentity.cs): two conversions of one pointer are equal and are one map
+/// key, and so is a pointer made another way, <c>(*[3]int)(b[:])</c>. Converting back answers the source itself
+/// (<see cref="IReinterpretView"/>). The box is never nil: a nil pointer converts to the destination type's nil before one
+/// is made.
 /// </para>
 /// </remarks>
 internal sealed class SharedArrayBox<T> : ж<T>, IReinterpretView, IPointerNumberForwarder
@@ -83,9 +85,23 @@ internal sealed class SharedArrayBox<T> : ж<T>, IReinterpretView, IPointerNumbe
     public override object ReferentObject => ((INilPointer)m_source).ReferentObject;
 
     /// <inheritdoc/>
-    public override bool Equals(ж<T>? other) =>
-        ReferenceEquals(this, other) || other is SharedArrayBox<T> view && m_source.Equals(view.m_source);
+    public override bool Equals(ж<T>? other)
+    {
+        if (other is null)
+            return false;
+
+        if (ReferenceEquals(this, other))
+            return true;
+
+        if (TryNativeIdentityEquals(other, out bool place))
+            return place;
+
+        return TryArrayEquals(other, out bool sameArray) ? sameArray : other is SharedArrayBox<T> view && m_source.Equals(view.m_source);
+    }
 
     /// <inheritdoc/>
-    public override int GetHashCode() => m_source.GetHashCode();
+    public override int GetHashCode() => TryArrayHash(out int hash) ? hash : m_source.GetHashCode();
+
+    // The number is forwarded, and the value is an array in storage all the same.
+    private protected override bool HasNoArrayStart => false;
 }

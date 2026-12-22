@@ -1726,8 +1726,7 @@ public static void TestUnderSize(ж<testing.T> t) { GoFrame ᒐ = default; try {
             if (errΔ1 != nil) {
                 tΔ1.Fatal(errΔ1);
             }
-            var rdʗ1 = rd;
-            deferᶠ(rdʗ1.Close, ref ᒐ);
+            deferᶠ(rd.Close, ref ᒐ);
 
             (_, errΔ1) = io.Copy(io.Discard, rd);
             if (!AreEqual(errΔ1, ErrFormat)) {
@@ -1758,8 +1757,7 @@ public static void TestIssue54801(ж<testing.T> t) { GoFrame ᒐ = default; try 
                 if (errΔ1 != nil) {
                     tΔ1.Fatal(errΔ1);
                 }
-                var rdʗ1 = rd;
-                deferᶠ(rdʗ1.Close, ref ᒐ);
+                deferᶠ(rd.Close, ref ᒐ);
 
                 var (n, got) = io.Copy(io.Discard, rd);
                 if (n != 0 || !AreEqual(got, ErrFormat)) {
