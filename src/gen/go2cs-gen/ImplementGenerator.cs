@@ -538,7 +538,8 @@ public class ImplementGenerator : ISourceGenerator
                         IsInaccessibleMarker = GetStampedScope(info.method) == "internal" &&
                             !SymbolEqualityComparer.Default.Equals(info.method.ContainingAssembly, context.Compilation.Assembly),
                         // The forward goes to the wrapped interface's own member.
-                        ForwardTargetReachable = AssemblyReachable(structType.ContainingAssembly, syntaxContext.SemanticModel.Compilation.Assembly)
+                        ForwardTargetReachable = AssemblyReachable(structType.ContainingAssembly, syntaxContext.SemanticModel.Compilation.Assembly),
+                        ForeignPromotion = foreignPromotions.Find(structType, info.method, packageNamespace, packageClassName)
                     })
                     .Distinct()
                     .ToList();
@@ -723,14 +724,15 @@ public class ImplementGenerator : ISourceGenerator
                     .OfType<IMethodSymbol>()
                     .Where(method => method.MethodKind == MethodKind.Ordinary)
                     .Where(method => !method.IsStatic && !IsTwinMember(method))
-                    .Select(method => (name: iface.ToDisplayString(), method)))
+                    .Select(method => (name: iface.ToDisplayString(), method, foreign: foreignPromotions.Find(structType, method, packageNamespace, packageClassName))))
                 .Select(info => new MethodInfo
                 {
                     // A keyword method name (gob's `string()`) read from the interface symbol is
                     // UNescaped; escape it so both the explicit-interface signature and the
                     // forwarding call emit `@string` (bare `string` is a parse error, CS1525/0539).
-                    // A member the struct SHADOWS with one of its own takes the explicit form (shadowingMemberNames).
-                    Name = promoted && !pointer && !overrides.Contains(GetSimpleName(EscapeCsKeyword(info.method.Name))) && !shadowingMemberNames.Contains(info.method.Name) ? EscapeCsKeyword(info.method.Name) : $"{GlobalQualify(info.name)}.{EscapeCsKeyword(info.method.Name)}",
+                    // A member the struct SHADOWS with one of its own takes the explicit form (shadowingMemberNames), as does
+                    // another package's unexported one that has a record: a public member would answer to its bare name.
+                    Name = promoted && !pointer && info.foreign is null && !overrides.Contains(GetSimpleName(EscapeCsKeyword(info.method.Name))) && !shadowingMemberNames.Contains(info.method.Name) ? EscapeCsKeyword(info.method.Name) : $"{GlobalQualify(info.name)}.{EscapeCsKeyword(info.method.Name)}",
                     // The DECLARED name to forward to, when the collision pass renamed it away from
                     // the interface member's own name — see the note above.
                     ForwardName = ResolveForwardMemberName(GetSimpleName(EscapeCsKeyword(info.method.Name)), localImplNames) ??
@@ -765,7 +767,7 @@ public class ImplementGenerator : ISourceGenerator
                     IsInaccessibleMarker = GetStampedScope(info.method) == "internal" &&
                         !SymbolEqualityComparer.Default.Equals(info.method.ContainingAssembly, context.Compilation.Assembly) &&
                         !localImplNames.Contains(GetSimpleName(EscapeCsKeyword(info.method.Name))),
-                    ForeignPromotion = foreignPromotions.Find(structType, info.method, packageNamespace, packageClassName)
+                    ForeignPromotion = info.foreign
                 })
                 .Distinct()
                 .ToList();

@@ -1106,6 +1106,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 						}
 
 						packageLock.Unlock()
+						v.recordPromotedInterfaceMethods(promotedRecordName, declaredStructType, fieldType)
 					}
 				} else if types.Implements(types.NewPointer(implementsSubject), ifaceType) {
 					// POINTER-ONLY satisfaction through a DUAL embed — the fakeDNSPacketConn shape
@@ -1333,6 +1334,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 				}
 
 				packageLock.Unlock()
+				v.recordPromotedInterfaceMethods(structTypeName, declaredStructType, deep.iface)
 
 				continue
 			}

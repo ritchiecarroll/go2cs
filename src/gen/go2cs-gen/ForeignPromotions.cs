@@ -70,10 +70,23 @@ internal sealed class ForeignPromotions(GeneratorExecutionContext context)
         private readonly Record m_record;
         private readonly Hop[] m_hops;
         private readonly Hop[] m_openHops;
-        private readonly string m_accessor;
+        private readonly string? m_accessor;
+        private readonly string? m_interface;
+        private readonly string? m_openInterface;
+        private readonly string m_method;
 
-        internal Call(Record record, Hop[] hops, Hop[] openHops, string accessor)
+        // The method of an embedded interface: its member is public in C#, and the call dispatches to the method of the
+        // value the field holds, as Go's does.
+        internal Call(Record record, Hop[] hops, Hop[] openHops, INamedTypeSymbol declarer, INamedTypeSymbol openDeclarer)
+            : this(record, hops, openHops, (string?)null)
         {
+            m_interface = GlobalQualify(declarer.ToDisplayString());
+            m_openInterface = GlobalQualify(openDeclarer.ToDisplayString());
+        }
+
+        internal Call(Record record, Hop[] hops, Hop[] openHops, string? accessor)
+        {
+            m_method = EscapeCsKeyword(record.Method);
             m_record = record;
             m_hops = hops;
             m_openHops = openHops;
@@ -95,6 +108,13 @@ internal sealed class ForeignPromotions(GeneratorExecutionContext context)
         public string Text(string value, bool isBox, bool open, string arguments)
         {
             string receiver = Receiver(open ? m_openHops : m_hops, m_record, value, isBox);
+
+            // The interface is named, since the field's own can have two methods of this name, each of its own package.
+            if (m_interface is not null)
+                return $"(({(open ? m_openInterface : m_interface)}){receiver}).{m_method}({arguments})";
+
+            if (m_accessor is null)
+                return $"{receiver}.{m_method}({arguments})";
 
             return $"{m_accessor}({receiver}{(arguments.Length > 0 ? $", {arguments}" : "")})";
         }
@@ -123,6 +143,19 @@ internal sealed class ForeignPromotions(GeneratorExecutionContext context)
     /// <param name="packageClass">The package class the implementation is written into.</param>
     public Call? Find(ITypeSymbol type, IMethodSymbol member, string packageNamespace, string packageClass)
     {
+        // One of the other package's interfaces converted to another (`lib.CallOnly(a)`) needs no record: the value's own
+        // interface has the method.
+        if (type is INamedTypeSymbol { TypeKind: TypeKind.Interface } converted)
+        {
+            if (GetStampedScope(member) != "internal" || SymbolEqualityComparer.Default.Equals(member.ContainingAssembly, context.Compilation.Assembly) ||
+                InterfaceMember(converted, member) is not { } held || InterfaceMember(converted.OriginalDefinition, member) is not { } openHeld)
+            {
+                return null;
+            }
+
+            return new Call(new Record(converted.OriginalDefinition, member.Name, [], false, false, null), [], [], held, openHeld);
+        }
+
         foreach (Record record in m_records[type.OriginalDefinition])
         {
             if (record.Method != member.Name)
@@ -137,14 +170,34 @@ internal sealed class ForeignPromotions(GeneratorExecutionContext context)
                 continue;
             }
 
+            // An embedded interface has the method, itself or from an interface it embeds.
+            if (declarer.TypeKind == TypeKind.Interface)
+            {
+                if (InterfaceMember(declarer, member) is { } held && InterfaceMember((INamedTypeSymbol)openHops[^1].Type, member) is { } openHeld)
+                    return new Call(record, hops, openHops, held, openHeld);
+
+                continue;
+            }
+
             // An interface can hold two unexported methods of one name, each of its own package: a method implements the
             // member its own package declares.
             if (SymbolEqualityComparer.Default.Equals(PackageOf(declarer), PackageOf(member.ContainingType)))
-                return new Call(record, hops, openHops, Accessor(declarer, member, record, packageNamespace, packageClass));
+            {
+                // A method of this package's, recorded beside another package's of the same name, is called by its name.
+                bool local = SymbolEqualityComparer.Default.Equals(declarer.ContainingAssembly, context.Compilation.Assembly);
+
+                return new Call(record, hops, openHops, local ? null : Accessor(declarer, member, record, packageNamespace, packageClass));
+            }
         }
 
         return null;
     }
+
+    // The interface, held or one it embeds, that declares member's method: the method of that name of member's package.
+    private INamedTypeSymbol? InterfaceMember(INamedTypeSymbol held, IMethodSymbol member) =>
+        held.GetAllBaseInterfaces(context.Compilation).Concat([held]).OfType<INamedTypeSymbol>().FirstOrDefault(iface =>
+            SymbolEqualityComparer.Default.Equals(PackageOf(iface), PackageOf(member.ContainingType)) &&
+            iface.GetMembers(member.Name).OfType<IMethodSymbol>().Any(method => !method.IsStatic));
 
     // The embedded fields path names, from type to the type that declares the method; null when one is not found.
     private Hop[]? Hops(ITypeSymbol type, string[] path)

@@ -2542,7 +2542,7 @@ internal class StructTypeTemplate : TemplateBase
 
     // Records the methods of the interfaces a struct embeds at depth, each at the shallowest depth met, with how many
     // interfaces have it there. A NAMED field of an interface type provides none (BuildTreeNameCounts' rule).
-    private static void RankEmbeddedInterfaces(StructDeclarationSyntax decl, Compilation comp, int depth, Dictionary<string, (int depth, int count)> interfaceMethods)
+    private void RankEmbeddedInterfaces(StructDeclarationSyntax decl, Compilation comp, int depth, Dictionary<string, (int depth, int count)> interfaceMethods)
     {
         SemanticModel model = comp.GetSemanticModel(decl.SyntaxTree);
 
@@ -2557,7 +2557,7 @@ internal class StructTypeTemplate : TemplateBase
 
     // The same for another package's struct, and for each struct it embeds, by the embeds its assembly shows: an exported
     // interface it embeds is a field whose depth is known. One it does not show leaves only a floor (hiddenFloors).
-    private static void RankForeignInterfaces(INamedTypeSymbol type, int depth, HashSet<INamedTypeSymbol> path, Dictionary<string, (int depth, int count)> interfaceMethods)
+    private void RankForeignInterfaces(INamedTypeSymbol type, int depth, HashSet<INamedTypeSymbol> path, Dictionary<string, (int depth, int count)> interfaceMethods)
     {
         if (depth > 32 || !path.Add(type))
             return;
@@ -2580,10 +2580,11 @@ internal class StructTypeTemplate : TemplateBase
         }
     }
 
-    // Records the methods of one interface embedded at depth.
-    private static void RankInterface(INamedTypeSymbol iface, int depth, Dictionary<string, (int depth, int count)> interfaceMethods)
+    // Records the methods of one interface embedded at depth. Another package's unexported one is no rival of a method of
+    // this package's, which Go tells apart by its package: `struct{ Own; lib.A }` has the seal of both.
+    private void RankInterface(INamedTypeSymbol iface, int depth, Dictionary<string, (int depth, int count)> interfaceMethods)
     {
-        foreach (string name in iface.AllInterfaces.Prepend(iface).SelectMany(each => each.GetMembers().OfType<IMethodSymbol>()).Where(method => !method.IsStatic).Select(method => method.Name).Distinct(StringComparer.Ordinal))
+        foreach (string name in iface.AllInterfaces.Prepend(iface).SelectMany(each => each.GetMembers().OfType<IMethodSymbol>()).Where(method => !method.IsStatic && !UnexportedElsewhere(method)).Select(method => method.Name).Distinct(StringComparer.Ordinal))
         {
             if (!interfaceMethods.TryGetValue(name, out (int depth, int count) known) || depth < known.depth)
                 interfaceMethods[name] = (depth, 1);
@@ -2591,6 +2592,11 @@ internal class StructTypeTemplate : TemplateBase
                 interfaceMethods[name] = (depth, known.count + 1);
         }
     }
+
+    // Whether an interface's method is unexported in another Go package.
+    private bool UnexportedElsewhere(IMethodSymbol method) =>
+        GetStampedScope(method) == "internal" && method.ContainingType.ContainingType is INamedTypeSymbol packageClass &&
+        GetGoPackageIdentity(packageClass) is { } package && package != EnclosingGoPackageIdentity;
 
     // Whether the method's name occurs more than once in the struct's tree, and Go selects another package's method of
     // that name through the direct embed promotedStructType (CrossDeclaredWinners).

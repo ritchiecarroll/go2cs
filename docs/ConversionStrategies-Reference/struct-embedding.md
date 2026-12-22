@@ -932,6 +932,23 @@ is what Go calls. That is the marker every generated gRPC server embeds (`mustEm
 several embeds, or in a type defined over another struct, go2cs-gen cannot tell which embed the marker comes from, and it
 is recorded.
 
+**The method can come from an embedded interface.** `type own struct{ lib.Sealed }` has the `seal` of whatever value
+`lib.Sealed` holds, and with `func (own) seal() string` it has main's `seal` as well. C# calls an interface's member by the
+interface, so the record needs only the path, and go2cs-gen writes the call on the field:
+
+<!-- illustration: go2cs-gen output, shortened (generated files are not tracked) -->
+```csharp
+@string lib_package.Sealed.seal() => ((lib_package.Sealed)this.Sealed).seal();
+```
+
+Such a method is recorded when a method of another package on the same type has its name, whichever package that is, when
+the type is defined over the struct that embeds the interface, and when the type is another package's own. In any other type
+the names alone say the same. Where the rival is this package's own method from another embed (`struct{ value; lib.Sealed }`
+with `func (value) seal() string`), it is recorded too, and `this.value.seal()` is called.
+<!-- C4, 2026-12-22, claude/c4-unexported-name-identity (COORD). embeddedInterfaceMethodNeedsRecord. The bare name took the
+     type's own method, so lib's a.seal() called main's, silently. Census (go/types): the standard library with its tests
+     has no such type on linux/amd64, linux/arm64, windows/amd64, darwin/amd64 or darwin/arm64, so no record there. -->
+
 A [constraint proxy](generic-constraints.md#a-pointer-under-a-generic-in-place-or-another-packages-constraint-takes-the-proxy-too)
 has no stand-in, so it records every such method, an empty one too.
 
@@ -987,8 +1004,9 @@ Two shapes the accessor cannot call are refused with `GO2CS2016`
 Guarded by: `ForeignUnexportedPromotion` (value and pointer embeds, both receiver kinds, one and two levels, rivals, generic
 types, another package's outer types, type arguments and a nil embed; compared with Go), `ForeignEmbedSealedMarker` (the
 unrecorded marker), `GenericConstraintProxy` (constraint proxies), `SealedInterfaceForeignValue` (lib's own values, options, forwarders),
-`SealedInterfaceThroughEmbed` (assertions, type switches and reflection with no conversion), the converter's
-`TestSealedPairsThroughEmbed` and `TestForeignPromotionRecords`, and GenTests' `ForeignPromotionTests`.
+`SealedInterfaceThroughEmbed` (assertions, type switches and reflection with no conversion), `UnexportedNameIdentity` (a method
+of the same name in two or three packages, through embedded interfaces), the converter's `TestSealedPairsThroughEmbed`,
+`TestEmbeddedInterfaceMethodRecords` and `TestForeignPromotionRecords`, and GenTests' `ForeignPromotionTests`.
 
 ## Promoted pointer methods descend multi-hop value-embed chains
 A pointer-receiver method promoted through two or more embedded VALUE structs descends hop by hop. Reached through a pointer, the first hop goes through the `&`-machinery (box-vs-parameter distinction), then one `.of(<Owner>.<field-box>)` view per additional hop -- the `ж<T>` field views compose onto the method's receiver box (reflect's `sliceType` embeds `abi.SliceType` embeds `abi.Type`, whose `Common()` extension binds `ж<abi.Type>` -- CS1929): `Ꮡp.of(rig.ᏑDevice).of(CrossPkgLib.Device.ᏑSensor).Calibrate(…)`. An addressable value (the enclosing `ref` receiver, or a local) takes the bare field path instead, which binds the `ref` overload directly -- `CrossPkgUser`'s local `rg`:

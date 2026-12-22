@@ -272,7 +272,8 @@ internal class InterfaceImplTemplate : TemplateBase
             {
                 string simpleMethodName = GetSimpleName(method.Name);
 
-                if (Overrides.Contains(method.ForwardMemberName(simpleMethodName)))
+                // One with a record is another package's method beside this package's own of that name.
+                if (method.ForeignPromotion is not null || Overrides.Contains(method.ForwardMemberName(simpleMethodName)))
                     continue;
 
                 string receiver = $"recv{TempVarMarker}";
@@ -321,7 +322,7 @@ internal class InterfaceImplTemplate : TemplateBase
             {
                 string simpleMethodName = GetSimpleName(method.Name);
 
-                if (Overrides.Contains(method.ForwardMemberName(simpleMethodName)) || HolderDeclaredMethods.Contains(simpleMethodName))
+                if (method.ForeignPromotion is not null || Overrides.Contains(method.ForwardMemberName(simpleMethodName)) || HolderDeclaredMethods.Contains(simpleMethodName))
                     continue;
 
                 string receiver = $"{AddressPrefix}recv";

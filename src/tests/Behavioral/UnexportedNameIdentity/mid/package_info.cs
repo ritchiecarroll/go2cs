@@ -39,12 +39,23 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoForeignPromotion(typeof(Deep), "seal", "Own")]
+[assembly: GoForeignPromotion(typeof(Deep), "seal", "Own.Sealed")]
+[assembly: GoForeignPromotion(typeof(Own), "seal", "Sealed")]
 [assembly: GoImplement<Deep, Sealer>(Pointer = true)]
 [assembly: GoImplement<Deep, Sealer>]
+[assembly: GoImplement<Deep, go.UnexportedNameIdentity.lib_package.Only>(Pointer = true)]
+[assembly: GoImplement<Deep, go.UnexportedNameIdentity.lib_package.Only>]
+[assembly: GoImplement<Deep, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
 [assembly: GoImplement<Deep, go.UnexportedNameIdentity.lib_package.Sealed>(Promoted = true)]
+[assembly: GoImplement<Deep, go.UnexportedNameIdentity.lib_package.Sealed>]
 [assembly: GoImplement<Own, Sealer>(Pointer = true)]
 [assembly: GoImplement<Own, Sealer>]
+[assembly: GoImplement<Own, go.UnexportedNameIdentity.lib_package.Only>(Pointer = true)]
+[assembly: GoImplement<Own, go.UnexportedNameIdentity.lib_package.Only>]
+[assembly: GoImplement<Own, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
 [assembly: GoImplement<Own, go.UnexportedNameIdentity.lib_package.Sealed>(Promoted = true)]
+[assembly: GoImplement<Own, go.UnexportedNameIdentity.lib_package.Sealed>]
 [assembly: GoImplement<Plain, go.UnexportedNameIdentity.lib_package.Sealed>(Promoted = true)]
 // </InterfaceImplementations>
 

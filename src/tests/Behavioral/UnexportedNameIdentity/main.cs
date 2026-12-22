@@ -192,8 +192,8 @@ internal static partial void main() {
     ref var i = ref heap<interfaces>(new interfaces(new mid.Own(Sealed: v), v), out var Ꮡi);
     fmt.Println("interfaces:", mid.Seal(i), mid.Seal(new interfacesжSealer(Ꮡi)), lib.SealOnly(i), lib.SealOnly(new interfacesжOnly(Ꮡi)));
 
-    show("mid.Own", new mid.Own(Sealed: v), new mid_OwnжSealed(Ꮡ(new mid.Own(Sealed: v))));
-    show("mid.Deep", new mid.Deep(Own: new mid.Own(Sealed: v)), new mid_DeepжSealed(Ꮡ(new mid.Deep(Own: new mid.Own(Sealed: v)))));
+    show("mid.Own", new mid.Own(Sealed: v), new mid.OwnжSealed(Ꮡ(new mid.Own(Sealed: v))));
+    show("mid.Deep", new mid.Deep(Own: new mid.Own(Sealed: v)), new mid.DeepжSealed(Ꮡ(new mid.Deep(Own: new mid.Own(Sealed: v)))));
     show("mid.Plain", new mid.Plain(Sealed: v), new mid_PlainжSealed(Ꮡ(new mid.Plain(Sealed: v))));
     fmt.Println(mid.Seal(new mid.Own(Sealed: v)), mid.Seal(new overMid(new mid.Own(Sealed: v))));
 }
