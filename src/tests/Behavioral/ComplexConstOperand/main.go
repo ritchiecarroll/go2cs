@@ -4,6 +4,7 @@ import "fmt"
 
 const magic = 1 + 2i
 const half = 0.5
+const other = complex(1, 2)
 const n = 2
 const big = 1 << 70
 
@@ -55,6 +56,10 @@ func main() {
 		fallthrough
 	case 3:
 		fmt.Println("three")
+	}
+	switch magic {
+	case other:
+		fmt.Println("other")
 	}
 	const typed C = 2i
 	fmt.Println(c == typed, typed*c, typed+magic, x == complex128(typed), complex(half, n) == x)

@@ -954,19 +954,17 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		// slice's storage in both directions. It was a plain `(T)s` cast, CS0030, and the pointer form `(ж<T>)s`.
 		// A type-parameter target's underlying is its constraint, never an array, so it keeps its own path.
 		if _, argIsSlice := v.getType(arg, false).Underlying().(*types.Slice); argIsSlice {
-			if resultArr, ok := v.info.TypeOf(callExpr).Underlying().(*types.Array); ok {
-				elemName := convertToCSTypeName(v.getAliasQualifiedTypeName(resultArr.Elem(), false))
-				copied := fmt.Sprintf("new array<%s>(%s, %d)", elemName, v.convExpr(arg, nil), resultArr.Len())
-
-				if definedName, ok := v.definedArrayTargetName(v.info.TypeOf(callExpr)); ok {
-					return fmt.Sprintf("((%s)%s)", definedName, copied)
-				}
-
-				return copied
+			if typeIsArrayValue(v.info.TypeOf(callExpr)) {
+				return v.sliceToArray("new array<%s>", arg, v.info.TypeOf(callExpr))
 			}
 
 			if resultPtr, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Pointer); ok {
 				if resultArr, ok := resultPtr.Elem().Underlying().(*types.Array); ok {
+					// An array that is only read here needs no pointer (sliceArrayRead.go).
+					if read := packageSliceArrayReads[callExpr]; read != sliceArrayNotRead {
+						return v.sliceArrayReadEmission(read, arg, resultPtr.Elem())
+					}
+
 					elemName := convertToCSTypeName(v.getAliasQualifiedTypeName(resultArr.Elem(), false))
 
 					// A NIL slice converts to a NIL pointer ("if the slice is nil, the result is a nil pointer"), and

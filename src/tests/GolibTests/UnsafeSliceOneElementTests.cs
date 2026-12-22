@@ -17,8 +17,8 @@ namespace GolibTests;
 /// <para>
 /// Go's slice aliases the element: a write through <c>s[0]</c> reaches it, a write to it is read through <c>s[0]</c>, and
 /// <c>&amp;s[0]</c> and <c>unsafe.SliceData(s)</c> are its pointer. A field's slice was a snapshot, and a variable's slice
-/// element was a pointer of its own, unequal to <c>&amp;k</c>. A field of a struct that holds references has no address to
-/// view and is refused by name, as is a Go array element, which a go2cs array cannot share (NIT 2).
+/// element was a pointer of its own, unequal to <c>&amp;k</c>. A field of a struct that holds references is held still by a pin
+/// that takes such an object (FieldHoldTests). A Go array element is refused by name: a go2cs array cannot share it (NIT 2).
 /// </para>
 /// </summary>
 [TestClass]
@@ -70,23 +70,21 @@ public class UnsafeSliceOneElementTests
     }
 
     [TestMethod]
-    public void AFieldOfAStructThatHoldsReferencesIsRefusedByName()
+    public void ASliceOfOneFieldOfAStructThatHoldsReferencesIsTheField()
     {
         nint n = 7;
         ref holds h = ref heap(new holds { p = Ꮡ(n), k = 1 }, out ж<holds> Ꮡh);
         ж<nint> pk = Ꮡh.of((ref holds x) => ref x.k);
 
-        try
-        {
-            _ = @unsafe.Slice(pk, 1);
-            Assert.Fail("no panic");
-        }
-        catch (PanicException panic)
-        {
-            StringAssert.Contains(panic.Message, "ptr points into a struct that holds references");
-        }
+        slice<nint> s = @unsafe.Slice(pk, 1);
 
-        Assert.AreEqual((nint)1, h.k);
+        s[0] = 9;
+        Assert.AreEqual((nint)9, h.k, "a write through s[0] reaches h.k");
+        h.k = 4;
+        Assert.AreEqual((nint)4, s[0], "a write to h.k is read through s[0]");
+        Assert.AreEqual((nint)7, h.p.Value, "and the pointer beside it is as it was");
+        Assert.IsTrue(Ꮡ(s, 0) == pk, "&s[0] == &h.k");
+        Assert.IsTrue(@unsafe.SliceData(s) == pk, "unsafe.SliceData(s) == &h.k");
     }
 
     [TestMethod]

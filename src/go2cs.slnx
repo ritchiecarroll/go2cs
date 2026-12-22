@@ -398,11 +398,13 @@
     <Project Path="tests/Behavioral/BlankFieldValue/BlankFieldValue.csproj" />
     <Project Path="tests/Behavioral/CaseLabelFuncLiteral/CaseLabelFuncLiteral.csproj" />
     <Project Path="tests/Behavioral/ClosedChannelArrayElem/ClosedChannelArrayElem.csproj" />
+    <Project Path="tests/Behavioral/ComplexConstCompare/ComplexConstCompare.csproj" />
     <Project Path="tests/Behavioral/ComplexConstOperand/ComplexConstOperand.csproj" />
     <Project Path="tests/Behavioral/ComplexConstantParts/ComplexConstantParts.csproj" />
     <Project Path="tests/Behavioral/DeadlockAsleepShapes/DeadlockAsleepShapes.csproj" />
     <Project Path="tests/Behavioral/DeadlockNearMisses/DeadlockNearMisses.csproj" />
     <Project Path="tests/Behavioral/DeferPrintNoArguments/DeferPrintNoArguments.csproj" />
+    <Project Path="tests/Behavioral/DefinedChainCompare/DefinedChainCompare.csproj" />
     <Project Path="tests/Behavioral/DefinedArrayConversion/DefinedArrayConversion.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeChain/DefinedTypeChain.csproj" />
     <Project Path="tests/Behavioral/DefinedPlainCompare/DefinedPlainCompare.csproj" />
@@ -678,6 +680,7 @@
     <Project Path="tests/Behavioral/DeferCallFuncLitArgCapture/DeferCallFuncLitArgCapture.csproj" />
     <Project Path="tests/Behavioral/DeferCallOrder/DeferCallOrder.csproj" />
     <Project Path="tests/Behavioral/DeferClosure/DeferClosure.csproj" />
+    <Project Path="tests/Behavioral/DeferDerefParam/DeferDerefParam.csproj" />
     <Project Path="tests/Behavioral/DeferDiscardedMultiValue/DeferDiscardedMultiValue.csproj" />
     <Project Path="tests/Behavioral/DeferEvalParam/DeferEvalParam.csproj" />
     <Project Path="tests/Behavioral/DeferEvalParamFunc/DeferEvalParamFunc.csproj" />
@@ -991,6 +994,8 @@
     <Project Path="tests/Behavioral/GenericTypeInference/GenericTypeInference.csproj" />
     <Project Path="tests/Behavioral/GenericTypeInstantiation/GenericTypeInstantiation.csproj" />
     <Project Path="tests/Behavioral/GenericTypeNameCompanion/GenericTypeNameCompanion.csproj" />
+    <Project Path="tests/Behavioral/GenericUnnamedStructFields/GenericUnnamedStructFields.csproj" />
+    <Project Path="tests/Behavioral/GenericUnnamedStructFields/tablelib/GenericUnnamedStructFields.tablelib.csproj" />
     <Project Path="tests/Behavioral/GenericUntypedConstInfer/GenericUntypedConstInfer.csproj" />
     <Project Path="tests/Behavioral/GenericUntypedIntArg/GenericUntypedIntArg.csproj" />
     <Project Path="tests/Behavioral/GenericValueInterfaceImpl/GenericValueInterfaceImpl.csproj" />
