@@ -11868,12 +11868,12 @@ func (h *sliceHeader) trim(n int) { h.Len = n }
 
 In C#:
 
-<!-- source: src/tests/Behavioral/HeaderStoreCommits/main.cs.target:90 -->
+<!-- source: src/tests/Behavioral/HeaderStoreCommits/main.cs.target:102 -->
 ```csharp
 internal static void unsafeSet(@unsafe.Pointer ptr, @unsafe.Pointer val) { global::go.golib.HeaderStore.Copy(@unsafe.Pointer.To<sliceHeader>(ptr), @unsafe.Pointer.To<sliceHeader>(val)); }
 ```
 
-<!-- source: src/tests/Behavioral/HeaderStoreCommits/main.cs.target:178-182 -->
+<!-- source: src/tests/Behavioral/HeaderStoreCommits/main.cs.target:190-194 -->
 ```csharp
 internal static void trim(this ж<sliceHeader> hʗp, nint n) {
     ref var h = ref heap(hʗp, out var Ꮡh);
