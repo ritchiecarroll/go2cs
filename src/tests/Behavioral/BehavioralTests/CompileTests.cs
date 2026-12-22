@@ -679,6 +679,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckDeferMultiValueSpread() => CheckTarget("DeferMultiValueSpread");
 
     [TestMethod]
+    public void CheckDeferNilInterface() => CheckTarget("DeferNilInterface");
+
+    [TestMethod]
     public void CheckDeferPanicArg() => CheckTarget("DeferPanicArg");
 
     [TestMethod]

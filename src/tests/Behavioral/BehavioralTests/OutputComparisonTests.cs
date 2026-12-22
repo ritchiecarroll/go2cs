@@ -653,6 +653,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckDeferMultiValueSpread() => CheckTarget("DeferMultiValueSpread");
 
     [TestMethod]
+    public void CheckDeferNilInterface() => CheckTarget("DeferNilInterface");
+
+    [TestMethod]
     public void CheckDeferPanicArg() => CheckTarget("DeferPanicArg");
 
     [TestMethod]

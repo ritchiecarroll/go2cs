@@ -294,6 +294,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [Deferred pointer-receiver nullary calls bind the box method group](defer-panic-recover.md#deferred-pointer-receiver-nullary-calls-bind-the-box-method-group)
   - [A deferred VALUE-receiver method passes its receiver as the thunk's first eager argument](defer-panic-recover.md#a-deferred-value-receiver-method-passes-its-receiver-as-the-thunks-first-eager-argument)
   - [A deferred or spawned call evaluates an element or field receiver at the statement](defer-panic-recover.md#a-deferred-or-spawned-call-evaluates-an-element-or-field-receiver-at-the-statement)
+  - [A nil interface receiver panics at the defer or go statement](defer-panic-recover.md#a-nil-interface-receiver-panics-at-the-defer-or-go-statement)
   - [A deferred pointer-receiver method on an escaping value local captures by-box, not by-copy](defer-panic-recover.md#a-deferred-pointer-receiver-method-on-an-escaping-value-local-captures-by-box-not-by-copy)
 - **[Expression Switch Statements](expression-switch.md)**
   - [A string tag compares under the expressionless governor](expression-switch.md#a-string-tag-compares-under-the-expressionless-governor)

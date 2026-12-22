@@ -487,3 +487,15 @@
   <!-- src/core/unsafe/unsafe.cs ArrayWindow and HeldSlice; behavioral row UnsafeSliceArrayPointer and GolibTests
        UnsafeSliceArrayPointerTests. Found by G beside the array-window address seat; the 2-D read by the account-A
        reviewer on i9's Note A; COORD, 2026-12-21. -->
+- SEAT claude/c2-defer-nil-interface — **`defer s.conn.Close()` closes the connection the method had when it deferred.** In
+  `defer s.conn.Close(); s.conn = other`, with `conn` an interface field of the method's receiver, Go closes the first
+  connection; the converted code closed `other` and left the first open. The same held for a method promoted through two
+  embedded fields.
+  <!-- The defer was lowered into the method's finally, which read the field at exit (deferFinallyLowering.go,
+       interfaceMethodValue). Behavioral row DeferNilInterface, arms "receiver's field" and "embedded twice". -->
+- SEAT claude/c2-defer-nil-interface — **A deferred or spawned call on a nil interface panics where Go does.** With `c` nil,
+  `defer c.Close()` and `go c.Close()` panic at the statement, so nothing after it runs. Before, a method that returns a
+  result ran on and panicked when the function returned, and in a `go` statement the panic ended the program from the new
+  goroutine. The C# reads closer to the Go as well: `deferᶠ(c.Close, ref ᒐ)`.
+  <!-- Behavioral row DeferNilInterface; docs/ConversionStrategies-Reference/defer-panic-recover.md, "A nil interface
+       receiver panics at the defer or go statement", which lists the three differences that remain. -->
