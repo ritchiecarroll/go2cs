@@ -3933,8 +3933,10 @@ sizes it.
 
 In an unexported generic FUNCTION the companion sizes these zeros instead, and nothing is tested: `var z T`,
 `new(T)`, a map read of `T`, and a result named in the signature (a blank `_` included), which Go declares at its zero before the body runs
-whether or not the body assigns it, each give the function the companion and read `GoArrayZero.Of<T, Tᴀ>()`:
-<!-- source: src/tests/Behavioral/GenericArrayTypeArgZero/main.cs.target:34-40 -->
+whether or not the body assigns it, each give the function the companion and read `GoArrayZero.Of<T, Tᴀ>()`. So does
+an element built at its zero, which the companion reaches through the element factory: of `make([]T, n)`
+(`new slice<T>(n, () => GoArrayZero.Of<T, Tᴀ>())`), of an array of `T` at any depth, and of a literal that leaves one out:
+<!-- source: src/tests/Behavioral/GenericArrayTypeArgZero/main.cs.target:32-38 -->
 ```csharp
 internal static T /*r*/ named<T, Tᴀ>()
     where Tᴀ : IGoArrayDims
@@ -3986,8 +3988,8 @@ unread, in a function with no `defer`, builds none (`V v = default!;`), so a cac
 read of every array. A channel that generic code made (`make(chan T)`) takes the length from the
 first value sent to it, and a receive once it is closed refuses only if there was none. Not covered: a failed type
 assertion to the type parameter in a method or an exported function, a composite literal
-that leaves a type-parameter field out, and the elements of `make([]T, n)` and of an array of `T` (`var a [2]T`), in
-generic code (a slice or array whose elements are all assigned before they are read is right); and a generic struct holding both its type
+that leaves a type-parameter field out, and the elements of `make([]T, n)` and of an array of `T` (`var a [2]T`), in a
+method or an exported function of an importable package (a slice or array whose elements are all assigned before they are read is right); and a generic struct holding both its type
 parameter and an array field of its own (it is built through its constructor before the zero check is
 reached). A `[0]E` type argument panics too, where Go's empty array is right: `[0]E` and `[2]E` are one
 C# type argument, `array<E>`, so no zero site can tell them apart. A copy of a concrete instantiation holding an
@@ -4011,7 +4013,7 @@ result, blank named result, `new(T)`, address-taken `var` zero, named result a d
 each panic by name, and so does a non-empty stack's pop, whose zero Go never shows (pinned as a limit); a cache hit
 runs, and so do a closed channel something was sent to and one made with a length;
 a `new(T)` the next statement overwrites runs; an unexported generic function's address-taken `var` zero is sized by its companion;
-a hit, a blank miss, an ok-guarded miss, slice and int arguments run; the element length of `make([]T, n)` and of
+a hit, a blank miss, an ok-guarded miss, slice and int arguments run; the element length of a method's `make([]T, n)` and
 `[2]T` is pinned at 0 as a limit, and so are `iter.Pull` and `iter.Pull2` over an array element, which refuse;
 `maps.Equal` over array values runs; exit and stdout compared against an expected output); the converter unit test
 `TestArrayTypeArgZero` (the emitted forms, the two exempt reads, exactly two `GO2CS2019` warnings at the
@@ -4019,7 +4021,8 @@ two unnamed-array sites) and `TestUnsizedNewStore` (the paired box, and the shap
 `GolibTests.GoZeroArrayRefusalTests` (every overload, array and non-array, and the unchecked
 zero golib's map reads); `ZeroValueNeedyStructPaths` (every zero above with a struct that holds an array, output-compared
 against `go run`), `GolibTests.GoTypeArgZeroTests` and `GenTests.GoZeroConstructionHookTests`; `GenericArrayTypeArgZero` (an unexported generic function's named result, read unassigned and
-assigned, and its blank named result, sized by its companion; non-generic blank results of an array and of a struct
+assigned, and its blank named result, sized by its companion; every element form above, over plain, nested and
+struct-holding arrays with ordinary types beside them; non-generic blank results of an array and of a struct
 holding one; `maps.Equal` over array values on a miss and a hit; output-compared against `go run`).
 
 

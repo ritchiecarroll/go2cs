@@ -2245,8 +2245,8 @@ struct that holds an array (`type S struct{ id [3]int }`): its constructor knows
 zero values of generic code too, the elements of `make([]T, n)` included.
 
 These forms are not covered yet and build a length-0 array silently: a failed type assertion to the type parameter in a method or an exported function, a composite literal that leaves a type-parameter field out, an empty composite literal of the type
-parameter itself (`a := A{}` with `[A ~[2]T]`, whose first index then panics with `index out of range`), and, in generic
-code, an element that nothing assigned:
+parameter itself (`a := A{}` with `[A ~[2]T]`, whose first index then panics with `index out of range`), and, in a
+method of a generic type or an exported generic function of a package another imports, an element that nothing assigned:
 
 - of `make([]T, n)`, and of `make([]T, n, c)` past its length, which a re-slice shows;
 - of an array of a type parameter, `var a [2]T`, `[2]T{}` or `new([2]T)`, and of a slice of those, `make([][2]T, n)`;
@@ -2254,7 +2254,8 @@ code, an element that nothing assigned:
 
 whether it is read by index, through its address (`&xs[1]`) or by a range. So is the zero value of
 a generic struct that holds both its type parameter and an array field of its own. A slice or an array whose elements
-are all assigned before they are read is right. `ArrayTypeArgZeroRefusals` pins the two element forms: each element of
+are all assigned before they are read is right, and so is every one of these element forms in any other generic
+function, which the length reaches. `ArrayTypeArgZeroRefusals` pins two of them in methods: each element of
 `make([]T, n)` and of `[2]T` has length 0 there, where Go's has 2.
 
 A `[0]E` type argument panics too, where Go's zero value (an empty array) would be right. It cannot be told from
