@@ -170,9 +170,8 @@ internal static void lengths() {
         return 5;
     }
     var evalᴛ1 = len(s);
-    var evalᴛ2 = evalᴛ1 - 2;
-    var evalᴛ3 = grow();
-    show("len-2", s.slice(evalᴛ2, evalᴛ3));
+    var evalᴛ2 = grow();
+    show("len-2", s.slice(evalᴛ1 - 2, evalᴛ2));
 
     var l = newLexer();
     var lʗ1 = l;
@@ -180,10 +179,9 @@ internal static void lengths() {
         lʗ1.text = lʗ1.text[..6];
         return 5;
     }
-    var evalᴛ4 = len(l.text);
-    var evalᴛ5 = evalᴛ4 - 5;
-    var evalᴛ6 = cut();
-    show("len of a field", l.text.slice(evalᴛ5, evalᴛ6));
+    var evalᴛ3 = len(l.text);
+    var evalᴛ4 = cut();
+    show("len of a field", l.text.slice(evalᴛ3 - 5, evalᴛ4));
 }
 
 internal static void statements() {
@@ -278,35 +276,56 @@ internal static void nested() {
     var evalᴛ4 = l.scan();
     show("call in both bounds", l.text.slice(evalᴛ3, evalᴛ4), l.pos);
 
-    l = newLexer();
-    var evalᴛ5 = l.pos - 1;
-    var (ᴛ3, ᴛ4) = l.three();
-    var evalᴛ6 = sum(ᴛ3, ᴛ4);
-    show("spread in the high bound", l.text.slice(evalᴛ5, evalᴛ6), l.pos);
+    nint i = 1;
+    nint n = 8;
+    var s = slice<nint>([0, 1, 2, 3, 4, 5, 6, 7]);
+    [GoFunc("nested.func1")] nint f() {
+        i++;
+        n--;
+        return i + 3;
+    }
+    var evalᴛ5 = f();
+    show("low is a variable", s.slice(i, evalᴛ5));
+    (i, n) = (1, 8);
+    show("call in the low bound first", s.slice(f() - 4, i + 1));
+    (i, n) = (1, 8);
+    show("three bounds", s.slice(i + 1, f(), n - 1), cap(s.slice(i + 1, f(), n - 1)));
+    (i, n) = (1, 8);
+    var evalᴛ6 = i + 1;
+    var evalᴛ7 = f();
+    var evalᴛ8 = s.slice(evalᴛ6, evalᴛ7);
+    var evalᴛ9 = f();
+    show("argument list", i, evalᴛ8, n, s.slice(i, evalᴛ9), i);
 
     l = newLexer();
-    var evalᴛ7 = l.pos;
-    var evalᴛ8 = l.scan();
-    show("a slice of a slice", l.data.slice(evalᴛ7, evalᴛ8 + 3).slice(l.pos - 3, l.scan() - 2), l.pos);
+    var evalᴛ10 = l.pos - 1;
+    var (ᴛ3, ᴛ4) = l.three();
+    var evalᴛ11 = sum(ᴛ3, ᴛ4);
+    show("spread in the high bound", l.text.slice(evalᴛ10, evalᴛ11), l.pos);
+
+    l = newLexer();
+    var evalᴛ12 = l.pos;
+    var evalᴛ13 = l.scan();
+    show("a slice of a slice", l.data.slice(evalᴛ12, evalᴛ13 + 3).slice(l.pos - 3, l.scan() - 2), l.pos);
 
     l = newLexer();
     show("both sides", l.pos > 0 && l.text.slice(l.pos - 1, l.scan()) == "abc", l.pos);
 
     l = newLexer();
-    for (nint n = 0; n < 2 && l.text.slice(l.pos - 1, l.scan()) != "cde"; n++) {
-        show("loop", n, l.pos);
+    for (nint nΔ1 = 0; nΔ1 < 2 && l.text.slice(l.pos - 1, l.scan()) != "cde"; nΔ1++) {
+        show("loop", nΔ1, l.pos);
     }
 
     l = newLexer();
-    func([GoFunc("nested.func1")] () => { GoFrame ᒐ = default; try {
-        var evalᴛ9 = Ꮡl.ValueSlot.pos - 1;
-        var evalᴛ10 = Ꮡl.ValueSlot.scan();
-        defer(ᴛ1 => show("deferred", ᴛ1), Ꮡl.ValueSlot.text.slice(evalᴛ9, evalᴛ10), ref ᒐ);
+    func([GoFunc("nested.func2")] () => { GoFrame ᒐ = default; try {
+        var evalᴛ14 = Ꮡl.ValueSlot.pos - 1;
+        var evalᴛ15 = Ꮡl.ValueSlot.scan();
+        defer(ᴛ1 => show("deferred", ᴛ1), Ꮡl.ValueSlot.text.slice(evalᴛ14, evalᴛ15), ref ᒐ);
         Ꮡl.ValueSlot.pos = 0;
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 
     var from = (uint8)1;
-    show("type parameter", cutAt("abcdefgh", ref from, [GoFunc("nested.func2")] () => {
+    show("type parameter", cutAt("abcdefgh", ref from, [GoFunc("nested.func3")] () => {
         from += 3;
         return 5;
     }));
@@ -314,18 +333,18 @@ internal static void nested() {
     var ch = new channel<nint>(1);
     ch.ᐸꟷ(4);
     l = newLexer();
-    var evalᴛ11 = l.pos;
-    var evalᴛ12 = ᐸꟷ(ch);
-    show("receive", l.text.slice(evalᴛ11, evalᴛ12));
+    var evalᴛ16 = l.pos;
+    var evalᴛ17 = ᐸꟷ(ch);
+    show("receive", l.text.slice(evalᴛ16, evalᴛ17));
 
     var words = new map<@string, @string>{};
     l = newLexer();
-    var evalᴛ13 = l.pos - 1;
-    var evalᴛ14 = l.scan();
-    var evalᴛ15 = l.text.slice(evalᴛ13, evalᴛ14);
-    var evalᴛ16 = l.pos - 1;
-    var evalᴛ17 = l.scan();
-    words[evalᴛ15] = l.text.slice(evalᴛ16, evalᴛ17);
+    var evalᴛ18 = l.pos - 1;
+    var evalᴛ19 = l.scan();
+    var evalᴛ20 = l.text.slice(evalᴛ18, evalᴛ19);
+    var evalᴛ21 = l.pos - 1;
+    var evalᴛ22 = l.scan();
+    words[evalᴛ20] = l.text.slice(evalᴛ21, evalᴛ22);
     show("map key and value", words);
     show("package variable", packageText, shared.pos);
 }

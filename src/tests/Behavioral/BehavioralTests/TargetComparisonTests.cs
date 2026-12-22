@@ -2803,6 +2803,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckOperandOrderCompositeLit() => CheckTarget("OperandOrderCompositeLit");
 
     [TestMethod]
+    public void CheckOperandOrderCopies() => CheckTarget("OperandOrderCopies");
+
+    [TestMethod]
     public void CheckOperandOrderEarly() => CheckTarget("OperandOrderEarly");
 
     [TestMethod]

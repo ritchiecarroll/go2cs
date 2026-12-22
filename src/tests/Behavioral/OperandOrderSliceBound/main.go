@@ -186,6 +186,17 @@ func nested() {
 	l.pos = 3
 	show("call in both bounds", l.text[l.pos-l.back():l.scan()], l.pos)
 
+	i, n := 1, 8
+	s := []int{0, 1, 2, 3, 4, 5, 6, 7}
+	f := func() int { i++; n--; return i + 3 }
+	show("low is a variable", s[i:f()])
+	i, n = 1, 8
+	show("call in the low bound first", s[f()-4:i+1])
+	i, n = 1, 8
+	show("three bounds", s[i+1:f():n-1], cap(s[i+1:f():n-1]))
+	i, n = 1, 8
+	show("argument list", i, s[i+1:f()], n, s[i:f()], i)
+
 	l = newLexer()
 	show("spread in the high bound", l.text[l.pos-1:sum(l.three())], l.pos)
 

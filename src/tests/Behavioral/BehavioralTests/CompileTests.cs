@@ -2800,6 +2800,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckOperandOrderCompositeLit() => CheckTarget("OperandOrderCompositeLit");
 
     [TestMethod]
+    public void CheckOperandOrderCopies() => CheckTarget("OperandOrderCopies");
+
+    [TestMethod]
     public void CheckOperandOrderEarly() => CheckTarget("OperandOrderEarly");
 
     [TestMethod]

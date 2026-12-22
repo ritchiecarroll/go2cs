@@ -1492,6 +1492,7 @@
     <Project Path="tests/Behavioral/OperandOrderBinary/OperandOrderBinary.csproj" />
     <Project Path="tests/Behavioral/OperandOrderCallArgs/OperandOrderCallArgs.csproj" />
     <Project Path="tests/Behavioral/OperandOrderCompositeLit/OperandOrderCompositeLit.csproj" />
+    <Project Path="tests/Behavioral/OperandOrderCopies/OperandOrderCopies.csproj" />
     <Project Path="tests/Behavioral/OperandOrderEarly/OperandOrderEarly.csproj" />
     <Project Path="tests/Behavioral/OperandOrderIf/OperandOrderIf.csproj" />
     <Project Path="tests/Behavioral/OperandOrderInPlace/OperandOrderInPlace.csproj" />

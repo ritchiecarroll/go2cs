@@ -825,6 +825,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 		}
 
 		v.operandOrderAssigns = true
+		v.operandOrderTargets = v.operandStoreTargets(lhsExprs)
 		endOperandOrder := v.beginOperandOrder(stores, assignStmt.Tok != token.ASSIGN && assignStmt.Tok != token.DEFINE, rhsExprs...)
 		v.operandOrderAssigns = false
 		defer endOperandOrder()
