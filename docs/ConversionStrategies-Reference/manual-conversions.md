@@ -2597,15 +2597,16 @@ declines the pair (a directional and a bidirectional channel do not share an und
 the narrowing is claimed ahead of it in `convCallExpr`. An untyped `nil` is not a channel and keeps
 the directional nil factory. Guarded by `ChanDirectionLiveConversion`.
 
-The narrowing has three more IMPLICIT positions with no statement of their own: a composite
+The narrowing has four more IMPLICIT positions with no statement of their own: a composite
 literal's slot (a struct field, keyed or positional, and a map, slice or array key or element of a
-directional channel type) and the operand of a send on a channel whose element type is directional.
+directional channel type, an inner literal under a pointer element included), the operand of a send
+on a channel whose element type is directional, and a variadic argument after the first, `append`'s too.
 `h{R: ch}` emits `new h(R: ch.AsRecvOnly())`, `[]chan<- int{ch}` emits `[ch.AsSendOnly()]`, and
 `cc <- ch` emits `cc.ᐸꟷ(ch.AsRecvOnly())`. Composite literals render through several paths, so the
 slots are recorded once per file (`markChanDirNarrowSlots`) and `convExpr` re-stamps whichever path
 renders the value. Guarded by `ChanDirectionLiterals`.
 
-A value of a DEFINED channel type (`type C chan int`) narrows the same way at every one of these positions, but it is
+A value of a DEFINED channel type (`type C chan int`, or the already directional `type RC <-chan int`) narrows the same way at every one of these positions, but it is
 a go2cs-gen wrapper with no cargo of its own, so it is first cast to its underlying channel:
 `((channel<nint>)(dc)).AsRecvOnly()`. And the zero value of an address-taken directional local is the directional
 nil, `heap(/*<-*/channel<nint>.RecvOnly, out var Ꮡc)`, as the unboxed local's is, so a reflect `Set` of a value of
