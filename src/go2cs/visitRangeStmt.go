@@ -954,19 +954,28 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 
 		arrayType, isArrayPointee := rangeType.Underlying().(*types.Array)
 
+		unevaluatedLength, isUnevaluated := int64(0), false
+
+		if !rangedThroughPointer && rangeStmt.Value == nil {
+			unevaluatedLength, isUnevaluated = v.unevaluatedArrayLength(rangeStmt.X)
+		}
+
 		switch {
+		case isUnevaluated:
+			// `for i := range h.a` through a pointer that may be nil: Go does not evaluate h.a (arrayLengthFold.go).
+			v.writeOutput("foreach (%s%s in range(%s%s))", decl, iterExpr, v.goTextComment(rangeStmt.X), csNintLiteral(unevaluatedLength))
 		case isArrayPointee && rangedThroughPointer && derefdValue:
-			v.writeOutput("foreach (%s%s in range(%d))", decl, iterExpr, arrayType.Len())
+			v.writeOutput("foreach (%s%s in range(%s%d))", decl, iterExpr, v.goTextComment(rangeStmt.X), arrayType.Len())
 		case isArrayPointee && v.isInlineArrayExpr(rangeStmt.X) && !v.exprHasCallOrReceive(rangeStmt.X):
 			// An inline array (a go.arrays member, inlineArrayEmission.go) ranges its constant length: golib's len
 			// cannot see the family, and Go does not evaluate this operand.
-			v.writeOutput("foreach (%s%s in range(%d))", decl, iterExpr, arrayType.Len())
+			v.writeOutput("foreach (%s%s in range(%s%d))", decl, iterExpr, v.goTextComment(rangeStmt.X), arrayType.Len())
 		case isArrayPointee && !rangedThroughPointer && v.arrayPointerConversionIsUnevaluated(rangeStmt.X):
 			// `for i := range *(*A)(p)`: the type's length, and no memory (arrayPointerElementDoor.go).
-			v.writeOutput("foreach (%s%s in range(%d))", decl, iterExpr, arrayType.Len())
+			v.writeOutput("foreach (%s%s in range(%s%d))", decl, iterExpr, v.goTextComment(rangeStmt.X), arrayType.Len())
 		case isArrayPointee && !rangedThroughPointer && v.nativeFieldArrayViewDerefIsUnevaluated(rangeStmt.X):
 			// `for i := range *p`, p a field view: the same (nativeFieldArrayView.go).
-			v.writeOutput("foreach (%s%s in range(%d))", decl, iterExpr, arrayType.Len())
+			v.writeOutput("foreach (%s%s in range(%s%d))", decl, iterExpr, v.goTextComment(rangeStmt.X), arrayType.Len())
 		case isArrayPointee && rangedThroughPointer && ptrDeref != "":
 			v.writeOutput("foreach (%s%s in range(%s, %d))", decl, iterExpr, rangeExpr, arrayType.Len())
 		default:

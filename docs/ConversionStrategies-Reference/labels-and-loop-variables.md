@@ -638,7 +638,7 @@ at landing: 570 behavioral packages, and exactly one non-`int` range operand in 
 is re-measured by a guard. -->
 
 ## An index-only range over a slice or array reads no element
-<!-- src/go2cs/visitRangeStmt.go:901 `} else if (isSlice || isArray) && valExpr == "_" {` and :973
+<!-- src/go2cs/visitRangeStmt.go:901 `} else if (isSlice || isArray) && valExpr == "_" {` and :982
 `foreach (%s%s in range(%s(%s)))` (the length call spelled by `v.golibCall("len")`); src/core/golib/builtin.cs:2312 `public static nint len<T>(in slice<T> slice)`,
 :2322 `public static nint len<T>(in sslice<T> slice)`, :2272 `public static nint len<T>(in array<T> array)`. -->
 Go's index-only range (`for i := range s`, `for i, _ := range s`, or `for range s`) reads the length once and
@@ -685,10 +685,10 @@ evaluated once, as Go evaluates a range operand that holds a call.
 A pointer parameter is already the dereferenced array, either its ref-lowered form or its `DerefOrNull` entry alias.
 A pointer receiver is the value it addresses (`this ref T b`). Either would range a `ref`, which is null for a nil
 pointer and faults where Go ranges `N` times. Neither needs evaluating, because with at most one iteration variable and
-a constant length Go does not evaluate the range operand at all. So each ranges the count itself, `range(N)`, a
+a constant length Go does not evaluate the range operand at all. So each ranges the count itself, `range(/* p */ N)`, a
 pointer to a named array type included; the box overload, which cannot bind a `ref` (CS0411), is never asked to.
-<!-- src/go2cs/visitRangeStmt.go:958-959 `case isArrayPointee && rangedThroughPointer && derefdValue:` then
-`foreach (%s%s in range(%d))`, and :971 `foreach (%s%s in range(%s, %d))` for the box form; Go spec, For statements
+<!-- src/go2cs/visitRangeStmt.go:967-968 `case isArrayPointee && rangedThroughPointer && derefdValue:` then
+`foreach (%s%s in range(%s%d))`, and :980 `foreach (%s%s in range(%s, %d))` for the box form; Go spec, For statements
 with range clause: "if at most one iteration variable is present and len(x) is constant, the range expression is
 not evaluated". Ruled 2026-10-25 (COORD, H's diagnosis of C2's H12 finding): before it a nil pointer parameter or
 receiver faulted at `range(p)`; runtime's pageBits.setAll and image/jpeg's differ are the corpus sites. src/core/golib/RangePairs.cs:87
@@ -705,8 +705,8 @@ ranges a nil `*[3]int` and a nil `*grid` and prints Go's counts, and whose `fill
 `PointerArrayRange`, which ranges a nil lowered parameter, a nil aliased one and a nil receiver.
 <!-- src/go2cs/rangeIndexOnly_test.go:220 `func TestIndexOnlyRangeEmitsTheIndexEnumerator(t *testing.T) {`;
 :259 `expect("overArray", "foreach (var i in range(len(a)))", "foreach (var i in range(p, 3))")`;
-:261 `expect("overNilPointer", "foreach (var i in range(nilp, 4))")`; :267 `expect("overPointerParam", "foreach (var i in range(2))")`;
-:269 `expect("setAll", "foreach (var i in range(4))")`;
+:261 `expect("overNilPointer", "foreach (var i in range(nilp, 4))")`; :267 `expect("overPointerParam", "foreach (var i in range(/* p */ 2))")`;
+:269 `expect("setAll", "foreach (var i in range(/* b */ 4))")`;
 :281 `expect("overString", "foreach (var (i, _) in str)")`; :282 `expect("overMap", "foreach (var (k, _) in m)")`.
 src/go2cs/collectionExpressionTargets_test.go:220 `func TestAnIndexOnlyRangeInAMethodOfATypeWithALenMethodReadsTheBuiltinBare(t *testing.T) {`.
 src/go2cs/rangeNilPointerArray_test.go `func TestRangeOverPointerArrayValueIsCountRange(t *testing.T) {`.
