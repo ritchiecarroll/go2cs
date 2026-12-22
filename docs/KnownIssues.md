@@ -428,11 +428,20 @@ field is a place in the struct, so that a first field equals its struct, and the
 pointer moved the other way, from `&t.n` down into `t.arr`, and one moved from field to field in a struct that holds an array,
 a string, a slice, a map or a pointer. The pointer itself works as in Go: it is compared, moved on and moved back in.
 
+The commonest case is a matrix walked flat. For `var m [3][4]int`, `*(*int)(unsafe.Add(unsafe.Pointer(&m[0][0]), i*8))` is
+refused from `i` 4 on, since each row is an array with storage of its own.
+
+**One case stays silent.** A struct found by rounding down from a byte of its own array field: for
+`type Hdr struct { tag byte; pad [3]byte; n int32 }`, `h := (*Hdr)(unsafe.Pointer(uintptr(unsafe.Pointer(&hd.pad[2])) &^ 3))`
+is `hd` in Go. Here the address is the start of `pad`'s own storage, so `h.tag` reads `pad[0]`, and `h == hd` is false. A
+later field, `h.n`, panics. go2cs cannot tell this from a struct read over the first bytes of a buffer, which is right.
+
 **Cause.** go2cs keeps every array in storage of its own, also one inside a struct, so the field beside it is not beside it in
 memory. .NET may also lay out a struct that holds references in another order.
 
 **Workaround.** Start from the struct: `(*int)(unsafe.Add(unsafe.Pointer(t), unsafe.Offsetof(t.n)))` works as in Go. In a
-struct of numbers alone, pointers move from field to field as in Go.
+struct of numbers alone, pointers move from field to field as in Go. Walk a matrix row by row, from `&m[i][0]`, or declare it as
+one array, `[3 * 4]int`. Keep the pointer to the struct rather than finding it from a field.
 <!-- 2026-12-22, claude/g-outside-its-array (the account-A reviewer's find at the close of claude/g-rounded-pointer, COORD's
      ruling: by name, and never the memory). Before, the read answered whatever lay there and the write damaged another object,
      in silence; GO2CS2009 warned at the conversion. golib NativeExtent; GolibTests OutsideItsArrayTests. Measured with a
