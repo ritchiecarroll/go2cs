@@ -175,14 +175,14 @@ internal static void holderArm() {
     arm("holder write", [GoFunc("holderArm.func2")] () => {
         ref var h = ref heap<holder>(new holder(Ꮡn), out var Ꮡh);
         var q = Ꮡh.Reinterpret<holder, ж<nint>>();
-        q.ValueSlot = Ꮡm;
+        global::go.golib.HeaderStore.StoreSlot(q, Ꮡm);
         return fmt.Sprint(h.p.Value);
     });
     arm("nested holder", [GoFunc("holderArm.func3")] () => {
         ref var hh = ref heap<holder2>(new holder2(new holder(Ꮡn)), out var Ꮡhh);
         var q = Ꮡhh.Reinterpret<holder2, ж<nint>>();
         nint r = (q.ValueSlot).Value;
-        q.ValueSlot = Ꮡm;
+        global::go.golib.HeaderStore.StoreSlot(q, Ꮡm);
         return fmt.Sprint(r, hh.h.p.Value);
     });
     arm("word view", [GoFunc("holderArm.func4")] () => {
@@ -190,7 +190,7 @@ internal static void holderArm() {
         var w = Ꮡpt.Reinterpret<PT, uintptr>();
         var q = w.Reinterpret<uintptr, ж<nint>>();
         nint r = (q.ValueSlot).Value;
-        q.ValueSlot = Ꮡm;
+        global::go.golib.HeaderStore.StoreSlot(q, Ꮡm);
         return fmt.Sprint(r, pt.Value);
     });
     arm("word view *int", [GoFunc("holderArm.func5")] () => {
@@ -198,7 +198,7 @@ internal static void holderArm() {
         var w = Ꮡip.Reinterpret<ж<nint>, uintptr>();
         var q = w.Reinterpret<uintptr, ж<nint>>();
         nint r = (q.ValueSlot).Value;
-        q.ValueSlot = Ꮡm;
+        global::go.golib.HeaderStore.StoreSlot(q, Ꮡm);
         return fmt.Sprint(r, ip.Value);
     });
     arm("word view holder", [GoFunc("holderArm.func6")] () => {
@@ -206,7 +206,7 @@ internal static void holderArm() {
         var w = Ꮡh.Reinterpret<holder, uintptr>();
         var q = w.Reinterpret<uintptr, ж<nint>>();
         nint r = (q.ValueSlot).Value;
-        q.ValueSlot = Ꮡm;
+        global::go.golib.HeaderStore.StoreSlot(q, Ꮡm);
         return fmt.Sprint(r, h.p.Value);
     });
     arm("reflect NewAt", [GoFunc("holderArm.func7")] () => {
