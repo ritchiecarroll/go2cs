@@ -1517,6 +1517,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGoroutineWaitState() => CheckTarget("GoroutineWaitState");
 
     [TestMethod]
+    public void CheckGotoLoopVariables() => CheckTarget("GotoLoopVariables");
+
+    [TestMethod]
     public void CheckGuardedNilPointerParamDeref() => CheckTarget("GuardedNilPointerParamDeref");
 
     [TestMethod]
