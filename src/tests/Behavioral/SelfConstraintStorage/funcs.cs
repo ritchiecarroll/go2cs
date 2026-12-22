@@ -93,7 +93,7 @@ internal static void funcs() {
     ref var b = ref heap<ж<node>>(out var Ꮡb);
     b = numbered(5);
     fmt.Println(pick<ж<node>, nodeжLesserΔshape>([GoFunc("funcs.func5")] (ж<node> x, ж<node> y) => x.n > y.n, a, b) == a, pick<ж<node>, nodeжLesserΔshape>(new byKey<ж<node>>(((Func<ж<node>, ж<node>, bool>)(main_package.Less))), a, b) == b);
-    fmt.Println(always(a)() == a, always<ж<node>>(b)() == b, lowest<ж<node>, nodeжLesserΔshape>(seventh, [GoFunc("funcs.func6")] () => Ꮡb.ValueSlot, always(a)) == a);
+    fmt.Println(always(a)() == a, always<ж<node>>(b)() == b, lowest<ж<node>, nodeжLesserΔshape>(seventh, [GoFunc("funcs.func6")] ж<node> () => Ꮡb.ValueSlot, always(a)) == a);
 
     lower<ж<node>, nodeжLesserΔshape>(Ꮡb, a);
     var set = lower<ж<node>, nodeжLesserΔshape>;

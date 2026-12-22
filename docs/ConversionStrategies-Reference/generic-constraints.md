@@ -1031,6 +1031,27 @@ The dynamic witness binds each method on first call, from the generated method s
 panics as a Go runtime error. It is declared beside the interface's other witnesses only where an exported carrier of
 a package other than `main` takes that interface, since only another package can need it.
 
+A generated method set holds exported methods only. Where the constraint has an unexported method, a call of another
+package's generic function therefore declares the pair in the calling package, and the pair reaches that method through the
+type's conversion to the constraint:
+
+<!-- source: src/tests/Behavioral/GenericConstraintProxy/closed.go:54 -->
+```go
+	fmt.Println(lib.Zeroed(o))
+```
+
+<!-- source: src/tests/Behavioral/GenericConstraintProxy/closed.cs:86-87 -->
+```csharp
+    var (ᴛ3, ᴛ4) = lib.Zeroed<ж<own>, ownжlibꓸMarkedΔshape>(o);
+    fmt.Println(ᴛ3, ᴛ4);
+```
+
+A value type of the calling package takes the declaring package's generic witness there (`lib.MarkedΔshapeOf<held>`), over
+the record of that same conversion. A generic TYPE keeps the dynamic witness, since its witness argument is part of the
+type and every package has to name the same one: calling such a method there is a
+[known issue](../KnownIssues.md#an-unexported-method-called-through-another-packages-generic-type-panics).
+Guarded by: `GenericConstraintProxy` (`closed.go`), compared with Go, and the converter's `TestForeignPromotionRecords`.
+
 An exported generic of a package other than `main` is witnessed from its declaration alone, whether or not its own
 package instantiates it, when a selected type parameter is not the inline-spelled pointer-method idiom's: its
 importers instantiate it, and its C# arity must not depend on which of them are converted. Such a generic may also
@@ -1696,6 +1717,18 @@ An array reached through a pointer (`p[i]`, where `p` is a `*[5]int`) takes the 
 
 Guarded by: `ArrayPointerInt64Index` (output compared with Go).
 
+A type parameter takes the same bridge wherever Go converts an integer to a size or an index: the length, capacity or
+size hint of `make` (a type parameter has no conversion to `nint`, so the call bound `slice<T>(T[])` and failed, CS1503),
+a string's index, and the element address `&a[i]`:
+
+<!-- source: src/tests/Behavioral/IntegerTypeParamSizes/main.cs.target:18 -->
+```csharp
+    var s = new slice<T>((nint)(builtin.ConvertToUInt64<T>(n)));
+```
+
+Guarded by: `IntegerTypeParamSizes` (sizes and indices of signed, unsigned and defined types, and the panic of each one
+out of range).
+
 The companion **shift-*count*** case —
 `1 << (id % 8)` where the count is a numeric type parameter, coerced to `int` by `intCastOperand`
 (the same coercion the shift-width machinery uses) — routes through the same bridge, with the constant
@@ -2230,7 +2263,7 @@ internal static nint open<T>(T v) {
 The record names the element's definition. A constraint that is generic as well needs its arguments over the element's
 parameters, which a `typeof` cannot name, so golib's placeholder types stand for them by position:
 
-<!-- source: src/tests/Behavioral/GenericConstraintProxy/package_info.cs:45-47 -->
+<!-- source: src/tests/Behavioral/GenericConstraintProxy/package_info.cs:53-55 -->
 ```csharp
 [assembly: GoImplement(typeof(box<>), typeof(aller<slice<go.golib.GoTypeParameter0>>), Closed = true, ConstraintProxy = true)]
 [assembly: GoImplement(typeof(box<>), typeof(lener), ConstraintProxy = true)]
@@ -2565,13 +2598,13 @@ internal static namer send<T, TΔnamer>(slice<T> xs)
 }
 ```
 
-A zero `T` comes from a `var`, a named result, `new(T)`, a `make` whose length is not the constant 0, an array, a map, a
-channel, a struct field or an assertion to `T`. The converter does not trace which value reaches the use. A function
+A zero `T` comes from a `var`, a named result, `new(T)`, a `make` whose length is not the constant 0, a slice's capacity
+past its length that a reslice shows (`s = s[:1]`), an array, a map, a channel, a struct field or an assertion to `T`. The converter does not trace which value reaches the use. A function
 that only makes the zero value (`func pick[T namer](_ T) T { var z T; return z }`) keeps its route, since the null
 reference converts back to a nil pointer.
 
 Guarded by: `ExplicitConstraintInstantiation` (`zero.go`: a `var`, a named result, `new`, `make`, a map miss and a send,
-under named, in-place, generic and `comparable` constraints, over a pointer and a value, here and in another package),
+under named, in-place, generic, self-referential and `comparable` constraints, over a pointer and a value, here and in another package),
 output-compared vs Go.
 <!-- 2026-12-22 (COORD 20261222T085216Z, from the account A reviewer's audit): the []T widening bound T to the interface,
      and `zeroSlice(ps) == nil` was true. The proxy route refused the same body by name (GO2CS2005, ruling 2 of
@@ -2686,7 +2719,7 @@ forwarder throw the same refusal. The interface's own package still compiles: wi
 default the refusal is fatal to the conversion; `-warn GO2CS2002` downgrades it to a warning, and each refused site
 then panics with the refusal text when it is reached. The converted standard library reaches no refused shape.
 <!-- census of 2026-10-19 (Go 1.24 corpus): 6 self-referential interfaces in std, 12 in the behavioral tree, 0 sharing
-shapes. src/go2cs/conversionDriver.go:419 `return refusePackage(options, diagnosticProxyRefused, refusal)`, fatal outside -recurse: src/go2cs/recurseRefusal.go:44 `log.Fatalf("Refusing to convert: %s\n", err)`. -->
+shapes. src/go2cs/conversionDriver.go:420 `return refusePackage(options, diagnosticProxyRefused, refusal)`, fatal outside -recurse: src/go2cs/recurseRefusal.go:44 `log.Fatalf("Refusing to convert: %s\n", err)`. -->
 
 (Guarded by the converter's `constraintProxyForwarding_test.go`,
 GenTests `ProxyContainerForwardingTests`, which executes both proxy kinds, and behavioral
@@ -2711,11 +2744,11 @@ The remedy is the same principle: **move the conversion to a position C# perform
 is declared at the proxy under a synthesized name and the body opens with the natural-typed alias, through the proxy's
 own implicit operator:
 
-<!-- source: src/tests/Behavioral/NonSelfConstraintSliceArg/main.go:81 -->
+<!-- source: src/tests/Behavioral/NonSelfConstraintSliceArg/main.go:103 -->
 ```go
 fmt.Println("literal:", join(items, func(a, b *item) int { return strings.Compare(b.n, a.n) }))
 ```
-<!-- source: src/tests/Behavioral/NonSelfConstraintSliceArg/main.cs.target:98-102 -->
+<!-- source: src/tests/Behavioral/NonSelfConstraintSliceArg/main.cs.target:140-144 -->
 ```csharp
 fmt.Println("literal:", join<itemжNamedᴾ>(builtin.widen<ж<item>, itemжNamedᴾ>(items, elemᴛ0 => new itemжNamedᴾ(elemᴛ0)), [GoFunc("main.func1")] (itemжNamedᴾ aΔp, itemжNamedᴾ bΔp) => {
     var a = (ж<item>)aΔp;
@@ -3614,7 +3647,7 @@ The same conversion covers Go's `T(s)` and `var s T = "a"`, which declares `T` r
 
 `StringToType<T>` throws `NotSupportedException` only for a type argument that lacks the `IGoStringWrapper<T>` member, and go2cs-gen gives that member to every defined string type, hand-owned files included; the one type that could lack it is a hand-written struct that does not pass through go2cs-gen, and no string-only constraint in std is instantiated with one.
 <!-- the throw: src/core/golib/builtin.TypeParamConversions.cs:469 `StringWrapperOf<T>.Instance ?? throw new NotSupportedException`; the member:
-     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:749 `.FromString(@string value) => new`.
+     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:764 `.FromString(@string value) => new`.
      Census of string-only constraints in std instantiated with a hand-written struct: 0 (C1, the CS0315 ~string seat). -->
 
 The conversion is a separate method rather than a `ConvertToType<T>(@string)` overload: `@string` converts implicitly from a rune, so an `@string` overload would make the numeric `ConvertToType<T>(int literal)` calls ambiguous.
@@ -3624,6 +3657,31 @@ A constraint with METHODS beside its `~string` term (`interface{ ~string; String
      instantiation failed CS0315, the built-in string included (BOARD 2026-11-28 P2 row, COORD ruling 2026-11-30 20:32Z). -->
 
 Guarded by `ApproxStringDefinedType` (every shape above plus `len`, indexing, sub-slicing, concatenation, rune ranging over non-ASCII text, `cmp.Ordered` and a named `Str` constraint, tagged and tagless switches over a string and a numeric type parameter, `T` as a map key, a typed constant, the conversions out of `T`, three-argument `min` and `max`, and the two indirect constraints, instantiated at `Mode` and at `string`, output-compared against `go run`), by GenTests `StringWrapperConversionTests` for the generated member, and by `typeParamUntypedConst_test.go` in the converter.
+
+## A conversion to or from a slice type parameter goes through its core slice
+`string(x)`, `T(s)` and `[]E(x)` with `T ~[]byte` or `S ~[]E` have no C# cast (CS0030), and golib's `@string` constructor takes no `ISlice<byte>` (CS1503). The constraint carries both directions. From the parameter, golib's sharing constructor reads the value as its core slice, `new slice<byte>(x)`. To the parameter, the static `Wrap` its constraint names (`ISliceWrap<T, E>`) gives a slice the type `T`. Both keep the backing array and nil, as Go does. A string end copies, as Go's does:
+
+```go
+func toS[T Bytes](x T) string    { return string(x) }
+func from[T ~[]byte](s string) T { return T(s) }
+func toCore[T ~[]byte](x T) []byte { return []byte(x) }
+```
+<!-- source: src/tests/Behavioral/SliceTypeParamConversion/main.cs:17-19, 26-28, 48-50 -->
+```csharp
+internal static @string toS<T>(T x)
+    where T : /* Bytes */ ISlice<byte>, ISupportMake<T>, ISliceWrap<T, byte>, new()
+{ return (@string)new slice<byte>(x); }
+…
+internal static T from<T>(@string s)
+    where T : /* ~[]byte */ ISlice<byte>, ISupportMake<T>, ISliceWrap<T, byte>, new()
+{ return T.Wrap(slice<byte>(s)); }
+…
+internal static slice<byte> toCore<T>(T x)
+    where T : /* ~[]byte */ ISlice<byte>, ISupportMake<T>, ISliceWrap<T, byte>, new()
+{ return new slice<byte>(x); }
+```
+
+A constraint whose terms have different underlying slices, `~[]byte | ~[]rune`, has no core slice, and a conversion of it does not build. (`sliceTypeParamConversion.go`; behavioral test `SliceTypeParamConversion`.)
 
 ## A constraint with a type term and methods takes its implementer as a type argument
 
@@ -4252,7 +4310,8 @@ a pointer or slice type argument, nor a struct that holds the parameter only thr
 **Limits.** A zero that Go builds and never shows refuses too: a `var zero T` returned only on one branch (a stack's
 `Pop`, whose other branch returns an element) refuses on every call, and named results that a map hit overwrites
 refuse on the hit. Refusing where the zero is read instead was measured and declined: it puts a test on every length
-read of every array. Not covered: a receive from a closed channel made there (`make(chan T)`), a failed type assertion, a composite literal
+read of every array. Not covered: a receive from a closed channel made there (`make(chan T)`), a failed type
+assertion to the type parameter in a method or an exported function, a composite literal
 that leaves a type-parameter field out, and the elements of `make([]T, n)` and of an array of `T` (`var a [2]T`), in
 generic code (a slice or array whose elements are all assigned before they are read is right); and a generic struct holding both its type
 parameter and an array field of its own (it is built through its constructor before the zero check is

@@ -11,6 +11,7 @@ package main
 import (
 	"encoding/hex"
 	"fmt"
+	"go/types"
 	"os"
 	"strings"
 )
@@ -362,6 +363,27 @@ func adapterNameMarker(structBase string, interfaceTypeName string, identity ...
 
 	payload := hex.EncodeToString([]byte(text))
 	return adapterNameMarkerPrefix + payload + adapterNameMarkerSuffix
+}
+
+// rootAdapterMarkers names the adapters text calls through declaring's package class instead of a converted file's import
+// alias (`lib.BaseжNode`), which a package info file does not have.
+func rootAdapterMarkers(text string, declaring *types.Package) string {
+	before, rest, found := strings.Cut(text, adapterNameMarkerPrefix)
+
+	if !found {
+		return text
+	}
+
+	payload, after, _ := strings.Cut(rest, adapterNameMarkerSuffix)
+
+	if structBase, interfaceTypeName, ok := adapterNameMarkerPair(payload); ok {
+		if i := strings.LastIndex(structBase, "."); i >= 0 && declaring != nil {
+			class := globalQualifyForcingTarget(convertImportPathToNamespace(declaring.Path(), PackageSuffix))
+			payload = strings.TrimSuffix(strings.TrimPrefix(adapterNameMarker(class+structBase[i:], interfaceTypeName, adapterNameMarkerIdentity(payload)), adapterNameMarkerPrefix), adapterNameMarkerSuffix)
+		}
+	}
+
+	return before + adapterNameMarkerPrefix + payload + adapterNameMarkerSuffix + rootAdapterMarkers(after, declaring)
 }
 
 // adapterNameMarkerPair decodes a marker payload back to its (structBase, interfaceTypeName) pair.

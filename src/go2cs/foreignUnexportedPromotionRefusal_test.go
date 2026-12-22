@@ -86,6 +86,26 @@ type Counter interface{ n() int }
 
 // F binds its type argument's m through the constraint.
 func F[X I](x X) string { return x.m() }
+
+// Put's constraint has a void method, which names its type argument.
+type Putter[E any] interface{ put(E) }
+
+func (o *Of[E]) put(e E) { o.V = e }
+
+func Put[E any, X Putter[E]](x X, e E) { x.put(e) }
+
+// PutZero reads its type parameter's zero value, so it takes a shape witness.
+func PutZero[E any, X Putter[E]](x X, e E) bool { var z X; x.put(e); return any(z) == nil }
+
+// Mark's void method names none.
+type Marker interface{ mark() }
+
+type Marks struct{ N int }
+
+func (m *Marks) mark() { m.N++ }
+
+func Marked[X Marker](x X) X { x.mark(); return x }
+func MarkedZero[X Marker](x X) bool { var z X; x.mark(); return any(z) == nil }
 `
 
 const foreignUnexportedMain = `package main
@@ -182,10 +202,15 @@ func TestForeignUnexportedPromotionSites(t *testing.T) {
 		{"unexported interface field, the foreign type itself", `func main() { var i lib.I = lib.NewWrap(); _ = i }`, 1},
 		{"type parameter in the signature", `type G struct{ lib.Of[int] }; func main() { var i lib.Valuer[int] = G{}; _ = i }`, 1},
 
+		{"void method naming a type parameter, through a proxy", `type G struct{ lib.Of[int] }; func main() { lib.Put(&G{}, 1); lib.Put(&lib.Of[int]{}, 1) }`, 2},
+		{"void method naming a type parameter, through a witness", `type G struct{ lib.Of[int] }; func main() { lib.PutZero(&G{}, 1); lib.PutZero(&lib.Of[int]{}, 1) }`, 2},
+
 		// Recorded for the adapter instead (TestForeignPromotionRecords).
 		{"reachable, with a rival", `type R struct{ lib.T }; func (R) m() string { return "main.m" }; func main() { _ = lib.CallM(R{}); _ = lib.F(R{}) }`, 0},
 		{"reachable, value result", `type R struct{ *lib.T }; func main() { _ = lib.CallM(R{}); _ = lib.CallM(&R{}) }`, 0},
 		{"void marker with a rival", `type V struct{ lib.UnimplementedSealed }; func (V) mustEmbedSealed() {}; func main() { _ = lib.Greet(V{}) }`, 0},
+		{"void method, through a proxy", `type G struct{ lib.Marks }; func main() { lib.Marked(&G{}); lib.Marked(&lib.Marks{}) }`, 0},
+		{"void method, through a witness", `type G struct{ lib.Marks }; func main() { lib.MarkedZero(&G{}); lib.MarkedZero(&lib.Marks{}) }`, 0},
 		{"generic type, no type parameter in the signature", `type G struct{ lib.Of[int] }; func main() { var i lib.Counter = &G{}; _ = i }`, 0},
 
 		// Near misses: no conversion to an interface with lib's unexported method, an interface FIELD promotion,
@@ -229,7 +254,7 @@ func TestForeignUnexportedPromotionSites(t *testing.T) {
 }
 
 // TestForeignPromotionRecords: the methods a pair is recorded with, each with the embeds that lead to it, and none for a
-// pair whose adapter is right without one.
+// pair whose adapter is right without one. A constraint proxy records a method with no result too, and its element's own.
 func TestForeignPromotionRecords(t *testing.T) {
 	const source = `package main
 
@@ -249,6 +274,8 @@ type Gen[K any] struct {
 	k K
 }
 type Counted struct{ lib.Of[int] }
+type Proxied struct{ lib.Marks }
+type Witnessed struct{ *lib.Marks }
 
 type Both interface {
 	lib.I
@@ -261,6 +288,8 @@ func main() {
 	_ = lib.Greet(Rival{})
 	_ = lib.Greet(Marker{})
 	_ = []lib.Counter{&Gen[int]{}, &Gen[string]{}, &Counted{}}
+	_, _ = lib.Marked(&Proxied{}), lib.Marked(&lib.Marks{})
+	_, _ = lib.MarkedZero(&Witnessed{}), lib.MarkedZero(Witnessed{})
 }
 `
 
@@ -308,9 +337,12 @@ func main() {
 		`[assembly: GoForeignPromotion(typeof(Gen<>), "n", "Of", PointerReceiver = true)]`,
 		`[assembly: GoForeignPromotion(typeof(Plain), "m", "T")]`,
 		`[assembly: GoForeignPromotion(typeof(Pointer), "m", "T")]`,
+		`[assembly: GoForeignPromotion(typeof(Proxied), "mark", "Marks", PointerReceiver = true)]`,
 		`[assembly: GoForeignPromotion(typeof(Rival), "mustEmbedSealed", "UnimplementedSealed")]`,
 		`[assembly: GoForeignPromotion(typeof(T), "m", "ΔT")]`,
 		`[assembly: GoForeignPromotion(typeof(Two), "m", "Plain.T")]`,
+		`[assembly: GoForeignPromotion(typeof(Witnessed), "mark", "Marks", PointerReceiver = true)]`,
+		`[assembly: GoForeignPromotion(typeof(go.example.fup.lib_package.Marks), "mark", "", PointerReceiver = true)]`,
 	}
 
 	if !slices.Equal(got, want) {

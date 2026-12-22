@@ -63,6 +63,7 @@ internal static void main() {
     elements();
     selfNaming();
     nestedArguments();
+    closed();
 }
 
 } // end main_package

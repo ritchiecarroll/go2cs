@@ -12,6 +12,7 @@ func main() {
 	between()
 	back()
 	pairs()
+	inferred()
 }
 
 func fields() {
@@ -133,3 +134,23 @@ func (i *inverse[K, V]) Lookup(v V) (K, bool) {
 }
 
 func swap[K, V comparable](p pair[K, V]) pair[V, K] { return pair[V, K]{conv: &inverse[K, V]{p}} }
+
+// The call's type argument is inferred from the method of the value it passes.
+func inferred() {
+	fmt.Println(read(&ints{21}), read(value[string]{"r"}), read(&counter[bool]{true}))
+	h := held[string]{src: value[string]{"s"}}
+	fmt.Println(read(h.src), again(h).Get(), h.read(), readHeld(held[int]{src: &ints{22}}))
+	fmt.Println(readAll([]int{3}, &ints{23}), local(), inner(24), inner("t"))
+}
+
+func (h held[T]) read() T { return read(h.src) }
+
+func readHeld[T any](h held[T]) T { return read(h.src) }
+
+func local() string {
+	type source interface{ Get() string }
+	var s source = value[string]{"u"}
+	return read(s) + read[string](s)
+}
+
+func inner[T int | string](v T) T { return read(wrap(v).src) + read(value[T]{v}) }

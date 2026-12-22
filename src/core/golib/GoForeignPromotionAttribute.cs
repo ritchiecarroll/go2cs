@@ -9,12 +9,13 @@ using System;
 namespace go;
 
 /// <summary>
-/// Records an unexported method of another package that <paramref name="type"/> has only by promotion, so go2cs-gen can
-/// implement an interface with it.
+/// Records an unexported method of another package that <paramref name="type"/> has by promotion, or as its own, so
+/// go2cs-gen can implement an interface with it.
 /// </summary>
 /// <param name="type">The type that has the method; a generic type is named by its open definition.</param>
 /// <param name="method">The method's Go name.</param>
-/// <param name="path">The embedded fields that lead from the type to the one that declares the method, joined by dots.</param>
+/// <param name="path">The embedded fields that lead from the type to the one that declares the method, joined by dots; empty for
+/// the type's own method.</param>
 /// <remarks>
 /// <para>
 /// Go qualifies an unexported name by its package, so a package outside grpc implements grpc's <c>CallOption</c>, whose

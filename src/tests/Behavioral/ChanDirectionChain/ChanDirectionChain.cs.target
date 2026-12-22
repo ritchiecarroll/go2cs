@@ -37,14 +37,14 @@ internal static partial void main() {
 
     channel/*<-*/<channel<nint>> vLeft = channel/*<-*/<channel<nint>>.SendOnly;
     channel</*<-*/channel<nint>> vRight = channel</*<-*/channel<nint>>.Nil(ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Recv }, null));
-    fmt.Println("value zero-var chan<- chan int   :", reflect.TypeOf(vLeft).String());
-    fmt.Println("value zero-var chan (<-chan int) :", reflect.TypeOf(vRight).String());
-    fmt.Println("value == constructed, left       :", AreEqual(reflect.TypeOf(vLeft), reflect.ChanOf(reflect.SendDir, both)));
-    fmt.Println("value == constructed, right      :", AreEqual(reflect.TypeOf(vRight), reflect.ChanOf(reflect.BothDir, recv)));
+    fmt.Println("value zero-var chan<- chan int   :", reflect.TypeOf(vLeft.AsSendOnly()).String());
+    fmt.Println("value zero-var chan (<-chan int) :", reflect.TypeOf(vRight.WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Recv }, null))).String());
+    fmt.Println("value == constructed, left       :", AreEqual(reflect.TypeOf(vLeft.AsSendOnly()), reflect.ChanOf(reflect.SendDir, both)));
+    fmt.Println("value == constructed, right      :", AreEqual(reflect.TypeOf(vRight.WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Recv }, null))), reflect.ChanOf(reflect.BothDir, recv)));
     var mk = new channel<channel/*<-*/<nint>>(0, ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Send }, null));
-    fmt.Println("value make chan chan<- int       :", reflect.TypeOf(mk).String());
+    fmt.Println("value make chan chan<- int       :", reflect.TypeOf(mk.WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Send }, null))).String());
     var nc = channel</*<-*/channel<nint>>.Nil(ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Recv }, null));
-    fmt.Println("value nil-conv chan (<-chan int) :", reflect.TypeOf(nc).String());
+    fmt.Println("value nil-conv chan (<-chan int) :", reflect.TypeOf(nc.WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Recv }, null))).String());
     fmt.Println("value field chan<- <-chan int    :", reflect.TypeOf(new main_i()).Field(0).Type.String());
     var p = Ꮡ(channel</*<-*/channel<nint>>.Nil(ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Recv }, null)));
     fmt.Println("value new(chan (<-chan int)).Elem:", reflect.TypeOf(p.OrTypedNil()).Elem().String());
@@ -52,7 +52,7 @@ internal static partial void main() {
     var ca = new channel<array<nint>>(0, ChanCargo.Of(null, new nint[] { 3 }));
     fmt.Println("value make chan [3]int           :", reflect.TypeOf(ca).String(), reflect.TypeOf(ca).Elem().Len());
     channel/*<-*/<array<array<byte>>> cb = channel/*<-*/<array<array<byte>>>.Nil(ChanCargo.Of(new GoChanDir[] { GoChanDir.Send }, new nint[] { 2, 4 }));
-    fmt.Println("value zero-var chan<- [2][4]byte :", reflect.TypeOf(cb).String(), reflect.TypeOf(cb).Elem().Len(), reflect.TypeOf(cb).Elem().Elem().Len());
+    fmt.Println("value zero-var chan<- [2][4]byte :", reflect.TypeOf(cb.WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Send }, new nint[] { 2, 4 }))).String(), reflect.TypeOf(cb.WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Send }, new nint[] { 2, 4 }))).Elem().Len(), reflect.TypeOf(cb.WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Send }, new nint[] { 2, 4 }))).Elem().Elem().Len());
     var na = channel<array<nint>>.Nil(ChanCargo.Of(null, new nint[] { 5 }));
     fmt.Println("value nil-conv chan [5]int       :", reflect.TypeOf(na).String(), reflect.TypeOf(na).Elem().Len());
 
@@ -61,11 +61,11 @@ internal static partial void main() {
     fmt.Println("assignable chan [3]int -> chan [3]int:", c3.AssignableTo(reflect.ChanOf(reflect.BothDir, reflect.ArrayOf(3, intT))));
     fmt.Println("convertible chan [3]int -> chan [4]int:", c3.ConvertibleTo(reflect.ChanOf(reflect.BothDir, reflect.ArrayOf(4, intT))));
 
-    fmt.Printf("zero new(cargoHolder).x          : %T\n"u8, @new<cargoHolder>().x);
-    fmt.Printf("zero generic new(T).x            : %T\n"u8, newOf<cargoHolder>().x);
-    fmt.Printf("zero generic var z T, z.x        : %T\n"u8, zeroOf<cargoHolder>().x);
-    fmt.Printf("literal cargoHolder{}.x          : %T\n"u8, new cargoHolder().x);
-    fmt.Printf("literal cargoHolder{x: nil}.x    : %T\n"u8, new cargoHolder(x: default).x);
+    fmt.Printf("zero new(cargoHolder).x          : %T\n"u8, (@new<cargoHolder>().x).WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Send, GoChanDir.Recv }, null)));
+    fmt.Printf("zero generic new(T).x            : %T\n"u8, (newOf<cargoHolder>().x).WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Send, GoChanDir.Recv }, null)));
+    fmt.Printf("zero generic var z T, z.x        : %T\n"u8, (zeroOf<cargoHolder>().x).WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Send, GoChanDir.Recv }, null)));
+    fmt.Printf("literal cargoHolder{}.x          : %T\n"u8, (new cargoHolder().x).WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Send, GoChanDir.Recv }, null)));
+    fmt.Printf("literal cargoHolder{x: nil}.x    : %T\n"u8, (new cargoHolder(x: default).x).WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Send, GoChanDir.Recv }, null)));
 }
 
 partial struct cargoHolder {

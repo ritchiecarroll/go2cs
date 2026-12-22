@@ -54,7 +54,7 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("GenericStructEquality.go", "GenericStructEquality.cs", "ABxEgrKClIKClIKUgpSClIKCgoKU")]
-[assembly: GoPositionMap("blank.go", "blank.cs", "ADx2goL2goKCgoKUgpSCgoKClIKCgpSClIKClIKClIKCgoKClKKCgoKCgoKCgpSAkoKC", "114-114:1", "", "", "", "123:47,124:9")]
+[assembly: GoPositionMap("blank.go", "blank.cs", "AEOAAYKC9oKCgoKClIKUgoKCgpSCgoKUgpSCgpSCgpSCgoKCgpSigoKCgoKCgoKWooKUgJKCgg==", "124-124:1", "", "", "", "136:47,137:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -70,6 +70,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct bits {}
     [GoValueClone("v")] internal partial struct blankBox<T> {}
     internal partial struct blankFields_anon1 {}
     internal partial struct blanks {}

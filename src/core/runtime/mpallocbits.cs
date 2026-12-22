@@ -53,7 +53,7 @@ internal static void setRange⁔(/*this*/ ref pageBits b, nuint i, nuint n) {
 
 // setAll sets all the bits of b.
 internal static void setAll⁔(/*this*/ ref pageBits b) {
-    foreach (var i in range(8)) {
+    foreach (var i in range(/* b */ 8)) {
         b.Value[i] = ~(uint64)0;
     }
 }
@@ -138,7 +138,7 @@ internal static pallocSum summarize⁔(/*this*/ ж<pallocBits> Ꮡb) {
     nuint start = default, most = default, cur = default;
     nuint notSetYet = /* ^uint(0) */ unchecked((nuint)18446744073709551615); // sentinel for start value
     start = notSetYet;
-    for (nint i = 0; i < 8; i++) {
+    for (nint i = 0; i < /* len(b) */ 8; i++) {
         var x = b.Value[i];
         if (x == 0) {
             cur += 64;
@@ -170,7 +170,7 @@ internal static pallocSum summarize⁔(/*this*/ ж<pallocBits> Ꮡb) {
     // Now look inside each uint64 for runs of zeros.
     // All uint64s must be nonzero, or we would have aborted above.
 outer:
-    for (nint i = 0; i < 8; i++) {
+    for (nint i = 0; i < /* len(b) */ 8; i++) {
         var x = b.Value[i];
 
         // Look inside this uint64. We have a pattern like
@@ -254,7 +254,7 @@ internal static nuint find1⁔(/*this*/ ж<pallocBits> Ꮡb, nuint searchIdx) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     _ = b.Value[0]; // lift nil check out of loop
-    for (nuint i = searchIdx / 64; i < (nuint)8; i++) {
+    for (nuint i = searchIdx / 64; i < (nuint)/* len(b) */ 8; i++) {
         var x = b.Value[i];
         if (~x == 0) {
             continue;
@@ -279,7 +279,7 @@ internal static (nuint, nuint) findSmallN⁔(/*this*/ ж<pallocBits> Ꮡb, uintp
 
     nuint end = (nuint)0;
     nuint newSearchIdx = ~(nuint)0;
-    for (nuint i = searchIdx / 64; i < (nuint)8; i++) {
+    for (nuint i = searchIdx / 64; i < (nuint)/* len(b) */ 8; i++) {
         var bi = b.Value[i];
         if (~bi == 0) {
             end = 0;
@@ -322,7 +322,7 @@ internal static (nuint, nuint) findLargeN⁔(/*this*/ ж<pallocBits> Ꮡb, uintp
     nuint start = ~(nuint)0;
     nuint size = (nuint)0;
     nuint newSearchIdx = ~(nuint)0;
-    for (nuint i = searchIdx / 64; i < (nuint)8; i++) {
+    for (nuint i = searchIdx / 64; i < (nuint)/* len(b) */ 8; i++) {
         var x = b.Value[i];
         if (x == ~(uint64)0) {
             size = 0;

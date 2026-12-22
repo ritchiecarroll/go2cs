@@ -2627,11 +2627,11 @@ so the converter finds the declaration by its method's position, reads the argum
 names the lift at them: `new intsжheld_src(Ꮡ(new ints(8)))` with its record `GoImplement<ints, held_src<nint>>`, and
 inside generic code the open pair, `GoImplement(typeof(counter<>), typeof(held_src<>), Pointer = true)`:
 
-<!-- source: src/tests/Behavioral/GenericInPlaceInterface/GenericInPlaceInterface.go:95 -->
+<!-- source: src/tests/Behavioral/GenericInPlaceInterface/GenericInPlaceInterface.go:96 -->
 ```go
 func (c *counter[T]) hold() held[T]  { return held[T]{src: c} }
 ```
-<!-- source: src/tests/Behavioral/GenericInPlaceInterface/GenericInPlaceInterface.cs.target:104 -->
+<!-- source: src/tests/Behavioral/GenericInPlaceInterface/GenericInPlaceInterface.cs.target:105 -->
 ```csharp
 internal static held<T> hold<T>(this ж<counter<T>> Ꮡc) { return new held<T>(src: new counterжheld_src<T>(Ꮡc)); }
 ```
@@ -2782,6 +2782,9 @@ answers it in its last tier: `GoReflect.AreIdenticalAnonymousStructs` compares t
 fields in the same order, each with the same name, type, tag and embedding, and one declaring package when a field is
 unexported), and `CopyAnonymousStruct` copies the value into the asserted struct. The answer is cached for each pair of
 types. A type declared inside a function is lifted with the same marker but is a defined type, identical only to itself.
+`builtin.AreEqual` asks the same question when two interface values hold different C# types, and then compares them field
+by field (`AnonymousStructsEqual`), so `==`, a switch case and the keys of a `map[any]V` or a `sync.Map` find the value the
+other function wrote (`AnonStructEquality`).
 
 A field that refers to another anonymous struct, such as `*struct{ Val int }`, has a C# type per function as well, so two
 field types are compared through their type arguments, and two packages' lifts of one anonymous interface by their methods.

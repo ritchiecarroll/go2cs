@@ -462,6 +462,7 @@ func (v *Visitor) recordNonSelfConstraintProxy(elemNamed *types.Named, open *typ
 
 	packageLock.Lock()
 	constraintProxies[key+elementRecord+"|"+interfaceFullName] = [3]string{elementRecord, interfaceFullName, ""}
+	v.recordProxyPromotions(elementRecord, elemNamed, open)
 	packageLock.Unlock()
 }
 

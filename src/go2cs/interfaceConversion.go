@@ -514,6 +514,30 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 		}
 	}
 
+	// An internal test's cast of a CLOSED instance of a production GENERIC that production's records do not carry (a
+	// test-declared interface, a production interface production never converts the type to, or a generic interface).
+	// The test assembly records the pair, and go2cs-gen, for whom production's struct is foreign, gives a closed record
+	// one NON-generic class named without type arguments, `n2_boxжsizer`, while the cast named it as a local generic's
+	// adapter with the arguments trailing (CS0308), and two instances composed that one class twice
+	// (CS0102/CS0111/CS0579/CS8646). So the test treats the pair as the foreign route does (foreignGenericAdapterIsOpen):
+	// a pair every instantiation satisfies the same way records the DEFINITION, and its ONE generic adapter takes the
+	// arguments; any other keeps the closed record, and the cast names the closed class bare.
+	whiteboxGenericInstance, whiteboxGenericOpen, whiteboxGenericPkgName := false, false, ""
+
+	if recordable && pointerTarget && !productionPointerImplemented && !targetIsOpenGeneric {
+		namedTarget := targetType
+
+		if ptr, ok := types.Unalias(namedTarget).(*types.Pointer); ok {
+			namedTarget = ptr.Elem()
+		}
+
+		if named, ok := types.Unalias(namedTarget).(*types.Named); ok && named.TypeArgs().Len() > 0 && v.whiteboxProductionObject(named.Obj()) {
+			whiteboxGenericInstance = true
+			whiteboxGenericOpen = shapeWitnessArity(named.Origin().Obj()) == 0 && foreignGenericAdapterIsOpen(named, interfaceType)
+			whiteboxGenericPkgName = named.Obj().Pkg().Name()
+		}
+	}
+
 	// A LOCAL NAMED FUNC type's VALUE record also generates a per-interface adapter CLASS — a C#
 	// delegate cannot be a partial struct, so the generator takes the `<src>ᴠ<iface>` route (see the
 	// emission arm below, and flag's generated funcValue-...-Value-val.g.cs). It therefore needs the
@@ -774,6 +798,14 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 
 		if pointerTarget {
 			recordName = PointerPrefix + "<" + targetTypeName + ">"
+		}
+
+		if whiteboxGenericOpen {
+			if openRecord, ok := v.openGenericImplementRecordName(targetType, targetTypeName); ok {
+				recordName = PointerPrefix + "<" + openRecord + ">"
+			} else {
+				whiteboxGenericOpen = false
+			}
 		}
 
 		if openForeignGenericValue {
@@ -1099,20 +1131,45 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 	}
 
 	if pointerTarget && recordable && exprResult != "" {
+		// A white-box OPEN record is the foreign open route's generic adapter, which go2cs-gen nests in the test's own
+		// class, where this cast is written: named as that route names it, `n2_boxжsizer<nint>`. The record's typeof
+		// form is not one the deferred-name pass pairs (recordEmittedPointerAdapterPairs reads GoImplement<…> only), so a
+		// bare `box<nint>` resolved to production's class, which production never emitted (CS0426).
+		if whiteboxGenericOpen {
+			simpleTarget, typeArgs := closedCarrierBareName(targetTypeName), ""
+
+			if idx := strings.Index(targetTypeName, "<"); idx >= 0 {
+				typeArgs = targetTypeName[idx:]
+			}
+
+			if idx := strings.LastIndex(simpleTarget, "."); idx >= 0 {
+				simpleTarget = simpleTarget[idx+1:]
+			}
+
+			structName := getSanitizedIdentifier(whiteboxGenericPkgName) + "_" + simpleTarget + typeArgs
+
+			return fmt.Sprintf("new %s(%s)", adapterTypeRef(structName, interfaceTypeName, targetTypeName), exprResult)
+		}
+
 		// An interface over parameters the target does not take has its adapter generic over the INTERFACE's
 		// parameters (genericInterfaceRecordName's targetPositions): `new gvalжsetter<K, V>(…)` around a `*gval[V]`.
 		if wider := v.widerInterfaceAdapterArguments(targetType, interfaceType, interfaceTypeName); wider != "" {
 			return fmt.Sprintf("new %s(%s)", adapterTypeRef(v.whiteboxVariantAdapterStructName(closedCarrierBareName(targetTypeName)+wider), interfaceTypeName), exprResult)
 		}
 
-		// A generic type's adapter is generic over its parameters; any other type's is one class for each interface.
-		ordinal := ""
+		// A generic type's adapter is generic over its parameters; any other type's is one class for each interface. So is
+		// a white-box closed record's (see whiteboxGenericInstance): it is named bare, no arguments trailing.
+		structName, ordinal := targetTypeName, ""
 
-		if !strings.Contains(targetTypeName, "<") {
+		if whiteboxGenericInstance {
+			structName = closedCarrierBareName(targetTypeName)
+		}
+
+		if !strings.Contains(structName, "<") {
 			ordinal = v.closedAdapterOrdinalMarker(interfaceTypeName, PointerPrefix+"<"+targetTypeName+">")
 		}
 
-		return fmt.Sprintf("new %s%s(%s)", adapterTypeRef(v.whiteboxVariantAdapterStructName(targetTypeName), interfaceTypeName), ordinal, exprResult)
+		return fmt.Sprintf("new %s%s(%s)", adapterTypeRef(v.whiteboxVariantAdapterStructName(structName), interfaceTypeName), ordinal, exprResult)
 	}
 
 	// A POINTER-sourced cast to an interface implemented by a FOREIGN type routes through the
