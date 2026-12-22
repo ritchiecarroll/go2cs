@@ -460,6 +460,21 @@ func (v *Visitor) convUnaryExpr(unaryExpr *ast.UnaryExpr, context UnaryExprConte
 		}
 	}
 
+	// A sign or complement over an untyped literal step past int64, `-(1 << 63)`, has no operator form
+	// C# can compute in an integer slot: the inner shift renders in int32, whose count C# masks, and
+	// negating the result overflows at compile time (CS0220). The binary root folds such a constant
+	// whole (overflowingConstLiteral); a unary root does the same. A float slot needs nothing: the
+	// operand renders as a float literal there, and `-(9223372036854775808D)` is exact.
+	//
+	// So does a narrow unsigned slot whose operand C# widens past it: `var b uint8 = -(-0x4000000000000000 >> 60)`
+	// emitted nint arithmetic, which converts to no narrower unsigned type (CS0266). The binary root folds
+	// that already, for the same reason (the narrow unsigned arm of overflowingConstLiteral).
+	if v.constExprHasUnrenderableLiteralStep(unaryExpr) || v.narrowUnsignedConstOperandExceeds(unaryExpr) {
+		if lit := v.overflowingConstLiteral(unaryExpr); lit != "" {
+			return lit
+		}
+	}
+
 	core := v.convUnaryExprCore(unaryExpr, context)
 
 	// `-0.0` is the exact constant 0 in Go; C# would keep the sign (literalFloatConstFold.go)
@@ -476,7 +491,8 @@ func (v *Visitor) convUnaryExpr(unaryExpr *ast.UnaryExpr, context UnaryExprConte
 	}
 
 	// A NON-constant narrow-integer result whose consumer is not wrap-invariant narrows itself back
-	// to Go's width (see markNarrowArithmeticContexts)
+	// to Go's width, and a constant one that lands in an interface or type-parameter slot takes its
+	// Go type (see markNarrowArithmeticContexts)
 	return v.narrowArithmeticSelfCast(unaryExpr, core)
 }
 
@@ -1660,8 +1676,15 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 	// untouched: an operand within int32 never had a problem, an int32-min folded into a WIDER
 	// context (`var x int64 = -2147483648`) compiles as `-(nint)…L` today (nint converts
 	// implicitly to long) and — in an `any` slot — keeps Go-int values boxed as nint.
+	//
+	// The operand of a LARGER constant expression stays untyped, `-0x8000000000000000 >> 63`: the int64
+	// minimum there took the default path and its `-(nuint)…UL` (CS0023), while the same literal alone was
+	// right. It takes the Go-int arm, the form every other untyped literal past int32 has
+	// (`unchecked((nint)0x4000000000000000L)`), so the step is computed in 64 bits as Go computes it exactly
+	// and the operand keeps Go's default type beside a variable. Parentheses around the literal,
+	// `-(0x8000000000000000)`, change nothing in Go and take the same arms.
 	if unaryExpr.Op == token.SUB {
-		if lit, ok := unaryExpr.X.(*ast.BasicLit); ok && lit.Kind == token.INT {
+		if lit, ok := ast.Unparen(unaryExpr.X).(*ast.BasicLit); ok && lit.Kind == token.INT {
 			if opval, err := strconv.ParseInt(lit.Value, 0, 64); err != nil || opval > math.MaxInt32 {
 				if tv, ok := v.info.Types[unaryExpr]; ok && tv.Type != nil && tv.Value != nil {
 					if basic, ok := tv.Type.Underlying().(*types.Basic); ok && basic.Info()&types.IsInteger != 0 && basic.Info()&types.IsUnsigned == 0 {
@@ -1681,7 +1704,7 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 									return negated + "L"
 								}
 
-								if basic.Kind() == types.Int {
+								if basic.Kind() == types.Int || basic.Kind() == types.UntypedInt {
 									// Beyond int32 by construction, so unchecked (CS8778).
 									return fmt.Sprintf("unchecked((nint)(%sL))", negated)
 								}

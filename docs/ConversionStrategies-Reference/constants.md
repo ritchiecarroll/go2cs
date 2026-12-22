@@ -716,6 +716,162 @@ Guarded by `TestUntypedIntArithmeticThatLeavesInt64FoldsToGoValue` (converter: t
 and the wrap-equal and in-range controls) and the `UntypedIntExactConstArithmetic` behavioral project
 (the quotient table, a named-type mask table, `trimZeros`' four asserts, and shortest float output).
 
+## A constant step that no 64-bit type holds folds to Go's value
+An untyped constant expression may pass through a value larger than any C# integer on its way to a small
+result. C# has no literal for `1 << 100` and no operator that computes it: the shift ran on an `int` with
+the count masked to five bits, so `(1 << 100) >> 98` printed 0 where Go prints 4. An expression with such
+a step folds to Go's value, in the type go/types gives it:
+
+<!-- source: src/tests/Behavioral/ConstStepPastInt64/main.go:15, 32-33 -->
+```go
+fmt.Println("b1", (1<<100)>>98, (1<<64)>>60, (1<<64)%1000, (1<<65-1)&0xff)
+show("g4", (1<<100)>>98)
+show("g5", int8((1<<100)>>98))
+```
+<!-- source: src/tests/Behavioral/ConstStepPastInt64/main.cs.target:16, 33-34 -->
+```csharp
+fmt.Println("b1", (nint)(4L), (nint)(16L), (nint)(616L), (nint)(255L));
+show("g4", (nint)(4L));
+show("g5", (int8)((int8)(4L)));
+```
+
+- **Only that step folds.** A step that fits in 64 bits is rendered as a 64-bit literal and the operators
+  around it stay: `(1 << 40) >> 38` is `(1099511627776L) >> 38`, and `-(1 << 40)` is `-(1099511627776L)`.
+- **Literals only.** The fold is for an expression written in literals alone. One that names an untyped
+  constant keeps its operators: the constant is an `UntypedInt`, whose arithmetic holds the wider value
+  (the section above).
+- **Every target.** The fold carries the target's type: `nint` for an `int`, a width cast for `int8`,
+  `int16` and `int32`, the `(T)(…)` form for a named integer, `unchecked((uint32)(…UL))` for a narrow
+  unsigned target, and a float literal in a float slot (`float64(1 << 70 >> 68)` is `(float64)(4D)`).
+- **A unary root too.** `-(1 << 64) >> 60` and `var min int64 = -(1 << 63)` fold from the unary
+  expression, where the operand alone has no rendering.
+
+Guarded by `TestConstantStepPastInt64FoldsToGoValue` and the `ConstStepPastInt64` behavioral project.
+<!-- overflowingConstLiteral (stepUnrenderable), floatContextConstLiteral and convUnaryExpr, all keyed on
+     constExprHasBeyondInt64UntypedOperatorSubexpr. C4's measurement on the T39 tree, COORD 223407Z
+     2026-12-21: the b1 line printed 0 0 1 1 and was emitted as (1 << 100).Rsh(98). -->
+
+## Literal arithmetic the C# compiler refuses folds to Go's value
+Go evaluates constant arithmetic exactly and then checks the result against the target. C# types each
+literal first and checks every step in that type, so some arithmetic that is legal in Go does not compile
+when it is written out operator by operator. Each shape below folds, and the forms beside it that C#
+accepts keep the Go text:
+
+<!-- source: src/tests/Behavioral/ConstExprCSharpRefuses/main.go:25-29 -->
+```go
+var min int64 = -(1 << 63)
+var h uint64 = 0xffffffff * 0xffffffff
+var sum uint64 = 4000000000 + 4000000000
+var x uint32 = (1 << 64) >> 40
+var fl = 1.0 << 3
+```
+<!-- source: src/tests/Behavioral/ConstExprCSharpRefuses/main.cs.target:23-27 -->
+```csharp
+internal static int64 min = -9223372036854775808L;
+internal static uint64 h = 18446744065119617025UL;
+internal static uint64 sum = 8000000000UL;
+internal static uint32 x = unchecked((uint32)(16777216UL));
+internal static nint fl = (1 << 3);
+```
+
+| Go | C# refused | Why |
+|:--|:--|:--|
+| `-(1 << 63)` to an `int64` | CS0220 | `1 << 63` is not an `int64`; only the negated value is |
+| `0xffffffff * 0xffffffff`, `4000000000 + 4000000000` to a `uint64` | CS0220 | both literals are `uint`, and the step overflows `uint` |
+| `(1 << 64) >> 40` to a `uint32`, or to a named `uint32` | CS0266, CS0019 | the step has no C# type |
+| `1.0 << 3` | CS0019 | C# has no shift on a `double`; the operand renders as the integer it is |
+
+`var keep uint64 = 0xffffffff - 1` stays `0xffffffffU - 1`, and `var keep2 uint64 = 1<<32 - 1` stays
+`(uint64)(4294967296L - 1)`: each step fits the type its literals take. A float literal that is the left operand of
+a NON-constant shift (`1.0 << s`) is unchanged; go/types gives it the shift's integer type.
+
+Guarded by `TestLiteralArithmeticCSharpRefusesFolds` and the `ConstExprCSharpRefuses` behavioral project.
+<!-- uintLiteralArithmeticOverflowsUint32, constExprOperandExceeds (an operand past uint64 exceeds every
+     limit), floatLiteralShiftOperand, and the named narrow-unsigned arm of overflowingConstLiteral. -->
+
+## A constant operand that leads with a sign is parenthesized under its cast
+Go's `x := -8 & 0xff` is an `int`, and each operand of a bitwise operator takes the `nint` cast. In C#
+`(nint)-8` is not a cast of minus eight: it is the name `nint` minus 8 (CS0075), so no such expression
+compiled. The left operand is parenthesized, as the right one already was:
+
+<!-- source: src/tests/Behavioral/ConstSignLedOperand/main.go:20-22 -->
+```go
+x := -8 & 0xff
+fmt.Println("n1", x, -7^3, []int{-1 & 7})
+fmt.Println("n2", (-7)&3, -(7)&3, n&(-8|3), -7&n)
+```
+<!-- source: src/tests/Behavioral/ConstSignLedOperand/main.cs.target:17-19 -->
+```csharp
+nint x = (nint)((nint)(-8) & 0xff);
+fmt.Println("n1", x, (nint)((nint)(-7) ^ 3), slice<nint>([(nint)((nint)(-1) & 7)]));
+fmt.Println("n2", (nint)((nint)(-7) & 3), (nint)((nint)(-(7)) & 3), n & (nint)((nint)((nint)(-8) | 3)), (nint)(-7) & n);
+```
+
+An `int32` or `int64` target (`int32 i32 = (int32)(-8 & 0xff);`), a negated variable and a named constant
+were right before and are unchanged.
+
+**The `int64` minimum as an operand.** `-0x8000000000000000` alone was right. As the operand of a shift or
+of any other operator it was a minus sign on a `ulong` literal (CS0023). It renders as the signed literal
+under Go's `int`, through parentheses too, and `-(2147483648)` to an `int32` (CS0266) is the plain literal:
+
+<!-- source: src/tests/Behavioral/ConstSignLedOperand/main.go:58, 62-63 -->
+```go
+show("m5", -0x8000000000000000>>63)
+var m32 int32 = -(2147483648)
+var m64 int64 = -(9223372036854775808)
+```
+<!-- source: src/tests/Behavioral/ConstSignLedOperand/main.cs.target:57, 61-62 -->
+```csharp
+show("m5", (nint)(unchecked((nint)(-9223372036854775808L)) >> 63));
+int32 m32 = -2147483648;
+int64 m64 = -9223372036854775808L;
+```
+
+Guarded by `TestSignLedConstantOperandIsParenthesized`, `TestInt64MinimumOperandRendersSigned` and the
+`ConstSignLedOperand` behavioral project.
+<!-- convBinaryExpr.go, the native-int bitwise block; convUnaryExpr.go, the MinInt64 arm (ast.Unparen, and
+     the untyped operand takes the Go-int form). C4's finding 27 on the T39 tree, COORD 231243Z 2026-12-21;
+     the published 1.26.11.1 converter wrote the same text. -->
+
+## A constant right shift is taken at the width of its operand
+Go shifts a constant exactly and converts the result afterwards. C# differs in two ways. It masks a shift
+count to the operand's width, so `300 >> 40` on an `int` is `300 >> 8`: 1 where Go has 0. And a cast
+applied to the operand before the shift discards the bits the shift was about to bring down:
+`var s8 int8 = 0x4000000000000000 >> 60` shifted `(int8)0x4000000000000000`, which is 0 where Go has 4,
+and `var hi int16 = 0x12345678 >> 16` did not compile (CS0221). Where either applies, the shift is golib's
+`Rsh` on the literal at its own width, and the result takes the target's cast:
+
+<!-- source: src/tests/Behavioral/ConstShiftAtOperandWidth/main.go:23, 39, 41 -->
+```go
+var s8 int8 = 0x4000000000000000 >> 60
+var a int = 300 >> 40
+var h D = 0x7F00 >> 40
+```
+<!-- source: src/tests/Behavioral/ConstShiftAtOperandWidth/main.cs.target:19, 35, 37 -->
+```csharp
+int8 s8 = (int8)((unchecked((nint)0x4000000000000000L)).Rsh((uint64)60));
+nint a = ((300).Rsh((uint64)40));
+D h = (D)(int16)((0x7F00).Rsh((uint64)40));
+```
+
+`Rsh` answers a count that reaches the width as Go does: 0, or -1 for a negative operand.
+
+- **A named untyped constant shifts as an `int64`.** With `const big = 1 << 62`, `var c1 int8 = big >> 60`
+  is `(int8)(((int64)(big)).Rsh((uint64)60))`.
+- **Where C# already computes Go's value the Go text stays.** A count below the operand's width
+  (`300 >> 8`, `0x100000000 >> 40`), and a 64-bit target, whose cast widens the operand before the shift:
+  `var b int64 = 300 >> 40` is `((int64)300 >> 40)`.
+- **A unary root over such a shift folds** when its operand is outside an unsigned target's range:
+  `var ub uint8 = -(-0x4000000000000000 >> 60)` is `unchecked((uint8)(4UL))` (it was CS0266;
+  `ConstExprCSharpRefuses` main.go:75, main.cs.target:73).
+
+Guarded by `TestConstantRightShiftKeepsTheOperandsWidth` and the `ConstShiftAtOperandWidth` behavioral
+project.
+<!-- convBinaryExpr.go constShiftOperandOutsideType, constShiftReceiverAtOwnWidth and constRshMaskedReceiver;
+     convUnaryExpr.go narrowUnsignedConstOperandExceeds. Found by the seat's own probes, 2026-12-22. Silent at
+     2fb0f65ac8, read in the emission: `int8 l = ((int8)unchecked((nint)0x4000000000000000L)).Rsh((uint64)60)`
+     and `(nint)(300 >> 40)`. -->
+
 <!-- Docs review 2026-10-22: point-in-time figures moved out of the prose (not re-measured by any guard).
      Named-const float fold (2026-07-18): math 68 -> 73 / 77 by folding 34 sites.
      Directly float-typed int literal (2026-07-20): behavioral A/B footprint 15 projects.

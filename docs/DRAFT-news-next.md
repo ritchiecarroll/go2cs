@@ -409,3 +409,23 @@
   <!-- golib ReinterpretWindow (ж.ElemRefBox.cs), reached from unsafe.Slice after ElementWindow; GolibTests
        UnsafeSliceReinterpretAliasTests, 9 cases, 7 red with the window neutered; PointerWordViewTests pins the PT
        refusal. COORD's ruling 2026-12-20 ("alias, not refuse") and its NEWS order: a refusal became an alias. -->
+- SEAT claude/p3-constant-expressions — **A constant expression keeps Go's type and value where C# computed
+  another.** A computed constant of a small integer type passed to an interface or a type parameter
+  arrived as an `int32`: `any(uint8(3) + 1)`, `gen(uint16(1) + 1)`, `panic(bb + 1)` for a byte constant `bb`; and
+  with `const nm Name = "nm"`, `gen(nm + "y")` arrived as a `string`. Each now has its Go type. An untyped constant
+  that passes through a value past 64 bits printed the wrong number: `(1<<100)>>98` printed 0, and now prints 4.
+  And five forms did not build: `var min int64 = -(1 << 63)`, `var h uint64 = 0xffffffff * 0xffffffff`,
+  `var sum uint64 = 4000000000 + 4000000000` (CS0220), `var x uint32 = (1 << 64) >> 40` (CS0266) and `1.0 << 3`
+  (CS0019). Three more, of the same kind. `x := -8 & 0xff`, and any `int` bitwise expression whose left operand
+  leads with a sign, did not build (CS0075), nor did `-0x8000000000000000 >> 63` (CS0023). `min(u8c + 1, 9)` for a
+  `uint8` constant `u8c` was an `int32` in an interface. And a constant right shift was taken at the wrong width:
+  `300 >> 40` was 1 (Go: 0), `var s int8 = 0x4000000000000000 >> 60` was 0 (Go: 4), and
+  `var hi int16 = 0x12345678 >> 16` did not build (CS0221). A constant is folded to a literal only where C# has no
+  way to compute the step; elsewhere the Go expression stays, with a cast where the type was lost.
+  <!-- narrowArithmeticOperations.go narrowConstantProducer / narrowConstantReachesTypeSlot; convBinaryExpr.go
+       overflowingConstLiteral, constExprOperandExceeds, uintLiteralArithmeticOverflowsUint32,
+       floatLiteralShiftOperand, concatYieldsNamedString, constShiftOperandOutsideType, constRshMaskedReceiver;
+       convUnaryExpr.go. Unit tests constExprTypeAndValue_test.go; behavioral rows ConstExprTypeSlots,
+       ConstExprTypeSlotKinds, ConstStepPastInt64, ConstExprCSharpRefuses, ConstSignLedOperand,
+       ConstShiftAtOperandWidth. The first three and the sign-led operand found by C4 on the T39 tree, COORD
+       223407Z and 231243Z 2026-12-21; the shift width by the seat's own probes. -->

@@ -584,7 +584,13 @@
     <Project Path="tests/Behavioral/CombinedStructFields/CombinedStructFields.csproj" />
     <Project Path="tests/Behavioral/CompositeElementStringConcat/CompositeElementStringConcat.csproj" />
     <Project Path="tests/Behavioral/CompositeLiteralElements/CompositeLiteralElements.csproj" />
+    <Project Path="tests/Behavioral/ConstExprCSharpRefuses/ConstExprCSharpRefuses.csproj" />
+    <Project Path="tests/Behavioral/ConstExprTypeSlotKinds/ConstExprTypeSlotKinds.csproj" />
+    <Project Path="tests/Behavioral/ConstExprTypeSlots/ConstExprTypeSlots.csproj" />
     <Project Path="tests/Behavioral/ConstShadowsParam/ConstShadowsParam.csproj" />
+    <Project Path="tests/Behavioral/ConstShiftAtOperandWidth/ConstShiftAtOperandWidth.csproj" />
+    <Project Path="tests/Behavioral/ConstSignLedOperand/ConstSignLedOperand.csproj" />
+    <Project Path="tests/Behavioral/ConstStepPastInt64/ConstStepPastInt64.csproj" />
     <Project Path="tests/Behavioral/ConstSubexprOverflow/ConstSubexprOverflow.csproj" />
     <Project Path="tests/Behavioral/ConstantFidelity/ConstantFidelity.csproj" />
     <Project Path="tests/Behavioral/ConstrainedSliceParamInPlace/ConstrainedSliceParamInPlace.csproj" />
