@@ -427,6 +427,7 @@
     <None Include="$(MSBuildThisFileDirectory)genericDefinedBasicDeclaration_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericDefinedMapChan_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericDefinedMethodValuePin_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)genericElidedPointerElement_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericFuncInstantiationArg_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericInstantiationRefusal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericInterfaceRecord_test.go" />
