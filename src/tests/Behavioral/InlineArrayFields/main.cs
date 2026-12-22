@@ -132,6 +132,7 @@ internal static void main() {
         break;
     }}
 
+    foreignReads();
 }
 
 } // end main_package

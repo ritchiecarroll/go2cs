@@ -46,8 +46,9 @@ using static go.InlineArrayFields.mreqn_package;
 // same rule and seeds rather than deciding again, and refuses a production set that admits differently.
 // The section exists only while there is a record to hold.
 // <InlineArrays>
-[assembly: go.golib.GoInlineArrayKeys(1, "5f96bc6b79496074")]
+[assembly: go.golib.GoInlineArrayKeys(2, "82b86eb2a2fa1413")]
 [assembly: go.golib.GoInlineArrayType("Mreqn")]
+[assembly: go.golib.GoInlineArrayType("Rows")]
 // </InlineArrays>
 
 // <ImplicitConversions>
@@ -61,7 +62,7 @@ using static go.InlineArrayFields.mreqn_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("mreqn.go", "mreqn.cs", "AA8cgg==")]
+[assembly: GoPositionMap("mreqn.go", "mreqn.cs", "AA8cggAHEg==")]
 // </GoSourcePositionMaps>
 
 namespace go.InlineArrayFields;
@@ -77,6 +78,8 @@ public static partial class mreqn_package
 
     // <TypeAccessibility>
     public partial struct Mreqn {}
+    public partial struct Prop {}
+    public partial struct Rows {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

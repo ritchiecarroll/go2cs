@@ -80,10 +80,6 @@ type CallExprContext struct {
 	// value reaches an unnamed array has no backing or store to carry the lengths, so it crosses as the interned box
 	// that carries them (typedNilInterfaceBoxing.go's container arm, typedNilContainerAccessorFor).
 	anyBoxedContainerArgs map[int]bool
-	// inlineArrayBoxArgs marks the arguments that box an INLINE array (a go.arrays member, inlineArrayEmission.go) into
-	// an interface parameter: each crosses as its deep array<T> copy (inlineArrayBoxCopy), the one representation every
-	// other Go [N]T has in interface space.
-	inlineArrayBoxArgs map[int]bool
 	// anyBoxedTypeParamArgs is the TYPE-PARAMETER sibling of the three maps above, at the same slots: inside a generic
 	// body a value of type E may be a nil pointer, func or unsafe.Pointer at run time, so it takes golib's
 	// OrTypedNilOf, which decides per type argument (typedNilInterfaceBoxing.go, applyTypedNilTypeParamBox).
@@ -589,6 +585,11 @@ func (v *Visitor) convExpr(expr ast.Expr, contexts []ExprContext) string {
 	// A call or receive the statement hoisted into its prelude reads its temp here (operandOrder.go).
 	if name, hoisted := v.operandTemps[expr]; hoisted {
 		return name
+	}
+
+	// An array field another package lays out inline, read as a value: its array<T> copy (inlineArrayValueRead.go).
+	if array, isValue := v.inlineArrayValueRead(expr); isValue {
+		return inlineArrayBoxCopy(v.convExprCore(expr, contexts), array)
 	}
 
 	// Go gives an untyped constant the type of the numeric TYPE PARAMETER it meets -- `return 1` in a func

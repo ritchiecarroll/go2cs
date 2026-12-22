@@ -528,6 +528,10 @@ type Visitor struct {
 	// keptArrayDoorLocalCache memoizes isKeptArrayDoorLocal per local (keptArrayDoor.go), on the same reasoning.
 	keptArrayDoorConversions map[*ast.CallExpr]bool
 	keptArrayDoorLocalCache  map[types.Object]bool
+	// inlineArrayValueReads holds each expression of the file that reads an inline array as a value, with the array's
+	// type, or nil where it fills another inline array (inlineArrayValueRead.go); nil until the first question.
+	inlineArrayValueReads map[ast.Expr]*types.Array
+
 	// fieldAccessLocalCache memoizes fieldAccessLocal per local (fieldAccess.go), on the same per-object
 	// reasoning: the pointee struct type of a local the provenance rule admits, or nil.
 	fieldAccessLocalCache map[types.Object]types.Type
