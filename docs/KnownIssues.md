@@ -1944,7 +1944,7 @@ defines the type.
 
 ## A few generic shapes declared inside a function do not build {#a-few-generic-shapes-declared-inside-a-function-do-not-build}
 
-**Symptom.** The converted package fails to build (CS0246, CS1503 or CS0029) at one of these Go shapes:
+**Symptom.** The converted package fails to build (CS0246, CS1503, CS1061 or CS0029) at one of these Go shapes:
 
 - a generic type declared inside a function and instantiated there:
   `func run[T any](v T) { type L[K any] struct{ K K }; l := L[T]{v} }`;
