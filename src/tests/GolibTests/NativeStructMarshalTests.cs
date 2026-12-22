@@ -8,6 +8,7 @@ using System;
 using System.Runtime.InteropServices;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
+using go.arrays;
 
 namespace GolibTests;
 
@@ -81,6 +82,36 @@ public unsafe class NativeStructMarshalTests
     {
         public Msghdr Hdr;
         public uint Len;
+    }
+
+    // x/sys/unix's RawSockaddr, whose array the converter holds inline, and RawSockaddrAny over it. Size 112.
+    public struct RawSockaddr
+    {
+        public ushort Family;
+        public array14<sbyte> Data;
+    }
+
+    public struct RawSockaddrAny
+    {
+        public RawSockaddr Addr;
+        public array<sbyte> Pad;
+
+        public RawSockaddrAny() => Pad = new array<sbyte>(96);
+    }
+
+    // The same array beside a pointer, and beside an array that is not inline. Offsets 0, 8 and 0, 4.
+    public struct Beside
+    {
+        public ж<byte> Base;
+        public array4<ushort> Tag;
+    }
+
+    public struct TwoArrays
+    {
+        public array<byte> Head;
+        public array4<ushort> Tag;
+
+        public TwoArrays() => Head = new array<byte>(4);
     }
 
     // A string beside a pointer: no native image, whatever the pointer names.
@@ -288,6 +319,69 @@ public unsafe class NativeStructMarshalTests
         Assert.AreEqual(0x20, box.Value.Flags);
         Assert.AreSame(iov, box.Value.Iov, "a pointer the kernel left alone keeps its own box");
         Assert.AreEqual(8ul, buffers[1].Len);
+    }
+
+    [TestMethod]
+    public void ANameWithAnInlineArrayCrossesAndComesBackDecoded()
+    {
+        // x/sys's recvmsgRaw: msg.Name = (*byte)(unsafe.Pointer(&rsa)), rsa a RawSockaddrAny.
+        ref RawSockaddrAny rsa = ref heap(new RawSockaddrAny(), out ж<RawSockaddrAny> any);
+        rsa.Addr.Data[1] = 5;
+        rsa.Pad[95] = -3;
+
+        ref Msghdr h = ref heap(new Msghdr(), out ж<Msghdr> box);
+        h.Name = any.Reinterpret<RawSockaddrAny, byte>();
+        h.Namelen = 112;
+
+        NativeStructMarshal.Call(new uintptr(47), new uintptr(5), box, Zero, Zero, Zero, Zero, (num, a1, a2, a3, a4, a5, a6) =>
+        {
+            byte* name = *(byte**)(nuint)a2;
+            Assert.AreEqual((byte)5, name[3], "Data at 2");
+            Assert.AreEqual(unchecked((byte)-3), name[111], "Pad at 16");
+            *(ushort*)name = 2;
+            name[2] = 0x1f;
+            name[16] = 7;
+            return (Zero, Zero, Zero);
+        });
+
+        Assert.AreEqual((ushort)2, any.Value.Addr.Family);
+        Assert.AreEqual((sbyte)0x1f, any.Value.Addr.Data[0]);
+        Assert.AreEqual((sbyte)5, any.Value.Addr.Data[1]);
+        Assert.AreEqual((sbyte)7, any.Value.Pad[0]);
+    }
+
+    [TestMethod]
+    public void AnInlineArrayBesideAPointerOrAnArrayCrossesAndComesBackDecoded()
+    {
+        slice<byte> data = new slice<byte>(4);
+        ref Beside beside = ref heap(new Beside(), out ж<Beside> besideBox);
+        beside.Base = new ElemRefBox<byte>(data, 0);
+        beside.Tag[3] = 0x0403;
+        ref TwoArrays two = ref heap(new TwoArrays(), out ж<TwoArrays> twoBox);
+        two.Head[0] = 9;
+        two.Tag[0] = 0x0201;
+
+        NativeStructMarshal.Call(new uintptr(16), besideBox, Zero, Zero, Zero, Zero, Zero, (num, a1, a2, a3, a4, a5, a6) =>
+        {
+            byte* at = (byte*)(nuint)a1;
+            Assert.AreEqual((ushort)0x0403, *(ushort*)(at + 14));
+            *(ushort*)(at + 8) = 11;
+            return (Zero, Zero, Zero);
+        });
+
+        NativeStructMarshal.Call(new uintptr(16), twoBox, Zero, Zero, Zero, Zero, Zero, (num, a1, a2, a3, a4, a5, a6) =>
+        {
+            byte* at = (byte*)(nuint)a1;
+            Assert.AreEqual((byte)9, at[0]);
+            Assert.AreEqual((ushort)0x0201, *(ushort*)(at + 4));
+            *(ushort*)(at + 10) = 12;
+            return (Zero, Zero, Zero);
+        });
+
+        Assert.AreEqual((ushort)11, besideBox.Value.Tag[0]);
+        Assert.AreEqual((ushort)0x0403, besideBox.Value.Tag[3]);
+        Assert.AreEqual((ushort)12, twoBox.Value.Tag[3]);
+        Assert.AreEqual((ushort)0x0201, twoBox.Value.Tag[0]);
     }
 
     [TestMethod]

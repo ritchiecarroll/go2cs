@@ -510,7 +510,7 @@ namespace go;
                     if (element is null || isReferenceKind(KindOf(element)))
                         return element is null ? Unsupported : new Shape(false, 0, field.Name + "[]");
 
-                    if (field.ArrayDims?.Length != levels || Leaf.Of(element) is null)
+                    if (field.ArrayDims?.Length != levels || Leaf.Of(element) is null || field.IsInlineArray && Leaf.Of(field.Type) is null)
                         return Unsupported;
 
                     break;
@@ -583,6 +583,11 @@ namespace go;
 
     // ---- encode / decode, walking Go's own field order and offsets ----
 
+    // A field's value for an encode. A Go array held inline (go.arrays) is not readable through reflect's door, which
+    // refuses it by name; here its boxed copy is one block of bytes (Leaf.Of).
+    private static object? readField(GoFieldInfo field, object structValue) =>
+        field.IsInlineArray ? field.Path[0].GetValue(structValue) : field.Read(structValue);
+
     private static void encode(object structValue, Type type, byte* destination)
     {
         GoFieldInfo[] fields = GoFields(type);
@@ -592,7 +597,7 @@ namespace go;
         {
             GoFieldInfo field = fields[i];
             byte* at = destination + offsets[i];
-            object? value = field.Read(structValue);
+            object? value = readField(field, structValue);
 
             switch (KindOf(field.Type))
             {
@@ -602,6 +607,9 @@ namespace go;
                 case GoReflect.Pointer:
                 case GoReflect.UnsafePointer:
                     // Nil by the per-call check: the zeroed buffer already holds its 0.
+                    break;
+                case GoReflect.Array when field.IsInlineArray:
+                    Leaf.Of(field.Type)!.Write(value!, at);
                     break;
                 case GoReflect.Array:
                     Leaf element = Leaf.Of(ElementType(field.Type)!)!;
@@ -765,6 +773,11 @@ namespace go;
                         member.SetValue(structValue, word);
 
                     break;
+                case GoReflect.Array when field.IsAlignmentCarrier:
+                    break;
+                case GoReflect.Array when field.IsInlineArray:
+                    member.SetValue(structValue, Leaf.Of(field.Type)!.Read(at));
+                    break;
                 case GoReflect.Array:
                     nint[] dims = field.ArrayDims!;
                     Leaf element = Leaf.Of(arrayLeaf(field.Type, dims.Length)!)!;
@@ -820,7 +833,8 @@ namespace go;
         private static readonly ConcurrentDictionary<Type, Leaf?> s_leaves = new();
 
         // A scalar kind (a named Go type over a scalar included) whose managed type holds no reference
-        // and occupies exactly Go's size; anything else has no raw image to copy.
+        // and occupies exactly Go's size, or a Go array of such scalars held inline (go.arrays), whose elements lie
+        // in it as Go's do; anything else has no raw image to copy.
         //
         // Nothing here is closed over the leaf type. A Native AOT image has no code for a generic instantiation that
         // nothing made statically, and the copiers used to be MakeGenericMethod over each scalar leaf type: a converted
@@ -829,7 +843,9 @@ namespace go;
         // type holds no reference and its managed size is Go's.
         public static Leaf? Of(Type type) => s_leaves.GetOrAdd(type, static t =>
         {
-            if (KindOf(t) is < GoReflect.Bool or > GoReflect.Complex128 || !t.IsValueType || ContainsReferences(t))
+            bool inline = InlineArrayLength(t) > 0 && KindOf(ElementType(t)!) is >= GoReflect.Bool and <= GoReflect.Complex128;
+
+            if (!inline && KindOf(t) is < GoReflect.Bool or > GoReflect.Complex128 || !t.IsValueType || ContainsReferences(t))
                 return null;
 
             nint goSize = GoSizeOf(t);

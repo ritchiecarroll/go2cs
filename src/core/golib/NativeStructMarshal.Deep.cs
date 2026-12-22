@@ -167,6 +167,8 @@ public static unsafe partial class NativeStructMarshal
         {
             case GoReflect.Pointer:
                 return pointerFieldElement(type) is null ? type.Name : null;
+            case GoReflect.Array when InlineArrayLength(type) > 0:
+                return Leaf.Of(type) is null ? type.Name : null;
             case GoReflect.Array:
                 Type? element = ElementType(type);
                 return element is null ? type.Name : deepRefusal(element, depth + 1, active) is { } inner ? "[]" + inner : null;
@@ -387,6 +389,9 @@ public static unsafe partial class NativeStructMarshal
                 case GoReflect.Struct:
                     encodeStruct(value!, type, at);
                     break;
+                case GoReflect.Array when InlineArrayLength(type) > 0:
+                    Leaf.Of(type)!.Write(value!, at);
+                    break;
                 case GoReflect.Array:
                     Type element = ElementType(type)!;
                     nuint stride = (nuint)GoSizeOf(element);
@@ -413,7 +418,7 @@ public static unsafe partial class NativeStructMarshal
             for (int i = 0; i < fields.Length; i++)
             {
                 GoFieldInfo field = fields[i];
-                object? value = field.Read(structValue);
+                object? value = readField(field, structValue);
 
                 if (KindOf(field.Type) == GoReflect.UnsafePointer)
                 {
@@ -500,7 +505,7 @@ public static unsafe partial class NativeStructMarshal
                     {
                         GoFieldInfo field = fields[i];
 
-                        if (KindOf(field.Type) == GoReflect.UnsafePointer)
+                        if (KindOf(field.Type) == GoReflect.UnsafePointer || field.IsAlignmentCarrier)
                             continue;
 
                         FieldInfo member = field.Path[0];
@@ -508,6 +513,8 @@ public static unsafe partial class NativeStructMarshal
                     }
 
                     return value;
+                case GoReflect.Array when InlineArrayLength(type) > 0:
+                    return Leaf.Of(type)!.Read(at);
                 case GoReflect.Array:
                     Type element = ElementType(type)!;
                     nuint stride = (nuint)GoSizeOf(element);
