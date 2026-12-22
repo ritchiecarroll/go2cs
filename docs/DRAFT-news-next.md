@@ -441,3 +441,9 @@
   and `unsafe.Add` from such a pointer were wrong the same way. `w[0]` and `w[1]` were always right.
   <!-- src/core/golib: IArray.WindowLow, PinnedBuffer.OfWindow and WindowPointer, and the readers of the pin; behavioral
        row ArrayWindowAddress and GolibTests ArrayWindowAddressTests. COORD's finding, 2026-12-21. -->
+- SEAT claude/c2-chan-direction-followups — **Three more places keep a channel's direction.** With `ch` a `chan int`,
+  `[]*T{{Recv: ch}}`, a value of `type RC <-chan int` stored in a `[]<-chan int` or a field, and every argument after
+  the first of `append(s, a, b)` or of a variadic call now read `<-chan int`, as in Go. They read `chan int`, with no
+  error.
+  <!-- P3's review of claude/c2-chan-direction-literals (F1, F2 and its variadic note); src/go2cs/chanDirectionCargo.go
+       markChanDirNarrowSlots and chanDirNarrowedValue; behavioral row ChanDirectionLiterals (followups.go). -->
