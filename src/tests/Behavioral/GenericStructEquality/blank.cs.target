@@ -31,6 +31,22 @@ partial struct noCompare {
     internal slice<nint> _;
 }
 
+partial struct sized {
+    internal nint n;
+    internal array<nint> a = new(2);
+}
+partial struct padded {
+    internal nint a;
+    internal sized _;
+    internal array<nint> __ = new(3);
+    internal nint b;
+    internal sized ___;
+}
+partial struct paddedBox<T> {
+    internal T v;
+    internal sized _;
+}
+
 internal static nint noted(nint n) {
     fmt.Println("evaluated", n);
     return n;
@@ -72,6 +88,13 @@ internal static void blankFields() { GoFrame ᒐ = default; try {
     var anon1 = new blankFields_anon1(1, 2);
     var anon2 = new blankFields_anon1(1, 3);
     fmt.Println(anon1 == anon2, anon1);
+
+    var p1 = new padded();
+    var p2 = new padded(a: 1, b: 2);
+    var p3 = new padded(1, new sized(5, array<nint>([6, 7])), array<nint>([8, 9, 10]), 2, new sized(n: 4));
+    fmt.Println(p1, @new<padded>().Value);
+    fmt.Println(p2, p3, p2 == p3);
+    fmt.Println(new paddedBox<nint>(), new paddedBox<nint>(v: 1), new paddedBox<nint>(1, new sized(n: 3)));
 
     defer([GoFunc("blankFields.func1")] () => {
         fmt.Println(recover());

@@ -50,7 +50,7 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("GenericStructEquality.go", "GenericStructEquality.cs", "ABxEgrKClIKClIKUgpSClIKCgoKU")]
-[assembly: GoPositionMap("blank.go", "blank.cs", "ACFAgoL2goKCgoKUgpSCgoKClIKCgpSClIKClIKClICSgoI=", "69-69:1", "", "", "", "76:47,77:9")]
+[assembly: GoPositionMap("blank.go", "blank.cs", "ADFigoL2goKCgoKUgpSCgoKClIKCgpSClIKClIKClIKCgoKClICSgoI=", "93-93:1", "", "", "", "99:47,100:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -77,6 +77,9 @@ public static partial class main_package
     internal partial struct onlyBlank {}
     [GoValueClone("v")] internal partial struct optval<T> {}
     [GoValueClone("inner")] internal partial struct outer<T> {}
+    internal partial struct padded {}
+    [GoValueClone("v")] internal partial struct paddedBox<T> {}
+    [GoValueClone("a")] internal partial struct sized {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

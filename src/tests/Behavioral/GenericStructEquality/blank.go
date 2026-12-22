@@ -29,6 +29,23 @@ type noCompare struct {
 	_ []int
 }
 
+// sized's blank fields have a zero value that is not all zero bytes in C#: an array, and a struct that holds one.
+type sized struct {
+	n int
+	a [2]int
+}
+type padded struct {
+	a int
+	_ sized
+	_ [3]int
+	b int
+	_ sized
+}
+type paddedBox[T any] struct {
+	v T
+	_ sized
+}
+
 func noted(n int) int {
 	fmt.Println("evaluated", n)
 	return n
@@ -65,6 +82,13 @@ func blankFields() {
 	anon1 := struct{ a, _ int }{1, 2}
 	anon2 := struct{ a, _ int }{1, 3}
 	fmt.Println(anon1 == anon2, anon1)
+
+	p1 := padded{}
+	p2 := padded{a: 1, b: 2}
+	p3 := padded{1, sized{5, [2]int{6, 7}}, [3]int{8, 9, 10}, 2, sized{n: 4}}
+	fmt.Println(p1, *new(padded))
+	fmt.Println(p2, p3, p2 == p3)
+	fmt.Println(paddedBox[int]{}, paddedBox[int]{v: 1}, paddedBox[int]{1, sized{n: 3}})
 
 	defer func() { fmt.Println(recover()) }()
 	var u, v any = noCompare{1, nil}, noCompare{1, nil}

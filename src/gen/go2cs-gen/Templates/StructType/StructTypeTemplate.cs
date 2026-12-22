@@ -3120,9 +3120,6 @@ internal class StructTypeTemplate : TemplateBase
     {
         foreach ((string typeName, string memberName, bool isReferenceType, bool isPromotedStruct, _) in structMembers)
         {
-            if (GetSimpleName(memberName) == "_")
-                continue;
-
             if (isPromotedStruct)
             {
                 if (IsDelegateEmbed(typeName))
@@ -3351,6 +3348,7 @@ internal class StructTypeTemplate : TemplateBase
         {
             // Go evaluates a composite literal's value for a blank field and never stores it: `T{1, 7, 2}` over
             // `struct{ a int; _ int; b int }` prints `{1 0 2}`. The parameter stays, since the literal passes the value.
+            // The field keeps its Go zero, which the call after this loop builds for a type whose `default` is not one.
             if (IsGoBlankMemberName(GetSimpleName(memberName)))
                 continue;
 
@@ -3408,6 +3406,8 @@ internal class StructTypeTemplate : TemplateBase
                             $"this.{memberName} = {memberName} ?? new {typeName}(nil);" :
                             $"this.{memberName} = {memberName};").Append("\r\n");
         }
+
+        AppendZeroValueInitializers(result, structMembers.Where(item => IsGoBlankMemberName(GetSimpleName(item.memberName))));
 
         // A MIXED-VISIBILITY struct's PUBLIC subset constructor names only the exported members, so
         // every unexported member is absent from the parameter list AND the body — left at
