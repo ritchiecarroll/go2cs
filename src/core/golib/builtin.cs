@@ -4557,9 +4557,12 @@ public static partial class builtin
         // Check if both are the same type. A nil func is a typed value inside an interface that reaches here as a
         // carrier, not as its func type (equalityDynamicType), so it meets the same type match and the same
         // comparability gate as any other func value: Go panics comparing two of one func type, nil or not.
-        Type leftType = equalityDynamicType(left);
+        Type leftType = equalityDynamicType(left), rightType = equalityDynamicType(right);
 
-        if (leftType != equalityDynamicType(right))
+        // Two lifts of one anonymous struct type are one Go type (GoReflect.AnonymousStructs.cs), as the assertion has it.
+        bool twoLifts = leftType != rightType;
+
+        if (twoLifts && !(leftType.IsValueType && rightType.IsValueType && GoReflect.AreIdenticalAnonymousStructs(leftType, rightType)))
             return false;
 
         // Go's `==` on two interface values PANICS when their shared dynamic type has no equal
@@ -4577,6 +4580,9 @@ public static partial class builtin
         // admitted, so a panic raised here is a panic Go raises too.
         if (!isComparableType(leftType))
             throw RuntimeErrorPanic.ComparingUncomparableType(uncomparableTypeName(leftType, left));
+
+        if (twoLifts)
+            return GoReflect.AnonymousStructsEqual(left, right);
 
         // THE TYPED PATH. Both sides are one comparable type here, so the type's own `==` decides, called in
         // compiled code: a generated type (go2cs-gen's struct and inherited-type templates) and golib's own
