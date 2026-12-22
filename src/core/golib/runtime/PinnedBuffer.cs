@@ -100,6 +100,24 @@ internal class PinnedBuffer : IArray<byte>, IDisposable
     internal unsafe byte* WindowPointer =>
         WindowLow is var low and not 0 && PinnedTarget is Array backing ? (byte*)Marshal.UnsafeAddrOfPinnedArrayElement(backing, low) : Pointer;
 
+    private NativeExtent? m_extent;
+
+    /// <summary>The pinned array's memory, for a pointer derived from what was pinned (IHeldStorage.Extent), or null.</summary>
+    internal NativeExtent? Extent
+    {
+        get
+        {
+            if (NamedByNumber)
+                return null;
+
+            return m_extent ?? make();
+
+            NativeExtent? make() => PinnedTarget is Array target
+                ? m_extent = new NativeExtent((nuint)Marshal.UnsafeAddrOfPinnedArrayElement(target, 0), (nuint)Marshal.UnsafeAddrOfPinnedArrayElement(target, target.Length))
+                : null;
+        }
+    }
+
     ~PinnedBuffer()
     {
         Dispose(false);
