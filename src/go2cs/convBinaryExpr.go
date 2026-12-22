@@ -15,6 +15,7 @@ import (
 	"go/token"
 	"go/types"
 	"math"
+	"math/big"
 	"strconv"
 	"strings"
 )
@@ -1734,7 +1735,55 @@ func (v *Visitor) bigIntegerConstMaterialization(expr ast.Expr, rendered string)
 		return ""
 	}
 
+	if lit := v.bigConstRoundedLiteral(expr, tv); lit != "" {
+		return lit
+	}
+
 	return fmt.Sprintf("(%s)%s", csType, rendered)
+}
+
+// bigConstRoundedLiteral is Go's float value of a reference to a constant past 64 bits, where .NET's conversion of the
+// BigInteger gives another: it drops the bits past a double's 53, and Go rounds to the nearest. It is "" where the two
+// agree, as they do for a power of two or a value of 53 significant bits.
+func (v *Visitor) bigConstRoundedLiteral(expr ast.Expr, tv types.TypeAndValue) string {
+	declared := constant.ToInt(v.namedConstValue(expr))
+	basic, ok := tv.Type.Underlying().(*types.Basic)
+
+	if !ok || tv.Value == nil || declared.Kind() != constant.Int || basic.Info()&(types.IsFloat|types.IsComplex) == 0 {
+		return ""
+	}
+
+	digits, ok := new(big.Int).SetString(declared.ExactString(), 10)
+
+	if !ok {
+		return ""
+	}
+
+	truncated, _ := new(big.Float).SetPrec(53).SetMode(big.ToZero).SetInt(digits).Float64()
+	isFloat32 := basic.Kind() == types.Float32 || basic.Kind() == types.Complex64
+	suffix := "D"
+
+	if isFloat32 {
+		truncated = float64(float32(truncated))
+		suffix = "F"
+	}
+
+	if truncated == roundedConstFloat(declared, isFloat32) {
+		return ""
+	}
+
+	return v.withFoldedConstSource(expr, exactFloatText(declared, "", isFloat32)+suffix)
+}
+
+// namedConstValue is the declared value of the constant a reference names.
+func (v *Visitor) namedConstValue(ref ast.Expr) constant.Value {
+	ident, ok := ref.(*ast.Ident)
+
+	if !ok {
+		ident = ref.(*ast.SelectorExpr).Sel
+	}
+
+	return v.info.ObjectOf(ident).(*types.Const).Val()
 }
 
 // floatContextConstLiteral reports the folded literal form of a FLOAT- or complex128-typed

@@ -3550,6 +3550,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckRuntimeCallerFrames() => CheckTarget("RuntimeCallerFrames");
 
     [TestMethod]
+    public void CheckSignedBigConstants() => CheckTarget("SignedBigConstants");
+
+    [TestMethod]
     public void CheckSStringElision() => CheckTarget("SStringElision");
 
     [TestMethod]
