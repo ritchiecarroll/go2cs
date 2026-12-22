@@ -2486,6 +2486,17 @@ In any package, a constraint with a type term beside its method does not take an
 `type StringerInt interface{ ~int64; String() string }` and `func Tag[T StringerInt](x T) string` in `lib`,
 `lib.Tag(time.Duration(3))` fails to build with CS0535 in generated code.
 
+A type parameter that one generic function hands to another package's fails too, where its own constraint has a pointer
+term, or spells the method out instead of naming the callee's interface. With `lib.Describe` above:
+
+```go
+func Show[T any, PT interface{ *T; fmt.Stringer }](v T) string { return lib.Describe(PT(&v)) } // CS0311
+func Text[S interface{ String() string }](s S) string          { return lib.Describe(s) }      // CS0314
+```
+
+Write `lib.Describe[fmt.Stringer](PT(&v))` and `lib.Describe[fmt.Stringer](s)`. In `Text`, the constraint
+`interface{ fmt.Stringer }` works as well.
+
 **Workaround.** Name the constraint as the type argument, `lib.Describe[fmt.Stringer](time.Second)`, where the function
 only calls the methods. Otherwise, give the function a type of your own package: `type seconds time.Duration` with a
 `String` method satisfies the clause.
@@ -2505,7 +2516,10 @@ only calls the methods. Otherwise, give the function a type of your own package:
      that makes the call. Row ForeignValueSlice.
      The same day (P1, the A reviewer's NIT 3 at 29d2c7bb15): the four body forms are named here. Each was built alone on
      linux, `type Keyed interface { comparable; String() string }` against time.Duration: CS0315 at the call. With
-     `type seconds time.Duration` and a `String` method in the program all four build and equal Go. Pin: the same test. -->
+     `type seconds time.Duration` and a `String` method in the program all four build and equal Go. Pin: the same test.
+     The same day (P2, claude/p2-param-handoff-entry, COORD 20261222T230708Z): the two hand-offs of a type parameter, P3's
+     note of 230103Z. Built on linux at 7cc3e2bd64, each form with its error, each way round it compared with Go. The cure
+     is on claude/p2-param-handoff: foreignValuePositionsIn asks typeParamConvertsDynamically. -->
 
 ## A few generic shapes declared inside a function do not build {#a-few-generic-shapes-declared-inside-a-function-do-not-build}
 
