@@ -153,7 +153,7 @@ named-array receiver, and named-array parameter; runtime hits this in `select.go
 `mprof.go`'s `stk[:n:n]` (locals) and `mpallocbits.go`'s `pageBits` receiver methods (`clear(b[:])`).) An index-only
 `for i := range p` over a `*[N]T` reads no element: a box passes the type's length beside the pointer (`range(p, N)`),
 so a nil `p` ranges N times as in Go, and a deref-aliased pointer parameter or receiver ranges the count itself
-(`range(N)`) — see
+(`range(/* p */ N)`) — see
 [An index-only range over a slice or array reads no element](labels-and-loop-variables.md#an-index-only-range-over-a-slice-or-array-reads-no-element).
 
 **Named-slice pointer reinterpret (`(*[][]byte)(buf)` with `buf *Buffers`).** Go converts a pointer-to-named-slice to a pointer to its underlying slice type freely — net's `fd.pfd.Writev((*[][]byte)(buf))`, where poll's `Writev` *reslices the header through the pointer* (`consume` advances `*v`), and the caller must observe it. The C# boxes `ж<Buffers>` and `ж<slice<slice<byte>>>` are unrelated generic instantiations (CS0030), so the conversion emits a **field view over the wrapper's own backing slice**:
@@ -722,6 +722,42 @@ other element type takes a fresh box per expression. Equality is (backing, index
 `&a[i] == &a[i]` holds; only the number of objects differs. (Guarded by GolibTests' `ElemBoxPersistTests`.)
 <!-- landed 2026-10 for crypto/internal/fips140/nistec's p256Table.Select, which takes &table[i] sixteen times
 a lookup and then the x, y and z views of each (P-256 R3). -->
+
+## The length of an array Go does not evaluate is written as a constant
+
+An array's length is part of its Go type, so Go does not evaluate `x` in `len(x)`, `cap(x)` or `for i := range x` unless
+`x` calls a function or receives from a channel. For a nil `h`, `len(h.a)` is 4, where the C# `len(h.a)` reads `h.a`
+first and panics. The converter writes the constant where reading `x` could panic: through a pointer, a slice index or a
+type assertion. The Go text stands before the constant in a comment, and an index-only range over such an array names
+the array the same way:
+
+<!-- source: src/tests/Behavioral/ArrayLengthUnevaluated/main.cs.target:134, 138-140 -->
+```csharp
+        fmt.Println(/* len(h.a) */ (nint)4, /* cap(h.a) */ (nint)4, /* len((*h).a) */ (nint)4, /* len(h.in.b) */ (nint)5, /* len(h.m) */ (nint)2, /* len(h.m[0]) */ (nint)3, /* len(h.nam) */ (nint)6);
+…
+        foreach (var i in range(/* h.a */ 4)) {
+            fmt.Print(i, " ");
+        }
+```
+
+It keeps the Go text where the function has already read through the same pointer on every path, since a nil one has
+panicked by then. After `x.a[2] = 5`:
+
+<!-- source: src/tests/Behavioral/ArrayLengthUnevaluated/main.cs.target:227 -->
+```csharp
+    fmt.Println(len(x.a), x.a, len(x.@in.b), len(x.a[1..3]));
+```
+
+Go's `len` is an `int`, and a bare C# literal is Go's `int32`: `9.Lsh(40)` is 0, and `9` in an `any` prints `int32` for
+`%T`. So the constant takes an `nint` cast, except where its place already makes it one, such as a comparison with an
+`int` or an index:
+
+<!-- source: src/tests/Behavioral/ArrayLengthUnevaluated/main.cs.target:288 -->
+```csharp
+    fmt.Println(x, (/* len(p) */ (nint)9).Lsh(sh), /* len(p) */ 9 * big, -(/* len(p) */ (nint)9) * big, /* len(p) */ 9 * /* len(p) */ 9 * big);
+```
+
+(Guarded by `ArrayLengthUnevaluated`.)
 
 ## Array ASSIGNMENT copies the whole array (`.Clone()` on the RHS)
 
@@ -2166,7 +2202,7 @@ golib carries the run-time form of `arrayElemFactory`, `GoReflect.ElementZeroFac
 - a converted struct that implements go2cs-gen's construction hook (`IGoZeroConstructed`) is built through that hook;
 - every other element returns null, so `default(T)` stands.
 
-<!-- source: src/core/golib/GoReflect.ValueMarshalling.cs:849-865 -->
+<!-- source: src/core/golib/GoReflect.ValueMarshalling.cs:852-868 -->
 ```csharp
 internal static Func<object>? ElementZeroFactory(Type elem, nint[]? elemDims)
 {
@@ -2192,7 +2228,7 @@ element dims from the slice descriptor, and records those dims on the new backin
 hand still reads them. It records the key dims of the first map the element chain reaches the same way, the record
 the converter's own slice creations make. `MakeSizedArray` applies the same factory at its innermost level:
 
-<!-- source: src/core/reflect/value_impl.cs:2241-2255 -->
+<!-- source: src/core/reflect/value_impl.cs:2287-2301 -->
 ```csharp
 object made = GoReflect.MakeContainer(st, len, cap);
 GoReflect.FillElementZeros(made, arrayDimsOfReflectType(typ.Elem()));
@@ -2212,8 +2248,30 @@ return makeTypedValue(made, st, dims, default, GoChanDir.Unstamped, keyDims);
 Growth takes the same rule. When `Value.Grow`, or the `extendSlice` under `reflect.Append` and `AppendSlice`,
 reallocates, `FillElementZeros` fills the new storage from the old length to the new capacity. The elements below
 the old length were copied from the source and are kept. So the spare elements `Grow` then `SetLen` exposes are
-zero arrays, as Go's are. The converted `append()` is a separate path: its growth of an `[N]T` element is not
-covered here.
+zero arrays, as Go's are.
+
+**The spare capacity `append` allocates holds zero values too.** After `s = append(s, v)` grows a `[][2]int`,
+`s = s[:cap(s)]` shows whole `[2]int` zeros past the appended elements, as in Go. golib fills those slots when it
+allocates them (`GoElementCopy.ZeroSpare`), so every later way of reaching one finds an array there, and a later
+`append` writes into its storage. It covers an element whose zero value must be built: an array, a named array, and a
+struct that holds either. Each such slot costs one counted malloc, where Go's `memclr` has none. For every other
+element type the test is a per-`T` constant, and nothing is filled.
+
+An unnamed array's length is no part of its C# type, so the fill reads it from a value:
+
+- `append(s, v...)`: from the first appended element;
+- `append(s, make([]E, n)...)` in a generic body, which is how `slices.Grow` and `slices.Insert` allocate: from an
+  element of `s`, else from the dims `s` recorded when it was created;
+- the same call on a nil `s`: from nowhere, so its elements keep length 0
+  ([Known issues](../KnownIssues.md#slices-grow-on-a-nil-slice-of-an-unnamed-array-type-gives-elements-of-length-0)).
+
+The backings that stand for Go's 32-byte stack buffer, and the heap copy `move2heap` makes, are filled the same way.
+Guarded by the `AppendSpareArrayElements` behavioral test and GolibTests' `AppendSpareCapacityTests`.
+<!-- 2026-12-22 (claude/c3-append-spare-arrays, on claude/h-array-storage fcf23ca3e1). Red there: the fixture panicked
+     "index out of range" at its second line. Eager and not on the re-slice: a fill on re-slice would write shared storage
+     from a read, and every other way to reach the slots (a view, reflect, a window) would need it as well. ns per append
+     before/after, JIT, separate processes, median of 7, at n = 10, 1000, 100000: []int 25.8/26.1, 19.8/19.9, 34.1/35.0
+     (a second copy of the old golib read 26.2, 19.9, 35.0); [][2]int 123/155, 80/105, 351/438. -->
 
 If an array with no storage is still reached, taking its address panics by name ("go2cs: address of a fixed-size
 array with no storage") and does not throw. Before this, `GCHandle` threw an `InvalidOperationException` that Go's

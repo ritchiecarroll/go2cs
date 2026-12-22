@@ -185,8 +185,7 @@ public static Importer GetImporter(slice<@string> searchpaths, map<ж<types.Pack
             }
         }
         if (rc != nil) {
-            var rcʗ1 = rc;
-            deferᶠ(rcʗ1.Close, ref ᒐ);
+            deferᶠ(rc.Close, ref ᒐ);
             var (rs, ok) = rc._<io.ReadSeeker>(ᐧ);
             if (!ok) {
                 (pkg, err) = (default, fmt.Errorf("gccgo importer requires lookup to return an io.ReadSeeker, have %T"u8, rc)); goto ᒐdone;
@@ -208,8 +207,7 @@ public static Importer GetImporter(slice<@string> searchpaths, map<ж<types.Pack
                 (pkg, err) = (default, errΔ1); goto ᒐdone;
             }
             if (closer != nil) {
-                var closerʗ1 = closer;
-                deferᶠ(closerʗ1.Close, ref ᒐ);
+                deferᶠ(closer.Close, ref ᒐ);
             }
             reader = r;
         }

@@ -51,7 +51,7 @@ func Inline[T any, PT interface {
 
 func MethodValue[T any, PT Setter[T]](s string) T {
 	var v T
-	f := PT(&v).Set // REFUSED method-value
+	f := PT(&v).Set // CONVERTS method-value
 	f(s)
 	return v
 }
@@ -211,11 +211,10 @@ func TestPointerMethodIdiomIsSelectedAndRefusedOnlyWhereStageOneStops(t *testing
 	}
 
 	if refusal == nil {
-		t.Fatal("no site was refused; the fixture holds five refused shapes")
+		t.Fatal("no site was refused; the fixture holds four refused shapes")
 	}
 
 	reasons := map[string]string{
-		"REFUSED method-value":     "needs a witness delegate",
 		"REFUSED generic-pointer":  "is not to a non-generic named type this package can name",
 		"REFUSED unmapped-forward": "forwards a witness for",
 		"REFUSED concrete-forward": "forwards a witness for",
@@ -355,7 +354,7 @@ func main() {
 
 	for _, arm := range []struct{ name, want string }{
 		{"a *T parameter converted to PT is the pointer, so the parameter needs no deref alias", "Direct<T, PTΔSetGetter>(ж<T> v, @string s)"},
-		{"a goroutine through PT goes through the witness", "goǃ(ᴛ1 => PTΔSetGetter.Set(v, ᴛ1), s);"},
+		{"a goroutine through PT goes through the witness, its receiver read at the statement", "goǃ((ᴛ0, ᴛ1) => PTΔSetGetter.Set(ᴛ0, ᴛ1), v, s);"},
 		{"a PT local passes itself", "setVia<T, PTΔSetGetter>(p, s);"},
 		{"PT locals compare as themselves", "AreEqual(q, r)"},
 		{"a PT local boxes as itself", "any x = q.OrTypedNil();"},
@@ -550,7 +549,7 @@ func PosValue[N interface {
 	*S
 	Node
 }, S any](n N) int {
-	f := n.Pos // REFUSED method-value
+	f := n.Pos // CONVERTS method-value
 	return f()
 }
 
@@ -688,7 +687,6 @@ func TestUnwitnessedPointerMethodConvertsToInterface(t *testing.T) {
 
 	// The CONVERTS lines are in no reason: a refusal there is reported as unexpected below.
 	reasons := map[string]string{
-		"REFUSED method-value":        "the method value n.Pos through the witnessed type parameter N needs a witness delegate",
 		"REFUSED self-referential":    "the method n.Next through the type parameter N of Next reaches nothing",
 		"REFUSED generic-type-method": "the method N(&b.s).Pos through the type parameter N of Box reaches nothing",
 	}
@@ -709,7 +707,7 @@ func TestUnwitnessedPointerMethodConvertsToInterface(t *testing.T) {
 		delete(got, line)
 	}
 
-	for _, marker := range []string{"CONVERTS unwitnessed-argument", "CONVERTS unwitnessed-return", "CONVERTS method-call through its own witness", "CONVERTS witnessed", "CONVERTS named-constraint type method"} {
+	for _, marker := range []string{"CONVERTS unwitnessed-argument", "CONVERTS unwitnessed-return", "CONVERTS method-call through its own witness", "CONVERTS method-value", "CONVERTS witnessed", "CONVERTS named-constraint type method"} {
 		if line := shapeWitnessFixtureLine(t, unwitnessedPointerMethodFixture, marker); got[line] != "" {
 			t.Errorf("line %d (%s): converts, but was refused: %s", line, marker, got[line])
 			delete(got, line)

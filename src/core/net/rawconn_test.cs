@@ -40,7 +40,7 @@ public static void TestRawConnReadWrite(ж<testing.T> t) {
                 return;
             }
             var cʗ1 = cΔ1;
-            defer(() => cʗ1.Close(), ref ᒐ);
+            deferᶠ(cʗ1.Close, ref ᒐ);
 
             (var ccΔ1, errΔ1) = ln._<ж<global::go.net_package.TCPListener>>().SyscallConn();
             if (errΔ1 != nil) {
@@ -90,7 +90,7 @@ public static void TestRawConnReadWrite(ж<testing.T> t) {
             tΔ1.Fatal(err);
         }
         var cʗ2 = c;
-        defer(() => cʗ2.Close(), ref ᒐ);
+        deferᶠ(cʗ2.Close, ref ᒐ);
 
         (var cc, err) = c._<ж<global::go.net_package.TCPConn>>().SyscallConn();
         if (err != nil) {
@@ -121,14 +121,14 @@ public static void TestRawConnReadWrite(ж<testing.T> t) {
 
         var ln = newLocalListener(new net_test_package.testing_TжTB(tΔ2), tcpˢ);
         var lnʗ1 = ln;
-        defer(() => lnʗ1.Close(), ref ᒐ);
+        deferᶠ(lnʗ1.Close, ref ᒐ);
 
         var (c, err) = Dial(ln.Addr().Network(), ln.Addr().String());
         if (err != nil) {
             tΔ2.Fatal(err);
         }
         var cʗ3 = c;
-        defer(() => cʗ3.Close(), ref ᒐ);
+        deferᶠ(cʗ3.Close, ref ᒐ);
 
         (var cc, err) = c._<ж<global::go.net_package.TCPConn>>().SyscallConn();
         if (err != nil) {
@@ -211,7 +211,7 @@ public static void TestRawConnControl(ж<testing.T> t) {
     t.Run(tcpˢ2, [GoFunc("TestRawConnControl.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
         var ln = newLocalListener(new net_test_package.testing_TжTB(tΔ1), tcpˢ);
         var lnʗ1 = ln;
-        defer(() => lnʗ1.Close(), ref ᒐ);
+        deferᶠ(lnʗ1.Close, ref ᒐ);
 
         var (cc1, err) = ln._<ж<global::go.net_package.TCPListener>>().SyscallConn();
         if (err != nil) {
@@ -226,7 +226,7 @@ public static void TestRawConnControl(ж<testing.T> t) {
             tΔ1.Fatal(err);
         }
         var cʗ1 = c;
-        defer(() => cʗ1.Close(), ref ᒐ);
+        deferᶠ(cʗ1.Close, ref ᒐ);
 
         (var cc2, err) = c._<ж<global::go.net_package.TCPConn>>().SyscallConn();
         if (err != nil) {

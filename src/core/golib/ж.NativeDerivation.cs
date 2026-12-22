@@ -40,6 +40,14 @@ internal interface IHeldStorage
     // reach on into s, and the pin holds that too (unsafe.Slice's HeldSlice).
     bool TryHeldTarget(out object target, out nuint origin, out nuint end);
 
+    // Whether the program converted a bare number, `(*T)(unsafe.Pointer(p))` with p a uintptr, to a pointer at this box's
+    // address. Such a program does its own address arithmetic, as C does, and Go lets it name a length past the object:
+    // libc's strlen views memory to the end of the PAGE and reads up to the NUL. A length past the storage is refused only
+    // for a pointer made from a Go value (unsafe.Slice), whose program cannot know that go2cs keeps arrays apart that Go
+    // lays end to end. The registry answers one box for a number, so the mark is on the storage's hold and not on the
+    // pointer: `&b[0]`'s own box may answer it too, once its number has come back as a pointer.
+    bool NamedByNumber { get; set; }
+
     // Whether `address` is inside the object this box holds still (TryHeldTarget).
     bool HoldsAddress(nuint address) => TryHeldTarget(out _, out nuint origin, out nuint end) && address >= origin && address < end;
 }

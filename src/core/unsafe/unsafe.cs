@@ -727,14 +727,14 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (PointerVariableView<T>((nuint)number.Value) is { } view)
             return view;
 
-        return ж<T>.FromNumber(number, p.m_retainedSource);
+        return ж<T>.FromNumber(number, p.m_retainedSource, bare: p.m_retainedSource is null);
     }
 
     // The same conversion for an operand that is already a number: the number conversion, unchanged.
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
     public static ж<T> To<T>(uintptr number)
     {
-        return PointerVariableView<T>((nuint)number.Value) ?? ж<T>.FromNumber(number, carried: null);
+        return PointerVariableView<T>((nuint)number.Value) ?? ж<T>.FromNumber(number, carried: null, bare: true);
     }
 
     // ---- Go's `(*A)(p)[lo:hi]`, A an array type and p an unsafe.Pointer: the VIEW doors (door A) ----
@@ -1002,7 +1002,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
         ж<array<E>> itself = p.m_retainedSource is ж<array<E>> source && NamesAManagedSourceByAddress(p, out _)
             ? source
-            : ж<array<E>>.FromNumber(BaseOf(p), p.m_retainedSource, (nint)length, KeptArrayOpener<E>.Open);
+            : ж<array<E>>.FromNumber(BaseOf(p), p.m_retainedSource, (nint)length, KeptArrayOpener<E>.Open, bare: p.m_retainedSource is null);
 
         // The source may be a pointer to an array of another length, which is the same C# type.
         return array<E>.PointerOfLength(itself, (nint)length);
@@ -1045,8 +1045,9 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
                 if (NativeDerivation.KeptResolved(resolved, aliasesAnOrderToken: false) is not { } holder)
                     return builtin.NativeArrayPointer<E>(address, length, NativeDerivation.Kept(carried));
 
-                // A Go value of another type: a window only over the bytes it holds still from this address.
-                return holder is IHeldStorage storage && storage.HeldBytesFrom(address) is var room and not 0 && room >= bytes
+                // A Go value of another type: a window only over the bytes it holds still from this address, or, for a
+                // number the program made, over as many as the program names, as unsafe.Slice does.
+                return holder is IHeldStorage storage && storage.HeldBytesFrom(address) is var room and not 0 && (room >= bytes || storage.NamedByNumber)
                     ? builtin.NativeArrayPointer<E>(address, length, holder)
                     : null;
             }
@@ -2430,7 +2431,7 @@ public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.N
         // knows, so a slice past it would read and write whatever object lies next on the heap (HeldSlice).
         object? derivedFrom = NativeDerivation.Kept(ptr);
 
-        if (HeldObjectOf(ptr, derivedFrom, out nuint first, out nuint end) &&
+        if (HeldObjectOf(ptr, derivedFrom, out nuint first, out nuint end) && NativeDerivation.HeldSource(derivedFrom) is not { NamedByNumber: true } &&
             (ptr.NativeAddress < first || ptr.NativeAddress > end || end - ptr.NativeAddress < (nuint)n * (nuint)System.Runtime.CompilerServices.Unsafe.SizeOf<T>()))
             throw PastTheEnd<T>(n);
 
@@ -2583,8 +2584,11 @@ private static slice<T> HeldSlice<T>(ж<T> ptr, int n) {
         address = (nuint)((uintptr)ptr).Value;
     }
 
+    // A length past the storage's end is the program's own claim when it made the pointer from a number: Go checks neither
+    // the object nor the page, so the slice is the memory from there on, whatever it is, and only a read past the end reads
+    // what is not the object's (IHeldStorage.NamedByNumber).
     if (holder is IHeldStorage storage && storage.HeldBytesFrom(address) != 0 && HeldObject(storage, out _, out nuint end)) {
-        if (end - address < (nuint)n * (nuint)System.Runtime.CompilerServices.Unsafe.SizeOf<T>())
+        if (end - address < (nuint)n * (nuint)System.Runtime.CompilerServices.Unsafe.SizeOf<T>() && !storage.NamedByNumber)
             throw PastTheEnd<T>(n);
 
         return slice<T>.OverNativeMemory(address, n, n, NativeSliceAnchors<T>.For(holder));

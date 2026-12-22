@@ -24,7 +24,7 @@
 //   Value.SetLen, Value.SetCap, Value.Grow, Value.extendSlice, Value.IsZero, Value.Elem, Value.Addr, Value.Bytes,
 //   Value.SetBytes, Value.runes, Value.setRunes, Value.NumField, Value.Field, Value.UnsafePointer, Value.Pointer,
 //   Value.UnsafeAddr, Value.InterfaceData, Value.Set, Value.Close, Value.SetBool, Value.SetInt, Value.SetUint,
-//   Value.SetFloat, Value.SetComplex, Value.SetString, Value.SetZero, Value.Call, Value.Method, Value.CallSlice,
+//   Value.SetFloat, Value.SetComplex, Value.SetString, Value.SetPointer, Value.SetZero, Value.Call, Value.Method, Value.CallSlice,
 //   flag.mustBeExported, Value.Type, Value.recv, Value.send, Value.Convert, Value.MethodByName, Value.Clear. The same
 //   contract over the boxed managed value: Go's guards, panics and doc comments are kept, the reads and writes go
 //   through golib's GoReflect bridge; where a body departs from Go's shape its own comment says so.
@@ -718,10 +718,10 @@ internal static @string goStringOf(Value v) {
 // managed form, and on the bridge's never-populated ptr slot it dereferenced a nil ж outright
 // (`op_OnesComplement`). encoding/asn1's parseField copies every parsed []byte into its destination
 // through it, so this NRE was crypto/x509's ParsePKCS8PrivateKey and therefore crypto/ecdsa's
-// TestEqual. Copying element-wise through the same golib container interfaces every other bridged
-// container method uses keeps the aliasing exact: a slice VALUE windows the backing store it shares
-// with its parent, so a write through the indexer is a write the parent sees — which is what Go's
-// typedslicecopy does to the same memory.
+// TestEqual. golib's own copy (GoReflect.CopyElements) keeps the aliasing exact: a slice VALUE windows
+// the backing store it shares with its parent, so a write into the window is a write the parent sees
+// — which is what Go's typedslicecopy does to the same memory. It copies each element's value, and
+// the two operands may overlap.
 public static nint Copy(Value dst, Value src) {
     Kind dk = dst.kind();
     if (dk != Array && dk != Slice) {
@@ -745,13 +745,12 @@ public static nint Copy(Value dst, Value src) {
     src.flag.mustBeExported("");
     if (!stringCopy) {
         System.Type? srcElem = GoReflect.ElementType(src.typ_ == nil ? null : src.typ_.Value.sysType);
-        if (dstElem is null || srcElem is null || dstElem != srcElem) {
-            throw panic("reflect.Copy: type mismatch: " + GoReflect.GoTypeName(srcElem) +
-                        " is not assignable to type " + GoReflect.GoTypeName(dstElem));
+        if (dstElem is null || srcElem is null || dstElem != srcElem || !sameElemLengths(dst, src, dstElem)) {
+            throw panic("reflect.Copy: "u8 + dst.Type().Elem().String() + " != "u8 + src.Type().Elem().String());
         }
     }
     // A nil container on either side copies nothing — Go's headers report length 0 there.
-    if (dst.live is not IArray dstArr) {
+    if ((dk == Array ? addressedArray(dst, dstElem) : dst.live) is not IArray dstArr) {
         return 0;
     }
     nint n;
@@ -767,10 +766,54 @@ public static nint Copy(Value dst, Value src) {
         return 0;
     }
     n = dstArr.Length < srcArr.Length ? dstArr.Length : srcArr.Length;
-    for (nint i = 0; i < n; i++) {
-        dstArr[i] = srcArr[i];
-    }
+    // An element that is an array, or holds one, is copied into dst's own storage, so dst and src share none
+    // of it afterwards. dst and src may overlap, as in Go.
+    GoReflect.CopyElements(dstArr, srcArr, dstElem!, n);
     return n;
+}
+
+// The value of an addressable array, sharing the variable's storage. A defined array type (`type hash [32]byte`) makes
+// its storage on first use, and a zero one read out of its box would make it in the copy, where the variable never sees
+// what is stored. Taking an element's address makes it in the variable first, as Value.Index does.
+internal static object? addressedArray(Value v, System.Type? elemType) {
+    object? live = v.live;
+    if (elemType is null || v.addrBox is null || live is not IArray { Length: > 0 } || !GoReflect.TryBoxPointee(v.addrBox.GetType(), out _)) {
+        return live;
+    }
+    System.Type arrayType = live.GetType();
+    if (arrayType.IsGenericType && arrayType.GetGenericTypeDefinition() == typeof(array<>)) {
+        return live;
+    }
+    GoReflect.ElementAliasBoxOfBox(v.addrBox, elemType, 0);
+    return v.live;
+}
+
+// The array<T> holding an addressable array variable's elements, which a slice of the variable shares: a defined
+// array type (`type hash [4]byte`) is a wrapper around one.
+internal static object? arrayStorage(Value v, System.Type? elemType) {
+    object? live = addressedArray(v, elemType);
+    if (live is not IArray || live.GetType() is { IsGenericType: true } type && type.GetGenericTypeDefinition() == typeof(array<>)) {
+        return live;
+    }
+    return GoReflect.TryUnwrapWrapperValue(live, out object? storage) ? storage : live;
+}
+
+// The bound of Slice and Slice3: a slice's capacity, an array's length.
+internal static nint sliceBound(object container) => container switch {
+    ISlice s => s.Capacity,
+    IArray a => a.Length,
+    _ => 0
+};
+
+// Whether the elements of two sequences of one C# element type are one Go type as far as is known: `[2]int` and `[3]int`
+// are both array<nint>, and their lengths are the descriptors' dims. A length nothing carried is taken to match.
+internal static bool sameElemLengths(Value x, Value y, System.Type elemType) {
+    if (!elemType.IsGenericType || elemType.GetGenericTypeDefinition() != typeof(array<>)) {
+        return true;
+    }
+    nint[]? xs = reflectᴛValue.windowElemDims(x, x.kind());
+    nint[]? ys = reflectᴛValue.windowElemDims(y, y.kind());
+    return xs is null || ys is null || xs.Length != ys.Length || xs.AsSpan().SequenceEqual(ys);
 }
 
 } partial class reflectᴛValue {
@@ -809,9 +852,12 @@ public static Value Slice(this Value v, nint i, nint j) {
     if (k == Array && (flag)(v.flag & flagAddr) == 0) {
         throw panic("reflect.Value.Slice: slice of unaddressable array");
     }
-    object? liveContainer = v.live;
+    object? liveContainer = k == Array ? arrayStorage(v, elemType) : v.live;
     if (liveContainer is null) {
         throw panic("reflect.Value.Slice: slice of nil container");
+    }
+    if (i < 0 || j < i || j > sliceBound(liveContainer)) {
+        throw panic("reflect.Value.Slice: slice index out of bounds");
     }
     object window = GoReflect.SliceWindow(liveContainer, elemType, i, j);
     // AOT-CONSTRUCT: type-only -- P5's linux-x64 Native AOT probe (2026-12-09) passed Value.Slice over a value-type struct nothing else instantiates
@@ -839,19 +885,14 @@ public static Value Slice3(this Value v, nint i, nint j, nint k) {
     if (kind == Array && (flag)(v.flag & flagAddr) == 0) {
         throw panic("reflect.Value.Slice3: slice of unaddressable array");
     }
-    object? liveContainer = v.live;
+    object? liveContainer = kind == Array ? arrayStorage(v, elemType) : v.live;
     if (liveContainer is null) {
         throw panic("reflect.Value.Slice3: slice of nil container");
     }
     // Go bounds Slice3 by the source's CAPACITY (an array's is its length), and reports its own
     // message — checked here rather than left to the golib window, whose bounds panic is the
     // backstop and carries golib's wording.
-    nint cap = liveContainer switch {
-        ISlice s => s.Capacity,
-        IArray a => a.Length,
-        _ => 0
-    };
-    if (i < 0 || j < i || k < j || k > cap) {
+    if (i < 0 || j < i || k < j || k > sliceBound(liveContainer)) {
         throw panic("reflect.Value.Slice3: slice index out of bounds");
     }
     object window = GoReflect.SliceWindow(liveContainer, elemType, i, j, k);
@@ -1235,17 +1276,6 @@ public static slice<byte> Bytes(this Value v) {
         // the slice relation and panicked *of non-byte slice* where Go panics *unaddressable* or
         // aliases (TestBytes). Every message is Go's own text; fmt takes its own element-by-element
         // path for the unaddressable case and never calls Bytes().
-        // A DEFINED array type (`type A [4]byte`) is a generated wrapper holding its array<T> in a
-        // holder installed on first use (a zero `new(AB)` starts with none). Touching Length installs
-        // it, and the unwrap then hands back the very array<T> the wrapper holds, so the window below
-        // shares its storage: a write through the result reaches every copy sharing the holder.
-        System.Type liveType = live.GetType();
-        if (live is IArray wrapped && !(liveType.IsGenericType && liveType.GetGenericTypeDefinition() == typeof(array<>))) {
-            _ = wrapped.Length;
-            if (GoReflect.TryUnwrapWrapperValue(live, out object? underlying)) {
-                live = underlying;
-            }
-        }
         System.Type? elem = GoReflect.ElementType(live.GetType());
         if (elem is null || GoReflect.KindOf(elem) != GoReflect.Uint8) {
             throw panic("reflect.Value.Bytes of non-byte array");
@@ -1253,6 +1283,7 @@ public static slice<byte> Bytes(this Value v) {
         if (!v.CanAddr()) {
             throw panic("reflect.Value.Bytes of unaddressable byte array");
         }
+        live = arrayStorage(v, elem)!;
         object window = GoReflect.SliceWindow(live, elem, 0, ((IArray)live).Length);
         if (GoReflect.TryByteSliceView(window, out slice<byte> arrayView)) {
             return arrayView;
@@ -1435,7 +1466,10 @@ public static Value Field(this Value v, nint i) {
 // object-identity token for a non-nil pointer (opaque, like the guintptr manual model) and 0 for nil —
 // fmt uses it only to test nil-ness (`f.UnsafePointer() != nil`) and to print an address for %p.
 public static @unsafe.Pointer UnsafePointer(this Value v) {
-    return ((@unsafe.Pointer)reflectPointerToken(v));
+    uintptr token = reflectPointerToken(v);
+    // An unsafe.Pointer value IS the answer, as in Go. Its number alone drops the storage it retains: rebuilt from the
+    // number, a pointer to a pointer variable had only native memory to read (`**(**int)(v.UnsafePointer())`).
+    return unsafePointerOf(v.live) ?? ((@unsafe.Pointer)token);
 }
 
 // Pointer returns v's value as a uintptr (the deprecated form of UnsafePointer).
@@ -1588,6 +1622,8 @@ internal static uintptr reflectPointerToken(Value v, bool asNumber = true) {
     if (cur is IValueAdapter valueAdapter) {
         cur = valueAdapter.Value;
     }
+    // A defined unsafe.Pointer (`type P unsafe.Pointer`) is a wrapper struct over the pointer whose address is asked for.
+    cur = unsafePointerOf(cur) ?? cur;
     // A nil CHANNEL (or any other golib container struct whose zero value is Go's nil — a boxed
     // struct is never a null REFERENCE, only its backing core is) needs the same zero-address
     // answer a nil pointer gets, or two independently-boxed copies of "the same" nil channel
@@ -1664,6 +1700,16 @@ internal static uintptr reflectPointerToken(Value v, bool asNumber = true) {
     object registered = cur is @unsafe.Pointer { Referent: { } referent } ? referent : cur;
     ManagedPointerTokens.Register((nuint)token.Value, registered);
     return token;
+}
+
+// unsafePointerOf answers the pointer a value of Kind UnsafePointer holds, itself or through a defined type's wrapper;
+// null for any other value, and for a wrapper over nil.
+internal static @unsafe.Pointer? unsafePointerOf(object? value) {
+    if (value is @unsafe.Pointer pointer) {
+        return pointer;
+    }
+    return value is not null and not INilPointer && GoReflect.KindOf(value.GetType()) == GoReflect.UnsafePointer &&
+        GoReflect.TryUnwrapWrapperValue(value, out object? held) ? held as @unsafe.Pointer : null;
 }
 
 // typeDescriptorOrderToken answers the order token for a pointer to a TYPE DESCRIPTOR (*rtype or
@@ -2540,6 +2586,17 @@ public static void SetComplex(this Value v, complex128 x) {
 public static void SetString(this Value v, @string x) {
     v.mustBeAssignable(); v.mustBeKind("reflect.Value.SetString"u8, reflect_package.String);
     setKinded(v, x, "SetString"u8);
+}
+
+// SetPointer sets the unsafe.Pointer value v to x. Go's body stores the word through v.ptr, which names no storage here:
+// the slot is v's box, and a defined type's slot takes its wrapper over x.
+public static void SetPointer(this Value v, @unsafe.Pointer x) {
+    v.mustBeAssignable(); v.mustBeKind("reflect.Value.SetPointer"u8, reflect_package.UnsafePointer);
+    if (GoReflect.IsNilGoValue(x)) {
+        v.SetZero();
+        return;
+    }
+    setKinded(v, x, "SetPointer"u8);
 }
 
 // SetZero sets v to be the zero value of v's type — the same zero rule Zero/New use.
@@ -4211,6 +4268,10 @@ public static Action<nint, nint> Swapper(any Δslice) {
         if (!s.IndexIsValid(i) || !s.IndexIsValid(j)) {
             throw panic("reflect: slice index out of range");
         }
+        // In place, as Go's typedmemmove swap is: an element that is an array keeps its storage (golib's ReflectSwap).
+        if (s is IGoReflectSlice elements && elements.ReflectSwap(i, j)) {
+            return;
+        }
         (s[i], s[j]) = (s[j], s[i]);
     };
 }
@@ -5161,6 +5222,10 @@ public static void Clear(this Value v) {
         System.Type? elem = st is null ? null : GoReflect.ElementType(st);
         if (elem is null) {
             throw panic(Ꮡ(new ValueError("reflect.Value.Clear"u8, k)));
+        }
+        // In place, element by element: one boxed zero stored into every slot gave array elements ONE shared storage.
+        if (arr is IGoReflectSlice elements && elements.ReflectClear()) {
+            return;
         }
         object? zero = GoReflect.ZeroValueOf(elem, null);
         for (nint i = 0; i < arr.Length; i++) {

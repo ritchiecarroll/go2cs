@@ -59,7 +59,7 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("net/http/cgi/child_test.go", "child_test.cs", "ACMkggAMGoKClICSpICSpICSpICCpICSpIKUgJKkgJKkgJKkgpSClICSAAgIggAJFIKClJKUgviC7oKClIKUkviCAAgSgoKUgpSSuIIABxCCgpSSvKK4goKUgpSClIIADQiCABQyspKCyoKClIKUgoKClII=", "206-228:1", "", "250=Repeat/1/2/16,Repeat/2/2/21;278=NewRequest/1/1/1,NewWriter/1/1/3")]
-[assembly: GoPositionMap("net/http/cgi/host_test.go", "host_test.cs", "ACI6tIKCpqaCgoKClIKmpoKCgoLmxoKCgoKCgpS0pIKCgoKmxoKClIKCgqaCpoIACQiCgrgAEiaUgJKkgJIACAiCgrgAEyiCgoKCpoKSgpSCuMrmgoK4AAcQ5oKCuO6mgoKm3AAHGLKCpsqsggAICoKCuO4ADQaCgoy47qaCAAgIkoIACA64goKSAAoKgoK4goCSpICSAAgIgoKCgpTKuAAIENKUuIKkgoKUgoKClIKClJKCgoKmgpSClIKCgoKClJTYooKCgoKCuPiCgpLKppSCgrim5oKClJIACBLcAAgGgoKC3IKCgpIACAiCAAkagoKC", "260-264:1;348-351:1", "", "368=chunk/1/4/5,chunk/2/4/5,chunk/3/4/5,chunk/4/4/5", "475:17")]
+[assembly: GoPositionMap("net/http/cgi/host_test.go", "host_test.cs", "ACI6tIKCpqaCgoKClIKmpoKCgoLmxoKCgoKCgpS0pIKCgoKmxoKClIKCgqaCpoIACQiCgrgAEiaUgJKkgJIACAiCgrgAEyiCgoKCpoKSgpSCuMrmgoK4AAcQ5oKCuO6mgoKm3AAHGLKCpsqsggAICoKCuO4ADQaCgoy47qaCAAgIkoIACA64goKSAAoKgoK4goCSpICSAAgIgoKCgpTKuAAIENKUuIKkgoKUgoKClIKClJKCgoKmgpSClIKCgoKClJTYooKCgoKCuPiCgpLKppSCgrim5oKClJIACBLcAAgGgoKC3IKCgpIACAiCAAkagoKC", "260-264:1;348-351:1", "", "368=chunk/1/4/5,chunk/2/4/5,chunk/3/4/5,chunk/4/4/5")]
 [assembly: GoPositionMap("net/http/cgi/integration_test.go", "integration_test.cs", "ACA2opS4ABImlICSpICSAAkSggALELKClIKClIKU6qKUuIKCgoKUgoL8opS4poKSAAkMopS4poIACAaClLgAFDKyooKCgoIACQ6AwsKUgrimgoI=", "179-186:1", "", "195=Repeat/1/2/16,Repeat/2/2/21")]
 // </GoSourcePositionMaps>
 

@@ -713,6 +713,9 @@ public static partial class GoReflect
     {
         switch (KindOf(t))
         {
+            case UnsafePointer when t.IsValueType:
+                // A defined unsafe.Pointer's zero is its wrapper over nil, the value its slot holds.
+                return DefaultValueOf(t);
             case Pointer:
             case UnsafePointer:
                 // A pointer-to-ARRAY zero carries the descriptor's dims on its nil, exactly as the
