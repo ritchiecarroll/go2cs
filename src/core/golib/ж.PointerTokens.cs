@@ -515,6 +515,55 @@ namespace go;
         return ((ulong)number & TagMask) == TagBit;
     }
 
+    // The span of every address ever registered: s_lowestAddress > s_highestAddress while there is none. It only grows, and
+    // StoreKeeping grows it before the address is in the table, so a number outside it cannot be in the table.
+    private static nuint s_lowestAddress = nuint.MaxValue;
+    private static nuint s_highestAddress;
+
+    // Whether number is a user-memory address that no Go value was ever registered at, told without the table. False says
+    // nothing: the number may still be unregistered. C memory (mmap, malloc) lies outside the Go heap's span, so a
+    // converted C library's loads and stores, each a number converted to a pointer, pay two compares here and no lookup.
+    //
+    // ACROSS THREADS. The number exists only once its registration has returned, and CoverAddress's exchange is a full fence
+    // before that. The barrier here keeps the two reads after the read that got the number, whatever way it came (a plain
+    // racy load included), so a thread that has the number has the span that covers it. It is no instruction on x64.
+    internal static bool IsNeverRegistered(nuint number)
+    {
+        Volatile.ReadBarrier();
+
+        return number != 0 && !NamesNoUserMemory(number) &&
+               (number < Volatile.Read(ref s_lowestAddress) || number > Volatile.Read(ref s_highestAddress));
+    }
+
+    private static void CoverAddress(nuint key)
+    {
+        if (NamesNoUserMemory(key))
+            return;
+
+        for (nuint low = Volatile.Read(ref s_lowestAddress); key < low;)
+        {
+            nuint seen = Interlocked.CompareExchange(ref s_lowestAddress, key, low);
+
+            if (seen == low)
+                break;
+
+            low = seen;
+        }
+
+        for (nuint high = Volatile.Read(ref s_highestAddress); key > high;)
+        {
+            nuint seen = Interlocked.CompareExchange(ref s_highestAddress, key, high);
+
+            if (seen == high)
+                break;
+
+            high = seen;
+        }
+    }
+
+    // Whether the table holds an entry at number, alive or dead: the test of the order above.
+    internal static bool HasEntryAt(nuint number) => s_table.ContainsKey(number);
+
     internal static bool IsTokenArithmetic(nuint number)
     {
         if (number == 0 || Volatile.Read(ref s_count) == 0)
@@ -522,7 +571,7 @@ namespace go;
 
         nuint allocationBase = number & ~(nuint)0xFFFFFFFFu;
 
-        if (allocationBase == 0 || allocationBase == number)
+        if (allocationBase == 0 || allocationBase == number || IsNeverRegistered(allocationBase))
             return false;
 
         return s_table.TryGetValue(allocationBase, out WeakReference<object>? weak) &&
@@ -565,6 +614,8 @@ namespace go;
     // a full list keeps one per box (Registrants.Compact).
     private static bool StoreKeeping(nuint key, WeakReference<object> registrant, object box, Func<object, nuint, object, bool> keeps)
     {
+        CoverAddress(key); // before the entry is visible (IsNeverRegistered)
+
         while (true)
         {
             if (!s_table.TryGetValue(key, out WeakReference<object>? current))
@@ -838,8 +889,8 @@ namespace go;
         // perturb what it measures.
 
         // The fast path every non-reflect program takes: nothing was ever registered, so no token
-        // can resolve and the conversion goes straight to its native-address route.
-        if (token == 0 || Volatile.Read(ref s_count) == 0)
+        // can resolve and the conversion goes straight to its native-address route. Nor can an address outside the span.
+        if (token == 0 || Volatile.Read(ref s_count) == 0 || IsNeverRegistered(token))
             return null;
 
         if (!s_table.TryGetValue(token, out WeakReference<object>? weak))

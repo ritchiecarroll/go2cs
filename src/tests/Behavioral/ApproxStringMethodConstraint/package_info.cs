@@ -28,6 +28,7 @@ using static go.main_package;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b537472696e67282920737472696e673b207e737472696e677d", "inline_T")]
+[assembly: GoInlineConstraintLift("inline", 0, "inline_T")]
 [assembly: GoInlineConstraintLift("oneSelf", 0, "oneSelf_T")]
 [assembly: GoInlineConstraintLift("topInline", 0, "topInline_T")]
 // </ExportedTypeAliases>

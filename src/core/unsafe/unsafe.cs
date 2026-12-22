@@ -722,6 +722,10 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (p.m_retainedSource is InterfaceTypeWord)
             throw RuntimeErrorPanic.RuntimeRaised(InterfaceWordReadText);
 
+        // A pointer that carries nothing is its number.
+        if (p.m_retainedSource is null)
+            return To<T>(p.Value);
+
         // A moved pointer names no managed box, which is all that the arms before the number ask.
         if (p.m_retainedSource is NativeBox<byte> { NativeAddress: var at and not 0 } && at == (nuint)p.Value.Value)
             return PointerVariableView<T>(at) ?? ж<T>.FromNumber(p.Value, p.m_retainedSource);
@@ -737,6 +741,11 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         // The pointer to the slice or string a header names (HeaderValueBox, below), converted back, is the pointer to the header.
         if (atOffsetZero && source is IPointerNumberForwarder and IReinterpretView { ReinterpretRoot: ж<T> header })
             return header;
+
+        // A pointer to an array read as a pointer to a DEFINED array of the same elements and no more of them,
+        // `(*G)(unsafe.Pointer(&k))` with G a [16]byte and k a [32]byte. G's C# type says its length.
+        if (atOffsetZero && ArrayLengths.DefinedView<T>(source!) is { } defined)
+            return defined;
 
         // A pointer to a slice read as a pointer to a slice header, the pointer carried across rather than converted from
         // the slice variable's address: reflect2's `(*sliceHeader)(ptr)` over an interface's data word, which names the
@@ -754,7 +763,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (PointerVariableView<T>((nuint)number.Value) is { } view)
             return view;
 
-        return ж<T>.FromNumber(number, p.m_retainedSource, bare: p.m_retainedSource is null);
+        return ж<T>.FromNumber(number, p.m_retainedSource);
     }
 
     // The same conversion for an operand that is already a number: the number conversion, unchanged.
@@ -1020,19 +1029,46 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     // address once it moves (measured 2026-11-20: a write through such a window after a collection was lost).
     //
     // An E holding a reference passes no opener (it answers as To<array<E>>(p)); the converter keeps it, a named array and
-    // a FromRef operand off this door, and To<T>'s nil of an unnamed array has no N (KnownIssues). A nil p is Go's nil of N.
+    // a FromRef operand off this door, and hands it to ToArrayOf, below, instead. A nil p is Go's nil of N.
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
     public static ж<array<E>> ToArray<E>(Pointer? p, long length)
     {
         if (p is null || p.IsNull)
             return ж<array<E>>.NilBoxOfDims(length);
 
-        ж<array<E>> itself = p.m_retainedSource is ж<array<E>> source && NamesAManagedSourceByAddress(p, out _)
+        ж<array<E>> array = ConvertedFrom<E>(p) ?? (p.m_retainedSource is ж<array<E>> source && NamesAManagedSourceByAddress(p, out _)
             ? source
-            : ж<array<E>>.FromNumber(BaseOf(p), p.m_retainedSource, (nint)length, KeptArrayOpener<E>.Open, bare: p.m_retainedSource is null);
+            : ж<array<E>>.FromNumber(BaseOf(p), p.m_retainedSource, (nint)length, KeptArrayOpener<E>.Open, bare: p.m_retainedSource is null));
 
         // The source may be a pointer to an array of another length, which is the same C# type.
-        return array<E>.PointerOfLength(itself, (nint)length);
+        return array<E>.PointerOfLength(array, (nint)length, source: p.m_retainedSource);
+    }
+
+    // The pointer to an array of E that p's source was converted from, or null: `(*[32]byte)(unsafe.Pointer(v))`, v the
+    // `*[2][16]byte` a *[32]byte was converted to, is that *[32]byte.
+    private static ж<array<E>>? ConvertedFrom<E>(Pointer p) =>
+        p.m_retainedSource is IReinterpretView && NamesAManagedSourceAtOffsetZero(p, out IGoReflectBox? source)
+            ? ReinterpretAliasing.UltimateRoot(source) as ж<array<E>>
+            : null;
+
+    // Go's `(*[N]E)(p)`, E an element that holds a reference in this model: a string, a pointer, an interface, a struct
+    // holding one, or an unnamed array. It is the pointer conversion `To<array<E>>(p)`, with the lengths the C# type
+    // does not carry: N, then those of the arrays inside, outermost first. They give a nil its type's lengths and a
+    // pointer to a longer array a window of N elements; arrays inside of another length cannot be viewed, and the
+    // pointer refuses by name at its first read or write (array<E>.PointerOfLength).
+    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+    public static ж<array<E>> ToArrayOf<E>(Pointer? p, params ReadOnlySpan<long> lengths)
+    {
+        if (p is null || p.IsNull)
+            return ж<array<E>>.NilBoxOfDims(lengths.ToArray());
+
+        ж<array<E>> array = ConvertedFrom<E>(p) ?? To<array<E>>(p);
+
+        // A native box over pinned Go storage of another type. An order token refuses its reads itself.
+        if (array.NativeAddress is var address and not 0 && !ManagedPointerTokens.IsTaggedToken(address))
+            return new RefusedArrayBox<array<E>>(array, lengths);
+
+        return array<E>.PointerOfLength(array, (nint)lengths[0], lengths[1..]);
     }
 
     // The window door for E, or null for an E that holds a reference (whose window is not this door's to open).
@@ -1199,6 +1235,10 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
         if (GoSliceLimit.LongerThanAnySpan(count))
             throw RuntimeErrorPanic.RuntimeRaised($"go2cs: {ViewForm<E>(lo, count, length, use)}: length {count} exceeds the maximum slice length of this runtime");
+
+        // V3 at once, and with no box: a number that carries nothing and that no Go value was ever registered at.
+        if (p.m_retainedSource is null && ManagedPointerTokens.IsNeverRegistered((nuint)p.Value.Value) && !Q44RegistryCensus.Enabled)
+            return slice<E>.OverNativeMemory((nuint)p.Value.Value + (nuint)lo * (nuint)Unsafe.SizeOf<E>(), (nint)count, (nint)capacity, null);
 
         ж<E> ptr = To<E>(p);
 
@@ -2401,6 +2441,10 @@ public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.N
     // exactly as before for the audit's 13 native sites, mmap first among them.
     if (ptr.IsNative && ManagedPointerTokens.Resolve(ptr.NativeAddress) is null)
     {
+        // C memory alone, over plain numbers: nothing holds it and nothing knows its end, so no question below has an answer.
+        if (ptr is NativeBox<T> { IsCMemoryAlone: true } && !System.Runtime.CompilerServices.RuntimeHelpers.IsReferenceOrContainsReferences<T>())
+            return slice<T>.OverNativeMemory(ptr.NativeAddress, n, n, null);
+
         // A POINTER element cannot alias native memory: its words are read through the pointer-array kinds, which
         // read memory the Go runtime did not allocate as the foreign addresses its words are (G's ruling,
         // 2026-10-19: crypto/x509's windows chain reads, unsafe.Slice(chainCtx.Chains, n)) and keep the runtime's

@@ -222,7 +222,7 @@ func (v *Visitor) inlineConstraintNamed(typeParam *types.TypeParam) (constraint 
 		}
 	}
 
-	origin, resolved := v.inlineConstraintOrigin(iface, captured, foreignName)
+	origin, resolved := v.inlineConstraintOrigin(typeParam.Obj().Pkg(), iface, captured, foreignName)
 	args := make([]types.Type, len(captured))
 
 	for i, param := range captured {
@@ -242,8 +242,8 @@ func (v *Visitor) inlineConstraintNamed(typeParam *types.TypeParam) (constraint 
 
 // inlineConstraintOrigin builds (or reuses) the synthetic generic interface: the lift's name, one fresh
 // parameter per captured one, and the constraint's method set rewritten over them. foreignName is the name
-// a foreign declaration's package published, empty for a declaration in this package.
-func (v *Visitor) inlineConstraintOrigin(iface *types.Interface, captured []*types.TypeParam, foreignName string) (*types.Named, bool) {
+// a foreign declaration's package published, empty for a declaration in this package. pkg is the declaration's package.
+func (v *Visitor) inlineConstraintOrigin(pkg *types.Package, iface *types.Interface, captured []*types.TypeParam, foreignName string) (*types.Named, bool) {
 	inlineConstraintOriginsLock.Lock()
 	origin, cached := inlineConstraintOrigins[iface]
 	inlineConstraintOriginsLock.Unlock()
@@ -270,7 +270,6 @@ func (v *Visitor) inlineConstraintOrigin(iface *types.Interface, captured []*typ
 		name = name[:idx]
 	}
 
-	pkg := captured[0].Obj().Pkg()
 	fresh := make([]*types.TypeParam, len(captured))
 	mapping := make(map[*types.TypeParam]types.Type, len(captured))
 
@@ -279,7 +278,14 @@ func (v *Visitor) inlineConstraintOrigin(iface *types.Interface, captured []*typ
 		mapping[param] = fresh[i]
 	}
 
-	origin = types.NewNamed(types.NewTypeName(token.NoPos, pkg, name, nil), nil, nil)
+	// The lift stands where the interface is written: a test variant names the class that declares it by its place.
+	position := token.NoPos
+
+	if iface.NumExplicitMethods() > 0 {
+		position = iface.ExplicitMethod(0).Pos()
+	}
+
+	origin = types.NewNamed(types.NewTypeName(position, pkg, name, nil), nil, nil)
 	origin.SetTypeParams(fresh)
 
 	underlying, _ := substituteTypeParams(iface, mapping).(*types.Interface)
@@ -475,6 +481,10 @@ func resetInlineConstraintState() {
 	publishedInlineConstraintLifts = map[inlineConstraintDecl]string{}
 	importedInlineConstraintLifts = map[string]map[inlineConstraintDecl]string{}
 	inlineConstraintLiftsLock.Unlock()
+
+	declaredCapturedInterfacesLock.Lock()
+	declaredCapturedInterfaces = map[*types.Info]map[token.Pos]capturedInterface{}
+	declaredCapturedInterfacesLock.Unlock()
 
 	deferredConstraintRecordsLock.Lock()
 	deferredConstraintRecords = nil

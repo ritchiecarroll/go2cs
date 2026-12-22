@@ -354,7 +354,14 @@ internal class StructTypeTemplate : TemplateBase
     // new(T) and `var z T` of a struct whose only constructed member is such a field lost its cargo
     // (ChanDirectionChain's zero rows; P3's review of new<T>). GolibTests' GoZeroConstructionGuardTests holds every
     // converted struct whose constructed value differs from `default` to carrying the hook.
-    private bool NeedsZeroConstruction => IsNeedy || HasBlankArrayMember || HasInstanceFieldInitializer;
+    //
+    // A member whose type names a type parameter (TypeArgMayNeedConstruction) is a fourth: whether its zero must be built is
+    // the type argument's question, so such a struct carries the hook for every type argument and golib asks, once per
+    // closed type, whether the zero it builds differs from `default` (builtin.ZeroFacts). The constructor that takes the
+    // fields stores its arguments as they are: a literal that leaves such a field out names its zero (the converter's
+    // omittedFieldZero.go), since a test there cost every literal of a generic struct a copy (GoTypeArgZero).
+    private bool NeedsZeroConstruction => IsNeedy || HasBlankArrayMember || HasInstanceFieldInitializer || StructMembers.Any(member =>
+        GetSimpleName(member.memberName) != "_" && !member.isPromotedStruct && TypeArgMayNeedConstruction(member.typeName, member.isReferenceType));
 
     private bool HasBlankArrayMember => StructMembers.Any(member =>
         GetSimpleName(member.memberName) == "_" && !member.isReferenceType && member.typeName.Contains("go.array<"));
@@ -549,7 +556,11 @@ internal class StructTypeTemplate : TemplateBase
             // member, so promotion must skip it — reflect's makeFuncImpl declares `fn` while
             // embedding makeFuncCtxt, whose `fn` would otherwise emit a duplicate accessor
             // (CS0102) and a duplicate Ꮡfn reference (CS0111).
+            // An own field that has the enclosing TYPE's name is declared Δ-led (CS0542), and shadows by its Go name.
             HashSet<string> declaredMemberNames = new(StructMembers.Select(m => GetSimpleName(m.memberName)));
+
+            if (DeclaresOwnTypeNameField)
+                declaredMemberNames.Add(NonGenericStructName);
 
             // Go's depth-aware AMBIGUITY rule for promoted fields: see PromotesField.
             bool promotes(string simpleName, int depth) => PromotesField(simpleName, depth);
@@ -685,6 +696,20 @@ internal class StructTypeTemplate : TemplateBase
         }
     }
 
+    // Whether this struct declares a field that has the struct's own name, `type C struct { A; C string }`: the converter
+    // declares it `ΔC`, since a member cannot share its type's name (CS0542). In Go it shadows a `C` promoted from A, whose
+    // accessor would be a second `ΔC` (CS0102, the tests of k8s.io/apimachinery/pkg/runtime). A Go field spelled `ΔC`
+    // carries a [GoName] stamp and shadows nothing here.
+    private bool DeclaresOwnTypeNameField
+    {
+        get
+        {
+            string renamed = $"{ShadowVarMarker}{NonGenericStructName}";
+
+            return !GoNameMembers.ContainsKey(renamed) && StructMembers.Any(member => GetSimpleName(member.memberName) == renamed);
+        }
+    }
+
     // Go's AMBIGUITY rule for a PROMOTED FIELD, shared by the field accessors (PromotedStructDeclarations) and the
     // one-hop descent of a promoted box-receiver method (PromotedStructReceivers), which names the outer type's
     // promoted accessor reference and so may name it only where this rule emitted it.
@@ -727,6 +752,9 @@ internal class StructTypeTemplate : TemplateBase
         string simpleName = GetSimpleName(memberName);
 
         if (simpleName == "_" || StructMembers.Any(member => GetSimpleName(member.memberName) == simpleName))
+            return false;
+
+        if (simpleName == NonGenericStructName && DeclaresOwnTypeNameField)
             return false;
 
         if (!PromotesField(simpleName, memberDepth))
@@ -1290,18 +1318,13 @@ internal class StructTypeTemplate : TemplateBase
                     crossMethods[known] = method;
             }
 
-            string directHop = EmbedHop(promotedStructType, promotedMemberName);
-
-            collectPromotedMethods(promotedStructType, promotedMemberName, [], 1, IsPointerHop(promotedStructType), directEmbedIsValue, s_noTypeArgs, directHop, directHop);
+            collectPromotedMethods(promotedStructType, promotedMemberName, [], 1, IsPointerHop(promotedStructType), directEmbedIsValue, s_noTypeArgs, promotedStructType);
 
             // PATH-scoped for the same reason as countPromotedMethods above (increment E2c).
             // pathHasPointer is carried down the same path and stamped on every method harvested
             // along it (MethodInfo.PathHasPointer): whether a POINTER embed lies between the
-            // enclosing struct and the type declaring the method. chain is the path as member accesses, and
-            // reach the part of it a cross-package forwarder calls the method on: the direct embed, whose own
-            // forwarder goes on from there, or the embed below the last GENERIC struct of this package on the
-            // path, which has no such forwarder (EmitCrossPackage).
-            void collectPromotedMethods(string typeName, string viaField, HashSet<string> seenTypes, int depth, bool pathHasPointer, bool pathIsPlainValue, Dictionary<string, string> substitution, string chain, string reach)
+            // enclosing struct and the type declaring the method.
+            void collectPromotedMethods(string typeName, string viaField, HashSet<string> seenTypes, int depth, bool pathHasPointer, bool pathIsPlainValue, Dictionary<string, string> substitution, string rootedName)
             {
                 // Go forbids embedding cycles, but guard anyway.
                 if (!seenTypes.Add(typeName))
@@ -1314,19 +1337,19 @@ internal class StructTypeTemplate : TemplateBase
                     // A METADATA embed's harvest splits: its cross-package methods go to crossMethods,
                     // each with the path's pointer state; its same-package ones take the arm below.
                     // A box primary promotes when a pointer lies on the path (the hop is a ж<T>), or
-                    // through a DIRECT value embed by the box-field descent shim. Further down a path of value
-                    // embeds it takes the same shim, into the direct embed, where Go selects it over another
-                    // occurrence of the name (SelectsAmongSeveral).
-                    (List<MethodInfo> allValueMethods, List<MethodInfo> allBoxMethods) = GetMetadataPromotedMethods(typeName);
-                    bool crossValueEmbedBoxRecv = typeName == promotedStructType && directEmbedIsValue;
+                    // along value embeds alone by the box-field descent shim, at any depth: the direct embed
+                    // has the shim one level down (`layered struct{ cache }` over `cache struct{ sync.RWMutex }`).
+                    // By the name in the enclosing struct's terms: `inner[T] struct{ lib.Box[T] }` below
+                    // `outer[K, T] struct{ inner[K] }` embeds a lib.Box[K] here.
+                    (List<MethodInfo> allValueMethods, List<MethodInfo> allBoxMethods) = GetMetadataPromotedMethods(rootedName);
 
                     foreach (MethodInfo m in allValueMethods.Where(m => m.IsCrossPackage))
-                        offerCrossMethod(m with { PathHasPointer = pathHasPointer, Reach = reach, GoDepth = depth + m.EntryDepth });
+                        offerCrossMethod(m with { PathHasPointer = pathHasPointer, GoDepth = depth + m.EntryDepth });
 
-                    foreach (MethodInfo m in allBoxMethods.Where(m => m.IsCrossPackage))
+                    if (pathHasPointer || pathIsPlainValue)
                     {
-                        if (pathHasPointer || crossValueEmbedBoxRecv || pathIsPlainValue && SelectsAmongSeveral(m, promotedStructType))
-                            offerCrossMethod(m with { IsBoxRecv = true, IsValueEmbedBoxRecv = !pathHasPointer, PathHasPointer = pathHasPointer, Reach = reach, GoDepth = depth + m.EntryDepth });
+                        foreach (MethodInfo m in allBoxMethods.Where(m => m.IsCrossPackage))
+                            offerCrossMethod(m with { IsBoxRecv = true, IsValueEmbedBoxRecv = pathIsPlainValue, PathHasPointer = pathHasPointer, GoDepth = depth + m.EntryDepth });
                     }
                 }
 
@@ -1402,18 +1425,15 @@ internal class StructTypeTemplate : TemplateBase
                 // forwarded as `target.Header.String()`, but Header has no String - CS1929).
                 foreach ((string memberType, string memberName, _, bool isEmbedded, _) in decl.GetStructMembers(comp!, true))
                 {
-                    if (!isEmbedded)
-                        continue;
-
-                    string memberChain = $"{chain}.{EmbedHop(memberType, memberName)}";
-
-                    collectPromotedMethods(memberType, memberName, [.. seenTypes], depth + 1, pathHasPointer || IsPointerHop(memberType), pathIsPlainValue && IsPlainValueHop(memberType), GetEmbedTypeArgumentMap(SubstituteTypeParameters(memberType, substitution)), memberChain, UnboxedEmbedType(typeName).Contains('<') ? memberChain : reach);
+                    if (isEmbedded)
+                        collectPromotedMethods(memberType, memberName, [.. seenTypes], depth + 1, pathHasPointer || IsPointerHop(memberType), pathIsPlainValue && IsPlainValueHop(memberType), GetEmbedTypeArgumentMap(SubstituteTypeParameters(memberType, substitution)),
+                            SubstituteTypeParameters(SubstituteTypeParameters(memberType, substitution), typeArgMap));
                 }
             }
 
             // The cross-package forwarders, into the sibling class.
             foreach (MethodInfo method in crossMethods)
-                EmitCrossPackage(method, promotedStructType, promotedMemberName, structMethodNames);
+                EmitCrossPackage(method, promotedStructType, promotedMemberName, structMethodNames, structConstraints);
 
             foreach (MethodInfo method in promotedStructMethods)
             {
@@ -1973,6 +1993,13 @@ internal class StructTypeTemplate : TemplateBase
 
                 bound = constructed;
             }
+            else if (!isCross && embedType is { TypeKind: TypeKind.Delegate, IsGenericType: true })
+            {
+                // A Go method names its receiver's type parameters itself (`func (p Pipe[E]) Run(v E) E` on
+                // `type Pipe[T any]`). Bound to the definition, its signature names the definition's, which the
+                // enclosing struct's substitution is keyed by (GetEmbedTypeArgumentMap).
+                bound = BindToInstantiation(method, isBoxReceiver ? ((INamedTypeSymbol)receiver.Type).TypeArguments[0] : receiver.Type, embedType.OriginalDefinition) ?? method;
+            }
 
             // IsRefRecv comes from the RECEIVER's ref kind here — the shared symbol-based
             // GetMethodInfo sets it from ReturnsByRef, which serves its interface-member callers
@@ -1980,7 +2007,7 @@ internal class StructTypeTemplate : TemplateBase
             // instantiation has no type parameters left to declare.
             MethodInfo info = bound.GetMethodInfo() with { IsRefRecv = receiver.RefKind == RefKind.Ref };
 
-            if (!ReferenceEquals(bound, method))
+            if (isCross && !ReferenceEquals(bound, method))
                 info = info with { GenericTypes = "", TypeConstraints = [] };
 
             // ToParameterInfos drops a `params` variadic modifier; restore it for the same
@@ -2803,17 +2830,15 @@ internal class StructTypeTemplate : TemplateBase
     }
 
     // Mints one method promoted through another package's embed into the sibling class: the value
-    // form and its pointer twin, or the pointer shim alone for a box primary through a direct
-    // value embed. Mints nothing when a rule below declines.
-    private void EmitCrossPackage(MethodInfo method, string promotedStructType, string promotedMemberName, HashSet<string> structMethodNames)
+    // form and its pointer twin, or the pointer shim alone for a box primary reached through value
+    // embeds alone. Mints nothing when a rule below declines.
+    private void EmitCrossPackage(MethodInfo method, string promotedStructType, string promotedMemberName, HashSet<string> structMethodNames, string structConstraints)
     {
-        // A GENERIC enclosing struct is not served: the forwarder would need the struct's own type
-        // parameters and their constraints re-declared on it. A generic EMBED of a non-generic struct
-        // is (`struct{ lib.Indexer[*Pod] }`, client-go's listers): its methods arrive bound to the
-        // instantiation's arguments (GetMetadataPromotedMethods), so the forwarder names no type
-        // parameter at all, and without it the struct has none of the embed's methods.
-        if (StructName.Contains('<'))
-            return;
+        // A GENERIC enclosing struct's forwarder declares the struct's type parameters and their constraints again
+        // (`Lock<K, V>(this ж<cache<K, V>> …)`). A generic EMBED's methods arrive bound to the instantiation's arguments
+        // (GetMetadataPromotedMethods), which are types, or the struct's own parameters (`struct{ lib.Indexer[T] }`).
+        int typeParametersStart = StructName.IndexOf('<');
+        string typeParameters = typeParametersStart < 0 ? "" : StructName[typeParametersStart..];
 
         // A method the struct declares itself shadows every promotion of that name (Go's rule).
         if (structMethodNames.Contains(method.Name))
@@ -2871,18 +2896,15 @@ internal class StructTypeTemplate : TemplateBase
 
         if (method.IsValueEmbedBoxRecv)
         {
-            // A box primary through value embeds: the pointer-set shim alone, descending through the direct
-            // embed's box-field accessor exactly as the same-package path emits it. Below a generic struct of
-            // this package there is no shim to descend to.
-            if (method.Reach != EmbedHop(promotedStructType, promotedMemberName))
-                return;
-
+            // A box primary reached through value embeds alone: the pointer-set shim, descending
+            // through the DIRECT embed's box-field accessor exactly as the same-package path emits it.
+            // It has no value twin to say its depth, so it carries the mark itself.
             string embedBox = GetUnsanitizedIdentifier(promotedMemberName);
-            m_xpkg.Append($"\r\n    {GoNameStamp(method)}{PromotedMark(method.GoDepth)}{scope} static {method.ReturnType} {method.Name}(this {PointerPrefix}<{qualified}> {AddressPrefix}{receiver}{sep}{typedParams}) => {AddressPrefix}{receiver}.of({qualified}.{AddressPrefix}{embedBox}).{method.Name}({args});");
+            m_xpkg.Append($"\r\n    {GoNameStamp(method)}{PromotedMark(method.GoDepth)}{scope} static {method.ReturnType} {method.Name}{typeParameters}(this {PointerPrefix}<{qualified}> {AddressPrefix}{receiver}{sep}{typedParams}){structConstraints} => {AddressPrefix}{receiver}.of({qualified}.{AddressPrefix}{embedBox}).{method.Name}({args});");
             return;
         }
 
-        string embedAccess = method.Reach;
+        string embedAccess = EmbedHop(promotedStructType, promotedMemberName);
 
         if (method.IsBoxRecv && embedAccess.EndsWith(".Value", StringComparison.Ordinal))
             embedAccess = embedAccess[..^".Value".Length];
@@ -2904,8 +2926,8 @@ internal class StructTypeTemplate : TemplateBase
         string recvMod = pointerSetOnly ? "ref " : "";
         string goRecv = pointerSetOnly ? "[global::go.GoRecv] " : "";
 
-        m_xpkg.Append($"\r\n    {GoNameStamp(method)}{PromotedMark(method.GoDepth)}{goRecv}{scope} static {method.ReturnType} {method.Name}(this {recvMod}{qualified} {receiver}{sep}{typedParams}) => {receiver}.{embedAccess}.{method.Name}({args});");
-        m_xpkg.Append($"\r\n    {GoNameStamp(method)}{scope} static {method.ReturnType} {method.Name}(this {PointerPrefix}<{qualified}> {AddressPrefix}{receiver}{sep}{typedParams})");
+        m_xpkg.Append($"\r\n    {GoNameStamp(method)}{PromotedMark(method.GoDepth)}{goRecv}{scope} static {method.ReturnType} {method.Name}{typeParameters}(this {recvMod}{qualified} {receiver}{sep}{typedParams}){structConstraints} => {receiver}.{embedAccess}.{method.Name}({args});");
+        m_xpkg.Append($"\r\n    {GoNameStamp(method)}{scope} static {method.ReturnType} {method.Name}{typeParameters}(this {PointerPrefix}<{qualified}> {AddressPrefix}{receiver}{sep}{typedParams}){structConstraints}");
         m_xpkg.Append($"\r\n    {{\r\n        ref var {receiver} = ref {AddressPrefix}{receiver}.Value;\r\n        {ret}{receiver}.{embedAccess}.{method.Name}({args});\r\n    }}");
     }
 
@@ -3059,15 +3081,20 @@ internal class StructTypeTemplate : TemplateBase
             return s_noTypeArgs;
 
         (StructDeclarationSyntax? decl, _) = Context.GetStructDeclaration(promotedStructType);
-        TypeParameterListSyntax? typeParameterList = decl?.TypeParameterList;
 
-        if (typeParameterList is null || typeParameterList.Parameters.Count != typeArguments.Count)
+        // An embedded generic FUNC type (`type second[K, V] struct{ Pipe[V]; key K }`) is a delegate, whose parameter
+        // names are read from its symbol: its methods come from there too (GetMetadataPromotedMethods).
+        string[]? typeParameters = decl is not null
+            ? decl.TypeParameterList?.Parameters.Select(parameter => parameter.Identifier.Text).ToArray()
+            : Context.FindEmbeddedDelegateSymbol(promotedStructType)?.TypeParameters.Select(parameter => parameter.Name).ToArray();
+
+        if (typeParameters is null || typeParameters.Length != typeArguments.Count)
             return s_noTypeArgs;
 
         Dictionary<string, string> map = new(StringComparer.Ordinal);
 
         for (int i = 0; i < typeArguments.Count; i++)
-            map[typeParameterList.Parameters[i].Identifier.Text] = typeArguments[i];
+            map[typeParameters[i]] = typeArguments[i];
 
         return map;
     }
@@ -3116,7 +3143,7 @@ internal class StructTypeTemplate : TemplateBase
     // `global::System.Func<P256PointжnistPoint>`). Scans identifier tokens so a substring match
     // never fires (a `Point` map entry leaves `P256PointжnistPoint` untouched); the ж glyph is a
     // Unicode letter, so a marker-bearing argument reads as a single identifier.
-    private static string SubstituteTypeParameters(string typeName, Dictionary<string, string> typeArgumentMap)
+    internal static string SubstituteTypeParameters(string typeName, Dictionary<string, string> typeArgumentMap)
     {
         if (typeArgumentMap.Count == 0 || string.IsNullOrEmpty(typeName))
             return typeName;
@@ -3326,12 +3353,78 @@ internal class StructTypeTemplate : TemplateBase
                 continue;
             }
 
+            // `v T` of `Box[T]`, or `b Box[S]`: `default` unless the type argument holds an array (golib's GoTypeArgZero).
+            if (!IsBlankMember(memberName) && TypeArgMayNeedConstruction(typeName, isReferenceType))
+            {
+                result.Append($"{TypeElemIndent}    this.{memberName} = global::go.golib.GoTypeArgZero.Of<{typeName}>();\r\n");
+                continue;
+            }
+
             if (isReferenceType || !StructTypeNeedsConstruction(typeName))
                 continue;
 
             result.Append($"{TypeElemIndent}    ");
             result.Append($"this.{memberName} = new {typeName}(nil);\r\n");
         }
+    }
+
+    private readonly Dictionary<string, bool> m_typeArgCache = new(StringComparer.Ordinal);
+
+    // Reports whether the zero value of a member of type typeName must be built for SOME type argument: the type is one of
+    // this struct's type parameters, or a converted struct that holds one of its own by value, at any depth (`Box[T]`,
+    // and `Box[S]` in a struct that is not generic). The type argument decides, and only golib can ask it, so the
+    // constructors read such a member through golib's GoTypeArgZero. A type whose zero is built whatever the argument is
+    // answers false here: StructTypeNeedsConstruction constructs it, and its own constructor fills its type parameters.
+    // A bare type parameter reports as a reference type, so it is asked first; any other reference's zero is nil.
+    private bool TypeArgMayNeedConstruction(string typeName, bool isReferenceType)
+    {
+        if (m_typeArgCache.TryGetValue(typeName, out bool cached))
+            return cached;
+
+        bool result = TypeArgumentSubstitution.TypeArguments(StructName).Contains(typeName) ||
+            !isReferenceType && !StructTypeNeedsConstruction(typeName) && HoldsTypeParameter(Context, typeName, []);
+
+        m_typeArgCache[typeName] = result;
+        return result;
+    }
+
+    // The walk of NeedsConstruction above, with one question changed: does the struct typeName names hold a type parameter
+    // by value? Read from the declaration, or from the symbol of a struct that is metadata here.
+    private static bool HoldsTypeParameter(GeneratorExecutionContext context, string typeName, HashSet<string> seen)
+    {
+        if (!seen.Add(typeName))
+            return false;
+
+        (StructDeclarationSyntax? structDecl, Compilation? compilation) = context.GetStructDeclaration(typeName);
+
+        if (structDecl is null)
+            return context.Compilation.FindTypeSymbol(typeName) is { TypeKind: TypeKind.Struct } typeSymbol && HoldsTypeParameter(typeSymbol, []);
+
+        if (InheritedStructDefinition(structDecl) is { } definition)
+            return HoldsTypeParameter(context, definition, seen);
+
+        string[] typeParameters = TypeArgumentSubstitution.TypeParameters(structDecl);
+
+        // A type parameter's member reports as a reference type (IsReferenceTypeOrUnconstrainedGeneric), so it is asked first.
+        return structDecl.GetStructMembers(compilation!, true).Any(member =>
+            GetSimpleName(member.memberName) != "_" &&
+            (typeParameters.Contains(member.typeName) || !member.isReferenceType && HoldsTypeParameter(context, member.typeName, seen)));
+    }
+
+    private static bool HoldsTypeParameter(INamedTypeSymbol structType, HashSet<INamedTypeSymbol> seen)
+    {
+        INamedTypeSymbol definition = structType.OriginalDefinition;
+
+        // Only a converted struct's constructor builds its members (see NeedsConstruction's symbol walk).
+        if (!seen.Add(definition) || !definition.InstanceConstructors.Any(constructor =>
+                constructor.DeclaredAccessibility == Accessibility.Public &&
+                constructor.Parameters.Length == 1 &&
+                constructor.Parameters[0].Type.Name == "NilType"))
+            return false;
+
+        return definition.GetMembers().OfType<IFieldSymbol>().Any(field =>
+            !field.IsStatic && !field.IsImplicitlyDeclared && GetSimpleName(field.Name) != "_" &&
+            (field.Type.TypeKind == TypeKind.TypeParameter || field.Type is INamedTypeSymbol { TypeKind: TypeKind.Struct } nested && HoldsTypeParameter(nested, seen)));
     }
 
     // The TYPE a pointer member declares (`ж<T>`) is abstract under the B1 per-kind split, so a

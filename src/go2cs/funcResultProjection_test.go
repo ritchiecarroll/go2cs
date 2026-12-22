@@ -441,8 +441,13 @@ func TestProjectedGenericConstraintRecordsItsAdapter(t *testing.T) {
 	//
 	// Composed through adapterNameMarker rather than spelled out, so the expectation cannot drift
 	// from the marker format the resolver reads.
-	if want := "new " + adapterNameMarker("digest", "keyedNamed") + "(src)"; wrapped != want {
-		t.Fatalf("projected conversion = %q, want %q — the adapter CLASS takes the interface's BARE name", wrapped, want)
+	// The marker after it is the closed pair's number, which is empty unless a second instantiation shares the bare name
+	// (assignClosedAdapterOrdinals).
+	before, rest, numbered := strings.Cut(wrapped, closedAdapterMarkerPrefix)
+	_, after, closed := strings.Cut(rest, closedAdapterMarkerSuffix)
+
+	if want := "new " + adapterNameMarker("digest", "keyedNamed"); !numbered || !closed || before != want || after != "(src)" {
+		t.Fatalf("projected conversion = %q, want %q, the closed pair's marker and (src) — the adapter CLASS takes the interface's BARE name", wrapped, want)
 	}
 
 	recorded, exists := interfaceImplementations["keyedNamed<named>"]

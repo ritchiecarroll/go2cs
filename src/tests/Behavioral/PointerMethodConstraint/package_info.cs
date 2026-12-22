@@ -46,7 +46,6 @@ using System.Runtime.CompilerServices;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<Count, Resetter>(Pointer = true)]
-[assembly: GoImplement<Tag, fmt_package.Stringer>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -69,7 +68,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("ifaces.go", "ifaces.cs", "AAoY/pSygoKUgoKCgoKClJSCgoKC", "", "", "", "25:23")]
 [assembly: GoPositionMap("main.go", "main.cs", "AAwa2Pa4goKClAAIErKCguyUAAgS0oKCgpQADRaU0oIACQyygoKolrKClIKmgoKCgoKCgoKCgoKCgoKCgoI=")]
 [assembly: GoPositionMap("shapes.go", "shapes.cs", "AAgYsoKCqLKCgoKCqNKCgoKCgoKqsoKCkJKCqrKCgoKooJSygoKCgoKUgpQACQyygpSCqKCW0oKWsoKCgoKCgoKC7IIACQS6goKCzoCAAA4SkJSQlIKikpKCgoKCgoKCgoKCgg==", "43-43:1;98-101:1", "", "", "119:23")]
-[assembly: GoPositionMap("typenames.go", "typenames.cs", "7oKCgoKCgoKCgoKCgoKCqrKCggAsNAAJDoKCgoKCgoKCAAoS+JCUgoKC", "63-63:1")]
+[assembly: GoPositionMap("typenames.go", "typenames.cs", "7oKCgoKCgoKCgoKCgoKCqrKCggAsNAAIDoKCgoKCgoKCAAoS+JCUgoKC", "63-63:1")]
 // </GoSourcePositionMaps>
 
 namespace go;

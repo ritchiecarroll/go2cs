@@ -46,19 +46,19 @@ internal static partial @string lenOf(reflect.Type t) { return fmt.Sprint(t.Len(
 
 internal static void main() {
     ref var s = ref heap<slice<array<int32>>>(out var Ꮡs, 4L);
-    @try("&s nil var Elem.Elem", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => lenOf(reflect.TypeOf(Ꮡs).Elem().Elem()));
+    @try("&s nil var Elem.Elem", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => lenOf(reflect.TypeOf(Ꮡs.OrTypedNil(4L)).Elem().Elem()));
     ref var s2 = ref heap<slice<array<int32>>>(GoReflect.WithElemDims(new array<int32>[]{}.slice(), 4), out var Ꮡs2);
-    @try("&s2 empty literal Elem.Elem", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func2")] () => lenOf(reflect.TypeOf(Ꮡs2).Elem().Elem()));
+    @try("&s2 empty literal Elem.Elem", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func2")] () => lenOf(reflect.TypeOf(Ꮡs2.OrTypedNil(4L)).Elem().Elem()));
     ref var s3 = ref heap<slice<array<int32>>>(GoReflect.WithElemDims(new slice<array<int32>>(2, () => new(4)), 4), out var Ꮡs3);
-    @try("&s3 make Elem.Elem", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func3")] () => lenOf(reflect.TypeOf(Ꮡs3).Elem().Elem()));
+    @try("&s3 make Elem.Elem", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func3")] () => lenOf(reflect.TypeOf(Ꮡs3.OrTypedNil(4L)).Elem().Elem()));
     ref var s4 = ref heap<slice<array<int32>>>(GoReflect.WithElemDims(new array<int32>[]{array<int32>(4, [1, 2])}.slice(), 4), out var Ꮡs4);
-    @try("&s4 literal Elem.Elem", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func4")] () => lenOf(reflect.TypeOf(Ꮡs4).Elem().Elem()));
+    @try("&s4 literal Elem.Elem", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func4")] () => lenOf(reflect.TypeOf(Ꮡs4.OrTypedNil(4L)).Elem().Elem()));
     ref var s5 = ref heap<slice<array<int32>>>(out var Ꮡs5, 4L);
     s5 = append(s5, array<int32>(4, [7]));
-    @try("&s5 appended Elem.Elem", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func5")] () => lenOf(reflect.TypeOf(Ꮡs5).Elem().Elem()));
+    @try("&s5 appended Elem.Elem", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func5")] () => lenOf(reflect.TypeOf(Ꮡs5.OrTypedNil(4L)).Elem().Elem()));
     @try("s3 value Elem", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func6")] () => lenOf(reflect.TypeOf(Ꮡs3.ValueSlot.OrTypedNil(4L)).Elem()));
     ref var m = ref heap<map<@string, array<int32>>>(out var Ꮡm, 4L);
-    @try("&m nil map Elem.Elem", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func7")] () => lenOf(reflect.TypeOf(Ꮡm).Elem().Elem()));
+    @try("&m nil map Elem.Elem", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func7")] () => lenOf(reflect.TypeOf(Ꮡm.OrTypedNil(4L)).Elem().Elem()));
     ж<slice<array<int32>>> pp = Ꮡs3;
     var ppʗ1 = pp;
     @try("pp := &s3 Elem.Elem", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func8")] () => lenOf(reflect.TypeOf(ppʗ1.OrTypedNil(4L)).Elem().Elem()));
@@ -72,12 +72,12 @@ internal static void main() {
     var data = GoReflect.WithElemDims(new array<int32>[]{array<int32>([1, 2, 3, 4]), array<int32>([5, 6, 7, 8])}.slice(), 4);
     ref var g1 = ref heap<slice<array<int32>>>(out var Ꮡg1, 4L);
     var dataʗ1 = data;
-    @try("gob [][4]int32 into nil var", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func12")] () => dec(enc(dataʗ1.OrTypedNil(4L)), Ꮡg1));
+    @try("gob [][4]int32 into nil var", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func12")] () => dec(enc(dataʗ1.OrTypedNil(4L)), Ꮡg1.OrTypedNil(4L)));
     ref var g2 = ref heap<slice<array<int32>>>(GoReflect.WithElemDims(new array<int32>[]{}.slice(), 4), out var Ꮡg2);
     var dataʗ2 = data;
-    @try("gob [][4]int32 into empty literal", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func13")] () => dec(enc(dataʗ2.OrTypedNil(4L)), Ꮡg2));
+    @try("gob [][4]int32 into empty literal", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func13")] () => dec(enc(dataʗ2.OrTypedNil(4L)), Ꮡg2.OrTypedNil(4L)));
     ref var g3 = ref heap<slice<array<int32>>>(out var Ꮡg3, 4L);
-    @try("gob empty into nil var", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func14")] () => dec(enc(GoReflect.WithElemDims(new array<int32>[]{}.slice(), 4)), Ꮡg3));
+    @try("gob empty into nil var", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func14")] () => dec(enc(GoReflect.WithElemDims(new array<int32>[]{}.slice(), 4)), Ꮡg3.OrTypedNil(4L)));
     ref var g4 = ref heap(new Holder(), out var Ꮡg4);
     @try("gob Holder empty A into struct", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func15")] () => dec(enc(new Holder(N: 3)), Ꮡg4));
     ref var g5 = ref heap(new Holder(), out var Ꮡg5);
@@ -93,7 +93,7 @@ internal static void main() {
     ref var g8 = ref heap(new array<int32>(4), out var Ꮡg8);
     @try("gob [4]int32 into var", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func19")] () => dec(enc(array<int32>([9, 8, 7, 6])), Ꮡg8));
     ref var g9 = ref heap<map<@string, array<int32>>>(out var Ꮡg9, 4L);
-    @try("gob map[string][4]int32 into var", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func20")] () => dec(enc(GoReflect.WithMapElemDims(new map<@string, array<int32>>{["k"] = array<int32>([1, 2, 3, 4])}, 4)), Ꮡg9));
+    @try("gob map[string][4]int32 into var", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func20")] () => dec(enc(GoReflect.WithMapElemDims(new map<@string, array<int32>>{["k"] = array<int32>([1, 2, 3, 4])}, 4)), Ꮡg9.OrTypedNil(4L)));
 
     ref var r = ref heap(new Holder(), out var Ꮡr);
     var dataʗ6 = data;
@@ -117,7 +117,7 @@ internal static void main() {
     });
     ref var r3 = ref heap<slice<array<int32>>>(out var Ꮡr3, 4L);
     @try("reflect MakeSlice+Index.Set into &var", [GoFunc("main.func23")] () => {
-        var v = reflect.ValueOf(Ꮡr3).Elem();
+        var v = reflect.ValueOf(Ꮡr3.OrTypedNil(4L)).Elem();
         v.Set(reflect.MakeSlice(v.Type(), 2, 2));
         v.Index(1).Index(3).SetInt(4);
         var evalᴛ6 = v.Index(1);

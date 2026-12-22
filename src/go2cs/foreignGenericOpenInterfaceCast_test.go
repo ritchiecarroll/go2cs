@@ -418,20 +418,18 @@ func main() {
 	}
 }
 
-// TestForeignClosedInstantiationsKeptOnTheClosedRoute pins the closed conversions the F2 cure leaves on the closed
-// route, each of which still collides when two instantiations meet (docs/KnownIssues.md, "Two closed conversions of
-// another package's generic type that keep their own adapter do not build"). Each pair records two closed
-// instantiations and both casts name one non-generic adapter, which go2cs-gen then declares twice (CS0102, CS0111,
-// CS0579, CS8646): an argument-dependent pair (Entry[string, int] and Entry[string, bool] as Keyed, `Key() K` against
-// `Key() string`), an interface instantiated with the type's argument (Fixed[int] as Conv[int, int], Fixed[string] as
-// Conv[string, int]), a method promoted from an embedded STRUCT by value, by pointer, through an embedded pointer and
-// at depth 2, and a shape-witness carrier by value (Funcs[*pod] and Funcs[*svc] as Agg, whose Count calls T's ID). A
-// fifth class fails differently: an interface whose type parameter no method names (Same[int, int] as Tagged[int]
-// beside Same[string, bool] as Tagged[bool]) takes the open cast, but the two sites map the parameter to different
-// positions, the record is dropped as a conflict, and the open adapter is never minted (CS0246). The
-// carrier is held by the value gate's shapeWitnessArity condition (interfaceConversion.go): its C# definition carries
-// a witness parameter the instantiation's Go arguments do not name, so the open adapter would be spelled with one type
-// argument against two. A cure of any class changes its casts and turns this test red.
+// TestForeignClosedInstantiationsKeptOnTheClosedRoute pins the closed conversions that keep an adapter for their own
+// instantiation, and that two of them meeting in one package name two adapters: the later record in package_info.cs
+// carries `Ordinal = 2` and its casts name the adapter with the same number (assignClosedAdapterOrdinals). Without the
+// number both casts named one non-generic adapter, which go2cs-gen then declared twice (CS0102, CS0111, CS0579,
+// CS8646). The shapes: an argument-dependent pair (Entry[string, int] and Entry[string, bool] as Keyed, `Key() K`
+// against `Key() string`), an interface instantiated with the type's argument (Fixed[int] as Conv[int, int],
+// Fixed[string] as Conv[string, int]), a method promoted from an embedded STRUCT by value, by pointer, through an
+// embedded pointer and at depth 2, a shape-witness carrier by value (Funcs[*pod] and Funcs[*svc] as Agg, whose Count
+// calls T's ID; its C# definition carries a witness parameter the instantiation's Go arguments do not name), and an
+// interface whose type parameter no method names (Same[int, int] as Tagged[int] beside Same[string, bool] as
+// Tagged[bool]: interfaceHasPhantomTypeParam), where the open adapter's record was dropped as a conflict and both casts
+// named a class nothing declared (CS0246).
 func TestForeignClosedInstantiationsKeptOnTheClosedRoute(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
@@ -561,20 +559,22 @@ func main() {
 	const libPkg = "go.example.com.keptclosed.lib_package."
 
 	for _, want := range []string{
-		"[assembly: GoImplement<" + libPkg + "Entry<@string, nint>, " + libPkg + "Keyed>]",
+		"[assembly: GoImplement<" + libPkg + "Entry<@string, nint>, " + libPkg + "Keyed>(Ordinal = 2)]",
 		"[assembly: GoImplement<" + libPkg + "Entry<@string, bool>, " + libPkg + "Keyed>]",
-		"[assembly: GoImplement<" + libPkg + "Fixed<nint>, " + libPkg + "Conv<nint, nint>>]",
+		"[assembly: GoImplement<" + libPkg + "Fixed<nint>, " + libPkg + "Conv<nint, nint>>(Ordinal = 2)]",
 		"[assembly: GoImplement<" + libPkg + "Fixed<@string>, " + libPkg + "Conv<@string, nint>>]",
-		"[assembly: GoImplement<" + libPkg + "Wrap<nint>, " + libPkg + "Named>]",
+		"[assembly: GoImplement<" + libPkg + "Wrap<nint>, " + libPkg + "Named>(Ordinal = 2)]",
 		"[assembly: GoImplement<" + libPkg + "Wrap<@string>, " + libPkg + "Named>]",
-		"[assembly: GoImplement<" + libPkg + "Wrap<nint>, " + libPkg + "Named>(Pointer = true)]",
+		"[assembly: GoImplement<" + libPkg + "Wrap<nint>, " + libPkg + "Named>(Pointer = true, Ordinal = 2)]",
 		"[assembly: GoImplement<" + libPkg + "Wrap<@string>, " + libPkg + "Named>(Pointer = true)]",
-		"[assembly: GoImplement<" + libPkg + "PtrWrap<nint>, " + libPkg + "Named>]",
+		"[assembly: GoImplement<" + libPkg + "PtrWrap<nint>, " + libPkg + "Named>(Ordinal = 2)]",
 		"[assembly: GoImplement<" + libPkg + "PtrWrap<@string>, " + libPkg + "Named>]",
-		"[assembly: GoImplement<" + libPkg + "Mid<nint>, " + libPkg + "Named>]",
+		"[assembly: GoImplement<" + libPkg + "Mid<nint>, " + libPkg + "Named>(Ordinal = 2)]",
 		"[assembly: GoImplement<" + libPkg + "Mid<@string>, " + libPkg + "Named>]",
 		"[assembly: GoImplement<" + libPkg + "Funcs<ж<pod>, " + libPkg + "AgentΔshapeDyn<ж<pod>>>, " + libPkg + "Agg>]",
-		"[assembly: GoImplement<" + libPkg + "Funcs<ж<svc>, " + libPkg + "AgentΔshapeDyn<ж<svc>>>, " + libPkg + "Agg>]",
+		"[assembly: GoImplement<" + libPkg + "Funcs<ж<svc>, " + libPkg + "AgentΔshapeDyn<ж<svc>>>, " + libPkg + "Agg>(Ordinal = 2)]",
+		"[assembly: GoImplement<" + libPkg + "Same<nint, nint>, " + libPkg + "Tagged<nint>>(Ordinal = 2)]",
+		"[assembly: GoImplement<" + libPkg + "Same<@string, bool>, " + libPkg + "Tagged<bool>>]",
 	} {
 		if !strings.Contains(info, want) {
 			t.Errorf("package_info.cs is missing the closed record\n  %s\n%s", want, info)
@@ -587,30 +587,23 @@ func main() {
 		}
 	}
 
-	// The phantom interface parameter: the casts name the open adapter, but the two sites fill Tagged's T from
-	// different positions of Same (either one at Same[int, int], only B at Same[string, bool]), so the record is
-	// dropped as a conflict and go2cs-gen never mints lib_SameᴠTagged (CS0246).
-	if strings.Contains(info, libPkg+"Same<") {
-		t.Errorf("package_info.cs records the phantom-parameter pair\n%s", info)
-	}
-
 	for _, want := range []string{
-		"new lib_EntryᴠKeyed(new lib.Entry<@string, nint>(",
+		"new lib_EntryᴠKeyedᴛ2(new lib.Entry<@string, nint>(",
 		"new lib_EntryᴠKeyed(new lib.Entry<@string, bool>(",
-		"new lib_FixedᴠConv(new lib.Fixed<nint>(",
+		"new lib_FixedᴠConvᴛ2(new lib.Fixed<nint>(",
 		"new lib_FixedᴠConv(new lib.Fixed<@string>(",
-		"new lib_WrapᴠNamed(new lib.Wrap<nint>(",
+		"new lib_WrapᴠNamedᴛ2(new lib.Wrap<nint>(",
 		"new lib_WrapᴠNamed(new lib.Wrap<@string>(",
-		"new lib_WrapжNamed(Ꮡ(new lib.Wrap<nint>(",
+		"new lib_WrapжNamedᴛ2(Ꮡ(new lib.Wrap<nint>(",
 		"new lib_WrapжNamed(Ꮡ(new lib.Wrap<@string>(",
-		"new lib_PtrWrapᴠNamed(new lib.PtrWrap<nint>(",
+		"new lib_PtrWrapᴠNamedᴛ2(new lib.PtrWrap<nint>(",
 		"new lib_PtrWrapᴠNamed(new lib.PtrWrap<@string>(",
-		"new lib_MidᴠNamed(new lib.Mid<nint>(",
+		"new lib_MidᴠNamedᴛ2(new lib.Mid<nint>(",
 		"new lib_MidᴠNamed(new lib.Mid<@string>(",
 		"new lib_FuncsᴠAgg(new lib.Funcs<ж<pod>, lib.AgentΔshapeDyn<ж<pod>>>(",
-		"new lib_FuncsᴠAgg(new lib.Funcs<ж<svc>, lib.AgentΔshapeDyn<ж<svc>>>(",
-		"new lib_SameᴠTagged<nint, nint>(new lib.Same<nint, nint>(",
-		"new lib_SameᴠTagged<@string, bool>(new lib.Same<@string, bool>(",
+		"new lib_FuncsᴠAggᴛ2(new lib.Funcs<ж<svc>, lib.AgentΔshapeDyn<ж<svc>>>(",
+		"new lib_SameᴠTaggedᴛ2(new lib.Same<nint, nint>(",
+		"new lib_SameᴠTagged(new lib.Same<@string, bool>(",
 	} {
 		if !strings.Contains(mainCS, want) {
 			t.Errorf("main.cs is missing the closed cast\n  %s\n%s", want, mainCS)

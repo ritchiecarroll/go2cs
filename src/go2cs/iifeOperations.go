@@ -764,7 +764,7 @@ func (v *Visitor) namedReturnDeclLines(sig *types.Signature, indentLevel int, de
 		// A result whose Go zero value is not all-bits-zero — a fixed-size array, a promoted-embed
 		// struct, a struct carrying a fixed array at any depth — must construct rather than take
 		// `default` (see zeroValueInitializer).
-		decls.WriteString(fmt.Sprintf("%s%s%s %s = %s;", v.newline, v.indent(indentLevel), v.getCSharpTypeName(param.Type()), v.namedResultName(param), v.zeroValueInitializer(param.Type())))
+		decls.WriteString(fmt.Sprintf("%s%s%s %s = %s;", v.newline, v.indent(indentLevel), v.getCSharpTypeName(param.Type()), v.namedResultName(param), v.namedResultInitializer(param, livenessBody)))
 	}
 
 	return decls.String()

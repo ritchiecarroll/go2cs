@@ -50,9 +50,9 @@ internal static void main() {
 
     fmt.Println("-- a pointer to a slice of arrays");
     row("5 new([][2]byte)", @newOfDims<slice<array<byte>>>(2L), psa);
-    row("6 &[][2]byte{{1,2}}", Ꮡ(GoReflect.WithElemDims(new array<byte>[]{array<byte>([1, 2])}.slice(), 2)), psa);
+    row("6 &[][2]byte{{1,2}}", Ꮡ(GoReflect.WithElemDims(new array<byte>[]{array<byte>([1, 2])}.slice(), 2)).OrTypedNil(2L), psa);
     ref var s6 = ref heap<slice<array<byte>>>(GoReflect.WithElemDims(new array<byte>[]{array<byte>([1, 2])}.slice(), 2), out var Ꮡs6);
-    row("6b &s, s live", Ꮡs6, psa);
+    row("6b &s, s live", Ꮡs6.OrTypedNil(2L), psa);
     row("10 new([]([2]byte))", @newOfDims<slice<array<byte>>>(2L), psa);
     ж<slice<array<byte>>> pn = ж<slice<array<byte>>>.NilBoxOfDims(2L);
     row("12 var pn *[][2]byte", pn.OrTypedNil(2L), psa);

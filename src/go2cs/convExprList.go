@@ -388,13 +388,6 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 		// Routed through appendValueClone so a `~`-prefixed deref rendering is wrapped
 		// before the suffix binds (C# postfix beats unary); byte-neutral for every other shape.
 		clonedElement := func(rendered string) string {
-			// An inline array boxed into an interface crosses as its deep array<T> copy (inlineArrayBoxCopy).
-			if callContext != nil && callContext.inlineArrayBoxArgs[i] && !spreadArg {
-				if array, isArray := types.Unalias(v.getExprType(expr)).Underlying().(*types.Array); isArray {
-					return inlineArrayBoxCopy(rendered, array)
-				}
-			}
-
 			if !cloneArrayElement {
 				return rendered
 			}
@@ -442,8 +435,8 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 		// null box renders as the canonical typed nil (typedNilInterfaceBoxing.go). The
 		// box-vs-value-alias half of the same boundary is already applied above, through
 		// argTypeIsPtr's identContext.isPointer.
-		if callContext != nil && callContext.anyBoxedPtrArgs[i] && !spreadArg && !totalReplacement && !v.pointerExprNeverRendersNull(expr) {
-			resultExpr += "." + typedNilBoxAccessorFor(v.getType(expr, false))
+		if callContext != nil && callContext.anyBoxedPtrArgs[i] && !spreadArg && !totalReplacement {
+			resultExpr = v.withPointerBoundaryAccessor(expr, resultExpr)
 		}
 
 		// The FUNC twin of the boundary above. applyTypedNilFuncBox is a no-op for every non-func

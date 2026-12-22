@@ -1,11 +1,9 @@
 // A nil pointer to an array, converted from a nil unsafe.Pointer or from the number 0, keeps the
 // array's length in its type, as the language's own nil (*[N]T)(nil) does.
 //
-// Every form in show() reaches the array door, which is handed N, and reads Go's length. The forms
-// in pinned() are an unnamed array whose element is an array or holds a reference: their length is
-// not carried (docs/KnownIssues.md, "Reflection refuses the length of an unnamed array type built
-// without a value"), so this row prints only what both sides agree on, and the golden pins how they
-// are converted. When the converter starts handing them N, the golden moves.
+// Every form reaches an array door that is handed N, and reads Go's length: an element without
+// references (ToArray), and one that holds references or is an array, whose inner lengths the
+// call lists too (ToArrayOf).
 package main
 
 import (
@@ -32,13 +30,6 @@ func show(name string, p any, isNil bool) {
 	fmt.Printf("%s: nil=%v len=%d type=%s\n", name, isNil, t.Elem().Len(), t)
 }
 
-func pinned(np unsafe.Pointer) {
-	pointers := (*[4]*int)(np)
-	strs := (*[2]string)(np)
-	nested := (*[2][3]int32)(np)
-	fmt.Println("pinned: nil", pointers == nil, strs == nil, nested == nil)
-}
-
 func main() {
 	var np unsafe.Pointer
 	var zero uintptr
@@ -49,6 +40,9 @@ func main() {
 	parameter := fromParameter(nil)
 	records := (*[3]rec)(np)
 	words := (*[4]uintptr)(np)
+	pointers := (*[4]*int)(np)
+	strs := (*[2]string)(np)
+	nested := (*[2][3]int32)(np)
 	language := (*[4]byte)(nil)
 
 	show("unsafe.Pointer(nil)", literal, literal == nil)
@@ -57,10 +51,11 @@ func main() {
 	show("through a parameter", parameter, parameter == nil)
 	show("[3]rec", records, records == nil)
 	show("[4]uintptr", words, words == nil)
+	show("[4]*int", pointers, pointers == nil)
+	show("[2]string", strs, strs == nil)
+	show("[2][3]int32", nested, nested == nil)
 	show("language nil", language, language == nil)
 
 	fmt.Println("equal to the language's nil:", literal == language, variable == language, number == language)
-	fmt.Println("len:", len(literal), len(records), len(words))
-
-	pinned(np)
+	fmt.Println("len:", len(literal), len(records), len(words), len(pointers), len(strs), len(nested), len(nested[0]))
 }

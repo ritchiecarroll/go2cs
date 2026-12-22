@@ -42,11 +42,14 @@ func (v *Visitor) foreignValuePositions(fn *types.Func, instance types.Instance)
 	for i := range min(signature.TypeParams().Len(), instance.TypeArgs.Len()) {
 		typeParam, typeArg := signature.TypeParams().At(i), instance.TypeArgs.At(i)
 
-		if !shapeWitnessTakesValuePair(v.pkg, typeArg, nil) || shapeWitnessed(fn.Origin(), i) {
+		instantiated := shapeWitnessInstantiatedConstraint(typeParam, instance.TypeArgs)
+
+		// A type whose own package implements the interface needs no adapter, and satisfies the clause as it is.
+		if !shapeWitnessTakesValuePair(v.pkg, typeArg, instantiated) || shapeWitnessed(fn.Origin(), i) {
 			continue
 		}
 
-		constraint, ok := types.Unalias(shapeWitnessInstantiatedConstraint(typeParam, instance.TypeArgs)).(*types.Named)
+		constraint, ok := types.Unalias(instantiated).(*types.Named)
 
 		if !ok || constraint.Obj().Pkg() == nil || shapeWitnessSelfReferential(typeParam) {
 			continue
@@ -62,7 +65,7 @@ func (v *Visitor) foreignValuePositions(fn *types.Func, instance types.Instance)
 			continue
 		}
 
-		// A type whose own package implements the interface needs no adapter, and satisfies the clause as it is.
+		// So does one whose record this package has read.
 		if probe := TempVarMarker + "probe"; !isAdapterWrap(v.convertToInterfaceType(constraint, typeArg, probe), probe) {
 			continue
 		}

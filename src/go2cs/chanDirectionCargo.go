@@ -337,51 +337,7 @@ func (v *Visitor) markChanDirNarrowSlots(file *ast.File) {
 	ast.Inspect(file, func(n ast.Node) bool {
 		switch node := n.(type) {
 		case *ast.CompositeLit:
-			litType := v.info.TypeOf(node)
-
-			if litType == nil {
-				return true
-			}
-
-			// An inner literal with its type elided under a pointer element (`[]*h{{R: ch}}`) types as the
-			// pointer; its slots are the pointee's.
-			if pointer, isPointer := litType.Underlying().(*types.Pointer); isPointer {
-				litType = pointer.Elem()
-			}
-
-			switch composite := litType.Underlying().(type) {
-			case *types.Struct:
-				for i, elt := range node.Elts {
-					if keyValue, keyed := elt.(*ast.KeyValueExpr); keyed {
-						if key, isIdent := keyValue.Key.(*ast.Ident); isIdent {
-							for j := range composite.NumFields() {
-								if composite.Field(j).Name() == key.Name {
-									mark(composite.Field(j).Type(), keyValue.Value)
-								}
-							}
-						}
-					} else if i < composite.NumFields() {
-						mark(composite.Field(i).Type(), elt)
-					}
-				}
-			case *types.Map:
-				for _, elt := range node.Elts {
-					if keyValue, keyed := elt.(*ast.KeyValueExpr); keyed {
-						mark(composite.Key(), keyValue.Key)
-						mark(composite.Elem(), keyValue.Value)
-					}
-				}
-			case *types.Slice, *types.Array:
-				elemType := composite.(interface{ Elem() types.Type }).Elem()
-
-				for _, elt := range node.Elts {
-					if keyValue, keyed := elt.(*ast.KeyValueExpr); keyed {
-						elt = keyValue.Value
-					}
-
-					mark(elemType, elt)
-				}
-			}
+			v.forEachLiteralSlot(node, mark)
 		case *ast.CallExpr:
 			// convCallExpr re-stamps an argument by its parameter, so the last parameter covers the first variadic
 			// argument alone; the ones after it, append's included, take the element type here.
@@ -404,6 +360,55 @@ func (v *Visitor) markChanDirNarrowSlots(file *ast.File) {
 
 		return true
 	})
+}
+
+// forEachLiteralSlot calls mark with the slot type and the value of each field, key and element of a composite literal.
+func (v *Visitor) forEachLiteralSlot(node *ast.CompositeLit, mark func(dst types.Type, expr ast.Expr)) {
+	litType := v.info.TypeOf(node)
+
+	if litType == nil {
+		return
+	}
+
+	// An inner literal with its type elided under a pointer element (`[]*h{{R: ch}}`) types as the
+	// pointer; its slots are the pointee's.
+	if pointer, isPointer := litType.Underlying().(*types.Pointer); isPointer {
+		litType = pointer.Elem()
+	}
+
+	switch composite := litType.Underlying().(type) {
+	case *types.Struct:
+		for i, elt := range node.Elts {
+			if keyValue, keyed := elt.(*ast.KeyValueExpr); keyed {
+				if key, isIdent := keyValue.Key.(*ast.Ident); isIdent {
+					for j := range composite.NumFields() {
+						if composite.Field(j).Name() == key.Name {
+							mark(composite.Field(j).Type(), keyValue.Value)
+						}
+					}
+				}
+			} else if i < composite.NumFields() {
+				mark(composite.Field(i).Type(), elt)
+			}
+		}
+	case *types.Map:
+		for _, elt := range node.Elts {
+			if keyValue, keyed := elt.(*ast.KeyValueExpr); keyed {
+				mark(composite.Key(), keyValue.Key)
+				mark(composite.Elem(), keyValue.Value)
+			}
+		}
+	case *types.Slice, *types.Array:
+		elemType := composite.(interface{ Elem() types.Type }).Elem()
+
+		for _, elt := range node.Elts {
+			if keyValue, keyed := elt.(*ast.KeyValueExpr); keyed {
+				elt = keyValue.Value
+			}
+
+			mark(elemType, elt)
+		}
+	}
 }
 
 // chanDirNarrowedSlot applies a recorded slot narrowing (markChanDirNarrowSlots) to expr's rendering,

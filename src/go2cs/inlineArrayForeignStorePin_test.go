@@ -21,7 +21,7 @@ import (
 // inline array field. The declaring package converts the struct whole through unsafe.Pointer, so its [4]byte fields
 // are held inline as go.arrays `array4<byte>`, which has no in-place copy: the stores below emit `.Assign` (and the
 // swap `.Clone()` beside it), neither of which `array4<T>` declares, so the consumer does not compile. A comparison
-// with such a value, `==` or a switch case, keeps golib's array<T> beside the member, which has no == with it (CS0019).
+// with such a value, `==` or a switch case, reads the field as an array<T> (inlineArrayValueRead.go) and is a control.
 // docs/KnownIssues.md discloses it with the workaround. A literal store is the spelled face and is the control here:
 // it emits the member's constructor. The pin exists so a change to this emission, the fix included, fails here and
 // points at the entry, which must then be updated or retired.
@@ -116,8 +116,8 @@ func main() {
 		{"the swap clones both sides", "(var mᴛ2, var mᴛ4) = (m.Address.Clone(), m.Multiaddr.Clone());"},
 		{"the swap stores through Assign", "mᴛ1.Assign(mᴛ2);"},
 		{"the literal store is the member's constructor (control)", "o.Address = new array4<byte>(default, default, default, 9);"},
-		{"a variable compared with an inline field stays array<T> (CS0019)", "fmt.Println(m.Multiaddr == arr);"},
-		{"a variable switch case stays array<T> (CS0019)", "case var ᴛ when ᴛ == arr:"},
+		{"an inline field compared with a variable is read as array<T> (control)", "fmt.Println(m.Multiaddr.ΔCopy() == arr);"},
+		{"an inline field switched on with a variable case is read as array<T> (control)", "switch (m.Address.ΔCopy()) {"},
 	} {
 		if !strings.Contains(main, arm.want) {
 			t.Errorf("%s: missing %s", arm.name, arm.want)

@@ -225,7 +225,7 @@ internal static void unsafePointers() {
     var sw = Ꮡ(array<@string>.Alias(str[1..], 2));
     var n = (uintptr)sw;
     fmt.Println("strings", @unsafe.Pointer.FromPinnedBox(sw) == @unsafe.Pointer.FromPinnedBox(Ꮡ(str, 1)), n == (uintptr)Ꮡ(str, 1));
-    fmt.Println("strings by number", ~@unsafe.Pointer.To<@string>((@unsafe.Pointer)n), (@unsafe.Pointer.To<array<@string>>((@unsafe.Pointer)n)).Value[1], ~@unsafe.Pointer.To<@string>((@unsafe.Pointer)(n + /* unsafe.Sizeof(str[0]) */ (uintptr)16)));
+    fmt.Println("strings by number", ~@unsafe.Pointer.To<@string>((@unsafe.Pointer)n), (@unsafe.Pointer.ToArrayOf<@string>((@unsafe.Pointer)n, 2)).Value[1], ~@unsafe.Pointer.To<@string>((@unsafe.Pointer)(n + /* unsafe.Sizeof(str[0]) */ (uintptr)16)));
 }
 
 internal static void main() {

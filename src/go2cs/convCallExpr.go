@@ -2536,8 +2536,9 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 							wrapped = fmt.Sprintf("new %s(%s)", proxyName, elemVar)
 						}
 					case wideningToConstraint:
-						target = v.getCSharpTypeName(tp.Constraint())
-						wrapped = v.convertToInterfaceType(tp.Constraint(), ptrElem, elemVar)
+						constraint := v.wideningConstraint(callExpr, tp)
+						target = v.getCSharpTypeName(constraint)
+						wrapped = v.convertToInterfaceType(constraint, ptrElem, elemVar)
 					}
 
 					if isAdapterWrap(wrapped, elemVar) {
@@ -3177,8 +3178,20 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 					lastArg = len(callExpr.Args) - 1
 				}
 
+				// A generic interface parameter takes the interface as this call instantiates it, inferred type arguments
+				// included: `count(b)` for `count[E any](t src[E])` hands b to src[int]'s adapter, as `count[int](b)`
+				// does. The declared src[E] names a type parameter of the callee, for which no adapter exists. So does an
+				// interface written in place over one (`func use[T any](x interface{ Get() T })`).
+				boundaryType := paramType
+
+				if _, isTypeParam := types.Unalias(paramType).(*types.TypeParam); !isTypeParam && len(liftCapturedTypeParams(paramType)) > 0 {
+					if instantiated := v.instantiatedParamType(callExpr, i); instantiated != nil {
+						boundaryType = instantiated
+					}
+				}
+
 				for j := i; j <= lastArg; j++ {
-					v.markInterfaceParamArg(callExprContext, callExpr, paramType, isEmpty, j, fmtKeepsNoArgument)
+					v.markInterfaceParamArg(callExprContext, callExpr, boundaryType, isEmpty, j, fmtKeepsNoArgument)
 				}
 			} else if paramHasArg && refLoweredPositions[i] && callExprContext.callArgs == nil && !(callExprContext.hasSpreadOperator && i == params.Len()-1) {
 				// ж-box A2: a Phase-A ref-lowered position takes a `ref` argument (the §3.3
@@ -3756,6 +3769,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 								// A *T appended to a []P of a parameter with one core pointer type is already a P
 								// (`P.FromBox(Ꮡq)`, corePointerArgTargets).
 								if _, core := callExprContext.corePointerArgTarget(i); core {
+									continue
+								}
+
+								// So is a []E appended to a []S of a parameter S ~[]E (`S.Wrap(e)`, sliceIntoTypeParamSlot).
+								if sliceTypeParam(sliceUnder.Elem(), argType) != nil {
 									continue
 								}
 
@@ -6197,6 +6215,10 @@ func (v *Visitor) typedPointerDoorEmission(callExpr *ast.CallExpr, arg ast.Expr,
 		return door, true
 	}
 
+	if door, ok := v.keptArrayOfReferencesEmission(callExpr, arg, pointee, expr); ok {
+		return door, true
+	}
+
 	return fmt.Sprintf("%s<%s>(%s)", typedPointerDoor, pointee, expr), true
 }
 
@@ -6512,6 +6534,12 @@ func (v *Visitor) reinterpretManagedEmission(callExpr *ast.CallExpr, arg ast.Exp
 	srcElem = v.reinterpretElemAfterRender(srcElem, src)
 	targetElem = v.reinterpretElemAfterRender(targetElem, callExpr)
 
+	// `*(*[][2]byte)(unsafe.Pointer(&s))` over a [][3]byte: slice<array<byte>> on both sides, so the reinterpret was s
+	// itself, whose elements are 3 long. No view of them at 2 exists; the pointer refuses by name at its first use.
+	if srcElem == targetElem && v.slicesOfOtherArrayLengths(arg, callExpr) {
+		return rendered + ".ReinterpretOtherLengths()", true
+	}
+
 	return fmt.Sprintf("%s.Reinterpret<%s, %s>()", rendered, srcElem, targetElem), true
 }
 
@@ -6705,7 +6733,7 @@ func (v *Visitor) arrayPointerAliasEmission(callExpr *ast.CallExpr, arg ast.Expr
 
 	elemName := convertToCSTypeName(v.getAliasQualifiedTypeName(targetArr.Elem(), false))
 
-	return fmt.Sprintf("array<%s>.AliasPointer(%s, %s)", elemName, v.convExpr(p, []ExprContext{identContext}), csNintLiteral(targetArr.Len())), true
+	return fmt.Sprintf("array<%s>.AliasPointer(%s, %s%s)", elemName, v.convExpr(p, []ExprContext{identContext}), csNintLiteral(targetArr.Len()), v.outerArrayArgument(callExpr, p, targetArr.Len())), true
 }
 
 // arrayPointerAliasSource reads `(*[N]T)(unsafe.Pointer(p))` as the same-element alias conversion: p, a `*T`, and
@@ -9229,15 +9257,6 @@ func (v *Visitor) markInterfaceParamArg(callExprContext *CallExprContext, callEx
 		}
 
 		callExprContext.cloneArrayArg[j] = true
-	}
-
-	// An inline array crosses as its deep array<T> copy (C1's review, M1).
-	if j < len(callExpr.Args) && v.isInlineArrayExpr(callExpr.Args[j]) {
-		if callExprContext.inlineArrayBoxArgs == nil {
-			callExprContext.inlineArrayBoxArgs = make(map[int]bool)
-		}
-
-		callExprContext.inlineArrayBoxArgs[j] = true
 	}
 
 	// An untyped constant boxed into the interface must be cast to Go's DEFAULT TYPE for

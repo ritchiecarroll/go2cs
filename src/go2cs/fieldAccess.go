@@ -1020,7 +1020,7 @@ func (v *Visitor) recordFieldAccessType(pointee types.Type) {
 	if named, ok := types.Unalias(pointee).(*types.Named); ok && named.TypeArgs().Len() > 0 {
 		typeName = openGenericTypeName(typeName, named.TypeArgs().Len()+shapeWitnessArityDelta(named.Origin().Obj()))
 	} else if captured := v.localTypeArgs(pointee); len(captured) > 0 {
-		// A type declared in a generic function takes the function's type parameters it mentions: `count_node<T>`.
+		// A local type of a generic function has the function's parameters as its C# arguments: `through_outer<K>`.
 		typeName = openGenericTypeName(typeName, len(captured))
 	}
 

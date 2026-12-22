@@ -36,12 +36,10 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement<age, go.ForeignConstraintProxy.lib_package.Lesser<age>>]
-[assembly: GoImplement<age, go.ForeignConstraintProxy.lib_package.Ord_T<age>>]
 [assembly: GoImplement<go.ForeignConstraintProxy.elem_package.Node, go.ForeignConstraintProxy.lib_package.Lesser<go.ForeignConstraintProxy.elem_package.Node>>(ConstraintProxy = true)]
-[assembly: GoImplement<go.ForeignConstraintProxy.elem_package.Node, go.ForeignConstraintProxy.lib_package.Ord_T<go.ForeignConstraintProxy.elem_package.Node>>(ConstraintProxy = true)]
+[assembly: GoImplement<go.ForeignConstraintProxy.elem_package.Node, go.ForeignConstraintProxy.lib_package.Make_T<go.ForeignConstraintProxy.elem_package.Node>>(ConstraintProxy = true)]
 [assembly: GoImplement<mnode, go.ForeignConstraintProxy.lib_package.Lesser<mnode>>(ConstraintProxy = true)]
-[assembly: GoImplement<mnode, go.ForeignConstraintProxy.lib_package.Ord_T<mnode>>(ConstraintProxy = true)]
+[assembly: GoImplement<mnode, go.ForeignConstraintProxy.lib_package.Make_T<mnode>>(ConstraintProxy = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -55,7 +53,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA8woMiUhIKWloKCgoKCgpSCgoKCgoKYgoKCgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA8yoMiUhIKWloKCgoKCgpSCgoKCgoKYgoKCgoKWgoKClIKCgoKCgoKC", "66-66:1;68-68:2")]
 // </GoSourcePositionMaps>
 
 namespace go;

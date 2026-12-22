@@ -417,15 +417,13 @@ func main() {
 	}
 }
 
-// TestSiblingConstraintOpenShapesPinned pins two Known issues beside the closing of a named generic constraint over
-// another type parameter (`[K any, T into[K]]`, recorded per instantiation as `GoImplement<Name, into<nint>>`). A
-// sibling nested inside another type (`T into[[]K]`) is not closed, so `nested(Many{2}, []int{1})` writes no record
-// for `where T : into<slice<K>>` (CS0315 expected). A POINTER type argument under a sibling constraint
-// (`ptr(&Box{7}, 1)`, with `(*Box).Into`) gets neither a record nor the proxy a self-referential constraint gets, so
-// the call passes `ж<Box>` against `where T : into<K>` (CS0311 expected). A cure for either adds a record or changes
-// the call, and turns this pin. docs/KnownIssues.md, "A constraint with a method and a type term does not compile",
-// names both shapes; the behavioral guard for the closed shapes is GenericConstraintRecord.
-func TestSiblingConstraintOpenShapesPinned(t *testing.T) {
+// TestSiblingConstraintNestedAndPointerArguments: a named generic constraint over another type parameter is closed over
+// the instantiation wherever that parameter sits in its arguments (`T into[[]K]` at `nested(Many{2}, []int{1})` records
+// `GoImplement<Many, into<slice<nint>>>`), and a POINTER type argument under one takes the constraint proxy over the
+// closed interface (`ptr(&Box{7}, 1)` is `ptr<nint, Boxжintoᴾ>`), as under a constraint that is not generic. Both were
+// Known issues (CS0315, CS0311) in docs/KnownIssues.md, "A constraint with a method and a type term does not compile".
+// The behavioral guards are GenericConstraintRecord and GenericConstraintProxy.
+func TestSiblingConstraintNestedAndPointerArguments(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
 	root := t.TempDir()
@@ -491,7 +489,7 @@ func main() {
 	}{
 		{"the nested sibling constrains T over a slice of K", "where T : into<slice<K>>"},
 		{"the nested sibling call infers both arguments", "nested(new Many(new nint[]{2}.slice()), slice<nint>([1]))"},
-		{"the pointer argument is passed bare against the sibling constraint", "ptr<nint, ж<Box>>(Ꮡ(new Box(7)), 1)"},
+		{"the pointer argument takes the proxy over the closed constraint", "ptr<nint, Boxжintoᴾ>(Ꮡ(new Box(7)), 1)"},
 	} {
 		if !strings.Contains(main, arm.want) {
 			t.Errorf("%s: missing %s", arm.name, arm.want)
@@ -499,13 +497,13 @@ func main() {
 	}
 
 	for _, arm := range []struct {
-		name, absent string
+		name, want string
 	}{
-		{"the nested sibling is not closed", "GoImplement<Many"},
-		{"the pointer argument gets no record", "GoImplement<Box"},
+		{"the nested sibling is closed over the instantiation", "GoImplement<Many, into<slice<nint>>>]"},
+		{"the pointer argument records the proxy over the closed constraint", "GoImplement<Box, into<nint>>(Closed = true, ConstraintProxy = true)]"},
 	} {
-		if strings.Contains(info, arm.absent) {
-			t.Errorf("%s: found %s", arm.name, arm.absent)
+		if !strings.Contains(info, arm.want) {
+			t.Errorf("%s: missing %s", arm.name, arm.want)
 		}
 	}
 

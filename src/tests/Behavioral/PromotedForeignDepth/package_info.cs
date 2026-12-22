@@ -37,6 +37,10 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(GIfaceNearer<>), typeof(go.PromotedForeignDepth.lib_package.Decoder), Promoted = true)]
+[assembly: GoImplement(typeof(GenericOverFar<>), typeof(go.PromotedForeignDepth.lib_package.Decoder))]
+[assembly: GoImplement(typeof(GenericOverFar<>), typeof(go.PromotedForeignDepth.lib_package.Decoder), Pointer = true)]
+[assembly: GoImplement<BoxOverGenericBox, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
 [assembly: GoImplement<BoxOverLocal, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
 [assembly: GoImplement<BoxOverValue, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
 [assembly: GoImplement<Boxes, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
@@ -48,6 +52,11 @@ using static go.main_package;
 [assembly: GoImplement<DeepLocal, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<Defined, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<DirectOverTie, go.PromotedForeignDepth.lib_package.Decoder>]
+[assembly: GoImplement<GBox<@string>, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<GLocal<nint>, go.PromotedForeignDepth.lib_package.Decoder>]
+[assembly: GoImplement<GNear<nint>, go.PromotedForeignDepth.lib_package.Decoder>]
+[assembly: GoImplement<GTwice<@string, nint>, go.PromotedForeignDepth.lib_package.Decoder>]
+[assembly: GoImplement<GenericOverFar<bool>, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<IfaceNearer, go.PromotedForeignDepth.lib_package.Decoder>(Promoted = true)]
 [assembly: GoImplement<LocalOverBox, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
 [assembly: GoImplement<LocalOverMid, go.PromotedForeignDepth.lib_package.Decoder>]
@@ -102,8 +111,9 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
+[assembly: GoPositionMap("generic.go", "generic.cs", "ADZ2goKSpoKCgoKCgoKCgoKCgoKCgoKCgoI=")]
 [assembly: GoPositionMap("ifacetie.go", "ifacetie.cs", "ABcwgIAAIkYAChCCgoKCgpS0goKC5KaCgoKCgoKCgoKCgoKCgoKCgoKi")]
-[assembly: GoPositionMap("main.go", "main.cs", "AFCwAQAfLACLAYICgpSCgqamggAMBoKCkoKCspSCgpKCgpKCgoKCgoKCgoSKiJSCgoKSlIKCgoKCkoKCgoKCgoKClIKCgoKClIKCgoKCgoKCgoKCgoKUgpKCgoKCgoKCgoKCgoKCgoKCgoKU", "", "259=PromotedForeignDepth/lib.near0.Decode")]
+[assembly: GoPositionMap("main.go", "main.cs", "AFCwAQAfLACLAYICgpSCgqamggAMBoKCkoKCspSCgpKCgpKCgoKCgoKCgoSKiJSCgoKSlIKCgoKCkoKCgoKCgoKClIKCgoKClIKCgoKCgoKCgoKCgoKUgpKCgoKCgoKCgoKCgoKCgoKCgoKUgg==", "", "259=PromotedForeignDepth/lib.near0.Decode")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -123,6 +133,7 @@ public static partial class main_package
     internal partial struct impl {}
     internal partial struct main_anon {}
     [GoLocalName("local")] internal partial struct main_local {}
+    public partial struct BoxOverGenericBox {}
     public partial struct BoxOverLocal {}
     public partial struct BoxOverValue {}
     public partial struct Boxes {}
@@ -132,7 +143,13 @@ public static partial class main_package
     public partial struct DeepLocal {}
     public partial struct Defined {}
     public partial struct DirectOverTie {}
+    [GoValueClone("v")] public partial struct GBox<T> {}
+    [GoValueClone("v")] public partial struct GIfaceNearer<T> {}
+    [GoValueClone("v")] public partial struct GIfaceTied<T> {}
+    [GoValueClone("GNear")] public partial struct GLocal<T> {}
     [GoValueClone("v")] public partial struct GNear<T> {}
+    [GoValueClone("GNear", "k")] public partial struct GTwice<K, V> {}
+    [GoValueClone("GNear")] public partial struct GenericOverFar<T> {}
     public partial struct IfaceFarther {}
     public partial struct IfaceNearer {}
     public partial struct IfaceTied {}
@@ -158,6 +175,7 @@ public static partial class main_package
     public partial struct OtherOrder {}
     public partial struct Outer {}
     public partial struct OverDefined {}
+    public partial struct OverGIfaceTied {}
     public partial struct OverGeneric {}
     public partial struct OverPointerGeneric {}
     public partial struct OverTie {}
@@ -177,6 +195,7 @@ public static partial class main_package
     public partial struct TiedOverLocal {}
     public partial struct TiedPointer {}
     public partial struct TiedShallower {}
+    public partial struct TiedTwice {}
     public partial struct WBNear {}
     public partial struct WDirect {}
     public partial struct WIface {}

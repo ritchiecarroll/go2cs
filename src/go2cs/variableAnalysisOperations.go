@@ -2263,9 +2263,10 @@ func (v *Visitor) processPotentialCapture(ident *ast.Ident) {
 		// written after capture: a snapshot would hand each closure its own iteration's value.
 		// A captured loop variable is per iteration in C# as well (a range variable and its box are declared inside the
 		// foreach body; a captured for-clause variable is redeclared from its carrier at the top of the body), so a write
-		// after capture in the same iteration shares it too: a snapshot would miss that write.
+		// after capture in the same iteration shares it too: a snapshot would miss that write. So does a variable that a
+		// literal of its own loop's condition or post captures (capturedInClause).
 		if facts := v.varShareFacts(varObj); (facts.loopStmtDefined && v.loopVarsPerLoop(varObj.Pos())) ||
-			facts.writtenAfterCapture && (!facts.loopStmtDefined || isRangeFuncLit(lit)) || facts.writtenInIteration {
+			facts.writtenAfterCapture && (!facts.loopStmtDefined || isRangeFuncLit(lit)) || facts.writtenInIteration || facts.capturedInClause {
 			// A variadic parameter is a plain C# local (`var xs = xsʗp.slice();`) with no box, which the lambda shares.
 			if escapesToHeap && !v.isVariadicParam(varObj) {
 				v.lambdaCapture.boxRefVars[varObj] = true
@@ -2598,9 +2599,13 @@ type captureShareFacts struct {
 	// shared-loop test: a later pass writes the next iteration's variable, not this one. The emission
 	// gives such a variable per-iteration C# storage (a range variable and its box are declared in
 	// the foreach body; a for-clause variable captured in the body is redeclared from its carrier at
-	// the top of the body, visitForStmt.go), so shared routing keeps Go's semantics. A literal in a
-	// for clause is left out: the clause sees a box hoisted over the whole loop.
+	// the top of the body, visitForStmt.go), so shared routing keeps Go's semantics.
 	writtenInIteration bool
+	// capturedInClause: a for-init clause defines the variable, and a func literal of that loop's condition or post
+	// references it. The variable is shared then: a boxed one is declared in the body, where the two clauses move
+	// (forClausePerIterVars), and an unboxed one is the C# loop's own variable, or its carrier. A snapshot would be
+	// declared ahead of the loop, before the variable.
+	capturedInClause bool
 }
 
 // closureBodyCaptureLit returns the func literal whose BODY the capture analysis is currently
@@ -2885,6 +2890,13 @@ func (v *Visitor) computeCaptureShareFacts(varObj types.Object) captureShareFact
 				anytimeWrite = true
 			}
 
+		case *ast.SliceExpr:
+			// A slice of an array another package holds inline is cut from the array's address (inlineArraySliceBase), so
+			// it is `&t.f` in all but spelling: a snapshot has no box to cut it from.
+			if v.inlineArraySliceRootsAt(node, varObj) {
+				anytimeWrite = true
+			}
+
 		case *ast.CallExpr:
 			// Note the selector is marked BEFORE the walk descends into it, so the SelectorExpr
 			// arm below sees the mark when it is reached and does not mistake this invocation for
@@ -2923,6 +2935,7 @@ func (v *Visitor) computeCaptureShareFacts(varObj types.Object) captureShareFact
 	for _, lit := range litRefs {
 		if perIteration && (lit.pos < definingBody.Pos() || lit.pos >= definingBody.End()) {
 			perIteration = false
+			_, facts.capturedInClause = definingLoop.(*ast.ForStmt)
 		}
 	}
 

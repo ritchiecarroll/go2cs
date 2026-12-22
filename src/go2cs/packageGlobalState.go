@@ -303,14 +303,30 @@ var interfaceInheritances map[string]hashset.HashSet[string]
 var adapterClassImplementations hashset.HashSet[string]
 
 // closedCarrierImplementations marks recorded "iface|impl" GoImplement pairs that take a CLOSED CARRIER: an
-// instantiation of a generic type of this package, converted to a non-generic interface whose method names the
-// type's own type parameter (closedCarrier.go). Their records are written with `Closed = true`. Guarded by packageLock.
+// instantiation of a generic type of this package, converted to an interface whose method names the type's own type
+// parameter and that the type's definition cannot implement (closedCarrier.go). Their records are written with
+// `Closed = true`. Guarded by packageLock.
 var closedCarrierImplementations hashset.HashSet[string]
+
+// closedAdapterSites holds the site key of each recorded "iface|impl" pair whose adapter class is written for one
+// instantiation, a closed carrier's or another package's generic type's (closedAdapterOrdinalMarker). Guarded by
+// packageLock.
+var closedAdapterSites = map[string]string{}
+
+// closedAdapterOrdinals is the number each site key's adapter took (assignClosedAdapterOrdinals). It outlives the
+// package state a `-tests` run resets between its variants, whose sites are resolved together. Guarded by packageLock.
+var closedAdapterOrdinals = map[string]int{}
 
 // genericInterfaceRecordArguments holds, for a recorded "iface|impl" definition pair whose generic interface does not
 // take the type's parameters in order (genericInterfaceRecordName), the position of the type's parameter each interface
 // argument names. Its record is written with `InterfaceArguments = new[] { … }`. Guarded by packageLock.
 var genericInterfaceRecordArguments map[string][]int
+
+// genericInterfaceRecordTargetArguments holds, for a recorded "iface|impl" definition pair whose generic interface takes
+// parameters the type does not (genericInterfaceRecordName), the position of the interface argument each of the type's
+// parameters is. Its record is written with `TargetArguments = new[] { … }`, and go2cs-gen's adapter is generic over the
+// interface's parameters. Guarded by packageLock.
+var genericInterfaceRecordTargetArguments map[string][]int
 
 // foreignPromotionRecords holds, for a type an implementation record names (foreignPromotionSource), the unexported methods
 // it meets an interface with by promotion from another package (foreignPromotionRecord.go). Reset per package.

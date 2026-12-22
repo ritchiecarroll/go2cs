@@ -26,13 +26,6 @@ internal static void show(@string name, any p, bool isNil) { GoFrame ᒐ = defau
     fmt.Printf("%s: nil=%v len=%d type=%s\n"u8, name, isNil, evalᴛ2, t);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void pinned(@unsafe.Pointer np) {
-    var pointers = @unsafe.Pointer.To<array<ж<nint>>>(np);
-    var strs = @unsafe.Pointer.To<array<@string>>(np);
-    var nested = @unsafe.Pointer.To<array<array<int32>>>(np);
-    fmt.Println("pinned: nil", pointers == nil, strs == nil, nested == nil);
-}
-
 internal static void main() {
     @unsafe.Pointer np = default;
     uintptr zero = default;
@@ -43,6 +36,9 @@ internal static void main() {
     var parameter = fromParameter(nil);
     var records = @unsafe.Pointer.ToArray<rec>(np, 3);
     var words = @unsafe.Pointer.ToArray<uintptr>(np, 4);
+    var pointers = @unsafe.Pointer.ToArrayOf<ж<nint>>(np, 4);
+    var strs = @unsafe.Pointer.ToArrayOf<@string>(np, 2);
+    var nested = @unsafe.Pointer.ToArrayOf<array<int32>>(np, 2, 3);
     var language = ж<array<byte>>.NilBoxOfDims(4L);
 
     show("unsafe.Pointer(nil)", literal.OrTypedNil(4L), literal == nil);
@@ -51,12 +47,13 @@ internal static void main() {
     show("through a parameter", parameter.OrTypedNil(4L), parameter == nil);
     show("[3]rec", records.OrTypedNil(3L), records == nil);
     show("[4]uintptr", words.OrTypedNil(4L), words == nil);
+    show("[4]*int", pointers.OrTypedNil(4L), pointers == nil);
+    show("[2]string", strs.OrTypedNil(2L), strs == nil);
+    show("[2][3]int32", nested.OrTypedNil(2L, 3L), nested == nil);
     show("language nil", language.OrTypedNil(4L), language == nil);
 
     fmt.Println("equal to the language's nil:", literal == language, variable == language, number == language);
-    fmt.Println("len:", /* len(literal) */ (nint)4, /* len(records) */ (nint)3, /* len(words) */ (nint)4);
-
-    pinned(np);
+    fmt.Println("len:", /* len(literal) */ (nint)4, /* len(records) */ (nint)3, /* len(words) */ (nint)4, /* len(pointers) */ (nint)4, /* len(strs) */ (nint)2, /* len(nested) */ (nint)2, /* len(nested[0]) */ (nint)3);
 }
 
 } // end main_package

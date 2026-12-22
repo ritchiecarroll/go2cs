@@ -2,6 +2,7 @@ namespace go;
 
 using errors = errors_package;
 using fmt = fmt_package;
+using alias = DelegateNames.alias_package;
 using lib = DelegateNames.lib_package;
 using DelegateNames;
 using ꓸꓸꓸnint = variadic<nint>;
@@ -131,6 +132,8 @@ internal static void main() { GoFrame ᒐ = default; try {
     fmt.Println(lm.ΔInvoke("d"), lm.ΔTarget());
 
     more(h);
+    alias.Run();
+    names();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end main_package
