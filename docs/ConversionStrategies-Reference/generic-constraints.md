@@ -2241,7 +2241,7 @@ The explicit conversion takes the same route, so `fmt.Stringer(v)` and `var s fm
 ```go
 		b.WriteString(fmt.Stringer(v).String())
 ```
-<!-- source: src/tests/Behavioral/TypeParamInterfaceConversion/main.cs.target:83 -->
+<!-- source: src/tests/Behavioral/TypeParamInterfaceConversion/main.cs.target:87 -->
 ```csharp
         Ꮡb.WriteString(((fmt.Stringer)((any)(v).OrTypedNilOf())?._<fmt.Stringer>()).String());
 ```
@@ -2252,7 +2252,7 @@ A constraint that embeds the interface keeps the plain conversion:
 ```go
 func control[T embeds](v T) namer { return v }
 ```
-<!-- source: src/tests/Behavioral/TypeParamInterfaceConversion/main.cs.target:223-229 -->
+<!-- source: src/tests/Behavioral/TypeParamInterfaceConversion/main.cs.target:231-237 -->
 ```csharp
 internal static namer control<T>(T v)
     where T : embeds
