@@ -44,7 +44,7 @@ internal static slice<keys.Key> names() {
         ref var batch = ref heap<slice<keys.Key>>(out var Ꮡbatch);
         batch = vᴛ1;
 
-        merged = mergeUnique<keys.Key, keysꓸKeyᴠkeysꓸKeyedΔshape>(merged, ref batch, seen);
+        merged = mergeUnique<keys.Key, keysꓸKeyedΔshapeDyn<keys.Key>>(merged, ref batch, seen);
     }
     return merged;
 }

@@ -2087,6 +2087,7 @@
     <Project Path="tests/Behavioral/WitnessDynCrossAssembly/decl/WitnessDynCrossAssembly.decl.csproj" />
     <Project Path="tests/Behavioral/WitnessDynCrossAssembly/elem/WitnessDynCrossAssembly.elem.csproj" />
     <Project Path="tests/Behavioral/WitnessDynCrossAssembly/holder/WitnessDynCrossAssembly.holder.csproj" />
+    <Project Path="tests/Behavioral/WitnessDynCrossAssembly/made/WitnessDynCrossAssembly.made.csproj" />
     <Project Path="tests/Behavioral/WitnessDynCrossAssembly/typed/WitnessDynCrossAssembly.typed.csproj" />
     <Project Path="tests/Behavioral/WitnessDynCrossAssembly/user/WitnessDynCrossAssembly.user.csproj" />
     <Project Path="tests/Behavioral/WitnessForeignCarrierAlias/WitnessForeignCarrierAlias.csproj" />

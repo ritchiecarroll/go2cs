@@ -92,8 +92,8 @@ public static partial class main_package
 
     // <ShapeWitnesses>
     public interface keysꓸKeyedΔshape<T> { static abstract WitnessForeignConstraintAppend.keys_package.Key Of(T self); }
+    public readonly partial struct keysꓸKeyedΔshapeDyn<T> : keysꓸKeyedΔshape<T> { static global::System.Func<T, WitnessForeignConstraintAppend.keys_package.Key> ᴛOf; public static WitnessForeignConstraintAppend.keys_package.Key Of(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛOf, typeof(T), "Of")(self); }
     public readonly partial struct keysꓸKeyedΔshapeOf<T> : keysꓸKeyedΔshape<T> where T : WitnessForeignConstraintAppend.keys_package.Keyed { public static WitnessForeignConstraintAppend.keys_package.Key Of(T self) => self.Of(); }
-    public readonly partial struct keysꓸKeyᴠkeysꓸKeyedΔshape : keysꓸKeyedΔshape<global::go.WitnessForeignConstraintAppend.keys_package.Key> { public static global::go.WitnessForeignConstraintAppend.keys_package.Key Of(global::go.WitnessForeignConstraintAppend.keys_package.Key self) => self.Of(); }
     public readonly partial struct keysꓸLinkжkeysꓸKeyedΔshape : keysꓸKeyedΔshape<ж<global::go.WitnessForeignConstraintAppend.keys_package.Link>> { public static global::go.WitnessForeignConstraintAppend.keys_package.Key Of(ж<global::go.WitnessForeignConstraintAppend.keys_package.Link> self) => self.Of(); }
     // </ShapeWitnesses>
 }

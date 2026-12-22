@@ -1058,9 +1058,11 @@ rule as under its own: when its body needs the constraint's methods and a parame
 parameter by aliasing. The shape that needs it appends to a `[]T` it is handed and returns it; the caller assigns
 the result back, and a caller with spare capacity sees the first write through its own slice. Without a witness,
 the slice would pass through a widening copy to `[]Keyed` and that write would be lost, so the converter refused it
-(GO2CS2006). Another package's value type takes a value pair the converting package declares
-(`keysꓸKeyᴠkeysꓸKeyedΔshape`), as another package's pointer takes a pointer pair, and `package_info.cs` imports
-the namespaces hosting the element's methods inside its file-scoped namespace, as for a pointer pair above:
+(GO2CS2006). Another package's value type takes the dynamic witness (`keysꓸKeyedΔshapeDyn<keys.Key>`), the one an
+importer names for the same instantiation, so `made.Shelf[elem.Val]` is one C# type on both sides; a value of a func
+type takes a value pair instead, since a delegate has no generated method set. Another package's pointer takes a
+pointer pair, and `package_info.cs` imports the namespaces hosting the element's methods inside its file-scoped
+namespace, as for a pointer pair above:
 
 <!-- source: src/tests/Behavioral/WitnessForeignConstraintAppend/main.go:19 -->
 ```go
@@ -1075,15 +1077,15 @@ internal static slice<T> mergeUnique<T, TΔKeyed>(slice<T> merged, ref slice<T> 
 
 <!-- source: src/tests/Behavioral/WitnessForeignConstraintAppend/main.cs:47 -->
 ```csharp
-        merged = mergeUnique<keys.Key, keysꓸKeyᴠkeysꓸKeyedΔshape>(merged, ref batch, seen);
+        merged = mergeUnique<keys.Key, keysꓸKeyedΔshapeDyn<keys.Key>>(merged, ref batch, seen);
 ```
 
 (Guarded by `WitnessForeignConstraintAppend`, pointer and value instantiations and the spare-capacity write,
 output-compared against `go run`; red at its base with GO2CS2006 x2. Its sibling package `fmt` holds the `using`
 inside the namespace; with it above, `package_info.cs` fails with CS0104.)
 
-This covers generic functions. A generic TYPE under another package's constraint is still witnessed only when a
-library package exports it; elsewhere, instantiating it with a pointer is refused (GO2CS2005).
+A generic TYPE takes a witness the same way (`WitnessConstraintForms`). `WitnessDynCrossAssembly` holds a package that
+instantiates its own exported type with a value of another package, and an importer that names the same instantiation.
 
 The body of such a generic takes what its witnessed type parameters need. A value of one converted to a non-empty
 interface has no C# constraint to convert through, so it converts at run time through its dynamic type, the
