@@ -27,6 +27,7 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("7374727563747b7020756e736166652e506f696e7465723b206e20696e743b206320696e747d", "fieldStores_type")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -39,10 +40,13 @@ using static go.main_package;
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
+[assembly: GoImplicitConv<sliceHeader, wholeStores_type>]
+[assembly: GoImplicitConv<wholeStores_type, sliceHeader>]
 // </ImplicitConversions>
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(fieldStores_type))]
 [assembly: GoFieldAccess(typeof(first))]
 [assembly: GoFieldAccess(typeof(holder))]
 [assembly: GoFieldAccess(typeof(numHeader))]
@@ -59,7 +63,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AC5iooKCgoKCpoKCgqaSlJSgpJaUoKSigqagpKCklJSw5KKQkoC2oJCQlJSgpKCkoKSilIKCgpSCgoKUkICAgJKCgoKClIKygoKUgoKClIKCgoKUgICAkoCAgJKAgICSgoKClJCAgJKQgICSkICAgJKQgICAkpCAgJKCgoKUkICAgJKQgICgkJKQgICSkICAkoKygpSSssKUkoKCgqKUkoKClJSAgICSgICAgICSkICAgLailICAgICSgICAkoCAgICSgICAgJKAgICAkoCAgICSgICAkpCAgICSgoKCgpSAgICSgoKClIKCgoKClIKCgoKCgoKUgICSgICSgoCAgICAtoKCgg==", "59-63:1;94-94:1;95-95:2;98-98:1;111-115:1;116-120:2;121-121:3;122-127:4;128-133:5;134-138:6;139-144:7;145-145:8;146-146:9;147-147:10;148-152:11;153-153:12;154-154:13;155-155:14;156-156:15;157-157:16;158-162:17;163-163:18;164-164:19;164-164:19.1;165-165:20;166-166:21;167-171:22;172-176:23;177-183:24;184-190:25;191-191:26;192-192:27;193-193:28;199-199:1;200-200:2;201-201:3;202-202:4;203-203:5;204-204:6;205-205:7;206-206:8;207-212:9;213-213:10;214-218:11;219-225:12;226-234:13;235-235:14;236-236:15;237-237:16;238-238:17", "", "", "", "59:39,60:9,136:47,137:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ADp2ooKCgoKCpoKCgqaSlJSgpJaUoKSigqagpKCklJSw5KKQkoC2oJCQlJSUlJSUlLCkoKSgpKAACASilIKCgpSCgoKUkICAgJKCgoKClIKygoKUgoKClIKCgoKUgICAkoCAgJKAgICSgoKClJCAgJKQgICSkICAgJKQgICAkpCAgJKCgoKUkICAgJKQgICgkJKQgICSkICAkoKygpSSssKUkoKCgqKUkoKClJSAgICSgICAgICSkICAgJKQgICSkoKCgqKUkICAgJKCgoqUkpLKlJKCipSCgoKUkICAgAAIBqKUgICAgJKAgICSgICAgJKAgICAkoCAgICSgICAgJKAgICSkICAgJKCgoKClICAgJKCgoKUgoKCgoKUgoKCgoKCgpSAgJKAgJKCgICAgJKCgoKCgoKUgoKCgoKUgICAkoCAgJKAgICAkoCAgICSgICAgJKCgoKClICAgJKAgICAkoKCiJSCgoKCgoKCgpSAgICAgLaCgoI=", "69-73:1;104-104:1;105-105:2;108-108:1;133-137:1;138-142:2;143-143:3;144-149:4;150-155:5;156-160:6;161-166:7;167-167:8;168-168:9;169-169:10;170-174:11;175-175:12;176-176:13;177-177:14;178-178:15;179-179:16;180-184:17;185-185:18;186-186:19;186-186:19.1;187-187:20;188-188:21;189-193:22;194-198:23;199-205:24;206-212:25;213-213:26;214-214:27;215-215:28;216-216:29;217-223:30;224-224:31;225-233:32;234-242:33;243-251:34;252-256:35;257-257:36;263-263:1;264-264:2;265-265:3;266-266:4;267-267:5;268-268:6;269-269:7;270-270:8;271-276:9;277-277:10;278-282:11;283-289:12;290-298:13;299-299:14;300-300:15;301-301:16;302-302:17;303-310:18;311-317:19;318-318:20;319-319:21;320-320:22;321-321:23;322-322:24;323-328:25;329-329:26;330-330:27;331-338:28;339-348:29;349-349:30", "", "", "", "71:39,72:9,148:47,149:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -76,12 +80,18 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct eface {}
+    internal partial struct embedded {}
+    internal partial struct fieldStores_type {}
     internal partial struct first {}
+    internal partial struct headerPointer {}
     internal partial struct holder {}
+    internal partial struct nested {}
     [GoBoxViews] internal partial struct numHeader {}
+    internal partial struct numPointer {}
     [GoBoxViews] internal partial struct second {}
     internal partial struct sliceHeader {}
     internal partial struct stringHeader {}
+    internal partial struct wholeStores_type {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

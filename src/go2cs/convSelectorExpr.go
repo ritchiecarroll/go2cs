@@ -1656,8 +1656,8 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 	}
 
 	// A store TARGET on a field of a slice's or string's header commits the header (see markHeaderFieldStores).
-	if pointer, ok := v.headerFieldStores[selectorExpr]; ok {
-		return v.headerFieldStoreTarget(selectorExpr, pointer)
+	if store, ok := v.headerFieldStores[selectorExpr]; ok {
+		return v.headerFieldStoreTarget(selectorExpr, store)
 	}
 
 	// A POINTER-receiver method selected on a readonly zero-size field (`v.baseAny.Size()`) takes its `ref` receiver

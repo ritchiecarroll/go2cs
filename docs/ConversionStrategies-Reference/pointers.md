@@ -3623,7 +3623,21 @@ collision-named field.
     read from lives. A whole store in a parallel assignment goes to a temporary and is stored after the statement,
     through the pointer read before it;
   - a parameter or receiver the function stores through is declared as a pointer-typed local, and a receiver as a
-    box receiver, because a `ref` alias to the struct writes the box's copy and commits nothing.
+    box receiver, because a `ref` alias to the struct writes the box's copy and commits nothing;
+  - the pointer is always the box. A defined pointer type (`type P *sliceHeader`) is a struct around it, so the store
+    casts it, `((ж<sliceHeader>)p).Len = n`; a field promoted through an embedded pointer names that pointer,
+    `w.sliceHeader.Len = n`; and `(*pp).Len`, `pp` a `**sliceHeader`, stores through `*pp`. An unnamed struct of the
+    shape has the property too, and an unnamed struct stored into a named header converts at the call,
+    `HeaderStore.Store<sliceHeader>(h, o)`.
+
+  A header whose `Data` is a number passes only that number to the next one (`bh.Data = (*reflect.SliceHeader)(p).Data`),
+  and the header it was read from is dead once it is read. golib's `HeaderNumberHold` keeps the element box behind the
+  last few numbers a thread read, until the store that takes the number commits, so a collection between the two finds
+  the bytes in place. `unsafe.Pointer(h.Data)` carries the box itself and releases the hold. A box neither settles stays,
+  with its pinned bytes, until its goroutine ends or reads four more such headers.
+
+  A field's ADDRESS is the one store left out (`p := &h.Len; *p = n`): nothing sees it. The conversion warns where the
+  address is taken, when the package views a slice or string through that struct (`GO2CS2029`, `reportLostHeaderStores`).
 
   A header struct declared over another named type of the program (`type H reflect.SliceHeader`) has no header view:
   golib panics by name where the pointer is first used. A header VALUE whose `Data` is a number, held or passed on after

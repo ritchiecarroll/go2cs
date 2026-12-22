@@ -110,6 +110,54 @@ public abstract partial class ж<T>
 }
 
 /// <summary>
+/// Keeps the element box behind a number header's <c>Data</c> alive between the read of that number and the store that
+/// commits it to another header.
+/// </summary>
+/// <remarks>
+/// <c>bh.Data = (*reflect.StringHeader)(unsafe.Pointer(s)).Data</c> passes a bare number from one header to the other.
+/// Go's compiler treats that word as a pointer; here only the source header's element box names the memory, the token
+/// registry holds it weakly, and the source header is dead once its Data is read, so a collection before the setter
+/// commits made the number name nothing. Each number header records its element box here when it is read, and the commit
+/// that settles a box releases it. The committing header's previous box stays: in <c>*a, *b = *b, *a</c> the second store
+/// names it. <c>unsafe.Pointer(h.Data)</c> releases it too, since that pointer carries the box itself. A box that neither
+/// settles is held, with its pinned bytes, until its goroutine ends or reads four more number headers.
+/// </remarks>
+internal static class HeaderNumberHold
+{
+    // `a.Data, b.Data = c.Data, d.Data` reads the two sources and then the two targets.
+    private const int Capacity = 4;
+
+    [ThreadStatic]
+    private static object?[]? t_held;
+
+    [ThreadStatic]
+    private static int t_next;
+
+    // A pooled thread drops its boxes, and their pins, with the goroutine that read them.
+    private static readonly bool s_heldReset = GoroutineThreadState.Register(static () => t_held = null);
+
+    internal static void Hold(object? elementBox)
+    {
+        if (elementBox is null)
+            return;
+
+        object?[] held = t_held ??= new object?[Capacity];
+
+        if (Array.IndexOf(held, elementBox) >= 0)
+            return;
+
+        held[t_next] = elementBox;
+        t_next = (t_next + 1) % Capacity;
+    }
+
+    internal static void Release(object? elementBox)
+    {
+        if (elementBox is not null && t_held is { } held && Array.IndexOf(held, elementBox) is >= 0 and int index)
+            held[index] = null;
+    }
+}
+
+/// <summary>
 /// What a slice or string header's <c>Data</c> word names, for the header boxes' commit: the inverse of the element-0
 /// box their read side mints.
 /// </summary>
@@ -635,6 +683,14 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
             m_held = true;
             m_heldOver = current().ReflectDescribe();
             m_handedOut = m_value;
+
+            // The held Data is a stored word too, so its box is kept until the store that completes the header.
+            if (s_dataIsNumber && keep is not null)
+            {
+                m_pointer = keep;
+                m_mintNumber = keepMint;
+            }
+
             return;
         }
 
@@ -650,6 +706,7 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
         // to read the number from again.
         if (s_dataIsNumber)
         {
+            HeaderNumberHold.Release(keep);
             m_number = word;
             m_pointer = keep;
             m_mintNumber = keepMint;
@@ -670,9 +727,21 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
     private PanicException Refusal(object data, string reason)
     {
         m_materialized = false;
-        m_held = false;
+        Unhold();
 
         return new PanicException($"slice header not committed: a {typeof(TDst).Name} stored over a {GoReflect.GoTypeName(m_sliceType)} names no slice the managed runtime can build, because {reason} ({data.GetType().Name})");
+    }
+
+    // The variable's words win again. The box kept for a held number is not the variable's, so the next read mints one.
+    private void Unhold()
+    {
+        if (m_held && s_dataIsNumber)
+        {
+            m_pointer = null;
+            m_wordFromStore = false;
+        }
+
+        m_held = false;
     }
 
     private void Materialize()
@@ -690,7 +759,7 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
             if (ReferenceEquals(backing, m_heldOver.backing) && (low, len, cap) == (m_heldOver.low, m_heldOver.len, m_heldOver.cap))
                 return;
 
-            m_held = false;
+            Unhold();
         }
 
         if (m_pointer is null && !m_wordFromStore || !ReferenceEquals(backing, m_pointerBacking) || low != m_pointerLow || (cap == 0) != m_pointerZeroCapacity)
@@ -724,5 +793,8 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
         m_value = (TDst)boxed;
         m_handedOut = m_value;
         m_materialized = true;
+
+        if (s_dataIsNumber)
+            HeaderNumberHold.Hold(m_pointer);
     }
 }

@@ -193,6 +193,7 @@ var golibFriendNamespaceTypes = nameSet(
 	"GoZeroBase",
 	"GoZeroSizeFacts",
 	"HeaderData",
+	"HeaderNumberHold",
 	"IAllocationIdentity",
 	"IArrayViewCheck",
 	"IElementRun",

@@ -264,6 +264,11 @@ const (
 	// package lifts the struct to its own C# type, so the value taken in two packages is two functions to reflection,
 	// where Go reads one (nonSelfConstraintProxyFuncValue.go, reportFuncValueAnonymousStructTypeArgs).
 	diagnosticFuncValueIdentityAnonymousStruct = "GO2CS2028"
+
+	// diagnosticHeaderStoreLost: a WARNING. A field of a header struct the package views a slice or string through is
+	// stored where no commit follows, through the field's address (`p := &h.Len; *p = n`) or a spelling go2cs-gen gives no
+	// property, so the slice or string keeps its value (headerStore.go, reportLostHeaderStores).
+	diagnosticHeaderStoreLost = "GO2CS2029"
 )
 
 // diagnosticPositionPattern splits "file:line[:col]". The file part is matched lazily up to the LAST

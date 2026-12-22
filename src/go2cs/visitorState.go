@@ -843,8 +843,8 @@ type Visitor struct {
 	zeroSizeFieldStores map[*ast.SelectorExpr]string
 
 	// headerFieldStores holds the store targets that select a field of a slice's or string's header through a pointer,
-	// each with that pointer (see markHeaderFieldStores).
-	headerFieldStores map[*ast.SelectorExpr]ast.Expr
+	// each with that store (see markHeaderFieldStores).
+	headerFieldStores map[*ast.SelectorExpr]*headerFieldStore
 	// zeroSizeStorePlain is the zero-size store target whose PLAIN selector convSelectorExpr is rendering for
 	// zeroSizeFieldStoreTarget, which cuts the field off that rendering to reach its struct; the field property
 	// route (fieldPropertySelector) leaves it to the box form, whose base is that struct.
