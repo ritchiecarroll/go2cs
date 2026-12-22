@@ -664,6 +664,7 @@ captures move: the call itself still runs when its label is tested, in Go's orde
 ```
 
 Guarded by: `CaseLabelFuncLiteral` (output compared with Go).
+
 ## A named constant label is compared at the tag's type
 Go gives an untyped constant the type of the value it is compared with, so `tenth` (0.1) in `switch f { case tenth: }`
 is the `float32` 0.1 when `f` is one. The C# constant is an `UntypedFloat`, which holds a `double`, and `f == tenth`
