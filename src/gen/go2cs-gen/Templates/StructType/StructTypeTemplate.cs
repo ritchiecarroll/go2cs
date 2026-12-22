@@ -1435,6 +1435,18 @@ internal class StructTypeTemplate : TemplateBase
                     continue;
                 }
 
+                // An embedded interface's method takes the name where it lies shallower, and ties for it at the same depth:
+                // `struct{ C; Decoder }`, C with a Decode, has none in Go. The forwarder was minted all the same, so an
+                // assertion, reflect and fmt found C's; beside a shallower interface, reflect called the deeper one.
+                if (m_interfaceMethods.TryGetValue(method.ProjectedGoName, out (int depth, int count) fromInterface) &&
+                    promotedMethodDepths.TryGetValue(method.Name, out (int depth, int count) fromStruct) && fromInterface.depth <= fromStruct.depth)
+                {
+                    result.Append(fromInterface.depth < fromStruct.depth
+                        ? $"\r\n    // '{GetSimpleName(promotedStructType)}.{method.Name}' is SHADOWED by an embedded interface's '{method.Name}' at depth {fromInterface.depth} (Go takes the shallowest) - not promoted"
+                        : $"\r\n    // '{GetSimpleName(promotedStructType)}.{method.Name}' promotion is AMBIGUOUS with an embedded interface's '{method.Name}' at the same depth (Go promotes it from neither) - not promoted");
+                    continue;
+                }
+
                 if (promotedMethodDepths.TryGetValue(method.Name, out (int depth, int count) methodDepth) && FieldOutranks(method.Name, methodDepth.depth) is not false)
                 {
                     result.Append(m_fieldDepths.TryGetValue(FieldKey(method.Name), out int hidingField) && hidingField <= methodDepth.depth
@@ -2170,6 +2182,10 @@ internal class StructTypeTemplate : TemplateBase
     // says it, in a [GoAmbiguousPromotion] mark (TemplateFooter; read by GoMethodHosts.AmbiguousPromotions).
     private readonly List<(string name, int depth)> m_ambiguousPromotions = [];
 
+    // By name, the shallowest depth of an embedded interface's method, and how many interfaces hold it there. The methods
+    // of an interface the struct embeds sit at depth 1, and one more for each embed further down (CrossDeclaredWinners).
+    private Dictionary<string, (int depth, int count)> m_interfaceMethods = new(StringComparer.Ordinal);
+
     // By name, the shallowest depth of a FIELD of that name: 0 for the struct's own, 1 for a direct embed's, and one more
     // for each embed further down (FieldsBelow). A field hides every method of its name deeper than it, and ties one at
     // its depth (CrossDeclaredWinners, FieldOutranks).
@@ -2347,9 +2363,7 @@ internal class StructTypeTemplate : TemplateBase
         // embed the first of them is reached through.
         Dictionary<string, (int depth, int count, string typeName)> foreign = new(StringComparer.Ordinal);
 
-        // By name, the shallowest depth of an embedded interface's method. The methods of an interface the struct embeds
-        // sit at depth 1, and one more for each embed further down.
-        Dictionary<string, (int depth, int count)> interfaceMethods = new(StringComparer.Ordinal);
+        Dictionary<string, (int depth, int count)> interfaceMethods = m_interfaceMethods = new(StringComparer.Ordinal);
 
         // By name, the shallowest depth a method that another package's struct has from an interface may sit at: the
         // interface is embedded behind that struct, at a depth its assembly does not say.
@@ -2491,6 +2505,8 @@ internal class StructTypeTemplate : TemplateBase
         foreach ((string name, int below) in GoMethodHosts.AmbiguousPromotions(embed))
             record(name, depth + below, 2);
 
+        RankForeignInterfaces(embed, depth + 1, new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default), interfaceMethods);
+
         // A method the struct has from an embedded interface is an instance method of it, which says no depth.
         foreach (string name in ImplementGenerator.PublicInstanceMethodNames(embed) ?? [])
         {
@@ -2518,13 +2534,44 @@ internal class StructTypeTemplate : TemplateBase
             if (model.GetDeclaredSymbol(variable) is not IFieldSymbol { Type: INamedTypeSymbol { TypeKind: TypeKind.Interface } iface } field || !MemberMarkers.IsGoEmbedded(field))
                 continue;
 
-            foreach (string name in iface.AllInterfaces.Prepend(iface).SelectMany(each => each.GetMembers().OfType<IMethodSymbol>()).Where(method => !method.IsStatic).Select(method => method.Name).Distinct(StringComparer.Ordinal))
+            RankInterface(iface, depth, interfaceMethods);
+        }
+    }
+
+    // The same for another package's struct, and for each struct it embeds, by the embeds its assembly shows: an exported
+    // interface it embeds is a field whose depth is known. One it does not show leaves only a floor (hiddenFloors).
+    private static void RankForeignInterfaces(INamedTypeSymbol type, int depth, HashSet<INamedTypeSymbol> path, Dictionary<string, (int depth, int count)> interfaceMethods)
+    {
+        if (depth > 32 || !path.Add(type))
+            return;
+
+        foreach (IFieldSymbol field in type.GetMembers().OfType<IFieldSymbol>())
+        {
+            if (field.IsStatic || field.Type is not INamedTypeSymbol fieldType || !MemberMarkers.IsGoEmbedded(field))
+                continue;
+
+            if (fieldType.TypeKind == TypeKind.Interface)
             {
-                if (!interfaceMethods.TryGetValue(name, out (int depth, int count) known) || depth < known.depth)
-                    interfaceMethods[name] = (depth, 1);
-                else if (depth == known.depth)
-                    interfaceMethods[name] = (depth, known.count + 1);
+                RankInterface(fieldType, depth, interfaceMethods);
+                continue;
             }
+
+            if (fieldType is { Name: PointerPrefix, TypeArguments: [INamedTypeSymbol element] })
+                fieldType = element;
+
+            RankForeignInterfaces(fieldType, depth + 1, new HashSet<INamedTypeSymbol>(path, SymbolEqualityComparer.Default), interfaceMethods);
+        }
+    }
+
+    // Records the methods of one interface embedded at depth.
+    private static void RankInterface(INamedTypeSymbol iface, int depth, Dictionary<string, (int depth, int count)> interfaceMethods)
+    {
+        foreach (string name in iface.AllInterfaces.Prepend(iface).SelectMany(each => each.GetMembers().OfType<IMethodSymbol>()).Where(method => !method.IsStatic).Select(method => method.Name).Distinct(StringComparer.Ordinal))
+        {
+            if (!interfaceMethods.TryGetValue(name, out (int depth, int count) known) || depth < known.depth)
+                interfaceMethods[name] = (depth, 1);
+            else if (depth == known.depth)
+                interfaceMethods[name] = (depth, known.count + 1);
         }
     }
 

@@ -559,3 +559,10 @@
   Go. The value a literal gives a blank field is evaluated and dropped, so printing `T{1, 7}` gives `{1 0}`.
   <!-- go2cs-gen StructTypeTemplate, ComparedMembers and GenerateConstructor; behavioral row GenericStructEquality
        (blank.go). C3's find, COORD 20261221T231603Z. -->
+- SEAT claude/r-embedded-interface-tie — **Fixed: a struct that embeds a struct and an interface with the same method
+  had the struct's.** With `type T struct{ C; Decoder }` and a `Decode` on `C`, Go promotes neither, since both are one
+  level down, so `any(T{}).(Decoder)` is false; it was true, and `fmt` could print through a `String` that Go does not
+  find. Where the interface is the shallower of the two, `reflect`'s `Method` called the struct's; it calls the
+  interface's now. Calls written in the program were always right.
+  <!-- go2cs-gen StructTypeTemplate, m_interfaceMethods; GenTests EmbeddedInterfaceTieTests, behavioral row
+       PromotedForeignDepth (ifacetie.go). R's random programs, COORD 20261222T141050Z. -->
