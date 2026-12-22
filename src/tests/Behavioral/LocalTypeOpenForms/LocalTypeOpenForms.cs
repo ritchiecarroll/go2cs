@@ -75,7 +75,7 @@ internal partial struct fields_pair<K> /*dyn*/ {
 internal static (K, bool) fields<K>(K k, K other) {
     other = other.ΔCopy();
 
-    ref var o = ref heap<fields_pair<K>>(new fields_pair<K>(L: k.ΔCopy()), out var Ꮡo);
+    ref var o = ref heap<fields_pair<K>>(new fields_pair<K>(L: k.ΔCopy(), R: golib.GoTypeArgZero.Of<K>()), out var Ꮡo);
     var p = Ꮡo;
     p.R = other.ΔCopy();
     var q = p.ᏑL;
