@@ -14,14 +14,14 @@ C2	github.com/itchyny/timefmt-go@v0.1.8	page	-	-	registered
 C2	github.com/itchyny/gojq@v0.12.19	page	github.com/itchyny/gojq/cli=914/0	-	registered; gojq/cli is not on the page
 C2	github.com/mattn/go-sqlite3@v1.14.53	raw	101/101	-cgo	candidate 1; needs a C compiler
 R	github.com/gorilla/mux@v1.8.1	raw	320/320	-	candidate 2
-R	github.com/go-sql-driver/mysql@v1.10.0	raw	246/246	-	candidate 3
+C2	github.com/go-sql-driver/mysql@v1.10.0	raw	246/246	-	candidate 3
 R	github.com/joho/godotenv@v1.5.1	raw	43/43	-	candidate 4
 R	github.com/BurntSushi/toml@v1.6.0	raw	1174/1175	-	candidate 5
-R	github.com/go-chi/chi/v5@v5.3.2	raw	267/268	-	candidate 6; TestRecoverer reads a caller line
-R	golang.org/x/time@v0.15.0	raw	32/32	-	candidate 7
-R	github.com/rs/cors@v1.11.1	raw	174/174	-	candidate 8
-R	github.com/dustin/go-humanize@v1.0.1	raw	32/32	-	candidate 9
-R	gopkg.in/natefinch/lumberjack.v2@v2.2.1	raw	21/21	-	candidate 10
+C2	github.com/go-chi/chi/v5@v5.3.2	raw	267/268	-	candidate 6; TestRecoverer reads a caller line
+C2	golang.org/x/time@v0.15.0	raw	32/32	-	candidate 7
+C2	github.com/rs/cors@v1.11.1	raw	174/174	-	candidate 8
+C2	github.com/dustin/go-humanize@v1.0.1	raw	32/32	-	candidate 9
+C2	gopkg.in/natefinch/lumberjack.v2@v2.2.1	raw	21/21	-	candidate 10
 extra	github.com/pmezard/go-difflib@v1.0.0	page	-	-	on Validated Modules, not registered
 extra	github.com/stretchr/objx@v0.5.2	page	-	-	on Validated Modules, not registered
 extra	github.com/stretchr/objx@v0.5.3	page	-	-	on Validated Modules, not registered
