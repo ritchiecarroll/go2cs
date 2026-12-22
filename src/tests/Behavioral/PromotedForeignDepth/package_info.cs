@@ -27,6 +27,7 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("696e746572666163657b4465636f6465282920737472696e677d", "ranked_type")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -36,6 +37,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(GIfaceNearer<>), typeof(go.PromotedForeignDepth.lib_package.Decoder), Promoted = true)]
 [assembly: GoImplement(typeof(GenericOverFar<>), typeof(go.PromotedForeignDepth.lib_package.Decoder))]
 [assembly: GoImplement(typeof(GenericOverFar<>), typeof(go.PromotedForeignDepth.lib_package.Decoder), Pointer = true)]
 [assembly: GoImplement<BoxOverGenericBox, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
@@ -55,11 +57,13 @@ using static go.main_package;
 [assembly: GoImplement<GNear<nint>, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<GTwice<@string, nint>, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<GenericOverFar<bool>, go.PromotedForeignDepth.lib_package.Decoder>]
+[assembly: GoImplement<IfaceNearer, go.PromotedForeignDepth.lib_package.Decoder>(Promoted = true)]
 [assembly: GoImplement<LocalOverBox, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
 [assembly: GoImplement<LocalOverMid, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<MidOverFar, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<MidOverLocal, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<MidPOverLocal, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<Named, fmt_package.Stringer>]
 [assembly: GoImplement<NearLocal, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<NearOverMid, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<OnlyGeneric, go.PromotedForeignDepth.lib_package.Decoder>]
@@ -107,8 +111,9 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("generic.go", "generic.cs", "ACZWgoKSpoKCgoKCgoKCgoKCgoKC")]
-[assembly: GoPositionMap("main.go", "main.cs", "AFCwAQAfLACLAYICgpSCgqamggAMBoKCkoKCspSCgpKCgpKCgoKCgoKCgoSKiJSCgoKSlIKCgoKCkoKCgoKCgoKClIKCgoKClIKCgoKCgoKCgoKCgoKUgpKCgoKCgoKCgoKCgoKCgoKCgoKU", "", "259=PromotedForeignDepth/lib.near0.Decode")]
+[assembly: GoPositionMap("generic.go", "generic.cs", "ADZ2goKSpoKCgoKCgoKCgoKCgoKCgoKCgoI=")]
+[assembly: GoPositionMap("ifacetie.go", "ifacetie.cs", "ABcwgIAAIkYAChCCgoKCgpS0goKC5KaCgoKCgoKCgoKCgoKCgoKCgoKi")]
+[assembly: GoPositionMap("main.go", "main.cs", "AFCwAQAfLACLAYICgpSCgqamggAMBoKCkoKCspSCgpKCgpKCgoKCgoKCgoSKiJSCgoKSlIKCgoKCkoKCgoKCgoKClIKCgoKClIKCgoKCgoKCgoKCgoKUgpKCgoKCgoKCgoKCgoKCgoKCgoKUgg==", "", "259=PromotedForeignDepth/lib.near0.Decode")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -124,6 +129,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface ranked_type {}
     internal partial struct impl {}
     internal partial struct main_anon {}
     [GoLocalName("local")] internal partial struct main_local {}
@@ -138,10 +144,21 @@ public static partial class main_package
     public partial struct Defined {}
     public partial struct DirectOverTie {}
     [GoValueClone("v")] public partial struct GBox<T> {}
+    [GoValueClone("v")] public partial struct GIfaceNearer<T> {}
+    [GoValueClone("v")] public partial struct GIfaceTied<T> {}
     [GoValueClone("GNear")] public partial struct GLocal<T> {}
     [GoValueClone("v")] public partial struct GNear<T> {}
     [GoValueClone("GNear", "k")] public partial struct GTwice<K, V> {}
     [GoValueClone("GNear")] public partial struct GenericOverFar<T> {}
+    public partial struct IfaceFarther {}
+    public partial struct IfaceNearer {}
+    public partial struct IfaceTied {}
+    public partial struct IfaceTiedAbroad {}
+    public partial struct IfaceTiedBelow {}
+    public partial struct IfaceTiedInside {}
+    public partial struct IfaceTiedPointer {}
+    public partial struct IfaceTiedReceiver {}
+    public partial struct IfaceTiedString {}
     public partial struct L2 {}
     public partial struct L4 {}
     public partial struct L5 {}
@@ -151,12 +168,14 @@ public static partial class main_package
     public partial struct MidOverFar {}
     public partial struct MidOverLocal {}
     public partial struct MidPOverLocal {}
+    public partial struct Named {}
     public partial struct NearLocal {}
     public partial struct NearOverMid {}
     public partial struct OnlyGeneric {}
     public partial struct OtherOrder {}
     public partial struct Outer {}
     public partial struct OverDefined {}
+    public partial struct OverGIfaceTied {}
     public partial struct OverGeneric {}
     public partial struct OverPointerGeneric {}
     public partial struct OverTie {}
@@ -164,6 +183,7 @@ public static partial class main_package
     public partial struct PointerNear {}
     public partial struct Pointers {}
     public partial struct PointersThroughPointer {}
+    public partial struct Ptr {}
     public partial struct SecondPackage {}
     public partial struct TieDeclared {}
     public partial struct Tied {}
@@ -197,5 +217,6 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
     // </ImportInitializers>
 }

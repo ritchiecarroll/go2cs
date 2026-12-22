@@ -107,11 +107,18 @@ to a field (`h.Len = n`) and of the whole header (`*h = other`) change `b`, as i
 - a store through a pointer whose type is a type parameter, `func set[P ~*H](p P, n int) { (*p).Len = n }`, and a store
   or swap in a generic function that is handed header pointers, `func set[T any](p *T, v T) { *p = v }`;
 - a store by reflection, `reflect.ValueOf(h).Elem().Field(1).SetInt(n)` or `.Elem().Set(v)`;
-- a store to a header that is a field of a larger struct laid over another struct, `(*outer)(unsafe.Pointer(&v)).h.Len = n`.
+- a store to a header embedded by value in a larger struct laid over another struct, `(*outer)(unsafe.Pointer(&v)).Len = n`
+  with `type outer struct { id int; header }`.
 
 After one of these the next use of `h` panics and says so. If nothing uses `h` again the store is lost with no word, and a
-store of the last form always is. The conversion warns at `&h.Len` (`GO2CS2029`) when the package it is in, or the package
-that declares the header type, converts an `unsafe.Pointer` to that header. The other forms get no warning.
+store of the last form always is. The conversion warns at `&h.Len` and at the last form (`GO2CS2029`) when the package it is
+in, or the package that declares the type, converts an `unsafe.Pointer` to that header, or to that struct. The other forms
+get no warning.
+
+A header that is a named field of such a struct, `(*outer)(unsafe.Pointer(&v)).h.Len = n` or `.h = other`, is stored as in
+Go. It panics by name where the `*outer` is a function's parameter or a method's receiver, where the header is two
+structs deep, and where it is a string's header. So do a store through a header in an array or a slice of headers laid over other memory, and one through
+`unsafe.Slice` of the header pointer.
 
 A header built through a new cast at each store, `(*reflect.SliceHeader)(unsafe.Pointer(&b)).Data = d` and then the same
 for `Len` and `Cap`, has two more limits, and neither is reported. The goroutine that stored the first field must store the
@@ -120,8 +127,13 @@ can be half built at once: a program that stores `Data` into twenty slices, then
 of the twenty right. Keep the pointer in a variable, `h := (*reflect.SliceHeader)(unsafe.Pointer(&b))`, and store through it.
 
 A `Data` that is a number (`reflect.SliceHeader`, `reflect.StringHeader`) can be read into a `uintptr` and stored later.
-Four such numbers can wait in a goroutine. When a fifth is read, or the goroutine ends, the oldest no longer keeps
-its bytes in place, and a store of it panics by name if a garbage collection ran in between.
+The bytes stay in place for the last four such headers a goroutine read, and a read of any field counts, `h.Len` too. When
+a fifth header is read before the number is stored, or the goroutine ends, the oldest is let go, and a store of its number
+panics by name if a garbage collection ran in between.
+
+A slice stored through a pointer to a header the program built, `h := reflect.SliceHeader{...}`, then
+`p := (*[]byte)(unsafe.Pointer(&h)); *p = b`, stays with `p`: `h` keeps its words. The conversion warns at the store
+(`GO2CS2029`) when `h`'s address is taken in the same file. Reading the slice through `p`, and storing its elements, work.
 
 `unsafe.Slice`, `unsafe.SliceData`, `unsafe.String` and `unsafe.StringData` do the same work with none of these limits, and
 Go recommends them: `b = unsafe.Slice(p, n)` instead of a header store. The rule is in
@@ -129,7 +141,9 @@ Go recommends them: `b = unsafe.Slice(p, n)` instead of a header store. The rule
 <!-- 2026-12-22, P6 (claude/p6-header-whole-store-fold2, COORD 20261222T065043Z, P3's close-check 20261222T064211Z: H2, H3,
      N2, N3). golib's SliceHeaderBox/StringHeaderBox commit on the generated property and on HeaderStore only; the words
      of a header half built through several views are HeaderPending's sixteen, per goroutine. Measured with a probe of the
-     ten forms, each with and without a later use of h, against go run. -->
+     ten forms, each with and without a later use of h, against go run.
+     2026-12-22, P6 (claude/p6-header-read-back, COORD 20261222T090154Z, P3 20261222T085739Z): the header that is a named
+     field commits; it was lost with no word at fold 2 and refused by name before the seat. -->
 
 ## `reflect.NewAt` over a pointer rebuilt from a `uintptr` reads another type as a zero value {#reflect-newat-over-a-pointer-rebuilt-from-a-uintptr-reads-another-type-as-a-zero-value}
 
@@ -398,15 +412,22 @@ as in `q := p[:]; q[0] = 1`. The value form
 ## An array inside a struct or an array, and its own first element, are unequal as `unsafe.Pointer` {#an-array-inside-a-struct-or-an-array-and-its-own-first-element-are-unequal-as-unsafe-pointer}
 
 **Symptom.** For `x` a struct with a `[4]int` field `arr`, `unsafe.Pointer(&x.arr) == unsafe.Pointer(&x.arr[0])` is
-false where Go says true, and so is the same comparison for an element `g[1]` of an array of arrays, or with
-`unsafe.Pointer((*[4]int)(x.arr[:]))` in place of the second. **It is silent.** A map keyed by `unsafe.Pointer` misses
-in the same way. Both pointers reach the right memory. Pointers of the array's own type are equal as in Go,
-`(*[4]int)(x.arr[:]) == &x.arr`, and so are `unsafe.Pointer(&a)` and `unsafe.Pointer(&a[0])` for an array variable.
+false where Go says true. **It is silent**, and a map or a visited set keyed by `unsafe.Pointer(&x.arr)` misses a pointer
+made from `x.arr[:]`. The same holds for:
+- every element, not only the first: `unsafe.Add(unsafe.Pointer(&x.arr), 8)` against `unsafe.Pointer(&x.arr[1])`;
+- an array that is an element of an array or of a slice: `unsafe.Pointer(&xs[0])` against `unsafe.Pointer(&xs[0][0])`, for
+  `xs` a `[][3]int`;
+- the struct itself, when the array is its first field: `unsafe.Pointer(&x)` against `unsafe.Pointer(&x.arr[0])`;
+- `unsafe.Pointer((*[4]int)(x.arr[:]))` against `unsafe.Pointer(&x.arr)`.
+
+Both pointers reach the right memory. Typed pointers are equal as in Go: `(*[4]int)(x.arr[:]) == &x.arr`, and
+`(*int)(unsafe.Add(unsafe.Pointer(&x.arr), 8)) == &x.arr[1]`. So are `unsafe.Pointer(&a)` and `unsafe.Pointer(&a[0])` for an
+array variable.
 
 **Cause.** go2cs keeps such an array's elements in storage of their own, outside the struct. As an `unsafe.Pointer` the
 field is a place in the struct, so that a first field equals its struct, and the element is a place in the elements.
 
-**Workaround.** Take both sides from the element, `unsafe.Pointer(&x.arr[0])`, or compare the typed pointers.
+**Workaround.** Compare the typed pointers, or key the map by them.
 <!-- 2026-12-21, G seat claude/g-array-pointer-identity (COORD ruling 23:06Z: cure the array pointers that compare
      unequal). The seat keys typed equality and hash on where the array starts, for every box kind, and gives an array
      variable's or a window's box its element 0's order token. A field's box keeps the struct's token plus the field's
@@ -3508,6 +3529,29 @@ type, name its result (`type result struct{ Y int }`).
      /*[2]gen_L<T>*/` and `gv_d<T> d = b;` at both refs. Pinned by TestKnownIssueDefinedComponentLiftRefusalsPinned and
      TestKnownIssueGenericLocalComponentEmissionPinned (src/go2cs/definedComponentLiftPins_test.go); a cure turns its
      shape red and retires the line here. -->
+
+## A struct conversion to or from an unnamed struct inside a generic function does not build {#a-struct-conversion-to-or-from-an-unnamed-struct-inside-a-generic-function-does-not-build}
+
+**Symptom.** Two shapes of a struct conversion fail to build:
+
+- inside a generic function, a value of an unnamed struct converted or assigned to a generic struct, or the reverse,
+  when the unnamed struct names the function's type parameter (CS0030, CS0029):
+  `func back[T any](v T) A[T] { return A[T](struct{ V T }{v}) }` with `type A[T any] struct{ V T }`;
+- a conversion between two struct types, at least one generic, that have a field of an unnamed struct type
+  (CS0246 in `package_info.cs`): `W2[int](w1)` with `type W1 struct{ S struct{ X int } }` and
+  `type W2[T any] struct{ S struct{ X int } }`.
+
+**Cause.** go2cs gives an unnamed struct a C# name of its own. A C# conversion operator is declared by one of its two
+operand types, and no record can declare one at a function's type parameter. A conversion between named types needs
+none, but the call that replaces it is not used for an unnamed struct, because each declaration can give one a C# type
+of its own.
+
+**Workaround.** Name the struct (`type pair[T any] struct{ V T }`), or convert field by field: `A[T]{V: v}`.
+<!-- 2026-12-22, P5 (claude/p5-generic-struct-conv, the seat that made the named pairs build; COORD 000717Z). Measured on
+     linux at the seat's converter: `struct{ V T }(a).V` CS0030, `A[T](struct{ V T }{v})` CS0030, `var a A[T] = x` CS0029;
+     W2[int](W1{}) CS0246 'nint_S', from the record written for the field's pair. The second shape's cast is pinned by
+     TestGenericStructConversionTakesNoOperator (src/go2cs/genericStructConversion_test.go), the U2 line; a cure turns
+     it red and retires that line here. -->
 
 ## An assertion to a slice or map of an anonymous type is false for another package's value {#an-assertion-to-a-slice-or-map-of-an-anonymous-type-is-false-for-another-packages-value}
 

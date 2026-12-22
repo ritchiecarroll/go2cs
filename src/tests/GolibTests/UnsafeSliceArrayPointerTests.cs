@@ -460,6 +460,37 @@ public class UnsafeSliceArrayPointerTests
         Assert.AreEqual(0UL, k);
     }
 
+    // Pointer words read from a byte buffer end with the buffer, as every other element's do: this arm returned before the
+    // bound, and the words past the end were read as pointers.
+    [TestMethod]
+    public void AViewOfPointersOverBytesEndsWithThem()
+    {
+        NativeArrayOpeners.RegisterPointerArray<int>(); // what go2cs-gen writes where a package spells []*int32 over an address
+        slice<byte> b = new byte[32];
+        ж<ж<int>> second = @unsafe.Pointer.To<ж<int>>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(b, 0)), 8));
+
+        slice<ж<int>> words = @unsafe.Slice(second, 3);
+        Assert.AreEqual((nint)3, words.Length);
+        Assert.IsTrue(words[2] == nil, "a zero word is nil");
+        Refused(() => @unsafe.Slice(second, 4), PastTheEnd);
+
+        // C memory has no end that is known here.
+        nint block = System.Runtime.InteropServices.Marshal.AllocHGlobal(16);
+
+        try
+        {
+            System.Runtime.InteropServices.Marshal.WriteIntPtr(block, 0);
+            System.Runtime.InteropServices.Marshal.WriteIntPtr(block, 8, 0);
+            Assert.IsTrue(@unsafe.Slice(new NativeBox<ж<int>>((nuint)block), 2)[1] == nil);
+        }
+        finally
+        {
+            System.Runtime.InteropServices.Marshal.FreeHGlobal(block);
+        }
+
+        GC.KeepAlive(b);
+    }
+
     // A []*int's elements are .NET references, and the number of one is an address nothing holds or records. A view of
     // pointers at that number read them as C's words, and a store through it broke the heap: the next collection ended the
     // process. The number is of Go memory, so the view is refused by name; the unsafe.Pointer itself still works.

@@ -1,0 +1,163 @@
+// genericStructConversion.go - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
+//
+// SPDX-License-Identifier: AGPL-3.0-only
+// Use of this source code is governed by the GNU Affero General Public License
+// version 3 only, which can be found in the LICENSE file.
+// Additional permission for emitted output: see LICENSE-EXCEPTION (AGPL section 7).
+
+package main
+
+import (
+	"fmt"
+	"go/ast"
+	"go/types"
+)
+
+// genericStructConversion renders an explicit conversion between two struct types where a GENERIC operand leaves C#
+// no operator to bind, `A[int](b)` with b a `B[int]`. Go converts the two because their fields are identical. A C#
+// conversion operator is declared by one of its two operand types, and a generic type can declare one only at its own
+// parameters: `partial struct A<nint>` is CS0264, and an `A<T>` that converts from `B<T>` says nothing of a pair
+// whose arguments do not correspond (`A[int](Two[string, int]{…})`). So the cast bound nothing (CS0030), and inside a
+// generic function, `A[T](b)`, no assembly record can name the pair at all.
+//
+// The conversion is golib's structcast, which reads the operand's storage as the other type:
+//
+//	var a = builtin.structcast<B<nint>, A<nint>>(b);
+//
+// It is taken only where no operator converts the pair already:
+//
+//   - a defined type written over the other, `type C[V any] P[V]`, converts through its wrapper's own operators, or
+//     through the one go2cs-gen declares for a base further down (ImplicitConvGenerator, GenericPairForm);
+//   - a non-generic type of this package hosts the operator for a generic other side, unless it is exported and the
+//     generic type is not (a C# operator is public, so it may not name a less accessible type);
+//   - a pair whose fields hold an unnamed struct or interface keeps its cast, which names the site: each declaration
+//     lifts its own C# type for one, and two lifts are no storage to share.
+func (v *Visitor) genericStructConversion(callExpr *ast.CallExpr) (string, bool) {
+	if len(callExpr.Args) != 1 {
+		return "", false
+	}
+
+	tv, ok := v.info.Types[callExpr.Fun]
+
+	if !ok || !tv.IsType() {
+		return "", false
+	}
+
+	arg := callExpr.Args[0]
+	target, source := namedStructType(tv.Type), namedStructType(v.info.TypeOf(arg))
+
+	if target == nil || source == nil || types.Identical(target, source) {
+		return "", false
+	}
+
+	if !v.genericStructPairHasNoOperator(target, source) || typeHoldsLiftedType(target.Underlying()) || typeHoldsLiftedType(source.Underlying()) {
+		return "", false
+	}
+
+	// The result shares the operand's array fields, as an operator's does; the copy Go converts is taken where the
+	// result is transferred (structConversionCopy.go).
+	return fmt.Sprintf("builtin.structcast<%s, %s>(%s)", v.getCSharpTypeName(source), v.getCSharpTypeName(target), v.convExpr(arg, nil)), true
+}
+
+// namedStructType returns t as a named type over a struct, or nil.
+func namedStructType(t types.Type) *types.Named {
+	if t == nil {
+		return nil
+	}
+
+	named, ok := types.Unalias(t).(*types.Named)
+
+	if !ok {
+		return nil
+	}
+
+	if _, isStruct := named.Underlying().(*types.Struct); !isStruct {
+		return nil
+	}
+
+	return named
+}
+
+// genericStructPairHasNoOperator reports whether no C# operator converts between two named struct types of which at
+// least one is an instantiation (see genericStructConversion for the operators there are).
+func (v *Visitor) genericStructPairHasNoOperator(target, source *types.Named) bool {
+	targetGeneric, sourceGeneric := isGenericNamedInstance(target), isGenericNamedInstance(source)
+
+	if !targetGeneric && !sourceGeneric {
+		return false
+	}
+
+	// An assembly record cannot name a type parameter, so within a generic function only a wrapper's own operators
+	// remain, and those convert to and from the type it is written over directly.
+	open := typeContainsTypeParams(target) || typeContainsTypeParams(source)
+
+	if structWrittenOver(target, source, open) || structWrittenOver(source, target, open) {
+		return false
+	}
+
+	if open || targetGeneric && sourceGeneric {
+		return true
+	}
+
+	host, generic := target, source
+
+	if targetGeneric {
+		host, generic = source, target
+	}
+
+	return host.Obj().Pkg() != v.pkg || declaredPublic(host) && !declaredPublic(generic)
+}
+
+// declaredPublic reports whether a type's C# declaration is public: exported, and declared at package level.
+func declaredPublic(named *types.Named) bool {
+	return named.Obj().Exported() && !functionLocalNamed(named)
+}
+
+// structWrittenOver reports whether defined is written over base, `type C[V any] P[V]`, at these type arguments:
+// directly, or, unless directOnly, through the definitions between them.
+func structWrittenOver(defined, base *types.Named, directOnly bool) bool {
+	for current := defined; current != nil; {
+		rhs, found := writtenTypeSpecRHS(current.Origin().Obj())
+
+		if !found || rhs == nil {
+			return false
+		}
+
+		next, ok := types.Unalias(instantiatedTypeSpecRHS(current, rhs)).(*types.Named)
+
+		if !ok {
+			return false
+		}
+
+		if types.Identical(next, base) {
+			return true
+		}
+
+		if directOnly {
+			return false
+		}
+
+		current = next
+	}
+
+	return false
+}
+
+// typeHoldsLiftedType reports whether an unnamed struct, or an unnamed interface with elements, is written in a type
+// of one of t's fields: C# has neither, so each declaration that writes one names a lift of its own.
+func typeHoldsLiftedType(t types.Type) bool {
+	structType, ok := t.(*types.Struct)
+
+	if !ok {
+		return false
+	}
+
+	for i := range structType.NumFields() {
+		if typeReachesAnonymousComposite(structType.Field(i).Type()) || typeHoldsUnnamedStruct(structType.Field(i).Type()) {
+			return true
+		}
+	}
+
+	return false
+}

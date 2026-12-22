@@ -40,6 +40,22 @@ type GenericOverFar[T any] struct {
 	GNear[T]
 }
 
+// An embedded interface ranks in a generic struct as it does in any other: it ties with lib.Direct's method, and it is
+// nearer than lib.Near's.
+type GIfaceTied[T any] struct {
+	lib.Direct
+	lib.Decoder
+	v T
+}
+
+type GIfaceNearer[T any] struct {
+	lib.Near
+	lib.Decoder
+	v T
+}
+
+type OverGIfaceTied struct{ GIfaceTied[int] }
+
 func inside[T any](v T) {
 	g := GenericOverFar[T]{GNear: GNear[T]{v: v}}
 	show("inside", g, g.Decode())
@@ -61,4 +77,9 @@ func generics() {
 	show("GenericOverFar", GenericOverFar[bool]{}, GenericOverFar[bool]{}.Decode())
 	inside("s")
 	inside(lib.Near{})
+	ranked("GIfaceTied", GIfaceTied[int]{Decoder: impl{}})
+	ranked("&GIfaceTied", &GIfaceTied[string]{Decoder: impl{}})
+	ranked("OverGIfaceTied", OverGIfaceTied{GIfaceTied[int]{Decoder: impl{}}})
+	ranked("GIfaceNearer", GIfaceNearer[int]{Decoder: impl{}})
+	ranked("&GIfaceNearer", &GIfaceNearer[int]{Decoder: impl{}})
 }

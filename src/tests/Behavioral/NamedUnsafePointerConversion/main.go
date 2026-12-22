@@ -13,6 +13,11 @@ type stringptr unsafe.Pointer
 
 type ptr = unsafe.Pointer
 
+// otherptr and deepptr convert to and from stringptr; no operator between the three is declared.
+type otherptr unsafe.Pointer
+
+type deepptr stringptr
+
 type cell struct{ n int }
 
 func pack(s string) stringptr { return stringptr(unsafe.StringData(s)) }
@@ -69,6 +74,9 @@ func main() {
 	var a ptr = ptr(c)
 	fmt.Println((*cell)(q).n, (*cell)(unsafe.Pointer(q)).n, (*cell)(a).n)
 	fmt.Println(uintptr(stringptr(c)) == uintptr(unsafe.Pointer(c)), stringptr(c) == q)
+	o := otherptr(q)
+	d := deepptr(o)
+	fmt.Println((*cell)(o).n, (*cell)(d).n, stringptr(d) == q, stringptr(o) == q, unsafe.Pointer(o) == unsafe.Pointer(c))
 
 	importedArm()
 	foreignArm()

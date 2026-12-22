@@ -515,6 +515,10 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 					value = v.applyUntypedConstBoxCast(expr, value)
 				}
 
+				if callContext.castArgViaGoString[i] {
+					value = castOf("@string", value)
+				}
+
 				// Skip when the WHOLE value is already `(castType)(…)` (convBinaryExpr casts a
 				// same-type named/narrow binary result on its own — a redundant
 				// `(uint16)((uint16)…)` would only add noise); apply where the render actually
