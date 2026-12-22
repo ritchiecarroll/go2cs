@@ -18,7 +18,12 @@ public partial interface IGoReflectSequence
     /// Go's <c>copy</c> of the first <paramref name="count"/> elements of <paramref name="source"/>, a sequence of the
     /// same element type, into this one's storage. The two may overlap.
     /// </summary>
-    void ReflectCopyFrom(object source, nint count);
+    /// <remarks>
+    /// It has a body because a member added to a published interface must (CP0006, the binary-compatibility guard). Every
+    /// sequence is an <see cref="IArray{T}"/>, whose own body below is the one that runs.
+    /// </remarks>
+    void ReflectCopyFrom(object source, nint count) =>
+        throw new NotSupportedException($"go2cs: {GetType()} has no element copy");
 }
 
 public partial interface IArray<T>
