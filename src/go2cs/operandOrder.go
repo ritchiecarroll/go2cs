@@ -1419,10 +1419,17 @@ func (v *Visitor) spreadCalleeHoist(call *ast.CallExpr) ast.Expr {
 }
 
 // setEarlyCallee marks call's callee to be read whole where the walk meets it, when gc reads it there. A parenthesized
-// one is left alone: a temp never renders inside parentheses ahead of an argument list (spreadCalleeHoist).
+// one is left alone: a temp never renders inside parentheses ahead of an argument list (spreadCalleeHoist). So is the
+// callee of a call whose arguments run nothing, since nothing comes between the two.
 func (w *operandOrderWalk) setEarlyCallee(call *ast.CallExpr) {
-	if callee := w.v.earlyCallee(call); callee != nil && callee == ast.Unparen(callee) {
-		w.early = map[ast.Expr]bool{callee: true}
+	for _, arg := range call.Args {
+		if operandHoldsCall(w.v, arg) {
+			if callee := w.v.earlyCallee(call); callee != nil && callee == ast.Unparen(callee) {
+				w.early = map[ast.Expr]bool{callee: true}
+			}
+
+			return
+		}
 	}
 }
 
