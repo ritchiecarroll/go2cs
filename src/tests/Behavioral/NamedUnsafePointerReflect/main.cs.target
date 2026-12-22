@@ -232,6 +232,8 @@ internal static void main() {
         }, new holder(P: new UP(@unsafe.Pointer.FromPinnedBox(big))));
         return "added";
     });
+
+    runTimePairs();
 }
 
 } // end main_package
