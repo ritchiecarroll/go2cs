@@ -176,8 +176,8 @@ private static unsafe nuint ShimSetgroups(nuint size, nuint list) => SetRetval(l
 // so a refusal never leaves a transition open.
 internal static partial uintptr cgocaller(@unsafe.Pointer _Δp0, params ꓸꓸꓸuintptr ʗp) {
     if (ʗp.Length is < 1 or > 3) {
-        throw new System.NotSupportedException(
-            $"syscall: cgocaller has no arity-{ʗp.Length} form; §2 uses 1-3 and a guessed signature would corrupt the stack");
+        throw new PanicException(
+            $"go2cs: syscall: cgocaller has no arity-{ʗp.Length} form; §2 uses 1-3 and a guessed signature would corrupt the stack");
     }
 
     unsafe {

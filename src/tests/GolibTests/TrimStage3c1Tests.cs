@@ -57,7 +57,7 @@ public class TrimStage3c1Tests
         Assert.AreEqual(10, source[0], "Go's (*[N]T)(s) aliases the slice's backing store");
 
         slice<long> wrongElement = new long[] { 1, 2, 3 }.slice();
-        Assert.ThrowsException<InvalidOperationException>(() => GoReflect.AliasSliceAsArrayPointer(wrongElement, typeof(ж<array<int>>), 3), "a slice of another element is refused by name");
+        Assert.ThrowsException<PanicException>(() => GoReflect.AliasSliceAsArrayPointer(wrongElement, typeof(ж<array<int>>), 3), "a slice of another element is refused by name");
     }
 
     [TestMethod]

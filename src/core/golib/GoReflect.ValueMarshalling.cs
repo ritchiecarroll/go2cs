@@ -803,7 +803,7 @@ public static partial class GoReflect
         Type? elem = ElementType(arrayType);
 
         if (elem is null)
-            throw new InvalidOperationException($"MakeSizedArray: {arrayType} has no element type.");
+            throw new PanicException($"go2cs: reflect: MakeSizedArray: {arrayType} has no element type.");
 
         // A DEFINED array type (`type quad [4]int32`, generic or not: `type pair[T any] [2]T`) is a go2cs-gen wrapper
         // with no length constructor; it allocates its declared length itself the first time it is read, so its zero
@@ -919,7 +919,7 @@ public static partial class GoReflect
     private static TFace uninitializedFace<TFace>(Type type, string operation) where TFace : class
     {
         return RuntimeHelpers.GetUninitializedObject(type) as TFace ??
-            throw new InvalidOperationException($"{operation}: {type} does not implement {typeof(TFace).Name}");
+            throw new PanicException($"go2cs: reflect: {operation}: {type} does not implement {typeof(TFace).Name}");
     }
 
     // -------- pointer-box construction (reflect.New) --------
@@ -1022,7 +1022,7 @@ public static partial class GoReflect
         // has) aliases the bytes; the element it names must be the one the type's kind reports, as the generic helper's
         // cast required.
         if (container is not IGoReflectSlice slice || ((IGoReflectSequence)container).ReflectElementType != elem)
-            throw new InvalidOperationException($"TryByteSliceView: unsupported container {container.GetType()} for element type {elem}");
+            throw new PanicException($"go2cs: reflect: TryByteSliceView: unsupported container {container.GetType()} for element type {elem}");
 
         if (slice.ReflectByteView() is not { } aliased)
             return false;
@@ -1056,7 +1056,7 @@ public static partial class GoReflect
             IGoReflectSlice face = uninitializedFace<IGoReflectSlice>(st, nameof(TryByteSliceAs));
 
             if (((IGoReflectSequence)face).ReflectElementType != elem)
-                throw new InvalidOperationException($"TryByteSliceAs: {st}'s face names {((IGoReflectSequence)face).ReflectElementType}, its kind {elem}");
+                throw new PanicException($"go2cs: reflect: TryByteSliceAs: {st}'s face names {((IGoReflectSequence)face).ReflectElementType}, its kind {elem}");
 
             return face;
         });

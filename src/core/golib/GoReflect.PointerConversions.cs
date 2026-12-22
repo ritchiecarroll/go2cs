@@ -57,9 +57,9 @@ public static partial class GoReflect
     public static object AliasSliceAsArrayPointer(object slice, Type pointerType, nint length)
     {
         Type boxType = underlyingPointerType(pointerType);
-        Type pointee = boxPointeeType(boxType) ?? throw new InvalidOperationException($"AliasSliceAsArrayPointer: {pointerType} is not a pointer type");
+        Type pointee = boxPointeeType(boxType) ?? throw new PanicException($"go2cs: reflect: AliasSliceAsArrayPointer: {pointerType} is not a pointer type");
         Type arrayType = wrapperUnderlyingType(pointee) ?? pointee;
-        Type elem = ElementType(arrayType) ?? throw new InvalidOperationException($"AliasSliceAsArrayPointer: {pointee} is not an array pointee");
+        Type elem = ElementType(arrayType) ?? throw new PanicException($"go2cs: reflect: AliasSliceAsArrayPointer: {pointee} is not an array pointee");
 
         // A defined slice source (`type MyBytes []byte`) is its wrapper; the alias windows the
         // underlying slice<E> it wraps, so the wrapper's backing is exactly what the array shares.
@@ -68,7 +68,7 @@ public static partial class GoReflect
         // The slice's own face (trim stage 3c-1: ISlice<T>'s default member, compiled for every slice type the program
         // has), for exactly the values the generic helper took: a slice of the pointee's element type.
         if (source is not IGoReflectSlice sourceSlice || ((IGoReflectSequence)source).ReflectElementType != elem)
-            throw new InvalidOperationException($"AliasSliceAsArrayPointer: unsupported slice {source.GetType()}");
+            throw new PanicException($"go2cs: reflect: AliasSliceAsArrayPointer: unsupported slice {source.GetType()}");
 
         object aliased = sourceSlice.ReflectAliasAsArray(length);
 
@@ -77,7 +77,7 @@ public static partial class GoReflect
         object pointeeValue = aliased;
 
         if (arrayType != pointee && !TryConvertTo(aliased, pointee, out pointeeValue!))
-            throw new InvalidOperationException($"AliasSliceAsArrayPointer: cannot wrap {arrayType} as {pointee}");
+            throw new PanicException($"go2cs: reflect: AliasSliceAsArrayPointer: cannot wrap {arrayType} as {pointee}");
 
         return wrapPointerBox(NewPointerBox(pointee, pointeeValue), pointerType);
     }
@@ -526,6 +526,6 @@ public static partial class GoReflect
 
         return TryConvertTo(box, pointerType, out object? named) && named is not null
             ? named
-            : throw new InvalidOperationException($"cannot wrap {box.GetType()} as the defined pointer type {pointerType}");
+            : throw new PanicException($"go2cs: reflect: cannot wrap {box.GetType()} as the defined pointer type {pointerType}");
     }
 }

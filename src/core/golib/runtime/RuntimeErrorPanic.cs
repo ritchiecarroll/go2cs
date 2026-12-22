@@ -707,10 +707,59 @@ namespace go.golib;
                 panic = NilPointerDereference();
                 panic.CaptureThrowSite(ex);
                 return true;
+            case NotSupportedException or TypeInitializationException when HostRefusal(ex) is { } refusal:
+                // Go has no such panic: .NET cannot do what converted code asked of it (Native AOT holds no code for a
+                // type made at run time, or an operation this system lacks). A Go program recovers from what it calls (a
+                // server's handler, a plugin), so the refusal is a panic too, and names what is missing.
+                panic = refusal;
+                panic.CaptureThrowSite(ex);
+                return true;
             default:
                 panic = null;
                 return false;
         }
+    }
+
+    // The panic for a .NET refusal, or null when the exception is not one. A static initializer's failure arrives wrapped, and
+    // again on every later use of the type: the refusal inside it is adopted. So is a Go panic inside it, as a new panic, since
+    // two goroutines can meet the one stored exception, except when the type is a converted package's class: a panic in a
+    // package's initialization ends a Go program before any recover could see it.
+    private static PanicException? HostRefusal(Exception ex)
+    {
+        bool package = false;
+
+        while (ex is TypeInitializationException { InnerException: { } inner } wrapper)
+        {
+            package |= wrapper.TypeName.EndsWith("_package", StringComparison.Ordinal);
+            ex = inner;
+        }
+
+        return ex switch
+        {
+            NotSupportedException refusal => new PanicException(HostRefusalText(refusal), refusal),
+            PanicException panic when !package => new PanicException(panic.State),
+            _ => null
+        };
+    }
+
+    private static string HostRefusalText(NotSupportedException refusal)
+    {
+        // golib's own sentences already say who refuses.
+        if (refusal.Message.StartsWith("go2cs: ", StringComparison.Ordinal))
+            return refusal.Message;
+
+        // .NET's reflection raises both types under Native AOT for a method, type or delegate with no compiled code.
+        string? trace = refusal.StackTrace;
+        int end = trace?.IndexOf('\n') ?? -1;
+        bool reflection = (end < 0 ? trace : trace![..end])?.Contains("Reflection", StringComparison.Ordinal) == true;
+
+        string reason = reflection && !TypeExtensions.IsDynamicCodeSupported
+            ? "this Native AOT program holds no compiled code for the types this operation needs"
+            : refusal is PlatformNotSupportedException
+                ? ".NET does not support this operation on this system"
+                : ".NET does not support this operation";
+
+        return $"go2cs: {reason}: {refusal.Message}";
     }
 
     private const string InvalidPrefixDowncastMessage =

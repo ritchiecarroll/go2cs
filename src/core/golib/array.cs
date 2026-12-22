@@ -60,7 +60,7 @@ namespace go;
         slice<T> s => s.slice(low, high),
         array<T> a => new slice<T>(a, low, high),
         ISlice<T> view => new slice<T>(view).slice(low, high),
-        _ => throw new InvalidOperationException($"SliceWindow: unsupported container {GetType()}")
+        _ => throw new PanicException($"go2cs: SliceWindow: unsupported container {GetType()}")
     };
 
     object IGoReflectSequence.ReflectWindow(nint low, nint high, nint max) => this switch
@@ -68,7 +68,7 @@ namespace go;
         slice<T> s => s.Reslice(low, high, max),
         array<T> a => new slice<T>((T[])a, low, high, max),
         ISlice<T> view => new slice<T>(view).Reslice(low, high, max),
-        _ => throw new InvalidOperationException($"SliceWindow: unsupported container {GetType()}")
+        _ => throw new PanicException($"go2cs: SliceWindow: unsupported container {GetType()}")
     };
 
     object IGoReflectSequence.ReflectElementAlias(int index) => new ElemRefBox<T>((IArray)this, index);

@@ -108,12 +108,12 @@ public static partial class builtin
             // it travelled through — Task.Wait's AggregateException, reflection's
             // TargetInvocationException. A Go panic is a Go panic whatever wrapped it in transit,
             // and reporting the wrapper instead is what made an escaped panic print a CLR dump.
-            // Go's fatal "concurrent map writes", or "concurrent map read and map write" (runtime.fatal, exit 2, no
-            // recover): .NET's Dictionary noticed a go.map used by two goroutines at once, or the race corrupted the table
-            // and the next resize failed inside it. Ahead of the panic path, which adopts none of these and would print
-            // the .NET exception. Nothing on the map's hot path pays for this.
+            // Go's fatal errors (exit 2, no recover), ahead of the panic path, which would print the .NET exception: a map
+            // that two goroutines used at once (FatalReport.ConcurrentMapFault says how), and a Debug golib's deadlock.
             if (go.golib.FatalReport.ConcurrentMapFault(ex) is { } mapFault)
                 go.golib.FatalReport.Fatal(mapFault, userFault: true);
+            else if (ex is go.golib.GoFatalException fatal)
+                go.golib.FatalReport.ReportDeadlock(fatal.Text);
 
             if (CrashReport.TryUnwrapPanic(ex, out PanicException? panic, out Exception? thrown))
             {

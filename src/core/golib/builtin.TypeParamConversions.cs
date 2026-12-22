@@ -193,7 +193,7 @@ public static partial class builtin
         if (typeof(T) == typeof(complex64)) return (T)(object)complex64Value;
 
         IGoComplexWrapper<T> wrapper = ComplexWrapperOf<T>.Instance ??
-            throw new NotSupportedException($"ConvertToType: no complex wrapper surface on {typeof(T)}");
+            throw new PanicException($"go2cs: ConvertToType: no complex wrapper surface on {typeof(T)}");
 
         return wrapper.FromComplex(value, complex64Value);
     }
@@ -285,7 +285,7 @@ public static partial class builtin
         kind == typeof(uintptr) ? (object)new uintptr((nuint)FloatToUInt64(value, arm64)) :
         kind == typeof(double) ? (object)value :
         kind == typeof(float) ? (object)(float)value :
-        throw new NotSupportedException($"ConvertToType: no float conversion to a wrapper over {kind}");
+        throw new PanicException($"go2cs: ConvertToType: no float conversion to a wrapper over {kind}");
 
     public static ulong ConvertToUInt64<T>(T value) where T : new()
     {
@@ -407,7 +407,7 @@ public static partial class builtin
     // every call, and a conversion allocates nothing. A type that is not such a wrapper (and a reference type, whose
     // default is null) is refused by name, as the reflective probe refused it before.
     private static IGoNumericWrapper<T> NumericWrapper<T>(string caller) =>
-        NumericWrapperOf<T>.Instance ?? throw new NotSupportedException($"{caller}: no numeric wrapper surface on {typeof(T)}");
+        NumericWrapperOf<T>.Instance ?? throw new PanicException($"go2cs: {caller}: no numeric wrapper surface on {typeof(T)}");
 
     private static class NumericWrapperOf<T>
     {
@@ -466,7 +466,7 @@ public static partial class builtin
 
     // The named-string counterpart of NumericWrapper, the same one boxed default(T) per type.
     private static IGoStringWrapper<T> StringWrapper<T>(string caller) =>
-        StringWrapperOf<T>.Instance ?? throw new NotSupportedException($"{caller}: no string wrapper surface on {typeof(T)}");
+        StringWrapperOf<T>.Instance ?? throw new PanicException($"go2cs: {caller}: no string wrapper surface on {typeof(T)}");
 
     private static class StringWrapperOf<T>
     {
