@@ -72,7 +72,7 @@ public static partial class main_package
     [GoValueClone("v")] internal partial struct holder<T> {}
     [GoValueClone("tags")] internal partial struct item {}
     [GoValueClone("a")] internal partial struct nested_type {}
-    internal partial struct nested_typeᴛ1 {}
+    [GoValueClone("a")] internal partial struct nested_typeᴛ1 {}
     internal partial struct quad {}
     // </TypeAccessibility>
 

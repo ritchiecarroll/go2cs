@@ -36,7 +36,7 @@ missed:after-case-label	2
 missed:after-open-brace	12
 missed:before-case	1
 missed:before-close-brace	4
-missed:decl-doc	236
+missed:decl-doc	238
 missed:directive	31
 missed:field-doc	1
 missed:free-stmt	535
@@ -46,14 +46,14 @@ missed:spec-doc-in-group	2
 missed:trailing-field	3
 missed:trailing-spec	4
 missed:trailing-stmt	43
-partial:decl-doc	68
+partial:decl-doc	66
 partial:directive	6
 partial:free-stmt	7
 top:go-blank-cs-none	79
 top:go-none-cs-blank	39
 top:unmapped:const	2
 top:unmapped:func	384
-top:unmapped:method	169
+top:unmapped:method	170
 top:unmapped:type-alias	62
 top:unmapped:type-other	68
 top:unmapped:type-struct	8

@@ -1218,6 +1218,20 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         return golib.GoValueAssign.Copy(value);
     }
 
+    /// <summary>
+    /// The receiver Go saves when a method value is taken through a type parameter (<c>f := t.M</c>): the value's copy
+    /// (<see cref="ΔCopy{T}"/>), after the nil dereference panic Go raises there when the type argument is an interface
+    /// and the value holds none.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static T ΔReceiver<T>(this T value)
+    {
+        if (typeof(T).IsInterface && value is null)
+            throw RuntimeErrorPanic.NilPointerDereference();
+
+        return value.ΔCopy();
+    }
+
     // Go's `a = b` on an EXISTING array location (a variable, a field, an element, *p) copies b's elements INTO a's own
     // storage, so a slice, an element pointer, a pin or a number taken from a beforehand still names a afterwards
     // (docs/phase4/DESIGN-array-reassign-in-place.md). The converter emits `a.Assign(b)` there, where it emitted the

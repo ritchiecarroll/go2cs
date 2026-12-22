@@ -1884,7 +1884,7 @@ internal partial struct TestIsZero_typeᴛ8 /*dyn*/ {
 }
 
 public static void TestIsZero(ж<Δtesting.T> t) {
-    foreach (var (i, tt) in range(slice<TestIsZero_type>([
+    foreach (var (i, tt) in range(new TestIsZero_type[]{
         // Booleans
         new(true, false),
         new(false, true),
@@ -1991,7 +1991,7 @@ public static void TestIsZero(ж<Δtesting.T> t) {
         // UnsafePointer
         new(@unsafe.Pointer.OrTypedNil((@unsafe.Pointer)default), true),
         new(@unsafe.Pointer.FromPinnedBox(@new<nint>()), false)
-    ]))) {
+    }.slice())) {
         Δreflect.Value x = new(nil);
         var (v, ok) = tt.x._<Value>(ᐧ); if (ok) {
             x = v;
@@ -10415,7 +10415,7 @@ internal partial struct TestValue_EqualNonComparable_type /*dyn*/ {
 
 public static void TestValue_EqualNonComparable(ж<Δtesting.T> t) {
     Δreflect.Value invalid = new Value(); // ValueOf(nil)
-    slice<Δreflect.Value> values = slice<Δreflect.Value>([
+    slice<Δreflect.Value> values = new Δreflect.Value[]{
         // Value of slice is non-comparable.
         ValueOf(slice<nint>(default)),
         ValueOf((slice<nint>([]))),
@@ -10437,7 +10437,7 @@ public static void TestValue_EqualNonComparable(ж<Δtesting.T> t) {
         ValueOf(new Action[]{}.array()),
         ValueOf((array<TestValue_EqualNonComparable_type>([new(slice<nint>([]))]))),
         ValueOf((array<any>([array<any>([new map<nint, nint>{}])])))
-    ]);
+    }.slice();
     foreach (var (_, vᴛ1) in range(values)) {
         ref var value = ref heap(new Δreflect.Value(), out var Ꮡvalue);
         value = vᴛ1;
@@ -10573,7 +10573,7 @@ public static void TestValuePointerAndUnsafePointer(ж<Δtesting.T> t) {
         new("pointer", evalᴛ1, @unsafe.Pointer.FromPinnedBox(ptr)),
         new("channel", evalᴛ2, ~Ꮡ(new @unsafe.Pointer((uintptr)Ꮡch))),
         new("map", evalᴛ3, ~Ꮡ(new @unsafe.Pointer((uintptr)Ꮡm))),
-        new("unsafe.Pointer", evalᴛ4, unsafePtr.Value),
+        new("unsafe.Pointer", evalᴛ4, unsafePtr),
         new("function", evalᴛ5, (~Ꮡ(Ꮡ(new @unsafe.Pointer((uintptr)Ꮡfn)))).Value),
         new("slice", evalᴛ6, @unsafe.Pointer.FromPinnedBox(evalᴛ7)),
         new("string", evalᴛ8, @unsafe.Pointer.FromPinnedBox(evalᴛ9))

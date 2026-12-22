@@ -257,7 +257,7 @@ public static void ExampleAfterFunc_connection() { GoFrame ᒐ = default; try {
         return;
     }
     var listenerʗ1 = listener;
-    defer(() => listenerʗ1.Close(), ref ᒐ);
+    deferᶠ(listenerʗ1.Close, ref ᒐ);
 
     (var conn, err) = Δnet.Dial(listener.Addr().Network(), listener.Addr().String());
     if (err != nil) {
@@ -265,7 +265,7 @@ public static void ExampleAfterFunc_connection() { GoFrame ᒐ = default; try {
         return;
     }
     var connʗ1 = conn;
-    defer(() => connʗ1.Close(), ref ᒐ);
+    deferᶠ(connʗ1.Close, ref ᒐ);
 
     var (ctx, cancel) = context.WithTimeout(context.Background(), 1 * time.Millisecond);
     var cancelʗ1 = cancel;

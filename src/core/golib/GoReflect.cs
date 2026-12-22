@@ -326,8 +326,9 @@ namespace go;
 
         if (t.IsInterface) return Interface;
 
-        // A converted Go struct is a [GoType] value type; anything else value-typed still reports Struct.
-        if (t.IsValueType) return Struct;
+        // A defined unsafe.Pointer (`type P unsafe.Pointer`) is a generated wrapper STRUCT over the Pointer. Any other
+        // converted Go struct is a [GoType] value type; anything else value-typed still reports Struct.
+        if (t.IsValueType) return TryUnsafePointerWrapper(t, out _) ? UnsafePointer : Struct;
 
         // REFERENCE-typed and none of the above. go2cs emits every Go struct as a C# VALUE type, so
         // this can never be a Go struct: it is an opaque managed handle — the backing object a

@@ -351,6 +351,19 @@ public static partial class GoReflect
                     continue;
                 }
 
+                case UnsafePointer when nodeType.IsValueType && offset == 0 && target is not null:
+                {
+                    // A defined unsafe.Pointer is a wrapper over the pointer, at the same address: `(*unsafe.Pointer)(p)`
+                    // with p a *P names the pointer it holds.
+                    GoFieldInfo held = GoFields(nodeType)[0];
+
+                    node = FieldAliasBox(node, held);
+                    nodeType = held.Type;
+                    dims = null;
+                    shape += $".{held.Name}";
+                    continue;
+                }
+
                 default:
                     if (offset == 0 && target is not null)
                         scalarTerminal = node;

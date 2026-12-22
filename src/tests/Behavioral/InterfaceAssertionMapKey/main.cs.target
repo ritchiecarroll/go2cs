@@ -167,6 +167,46 @@ internal static void syncMapKeys() {
     fmt.Println("nan key:", ok, count(Ꮡm), inMap);
     Ꮡm.Store("v", nan);
     fmt.Println("nan value:", Ꮡm.CompareAndSwap("v", nan, (nint)1));
+    keyTypes();
+}
+
+partial struct amount /*num:nint*/;
+partial struct label /*@string*/;
+partial struct ratio /*num:float64*/;
+
+internal partial struct keyTypes_type /*dyn*/ {
+    internal nint n;
+}
+
+internal partial struct keyTypes_typeᴛ1 /*dyn*/ {
+    internal amount n;
+}
+
+internal static void keyTypes() {
+    nint one = 1;
+    var zero = 0.0D;
+    @string a = "a";
+    [GoFunc("keyTypes.func1")] slice<any> keys() => slice<any>([one, (amount)one, (int64)one, (int32)one, (uint8)one, true, (float64)one, (float32)one, (ratio)(float64)one, a, (label)a,
+            zero, (ratio)zero, (rune)'a', complex(1D, 0D), array<nint>([one]), array<amount>([(amount)one]), new keyTypes_type(one), new keyTypes_typeᴛ1(1)]);
+    var m = new map<any, nint>{};
+    ref var s = ref heap<Δsync.Map>(out var Ꮡs);
+    s = new Δsync.Map();
+    foreach (var (i, k) in range(keys())) {
+        m[k] = i;
+        Ꮡs.Store(k, i);
+    }
+    nint right = 0;
+    foreach (var (i, k) in range(keys())) {
+        var (v, ok) = m[k, ꟷ];
+        var (w, _) = Ꮡs.Load(k);
+        if (ok && v == i && AreEqual(w, ((any)i))) {
+            right++;
+        }
+    }
+    var negative = Δmath.Copysign(zero, -1D);
+    var (_, two) = m[one + 1, ꟷ];
+    var (_, b) = m[((label)(@string)"b"), ꟷ];
+    fmt.Println("key types:", len(m), count(Ꮡs), right, m[negative], m[((ratio)negative)], two, b);
 }
 
 } // end main_package

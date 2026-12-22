@@ -396,7 +396,7 @@ public static unsafe partial class NativeStructMarshal
 
                 if (KindOf(field.Type) == GoReflect.UnsafePointer)
                 {
-                    if (value is not (null or INilPointer { IsNilPointer: true }))
+                    if (!IsNilGoValue(value))
                     {
                         throw panic($"syscall: the Go {type.Name} passed to native code holds a non-nil " +
                                     $"unsafe.Pointer in field {field.Name}, which has no native image");

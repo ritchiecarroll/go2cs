@@ -402,6 +402,11 @@
   of the length asked for. [Known issues](KnownIssues.md#some-assertions-to-a-type-that-holds-an-array-ignore-its-length)
   lists the forms that still ignore a length, such as an assertion to a type parameter in an exported generic function.
   <!-- golib's sized assertion overloads and _ᶠ; rows AssertExactType, GolibTests.SizedAssertionTests. -->
+- SEAT claude/p5-gen-struct-lookup — **A large converted package compiles in a fraction of the time.** The source
+  generator searched the whole package again for every struct it filled in. It now reads the package once. The converted
+  `runtime` package compiled in about 10 minutes and takes about 2 on the same machine; the generated code is the same.
+  <!-- src/gen/go2cs-gen/DeclarationIndex.cs, GenTests DeclarationIndexTests. Readings 2026-12-22, core/runtime, Release,
+       linux, another conversion running beside both: csc over 9 min of CPU before, 1 min 43 s after. -->
 - SEAT claude/p2-foreign-adapter-same-name — **A package that has its own struct named like another package's
   struct can pass the other one as an interface.** client-go's `tools/events` declares an `EventSinkImpl` and passes
   `&typedv1core.EventSinkImpl{…}` as a `record.EventSink`; the package failed to build (CS1501 x3), because the
@@ -475,7 +480,8 @@
   through an interface holding `c` did not find it, so a registry cleaned up through its interface kept every entry.
   `sync.Map` now compares keys and values as Go's `==` does: an unhashable key panics, a NaN is never found again, and
   `CompareAndSwap` with an old value of another type answers false instead of panicking. A plain `map[any]T` no longer
-  finds a NaN key either, when one boxed NaN is used twice.
+  finds a NaN key either, when one boxed NaN is used twice. A lookup of an `int`, `string` or `float64` key in a
+  `map[any]T` or a `sync.Map` is also two to five times faster.
   <!-- internal/sync/hashtriemap.cs takes golib's GoEqualityComparer.ForKeys and builtin.AreEqual; the identity leg of
        GoEqualityComparer.Equals is for pointers alone; ж<T>.Equals(object) answers for an adapter over the pointer.
        Row InterfaceAssertionMapKey, GolibTests SyncMapGoEqualityTests. Found by the hunter C4 at 691f8bb007. -->
@@ -484,6 +490,11 @@
   remains: a capacity of exactly `-1` in a generic function that makes its type parameter (Known issues).
   <!-- golib slice.cs, the constructors a written capacity binds to; go2cs-gen ISliceTypeTemplate for a named slice; row
        MakeSlicePanicRange. -->
+- SEAT claude/c2-literal-interface-field — **An interface value of one type builds in a struct literal's field of
+  another.** With `type holder struct{ O Obj }` and `dp` a `Dep`, another interface that has `Obj`'s methods without
+  embedding it, `holder{dp}` did not build (CS1503). `holder{O: dp}` and `holder{Obj(dp)}` did, and all three now do.
+  <!-- convCompositeLit.go recordStructFieldInterfaceCasts; behavioral row LiteralInterfaceField; the account-A reviewer's
+       finding, COORD 2026-12-22. -->
 - SEAT claude/g-unsafe-slice-array-pointer — **Fixed: a write through `unsafe.Slice` over an array or a
   variable's bytes was lost.** `unsafe.Slice((*byte)(unsafe.Pointer(&a)), len(a))` over a `[4]byte`, the bytes of a
   slice's elements, and the same over a `[2]uint32`, an
@@ -505,3 +516,9 @@
   goroutine. The C# reads closer to the Go as well: `deferᶠ(c.Close, ref ᒐ)`.
   <!-- Behavioral row DeferNilInterface; docs/ConversionStrategies-Reference/defer-panic-recover.md, "A nil interface
        receiver panics at the defer or go statement", which lists the three differences that remain. -->
+- SEAT claude/c2-chan-direction-followups — **Three more places keep a channel's direction.** With `ch` a `chan int`,
+  an inner literal in a `[]*T` (`T` has a `<-chan int` field), a value of `type RC <-chan int` stored in a `[]<-chan int` or a field, and every argument after
+  the first of `append(s, a, b)` or of a variadic call now read `<-chan int`, as in Go. They read `chan int`, with no
+  error.
+  <!-- P3's review of claude/c2-chan-direction-literals (F1, F2 and its variadic note); src/go2cs/chanDirectionCargo.go
+       markChanDirNarrowSlots and chanDirNarrowedValue; behavioral row ChanDirectionLiterals (followups.go). -->
