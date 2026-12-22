@@ -17,6 +17,10 @@ internal static void main() {
     appendArms();
     structArms();
     otherArms();
+    slotArms();
+    clearArms();
+    nestedMapArms();
+    handedOutArms();
 }
 
 internal static void copyArms() {
@@ -155,6 +159,125 @@ internal static void otherArms() {
     copy(dst, GoReflect.WithElemDims(new array<nint>[]{array<nint>([4, 5])}.slice(), 2));
     p.Value[1] = 6;
     fmt.Println("element pointer:", p.Value, dst.OrTypedNil(2L));
+}
+
+internal static void slotArms() {
+    var rows = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2]), array<nint>([3, 4])}.slice(), 2);
+    var r1 = rows[1][..];
+    var e1 = Ꮡ(rows, 1).at<nint>(1);
+    var p1 = Ꮡ(rows, 1);
+    rows = append(GoReflect.WithElemDims(rows[..1], 2), array<nint>([5, 6]));
+    fmt.Println("append in place, read through old views:", r1, e1.Value, p1.Value);
+    r1[0] = 9;
+    e1.Value = 8;
+    fmt.Println("...and written through them:", rows.OrTypedNil(2L), r1, p1.Value);
+
+    var two = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2]), array<nint>([3, 4])}.slice(), 2);
+    var (v0, v1) = (two[0][..], two[1][..]);
+    var x = array<nint>([5, 6]);
+    two = append(GoReflect.WithElemDims(two[..0], 2), x.Clone(), array<nint>([7, 8]));
+    x[0] = 0;
+    (v0[1], v1[1]) = (60, 80);
+    fmt.Println("several appended in place:", two.OrTypedNil(2L), v0, v1, x);
+
+    var es = slice<pair>([new(array<nint>([1, 2]), 1), new(array<nint>([3, 4]), 2)]);
+    var f = es[1].a[..];
+    es = append(es[..1], new pair(array<nint>([5, 6]), 7));
+    f[0] = 9;
+    fmt.Println("a struct element's array:", es, f);
+
+    var ns = GoReflect.WithElemDims(new array<array<nint>>[]{new array<nint>[]{array<nint>([1, 2]), array<nint>([3, 4])}.array()}.slice(), 2, 2);
+    var @in = ns[0][1][..];
+    ns = append(GoReflect.WithElemDims(ns[..0], 2, 2), new array<nint>[]{array<nint>([5, 6]), array<nint>([7, 8])}.array());
+    @in[0] = 9;
+    fmt.Println("nested arrays:", ns.OrTypedNil(2L, 2L), @in);
+
+    var self = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2]), array<nint>([3, 4]), array<nint>([5, 6])}.slice(), 2);
+    var s2 = self[1][..];
+    self = append(GoReflect.WithElemDims(self[..1], 2), self[2].Clone());
+    s2[0] = 9;
+    fmt.Println("an element of the same backing:", self.OrTypedNil(2L), (GoReflect.WithElemDims(self[..3], 2)).OrTypedNil(2L), s2);
+    self = append(GoReflect.WithElemDims(self[..1], 2), self[1].Clone());
+    s2[1] = 8;
+    fmt.Println("the slot's own element:", self.OrTypedNil(2L), s2);
+
+    var room = GoReflect.WithElemDims(new slice<array<nint>>(0, () => new(2), 4), 2);
+    var y = array<nint>([1, 2]);
+    room = append(room, y.Clone(), y.Clone());
+    y[0] = 9;
+    room[0][1] = 7;
+    fmt.Println("spare capacity:", room.OrTypedNil(2L), y);
+}
+
+internal static void clearArms() {
+    var rows = GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2]), array<nint>([3, 4])}.slice(), 2);
+    var r1 = rows[1][..];
+    var p1 = Ꮡ(rows, 1);
+    clear(rows);
+    fmt.Println("clear, read through old views:", rows.OrTypedNil(2L), r1, p1.Value);
+    r1[0] = 7;
+    fmt.Println("...and written through one:", rows.OrTypedNil(2L), r1, p1.Value);
+
+    var es = slice<pair>([new(array<nint>([1, 2]), 1), new(array<nint>([3, 4]), 2)]);
+    var f = es[1].a[..];
+    clear(es[1..]);
+    f[1] = 7;
+    fmt.Println("clear of struct elements:", es, f);
+}
+
+internal static void nestedMapArms() {
+    var row = array<nint>([1, 2]);
+    var ms = slice<map<nint, array<nint>>>([GoReflect.WithMapElemDims(new map<nint, array<nint>>{}, 2), GoReflect.WithMapElemDims(new map<nint, array<nint>>{}, 2)]);
+    ms[1].Set(0, row.Clone());
+    var mm = GoReflect.WithMapElemDims(new map<@string, map<nint, array<nint>>>{["a"] = GoReflect.WithMapElemDims(new map<nint, array<nint>>{}, 2)}, 2);
+    mm["a"].Set(0, row.Clone());
+    var am = array<map<nint, pair>>([new map<nint, pair>{}]);
+    var pr = new pair(row.Clone(), 1);
+    am[0].Set(5, pr.ΔClone());
+    row[0] = 9;
+    pr.a[1] = 9;
+    fmt.Println("map elements, then writes to the sources:", ms, mm.OrTypedNil(2L), am, row, pr);
+
+    ms[0].Set(1, ms[1][0, () => new array<nint>(2)].Clone());
+    var from = ms[1][0, () => new array<nint>(2)].Clone();
+    from[0] = 5;
+    ms[1].Set(0, from.Clone());
+    fmt.Println("one map element stored into another:", ms, from);
+}
+
+internal static (T, T) twice<T>(T t) {
+    t = t.ΔCopy();
+
+    return (t.ΔCopy(), t);
+}
+
+internal static (T, any) boxed<T>(T t) {
+    t = t.ΔCopy();
+
+    return (t.ΔCopy(), (any)(t).OrTypedNilOf());
+}
+
+internal static void handedOutArms() {
+    ref var arr = ref heap<array<nint>>(array<nint>([1, 2]), out var Ꮡarr);
+    func([GoFunc("handedOutArms.func1")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("handedOutArms.func1.1")] () => {
+            Ꮡarr.Value[0] = 9;
+            fmt.Println("recovered, after a write to the array:", recover(), Ꮡarr.Value.Clone());
+        }, ref ᒐ);
+        throw panic(Ꮡarr.Value.Clone());
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
+
+    var (a, b) = twice(array<nint>([1, 2]));
+    a[0] = 9;
+    fmt.Println("one array returned twice:", a, b);
+
+    var (p, q) = twice(new pair(array<nint>([1, 2]), 3));
+    q.a[1] = 9;
+    fmt.Println("one struct returned twice:", p, q);
+
+    var (c, d) = boxed(array<nint>([1, 2]));
+    c[1] = 9;
+    fmt.Println("returned and boxed:", c.Clone(), d);
 }
 
 } // end main_package
