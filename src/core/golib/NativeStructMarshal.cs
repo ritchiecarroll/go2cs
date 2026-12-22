@@ -47,9 +47,15 @@ namespace go;
 ///     layout is the kernel's layout.
 ///   </description></item>
 ///   <item><description>
-///     a pointer, string, slice, map, channel, func, interface or unsafe.Pointer anywhere inside:
+///     a POINTER field (<c>Msghdr</c>'s Name, Iov and Control, <c>Iovec</c>'s Base): carried by the DEEP
+///     form, which follows it: a pointee with an address of its own crosses as that address, and any other
+///     as a copy that is decoded back (<see cref="CallDeep{TState,TResult}"/> states the rules).
+///   </description></item>
+///   <item><description>
+///     a string, slice, map, channel, func, interface or non-nil unsafe.Pointer anywhere inside:
 ///     REFUSED BY NAME with a panic. Such a field's value is a managed reference with no native
-///     meaning, and no encoding can give it one (an identity problem, not a layout one).
+///     meaning, and no encoding can give it one (an identity problem, not a layout one). So is a pointer
+///     field under a call whose kernel side keeps the pointer (<see cref="retainsItsArgument"/>).
 ///   </description></item>
 ///   <item><description>
 ///     anything this class cannot prove (an embedded or wrapper-projected field, an array whose
@@ -93,11 +99,39 @@ namespace go;
     public static (uintptr r1, uintptr r2, uintptr errno) Call(uintptr num, uintptr a1, uintptr a2, uintptr a3, uintptr a4, uintptr a5, uintptr a6, Syscall6Invoker invoke)
     {
         Span<nuint> args = [(nuint)a1, (nuint)a2, (nuint)a3, (nuint)a4, (nuint)a5, (nuint)a6];
+
+        if (carriesPointerFields(args) && !retainsItsArgument((nuint)num))
+            return callDeep(args, keepUnprovable: true, (num, invoke), &invokeSyscall6);
+
         return marshalCall(args, nilPointersAsZero: false, (num, invoke), &invokeSyscall6);
     }
 
     private static (uintptr, uintptr, uintptr) invokeSyscall6((uintptr num, Syscall6Invoker invoke) state, ReadOnlySpan<nuint> a) =>
         state.invoke(state.num, a[0], a[1], a[2], a[3], a[4], a[5]);
+
+    // Whether an argument points to a struct with pointer fields that the deep form can carry (sendmsg's Msghdr,
+    // readv's Iovec run, sendmmsg's run of both). Every other call keeps the flat form.
+    private static bool carriesPointerFields(ReadOnlySpan<nuint> args)
+    {
+        foreach (nuint number in args)
+        {
+            if (ManagedPointerTokens.IsTaggedToken(number) && ManagedPointerTokens.Resolve(number) is { } box &&
+                PointeeTypeOfValue(WidestAtSameAddress(box)) is { } type &&
+                shapeOf(type, nilPointersAsZero: false).PointerField is not null && HasDeepImage(type))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // The deep form frees its copies when the call returns, so a call whose kernel side KEEPS the pointer cannot use
+    // it. On Linux that is set_robust_list, whose list head the kernel reads when the thread exits. The other calls that
+    // work after they return (io_submit, vmsplice, a zero-copy send) keep the BUFFERS, which cross as their own pinned
+    // addresses, and not the structs that name them.
+    private static bool retainsItsArgument(nuint number) =>
+        number == (RuntimeInformation.ProcessArchitecture is Architecture.X64 ? 273u : 99u);
 
     /// <summary>
     /// The darwin libc funnel's form (<see cref="GoLibcCall.Call"/>): the same marshal over up to
@@ -476,7 +510,7 @@ namespace go;
                     if (element is null || isReferenceKind(KindOf(element)))
                         return element is null ? Unsupported : new Shape(false, 0, field.Name + "[]");
 
-                    if (field.ArrayDims?.Length != levels || Leaf.Of(element) is null)
+                    if (field.ArrayDims?.Length != levels || Leaf.Of(element) is null || field.IsInlineArray && Leaf.Of(field.Type) is null)
                         return Unsupported;
 
                     break;
@@ -549,6 +583,11 @@ namespace go;
 
     // ---- encode / decode, walking Go's own field order and offsets ----
 
+    // A field's value for an encode. A Go array held inline (go.arrays) is not readable through reflect's door, which
+    // refuses it by name; here its boxed copy is one block of bytes (Leaf.Of).
+    private static object? readField(GoFieldInfo field, object structValue) =>
+        field.IsInlineArray ? field.Path[0].GetValue(structValue) : field.Read(structValue);
+
     private static void encode(object structValue, Type type, byte* destination)
     {
         GoFieldInfo[] fields = GoFields(type);
@@ -558,7 +597,7 @@ namespace go;
         {
             GoFieldInfo field = fields[i];
             byte* at = destination + offsets[i];
-            object? value = field.Read(structValue);
+            object? value = readField(field, structValue);
 
             switch (KindOf(field.Type))
             {
@@ -568,6 +607,9 @@ namespace go;
                 case GoReflect.Pointer:
                 case GoReflect.UnsafePointer:
                     // Nil by the per-call check: the zeroed buffer already holds its 0.
+                    break;
+                case GoReflect.Array when field.IsInlineArray:
+                    Leaf.Of(field.Type)!.Write(value!, at);
                     break;
                 case GoReflect.Array:
                     Leaf element = Leaf.Of(ElementType(field.Type)!)!;
@@ -731,6 +773,11 @@ namespace go;
                         member.SetValue(structValue, word);
 
                     break;
+                case GoReflect.Array when field.IsAlignmentCarrier:
+                    break;
+                case GoReflect.Array when field.IsInlineArray:
+                    member.SetValue(structValue, Leaf.Of(field.Type)!.Read(at));
+                    break;
                 case GoReflect.Array:
                     nint[] dims = field.ArrayDims!;
                     Leaf element = Leaf.Of(arrayLeaf(field.Type, dims.Length)!)!;
@@ -786,7 +833,8 @@ namespace go;
         private static readonly ConcurrentDictionary<Type, Leaf?> s_leaves = new();
 
         // A scalar kind (a named Go type over a scalar included) whose managed type holds no reference
-        // and occupies exactly Go's size; anything else has no raw image to copy.
+        // and occupies exactly Go's size, or a Go array of such scalars held inline (go.arrays), whose elements lie
+        // in it as Go's do; anything else has no raw image to copy.
         //
         // Nothing here is closed over the leaf type. A Native AOT image has no code for a generic instantiation that
         // nothing made statically, and the copiers used to be MakeGenericMethod over each scalar leaf type: a converted
@@ -795,7 +843,9 @@ namespace go;
         // type holds no reference and its managed size is Go's.
         public static Leaf? Of(Type type) => s_leaves.GetOrAdd(type, static t =>
         {
-            if (KindOf(t) is < GoReflect.Bool or > GoReflect.Complex128 || !t.IsValueType || ContainsReferences(t))
+            bool inline = InlineArrayLength(t) > 0 && KindOf(ElementType(t)!) is >= GoReflect.Bool and <= GoReflect.Complex128;
+
+            if (!inline && KindOf(t) is < GoReflect.Bool or > GoReflect.Complex128 || !t.IsValueType || ContainsReferences(t))
                 return null;
 
             nint goSize = GoSizeOf(t);
