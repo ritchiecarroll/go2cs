@@ -747,9 +747,11 @@
 - SEAT claude/p5-foreign-alias-names, claude/p5-record-spelling — **More modules build in full: gin, golang/protobuf,
   apimachinery and grpc.** Their C# did not compile where a package names a type of another package through an alias,
   where a generic type of another package meets a generic interface, or where a struct embeds two interfaces of the same
-  name. The converted tests of `golang.org/x/sys/unix` and `golang.org/x/net/ipv6` build too.
+  name. The converted tests of protobuf's `proto` and `internal/impl`, `golang.org/x/sys/unix` and
+  `golang.org/x/net/ipv6` build too, and so does a `foo_test` package that declares a type under a name `foo` has.
   <!-- behavioral tests ForeignAliasSpelling, ForeignGenericClosedAdapterPairs, SameNameInterfaceEmbed; Go tests
-       TestForeignClosedInstantiationsShareTheOpenAdapter, TestInlineArrayRecordsAreInOneTestFile. Found by the hosted
+       TestForeignClosedInstantiationsShareTheOpenAdapter, TestInlineArrayRecordsAreInOneTestFile,
+       TestExternalVariantNonSelfProxyAnchorsAtTheTestClass, TestInlineArrayCopyConvertsANamedSliceOperand. Found by the hosted
        builds of the 25 most used modules, 2026-12-22. -->
 - SEAT claude/p5-record-spelling — **Fixed: a helper that passes its `skip` on reported the wrong line in an optimized
   build.** `zap.Stack` calls `StackSkip`, which adds one and calls on down to `runtime.Callers`; the stack began one

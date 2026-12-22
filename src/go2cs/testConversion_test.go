@@ -4710,13 +4710,15 @@ func TestAmbiguousVariantTypeNamesAreClassQualified(t *testing.T) {
 		// (codec_test.go) — it lands in the production package class all the same.
 		"value_test.go": "package ambig\n\ntype Point struct{ X, Y int }\n\n" +
 			"func (p Point) Square() int { return p.X*p.X + p.Y*p.Y }\n\n" +
-			"func internalProbe() int { var s Squarer = Point{1, 2}; return s.Square() }\n",
+			"func internalProbe() int { var s Squarer = Point{1, 2}; return s.Square() }\n\n" +
+			"func header() int { type words struct{ a int }; type inner struct{ b int }; return words{1}.a + inner{2}.b }\n",
 		// The EXTERNAL suite declares its OWN Point — the same simple name, a different type.
 		"example_test.go": "package ambig_test\n\nimport \"example/ambig\"\n\n" +
 			"type Point struct{ X, Y int }\n\n" +
 			"type Pythagoras interface{ Hypot() int }\n\n" +
 			"func (p Point) Hypot() int { return p.X + p.Y }\n\n" +
-			"func externalProbe() int { var h Pythagoras = Point{1, 2}; return h.Hypot() + ambig.Probe(nil) }\n",
+			"func externalProbe() int { var h Pythagoras = Point{1, 2}; return h.Hypot() + ambig.Probe(nil) }\n\n" +
+			"func header() int { type words struct{ a int }; type outer struct{ b int }; return words{1}.a + outer{2}.b }\n",
 	}
 	for name, contents := range files {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(contents), 0644); err != nil {
@@ -4734,10 +4736,20 @@ func TestAmbiguousVariantTypeNamesAreClassQualified(t *testing.T) {
 	if !ambiguous.Contains("Point") {
 		t.Fatalf("a type name declared by BOTH variants must be recorded: %v", ambiguous.Keys())
 	}
-	for _, unique := range []string{"Squarer", "Pythagoras"} {
+	// A type declared inside a function counts by the name it is lifted to (protobuf's internal/impl: ifaceHeader in a
+	// pointerOfIface of its own and in the external suite's copy).
+	if !ambiguous.Contains("header_words") {
+		t.Fatalf("a function-local type both variants lift to one name must be recorded: %v", ambiguous.Keys())
+	}
+	for _, unique := range []string{"Squarer", "Pythagoras", "header_inner", "header_outer", "words"} {
 		if ambiguous.Contains(unique) {
 			t.Fatalf("a type name declared by only ONE variant must stay bare: %q in %v", unique, ambiguous.Keys())
 		}
+	}
+
+	// Every test file external: production stands for the package under test.
+	if names := ambiguousVariantTypeNames(packageUnderTest(internal, nil), external); !names.Contains("Point") {
+		t.Fatalf("an external suite's type of production's name must be recorded: %v", names.Keys())
 	}
 
 	testAmbiguousLocalTypeNames = ambiguous
