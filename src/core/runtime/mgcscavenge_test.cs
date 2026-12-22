@@ -621,12 +621,12 @@ private static readonly @string forceMarkInterleavedˢᵇ = "Force/MarkInterleav
 
 // markFunc is a function that makes the address range [base, limit)
 // available for scavenging in a test index.
-[GoLocalName("markFunc")] public delegate void TestScavengeIndex_markFunc(uintptr @base, uintptr limit);
+[GoLocalName("markFunc")] internal delegate void TestScavengeIndex_markFunc(uintptr @base, uintptr limit);
 
 // findFunc is a function that searches for the next available page
 // to scavenge in the index. It asserts that the page is found in
 // chunk "ci" at page "offset."
-[GoLocalName("findFunc")] public delegate void TestScavengeIndex_findFunc(global::go.runtime_internal_test_package.ChunkIdx ci, nuint offset);
+[GoLocalName("findFunc")] internal delegate void TestScavengeIndex_findFunc(global::go.runtime_internal_test_package.ChunkIdx ci, nuint offset);
 
 // Each of these test cases calls mark and then find once.
 internal partial struct TestScavengeIndex_testCase /*dyn*/ {

@@ -1116,6 +1116,7 @@
     <Project Path="tests/Behavioral/LiteralInterceptorSameNamedMethods/lib/LiteralInterceptorSameNamedMethods.lib.csproj" />
     <Project Path="tests/Behavioral/LocalNamedPointerConversion/LocalNamedPointerConversion.csproj" />
     <Project Path="tests/Behavioral/LocalNamedTypeDecls/LocalNamedTypeDecls.csproj" />
+    <Project Path="tests/Behavioral/LocalFuncTypeDeclarations/LocalFuncTypeDeclarations.csproj" />
     <Project Path="tests/Behavioral/LocalFunctionEmission/LocalFunctionEmission.csproj" />
     <Project Path="tests/Behavioral/LocalShadowsEmbedHopType/LocalShadowsEmbedHopType.csproj" />
     <Project Path="tests/Behavioral/LocalStringConstHoist/LocalStringConstHoist.csproj" />

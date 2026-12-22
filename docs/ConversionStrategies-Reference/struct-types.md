@@ -1614,6 +1614,23 @@ so reflection prints `main.aFunc`:
 [GoLocalName("aFunc")] internal delegate nint grouped_aFunc(nint x);
 ```
 
+The delegate is `internal` whatever its function's name, as every other lifted local type is, because its signature may
+hold other local types. A local func type that mentions itself names its lifted self:
+
+<!-- source: src/tests/Behavioral/LocalFuncTypeDeclarations/LocalFuncTypeDeclarations.go:33 -->
+```go
+	type loop func(int) loop
+```
+<!-- source: src/tests/Behavioral/LocalFuncTypeDeclarations/LocalFuncTypeDeclarations.cs.target:42 -->
+```csharp
+[GoLocalName("loop")] internal delegate Run_loop Run_loop(nint _Δp0);
+```
+
+(Guarded by the `LocalFuncTypeDeclarations` behavioral test, output-compared with Go, which also covers a func type
+whose unnamed parameter is a struct or interface literal: the literal is lifted as `func_P<position>`.)
+<!-- C1, 2026-12-22: visitFuncType.go (writeFuncTypeDelegate) and convFuncType.go. Before, the delegate took the access of
+     its lifted name, public inside an exported function: CS0058, CS0059. P3 read the parameter case 2026-11-24. -->
+
 (Guarded by the `DefinedFuncTypeIdentity` behavioral test: `%T`, `Name()`, `String()` and `Kind()` of a
 defined func type, a typed nil, another package's defined func type, a type with methods, an alias and the
 unnamed signature; the assertion and the type switch; and every assignment site above, both ways, against a

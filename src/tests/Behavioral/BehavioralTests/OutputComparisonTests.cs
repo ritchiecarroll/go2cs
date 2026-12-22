@@ -1781,6 +1781,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckLiteralInterceptorSameNamedMethods() => CheckTarget("LiteralInterceptorSameNamedMethods");
 
     [TestMethod]
+    public void CheckLocalFuncTypeDeclarations() => CheckTarget("LocalFuncTypeDeclarations");
+
+    [TestMethod]
     public void CheckLocalFunctionEmission() => CheckTarget("LocalFunctionEmission");
 
     [TestMethod]
