@@ -3628,6 +3628,31 @@ another package takes it; a call is not warned.
      a struct inferred from a local variable, and the second package renders its own. The written form is pinned by
      TestFuncValueWarnsAnAnonymousStructTypeArgument. -->
 
+## The same anonymous struct written in two functions compares unequal in an interface {#the-same-anonymous-struct-written-in-two-functions-compares-unequal-in-an-interface}
+
+**Symptom.** Two functions each write the anonymous struct type `struct{ X, Y int }`, and values of it are kept in
+`any` (or in another interface). Go has one type there. The converted program treats the values as two types where it
+compares them as interface values, with no error:
+
+- `a() == b()` is false, where Go compares the fields;
+- a map with interface keys does not find an entry stored under the other function's value, and stores a second one;
+- `reflect.TypeOf` gives two types, and `reflect.DeepEqual` is false;
+- a type assertion or a type-switch case for a type that contains the struct, such as `*struct{ X int }`,
+  `[]struct{ X int }` or `map[string]struct{ X int }`, does not match.
+
+A type assertion or a type-switch case for the struct itself works: `v, ok := a().(struct{ X, Y int })` succeeds for a
+value from either function, and only when the fields have the same names, order, types, tags and embedding.
+
+**Cause.** go2cs writes a C# struct for an anonymous struct in each function that spells it, and .NET compares two boxed
+values of different structs as unequal. An assertion to the struct compares the two types field by field and copies the
+value across.
+
+**Workaround.** Name the struct type once (`type point struct{ X, Y int }`, or the alias `type point = struct{ X, Y int }`
+to keep it anonymous) at package level, and use that name in every function.
+<!-- 2026-12-22 (C4, seat claude/c4-anon-struct-assert): measured on linux/amd64 with a probe of 11 such uses in two
+     functions; every line above is a line of it. The alias form is in the probe too and compares equal. The assertion
+     and the case label are row AnonStructAssertIdentity. -->
+
 ## A method value of a method a generic or function-local defined type promotes does not build {#a-method-value-of-a-method-a-generic-or-function-local-defined-type-promotes-does-not-build}
 
 A type defined over a struct promotes the methods of the struct's embedded fields, as Go says, and calling one works:

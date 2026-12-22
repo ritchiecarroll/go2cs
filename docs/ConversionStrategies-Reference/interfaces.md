@@ -2718,6 +2718,27 @@ forcing the marker path; `avars.go` declares `sizeTests` and sorts before it, ta
 registry hit — main.go ranges over both with `&tt`/`&st` forcing the heap box, output-compared vs
 Go).
 
+## An assertion to an anonymous struct matches the identical type, whichever function wrote it
+
+Go has one type for every `struct{ X, Y int }` in a program. The converter lifts it to a C# struct in each function that
+spells it, so a value made in one function and asserted in another is, to C#, a different type. `builtin.TryTypeAssert`
+answers it in its last tier: `GoReflect.AreIdenticalAnonymousStructs` compares the two lifts by Go's rule (the same
+fields in the same order, each with the same name, type, tag and embedding, and one declaring package when a field is
+unexported), and `CopyAnonymousStruct` copies the value into the asserted struct. The answer is cached for each pair of
+types. A type declared inside a function is lifted with the same marker but is a defined type, identical only to itself.
+
+A type-switch label takes the assertion's guard form for the same reason, since a C# type pattern matches one lift only:
+
+<!-- source: src/tests/Behavioral/AnonStructAssertIdentity/main.cs.target:319-320 -->
+```csharp
+        case {} Δv when Δv._<main_type>(out var v): {
+            fmt.Println("case X, Y", v.X, v.Y);
+```
+
+`==`, a map key and `reflect` still see two types, and so does an assertion to a pointer, slice or map of the struct
+([Known issues](../KnownIssues.md#the-same-anonymous-struct-written-in-two-functions-compares-unequal-in-an-interface)).
+(Guarded by `AnonStructAssertIdentity`.)
+
 ## A lifted type name is unique across the PACKAGE, and the `-tests` variant inherits production's
 
 Resolution (above) is one half; **naming** is the other. Every lifted type — an anonymous
