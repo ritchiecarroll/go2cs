@@ -24,7 +24,7 @@
 //   Value.SetLen, Value.SetCap, Value.Grow, Value.extendSlice, Value.IsZero, Value.Elem, Value.Addr, Value.Bytes,
 //   Value.SetBytes, Value.runes, Value.setRunes, Value.NumField, Value.Field, Value.UnsafePointer, Value.Pointer,
 //   Value.UnsafeAddr, Value.InterfaceData, Value.Set, Value.Close, Value.SetBool, Value.SetInt, Value.SetUint,
-//   Value.SetFloat, Value.SetComplex, Value.SetString, Value.SetZero, Value.Call, Value.Method, Value.CallSlice,
+//   Value.SetFloat, Value.SetComplex, Value.SetString, Value.SetPointer, Value.SetZero, Value.Call, Value.Method, Value.CallSlice,
 //   flag.mustBeExported, Value.Type, Value.recv, Value.send, Value.Convert, Value.MethodByName, Value.Clear. The same
 //   contract over the boxed managed value: Go's guards, panics and doc comments are kept, the reads and writes go
 //   through golib's GoReflect bridge; where a body departs from Go's shape its own comment says so.

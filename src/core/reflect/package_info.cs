@@ -252,7 +252,6 @@ partial class reflectᴛValue {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool OverflowUint(this Value v, uint64 x) => reflect_package.OverflowUint⁔(v, x);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (Value x, bool ok) Recv(this Value v) => reflect_package.Recv⁔(v);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Send(this Value v, Value x) => reflect_package.Send⁔(v, x);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void SetPointer(this Value v, unsafe_package.Pointer x) => reflect_package.SetPointer⁔(v, x);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string stringNonString(this Value v) => reflect_package.stringNonString⁔(v);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (Value x, bool ok) TryRecv(this Value v) => reflect_package.TryRecv⁔(v);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool TrySend(this Value v, Value x) => reflect_package.TrySend⁔(v, x);
