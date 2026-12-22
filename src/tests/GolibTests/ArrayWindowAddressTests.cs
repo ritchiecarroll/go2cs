@@ -1,0 +1,176 @@
+using System;
+using go;
+using go.golib;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using static go.builtin;
+using @unsafe = go.unsafe_package;
+
+namespace GolibTests;
+
+/// <summary>
+/// The address of an array that starts partway into a slice: Go's <c>(*[N]T)(s[k:])</c>, whose array is a WINDOW on the
+/// slice's whole backing (<c>array&lt;T&gt;.Alias</c>). Its number is the address of the backing's element k.
+/// </summary>
+/// <remarks>
+/// The pin answered the pinned object's first byte, so the pointer's number named <c>s[0]</c>: a read through
+/// <c>unsafe.Pointer</c> answered another element and a store overwrote it, with no panic, and two windows over one
+/// backing registered at one number, so the later one took the earlier one's. The readers of the pin that measure an
+/// offset INTO the pinned object (the pointer-word table, the cgo pin) need the object's first byte, not the window's,
+/// and are held here apart from the address. The converted forms are the ArrayWindowAddress behavioral row.
+/// </remarks>
+[TestClass]
+public unsafe class ArrayWindowAddressTests
+{
+    private static slice<nint> Five() => new nint[] { 10, 20, 30, 40, 50 };
+
+    private static nuint Number<T>(ж<T> box) => (nuint)((uintptr)box).Value;
+
+    [TestMethod]
+    public void AWindowsNumberIsItsFirstElementsAddress()
+    {
+        slice<nint> s = Five();
+        ж<array<nint>> w = Ꮡ(go.array<nint>.Alias(s[1..], 2));
+
+        nuint number = Number(w);
+
+        Assert.AreEqual(Number(Ꮡ(s, 1)), number, "the number is &s[1]'s");
+        Assert.AreEqual((nuint)(void*)w, number, "both number operators answer it");
+        Assert.AreEqual((nint)20, *(nint*)number);
+
+        *(nint*)number = 99;
+
+        Assert.AreEqual((nint)99, s[1], "a store through the number reaches the window's own element");
+        Assert.AreEqual((nint)10, s[0], "and not the slice's first");
+        GC.KeepAlive(w);
+    }
+
+    [TestMethod]
+    public void AWindowAtTheBackingsStartIsUnchanged()
+    {
+        slice<nint> s = Five();
+        ж<array<nint>> w = Ꮡ(go.array<nint>.Alias(s, 2));
+
+        Assert.AreEqual(Number(Ꮡ(s, 0)), Number(w));
+        GC.KeepAlive(w);
+    }
+
+    [TestMethod]
+    public void ADefinedArraysWindowAnswersItsOwnStart()
+    {
+        slice<nint> s = Five();
+        ж<DefinedIntArray4> w = Ꮡ(new DefinedIntArray4(go.array<nint>.Alias(s[1..], 4)));
+
+        Assert.AreEqual(Number(Ꮡ(s, 1)), Number(w), "the wrapper names no window, so it is read from its span");
+        Assert.AreEqual((nint)1, ((IArray)w.Value).WindowLow);
+        Assert.AreEqual((nint)0, ((IArray)new DefinedIntArray4(new array<nint>(4))).WindowLow, "a full array");
+        Assert.AreEqual((nint)0, ((IArray)default(DefinedIntArray4)).WindowLow, "a zero value");
+        Assert.IsTrue(w.at<nint>(2) == Ꮡ(s, 3), "&w[2] and &s[3] are one element");
+        GC.KeepAlive(w);
+    }
+
+    [TestMethod]
+    public void AWindowIsPinnedAtItsOwnAddressAndNoOther()
+    {
+        slice<nint> s = Five();
+        ж<array<nint>> w = Ꮡ(go.array<nint>.Alias(s[2..], 2));
+
+        nuint number = Number(w);
+        INilPointer pointer = w;
+
+        Assert.IsTrue(pointer.IsPinnedAt(number));
+        Assert.IsFalse(pointer.IsPinnedAt(number - 2 * (nuint)sizeof(nint)), "the backing's first element is another variable's address");
+        GC.KeepAlive(w);
+    }
+
+    [TestMethod]
+    public void AWindowHoldsItsOwnElementsAndNamesTheObjectTheyAreIn()
+    {
+        slice<nint> s = Five();
+        ж<array<nint>> w = Ꮡ(go.array<nint>.Alias(s[2..], 2));
+
+        nuint number = Number(w);
+        IHeldStorage held = w;
+        nuint size = (nuint)sizeof(nint);
+
+        Assert.IsTrue(held.TryHeldTarget(out object target, out nuint origin, out nuint start, out nuint end));
+        Assert.AreSame(s.m_array, target);
+        Assert.AreEqual(number, start, "the extent starts at the window");
+        Assert.AreEqual(number + 2 * size, end, "and ends with it, though the backing goes on");
+        Assert.AreEqual(number - 2 * size, origin, "an offset into the object is measured from its first byte");
+        Assert.AreEqual(2 * size, held.HeldBytesFrom(number));
+        GC.KeepAlive(w);
+    }
+
+    [TestMethod]
+    public void TwoWindowsOverOneBackingKeepTheirOwnNumbers()
+    {
+        slice<nint> s = Five();
+        ж<array<nint>> first = Ꮡ(go.array<nint>.Alias(s, 4));
+        nuint firstNumber = Number(first);
+        ж<array<nint>> second = Ꮡ(go.array<nint>.Alias(s[1..], 4));
+        nuint secondNumber = Number(second);
+
+        Assert.AreSame(first, ManagedPointerTokens.Resolve(firstNumber), "the later window took the earlier one's number");
+        Assert.AreSame(second, ManagedPointerTokens.Resolve(secondNumber));
+        GC.KeepAlive(first);
+        GC.KeepAlive(second);
+    }
+
+    // The pointer-word table is keyed by the pinned object and the word's offset in it, so one word reached through a
+    // window and through the whole array is one entry. Measured from the window's start instead, the second read missed it.
+    [TestMethod]
+    public void APointerWordStoredThroughAWindowIsFoundThroughTheWholeArray()
+    {
+        slice<uintptr> words = new uintptr[4];
+        ж<array<uintptr>> window = Ꮡ(go.array<uintptr>.Alias(words[1..], 2));
+        ж<array<uintptr>> whole = Ꮡ(go.array<uintptr>.Alias(words, 4));
+
+        nuint number = Number(window);
+        Number(whole);
+
+        object referent = new();
+        GoPointerWords.Store(new NativeBox<uintptr>(number, retainedSource: window), 0x1234, referent);
+
+        Assert.AreEqual((nuint)0x1234, GoPointerWords.Load(new NativeBox<uintptr>(number, retainedSource: whole), out object? found));
+        Assert.AreSame(referent, found);
+        Assert.AreEqual((nuint)0x1234, (nuint)words[1].Value, "the word is the window's first element");
+        GC.KeepAlive(window);
+        GC.KeepAlive(whole);
+    }
+
+    // What C receives for a window's pointer: the pinned object and the window's byte offset in it.
+    [TestMethod]
+    public void ACgoPinOfAWindowHasTheWindowsOffset()
+    {
+        slice<nint> s = Five();
+        ж<array<nint>> w = Ꮡ(go.array<nint>.Alias(s[3..], 2));
+
+        GoCgoPin pin = GoCgoArgs.PinVoidPointer(@unsafe.Pointer.FromPinnedBox(w), "f");
+
+        Assert.AreSame(s.m_array, pin.Storage);
+
+        fixed (byte* root = pin)
+            Assert.AreEqual((nint)40, *(nint*)pin.Address(root));
+
+        GC.KeepAlive(w);
+    }
+
+    // Both kinds of a window's pin: the one a process with a pin-extent index makes (this one), and the one any other makes.
+    [TestMethod]
+    public void BothWindowPinsAnswerTheWindowAndTheObject()
+    {
+        nint[] backing = [1, 2, 3, 4];
+
+        using PinnedBuffer plain = new WindowPinnedBuffer(backing, 2, 2);
+        using PinnedBuffer indexed = new IndexedWindowPinnedBuffer(backing, 2, 2);
+
+        foreach (PinnedBuffer pin in new[] { plain, indexed })
+        {
+            Assert.AreEqual((nint)3, *(nint*)pin.WindowPointer);
+            Assert.AreEqual((nint)1, *(nint*)pin.Pointer);
+        }
+
+        Assert.IsInstanceOfType(PinnedBuffer.OfWindow(backing, 2, 2), typeof(IndexedWindowPinnedBuffer), "GolibTests is a cgo process: the index is on");
+        Assert.AreEqual(0, PinnedBuffer.OfWindow(backing, 0, 4).WindowLow, "a full array takes the plain kind");
+    }
+}
