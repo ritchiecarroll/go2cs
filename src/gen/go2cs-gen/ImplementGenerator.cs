@@ -730,7 +730,8 @@ public class ImplementGenerator : ISourceGenerator
                     Name = promoted && !pointer && !overrides.Contains(GetSimpleName(EscapeCsKeyword(info.method.Name))) && !shadowingMemberNames.Contains(info.method.Name) ? EscapeCsKeyword(info.method.Name) : $"{GlobalQualify(info.name)}.{EscapeCsKeyword(info.method.Name)}",
                     // The DECLARED name to forward to, when the collision pass renamed it away from
                     // the interface member's own name — see the note above.
-                    ForwardName = ResolveForwardMemberName(GetSimpleName(EscapeCsKeyword(info.method.Name)), localImplNames),
+                    ForwardName = ResolveForwardMemberName(GetSimpleName(EscapeCsKeyword(info.method.Name)), localImplNames) ??
+                        DelegateForwardName(structType, info.method.Name, context.Compilation.Assembly),
                     // The interface method's [GoName] stamp, which the promoted extension below repeats (a Go name starting with Δ).
                     GoName = GetGoNameStamp(info.method),
                     ReturnType = GlobalQualify(info.method.ReturnType.ToDisplayString()),
@@ -815,10 +816,13 @@ public class ImplementGenerator : ISourceGenerator
                     if (GoSelectedEmbed(selectionStruct, name, selectionAssembly) is not (true, string selected))
                         continue;
 
+                    // The hop paths are keyed by the names the embeds declare.
+                    string declaredName = method.ForwardMemberName(name);
+
                     if (!embedHops.Exists(hop => hop.Name.TrimStart('@') == selected))
                         hopExcluded.Add(name);
-                    else if (multiEmbedHopPaths.TryGetValue(name, out string? path) && path.Split('.')[0].TrimStart('@') != selected)
-                        multiEmbedHopPaths.Remove(name);
+                    else if (multiEmbedHopPaths.TryGetValue(declaredName, out string? path) && path.Split('.')[0].TrimStart('@') != selected)
+                        multiEmbedHopPaths.Remove(declaredName);
                 }
 
                 foreach (string name in hopExcluded)
@@ -984,6 +988,7 @@ public class ImplementGenerator : ISourceGenerator
                 // alias the receiver box (Go's interface holds the *T), so emit the IжAdapter
                 // wrapper instead of the value-boxing partial struct — which copies, and cannot
                 // bind direct-ж receiver methods from a struct's `this` at all (CS1929).
+                // Keyed, like forwardStaticCalls below, by the name each member forwards under (MethodInfo.ForwardMemberName).
                 Dictionary<string, string> forwardReceivers = new(StringComparer.Ordinal);
                 Dictionary<string, string> forwardStaticCalls = new(StringComparer.Ordinal);
                 // Members bound through an embedded INTERFACE field. An unexported member of another
@@ -1096,7 +1101,7 @@ public class ImplementGenerator : ISourceGenerator
 
                     foreach (MethodInfo method in methods)
                     {
-                        string simpleName = GetSimpleName(method.Name);
+                        string simpleName = method.ForwardMemberName(GetSimpleName(method.Name));
 
                         // A method the FRIEND BRIDGE contributes is not in the referenced assembly's
                         // metadata at all, so the METADATA scan above cannot see it and would fall
@@ -1152,7 +1157,7 @@ public class ImplementGenerator : ISourceGenerator
 
                         foreach (MethodInfo method in methods)
                         {
-                            string simpleName = GetSimpleName(method.Name);
+                            string simpleName = method.ForwardMemberName(GetSimpleName(method.Name));
 
                             // Only reroute a genuinely PROMOTED member still on the plain m_box.Value
                             // fallback: the struct binds it neither directly (box/ref/value) nor via an
@@ -1200,7 +1205,7 @@ public class ImplementGenerator : ISourceGenerator
 
                         foreach (MethodInfo method in methods)
                         {
-                            string simpleName = GetSimpleName(method.Name);
+                            string simpleName = method.ForwardMemberName(GetSimpleName(method.Name));
 
                             // Only reroute a member still on the plain m_box.Value fallback
                             // (mirrors the value-embed arm's gating above).
@@ -1249,7 +1254,7 @@ public class ImplementGenerator : ISourceGenerator
 
                         foreach (MethodInfo method in methods)
                         {
-                            string simpleName = GetSimpleName(method.Name);
+                            string simpleName = method.ForwardMemberName(GetSimpleName(method.Name));
 
                             if (boxBound.Contains(simpleName) ||
                                 structOwnMethods.ContainsKey(simpleName) ||
@@ -1279,7 +1284,7 @@ public class ImplementGenerator : ISourceGenerator
                 {
                     foreach (MethodInfo method in methods)
                     {
-                        string simpleName = GetSimpleName(method.Name);
+                        string simpleName = method.ForwardMemberName(GetSimpleName(method.Name));
 
                         // MIXED embed kinds: the hop takes only what it provides (see
                         // embedHopMemberNames); the rest falls to the arms below.
@@ -1287,7 +1292,7 @@ public class ImplementGenerator : ISourceGenerator
                             continue;
 
                         // Go selects it through another embed (GoSelectedEmbed).
-                        if (hopExcluded.Contains(simpleName.TrimStart('@')))
+                        if (hopExcluded.Contains(GetSimpleName(method.Name).TrimStart('@')))
                             continue;
 
                         if (!forwardReceivers.ContainsKey(simpleName))
@@ -1307,7 +1312,7 @@ public class ImplementGenerator : ISourceGenerator
                     // never a silent wrong receiver.
                     foreach (MethodInfo method in methods)
                     {
-                        string simpleName = GetSimpleName(method.Name);
+                        string simpleName = method.ForwardMemberName(GetSimpleName(method.Name));
 
                         if (!forwardReceivers.ContainsKey(simpleName) && multiEmbedHopPaths.TryGetValue(simpleName, out string? hopPath))
                             forwardReceivers[simpleName] = $"m_box.Value.{hopPath}";
@@ -1353,7 +1358,7 @@ public class ImplementGenerator : ISourceGenerator
                 {
                     foreach (MethodInfo method in methods)
                     {
-                        string simpleName = GetSimpleName(method.Name);
+                        string simpleName = method.ForwardMemberName(GetSimpleName(method.Name));
 
                         if (forwardReceivers.ContainsKey(simpleName))
                             continue;
@@ -1392,7 +1397,7 @@ public class ImplementGenerator : ISourceGenerator
                 {
                     foreach (MethodInfo method in methods)
                     {
-                        string methodName = GetSimpleName(method.Name);
+                        string methodName = method.ForwardMemberName(GetSimpleName(method.Name));
 
                         if (forwardReceivers.ContainsKey(methodName))
                             continue;
@@ -1524,7 +1529,7 @@ public class ImplementGenerator : ISourceGenerator
 
                     foreach (MethodInfo method in methods)
                     {
-                        string simpleName = GetSimpleName(method.Name);
+                        string simpleName = method.ForwardMemberName(GetSimpleName(method.Name));
 
                         if (!forwardReceivers.ContainsKey(simpleName))
                         {
@@ -1545,15 +1550,15 @@ public class ImplementGenerator : ISourceGenerator
                 {
                     foreach (MethodInfo method in methods)
                     {
-                        string simpleName = GetSimpleName(method.Name);
+                        string simpleName = method.ForwardMemberName(GetSimpleName(method.Name));
 
                         if (forwardReceivers.ContainsKey(simpleName))
                             continue;
 
-                        string? foreignPath = ForeignInstanceMemberPath(walkType, simpleName.TrimStart('@'), syntaxContext.SemanticModel.Compilation.Assembly, out string? rival);
+                        string? foreignPath = ForeignInstanceMemberPath(walkType, GetSimpleName(method.Name).TrimStart('@'), syntaxContext.SemanticModel.Compilation.Assembly, out string? rival);
 
                         if (foreignPath is not null && rival is not null)
-                            ReportUnrankedMember(context, attributeSyntax, walkType, simpleName.TrimStart('@'), foreignPath, rival, unrankedMembers);
+                            ReportUnrankedMember(context, attributeSyntax, walkType, GetSimpleName(method.Name).TrimStart('@'), foreignPath, rival, unrankedMembers);
 
                         if (foreignPath is not null)
                             forwardReceivers[simpleName] = $"m_box.Value.{foreignPath}";
@@ -3877,7 +3882,45 @@ public class ImplementGenerator : ISourceGenerator
     // Whether type has a Go method named member, and how far below type Go reaches it: 0 for a method the type
     // declares, a static of its package class, method holders or promoted-method class whose receiver is the type or its
     // box; the Depth of its [GoPromoted(Depth = N)] mark for a defined type's Go method set entry; null for none.
+    //
+    // The method may be declared under its marked name: the converter renames a func type's method that shares its name
+    // with a member of every delegate (Common.IsDelegateMemberName), and the forwarders that promote it keep that name.
     private static int? GoMethodEntryDepth(INamedTypeSymbol type, string member)
+    {
+        int? depth = GoMethodEntryDepthOf(type, member);
+
+        if (IsDelegateMemberName(member) && GoMethodEntryDepthOf(type, $"{ShadowVarMarker}{member}") is int marked && !(depth <= marked))
+            return marked;
+
+        return depth;
+    }
+
+    // The marked name a forward to structType's Go method named member must call, where Go selects a func type's method
+    // that the converter renamed (Common.IsDelegateMemberName): `h.Invoke(…)` calls the delegate, never the method. Null
+    // where the selected method kept its name, or where the walk cannot rank the member.
+    internal static string? DelegateForwardName(ITypeSymbol structType, string member, IAssemblySymbol current)
+    {
+        if (!IsDelegateMemberName(member))
+            return null;
+
+        string marked = $"{ShadowVarMarker}{member}";
+        INamedTypeSymbol? type = structType as INamedTypeSymbol;
+
+        for (int depth = 0; type is not null && depth <= 32; depth++)
+        {
+            if (GoMethodEntryDepth(type, member) is int entryDepth)
+                return GoMethodEntryDepthOf(type, marked) == entryDepth ? marked : null;
+
+            if (GoSelectedEmbed(type, member, current) is not (true, string selected))
+                return null;
+
+            type = WalkEmbeds(type).FirstOrDefault(embed => embed.Path == selected || embed.Path == $"{selected}.Value").Type;
+        }
+
+        return null;
+    }
+
+    private static int? GoMethodEntryDepthOf(INamedTypeSymbol type, string member)
     {
         if (type.ContainingType is not INamedTypeSymbol packageClass)
             return null;
@@ -4235,7 +4278,13 @@ public class ImplementGenerator : ISourceGenerator
     {
         INamedTypeSymbol definition = receiverType.OriginalDefinition;
 
-        foreach (IMethodSymbol method in GoMethodHosts.PackageMethods(packageClass, definition, member.Name))
+        // A func type declares a method named like a member of every delegate under its marked name (Common.IsDelegateMemberName).
+        IEnumerable<IMethodSymbol> candidates = GoMethodHosts.PackageMethods(packageClass, definition, member.Name);
+
+        if (IsDelegateMemberName(member.Name))
+            candidates = candidates.Concat(GoMethodHosts.PackageMethods(packageClass, definition, $"{ShadowVarMarker}{member.Name}"));
+
+        foreach (IMethodSymbol method in candidates)
         {
             if (!method.IsExtensionMethod || method.Parameters.Length != member.Parameters.Length + 1 ||
                 method.TypeParameters.Length != definition.TypeParameters.Length ||

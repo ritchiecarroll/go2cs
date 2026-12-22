@@ -24,7 +24,7 @@ internal static void elementWords() {
     var v = reflect.ValueOf(Ꮡa).Elem();
     @unsafe.Pointer w0 = @unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(v.Index(0).Addr().UnsafePointer()));
     @unsafe.Pointer w1 = @unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(v.Index(1).Addr().UnsafePointer()));
-    fmt.Println("elem read:", (@unsafe.Pointer.To<T>(w0)).Value.N, w0 == @unsafe.Pointer.FromPinnedBox(x), w1 == nil);
+    fmt.Println("elem read:", (@unsafe.Pointer.To<T>(w0)).N, w0 == @unsafe.Pointer.FromPinnedBox(x), w1 == nil);
 
     @unsafe.Pointer.StoreWord(@unsafe.Pointer.To<@unsafe.Pointer>(v.Index(1).Addr().UnsafePointer()), @unsafe.Pointer.FromPinnedBox(y));
     @unsafe.Pointer.StoreWord(@unsafe.Pointer.To<@unsafe.Pointer>(v.Index(2).Addr().UnsafePointer()), default);
@@ -93,9 +93,9 @@ internal static void fieldWords() {
     @unsafe.Pointer.StoreWord(word("Q"), @unsafe.Pointer.FromPinnedBox(y));
     fmt.Println("field written:", rec.P.N, rec.Q.N, rec.P == x, rec.Q == y);
 
-    (@unsafe.Pointer.To<T>(@unsafe.Pointer.LoadWord(word("Q")))).Value.N = 6;
+    (@unsafe.Pointer.To<T>(@unsafe.Pointer.LoadWord(word("Q")))).N = 6;
     var evalᴛ1 = word("P");
-    fmt.Println("field through:", y.N, (@unsafe.Pointer.To<T>(@unsafe.Pointer.LoadWord(evalᴛ1))).Value.N);
+    fmt.Println("field through:", y.N, (@unsafe.Pointer.To<T>(@unsafe.Pointer.LoadWord(evalᴛ1))).N);
 
     rec.M = new map<@string, nint>{["k"] = 1};
     rec.F = [GoFunc("fieldWords.func2")] nint () => 2;
