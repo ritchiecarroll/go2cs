@@ -725,6 +725,7 @@ target reads the key's, or runs a call that may, the value is stored first:
 ```go
 for i, a[i%3] = range []int{10, 20, 30} {
 ```
+<!-- source: src/tests/Behavioral/RangeAssignPairOrder/main.cs:14-16 -->
 ```csharp
 foreach (var (iᴛ1, vᴛ1) in range(slice<nint>([10, 20, 30]))) {
     a[i % 3] = vᴛ1;
