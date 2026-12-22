@@ -40,6 +40,7 @@ using static go.main_package;
 [assembly: GoImplement<go.main_package.Func, go.ForeignValueTypeConstraint.lib_package.Server>]
 [assembly: GoImplement<go.time_package.Duration, go.fmt_package.Stringer>(ConstraintProxy = true)]
 [assembly: GoImplement<own, fmt_package.Stringer>]
+[assembly: GoImplement<small, fmt_package.Stringer>]
 [assembly: GoImplement<time_package.Duration, fmt_package.Stringer>]
 [assembly: GoImplement<time_package.Duration, go.ForeignValueTypeConstraint.lib_package.Keyed>]
 [assembly: GoImplement<time_package.Month, fmt_package.Stringer>]
@@ -57,7 +58,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAseuJSUlIKCgoKCgoKClIKCgoKCgpKCgoKUgoKCgoKCgoKCgg==", "33-33:1;33-33:2;40-40:3", "", "", "46:15")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAseuJSUlIKCgoKCgoKClIKCgoKCgpKCgoKUgoKCgoKCgoKCgoI=", "33-33:1;33-33:2;40-40:3", "", "", "46:15")]
+[assembly: GoPositionMap("middle.go", "middle.cs", "AA0a2JaCgoKCkpKCgoKS")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -73,7 +75,9 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct box {}
     internal partial struct own {}
+    internal partial struct small {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -84,6 +88,7 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸForeignValueTypeConstraintꓸlib() => builtin.initPackage(typeof(ForeignValueTypeConstraint.lib_package));
+    [GoInit] internal static void initᴛᴛimportꓸForeignValueTypeConstraintꓸlibꓸmid() => builtin.initPackage(typeof(ForeignValueTypeConstraint.lib.mid_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸtime() => builtin.initPackage(typeof(time_package));
     // </ImportInitializers>

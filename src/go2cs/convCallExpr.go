@@ -4603,8 +4603,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 	//
 	// A non-constant result exists only for a VARIABLE-SIZE operand (a type parameter). If go/types
 	// has no constant, the run-time form is still emitted and the site is reported rather than lost.
+	var builtinName string
+
 	if len(constructType) == 0 && len(callExpr.Args) == 1 {
-		if builtinName := v.unsafeConstBuiltinName(callExpr); len(builtinName) > 0 {
+		if builtinName = v.unsafeConstBuiltinName(callExpr); len(builtinName) > 0 {
 			if folded, ok := v.foldUnsafeConstBuiltin(callExpr); ok {
 				return folded
 			}
@@ -4624,11 +4626,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 	// struct `Ꮡx` with field `Value`; and a two-level `cpu.X86.HasAVX` was rejected outright.
 	// `.GetType()` was also wrong on its own terms — it reports the DYNAMIC type of a boxed or
 	// interface-typed operand where Go uses the static one, and it evaluates the operand.
-	if len(constructType) == 0 && len(callExpr.Args) == 1 &&
-		(funcName == "@unsafe.Offsetof" || funcName == "@unsafe.Alignof") {
+	if builtinName == "Offsetof" || builtinName == "Alignof" {
 		arg := callExpr.Args[0]
 
-		if funcName == "@unsafe.Offsetof" {
+		if builtinName == "Offsetof" {
 			v.showWarning("Go code converted to C# using 'unsafe.Offsetof' may not produce same value as Go - verify usage: %s", v.getPrintedNode(callExpr))
 
 			if path, ok := v.unsafeFieldOperandPath(arg); ok {
@@ -4663,7 +4664,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		}
 	}
 
-	if len(constructType) == 0 && len(callExpr.Args) == 1 && funcName == "@unsafe.Sizeof" {
+	if builtinName == "Sizeof" {
 		v.showWarning("Go code converted to C# using 'unsafe.Sizeof' may not produce same value as Go - verify usage: %s", v.getPrintedNode(callExpr))
 	}
 
@@ -8443,20 +8444,37 @@ func (v *Visitor) instantiatedParamType(callExpr *ast.CallExpr, i int) types.Typ
 	return nil
 }
 
-// unsafeConstBuiltinName reports which of Go's constant-valued `unsafe` builtins a call names —
-// `Sizeof`, `Alignof` or `Offsetof` — or "" for anything else. It resolves through go/types rather
-// than through the converted call text, so a renamed `unsafe` import (`import u "unsafe"`) resolves
-// identically; go/types models all three as `*types.Builtin` objects owned by package `unsafe`.
-func (v *Visitor) unsafeConstBuiltinName(callExpr *ast.CallExpr) string {
-	selectorExpr, isSelector := callExpr.Fun.(*ast.SelectorExpr)
+// unsafeBuiltin is the function of package unsafe a call names, `unsafe.Sizeof(x)`, or `Sizeof(x)` after `import . "unsafe"`;
+// nil for any other call. unsafe.Pointer is a type, not a function.
+func unsafeBuiltin(info *types.Info, callExpr *ast.CallExpr) *types.Builtin {
+	var name *ast.Ident
 
-	if !isSelector {
-		return ""
+	switch fun := ast.Unparen(callExpr.Fun).(type) {
+	case *ast.SelectorExpr:
+		name = fun.Sel
+	case *ast.Ident:
+		name = fun
+	default:
+		return nil
 	}
 
-	builtin, isBuiltin := v.info.Uses[selectorExpr.Sel].(*types.Builtin)
+	builtin, ok := info.Uses[name].(*types.Builtin)
 
-	if !isBuiltin || builtin.Pkg() != types.Unsafe {
+	if !ok || builtin.Pkg() != types.Unsafe {
+		return nil
+	}
+
+	return builtin
+}
+
+// unsafeConstBuiltinName reports which of Go's constant-valued `unsafe` builtins a call names —
+// `Sizeof`, `Alignof` or `Offsetof` — or "" for anything else. It resolves through go/types rather
+// than through the converted call text, so a renamed `unsafe` import (`import u "unsafe"`), or a dot
+// import, resolves identically; go/types models all three as `*types.Builtin` objects owned by package `unsafe`.
+func (v *Visitor) unsafeConstBuiltinName(callExpr *ast.CallExpr) string {
+	builtin := unsafeBuiltin(v.info, callExpr)
+
+	if builtin == nil {
 		return ""
 	}
 

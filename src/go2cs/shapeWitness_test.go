@@ -292,8 +292,9 @@ func TestShapeWitnessSelection(t *testing.T) {
 }
 
 // TestShapeWitnessForeignKeptClauseRefused: a witnessed T handed to ANOTHER package's generic that keeps its C# clause
-// (a plain parameter, which that package's own conversion does not select) is refused on its own line. A generic of this
-// package takes the witness instead, its constraint named or written in place (the CONVERTS onward site above).
+// (a plain parameter, which that package's own conversion does not select) is called with the constraint's interface
+// (foreignValuePositionsIn), and refused on its own line where no value converts: a T inside a func type. A generic of
+// this package takes the witness instead, its constraint named or written in place (the CONVERTS onward site above).
 func TestShapeWitnessForeignKeptClauseRefused(t *testing.T) {
 	const fixture = `package swk
 
@@ -305,7 +306,8 @@ func (t *tag) String() string { return t.s }
 
 func Labels[T lib.Stringish](x T) []T {
 	_ = x.String()
-	_ = lib.Ext(x) // REFUSED
+	_ = lib.Ext(x)
+	lib.Each(x, func(T) {}) // REFUSED
 	return []T{x}
 }
 
@@ -315,9 +317,10 @@ var _ = Labels(&tag{})
 	dir := t.TempDir()
 
 	writeModuleFiles(t, dir, map[string]string{
-		"go.mod":     "module example/swk\n\ngo 1.23\n",
-		"swk.go":     fixture,
-		"lib/lib.go": "package lib\n\ntype Stringish interface{ String() string }\n\nfunc Ext[U Stringish](u U) string { return u.String() }\n",
+		"go.mod": "module example/swk\n\ngo 1.23\n",
+		"swk.go": fixture,
+		"lib/lib.go": "package lib\n\ntype Stringish interface{ String() string }\n\nfunc Ext[U Stringish](u U) string { return u.String() }\n\n" +
+			"func Each[U Stringish](u U, f func(U)) { _ = u.String(); f(u) }\n",
 	})
 
 	t.Cleanup(resetShapeWitnessState)
@@ -329,13 +332,9 @@ var _ = Labels(&tag{})
 
 	line := shapeWitnessFixtureLine(t, fixture, "// REFUSED")
 
-	for _, site := range refusal.sites {
-		if site.position.Line == line && strings.Contains(site.text, "keeps its C# constraint") {
-			return
-		}
+	if len(refusal.sites) != 1 || refusal.sites[0].position.Line != line || !strings.Contains(refusal.sites[0].text, "keeps its C# constraint") {
+		t.Errorf("want one refusal, at line %d, naming \"keeps its C# constraint\", got %v", line, refusal.sites)
 	}
-
-	t.Errorf("want a refusal at line %d naming \"keeps its C# constraint\", got %v", line, refusal.sites)
 }
 
 // TestShapeWitnessRefusalsFireBySite: each arm the witness does not serve refuses (GO2CS2013) on exactly its own line,

@@ -781,8 +781,10 @@
   empty, and its constraint may hold `comparable` beside the method. `lib.Strings(time.Second)` and
   `lib.Count(time.Second)` stopped the C# build with CS0315 before. So did a body that reads the value through package
   `unsafe` (`unsafe.Sizeof(s)`), and one that hands it to a generic of a package the program does not import.
+  A dot-imported `Alignof(x)` and `Offsetof(x.f)`, and `u.Alignof(t)` of a type parameter under a renamed import, build
+  now too (CS1503 and CS7036 before).
   <!-- src/go2cs/foreignGenericValueCall.go; behavioral rows ForeignValueConstraintBody and ForeignValueTypeConstraint
-       (lib/unsafe.go). COORD 20261222T160347Z and 20261222T200308Z. -->
+       (lib/unsafe.go, lib/dot.go, lib/renamed.go, lib/mid). COORD 20261222T160347Z and 20261222T200308Z. -->
 - SEAT claude/i9-aot-func-identity — **Fixed: under Native AOT, `reflect.ValueOf(f).Pointer()` answered a new number each
   time.** Two reads for one function were unequal, so a table of handlers keyed on the number never found its entry, and
   `fmt.Sprintf("%p", f)` changed from call to call. One function now has one number, as in Go. `runtime.FuncForPC` named
