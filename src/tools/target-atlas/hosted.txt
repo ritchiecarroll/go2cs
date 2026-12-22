@@ -1,3 +1,2 @@
-# with lane G at 25c8011169, the slice of maps, reflect.NewAt of nil and the late log
-build 5
-test 5 6 11 15
+# the assembly a9131cf867, G's cure, record spelling, socket options, NewAt, the message arguments and the import start-up
+test 6 9 11 20
