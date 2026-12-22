@@ -3752,6 +3752,16 @@ Guarded by: `tests/Behavioral/DefinedTypePointerFields` (each shape against Go, 
 offset into the pinned object is measured from its first byte, `PinnedBuffer.Pointer`, never from the window. A defined
 array type answers the same through its span (`IArray.WindowLow`). Guarded by `ArrayWindowAddress`.
 
+## A pointer to an array is identified by where the array starts
+A Go array is its elements, and `(*[N]T)(s)`, `&a` and `(*[N]T)(a[:])` are their address. An `array<T>` is a header over
+a `T[]`, and each conversion makes a box of its own around one, so two pointers to an array are compared, and hashed as
+map keys, by the backing and the index of element 0 in it (`ж.ArrayIdentity.cs`), whichever kind of box holds the
+header. The backing does not change under a key: a whole assignment copies into it, and a defined array that nothing has
+used yet publishes its backing at the first question. As an `unsafe.Pointer`, an array variable and a window answer the
+order token of their element 0, so `unsafe.Pointer(&a) == unsafe.Pointer(&a[0])`; an array inside a struct keeps the
+struct's (see [Known issues](../KnownIssues.md)). A pointer moved with `unsafe.Add` keeps the value it was moved in, and is
+compared and hashed as the managed pointer to that place (`DerivedPlaces.cs`). Guarded by `ArrayPointerIdentity`.
+
 ## `unsafe.Slice` over MANAGED element storage ALIASES it
 
 A copy of the elements is the wrong answer for `unsafe.Slice(&s[i], n)`, where the pointer addresses an element of a
@@ -4793,10 +4803,10 @@ storage, so it fell to the raw route, whose array has no elements: the first ind
 `index out of range [0] with length 0`. The alias route declines a field address through the field view's own
 predicate, so the two cannot both claim one conversion. An element address, `&xs[i]`, keeps the alias.
 
-**Limits.** An element's address is not the field's pointer (`&ar[1] == &p.B` is false where Go answers true,
-though both name one word); over a struct that holds a reference the view ends at the field, as for every field
-view; and a non-numeric element, a promoted field, a field of a slice or array element or of a call's result, or
-a named array type keeps its old route, which does not read the fields after it. All three are in [Known issues](../KnownIssues.md#a-same-type-array-view-of-a-struct-field-has-three-limits).
+**Limits.** An element's address is the field's pointer, `&ar[1] == &p.B`, as in Go. But over a struct that holds a
+reference the view ends at the field, as for every field view; and a non-numeric element, a promoted field, a field of
+a slice or array element or of a call's result, or
+a named array type keeps its old route, which does not read the fields after it. Both are in [Known issues](../KnownIssues.md#a-same-type-array-view-of-a-struct-field-has-three-limits).
 <!-- 2026-12-09, P5 ARRAY-ALIAS-SCALAR-FIELD (COORD 012941Z, from i9's probe): the field view's predicate dropped its
      "element type differs" exclusion and array<T>.AliasPointer's source predicate declines a shape the field view
      admits. Census before the cut: std 0 on four flavours, golang.org/x/sys 1, behavioral goldens 0. Scope probe with

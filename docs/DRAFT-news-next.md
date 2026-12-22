@@ -504,3 +504,11 @@
   goroutine. The C# reads closer to the Go as well: `deferᶠ(c.Close, ref ᒐ)`.
   <!-- Behavioral row DeferNilInterface; docs/ConversionStrategies-Reference/defer-panic-recover.md, "A nil interface
        receiver panics at the defer or go statement", which lists the three differences that remain. -->
+- SEAT claude/g-array-pointer-identity — **Fixed: two pointers to one array could compare unequal.** `(*[4]int)(s)` was
+  unequal to a second `(*[4]int)(s)`, `(*[4]int)(a[:])` to `&a`, and `unsafe.Pointer(&a)` to `unsafe.Pointer(&a[0])`, and
+  a map keyed by one pointer missed the other, with no panic. So did a pointer made with `unsafe.Add` and the ordinary
+  pointer to the same element. They are now equal and hash alike, as in Go. One pair of
+  `unsafe.Pointer` values stays unequal, an array inside a struct and its own first element
+  ([Known issues](https://github.com/ritchiecarroll/go2cs/blob/master/docs/KnownIssues.md)).
+  <!-- src/core/golib/ж.ArrayIdentity.cs; behavioral row ArrayPointerIdentity and GolibTests ArrayPointerIdentityTests.
+       COORD's finding and the owner's ruling, 2026-12-21. -->

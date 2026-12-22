@@ -140,9 +140,9 @@ internal sealed class NativeArrayBox<T> : ж<array<T>>, IGoReflectBox, INativeRo
     public override ref array<T> ValueSlot => throw noMaterializableArray();
 
     private PanicException noMaterializableArray() =>
-        new($"go2cs: native-backed array at 0x{m_nativeAddr:x}: a *[N]{typeof(T).Name} over native memory " +
-            "has no array<T> to dereference (Go's *[N]T points at bare elements, with no header); " +
-            "slice the pointer, p[:], and use the slice, which shares the memory");
+        new((@string)($"go2cs: a *[{m_length}]{GoReflect.GoTypeName(typeof(T))} over memory that is not a Go array " +
+            "has no array<T> to dereference, so p[i], *p and a range over p are refused; " +
+            "slice the pointer, p[:], and use the slice, which shares the memory"));
 
     // reflect's read of the pointee, `*p` (Value.Elem, then Interface, Index or Len on the array): Go's by-value copy of
     // the array, element by element from the block. The slot itself still refuses (see Value).

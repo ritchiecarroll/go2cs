@@ -530,6 +530,7 @@
     <Project Path="tests/Behavioral/ArrayViewParameter/ArrayViewParameter.csproj" />
     <Project Path="tests/Behavioral/ArrayViewWholeAssign/ArrayViewWholeAssign.csproj" />
     <Project Path="tests/Behavioral/ArrayWideIndexAddress/ArrayWideIndexAddress.csproj" />
+    <Project Path="tests/Behavioral/ArrayPointerIdentity/ArrayPointerIdentity.csproj" />
     <Project Path="tests/Behavioral/ArrayWindowAddress/ArrayWindowAddress.csproj" />
     <Project Path="tests/Behavioral/AssignmentStoreOrder/AssignmentStoreOrder.csproj" />
     <Project Path="tests/Behavioral/AtlasNamedRefusals/AtlasNamedRefusals.csproj" />

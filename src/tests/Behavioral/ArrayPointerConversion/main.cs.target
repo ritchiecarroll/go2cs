@@ -2,7 +2,9 @@ namespace go;
 
 using fmt = fmt_package;
 using reflect = reflect_package;
+using runtime = runtime_package;
 using @unsafe = unsafe_package;
+using weak = weak_package;
 
 partial class main_package {
 
@@ -22,8 +24,6 @@ partial struct wrap {
     internal /*[3]*/ ж<array<nint>> p;
     internal ж<sib> q;
 }
-
-internal static void reset(this ж<holder> Ꮡh) { (Ꮡh.Ꮡs.Reinterpret<arr, array<nint>>()).Assign(array<nint>([3, 2, 1])); }
 
 internal static nint sum(this ref arr a) { return a.Value[0] + a.Value[1] + a.Value[2]; }
 
@@ -54,6 +54,7 @@ internal static void main() { GoFrame ᒐ = default; try {
     var evalᴛ1 = keep(Ꮡb);
     fmt.Println("key", m[Ꮡb.Reinterpret<arr, array<nint>>()], m[evalᴛ1], len(m[Ꮡother.Reinterpret<arr, array<nint>>()]));
     fmt.Println("element", (Ꮡb.Reinterpret<arr, array<nint>>()).at<nint>(1) == Ꮡb.at<nint>(1), p.at<nint>(2) == Ꮡb.at<nint>(2));
+    fmt.Println("window", p == Ꮡ(array<nint>.Alias(b[..], 3)), Ꮡ(array<nint>.Alias(b[..], 3)) == p);
     fmt.Println("number", @unsafe.Pointer.FromPinnedBox(p) == @unsafe.Pointer.FromPinnedBox(Ꮡb), (uintptr)p == (uintptr)Ꮡb);
 
     ж<arr> np = ж<arr>.NilBoxOfDims(3L);
@@ -87,6 +88,7 @@ internal static void main() { GoFrame ᒐ = default; try {
     Ꮡh.reset();
     (Ꮡh.Ꮡraw.Reinterpret<array<nint>, arr>()).Value[1] = 2;
     fmt.Println("field", h, Ꮡh.Ꮡs.Reinterpret<arr, array<nint>>() == Ꮡh.Ꮡs.Reinterpret<arr, array<nint>>(), Ꮡh.Ꮡraw.Reinterpret<array<nint>, arr>() == Ꮡh.Ꮡraw.Reinterpret<array<nint>, arr>());
+    fmt.Println("field number", @unsafe.Pointer.FromPinnedBox(Ꮡh.Ꮡs.Reinterpret<arr, array<nint>>()) == @unsafe.Pointer.FromPinnedBox(Ꮡh.Ꮡs), @unsafe.Pointer.FromPinnedBox(Ꮡh.Ꮡraw.Reinterpret<array<nint>, arr>()) == @unsafe.Pointer.FromPinnedBox(Ꮡh.Ꮡraw));
     var rows = GoReflect.WithElemDims(new slice<arr>(2), 3);
     (Ꮡ(rows, 1).Reinterpret<arr, array<nint>>()).Value[0] = 1;
     rows[0].Assign(new arr(new nint[]{9, 9, 9}.array()));
@@ -101,6 +103,12 @@ internal static void main() { GoFrame ᒐ = default; try {
     var fresh = @new<arr>();
     (fresh.Reinterpret<arr, array<nint>>()).Value[1] = 1;
     fmt.Println("fresh", fresh.Value);
+
+    var held = weak.Make<array<nint>>(fresh.Reinterpret<arr, array<nint>>());
+    runtime.GC();
+    runtime.GC();
+    fmt.Println("weak", held.Value() != nil, held.Value() == fresh.Reinterpret<arr, array<nint>>());
+    runtime.KeepAlive(fresh.OrTypedNil(3L));
 
     ref var dst = ref heap(new arr(), out var Ꮡdst);
     var src = new sib(new nint[]{1, 2, 3}.array());

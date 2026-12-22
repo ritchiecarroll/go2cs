@@ -22,10 +22,11 @@ namespace go;
 /// docs/phase4/DESIGN-array-reassign-in-place.md), so what either pointer writes the other reads.
 /// </para>
 /// <para>
-/// It is the source pointer read as another type, so it has no identity of its own: its token, allocation, referent,
-/// equality, hash and number are the source's. Two conversions of one pointer are equal and are one map key, and
-/// converting back answers the source itself (<see cref="IReinterpretView"/>). The box is never nil: a nil pointer
-/// converts to the destination type's nil before one is made.
+/// Like every pointer to an array it is compared and hashed by where the elements start (ж.ArrayIdentity.cs). What is the
+/// source's own: its number and token, so <c>unsafe.Pointer(p) == unsafe.Pointer(&amp;x.f)</c> for a converted
+/// <c>&amp;x.f</c>; its allocation and referent, so a weak pointer, a cleanup or a finalizer made from <c>p</c> follows the
+/// variable and not this box; and a conversion back, which answers the source itself (<see cref="IReinterpretView"/>).
+/// The box is never nil: a nil pointer converts to the destination type's nil before one is made.
 /// </para>
 /// </remarks>
 internal sealed class SharedArrayBox<T> : ж<T>, IReinterpretView, IPointerNumberForwarder
@@ -82,10 +83,18 @@ internal sealed class SharedArrayBox<T> : ж<T>, IReinterpretView, IPointerNumbe
     /// <inheritdoc/>
     public override object ReferentObject => ((INilPointer)m_source).ReferentObject;
 
-    /// <inheritdoc/>
-    public override bool Equals(ж<T>? other) =>
-        ReferenceEquals(this, other) || other is SharedArrayBox<T> view && m_source.Equals(view.m_source);
+    // m_view is a header in storage, unlike the other forwarding boxes' pointee.
+    private protected override bool HasNoArrayStart => false;
 
     /// <inheritdoc/>
-    public override int GetHashCode() => m_source.GetHashCode();
+    public override bool Equals(ж<T>? other)
+    {
+        if (ReferenceEquals(this, other))
+            return true;
+
+        return other is not null && TryArrayEquals(other, out bool sameArray) && sameArray;
+    }
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => TryArrayHash(out int hash) ? hash : m_source.GetHashCode();
 }

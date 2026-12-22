@@ -101,11 +101,12 @@ internal class AdapterImplTemplate : TemplateBase
                  {{MethodsImplementation}}
 
                  // Go pointer-interface equality is pointer identity: two interface values created
-                 // from the same '*T' compare equal, as does the pointer box itself.
+                 // from the same '*T' compare equal, as does the pointer box itself. The boxes decide: a field's
+                 // or an element's pointer is a new box at every '&', and two boxes may name one place.
                  public override bool Equals(object? obj) => obj switch
                  {
-                     IжAdapter adapter => ReferenceEquals(adapter.Box, m_box),
-                     ж<{{StructName}}> box => ReferenceEquals(box, m_box),
+                     IжAdapter adapter => object.Equals(m_box, adapter.Box),
+                     ж<{{StructName}}> box => object.Equals(m_box, box),
                      _ => ReferenceEquals(obj, this)
                  };
 

@@ -831,14 +831,15 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
 
     bool IHeldStorage.TryHeldExtent(out nuint start, out nuint end) => heldExtent(out start, out end);
 
-    unsafe bool IHeldStorage.TryHeldTarget(out object target, out nuint origin, out nuint start, out nuint end)
+    unsafe bool IHeldStorage.TryHeldTarget(out object target, out nuint origin, out nuint end)
     {
-        (target, origin) = (null!, 0);
+        (target, origin, end) = (null!, 0, 0);
 
-        if (!heldExtent(out start, out end) || m_pin is not { PinnedTarget: { } pinned } pin)
+        if (!heldExtent(out _, out _) || m_pin is not { PinnedTarget: Array pinned } pin)
             return false;
 
         (target, origin) = (pinned, (nuint)pin.Pointer);
+        end = (nuint)(nint)System.Runtime.InteropServices.Marshal.UnsafeAddrOfPinnedArrayElement(pinned, pinned.Length);
         return true;
     }
 
@@ -975,7 +976,8 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         switch (value)
         {
             case T typed:
-                ValueSlot = typed;
+                // An array is stored INTO, as Go's whole assignment is: its backing is its identity (ж.ArrayIdentity.cs).
+                ValueSlot = s_assignsInPlace ? ((IGoValueAssign<T>)ValueSlot!).AssignedFrom(typed) : typed;
                 return true;
 
             // Storing the nil pointer form: a reference-typed slot (a *T location holding a
@@ -1730,7 +1732,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     {
         nuint address = NativeIdentity;
         nuint otherAddress = other.NativeIdentity;
-        equal = address == otherAddress;
+        equal = address == otherAddress || (address == 0 ? DerivedPlaces.IsPlaceOf(other, otherAddress, this) : otherAddress == 0 && DerivedPlaces.IsPlaceOf(this, address, other));
         return address != 0 || otherAddress != 0;
     }
 }
