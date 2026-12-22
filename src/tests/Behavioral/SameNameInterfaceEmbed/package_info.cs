@@ -47,6 +47,9 @@ using static go.main_package;
 [assembly: GoImplement<Writer, io_package.Writer>(Pointer = true)]
 [assembly: GoImplement<Writer, io_package.Writer>(Promoted = true)]
 [assembly: GoImplement<Writer, io_package.Writer>]
+[assembly: GoImplement<bothConn, go.SameNameInterfaceEmbed.shapes_package.Conn>(Pointer = true)]
+[assembly: GoImplement<bothConn, go.SameNameInterfaceEmbed.shapes_package.Conn>(Promoted = true)]
+[assembly: GoImplement<bothConn, wireConn>(Promoted = true)]
 [assembly: GoImplement<strings_package.Builder, io_package.Writer>(Pointer = true)]
 // </InterfaceImplementations>
 
@@ -65,7 +68,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABFAAA4igoKmAAoYgoKUgoKUlILWhJSCgpaCgoKCgpiCgpSClIKCgoKCloKCgpSCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABRCAA4igoKmAA8sgqaCgpSCgpSUgtaElIKCloKCgoKCmIKClIKUgoKCgoKWgoKCloKCgpSCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -81,6 +84,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct bothConn {}
     internal partial struct ctxKey {}
     [GoBoxViews] public partial struct Builder {}
     public partial struct Conn {}

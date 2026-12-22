@@ -66,4 +66,5 @@ func main() {
 	run(func() string { return viaIface(&ptrSink{base: 2}, "local pointer") })
 	run(func() string { return sinklib.Emit(func(msg string) string { return where(2, msg) }, "func value") })
 	run(func() string { return core.Info("cross-package callers") })
+	run(func() string { return sinklib.Stack("skip handed on") })
 }
