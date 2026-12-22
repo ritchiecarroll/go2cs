@@ -3190,6 +3190,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckPromotedFieldProperties() => CheckTarget("PromotedFieldProperties");
 
     [TestMethod]
+    public void CheckPromotedForeignDepth() => CheckTarget("PromotedForeignDepth");
+
+    [TestMethod]
     public void CheckPromotedForwarderTypeNameCollision() => CheckTarget("PromotedForwarderTypeNameCollision");
 
     [TestMethod]
