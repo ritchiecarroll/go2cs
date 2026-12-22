@@ -187,7 +187,7 @@ internal static bool errEndsTest(ж<Δtesting.T> t, error err, bool wantError, @
     }
 }
 
-internal static slice<rootTest> rootTestCases = slice<rootTest>([new(
+internal static slice<rootTest> rootTestCases = new rootTest[]{new(
     name: "plain path",
     fs: [],
     open: "target",
@@ -389,7 +389,7 @@ internal static slice<rootTest> rootTestCases = slice<rootTest>([new(
     ltarget: "link",
     wantError: true
 )
-]);
+}.slice();
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string rootOpenQˢ => ref rootOpenQˢᵇ;
@@ -1251,7 +1251,7 @@ partial struct rootConsistencyTest {
     internal Action<ж<Δtesting.T>> check;
 }
 
-internal static slice<rootConsistencyTest> rootConsistencyTestCases = slice<rootConsistencyTest>([new(
+internal static slice<rootConsistencyTest> rootConsistencyTestCases = new rootConsistencyTest[]{new(
     name: "file",
     fs: [
         "target"
@@ -1428,7 +1428,7 @@ internal static slice<rootConsistencyTest> rootConsistencyTestCases = slice<root
     name: "nul byte",
     open: "\x00"
 )
-]);
+}.slice();
 
 internal static @string tempDirWithUnixSocket(ж<Δtesting.T> t, @string name) {
     var (dir, err) = Δos.MkdirTemp("", "");

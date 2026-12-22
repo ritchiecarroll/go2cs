@@ -209,7 +209,7 @@ public static void TestAcceptTimeout(ж<testing.T> t) {
 
             var ln = newLocalListener(new net_test_package.testing_TжTB(tΔ1), tcpˢ);
             var lnʗ1 = ln;
-            defer(() => lnʗ1.Close(), ref ᒐ);
+            deferᶠ(lnʗ1.Close, ref ᒐ);
 
             if (timeout >= 0) {
                 // Don't dial the listener at all, so that Accept will hang.
@@ -292,7 +292,7 @@ public static void TestAcceptTimeoutMustReturn(ж<testing.T> t) { GoFrame ᒐ = 
 
     var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
 
     var errΔ1 = ln._<ж<global::go.net_package.TCPListener>>().SetDeadline(noDeadline); if (errΔ1 != nil) {
         t.Error(errΔ1);
@@ -325,7 +325,7 @@ public static partial void TestAcceptTimeoutMustNotReturn(ж<testing.T> t) { GoF
 
     var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
 
     var maxch = new channel<ж<time.Timer>>(0);
     var ch = new channel<error>(0);
@@ -388,7 +388,7 @@ public static void TestReadTimeout(ж<testing.T> t) { GoFrame ᒐ = default; try
         }
         cΔ1.Write(slice<byte>("READ TIMEOUT TEST"u8));
         var cʗ1 = cΔ1;
-        defer(() => cʗ1.Close(), ref ᒐ);
+        deferᶠ(cʗ1.Close, ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
     var ls = newLocalServer(new net_test_package.testing_TжTB(t), tcpˢ);
     var lsʗ1 = ls;
@@ -402,7 +402,7 @@ public static void TestReadTimeout(ж<testing.T> t) { GoFrame ᒐ = default; try
         t.Fatal(err);
     }
     var cʗ2 = c;
-    defer(() => cʗ2.Close(), ref ᒐ);
+    deferᶠ(cʗ2.Close, ref ᒐ);
 
     foreach (var (i, vᴛ1) in range(readTimeoutTests)) {
         var tt = vᴛ1.ΔClone();
@@ -448,14 +448,14 @@ public static partial void TestReadTimeoutMustNotReturn(ж<testing.T> t) { GoFra
 
     var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
 
     var (c, err) = Dial(ln.Addr().Network(), ln.Addr().String());
     if (err != nil) {
         t.Fatal(err);
     }
     var cʗ1 = c;
-    defer(() => cʗ1.Close(), ref ᒐ);
+    deferᶠ(cʗ1.Close, ref ᒐ);
 
     var maxch = new channel<ж<time.Timer>>(0);
     var ch = new channel<error>(0);
@@ -547,7 +547,7 @@ public static void TestReadFromTimeout(ж<testing.T> t) { GoFrame ᒐ = default;
         t.Fatal(err);
     }
     var cʗ1 = c;
-    defer(() => cʗ1.Close(), ref ᒐ);
+    deferᶠ(cʗ1.Close, ref ᒐ);
     var evalᴛ1 = c.LocalAddr();
     ch.ᐸꟷ(evalᴛ1);
 
@@ -596,7 +596,7 @@ public static void TestWriteTimeout(ж<testing.T> t) { GoFrame ᒐ = default; tr
 
     var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
 
     foreach (var (i, vᴛ1) in range(writeTimeoutTests)) {
         var tt = vᴛ1.ΔClone();
@@ -606,7 +606,7 @@ public static void TestWriteTimeout(ж<testing.T> t) { GoFrame ᒐ = default; tr
             t.Fatal(err);
         }
         var cʗ1 = c;
-        defer(() => cʗ1.Close(), ref ᒐ);
+        deferᶠ(cʗ1.Close, ref ᒐ);
 
         var errΔ1 = c.SetWriteDeadline(time.Now().Add(tt.timeout)); if (errΔ1 != nil) {
             t.Fatalf("#%d: %v", i, errΔ1);
@@ -648,14 +648,14 @@ public static partial void TestWriteTimeoutMustNotReturn(ж<testing.T> t) { GoFr
 
     var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
 
     var (c, err) = Dial(ln.Addr().Network(), ln.Addr().String());
     if (err != nil) {
         t.Fatal(err);
     }
     var cʗ1 = c;
-    defer(() => cʗ1.Close(), ref ᒐ);
+    deferᶠ(cʗ1.Close, ref ᒐ);
 
     var maxch = new channel<ж<time.Timer>>(0);
     var ch = new channel<error>(0);
@@ -723,7 +723,7 @@ public static void TestWriteToTimeout(ж<testing.T> t) { GoFrame ᒐ = default; 
 
     var c1 = newLocalPacketListener(new net_test_package.testing_TжTB(t), udpˢ);
     var c1ʗ1 = c1;
-    defer(() => c1ʗ1.Close(), ref ᒐ);
+    deferᶠ(c1ʗ1.Close, ref ᒐ);
 
     var (host, _, err) = SplitHostPort(c1.LocalAddr().String());
     if (err != nil) {
@@ -743,7 +743,7 @@ public static void TestWriteToTimeout(ж<testing.T> t) { GoFrame ᒐ = default; 
                 tΔ1.Fatal(errΔ1);
             }
             var c2ʗ1 = c2;
-            defer(() => c2ʗ1.Close(), ref ᒐ);
+            deferᶠ(c2ʗ1.Close, ref ᒐ);
 
             var errΔ2 = c2.SetWriteDeadline(time.Now().Add(timeout)); if (errΔ2 != nil) {
                 tΔ1.Fatalf("SetWriteDeadline: %v", errΔ2);
@@ -842,14 +842,14 @@ internal static (time.Duration next, bool ok) nextTimeout(time.Duration actual) 
 public static void TestReadTimeoutFluctuation(ж<testing.T> t) { GoFrame ᒐ = default; try {
     var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
 
     var (c, err) = Dial(ln.Addr().Network(), ln.Addr().String());
     if (err != nil) {
         t.Fatal(err);
     }
     var cʗ1 = c;
-    defer(() => cʗ1.Close(), ref ᒐ);
+    deferᶠ(cʗ1.Close, ref ᒐ);
 
     var d = minDynamicTimeout;
     var b = new slice<byte>(256);
@@ -901,14 +901,14 @@ public static void TestReadTimeoutFluctuation(ж<testing.T> t) { GoFrame ᒐ = d
 public static void TestReadFromTimeoutFluctuation(ж<testing.T> t) { GoFrame ᒐ = default; try {
     var c1 = newLocalPacketListener(new net_test_package.testing_TжTB(t), udpˢ);
     var c1ʗ1 = c1;
-    defer(() => c1ʗ1.Close(), ref ᒐ);
+    deferᶠ(c1ʗ1.Close, ref ᒐ);
 
     var (c2, err) = Dial(c1.LocalAddr().Network(), c1.LocalAddr().String());
     if (err != nil) {
         t.Fatal(err);
     }
     var c2ʗ1 = c2;
-    defer(() => c2ʗ1.Close(), ref ᒐ);
+    deferᶠ(c2ʗ1.Close, ref ᒐ);
 
     var d = minDynamicTimeout;
     var b = new slice<byte>(256);
@@ -966,14 +966,14 @@ public static void TestWriteTimeoutFluctuation(ж<testing.T> t) { GoFrame ᒐ = 
 
     var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
 
     var (c, err) = Dial(ln.Addr().Network(), ln.Addr().String());
     if (err != nil) {
         t.Fatal(err);
     }
     var cʗ1 = c;
-    defer(() => cʗ1.Close(), ref ᒐ);
+    deferᶠ(cʗ1.Close, ref ᒐ);
 
     var d = minDynamicTimeout;
     for (;;) {
@@ -1162,7 +1162,7 @@ public static void TestReadWriteProlongedTimeout(ж<testing.T> t) { GoFrame ᒐ 
             return;
         }
         var cʗ1 = cΔ1;
-        defer(() => cʗ1.Close(), ref ᒐ);
+        deferᶠ(cʗ1.Close, ref ᒐ);
 
         ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
         Ꮡwg.Add(2);
@@ -1224,7 +1224,7 @@ public static void TestReadWriteProlongedTimeout(ж<testing.T> t) { GoFrame ᒐ 
         t.Fatal(err);
     }
     var cʗ4 = c;
-    defer(() => cʗ4.Close(), ref ᒐ);
+    deferᶠ(cʗ4.Close, ref ᒐ);
 
     array<byte> b = new(1);
     for (nint i = 0; i < 1000; i++) {
@@ -1244,14 +1244,14 @@ public static partial void TestReadWriteDeadlineRace(ж<testing.T> t) { GoFrame 
 
     var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
 
     var (c, err) = Dial(ln.Addr().Network(), ln.Addr().String());
     if (err != nil) {
         t.Fatal(err);
     }
     var cʗ1 = c;
-    defer(() => cʗ1.Close(), ref ᒐ);
+    deferᶠ(cʗ1.Close, ref ᒐ);
 
     ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
     Ꮡwg.Add(3);
@@ -1304,7 +1304,7 @@ public static partial void TestReadWriteDeadlineRace(ж<testing.T> t) { GoFrame 
 public static partial void TestConcurrentSetDeadline(ж<testing.T> t) { GoFrame ᒐ = default; try {
     var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
 
     const nint goroutines = 8;
     UntypedInt conns = 10;
@@ -1319,7 +1319,7 @@ public static partial void TestConcurrentSetDeadline(ж<testing.T> t) { GoFrame 
             t.Fatal(err);
         }
         var cʗ1 = c;
-        defer(ᴛ0 => ᴛ0.Close(), cʗ1[i], ref ᒐ);
+        deferᶠ(cʗ1[i].Close, ref ᒐ);
     }
 
     ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);

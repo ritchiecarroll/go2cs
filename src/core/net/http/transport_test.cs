@@ -283,7 +283,7 @@ internal static void testTransportConnectionCloseOnResponse(ж<testing.T> t, tes
                 t.Fatalf("error in connectionClose=%v, req #%d, Do: %v", connectionClose, n, err);
             }
             var resʗ1 = res;
-            defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+            deferᶠ(resʗ1.Body.Close, ref ᒐ);
             (var body, err) = io.ReadAll(res.Body);
             if (err != nil) {
                 t.Fatalf("error in connectionClose=%v, req #%d, ReadAll: %v", connectionClose, n, err);
@@ -453,7 +453,7 @@ internal static void testTransportRespectRequestWantsClose(ж<testing.T> t, test
                     tΔ1.Fatal(err);
                 }
                 var resʗ1 = res;
-                defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+                deferᶠ(resʗ1.Body.Close, ref ᒐ);
                 var want = tcʗ1.disableKeepAlives || tcʗ1.close; if (count > 1 || (count == 1) != want) {
                     tΔ1.Errorf("expecting want:%v, got 'Connection: close':%d", want, count);
                 }
@@ -543,7 +543,7 @@ internal static void testTransportReadToEndReusesConn(ж<testing.T> t, testMode 
             // since Closing this early in the loop would risk
             // making connections be re-used for the wrong reason.
             var resʗ1 = res;
-            defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+            deferᶠ(resʗ1.Body.Close, ref ᒐ);
 
             if (res.ContentLength != (int64)wantLen) {
                 t.Errorf("%s res.ContentLength = %d; want %d", path, res.ContentLength, wantLen);
@@ -833,7 +833,7 @@ internal static partial void testTransportMaxConnsPerHost(ж<testing.T> t, testM
             t.Fatalf("request failed: %v", err);
         }
         var respʗ1 = resp;
-        defer(ᴛ0 => ᴛ0.Close(), respʗ1.Body, ref ᒐ);
+        deferᶠ(respʗ1.Body.Close, ref ᒐ);
         (_, err) = io.ReadAll(resp.Body);
         if (err != nil) {
             t.Fatalf("read body failed: %v", err);
@@ -932,7 +932,7 @@ internal static void testTransportMaxConnsPerHostDialCancellation(ж<testing.T> 
         t.Fatalf("request failed: %v", err);
     }
     var respʗ1 = resp;
-    defer(ᴛ0 => ᴛ0.Close(), respʗ1.Body, ref ᒐ);
+    deferᶠ(respʗ1.Body.Close, ref ᒐ);
     (_, err) = io.ReadAll(resp.Body);
     if (err != nil) {
         t.Fatalf("read body failed: %v", err);
@@ -969,7 +969,7 @@ internal static void testTransportRemovesDeadIdleConnections(ж<testing.T> t, te
             t.Fatalf("%s: %v", name, res.Status);
         }
         var resʗ1 = res;
-        defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+        deferᶠ(resʗ1.Body.Close, ref ᒐ);
         (var slurp, err) = io.ReadAll(res.Body);
         if (err != nil) {
             t.Fatalf("%s: %v", name, err);
@@ -1432,7 +1432,7 @@ private static readonly @string transport100ContinueTestBodyᵇ = "request body"
 internal static partial ж<transport100ContinueTest> newTransport100ContinueTest(ж<testing.T> t, time.Duration timeout) { GoFrame ᒐ = default; try {
     var ln = newLocalListener(t);
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
 
     var test = Ꮡ(new transport100ContinueTest(
         t: t,
@@ -1583,7 +1583,7 @@ internal static void testSOCKS5Proxy(ж<testing.T> t, testMode mode) { GoFrame �
     var ch = new channel<@string>(1);
     var l = newLocalListener(t);
     var lʗ1 = l;
-    defer(() => lʗ1.Close(), ref ᒐ);
+    deferᶠ(lʗ1.Close, ref ᒐ);
     defer(ᴛ1 => close(ᴛ1), ch, ref ᒐ);
     var chʗ1 = ch;
     var lʗ2 = l;
@@ -1594,7 +1594,7 @@ internal static void testSOCKS5Proxy(ж<testing.T> t, testMode mode) { GoFrame �
             return;
         }
         var sʗ1 = s;
-        defer(() => sʗ1.Close(), ref ᒐ);
+        deferᶠ(sʗ1.Close, ref ᒐ);
         array<byte> buf = new(22);
         var (_, errΔ2) = io.ReadFull(http_test_package.net_ConnᴠReader.ᐧFrom(s), buf[..3]); if (errΔ2 != nil) {
             tΔ1.Errorf("socks5 proxy initial read: %v", errΔ2);
@@ -1910,7 +1910,7 @@ public static partial void TestProxyWithInfiniteHeader(ж<testing.T> t) { GoFram
 
     var ln = newLocalListener(t);
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
     var cancelc = new channel<EmptyStruct>(0);
     defer(ᴛ1 => close(ᴛ1), cancelc, ref ᒐ);
 
@@ -1925,7 +1925,7 @@ public static partial void TestProxyWithInfiniteHeader(ж<testing.T> t) { GoFram
             return;
         }
         var cʗ1 = cΔ1;
-        defer(() => cʗ1.Close(), ref ᒐ);
+        deferᶠ(cʗ1.Close, ref ᒐ);
         // Read the CONNECT request
         var br = bufio.NewReader(http_test_package.net_ConnᴠReader.ᐧFrom(cΔ1));
         (var cr, errΔ1) = ReadRequest(br);
@@ -2139,7 +2139,7 @@ public static partial void TestTransportProxyHTTPSConnectLeak(ж<testing.T> t) {
 
     var ln = newLocalListener(t);
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
     var listenerDone = new channel<EmptyStruct>(0);
     var cancelcʗ3 = cancelc;
     var listenerDoneʗ1 = listenerDone;
@@ -2152,7 +2152,7 @@ public static partial void TestTransportProxyHTTPSConnectLeak(ж<testing.T> t) {
             return;
         }
         var cʗ1 = cΔ1;
-        defer(() => cʗ1.Close(), ref ᒐ);
+        deferᶠ(cʗ1.Close, ref ᒐ);
         // Read the CONNECT request
         var br = bufio.NewReader(http_test_package.net_ConnᴠReader.ᐧFrom(cΔ1));
         (var cr, errΔ1) = ReadRequest(br);
@@ -2341,7 +2341,7 @@ internal static void testTransportGzipShort(ж<testing.T> t, testMode mode) { Go
         t.Fatal(err);
     }
     var resʗ1 = res;
-    defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+    deferᶠ(resʗ1.Body.Close, ref ᒐ);
     (_, err) = io.ReadAll(res.Body);
     if (err == nil) {
         t.Fatal(expectAnErrorFromReadingˢ);
@@ -2750,7 +2750,7 @@ internal static void testIssue3644(ж<testing.T> t, testMode mode) { GoFrame ᒐ
         t.Fatal(err);
     }
     var resʗ1 = res;
-    defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+    deferᶠ(resʗ1.Body.Close, ref ᒐ);
     (var bs, err) = io.ReadAll(res.Body);
     if (err != nil) {
         t.Fatal(err);
@@ -2949,7 +2949,7 @@ internal static void testIssue4191_InfiniteGetTimeout(ж<testing.T> t, testMode 
         t.Fatalf("Error issuing GET: %v", err);
     }
     var resʗ1 = res;
-    defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+    deferᶠ(resʗ1.Body.Close, ref ᒐ);
 
     var conn = ᐸꟷ(connc);
     conn.SetDeadline(time.Now().Add(1 * time.Millisecond));
@@ -2975,7 +2975,7 @@ internal static void testIssue4191_InfiniteGetToPutTimeout(ж<testing.T> t, test
         io.Copy(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), (neverEnding)(rune)'a');
     });
     mux.HandleFunc(putˢ2, [GoFunc("testIssue4191_InfiniteGetToPutTimeout.func2")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => { GoFrame ᒐ = default; try {
-        defer(ᴛ0 => ᴛ0.Close(), r.Body, ref ᒐ);
+        deferᶠ(r.Body.Close, ref ᒐ);
         io.Copy(io.Discard, r.Body);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new Δhttp.ServeMuxжHandler(mux)).ts;
@@ -3583,7 +3583,7 @@ internal static partial void testTransportCancelRequestBeforeResponseHeaders(ж<
         t.Errorf("server received %q; want GET", verb);
     }
     var scʗ1 = sc;
-    defer(() => scʗ1.Close(), ref ᒐ);
+    deferᶠ(scʗ1.Close, ref ᒐ);
 
     test.cancel(tr, req);
 
@@ -3984,7 +3984,7 @@ internal static void testTransportIgnore1xxResponses(ж<testing.T> t, testMode m
         t.Fatal(err);
     }
     var resʗ1 = res;
-    defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+    deferᶠ(resʗ1.Body.Close, ref ᒐ);
 
     res.Write(new http_test_package.strings_BuilderжWriter(Ꮡgot));
     @string want = code123HeaderMapFooBarˢ;
@@ -4083,7 +4083,7 @@ internal static void testTransportTreat101Terminal(ж<testing.T> t, testMode mod
         t.Fatal(err);
     }
     var resʗ1 = res;
-    defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+    deferᶠ(resʗ1.Body.Close, ref ᒐ);
     if (res.StatusCode != StatusSwitchingProtocols) {
         t.Errorf("StatusCode = %v; want 101 Switching Protocols", res.StatusCode);
     }
@@ -4332,7 +4332,7 @@ public static partial void TestTransportTLSHandshakeTimeout(ж<testing.T> t) { G
     }
     var ln = newLocalListener(t);
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
     var testdonec = new channel<EmptyStruct>(0);
     defer(ᴛ1 => close(ᴛ1), testdonec, ref ᒐ);
 
@@ -4565,7 +4565,7 @@ internal static void testTransportIssue10457(ж<testing.T> t, testMode mode) { G
         t.Fatalf("Get: %v", err);
     }
     var resʗ1 = res;
-    defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+    deferᶠ(resʗ1.Body.Close, ref ᒐ);
 
     // Just a sanity check that we at least get the response. The real
     // test here is that the "defer afterTest" above doesn't find any
@@ -4821,7 +4821,7 @@ internal static void testTransportClosesBodyOnError(ж<testing.T> t, testMode mo
     var (res, err) = c.Do(req);
     if (res != nil) {
         var resʗ1 = res;
-        defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+        deferᶠ(resʗ1.Body.Close, ref ᒐ);
     }
     if (err == nil || !strings.Contains(err.Error(), fakeErr.Error())) {
         t.Fatalf("Do error = %v; want something containing %q", err, fakeErr.Error());
@@ -5491,7 +5491,7 @@ public static partial void TestTransportFlushesBodyChunks(ж<testing.T> t) { GoF
     var resBody = new channel<io.Reader>(1);
     var (connr, connw) = io.Pipe(); // connection pipe pair
     var lw = Ꮡ(new logWritesConn(
-        rch: resBody,
+        rch: resBody.AsRecvOnly(),
         w: new io.PipeWriterжWriter(connw)
     ));
         var lwʗ1 = lw;
@@ -5536,7 +5536,7 @@ public static partial void TestTransportFlushesBodyChunks(ж<testing.T> t) { GoF
         return;
     }
     var resʗ1 = res;
-    defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+    deferᶠ(resʗ1.Body.Close, ref ᒐ);
 
     var want = slice<@string>([
         "POST / HTTP/1.1\r\nHost: localhost:8080\r\nUser-Agent: x\r\nTransfer-Encoding: chunked\r\nAccept-Encoding: gzip\r\n\r\n",
@@ -5796,7 +5796,7 @@ public static partial void TestNoCrashReturningTransportAltConn(ж<testing.T> t)
     }
     var ln = newLocalListener(t);
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
 
     ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
     http_internal_test_package.SetPendingDialHooks([GoFunc("TestNoCrashReturningTransportAltConn.func1")] () => {
@@ -5984,7 +5984,7 @@ internal static void testTransportResponseHeaderLength(ж<testing.T> t, testMode
     var (res, err) = c.Get(ts.URL + "/long"u8);
     if (err == nil) {
         var resʗ1 = res;
-        defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+        deferᶠ(resʗ1.Body.Close, ref ᒐ);
         int64 n = default;
         foreach (var (k, vv) in res.Header) {
             foreach (var (_, v) in range(vv)) {
@@ -6904,7 +6904,7 @@ internal static void testTransportIDNA(ж<testing.T> t, testMode mode) { GoFrame
         t.Fatal(err);
     }
     var resʗ1 = res;
-    defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+    deferᶠ(resʗ1.Body.Close, ref ᒐ);
     if (res.Header.Get(hitHandlerˢ) != "1"u8) {
         var (@out, errΔ1) = httputil.DumpResponse(res, true);
         if (errΔ1 != nil) {
@@ -7429,7 +7429,7 @@ internal static void testTransportResponseBodyWritableOnProtocolSwitch(ж<testin
             return;
         }
         var connʗ1 = conn;
-        defer(() => connʗ1.Close(), ref ᒐ);
+        deferᶠ(connʗ1.Close, ref ᒐ);
         io.WriteString(http_test_package.net_ConnᴠWriter.ᐧFrom(conn), http11101Switchingˢ);
         var bsΔ1 = bufio.NewScanner(http_test_package.net_ConnᴠReader.ᐧFrom(conn));
         bsΔ1.Scan();
@@ -7452,7 +7452,7 @@ internal static void testTransportResponseBodyWritableOnProtocolSwitch(ж<testin
         t.Fatalf("expected a ReadWriteCloser; got a %T", res.Body);
     }
     var rwcʗ1 = rwc;
-    defer(() => rwcʗ1.Close(), ref ᒐ);
+    deferᶠ(rwcʗ1.Close, ref ᒐ);
     var bs = bufio.NewScanner(rwc);
     if (!bs.Scan()) {
         t.Fatalf("expected readable input");
@@ -7503,7 +7503,7 @@ internal static void testTransportCONNECTBidi(ж<testing.T> t, testMode mode) { 
             return;
         }
         var ncʗ1 = nc;
-        defer(() => ncʗ1.Close(), ref ᒐ);
+        deferᶠ(ncʗ1.Close, ref ᒐ);
         nc.Write(slice<byte>("HTTP/1.1 200 OK\r\n\r\n"u8));
         // Switch to a little protocol that capitalize its input lines:
         for (;;) {
@@ -7531,7 +7531,7 @@ internal static void testTransportCONNECTBidi(ж<testing.T> t, testMode mode) { 
         t.Fatal(err);
     }
     var resʗ1 = res;
-    defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+    deferᶠ(resʗ1.Body.Close, ref ᒐ);
     if (res.StatusCode != 200) {
         t.Fatalf("status code = %d; want 200", res.StatusCode);
     }
@@ -7598,7 +7598,7 @@ internal static partial void testTransportCONNECTRejected(ж<testing.T> t, testM
         t.Fatal(err);
     }
     var srvConnʗ1 = srvConn;
-    defer(() => srvConnʗ1.Close(), ref ᒐ);
+    deferᶠ(srvConnʗ1.Close, ref ᒐ);
 
     var bufr = bufio.NewReader(http_test_package.net_ConnᴠReader.ᐧFrom(srvConn));
     (var recvReq, err) = ReadRequest(bufr);
@@ -7839,7 +7839,7 @@ internal static void testTransportRequestWriteRoundTrip(ж<testing.T> t, testMod
                 tΔ1.Fatal(err);
             }
             var respʗ1 = resp;
-            defer(ᴛ0 => ᴛ0.Close(), respʗ1.Body, ref ᒐ);
+            deferᶠ(respʗ1.Body.Close, ref ᒐ);
             if (resp.StatusCode != 200) {
                 tΔ1.Fatalf("status code = %d; want 200", resp.StatusCode);
             }
@@ -7974,7 +7974,7 @@ internal static void testTransportIgnores408(ж<testing.T> t, testMode mode) { G
             return;
         }
         var ncʗ1 = nc;
-        defer(() => ncʗ1.Close(), ref ᒐ);
+        deferᶠ(ncʗ1.Close, ref ᒐ);
         nc.Write(slice<byte>("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok"u8));
         nc.Write(slice<byte>("HTTP/1.1 408 bye\r\n"u8)); // changing 408 to 409 makes test fail
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })));
@@ -8031,7 +8031,7 @@ internal static void testInvalidHeaderResponse(ж<testing.T> t, testMode mode) {
         t.Fatal(err);
     }
     var resʗ1 = res;
-    defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+    deferᶠ(resʗ1.Body.Close, ref ᒐ);
     {
         @string v = res.Header.Get(fooˢ2); if (v != ""u8) {
             t.Errorf(@"unexpected ""Foo"" header: %q", v);
@@ -8314,7 +8314,7 @@ internal static partial void testTransportDecrementConnWhenIdleConnRemoved(ж<te
             return;
         }
         var respʗ1 = resp;
-        defer(ᴛ0 => ᴛ0.Close(), respʗ1.Body, ref ᒐ);
+        deferᶠ(respʗ1.Body.Close, ref ᒐ);
         (_, err) = io.ReadAll(resp.Body);
         if (err != nil) {
             var evalᴛ2 = fmt.Errorf("read body failed: %v"u8, err);

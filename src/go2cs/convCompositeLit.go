@@ -70,11 +70,16 @@ func (v *Visitor) recordStructFieldInterfaceCasts(compositeLit *ast.CompositeLit
 						// CS1503). The struct/embedded triggers are unchanged; this adds
 						// method-set satisfaction for a named, non-struct, non-interface value
 						// (the call-argument path already routes any arg into an interface param
-						// without a struct-only restriction). An interface-typed element is
-						// excluded — it is already the interface, so it needs no adapter.
-						eltImplementsIface := false
+						// without a struct-only restriction).
+						//
+						// An element that is already an interface needs no adapter when it is the field's own
+						// type. One of ANOTHER interface type does (`HO{dp}`, dp a Dep and the field an Obj):
+						// C# relates the two only when one embeds the other, and the bare element was CS1503.
+						// convertToInterfaceType leaves the embedding pair alone, as in a keyed literal.
+						_, eltIsTypeParam := types.Unalias(eltType).(*types.TypeParam)
+						eltImplementsIface := !eltIsTypeParam && types.IsInterface(eltType) && !types.Identical(eltType, fieldType)
 
-						if !eltIsStruct && !field.Embedded() {
+						if !eltIsStruct && !field.Embedded() && !eltImplementsIface {
 							// The concrete type carrying the satisfying method set: the element
 							// itself, OR the pointee of a POINTER element whose pointer-receiver
 							// methods satisfy the field — `&logLoggerLevel` (`*LevelVar`) feeding a
@@ -225,6 +230,10 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 	}
 
 	v.markInlineArrayLiterals(compositeLit)
+
+	if rendered, ok := v.typeParamCompositeLit(compositeLit, elidedType, context); ok {
+		return rendered
+	}
 
 	result := &strings.Builder{}
 
