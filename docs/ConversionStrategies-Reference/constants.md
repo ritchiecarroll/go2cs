@@ -165,7 +165,7 @@ x := -0.0
 var x = /* -0.0 */ 0.0D;
 ```
 
-**A comparison of float constants folds to its Go value where C# would compare differently.** Go compares constants exactly: `0.1+0.2 == 0.3` is true and `4.9e-324 == 5e-324` is false. The emitted operands would compare at their C# values: a literal-only operand at its stepped value (`0.1D + 0.2D` is 0.30000000000000004) and two literals that round to one double as equal. `foldedFloatConstComparison` (`literalFloatConstFold.go`) works out what the emitted operands compare to (a literal-only operand's stepped value, a constant reference or conversion at its single rounding, and float64 arithmetic over untyped float constants stepped the way `UntypedFloat` computes it) and folds to `/* <expr> */ true` or `false` only when that differs from Go; a comparison C# already answers as Go does keeps its operator form (`float32(0.1) == float32(0.1)`), as does `third+third+third == 1` with `third = 1.0 / 3`; an operand naming an untyped integer constant is not modelled (`UntypedInt` arithmetic is integer) and folds. Complex and string comparisons are not folded here.
+**A comparison of float constants folds to its Go value where C# would compare differently.** Go compares constants exactly: `0.1+0.2 == 0.3` is true and `4.9e-324 == 5e-324` is false. The emitted operands would compare at their C# values: a literal-only operand at its stepped value (`0.1D + 0.2D` is 0.30000000000000004) and two literals that round to one double as equal. `foldedFloatConstComparison` (`literalFloatConstFold.go`) works out what the emitted operands compare to (a literal-only operand's stepped value, a constant reference or conversion at its single rounding, and float64 arithmetic over untyped float constants stepped the way `UntypedFloat` computes it) and folds to `/* <expr> */ true` or `false` only when that differs from Go; a comparison C# already answers as Go does keeps its operator form (`float32(0.1) == float32(0.1)`), as does `third+third+third == 1` with `third = 1.0 / 3`; an operand naming an untyped integer constant is not modelled (`UntypedInt` arithmetic is integer) and folds. A comparison with a complex constant folds unless the emitted operands are known to compare as Go does: two named untyped complex constants, or a typed constant beside a name or a literal. A call of `complex` always folds, `/* typed == complex(0, tenth*3) */ true`, because C# computes its arguments in double (row `ComplexConstCompare`). String comparisons are not folded here.
 
 <!-- source: src/tests/Behavioral/ConstantFidelity/ConstantFidelity.go:73 -->
 ```go
@@ -596,6 +596,29 @@ from its long once, as Go does. A constant typed as a type parameter holding a f
 ([generic-constraints.md](generic-constraints.md), the two-value `ConvertToType`). Guarded by
 `Float32AndWideConstants` (a `var`, a conversion, a defined type, an argument, a sign and a constant past 64 bits,
 with a near miss whose double rounds to the same float32), values vs Go.
+
+## An untyped constant beside a complex value is cast to that value's type
+
+golib's `UntypedComplex`, which holds a named complex constant, converts both to and from `complex128`, and so does the
+struct of a defined complex type. An operator between two such operands is ambiguous in C# (CS9342). Go gives the
+constant the other operand's type, and the converter writes that type as a cast, in an operator, a compound assignment
+and a `case` label:
+
+```go
+const magic = 1 + 2i
+type C complex128
+
+ok := x == magic   // x is a complex128
+c = c * 2i         // c is a C
+```
+<!-- illustration: two lines in the form the row ComplexConstOperand emits -->
+```csharp
+var ok = x == (complex128)magic;
+c = c * (C)2D.i();
+```
+
+A literal beside a plain `complex128`, and a real literal beside a defined type (`c * 2D`), need no cast. (Row
+`ComplexConstOperand`.)
 
 ## `complex()` over a NAMED untyped constant pins the element width
 golib's `complex` builtin is overloaded on element width — `complex(float32, float32) => complex64`,

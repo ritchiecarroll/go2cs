@@ -23,8 +23,8 @@
 // descriptors golib hands the runtime are all of that kind: RuntimeErrorPanic.TypeAssertion builds a
 // *TypeAssertionError out of three of them, whose Error() prints each through this method and read
 // "interface conversion:  is , not ". A managed-backed descriptor answers with its Go spelling
-// (GoReflect.GoTypeName, the renderer golib's own panic texts and maps' typeString use); every other
-// descriptor keeps Go's body.
+// (GoReflect.GoTypeName, the renderer golib's own panic texts and maps' typeString use), with the array lengths
+// and channel directions it carries, as reflect's own name reads them; every other descriptor keeps Go's body.
 //
 // rtype.pkgpath, for the same descriptors: Error() reads it when the two types of a failed assertion print alike, to say
 // whether they come from different packages or different scopes. A synthesized descriptor has no uncommon data, so Go's
@@ -45,8 +45,11 @@ partial class runtime_package
 
     internal static @string @string(this rtype t)
     {
-        if (t.Type.Value.sysType is { } managed)
-            return GoReflect.GoTypeName(managed);
+        ref abi.Type type = ref t.Type.Value;
+
+        if (type.sysType is { } managed)
+            return GoReflect.GoTypeName(managed, type.arrayDims, type.chanDirChain, type.keyDims,
+                type.funcInChanDirs, type.funcOutChanDirs, type.funcParamDims, type.funcSig);
 
         @string s = t.nameOff(t.Str).Name();
 
@@ -56,6 +59,10 @@ partial class runtime_package
         return s;
     }
 
+    // pkgpath returns the path of the package where t was defined, if
+    // available. This is not the same as the reflect package's PkgPath
+    // method, in that it returns the package path for struct and interface
+    // types, not just named types.
     internal static @string pkgpath(this rtype t)
     {
         if (t.Type.Value.sysType is { } managed)

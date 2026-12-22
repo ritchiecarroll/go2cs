@@ -106,8 +106,22 @@ func (v *Visitor) convTypeAssertExpr(typeAssertExpr *ast.TypeAssertExpr) string 
 
 	receiver := v.convExpr(typeAssertExpr.X, nil)
 
-	if isFuncAssertTarget(v.getExprType(typeAssertExpr.Type)) {
-		return v.funcAssertExpr(receiver, typeExpr, exprType, safeAssertDescriminator)
+	if targetType := v.getExprType(typeAssertExpr.Type); isFuncAssertTarget(targetType) {
+		return v.funcAssertExpr(receiver, typeExpr, exprType, safeAssertDescriminator, assertedSigArg(targetType))
+	}
+
+	// The asserted type's array lengths, which its C# type does not carry (assertedArrayDims.go).
+	if dimsArgs := v.assertedDimsArgs(v.getExprType(typeAssertExpr.Type)); dimsArgs != "" {
+		if safeAssertDescriminator != "" {
+			return fmt.Sprintf("%s._<%s>(%s, %s)", receiver, typeExpr, safeAssertDescriminator, dimsArgs)
+		}
+
+		// No generated overload takes lengths, so a source is named here wherever it can be.
+		if v.funcAssertSourceIsNameable(exprType) {
+			return fmt.Sprintf("%s._<%s, %s>(%s)", receiver, v.getCSharpTypeName(exprType), typeExpr, dimsArgs)
+		}
+
+		return fmt.Sprintf("%s._<%s>(%s)", receiver, typeExpr, dimsArgs)
 	}
 
 	if safeAssertDescriminator != "" {
@@ -148,19 +162,25 @@ func isFuncAssertTarget(targetType types.Type) bool {
 // exported interface through one would name "interface {}" here. `error` is named as well. A source that cannot
 // be named takes the object form and the text "interface {}", as `_<T>` does for it; there is no other `_ᶠ`
 // overload a bare call could bind, so the widened form is not needed.
-func (v *Visitor) funcAssertExpr(receiver string, typeExpr string, sourceType types.Type, safeAssertDescriminator string) string {
+//
+// sigArg is the array lengths of the signature (assertedSigArg), or "".
+func (v *Visitor) funcAssertExpr(receiver string, typeExpr string, sourceType types.Type, safeAssertDescriminator string, sigArg string) string {
 	if safeAssertDescriminator != "" {
-		return fmt.Sprintf("%s._%s<%s>(%s)", receiver, FuncValueMarker, typeExpr, safeAssertDescriminator)
+		if sigArg != "" {
+			sigArg = ", " + sigArg
+		}
+
+		return fmt.Sprintf("%s._%s<%s>(%s%s)", receiver, FuncValueMarker, typeExpr, safeAssertDescriminator, sigArg)
 	}
 
 	if v.funcAssertSourceIsNameable(sourceType) {
-		return fmt.Sprintf("%s._%s<%s, %s>()", receiver, FuncValueMarker, v.getCSharpTypeName(sourceType), typeExpr)
+		return fmt.Sprintf("%s._%s<%s, %s>(%s)", receiver, FuncValueMarker, v.getCSharpTypeName(sourceType), typeExpr, sigArg)
 	}
 
-	return fmt.Sprintf("%s._%s<%s>()", receiver, FuncValueMarker, typeExpr)
+	return fmt.Sprintf("%s._%s<%s>(%s)", receiver, FuncValueMarker, typeExpr, sigArg)
 }
 
-// funcAssertSourceIsNameable reports whether a func-type assertion can name its source interface: the universe
+// funcAssertSourceIsNameable reports whether a func-type assertion, or one that states array lengths, can name its source interface: the universe
 // `error`, or a named interface declared at package level that is of this package or exported. These are exactly
 // the sources assertSourceFormFor names, either explicitly or through a generated overload.
 func (v *Visitor) funcAssertSourceIsNameable(sourceType types.Type) bool {
