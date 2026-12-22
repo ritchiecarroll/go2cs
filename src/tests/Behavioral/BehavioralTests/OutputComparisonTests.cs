@@ -4028,6 +4028,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckUintptrUnsafePointerIdiom() => CheckTarget("UintptrUnsafePointerIdiom");
 
     [TestMethod]
+    public void CheckUnaryPlusKeepsType() => CheckTarget("UnaryPlusKeepsType");
+
+    [TestMethod]
     public void CheckUnarySignStack() => CheckTarget("UnarySignStack");
 
     [TestMethod]

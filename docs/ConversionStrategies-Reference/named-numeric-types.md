@@ -705,6 +705,21 @@ The test is on the operand's EMITTED text, so it covers every way a sign can arr
 
 Guarded by: `UnarySignStack` (int, int8, float64, a named float and a named int type, constants, parentheses, three signs deep, and an assignment; each line prints the operand after the expression, so a mutation shows in the output comparison).
 
+## A unary plus over a defined type is the operand alone
+Go's `+x` is x, with x's type. C# declares a unary plus for its built-in real types only. Over a defined type or `uintptr`, C# converts the operand to the underlying type first, so `fmt.Println(+a)` printed 1 where a's `String` method prints `A(1)`, and `x := +a` did not build (CS0266). Over a complex value or a type parameter there is no operator at all (CS0023). For these operands the converter drops the sign:
+
+<!-- source: src/tests/Behavioral/UnaryPlusKeepsType/main.go:36 -->
+```go
+x, y := +a, +d
+```
+<!-- source: src/tests/Behavioral/UnaryPlusKeepsType/main.cs.target:38-39 -->
+```csharp
+A x = a;
+var y = d;
+```
+
+The predeclared real types and every literal keep it (`+n`, `+1.5`). (`unaryPlusLosesType`, `convUnaryExpr.go`; behavioral test `UnaryPlusKeepsType`.)
+
 ## A named complex type emits only Go's complex operator set
 The generated named-numeric wrapper (`go2cs-gen` `InheritedTypeTemplate`/`NumericTypeTemplate`) emits the operator surface of the *underlying kind*, and Go's complex kinds define only `==`/`!=`, `+`/`-`/`*`/`/`, unary `-`, and `++`/`--` — **no ordered comparisons and no `%`** (the Go spec limits `<`/`<=`/`>`/`>=` to ordered types and `%` to integers; C#'s `System.Numerics.Complex` and golib `complex64` have neither operator either). A `type C complex128` therefore gets no `<`/`<=`/`>`/`>=`/`%` operators and no `IComparisonOperators` interface declaration — emitting them was **CS0019 ×5 per type** (first hit: `testing/quick`'s `TestComplex64Alias`/`TestComplex128Alias`, which compile-blocked the whole quick test host). Integer named types keep the full set including `%`/bitwise/shifts, and float named types keep ordering (and C#'s native float `%`, inert for converted Go, stays). Same kind-gate shape as the pre-existing complement/shift gate (`GetComplementOperator`). Guarded by the `NamedNumericIncDec` behavioral test's named-complex block (`++`/`--`/arithmetic/equality on a `type cx complex128`).
 

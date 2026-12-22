@@ -1716,6 +1716,10 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 
 	op, operand := unaryExpr.Op.String(), v.convExpr(unaryExpr.X, nil)
 
+	if unaryExpr.Op == token.ADD && v.unaryPlusLosesType(unaryExpr.X) {
+		return operand
+	}
+
 	// A sign over an operand whose rendering starts with the SAME sign character must keep a
 	// separator. Go reads gofmt's `- -a` as two negations; C# lexes `--a` as a PRE-DECREMENT (and
 	// `++a` as a pre-increment), which mutates a, and `--1` or `--k` over a constant does not
@@ -1726,6 +1730,21 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 	}
 
 	return op + operand
+}
+
+// unaryPlusLosesType reports whether C# has no unary plus that yields the operand's own type. Go's `+x` is x, with x's
+// type. C# declares the operator for its built-in real types only, so over a defined type (`type celsius float64`) or
+// uintptr it converts x to the underlying type first: `+c` then printed 20 instead of c's String(), and `d := +c` did
+// not build (CS0266). Over a complex value or a type parameter there is no operator at all (CS0023). A literal carries
+// the type of its context and keeps its sign.
+func (v *Visitor) unaryPlusLosesType(expr ast.Expr) bool {
+	if _, isLiteral := ast.Unparen(expr).(*ast.BasicLit); isLiteral {
+		return false
+	}
+
+	basic, isBasic := types.Unalias(v.info.TypeOf(expr)).(*types.Basic)
+
+	return !isBasic || basic.Kind() == types.Uintptr || basic.Info()&types.IsUntyped == 0 && basic.Info()&types.IsComplex != 0
 }
 
 // isNamedBooleanType reports whether the expression's DECLARED type is a defined (named) type
