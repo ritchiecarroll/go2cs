@@ -2989,7 +2989,8 @@ public static partial class builtin
     // The same door for a window that keeps a root: an array field of a struct viewed over Go memory
     // (FieldRefBox.NativeArrayWindow). Only the bare-element kind keeps it; the shadow and pointer-word kinds are
     // unchanged, and keep nothing as before.
-    internal static ж<array<T>> NativeArrayPointer<T>(nuint address, nint length, object? retainedSource)
+    // heldStill: the caller found address inside an object that a pin holds still for this pointer (unsafe.Slice).
+    internal static ж<array<T>> NativeArrayPointer<T>(nuint address, nint length, object? retainedSource, bool heldStill = false)
     {
         if (ShadowArrayBox<T>.Needed)
         {
@@ -3005,7 +3006,9 @@ public static partial class builtin
             if (address != 0 && !GoOsMemory.Owns(address) && ForeignPointerElement<T>.Type is { } element)
             {
                 // The number of a Go value that holds pointers (GoHeapNumbers.cs): those are .NET references, not C's words.
-                if (GoHeapNumbers.Has(address))
+                // The block it notes is large, and a Go byte buffer can lie in it. A view over such a buffer brings what holds
+                // it still, and .NET pins no object with references in it, so its bytes are read as before.
+                if (GoHeapNumbers.Has(address) && !heldStill && !(NativeDerivation.HeldSource(retainedSource) is { } held and not FieldHold && held.HoldsAddress(address)))
                     throw new PanicException((@string)$"go2cs: a view of {GoReflect.GoTypeName(typeof(T))} elements at a number that names Go memory: a Go value that holds pointers has no fixed address here, so its uintptr cannot be converted back; keep the unsafe.Pointer, or use unsafe.Slice(&s[0], n)");
 
                 return (ж<array<T>>)NativeArrayOpeners.OpenPointerArray(element, address, length);

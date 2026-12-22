@@ -2425,8 +2425,12 @@ public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.N
         // own words in a shadow. The slice reads the n words (see builtin.NativeArrayPointer).
         if (NativePointerElement<T>.Is)
         {
-            slice<T> words = builtin.NativeArrayPointer<T>(ptr.NativeAddress, n).slice(0, n, n);
-            NativeSliceAnchors<T>.Keep(words, NativeDerivation.Kept(ptr));
+            object? keptRoot = NativeDerivation.Kept(ptr);
+            bool heldStill = HeldObjectOf(ptr, keptRoot, out nuint start, out nuint last) && NativeDerivation.HeldSource(keptRoot) is not FieldHold &&
+                ptr.NativeAddress >= start && ptr.NativeAddress < last;
+
+            slice<T> words = builtin.NativeArrayPointer<T>(ptr.NativeAddress, n, keptRoot, heldStill).slice(0, n, n);
+            NativeSliceAnchors<T>.Keep(words, keptRoot);
             return words;
         }
 
