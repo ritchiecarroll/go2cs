@@ -1046,6 +1046,68 @@ func Sizes() int { return size(&item{}) + held[*item](&item{}) }
 	}
 }
 
+// TestShapeWitnessConstraintOnlyInterfaceKnownIssue pins KnownIssues.md's entry on a generic interface that a function
+// names only in its own type parameter list. With no witness the function keeps its C# constraint, which a value holder
+// at a pointer element does not meet (CS0311 in C#); with one, the package is refused. The interface as a parameter's
+// type is the workaround. A change here is likely a cure: retire the entry with it.
+func TestShapeWitnessConstraintOnlyInterfaceKnownIssue(t *testing.T) {
+	const declarations = `
+
+type key interface{ Bytes() []byte }
+
+type holder[E key] interface{ Key() E }
+
+type smallKey struct{ b []byte }
+
+func (k *smallKey) Bytes() []byte { return k.b }
+
+type pocket struct{ k *smallKey }
+
+func (p pocket) Key() *smallKey { return p.k }
+`
+
+	refusal := prepareShapeWitness(loadShapeWitnessFixture(t, "coi", "package coi"+declarations+`
+func size[E key, D holder[E]](d D) int { return len(d.Key().Bytes()) }
+
+func Size() int { return size(pocket{&smallKey{}}) }
+`))
+
+	if refusal != nil {
+		t.Fatalf("size is refused, where it converts to a call that does not compile:\n%s", refusal.Error())
+	}
+
+	for object := range shapeWitnessDecls {
+		if object.Name() == "size" {
+			t.Error("size takes a witness; check whether its call at a value holder now compiles")
+		}
+	}
+
+	refusal = prepareShapeWitness(loadShapeWitnessFixture(t, "coi", "package coi"+declarations+`
+func fill[E key, D holder[E]](dst map[string]E, d D) { dst["a"] = d.Key() }
+
+func Fill() { fill(map[string]*smallKey{}, pocket{&smallKey{}}) }
+`))
+
+	if refusal == nil {
+		t.Error("fill, whose E needs a witness, is no longer refused")
+	}
+
+	refusal = prepareShapeWitness(loadShapeWitnessFixture(t, "coi", "package coi"+declarations+`
+func size[E key](h holder[E]) int { return len(h.Key().Bytes()) }
+
+func fill[E key](dst map[string]E, h holder[E]) { dst["a"] = h.Key() }
+
+func Both() int {
+	fill(map[string]*smallKey{}, pocket{&smallKey{}})
+	return size[*smallKey](pocket{&smallKey{}})
+}
+`))
+
+	if refusal != nil {
+		t.Errorf("the workaround is refused:\n%s", refusal.Error())
+	}
+}
+
 // TestShapeWitnessTestVariantPairsNameProductionsWitness: in a -tests variant, a test file's type instantiating a
 // production witness declaration at a pointer takes a pair that names production's witness interface, and the variant
 // declares no interface production already declares. Before, the pair took the variant's qualified spelling of the

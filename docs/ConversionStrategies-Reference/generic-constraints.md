@@ -1086,8 +1086,10 @@ An interface under a named pointer-method constraint drops `P` as a type under i
 one of whose methods names a generic that carries a witness takes that witness parameter, as client-go's
 `TypedResourceEventHandler[T]` does. A function that names the interface only as another parameter's constraint is not
 witnessed for it: `testRoundTrip[E encapsulationKey, D decapsulationKey[E]]` (crypto/mlkem's tests) keeps both clauses
-and is called at the interface forms, `testRoundTrip<encapsulationKey, decapsulationKey<encapsulationKey>>`. Guarded
-by the `WitnessGenericInterface` behavioral test, a library and its consumers output-compared against `go run`.
+and is called at the interface forms, `testRoundTrip<encapsulationKey, decapsulationKey<encapsulationKey>>`, where the
+type argument for `D` is a pointer. Where it is a value type, the call does not compile
+([Known issues](../KnownIssues.md#value-holder-of-a-generic-interface-at-a-pointer)). Guarded by the
+`WitnessGenericInterface` behavioral test, a library and its consumers output-compared against `go run`.
 
 A pointer-method idiom generic whose constraint is spelled inline keeps the predicate of its own package: it is
 witnessed where its package instantiates it with a pointer, since its pointer instantiations convert without a witness
