@@ -259,8 +259,13 @@ func (v *Visitor) headerStoreTypeArg(header types.Type, value types.Type) string
 }
 
 // headerStoreBox renders the pointer h of a whole-header store target `*h`; ok is false for any other target. An
-// h whose type is a type parameter, `P ~*H`, is not one: its C# type infers no box, so the store keeps its emission.
+// h whose type is a type parameter, `P ~*H`, is not one: its C# type infers no box, so the store keeps its emission. A
+// header that is a field of a viewed struct, `o.h = v`, is stored through its address, `&o.h` (viewedStructHeader).
 func (v *Visitor) headerStoreBox(lhs ast.Expr) (string, bool) {
+	if field := ast.Unparen(lhs); v.viewedStructHeader(field) {
+		return v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: field}, DefaultUnaryExprContext()), true
+	}
+
 	star, isStar := ast.Unparen(lhs).(*ast.StarExpr)
 
 	if !isStar || !isCommittedHeaderStruct(v.info.TypeOf(star)) {
@@ -287,11 +292,120 @@ func (v *Visitor) headerPointer(pointer ast.Expr) string {
 }
 
 // headerFieldStore is a store target that is a header struct's own field, reached through a pointer to the header:
-// the expression pointer, or the pointer the embedded fields of its struct lead to, `w.Len` with w a struct{ *H }.
+// the expression pointer, or the pointer the embedded fields of its struct lead to, `w.Len` with w a struct{ *H }. With
+// isField set, pointer is the header itself, a field of a viewed struct, and the store goes through its address; with
+// isPromoted set too, the header is embedded there and has no expression, so the store is only warned of.
 type headerFieldStore struct {
-	pointer ast.Expr
-	embeds  []*types.Var
-	header  types.Type
+	pointer    ast.Expr
+	embeds     []*types.Var
+	header     types.Type
+	isField    bool
+	isPromoted bool
+}
+
+// headerFieldStoreOf answers the header field store a target is: headerFieldThroughPointer's, or `o.h.F` with h a header
+// field of a viewed struct.
+func (v *Visitor) headerFieldStoreOf(target ast.Expr) (*ast.SelectorExpr, *headerFieldStore) {
+	if selector, store := headerFieldThroughPointer(target, v.info); selector != nil {
+		return selector, store
+	}
+
+	selector, isSelector := ast.Unparen(target).(*ast.SelectorExpr)
+
+	if !isSelector {
+		return nil, nil
+	}
+
+	if header := ast.Unparen(selector.X); v.viewedStructHeader(header) {
+		return selector, &headerFieldStore{pointer: header, header: v.info.TypeOf(header), isField: true}
+	}
+
+	if header := v.inViewedStruct(selector, true); isSliceOrStringHeaderStruct(header) {
+		return selector, &headerFieldStore{pointer: selector, header: header, isField: true, isPromoted: true}
+	}
+
+	return nil, nil
+}
+
+// viewedStructHeader reports whether field is a slice or string header inside a struct laid over other memory, `o.h` with
+// o an *outer some unsafe.Pointer is converted to. The struct laid over may hold a slice or a string there, which a plain
+// store to o.h does not reach: golib answers `&o.h` with the header view of it, which commits each store. A struct reached
+// through a pointer parameter or a receiver declared as a C# ref keeps its emission, and the view refuses by name where
+// that ref is made.
+func (v *Visitor) viewedStructHeader(field ast.Expr) bool {
+	selector, isSelector := field.(*ast.SelectorExpr)
+
+	return isSelector && isSliceOrStringHeaderStruct(v.info.TypeOf(field)) && v.inViewedStruct(selector, false) != nil
+}
+
+// inViewedStruct answers the type of the field selector names where it lies in a viewed struct, by value all the way, or
+// nil. With promoted set, it asks of the embedded struct selector's field is promoted from, `o.Len` with outer a
+// struct{ hdr }.
+func (v *Visitor) inViewedStruct(selector *ast.SelectorExpr, promoted bool) types.Type {
+	var named types.Type
+	field := ast.Expr(selector)
+
+	for {
+		star, isStar := ast.Unparen(field).(*ast.StarExpr)
+
+		if isStar && named != nil && !v.exprIsReceiverOrDerefdPointerParam(ast.Unparen(star.X)) && isViewedType(v.info.TypeOf(star)) {
+			return named
+		}
+
+		step, isSelector := ast.Unparen(field).(*ast.SelectorExpr)
+
+		if !isSelector {
+			return nil
+		}
+
+		selection := v.info.Selections[step]
+
+		if selection == nil || selection.Kind() != types.FieldVal {
+			return nil
+		}
+
+		path := selection.Index()
+
+		if named == nil && promoted {
+			if len(path) == 1 {
+				return nil
+			}
+
+			path = path[:len(path)-1]
+		}
+
+		var viewed types.Type
+		walked := selection.Recv()
+
+		for _, index := range path {
+			if ptr, isPointer := walked.Underlying().(*types.Pointer); isPointer {
+				walked = ptr.Elem()
+				viewed = walked
+			}
+
+			st, isStruct := walked.Underlying().(*types.Struct)
+
+			if !isStruct {
+				return nil
+			}
+
+			walked = st.Field(index).Type()
+		}
+
+		if named == nil {
+			named = walked
+		}
+
+		if viewed != nil {
+			if v.exprIsReceiverOrDerefdPointerParam(ast.Unparen(step.X)) || !isViewedType(viewed) {
+				return nil
+			}
+
+			return named
+		}
+
+		field = step.X
+	}
 }
 
 // headerFieldThroughPointer answers the header field store a target `p.F`, `(*p).F` or promoted `w.F` is.
@@ -374,7 +488,7 @@ func headerPointee(t types.Type) types.Type {
 // field promoted through an embed this package cannot name.
 func (v *Visitor) markHeaderFieldStores(targets ...ast.Expr) {
 	for _, target := range targets {
-		selector, store := headerFieldThroughPointer(target, v.info)
+		selector, store := v.headerFieldStoreOf(target)
 
 		if selector == nil {
 			continue
@@ -410,7 +524,7 @@ func (v *Visitor) headerEmbedsServe(store *headerFieldStore) bool {
 
 // headerPropertyServes reports whether a header field store can name the generated property (see markHeaderFieldStores).
 func (v *Visitor) headerPropertyServes(selector *ast.SelectorExpr, store *headerFieldStore) bool {
-	if fieldAccessCollisions[removeLeadingSanitizationMarker(getCoreSanitizedIdentifier(selector.Sel.Name))] {
+	if store.isPromoted || fieldAccessCollisions[removeLeadingSanitizationMarker(getCoreSanitizedIdentifier(selector.Sel.Name))] {
 		return false
 	}
 
@@ -422,26 +536,26 @@ func (v *Visitor) headerPropertyServes(selector *ast.SelectorExpr, store *header
 	return v.headerEmbedsServe(store)
 }
 
-// The slice and string header types a package views a variable through, for each package asked about during the conversion of
-// one loaded package.
+// The types a package converts an unsafe.Pointer to a pointer to, for each package asked about during the conversion of one
+// loaded package.
 var (
-	viewedHeadersOf *packages.Package
-	viewedHeaders   map[*packages.Package][]types.Type
+	viewedTypesOf *packages.Package
+	viewedTypes   map[*packages.Package][]types.Type
 )
 
 // isViewedHeader reports whether the package being converted, or the one that declares header, converts an unsafe.Pointer
-// to a pointer to header (for an interface's, isInterfaceHeaderView), or header is one of reflect's two, which exist for that. Any other struct of the shape is a
-// plain struct as far as those two packages show, and a store to it needs no commit.
+// to a pointer to header (for an interface's, isInterfaceHeaderView), or header is one of reflect's two, which exist for
+// that. Any other struct of the shape is a plain struct as far as those two packages show, and a store to it needs no commit.
 func isViewedHeader(header types.Type) bool {
 	named, isNamed := types.Unalias(header).(*types.Named)
 
-	if isNamed && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == "reflect" {
-		return true
-	}
+	return isNamed && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == "reflect" || isInterfaceHeaderView(header) || isViewedType(header)
+}
 
-	if isInterfaceHeaderView(header) {
-		return true
-	}
+// isViewedType reports whether the package being converted, or the one that declares t, converts an unsafe.Pointer to a
+// pointer to t.
+func isViewedType(t types.Type) bool {
+	named, isNamed := types.Unalias(t).(*types.Named)
 
 	packageLock.Lock()
 	defer packageLock.Unlock()
@@ -452,9 +566,9 @@ func isViewedHeader(header types.Type) bool {
 		return false
 	}
 
-	if viewedHeadersOf != loaded {
-		viewedHeadersOf = loaded
-		viewedHeaders = map[*packages.Package][]types.Type{}
+	if viewedTypesOf != loaded {
+		viewedTypesOf = loaded
+		viewedTypes = map[*packages.Package][]types.Type{}
 	}
 
 	viewedIn := func(pkg *packages.Package) bool {
@@ -462,14 +576,14 @@ func isViewedHeader(header types.Type) bool {
 			return false
 		}
 
-		viewed, isKnown := viewedHeaders[pkg]
+		viewed, isKnown := viewedTypes[pkg]
 
 		if !isKnown {
-			viewed = headersViewedIn(pkg)
-			viewedHeaders[pkg] = viewed
+			viewed = typesViewedIn(pkg)
+			viewedTypes[pkg] = viewed
 		}
 
-		return slices.ContainsFunc(viewed, func(viewed types.Type) bool { return types.Identical(viewed, header) })
+		return slices.ContainsFunc(viewed, func(viewed types.Type) bool { return types.Identical(viewed, t) })
 	}
 
 	if viewedIn(loaded) {
@@ -479,8 +593,8 @@ func isViewedHeader(header types.Type) bool {
 	return isNamed && named.Obj().Pkg() != nil && named.Obj().Pkg() != loaded.Types && viewedIn(loadedPackageInGraph(loaded, named.Obj().Pkg()))
 }
 
-// headersViewedIn answers the header struct types pkg's source converts an unsafe.Pointer to a pointer to.
-func headersViewedIn(pkg *packages.Package) []types.Type {
+// typesViewedIn answers the types pkg's source converts an unsafe.Pointer to a pointer to.
+func typesViewedIn(pkg *packages.Package) []types.Type {
 	var viewed []types.Type
 
 	for _, file := range pkg.Syntax {
@@ -499,8 +613,7 @@ func headersViewedIn(pkg *packages.Package) []types.Type {
 
 			basic, isBasic := source.Underlying().(*types.Basic)
 
-			if ptr, isPointer := pkg.TypesInfo.TypeOf(call.Fun).Underlying().(*types.Pointer); isPointer && isSliceOrStringHeaderStruct(ptr.Elem()) &&
-				isBasic && basic.Kind() == types.UnsafePointer {
+			if ptr, isPointer := pkg.TypesInfo.TypeOf(call.Fun).Underlying().(*types.Pointer); isPointer && isBasic && basic.Kind() == types.UnsafePointer {
 				viewed = append(viewed, ptr.Elem())
 			}
 
@@ -523,9 +636,9 @@ func (v *Visitor) reportLostHeaderStores(file *ast.File) {
 	}
 
 	warnField := func(target ast.Expr, addressed bool) {
-		selector, store := headerFieldThroughPointer(target, v.info)
+		selector, store := v.headerFieldStoreOf(target)
 
-		if selector == nil || !addressed && v.headerFieldStoreCommits(selector, store) || !isViewedHeader(store.header) {
+		if selector == nil || !addressed && v.headerFieldStoreCommits(selector, store) || !store.isField && !isViewedHeader(store.header) {
 			return
 		}
 
@@ -538,8 +651,15 @@ func (v *Visitor) reportLostHeaderStores(file *ast.File) {
 
 	warnWhole := func(targets ...ast.Expr) {
 		for _, target := range targets {
-			if star, isStar := ast.Unparen(target).(*ast.StarExpr); isStar && headerPointee(v.info.TypeOf(star.X)) != nil && isViewedHeader(v.info.TypeOf(star)) {
-				warn(star, "a store by range or select to ")
+			if target == nil {
+				continue
+			}
+
+			target = ast.Unparen(target)
+			star, isStar := target.(*ast.StarExpr)
+
+			if isStar && headerPointee(v.info.TypeOf(star.X)) != nil && isViewedHeader(v.info.TypeOf(star)) || v.viewedStructHeader(target) {
+				warn(target, "a store by range or select to ")
 			}
 		}
 	}
@@ -594,6 +714,10 @@ func (v *Visitor) headerFieldStoreTarget(selectorExpr *ast.SelectorExpr, store *
 // headerFieldStorePointer renders the pointer to the header a field store goes through, `h`, or `w.sliceHeader` for a
 // promoted field, each pointer on the walk but the last read through its Value.
 func (v *Visitor) headerFieldStorePointer(store *headerFieldStore) string {
+	if store.isField {
+		return v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: store.pointer}, DefaultUnaryExprContext())
+	}
+
 	if len(store.embeds) == 0 {
 		return v.headerPointer(store.pointer)
 	}

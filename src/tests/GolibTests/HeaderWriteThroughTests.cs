@@ -201,6 +201,29 @@ public class HeaderWriteThroughTests
     }
 
     [TestMethod]
+    public void ANumberRefusedOnceIsRefusedAgain()
+    {
+        // The registry says that a number's box is gone once, and more arrays than the hold remembers are lost in between.
+        uintptr data = ReadNumber(Text(0));
+        LoseOthers(5);
+        Collect();
+        Assert.ThrowsException<PanicException>(() => Store(data, 6));
+
+        for (int i = 0; i < 3; i++)
+        {
+            LoseOthers(200);
+            Assert.ThrowsException<PanicException>(() => Store(data, 6), $"after {200 * (i + 1)} others");
+        }
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static void LoseOthers(int count)
+    {
+        for (int i = 0; i < count; i++)
+            ReadNumber(Text(i));
+    }
+
+    [TestMethod]
     public void ANumberMovedInsideTheArrayOfAnotherHeaderNamesItsElement()
     {
         // `dst.Data = src.Data + 5`: the number itself was never a pointer's, and the array is found through src's.
