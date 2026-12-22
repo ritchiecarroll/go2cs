@@ -744,3 +744,15 @@
   interface's now. Calls written in the program were always right.
   <!-- go2cs-gen StructTypeTemplate, m_interfaceMethods; GenTests EmbeddedInterfaceTieTests, behavioral row
        PromotedForeignDepth (ifacetie.go). R's random programs, COORD 20261222T141050Z. -->
+- SEAT claude/p5-foreign-alias-names, claude/p5-record-spelling — **More modules build in full: gin, golang/protobuf,
+  apimachinery and grpc.** Their C# did not compile where a package names a type of another package through an alias,
+  where a generic type of another package meets a generic interface, or where a struct embeds two interfaces of the same
+  name. The converted tests of `golang.org/x/sys/unix` and `golang.org/x/net/ipv6` build too.
+  <!-- behavioral tests ForeignAliasSpelling, ForeignGenericClosedAdapterPairs, SameNameInterfaceEmbed; Go tests
+       TestForeignClosedInstantiationsShareTheOpenAdapter, TestInlineArrayRecordsAreInOneTestFile. Found by the hosted
+       builds of the 25 most used modules, 2026-12-22. -->
+- SEAT claude/p5-record-spelling — **Fixed: a helper that passes its `skip` on reported the wrong line in an optimized
+  build.** `zap.Stack` calls `StackSkip`, which adds one and calls on down to `runtime.Callers`; the stack began one
+  function too far out. Every function on such a chain now keeps its own frame.
+  <!-- src/go2cs/callerInliningAnalysis.go; behavioral test CallerViaInterface, TestCrossPackageSkipCarrierSelectsZapShape in
+       dynamicCallerClosure_test.go. zap v1.28.0 TestStackField. -->
