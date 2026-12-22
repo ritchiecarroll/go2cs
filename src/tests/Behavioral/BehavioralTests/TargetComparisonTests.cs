@@ -1360,6 +1360,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckGenericStringTypeArg() => CheckTarget("GenericStringTypeArg");
 
     [TestMethod]
+    public void CheckGenericStructConversions() => CheckTarget("GenericStructConversions");
+
+    [TestMethod]
     public void CheckGenericStructEquality() => CheckTarget("GenericStructEquality");
 
     [TestMethod]
