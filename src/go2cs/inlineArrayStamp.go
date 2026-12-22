@@ -79,7 +79,7 @@ var inlineArraysSection = recordSection{
 
 // respellInlineArrayRecord gives a record kept from the production package_info.cs the spelling this conversion gives
 // its own. A test file that imports a go/* package shadows the root namespace, so the test variant writes `global::go.`
-// where production wrote `go.`; kept beside its twin, GoInlineArrayKeys was declared twice (CS0579, x/sys/unix).
+// where production wrote `go.`; kept beside its twin, GoInlineArrayKeys would be declared twice (CS0579).
 func respellInlineArrayRecord(line string) string {
 	for _, name := range []string{"GoInlineArrays", "GoInlineArrayKeys", "GoInlineArrayType", "GoInlineArraySeed", "GoInlineArrayAnonymous"} {
 		line = respellRootAttribute(line, "golib."+name, false)
