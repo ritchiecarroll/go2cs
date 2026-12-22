@@ -393,6 +393,7 @@
     <Project Path="tests/Behavioral/DeadlockAsleepShapes/DeadlockAsleepShapes.csproj" />
     <Project Path="tests/Behavioral/DeadlockNearMisses/DeadlockNearMisses.csproj" />
     <Project Path="tests/Behavioral/DeferPrintNoArguments/DeferPrintNoArguments.csproj" />
+    <Project Path="tests/Behavioral/DefinedArrayConversion/DefinedArrayConversion.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeChain/DefinedTypeChain.csproj" />
     <Project Path="tests/Behavioral/ForeignAdapterNameCollision/ForeignAdapterNameCollision.csproj" />
     <Project Path="tests/Behavioral/ForeignAdapterNameCollision/kinds/ForeignAdapterNameCollision.kinds.csproj" />
