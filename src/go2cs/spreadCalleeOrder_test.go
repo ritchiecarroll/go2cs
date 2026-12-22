@@ -834,11 +834,11 @@ func TestVarCommaOkDeclarationLeavesAMethodValueUncopied(t *testing.T) {
 
 	cs := convertSpreadCalleeOrderFixture(t, varCommaOkFixture)
 
-	if want := "var (f1, ok1) = ((any)() => c.Get())._ᶠ<Func<nint>>(ᐧ);"; !strings.Contains(cs, want) {
+	if want := "var (f1, ok1) = ((any)(() => c.Get()))._ᶠ<Func<nint>>(ᐧ);"; !strings.Contains(cs, want) {
 		t.Errorf("want\n%s\nin:\n%s", want, cs)
 	}
 
-	if strings.Contains(cs, "var (f2, ok3) = ((any)() => c.Get())") {
+	if strings.Contains(cs, "var (f2, ok3) = ((any)(() => c.Get()))") {
 		t.Errorf("the := control lost its receiver copy:\n%s", cs)
 	}
 }
