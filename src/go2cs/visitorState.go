@@ -711,6 +711,10 @@ type Visitor struct {
 	useUnsafeFunc    bool
 	capturedVarCount map[string]int
 	tempVarCount     map[string]int
+	// The names getBindingTempVarName handed out in the current function, and those getTempVarName handed out that a
+	// statement now being visited can see (visitRangeStmt drops its loop's when it ends).
+	bindingTempNames    map[string]bool
+	tempVarNamesInScope []string
 
 	// BlockStmt variables
 	blocks                 Stack[*strings.Builder]
@@ -867,6 +871,13 @@ type Visitor struct {
 	// operands untyped (see markUntypedConstContexts). convBasicLit consults it for the F/D
 	// float-literal suffix and the postfix `.i()` complex64/complex128 overload choice.
 	untypedConstContexts map[ast.Expr]types.Type
+
+	// constConversionArgs holds the constant argument of every conversion, `complex128(c)`, whose rendering has the
+	// cast already (see markUntypedConstContexts and realConstInComplexSlot).
+	constConversionArgs map[ast.Expr]bool
+
+	// complexShiftCounts holds the count of every constant shift by a complex constant, `1 << (2 + 0i)`.
+	complexShiftCounts map[ast.Expr]bool
 
 	// zeroSizeFieldStores maps an assignment TARGET that selects a readonly zero-size layout field to
 	// the generated accessor its store is lowered through (see markZeroSizeFieldStores).

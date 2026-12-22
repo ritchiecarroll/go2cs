@@ -113,7 +113,7 @@ public class GenericPointerEmbedPromotionTests
         // through its deref.
         StringAssert.Contains(uniqueMap, "Load<T>(this global::go.utest_package.uniqueMap<T> target, T key) => target.canonMap.Load(key);",
             "the embed's box-receiver Load is not promoted:\n" + uniqueMap);
-        StringAssert.Contains(uniqueMap, "=> target.canonMap.Value.grow(Ꮡc);", "the ref-receiver grow does not descend the box:\n" + uniqueMap);
+        StringAssert.Contains(uniqueMap, "=> target.canonMap.DerefOrNull().grow(Ꮡc);", "the ref-receiver grow does not descend the box:\n" + uniqueMap);
 
         // The uses compile. GenTests' Roslyn (4.10, C# 12) has no partial properties, so the embed
         // declarations themselves report CS0267/CS8145 here, as in every sibling fixture; the errors that

@@ -50,6 +50,9 @@ namespace go;
 
     public static UntypedComplex operator -(UntypedComplex value) => -value.m_value;
 
+    // Without its own unary plus, `+c` bound an integer's through an implicit conversion and lost its imaginary part.
+    public static UntypedComplex operator +(UntypedComplex value) => value;
+
     public static UntypedComplex operator *(UntypedComplex left, UntypedComplex right) => left.m_value * right.m_value;
 
     public static UntypedComplex operator /(UntypedComplex left, UntypedComplex right) => left.m_value / right.m_value;

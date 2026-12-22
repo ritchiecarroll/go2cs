@@ -405,7 +405,7 @@ func (v *Visitor) convIdent(ident *ast.Ident, context IdentContext) string {
 	// production class, which nothing declared in the bridge can shadow.
 	if obj := v.info.ObjectOf(ident); name == "" && v.whiteboxProductionNameShadowed(obj) {
 		name = globalQualifyRooted(packageNamespace+"."+getSanitizedImport(v.options.testProductionName+PackageSuffix)) +
-			"." + getSanitizedIdentifier(v.getIdentName(ident))
+			"." + v.packageMemberName(ident)
 	}
 
 	// A production package-level value read from a TEST class, where a child namespace of its name is in view. The
@@ -417,7 +417,7 @@ func (v *Visitor) convIdent(ident *ast.Ident, context IdentContext) string {
 	// holder reads for the same lookup (namespaceHides), over the child-namespace map that renames a colliding
 	// alias (computeImportAliasRenames).
 	if obj := v.info.Uses[ident]; name == "" && v.testClassValueHiddenByNamespace(obj) {
-		name = v.packageScopeClassName(obj) + "." + getSanitizedIdentifier(v.getIdentName(ident))
+		name = v.packageScopeClassName(obj) + "." + v.packageMemberName(ident)
 	}
 
 	// A DOT-IMPORTED (`. "time"`) package member is referenced BARE, so there is no selector for
@@ -430,7 +430,7 @@ func (v *Visitor) convIdent(ident *ast.Ident, context IdentContext) string {
 	}
 
 	if name == "" {
-		name = getSanitizedIdentifier(v.getIdentName(ident))
+		name = v.packageMemberName(ident)
 	}
 
 	// A SAME-PACKAGE generic function referenced as a VALUE — the bare-ident method group
@@ -567,6 +567,19 @@ func (v *Visitor) lambdaTakesValueCopy(ident *ast.Ident) bool {
 	capturedObj, tracked := v.lambdaCapture.currentLambdaVarObjs[ident.Name]
 
 	return !tracked || capturedObj == nil || v.info.ObjectOf(ident) == capturedObj
+}
+
+// packageMemberName spells ident as its declaration does. A Go function named Main is declared ΔMain, since C# keeps
+// Main for the entry point (getSanitizedFunctionName), so its bare uses say ΔMain too: a use that kept the Go name
+// bound the generated entry point, and `Main()` ran the program again. Every other name takes the ordinary rules.
+func (v *Visitor) packageMemberName(ident *ast.Ident) string {
+	if ident.Name == "Main" {
+		if fn, isFunc := v.info.ObjectOf(ident).(*types.Func); isFunc {
+			return getMethodName(fn, ident.Name)
+		}
+	}
+
+	return getSanitizedIdentifier(v.getIdentName(ident))
 }
 
 // stmtCaptureCopyName returns the capture copy a go or defer statement being converted took of ident

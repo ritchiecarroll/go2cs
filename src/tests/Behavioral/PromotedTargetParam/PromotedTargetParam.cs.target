@@ -52,7 +52,7 @@ internal static void main() {
 
     var fp = new ForeignByPointer(Ꮡ(new targetlib.Finder(Name: "foreign-pointer")));
     fmt.Println(fp.Finder.Value.Match("param"));
-    fp.Finder.Value.Retarget("foreign-pointer-renamed");
+    fp.Finder.Retarget("foreign-pointer-renamed");
     fmt.Println(fp.Finder.Value.Match("param"));
 }
 

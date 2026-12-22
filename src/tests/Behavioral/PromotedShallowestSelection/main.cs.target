@@ -334,9 +334,9 @@ internal static partial void main() {
     var a = new o1(Ꮡ(new lib.Box()), new mid());
     ref var b = ref heap<o2>(new o2(new lib.Box(), Ꮡ(new mid())), out var Ꮡb);
     ref var c = ref heap<o3>(new o3(Ꮡ(new lib.Box()), Ꮡ(new mid())), out var Ꮡc);
-    a.Box.Value.Bump();
+    a.Box.Bump();
     Ꮡb.of(o2.ᏑBox).Bump();
-    c.Box.Value.Bump();
+    c.Box.Bump();
     fmt.Println(a.Box.Value.Name(), b.Box.Name(), c.Box.Value.Name());
     fmt.Println(a.N, a.Box.N, a.mid.N, b.N, b.Box.N, b.mid.N, c.N, c.Box.N, c.mid.N);
     Namer n = a;
