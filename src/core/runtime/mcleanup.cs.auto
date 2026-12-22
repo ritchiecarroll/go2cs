@@ -259,7 +259,7 @@ internal static void Stop⁔(/*this*/ Cleanup c) {
                 // Reached the end of the linked list. Stop searching at this point.
                 break;
             }
-            if (offset == s.offset && _KindSpecialCleanup == s.kind && (s.Reinterpret<special, specialCleanup>()).Value.id == c.id) {
+            if (offset == s.offset && _KindSpecialCleanup == s.kind && (s.Reinterpret<special, specialCleanup>()).id == c.id) {
                 // The special is a cleanup and contains a matching cleanup id.
                 iter.ValueSlot = s.next;
                 found = s;
