@@ -337,7 +337,7 @@ Lookalike code points (python unicodedata): ꓸ U+A4F8 LISU LETTER TONE MYA TI; 
 _ΔpN: src/go2cs/visitFuncDecl.go:1551-1565#03b3c7 and :3435-3443#701c82; :60-68#c625cd and :2250#dbca80 (a lone blank parameter stays `_` unless the body uses a `_ =` discard or a select receive-and-discard, `case <-ch:`, because a parameter named `_` captures C#'s discards); in a function declaration, UnnamedParams/main.cs.target:17 `internal static void discard(nint _) {` (Go UnnamedParams/main.go:14 `func discard(int)`) and UnnamedParams/main.cs.target:22 `internal static void bothUnnamed(nint _Δp0, params ꓸꓸꓸstring ʗp) {`; a body-less signature (a function type, or an interface method) converted outside a function declaration reads no function's body and keeps a lone `_`, src/go2cs/visitFuncDecl.go:2251 `dupBlankParams := hasDuplicateBlankParams(parameters) || bodyUsesBlankDiscard(v.currentFuncDecl)`, because visitFuncDecl clears the field when it returns (set at src/go2cs/visitFuncDecl.go:645 `v.currentFuncDecl = funcDecl`, cleared by src/go2cs/visitFuncDecl.go:656 `defer v.leaveFuncDecl()`); until 2026-12-09 nothing cleared it, so such a signature took its discard test from the LAST function converted, and the same declaration rendered `_` or `_Δp0` by source order; a lone `_` whatever precedes it: CaptureHoistThroughConversion/main.cs.target:7 `public delegate void Handler(nint _);` (Go CaptureHoistThroughConversion/main.go:23 `type Handler func(int)`, converted before any function), BlankIdentifierCollision/main.cs.target:36 `internal delegate stateFn stateFn(nint _);` (converted after BlankIdentifierCollision/main.go:40 `_, _, _, _ = a, b, c, d`, where it was `_Δp0`) and AnonymousInterfaces.cs.target:55 `(nint, error) Read(slice<byte> _);` (the field interface of AnonymousInterfaces.go:44 `R interface{ Read([]byte) (int, error) }`, where it was `_Δp0`); one lifted while a function declaration converts still takes that function's test: AnonymousInterfaces.cs.target:38 `(nint, error) Read(slice<byte> _Δp0);` (lifted from AnonymousInterfaces.go:28 `func takesReader(r interface{ Read([]byte) (int, error) }) {`, whose body has AnonymousInterfaces.go:30 `n, _ := r.Read(buf)`); several: GenericTypeInstantiation.cs.target:45#f1c413.
 Δio: the import alias `io` collides with the child namespace `go.io` (from io/fs) inside `namespace go`: src/go2cs/conversionDriver.go:781#df2c73, src/go2cs/perUnitAliasRenames_test.go:57#b26865.
 `main` -> `Main` until C46 (2026-11-11); since then `main` keeps its name and go2cs-gen's MainEntryGenerator writes `Main`. A Go function named `Main` becomes `ΔMain` (src/go2cs/identifierNaming.go:402-410#95eaaa).
-A member golib adds itself: src/core/golib/array.cs:631 `public array<T> ΔClone()`.
+A member golib adds itself: src/core/golib/array.cs:642 `public array<T> ΔClone()`.
 The ʗp box-forwarder: the [GoRecv] generator's ж-forwarder, src/gen/go2cs-gen/Templates/ReceiverMethod/ReceiverMethodTemplate.cs:93-97#b0ed6c and :151#d96a98.
 Set‿ example: NamedMapMethodShadow/main.cs.target:95#7fd7fe (a user package, so plain literals).
 lazyᴛ_Lu (the ᴛ row's holder example): src/core/unicode/tables.cs:2887 `[GoLazy] partial class lazyᴛ_Lu {`. -->
@@ -4793,7 +4793,7 @@ the Go type may declare ([Struct Types](#struct-types)). An array reached only t
 **Converting a slice to an array copies; converting it to an array pointer shares.** Go has both forms,
 and go2cs keeps the difference:
 
-<!-- source: src/tests/Behavioral/SliceToArrayPointerAlias/main.go:28-41 -->
+<!-- source: src/tests/Behavioral/SliceToArrayPointerAlias/main.go:31-44 -->
 ```go
 func writeThrough(dst []byte) {
 	d := (*[4]byte)(dst)
@@ -4810,7 +4810,7 @@ func valueCopy(src []byte) [4]byte {
 	return a
 }
 ```
-<!-- source: src/tests/Behavioral/SliceToArrayPointerAlias/main.cs.target:7-19 -->
+<!-- source: src/tests/Behavioral/SliceToArrayPointerAlias/main.cs.target:8-20 -->
 ```csharp
 internal static void writeThrough(slice<byte> dst) {
     var d = Ꮡ(array<byte>.Alias(dst, 4));
@@ -7244,7 +7244,7 @@ also declares, as `off` is here ([Shadowing](#short-variable-redeclaration-shado
 GenericTypeInference/GenericTypeInference.go:28 `for i, v := range s {` -> .cs.target:33 `foreach (var (i, v) in range(s)) {`; ArrayRangeSnapshot/ArrayRangeSnapshot.go:18#369a4d -> .cs.target:18#ad323e;
 StringByteSemantics/main.go:12#090d9f -> main.cs.target:9#6128a5; GenericTypeInference/GenericTypeInference.go:138#39c6b8 -> .cs.target:141#d313cc;
 ChannelSendToClosed/ChannelSendToClosed.go:15#5e475c -> .cs.target:18#6aa335 (the source names the received value `i`; the table names it `v` so a reader does not take it for an index); RangeOverIntegerTypes/main.go:98#97be49 -> main.cs.target:77#07ce5b
-ΔRangeSnapshot: src/core/golib/array.cs:821#0365c4 (an allocation-free copy of the array for the loop).
+ΔRangeSnapshot: src/core/golib/array.cs:832#0365c4 (an allocation-free copy of the array for the loop).
 Moved to the reference (range over every integer type): the row `for i := range b` -> `foreach (var i in range<uint8>(b))`,
 RangeOverIntegerTypes/main.go:46#c9c2ff -> main.cs.target:28#ceff36 -->
 **Every `range` becomes a `foreach`.** Two range variables become a C# tuple, `var (i, v)`, and a blank `_` in the
@@ -8724,7 +8724,7 @@ pointer's deref alias, golden DirectBoxReceiverPassedWhole/main.cs.target:18#151
 RuntimeErrorPanic.NilPointerDereference(). No divide check is emitted anywhere in src/go2cs.
 The catch filter maps DivideByZeroException and NullReferenceException:
 src/core/golib/runtime/RuntimeErrorPanic.cs:675#351d17 (TryAsPanic). Bounds checks throw
-RuntimeErrorPanic.IndexOutOfRange directly: src/core/golib/slice.cs:389#ae078f, array.cs:448#ae078f.
+RuntimeErrorPanic.IndexOutOfRange directly: src/core/golib/slice.cs:389#ae078f, array.cs:459#ae078f.
 2026-09-27 accuracy pass: `divide` has no frame, so the mapping happens in outerGuard's catch filter. -->
 **Runtime errors are panics too.** In `divide`, `a / b` with `b` zero raises .NET's `DivideByZeroException`.
 `outerGuard`'s `catch`, the nearest one up the call stack, turns it into Go's panic,
@@ -10889,7 +10889,7 @@ to a pointer is a box that holds a box. Go's `int` is `nint`
 
 A local that a closure, a `go` statement or a `defer` statement shares with the function that declares
 the local can also get this form, so both sides see one variable. [Function Values and Closures](#function-values-and-closures)
-covers captures. <!-- other routes to the box: `&a`, a method that keeps its receiver's address, a pointer-method value: src/go2cs/escapeAnalysisOperations.go:1353, 1360#e568f1. rule: src/go2cs/escapeAnalysisOperations.go:1337-1339 (`escapes = (closureContainsIdent && !isValueType(...)) || takesAddress || usedAsRef`; isValueType is true only for basic types, variableAnalysisOperations.go:3182-3191#4ff829); go/defer arms: escapeAnalysisOperations.go:1192, 1236#49f594; written-after-capture picks box versus snapshot routing: variableAnalysisOperations.go:2259-2266#9a0790. reference-shaped types: escapeAnalysisOperations.go:2510-2518, 2193-2213#a1be01; probeI1 src/tests/Behavioral/ClosureWriteVisibility/main.go:152#ddb363 -> main.cs.target:144#25037b. Examples in src/tests/Behavioral/ClosureWriteVisibility: probeA1 boxed and written through the box, main.cs.target:18-21 (`ref var t = ref heap<Tally>(new Tally(5, "s"), out var Ꮡt);` … `Ꮡt.Value.total += 100;`); probeA3 boxed but read-only after all writes, so the closure takes a snapshot, main.cs.target:37-41 (`var tʗ1 = t;`); probeN1 captured int stays plain, main.go:193-197#2efa30 -> main.cs.target:188-193 (`nint n = 0; [GoFunc("probeN1.func1")] void inc() { n++; }`). Reference: pointers.md:478#ca6b44. heap overloads: src/core/golib/builtin.cs:3094#f029f1 (zero value) and :3173#1853dd (starting value). -->
+covers captures. <!-- other routes to the box: `&a`, a method that keeps its receiver's address, a pointer-method value: src/go2cs/escapeAnalysisOperations.go:1353, 1360#e568f1. rule: src/go2cs/escapeAnalysisOperations.go:1340-1342 (`escapes = (closureContainsIdent && !isValueType(...)) || takesAddress || usedAsRef`; isValueType is true only for basic types, variableAnalysisOperations.go:3182-3191#4ff829); go/defer arms: escapeAnalysisOperations.go:1192, 1236#49f594; written-after-capture picks box versus snapshot routing: variableAnalysisOperations.go:2259-2266#9a0790. reference-shaped types: escapeAnalysisOperations.go:2510-2518, 2193-2213#a1be01; probeI1 src/tests/Behavioral/ClosureWriteVisibility/main.go:152#ddb363 -> main.cs.target:144#25037b. Examples in src/tests/Behavioral/ClosureWriteVisibility: probeA1 boxed and written through the box, main.cs.target:18-21 (`ref var t = ref heap<Tally>(new Tally(5, "s"), out var Ꮡt);` … `Ꮡt.Value.total += 100;`); probeA3 boxed but read-only after all writes, so the closure takes a snapshot, main.cs.target:37-41 (`var tʗ1 = t;`); probeN1 captured int stays plain, main.go:193-197#2efa30 -> main.cs.target:188-193 (`nint n = 0; [GoFunc("probeN1.func1")] void inc() { n++; }`). Reference: pointers.md:478#ca6b44. heap overloads: src/core/golib/builtin.cs:3094#f029f1 (zero value) and :3173#1853dd (starting value). -->
 
 A package-level variable whose address is taken is declared the same way, as a static box `ᏑX` and a `ref`
 property `X => ref ((StaticBox<T>)ᏑX).ValueSlot` that reads and writes through it, so `&X` is `ᏑX`. Every exported
@@ -11603,7 +11603,7 @@ layout rules and writes the number into the C#. The Go expression stays beside i
 ([Struct Types](#struct-types)), and `default` is its zero value
 ([Nil and Zero Values](#nil-and-zero-values)). The operand is never evaluated, as in Go. The numbers are
 Go's for the target architecture, here amd64.
-<!-- the fold reads go/types' constant (src/go2cs/convCallExpr.go:4614-4635#015084); packages load with the target platform's GOARCH, src/go2cs/conversionDriver.go:151#c8dfe1, and the emitted layout uses the same sizes, src/go2cs/zeroSizeFieldLayout.go:70-83#03aa04 (types.SizesFor("gc", arch), amd64 by default). UnsafeOperations' golden is converted for amd64. -->
+<!-- the fold reads go/types' constant (src/go2cs/convCallExpr.go:4612-4633#015084); packages load with the target platform's GOARCH, src/go2cs/conversionDriver.go:151#c8dfe1, and the emitted layout uses the same sizes, src/go2cs/zeroSizeFieldLayout.go:70-83#03aa04 (types.SizesFor("gc", arch), amd64 by default). UnsafeOperations' golden is converted for amd64. -->
 
 `Alignof` and `Offsetof` fold the same way: `unsafe.Offsetof(x.c)` becomes
 `/* unsafe.Offsetof(x.c) */ (uintptr)16`.
@@ -11871,7 +11871,7 @@ internal/unsafeheader's own tests, which build a slice and a string this way, pa
      (docs/phase4/DATA-rebank-prep-c1-2026-10-22.md, section 2). The page said "on linux and windows"; no
      windows reading at go1.26.10 is recorded (the re-bank owes it,
      docs/PLAN-rebank-go126.md:450 (`E3 retires, and the row rejoins`)), so windows is left off until one is. -->
-<!-- emission: a probe at 8c091fc3a (the field-by-field build of internal/unsafeheader's TestWriteThroughHeader over a local `type sliceHeader struct { Data unsafe.Pointer; Len, Cap int }`) converts to `var hdr = Ꮡalias.Reinterpret<slice<byte>, sliceHeader>();` then `hdr.Data = @unsafe.Pointer.FromPinnedBox(Ꮡ(s, 0)); hdr.Cap = cap(s); hdr.Len = len(s);`. Dispatch: src/core/golib/ж.PointerExtensions.cs:327-333#5854db (SliceHeaderBox, StringHeaderBox). The setter: src/gen/go2cs-gen/FieldAccessGenerator.cs:54-60#0a17f4 (remarks), :500 (`{receiver}.OnHeaderStore();`, the setter, receiver being ʗp or the box a named pointer wrapper holds), :854-871#64a4fe (IsHeaderShaped). The commit and limits L1-L3: src/core/golib/ж.SliceHeaderBox.cs:64-82#63bcd1 (remarks), :540#9f58e1 (OnHeaderStore); the string half: src/core/golib/ж.StringHeaderBox.cs:32-61#874b40. Guards: GolibTests HeaderWriteThroughTests; GenTests AHeaderShapedStructGetsGetSetPropertiesWhoseSetterCommitsTheHeader, ANearMissOfTheHeaderShapeKeepsItsRefProperties. Reference: docs/ConversionStrategies-Reference/pointers.md:3654-3663#cc40fb. Platform: see the note above. -->
+<!-- emission: a probe at 8c091fc3a (the field-by-field build of internal/unsafeheader's TestWriteThroughHeader over a local `type sliceHeader struct { Data unsafe.Pointer; Len, Cap int }`) converts to `var hdr = Ꮡalias.Reinterpret<slice<byte>, sliceHeader>();` then `hdr.Data = @unsafe.Pointer.FromPinnedBox(Ꮡ(s, 0)); hdr.Cap = cap(s); hdr.Len = len(s);`. Dispatch: src/core/golib/ж.PointerExtensions.cs:327-333#5854db (SliceHeaderBox, StringHeaderBox). The setter: src/gen/go2cs-gen/FieldAccessGenerator.cs:54-60#0a17f4 (remarks), :500 (`{receiver}.OnHeaderStore();`, the setter, receiver being ʗp or the box a named pointer wrapper holds), :854-871#64a4fe (IsHeaderShaped). The commit and limits L1-L3: src/core/golib/ж.SliceHeaderBox.cs:64-82#63bcd1 (remarks), :540#9f58e1 (OnHeaderStore); the string half: src/core/golib/ж.StringHeaderBox.cs:32-61#874b40. Guards: GolibTests HeaderWriteThroughTests; GenTests AHeaderShapedStructGetsGetSetPropertiesWhoseSetterCommitsTheHeader, ANearMissOfTheHeaderShapeKeepsItsRefProperties. Reference: docs/ConversionStrategies-Reference/pointers.md:3675-3684#cc40fb. Platform: see the note above. -->
 
 **A pointer passed to a system call stays alive until the call returns, as in Go.** Go guarantees this
 for `uintptr(unsafe.Pointer(p))` written directly in a `syscall.Syscall` argument list. The converter
