@@ -302,9 +302,10 @@ by name in three cases. Go returns a slice that shares the memory.
 - The element holds a pointer (a pointer, a string, a struct with a pointer field): `elements that hold references
   are viewed only in a Go slice or array of T here, and ptr points into none`. It is reached from a variable or a
   field, `x := &n; s := unsafe.Slice(&x, 1)` or `unsafe.Slice(&st.p, 1)`, and from elements of another type: when
-  either element type is itself a pointer, func, map, chan or interface, or is an array (a `[]PT` with `type PT *int`
-  read as `*int` elements, a `[]*int` read as `struct{ P *int }` elements), or when the two do not hold the same fields
-  in the same places (a `[]string` read as `struct{ p unsafe.Pointer; n int }`).
+  either element type is itself a pointer or a func (a `[]PT` with `type PT *int` read as `*int` elements, a `[]*int`
+  read as `struct{ P *int }` elements), when the view's element type is an array, when one named interface type is read
+  as another, or when the two do not hold the same fields in the same places (a `[]string` read as
+  `struct{ p unsafe.Pointer; n int }`, or a struct that nests another read as the flat struct with the same fields).
 - The element is an array, even one that holds no pointer: `var a [2]int; unsafe.Slice(&a, 1)` panics with
   `elements that are arrays are viewed only in a Go slice or array of [?]int here` (go2cs names an array type without
   its length).
@@ -318,6 +319,9 @@ that holds none: `unsafe.Slice(&k, 1)` for an `int k` and `unsafe.Slice(&st.b, 1
 `&s[0]` and `unsafe.SliceData(s)` are `&k` and `&st.b`. Any `unsafe.Slice(p, 0)` is Go's empty slice. Workaround: keep such
 values in a slice, `xs := []*int{&n}` and `unsafe.Slice(&xs[0], 1)`, or convert the elements one at a time,
 `(*int)(s[i])`.
+
+One such read is silent. Elements that are arrays, read as a type that holds no pointer (`unsafe.Slice` over a
+`[][8]byte` read as `uint64` elements), give the right values, but a write through the view is lost.
 <!-- 2026-12-17/18, claude/r-defined-ptr-struct (COORD 165611Z / 173441Z / 005734Z, the A-reviewer's RD6 "slice view" and
      single-variable probes): at aa2ae8173b the other-type read panicked by name ("dereference of a managed pointer with
      no address"); at 5d3f9c0b92, where a defined pointer type became a struct over its box, unsafe.Slice's fallback built
@@ -344,6 +348,11 @@ values in a slice, `xs := []*int{&n}` and `unsafe.Slice(&xs[0], 1)`, or convert 
      types are value types (ReinterpretWindow), so `[]Named` over `[]string` stopped panicking and the "elements of
      another type" line narrowed to the pairs still refused. PT read as `**int` keeps the refusal, because a
      value-type array cannot be read as a reference-typed one; PointerWordViewTests still pins it. -->
+<!-- 2026-12-21, the A-reviewer's close-check of claude/i9-unsafe-slice-alias-followups at 80c5848b5c, each shape against
+     go run (go1.26.12) three times: `[]MM` read as map[string]int, `[]MC` as chan int and `[]any` as `[]ME`, each both
+     ways, run as in Go, so maps, channels and `any` left the refused list. Pointers and funcs both ways, an array as the
+     view's element type, one named interface read as another, and `[]Wrap` (Wrap{Inner Pair}) read as Twin panic by name.
+     The silent sentence: `[][8]byte` read as uint64 and `[]Arr4` as uint32 lose the write, the same before that change. -->
 
 <a id="the-packages-do-not-ship-linux-arm64"></a>
 ## Converting modernc sqlite for Windows needs a seed for libc's `largeInteger` {#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger}
@@ -3618,15 +3627,17 @@ explicitly before the call, so that in Go too the write does not reach what the 
 ## A generic function value over an anonymous struct is two functions across packages {#a-generic-function-value-over-an-anonymous-struct-is-two-functions-across-packages}
 
 **Symptom.** A function value of a generic function instantiated with a type argument that mentions an anonymous
-struct, such as `lib.Pick[*item, struct{ A int }]`, taken in two functions, in one package or two, is two
-functions in the converted program where Go has one: `reflect.ValueOf(f).Pointer()` differs between the two
-functions, and a map keyed by that pointer holds two entries. Within one function every value of it is one
-function, as in Go, and calling it gives Go's result everywhere.
+struct, such as `lib.Pick[*item, struct{ A int }]`, is two functions in the converted program, where Go has one, when
+it is taken in two packages, or in two functions that each infer the struct from a variable of their own:
+`reflect.ValueOf(f).Pointer()` differs between the two, and a map keyed by that pointer holds two entries. Within one
+function every value of it is one function, as in Go. So are the values taken in two functions of one package that
+write the struct in the type argument (`id[struct{ C int }]`) or pass a literal of it (`apply(id, struct{ D int }{})`).
+Calling it gives Go's result everywhere.
 
-**Cause.** go2cs declares an anonymous struct as a C# type in each function that spells it, so the two functions
-instantiate the function with two different C# types. On the master branch the conversion warns at each such
-function value (`GO2CS2028`), written (`id[struct{ C int }]`) or inferred (`apply(id, struct{ D int }{})`); a call
-is not warned.
+**Cause.** go2cs declares an anonymous struct as a C# type in each package that spells it, and in each function that
+declares a variable of it, so the two values instantiate the function with two different C# types. On the master
+branch the conversion warns at each such function value (`GO2CS2028`), written or inferred, because it cannot see how
+another package takes it; a call is not warned.
 
 **Workaround.** Give the struct a name (`type pair struct{ A int }`) and use the name in both packages.
 <!-- 2026-12-18 (C1, NOTE 2 identity fold, COORD 20261218T045300Z): Go 1.26.12 reads lib.One[T] taken in two
@@ -3638,6 +3649,11 @@ is not warned.
      warning: std on 5 targets 2 generic func values, 0 with an anonymous struct; client-go 63, 0; behavioral
      1429 in 1420 modules, 0. The cure, one lifted type shared across packages, is queued for the release after
      .5 (Roadmap). -->
+<!-- 2026-12-21 (COORD, train 39 union): the NestedAnonStructLift seat publishes the lift of a struct written in an
+     uncalled instantiation, so two functions of one package now share it. Read from the emission of a probe at the
+     union, not run: both functions render one type for the written form and for a literal argument, one type each for
+     a struct inferred from a local variable, and the second package renders its own. The written form is pinned by
+     TestFuncValueWarnsAnAnonymousStructTypeArgument. -->
 
 ## A method value of a method a generic or function-local defined type promotes does not build {#a-method-value-of-a-method-a-generic-or-function-local-defined-type-promotes-does-not-build}
 
