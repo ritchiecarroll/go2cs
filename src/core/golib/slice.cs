@@ -734,6 +734,17 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
         m_capacity = max - low;
     }
 
+    // `make([]T, len, cap)` with the capacity written: Go panics for a negative one, and -1 is the constructor below's
+    // mark for "none given". That mark is the default VALUE a caller's assembly carries, so it stays for packages already
+    // compiled against it, and an explicit capacity binds here (C# prefers the overload with no default to fill in).
+    [EditorBrowsable(EditorBrowsableState.Never)] public slice(nint length, nint capacity) : this(length, WrittenCapacity(length, capacity), 0) { }
+
+    // A length Go refuses is refused first, by the constructor this feeds (makeslice's order).
+    private static nint WrittenCapacity(nint length, nint capacity) =>
+        capacity < 0 && length >= 0 && (length <= Array.MaxLength || GoZeroSizeFacts<T>.IsZeroSize)
+            ? throw RuntimeErrorPanic.MakeSliceCapOutOfRange()
+            : capacity;
+
     public slice(nint length, nint capacity = -1, nint low = 0)
     {
         // This is the `make([]T, len[, cap])` path: Go panics RECOVERABLY for a negative or
@@ -756,8 +767,10 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
             if (low < 0)
                 throw new ArgumentOutOfRangeException(nameof(low), "Value is less than zero.");
 
-            if (capacity <= 0)
+            if (capacity == -1)
                 capacity = length;
+            else if (capacity < length)
+                throw RuntimeErrorPanic.MakeSliceCapOutOfRange();
 
             // The shared zerobase element stands in for the backing: non-null, so `== nil` is false
             // exactly as for any other `make`d slice, and never indexed — every window bound is
@@ -778,8 +791,10 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
         if (low < 0)
             throw new ArgumentOutOfRangeException(nameof(low), "Value is less than zero.");
 
-        if (capacity <= 0)
+        if (capacity == -1)
             capacity = length;
+        else if (capacity < length)
+            throw RuntimeErrorPanic.MakeSliceCapOutOfRange();
 
         m_array = AllocationCounter.NewArray<T>(capacity);
         m_low = low;
@@ -800,6 +815,9 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
     // The WHOLE backing is filled, not just the first 'length' elements: Go zeroes the full
     // allocation, so the capacity beyond the length is already valid storage once a re-slice or
     // append exposes it.
+    [EditorBrowsable(EditorBrowsableState.Never)] public slice(nint length, Func<T> elementFactory, nint capacity)
+        : this(length, elementFactory, WrittenCapacity(length, capacity), 0) { }
+
     public slice(nint length, Func<T> elementFactory, nint capacity = -1, nint low = 0)
         : this(length, capacity, low)
     {
@@ -1759,9 +1777,10 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
         return source;
     }
 
+    // p2 is -1 where make<T> was given no capacity, so this names the constructor that reads it so.
     public static slice<T> Make(nint p1 = 0, nint p2 = -1)
     {
-        return new slice<T>(p1, p2);
+        return new slice<T>(p1, p2, 0);
     }
 
     public static slice<T> From<TSource>(TSource[]? array)

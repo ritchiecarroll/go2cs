@@ -14,7 +14,7 @@ partial struct sigctxt {
 
 //go:nosplit
 //go:nowritebarrierrec
-internal static ж<regs64> regs⁔(/*this*/ ref sigctxt c) { return (@unsafe.Pointer.To<ucontext>(c.ctxt)).Value.uc_mcontext.Ꮡss; }
+internal static ж<regs64> regs⁔(/*this*/ ref sigctxt c) { return (@unsafe.Pointer.To<ucontext>(c.ctxt)).uc_mcontext.Ꮡss; }
 
 internal static uint64 r0⁔(/*this*/ ref sigctxt c) { return c.regs().x[0]; }
 internal static uint64 r1⁔(/*this*/ ref sigctxt c) { return c.regs().x[1]; }

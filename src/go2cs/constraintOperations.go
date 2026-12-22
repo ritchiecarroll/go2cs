@@ -354,8 +354,8 @@ func (v *Visitor) getLiftedConstraints(typ types.Type, name string) string {
 			constraints = []string{}
 		}
 
-		if len(constraints) > 0 {
-			liftedConstraints = append(liftedConstraints, constraints...)
+		for _, constraint := range constraints {
+			liftedConstraints = append(liftedConstraints, numericsConstraint(constraint))
 		}
 	}
 
