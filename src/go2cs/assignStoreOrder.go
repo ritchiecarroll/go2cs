@@ -16,11 +16,13 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"slices"
 )
 
 // defineStoresEarly reports whether writing a mixed `:=` (or an `=` with a blank target) as one statement per target
-// lets a right-hand side see an earlier target's store: a later right-hand side names the target, or holds a call or a
-// receive while something other than this statement can reach the target (varIsShared).
+// lets a right-hand side see an earlier target's store: a later right-hand side names the target, holds a call or a
+// receive while something other than this statement can reach the target (varIsShared), or reads through a pointer or a
+// slice while one can lead to the target (varAddressTaken).
 func (v *Visitor) defineStoresEarly(lhsExprs, rhsExprs []ast.Expr) bool {
 	if v.lhsReusedInLaterRhs(lhsExprs, rhsExprs) {
 		return true
@@ -33,15 +35,58 @@ func (v *Visitor) defineStoresEarly(lhsExprs, rhsExprs []ast.Expr) bool {
 			continue
 		}
 
-		for _, rhs := range rhsExprs[min(i+1, len(rhsExprs)):] {
-			if v.runsOtherCode(rhs) {
-				if v.varIsShared(v.info.ObjectOf(ident)) {
-					return true
-				}
+		later := rhsExprs[min(i+1, len(rhsExprs)):]
 
-				break
-			}
+		if slices.ContainsFunc(later, v.runsOtherCode) && v.varIsShared(v.info.ObjectOf(ident)) ||
+			slices.ContainsFunc(later, v.readsThroughPointer) && v.varAddressTaken(v.info.ObjectOf(ident)) {
+			return true
 		}
+	}
+
+	return false
+}
+
+// readsThroughPointer reports whether evaluating expr reads memory a pointer or a slice leads to: a dereference, a field
+// reached through a pointer, an element of a slice or of a pointer to an array, or a conversion that copies a slice's
+// elements. A func literal's body does not run where the literal stands.
+func (v *Visitor) readsThroughPointer(expr ast.Expr) bool {
+	found := false
+
+	ast.Inspect(expr, func(node ast.Node) bool {
+		switch n := node.(type) {
+		case *ast.FuncLit:
+			return false
+		case *ast.StarExpr:
+			found = found || !v.info.Types[n].IsType()
+		case *ast.SelectorExpr:
+			selection := v.info.Selections[n]
+			found = found || selection != nil && selection.Kind() == types.FieldVal && selection.Indirect()
+		case *ast.IndexExpr:
+			found = found || v.viewsElements(n.X)
+		case *ast.CallExpr:
+			found = found || v.info.Types[n.Fun].IsType() && len(n.Args) == 1 && v.viewsElements(n.Args[0]) && !v.viewsElements(n)
+		}
+
+		return !found
+	})
+
+	return found
+}
+
+// viewsElements reports whether expr is a slice or a pointer to an array, whose elements other code can hold too.
+func (v *Visitor) viewsElements(expr ast.Expr) bool {
+	exprType := v.info.TypeOf(expr)
+
+	if exprType == nil {
+		return false
+	}
+
+	switch t := exprType.Underlying().(type) {
+	case *types.Slice:
+		return true
+	case *types.Pointer:
+		_, isArray := t.Elem().Underlying().(*types.Array)
+		return isArray
 	}
 
 	return false
