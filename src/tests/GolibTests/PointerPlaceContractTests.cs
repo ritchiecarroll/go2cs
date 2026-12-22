@@ -43,6 +43,14 @@ public class PointerPlaceContractTests
         internal static ref array<nint> Ꮡarr(ref holder instance) => ref instance.arr;
     }
 
+    private struct counted
+    {
+        internal @string name;
+        internal nint n;
+
+        internal static ref nint Ꮡn(ref counted instance) => ref instance.n;
+    }
+
     private struct nest
     {
         internal nint z;
@@ -187,6 +195,10 @@ public class PointerPlaceContractTests
         slice<byte> second = @unsafe.Slice(Ꮡ(words, 1).Reinterpret<ulong, byte>(), 8);
         slice<byte> all = @unsafe.Slice(Ꮡ(words, 0).Reinterpret<ulong, byte>(), 16);
         slice<byte> fields = @unsafe.Slice(Ꮡv.Reinterpret<pair, byte>(), 16);
+        ref counted q = ref heap(new counted { name = "q" }, out ж<counted> Ꮡq);
+        slice<counted> qs = new[] { default, new counted { name = "qs" } };
+        slice<byte> held = @unsafe.Slice(Ꮡq.of(counted.Ꮡn).Reinterpret<nint, byte>(), 8);
+        slice<byte> heldElement = @unsafe.Slice(Ꮡ(qs, 1).of(counted.Ꮡn).Reinterpret<nint, byte>(), 8);
 
         Contract<byte>(
         [
@@ -208,10 +220,20 @@ public class PointerPlaceContractTests
             ("v+8", "&fields[8]", Ꮡ(fields, 8)),
             ("v+8", "(*byte)(&v.b)", Ꮡv.of(pair.Ꮡb).Reinterpret<nint, byte>()),
             ("v+8", "moved from &v", Moved<pair, byte>(Ꮡv, 8)),
+            ("q.n+0", "(*byte)(&q.n)", Ꮡq.of(counted.Ꮡn).Reinterpret<nint, byte>()),
+            ("q.n+0", "&held[0]", Ꮡ(held, 0)),
+            ("q.n+3", "&held[3]", Ꮡ(held, 3)),
+            ("q.n+3", "a second view", Ꮡ(@unsafe.Slice(Ꮡq.of(counted.Ꮡn).Reinterpret<nint, byte>(), 8), 3)),
+            ("q.n+3", "moved from &q.n", Moved<nint, byte>(Ꮡq.of(counted.Ꮡn), 3)),
+            ("q.n+3", "moved from &held[1]", Moved<byte, byte>(Ꮡ(held, 1), 2)),
+            ("qs[1].n+3", "&heldElement[3]", Ꮡ(heldElement, 3)),
+            ("qs[1].n+3", "moved from &qs[1].n", Moved<nint, byte>(Ꮡ(qs, 1).of(counted.Ꮡn), 3)),
             ("nil", "nil", go.ж<byte>.NilBox)
         ]);
 
-        Assert.AreEqual(0UL, x + words[0] + (ulong)v.a);
+        Assert.AreEqual(0UL, x + words[0] + (ulong)v.a + (ulong)q.n);
+        GC.KeepAlive(held);
+        GC.KeepAlive(heldElement);
     }
 
     // unsafe.Pointer has one number for a struct and its first field, so an array inside a struct is a place in the struct and

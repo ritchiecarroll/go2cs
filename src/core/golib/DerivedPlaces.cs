@@ -29,6 +29,14 @@ internal static class DerivedPlaces
         source = null!;
         held = NativeDerivation.HeldSource(native)!;
 
+        // An element of a slice over a field that is held for it (FieldHold.cs): the field's own pointer, at the held address.
+        if (held is FieldHold { Pointer: INilPointer field } hold)
+        {
+            source = field;
+            number = hold.Start;
+            return true;
+        }
+
         if (held is not IGoReflectBox { NativeAddress: 0, IsNilPointer: false, NamesZeroBase: false } box || held is not INilPointer pointer)
             return false;
 
