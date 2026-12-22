@@ -373,6 +373,12 @@
   ([Tuning](Tuning.md#native-aot-concurrent-gc)). The JIT keeps the .NET default.
   <!-- golib buildTransitive/go.lib.aot.targets, pinned by TestRecurseLocalRefsImportTheAotFoldDefault; owner ruling
        relayed by COORD 2026-12-15; readings in Tuning.md's comment beside the section. -->
+- SEAT claude/p5-assert-exact-types — **A type assertion tells arrays of different lengths apart, and related func
+  types.** `v.([4]int)` succeeded for a `[3]int`, and `case func() any:` took a `func() error`. Each now answers as
+  Go does, for a slice, pointer or map of such an array too, and a failed assertion to an array leaves a zero value
+  of the length asked for. [Known issues](KnownIssues.md#some-assertions-to-a-type-that-holds-an-array-ignore-its-length)
+  lists the forms that still ignore a length, such as an assertion to a type parameter in an exported generic function.
+  <!-- golib's sized assertion overloads and _ᶠ; rows AssertExactType, GolibTests.SizedAssertionTests. -->
 - SEAT claude/p2-foreign-adapter-same-name — **A package that has its own struct named like another package's
   struct can pass the other one as an interface.** client-go's `tools/events` declares an `EventSinkImpl` and passes
   `&typedv1core.EventSinkImpl{…}` as a `record.EventSink`; the package failed to build (CS1501 x3), because the
