@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("ReflectNewAtField.go", "ReflectNewAtField.cs", "ABk2goKmgoKClIKCppaCgpaCgoKWgoKCgpaCgg==")]
+[assembly: GoPositionMap("ReflectNewAtField.go", "ReflectNewAtField.cs", "ABk2goKmgoKClIKCppaCgpaCgoKWgoKCgpaCgpaCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;

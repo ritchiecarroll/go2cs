@@ -237,6 +237,8 @@ public sealed partial class TestRunner
         // since the last restore, and then restore to that (G's review of the watchdog).
         HostDescriptorLimit.RLimit? runDescriptorLimit = HostDescriptorLimit.Snapshot();
 
+        RootIsLive = true;
+
         for (int count = 0; count < m_options.Count; count++)
         {
             // GO'S ORDER, not the names' (D4). cmd/go's loadTestFuncs (load/test.go) lists the package's
@@ -271,10 +273,24 @@ public sealed partial class TestRunner
                 RestoreRunDescriptorLimit(runDescriptorLimit, "this iteration's parallel tests");
         }
 
+        RootIsLive = false;
         packageTimer.Stop();
         m_reporter.ReportPackage(ExitCode == 0 ? "pass" : "fail", packageTimer.Elapsed.TotalSeconds);
         return ExitCode;
     }
+
+    /// <summary>
+    /// Whether the tests are running: Go's runTests starts every top-level test with <c>t.Run</c> on a root <c>T</c> that
+    /// ends after the last of them. This host has no root execution, so a top-level test that asks for a live parent
+    /// (<see cref="TestExecution.Log"/>) asks this.
+    /// </summary>
+    internal bool RootIsLive
+    {
+        get => Volatile.Read(ref m_rootIsLive);
+        set => Volatile.Write(ref m_rootIsLive, value);
+    }
+
+    private bool m_rootIsLive;
 
     /// <summary>
     /// <c>-test.list</c>: prints each registered test whose name matches the pattern, one per line, and

@@ -148,6 +148,29 @@ public class LogAfterCompleteTests
             "the panic must carry Go's own text, composed exactly as Go 1.26's (*common).log composes it");
     }
 
+    // While the tests run, the root T every top-level test is a t.Run of is a live ancestor, though this host has no
+    // execution for it: a record, or a write, that comes late is dropped, as `go test -v` prints none. gin's TestH2c logs
+    // from its server goroutine once the listener is closed, and the panic ended the 195 tests after it.
+    [TestMethod]
+    public void ALateRecordOfATopLevelTestIsDroppedWhileTheTestsRun()
+    {
+        (TestRunner runner, TestReporter reporter) = NewRunner();
+
+        TestExecution solo = NewExecution(runner, "TestLateLogRunning");
+
+        Finish(solo, "solo terminal");
+        runner.RootIsLive = true;
+
+        solo.Log(LateRecord);
+        solo.WriteOutput(System.Text.Encoding.UTF8.GetBytes(LateRecord + "\n"));
+        Assert.IsNotNull(solo.Output());
+
+        Assert.IsFalse(TerminalOutput(reporter, solo.Name).Contains(LateRecord), "the test has reported; its record cannot change");
+
+        runner.RootIsLive = false;
+        Assert.ThrowsException<PanicException>(() => solo.Log(LateRecord), "once the tests are over nothing is live, and Go panics");
+    }
+
     // MUST-NOT-REGRESS: a live test's own record still goes to the live test. This arm passes with the
     // pre-fix body too, and is here so a fix that sent everything up the chain could not read green.
     [TestMethod]

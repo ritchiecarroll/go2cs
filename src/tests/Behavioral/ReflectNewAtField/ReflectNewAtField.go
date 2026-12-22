@@ -63,4 +63,10 @@ func main() {
 	p := reflect.NewAt(reflect.TypeOf(0), unsafe.Pointer(&n))
 	p.Elem().SetInt(9)
 	fmt.Println(n)
+
+	// NewAt of a nil pointer is a nil pointer of the type, not a pointer to a new zero value.
+	none := reflect.NewAt(reflect.TypeOf(q), nil)
+	typed, ok := none.Interface().(*Q)
+	fmt.Println(none.IsNil(), none.Type(), typed == nil, ok)
+	fmt.Println(reflect.NewAt(reflect.TypeOf([2]int{}), nil).Type(), reflect.NewAt(reflect.TypeOf(&q), nil).IsNil())
 }
