@@ -1650,11 +1650,14 @@ That is right for the sealed-marker idiom of generated gRPC code (`type server s
 whose `mustEmbedUnimplementedGreeterServer()` is empty). If the method's Go body does have an effect, the converted
 program skips it silently.
 
-A value of `lib.T` itself, or a `*lib.T`, that your package converts to `lib.I` (`lib.CallM(lib.T{})`) takes the same
-stand-in when `lib`'s own code never makes that conversion: `m` answers a zero value where Go calls `lib.T`'s, with no
-message. When `lib` makes it once, `lib`'s own adapter serves your package too.
-<!-- 2026-12-22 (P2): measured on a two-package program (Named, *Named and a struct of lib's that embeds Named): "" three
-     times where Go prints lib's text. BOARD, the 2026-11-27 P4 entry on the four shapes. -->
+A value of `lib.T` itself, or a `*lib.T`, that your package converts to an interface of `lib`'s (`lib.CallM(lib.T{})`)
+uses the adapter `lib` declares. `lib` declares one for each exported interface of its own that `T` or `*T` implements,
+with these exceptions: an unexported interface, a func type, a generic type, a method that `T` has from an embed two or
+more levels deep, and a pointer to an unexported type. For those, unless `lib` makes the same conversion itself, your
+package takes the same stand-in: `m` answers a zero value where Go calls `lib.T`'s, with no message.
+<!-- 2026-12-22 (P2): measured on a two-package program: 20 of 27 conversions of lib's own values answered "" where Go
+     prints lib's text, all of the kinds named here. samePackageImplements.go declares lib's own pairs. BOARD, the
+     2026-11-27 P4 entry on the four shapes. -->
 
 **Workaround.** Where you can change `lib`, let it convert the value: a function `func AsI(t T) I { return t }` in `lib`,
 called as `lib.CallM(lib.AsI(u.T))`.
