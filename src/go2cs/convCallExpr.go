@@ -7555,6 +7555,13 @@ func (v *Visitor) getFunctionSignature(callExpr *ast.CallExpr) *types.Signature 
 		// Qualified identifiers and method calls
 		sel, ok := v.info.Selections[fun]
 		if ok {
+			// A METHOD EXPRESSION, `(*T).Sum(t, 1, 2)`, takes its receiver as the first argument, and
+			// the selection's own type is the signature that declares it.
+			if sel.Kind() == types.MethodExpr {
+				sig, _ := sel.Type().(*types.Signature)
+				return sig
+			}
+
 			// Method call
 			if fn, ok := sel.Obj().(*types.Func); ok {
 				return fn.Type().(*types.Signature)

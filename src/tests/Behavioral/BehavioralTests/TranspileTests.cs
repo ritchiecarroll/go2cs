@@ -2047,6 +2047,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckMemProfileAllocFrames() => CheckTarget("MemProfileAllocFrames");
 
     [TestMethod]
+    public void CheckMethodExprArguments() => CheckTarget("MethodExprArguments");
+
+    [TestMethod]
     public void CheckMethodExprDotImport() => CheckTarget("MethodExprDotImport");
 
     [TestMethod]
