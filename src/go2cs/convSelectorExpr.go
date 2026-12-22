@@ -1655,6 +1655,21 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 		return v.zeroSizeFieldStoreTarget(selectorExpr, accessor, plain)
 	}
 
+	// A store TARGET on a field of an interface's header reached through a pointer the statement evaluated ahead of itself
+	// (see interfaceHeaderFieldCommits).
+	if box, ok := v.headerFieldStoreBoxes[selectorExpr]; ok {
+		_, pointer := headerFieldThroughPointer(selectorExpr, v.info)
+		pointee := v.info.TypeOf(pointer).Underlying().(*types.Pointer).Elem()
+
+		if v.fieldPropertyServesSelection(selectorExpr, pointee) {
+			v.recordFieldAccessType(pointee)
+		} else {
+			box += ".Value"
+		}
+
+		return fmt.Sprintf("%s.%s", box, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
+	}
+
 	// A store TARGET on a field of a slice's or string's header commits the header (see markHeaderFieldStores).
 	if pointer, ok := v.headerFieldStores[selectorExpr]; ok {
 		return v.headerFieldStoreTarget(selectorExpr, pointer)

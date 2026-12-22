@@ -192,9 +192,9 @@ public static class InterfaceHeaders
 internal sealed record InterfaceWordCopy(object Box, nuint? Number);
 
 /// <summary>
-/// The converter's WHOLE store through a header reinterpretation, <c>*(*H)(unsafe.Pointer(&amp;x)) = h</c> with x an
-/// interface, a slice or a string: the store, then <see cref="ж{T}.OnHeaderStore"/>, so a header box commits it (a no-op
-/// on every other box).
+/// The converter's stores through a header reinterpretation: a WHOLE store, <c>*(*H)(unsafe.Pointer(&amp;x)) = h</c> with
+/// x an interface, a slice or a string, which is the store, then <see cref="ж{T}.OnHeaderStore"/>, so a header box commits
+/// it (a no-op on every other box); and the commit after a store to one FIELD of an interface's header.
 /// </summary>
 [EditorBrowsable(EditorBrowsableState.Never)]
 public static class HeaderStore
@@ -216,4 +216,10 @@ public static class HeaderStore
         Store(box, source.Value);
         GC.KeepAlive(source);
     }
+
+    /// <summary>
+    /// Lets a header box commit the field store the converter emitted just before, <c>e.rtype = r</c>. A slice's or
+    /// string's header needs no such call: go2cs-gen's field setter commits it.
+    /// </summary>
+    public static void Commit<T>(ж<T> box) => box.OnHeaderFieldStore();
 }

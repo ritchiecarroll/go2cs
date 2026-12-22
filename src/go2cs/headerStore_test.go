@@ -6,9 +6,10 @@
 // version 3 only, which can be found in the LICENSE file.
 // Additional permission for emitted output: see LICENSE-EXCEPTION (AGPL section 7).
 
-// Guards the converter half of a store through a slice's or string's header (headerStore.go): each such store is
+// Guards the converter half of a store through a slice's, string's or interface's header (headerStore.go): each such store is
 // emitted through golib's committing HeaderStore or through the generated field property, whatever pointer it goes
-// through, and a store that is not one keeps its emission. The runtime half is the HeaderStoreCommits behavioral row.
+// through, and a store that is not one keeps its emission. The runtime half is the behavioral rows HeaderStoreCommits and
+// ReflectSliceLinknamePull.
 
 package main
 
@@ -122,6 +123,80 @@ func main() {
 
 	if body := funcBody(t, mainCs, " controls("); strings.Contains(body, headerStoreClass) || strings.Contains(body, "heap(") {
 		t.Errorf("a struct that is not a slice or string header took the committing store:\n%s", body)
+	}
+}
+
+// TestInterfaceHeaderFieldStoresCommit holds an interface's header to the same rule: a field store is followed by golib's
+// commit, whatever pointer it goes through, and a whole store through any pointer takes HeaderStore. A struct of the same
+// two words that the package views no interface through (the runtime's listNode) keeps its emission.
+func TestInterfaceHeaderFieldStoresCommit(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	mainCs := convertHeaderStoreFixture(t, `package main
+
+import "unsafe"
+
+type eface struct{ rtype, data unsafe.Pointer }
+type node struct{ prev, next unsafe.Pointer }
+
+func pack(r, d unsafe.Pointer) interface{} {
+	var i interface{}
+	e := (*eface)(unsafe.Pointer(&i))
+	e.rtype = r
+	e.data = d
+	return i
+}
+func tuple(e *eface, r, d unsafe.Pointer) { e.rtype, e.data = r, d }
+func cast(i interface{}, d unsafe.Pointer) { (*eface)(unsafe.Pointer(&i)).data = d }
+func whole(e *eface, o eface)              { *e = o }
+func star(e *eface, d unsafe.Pointer)      { (*e).data = d }
+func link(n *node, p unsafe.Pointer)       { n.prev = p; *n = node{} }
+func read(e *eface) unsafe.Pointer         { return e.data }
+
+func main() {
+	var i interface{}
+	e := (*eface)(unsafe.Pointer(&i))
+	tuple(e, nil, nil)
+	cast(i, nil)
+	whole(e, *e)
+	star(e, nil)
+	link(&node{}, nil)
+	println(pack(nil, nil) == nil, read(e) == nil)
+}
+`)
+
+	const commit = headerStoreClass + ".Commit("
+
+	for name, want := range map[string][]string{
+		"pack":  {"e.rtype = r;", commit + "e);", "e.data = d;", commit + "e);", "return"},
+		"tuple": {"(e.rtype, e.data) = (r, d);", commit + "e);"},
+		"cast":  {"var headerᴛ1 = ", "headerᴛ1.data = d;", commit + "headerᴛ1);"},
+		"whole": {headerStoreClass + ".Store(e, o);"},
+		"star":  {"(e.Value).data = d;", commit + "e);"},
+	} {
+		body := funcBody(t, mainCs, " "+name+"(")
+		rest := body
+
+		for _, step := range want {
+			_, after, found := strings.Cut(rest, step)
+
+			if !found {
+				t.Errorf("%s does not emit %q in order:\n%s", name, step, body)
+				break
+			}
+
+			rest = after
+		}
+	}
+
+	for _, name := range []string{"link", "read"} {
+		if body := funcBody(t, mainCs, " "+name+"("); strings.Contains(body, headerStoreClass) {
+			t.Errorf("%s stores through no interface header, and took the committing store:\n%s", name, body)
+		}
 	}
 }
 

@@ -25,7 +25,7 @@ namespace GolibTests;
 /// holds it, so a test that packs under a pointer's Type word passes whichever provider came first. Criteria: the Type
 /// word identity across value and pointer kinds and nil; a pointer round trips to the same box and a value to a copy;
 /// a whole store commits; a field store is refused by name on the next access (L1); an unminted word and a value that
-/// does not implement the interface are refused by name; only the two-unsafe.Pointer shape is admitted.
+/// does not implement the interface are refused by name; a store of one word at a time commits when the two name a value; only the two-unsafe.Pointer shape is admitted.
 /// </remarks>
 [TestClass]
 public class InterfaceHeaderBoxTests
@@ -142,7 +142,7 @@ public class InterfaceHeaderBoxTests
     }
 
     [TestMethod]
-    public void AFieldStoreIsRefusedByNameOnTheNextAccess()
+    public void AnUncommittedFieldStoreIsRefusedByNameOnTheNextAccess()
     {
         Eface h = Header(3L);
 
@@ -151,8 +151,91 @@ public class InterfaceHeaderBoxTests
         header.Value.rtype = h.rtype;
 
         PanicException panic = Assert.ThrowsException<PanicException>(() => header.Value);
-        StringAssert.Contains(panic.Message, "field by field");
+        StringAssert.Contains(panic.Message, "through a field's address");
         Assert.IsNull(y.ValueSlot, "the field store never reached the interface");
+    }
+
+    // The converter's emission of `e.rtype = r` and `e.data = d`: the store, then the commit.
+    private static void StoreType(ж<Eface> header, @unsafe.Pointer word)
+    {
+        header.Value.rtype = word;
+        HeaderStore.Commit(header);
+    }
+
+    private static void StoreData(ж<Eface> header, @unsafe.Pointer word)
+    {
+        header.Value.data = word;
+        HeaderStore.Commit(header);
+    }
+
+    [TestMethod]
+    public void FieldStoresCommitInEitherOrder()
+    {
+        Eface number = Header(3L), text = Header("s");
+        ж<long> pointer = new StandardBox<long>(5L);
+        Eface pointed = Header(pointer);
+
+        builtin.heap((object?)null, out ж<object?> y);
+        ж<Eface> header = y.Reinterpret<object?, Eface>();
+
+        StoreType(header, number.rtype);
+        Assert.IsNull(y.ValueSlot, "a value's Type alone names no value yet");
+        Assert.AreEqual(Number(number.rtype), Number(header.Value.rtype), "the header reads back the word it holds");
+        StoreData(header, number.data);
+        Assert.AreEqual(3L, y.ValueSlot);
+
+        StoreData(header, text.data);
+        Assert.AreEqual(3L, y.ValueSlot, "the other type's Data alone changes nothing");
+        StoreType(header, text.rtype);
+        Assert.AreEqual("s", y.ValueSlot?.ToString());
+
+        StoreType(header, pointed.rtype);
+        StoreData(header, pointed.data);
+        Assert.AreSame(pointer, y.ValueSlot);
+
+        StoreType(header, nil);
+        Assert.IsNull(y.ValueSlot, "a nil Type commits a nil interface");
+    }
+
+    [TestMethod]
+    public void AFreshInterfaceTakesDataBeforeType()
+    {
+        Eface number = Header(3L);
+        builtin.heap((object?)null, out ж<object?> y);
+        ж<Eface> header = y.Reinterpret<object?, Eface>();
+
+        StoreData(header, number.data);
+        Assert.IsNull(y.ValueSlot);
+        StoreType(header, number.rtype);
+        Assert.AreEqual(3L, y.ValueSlot);
+    }
+
+    [TestMethod]
+    public void TwoFieldStoresThatNameNoValueAreRefusedByName()
+    {
+        builtin.heap((object?)null, out ж<object?> y);
+        ж<Eface> header = y.Reinterpret<object?, Eface>();
+
+        StoreType(header, Header(3L).rtype);
+        PanicException value = Assert.ThrowsException<PanicException>(() => StoreData(header, Header("s").data));
+        StringAssert.Contains(value.Message, "interface header not committed");
+
+        // A pointer's Type beside a nil Data is a value, its nil pointer, and still the first word of the pair.
+        StoreType(header, Header(new StandardBox<long>(5L)).rtype);
+        Assert.IsTrue(y.ValueSlot is ж<long> { IsNilPointer: true });
+        PanicException pointer = Assert.ThrowsException<PanicException>(() => StoreData(header, Header(new StandardBox<@string>("s")).data));
+        StringAssert.Contains(pointer.Message, "interface header not committed");
+    }
+
+    [TestMethod]
+    public void AnAssignmentToTheInterfaceOverwritesAHeldHeader()
+    {
+        builtin.heap((object?)null, out ж<object?> y);
+        ж<Eface> header = y.Reinterpret<object?, Eface>();
+
+        StoreType(header, Header(3L).rtype);
+        y.ValueSlot = "s";
+        Assert.AreEqual(Number(Header("t").rtype), Number(header.Value.rtype), "the interface's own words win");
     }
 
     [TestMethod]

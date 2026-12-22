@@ -52,7 +52,7 @@ served the same view by go2cs:
 - `LikePtr`, which tells a caller whether the data word is the value itself, follows the words the program is given: the
   original's answer under Go, true only for pointer types under go2cs. See [Known differences](#known-differences).
 
-The header is always written whole, because go2cs does not commit a store to one word of it.
+The header is always written whole. go2cs releases before 1.26.12.1 do not commit a store to one word of it.
 
 ## What changed, and nothing else
 
@@ -63,7 +63,7 @@ The header is always written whole, because go2cs does not commit a store to one
 | `unsafe_type.go`, `unsafe_field.go`, `unsafe_map.go`, `unsafe_slice.go` | Type words come from `rtypeOf`. The type-mismatch panic names both types through `typeOfRType`, with the original's text. |
 | `unsafe_link.go` | Eight directives and the `hiter` struct are gone. `unsafe_New` and `typedmemmove` are Go functions over package `reflect`. |
 | `go_above_118.go`, `go_above_19.go` | `mapiterinit` and `makemap` are gone. `go_below_118.go` is removed. |
-| `type_map.go` | `loadGoTypes` writes the interface header whole, where the original stores its data word alone. Under Go the two are the same write. Under go2cs a store to one word of a reinterpreted interface is not committed, so the original's form would lose it; `typelinks2` lists no types there, so the loop does not run today. |
+| `type_map.go` | `loadGoTypes` writes the interface header whole, where the original stores its data word alone. Under Go the two are the same write. go2cs releases before 1.26.12.1 do not commit a store to one word of a reinterpreted interface, so the original's form would lose it there; `typelinks2` lists no types under go2cs, so the loop does not run today. |
 | `unsafe_map.go` | Make, set, get and iterate go through `reflect.MakeMapWithSize`, `SetMapIndex`, `MapIndex` and `MapRange`. `IsNil` and `UnsafeIndirect` read the map variable. `LikePtr` follows the data words. |
 | `unsafe_slice.go` | Make, set, get, append, grow, length, capacity and set-nil go through package `reflect`. Three methods keep the original's tolerance of a nil receiver, which json-iterator's base64 codec relies on, for its `[]byte` slices. |
 | `unsafe_array.go` | Element get and set go through `reflect.Value.Index`. An index past the array's end answers a fresh element nothing reads back: json-iterator asks for element 0 of a `[0]T` before it reads anything, and the original answers an address outside the array there with no check. `likePtr` follows the data words. |

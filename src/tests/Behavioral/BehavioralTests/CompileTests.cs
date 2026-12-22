@@ -3283,6 +3283,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckReflectSliceAtShapes() => CheckTarget("ReflectSliceAtShapes");
 
     [TestMethod]
+    public void CheckReflectSliceLinknamePull() => CheckTarget("ReflectSliceLinknamePull");
+
+    [TestMethod]
     public void CheckReflectStringWindow() => CheckTarget("ReflectStringWindow");
 
     [TestMethod]

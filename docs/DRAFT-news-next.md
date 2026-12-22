@@ -114,9 +114,7 @@
        COORD's GO of 034055Z (12-12). -->
 - T35 claude/p5-slice-header-cure — **json-iterator's `Marshal` of a slice runs.** reflect2 reads a slice through
   `unsafe.Pointer` as its own slice header, at a struct field's offset or through an interface's data word; that read
-  used to panic by name, and `Marshal` of a slice, or of a struct with a slice field, now runs as in Go. `Unmarshal`
-  into a slice still ends the program at reflect2's `unsafe_NewArray` stub
-  ([Known issues](KnownIssues.md#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal)).
+  used to panic by name, and `Marshal` of a slice, or of a struct with a slice field, now runs as in Go.
   <!-- golib SliceHeaderBox, reached from unsafe.To's three entrances (SliceHeaderViews); GolibTests
        SliceHeaderViewTests and the AtlasNamedRefusals row's slice line, now served. COORD 20261212T164831Z, T35. -->
 - T39 claude/p6-header-whole-store — **Fixed: a slice or string changed by storing its header through a pointer kept
@@ -125,6 +123,14 @@
   string, as in Go. json-iterator's `Unmarshal` stores a `[]byte` field this way.
   <!-- headerStore.go, golib HeaderStore.Copy and SliceHeaderBox's kept word, go2cs-gen IsHeaderShaped's number word;
        behavioral row HeaderStoreCommits. COORD 20261221T211023Z. -->
+- T39 claude/p6-reflect2-as-published — **json-iterator reads slices and `RawMessage` fields with reflect2 as
+  published.** `Unmarshal` into a slice ended the program at a stub, and `Marshal` of a struct with a
+  `jsoniter.RawMessage` field panicked. Both now give Go's result, and so do reflect2's `New` and `MakeSlice`. Code of
+  your own gains too: writing an interface's two words one at a time, `e.rtype = r; e.data = d`, now changes the
+  interface, where the write was lost. `reflect.Copy(s[1:], s)` keeps every element, where it repeated the first.
+  <!-- reflect.GoLinknameUnsafeNewArray and GoLinknameTypedslicecopy; InterfaceHeaderBox.OnHeaderFieldStore and
+       headerStore.go's field commits; the size-equal pun over references. Behavioral row ReflectSliceLinknamePull.
+       COORD 20261221T231114Z. -->
 - T34 claude/p5-c45-interior-reach — **go-toml's `Unmarshal` runs, and json-iterator reads `int` and
   defined-integer fields.** `github.com/pelletier/go-toml/v2` steps between the nodes of its parse tree by pointer
   arithmetic, and json-iterator reads a field at a byte offset from an interface's data word; over a struct that

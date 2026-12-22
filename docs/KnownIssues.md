@@ -53,9 +53,12 @@ workarounds.
 Reading an interface as Go's two words, `(*eface)(unsafe.Pointer(&i))`, and writing them back whole works as in
 Go, as protobuf and reflect2 use it. Four things differ:
 
-- **A field store is not committed.** `e.rtype = r; e.data = d` through a reinterpreted local writes a copy of the
-  header. The next access through that pointer panics by name ("interface header written through a
-  reinterpretation"), and if nothing touches it again the write is lost. Write the header whole:
+- **A store through a field's address is not committed.** A store to a field, `e.rtype = r; e.data = d`, writes the
+  interface as in Go; between the two stores the interface keeps its old value where the two words name none. After
+  `p := &e.data`, the store `*p = d` writes a copy of the header. The next access through `e` panics by name
+  ("interface header written through a reinterpretation"), and if nothing touches it again the write is lost. So is a
+  field store in a package that is handed the header's pointer and never converts an interface to that header itself.
+  Store to the field where the pointer is made, or write the header whole:
   `*(*eface)(unsafe.Pointer(&i)) = eface{rtype: r, data: d}`.
 - **A value's Data word is new on each read.** For any dynamic type other than a pointer, `unsafe.Pointer`, map,
   chan or func, Data points to a fresh copy of the value, so two reads of one interface give two different words, where
@@ -93,7 +96,10 @@ The rule and its guards are in
      2026-12-20, claude/i9-unsafe-word-followups: the read of a nil word and the slice of two or more, both measured as above
      (the slice over v1.0.2 only: []struct{ P *int }, []map[string]int of nil and of live maps).
      2026-12-19, claude/i9-type-word: the word of a map, chan or func has one number (limits 2 and 3). Guards:
-     GolibTests InterfaceWordNumberTests, behavioral InterfaceWordNumbers. -->
+     GolibTests InterfaceWordNumberTests, behavioral InterfaceWordNumbers.
+     2026-12-21, claude/p6-reflect2-as-published: a field store commits (limit 1 read "A field store is not committed").
+     Guards: GolibTests InterfaceHeaderBoxTests, the converter's TestInterfaceHeaderFieldStoresCommit, behavioral
+     ReflectSliceLinknamePull. -->
 
 ## `reflect.NewAt` over a pointer rebuilt from a `uintptr` reads another type as a zero value {#reflect-newat-over-a-pointer-rebuilt-from-a-uintptr-reads-another-type-as-a-zero-value}
 
@@ -4107,11 +4113,12 @@ with exit status 2 and a `System.NotSupportedException` ("... is missing native 
 type and reached the same way for every element type. Under the JIT, and in a build without Native AOT, it works for an
 element type that is not a pointer; for a pointer element type (`reflect.SliceAt(reflect.TypeOf(p0),
 unsafe.Pointer(&ptrs[0]), n)` over a `[N]*T`) it panics with "go2cs: native pointer array: ... no reader for it was
-compiled", where Go returns the slice.
+compiled", where Go returns the slice. For an array element type (`reflect.SliceAt(reflect.TypeOf([2]byte{}), p, n)`)
+it panics with "reflect.SliceAt: len out of range".
 
 **Fixed in the go.* 1.26.12.1 packages**: `reflect.SliceAt` asks the slice type itself for the slice, so Native AOT has
 the code for every element type, and it reaches the pointer's storage as Go's `(*T)(p)` does, so a pointer element type
-works too. Inferred from the code, not measured on each release: the go.* 1.24.13.7 through 1.26.11.1 packages exit 2
+works too. It reads an array element's size with the array's length. Inferred from the code, not measured on each release: the go.* 1.24.13.7 through 1.26.11.1 packages exit 2
 under Native AOT, and the go.* 1.26.10.1 through 1.26.11.1 packages refuse a pointer element type; with them, use the
 workaround below.
 
@@ -4138,7 +4145,26 @@ workaround below.
      hand-own with the same refusal. Range: sliceAtOverPointerT is in src/core/reflect/value_impl.cs at nuget-1.24.13.7,
      1.26.10.1 and 1.26.11.1, and the refusal in src/core/golib/NativeArrayOpeners.cs at nuget-1.26.10.1 and 1.26.11.1
      and not at nuget-1.24.13.7. The Pointer() identity of the result is not covered: that is TestSliceAt's disclosed
-     class. -->
+     class.
+     2026-12-22, P6 (claude/p6-reflect2-as-published): the array element type. SliceAt asked GoSizeOf for the element's
+     size without the array's length, got -1, and refused every length; the same line is at nuget-1.24.13.7, 1.26.10.1
+     and 1.26.11.1. Red on T39's tip 863af517fe; behavioral row ReflectSliceLinknamePull, line "slice at". -->
+
+## With the go.* 1.26.11.1 packages or earlier, `reflect.Copy` repeats elements when the destination overlaps the source from behind {#with-the-go-126111-packages-or-earlier-reflectcopy-repeats-elements-of-an-overlap}
+
+**Symptom.** `reflect.Copy(reflect.ValueOf(s[1:]), reflect.ValueOf(s))` over `s := []string{"a", "b", "c", "d"}` leaves
+`[a a a a]`, with no error, where Go leaves `[a a b c]`. A copy whose destination starts before the source in the same
+array, and one between two arrays, are right.
+
+**Cause.** The runtime library copied from the first element to the last, so each element was overwritten before it was
+read.
+
+**Fixed in the go.* 1.26.12.1 packages**: a destination that starts after the source is filled from its end.
+
+**Workaround** with the go.* 1.26.11.1 packages. Use the built-in `copy(s[1:], s)`, or copy the source first.
+<!-- 2026-12-22, P6 (claude/p6-reflect2-as-published). Found by GolibTests MapLinknameForwardTests, whose bridge for
+     reflect.typedslicecopy answers through reflect.Copy. The one forward loop is at nuget-1.24.13.7, 1.26.10.1 and
+     1.26.11.1 (read, not run there). Guards: that test and behavioral row ReflectSliceLinknamePull, line "overlap". -->
 
 ## With the go.* 1.26.11.1 packages or earlier, a function made by `reflect.MakeFunc` with two or more results exits with status 2 under Native AOT {#with-the-go-126111-packages-or-earlier-reflectmakefunc-with-two-or-more-results-exits-with-status-2-under-native-aot}
 

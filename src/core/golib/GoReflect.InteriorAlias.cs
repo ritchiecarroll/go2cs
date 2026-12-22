@@ -35,9 +35,10 @@ namespace go;
 // THAT RULING IS REVERSED FOR ONE SHAPE, the size-equal pun at the walk's offset-0 terminal (C45-INTERIOR-REACH
 // (b), train 34). The walk itself is unchanged and still stops on exact type only; it now also REPORTS the scalar
 // node it refused at offset 0, and ж<T>.resolveInterior answers that node through the reinterpret view the
-// DIRECT conversion already builds, where the node holds no reference, T holds none, the two CLR sizes are equal
-// and ReinterpretAliasing.HoldsForRoot holds. Every other refusal above stands: a smaller node (int32 asked as
-// int64), a node holding a reference (a pointer slot asked as int64), and every remainder inside a scalar.
+// DIRECT conversion already builds, where the node and T both hold references or neither does, the two CLR sizes
+// are equal and ReinterpretAliasing.HoldsForRoot holds. Every other refusal above stands: a smaller node (int32
+// asked as int64), a node holding a reference asked as a type holding none (a pointer slot asked as int64), and
+// every remainder inside a scalar.
 // reflect.NewAt keeps the exact walk.
 // Provenance, 2026-12-10. Owner ruling, relayed by COORD (181212Z): "Yes on go-toml and other fixes in train 34", which
 //      COORD's order states covers reversing this exactness ruling for (b). The consumer is json-iterator's
@@ -46,7 +47,11 @@ namespace go;
 //      C45-REACH-PRICING (W1), row UnsafeInteriorReach cases 6-9.
 //      Pun scope: EQUAL CLR size, ruled right by COORD (210931Z) beside the owner's words. A node smaller or larger
 //      than T is not punned (an int32 read as int64 would read a neighbour's bytes; a wider node would answer half
-//      of itself), so only a same-width reinterpretation of one reference-free scalar is admitted.
+//      of itself), so only a same-width reinterpretation is admitted.
+// Provenance, 2026-12-21. The reference-free clause is dropped for a pair that BOTH hold references: json-iterator
+//      reads a field of its own RawMessage as encoding/json's (config.go, both `[]byte` underneath), and the refusal
+//      ended Marshal of any struct with such a field. HoldsForRoot is the rule that keeps it sound: the two CLR
+//      layouts are field for field the same, so each reference is read as the reference it is.
 // ---------------------------------------------------------------------------------------------
 public static partial class GoReflect
 {

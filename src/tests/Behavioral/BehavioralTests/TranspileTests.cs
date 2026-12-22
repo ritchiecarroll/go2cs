@@ -3283,6 +3283,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckReflectSliceAtShapes() => CheckTarget("ReflectSliceAtShapes");
 
     [TestMethod]
+    public void CheckReflectSliceLinknamePull() => CheckTarget("ReflectSliceLinknamePull");
+
+    [TestMethod]
     public void CheckReflectStringWindow() => CheckTarget("ReflectStringWindow");
 
     [TestMethod]

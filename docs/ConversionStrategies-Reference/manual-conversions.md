@@ -1348,6 +1348,30 @@ test — an ordinary named map, a nil one and a self-containing one, each read b
 the clone's storage independent and a `.(Fields)` assertion true where `.(map[string]any)` is false,
 against Go.)
 
+**A pull of one of `reflect`'s bodyless functions forwards to a hand-written BRIDGE** (`linknameForwardBridges`). Go's
+runtime pushes the bodies of `reflect.typedmemmove`, `unsafe_New`, `unsafe_NewArray`, `typedslicecopy` and the map
+functions, so `reflect` has no body for a forwarder to call. reflect2, and json-iterator over it, pull them. Each bridge
+is a public `reflect.GoLinkname…` function in `core/reflect/value_impl.cs` that answers through `reflect`'s own managed
+operations: `unsafe_NewArray` returns the address of a new `MakeSlice`'s first element, `typedslicecopy` is `Copy` over
+the two headers' slices. The pull forwards only when its signature has the shape the bridge answers
+(`linknameForwardBridgeShapes`); any other keeps the throwing stub. Two parameter shapes are passed as words: the map
+iterator's box with a `ref` to its key and element words, and a slice header, whose `Data` and `Len` are passed because
+the puller's header struct is its own type:
+
+<!-- source: src/tests/Behavioral/ReflectSliceLinknamePull/main.cs -->
+```csharp
+/*linkname*/ internal static partial @unsafe.Pointer unsafe_NewArray(@unsafe.Pointer rtype, nint length) {
+    return reflect.GoLinknameUnsafeNewArray(rtype, length);
+}
+
+/*linkname*/ internal static partial nint typedslicecopy(@unsafe.Pointer elemType, sliceHeader dst, sliceHeader src) {
+    return reflect.GoLinknameTypedslicecopy(elemType, dst.Data, dst.Len, src.Data, src.Len);
+}
+```
+
+Guarded by the behavioral `ReflectTypedmemmovePull`, `ReflectMapLinknamePull` and `ReflectSliceLinknamePull`, GolibTests'
+`MapLinknameForwardTests`, and the converter's `linknameForward_test.go`.
+
 **A pure-JMP ASSEMBLY TRAMPOLINE takes the same forwarder** (`asmTrampolines.go`).<!-- 2026-09-24 --> A bodyless
 function whose platform-selected `.s` block holds ONE instruction, a jump to a Go function, is Go's own
 statement that the two are one function under two names. golang.org/x/sys/unix builds `Syscall`,
@@ -2328,7 +2352,9 @@ through it, so this was `crypto/x509`'s `ParsePKCS8PrivateKey` and therefore the
 The bridge copies element-wise through the same golib container interfaces every other bridged
 container method uses, which keeps the ALIASING exact rather than approximating it: a slice
 VALUE windows the backing store it shares with its parent, so an indexer write is a write the
-parent sees — precisely what `typedslicecopy` does to the same memory. Kind and element-type
+parent sees — precisely what `typedslicecopy` does to the same memory. Two windows of one backing
+may overlap, and Go's copy is a memmove, so a destination that starts after the source is filled
+from its end (guarded by the `ReflectSliceLinknamePull` behavioral test). Kind and element-type
 validation mirror Go's, including the documented special case where `src` may be a `String`
 when `dst`'s element type is `byte`; a nil container on either side copies nothing, matching
 Go's zero-length header. (Guarded by the `ReflectStructTagCopy` behavioral test — slice←slice

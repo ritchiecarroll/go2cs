@@ -2257,11 +2257,43 @@ type takes the same words: json-iterator writes nil into a map for a JSON `null`
 implement the interface are refused by name. The limits are in
 [Known issues](../KnownIssues.md#an-interfaces-type-and-data-words-through-unsafe-have-four-limits).
 
+A FIELD store, `e.rtype = r; e.data = d` (reflect2's `packEFace`), commits too. The converter follows the assignment with
+`global::go.golib.HeaderStore.Commit(e);` (`headerStore.go`) when the pointer's struct is an interface header the package
+being converted views an interface through somewhere; a pointer that is no variable, `(*eface)(unsafe.Pointer(&i)).data = d`,
+is read once into a temporary. One word at a time passes through headers no interface value has: a Type beside a nil Data,
+or beside the old value's. The box holds such a header (`OnHeaderFieldStore`): the header reads back its own words, the
+interface keeps its last value, and the store of the other word commits the two. If both words have been stored and still
+name no value, the store is refused by name. A direct assignment to the interface in between wins over a held header.
+
+```go
+func packEFace(rtype unsafe.Pointer, data unsafe.Pointer) interface{} {
+	var i interface{}
+	e := (*eface)(unsafe.Pointer(&i))
+	e.rtype = rtype
+	e.data = data
+	return i
+}
+```
+
+```csharp
+internal static any packEFace(@unsafe.Pointer rtype, @unsafe.Pointer data) {
+    ref var i = ref heap<any>(out var Ꮡi);
+    var e = Ꮡi.Reinterpret<any, eface>();
+    e.rtype = rtype;
+    global::go.golib.HeaderStore.Commit(e);
+    e.data = data;
+    global::go.golib.HeaderStore.Commit(e);
+    return i;
+}
+```
+
 Guarded by: GolibTests' `InterfaceHeaderBoxTests`, the converter's
 `TestInterfaceHeaderStoreCommitsOnlyTheWholeInterfaceHeader` (the two whole stores commit; a field store, a
 listNode-like struct, the header shape over a non-interface and a padded shape keep their emission), and the
 behavioral `InterfaceHeaderWords` (reflect agreement for int32, string, a struct, `*T`, a map and nil; typeOf;
-round trips; a pointer pack; against Go). A named pointer type: GolibTests' `InterfaceHeaderNamedPointerTests` and
+round trips; a pointer pack; against Go). The field stores: `TestInterfaceHeaderFieldStoresCommit` and the behavioral
+`ReflectSliceLinknamePull` (`packEFace` of a pointer, a string, a defined int and a nil pointer; Data before Type; a store over
+another type's value; both words in one statement; through a parameter; against Go). A named pointer type: GolibTests' `InterfaceHeaderNamedPointerTests` and
 the behavioral `InterfaceHeaderNamedPointer` (`type P *pair`, `type Q *int` and `type PA *[4]int` packed with nil and live Data words,
 type assertions, a write through the result, reflect, and the unpacked Data word of P(p) and P(nil), against Go).
 The numbers: GolibTests' `InterfaceWordNumberTests` and the behavioral `InterfaceWordNumbers` (a cache keyed on the type

@@ -3286,6 +3286,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckReflectSliceAtShapes() => CheckTarget("ReflectSliceAtShapes");
 
     [TestMethod]
+    public void CheckReflectSliceLinknamePull() => CheckTarget("ReflectSliceLinknamePull");
+
+    [TestMethod]
     public void CheckReflectStringWindow() => CheckTarget("ReflectStringWindow");
 
     [TestMethod]

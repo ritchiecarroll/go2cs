@@ -107,6 +107,12 @@ public abstract partial class ж<T>
     public virtual void OnHeaderStore()
     {
     }
+
+    /// <summary>
+    /// Called through <see cref="golib.HeaderStore.Commit{T}"/> after a store of ONE field of a header the converter commits
+    /// itself, an interface's. Only the interface header box tells it from a whole store.
+    /// </summary>
+    internal virtual void OnHeaderFieldStore() => OnHeaderStore();
 }
 
 /// <summary>
