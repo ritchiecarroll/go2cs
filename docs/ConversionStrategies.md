@@ -4794,7 +4794,7 @@ the Go type may declare ([Struct Types](#struct-types)). An array reached only t
 **Converting a slice to an array copies; converting it to an array pointer shares.** Go has both forms,
 and go2cs keeps the difference:
 
-<!-- source: src/tests/Behavioral/SliceToArrayPointerAlias/main.go:28-41 -->
+<!-- source: src/tests/Behavioral/SliceToArrayPointerAlias/main.go:31-44 -->
 ```go
 func writeThrough(dst []byte) {
 	d := (*[4]byte)(dst)
@@ -4811,7 +4811,7 @@ func valueCopy(src []byte) [4]byte {
 	return a
 }
 ```
-<!-- source: src/tests/Behavioral/SliceToArrayPointerAlias/main.cs.target:7-19 -->
+<!-- source: src/tests/Behavioral/SliceToArrayPointerAlias/main.cs.target:8-20 -->
 ```csharp
 internal static void writeThrough(slice<byte> dst) {
     var d = Ꮡ(array<byte>.Alias(dst, 4));

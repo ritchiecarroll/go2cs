@@ -943,7 +943,7 @@ So the run-time form answers through **`GoReflect.TryGoSizeOf`** — the same Go
 reflection bridge already stamps into a descriptor's `Size_`, and the same one `reflect.Type.Size()`
 reads:
 
-<!-- source: src/core/unsafe/unsafe.cs:2092-2100 -->
+<!-- source: src/core/unsafe/unsafe.cs:2096-2104 -->
 ```csharp
 public static uintptr Sizeof<T>(T x) {
     // TryGoSizeOf answers derivability separately from the size, which matters here: the old
@@ -2711,7 +2711,7 @@ public static Func<Handler, Handler> Struct(@string host) {
 }
 …
 public static Func<Handler, Handler> Pointer(@string s) {
-    var fn = [GoFunc("Pointer.func1")] (Handler h) => new ptrOnlyжHandler(Ꮡ(new ptrOnly(s)));
+    var fn = [GoFunc("Pointer.func1")] Handler (Handler h) => new ptrOnlyжHandler(Ꮡ(new ptrOnly(s)));
 
     return fn;
 }
