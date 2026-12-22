@@ -53,8 +53,8 @@ internal class StructTypeTemplate : TemplateBase
     // (docs/phase4/DESIGN-array-value-storage.md, 7.6.2).
     public HashSet<string> AlignmentCarrierMembers = [];
 
-    // The fields carrying a [GoName] stamp, by unescaped C# name: the Go name, which starts with the Δ rename marker
-    // (StructDeclarationSyntaxExtensions.GetGoNameMembers).
+    // The fields carrying a [GoName] stamp, by unescaped C# name: the Go name, which starts with the Δ rename marker or
+    // is all underscores without being blank (StructDeclarationSyntaxExtensions.GetGoNameMembers).
     public Dictionary<string, string> GoNameMembers = new(StringComparer.Ordinal);
 
     // A member's scope by its Go name: the [GoName] stamp where the field carries one (Δt and Δfoo are exported in Go),
@@ -315,7 +315,7 @@ internal class StructTypeTemplate : TemplateBase
             {
                 string csName = GetUnsanitizedIdentifier(memberName);
 
-                if (IsGoBlankMemberName(GetSimpleName(memberName)))
+                if (IsBlankMember(memberName))
                 {
                     if (!keys.Add(csName))
                         continue;
@@ -620,7 +620,7 @@ internal class StructTypeTemplate : TemplateBase
                     // Blank `_` field — unaddressable in Go, and its `Ꮡ_` would collide with the
                     // enclosing struct's own `Ꮡ_` (CS0111). Every uniquified spelling counts; see
                     // IsGoBlankMemberName.
-                    if (IsGoBlankMemberName(GetSimpleName(memberName)))
+                    if (IsGoBlankMemberName(GetSimpleName(memberName), goName))
                         continue;
 
                     // Own-field shadowing — see the accessor loop above (CS0111 on Ꮡfn).
@@ -726,7 +726,7 @@ internal class StructTypeTemplate : TemplateBase
     {
         string simpleName = GetSimpleName(memberName);
 
-        if (IsGoBlankMemberName(simpleName) || StructMembers.Any(member => GetSimpleName(member.memberName) == simpleName))
+        if (simpleName == "_" || StructMembers.Any(member => GetSimpleName(member.memberName) == simpleName))
             return false;
 
         if (!PromotesField(simpleName, memberDepth))
@@ -2963,11 +2963,12 @@ internal class StructTypeTemplate : TemplateBase
     /// Whether a member name is the C# spelling of a Go BLANK field. Go allows a struct to repeat
     /// `_`, and the converter uniquifies the repeats by appending underscores (`_`, `__`, `___`, …),
     /// so the whole all-underscores family is one Go concept: a field with a name that names nothing
-    /// and, per the spec, no address to take.
+    /// and, per the spec, no address to take. A Go field that is itself spelled `__` is an ordinary one:
+    /// the converter stamps it <c>[GoName("__")]</c>, and a stamped name (<paramref name="goName"/>) is not blank.
     /// </summary>
-    private static bool IsGoBlankMemberName(string simpleName)
+    private static bool IsGoBlankMemberName(string simpleName, string? goName)
     {
-        if (simpleName.Length == 0)
+        if (simpleName.Length == 0 || goName is not null)
             return false;
 
         foreach (char c in simpleName)
@@ -2978,6 +2979,10 @@ internal class StructTypeTemplate : TemplateBase
 
         return true;
     }
+
+    // Whether one of this struct's own members is a Go blank field.
+    private bool IsBlankMember(string memberName) =>
+        IsGoBlankMemberName(GetSimpleName(memberName), GoNameMembers.TryGetValue(memberName.TrimStart('@'), out string? goName) ? goName : null);
 
     private string FieldReferences
     {
@@ -3001,7 +3006,7 @@ internal class StructTypeTemplate : TemplateBase
                 // made such a field `readonly` to stop it clobbering the field it overlaps, at which
                 // point the writable ref stopped compiling (CS8160). Skipping the whole blank class is
                 // what the rule above always meant.
-                if (IsGoBlankMemberName(GetSimpleName(memberName)))
+                if (IsBlankMember(memberName))
                     continue;
 
                 if (result.Length > 0)
@@ -3349,7 +3354,7 @@ internal class StructTypeTemplate : TemplateBase
             // Go evaluates a composite literal's value for a blank field and never stores it: `T{1, 7, 2}` over
             // `struct{ a int; _ int; b int }` prints `{1 0 2}`. The parameter stays, since the literal passes the value.
             // The field keeps its Go zero, which the call after this loop builds for a type whose `default` is not one.
-            if (IsGoBlankMemberName(GetSimpleName(memberName)))
+            if (IsBlankMember(memberName))
                 continue;
 
             result.Append($"{TypeElemIndent}    ");
@@ -3407,7 +3412,7 @@ internal class StructTypeTemplate : TemplateBase
                             $"this.{memberName} = {memberName};").Append("\r\n");
         }
 
-        AppendZeroValueInitializers(result, structMembers.Where(item => IsGoBlankMemberName(GetSimpleName(item.memberName))));
+        AppendZeroValueInitializers(result, structMembers.Where(item => IsBlankMember(item.memberName)));
 
         // A MIXED-VISIBILITY struct's PUBLIC subset constructor names only the exported members, so
         // every unexported member is absent from the parameter list AND the body — left at
@@ -3477,7 +3482,7 @@ internal class StructTypeTemplate : TemplateBase
     // The members equality and hashing read: the printed ones but the blank fields, since Go's == compares "corresponding
     // non-blank field values". The two read one list, so values that compare equal are one map key.
     private List<(string typeName, string memberName, bool isReferenceType, bool isPromotedStruct, bool isPublic)> ComparedMembers =>
-        PrintedMembers.Where(member => !IsGoBlankMemberName(GetSimpleName(member.memberName))).ToList();
+        PrintedMembers.Where(member => !IsBlankMember(member.memberName)).ToList();
 
     private string CompareFields => ComparedMembers.Count == 0 ? "true /* empty */" :
         HasEqualityOperators || EqualityFallbackMembers is not null ?

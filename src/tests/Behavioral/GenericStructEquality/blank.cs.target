@@ -47,6 +47,17 @@ partial struct paddedBox<T> {
     internal sized _;
 }
 
+partial struct underscored {
+    internal nint a;
+    internal nint _;
+    [GoName("__")] internal nint __;
+    internal nint ___;
+}
+
+partial struct underscoredEmbed {
+    /*embed*/ internal underscored underscored;
+}
+
 internal static nint noted(nint n) {
     fmt.Println("evaluated", n);
     return n;
@@ -95,6 +106,19 @@ internal static void blankFields() { GoFrame ᒐ = default; try {
     fmt.Println(p1, @new<padded>().Value);
     fmt.Println(p2, p3, p2 == p3);
     fmt.Println(new paddedBox<nint>(), new paddedBox<nint>(v: 1), new paddedBox<nint>(1, new sized(n: 3)));
+
+    ref var w1 = ref heap<underscored>(out var Ꮡw1);
+    w1 = new underscored(1, 2, 3, 4);
+    var w2 = new underscored(1, 5, 9, 4);
+    var w3 = new underscored(a: 1, __: 3);
+    fmt.Println(w1 == w2, w1 == w3, len(new map<underscored, nint>{[w1] = 1, [w2] = 2, [w3] = 3}));
+    fmt.Println(w1, w2, w3);
+    var q = Ꮡw1.Ꮡ__;
+    q.Value = 7;
+    ref var e = ref heap<underscoredEmbed>(new underscoredEmbed(w1), out var Ꮡe);
+    var r = Ꮡe.of(underscoredEmbed.Ꮡ__);
+    r.Value++;
+    fmt.Println(w1.__, e.__, e == new underscoredEmbed(w1));
 
     defer([GoFunc("blankFields.func1")] () => {
         fmt.Println(recover());

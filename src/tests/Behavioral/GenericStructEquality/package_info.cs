@@ -41,6 +41,10 @@ using static go.main_package;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(underscored))]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -50,7 +54,7 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("GenericStructEquality.go", "GenericStructEquality.cs", "ABxEgrKClIKClIKUgpSClIKCgoKU")]
-[assembly: GoPositionMap("blank.go", "blank.cs", "ADFigoL2goKCgoKUgpSCgoKClIKCgpSClIKClIKClIKCgoKClICSgoI=", "93-93:1", "", "", "", "99:47,100:9")]
+[assembly: GoPositionMap("blank.go", "blank.cs", "ADx2goL2goKCgoKUgpSCgoKClIKCgpSClIKClIKClIKCgoKClKKCgoKCgoKCgpSAkoKC", "114-114:1", "", "", "", "123:47,124:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -80,6 +84,8 @@ public static partial class main_package
     internal partial struct padded {}
     [GoValueClone("v")] internal partial struct paddedBox<T> {}
     [GoValueClone("a")] internal partial struct sized {}
+    [GoBoxViews] internal partial struct underscored {}
+    [GoBoxViews] internal partial struct underscoredEmbed {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

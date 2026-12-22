@@ -46,6 +46,16 @@ type paddedBox[T any] struct {
 	_ sized
 }
 
+// underscored's field __ is an ordinary field beside two blank ones.
+type underscored struct {
+	a  int
+	_  int
+	__ int
+	_  int
+}
+
+type underscoredEmbed struct{ underscored }
+
 func noted(n int) int {
 	fmt.Println("evaluated", n)
 	return n
@@ -89,6 +99,17 @@ func blankFields() {
 	fmt.Println(p1, *new(padded))
 	fmt.Println(p2, p3, p2 == p3)
 	fmt.Println(paddedBox[int]{}, paddedBox[int]{v: 1}, paddedBox[int]{1, sized{n: 3}})
+
+	w1, w2 := underscored{1, 2, 3, 4}, underscored{1, 5, 9, 4}
+	w3 := underscored{a: 1, __: 3}
+	fmt.Println(w1 == w2, w1 == w3, len(map[underscored]int{w1: 1, w2: 2, w3: 3}))
+	fmt.Println(w1, w2, w3)
+	q := &w1.__
+	*q = 7
+	e := underscoredEmbed{w1}
+	r := &e.__
+	*r++
+	fmt.Println(w1.__, e.__, e == underscoredEmbed{w1})
 
 	defer func() { fmt.Println(recover()) }()
 	var u, v any = noCompare{1, nil}, noCompare{1, nil}

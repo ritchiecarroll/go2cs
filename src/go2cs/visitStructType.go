@@ -1148,7 +1148,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 				// promoted through another package's embed is unique in this struct's tree — an unmarked
 				// io_test `Buffer{bytes.Buffer; ReaderFrom; WriterTo}` would otherwise be given the
 				// embedded Buffer's ReadFrom and WriteTo, which Go drops as ambiguous.
-				v.writeString(target, "%s%s %s %s%s %s;%s", embedOffsetAttr+goNameAttr(goTypeName, embedName), embedMarker, embedAccess, embedReadOnly, csEmitTypeName, embedName, tagComment)
+				v.writeString(target, "%s%s %s %s%s %s;%s", embedOffsetAttr+fieldGoNameAttr(goTypeName, embedName), embedMarker, embedAccess, embedReadOnly, csEmitTypeName, embedName, tagComment)
 			} else {
 				var handled bool
 
@@ -1158,13 +1158,13 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 							// An embedded pointer to a PREDECLARED type has nothing to promote and is a plain field;
 							// the `/*embed*/` comment is what lets the reflection projection report it Anonymous
 							// (a field named after its type is otherwise indistinguishable from an embed).
-							v.writeString(target, "%s%s %s %s%s %s;%s", embedOffsetAttr+goNameAttr(goTypeName, embedName), embedMarker, embedAccess, embedReadOnly, csEmitTypeName, embedName, tagComment)
+							v.writeString(target, "%s%s %s %s%s %s;%s", embedOffsetAttr+fieldGoNameAttr(goTypeName, embedName), embedMarker, embedAccess, embedReadOnly, csEmitTypeName, embedName, tagComment)
 							handled = true
 						}
 					} else if _, ok = identType.(*types.Struct); !ok {
 						if _, ok := identObj.Type().(*types.Named); !ok {
 							// An embedded PREDECLARED type (`struct{ int }`): the same plain-field emission, marked.
-							v.writeString(target, "%s%s %s %s%s %s;%s", embedOffsetAttr+goNameAttr(goTypeName, embedName), embedMarker, embedAccess, embedReadOnly, csEmitTypeName, embedName, tagComment)
+							v.writeString(target, "%s%s %s %s%s %s;%s", embedOffsetAttr+fieldGoNameAttr(goTypeName, embedName), embedMarker, embedAccess, embedReadOnly, csEmitTypeName, embedName, tagComment)
 							handled = true
 						}
 					}
@@ -1178,7 +1178,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 				// struct read at Go's layout (runtime's lfstack node, `struct{ LFNode; data int }`) found its
 				// fields at the wrong offsets (owner ruling (A), 2026-10-16, uniform over value and pointer embeds).
 				if !handled {
-					v.writeString(target, "%s%s %s %s%s %s;%s", embedOffsetAttr+goNameAttr(goTypeName, embedName), embedMarker, embedAccess, embedReadOnly, csEmitTypeName, embedName, tagComment)
+					v.writeString(target, "%s%s %s %s%s %s;%s", embedOffsetAttr+fieldGoNameAttr(goTypeName, embedName), embedMarker, embedAccess, embedReadOnly, csEmitTypeName, embedName, tagComment)
 				}
 			}
 
@@ -1202,7 +1202,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 					fieldName := getCoreSanitizedIdentifier(ident.Name)
 
 					// A [GoName] stamp is per field, and one attribute list covers every name of a combined line.
-					if fieldName == "_" || structFieldDeclCollides(ident.Name, declaredStructType, structTypeName) || goNameAttr(ident.Name, fieldName) != "" || getGoAccess(ident.Name) != groupAccess ||
+					if fieldName == "_" || structFieldDeclCollides(ident.Name, declaredStructType, structTypeName) || fieldGoNameAttr(ident.Name, fieldName) != "" || getGoAccess(ident.Name) != groupAccess ||
 						v.structFieldTwin(declaredStructType, ident.Name) {
 						canCombine = false
 						break
@@ -1237,6 +1237,12 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 							fieldName = fieldName + "_"
 						}
 
+						// A field Go spells `__` keeps its name, so the blanks step over it.
+						for declaresFieldNamed(structType, fieldName) {
+							fieldName = fieldName + "_"
+							prevNameDiscardedCount++
+						}
+
 						prevNameDiscardedCount++
 					} else if structFieldDeclCollides(ident.Name, declaredStructType, structTypeName) {
 						// C# forbids a member sharing its enclosing type's name (CS0542), so rename a
@@ -1268,7 +1274,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 					if v.structFieldTwin(declaredStructType, ident.Name) {
 						v.writeTwinField(target, fieldType, csDisplayTypeName, ident.Name, fieldName, fieldDimsComment, fieldInitializer, tagComment)
 					} else {
-						v.writeString(target, "%s%s%s %s%s%s %s%s;%s", offsetAttr, carrierAttr+goNameAttr(ident.Name, fieldName), getGoAccess(ident.Name), readOnly, fieldDimsComment, csDisplayTypeName, fieldName, fieldInitializer, tagComment)
+						v.writeString(target, "%s%s%s %s%s%s %s%s;%s", offsetAttr, carrierAttr+fieldGoNameAttr(ident.Name, fieldName), getGoAccess(ident.Name), readOnly, fieldDimsComment, csDisplayTypeName, fieldName, fieldInitializer, tagComment)
 					}
 
 					v.writeCommentString(target, field.Comment, goCommentPos(field.Type.End()+displayLenDeviation))
