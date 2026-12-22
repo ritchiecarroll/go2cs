@@ -66,4 +66,5 @@ func main() {
 	pointers()
 	setters()
 	adapters()
+	siblings()
 }

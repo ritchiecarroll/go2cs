@@ -625,12 +625,11 @@ try {
     # 2026-12-12T15:00:54Z): an exported generic whose type parameter takes a shape witness gains a C# type parameter,
     # decided from its declaration alone, so internal/runtime/gc/internal/gen's Ptr, Array, Deref and ConstArray change
     # arity and their methods move with them. Twenty-eight entries, 2 CP0001 for the two types and 26 CP0002, generated
-    # by the ApiCompat tool against 1.26.11.1, all on the lib/ asset. A twenty-ninth, one CP0021 (2026-12-21), is wrap's:
-    # the generic interface drops the clause a generic struct drops. The package is internal, so nothing outside the
+    # by the ApiCompat tool against 1.26.11.1, all on the lib/ asset. The package is internal, so nothing outside the
     # standard library reaches it and the break floor does not move. gen also carries wall E's entry, so its cap is the
     # two counts added. The file says its entries go once a release carrying the cut is published.
     Write-Host 'the tree carries at most the shape-witness cut''s generated entries'
-    $shapeCaps = [ordered]@{ 'go.internal.runtime.gc.internal.gen' = 29 }
+    $shapeCaps = [ordered]@{ 'go.internal.runtime.gc.internal.gen' = 28 }
     $known += @($shapeCaps.Keys | Where-Object { $known -cnotcontains $_ })
     $shapeOver = New-Object System.Collections.Generic.List[string]
     foreach ($id in @($shapeCaps.Keys)) {
@@ -639,12 +638,12 @@ try {
         $read = @(Read-GoApiCompatSuppressions $real[$id])
         $mine = @($read | Where-Object { $_.Target -notmatch 'System\.Span\{' })
         if ($mine.Count -ne $shapeCaps[$id]) { $shapeOver.Add("$id has $($mine.Count) entries outside wall E, not its $($shapeCaps[$id])") }
-        $foreignKinds = @($mine | Where-Object { $_.DiagnosticId -cnotin @('CP0001', 'CP0002', 'CP0021') -or $_.Asset -cne "lib/net10.0/$id.dll" })
-        if ($foreignKinds.Count) { $shapeOver.Add("$id has $($foreignKinds.Count) entries that are not CP0001, CP0002 or CP0021 on its lib/ asset") }
+        $foreignKinds = @($mine | Where-Object { $_.DiagnosticId -cnotin @('CP0001', 'CP0002') -or $_.Asset -cne "lib/net10.0/$id.dll" })
+        if ($foreignKinds.Count) { $shapeOver.Add("$id has $($foreignKinds.Count) entries that are not CP0001 or CP0002 on its lib/ asset") }
         $text = [System.IO.File]::ReadAllText($real[$id])
         if (-not ($text.Contains('shape-witness Dyn cut') -and $text.Contains('2026-12-12T15:00:54Z'))) { $shapeOver.Add("$id does not cite the cut and its ruling") }
     }
-    Check 'each shape-witness file holds exactly its generated count on lib/, CP0001, CP0002 or CP0021 only, and cites the cut' ($shapeOver.Count -eq 0) ($shapeOver -join '; ')
+    Check 'each shape-witness file holds exactly its generated count on lib/, CP0001 or CP0002 only, and cites the cut' ($shapeOver.Count -eq 0) ($shapeOver -join '; ')
     # The major-version namespace (docs/ConversionStrategies-Reference/struct-types.md, "Major-version import
     # directories"; COORD's ruling A, 2026-12-14T12:23:14Z): a /vN package keeps its version segment in its namespace,
     # so go.math.rand.v2's public types leave namespace go.math.rand for go.math.rand.v2. Seven CP0001 entries, one per
@@ -748,7 +747,7 @@ try {
         if ($definedPtrCaps.Contains($id)) { $cap += $definedPtrCaps[$id] }
         $read = @(Read-GoApiCompatSuppressions $real[$id])
         if ($read.Count -gt $cap) { $over.Add("$id has $($read.Count) entries, over its $cap") }
-        $foreign = @($read | Where-Object { $kinds -cnotcontains $_.DiagnosticId -and -not (($embedCaps.Contains($id) -or $adapterTierCaps.Contains($id) -or $shapeCaps.Contains($id)) -and $_.DiagnosticId -ceq 'CP0001') -and -not ($shapeCaps.Contains($id) -and $_.DiagnosticId -ceq 'CP0021') -and -not ($definedPtrCaps.Contains($id) -and $definedPtrKinds -ccontains $_.DiagnosticId) } | ForEach-Object { $_.DiagnosticId } | Sort-Object -Unique)
+        $foreign = @($read | Where-Object { $kinds -cnotcontains $_.DiagnosticId -and -not (($embedCaps.Contains($id) -or $adapterTierCaps.Contains($id) -or $shapeCaps.Contains($id)) -and $_.DiagnosticId -ceq 'CP0001') -and -not ($definedPtrCaps.Contains($id) -and $definedPtrKinds -ccontains $_.DiagnosticId) } | ForEach-Object { $_.DiagnosticId } | Sort-Object -Unique)
         if ($foreign.Count) { $over.Add("$id has an entry neither generator writes: $($foreign -join ', ')") }
         $text = [System.IO.File]::ReadAllText($real[$id])
         if ($variadicCaps.Contains($id) -and -not ($text.Contains('2026-11-20T13:50:29Z') -and $text.Contains('New-GoApiCompatMoveSuppressions.ps1'))) { $over.Add("$id does not cite the wall E ruling and its generator") }

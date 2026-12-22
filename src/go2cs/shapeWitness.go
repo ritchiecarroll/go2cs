@@ -628,6 +628,17 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 						origin := shapeWitnessOrigin(pkg.TypesInfo, ident)
 						target := selected[origin]
 
+						// A FUNCTION whose own type parameter list names a selected interface, `[E Key, D Holder[E]]`, is not
+						// bound by it. D keeps its clause and is widened with E to the interface forms, as it was when the
+						// interface had a clause of its own; kept at the pointer, E would leave D's argument behind
+						// (crypto/mlkem's testRoundTrip, CS0311 at each call). An interface that carries a witness still binds
+						// the function, which must name it.
+						if target != nil && !target.carrier && !isType && shapeWitnessInTypeParams(decl, ident) {
+							if typeName, ok := origin.(*types.TypeName); ok && types.IsInterface(typeName.Type()) {
+								return true
+							}
+						}
+
 						// DOWNWARD: a selected body that hands its selected T (the box itself, with no C# clause) to a
 						// same-package generic whose clause would be kept (`nameOf[U Named](x U)` calling x.Name(), or
 						// gentype's Client handing its L to the unexported alsoLister[T, L runtime.Object] it embeds)
@@ -1054,6 +1065,13 @@ type shapeWitnessScopeSpec struct {
 	own    []*types.TypeParam
 	node   ast.Node
 	isType bool
+}
+
+// shapeWitnessInTypeParams reports whether node is inside the type parameter list a function declares.
+func shapeWitnessInTypeParams(decl ast.Decl, node ast.Node) bool {
+	fn, ok := decl.(*ast.FuncDecl)
+
+	return ok && fn.Type.TypeParams != nil && fn.Type.TypeParams.Pos() <= node.Pos() && node.End() <= fn.Type.TypeParams.End()
 }
 
 // shapeWitnessClosureScopes are a declaration's closure scopes: a generic function (signature and body), a method of a

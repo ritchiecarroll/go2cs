@@ -43,7 +43,8 @@ partial interface named {
     @string Name();
 }
 
-partial interface local<T> {
+partial interface local<T> 
+    /* where T : named (not a C# clause: a pointer does not implement named) */{
     void OnAdd(T o);
 }
 

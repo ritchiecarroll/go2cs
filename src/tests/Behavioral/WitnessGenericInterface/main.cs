@@ -78,6 +78,7 @@ internal static partial void main() {
     pointers();
     setters();
     adapters();
+    siblings();
 }
 
 } // end main_package

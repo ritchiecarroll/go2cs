@@ -8,7 +8,8 @@ partial interface Object {
     @string Name();
 }
 
-partial interface Handler<T> {
+partial interface Handler<T> 
+    /* where T : Object (not a C# clause: a pointer does not implement Object) */{
     void OnAdd(T o);
 }
 
@@ -35,7 +36,8 @@ partial struct Holder<T> {
     public Handler<T> H;
 }
 
-partial interface Lister<T> {
+partial interface Lister<T> 
+    /* where T : Object (not a C# clause: a pointer does not implement Object) */{
     slice<T> List();
 }
 
@@ -62,11 +64,13 @@ public static void Notify<T, TΔObject>(Handler<T> h, params variadic<T> itemsʗ
 partial interface Store<T> :
     Handler<T>,
     Lister<T>
-{
+
+    /* where T : Object (not a C# clause: a pointer does not implement Object) */{
     (T, bool) Get(@string name);
 }
 
-partial interface Printer<T> {
+partial interface Printer<T> 
+    /* where T : fmt.Stringer (not a C# clause: a pointer does not implement fmt.Stringer) */{
     @string Print(T v);
 }
 
@@ -88,7 +92,8 @@ internal static slice<@string> /*out*/ Print⁔<T, TΔStringer>(/*this*/ Printer
     return @out;
 }
 
-partial interface Node<T> {
+partial interface Node<T> 
+    /* where T : Object (not a C# clause: a pointer does not implement Object) */{
     T Value();
     bool Next();
 }

@@ -1066,8 +1066,8 @@ by `WitnessMethodValue`, output-compared against Go.
 
 A generic interface over a method constraint is selected with the generics around it, from its declaration where it is
 exported. It has no bodies that call `T`'s methods, so it takes no witness parameter and its C# arity stays Go's: only
-its `where` clause drops, since the holder or function that hands it a witnessed `T` meets none. A program can so
-instantiate it with a value or a pointer:
+its `where` clause drops, since the holder or function that hands it a witnessed `T` meets none. A comment keeps Go's
+constraint in the declaration. A program can so instantiate it with a value or a pointer:
 
 <!-- source: src/tests/Behavioral/WitnessGenericInterface/lib/lib.go:9-20 -->
 ```go
@@ -1085,9 +1085,10 @@ func (i *Informer[T]) Add(o T) {
 }
 ```
 
-<!-- source: src/tests/Behavioral/WitnessGenericInterface/lib/lib.cs:11-23 -->
+<!-- source: src/tests/Behavioral/WitnessGenericInterface/lib/lib.cs:11-24 -->
 ```csharp
-partial interface Handler<T> {
+partial interface Handler<T> 
+    /* where T : Object (not a C# clause: a pointer does not implement Object) */{
     void OnAdd(T o);
 }
 
@@ -1105,8 +1106,10 @@ internal static void SetHandler⁔<T, TΔObject>(/*this*/ ref Informer<T, TΔObj
 An interface under a named pointer-method constraint drops `P` as a type under it does
 (`Maker[T any, P Setter[T]] interface{ Make(s string) P }` is `Maker<T>`, whose `Make` answers `ж<T>`). An interface
 one of whose methods names a generic that carries a witness takes that witness parameter, as client-go's
-`TypedResourceEventHandler[T]` does. Guarded by the `WitnessGenericInterface` behavioral test, a library and its consumers output-compared
-against `go run`.
+`TypedResourceEventHandler[T]` does. A function that names the interface only as another parameter's constraint is not
+witnessed for it: `testRoundTrip[E encapsulationKey, D decapsulationKey[E]]` (crypto/mlkem's tests) keeps both clauses
+and is called at the interface forms, `testRoundTrip<encapsulationKey, decapsulationKey<encapsulationKey>>`. Guarded
+by the `WitnessGenericInterface` behavioral test, a library and its consumers output-compared against `go run`.
 
 A pointer-method idiom generic whose constraint is spelled inline keeps the predicate of its own package: it is
 witnessed where its package instantiates it with a pointer, since its pointer instantiations convert without a witness
