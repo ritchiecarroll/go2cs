@@ -1790,6 +1790,7 @@ variable is assigned before the hook's own package is initialized. That matters 
 import alone: nothing else touches it. So a module package's `go2cs_test_host.cs` carries one more module
 initializer, in the host class, which holds no Go variable, and the test project compiles that file first:
 
+<!-- illustration: the host of the module in testHostImportInits_test.go; a test host is not committed -->
 ```csharp
     [GoInit] internal static void initᴛᴛimports()
     {
