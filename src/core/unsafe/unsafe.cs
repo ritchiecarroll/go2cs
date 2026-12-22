@@ -462,6 +462,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         return referent switch
         {
             INativeRooted { NativeRootAddress: not 0 } derived => NativeDerivation.Token(derived),
+            INativeIdentity { NativeIdentityOrZero: var at and not 0 } when DerivedPlaces.TryToken(referent, at, out nuint place) => place,
             INilPointer box => box.PointerOrderToken,
             IChannel channel => channel.PointerOrderToken,
             _ => ManagedPointerTokens.IdentityToken(referent)
@@ -575,7 +576,13 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
             return new Pointer((uintptr)((IGoReflectBox)box).TransientSlotAddress(), box);
 
         fixed (T* ptr = &box.ValueSlot)
+        {
+            // The number may be taken out of the pointer and converted back, when nothing says any more what it was.
+            if (RuntimeHelpers.IsReferenceOrContainsReferences<T>())
+                GoHeapNumbers.Note((nuint)ptr);
+
             return new Pointer((uintptr)ptr, box);
+        }
     }
 
     // FromBox for a box known only as an object (trim stage 3c-2a): golib's slice-header box mints the pointer of a header
@@ -999,10 +1006,12 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (p is null || p.IsNull)
             return ж<array<E>>.NilBoxOfDims(length);
 
-        if (p.m_retainedSource is ж<array<E>> itself && NamesAManagedSourceByAddress(p, out _))
-            return itself;
+        ж<array<E>> itself = p.m_retainedSource is ж<array<E>> source && NamesAManagedSourceByAddress(p, out _)
+            ? source
+            : ж<array<E>>.FromNumber(BaseOf(p), p.m_retainedSource, (nint)length, KeptArrayOpener<E>.Open, bare: p.m_retainedSource is null);
 
-        return ж<array<E>>.FromNumber(BaseOf(p), p.m_retainedSource, (nint)length, KeptArrayOpener<E>.Open, bare: p.m_retainedSource is null);
+        // The source may be a pointer to an array of another length, which is the same C# type.
+        return array<E>.PointerOfLength(itself, (nint)length);
     }
 
     // The window door for E, or null for an E that holds a reference (whose window is not this door's to open).
@@ -2416,8 +2425,12 @@ public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.N
         // own words in a shadow. The slice reads the n words (see builtin.NativeArrayPointer).
         if (NativePointerElement<T>.Is)
         {
-            slice<T> words = builtin.NativeArrayPointer<T>(ptr.NativeAddress, n).slice(0, n, n);
-            NativeSliceAnchors<T>.Keep(words, NativeDerivation.Kept(ptr));
+            object? keptRoot = NativeDerivation.Kept(ptr);
+            bool heldStill = HeldObjectOf(ptr, keptRoot, out nuint start, out nuint last) && NativeDerivation.HeldSource(keptRoot) is not FieldHold &&
+                ptr.NativeAddress >= start && ptr.NativeAddress < last;
+
+            slice<T> words = builtin.NativeArrayPointer<T>(ptr.NativeAddress, n, keptRoot, heldStill).slice(0, n, n);
+            NativeSliceAnchors<T>.Keep(words, keptRoot);
             return words;
         }
 
@@ -2563,6 +2576,9 @@ private static bool FieldSlice<T>(ж<T> ptr, int n, out slice<T> window) {
 // a call where the copy took 0.2; i9's measurement, 2026-12-22). A view is its root's storage from the root's first byte
 // (ReinterpretRef), so the root's address is the view's, and k's box is pinned once. False for a pointer that is no view,
 // for storage with no address, and for n = 1, which keeps the pointer it was given (`&s[0] == &k`).
+//
+// Only a speed path: with this method answering false, HeldSlice below cuts the same slice over the same storage, so no
+// test of a result can tell whether it is taken.
 private static bool RootSlice<T>(ж<T> ptr, int n, out slice<T> window) {
     window = default;
 
@@ -2636,18 +2652,8 @@ private static slice<T> HeldSlice<T>(ж<T> ptr, int n) {
 // The object a box holds still, from its first byte to its end. For a window on a slice that is the slice's whole backing:
 // `unsafe.Slice((*uint16)(unsafe.Pointer((*[2]byte)(bs))), 4)` reaches past the array and stays inside bs's storage, as Go
 // allows, where TryHeldExtent ends with the array.
-private static bool HeldObject(IHeldStorage storage, out nuint first, out nuint end) {
-    if (storage is FieldHold)
-        return storage.TryHeldExtent(out first, out end);
-
-    end = 0;
-
-    if (!storage.TryHeldTarget(out object target, out first, out _, out _) || target is not System.Array held)
-        return false;
-
-    end = (nuint)(nint)global::System.Runtime.InteropServices.Marshal.UnsafeAddrOfPinnedArrayElement(held, held.Length);
-    return true;
-}
+private static bool HeldObject(IHeldStorage storage, out nuint first, out nuint end) =>
+    storage is FieldHold ? storage.TryHeldExtent(out first, out end) : storage.TryHeldTarget(out _, out first, out end);
 
 // The object the memory at a derived native pointer is in. A cast over a slice's element pins the backing itself
 // (`(*uint16)(unsafe.Pointer(&b[0]))`, TryPinnedReinterpret), so the pin says where the backing ends though the element's

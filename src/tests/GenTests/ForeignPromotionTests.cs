@@ -42,9 +42,18 @@ public class ForeignPromotionTests
             [GoType] public partial struct Named { public @string Name; }
             [GoType] public partial struct Counting { public nint Calls; }
 
+            // Has before from a field no other package can name.
+            [GoType] public partial struct Keeps { /*embed*/ internal Named hidden; }
+
             internal static nint before(this Named o, @string note) => 1;
             internal static nint before(this ж<Counting> o, @string note) => ++o.Value.Calls;
             internal static void count(this ж<Counting> o) => o.Value.Calls += 10;
+        }
+
+        // What go2cs-gen writes for Keeps: this library is compiled without it.
+        [GoPromotedHost(typeof(lib_package.Keeps))] public static class libᴛKeepsᴛpkg
+        {
+            internal static nint before(this ж<lib_package.Keeps> o, @string note) => 1;
         }
         """;
 
@@ -56,6 +65,27 @@ public class ForeignPromotionTests
         [assembly: GoForeignPromotion(typeof(global::go.a_package.twoLevels), "before", "inner.Counting", PointerReceiver = true)]
         [assembly: GoForeignPromotion(typeof(global::go.a_package.twoLevels), "count", "inner.Counting", PointerReceiver = true)]
         [assembly: GoForeignPromotion(typeof(global::go.a_package.Named), "before", "ΔNamed")]
+        """;
+
+    // lib's own types, which this package converts, and one of this package's that embeds Keeps.
+    private const string OwnRecords =
+        """
+        [assembly: GoForeignPromotion(typeof(global::go.lib_package.Named), "before")]
+        [assembly: GoForeignPromotion(typeof(global::go.lib_package.Counting), "before", PointerReceiver = true)]
+        [assembly: GoForeignPromotion(typeof(global::go.lib_package.Keeps), "before", Forwarded = true)]
+        [assembly: GoForeignPromotion(typeof(global::go.a_package.keeper), "before", "Keeps", Forwarded = true)]
+        """;
+
+    private const string OwnImplements =
+        """
+
+        [assembly: GoImplement<global::go.lib_package.Named, global::go.lib_package.Option>]
+        [assembly: GoImplement<global::go.lib_package.Named, global::go.lib_package.Option>(Pointer = true)]
+        [assembly: GoImplement<global::go.lib_package.Counting, global::go.lib_package.Option>(Pointer = true)]
+        [assembly: GoImplement<global::go.lib_package.Keeps, global::go.lib_package.Option>]
+        [assembly: GoImplement<global::go.lib_package.Keeps, global::go.lib_package.Option>(Pointer = true)]
+        [assembly: GoImplement<global::go.a_package.keeper, global::go.lib_package.Option>]
+        [assembly: GoImplement<global::go.a_package.keeper, global::go.lib_package.Option>(Pointer = true)]
         """;
 
     private const string Implements =
@@ -101,6 +131,11 @@ public class ForeignPromotionTests
 
             // Named like the field its struct embeds.
             [GoType("retry")] internal partial struct Named;
+
+            [GoType] internal partial struct keeper
+            {
+                /*embed*/ public lib_package.Keeps Keeps;
+            }
 
             // retry's own method of the promoted one's name, which Go keeps apart.
             internal static nint before(this retry _, @string note) => -1;
@@ -209,6 +244,32 @@ public class ForeignPromotionTests
         StringAssert.Contains(text, "=> promotedᴛ.before(this.Counting, note);", "a pointer receiver takes the embedded pointer itself");
         StringAssert.Contains(text, "=> promotedᴛ.count(this.Counting);", "a method with no result is called as well");
         Assert.IsFalse(text.Contains("=> default!", StringComparison.Ordinal), "no member answers a zero value:\r\n" + text);
+    }
+
+    [TestMethod]
+    public void AnotherPackagesOwnTypeIsTheReceiver()
+    {
+        (_, Dictionary<string, string> parts, string[] errors) = Run(OwnRecords + OwnImplements + "\n" + Records);
+        string text = string.Join("\r\n", parts.Values);
+
+        Assert.AreEqual(0, errors.Length, string.Join("\r\n", errors) + "\r\n" + text);
+
+        StringAssert.Contains(text, "=> promotedᴛ.before(m_value, note);", "the value adapter passes its value");
+        StringAssert.Contains(text, "=> promotedᴛ.before(global::go.GoReflect.ValueMethodRecv(m_box, \"before\").Value, note);", "the pointer adapter checks for nil as a value method's call does");
+        StringAssert.Contains(text, "=> promotedᴛ.before(m_box, note);", "a pointer receiver takes the box");
+        Assert.IsFalse(text.Contains("=> default!", StringComparison.Ordinal), "no member answers a zero value:\r\n" + text);
+    }
+
+    [TestMethod]
+    public void AMethodFromAFieldThisPackageCannotNameIsCalledThroughItsForwarder()
+    {
+        Dictionary<string, string> parts = Run(OwnRecords + OwnImplements + "\n" + Records).Parts;
+        string text = string.Join("\r\n", parts.Values);
+
+        StringAssert.Contains(text, "=> promotedᴛ.before(global::go.builtin.Ꮡ(m_value), note);", "the forwarder takes a box, so a value is boxed");
+        StringAssert.Contains(text, "=> promotedᴛ.before(global::go.builtin.Ꮡ(this.Keeps), note);");
+        StringAssert.Contains(text, "=> promotedᴛ.before(m_box.of(global::go.a_package.keeper.ᏑKeeps), note);");
+        StringAssert.Contains(Accessors(parts), "UnsafeAccessorType(\"go.libᴛKeepsᴛpkg, lib\")] object? ᴛhost, ж<global::go.lib_package.Keeps> ᴛrecv, ");
     }
 
     [TestMethod]
