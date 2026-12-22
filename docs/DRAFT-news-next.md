@@ -512,3 +512,11 @@
   ([Known issues](https://github.com/ritchiecarroll/go2cs/blob/master/docs/KnownIssues.md)).
   <!-- src/core/golib/ж.ArrayIdentity.cs; behavioral row ArrayPointerIdentity and GolibTests ArrayPointerIdentityTests.
        COORD's finding and the owner's ruling, 2026-12-21. -->
+- SEAT claude/c1-array-pointer-conversion — **Fixed: a pointer to an array converted to a pointer to another array type
+  is the same pointer.** With `type arr [3]int` and `var b arr`, `(*[3]int)(&b)` reached `b`'s elements but was equal to
+  no other pointer, `unsafe.Pointer` and `weak.Make` of it did not name `b`, and a nil `*arr` converted this way
+  panicked. `(*arr)(&a)` for `a` a `[3]int`, and `*(*[3]int)(&h.s) = v` in a file that does not import `unsafe`, did not
+  compile. All of them now do what Go does, and so does the same conversion made with `reflect.Value.Convert`.
+  <!-- src/core/golib/ж.SharedArrayBox.cs, IGoArrayStorage.cs, src/go2cs/arrayPointerConversion.go; behavioral row
+       ArrayPointerConversion and GolibTests SharedArrayPointerTests. Before: a new box over the shared elements,
+       measured at 58253c1e47 with 16 questions beside go1.26.12. -->
