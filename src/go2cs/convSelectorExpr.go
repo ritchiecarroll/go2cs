@@ -1521,7 +1521,9 @@ func (v *Visitor) aliasResolvedSelector(selectorExpr *ast.SelectorExpr, rendered
 	}
 
 	if declared := pkgName.Imported().Name(); pkgName.Name() != declared {
-		if member, ok := strings.CutPrefix(rendered, pkgName.Name()+"."); ok {
+		// A Δ-renamed import qualifier (`plugin`, beside a sibling package's namespace of that name) renders its
+		// base as `Δplugin`: golang/protobuf's `&plugin.CodeGeneratorResponse_File{…}` over `package plugin_go`.
+		if member, ok := strings.CutPrefix(strings.TrimPrefix(rendered, ShadowVarMarker), pkgName.Name()+"."); ok {
 			key := getSanitizedIdentifier(declared) + "." + member
 
 			packageLock.Lock()

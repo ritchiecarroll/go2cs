@@ -1205,7 +1205,7 @@ func (v *Visitor) collectTransitiveUsingAliases(file *ast.File) {
 
 	for path := range paths {
 		alias, _ := packageUsingAlias(path)
-		v.transitiveAliases.Add(getSanitizedImport(importQualifier(alias)))
+		v.transitiveAliases.Add(emittedUsingAlias(alias))
 	}
 }
 
@@ -1225,6 +1225,14 @@ func packageUsingAlias(importPath string) (alias string, namespace string) {
 	alias = getSanitizedImport(strings.TrimSuffix(name, PackageSuffix))
 
 	return alias, namespace
+}
+
+// emittedUsingAlias answers packageUsingAlias's alias as the package renames it (importQualifier). The renames are keyed
+// by the Go name, and the alias of a package a C# keyword names is already escaped: k8s.io/apimachinery's
+// managedfieldstest names types of managedfields/internal, whose namespace makes `internal` a child too, so its files
+// spelled `Δinternal.TypeConverter` while the using supplied for it read `using @internal = …;` (CS0246 x6).
+func emittedUsingAlias(alias string) string {
+	return emittedImportQualifier(strings.TrimPrefix(alias, "@"))
 }
 
 // resolveGorootVendoredPath maps a GOROOT-vendored import path to its ON-DISK form: a stdlib
