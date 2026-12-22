@@ -9,13 +9,13 @@ partial interface Num<ΔT> /*operators = Sum, Arithmetic, Comparable, Ordered*/ 
     // Derived operators: +, -, *, /, ==, !=, <, <=, >, >=
 }
 
-internal partial struct tree_leaf<V> /*dyn*/ {
+internal partial struct tree_leaf<K, V> /*dyn*/ {
     internal V v;
 }
 
 internal partial struct tree_node<K, V> /*dyn*/ {
     internal K k;
-    internal ж<tree_leaf<V>> val;
+    internal ж<tree_leaf<K, V>> val;
     internal ж<tree_node<K, V>> left, right;
 }
 
@@ -34,7 +34,7 @@ internal static slice<V> /*out*/ tree<K, V>(slice<K> ks, slice<V> vs)
                 at = (at.ValueSlot).Ꮡright;
             }
         }
-        at.ValueSlot = Ꮡ(new tree_node<K, V>(k: k, val: Ꮡ(new tree_leaf<V>(vs[i].ΔCopy()))));
+        at.ValueSlot = Ꮡ(new tree_node<K, V>(k: k, val: Ꮡ(new tree_leaf<K, V>(vs[i].ΔCopy()))));
     }
     ref var walk = ref heap<Action<ж<tree_node<K, V>>>>(out var Ꮡwalk);
     walk = [GoFunc("tree[...].func1")] (ж<tree_node<K, V>> n) => {
@@ -93,7 +93,7 @@ internal static nint count<T>(slice<T> xs) {
     return n;
 }
 
-internal partial struct last_tail<V> /*dyn*/ {
+internal partial struct last_tail<K, V> /*dyn*/ {
     internal slice<V> vs;
     internal ж<V> end;
 }
@@ -101,7 +101,7 @@ internal partial struct last_tail<V> /*dyn*/ {
 internal static V /*v*/ last<K, V>(map<K, slice<V>> m, K k) {
     V v = builtin.GoZero<V>();
 
-    var t = Ꮡ(new last_tail<V>(vs: m[k]));
+    var t = Ꮡ(new last_tail<K, V>(vs: m[k]));
     foreach (var i in range(len(t.vs))) {
         t.end = Ꮡ(t.vs, i);
     }

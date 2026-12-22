@@ -31,7 +31,8 @@ import (
 //   - an array literal that initializes the field: new array<N><T>(e0, e1, ...) (convCompositeLit.go), and the same
 //     constructor for one STORED into it, `x.f = [N]T{…}` (inlineArrayLiteralStore), which the face rule still counts
 //     as unspelled in the declaring package; another package's store meets it with the seed already admitted;
-//   - the whole array boxed into an interface parameter: its deep array<T> copy (inlineArrayBoxCopy).
+//   - the whole array read as a value, an interface parameter's included: its deep array<T> copy (inlineArrayBoxCopy;
+//     inlineArrayValueRead.go says which reads are).
 
 // isInlineArrayExpr reports whether expr denotes an array held inline: an array field of an admitted struct (this
 // package's, or one another package records as admitted: C1's review, m3), or an array element of one (an admitted
@@ -156,7 +157,7 @@ func (v *Visitor) markInlineArrayCaseLiterals(tag ast.Expr, caseClauses []*ast.C
 func (v *Visitor) markInlineArrayLiteralComparedWith(inline, other ast.Expr) {
 	lit, isLit := ast.Unparen(other).(*ast.CompositeLit)
 
-	if !isLit || !v.isInlineArrayExpr(inline) {
+	if !isLit || !v.isInlineArrayExpr(inline) || v.inlineArrayReadAsValue(inline) {
 		return
 	}
 

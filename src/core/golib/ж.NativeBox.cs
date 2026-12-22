@@ -51,17 +51,29 @@ namespace go;
     // See OrderTokenRefusal below for why it is a field rather than a lookup.
     private readonly bool m_aliasesAnOrderToken;
 
+    // The memory of the Go value this pointer was derived from, or null (NativeExtent), and whether what a dereference uses
+    // (s_used) is not all inside it.
+    private readonly NativeExtent? m_extent;
+    private readonly bool m_isOutside;
+
     // Create a pointer that ALIASES a native address. A zero address is the nil pointer. An
     // address INTO managed storage carries the pin that holds that storage still; a genuinely
     // native one carries none, there being nothing the collector could move.
     internal NativeBox(nuint nativeAddress, PinnedBuffer? pin = null, object? retainedSource = null,
                        bool aliasesAnOrderToken = false)
+        : this(nativeAddress, pin, retainedSource, aliasesAnOrderToken, retainedSource is null || aliasesAnOrderToken ? null : NativeDerivation.ExtentOf(retainedSource))
+    {
+    }
+
+    private NativeBox(nuint nativeAddress, PinnedBuffer? pin, object? retainedSource, bool aliasesAnOrderToken, NativeExtent? extent)
         : base(isNull: nativeAddress == 0)
     {
         m_nativeAddr = nativeAddress;
         m_pin = pin;
         m_retainedSource = retainedSource;
         m_aliasesAnOrderToken = aliasesAnOrderToken;
+        m_extent = extent;
+        m_isOutside = extent is not null && !extent.Covers(nativeAddress, s_used);
 
         // The box only. The memory it aliases is native — never charged, because the CLR heap
         // never received it — and the pin, when there is one, is charged by whoever constructed
@@ -111,14 +123,25 @@ namespace go;
     // fault already gives instead of letting Windows take the host down.
     private unsafe void* DereferenceableAddress()
     {
-        if (m_aliasesAnOrderToken)
-            throw OrderTokenRefusal();
+        // One test for a pointer to be read: both facts were decided when it was made.
+        if (m_aliasesAnOrderToken || m_isOutside)
+            throw m_isOutside ? RuntimeErrorPanic.OutsideItsGoValue(typeof(T)) : OrderTokenRefusal();
 
         if (ManagedPointerTokens.NamesNoUserMemory(m_nativeAddr))
             throw RuntimeErrorPanic.NilPointerDereference();
 
         return (void*)m_nativeAddr;
     }
+
+    /// <summary>
+    /// This pointer moved to <paramref name="address"/> and read as a <typeparamref name="TOther"/>: it keeps what this one
+    /// keeps and knows the same memory. Null for a pointer that has more to hand on than its source (a pin, a token, nil), whose
+    /// move takes the ordinary way (NativeDerivation.Kept).
+    /// </summary>
+    internal NativeBox<TOther>? Onward<TOther>(nuint address) =>
+        m_retainedSource is null || m_pin is not null || m_aliasesAnOrderToken || address == 0 || ManagedPointerTokens.IsTaggedToken(address) || ManagedPointerTokens.IsTaggedToken(m_nativeAddr)
+            ? null
+            : new NativeBox<TOther>(address, null, m_retainedSource, false, m_extent);
 
     // The address of a WHOLE-struct read or write (Value, ValueSlot): DereferenceableAddress, refused first when T is a
     // Go struct whose CLR layout is provably not its Go layout. Such a read would land Go's bytes in the wrong fields,
@@ -238,6 +261,12 @@ namespace go;
     private static readonly bool s_isReferenceBearingGoStruct =
         typeof(T).IsValueType && RuntimeHelpers.IsReferenceOrContainsReferences<T>() && GoReflect.KindOf(typeof(T)) is GoReflect.Struct or GoReflect.UnsafePointer;
 
+    // The bytes a dereference of a *T is sure to use. For a struct that is its first: `h := (*header)(unsafe.Pointer(&b[0]))`
+    // over a buffer shorter than a header is Go's own idiom when the program reads the fields that are there, and each field
+    // read through FieldRef is asked for its own bytes. A T that holds a reference has not Go's size here.
+    private static readonly nuint s_used =
+        RuntimeHelpers.IsReferenceOrContainsReferences<T>() || GoReflect.KindOf(typeof(T)) is GoReflect.Struct ? 1 : (nuint)Unsafe.SizeOf<T>();
+
     // The reference floor's fact about T, read by ValueAddress above. Decided once per T.
     private static readonly bool s_isReference = !typeof(T).IsValueType;
 
@@ -309,6 +338,9 @@ namespace go;
             throw reason.Length == 0
                 ? RuntimeErrorPanic.NativeStructLayoutMismatch(typeof(T), $"field {FieldRefBox<TF>.FieldNameOf(fieldRefFunc)} is a managed reference where Go stores the value inline")
                 : RuntimeErrorPanic.NativeStructLayoutMismatch(typeof(TF), reason);
+
+        if (m_extent is not null && !m_extent.Covers(m_nativeAddr + (nuint)offset, (nuint)Unsafe.SizeOf<TF>()))
+            throw RuntimeErrorPanic.OutsideItsGoValue(typeof(TF));
 
         return ref Unsafe.AsRef<TF>((byte*)DereferenceableAddress() + offset);
     }

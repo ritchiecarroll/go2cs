@@ -613,7 +613,7 @@
   `if s[i] = 5; …` and `if put(s); …`, in a block with its own `s`, used the outer one. The library had one such line, in
   the converted `runtime` scheduler.
   <!-- variableAnalysisOperations.go, reassignVar and visitInit; row ShadowInitializerAssign. Known issues,
-       "With go2cs 1.26.12.1 or earlier, an assignment inside a new variable's initializer is lost". -->
+       "With go2cs 1.26.11.1 or earlier, an assignment inside a new variable's initializer is lost". -->
 - SEAT claude/c2-chan-direction-assert — **A type assertion tells `chan int`, `<-chan int` and `chan<- int` apart.** With
   `v` holding a `<-chan int`, `v.(chan int)` succeeded, so a program could send on a receive-only channel; now `ok` is
   false, or the assertion panics with Go's text. A `case chan int:` in a type switch, `==` between two interfaces and a
@@ -642,6 +642,38 @@
   Go. The value a literal gives a blank field is evaluated and dropped, so printing `T{1, 7}` gives `{1 0}`.
   <!-- go2cs-gen StructTypeTemplate, ComparedMembers and GenerateConstructor; behavioral row GenericStructEquality
        (blank.go). C3's find, COORD 20261221T231603Z. -->
+- SEAT claude/p1-generic-interface-witness, with claude/p1-witness-method-value — **A generic interface whose type
+  parameter has a method constraint can be instantiated at a pointer.** `type Ciphertext[K Key] interface{ ... }` used
+  as `Ciphertext[*privateKey]` did not build (CS0311). It now does, as a generic struct over the same constraint
+  already did, and a method value taken through such a parameter (`f := k.Bytes`) converts too.
+  <!-- shapeWitness.go shapeWitnessInTypeParams; rows WitnessGenericInterface, WitnessMethodValue; claude/p1-generic-constraint-forms holds both. -->
+- SEAT claude/p1-local-generic-types — **Types declared inside a generic function have the name and identity Go gives
+  them.** Two instantiations of the function now make two types, `%T` prints them as Go does, and such a type converts
+  to an interface that is also declared in the function. A pointer receiver can be the key of a map whose key type is
+  an interface.
+  <!-- rows LocalTypeOpenForms, PointerReceiverMapKey and the generic function's local type rows; pair D. -->
+- SEAT claude/p1-generic-constraint-forms — **More forms of generic constraint convert, and urfave/cli v2 builds.** An
+  interface written in place over a type parameter (`struct{ s interface{ Get() T } }`) takes conversions, also across
+  packages. A pointer type argument meets a constraint that is generic, written in place or declared in another
+  package. A constraint that names its own parameter (`N Tree[N]`) accepts a `T` held in a field, a slice or a map, or
+  taken or returned by a func parameter, and such a function can be used as a value. The zero value of a type parameter
+  that is a pointer is a nil pointer with its type, so `var z T; return z` as an interface is not `nil`: go2cs refused it
+  (`GO2CS2005`), or answered `nil` where the function takes a `[]T`.
+  A function that writes a `[]T` of pointers and calls no method on `T`, such as one that reverses it, is no longer
+  refused (`GO2CS2006`): it writes the caller's slice.
+  Two conversions that each need an adapter of their own, such as urfave/cli's int and string slice flags, no longer
+  share one class name (CS0102). A `[]E` is assigned to a type parameter over it (`S ~[]E`, CS0029), and a pointer is
+  passed where a generic function infers its type argument through a generic interface (CS0411). A small urfave/cli v2
+  program prints what it prints in Go; its own tests were not run.
+  <!-- rows GenericInPlaceInterface, GenericInPlaceInterfaceCrossPackage, GenericConstraintProxy, WitnessConstraintForms, SelfConstraintValues,
+       SelfConstraintStorage, SelfConstraintCrossPackage,
+       ClosedAdapterInstantiations, SliceIntoTypeParameter, InferredInterfaceArgument; closedCarrier.go
+       assignClosedAdapterOrdinals, coreTypeParamAssign.go. -->
+- SEAT claude/p1-generic-home-pairs — **A generic type of another package can be a type argument under that package's
+  interface.** `lib.Reduce[lib.Last[string]]("a", "b")` and `lib.Call(lib.Tag[int]{})` did not build in the importing
+  project (CS0315). The declaring package now states these pairs for its importers. One form remains: an interface
+  whose argument is built from the type's parameters, `Merger[map[K]V]` (Known issues).
+  <!-- samePackageImplements.go recordSamePackageGenericImplements; row GenericHomePairs, TestGenericSamePackageImplements. -->
 - SEAT claude/g-defer-deref-param — **Fixed: `defer f(*p)` and `go f(*p)` with a pointer parameter `p` compile.** When a
   function only dereferences a pointer parameter, a deferred or `go` call that took `*p`, `**pp` or `(*p)[i]` as an
   operand named a variable the C# does not declare (CS0103). The operand now reads the value when the statement runs,
@@ -688,6 +720,13 @@
   do `& ^mask` and a pointer rounded down, as in an atomic operation on the word a byte is in.
   <!-- src/go2cs/pointerArithmetic.go, golib unsafe.Number and unsafe.MoveTo; behavioral row RoundedPointer, GolibTests
        RoundedPointerTests. Found answering COORD's question on the identity seat, 2026-12-22; the same at cb4422509e. -->
+- SEAT claude/g-outside-its-array — **Fixed: a pointer moved past an array could read and damage other memory.** With
+  `type T struct { arr [4]int; n int }`, `(*int)(unsafe.Add(unsafe.Pointer(&t.arr[3]), 8))` is `&t.n` in Go. go2cs keeps the
+  array apart from the struct, so the read gave a wrong value and the write went into another object, with no error. Both now
+  panic by name, also from a slice, a string and an array variable, and in both directions
+  ([Known issues](KnownIssues.md#a-pointer-moved-from-an-array-to-the-field-beside-it-cannot-be-read-or-written)). A walk
+  over an array with `unsafe.Add` is 5 to 15 percent faster than before.
+  <!-- golib NativeExtent, NativeBox; GolibTests OutsideItsArrayTests; behavioral row RoundedPointer (moves). -->
 - SEAT claude/i9-map-comma-ok-copy — **Fixed: a write to `v` after `v, ok := m[k]` changed the map.** With `m` a
   `map[string][2]int`, `if v, ok := m[k]; ok { v[0] = 9 }` wrote into `m[k]`, with no error, and in a loop
   `for v, ok := m[k]; ok; v, ok = m[next]` the next read was stored over the first entry. It held for every value that is

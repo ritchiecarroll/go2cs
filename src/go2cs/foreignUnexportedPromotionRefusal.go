@@ -281,6 +281,8 @@ func refuseForeignUnexportedPromotions(pkg *packages.Package) *foreignUnexported
 		ast.Inspect(file, visit)
 	}
 
+	probe := newGenericRouteVisitor(pkg)
+
 	// A type argument meets its constraint by the same bare-name binding the adapter uses.
 	for ident, instance := range info.Instances {
 		var typeParams *types.TypeParamList
@@ -305,7 +307,29 @@ func refuseForeignUnexportedPromotions(pkg *packages.Package) *foreignUnexported
 				continue
 			}
 
-			if text := foreignUnexportedPromotionText(instance.TypeArgs.At(i), typeParams.At(i).Constraint(), pkg.Types, "is a type argument for a type parameter constrained by"); text != "" {
+			typeArg, constraint := instance.TypeArgs.At(i), typeParams.At(i).Constraint()
+			how := "is a type argument for a type parameter constrained by"
+			text := foreignUnexportedPromotionText(typeArg, constraint, pkg.Types, how)
+
+			// A constraint proxy calls every method, where the adapter answers a void one with a no-op. So does the shape
+			// witness of another package's declaration (shapeWitnessForeignArg).
+			if text == "" {
+				elemNamed, _, ok := probe.nonSelfConstraintProxyPair(ident, typeParams, instance.TypeArgs, i)
+
+				if object := info.Uses[ident]; !ok && object != nil && object.Pkg() != nil && object.Pkg() != pkg.Types && !types.IsInterface(typeArg) {
+					if decl := shapeWitnessDeclFor(object); decl != nil && decl.tps[i] != nil {
+						elemNamed = namedOrPointerNamed(typeArg)
+						ok = elemNamed != nil
+						text = shapeWitnessOpenConversion(object, i, typeArg, constraint, pkg.Types)
+					}
+				}
+
+				if ok && text == "" {
+					text = foreignUnexportedMethodText(proxyUnexportedMethods(elemNamed, constraint, pkg.Types), typeArg, constraint, pkg.Types, how)
+				}
+			}
+
+			if text != "" {
 				seen[key] = true
 				sites = append(sites, foreignUnexportedPromotionSite{position: pkg.Fset.Position(ident.Pos()), text: text})
 			}
@@ -490,23 +514,35 @@ func checkElements(elements []ast.Expr, key, elem types.Type, check func(ast.Exp
 // when it is not. target is an interface with an unexported method that source satisfies only through a method promoted
 // from another package, which the adapter cannot call. how says what the use is: "is converted to", or a type argument's.
 func foreignUnexportedPromotionText(source, target types.Type, current *types.Package, how string) string {
-	promotions, answers := unexportedMethodsOfOthers(source, target, current)
+	methods, answers := unexportedMethodsOfOthers(source, target, current)
 
 	if !answers {
 		return ""
 	}
 
-	for _, promotion := range promotions {
+	if named := namedOrPointerNamed(source); named != nil {
+		// The other package's own type, whose pair that package can implement itself; only the conversion knows
+		// (recordForeignPromotions).
+		methods = slices.DeleteFunc(methods, func(method foreignUnexportedPromotion) bool {
+			return named.Obj().Pkg() == method.promoted.Pkg() && !types.IsInterface(method.promoted.Signature().Recv().Type())
+		})
+	}
+
+	return foreignUnexportedMethodText(methods, source, target, current, how)
+}
+
+// foreignUnexportedMethodText is foreignUnexportedPromotionText for the methods of a pair that each need a record.
+func foreignUnexportedMethodText(methods []foreignUnexportedPromotion, source, target types.Type, current *types.Package, how string) string {
+	for _, promotion := range methods {
 		reason := promotion.reason(current)
 
 		if reason == "" {
 			continue
 		}
 
-		if named := namedOrPointerNamed(source); named != nil && named.Obj().Pkg() == promotion.promoted.Pkg() && !types.IsInterface(promotion.promoted.Signature().Recv().Type()) {
-			// The other package's own type, whose pair that package can implement itself; only the conversion knows
-			// (recordForeignPromotions).
-			continue
+		if len(promotion.path) == 0 {
+			return fmt.Sprintf("%s %s %s, whose unexported method %s is package %s's own. %s. go2cs refuses this conversion", types.TypeString(source, types.RelativeTo(current)), how,
+				types.TypeString(target, types.RelativeTo(current)), promotion.promoted.Name(), promotion.promoted.Pkg().Path(), reason)
 		}
 
 		receiverName := types.TypeString(promotion.promoted.Signature().Recv().Type(), types.RelativeTo(current))

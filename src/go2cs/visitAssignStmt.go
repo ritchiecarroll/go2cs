@@ -1939,9 +1939,19 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			if tupleTemp == "" && lhsLen > 1 && rhsLen == 1 && tupleInPlaceOK {
 				if tuple, ok := v.info.TypeOf(assignStmt.Rhs[0]).(*types.Tuple); ok && i < tuple.Len() {
 					if lhsType := v.info.TypeOf(lhs); lhsType != nil {
-						if targetName, ok := v.funcConversion(lhs, lhsType, nil, tuple.At(i).Type()); ok {
+						targetName, isFunc := v.funcConversion(lhs, lhsType, nil, tuple.At(i).Type())
+
+						// A type parameter and its core type take the same route (typeParamTupleElement).
+						if isFunc || v.typeParamTupleElement(lhsType, tuple.At(i).Type(), "x") != "" {
 							tupleTemp = v.getTempVarName(valueAssignTempRoot(lhs))
-							tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("%s = %s", lhsExpr, v.nilSafeDelegateCopy(targetName, tupleTemp)))
+
+							converted := v.typeParamTupleElement(lhsType, tuple.At(i).Type(), tupleTemp)
+
+							if isFunc {
+								converted = v.nilSafeDelegateCopy(targetName, tupleTemp)
+							}
+
+							tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("%s = %s", lhsExpr, converted))
 
 							if tupleInForPost {
 								if v.hoistedDecls.Len() == 0 {

@@ -1007,8 +1007,10 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 				// An interface over the struct's OWN type parameters (`gx[T]{ src[T] }`) has no record that can
 				// name it: the open form would read `typeof(src<T>)` with T unbound. The interface conversions
 				// record each instantiation they meet (`GoImplement<gx<nint>, src<nint>>`), and the forwarders
-				// below still give the box the promoted methods those records adapt.
-				ownTypeParamEmbed := typeContainsTypeParams(fieldType)
+				// below still give the box the promoted methods those records adapt. A LOCAL interface of a generic
+				// function is such an interface: Go names no argument, its lift takes the function's parameters
+				// (`embedLocal_getter<T>`, localTypeArgs).
+				ownTypeParamEmbed := typeContainsTypeParams(fieldType) || len(v.localTypeArgs(fieldType)) > 0
 
 				// The forwarders for the methods only this embedded interface provides (see the pointer-only arm).
 				addForwarders := func() {
@@ -1378,13 +1380,9 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 
 	// A package-level struct's forwarders are its methods, so they go into its method holder beside the methods
 	// Go declares on it. A lifted struct's stay beside it: Go declares no method on a function-local type.
-	var forwarderReceiver *types.Named
+	forwarderReceiver, _ := types.Unalias(declaredStructType).(*types.Named)
 
-	if !lifted {
-		forwarderReceiver, _ = types.Unalias(declaredStructType).(*types.Named)
-	}
-
-	v.emitPromotedInterfaceForwarders(target, forwarderMark, forwarderReceiver)
+	v.emitPromotedInterfaceForwarders(target, forwarderMark, forwarderReceiver, lifted)
 
 	if structPrefix == nil {
 		v.replaceMarkerString(target, structPrefixMarker, "")
@@ -1570,10 +1568,10 @@ func (v *Visitor) structZeroValueNeedsConstructionRec(t types.Type, seen map[*ty
 // its Go-named extension method is a forwarder in the holder (package_info.cs), where go2cs-gen writes its
 // pointer-receiver overload too. The Go name in the package class would share a class with the package's types,
 // and a type of the method's name (Go's database/sql/driver Connector.Driver beside a type Driver) would be CS0102.
-func (v *Visitor) emitPromotedInterfaceForwarders(target *strings.Builder, mark int, receiver *types.Named) {
+func (v *Visitor) emitPromotedInterfaceForwarders(target *strings.Builder, mark int, receiver *types.Named, lifted bool) {
 	var holder string
 
-	if len(v.promotedInterfaceForwarders) > mark && receiver != nil {
+	if len(v.promotedInterfaceForwarders) > mark && receiver != nil && !lifted {
 		holder = v.suffixHolderOf(receiver)
 	}
 
@@ -1583,6 +1581,9 @@ func (v *Visitor) emitPromotedInterfaceForwarders(target *strings.Builder, mark 
 
 	if receiver != nil && receiver.TypeParams().Len() > 0 {
 		typeParams, constraints = v.getGenericDefinition(receiver)
+	} else if receiver != nil {
+		// A local struct of a generic function is declared over the function's parameters, `embedLocal_holder<T>`.
+		typeParams = liftedTypeParamList(capturedTypeParamNames(v.localTypeArgs(receiver)))
 	}
 
 	for _, fwd := range v.promotedInterfaceForwarders[mark:] {

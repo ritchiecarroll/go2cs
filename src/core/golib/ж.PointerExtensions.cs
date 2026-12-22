@@ -549,6 +549,19 @@ namespace go;
         return new FieldRefBox<TDst>(box, ж<T>.UnaliasedRef<TDst>);
     }
 
+    /// <summary>
+    /// Go's <c>(*[][M]E)(unsafe.Pointer(&amp;s))</c> where s is a <c>[][N]E</c>: one C# type, two Go types. The elements
+    /// are arrays of N with storage of their own and no view of them at M exists, so the pointer refuses every read
+    /// and write by name. A nil pointer converts to nil, and a slice with no elements has none to misread.
+    /// </summary>
+    public static ж<T> ReinterpretOtherLengths<T>(this ж<T>? box) where T : ISlice
+    {
+        if (box is null || box.IsNilPointer)
+            return ж<T>.NilBox;
+
+        return box.Value is { Capacity: > 0 } ? new RefusedArrayBox<T>(box) : box;
+    }
+
     internal static class FuncCookieReinterpret<T, TDst>
     {
         /// <summary>

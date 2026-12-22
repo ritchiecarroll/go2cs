@@ -1,4 +1,4 @@
-// closedGenericConstraintPointerPin_test.go - Gbtc
+// closedGenericConstraintPointer_test.go - Gbtc
 // Copyright © 2026 The go2cs Authors. All rights reserved.
 //
 // SPDX-License-Identifier: AGPL-3.0-only
@@ -16,16 +16,12 @@ import (
 	"testing"
 )
 
-// TestClosedGenericConstraintPointerArgumentPinned pins the Known issue "A pointer type argument under an instantiated
-// generic-interface constraint": a type parameter constrained by a CLOSED instantiation of a generic interface
-// (`[S TSink[any]]`), instantiated at a pointer to a struct whose method has a pointer receiver. A non-generic
-// constraint (`[S Sink]`) instantiates S as the pointer adapter, `tpRecv<sinkImplжSinkᴾ>(si)`; the instantiated
-// generic interface gets no adapter, so the call passes the box bare and C# rejects it (CS0311: no implicit reference
-// conversion from ж<sinkImpl> to TSink<object>), whatever the method's receiver. Passing an interface value instead
-// (`var ts TSink[any] = si`) converts, builds and runs as in Go. The generic body passes a parameter, not a literal:
-// a literal in the instantiated interface's any slot is GO2CS0005 at master (the GO2CS0005 seat cures it), and the
-// fixture must build at master. A cure changes the second and third arms.
-func TestClosedGenericConstraintPointerArgumentPinned(t *testing.T) {
+// TestClosedGenericConstraintPointerArgument: a type parameter constrained by a CLOSED instantiation of a generic
+// interface (`[S TSink[any]]`), instantiated at a pointer to a struct whose method has a pointer receiver, takes the
+// constraint proxy a non-generic constraint (`[S Sink]`) gives it: `tpRecv2<sinkImplжTSinkᴾ>(si, …)`. It was a Known
+// issue: the call passed the box bare (CS0311, no implicit reference conversion from ж<sinkImpl> to TSink<object>). An
+// interface value (`var ts TSink[any] = si`) keeps its own route.
+func TestClosedGenericConstraintPointerArgument(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
 	root := t.TempDir()
@@ -89,7 +85,7 @@ func main() {
 	}{
 		{"the non-generic constraint instantiates the pointer adapter", "tpRecv<sinkImplжSinkᴾ>(si);"},
 		{"the closed generic constraint keeps the instantiated interface", "where S : TSink<any>"},
-		{"the pointer argument is passed bare against it", "\n    tpRecv2(si, (nint)1);"},
+		{"the pointer argument takes the proxy over it", "tpRecv2<sinkImplжTSinkᴾ>(si, (nint)1);"},
 		{"the interface-value workaround goes through the adapter", "TSink<any> ts = new sinkImplжTSink(si);"},
 	} {
 		if !strings.Contains(main, arm.want) {

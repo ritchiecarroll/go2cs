@@ -144,16 +144,16 @@ internal partial interface nistPoint<T> {
 
 public static void TestEquivalents(ж<testing.T> t) {
     t.Run(p224ˢ, [GoFunc("TestEquivalents.func1")] (ж<testing.T> tΔ1) => {
-        testEquivalents<P224PointжnistPoint>(tΔ1, () => nistec.NewP224Point(), elliptic.P224());
+        testEquivalents<ж<nistec.P224Point>, nistecꓸP224PointжnistPointΔshape>(tΔ1, nistec.NewP224Point, elliptic.P224());
     });
     t.Run(p256ˢ, [GoFunc("TestEquivalents.func2")] (ж<testing.T> tΔ2) => {
-        testEquivalents<P256PointжnistPoint>(tΔ2, () => nistec.NewP256Point(), elliptic.P256());
+        testEquivalents<ж<nistec.P256Point>, nistecꓸP256PointжnistPointΔshape>(tΔ2, nistec.NewP256Point, elliptic.P256());
     });
     t.Run(p384ˢ, [GoFunc("TestEquivalents.func3")] (ж<testing.T> tΔ3) => {
-        testEquivalents<P384PointжnistPoint>(tΔ3, () => nistec.NewP384Point(), elliptic.P384());
+        testEquivalents<ж<nistec.P384Point>, nistecꓸP384PointжnistPointΔshape>(tΔ3, nistec.NewP384Point, elliptic.P384());
     });
     t.Run(p521ˢ, [GoFunc("TestEquivalents.func4")] (ж<testing.T> tΔ4) => {
-        testEquivalents<P521PointжnistPoint>(tΔ4, () => nistec.NewP521Point(), elliptic.P521());
+        testEquivalents<ж<nistec.P521Point>, nistecꓸP521PointжnistPointΔshape>(tΔ4, nistec.NewP521Point, elliptic.P521());
     });
 }
 
@@ -164,10 +164,10 @@ internal static readonly object gG2Gˢ = (@string)"G+G != [2]G"u8;
 internal static readonly object pPN2Pˢ = (@string)"P+P != [N+2]P"u8;
 internal static readonly object gGN2Gˢ = (@string)"G+G != [N+2]G"u8;
 
-internal static void testEquivalents<P>(ж<testing.T> t, Func<P> newPoint, elliptic.Curve c)
-    where P : nistPoint<P>
+internal static void testEquivalents<P, PΔnistPoint>(ж<testing.T> t, Func<P> newPoint, elliptic.Curve c)
+    where PΔnistPoint : struct, nistPointΔshape<P, P>
 {
-    var p = newPoint().SetGenerator();
+    var p = PΔnistPoint.SetGenerator(newPoint());
 
     nint elementSize = (c.Params().BitSize + 7) / 8;
     var two = new slice<byte>(elementSize);
@@ -177,46 +177,46 @@ internal static void testEquivalents<P>(ж<testing.T> t, Func<P> newPoint, ellip
     var evalᴛ2 = big.NewInt(2);
     @new<big.Int>().Add(evalᴛ1.N, evalᴛ2).FillBytes(nPlusTwo);
 
-    var p1 = newPoint().Double(p);
-    var p2 = newPoint().Add(p, p);
-    var (p3, err) = newPoint().ScalarMult(p, two);
+    var p1 = PΔnistPoint.Double(newPoint(), p);
+    var p2 = PΔnistPoint.Add(newPoint(), p, p);
+    var (p3, err) = PΔnistPoint.ScalarMult(newPoint(), p, two);
     fatalIfErr(t, err);
-    (var p4, err) = newPoint().ScalarBaseMult(two);
+    (var p4, err) = PΔnistPoint.ScalarBaseMult(newPoint(), two);
     fatalIfErr(t, err);
-    (var p5, err) = newPoint().ScalarMult(p, nPlusTwo);
+    (var p5, err) = PΔnistPoint.ScalarMult(newPoint(), p, nPlusTwo);
     fatalIfErr(t, err);
-    (var p6, err) = newPoint().ScalarBaseMult(nPlusTwo);
+    (var p6, err) = PΔnistPoint.ScalarBaseMult(newPoint(), nPlusTwo);
     fatalIfErr(t, err);
 
-    if (!bytes.Equal(p1.Bytes(), p2.Bytes())) {
+    if (!bytes.Equal(PΔnistPoint.Bytes(p1), PΔnistPoint.Bytes(p2))) {
         t.Error(pP2Pˢ);
     }
-    if (!bytes.Equal(p1.Bytes(), p3.Bytes())) {
+    if (!bytes.Equal(PΔnistPoint.Bytes(p1), PΔnistPoint.Bytes(p3))) {
         t.Error(pP2Pˢ2);
     }
-    if (!bytes.Equal(p1.Bytes(), p4.Bytes())) {
+    if (!bytes.Equal(PΔnistPoint.Bytes(p1), PΔnistPoint.Bytes(p4))) {
         t.Error(gG2Gˢ);
     }
-    if (!bytes.Equal(p1.Bytes(), p5.Bytes())) {
+    if (!bytes.Equal(PΔnistPoint.Bytes(p1), PΔnistPoint.Bytes(p5))) {
         t.Error(pPN2Pˢ);
     }
-    if (!bytes.Equal(p1.Bytes(), p6.Bytes())) {
+    if (!bytes.Equal(PΔnistPoint.Bytes(p1), PΔnistPoint.Bytes(p6))) {
         t.Error(gGN2Gˢ);
     }
 }
 
 public static void TestScalarMult(ж<testing.T> t) {
     t.Run(p224ˢ, [GoFunc("TestScalarMult.func1")] (ж<testing.T> tΔ1) => {
-        testScalarMult<P224PointжnistPoint>(tΔ1, () => nistec.NewP224Point(), elliptic.P224());
+        testScalarMult<ж<nistec.P224Point>, nistecꓸP224PointжnistPointΔshape>(tΔ1, nistec.NewP224Point, elliptic.P224());
     });
     t.Run(p256ˢ, [GoFunc("TestScalarMult.func2")] (ж<testing.T> tΔ2) => {
-        testScalarMult<P256PointжnistPoint>(tΔ2, () => nistec.NewP256Point(), elliptic.P256());
+        testScalarMult<ж<nistec.P256Point>, nistecꓸP256PointжnistPointΔshape>(tΔ2, nistec.NewP256Point, elliptic.P256());
     });
     t.Run(p384ˢ, [GoFunc("TestScalarMult.func3")] (ж<testing.T> tΔ3) => {
-        testScalarMult<P384PointжnistPoint>(tΔ3, () => nistec.NewP384Point(), elliptic.P384());
+        testScalarMult<ж<nistec.P384Point>, nistecꓸP384PointжnistPointΔshape>(tΔ3, nistec.NewP384Point, elliptic.P384());
     });
     t.Run(p521ˢ, [GoFunc("TestScalarMult.func4")] (ж<testing.T> tΔ4) => {
-        testScalarMult<P521PointжnistPoint>(tΔ4, () => nistec.NewP521Point(), elliptic.P521());
+        testScalarMult<ж<nistec.P521Point>, nistecꓸP521PointжnistPointΔshape>(tΔ4, nistec.NewP521Point, elliptic.P521());
     });
 }
 
@@ -228,33 +228,33 @@ internal static readonly object nKGKGˢ = (@string)"[N - k]G + [k]G != ∞"u8;
 internal static ref readonly @string all1sˢ => ref all1sˢᵇ;
 private static readonly @string all1sˢᵇ = "all1s"u8;
 
-internal static void testScalarMult<P>(ж<testing.T> t, Func<P> newPoint, elliptic.Curve c)
-    where P : nistPoint<P>
+internal static void testScalarMult<P, PΔnistPoint>(ж<testing.T> t, Func<P> newPoint, elliptic.Curve c)
+    where PΔnistPoint : struct, nistPointΔshape<P, P>
 {
-    var G = newPoint().SetGenerator();
+    var G = PΔnistPoint.SetGenerator(newPoint());
     var Gʗ1 = G;
     [GoFunc("testScalarMult[...].func1")] void checkScalar(ж<testing.T> tΔ1, slice<byte> scalar) {
-        var (p1, err) = newPoint().ScalarBaseMult(scalar);
+        var (p1, err) = PΔnistPoint.ScalarBaseMult(newPoint(), scalar);
         fatalIfErr(tΔ1, err);
-        (var p2, err) = newPoint().ScalarMult(Gʗ1, scalar);
+        (var p2, err) = PΔnistPoint.ScalarMult(newPoint(), Gʗ1, scalar);
         fatalIfErr(tΔ1, err);
-        if (!bytes.Equal(p1.Bytes(), p2.Bytes())) {
+        if (!bytes.Equal(PΔnistPoint.Bytes(p1), PΔnistPoint.Bytes(p2))) {
             tΔ1.Error(kGScalarBaseMultKˢ);
         }
 
         var expectInfinity = @new<big.Int>().Mod(@new<big.Int>().SetBytes(scalar), c.Params().N).Sign() == 0;
         if (expectInfinity) {
-            if (!bytes.Equal(p1.Bytes(), newPoint().Bytes())) {
+            if (!bytes.Equal(PΔnistPoint.Bytes(p1), PΔnistPoint.Bytes(newPoint()))) {
                 tΔ1.Error(scalarBaseMultKˢ);
             }
-            if (!bytes.Equal(p2.Bytes(), newPoint().Bytes())) {
+            if (!bytes.Equal(PΔnistPoint.Bytes(p2), PΔnistPoint.Bytes(newPoint()))) {
                 tΔ1.Error((@string)"[k]G != ∞");
             }
         } else {
-            if (bytes.Equal(p1.Bytes(), newPoint().Bytes())) {
+            if (bytes.Equal(PΔnistPoint.Bytes(p1), PΔnistPoint.Bytes(newPoint()))) {
                 tΔ1.Error(scalarBaseMultKˢ2);
             }
-            if (bytes.Equal(p2.Bytes(), newPoint().Bytes())) {
+            if (bytes.Equal(PΔnistPoint.Bytes(p2), PΔnistPoint.Bytes(newPoint()))) {
                 tΔ1.Error((@string)"[k]G == ∞");
             }
         }
@@ -262,10 +262,10 @@ internal static void testScalarMult<P>(ж<testing.T> t, Func<P> newPoint, ellipt
         var d = @new<big.Int>().SetBytes(scalar);
         d.Sub(c.Params().N, d);
         d.Mod(d, c.Params().N);
-        (var g1, err) = newPoint().ScalarBaseMult(d.FillBytes(new slice<byte>(len(scalar))));
+        (var g1, err) = PΔnistPoint.ScalarBaseMult(newPoint(), d.FillBytes(new slice<byte>(len(scalar))));
         fatalIfErr(tΔ1, err);
-        g1.Add(g1, p1);
-        if (!bytes.Equal(g1.Bytes(), newPoint().Bytes())) {
+        PΔnistPoint.Add(g1, g1, p1);
+        if (!bytes.Equal(PΔnistPoint.Bytes(g1), PΔnistPoint.Bytes(newPoint()))) {
             tΔ1.Error(nKGKGˢ);
         }
     }

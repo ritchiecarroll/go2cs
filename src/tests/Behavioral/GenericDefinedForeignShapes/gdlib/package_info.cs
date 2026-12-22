@@ -39,6 +39,8 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(ViaPtr<>), typeof(Namer))]
+[assembly: GoImplement(typeof(W<>), typeof(Namer))]
 [assembly: GoImplement(typeof(W<>), typeof(Namer), Promoted = true)]
 [assembly: GoImplement<Inner, Namer>(Pointer = true)]
 [assembly: GoImplement<embeddedNamer, Namer>]

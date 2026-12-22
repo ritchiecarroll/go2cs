@@ -6,15 +6,15 @@ public partial interface Ord_T<T> /*dyn*/ {
     bool Less(T _);
 }
 
-partial struct Ord<T>
-    where T : Ord_T<T>
+partial struct Ord<T, TΔOrd_T>
+    where TΔOrd_T : struct, Ord_TΔshape<T, T>
 {
     internal T v;
 }
 
-public static partial bool Below<T>(this Ord<T> o, T t)
-    where T : Ord_T<T>
-{ return o.v.Less(t); }
+public static partial bool Below<T, TΔOrd_T>(this Ord<T, TΔOrd_T> o, T t)
+    where TΔOrd_T : struct, Ord_TΔshape<T, T>
+{ return TΔOrd_T.Less(o.v, t); }
 
 partial interface Lesser<T> {
     bool Less(T _);

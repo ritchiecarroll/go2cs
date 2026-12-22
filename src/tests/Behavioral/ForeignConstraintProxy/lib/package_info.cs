@@ -30,6 +30,7 @@ using System.Runtime.CompilerServices;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoInlineConstraintLift("Make", 0, "Make_T")]
 [assembly: GoInlineConstraintLift("Ord", 0, "Ord_T")]
 // </ExportedTypeAliases>
 
@@ -53,7 +54,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AA4WkAALCpA=")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AA4WkAALCpD8wAAMCMA=")]
 // </GoSourcePositionMaps>
 
 namespace go.ForeignConstraintProxy;
@@ -71,9 +72,12 @@ public static partial class lib_package
 
     // <TypeAccessibility>
     public partial interface Lesser<T> {}
+    public partial interface Make_T<T> {}
     public partial interface Ord_T<T> {}
-    [GoValueClone("V")] public partial struct Ord2<T> {}
-    [GoValueClone("V")] public partial struct Ord<T> {}
+    public partial struct Make2<T> {}
+    public partial struct Make<T> {}
+    [GoTypeArgs("T")] [GoValueClone("V")] public partial struct Ord2<T, TΔLesser> {}
+    [GoTypeArgs("T")] [GoValueClone("V")] public partial struct Ord<T, TΔOrd_T> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -84,6 +88,20 @@ public static partial class lib_package
 
     // <ImportInitializers>
     // </ImportInitializers>
+
+    // A generic declaration under a non-self method-set constraint can take a SHAPE WITNESS: its type
+    // parameter stays the Go type itself, and a method call through it goes through a witness struct.
+    // Each constraint's witness interface, its generic witness for a type that implements it in C#, and
+    // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
+
+    // <ShapeWitnesses>
+    public interface LesserΔshape<TΔself, T> { static abstract bool Less(TΔself self, T p0); }
+    public interface Ord_TΔshape<TΔself, T> { static abstract bool Less(TΔself self, T p0); }
+    public readonly partial struct LesserΔshapeDyn<TΔself, T> : LesserΔshape<TΔself, T> { static global::System.Func<TΔself, T, bool> ᴛLess; public static bool Less(TΔself self, T p0) => global::go.golib.GoShapeWitness.Bind(ref ᴛLess, typeof(TΔself), "Less")(self, p0); }
+    public readonly partial struct LesserΔshapeOf<TΔself, T> : LesserΔshape<TΔself, T> where TΔself : Lesser<T> { public static bool Less(TΔself self, T p0) => self.Less(p0); }
+    public readonly partial struct Ord_TΔshapeDyn<TΔself, T> : Ord_TΔshape<TΔself, T> { static global::System.Func<TΔself, T, bool> ᴛLess; public static bool Less(TΔself self, T p0) => global::go.golib.GoShapeWitness.Bind(ref ᴛLess, typeof(TΔself), "Less")(self, p0); }
+    public readonly partial struct Ord_TΔshapeOf<TΔself, T> : Ord_TΔshape<TΔself, T> where TΔself : Ord_T<T> { public static bool Less(TΔself self, T p0) => self.Less(p0); }
+    // </ShapeWitnesses>
 }
 
 // A Go method is an extension method on its receiver type. The methods of one type are
@@ -93,8 +111,10 @@ public static partial class lib_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(lib_package.Ord<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛOrd;
-[GoMethodHost(typeof(lib_package.Ord2<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛOrd2;
+[GoMethodHost(typeof(lib_package.Make<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛMake;
+[GoMethodHost(typeof(lib_package.Make2<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛMake2;
+[GoMethodHost(typeof(lib_package.Ord<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛOrd;
+[GoMethodHost(typeof(lib_package.Ord2<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛOrd2;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -102,10 +122,16 @@ public static partial class lib_package
 // forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
 // the body's frame as the Go method.
 // <MethodForwarders>
+partial class libᴛMake {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Below<T>(this Make<T> m, T t) where T : Make_T<T> => lib_package.Below⁔<T>(m, t);
+}
+partial class libᴛMake2 {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Below<T>(this Make2<T> m, T t) where T : Lesser<T> => lib_package.Below⁔<T>(m, t);
+}
 partial class libᴛOrd {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Below<T>(this Ord<T> o, T t) where T : Ord_T<T> => lib_package.Below⁔<T>(o, t);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Below<T, TΔOrd_T>(this Ord<T, TΔOrd_T> o, T t) where TΔOrd_T : struct, Ord_TΔshape<T, T> => lib_package.Below⁔<T, TΔOrd_T>(o, t);
 }
 partial class libᴛOrd2 {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Below<T>(this Ord2<T> o, T t) where T : Lesser<T> => lib_package.Below⁔<T>(o, t);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Below<T, TΔLesser>(this Ord2<T, TΔLesser> o, T t) where TΔLesser : struct, LesserΔshape<T, T> => lib_package.Below⁔<T, TΔLesser>(o, t);
 }
 // </MethodForwarders>

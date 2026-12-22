@@ -23,6 +23,9 @@ import (
 // was made, because the instantiation paths read only a named constraint: every `Ord[age]` was CS0315 and
 // every `Ord[*node]` CS0311. inlineConstraintNamed now gives the inline form the named view.
 //
+// Both types hold the parameter behind a func, which keeps them on the proxy. Held holds it in a field, so its pointer
+// instantiation takes a shape witness and stays the box, and its value one takes the witness made for values.
+//
 // The instantiations live in a different file from the declaration, so whichever file the converter
 // visits first, the records are the same: a site that arrives before the lift is named defers to the
 // barrier. Control: the named Lesser[T] equivalent, which recorded before too.
@@ -39,24 +42,31 @@ func TestInlineConstraintIsClosedOverItsInstantiation(t *testing.T) {
 import "fmt"
 
 func main() {
-	a := Ord[age]{v: 3}
-	b := Ord[*node]{v: &node{1}}
-	a2 := Ord2[age]{v: 3}
-	b2 := Ord2[*node]{v: &node{1}}
+	three := func() age { return 3 }
+	one := func() *node { return &node{1} }
+	a := Ord[age]{v: three}
+	b := Ord[*node]{v: one}
+	a2 := Ord2[age]{v: three}
+	b2 := Ord2[*node]{v: one}
 	fmt.Println(a.Below(5), b.Below(&node{0}), a2.Below(5), b2.Below(&node{0}))
+	fmt.Println(Held[age]{v: 3}.Below(5), Held[*node]{v: &node{1}}.Below(&node{0}))
 }
 `)
 	writeModuleFile(t, filepath.Join(appDir, "z_ord.go"), `package main
 
-type Ord[T interface{ Less(T) bool }] struct{ v T }
+type Ord[T interface{ Less(T) bool }] struct{ v func() T }
 
-func (o Ord[T]) Below(t T) bool { return o.v.Less(t) }
+func (o Ord[T]) Below(t T) bool { return o.v().Less(t) }
+
+type Held[T interface{ Less(T) bool }] struct{ v T }
+
+func (h Held[T]) Below(t T) bool { return h.v.Less(t) }
 
 type Lesser[T any] interface{ Less(T) bool }
 
-type Ord2[T Lesser[T]] struct{ v T }
+type Ord2[T Lesser[T]] struct{ v func() T }
 
-func (o Ord2[T]) Below(t T) bool { return o.v.Less(t) }
+func (o Ord2[T]) Below(t T) bool { return o.v().Less(t) }
 
 type age int
 
@@ -101,6 +111,7 @@ func (n *node) Less(o *node) bool { return n.k < o.k }
 		{"value record", info, "[assembly: GoImplement<age, Ord_T<age>>]"},
 		{"pointer proxy record", info, "[assembly: GoImplement<node, Ord_T<node>>(ConstraintProxy = true)]"},
 		{"pointer proxy at the instantiation", use, "new Ord<nodeжOrd_T>("},
+		{"a type that holds its parameter keeps the box", use, "new Held<ж<node>, nodeжHeld_TΔshape>("},
 		{"control: named value record", info, "[assembly: GoImplement<age, Lesser<age>>]"},
 		{"control: named proxy at the instantiation", use, "new Ord2<nodeжLesser>("},
 	} {

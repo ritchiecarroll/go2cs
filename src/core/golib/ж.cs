@@ -842,6 +842,8 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         }
     }
 
+    NativeExtent? IHeldStorage.Extent => m_pin?.Extent;
+
     bool IHeldStorage.TryHeldExtent(out nuint start, out nuint end) => heldExtent(out start, out end);
 
     unsafe bool IHeldStorage.TryHeldTarget(out object target, out nuint origin, out nuint end)
@@ -1523,6 +1525,9 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         // What the pointer CARRIED is kept here and only here, and only where the resolve kept nothing: a number that
         // missed the registry (an interior address of Go memory: only a box's own address is registered) used to
         // mint a box with no source and no pin under a pointer still in use.
+        if (resolved is null && carried is NativeBox<byte> moved && moved.Onward<T>((nuint)value.Value) is { } onward)
+            return onward;
+
         return new NativeBox<T>((nuint)value.Value, retainedSource: NativeDerivation.KeptResolved(resolved, aliasesAnOrderToken) ?? NativeDerivation.Kept(carried), aliasesAnOrderToken: aliasesAnOrderToken);
     }
 

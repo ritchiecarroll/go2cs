@@ -39,6 +39,8 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(Box<>), typeof(Getter<>))]
+[assembly: GoImplement(typeof(Pair<,>), typeof(Valuer<>), InterfaceArguments = new[] { 1 })]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>

@@ -43,6 +43,7 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(holder<>), typeof(Meter))]
 [assembly: GoImplement<CrossPkgLib_package.Sensor, Labeled>(Pointer = true)]
 [assembly: GoImplement<Labeled, CrossPkgLib_package.Labeled>]
 [assembly: GoImplement<badge, CrossPkgLib_package.Labeled>]

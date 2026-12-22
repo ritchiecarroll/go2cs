@@ -4,6 +4,9 @@ using fmt = fmt_package;
 using runtime = runtime_package;
 using atomic = sync.atomic_package;
 using @unsafe = unsafe_package;
+using System.Runtime.InteropServices;
+using go.arrays;
+using go.golib;
 using sync;
 
 partial class main_package {
@@ -121,6 +124,51 @@ internal static @unsafe.Pointer roundTo<T>(@unsafe.Pointer p, T n)
     return @unsafe.MoveTo(@unsafe.Number(p, out var atᴛ1), (uintptr)((atᴛ1 + (uintptr)builtin.ConvertToUInt64<T>(n) - 1) & ~(uintptr)builtin.ConvertToUInt64<T>(n - builtin.ConvertToType<T>(1))));
 }
 
+[global::go.golib.GoInlineLayout(Size = 48, Align = 8), StructLayout(LayoutKind.Explicit, Size = 48)] partial struct Δrecord {
+    [FieldOffset(0)] internal byte tag;
+    [FieldOffset(8)] internal array4<nint> arr;
+    [FieldOffset(40)] internal nint n;
+}
+
+partial struct three {
+    internal nint a, b, c;
+}
+
+partial struct header {
+    internal uint32 first, second;
+}
+
+internal static void moves() {
+    var s = slice<int32>([1, 2, 3, 4]);
+    @unsafe.Pointer end = @unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(s, 0)), 16);
+    nint n = 0;
+    for (@unsafe.Pointer p = @unsafe.Pointer.FromPinnedBox(Ꮡ(s, 0)); p != end; p = @unsafe.Add(p, 4)) {
+        n += (nint)(~@unsafe.Pointer.To<int32>(p));
+    }
+    @unsafe.Pointer far = @unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(s, 3)), 400);
+    var back = @unsafe.Pointer.To<int32>(@unsafe.Add(far, -400));
+    var evalᴛ1 = back == Ꮡ(s, 3);
+    var evalᴛ2 = @unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(s, 0)), 8);
+    fmt.Println("a walk", n, back.Value, evalᴛ1, (uintptr)far - (uintptr)end, ~@unsafe.Pointer.To<int64>(evalᴛ2));
+    var c = s[..2];
+    fmt.Println("within the capacity", ~@unsafe.Pointer.To<int32>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(c, 0)), 12)));
+    ref var q = ref heap<three>(new three(1, 2, 3), out var Ꮡq);
+    (@unsafe.Pointer.To<nint>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡq.Ꮡa), 16))).Value = 30;
+    var evalᴛ3 = @unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡq.Ꮡc), -8);
+    fmt.Println("a struct of numbers", q, ~@unsafe.Pointer.To<nint>(evalᴛ3));
+    var t = Ꮡ(new Δrecord(n: 9));
+    (@unsafe.Pointer.To<nint>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(t), /* unsafe.Offsetof(t.n) */ (uintptr)40))).Value = 10;
+    var m = @unsafe.Pointer.To<nint>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(t.Ꮡn), 0));
+    churn(50);
+    m.Value++;
+    fmt.Println("from the struct", t.n, m == t.Ꮡn, new map<ж<nint>, nint>{[t.Ꮡn] = 1}[m]);
+    var b = slice<byte>([0, 0, 0, 0, 1, 0, 0, 0]);
+    var h = @unsafe.Pointer.To<header>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(b, 0)), 4));
+    fmt.Println("a short buffer", h.first);
+    @string str = "abcdef";
+    fmt.Println("a string", ~@unsafe.Pointer.To<byte>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(@unsafe.StringData(str[1..3])), 3)));
+}
+
 internal static void main() {
     ref var a = ref heap<array<nint>>(array<nint>([1, 2, 3, 4]), out var Ꮡa);
     var p = @unsafe.Pointer.To<nint>(@unsafe.MoveTo(@unsafe.Number(@unsafe.Pointer.FromPinnedBox(Ꮡa.at<nint>(0)), out var atᴛ1), (uintptr)((atᴛ1 + 9) & ~(uintptr)7)));
@@ -227,6 +275,7 @@ internal static void main() {
     wp.Value = 9;
     fmt.Println("beside a string", ws.pair, ws.name);
     places();
+    moves();
 }
 
 } // end main_package

@@ -124,4 +124,6 @@ func main() {
 	default:
 		fmt.Println("other group")
 	}
+
+	foreignReads()
 }
