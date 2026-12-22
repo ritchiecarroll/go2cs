@@ -2307,7 +2307,7 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 	if isElementAddressCompare {
 		leftOperand = elementLeft
 	} else {
-		leftOperand = v.convExpr(binaryExpr.X, []ExprContext{identContext, basicLitContext})
+		leftOperand = v.convBinaryOperand(binaryExpr.X, []ExprContext{identContext, basicLitContext})
 	}
 
 	binaryOp := binaryExpr.Op.String()
@@ -2326,7 +2326,7 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 	} else if binaryExpr.Op == token.LAND || binaryExpr.Op == token.LOR {
 		rightOperand = v.convShortCircuitOperand(binaryExpr.Y, []ExprContext{identContext, basicLitContext})
 	} else {
-		rightOperand = v.convExpr(binaryExpr.Y, []ExprContext{identContext, basicLitContext})
+		rightOperand = v.convBinaryOperand(binaryExpr.Y, []ExprContext{identContext, basicLitContext})
 	}
 
 	// A method value compared with nil (`c.Get != nil`): a lambda or a method group has no type of its own for `==`, and
@@ -3400,4 +3400,20 @@ func (v *Visitor) methodValueComparand(operand ast.Expr, rendered string) string
 	}
 
 	return fmt.Sprintf("((%s)(%s))", v.iifeDelegateType(sig), rendered)
+}
+
+// convBinaryOperand converts an operand of a binary expression. A func literal, which Go only compares with nil, takes
+// parentheses: a C# lambda's body runs to the end of the expression, so `() => 1 == nil` is a function returning a
+// bool. It states its result type too, as an operand has no delegate type to take it from.
+func (v *Visitor) convBinaryOperand(operand ast.Expr, contexts []ExprContext) string {
+	funcLit, ok := ast.Unparen(operand).(*ast.FuncLit)
+
+	if !ok {
+		return v.convExpr(operand, contexts)
+	}
+
+	lambdaContext := DefaultLambdaContext()
+	lambdaContext.untypedInterfaceTarget = true
+
+	return "(" + v.convExpr(funcLit, []ExprContext{lambdaContext}) + ")"
 }
