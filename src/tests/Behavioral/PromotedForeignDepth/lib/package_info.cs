@@ -39,10 +39,18 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<Coded, Decoder2>]
+[assembly: GoImplement<Coded, Decoder>(Promoted = true)]
+[assembly: GoImplement<Coded, Decoder>]
 [assembly: GoImplement<Direct, Decoder2>(Pointer = true)]
 [assembly: GoImplement<Direct, Decoder2>]
 [assembly: GoImplement<Direct, Decoder>(Pointer = true)]
 [assembly: GoImplement<Direct, Decoder>]
+[assembly: GoImplement<Mid, Decoder2>]
+[assembly: GoImplement<Mid, Decoder>]
+[assembly: GoImplement<MixedNear, Decoder2>]
+[assembly: GoImplement<MixedNear, Decoder>(Promoted = true)]
+[assembly: GoImplement<MixedNear, Decoder>]
 [assembly: GoImplement<TieOver, Decoder2>(Pointer = true)]
 [assembly: GoImplement<TieOver, Decoder2>]
 [assembly: GoImplement<TieOver, Decoder>(Pointer = true)]
@@ -117,11 +125,15 @@ public static partial class lib_package
     public partial interface Decoder2 {}
     public partial struct BFar {}
     public partial struct BNear {}
+    public partial struct Coded {}
     public partial struct DeepTie {}
     public partial struct Direct {}
     public partial struct Far {}
     public partial struct HiddenTie {}
     public partial struct IfaceTie {}
+    public partial struct Mid {}
+    public partial struct MixedNear {}
+    public partial struct MixedTie {}
     public partial struct Near {}
     public partial struct PFar {}
     public partial struct PNear {}

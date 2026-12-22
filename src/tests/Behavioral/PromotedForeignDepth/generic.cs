@@ -36,6 +36,22 @@ partial struct GenericOverFar<T> {
     /*embed*/ public GNear<T> GNear;
 }
 
+partial struct GIfaceTied<T> {
+    /*embed*/ public PromotedForeignDepth.lib_package.Direct Direct;
+    /*embed*/ public PromotedForeignDepth.lib_package.Decoder Decoder;
+    internal T v;
+}
+
+partial struct GIfaceNearer<T> {
+    /*embed*/ public PromotedForeignDepth.lib_package.Near Near;
+    /*embed*/ public PromotedForeignDepth.lib_package.Decoder Decoder;
+    internal T v;
+}
+
+partial struct OverGIfaceTied {
+    /*embed*/ public GIfaceTied<nint> GIfaceTied;
+}
+
 internal static void inside<T>(T v) {
     ref var g = ref heap<GenericOverFar<T>>(new GenericOverFar<T>(GNear: new GNear<T>(v: v.ΔCopy())), out var Ꮡg);
     var evalᴛ1 = g.GNear.Near.Decode();
@@ -58,6 +74,11 @@ internal static void generics() {
     show("GenericOverFar", new GenericOverFar<bool>(), new GenericOverFar<bool>().GNear.Near.Decode());
     inside((@string)"s");
     inside(new lib.Near());
+    ranked("GIfaceTied", new GIfaceTied<nint>(Decoder: new impl()));
+    ranked("&GIfaceTied", Ꮡ(new GIfaceTied<@string>(Decoder: new impl())));
+    ranked("OverGIfaceTied", new OverGIfaceTied(new GIfaceTied<nint>(Decoder: new impl())));
+    ranked("GIfaceNearer", new GIfaceNearer<nint>(Decoder: new impl()));
+    ranked("&GIfaceNearer", Ꮡ(new GIfaceNearer<nint>(Decoder: new impl())));
 }
 
 } // end main_package

@@ -58,7 +58,7 @@ namespace go;
 /// same two words with Len read and written as Go's uint (see <c>s_lenIsUnsigned</c>; C45).
 /// </para>
 /// </remarks>
-internal sealed class StringHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
+internal sealed class StringHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHeaderView
 {
     private static readonly FieldInfo[]? s_fields;      // [0] pointer, [1] len — declaration order
     private static readonly MethodInfo? s_fromBox;      // <pointer type>.FromBoxObject(object box) → pointer object
@@ -149,6 +149,8 @@ internal sealed class StringHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
     }
 
     private readonly ж<@string> m_source;
+
+    IGoReflectBox IHeaderView.Variable => m_source;
     private TDst m_value = default!;
     private TDst m_handedOut = default!;
     private bool m_materialized;
