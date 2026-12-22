@@ -3916,6 +3916,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckSockaddrRoundTrip() => CheckTarget("SockaddrRoundTrip");
 
     [TestMethod]
+    public void CheckSocketOptionLinknamePull() => CheckTarget("SocketOptionLinknamePull");
+
+    [TestMethod]
     public void CheckSolitaire() => CheckTarget("Solitaire");
 
     [TestMethod]

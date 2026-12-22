@@ -2918,6 +2918,11 @@ var linknameForwardTargets = map[string]bool{
 	// reflect2's typelinks2 pull (type_map.go), the type table its TypeByName walks. Bodyless in reflect (the runtime
 	// pushes it); the bridge answers reflect's own managed typelinks, which has no linker table and returns none.
 	"reflect.typelinks": true,
+	// golang.org/x/net's internal/socket pulls (sys_unix.go): every socket option its ipv4 and ipv6 packages read or set
+	// on Linux and macOS. Both have Go bodies and a handle (syscall/badlinkname_unix.go); a hand-owned bridge answers
+	// each (linknameForwardBridges, linknameForwardBridgeOverBody).
+	"syscall.getsockopt": true,
+	"syscall.setsockopt": true,
 }
 
 // linknameForwardHandleElsewhere names linknameForwardTargets rows that packageFuncAccess widens
@@ -2980,6 +2985,8 @@ var linknameForwardBridges = map[string]string{
 	"reflect.mapaccess":    "reflect.GoLinknameMapaccess",
 	"reflect.unsafe_New":   "reflect.GoLinknameUnsafeNew",
 	"reflect.typelinks":    "reflect.GoLinknameTypelinks",
+	"syscall.getsockopt":   "syscall.GoLinknameGetsockopt",
+	"syscall.setsockopt":   "syscall.GoLinknameSetsockopt",
 }
 
 // linknameForwardPushOnly names linknameForwardBridges rows whose target Go's reflect does NOT DECLARE at all: the
@@ -2993,12 +3000,17 @@ var linknameForwardPushOnly = map[string]string{
 	"reflect.mapiternext": "runtime/linkname_shim.go",
 }
 
-// linknameForwardBridgeOverBody names the one linknameForwardBridges row whose Go target HAS a body: reflect.mapassign
+// linknameForwardBridgeOverBody names the linknameForwardBridges rows whose Go target HAS a body. reflect.mapassign
 // is real Go over the bodyless mapassign0, under a one-arg handle, but it takes reflect's *abi.Type where reflect2
 // passes an unsafe.Pointer, so the converter's own emission is not callable from the pull and the bridge answers it.
-// An explicit row naming the target, never a general loosening of the bodyless rule (COORD's T36 ruling (c)).
+// syscall.getsockopt takes a *_Socklen where golang.org/x/net passes a *uint32, which is the same case.
+// syscall.setsockopt's own signature is the puller's, and it is here so that the pair is answered in one place and the
+// generated wrapper keeps its Go access. Explicit rows naming the target, never a general loosening of the bodyless
+// rule (COORD's T36 ruling (c)).
 var linknameForwardBridgeOverBody = map[string]bool{
-	"reflect.mapassign": true,
+	"reflect.mapassign":  true,
+	"syscall.getsockopt": true,
+	"syscall.setsockopt": true,
 }
 
 // linknameBridgeIterWords is a linknameForwardBridgeShapes parameter element that is not a basic kind: a pointer to a
@@ -3016,6 +3028,14 @@ const (
 	linknameBridgeInt32Slices  types.BasicKind = -3
 )
 
+// linknameBridgeUint32Pointer is a linknameForwardBridgeShapes parameter element, a *uint32, and linknameBridgeError a
+// result element, Go's error: golang.org/x/net's own declarations of the socket option pulls carry both. Each is the
+// same golib type on both sides of the forward.
+const (
+	linknameBridgeUint32Pointer types.BasicKind = -4
+	linknameBridgeError         types.BasicKind = -5
+)
+
 // linknameBridgeShape is the one pull shape a linknameForwardBridges bridge answers: the puller's parameter kinds and
 // result kinds, in order, with no variadic.
 type linknameBridgeShape struct {
@@ -3026,7 +3046,8 @@ type linknameBridgeShape struct {
 // linknameForwardBridgeShapes is the one pull shape each linknameForwardBridges bridge answers. Go accepts any
 // signature for a pull, so a puller may declare another (a typed first parameter, `t *rtype`); forwarding that to the
 // bridge would not compile, since nothing converts a ж<T> to unsafe.Pointer, so funcLinknameForward forwards only a
-// pull of exactly this shape (P3, C45 TYPEDMEMMOVE-FORWARD review). Each row is reflect2's own declaration.
+// pull of exactly this shape (P3, C45 TYPEDMEMMOVE-FORWARD review). Each row is the puller's own declaration: reflect2's
+// for the reflect rows, golang.org/x/net's for the syscall rows.
 var linknameForwardBridgeShapes = map[string]linknameBridgeShape{
 	// func typedmemmove(rtype unsafe.Pointer, dst, src unsafe.Pointer)
 	"reflect.typedmemmove": {params: []types.BasicKind{types.UnsafePointer, types.UnsafePointer, types.UnsafePointer}},
@@ -3044,6 +3065,10 @@ var linknameForwardBridgeShapes = map[string]linknameBridgeShape{
 	"reflect.unsafe_New": {params: []types.BasicKind{types.UnsafePointer}, results: []types.BasicKind{types.UnsafePointer}},
 	// func typelinks2() (sections []unsafe.Pointer, offset [][]int32)
 	"reflect.typelinks": {params: []types.BasicKind{}, results: []types.BasicKind{linknameBridgePointerSlice, linknameBridgeInt32Slices}},
+	// func syscall_getsockopt(s, level, name int, val unsafe.Pointer, vallen *uint32) error
+	"syscall.getsockopt": {params: []types.BasicKind{types.Int, types.Int, types.Int, types.UnsafePointer, linknameBridgeUint32Pointer}, results: []types.BasicKind{linknameBridgeError}},
+	// func syscall_setsockopt(s, level, name int, val unsafe.Pointer, vallen uintptr) error
+	"syscall.setsockopt": {params: []types.BasicKind{types.Int, types.Int, types.Int, types.UnsafePointer, types.Uintptr}, results: []types.BasicKind{linknameBridgeError}},
 }
 
 // linknameBridgeShapeHolds reports whether a pull's own declaration has the one shape its bridge answers.
@@ -3079,6 +3104,16 @@ func linknameSignatureHasShape(signature *types.Signature, shape linknameBridgeS
 			continue
 		}
 
+		if kind == linknameBridgeUint32Pointer {
+			pointer, isPointer := types.Unalias(signature.Params().At(i).Type()).(*types.Pointer)
+
+			if !isPointer || !isBasicKind(pointer.Elem(), types.Uint32) {
+				return false
+			}
+
+			continue
+		}
+
 		if !isBasicKind(signature.Params().At(i).Type(), kind) {
 			return false
 		}
@@ -3103,6 +3138,8 @@ func linknameResultHasKind(t types.Type, kind types.BasicKind) bool {
 		return isSliceOf(t, func(elem types.Type) bool {
 			return isSliceOf(elem, func(inner types.Type) bool { return isBasicKind(inner, types.Int32) })
 		})
+	case linknameBridgeError:
+		return types.Identical(t, types.Universe.Lookup("error").Type())
 	}
 
 	return isBasicKind(t, kind)

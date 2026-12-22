@@ -205,4 +205,26 @@ public static (uintptr r1, uintptr r2, Errno err) GoRawSyscallnCall(uintptr fn, 
     return rawsyscalln(fn, pack);
 }
 
+// GoLinknameGetsockopt and GoLinknameSetsockopt are the bodies a //go:linkname pull of syscall.getsockopt and
+// syscall.setsockopt forwards to (linknameForwardBridges). golang.org/x/net's internal/socket declares both pulls:
+// `func syscall_getsockopt(s, level, name int, val unsafe.Pointer, vallen *uint32) error` and
+// `func syscall_setsockopt(s, level, name int, val unsafe.Pointer, vallen uintptr) error`. Go authorizes them with the
+// two handles in badlinkname_unix.go. Each calls the generated wrapper. The length is the one difference: the puller
+// has a *uint32 where syscall declares a *_Socklen, so it goes in and comes back by value, also when the call fails,
+// because Go's kernel writes through the caller's own pointer.
+public static error GoLinknameGetsockopt(nint s, nint level, nint name, @unsafe.Pointer val, ж<uint32> vallen) {
+    if (vallen is null || vallen.IsNilPointer) {
+        return getsockopt(s, level, name, val, default!);
+    }
+
+    ref _Socklen length = ref heap((_Socklen)vallen.Value, out ж<_Socklen> Ꮡlength);
+    error err = getsockopt(s, level, name, val, Ꮡlength);
+    vallen.Value = (uint32)length;
+    return err;
+}
+
+public static error GoLinknameSetsockopt(nint s, nint level, nint name, @unsafe.Pointer val, uintptr vallen) {
+    return setsockopt(s, level, name, val, vallen);
+}
+
 } // end syscall_package
