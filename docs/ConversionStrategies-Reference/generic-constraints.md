@@ -691,11 +691,11 @@ explicit type arguments (`rec[T, PT](n-1, p)`), from a closure too. The same hol
 `[P *T]`. The pointer term may be spelled through a generic alias (`type Ptr[T any] = *T`, `interface{ Ptr[T]; M() }`
 or `[P Ptr[T]]`): it is the pointer, and converts exactly as `*T` does.
 
-Three uses need a witness go2cs cannot place, and each is refused by name with `GO2CS2013`: a method value taken
-through `PT` (`f := p.Set`), a pointer type argument that is not to a non-generic named type the package can name
-(`New[Pair[int]]`, whose pointer is `*Pair[int]`), and `PT` passed on to a generic function whose constraint no
-bridge below reaches. A `PT` converted to a non-empty interface converts at run time through its dynamic type, as in
-the unwitnessed function below.
+Two uses need a witness go2cs cannot place, and each is refused by name with `GO2CS2013`: a pointer type argument
+that is not to a non-generic named type the package can name (`New[Pair[int]]`, whose pointer is `*Pair[int]`), and
+`PT` passed on to a generic function whose constraint no bridge below reaches. A method value taken through `PT`
+(`f := p.Set`) binds the box, [as below](#a-method-value-taken-through-a-witnessed-type-parameter). A `PT` converted
+to a non-empty interface converts at run time through its dynamic type, as in the unwitnessed function below.
 
 `PT` passed on to a generic function whose constraint `PT`'s own satisfies without being it or embedding it passes a
 **bridge** witness: C# checks a witness interface by name, so the caller's witness cannot stand for the callee's, and
@@ -875,20 +875,35 @@ using brings no extension method into scope. So when `E`'s methods are declared 
 encloses the instantiating package's (client-go's tools/cache over `*metav1.ObjectMeta` from k8s.io/apimachinery),
 the pair did not compile (CS1929). `package_info.cs` now imports the
 namespace of `E`'s package and of each package that declares one of the methods the pair calls, a promoted method's
-included, with a file-local `using` in its imported-alias block:
+included, with a `using` directly below its file-scoped namespace declaration:
 
-<!-- source: src/tests/Behavioral/WitnessForeignMethodHost/client/tools/cache/package_info.cs:13-15 -->
+<!-- source: src/tests/Behavioral/WitnessForeignMethodHost/client/tools/cache/package_info.cs:67-70 -->
 ```csharp
-global using v1ꓸLabels = go.map<go.@string, go.@string>;
+namespace go.WitnessForeignMethodHost.client.tools;
+
 using go.WitnessForeignMethodHost.api.core;
 using go.WitnessForeignMethodHost.apimachinery.meta;
+```
+
+The `using` sits inside the namespace rather than with the compilation-unit directives, because the file's
+`[assembly:]` records name package classes bare: there, a package in an imported namespace named like a standard
+one (a local `fmt`) made those names ambiguous (CS0104). Inside the namespace the usings are read after its own
+members and before the enclosing namespaces, so the rest of the file may still name a root-level class bare unless an
+imported namespace has a class of that name: there the class is written from the root. A package that imports the
+standard `flag` beside a package `flag` in `metav1`'s namespace is the case. The `using` is rooted too where a
+`go/*` import (`go/token`) puts a namespace `go` inside the root one:
+
+<!-- source: src/tests/Behavioral/WitnessForeignMethodHost/client/tools/events/package_info.cs:85 -->
+```csharp
+    [GoInit] internal static void initᴛᴛimportꓸflag() => builtin.initPackage(typeof(global::go.flag_package));
 ```
 
 A namespace that is the package's own or encloses it is already in scope and gets no line. Two imported namespaces
 may each hold a package class of the same name (`v1_package` here): the pair names `E` from the global root, so only
 the extension lookup reads the usings. Guarded by the `WitnessForeignMethodHost` behavioral test (a pair over
 `*metav1.ObjectMeta`, and one over a second package `v1`'s `*Pod` that promotes those methods from an embedded
-`ObjectMeta`, output-compared against `go run`; red at master with CS1929 and CS1061).
+`ObjectMeta`, output-compared against `go run`; red at master with CS1929 and CS1061), whose `events` package has
+the two shadowing imports.
 
 ### Another package's witness declaration takes its pair, or its dynamic witness `IΔshapeDyn`
 
@@ -942,6 +957,38 @@ func New[T api.Object](items ...T) *Lister[T] { return &Lister[T]{items: items} 
 ```csharp
     var l = lib.New<ж<api.Node>, lib.apiꓸObjectΔshapeDyn<ж<api.Node>>>(Ꮡ(new api.Node(ID: "n")), Ꮡ(new api.Node(ID: "m")));
 ```
+
+A generic that is not exported, or lives in `main`, is witnessed under another package's constraint by the same
+rule as under its own: when its body needs the constraint's methods and a parameter or result reaches the type
+parameter by aliasing. The shape that needs it appends to a `[]T` it is handed and returns it; the caller assigns
+the result back, and a caller with spare capacity sees the first write through its own slice. Without a witness,
+the slice would pass through a widening copy to `[]Keyed` and that write would be lost, so the converter refused it
+(GO2CS2006). Another package's value type takes a value pair the converting package declares
+(`keysꓸKeyᴠkeysꓸKeyedΔshape`), as another package's pointer takes a pointer pair, and `package_info.cs` imports
+the namespaces hosting the element's methods inside its file-scoped namespace, as for a pointer pair above:
+
+<!-- source: src/tests/Behavioral/WitnessForeignConstraintAppend/main.go:19 -->
+```go
+func mergeUnique[T keys.Keyed](merged []T, batch *[]T, seen map[keys.Key]bool) []T {
+```
+
+<!-- source: src/tests/Behavioral/WitnessForeignConstraintAppend/main.cs:14-15 -->
+```csharp
+internal static slice<T> mergeUnique<T, TΔKeyed>(slice<T> merged, ref slice<T> batch, map<keys.Key, bool> seen)
+    where TΔKeyed : struct, keysꓸKeyedΔshape<T>
+```
+
+<!-- source: src/tests/Behavioral/WitnessForeignConstraintAppend/main.cs:47 -->
+```csharp
+        merged = mergeUnique<keys.Key, keysꓸKeyᴠkeysꓸKeyedΔshape>(merged, ref batch, seen);
+```
+
+(Guarded by `WitnessForeignConstraintAppend`, pointer and value instantiations and the spare-capacity write,
+output-compared against `go run`; red at its base with GO2CS2006 x2. Its sibling package `fmt` holds the `using`
+inside the namespace; with it above, `package_info.cs` fails with CS0104.)
+
+This covers generic functions. A generic TYPE under another package's constraint is still witnessed only when a
+library package exports it; elsewhere, instantiating it with a pointer is refused (GO2CS2005).
 
 The body of such a generic takes what its witnessed type parameters need. A value of one converted to a non-empty
 interface has no C# constraint to convert through, so it converts at run time through its dynamic type, the
@@ -1038,9 +1085,37 @@ partial struct Client<T, TΔObject, TΔcheckꓸObject>
     check.Store<ж<api.Node>, check.apiꓸNodeжapiꓸObjectΔshape> s = c.Store();
 ```
 
-A method value taken through a witnessed type parameter (`f := x.M`) is refused with `GO2CS2013`; a closure that
-calls the method converts. So is a type parameter whose constraint is not a named interface
-(`T interface{ api.Object; comparable }`) forwarded into a carrier: it has no witness interface of its own to forward.
+A type parameter whose constraint is not a named interface (`T interface{ api.Object; comparable }`) forwarded into a
+carrier is refused with `GO2CS2013`: it has no witness interface of its own to forward.
+
+#### A method value taken through a witnessed type parameter
+
+`f := x.M` has no C# method group of the right shape: the witness's static member takes the receiver as its first
+argument. It converts to a lambda that passes the receiver on. Go evaluates and copies the receiver when the method
+value is taken, not when it is called, so the receiver goes into a temporary ahead of the statement:
+
+<!-- source: src/tests/Behavioral/WitnessMethodValue/flow/flow.go:23-23 -->
+```go
+func (m MapLattice[K, E, L]) Equals(a, b map[K]E) bool { return maps.EqualFunc(a, b, m.l.Equals) }
+```
+<!-- source: src/tests/Behavioral/WitnessMethodValue/flow/flow.cs:28-35 -->
+```csharp
+internal static bool ΔEquals⁔<K, E, L, LΔSemilattice>(/*this*/ MapLattice<K, E, L, LΔSemilattice> m, map<K, E> a, map<K, E> b)
+    where LΔSemilattice : struct, SemilatticeΔshape<L, E>
+{
+    m = m.ΔClone();
+
+    var recvʗ1 = m.l.ΔReceiver();
+    return maps.EqualFunc<map<K, E>, map<K, E>, K, E, E>(a, b, (E p1, E p2) => LΔSemilattice.ΔEquals(recvʗ1, p1, p2));
+}
+```
+
+`ΔReceiver` (golib) is that copy. It clones a type argument that holds an array, and it panics with Go's nil
+dereference where the type argument is an interface and the value holds none: Go panics there too, before any call.
+An erased `PT` is a pointer, which Go binds as it is, so the temporary holds the box with neither. A method expression
+(`T.M`) takes the same lambda with the receiver as its first parameter. Through a type parameter that keeps its C#
+constraint, the method value is a method group over the value (`slot.ΔCopy().Name`), which C# evaluates once. Guarded
+by `WitnessMethodValue`, output-compared against Go.
 
 A generic interface over a method constraint is selected with the generics around it, from its declaration where it is
 exported. It has no bodies that call `T`'s methods, so it takes no witness parameter and its C# arity stays Go's: only
@@ -1877,8 +1952,11 @@ as a call does:
     var evalᴛ1 = ((ж<third_ranked>)(smaller<third_rankedжLesser>(a, b)));
 ```
 
-A self-referential type parameter reached through a slice or a func parameter is not wrapped, and its value still
-renders the method group over the box, which does not compile.
+A self-referential type parameter reached through a slice, a func parameter, a `*T` or a variadic `...T` is not
+wrapped: its value still renders the method group over the box, which does not compile (CS8917, and CS0311 for `...T`).
+With a `[]T` result the value is wrapped, and the wrapper does not compile (CS0029), because the result cast covers a
+`T` and not a slice of them. Some direct calls of these shapes fail too
+([Known issues](../KnownIssues.md#a-generic-function-under-a-self-referential-constraint-does-not-build-in-some-shapes)).
 
 Guarded by: `LocalTypeConstraintProxy`, output-compared against `go run`. Its local types sit in two functions under a
 non-self constraint and in a third under a self-referential one, and the embedded type is named `base`, a C# keyword.
@@ -3061,7 +3139,7 @@ The same conversion covers Go's `T(s)` and `var s T = "a"`, which declares `T` r
 
 `StringToType<T>` throws `NotSupportedException` only for a type argument that lacks the `IGoStringWrapper<T>` member, and go2cs-gen gives that member to every defined string type, hand-owned files included; the one type that could lack it is a hand-written struct that does not pass through go2cs-gen, and no string-only constraint in std is instantiated with one.
 <!-- the throw: src/core/golib/builtin.TypeParamConversions.cs:424 `StringWrapperOf<T>.Instance ?? throw new NotSupportedException`; the member:
-     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:744 `.FromString(@string value) => new`.
+     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:748 `.FromString(@string value) => new`.
      Census of string-only constraints in std instantiated with a hand-written struct: 0 (C1, the CS0315 ~string seat). -->
 
 The conversion is a separate method rather than a `ConvertToType<T>(@string)` overload: `@string` converts implicitly from a rune, so an `@string` overload would make the numeric `ConvertToType<T>(int literal)` calls ambiguous.
@@ -3699,7 +3777,7 @@ a pointer or slice type argument, nor a struct that holds the parameter only thr
 **Limits.** A zero that Go builds and never shows refuses too: a `var zero T` returned only on one branch (a stack's
 `Pop`, whose other branch returns an element) refuses on every call, and named results that a map hit overwrites
 refuse on the hit. Refusing where the zero is read instead was measured and declined: it puts a test on every length
-read of every array. Not covered: a receive from a closed channel, a failed type assertion, a composite literal
+read of every array. Not covered: a receive from a closed channel made there (`make(chan T)`), a failed type assertion, a composite literal
 that leaves a type-parameter field out, and the elements of `make([]T, n)` and of an array of `T` (`var a [2]T`), in
 generic code (a slice or array whose elements are all assigned before they are read is right); and a generic struct holding both its type
 parameter and an array field of its own (it is built through its constructor before the zero check is
