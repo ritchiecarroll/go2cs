@@ -763,6 +763,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckDefinedArrayChainSlice() => CheckTarget("DefinedArrayChainSlice");
 
     [TestMethod]
+    public void CheckDefinedArrayConversion() => CheckTarget("DefinedArrayConversion");
+
+    [TestMethod]
     public void CheckDefinedComplexConst() => CheckTarget("DefinedComplexConst");
 
     [TestMethod]

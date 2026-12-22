@@ -2390,7 +2390,7 @@ Nine coupled rules, each first needed by one of those packages:
   `littleEndian` receiver, CS0029) — encoding/binary's bounds-check hints. Guarded by
   `TypeSwitch` (`marker.tag`).
 - **Defined-over-named-struct composites wrap the underlying** (`decoder{order: o}` →
-  `new decoder(new coder(order: o))`, CS1739). Guarded by `NamedPointerReinterpret` (`view{}`). A longer chain names each wrapper but the last, `new label(new mark(new point(X: 1)))` for `type label mark`, `type mark spot`, `type spot point`: C# applies one implicit conversion by itself (row `DefinedTypeChain`).
+  `new decoder(new coder(order: o))`, CS1739). Guarded by `NamedPointerReinterpret` (`view{}`). A longer chain names each wrapper but the last, `new label(new mark(new point(X: 1)))` for `type label mark`, `type mark spot`, `type spot point`: C# applies one implicit conversion by itself (row `DefinedTypeChain`). For a chain that ends at an array, `type board grid` with `type grid [2]int`, go2cs-gen also gives `board` the conversions to and from the array, `(board)a` and `(array<nint>)b` (row `DefinedArrayConversion`).
   The same wrap holds for a literal **outside the declaring package**, which reads the
   declaration from that package's loaded syntax (`foreignTypeSpecRHS`): go-winio's
   `guid.GUID{Data1: …}`, where pkg/guid declares `type GUID windows.GUID`, reads
