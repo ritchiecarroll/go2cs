@@ -2532,8 +2532,9 @@ private static bool ArrayWindow<T>(ж<T> ptr, int n, out slice<T> window) {
 
 // The slice over the n elements at a field of a struct that holds references, `unsafe.Slice((*byte)(unsafe.Pointer(&st.seq)),
 // 4)` with a string beside seq, or a field of such an element, `&recs[1].n` (FieldHold.cs). No pointer kind can pin the
-// object, so the slice holds it, once however many slices there are. The bound is the FIELD's own bytes: the CLR may lay out
-// such a struct in another order than Go, and what follows the field is then not Go's next field.
+// object, so the slice holds it, once however many slices there are. The bound is the outermost value around the field that
+// holds no reference, `&w.in.a` to the end of `w.in`: its layout is Go's. The CLR may lay out a struct that holds references
+// in another order than Go, and what follows that value is then not Go's next field.
 private static bool FieldSlice<T>(ж<T> ptr, int n, out slice<T> window) {
     window = default;
 
@@ -2541,10 +2542,10 @@ private static bool FieldSlice<T>(ж<T> ptr, int n, out slice<T> window) {
         ReinterpretAliasing.UltimateRoot(ptr) is not IFieldHolder root || root.HoldField(ptr) is not { } hold)
         return false;
 
-    if (hold.End - hold.Start < (nuint)n * (nuint)System.Runtime.CompilerServices.Unsafe.SizeOf<T>())
+    if (hold.End - hold.Address < (nuint)n * (nuint)System.Runtime.CompilerServices.Unsafe.SizeOf<T>())
         throw new PanicException((@string)$"go2cs: unsafe.Slice of {GoReflect.GoTypeName(typeof(T))}: length {n} passes the end of the field ptr points into (its struct holds references, and its other fields may lie in another order here than in Go)");
 
-    window = slice<T>.OverNativeMemory(hold.Start, n, n, NativeSliceAnchors<T>.For(hold));
+    window = slice<T>.OverNativeMemory(hold.Address, n, n, NativeSliceAnchors<T>.For(hold));
     return true;
 }
 

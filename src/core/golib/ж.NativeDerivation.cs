@@ -235,7 +235,7 @@ internal static class NativeSliceAnchors<T>
     // `&s[0] == &k` and `unsafe.SliceData(s) == &k` read true, as Go's do, where an address box read them false: a
     // native box never equals a managed pointer (COORD 063714Z, NOTE 4). Only a slice with a root pays the compare.
     internal static unsafe ж<T>? SourceAt(object? root, nuint address) =>
-        root is FieldHold { Pointer: ж<T> field } hold ? (hold.Start == address ? field : null) :
+        root is FieldHold { Pointer: ж<T> field } hold ? (hold.Address == address ? field : null) :
         root is ж<T> source && source.StorageKind is PointerStorage.Pinnable &&
         (nuint)System.Runtime.CompilerServices.Unsafe.AsPointer(ref source.ValueSlot) == address
             ? source

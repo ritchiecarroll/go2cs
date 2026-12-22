@@ -41,33 +41,55 @@ internal sealed class ObjectPin
 
     private FieldHold? m_holds;
 
-    // The hold on the field at `start`, for a pointer of `pointer`'s own class: one for every slice of that field, since a new
-    // root for each costs the collector several times what the rest of unsafe.Slice does. The list has an entry for each
-    // field, and each type it is viewed as, that the program slices in this one object. A hold that two threads both add is
-    // there twice.
-    internal FieldHold HoldOn(object pointer, object target, nuint start, nuint bytes)
+    // How many holds the list keeps, newest first. The object of an element's field is the whole backing array, so a loop
+    // over a slice of structs asks for a hold on each element: each pays for a new one, and none is kept for long.
+    internal const int KeptHolds = 4;
+
+    // The hold on the field at `address`, for a pointer of `pointer`'s own class: one for the slices of a field that is sliced
+    // again and again, since a new root for each costs the collector several times what the rest of unsafe.Slice does. A
+    // hold that two threads both add is there twice.
+    internal FieldHold HoldOn(object pointer, object target, nuint address, nuint start, nuint end)
     {
         FieldHold? first = System.Threading.Volatile.Read(ref m_holds);
+        int count = 1;
 
         for (FieldHold? hold = first; hold is not null; hold = hold.Next)
         {
-            if (hold.Start == start && hold.End == start + bytes && hold.Pointer.GetType() == pointer.GetType())
+            if (hold.Address == address && hold.Start == start && hold.End == end && hold.Pointer.GetType() == pointer.GetType())
                 return hold;
+
+            if (++count == KeptHolds)
+                hold.Next = null;
         }
 
-        FieldHold added = new(pointer, target, this, start, bytes) { Next = first };
+        FieldHold added = new(pointer, target, this, address, start, end) { Next = first };
         System.Threading.Volatile.Write(ref m_holds, added);
         return added;
+    }
+
+    internal int HoldCount
+    {
+        get
+        {
+            int count = 0;
+
+            for (FieldHold? hold = m_holds; hold is not null; hold = hold.Next)
+                count++;
+
+            return count;
+        }
     }
 }
 
 // What the slices over such a field keep (NativeSliceAnchors): a pointer to it, which `&s[0]` is, and the hold. It answers for the
-// field's own bytes and no more, since the CLR may put another field after it than Go does.
-internal sealed class FieldHold(object pointer, object target, ObjectPin pin, nuint start, nuint bytes) : IHeldStorage
+// bytes of the outermost value around the field that holds no reference, and no more: that value's layout is Go's, and what
+// the CLR puts after it may be another field than Go does. For `w.in.a`, `in` a struct of two numbers, it is `w.in`.
+internal sealed class FieldHold(object pointer, object target, ObjectPin pin, nuint address, nuint start, nuint end) : IHeldStorage
 {
     internal readonly object Pointer = pointer;
+    internal readonly nuint Address = address;
     internal readonly nuint Start = start;
-    internal readonly nuint End = start + bytes;
+    internal readonly nuint End = end;
     internal FieldHold? Next;
 
     private readonly ObjectPin m_pin = pin;
@@ -105,8 +127,14 @@ internal interface IFieldHolder
     // Whether the outermost value this pointer is into, a variable or an element, holds references.
     bool RootHoldsReferences { get; }
 
-    // Whether `bytes` bytes at `address` are inside the value this box holds.
-    bool SlotContains(nuint address, nuint bytes);
+    // Whether the value this box points at holds references.
+    bool PointeeHoldsReferences { get; }
+
+    // What a field view is a view of, or null for a pointer that is none.
+    object? FieldSource { get; }
+
+    // Where the value this box points at lies.
+    void Slot(out nuint start, out nuint end);
 
     // The hold on the field this pointer names, for `pointer`, or null when it names none that needs one.
     FieldHold? HoldField(object pointer);

@@ -33,7 +33,7 @@ internal static class DerivedPlaces
         if (held is FieldHold { Pointer: INilPointer field } hold)
         {
             source = field;
-            number = hold.Start;
+            number = hold.Address;
             return true;
         }
 

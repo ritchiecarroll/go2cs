@@ -189,6 +189,63 @@ public unsafe class FieldHoldTests
         Assert.AreEqual(0x0807060504030201UL, k);
     }
 
+    private struct numbers
+    {
+        internal uint a;
+        internal uint b;
+
+        internal static ref uint Ꮡa(ref numbers instance) => ref instance.a;
+        internal static ref uint Ꮡb(ref numbers instance) => ref instance.b;
+    }
+
+    private struct wrapped
+    {
+        internal @string name;
+        internal numbers @in;
+
+        internal static ref numbers Ꮡin(ref wrapped instance) => ref instance.@in;
+    }
+
+    // A struct of numbers inside one that holds references has Go's own layout, so a view may run through it, from any of its
+    // fields, and ends with it.
+    [TestMethod]
+    public void TheBytesOfAPlainStructInsideRunToItsEnd()
+    {
+        ж<wrapped> box = new StandardBox<wrapped>(new wrapped { name = "w", @in = new numbers { a = 1, b = 2 } });
+        ж<uint> a = box.of(wrapped.Ꮡin).of(numbers.Ꮡa), b = box.of(wrapped.Ꮡin).of(numbers.Ꮡb);
+
+        slice<uint> both = @unsafe.Slice(a, 2);
+        both[1] = 20;
+        Assert.AreEqual(20u, box.Value.@in.b);
+        Assert.IsTrue(Ꮡ(both, 0) == a);
+        Assert.AreEqual((byte)20, @unsafe.Slice(a.Reinterpret<uint, byte>(), 8)[4]);
+        Refused(() => @unsafe.Slice(a, 3), "length 3 passes the end of the field ptr points into");
+
+        Assert.AreEqual(20u, @unsafe.Slice(b, 1)[0]);
+        Assert.IsTrue(Ꮡ(@unsafe.Slice(b, 1), 0) == b, "an inner field's slice starts at that field");
+        Refused(() => @unsafe.Slice(b, 2), "length 2 passes the end of the field ptr points into");
+        GC.KeepAlive(box);
+    }
+
+    // The pinned object of an element's field is the whole backing array: a loop over it must not leave a hold for each
+    // element, nor look through them.
+    [TestMethod]
+    public void ALoopOverElementsKeepsAFewHolds()
+    {
+        state[] backing = new state[50_000];
+        slice<state> recs = backing;
+        nuint sum = 0;
+
+        for (int i = 0; i < backing.Length; i++)
+            sum += @unsafe.Slice(Ꮡ(recs, i).of(state.Ꮡseq).Reinterpret<uint, byte>(), 4)[0];
+
+        ObjectPin pin = ObjectPin.Of(backing);
+        slice<byte> last = @unsafe.Slice(Ꮡ(recs, 7).of(state.Ꮡseq).Reinterpret<uint, byte>(), 4);
+        Assert.IsTrue(pin.HoldCount is > 0 and <= ObjectPin.KeptHolds, $"{pin.HoldCount} holds are kept");
+        Assert.AreEqual((nuint)0, sum + last[0]);
+        GC.KeepAlive(pin);
+    }
+
     // What holds a reference is still no memory to view.
     [TestMethod]
     public void AStructThatHoldsReferencesIsNotViewedWhole()

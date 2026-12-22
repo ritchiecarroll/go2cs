@@ -293,6 +293,18 @@ type outer struct {
 	m     map[string]int
 }
 
+type inside struct {
+	a, b uint32
+	p    point
+}
+
+type wide struct {
+	n    int64
+	name string
+	m    int64
+	in   inside
+}
+
 type embedded struct {
 	*outer
 	state
@@ -405,6 +417,30 @@ func fields() {
 		churn()
 		churn()
 		fmt.Println("outlives its pointer", b)
+	})
+	attempt("runs inside a plain struct", func() {
+		w := &wide{n: 1, name: "w", m: 2, in: inside{1, 2, point{3, 4}}}
+		s := unsafe.Slice(&w.in.a, 2)
+		s[1] = 20
+		b := unsafe.Slice((*byte)(unsafe.Pointer(&w.in.b)), 12)
+		b[4] = 30
+		p := unsafe.Slice(&w.in.p.x, 2)
+		churn()
+		p[1] = 40
+		fmt.Println("runs inside a plain struct", *w, s, b, p, &s[0] == &w.in.a, &p[0] == &w.in.p.x)
+		ws := []wide{{}, {in: inside{a: 5, b: 6}}}
+		fmt.Println("in an element", unsafe.Slice(&ws[1].in.a, 2), unsafe.Slice((*uint64)(unsafe.Pointer(&ws[1].in)), 2))
+	})
+	attempt("a loop over elements", func() {
+		rs := make([]rec, 5000)
+		for i := range rs {
+			rs[i].n = uint32(i)
+		}
+		var h uint32
+		for i := range rs {
+			h = h*31 + crc32.ChecksumIEEE(bytes4(&rs[i].n))
+		}
+		fmt.Println("a loop over elements", h)
 	})
 	attempt("many", func() {
 		var bs [][]byte
