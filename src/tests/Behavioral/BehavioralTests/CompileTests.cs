@@ -3133,6 +3133,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckPointerFieldSelectors() => CheckTarget("PointerFieldSelectors");
 
     [TestMethod]
+    public void CheckPointerFieldWords() => CheckTarget("PointerFieldWords");
+
+    [TestMethod]
     public void CheckPointerInterfaceStructField() => CheckTarget("PointerInterfaceStructField");
 
     [TestMethod]

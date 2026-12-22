@@ -14,8 +14,10 @@ import (
 	"go/token"
 	"go/types"
 	"slices"
+	"strings"
 
 	"golang.org/x/tools/go/packages"
+	"golang.org/x/tools/go/types/typeutil"
 )
 
 // STORES THROUGH A SLICE'S OR STRING'S HEADER
@@ -90,7 +92,22 @@ func isSliceOrStringHeaderStruct(t types.Type) bool {
 // isCommittedPointee reports whether a whole store through a pointer to t is written back by golib: t is a header struct,
 // or a pointer word this package views through an unsafe.Pointer (isPointerWordPointee).
 func isCommittedPointee(t types.Type) bool {
-	return isSliceOrStringHeaderStruct(t) || isPointerWordPointee(t) && isViewedType(t)
+	return isSliceOrStringHeaderStruct(t) || isViewedPointerWord(t)
+}
+
+func isViewedPointerWord(t types.Type) bool {
+	return isPointerWordPointee(t) && isViewedType(t)
+}
+
+// isViewedWordSlice reports whether t is a slice of unsafe.Pointer words that this package converts an unsafe.Pointer to a
+// pointer to.
+func isViewedWordSlice(t types.Type) bool {
+	if t == nil {
+		return false
+	}
+
+	_, isSlice := types.Unalias(t).(*types.Slice)
+	return isSlice && isViewedPointerWord(t)
 }
 
 // isPointerWordPointee reports whether t is a type a pointer VARIABLE of another type is read as: protobuf's
@@ -149,16 +166,66 @@ func (v *Visitor) sliceOrStringHeaderStore(lhs ast.Expr, rhs ast.Expr) (string, 
 
 	typeArg := v.headerStoreTypeArg(v.info.TypeOf(lhs), v.info.TypeOf(rhs))
 
-	// A pointer or a slice may be nil, which the box's Value refuses to name (golib's HeaderStore.StoreSlot).
-	if isPointerWordPointee(v.info.TypeOf(lhs)) {
-		return fmt.Sprintf("%s.StoreSlot%s(%s, %s);", headerStoreClass, typeArg, box, v.convExpr(rhs, nil)), true
-	}
+	method := headerStoreMethod(v.info.TypeOf(lhs))
 
-	if star, isStar := ast.Unparen(rhs).(*ast.StarExpr); isStar && typeArg == "" && !v.exprIsReceiverOrDerefdPointerParam(ast.Unparen(star.X)) {
+	if star, isStar := ast.Unparen(rhs).(*ast.StarExpr); isStar && method == "Store" && typeArg == "" && !v.exprIsReceiverOrDerefdPointerParam(ast.Unparen(star.X)) {
 		return fmt.Sprintf("%s.Copy(%s, %s);", headerStoreClass, box, v.headerPointer(ast.Unparen(star.X))), true
 	}
 
-	return fmt.Sprintf("%s.Store%s(%s, %s);", headerStoreClass, typeArg, box, v.convExpr(rhs, nil)), true
+	if values := v.appendedInPlace(lhs, rhs); len(values) > 0 {
+		return fmt.Sprintf("%s.AppendSlot(%s, %s);", headerStoreClass, box, strings.Join(values, ", ")), true
+	}
+
+	return fmt.Sprintf("%s.%s%s(%s, %s);", headerStoreClass, method, typeArg, box, v.convExpr(rhs, nil)), true
+}
+
+// appendedInPlace renders the values of `*p = append(*p, values)`, p a pointer to a slice of unsafe.Pointer words that calls
+// nothing, so that golib appends to the variable p views instead of reading and storing all of it: protobuf appends each
+// message it decodes so. It answers nothing for any other store.
+func (v *Visitor) appendedInPlace(lhs ast.Expr, rhs ast.Expr) []string {
+	call, isCall := ast.Unparen(rhs).(*ast.CallExpr)
+
+	if !isCall || call.Ellipsis.IsValid() || len(call.Args) < 2 || !v.info.Types[call.Fun].IsBuiltin() || types.ExprString(call.Fun) != "append" ||
+		!isViewedWordSlice(v.info.TypeOf(lhs)) || types.ExprString(ast.Unparen(call.Args[0])) != types.ExprString(ast.Unparen(lhs)) {
+		return nil
+	}
+
+	callsOther := false
+
+	ast.Inspect(lhs, func(node ast.Node) bool {
+		if inner, isCall := node.(*ast.CallExpr); isCall && !v.info.Types[inner.Fun].IsType() {
+			callsOther = true
+		}
+
+		return !callsOther
+	})
+
+	if callsOther {
+		return nil
+	}
+
+	element := types.Unalias(v.info.TypeOf(lhs)).(*types.Slice).Elem()
+	var values []string
+
+	for _, arg := range call.Args[1:] {
+		if !types.Identical(v.info.TypeOf(arg), element) {
+			return nil
+		}
+
+		values = append(values, v.convExpr(arg, nil))
+	}
+
+	return values
+}
+
+// headerStoreMethod names golib's committing store for a value of type t: a pointer or a slice may be nil, which the box's
+// Value refuses to name.
+func headerStoreMethod(t types.Type) string {
+	if isPointerWordPointee(t) {
+		return "StoreSlot"
+	}
+
+	return "Store"
 }
 
 // headerStoreTypeArg spells HeaderStore.Store's type argument where C# cannot infer it: the stored value's type is not
@@ -528,6 +595,13 @@ func (v *Visitor) reportLostHeaderStores(file *ast.File) {
 				"(*h = o); store that way instead. A read is not affected", what, types.ExprString(target)))
 	}
 
+	warnWord := func(target ast.Expr, what string) {
+		reportWarningDiagnostic(v.fset.Position(target.Pos()).String(), diagnosticHeaderStoreLost, fmt.Sprintf(
+			what+" was converted from the unsafe.Pointer of a variable of another type (a *Enum read as a *int32, a []*T read "+
+				"as a []unsafe.Pointer): the converted value is a copy, written back only by an assignment that names the "+
+				"pointer (*p = v). A read is not affected", types.ExprString(target)))
+	}
+
 	warnField := func(target ast.Expr, addressed bool) {
 		selector, store := v.headerFieldStoreOf(target)
 
@@ -553,7 +627,43 @@ func (v *Visitor) reportLostHeaderStores(file *ast.File) {
 
 			if isStar && headerPointee(v.info.TypeOf(star.X)) != nil && isViewedHeader(v.info.TypeOf(star)) || v.viewedStructHeader(target) {
 				warn(target, "a store by range or select to ")
+			} else if isStar && isViewedPointerWord(v.info.TypeOf(star)) {
+				warnWord(target, "a store by range or select to %s is lost where the pointer")
 			}
+		}
+	}
+
+	// A call hands on a pointer that may be such a view: the callee's store through it is not told to golib, unless the
+	// callee is this package's own, whose stores are.
+	warnHandedOn := func(call *ast.CallExpr) {
+		if fun := v.info.Types[call.Fun]; fun.IsType() || fun.IsBuiltin() {
+			if fun.IsBuiltin() && types.ExprString(call.Fun) == "copy" && isViewedWordSlice(v.info.TypeOf(call.Args[0])) {
+				warnWord(call.Args[0], "elements copied into %s are lost where the slice")
+			}
+
+			return
+		}
+
+		if callee := typeutil.StaticCallee(v.info, call); callee != nil && callee.Pkg() == v.pkg {
+			return
+		}
+
+		for _, arg := range call.Args {
+			if unary, isUnary := ast.Unparen(arg).(*ast.UnaryExpr); isUnary && unary.Op == token.AND {
+				continue
+			}
+
+			if pointer, isPointer := types.Unalias(v.info.TypeOf(arg)).(*types.Pointer); isPointer && isViewedPointerWord(pointer.Elem()) {
+				warnWord(arg, "a store another package makes through %s is lost where the pointer")
+			} else if isViewedWordSlice(v.info.TypeOf(arg)) {
+				warnWord(arg, "an element another package stores into %s is lost where the slice")
+			}
+		}
+	}
+
+	warnElement := func(target ast.Expr) {
+		if index, isIndex := ast.Unparen(target).(*ast.IndexExpr); isIndex && isViewedWordSlice(v.info.TypeOf(index.X)) {
+			warnWord(target, "a store to %s is lost where the slice")
 		}
 	}
 
@@ -566,7 +676,10 @@ func (v *Visitor) reportLostHeaderStores(file *ast.File) {
 		case *ast.AssignStmt:
 			for _, target := range node.Lhs {
 				warnField(target, false)
+				warnElement(target)
 			}
+		case *ast.CallExpr:
+			warnHandedOn(node)
 		case *ast.RangeStmt:
 			if node.Tok == token.ASSIGN {
 				warnWhole(node.Key, node.Value)

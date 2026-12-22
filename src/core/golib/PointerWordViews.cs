@@ -75,6 +75,9 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
     /// <summary>Writes what was stored in <see cref="RawSlot"/> back to the variable.</summary>
     internal abstract void Commit();
 
+    /// <summary>Appends <paramref name="words"/> to the variable's slice.</summary>
+    internal virtual void Append(ReadOnlySpan<object?> words) => throw Refusal("it is not a slice");
+
     private protected abstract Type Read { get; }
 
     private protected PanicException Refusal(string why) =>
@@ -154,9 +157,13 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
 
         internal override void Commit()
         {
-            object? stored = ViewOf(m_value, PointeeOf(held));
+            // A store that is refused leaves nothing here: the next access reads the variable.
+            object? value = m_value;
+            m_value = m_given;
+
+            object? stored = ViewOf(value, PointeeOf(held));
             Held = stored;
-            (m_from, m_given) = (stored, m_value);
+            (m_from, m_given, m_value) = (stored, value, value);
         }
     }
 
@@ -164,8 +171,9 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
     /// A variable of type []*A read as a slice of unsafe.Pointer, or of a struct that is one unsafe.Pointer.
     /// </summary>
     // The two slices cannot share an array, so each array of *A has a mirror, an array of words, which lives as long as it
-    // does. A load brings the mirror up to date and answers the same slice of it; only elements that changed are made anew.
-    // An append that stays within the capacity lands in the mirror, and one that does not makes a new array of words; storing
+    // does. `*sp = append(*sp, p)` needs none: the converter emits it as an append to the variable (HeaderStore.AppendSlot). A load
+    // brings the mirror up to date and answers the same slice of it; only elements that changed are made anew.
+    // An append kept in another variable first lands in the mirror where the capacity allows, and one that does not makes a new array of words; storing
     // the slice back writes the array of *A behind it. So a loop of appends costs what Go's does, and one compare an element.
     // An element stored through the loaded slice, `s[i] = p`, is refused by name at the next load.
     private sealed class PointerSliceView(object variable, Type held, Type read) : PointerWordView(variable)
@@ -178,9 +186,9 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
 
             private static object?[] Unknown(int length)
             {
-                object?[] from = new object?[length];
-                from.AsSpan().Fill(s_unknown);
-                return from;
+                object?[] unknown = new object?[length];
+                unknown.AsSpan().Fill(s_unknown);
+                return unknown;
             }
         }
 
@@ -213,7 +221,7 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
                     throw Uncommitted();
 
                 (object? backing, nint low, nint len, nint cap) = Describe(Held);
-                object zero = RuntimeHelpers.GetUninitializedObject(read);
+                object zero = Zero(read);
 
                 if (backing is null)
                     m_value = zero;
@@ -253,12 +261,13 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
         internal override void Commit()
         {
             (object? backing, nint low, nint len, nint cap) = Describe(m_value);
-            object zero = RuntimeHelpers.GetUninitializedObject(held);
+
+            // The next access reads the variable, whether this store is refused or not.
+            m_value = null;
 
             if (backing is not Array words)
             {
-                Held = zero;
-                m_given = Describe(m_value);
+                Held = Zero(held);
                 return;
             }
 
@@ -294,17 +303,62 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
                     if (!ReferenceEquals(mirror.From[i], s_unknown) && ReferenceEquals(mirror.Made[i], word))
                         continue;
 
-                    object? pointer = PointerWords.To(word, Element) ?? (PointerWords.IsNil(word) ? null : throw Refusal($"element {i - low} is not a pointer to a {GoReflect.GoTypeName(PointeeOf(Element))}"));
+                    object? pointer = PointerOf(word, i - low);
                     (mirror.From[i], mirror.Made[i], At(pointers, i)) = (pointer, word, pointer);
                 }
             }
 
-            Held = ((IGoReflectSlice)zero).ReflectRebase(pointers, low, low + len, low + cap) ?? throw Refusal("its elements are not pointers");
-            m_given = Describe(m_value);
+            Store(pointers, low, len, cap);
+        }
+
+        internal override void Append(ReadOnlySpan<object?> words)
+        {
+            if (m_value is not null && Describe(m_value) != m_given)
+                throw Uncommitted();
+
+            object now = Held ?? Zero(held);
+            nint count = Describe(now).len;
+            object?[] added = new object?[words.Length]; // the *A of each word, resolved before the slice changes
+
+            for (int i = 0; i < added.Length; i++)
+                added[i] = PointerOf(words[i], count + i);
+
+            (object? backing, nint low, nint len, nint cap) = Describe(((IGoReflectSlice)now).ReflectGrow(added.Length));
+
+            if (added.Length == 0)
+                return;
+
+            if (backing is not Array pointers)
+                throw Refusal("its elements are not in a Go array");
+
+            for (int i = 0; i < added.Length; i++)
+                At(pointers, low + len + i) = added[i];
+
+            Store(pointers, low, len + added.Length, cap);
+            m_value = null;
+        }
+
+        private object? PointerOf(object? word, nint index) => PointerWords.IsNil(word)
+            ? null
+            : PointerWords.To(word, Element) ?? throw Refusal($"element {index} is not a pointer to a {GoReflect.GoTypeName(PointeeOf(Element))}");
+
+        private void Store(Array pointers, nint low, nint len, nint cap)
+        {
+            object? slice = ((IGoReflectSlice)Zero(held)).ReflectRebase(pointers, low, low + len, low + cap);
+
+            // A defined slice type is a struct around the slice.
+            if (slice is not null && slice.GetType() != held && !GoReflect.TryConvertTo(slice, held, out slice))
+                slice = null;
+
+            Held = slice ?? throw Refusal("its elements are not pointers");
         }
 
         [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "The array type of a slice's element is the slice's own backing type, which the program compiled with the slice.")]
         private static Array NewArray(Type element, int length) => Array.CreateInstance(element, length);
+
+        // A slice type's zero, the nil slice, boxed.
+        [UnconditionalSuppressMessage("Trimming", "IL2067", Justification = "No constructor runs, and the program compiled the type: it is a variable's or a pointer's own.")]
+        private static object Zero(Type slice) => RuntimeHelpers.GetUninitializedObject(slice);
 
         // A boxed value's data: its type pointer comes first, then the value.
         private sealed class RawData

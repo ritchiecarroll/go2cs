@@ -3133,6 +3133,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckPointerFieldSelectors() => CheckTarget("PointerFieldSelectors");
 
     [TestMethod]
+    public void CheckPointerFieldWords() => CheckTarget("PointerFieldWords");
+
+    [TestMethod]
     public void CheckPointerInterfaceStructField() => CheckTarget("PointerInterfaceStructField");
 
     [TestMethod]

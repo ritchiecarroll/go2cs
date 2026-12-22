@@ -1121,17 +1121,11 @@ internal static class ReinterpretAliasing
             ? root
             : null;
 
-    // Two pointee types a pointer to either reads the whole of: value types of one size, each of which may alias the other.
-    internal static bool SameStorage(Type a, Type b)
-    {
-        if (!a.IsValueType || !b.IsValueType)
-            return false;
-
-        int size = RuntimeHelpers.SizeOf(a.TypeHandle);
-        bool aRefs = NativeStructMarshal.ContainsReferences(a), bRefs = NativeStructMarshal.ContainsReferences(b);
-
-        return size == RuntimeHelpers.SizeOf(b.TypeHandle) && aRefs == bRefs && Holds(a, size, aRefs, b, size, bRefs) && Holds(b, size, bRefs, a, size, aRefs);
-    }
+    // Two pointee types of one underlying storage: a defined type and its underlying type (`type Enum int32`, int32), or two
+    // defined over one. Two structs that only look alike are not: a **A read as a **B stays the loud native box over the token
+    // (PointerTokenConversionTests, DESIGN-managed-pointer-token.md).
+    internal static bool SameStorage(Type a, Type b) =>
+        a.IsValueType && b.IsValueType && UnwrapSingleField(a) == UnwrapSingleField(b) && RuntimeHelpers.SizeOf(a.TypeHandle) == RuntimeHelpers.SizeOf(b.TypeHandle);
 
     // The type itself, or what it is a struct of one field over, at any depth.
     internal static Type SoleField(Type type) => UnwrapSingleField(type);

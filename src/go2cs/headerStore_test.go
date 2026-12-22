@@ -482,3 +482,44 @@ func notHeaders(b *[]byte, c []byte, h *reflect.SliceHeader, up unsafe.Pointer) 
 		t.Errorf("warnings\n got %q\nwant %q\n%s", got, want, stderr.String())
 	}
 }
+
+// A pointer or a slice stored through a pointer converted from a variable of another type is written back by golib, in every
+// file of the package that converts it, and the forms that cannot be are warned about.
+func TestPointerWordStoresCommit(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	mainCs := convertHeaderStoreFixture(t, `package main
+
+import "unsafe"
+
+type word struct{ p unsafe.Pointer }
+
+func cast(p unsafe.Pointer) **int32       { return (**int32)(p) }
+func through(p **int32)                   { *p = nil }
+func whole(p unsafe.Pointer, v word)      { *(*[]word)(p) = append(*(*[]word)(p), v) }
+func tuple(p **int32) (n int)             { *p, n = nil, 1; return }
+func unviewed(p **int64)                  { *p = nil }
+func element(p **int32)                   { **p = 3 }
+func struct2(p *[]struct{ a, b unsafe.Pointer }) { *p = nil }
+
+func main() {}
+`)
+
+	for _, want := range []string{
+		"HeaderStore.StoreSlot<ж<int32>>(p, default)",
+		"HeaderStore.AppendSlot(@unsafe.Pointer.To<slice<word>>(p), v)",
+		"(ж<int32> pᴛ2, n) = (default, 1)",
+	} {
+		if !strings.Contains(mainCs, want) {
+			t.Errorf("no %q in:\n%s", want, mainCs)
+		}
+	}
+
+	if count := strings.Count(mainCs, "StoreSlot"); count != 2 {
+		t.Errorf("%d committing stores, want 2 in:\n%s", count, mainCs)
+	}
+}

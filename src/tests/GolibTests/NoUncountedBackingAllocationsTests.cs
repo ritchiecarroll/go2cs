@@ -160,6 +160,9 @@ public class NoUncountedBackingAllocationsTests
         ("ж.SliceHeaderBox.cs|object?[] held = t_held ??= new object?[Capacity];", "header-view bookkeeping: the four element boxes a thread keeps between the read of a header's Data number and the store that takes it; never a Go-visible backing"),
         ("ж.SliceHeaderBox.cs|public readonly object?[] Boxes = new object?[16];", "header-view bookkeeping: the header boxes whose words their variable does not show yet; never a Go-visible backing"),
         ("ж.PointerTokens.cs|internal WeakReference<object>[] Items = new WeakReference<object>[2];", "pointer-registry bookkeeping: the registrants of one pinned address that were displaced while alive and still pinned there, kept so their numbers keep resolving; registry state, never a Go-visible backing"),
+        ("PointerWordViews.cs|internal readonly object?[] Made = new object?[words.Length]; // each word as this view made it", "pointer-view bookkeeping: the words a view of a []*A made for its elements, kept to see a word the program stored; Go reads the slice itself"),
+        ("PointerWordViews.cs|object?[] unknown = new object?[length];", "pointer-view bookkeeping: the pointers those words were made from, kept to see an element that changed; Go reads the slice itself"),
+        ("PointerWordViews.cs|object?[] added = new object?[words.Length]; // the *A of each word, resolved before the slice changes", "pointer-view bookkeeping: the staging of an append through such a view; the slice it grows is charged by ReflectGrow"),
     ];
 
     private static readonly Regex[] s_rawForms =
