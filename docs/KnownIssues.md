@@ -1946,7 +1946,7 @@ defines the type.
 
 **Symptom.** The converted package fails to build (CS0246, CS1503 or CS0029) at one of these Go shapes:
 
-- a generic type declared inside a function and instantiated there:
+- a generic type declared inside a GENERIC function and instantiated there:
   `func run[T any](v T) { type L[K any] struct{ K K }; l := L[T]{v} }`;
 - a local alias of an anonymous struct over the function's type parameters:
   `type pair = struct{ K K; V V }` inside `func f[K comparable, V any]`;
