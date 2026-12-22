@@ -550,10 +550,10 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckConstraints() => CheckTarget("Constraints");
 
     [TestMethod]
-    public void CheckConversionOnlyInterfaceLiteral() => CheckTarget("ConversionOnlyInterfaceLiteral");
+    public void CheckContextualKeywordTypeNames() => CheckTarget("ContextualKeywordTypeNames");
 
     [TestMethod]
-    public void CheckContextualKeywordTypeNames() => CheckTarget("ContextualKeywordTypeNames");
+    public void CheckConversionOnlyInterfaceLiteral() => CheckTarget("ConversionOnlyInterfaceLiteral");
 
     [TestMethod]
     public void CheckCrashGoroutineCreatedBy() => CheckTarget("CrashGoroutineCreatedBy");
@@ -1129,6 +1129,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckForeignSameNameValueEmbedIface() => CheckTarget("ForeignSameNameValueEmbedIface");
 
     [TestMethod]
+    public void CheckForeignUnexportedPromotion() => CheckTarget("ForeignUnexportedPromotion");
+
+    [TestMethod]
     public void CheckForeignUnexportedPtrEmbed() => CheckTarget("ForeignUnexportedPtrEmbed");
 
     [TestMethod]
@@ -1663,9 +1666,6 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckInterfaceHeaderWords() => CheckTarget("InterfaceHeaderWords");
 
     [TestMethod]
-    public void CheckInterfaceWordNumbers() => CheckTarget("InterfaceWordNumbers");
-
-    [TestMethod]
     public void CheckInterfaceImplementation() => CheckTarget("InterfaceImplementation");
 
     [TestMethod]
@@ -1700,6 +1700,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckInterfaceUntypedIntCompare() => CheckTarget("InterfaceUntypedIntCompare");
+
+    [TestMethod]
+    public void CheckInterfaceWordNumbers() => CheckTarget("InterfaceWordNumbers");
 
     [TestMethod]
     public void CheckInteriorPointerShapes() => CheckTarget("InteriorPointerShapes");
@@ -2641,10 +2644,10 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckPackageAliasRootedTypeArgs() => CheckTarget("PackageAliasRootedTypeArgs");
 
     [TestMethod]
-    public void CheckPackageInfoGoFile() => CheckTarget("PackageInfoGoFile");
+    public void CheckPackageBelowCommand() => CheckTarget("PackageBelowCommand");
 
     [TestMethod]
-    public void CheckPackageBelowCommand() => CheckTarget("PackageBelowCommand");
+    public void CheckPackageInfoGoFile() => CheckTarget("PackageInfoGoFile");
 
     [TestMethod]
     public void CheckPackageInfoUsingsClash() => CheckTarget("PackageInfoUsingsClash");
@@ -3874,10 +3877,10 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckTypeParamNumericConversion() => CheckTarget("TypeParamNumericConversion");
 
     [TestMethod]
-    public void CheckTypeParamPointerCoreNil() => CheckTarget("TypeParamPointerCoreNil");
+    public void CheckTypeParamPointerCoreConv() => CheckTarget("TypeParamPointerCoreConv");
 
     [TestMethod]
-    public void CheckTypeParamPointerCoreConv() => CheckTarget("TypeParamPointerCoreConv");
+    public void CheckTypeParamPointerCoreNil() => CheckTarget("TypeParamPointerCoreNil");
 
     [TestMethod]
     public void CheckTypeParamTypedNil() => CheckTarget("TypeParamTypedNil");
