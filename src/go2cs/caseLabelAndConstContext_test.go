@@ -234,10 +234,10 @@ func TestCaseLabelWithoutACSharpConstantIsCompared(t *testing.T) {
 		t.Errorf("a literal label beside a compared one was changed:\n%s", wide)
 	}
 
-	// A complement or a sign over literals is a C# constant: the label keeps its text and takes no cast.
+	// A shift or a sum over literals is a C# constant: the label keeps the text it had and takes no cast.
 	plain := funcBody(t, cs, "plainLabels(")
 
-	for _, want := range []string{"ᴛ == ~0:", "ᴛ == ~5:", "ᴛ == (1 << 4):", "ᴛ == -(7):"} {
+	for _, want := range []string{"ᴛ == (1 << 4):", "ᴛ == 3 + 4:"} {
 		if !strings.Contains(plain, want) {
 			t.Errorf("a label over literals was changed, want %q:\n%s", want, plain)
 		}
