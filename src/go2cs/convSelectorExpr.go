@@ -4247,7 +4247,7 @@ func (v *Visitor) declarePackageReceiverCopy(recvType types.Type, initExpr strin
 			v.globalDeclHoist.WriteString(v.newline)
 		}
 
-		v.globalDeclHoist.WriteString(fmt.Sprintf("%svar %s = %s;", v.indent(v.indentLevel), name, initExpr))
+		v.globalDeclHoist.WriteString(fmt.Sprintf("%svar %s = %s;", v.indent(v.packageSpillIndentLevel()), name, initExpr))
 
 		return name
 	}

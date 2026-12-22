@@ -1354,7 +1354,11 @@ func (v *Visitor) hoistOperand(sink *strings.Builder, hoist ast.Expr, trailingNe
 		sink.WriteString(v.newline)
 	}
 
-	sink.WriteString(v.indent(v.indentLevel))
+	if sink == v.globalDeclHoist {
+		sink.WriteString(v.indent(v.packageSpillIndentLevel()))
+	} else {
+		sink.WriteString(v.indent(v.indentLevel))
+	}
 	sink.WriteString(fmt.Sprintf("var %s = %s;", name, rendered))
 
 	// Only a hoist that ends its own line is a place a capture declaration may follow without its leading newline
@@ -1719,6 +1723,13 @@ func (v *Visitor) hoistPackageLevel(hoist ast.Expr) {
 	name := getGlobalTempVarName("eval") + CapturedVarMarker
 	v.globalDeclHoist.WriteString(fmt.Sprintf("internal static %s %s = %s;%s", v.getCSharpTypeName(v.getExprType(hoist)), name, rendered, v.newline))
 	v.operandTemps[hoist] = name
+}
+
+// packageSpillIndentLevel is the indentation of a statement a relocated package var's initializer spills: the body of
+// its init method, one level in, whether or not the initializer was rendered at that level (visitValueSpec raises it
+// for a spread alone, whose text can span lines).
+func (v *Visitor) packageSpillIndentLevel() int {
+	return max(v.indentLevel, 1)
 }
 
 // spilledTupleTemps counts the tuple temps written to a prelude: tupleTempIndex less those a short-circuit prefix took,
