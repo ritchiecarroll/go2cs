@@ -59,7 +59,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("ctrl.go", "ctrl.cs", "AA4YwoIAEx6UgoKClKjCgqKkqMKCgpQ=")]
+[assembly: GoPositionMap("ctrl.go", "ctrl.cs", "AA4YwoIAFB6UgoKClKjCgqKkqMKCgpQ=")]
 // </GoSourcePositionMaps>
 
 namespace go.WitnessGenericInterface;

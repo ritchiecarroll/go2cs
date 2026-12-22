@@ -997,6 +997,21 @@ type holder[T any, P MarkerPtr[T]] struct{ v T }
 func (h *holder[T, P]) Get() P { return &h.v }
 
 func NewGetter[T any, P MarkerPtr[T]](v T) Getter[T, P] { return &holder[T, P]{v} }
+
+type key interface{ Bytes() []byte }
+
+type keyHolder[E key] interface{ Key() E }
+
+type item struct{}
+
+func (*item) Bytes() []byte { return nil }
+func (*item) Key() *item    { return nil }
+
+func size[E key, D keyHolder[E]](d D) int { return len(d.Key().Bytes()) }
+
+func held[E key](h keyHolder[E]) int { return len(h.Key().Bytes()) }
+
+func Sizes() int { return size(&item{}) + held[*item](&item{}) }
 `
 
 	if refusal := prepareShapeWitness(loadShapeWitnessFixture(t, "swi", fixture)); refusal != nil {
@@ -1017,6 +1032,79 @@ func NewGetter[T any, P MarkerPtr[T]](v T) Getter[T, P] { return &holder[T, P]{v
 		} else if got != carrier {
 			t.Errorf("%s carries a witness parameter: %v, want %v", name, got, carrier)
 		}
+	}
+
+	// size names the selected keyHolder in its own type parameter list alone. Bound by it, E would stay the pointer while
+	// D's argument is widened over key, and the call would not compile (crypto/mlkem's testRoundTrip, CS0311). held takes
+	// the interface as a parameter's type, which the control shows still binds.
+	if _, selected := carriers["size"]; selected {
+		t.Error("size is selected through its type parameter's constraint; its call widens D over key's interface form")
+	}
+
+	if _, selected := carriers["held"]; !selected {
+		t.Error("control: held, which takes a keyHolder[E], is not selected")
+	}
+}
+
+// TestShapeWitnessConstraintOnlyInterfaceKnownIssue pins KnownIssues.md's entry on a generic interface that a function
+// names only in its own type parameter list. With no witness the function keeps its C# constraint, which a value holder
+// at a pointer element does not meet (CS0311 in C#); with one, the package is refused. The interface as a parameter's
+// type is the workaround. A change here is likely a cure: retire the entry with it.
+func TestShapeWitnessConstraintOnlyInterfaceKnownIssue(t *testing.T) {
+	const declarations = `
+
+type key interface{ Bytes() []byte }
+
+type holder[E key] interface{ Key() E }
+
+type smallKey struct{ b []byte }
+
+func (k *smallKey) Bytes() []byte { return k.b }
+
+type pocket struct{ k *smallKey }
+
+func (p pocket) Key() *smallKey { return p.k }
+`
+
+	refusal := prepareShapeWitness(loadShapeWitnessFixture(t, "coi", "package coi"+declarations+`
+func size[E key, D holder[E]](d D) int { return len(d.Key().Bytes()) }
+
+func Size() int { return size(pocket{&smallKey{}}) }
+`))
+
+	if refusal != nil {
+		t.Fatalf("size is refused, where it converts to a call that does not compile:\n%s", refusal.Error())
+	}
+
+	for object := range shapeWitnessDecls {
+		if object.Name() == "size" {
+			t.Error("size takes a witness; check whether its call at a value holder now compiles")
+		}
+	}
+
+	refusal = prepareShapeWitness(loadShapeWitnessFixture(t, "coi", "package coi"+declarations+`
+func fill[E key, D holder[E]](dst map[string]E, d D) { dst["a"] = d.Key() }
+
+func Fill() { fill(map[string]*smallKey{}, pocket{&smallKey{}}) }
+`))
+
+	if refusal == nil {
+		t.Error("fill, whose E needs a witness, is no longer refused")
+	}
+
+	refusal = prepareShapeWitness(loadShapeWitnessFixture(t, "coi", "package coi"+declarations+`
+func size[E key](h holder[E]) int { return len(h.Key().Bytes()) }
+
+func fill[E key](dst map[string]E, h holder[E]) { dst["a"] = h.Key() }
+
+func Both() int {
+	fill(map[string]*smallKey{}, pocket{&smallKey{}})
+	return size[*smallKey](pocket{&smallKey{}})
+}
+`))
+
+	if refusal != nil {
+		t.Errorf("the workaround is refused:\n%s", refusal.Error())
 	}
 }
 
