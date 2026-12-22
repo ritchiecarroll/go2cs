@@ -1185,7 +1185,7 @@ func fromParam(c *cell) stringptr { return stringptr(c) }
 
 func (c *cell) self() stringptr { return stringptr(c) }
 ```
-<!-- source: src/tests/Behavioral/NamedUnsafePointerConversion/main.cs.target:12-24 -->
+<!-- source: src/tests/Behavioral/NamedUnsafePointerConversion/main.cs.target:12-28 -->
 ```csharp
 partial struct stringptr /*global::go.unsafe_package.Pointer*/;
 …

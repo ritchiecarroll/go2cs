@@ -1299,7 +1299,7 @@ cast and its compile error, so none is silent:
 
 - a type written over another named type, `type Tag other.Pitch`, converts from that base through its own
   operator and keeps the cast;
-- a generic type on either side;
+- a generic type on either side (*A struct conversion with a generic side calls golib's structcast* below);
 - an unexported field on either side (CS0030): it is `internal` to its own assembly, out of this package's reach
   in C# as it is by name in Go;
 - a field whose type holds an unnamed struct type: each package lifts its own C# type for it, and the function
@@ -1310,6 +1310,43 @@ cast and its compile error, so none is silent:
 (Guarded by the `ForeignPairStructConversion` behavioral test, three packages whose output is compared with Go's,
 by `TestAStructConversionBetweenTwoForeignTypesCallsItsFunction` in the converter, one package per site, and by
 the `ForeignPairStructConversionTests` generator tests.)
+
+## A struct conversion with a generic side calls golib's structcast
+Go converts `A[int](b)`, with `b` a `B[int]`, because the two structs have identical fields. A C# conversion operator
+is declared by one of its two operand types, and a generic type can declare one only at its own type parameters, so
+two instantiations of unrelated generic types have no host: the cast bound nothing (CS0030). golib's
+`structcast<TSource, T>` reads the operand's storage as the other type instead:
+
+<!-- source: src/tests/Behavioral/GenericStructConversions/main.go:70, 73 -->
+```go
+a := A[int](B[int]{V: 5})
+…
+fmt.Println(A[int](Two[string, int]{V: 8}).V, Two[string, int](a).V, A[int](B[int]{V: 9}).Get())
+```
+
+<!-- source: src/tests/Behavioral/GenericStructConversions/main.cs:88, 91 -->
+```csharp
+var a = builtin.structcast<B<nint>, A<nint>>(new B<nint>(V: 5));
+…
+fmt.Println(builtin.structcast<Two<@string, nint>, A<nint>>(new Two<@string, nint>(ΔV: 8)).V, builtin.structcast<A<nint>, Two<@string, nint>>(a).ΔV, builtin.structcast<B<nint>, A<nint>>(new B<nint>(V: 9)).Get());
+```
+
+A conversion written in a type parameter, `A[T](b)` in a generic function, takes the same call, since no assembly
+record can name `T`. So does a generic type to or from a type of another package. The call is the value form of what
+`(*A[int])(&b)` already does: it runs only where the two C# structs hold the same field types at the same offsets
+(`ReinterpretAliasesStorage`), and panics by name for any other pair. The result shares an array field with the
+operand, as an operator's result does, and is cloned where it is transferred (*A conversion copies its operand* below).
+
+An operator is still used wherever one exists, and no record is written for the others:
+
+- a type written over the other, `type Over[T any] A[T]`, converts through its wrapper;
+- a non-generic type of this package hosts the operator for a generic other side, `Plain(a)`, unless it is exported
+  and the generic type is not (a C# operator is public and cannot name a less accessible type);
+- a struct with a field of an unnamed struct type keeps the cast and its compile error: each declaration can lift
+  its own C# type for the field.
+
+(Guarded by the `GenericStructConversions` behavioral test, whose output is compared with Go's, and by
+`TestGenericStructConversionTakesNoOperator` in the converter.)
 
 ## A conversion copies its operand
 Go converts a COPY: after `c := chord(lc)` a write to `c.Notes`, or to an array inside a nested struct field,

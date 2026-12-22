@@ -3094,6 +3094,29 @@ type, name its result (`type result struct{ Y int }`).
      TestKnownIssueGenericLocalComponentEmissionPinned (src/go2cs/definedComponentLiftPins_test.go); a cure turns its
      shape red and retires the line here. -->
 
+## A struct conversion to or from an unnamed struct inside a generic function does not build {#a-struct-conversion-to-or-from-an-unnamed-struct-inside-a-generic-function-does-not-build}
+
+**Symptom.** Two shapes of a struct conversion fail to build:
+
+- inside a generic function, a value of an unnamed struct converted or assigned to a generic struct, or the reverse,
+  when the unnamed struct names the function's type parameter (CS0030, CS0029):
+  `func back[T any](v T) A[T] { return A[T](struct{ V T }{v}) }` with `type A[T any] struct{ V T }`;
+- a conversion between two struct types, at least one generic, that have a field of an unnamed struct type
+  (CS0246 in `package_info.cs`): `W2[int](w1)` with `type W1 struct{ S struct{ X int } }` and
+  `type W2[T any] struct{ S struct{ X int } }`.
+
+**Cause.** go2cs gives an unnamed struct a C# name of its own. A C# conversion operator is declared by one of its two
+operand types, and no record can declare one at a function's type parameter. A conversion between named types needs
+none, but the call that replaces it is not used for an unnamed struct, because each declaration can give one a C# type
+of its own.
+
+**Workaround.** Name the struct (`type pair[T any] struct{ V T }`), or convert field by field: `A[T]{V: v}`.
+<!-- 2026-12-22, P5 (claude/p5-generic-struct-conv, the seat that made the named pairs build; COORD 000717Z). Measured on
+     linux at the seat's converter: `struct{ V T }(a).V` CS0030, `A[T](struct{ V T }{v})` CS0030, `var a A[T] = x` CS0029;
+     W2[int](W1{}) CS0246 'nint_S', from the record written for the field's pair. The second shape's cast is pinned by
+     TestGenericStructConversionTakesNoOperator (src/go2cs/genericStructConversion_test.go), the U2 line; a cure turns
+     it red and retires that line here. -->
+
 ## A defined container's inner array reports length 0 through `reflect` when a type parameter, a func or another map holds it {#a-defined-containers-inner-array-reports-length-0-through-reflect-when-a-type-parameter-a-func-or-another-map-holds-it}
 
 **Symptom.** A defined slice, map or channel type reports the length of an array inside it as 0 in three shapes:
