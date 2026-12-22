@@ -1326,6 +1326,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			}
 		}
 
+		// A slice type parameter on either end, `T(s)` or `string(t)` with T ~[]byte (sliceTypeParamConversion.go).
+		if converted, ok := v.sliceTypeParamConversion(callExpr, arg, expr); ok {
+			return converted
+		}
+
 		if targetTypeName == "@string" {
 			// Check if it is a generic type parameter - Go will have already
 			// validated constraint, so we can just cast to string directly
@@ -3458,7 +3463,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				// `nuint`→`byte[]`, runtime/mbitmap `make([]byte, n/goarch.PtrSize)`); for a map/chan it is
 				// a direct `nuint`→`nint` CS1503. Cast such args to nint. A plain `int` (nint) or an untyped
 				// constant binds directly and is left alone.
-				if !isTypeParam && len(callExpr.Args) > 1 {
+				if len(callExpr.Args) > 1 {
 					switch typeParam.Underlying().(type) {
 					case *types.Slice, *types.Map, *types.Chan:
 						remainingArgs = v.makeLenArgs(callExpr.Args[1:])
@@ -5974,7 +5979,12 @@ func (v *Visitor) makeLenArgs(args []ast.Expr) string {
 	for i, arg := range args {
 		argStr := v.convExpr(arg, nil)
 
-		if v.makeLenArgNeedsNintCast(arg) {
+		if tp, isTypeParam := types.Unalias(v.info.TypeOf(arg)).(*types.TypeParam); isTypeParam && typeParamIsInteger(tp) {
+			// An integer TYPE PARAMETER (`make([]T, n)` in `func iota[T constraints.Integer](n T) []T`) has no
+			// conversion to nint, so the call bound `slice<T>(T[])` and failed (CS1503). It takes the bridge an index
+			// of that type takes.
+			argStr = v.numericCastOperand(arg, argStr, "nint")
+		} else if v.makeLenArgNeedsNintCast(arg) {
 			// A NAMED numeric type (`type Hash uint`, crypto's maxHash in `make([]T, maxHash)`) renders
 			// as a [GoType] wrapper struct. Its `num:` wrapper converts to every basic numeric, so the
 			// cast is the plain `(nint)(maxHash)`. A wrapper without those operators (written over another
@@ -7458,6 +7468,13 @@ func (v *Visitor) getFunctionSignature(callExpr *ast.CallExpr) *types.Signature 
 		// Qualified identifiers and method calls
 		sel, ok := v.info.Selections[fun]
 		if ok {
+			// A METHOD EXPRESSION, `(*T).Sum(t, 1, 2)`, takes its receiver as the first argument, and
+			// the selection's own type is the signature that declares it.
+			if sel.Kind() == types.MethodExpr {
+				sig, _ := sel.Type().(*types.Signature)
+				return sig
+			}
+
 			// Method call
 			if fn, ok := sel.Obj().(*types.Func); ok {
 				return fn.Type().(*types.Signature)
