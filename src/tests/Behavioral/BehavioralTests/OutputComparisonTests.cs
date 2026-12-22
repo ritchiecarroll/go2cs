@@ -2354,6 +2354,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckNamedUnsafePointerConversion() => CheckTarget("NamedUnsafePointerConversion");
 
     [TestMethod]
+    public void CheckNamedUnsafePointerReflect() => CheckTarget("NamedUnsafePointerReflect");
+
+    [TestMethod]
     public void CheckNamedUnsafePointerReverseAndNil() => CheckTarget("NamedUnsafePointerReverseAndNil");
 
     [TestMethod]

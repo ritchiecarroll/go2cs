@@ -228,9 +228,10 @@ namespace go;
         default(T) is IArray and not ISlice && RuntimeHelpers.IsReferenceOrContainsReferences<T>();
 
     // Is T a Go struct value that holds a managed reference (the census's B2b)? Read by ValueAddress's managed-derived
-    // floor. Decided once per T.
+    // floor. A defined unsafe.Pointer is one too: its Go kind is UnsafePointer and its value is a struct over the
+    // reference. Decided once per T.
     private static readonly bool s_isReferenceBearingGoStruct =
-        typeof(T).IsValueType && RuntimeHelpers.IsReferenceOrContainsReferences<T>() && GoReflect.KindOf(typeof(T)) == GoReflect.Struct;
+        typeof(T).IsValueType && RuntimeHelpers.IsReferenceOrContainsReferences<T>() && GoReflect.KindOf(typeof(T)) is GoReflect.Struct or GoReflect.UnsafePointer;
 
     // The reference floor's fact about T, read by ValueAddress above. Decided once per T.
     private static readonly bool s_isReference = !typeof(T).IsValueType;
