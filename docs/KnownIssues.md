@@ -1726,8 +1726,8 @@ as one taking the interface as a parameter that Go does not inline, prints the w
 <!-- P4, 2026-12-16, class N of the client-go unit-test scout (COORD 161940Z ruling 3, option c; revised COORD
      204548Z after the reviewer measured that a //go:noinline callee taking the interface prints panicwrap in Go 3 of 3,
      so the nil-pointer text needs the call devirtualized inside one function). All three routes follow the rule:
-     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:1058 (`ValueMethodRecvCall`), and
-     :1170 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
+     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:1062 (`ValueMethodRecvCall`), and
+     :1174 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
      route 2, InterfaceShellEmitter's typed shell; route 3, golib GoShellBinding.Invoke (the Native AOT tier); and
      golib error<T>. Measured with go1.26.12, 3 runs each: NilPointerValueReceiverCall's conversion and call in one
      closure prints the nil-pointer text under Go, so that arm prints only that the panic is a runtime.Error.
@@ -4182,6 +4182,24 @@ program cannot read a blank field, and `==` leaves it out.
 <!-- 2026-12-22 (lane R, claude/r-promoted-field-address; COORD 20261222T070525Z ruled it a line here): the converter
      declares such a variable as `default`, which runs no field initializer; the generator's constructors build the
      field. Behavioral row GenericStructEquality (blank.go) holds the constructed forms. -->
+
+## In a program that imports no package, a recovered run-time error is not an `error` {#recovered-run-time-error-without-an-import}
+
+`err, ok := recover().(error)` answers `ok == false` for a run-time panic (an index out of range, a failed type assertion,
+an unhashable map key) when the program has no `import` at all, and `recover().(error)` without `ok` panics again. Add
+`import _ "runtime"`, or import any package that uses it, such as `fmt`.
+<!-- 2026-12-22 (C3, claude/c3-conformance-3; COORD: one line here, the fix is for a later release): Go's
+     test/interface/embed3.go. Six run-time panics measured with no import, with `import _ "runtime"` and with
+     `import _ "errors"`: the first answers false for all six, the other two true as in Go. -->
+
+## An unhashable map key is reported by its inner type {#unhashable-map-key-names-the-inner-type}
+
+With `type T struct{ c []int }` and a `T` as the key of a `map[any]int`, Go panics with
+`hash of unhashable type main.T`; the converted program says `hash of unhashable type []int`, the part of the key that has
+no hash. The panic comes at the same point and is an `error` as in Go. Compare such a message by its
+`unhashable type` part.
+<!-- 2026-12-22 (C3, claude/c3-conformance-3; COORD: one line here, the fix is for a later release): Go's
+     test/recover2.go. -->
 
 ## Issues in older versions {#issues-in-older-versions}
 

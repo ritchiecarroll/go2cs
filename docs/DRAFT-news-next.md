@@ -58,12 +58,11 @@
   compile. They now run as in Go.
   <!-- src/go2cs/identifierNaming.go getMethodName; go2cs-gen Common.IsDelegateMemberName; behavioral test DelegateNames;
        GenTests SystemDelegateMemberNamesTests and DelegateMethodForwardTests. -->
-- SEAT claude/p2-delegate-names-followups — **Fixed: three more names met C#'s.** An import given the name of a .NET
-  type (`import Exception "errors"`) hid it as a Go type did, and the project did not build. A function named `Main`
-  could not be called from its own package. And `runtime.Caller`, `runtime.FuncForPC` and a traceback printed go2cs's
-  rename mark (`main.Handler.ΔInvoke`, `main.str.ΔToString`) where Go prints `main.Handler.Invoke`.
-  <!-- src/go2cs/hiddenSystemNames.go, convIdent.go functionOrValueName; src/core/runtime/managed_impl.cs goFunctionName
-       and goTypeName, golib GoSyntheticPC.GoNameOf; behavioral test DelegateNames (alias/, names.go). COORD
+- SEAT claude/p2-delegate-names-followups — **Fixed: two more names met C#'s.** An import given the name of a .NET type
+  (`import Exception "errors"`) hid it as a Go type did, and the project did not build. And `runtime.Caller`,
+  `runtime.FuncForPC` and a traceback printed go2cs's rename mark (`main.Handler.ΔInvoke`, `main.str.ΔToString`) where
+  Go prints `main.Handler.Invoke`.
+  <!-- src/go2cs/hiddenSystemNames.go; src/core/runtime/managed_impl.cs goFunctionName and goTypeName, golib GoSyntheticPC.GoNameOf; behavioral test DelegateNames (alias/, names.go). COORD
        20261222T032806Z, from i9's read of the delegate names seat. -->
 - SEAT claude/p2-delegate-names-followups — **Fixed: a generic struct that embeds a generic func type did not build
   as a generic interface.** `struct{ Pipe[T] }`, with `type Pipe[T any] func(T) T`, converted to `runner[int]` stopped

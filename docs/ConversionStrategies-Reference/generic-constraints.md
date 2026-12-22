@@ -1166,6 +1166,10 @@ type argument for `D` is a pointer. Where it is a value type, the call does not 
 ([Known issues](../KnownIssues.md#value-holder-of-a-generic-interface-at-a-pointer)). Guarded by the
 `WitnessGenericInterface` behavioral test, a library and its consumers output-compared against `go run`.
 
+The generic witness names the interface in its own clause, so it repeats the clauses the interface's declaration has on
+its type parameters. For `type Keyer[K cmp.Ordered] interface{ Key() K }` that is `KeyerΔshapeOf<T, K>` with `where T :
+Keyer<K> where K :` and the operators of `cmp.Ordered`. The behavioral program is `WitnessOperatorClause`.
+
 A pointer-method idiom generic whose constraint is spelled inline keeps the predicate of its own package: it is
 witnessed where its package instantiates it with a pointer, since its pointer instantiations convert without a witness
 otherwise. Spelled with a named generic constraint, as zap's `ObjectValues[T any, P ObjectMarshalerPtr[T]]` is, an

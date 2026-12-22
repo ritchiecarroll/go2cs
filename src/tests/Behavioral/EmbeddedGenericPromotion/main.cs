@@ -126,7 +126,7 @@ internal static partial void main() {
 
     ref var x = ref heap<lib.Indexer<nint>>(lib.New<nint>("ptr", 7), out var Ꮡx);
     var pi = new ptrIndexer(Ꮡx);
-    pi.Indexer.Value.Add(8);
+    pi.Indexer.Add(8);
     Adder a2 = pi;
     a2.Add(9);
     var (v, _) = pi.Indexer.Value.Get(0);

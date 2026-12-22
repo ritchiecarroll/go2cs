@@ -68,7 +68,7 @@ internal static partial void reexportArm() {
     var wn = new WN(Ꮡ(new IP(N: 4)), Ꮡ(new impl.Box<nint>(V: 5)));
     (g, s) = (wn, wn);
     s.Set(15);
-    fmt.Println(g.Get(), wn.Box.Value.Get(), wn.IP.N);
+    fmt.Println(g.Get(), wn.Box.Get(), wn.IP.N);
 }
 
 } // end main_package

@@ -1937,15 +1937,15 @@ control); the call-site cast by
 
 ## Embedded-pointer hop receivers split per method
 An interface member satisfied by promotion through an embedded POINTER field forwards through
-the hop — but the receiver form depends on the target method: a `this ref` extension (or
-struct method) binds the deref'd value (`this.File.Value.Name()`), while a **direct-ж primary**
-(an extension on `ж<X>` emitted when the receiver escapes — os's `File.Read`/`Write`) binds the
-box FIELD itself (`this.File.Read(p)`; deref'ing first strands the receiver, CS1929). The
-generator discriminates by scanning the compilation for `this ж<X>` extensions — only
-converter-emitted primaries are visible to the single-pass scan (sibling-generator ж-twins are
-not), which is exactly the needed split. Applied to both the value-form partial and the pointer
-adapter's hop arm. Guarded by `StructPointerPromotionWithInterface` (`Describer` over
-`deviceHandle{*Device}`).
+the hop, and the receiver form follows the target method's Go receiver. A **pointer-receiver** method binds the
+box FIELD itself (`this.File.Read(p)`), whether the converter emitted it on `ж<X>` (the receiver escapes: os's
+`File.Read`/`Write`) or as a `this ref` extension, whose ж twin `RecvGenerator` writes. A **value-receiver**
+method binds the deref'd value (`this.File.Value.M()`). So a nil embedded pointer reaches a pointer-receiver
+method, which fails only where it reads its receiver, as in Go, and a value-receiver method fails at the call. The
+generator reads the `ж<X>` primaries from the compilation's syntax and the `this ref` methods from the hop type's
+declared methods (`PointerReceiverMethodNames`); a ж twin itself is a sibling generator's output, which the scan
+cannot see. Applied to both the value-form partial and the pointer adapter's hop arm. Guarded by
+`StructPointerPromotionWithInterface` (`Describer` over `deviceHandle{*Device}`) and `PromotedNilEmbedded`.
 
 ## With SEVERAL embedded pointers the hop is chosen per member, not per struct
 The hop forwarding above handles a struct with exactly ONE embedded pointer, and multi-embed
@@ -1967,9 +1967,9 @@ over the `Close` both `*io.PipeReader` and `*io.PipeWriter` declare). Each embed
 is read from local **syntax** where its type is declared in this compilation and from
 **metadata** where it is not — a referenced assembly exposes both the converter's direct-ж
 primaries and the public `RecvGenerator` ж-twins as ordinary symbols, which is the whole
-jsonrpc case. The receiver form keeps the per-method split of the section above: a direct-ж
-primary binds the embed's ж field itself (`m_box.Value.PipeReader.Read(p)`), anything else its
-deref'd value (`m_box.Value.writer.Value.Write(p)`). Both emission paths are covered — the
+jsonrpc case. The receiver form keeps the per-method split of the section above: a pointer-receiver
+method binds the embed's ж field itself (`m_box.Value.PipeReader.Read(p)`), a value-receiver one its
+deref'd value (`m_box.Value.writer.Value.Name()`). Both emission paths are covered — the
 pointer adapter and the value-form partial, since a pointer embed's method set is in the
 STRUCT's method set too, so `var rw ReadWriter = p` (no `&`) records the pair as well. A member
 neither resolution places is left unbound and keeps the bare fallback, i.e. a loud CS1929 naming
