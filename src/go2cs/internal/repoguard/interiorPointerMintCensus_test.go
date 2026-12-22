@@ -162,7 +162,7 @@ var nativeMints = map[string]interiorMintRow{
 		"opaque box does not hold the box that owns the pin (read 2026-11-14, not changed: its callers are windows call sites that hand the pointer to " +
 		"a kernel-facing field, and whether each holds its box across the use is not read)"},
 	mintGolib + "ж.ShadowArrayBox.cs|Over": {1, "C memory or the runtime's own OS memory: the shadow box itself; see builtin.NativeArrayPointer"},
-	mintGolib + "ж.cs|FromNumber":          {1, "carries: the box an exact address resolved to, else NativeDerivation.Kept of what the pointer carried (design 4.1)"},
+	mintGolib + "ж.cs|FromNumber":          {2, "carries, both: the box an exact address resolved to, else NativeDerivation.Kept of what the pointer carried (design 4.1); the first is the early exit for a user address that resolved to nothing"},
 	mintUnsafe + "unsafe.cs|Add":           {1, "carries: NativeDerivation.Kept of the typed pointer it moves"},
 	mintUnsafe + "unsafe.cs|Slice":         {3, "carries: the anchor for NativeDerivation.Kept of the pointer, on both arms (a marked C struct's native struct window over C memory, and the native span). The third site is ONE element no slice or array holds, a variable or a field held still by the uintptr conversion's pin: its anchor is the pointer itself, so the slice keeps it and its element is it (NativeSliceAnchors.SourceAt; COORD 063714Z SF1, NOTE 4)"},
 	mintUnsafe + "unsafe.cs|RootSlice":     {1, "carries: a slice over a view of a Go value anchors the value's own box, the view's chain root, which owns the pin"},
@@ -173,7 +173,7 @@ var nativeMints = map[string]interiorMintRow{
 		"IHeldStorage.HeldBytesFrom for these bytes (array-pointer doors, 4.2 V2 and section 12)"},
 	mintUnsafe + "unsafe.cs|StructWindow": {1, "carries: the anchor for NativeDerivation.Kept of p, which the arm requires to be C memory alone (HeldSource null, " +
 		"no Go memory named): the view and element doors' native struct window (array-pointer doors, 23.8)"},
-	mintUnsafe + "unsafe.cs|Aliased": {1, "carries: the anchor for NativeDerivation.Kept of the typed pointer the view or element door resolved (array-pointer doors, 4.3 and section 16)"},
+	mintUnsafe + "unsafe.cs|Aliased": {2, "one carries: the anchor for NativeDerivation.Kept of the typed pointer the view or element door resolved (array-pointer doors, 4.3 and section 16); one has nothing to carry: a pointer with no source, over an address no Go value was registered at"},
 	mintUnsafe + "unsafe.cs|PointerVariableAt": {1, "token: the word view of a pointer-, map-, channel- or func-typed variable (G1, and P5 step 2 for a field " +
 		"or element): the number is the variable's own registered order token, or a live token plus the field's offset, never an address, and " +
 		"the box carries the live variable the interior walk lands on at that number as its retainedSource"},
