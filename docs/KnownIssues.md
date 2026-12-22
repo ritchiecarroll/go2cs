@@ -3688,6 +3688,32 @@ full and builds.
      KnownIssueAGenericElementNamedLikeADotNetGenericTypeIsAmbiguous (TestClassSystemNameElementTests.cs), which
      asserts the CS0104 on List<>; a cure turns it red and retires this entry. -->
 
+## A type named `error` or `string` can fail to build {#a-type-named-error-or-string-can-fail-to-build}
+
+**Symptom.** A package that declares its own type under one of two predeclared names converts, and its C# project does
+not build:
+
+- `type error interface{ Fail() string }`, when a type of the package is used as that `error`: CS0104, `'error' is an
+  ambiguous reference`, in `package_info.cs`;
+- `type string []byte`, or any other defined type over a byte slice named `string`: CS0539, `TryGetString` in the
+  type's generated part.
+
+**Cause.** The runtime library has types of the same names. `package_info.cs` names the interface outside the package's
+class, where both are in scope, and the generated part of a byte-slice type writes `@string` for the Go string where the
+package's own type is nearer.
+
+**Workaround.** Give the type another name (`failure`, `text`). A type parameter, a local variable or a type switch
+guard may take a predeclared name, with two exceptions:
+
+- a variable named `iota` declared after a `const` group that uses `iota`, in one function, does not build (CS0841);
+- beside a local variable named `nil`, a literal of a generic container that leaves out the type of a struct element and
+  sets the struct's own field named `nil`, `list[rec]{0: {nil: 1}}`, is refused (`GO2CS1003`, `unknown field Δnil`). Write
+  the element's type: `list[rec]{rec{nil: 1}}`.
+
+<!-- 2026-12-22, H (claude/h-odd-names), COORD's list from a reviewer's syntax hunt at 3f7dca663b, shapes 4 and 5;
+     reproduced at f006e61039 with one program each. The four other shapes of the list are cured by the same branch
+     (PredeclaredNameShadows). -->
+
 ## An alias of a generic type instantiated with an anonymous struct is refused {#alias-anonymous-struct-type-argument}
 
 **Symptom.** Converting a package that declares an alias whose target instantiates a generic type with an anonymous

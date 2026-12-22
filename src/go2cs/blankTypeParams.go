@@ -30,14 +30,15 @@ import (
 // BlankTypeParamPrefix starts the name a blank type parameter is given: _ΔtN.
 const BlankTypeParamPrefix = "_" + ShadowVarMarker + "t"
 
-// blankTypeParamDefs holds every identifier nameBlankTypeParams renamed: names go2cs generated, which the refusal of a
-// SOURCE name spelled like one must not read as the package's own. Files are parsed concurrently, so it is locked.
+// blankTypeParamDefs holds every identifier nameBlankTypeParams or namePredeclaredShadows renamed: names go2cs generated,
+// which the refusal of a SOURCE name spelled like one must not read as the package's own. Files are parsed concurrently, so it is locked.
 var (
 	blankTypeParamDefs = map[*ast.Ident]bool{}
 	blankTypeParamLock sync.RWMutex
 )
 
-// isBlankTypeParamDef reports whether ident is a blank type parameter nameBlankTypeParams renamed.
+// isBlankTypeParamDef reports whether ident was renamed where its file was parsed, by nameBlankTypeParams or
+// namePredeclaredShadows.
 func isBlankTypeParamDef(ident *ast.Ident) bool {
 	blankTypeParamLock.RLock()
 	defer blankTypeParamLock.RUnlock()
