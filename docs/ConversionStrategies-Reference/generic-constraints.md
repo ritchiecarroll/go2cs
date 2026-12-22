@@ -1825,18 +1825,19 @@ took the generic adapter, whose Push(T) could not implement Push(nint) (CS0029).
 ### A pair only its own type arguments satisfy takes an adapter of its own
 
 An adapter written for one instantiation carries no type arguments in its name, so a package that converts two of
-them to one interface needs two names. The second record in `package_info.cs` is numbered, and the conversions that
-use it spell the number after the adapter's name:
+them to one interface needs two names. The second record in `package_info.cs` is numbered:
 
+<!-- source: src/tests/Behavioral/ClosedAdapterInstantiations/package_info.cs:54-57 -->
 ```csharp
 [assembly: GoImplement<pair<point, @string>, valuer>(Closed = true)]
+[assembly: GoImplement<pair<point, bool>, valuer>(Pointer = true, Closed = true)]
 [assembly: GoImplement<pair<point, nint>, valuer>(Closed = true, Ordinal = 2)]
-
-new pairᴠvaluer(new pair<point, @string>(…))
-new pairᴠvaluerᴛ2(new pair<point, nint>(…))
+[assembly: GoImplement<pair<point, nint>, valuer>(Pointer = true, Closed = true, Ordinal = 2)]
 ```
 
-go2cs-gen names the class from the record's `Ordinal`. The number follows the order the records are written in, so one
+go2cs-gen names the class from the record's `Ordinal`, and a conversion that uses it spells the number after the
+adapter's name: `new pairᴠvaluer(new pair<point, @string>(…))` beside `new pairᴠvaluerᴛ2(new pair<point, nint>(…))`, and
+by pointer `new pairжvaluerᴛ2(Ꮡ(new pair<point, nint>(…)))`. The number follows the order the records are written in, so one
 instantiation keeps the plain name and a package with no such pair is unchanged. The rule covers every adapter that
 belongs to one instantiation, by value and by pointer:
 - a type of the package behind an interface that names the type's own parameter (the closed carrier above);
