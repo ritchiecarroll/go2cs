@@ -230,6 +230,8 @@ func exportedTypeAliasRecord(alias, typeName, packageInfoFileName string) string
 // fails the package as it does for a source it could not write; the package's records would otherwise be an earlier
 // conversion's, or missing. A missing marker section stays fatal: that is a converter defect, not the disk.
 func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error {
+	reportForeignPromotionStubs()
+
 	var packageInfoLines []string
 
 	if _, err := os.Stat(packageInfoFileName); err == nil {

@@ -316,9 +316,9 @@ var genericInterfaceRecordArguments map[string][]int
 // it meets an interface with by promotion from another package (foreignPromotionRecord.go). Reset per package.
 var foreignPromotionRecords map[string][]foreignPromotionRecord
 
-// foreignPromotionWarnings holds the methods warnForeignPromotionStub has reported, as "file|type|method". Guarded by
-// packageLock.
-var foreignPromotionWarnings hashset.HashSet[string]
+// foreignPromotionWarnings holds the methods warnForeignPromotionStub was given, by "type|method", until
+// reportForeignPromotionStubs writes them. Guarded by packageLock.
+var foreignPromotionWarnings map[string]*foreignPromotionWarning
 
 // genericInterfaceRecordChoices is the positions each "iface|impl" definition pair was last recorded with, spelled
 // (`[]` when in order), and genericInterfaceRecordConflicts the pairs recorded with two different ones, which then carry
