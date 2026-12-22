@@ -80,6 +80,21 @@ namespace go;
         return dirChain is null && elemDims is null && keyDims is null ? null : new ChanCargo(dirChain, elemDims, keyDims);
     }
 
+    /// <summary>
+    /// <paramref name="cargo"/> with its outermost direction replaced: the element's own directions, the element dims and
+    /// the key dims stay, since a narrowing changes the channel's direction and not its element type.
+    /// </summary>
+    internal static ChanCargo? WithHead(ChanCargo? cargo, GoChanDir direction)
+    {
+        if (cargo is null || cargo is { DirChain.Length: <= 1, ElemDims: null, KeyDims: null })
+            return Of(direction);
+
+        GoChanDir[] chain = cargo.DirChain is { Length: > 0 } ? (GoChanDir[])cargo.DirChain.Clone() : new GoChanDir[1];
+        chain[0] = direction;
+
+        return Of(chain, cargo.ElemDims, cargo.KeyDims);
+    }
+
     /// <summary>This channel's OWN direction: the chain's head, or unstamped.</summary>
     public GoChanDir Head => DirChain is { Length: > 0 } ? DirChain[0] : GoChanDir.Unstamped;
 

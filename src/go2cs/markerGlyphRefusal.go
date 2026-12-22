@@ -67,6 +67,7 @@ var markerGlyphSources = []markerGlyphSource{
 	{"StaticBackingFieldMarker", StaticBackingFieldMarker},
 	{"StackBufferMarker", StackBufferMarker},
 	{"FuncValueMarker", FuncValueMarker},
+	{"ChanValueMarker", ChanValueMarker},
 	{"TrueMarker", TrueMarker},
 	{"ValueAdapterInfix", ValueAdapterInfix},
 	{"NonSelfConstraintProxySuffix", NonSelfConstraintProxySuffix},

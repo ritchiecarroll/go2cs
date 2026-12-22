@@ -87,4 +87,6 @@ func main() {
 	fmt.Println("keys:", len(keys), keys[ri])
 
 	fmt.Println(reflect.TypeOf(r), reflect.TypeOf(s))
+
+	values()
 }

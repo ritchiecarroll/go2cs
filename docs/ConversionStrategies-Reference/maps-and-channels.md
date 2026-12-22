@@ -511,6 +511,15 @@ When the element is itself an unnamed channel, the direction of every level is c
 bidirectional. A failed assertion names both directions, as Go does: `interface {} is <-chan int, not chan int`. An
 assertion to a defined channel type keeps the general `_<C>`, because it is a C# type of its own.
 
+A channel that nothing stored into carries no direction: an element of `make([]<-chan int, 2)`, a map miss, a receive
+from a closed channel. So a directional channel takes its direction from its static type where it enters an empty
+interface, whatever produced the value:
+
+<!-- source: src/tests/Behavioral/ChanDirectionAssert/values.cs:40 -->
+```csharp
+fmt.Println("slice element:", @is((sl[0]).AsRecvOnly()));
+```
+
 Interface `==` and a `map[any]` key compare the direction too: one channel held as `chan int` and as `<-chan int` makes
 two different interface values. `==` between two channels compares identity alone, as in Go. (Guarded by the
 `ChanDirectionAssert` behavioral test, output-compared with Go, and by `TestChanTypeAssertForms`.)

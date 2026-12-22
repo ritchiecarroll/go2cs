@@ -92,7 +92,9 @@ internal static void main() {
     keys[((any)c.AsRecvOnly())]++;
     fmt.Println("keys:", len(keys), keys[ri]);
 
-    fmt.Println(reflect.TypeOf(r), reflect.TypeOf(s));
+    fmt.Println(reflect.TypeOf(r.AsRecvOnly()), reflect.TypeOf(s.AsSendOnly()));
+
+    values();
 }
 
 } // end main_package

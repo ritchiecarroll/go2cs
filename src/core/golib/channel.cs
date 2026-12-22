@@ -1741,19 +1741,14 @@ public struct channel<T> : IChannel<T>, IEnumerable<T>, ISupportMake<channel<T>>
     // one the source was born with. The construction-shaped positions (make/zero/new/nil-cast)
     // stamp at birth through the other constructors; this is the one position where the value
     // already exists and only its TYPE narrows.
-    private channel(ChanCore<T>? core, GoChanDir direction)
-    {
-        m_core = core;
-        m_cargo = ChanCargo.Of(direction);
-    }
-
     /// <summary>
     /// Returns this channel value re-stamped with the given directional Go type — the same core,
-    /// a different <see cref="Direction"/>. The live-copy narrowing carrier.
+    /// a different <see cref="Direction"/>. The live-copy narrowing carrier. Only the head changes: a
+    /// <c>chan (&lt;-chan int)</c> narrows to <c>&lt;-chan (&lt;-chan int)</c>, and an array element keeps its length.
     /// </summary>
     public channel<T> WithDirection(GoChanDir direction)
     {
-        return new channel<T>(m_core, direction);
+        return new channel<T>(m_core, ChanCargo.WithHead(m_cargo, direction));
     }
 
     /// <summary>

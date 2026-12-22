@@ -44,6 +44,23 @@ public class ChanAssertionTests
     }
 
     [TestMethod]
+    public void ANarrowingReplacesOnlyTheOutermostDirection()
+    {
+        channel<channel<nint>> ofRecv = new(0, ChanCargo.Of([GoChanDir.Both, GoChanDir.Recv], null));
+        ChanCargo narrowed = ofRecv.AsSendOnly().Cargo!;
+
+        CollectionAssert.AreEqual(new[] { GoChanDir.Send, GoChanDir.Recv }, narrowed.DirChain);
+        Assert.AreEqual(GoChanDir.Both, ofRecv.Cargo!.DirChain![0], "the source keeps its own chain");
+
+        nint[] dims = [3];
+        channel<array<nint>> ofArray = new(0, ChanCargo.Of((GoChanDir[]?)null, dims));
+        Assert.AreSame(dims, ofArray.AsRecvOnly().Cargo!.ElemDims, "an array element keeps its length");
+        Assert.AreEqual(GoChanDir.Recv, ofArray.AsRecvOnly().Direction);
+
+        Assert.AreSame(ChanCargo.Of(GoChanDir.Recv), new channel<nint>(0).AsSendOnly().AsRecvOnly().Cargo, "a scalar direction stays interned");
+    }
+
+    [TestMethod]
     public void AFailedAssertionPanicsAndANilInterfaceMatchesNothing()
     {
         object recv = new channel<nint>(0).AsRecvOnly();
