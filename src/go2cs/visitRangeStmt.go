@@ -703,7 +703,7 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 					decl = "var "
 				}
 
-				innerPrefix += fmt.Sprintf("%s%s%s%s = %s;", v.newline, v.indent(v.indentLevel+1), decl, valExpr, tempValExpr)
+				innerPrefix = v.rangePairStores(rangeStmt, innerPrefix, fmt.Sprintf("%s%s%s%s = %s;", v.newline, v.indent(v.indentLevel+1), decl, valExpr, tempValExpr))
 			}
 
 			v.writeOutput("foreach (%s(%s%s, %s%s) in %s%s)", varInit, keyType, tempKeyExpr, valType, tempValExpr, rangeExpr, ptrDeref)
@@ -1015,7 +1015,7 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 					valType = v.getCSharpTypeName(v.getExprType(rangeStmt.Value)) + " "
 				}
 
-				innerPrefix += v.rangeAssignVar(rangeStmt.Value, valExpr, tempValExpr, valCloneSuffix)
+				innerPrefix = v.rangePairStores(rangeStmt, innerPrefix, v.rangeAssignVar(rangeStmt.Value, valExpr, tempValExpr, valCloneSuffix))
 			}
 
 			v.writeOutput("foreach (%s(%s%s, %s%s) in %s)", varInit, keyType, tempKeyExpr, valType, tempValExpr, pairExpr)
