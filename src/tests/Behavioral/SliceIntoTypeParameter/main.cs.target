@@ -29,11 +29,9 @@ internal static Action apply<T, S, E>(T target, ж<S> Ꮡdestination)
     target = target.ΔCopy();
     ref var destination = ref Ꮡdestination.DerefOrNull();
 
-    var evalᴛ1 = S.Wrap(target.Get());
-    destination = evalᴛ1;
+    destination = S.Wrap(target.Get());
     return [GoFunc("apply[...].func1")] () => {
-        var evalᴛ2 = S.Wrap(target.Get());
-        Ꮡdestination.ValueSlot = evalᴛ2;
+        Ꮡdestination.ValueSlot = S.Wrap(target.Get());
     };
 }
 

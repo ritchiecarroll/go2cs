@@ -115,8 +115,7 @@ internal static partial void child(@string shape) { GoFrame ᒐ = default; try {
         goǃ([GoFunc("child.func6")] () => {
             var pause = exec.Command(Δos.Args[0]);
             pause.Env = append(Δos.Environ(), (@string)"DEADLOCK_NEAR_CHILD=pause");
-            var evalᴛ1 = pause.Run();
-            doneʗ3.ᐸꟷ(evalᴛ1);
+            doneʗ3.ᐸꟷ(pause.Run());
         });
         fmt.Println("exec: error", ᐸꟷ(done));
         break;
@@ -170,8 +169,7 @@ internal static partial void child(@string shape) { GoFrame ᒐ = default; try {
         var cʗ6 = c;
         goǃ([GoFunc("child.func10")] () => {
             var (line, _) = bufio.NewReader(new os_FileжReader(Δos.Stdin)).ReadString((byte)'\n');
-            var evalᴛ2 = strings.TrimSpace(line);
-            cʗ6.ᐸꟷ(evalᴛ2);
+            cʗ6.ᐸꟷ(strings.TrimSpace(line));
         });
         fmt.Println("stdin: read", ᐸꟷ(c));
         break;
@@ -220,8 +218,7 @@ internal static partial void main() {
         var reportsʗ1 = reports;
         goǃ([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
             defer(Ꮡwg.Done, ref ᒐ);
-            var evalᴛ1 = report(shape);
-            reportsʗ1[i] = evalᴛ1;
+            reportsʗ1[i] = report(shape);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     Ꮡwg.Wait();

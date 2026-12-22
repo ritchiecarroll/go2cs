@@ -164,8 +164,7 @@ internal static void run(@string name, Func<@string> f) { GoFrame ᒐ = default;
             fmt.Println(name + ":", "panic:", r);
         }
     }, ref ᒐ);
-    var evalᴛ1 = f();
-    fmt.Println(name + ":", evalᴛ1);
+    fmt.Println(name + ":", f());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {

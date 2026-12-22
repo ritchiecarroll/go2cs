@@ -117,8 +117,7 @@ internal static partial void main() {
     goǃ([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
         defer(Ꮡdone.Done, ref ᒐ);
         Ꮡready.Done();
-        var evalᴛ1 = ᐸꟷ(lateʗ1);
-        resultsʗ1[0].Assign(evalᴛ1);
+        resultsʗ1[0].Assign(ᐸꟷ(lateʗ1));
         resultsʗ1[0][0]++;
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     var lateʗ2 = late;

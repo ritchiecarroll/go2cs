@@ -227,8 +227,7 @@ internal static void runOne(@string arm, @string kind, probe p) { GoFrame ᒐ = 
         }
     }, ref ᒐ);
     var a = build(arm, kind);
-    var evalᴛ1 = p.run(a);
-    fmt.Println(arm, kind, p.name, "=", evalᴛ1);
+    fmt.Println(arm, kind, p.name, "=", p.run(a));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static bool skip(@string kind, @string name) {

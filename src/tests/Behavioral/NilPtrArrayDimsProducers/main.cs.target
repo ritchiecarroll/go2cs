@@ -23,8 +23,7 @@ internal static void show(@string label, reflect.Type t) { GoFrame ᒐ = default
         }
     }, ref ᒐ);
 
-    var evalᴛ1 = t.Len();
-    fmt.Println(label, t, evalᴛ1);
+    fmt.Println(label, t, t.Len());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial void main() {

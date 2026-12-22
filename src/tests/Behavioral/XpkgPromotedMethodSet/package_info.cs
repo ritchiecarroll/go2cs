@@ -43,6 +43,8 @@ using static go.main_package;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<Broken, io_package.Reader>(Promoted = true)]
+[assembly: GoImplement<TT, testing_package.TB>(Pointer = true)]
+[assembly: GoImplement<TT, testing_package.TB>]
 [assembly: GoImplement<foreignAbove, sync_package.Locker>(Pointer = true)]
 [assembly: GoImplement<foreignWins, sync_package.Locker>(Pointer = true)]
 [assembly: GoImplement<gclosed, sync_package.Locker>(Pointer = true)]
@@ -80,7 +82,7 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("levels.go", "levels.cs", "ACZAAEdsABIagoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKEgpSUgoKUgoI=")]
-[assembly: GoPositionMap("main.go", "main.cs", "ACVWAEJqABsugpSCppSmgoKCqIKCgriSABUEgoKCgoKCgoKCgoKCgoKCgoKClIKAgKSUlICCtpSAgraCgoKCgoKCgoKUgoKCmIKCloKClIKCloKCgoKGgpSCppSClJSClIKmlA==", "139-143:1;168-168:1;169-169:2;203-203:3;204-204:4;205-205:5;217-217:6;218-218:7;219-219:8;220-220:9;221-223:10;224-232:11;233-237:12;238-246:13", "", "", "", "152:41,153:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACVWAEJqABsugpSCppSmgoKCqIKCgriCABUEgoKCgoKCgoKCgoKCgoKCgoKClIKAgKSUlICCtpSAgraCgoKCgoKCgoKUgoKCmIKCloKClIKCloKCgoKGgpSCppSClJSClIKmlA==", "139-143:1;168-168:1;169-169:2;203-203:3;204-204:4;205-205:5;217-217:6;218-218:7;219-219:8;220-220:9;221-223:10;224-232:11;233-237:12;238-246:13", "", "", "", "152:41,153:9")]
 // </GoSourcePositionMaps>
 
 namespace go;

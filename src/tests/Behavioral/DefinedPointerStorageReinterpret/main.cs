@@ -14,8 +14,7 @@ internal static void arm(@string name, Func<@string> f) { GoFrame ᒐ = default;
             fmt.Println(name, "panic");
         }
     }, ref ᒐ);
-    var evalᴛ1 = f();
-    fmt.Println(name, evalᴛ1);
+    fmt.Println(name, f());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
@@ -42,14 +41,14 @@ internal static void main() {
         return fmt.Sprint((q.ValueSlot).Value);
     });
     arm("direct write", [GoFunc("main.func4")] () => {
-        (Ꮡpt.Reinterpret<PT, ж<nint>>()).ValueSlot = Ꮡm;
+        global::go.golib.HeaderStore.StoreSlot(Ꮡpt.Reinterpret<PT, ж<nint>>(), Ꮡm);
         nint r = Ꮡpt.ValueSlot.Value;
         Ꮡpt.ValueSlot = Ꮡn;
         return fmt.Sprint(r);
     });
     arm("stored write", [GoFunc("main.func5")] () => {
         var q = Ꮡpt.Reinterpret<PT, ж<nint>>();
-        q.ValueSlot = Ꮡm;
+        global::go.golib.HeaderStore.StoreSlot(q, Ꮡm);
         nint r = Ꮡpt.ValueSlot.Value;
         Ꮡpt.ValueSlot = Ꮡn;
         return fmt.Sprint(r);

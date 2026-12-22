@@ -49,8 +49,7 @@ internal static void @try(@string name, Func<@string> f) { GoFrame ᒐ = default
             fmt.Printf("%s: panic: %v\n"u8, name, r);
         }
     }, ref ᒐ);
-    var evalᴛ1 = f();
-    fmt.Printf("%s: %s\n"u8, name, evalᴛ1);
+    fmt.Printf("%s: %s\n"u8, name, f());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {

@@ -42,8 +42,7 @@ internal static void @try(@string name, Func<@string> f) { GoFrame ᒐ = default
             fmt.Println(name, "panicked:", r);
         }
     }, ref ᒐ);
-    var evalᴛ1 = f();
-    fmt.Println(name, "returned:", evalᴛ1);
+    fmt.Println(name, "returned:", f());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {

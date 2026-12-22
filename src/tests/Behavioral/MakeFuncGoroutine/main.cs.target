@@ -28,9 +28,7 @@ internal static partial void main() {
         var cʗ3 = cʗ2;
         goǃ([GoFunc("main.func2.1")] () => {
             time.Sleep(10 * time.Millisecond);
-            var evalᴛ1 = argsʗ1[0].Int();
-            var evalᴛ2 = argsʗ1[1].Int();
-            cʗ3.ᐸꟷ((nint)(evalᴛ1 + evalᴛ2));
+            cʗ3.ᐸꟷ((nint)(argsʗ1[0].Int() + argsʗ1[1].Int()));
         });
         return default;
     }).Interface()._ᶠ<Action<nint, nint>>();

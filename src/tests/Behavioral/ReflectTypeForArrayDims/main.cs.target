@@ -42,10 +42,7 @@ internal static void check(@string name, Func<reflect.Type> f, reflect.Type want
         }
     }, ref ᒐ);
     var t = f();
-    var evalᴛ1 = t.String();
-    var evalᴛ2 = chain(t);
-    var evalᴛ3 = t.Size();
-    fmt.Printf("%-24s %-22s %-22s size=%-3d same=%v\n"u8, name, evalᴛ1, evalᴛ2, evalᴛ3, AreEqual(t, want));
+    fmt.Printf("%-24s %-22s %-22s size=%-3d same=%v\n"u8, name, t.String(), chain(t), t.Size(), AreEqual(t, want));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void line(@string name, Func<any> f) { GoFrame ᒐ = default; try {
@@ -54,8 +51,7 @@ internal static void line(@string name, Func<any> f) { GoFrame ᒐ = default; tr
             fmt.Printf("%-24s panic: %v\n"u8, name, r);
         }
     }, ref ᒐ);
-    var evalᴛ1 = f();
-    fmt.Printf("%-24s %v\n"u8, name, evalᴛ1);
+    fmt.Printf("%-24s %v\n"u8, name, f());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void answersOrRefuses(@string name, Func<reflect.Type> f, reflect.Type want, @string wantChain) { GoFrame ᒐ = default; try {

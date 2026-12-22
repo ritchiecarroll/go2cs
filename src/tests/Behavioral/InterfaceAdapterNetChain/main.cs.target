@@ -58,9 +58,7 @@ internal static partial void main() {
     goǃ([GoFunc("main.func3")] () => {
         ref var sb = ref heap(new strings.Builder(), out var Ꮡsb);
         var (nΔ1, errΔ1) = Δio.Copy(new strings_BuilderжWriter(Ꮡsb), (Δio.Reader)stʗ1);
-        var evalᴛ1 = sb.String();
-        var evalᴛ2 = fmt.Sprint(nΔ1, " ", errΔ1, " ", evalᴛ1);
-        doneʗ1.ᐸꟷ(evalᴛ2);
+        doneʗ1.ᐸꟷ(fmt.Sprint(nΔ1, " ", errΔ1, " ", sb.String()));
     });
     Δio.Writer w = net_ConnᴠWriter.ᐧFrom(c1);
     Stream ws = net_ConnᴠStream.ᐧFrom(c1);

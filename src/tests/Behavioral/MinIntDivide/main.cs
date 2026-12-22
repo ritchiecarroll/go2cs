@@ -104,8 +104,7 @@ internal static void arm(@string @class, Func<@string> f) { GoFrame ᒐ = defaul
         }
     }, ref ᒐ);
 
-    var evalᴛ1 = f();
-    fmt.Println(@class + ":", evalᴛ1);
+    fmt.Println(@class + ":", f());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {

@@ -416,12 +416,7 @@ internal static partial void leftCalls() {
     fmt.Println("left calls", r, a, f(), x, k(), q, lit.f(), trace);
 }
 
-internal static Func<nint> useLf(nint a, Func<nint> f) {
-    return [GoFunc("useLf.func1")] () => {
-        var evalᴛ1 = f();
-        return a + evalᴛ1;
-    };
-}
+internal static Func<nint> useLf(nint a, Func<nint> f) { return [GoFunc("useLf.func1")] () => a + f(); }
 
 internal static partial void leftCalls2() {
     trace = default;

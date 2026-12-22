@@ -57,8 +57,7 @@ internal static void line(@string name, Func<any> f) { GoFrame ᒐ = default; tr
             fmt.Println(name, "PANIC");
         }
     }, ref ᒐ);
-    var evalᴛ1 = f();
-    fmt.Println(name, evalᴛ1);
+    fmt.Println(name, f());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial @string keyOf(reflect.Type t) {

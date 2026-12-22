@@ -13,9 +13,7 @@ internal static void expectPanic(@string label, @string want, Action f) { GoFram
     defer([GoFunc("expectPanic.func1")] () => {
         var r = recover();
         @string msg = fmt.Sprint(r);
-        var evalᴛ1 = r != nil;
-        var evalᴛ2 = strings.Contains(msg, want);
-        fmt.Printf("%-16s panicked: %v  mentions %q: %v  text: %s\n"u8, label, evalᴛ1, want, evalᴛ2, msg);
+        fmt.Printf("%-16s panicked: %v  mentions %q: %v  text: %s\n"u8, label, r != nil, want, strings.Contains(msg, want), msg);
     }, ref ᒐ);
     f();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
@@ -40,13 +38,7 @@ internal static void convRow(@string label, any x, any want) { GoFrame ᒐ = def
         }
     }, ref ᒐ);
     var v = reflect.ValueOf(x).Convert(reflect.TypeOf(want));
-    var evalᴛ1 = v.Type();
-    var evalᴛ2 = reflect.TypeOf(want);
-    var evalᴛ3 = AreEqual(evalᴛ1, evalᴛ2);
-    var evalᴛ4 = v.Interface();
-    var evalᴛ5 = reflect.DeepEqual(evalᴛ4, want);
-    var evalᴛ6 = v.Kind() == reflect.Ptr && v.IsNil();
-    fmt.Printf("%-34s type==%v deepEqual=%v nil=%v\n"u8, label, evalᴛ3, evalᴛ5, evalᴛ6);
+    fmt.Printf("%-34s type==%v deepEqual=%v nil=%v\n"u8, label, AreEqual(v.Type(), reflect.TypeOf(want)), reflect.DeepEqual(v.Interface(), want), v.Kind() == reflect.Ptr && v.IsNil());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct IntChan /*chan nint*/;
@@ -225,8 +217,7 @@ internal static void main() {
     ref var sh = ref heap<reflect.Value>(reflect.ValueOf(slice<byte>([1, 2, 3, 4])), out var Ꮡsh);
     var shʗ1 = sh;
     expectPanic("Convert short slice", "cannot convert slice with length 4 to pointer to array with length 8", [GoFunc("main.func16")] () => {
-        var evalᴛ1 = reflect.TypeOf(ж<array<byte>>.NilBoxOfDims(8L));
-        shʗ1.Convert(evalᴛ1);
+        shʗ1.Convert(reflect.TypeOf(ж<array<byte>>.NilBoxOfDims(8L)));
     });
     var pf = reflect.TypeOf((ж<float64>)nil);
     var pfʗ1 = pf;
@@ -261,11 +252,7 @@ internal static void main() {
         }, ref ᒐ);
         var v = reflect.New(slotΔ1).Elem();
         v.Set(xΔ1);
-        var evalᴛ2 = v.Type();
-        var evalᴛ3 = v.Interface();
-        var evalᴛ4 = reflect.TypeOf(evalᴛ3);
-        var evalᴛ5 = v.IsNil();
-        fmt.Printf("%-38s slot=%v value=%v nil=%v\n"u8, label, evalᴛ2, evalᴛ4, evalᴛ5);
+        fmt.Printf("%-38s slot=%v value=%v nil=%v\n"u8, label, v.Type(), reflect.TypeOf(v.Interface()), v.IsNil());
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
     var (sendT, recvT, bidiT) = (reflect.TypeOf(channel/*<-*/<nint>.SendOnly), reflect.TypeOf(/*<-*/channel<nint>.RecvOnly), reflect.TypeOf((channel<nint>)(default)));
     setRow("chan<- int <- IntChan(nil).Convert", sendT, reflect.ValueOf((IntChan)default).Convert(sendT));
