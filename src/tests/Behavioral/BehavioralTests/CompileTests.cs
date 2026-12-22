@@ -2830,6 +2830,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckNilReceiverNormalization() => CheckTarget("NilReceiverNormalization");
 
     [TestMethod]
+    public void CheckNilSliceArrayLength() => CheckTarget("NilSliceArrayLength");
+
+    [TestMethod]
     public void CheckNilSliceConversion() => CheckTarget("NilSliceConversion");
 
     [TestMethod]

@@ -2561,9 +2561,11 @@ rather than answer 0. These types carry no length:
 - the key or element of a nil map of arrays taken from its value by the same routes, `reflect.TypeOf(v).Elem()`
   for a nil `map[string][4]int` passed as `v T`;
 - the key of a map with an array key reached through a slice, an array, a channel or another map's value,
-  `reflect.TypeFor[[]map[[2]int]bool]().Elem().Key()`, and the key of a NIL map behind a pointer the program made:
-  the address of a nil map, `reflect.TypeOf(&m).Elem().Key()` for `var m map[[2]int]bool`, and
-  `new(map[[2]int]bool)`;
+  `reflect.TypeFor[[]map[[2]int]bool]().Elem().Key()`, and the key of
+  the nil map `new(map[[2]int]bool)` makes, read in the same expression, `reflect.TypeOf(new(map[[2]int]bool))`
+  (through a variable, `q := new(map[[2]int]bool)`, `reflect.TypeOf(q)` answers);
+- the inner array of an array whose elements are slices or maps, taken from a value or an address,
+  `reflect.TypeOf(&a).Elem().Elem().Elem()` for `var a [2][][3]int`;
 - the key under a nil defined pointer to a map with an array key, `reflect.TypeOf(pm).Elem().Key()` for `var pm PM`
   and `type PM *map[[2]int32]bool`;
 - a struct field whose type is a type parameter with an unnamed array type argument,
@@ -2599,7 +2601,10 @@ way. A live channel value keeps its direction: `reflect.TypeOf(p.V)` and `%T` of
      behavioral harness's expected-output mechanism expresses only a refusal panic. -->
 
 `Type.Len`, `Type.Size`, `reflect.New`, `reflect.Zero`, and `Value.CanConvert` or `Value.Convert` from a slice to
-such an array type then panic, and so does package code that reads the length. In `encoding/gob`, encoding a
+such an array type then panic, and so does package code that reads the length. `reflect.Value.SetLen` and
+`reflect.MakeSlice` panic where they would expose an element of such a type, so `encoding/json` panics when it
+decodes into a nil `[][2]int` that reaches it through a type parameter (`func f[T any](v T)` passing `&v`), or into
+a `[2][][2]int` as a whole (`&a`; `&a[0]` decodes). In `encoding/gob`, encoding a
 nil slice of arrays that reaches `Encode` through a type parameter panics where Go encodes it; passed directly
 (`enc.Encode(s)` for `var s [][4]int32`) it encodes as in Go.
 
@@ -2609,7 +2614,10 @@ where Go prints `[][4]uint8`. Every shape listed above prints that way. Printing
 In go2cs 1.26.11.1 the name dropped the length and printed `[]int` and `[][]uint8`, the names of slice types.
 
 Decoding into a slice of arrays through its address (`dec.Decode(&s)`), into a struct field of one, or into a
-named slice of arrays fills it as in Go. go2cs 1.26.11.1 returns an error there instead,
+named slice of arrays fills it as in Go, whatever nil or empty value the slice held. go2cs 1.26.11.2 and earlier
+filled it with arrays of length 0, and reported no error, when `encoding/json` decoded into a nil that came from a
+conversion (`[][2]int(nil)`), a parameter, a result, a later `s = nil`, an element or a map, or into an array under
+two containers (`[][][2]float64`, `map[string][][3]int`). go2cs 1.26.11.1 returns an error there instead,
 `gob: decoding into local type *[][]int32`.
 
 Types taken from a value (`reflect.TypeOf([4]int{})`), a struct field or `reflect.ArrayOf` carry their lengths and
@@ -2754,7 +2762,10 @@ to `any` itself rather than through a type parameter. To send a nil slice of arr
      TypeFor[M], a6 TypeOf(&dm) and a7 TypeOf(M{}) read 2 at the restack. Three lines still refuse, each under a
      bullet: a1 `&m` of a nil unnamed map and a2 `new(map[[2]int32]bool)` under the NIL-map-behind-a-pointer bullet,
      and a5 the nil PM under the narrowed bullet. The pin, renamed TestDefinedPointerToMapCarriesNoKeyLengthsYet,
-     keeps PM's declaration and takes M's stamp as its control. -->
+     keeps PM's declaration and takes M's stamp as its control.
+     2026-12-22 (C3, claude/c3-nil-slice-array-length): the address of a nil map and a variable holding
+     `new(map[[2]int]bool)` answer, since the pointer names the lengths where it enters any; the two GolibTests arms
+     flipped. Measured with a probe against go run: only `reflect.TypeOf(new(map[[2]int]bool))` still refuses. -->
 <!-- P2-DIMS-FOLLOWON E1, 2026-12-08 (COORD rulings 2026-12-08T08:55Z and 09:42Z, i9's reflect2 probe table relayed
      08:38Z): reflect.New of a type whose zero value cannot say its array lengths -- a nil slice, map, pointer or
      channel -- mints a box that carries them (GoReflect.NewPointerBox with dims, an ArrayDimsBox with key dims), and the

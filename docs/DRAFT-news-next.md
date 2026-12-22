@@ -814,3 +814,11 @@
   interface's now. Calls written in the program were always right.
   <!-- go2cs-gen StructTypeTemplate, m_interfaceMethods; GenTests EmbeddedInterfaceTieTests, behavioral row
        PromotedForeignDepth (ifacetie.go). R's random programs, COORD 20261222T141050Z. -->
+- SEAT claude/c3-nil-slice-array-length — **Fixed: decoding JSON into a nil slice of arrays lost the arrays, with no
+  error.** With `x := [][2]int(nil)`, `json.Unmarshal([]byte("[[1,2]]"), &x)` left `[[]]` where Go leaves `[[1 2]]`. The
+  same held for a nil that came from a parameter, a function's result, a later `x = nil`, a slice element or a map, and
+  for a struct field with the array under two containers, such as a GeoJSON polygon's `[][][2]float64`. All of them now
+  decode as in Go. Where the array's length still cannot be known, as in generic code, decoding panics and names the type.
+  <!-- src/go2cs/typedNilInterfaceBoxing.go pointerBoundaryAccessor, fieldDimsCargo.go fieldCargoDims, golib
+       GoReflect.PointeeDims.cs, reflect value_impl.cs SetLen, MakeSlice and MakeMapWithSize; behavioral row
+       NilSliceArrayLength. Found by the account A reviewer on 8e69c097d8; the nested shapes by this seat's probe. -->
