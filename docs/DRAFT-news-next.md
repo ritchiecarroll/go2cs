@@ -575,3 +575,10 @@
   Go. The value a literal gives a blank field is evaluated and dropped, so printing `T{1, 7}` gives `{1 0}`.
   <!-- go2cs-gen StructTypeTemplate, ComparedMembers and GenerateConstructor; behavioral row GenericStructEquality
        (blank.go). C3's find, COORD 20261221T231603Z. -->
+- SEAT claude/p2-value-constraint-proxy — **A func type, or another package's value type, satisfies a method
+  constraint.** `func show[S fmt.Stringer](s S)` called with a `time.Duration`, or `func run[S Server](s S)` called with
+  an `http.HandlerFunc`-style func type, stopped the C# build with CS0311 or CS0315. Both now build and answer as in Go,
+  for a generic type as well (`set[time.Month]`), and for most calls of another package's generic function
+  ([the ones that remain](KnownIssues.md#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build)).
+  <!-- src/go2cs/shapeWitnessValuePair.go and foreignGenericValueCall.go; behavioral rows ValueTypeMethodConstraint and
+       ForeignValueTypeConstraint. COORD 20261222T003228Z finding 1. -->
