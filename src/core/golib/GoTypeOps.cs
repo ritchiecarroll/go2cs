@@ -86,7 +86,7 @@ public interface IGoTypeOps
 /// self-nesting a face over a generic container would cause (trim stage 3c, section 9's hazard rule).
 /// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)]
-public sealed class GoTypeOps<T> : IGoTypeOps, GoTypeOps.IDimsBox, GoTypeOps.ISharedArrayBoxes
+public sealed class GoTypeOps<T> : IGoTypeOps, GoTypeOps.IDimsBox, GoTypeOps.ISharedArrayBoxes, GoTypeOps.IReferenceViews
 {
     /// <summary>The one instance.</summary>
     public static readonly GoTypeOps<T> Instance = new();
@@ -104,6 +104,16 @@ public sealed class GoTypeOps<T> : IGoTypeOps, GoTypeOps.IDimsBox, GoTypeOps.ISh
         BoxShape<T>.Slotted ? NewBox(value) : new ArrayDimsBox<T>(value is null ? default(T)! : (T)value, dims, keyDims);
 
     object? GoTypeOps.ISharedArrayBoxes.NewSharedArrayBox(object root, in SharedElements elements) => SharedArrayBox<T>.TryOver(root, elements);
+
+    // Only for a reference type, the one its interface asks for: a value type's operations keep no view code under Native AOT.
+    object GoTypeOps.IReferenceViews.NewReferenceView(object wrapperBox)
+    {
+        if (typeof(T).IsValueType)
+            throw new NotSupportedException($"{typeof(T)} is a value type: only a reference has a view over the struct that wraps it");
+
+        object root = ReinterpretAliasing.UltimateRoot(wrapperBox);
+        return root as ж<T> ?? new FieldRefBox<T>(root, ж<T>.RootReinterpretRef);
+    }
 
     /// <inheritdoc/>
     public object NilBox() => ж<T>.NilBox;
@@ -224,6 +234,22 @@ public interface IGoMethodSet
         /// when this type is not an array of those elements.
         /// </summary>
         object? NewSharedArrayBox(object root, in SharedElements elements);
+    }
+
+    /// <summary>
+    /// A pointer to a defined type over a REFERENCE (<c>type P unsafe.Pointer</c>, a struct whose one field is that
+    /// reference), viewed as a pointer to the reference itself: Go's <c>(*unsafe.Pointer)(unsafe.Pointer(&amp;p))</c>, for a
+    /// type known only at run time. Internal, as <see cref="IDimsBox"/> is.
+    /// </summary>
+    internal interface IReferenceViews
+    {
+        /// <summary>
+        /// <paramref name="wrapperBox"/>, a pointer to the wrapper, as a pointer to this type over the same storage: the
+        /// reinterpret view the conversion of a statically known pointer builds, at Go offset 0 and with its order token,
+        /// or the box a chain of such views started from when it already is a pointer to this type. Compiled code reads
+        /// the slot, where a field accessor would be generated at run time, which Native AOT cannot do.
+        /// </summary>
+        object NewReferenceView(object wrapperBox);
     }
 
     private static readonly ConcurrentDictionary<Type, IGoTypeOps> s_ops = new();
