@@ -21,10 +21,11 @@ import (
 // golib reads `*(*[]byte)(unsafe.Pointer(&h))`, h a header struct of the program's own, through a box that follows h and
 // builds the slice h's words name (HeaderValueBox). A slice stored through that pointer stays with it: h keeps its words,
 // where Go replaces them. So the conversion warns (GO2CS2029) at the store, and where the pointer goes on to code that
-// may store through it: an argument, a result, a field, an element, a channel, an interface or a package variable. A header whose address goes
-// on as an unsafe.Pointer or as a pointer to the header is warned about only when a function of the same package that
-// takes it stores through it, since such a pointer is mostly read. A header that is a view of a slice or string variable
-// commits the store, so a pointer whose header is not seen is not warned about.
+// may store through it: an argument, a result, a field, an element, a channel, an interface or a package variable. A
+// header whose address goes on as an unsafe.Pointer or as a pointer to the header is warned about only when a function of
+// the same package that takes it stores through it, since such a pointer is mostly read. The function may be a literal, a
+// method value, or the value of a variable of the file. A header that is a view of a slice or string variable commits the
+// store, so a pointer whose header is not seen is not warned about.
 
 // pointerFlow follows a pointer expression back, through conversions and variables, to what it is the address of. It
 // knows the values given to variables within one node: a file, or a function's declaration.
@@ -66,46 +67,45 @@ func newPointerFlow(node ast.Node, info *types.Info) *pointerFlow {
 	return flow
 }
 
-// origin answers the expression whose address pointer is, or, where that is not seen, the variables it is a value of.
-func (f *pointerFlow) origin(pointer ast.Expr) (addressed ast.Expr, variables []types.Object) {
-	var follow func(pointer ast.Expr) ast.Expr
+// origin answers the expressions whose address pointer may be, one for each address a variable it is a value of was given,
+// and those variables.
+func (f *pointerFlow) origin(pointer ast.Expr) (addressed []ast.Expr, variables []types.Object) {
+	var follow func(pointer ast.Expr)
 
-	follow = func(pointer ast.Expr) ast.Expr {
+	follow = func(pointer ast.Expr) {
 		switch pointer := ast.Unparen(pointer).(type) {
 		case *ast.UnaryExpr:
 			if pointer.Op == token.AND {
-				return ast.Unparen(pointer.X)
+				addressed = append(addressed, ast.Unparen(pointer.X))
 			}
 		case *ast.CallExpr:
 			if len(pointer.Args) != 1 {
-				return nil
+				return
 			}
 
 			if fun := f.info.Types[pointer.Fun]; fun.IsType() {
-				return follow(pointer.Args[0])
+				follow(pointer.Args[0])
 			} else if fun.IsBuiltin() && types.ExprString(pointer.Fun) == "new" {
-				return pointer.Args[0]
+				addressed = append(addressed, pointer.Args[0])
 			}
 		case *ast.Ident:
 			obj := f.info.ObjectOf(pointer)
 
 			if obj == nil || slices.Contains(variables, obj) {
-				return nil
+				return
 			}
 
 			variables = append(variables, obj)
 
 			for _, value := range f.assigned[obj] {
-				if addressed := follow(value); addressed != nil {
-					return addressed
-				}
+				follow(value)
 			}
 		}
-
-		return nil
 	}
 
-	return follow(pointer), variables
+	follow(pointer)
+
+	return addressed, variables
 }
 
 // headerValuePointee answers T where t is a *T and T a slice or a string, and nil otherwise.
@@ -208,9 +208,9 @@ func (f *pointerFlow) headerValueStores(node ast.Node, visit func(pointer ast.Ex
 			if !fun.IsType() || types.IsInterface(fun.Type) {
 				passed(node.Args...)
 			}
-
-			if selector, isSelector := ast.Unparen(node.Fun).(*ast.SelectorExpr); isSelector && f.pointerReceiver(selector) != nil {
-				passed(selector.X)
+		case *ast.SelectorExpr:
+			if f.pointerReceiver(node) != nil {
+				passed(node.X)
 			}
 		}
 
@@ -239,80 +239,125 @@ func (f *pointerFlow) pointerReceiver(selector *ast.SelectorExpr) *types.Var {
 	return receiver
 }
 
+// calledFunction is a function whose body is in the package being converted: a declared one or a literal.
+type calledFunction struct {
+	node       ast.Node
+	body       *ast.BlockStmt
+	parameters []*types.Var
+}
+
+func declaredFunction(function *types.Func, info *types.Info) (called calledFunction, ok bool) {
+	function = function.Origin()
+	declaration := fieldAccessFuncDecl(function, info)
+
+	if declaration == nil || declaration.Body == nil {
+		return calledFunction{}, false
+	}
+
+	return calledFunction{declaration, declaration.Body, parametersOf(function.Signature())}, true
+}
+
+func parametersOf(signature *types.Signature) (parameters []*types.Var) {
+	for i := range signature.Params().Len() {
+		parameters = append(parameters, signature.Params().At(i))
+	}
+
+	return parameters
+}
+
+// functionsOf answers the functions fun may name: a declared function or method, a function literal, or the ones a variable
+// was given.
+func (f *pointerFlow) functionsOf(fun ast.Expr, variables []types.Object) (functions []calledFunction) {
+	switch fun := ast.Unparen(fun).(type) {
+	case *ast.IndexExpr:
+		return f.functionsOf(fun.X, variables)
+	case *ast.IndexListExpr:
+		return f.functionsOf(fun.X, variables)
+	case *ast.FuncLit:
+		if signature, isSignature := f.info.TypeOf(fun).(*types.Signature); isSignature {
+			return []calledFunction{{fun, fun.Body, parametersOf(signature)}}
+		}
+	case *ast.Ident:
+		switch object := f.info.ObjectOf(fun).(type) {
+		case *types.Func:
+			if called, ok := declaredFunction(object, f.info); ok {
+				return []calledFunction{called}
+			}
+		case *types.Var:
+			if slices.Contains(variables, types.Object(object)) {
+				return nil
+			}
+
+			for _, value := range f.assigned[object] {
+				functions = append(functions, f.functionsOf(value, append(slices.Clone(variables), object))...)
+			}
+		}
+	case *ast.SelectorExpr:
+		if method, isFunc := f.info.Uses[fun.Sel].(*types.Func); isFunc {
+			if called, ok := declaredFunction(method, f.info); ok {
+				// `(*header).set(&h, v)` names the receiver first.
+				if selection := f.info.Selections[fun]; selection != nil && selection.Kind() == types.MethodExpr {
+					called.parameters = append([]*types.Var{method.Origin().Signature().Recv()}, called.parameters...)
+				}
+
+				return []calledFunction{called}
+			}
+		}
+	}
+
+	return functions
+}
+
 // headerArguments calls visit for each argument in node, and each receiver a method takes the address of, that a function
 // of the package being converted stores a slice or a string through, as an unsafe.Pointer or a pointer to another type.
 // of answers whether an argument is one to ask about. seen holds the functions being asked, so recursion ends.
-func (f *pointerFlow) headerArguments(node ast.Node, seen []*types.Func, of func(argument ast.Expr) bool, visit func(argument ast.Expr, value types.Type)) {
-	ast.Inspect(node, func(node ast.Node) bool {
-		call, isCall := node.(*ast.CallExpr)
-
-		if !isCall {
-			return true
+func (f *pointerFlow) headerArguments(node ast.Node, seen []ast.Node, of func(argument ast.Expr) bool, visit func(argument ast.Expr, value types.Type)) {
+	ask := func(argument ast.Expr, called calledFunction, parameter *types.Var) {
+		if headerValuePointee(parameter.Type()) != nil || slices.Contains(seen, called.node) || !of(argument) {
+			return
 		}
 
-		var name *ast.Ident
-
-		selector, isSelector := ast.Unparen(call.Fun).(*ast.SelectorExpr)
-
-		if isSelector {
-			name = selector.Sel
-		} else if ident, isIdent := ast.Unparen(call.Fun).(*ast.Ident); isIdent {
-			name = ident
-		} else {
-			return true
+		flow := newPointerFlow(called.node, f.info)
+		ofParameter := func(pointer ast.Expr) bool {
+			_, variables := flow.origin(pointer)
+			return slices.Contains(variables, types.Object(parameter))
 		}
 
-		function, isFunc := f.info.Uses[name].(*types.Func)
-
-		if !isFunc || slices.Contains(seen, function.Origin()) {
-			return true
-		}
-
-		function = function.Origin()
-
-		ask := func(argument ast.Expr, parameter *types.Var) {
-			if headerValuePointee(parameter.Type()) != nil || !of(argument) {
-				return
-			}
-
-			declaration := fieldAccessFuncDecl(function, f.info)
-
-			if declaration == nil || declaration.Body == nil {
-				return
-			}
-
-			flow := newPointerFlow(declaration, f.info)
-			ofParameter := func(pointer ast.Expr) bool {
-				_, variables := flow.origin(pointer)
-				return slices.Contains(variables, types.Object(parameter))
-			}
-
-			flow.headerValueStores(declaration.Body, func(pointer ast.Expr, value types.Type, _ ast.Expr) {
-				if ofParameter(pointer) {
-					visit(argument, value)
-				}
-			})
-
-			flow.headerArguments(declaration.Body, append(slices.Clone(seen), function), ofParameter, func(_ ast.Expr, value types.Type) {
+		flow.headerValueStores(called.body, func(pointer ast.Expr, value types.Type, _ ast.Expr) {
+			if ofParameter(pointer) {
 				visit(argument, value)
-			})
-		}
+			}
+		})
 
-		parameters := function.Signature().Params()
+		flow.headerArguments(called.body, append(slices.Clone(seen), called.node), ofParameter, func(_ ast.Expr, value types.Type) {
+			visit(argument, value)
+		})
+	}
 
-		for i := range min(len(call.Args), parameters.Len()) {
-			ask(call.Args[i], parameters.At(i))
-		}
-
-		if isSelector {
-			if receiver := f.pointerReceiver(selector); receiver != nil {
-				argument := selector.X
-
-				if _, isPointer := f.info.TypeOf(argument).Underlying().(*types.Pointer); !isPointer {
-					argument = &ast.UnaryExpr{OpPos: argument.Pos(), Op: token.AND, X: argument}
+	ast.Inspect(node, func(node ast.Node) bool {
+		switch node := node.(type) {
+		case *ast.CallExpr:
+			for _, called := range f.functionsOf(node.Fun, nil) {
+				for i := range min(len(node.Args), len(called.parameters)) {
+					ask(node.Args[i], called, called.parameters[i])
 				}
+			}
+		case *ast.SelectorExpr:
+			// A method's receiver, called here or bound to a value.
+			receiver := f.pointerReceiver(node)
 
-				ask(argument, receiver)
+			if selection := f.info.Selections[node]; receiver == nil || selection == nil || selection.Kind() != types.MethodVal {
+				return true
+			}
+
+			argument := node.X
+
+			if _, isPointer := f.info.TypeOf(argument).Underlying().(*types.Pointer); !isPointer {
+				argument = &ast.UnaryExpr{OpPos: argument.Pos(), Op: token.AND, X: argument}
+			}
+
+			for _, called := range f.functionsOf(node, nil) {
+				ask(argument, called, receiver)
 			}
 		}
 
@@ -327,8 +372,12 @@ func (v *Visitor) reportLostHeaderValueStores(file *ast.File) {
 	flow := newPointerFlow(file, v.info)
 
 	headerOf := func(pointer ast.Expr, value types.Type) ast.Expr {
-		if header, _ := flow.origin(pointer); header != nil && isHeaderMemoryOf(v.info.TypeOf(header), value) {
-			return header
+		addressed, _ := flow.origin(pointer)
+
+		for _, header := range addressed {
+			if isHeaderMemoryOf(v.info.TypeOf(header), value) {
+				return header
+			}
 		}
 
 		return nil

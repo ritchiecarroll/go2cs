@@ -136,7 +136,9 @@ A slice stored through a pointer to a header the program built, `h := reflect.Sl
 error. The conversion warns (`GO2CS2029`) at the store, and where `p` goes on to code that may store through it: `set(p, b)`,
 `return p`, a field, an element, a channel, an interface, a package variable, or a method with a pointer receiver. When `&h` goes on as an
 `unsafe.Pointer` or as a pointer to the header, `store(unsafe.Pointer(&h), b)`, it warns when that function is in the same
-package and stores through it, and not when the function is in another package. It gives no warning where the
+package and stores through it. The function can also be a literal, a method value (`f := h.set`), or the value of a
+variable of the same file. It gives no warning when the function is in another package, or is reached in another way (a
+parameter, a field, an interface's method, a variable of another file), or where the
 pointer is made from an address it does not see `h` in, such as an `unsafe.Pointer` that was a parameter. Reading the slice
 through `p`, and storing its elements, work. Set the header's own fields instead: `h.Data`, `h.Len`, `h.Cap`.
 
