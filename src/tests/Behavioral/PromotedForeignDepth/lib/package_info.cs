@@ -42,15 +42,27 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<Coded, Decoder2>]
 [assembly: GoImplement<Coded, Decoder>(Promoted = true)]
 [assembly: GoImplement<Coded, Decoder>]
+[assembly: GoImplement<DefinedMethod, Decoder2>(Pointer = true)]
+[assembly: GoImplement<DefinedMethod, Decoder2>]
+[assembly: GoImplement<DefinedMethod, Decoder>(Pointer = true)]
+[assembly: GoImplement<DefinedMethod, Decoder>]
+[assembly: GoImplement<DefinedOne, Decoder2>]
+[assembly: GoImplement<DefinedOne, Decoder>]
 [assembly: GoImplement<Direct, Decoder2>(Pointer = true)]
 [assembly: GoImplement<Direct, Decoder2>]
 [assembly: GoImplement<Direct, Decoder>(Pointer = true)]
 [assembly: GoImplement<Direct, Decoder>]
+[assembly: GoImplement<Holder, Decoder2>]
+[assembly: GoImplement<Holder, Decoder>]
 [assembly: GoImplement<Mid, Decoder2>]
 [assembly: GoImplement<Mid, Decoder>]
 [assembly: GoImplement<MixedNear, Decoder2>]
 [assembly: GoImplement<MixedNear, Decoder>(Promoted = true)]
 [assembly: GoImplement<MixedNear, Decoder>]
+[assembly: GoImplement<Other, Decoder2>(Pointer = true)]
+[assembly: GoImplement<Other, Decoder2>]
+[assembly: GoImplement<Other, Decoder>(Pointer = true)]
+[assembly: GoImplement<Other, Decoder>]
 [assembly: GoImplement<TieOver, Decoder2>(Pointer = true)]
 [assembly: GoImplement<TieOver, Decoder2>]
 [assembly: GoImplement<TieOver, Decoder>(Pointer = true)]
@@ -83,6 +95,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
+[assembly: GoPositionMap("definedtie.go", "definedtie.cs", "AAgMggAVIA==")]
 [assembly: GoPositionMap("lib.go", "lib.cs", "AAwQABMWAA0U2AATFgAPGICAABQYgIAADhLYACE+")]
 // </GoSourcePositionMaps>
 
@@ -127,18 +140,31 @@ public static partial class lib_package
     public partial struct BNear {}
     public partial struct Coded {}
     public partial struct DeepTie {}
+    [GoAmbiguousPromotion("Decode", 1)] public partial struct DefinedGeneric {}
+    [GoAmbiguousPromotion("Decode", 1)] public partial struct DefinedIfaceTie {}
+    public partial struct DefinedMethod {}
+    public partial struct DefinedOne {}
+    [GoAmbiguousPromotion("Decode", 1)] public partial struct DefinedPointers {}
+    [GoAmbiguousPromotion("Decode", 1)] public partial struct DefinedTie {}
+    [GoAmbiguousPromotion("Decode", 1)] public partial struct DefinedTieAgain {}
     public partial struct Direct {}
     public partial struct Far {}
     public partial struct HiddenTie {}
+    public partial struct Holder {}
     public partial struct IfaceTie {}
     public partial struct Mid {}
     public partial struct MixedNear {}
     public partial struct MixedTie {}
     public partial struct Near {}
+    public partial struct Other {}
     public partial struct PFar {}
     public partial struct PNear {}
     public partial struct Tie {}
     public partial struct TieOver {}
+    public partial struct Twin {}
+    public partial struct ifaceTie {}
+    public partial struct pointers {}
+    [GoValueClone("V")] public partial struct twinOf<T> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -158,7 +184,14 @@ public static partial class lib_package
 // in Go's declaration order.
 
 // <MethodHolders>
+[GoMethodHost(typeof(lib_package.DefinedGeneric)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛDefinedGeneric;
+[GoMethodHost(typeof(lib_package.DefinedMethod)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛDefinedMethod;
+[GoMethodHost(typeof(lib_package.DefinedOne)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛDefinedOne;
+[GoMethodHost(typeof(lib_package.DefinedPointers)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛDefinedPointers;
+[GoMethodHost(typeof(lib_package.DefinedTie)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛDefinedTie;
+[GoMethodHost(typeof(lib_package.DefinedTieAgain)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛDefinedTieAgain;
 [GoMethodHost(typeof(lib_package.Direct)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛDirect;
+[GoMethodHost(typeof(lib_package.Other)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛOther;
 [GoMethodHost(typeof(lib_package.TieOver)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛTieOver;
 [GoMethodHost(typeof(lib_package.bfar0)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛbfar0;
 [GoMethodHost(typeof(lib_package.bnear0)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛbnear0;
@@ -175,8 +208,31 @@ public static partial class lib_package
 // forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
 // the body's frame as the Go method.
 // <MethodForwarders>
+partial class libᴛDefinedGeneric {
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Only(this DefinedGeneric recvᴛ) => lib_package.Only⁔(recvᴛ);
+}
+partial class libᴛDefinedMethod {
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Only(this DefinedMethod recvᴛ) => lib_package.Only⁔(recvᴛ);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Decode(this DefinedMethod _) => lib_package.Decode⁔(_);
+}
+partial class libᴛDefinedOne {
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Decode(this DefinedOne recvᴛ) => lib_package.Decode⁔(recvᴛ);
+}
+partial class libᴛDefinedPointers {
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Only(this DefinedPointers recvᴛ) => lib_package.Only⁔(recvᴛ);
+}
+partial class libᴛDefinedTie {
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Only(this DefinedTie recvᴛ) => lib_package.Only⁔(recvᴛ);
+}
+partial class libᴛDefinedTieAgain {
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Only(this DefinedTieAgain recvᴛ) => lib_package.Only⁔(recvᴛ);
+}
 partial class libᴛDirect {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Decode(this Direct _) => lib_package.Decode⁔(_);
+}
+partial class libᴛOther {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Decode(this Other _) => lib_package.Decode⁔(_);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Only(this Other _) => lib_package.Only⁔(_);
 }
 partial class libᴛTieOver {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Decode(this TieOver _) => lib_package.Decode⁔(_);

@@ -122,7 +122,7 @@ func (v *Visitor) visitIdent(ident *ast.Ident, identType types.Type, name string
 		// the array and map shells do; without them the declaration is a non-generic struct over the uses'
 		// `ID<T>` (CS0308).
 		typeParams, constraints := v.getGenericDefinition(identType)
-		inlineAttrs := v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+wrapperValueCloneAttr(identType))
+		inlineAttrs := v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+wrapperValueCloneAttr(identType)+v.tiedPromotionAttrs(identType))
 
 		v.writeString(target, "%s%spartial struct %s%s%s%s;", inlineAttrs, access, getSanitizedIdentifier(name), typeParams, goTypeComment, constraints)
 	}

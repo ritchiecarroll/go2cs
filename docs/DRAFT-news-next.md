@@ -829,3 +829,9 @@
   <!-- variableAnalysisOperations.go capturedInClause, visitForStmt.go forClausePerIterVars, visitIncDecStmt.go; rows
        ClauseFuncLiterals and IncDecIndexOrder; two Known issues moved to the fixed entries. The type switch guard's
        came with claude/c2-shadow-literal-assign. -->
+- SEAT claude/r-tie-in-defined-type — **Fixed: a method Go says is ambiguous could be found and called through a type
+  defined over a struct.** With `type Two struct{ A; B }`, both of which have `Decode`, and `type Over Two`, Go gives a
+  struct that embeds `Over` beside another type with a `Decode` as deep no `Decode` at all. A type assertion on it was
+  true, `reflect` counted the method, and a call ran the other type's. Embedding `Two` itself was already right.
+  <!-- converter definedTypeTiedPromotions.go, go2cs-gen GoMethodHosts.RankedMethods and StructTypeTemplate; behavioral row
+       PromotedForeignDepth (definedtie.go). R's random programs, COORD 20261222T195115Z. -->

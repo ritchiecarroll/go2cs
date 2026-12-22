@@ -147,6 +147,14 @@ public class CrossPackagePromotedForwarderTests
 
                 public partial struct BoxWrap { }
 
+                // `type Entry Wrap`, a type defined over a struct: its M is an entry, one level below it, and the
+                // RecvGenerator's box form beside the entry says no depth.
+                public partial struct Entry { }
+
+                [GoPromoted(Depth = 1)] public static int M(this Entry e) => 0;
+
+                public static int M(this ж<Entry> Ꮡe) => 0;
+
                 // Two embeds of Tie hold M, so Tie has none. An interface behind an unexported embed gives Masked its M.
                 [GoAmbiguousPromotion("M", 1)] public partial struct Tie { }
 
@@ -455,6 +463,22 @@ public class CrossPackagePromotedForwarderTests
                 {
                     public partial ref xa_package.BoxWrap BoxWrap { get; }
                     internal partial ref localDeeper localDeeper { get; }
+                }
+
+                // Entry's M and Wrap's, both two levels down: Go selects neither.
+                [GoType] partial struct EntryTie
+                {
+                    public partial ref xa_package.Entry Entry { get; }
+                    public partial ref xa_package.Wrap Wrap { get; }
+                }
+
+                // A type of this package defined over a struct whose embeds tie for M, as the converter marks it.
+                [GoAmbiguousPromotion("M", 1)] partial struct definedTie { }
+
+                [GoType] partial struct SourceTie
+                {
+                    internal partial ref definedTie definedTie { get; }
+                    public partial ref xa_package.Wrap Wrap { get; }
                 }
 
                 // Inner's Name method and HasName's Name field, both one level down: Go selects neither.
@@ -1049,6 +1073,19 @@ public class CrossPackagePromotedForwarderTests
 
         string tied = GeneratedFor(run, "NestedTied");
         Assert.IsFalse(tied.Contains(" M("), $"NestedTied promotes no M\n{tied}");
+    }
+
+    // A type defined over a struct is in the ranking as that struct is: its entry's box form is as deep as the entry, not
+    // declared by the type, and a tie the converter marks on a type of this package ties as another package's does.
+    [TestMethod]
+    [DataRow("EntryTie")]
+    [DataRow("SourceTie")]
+    public void ADefinedTypesPromotionsTieWithAnotherEmbeds(string name)
+    {
+        string generated = GeneratedFor(GenerateClean(Consumer), name);
+
+        Assert.IsFalse(generated.Contains(" M("), $"{name} promotes no M\n{generated}");
+        StringAssert.Contains(generated, "[global::go.GoAmbiguousPromotion(\"M\", 2)]", $"{name} says so to the packages that embed it\n{generated}");
     }
 
     // Tie's embeds tie for M, so Tie has none, and its mark says so: the tie hides an M as deep or deeper, another

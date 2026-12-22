@@ -2482,6 +2482,13 @@ internal class StructTypeTemplate : TemplateBase
         {
             RankEmbeddedInterfaces(decl, comp, depth + 1, interfaceMethods);
 
+            // A type defined over a struct has no entry for a name that struct's embeds tie for; the converter marks it.
+            if (comp.GetSemanticModel(decl.SyntaxTree).GetDeclaredSymbol(decl) is INamedTypeSymbol declared)
+            {
+                foreach ((string name, int below) in GoMethodHosts.AmbiguousPromotions(declared))
+                    record(name, depth + below, 2);
+            }
+
             foreach ((string declaredMemberType, _, _, bool isEmbedded, _) in decl.GetStructMembers(comp, true))
             {
                 if (!isEmbedded)
@@ -2518,8 +2525,12 @@ internal class StructTypeTemplate : TemplateBase
         // A name two of the struct's own embeds tie for is no method of it, and hides a deeper one: counted twice, so
         // that it never wins. `struct{ lib.Tie; W }`, W over lib.One, has no Decode where lib.Tie's embeds tie for it as
         // deep as One's or shallower.
+        // (An unexported name is another package's own: this one's of the same spelling is another method.)
         foreach ((string name, int below) in GoMethodHosts.AmbiguousPromotions(embed))
-            record(name, depth + below, 2);
+        {
+            if (GetScope(GetSimpleName(name)) == "public")
+                record(name, depth + below, 2);
+        }
 
         RankForeignInterfaces(embed, depth + 1, new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default), interfaceMethods);
 

@@ -59,7 +59,8 @@ internal static class GoMethodHosts
     /// <summary>
     /// The method names two embeds of <paramref name="type"/> tie for, so Go promotes them to the type from neither, each
     /// with the depth of the tie below the type: the <c>[GoAmbiguousPromotion(name, depth)]</c> marks the TypeGenerator
-    /// wrote on it when its assembly was built. Such a name still hides what lies deeper.
+    /// wrote on it when its assembly was built, or for a type defined over a struct the converter wrote in its package's
+    /// package_info.cs. Such a name still hides what lies deeper.
     /// </summary>
     public static IEnumerable<(string Name, int Depth)> AmbiguousPromotions(INamedTypeSymbol type)
     {
@@ -151,14 +152,27 @@ internal static class GoMethodHosts
                 continue;
 
             ITypeSymbol receiver = method.Parameters[0].Type;
+            bool isBoxForm = false;
 
             if (receiver is INamedTypeSymbol { Name: "ж", TypeArguments: [ITypeSymbol element] })
+            {
                 receiver = element;
+                isBoxForm = true;
+            }
 
             if (!SymbolEqualityComparer.Default.Equals(receiver.OriginalDefinition, type.OriginalDefinition))
                 continue;
 
             int depth = MethodSyntaxExtensions.EntryDepthOf(method);
+
+            // The box form the RecvGenerator writes beside a defined type's entry says no depth; it is as deep as the entry.
+            // Read as declared by the type itself, it won over another embed's method where Go sees a tie.
+            if (depth == 0 && isBoxForm)
+            {
+                depth = method.ContainingType.GetMembers(method.Name).OfType<IMethodSymbol>()
+                    .Where(twin => twin.Parameters.Length > 0 && SymbolEqualityComparer.Default.Equals(twin.Parameters[0].Type.OriginalDefinition, type.OriginalDefinition))
+                    .Select(MethodSyntaxExtensions.EntryDepthOf).FirstOrDefault();
+            }
 
             if (depth == 0 && (IsPromotedMark(method) || IsPromotedHostShim(method) || SymbolEqualityComparer.Default.Equals(method.ContainingType, crossPackage)))
                 continue;
