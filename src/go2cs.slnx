@@ -1587,6 +1587,7 @@
     <Project Path="tests/Behavioral/ParenPointerMethodOperand/ParenPointerMethodOperand.csproj" />
     <Project Path="tests/Behavioral/ParenSelectRecvIfaceCommaOk/ParenSelectRecvIfaceCommaOk.csproj" />
     <Project Path="tests/Behavioral/ParenthesizedConcatContext/ParenthesizedConcatContext.csproj" />
+    <Project Path="tests/Behavioral/ParenthesizedTargets/ParenthesizedTargets.csproj" />
     <Project Path="tests/Behavioral/ParenthesizedTypeAssertion/ParenthesizedTypeAssertion.csproj" />
     <Project Path="tests/Behavioral/ParenTypeConversionCall/ParenTypeConversionCall.csproj" />
     <Project Path="tests/Behavioral/ParityOperatorPrecedence/ParityOperatorPrecedence.csproj" />
