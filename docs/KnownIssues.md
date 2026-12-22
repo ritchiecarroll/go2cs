@@ -253,7 +253,9 @@ in Go when `p` is itself one pointer, a `*T`. Over a struct it does not read the
 false, where Go says true. A `*T` that was given the address of a struct of another type panics by name at the first
 read through it when that struct holds a pointer and its fields do not line up with `T`'s, a string where `T` has a
 pointer for example; Go reads the other struct's memory. A `uintptr` that was given the address of a pointer variable
-and is read back as `**int` panics by name too. A write through it reaches `p` as in Go in these forms:
+and is read back as `**int` panics by name too. When `p` is a map or a channel, the word read is never nil: for a nil
+map `m`, `*(*unsafe.Pointer)(unsafe.Pointer(&m)) == nil` is false, where Go says true. Compare `m == nil` instead. A
+write through it reaches `p` as in Go in these forms:
 
 - `p` a `*T`, any `unsafe.Pointer` value: one assignment, `*(*unsafe.Pointer)(unsafe.Pointer(&p)) = v`, or
   `atomic.StorePointer`, `atomic.SwapPointer` or `atomic.CompareAndSwapPointer` on it, also under `defer` and `go`.
