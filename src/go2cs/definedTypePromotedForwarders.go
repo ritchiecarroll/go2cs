@@ -65,7 +65,7 @@ func (v *Visitor) emitDefinedTypePromotedForwarders(typeSpec *ast.TypeSpec, iden
 
 		signature := selection.Type().(*types.Signature)
 		params, args, resultType := v.promotedForwarderSignature(signature)
-		methodName := getSanitizedFunctionName(method.Name())
+		methodName := getMethodName(method, method.Name())
 
 		methodAccess := getGoAccess(method.Name())
 

@@ -279,14 +279,6 @@ public class ProjectedResultAdapterTests
     /// <c>StripGenericTypeArguments</c> at its <c>AdapterName</c> site, the converter through
     /// <c>adapterTypeRef</c> before the deferred marker.
     /// </para>
-    /// <para>
-    /// ⚠ The collision KEYS on the interface side are deliberately NOT stripped on either half, so a
-    /// generic interface reference garbles identically on both — parity rather than correctness. This
-    /// arm does not reach that: both the interface and its closed argument are local and DOTLESS
-    /// here, as they are in <c>crypto/mlkem</c>, so the last-dot reduction is a no-op and there is
-    /// nothing to garble. Stated because the ruling says to expect the garble, and this row is not
-    /// the one that would show it.
-    /// </para>
     /// </remarks>
     [TestMethod]
     public void AGenericInterfaceRecordComposesOneIdentifierAndStillWraps()

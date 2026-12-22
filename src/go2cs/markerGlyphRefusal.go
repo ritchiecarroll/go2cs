@@ -408,8 +408,8 @@ func deltaMintedNames(pkg *packages.Package, declared map[*ast.Ident]types.Objec
 			// A type switch's symbolic binding: the converter binds its value through a temporary named Δ<binding>.
 			sets.minted[ShadowVarMarker+name] = fmt.Sprintf("the temporary go2cs generates for the type switch binding %s", name)
 		case *types.Func:
-			if signature, ok := declaredObj.Type().(*types.Signature); ok && signature.Recv() == nil {
-				if renamed := getSanitizedFunctionName(name); renamed != name && strings.HasPrefix(renamed, ShadowVarMarker) {
+			if renamed := getMethodName(declaredObj, name); renamed != name && strings.HasPrefix(renamed, ShadowVarMarker) {
+				if signature, ok := declaredObj.Type().(*types.Signature); ok && (signature.Recv() == nil || isFuncTypeMethod(declaredObj)) {
 					sets.minted[renamed] = fmt.Sprintf("the name go2cs gives this package's %s when it renames it", name)
 				}
 			}

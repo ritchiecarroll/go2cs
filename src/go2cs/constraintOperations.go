@@ -354,8 +354,8 @@ func (v *Visitor) getLiftedConstraints(typ types.Type, name string) string {
 			constraints = []string{}
 		}
 
-		if len(constraints) > 0 {
-			liftedConstraints = append(liftedConstraints, constraints...)
+		for _, constraint := range constraints {
+			liftedConstraints = append(liftedConstraints, numericsConstraint(constraint))
 		}
 	}
 
@@ -1455,6 +1455,11 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 				erasedParams[i] = true
 				constraintNames = append(constraintNames, fmt.Sprintf("%s%s    /* where %s : %s (erased: %s renders as %s) */",
 					v.newline, v.indent(v.indentLevel), typeParamNames[i], v.erasedConstraintName(typeParam, genericOwner(named, signature, typeParams), i), typeParamNames[i], v.pointerMethodCoreBox(pointer)))
+			} else if named != nil && !witness.carrier && isInterfaceType(named) {
+				// An interface that carries no witness has nothing left in C# that says what its T is, so the Go
+				// constraint stays as a comment.
+				constraintNames = append(constraintNames, fmt.Sprintf("%s%s    /* where %s : %s (not a C# clause: a pointer does not implement %s) */",
+					v.newline, v.indent(v.indentLevel), typeParamNames[i], v.erasedConstraintName(typeParam, genericOwner(named, signature, typeParams), i), v.erasedConstraintName(typeParam, genericOwner(named, signature, typeParams), i)))
 			}
 
 			continue
