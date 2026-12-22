@@ -192,7 +192,7 @@ internal sealed class StringHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
 
     public override bool Equals(ж<TDst>? other)
     {
-        return other is StringHeaderBox<TDst> header && ReferenceEquals(header.m_source, m_source);
+        return other is StringHeaderBox<TDst> header && header.m_source.Equals(m_source);
     }
 
     public override int GetHashCode()
@@ -281,6 +281,7 @@ internal sealed class StringHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
 
         if (rebuilt is not { } value)
         {
+            HeaderPending.Hold(this);
             m_held = true;
             m_heldOver = m_source.Value;
             m_handedOut = m_value;
@@ -316,6 +317,12 @@ internal sealed class StringHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
 
         m_pointerFor = value;
         m_handedOut = m_value;
+
+        // An empty string does not say what Data was given, so the next view of it asks this box.
+        if (value.Length == 0 && kind != HeaderData.Kind.Nil)
+            HeaderPending.Hold(this);
+        else
+            HeaderPending.Release(this);
     }
 
     /// <inheritdoc/>
@@ -397,12 +404,35 @@ internal sealed class StringHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
         }
 
         m_held = false;
+        HeaderPending.Release(this);
+    }
+
+    // The words another view of the same variable was given and the variable does not show (HeaderPending).
+    private void TakeOver(StringHeaderBox<TDst> box)
+    {
+        (m_value, m_handedOut, m_materialized) = (box.m_value, box.m_handedOut, box.m_materialized);
+        (m_pointer, m_pointerFor, m_number, m_mintNumber, m_wordFromStore) = (box.m_pointer, box.m_pointerFor, box.m_number, box.m_mintNumber, box.m_wordFromStore);
+        (m_held, m_heldOver) = (box.m_held, box.m_heldOver);
+
+        // The other view starts again from the variable, or takes the words back.
+        (box.m_pointer, box.m_mintNumber, box.m_wordFromStore, box.m_held, box.m_materialized) = (null, 0, false, false, false);
+    }
+
+    private void RefuseLostStore()
+    {
+        if (m_materialized && !EqualityComparer<TDst>.Default.Equals(m_value, m_handedOut))
+            throw new PanicException($"string header written through a reinterpretation: a {typeof(TDst).Name} built over a string was assigned through the header without its generated setter, so the write landed on a detached copy and was never committed to the string (a store through &hdr.field or a ref to the field; see StringHeaderBox, limit L1)");
     }
 
     private void Materialize()
     {
-        if (m_materialized && !EqualityComparer<TDst>.Default.Equals(m_value, m_handedOut))
-            throw new PanicException($"string header written through a reinterpretation: a {typeof(TDst).Name} built over a string was assigned through the header without its generated setter, so the write landed on a detached copy and was never committed to the string (a store through &hdr.field or a ref to the field; see StringHeaderBox, limit L1)");
+        RefuseLostStore();
+
+        if (HeaderPending.Take(this) is { } earlier)
+        {
+            TakeOver(earlier);
+            RefuseLostStore();
+        }
 
         @string source = m_source.Value;
 
@@ -428,6 +458,7 @@ internal sealed class StringHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
                 m_pointer = elementBox;
                 m_mintNumber = elementBox is null ? 0 : m_number;
                 m_pointerFor = source;
+                HeaderPending.Release(this);
             }
 
             s_fields![0].SetValue(boxed, (uintptr)m_number);
@@ -440,6 +471,7 @@ internal sealed class StringHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
                 object? elementZero = source.Length == 0 ? null : ReadOnlyStringBacking.TryDataBox(window) ?? builtin.Ꮡ(window, 0);
                 m_pointer = s_fromBox!.Invoke(null, [elementZero]);
                 m_pointerFor = source;
+                HeaderPending.Release(this);
             }
 
             s_fields![0].SetValue(boxed, m_pointer);

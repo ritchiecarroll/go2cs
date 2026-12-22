@@ -762,6 +762,7 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, ISlic
         if (rebuilt is null)
         {
             // L2: hold the words; the variable keeps its last consistent slice.
+            HeaderPending.Hold(this);
             m_held = true;
             m_heldOver = current().ReflectDescribe();
             m_handedOut = m_value;
@@ -803,6 +804,12 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, ISlic
         m_pointerLow = newLow;
         m_pointerZeroCapacity = newCap == 0;
         m_handedOut = m_value;
+
+        // A slice with Cap 0 does not say what Data was given, so the next view of it asks this box.
+        if (newCap == 0 && kind != HeaderData.Kind.Nil)
+            HeaderPending.Hold(this);
+        else
+            HeaderPending.Release(this);
     }
 
     // L3. The store is dropped rather than held: the next access re-reads the variable, which the store never reached.
@@ -824,12 +831,36 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, ISlic
         }
 
         m_held = false;
+        HeaderPending.Release(this);
+    }
+
+    // The words another view of the same variable was given and the variable does not show (HeaderPending).
+    private void TakeOver(SliceHeaderBox<TDst> box)
+    {
+        (m_value, m_handedOut, m_materialized) = (box.m_value, box.m_handedOut, box.m_materialized);
+        (m_pointer, m_number, m_mintNumber, m_wordFromStore) = (box.m_pointer, box.m_number, box.m_mintNumber, box.m_wordFromStore);
+        (m_pointerBacking, m_pointerLow, m_pointerZeroCapacity) = (box.m_pointerBacking, box.m_pointerLow, box.m_pointerZeroCapacity);
+        (m_held, m_heldOver) = (box.m_held, box.m_heldOver);
+
+        // The other view starts again from the variable, or takes the words back.
+        (box.m_pointer, box.m_pointerLow, box.m_wordFromStore, box.m_held, box.m_materialized) = (null, -1, false, false, false);
+    }
+
+    private void RefuseLostStore()
+    {
+        if (m_materialized && !EqualityComparer<TDst>.Default.Equals(m_value, m_handedOut))
+            throw new PanicException($"slice header written through a reinterpretation: a {typeof(TDst).Name} built over a {GoReflect.GoTypeName(m_sliceType)} was assigned through the header without its generated setter, so the write landed on a detached copy and was never committed to the managed slice (a store through &hdr.field or a ref to the field; see SliceHeaderBox, limit L1)");
     }
 
     private void Materialize()
     {
-        if (m_materialized && !EqualityComparer<TDst>.Default.Equals(m_value, m_handedOut))
-            throw new PanicException($"slice header written through a reinterpretation: a {typeof(TDst).Name} built over a {GoReflect.GoTypeName(m_sliceType)} was assigned through the header without its generated setter, so the write landed on a detached copy and was never committed to the managed slice (a store through &hdr.field or a ref to the field; see SliceHeaderBox, limit L1)");
+        RefuseLostStore();
+
+        if (!m_readOnly && HeaderPending.Take(this) is { } earlier)
+        {
+            TakeOver(earlier);
+            RefuseLostStore();
+        }
 
         IGoReflectSlice slice = current();
         (object? backing, nint low, nint len, nint cap) = slice.ReflectDescribe();
@@ -865,6 +896,7 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, ISlic
             m_pointerBacking = backing;
             m_pointerLow = low;
             m_pointerZeroCapacity = cap == 0;
+            HeaderPending.Release(this);
         }
 
         object boxed = default(TDst)!;
@@ -878,5 +910,84 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, ISlic
 
         if (s_dataIsNumber)
             HeaderNumberHold.Hold(m_pointer);
+    }
+}
+
+/// <summary>
+/// Keeps the header boxes whose words the variable does not show yet, so that the next store through ANOTHER view of the
+/// same variable starts from them.
+/// </summary>
+/// <remarks>
+/// <c>(*reflect.StringHeader)(unsafe.Pointer(&amp;s)).Data = d</c> and then <c>.Len = n</c> make two views. Go's stores go
+/// to one header in memory; here each view is its own box, and between the two stores the words are the first box's alone:
+/// they are held (limit L2), or the variable is an empty slice or string, whose window does not say what Data was given.
+/// Such a box is recorded here, and the next view of the variable takes its words over (<see cref="Take{TBox}"/>). A
+/// goroutine keeps the last sixteen, until the header is complete, the variable is assigned, or the goroutine ends.
+/// </remarks>
+internal static class HeaderPending
+{
+    private sealed class Ring
+    {
+        public readonly object?[] Boxes = new object?[16];
+        public int Next;
+    }
+
+    [ThreadStatic]
+    private static Ring? t_pending;
+
+    // The boxes, and their pins, go with the goroutine that stored through them: dropped at its end, and moved with it
+    // when a multiplexed goroutine parks between the two stores and resumes on another thread.
+    private static readonly bool s_pendingReset = GoroutineThreadState.Register(static () => t_pending = null);
+    private static readonly bool s_pendingMounted = GoroutineThreadState.RegisterMounted(static (ref object? saved) => (saved, t_pending) = (t_pending, (Ring?)saved));
+
+    internal static void Hold(object box)
+    {
+        Ring ring = t_pending ??= new Ring();
+
+        if (IndexOf(ring, box) >= 0)
+            return;
+
+        ring.Boxes[ring.Next] = box;
+        ring.Next = (ring.Next + 1) % ring.Boxes.Length;
+    }
+
+    internal static void Release(object box)
+    {
+        if (t_pending is { } ring && IndexOf(ring, box) is >= 0 and int index)
+            ring.Boxes[index] = null;
+    }
+
+    /// <summary>
+    /// The recorded box of the variable <paramref name="view"/> is a view of, if it is another box than
+    /// <paramref name="view"/>, which is recorded in its place; otherwise null.
+    /// </summary>
+    internal static TBox? Take<TBox>(TBox view) where TBox : class
+    {
+        if (t_pending is not { } ring)
+            return null;
+
+        for (int i = 0; i < ring.Boxes.Length; i++)
+        {
+            // Two header boxes are equal when they view one variable, as Go's pointers are.
+            if (ring.Boxes[i] is not TBox box || ReferenceEquals(box, view) || !box.Equals(view))
+                continue;
+
+            ring.Boxes[i] = view;
+            return box;
+        }
+
+        return null;
+    }
+
+    // By reference: a box's own Equals answers for the variable, and two views of one variable are two boxes here.
+    private static int IndexOf(Ring ring, object box)
+    {
+        for (int i = 0; i < ring.Boxes.Length; i++)
+        {
+            if (ReferenceEquals(ring.Boxes[i], box))
+                return i;
+        }
+
+        return -1;
     }
 }

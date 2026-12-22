@@ -302,6 +302,76 @@ func fieldStores(data []byte) {
 		(*reflect.StringHeader)(unsafe.Pointer(&s)).Len = len(b)
 		return s
 	})
+	try("field, inline cap then len", func() any {
+		s := []int{1, 2, 3}
+		(*sliceHeader)(unsafe.Pointer(&s)).Cap = 2
+		(*sliceHeader)(unsafe.Pointer(&s)).Len = 2
+		return fmt.Sprint(s, cap(s))
+	})
+	try("field, inline into a nil slice", func() any {
+		t := []int{7, 8, 9}
+		var s []int
+		(*sliceHeader)(unsafe.Pointer(&s)).Data = unsafe.Pointer(&t[1])
+		(*sliceHeader)(unsafe.Pointer(&s)).Len = 1
+		(*sliceHeader)(unsafe.Pointer(&s)).Cap = 2
+		s[0] = 80
+		return fmt.Sprint(s, cap(s), t)
+	})
+	try("field, string to bytes inline", func() any {
+		s := "abcdef"[1:4]
+		var b []byte
+		(*reflect.SliceHeader)(unsafe.Pointer(&b)).Data = (*reflect.StringHeader)(unsafe.Pointer(&s)).Data
+		(*reflect.SliceHeader)(unsafe.Pointer(&b)).Cap = len(s)
+		(*reflect.SliceHeader)(unsafe.Pointer(&b)).Len = len(s)
+		return fmt.Sprint(string(b), cap(b))
+	})
+	try("field, two views of one variable", func() any {
+		t := []int{7, 8, 9}
+		var s []int
+		h, g := (*sliceHeader)(unsafe.Pointer(&s)), (*sliceHeader)(unsafe.Pointer(&s))
+		h.Data = unsafe.Pointer(&t[0])
+		g.Len = 1
+		h.Cap = 3
+		return fmt.Sprint(s, cap(s), h.Len, g.Cap)
+	})
+	try("field, inline, two variables in turn", func() any {
+		b, c := []byte("abc"), []byte("defg")
+		var s, t string
+		(*reflect.StringHeader)(unsafe.Pointer(&s)).Data = (*reflect.SliceHeader)(unsafe.Pointer(&b)).Data
+		(*reflect.StringHeader)(unsafe.Pointer(&t)).Data = (*reflect.SliceHeader)(unsafe.Pointer(&c)).Data
+		(*reflect.StringHeader)(unsafe.Pointer(&s)).Len = len(b)
+		(*reflect.StringHeader)(unsafe.Pointer(&t)).Len = len(c)
+		return s + " " + t
+	})
+	try("field, inline through a struct's fields", func() any {
+		var x struct {
+			s string
+			b []byte
+		}
+		c := []byte("abc")
+		(*stringHeader)(unsafe.Pointer(&x.s)).Data = (*sliceHeader)(unsafe.Pointer(&c)).Data
+		(*stringHeader)(unsafe.Pointer(&x.s)).Len = 2
+		(*sliceHeader)(unsafe.Pointer(&x.b)).Data = (*sliceHeader)(unsafe.Pointer(&c)).Data
+		(*sliceHeader)(unsafe.Pointer(&x.b)).Cap = 3
+		(*sliceHeader)(unsafe.Pointer(&x.b)).Len = 3
+		return x.s + " " + string(x.b)
+	})
+	try("field, inline, collected between", func() any {
+		b := []byte("abc")
+		var s string
+		(*reflect.StringHeader)(unsafe.Pointer(&s)).Data = (*reflect.SliceHeader)(unsafe.Pointer(&b)).Data
+		runtime.GC()
+		runtime.Gosched()
+		(*reflect.StringHeader)(unsafe.Pointer(&s)).Len = len(b)
+		return s
+	})
+	try("field, assigned between", func() any {
+		s := []int{1, 2, 3}
+		(*sliceHeader)(unsafe.Pointer(&s)).Cap = 2
+		s = []int{4, 5, 6, 7}
+		(*sliceHeader)(unsafe.Pointer(&s)).Len = 3
+		return fmt.Sprint(s, cap(s))
+	})
 	try("field, reflect parameter", func() any {
 		b := []byte("abc")
 		setNumLen((*reflect.SliceHeader)(unsafe.Pointer(&b)), 2)
