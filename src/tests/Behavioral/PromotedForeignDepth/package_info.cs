@@ -49,6 +49,7 @@ using static go.main_package;
 [assembly: GoImplement<DeepIface, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<DeepLocal, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<Defined, go.PromotedForeignDepth.lib_package.Decoder>]
+[assembly: GoImplement<DirectOverTie, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<GBox<@string>, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
 [assembly: GoImplement<GLocal<nint>, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<GNear<nint>, go.PromotedForeignDepth.lib_package.Decoder>]
@@ -67,6 +68,7 @@ using static go.main_package;
 [assembly: GoImplement<OverDefined, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<OverGeneric, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<OverPointerGeneric, go.PromotedForeignDepth.lib_package.Decoder>]
+[assembly: GoImplement<OverTie, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<PointerFar, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
 [assembly: GoImplement<PointerFar, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<PointerNear, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
@@ -75,8 +77,20 @@ using static go.main_package;
 [assembly: GoImplement<PointersThroughPointer, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
 [assembly: GoImplement<PointersThroughPointer, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<SecondPackage, go.PromotedForeignDepth.lib_package.Decoder>]
+[assembly: GoImplement<TieDeclared, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<WIface, go.PromotedForeignDepth.lib_package.Decoder>(Promoted = true)]
 [assembly: GoImplement<WWIface, go.PromotedForeignDepth.lib_package.Decoder>(Promoted = true)]
+[assembly: GoImplement<go.PromotedForeignDepth.lib2_package.Third, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<go.PromotedForeignDepth.lib2_package.Third, go.PromotedForeignDepth.lib_package.Decoder>]
+[assembly: GoImplement<go.PromotedForeignDepth.lib2_package.ThirdBox, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<go.PromotedForeignDepth.lib2_package.ThirdDefined, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<go.PromotedForeignDepth.lib2_package.ThirdFarPointer, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<go.PromotedForeignDepth.lib2_package.ThirdFurther, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<go.PromotedForeignDepth.lib2_package.ThirdGeneric<nint>, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<go.PromotedForeignDepth.lib2_package.ThirdHidden, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<go.PromotedForeignDepth.lib2_package.ThirdInterface, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<go.PromotedForeignDepth.lib2_package.ThirdMethod, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<go.PromotedForeignDepth.lib2_package.ThirdPointer, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
 [assembly: GoImplement<impl, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<main_anon, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<main_local, go.PromotedForeignDepth.lib_package.Decoder>]
@@ -94,7 +108,7 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("generic.go", "generic.cs", "ACZWgoKSpoKCgoKCgoKCgoKCgoKC")]
-[assembly: GoPositionMap("main.go", "main.cs", "AFCmAQAfLABQlAGCAAwGgoKSgoKylIKCkoKCkoKCgoKCgoKChIqIlIKCgpKUgoKCgoKSgoKCgoKCgoKUgoKCgoKU", "", "188=PromotedForeignDepth/lib.near0.Decode")]
+[assembly: GoPositionMap("main.go", "main.cs", "AFCwAQAfLACLAYICgpSCgqamggAMBoKCkoKCspSCgpKCgpKCgoKCgoKCgoSKiJSCgoKSlIKCgoKCkoKCgoKCgoKClIKCgoKClIKCgoKCgoKCgoKCgoKUgpKCgoKCgoKCgoKCgoKCgoKCgoKU", "", "259=PromotedForeignDepth/lib.near0.Decode")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -122,6 +136,7 @@ public static partial class main_package
     public partial struct DeepIface {}
     public partial struct DeepLocal {}
     public partial struct Defined {}
+    public partial struct DirectOverTie {}
     [GoValueClone("v")] public partial struct GBox<T> {}
     [GoValueClone("GNear")] public partial struct GLocal<T> {}
     [GoValueClone("v")] public partial struct GNear<T> {}
@@ -144,11 +159,22 @@ public static partial class main_package
     public partial struct OverDefined {}
     public partial struct OverGeneric {}
     public partial struct OverPointerGeneric {}
+    public partial struct OverTie {}
     public partial struct PointerFar {}
     public partial struct PointerNear {}
     public partial struct Pointers {}
     public partial struct PointersThroughPointer {}
     public partial struct SecondPackage {}
+    public partial struct TieDeclared {}
+    public partial struct Tied {}
+    public partial struct TiedBelow {}
+    public partial struct TiedDeep {}
+    public partial struct TiedFurther {}
+    public partial struct TiedInterfaces {}
+    public partial struct TiedMixed {}
+    public partial struct TiedOverLocal {}
+    public partial struct TiedPointer {}
+    public partial struct TiedShallower {}
     public partial struct TiedTwice {}
     public partial struct WBNear {}
     public partial struct WDirect {}
@@ -156,7 +182,10 @@ public static partial class main_package
     public partial struct WMid {}
     public partial struct WNear {}
     public partial struct WPNear {}
+    public partial struct WTie {}
+    public partial struct WWDirect {}
     public partial struct WWIface {}
+    public partial struct WWWDirect {}
     public partial struct X {}
     // </TypeAccessibility>
 

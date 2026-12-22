@@ -11,6 +11,11 @@
 //     pointer form alone, which did not say how deep it is, and any deeper method took the name (BoxOverLocal,
 //     BoxOverValue).
 //   - A method lib2 promotes from lib was not ranked at all (MidOverLocal).
+//   - Two embeds of another package's struct tie for the method, so Go promotes it to that struct from neither; the
+//     tie still hides a deeper one. Where one or both of those embeds are unexported, nothing showed it here, and the
+//     deeper method was promoted (Tied, TiedOverLocal).
+//   - The pointer to another package's struct whose embeds are a third package's, converted here: the adapter took the
+//     first embed that has the method, not the one the struct promotes it from (Third).
 //
 // Each line prints the interface call beside the direct one.
 package main
@@ -176,6 +181,72 @@ type NearOverMid struct {
 	lib.Near
 }
 
+// Go promotes Decode to none of these: a tie of another package hides it.
+type Tied struct {
+	lib.Tie
+	WDirect
+}
+type TiedPointer struct {
+	*lib.HiddenTie
+	WDirect
+}
+type WWDirect struct{ WDirect }
+type TiedShallower struct {
+	lib.Tie
+	WWDirect
+}
+type WTie struct{ lib.HiddenTie }
+type TiedBelow struct {
+	WTie
+	WWDirect
+}
+type TiedOverLocal struct {
+	lib.HiddenTie
+	LX
+}
+type TiedInterfaces struct {
+	WDirect
+	lib.IfaceTie
+}
+type TiedDeep struct {
+	lib.DeepTie
+	WWWDirect
+}
+type WWWDirect struct{ WWDirect }
+type TiedFurther struct {
+	lib2.Over
+	WWDirect
+}
+type TiedMixed struct {
+	lib2.Mixed
+	LX
+}
+
+// The controls: the tie is the deeper one, or the struct that has it declares the method.
+type OverTie struct {
+	lib.DeepTie
+	WDirect
+}
+type DirectOverTie struct {
+	lib.Tie
+	X
+}
+type TieDeclared struct {
+	lib.TieOver
+	WDirect
+}
+
+func has(name string, v any) {
+	d, ok := v.(lib.Decoder)
+
+	if !ok {
+		fmt.Println(name, "is no Decoder")
+		return
+	}
+
+	fmt.Println(name, d.Decode())
+}
+
 func show(name string, d lib.Decoder, direct string) {
 	fmt.Println(name, d.Decode(), direct)
 }
@@ -243,6 +314,43 @@ func main() {
 	show("&MidPOverLocal", &mp, mp.Decode())
 	show("LocalOverMid", LocalOverMid{}, LocalOverMid{}.Decode())
 	show("NearOverMid", NearOverMid{}, NearOverMid{}.Decode())
+
+	has("Tied", Tied{})
+	has("&Tied", &Tied{})
+	has("TiedPointer", TiedPointer{})
+	has("&TiedPointer", &TiedPointer{})
+	has("TiedShallower", TiedShallower{})
+	has("&TiedBelow", &TiedBelow{})
+	has("TiedOverLocal", TiedOverLocal{})
+	has("TiedInterfaces", TiedInterfaces{})
+	has("TiedDeep", TiedDeep{})
+	has("TiedFurther", TiedFurther{})
+	has("&TiedMixed", &TiedMixed{})
+	show("OverTie", OverTie{}, OverTie{}.Decode())
+	show("DirectOverTie", DirectOverTie{}, DirectOverTie{}.Decode())
+	show("TieDeclared", TieDeclared{}, TieDeclared{}.Decode())
+
+	var t lib2.Third
+	show("Third", t, t.Decode())
+	show("&Third", &t, t.Decode())
+	tp := lib2.ThirdPointer{Direct: &lib.Direct{}}
+	show("&ThirdPointer", &tp, tp.Decode())
+	tf := lib2.ThirdFarPointer{Far: &lib.Far{}}
+	show("&ThirdFarPointer", &tf, tf.Decode())
+	var tm lib2.ThirdMethod
+	show("&ThirdMethod", &tm, tm.Decode())
+	var tb lib2.ThirdBox
+	show("&ThirdBox", &tb, tb.Decode())
+	ti := lib2.ThirdInterface{Decoder: impl{}}
+	show("&ThirdInterface", &ti, ti.Decode())
+	var th lib2.ThirdHidden
+	show("&ThirdHidden", &th, th.Decode())
+	var tu lib2.ThirdFurther
+	show("&ThirdFurther", &tu, tu.Decode())
+	var td lib2.ThirdDefined
+	show("&ThirdDefined", &td, td.Decode())
+	var tg lib2.ThirdGeneric[int]
+	show("&ThirdGeneric", &tg, tg.Decode())
 
 	generics()
 }

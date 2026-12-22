@@ -71,3 +71,42 @@ type bnear1 struct{ bnear0 }
 
 // BNear has such a method two levels down.
 type BNear struct{ bnear1 }
+
+type tied struct{ s string }
+
+func (tied) Decode() string { return "tied" }
+
+type ptied struct{ s string }
+
+func (p *ptied) Decode() string { return "ptied" + p.s }
+
+// Go promotes Decode to none of these: two embeds hold it, one or both of them unexported, or two interfaces.
+type Tie struct {
+	Direct
+	tied
+}
+
+type HiddenTie struct {
+	tied
+	ptied
+}
+
+type below struct{ HiddenTie }
+
+// DeepTie has the tie two levels down.
+type DeepTie struct{ below }
+
+type Decoder2 interface{ Decode() string }
+
+type IfaceTie struct {
+	Decoder
+	Decoder2
+}
+
+// TieOver declares the method its embeds tie for.
+type TieOver struct {
+	Direct
+	tied
+}
+
+func (TieOver) Decode() string { return "tieover" }

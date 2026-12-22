@@ -191,6 +191,76 @@ partial struct NearOverMid {
     /*embed*/ public PromotedForeignDepth.lib_package.Near Near;
 }
 
+partial struct Tied {
+    /*embed*/ public PromotedForeignDepth.lib_package.Tie Tie;
+    /*embed*/ public WDirect WDirect;
+}
+partial struct TiedPointer {
+    /*embed*/ public ж<PromotedForeignDepth.lib_package.HiddenTie> HiddenTie;
+    /*embed*/ public WDirect WDirect;
+}
+partial struct WWDirect {
+    /*embed*/ public WDirect WDirect;
+}
+partial struct TiedShallower {
+    /*embed*/ public PromotedForeignDepth.lib_package.Tie Tie;
+    /*embed*/ public WWDirect WWDirect;
+}
+partial struct WTie {
+    /*embed*/ public PromotedForeignDepth.lib_package.HiddenTie HiddenTie;
+}
+partial struct TiedBelow {
+    /*embed*/ public WTie WTie;
+    /*embed*/ public WWDirect WWDirect;
+}
+partial struct TiedOverLocal {
+    /*embed*/ public PromotedForeignDepth.lib_package.HiddenTie HiddenTie;
+    /*embed*/ public LX LX;
+}
+partial struct TiedInterfaces {
+    /*embed*/ public WDirect WDirect;
+    /*embed*/ public PromotedForeignDepth.lib_package.IfaceTie IfaceTie;
+}
+partial struct TiedDeep {
+    /*embed*/ public PromotedForeignDepth.lib_package.DeepTie DeepTie;
+    /*embed*/ public WWWDirect WWWDirect;
+}
+partial struct WWWDirect {
+    /*embed*/ public WWDirect WWDirect;
+}
+partial struct TiedFurther {
+    /*embed*/ public PromotedForeignDepth.lib2_package.Over Over;
+    /*embed*/ public WWDirect WWDirect;
+}
+partial struct TiedMixed {
+    /*embed*/ public PromotedForeignDepth.lib2_package.Mixed Mixed;
+    /*embed*/ public LX LX;
+}
+
+partial struct OverTie {
+    /*embed*/ public PromotedForeignDepth.lib_package.DeepTie DeepTie;
+    /*embed*/ public WDirect WDirect;
+}
+partial struct DirectOverTie {
+    /*embed*/ public PromotedForeignDepth.lib_package.Tie Tie;
+    /*embed*/ public X X;
+}
+partial struct TieDeclared {
+    /*embed*/ public PromotedForeignDepth.lib_package.TieOver TieOver;
+    /*embed*/ public WDirect WDirect;
+}
+
+internal static partial void has(@string name, any v) {
+    var (d, ok) = v._<lib.Decoder>(ᐧ);
+
+    if (!ok) {
+        fmt.Println(name, "is no Decoder");
+        return;
+    }
+
+    fmt.Println(name, d.Decode());
+}
+
 internal static partial void show(@string name, lib.Decoder d, @string direct) {
     fmt.Println(name, d.Decode(), direct);
 }
@@ -268,6 +338,44 @@ internal static partial void main() {
     show("&MidPOverLocal", new MidPOverLocalжDecoder(Ꮡmp), mp.Decode());
     show("LocalOverMid", new LocalOverMid(), new LocalOverMid().Decode());
     show("NearOverMid", new NearOverMid(), new NearOverMid().Near.Decode());
+
+    has("Tied", new Tied());
+    has("&Tied", Ꮡ(new Tied()));
+    has("TiedPointer", new TiedPointer());
+    has("&TiedPointer", Ꮡ(new TiedPointer()));
+    has("TiedShallower", new TiedShallower());
+    has("&TiedBelow", Ꮡ(new TiedBelow()));
+    has("TiedOverLocal", new TiedOverLocal());
+    has("TiedInterfaces", new TiedInterfaces());
+    has("TiedDeep", new TiedDeep());
+    has("TiedFurther", new TiedFurther());
+    has("&TiedMixed", Ꮡ(new TiedMixed()));
+    show("OverTie", new OverTie(), new OverTie().WDirect.Direct.Decode());
+    show("DirectOverTie", new DirectOverTie(), new DirectOverTie().Decode());
+    show("TieDeclared", new TieDeclared(), new TieDeclared().TieOver.Decode());
+
+    ref var t = ref heap(new lib2.Third(), out var Ꮡt);
+    var evalᴛ6 = t.Direct.Decode();
+    show("Third", new lib2_ThirdᴠDecoder(t), evalᴛ6);
+    show("&Third", new lib2_ThirdжDecoder(Ꮡt), t.Direct.Decode());
+    ref var tp = ref heap<lib2.ThirdPointer>(new lib2.ThirdPointer(Direct: Ꮡ(new lib.Direct())), out var Ꮡtp);
+    show("&ThirdPointer", new lib2_ThirdPointerжDecoder(Ꮡtp), tp.Direct.Value.Decode());
+    ref var tf = ref heap<lib2.ThirdFarPointer>(new lib2.ThirdFarPointer(Far: Ꮡ(new lib.Far())), out var Ꮡtf);
+    show("&ThirdFarPointer", new lib2_ThirdFarPointerжDecoder(Ꮡtf), tf.Direct.Decode());
+    ref var tm = ref heap(new lib2.ThirdMethod(), out var Ꮡtm);
+    show("&ThirdMethod", new lib2_ThirdMethodжDecoder(Ꮡtm), tm.Decode());
+    ref var tb = ref heap(new lib2.ThirdBox(), out var Ꮡtb);
+    show("&ThirdBox", new lib2_ThirdBoxжDecoder(Ꮡtb), Ꮡtb.Decode());
+    ref var ti = ref heap<lib2.ThirdInterface>(new lib2.ThirdInterface(Decoder: new impl()), out var Ꮡti);
+    show("&ThirdInterface", new lib2_ThirdInterfaceжDecoder(Ꮡti), ti.Decoder.Decode());
+    ref var th = ref heap(new lib2.ThirdHidden(), out var Ꮡth);
+    show("&ThirdHidden", new lib2_ThirdHiddenжDecoder(Ꮡth), th.Decode());
+    ref var tu = ref heap(new lib2.ThirdFurther(), out var Ꮡtu);
+    show("&ThirdFurther", new lib2_ThirdFurtherжDecoder(Ꮡtu), tu.Third.Direct.Decode());
+    ref var td = ref heap(new lib2.ThirdDefined(), out var Ꮡtd);
+    show("&ThirdDefined", new lib2_ThirdDefinedжDecoder(Ꮡtd), td.Direct.Decode());
+    ref var tg = ref heap(new lib2.ThirdGeneric<nint>(), out var Ꮡtg);
+    show("&ThirdGeneric", new lib2_ThirdGenericжDecoder(Ꮡtg), tg.Direct.Decode());
 
     generics();
 }
