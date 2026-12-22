@@ -80,6 +80,64 @@ namespace go;
         return dirChain is null && elemDims is null && keyDims is null ? null : new ChanCargo(dirChain, elemDims, keyDims);
     }
 
+    /// <summary>
+    /// <paramref name="cargo"/> with its outermost direction replaced: the element's own directions, the element dims and
+    /// the key dims stay, since a narrowing changes the channel's direction and not its element type.
+    /// </summary>
+    internal static ChanCargo? WithHead(ChanCargo? cargo, GoChanDir direction)
+    {
+        if (cargo is null || cargo is { DirChain.Length: <= 1, ElemDims: null, KeyDims: null })
+            return Of(direction);
+
+        GoChanDir[] chain = cargo.DirChain is { Length: > 0 } ? (GoChanDir[])cargo.DirChain.Clone() : new GoChanDir[1];
+        chain[0] = direction;
+
+        return Of(chain, cargo.ElemDims, cargo.KeyDims);
+    }
+
     /// <summary>This channel's OWN direction: the chain's head, or unstamped.</summary>
     public GoChanDir Head => DirChain is { Length: > 0 } ? DirChain[0] : GoChanDir.Unstamped;
+
+    /// <summary>
+    /// The Go direction at <paramref name="index"/> of a direction chain, outermost first. An unstamped or absent entry is
+    /// the bidirectional channel, which is what an unstamped value is by construction.
+    /// </summary>
+    public static GoChanDir DirectionAt(GoChanDir[]? chain, int index) =>
+        chain is not null && index < chain.Length && chain[index] != GoChanDir.Unstamped ? chain[index] : GoChanDir.Both;
+
+    /// <summary>
+    /// Whether a value carrying <paramref name="cargo"/> has the Go channel direction <paramref name="want"/>, read off its
+    /// head alone: the target's element is not a channel, so the value's chain is no longer than one. The bidirectional
+    /// test on an unstamped value is a single null check, the path every <c>ctx.Done().(chan struct{})</c> takes.
+    /// </summary>
+    public static bool HasHead(ChanCargo? cargo, GoChanDir want)
+    {
+        if (cargo is null)
+            return want is GoChanDir.Both or GoChanDir.Unstamped;
+
+        return DirectionAt(cargo.DirChain, 0) == (want == GoChanDir.Unstamped ? GoChanDir.Both : want);
+    }
+
+    /// <summary>
+    /// Whether two direction chains name the same Go channel type's directions, outermost first: <c>chan (&lt;-chan int)</c>
+    /// and <c>chan chan int</c> share one managed type and differ only here. Unstamped and absent entries are bidirectional.
+    /// </summary>
+    public static bool SameDirections(GoChanDir[]? left, GoChanDir[]? right) =>
+        ReferenceEquals(left, right) || SameDirections(left, right.AsSpan());
+
+    /// <summary><see cref="SameDirections(GoChanDir[], GoChanDir[])"/> against a chain on the caller's stack.</summary>
+    internal static bool SameDirections(GoChanDir[]? left, ReadOnlySpan<GoChanDir> right)
+    {
+        int length = Math.Max(left?.Length ?? 0, right.Length);
+
+        for (int i = 0; i < length; i++)
+        {
+            GoChanDir want = i < right.Length && right[i] != GoChanDir.Unstamped ? right[i] : GoChanDir.Both;
+
+            if (DirectionAt(left, i) != want)
+                return false;
+        }
+
+        return true;
+    }
 }

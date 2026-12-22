@@ -217,7 +217,7 @@ internal static void moveInlineMarks⁔(/*this*/ ref mspan s, ж<gcBits> dst) {
     var imbMarks = @unsafe.Pointer.To<gc.ObjMask>(@unsafe.Pointer.FromPinnedBox(imb.Ꮡmarks));
     for (var i = (uintptr)0; i < bytes; i += goarch.PtrSize) {
         var marks = bswapIfBigEndian(imbMarks.Value[i / (uintptr)goarch.PtrSize]);
-        if (i / (uintptr)goarch.PtrSize == (uintptr)((uintptr)((uintptr)(len(imb.marks) + 1) / (uintptr)goarch.PtrSize) - 1)) {
+        if (i / (uintptr)goarch.PtrSize == (uintptr)((uintptr)((uintptr)(/* len(imb.marks) */ 63 + 1) / (uintptr)goarch.PtrSize) - 1)) {
             marks &= unchecked((uintptr)~(uintptr)(((uintptr)0xff << (int)((goarch.PtrSize - 1) * 8)))); // mask out class
         }
         var evalᴛ1 = dst.bytep(i);
@@ -292,7 +292,7 @@ internal static bool tryDeferToSpanScan(uintptr p, ж<gcWork> Ꮡgcw) {
     if (ha == nil) {
         return false;
     }
-    var pageIdx = ((p / (uintptr)pageSize) / 8) % (uintptr)len(ha.pageInUse);
+    var pageIdx = ((p / (uintptr)pageSize) / 8) % (uintptr)/* len(ha.pageInUse) */ 64;
     var pageMask = (byte)((byte)(1 << (int)((p / (uintptr)pageSize) % 8)));
     if ((uint8)(ha.pageUseSpanInlineMarkBits[pageIdx] & pageMask) == 0) {
         return false;
@@ -446,7 +446,7 @@ internal static bool put⁔(/*this*/ ж<spanQueue> Ꮡq, objptr s) {
     }
 
     // We're out of space. Drain out our local spans.
-    Ꮡq.drain((uint32)len(q.ring) / 2);
+    Ꮡq.drain((uint32)/* len(q.ring) */ 256 / 2);
     if (!q.putFast(s)) {
         @throw(failedPutFastAfterDrainˢ);
     }
@@ -1017,9 +1017,7 @@ internal static void scanSpan(objptr p, ж<gcWork> Ꮡgcw) {
 // toScan is populated with bits indicating whether a particular mark bit was set.
 //
 // Returns the number of objects marked, which could be zero.
-internal static nint spanSetScans(uintptr spanBase, uint16 nelems, ж<spanInlineMarkBits> Ꮡimb, ref gc.ObjMask toScan) {
-    ref var imb = ref Ꮡimb.DerefOrNull();
-
+internal static nint spanSetScans(uintptr spanBase, uint16 nelems, ж<spanInlineMarkBits> imb, ref gc.ObjMask toScan) {
     var (arena, pageIdx, pageMask) = pageIndexOf(spanBase);
     if ((uint8)(arena.pageMarks[pageIdx] & pageMask) == 0) {
         atomic.Or8(arena.at(heapArena.ᏑpageMarks, (ulong)(pageIdx)), pageMask);
@@ -1031,8 +1029,8 @@ internal static nint spanSetScans(uintptr spanBase, uint16 nelems, ж<spanInline
     // Careful: these two structures alias since ObjMask is much bigger
     // than marks or scans. We do these unsafe shenanigans so that we can
     // access the marks and scans by uintptrs rather than by byte.
-    var imbMarks = @unsafe.Pointer.To<gc.ObjMask>(@unsafe.Pointer.FromPinnedBox(Ꮡimb.Ꮡmarks));
-    var imbScans = @unsafe.Pointer.To<gc.ObjMask>(@unsafe.Pointer.FromPinnedBox(Ꮡimb.Ꮡscans));
+    var imbMarks = @unsafe.Pointer.To<gc.ObjMask>(@unsafe.Pointer.FromPinnedBox(imb.Ꮡmarks));
+    var imbScans = @unsafe.Pointer.To<gc.ObjMask>(@unsafe.Pointer.FromPinnedBox(imb.Ꮡscans));
 
     // Iterate over one uintptr-sized chunks at a time, computing both
     // the union and intersection of marks and scans. Store the union
@@ -1042,7 +1040,7 @@ internal static nint spanSetScans(uintptr spanBase, uint16 nelems, ж<spanInline
         var marks = imbMarks.Value[i / (uintptr)goarch.PtrSize];
         scans = bswapIfBigEndian(scans);
         marks = bswapIfBigEndian(marks);
-        if (i / (uintptr)goarch.PtrSize == (uintptr)((uintptr)((uintptr)(len(imb.marks) + 1) / (uintptr)goarch.PtrSize) - 1)) {
+        if (i / (uintptr)goarch.PtrSize == (uintptr)((uintptr)((uintptr)(/* len(imb.marks) */ 63 + 1) / (uintptr)goarch.PtrSize) - 1)) {
             scans &= unchecked((uintptr)~(uintptr)(((uintptr)0xff << (int)((goarch.PtrSize - 1) * 8)))); // mask out owned
             marks &= unchecked((uintptr)~(uintptr)(((uintptr)0xff << (int)((goarch.PtrSize - 1) * 8)))); // mask out class
         }
@@ -1246,7 +1244,7 @@ internal static void dumpScanStats() {
 internal static void flushScanStats⁔(/*this*/ ref gcWork w, /*[68]*/ ж<array<sizeClassScanStats>> Ꮡdst) {
     ref var dst = ref Ꮡdst.DerefOrNull();
 
-    foreach (var i in range(len(w.stats))) {
+    foreach (var i in range(/* w.stats */ 68)) {
         dst[i].spansDenseScanned += w.stats[i].spansDenseScanned;
         dst[i].spanObjsDenseScanned += w.stats[i].spanObjsDenseScanned;
         dst[i].spansSparseScanned += w.stats[i].spansSparseScanned;

@@ -15,13 +15,13 @@ partial struct RC /*<-chan nint*/;
 
 [GoType("chan /*<-*/channel<nint>")] [GoChanDir(GoChanDir.Both, GoChanDir.Recv)] partial struct recvChan;
 
-internal static partial @string dir(/*<-*/channel<nint> c) { return reflect.TypeOf(c).String(); }
+internal static partial @string dir(/*<-*/channel<nint> c) { return reflect.TypeOf(c.AsRecvOnly()).String(); }
 
 internal static void variadic(params variadic</*<-*/channel<nint>> csʗp) {
     var cs = csʗp.sslice();
 
     foreach (var (i, c) in range(cs)) {
-        fmt.Println("variadic", i, reflect.TypeOf(c));
+        fmt.Println("variadic", i, reflect.TypeOf(c.AsRecvOnly()));
     }
 }
 
@@ -48,7 +48,7 @@ internal static void followups() {
 
     variadic(ch.AsRecvOnly(), ch.AsRecvOnly(), ((/*<-*/channel<nint>)(rc)).AsRecvOnly(), none.AsRecvOnly());
     foreach (var (i, c) in range(append(slice</*<-*/channel<nint>>([]), ch.AsRecvOnly(), ch.AsRecvOnly(), ((/*<-*/channel<nint>)(rc)).AsRecvOnly(), none.AsRecvOnly()))) {
-        fmt.Println("append", i, reflect.TypeOf(c));
+        fmt.Println("append", i, reflect.TypeOf(c.AsRecvOnly()));
     }
 }
 
