@@ -744,6 +744,27 @@ src/tests/Behavioral/SlicePointerIdentity/main.go:16 `for i := range s {` -> mai
 src/tests/Behavioral/VariadicPackPassThrough/VariadicPackPassThrough.go:11 `for i := range xs {`
 -> .cs.target:12 `foreach (var i in range(len(xs))) {`. -->
 
+## A range clause that assigns two targets stores the value first when its target reads the key
+
+`for i, x[i] = range y` assigns two targets that already exist. Go assigns them as one statement, `i, x[i] = key, value`:
+it evaluates the index before it stores `i`, so each value goes to the index the previous iteration left. A C# `foreach`
+variable is read-only, so the loop iterates two temps and the body stores them, one statement each. Where the value's
+target reads the key's, or runs a call that may, the value is stored first:
+
+```go
+for i, a[i%3] = range []int{10, 20, 30} {
+```
+<!-- source: src/tests/Behavioral/RangeAssignPairOrder/main.cs:14-16 -->
+```csharp
+foreach (var (iᴛ1, vᴛ1) in range(slice<nint>([10, 20, 30]))) {
+    a[i % 3] = vᴛ1;
+    i = iᴛ1;
+```
+
+Every other pair keeps the written order, `for k, v = range m` among them. So does a range over a function, for which the
+Go compiler itself stores the key before it evaluates the value's target (`rangeValueStoredFirst`,
+`rangeAssignOrder.go`; behavioral test `RangeAssignPairOrder`).
+
 ## A blank scalar range variable never emits as `_`
 A `range` with no iteration variable (or an explicit blank) over a **scalar-yield** source — a channel, an integer (Go 1.22 `for range n`), a single-value yield function in the `foreach` form, or a slice or array (whose index-only range also lowers to `range(len(x))`) — needs a C# `foreach` iteration variable, and that variable must **not** be named `_`: in a scalar `foreach` position C# declares a genuine read-only variable *named* `_` (only tuple-deconstruction `_` is a discard), which shadows the discard idiom for the entire loop body. Any Go blank assignment inside the body (`_ = f(x)` — evaluate and discard) then resolves to that variable and becomes an illegal write to a `foreach` iteration variable (**CS1656**; first hit: `encoding/binary`'s `BenchmarkSize`, `for range b.N { _ = Size(data) }`). The converter emits a marked temp instead:
 ```go

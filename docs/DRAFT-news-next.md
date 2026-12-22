@@ -558,6 +558,13 @@
   error.
   <!-- P3's review of claude/c2-chan-direction-literals (F1, F2 and its variadic note); src/go2cs/chanDirectionCargo.go
        markChanDirNarrowSlots and chanDirNarrowedValue; behavioral row ChanDirectionLiterals (followups.go). -->
+- SEAT claude/c2-shadow-literal-assign — **An assignment inside a new variable's own initializer reaches the outer
+  variable.** With an outer `x`, `x := do(func() { x = 5 })` assigns the outer `x` in Go. The converted program assigned the
+  new one, so the write was lost, or did not build, as for `if err := run(func() { err = inner() }); err != nil`. Also:
+  `if s[i] = 5; …` and `if put(s); …`, in a block with its own `s`, used the outer one. The library had one such line, in
+  the converted `runtime` scheduler.
+  <!-- variableAnalysisOperations.go, reassignVar and visitInit; row ShadowInitializerAssign. Known issues,
+       "With go2cs 1.26.12.1 or earlier, an assignment inside a new variable's initializer is lost". -->
 - SEAT claude/c2-chan-direction-assert — **A type assertion tells `chan int`, `<-chan int` and `chan<- int` apart.** With
   `v` holding a `<-chan int`, `v.(chan int)` succeeded, so a program could send on a receive-only channel; now `ok` is
   false, or the assertion panics with Go's text. A `case chan int:` in a type switch, `==` between two interfaces and a
@@ -625,10 +632,10 @@
   `Embedded`; it now counts from `d`, as in Go. Outside generic code the value was already right.
   <!-- convCallExpr.go unsafeFieldOperandPath and unsafe.cs Offsetof; behavioral row UnsafeOperations (offsetof.go).
        Found by Go's test/fixedbugs/issue53137.go. -->
-- SEAT claude/p1-statement-known-issues — **A function literal in a statement's clause writes the enclosing variables,
-  and `x++` reads its operand as `x += 1` does.** A literal called in a type switch's guard, or in the init of an `if`
-  or `switch`, wrote a copy (`switch v := func() any { i = 2; return i }().(type)` left `i` unchanged). A `for` loop
-  over a struct whose condition or post holds a literal that uses the loop variable did not build (CS0841) or never
-  ended. `xs[store(o.Get)]++` saved a func value that saw later writes to `o`. All three now follow Go.
-  <!-- variableAnalysisOperations.go visitInit and capturedInClause, visitForStmt.go forClausePerIterVars,
-       visitIncDecStmt.go; rows ClauseFuncLiterals and IncDecIndexOrder; three Known issues moved to the fixed entries. -->
+- SEAT claude/p1-statement-known-issues — **A function literal in a `for` loop's condition or post uses the loop's
+  variables, and `x++` reads its operand as `x += 1` does.** A loop over a struct whose condition or post holds a literal
+  that uses the loop variable did not build (CS0841) or never ended. `xs[store(o.Get)]++` saved a func value that saw
+  later writes to `o`. Both now follow Go.
+  <!-- variableAnalysisOperations.go capturedInClause, visitForStmt.go forClausePerIterVars, visitIncDecStmt.go; rows
+       ClauseFuncLiterals and IncDecIndexOrder; two Known issues moved to the fixed entries. The type switch guard's
+       came with claude/c2-shadow-literal-assign. -->

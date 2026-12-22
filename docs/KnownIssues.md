@@ -1540,6 +1540,22 @@ its own, which must not run unless the left operand lets it, so the statement ke
      SpreadCalleeOrder/spreadleft.go (printed g,idx,f at 876b7ea5fc); the pin in
      TestSpreadInACommaOkFormOrdersItsOperand now holds the cured order. Only the later-spread shape remains. -->
 
+## A func variable called with arguments that replace it runs the old function {#a-func-value-replaced-by-its-own-arguments}
+
+**Symptom.** A call through a func variable, a func field or an element has an argument whose call assigns that same
+variable, as in `h.f(h.reset())` where `reset` sets `h.f`. Go calls the new function; the converted program calls the
+old one.
+
+**Cause.** gc reads a func value that runs no call itself after the arguments, and C# reads it before them. Moving the
+arguments ahead of every call through a func field would make common code harder to read for a shape that is very rare.
+A callee that runs a call, `runs()[0](one())`, keeps gc's order
+([A spread call's callee or receiver runs before the spread](ConversionStrategies-Reference/multi-assignment.md#a-spread-calls-callee-or-receiver-runs-before-the-spread)).
+
+**Workaround.** Evaluate the argument first: `n := h.reset()` and then `h.f(n)`.
+<!-- C3, 2026-12-22, found beside claude/c3-callee-value-order (Go's test/fixedbugs/issue50672.go). The Go specification
+     orders the calls and leaves the read of the variable open; go1.26.12 reads it last. docs/DESIGN-operand-order.md
+     already ruled that a func variable stays in place. Pinned by TestAFuncVariableStaysAheadOfItsArguments. -->
+
 ## A method named like its own struct cannot be called from another package through an unexported embedded interface {#a-method-named-like-its-struct-through-a-hidden-embed}
 
 **Symptom.** A package declares an unexported interface and an exported struct named like one of its methods, which
@@ -3912,20 +3928,19 @@ another package takes it; a call is not warned.
      a struct inferred from a local variable, and the second package renders its own. The written form is pinned by
      TestFuncValueWarnsAnAnonymousStructTypeArgument. -->
 
-## The same anonymous struct written in two functions compares unequal in an interface {#the-same-anonymous-struct-written-in-two-functions-compares-unequal-in-an-interface}
+## The same anonymous struct written in two functions is two types to `reflect`, and behind a pointer, slice, map, channel or func {#the-same-anonymous-struct-written-in-two-functions-compares-unequal-in-an-interface}
 
 **Symptom.** Two functions each write the anonymous struct type `struct{ X, Y int }`, and values of it are kept in
-`any` (or in another interface). Go has one type there. The converted program treats the values as two types where it
-compares them as interface values, with no error:
+`any` (or in another interface). Go has one type there. The converted program treats the values as two types here, with
+no error:
 
-- `a() == b()` is false, where Go compares the fields;
-- a map with interface keys does not find an entry stored under the other function's value, and stores a second one;
 - `reflect.TypeOf` gives two types, and `reflect.DeepEqual` is false;
 - a type assertion or a type-switch case for a pointer, slice, map, channel or func over the struct, such as
   `*struct{ X int }`, `[]struct{ X int }` or `map[string]struct{ X int }`, does not match.
 
 A type assertion or a type-switch case for the struct itself, `v, ok := a().(struct{ X, Y int })`, compares the fields'
-names, order, types, tags and embedding, and matches a value from either function. Two cases differ from Go:
+names, order, types, tags and embedding, and matches a value from either function. So do `a() == b()` and a map with
+interface keys, which compare the fields of the two values. Two cases of the assertion differ from Go:
 
 - **It stops where a field refers to another anonymous struct.** `[]struct{ N int }` or `*struct{ N int }` has a C# type
   in each function too (`[]interface{ M() }`, in each package). A nil field is carried across, and so is an array, element
@@ -3940,9 +3955,9 @@ names, order, types, tags and embedding, and matches a value from either functio
     `chan chan int`;
   - a defined type over `any` inside another type: `[]T` with `type T any`, and `[]any`.
 
-**Cause.** go2cs writes a C# struct for an anonymous struct in each function that spells it, and .NET compares two boxed
-values of different structs as unequal. An assertion to the struct compares the two types field by field and copies the
-value across.
+**Cause.** go2cs writes a C# struct for an anonymous struct in each function that spells it. An assertion to the struct
+and an interface comparison compare the two types field by field; `reflect` and an assertion to a type built from the
+struct do not.
 
 **Workaround.** Name the struct type once (`type point struct{ X, Y int }`, or the alias `type point = struct{ X, Y int }`
 to keep it anonymous) at package level, and use that name in every function.
@@ -3950,7 +3965,8 @@ to keep it anonymous) at package level, and use that name in every function.
      functions; every line above is a line of it. The alias form is in the probe too and compares equal. The assertion
      and the case label are row AnonStructAssertIdentity. Fields that refer to another anonymous struct (C3, seat
      claude/c3-anon-struct-assert-fold, 2026-12-22): row AnonStructAssertFieldTypes for what is carried, GolibTests
-     AnonymousStructAssertTests for the panic. The four matches Go refuses were measured on linux/amd64 beside go run. -->
+     AnonymousStructAssertTests for the panic. `==` and interface map keys (C3, claude/c3-anon-struct-equality,
+     2026-12-22): row AnonStructEquality; both were listed here before. The four matches Go refuses were measured on linux/amd64 beside go run. -->
 
 ## A method value of a method a generic or function-local defined type promotes does not build {#a-method-value-of-a-method-a-generic-or-function-local-defined-type-promotes-does-not-build}
 
@@ -4060,6 +4076,54 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## With go2cs 1.26.12.1 or earlier, a func literal called in a type switch guard loses its writes to a captured variable {#a-func-literal-in-a-type-switch-guard-loses-its-writes}
+
+**Symptom.** A type switch's guard calls a func literal that assigns a variable of the enclosing function, as in
+`switch v := func() any { i = 2; return C{i} }().(type)`. After the switch starts, the converted program still sees
+the old value of `i`: printing `v.n, i` in the case prints `2 1` where Go prints `2 2`.
+
+**Cause.** go2cs emits the assignment inside the func literal as a new declaration (`nint i = 2;`), so the write goes
+to a local of the lambda instead of the captured variable. A func literal outside a type switch guard converts as it
+should.
+
+**Fix.** Move to a release after 1.26.12.1. The same loss in the init of an `if`, `switch` or type switch that is a call
+(`if use(func() { i = 2 }); i == 2`), and in a type switch's `:=` init, is fixed with it.
+
+**Workaround on 1.26.12.1.** Call the func literal in its own statement first: `x := func() any { i = 2; return C{i} }()` and then
+`switch v := x.(type)`.
+<!-- P1, 2026-12-01: found while writing the type switch guard rows on claude/p1-method-value-binding (COORD
+     065120Z MUST-FIX 1), present at base ca02500c74. COORD 065120Z: new finds in this area go to Known issues unless
+     they regress master. Measured: the converted probe prints 2 1, go run 2 2. Pinned by
+     TestClosureInATypeSwitchGuardDeclaresItsAssignment (refRootedMethodValueHoist_test.go), made to fail once by
+     changing its wanted line. -->
+<!-- 2026-12-22: cured, moved here from the open issues with its id; the entry's text is P1's
+     (claude/p1-statement-known-issues), the walk (visitInit) came with claude/c2-shadow-literal-assign. Held by
+     TestClosureInATypeSwitchGuardAssignsTheCapturedVariable and the ShadowInitializerAssign and ClauseFuncLiterals rows. -->
+
+## With go2cs 1.26.12.1 or earlier, an assignment inside a new variable's initializer is lost {#with-go2cs-126121-or-earlier-an-assignment-inside-a-new-variables-initializer-is-lost}
+
+**Symptom.** A function literal in the statement that declares a new variable assigns an outer variable of the same
+name, and the outer variable keeps its old value. **Nothing reports it**:
+
+```go
+x := 1
+if x := do(func() { x = 5 }); x > 0 {
+	// ...
+}
+fmt.Println(x) // Go prints 5, the converted program 1
+```
+
+The same happens in a plain `x := do(…)` in a nested block, in `var x = …`, and in the header of a `for` or a `switch`.
+Where the outer variable is boxed, as an `err` whose address is taken is, the project does not build instead. `x++` and
+reads are right.
+
+A header statement that declares nothing used the outer variable too: `if s[i] = 5; …` and `if put(s); …`, where the block
+has an `s` or `i` of its own.
+
+**Workaround.** Give the new variable another name, or move the assignment in the header to a line before the
+statement.
+<!-- 2026-12-22, C2 (claude/c2-shadow-literal-assign, found by the A reviewer's random statement programs). -->
 
 ## With go2cs 1.26.12.1 or earlier, a type assertion accepts an array of another length, or a related func type {#with-go2cs-126121-or-earlier-a-type-assertion-accepts-an-array-of-another-length}
 
@@ -4267,30 +4331,6 @@ itself. An assignment, including `xs[store(o.Get)] += 1`, copies as it should.
      opens a prelude as visitExprStmt does, and a for statement's post clause has the one visitForStmt gives it. The
      operand's reads after its calls (`xs[b.at + b.bump()]++`) and a spread in it (`xs[add(two())]++`, no build before)
      came with it. Held by TestMethodValueInAnIncDecIndexCopiesItsReceiver and the IncDecIndexOrder row. -->
-
-## With go2cs 1.26.12.1 or earlier, a func literal called in a type switch guard loses its writes to a captured variable {#a-func-literal-in-a-type-switch-guard-loses-its-writes}
-
-**Symptom.** A type switch's guard calls a func literal that assigns a variable of the enclosing function, as in
-`switch v := func() any { i = 2; return C{i} }().(type)`. After the switch starts, the converted program still sees
-the old value of `i`: printing `v.n, i` in the case prints `2 1` where Go prints `2 2`.
-
-**Cause.** go2cs emits the assignment inside the func literal as a new declaration (`nint i = 2;`), so the write goes
-to a local of the lambda instead of the captured variable. A func literal outside a type switch guard converts as it
-should.
-
-**Fix.** Move to a release after 1.26.12.1. The same loss in the init of an `if`, `switch` or type switch that is a call
-(`if use(func() { i = 2 }); i == 2`), and in a type switch's `:=` init, is fixed with it.
-
-**Workaround on 1.26.12.1.** Call the func literal in its own statement first: `x := func() any { i = 2; return C{i} }()` and then
-`switch v := x.(type)`.
-<!-- P1, 2026-12-01: found while writing the type switch guard rows on claude/p1-method-value-binding (COORD
-     065120Z MUST-FIX 1), present at base ca02500c74. COORD 065120Z: new finds in this area go to Known issues unless
-     they regress master. Measured: the converted probe prints 2 1, go run 2 2. Pinned by
-     TestClosureInATypeSwitchGuardDeclaresItsAssignment (refRootedMethodValueHoist_test.go), made to fail once by
-     changing its wanted line. -->
-<!-- 2026-12-22, P1 (claude/p1-statement-known-issues): cured, moved here from the open issues with its id. The variable
-     analysis walks a type switch's guard and every form of an init clause (visitInit). Held by
-     TestClosureInATypeSwitchGuardAssignsTheCapturedVariable and the ClauseFuncLiterals row. -->
 
 ## With go2cs 1.26.12.1 or earlier, a loop condition that reads a struct loop variable inside a function literal does not compile {#a-loop-condition-that-reads-a-struct-loop-variable-inside-a-function-literal-does-not-compile}
 **Symptom.** Building the converted program fails with error `CS0841` (a local variable used before it is declared)

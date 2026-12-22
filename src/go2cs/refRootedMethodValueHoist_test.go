@@ -312,7 +312,7 @@ func main() {
 
 // TestClosureInATypeSwitchGuardAssignsTheCapturedVariable pins the walk of a type switch's guard: the func literal in it
 // assigns the enclosing function's variable. Until 2026-12-22 the assignment was emitted as a declaration, so the write
-// stayed inside the lambda. The ClauseFuncLiterals behavioral row runs the shape in every clause that holds an expression.
+// stayed inside the lambda. The ShadowInitializerAssign and ClauseFuncLiterals behavioral rows run the shape.
 func TestClosureInATypeSwitchGuardAssignsTheCapturedVariable(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test: runs the real converter over a module fixture")

@@ -15,8 +15,9 @@ namespace go;
 // -------- one Go anonymous struct type, several C# structs --------
 //
 // Go has one type for every `struct{ X, Y int }` a program writes. The converter lifts it to a C# struct in each function
-// that spells it, so an assertion can meet a value of another lift of its own type. These two answer that assertion:
-// whether the two lifts are the same Go type, and the value as the lift the assertion names.
+// that spells it, so an assertion can meet a value of another lift of its own type, and so can an interface comparison or
+// a map lookup. These answer them: whether the two lifts are the same Go type, the value as the lift the assertion names,
+// and whether two such values are equal.
 
 public static partial class GoReflect
 {
@@ -153,6 +154,55 @@ public static partial class GoReflect
 
             SetGoFieldValue(field, destination, carried(value, GoFieldTypeOf(field), GetGoFieldValue(field, destination), field));
         }
+    }
+
+    /// <summary>
+    /// Go's <c>==</c> on two values of one comparable anonymous struct type, held as different lifts of it
+    /// (<see cref="AreIdenticalAnonymousStructs"/>): every field but a blank one is equal.
+    /// </summary>
+    [UnconditionalSuppressMessage("Trimming", "IL2072", Justification = GoTypeRegistry.RegisteredTypeJustification)]
+    internal static bool AnonymousStructsEqual(object left, object right)
+    {
+        Type leftType = left.GetType(), rightType = right.GetType();
+
+        foreach (GoFieldInfo goField in GoFields(leftType))
+        {
+            if (goField.Name == "_")
+                continue;
+
+            FieldInfo field = GoFieldNamed(leftType, goField.Name)!;
+
+            if (!partsEqual(GetGoFieldValue(field, left), GetGoFieldValue(GoFieldNamed(rightType, goField.Name)!, right), GoFieldTypeOf(field)))
+                return false;
+        }
+
+        return true;
+    }
+
+    // Whether two fields, or two elements of their arrays, are equal. `type` is the static type of the left one: only an
+    // interface tells a nil interface from a nil pointer, channel or func it holds.
+    private static bool partsEqual(object? left, object? right, Type type)
+    {
+        if (type.IsInterface || type == typeof(object))
+            return builtin.AreEqual(left, right);
+
+        bool leftNil = IsNilGoValue(left), rightNil = IsNilGoValue(right);
+
+        if (leftNil || rightNil)
+            return leftNil && rightNil;
+
+        if (left is not IArray leftArray || left is ISlice || right is not IArray rightArray || left.GetType() == right!.GetType())
+            return builtin.AreEqual(left, right);
+
+        Type elementType = type.GetGenericArguments()[0];
+
+        for (nint i = 0; i < leftArray.Length; i++)
+        {
+            if (!partsEqual(leftArray[i], rightArray[i], elementType))
+                return false;
+        }
+
+        return true;
     }
 
     // The value of a field, or of an element of its array, as the asserted struct's own C# type, whose zero is `zero`. A
