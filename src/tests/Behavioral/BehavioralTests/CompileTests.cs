@@ -3718,6 +3718,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckSetegidBroadcastSeam() => CheckTarget("SetegidBroadcastSeam");
 
     [TestMethod]
+    public void CheckShadowInitializerAssign() => CheckTarget("ShadowInitializerAssign");
+
+    [TestMethod]
     public void CheckShadowLocalOverRecvName() => CheckTarget("ShadowLocalOverRecvName");
 
     [TestMethod]
