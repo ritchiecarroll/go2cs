@@ -1322,8 +1322,22 @@ func (v *Visitor) writeSwitchTagTemp(tag ast.Expr, name string) {
 
 	v.outputBuilder.WriteString(name)
 	v.outputBuilder.WriteString(" = ")
-	v.outputBuilder.WriteString(v.convExpr(tag, v.switchTagExprContexts(tag)))
+	v.outputBuilder.WriteString(v.switchTagString(tag, v.convExpr(tag, v.switchTagExprContexts(tag))))
 	v.outputBuilder.WriteString(";" + v.newline)
+}
+
+// switchTagString casts a tag that renders as a span (`switch "abc"[:n]`, `switch "abc"`) to @string. The cases compare
+// the tag against their own labels, and `==` on two spans compares their addresses, not their bytes, so no case matched.
+func (v *Visitor) switchTagString(tag ast.Expr, rendered string) string {
+	if !exprRendersAsStringSpan(tag) || strings.HasPrefix(rendered, "(@string)") {
+		return rendered
+	}
+
+	if _, isConcat := tag.(*ast.BinaryExpr); isConcat {
+		rendered = fmt.Sprintf("(%s)", rendered)
+	}
+
+	return "(@string)" + rendered
 }
 
 // writePatternSwitch emits a tagged switch without fallthrough as a C# pattern switch (see

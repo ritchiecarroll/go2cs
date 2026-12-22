@@ -641,13 +641,13 @@ func (v *Visitor) markCaptureModeBoxedParams(params *ast.FieldList, body *ast.Bl
 		return
 	}
 
+	// A variadic parameter is marked like any other. Its unnamed []T type carries no methods, so only a bare
+	// `&xs` boxes it (paramAddressTakenNeedsBox). The prologue then declares the name once, as the box over the
+	// slice the pack gives: `ref var xs = ref heap(xsʗp.slice(), out var Ꮡxs);`. In a spread call that is the
+	// caller's own slice, so an element store still reaches the caller. A function that never takes the address,
+	// or only lends it to a ref-lowered parameter (refLoweringLocalReverts), keeps the plain
+	// `var xs = xsʗp.slice();`.
 	for _, field := range params.List {
-		// A variadic parameter already re-declares its Go name in the prologue
-		// (`var xs = xsʗp.slice();`), and its unnamed []T type carries no methods.
-		if _, isVariadic := field.Type.(*ast.Ellipsis); isVariadic {
-			continue
-		}
-
 		for _, ident := range field.Names {
 			if isDiscardedVar(ident.Name) {
 				continue
@@ -2438,6 +2438,18 @@ func (v *Visitor) convertToHeapTypeDecl(ident *ast.Ident, createNew bool) string
 		}
 
 		return fmt.Sprintf("ref %s %s = ref %s(%s, out %s<%s> %s%s);", csTypeName, varName, v.heapIntrinsicName(), nilArray, PointerPrefix, csTypeName, AddressPrefix, csIDName)
+	}
+
+	// A box holding the nil DIRECTIONAL channel holds the directional nil factory, as the unboxed local does
+	// (visitValueSpec's chan rung): `heap(/*<-*/channel<nint>.RecvOnly, out var Ꮡc)`. `heap<T>(out …)` boxes the
+	// unstamped default, which reflect reads as bidirectional, so a reflect Set of a `<-chan int` through `&c`
+	// was refused. A channel with arrays on its element chain keeps the dims form below.
+	if nilChan := v.chanDirNilValue(identType); holdsZero && nilChan != "" && len(zeroValueBoxDims(identType)) == 0 {
+		if v.options.preferVarDecl {
+			return fmt.Sprintf("ref var %s = ref %s(%s, out var %s%s);", varName, v.heapIntrinsicName(), nilChan, AddressPrefix, csIDName)
+		}
+
+		return fmt.Sprintf("ref %s %s = ref %s(%s, out %s<%s> %s%s);", csTypeName, varName, v.heapIntrinsicName(), nilChan, PointerPrefix, csTypeName, AddressPrefix, csIDName)
 	}
 
 	// A box holding the ZERO of a slice, map or channel with arrays on its element chain carries their

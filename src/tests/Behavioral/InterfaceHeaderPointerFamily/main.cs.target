@@ -43,6 +43,11 @@ internal static void @try(@string name, Func<@string> f) { GoFrame ᒐ = default
     fmt.Printf("%s: %s\n"u8, name, evalᴛ1);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
+internal partial struct main_cell /*dyn*/ {
+    internal @string name;
+    internal @unsafe.Pointer p;
+}
+
 internal static void main() {
     ref var m = ref heap<map<@string, nint>>(new map<@string, nint>{["a"] = 1}, out var Ꮡm);
     ref var n = ref heap<nint>(42, out var Ꮡn);
@@ -158,6 +163,25 @@ internal static void main() {
         var evalᴛ25 = unpackEFace(Ꮡm.ValueSlot);
         var t = packEFace(rtypeWord, evalᴛ25.rtype)._<reflect.Type>();
         return fmt.Sprint(t.String(), " ", t.Kind(), " ", t.Key(), " ", t.Elem());
+    });
+
+    @unsafe.Pointer u = @unsafe.Pointer.FromPinnedBox(Ꮡn);
+    @try("UnsafePointer of an unsafe.Pointer Value", [GoFunc("main.func19")] () => {
+        @unsafe.Pointer got = reflect.ValueOf(@unsafe.Pointer.OrTypedNil(u)).UnsafePointer();
+        @unsafe.Pointer w = u;
+        var c = new main_cell("x", u.Value);
+        return fmt.Sprint(got == u, " ", reflect.ValueOf(@unsafe.Pointer.OrTypedNil(w)).UnsafePointer() == w, " ", got == c.p, " ", ~@unsafe.Pointer.To<nint>(got) == Ꮡn.Value);
+    });
+
+    @try("unsafe.Pointer rebuilt after %p", [GoFunc("main.func20")] () => {
+        _ = fmt.Sprintf("%p"u8, @unsafe.Pointer.OrTypedNil(u));
+        @unsafe.Pointer q = (@unsafe.Pointer)(uintptr)u;
+        return fmt.Sprint(q == u, " ", new map<@unsafe.Pointer, nint>{[u] = 7}[q], " ", ~@unsafe.Pointer.To<nint>(q) == Ꮡn.Value);
+    });
+    @try("UnsafePointer of a field's address", [GoFunc("main.func21")] () => {
+        @unsafe.Pointer b = @unsafe.Pointer.FromPinnedBox(Ꮡp.Ꮡb);
+        @unsafe.Pointer got = reflect.ValueOf(@unsafe.Pointer.OrTypedNil(b)).UnsafePointer();
+        return fmt.Sprint(got == b, " ", got == @unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡp), /* unsafe.Offsetof(p.b) */ (uintptr)8));
     });
 }
 

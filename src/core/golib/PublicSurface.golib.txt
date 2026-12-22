@@ -299,6 +299,7 @@ ConvertToType
 ConvertToUInt64
 copy
 defer
+deferᶠ
 delete
 ElementAddressUnchecked
 fallthrough
@@ -1017,6 +1018,8 @@ go.map<TKey, TValue> :: property System.ValueTuple<TValue, System.Boolean> Item[
 go.map<TKey, TValue> :: property TValue Item[TKey, System.Func<TValue>] { get; }
 go.map<TKey, TValue> :: property TValue Item[TKey] { get; set; }
 go.slice<T> :: ctor ()
+# Ruled 2026-12-22 (COORD, claude/i9-syncmap-go-equality): the two constructors a written make capacity binds to,
+# (nint, nint) and (nint, Func<T>, nint), are emitted-code API: hidden, tier 2, so they have no line here.
 go.slice<T> :: ctor (System.IntPtr, System.Func<T>, System.IntPtr = -1, System.IntPtr = 0)
 go.slice<T> :: ctor (System.IntPtr, System.IntPtr = -1, System.IntPtr = 0)
 go.slice<T> :: ctor (System.Memory<T>)

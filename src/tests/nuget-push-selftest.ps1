@@ -12,11 +12,18 @@
                  (recorded, not slept), says when it resumes, pushes the refused package again, and finishes: 4 pushed
       resume     the same five again -> 0 PUTs, 5 already published (the re-run IS the resume)
       normalized a package versioned x.y.z.0 that the flat container keys as x.y.z -> found published, not PUT
-      conflict   the feed answers 409 for a version its flat container does not list yet -> counted as published
+      conflict   the feed answers 409 for a version its flat container does not list yet -> not refused, and counted
+                 apart from the published ones; the run after the feed lists it counts it as published
       refused    403 with NO Retry-After (a bad API key) -> throws, naming the package and the count pushed before it
       stop       -StopOnRateLimit: 403 with Retry-After 2489 -> throws at once with the UTC resume time, no wait; the
                  same call again (the resume) PUTs only the refused package
-      server     503 with Retry-After 3 -> waited out and pushed; then 500 with none -> throws, naming the package
+      server     503 with Retry-After 3 -> waited out and pushed; then five 500s with none -> throws, naming the package
+      not taken  a 200 or a 204 to a PUT -> not counted as pushed: pushed again, and five in a row throw
+      redirect   a 307 to a PUT -> never followed: the other address gets no request, and five in a row throw
+      body wait  a 500 whose body says "retry after 4" -> waited out; a 408 -> asked again
+      bad key    an API key with a line break -> refused before anything is sent, the key not printed
+      odd answers  a 304, a 503 or a 502 with no Retry-After, or a dropped connection, on any request -> asked again and
+                 the push goes on; five in a row for the published check -> throws before the package is PUT
       order      Get-GoNuGetPushOrder: go.lib and go.gen first; the go2cs dotnet tool's go2cs.<rid> packages before the
                  go2cs package that names them, which goes last
       resume-foreign  release-nuget.ps1 -ResumePush over a folder holding a package of another version -> refused by
@@ -30,7 +37,7 @@
                  byte-identical (no re-bump), the published one never PUT
 
     The four release-nuget cases run a scratch copy of release-nuget.ps1 and the files it reads (global.json,
-    _paths.ps1, Directory.Build.props, _nugetpush.ps1, version.props, and a no-op gencorpusrelease for Phase 4) in a
+    _paths.ps1, Directory.Build.props, _nugetpush.ps1, _nugetfeed.ps1, version.props, and a no-op gencorpusrelease for Phase 4) in a
     child of this PowerShell, so they need dotnet and go on PATH, as a release does.
 
     Exit 0 clean, 1 on any violation. Writes only under the host's temp directory.
@@ -72,7 +79,9 @@ function New-FakePackage([string] $Id, [string] $Version, [string] $Dir = $work)
 
 # ---- The mock feed ------------------------------------------------------------------------------------------------
 # State shared with the listener's runspace. Published holds "<id>/<version>" in the flat container's own spelling;
-# Script is a queue of answers for the next PUTs (an empty queue accepts and publishes); Puts logs every PUT.
+# Script is a queue of answers for the next PUTs (an empty queue accepts and publishes; -1 drops the connection); Reads
+# is one for the next GETs (0, and an empty queue, answer truthfully); Puts logs every PUT, and Moved every request that
+# followed a redirect to /moved/.
 $probe = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, 0)
 $probe.Start(); $port = $probe.LocalEndpoint.Port; $probe.Stop()
 $prefix = "http://127.0.0.1:$port/"
@@ -81,7 +90,9 @@ $state = [hashtable]::Synchronized(@{
     Prefix    = $prefix
     Published = [hashtable]::Synchronized(@{})
     Script    = [System.Collections.ArrayList]::Synchronized((New-Object System.Collections.ArrayList))
+    Reads     = [System.Collections.ArrayList]::Synchronized((New-Object System.Collections.ArrayList))
     Puts      = [System.Collections.ArrayList]::Synchronized((New-Object System.Collections.ArrayList))
+    Moved     = [System.Collections.ArrayList]::Synchronized((New-Object System.Collections.ArrayList))
     Errors    = [System.Collections.ArrayList]::Synchronized((New-Object System.Collections.ArrayList))
 })
 
@@ -112,6 +123,13 @@ $feed = [powershell]::Create()
             $request = $context.Request
             $path = $request.Url.AbsolutePath
 
+            # A scripted status for the next read, ahead of its real answer; 0 lets that read through.
+            if ($request.HttpMethod -eq 'GET' -and $State.Reads.Count -gt 0) {
+                $read = $State.Reads[0]
+                $State.Reads.RemoveAt(0)
+                if ($read -ne 0) { Respond $context $read '' $null; continue }
+            }
+
             if ($request.HttpMethod -eq 'GET' -and $path -eq '/v3/index.json') {
                 Respond $context 200 ('{"version":"3.0.0","resources":[' +
                     '{"@id":"' + $State.Prefix + 'api/v2/package","@type":"PackagePublish/2.0.0"},' +
@@ -120,6 +138,10 @@ $feed = [powershell]::Create()
             elseif ($request.HttpMethod -eq 'GET' -and $path -match '^/flat/([^/]+)/([^/]+)/([^/]+)\.nuspec$') {
                 if ($State.Published.ContainsKey("$($Matches[1])/$($Matches[2])")) { Respond $context 200 '<package/>' $null }
                 else { Respond $context 404 '' $null }
+            }
+            elseif ($path -eq '/moved/') {
+                [void]$State.Moved.Add("$($request.HttpMethod), key '$($request.Headers['X-NuGet-ApiKey'])'")
+                Respond $context 201 '' $null
             }
             elseif ($request.HttpMethod -eq 'PUT' -and $path -eq '/api/v2/package/') {
                 # The package is the multipart body's one part: between the end of its headers and the closing boundary.
@@ -143,9 +165,16 @@ $feed = [powershell]::Create()
                 $answer = $null
                 if ($State.Script.Count -gt 0) { $answer = $State.Script[0]; $State.Script.RemoveAt(0) }
 
-                if ($null -eq $answer -or $answer.Status -lt 300) {
+                if ($null -ne $answer -and $answer.Status -eq -1) {
+                    # An answer cut off in its body. Aborting before the first byte is a clean 200 under .NET on Linux.
+                    $context.Response.ContentLength64 = 100
+                    $context.Response.OutputStream.Write((New-Object byte[] 10), 0, 10)
+                    $context.Response.OutputStream.Flush()
+                    $context.Response.Abort()
+                }
+                elseif ($null -eq $answer -or $answer.Status -in 201, 202) {
                     $State.Published["$($id.ToLowerInvariant())/$(FlatVersion $version)"] = $true
-                    Respond $context 201 '' $null
+                    Respond $context $(if ($answer) { $answer.Status } else { 201 }) '' $null
                 }
                 else {
                     Respond $context $answer.Status $answer.Body $answer.Headers
@@ -310,7 +339,18 @@ try {
     [void]$state.Script.Add(@{ Status = 409; Body = 'A package with ID go.conflict and version exists' })
     $case = $null
     try { $case = Invoke-Case @($conflict) } catch { $failures.Add("conflict: a 409 threw: $_") }
-    if ($case) { Check ($case.Summary.AlreadyPublished -eq 1 -and $case.Summary.Pushed -eq 0) "conflict: summary $($case.Summary | Out-String) want 1 already published" }
+    if ($case) {
+        Check ($case.Summary.ExistsNotListed -eq 1 -and $case.Summary.AlreadyPublished -eq 0 -and $case.Summary.Pushed -eq 0) "conflict: summary $($case.Summary | Out-String) want 1 that exists and is not listed"
+        $words = @(Get-GoNuGetPushSummary $case.Summary $source 'the-same-push') -join "`n"
+        Check ($words -match 'pushed: 0; already on the feed: 0; exists, not listed yet \(409\): 1' -and $words -match 'run the-same-push once more') "conflict: the summary does not name the 409 and the run that settles it:`n$words"
+    }
+    $state.Published["go.conflict/$version"] = $true
+    $case = $null
+    try { $case = Invoke-Case @($conflict) } catch { $failures.Add("conflict: the run after indexing threw: $_") }
+    if ($case) {
+        Check ($case.Summary.AlreadyPublished -eq 1 -and $case.Summary.ExistsNotListed -eq 0) "conflict: summary after indexing $($case.Summary | Out-String) want 1 already published"
+        Check ((@(Get-GoNuGetPushSummary $case.Summary $source 'the-same-push') -join "`n") -notmatch 'once more') 'conflict: a run that found every package on the feed asks for another'
+    }
 
     # ---- refused --------------------------------------------------------------------------------------------------
     $state.Puts.Clear(); $recordedWaits.Clear()
@@ -346,13 +386,95 @@ try {
     $serverB = New-FakePackage 'go.server.b' $version
     [void]$state.Script.Add(@{ Status = 503; Body = 'Service Unavailable'; Headers = @{ 'Retry-After' = '3' } })
     [void]$state.Script.Add(@{ Status = 201 })
-    [void]$state.Script.Add(@{ Status = 500; Body = 'Internal Server Error' })
+    1..5 | ForEach-Object { [void]$state.Script.Add(@{ Status = 500; Body = 'Internal Server Error' }) }
     $thrown = $null
     try { [void](Invoke-Case @($serverA, $serverB)) } catch { $thrown = "$_" }
-    Check (($recordedWaits -join ',') -eq '3') "server: waits were [$($recordedWaits -join ',')]; want one wait of 3 s for the 503"
+    Check (($recordedWaits -join ',') -eq '3,2,5,15,30') "server: waits were [$($recordedWaits -join ',')]; want 3 s for the 503, then the four pauses of the 500s"
+    Check (@($state.Puts | Where-Object { $_ -like 'go.server.b *' }).Count -eq 5) "server: go.server.b was PUT $(@($state.Puts | Where-Object { $_ -like 'go.server.b *' }).Count) times; want 5"
     Check ($state.Published.ContainsKey("go.server.a/$version")) 'server: go.server.a is not on the feed after its 503 was waited out'
-    Check ($null -ne $thrown) 'server: a 500 without Retry-After did not throw'
+    Check ($null -ne $thrown) 'server: five 500s without Retry-After did not throw'
     if ($thrown) { Check ($thrown -match 'go\.server\.b' -and $thrown -match '500' -and $thrown -match 'after 1 pushed') "server: the error does not name go.server.b, the 500 and the 1 pushed: $thrown" }
+
+    # ---- odd answers ----------------------------------------------------------------------------------------------
+    # One odd answer to any of the push's three requests does not stop it: a 304 for the service index, a 503 and a 304
+    # for the published check, and for the PUT a 502 and a dropped connection whose push was taken (the repeat's 409).
+    $state.Puts.Clear(); $recordedWaits.Clear()
+    $oddPackages = @('go.odd.a', 'go.odd.b' | ForEach-Object { New-FakePackage $_ $version })
+    [void]$state.Reads.Add(304)
+    [void]$state.Reads.Add(0)
+    [void]$state.Reads.Add(503)
+    [void]$state.Reads.Add(304)
+    [void]$state.Script.Add(@{ Status = 502; Body = 'Bad Gateway' })
+    [void]$state.Script.Add(@{ Status = 201 })
+    [void]$state.Script.Add(@{ Status = -1 })
+    [void]$state.Script.Add(@{ Status = 409; Body = 'exists' })
+    $case = $null
+    try { $case = Invoke-Case $oddPackages 3>$null } catch { $failures.Add("odd answers: the push stopped: $_") }
+    Check ($state.Reads.Count -eq 0) "odd answers: $($state.Reads.Count) scripted read(s) were never asked for"
+    Check ((@($state.Puts) -join ',') -eq "go.odd.a $version,go.odd.a $version,go.odd.b $version,go.odd.b $version") "odd answers: PUTs were $(@($state.Puts) -join ', '); want each package twice"
+    Check (($recordedWaits -join ',') -eq '2,2,5,2,2') "odd answers: waits were [$($recordedWaits -join ',')]; want 2 (index), 2 and 5 (published check), 2 (502), 2 (dropped)"
+    if ($case) { Check ($case.Summary.Pushed -eq 1 -and $case.Summary.ExistsNotListed -eq 1) "odd answers: summary $($case.Summary | Out-String) want 1 pushed, 1 that exists and is not listed" }
+    $state.Reads.Clear(); $state.Script.Clear()
+    # A check that never gets an answer still stops the push, before the package is PUT.
+    $state.Puts.Clear(); $recordedWaits.Clear()
+    $unknown = New-FakePackage 'go.odd.unknown' $version
+    [void]$state.Reads.Add(0)
+    1..5 | ForEach-Object { [void]$state.Reads.Add(503) }
+    $thrown = $null
+    try { [void](Invoke-Case @($unknown) 3>$null) } catch { $thrown = "$_" }
+    Check ($null -ne $thrown -and $thrown -match 'go\.odd\.unknown' -and $thrown -match 'answered 503') "odd answers: five 503s to the published check did not stop the push by name: $thrown"
+    Check ($state.Puts.Count -eq 0) "odd answers: a package nobody could say was published was PUT"
+
+    # Called with no -Sleep of their own, the two checks pause as the helper does. No pause is spent: the feed answers.
+    $defaults = @('Get-GoNuGetServiceEndpoints', 'Test-GoNuGetPackagePublished' | Where-Object {
+        $parameter = (Get-Command $_).ScriptBlock.Ast.Body.ParamBlock, (Get-Command $_).ScriptBlock.Ast.Parameters | ForEach-Object { $_ } | Where-Object { $_.Name.VariablePath.UserPath -eq 'Sleep' }
+        -not $parameter.DefaultValue
+    })
+    Check ($defaults.Count -eq 0) "odd answers: no default -Sleep on $($defaults -join ', '), which would fail at the first pause"
+
+    # ---- not taken ------------------------------------------------------------------------------------------------
+    # Only 201 and 202 say the package was taken. A 200 and a 204 say nothing, so the PUT is repeated.
+    $state.Puts.Clear(); $recordedWaits.Clear()
+    $taken = New-FakePackage 'go.nottaken.a' $version
+    $never = New-FakePackage 'go.nottaken.b' $version
+    [void]$state.Script.Add(@{ Status = 200; Body = '<html>welcome</html>' })
+    [void]$state.Script.Add(@{ Status = 202 })
+    1..5 | ForEach-Object { [void]$state.Script.Add(@{ Status = 204; Body = '' }) }
+    $thrown = $null
+    try { [void](Invoke-Case @($taken, $never)) } catch { $thrown = "$_" }
+    Check (($recordedWaits -join ',') -eq '2,2,5,15,30') "not taken: waits were [$($recordedWaits -join ',')]; want 2 s for the 200, then the four pauses of the 204s"
+    Check ($null -ne $thrown -and $thrown -match 'go\.nottaken\.b' -and $thrown -match '204' -and $thrown -match 'after 1 pushed') "not taken: five 204s did not stop the push by name after 1 pushed: $thrown"
+    $state.Script.Clear()
+
+    # ---- redirect -------------------------------------------------------------------------------------------------
+    $state.Puts.Clear(); $recordedWaits.Clear()
+    $moved = New-FakePackage 'go.moved' $version
+    1..5 | ForEach-Object { [void]$state.Script.Add(@{ Status = 307; Body = ''; Headers = @{ Location = "${prefix}moved/" } }) }
+    $thrown = $null
+    try { [void](Invoke-Case @($moved)) } catch { $thrown = "$_" }
+    Check ($state.Moved.Count -eq 0) "redirect: the PUT followed a 307 to another address: $(@($state.Moved) -join '; ')"
+    Check ($state.Puts.Count -eq 5) "redirect: $($state.Puts.Count) PUTs; want 5"
+    Check ($null -ne $thrown -and $thrown -match 'go\.moved' -and $thrown -match '307') "redirect: five 307s did not stop the push by name: $thrown"
+    $state.Script.Clear()
+
+    # ---- body wait ------------------------------------------------------------------------------------------------
+    $state.Puts.Clear(); $recordedWaits.Clear()
+    $bodyWait = New-FakePackage 'go.bodywait' $version
+    [void]$state.Script.Add(@{ Status = 500; Body = 'Busy. Please retry after 4 seconds.' })
+    [void]$state.Script.Add(@{ Status = 408; Body = 'Request Timeout' })
+    [void]$state.Script.Add(@{ Status = 201 })
+    $case = $null
+    try { $case = Invoke-Case @($bodyWait) } catch { $failures.Add("body wait: the push stopped: $_") }
+    Check (($recordedWaits -join ',') -eq '4,2') "body wait: waits were [$($recordedWaits -join ',')]; want the body's 4 s, then 2 s for the 408"
+    if ($case) { Check ($case.Summary.Pushed -eq 1 -and $case.Summary.Waits -eq 1) "body wait: summary $($case.Summary | Out-String) want 1 pushed, 1 wait" }
+
+    # ---- bad key --------------------------------------------------------------------------------------------------
+    $state.Puts.Clear(); $recordedWaits.Clear()
+    $badKey = New-FakePackage 'go.badkey' $version
+    $thrown = $null
+    try { [void](Invoke-GoNuGetPush -Packages @($badKey) -Source $source -ApiKey "secret`nvalue" -Sleep $recordWait 6>$null) } catch { $thrown = "$_" }
+    Check ($null -ne $thrown -and $thrown -match 'API key' -and $thrown -notmatch 'secret|value') "bad key: not refused as a bad key, or the key is in the message: $thrown"
+    Check ($state.Puts.Count -eq 0 -and $recordedWaits.Count -eq 0) "bad key: $($state.Puts.Count) PUT(s), waits [$($recordedWaits -join ',')]; want none"
 
     # ---- release-nuget.ps1 -ResumePush ----------------------------------------------------------------------------
     $repoSrc = Split-Path $PSScriptRoot -Parent
@@ -360,7 +482,7 @@ try {
     $src = Join-Path $root 'src'
     New-Item -ItemType Directory -Path (Join-Path $src 'go2cs/internal/gencorpusrelease') -Force | Out-Null
     Copy-Item (Join-Path (Split-Path $repoSrc -Parent) 'global.json') $root
-    foreach ($f in 'release-nuget.ps1', '_paths.ps1', '_nugetpush.ps1', 'version.props', 'Directory.Build.props') { Copy-Item (Join-Path $repoSrc $f) $src }
+    foreach ($f in 'release-nuget.ps1', '_paths.ps1', '_nugetpush.ps1', '_nugetfeed.ps1', 'version.props', 'Directory.Build.props') { Copy-Item (Join-Path $repoSrc $f) $src }
     Set-Content -Path (Join-Path $src 'go2cs/go.mod') -Value "module stub`n`ngo 1.21`n"
     Set-Content -Path (Join-Path $src 'go2cs/internal/gencorpusrelease/main.go') -Value "package main`n`nfunc main() {}`n"
 
@@ -439,7 +561,7 @@ try {
     foreach ($id in 'go.x', 'go.lib') { [void](New-FakePackage $id $release $offDir) }
     $gitSaved = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
     try {
-        & git -C $root -c user.name=selftest -c user.email=selftest@invalid -c commit.gpgsign=false commit -q --allow-empty -m "Revert `"release: go2cs converted stdlib $recordVersion`"" 2>&1 | Out-Null
+        & git -C $root -c user.name=selftest -c user.email=selftest@invalid -c commit.gpgsign=false commit -q --allow-empty -m "Revert release: go2cs converted stdlib $recordVersion" 2>&1 | Out-Null
         $offCode = $LASTEXITCODE
     }
     finally { $ErrorActionPreference = $gitSaved }
@@ -489,7 +611,8 @@ try {
     [void]$state.Script.Add(@{ Status = 403; Body = 'Quota Exceeded'; Headers = @{ 'Retry-After' = '1' } })
     $run = Invoke-Release $releaseDir
     Check ($run.Code -eq 0) "resume-release: exit $($run.Code); want 0:`n$($run.Text)"
-    Check ($run.Text -match 'pushed\s+: 2; already published: 1; rate-limit waits: 1') "resume-release: no '2 pushed, 1 already published, 1 wait' line:`n$($run.Text)"
+    Check ($run.Text -match 'pushed: 2; already on the feed: 1; exists, not listed yet \(409\): 0; rate-limit waits: 1') "resume-release: no '2 pushed, 1 already on the feed, 1 wait' line:`n$($run.Text)"
+    Check ($run.Text -match "run \.\\release-nuget\.ps1 -ResumePush once more:\s+it should read 'pushed: 0' and 'exists, not listed yet \(409\): 0'\.\s*$") "resume-release: the last lines do not ask for one more -ResumePush:`n$($run.Text)"
     Check ((@($state.Puts) -join ',') -eq "go.lib $release,go.lib $release,go.x $release") "resume-release: PUTs were $(@($state.Puts) -join ', '); want go.lib (refused), go.lib, go.x"
     Check ($run.Text -notmatch 'Phase 1: bump') "resume-release: Phase 1 ran:`n$($run.Text)"
     Test-PropsUntouched 'resume-release'
@@ -505,5 +628,5 @@ finally {
 }
 
 if ($failures.Count -gt 0) { $failures | ForEach-Object { Write-Host "FAIL: $_" }; exit 1 }
-Write-Host 'nuget-push selftest: PASS (the go2cs tool pointer pushed last; quota waited 7 s and resumed, 4 pushed + 1 skipped; re-run PUT nothing; x.y.z.0 found as x.y.z; 409 counted published; 403 without Retry-After refused by name; -StopOnRateLimit stopped with a resume time and resumed; 503 waited, 500 refused; -ResumePush refused a foreign version, refused a HEAD off the record and an amended record before publishing anything, then pushed 2 + skipped 1 + waited 1 without re-bumping)'
+Write-Host 'nuget-push selftest: PASS (the go2cs tool pointer pushed last; quota waited 7 s and resumed, 4 pushed + 1 skipped; re-run PUT nothing; x.y.z.0 found as x.y.z; 409 counted apart from the published ones; a 200, a 204 or a redirect not counted as pushed, the redirect not followed; 403 without Retry-After refused by name; -StopOnRateLimit stopped with a resume time and resumed; 503 waited, five 500s refused; one odd answer to any request asked again; -ResumePush refused a foreign version, refused a HEAD off the record and an amended record before publishing anything, then pushed 2 + skipped 1 + waited 1 without re-bumping)'
 exit 0

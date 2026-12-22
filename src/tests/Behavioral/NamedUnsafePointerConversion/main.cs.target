@@ -51,7 +51,7 @@ internal static void main() {
     var evalᴛ1 = fromParam(c);
     var evalᴛ2 = c.self();
     var evalᴛ3 = fromLocal();
-    fmt.Println((@unsafe.Pointer.To<cell>(evalᴛ1)).Value.n, (@unsafe.Pointer.To<cell>(evalᴛ2)).Value.n, (@unsafe.Pointer.To<cell>(evalᴛ3)).Value.n);
+    fmt.Println((@unsafe.Pointer.To<cell>(evalᴛ1)).n, (@unsafe.Pointer.To<cell>(evalᴛ2)).n, (@unsafe.Pointer.To<cell>(evalᴛ3)).n);
 
     var cells = new slice<stringptr>(64);
     foreach (var i in range(len(cells))) {
@@ -63,16 +63,16 @@ internal static void main() {
     }
     nint sum = 0;
     foreach (var (i, p) in range(cells)) {
-        if ((@unsafe.Pointer.To<cell>(p)).Value.n != i) {
+        if ((@unsafe.Pointer.To<cell>(p)).n != i) {
             fmt.Println("lost", i);
         }
-        sum += (@unsafe.Pointer.To<cell>(p)).Value.n;
+        sum += (@unsafe.Pointer.To<cell>(p)).n;
     }
     fmt.Println("retained", sum, unpack(label, 16));
 
     stringptr q = (stringptr)@unsafe.Pointer.FromPinnedBox(c);
     ptr a = ptr.FromPinnedBox(c);
-    fmt.Println((@unsafe.Pointer.To<cell>(q)).Value.n, (@unsafe.Pointer.To<cell>((@unsafe.Pointer)q)).Value.n, (@unsafe.Pointer.To<cell>(a)).Value.n);
+    fmt.Println((@unsafe.Pointer.To<cell>(q)).n, (@unsafe.Pointer.To<cell>((@unsafe.Pointer)q)).n, (@unsafe.Pointer.To<cell>(a)).n);
     fmt.Println((uintptr)c == (uintptr)c, new stringptr(@unsafe.Pointer.FromPinnedBox(c)) == q);
     otherptr o = (otherptr)(@unsafe.Pointer)q;
     deepptr d = (deepptr)(@unsafe.Pointer)o;

@@ -4277,6 +4277,11 @@ release published nothing: §2, AMENDED
    then the signer with `-Apply -Overwrite` (one PIN), then Phase 3's exact push. Nothing is re-packed.
 5. **After the publish**, "indexed" means every id in the walkthrough's restore closure is listed — a partial
    index fails restore loudly (NU1102). Then the post-publish smoke, the removed-ID deprecations, the release record.
+   **Then push the same set once more** *(added 2026-12-21, COORD ruling for 1.26.12)*: `release-nuget.ps1 -ResumePush`,
+   run after the index has caught up, must read `pushed: 0` and `exists, not listed yet (409): 0`. The first run counts
+   what the feed answered to each push; this one counts what the feed shows. HEAD must still be the record commit.
+   <!-- The push counts only 201 and 202 as taken, follows no redirect and counts a 409 apart from a package the flat
+        container has: src/_nugetpush.ps1, guarded by src/tests/nuget-push-selftest.ps1 (claude/p2-push-certainty). -->
    **The post-publish smoke** *(added 2026-10-06: 1.24.13.4, run 37426951507)* is the `release-smoke` dispatch
    with `published_version` set to the version just pushed: no pack, and every leg restores from nuget.org, so
    arms A-D read the published packages on all four shipped RIDs, D gating as before the publish.

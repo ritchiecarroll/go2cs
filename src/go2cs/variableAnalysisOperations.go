@@ -13,6 +13,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"slices"
 	"sort"
 	"strings"
 
@@ -2257,7 +2258,8 @@ func (v *Visitor) processPotentialCapture(ident *ast.Ident) {
 		// after capture in the same iteration shares it too: a snapshot would miss that write.
 		if facts := v.varShareFacts(varObj); (facts.loopStmtDefined && v.loopVarsPerLoop(varObj.Pos())) ||
 			facts.writtenAfterCapture && (!facts.loopStmtDefined || isRangeFuncLit(lit)) || facts.writtenInIteration {
-			if escapesToHeap {
+			// A variadic parameter is a plain C# local (`var xs = xsʗp.slice();`) with no box, which the lambda shares.
+			if escapesToHeap && !v.isVariadicParam(varObj) {
 				v.lambdaCapture.boxRefVars[varObj] = true
 			}
 
@@ -2271,6 +2273,24 @@ func (v *Visitor) processPotentialCapture(ident *ast.Ident) {
 	}
 
 	v.lambdaCapture.stmtCaptures[v.lambdaCapture.currentLambda][ident] = true
+}
+
+// isVariadicParam reports whether varObj is the variadic parameter of a function declaration or function literal of the
+// current file.
+func (v *Visitor) isVariadicParam(varObj types.Object) bool {
+	found := false
+
+	ast.Inspect(v.astFile, func(node ast.Node) bool {
+		if field, isField := node.(*ast.Field); isField {
+			if _, isVariadic := field.Type.(*ast.Ellipsis); isVariadic {
+				found = found || slices.ContainsFunc(field.Names, func(name *ast.Ident) bool { return v.info.Defs[name] == varObj })
+			}
+		}
+
+		return !found
+	})
+
+	return found
 }
 
 // varAddressTakenInLambda reports whether the address of varObj is taken inside the lambda currently

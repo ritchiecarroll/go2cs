@@ -580,6 +580,12 @@ func getExprContext[TContext ExprContext](contexts []ExprContext) TContext {
 }
 
 func (v *Visitor) convExpr(expr ast.Expr, contexts []ExprContext) string {
+	// A bidirectional channel filling a directional literal slot or send operand takes the direction
+	// re-stamp (markChanDirNarrowSlots), around whatever renders it, a hoisted temp included.
+	if narrowed, marked := v.chanDirNarrowedSlot(expr, contexts); marked {
+		return narrowed
+	}
+
 	// A call or receive the statement hoisted into its prelude reads its temp here (operandOrder.go).
 	if name, hoisted := v.operandTemps[expr]; hoisted {
 		return name
@@ -1012,6 +1018,11 @@ func (v *Visitor) convExprCore(expr ast.Expr, contexts []ExprContext) string {
 
 		return rendered
 	case *ast.SliceExpr:
+		// A sliced string literal in a slot that takes no span (slicedLiteralStrings.go).
+		if v.slicedLiteralStrings[exprType] {
+			return "(@string)" + v.convSliceExpr(exprType)
+		}
+
 		// Slicing an ARRAY creates a slice, and `arr[:0]` creates one with nothing to observe: the
 		// record goes on the array's own backing store, which every later reslice shares and so
 		// inherits. Slicing a SLICE re-records the same dims against the same backing, which is a
