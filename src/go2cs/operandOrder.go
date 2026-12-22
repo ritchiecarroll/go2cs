@@ -149,6 +149,12 @@ func (w *operandOrderWalk) walkUnit(unit ast.Expr, kind operandOrderKind, target
 // when gc reads it at its place (operandBoxedEarly).
 func (w *operandOrderWalk) walkTo(expr ast.Expr, target types.Type) {
 	if target != nil && w.v.operandBoxedEarly(expr, target) {
+		// `&x` and a pointer conversion move nothing unless they read an operand a call can write (`&s[i]`).
+		if isPointerUnderlying(w.v.getExprType(expr)) && !isAddressOfLiteral(expr) {
+			w.walkCopied(expr)
+			return
+		}
+
 		first := len(w.events)
 		w.walk(expr)
 		w.enclose(ast.Unparen(expr), first)
@@ -156,6 +162,18 @@ func (w *operandOrderWalk) walkTo(expr ast.Expr, target types.Type) {
 	}
 
 	w.walk(expr)
+}
+
+// isAddressOfLiteral reports whether expr is &T{...}.
+func isAddressOfLiteral(expr ast.Expr) bool {
+	address, isUnary := ast.Unparen(expr).(*ast.UnaryExpr)
+
+	if !isUnary || address.Op != token.AND {
+		return false
+	}
+
+	_, isLiteral := ast.Unparen(address.X).(*ast.CompositeLit)
+	return isLiteral
 }
 
 // walk visits expr in evaluation order.
