@@ -263,6 +263,52 @@ public class UnsafeSliceArrayPointerTests
         return go.array<byte>.AliasPointer(Ꮡ(b, 2), 4).slice();
     }
 
+    // The slice over a view is held by the view's chain root, at the ROOT's address, so the two must be one address, for
+    // every kind of box a view can be over. The variable's box is then pinned once, however many views are made of it.
+    [TestMethod]
+    public void AViewAndItsRootAreOneAddress()
+    {
+        ref ulong k = ref heap(1UL, out ж<ulong> Ꮡk);
+        ref flat f = ref heap(new flat(), out ж<flat> Ꮡf);
+        slice<flat> fs = new flat[3];
+
+        OneAddress<ulong, byte>(Ꮡk);
+        OneAddress<flat, byte>(Ꮡf);
+        OneAddress<flat, uint>(Ꮡf);
+        OneAddress<uint, byte>(Ꮡf.of((ref flat v) => ref v.b));
+        OneAddress<flat, byte>(Ꮡ(fs, 1));
+        OneAddress<uint, ushort>(Ꮡ(fs, 2).of((ref flat v) => ref v.b));
+
+        @unsafe.Slice(Ꮡf.of((ref flat v) => ref v.b).Reinterpret<uint, byte>(), 4)[0] = 7;
+        Assert.AreEqual(7u, f.b, "a view of a field starts at the field");
+        @unsafe.Slice(Ꮡ(fs, 1).Reinterpret<flat, byte>(), 8)[4] = 5;
+        Assert.AreEqual(5u, fs[1].b);
+        Refused(() => @unsafe.Slice(Ꮡf.of((ref flat v) => ref v.b).Reinterpret<uint, byte>(), 5), PastTheEnd);
+    }
+
+    private static void OneAddress<TFrom, TTo>(ж<TFrom> root)
+    {
+        ж<TTo> view = root.Reinterpret<TFrom, TTo>();
+
+        Assert.AreEqual(((uintptr)root).Value, ((uintptr)view).Value, $"{typeof(TFrom).Name} as {typeof(TTo).Name}");
+        GC.KeepAlive(root);
+    }
+
+    // Many views of one variable name one storage, and a slice of one keeps it alive when nothing else does.
+    [TestMethod]
+    public void SlicesOfManyViewsOfOneVariableShareIt()
+    {
+        ref ulong k = ref heap(0UL, out ж<ulong> Ꮡk);
+        slice<byte> first = @unsafe.Slice(Ꮡk.Reinterpret<ulong, byte>(), 8);
+
+        for (int i = 0; i < 100; i++)
+            @unsafe.Slice(Ꮡk.Reinterpret<ulong, byte>(), 8)[i % 8]++;
+
+        Assert.AreEqual(0x0C0C0C0C0D0D0D0DUL, k);
+        Assert.AreEqual((byte)13, first[0]);
+        Assert.IsTrue(Ꮡ(first, 3) == Ꮡ(@unsafe.Slice(Ꮡk.Reinterpret<ulong, byte>(), 8), 3), "&s[3] of either is one pointer");
+    }
+
     // `[][8]byte` read as uint64: each [8]byte is storage of its own, so one word is shared and two are refused.
     [TestMethod]
     public void AWordOverAnArrayElementIsSharedAndTwoAreRefused()

@@ -2452,6 +2452,10 @@ public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.N
     if (ArrayWindow(ptr, n, out window))
         return window;
 
+    // The bytes of a variable or an element, `unsafe.Slice((*byte)(unsafe.Pointer(&k)), 8)`: asked of k's own box.
+    if (RootSlice(ptr, n, out window))
+        return window;
+
     // No window on a T[] — a heap box, a struct field, or a REINTERPRETING pointer over an element neither window above
     // takes: one of another size, or a pair the layout rule refuses.
     //
@@ -2516,6 +2520,31 @@ private static bool ArrayWindow<T>(ж<T> ptr, int n, out slice<T> window) {
     // the windows `&a[0]` itself would take.
     return first is ж<T> same ? ElementWindow.TryGet(same, n, out window) :
         first is IReinterpretSource other && ReinterpretWindow.TryGetFrom(other, n, out window);
+}
+
+// The slice over the n elements at a VIEW of a Go value, `(*byte)(unsafe.Pointer(&k))`, held by the value's own box. The cast
+// makes a new view at every evaluation, and a view held for its own sake pinned and registered k again at each one (1.1 us
+// a call where the copy took 0.2; i9's measurement, 2026-12-22). A view is its root's storage from the root's first byte
+// (ReinterpretRef), so the root's address is the view's, and k's box is pinned once. False for a pointer that is no view,
+// for storage with no address, and for n = 1, which keeps the pointer it was given (`&s[0] == &k`).
+private static bool RootSlice<T>(ж<T> ptr, int n, out slice<T> window) {
+    window = default;
+
+    if (n <= 1 || System.Runtime.CompilerServices.RuntimeHelpers.IsReferenceOrContainsReferences<T>() || GoSliceLimit.IsZeroSize<T>() ||
+        ptr is not IReinterpretView { ReinterpretRoot: not null } ||
+        ReinterpretAliasing.UltimateRoot(ptr) is not IHeldStorage root || root is not INilPointer rootPointer)
+        return false;
+
+    nuint address = rootPointer.StableAddress();
+
+    if (ManagedPointerTokens.IsTaggedToken(address) || root.HeldBytesFrom(address) == 0 || !HeldObject(root, out _, out nuint end))
+        return false;
+
+    if (end - address < (nuint)n * (nuint)System.Runtime.CompilerServices.Unsafe.SizeOf<T>())
+        throw PastTheEnd<T>(n);
+
+    window = slice<T>.OverNativeMemory(address, n, n, NativeSliceAnchors<T>.For(root));
+    return true;
 }
 
 // The slice over the n elements at a pointer that names Go storage by ADDRESS: the bytes of an int or of a [2]uint32, a
