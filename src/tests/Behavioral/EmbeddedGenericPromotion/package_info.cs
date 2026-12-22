@@ -27,6 +27,8 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("696e746572666163657b4465636f6465282920737472696e677d", "calls_type")]
+[assembly: GoDynamicTypeLift("696e746572666163657b456e636f6465282920737472696e677d", "calls_typeᴛ1")]
 [assembly: GoDynamicTypeLift("696e746572666163657b5472794c6f636b282920626f6f6c3b20556e6c6f636b28297d", "held_m")]
 // </ExportedTypeAliases>
 
@@ -85,7 +87,8 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("generic_struct.go", "generic_struct.cs", "AEqGAaKClKaygoKmgoKCgpSCgoL2iIKUgtaCgoKCgoKCgoKClIKCgoKUgoKCgoKClIKCgoKCkoKCgoKUgpSCgoKCgoKCgpSCgpSC")]
-[assembly: GoPositionMap("main.go", "main.cs", "AAwW2gA7WgAJEIKCgoKCtIKClIKCloKClIKUgpSCmIKCgoKSloKCgoKCgpKWgoKCgoKWgoKCgoKU")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwW2gA7WgAJEIKCgoKCtIKClIKCloKClIKUgpSCmIKCgoKSloKCgoKCgpKWgoKCgoKWgoKCgoKUgg==")]
+[assembly: GoPositionMap("repeated_embed.go", "repeated_embed.cs", "AFykAYKCgpSkpKaCooKUsoKygqKCsoKygg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -102,13 +105,25 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface adder<T> {}
+    internal partial interface calls_type {}
+    internal partial interface calls_typeᴛ1 {}
     internal partial interface held_m {}
     internal partial interface lister<T> {}
+    [GoBoxViews] internal partial struct @in {}
+    [GoBoxViews] internal partial struct below {}
+    [GoBoxViews] internal partial struct belowLast {}
     internal partial struct byPointer<T> {}
     [GoBoxViews] internal partial struct cache<K, V> {}
+    internal partial struct deeper {}
+    [GoBoxViews] internal partial struct direct {}
+    [GoBoxViews] [GoValueClone("v")] internal partial struct directGeneric<T> {}
+    [GoBoxViews] internal partial struct directLast {}
+    [GoBoxViews] [GoValueClone("v")] internal partial struct directLastGeneric<T> {}
     internal partial struct genIndexer<T> {}
     internal partial struct genPtr<T> {}
     internal partial struct guarded<T> {}
+    [GoValueClone("v")] internal partial struct inG<T> {}
+    internal partial struct inV {}
     [GoBoxViews] internal partial struct intLister {}
     [GoValueClone("key")] internal partial struct keyed<K, V> {}
     [GoTypeArgs("O")] internal partial struct kinds<O, OΔObject> {}
@@ -117,13 +132,18 @@ public static partial class main_package
     internal partial struct localLister {}
     [GoBoxViews] internal partial struct nearer {}
     [GoValueClone("keyed")] internal partial struct nested<K, V> {}
+    [GoBoxViews] internal partial struct overInstance {}
+    [GoBoxViews] [GoValueClone("inG", "v")] internal partial struct overInstanceGeneric<T> {}
     internal partial struct podFirster {}
     internal partial struct podKinds {}
     internal partial struct podLister {}
     internal partial struct ptrIndexer {}
     internal partial struct shadowLister {}
     [GoValueClone("v")] internal partial struct stamp<T> {}
+    internal partial struct tied {}
     [GoValueClone("v")] internal partial struct timed<T> {}
+    [GoValueClone("v")] internal partial struct value<T> {}
+    internal partial struct valueLast {}
     internal partial struct Δclosed {}
     public partial interface Adder {}
     public partial interface Firster {}

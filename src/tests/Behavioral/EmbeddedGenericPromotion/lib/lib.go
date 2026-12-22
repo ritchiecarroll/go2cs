@@ -53,3 +53,17 @@ func (k Kinds[T]) KindNames() []string {
 
 // Guard holds a third package's pointer-receiver methods one level down.
 type Guard struct{ sync.RWMutex }
+
+// Box has a pointer-receiver method that keeps the address of its field, Val a value-receiver one.
+type Box struct{ S string }
+
+var last *string
+
+func (b *Box) Decode() string {
+	last = &b.S
+	return "Box " + *last
+}
+
+type Val struct{ S string }
+
+func (v Val) Encode() string { return "Val " + v.S }

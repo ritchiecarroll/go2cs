@@ -77,8 +77,8 @@ func ReachReturn[T Reacher](f func() (T, error)) (Reacher, error) {
 	return f()
 }
 
-// ReachVar declares two Reacher slots from one (T, T) call. Its caller passes an interface T: a
-// pointer T at two results of a func parameter is not projected at the call yet (CS0311).
+// ReachVar declares two Reacher slots from one (T, T) call. It is called with an interface T and
+// with a pointer T.
 func ReachVar[T Reacher](f func() (T, T)) string {
 	var a, b Reacher = f()
 	return a.Reach() + "+" + b.Reach()

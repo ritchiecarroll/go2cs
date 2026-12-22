@@ -198,26 +198,26 @@ internal static void main() {
     });
     var fieldWordʗ6 = fieldWord;
     var rpʗ1 = rp;
-    pin("map word stored from another variable", variableStore, [GoFunc("main.func14")] () => {
+    served("map word stored from another variable", [GoFunc("main.func14")] () => {
         ref var other = ref heap<map<@string, nint>>(new map<@string, nint>{["b"] = 2, ["c"] = 3}, out var Ꮡother);
-        @unsafe.Pointer.StoreWord(fieldWordʗ6("M"), ~Ꮡ(new @unsafe.Pointer((uintptr)Ꮡother)));
+        @unsafe.Pointer.StoreWord(fieldWordʗ6("M"), ~Ꮡ(@unsafe.Pointer.OfWordValue(other)));
         return (fmt.Sprint(len(rpʗ1.M), rpʗ1.M["b"]), (@string)"2 2");
     });
     var fieldWordʗ7 = fieldWord;
     var rpʗ2 = rp;
-    pin("named map word stored from another variable", variableStore, [GoFunc("main.func15")] () => {
+    served("named map word stored from another variable", [GoFunc("main.func15")] () => {
         ref var other = ref heap<Labels>(new Labels(new map<@string, nint>{["b"] = 2, ["c"] = 3}), out var Ꮡother);
-        @unsafe.Pointer.StoreWord(fieldWordʗ7("L"), ~Ꮡ(new @unsafe.Pointer((uintptr)Ꮡother)));
+        @unsafe.Pointer.StoreWord(fieldWordʗ7("L"), ~Ꮡ(@unsafe.Pointer.OfWordValue(other)));
         return (fmt.Sprint(len(rpʗ2.L), rpʗ2.L["b"]), (@string)"2 2");
     });
     var fieldWordʗ8 = fieldWord;
     served("named channel field nil test at its offset", [GoFunc("main.func16")] () => (@unsafe.Pointer.LoadWord(fieldWordʗ8("C")) != nil, true));
     var fieldWordʗ9 = fieldWord;
     var rpʗ3 = rp;
-    pin("string field read as unsafe.Pointer", arithmetic, [GoFunc("main.func17")] () => (@unsafe.Pointer.LoadWord(fieldWordʗ9("S")) == @unsafe.Pointer.FromPinnedBox(@unsafe.StringData(rpʗ3.S)), true));
+    served("string field read as unsafe.Pointer", [GoFunc("main.func17")] () => (@unsafe.Pointer.LoadWord(fieldWordʗ9("S")) == @unsafe.Pointer.FromPinnedBox(@unsafe.StringData(rpʗ3.S)), true));
     var fieldWordʗ10 = fieldWord;
     var rpʗ4 = rp;
-    pin("slice field read as unsafe.Pointer", arithmetic, [GoFunc("main.func18")] () => (@unsafe.Pointer.LoadWord(fieldWordʗ10("B")) == @unsafe.Pointer.FromPinnedBox(@unsafe.SliceData(rpʗ4.B)), true));
+    served("slice field read as unsafe.Pointer", [GoFunc("main.func18")] () => (@unsafe.Pointer.LoadWord(fieldWordʗ10("B")) == @unsafe.Pointer.FromPinnedBox(@unsafe.SliceData(rpʗ4.B)), true));
     var fieldWordʗ11 = fieldWord;
     var rpʗ5 = rp;
     served("pointer embed read as unsafe.Pointer", [GoFunc("main.func19")] () => (@unsafe.Pointer.LoadWord(fieldWordʗ11("Inner")) == @unsafe.Pointer.FromPinnedBox(rpʗ5.Inner), true));

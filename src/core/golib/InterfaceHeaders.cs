@@ -25,6 +25,7 @@ using System;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace go.golib;
 
@@ -264,6 +265,54 @@ public static class HeaderStore
     {
         box.Value = value;
         box.OnHeaderStore();
+    }
+
+    /// <summary>
+    /// <see cref="Store{T}"/> for a pointee that may hold nil, <c>*p = v</c> with p a <c>**T</c> or a <c>*[]T</c>.
+    /// </summary>
+    public static void StoreSlot<T>(ж<T> box, T value)
+    {
+        box.ValueSlot = value;
+        box.OnHeaderStore();
+    }
+
+    /// <summary>
+    /// atomic.SwapPointer through a <c>**T</c> that views a variable of another pointer type (PointerWordViews.cs): the
+    /// variable's own slot is exchanged. False for every other <paramref name="box"/>, whose slot is its own.
+    /// </summary>
+    public static bool TryExchange<T>(ж<ж<T>> box, ж<T>? value, out ж<T>? previous)
+    {
+        previous = null;
+
+        if (box is not IReinterpretView { ReinterpretRoot: PointerWordView view })
+            return false;
+
+        previous = (ж<T>?)view.Exchange(value);
+        return true;
+    }
+
+    /// <summary>atomic.CompareAndSwapPointer through such a view; null for every other <paramref name="box"/>.</summary>
+    public static bool? TryCompareAndSwap<T>(ж<ж<T>> box, ж<T>? old, ж<T>? value) =>
+        box is IReinterpretView { ReinterpretRoot: PointerWordView view } ? view.CompareAndSwap(old, value) : null;
+
+    /// <summary>
+    /// <c>*p = append(*p, values...)</c> with p a <c>*[]T</c>. Where p views a []*A as a slice of words (PointerWordViews.cs),
+    /// the values go to the variable's own slice, so that a loop of appends costs what Go's does.
+    /// </summary>
+    public static void AppendSlot<T>(ж<slice<T>> box, params ReadOnlySpan<T> values)
+    {
+        if (box is IReinterpretView { ReinterpretRoot: PointerWordView view })
+        {
+            view.Append(MemoryMarshal.CreateReadOnlySpan(ref Unsafe.As<T, object?>(ref MemoryMarshal.GetReference(values)), values.Length));
+            return;
+        }
+
+        slice<T> slice = box.ValueSlot;
+
+        foreach (T value in values)
+            slice = builtin.append(slice, value);
+
+        StoreSlot(box, slice);
     }
 
     /// <summary>

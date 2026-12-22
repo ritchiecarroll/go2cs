@@ -7,6 +7,9 @@ type Entry struct {
 	N int
 }
 
+// Name is a map key of the package's own.
+type Name string
+
 // Set plays colltab.ContractTrieSet.
 type Set []Entry
 

@@ -61,4 +61,21 @@ partial struct Guard {
     /*embed*/ public sync_package.RWMutex RWMutex;
 }
 
+partial struct Box {
+    public @string S;
+}
+
+internal static ж<@string> last;
+
+internal static @string Decode⁔(/*this*/ ж<Box> Ꮡb) {
+    last = Ꮡb.ᏑS;
+    return "Box "u8 + last.Value;
+}
+
+partial struct Val {
+    public @string S;
+}
+
+internal static @string Encode⁔(/*this*/ Val v) { return "Val "u8 + v.S; }
+
 } // end lib_package

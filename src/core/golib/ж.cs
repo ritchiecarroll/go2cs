@@ -1574,13 +1574,16 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         object? alias = GoReflect.ResolveInteriorAlias(baseBox, offset, typeof(T), out string shape, out object? scalarTerminal);
 
         // THE SIZE-EQUAL PUN (C45-INTERIOR-REACH (b); GoReflect.InteriorAlias.cs header, owner ruling 2026-12-10). The
-        // walk refused a node at offset 0 as a type mismatch: answer it through the reinterpret view the DIRECT
-        // conversion builds, only where both sides hold references or neither does, the sizes are equal, and the direct
-        // form's rule holds over the same root. `type MyInt int64` read through *int64 is one case, and a field of one
-        // defined slice type read as another, json-iterator's RawMessage as encoding/json's (`*((*json.RawMessage)(ptr))`,
-        // config.go), the other; int32 asked as int64 (size) and a pointer slot asked as int64 (references) keep the refusal.
+        // walk refused a scalar node at offset 0 as a type mismatch: answer it through the reinterpret view the DIRECT
+        // conversion builds, only where neither side holds a reference, the sizes are equal, and the direct form's rule
+        // holds over the same root. `type MyInt int64` read through *int64 is the case; int32 asked as int64 (size) and
+        // a pointer slot asked as int64 (references) keep the refusal.
+        //
+        // SIDES THAT HOLD REFERENCES (2026-12-22, protobuf): the same, where the direct form's rule holds (`type Blob []byte`
+        // read through *[]byte, []Enum through *[]int32), and a pointer variable read as a pointer of another type, whose
+        // storage is a holder (PointerWordViews.cs).
         if (alias is null && scalarTerminal is not null &&
-            ReinterpretAliasing.SizeEqualPunRoot(scalarTerminal, typeof(T), Unsafe.SizeOf<T>(), RuntimeHelpers.IsReferenceOrContainsReferences<T>()) is { } root)
+            PointerWordView.RootFor(scalarTerminal, typeof(T), Unsafe.SizeOf<T>(), RuntimeHelpers.IsReferenceOrContainsReferences<T>()) is { } root)
         {
             alias = root as ж<T> ?? new FieldRefBox<T>(root, RootReinterpretRef);
             shape += " (size-equal pun)";

@@ -240,6 +240,40 @@ func laterTargets() {
 	fmt.Println("panic in a later index", x)
 }
 
+type node struct {
+	val  int
+	next *node
+}
+
+// The later expression makes no call: it reads the variable through a pointer or a slice taken earlier.
+func readBack() {
+	x := 1
+	p := &x
+	x, a := 2, *p
+	fmt.Println("dereference", x, a, *p)
+	n := node{val: 1}
+	q := &n
+	n, b := node{val: 5}, q.val
+	fmt.Println("field", n.val, b, q.val)
+	arr := [3]byte{'a', 'b', 'c'}
+	view, whole := arr[:], &arr
+	arr, c := [3]byte{'d', 'e', 'f'}, view[1]
+	arr, d := [3]byte{'g', 'h', 'i'}, whole[2]
+	arr, s := [3]byte{'j', 'k', 'l'}, string(view)
+	arr, copied := [3]byte{'m', 'n', 'o'}, [3]byte(view)
+	fmt.Println("elements", string(arr[:]), string(c), string(d), s, string(copied[:]))
+	list := &node{1, nil}
+	head := &list
+	list, v := &node{2, list}, (*head).val
+	fmt.Println("list", list.val, list.next.val, v)
+	pp := &p
+	y := 9
+	p, e := &y, **pp
+	fmt.Println("pointer", *p, e)
+	x, _ = 7, *head
+	fmt.Println("blank", x)
+}
+
 func main() {
 	reuseInt()
 	reuseAddress()
@@ -256,4 +290,5 @@ func main() {
 	variadic(1, 2)
 	variadicLiterals()
 	laterTargets()
+	readBack()
 }
