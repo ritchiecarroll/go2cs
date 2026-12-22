@@ -584,8 +584,7 @@ internal static error AddFS⁔(/*this*/ ж<Writer> Ꮡw, fs.FS fsys) {
         if (err != nil) {
             return err;
         }
-        var fʗ1 = f;
-        deferᶠ(fʗ1.Close, ref ᒐ);
+        deferᶠ(f.Close, ref ᒐ);
         (_, err) = io.Copy(fw, fs_FileᴠReader.ᐧFrom(f));
         return err;
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } });

@@ -63,8 +63,9 @@ namespace go;
     // What a nil deferred func does when it is called: Go's nil-dereference runtime error (panicmem).
     private static readonly Action s_nilDeferredCall = static () => throw RuntimeErrorPanic.NilPointerDereference();
 
-    private Action? m_d0, m_d1, m_d2, m_d3;
-    private List<Action>? m_overflow;
+    // A slot holds an Action, or a DiscardingCall for a method group with a result (deferᶠ).
+    private object? m_d0, m_d1, m_d2, m_d3;
+    private List<object>? m_overflow;
     private int m_count;
     private System.Runtime.ExceptionServices.ExceptionDispatchInfo? m_foreignRethrow;
 
@@ -91,10 +92,14 @@ namespace go;
     /// </para>
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void Push(Action? deferred)
-    {
-        deferred ??= s_nilDeferredCall;
+    public void Push(Action? deferred) => PushSlot(deferred ?? s_nilDeferredCall);
 
+    /// <summary>Registers a deferred call whose result Go discards.</summary>
+    internal void PushDiscarding(DiscardingCall deferred) => PushSlot(deferred);
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void PushSlot(object deferred)
+    {
         switch (m_count)
         {
             case 0:
@@ -110,7 +115,7 @@ namespace go;
                 m_d3 = deferred;
                 break;
             default:
-                (m_overflow ??= new List<Action>()).Add(deferred);
+                (m_overflow ??= new List<object>()).Add(deferred);
                 break;
         }
 
@@ -214,7 +219,7 @@ namespace go;
 
             // The delegate the loop last invoked: the one accepted re-raise is recognised by its OWN method
             // (ReRaisedByTheDeferredDelegate), never by frames missing from a trace.
-            Action? deferred = null;
+            object? deferred = null;
 
             // Whether a recovery completed in this sequence. Go then runs the frame's remaining deferred calls
             // from runtime.deferreturn, so a nil deferred func faulting after it shows deferreturn beneath
@@ -234,13 +239,26 @@ namespace go;
                         if (handling is null)
                         {
                             int top = --m_count;
-                            Slot(top)();
+
+                            // Written here and below rather than in a helper, which would put a frame between
+                            // Run and the call where the JIT does not inline it.
+                            object slot = Slot(top);
+
+                            if (slot is Action plain)
+                                plain();
+                            else
+                                Unsafe.As<DiscardingCall>(slot).Invoke();
+
                             ClearSlot(top);
                             continue;
                         }
 
                         deferred = Pop();
-                        deferred();
+
+                        if (deferred is Action action)
+                            action();
+                        else
+                            Unsafe.As<DiscardingCall>(deferred).Invoke();
 
                         // A deferred call that recovered this sequence's panic has RETURNED: Go's recovery
                         // completes here and the panicking frames leave the stack, so a later deferred
@@ -488,7 +506,7 @@ namespace go;
         Justification = "Reads only the frame method's identity, which a running method keeps under any trim. Without its metadata " +
                         "(Native AOT) it answers 'not re-raised': the site stays unowned, so a trace on that path omits its frames; recover " +
                         "is unaffected. Proof: GolibAotProbe's recover, re-panic, recovers:true and goroutine scenarios, same stdout on JIT and TrimMode=full.")]
-    private static bool ReRaisedByTheDeferredDelegate(Action? deferred, PanicException raised)
+    private static bool ReRaisedByTheDeferredDelegate(object? deferred, PanicException raised)
     {
         if (deferred is null || raised.Catches != 2 || raised.SiteEndsAtRun || raised.SiteTrace?.GetFrames() is not { Length: > 0 } site)
             return false;
@@ -496,10 +514,16 @@ namespace go;
         System.Reflection.MethodBase? catcher = site[^1].GetMethod();
 
         // A deferred call that recovers is registered through RecoveringCall; the call it stands for is the one compared.
-        if (deferred.Target is RecoveringCall recovering)
+        if (deferred is Action { Target: RecoveringCall recovering })
             deferred = recovering.Call;
 
-        return catcher is not null && catcher != RunMethod && golib.GoFuncPair.Underlying(deferred).Method == catcher;
+        // So is the method behind a DiscardingCall, registered itself or as the call a RecoveringCall makes.
+        if ((deferred as Action)?.Target is DiscardingCall wrapped)
+            deferred = wrapped;
+
+        Delegate called = deferred is DiscardingCall discarding ? discarding.Call : (Action)deferred;
+
+        return catcher is not null && catcher != RunMethod && golib.GoFuncPair.Underlying(called).Method == catcher;
     }
 
     // GO'S DIRECT-CALL RULE FOR recover (COORD ruling 2026-10-22, Option B). recover returns nil unless it is called
@@ -553,6 +577,25 @@ namespace go;
         }
     }
 
+    /// <summary>
+    /// A deferred method group with a result, which Go discards (<c>deferᶠ</c>). The frame keeps this one object beside
+    /// the method's own delegate, where an <see cref="Action"/> that discards the result takes a closure and a second
+    /// delegate.
+    /// </summary>
+    internal abstract class DiscardingCall
+    {
+        internal abstract Delegate Call { get; }
+
+        internal abstract void Invoke();
+    }
+
+    internal sealed class DiscardingCall<TResult>(Func<TResult> call) : DiscardingCall
+    {
+        internal override Delegate Call => call;
+
+        internal override void Invoke() => call();
+    }
+
     // Identifies this thread for SiteOwnerThread: an object, so no two threads ever share one (a managed
     // thread id can be reused once a thread ends). Read only on the panic path.
     [ThreadStatic] private static object? t_threadToken;
@@ -597,19 +640,19 @@ namespace go;
 
     // LIFO removal. The slot is cleared on the way out so a frame that outlives its drain (it
     // cannot, but the JIT does not know that) holds no reference to a run delegate.
-    private Action Pop()
+    private object Pop()
     {
         m_count--;
 
         if (m_count > 3)
         {
             int index = m_count - 4;
-            Action overflowed = m_overflow![index];
+            object overflowed = m_overflow![index];
             m_overflow.RemoveAt(index);
             return overflowed;
         }
 
-        Action deferred;
+        object deferred;
 
         switch (m_count)
         {
@@ -635,7 +678,7 @@ namespace go;
     }
 
     // The normal-return loop's halves of Pop: read a slot, and clear it once its call has returned (Run).
-    private readonly Action Slot(int index) => index switch
+    private readonly object Slot(int index) => index switch
     {
         0 => m_d0!,
         1 => m_d1!,

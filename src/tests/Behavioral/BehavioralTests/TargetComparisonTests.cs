@@ -664,6 +664,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckDeferArgEnclosingCapture() => CheckTarget("DeferArgEnclosingCapture");
 
     [TestMethod]
+    public void CheckDeferBindsReceiver() => CheckTarget("DeferBindsReceiver");
+
+    [TestMethod]
     public void CheckDeferCallFuncLitArgCapture() => CheckTarget("DeferCallFuncLitArgCapture");
 
     [TestMethod]

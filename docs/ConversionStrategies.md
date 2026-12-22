@@ -220,7 +220,7 @@ means a [golib](#the-golib-runtime-library) type or function implements it at ru
 
 <!-- sources, one per row, top to bottom (every C# form is copied from real emission):
   src/core/bufio/bufio.cs:17#3ddbb0 · src/core/bufio/bufio.cs:14#a6e909 ·
-  src/tests/Behavioral/PackageVarInitOrder/registry.cs.target:23#385172 + src/core/image/png/reader.cs:1255#c96c26 ·
+  src/tests/Behavioral/PackageVarInitOrder/registry.cs.target:23#385172 + src/core/image/png/reader.cs:1254#c96c26 ·
   (the lazy holder: src/core/unicode/tables.cs:2887 `[GoLazy] partial class lazyᴛ_Lu {`) ·
   src/core/reflect/all_test.cs:64#626291 + src/core/reflect/go2cs_test_host.cs:1#0abf19 ·
   src/tests/Behavioral/MapCommaOk/MapCommaOk.csproj:189#df9083 (ProjectReference; NuGet via -recurse=nuget) ·
@@ -8414,12 +8414,12 @@ receiver-field call lowered into the finally (golden DeferFinallyLowering/main.c
 function that calls recover() or has named results), runtime.Goexit, the crash report, and
 (manual-conversions.md, runtime.Stack sections) the Go-shaped tracebacks, main-goroutine Goexit and
 the NoInlining pin on runtime.Caller callers. src/core/golib/GoFrame.cs: m_d0..m_d3 are the inline slots; a
-fifth registration allocates the List<Action> overflow. PanicException: src/core/golib/PanicException.cs:32#6fd451.
-Run() re-throws a panic no deferred call recovered: GoFrame.cs:120-149#1286a5. Capture parks it for recover():
-GoFrame.cs:712-743#7c8067; builtin.recover reads and clears that slot: builtin.cs:349#9159ef. defer/panic/recover live on
+fifth registration allocates the List<object> overflow. PanicException: src/core/golib/PanicException.cs:32#6fd451.
+Run() re-throws a panic no deferred call recovered: GoFrame.cs:125-154#1286a5. Capture parks it for recover():
+GoFrame.cs:755-786#7c8067; builtin.recover reads and clears that slot: builtin.cs:349#9159ef. defer/panic/recover live on
 the partial class builtin (builtin.DeferRegistrations.cs:56#ffe49b, builtin.cs:299#09e845, :349#9159ef); the project-wide
 `using static go.builtin` is described at builtin.cs:35#bbc027. A non-panic exception fails IsPanic and propagates
-unchanged while the finally still runs the defers: GoFrame.cs:636-707#093b3c. -->
+unchanged while the finally still runs the defers: GoFrame.cs:679-750#af6cd8. -->
 **A function that defers wraps its body in `try`/`catch`/`finally`.** This is the smallest `defer`:
 
 <!-- source: src/tests/Behavioral/DeferSimple/DeferSimple.go:5-9 -->
@@ -8578,7 +8578,7 @@ Package `main` exports nothing, so a program's own functions follow Go. A `defer
 func-typed field or an interface method is marked when its signature matches a recovering function of the
 package. An unexported recovering function that another package receives as a func value and defers is not
 marked there, so its `recover` returns `nil`.
-<!-- the mark: src/core/golib/GoFrame.cs:520 `public static bool TakeDeferredCall()`; the read:
+<!-- the mark: src/core/golib/GoFrame.cs:544 `public static bool TakeDeferredCall()`; the read:
      src/core/golib/builtin.cs:377 `public static object? recover(bool calledByDefer) => calledByDefer ? recover() : null;`;
      a literal reached through a func value: :394 `public static object? recoverChecked()`; the converter's forms:
      src/go2cs/recoverForms.go. Guard: src/tests/Behavioral/RecoverInHelper, compared with Go's output (the
@@ -9012,7 +9012,7 @@ Anything the proof cannot follow keeps the full stack, unrecorded. That includes
 func value, a range-over-func loop, and a goroutine that reaches either through the standard library, so a
 goroutine that does I/O, formats with `fmt` or serves a connection keeps the default 256 MiB
 reservation. A mistaken mark would crash where Go grows the stack, so the proof gives up rather than guess.
-<!-- The proof: src/go2cs/goroutineStackAnalysis.go; the mark: src/go2cs/visitGoStmt.go:343
+<!-- The proof: src/go2cs/goroutineStackAnalysis.go; the mark: src/go2cs/visitGoStmt.go:349
      `recorded := bounded && v.boundedGoRecordable()`, recorded by src/go2cs/goroutineStackRecords.go:136
      `func applyBoundedGoRecords(packageInfoLines []string, packageInfoFileName string, mergeExisting bool) []string {`;
      the interception: src/gen/go2cs-gen/BoundedGoroutineInterceptorGenerator.cs:55

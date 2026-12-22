@@ -661,6 +661,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckDeferArgEnclosingCapture() => CheckTarget("DeferArgEnclosingCapture");
 
     [TestMethod]
+    public void CheckDeferBindsReceiver() => CheckTarget("DeferBindsReceiver");
+
+    [TestMethod]
     public void CheckDeferCallFuncLitArgCapture() => CheckTarget("DeferCallFuncLitArgCapture");
 
     [TestMethod]

@@ -86,17 +86,16 @@ internal static partial (nint, uint16, uint16) handshakes(nint n, tls.Certificat
     if (err != nil) {
         throw panic(err);
     }
-    var lnʗ1 = ln;
-    deferᶠ(lnʗ1.Close, ref ᒐ);
+    deferᶠ(ln.Close, ref ᒐ);
 
     var done = new channel<EmptyStruct>(0);
     var doneʗ1 = done;
-    var lnʗ2 = ln;
+    var lnʗ1 = ln;
     var serverConfʗ1 = serverConf;
     goǃ([GoFunc("handshakes.func1")] () => { GoFrame ᒐ = default; try {
         defer(ᴛ1 => close(ᴛ1), doneʗ1, ref ᒐ);
         for (nint i = 0; i < n; i++) {
-            var (c, errΔ1) = lnʗ2.Accept();
+            var (c, errΔ1) = lnʗ1.Accept();
             if (errΔ1 != nil) {
                 return;
             }
