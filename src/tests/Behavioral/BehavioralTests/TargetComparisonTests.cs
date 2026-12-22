@@ -1270,6 +1270,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckForeignValueImplementSuppression() => CheckTarget("ForeignValueImplementSuppression");
 
     [TestMethod]
+    public void CheckForeignValueTypeConstraint() => CheckTarget("ForeignValueTypeConstraint");
+
+    [TestMethod]
     public void CheckForeverWaitWorkersMainReturns() => CheckTarget("ForeverWaitWorkersMainReturns");
 
     [TestMethod]
@@ -4430,6 +4433,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckValueReceiverPointerMethodCall() => CheckTarget("ValueReceiverPointerMethodCall");
+
+    [TestMethod]
+    public void CheckValueTypeMethodConstraint() => CheckTarget("ValueTypeMethodConstraint");
 
     [TestMethod]
     public void CheckVarInitAfterFuncScope() => CheckTarget("VarInitAfterFuncScope");
