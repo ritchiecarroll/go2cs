@@ -288,6 +288,11 @@ type Visitor struct {
 	// restore around nested statements so an inner statement's decls don't leak to the outer buffer.
 	hoistedDecls *strings.Builder
 
+	// caseLabelDecls collects the capture declarations of a func literal written in a case label (`case func() string {
+	// … }():`), which visitSwitchStmt puts ahead of the switch. Only convFuncLit writes here: anything a label EVALUATES
+	// ahead of itself must stay in its place among the labels.
+	caseLabelDecls *strings.Builder
+
 	// keptLiteralFloatConsts holds the literal-only float sub-expressions of an enclosing literal
 	// expression that foldedInexactLiteralFloatConst decided to keep in operator form; folding one of
 	// them on its own would change the value the enclosing expression computes (literalFloatConstFold.go).
@@ -859,6 +864,10 @@ type Visitor struct {
 	// the generated accessor its store is lowered through (see markZeroSizeFieldStores).
 	// convSelectorExpr consults it.
 	zeroSizeFieldStores map[*ast.SelectorExpr]string
+
+	// headerFieldStores holds the store targets that select a field of a slice's or string's header through a pointer,
+	// each with that store (see markHeaderFieldStores).
+	headerFieldStores map[*ast.SelectorExpr]*headerFieldStore
 	// zeroSizeStorePlain is the zero-size store target whose PLAIN selector convSelectorExpr is rendering for
 	// zeroSizeFieldStoreTarget, which cuts the field off that rendering to reach its struct; the field property
 	// route (fieldPropertySelector) leaves it to the box form, whose base is that struct.

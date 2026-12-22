@@ -36,6 +36,25 @@ var pkgCallee = ppick()(pg())
 
 var pkgReceiver = pmk().add(pg())
 
+// A declaration of several names, one of them blank, one from a multi-line string literal.
+func pswap(a, b int) (int, int) {
+	pnote("pswap")
+	return b, a
+}
+
+func ptext(s string) (string, int) { return s, len(s) }
+
+func ptextSwap(s string, n int) (int, string) { return n, s }
+
+var pkgPair1, pkgPair2 = pswap(pswap(pg()))
+
+var _, pkgSecond = pmk().swap(pswap(pg()))
+
+func (a pacc) swap(x, y int) (int, int) { return y + a.n, x + a.n }
+
+var pkgTextLen, pkgText = ptextSwap(ptext(`line one
+	line two`))
+
 // A var group.
 var (
 	pkgGroupCallee   = ppick()(pg())
@@ -54,5 +73,6 @@ var pkgLater = 5
 
 func printPackageLevel() {
 	fmt.Println(pkgCallee, pkgReceiver, pkgGroupCallee, pkgGroupReceiver, pkgRelocated)
+	fmt.Printf("%d %d %d %d %q\n", pkgPair1, pkgPair2, pkgSecond, pkgTextLen, pkgText)
 	fmt.Printf("package level: %s\n", strings.Join(ptrace, ","))
 }

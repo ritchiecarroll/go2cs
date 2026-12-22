@@ -186,7 +186,7 @@ internal static void compositeSparseAndAny() {
     var b = array<nint>([7, 8, 9]);
     var lst = slice<any>([b.Clone()]);
     b[0] = 99;
-    var got = lst[0]._<array<nint>>();
+    var got = lst[0]._<array<nint>>(3);
     fmt.Println("anyBoxed:", got);
 }
 
@@ -250,7 +250,7 @@ internal static void namedAssignCopies() {
     var a = array<nint>([5, 6, 7]);
     any y = a.Clone();
     a[0] = 99;
-    var gotA = y._<array<nint>>();
+    var gotA = y._<array<nint>>(3);
     fmt.Println("directAnyBoxed:", gotA[0], a[0]);
 }
 

@@ -36,10 +36,15 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<cell, bumper>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
 // </ImplicitConversions>
+
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(cell))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -49,7 +54,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAY4goKCgoKogoKCqIKCgoKCgoKUgoKCyoSCgoKWgoKWgpaCgpaCgpaWyoKClg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAc+goKCgoKogoKCqIKCgoKCgoKUgoKC7qCmooKm7gALEIKAkoKUmIKCgoKCgoKUgoKCgoKCsoKCgoKUgoKUtoKCkoKCgoKUgpCSkJKCkJKQuIKCgoKCgoKCgoKCgoKCoqSCgpSUgoKCgoKCgoKCgoKUgoKCgpCAkpKAuIKCgoKCgoKCgsKCgqKSgoKCgpKCpIKCgoKCkJCCgoKCgpSCgoKCgoKCgqaCgoKCgpaCgoKWgoKWgpaCgpaCgpaWyoKCloKopA==", "90-90:1;137-137:1;138-138:2;140-140:3;141-141:4;185-185:1;187-187:2;203-206:1;218-218:2", "129=main.tag.first", "216=Invoke/1/1/3", "", "74:45,75:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -65,7 +70,20 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface bumper {}
+    [GoBoxViews] [GoValueClone("tag")] internal partial struct cell {}
+    internal partial struct cellPointers {}
+    [GoValueClone("key")] internal partial struct holder {}
+    internal partial struct tag {}
     // </TypeAccessibility>
+
+    // Go initializes the packages of a program, then runs main. This program's packages initialize from
+    // ᴛᴛinit (package_init.cs), which the entry point runs before main, outside every
+    // module initializer. Registering it here, first, tells the imported packages that it will.
+
+    // <PackageInitializers>
+    [GoInit] internal static void initᴛᴛprogram() => builtin.initProgram(ᴛᴛinit);
+    // </PackageInitializers>
 
     // Go initializes an imported package before the importing package, for every import
     // form - not only the blank one. .NET would never load an assembly nothing has touched
