@@ -3694,6 +3694,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckScmRightsSeam() => CheckTarget("ScmRightsSeam");
 
     [TestMethod]
+    public void CheckSealedInterfaceForeignValue() => CheckTarget("SealedInterfaceForeignValue");
+
+    [TestMethod]
     public void CheckSelectEscapeBinding() => CheckTarget("SelectEscapeBinding");
 
     [TestMethod]

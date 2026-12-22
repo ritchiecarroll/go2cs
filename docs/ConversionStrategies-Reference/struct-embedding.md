@@ -926,18 +926,29 @@ what it writes is in the embedded value afterwards. A path of several embeds is 
 the same way.
 
 Go keeps lib's `before` and a `before` the type declares itself apart, since each belongs to its own package. The record says
-which one the interface means, so both work: lib calls lib's, and the type's own package calls its own. A method whose
-result nobody could tell from doing nothing, one with no result and no such rival, is not recorded, and its member stays the
-empty stand-in it has always been. That is the marker every generated gRPC server embeds
-(`mustEmbedUnimplementedGreeterServer()`).
+which one the interface means, so both work: lib calls lib's, and the type's own package calls its own. A method with an
+empty body and no such rival is not recorded, and its member is an empty stand-in, which is what Go calls. That is the
+marker every generated gRPC server embeds (`mustEmbedUnimplementedGreeterServer()`).
 
 A [constraint proxy](generic-constraints.md#a-pointer-under-a-generic-in-place-or-another-packages-constraint-takes-the-proxy-too)
-has no stand-in, so it records every such method, and also the ones its element declares itself when the element is another
-package's type (`*ast.Ident` under `ast.Expr`). The path of those is empty:
+has no stand-in, so it records every such method, an empty one too.
 
-<!-- source: src/tests/Behavioral/GenericConstraintProxy/package_info.cs:47 -->
+**A type of the other package's own** is recorded the same way, with no path. `lib.New(lib.WithName{"x"})`, where
+`func New(options ...option)` takes an interface only lib can name, converts lib's value in the calling package, and lib has
+no adapter for that pair: it writes one for its exported interfaces, and for the conversions in its own code. A function
+type is the usual option, and its method is called on the function:
+
+<!-- source: src/tests/Behavioral/SealedInterfaceForeignValue/package_info.cs:46-46 -->
 ```csharp
-[assembly: GoForeignPromotion(typeof(go.GenericConstraintProxy.lib_package.Base), "seal", "", PointerReceiver = true)]
+[assembly: GoForeignPromotion(typeof(go.SealedInterfaceForeignValue.lib_package.OptionFunc), "apply")]
+```
+
+**A method that comes from a field the calling package cannot name** (`type Holder struct{ secret }` in lib) is called on
+`Holder`. lib's assembly has a forwarder for each method `Holder` promotes, and the record says that this is the one:
+
+<!-- source: src/tests/Behavioral/SealedInterfaceForeignValue/package_info.cs:56-56 -->
+```csharp
+[assembly: GoForeignPromotion(typeof(holder), "describe", "Holder", Forwarded = true)]
 ```
 
 Two shapes the accessor cannot call are refused with `GO2CS2016`
@@ -950,7 +961,7 @@ Two shapes the accessor cannot call are refused with `GO2CS2016`
      interface, so every conversion of the type shares it. foreignPromotionRecord.go; go2cs-gen ForeignPromotions.cs. -->
 Guarded by: `ForeignUnexportedPromotion` (value and pointer embeds, both receiver kinds, one and two levels, rivals, generic
 types, another package's outer types, type arguments and a nil embed; compared with Go), `ForeignEmbedSealedMarker` (the
-unrecorded marker), `GenericConstraintProxy` (constraint proxies), the converter's `TestForeignPromotionRecords` and GenTests' `ForeignPromotionTests`.
+unrecorded marker), `GenericConstraintProxy` (constraint proxies), `SealedInterfaceForeignValue` (lib's own values, options, forwarders), the converter's `TestForeignPromotionRecords` and GenTests' `ForeignPromotionTests`.
 
 ## Promoted pointer methods descend multi-hop value-embed chains
 A pointer-receiver method promoted through two or more embedded VALUE structs descends hop by hop. Reached through a pointer, the first hop goes through the `&`-machinery (box-vs-parameter distinction), then one `.of(<Owner>.<field-box>)` view per additional hop -- the `ж<T>` field views compose onto the method's receiver box (reflect's `sliceType` embeds `abi.SliceType` embeds `abi.Type`, whose `Common()` extension binds `ж<abi.Type>` -- CS1929): `Ꮡp.of(rig.ᏑDevice).of(CrossPkgLib.Device.ᏑSensor).Calibrate(…)`. An addressable value (the enclosing `ref` receiver, or a local) takes the bare field path instead, which binds the `ref` overload directly -- `CrossPkgUser`'s local `rg`:

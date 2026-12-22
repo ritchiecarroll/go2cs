@@ -270,6 +270,11 @@ const (
 	// stored where no commit follows, through the field's address (`p := &h.Len; *p = n`) or a spelling go2cs-gen gives no
 	// property, so the slice or string keeps its value (headerStore.go, reportLostHeaderStores).
 	diagnosticHeaderStoreLost = "GO2CS2029"
+
+	// diagnosticForeignPromotionStub: a WARNING. Another package's own type is converted here to an interface whose
+	// unexported method the adapter this package gets cannot call, for one of GO2CS2016's reasons, so a call through the
+	// conversion does nothing and answers a zero value (foreignPromotionRecord.go, warnForeignPromotionStub).
+	diagnosticForeignPromotionStub = "GO2CS2030"
 )
 
 // diagnosticPositionPattern splits "file:line[:col]". The file part is matched lazily up to the LAST

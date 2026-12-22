@@ -1819,6 +1819,9 @@
     <Project Path="tests/Behavioral/SamePackageImplementNoWitness/SamePackageImplementNoWitness.csproj" />
     <Project Path="tests/Behavioral/SamePackageImplementNoWitness/ledger/SamePackageImplementNoWitness.ledger.csproj" />
     <Project Path="tests/Behavioral/SameUnderlyingNamedConv/SameUnderlyingNamedConv.csproj" />
+    <Project Path="tests/Behavioral/SealedInterfaceForeignValue/SealedInterfaceForeignValue.csproj" />
+    <Project Path="tests/Behavioral/SealedInterfaceForeignValue/lib/SealedInterfaceForeignValue.lib.csproj" />
+    <Project Path="tests/Behavioral/SealedInterfaceForeignValue/mid/SealedInterfaceForeignValue.mid.csproj" />
     <Project Path="tests/Behavioral/SelectEscapeBinding/SelectEscapeBinding.csproj" />
     <Project Path="tests/Behavioral/SelectOperandOnceEval/SelectOperandOnceEval.csproj" />
     <Project Path="tests/Behavioral/SelectOperandSourceOrder/SelectOperandSourceOrder.csproj" />

@@ -3697,6 +3697,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckScmRightsSeam() => CheckTarget("ScmRightsSeam");
 
     [TestMethod]
+    public void CheckSealedInterfaceForeignValue() => CheckTarget("SealedInterfaceForeignValue");
+
+    [TestMethod]
     public void CheckSelectEscapeBinding() => CheckTarget("SelectEscapeBinding");
 
     [TestMethod]

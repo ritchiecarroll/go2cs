@@ -43,8 +43,8 @@ using System.Runtime.CompilerServices;
 
 // <InterfaceImplementations>
 [assembly: GoForeignPromotion(typeof(boxed<>), "mark", "Base", PointerReceiver = true)]
-[assembly: GoForeignPromotion(typeof(go.GenericConstraintProxy.lib_package.Base), "mark", "", PointerReceiver = true)]
-[assembly: GoForeignPromotion(typeof(go.GenericConstraintProxy.lib_package.Base), "seal", "", PointerReceiver = true)]
+[assembly: GoForeignPromotion(typeof(go.GenericConstraintProxy.lib_package.Base), "mark", PointerReceiver = true)]
+[assembly: GoForeignPromotion(typeof(go.GenericConstraintProxy.lib_package.Base), "seal", PointerReceiver = true)]
 [assembly: GoForeignPromotion(typeof(held), "mark", "Base", PointerReceiver = true)]
 [assembly: GoForeignPromotion(typeof(held), "seal", "Base", PointerReceiver = true)]
 [assembly: GoForeignPromotion(typeof(marked), "mark", "own.Base", PointerReceiver = true)]
