@@ -1,0 +1,390 @@
+//******************************************************************************************************
+//  ж.HeaderValueBox.cs - Gbtc
+//
+//  Copyright © 2026, Grid Protection Alliance.  All Rights Reserved.
+//
+//  Licensed to the Grid Protection Alliance (GPA) under one or more contributor license agreements. See
+//  the NOTICE file distributed with this work for additional information regarding copyright ownership.
+//  The GPA licenses this file to you under the MIT License (MIT), the "License"; you may not use this
+//  file except in compliance with the License. You may obtain a copy of the License at:
+//
+//      http://opensource.org/licenses/MIT
+//
+//  Unless agreed to in writing, the subject software distributed under the License is distributed on an
+//  "AS-IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. Refer to the
+//  License for the specific language governing permissions and limitations.
+//
+//  Code Modification History:
+//  ----------------------------------------------------------------------------------------------------
+//  12/22/2026 - P6 (go2cs fleet)
+//       Generated original version of source code.
+//
+//******************************************************************************************************
+
+using System;
+using System.Collections.Concurrent;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using go.golib;
+
+namespace go;
+
+/// <summary>
+/// A slice or a string read OUT OF a header the program built, <c>*(*string)(unsafe.Pointer(&amp;h))</c> with
+/// <c>h := reflect.StringHeader{Data: d, Len: n}</c>: the reverse of <see cref="SliceHeaderBox{TDst}"/> and
+/// <see cref="StringHeaderBox{TDst}"/>. The conversion without a copy between <c>string</c> and <c>[]byte</c> that much Go
+/// code carries is this shape, and so is gin's <c>*(*[]byte)(unsafe.Pointer(&amp;struct{ string; Cap int }{s, len(s)}))</c>.
+/// </summary>
+/// <remarks>
+/// <para>
+/// A golib slice or string is not Go's words, so the address route read a header's words as golib's own struct. Over a
+/// header whose Data is a number that was silent, and put a number where .NET expects a reference; over the others it
+/// was refused by name. Here the words are read as Go reads them, and the slice or string they name is built the way a header
+/// store commits one (<see cref="SliceHeaderBox{TDst}.OnHeaderStore"/>): a run of a Go array is shared, native memory is
+/// viewed in place by a slice and copied by a string, and a header that names nothing panics by name.
+/// </para>
+/// <para>
+/// SHAPES. The first field is a <c>uintptr</c>, an <c>unsafe.Pointer</c> or a <c>*T</c>, then an int for the length, then,
+/// for a slice, one for the capacity; or the first field is a string and the second the capacity. A string header has no
+/// capacity, so a slice read out of one is refused: Go reads whatever follows it.
+/// </para>
+/// </remarks>
+internal static class HeaderValues
+{
+    private enum DataWord
+    {
+        Number,
+        Pointer,
+        Box,
+        String
+    }
+
+    private sealed record Shape(Type Struct, FieldInfo[] Fields, DataWord Data, bool HasCapacity);
+
+    /// <summary>A header's words, as read: its Data, or the backing and offset of its string, then Len and Cap.</summary>
+    internal readonly record struct Words(object? Data, nuint Number, nint Len, nint Cap);
+
+    private static readonly ConcurrentDictionary<Type, Shape?> s_shapes = new();
+    private static readonly ConcurrentDictionary<Type, bool> s_targets = new();
+
+    // A slice or a string, defined types included: what a header can be read as.
+    private static bool IsTarget(Type type) => s_targets.GetOrAdd(type, static type =>
+        type.IsValueType && !type.IsPrimitive && !type.IsEnum && (type == typeof(@string) || GoReflect.SliceTypeUnder(type) is not null || GoReflect.KindOf(type) == GoReflect.String));
+
+    private static Shape? ShapeOf(Type header) => s_shapes.GetOrAdd(header, static header =>
+    {
+        if (!header.IsValueType || header.IsPrimitive || header.IsEnum || header.IsGenericType && header.Namespace == "go" || typeof(IArray).IsAssignableFrom(header))
+            return null;
+
+        FieldInfo[] fields = GoFieldMetadata.InstanceFields(header);
+
+        // `type H reflect.SliceHeader` is a struct around the other.
+        if (fields.Length == 1)
+            return GoReflect.DefaultValueOf(header) is { } zero && GoReflect.TryUnwrapWrapperValue(zero, out object? under) ? ShapeOf(under.GetType()) : null;
+
+        if (fields.Length is not (2 or 3) || Array.Exists(fields[1..], static field => field.FieldType != typeof(nint) && field.FieldType != typeof(nuint)))
+            return null;
+
+        Type first = fields[0].FieldType;
+
+        if (first == typeof(@string))
+            return fields.Length == 2 ? new Shape(header, fields, DataWord.String, HasCapacity: true) : null;
+
+        DataWord data;
+
+        if (first == typeof(uintptr))
+            data = DataWord.Number;
+        else if (first.IsClass && typeof(IUnsafePointer).IsAssignableFrom(first))
+            data = DataWord.Pointer;
+        else if (first.IsGenericType && first.GetGenericTypeDefinition() == typeof(ж<>))
+            data = DataWord.Box;
+        else
+            return null;
+
+        return new Shape(header, fields, data, HasCapacity: fields.Length == 3);
+    });
+
+    /// <summary>Whether a <paramref name="header"/> read as a <paramref name="target"/> is a header read as its slice or string.</summary>
+    internal static bool Reads(Type header, Type target) => IsTarget(target) && ShapeOf(header) is not null;
+
+    /// <summary>
+    /// The pointer to a <paramref name="target"/> that <paramref name="source"/>, a pointer to a header carried through an
+    /// <c>unsafe.Pointer</c>, is; null where the pair is not a header read as its slice or string.
+    /// </summary>
+    /// <remarks>
+    /// A header VIEW answers the variable it views. A header struct of the program's own answers a new variable holding the
+    /// slice or string its words name now. The two are one variable in Go, so a later store of the slice through one, or of a
+    /// word through the other, is not seen by the other here.
+    /// </remarks>
+    internal static object? TryRead(Type target, object? source)
+    {
+        if (!IsTarget(target) || source is not IGoReflectBox { IsNilPointer: false, NativeAddress: 0 } box)
+            return null;
+
+        if (source is IHeaderView { Variable: var variable } && SliceHeaderViews.PointeeOf(variable.GetType()) == target)
+            return variable;
+
+        if (SliceHeaderViews.PointeeOf(source.GetType()) is not { } header || ShapeOf(header) is null)
+            return null;
+
+        object? carried = null;
+        (source as IHeaderDataCarrier)?.HeaderDataWord(out carried);
+
+        return GoReflect.NewPointerBox(target, Build(header, WordsOf(box.ReadBoxSlot()!), target, ref carried));
+    }
+
+    internal static Words WordsOf(object header)
+    {
+        Shape shape = ShapeOf(header.GetType())!;
+
+        while (header.GetType() != shape.Struct && GoReflect.TryUnwrapWrapperValue(header, out object? under))
+            header = under;
+
+        object? data = shape.Fields[0].GetValue(header);
+        nint len = word(shape.Fields[1]);
+
+        switch (shape.Data)
+        {
+            case DataWord.String:
+                @string text = (@string)data!;
+                slice<byte> window = text.UnsafeBackingWindow();
+                return new Words(window.m_array, (nuint)window.Low, text.Length, len);
+
+            case DataWord.Number:
+                return new Words(null, ((uintptr)data!).Value, len, shape.HasCapacity ? word(shape.Fields[2]) : -1);
+
+            default:
+                return new Words(data, 0, len, shape.HasCapacity ? word(shape.Fields[2]) : -1);
+        }
+
+        nint word(FieldInfo field) => field.GetValue(header) switch
+        {
+            nint signed => signed,
+            nuint unsigned => unchecked((nint)unsigned),
+            _ => -1
+        };
+    }
+
+    /// <summary>
+    /// The <paramref name="target"/> the words of a <paramref name="header"/> name. <paramref name="kept"/> is the box known to
+    /// stand behind the Data word, if any, and is left holding the one that answered it: its pin keeps a number valid.
+    /// </summary>
+    internal static object Build(Type header, Words words, Type target, ref object? kept)
+    {
+        (_, _, DataWord dataWord, bool hasCapacity) = ShapeOf(header)!;
+        Type? sliceType = GoReflect.SliceTypeUnder(target);
+        nint len = words.Len;
+        nuint number = words.Number;
+        nint offset = 0;
+
+        switch (dataWord)
+        {
+            // As unsafe.StringData: a literal's bytes are answered as a private copy, so a write through the slice cannot reach it.
+            case DataWord.String:
+                byte[] bytes = (byte[])words.Data!;
+                slice<byte> window = new(bytes, (nint)number, (nint)number + len);
+                kept = len == 0 ? null : ReadOnlyStringBacking.TryDataBox(window) ?? builtin.Ꮡ(window, 0);
+                number = kept is null ? 0u : 1u;
+                break;
+
+            case DataWord.Pointer:
+                number = words.Data is ж<uintptr> { IsNull: false } pointer ? pointer.Value.Value : 0;
+                kept = (words.Data as IUnsafePointer)?.RetainedSource;
+                break;
+
+            case DataWord.Box:
+                kept = words.Data is IGoReflectBox { IsNilPointer: false } box ? box : null;
+                number = kept is null ? 0u : 1u;
+                break;
+
+            // `h.Data + n`, h another number header: inside the array whose element box that header's read left held.
+            default:
+                if (kept is null && number != 0)
+                {
+                    bool collected = ManagedPointerTokens.NamesCollected(number);
+                    kept = ManagedPointerTokens.Resolve(number) ?? HeaderNumberHold.Around(number, out offset);
+
+                    if (kept is null && collected)
+                        throw refusal("its Data is the address of a Go value that nothing has kept, and the value may have moved");
+                }
+
+                break;
+        }
+
+        HeaderData.Kind kind = HeaderData.ResolveNumber(number, kept, out Array? backing, out nint index, out nuint address, out object? referent);
+        kept = referent;
+        HeaderNumberHold.Release(kept);
+
+        if (len < 0)
+            throw refusal($"its length is {len}");
+
+        return defined(sliceType is null ? readString(ref kept) : readSlice(ref kept));
+
+        object readString(ref object? kept)
+        {
+            switch (kind)
+            {
+                case HeaderData.Kind.Nil or HeaderData.Kind.ZeroBase when len == 0:
+                    return default(@string);
+
+                case HeaderData.Kind.Run when backing is byte[] bytes:
+                    index += offset;
+
+                    if (len > bytes.Length - index)
+                        throw refusal($"its length, {len}, passes the end of the array its Data points into");
+
+                    return @string.AliasOf(new slice<byte>(bytes, index, index + len));
+
+                case HeaderData.Kind.Native:
+                    unsafe
+                    {
+                        return new @string(new ReadOnlySpan<byte>((void*)address, checked((int)len)));
+                    }
+
+                default:
+                    throw refusal(unreadable());
+            }
+        }
+
+        object readSlice(ref object? kept)
+        {
+            IGoReflectSlice nil = (IGoReflectSlice)GoReflect.DefaultValueOf(sliceType)!;
+            nint cap = words.Cap;
+
+            if (!hasCapacity)
+                throw refusal("a string header has no capacity, and Go reads the word after it");
+
+            if (cap < len)
+                throw refusal($"its capacity, {cap}, is less than its length, {len}");
+
+            switch (kind)
+            {
+                case HeaderData.Kind.Nil when cap == 0:
+                    return nil;
+
+                case HeaderData.Kind.ZeroBase when cap == 0:
+                    return nil.ReflectRebase(((IElementRun)nil.ReflectElementZero()).RunBacking!, 0, 0, 0)!;
+
+                case HeaderData.Kind.Native:
+                    return nil.ReflectOverNativeMemory(address, len, cap, NativeDerivation.Kept(kept));
+
+                case HeaderData.Kind.Run:
+                    int stride = RuntimeHelpers.SizeOf(backing!.GetType().GetElementType()!.TypeHandle);
+                    int size = RuntimeHelpers.SizeOf(sliceType.GetGenericArguments()[0].TypeHandle);
+                    nint first = index + offset / stride;
+                    bool same = nil.ReflectRebase(backing, 0, 0, 0) is not null;
+
+                    if (cap > ((backing.Length - index) * (long)stride - offset) / (same ? stride : size))
+                        throw refusal($"its capacity, {cap}, passes the end of the array its Data points into");
+
+                    if (same && offset % stride == 0)
+                        return nil.ReflectRebase(backing, first, first + len, first + cap)!;
+
+                    // Another element type, `h.Len *= 4` over an []int32 read as a []byte: the array's memory, viewed in place
+                    // and held still by the element box the slice keeps. An array of references has no such memory.
+                    nuint start = ((INilPointer)kept!).StableAddress();
+
+                    if (ManagedPointerTokens.IsTaggedToken(start))
+                        goto default;
+
+                    return nil.ReflectOverNativeMemory(start + (nuint)offset, len, cap, kept);
+
+                default:
+                    throw refusal(unreadable());
+            }
+        }
+
+        object defined(object value)
+        {
+            if (value.GetType() == target)
+                return value;
+
+            return GoReflect.TryConvertTo(value, target, out object? converted) && converted is not null ? converted : throw refusal("the value cannot be converted to that type");
+        }
+
+        string unreadable() => kind switch
+        {
+            HeaderData.Kind.Nil => "its Data is nil",
+            HeaderData.Kind.ZeroBase => "its Data points at no elements",
+            HeaderData.Kind.Run => $"its Data points into an array of {GoReflect.GoTypeName(backing!.GetType().GetElementType()!)}",
+            _ => "its Data points neither into a Go array nor at native memory"
+        };
+
+        PanicException refusal(string reason) =>
+            new((@string)$"go2cs: a {GoReflect.GoTypeName(header)} read as a {GoReflect.GoTypeName(target)} names no value that can be built: {reason}");
+    }
+}
+
+/// <summary>A header box over a slice or a string variable: the variable's box.</summary>
+internal interface IHeaderView
+{
+    /// <summary>The variable's box.</summary>
+    IGoReflectBox Variable { get; }
+}
+
+/// <summary>
+/// <c>(*string)(unsafe.Pointer(&amp;h))</c>, the pointer <see cref="HeaderValues"/> answers for a header variable: it follows the
+/// header, so a word stored in it later is seen in the next read. A slice or string stored through this pointer stays with the
+/// pointer, and the header does not show it.
+/// </summary>
+internal sealed class HeaderValueBox<T, TDst> : ж<TDst>
+{
+    /// <summary>Whether the pair (<typeparamref name="T"/>, <typeparamref name="TDst"/>) is a header read as its slice or string.</summary>
+    internal static readonly bool Applies = HeaderValues.Reads(typeof(T), typeof(TDst));
+
+    internal static ж<TDst> Mint(ж<T> source) =>
+        source is IHeaderView { Variable: ж<TDst> variable } ? variable : new HeaderValueBox<T, TDst>(source);
+
+    private readonly ж<T> m_source;
+    private TDst m_value = default!;
+    private HeaderValues.Words m_words;   // the words m_value was built from
+    private object? m_kept;               // the box behind their Data
+    private bool m_built;
+
+    private HeaderValueBox(ж<T> source)
+    {
+        m_source = source;
+        AllocationCounter.Count();
+    }
+
+    public override ref TDst Value
+    {
+        get
+        {
+            HeaderValues.Words words = HeaderValues.WordsOf(m_source.Value!);
+
+            if (!m_built || words != m_words)
+            {
+                // The same number names what it named before; a new one is asked for, of the header it was read from first.
+                object? kept = m_built && words.Number == m_words.Number ? m_kept : null;
+
+                if (kept is null)
+                    (m_source as IHeaderDataCarrier)?.HeaderDataWord(out kept);
+
+                m_value = (TDst)HeaderValues.Build(typeof(T), words, typeof(TDst), ref kept);
+                (m_words, m_kept, m_built) = (words, kept, true);
+            }
+
+            return ref m_value;
+        }
+    }
+
+    public override ref TDst ValueSlot => ref Value;
+
+    public override bool IsNull => false;
+
+    public override object? PinnableStorage => null;
+
+    /// <inheritdoc/>
+    // Never an address: the value is built on demand, as the other header boxes' are.
+    public override PointerStorage StorageKind => PointerStorage.None;
+
+    /// <summary>The header variable seen through another type, so it orders and compares as that variable's box.</summary>
+    public override nuint PointerOrderToken => m_source.PointerOrderToken;
+
+    internal override ulong AllocationId => m_source.AllocationId;
+
+    public override bool Equals(ж<TDst>? other) => other is HeaderValueBox<T, TDst> view && view.m_source.Equals(m_source);
+
+    public override int GetHashCode() => m_source.GetHashCode();
+}

@@ -357,6 +357,11 @@ namespace go;
         if (HeaderSliceBox<T, TDst>.Applies)
             return HeaderSliceBox<T, TDst>.Mint(box);
 
+        // Every other header, `*(*string)(unsafe.Pointer(&h))` over a reflect.StringHeader or a struct the program declares:
+        // the address route read the header's words as golib's own string or slice struct (HeaderValueBox).
+        if (typeof(TDst).IsValueType && HeaderValueBox<T, TDst>.Applies)
+            return HeaderValueBox<T, TDst>.Mint(box);
+
         // Not representable as an alias, so the derived pointer has to name the source's storage by
         // ADDRESS — which is only a pointer at all while that storage is held still. Pin it for the
         // derived box's lifetime where it can be pinned (see TryPinnedReinterpret, which also says why

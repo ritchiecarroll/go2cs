@@ -721,6 +721,10 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (atOffsetZero && SliceHeaderViews.TryMint(typeof(T), source) is ж<T> sliceHeader)
             return sliceHeader;
 
+        // The other way: a pointer to a header read as a pointer to the slice or string its words name (HeaderValues).
+        if (atOffsetZero && HeaderValues.TryRead(typeof(T), source) is ж<T> headerValue)
+            return headerValue;
+
         uintptr number = BaseOf(p);
 
         if (PointerVariableView<T>((nuint)number.Value) is { } view)

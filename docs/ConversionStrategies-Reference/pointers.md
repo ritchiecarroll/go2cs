@@ -3652,6 +3652,24 @@ collision-named field.
   same reason (reflect's header types are only for pointers over a real slice or string). The commit and its three limits belong to golib: the header boxes in
   `ж.SliceHeaderBox.cs` and `ж.StringHeaderBox.cs`. Guarded by the behavioral row `HeaderStoreCommits`, the converter's
   `TestSliceAndStringHeaderStoresCommit` and `TestHeaderStoreThatCannotCommitIsWarned`, GenTests' three header arms and GolibTests' `HeaderWriteThroughTests`; internal/unsafeheader's `TestWriteThroughHeader` validates against Go.
+  **The other way, a slice or a string read out of a header the program built.** `*(*[]byte)(unsafe.Pointer(&h))`, with
+  `h` a `reflect.SliceHeader`, a struct of the program's with the same words, or gin's
+  `struct{ string; Cap int }{s, len(s)}`, answers the slice the words name, and `*(*string)(unsafe.Pointer(&h))` the
+  string. `Data` may be a `uintptr`, an `unsafe.Pointer` or a `*T`, and the pointer to the header may be carried through
+  an `unsafe.Pointer`. The result shares the Go array `Data` points into, strings and pointers included. Over native
+  memory a slice views it and a string copies it. Over an array of another element type (an `[]int32` read as a `[]byte`
+  with its length times four) it views the array's bytes, when they hold no references. A header that names nothing
+  panics by name, `go2cs: a reflect.StringHeader read as a string names no value that can be built: ...`: a length past
+  the array, a nil `Data` with a length, a string header read as a slice, whose capacity Go reads from the word after it.
+  The pointer converted from the header follows it, so `h.Len = n` is seen by the next `*p`; a store of the slice through
+  that pointer (`*p = append(*p, x)`) does not change `h`, and a pointer carried through an `unsafe.Pointer` reads the
+  header as it was at the conversion. A number in `Data` keeps nothing alive or in place, as Go's rules for
+  `unsafe.Pointer` say of a `uintptr`: keep the pointer it was taken from until the header is read. golib's
+  `HeaderValues` (`ж.HeaderValueBox.cs`); guarded by the behavioral row `HeaderReadBack` and GolibTests' `HeaderValueTests`.
+  <!-- 2026-12-22, P6 (claude/p6-header-read-back): the address route read the header's words as golib's own slice or
+       string struct. With a uintptr Data that was silent (an empty string, or a number where .NET expects a reference);
+       the other headers were refused by name. -->
+
   A slice reached by POINTER rather than by its variable's address takes the same view: a slice field at its byte
   offset in a struct, or the slice behind an interface's data word, which reflect2 reads as `(*sliceHeader)(ptr)`.
   The view reads the field or the boxed slice as it is now, and a header store through a field's view commits into

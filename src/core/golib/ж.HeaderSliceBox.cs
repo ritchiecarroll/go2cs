@@ -51,11 +51,10 @@ namespace go;
 /// native-backed <see cref="slice{T}"/> over its address through the model's single creation door,
 /// <see cref="slice{T}.OverNativeMemory(nuint, nint, nint)"/>, with the header's <c>len</c> and
 /// <c>cap</c> as Go's second and third words — writes reach the memory, element addresses are the real
-/// ones, and lifetime is the mapping's own; a nil array with zero words is Go's nil slice. Two shapes are
-/// REFUSED by name rather than approximated: a nil array carrying a non-zero length or capacity (not a
-/// slice Go can build either), and an array box over MANAGED storage (an element box of a golib slice
-/// or array) — re-basing a managed slice from a header has no reaching site in the corpus and is
-/// recorded, not built. A reference-bearing element type is refused by the door itself, in its words.
+/// ones, and lifetime is the mapping's own; a nil array with zero words is Go's nil slice. A nil array carrying a
+/// non-zero length or capacity (not a slice Go can build either) is REFUSED by name rather than approximated. An
+/// array box over MANAGED storage (an element box of a golib slice or array) answers the slice sharing that storage
+/// (<see cref="HeaderValues"/>). A reference-bearing element type is refused by the door itself, in its words.
 /// </para>
 /// <para>
 /// WRITES. The slice handed out through <c>Value</c> is a materialized copy; a header re-read shows
@@ -66,10 +65,8 @@ namespace go;
 /// <para>
 /// SCOPE. <typeparamref name="T"/> is a value type whose three instance fields are, in declaration
 /// order, a constructed <c>ж&lt;Y&gt;</c> (the <c>notInHeapSlice</c> shape) and two <c>nint</c>s;
-/// <typeparamref name="TDst"/> is exactly <c>slice&lt;X&gt;</c>. The <c>unsafe.Pointer</c>-first header
-/// (<c>runtime.slice</c> → <c>[]metricSample</c>, <c>readMetricsLocked</c>) is deliberately NOT admitted:
-/// its one corpus site carries a MANAGED array through the address route today and is exercised by
-/// banked rows, so it is left on the route it is measured on.
+/// <typeparamref name="TDst"/> is exactly <c>slice&lt;X&gt;</c>. Every other header, <c>unsafe.Pointer</c>-first
+/// or with a number, is <see cref="HeaderValueBox{T, TDst}"/>'s.
 /// </para>
 /// </remarks>
 internal sealed class HeaderSliceBox<T, TDst> : ж<TDst>
@@ -211,7 +208,9 @@ internal sealed class HeaderSliceBox<T, TDst> : ж<TDst>
         }
         else
         {
-            throw new PanicException($"slice header names MANAGED storage: a {typeof(TDst).Name} cannot be re-based over a {typeof(T).Name} whose array is an element box of a golib slice or array (no reaching site; recorded, not built)");
+            // An element of a Go array: the program's own `struct{ data *byte; len, cap int }`, read as the other headers are.
+            object? kept = null;
+            m_value = (TDst)HeaderValues.Build(typeof(T), HeaderValues.WordsOf(boxed), typeof(TDst), ref kept);
         }
 
         m_handedOut = m_value;

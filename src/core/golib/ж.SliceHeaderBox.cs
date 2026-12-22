@@ -155,6 +155,31 @@ internal static class HeaderNumberHold
         if (elementBox is not null && t_held is { } held && Array.IndexOf(held, elementBox) is >= 0 and int index)
             held[index] = null;
     }
+
+    /// <summary>
+    /// The held box whose array <paramref name="number"/> points into, for a header whose Data was computed from the number
+    /// another header gave (<c>h2.Data = h1.Data + n</c>); <paramref name="offset"/> is the distance from the box's element.
+    /// </summary>
+    internal static object? Around(nuint number, out nint offset)
+    {
+        offset = 0;
+
+        foreach (object? held in t_held ?? [])
+        {
+            if (held is not INilPointer pointer)
+                continue;
+
+            nuint start = pointer.StableAddress();
+
+            if (!HeaderData.TryInterior(held, start, number, out _, out _, out bool misaligned) && !misaligned)
+                continue;
+
+            offset = (nint)(number - start);
+            return held;
+        }
+
+        return null;
+    }
 }
 
 /// <summary>
@@ -372,7 +397,7 @@ internal static class SliceHeaderViews
     }
 
     // The X of a ж<X> box type, as InterfaceWordsBox and InterfaceHeaderBox read it.
-    private static Type? PointeeOf(Type box)
+    internal static Type? PointeeOf(Type box)
     {
         for (Type? type = box; type is not null; type = type.BaseType)
         {
@@ -391,7 +416,7 @@ internal static class SliceHeaderViews
     internal static bool IsSliceType(Type type) => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(slice<>);
 }
 
-internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
+internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHeaderView
 {
     // ---- the shape, resolved once per header type ----
 
@@ -514,6 +539,8 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
     // The slice variable's value, through its own face (ISlice<T>'s default members, trim stage 3c-2a): no generic method
     // is closed over the element.
     private IGoReflectSlice current() => (IGoReflectSlice)m_source.ReadBoxSlot()!;
+
+    IGoReflectBox IHeaderView.Variable => m_source;
 
     private IGoReflectSlice nilSlice => (IGoReflectSlice)m_nilSlice;
 

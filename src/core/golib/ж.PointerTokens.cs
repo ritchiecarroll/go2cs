@@ -838,6 +838,14 @@ namespace go;
         return Volatile.Read(ref s_displacedCount) != 0 ? Promote(token, weak) : null;
     }
 
+    /// <summary>
+    /// Whether <paramref name="number"/> was a Go value's and the last pointer that took it is collected, so the value may
+    /// have moved from it. False once the entry is swept, and for a number no pointer took. Ask before
+    /// <see cref="Resolve(nuint)"/>, which drops the entry when nothing else answers.
+    /// </summary>
+    internal static bool NamesCollected(nuint number) =>
+        Volatile.Read(ref s_count) != 0 && s_table.TryGetValue(number, out WeakReference<object>? weak) && !weak.TryGetTarget(out _);
+
     // EVERY LIVE REGISTRANT OF A PINNED ADDRESS (cgo Phase 3 increment 3.1, the review's finding 6;
     // docs/phase4/DESIGN-cgo-phase3-marshaling.md 16.11). The table above names ONE registrant per address, the
     // latest: every evaluation of `&b[0]` mints a fresh box, and each registers the same address. So with p1 alive

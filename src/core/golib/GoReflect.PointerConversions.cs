@@ -457,6 +457,21 @@ public static partial class GoReflect
         return t.IsGenericType ? null : wrapperConstructorOf(t)?.GetParameters()[0].ParameterType;
     }
 
+    // The slice<X> a slice type is: itself, or what a defined one (`type Tags []string`) is over. Null for any other type,
+    // and for a defined generic slice, whose wrapper names no closed underlying type.
+    internal static Type? SliceTypeUnder(Type type) => s_sliceTypes.GetOrAdd(type, static type =>
+    {
+        for (Type? under = type; under is not null; under = KindOf(under) == Slice ? wrapperUnderlyingType(under) : null)
+        {
+            if (under.IsGenericType && under.GetGenericTypeDefinition() == typeof(slice<>))
+                return under;
+        }
+
+        return null;
+    });
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, Type?> s_sliceTypes = new();
+
     // The pointee of a box type: walk the base chain to ж<T> (StandardBox<T>, FieldRefBox<T>, ...).
     private static Type? boxPointeeType(Type boxType)
     {
