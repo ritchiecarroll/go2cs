@@ -3217,6 +3217,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckPublicizedInterfaceParam() => CheckTarget("PublicizedInterfaceParam");
 
     [TestMethod]
+    public void CheckRangeAssignPairOrder() => CheckTarget("RangeAssignPairOrder");
+
+    [TestMethod]
     public void CheckRangeExprFuncLitCapture() => CheckTarget("RangeExprFuncLitCapture");
 
     [TestMethod]
