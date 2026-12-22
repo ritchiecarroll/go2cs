@@ -152,18 +152,18 @@ this address.
 
 `v := (*T)(unsafe.Pointer(&s))`, where `s` and `T` have the same fields in the same order but one of them wraps a
 pointer that the other holds bare, reads and writes a field that holds no pointer, such as an `int` beside the
-pointer, as Go does: `v.b`, `v.b = 6` and `&v.b` reach `s.b`. Reading the pointer field (`*v.a`), the whole struct
-(`*v`), or a field of the unnamed view (`(*T)(unsafe.Pointer(&s)).b`) panics with `runtime error: dereference of a
-managed pointer with no address (*T over 0x… — the order token of a reference-bearing pointee at offset 0, Q44 §10.3
-arm 2a; …)`. Go reads `s` through the view. For `type PT *int`, it is `withPT{a PT; b int}` read as `withIP{a *int;
-b int}`, or the reverse, from a variable or a slice element alike. .NET places a defined pointer, a `type UP
-unsafe.Pointer`, or an embedded one-pointer struct after a scalar beside it, and a bare pointer before it, so the two
-layouts disagree where Go's agree, and storage that holds a pointer has no address to read the other layout at. A
-`[2]PT` read as `[2]*int` is refused the same way. A view whose fields sit at the same place on both sides works as in
-Go: two `PT` fields read as two `*int` fields, or a lone `PT` read as a `*int`. Workaround: name the view and read its
-scalars, or copy the fields by name, `withIP{(*int)(w.a), w.b}`.
-The named view's scalars read as Go's only in selectors written where it is in scope, `v.b`. Handed on, to a method
-with a pointer receiver or to a `func(*withIP)`, the view panics with the same text.
+pointer, as Go does: `v.b`, `v.b = 6` and `&v.b` reach `s.b`, and so does a selector on the conversion itself,
+`(*T)(unsafe.Pointer(&s)).b`. Reading the pointer field (`*v.a`) or the whole struct (`*v`) panics with `runtime
+error: dereference of a managed pointer with no address (*T over 0x… — the order token of a reference-bearing pointee
+at offset 0, Q44 §10.3 arm 2a; …)`. Go reads `s` through the view. For `type PT *int`, it is `withPT{a PT; b int}`
+read as `withIP{a *int; b int}`, or the reverse, from a variable or a slice element alike. .NET places a defined
+pointer, a `type UP unsafe.Pointer`, or an embedded one-pointer struct after a scalar beside it, and a bare pointer
+before it, so the two layouts disagree where Go's agree, and storage that holds a pointer has no address to read the
+other layout at. A `[2]PT` read as `[2]*int` is refused the same way. A view whose fields sit at the same place on
+both sides works as in Go: two `PT` fields read as two `*int` fields, or a lone `PT` read as a `*int`. Workaround:
+read the view's scalars by selector, or copy the fields by name, `withIP{(*int)(w.a), w.b}`.
+The view's scalars read as Go's only in selectors written on it, `v.b`. Handed on, to a method with a pointer
+receiver or to a `func(*withIP)`, the view panics with the same text.
 <!-- 2026-12-18, claude/r-defined-ptr-struct fold 2 (COORD 005734Z item 4 and NIT 3a; the A-reviewer's RD7, RD8 and RD6s
      struct views): the fold's ReinterpretAliasing.LayoutCompatible requires equal CLR field offsets, so the view is a
      native box over the source's order token; before it, the view aliased and read the box's reference as b (the seat
@@ -171,8 +171,10 @@ with a pointer receiver or to a `func(*withIP)`, the view panics with the same t
      (ж.NativeBox.cs FieldRef) tested the field's own layout before the token, and the whole-value read the struct's. Fold
      2 tests the token first in both, and a field of the view is the source's own field at the same Go offset where one
      of that type is there (ж<T>.TokenField, FieldRefBox.NativeFieldAt), the interior walk the token-arithmetic arm
-     already takes; `&v.b` had read as the nil pointer. The unnamed view's field is emitted as a whole-value read
-     (`.Value.b`), which this does not reach. Pinned by GolibTests ReinterpretClrFieldOrderTests and by the row
+     already takes; `&v.b` had read as the nil pointer. The unnamed view's field was emitted as a whole-value read
+     (`.Value.b`), which this did not reach; since claude/r-unnamed-view-field (2026-12-21) it is emitted through the
+     field property, as the named view's is, and the row's "struct view inline" arm holds it to Go. Pinned by GolibTests
+     ReinterpretClrFieldOrderTests and by the row
      DefinedPointerStorageReinterpret's "struct view" arms (each prints "ok" for Go's reading or the refusal and reds when
      the offset test is lost) and its "struct view scalar" arm (= Go, red with TokenField disabled). -->
 
