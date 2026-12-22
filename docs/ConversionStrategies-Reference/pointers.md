@@ -3768,8 +3768,10 @@ collision-named field.
   channel, an interface, a package variable, the pointer's own address, or a method with a pointer receiver. The header's address passed on as an
   `unsafe.Pointer` or a pointer to the header is mostly read (`String(unsafe.Pointer(&h))`), so there the conversion looks into
   the function it goes to, and the functions that one calls, and warns only when one stores a slice or a string through it. It
-  sees the functions of the package being converted only. The pointer is followed through conversions and through
-  the variables of the file; one whose header is not seen gives no warning, since a header that is a view of a slice
+  sees a declared function or method of the package being converted, a function literal, a method value, and what a variable of
+  the file was given of these, and no function reached through a parameter, a field, an interface or a variable of another
+  file. The pointer is followed through conversions and through
+  the variables of the file, to every address such a variable is given; one whose header is not seen gives no warning, since a header that is a view of a slice
   or string variable commits the store.
 
   A number in `Data` keeps nothing alive or in place, as Go's rules for `unsafe.Pointer` say of a `uintptr`: keep the pointer
