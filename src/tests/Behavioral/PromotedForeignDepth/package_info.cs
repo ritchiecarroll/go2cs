@@ -28,6 +28,7 @@ using static go.main_package;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b4465636f6465282920737472696e677d", "ranked_type")]
+[assembly: GoDynamicTypeLift("696e746572666163657b4f6e6c79282920737472696e677d", "tied_type")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -111,9 +112,10 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
+[assembly: GoPositionMap("definedtie.go", "definedtie.cs", "ADx+gtiCAENmgoKCgoKClIKUAAkGgoKCgoKCgoKCgoKCgoKCgoKCgoKClIKCgoKCgoQ=")]
 [assembly: GoPositionMap("generic.go", "generic.cs", "ADZ2goKSpoKCgoKCgoKCgoKCgoKCgoKCgoI=")]
 [assembly: GoPositionMap("ifacetie.go", "ifacetie.cs", "ABcwgIAAIkYAChCCgoKCgpS0goKC5KaCgoKCgoKCgoKCgoKCgoKCgoKi")]
-[assembly: GoPositionMap("main.go", "main.cs", "AFCwAQAfLACLAYICgpSCgqamggAMBoKCkoKCspSCgpKCgpKCgoKCgoKCgoSKiJSCgoKSlIKCgoKCkoKCgoKCgoKClIKCgoKClIKCgoKCgoKCgoKCgoKUgpKCgoKCgoKCgoKCgoKCgoKCgoKUgg==", "", "259=PromotedForeignDepth/lib.near0.Decode")]
+[assembly: GoPositionMap("main.go", "main.cs", "AFCwAQAfLACLAYICgpSCgqamggAMBoKCkoKCspSCgpKCgpKCgoKCgoKCgoSKiJSCgoKSlIKCgoKCkoKCgoKCgoKClIKCgoKClIKCgoKCgoKCgoKCgoKUgpKCgoKCgoKCgoKCgoKCgoKCgoKUgoI=", "", "259=PromotedForeignDepth/lib.near0.Decode")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -129,10 +131,41 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface keeper {}
     internal partial interface ranked_type {}
+    internal partial interface tied_type {}
+    internal partial struct below {}
+    internal partial struct besideAgain {}
+    internal partial struct besideGeneric {}
+    internal partial struct besideIface {}
+    internal partial struct besideMethod {}
+    internal partial struct besideOne {}
+    internal partial struct besidePointers {}
+    internal partial struct besideTie {}
+    internal partial struct both {}
+    [GoAmbiguousPromotion("Decode", 1)] [GoAmbiguousPromotion("secret", 1)] internal partial struct definedBoth {}
+    [GoAmbiguousPromotion("Decode", 1)] internal partial struct definedLib {}
+    internal partial struct definedOwn {}
+    [GoLocalName("definedHere")] [GoAmbiguousPromotion("Decode", 1)] [GoAmbiguousPromotion("secret", 1)] internal partial struct definedTies_definedHere {}
+    [GoLocalName("here")] internal partial struct definedTies_here {}
+    internal partial struct fieldHides {}
+    internal partial struct fieldTie {}
+    internal partial struct fieldTieBelow {}
+    internal partial struct hidden {}
+    internal partial struct hiddenFieldTie {}
+    internal partial struct holdsOwn {}
     internal partial struct impl {}
+    internal partial struct localLib {}
+    internal partial struct localOne {}
+    internal partial struct localTie {}
     internal partial struct main_anon {}
     [GoLocalName("local")] internal partial struct main_local {}
+    internal partial struct methodWins {}
+    internal partial struct mine {}
+    internal partial struct onlyOwn {}
+    internal partial struct own {}
+    internal partial struct shallower {}
+    internal partial struct under {}
     public partial struct BoxOverGenericBox {}
     public partial struct BoxOverLocal {}
     public partial struct BoxOverValue {}

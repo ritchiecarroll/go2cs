@@ -1016,3 +1016,14 @@
   method and fewer parameters.
   <!-- src/gen/go2cs-gen/ImplementGenerator.cs, src/go2cs/interfaceConversion.go. Behavioral rows EmbedAtTwoDepths,
        SealedRivalSignature. Found by Go's own ken/embed.go and interface/embed3. -->
+- SEAT claude/r-tie-in-defined-type — **Fixed: a method Go says is ambiguous could be found and called through a type
+  defined over a struct.** With `type Two struct{ A; B }`, both of which have `Decode`, and `type Over Two`, Go gives a
+  struct that embeds `Over` beside another type with a `Decode` as deep no `Decode` at all. A type assertion on it was
+  true, `reflect` counted the method, and a call ran the other type's. Embedding `Two` itself was already right.
+  <!-- converter definedTypeTiedPromotions.go, go2cs-gen GoMethodHosts.RankedMethods and StructTypeTemplate; behavioral row
+       PromotedForeignDepth (definedtie.go). R's random programs, COORD 20261222T195115Z. -->
+- SEAT claude/r-field-of-defined-type — **Fixed: a method could be promoted over a field it ties with, where the field
+  belongs to another package's type defined over a struct.** With `type Fields struct{ Decode int }` and
+  `type Over Fields` in `lib`, Go gives `struct{ lib.Over; C }` no `Decode` method when `C` has one: the field is as
+  deep. A type assertion on it was true and called C's. Two shapes that go2cs refused by name for the same reason convert.
+  <!-- go2cs-gen StructTypeTemplate, DefinedOver; row PromotedForeignDepth (definedtie.go). R's random programs. -->
