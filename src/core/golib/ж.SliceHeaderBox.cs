@@ -91,6 +91,12 @@ public abstract partial class ж<T>
     public virtual void OnHeaderStore()
     {
     }
+
+    /// <summary>
+    /// Called through <see cref="golib.HeaderStore.Commit{T}"/> after a store of ONE field of a header the converter commits
+    /// itself, an interface's. Only the interface header box tells it from a whole store.
+    /// </summary>
+    internal virtual void OnHeaderFieldStore() => OnHeaderStore();
 }
 
 /// <summary>
@@ -442,24 +448,32 @@ internal static class SliceHeaderViews
     // H -> the header box's mint over a slice box and its slice<X> type, answering a ж<H>.
     private static readonly ConcurrentDictionary<Type, Func<IGoReflectBox, Type, bool, object>> s_mints = new();
 
+    // H -> the interface header box's mint over an interface variable's box and its type, answering a ж<H>, or null where
+    // that interface type does not read as H.
+    private static readonly ConcurrentDictionary<Type, Func<IGoReflectBox, Type, object?>> s_interfaceMints = new();
+
     /// <summary>
-    /// Registers the header view for <typeparamref name="H"/>. Idempotent; a type that is not a slice header's shape is
-    /// not registered.
+    /// Registers the header view for <typeparamref name="H"/>, a slice header's shape or an interface header's. Idempotent;
+    /// a type of any other shape is not registered.
     /// </summary>
     internal static void Register<H>()
     {
+        if (InterfaceHeaderBox<H>.Applies)
+            s_interfaceMints.TryAdd(typeof(H), static (box, face) => InterfaceHeaderBox<H>.AppliesTo(face) ? InterfaceHeaderBox<H>.Mint(box, face) : null);
+
         if (SliceHeaderBox<H>.Applies)
             s_mints.TryAdd(typeof(H), static (box, sliceType, readOnly) => SliceHeaderBox<H>.MintOver(box, sliceType, readOnly));
     }
 
     /// <summary>
-    /// The header view of the slice <paramref name="source"/> holds, as a pointer to <paramref name="target"/>; or null
-    /// where the source is not a live <c>ж&lt;slice&lt;X&gt;&gt;</c>, or no compilation registered the target as a header.
+    /// The header view of the slice or interface variable <paramref name="source"/> names, as a pointer to <paramref name="target"/>; or null
+    /// where the source is not a live box of a slice or an interface type, or no compilation registered the target as a header of it.
     /// </summary>
     /// <remarks>
     /// The source is tested by its POINTEE TYPE, the X of its <c>ж&lt;X&gt;</c>, never by the value its slot holds: a pointer
     /// to an interface variable holding a slice (<c>(*sliceHeader)(unsafe.Pointer(&amp;vs))</c> with <c>vs any</c>) is not a
-    /// pointer to a slice, and Go reads the interface's two words there, not the slice's three. Testing the type also reads
+    /// pointer to a slice, and Go reads the interface's two words there, not the slice's three: that source answers an interface
+    /// header (<see cref="InterfaceHeaderBox{TDst}"/>), and no slice header. Testing the type also reads
     /// nothing out of a box that is not a slice's. A source that is an interface's data word over a slice, a copy of the
     /// slice the interface holds (<see cref="InterfaceHeaders.IsSliceDataWordCopy"/>), gets a header whose stores are refused
     /// by name.
@@ -472,18 +486,26 @@ internal static class SliceHeaderViews
         // The source before the registry: a slice source is the rare case, and a registry miss runs the deferred
         // registrations that can name the target.
         if (source is not IGoReflectBox { IsNilPointer: false } box || source is not INilPointer || source is not IAllocationIdentity ||
-            PointeeOf(source.GetType()) is not { } sliceType || !IsSliceType(sliceType))
+            PointeeOf(source.GetType()) is not { } sliceType)
         {
             return null;
         }
 
-        if (!s_mints.TryGetValue(target, out Func<IGoReflectBox, Type, bool, object>? mint) &&
-            !(GoDeferredRegistrations.SliceHeaderViews.RunFor(target) && s_mints.TryGetValue(target, out mint)))
+        if (sliceType == typeof(object) || sliceType.IsInterface)
         {
-            return null;
+            return s_interfaceMints.TryGetValue(target, out Func<IGoReflectBox, Type, object?>? face) ||
+                   GoDeferredRegistrations.SliceHeaderViews.RunFor(target) && s_interfaceMints.TryGetValue(target, out face)
+                ? face(box, sliceType)
+                : null;
         }
 
-        return mint(box, sliceType, InterfaceHeaders.IsSliceDataWordCopy(source));
+        if (GoReflect.SliceTypeUnder(sliceType) is null)
+            return null;
+
+        return s_mints.TryGetValue(target, out Func<IGoReflectBox, Type, bool, object>? mint) ||
+               GoDeferredRegistrations.SliceHeaderViews.RunFor(target) && s_mints.TryGetValue(target, out mint)
+            ? mint(box, sliceType, InterfaceHeaders.IsSliceDataWordCopy(source))
+            : null;
     }
 
     // The X of a ж<X> box type, as InterfaceWordsBox and InterfaceHeaderBox read it.
@@ -499,11 +521,17 @@ internal static class SliceHeaderViews
     }
 
     /// <summary>
-    /// A golib <c>slice&lt;X&gt;</c>, the one source the header box reads; a named slice type is not one and keeps the routes
-    /// it had. Asked BEFORE the box's shape, here rather than on the box, so a pair whose source is not a slice never runs the
-    /// box's constructor (which reads the header type's field metadata).
+    /// A golib <c>slice&lt;X&gt;</c>; a defined slice type is <see cref="GoReflect.SliceTypeUnder"/>'s. Asked BEFORE the
+    /// box's shape, here rather than on the box, so a pair whose source is not a slice never runs the box's constructor
+    /// (which reads the header type's field metadata).
     /// </summary>
     internal static bool IsSliceType(Type type) => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(slice<>);
+
+    /// <summary>Whether <typeparamref name="T"/> is a defined slice type, <c>type Tags []string</c>, whose header the box reads too.</summary>
+    internal static class DefinedSlice<T>
+    {
+        internal static readonly bool Value = !IsSliceType(typeof(T)) && GoReflect.SliceTypeUnder(typeof(T)) is not null;
+    }
 }
 
 internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHeaderView
@@ -580,7 +608,7 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHead
 
     /// <summary>
     /// The direct conversion's mint, <c>Reinterpret&lt;slice&lt;X&gt;, H&gt;</c>, after <see cref="SliceHeaderViews.IsSliceType"/>
-    /// and <see cref="Applies"/>.
+    /// (or <see cref="SliceHeaderViews.DefinedSlice{T}"/>) and <see cref="Applies"/>.
     /// </summary>
     internal static ж<TDst> Mint<T>(ж<T> source)
     {
@@ -601,6 +629,7 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHead
     // ---- the instance ----
 
     private readonly IGoReflectBox m_source;   // the slice variable's box: read and written through its untyped slot
+    private readonly Type? m_definedType;      // the variable's own type where it is a defined slice type, `type Tags []string`
     private readonly Type m_sliceType;         // its slice<X>, for the commit's nil slice and the refusals' names
     private readonly object m_nilSlice;        // that slice type's nil value
     private readonly bool m_readOnly;          // over an interface's data word: a copy, so a store is refused by name
@@ -620,15 +649,37 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHead
     private SliceHeaderBox(IGoReflectBox source, Type sliceType, bool readOnly)
     {
         m_source = source;
-        m_sliceType = sliceType;
-        m_nilSlice = GoReflect.DefaultValueOf(sliceType)!;
+        m_sliceType = GoReflect.SliceTypeUnder(sliceType) ?? sliceType;
+        m_definedType = m_sliceType == sliceType ? null : sliceType;
+        m_nilSlice = GoReflect.DefaultValueOf(m_sliceType)!;
         m_readOnly = readOnly;
         AllocationCounter.Count();
     }
 
     // The slice variable's value, through its own face (ISlice<T>'s default members, trim stage 3c-2a): no generic method
-    // is closed over the element.
-    private IGoReflectSlice current() => (IGoReflectSlice)m_source.ReadBoxSlot()!;
+    // is closed over the element. A variable of a defined slice type holds a wrapper around that slice.
+    private IGoReflectSlice current()
+    {
+        object value = m_source.ReadBoxSlot()!;
+
+        while (m_definedType is not null && value.GetType() != m_sliceType && GoReflect.TryUnwrapWrapperValue(value, out object? under))
+            value = under;
+
+        return (IGoReflectSlice)value;
+    }
+
+    private void write(object slice)
+    {
+        if (m_definedType is not null)
+        {
+            if (!GoReflect.TryConvertTo(slice, m_definedType, out object? defined) || defined is null)
+                throw new PanicException($"slice header not committed: a {typeof(TDst).Name} stored over a {GoReflect.GoTypeName(m_definedType)} cannot be converted to that type");
+
+            slice = defined;
+        }
+
+        m_source.WriteBoxSlot(slice);
+    }
 
     IGoReflectBox IHeaderView.Variable => m_source;
 
@@ -816,7 +867,7 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHead
             return;
         }
 
-        m_source.WriteBoxSlot(rebuilt);
+        write(rebuilt);
         m_held = false;
 
         // The header already holds these words, and its Data object is the pointer the variable now names, so the next
@@ -1017,6 +1068,10 @@ internal static class HeaderPending
 
         return null;
     }
+
+    /// <summary>Whether another view of the variable <paramref name="view"/> is a view of holds words the variable does not show.</summary>
+    internal static bool HoldsOther<TBox>(TBox view) where TBox : class =>
+        t_pending is { } ring && Array.Exists(ring.Boxes, held => held is TBox box && !ReferenceEquals(box, view) && box.Equals(view));
 
     // By reference: a box's own Equals answers for the variable, and two views of one variable are two boxes here.
     private static int IndexOf(Ring ring, object box)

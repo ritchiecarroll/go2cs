@@ -47,6 +47,9 @@
 //   reflect_mapiternext; src/runtime/map.go, funcs reflect_makemap, reflect_mapaccess, reflect_mapassign;
 //   src/runtime/malloc.go, func reflect_unsafe_New (the bodies those pulls reach in Go). The same contracts through
 //   reflect's own MapRange, MakeMapWithSize, SetMapIndex, MapIndex and New; an entry's word is a copy of the entry.
+// - GoLinknameUnsafeNewArray, GoLinknameTypedslicecopy: INSPIRED BY src/runtime/malloc.go, Go 1.26.12, func
+//   reflect_unsafe_NewArray, and src/runtime/mbarrier.go, func reflect_typedslicecopy (the bodies those pulls reach in
+//   Go). The same contracts through reflect's own MakeSlice, SliceAt and Copy.
 // - GoLinknameTypelinks, makeReflectValue, unwrapShell, makeTypedValue, packInterfaceValue, the token helpers,
 //   canonType, tryConvertOnlyShape, promotedFieldByName, the haveIdentical*Shape helpers and the other unexported
 //   helpers: original go2cs code. The managed-model machinery the members call, golib's GoReflect bridge beneath
@@ -2065,13 +2068,15 @@ public static Value NewAt(Type typ, @unsafe.Pointer p) {
     // A pointer that carries its source (an interface header's Data word, a FromBox mint) names that source first: its
     // number is a transient slot address no table resolves (GoReflect.ResolveNewAtSource). A carried source of ANOTHER
     // pointee type is read as this type through Go's own pointer conversion, after the number's registrants have been
-    // asked, and refused by name where the two have no one representation (GoReflect.ReinterpretNewAtSource).
+    // asked, and refused by name where the two have no one representation (GoReflect.ReinterpretNewAtSource). A pointer
+    // stepped to another element of a slice resolves through what it carries (steppedPointerAt).
     // AOT-CONSTRUCT: type-only -- P5's linux-x64 Native AOT probe (2026-12-09) passed NewAt over a value-type struct nothing else instantiates
     System.Type pt = typeof(ж<>).MakeGenericType(st);
     object box = GoReflect.ResolveNewAtSource(p?.RetainedSource, (nuint)(uintptr)p, st) ??
                  GoReflect.ResolveNewAtPointee((nuint)(uintptr)p, st) ??
                  GoReflect.ReinterpretNewAtSource(p?.RetainedSource, (nuint)(uintptr)p, st, pt) ??
                  GoReflect.OpenNewAtPointerArray((nuint)(uintptr)p, st, dims) ??
+                 steppedPointerAt(typ, p) ??
                  GoReflect.NewPointerBox(st, GoReflect.ZeroValueOf(st, dims, chanDir));
     return makeTypedValue(box, pt, null, default, chanDir);
 }
@@ -2116,26 +2121,16 @@ private static Value typedmemmoveTarget(Type t, @unsafe.Pointer p, string which,
         throw panic(fn + " of non-synthesized type");
     }
     nint[]? dims = arrayDimsOfReflectType(t);
-    object? box = which == "source" ? mapWordSlotSource(st, p) : null;
+    object? box = which == "source" ? GoReflect.MapBoxOfWordSlot(p?.RetainedSource, st) : null;
     box ??= GoReflect.ResolveNewAtSource(p?.RetainedSource, (nuint)(uintptr)p, st) ??
             GoReflect.ResolveNewAtPointee((nuint)(uintptr)p, st) ??
-            GoReflect.OpenNewAtPointerArray((nuint)(uintptr)p, st, dims);
+            GoReflect.OpenNewAtPointerArray((nuint)(uintptr)p, st, dims) ??
+            steppedPointerAt(t, p);
     if (box is null) {
         throw panic($"{fn}: the {which} pointer names no {t.String()} storage this runtime can resolve (go2cs)");
     }
     // AOT-CONSTRUCT: type-only -- the same construction as NewAt above: typedmemmoveTarget is NewAt for the linkname pulls
     return makeTypedValue(box, typeof(ж<>).MakeGenericType(st), null, default, chanDirOfReflectType(t));
-}
-
-// mapWordSlotSource is typedmemmoveTarget's read-through: for a map type st, a pointer to a live unsafe.Pointer slot
-// whose word carries a map of type st answers a box over that map (one map, so the copy shares its entries, as Go's
-// copy of the word does); null otherwise.
-private static object? mapWordSlotSource(System.Type st, @unsafe.Pointer p) {
-    if (GoReflect.KindOf(st) != GoReflect.Map || p?.RetainedSource is not ж<@unsafe.Pointer> { IsNilPointer: false } slot ||
-        slot.Value?.RetainedSource is not { } held || !st.IsInstanceOfType(held)) {
-        return null;
-    }
-    return GoReflect.NewPointerBox(st, held);
 }
 
 // ---- reflect2's map and allocation pulls (T36 MAP-FORWARDS) ----
@@ -2259,6 +2254,30 @@ public static @unsafe.Pointer GoLinknameUnsafeNew(@unsafe.Pointer rtype) {
     return @unsafe.Pointer.FromBoxObject(New(linknameType(rtype, "reflect.unsafe_New")).live);
 }
 
+// GoLinknameUnsafeNewArray is the body a //go:linkname pull of reflect.unsafe_NewArray forwards to: reflect2's
+// `func unsafe_NewArray(rtype unsafe.Pointer, length int) unsafe.Pointer`, the backing of every slice UnsafeMakeSlice
+// builds. A pointer to element 0 of length new zero values of the type, or to the zerobase for none, which is the
+// pointer the Data word of a slice of them reads. A header store that carries it (golib's SliceHeaderBox) and arithmetic
+// from it to a later element (golib's element storage) both reach this one backing.
+public static @unsafe.Pointer GoLinknameUnsafeNewArray(@unsafe.Pointer rtype, nint length) {
+    Type t = linknameType(rtype, "reflect.unsafe_NewArray");
+    if (length < 0) {
+        // Go's own text (runtime.newarray).
+        throw global::go.golib.RuntimeErrorPanic.PlainError("runtime: allocation size out of range");
+    }
+    return @unsafe.Pointer.FromBoxObject(((IGoReflectSlice)MakeSlice(SliceOf(t), length, length).live!).ReflectElementZero());
+}
+
+// GoLinknameTypedslicecopy is the body a //go:linkname pull of reflect.typedslicecopy forwards to: reflect2's
+// `func typedslicecopy(elemType unsafe.Pointer, dst, src sliceHeader) int`, which UnsafeGrow moves the elements to a
+// grown backing with. The converter passes each header's Data and Len. The elements each Data names are the slice
+// SliceAt builds over it, sharing its storage, and the copy is Copy's: the shorter length, and overlap safe.
+public static nint GoLinknameTypedslicecopy(@unsafe.Pointer elemType, @unsafe.Pointer dst, nint dstLen, @unsafe.Pointer src, nint srcLen) {
+    Type t = linknameType(elemType, "reflect.typedslicecopy");
+    nint n = dstLen < srcLen ? dstLen : srcLen;
+    return n <= 0 ? 0 : Copy(SliceAt(t, dst, n), SliceAt(t, src, n));
+}
+
 // GoLinknameTypelinks is the body a //go:linkname pull of reflect.typelinks forwards to: reflect2's
 // `func typelinks2() (sections []unsafe.Pointer, offset [][]int32)`, the type table its TypeByName walks. It answers
 // reflect's own typelinks, which has no linker table in a managed process and returns no sections, so reflect2's
@@ -2327,8 +2346,10 @@ public static Value SliceAt(Type typ, @unsafe.Pointer p, nint n) {
     if (elem is null) {
         throw panic("reflect.SliceAt: invalid element type");
     }
-    System.Type sliceType = sysTypeOfReflectType(SliceOf(typ))!;
-    nuint elemSize = (nuint)GoReflect.GoSizeOf(elem);
+    Type sliceOf = SliceOf(typ);
+    System.Type sliceType = sysTypeOfReflectType(sliceOf)!;
+    nint[]? sliceDims = arrayDimsOfReflectType(sliceOf);
+    nuint elemSize = (nuint)GoReflect.GoSizeOf(elem, arrayDimsOfReflectType(typ)); // an array type's length is on the reflect.Type
     nuint addr = (nuint)(uintptr)p;
     if (n < 0) {
         throw panic("reflect.SliceAt: len out of range");
@@ -2350,9 +2371,9 @@ public static Value SliceAt(Type typ, @unsafe.Pointer p, nint n) {
     }
     if (addr == 0 && n == 0) {
         // Go builds a {nil,0,0} header here; the managed twin is the type's own nil slice.
-        return makeTypedValue(GoReflect.ZeroValueOf(sliceType, null), sliceType, null, default);
+        return makeTypedValue(GoReflect.ZeroValueOf(sliceType, null), sliceType, sliceDims, default);
     }
-    return makeTypedValue(sliceAtOverPointer(sliceType, p, n), sliceType, null, default);
+    return makeTypedValue(sliceAtOverPointer(sliceType, p, n), sliceType, sliceDims, default);
 }
 
 // Builds `unsafe.Slice((*T)(p), n)` for the element type T of sliceType, a type known only at run time. The slice type
@@ -2376,6 +2397,37 @@ private sealed class SliceAtBuilder : go.golib.IGoSliceAtBuilder {
 
     public object SliceAt<T>(nint length) {
         return @unsafe.Slice<T>(@unsafe.Pointer.To<T>(m_pointer), (uintptr)length);
+    }
+}
+
+// pointerAt builds Go's `(*T)(p)` for a T known only at run time, a ж<T>: unsafe.Pointer.To<T>, reached through the face
+// every slice type carries, as sliceAtOverPointer reaches unsafe.Slice.
+private static object pointerAt(Type t, @unsafe.Pointer p) {
+    go.golib.IGoReflectSliceAt face = (go.golib.IGoReflectSliceAt)GoReflect.ZeroValueOf(sysTypeOfReflectType(SliceOf(t))!, null)!;
+    return face.ReflectSliceAt(new PointerAtBuilder(p), 1);
+}
+
+// steppedPointerAt is pointerAt for a pointer computed from another, null for any other pointer. NewAt resolves the
+// numbers golib registered, so it misses one computed from them: element i of a slice, reflect2's UnsafeGetIndex
+// (Data + i*size). Such a pointer still carries what it was computed from (unsafe.Pointer.Moved): a byte view at the
+// address where the element holds no reference, or the slice's own element beside an order token where it does. Go's
+// (*T)(p) reaches the element from either, or refuses by name.
+private static object? steppedPointerAt(Type t, @unsafe.Pointer p) {
+    return p is { RetainedSource: { } carried } &&
+           (carried is ж<byte> { IsNative: true } || ManagedPointerTokens.IsTaggedToken((nuint)(uintptr)p))
+        ? pointerAt(t, p)
+        : null;
+}
+
+private sealed class PointerAtBuilder : go.golib.IGoSliceAtBuilder {
+    private readonly @unsafe.Pointer m_pointer;
+
+    public PointerAtBuilder(@unsafe.Pointer pointer) {
+        m_pointer = pointer;
+    }
+
+    public object SliceAt<T>(nint length) {
+        return @unsafe.Pointer.To<T>(m_pointer);
     }
 }
 

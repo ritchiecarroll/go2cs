@@ -24,7 +24,8 @@ namespace GolibTests;
 /// the same map; assign and access go through the map; a range visits every entry once and then writes nil to both
 /// words; a nil map ranges over nothing, answers nil to an access and panics on an assign as Go does; an iterator no
 /// mapiterinit started, a type word that names no map, and a destination slot holding a map's word are refused by
-/// name. The row ReflectMapLinknamePull drives the converted pulls end to end.
+/// name. unsafe_NewArray answers element 0 of a new backing and typedslicecopy copies the shorter length. The rows
+/// ReflectMapLinknamePull and ReflectSliceLinknamePull drive the converted pulls end to end.
 /// </remarks>
 [TestClass]
 public class MapLinknameForwardTests
@@ -131,6 +132,34 @@ public class MapLinknameForwardTests
         @unsafe.Pointer p = reflect.GoLinknameUnsafeNew(RTypeOf((nint)0));
         Assert.AreEqual((nint)0, Read<nint>(p));
         Assert.AreNotSame(p.RetainedSource, reflect.GoLinknameUnsafeNew(RTypeOf((nint)0)).RetainedSource, "each call is a new value");
+    }
+
+    [TestMethod]
+    public void UnsafeNewArrayIsElementZeroOfANewBacking()
+    {
+        @unsafe.Pointer three = reflect.GoLinknameUnsafeNewArray(RTypeOf((nint)0), 3);
+        slice<nint> window = @unsafe.Slice<nint>(@unsafe.Pointer.To<nint>(three), (uintptr)3);
+        window[2] = 7;
+        Assert.AreEqual((nint)7, @unsafe.Slice<nint>(@unsafe.Pointer.To<nint>(three), (uintptr)3)[2], "one backing behind the pointer");
+        Assert.AreEqual((nint)0, window[0]);
+
+        Assert.IsTrue(reflect.GoLinknameUnsafeNewArray(RTypeOf((nint)0), 0) != nil, "no elements is the zerobase, not nil");
+
+        PanicException panic = Assert.ThrowsException<PanicException>(() => reflect.GoLinknameUnsafeNewArray(RTypeOf((nint)0), -1));
+        StringAssert.Contains(panic.Message, "allocation size out of range");
+    }
+
+    [TestMethod]
+    public void TypedslicecopyCopiesTheShorterLengthAndKeepsAnOverlap()
+    {
+        @unsafe.Pointer type = RTypeOf(new @string("")), at = reflect.GoLinknameUnsafeNewArray(type, 4);
+        slice<@string> window = @unsafe.Slice<@string>(@unsafe.Pointer.To<@string>(at), (uintptr)4);
+        (window[0], window[1], window[2], window[3]) = ("a", "b", "c", "d");
+
+        @unsafe.Pointer second = @unsafe.Pointer.FromBoxObject(Ꮡ(window, 1));
+        Assert.AreEqual((nint)3, reflect.GoLinknameTypedslicecopy(type, second, 3, at, 4));
+        CollectionAssert.AreEqual(new[] { "a", "a", "b", "c" }, window.ToArray().Select(s => s.ToString()).ToArray());
+        Assert.AreEqual((nint)0, reflect.GoLinknameTypedslicecopy(type, at, 4, nil, 0), "a nil header has nothing to copy");
     }
 
     [TestMethod]

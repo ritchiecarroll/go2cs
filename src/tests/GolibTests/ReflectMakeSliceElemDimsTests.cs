@@ -65,4 +65,16 @@ public class ReflectMakeSliceElemDimsTests
         for (nint i = 0; i < whole.Len(); i++)
             Assert.AreEqual((nint)4, whole.Index(i).Len(), $"element {i} of the grown backing");
     }
+
+    [TestMethod]
+    public void AnEmptyMadeMapStillAnswersItsValueLength()
+    {
+        // MapOf's lengths reach the made map, which has no entry to measure, and a pointer to it (reflect2's MakeMap).
+        reflect.Type mapType = reflect.MapOf(reflect.TypeOf((nint)0), SliceOfArray4().Elem());
+        reflect.Value pointer = reflect.New(mapType);
+        pointer.Elem().Set(reflect.MakeMap(mapType));
+
+        Assert.AreEqual((nint)4, reflect.TypeOf(reflect.MakeMap(mapType).Interface()).Elem().Len(), "TypeOf(MakeMap(map[int][4]int32).Interface()).Elem().Len()");
+        Assert.AreEqual((nint)4, reflect.TypeOf(pointer.Elem().Interface()).Elem().Len(), "through a pointer to the map");
+    }
 }

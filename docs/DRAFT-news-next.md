@@ -151,9 +151,7 @@
        COORD's GO of 034055Z (12-12). -->
 - T35 claude/p5-slice-header-cure — **json-iterator's `Marshal` of a slice runs.** reflect2 reads a slice through
   `unsafe.Pointer` as its own slice header, at a struct field's offset or through an interface's data word; that read
-  used to panic by name, and `Marshal` of a slice, or of a struct with a slice field, now runs as in Go. `Unmarshal`
-  into a slice needs go2cs's copy of reflect2
-  ([Known issues](KnownIssues.md#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal)).
+  used to panic by name, and `Marshal` of a slice, or of a struct with a slice field, now runs as in Go.
   <!-- golib SliceHeaderBox, reached from unsafe.To's three entrances (SliceHeaderViews); GolibTests
        SliceHeaderViewTests and the AtlasNamedRefusals row's slice line, now served. COORD 20261212T164831Z, T35. -->
 - T39 claude/p6-header-whole-store — **Fixed: a slice or string changed by storing its header through a pointer kept
@@ -165,6 +163,15 @@
   that address is taken (`GO2CS2029`).
   <!-- headerStore.go, golib HeaderStore.Copy and SliceHeaderBox's kept word, go2cs-gen IsHeaderShaped's number word;
        behavioral row HeaderStoreCommits. COORD 20261221T211023Z. -->
+- T39 claude/p6-reflect2-as-published — **json-iterator runs on reflect2 as published.** `Unmarshal` into a slice ended
+  the program at a stub, and `Marshal` of a struct with a `jsoniter.RawMessage` field panicked. Both now give Go's result,
+  and so do reflect2's `New`, `MakeSlice` and `MakeMap`. Code of your own gains too: writing an interface's two words one
+  at a time, `e.rtype = r; e.data = d`, now changes the interface, where the write was lost.
+  `reflect.Copy(s[1:], s)` keeps every element, where it repeated the first, and `reflect.MakeMap` of a map whose values
+  are arrays keeps the arrays' length in its type.
+  <!-- reflect.GoLinknameUnsafeNewArray and GoLinknameTypedslicecopy; InterfaceHeaderBox.OnHeaderFieldStore and
+       headerStore.go's field commits; the size-equal pun over references. Behavioral row ReflectSliceLinknamePull.
+       COORD 20261221T231114Z. -->
 - T39 claude/p6-header-read-back — **Fixed: a slice or string read out of a header the program built was empty, or not
   the program's data, with no error.** `h := reflect.StringHeader{Data: d, Len: n}` then
   `*(*string)(unsafe.Pointer(&h))`, and the same with `reflect.SliceHeader`, now answer what the header names. gin's
@@ -256,10 +263,9 @@
 
 **Known issues.**
 
-- T33 claude/i9-atlas-named-refusals-ki — **`github.com/json-iterator/go` needs go2cs's copy of reflect2 to decode
-  into a slice.** With the original reflect2, `Unmarshal` into a slice ends the program, and `Marshal` of a
-  `jsoniter.RawMessage` field panics by name. A `replace` line in `go.mod` that names the copy in the go2cs repository
-  gives Go's results for both ([Known issues](KnownIssues.md#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal)).
+- T33 claude/i9-atlas-named-refusals-ki — **`TypeByName` of `github.com/modern-go/reflect2` finds no type**
+  ([Known issues](KnownIssues.md#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal)).
+  `github.com/json-iterator/go` runs on reflect2 as published.
   <!-- 2026-12-21, P6 (claude/p6-dot5-docs-accuracy): reworded from "stops with a named refusal on pointer fields and
        slices, and a map ends the program", which trains 34 to 39 cured. 54 cases on the T39 union; the entry has them. -->
   <!-- 2026-12-12, P5: narrowed by the T34 C45 line above. go-toml's Unmarshal, json-iterator's int and

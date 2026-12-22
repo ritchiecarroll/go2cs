@@ -26,8 +26,8 @@ namespace go.golib;
 public static class SliceHeaderViewRegistrations
 {
     /// <summary>
-    /// Registers <typeparamref name="H"/> as a header a slice can be read through. Idempotent; a type that is not a slice
-    /// header's shape is not registered.
+    /// Registers <typeparamref name="H"/> as a header a slice, or an interface variable, can be read through. Idempotent; a
+    /// type that is neither header's shape is not registered.
     /// </summary>
     public static void Register<H>() where H : struct => SliceHeaderViews.Register<H>();
 }

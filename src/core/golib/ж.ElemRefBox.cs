@@ -39,7 +39,7 @@ namespace go;
 /// canonicalization that halved the token/hash workloads in the design's §2.2 measurement.
 /// </para>
 /// </remarks>
-[EditorBrowsable(EditorBrowsableState.Never)] public sealed class ElemRefBox<T> : ж<T>, IInteriorPointer, IElementRun, INativeRooted, INativeViewAnchor, ICgoWordElement, IElementStorageAnchor
+[EditorBrowsable(EditorBrowsableState.Never)] public sealed class ElemRefBox<T> : ж<T>, IInteriorPointer, IElementRun, INativeRooted, INativeViewAnchor, ICgoWordElement, IElementStorageAnchor, IArrayElementStep
 {
     // The FAST arm: canonical backing + ABSOLUTE index, deref-equivalent by the indexer
     // definitions of the three arms that populate it. Null when the foreign arm is in effect.
@@ -327,6 +327,37 @@ namespace go;
 
         ElementStorages.Remember(token & ~(nuint)0xFFFFFFFFu, backing, s_goStride, s_element);
     }
+
+    // Go's `unsafe.Add(unsafe.Pointer(&s[i]), k*size)` over a slice of arrays (ж.ElementStorage.cs, IArrayElementStep). The
+    // element's own size comes from the element, since array<E> does not carry its length in its type.
+    object? IArrayElementStep.StepToSibling(nuint offset, out nuint remainder)
+    {
+        remainder = offset;
+
+        if (!s_isArray || m_backing is null || NamesZeroBase ||
+            !GoReflect.TryGoSizeOf(typeof(T), GoReflect.ArrayDimsOfValue(m_backing[m_index]), out nuint stride) || stride == 0)
+        {
+            return null;
+        }
+
+        nint distance = (nint)offset, size = (nint)stride;
+        nint step = distance >= 0 ? distance / size : -((size - 1 - distance) / size);
+        nint index = m_index + step;
+
+        if (step == 0 || index < 0 || index >= m_backing.Length)
+            return null;
+
+        remainder = (nuint)(distance - step * size);
+        return s_element(m_backing, index);
+    }
+
+    object? IArrayElementStep.StepInto(nuint offset, out nuint remainder)
+    {
+        remainder = offset;
+        return s_isArray && m_backing is not null && !NamesZeroBase ? GoReflect.ElementOfArrayBox(this, offset, out remainder) : null;
+    }
+
+    private static readonly bool s_isArray = GoReflect.KindOf(typeof(T)) == GoReflect.Array;
 
     // The box of (backing, absolute index): the persistent box where T keeps one, so `&a[j]` and a stride to j answer one box.
     private static readonly Func<Array, nint, object> s_element = static (backing, index) => OfArrayElement(new array<T>((T[])backing), (int)index);

@@ -42,7 +42,9 @@ internal static any /*val*/ Load⁔(/*this*/ ж<Value> Ꮡv) {
     @unsafe.Pointer data = LoadPointer(vp.of(efaceWords.Ꮡdata));
     var vlp = Ꮡval.Reinterpret<any, efaceWords>();
     vlp.of(efaceWords.Ꮡtyp).Value = typ;
+    global::go.golib.HeaderStore.Commit(vlp);
     vlp.of(efaceWords.Ꮡdata).Value = data;
+    global::go.golib.HeaderStore.Commit(vlp);
     return val;
 }
 
@@ -136,6 +138,7 @@ internal static any /*old*/ Swap⁔(/*this*/ ж<Value> Ꮡv, any @newʗp) {
         var op = Ꮡold.Reinterpret<any, efaceWords>();
         var evalᴛ1 = SwapPointer(vp.of(efaceWords.Ꮡdata), np.of(efaceWords.Ꮡdata).Value);
         (op.of(efaceWords.Ꮡtyp).Value, op.of(efaceWords.Ꮡdata).Value) = (np.of(efaceWords.Ꮡtyp).Value, evalᴛ1);
+        global::go.golib.HeaderStore.Commit(op);
         return old;
     }
 }
@@ -195,8 +198,12 @@ internal static bool /*swapped*/ CompareAndSwap⁔(/*this*/ ж<Value> Ꮡv, any 
         // has not changed since LoadPointer.
         @unsafe.Pointer data = LoadPointer(vp.of(efaceWords.Ꮡdata));
         ref var i = ref heap<any>(out var Ꮡi);
-        (Ꮡi.Reinterpret<any, efaceWords>()).Value.typ = typ;
-        (Ꮡi.Reinterpret<any, efaceWords>()).Value.data = data;
+        var headerᴛ1 = Ꮡi.Reinterpret<any, efaceWords>();
+        headerᴛ1.Value.typ = typ;
+        global::go.golib.HeaderStore.Commit(headerᴛ1);
+        var headerᴛ2 = Ꮡi.Reinterpret<any, efaceWords>();
+        headerᴛ2.Value.data = data;
+        global::go.golib.HeaderStore.Commit(headerᴛ2);
         if (!AreEqual(i, old)) {
             return false;
         }

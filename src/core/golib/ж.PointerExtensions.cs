@@ -351,7 +351,7 @@ namespace go;
         // (measured 2026-09-04: a type-confused System.Byte[], a native SIGSEGV on the first dereference).
         // The header box materializes Go's (array, len, cap) from the live slice instead; see its remarks
         // for the write direction and its limits.
-        if (SliceHeaderViews.IsSliceType(typeof(T)) && SliceHeaderBox<TDst>.Applies)
+        if ((SliceHeaderViews.IsSliceType(typeof(T)) || SliceHeaderViews.DefinedSlice<T>.Value) && SliceHeaderBox<TDst>.Applies)
             return SliceHeaderBox<TDst>.Mint(box);
 
         // Its string half, `(*unsafeheader.String)(unsafe.Pointer(&s))`: Go's (Data, Len) over a @string window, which the
@@ -361,9 +361,10 @@ namespace go;
 
         // An INTERFACE's (Type, Data) header, `(*eface)(unsafe.Pointer(&i))` (protobuf's protoreflect, reflect2): one
         // object reference here, so the address route refused it. Materialized from the live interface, and a whole store
-        // commits back (InterfaceHeaderBox). Gated on the static pair, so the JIT folds it out of every other reinterpret.
-        if (InterfaceHeaderBox<T, TDst>.Applies)
-            return InterfaceHeaderBox<T, TDst>.Mint(box);
+        // commits back (InterfaceHeaderBox). Gated on the static source type, so the JIT folds it out of every value type's
+        // reinterpret.
+        if (!typeof(T).IsValueType && InterfaceHeaderBox<TDst>.AppliesTo(typeof(T)))
+            return InterfaceHeaderBox<TDst>.Mint(box, typeof(T));
 
         // A SLICE read through the string header's two words, `*(*str)(unsafe.Pointer(&b))` (zeebo/xxh3), and a []byte read AS
         // a string, `*(*string)(unsafe.Pointer(&b))`: Go's slice header begins with the string header, so both read the
@@ -1144,15 +1145,6 @@ internal static class ReinterpretAliasing
         s_rootAliases.GetOrAdd((root.PointeeType, dst),
             static (key, state) => Holds(key.Root, state.root.PointeeSize, state.root.PointeeContainsReferences, key.Dst, state.dstSize, state.dstRefs),
             (root, dstSize, dstRefs));
-
-    // The size-equal pun's root (ж<T>.resolveInterior; C45-INTERIOR-REACH (b)): the scalar node the interior walk refused at
-    // offset 0, read as a reference-free dst of the same CLR size where the direct form's rule holds over the same root; or
-    // null. Not generic, so the per-pointee code of the number conversion carries only the box it mints (AOT size).
-    internal static IReinterpretSource? SizeEqualPunRoot(object scalarTerminal, Type dst, int dstSize) =>
-        UltimateRoot(scalarTerminal) is IReinterpretSource { PointeeContainsReferences: false } root &&
-        root.PointeeSize == dstSize && HoldsForRoot(root, dst, dstSize, dstRefs: false)
-            ? root
-            : null;
 
     // Two pointee types of one underlying storage: a defined type and its underlying type (`type Enum int32`, int32), or two
     // defined over one. Two structs that only look alike are not: a **A read as a **B stays the loud native box over the token

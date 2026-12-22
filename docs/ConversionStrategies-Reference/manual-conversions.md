@@ -214,7 +214,7 @@ is a golib slice-model capability rather than a per-GOOS hand-own (`src/core/gol
      Mprotect(b[:pagesize],
      PROT_NONE) and Munmap(b) answered `invalid argument` (the kernel was handed a managed element address); writes
      landed
-     in the copy. The native-backed arm that retires it: src/core/unsafe/unsafe.cs:2425
+     in the copy. The native-backed arm that retires it: src/core/unsafe/unsafe.cs:2457
      (`A pointer that ALIASES a GENUINELY NATIVE address yields a NATIVE-BACKED slice over that`); the door:
      src/core/golib/slice.cs:411 (`The single creation door for a native-backed slice`). -->
 
@@ -1347,6 +1347,30 @@ holder) is `Value` and never the holder's storage. (Guarded by the `NamedMapClon
 test — an ordinary named map, a nil one and a self-containing one, each read back through `%T`, with
 the clone's storage independent and a `.(Fields)` assertion true where `.(map[string]any)` is false,
 against Go.)
+
+**A pull of one of `reflect`'s bodyless functions forwards to a hand-written BRIDGE** (`linknameForwardBridges`). Go's
+runtime pushes the bodies of `reflect.typedmemmove`, `unsafe_New`, `unsafe_NewArray`, `typedslicecopy` and the map
+functions, so `reflect` has no body for a forwarder to call. reflect2, and json-iterator over it, pull them. Each bridge
+is a public `reflect.GoLinkname…` function in `core/reflect/value_impl.cs` that answers through `reflect`'s own managed
+operations: `unsafe_NewArray` returns the address of a new `MakeSlice`'s first element, `typedslicecopy` is `Copy` over
+the two headers' slices. The pull forwards only when its signature has the shape the bridge answers
+(`linknameForwardBridgeShapes`); any other keeps the throwing stub. Two parameter shapes are passed as words: the map
+iterator's box with a `ref` to its key and element words, and a slice header, whose `Data` and `Len` are passed because
+the puller's header struct is its own type:
+
+<!-- source: src/tests/Behavioral/ReflectSliceLinknamePull/main.cs:48-54 -->
+```csharp
+/*linkname*/ internal static partial @unsafe.Pointer unsafe_NewArray(@unsafe.Pointer rtype, nint length) {
+    return reflect.GoLinknameUnsafeNewArray(rtype, length);
+}
+
+/*linkname*/ internal static partial nint typedslicecopy(@unsafe.Pointer elemType, sliceHeader dst, sliceHeader src) {
+    return reflect.GoLinknameTypedslicecopy(elemType, dst.Data, dst.Len, src.Data, src.Len);
+}
+```
+
+Guarded by the behavioral `ReflectTypedmemmovePull`, `ReflectMapLinknamePull` and `ReflectSliceLinknamePull`, GolibTests'
+`MapLinknameForwardTests`, and the converter's `linknameForward_test.go`.
 
 **A pure-JMP ASSEMBLY TRAMPOLINE takes the same forwarder** (`asmTrampolines.go`).<!-- 2026-09-24 --> A bodyless
 function whose platform-selected `.s` block holds ONE instruction, a jump to a Go function, is Go's own
@@ -3774,7 +3798,7 @@ no marker — so it reported non-variadic and `In(1)` handed back the raw tail t
 ``func(string, Span`1)`` in the releases whose tail was a `Span<T>`. A `variadic<T>` parameter cannot
 arise any other way in converted code (Go has no such type, and the converter emits one only for a
 variadic tail), so testing for it subsumes the name test rather than widening it.
-<!-- the shape test: src/core/golib/GoReflect.TypeLayout.cs:2018 `tail.GetGenericTypeDefinition() == typeof(variadic<>);` (wall E moved it from Span<>). -->
+<!-- the shape test: src/core/golib/GoReflect.TypeLayout.cs:2028 `tail.GetGenericTypeDefinition() == typeof(variadic<>);` (wall E moved it from Span<>). -->
 
 Every defined func type, with or without methods, is its own delegate and keeps its name: `%T`,
 `Name()` and `String()` answer `main.F`, `"F"` and `"main.F"` for `type F func(string) error`. Until
@@ -5590,7 +5614,7 @@ twice, in two contexts, the lift with the ordinal-least assembly-qualified name 
 result does not depend on load order; `==` between those two lifts already splits (the cross-context
 anonymous-lift identity split). Under trimming the index roots nothing: a lift the trimmer removed has no
 values and is not a candidate, so minting is the right answer for it.
-<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:4624 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
+<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:4676 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
      the resolver overload in src/core/golib/GoStructSynthesis.cs. Until this seat the list below opened with
      "1. Interning is StructOf-local": the lift and the minted type were different CLR types, so == was false
      where Go answers true, while AssignableTo, ConvertibleTo, Convert and assignment already behaved. -->

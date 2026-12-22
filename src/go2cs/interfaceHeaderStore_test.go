@@ -11,10 +11,11 @@
 // golib's committing HeaderStore.Store, and NOTHING ELSE is. The plain `.Value = h` writes through a ref golib's
 // interface-header box cannot observe, so protoreflect's getIface lost its value.
 //
-// The scope half is the one that pays for the file: the predicate keys on the interface SOURCE and the header SHAPE
-// together, so a field store, a listNode-like two-word struct over a non-interface (runtime's listNode carries a
-// GoFieldAccess record), the header shape over a non-interface, and a padded shape over an interface all keep their
-// emission.
+// The scope half is the one that pays for the file: a struct is an interface's header when it has the SHAPE and the
+// package views an interface through it, so a listNode-like two-word struct over a non-interface (runtime's listNode
+// carries a GoFieldAccess record) and a padded shape over an interface keep their emission. A field store is committed
+// after its statement, and the header struct over a non-interface takes the store too, which on any other box is the
+// plain one.
 
 package main
 
@@ -26,7 +27,7 @@ import (
 	"testing"
 )
 
-func TestInterfaceHeaderStoreCommitsOnlyTheWholeInterfaceHeader(t *testing.T) {
+func TestInterfaceHeaderStoresCommitThroughAViewedInterfaceOnly(t *testing.T) {
 	isolateConverterPathGlobals(t)
 	if testing.Short() {
 		t.Skip("integration test: runs the real converter over a module fixture")
@@ -129,18 +130,69 @@ func main() {
 		}
 	}
 
-	// The SCOPE half: every control keeps its emission, and the file holds exactly the two positive sites.
+	// The SCOPE half: the two controls keep their emission, and the file holds no committing store but the two positive
+	// sites, the field store's and the header struct over `w`.
 	controls := funcBody(t, mainCs, " controls(ifaceHeader")
 
-	if strings.Contains(controls, store) {
-		t.Errorf("a control took the committing store (field store, listNode, non-interface or padded):\n%s", controls)
+	if !strings.Contains(controls, "e.Type = h.Type;") || strings.Count(controls, headerStoreClass+".Commit(e);") != 1 {
+		t.Errorf("a field store through an interface's header is not committed after it:\n%s", controls)
 	}
 
-	if got := strings.Count(controls, ".Value = "); got < 3 {
-		t.Errorf("the three whole-store controls must keep `.Value = ` (found %d):\n%s", got, controls)
+	if !strings.Contains(controls, store+"Ꮡw.") {
+		t.Errorf("the header struct over a non-interface does not take the committing store:\n%s", controls)
 	}
 
-	if got := strings.Count(mainCs, store); got != 2 {
-		t.Errorf("want exactly 2 committing stores in the file, found %d:\n%s", got, mainCs)
+	if got := strings.Count(controls, ".Value = "); got != 2 {
+		t.Errorf("listNode and the padded struct must keep `.Value = ` (found %d):\n%s", got, controls)
+	}
+
+	if got := strings.Count(mainCs, headerStoreClass); got != 4 {
+		t.Errorf("want exactly 4 committing stores in the file, found %d:\n%s", got, mainCs)
+	}
+}
+
+// An unsafe.Pointer variable in a POSITIONAL literal is passed as written, as it is in a keyed one. `p.Value` is its
+// number alone: `eface{typ, p}` then named no value, and the header `{p, n, n}` no memory (convCompositeLit.go).
+func TestPositionalPointerElementKeepsWhatItPointsTo(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	mainCs := convertHeaderStoreFixture(t, `package main
+
+import "unsafe"
+
+type eface struct{ typ, data unsafe.Pointer }
+
+type node struct {
+	next *node
+	data unsafe.Pointer
+}
+
+func positional(t, p unsafe.Pointer) eface     { return eface{t, p} }
+func paren(t, p unsafe.Pointer) eface          { return eface{(t), (p)} }
+func keyed(t, p unsafe.Pointer) eface          { return eface{typ: t, data: p} }
+func mixed(n *node, p unsafe.Pointer) node     { return node{n, p} }
+func none() eface                              { return eface{nil, nil} }
+
+func main() {
+	var x int
+	p := unsafe.Pointer(&x)
+	println(positional(p, p).data == paren(p, p).data, keyed(p, p).typ == none().typ, mixed(nil, p).next == nil)
+}
+`)
+
+	for name, want := range map[string]string{
+		"positional": "new eface(t, p)",
+		"paren":      "new eface((t), (p))",
+		"keyed":      "new eface(typ: t, data: p)",
+		"mixed":      "new node(n, p)",
+		"none":       "new eface(default, default)",
+	} {
+		if body := funcBody(t, mainCs, " "+name+"("); !strings.Contains(body, want) {
+			t.Errorf("%s does not emit %q:\n%s", name, want, body)
+		}
 	}
 }

@@ -1063,6 +1063,8 @@ func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []a
 	// Taken here, before any operand renders: a statement inside one of them plans its own order.
 	call, targets, root := v.operandOrderCall, v.operandOrderTargets, v.operandOrderRoot
 	v.operandOrderCall, v.operandOrderTargets, v.operandOrderRoot = nil, nil, nil
+	ahead := v.operandOrderAhead
+	v.operandOrderAhead = token.NoPos
 
 	walkAll := func(walk *operandOrderWalk) *operandOrderWalk {
 		if call != nil {
@@ -1108,6 +1110,14 @@ func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []a
 				last = i
 				break
 			}
+		}
+	}
+
+	// The pointer of an interface header's store is evaluated ahead of the statement (interfaceHeaderFieldCommits), so what
+	// Go runs before it moves too.
+	for i, event := range walk.events {
+		if event.kind != operandOrderRead && event.node != root && event.node.Pos() < ahead && i > last {
+			last = i
 		}
 	}
 
@@ -1358,7 +1368,7 @@ func operandAncestorsWithin(inner, outer map[ast.Expr]bool) bool {
 // prelude sink, or one holding a multi-value call among the hoists, keeps C#'s order.
 func (v *Visitor) beginOperandOrder(stores []ast.Expr, readStores bool, exprs ...ast.Expr) func() {
 	if v.hoistedDecls == nil {
-		v.operandOrderTargets, v.operandOrderRoot = nil, nil
+		v.operandOrderTargets, v.operandOrderRoot, v.operandOrderAhead = nil, nil, token.NoPos
 		return func() {}
 	}
 

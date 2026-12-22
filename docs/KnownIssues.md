@@ -50,13 +50,26 @@ workarounds.
 
 ## An interface's Type and Data words through `unsafe` have four limits {#an-interfaces-type-and-data-words-through-unsafe-have-four-limits}
 
-Reading an interface as Go's two words, `(*eface)(unsafe.Pointer(&i))`, and writing them back whole works as in
-Go, as protobuf and reflect2 use it. Four things differ:
+Reading an interface as Go's two words, `(*eface)(unsafe.Pointer(&i))`, and writing them back, whole or one at a time,
+works as in Go, as protobuf and reflect2 use it. Four things differ:
 
-- **A field store is not committed.** `e.rtype = r; e.data = d` through a reinterpreted local writes a copy of the
-  header. The next access through that pointer panics by name ("interface header written through a
-  reinterpretation"), and if nothing touches it again the write is lost. Write the header whole:
+- **A store through a field's address is not committed.** A store to a field, `e.rtype = r; e.data = d`, writes the
+  interface as in Go; between the two stores the interface keeps its old value where the two words name none. After
+  `p := &e.data`, the store `*p = d` writes a copy of the header. The next access through `e` panics by name
+  ("interface header written through a reinterpretation"), and if nothing touches it again the write is lost; the
+  conversion warns where such an address is taken (`GO2CS2029`). A field store in the init or post clause of a `for`
+  is lost in the same way, with the same warning, and so may be one in a statement that also assigns what may be the
+  interface itself, `i, e.rtype = other, r`: store to the field in a statement of its own.
+  Store to the field where the pointer is made, or write the header whole:
   `*(*eface)(unsafe.Pointer(&i)) = eface{rtype: r, data: d}`.
+
+  Also lost, with no warning, is a store in a package that is only handed the header's pointer, or that makes it only
+  from a pointer to an interface, `func viewOf(i *any) *eface { return (*eface)(unsafe.Pointer(i)) }`. There the whole
+  store `*viewOf(&k) = *viewOf(&src)` is lost too, and leaves `k` as it was. One conversion of the address of an
+  interface variable anywhere in the package, `(*eface)(unsafe.Pointer(&k))`, makes all its stores commit.
+
+  A Type word stored alone over a value changes nothing: after `var i any = 7; e.rtype = typeWord(myint(0))`, Go's `i`
+  is a `main.myint` 7 and here it stays the `int` 7. Store the Data word of a `myint` with it.
 - **A value's Data word is new on each read.** For any dynamic type other than a pointer, `unsafe.Pointer`, map,
   chan or func, Data points to a fresh copy of the value, so two reads of one interface give two different words, where
   Go gives one.
@@ -68,15 +81,20 @@ Go, as protobuf and reflect2 use it. Four things differ:
 
   reflect2's `LikePtr` tells its caller which of those two reads to make. reflect2 v1.0.2 decides it from the type
   alone, so for `map[string]int`, `map[int]bool`, `chan int`, `func()`, `[1]*int` and `struct{ P *int }` it answers
-  true, as in Go, and a caller that follows the answer reads the word as the value. json-iterator's `Marshal` does:
-  given a live `[1]*int` or `struct{ P *int }` by value it panics ("dereference of a managed pointer with no address"),
-  while a nil one, and a map, marshal as in Go. Pass a pointer, `Marshal(&v)`, which gives Go's output, as does a slice
-  of one such value. A slice of two or more panics ("unsafe pointer arithmetic on a managed pointer with no address"),
-  and so does `Unmarshal` into one. go2cs's copy of reflect2, in the repository at
-  `src/forks/github.com/modern-go/reflect2@v1.0.2`, answers false for those six types, which
-  is the true answer for these words, and json-iterator over the fork marshals all of these as Go does.
-- **A non-empty interface's itab is not served.** `(*iface)(ptr).itab.rtype` (reflect2's `IFaceToEFace`) has no
-  view; read `reflect.NewAt(t, ptr).Elem().Interface()` instead.
+  true, as in Go. A caller that keeps the word in a variable and reads through that variable,
+  `*(*unsafe.Pointer)(unsafe.Pointer(&p))`, gets the pointer, map, chan or func the interface holds, as in Go.
+  json-iterator does, so its `Marshal` of each of these types, and of a slice of them, gives Go's output.
+- **An itab's first word reads nil.** A non-empty interface's own header, `struct{ itab *itab; data unsafe.Pointer }`,
+  reads and writes as in Go where `itab` is `struct{ inter, rtype unsafe.Pointer }`, as reflect2's `IFaceToEFace`
+  declares it, except that `inter`, Go's description of the interface type, reads nil. An itab declared with other
+  fields panics by name; read `reflect.NewAt(t, ptr).Elem().Interface()` instead.
+
+A struct that holds such a header as a field, laid over a struct that holds an interface,
+`(*outer)(unsafe.Pointer(&v)).e`, panics by name when the header is read or written. Point at the interface itself,
+`(*eface)(unsafe.Pointer(&v.i))`.
+
+An interface packed as a `*[]T` or a `*string` whose Data is the address of a header the program built, as reflect2's
+`MakeSlice` packs one, points at the slice or string the header named then. A later store to the header does not change it.
 
 The rule and its guards are in
 [the conversion reference](ConversionStrategies-Reference/pointers.md#an-interfaces-type-data-header-read-through-unsafe--efaceunsafepointeri).
@@ -94,7 +112,13 @@ The rule and its guards are in
      2026-12-20, claude/i9-unsafe-word-followups: the read of a nil word and the slice of two or more, both measured as above
      (the slice over v1.0.2 only: []struct{ P *int }, []map[string]int of nil and of live maps).
      2026-12-19, claude/i9-type-word: the word of a map, chan or func has one number (limits 2 and 3). Guards:
-     GolibTests InterfaceWordNumberTests, behavioral InterfaceWordNumbers. -->
+     GolibTests InterfaceWordNumberTests, behavioral InterfaceWordNumbers.
+     2026-12-21, claude/p6-reflect2-as-published: a field store commits (limit 1 read "A field store is not committed").
+     Guards: GolibTests InterfaceHeaderBoxTests, the converter's TestInterfaceHeaderFieldStoresCommit, behavioral
+     ReflectSliceLinknamePull.
+     2026-12-22, same branch: limit 4 read "A non-empty interface's itab is not served", and the LikePtr paragraph said
+     that json-iterator's Marshal panics on a live [1]*int, a live struct{ P *int } and a slice of two or more of these
+     over reflect2 v1.0.2. Measured converted -recurse, Release JIT, linux/amd64, against go run (go1.26.12): both equal Go. -->
 
 ## Some stores through a slice or string header are lost {#some-stores-through-a-slice-or-string-header-are-lost}
 
@@ -4158,41 +4182,23 @@ type `reflect.FuncOf` builds for that signature works under Native AOT.
      JIT shape. Range: reflect.MakeFunc reaches the same expression path at nuget-1.26.11.1, inferred from the code,
      not run on that release. -->
 
-## json-iterator needs go2cs's copy of reflect2 to decode into a slice {#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal}
+## reflect2's `TypeByName` finds no type {#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal}
 
-**Symptom.** `github.com/json-iterator/go` converts, builds, and gives Go's results for most values. With the
-original `github.com/modern-go/reflect2`, which it uses for every type, these still stop, and each names its cause:
+**Symptom.** `github.com/modern-go/reflect2` v1.0.2 converts as published, and `github.com/json-iterator/go`, which uses
+it for every type, gives Go's results wherever reflection knows
+[the length of an unnamed array type](#reflection-refuses-the-length-of-an-unnamed-array-type-built-without-a-value). Two
+of reflect2's functions do not: `TypeByName` and `TypeByPackageName` return nil for every name, including the types Go finds.
 
-- `Unmarshal` into a slice, or into a struct with a slice field, ends the program with
-  `System.NotImplementedException: unsafe_NewArray: no implementation reached this compilation (assembly, cgo, or a
-  linkname whose push did not arrive)`. That is a .NET exception and not a Go panic, so `recover` does not catch it,
-  and the program exits with code 2. A `[]byte`, a JSON `null`, and a slice whose capacity already holds the elements
-  decode as in Go;
-- `Marshal` of a struct with a `jsoniter.RawMessage` field panics with `runtime error: unsafe pointer arithmetic on a
-  managed pointer with no address (a Go-layout byte offset into CLR-laid-out storage cannot be honoured)`;
-- reflect2's own `MakeSlice` ends the program as `Unmarshal` into a slice does, and its `New` panics with `interface
-  header written through a reinterpretation`.
+**Cause.** They read the table of a program's types that Go links into it, through `reflect.typelinks`. .NET has no such
+table, so the call answers an empty one.
 
-reflect2's `TypeByName` returns nil for every name, including the types Go finds, because .NET has no table of a
-program's types to read.
-
-**Cause.** reflect2 calls functions inside Go's runtime through `//go:linkname`. go2cs connects the ones that copy a
-value or work on a map to package `reflect`; the one that allocates a slice's array has no counterpart, so it
-converts to a stub that throws, as for
-[other links into the runtime](Limitations.md#what-wont-make-the-trip). The conversion names each stub
-(`warning GO2CS2012`). reflect2 also stores an interface's two words one at a time, which
-[go2cs does not serve](#an-interfaces-type-and-data-words-through-unsafe-have-four-limits).
-
-**Workaround.** Convert with the copy of reflect2 v1.0.2 in the go2cs repository, which makes those calls through
-package `reflect`. Add this line to the module's `go.mod`, with the path of a go2cs clone:
-
-```
-replace github.com/modern-go/reflect2 => <go2cs clone>/src/forks/github.com/modern-go/reflect2@v1.0.2
-```
-
-With it, every operation above except `TypeByName` gives Go's result. The copy's
-[FORK.md](https://github.com/ritchiecarroll/go2cs/blob/master/src/forks/github.com/modern-go/reflect2@v1.0.2/FORK.md)
-lists its differences. Where a `replace` is not possible, use the standard library's `encoding/json`.
+**Workaround.** Take the type from a value, `reflect2.TypeOf(T{})`, and keep your own map where you need to find it by
+name.
+<!-- 2026-12-22, P6 (claude/p6-reflect2-as-published; COORD 003318Z): the entry read "json-iterator needs go2cs's copy of
+     reflect2 to decode into a slice", with a replace line for src/forks/github.com/modern-go/reflect2@v1.0.2 as the
+     workaround. No release shipped that state. Measured converted -recurse, Release JIT, linux/amd64, against go run
+     (go1.26.12), 119 programs over reflect2 v1.0.2 and json-iterator v1.1.12: 117 equal; TypeByName; and one on the array
+     length, Unmarshal into a [][2]int that reaches it through a type parameter. -->
 <!-- 2026-12-21, P6 (claude/p6-dot5-docs-accuracy; COORD 203511Z and 211023Z): rewritten for 1.26.12.1 as it ships from
      the T39 union. The entry described 1.26.12.1 as it stood before trains 33 to 39 and carried a "Fixed on the master
      branch for the next release" paragraph; what 1.26.12.1 cures moved to Issues in older versions, below
@@ -5009,8 +5015,8 @@ to a node's address. A node holds references, and .NET gives a struct that holds
 **Fix.** Fixed in go2cs 1.26.12.1; re-convert with it. An offset that lands on another element of the same slice, or on
 a field of the same struct, reaches that element or field
 ([pointer arithmetic](ConversionStrategies-Reference/pointers.md#unsafepointeruintptrp--n-is-emitted-as-unsafeaddp-n--the-moved-pointer-keeps-what-p-carries)).
-reflect2 builds, and json-iterator runs, with
-[the limits above](#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal).
+reflect2 builds, and json-iterator runs. reflect2's `TypeByName`
+[finds no type](#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal).
 <!-- 2026-12-21, P6 (claude/p6-dot5-docs-accuracy): measured with go2cs and the go.* packages at nuget-1.26.11.1 on
      linux/amd64, converted -recurse, Release JIT, against go run (go1.26.11): go-toml v2.2.4's Marshal equals Go and its
      Unmarshal panics as quoted, the full message ending "(field Data is a managed reference where Go stores the value
@@ -5270,11 +5276,12 @@ with exit status 2 and a `System.NotSupportedException` ("... is missing native 
 type and reached the same way for every element type. Under the JIT, and in a build without Native AOT, it works for an
 element type that is not a pointer; for a pointer element type (`reflect.SliceAt(reflect.TypeOf(p0),
 unsafe.Pointer(&ptrs[0]), n)` over a `[N]*T`) it panics with "go2cs: native pointer array: ... no reader for it was
-compiled", where Go returns the slice.
+compiled", where Go returns the slice. For an array element type (`reflect.SliceAt(reflect.TypeOf([2]byte{}), p, n)`)
+it panics with "reflect.SliceAt: len out of range".
 
 **Fixed in the go.* 1.26.12.1 packages**: `reflect.SliceAt` asks the slice type itself for the slice, so Native AOT has
 the code for every element type, and it reaches the pointer's storage as Go's `(*T)(p)` does, so a pointer element type
-works too. Inferred from the code, not measured on each release: the go.* 1.24.13.7 through 1.26.11.1 packages exit 2
+works too. It reads an array element's size with the array's length. Inferred from the code, not measured on each release: the go.* 1.24.13.7 through 1.26.11.1 packages exit 2
 under Native AOT, and the go.* 1.26.10.1 through 1.26.11.1 packages refuse a pointer element type; with them, use the
 workaround below.
 
@@ -5301,7 +5308,26 @@ workaround below.
      hand-own with the same refusal. Range: sliceAtOverPointerT is in src/core/reflect/value_impl.cs at nuget-1.24.13.7,
      1.26.10.1 and 1.26.11.1, and the refusal in src/core/golib/NativeArrayOpeners.cs at nuget-1.26.10.1 and 1.26.11.1
      and not at nuget-1.24.13.7. The Pointer() identity of the result is not covered: that is TestSliceAt's disclosed
-     class. -->
+     class.
+     2026-12-22, P6 (claude/p6-reflect2-as-published): the array element type. SliceAt asked GoSizeOf for the element's
+     size without the array's length, got -1, and refused every length; the same line is at nuget-1.24.13.7, 1.26.10.1
+     and 1.26.11.1. Red on T39's tip 863af517fe; behavioral row ReflectSliceLinknamePull, line "slice at". -->
+
+## With the go.* 1.26.11.1 packages or earlier, `reflect.Copy` repeats elements when the destination overlaps the source from behind {#with-the-go-126111-packages-or-earlier-reflectcopy-repeats-elements-of-an-overlap}
+
+**Symptom.** `reflect.Copy(reflect.ValueOf(s[1:]), reflect.ValueOf(s))` over `s := []string{"a", "b", "c", "d"}` leaves
+`[a a a a]`, with no error, where Go leaves `[a a b c]`. A copy whose destination starts before the source in the same
+array, and one between two arrays, are right.
+
+**Cause.** The runtime library copied from the first element to the last, so each element was overwritten before it was
+read.
+
+**Fixed in the go.* 1.26.12.1 packages**: a destination that starts after the source is filled from its end.
+
+**Workaround** with the go.* 1.26.11.1 packages. Use the built-in `copy(s[1:], s)`, or copy the source first.
+<!-- 2026-12-22, P6 (claude/p6-reflect2-as-published). Found by GolibTests MapLinknameForwardTests, whose bridge for
+     reflect.typedslicecopy answers through reflect.Copy. The one forward loop is at nuget-1.24.13.7, 1.26.10.1 and
+     1.26.11.1 (read, not run there). Guards: that test and behavioral row ReflectSliceLinknamePull, line "overlap". -->
 
 ## With the go.* 1.26.11.1 packages or earlier, a function made by `reflect.MakeFunc` with two or more results exits with status 2 under Native AOT {#with-the-go-126111-packages-or-earlier-reflectmakefunc-with-two-or-more-results-exits-with-status-2-under-native-aot}
 
