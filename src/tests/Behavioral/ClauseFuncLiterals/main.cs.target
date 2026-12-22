@@ -253,11 +253,10 @@ internal static partial void others() {
     }));
     fmt.Println(ᐸꟷ(done), i);
     error err = new E("x");
-    var switchᴛ1 = func(
-    var errʗ2 = err;
-    [GoFunc("others.func9")] error () => {
+    var errʗ1 = err;
+    var switchᴛ1 = func([GoFunc("others.func9")] error () => {
         i = 22;
-        return errʗ2;
+        return errʗ1;
     })();
     switch (switchᴛ1.type()) {
     case null: {
@@ -272,6 +271,47 @@ internal static partial void others() {
         fmt.Println(e, i);
         break;
     }}
+    var errʗ2 = err;
+    switch (func([GoFunc("others.func10")] error () => {
+        i = 23;
+        return errʗ2;
+    })()) {
+    case var ᴛ when AreEqual(ᴛ, default): {
+        fmt.Println("nil", i);
+        break;
+    }
+    case var ᴛ when AreEqual(ᴛ, err): {
+        fmt.Println("same", i);
+        break;
+    }}
+
+    var errʗ3 = err;
+    switch (func([GoFunc("others.func11")] error () => {
+        i = 24;
+        return errʗ3;
+    })().type()) {
+    case E: {
+        fmt.Println("E", i);
+        break;
+    }}
+
+    {
+        var errʗ4 = err;
+        nint n = func([GoFunc("others.func12")] nint () => {
+            i = 25;
+            return len(errʗ4.Error());
+        })();
+        switch (n) {
+        case 1: {
+            fmt.Println("one", n, i);
+            break;
+        }
+        default: {
+            fmt.Println("other", n, i);
+            break;
+        }}
+    }
+
 }
 
 internal static void main() {

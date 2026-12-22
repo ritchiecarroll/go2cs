@@ -144,6 +144,22 @@ func others() {
 	default:
 		fmt.Println(e, i)
 	}
+	switch func() error { i = 23; return err }() {
+	case nil:
+		fmt.Println("nil", i)
+	case err:
+		fmt.Println("same", i)
+	}
+	switch func() error { i = 24; return err }().(type) {
+	case E:
+		fmt.Println("E", i)
+	}
+	switch n := func() int { i = 25; return len(err.Error()) }(); n {
+	case 1:
+		fmt.Println("one", n, i)
+	default:
+		fmt.Println("other", n, i)
+	}
 }
 
 func main() {
