@@ -172,6 +172,17 @@ internal static void main() {
         var c = new main_cell("x", u);
         return fmt.Sprint(got == u, " ", reflect.ValueOf(@unsafe.Pointer.OrTypedNil(w)).UnsafePointer() == w, " ", got == c.p, " ", ~@unsafe.Pointer.To<nint>(got) == Ꮡn.Value);
     });
+
+    @try("unsafe.Pointer rebuilt after %p", [GoFunc("main.func20")] () => {
+        _ = fmt.Sprintf("%p"u8, @unsafe.Pointer.OrTypedNil(u));
+        @unsafe.Pointer q = (@unsafe.Pointer)(uintptr)u;
+        return fmt.Sprint(q == u, " ", new map<@unsafe.Pointer, nint>{[u] = 7}[q], " ", ~@unsafe.Pointer.To<nint>(q) == Ꮡn.Value);
+    });
+    @try("UnsafePointer of a field's address", [GoFunc("main.func21")] () => {
+        @unsafe.Pointer b = @unsafe.Pointer.FromPinnedBox(Ꮡp.Ꮡb);
+        @unsafe.Pointer got = reflect.ValueOf(@unsafe.Pointer.OrTypedNil(b)).UnsafePointer();
+        return fmt.Sprint(got == b, " ", got == @unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡp), /* unsafe.Offsetof(p.b) */ (uintptr)8));
+    });
 }
 
 } // end main_package

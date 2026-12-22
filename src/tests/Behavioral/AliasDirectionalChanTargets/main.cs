@@ -48,21 +48,21 @@ internal static void main() {
         fmt.Println("receivers:", (ᐸꟷ(c)).id);
     }
 
-    var p = array<channel/*<-*/<Job>>([chans[0], chans[1]]);
+    var p = array<channel/*<-*/<Job>>([chans[0].AsSendOnly(), chans[1].AsSendOnly()]);
     p[0].ᐸꟷ(new Job(20));
     p[1].ᐸꟷ(new Job(21));
     fmt.Println("pair:", (ᐸꟷ(chans[0])).id, (ᐸꟷ(chans[1])).id);
 
-    var @out = new Outbox(v: chans[0]);
+    var @out = new Outbox(v: chans[0].AsSendOnly());
     @out.v.ᐸꟷ(new Job(30));
     fmt.Println("outbox:", (ᐸꟷ(chans[0])).id);
 
-    var d = new Duo(a: chans[0], b: chans[1]);
+    var d = new Duo(a: chans[0].AsSendOnly(), b: chans[1].AsRecvOnly());
     d.a.ᐸꟷ(new Job(40));
     chans[1].ᐸꟷ(new Job(41));
     fmt.Println("duo:", (ᐸꟷ(chans[0])).id, (ᐸꟷ(d.b)).id);
 
-    var boxes = new Outboxes{["a"] = new(v: chans[1])};
+    var boxes = new Outboxes{["a"] = new(v: chans[1].AsSendOnly())};
     boxes["a"].v.ᐸꟷ(new Job(50));
     fmt.Println("outboxes:", (ᐸꟷ(chans[1])).id, len(boxes));
 

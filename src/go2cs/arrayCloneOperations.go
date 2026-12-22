@@ -265,13 +265,19 @@ func (v *Visitor) valueAssignInPlace(assignStmt *ast.AssignStmt, lhs ast.Expr) b
 
 // valueAssignMethod is the in-place copy's member on t, or "" when t owns no array storage. An array (direct, aliased
 // or named) takes Assign: golib's ArrayExtensions.Assign for array<T>, the generated member for a named array. A
-// struct holding one ([GoValueClone], typeNeedsValueClone) takes go2cs-gen's AssignFrom. A Go type that declares its
+// struct holding one ([GoValueClone], typeMayNeedValueClone) takes go2cs-gen's AssignFrom. A Go type that declares its
 // OWN method of that name gets the Δ-prefixed member instead, which the generator names the same way so it cannot
 // shadow Go's method (the ValueCloneMethod precedent). A struct whose arrays are held inline is copied whole by a
 // plain C# assignment already, and is not one of these.
 func valueAssignMethod(t types.Type) string {
 	if t == nil {
 		return ""
+	}
+
+	// A type parameter whose core type is an array is a location known only as a type argument: golib's CopyInto copies
+	// into it in place, through the array's own IGoValueAssign, as a concrete array's Assign does (typeParamValueAssign).
+	if isTypeParamArray(t) {
+		return typeParamValueAssign
 	}
 
 	if typeIsArrayValue(t) {
@@ -282,7 +288,11 @@ func valueAssignMethod(t types.Type) string {
 		return "Assign"
 	}
 
-	if _, isStruct := t.Underlying().(*types.Struct); isStruct && typeNeedsValueClone(t) {
+	// typeMayNeedValueClone, not typeNeedsValueClone: a generic struct holding a type parameter that may be an array
+	// (`holder[B]` with `B ~[3]int`, in a generic body) is stamped by the same predicate (structValueCloneFields), so it
+	// carries the generated AssignFrom, which copies that field in place through CopyInto. typeNeedsValueClone does not
+	// see the type parameter, so `h = k` was a plain C# struct copy that left h.row on k's storage.
+	if _, isStruct := t.Underlying().(*types.Struct); isStruct && typeMayNeedValueClone(t) {
 		if declaresGoMethod(t, "AssignFrom") {
 			return "ΔAssignFrom"
 		}
@@ -291,6 +301,28 @@ func valueAssignMethod(t types.Type) string {
 	}
 
 	return ""
+}
+
+// typeParamValueAssign is golib's in-place copy for a location known only as a type argument, the member
+// valueAssignMethod answers for a type parameter whose core type is an array. A type argument declares no member to call
+// on the location, so the copy is a static call that takes the location by ref, `CopyInto(ref a[1], z)`, where a concrete
+// array takes `a[1].Assign(z)`. The swap it replaces, `a[1] = z.ΔCopy();`, gave the row a new storage and left a pointer
+// or a slice taken from it beforehand on the old one.
+const typeParamValueAssign = "global::go.golib.GoValueAssign.CopyInto"
+
+// valueAssignOpen renders an in-place copy into target up to its source operand: `target.Assign(`, or
+// `GoValueAssign.CopyInto(ref target, ` for a type parameter's array. The caller writes the source and the `)`.
+func valueAssignOpen(method, target string) string {
+	if method == typeParamValueAssign {
+		return method + "(ref " + target + ", "
+	}
+
+	return target + "." + method + "("
+}
+
+// valueAssignCall renders the whole in-place copy of source into target (valueAssignOpen).
+func valueAssignCall(method, target, source string) string {
+	return valueAssignOpen(method, target) + source + ")"
 }
 
 // valueAssignTarget is the rendered location an in-place copy is called on. `*p = R` for a pointer to an UNNAMED array
@@ -1657,6 +1689,71 @@ func (v *Visitor) genericValueUses(obj *types.Var, body *ast.BlockStmt, bindIden
 	return uses, ok
 }
 
+// genericElementPathWritten reports whether the element path ending at stack's last node -- an index of the value --
+// is written in place. The path climbs through further indexes of an array (an element of an element is still the
+// value's storage) and value-field selections (`a[0].base.inner.v`), and is written when its top is an assignment's
+// target, an increment or decrement, a range key or value, an address operand, a sliced operand, or the receiver of a
+// pointer method. An index of a slice, map or pointer leaves the value's storage, so the climb stops there.
+func (v *Visitor) genericElementPathWritten(stack []ast.Node) bool {
+	i := len(stack) - 1
+	top := stack[i]
+
+	for i--; i >= 0; i-- {
+		switch n := stack[i].(type) {
+		case *ast.ParenExpr:
+			top = n
+			continue
+		case *ast.IndexExpr:
+			if n.X == top {
+				if _, isArray := arrayCore(v.info.TypeOf(top.(ast.Expr))); isArray {
+					top = n
+					continue
+				}
+			}
+		case *ast.SelectorExpr:
+			if selection := v.info.Selections[n]; n.X == top && selection != nil {
+				if selection.Kind() == types.FieldVal && !selection.Indirect() {
+					top = n
+					continue
+				}
+
+				if selection.Kind() == types.MethodVal {
+					if signature, ok := selection.Obj().Type().(*types.Signature); ok && signature.Recv() != nil {
+						if _, isPointer := types.Unalias(signature.Recv().Type()).(*types.Pointer); isPointer {
+							return true
+						}
+					}
+				}
+			}
+		}
+
+		break
+	}
+
+	if i < 0 {
+		return false
+	}
+
+	switch n := stack[i].(type) {
+	case *ast.AssignStmt:
+		for _, target := range n.Lhs {
+			if target == top {
+				return true
+			}
+		}
+	case *ast.IncDecStmt:
+		return true
+	case *ast.RangeStmt:
+		return n.Key == top || n.Value == top
+	case *ast.UnaryExpr:
+		return n.Op == token.AND
+	case *ast.SliceExpr:
+		return n.X == top
+	}
+
+	return false
+}
+
 // genericUseReads reports whether one use of a type-parameter value only reads it, or hands it to a site that takes
 // its own copy: an operand of a comparison or other binary operator, a switch tag or case value, an argument to a
 // parameter that is not an interface (the callee copies what it keeps), an appended value, the value stored into an
@@ -1737,6 +1834,12 @@ func (v *Visitor) genericUseReadsAt(use ast.Node, stack []ast.Node, selected boo
 	case *ast.CaseClause:
 		return true
 	case *ast.IndexExpr:
+		// An element is read unless the path from it -- further array indexes and value fields, `a[0].base.v`,
+		// `a[1][2]` -- is written, addressed, sliced or a pointer method's receiver (genericElementPathWritten).
+		if p.X == child {
+			return !v.genericElementPathWritten(stack[:i+1])
+		}
+
 		switch g := grandparent.(type) {
 		case *ast.AssignStmt:
 			for _, target := range g.Lhs {

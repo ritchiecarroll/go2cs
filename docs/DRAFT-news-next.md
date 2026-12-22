@@ -21,6 +21,20 @@
   also admits a linker input, search directory or `-Wl,--just-symbols` file it matches, and embedded LLVM bitcode
   sections in an object file are no longer refused, as in `go build`.
   <!-- src/go2cs/cgoFlagSecurity.go, the port of src/cmd/go/internal/work/security.go at go1.26.12 (b36498573c). -->
+- SEAT claude/i9-pin-registry-scan — **Taking the address of one slice element many times no longer slows down as it
+  goes.** Each `&b[0]` converted to `unsafe.Pointer` was checked against every earlier one at that address, so the
+  k-th cost k, and gorilla/websocket's mask loop, which does this once per 8-byte word, slowed down as a message grew.
+  Each one now costs the same, and the mask loop is much faster. Several threads doing this at one address at once
+  could also lose track of an earlier pointer; they no longer can.
+  <!-- golib ManagedPointerTokens KeepIn, Registrants.Compact and StoreKeeping; GolibTests
+       ManagedPointerTokenRunningCountTests (PinningOneAddressCostsTheSameHoweverManyBoxesItHas,
+       TwoBoxesTakingTurnsAtOneAddressKeepAShortList, CompactingTheListChangesNoReadersAnswer,
+       APromotionKeepsTheOrderReadersAreOffered) and PinRegistryRaceTests. Measured by i9 on a probe of the mask
+       loop's shape, win-x64, 4 of 24 CPUs, 2026-12-20: a 256 KiB message took 1.36-1.40 s before and 13.2-15.6 ms
+       after, about 0.4 us per pin (57651 ns per pin with 20000 boxes pinned before). The root is G's profile of
+       client-go's TestWebSocketClient_MultipleWriteChannels, whose package ran 235 s before and 46 s after on G's
+       box. The race: 8 threads x 200 pins of one address lost 4219-4791 of 80000 live boxes at e1e1c70955 and
+       26582-29844 at 0806a9835e, 0 with the fix; A found it not observable from Go programs. -->
 - SEAT claude/h-deterministic-prune — **Fixed: converting the same package twice could produce different interface
   records.** A value type that implements a chain of embedded interfaces (`WithTicker` embeds `Clock`, which embeds
   `PassiveClock`) sometimes kept a redundant `GoImplement` record for the innermost interface, depending on map order.
@@ -379,9 +393,51 @@
   <!-- delegateArgWrap.go funcSlotDelegateName, convCallExpr.go named delegate arguments and convCompositeLit.go
        element and field slots take typeParamsDeclaredByCurrentFunc; elidedElemContext gains the func element
        conversion; behavioral row GenericFuncTypeAssign; NOTE 2 of the select-convert review and its A-review. -->
+- SEAT claude/p5-paren-base-decl — **A program that converts between a generic numeric defined type and another
+  numeric defined type builds.** `A[int](b)` with `type A[T any] int` and `type B[T any] int`, `P(a)` with
+  `type P int`, and the same between packages failed to build (CS0264, CS0556, CS0246). They now convert as Go does.
+  <!-- applyImplicitConversionOf records no operator over a generic operand (isGenericNamedInstance): the site already
+       hops through the underlying number. Row GenericDefinedForeignShapes, TestGenericNumericConversionRecordDeclined;
+       wording from P3's read of 704739aa7a. -->
+- SEAT claude/p5-paren-base-decl — **A type declared with its right-hand side in parentheses, such as
+  `type T (struct{ X int })` or `type Port (int)`, builds.** The parentheses reached the C# (CS8124); Go reads them
+  as grouping.
+  <!-- src/go2cs/parenTypeSpec.go, removed from the syntax once at load. Row GenericDefinedForeignShapes,
+       TestParenthesizedDefinedTypeBaseDeclares. -->
 - SEAT claude/p2-elided-struct-func-field — **A struct element written without its type converts a func field's
   value.** In `[]pbox{…}` with `type pbox struct{ f nf }`, an element `{f: h}` or `{h}` for a `func() int` value `h`
   did not build (CS1503), nor did the same element of a `[]*pbox` or of a generic struct; the explicit `pbox{f: h}`
   already did. Each now converts as the explicit literal does.
   <!-- convCompositeLit.go recordStructFieldFuncWraps, called by the typed and both elided struct arms; behavioral
        row GenericFuncTypeAssign; the A close-check of the NOTE 2 fold. -->
+- SEAT claude/p2-raw-literal-named-string — **A multi-line raw string beside a defined string type builds.** With
+  `type Name string` and `n Name`, comparing `n` with a raw string that spans lines, or joining the two with `+` or
+  `+=`, did not build (CS9342); neither did an interpreted string holding a raw byte, such as `n + "\xff"`. Both now
+  convert, as single-line strings already did. This stopped the test suite of protobuf's `internal/impl` from
+  building.
+  <!-- convBinaryExpr.go castNamedUntypedStringConst casts a literal that renders as an @string,
+       convBasicLit.go stringLiteralRendersAsGoString; behavioral row NamedStringConcat (rawliteral.go); COORD's
+       order of 2026-12-21 18:30Z, item 4, from G's protobuf finding. -->
+- SEAT claude/p2-alias-pointer-embed — **A struct from another package embedded through an alias promotes its
+  methods to an interface.** With `type IB = impl.Box[int]`, `struct{ *IB }` assigned to an interface of Box's
+  pointer methods did not build (CS1929), nor did `struct{ IP }` with `type IP = impl.Plain` for a value method.
+  Both now build and call Box's and Plain's methods, as `struct{ *impl.Box[int] }` and `struct{ impl.Plain }` do.
+  An alias from a third package, `struct{ *mid.IP }`, works the same way.
+  <!-- go2cs-gen GetPointerEmbeds SpellsPointerTo and ImplementGenerator soleValueHopForeign; behavioral row
+       ForeignAliasPointerEmbed; GenTests ForeignAliasPointerEmbedTests; the A-reviewer's N2, COORD 190127Z. -->
+- SEAT claude/i9-unsafe-slice-alias — **`unsafe.Slice` over an element read as another type of the same size
+  shares the array.** `unsafe.Slice((*int8)(unsafe.Pointer(&b[0])), len(b))` over a `[]byte`, and the same through
+  `unsafe.SliceData`, a struct read as another of one layout, `int64` read as `uint64` and an array's elements, made
+  a copy: writes through the result did not reach `b`, and writes to `b` were not seen through it. Each now shares
+  the array, as in Go. One shape that panicked by name now runs: a `[]Named` over a `[]string`, with
+  `type Named struct{ S string }`. A pair whose elements hold references in different layouts, and `**int` over a
+  `[]PT` with `type PT *int`, are still refused by name.
+  <!-- golib ReinterpretWindow (ж.ElemRefBox.cs), reached from unsafe.Slice after ElementWindow; GolibTests
+       UnsafeSliceReinterpretAliasTests, 9 cases, 7 red with the window neutered; PointerWordViewTests pins the PT
+       refusal. COORD's ruling 2026-12-20 ("alias, not refuse") and its NEWS order: a refusal became an alias. -->
+- SEAT claude/g-array-window-address — **Fixed: `unsafe.Pointer` of an array pointer into the middle of a slice named
+  the slice's first element.** For `w := (*[2]int)(s[1:])`, reading or writing through `unsafe.Pointer(w)` or its
+  `uintptr` reached `s[0]` where Go reaches `s[1]`, with no panic. A defined array type, a view of another element type
+  and `unsafe.Add` from such a pointer were wrong the same way. `w[0]` and `w[1]` were always right.
+  <!-- src/core/golib: IArray.WindowLow, PinnedBuffer.OfWindow and WindowPointer, and the readers of the pin; behavioral
+       row ArrayWindowAddress and GolibTests ArrayWindowAddressTests. COORD's finding, 2026-12-21. -->

@@ -19,7 +19,7 @@
 
 <!-- owner ruling (A), 2026-10-16: the converter declares every embed; before it, go2cs-gen declared the embed's
      storage (a `ʗT` field) and a `partial ref` accessor.
-     src/go2cs/visitStructType.go:1164 `An embed that PROMOTES (a defined type, or a pointer to one) is a FIELD`. -->
+     src/go2cs/visitStructType.go:1173 `An embed that PROMOTES (a defined type, or a pointer to one) is a FIELD`. -->
 
 Go structs use "[type embedding](https://go101.org/article/type-embedding.html)" instead of inheritance. Since converted structs are C# `struct`s (no inheritance), the `TypeGenerator` manages the equivalent: it adds a field for the embedded type and promotes the embedded type's fields and methods (selection shorthand). Both field and method promotion are **transitive through every embedding level**: when `top` embeds `mid` which embeds `inner`, `top` gets an accessor for `inner`'s field `n` (`top.n => ref mid.n`) and a forwarding receiver for `inner`'s method `describe` (`top.describe() => target.mid.describe()`), each resolving through `mid`'s own one-level promotion. The generator collects an embedded struct's members and methods recursively (following each field whose name equals its type's simple name — Go's embedding marker), with the closest declaration of a name winning, matching Go's promotion rules. **Pointer embeds promote too.** Go also embeds by pointer (`*traceBuf`), whose C# field type is `ж<traceBuf>`; its methods and fields are promoted exactly like a value embed (the embed field is dereferenced — `target.traceBuf.Value.method()` — which binds the pointer-receiver method via the `this ref` `ж<T>` overload). The embedding-marker comparison dereferences the field type first, because a pointer field's simple name carries a `.Value` suffix (`traceBuf.Value`) that would never match the bare embed field name. This matters most *transitively*: `traceExpWriter` embeds `traceWriter` (value) which embeds `*traceBuf` (pointer), and `traceBuf`'s `varint`/`byte` must promote all the way up — without the deref-aware marker the nested pointer embed is skipped and the upper struct silently loses the method (CS1929). (Guarded by the `NestedEmbeddingPromotion` behavioral test for value embeds and the `PointerEmbeddingPromotion` test for one-level and two-level-transitive pointer embeds; runtime relies on the field case for `stackWorkBuf` → `stackWorkBufHdr` → `workbufhdr.nobj` and the pointer case for the trace writers.) Because the promotion is performed at conversion time by the generator, methods added later in hand-written C# are not automatically promoted; keeping the source in Go and re-converting (or using explicit interfaces) is the maintainable path.
 
@@ -47,7 +47,7 @@ freshly `make`d slice's elements) runs no constructor, so a value embed whose ty
 null backing and a pointer embed holds a null reference rather than a nil box; golib cannot run a constructor
 generically there. (Guarded by the `NamedTypeOverStruct` behavioral test — `var s shadowed` with explicit
 `s.ctxt.fn` and promoted `s.fn` access, plus `new(shadowed)`, vs Go.)
-<!-- The declared embed fields: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.cs.target:40 `/*embed*/ public Padded Padded;`; src/tests/Behavioral/StructPointerPromotionWithInterface/StructPointerPromotionWithInterface.cs.target:20 `/*embed*/ public ж<MyError> MyError;`. The generator reads them: src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:72 `private HashSet<string> DeclaredEmbedFields => m_declaredEmbedFields ??=`, and builds each in both zero-value constructors: :3110 `result.Append($"{EmbedStorage(memberName)} = new {PointerConstructedTypeName(typeName)}(nil);\r\n");` (a pointer type maps to `new StandardBox<T>(nil)`, the nil box). The declaration: src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:94 `shadowed z = new(nil);`. Detection: src/go2cs/visitStructType.go:1378 `func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {`. -->
+<!-- The declared embed fields: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.cs.target:40 `/*embed*/ public Padded Padded;`; src/tests/Behavioral/StructPointerPromotionWithInterface/StructPointerPromotionWithInterface.cs.target:20 `/*embed*/ public ж<MyError> MyError;`. The generator reads them: src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:72 `private HashSet<string> DeclaredEmbedFields => m_declaredEmbedFields ??=`, and builds each in both zero-value constructors: :3110 `result.Append($"{EmbedStorage(memberName)} = new {PointerConstructedTypeName(typeName)}(nil);\r\n");` (a pointer type maps to `new StandardBox<T>(nil)`, the nil box). The declaration: src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:94 `shadowed z = new(nil);`. Detection: src/go2cs/visitStructType.go:1387 `func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {`. -->
 
 **A C#-keyword-named embed composes generated names from the unescaped member name.** A Go struct named for a C# keyword (`type base struct{…}`) is emitted with the `@` escape (`@base`), and embedding it makes `@base` the member name. Standalone identifier positions keep the escape (the declared embed field `/*embed*/ internal @base @base;`, the constructor parameter, member accesses like `instance.@base.id`), but every *composed* generated name must strip it, because `@` is only valid leading an identifier: the `Ꮡ`-prefixed field-reference statics, the converter's `structFieldBoxName`, and the generator-owned backing field of the property form that hand-owned files may still spell (`ʗbase`; `ʗ@base` is CS1002). <!-- src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:44 `/*embed*/ internal @base @base;` --> (Guarded by the `NamedTypeOverStruct` extension — a keyword-named embed with promoted field/method access, a keyword-keyed composite literal, and a write through `&p.id` promoted through the embed, all vs Go.)
 
@@ -915,6 +915,48 @@ instance in Go's syntax, `G[int]`; C# reads `G[int].ᏑBase` as an element acces
 (Guarded by the `PromotedMethodGenericElement` behavioral output test: G's witness through a pointer field,
 a package variable, and as near misses a local, a value field, a slice element, the instance's own pointer
 method, a value method and a field address.)
+
+## An embed spelled through an alias is named after the alias
+Go names an embedded field after its type as spelled, so an embed written through an alias takes the alias's
+name, and the C# member keeps it:
+
+<!-- source: src/tests/Behavioral/ForeignAliasPointerEmbed/main.go:22 -->
+```go
+type W struct{ *IB }
+```
+<!-- source: src/tests/Behavioral/ForeignAliasPointerEmbed/main.cs:25 -->
+```csharp
+    /*embed*/ public ж<IB> IB;
+```
+Here `IB` aliases `impl.Box[int]`, so the member's type resolves to `Box<nint>`, whose name is not the
+member's. go2cs-gen still finds the embed, by reading the member's declared type as written, and the
+interface forwarders it writes for a promoted method bind as they do for `struct{ *impl.Box[int] }`: a pointer
+method on the embedded box, a value method from another package through that package's class.
+
+An alias another package declares is spelled with that package's name, `midꓸIP` for `mid.IP`, and the member
+is named after its last part, as Go names the field:
+
+<!-- source: src/tests/Behavioral/ForeignAliasPointerEmbed/reexport.go:13 -->
+```go
+type WM struct{ *mid.IP }
+```
+<!-- source: src/tests/Behavioral/ForeignAliasPointerEmbed/reexport.cs:16 -->
+```csharp
+    /*embed*/ public ж<midꓸIP> IP;
+```
+
+**Why.** The generator matched an embed by its member name against its type's name, and took a value embed
+for one from another package only when its spelled type had a package qualifier. An alias defeats both: the
+names differ, and the spelling has no qualifier. The forwarders dereferenced the box first, or called the
+other package's method from a namespace that cannot see it (CS1929).
+<!-- 2026-12-21, the A-reviewer's N2 (12-18 read of P2's seat 5), COORD 190127Z. go2cs-gen
+     StructDeclarationSyntaxExtensions.GetPointerEmbeds admits SpellsPointerTo; ImplementGenerator
+     soleValueHopForeign reads the value embed's package class off its symbol. Std census at master: no pointer
+     embed spelled through a renaming alias, and no value one with an Implement record. The imported alias is
+     P3's F1 on 65df8bc1fe, 20261221T222150Z. -->
+(Guarded by the `ForeignAliasPointerEmbed` behavioral output test, generic and non-generic foreign structs by
+pointer and by value, aliases declared here, in another package and over one another, with the unaliased
+spellings and a named field spelled like the embed as controls, and by `ForeignAliasPointerEmbedTests`.)
 
 ## A promotion forwarder's receiver never shares a name with the method's parameters
 go2cs-gen writes a forwarder for every method promoted through an embedded field, and names its receiver `target` (its box form `Ꮡtarget`). A promoted method can have a parameter of that very name: testify's `suite.Suite` promotes `ErrorAs(err error, target any, ...)` from `assert.Assertions`. Sharing the name declares it twice (CS0100), and inside the forwarder it could bind the parameter where the receiver was meant. The receiver therefore takes the converter's `Δ` prefix whenever a parameter already uses the name:

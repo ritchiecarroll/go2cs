@@ -54,7 +54,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABgogoKCppKUgoKUqIKCgpCAkoKAgJKQgJKAgJKSgpSSgpSSggAIDIKCgoKCgoKCgoKWgoKCgpSCgoKUgoKClJKSgpSCgpSCgoKogoKAgIC2gpKQgJKSkqaCgoKClIKCgpSCgpSCgoKUgoKmgoKClIKCgpSCgoKUkoKUgoKUgoKClIKCgoKUgoKClIKCgqaCgoKClIKCgoKUgoKClIKCgoKClIKCgoKUgqKClIKCgpSCgoKCgpSCgoI=", "21-25:1;39-39:1;40-40:2;41-41:3;42-42:4;43-43:5;44-44:6;45-48:7;49-52:8;53-56:9;75-75:1;76-79:2;80-80:3;81-84:4;85-85:5;86-89:6;90-90:7;91-94:8;95-98:9;100-103:10;107-107:11;108-108:12;112-112:13;113-113:14;114-114:15;115-115:16;116-116:17;120-120:18;121-124:19;126-129:20;130-133:21;135-138:22;139-142:23;144-148:24;149-153:25;154-158:26;159-162:27;163-166:28;167-171:29;172-177:30;178-182:31;183-187:32;189-194:33;195-200:34;201-205:35;206-212:36;213-218:37;219-223:38;224-228:39;229-235:40;236-240:41;237-237:41.1", "", "", "", "26:39,27:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABgogoKCppKUgoKUqIKCgpCAkoKAgJKQgJKAgJKSgpSSgpSSggAHEIKCgsSCgoKCgoKCgoKCloKCgoKUgoKClIKCgpSSkoKUgoKUgoKCqIKCgICAtoKSkICSkpKmgoKCgpSCgoKUgoKUgoKClIKCpoKCgpSCgoKUgoKClJKClIKClIKCgpSCgoKClIKCgpSCgoKmgoKCgpSCgoKClIKCgpSCgoKCgpSCgoKClIKigpSCgoKUgoKCgoKUgoKClIKCgoKUgoKCgoKUgoKClJSCgoKUgoKCgg==", "21-25:1;39-39:1;40-40:2;41-41:3;42-42:4;43-43:5;44-44:6;45-48:7;49-52:8;53-56:9;82-82:1;83-86:2;87-87:3;88-91:4;92-92:5;93-96:6;97-97:7;98-101:8;102-105:9;107-110:10;114-114:11;115-115:12;119-119:13;120-120:14;121-121:15;122-122:16;123-123:17;127-127:18;128-131:19;133-136:20;137-140:21;142-145:22;146-149:23;151-155:24;156-160:25;161-165:26;166-169:27;170-173:28;174-178:29;179-184:30;185-189:31;190-194:32;196-201:33;202-207:34;208-212:35;213-219:36;220-225:37;226-230:38;231-235:39;236-242:40;243-247:41;244-244:41.1;248-253:42;254-260:43;261-267:44;268-272:45;273-278:46", "", "", "86:23", "26:39,27:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -72,6 +72,7 @@ public static partial class main_package
     // <TypeAccessibility>
     [GoBoxViews] internal partial struct holder {}
     internal partial struct node {}
+    internal partial struct nodePtr {}
     internal partial struct table {}
     // </TypeAccessibility>
 

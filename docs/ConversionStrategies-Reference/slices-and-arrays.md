@@ -87,6 +87,13 @@ collection-expression element spelled `with(…)` is the collection's constructi
 element, such as a call's argument, keeps its bare spelling. (Guarded by the converter test
 `TestCSharp15ReservedTypeNamesAreRenamedWhereTheyBite`.)
 
+A function literal carries its Go name as an attribute, `[GoFunc("main.func1")] (nint v) => v`. C# reads a `[` that
+could open an attributed lambda by parsing attributes from it, so some element lists ahead of such a literal turn the
+whole collection into a syntax error: a name or a call, with or without an indexed argument
+(`[times(ns[0]), [GoFunc("main.func1")] …]`). Those literals keep the `new Func<…>[]{…}.slice()` form
+(`attributedLiteralOpensCollection`), and the ones C# reads correctly keep the collection expression. (Guarded by the
+converter test `TestAttributedLiteralOpensCollectionReadsTheFirstBracket` and by `FuncLiteralAfterCallInSlice`.)
+
 An alias to an unnamed slice type is that type, so its literal converts too: with `type strs = []string`,
 `strs{"a", "b"}` → `slice<@string>(["a", "b"])`, and a generic alias `List[int]{4, 5}` → `slice<nint>([4, 5])`. So does an
 elided element of a named slice type, which takes no constructor and binds through the type's implicit conversion:
@@ -745,6 +752,11 @@ extension — all seven assignment shapes above, written-through and read back a
 and `ArrayValueCopySites`' `namedAssignCopies` — named `:=`/`var`/`any`-boxed forms, values vs Go.)
 The other copy sites of the same defect class — range elements, composite-literal elements,
 returns, channel sends, append elements — are covered by the follow-up section below.
+
+An assignment into an EXISTING location whose type owns array storage copies in place instead of swapping in a
+clone (`valueAssignMethod`): a concrete array takes `a[1].Assign(z)`, a struct holding one `h.AssignFrom(k)`, and a type
+parameter's array takes golib's `GoValueAssign.CopyInto(ref a[1], z)`, a static call because a type argument declares no
+member to call on the location.
 
 ## Array VALUE-COPY at every transfer site (range, composite, return, send, append) — DEEP for nested arrays
 
@@ -2123,7 +2135,7 @@ golib carries the run-time form of `arrayElemFactory`, `GoReflect.ElementZeroFac
 - a converted struct that implements go2cs-gen's construction hook (`IGoZeroConstructed`) is built through that hook;
 - every other element returns null, so `default(T)` stands.
 
-<!-- source: src/core/golib/GoReflect.ValueMarshalling.cs:847-863 -->
+<!-- source: src/core/golib/GoReflect.ValueMarshalling.cs:849-865 -->
 ```csharp
 internal static Func<object>? ElementZeroFactory(Type elem, nint[]? elemDims)
 {
@@ -2149,7 +2161,7 @@ element dims from the slice descriptor, and records those dims on the new backin
 hand still reads them. It records the key dims of the first map the element chain reaches the same way, the record
 the converter's own slice creations make. `MakeSizedArray` applies the same factory at its innermost level:
 
-<!-- source: src/core/reflect/value_impl.cs:2217-2231 -->
+<!-- source: src/core/reflect/value_impl.cs:2241-2255 -->
 ```csharp
 object made = GoReflect.MakeContainer(st, len, cap);
 GoReflect.FillElementZeros(made, arrayDimsOfReflectType(typ.Elem()));

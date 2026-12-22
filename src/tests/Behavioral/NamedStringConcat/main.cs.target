@@ -41,6 +41,7 @@ internal static void main() {
     fmt.Println(@short.tag(), joined.tag());
 
     untypedConstArm();
+    rawLiteralArm();
 }
 
 } // end main_package

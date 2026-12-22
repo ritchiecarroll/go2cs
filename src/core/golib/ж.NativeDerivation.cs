@@ -35,8 +35,10 @@ internal interface IHeldStorage
 
     // TryHeldExtent's storage together with the OBJECT that holds it: the pinned array, which does not move while the pin
     // is held. The key of the unsafe.Pointer word table (GoPointerWords): two views of one Go word reach one object and
-    // one byte offset from its start, whichever box each was derived from.
-    bool TryHeldTarget(out object target, out nuint start, out nuint end);
+    // one byte offset from its first byte, whichever box each was derived from. `origin` is that first byte. It is not
+    // `start` for an array window (`(*[N]T)(s[1:])`), whose storage begins inside the object: an offset into the object is
+    // measured from `origin`, a bounds check from `start`.
+    bool TryHeldTarget(out object target, out nuint origin, out nuint start, out nuint end);
 
     // Whether `address` is inside the storage this box holds still (TryHeldExtent).
     bool HeldBytesFromExtent(nuint address) => TryHeldExtent(out nuint start, out nuint end) && address >= start && address < end;
@@ -213,6 +215,17 @@ internal static class NativeSliceAnchors<T>
     // The root tied to an anchor array, or null.
     internal static object? OfAnchor(T[]? anchor) =>
         anchor is not null && GoBoxTables.SliceRoots.TryGetValue(anchor, out object? root) ? root : null;
+
+    // The pointer the element at `address` of a native-backed slice IS, when the slice's root is a Go pointer of the
+    // element's own type held still at exactly that address, else null (the element is then the address box over it).
+    // unsafe.Slice roots a slice over ONE variable or field in the pointer it was given (its single-element arm), so
+    // `&s[0] == &k` and `unsafe.SliceData(s) == &k` read true, as Go's do, where an address box read them false: a
+    // native box never equals a managed pointer (COORD 063714Z, NOTE 4). Only a slice with a root pays the compare.
+    internal static unsafe ж<T>? SourceAt(object? root, nuint address) =>
+        root is ж<T> source && source.StorageKind is PointerStorage.Pinnable &&
+        (nuint)System.Runtime.CompilerServices.Unsafe.AsPointer(ref source.ValueSlot) == address
+            ? source
+            : null;
 
     // The root a native-backed slice keeps, or null: one reference compare for every slice that keeps none.
     internal static object? Of(in slice<T> view) =>

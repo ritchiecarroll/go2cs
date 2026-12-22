@@ -80,6 +80,13 @@ internal static void each(@string name, ж<@unsafe.Pointer> p) {
 
 partial struct table /*map[@string, nint]*/;
 
+partial struct nodePtr /*ж<node>*/;
+
+internal static void deferStore(ж<ж<node>> p, @unsafe.Pointer w) { GoFrame ᒐ = default; try {
+    defer((ᴛ1, ᴛ2) => atomic.StorePointer(ᴛ1, ᴛ2), p, @unsafe.Pointer.To<node>(w), ref ᒐ);
+    w = default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly object storedˢ = (@string)"stored"u8;
 
@@ -276,6 +283,37 @@ internal static void main() {
         ref var f = ref heap<Func<nint>>([GoFunc("main.func41.1")] nint () => 1, out var Ꮡf);
         f = @unsafe.Pointer.FuncOfWord<Func<nint>>(default);
         return f == nil;
+    });
+    @try("uintptr: through pointer", [GoFunc("main.func42")] () => {
+        ref var u = ref heap(new uintptr(), out var Ꮡu);
+        var pu = Ꮡu;
+        pu.Value = (uintptr)w;
+        return u != 0;
+    });
+    @try("map: another map's word through pointers", [GoFunc("main.func43")] () => {
+        ref var m2 = ref heap<map<@string, nint>>(new map<@string, nint>{["b"] = 2}, out var Ꮡm2);
+        ref var m3 = ref heap<map<@string, nint>>(out var Ꮡm3);
+        var (p2, p3) = (Ꮡm2, Ꮡm3);
+        p3.ValueSlot = p2.ValueSlot;
+        return m3["b"];
+    });
+    @try("plain: a for loop's post statement", [GoFunc("main.func44")] () => {
+        ref var q = ref heap<ж<node>>(out var Ꮡq);
+        for (nint i = 0; i < 1; q = @unsafe.Pointer.To<node>(w)) {
+            i++;
+        }
+        return q.n;
+    });
+    @try("*node through pointer: deferred store of a variable", [GoFunc("main.func45")] () => {
+        ref var q = ref heap<ж<node>>(out var Ꮡq);
+        deferStore(Ꮡq, w);
+        return q.n;
+    });
+    @try("named pointer: load", [GoFunc("main.func46")] () => {
+        ref var q = ref heap<nodePtr>(out var Ꮡq);
+        var isNil = atomic.LoadPointer(Ꮡ(@unsafe.Pointer.FromPinnedBox<node>(q))) == nil;
+        q = Ꮡ(new node(25));
+        return fmt.Sprint(isNil, at(atomic.LoadPointer(Ꮡ(@unsafe.Pointer.FromPinnedBox<node>(q)))));
     });
 }
 

@@ -810,6 +810,13 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 				}
 
 				_, baseIsStar = unwrapped.(*ast.StarExpr)
+
+				// A RECEIVE of a pointer, `(<-ch).base.inner`, renders as the postfix `ᐸꟷ(ch)`, which IS the box, so it
+				// takes the deref base's form. It fell to the struct arm's `Ꮡ(value)`, a box over a COPY of
+				// `(<-ch).base`, and a box method called through it wrote the copy.
+				if receive, ok := unwrapped.(*ast.UnaryExpr); ok && receive.Op == token.ARROW {
+					baseIsStar = true
+				}
 			}
 
 			if baseIsIdent || baseIsSelector || baseIsCall || baseIsConversion || baseIsIndex || baseIsStar || baseIsTypeAssert {
@@ -956,6 +963,19 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 						return baseAddr + step
 					}
 
+					// When the base is a VALUE-FIELD CHAIN over an element -- `&ah.arr[1].base.inner`, base
+					// `ah.arr[1].base` -- the element arm below sees only a base that IS the index, and the
+					// root arms see only the chain's root: one field past the element converted through the
+					// element's address, `ah.at(arrs.Ꮡsh, 1).Ꮡmu`, but from the second field on the base
+					// matched nothing and the `Ꮡ(value)` fallback boxed a COPY of `ah.arr[1].base`. A box
+					// method's write through it was lost, a lock taken on it was not held, and a method that
+					// stored its receiver kept a pointer to the copy. Recurse for the base's address, which
+					// reaches the element's own aliasing form, and field-ref this level.
+					if v.valueFieldChainRootsAtIndexableElement(selectorExpr.X) {
+						baseAddr := v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: selectorExpr.X}, DefaultUnaryExprContext())
+						return baseAddr + step
+					}
+
 					// A field of ANOTHER package's exported var -- `&lib.S.N`, `&lib.S.Inner.F`, or the
 					// receiver of a pointer-receiver call through the field (`lib.S.WG.Add(1)`). The owner
 					// boxes the var (markExportedBoxOnlyGlobals), so the field reference roots on that box:
@@ -1049,6 +1069,11 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 		if indexExpr, ok := unaryExpr.X.(*ast.IndexExpr); ok {
 			exprType := v.getType(indexExpr.X, true)
 			ident := getIdentifier(indexExpr.X)
+			// An element of a TYPE PARAMETER's array is aliased through the array's box, `Ꮡa.at<E>(i)`: see
+			// coreArrayElementBox.
+			if box, elem, ok := v.coreArrayElementBox(indexExpr.X); ok {
+				return fmt.Sprintf("%s.at<%s>(%s)", box, v.getCSharpTypeName(elem), v.convArrayIndex(indexExpr.Index))
+			}
 
 			// `&t[i]` where t is a POINTER to an ARRAY (Go auto-derefs the index — `(*t)[i]`): the
 			// element lives in the pointed-to array on the heap. `t` already IS the `ж<[N]E>` box,
@@ -1077,7 +1102,7 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 			}
 
 			if isPtr {
-				if arrayType, isArray := ptr.Elem().Underlying().(*types.Array); isArray {
+				if arrayType, isArray := pointerArrayCore(ptr); isArray {
 					// The pointer RECEIVER is the one base with NO box to go through: a Go pointer
 					// receiver renders as `this ref T recv`, so `recv.at<E>(i)` names a member the
 					// value does not have (CS1061). It needs no box — a named fixed-array type is
@@ -1878,4 +1903,103 @@ func (v *Visitor) arrayOperandRoutesThroughBox(expr ast.Expr) bool {
 			return false
 		}
 	}
+}
+
+// coreArrayElementBox answers the box an element of a TYPE PARAMETER's array is aliased through, and the element type,
+// for the two bases that hold such an array: a boxed local, parameter or named result `a A` (the box `Ꮡa`), and the
+// dereference of a pointer to one, `(*p)[i]` with `p *A` (the pointer's box). `[A ~[2]T]` renders as an `IArray<T>`
+// whose box serves `ж<A>.at<T>(i)` over the array's shared backing. The array branch below reads an array from its
+// type's name and the pointer branch from the pointer's element, so neither sees a type parameter, and the naive
+// fallback boxed a COPY of the element (`Ꮡ(a[1])`, `Ꮡ((p)[1])`): a write through the element's address, or through a
+// field under it, was lost. An element that is itself a type parameter's array takes its box from the outer
+// element, from a slice element (`Ꮡ(ss, 1)`) or from a struct field (`Ꮡh.Ꮡrow`), each of which the naive fallback
+// also boxed over a copy (`Ꮡ(ss[1][2])`, `Ꮡ(h.row[2])`).
+func (v *Visitor) coreArrayElementBox(x ast.Expr) (string, types.Type, bool) {
+	boxIdentContext := DefaultIdentContext()
+	boxIdentContext.isPointer = true
+
+	switch base := ast.Unparen(x).(type) {
+	case *ast.Ident:
+		if _, isTypeParam := types.Unalias(v.getType(base, false)).(*types.TypeParam); !isTypeParam {
+			return "", nil, false
+		}
+
+		core, ok := arrayCore(v.getType(base, false))
+
+		// The box is spelled exactly when the declaration created it: the same predicate decides both.
+		if obj := v.info.ObjectOf(base); !ok || obj == nil || !v.identHasHeapBox(obj, v.getType(base, false)) {
+			return "", nil, false
+		}
+
+		return v.convExpr(base, []ExprContext{boxIdentContext}), core.Elem(), true
+	case *ast.StarExpr:
+		pointer, ok := types.Unalias(v.getType(base.X, false)).(*types.Pointer)
+
+		if !ok {
+			return "", nil, false
+		}
+
+		if _, isTypeParam := types.Unalias(pointer.Elem()).(*types.TypeParam); !isTypeParam {
+			return "", nil, false
+		}
+
+		core, ok := pointerArrayCore(pointer)
+
+		if !ok {
+			return "", nil, false
+		}
+
+		return v.convExpr(base.X, []ExprContext{boxIdentContext}), core.Elem(), true
+	case *ast.IndexExpr:
+		// An element that is itself a type parameter's array, `a[1]` with `[A ~[2]B, B ~[3]int]`: its box is the outer
+		// element's, `Ꮡa.at<B>(1)`, so `&a[1][2]` is `Ꮡa.at<B>(1).at<nint>(2)` over the same shared backing.
+		if _, isTypeParam := types.Unalias(v.getType(base, false)).(*types.TypeParam); !isTypeParam {
+			return "", nil, false
+		}
+
+		core, ok := arrayCore(v.getType(base, false))
+
+		if !ok {
+			return "", nil, false
+		}
+
+		outerBox, outerElem, ok := v.coreArrayElementBox(base.X)
+
+		if ok {
+			box := fmt.Sprintf("%s.at<%s>(%s)", outerBox, v.getCSharpTypeName(outerElem), v.convArrayIndex(base.Index))
+
+			return box, core.Elem(), true
+		}
+
+		// An element of a SLICE of the type parameter's arrays, `ss[1]` with `ss []B`: the element's own box,
+		// `Ꮡ(ss, 1)`, as a slice of a concrete array gives it, so `&ss[1][2]` is `Ꮡ(ss, 1).at<nint>(2)` over the
+		// slice's backing.
+		if _, isSlice := types.Unalias(v.getType(base.X, false)).Underlying().(*types.Slice); isSlice {
+			return v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: base}, DefaultUnaryExprContext()), core.Elem(), true
+		}
+
+		return "", nil, false
+	case *ast.SelectorExpr:
+		// A struct FIELD that holds the type parameter's array, `h.row` with `holder[B]`: the field's own box,
+		// `Ꮡh.Ꮡrow` (go2cs-gen's accessor for `Ꮡh.of(holder<B>.Ꮡrow)`), as a concrete array field gives it, so
+		// `&h.row[2]` is `Ꮡh.Ꮡrow.at<nint>(2)` over the field's storage. The field's address takes the same path as
+		// `&h.row` written in Go.
+		if _, isTypeParam := types.Unalias(v.getType(base, false)).(*types.TypeParam); !isTypeParam {
+			return "", nil, false
+		}
+
+		core, ok := arrayCore(v.getType(base, false))
+
+		if !ok {
+			return "", nil, false
+		}
+
+		if selection := v.info.Selections[base]; selection == nil || selection.Kind() != types.FieldVal {
+			return "", nil, false
+		}
+
+		return v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: base}, DefaultUnaryExprContext()), core.Elem(), true
+	}
+
+	return "", nil, false
 }

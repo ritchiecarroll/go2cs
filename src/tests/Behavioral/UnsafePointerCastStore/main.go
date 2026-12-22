@@ -58,6 +58,13 @@ func each(name string, p *unsafe.Pointer) {
 
 type table map[string]int
 
+type nodePtr *node
+
+func deferStore(p **node, w unsafe.Pointer) {
+	defer atomic.StorePointer((*unsafe.Pointer)(unsafe.Pointer(p)), w)
+	w = nil
+}
+
 func main() {
 	var ap unsafe.Pointer
 	each("local", &ap)
@@ -237,5 +244,36 @@ func main() {
 		f := func() int { return 1 }
 		*(*unsafe.Pointer)(unsafe.Pointer(&f)) = nil
 		return f == nil
+	})
+	try("uintptr: through pointer", func() any {
+		var u uintptr
+		pu := &u
+		*(*unsafe.Pointer)(unsafe.Pointer(pu)) = w
+		return u != 0
+	})
+	try("map: another map's word through pointers", func() any {
+		m2 := map[string]int{"b": 2}
+		var m3 map[string]int
+		p2, p3 := &m2, &m3
+		*(*unsafe.Pointer)(unsafe.Pointer(p3)) = *(*unsafe.Pointer)(unsafe.Pointer(p2))
+		return m3["b"]
+	})
+	try("plain: a for loop's post statement", func() any {
+		var q *node
+		for i := 0; i < 1; *(*unsafe.Pointer)(unsafe.Pointer(&q)) = w {
+			i++
+		}
+		return q.n
+	})
+	try("*node through pointer: deferred store of a variable", func() any {
+		var q *node
+		deferStore(&q, w)
+		return q.n
+	})
+	try("named pointer: load", func() any {
+		var q nodePtr
+		isNil := atomic.LoadPointer((*unsafe.Pointer)(unsafe.Pointer(&q))) == nil
+		q = &node{25}
+		return fmt.Sprint(isNil, at(atomic.LoadPointer((*unsafe.Pointer)(unsafe.Pointer(&q)))))
 	})
 }

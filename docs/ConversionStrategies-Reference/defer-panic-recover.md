@@ -631,6 +631,11 @@ construction: an existing zero-arg variadic defer/go site would have been a comp
 corpus compiles. Guarded by `DeferVariadicCallee` (both statements, both arities, plain func and
 pointer-receiver method, output-compared vs `go run`).
 
+The built-ins `print` and `println` are the same case with no signature to ask: go/types records them without a
+variadic one, and golib declares both with a `params` array. `callFunIsUniversePrint` recognizes them, so
+`defer println()` is `defer(() => println(), ref ᒐ)`. A function of the program's own named `println` takes the plain
+form. Guarded by `DeferPrintNoArguments`.
+
 ## `defer f(g())` spreads a MULTI-VALUE call: the tuple is the eager argument, the thunk expands it
 
 Go lets a call whose arguments come entirely from one multi-value call omit the intermediate
@@ -1346,7 +1351,8 @@ parenthesized calls go through a pointer, a pointer embed past another package's
 deferred pointer-receiver method on a local, a local `strings.Builder`, func-typed fields one and two hops deep,
 a qualified function, a local func and a deferred func-typed field, output compared with Go. The unit test's
 `parenGeneric` twin holds one- and two-argument instantiations, an index callee, deferred and spawned, and three
-conversions; `ifaceSize` pins the echoed `(any)(nil)`.)
+conversions; `parenBuiltin` holds sixteen builtins, `(panic)(err)` deferred and terminating, `(recover)()`,
+`(len)(s)` and `(unsafe.Sizeof)(err)` among them; `ifaceSize` pins the echoed `(any)(nil)`.)
 
 ## Defer/go EAGER arguments follow the enclosing closure's capture renames
 Go evaluates a deferred (or spawned) call's function value and arguments **at statement time, in the

@@ -62,6 +62,14 @@
        82b890a1b1 ("a function literal in a method is named under the method's receiver, as Go names it") and
        GlyphLibraryFrameNames f4175e4135. Samples: ConversionStrategies.md (GetPrintLn.func1) and
        defer-panic-recover.md ((*runner).fork.func1). -->
+- **An `unsafe.Pointer` read through `reflect` is still the same pointer.** `reflect.ValueOf(u).UnsafePointer() == u`,
+  for `u` an `unsafe.Pointer`, was false. So was `unsafe.Pointer(uintptr(u)) == u` once `fmt` had printed `u` with
+  `%p`, or `reflect`, `hash/maphash` or a printed map's keys had read it, and that rebuilt pointer missed its own entry
+  in a map. All of them now answer as Go does.
+  <!-- 2026-12-22, claude/c1-reflect-unsafe-pointer: reflectPointerToken (src/core/reflect/value_impl.cs) registered the
+       Pointer object under its number where the registry needs what it points at. Held by the row
+       InterfaceHeaderPointerFamily, "UnsafePointer of an unsafe.Pointer Value" and "unsafe.Pointer rebuilt after %p",
+       both red without the fix. 1.26.11.1 has the same registration, by reading. -->
 - **`%p` prints the number `unsafe.Pointer(p)` carries.** `fmt`'s `%p`, `reflect.Value`'s
   `Pointer` and `UnsafePointer`, and the order `fmt` prints a map with pointer keys in, now read the same number as
   `unsafe.Pointer(p)`, so `fmt.Sprintf("%p", p) == fmt.Sprintf("%v", unsafe.Pointer(p))` holds as in Go. A pointer to
@@ -581,14 +589,11 @@
        (O2a, field twins), the W9 seats the owner ruled; 2026-12-07 claude/g-clr-named-wrapper-twin (O2b, named-wrapper
        twins, generic and anonymous owners, the named-array admit). -->
 
-- **Newly described: under Native AOT, code that often converts a function to a Go-defined func type is markedly
-  slower.** Native AOT builds of code that frequently converts functions to Go-defined func types (for example, an AST
-  visitor passed to a walk on every node) run markedly slower in this release than in earlier ones, because each such
-  conversion goes through reflection; JIT builds are unaffected, and the next release fixes it
-  ([Known issues](../KnownIssues.md#under-native-aot-converting-a-function-to-a-go-defined-func-type-is-slow),
-  tracked in [issue #43](https://github.com/ritchiecarroll/go2cs/issues/43)).
-  <!-- 2026-12-04 (G): COORD's dispatch 20261204T074925Z item 1d, the line the owner accepted ("C is fine, fix it in
-       .6"), word for word. -->
+  <!-- 2026-12-18 (P5, the KnownIssues #43 docs seat, COORD dispatch 20261218T051105Z item 4b): a bullet "Newly
+       described: under Native AOT, code that often converts a function to a Go-defined func type is markedly slower"
+       is removed, because this release carries the fix (8af9691a5a, a nil-safe delegate copy with no reflection, on
+       master since 12-04). The slow form is in 1.26.11.1 and earlier, and its Known issues entry moved under Issues in
+       older versions (P3's VERDICT 20261218T070227Z). -->
 - **Newly described: the standard library's async twins make a Native AOT executable larger.** The `go.*` packages
   carry their twins from this release, and a Native AOT publish compiles them whether or not the program opts in
   ([Known issues](../KnownIssues.md#native-aot-async-twins-size)).

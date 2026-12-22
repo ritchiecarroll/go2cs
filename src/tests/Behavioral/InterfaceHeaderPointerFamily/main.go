@@ -134,4 +134,18 @@ func main() {
 		c := cell{"x", u}
 		return fmt.Sprint(got == u, " ", reflect.ValueOf(w).UnsafePointer() == w, " ", got == c.p, " ", *(*int)(got) == n)
 	})
+
+	// Printing an unsafe.Pointer reads it through the same Value, and a pointer rebuilt from its number afterwards is
+	// still that pointer: equal to it, the same map key, and readable.
+	try("unsafe.Pointer rebuilt after %p", func() string {
+		_ = fmt.Sprintf("%p", u)
+		q := unsafe.Pointer(uintptr(u))
+		return fmt.Sprint(q == u, " ", map[unsafe.Pointer]int{u: 7}[q], " ", *(*int)(q) == n)
+	})
+	// The same holds for the address of a struct's second field, against both ways to write that address.
+	try("UnsafePointer of a field's address", func() string {
+		b := unsafe.Pointer(&p.b)
+		got := reflect.ValueOf(b).UnsafePointer()
+		return fmt.Sprint(got == b, " ", got == unsafe.Add(unsafe.Pointer(&p), unsafe.Offsetof(p.b)))
+	})
 }

@@ -3126,15 +3126,15 @@ internal static (ж<Response> resp, error err) roundTrip⁔(/*this*/ ж<persistC
     // request body.
     var startBytesWritten = pc.nwrite;
     var writeErrCh = new channel<error>(1);
-    pc.writech.ᐸꟷ(new writeRequest(Ꮡreq, writeErrCh, continueCh));
+    pc.writech.ᐸꟷ(new writeRequest(Ꮡreq, writeErrCh.AsSendOnly(), continueCh.AsRecvOnly()));
 
     var resc = new channel<responseAndError>(0);
     pc.reqch.ᐸꟷ(new requestAndChan(
         treq: Ꮡreq,
         ch: resc,
         addedGzip: requestedGzip,
-        continueCh: continueCh,
-        callerGone: gone
+        continueCh: continueCh.AsSendOnly(),
+        callerGone: gone.AsRecvOnly()
     ));
 
     [GoFunc("(*persistConn).roundTrip.func1")] (ж<Response>, error) handleResponse(responseAndError re) {

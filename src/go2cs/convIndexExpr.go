@@ -17,6 +17,9 @@ import (
 )
 
 func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprContext) string {
+	// A generic func instantiation used as a value lifts its written type arguments' anonymous structs.
+	v.liftUncalledInstantiationAnonStructs(indexExpr.X, []ast.Expr{indexExpr.Index})
+
 	// ccgo's __ccgo_fp, an interface's data word read as a func's number (funcWordOperations.go).
 	if emission, ok := v.funcWordEmission(indexExpr); ok {
 		return emission
@@ -217,6 +220,12 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 		// A type argument taking a constraint proxy renders through the resolved type (see proxiedTypeInstantiation).
 		if render, ok := v.proxiedTypeInstantiation(indexExpr); ok {
 			return render
+		}
+
+		// A generic function instantiated as a VALUE with a type argument taking the non-self constraint proxy is a
+		// lambda making the proxied call (nonSelfConstraintProxyFuncValue.go).
+		if wrapper, ok := v.constrainedFuncValueInstantiation(indexExpr, indexExpr.X); ok {
+			return wrapper
 		}
 
 		context := DefaultIdentContext()

@@ -386,3 +386,41 @@ func main() {
 		t.Logf("package_info.cs:\n%s\nmain.cs:\n%s", info, source)
 	}
 }
+
+// TestOpenPointerImplementLinesAreParsed pins the loader of importedOpenPointerImplements: every OPEN generic pointer
+// record form the converter writes is read, with the interface's type arguments dropped, and a record that proves
+// nothing about the declaring package's own type (a qualified struct, a value record, a closed record) is not.
+func TestOpenPointerImplementLinesAreParsed(t *testing.T) {
+	lines := []string{
+		"[assembly: GoImplement(typeof(box<>), typeof(Getter), Pointer = true)]",
+		"[assembly: GoImplement(typeof(typedResourceEventHandler<,>), typeof(ResourceEventHandler), Pointer = true)]",
+		"[assembly: GoImplement(typeof(delayingType<>), typeof(TypedDelayingInterface<>), Pointer = true)]",
+		"[assembly: GoImplement(typeof(listMerger<,>), typeof(Value<>), Pointer = true, InterfaceArguments = new[] { 1 })]",
+		"  [assembly: GoImplement(typeof(gw<>), typeof(go.io_package.Reader), Pointer = true)]  ",
+		// Not this package's own type: a local adapter for a FOREIGN generic.
+		"[assembly: GoImplement(typeof(go.example.test.arity.gp_package.Box<>), typeof(Getter), Pointer = true)]",
+		// Not pointer records, or not open.
+		"[assembly: GoImplement(typeof(sliceIter<>), typeof(Iter))]",
+		"[assembly: GoImplement<box<nint>, Getter>(Pointer = true)]",
+	}
+
+	want := [][2]string{
+		{"box", "Getter"},
+		{"typedResourceEventHandler", "ResourceEventHandler"},
+		{"delayingType", "TypedDelayingInterface"},
+		{"listMerger", "Value"},
+		{"gw", "go.io_package.Reader"},
+	}
+
+	got := parseExportedOpenPointerImplementLines(lines)
+
+	if len(got) != len(want) {
+		t.Fatalf("parsed %d pairs, want %d: %v", len(got), len(want), got)
+	}
+
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("pair %d = %v, want %v", i, got[i], want[i])
+		}
+	}
+}

@@ -227,6 +227,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckArrayCopyGenericSites() => CheckTarget("ArrayCopyGenericSites");
 
     [TestMethod]
+    public void CheckArrayElementBoxReceiverWrites() => CheckTarget("ArrayElementBoxReceiverWrites");
+
+    [TestMethod]
     public void CheckArrayLiteralBuiltin() => CheckTarget("ArrayLiteralBuiltin");
 
     [TestMethod]
@@ -279,6 +282,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckArrayWideIndexAddress() => CheckTarget("ArrayWideIndexAddress");
+
+    [TestMethod]
+    public void CheckArrayWindowAddress() => CheckTarget("ArrayWindowAddress");
 
     [TestMethod]
     public void CheckAssignThroughTypeAssert() => CheckTarget("AssignThroughTypeAssert");
@@ -404,6 +410,12 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckChanDirectionChain() => CheckTarget("ChanDirectionChain");
 
     [TestMethod]
+    public void CheckChanDirectionLiveConversion() => CheckTarget("ChanDirectionLiveConversion");
+
+    [TestMethod]
+    public void CheckChanDirectionLiterals() => CheckTarget("ChanDirectionLiterals");
+
+    [TestMethod]
     public void CheckChanElemDims() => CheckTarget("ChanElemDims");
 
     [TestMethod]
@@ -522,6 +534,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckConstraintAliases() => CheckTarget("ConstraintAliases");
+
+    [TestMethod]
+    public void CheckConstraintFuncValue() => CheckTarget("ConstraintFuncValue");
 
     [TestMethod]
     public void CheckConstraintProxyEmbeddedInterface() => CheckTarget("ConstraintProxyEmbeddedInterface");
@@ -645,6 +660,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckDeferPointerReceiver() => CheckTarget("DeferPointerReceiver");
+
+    [TestMethod]
+    public void CheckDeferPrintNoArguments() => CheckTarget("DeferPrintNoArguments");
 
     [TestMethod]
     public void CheckDeferSimple() => CheckTarget("DeferSimple");
@@ -899,6 +917,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckEscapedParamDerefInLambda() => CheckTarget("EscapedParamDerefInLambda");
 
     [TestMethod]
+    public void CheckExplicitAddressReceiverWrites() => CheckTarget("ExplicitAddressReceiverWrites");
+
+    [TestMethod]
     public void CheckExplicitDerefConversionStore() => CheckTarget("ExplicitDerefConversionStore");
 
     [TestMethod]
@@ -1010,6 +1031,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckForeignAliasFieldAccess() => CheckTarget("ForeignAliasFieldAccess");
 
     [TestMethod]
+    public void CheckForeignAliasPointerEmbed() => CheckTarget("ForeignAliasPointerEmbed");
+
+    [TestMethod]
     public void CheckForeignAndUnnamedStructConversion() => CheckTarget("ForeignAndUnnamedStructConversion");
 
     [TestMethod]
@@ -1043,7 +1067,13 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckForeignGenericClosedAdapterPairs() => CheckTarget("ForeignGenericClosedAdapterPairs");
 
     [TestMethod]
+    public void CheckForeignGenericEmbedField() => CheckTarget("ForeignGenericEmbedField");
+
+    [TestMethod]
     public void CheckForeignGenericOpenInterfaceCast() => CheckTarget("ForeignGenericOpenInterfaceCast");
+
+    [TestMethod]
+    public void CheckForeignGenericPointerEmbed() => CheckTarget("ForeignGenericPointerEmbed");
 
     [TestMethod]
     public void CheckForeignGenericPtrEmbed() => CheckTarget("ForeignGenericPtrEmbed");
@@ -1065,6 +1095,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckForeignPointerImplementSuppression() => CheckTarget("ForeignPointerImplementSuppression");
+
+    [TestMethod]
+    public void CheckForeignPtrEmbedIfaceStd() => CheckTarget("ForeignPtrEmbedIfaceStd");
 
     [TestMethod]
     public void CheckForeignPtrEmbedIfaceUser() => CheckTarget("ForeignPtrEmbedIfaceUser");
@@ -1098,6 +1131,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckFrameFuncIdentity() => CheckTarget("FrameFuncIdentity");
+
+    [TestMethod]
+    public void CheckFuncConversionIdentity() => CheckTarget("FuncConversionIdentity");
 
     [TestMethod]
     public void CheckFuncFieldNestedTupleParam() => CheckTarget("FuncFieldNestedTupleParam");
@@ -1136,6 +1172,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckFuncLitValueResultTyping() => CheckTarget("FuncLitValueResultTyping");
 
     [TestMethod]
+    public void CheckFuncLiteralAfterCallInSlice() => CheckTarget("FuncLiteralAfterCallInSlice");
+
+    [TestMethod]
     public void CheckFuncLiteralCallerNames() => CheckTarget("FuncLiteralCallerNames");
 
     [TestMethod]
@@ -1143,6 +1182,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckFuncMethodSameNameCollision() => CheckTarget("FuncMethodSameNameCollision");
+
+    [TestMethod]
+    public void CheckFuncPointerNamedConversion() => CheckTarget("FuncPointerNamedConversion");
 
     [TestMethod]
     public void CheckFuncResultSpreadConversion() => CheckTarget("FuncResultSpreadConversion");
@@ -1595,6 +1637,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckInterfaceHeaderWords() => CheckTarget("InterfaceHeaderWords");
 
     [TestMethod]
+    public void CheckInterfaceWordNumbers() => CheckTarget("InterfaceWordNumbers");
+
+    [TestMethod]
     public void CheckInterfaceImplementation() => CheckTarget("InterfaceImplementation");
 
     [TestMethod]
@@ -1752,6 +1797,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckLocalTypeAliasScope() => CheckTarget("LocalTypeAliasScope");
+
+    [TestMethod]
+    public void CheckLocalTypeConstraintProxy() => CheckTarget("LocalTypeConstraintProxy");
 
     [TestMethod]
     public void CheckLocalTypeSliceElement() => CheckTarget("LocalTypeSliceElement");
@@ -2334,6 +2382,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckNestedAliasUser() => CheckTarget("NestedAliasUser");
+
+    [TestMethod]
+    public void CheckNestedAnonStructLift() => CheckTarget("NestedAnonStructLift");
 
     [TestMethod]
     public void CheckNestedConstraint() => CheckTarget("NestedConstraint");
@@ -3080,6 +3131,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckReflectArrayStoreCopies() => CheckTarget("ReflectArrayStoreCopies");
 
     [TestMethod]
+    public void CheckReflectArrayTypeArgField() => CheckTarget("ReflectArrayTypeArgField");
+
+    [TestMethod]
     public void CheckReflectAssignabilityNamed() => CheckTarget("ReflectAssignabilityNamed");
 
     [TestMethod]
@@ -3596,6 +3650,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckStructPromotionWithInterface() => CheckTarget("StructPromotionWithInterface");
 
     [TestMethod]
+    public void CheckStructTypeSetConstraint() => CheckTarget("StructTypeSetConstraint");
+
+    [TestMethod]
     public void CheckStructWithDelegate() => CheckTarget("StructWithDelegate");
 
     [TestMethod]
@@ -3711,6 +3768,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckTwoLevelPointerEmbedBoxPromotion() => CheckTarget("TwoLevelPointerEmbedBoxPromotion");
+
+    [TestMethod]
+    public void CheckTypeArgumentImportPath() => CheckTarget("TypeArgumentImportPath");
 
     [TestMethod]
     public void CheckTypeAssert() => CheckTarget("TypeAssert");
@@ -3941,6 +4001,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckUnsafePointerReinterpret() => CheckTarget("UnsafePointerReinterpret");
 
     [TestMethod]
+    public void CheckUnsafePointerSlotWrite() => CheckTarget("UnsafePointerSlotWrite");
+
+    [TestMethod]
     public void CheckUnsafePointerToFirstFieldDefinition() => CheckTarget("UnsafePointerToFirstFieldDefinition");
 
     [TestMethod]
@@ -3954,6 +4017,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckUnsafeSliceDataAliasing() => CheckTarget("UnsafeSliceDataAliasing");
+
+    [TestMethod]
+    public void CheckUnsafeSliceElementView() => CheckTarget("UnsafeSliceElementView");
 
     [TestMethod]
     public void CheckUnsafeStringEmpty() => CheckTarget("UnsafeStringEmpty");
@@ -4154,6 +4220,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckWindowsSyscallFloatReturn() => CheckTarget("WindowsSyscallFloatReturn");
 
     [TestMethod]
+    public void CheckWindowsSyscallKeepAliveOrder() => CheckTarget("WindowsSyscallKeepAliveOrder");
+
+    [TestMethod]
     public void CheckWitnessCrossFamily() => CheckTarget("WitnessCrossFamily");
 
     [TestMethod]
@@ -4265,26 +4334,30 @@ public class D4_OutputComparisonTests : BehavioralTestBase
         string goExe = GetGoExeFile(projPath, targetProject);
         Assert.IsTrue(File.Exists(goExe), $"Expected Go executable does not exist: {goExe}");
 
-        StringBuilder goOutput = new();
-        StringBuilder goError = new();
-
+        // On the windows host fatal (GoHostFatal.cs) this is the run of a rebuild with a larger stack reserve.
         stopwatch.Restart();
-        int goExitCode = Exec(goExe, null, Path.GetDirectoryName(projPath), goOutputHandler, RunExecTimeoutMs, goErrorHandler);
+        GoHostFatal.Run goRun = GoHostFatal.Reference(goExe, Path.Combine(projPath, "bin", TargetConfig, "GoRebuilt"), OperatingSystem.IsWindows(),
+            exe => Capture(exe, null, Path.GetDirectoryName(projPath), RunExecTimeoutMs),
+            arguments => Capture("go", arguments, projPath, DefaultExecTimeoutMs),
+            out string? goNote);
         stopwatch.Stop();
 
         TestContext?.WriteLine($"Go execution Time: {stopwatch.ElapsedMilliseconds:N0} ms");
 
+        if (goNote is not null)
+            TestContext?.WriteLine($"The Go program hit the windows host fatal ({GoHostFatal.Issue}): {goNote}");
+
         // The Go binary is the oracle: exit codes must MATCH rather than both be zero, so a program
         // that legitimately crashes (e.g. an unrecovered panic exits 2, like Go) is validated
         // differentially instead of being rejected outright.
-        Assert.AreEqual(goExitCode, csExitCode, $"Exit code mismatch: C# executable exited {csExitCode:N0}, Go executable exited {goExitCode:N0}");
+        Assert.AreEqual(goRun.ExitCode, csExitCode, $"Exit code mismatch: C# executable exited {csExitCode:N0}, Go executable exited {goRun.ExitCode:N0}");
 
-        Assert.AreEqual(csOutput.ToString(), goOutput.ToString(), "Output mismatch between C# and Go executables");
+        Assert.AreEqual(csOutput.ToString(), goRun.StdOut, "Output mismatch between C# and Go executables");
 
         // stderr is compared by FIRST LINE only: Go's panic report appends a machine-specific
         // goroutine stack trace, so a full comparison can never match. The first line carries the
         // deterministic report (e.g. "panic: goroutine boom") and is empty for clean runs.
-        Assert.AreEqual(FirstLine(goError), FirstLine(csError), "stderr first-line mismatch between C# and Go executables");
+        Assert.AreEqual(FirstLine(new StringBuilder(goRun.StdErr)), FirstLine(csError), "stderr first-line mismatch between C# and Go executables");
 
         return;
 
@@ -4299,18 +4372,19 @@ public class D4_OutputComparisonTests : BehavioralTestBase
             if (e.Data is not null)
                 csError.AppendLine(e.Data);
         }
+    }
 
-        void goOutputHandler(object sender, DataReceivedEventArgs e)
-        {
-            if (e.Data is not null)
-                goOutput.AppendLine(e.Data);
-        }
+    // One run with its two streams captured apart. A timeout throws, as every Exec does.
+    private GoHostFatal.Run Capture(string application, string? arguments, string? workingDir, int timeoutMs)
+    {
+        StringBuilder output = new();
+        StringBuilder error = new();
 
-        void goErrorHandler(object sender, DataReceivedEventArgs e)
-        {
-            if (e.Data is not null)
-                goError.AppendLine(e.Data);
-        }
+        int exitCode = Exec(application, arguments, workingDir,
+            (_, e) => { if (e.Data is not null) output.AppendLine(e.Data); }, timeoutMs,
+            (_, e) => { if (e.Data is not null) error.AppendLine(e.Data); });
+
+        return new GoHostFatal.Run(exitCode, output.ToString(), error.ToString());
     }
 
     private static string FirstLine(StringBuilder buffer)

@@ -3689,6 +3689,27 @@ func shapeWitnessProductionDeclaredInterfaces(pkg *packages.Package) map[*types.
 			if named := shapeWitnessNamedConstraint(tp); named != nil {
 				add(named)
 			}
+
+			// Production also MINTS the family of another package's interface that publishes none, when it is a
+			// production CARRIER's own constraint (shapeWitnessMintsInterface's rule, read over production's files):
+			// client-go's consistencydetector declaring apiꓸObjectΔshape for CheckDataConsistency[T runtime.Object].
+			// The variant reaches that family through the same global using static, so it declares none of it again;
+			// a second, nested copy shadows production's and fails its carrier's constraint (CS0315, client-go R5).
+			if !decl.carrier {
+				continue
+			}
+
+			// The published test is DEFENSIVE: it states the mint rule (shapeWitnessMintsInterface) and selects no
+			// shape on its own. Both readers of this set sit past recordShapeWitnessInterface's early return, which a
+			// foreign interface passes only when this package mints it, and a published family is never minted; so
+			// with the test dropped the set grows by families nothing reads (every TestShapeWitness* holds).
+			if named, ok := types.Unalias(tp.Constraint()).(*types.Named); ok && types.IsInterface(named) {
+				obj := named.Origin().Obj()
+
+				if obj.Pkg() != nil && obj.Pkg().Path() != pkg.Types.Path() && !shapeWitnessForeignLoad(obj.Pkg()).interfaces[obj] {
+					declared[obj] = true
+				}
+			}
 		}
 	}
 

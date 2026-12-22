@@ -116,12 +116,12 @@ public static class GoPointerWords
         nuint address = slot.NativeAddress;
 
         if (NativeDerivation.HeldSource(slot.RetainedSource) is not { } held ||
-            !held.TryHeldTarget(out object target, out nuint start, out nuint end) ||
+            !held.TryHeldTarget(out object target, out nuint origin, out nuint start, out nuint end) ||
             address < start || address + (nuint)IntPtr.Size > end)
             return false;
 
         storage = target;
-        offset = address - start;
+        offset = address - origin;
         return true;
     }
 
@@ -320,7 +320,7 @@ public static class GoPointerWords
         if (NativeDerivation.HeldSource(carried) is not { } held)
             return false;
 
-        if (!held.TryHeldTarget(out object target, out nuint start, out nuint end))
+        if (!held.TryHeldTarget(out object target, out nuint origin, out nuint start, out nuint end))
         {
             // The destination of a copy that carries entries is pinned whether or not it has a table yet.
             if (!ReferenceEquals(held, carried) || held is not INilPointer { PinnableStorage: { } candidate } ||
@@ -329,7 +329,7 @@ public static class GoPointerWords
 
             address = box.NativeArgumentAddress();
 
-            if (!held.TryHeldTarget(out target, out start, out end))
+            if (!held.TryHeldTarget(out target, out origin, out start, out end))
                 return false;
         }
         else if ((address < start || address >= end) && ReferenceEquals(held, carried) && held is IGoReflectBox box &&
@@ -343,7 +343,7 @@ public static class GoPointerWords
             return false;
 
         storage = target;
-        offset = address - start;
+        offset = address - origin;
         return true;
     }
 
@@ -416,7 +416,7 @@ public static class GoPointerWords
     /// <summary>
     /// The post-projection check (design 18.7 finding 1): whether <paramref name="word"/>, the number a store took through
     /// the pinning projection, names <paramref name="referent"/> as storage that stays put while the word is published:
-    /// a native alias, the zerobase, an order token, or an address the referent's box (or the Go value it was derived
+    /// a native alias, the zerobase, an order token, a func's cookie, or an address the referent's box (or the Go value it was derived
     /// from) holds still. A pinned address that is also a TAG is refused by name (design decision (B), 2026-11-20).
     /// </summary>
     public static bool NamesHeldStorage(object referent, nuint word)
@@ -431,7 +431,8 @@ public static class GoPointerWords
             return true;
         }
 
-        if (word == GoZeroBase.Address || pinnedAt)
+        // A func's word is its cookie: the number is the func, wherever it lies, and the entry keeps the func alive.
+        if (word == GoZeroBase.Address || pinnedAt || GoFuncCookie.IsCookie(word))
             return true;
 
         if (referent is IGoReflectBox { NativeAddress: not 0 })

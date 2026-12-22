@@ -12,17 +12,22 @@
 // `go (p.Send)(c)` lost its bound lambda (CS1503), `defer (r.Move)(1)` and `(sb.WriteString)("x")` lost the
 // receiver's box (CS1503/CS1620, CS1929). A parenthesized func VALUE, a func-typed field, a qualified function or
 // a local func variable, reached C# with its parentheses, which C# reads as a cast (CS1525, CS0118, CS0426), and so
-// did a parenthesized instantiated generic, `(gen[int])(9)` (CS0119, or CS1002 with two type arguments).
+// did a parenthesized instantiated generic, `(gen[int])(9)` (CS0119, or CS1002 with two type arguments). A
+// parenthesized BUILTIN, `(panic)(err)` or `(len)(s)`, is a callee the same Ident arm unwraps; nothing else pins it,
+// so narrowing that arm to func-typed values would emit `(panic)(...)` (CS0246) with every other gate green.
 
 package main
 
 import (
 	"go/build"
+	"os"
 	"path/filepath"
 	"regexp"
 	"runtime"
 	"strings"
 	"testing"
+
+	"golang.org/x/tools/go/packages"
 )
 
 func TestAParenthesizedMethodCalleeEmitsAsThePlainCall(t *testing.T) {
@@ -132,6 +137,30 @@ func parenGeneric(fs []func() int, b box[int]) {
 	go (fs[0])()
 }
 
+func plainBuiltin(s []int, m map[string]int, ch chan int, err error) (r any) {
+	defer func() { r = recover() }()
+	s = append(s, len(s), cap(s))
+	d := make([]int, 2)
+	fmt.Println(copy(d, s), *new(int), min(1, 2), max(3, 4), real(complex(1, 2)), unsafe.Sizeof(err))
+	delete(m, "k")
+	clear(m)
+	defer close(ch)
+	defer panic(err)
+	panic(err)
+}
+
+func parenBuiltin(s []int, m map[string]int, ch chan int, err error) (r any) {
+	defer func() { r = (recover)() }()
+	s = (append)(s, (len)(s), (cap)(s))
+	d := (make)([]int, 2)
+	fmt.Println((copy)(d, s), *(new)(int), (min)(1, 2), (max)(3, 4), (real)((complex)(1, 2)), (unsafe.Sizeof)(err))
+	(delete)(m, "k")
+	(clear)(m)
+	defer (close)(ch)
+	defer (panic)(err)
+	(panic)(err)
+}
+
 func ifaceSize() uintptr { return unsafe.Sizeof((any)(nil)) }
 
 func main() {
@@ -150,6 +179,8 @@ func main() {
 	plainGeneric(fs, box[int]{1})
 	parenGeneric(fs, box[int]{1})
 	fmt.Println(ifaceSize())
+	fmt.Println(plainBuiltin([]int{1}, map[string]int{"k": 1}, make(chan int), fmt.Errorf("plain")))
+	fmt.Println(parenBuiltin([]int{1}, map[string]int{"k": 1}, make(chan int), fmt.Errorf("paren")))
 }
 `)
 
@@ -196,9 +227,130 @@ func main() {
 		t.Errorf("ifaceSize must echo its source as %s:\n%s", want, body("ifaceSize"))
 	}
 
-	for _, pair := range [][2]string{{"plainGo", "parenGo"}, {"plainDefer", "parenDefer"}, {"plainBox", "parenBox"}, {"plainValues", "parenValues"}, {"plainGeneric", "parenGeneric"}} {
+	for _, pair := range [][2]string{{"plainGo", "parenGo"}, {"plainDefer", "parenDefer"}, {"plainBox", "parenBox"}, {"plainValues", "parenValues"}, {"plainGeneric", "parenGeneric"}, {"plainBuiltin", "parenBuiltin"}} {
 		if plain, paren := body(pair[0]), body(pair[1]); plain != paren {
 			t.Errorf("%s must emit as %s:\nplain:\n%s\nparenthesized:\n%s", pair[1], pair[0], plain, paren)
 		}
+	}
+}
+
+// TestAParenthesizedCalleeInATestFileEmitsAsThePlainCall carries the normalization through the -tests driver, which
+// loads the test variants itself: a parenthesized method, func-typed field or qualified function in an internal test
+// file converts to the plain call there too. Before it the driver normalized no package, and `(i.set)(v)` reached C#
+// as `(Ꮡi.set)(v)` (CS0118, CS0201).
+func TestAParenthesizedCalleeInATestFileEmitsAsThePlainCall(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	if testing.Short() {
+		t.Skip("integration test: runs the -tests driver over a module fixture")
+	}
+
+	appDir := filepath.Join(t.TempDir(), "app")
+
+	writeModuleFiles(t, appDir, map[string]string{
+		"go.mod": "module example.com/pmctests\n\ngo 1.23\n",
+		"main.go": `package main
+
+type tinner struct {
+	v  int
+	fn func() int
+}
+
+func (i *tinner) set(v int) { i.v = v }
+
+func main() {}
+`,
+		"main_test.go": `package main
+
+import (
+	"strings"
+	"testing"
+)
+
+func viaParenSet(i *tinner, v int) {
+	(i.set)(v)
+}
+
+func twinParenSet(i *tinner, v int) {
+	i.set(v)
+}
+
+func viaParenField(i *tinner) int {
+	return (i.fn)()
+}
+
+func twinParenField(i *tinner) int {
+	return i.fn()
+}
+
+func viaParenQualified() string {
+	return (strings.ToUpper)("q")
+}
+
+func twinParenQualified() string {
+	return strings.ToUpper("q")
+}
+
+func TestParen(t *testing.T) {
+	i := &tinner{fn: func() int { return 1 }}
+	viaParenSet(i, 2)
+
+	if i.v != 2 || viaParenField(i) != 1 || viaParenQualified() != "Q" {
+		t.Fatal("a parenthesized callee")
+	}
+
+	twinParenSet(i, 2)
+	_ = twinParenField(i)
+	_ = twinParenQualified()
+}
+`,
+	})
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	testsOut := t.TempDir()
+	resetPackageState(&packages.Package{})
+	packageNamespace = "go"
+
+	options := Options{
+		goRoot:              goRoot,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+		convertTests:        true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+	}
+
+	saved := hasSiblingInternalTestFiles
+	hasSiblingInternalTestFiles = true
+	t.Cleanup(func() { hasSiblingInternalTestFiles = saved })
+
+	if err := processTestConversion(appDir, testsOut, options); err != nil {
+		t.Fatalf("processTestConversion: %v", err)
+	}
+
+	emitted, err := filepath.Glob(filepath.Join(testsOut, "*.cs"))
+
+	if err != nil || len(emitted) == 0 {
+		t.Fatalf("the -tests driver wrote no C# (%v)", err)
+	}
+
+	var all strings.Builder
+
+	for _, path := range emitted {
+		data, err := os.ReadFile(path)
+
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		all.Write(data)
+	}
+
+	for _, shape := range []string{"ParenSet", "ParenField", "ParenQualified"} {
+		sameBody(t, "-tests", all.String(), shape)
 	}
 }

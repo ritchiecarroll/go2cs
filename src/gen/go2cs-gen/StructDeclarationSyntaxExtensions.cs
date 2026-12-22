@@ -1118,12 +1118,13 @@ public static class StructDeclarationSyntaxExtensions
     /// counting its methods made the foreign adapter forward a bare <c>m_box.M()</c>, which binds only
     /// that local extension (CS1929: fiber via msgp's <c>Reader</c>, gorm's <c>DB</c>, go-mssqldb's
     /// <c>Conn</c>). An unresolved receiver is the struct's only when it spells the struct's own name: an alias that
-    /// binds nothing (<c>using Gone = …missing…</c>) names no struct, though the pre-filter admits every alias.
+    /// binds nothing (<c>using Gone = …missing…</c>) names no struct, though the pre-filter admits every alias. The name is
+    /// compared without the verbatim <c>@</c> of a Go name that is a C# keyword (<c>ж&lt;@event&gt;</c>).
     /// </summary>
     private static bool IsReceiverOf(ITypeSymbol? receiver, ITypeSymbol structType, string spelled)
     {
         if (receiver is null || receiver.TypeKind == TypeKind.Error)
-            return Common.GetSimpleName(spelled, dropGeneric: true) == structType.Name;
+            return Common.GetSimpleName(spelled, dropGeneric: true).TrimStart('@') == structType.Name;
 
         return SymbolEqualityComparer.Default.Equals(receiver.OriginalDefinition, structType.OriginalDefinition);
     }
@@ -1135,7 +1136,9 @@ public static class StructDeclarationSyntaxExtensions
     // PushHead` in another test file). Only a pre-filter: the bound receiver decides (IsReceiverOf).
     private static bool ReceiverSpellingMayName(string spelled, string simpleTypeName, SyntaxTree tree, HashSet<string> globalAliases)
     {
-        string name = Common.GetSimpleName(spelled, dropGeneric: true);
+        // A Go name that is a C# keyword is spelled verbatim (`ж<@event>`, an alias `@checked`); Symbol.Name and an alias's
+        // ValueText carry no `@`, so compare without it.
+        string name = Common.GetSimpleName(spelled, dropGeneric: true).TrimStart('@');
 
         if (name == simpleTypeName || globalAliases.Contains(name))
             return true;
@@ -1305,7 +1308,11 @@ public static class StructDeclarationSyntaxExtensions
                  // marks the MEMBER (sqlx's Conn embeds *sql.Conn as ΔConn), exactly as GetForeignValueEmbeds admits
                  // for a value embed. Unresolved, the hop element's box methods and namespace were both lost: every
                  // forwarder deref'd to `.Value` or found no using, and bound a local same-named extension (CS1929).
-                 member.Name == ShadowVarMarker + elementType.Name && structType.Name == elementType.Name) &&
+                 member.Name == ShadowVarMarker + elementType.Name && structType.Name == elementType.Name ||
+                 // An embed spelled through an ALIAS is named after the alias (`type IB = impl.Box[int];
+                 // struct{ *IB }` emits `ж<IB> IB`), and the symbol resolves IB to Box<nint>, so the names no
+                 // longer agree. The member's declared type still spells the alias (SpellsPointerTo).
+                 SpellsPointerTo(member)) &&
                 // A FIELD spelled so is an embed only when marked one: the foreign pointer arm took a named
                 // `Writer *inner.Writer` for the only pointer embed declaring Write and forwarded a promoted Write
                 // to it (Go: `inner 3 named 0`). GetForeignValueEmbeds and FieldAccessGenerator gate the same way.
@@ -1316,6 +1323,51 @@ public static class StructDeclarationSyntaxExtensions
         }
 
         return embeds;
+    }
+
+    /// <summary>
+    /// Reports whether <paramref name="member"/>'s declared type, as written in source, is <c>ж&lt;N&gt;</c> with
+    /// <c>N</c>'s simple name equal to the member's name: Go names an embedded field after its type as SPELLED,
+    /// which an alias changes and the resolved symbol does not show. A metadata member has no syntax and answers
+    /// false.
+    /// </summary>
+    private static bool SpellsPointerTo(ISymbol member)
+    {
+        foreach (SyntaxReference reference in member.DeclaringSyntaxReferences)
+        {
+            TypeSyntax? type = reference.GetSyntax() switch
+            {
+                VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax declaration } => declaration.Type,
+                PropertyDeclarationSyntax property => property.Type,
+                _ => null
+            };
+
+            if (type is RefTypeSyntax refType)
+                type = refType.Type;
+
+            if (type is QualifiedNameSyntax qualified)
+                type = qualified.Right;
+
+            if (type is GenericNameSyntax { Identifier.Text: PointerPrefix, TypeArgumentList.Arguments: [TypeSyntax element] })
+            {
+                SimpleNameSyntax? elementName = element switch
+                {
+                    QualifiedNameSyntax qualifiedElement => qualifiedElement.Right,
+                    AliasQualifiedNameSyntax aliasQualified => aliasQualified.Name,
+                    SimpleNameSyntax simple => simple,
+                    _ => null
+                };
+
+                // An alias ANOTHER package declares is a `global using` named with the package's qualifier, `midꓸIP`
+                // for `mid.IP`, and Go names the field after the last part, `IP`.
+                string? spelled = elementName?.Identifier.Text;
+
+                if (spelled is not null && spelled.Substring(spelled.LastIndexOf(TypeAliasDot, StringComparison.Ordinal) + 1) == member.Name)
+                    return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

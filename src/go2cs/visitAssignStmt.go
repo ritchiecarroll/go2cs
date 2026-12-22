@@ -114,8 +114,11 @@ func (v *Visitor) cloneValueCopy(lhs ast.Expr, rhs ast.Expr, rhsExpr string) str
 	}
 
 	// A swap inside a generic body (`s[i], s[j] = s[j], s[i]`) moves each value into one place and leaves no two
-	// sharing storage, so a type parameter's value is not copied there (tupleIsPermutation).
-	if v.assignIsPermutation && !typeNeedsValueClone(v.getExprType(rhs)) {
+	// sharing storage, so a type parameter's value is not copied there (tupleIsPermutation). A type assigned IN PLACE
+	// (valueAssignMethod: an array, a type parameter's array, a struct holding or possibly holding either) is copied
+	// into storage another operand still reads, so its operand takes the copy. Asking that same function keeps the two
+	// decisions from drifting apart.
+	if v.assignIsPermutation && valueAssignMethod(v.getExprType(rhs)) == "" {
 		return rhsExpr
 	}
 
@@ -917,6 +920,31 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 	if lhsLen == 1 && rhsLen == 1 && assignStmt.Tok == token.ASSIGN {
 		if mint, isMint := v.nativeBackedArrayPointerStore(lhsExprs[0], rhsExprs[0]); isMint {
 			result.WriteString(mint)
+
+			if hoistBuf != nil && hoistBuf.Len() > 0 {
+				v.outputBuilder.WriteString(hoistBuf.String())
+			} else if format.useNewLine {
+				v.outputBuilder.WriteString(v.newline)
+			}
+
+			if format.useIndent {
+				v.outputBuilder.WriteString(v.indent(v.indentLevel))
+			}
+
+			v.outputBuilder.WriteString(result.String())
+			return
+		}
+	}
+
+	// A store through `(*unsafe.Pointer)(unsafe.Pointer(p))` writes the variable p points at, where the conversion's carrying
+	// form would write a box over a copy (unsafeSlotWrite.go).
+	if lhsLen == 1 && rhsLen == 1 && assignStmt.Tok == token.ASSIGN {
+		if store, isStore := v.unsafeSlotPlainStore(lhsExprs[0], rhsExprs[0]); isStore {
+			result.WriteString(store)
+
+			if format.includeSemiColon {
+				result.WriteRune(';')
+			}
 
 			if hoistBuf != nil && hoistBuf.Len() > 0 {
 				v.outputBuilder.WriteString(hoistBuf.String())
@@ -1769,8 +1797,13 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			leftExprs.Add(lhsExpr)
 
 			// A single in-place copy on `*p` for an unnamed array calls the box's own Assign (valueAssignTarget, C6).
+			// A type parameter's array takes golib's static copy, which opens before the location (valueAssignOpen).
 			if lhsLen == 1 && rhsLen == 1 && assignStmt.Tok == token.ASSIGN && v.valueAssignInPlace(assignStmt, lhs) {
 				lhsExpr = valueAssignTarget(lhs, v.info.TypeOf(lhs), lhsExpr)
+
+				if valueAssignMethod(v.info.TypeOf(lhs)) == typeParamValueAssign {
+					lhsExpr = typeParamValueAssign + "(ref " + lhsExpr
+				}
 			}
 
 			// A tuple operand that takes the in-place copy (P5's C5) becomes a temporary in the deconstruction, and its
@@ -1803,7 +1836,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				}
 
 				tupleTemp = v.getTempVarName(root)
-				tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("%s.%s(%s)", target, valueAssignMethod(lhsType), tupleTemp))
+				tupleInPlaceAssigns = append(tupleInPlaceAssigns, valueAssignCall(valueAssignMethod(lhsType), target, tupleTemp))
 
 				if tupleInForPost {
 					if v.hoistedDecls.Len() == 0 {
@@ -1874,7 +1907,11 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 		inPlace := lhsLen == 1 && rhsLen == 1 && assignStmt.Tok == token.ASSIGN && v.valueAssignInPlace(assignStmt, lhsExprs[0])
 
 		if inPlace {
-			result.WriteString("." + valueAssignMethod(v.info.TypeOf(lhsExprs[0])) + "(")
+			if method := valueAssignMethod(v.info.TypeOf(lhsExprs[0])); method == typeParamValueAssign {
+				result.WriteString(", ")
+			} else {
+				result.WriteString("." + method + "(")
+			}
 		} else {
 			result.WriteString(operator)
 		}
@@ -2603,18 +2640,20 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 				inPlace := v.valueAssignInPlace(assignStmt, lhs)
 
+				var target string
+
 				if len(signedAssignTarget) > 0 {
-					result.WriteString(signedAssignTarget)
+					target = signedAssignTarget
 				} else if inPlace {
-					result.WriteString(valueAssignTarget(lhs, v.info.TypeOf(lhs), v.convExpr(lhs, lhsContexts)))
+					target = valueAssignTarget(lhs, v.info.TypeOf(lhs), v.convExpr(lhs, lhsContexts))
 				} else {
-					result.WriteString(v.convExpr(lhs, lhsContexts))
+					target = v.convExpr(lhs, lhsContexts)
 				}
 
 				if inPlace {
-					result.WriteString("." + valueAssignMethod(v.info.TypeOf(lhs)) + "(")
+					result.WriteString(valueAssignOpen(valueAssignMethod(v.info.TypeOf(lhs)), target))
 				} else {
-					result.WriteString(operator)
+					result.WriteString(target + operator)
 				}
 
 				rhsExpr := v.convExpr(rhs, v.appendNilArrayDimsContext(v.appendEmptyIfaceLitContext(v.appendRhsPtrContext(contexts, rhs), lhs), rhs, lhs))
@@ -2697,18 +2736,18 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				}
 			} else {
 				if v.isReassignment(ident) {
-					if len(signedAssignTarget) > 0 {
-						result.WriteString(signedAssignTarget)
-					} else {
-						result.WriteString(v.convExpr(lhs, lhsContexts))
+					target := signedAssignTarget
+
+					if len(target) == 0 {
+						target = v.convExpr(lhs, lhsContexts)
 					}
 
 					inPlace := v.valueAssignInPlace(assignStmt, lhs)
 
 					if inPlace {
-						result.WriteString("." + valueAssignMethod(v.info.TypeOf(lhs)) + "(")
+						result.WriteString(valueAssignOpen(valueAssignMethod(v.info.TypeOf(lhs)), target))
 					} else {
-						result.WriteString(operator)
+						result.WriteString(target + operator)
 					}
 
 					rhsExpr := v.convExpr(rhs, v.appendNilArrayDimsContext(v.appendEmptyIfaceLitContext(v.appendRhsPtrContext(contexts, rhs), lhs), rhs, lhs))

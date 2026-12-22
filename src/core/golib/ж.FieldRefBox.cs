@@ -377,9 +377,41 @@ internal interface IFirstFieldView
         // there; else a box over the number that refuses by name when read. A box over the bare number read as the nil
         // pointer (`&v.b`, where Go reads v.b; COORD 005734Z NIT 3a).
         if (ManagedPointerTokens.IsTaggedToken(root))
-            return ж<T>.TokenField(root, (nuint)offset) ?? new NativeBox<T>(address, retainedSource: NativeDerivation.Kept(source), aliasesAnOrderToken: true);
+            return OfDeclaredLength(source, token, ж<T>.TokenField(root, (nuint)offset)) ??
+                   new NativeBox<T>(address, retainedSource: NativeDerivation.Kept(source), aliasesAnOrderToken: true);
 
         return NativeArrayWindowAt(source, token, address) ?? new NativeBox<T>(address, retainedSource: NativeDerivation.Kept(source));
+    }
+
+    // An array field of the view is Go's [N]X, and the named object's field at that offset may be another length:
+    // `(*K4)(unsafe.Pointer(&k3))` reads K3's [3]byte as K4's [4]byte. Both are array<X> here, so the interior walk takes
+    // it, and the view read 3 elements where Go reads 4. A field whose length differs from the view's declared one, at
+    // any level of a many-dimensional array ([2][3]byte read as [2][4]byte reads row 1 from byte 3 here, byte 4 in Go),
+    // answers null, so the field refuses by name as the whole-value read `*v` does. A length the declaration does not
+    // state keeps the walk's answer.
+    private static ж<T>? OfDeclaredLength(object source, Delegate token, ж<T>? field)
+    {
+        if (field is null || NativeArrayField.Element is null || GoArrayDimsOf(source, token) is not { } dims)
+            return field;
+
+        object? level = field.Value;
+
+        foreach (nint declared in dims)
+        {
+            if (level is not IArray held)
+                return field;
+
+            if (held.Length != declared)
+                return null;
+
+            // Every element of one level has the same length; the first stands for them all.
+            if (held.Length == 0)
+                return field;
+
+            level = held[0];
+        }
+
+        return field;
     }
 
     private ж<T>? NativeArrayWindow() =>
@@ -407,24 +439,28 @@ internal interface IFirstFieldView
 
     // A directly declared array field's Go length (its [N]), read from the struct's Go fields: -1 when the
     // field is promoted, not an array, or not one-dimensional, so the caller keeps its route.
-    private static nint GoArrayLengthOf(object source, Delegate fieldId)
+    private static nint GoArrayLengthOf(object source, Delegate fieldId) =>
+        GoArrayDimsOf(source, fieldId) is { Length: 1 } dims ? dims[0] : -1;
+
+    // The declared Go lengths of a directly declared array field, outermost first, or null.
+    private static nint[]? GoArrayDimsOf(object source, Delegate fieldId)
     {
         if (PointeeTypeOf(source) is not { } structType || FieldNameOf(fieldId) is not { } fieldName)
-            return -1;
+            return null;
 
-        return s_goArrayLengths.GetOrAdd((structType, fieldName), static key =>
+        return s_goArrayDims.GetOrAdd((structType, fieldName), static key =>
         {
             foreach (GoReflect.GoFieldInfo field in GoReflect.GoFields(key.Item1))
             {
                 if (field.Name == key.Item2)
-                    return field.Path.Length == 1 && field.ArrayDims is { Length: 1 } dims ? dims[0] : -1;
+                    return field.Path.Length == 1 && field.ArrayDims is { Length: > 0 } dims ? dims : null;
             }
 
-            return -1;
+            return null;
         });
     }
 
-    private static readonly ConcurrentDictionary<(Type, string), nint> s_goArrayLengths = new();
+    private static readonly ConcurrentDictionary<(Type, string), nint[]?> s_goArrayDims = new();
 
     // A field's Go offset per accessor, memoized beside the displacement above and on the same terms: an
     // entry records the source type it was resolved for, so it is exact on a match and re-resolved on a

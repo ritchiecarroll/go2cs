@@ -137,6 +137,12 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 		if paramCount > 0 && v.goDeferValueToInterfaceArg(deferStmt.Call) {
 			renderLambdaParams = true
 		}
+
+		// A sync/atomic call on a pointer slot's box renders its own operands, which fill the eager-argument slots in
+		// the temp-param form (slotCallEmission).
+		if paramCount > 0 && v.slotDeferredCall(deferStmt.Call) {
+			renderLambdaParams = true
+		}
 	}
 
 	// A VALUE-receiver method callee has no C# method group to pass: every Go named type emits a C#
@@ -222,7 +228,8 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 	// semantics.
 	hasResults := false
 	namedFuncType := false
-	variadicCallee := false
+	// go/types records the built-ins print and println without a variadic signature; golib's take a params array.
+	variadicCallee := v.callFunIsUniversePrint(deferStmt.Call)
 
 	if funType := v.getType(deferStmt.Call.Fun, false); funType != nil {
 		if sig, ok := funType.(*types.Signature); ok {

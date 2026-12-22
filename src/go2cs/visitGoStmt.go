@@ -79,7 +79,8 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 	// NAMED func type. Both decide how the call is adapted to goǃ's void Action delegate below.
 	hasResults := false
 	namedFuncType := false
-	variadicCallee := false
+	// go/types records the built-ins print and println without a variadic signature; golib's take a params array.
+	variadicCallee := v.callFunIsUniversePrint(goStmt.Call)
 
 	if _, isFuncLit := ast.Unparen(goStmt.Call.Fun).(*ast.FuncLit); !isFuncLit {
 		if funType := v.getType(goStmt.Call.Fun, false); funType != nil {
@@ -174,6 +175,12 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 	// A VALUE argument to an INTERFACE parameter cannot pass through the method group (CS0123): take the
 	// lambda form. Exact mirror of the arm in visitDeferStmt (goDeferValueToInterfaceArg).
 	if paramCount > 0 && v.goDeferValueToInterfaceArg(goStmt.Call) {
+		renderLambdaParams = true
+	}
+
+	// A sync/atomic call on a pointer slot's box renders its own operands, which fill the eager-argument slots in the
+	// temp-param form (slotCallEmission). Mirror of the arm in visitDeferStmt.
+	if paramCount > 0 && v.slotDeferredCall(goStmt.Call) {
 		renderLambdaParams = true
 	}
 

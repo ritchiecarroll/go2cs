@@ -319,7 +319,7 @@ partial class atomic_package
     // CompareAndSwapPointer.
     private static ref T pointerSlot<T>(ж<T> addr)
     {
-        if (addr.IsNilPointer)
+        if (addr is null || addr.IsNilPointer)
             throw global::go.golib.RuntimeErrorPanic.NilPointerDereference();
 
         return ref addr.ValueSlot;
@@ -340,6 +340,10 @@ partial class atomic_package
     // (FromPinnedBox), so `(*T)(LoadPointer(..))` is the very box again (Pointer.To<T>) and the result passes to a
     // func(unsafe.Pointer) as Go passes it. They answered ж<T> before, which a func(unsafe.Pointer) refused (CS1503) and
     // a `(*T)(..)` conversion reached only through the box's pinned address.
+    //
+    // The slot is read STRUCTURALLY (pointerSlot): a heap box's Value peeks at the value it holds and panics when that
+    // is a nil pointer, which is the slot's ordinary state before the first store (`var p *T` taken by address). Only a
+    // nil ADDRESS is Go's nil dereference.
     public static @unsafe.Pointer LoadPointer<T>(ж<ж<T>> addr)
     {
         return @unsafe.Pointer.FromPinnedBox(Volatile.Read(ref pointerSlot(addr)));
@@ -350,10 +354,14 @@ partial class atomic_package
         Volatile.Write(ref pointerSlot(addr), val);
     }
 
-    // The same idiom's swap and compare-and-swap (`SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&x)), new)`), which
-    // before these overloads swapped into a fresh box and left x as it was. The CAS compares with ж<T>'s own `==`,
-    // Go's pointer equality (two boxes naming one storage are one pointer, and every nil spelling is nil), and then
-    // exchanges the very reference it read, as the unsafe.Pointer CompareAndSwapPointer above does.
+    // The same slot's swap and compare-and-swap, which the converter emits on p's box for
+    // `(*unsafe.Pointer)(unsafe.Pointer(p))` with p a **T (protobuf's internal/protolazy and internal/impl write a lazily
+    // built index and a presence shadow this way). Before, the write went to a box over a COPY of the slot and was lost;
+    // CompareAndSwapPointer reported true and the slot kept its value.
+    //
+    // CompareAndSwapPointer compares Go POINTERS: ж<T>'s == says two boxes naming one storage are one pointer, and a null
+    // slot and a nil box are one nil, as Go has one nil. It then exchanges the very reference it read, so a store that
+    // races in between fails the exchange and the loop reads again (the managed unsafe.Pointer arm above does the same).
     public static @unsafe.Pointer SwapPointer<T>(ж<ж<T>> addr, ж<T> @new)
     {
         return @unsafe.Pointer.FromPinnedBox(Interlocked.Exchange(ref pointerSlot(addr), @new));
