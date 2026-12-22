@@ -43,7 +43,9 @@ func assert(v any) {
 	c, _ := v.(chan (<-chan int))
 	d := v.(alias)
 	e := v.(defined)
-	_, _, _, _, _, _ = a, b, ok, c, d, e
+	f := v.(<-chan [2]int)
+	g := v.(chan map[[3]int][4]int)
+	_, _, _, _, _, _, _, _ = a, b, ok, c, d, e, f, g
 }
 
 func arms(v any) int {
@@ -54,6 +56,8 @@ func arms(v any) int {
 		return 2
 	case defined:
 		return 3
+	case chan<- [2]int:
+		return 4
 	}
 	return 0
 }
@@ -97,6 +101,10 @@ func main() {
 		`HasDirection(GoChanDir.Send)`,
 		`HasDirection(GoChanDir.Both)`,
 		`HasDirection(GoChanDir.Recv)`,
+		// An array in the element: its lengths are stated with the direction, the map key's by name.
+		`._ᶜʰ</*<-*/channel<array<nint>>>([GoChanDir.Recv], dims: [2]);`,
+		`([GoChanDir.Both], dims: [4], keyDims: [3]);`,
+		`HasDirections([GoChanDir.Send], dims: [2])`,
 		// CONTROL: a defined channel type is a C# type of its own.
 		`var e = v._<defined>();`,
 	} {
@@ -105,7 +113,7 @@ func main() {
 		}
 	}
 
-	if got := strings.Count(mainCs, "_ᶜʰ<"); got != 4 {
-		t.Errorf("%d direction-testing assertions, want 4 (the alias included, the defined type not):\n%s", got, mainCs)
+	if got := strings.Count(mainCs, "_ᶜʰ<"); got != 6 {
+		t.Errorf("%d direction-testing assertions, want 6 (the alias included, the defined type not):\n%s", got, mainCs)
 	}
 }
