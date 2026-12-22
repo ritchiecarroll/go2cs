@@ -44,7 +44,7 @@ place among the calls, reading their own operands then:
 - a conversion from a string to `[]byte` or `[]rune`;
 - a type assertion `x.(T)`, unless `T` is one pointer wide (a pointer, a map, a channel, a func): `x.(*T)` is read after;
 - a slice expression `s[i:j]`, and each of its bounds except a bare variable: in `s.text[s.pos-1 : s.scan()]` Go reads
-  `s.pos` before the scan and `s.text` after it;
+  `s.pos` before the scan and `s.text` after it. A bound that no call of the slice expression follows takes no temp;
 - an `&&` or `||`, as one unit, whether it holds a call or not;
 - a map literal: gc evaluates its elements in place, at the literal's own position among the calls, so the literal
   is one unit. One that holds a call is an ordered call, as an `&&` that holds one is; one that reads a mutable operand
@@ -55,7 +55,9 @@ place among the calls, reading their own operands then:
   float key or an element over 128 bytes, and any one-word struct or array key are copied; `m[s]` and `m[g]` with a
   string or integer key are not. The map itself is read after the calls. A map index whose key is `string(b)` for a
   byte slice, alone or in a literal, runs whole at its place;
-- an operand of `==` or `!=` over structs or arrays that is not addressable (`pt{g, g} == p`, `m[k] == p`);
+- an operand of `==` or `!=` over structs or arrays that is not addressable (`pt{g, g} == p`, `m[k] == p`). gc
+  runs both sides first, their calls included, and then copies: `m[k] == f()` reads `m[k]` after `f`, and before a call
+  that follows the comparison;
 - a value boxed to an interface that is not addressable and that gc boxes by address: a `bool`, a one-byte integer, a
   complex number, a pointer, a struct or an array. A call's argument, a literal's element, an assignment, a result, a
   sent value, `any(x)` and the concrete side of `i == x` all box. `fmt.Println(g, g > 1, mut())` prints the old
@@ -292,7 +294,7 @@ With the change, all nine match. A tenth project, OperandOrderStmtForms, covers 
 design review: a local `var` declaration, `defer` and `go` arguments, and a switch tag. OperandOrderEarly has one row
 per early form; at the base it reads 22 lines away from Go, and at the cut before the early forms were added it read
 23 lines away (it moved calls past early forms and the `&&` unit). OperandOrderSliceBound has one row per kind of bound; it was added when gojq's lexer lost every
-field name, and its first line already differed from Go. OperandOrderEntries holds map literals' entries, slice conversions and a switch over an array, OperandOrderMultiValue
+field name, and its first line already differed from Go. OperandOrderEntries holds map literals' entries, slice conversions, a switch over an array and comparisons, OperandOrderMultiValue
 the operands of multi-value calls and comma-ok forms. OperandOrderCopies holds the forms above and their neighbours; 40 of its first
 137 lines differed from Go when the list was compared with `order.go`. OperandOrderLabels covers a `goto` to a labeled
 prelude, a labeled range with `continue`, a labeled `if`, an `else if` with an init, a func literal's prelude and a loop condition whose call moves into the body. OperandOrderAddrMap covers calls and reads under `&` and inside map and slice literals: at the cut before the walk reached them it read seven rows away from Go, four of them with two calls run in the opposite order, and its two controls and its slice-literal row matched. MnLaterArg (`src/tools/mnspike2`) reads 1405 under all four arms: the plain and
