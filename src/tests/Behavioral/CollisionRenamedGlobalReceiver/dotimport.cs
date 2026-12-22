@@ -6,8 +6,8 @@ using sync;
 partial class main_package {
 
 internal static int32 viaDot() {
-    Tid.Add(100);
-    return Tid.Load();
+    ᏑTid.Add(100);
+    return ᏑTid.Load();
 }
 
 } // end main_package
