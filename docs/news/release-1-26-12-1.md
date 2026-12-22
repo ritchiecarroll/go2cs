@@ -132,6 +132,10 @@ well-known modules.
 - **Each pass of a backward `goto` has its own variables.** A variable declared inside the loop such a `goto` makes
   was one variable for every pass, so closures that kept it all read the last value.
   <!-- Train 39, merge a6414e67b6 (row 90); row GotoLoopVariables. -->
+- **An assignment to a variable of a dot-imported package stores in it.** With `import . "example.com/config"` and
+  `Count` a variable there, `Count = 5` made a new local variable, so the store was lost. `Count += 2` did not build.
+  <!-- claude/c5-dot-import-assign; row DotImportVariableAssign. The published 1.26.11.1 loses the store too (probe t2dot,
+       linux, 2026-12-22). -->
 - **A deferred function sees the results that `return` set.** After `f, err := os.Create(name)`, a
   `defer func() { if err != nil { f.Close() } }()` before `return nil, errors.New("too big")` still saw the `nil` that
   `err` had at the `defer`, so the cleanup did not run. The same was so for a named result of a struct, array, slice,
@@ -142,7 +146,8 @@ well-known modules.
   `defer o.Show()` followed by `o.point = other` showed `other`, and `f := o.Show` called later did the same. Go fixes
   the receiver at the statement, and so does the converted code now, through every pointer on the path and for a
   parameter the function points elsewhere. `defer o.Move(7)` and `go o.Later(c)` through such an embed did not build
-  in some forms (CS1503, CS1620, CS1615, CS1113), nor did a method promoted through two embedded fields.
+  in some forms (CS1503, CS1620, CS1615, CS1113), nor did a method promoted through two embedded fields. A method
+  value in the index of an increment, `xs[store(o.Get)]++`, saw later writes to `o` too.
   <!-- visitDeferStmt.go pointerPromotedBoxGroup; behavioral row PromotedPointerEmbedDeferGo; census std 0 on
        three targets. P3 NOTE 2 at 105805Z, COORD 111855Z. Fold 3 NITs 1-2 and NOTE 3 (P3 131932Z) ride here,
        COORD 132648Z: parenMethodCalls.go also takes an index callee; the type guard stays, pinned (it
@@ -185,7 +190,9 @@ well-known modules.
   struct that embeds `time.Time` was printed and marshaled to JSON field by field, where Go uses the methods of the
   time. The same held for a struct two or more embeds above a type with pointer methods. Calls written in the program,
   `c.Lock()`, were right. Where a method name occurs at two depths, the shallower one counts.
-  <!-- claude/p2-generic-struct-foreign-methods -->
+  <!-- src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs EmitCrossPackage; behavioral test
+       EmbeddedGenericPromotion (generic_struct.go) and XpkgPromotedMethodSet (levels.go); GenTests
+       CrossPackagePromotedForwarderTests. COORD 20261222T052906Z. -->
 - **A method that two embedded types both have is promoted from neither, as in Go.** With
   `type T struct{ C; Decoder }`, where `Decoder` is an interface and `C` has its `Decode` too, `any(T{}).(Decoder)`
   succeeded where Go's fails, and `fmt` could print through a `String` that Go does not find. Calls written in the
@@ -311,11 +318,23 @@ well-known modules.
        82b890a1b1 ("a function literal in a method is named under the method's receiver, as Go names it") and
        GlyphLibraryFrameNames f4175e4135. Samples: ConversionStrategies.md (GetPrintLn.func1) and
        defer-panic-recover.md ((*runner).fork.func1). -->
+- **A function go2cs renames keeps its Go name in traces.** A method named `ToString` or `Invoke` was printed as
+  `main.str.ΔToString`; stack traces, `runtime.Caller` and `runtime.FuncForPC` now print `main.str.ToString`.
+  <!-- claude/p2-delegate-names-followups, merge a2a5042679 (row 180); row DelegateNames. The published 1.26.11.1 prints the
+       mark (probe u5trace, linux, 2026-12-22). -->
 
 ### `reflect` and `unsafe`, now Go's
 
 These are for code that uses `reflect` or `unsafe`. Most of them gave another answer than Go with no error.
 
+- **Decoding JSON into a nil slice or map of arrays fills the arrays.** With `x := [][2]int(nil)`,
+  `json.Unmarshal([]byte("[[1,2]]"), &x)` left `[[]]`, with no error, where Go gives `[[1 2]]`. The same held for a
+  nil that came from a parameter or a function's result, and for a struct field with the array under two containers,
+  such as a GeoJSON polygon's `[][][2]float64`. Where the array's length cannot be known, as in some generic code,
+  decoding panics and names the type.
+  <!-- src/go2cs/typedNilInterfaceBoxing.go pointerBoundaryAccessor, fieldDimsCargo.go fieldCargoDims, golib
+       GoReflect.PointeeDims.cs, reflect value_impl.cs SetLen, MakeSlice and MakeMapWithSize; behavioral row
+       NilSliceArrayLength. Found by the account A reviewer on 8e69c097d8; the nested shapes by this seat's probe. -->
 - **`reflect` reports the length of an array it reads out of a map or a func type.** `Value.Type()` of a value read
   from a `map[string][2]int` said `[]int`, and `%T` of a `func([2]int) [3]int` printed `func([]int) []int`. Five
   positions still carry no length, and `Len` refuses there: [Known issues](../KnownIssues.md) lists them.
@@ -608,6 +627,12 @@ group, which go2cs refuses by name.
   <!-- applyImplicitConversionOf records no operator over a generic operand (isGenericNamedInstance): the site already
        hops through the underlying number. Row GenericDefinedForeignShapes, TestGenericNumericConversionRecordDeclined;
        wording from P3's read of 704739aa7a. -->
+- **A generic function returns a plain type as a generic interface**,
+  `func find[T any]() Option[T] { return None{} }`, by value or by pointer, and with the type or the interface from
+  another package. A few values returned this way still do not build
+  ([Known issues](../KnownIssues.md#a-few-values-returned-as-a-generic-interface-in-a-generic-function-do-not-build)).
+  <!-- claude/c3-generic-interface-return, merge ea7967e4ca (row 182); Go's own typeparam/issue52026, issue49049 and
+       issue44688. -->
 - **Generic interfaces and func types convert.** A struct of another package, or a value of another generic interface,
   converts to a closed generic interface (`var a Nower[int] = clock.Real{}`); a type defined over an instantiated
   generic interface, as in client-go's `type RateLimiter TypedRateLimiter[any]`, is the interface it names; a string
@@ -705,7 +730,8 @@ group, which go2cs refuses by name.
        ConversionStrategies-Reference/interfaces.md, "An interface embedded below a struct embed promotes its
        methods, as a Promoted pair or one forwarder each". -->
 - **A struct that embeds a defined func type converts**, and the func type's methods are its own: go-redis's `Client`
-  embeds `cmdable`, and `client.Ping()` through a `*Client` compiles.
+  embeds `cmdable`, and `client.Ping()` through a `*Client` compiles. A generic struct that embeds a generic func
+  type, `struct{ Pipe[T] }`, converts to a generic interface too.
   <!-- 2026-12-05 (G): claude/g-embedded-func-promote, COORD dispatch (C2's root list, item 2: go-redis v8,
        mongo-driver, gomega, ginkgo/v2). GenTests EmbeddedFuncTypePromotionTests; behavioral
        EmbeddedFuncTypePromotion. The text: ConversionStrategies-Reference/struct-embedding.md, "An embedded FUNC
@@ -734,11 +760,17 @@ group, which go2cs refuses by name.
   <!-- Train 39, merges 8a23070ac9, 38ea1d7607, 23aeeb1f0b (rows 127 to 129) and fd6876d161 (row 140). -->
 - **A Go type may be named like a .NET one.** A type named `Action`, `Exception` or `Func` broke the C# beside it, and a
   generic type named like a generic .NET type (`Lazy[T]`, `Tuple[A, B]`, `Span[T]`) did not build when it was converted
-  to an interface in a generic function.
+  to an interface in a generic function. An import may have such a name too: `import Exception "errors"` did
+  not build in a file with a `defer`.
   <!-- src/go2cs/hiddenSystemNames.go; behavioral test SystemTypeNameShadows; go2cs-gen's `ICloneable` is rooted too. -->
   <!-- src/go2cs/packageInfoWriter.go openGenericTypeofRef: the unbound argument list goes to
        qualifySystemCollidingLocalTypeRefs with the name. Row SystemCollidingGenericName declares all 59 names, read
        from the net10.0 reference pack. COORD's order of 2026-12-20. -->
+  <!-- src/go2cs/hiddenSystemNames.go; src/core/runtime/managed_impl.cs goFunctionName and goTypeName, golib GoSyntheticPC.GoNameOf; behavioral test DelegateNames (alias/, names.go). COORD
+       20261222T032806Z, from i9's read of the delegate names seat. -->
+  <!-- src/gen/go2cs-gen/ImplementGenerator.cs PromotesGoMethod, StructDeclarationSyntaxExtensions.cs
+       ReceiverParameterNames; behavioral test EmbeddedFuncTypePromotion (generic.go);
+       GenTests GenericPointerInterfaceReopenValidationTests. COORD 20261222T030904Z. -->
 - **An exported field may name an unexported type as a type argument**, as in `Pods lib.Box[*pod]`.
   <!-- typeAccessibilityOperations.go collectUnexportedNamedTypes TypeArgs; behavioral row
        ExportedFieldTypeArgUnexported; COORD 002741Z (NOTE1). -->
@@ -787,6 +819,12 @@ group, which go2cs refuses by name.
   <!-- convSelectorExpr.go nameablePromotionPath (promotedThroughHop); methodValuePastPointerRefusal.go,
        TestMethodValuePastPointerSites; COORD 002741Z, ruling 011028Z. -->
   <!-- defer println(): train 39, merge 6741156d87 (row 68). -->
+- **A function literal in a loop's condition or post statement uses the loop's variables.** A loop over a struct whose
+  condition or post holds such a literal did not build, or never ended. A literal in the tag of a `switch` that
+  captures a variable builds too.
+  <!-- variableAnalysisOperations.go capturedInClause, visitForStmt.go forClausePerIterVars, visitIncDecStmt.go; rows
+       ClauseFuncLiterals and IncDecIndexOrder; two Known issues moved to the fixed entries. The type switch guard's
+       came with claude/c2-shadow-literal-assign. -->
 - **A `select` case receives into any variable Go allows**: a pointer parameter, an `error` from a `chan *MyErr`, an
   `any` from a `chan int`.
   <!-- src/go2cs/visitSelectStmt.go, selectRepointedPointerBinding; COORD 213016Z FOUND from the reviewer's read of
@@ -1000,6 +1038,11 @@ does not build or behaves otherwise:
        client-go's TestWebSocketClient_MultipleWriteChannels, whose package ran 235 s before and 46 s after on G's
        box. The race: 8 threads x 200 pins of one address lost 4219-4791 of 80000 live boxes at e1e1c70955 and
        26582-29844 at 0806a9835e, 0 with the fix; A found it not observable from Go programs. -->
+- **A converted C library reads and writes its own memory faster.** Code like that of `modernc.org/libc` does so
+  through `*(*int32)(unsafe.Pointer(p))`, `(*T)(unsafe.Pointer(p)).f` and `unsafe.Slice`. All three now skip the
+  bookkeeping that only a pointer to a Go value needs, with and without Native AOT.
+  <!-- golib ManagedPointerTokens.IsNeverRegistered (the span of registered addresses) and NativeBox.FieldRef (an accessor
+       found to land at Go's offset is kept). GolibTests NativeMemoryFastPathTests. COORD, 2026-12-22. -->
 - **A Native AOT publish turns concurrent garbage collection off by default.** A converted program published with
   `PublishAot=true` now collects garbage in the foreground with a larger youngest generation. The converted TypeScript
   checker runs faster and starts faster this way, with more peak memory and longer pauses, and not every program gains.
@@ -1861,13 +1904,14 @@ changes the announcement names.
 | 1dd055e457 | An assignment names the variable Go assigns, where a new variable of the same name is being declared. |
 | a6414e67b6 | A variable declared inside a loop made with a backward `goto` is new on each pass. |
 | 237fc3c8e6 | A deferred method call uses the receiver it had at the `defer` statement. |
+| *claude/c5-dot-import-assign* | An assignment to a variable of a dot-imported package stores in it. |
 | *claude/c5-named-result-capture* | A deferred function literal that reads a named result sees the value `return` gave it. |
 | b80c25c32f | `defer c.Close()` and `go c.Close()` on a nil interface panic at the statement. |
 | 44f7b56ce1 | `defer recover()` inside a deferred function, a range that assigns an enclosing range's variable, and a promoted pointer method through a nil embedded pointer behave as in Go. |
 | 8070f37a3e, 1aaea19d08, 931429937b | A type assertion asks for the exact type: an array's length, a func type's results, a channel's direction and an anonymous struct's field types count. |
 | 56003797e0, 8567089de3, 51780ea416 | A func value keeps its defined type in an `any`, and a func converted to a defined func type is still the same func. |
 | 484d9a0eb9, 829f7d3e54, 45453602d1 | A channel converted to a directional type, or placed where one is declared, keeps the direction for `reflect` and `%T`. |
-| *claude/p2-generic-struct-foreign-methods* | A generic struct, and a struct several embeds up, has the methods of another package's type it embeds. |
+| aa34cc072d | A generic struct, and a struct several embeds up, has the methods of another package's type it embeds. |
 | 369e1822d4 | A method that an embedded struct and an embedded interface both have at one depth is promoted from neither. |
 | 494e0980b6, 3b0447f55f | `==`, map keys and printing leave blank fields out; an anonymous struct type written in two functions is one type. The address of a field promoted through an embedded struct and a pointer keeps naming its own struct. |
 | 9549cf9361, 980d05e0d6 | `sync.Map` and `map[any]T` compare keys as Go does, faster for `int`, `string` and `float64` keys; `make` panics for a capacity below the length. |
@@ -1891,6 +1935,7 @@ changes the announcement names.
 | 6d7a4eb809, 65257b2232, ce26f9c01e, c7e7270868, 9321f3b547 | `unsafe.Slice` shares the memory it is given, also over one field, one variable or an array, or is refused by name. |
 | 96c5832405, dbf1f3555b, bd3935aa2d | The address of an array window is its own first element; `*(*[N]T)(s)` and `(*p)[i]` read and write in place. |
 | 08e05cdc72, d427512174, c95e42b923 | A slice or string header stored whole through a pointer changes the slice or string; a store the converted program cannot make is refused by name. |
+| f401778d26 | JSON decoded into a nil slice or map of arrays fills the arrays. |
 | 624dbf4319 | A slice or string read out of a header the program built has the program's data. |
 | 349bf03114 | A pointer to an array converted to a pointer to a shorter one is as long as its type. |
 | 1c52bee54b | A pointer moved outside the array it came from panics by name when it is read or written. |
@@ -1932,6 +1977,7 @@ changes the announcement names.
 | f22961960c | The zero value of a type parameter whose type argument is an unnamed array panics by name where it built a length-0 array, and `GO2CS2019` warns at the instantiation site; named array results and `maps.Equal` over arrays work. |
 | e9cad4647a, 2183bd9392, 0680af45b6, 354ce40c3f, c34bf7ae9f, 5635e9eb20 | A named constraint over another type parameter, a generic pointer type implementing a generic interface twice, a generic struct embedding an interface it satisfies, generic structs embedded two levels down, a slice bound of an integer type parameter, and a local reusing a type parameter's name compile. |
 | b087c7ef4d, c0255fbd8b, 1aac862b9a, e34b244253, 64664645a2, 22fb26a6a3, a223633873, eb7f695fe0, 2112006baf, 8eb084e70f, f809f3e3fc | A constraint with methods converts in more places: beside `comparable` or a type term, across packages, with a pointer type argument, and through a method value. |
+| ea7967e4ca | A generic function returns a plain type as an interface over its own type parameter. |
 | f531436780 | Method constraints take pointers and other packages' types in more forms, and types declared in a generic function have Go's names. |
 | af6e24fd92, d605729462 | A func type or another package's value type meets a method constraint, and a constraint may hold both an operator's types and a method. |
 | 4f8ead52d6, 32a5059d90, d413f567ee, 171100f60d, b68315fb87, 854c452b95, cb351cf2ce, 58ab254124, 648a4b4cc1, 796b58bd5b, ae429999a1 | A type parameter whose types are pointers converts to and from the pointer, compares with `nil`, is dereferenced and indexed, and is stored as an interface. |
@@ -1960,6 +2006,8 @@ changes the announcement names.
 | b0bd159e8f, 95d1f4b605 | `break L` out of a labeled `select`, and `f(nil...)`, compile. |
 | 3f127a36b7, 8625f3cd13, 6d0ca4a2c7, 08438e2244, f3fd95b5fa | Type switches: a binding whose address is taken, a lone `case nil:` arm, array labels of different lengths, constant labels under an interface tag, and a method value beside a named func type convert as Go reads them. |
 | f8b40575c3 | Converted code no longer raises C# warnings CS0649, CS8778 or CS0108. |
+| a2a5042679 | An import named like a .NET type, and a generic struct that embeds a generic func type, build; tracebacks print Go's name of a renamed function. |
+| 642447cfa5 | A function literal in a loop's condition or post, or in the tag of a `switch`, uses the right variables. |
 | 588cd39061 | An array that another package's struct holds inline reads as a value. |
 | a6556cb723 | An unexported alias, an alias through a renamed import, two packages of one name and a package named with a C# keyword resolve. |
 | 7984884321, ac830bada0, 6d18bc2d49, 531ef25021, 54dd3aeb31, e60cd97174, 986a7f8f84 | A method promoted through several embeds, another package's or a generic struct among them, is found where Go finds it. |
@@ -2055,6 +2103,7 @@ changes the announcement names.
 | e007d7015d | The source generator reads a package once, so a large package compiles in a fraction of the time. The generated code is the same. |
 | 45dfee8d53, aec4a1b01c, 8eef4ff71b, 2e02c033f1 | Taking the address of one slice element, or reading a number back as a pointer, costs the same however often it is done, and is safe from several threads. |
 | f203f5e06a | A long conversion run no longer keeps every converted package in memory. |
+| 046c01a3e0 | Reading and writing C memory through a Go pointer takes no table lookup. |
 | d1bc96ab80, d77751307b, d614ca5695 | A file go2cs cannot write or read back fails its package, and `-stdlib` then exits 1. |
 | e21a1a9920, 4e5acf0540 | `-tests -recurse` converts the tests of a module's packages and names every package it could not convert. |
 | 9c75d15843, 548446bdfa, abf2fa022b | Converting the same source twice writes the same interface records. |
