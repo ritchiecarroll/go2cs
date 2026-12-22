@@ -4421,8 +4421,8 @@ without knowing this one.
 
 **Fix.** Re-convert with a go2cs release after 1.26.12.1. The generic function takes a shape witness for such a call, as
 it does for a pointer ([the reference](ConversionStrategies-Reference/generic-constraints.md#a-value-whose-c-type-cannot-implement-the-constraint-takes-a-pair-witness)).
-Another package's generic function is called with the interface as its type argument, except in
-[a few shapes](#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build).
+Another package's generic function is called with the interface as its type argument, or takes a witness too where its
+body observes a zero value, except in [a few shapes](#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build).
 
 **Workaround.** Name the constraint as the type argument: `show[fmt.Stringer](time.Second)`.
 <!-- 2026-12-22 (P2, seat claude/p2-value-constraint-proxy). Rows ValueTypeMethodConstraint and

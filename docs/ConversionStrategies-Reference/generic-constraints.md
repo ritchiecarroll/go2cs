@@ -1080,10 +1080,10 @@ rule as under its own: when its body needs the constraint's methods and a parame
 parameter by aliasing. The shape that needs it appends to a `[]T` it is handed and returns it; the caller assigns
 the result back, and a caller with spare capacity sees the first write through its own slice. Without a witness,
 the slice would pass through a widening copy to `[]Keyed` and that write would be lost, so the converter refused it
-(GO2CS2006). Another package's value type takes the dynamic witness (`keysꓸKeyedΔshapeDyn<keys.Key>`), the one an
-importer names for the same instantiation, so `made.Shelf[elem.Val]` is one C# type on both sides; a value of a func
-type takes a value pair instead, since a delegate has no generated method set. Another package's pointer takes a
-pointer pair, and `package_info.cs` imports the namespaces hosting the element's methods inside its file-scoped
+(GO2CS2006). In a program, another package's value type takes a value pair (`keysꓸKeyᴠkeysꓸKeyedΔshape`), and so does
+a func type anywhere, since a delegate has no generated method set. In a library, another package's value type takes
+the dynamic witness (`keysꓸKeyedΔshapeDyn<keys.Key>`), the one an importer names for the same instantiation, so
+`made.Shelf[elem.Val]` is one C# type on both sides. Another package's pointer takes a pointer pair, and `package_info.cs` imports the namespaces hosting the element's methods inside its file-scoped
 namespace, as for a pointer pair above:
 
 <!-- source: src/tests/Behavioral/WitnessForeignConstraintAppend/main.go:19 -->
@@ -1099,7 +1099,7 @@ internal static slice<T> mergeUnique<T, TΔKeyed>(slice<T> merged, ref slice<T> 
 
 <!-- source: src/tests/Behavioral/WitnessForeignConstraintAppend/main.cs:47 -->
 ```csharp
-        merged = mergeUnique<keys.Key, keysꓸKeyedΔshapeDyn<keys.Key>>(merged, ref batch, seen);
+        merged = mergeUnique<keys.Key, keysꓸKeyᴠkeysꓸKeyedΔshape>(merged, ref batch, seen);
 ```
 
 (Guarded by `WitnessForeignConstraintAppend`, pointer and value instantiations and the spare-capacity write,
