@@ -431,6 +431,10 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 		baseExpr = door
 	} else {
 		baseExpr = v.convExpr(indexExpr.X, xContexts)
+
+		if context.isAssignmentTarget {
+			baseExpr = v.nestedMapStoreBase(indexExpr, baseExpr)
+		}
 	}
 
 	// A type-CONVERSION base renders as a C# cast, and postfix binds tighter than a cast — both

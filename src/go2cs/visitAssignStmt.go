@@ -899,7 +899,12 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 						// The map holds the VALUE, so an array read from existing storage is copied, as the single-index
 						// form copies it (cloneValueCopy): stored as it stands, a later write to it would change the map.
 						valExpr = v.cloneValueCopy(lhsExprs[0], rhsExprs[0], valExpr)
-						result.WriteString(fmt.Sprintf("%s.%s(%s, %s);", outerExpr, mapSetMethod(baseType), keyExpr, valExpr))
+						result.WriteString(fmt.Sprintf("%s.%s(%s, %s)", outerExpr, mapSetMethod(baseType), keyExpr, valExpr))
+
+						// A for statement's init clause writes its own semicolon.
+						if format.includeSemiColon {
+							result.WriteRune(';')
+						}
 
 						if hoistBuf != nil && hoistBuf.Len() > 0 {
 							v.outputBuilder.WriteString(hoistBuf.String())

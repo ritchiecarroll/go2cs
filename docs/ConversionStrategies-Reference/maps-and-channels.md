@@ -347,6 +347,28 @@ os.Signal shape at a base older than the fix above, and the item was closed as a
 widening fails at that older converter with 11 distinct CS1503 sites (3 are the original keys, 8 the new shapes) and passes
 all four phases at the fix. --> (Guarded by `IfaceMapKeyCrossPackage`'s `literalShapes`.)
 
+## A write to an element of a NESTED map
+
+golib's `map<K, V>` is a struct, and the outer index of `m[a][b]` returns the inner map as a value. C# refuses an
+indexer setter on such a value (CS1612). A plain store calls the inner map's `Set`:
+
+```go
+m["x"]["v"] = 2
+m["x"]["z"]++
+```
+
+<!-- illustration: the two store forms side by side; the row NestedMapStore runs them -->
+```csharp
+m["x"].Set("v", 2);
+((IMap<@string, nint>)m["x"])["z"]++;
+```
+
+Every other write casts the inner map to its interface, `IMap<K, V>`: an increment, a compound assignment, a tuple
+assignment, a range clause and a select case. The cast value holds the same map, so the write lands where Go's does,
+each key is evaluated once, and a missing inner map panics with Go's `assignment to entry in nil map`. A defined inner
+map (`map[string]counts`) and a type parameter with a map core take the same cast. The cast boxes the struct, one small
+allocation for each write. Guard: `NestedMapStore`.
+
 ## Named map types and constrained map access
 
 A defined map type — `type Grades map[string]int` — emits the `partial struct … /*map[K, V]*/` forward declaration, implemented by go2cs-gen's Map template: full forwarding of `IMap<K, V>` (including the two-value comma-ok indexer), `IDictionary<K, V>`, enumeration, and the `ISupportMake` factory through the wrapped `map<K, V>`. Its composite literal wraps the concrete map literal in the named constructor — `new Grades(new map<@string, nint>{["a"] = 1})` — mirroring named arrays/slices (a direct indexer-initializer would target a default wrapper with no backing dictionary).<!-- history: visitMapType was a stub before this; the old emission produced Go-style `key: value` inside C# braces (CS1513). --> Comma-ok indexing works through a **constrained map type parameter** too: `v, ok := m[k]` where `M ~map[K]V` detects the map CORE of the constraint (both at the assignment's tuple gate and in the index emission) and routes the same `m[k, ꟷ]` two-value indexer, which lives on `IMap<K, V>` itself. The **nil comparison** `m == nil` — Go's only legal map comparison, maps.Clone's nil-preserve guard — emits the `IMap.IsNil` property (`if (m.IsNil)`; backing-store null, distinct from an allocated empty map — no operator exists on a type parameter, CS8761), and `delete(m, k)` on a constrained map binds a golib `delete(IMap<K, V>, K)` overload (key/value types infer from the interface conversion). (Guarded by the `GenericTypeInference` extension `EqualMaps` — a maps.Equal clone over a named map type through the constraint, comma-ok + comparable-erased equality, values vs Go.)

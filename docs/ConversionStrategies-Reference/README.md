@@ -199,6 +199,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [`m[string(b)]` — the map-READ key does not copy (`tmpstring`)](maps-and-channels.md#mstringb--the-map-read-key-does-not-copy-tmpstring)
   - [The NIL map key](maps-and-channels.md#the-nil-map-key)
   - [An INTERFACE map key compares by Go equality, never by adapter identity](maps-and-channels.md#an-interface-map-key-compares-by-go-equality-never-by-adapter-identity)
+  - [A write to an element of a NESTED map](maps-and-channels.md#a-write-to-an-element-of-a-nested-map)
   - [Named map types and constrained map access](maps-and-channels.md#named-map-types-and-constrained-map-access)
   - [Named channel types](maps-and-channels.md#named-channel-types)
   - [A GENERIC defined map, channel, slice or basic type keeps its type parameters](maps-and-channels.md#a-generic-defined-map-channel-slice-or-basic-type-keeps-its-type-parameters)

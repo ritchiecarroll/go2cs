@@ -148,6 +148,7 @@ anchor and links to the same heading in its new page.
   - <a id="mstringb--the-map-read-key-does-not-copy-tmpstring"></a>[`m[string(b)]` — the map-READ key does not copy (`tmpstring`)](ConversionStrategies-Reference/maps-and-channels.md#mstringb--the-map-read-key-does-not-copy-tmpstring)
   - <a id="the-nil-map-key"></a>[The NIL map key](ConversionStrategies-Reference/maps-and-channels.md#the-nil-map-key)
   - <a id="an-interface-map-key-compares-by-go-equality-never-by-adapter-identity"></a>[An INTERFACE map key compares by Go equality, never by adapter identity](ConversionStrategies-Reference/maps-and-channels.md#an-interface-map-key-compares-by-go-equality-never-by-adapter-identity)
+  - <a id="a-write-to-an-element-of-a-nested-map"></a>[A write to an element of a NESTED map](ConversionStrategies-Reference/maps-and-channels.md#a-write-to-an-element-of-a-nested-map)
   - <a id="named-map-types-and-constrained-map-access"></a>[Named map types and constrained map access](ConversionStrategies-Reference/maps-and-channels.md#named-map-types-and-constrained-map-access)
   - <a id="named-channel-types"></a>[Named channel types](ConversionStrategies-Reference/maps-and-channels.md#named-channel-types)
   - <a id="a-function-local-named-type-declaration-hoists-to-member-level-slicemapchannelarraypointer"></a>[A function-LOCAL named type declaration hoists to member level (slice/map/channel/array/pointer)](ConversionStrategies-Reference/maps-and-channels.md#a-function-local-named-type-declaration-hoists-to-member-level-slicemapchannelarraypointer)
