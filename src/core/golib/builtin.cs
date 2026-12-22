@@ -4080,7 +4080,7 @@ public static partial class builtin
             s_tryTypeAssertDefinition.MakeGenericMethod(assertedType));
 
         object?[] args = [target, null];
-        bool matched = (bool)closedAssert.Invoke(null, args)!;
+        bool matched = (bool)closedAssert.Invoke(null, BindingFlags.DoNotWrapExceptions, null, args, null)!;
 
         value = matched ? args[1] : null;
         return matched && value is not null;

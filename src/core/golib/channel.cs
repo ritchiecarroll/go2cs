@@ -1551,13 +1551,13 @@ internal static class SelectRuntime
 
                 bool sent;
 
-                // A commit may panic (a handoff across synctest bubbles): every lock is released
-                // before it escapes, as for the closed-channel panic above.
+                // A commit may panic (a handoff across synctest bubbles), or .NET refuse it, which recover() catches
+                // too: every lock is released before it escapes, as for the closed-channel panic above.
                 try
                 {
                     sent = core.TryCommitSendLocked(op.SendValue);
                 }
-                catch (PanicException)
+                catch
                 {
                     UnlockAll(lockOrder);
                     throw;
@@ -1579,7 +1579,7 @@ internal static class SelectRuntime
                 {
                     received = core.TryCommitRecvLocked(out value, out ok);
                 }
-                catch (PanicException)
+                catch
                 {
                     UnlockAll(lockOrder);
                     throw;
