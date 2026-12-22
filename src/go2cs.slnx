@@ -294,6 +294,7 @@
     <Project Path="tests/Behavioral/ArrayLengthUnevaluated/ArrayLengthUnevaluated.csproj" />
     <Project Path="tests/Behavioral/ArrayNaNEquality/ArrayNaNEquality.csproj" />
     <Project Path="tests/Behavioral/ArrayPointerInt64Index/ArrayPointerInt64Index.csproj" />
+    <Project Path="tests/Behavioral/ArrayPointerShorterView/ArrayPointerShorterView.csproj" />
     <Project Path="tests/Behavioral/AssertExactType/AssertExactType.csproj" />
     <Project Path="tests/Behavioral/AtomicValueTypedNilFunc/AtomicValueTypedNilFunc.csproj" />
     <Project Path="tests/Behavioral/BehavioralRunner/BehavioralRunner.csproj" />

@@ -265,6 +265,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckArrayNaNEquality() => CheckTarget("ArrayNaNEquality");
 
     [TestMethod]
+    public void CheckArrayPointerShorterView() => CheckTarget("ArrayPointerShorterView");
+
+    [TestMethod]
     public void CheckAssertExactType() => CheckTarget("AssertExactType");
 
     [TestMethod]

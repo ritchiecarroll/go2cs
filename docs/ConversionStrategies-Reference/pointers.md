@@ -2536,7 +2536,11 @@ Three rules bound the arm, and each is a real limit of the managed model rather 
   bounds past its backing store, where a full-slice expression is an exception rather than a window.
   So `len(*p)` reports the addressable extent, not Go's `N`, in the huge-`N` case; an overrun is
   then a Go-style index panic instead of the silent corruption the same overrun is in Go. (Where `N`
-  fits — the ordinary `(*[4]byte)(unsafe.Pointer(&s[i]))` — `len` is exactly Go's.)
+  fits — the ordinary `(*[4]byte)(unsafe.Pointer(&s[i]))` — `len` is exactly Go's.) An element of an array
+  that lies inside another array is the exception. Go's elements go on into the next inner array, whose storage
+  is another one in go2cs, so `(*[6]byte)(unsafe.Pointer(&m[0][0]))` with `m` a `[2][3]byte` would read as 3
+  elements. The converter passes how many arrays `m` holds, `array<byte>.AliasPointer(p, 6, outer: 2)`, and a view
+  that passes the inner array refuses by name. An `N` larger than all of `m` is the promise above, and is clamped.
 
 Explicit bounds over ANY window — `Alias`'s as well as `AliasPointer`'s — resolve through the window,
 in `SliceExtensions.slice(this array<T>, …)` as in the Range indexer: slicing the RAW backing store,
@@ -4423,7 +4427,8 @@ pointer, `@unsafe.Pointer.To<array<E>>(p)`, and its `.Value`. A conversion that 
 whole keeps that rule, as it does under a slice: a conversion back to the pointer's own type, two array types
 of one shape, a same-element view of an unnamed array, and a view of one field's bytes. An element that
 holds a reference (a pointer, a string, an interface, or an element that is itself an array) keeps the box of
-the whole array: memory that is no Go array of that type has no such elements to hand out. A `FromRef` mint as
+the whole array: memory that is no Go array of that type has no such elements to hand out. That box is made
+with the array's lengths, `@unsafe.Pointer.ToArrayOf<E>(p, N)`, as the next section says. A `FromRef` mint as
 the operand keeps the box too, because its address is true for one statement only. And a conversion that is
 kept (bound to a variable, passed or returned) is still the pointer conversion: the doors take the forms
 applied to the conversion directly.
@@ -4440,6 +4445,34 @@ holds the index over C memory at no allocation per access and whose `TheAddressO
 the pinned case across a collection; the converter's `TestArrayPointerElementDoorReplacesTheWholeArrayBox`,
 one arm per form and one control per route that keeps its own emission; and repoguard's
 `TestArrayPointerViewDoors`, which refuses a `FromRef` mint at any door.
+
+## A pointer to an array converted to a pointer to a shorter array
+
+`(*[16]byte)(unsafe.Pointer(&k))` with `k` a `[32]byte` is 16 long in Go for `len(*v)`, `v[:]`, a range, a copy and a
+store, and it is `k`'s own address. `array<E>` is one C# type for every length, so the conversion takes N:
+`@unsafe.Pointer.ToArray<byte>(p, 16)`, and for an element that holds a reference, or is an array,
+`@unsafe.Pointer.ToArrayOf<E>(p, N, …)` with the lengths of the arrays inside after N. golib answers the pointer
+itself where the lengths agree, and otherwise a pointer over the first N elements. A pointer to an array is where its
+elements start, so two such pointers are equal and one map key, and converting back to the longer array gives a pointer
+equal to the source. A store of a whole array writes N elements and leaves the others.
+
+<!-- source: src/tests/Behavioral/NilArrayPointerFromUnsafePointer/main.go:44-45 -->
+```go
+	strs := (*[2]string)(np)
+	nested := (*[2][3]int32)(np)
+```
+<!-- source: src/tests/Behavioral/NilArrayPointerFromUnsafePointer/main.cs.target:40-41 -->
+```csharp
+    var strs = @unsafe.Pointer.ToArrayOf<@string>(np, 2);
+    var nested = @unsafe.Pointer.ToArrayOf<array<int32>>(np, 2, 3);
+```
+
+An array inside an array has storage of its own in go2cs, so no pointer can read `[2][3]byte` as `[3][2]byte` or as
+`[6]byte`, or a `[][3]byte` as a `[][2]byte`. Such a pointer keeps the address, compares and converts back like Go's,
+and refuses by name at its first read or write.
+
+Guarded by the behavioral program `ArrayPointerShorterView` and, for the refusals, by GolibTests
+`ArrayPointerLengthTests`; the emission by `TestKeptArrayDoorIndexesThroughElementRef`.
 
 ## The bytes of one field through `(*[N]T)(unsafe.Pointer(&p.f))`: the field view
 

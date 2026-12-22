@@ -6196,6 +6196,10 @@ func (v *Visitor) typedPointerDoorEmission(callExpr *ast.CallExpr, arg ast.Expr,
 		return door, true
 	}
 
+	if door, ok := v.keptArrayOfReferencesEmission(callExpr, arg, pointee, expr); ok {
+		return door, true
+	}
+
 	return fmt.Sprintf("%s<%s>(%s)", typedPointerDoor, pointee, expr), true
 }
 
@@ -6505,6 +6509,12 @@ func (v *Visitor) reinterpretManagedEmission(callExpr *ast.CallExpr, arg ast.Exp
 	srcElem = v.reinterpretElemAfterRender(srcElem, src)
 	targetElem = v.reinterpretElemAfterRender(targetElem, callExpr)
 
+	// `*(*[][2]byte)(unsafe.Pointer(&s))` over a [][3]byte: slice<array<byte>> on both sides, so the reinterpret was s
+	// itself, whose elements are 3 long. No view of them at 2 exists; the pointer refuses by name at its first use.
+	if srcElem == targetElem && v.slicesOfOtherArrayLengths(arg, callExpr) {
+		return rendered + ".ReinterpretOtherLengths()", true
+	}
+
 	return fmt.Sprintf("%s.Reinterpret<%s, %s>()", rendered, srcElem, targetElem), true
 }
 
@@ -6698,7 +6708,7 @@ func (v *Visitor) arrayPointerAliasEmission(callExpr *ast.CallExpr, arg ast.Expr
 
 	elemName := convertToCSTypeName(v.getAliasQualifiedTypeName(targetArr.Elem(), false))
 
-	return fmt.Sprintf("array<%s>.AliasPointer(%s, %s)", elemName, v.convExpr(p, []ExprContext{identContext}), csNintLiteral(targetArr.Len())), true
+	return fmt.Sprintf("array<%s>.AliasPointer(%s, %s%s)", elemName, v.convExpr(p, []ExprContext{identContext}), csNintLiteral(targetArr.Len()), v.outerArrayArgument(callExpr, p, targetArr.Len())), true
 }
 
 // arrayPointerAliasSource reads `(*[N]T)(unsafe.Pointer(p))` as the same-element alias conversion: p, a `*T`, and
