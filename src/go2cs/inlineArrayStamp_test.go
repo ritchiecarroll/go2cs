@@ -15,6 +15,7 @@ import (
 	"go/parser"
 	"go/token"
 	"go/types"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -140,7 +141,9 @@ func TestInlineArrayStampSectionMergesSpellings(t *testing.T) {
 		return []string{record("GoInlineArrayKeys", `2, "0123456789abcdef"`), record("GoInlineArrayType", `"A"`)}
 	}
 
-	write := func(lines []string, merge bool) []string { return applyRecordSection(lines, records(), merge, inlineArraysSection) }
+	write := func(lines []string, merge bool) []string {
+		return applyRecordSection(lines, records(), merge, inlineArraysSection)
+	}
 
 	closure := func(shadowed bool) { packageChildNamespaces = map[string]bool{"go.go": shadowed} }
 	base := []string{"// <ImplicitConversions>", "// </ImplicitConversions>", "", "namespace go;"}
@@ -165,6 +168,43 @@ func TestInlineArrayStampSectionMergesSpellings(t *testing.T) {
 				t.Errorf("tests shadowed %v, rendered early %v: %s is not written once, in this conversion's spelling:\n%s", testsShadowed, arm.early, name, text)
 			}
 		}
+	}
+}
+
+// A suite with an internal and an external variant writes two metadata files into one test assembly, and the internal
+// variant wrote its inline-array records into both: CS0579 on GoInlineArrayKeys (golang.org/x/sys/unix v0.47.0, whose
+// Utsname and siblings are admitted). They belong to package_test_info.cs alone.
+func TestInlineArrayRecordsAreInOneTestFile(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	dir := t.TempDir()
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod": "module example/mixed\n\ngo 1.23\n",
+		testOnlyFixtureDir + "/lib.go": "package " + testOnlyFixturePackage + "\n\nimport \"unsafe\"\n\ntype Holder struct{ Buf [8]byte }\n\n" +
+			"func read(p unsafe.Pointer) *Holder { return (*Holder)(p) }\n",
+		testOnlyFixtureDir + "/in_test.go": "package " + testOnlyFixturePackage + "\n\nimport \"testing\"\n\nfunc TestIn(t *testing.T) { _ = read(nil) }\n",
+		testOnlyFixtureDir + "/ex_test.go": "package " + testOnlyFixturePackage + "_test\n\nimport \"testing\"\n\nfunc TestEx(t *testing.T) {}\n",
+	})
+
+	digest := inlineArrayKeyDigest([]string{"example/mixed/" + testOnlyFixtureDir + ".Holder"})
+	production := strings.Join(applyRecordSection([]string{"namespace go;"}, []string{
+		`[assembly: go.golib.GoInlineArrayKeys(1, "` + digest + `")]`, `[assembly: go.golib.GoInlineArrayType("Holder")]`,
+	}, false, inlineArraysSection), "\n")
+
+	counts := map[string]int{}
+
+	for name, body := range convertMixedSuiteFixture(t, filepath.Join(dir, testOnlyFixtureDir), production) {
+		if name == PackageInfoFileName {
+			continue
+		}
+
+		if count := strings.Count(body, "GoInlineArrayKeys("); count > 0 {
+			counts[name] = count
+		}
+	}
+
+	if len(counts) != 1 || counts[testPackageInfoFileName] != 1 {
+		t.Errorf("GoInlineArrayKeys is written %v, want once, in %s", counts, testPackageInfoFileName)
 	}
 }
 

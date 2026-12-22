@@ -560,7 +560,9 @@ func writeMixedSuiteFixture(t *testing.T, withProduction bool) string {
 // internal-only shape. It asserts the external variant IS present — the arms are about the file
 // that only a mixed suite writes, so a fixture that lost its external half would make both of them
 // vacuous while still passing the refusal one.
-func convertMixedSuiteFixture(t *testing.T, inputPath string) map[string]string {
+//
+// productionInfo, when given, is the package_info.cs the production conversion left in the output directory.
+func convertMixedSuiteFixture(t *testing.T, inputPath string, productionInfo ...string) map[string]string {
 	t.Helper()
 
 	loaded, err := packages.Load(&packages.Config{Mode: packages.LoadAllSyntax, Dir: inputPath, Tests: true}, ".")
@@ -583,6 +585,12 @@ func convertMixedSuiteFixture(t *testing.T, inputPath string) map[string]string 
 	}
 
 	outputPath := t.TempDir()
+
+	for _, info := range productionInfo {
+		if err := os.WriteFile(filepath.Join(outputPath, PackageInfoFileName), []byte(info), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
 
 	resetPackageState(&packages.Package{})
 	packageNamespace = "go"

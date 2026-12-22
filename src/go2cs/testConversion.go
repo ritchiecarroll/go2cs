@@ -4246,7 +4246,12 @@ func writeWhiteboxVariantMetadata(testInfoPath, outputPath, productionClassName,
 		// carries none (CS0579 otherwise, on a cgo-on package).
 		savedStampElsewhere := cgoPseudoPackageStampElsewhere
 		cgoPseudoPackageStampElsewhere = true
+		// So do the inline-array records: the internal variant's go to package_test_info.cs, and GoInlineArrayKeys is
+		// single-use (CS0579, golang.org/x/sys/unix, whose suite has both variants).
+		savedInlineArrayRecords := packageInlineArrayRecords
+		packageInlineArrayRecords = nil
 		err = writePackageInfoFile(unitPath, true)
+		packageInlineArrayRecords = savedInlineArrayRecords
 		cgoPseudoPackageStampElsewhere = savedStampElsewhere
 		packageImportInits = savedImportInits
 		shapeWitnessPairs = savedShapeWitnessPairs
