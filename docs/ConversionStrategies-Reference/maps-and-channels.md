@@ -494,7 +494,7 @@ vs Go.)
 direction. Matching the C# type alone would answer true for all three, so an assertion to an unnamed channel type goes
 through golib's `_ᶜʰ`, which also tests the direction the value carries (ᶜʰ marks a channel, as ᶠ marks a func value):
 
-<!-- source: src/tests/Behavioral/ChanDirectionAssert/main.cs:56 -->
+<!-- source: src/tests/Behavioral/ChanDirectionAssert/main.cs:70 -->
 ```csharp
 var (_, isRecv) = ri._ᶜʰ</*<-*/channel<nint>>(ᐧ, GoChanDir.Recv);
 ```
@@ -802,7 +802,7 @@ never closed, a receive or send on it blocks forever, and in a `select` with a `
 is simply not chosen — so every probe must *report* "not ready" rather than dereference the absent
 core: `IsClosed` is `false`, `Length` and `Capacity` are 0, and the non-blocking send and receive
 report not-ready.
-<!-- src/core/golib/channel.cs:1879 `public bool IsClosed => m_core is not null && m_core.Closed;`.
+<!-- src/core/golib/channel.cs:1891 `public bool IsClosed => m_core is not null && m_core.Closed;`.
 history: the pre-hchan channel null-checked its backing fields in SendIsReady / ReceiveIsReady / Receiving, but
 IsClosed did not, so asking whether a nil channel was closed threw a NullReferenceException; that crashed every
 child process os/exec launched through a background context and was the last blocker on math/rand's

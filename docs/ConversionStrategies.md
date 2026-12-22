@@ -9196,7 +9196,7 @@ assertion to a channel type passes the direction it wants, and `ok` is false whe
 switch arm tests it in a `when` guard
 ([Reference → Maps and Channels](ConversionStrategies-Reference/maps-and-channels.md#a-channels-direction-decides-an-assertion-a-type-switch-and-interface-equality)):
 
-<!-- source: src/tests/Behavioral/ChanDirectionAssert/main.cs.target:56 -->
+<!-- source: src/tests/Behavioral/ChanDirectionAssert/main.cs.target:70 -->
 ```csharp
 var (_, isRecv) = ri._ᶜʰ</*<-*/channel<nint>>(ᐧ, GoChanDir.Recv);
 ```
