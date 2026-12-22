@@ -50,14 +50,13 @@ internal static partial (ж<Δnet.TCPConn>, ж<Δnet.TCPConn>) pair() { GoFrame 
     if (err != nil) {
         throw panic(fmt.Sprintf("Listen: %v"u8, err));
     }
-    var lnʗ1 = ln;
-    deferᶠ(lnʗ1.Close, ref ᒐ);
+    deferᶠ(ln.Close, ref ᒐ);
 
     var accepted = new channel<Δnet.Conn>(1);
     var acceptedʗ1 = accepted;
-    var lnʗ2 = ln;
+    var lnʗ1 = ln;
     goǃ([GoFunc("pair.func1")] () => {
-        var (c, errΔ1) = lnʗ2.Accept();
+        var (c, errΔ1) = lnʗ1.Accept();
         if (errΔ1 != nil) {
             throw panic(fmt.Sprintf("Accept: %v"u8, errΔ1));
         }
