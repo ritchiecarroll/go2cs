@@ -251,6 +251,26 @@ public unsafe class ArrayWindowAddressTests
         GC.KeepAlive(w);
     }
 
+    // And for a pointer moved past the window: C may read on into the slice the window was cut from, as Go's own pointer
+    // could. A pointer past the slice names no storage to hold, and is refused.
+    [TestMethod]
+    public void ACgoPinPastAWindowIsInTheWindowsBacking()
+    {
+        slice<nint> s = Five();
+        ж<array<nint>> w = Ꮡ(go.array<nint>.Alias(s[1..], 2));
+        @unsafe.Pointer first = @unsafe.Pointer.FromPinnedBox(w);
+
+        GoCgoPin pin = GoCgoArgs.PinVoidPointer(@unsafe.Add(first, 3 * sizeof(nint)), "f");
+
+        Assert.AreSame(s.m_array, pin.Storage);
+
+        fixed (byte* root = pin)
+            Assert.AreEqual((nint)50, *(nint*)pin.Address(root));
+
+        Assert.ThrowsException<PanicException>(() => GoCgoArgs.PinVoidPointer(@unsafe.Add(first, 4 * sizeof(nint)), "f"));
+        GC.KeepAlive(w);
+    }
+
     // Both kinds of a window's pin: the one a process with a pin-extent index makes (this one), and the one any other makes.
     [TestMethod]
     public void BothWindowPinsAnswerTheWindowAndTheObject()
