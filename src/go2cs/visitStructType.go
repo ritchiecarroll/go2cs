@@ -53,6 +53,13 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 
 	// Intra-function type declarations are not allowed in C#
 	if lifted {
+		// The struct is declared outside the function, where the function's array-dims companions do not exist: a field
+		// `a [2]V` that named one failed to build (CS0246 on Vᴀ). Its elements are the plain zero, as in any generic struct.
+		companions := v.currentFuncArrayDimsNames
+		v.currentFuncArrayDimsNames = nil
+
+		defer func() { v.currentFuncArrayDimsNames = companions }()
+
 		// A lift can arrive with an EMPTY name — an anonymous struct in a call-argument slot
 		// whose parameter is unnamed (builtin `new(struct{ types.Type })`, go/internal/
 		// gccgoimporter's reserved). An empty name would declare `partial struct  {` and
@@ -1322,15 +1329,25 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 	// `i.(struct{ Hz int })`) has no method set to read here, so it is left out, as a generic struct is.
 	if declaredStructType != nil && !typeContainsTypeParams(declaredStructType) {
 		for _, deep := range deepPromotedInterfaces(declaredStructType, v.pkg) {
-			if deep.every {
+			// An interface over the struct's own type parameters (`outer[T]{ wrap[T] }`, `wrap[T]{ Getter[T] }`) has no
+			// record that can name it, so every method of it takes a forwarder, as at depth one (ownTypeParamEmbed).
+			ownTypeParams := typeContainsTypeParams(deep.iface) || len(v.localTypeArgs(deep.iface)) > 0
+
+			if deep.every && !ownTypeParams {
 				ifaceName := convertToCSTypeName(v.getFullyQualifiedTypeName(deep.iface, false))
+				recordedStructName := structTypeName
+
+				// A generic struct is recorded by its definition, as at depth one: its bare name is no C# type (CS0305).
+				if recordName, ok := v.openGenericImplementRecordName(declaredStructType, structTypeName+"<>"); ok {
+					recordedStructName = recordName
+				}
 
 				packageLock.Lock()
 
 				if promotions, exists := promotedInterfaceImplementations[ifaceName]; exists {
-					promotions.Add(structTypeName)
+					promotions.Add(recordedStructName)
 				} else {
-					promotedInterfaceImplementations[ifaceName] = hashset.NewHashSet([]string{structTypeName})
+					promotedInterfaceImplementations[ifaceName] = hashset.NewHashSet([]string{recordedStructName})
 				}
 
 				packageLock.Unlock()

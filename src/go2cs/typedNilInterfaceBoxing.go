@@ -250,11 +250,57 @@ func (v *Visitor) applyTypedNilPointerBox(value ast.Expr, rendered string) strin
 		return v.applyTypedNilFuncBox(valueType, v.funcExprNeverRendersNull(value), v.applyVariadicFuncBoxCast(valueType, rendered))
 	}
 
-	if v.pointerExprNeverRendersNull(value) {
+	return v.withPointerBoundaryAccessor(value, rendered)
+}
+
+// withPointerBoundaryAccessor appends pointerBoundaryAccessor to a rendered pointer expression. The address of a
+// conversion can render as a cast, `(ж<slice<array<nint>>>)(…)`, which the accessor must follow in parentheses.
+func (v *Visitor) withPointerBoundaryAccessor(value ast.Expr, rendered string) string {
+	accessor := v.pointerBoundaryAccessor(value)
+
+	if accessor == "" {
 		return rendered
 	}
 
-	return rendered + "." + typedNilBoxAccessorFor(valueType)
+	if v.isAddressOf(value) && strings.HasPrefix(rendered, "(") {
+		rendered = parenthesizedOperand(rendered)
+	}
+
+	return rendered + "." + accessor
+}
+
+// pointerBoundaryAccessor is the accessor a pointer expression takes on its way into an empty interface, or "" when it
+// needs none. One that may be null takes typedNilBoxAccessorFor. One that provably is not, `&x`, takes the same
+// accessor when its pointee is a slice or map that reaches an unnamed array, `Ꮡx.OrTypedNil(2L)`: x may hold
+// a nil, which names no length, and the static type written here is the last place that does
+// (`x := [][2]int(nil); json.Unmarshal(doc, &x)` decoded empty arrays). It covers whatever put the nil there, a
+// conversion, a parameter, a result, a field, an element. new(T) carries its lengths already (@newOfDims).
+func (v *Visitor) pointerBoundaryAccessor(value ast.Expr) string {
+	valueType := v.getType(value, false)
+
+	if !v.pointerExprNeverRendersNull(value) {
+		return typedNilBoxAccessorFor(valueType)
+	}
+
+	if v.isAddressOf(value) && pointeeHidesArrayDims(valueType) {
+		return typedNilBoxAccessorFor(valueType)
+	}
+
+	return ""
+}
+
+// isAddressOf reports whether a pointer expression is `&x`, or a conversion of one.
+func (v *Visitor) isAddressOf(expr ast.Expr) bool {
+	switch expr := ast.Unparen(expr).(type) {
+	case *ast.UnaryExpr:
+		return expr.Op == token.AND
+	case *ast.CallExpr:
+		if isConversion, _ := v.isTypeConversion(expr); isConversion && len(expr.Args) == 1 {
+			return v.isAddressOf(expr.Args[0])
+		}
+	}
+
+	return false
 }
 
 // applyTypedNilTypeParamBox is the boundary treatment for a value of TYPE-PARAMETER type bound for a REAL empty
@@ -795,6 +841,10 @@ func typedNilContainerAccessorFor(t types.Type) string {
 		if dims := sliceElemArrayDims(container); len(dims) > 0 {
 			return "OrTypedNil(" + dimsLiteralArgs(dims) + ")"
 		}
+
+		// The array lies under a second container, `[][][2]int`. No creation site records its length and no element
+		// shows it, so a live value takes the accessor too, and golib records the length on its backing.
+		return "OrTypedNil(" + dimsLiteralArgs(nilPointeeDims(container.Elem())) + ")"
 	case *types.Map:
 		var keyDims, dims []int64
 
@@ -835,11 +885,23 @@ func (v *Visitor) applyTypedNilContainerBox(value ast.Expr, rendered string) str
 	accessor := typedNilContainerAccessorFor(v.getType(value, false))
 
 	// Applied once: a slot reached by two of the boundary's routes keeps the first application.
-	if accessor == "" || strings.HasSuffix(rendered, "."+accessor) || v.containerExprNeverRendersNil(value) {
+	if accessor == "" || strings.HasSuffix(rendered, "."+accessor) {
+		return rendered
+	}
+
+	if v.containerExprNeverRendersNil(value) && !nestedSliceOfArrays(v.getType(value, false)) {
 		return rendered
 	}
 
 	return parenthesizedOperand(rendered) + "." + accessor
+}
+
+// nestedSliceOfArrays reports whether t is an unnamed slice whose array lies under a second container (`[][][2]int`):
+// the slices whose creation records no length.
+func nestedSliceOfArrays(t types.Type) bool {
+	slice, isSlice := types.Unalias(t).(*types.Slice)
+
+	return isSlice && reachesUnnamedArray(slice.Elem()) && len(sliceElemArrayDims(slice)) == 0
 }
 
 // containerExprNeverRendersNil reports whether a slice-, map- or channel-typed expression already carries its type: a

@@ -2065,7 +2065,12 @@ forward a call that cannot bind (CS1929). go2cs-gen therefore RE-OPENS the inter
 own parameters (`wrap<E> : Lesser<wrap<E>>`), at any depth of nesting (`ReopenInterfaceOverTarget`),
 validated member by member against the target's Go methods, so every closed record of `wrap` shares
 one partial and an argument that only coincides with the target's (a `namer[E]` whose `Get` returns
-`string`) keeps the closed form. (GenTests `GenericValueInterfaceReopenTests`.)
+`string`) keeps the closed form. The methods it has from an embedded struct, interface or func type count
+(`holder[T]` over `struct{ Pipe[T] }`, with `type Pipe[T any] func(T) T`). A Go method names its receiver's type
+parameters itself, so `cell[T]` may have `func (c cell[E]) Once(v E) E`; the forwarder in a struct that embeds a `cell`
+is written in the embedding struct's names. (GenTests
+`GenericValueInterfaceReopenTests` and `GenericPointerInterfaceReopenValidationTests`; behavioral test
+`EmbeddedFuncTypePromotion`.)
 
 A same-package generic whose interface method names its OWN type parameter satisfies a NON-generic interface for
 one instantiation only (`Stack[T]`'s `Push(T)` against `Push(int)`). No re-open applies, so that pair takes a
@@ -3291,6 +3296,57 @@ place and as `Named[B]` in another, or `swap[K, E]` as `Pair[K, E]` and as `Pair
 the `listFunc` pair; before, the pair kept one list (a choice other than in order over the in-order one, and the
 last such choice over earlier ones), and the other site's adapter implemented the wrong interface. Guarded by `TestGenericInterfaceRecordWithTwoChoicesRecordsNeither` in the converter.
 
+A type with NO type parameters can implement a generic interface too, when the interface's methods do not name its
+parameters or name them in ways the type's do not contradict. `return None{}` in a function that returns `Option[T]`
+converts `None` to an `Option[T]` for every `T`:
+
+<!-- source: src/tests/Behavioral/PlainTypeGenericInterface/main.go:35-40 -->
+```go
+func find[T any](v T, ok bool) Option[T] {
+	if ok {
+		return Some[T]{v}
+	}
+	return None{}
+}
+```
+
+A partial of `None` would have to name every `Option<T>`, so `None` does not implement the interface itself. The record
+pairs the type with the interface's definition, and go2cs-gen writes one adapter generic over the INTERFACE's
+parameters, `NoneᴠOption<T> : Option<T>` around a `None`, or `CountжOption<T>` around a `ж<Count>` for a pointer. The
+cast site instantiates it at the interface's arguments, whatever they are (`Option[[]T]` takes `NoneᴠOption<slice<T>>`):
+
+<!-- source: src/tests/Behavioral/PlainTypeGenericInterface/main.cs.target:51-56 -->
+```csharp
+internal static Option<T> find<T>(T v, bool ok) {
+    if (ok) {
+        return new Some<T>(v.ΔCopy());
+    }
+    return new NoneᴠOption<T>(new None());
+}
+```
+
+<!-- source: src/tests/Behavioral/PlainTypeGenericInterface/package_info.cs:41-44 -->
+```csharp
+[assembly: GoImplement(typeof(Count), typeof(Option<>), Pointer = true)]
+[assembly: GoImplement(typeof(Deep), typeof(Option<>))]
+[assembly: GoImplement(typeof(None), typeof(Option<>))]
+[assembly: GoImplement(typeof(None), typeof(Pair<,>))]
+```
+
+The type has to implement the interface at every argument, which the converter asks of the interface at its own
+parameters. A type that implements only some instantiations (`Get() int` as `Getter[K, int]`), one instantiation of a
+generic type (`Some[int]{}` as `Option[T]`) and an interface value (a `Namer` as `Option[T]`) have no adapter; see
+[Known issues](../KnownIssues.md#a-few-values-returned-as-a-generic-interface-in-a-generic-function-do-not-build).
+Guarded by the `PlainTypeGenericInterface` behavioral test (value, pointer, promoted, array and named-int types, two
+interface parameters, `==`, assertions, type switches and `%T`) and `PlainTypeForeignGenericInterface` (the type, the
+interface or both from another package, two interfaces named `Option`, a function-local interface, composite arguments),
+both output-compared against `go run`; by GenTests' `WiderInterfaceAdapterTests`; and by
+`TestPlainTypeBehindGenericInterfaceIsRecordedByDefinition` and `TestDefinitionRecordReadsAsClosed` in the converter.
+<!-- 2026-12-22 (C3, claude/c3-generic-interface-return; found by Go's test/typeparam/issue52026 and issue49049): the
+     closed route recorded `GoImplement<None, Option<T>>`, a type parameter in an assembly attribute (CS0246). The
+     collision parse now reads these records too, since two interfaces of one name behind one type compose one
+     adapter name whichever way they are recorded. -->
+
 A shape-witness carrier on either side (a type whose type parameter's constraint takes a witness, so its C# arity is
 not its Go arity) takes the record only for the identity: the interface takes the type's parameters in order, and
 the two definitions place their witnesses alike (the same positions, the same constraints). Each witness parameter
@@ -4366,8 +4422,10 @@ sizes it.
 
 In an unexported generic FUNCTION the companion sizes these zeros instead, and nothing is tested: `var z T`,
 `new(T)`, a map read of `T`, and a result named in the signature (a blank `_` included), which Go declares at its zero before the body runs
-whether or not the body assigns it, each give the function the companion and read `GoArrayZero.Of<T, Tᴀ>()`:
-<!-- source: src/tests/Behavioral/GenericArrayTypeArgZero/main.cs.target:34-40 -->
+whether or not the body assigns it, each give the function the companion and read `GoArrayZero.Of<T, Tᴀ>()`. So does
+an element built at its zero, which the companion reaches through the element factory: of `make([]T, n)`
+(`new slice<T>(n, () => GoArrayZero.Of<T, Tᴀ>())`), of an array of `T` at any depth, and of a literal that leaves one out:
+<!-- source: src/tests/Behavioral/GenericArrayTypeArgZero/main.cs.target:32-38 -->
 ```csharp
 internal static T /*r*/ named<T, Tᴀ>()
     where Tᴀ : IGoArrayDims
@@ -4419,8 +4477,8 @@ unread, in a function with no `defer`, builds none (`V v = default!;`), so a cac
 read of every array. A channel that generic code made (`make(chan T)`) takes the length from the
 first value sent to it, and a receive once it is closed refuses only if there was none. Not covered: a failed type
 assertion to the type parameter in a method or an exported function, a composite literal
-that leaves a type-parameter field out, and the elements of `make([]T, n)` and of an array of `T` (`var a [2]T`), in
-generic code (a slice or array whose elements are all assigned before they are read is right); and a generic struct holding both its type
+that leaves a type-parameter field out, and the elements of `make([]T, n)` and of an array of `T` (`var a [2]T`), in a
+method or an exported function of an importable package (a slice or array whose elements are all assigned before they are read is right); and a generic struct holding both its type
 parameter and an array field of its own (it is built through its constructor before the zero check is
 reached). A `[0]E` type argument panics too, where Go's empty array is right: `[0]E` and `[2]E` are one
 C# type argument, `array<E>`, so no zero site can tell them apart. A copy of a concrete instantiation holding an
@@ -4444,7 +4502,7 @@ result, blank named result, `new(T)`, address-taken `var` zero, named result a d
 each panic by name, and so does a non-empty stack's pop, whose zero Go never shows (pinned as a limit); a cache hit
 runs, and so do a closed channel something was sent to and one made with a length;
 a `new(T)` the next statement overwrites runs; an unexported generic function's address-taken `var` zero is sized by its companion;
-a hit, a blank miss, an ok-guarded miss, slice and int arguments run; the element length of `make([]T, n)` and of
+a hit, a blank miss, an ok-guarded miss, slice and int arguments run; the element length of a method's `make([]T, n)` and
 `[2]T` is pinned at 0 as a limit, and so are `iter.Pull` and `iter.Pull2` over an array element, which refuse;
 `maps.Equal` over array values runs; exit and stdout compared against an expected output); the converter unit test
 `TestArrayTypeArgZero` (the emitted forms, the two exempt reads, exactly two `GO2CS2019` warnings at the
@@ -4452,7 +4510,8 @@ two unnamed-array sites) and `TestUnsizedNewStore` (the paired box, and the shap
 `GolibTests.GoZeroArrayRefusalTests` (every overload, array and non-array, and the unchecked
 zero golib's map reads); `ZeroValueNeedyStructPaths` (every zero above with a struct that holds an array, output-compared
 against `go run`), `GolibTests.GoTypeArgZeroTests` and `GenTests.GoZeroConstructionHookTests`; `GenericArrayTypeArgZero` (an unexported generic function's named result, read unassigned and
-assigned, and its blank named result, sized by its companion; non-generic blank results of an array and of a struct
+assigned, and its blank named result, sized by its companion; every element form above, over plain, nested and
+struct-holding arrays with ordinary types beside them; non-generic blank results of an array and of a struct
 holding one; `maps.Equal` over array values on a miss and a hit; output-compared against `go run`).
 
 

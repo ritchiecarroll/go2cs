@@ -63,7 +63,11 @@ internal static void main() {
 
     fmt.Println(prefix(v, 2), prefix(v[1..], 2), prefix(p, 3), prefix(xyzˢ, 1));
     fmt.Println(sum(v), sum(p), sum(v[2..]), sum(slice<byte>("ab"u8)));
-    fmt.Println((@string)spread(slice<byte>("<"u8), v), (@string)spread(slice<byte>("<"u8), p));
+    var evalᴛ1 = slice<byte>("<"u8);
+    var evalᴛ2 = spread(evalᴛ1, v);
+    var evalᴛ3 = slice<byte>("<"u8);
+    var evalᴛ4 = spread(evalᴛ3, p);
+    fmt.Println((@string)evalᴛ2, (@string)evalᴛ4);
 
     var b = toBytes(v);
     b[0] = (byte)'A';

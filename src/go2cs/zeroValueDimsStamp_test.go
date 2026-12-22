@@ -254,10 +254,20 @@ func TestZeroValueBoxesCarryTheirArrayDims(t *testing.T) {
 		}
 	}
 
-	// A value-holding box is folded into heap<T>(value, out …), which has no dims overload; the value carries
-	// its own lengths.
-	if body := emittedFunction(t, mainCs, "heapValued"); strings.Contains(body, "4L") || !strings.Contains(body, "out var Ꮡs)") {
-		t.Errorf("heapValued: want the unstamped value form, got:\n%s", body)
+	// A value-holding box is folded into heap<T>(value, out …), which has no dims overload. The value may be, or
+	// become, a nil that names no length, so the address passes the lengths where it enters an interface.
+	if body := emittedFunction(t, mainCs, "heapValued"); !strings.Contains(body, "out var Ꮡs);") || !strings.Contains(body, "sink(Ꮡs.OrTypedNil(4L));") {
+		t.Errorf("heapValued: want the unstamped value form and the stamped address, got:\n%s", body)
+	}
+
+	// CONTROLS: the address of a slice with no array, and of a named container, which carries its own lengths.
+	for _, arm := range []struct{ function, want string }{
+		{"heapPlain", "sink(Ꮡs);"},
+		{"heapNamed", "sink(Ꮡn);"},
+	} {
+		if body := emittedFunction(t, mainCs, arm.function); !strings.Contains(body, arm.want) {
+			t.Errorf("%s: want the bare address %q, got:\n%s", arm.function, arm.want, body)
+		}
 	}
 }
 

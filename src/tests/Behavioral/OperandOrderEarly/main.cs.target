@@ -140,9 +140,8 @@ internal static void main() {
     fmt.Println("printf comparison:", fmt.Sprintf("%v %d"u8, h.got == 1, mut()));
     reset();
     var evalᴛ44 = say("L") == 0 || say("R") == 1;
-    var evalᴛ45 = evalᴛ44;
-    var evalᴛ46 = say("after");
-    fmt.Println("&& unit:", fmt.Sprint(g, evalᴛ45, evalᴛ46));
+    var evalᴛ45 = say("after");
+    fmt.Println("&& unit:", fmt.Sprint(g, evalᴛ44, evalᴛ45));
     reset();
     fmt.Println("&& without a call:", g == 1 && !flag, mut());
 }

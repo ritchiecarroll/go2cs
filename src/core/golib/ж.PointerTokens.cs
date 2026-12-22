@@ -92,6 +92,48 @@ namespace go;
     // global lock there would serialize goroutines through a conversion that is otherwise free.
     private static readonly ConcurrentDictionary<nuint, WeakReference<object>> s_table = new();
 
+    // The numbers above that C memory alone answered for (INativeRooted.IsInCMemory). Such an address stays what it is when
+    // the last pointer to it is collected, where a Go value's may name something else by then (Resolve's `collected`). A
+    // number is here only while the table holds it, and leaves when a Go value registers it.
+    private static readonly ConcurrentDictionary<nuint, byte> s_inCMemory = new();
+    private static volatile bool s_anyInCMemory;
+
+    // A number the table held for something else, whose box may be dead, is not taken for C memory's: a pointer made from a
+    // bare number (`(*T)(unsafe.Pointer(n))`) says it is over C memory and may be over a Go value that moved.
+    private static void RememberCMemory(nuint number, object box, bool added)
+    {
+        if (box is INativeRooted { IsInCMemory: true })
+        {
+            if (added)
+            {
+                s_inCMemory[number] = 0;
+                s_anyInCMemory = true;
+            }
+        }
+        else if (s_anyInCMemory)
+        {
+            s_inCMemory.TryRemove(number, out _);
+        }
+
+        GC.KeepAlive(box);
+    }
+
+    // Removes an entry whose box is dead, by COMPARE, and answers whether it was C memory's.
+    private static bool RemoveDead(nuint number, WeakReference<object> weak)
+    {
+        bool inCMemory = s_anyInCMemory && s_inCMemory.ContainsKey(number);
+
+        if (s_table.TryRemove(new System.Collections.Generic.KeyValuePair<nuint, WeakReference<object>>(number, weak)))
+        {
+            Interlocked.Decrement(ref s_count);
+
+            if (inCMemory)
+                s_inCMemory.TryRemove(number, out _);
+        }
+
+        return inCMemory;
+    }
+
     // A DELEGATE's token is derived from its TARGET METHOD rather than from the delegate instance
     // (see reflect's reflectPointerToken), which is what makes two method values of one method share
     // an identity the way Go's shared trampoline does. That collapse has one consequence this table
@@ -515,6 +557,55 @@ namespace go;
         return ((ulong)number & TagMask) == TagBit;
     }
 
+    // The span of every address ever registered: s_lowestAddress > s_highestAddress while there is none. It only grows, and
+    // StoreKeeping grows it before the address is in the table, so a number outside it cannot be in the table.
+    private static nuint s_lowestAddress = nuint.MaxValue;
+    private static nuint s_highestAddress;
+
+    // Whether number is a user-memory address that no Go value was ever registered at, told without the table. False says
+    // nothing: the number may still be unregistered. C memory (mmap, malloc) lies outside the Go heap's span, so a
+    // converted C library's loads and stores, each a number converted to a pointer, pay two compares here and no lookup.
+    //
+    // ACROSS THREADS. The number exists only once its registration has returned, and CoverAddress's exchange is a full fence
+    // before that. The barrier here keeps the two reads after the read that got the number, whatever way it came (a plain
+    // racy load included), so a thread that has the number has the span that covers it. It is no instruction on x64.
+    internal static bool IsNeverRegistered(nuint number)
+    {
+        Volatile.ReadBarrier();
+
+        return number != 0 && !NamesNoUserMemory(number) &&
+               (number < Volatile.Read(ref s_lowestAddress) || number > Volatile.Read(ref s_highestAddress));
+    }
+
+    private static void CoverAddress(nuint key)
+    {
+        if (NamesNoUserMemory(key))
+            return;
+
+        for (nuint low = Volatile.Read(ref s_lowestAddress); key < low;)
+        {
+            nuint seen = Interlocked.CompareExchange(ref s_lowestAddress, key, low);
+
+            if (seen == low)
+                break;
+
+            low = seen;
+        }
+
+        for (nuint high = Volatile.Read(ref s_highestAddress); key > high;)
+        {
+            nuint seen = Interlocked.CompareExchange(ref s_highestAddress, key, high);
+
+            if (seen == high)
+                break;
+
+            high = seen;
+        }
+    }
+
+    // Whether the table holds an entry at number, alive or dead: the test of the order above.
+    internal static bool HasEntryAt(nuint number) => s_table.ContainsKey(number);
+
     internal static bool IsTokenArithmetic(nuint number)
     {
         if (number == 0 || Volatile.Read(ref s_count) == 0)
@@ -522,7 +613,7 @@ namespace go;
 
         nuint allocationBase = number & ~(nuint)0xFFFFFFFFu;
 
-        if (allocationBase == 0 || allocationBase == number)
+        if (allocationBase == 0 || allocationBase == number || IsNeverRegistered(allocationBase))
             return false;
 
         return s_table.TryGetValue(allocationBase, out WeakReference<object>? weak) &&
@@ -565,6 +656,8 @@ namespace go;
     // a full list keeps one per box (Registrants.Compact).
     private static bool StoreKeeping(nuint key, WeakReference<object> registrant, object box, Func<object, nuint, object, bool> keeps)
     {
+        CoverAddress(key); // before the entry is visible (IsNeverRegistered)
+
         while (true)
         {
             if (!s_table.TryGetValue(key, out WeakReference<object>? current))
@@ -621,6 +714,7 @@ namespace go;
         // of another box type that still answers here (StoreKeeping), whichever one it replaces.
         int count = Interlocked.Increment(ref s_count);
         bool added = StoreKeeping(token, new WeakReference<object>(box), box, s_keepsAnotherType);
+        RememberCMemory(token, box, added);
 
         // An element token over a managed backing array remembers that backing, so a number stepped from it by the
         // element's Go size resolves to the sibling element (C45-INTERIOR-REACH (a), ж.ElementStorage.cs).
@@ -704,7 +798,10 @@ namespace go;
         // (StoreKeeping), or its number would stop resolving the moment this later registrant died.
         int count = Interlocked.Increment(ref s_count);
 
-        if (!StoreKeeping(address, new WeakReference<object>(box), box, s_keepsPinned))
+        bool added = StoreKeeping(address, new WeakReference<object>(box), box, s_keepsPinned);
+        RememberCMemory(address, box, added);
+
+        if (!added)
         {
             Interlocked.Decrement(ref s_count);
             return;
@@ -821,7 +918,8 @@ namespace go;
 
     /// <summary>
     /// As above; <paramref name="collected"/> reports a miss on a number that was a Go value's and whose last pointer is
-    /// collected, so the value may have moved from it. A header refuses such a number by name.
+    /// collected, so the value may have moved from it. A header refuses such a number by name. One that C memory answered
+    /// for is an address still, and is not reported.
     /// </summary>
     internal static object? Resolve(nuint token, out bool collected)
     {
@@ -838,8 +936,8 @@ namespace go;
         // perturb what it measures.
 
         // The fast path every non-reflect program takes: nothing was ever registered, so no token
-        // can resolve and the conversion goes straight to its native-address route.
-        if (token == 0 || Volatile.Read(ref s_count) == 0)
+        // can resolve and the conversion goes straight to its native-address route. Nor can an address outside the span.
+        if (token == 0 || Volatile.Read(ref s_count) == 0 || IsNeverRegistered(token))
             return null;
 
         if (!s_table.TryGetValue(token, out WeakReference<object>? weak))
@@ -853,10 +951,7 @@ namespace go;
             if (Volatile.Read(ref s_displacedCount) != 0 && Promote(token, weak) is { } kept)
                 return kept;
 
-            if (s_table.TryRemove(new System.Collections.Generic.KeyValuePair<nuint, WeakReference<object>>(token, weak)))
-                Interlocked.Decrement(ref s_count);
-
-            collected = true;
+            collected = !RemoveDead(token, weak);
             return null;
         }
 
@@ -1155,11 +1250,8 @@ namespace go;
             foreach ((nuint token, WeakReference<object> weak) in s_table)
             {
                 // By compare, and never while an earlier registrant of the address is alive and pinned there.
-                if (!weak.TryGetTarget(out _) && (Volatile.Read(ref s_displacedCount) == 0 || Promote(token, weak) is null) &&
-                    s_table.TryRemove(new System.Collections.Generic.KeyValuePair<nuint, WeakReference<object>>(token, weak)))
-                {
-                    Interlocked.Decrement(ref s_count);
-                }
+                if (!weak.TryGetTarget(out _) && (Volatile.Read(ref s_displacedCount) == 0 || Promote(token, weak) is null))
+                    RemoveDead(token, weak);
             }
 
             // And the kept registrants: the dead go, and a list left empty goes with them.

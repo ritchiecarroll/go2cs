@@ -136,54 +136,48 @@ internal static partial void packed(ж<Δrecord> p, map<@string, nint> mʗp, nam
     var evalᴛ1 = words(nm);
     var evalᴛ2 = load(@unsafe.Pointer.FromPinnedBox(Ꮡnm));
     var evalᴛ3 = pack(evalᴛ1.typ, evalᴛ2);
-    var evalᴛ4 = evalᴛ3._<namedMap>();
-    var evalᴛ5 = words(c);
-    var evalᴛ6 = load(@unsafe.Pointer.FromPinnedBox(Ꮡc));
-    var evalᴛ7 = pack(evalᴛ5.typ, evalᴛ6);
-    var evalᴛ8 = evalᴛ7._ᶜʰ<channel<nint>>(GoChanDir.Both);
-    var evalᴛ9 = ᐸꟷ(evalᴛ8);
-    var evalᴛ10 = words((f).OrTypedNilFunc());
-    var evalᴛ11 = load(@unsafe.Pointer.FromPinnedBox(Ꮡf));
-    var evalᴛ12 = pack(evalᴛ10.typ, evalᴛ11);
-    var evalᴛ13 = evalᴛ12._ᶠ<Func<nint>>();
-    var evalᴛ14 = evalᴛ13();
-    fmt.Println("packed:", m["packed"], evalᴛ4["a"],
-        evalᴛ9, evalᴛ14);
+    var evalᴛ4 = words(c);
+    var evalᴛ5 = load(@unsafe.Pointer.FromPinnedBox(Ꮡc));
+    var evalᴛ6 = pack(evalᴛ4.typ, evalᴛ5);
+    var evalᴛ7 = ᐸꟷ(evalᴛ6._ᶜʰ<channel<nint>>(GoChanDir.Both));
+    var evalᴛ8 = words((f).OrTypedNilFunc());
+    var evalᴛ9 = load(@unsafe.Pointer.FromPinnedBox(Ꮡf));
+    var evalᴛ10 = pack(evalᴛ8.typ, evalᴛ9);
+    var evalᴛ11 = evalᴛ10._ᶠ<Func<nint>>()();
+    fmt.Println("packed:", m["packed"], evalᴛ3._<namedMap>()["a"],
+        evalᴛ7, evalᴛ11);
     System.GC.KeepAlive(Ꮡnm);
     System.GC.KeepAlive(Ꮡc);
     System.GC.KeepAlive(Ꮡf);
-    var evalᴛ15 = words(nm);
-    var evalᴛ16 = load(@unsafe.Pointer.FromPinnedBox(Ꮡm));
+    var evalᴛ12 = words(nm);
+    var evalᴛ13 = load(@unsafe.Pointer.FromPinnedBox(Ꮡm));
+    var evalᴛ14 = pack(evalᴛ12.typ, evalᴛ13);
+    var evalᴛ15 = words((default(namedFunc)!).OrTypedNilFunc());
+    var evalᴛ16 = load(@unsafe.Pointer.FromPinnedBox(Ꮡf));
     var evalᴛ17 = pack(evalᴛ15.typ, evalᴛ16);
-    var evalᴛ18 = evalᴛ17._<namedMap>();
+    var evalᴛ18 = evalᴛ17._ᶠ<namedFunc>()();
     var evalᴛ19 = words((default(namedFunc)!).OrTypedNilFunc());
-    var evalᴛ20 = load(@unsafe.Pointer.FromPinnedBox(Ꮡf));
-    var evalᴛ21 = pack(evalᴛ19.typ, evalᴛ20);
-    var evalᴛ22 = evalᴛ21._ᶠ<namedFunc>();
-    var evalᴛ23 = evalᴛ22();
-    var evalᴛ24 = words((default(namedFunc)!).OrTypedNilFunc());
-    var evalᴛ25 = words((f).OrTypedNilFunc());
-    var evalᴛ26 = pack(evalᴛ24.typ, evalᴛ25.data);
-    var evalᴛ27 = evalᴛ26._ᶠ<namedFunc>();
-    var evalᴛ28 = evalᴛ27();
-    fmt.Println("packed as another type:", evalᴛ18["packed"],
-        evalᴛ23, evalᴛ28);
+    var evalᴛ20 = words((f).OrTypedNilFunc());
+    var evalᴛ21 = pack(evalᴛ19.typ, evalᴛ20.data);
+    var evalᴛ22 = evalᴛ21._ᶠ<namedFunc>()();
+    fmt.Println("packed as another type:", evalᴛ14._<namedMap>()["packed"],
+        evalᴛ18, evalᴛ22);
     System.GC.KeepAlive(Ꮡm);
     System.GC.KeepAlive(Ꮡf);
 
     @unsafe.Pointer up = @unsafe.Pointer.FromPinnedBox(p);
     namedPointer v = (namedPointer)up;
-    var evalᴛ29 = words(v);
-    var evalᴛ30 = evalᴛ29.data == up;
-    var evalᴛ31 = words((namedPointer)default);
-    var evalᴛ32 = evalᴛ31.data == nil;
-    var evalᴛ33 = words(v);
-    var evalᴛ34 = pack(evalᴛ33.typ, up);
-    var evalᴛ35 = evalᴛ34._<namedPointer>();
-    var evalᴛ36 = words(v);
-    var evalᴛ37 = pack(evalᴛ36.typ, nil);
-    fmt.Println("named unsafe.Pointer:", evalᴛ30, evalᴛ32,
-        (@unsafe.Pointer.To<Δrecord>(evalᴛ35)).Name, (@unsafe.Pointer)(evalᴛ37._<namedPointer>()) == nil);
+    var evalᴛ23 = words(v);
+    var evalᴛ24 = evalᴛ23.data == up;
+    var evalᴛ25 = ((namedPointer)default);
+    var evalᴛ26 = words(evalᴛ25);
+    var evalᴛ27 = evalᴛ26.data == nil;
+    var evalᴛ28 = words(v);
+    var evalᴛ29 = pack(evalᴛ28.typ, up);
+    var evalᴛ30 = words(v);
+    var evalᴛ31 = pack(evalᴛ30.typ, nil);
+    fmt.Println("named unsafe.Pointer:", evalᴛ24, evalᴛ27,
+        (@unsafe.Pointer.To<Δrecord>(evalᴛ29._<namedPointer>())).Name, (@unsafe.Pointer)(evalᴛ31._<namedPointer>()) == nil);
 }
 
 partial struct wordHolder {
@@ -224,11 +218,10 @@ internal static void twoNames(namedMap nmʗp, namedChan ncʗp) {
     var evalᴛ1 = words((otherMap)default);
     var evalᴛ2 = load(@unsafe.Pointer.FromPinnedBox(Ꮡnm));
     var evalᴛ3 = pack(evalᴛ1.typ, evalᴛ2);
-    var evalᴛ4 = evalᴛ3._<otherMap>();
-    var evalᴛ5 = words((otherMap)default);
-    var evalᴛ6 = words(nm);
-    var evalᴛ7 = pack(evalᴛ5.typ, evalᴛ6.data);
-    fmt.Println("one map, two names:", evalᴛ4["a"], evalᴛ7._<otherMap>()["a"]);
+    var evalᴛ4 = words((otherMap)default);
+    var evalᴛ5 = words(nm);
+    var evalᴛ6 = pack(evalᴛ4.typ, evalᴛ5.data);
+    fmt.Println("one map, two names:", evalᴛ3._<otherMap>()["a"], evalᴛ6._<otherMap>()["a"]);
     System.GC.KeepAlive(Ꮡnm);
     fmt.Println("one channel, two names:", ((channel<nint>)(pack(words((otherChan)default).typ, load(@unsafe.Pointer.FromPinnedBox(Ꮡnc)))._<otherChan>())) == ((channel<nint>)nc),
         cap(pack(words((recvChan)default).typ, load(@unsafe.Pointer.FromPinnedBox(Ꮡnc)))._<recvChan>()) == cap(nc));

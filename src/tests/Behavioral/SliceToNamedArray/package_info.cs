@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("SliceToNamedArray.go", "SliceToNamedArray.cs", "AA0YooKClKYACxiCgJKCloKAkoKWhIKCgoKWgoKWgpaCloKCgoKCgpaWgoKCgoKCgg==", "33-33:1;39-39:1", "", "", "", "37:43,38:9,44:45,45:9")]
+[assembly: GoPositionMap("SliceToNamedArray.go", "SliceToNamedArray.cs", "AA0YooKClKYACxiCgJKCloKAkoKWhIKCgoKWgoKWgsaCloKCgoKCgpaWgoKCgoKCgg==", "33-33:1;39-39:1", "", "", "", "37:43,38:9,44:45,45:9")]
 // </GoSourcePositionMaps>
 
 namespace go;

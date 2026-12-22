@@ -99,8 +99,17 @@ internal static void main() {
     var (ᴛ3, ᴛ4) = either(slice<byte>("t"u8));
     fmt.Println(ᴛ3, ᴛ4);
     var b = (Buf)slice<byte>((@string)"hello"u8);
-    fmt.Println(toText(b), (@string)(slice<byte>)toBuf(slice<byte>("x"u8)), (@string)toCore(b), (@string)(slice<byte>)fromBuf<Buf>(b), (@string)(slice<byte>)fromText<Buf>((@string)"tt"));
-    fmt.Println((@string)fromRunes<slice<rune>>("héy"), ((@string)builtin.widen<MyByte, byte>(fromMine<slice<MyByte>>("AB"), elemᴛ0 => (byte)elemᴛ0)), (@string)(slice<byte>)konst<Buf>());
+    var evalᴛ1 = toText(b);
+    var evalᴛ2 = slice<byte>("x"u8);
+    var evalᴛ3 = toBuf(evalᴛ2);
+    var evalᴛ4 = toCore(b);
+    var evalᴛ5 = fromBuf<Buf>(b);
+    var evalᴛ6 = fromText<Buf>((@string)"tt");
+    fmt.Println(evalᴛ1, (@string)(slice<byte>)evalᴛ3, (@string)evalᴛ4, (@string)(slice<byte>)evalᴛ5, (@string)(slice<byte>)evalᴛ6);
+    var evalᴛ7 = fromRunes<slice<rune>>("héy");
+    var evalᴛ8 = fromMine<slice<MyByte>>("AB");
+    var evalᴛ9 = konst<Buf>();
+    fmt.Println((@string)evalᴛ7, ((@string)builtin.widen<MyByte, byte>(evalᴛ8, elemᴛ0 => (byte)elemᴛ0)), (@string)(slice<byte>)evalᴛ9);
     var s = slice<nint>([1, 2, 3]);
     var i = elems<ints, nint>(s);
     i[0] = 10;
@@ -110,12 +119,17 @@ internal static void main() {
     fmt.Printf("%v %T %v\n"u8, s, j, cap(core<ints, nint>(i[..1])));
     var c = toBuf(b);
     c[0] = (byte)'j';
-    fmt.Println((@string)(slice<byte>)b, (@string)(slice<byte>)same(b));
+    var evalᴛ10 = same(b);
+    fmt.Println((@string)(slice<byte>)b, (@string)(slice<byte>)evalᴛ10);
     Text t = toText(b);
     b[0] = (byte)'c';
     fmt.Println(t, (@string)(slice<byte>)b);
     fmt.Println(core<ints, nint>((ints)default) == nil, elems<ints, nint>(default) == nil, toBuf((Buf)default) == nil, toS(slice<byte>(default)) == ""u8, len(from<Buf>("")), from<Buf>("") == nil);
-    fmt.Println(((@string)toCore(append((Buf)default, (byte)'z'))) + toS(slice<byte>("!"u8)));
+    var evalᴛ11 = append((Buf)default, (byte)'z');
+    var evalᴛ12 = toCore(evalᴛ11);
+    var evalᴛ13 = slice<byte>("!"u8);
+    var evalᴛ14 = toS(evalᴛ13);
+    fmt.Println(((@string)evalᴛ12) + evalᴛ14);
 }
 
 } // end main_package

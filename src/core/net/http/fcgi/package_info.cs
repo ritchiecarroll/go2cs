@@ -75,7 +75,7 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("net/http/fcgi/child.go", "child.cs", "ACVKgsqCqJKCgoKCgpSCgoKUgoKUgoKCggANHKLugqaCgpSClAAMBoKClIKClIKClIIABhDCgpSCkoKkgoKmgoKUpoKCAAgUgu6igoKCgoCCpICC2pS4uNSygpSmlKamgoKUgoKUgoLIgpKUgqSCgoKmpJSUppSCgqakgoK2pIKCgpSUlKSCgoK8ooKCgqamsoKClIKkgoKCgqaCggAIEoKUgriCgqYABBTSgoKCgpSUgpSCgoKUggAEEvKC6rSalILclKY=", "", "", "87=newWriter/1/1/3;177=newConn/1/1/1", "187:17")]
-[assembly: GoPositionMap("net/http/fcgi/fcgi.go", "fcgi.cs", "AEqeAYKClIKC7oKCgoKCAA0egqiygoKCgpQACxCygpSClIKClKaCqLKCgoKCgpSClIKUgqaCgoKCpoKCgoKCgoCCpICCpICCtoKmgoKUkoKClIKClKaCgpSmgoKCgpSCAAkUgoKClKaCgoIAChaCgoKCgpSClIKUppQ=")]
+[assembly: GoPositionMap("net/http/fcgi/fcgi.go", "fcgi.cs", "AEqeAYKClIKC7oKCgoKCAA0egqiygoKCgpQACxCygpSClIKClKaCqLKCgoKCgpSClIKUkqaCgoKCpoKCgoKCgoCCpICCpICCtoKmgoKUkoKClIKClKaCgpSmgoKCgpSCAAkUgoKClKaCgoIAChaCgoKCgpSClIKUppQ=")]
 // </GoSourcePositionMaps>
 
 namespace go.net.http;

@@ -21,6 +21,18 @@
   also admits a linker input, search directory or `-Wl,--just-symbols` file it matches, and embedded LLVM bitcode
   sections in an object file are no longer refused, as in `go build`.
   <!-- src/go2cs/cgoFlagSecurity.go, the port of src/cmd/go/internal/work/security.go at go1.26.12 (b36498573c). -->
+- SEAT claude/p2-generic-struct-foreign-methods — **Fixed: some structs did not have the methods of another package's
+  type that they embed.** First, generic structs. With `type cache[K comparable, V any] struct { sync.RWMutex; … }`,
+  `any(&c).(sync.Locker)` was false. A generic struct that embeds `time.Time` printed its fields and marshaled to JSON as
+  an object, where Go uses the time's `String` and `MarshalJSON`. Second, structs two or more embeds above a type
+  with pointer receivers: with `type layered struct { cache }` over `type cache struct { sync.RWMutex }`,
+  `any(&l).(sync.Locker)` was false. In both cases the program ran with no message; calls written in the code
+  (`c.Lock()`) were right. Third, a method name that occurs at two depths: the struct now has the shallower one, as in
+  Go, where one of them comes from another package. Assigning such a struct to a `sync.Locker` variable could stop the
+  build (CS0411, CS1929).
+  <!-- src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs EmitCrossPackage; behavioral test
+       EmbeddedGenericPromotion (generic_struct.go) and XpkgPromotedMethodSet (levels.go); GenTests
+       CrossPackagePromotedForwarderTests. COORD 20261222T052906Z. -->
 - SEAT claude/i9-pin-registry-scan — **Taking the address of one slice element many times no longer slows down as it
   goes.** Each `&b[0]` converted to `unsafe.Pointer` was checked against every earlier one at that address, so the
   k-th cost k, and gorilla/websocket's mask loop, which does this once per 8-byte word, slowed down as a message grew.
@@ -46,6 +58,19 @@
   compile. They now run as in Go.
   <!-- src/go2cs/identifierNaming.go getMethodName; go2cs-gen Common.IsDelegateMemberName; behavioral test DelegateNames;
        GenTests SystemDelegateMemberNamesTests and DelegateMethodForwardTests. -->
+- SEAT claude/p2-delegate-names-followups — **Fixed: two more names met C#'s.** An import given the name of a .NET type
+  (`import Exception "errors"`) hid it as a Go type did, and the project did not build. And `runtime.Caller`,
+  `runtime.FuncForPC` and a traceback printed go2cs's rename mark (`main.Handler.ΔInvoke`, `main.str.ΔToString`) where
+  Go prints `main.Handler.Invoke`.
+  <!-- src/go2cs/hiddenSystemNames.go; src/core/runtime/managed_impl.cs goFunctionName and goTypeName, golib GoSyntheticPC.GoNameOf; behavioral test DelegateNames (alias/, names.go). COORD
+       20261222T032806Z, from i9's read of the delegate names seat. -->
+- SEAT claude/p2-delegate-names-followups — **Fixed: a generic struct that embeds a generic func type did not build
+  as a generic interface.** `struct{ Pipe[T] }`, with `type Pipe[T any] func(T) T`, converted to `runner[int]` stopped
+  the C# build with CS1929. So did embedding a generic struct whose method names the type parameter its own way
+  (`func (c cell[E]) Once(v E) E` on `type cell[T any]`).
+  <!-- src/gen/go2cs-gen/ImplementGenerator.cs PromotesGoMethod, StructDeclarationSyntaxExtensions.cs
+       ReceiverParameterNames; behavioral test EmbeddedFuncTypePromotion (generic.go);
+       GenTests GenericPointerInterfaceReopenValidationTests. COORD 20261222T030904Z. -->
 - SEAT claude/h-deterministic-prune — **Fixed: converting the same package twice could produce different interface
   records.** A value type that implements a chain of embedded interfaces (`WithTicker` embeds `Clock`, which embeds
   `PassiveClock`) sometimes kept a redundant `GoImplement` record for the innermost interface, depending on map order.
@@ -760,6 +785,12 @@
   is called too.
   <!-- src/go2cs/foreignUnexportedPromotionRefusal.go and foreignPromotionRecord.go, go2cs-gen ForeignPromotions.cs;
        behavioral row SealedInterfaceForeignValue. 20 of 27 conversions answered "" on a probe. COORD 20261222T030904Z. -->
+- SEAT claude/c1-native-memory-fast-path — **A converted C library's loads and stores are faster than in the last
+  release.** Code like `modernc.org/libc`'s reads and writes its own memory as `*(*int32)(unsafe.Pointer(p))` and
+  `(*T)(unsafe.Pointer(p)).f`, and views it with `unsafe.Slice`. All three now skip the bookkeeping that only a pointer to
+  a Go value needs, with and without Native AOT.
+  <!-- golib ManagedPointerTokens.IsNeverRegistered (the span of registered addresses) and NativeBox.FieldRef (an accessor
+       found to land at Go's offset is kept). GolibTests NativeMemoryFastPathTests. COORD, 2026-12-22. -->
 - SEAT claude/c4-sealed-through-embed — **Fixed: a type assertion finds another package's interface through an embed.**
   For `type W struct{ lib.V }`, where `lib.V` has an unexported method that `lib.Sealed` asks for, `v.(lib.Sealed)` and
   `case lib.Sealed:` read false in every package where Go reads true, with no message, unless the package that declares
@@ -801,3 +832,26 @@
   interface's now. Calls written in the program were always right.
   <!-- go2cs-gen StructTypeTemplate, m_interfaceMethods; GenTests EmbeddedInterfaceTieTests, behavioral row
        PromotedForeignDepth (ifacetie.go). R's random programs, COORD 20261222T141050Z. -->
+- SEAT claude/c3-nil-slice-array-length — **Fixed: decoding JSON into a nil slice of arrays lost the arrays, with no
+  error.** With `x := [][2]int(nil)`, `json.Unmarshal([]byte("[[1,2]]"), &x)` left `[[]]` where Go leaves `[[1 2]]`. The
+  same held for a nil that came from a parameter, a function's result, a later `x = nil`, a slice element or a map, and
+  for a struct field with the array under two containers, such as a GeoJSON polygon's `[][][2]float64`. All of them now
+  decode as in Go. Where the array's length still cannot be known, as in generic code, decoding panics and names the type.
+  <!-- src/go2cs/typedNilInterfaceBoxing.go pointerBoundaryAccessor, fieldDimsCargo.go fieldCargoDims, golib
+       GoReflect.PointeeDims.cs, reflect value_impl.cs SetLen, MakeSlice and MakeMapWithSize; behavioral row
+       NilSliceArrayLength. Found by the account A reviewer on 8e69c097d8; the nested shapes by this seat's probe. -->
+- SEAT claude/p1-statement-known-issues — **A function literal in a `for` loop's condition or post uses the loop's
+  variables, and `x++` reads its operand as `x += 1` does.** A loop over a struct whose condition or post holds a literal
+  that uses the loop variable did not build (CS0841) or never ended. Over an `int`, a literal that the condition or the
+  post saves read the variable's last value. `xs[store(o.Get)]++` saved a func value that saw
+  later writes to `o`. All now follow Go.
+  <!-- variableAnalysisOperations.go capturedInClause, visitForStmt.go forClausePerIterVars, visitIncDecStmt.go; rows
+       ClauseFuncLiterals and IncDecIndexOrder; two Known issues moved to the fixed entries. The type switch guard's
+       came with claude/c2-shadow-literal-assign. -->
+- SEAT claude/p2-parenthesized-targets — **Fixed: a swap whose targets stand in parentheses lost a value.**
+  `(*p), y = y, (*p)`, and a swap function with the body `(*a), (*b) = (*b), (*a)`, left the same value in both; they
+  swap now. The same holds for a variable, a field, an element or a map entry in parentheses, and when the right side
+  panics nothing is stored, as in Go. go2cs 1.26.11.1 had it, and the program built without a report.
+  <!-- parenTargets.go; behavioral row ParenthesizedTargets, TestAParenthesizedTargetEmitsAsThePlainOne. Found by the
+       account A reviewer, COORD 20261222T185751Z and 190646Z. Also in this seat, text only: Known issues says that a
+       single assignment whose target panics does so before the call on its right. -->

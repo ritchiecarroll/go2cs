@@ -204,7 +204,7 @@ public class HeaderWriteThroughTests
     public void ANumberRefusedOnceIsRefusedAgain()
     {
         // The registry says that a number's box is gone once, and more arrays than the hold remembers are lost in between.
-        uintptr data = ReadNumber(Text(0));
+        uintptr data = LostNumber(0);
         LoseOthers(5);
         Collect();
         Assert.ThrowsException<PanicException>(() => Store(data, 6));
@@ -216,12 +216,16 @@ public class HeaderWriteThroughTests
         }
 
         // One the hold has forgotten by the time it is first stored: only the registry says it is gone.
-        data = ReadNumber(Text(1));
+        data = LostNumber(1);
         LoseOthers(300);
         Collect();
         Assert.ThrowsException<PanicException>(() => Store(data, 6), "first");
         Assert.ThrowsException<PanicException>(() => Store(data, 6), "again");
     }
+
+    // In a frame of its own: an unoptimized caller keeps the array it handed over alive, and a live array in place answers.
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static uintptr LostNumber(int i) => ReadNumber(Text(i));
 
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     private static void LoseOthers(int count)

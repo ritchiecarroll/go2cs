@@ -246,6 +246,24 @@ namespace go;
 
     private static readonly string? s_layoutMismatch = GoReflect.ClrLayoutMismatch(typeof(T));
 
+    // The accessors of T PROVEN to land where Go lays their field, each at the index of that offset; read and filled by
+    // FieldRef below. An entry is the accessor itself, compared by reference, so two fields that share an offset (a field
+    // of no size and the one after it) never answer for each other. A type whose fields are never read through a native
+    // pointer has no table.
+    private static class ProvenFields
+    {
+        internal static readonly Delegate?[] At = new Delegate?[HasProvenFields ? Unsafe.SizeOf<T>() : 0];
+
+        // The T an accessor is measured over. Its contents are never read as a T, and nothing is written to it.
+        internal static T Probe = default!;
+    }
+
+    // Whether T has that table: no references, and no larger than a page (the Probe is one more T for each such type).
+    private static bool HasProvenFields => !RuntimeHelpers.IsReferenceOrContainsReferences<T>() && Unsafe.SizeOf<T>() <= 4096;
+
+    // Whether FieldRef reads this field with no offset lookup (tests).
+    internal static bool IsProvenField(Delegate fieldRefFunc) => Array.IndexOf(ProvenFields.At, fieldRefFunc) >= 0;
+
     // Is T the wrapper struct go2cs-gen writes for a NAMED array type (`type RawMem [N]byte`)? It is a value type that
     // is an IArray and holds a managed reference (its one field is a lazily filled holder of the array<E>). A slice is
     // an IArray too (ISlice extends it) and is not this shape, and array<E> itself is not: its floor is arm 5 of the
@@ -329,16 +347,41 @@ namespace go;
             throw OrderTokenRefusal();
         }
 
-        nint offset = FieldRefBox<TF>.GoFieldOffsetOf(this, fieldRefFunc);
+        // THE SHORT CUT. A converted C library reads a field of a struct of numbers at nearly every statement
+        // (`(*T)(unsafe.Pointer(p)).f`), and there the accessor lands on Go's offset already. So the accessor's own landing
+        // place is measured, and an accessor the lookup below has once found to land on Go's offset needs no second lookup.
+        // Measured over golib's own T, NEVER over the pointer: `ref v.b` compiles to a load of v's first byte (the null
+        // test) before the addition, and that byte need not be memory at all (C's container_of over a list head at the
+        // start of a mapping), so the pointer's own address would fault where Go reads only the field. Measured and not
+        // asked of the runtime: Marshal.OffsetOf answers nothing under Native AOT and answers a bool's marshaled layout.
+        // Only for a T with no references, and one small enough to keep an instance of.
+        nint offset = -1;
 
-        if (offset < 0)
-            return ref fieldRefFunc(ref Value);
+        if (HasProvenFields)
+        {
+            ref T probe = ref ProvenFields.Probe;
 
-        if (NativeFieldLayout<TF>.Mismatch is { } reason)
-            throw reason.Length == 0
-                ? RuntimeErrorPanic.NativeStructLayoutMismatch(typeof(T), $"field {FieldRefBox<TF>.FieldNameOf(fieldRefFunc)} is a managed reference where Go stores the value inline")
-                : RuntimeErrorPanic.NativeStructLayoutMismatch(typeof(TF), reason);
+            offset = Unsafe.ByteOffset(ref Unsafe.As<T, byte>(ref probe), ref Unsafe.As<TF, byte>(ref fieldRefFunc(ref probe)));
+        }
 
+        if (!HasProvenFields || (nuint)offset >= (nuint)ProvenFields.At.Length || !ReferenceEquals(ProvenFields.At[offset], fieldRefFunc))
+        {
+            nint slot = offset;
+            offset = FieldRefBox<TF>.GoFieldOffsetOf(this, fieldRefFunc);
+
+            if (offset < 0)
+                return ref fieldRefFunc(ref Value);
+
+            if (NativeFieldLayout<TF>.Mismatch is { } reason)
+                throw reason.Length == 0
+                    ? RuntimeErrorPanic.NativeStructLayoutMismatch(typeof(T), $"field {FieldRefBox<TF>.FieldNameOf(fieldRefFunc)} is a managed reference where Go stores the value inline")
+                    : RuntimeErrorPanic.NativeStructLayoutMismatch(typeof(TF), reason);
+
+            if (HasProvenFields && slot == offset && (nuint)slot < (nuint)ProvenFields.At.Length)
+                ProvenFields.At[slot] = fieldRefFunc;
+        }
+
+        // The one return of a field in place, proven or looked up: what is asked of the pointer itself is asked here, for both.
         if (m_extent is not null && !m_extent.Covers(m_nativeAddr + (nuint)offset, (nuint)Unsafe.SizeOf<TF>()))
             throw RuntimeErrorPanic.OutsideItsGoValue(typeof(TF));
 
@@ -360,6 +403,9 @@ namespace go;
 
     /// <inheritdoc/>
     public override nuint NativeAddress => m_nativeAddr;
+
+    /// <summary>Whether this box names C memory alone: nothing it was derived from, no pin, and no order token.</summary>
+    internal bool IsCMemoryAlone => m_retainedSource is null && !m_aliasesAnOrderToken && m_pin is null;
 
     /// <inheritdoc/>
     // The root of every native chain: a field reference over this box asks here (INativeRooted).
@@ -451,7 +497,7 @@ namespace go;
     // C memory alone: an address no reinterpret fallback derived from managed storage, that is no order token, and
     // that no pin holds over managed storage. It is the one pointer whose address a cgo wrapper hands C, asked here
     // without the pointee type because an unsafe.Pointer carries its box as an object (GoCgoArgs.VoidPointer).
-    bool INativeRooted.IsGenuinelyNativeRoot => m_retainedSource is null && !m_aliasesAnOrderToken && m_pin is null;
+    bool INativeRooted.IsGenuinelyNativeRoot => IsCMemoryAlone;
 
     // What this box was derived from, for the identity of an unsafe.Pointer that carries it (NativeDerivation.Token).
     // A box over an order token has no address to measure a distance from.

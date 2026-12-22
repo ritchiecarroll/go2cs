@@ -33,7 +33,10 @@ internal class InterfaceImplTemplate : TemplateBase
     // The embed field the promoted/forwarding bodies address: the resolved name when the generator
     // supplied one, else the interface's simple name with its Δ collision prefix and type arguments dropped
     // (Go names an embedded generic interface field without its type arguments).
-    private string EmbedField => EmbedFieldName ?? GetSimpleName(InterfaceName, dropGeneric: true, dropCollisionPrefix: true);
+    private string EmbedField => EmbedFieldName ?? GetSimpleName(OpenInterfaceName, dropCollisionPrefix: true);
+
+    // The interface's name without its argument list: the last dot of `Getter<global::go.@string>` is inside the list.
+    private string OpenInterfaceName => StripGenericTypeArguments(InterfaceName);
 
     public required bool Promoted;
 
@@ -215,7 +218,7 @@ internal class InterfaceImplTemplate : TemplateBase
             // rename is therefore invisible everywhere except in this declaration.
             string packagePart = PackageName.Replace("@", "");
             string structPart = StructName.Split('<')[0].Replace("@", "");
-            string interfacePart = GetSimpleName(InterfaceName, dropGeneric: true).Replace("@", "");
+            string interfacePart = GetSimpleName(OpenInterfaceName).Replace("@", "");
 
             string className = DeclareExtensionHost($"{packagePart}{TempVarMarker}{structPart}{TempVarMarker}{interfacePart}{TempVarMarker}promoted");
 
@@ -290,7 +293,7 @@ internal class InterfaceImplTemplate : TemplateBase
                 string callParameters = method.GetCallParameters(false);
                 string embedField = EmbedField;
 
-                result.Append($"\r\n\r\n    // Go method set entry for the promoted '{GetSimpleName(InterfaceName)}.{simpleMethodName}()':\r\n");
+                result.Append($"\r\n\r\n    // Go method set entry for the promoted '{GetSimpleName(OpenInterfaceName)}.{simpleMethodName}()':\r\n");
                 string goNameStamp = method.GoName is { } goName ? $"[global::go.GoName(\"{goName}\")] " : "";
                 string methodGenerics = method.GetGenericSignature();
                 string twinGenerics = StructTypeParameters.Length == 0 ? methodGenerics :
@@ -337,7 +340,7 @@ internal class InterfaceImplTemplate : TemplateBase
                 string access = StructIsPublic && InterfaceIsPublic && GetScope(simpleMethodName) == "public" ? "public" : "internal";
                 string goNameStamp = method.GoName is { } goName ? $"[global::go.GoName(\"{goName}\")] " : "";
 
-                result.Append($"\r\n\r\n    // Go method set entry for the promoted '{GetSimpleName(InterfaceName)}.{simpleMethodName}()', called through a pointer:\r\n");
+                result.Append($"\r\n\r\n    // Go method set entry for the promoted '{GetSimpleName(OpenInterfaceName)}.{simpleMethodName}()', called through a pointer:\r\n");
                 result.Append($"    {goNameStamp}{access} static {method.ReturnType} {EscapeCsKeyword(simpleMethodName)}{method.GetGenericSignature()}({parameterList}){method.GetWhereConstraints()} => ");
                 result.Append($"{receiver}.Value.{simpleMethodName}{method.GetGenericSignature()}({method.GetCallParameters(false)});");
             }
@@ -354,7 +357,7 @@ internal class InterfaceImplTemplate : TemplateBase
 
             foreach (MethodInfo method in Methods)
             {
-                string simpleInterfaceName = GetSimpleName(InterfaceName);
+                string simpleInterfaceName = GetSimpleName(OpenInterfaceName);
                 string simpleMethodName = GetSimpleName(method.Name);
 
                 // Implemented under the interface's name, forwarded under the EMITTED one when the
@@ -409,7 +412,7 @@ internal class InterfaceImplTemplate : TemplateBase
                     if (Promoted && methodOverriden)
                     {
                         result.Append($"// '{simpleInterfaceName}.{simpleMethodName}()' explicit implementation mapped to direct struct receiver method,\r\n        ");
-                        result.Append($"// this overrides promoted interface method '{GetSimpleName(InterfaceName)}.{simpleMethodName}':\r\n        ");
+                        result.Append($"// this overrides promoted interface method '{GetSimpleName(OpenInterfaceName)}.{simpleMethodName}':\r\n        ");
                     }
                     else
                     {
@@ -478,7 +481,7 @@ internal class InterfaceImplTemplate : TemplateBase
                 $"""
                 
                 
-                        // Handle comparisons between struct '{StructName}' and interface '{GetSimpleName(InterfaceName)}'
+                        // Handle comparisons between struct '{StructName}' and interface '{GetSimpleName(OpenInterfaceName)}'
                         public static bool operator ==({StructName} src, {InterfaceName} iface) => iface is {StructName} val && val == src;
                         
                         public static bool operator !=({StructName} src, {InterfaceName} iface) => !(src == iface);

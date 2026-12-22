@@ -186,6 +186,9 @@ namespace go;
         else if (name.StartsWith('<') && name.IndexOf("\u2054>", StringComparison.Ordinal) is var glyph and > 1)
             name = name.Remove(glyph, 1);
 
+        // The converter's Δ rename marker is not part of the Go name (`ΔInvoke` is Go's Invoke).
+        name = GoNameAttribute.GoNameOf(method, name);
+
         // An sstring twin's canonical value delegate (`Sprintfᶠ`) is a lambda. Its method is a
         // compiler-generated `<.cctor>b__X_Y` on the nested `<>c` class, so the function's Go name is
         // RECORDED on it, and its package is the enclosing package class, not the closure class

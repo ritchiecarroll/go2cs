@@ -243,11 +243,12 @@ public static (ж<pem.Block>, error) EncryptPEMBlock(io.Reader rand, @string blo
     }
     enc.CryptBlocks(encrypted, encrypted);
 
+    var evalᴛ1 = hex.EncodeToString(iv);
     return (Ꮡ(new pem.Block(
         Type: blockType,
         Headers: new map<@string, @string>{
             ["Proc-Type"] = "4,ENCRYPTED",
-            ["DEK-Info"] = ciph.name + ","u8 + hex.EncodeToString(iv)
+            ["DEK-Info"] = ciph.name + ","u8 + evalᴛ1
         },
         Bytes: encrypted
     )), default);

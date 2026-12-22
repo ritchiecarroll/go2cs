@@ -128,10 +128,33 @@ func (c *Cache[K, V]) Get(k K) (v V, ok bool) {
 	return
 }
 
-// Elements made in generic code are zeros of T that nothing sizes or refuses: `make([]T, n)` and an array of T. Each
-// element is a length-0 array where Go's has 2 (Known issues); the two arms pin that.
+// Elements made in generic code are zeros of T as well: `make([]T, n)` and an array of T. A function's companion sizes
+// them. In a method nothing sizes or refuses them, so each is a length-0 array where Go's has 2 (Known issues); two arms
+// pin that.
 func fill[T any](n int) []T {
 	return make([]T, n)
+}
+
+func (t *Table[K, T]) Fill(n int) []T {
+	return make([]T, n)
+}
+
+// Four element forms that a function's companion does not reach either, so each T in them has length 0 where Go's has
+// 2 (Known issues): an array of T in a struct declared in the function, a receive from a closed channel of arrays of T,
+// a generic named array of T, and an element of a generic struct that holds T.
+type pairOfT[T any] [2]T
+
+func unreached[T any]() (inStruct, received [2]T, named pairOfT[T], cells []Cell[T]) {
+	var s struct{ a [2]T }
+	ch := make(chan [2]T)
+	close(ch)
+	var p pairOfT[T]
+	return s.a, <-ch, p, make([]Cell[T], 1)
+}
+
+func (t *Table[K, T]) PairOf() [2]T {
+	var a [2]T
+	return a
 }
 
 // A receive from a closed channel that generic code made: the first value sent said the length. One never sent to
@@ -264,8 +287,11 @@ func main() {
 	})
 	try("cache miss", func() string { v, ok := c.Get("zz"); return fmt.Sprint(v, ok) })
 
-	try("make([]T, n) element length (Go: 2)", func() string { return fmt.Sprint(len(fill[[2]int](2)[0])) })
-	try("[2]T element length (Go: 2)", func() string { return fmt.Sprint(len(pairOf[[2]int]()[0])) })
+	try("make([]T, n)", func() string { return fmt.Sprint(fill[[2]int](2)) })
+	try("[2]T", func() string { return fmt.Sprint(pairOf[[2]int]()) })
+	try("method make([]T, n) element length (Go: 2)", func() string { return fmt.Sprint(len(t.Fill(2)[0])) })
+	try("method [2]T element length (Go: 2)", func() string { return fmt.Sprint(len(t.PairOf()[0])) })
+	try("function elements (Go: each [0 0])", func() string { return fmt.Sprint(unreached[[2]int]()) })
 
 	fmt.Println("not reached in the conversion:", t.Zero())
 }

@@ -88,7 +88,8 @@ func normalizeDerefFieldAddressOperandsInLoad(loaded []*packages.Package) pendin
 }
 
 // normalizeLoadSyntax runs the load-time rewrites of the syntax, in the one order every driver shares, before anything
-// reads a function body or a declaration: `type PX (lib.ID[int])` loses its parentheses (parenTypeSpec.go),
+// reads a function body or a declaration: `type PX (lib.ID[int])` loses its parentheses (parenTypeSpec.go), and so does
+// an assignment's target, `(*p), y = y, (*p)` (parenTargets.go; first, since the rewrites below read and make targets),
 // `&(*r).c` becomes `&r.c` (normalizeDerefFieldAddressOperandsInLoad), range-over-func loops direct calls
 // (rangeFuncLowering.go), a parenthesized method call `(o.Read)()` is `o.Read()` in each of parenRoots
 // (parenMethodCalls.go; the -tests driver normalizes none), and LAST the void call statements whose method takes its
@@ -99,6 +100,7 @@ func normalizeDerefFieldAddressOperandsInLoad(loaded []*packages.Package) pendin
 // normalized. It returns the range-over-func lowering's counts.
 func normalizeLoadSyntax(loaded, parenRoots []*packages.Package) map[*packages.Package]rangeFuncCounts {
 	normalizeParenTypeSpecsInLoad(loaded)
+	normalizeParenTargetsInLoad(loaded)
 
 	voidStatements := normalizeDerefFieldAddressOperandsInLoad(loaded)
 	rangeFuncLoad := lowerRangeFuncLoopsInLoad(loaded)

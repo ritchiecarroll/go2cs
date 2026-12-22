@@ -278,7 +278,8 @@ internal static slice<byte> AppendString⁔(/*this*/ Form f, slice<byte> @out, @
 // QuickSpan returns a boundary n such that b[0:n] == f(b[0:n]).
 // It is not guaranteed to return the largest such n.
 internal static nint QuickSpan⁔(/*this*/ Form f, slice<byte> b) {
-    var (n, _) = formTable[f].quickSpan(inputBytes(b), 0, len(b), true);
+    var evalᴛ1 = inputBytes(b);
+    var (n, _) = formTable[f].quickSpan(evalᴛ1, 0, len(b), true);
     return n;
 }
 
@@ -288,7 +289,8 @@ internal static (nint n, error err) Span⁔(/*this*/ Form f, slice<byte> b, bool
     nint n = default;
     error err = default;
 
-    (n, var ok) = formTable[f].quickSpan(inputBytes(b), 0, len(b), atEOF);
+    var evalᴛ1 = inputBytes(b);
+    (n, var ok) = formTable[f].quickSpan(evalᴛ1, 0, len(b), atEOF);
     if (n < len(b)) {
         if (!ok) {
             err = transform.ErrEndOfSpan;
@@ -305,7 +307,8 @@ internal static (nint n, error err) SpanString⁔(/*this*/ Form f, @string s, bo
     nint n = default;
     error err = default;
 
-    (n, var ok) = formTable[f].quickSpan(inputString(s), 0, len(s), atEOF);
+    var evalᴛ1 = inputString(s);
+    (n, var ok) = formTable[f].quickSpan(evalᴛ1, 0, len(s), atEOF);
     if (n < len(s)) {
         if (!ok) {
             err = transform.ErrEndOfSpan;
@@ -382,7 +385,8 @@ internal static (nint n, bool ok) quickSpan⁔(/*this*/ ref formInfo f, input sr
 // QuickSpanString returns a boundary n such that s[0:n] == f(s[0:n]).
 // It is not guaranteed to return the largest such n.
 internal static nint QuickSpanString⁔(/*this*/ Form f, @string s) {
-    var (n, _) = formTable[f].quickSpan(inputString(s), 0, len(s), true);
+    var evalᴛ1 = inputString(s);
+    var (n, _) = formTable[f].quickSpan(evalᴛ1, 0, len(s), true);
     return n;
 }
 

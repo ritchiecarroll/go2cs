@@ -502,6 +502,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckChannelSendToNil() => CheckTarget("ChannelSendToNil");
 
     [TestMethod]
+    public void CheckClauseFuncLiterals() => CheckTarget("ClauseFuncLiterals");
+
+    [TestMethod]
     public void CheckClearBuiltinShadow() => CheckTarget("ClearBuiltinShadow");
 
     [TestMethod]
@@ -1516,6 +1519,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckGenericInterfaceAnyLiteral() => CheckTarget("GenericInterfaceAnyLiteral");
 
     [TestMethod]
+    public void CheckGenericInterfaceBelowEmbeds() => CheckTarget("GenericInterfaceBelowEmbeds");
+
+    [TestMethod]
     public void CheckGenericInterfaceConstraint() => CheckTarget("GenericInterfaceConstraint");
 
     [TestMethod]
@@ -1799,6 +1805,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckImportedAnonStructLiftReuse() => CheckTarget("ImportedAnonStructLiftReuse");
+
+    [TestMethod]
+    public void CheckIncDecIndexOrder() => CheckTarget("IncDecIndexOrder");
 
     [TestMethod]
     public void CheckIncDecPointerField() => CheckTarget("IncDecPointerField");
@@ -2830,6 +2839,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckNilReceiverNormalization() => CheckTarget("NilReceiverNormalization");
 
     [TestMethod]
+    public void CheckNilSliceArrayLength() => CheckTarget("NilSliceArrayLength");
+
+    [TestMethod]
     public void CheckNilSliceConversion() => CheckTarget("NilSliceConversion");
 
     [TestMethod]
@@ -2875,7 +2887,13 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckOperandOrderCompositeLit() => CheckTarget("OperandOrderCompositeLit");
 
     [TestMethod]
+    public void CheckOperandOrderCopies() => CheckTarget("OperandOrderCopies");
+
+    [TestMethod]
     public void CheckOperandOrderEarly() => CheckTarget("OperandOrderEarly");
+
+    [TestMethod]
+    public void CheckOperandOrderEntries() => CheckTarget("OperandOrderEntries");
 
     [TestMethod]
     public void CheckOperandOrderIf() => CheckTarget("OperandOrderIf");
@@ -2890,10 +2908,16 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckOperandOrderMultiAssign() => CheckTarget("OperandOrderMultiAssign");
 
     [TestMethod]
+    public void CheckOperandOrderMultiValue() => CheckTarget("OperandOrderMultiValue");
+
+    [TestMethod]
     public void CheckOperandOrderReturn() => CheckTarget("OperandOrderReturn");
 
     [TestMethod]
     public void CheckOperandOrderSend() => CheckTarget("OperandOrderSend");
+
+    [TestMethod]
+    public void CheckOperandOrderSliceBound() => CheckTarget("OperandOrderSliceBound");
 
     [TestMethod]
     public void CheckOperandOrderStmtForms() => CheckTarget("OperandOrderStmtForms");
@@ -3061,6 +3085,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckParenthesizedConcatContext() => CheckTarget("ParenthesizedConcatContext");
 
     [TestMethod]
+    public void CheckParenthesizedTargets() => CheckTarget("ParenthesizedTargets");
+
+    [TestMethod]
     public void CheckParenthesizedTypeAssertion() => CheckTarget("ParenthesizedTypeAssertion");
 
     [TestMethod]
@@ -3095,6 +3122,12 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckPlainSendOperandOrder() => CheckTarget("PlainSendOperandOrder");
+
+    [TestMethod]
+    public void CheckPlainTypeForeignGenericInterface() => CheckTarget("PlainTypeForeignGenericInterface");
+
+    [TestMethod]
+    public void CheckPlainTypeGenericInterface() => CheckTarget("PlainTypeGenericInterface");
 
     [TestMethod]
     public void CheckPointerAdapterClosedGeneric() => CheckTarget("PointerAdapterClosedGeneric");

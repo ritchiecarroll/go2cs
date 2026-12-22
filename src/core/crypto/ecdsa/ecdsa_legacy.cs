@@ -204,7 +204,8 @@ internal static bool verifyLegacy(ref PublicKey pub, slice<byte> hash, slice<byt
     u2.Mod(u2, N);
 
     var (x1, y1) = c.ScalarBaseMult(u1.Bytes());
-    var (x2, y2) = c.ScalarMult(pub.X, pub.Y, u2.Bytes());
+    var evalᴛ1 = u2.Bytes();
+    var (x2, y2) = c.ScalarMult(pub.X, pub.Y, evalᴛ1);
     var (x, y) = c.Add(x1, y1, x2, y2);
 
     if (x.Sign() == 0 && y.Sign() == 0) {

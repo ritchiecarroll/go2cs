@@ -83,6 +83,17 @@ internal class ValueAdapterImplTemplate : TemplateBase
     /// </remarks>
     public HashSet<string>? ByRefReceivers;
 
+    /// <summary>
+    /// The simple names of the methods a struct of THIS assembly promotes from an embedded struct.
+    /// </summary>
+    /// <remarks>
+    /// Their forwarders are extension methods TypeGenerator writes in the same pass, so no symbol names the class that
+    /// holds them, and the package class holds only the embedded type's own method (CS1503). They are in the package's
+    /// own namespace, so the call takes the instance form, on a local copy: one promoted through a pointer embed is
+    /// declared on a <c>ref</c> receiver (see <see cref="ByRefReceivers"/>).
+    /// </remarks>
+    public HashSet<string>? LocalPromotions;
+
     public override string TemplateBody =>
         $$"""
              /// <summary>
@@ -190,6 +201,12 @@ internal class ValueAdapterImplTemplate : TemplateBase
                 if (method.IsInaccessibleMarker && method.ForwardTargetReachable != true)
                 {
                     result.Append($"{method.ReturnType} {method.GetSignature()}{(method.ReturnType == "void" ? " { }" : " => default!;")}");
+                    continue;
+                }
+
+                if (LocalPromotions is not null && LocalPromotions.Contains(simpleMethodName))
+                {
+                    result.Append($"{method.ReturnType} {method.GetSignature()}\r\n        {{\r\n            var copy‿ = m_value;\r\n            {(method.ReturnType == "void" ? "" : "return ")}copy‿.{forwardName}{method.GetGenericSignature()}({method.CallParameters});\r\n        }}");
                     continue;
                 }
 

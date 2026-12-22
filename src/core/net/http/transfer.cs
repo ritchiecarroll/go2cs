@@ -412,7 +412,8 @@ internal static error /*err*/ writeBody⁔(/*this*/ ж<transferWriter> Ꮡt, io.
             }
             (ncopy, err) = Ꮡt.doBodyCopy(dst, body);
         } else {
-            (ncopy, err) = Ꮡt.doBodyCopy(w, io.LimitReader(body, t.ContentLength));
+            var evalᴛ1 = io.LimitReader(body, t.ContentLength);
+            (ncopy, err) = Ꮡt.doBodyCopy(w, evalᴛ1);
             if (err != nil) {
                 goto ᒐdone;
             }

@@ -145,7 +145,8 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
         ж<Signature> sig = default;
         if (nargs == 2 && hasDots(ref (Ꮡcall).DerefOrNull())) {
             {
-                var (ok, _) = Ꮡx.assignableTo(Ꮡcheck, new SliceжType(NewSlice(universeByte)), nil); if (ok) {
+                var evalᴛ4 = NewSlice(universeByte);
+                var (ok, _) = Ꮡx.assignableTo(Ꮡcheck, new SliceжType(evalᴛ4), nil); if (ok) {
                     ref var y = ref heap<ж<operand>>(args[1], out var Ꮡy);
                     var hasString = false;
                     // for _, u := range typeset(y.typ)
@@ -177,8 +178,8 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
         // general case
         if (sig == nil) {
             // check arguments by creating custom signature
-            var evalᴛ4 = NewSlice(E);
-            sig = makeSig(x.typ, x.typ, new SliceжType(evalᴛ4)); // []E required for variadic signature
+            var evalᴛ5 = NewSlice(E);
+            sig = makeSig(x.typ, x.typ, new SliceжType(evalᴛ5)); // []E required for variadic signature
             sig.variadic = true;
             Ꮡcheck.arguments(Ꮡcall, sig, default, default, args, default); // discard result (we know the result type)
             // ok to continue even if check.arguments reported errors
@@ -283,8 +284,8 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
 
         // record the signature before changing x.typ
         if (check.recordTypes() && mode != constant_) {
-            var evalᴛ5 = makeSig(new BasicжType(Typ[Int]), x.typ);
-            check.recordBuiltinType(call.Fun, evalᴛ5);
+            var evalᴛ6 = makeSig(new BasicжType(Typ[Int]), x.typ);
+            check.recordBuiltinType(call.Fun, evalᴛ6);
         }
 
         x.mode = mode;
@@ -310,8 +311,8 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
 
         x.mode = novalue;
         if (check.recordTypes()) {
-            var evalᴛ6 = makeSig(default, x.typ);
-            check.recordBuiltinType(call.Fun, evalᴛ6);
+            var evalᴛ7 = makeSig(default, x.typ);
+            check.recordBuiltinType(call.Fun, evalᴛ7);
         }
         break;
     }
@@ -333,8 +334,8 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
         }
         x.mode = novalue;
         if (check.recordTypes()) {
-            var evalᴛ7 = makeSig(default, x.typ);
-            check.recordBuiltinType(call.Fun, evalᴛ7);
+            var evalᴛ8 = makeSig(default, x.typ);
+            check.recordBuiltinType(call.Fun, evalᴛ8);
         }
         break;
     }
@@ -426,18 +427,18 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
 
         // if both arguments are constants, the result is a constant
         if (x.mode == constant_ && y.mode == constant_) {
-            var evalᴛ8 = constant.ToFloat(x.val);
-            var evalᴛ9 = constant.ToFloat(y.val);
-            var evalᴛ10 = constant.MakeImag(evalᴛ9);
-            var evalᴛ11 = constant.BinaryOp(evalᴛ8, token.ADD, evalᴛ10);
-            x.val = evalᴛ11;
+            var evalᴛ9 = constant.ToFloat(x.val);
+            var evalᴛ10 = constant.ToFloat(y.val);
+            var evalᴛ11 = constant.MakeImag(evalᴛ10);
+            var evalᴛ12 = constant.BinaryOp(evalᴛ9, token.ADD, evalᴛ11);
+            x.val = evalᴛ12;
         } else {
             x.mode = value;
         }
 
         if (check.recordTypes() && x.mode != constant_) {
-            var evalᴛ12 = makeSig(resTyp, x.typ, x.typ);
-            check.recordBuiltinType(call.Fun, evalᴛ12);
+            var evalᴛ13 = makeSig(resTyp, x.typ, x.typ);
+            check.recordBuiltinType(call.Fun, evalᴛ13);
         }
 
         x.typ = resTyp;
@@ -457,7 +458,8 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
         var y = args[1];
         bool special = default;
         {
-            var (ok, _) = Ꮡx.assignableTo(Ꮡcheck, new SliceжType(NewSlice(universeByte)), nil); if (ok) {
+            var evalᴛ14 = NewSlice(universeByte);
+            var (ok, _) = Ꮡx.assignableTo(Ꮡcheck, new SliceжType(evalᴛ14), nil); if (ok) {
                 special = true;
                 // for _, u := range typeset(y.typ)
                 var seqᴛ2 = typeset(y.typ);
@@ -484,16 +486,16 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
             // in their respective type sets must have the same underlying slice type []E."
             var (dstE, err) = sliceElem(Ꮡx);
             if (err != nil) {
-                var evalᴛ13 = err.format(Ꮡcheck);
-                Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidCopy, "invalid copy: %s", evalᴛ13);
+                var evalᴛ15 = err.format(Ꮡcheck);
+                Ꮡcheck.errorf(new operandжpositioner(Ꮡx), InvalidCopy, "invalid copy: %s", evalᴛ15);
                 return default;
             }
             (var srcE, err) = sliceElem(y);
             if (err != nil) {
                 // If we have a string, for a better error message proceed with byte element type.
                 if (!allString(y.typ)) {
-                    var evalᴛ14 = err.format(Ꮡcheck);
-                    Ꮡcheck.errorf(new operandжpositioner(y), InvalidCopy, "invalid copy: %s", evalᴛ14);
+                    var evalᴛ16 = err.format(Ꮡcheck);
+                    Ꮡcheck.errorf(new operandжpositioner(y), InvalidCopy, "invalid copy: %s", evalᴛ16);
                     return default;
                 }
                 srcE = universeByte;
@@ -505,8 +507,8 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
         }
 
         if (check.recordTypes()) {
-            var evalᴛ15 = makeSig(new BasicжType(Typ[Int]), x.typ, y.typ);
-            check.recordBuiltinType(call.Fun, evalᴛ15);
+            var evalᴛ17 = makeSig(new BasicжType(Typ[Int]), x.typ, y.typ);
+            check.recordBuiltinType(call.Fun, evalᴛ17);
         }
         x.mode = value;
         x.typ = new BasicжType(Typ[Int]);
@@ -542,8 +544,8 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
 
         x.mode = novalue;
         if (check.recordTypes()) {
-            var evalᴛ16 = makeSig(default, map_, key);
-            check.recordBuiltinType(call.Fun, evalᴛ16);
+            var evalᴛ18 = makeSig(default, map_, key);
+            check.recordBuiltinType(call.Fun, evalᴛ18);
         }
         break;
     }
@@ -603,19 +605,19 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
         // if the argument is a constant, the result is a constant
         if (x.mode == constant_) {
             if (id == _Real) {
-                var evalᴛ17 = constant.Real(x.val);
-                x.val = evalᴛ17;
+                var evalᴛ19 = constant.Real(x.val);
+                x.val = evalᴛ19;
             } else {
-                var evalᴛ18 = constant.Imag(x.val);
-                x.val = evalᴛ18;
+                var evalᴛ20 = constant.Imag(x.val);
+                x.val = evalᴛ20;
             }
         } else {
             x.mode = value;
         }
 
         if (check.recordTypes() && x.mode != constant_) {
-            var evalᴛ19 = makeSig(resTyp, x.typ);
-            check.recordBuiltinType(call.Fun, evalᴛ19);
+            var evalᴛ21 = makeSig(resTyp, x.typ);
+            check.recordBuiltinType(call.Fun, evalᴛ21);
         }
 
         x.typ = resTyp;
@@ -646,8 +648,8 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
             }}
         });
         if (err != nil) {
-            var evalᴛ20 = err.format(Ꮡcheck);
-            Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(arg0), InvalidMake, invalidArg + "cannot make %s: %s", arg0, evalᴛ20);
+            var evalᴛ22 = err.format(Ꮡcheck);
+            Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(arg0), InvalidMake, invalidArg + "cannot make %s: %s", arg0, evalᴛ22);
             return default;
         }
 
@@ -688,8 +690,8 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
         x.mode = value;
         x.typ = T;
         if (check.recordTypes()) {
-            var evalᴛ21 = makeSig(x.typ, types.ꓸꓸꓸ);
-            check.recordBuiltinType(call.Fun, evalᴛ21);
+            var evalᴛ23 = makeSig(x.typ, types.ꓸꓸꓸ);
+            check.recordBuiltinType(call.Fun, evalᴛ23);
         }
         break;
     }
@@ -755,8 +757,8 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
             foreach (var i in range(len(types))) {
                 types[i] = x.typ;
             }
-            var evalᴛ22 = makeSig(x.typ, types.ꓸꓸꓸ);
-            check.recordBuiltinType(call.Fun, evalᴛ22);
+            var evalᴛ24 = makeSig(x.typ, types.ꓸꓸꓸ);
+            check.recordBuiltinType(call.Fun, evalᴛ24);
         }
         break;
     }
@@ -792,11 +794,11 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
 
         var T = x.typ;
         x.mode = value;
-        var evalᴛ23 = NewPointer(T);
-        x.typ = new PointerжType(evalᴛ23);
+        var evalᴛ25 = NewPointer(T);
+        x.typ = new PointerжType(evalᴛ25);
         if (check.recordTypes()) {
-            var evalᴛ24 = makeSig(x.typ, T);
-            check.recordBuiltinType(call.Fun, evalᴛ24);
+            var evalᴛ26 = makeSig(x.typ, T);
+            check.recordBuiltinType(call.Fun, evalᴛ26);
         }
         break;
     }
@@ -822,8 +824,8 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
 
         x.mode = novalue;
         if (check.recordTypes()) {
-            var evalᴛ25 = makeSig(default, new InterfaceжType(ᏑemptyInterface));
-            check.recordBuiltinType(call.Fun, evalᴛ25);
+            var evalᴛ27 = makeSig(default, new InterfaceжType(ᏑemptyInterface));
+            check.recordBuiltinType(call.Fun, evalᴛ27);
         }
         break;
     }
@@ -844,8 +846,8 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
 
         x.mode = novalue;
         if (check.recordTypes()) {
-            var evalᴛ26 = makeSig(default, @params.ꓸꓸꓸ);
-            check.recordBuiltinType(call.Fun, evalᴛ26);
+            var evalᴛ28 = makeSig(default, @params.ꓸꓸꓸ);
+            check.recordBuiltinType(call.Fun, evalᴛ28);
         }
         break;
     }
@@ -854,8 +856,8 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
         x.mode = value;
         x.typ = new InterfaceжType(ᏑemptyInterface);
         if (check.recordTypes()) {
-            var evalᴛ27 = makeSig(x.typ);
-            check.recordBuiltinType(call.Fun, evalᴛ27);
+            var evalᴛ29 = makeSig(x.typ);
+            check.recordBuiltinType(call.Fun, evalᴛ29);
         }
         break;
     }
@@ -876,8 +878,8 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
         x.mode = value;
         x.typ = new BasicжType(Typ[UnsafePointer]);
         if (check.recordTypes()) {
-            var evalᴛ28 = makeSig(x.typ, x.typ, y.typ);
-            check.recordBuiltinType(call.Fun, evalᴛ28);
+            var evalᴛ30 = makeSig(x.typ, x.typ, y.typ);
+            check.recordBuiltinType(call.Fun, evalᴛ30);
         }
         break;
     }
@@ -891,14 +893,14 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
         if (hasVarSize(x.typ, default)) {
             x.mode = value;
             if (check.recordTypes()) {
-                var evalᴛ29 = makeSig(new BasicжType(Typ[Uintptr]), x.typ);
-                check.recordBuiltinType(call.Fun, evalᴛ29);
+                var evalᴛ31 = makeSig(new BasicжType(Typ[Uintptr]), x.typ);
+                check.recordBuiltinType(call.Fun, evalᴛ31);
             }
         } else {
             x.mode = constant_;
-            var evalᴛ30 = check.conf.alignof(x.typ);
-            var evalᴛ31 = constant.MakeInt64(evalᴛ30);
-            x.val = evalᴛ31;
+            var evalᴛ32 = check.conf.alignof(x.typ);
+            var evalᴛ33 = constant.MakeInt64(evalᴛ32);
+            x.val = evalᴛ33;
             // result is constant - no need to record signature
         }
         x.typ = new BasicжType(Typ[Uintptr]);
@@ -950,8 +952,8 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
             if (x.mode == variable || indirect) {
                 mode = variable;
             }
-            var evalᴛ32 = obj.Type();
-            check.record(Ꮡ(new operand(mode, new ast.SelectorExprжExpr(selx), evalᴛ32, default, 0)));
+            var evalᴛ34 = obj.Type();
+            check.record(Ꮡ(new operand(mode, new ast.SelectorExprжExpr(selx), evalᴛ34, default, 0)));
         }
 
         // The field offset is considered a variable even if the field is declared before
@@ -961,9 +963,9 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
         if (hasVarSize(@base, default)) {
             x.mode = value;
             if (check.recordTypes()) {
-                var evalᴛ33 = obj.Type();
-                var evalᴛ34 = makeSig(new BasicжType(Typ[Uintptr]), evalᴛ33);
-                check.recordBuiltinType(call.Fun, evalᴛ34);
+                var evalᴛ35 = obj.Type();
+                var evalᴛ36 = makeSig(new BasicжType(Typ[Uintptr]), evalᴛ35);
+                check.recordBuiltinType(call.Fun, evalᴛ36);
             }
         } else {
             var offs = check.conf.offsetof(@base, index);
@@ -972,8 +974,8 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
                 return default;
             }
             x.mode = constant_;
-            var evalᴛ35 = constant.MakeInt64(offs);
-            x.val = evalᴛ35;
+            var evalᴛ37 = constant.MakeInt64(offs);
+            x.val = evalᴛ37;
             // result is constant - no need to record signature
         }
         x.typ = new BasicжType(Typ[Uintptr]);
@@ -989,8 +991,8 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
         if (hasVarSize(x.typ, default)) {
             x.mode = value;
             if (check.recordTypes()) {
-                var evalᴛ36 = makeSig(new BasicжType(Typ[Uintptr]), x.typ);
-                check.recordBuiltinType(call.Fun, evalᴛ36);
+                var evalᴛ38 = makeSig(new BasicжType(Typ[Uintptr]), x.typ);
+                check.recordBuiltinType(call.Fun, evalᴛ38);
             }
         } else {
             var size = check.conf.@sizeof(x.typ);
@@ -999,8 +1001,8 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
                 return default;
             }
             x.mode = constant_;
-            var evalᴛ37 = constant.MakeInt64(size);
-            x.val = evalᴛ37;
+            var evalᴛ39 = constant.MakeInt64(size);
+            x.val = evalᴛ39;
             // result is constant - no need to record signature
         }
         x.typ = new BasicжType(Typ[Uintptr]);
@@ -1023,11 +1025,11 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
         }
 
         x.mode = value;
-        var evalᴛ38 = NewSlice(ptr.@base);
-        x.typ = new SliceжType(evalᴛ38);
+        var evalᴛ40 = NewSlice(ptr.@base);
+        x.typ = new SliceжType(evalᴛ40);
         if (check.recordTypes()) {
-            var evalᴛ39 = makeSig(x.typ, new PointerжType(ptr), y.typ);
-            check.recordBuiltinType(call.Fun, evalᴛ39);
+            var evalᴛ41 = makeSig(x.typ, new PointerжType(ptr), y.typ);
+            check.recordBuiltinType(call.Fun, evalᴛ41);
         }
         break;
     }
@@ -1043,11 +1045,11 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
         }
 
         x.mode = value;
-        var evalᴛ40 = NewPointer(Δslice.elem);
-        x.typ = new PointerжType(evalᴛ40);
+        var evalᴛ42 = NewPointer(Δslice.elem);
+        x.typ = new PointerжType(evalᴛ42);
         if (check.recordTypes()) {
-            var evalᴛ41 = makeSig(x.typ, new SliceжType(Δslice));
-            check.recordBuiltinType(call.Fun, evalᴛ41);
+            var evalᴛ43 = makeSig(x.typ, new SliceжType(Δslice));
+            check.recordBuiltinType(call.Fun, evalᴛ43);
         }
         break;
     }
@@ -1055,8 +1057,8 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
         // unsafe.String(ptr *byte, len IntegerType) string
         Ꮡcheck.verifyVersionf(ast_Exprᴠpositioner.ᐧFrom(call.Fun), go1_20, "unsafe.String");
 
-        var evalᴛ42 = NewPointer(universeByte);
-        Ꮡcheck.assignment(Ꮡx, new PointerжType(evalᴛ42), argumentToUnsafeStringˢ);
+        var evalᴛ44 = NewPointer(universeByte);
+        Ꮡcheck.assignment(Ꮡx, new PointerжType(evalᴛ44), argumentToUnsafeStringˢ);
         if (x.mode == invalid) {
             return default;
         }
@@ -1069,9 +1071,9 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
         x.mode = value;
         x.typ = new BasicжType(Typ[String]);
         if (check.recordTypes()) {
-            var evalᴛ43 = NewPointer(universeByte);
-            var evalᴛ44 = makeSig(x.typ, new PointerжType(evalᴛ43), y.typ);
-            check.recordBuiltinType(call.Fun, evalᴛ44);
+            var evalᴛ45 = NewPointer(universeByte);
+            var evalᴛ46 = makeSig(x.typ, new PointerжType(evalᴛ45), y.typ);
+            check.recordBuiltinType(call.Fun, evalᴛ46);
         }
         break;
     }
@@ -1085,11 +1087,11 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
         }
 
         x.mode = value;
-        var evalᴛ45 = NewPointer(universeByte);
-        x.typ = new PointerжType(evalᴛ45);
+        var evalᴛ47 = NewPointer(universeByte);
+        x.typ = new PointerжType(evalᴛ47);
         if (check.recordTypes()) {
-            var evalᴛ46 = makeSig(x.typ, new BasicжType(Typ[String]));
-            check.recordBuiltinType(call.Fun, evalᴛ46);
+            var evalᴛ48 = makeSig(x.typ, new BasicжType(Typ[String]));
+            check.recordBuiltinType(call.Fun, evalᴛ48);
         }
         break;
     }
@@ -1119,8 +1121,8 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
         // Note: trace is only available in self-test mode.
         // (no argument evaluated yet)
         if (nargs == 0) {
-            var evalᴛ47 = call.Pos();
-            Ꮡcheck.dump(vTraceWithoutArgumentsˢ, evalᴛ47);
+            var evalᴛ49 = call.Pos();
+            Ꮡcheck.dump(vTraceWithoutArgumentsˢ, evalᴛ49);
             x.mode = novalue;
             break;
         }
@@ -1128,8 +1130,8 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
         var x1 = Ꮡx;
         foreach (var (_, arg) in range(argList)) {
             Ꮡcheck.rawExpr(nil, x1, arg, default, false); // permit trace for types, e.g.: new(trace(T))
-            var evalᴛ48 = x1.Pos();
-            Ꮡcheck.dump("%v: %s", evalᴛ48, x1.OrTypedNil());
+            var evalᴛ50 = x1.Pos();
+            Ꮡcheck.dump("%v: %s", evalᴛ50, x1.OrTypedNil());
             x1 = Ꮡt; // use incoming x only for first argument
         }
         if (x.mode == invalid) {

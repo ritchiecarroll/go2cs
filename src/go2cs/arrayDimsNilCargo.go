@@ -213,6 +213,27 @@ func arrayChainFullyCarried(t types.Type) bool {
 	}
 }
 
+// pointeeHidesArrayDims reports whether a pointer of type t reaches, through pointers alone, a slice or map that holds
+// an unnamed array whose length no value shows: the slice or map may be nil or empty. An array behind the pointer
+// (`*[4]int`) measures itself, and a named container or a named array carries its lengths on its own type.
+func pointeeHidesArrayDims(t types.Type) bool {
+	pointer, isPointer := types.Unalias(t).(*types.Pointer)
+
+	for isPointer {
+		t = types.Unalias(pointer.Elem())
+		pointer, isPointer = t.(*types.Pointer)
+	}
+
+	switch container := t.(type) {
+	case *types.Slice:
+		return reachesUnnamedArray(container)
+	case *types.Map:
+		return reachesUnnamedArray(container) || reachesUnnamedArray(container.Key())
+	}
+
+	return false
+}
+
 // nilArrayPtrValue renders the NIL pointer to an array carrying its dimensions — what
 // `(*[N]E)(nil)` is — or "" when the target carries no dimensions this emission stamps.
 //

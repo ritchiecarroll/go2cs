@@ -70,4 +70,44 @@ public class ZeroValueDimsStampTests
 
         AssertElemElemLen(4, Ꮡs, "after s = [][4]int32{}");
     }
+
+    [TestMethod]
+    public void AnAddressCarriesTheLengthOfANilThatArrived()
+    {
+        // `x := [][4]int32(nil); reflect.TypeOf(&x)`: the box holds a value, so no stamp; the crossing records it.
+        heap<slice<array<int>>>(default(slice<array<int>>), out var Ꮡx);
+
+        AssertElemElemLen(4, Ꮡx.OrTypedNil(4L), "TypeOf(&x) of a nil that arrived");
+        AssertElemElemLen(4, Ꮡx, "the record is the box's, whatever route reads it next");
+        Assert.AreSame(Ꮡx, Ꮡx.OrTypedNil(4L), "a live pointer crosses as itself");
+
+        heap<map<array<int>, bool>>(default(map<array<int>, bool>), out var Ꮡm);
+        Assert.AreEqual((nint)2, reflect.TypeOf(Ꮡm.OrTypedNilKeyDims([2L])).Elem().Key().Len(), "the key of a nil map behind a pointer");
+    }
+
+    [TestMethod]
+    public void ALiveSliceOfSlicesOfArraysNamesOneType()
+    {
+        slice<slice<array<int>>> n = new slice<slice<array<int>>>(1);
+        heap<slice<slice<array<int>>>>(n, out var Ꮡn);
+
+        reflect.Type value = reflect.TypeOf(n.OrTypedNil(2L));
+        Assert.AreEqual((nint)2, value.Elem().Elem().Len(), "TypeOf(n) for a live [][][2]int32");
+        Assert.IsTrue(AreEqual(value, reflect.TypeOf(Ꮡn.OrTypedNil(2L)).Elem()), "TypeOf(&n).Elem() is TypeOf(n)");
+    }
+
+    [TestMethod]
+    public void ReflectionRefusesToMakeElementsOfAnUnknownLength()
+    {
+        // No crossing named the length (a type parameter hides it), so an element could only be an array of length 0.
+        heap<slice<array<int>>>(default(slice<array<int>>), out var Ꮡx);
+        reflect.Value x = reflect.ValueOf(Ꮡx).Elem();
+        x.Grow(1);
+
+        PanicException panic = Assert.ThrowsException<PanicException>(() => x.SetLen(1));
+        StringAssert.Contains(panic.Message, "the length of [?]int32 is not known");
+
+        Assert.ThrowsException<PanicException>(() => reflect.MakeSlice(x.Type(), 1, 1), "MakeSlice made an array of length 0");
+        Assert.AreEqual((nint)0, reflect.MakeSlice(x.Type(), 0, 4).Len(), "a slice that exposes no element is made");
+    }
 }

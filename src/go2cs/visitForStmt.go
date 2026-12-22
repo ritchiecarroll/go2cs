@@ -91,7 +91,18 @@ func (v *Visitor) visitForStmt(forStmt *ast.ForStmt, target LabeledStmtContext) 
 	// variable is re-declared fresh from it at the top of the body (`var i = iᴛ1;`, or a fresh heap
 	// box), and — when the body can write the variable — its value is copied back to the carrier at
 	// every transfer to the post clause (end of body, unlabeled `continue`, `continue_<label>:`).
-	perIterVars := v.forClausePerIterVars(forStmt)
+	perIterVars, clausesInBody := v.forClausePerIterVars(forStmt)
+
+	// A boxed clause variable that a func literal of the condition or the post captures (`for t := (T{}); ok(func() int
+	// { return t.n }); t.n++`) must be declared where that literal stands, so both clauses move into the body, below the
+	// declaration. Go gives each iteration its copy before the post runs and runs the post and the condition on it, so
+	// the body opens with the copy, then the post on every pass but the first, then the test. The header sets the
+	// flag that tells the passes apart, which every continue goes through.
+	againFlag := ""
+
+	if clausesInBody && forStmt.Post != nil {
+		againFlag = v.getTempVarName("again")
+	}
 
 	// A clause statement that SPILLS an evaluating pre-statement -- a multi-value spread
 	// (`keep(next())` becomes `var (ᴛ1, ᴛ2) = next();` then `keep(ᴛ1, ᴛ2)`) or a ref-lowered
@@ -167,7 +178,7 @@ func (v *Visitor) visitForStmt(forStmt *ast.ForStmt, target LabeledStmtContext) 
 			}
 
 			for _, clause := range []ast.Node{forStmt.Init, forStmt.Cond, forStmt.Post} {
-				if clause == nil {
+				if clause == nil || clausesInBody && clause != forStmt.Init {
 					continue
 				}
 
@@ -243,6 +254,7 @@ func (v *Visitor) visitForStmt(forStmt *ast.ForStmt, target LabeledStmtContext) 
 			v.hoistedDecls = savedHoist
 			condSpilled = v.spilledTupleTemps() != tempsBefore || v.operandHoistCount != hoistsBefore || v.receiverCopyCount != copiesBefore
 			v.assertLoopCondKeepAlive(condSpilled, aheadBefore)
+			condSpilled = condSpilled || clausesInBody
 		}
 
 		// Replace the marker with the init clause's spill, the hoisted condition snapshot decls, and
@@ -260,6 +272,10 @@ func (v *Visitor) visitForStmt(forStmt *ast.ForStmt, target LabeledStmtContext) 
 			// Reformat the buffer's `\r\n<indent>decl;…\r\n<indent>` into `<indent>decl;…\r\n` lines:
 			// drop the leading newline (the marker already follows one) and the trailing indent.
 			markerReplacement.WriteString(strings.TrimRight(strings.TrimPrefix(condHoistBuf.String(), v.newline), " "))
+		}
+
+		if againFlag != "" {
+			markerReplacement.WriteString(fmt.Sprintf("%sbool %s = false;%s", v.indent(v.indentLevel), againFlag, v.newline))
 		}
 
 		if heapTypeDeclTarget.Len() > 0 {
@@ -297,7 +313,7 @@ func (v *Visitor) visitForStmt(forStmt *ast.ForStmt, target LabeledStmtContext) 
 
 			// A post that spilled leaves the header: its rendering is cut back out of the output and
 			// closes the body instead (see condPrefix above).
-			if postHoistBuf.Len() > 0 {
+			if postHoistBuf.Len() > 0 || clausesInBody {
 				emitted := v.outputBuilder.String()
 				postSpilled = true
 				postLowered = v.loopBodyLines(postHoistBuf.String()) + v.newline + v.indent(v.indentLevel+1) + emitted[postStart:] + ";"
@@ -309,6 +325,10 @@ func (v *Visitor) visitForStmt(forStmt *ast.ForStmt, target LabeledStmtContext) 
 
 				v.outputBuilder.Reset()
 				v.outputBuilder.WriteString(emitted[:postStart])
+
+				if againFlag != "" {
+					v.outputBuilder.WriteString(againFlag + " = true")
+				}
 			} else {
 				// A deref-aliased pointer param/box repointed in the POST (`for ; scope != nil;
 				// scope = scope.Outer`) re-aliases its value var in the same clause, after the
@@ -373,12 +393,21 @@ func (v *Visitor) visitForStmt(forStmt *ast.ForStmt, target LabeledStmtContext) 
 	// A lowered post closes the body after the label and the copy-backs -- the position a header
 	// post occupies -- and every continue is routed there. A lowered condition opens the body, ahead
 	// of the per-iteration declarations (it reads the carriers, like the header condition did).
-	if postSpilled {
+	if postSpilled && !clausesInBody {
 		blockContext.innerSuffix += postLowered
 		continueTarget.forcesLabel = true
 	}
 
-	blockContext.innerPrefix = condPrefix + blockContext.innerPrefix
+	if clausesInBody {
+		if postSpilled {
+			blockContext.innerPrefix += fmt.Sprintf("%s%sif (%s) {%s%s%s}", v.newline, bodyIndent, againFlag,
+				strings.ReplaceAll(postLowered, v.newline, v.newline+v.indent(1)), v.newline, bodyIndent)
+		}
+
+		blockContext.innerPrefix += condPrefix
+	} else {
+		blockContext.innerPrefix = condPrefix + blockContext.innerPrefix
+	}
 
 	v.loopCopyBackStack = append(v.loopCopyBackStack, copyBacks)
 	v.continueTargetStack = append(v.continueTargetStack, continueTarget)
@@ -404,27 +433,25 @@ type forPerIterVar struct {
 }
 
 // forClausePerIterVars decides which `for init; cond; post` clause-declared variables need
-// Go 1.22+ per-iteration emission: any that a body func literal captures (the shared C# clause
+// Go 1.22+ per-iteration emission: any that a func literal of the loop captures (the shared C# clause
 // variable would leak the post-mutated final value into every closure), or that is heap-boxed
 // (a stored `&i` must point to a DISTINCT box each pass — mirrors visitRangeStmt's deferred
-// range-var box). Untouched loops emit exactly as before. A boxed variable that a CLAUSE func
-// literal references keeps the legacy hoisted box instead: the body-scoped box would not be in
-// scope at the clause, and that pathological capture retains the (pre-existing) whole-loop
-// sharing rather than breaking the clause reference.
-func (v *Visitor) forClausePerIterVars(forStmt *ast.ForStmt) []*forPerIterVar {
+// range-var box). Untouched loops emit exactly as before. clausesInBody reports that a func literal
+// of the condition or the post references a variable, whose own copy is in scope only in the body:
+// both clauses then move there (visitForStmt), and every variable is copied back to its carrier,
+// since the post writes it in the body.
+func (v *Visitor) forClausePerIterVars(forStmt *ast.ForStmt) (perIterVars []*forPerIterVar, clausesInBody bool) {
 	assignStmt, ok := forStmt.Init.(*ast.AssignStmt)
 
 	if !ok || assignStmt.Tok != token.DEFINE {
-		return nil
+		return nil, false
 	}
 
 	// A file before go1.22 has one variable per loop, which the C# clause variable already is
 	// (loopVarVersion.go).
 	if v.loopVarsPerLoop(forStmt.For) {
-		return nil
+		return nil, false
 	}
-
-	var perIterVars []*forPerIterVar
 
 	for _, lhs := range assignStmt.Lhs {
 		ident, ok := lhs.(*ast.Ident)
@@ -442,13 +469,13 @@ func (v *Visitor) forClausePerIterVars(forStmt *ast.ForStmt) []*forPerIterVar {
 		// Probe the box decl BEFORE the object joins forPerIterVars (which suppresses it).
 		boxDecl := v.convertToHeapTypeDecl(ident, false)
 
-		if boxDecl == "" && !v.funcLitReferences(forStmt.Body, obj) && !v.deferOrGoCalleeReferences(forStmt.Body, obj) {
+		clauseCaptured := v.funcLitReferences(forStmt.Cond, obj) || v.funcLitReferences(forStmt.Post, obj)
+
+		if boxDecl == "" && !clauseCaptured && !v.funcLitReferences(forStmt.Body, obj) && !v.deferOrGoCalleeReferences(forStmt.Body, obj) {
 			continue
 		}
 
-		if boxDecl != "" && (v.funcLitReferences(forStmt.Init, obj) || v.funcLitReferences(forStmt.Cond, obj) || v.funcLitReferences(forStmt.Post, obj)) {
-			continue
-		}
+		clausesInBody = clausesInBody || clauseCaptured
 
 		name := v.getIdentName(ident)
 
@@ -462,7 +489,13 @@ func (v *Visitor) forClausePerIterVars(forStmt *ast.ForStmt) []*forPerIterVar {
 		})
 	}
 
-	return perIterVars
+	if clausesInBody {
+		for _, perIterVar := range perIterVars {
+			perIterVar.copyBack = true
+		}
+	}
+
+	return perIterVars, clausesInBody
 }
 
 // funcLitReferences reports whether any func literal within node references obj.
