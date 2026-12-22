@@ -3621,10 +3621,20 @@ converted program `x[1]` keeps its old value. The same holds for a store through
 leaves 9 in `total`; a store to a nil map is right. The panic and its message are Go's, and an assignment that does not
 panic is right. Only a program that recovers and then reads one of those variables can tell. **Workaround:** write the
 assignments as separate statements, `x[1] = 4` and then `x[k] = 5`.
+
+A single assignment can panic too early. In `a[idx(9)] = bump()`, `p.x = bump()` through a nil pointer and `*p = bump()`
+through a nil `*int`, Go calls `bump` first and then panics on the target; the converted program panics before the call,
+so what `bump` does is missing after a recover. Where the right side panics as well, `a[k] = 7 / zero`, the program
+recovers the target's panic instead of the division's. A store to a nil map is right. **Workaround:** `r := bump()` and
+then `a[idx(9)] = r`.
 <!-- 2026-12-22 (C4 finding 13, COORD's ruling: a documented difference). C# evaluates every target of a deconstruction,
      `(x[1], x[k]) = (4, 5)`, before it stores the first value, and the targets are refs. The form stays because
      `a[i], a[j] = a[j], a[i]` has to read as it does in Go. Measured on linux/amd64 against go run at 1.26.12: the slice
-     index and the nil pointer differ, the nil map and the separate statements match. -->
+     index and the nil pointer differ, the nil map and the separate statements match.
+     The single assignment: 2026-12-22, COORD 20261222T185751Z. 41 forms run beside go1.26.12 at 7ccae01acc. Late there:
+     an array or slice element whose index is a call, a nil pointer to an array, and a field or a dereference through a
+     nil pointer that is a local variable; also `a[idx(k)] += bump()` on an array and `a[k], b = two()`. As Go: an index
+     that is a plain variable, a package-level pointer, a nil map, and the two-statement form. -->
 
 ## A defined container's inner array reports length 0 through `reflect` when a type parameter, a func or another map holds it {#a-defined-containers-inner-array-reports-length-0-through-reflect-when-a-type-parameter-a-func-or-another-map-holds-it}
 
@@ -5187,6 +5197,26 @@ outside the loop, and reuse the converted value.
      nuget-1.24.13.1), and the fix 8af9691a5a measured PerfFuncConv on the i9 at Go 58.2 ms, base JIT 7,633.3 ms and
      base AOT 204,506.1 ms, copy JIT 277.7 ms and copy AOT 397.3 ms. The emitted form is master's
      src/core/go/ast/walk.cs:439 (`Walk(new inspectorᴠVisitor((f is {} fnᴛ1 ? new inspector(fnᴛ1) : null)), node);`). -->
+
+## With go2cs 1.26.11.1 or earlier, a parallel assignment whose first targets stand in parentheses loses a value {#with-go2cs-126111-or-earlier-a-parallel-assignment-with-a-parenthesized-target-loses-a-value}
+
+**Symptom.** `(*p), y = y, (*p)` leaves the same value in both variables, and `func swap(a, b *int)` with the body
+`(*a), (*b) = (*b), (*a)` does not swap. The program builds and nothing reports it. The same holds for a variable, a
+field, an element and a map entry in parentheses, `(x), (y) = (y), (x)`. When the right side panics, as in
+`(*p), y = 5, a[9]`, `*p` is already 5 after a recover, where Go stores nothing.
+
+**Cause.** The converter did not recognize a target in parentheses as a place that already exists, so it wrote one
+assignment after another, and the second read what the first had stored.
+
+**Fix.** Re-convert with a go2cs release after 1.26.11.1. A target reads through its parentheses, and the statement is
+one C# assignment, `(p.Value, y) = (y, (p.Value));`.
+
+**Workaround.** Remove the parentheses around the targets: `*p, y = y, *p` was always right.
+
+<!-- 2026-12-22 (P2, claude/p2-parenthesized-targets; COORD 20261222T185751Z and 190646Z, found by the account A reviewer
+     on 3f7dca663b: nine of thirteen lines wrong). The nuget-1.26.11.1 converter writes the same two statements. Cured in
+     parenTargets.go. Held by the row ParenthesizedTargets (values and panics beside go run) and by
+     TestAParenthesizedTargetEmitsAsThePlainOne. -->
 
 ## With go2cs 1.26.11.1 or earlier, an untyped constant shifted into a named integer type wraps its count {#with-go2cs-126111-or-earlier-an-untyped-constant-shifted-into-a-named-integer-type-wraps-its-count}
 
