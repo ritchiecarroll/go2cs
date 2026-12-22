@@ -155,7 +155,7 @@ internal static partial (namer, nint) multi<T>(T v)
 {
     v = v.ΔCopy();
 
-    return (((any)(v).OrTypedNilOf())?._<namer>(), v.Extra());
+    return (((any)(v.ΔCopy()).OrTypedNilOf())?._<namer>(), v.Extra());
 }
 
 partial struct box<T>

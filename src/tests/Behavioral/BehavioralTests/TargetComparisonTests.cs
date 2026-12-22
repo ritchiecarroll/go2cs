@@ -217,6 +217,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckAppendSlicedStringLiteral() => CheckTarget("AppendSlicedStringLiteral");
 
     [TestMethod]
+    public void CheckAppendSpareArrayElements() => CheckTarget("AppendSpareArrayElements");
+
+    [TestMethod]
     public void CheckAppendUntypedConst() => CheckTarget("AppendUntypedConst");
 
     [TestMethod]
@@ -257,6 +260,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckArrayNaNEquality() => CheckTarget("ArrayNaNEquality");
+
+    [TestMethod]
+    public void CheckAssertExactType() => CheckTarget("AssertExactType");
 
     [TestMethod]
     public void CheckArrayOfCrossPackageType() => CheckTarget("ArrayOfCrossPackageType");
@@ -343,6 +349,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckBitwiseUntypedConst() => CheckTarget("BitwiseUntypedConst");
 
     [TestMethod]
+    public void CheckBlankFieldValue() => CheckTarget("BlankFieldValue");
+
+    [TestMethod]
     public void CheckBlankGenericFuncDiscard() => CheckTarget("BlankGenericFuncDiscard");
 
     [TestMethod]
@@ -359,6 +368,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckBlankReceiverTypeParam() => CheckTarget("BlankReceiverTypeParam");
+
+    [TestMethod]
+    public void CheckBlankTypeDecl() => CheckTarget("BlankTypeDecl");
 
     [TestMethod]
     public void CheckBlankTypeParam() => CheckTarget("BlankTypeParam");
@@ -425,6 +437,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckCaptureModeValueParamUser() => CheckTarget("CaptureModeValueParamUser");
+
+    [TestMethod]
+    public void CheckCaseLabelFuncLiteral() => CheckTarget("CaseLabelFuncLiteral");
 
     [TestMethod]
     public void CheckCastNegativeNamedType() => CheckTarget("CastNegativeNamedType");
@@ -539,6 +554,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckComplexConstContext() => CheckTarget("ComplexConstContext");
+
+    [TestMethod]
+    public void CheckComplexConstOperand() => CheckTarget("ComplexConstOperand");
 
     [TestMethod]
     public void CheckComplexConstantParts() => CheckTarget("ComplexConstantParts");
@@ -656,6 +674,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckDeferArgEnclosingCapture() => CheckTarget("DeferArgEnclosingCapture");
+
+    [TestMethod]
+    public void CheckDeferBindsReceiver() => CheckTarget("DeferBindsReceiver");
 
     [TestMethod]
     public void CheckDeferCallFuncLitArgCapture() => CheckTarget("DeferCallFuncLitArgCapture");
@@ -1219,6 +1240,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckForwarderDirectionalChannel() => CheckTarget("ForwarderDirectionalChannel");
 
     [TestMethod]
+    public void CheckFractionalIntConst() => CheckTarget("FractionalIntConst");
+
+    [TestMethod]
     public void CheckFrameFuncIdentity() => CheckTarget("FrameFuncIdentity");
 
     [TestMethod]
@@ -1604,6 +1628,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckGuardedNilPointerParamDeref() => CheckTarget("GuardedNilPointerParamDeref");
+
+    [TestMethod]
+    public void CheckHeaderStoreCommits() => CheckTarget("HeaderStoreCommits");
 
     [TestMethod]
     public void CheckHeapFoldShapes() => CheckTarget("HeapFoldShapes");
@@ -3307,6 +3334,12 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckReflectConvertAssignable() => CheckTarget("ReflectConvertAssignable");
 
     [TestMethod]
+    public void CheckReflectCopyArrayElements() => CheckTarget("ReflectCopyArrayElements");
+
+    [TestMethod]
+    public void CheckReflectDefinedArraySlices() => CheckTarget("ReflectDefinedArraySlices");
+
+    [TestMethod]
     public void CheckReflectDefinedContainerDims() => CheckTarget("ReflectDefinedContainerDims");
 
     [TestMethod]
@@ -3788,6 +3821,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckStringLiteralSliceConversion() => CheckTarget("StringLiteralSliceConversion");
+
+    [TestMethod]
+    public void CheckStringOfInteger() => CheckTarget("StringOfInteger");
 
     [TestMethod]
     public void CheckStringPassByValue() => CheckTarget("StringPassByValue");

@@ -320,8 +320,7 @@ internal static partial nint censusAccept(nint k) { GoFrame ᒐ = default; try {
     if (err != nil) {
         return -1;
     }
-    var lʗ1 = l;
-    deferᶠ(lʗ1.Close, ref ᒐ);
+    deferᶠ(l.Close, ref ᒐ);
     var (gate, done) = (new channel<EmptyStruct>(0), new channel<nint>(k));
     for (nint i = 0; i < k; i++) {
         goǃ(acceptor, gate, l, done.AsSendOnly());
@@ -331,8 +330,7 @@ internal static partial nint censusAccept(nint k) { GoFrame ᒐ = default; try {
     for (nint i = 0; i < k; i++) {
         {
             var (c, errΔ1) = Δnet.Dial("tcp", l.Addr().String()); if (errΔ1 == nil) {
-                var cʗ1 = c;
-                deferᶠ(cʗ1.Close, ref ᒐ);
+                deferᶠ(c.Close, ref ᒐ);
             }
         }
     }
@@ -355,14 +353,13 @@ internal static partial nint censusNetRead(nint k) { GoFrame ᒐ = default; try 
     if (err != nil) {
         return -1;
     }
-    var lʗ1 = l;
-    deferᶠ(lʗ1.Close, ref ᒐ);
+    deferᶠ(l.Close, ref ᒐ);
     var accepted = new channel<Δnet.Conn>(k);
     var acceptedʗ1 = accepted;
-    var lʗ2 = l;
+    var lʗ1 = l;
     goǃ([GoFunc("censusNetRead.func1")] () => {
         for (nint i = 0; i < k; i++) {
-            var (c, errΔ1) = lʗ2.Accept();
+            var (c, errΔ1) = lʗ1.Accept();
             if (errΔ1 != nil) {
                 close(acceptedʗ1);
                 return;

@@ -2584,12 +2584,13 @@ reason that one does — those literals are target-typed by their delegate, so n
 (Guarded by the `FuncLitStringConcatReturn` extension: an all-`nil` literal in both `:=` and `var`
 form, plus a mixed-arm control that must KEEP inferring.)
 
-**A single VALUE arm states the return type too.** C# infers a `var` lambda's delegate from its one arm, and
-delegate covariance converts only a reference-type result: a pointer arm renders as an adapter class and an interface
-arm as the interface, so `Func<Handler, ptrOnlyжHandler>` passes as `Func<Handler, Handler>`. A struct, a generic
-struct or a named non-struct type renders as a C# value type, so `Func<Handler, canonical>` does not, and the local
-fails where it is passed on as the declared func type (CS0029). In assignment position, a literal whose one arm type
-is neither an interface nor a pointer states its declared result:
+**A single arm that hides the declared interface states the return type too.** C# infers a `var` lambda's delegate
+from its one arm. A struct, a generic struct or a named non-struct type renders as a C# value type, so
+`Func<Handler, canonical>` does not pass as `Func<Handler, Handler>`, and the local fails where it is passed on as the
+declared func type (CS0029). A pointer arm renders as an adapter class, which delegate covariance does convert, but the
+value stays a func type of its own (see
+[a return arm with a type of its own](struct-types.md#a--bound-func-literal-states-its-declared-result-type-when-its-body-cannot-supply-it)).
+On the right of `:=`, a literal whose arm type is not the declared interface states its declared result:
 
 <!-- source: src/tests/Behavioral/FuncLitValueInterfaceResult/FuncLitValueInterfaceResult.cs.target:48-52, 73-77 -->
 ```csharp
@@ -2600,7 +2601,7 @@ public static Func<Handler, Handler> Struct(@string host) {
 }
 …
 public static Func<Handler, Handler> Pointer(@string s) {
-    var fn = [GoFunc("Pointer.func1")] (Handler h) => new ptrOnlyжHandler(Ꮡ(new ptrOnly(s)));
+    var fn = [GoFunc("Pointer.func1")] Handler (Handler h) => new ptrOnlyжHandler(Ꮡ(new ptrOnly(s)));
 
     return fn;
 }
@@ -2609,7 +2610,7 @@ public static Func<Handler, Handler> Pointer(@string s) {
 A local that is only called is emitted as a C# local function, which states its result by construction, and Go's
 `var fn = func…` form declares the func type on the local, so neither is affected. (Guarded by the
 `FuncLitValueInterfaceResult` behavioral test: a struct, a generic struct and a named `int` returned through the
-interface, the pointer and interface controls, an only-called local and the `var` form, output-compared against
+interface, a pointer, the interface control, an only-called local and the `var` form, output-compared against
 `go run`; and by the converter test `TestFuncLitReturningAValueAsAnInterfaceStatesItsResult`.)
 <!-- 2026-12-05, i9 (claude/i9-funclit-value-result): gorilla/handlers v1.5.2 CanonicalHost, `fn := func(h
      http.Handler) http.Handler { return canonical{h, domain, code} }; return fn`, failed CS0029 at canonical.cs(19)
@@ -3652,15 +3653,63 @@ collision-named field.
   pointer type (its wrapper declares `of`, not the property) and the field an element address fuses with,
   `&p.arr[i]` as `p.at(T.Ꮡarr, i)`.
 - **A header-shaped struct** gets GET/SET properties instead of `ref` ones. Such a struct is an `unsafe.Pointer`
-  field followed by one or two `int` fields: internal/unsafeheader's `Slice` and `String`, and runtime's `slice`
-  and `stringStruct`. The setter is
+  or `uintptr` field followed by one or two `int` fields: internal/unsafeheader's `Slice` and `String`, runtime's
+  `slice` and `stringStruct`, and reflect's `SliceHeader` and `StringHeader`. The setter is
   `set { ʗp.field(T.ᏑLen) = value; ʗp.OnHeaderStore(); }`. golib views a slice or string variable as such a
   header (`(*unsafeheader.Slice)(unsafe.Pointer(&s))`), and the setter is the only point at which golib can commit
   each store to the variable. A `ref` cannot be intercepted, and the last store of a field-by-field build is
   followed by no access of the box. Reads, stores and compound assignments bind the property as before; a `ref`
-  to such a field does not compile. The commit and its three limits belong to golib: the header boxes in
-  `ж.SliceHeaderBox.cs` and `ж.StringHeaderBox.cs`. Guarded by GenTests' two header arms and GolibTests'
-  `HeaderWriteThroughTests`; internal/unsafeheader's `TestWriteThroughHeader` validates against Go.
+  to such a field does not compile. The converter decides by the pointee's shape, however the pointer was reached,
+  since the header box may be made in another function (`headerStore.go`):
+  - a field store through a pointer (`h.Len = n`, `(*h).Len`, a tuple target, `+=`, `++`) names the property;
+  - a whole store, `*h = o`, emits `HeaderStore.Store(h, o)`, and `*h = *g` emits `HeaderStore.Copy(h, g)`, which
+    keeps `g`'s box alive across the store: a header whose `Data` is a number names memory only while the box it was
+    read from lives. A whole store in a parallel assignment goes to a temporary and is stored after the statement,
+    through the pointer read before it;
+  - a parameter or receiver the function stores through is declared as a pointer-typed local, and a receiver as a
+    box receiver, because a `ref` alias to the struct writes the box's copy and commits nothing;
+  - the pointer is always the box. A defined pointer type (`type P *sliceHeader`) is a struct around it, so the store
+    casts it, `((ж<sliceHeader>)p).Len = n`; a field promoted through an embedded pointer names that pointer,
+    `w.sliceHeader.Len = n`; and `(*pp).Len`, `pp` a `**sliceHeader`, stores through `*pp`. An unnamed struct of the
+    shape has the property too, and an unnamed struct stored into a named header converts at the call,
+    `HeaderStore.Store<sliceHeader>(h, o)`;
+  - a pointer whose type is a type parameter (`func set[P ~*sliceHeader](p P, o sliceHeader)`) keeps the plain form,
+    `p.Value = o`, which does not commit: its C# type parameter is not a box.
+
+  A header whose `Data` is a number passes only that number to the next one (`bh.Data = (*reflect.SliceHeader)(p).Data`),
+  and the header it was read from is dead once it is read. golib's `HeaderNumberHold` keeps the element box behind the
+  last few numbers a thread read, until the store that takes the number commits, so a collection between the two finds
+  the bytes in place. `unsafe.Pointer(h.Data)` carries the box itself and releases the hold. A number computed from a held
+  one (`h2.Data = h1.Data + n`) names an element of the same array. A box that nothing settles stays, with its pinned
+  bytes, until its goroutine ends or four more numbers wait after it: the hold gives a new number a free place first and
+  then the oldest one's. The hold moves with a goroutine that changes thread. A store whose `Data` is a number the hold
+  let go is refused by name, because the bytes may have moved. golib remembers the last 256 such arrays by address. So a
+  goroutine that reads a number, hands it to another as a `uintptr` and ends leaves a number that is refused.
+
+  Two views of one variable are two boxes, as in `(*reflect.StringHeader)(unsafe.Pointer(&s)).Data = d` followed by
+  `(*reflect.StringHeader)(unsafe.Pointer(&s)).Len = n`. While the variable does not show the stored words (an
+  incomplete header, or an empty slice or string, whose window does not say what `Data` was given), golib's
+  `HeaderPending` records the box, and the next view of the same variable through the same struct takes the words over.
+  A goroutine keeps the last sixteen, and they go when it ends. So a program that gives twenty variables their `Data`, then
+  all twenty their `Len`, then their `Cap`, each through a new view, has none of the twenty right (each later store takes
+  the place the next variable's words were in), and a header one goroutine starts and another completes through a new view
+  leaves the slice as it was. Neither is reported. One view kept in a variable (`h := (*reflect.SliceHeader)(...)`) has neither
+  limit.
+
+  A field's ADDRESS is a store left out (`p := &h.Len; *p = n`): nothing sees it. The conversion warns where the address
+  is taken, when the package, or the one that declares the struct, views a slice or string through that struct
+  (`GO2CS2029`, `reportLostHeaderStores`). A view made only in a third package is not found, and no warning is given for the
+  stores the converter does not see as a header's: through a pointer of a type parameter's type, in a generic function
+  that takes the header pointer as a `*T`, by reflection, through an address computed with `unsafe.Add` or
+  `unsafe.Offsetof`, and to a header that is a field of a larger struct viewed over another.
+
+  A header struct declared over another named type of the program (`type H reflect.SliceHeader`) has no header view:
+  golib panics by name where the pointer is first used. A header VALUE whose `Data` is a number, held or passed on after
+  the pointer it was read through is gone (`h := *(*reflect.StringHeader)(unsafe.Pointer(&s))`), does not keep the
+  memory it names in place: a garbage collection can move it. Go's rules for `unsafe.Pointer` forbid such values for the
+  same reason (reflect's header types are only for pointers over a real slice or string). The commit and its three limits belong to golib: the header boxes in
+  `ж.SliceHeaderBox.cs` and `ж.StringHeaderBox.cs`. Guarded by the behavioral row `HeaderStoreCommits`, the converter's
+  `TestSliceAndStringHeaderStoresCommit` and `TestHeaderStoreThatCannotCommitIsWarned`, GenTests' three header arms and GolibTests' `HeaderWriteThroughTests`; internal/unsafeheader's `TestWriteThroughHeader` validates against Go.
   A slice reached by POINTER rather than by its variable's address takes the same view: a slice field at its byte
   offset in a struct, or the slice behind an interface's data word, which reflect2 reads as `(*sliceHeader)(ptr)`.
   The view reads the field or the boxed slice as it is now, and a header store through a field's view commits into

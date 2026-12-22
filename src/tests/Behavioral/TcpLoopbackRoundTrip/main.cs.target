@@ -36,17 +36,16 @@ internal static partial void roundTrip(@string label, @string network, @string a
         fmt.Printf("%s: listen failed\n"u8, label);
         return;
     }
-    var listenerʗ1 = listener;
-    deferᶠ(listenerʗ1.Close, ref ᒐ);
+    deferᶠ(listener.Close, ref ᒐ);
 
     var payload = makePayload();
     var want = checksum(payload);
     var accepts = new channel<roundTrip_accepted>(1);
 
     var acceptsʗ1 = accepts;
-    var listenerʗ2 = listener;
+    var listenerʗ1 = listener;
     goǃ([GoFunc("roundTrip.func1")] () => {
-        var (conn, errΔ1) = listenerʗ2.Accept();
+        var (conn, errΔ1) = listenerʗ1.Accept();
         acceptsʗ1.ᐸꟷ(new roundTrip_accepted(conn, errΔ1));
     });
 
@@ -55,8 +54,7 @@ internal static partial void roundTrip(@string label, @string network, @string a
         fmt.Printf("%s: dial failed\n"u8, label);
         return;
     }
-    var clientʗ1 = client;
-    deferᶠ(clientʗ1.Close, ref ᒐ);
+    deferᶠ(client.Close, ref ᒐ);
 
     var got = ᐸꟷ(accepts);
     if (got.err != nil) {
@@ -64,8 +62,7 @@ internal static partial void roundTrip(@string label, @string network, @string a
         return;
     }
     var server = got.conn;
-    var serverʗ1 = server;
-    deferᶠ(serverʗ1.Close, ref ᒐ);
+    deferᶠ(server.Close, ref ᒐ);
 
     fmt.Printf("%s: serverSawClientAddr=%v\n"u8, label, server.RemoteAddr().String() == client.LocalAddr().String());
     fmt.Printf("%s: clientSawServerAddr=%v\n"u8, label, client.RemoteAddr().String() == listener.Addr().String());
@@ -73,15 +70,15 @@ internal static partial void roundTrip(@string label, @string network, @string a
 
     var echoed = new channel<nint>(1);
     var echoedʗ1 = echoed;
-    var serverʗ2 = server;
+    var serverʗ1 = server;
     goǃ([GoFunc("roundTrip.func2")] () => {
         var buf = new slice<byte>(payloadSize);
-        var (n, errΔ2) = Δio.ReadFull(net_ConnᴠReader.ᐧFrom(serverʗ2), buf);
+        var (n, errΔ2) = Δio.ReadFull(net_ConnᴠReader.ᐧFrom(serverʗ1), buf);
         if (errΔ2 != nil) {
             echoedʗ1.ᐸꟷ(-1);
             return;
         }
-        (var m, errΔ2) = serverʗ2.Write(buf.slice(0, n));
+        (var m, errΔ2) = serverʗ1.Write(buf.slice(0, n));
         if (errΔ2 != nil) {
             echoedʗ1.ᐸꟷ(-2);
             return;
@@ -114,14 +111,13 @@ internal static partial void closeBreaksBlockedRead() { GoFrame ᒐ = default; t
         fmt.Println("closeRead: listen failed");
         return;
     }
-    var listenerʗ1 = listener;
-    deferᶠ(listenerʗ1.Close, ref ᒐ);
+    deferᶠ(listener.Close, ref ᒐ);
 
     var accepts = new channel<Δnet.Conn>(1);
     var acceptsʗ1 = accepts;
-    var listenerʗ2 = listener;
+    var listenerʗ1 = listener;
     goǃ([GoFunc("closeBreaksBlockedRead.func1")] () => {
-        var (conn, errΔ1) = listenerʗ2.Accept();
+        var (conn, errΔ1) = listenerʗ1.Accept();
         if (errΔ1 != nil) {
             acceptsʗ1.ᐸꟷ(default);
             return;
@@ -139,8 +135,7 @@ internal static partial void closeBreaksBlockedRead() { GoFrame ᒐ = default; t
         fmt.Println("closeRead: accept failed");
         return;
     }
-    var serverʗ1 = server;
-    deferᶠ(serverʗ1.Close, ref ᒐ);
+    deferᶠ(server.Close, ref ᒐ);
 
     var done = new channel<error>(1);
     var clientʗ1 = client;
@@ -173,14 +168,13 @@ internal static partial void closeBreaksBlockedWrite() { GoFrame ᒐ = default; 
         fmt.Println("closeWrite: listen failed");
         return;
     }
-    var listenerʗ1 = listener;
-    deferᶠ(listenerʗ1.Close, ref ᒐ);
+    deferᶠ(listener.Close, ref ᒐ);
 
     var accepts = new channel<Δnet.Conn>(1);
     var acceptsʗ1 = accepts;
-    var listenerʗ2 = listener;
+    var listenerʗ1 = listener;
     goǃ([GoFunc("closeBreaksBlockedWrite.func1")] () => {
-        var (conn, errΔ1) = listenerʗ2.Accept();
+        var (conn, errΔ1) = listenerʗ1.Accept();
         if (errΔ1 != nil) {
             acceptsʗ1.ᐸꟷ(default);
             return;
@@ -198,8 +192,7 @@ internal static partial void closeBreaksBlockedWrite() { GoFrame ᒐ = default; 
         fmt.Println("closeWrite: accept failed");
         return;
     }
-    var serverʗ1 = server;
-    deferᶠ(serverʗ1.Close, ref ᒐ);
+    deferᶠ(server.Close, ref ᒐ);
 
     var done = new channel<error>(1);
     var clientʗ1 = client;

@@ -1,0 +1,90 @@
+namespace go;
+
+using fmt = fmt_package;
+
+partial class main_package {
+
+internal static UntypedComplex magic => /* 1 + 2i */ 1D + 2D.i();
+internal static UntypedFloat half => 0.5;
+internal static UntypedInt n => 2;
+internal static readonly GoBigConst big = /* 1 << 70 */
+    GoBigConst.Parse("1180591620717411303424");
+
+partial struct C /*num:complex128*/;
+partial struct C6 /*num:complex64*/;
+partial struct S {
+    internal complex128 z;
+}
+
+internal static C get() { return 3D; }
+
+internal static void main() { GoFrame ᒐ = default; try {
+    var x = complex(1D, 2D);
+    complex64 y = 2F;
+    C c = 0.5D;
+    C6 d = 2F;
+    fmt.Println(x == (complex128)half, (complex128)half == x, x != (complex128)n, y == (complex64)half, y == (complex64)n, c == (C)half, c == (C)n, d == (C6)n, (C6)n != d, c == 1D, d == 0.5F);
+    fmt.Println(x * (complex128)half, x + (complex128)n, quo((complex128)n, x), y * (complex64)half, y - (complex64)n, c * (C)half, c + (C)n, d / (C6)n, (C6)half * d, c + 1D, 2F * d, x * (complex128)big, c * (C)(complex128)big);
+    fmt.Println(x == (complex128)(/* magic * magic */ -3D + 4D.i()), x * (complex128)(/* magic + 1 */ 2D + 2D.i()), c == (C)(/* magic * 2 */ 2D + 4D.i()), c * (C)(/* magic + n */ 3D + 2D.i()), get() == 3D, get() * (C)2D.i());
+    x += (complex128)half;
+    x -= (complex128)n;
+    c += (C)n;
+    c *= (C)half;
+    d -= 1F;
+    var s = Ꮡ(new S(magic));
+    s.z += (complex128)magic;
+    s.z *= (complex128)half;
+    var a = slice<C>([magic, 2D]);
+    a[0] += (C)magic;
+    a[1] /= (C)2D.i();
+    var m = new map<@string, C6>{["k"] = 1F.i()};
+    m["k"] *= (C6)magic;
+    m["q"] += (C6)magic;
+    fmt.Println(x, c, d, s.z, a, m["k"], m["q"]);
+    switch (c) {
+    case var ᴛ when ᴛ == (C)magic || ᴛ == (C)half: {
+        fmt.Println("magic or half");
+        break;
+    }
+    case var ᴛ when ᴛ == (C)(1D.i()): {
+        fmt.Println("i");
+        break;
+    }
+    case var ᴛ when ᴛ == (C)(1.25D): {
+        fmt.Println("yes");
+        break;
+    }}
+
+    {
+        var z = s.z;
+        switch (ᐧ) {
+        case {} when z == (complex128)magic: {
+            fmt.Println("same");
+            break;
+        }}
+    }
+
+    var exprᴛ2 = get();
+    var matchᴛ1 = false;
+    if (exprᴛ2 == (C)magic) {
+        fallthrough = true;
+    }
+    if (fallthrough || !matchᴛ1 && exprᴛ2 == (C)(3D)) { matchᴛ1 = true;
+        fmt.Println("three");
+    }
+
+    C typed = /* 2i */ 2D.i();
+    fmt.Println(c == typed, typed * c, /* typed + magic */ 1D + 4D.i(), x == (complex128)typed, (complex128)complex((float64)(half), (float64)(n)) == x);
+    c = -magic;
+    x = -x + (complex128)magic;
+    fmt.Println(c == (C)(-magic), x, c - (C)(-magic), real(c) * (float64)half);
+    float64 f = 2D;
+    fmt.Println(complex(f, half) * (complex128)magic == (complex128)magic, x == 0D, c != 0D);
+    defer([GoFunc("main.func1")] (C z) => {
+        fmt.Println(z == (C)magic);
+    }, (C)(magic), ref ᒐ);
+    c++;
+    fmt.Println(c);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+} // end main_package

@@ -30,6 +30,21 @@ public class HeaderWriteThroughTests
         public nint Cap;
     }
 
+    // reflect.SliceHeader: Data uintptr; Len, Cap int.
+    private struct NumberHeader
+    {
+        public uintptr Data;
+        public nint Len;
+        public nint Cap;
+    }
+
+    // reflect.StringHeader's shape.
+    private struct NumberStringHeader
+    {
+        public uintptr Data;
+        public nint Len;
+    }
+
     // unsafeheader.String and runtime.stringStruct: Data unsafe.Pointer; Len int.
     private struct StringHeader
     {
@@ -63,6 +78,184 @@ public class HeaderWriteThroughTests
 
         alias[0] = (byte)'J';
         Assert.AreEqual((byte)'J', s[0], "alias SHARES s's backing, as the header's Data names it");
+    }
+
+    [TestMethod]
+    public void ANumberReadFromAHeaderThatIsGoneStillNamesItsBytesAtTheStore()
+    {
+        // `bh.Data = (*reflect.SliceHeader)(unsafe.Pointer(&in)).Data`: the source header is dead once its Data is read, and
+        // the number is all that reaches the setter. A collection there must not lose the bytes.
+        ref slice<byte> alias = ref heap(default(slice<byte>), out ж<slice<byte>> Ꮡalias);
+        ж<NumberHeader> bh = Ꮡalias.Reinterpret<slice<byte>, NumberHeader>();
+
+        uintptr data = ReadNumber("0123456789"u8.ToArray());
+        Collect();
+        bh.Value.Data = data;
+        bh.OnHeaderStore();
+        bh.Value.Len = 10;
+        bh.OnHeaderStore();
+        bh.Value.Cap = 10;
+        bh.OnHeaderStore();
+
+        CollectionAssert.AreEqual("0123456789"u8.ToArray(), alias.ToArray(), "Data, Len, Cap");
+    }
+
+    [TestMethod]
+    public void AHeldHeaderKeepsTheBytesItsStoredNumberNames()
+    {
+        // Len, Data, Cap: the header is inconsistent until the last store, and holds its words until then.
+        ref slice<byte> alias = ref heap(default(slice<byte>), out ж<slice<byte>> Ꮡalias);
+        ж<NumberHeader> bh = Ꮡalias.Reinterpret<slice<byte>, NumberHeader>();
+
+        bh.Value.Len = 10;
+        bh.OnHeaderStore();
+        bh.Value.Data = ReadNumber("0123456789"u8.ToArray());
+        bh.OnHeaderStore();
+
+        for (int i = 0; i < 8; i++)
+            ReadNumber([(byte)i, 1, 2]);
+
+        Collect();
+        bh.Value.Cap = 10;
+        bh.OnHeaderStore();
+
+        CollectionAssert.AreEqual("0123456789"u8.ToArray(), alias.ToArray(), "Len, Data, Cap");
+    }
+
+    [TestMethod]
+    public void AVariableAssignedUnderAHeldHeaderShowsItsOwnNumber()
+    {
+        ref slice<byte> alias = ref heap(new slice<byte>("abcdef"u8.ToArray()), out ж<slice<byte>> Ꮡalias);
+        ж<NumberHeader> bh = Ꮡalias.Reinterpret<slice<byte>, NumberHeader>();
+        uintptr own = bh.Value.Data;
+
+        // Held: Cap runs past the one byte Data now names.
+        bh.Value.Data = ReadNumber("x"u8.ToArray());
+        bh.OnHeaderStore();
+        Assert.AreNotEqual(own, bh.Value.Data, "the held word reads back");
+
+        alias = alias[..3];
+        Assert.AreEqual(own, bh.Value.Data, "a slice assignment overwrites the header");
+
+        bh.Value.Len = 2;
+        bh.OnHeaderStore();
+        CollectionAssert.AreEqual("ab"u8.ToArray(), alias.ToArray());
+    }
+
+    private static byte[] Text(int i) => System.Text.Encoding.ASCII.GetBytes($"text {i}");
+
+    // `bh.Data, bh.Len, bh.Cap = data, n, n` into a new slice.
+    private static slice<byte> Store(uintptr data, nint n)
+    {
+        ref slice<byte> alias = ref heap(default(slice<byte>), out ж<slice<byte>> Ꮡalias);
+        ж<NumberHeader> bh = Ꮡalias.Reinterpret<slice<byte>, NumberHeader>();
+        bh.Value.Data = data;
+        bh.OnHeaderStore();
+        bh.Value.Len = n;
+        bh.OnHeaderStore();
+        bh.Value.Cap = n;
+        bh.OnHeaderStore();
+        return alias;
+    }
+
+    [TestMethod]
+    public void CopiesThatCompleteDoNotPushOutANumberThatWaits()
+    {
+        uintptr data = ReadNumber(Text(0));
+
+        for (int i = 1; i <= 8; i++)
+            Assert.AreEqual($"text {i}", ((@string)Store(ReadNumber(Text(i)), 6)).ToString());
+
+        Collect();
+        Assert.AreEqual("text 0", ((@string)Store(data, 6)).ToString());
+    }
+
+    [TestMethod]
+    public void ANumberWhoseBoxIsGoneIsRefusedByName()
+    {
+        // Five wait at once and four are held, so the first one's array may move.
+        uintptr[] waiting = new uintptr[5];
+
+        for (int i = 0; i < waiting.Length; i++)
+            waiting[i] = ReadNumber(Text(i));
+
+        Collect();
+
+        PanicException refusal = Assert.ThrowsException<PanicException>(() => Store(waiting[0], 6));
+        StringAssert.Contains(refusal.Message, "nothing kept the pointer it came from");
+
+        for (int i = 1; i < waiting.Length; i++)
+            Assert.AreEqual($"text {i}", ((@string)Store(waiting[i], 6)).ToString());
+
+        // So is one whose goroutine ended, once its box is collected.
+        uintptr ended = default;
+        System.Threading.Thread thread = new(() =>
+        {
+            ended = ReadNumber(Text(5));
+            GoroutineThreadState.ResetForReuse();
+        });
+        thread.Start();
+        thread.Join();
+        Collect();
+        Assert.ThrowsException<PanicException>(() => Store(ended, 6));
+    }
+
+    [TestMethod]
+    public void ANumberMovedInsideTheArrayOfAnotherHeaderNamesItsElement()
+    {
+        // `dst.Data = src.Data + 5`: the number itself was never a pointer's, and the array is found through src's.
+        uintptr data = ReadNumber("text 0"u8.ToArray());
+        Collect();
+        slice<byte> tail = Store((uintptr)(data.Value + 5), 1);
+        Collect();
+        Assert.AreEqual("0", ((@string)tail).ToString());
+        Assert.IsFalse(tail.IsNativeBacked, "it shares the array, and is not a view of an address");
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static uintptr ReadNumber(byte[] bytes)
+    {
+        ref slice<byte> source = ref heap(new slice<byte>(bytes), out ж<slice<byte>> Ꮡsource);
+        return Ꮡsource.Reinterpret<slice<byte>, NumberHeader>().Value.Data;
+    }
+
+    private static void Collect()
+    {
+        for (int i = 0; i < 3; i++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+        }
+    }
+
+    [TestMethod]
+    public void ANumberHeaderStoredDataFirstKeepsTheWordUntilTheSliceIsBuilt()
+    {
+        // The zero-copy string to []byte: `bh.Data = sh.Data; bh.Len = sh.Len; bh.Cap = sh.Len`. After the first store the
+        // header says Len 0, Cap 0, so the slice committed then has no element; the stored word must still name the bytes.
+        ref @string text = ref heap(new @string("Hello, checkptr!"u8.ToArray()), out ж<@string> Ꮡtext);
+        ref slice<byte> alias = ref heap(default(slice<byte>), out ж<slice<byte>> Ꮡalias);
+        ж<NumberStringHeader> sh = Ꮡtext.Reinterpret<@string, NumberStringHeader>();
+        ж<NumberHeader> bh = Ꮡalias.Reinterpret<slice<byte>, NumberHeader>();
+
+        bh.Value.Data = sh.Value.Data;
+        bh.OnHeaderStore();
+        Assert.AreEqual((nuint)sh.Value.Data, (nuint)bh.Value.Data, "the header keeps the word it was given");
+        bh.Value.Len = sh.Value.Len;
+        bh.OnHeaderStore();
+        bh.Value.Cap = sh.Value.Len;
+        bh.OnHeaderStore();
+
+        CollectionAssert.AreEqual("Hello, checkptr!"u8.ToArray(), alias.ToArray());
+
+        // A new value in the variable wins over the stored word, as an assignment overwrites Go's header.
+        alias = Hello();
+        Assert.AreEqual(5, (int)bh.Value.Len);
+        Assert.AreEqual(16, (int)bh.Value.Cap);
+        bh.Value.Len = 2;
+        bh.OnHeaderStore();
+        CollectionAssert.AreEqual("He"u8.ToArray(), alias.ToArray());
+        GC.KeepAlive(sh);
     }
 
     [TestMethod]
@@ -158,6 +351,44 @@ public class HeaderWriteThroughTests
         hdr.OnHeaderStore();
 
         Assert.IsTrue(alias == nil, "a nil Data with Len and Cap 0 is Go's nil slice");
+    }
+
+    [TestMethod]
+    public void AHeaderStoredWholeReachesTheSlice()
+    {
+        // `*(*sliceHeader)(unsafe.Pointer(&alias)) = o` (reflect2's UnsafeSliceType.UnsafeSet), as the converter emits it.
+        slice<byte> s = Hello();
+        ref slice<byte> alias = ref heap(default(slice<byte>), out ж<slice<byte>> Ꮡalias);
+
+        HeaderStore.Store(Ꮡalias.Reinterpret<slice<byte>, SliceHeader>(), new SliceHeader { Data = @unsafe.Pointer.FromPinnedBox(Ꮡ(s, 0)), Len = 5, Cap = 16 });
+
+        CollectionAssert.AreEqual(s.ToArray(), alias.ToArray());
+        Assert.IsTrue(Ꮡ(alias, 0).Equals(Ꮡ(s, 0)), "alias shares s's backing");
+
+        // On a pointer to an ordinary header variable the call is the plain store.
+        ref SliceHeader plain = ref heap(default(SliceHeader), out ж<SliceHeader> Ꮡplain);
+        HeaderStore.Store(Ꮡplain, new SliceHeader { Len = 3 });
+        Assert.AreEqual(3, (int)plain.Len);
+    }
+
+    [TestMethod]
+    public void AHeaderCopiedFromAnotherSlicesHeaderSharesItsBacking()
+    {
+        // The NUMBER shape, `*(*reflect.SliceHeader)(p) = *(*reflect.SliceHeader)(q)`: the number names q's backing only
+        // through the box q's header minted it from, so Copy keeps that header alive until the commit has read it.
+        slice<byte> s = Hello();
+        ref slice<byte> source = ref heap(s, out ж<slice<byte>> Ꮡsource);
+        ref slice<byte> alias = ref heap(default(slice<byte>), out ж<slice<byte>> Ꮡalias);
+
+        for (int i = 0; i < 20; i++)
+        {
+            alias = default;
+            HeaderStore.Copy(Ꮡalias.Reinterpret<slice<byte>, NumberHeader>(), Ꮡsource.Reinterpret<slice<byte>, NumberHeader>());
+            GC.Collect();
+
+            CollectionAssert.AreEqual(s.ToArray(), alias.ToArray());
+            Assert.IsTrue(Ꮡ(alias, 0).Equals(Ꮡ(source, 0)), "alias shares the source's managed backing, not a native view of its address");
+        }
     }
 
     [TestMethod]
