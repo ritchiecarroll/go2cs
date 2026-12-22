@@ -136,7 +136,7 @@ internal static class PinnedRuns
     // The array whose bytes the box names: an element's, a Go array's, or the slot of a variable.
     private static Array? RunOf(object box) =>
         box is IElementRun { RunBacking: { Length: > 0 } backing } ? backing :
-        box is IHeldStorage storage && storage.TryHeldTarget(out object target, out _, out _, out _) && target is Array { Length: > 0 } held ? held : null;
+        box is IHeldStorage storage && storage.TryHeldTarget(out object target, out _, out _) && target is Array { Length: > 0 } held ? held : null;
 
     // A block is added once, and asked about without a lock.
     private static void AddBlocks(nuint first, nuint last)
