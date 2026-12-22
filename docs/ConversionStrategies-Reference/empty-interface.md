@@ -589,6 +589,9 @@ A struct literal type lifts to one C# type for each spelling, so an assertion be
 fields: names, tags, embedding, types and array lengths, in order. `any(struct{ a [3]int }{…})` is not a
 `struct{ a [2]int }`.
 
+An array that no site sized, such as what a receive from a closed `chan [3]int` gives, agrees too, and the assertion
+returns the zero value of the asserted length.
+
 A value that shows no length agrees with any: see
 [Known issues](../KnownIssues.md#some-assertions-to-a-type-that-holds-an-array-ignore-its-length). Type-switch labels
 follow the same rule: see [Type Switch Statements](type-switch.md). (Guarded by the `AssertExactType` behavioral

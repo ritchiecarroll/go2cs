@@ -930,11 +930,31 @@ var open = (Δio.ReadCloser, error) (@string name) => {
 ```
 The forwarded-call test is the predicate `visitReturnStmt` uses to decide the element-wise
 conversion (`forwardedReturnNeedsConversion`), so the type is stated exactly when the return emits
-adapter wrapping. A SINGLE-result literal returning one concrete adapter (`return
-new slog.JSONHandlerжΔHandler(…)` against `slog.Handler`) is left unprefixed: delegate covariance
-converts `Func<…, Adapter>` to `Func<…, Handler>`, and testing/slogtest's validated test suite compiles that
-shape. Guarded by the `PanicOnlyFuncLiteralVar` and `FuncLiteralDeclaredResultIface` behavioral
+adapter wrapping. Guarded by the `PanicOnlyFuncLiteralVar` and `FuncLiteralDeclaredResultIface` behavioral
 tests.
+
+**A return arm with a type of its own hides a declared interface.** Go's `func() error { return &fail{} }` is a
+`func() error`. C# types the lambda from the arm, as a `Func<failжerror>`. It is accepted wherever a `Func<error>`
+is, but it is another type to an assertion, a type switch and `reflect`, each of which compares exactly. So where C#
+infers the delegate, on the right of `:=` or as an argument to a type parameter (`pass[T any](f T)`), the literal
+states its declared result when an arm's type is not the declared interface. In a multi-value literal one arm typed
+exactly as declared is enough, for C# takes that one. An arm that is itself a func literal is asked the same question.
+```go
+pointer := func() error { return &fail{} }
+wider := func() any { return error(fail{}) }
+constant := func() any { return 5 }
+```
+<!-- source: src/tests/Behavioral/AssertExactType/main.cs.target:434-436 -->
+```csharp
+var pointer = [GoFunc("literals.func2")] error () => new failжerror(Ꮡ(new fail()));
+var wider = [GoFunc("literals.func3")] any () => (error)new fail();
+var constant = [GoFunc("literals.func4")] any () => (nint)5;
+```
+A literal that C# types from its target (a declared variable, a field, a parameter, a result) needs nothing. Guarded by
+the `AssertExactType` behavioral test.
+<!-- 2026-12-22, P5 (claude/p5-assert-exact-types), P3's review 20261222T045721Z finding 2: the covariant delegate
+     passed for the declared type until the same seat made a func assertion exact. This replaces the older rule that
+     left a single concrete adapter unprefixed. -->
 
 ## Lifted function-local types: anonymous structs dedupe, named types carry [GoLocalName]
 C# forbids type declarations in method bodies, so the converter lifts function-local types to

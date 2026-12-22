@@ -86,6 +86,32 @@ public class SizedAssertionTests
         Assert.IsTrue(recorded._<slice<array<nint>>>(ᐧ, 3).Item2);
     }
 
+    // What a receive from a closed `chan [3]int` boxes: an array nobody gave a length. It takes the asserted one.
+    [TestMethod]
+    public void AnArrayNoSiteSizedAgreesAndTakesTheAssertedLength()
+    {
+        object unsized = default(array<nint>);
+        (array<nint> value, bool ok) = unsized._<array<nint>>(ᐧ, 3);
+        Assert.IsTrue(ok);
+        Assert.AreEqual((nint)3, value.Length);
+        Assert.AreEqual((nint)3, unsized._<array<nint>>(3).Length);
+
+        object copied = default(array<nint>).Clone();
+        Assert.AreEqual((nint)3, copied._<array<nint>>(3).Length);
+
+        object holding = new array<nint>[] { default, default }.slice();
+        Assert.IsTrue(holding._<slice<array<nint>>>(ᐧ, 3).Item2);
+
+        // A real [0]int in a slice, or one recorded for an empty slice, is not a [3]int
+        object zeros = new array<nint>[] { new(0) }.slice();
+        Assert.IsFalse(zeros._<slice<array<nint>>>(ᐧ, 3).Item2);
+        object none = GoReflect.WithElemDims(new slice<array<nint>>(0), 0);
+        Assert.IsFalse(none._<slice<array<nint>>>(ᐧ, 3).Item2);
+
+        object zeroLength = new array<nint>(0);
+        Assert.IsFalse(zeroLength._<array<nint>>(ᐧ, 3).Item2);
+    }
+
     [TestMethod]
     public void AMapStatesItsKeyLengthsApart()
     {

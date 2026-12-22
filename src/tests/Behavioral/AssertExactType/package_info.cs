@@ -36,6 +36,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<fail, error>(Pointer = true)]
 [assembly: GoImplement<fail, error>]
 // </InterfaceImplementations>
 
@@ -50,7 +51,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABUmlIKCgriCgpSCgoKCgpSUgIK2gIKCtpCSkJKQpoKCgoKClIKCgpSCgoKQAAsGgpCkgoKCgpSCgoKUgoKClIKCgpSCgoKUgoKUgoKClIKCgpSCgoKUgoKClIKCgoKUgoKClIKCgpSAkoCSgLaCpLS0tKSkpKTEpKSmpoKCgoKClJKCgpSCgoKWgoKCgpSUtLaQkpCUopS0grSCtLTaooLWopSmzIKCgoKCgoKQpIKCgoKUgoKCpoKCgpSCgoKCgqaCgpSUpoKC", "22-26:1;50-50:1;51-51:2;52-52:3;70-70:4;74-74:1;142-142:2;143-143:3;144-144:4;177-177:1;183-183:2;188-188:3;194-194:4;207-207:5;208-208:6;210-210:7;210-210:8;252-252:1;267-267:1;268-268:2;269-269:3;269-269:4", "", "", "", "25:41,26:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABUmlIKCgriCgpSCgoKCgpSUgIK2gIKCtpCSkJKQpoKCgoKClIKCgpSCgoKQAAsGgpCkgoKCgpSCgoKUgoKClIKCgpSCgoKUgoKUgoKClIKCgpSCgoKUgoKClIKCgoKUgoKClIKCgpSAkoCSgLaCpLS0tKSkpKTEpKSmpoKCgoKClJKCgpSCgoKWgoKCgpSUtLaQkpCUopS0grSCtLTaooLWopSmzIKCgoKCgoKQpIKCgoKUgoKCpoKCgpSCgoKCguqUlJaCgoKmgoKCgpSktoKCgqagpKCkgpSkpKSkpKSmqIKCgoKCgoKClIKmgoKClIKUgqaCpoKClJSmgoKCgg==", "22-26:1;50-50:1;51-51:2;52-52:3;70-70:4;74-74:1;142-142:2;143-143:3;144-144:4;177-177:1;183-183:2;188-188:3;194-194:4;207-207:5;208-208:6;210-210:7;210-210:8;252-252:1;267-267:1;268-268:2;269-269:3;269-269:4;289-292:1;338-338:1;339-339:2;340-340:3;341-341:4;342-342:5;343-343:6;344-344:7;344-344:7.1;345-345:8;356-356:9;356-356:10;357-357:11;357-357:12;359-359:13;359-359:14", "", "", "", "25:41,26:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -68,6 +69,7 @@ public static partial class main_package
     // <TypeAccessibility>
     [GoLocalName("box")] internal partial interface boxᴅ {}
     internal partial struct fail {}
+    [GoValueClone("v")] internal partial struct holder<T> {}
     [GoValueClone("tags")] internal partial struct item {}
     [GoValueClone("a")] internal partial struct nested_type {}
     internal partial struct nested_typeᴛ1 {}

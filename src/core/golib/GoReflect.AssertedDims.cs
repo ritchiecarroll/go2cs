@@ -22,8 +22,8 @@ namespace go;
 // lengths of a map's KEY are a second list, for the first map the chain reaches.
 //
 // A value answers from its elements, or from the record its creation made (WithElemDims, NilContainerBoxOfDims,
-// NilBoxOfDims, ChanCargo). One with neither -- an empty container no site recorded -- cannot be told apart, and AGREES:
-// refusing it would fail an assertion Go accepts. KnownIssues.md states that limit.
+// NilBoxOfDims, ChanCargo). One with neither -- an empty container no site recorded, an array no site sized -- cannot be
+// told apart, and AGREES: refusing it would fail an assertion Go accepts. KnownIssues.md states that limit.
 // ---------------------------------------------------------------------------------------------
 public static partial class GoReflect
 {
@@ -35,7 +35,7 @@ public static partial class GoReflect
         // A *[N]byte is the shape a buffer pool hands back on every request (`pool.Get().(*[4096]byte)`): its length is
         // read in place, where the walk below boxes the array it points at.
         if (dims.Length == 1 && value is ж<array<byte>> bytes && !((INilPointer)bytes).IsNilPointer)
-            return bytes.Value.Length == dims[0];
+            return bytes.Value.Length == dims[0] || bytes.Value.Length == 0 && bytes.Value is IUnsizedArray { IsUnsized: true };
 
         if (dims.Length > 0 && chainDimsAgree(value, dims, 0) == false)
             return false;
@@ -68,7 +68,7 @@ public static partial class GoReflect
 
         if (kind == Array)
         {
-            if (box is not IArray array)
+            if (box is not IArray array || box is IUnsizedArray { IsUnsized: true })
                 return null;
 
             if (array.Length != dims[0])
@@ -88,7 +88,11 @@ public static partial class GoReflect
 
         bool? agrees = prefixAgrees(known, dims);
 
-        if (agrees == false || known is not null && known.Length >= dims.Length)
+        // A length of 0 may have been read off an element no site sized (`make([]T, 2)` in a generic body), which shows
+        // nothing: only the elements themselves can tell it from a real [0]T.
+        bool zeroRead = agrees == false && System.Array.IndexOf(known!, (nint)0) >= 0;
+
+        if (!zeroRead && (agrees == false || known is not null && known.Length >= dims.Length))
             return agrees;
 
         // What was recorded stops short of the asserted chain (`[][][3]int` records nothing): ask the elements.
@@ -100,7 +104,18 @@ public static partial class GoReflect
             _ => null
         };
 
+        if (zeroRead && below is null)
+            return hasElement(box, kind) ? null : false; // a container with no element was recorded at its creation
+
         return below ?? agrees;
+
+        static bool hasElement(object container, nint kind) => kind switch
+        {
+            Slice => container is IArray { Length: > 0 },
+            Pointer => container is INilPointer { IsNilPointer: false },
+            Map => firstMapEntry(container, out _, out _),
+            _ => false
+        };
     }
 
     // The first element that answers: a nil or empty one in front of it has nothing to show.

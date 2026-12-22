@@ -355,6 +355,110 @@ internal static void generic() {
     fmt.Println(z, isInt, e, isError);
 }
 
+partial struct holder<T> {
+    internal T v;
+}
+
+internal static T get<T>(this holder<T> h) { return h.v.ΔCopy(); }
+
+internal static any first<T>() { return (new slice<T>(2)[0].ΔCopy()).OrTypedNilOf(); }
+
+internal static any twoOf<T>() { return new slice<T>(2); }
+
+internal static void zeros() {
+    [GoFunc("zeros.func1")] void report(@string name, any vΔ1) {
+        var (a, okΔ1) = vΔ1._<array<nint>>(ᐧ, 3);
+        fmt.Println(name, a, okΔ1, vΔ1._<array<nint>>(3));
+    }
+
+    var ch = new channel<array<nint>>(0, ChanCargo.Of(null, new nint[] { 3 }));
+    close(ch);
+    report("closed receive", ᐸꟷ(ch));
+    var (v, open) = ᐸꟷ(ch, ꟷ);
+    report("comma-ok receive", v.Clone());
+
+    var chᴛ1 = ch;
+    switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
+    case 0 when chᴛ1.ꟷᐳ(out var w): {
+        report("select receive", w.Clone());
+        break;
+    }}
+
+    report("generic field", new holder<array<nint>>().get());
+    report("generic element", first<array<nint>>());
+    var (rows, ok) = twoOf<array<nint>>()._<slice<array<nint>>>(ᐧ, 3);
+    fmt.Println(open, len(rows), ok);
+}
+
+internal static any pass<T>(T f) {
+    f = f.ΔCopy();
+
+    return (f).OrTypedNilOf();
+}
+
+internal static slice<T> each<T>(params variadic<T> fsʗp) {
+    var fs = fsʗp.slice();
+
+    return fs;
+}
+
+internal static @string funcType(any v) {
+    switch (v.type()) {
+    case {} ᴛ0 when ᴛ0._ᶠ<Func<error>>(out var _): {
+        return "func() error";
+    }
+    case {} ᴛ0 when ᴛ0._ᶠ<Func<any>>(out var _): {
+        return "func() any";
+    }
+    case {} ᴛ0 when ᴛ0._ᶠ<Func<(nint, error)>>(out var _): {
+        return "func() (int, error)";
+    }
+    case {} ᴛ0 when ᴛ0._ᶠ<Func<(any, error)>>(out var _): {
+        return "func() (any, error)";
+    }
+    case {} ᴛ0 when ᴛ0._ᶠ<Func<Func<error>>>(out var _): {
+        return "func() func() error";
+    }
+    case {} ᴛ0 when ᴛ0._ᶠ<Func<nint>>(out var _): {
+        return "func() int";
+    }
+    case {} ᴛ0 when ᴛ0._ᶠ<Func<fail>>(out var _): {
+        return "func() fail";
+    }}
+
+    return "none";
+}
+
+internal static void literals() {
+    var concrete = [GoFunc("literals.func1")] error () => new fail();
+    var pointer = [GoFunc("literals.func2")] error () => new failжerror(Ꮡ(new fail()));
+    var wider = [GoFunc("literals.func3")] any () => (error)new fail();
+    var constant = [GoFunc("literals.func4")] any () => (nint)5;
+    var pair = [GoFunc("literals.func5")] (nint, error) () => (1, new fail());
+    var both = [GoFunc("literals.func6")] (any, error) () => ((@string)"x", ((error)new fail()));
+    var outer = [GoFunc("literals.func7")] Func<error> () => [GoFunc("literals.func7.1")] () => new failжerror(Ꮡ(new fail()));
+    var own = [GoFunc("literals.func8")] () => new fail();
+
+    foreach (var (_, v) in range(slice<any>([(concrete).OrTypedNilFunc(), (pointer).OrTypedNilFunc(), (wider).OrTypedNilFunc(), (constant).OrTypedNilFunc(), (pair).OrTypedNilFunc(), (both).OrTypedNilFunc(), (outer).OrTypedNilFunc(), (outer()).OrTypedNilFunc(), (own).OrTypedNilFunc()]))) {
+        fmt.Println(funcType(v));
+    }
+
+    var (_, isError) = ((any)(pointer).OrTypedNilFunc())._ᶠ<Func<error>>(ᐧ);
+    var (_, isAny) = ((any)(wider).OrTypedNilFunc())._ᶠ<Func<any>>(ᐧ);
+    var (_, crossed) = ((any)(wider).OrTypedNilFunc())._ᶠ<Func<error>>(ᐧ);
+    fmt.Println(isError, isAny, crossed);
+
+    fmt.Println(funcType(pass([GoFunc("literals.func9")] error () => new failжerror(Ꮡ(new fail())))), funcType(pass([GoFunc("literals.func10")] any () => (error)new fail())));
+    fmt.Println(funcType(pass([GoFunc("literals.func11")] nint () => 1)), funcType(pass([GoFunc("literals.func12")] (nint, error) () => (1, new failжerror(Ꮡ(new fail()))))));
+
+    foreach (var (_, f) in range(each([GoFunc("literals.func13")] any () => Ꮡ(new fail()), [GoFunc("literals.func14")] any () => (nint)1))) {
+        fmt.Println(funcType((f).OrTypedNilFunc()));
+    }
+
+    var field = new holder<Func<error>>(concrete);
+    fmt.Println(funcType((field.v).OrTypedNilFunc()), funcType((field.get()).OrTypedNilFunc()));
+}
+
 internal static void main() {
     arrays();
     nested();
@@ -367,6 +471,8 @@ internal static void main() {
     funcs();
     deep();
     generic();
+    zeros();
+    literals();
 }
 
 } // end main_package

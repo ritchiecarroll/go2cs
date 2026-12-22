@@ -191,6 +191,14 @@ public static partial class builtin
         while (target is IInterfaceAdapter { Value: { } inner })
             target = inner;
 
+        // An array no site sized (a receive from a closed `chan [3]int`, the T of a generic body) has no length to
+        // compare, and it is the zero value: it agrees, and takes the asserted length here.
+        if (target is T && target is IUnsizedArray { IsUnsized: true })
+        {
+            value = SizedZero<T>(dims);
+            return true;
+        }
+
         // One array of plain elements, the common case, is its own answer.
         if (target is T typed && (target is IArray array and not ISlice && dims.Length == 1 && keyDims.Length == 0
                 ? array.Length == dims[0]

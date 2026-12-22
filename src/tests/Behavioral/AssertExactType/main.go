@@ -276,6 +276,94 @@ func generic() {
 	fmt.Println(z, isInt, e, isError)
 }
 
+type holder[T any] struct{ v T }
+
+func (h holder[T]) get() T { return h.v }
+
+func first[T any]() any { return make([]T, 2)[0] }
+
+func twoOf[T any]() any { return make([]T, 2) }
+
+// A zero array no site gave a length: it still asserts to its own type, and to an array of that length.
+func zeros() {
+	report := func(name string, v any) {
+		a, ok := v.([3]int)
+		fmt.Println(name, a, ok, v.([3]int))
+	}
+
+	ch := make(chan [3]int)
+	close(ch)
+	report("closed receive", <-ch)
+	v, open := <-ch
+	report("comma-ok receive", v)
+
+	select {
+	case w := <-ch:
+		report("select receive", w)
+	}
+
+	report("generic field", holder[[3]int]{}.get())
+	report("generic element", first[[3]int]())
+	rows, ok := twoOf[[3]int]().([][3]int)
+	fmt.Println(open, len(rows), ok)
+}
+
+func pass[T any](f T) any { return f }
+
+func each[T any](fs ...T) []T { return fs }
+
+func funcType(v any) string {
+	switch v.(type) {
+	case func() error:
+		return "func() error"
+	case func() any:
+		return "func() any"
+	case func() (int, error):
+		return "func() (int, error)"
+	case func() (any, error):
+		return "func() (any, error)"
+	case func() func() error:
+		return "func() func() error"
+	case func() int:
+		return "func() int"
+	case func() fail:
+		return "func() fail"
+	}
+
+	return "none"
+}
+
+// A func literal's type is the one it declares, whatever its returns hold.
+func literals() {
+	concrete := func() error { return fail{} }
+	pointer := func() error { return &fail{} }
+	wider := func() any { return error(fail{}) }
+	constant := func() any { return 5 }
+	pair := func() (int, error) { return 1, fail{} }
+	both := func() (any, error) { return "x", error(fail{}) }
+	outer := func() func() error { return func() error { return &fail{} } }
+	own := func() fail { return fail{} }
+
+	for _, v := range []any{concrete, pointer, wider, constant, pair, both, outer, outer(), own} {
+		fmt.Println(funcType(v))
+	}
+
+	_, isError := any(pointer).(func() error)
+	_, isAny := any(wider).(func() any)
+	_, crossed := any(wider).(func() error)
+	fmt.Println(isError, isAny, crossed)
+
+	fmt.Println(funcType(pass(func() error { return &fail{} })), funcType(pass(func() any { return error(fail{}) })))
+	fmt.Println(funcType(pass(func() int { return 1 })), funcType(pass(func() (int, error) { return 1, &fail{} })))
+
+	for _, f := range each(func() any { return &fail{} }, func() any { return 1 }) {
+		fmt.Println(funcType(f))
+	}
+
+	field := holder[func() error]{concrete}
+	fmt.Println(funcType(field.v), funcType(field.get()))
+}
+
 func main() {
 	arrays()
 	nested()
@@ -288,4 +376,6 @@ func main() {
 	funcs()
 	deep()
 	generic()
+	zeros()
+	literals()
 }

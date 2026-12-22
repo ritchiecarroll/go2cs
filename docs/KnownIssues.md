@@ -2168,7 +2168,11 @@ reports it**: the program takes the wrong branch. The usual forms are right: `v.
 
 - An assertion to a type parameter, `v.(T)` or `case T:`, in a method of a generic type or in an exported generic
   function, when T is an unnamed array type or holds one. `lib.As[[4]int](v)` accepts a `[3]int`. In an unexported
-  generic function it is right.
+  generic function `v.(T)` is right, but a type built from T is not: `v.([]T)`, `v.(*T)`, `v.(map[string]T)` and
+  `v.(G[T])` ignore the length there too.
+- An instantiation of a generic type: `v.(G[[3]int])` accepts a `G[[2]int]`.
+- An array that never got a length, such as the zero value a receive from a closed `chan [3]int` gives, or an element
+  of `make([]T, n)`. It passes for an array of any length, and the assertion gives the zero value of the length asked.
 - An empty or nil slice or map, a nil pointer, or a channel, when go2cs did not record the array length where the
   value was made. It has no element to read the length from. An empty slice inside another is one: the value
   `[][][3]int{nil}` passes for a `[][][2]int`.
