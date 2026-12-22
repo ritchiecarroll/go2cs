@@ -209,7 +209,9 @@ internal static partial void main() {
     var (plain, _) = back<ints, nint>(d);
     fmt.Printf("%T %v\n"u8, plain, plain);
     fmt.Printf("%T %T\n"u8, convert<slice<nint>, ints, nint>(d), convert<ints, slice<nint>, nint>(plain));
-    fmt.Println((@string)text<slice<byte>>("text"), len(runes<slice<rune>>("héé")));
+    var evalᴛ3 = text<slice<byte>>("text");
+    var evalᴛ4 = runes<slice<rune>>("héé");
+    fmt.Println((@string)evalᴛ3, len(evalᴛ4));
     fmt.Println(share<ints, nint>(slice<nint>([1, 2]), 9), sum<ints>(slice<nint>([4, 5])), empty<ints, nint>(new boxжsource<nint>(Ꮡ(new box<nint>()))), empty<ints, nint>(new boxжsource<nint>(b)));
 }
 

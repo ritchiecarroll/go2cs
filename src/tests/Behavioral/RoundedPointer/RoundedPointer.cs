@@ -46,8 +46,7 @@ internal static @unsafe.Pointer roundUp(@unsafe.Pointer p, uintptr n) {
 }
 
 internal static slice<@unsafe.Pointer> spellings(slice<byte> buf) {
-    var evalᴛ1 = @unsafe.SliceData(buf);
-    var evalᴛ2 = roundUp(@unsafe.Pointer.FromPinnedBox(Ꮡ(buf, 0)), 64);
+    var evalᴛ1 = roundUp(@unsafe.Pointer.FromPinnedBox(Ꮡ(buf, 0)), 64);
     return slice<@unsafe.Pointer>([
         @unsafe.MoveTo(@unsafe.Number(@unsafe.Pointer.FromPinnedBox(Ꮡ(buf, 0)), out var atᴛ1), (uintptr)((atᴛ1 + 63) & ~(uintptr)63)),
         @unsafe.MoveTo(@unsafe.Number(@unsafe.Pointer.FromPinnedBox(Ꮡ(buf, 0)), out var atᴛ2), (uintptr)((atᴛ2 + (uintptr)mask) & ~(uintptr)(uintptr)mask)),
@@ -59,8 +58,8 @@ internal static slice<@unsafe.Pointer> spellings(slice<byte> buf) {
         @unsafe.MoveTo(@unsafe.Number(@unsafe.Pointer.FromPinnedBox(Ꮡ(buf, 63)), out var atᴛ8), (uintptr)(atᴛ8 & ~variableMask)),
         @unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(buf, 0)), ((uintptr)(((uintptr)0 - (uintptr)Ꮡ(buf, 0)) & 63))),
         @unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(buf, 0)), (64 - (uintptr)Ꮡ(buf, 0) % 64) % 64),
-        @unsafe.MoveTo(@unsafe.Number(@unsafe.Pointer.FromPinnedBox(evalᴛ1), out var atᴛ9), (uintptr)((atᴛ9 + 63) & ~(uintptr)63)),
-        evalᴛ2,
+        @unsafe.MoveTo(@unsafe.Number(@unsafe.Pointer.FromPinnedBox(@unsafe.SliceData(buf)), out var atᴛ9), (uintptr)((atᴛ9 + 63) & ~(uintptr)63)),
+        evalᴛ1,
         @unsafe.MoveTo(@unsafe.Number(@unsafe.Pointer.FromPinnedBox(Ꮡ(buf, 0)), out var atᴛ10), (uintptr)((uintptr)(((uintptr)((atᴛ10 + 63) & ~(uintptr)63) + 64) & ~(uintptr)127) & ~(uintptr)63))
     ]);
 }
@@ -147,15 +146,12 @@ internal static void moves() {
     }
     @unsafe.Pointer far = @unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(s, 3)), 400);
     var back = @unsafe.Pointer.To<int32>(@unsafe.Add(far, -400));
-    var evalᴛ1 = back == Ꮡ(s, 3);
-    var evalᴛ2 = @unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(s, 0)), 8);
-    fmt.Println("a walk", n, back.Value, evalᴛ1, (uintptr)far - (uintptr)end, ~@unsafe.Pointer.To<int64>(evalᴛ2));
+    fmt.Println("a walk", n, back.Value, back == Ꮡ(s, 3), (uintptr)far - (uintptr)end, ~@unsafe.Pointer.To<int64>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(s, 0)), 8)));
     var c = s[..2];
     fmt.Println("within the capacity", ~@unsafe.Pointer.To<int32>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(c, 0)), 12)));
     ref var q = ref heap<three>(new three(1, 2, 3), out var Ꮡq);
     (@unsafe.Pointer.To<nint>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡq.Ꮡa), 16))).Value = 30;
-    var evalᴛ3 = @unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡq.Ꮡc), -8);
-    fmt.Println("a struct of numbers", q, ~@unsafe.Pointer.To<nint>(evalᴛ3));
+    fmt.Println("a struct of numbers", q, ~@unsafe.Pointer.To<nint>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡq.Ꮡc), -8)));
     var t = Ꮡ(new Δrecord(n: 9));
     (@unsafe.Pointer.To<nint>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(t), /* unsafe.Offsetof(t.n) */ (uintptr)40))).Value = 10;
     var m = @unsafe.Pointer.To<nint>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(t.Ꮡn), 0));

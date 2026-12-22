@@ -38,7 +38,55 @@ internal static (nint, nint) two() { return (1, 2); }
 
 internal static nint add(nint a, nint b) { return a + b; }
 
+internal static partial nint pick(Func<nint> f) { return f(); }
+
+internal static void literals() {
+    var xs = slice<nint>([0, 0, 0]);
+    nint k = 1;
+    xs[pick([GoFunc("literals.func1")] () => k)]++;
+    k = 2;
+    xs[pick([GoFunc("literals.func2")] () => k)]--;
+    ref var t = ref heap<C>(new C(0), out var Ꮡt);
+    xs[pick([GoFunc("literals.func3")] () => Ꮡt.Value.n)]++;
+    xs[store([GoFunc("literals.func4")] () => Ꮡt.Value.n)]++;
+    t.n = 5;
+    var evalᴛ1 = kept();
+    fmt.Println(xs, k, evalᴛ1);
+    for (nint i = 0; i < 2; xs[pick([GoFunc("literals.func5")] () => k)]++) {
+        i++;
+        k--;
+    }
+    fmt.Println(xs, k);
+
+    var wants = slice<nint>(default);
+    wants = append(wants, (nint)1, (nint)2, (nint)4);
+    var seen = new map<nint, nint>{};
+    foreach (var i in range(len(wants))) {
+        var wantsʗ1 = wants;
+        xs[pick([GoFunc("literals.func6")] () => wantsʗ1[i] % 3)]++;
+        var wantsʗ2 = wants;
+        seen[pick([GoFunc("literals.func7")] () => len(wantsʗ2) + i)]--;
+    }
+    var wantsʗ3 = wants;
+    xs[store([GoFunc("literals.func8")] () => wantsʗ3[0])]++;
+    wants[0] = 7;
+    fmt.Println(xs, seen, kept());
+    bool againᴛ1 = false;
+    for (nint iᴛ1 = 0; ; againᴛ1 = true) {
+        var i = iᴛ1;
+        if (againᴛ1) {
+            var wantsʗ4 = wants;
+            xs[pick([GoFunc("literals.func9")] () => wantsʗ4[i] % 3)]--;
+        }
+        if (!(i < 2)) break;
+        i++;
+        iᴛ1 = i;
+    }
+    fmt.Println(xs);
+}
+
 internal static void main() {
+    literals();
     var xs = slice<nint>([0, 0, 0, 0, 0]);
     var o = new C(1);
     var oʗ1 = o;

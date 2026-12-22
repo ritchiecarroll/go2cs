@@ -29,5 +29,8 @@ closed channel, nothing sent: panic: go2cs: the zero value of a type parameter w
 closed channel, made with a length: [0 0]
 closed channel, select: [0 0]
 cache miss: [0 0] false
-make([]T, n) element length (Go: 2): 0
-[2]T element length (Go: 2): 0
+make([]T, n): [[0 0] [0 0]]
+[2]T: [[0 0] [0 0]]
+method make([]T, n) element length (Go: 2): 0
+method [2]T element length (Go: 2): 0
+function elements (Go: each [0 0]): [[] []] [[] []] [[] []] [{[]}]

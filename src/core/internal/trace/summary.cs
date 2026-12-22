@@ -235,7 +235,7 @@ internal static void finalize‚Åî(/*this*/ ref GoroutineSummary g, Time lastTs, –
             g.Regions = append(g.Regions, s);
         }
     }
-    (g.goroutineSummary).Value = new goroutineSummary();
+    g.goroutineSummary.Value = new goroutineSummary();
 }
 
 // goroutineSummary is a private part of GoroutineSummary that is required only during analysis.

@@ -30,7 +30,8 @@ internal static (nint nDst, nint nSrc, error err) Transform⁔(/*this*/ Form f, 
         eof = false;
         b = b.slice(0, ns);
     }
-    var (i, ok) = formTable[f].quickSpan(inputBytes(b), 0, len(b), eof);
+    var evalᴛ1 = inputBytes(b);
+    var (i, ok) = formTable[f].quickSpan(evalᴛ1, 0, len(b), eof);
     nint n = copy(dst, b.slice(0, i));
     if (!ok) {
         (nDst, nSrc, err) = f.transform(dst.slice(n), src.slice(n), atEOF);

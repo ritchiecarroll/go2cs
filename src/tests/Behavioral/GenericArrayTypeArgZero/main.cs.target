@@ -29,8 +29,6 @@ internal static nint zeroLen<T, Tᴀ>()
     return len(fmt.Sprint((x).OrTypedNilOf()));
 }
 
-private sealed class ᴀ3 : IGoArrayDims { public static nint[] Dims { get; } = [3]; }
-
 internal static T /*r*/ named<T, Tᴀ>()
     where Tᴀ : IGoArrayDims
 {
@@ -38,8 +36,6 @@ internal static T /*r*/ named<T, Tᴀ>()
 
     return r;
 }
-
-private sealed class ᴀ2 : IGoArrayDims { public static nint[] Dims { get; } = [2]; }
 
 internal static (T, nint n) blank<T, Tᴀ>()
     where Tᴀ : IGoArrayDims
@@ -114,6 +110,8 @@ internal static partial void main() {
     var m1 = GoReflect.WithMapElemDims(new map<@string, array<nint>>{["a"] = array<nint>([1, 2])}, 2);
     fmt.Println("maps.Equal miss:", maps.Equal<map<@string, array<nint>>, map<@string, array<nint>>, @string, array<nint>>(m1, GoReflect.WithMapElemDims(new map<@string, array<nint>>{["b"] = array<nint>([1, 2])}, 2)));
     fmt.Println("maps.Equal hit:", maps.Equal<map<@string, array<nint>>, map<@string, array<nint>>, @string, array<nint>>(m1, GoReflect.WithMapElemDims(new map<@string, array<nint>>{["a"] = array<nint>([1, 2])}, 2)));
+
+    elements();
 }
 
 } // end main_package

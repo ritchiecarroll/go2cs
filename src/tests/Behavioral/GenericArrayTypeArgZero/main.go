@@ -92,4 +92,6 @@ func main() {
 	m1 := map[string][2]int{"a": {1, 2}}
 	fmt.Println("maps.Equal miss:", maps.Equal(m1, map[string][2]int{"b": {1, 2}}))
 	fmt.Println("maps.Equal hit:", maps.Equal(m1, map[string][2]int{"a": {1, 2}}))
+
+	elements()
 }

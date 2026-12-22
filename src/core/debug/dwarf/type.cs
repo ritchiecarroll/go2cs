@@ -540,7 +540,8 @@ internal static (Type, error) readType⁔(/*this*/ ж<Data> Ꮡd, @string name, 
         Type t = default;
         switch (tval.type()) {
         case Offset toff: {
-            (t, Ꮡerr.ValueSlot) = Ꮡd.readType(name, r.clone(), toff, typeCacheʗ1, Ꮡfixups); if (Ꮡerr.ValueSlot != nil) {
+            var evalᴛ2 = r.clone();
+            (t, Ꮡerr.ValueSlot) = Ꮡd.readType(name, evalᴛ2, toff, typeCacheʗ1, Ꮡfixups); if (Ꮡerr.ValueSlot != nil) {
                 return default;
             }
             break;

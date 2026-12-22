@@ -94,10 +94,10 @@ internal static void reads(@string name, slice<byte> b) {
     var m = GoReflect.WithMapKeyDims(new map<array<byte>, @string>{[new array<byte>(b, 4)] = "found"}, 4);
     var c = new channel<array<byte>>(1, ChanCargo.Of(null, new nint[] { 2 }));
     c.ᐸꟷ(new array<byte>(b[6..], 2));
-    var evalᴛ1 = ᐸꟷ(c);
-    var evalᴛ2 = evalᴛ1;
+    var evalᴛ1 = new array<byte>(b, 4);
+    var evalᴛ2 = ᐸꟷ(c);
     var evalᴛ3 = four(b);
-    fmt.Println(name, "values", v.Clone(), h.ΔClone(), hs, m[new array<byte>(b, 4)], evalᴛ2, evalᴛ3, ((tag)new array<byte>(b, 2)), (any)(new array<byte>(b, 2)));
+    fmt.Println(name, "values", v.Clone(), h.ΔClone(), hs, m[evalᴛ1], evalᴛ2, evalᴛ3, ((tag)new array<byte>(b, 2)), (any)(new array<byte>(b, 2)));
     fmt.Println(name, "compared", new array<byte>(b, 4) == new array<byte>(b, 4), new array<byte>(b, 4) != new array<byte>(b[1..], 4));
     nint sum = 0;
     foreach (var (iΔ1, x) in range(new array<byte>(b, 4))) {

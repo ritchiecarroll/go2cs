@@ -50,12 +50,14 @@ internal static void main() {
         var evalᴛ5 = evalᴛ4.ConvertibleTo(upTʗ3);
         var evalᴛ6 = reflect.TypeOf(@unsafe.Pointer.OrTypedNil(u));
         var evalᴛ7 = upTʗ3.ConvertibleTo(evalᴛ6);
-        var evalᴛ8 = reflect.TypeOf((UQ)default);
-        var evalᴛ9 = upTʗ3.ConvertibleTo(evalᴛ8);
-        var evalᴛ10 = reflect.TypeOf(@unsafe.Pointer.OrTypedNil(u));
-        var evalᴛ11 = evalᴛ10.AssignableTo(upTʗ3);
-        var evalᴛ12 = reflect.TypeOf((UQ)default);
-        return fmt.Sprint(evalᴛ5, evalᴛ7, evalᴛ9, evalᴛ11, upTʗ3.AssignableTo(evalᴛ12));
+        var evalᴛ8 = ((UQ)default);
+        var evalᴛ9 = reflect.TypeOf(evalᴛ8);
+        var evalᴛ10 = upTʗ3.ConvertibleTo(evalᴛ9);
+        var evalᴛ11 = reflect.TypeOf(@unsafe.Pointer.OrTypedNil(u));
+        var evalᴛ12 = evalᴛ11.AssignableTo(upTʗ3);
+        var evalᴛ13 = ((UQ)default);
+        var evalᴛ14 = reflect.TypeOf(evalᴛ13);
+        return fmt.Sprint(evalᴛ5, evalᴛ7, evalᴛ10, evalᴛ12, upTʗ3.AssignableTo(evalᴛ14));
     });
     var upTʗ4 = upT;
     @try("convert kind", [GoFunc("main.func5")] () => fmt.Sprint(reflect.ValueOf(@unsafe.Pointer.OrTypedNil(u)).Convert(upTʗ4).Kind()));
@@ -136,13 +138,14 @@ internal static void main() {
     @try("printf plus sharp", [GoFunc("main.func26")] () => fmt.Sprint(fmt.Sprintf("%#v"u8, (UP)u) == fmt.Sprintf("(main.UP)(%#x)"u8, (uintptr)u)));
     @try("map key", [GoFunc("main.func27")] () => {
         var m = new map<UP, nint>{[((UP)u)] = 5};
-        var evalᴛ13 = reflect.ValueOf(m);
-        var evalᴛ14 = reflect.ValueOf((UP)u);
-        var evalᴛ15 = evalᴛ13.MapIndex(evalᴛ14);
-        var evalᴛ16 = reflect.ValueOf(m);
-        var evalᴛ17 = evalᴛ16.MapKeys();
-        var evalᴛ18 = evalᴛ17[0].Kind();
-        return fmt.Sprint(m[((UP)u)], evalᴛ15, evalᴛ18);
+        var evalᴛ15 = reflect.ValueOf(m);
+        var evalᴛ16 = ((UP)u);
+        var evalᴛ17 = reflect.ValueOf(evalᴛ16);
+        var evalᴛ18 = evalᴛ15.MapIndex(evalᴛ17);
+        var evalᴛ19 = reflect.ValueOf(m);
+        var evalᴛ20 = evalᴛ19.MapKeys();
+        var evalᴛ21 = evalᴛ20[0].Kind();
+        return fmt.Sprint(m[((UP)u)], evalᴛ18, evalᴛ21);
     });
     var upTʗ11 = upT;
     @try("slice of", [GoFunc("main.func28")] () => {
@@ -194,8 +197,8 @@ internal static void main() {
     var upTʗ12 = upT;
     @try("array and map of", [GoFunc("main.func36")] () => {
         var t = reflect.ArrayOf(2, upTʗ12);
-        var evalᴛ19 = reflect.TypeOf((nint)0);
-        var m = reflect.MakeMap(reflect.MapOf(upTʗ12, evalᴛ19));
+        var evalᴛ22 = reflect.TypeOf((nint)0);
+        var m = reflect.MakeMap(reflect.MapOf(upTʗ12, evalᴛ22));
         m.SetMapIndex(reflect.ValueOf((UP)u), reflect.ValueOf((nint)9));
         return fmt.Sprint(t, t.Size(), " ", m.Type(), m.Interface()._<map<UP, nint>>()[((UP)u)]);
     });
@@ -232,6 +235,8 @@ internal static void main() {
         }, new holder(P: new UP(@unsafe.Pointer.FromPinnedBox(big))));
         return "added";
     });
+
+    runTimePairs();
 }
 
 } // end main_package

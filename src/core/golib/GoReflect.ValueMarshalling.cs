@@ -215,7 +215,9 @@ public static partial class GoReflect
         if (!ifaceType.IsInterface && ifaceType != typeof(object))
             return false;
 
-        return ifaceType.IsAssignableFrom(valueType) || valueType.StructurallyImplements(ifaceType);
+        // The assert's generated-adapter tier last: a pointer that meets the interface with another package's
+        // unexported method has an adapter for the pair, and no method the probe can find.
+        return ifaceType.IsAssignableFrom(valueType) || valueType.StructurallyImplements(ifaceType) || AdapterRegistry.TryGetAdapterFactory(valueType, ifaceType, out _);
     }
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, Func<object, bool>?> s_nilOperators = new();

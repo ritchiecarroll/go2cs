@@ -53,6 +53,13 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 
 	// Intra-function type declarations are not allowed in C#
 	if lifted {
+		// The struct is declared outside the function, where the function's array-dims companions do not exist: a field
+		// `a [2]V` that named one failed to build (CS0246 on Vᴀ). Its elements are the plain zero, as in any generic struct.
+		companions := v.currentFuncArrayDimsNames
+		v.currentFuncArrayDimsNames = nil
+
+		defer func() { v.currentFuncArrayDimsNames = companions }()
+
 		// A lift can arrive with an EMPTY name — an anonymous struct in a call-argument slot
 		// whose parameter is unnamed (builtin `new(struct{ types.Type })`, go/internal/
 		// gccgoimporter's reserved). An empty name would declare `partial struct  {` and

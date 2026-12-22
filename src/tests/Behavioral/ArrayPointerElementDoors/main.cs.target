@@ -165,7 +165,10 @@ internal static void nativeMemory() {
     @unsafe.Pointer.StoreArray<byte>(ptr(nm), 16, id);
     var back = (nativeMemory_sixteen)@unsafe.Pointer.LoadArray<byte>(ptr(nm), 16);
     back[0] = (byte)'!';
-    fmt.Println("named array, whole      :", peek(nm, 17), (@string)(back[..4]), (nativeMemory_sixteen)@unsafe.Pointer.LoadArray<byte>(ptr(nm), 16) == id);
+    var evalᴛ15 = peek(nm, 17);
+    var evalᴛ16 = back[..4];
+    var evalᴛ17 = ptr(nm);
+    fmt.Println("named array, whole      :", evalᴛ15, (@string)(evalᴛ16), (nativeMemory_sixteen)@unsafe.Pointer.LoadArray<byte>(evalᴛ17, 16) == id);
 
     var dst = native(xs);
     @unsafe.Pointer.StoreArray<uint8>((@unsafe.Pointer)dst, 16, @unsafe.Pointer.LoadArray<uint8>((@unsafe.Pointer)nm, 16));

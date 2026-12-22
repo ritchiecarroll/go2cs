@@ -219,7 +219,8 @@ internal static (ж<Template>, error) Parse⁔(/*this*/ ж<Template> Ꮡt, @stri
 
     t.init();
     Ꮡt.of(Template.ᏑmuFuncs).RLock();
-    var (trees, err) = parse.Parse(t.name, text, t.leftDelim, t.rightDelim, t.parseFuncs, builtins());
+    var evalᴛ1 = builtins();
+    var (trees, err) = parse.Parse(t.name, text, t.leftDelim, t.rightDelim, t.parseFuncs, evalᴛ1);
     Ꮡt.of(Template.ᏑmuFuncs).RUnlock();
     if (err != nil) {
         return (default, err);

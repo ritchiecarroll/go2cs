@@ -133,7 +133,8 @@ internal static partial void main() {
     var rc = Δio.NopCloser(new strings_ReaderжReader(strings.NewReader("text")));
     var cl = new closers(io_ReadCloserᴠcloser.ᐧFrom(rc), rc);
     var (text, err) = Δio.ReadAll(cl.R);
-    fmt.Println("from another package:", (@string)text, err, cl.C.Close());
+    var evalᴛ1 = cl.C.Close();
+    fmt.Println("from another package:", (@string)text, err, evalᴛ1);
 
     Dep none = default;
     fmt.Println("nil:", new holder(DepᴠObj.ᐧFrom(none)).O == nil, new holder((Obj)(default)).O == nil);

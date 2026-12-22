@@ -259,10 +259,11 @@ internal static void main() {
     var xf = reflect.TypeOf(x);
     var evalᴛ9 = xf.Field(0);
     var evalᴛ10 = xf.Field(0);
-    var evalᴛ11 = xf.Field(1);
-    var evalᴛ12 = fmt.Sprintf("%+v"u8, x);
-    fmt.Println("embed named Δslice in C#:", x.ΔΔslice, x.Δslice.ΔΔslice, x.Δslicex, evalᴛ9.Name, evalᴛ10.Anonymous,
-        evalᴛ11.Name, evalᴛ12);
+    var evalᴛ11 = evalᴛ10.Anonymous;
+    var evalᴛ12 = xf.Field(1);
+    var evalᴛ13 = fmt.Sprintf("%+v"u8, x);
+    fmt.Println("embed named Δslice in C#:", x.ΔΔslice, x.Δslice.ΔΔslice, x.Δslicex, evalᴛ9.Name, evalᴛ11,
+        evalᴛ12.Name, evalᴛ13);
     lib.ΔFn dbl = [GoFunc("main.func1")] (nint n) => n * 2;
     Δg g = [GoFunc("main.func2")] () => "Δg called";
     lib.Δfn lf = [GoFunc("main.func3")] () => "lib.Δfn called";

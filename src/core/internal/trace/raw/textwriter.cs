@@ -33,7 +33,8 @@ internal static error WriteEvent⁔(/*this*/ ref TextWriter w, Event e) {
     }
 
     // Write event.
-    var (_, err) = fmt.Fprintln(w.w, e.String());
+    var evalᴛ1 = e.String();
+    var (_, err) = fmt.Fprintln(w.w, evalᴛ1);
     return err;
 }
 
