@@ -279,6 +279,9 @@ private static Cleanup addCleanup<T, S>(ж<T> Ꮡptr, Action<S> cleanup, S argʗ
 private static bool holdsPointerInto(object? value, object referent) => value switch {
     null => false,
     INilPointer pointer => !pointer.IsNilPointer && ReferenceEquals(pointerFacts(pointer).allocation, referent),
+    // A defined unsafe.Pointer (`type P unsafe.Pointer`) is a wrapper struct over the pointer it holds.
+    ValueType when GoReflect.KindOf(value.GetType()) == GoReflect.UnsafePointer &&
+        GoReflect.TryUnwrapWrapperValue(value, out object? held) => holdsPointerInto(held, referent),
     _ => ReferenceEquals(value, referent)
 };
 

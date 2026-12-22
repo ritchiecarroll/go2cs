@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABEmgoKCppLUgoKCgpDCkoKSAAoEkpKGhpKClIKChpKClJKCgpSSgoKUkoKClIKCgpSCgoKUgoKCgoKUgoKCgpSCgoKClIKClIKClIaChoKC9JKClIKCgpSCgoKCgpSCgoKCgpSCgoKUgoKUgoKUpJSUgpaSgpKClIKCgoI=", "20-24:1;32-32:1;33-33:2;34-34:3;35-37:4;38-38:5;39-39:6;40-42:7;43-45:8;46-49:9;50-50:10;51-51:11;52-54:12;55-58:13;59-63:14;64-68:15;69-73:16;74-78:17;79-83:18;84-90:19;91-96:20;97-102:21;103-106:22;107-110:23;111-113:24;114-114:25;115-117:26;118-121:27;122-125:28;126-130:29;127-127:29.1;131-137:30;138-144:31;145-149:32;150-153:33;154-163:34;164-167:35;168-173:36;174-179:37", "", "", "", "19:39,20:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABIogoKCppLUgoKCgpDCkoKSAAoEkpKGhpKClIKChpKClJKCgpSSgoKUkoKClIKCgpSCgoKUgoKCgoKUgoKCgpSCgoKClIKClIKClIaChoKC9JKClIKCgpSCgoKCgpSCgoKCgpSCgoKUgoKUgoKUpJSUgpaSgpKClIKCgoKUgoKCgoKCgoKCgoKCgpSCgpKUgoKS", "21-25:1;33-33:1;34-34:2;35-35:3;36-38:4;39-39:5;40-40:6;41-43:7;44-46:8;47-50:9;51-51:10;52-52:11;53-55:12;56-59:13;60-64:14;65-69:15;70-74:16;75-79:17;80-84:18;85-91:19;92-97:20;98-103:21;104-107:22;108-111:23;112-114:24;115-115:25;116-118:26;119-122:27;123-126:28;127-131:29;128-128:29.1;132-138:30;139-145:31;146-150:32;151-154:33;155-164:34;165-168:35;169-174:36;175-180:37;181-195:38;196-200:39;198-198:39.1;201-205:40;203-203:40.1", "", "", "", "20:39,21:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -80,5 +80,6 @@ public static partial class main_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
+    [GoInit] internal static void initᴛᴛimportꓸruntime() => builtin.initPackage(typeof(runtime_package));
     // </ImportInitializers>
 }

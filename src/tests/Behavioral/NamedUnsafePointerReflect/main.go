@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"reflect"
+	"runtime"
 	"unsafe"
 )
 
@@ -176,5 +177,30 @@ func main() {
 		g := reflect.ValueOf(unsafe.Pointer(&pk)).UnsafePointer()
 		h := reflect.ValueOf(UP(&pk)).UnsafePointer()
 		return fmt.Sprint(**(**int)(g), **(**int)(h), g == h)
+	})
+	try("the pointer inside, by address", func() string {
+		m := 11
+		p := UP(u)
+		in := (*unsafe.Pointer)(unsafe.Pointer(&p))
+		before := *(*int)(*in)
+		*in = unsafe.Pointer(&m)
+		h := holder{N: 1, P: UP(u)}
+		at := (*unsafe.Pointer)(unsafe.Add(unsafe.Pointer(&h), unsafe.Offsetof(h.P)))
+		held := *(*int)(*at)
+		*at = unsafe.Pointer(&m)
+		q := u
+		out := (*UP)(unsafe.Pointer(&q))
+		*out = UP(&m)
+		return fmt.Sprint(before, *(*int)(p), held, *(*int)(h.P), *(*int)(q))
+	})
+	try("a cleanup whose argument holds the pointer", func() string {
+		big := new([64]int)
+		runtime.AddCleanup(big, func(UP) {}, UP(big))
+		return "added"
+	})
+	try("a cleanup whose struct argument holds the pointer", func() string {
+		big := new([64]int)
+		runtime.AddCleanup(big, func(holder) {}, holder{P: UP(big)})
+		return "added"
 	})
 }

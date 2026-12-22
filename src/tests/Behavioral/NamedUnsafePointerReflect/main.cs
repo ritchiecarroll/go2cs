@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using reflect = reflect_package;
+using runtime = runtime_package;
 using @unsafe = unsafe_package;
 
 partial class main_package {
@@ -203,6 +204,33 @@ internal static void main() {
         @unsafe.Pointer g = reflect.ValueOf(@unsafe.Pointer.FromBox(Ꮡpk)).UnsafePointer();
         @unsafe.Pointer h = reflect.ValueOf(new UP(@unsafe.Pointer.FromPinnedBox(Ꮡpk))).UnsafePointer();
         return fmt.Sprint((~@unsafe.Pointer.To<ж<nint>>(g)).Value, (~@unsafe.Pointer.To<ж<nint>>(h)).Value, g == h);
+    });
+    @try("the pointer inside, by address", [GoFunc("main.func38")] () => {
+        ref var m = ref heap<nint>(11, out var Ꮡm);
+        ref var p = ref heap<UP>((UP)u, out var Ꮡp);
+        var @in = Ꮡp.Reinterpret<UP, @unsafe.Pointer>();
+        nint before = ~@unsafe.Pointer.To<nint>(@unsafe.Pointer.LoadWord(@in));
+        @unsafe.Pointer.StoreWord(@in, @unsafe.Pointer.FromPinnedBox(Ꮡm));
+        ref var h = ref heap<holder>(new holder(N: 1, P: ((UP)u)), out var Ꮡh);
+        var at = @unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡh), /* unsafe.Offsetof(h.P) */ (uintptr)8));
+        nint held = ~@unsafe.Pointer.To<nint>(@unsafe.Pointer.LoadWord(at));
+        @unsafe.Pointer.StoreWord(at, @unsafe.Pointer.FromPinnedBox(Ꮡm));
+        ref var q = ref heap<@unsafe.Pointer>(u, out var Ꮡq);
+        var @out = Ꮡq.Reinterpret<@unsafe.Pointer, UP>();
+        @out.Value = new UP(@unsafe.Pointer.FromPinnedBox(Ꮡm));
+        return fmt.Sprint(before, ~@unsafe.Pointer.To<nint>(p), held, ~@unsafe.Pointer.To<nint>(h.P), ~@unsafe.Pointer.To<nint>(q));
+    });
+    @try("a cleanup whose argument holds the pointer", [GoFunc("main.func39")] () => {
+        var big = Ꮡ(new array<nint>(64));
+        runtime.AddCleanup(big, [GoFunc("main.func39.1")] (UP _) => {
+        }, new UP(@unsafe.Pointer.FromPinnedBox(big)));
+        return "added";
+    });
+    @try("a cleanup whose struct argument holds the pointer", [GoFunc("main.func40")] () => {
+        var big = Ꮡ(new array<nint>(64));
+        runtime.AddCleanup(big, [GoFunc("main.func40.1")] (holder _) => {
+        }, new holder(P: new UP(@unsafe.Pointer.FromPinnedBox(big))));
+        return "added";
     });
 }
 
