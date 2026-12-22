@@ -4589,11 +4589,13 @@ for a generic struct.
 
 **Workaround on 1.26.11.1.** Embed the struct in a type that is not generic, `type box struct { *lib.Base; item string }`,
 or declare the methods the program needs on the generic type: `func (b box[E]) String() string { return b.Base.String() }`.
+The second one does not help a pointer that is the type argument of a generic function (CS1525).
 <!-- 2026-12-22 (P1, COORD 20261222T155053Z, then 20261222T210705Z): the three build forms were an open entry here, measured
      at the claude/p1-generic-constraint-forms tip (CS0411, CS1929, CS7036). Cured by P2's
      claude/p2-generic-struct-foreign-methods 0168131984 (EmitCrossPackage in StructTypeTemplate.cs), and moved here with
      its id. Measured at a9131cf867, linux: the three forms, and a probe of String, Error, time.Time, sync.Locker through an
-     embedded sync.Mutex and NumMethod, equal go run; at 602fe9e55f, without that seat, each of them differs. Held by the
+     embedded sync.Mutex and NumMethod, equal go run. The nuget-1.26.11.1 converter over the tree 602fe9e55f, which lacks
+     that seat: the probe builds and each of them differs, NumMethod is 0, and both workarounds equal go run. Held by the
      behavioral row XpkgPromotedMethodSet (levels.go) and GenTests CrossPackagePromotedForwarderTests. -->
 
 ## With go2cs 1.26.11.1 or earlier, two instantiations of one generic type, converted to one instantiation of a generic interface, do not build {#two-instantiations-of-one-generic-type-converted-to-one-instantiation-of-a-generic-interface-do-not-build}
@@ -5401,8 +5403,9 @@ which evaluates the whole right side first.
 **Workaround on 1.26.11.1.** Give the results new names, then assign: `a, b := next(), next()`, then `x = a`.
 <!-- 2026-12-22 (P1). Found by C5 and P3; cured by claude/c5-assign-deref-order and its first part, and by
      claude/p1-order-and-address (fields, append and copy, type parameters): src/go2cs/assignStoreOrder.go, row
-     AssignmentStoreOrder, TestAssignStoreOrderForms. The nuget-1.26.11.1 converter writes one statement per variable for
-     each form above (read from its emission), and the workaround in Go's order. -->
+     AssignmentStoreOrder, TestAssignStoreOrderForms. Built with the nuget-1.26.11.1 converter, linux: calls 2 2, pointer
+     40 40, a field's pointer 2 2, append qrst, a generic function e, where Go has 1 2, 40 1, 2 1, mnop and b; the
+     workaround equals go run. -->
 
 ## With go2cs 1.26.11.1 or earlier, a store to a variable of a dot-imported package is lost {#with-go2cs-126111-or-earlier-a-store-to-a-dot-imported-variable-is-lost}
 
@@ -5418,9 +5421,8 @@ reports it. `Count += 2`, or an assignment beside a second use of the name, stop
 
 **Workaround on 1.26.11.1.** Import the package by its name and write `lib.Count = 5` and `&lib.Count`.
 <!-- 2026-12-22 (P1). Cured by claude/c5-dot-import-assign (the assignment) and claude/p1-order-and-address (the address):
-     isBoxedVarOfOtherPackage in src/go2cs/globalAddressOperations.go, row DotImportVariableAssign. The nuget-1.26.11.1
-     converter writes `nint Count = 5;` and `var p = Ꮡ(Count);` for the two programs, and `lib.Count = 6;` and
-     `lib.ᏑCount` for the workaround (read from its emission). -->
+     isBoxedVarOfOtherPackage in src/go2cs/globalAddressOperations.go, row DotImportVariableAssign. Built
+     with the nuget-1.26.11.1 converter, linux: Count stays 0 after both programs, and the workaround equals go run. -->
 
 ## With go2cs 1.26.11.1 or earlier, an untyped constant shifted into a named integer type wraps its count {#with-go2cs-126111-or-earlier-an-untyped-constant-shifted-into-a-named-integer-type-wraps-its-count}
 
