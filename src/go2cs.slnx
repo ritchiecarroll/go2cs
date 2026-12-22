@@ -1666,6 +1666,7 @@
     <Project Path="tests/Behavioral/PointerUnionNilCompare/PointerUnionNilCompare.csproj" />
     <Project Path="tests/Behavioral/PointerUnionNilCompare/ptrunionlib/go.ptrunion.csproj" />
     <Project Path="tests/Behavioral/PointerValueToInterfaceArg/PointerValueToInterfaceArg.csproj" />
+    <Project Path="tests/Behavioral/PredeclaredNameShadows/PredeclaredNameShadows.csproj" />
     <Project Path="tests/Behavioral/PrintfFormatCommaParen/PrintfFormatCommaParen.csproj" />
     <Project Path="tests/Behavioral/PrintfWidthFlags/PrintfWidthFlags.csproj" />
     <Project Path="tests/Behavioral/PromotedEmbedAnonIfaceWitness/PromotedEmbedAnonIfaceWitness.csproj" />

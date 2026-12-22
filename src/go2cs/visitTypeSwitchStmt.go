@@ -345,7 +345,7 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 
 					if len(bindIdent) > 0 && bindIdent != "_" {
 						// case {} Δx when Δx._<caseType>(out var x):
-						tempTarget := fmt.Sprintf("%s%s", ShadowVarMarker, bindIdent)
+						tempTarget := ShadowVarMarker + removeLeadingSanitizationMarker(bindIdent)
 						caseExpr = fmt.Sprintf("{} %s when %s.%s<%s>(out var %s%s)", tempTarget, tempTarget, assertName, caseExpr, bindIdent, labelArgs)
 					} else {
 						// case {} t1 when t1._<caseType>(out _):

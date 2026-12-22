@@ -481,10 +481,11 @@ func getAccess(name string) string {
 	// lowercase, so the stripped name is always judged internal, never wrongly public.
 	name = strings.TrimPrefix(name, "@")
 
-	// If name starts with a lowercase letter, scope is "internal"
+	// Go exports a name that starts with an upper-case letter. Any other letter is "internal", one without case included
+	// (`世界`), as go2cs-gen and generatedTypeScope judge the type: a public method on such a type was CS0051.
 	ch, _ := utf8.DecodeRuneInString(name)
 
-	if unicode.IsLower(ch) || ch == '_' {
+	if unicode.IsLetter(ch) && !unicode.IsUpper(ch) || ch == '_' {
 		return "internal"
 	}
 

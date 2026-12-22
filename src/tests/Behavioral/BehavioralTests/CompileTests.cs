@@ -3259,6 +3259,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckPointerValueToInterfaceArg() => CheckTarget("PointerValueToInterfaceArg");
 
     [TestMethod]
+    public void CheckPredeclaredNameShadows() => CheckTarget("PredeclaredNameShadows");
+
+    [TestMethod]
     public void CheckPrintfFormatCommaParen() => CheckTarget("PrintfFormatCommaParen");
 
     [TestMethod]

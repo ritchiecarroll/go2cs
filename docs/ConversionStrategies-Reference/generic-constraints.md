@@ -4546,6 +4546,30 @@ parameter, an all-blank list, a generic struct and a generic func type; both out
 Converter unit tests `TestBlankTypeParamsAreNamedWhereTheFileIsParsed` and
 `TestBlankTypeParamNamesAreRefusedOnlyInSource`.)
 
+## A type parameter named like a predeclared identifier takes the Δ prefix
+
+Go lets a type parameter take a predeclared name. Inside its declaration `string` is then the type parameter, and
+everywhere else it is the Go string. A type name is emitted from its text, so the two could not be told apart; the type
+parameter takes the prefix of any other rename:
+
+```go
+func tp2[int any](v int) int { return v }
+```
+
+```csharp
+internal static Δint tp2<Δint>(Δint v) {
+    v = v.ΔCopy();
+
+    return v;
+}
+```
+
+A variable, constant or type switch guard named `nil` inside a function is renamed `Δnil` in the same pass: golib's
+`nil` is a member that C# finds by its simple name, so a local of that name would hide it for the whole block, a use above the
+declaration included. The rename happens where the file is parsed, beside the one above (`namePredeclaredShadows`), and
+follows the parser's own scopes, so a field, a method or a use outside the declaration keeps its name. (Guarded by
+`PredeclaredNameShadows`, output-compared against `go run`, and `TestPredeclaredShadowsAreRenamedWithTheirUses`.)
+
 ---
 
 [← Maps and Channels](maps-and-channels.md) · [Index](README.md) · [Type Aliasing →](type-aliasing.md)
