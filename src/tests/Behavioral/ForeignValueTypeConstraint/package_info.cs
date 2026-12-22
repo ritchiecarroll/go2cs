@@ -41,6 +41,7 @@ using static go.main_package;
 [assembly: GoImplement<go.time_package.Duration, go.fmt_package.Stringer>(ConstraintProxy = true)]
 [assembly: GoImplement<own, fmt_package.Stringer>]
 [assembly: GoImplement<time_package.Duration, fmt_package.Stringer>]
+[assembly: GoImplement<time_package.Duration, go.ForeignValueTypeConstraint.lib_package.Keyed>]
 [assembly: GoImplement<time_package.Month, fmt_package.Stringer>]
 [assembly: GoImplement<time_package.Weekday, fmt_package.Stringer>]
 // </InterfaceImplementations>
@@ -56,7 +57,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAseuJSUlIKCgoKCgoKClIKCgoKCgpKCgoKUgoKCgoKCgoI=", "33-33:1;33-33:2;40-40:3", "", "", "46:15")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAseuJSUlIKCgoKCgoKClIKCgoKCgpKCgoKUgoKCgoKCgoKCgg==", "33-33:1;33-33:2;40-40:3", "", "", "46:15")]
 // </GoSourcePositionMaps>
 
 namespace go;

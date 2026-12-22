@@ -1402,8 +1402,9 @@ argument, and the constraint may hold `comparable` beside its methods.
 
 A body that can tell the interface from the value takes a witness from its own declaration instead, so `S` stays the
 caller's type. It observes a zero value of `S` (`var s S`, `any(x).(S)`, a named result); it makes a `[]S`, a map or a
-channel of `S`; it declares a type that names `S`; or it converts something that holds an `S` to an interface
-(`fmt.Printf("%T", &s)`). A body that does one of these through another generic function takes it too:
+channel of `S`; it declares a type that names `S`; it converts something that holds an `S` to an interface
+(`fmt.Printf("%T", &s)`); or it reads the memory of an `S` through package `unsafe` (`unsafe.Sizeof(s)`,
+`unsafe.Pointer(&s)`). A body that does one of these through another generic function takes it too:
 
 <!-- source: src/tests/Behavioral/ForeignValueConstraintBody/lib/lib.go:49-50 -->
 ```go

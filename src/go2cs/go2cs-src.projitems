@@ -1028,6 +1028,7 @@
     <None Include="$(MSBuildThisFileDirectory)shapeWitnessValuePair.go" />
     <None Include="$(MSBuildThisFileDirectory)shapeWitnessValuePair_test.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignGenericValueCall.go" />
+    <None Include="$(MSBuildThisFileDirectory)foreignGenericValueCall_test.go" />
     <None Include="$(MSBuildThisFileDirectory)shapeWitnessLayout_test.go" />
     <None Include="$(MSBuildThisFileDirectory)shapeWitnessOperatorClause_test.go" />
     <None Include="$(MSBuildThisFileDirectory)shapeWitness_test.go" />
