@@ -824,6 +824,11 @@
   to another package's struct that embeds such an interface.
   <!-- embeddedInterfaceMethodNeedsRecord (foreignUnexportedPromotionRefusal.go); go2cs-gen ForeignPromotions.Find and
        StructTypeTemplate.UnexportedElsewhere. Behavioral row UnexportedNameIdentity. COORD, 2026-12-22. -->
+- SEAT claude/c4-cross-embed-depth — **Fixed: a pointer in an interface called a method one embed too deep.** With
+  `type T struct{ lib.M; lib.A }`, where `lib.A` is an interface and `type M struct{ A }` a struct of `lib`'s, `*T` converted
+  to `lib.A` called the method of M's `A`, where Go calls the one of T's own `A`. Nothing reported it. The value `T` and direct
+  calls were right.
+  <!-- go2cs-gen ImplementGenerator.GoSelectedEmbed. Behavioral row CrossPackageInterfaceDepth. COORD, 2026-12-22. -->
 - SEAT claude/p3-constants-followup — **Fixed: a `case` label that is a logical or comparison expression.** In a
   switch with a tag, `case a && b:` was compared as `(tag == a) && b`: with `a, b := true, false` and a false tag the
   case missed where Go takes it, and `case b || a:` was taken where Go skips it, with no error. `case x == y:` and
