@@ -110,6 +110,11 @@ func (v *Visitor) convTypeAssertExpr(typeAssertExpr *ast.TypeAssertExpr) string 
 		return v.funcAssertExpr(receiver, typeExpr, exprType, safeAssertDescriminator, assertedSigArg(targetType))
 	}
 
+	// Before the lengths: an unnamed channel type states its direction, and its element's lengths with it.
+	if directions := chanAssertArgs(v.getExprType(typeAssertExpr.Type)); directions != "" {
+		return v.chanAssertExpr(receiver, typeExpr, exprType, safeAssertDescriminator, directions)
+	}
+
 	// The asserted type's array lengths, which its C# type does not carry (assertedArrayDims.go).
 	if dimsArgs := v.assertedDimsArgs(v.getExprType(typeAssertExpr.Type)); dimsArgs != "" {
 		if safeAssertDescriminator != "" {
@@ -178,6 +183,23 @@ func (v *Visitor) funcAssertExpr(receiver string, typeExpr string, sourceType ty
 	}
 
 	return fmt.Sprintf("%s._%s<%s>(%s)", receiver, FuncValueMarker, typeExpr, sigArg)
+}
+
+// chanAssertExpr renders an assertion to an UNNAMED channel type through golib's `_ᶜʰ` forms, which match the
+// managed channel<T> and then the direction the value carries (chanAssertArgs): `ri._ᶜʰ</*<-*/channel<nint>>(
+// GoChanDir.Recv)`, and `ri._ᶜʰ<channel<nint>>(ᐧ, GoChanDir.Both)` for the comma-ok form. The general `_<T>` matched the
+// managed type alone, so an assertion to any of chan T, <-chan T and chan<- T held for all three. The source
+// interface is named where funcAssertExpr names it, for Go's panic text.
+func (v *Visitor) chanAssertExpr(receiver string, typeExpr string, sourceType types.Type, safeAssertDescriminator string, directions string) string {
+	if safeAssertDescriminator != "" {
+		return fmt.Sprintf("%s._%s<%s>(%s, %s)", receiver, ChanValueMarker, typeExpr, safeAssertDescriminator, directions)
+	}
+
+	if v.funcAssertSourceIsNameable(sourceType) {
+		return fmt.Sprintf("%s._%s<%s, %s>(%s)", receiver, ChanValueMarker, v.getCSharpTypeName(sourceType), typeExpr, directions)
+	}
+
+	return fmt.Sprintf("%s._%s<%s>(%s)", receiver, ChanValueMarker, typeExpr, directions)
 }
 
 // funcAssertSourceIsNameable reports whether a func-type assertion, or one that states array lengths, can name its source interface: the universe

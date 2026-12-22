@@ -1,6 +1,9 @@
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"unsafe"
+)
 
 // Go's == and map keys ignore a blank field, and a composite literal evaluates a value for one without storing it.
 type blanks struct {
@@ -56,6 +59,8 @@ type underscored struct {
 
 type underscoredEmbed struct{ underscored }
 
+type bits struct{ a, _, b int32 }
+
 func noted(n int) int {
 	fmt.Println("evaluated", n)
 	return n
@@ -110,6 +115,11 @@ func blankFields() {
 	r := &e.__
 	*r++
 	fmt.Println(w1.__, e.__, e == underscoredEmbed{w1})
+
+	// A blank field holds another value only by a write through unsafe, and == and a map key still leave it out.
+	b1, b2 := bits{a: 1, b: 2}, bits{a: 1, b: 2}
+	*(*int32)(unsafe.Add(unsafe.Pointer(&b1), 4)) = 9
+	fmt.Println(*(*[3]int32)(unsafe.Pointer(&b1)), b1 == b2, any(b1) == any(b2), len(map[bits]bool{b1: true, b2: true}))
 
 	defer func() { fmt.Println(recover()) }()
 	var u, v any = noCompare{1, nil}, noCompare{1, nil}

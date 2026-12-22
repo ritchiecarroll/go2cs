@@ -761,12 +761,32 @@ func (v *Visitor) funcExprNeverRendersNull(expr ast.Expr) bool {
 // record against the inner value it wraps. A side that reaches only a NAMED array needs nothing, since a named array
 // says its own length. A value of type-parameter type is not one of these, so a nil slice reaching `any` through a
 // type parameter keeps the [?] floor (KnownIssues).
+//
+// An unnamed CHANNEL type with a direction is the third container. chan T, <-chan T and chan<- T emit as one channel<T>
+// whose value carries the direction, and a value nothing stored into carries none: an element of `make([]<-chan int, 2)`,
+// a map miss, a receive from a closed channel. A type assertion reads the direction (chanAssertDirections), so the box
+// takes it from the static type here, whatever produced the value: `AsRecvOnly()`, or the whole cargo when the element
+// is itself a channel or an array.
 func typedNilContainerAccessorFor(t types.Type) string {
 	if t == nil {
 		return ""
 	}
 
 	switch container := types.Unalias(t).(type) {
+	case *types.Chan:
+		if len(chanDirChain(container)) == 0 {
+			return ""
+		}
+
+		if cargo := chanCargoExpr(container); cargo != "" {
+			return "WithCargo(" + cargo + ")"
+		}
+
+		if container.Dir() == types.RecvOnly {
+			return "AsRecvOnly()"
+		}
+
+		return "AsSendOnly()"
 	case *types.Slice:
 		if !reachesUnnamedArray(container.Elem()) {
 			return ""
@@ -822,9 +842,9 @@ func (v *Visitor) applyTypedNilContainerBox(value ast.Expr, rendered string) str
 	return parenthesizedOperand(rendered) + "." + accessor
 }
 
-// containerExprNeverRendersNil reports whether a slice- or map-typed expression is provably non-nil: a composite
-// literal (even an empty one), a call of the built-in make, or a slice expression over an array or a pointer to one
-// (slicing a nil *[N]T panics before it can yield a nil slice).
+// containerExprNeverRendersNil reports whether a slice-, map- or channel-typed expression already carries its type: a
+// composite literal (even an empty one), a call of the built-in make, a directional channel type's nil conversion, or a
+// slice expression over an array or a pointer to one (slicing a nil *[N]T panics before it can yield a nil slice).
 func (v *Visitor) containerExprNeverRendersNil(value ast.Expr) bool {
 	switch expr := ast.Unparen(value).(type) {
 	case *ast.CompositeLit:
@@ -833,6 +853,11 @@ func (v *Visitor) containerExprNeverRendersNil(value ast.Expr) bool {
 		if ident, isIdent := ast.Unparen(expr.Fun).(*ast.Ident); isIdent && ident.Name == "make" {
 			_, isBuiltin := v.info.Uses[ident].(*types.Builtin)
 			return isBuiltin
+		}
+
+		// A conversion of nil to a directional channel type renders golib's directional nil channel.
+		if isConversion, _ := v.isTypeConversion(expr); isConversion && len(expr.Args) == 1 && chanDirCargoName(v.getType(expr, false)) != "" {
+			return v.identIsUniverseNilExpr(ast.Unparen(expr.Args[0]))
 		}
 	case *ast.SliceExpr:
 		operandType := v.getType(expr.X, false)

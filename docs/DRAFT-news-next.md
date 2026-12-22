@@ -562,6 +562,13 @@
   error.
   <!-- P3's review of claude/c2-chan-direction-literals (F1, F2 and its variadic note); src/go2cs/chanDirectionCargo.go
        markChanDirNarrowSlots and chanDirNarrowedValue; behavioral row ChanDirectionLiterals (followups.go). -->
+- SEAT claude/c2-chan-direction-assert — **A type assertion tells `chan int`, `<-chan int` and `chan<- int` apart.** With
+  `v` holding a `<-chan int`, `v.(chan int)` succeeded, so a program could send on a receive-only channel; now `ok` is
+  false, or the assertion panics with Go's text. A `case chan int:` in a type switch, `==` between two interfaces and a
+  `map[any]` key follow the direction as well. A nil directional channel that nothing was stored into
+  has its own type too, and narrowing a `chan (<-chan int)` keeps the inner direction.
+  <!-- golib _ᶜʰ (builtin.ChanAssertions.cs), channel.HasDirection(s) and GoEquals; behavioral row ChanDirectionAssert;
+       GolibTests ChanAssertionTests; converter TestChanTypeAssertForms. -->
 - SEAT claude/p2-foreign-unexported-promotion — **A type that implements another package's sealed interface by embedding
   converts.** etcd's client has one: `type retryOption struct{ grpc.EmptyCallOption; … }` meets grpc's `CallOption`
   through two unexported methods it promotes, and converting it stopped with `GO2CS2016`. It now converts, and grpc
@@ -589,3 +596,36 @@
   as in Go.
   <!-- src/go2cs/convStarExpr.go, the parameter shortcut's lambda arm, which now has the ref-lowered guard convIdent's has;
        behavioral row DeferDerefParam. Found as A's NOTE 2 on the L1 follow-ups (a ***int parameter); G, 2026-12-21. -->
+- SEAT claude/p3-constant-expressions — **A constant expression keeps Go's type and value where C# computed
+  another.** A computed constant of a small integer type passed to an interface or a type parameter
+  arrived as an `int32`: `any(uint8(3) + 1)`, `gen(uint16(1) + 1)`, `panic(bb + 1)` for a byte constant `bb`; and
+  with `const nm Name = "nm"`, `gen(nm + "y")` arrived as a `string`. Each now has its Go type. An untyped constant
+  that passes through a value past 64 bits printed the wrong number: `(1<<100)>>98` printed 0, and now prints 4.
+  And five forms did not build: `var min int64 = -(1 << 63)`, `var h uint64 = 0xffffffff * 0xffffffff`,
+  `var sum uint64 = 4000000000 + 4000000000` (CS0220), `var x uint32 = (1 << 64) >> 40` (CS0266) and `1.0 << 3`
+  (CS0019). Three more, of the same kind. `-0x8000000000000000 >> 63`, the int64 minimum as the operand of a
+  larger constant, did not build (CS0023). `min(u8c + 1, 9)` for a
+  `uint8` constant `u8c` was an `int32` in an interface. And a constant right shift was taken at the wrong width:
+  `300 >> 40` was 1 (Go: 0), `var s int8 = 0x4000000000000000 >> 60` was 0 (Go: 4), and
+  `var hi int16 = 0x12345678 >> 16` did not build (CS0221). A constant is folded to a literal only where C# has no
+  way to compute the step; elsewhere the Go expression stays, with a cast where the type was lost.
+  <!-- narrowArithmeticOperations.go narrowConstantProducer / narrowConstantReachesTypeSlot; convBinaryExpr.go
+       overflowingConstLiteral, constExprOperandExceeds, uintLiteralArithmeticOverflowsUint32,
+       floatLiteralShiftOperand, concatYieldsNamedString, constShiftOperandOutsideType, constRshMaskedReceiver;
+       convUnaryExpr.go. Unit tests constExprTypeAndValue_test.go; behavioral rows ConstExprTypeSlots,
+       ConstExprTypeSlotKinds, ConstStepPastInt64, ConstExprCSharpRefuses, ConstSignLedOperand,
+       ConstShiftAtOperandWidth. The first three and the int64 minimum found by C4 on the T39 tree, COORD
+       223407Z and 231243Z 2026-12-21; the shift width by the seat's own probes. The cast of a negative left
+       operand, `(nint)(-8) & 0xff`, is claude/c3-negative-operand-cast, row NegativeConstOperand;
+       ConstSignLedOperand adds forms. -->
+- SEAT claude/r-conformance-small — **Fixed: the error of a failed type assertion between two types of one name could
+  not be read.** With a `type T` declared in two functions, `x.(T)` on the other one's value panicked as it should, but
+  calling `Error()` on the recovered value panicked again. It now reads as in Go: `interface conversion: interface {} is
+  main.T, not main.T (types from different scopes)`.
+  <!-- runtime rtype.pkgpath, src/core/runtime/typestring_impl.cs; behavioral row ParenthesizedTypeAssertion
+       (samename.go). Found by Go's test/fixedbugs/issue26094.go. -->
+- SEAT claude/r-conformance-small — **Fixed: `unsafe.Offsetof` of a promoted field in a generic function.** For
+  `type S[K any] struct{ A K; Embedded }`, `unsafe.Offsetof(d.B)` with `B` in `Embedded` gave the offset inside
+  `Embedded`; it now counts from `d`, as in Go. Outside generic code the value was already right.
+  <!-- convCallExpr.go unsafeFieldOperandPath and unsafe.cs Offsetof; behavioral row UnsafeOperations (offsetof.go).
+       Found by Go's test/fixedbugs/issue53137.go. -->

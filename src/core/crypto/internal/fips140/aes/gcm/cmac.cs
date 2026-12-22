@@ -79,7 +79,7 @@ internal static byte shiftLeft(/*[16]*/ ж<array<byte>> Ꮡx) {
     ref var x = ref Ꮡx.DerefOrNull();
 
     byte msb = default;
-    for (nint i = 16 - 1; i >= 0; i--) {
+    for (nint i = /* len(x) */ 16 - 1; i >= 0; i--) {
         (msb, x[i]) = ((byte)((x[i] >> 7)), (byte)((byte)(x[i] << 1) | msb));
     }
     return msb;
