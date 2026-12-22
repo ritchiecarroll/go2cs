@@ -1,2 +1,2 @@
-# with the socket options building
-test 11 20
+# with lane G at 4c154e0e85, inline arrays in a message header, socket options
+test 5 6 9 11 14 18 25
