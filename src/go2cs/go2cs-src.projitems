@@ -85,6 +85,7 @@
     <None Include="$(MSBuildThisFileDirectory)arrayPointerDoorUnionElement_test.go" />
     <None Include="$(MSBuildThisFileDirectory)arrayPointerElementDoor.go" />
     <None Include="$(MSBuildThisFileDirectory)arrayPointerElementDoor_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)arrayPointerConversion.go" />
     <None Include="$(MSBuildThisFileDirectory)arrayPointerViewDoor.go" />
     <None Include="$(MSBuildThisFileDirectory)arrayPointerViewDoor_test.go" />
     <None Include="$(MSBuildThisFileDirectory)asmForwardBodies.go" />
