@@ -777,10 +777,10 @@ func TestSpreadInATypeSwitchGuardAndATaglessPatternLabel(t *testing.T) {
 	}
 }
 
-// varCommaOkFixture declares two names from one comma-ok value with `var`. visitValueSpec opens the operand order only
-// when names and values pair one to one, so this form opens none: a spread in the operand is not spilled (CS7036), and a
-// method value in it is not copied, so it sees a later write to its receiver (silent: Go prints 0, the C# 1). Both are
-// one Known issue, {#a-var-comma-ok-declaration-opens-no-operand-order}. The `:=` forms beside them are the controls.
+// varCommaOkFixture declares two names from one comma-ok value with `var`, beside the same statement with `:=`. The
+// declaration takes the hoists of its operand as the `:=` form does (visitValueSpec): a spread in it is spilled, where it
+// was passed whole (CS7036), and a method value in it copies its receiver, where it saw a later write (silent: Go prints
+// 0, the C# printed 1).
 const varCommaOkFixture = `package main
 
 import "fmt"
@@ -806,9 +806,7 @@ func main() {
 }
 `
 
-// The spread symptom, pinned as it is: the `var` form passes g's two results to f as one argument (CS7036), where the
-// `:=` form spills them first.
-func TestVarCommaOkDeclarationLeavesASpreadUnspilled(t *testing.T) {
+func TestVarCommaOkDeclarationSpillsASpread(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test: runs the real converter over a module fixture")
 	}
@@ -816,8 +814,8 @@ func TestVarCommaOkDeclarationLeavesASpreadUnspilled(t *testing.T) {
 	cs := convertSpreadCalleeOrderFixture(t, varCommaOkFixture)
 
 	for _, want := range []string{
-		"var (y, ok) = m[f(g()), ꟷ];",
-		"var (ᴛ1, ᴛ2) = g();\nvar (y2, ok2) = m[f(ᴛ1, ᴛ2), ꟷ];",
+		"var (ᴛ1, ᴛ2) = g();\nvar (y, ok) = m[f(ᴛ1, ᴛ2), ꟷ];",
+		"var (ᴛ3, ᴛ4) = g();\nvar (y2, ok2) = m[f(ᴛ3, ᴛ4), ꟷ];",
 	} {
 		if !strings.Contains(cs, want) {
 			t.Errorf("want\n%s\nin:\n%s", want, cs)
@@ -825,20 +823,19 @@ func TestVarCommaOkDeclarationLeavesASpreadUnspilled(t *testing.T) {
 	}
 }
 
-// The method-value symptom, pinned as it is: the `var` form's method value reads the receiver when called, after
-// c.Inc(), where the `:=` form copies the receiver first.
-func TestVarCommaOkDeclarationLeavesAMethodValueUncopied(t *testing.T) {
+func TestVarCommaOkDeclarationCopiesAMethodValuesReceiver(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test: runs the real converter over a module fixture")
 	}
 
 	cs := convertSpreadCalleeOrderFixture(t, varCommaOkFixture)
 
-	if want := "var (f1, ok1) = ((any)() => c.Get())._ᶠ<Func<nint>>(ᐧ);"; !strings.Contains(cs, want) {
-		t.Errorf("want\n%s\nin:\n%s", want, cs)
-	}
-
-	if strings.Contains(cs, "var (f2, ok3) = ((any)() => c.Get())") {
-		t.Errorf("the := control lost its receiver copy:\n%s", cs)
+	for _, want := range []string{
+		"var cʗ1 = c;\nvar (f1, ok1) = ((any)() => cʗ1.Get())._ᶠ<Func<nint>>(ᐧ);",
+		"var cʗ2 = c;\nvar (f2, ok3) = ((any)() => cʗ2.Get())._ᶠ<Func<nint>>(ᐧ);",
+	} {
+		if !strings.Contains(cs, want) {
+			t.Errorf("want\n%s\nin:\n%s", want, cs)
+		}
 	}
 }

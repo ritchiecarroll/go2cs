@@ -475,7 +475,8 @@
   spaces and tabs at the start of each line were dropped, with no error. The text is now the same as in Go.
 - SEAT claude/c2-var-spec-spread — **Fixed: `var a, b = f(g())` did not compile when `g` returns several values.** The
   call `f(g())` passes all of them to `f`, which already worked with `:=`, `=` and one name. The declaration of several
-  names, at package level or in a function, failed with CS7036.
+  names, at package level or in a function, failed with CS7036. In a function such a declaration now also copies a
+  method value's receiver as Go does (`var get, ok = any(c.Get).(func() int)`), where a later change to `c` showed.
   <!-- src/go2cs/visitValueSpec.go (visitPackageTupleVarSpec, writeSpilledInitMethod, the in-function tuple branch);
        row SpreadCalleeOrder (vardecl.go, pkglevel.go), output-compared with Go. COORD's queue item CS7036. -->
 - SEAT claude/i9-syncmap-go-equality — **Fixed: `sync.Map` missed an entry stored under a pointer when it was looked

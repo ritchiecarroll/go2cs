@@ -513,8 +513,7 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
     does, stops the conversion with an error that names the post statement. One after `&&` or `||`, or in a
     `case` label, may not run at all, so if it needs bookkeeping after it, or its handle is a call, it stops the
     conversion with an error that names the call. So does one with an `OVERLAPPED` in a `case` label, in a
-    package-level initializer, in a `var` declaration of several names (`var r, _, _ = syscall.SyscallN(...)`),
-    or in another position with no statement before it to hold the `OVERLAPPED` in, such as the index of an
+    package-level initializer, or in another position with no statement before it to hold the `OVERLAPPED` in, such as the index of an
     increment statement (`a[first(syscall.SyscallN(...))]++`), or after an operand its statement evaluates first
     (`r := nextFd() + first(syscall.SyscallN(...))`), where the `OVERLAPPED` is read at the argument and the door
     would read it before. Assign its results first with `:=` or `=`, as Go programs usually do.
