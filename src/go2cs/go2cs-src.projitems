@@ -97,6 +97,8 @@
     <None Include="$(MSBuildThisFileDirectory)assemblyIdentity_test.go" />
     <None Include="$(MSBuildThisFileDirectory)assemblyScopedAlias_test.go" />
     <None Include="$(MSBuildThisFileDirectory)assignTargetWalkShadow_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)assignStoreOrder.go" />
+    <None Include="$(MSBuildThisFileDirectory)assignStoreOrder_test.go" />
     <None Include="$(MSBuildThisFileDirectory)astTypeSyntax.go" />
     <None Include="$(MSBuildThisFileDirectory)autoSiblingOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)bareRootAttributes_test.go" />
@@ -972,6 +974,7 @@
     <None Include="$(MSBuildThisFileDirectory)signedDivisionOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)sliceBoundsMethodEmission_test.go" />
     <None Include="$(MSBuildThisFileDirectory)sliceToNamedArray_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)slicedLiteralStrings.go" />
     <None Include="$(MSBuildThisFileDirectory)sliceWideningWriteRefusals.go" />
     <None Include="$(MSBuildThisFileDirectory)sliceWideningWriteRefusals_test.go" />
     <None Include="$(MSBuildThisFileDirectory)solutionGenerator.go" />

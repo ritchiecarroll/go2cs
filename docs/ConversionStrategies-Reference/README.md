@@ -401,6 +401,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [An INITIALIZED var lifts its explicit anonymous declared type too — and a blank name lifts from the GO identifier](interfaces.md#an-initialized-var-lifts-its-explicit-anonymous-declared-type-too--and-a-blank-name-lifts-from-the-go-identifier)
   - [A collision-renamed type's pointer adapter composes on the package qualifier, never the whole-type alias](interfaces.md#a-collision-renamed-types-pointer-adapter-composes-on-the-package-qualifier-never-the-whole-type-alias)
   - [Every type-name render resolves a lifted anonymous struct cross-file](interfaces.md#every-type-name-render-resolves-a-lifted-anonymous-struct-cross-file)
+  - [An assertion to an anonymous struct matches the identical type, whichever function wrote it](interfaces.md#an-assertion-to-an-anonymous-struct-matches-the-identical-type-whichever-function-wrote-it)
   - [A lifted type name is unique across the PACKAGE, and the `-tests` variant inherits production's](interfaces.md#a-lifted-type-name-is-unique-across-the-package-and-the--tests-variant-inherits-productions)
   - [Function-literal parameters share the body scope](interfaces.md#function-literal-parameters-share-the-body-scope)
   - [System-colliding local type names are root-qualified in assembly attributes](interfaces.md#system-colliding-local-type-names-are-root-qualified-in-assembly-attributes)

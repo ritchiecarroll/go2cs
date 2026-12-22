@@ -320,6 +320,10 @@ type Visitor struct {
 	// a bare collection expression, `[1, 2]` (see markTargetedSliceLiterals).
 	targetedSliceLiterals map[*ast.CompositeLit]bool
 
+	// slicedLiteralStrings marks the sliced string literals whose slot takes no span, which render as an @string,
+	// `(@string)"abc"u8[1..]` (see markSlicedLiteralStrings).
+	slicedLiteralStrings map[*ast.SliceExpr]bool
+
 	// ImportSpec variables
 	currentImportPath     string
 	packageImports        *strings.Builder
