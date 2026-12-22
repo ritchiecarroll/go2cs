@@ -443,6 +443,10 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 		baseExpr = "(" + baseExpr + ")"
 	}
 
+	if context.isAssignmentTarget && ptrDeref == "" && v.isMapElementMap(indexExpr.X) {
+		return fmt.Sprintf("builtin.MapRef(%s)[%s]", baseExpr, index)
+	}
+
 	if literalByteAt {
 		return fmt.Sprintf("builtin.LiteralByteAt(%s, %s)", baseExpr, index)
 	}
@@ -464,6 +468,32 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 	}
 
 	return fmt.Sprintf("%s%s[%s]", baseExpr, ptrDeref, index)
+}
+
+// isMapElementMap reports whether expr is a map that is itself another map's element, `m[a]` in `m[a][b]++`. A map is
+// a C# struct, and C# does not write through a struct an indexer returned (CS1612), so the write takes golib's MapRef.
+// It does write through a struct a call or a type assertion returned, because the map's setter is readonly, and a slice
+// or array element, a field and a dereferenced pointer are variables. The plain store `m[a][b] = v` never asks: it is
+// `m[a].Set(b, v)` (visitAssignStmt).
+func (v *Visitor) isMapElementMap(expr ast.Expr) bool {
+	index, isIndex := ast.Unparen(expr).(*ast.IndexExpr)
+
+	if !isIndex {
+		return false
+	}
+
+	isMap := func(e ast.Expr) bool {
+		exprType := v.info.TypeOf(e)
+
+		if exprType == nil {
+			return false
+		}
+
+		_, ok := exprType.Underlying().(*types.Map)
+		return ok
+	}
+
+	return isMap(index) && isMap(index.X)
 }
 
 // mapReadShapedZero renders the CALL-SITE zero factory a map READ must supply when the map's

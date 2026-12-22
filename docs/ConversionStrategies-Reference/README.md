@@ -198,6 +198,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
 - **[Maps and Channels](maps-and-channels.md)**
   - [A `range` body may MUTATE the map it is ranging over — the enumerator walks a KEY SNAPSHOT](maps-and-channels.md#a-range-body-may-mutate-the-map-it-is-ranging-over--the-enumerator-walks-a-key-snapshot)
   - [`m[string(b)]` — the map-READ key does not copy (`tmpstring`)](maps-and-channels.md#mstringb--the-map-read-key-does-not-copy-tmpstring)
+  - [An update of a map inside a map goes through `MapRef`](maps-and-channels.md#an-update-of-a-map-inside-a-map-goes-through-mapref)
   - [The NIL map key](maps-and-channels.md#the-nil-map-key)
   - [An INTERFACE map key compares by Go equality, never by adapter identity](maps-and-channels.md#an-interface-map-key-compares-by-go-equality-never-by-adapter-identity)
   - [Named map types and constrained map access](maps-and-channels.md#named-map-types-and-constrained-map-access)
