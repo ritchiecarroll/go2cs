@@ -1673,7 +1673,7 @@ internal static uintptr reflectPointerToken(Value v, bool asNumber = true) {
 
 // unsafePointerOf answers the pointer a value of Kind UnsafePointer holds, itself or through a defined type's wrapper;
 // null for any other value, and for a wrapper over nil.
-private static @unsafe.Pointer? unsafePointerOf(object? value) {
+internal static @unsafe.Pointer? unsafePointerOf(object? value) {
     if (value is @unsafe.Pointer pointer) {
         return pointer;
     }
