@@ -109,6 +109,15 @@
        managed slots a40cceb435 and d02c2dda3b); train 5, merge 3d7d5e6ec0 (claude/h-tc13-funcword 4dac8b5fc6: the
        func-word lost write, w4). The text: ConversionStrategies-Reference/pointers.md "The pointer WORD through a
        `*unsafe.Pointer`" and Limitations.md's two func-word bullets. -->
+- **A write through `(*unsafe.Pointer)(unsafe.Pointer(&p))` reaches `p`.** Where `p` is a `*T`,
+  `*(*unsafe.Pointer)(unsafe.Pointer(&p)) = w`, and `atomic.StorePointer`, `SwapPointer` and `CompareAndSwapPointer` on
+  that address, now write `p` itself with any `unsafe.Pointer` value; most of these wrote a copy, and `p` kept its
+  value with no error. The assignment also writes a `uintptr`, and a map or a channel from `nil` or another
+  variable's word. A write into any other type through it stops the conversion with `GO2CS2027`, naming it
+  ([Known issues](../KnownIssues.md#unsafe-pointer-slot-write)).
+  <!-- 2026-12-22 (C1): claude/c1-unsafe-cast-store, composed with claude/g-unsafe-slot-write and its follow-ups. The
+       text: ConversionStrategies-Reference/pointers.md "The pointer-word STORE". Rows UnsafePointerCastStore and
+       UnsafePointerSlotWrite. -->
 - **`GOMAXPROCS`
   follows Go's rule.** `runtime.NumCPU` is the number of CPUs the operating system lets the process run on, and the
   starting `GOMAXPROCS` is the `GOMAXPROCS` environment variable or Go's default for that count, on every converted
