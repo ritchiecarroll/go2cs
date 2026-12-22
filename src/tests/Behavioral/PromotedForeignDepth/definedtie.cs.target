@@ -104,6 +104,28 @@ partial struct onlyOwn {
     /*embed*/ internal definedOwn definedOwn;
 }
 
+partial struct fieldTie {
+    /*embed*/ public PromotedForeignDepth.lib_package.DefinedFields DefinedFields;
+    /*embed*/ internal own own;
+}
+partial struct hiddenFieldTie {
+    /*embed*/ public PromotedForeignDepth.lib_package.DefinedHidden DefinedHidden;
+    /*embed*/ internal own own;
+}
+partial struct fieldTieBelow {
+    /*embed*/ public PromotedForeignDepth.lib_package.DefinedBelow DefinedBelow;
+    /*embed*/ internal holdsOwn holdsOwn;
+}
+partial struct fieldHides {
+    /*embed*/ public PromotedForeignDepth.lib_package.DefinedFields DefinedFields;
+    /*embed*/ internal holdsOwn holdsOwn;
+}
+
+partial struct methodWins {
+    /*embed*/ public PromotedForeignDepth.lib_package.DefinedBelow DefinedBelow;
+    /*embed*/ internal own own;
+}
+
 partial interface keeper {
     @string secret();
 }
@@ -155,6 +177,14 @@ internal static void definedTies() {
     tied("localLib", new localLib());
     tied("localOne", new localOne());
     tied("onlyOwn", new onlyOwn());
+
+    tied("fieldTie", new fieldTie());
+    tied("&fieldTie", Ꮡ(new fieldTie()));
+    tied("hiddenFieldTie", new hiddenFieldTie());
+    tied("fieldTieBelow", new fieldTieBelow());
+    tied("fieldHides", new fieldHides());
+    tied("methodWins", new methodWins());
+    fmt.Println(new fieldTie().DefinedFields.Decode, new fieldHides(DefinedFields: new lib.DefinedFields(new lib.Named(Decode: 5))).Decode);
     tied("here", new definedTies_here());
 }
 

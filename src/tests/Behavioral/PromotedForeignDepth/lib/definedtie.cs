@@ -67,4 +67,18 @@ partial struct DefinedGeneric /*twinOf<nint>*/;
 // Go method set entry for 'DefinedGeneric.Only()', which twinOf promotes from an embedded field; DefinedGeneric is defined over it.
 internal static @string Only⁔(/*this*/ DefinedGeneric recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<DefinedGeneric, twinOf<nint>>(ref recvᴛ).Other.Only();
 
+partial struct Named {
+    public nint Decode;
+}
+partial struct DefinedFields /*Named*/;
+public partial struct named {
+    public nint Decode;
+}
+partial struct DefinedHidden /*named*/;
+public partial struct overNamed {
+    /*embed*/ public Named Named;
+}
+
+partial struct DefinedBelow /*overNamed*/;
+
 } // end lib_package

@@ -140,7 +140,10 @@ public static partial class lib_package
     public partial struct BNear {}
     public partial struct Coded {}
     public partial struct DeepTie {}
+    public partial struct DefinedBelow {}
+    public partial struct DefinedFields {}
     [GoAmbiguousPromotion("Decode", 1)] public partial struct DefinedGeneric {}
+    public partial struct DefinedHidden {}
     [GoAmbiguousPromotion("Decode", 1)] public partial struct DefinedIfaceTie {}
     public partial struct DefinedMethod {}
     public partial struct DefinedOne {}
@@ -155,6 +158,7 @@ public static partial class lib_package
     public partial struct Mid {}
     public partial struct MixedNear {}
     public partial struct MixedTie {}
+    public partial struct Named {}
     public partial struct Near {}
     public partial struct Other {}
     public partial struct PFar {}
@@ -163,6 +167,8 @@ public static partial class lib_package
     public partial struct TieOver {}
     public partial struct Twin {}
     public partial struct ifaceTie {}
+    public partial struct named {}
+    public partial struct overNamed {}
     public partial struct pointers {}
     [GoValueClone("V")] public partial struct twinOf<T> {}
     // </TypeAccessibility>

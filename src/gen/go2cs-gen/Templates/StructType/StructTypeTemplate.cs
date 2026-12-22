@@ -2309,6 +2309,11 @@ internal class StructTypeTemplate : TemplateBase
         if (depth > 32 || !path.Add(type))
             return held;
 
+        // A type defined over a struct has that struct's fields as its own, at the same depth (FieldsBelow). Its wrapper shows
+        // them, and the ones they promote, as accessor properties alone.
+        if (DefinedOver(type) is { } definedOver)
+            return MetadataFieldsBelow(definedOver, depth, path);
+
         string? package = type.ContainingType is INamedTypeSymbol packageClass ? GetGoPackageIdentity(packageClass) : null;
         List<string> accessors = [];
 
@@ -2359,6 +2364,15 @@ internal class StructTypeTemplate : TemplateBase
 
         return held;
     }
+
+    // The struct another assembly's defined type wraps (`type Over Fields`), which its generated wrapper answers by value
+    // (InheritedTypeTemplate's ValueMember), or null for any other type: a converted struct shows a field of its own, a
+    // Go field named Value included, as a field or a ref accessor.
+    private static INamedTypeSymbol? DefinedOver(INamedTypeSymbol type) =>
+        type.GetMembers().OfType<IPropertySymbol>()
+            .Where(property => property is { IsStatic: false, IsIndexer: false, RefKind: RefKind.None, Name: "Value" or NamedWrapperValue })
+            .Select(property => property.Type as INamedTypeSymbol)
+            .FirstOrDefault(wrapped => wrapped is { TypeKind: TypeKind.Struct, ContainingType: INamedTypeSymbol packageClass } && GetGoPackageIdentity(packageClass) is not null);
 
     // The methods Go selects from another Go package's struct, by name with the DIRECT embed they are reached through:
     // that struct itself, or a struct of this package that embeds it at any level (`WN` over `WN struct{ lib.Near }`).

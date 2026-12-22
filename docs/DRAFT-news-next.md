@@ -835,3 +835,8 @@
   true, `reflect` counted the method, and a call ran the other type's. Embedding `Two` itself was already right.
   <!-- converter definedTypeTiedPromotions.go, go2cs-gen GoMethodHosts.RankedMethods and StructTypeTemplate; behavioral row
        PromotedForeignDepth (definedtie.go). R's random programs, COORD 20261222T195115Z. -->
+- SEAT claude/r-field-of-defined-type — **Fixed: a method could be promoted over a field it ties with, where the field
+  belongs to another package's type defined over a struct.** With `type Fields struct{ Decode int }` and
+  `type Over Fields` in `lib`, Go gives `struct{ lib.Over; C }` no `Decode` method when `C` has one: the field is as
+  deep. A type assertion on it was true and called C's. Two shapes that go2cs refused by name for the same reason convert.
+  <!-- go2cs-gen StructTypeTemplate, DefinedOver; row PromotedForeignDepth (definedtie.go). R's random programs. -->

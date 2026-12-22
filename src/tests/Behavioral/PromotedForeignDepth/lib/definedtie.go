@@ -51,3 +51,13 @@ type twinOf[T any] struct {
 
 // DefinedGeneric is defined over an instantiation.
 type DefinedGeneric twinOf[int]
+
+// Named has a FIELD Decode, and DefinedFields the same field as its own.
+type Named struct{ Decode int }
+type DefinedFields Named
+type named struct{ Decode int }
+type DefinedHidden named
+type overNamed struct{ Named }
+
+// DefinedBelow promotes the field from one level down.
+type DefinedBelow overNamed

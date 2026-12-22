@@ -91,6 +91,30 @@ type localOne struct {
 }
 type onlyOwn struct{ definedOwn }
 
+// A field of the name ties with a method as deep, or hides a deeper one, through a defined type too.
+type fieldTie struct {
+	lib.DefinedFields
+	own
+}
+type hiddenFieldTie struct {
+	lib.DefinedHidden
+	own
+}
+type fieldTieBelow struct {
+	lib.DefinedBelow
+	holdsOwn
+}
+type fieldHides struct {
+	lib.DefinedFields
+	holdsOwn
+}
+
+// own's Decode is shallower than the field.
+type methodWins struct {
+	lib.DefinedBelow
+	own
+}
+
 type keeper interface{ secret() string }
 
 func tied(name string, v any) {
@@ -129,6 +153,14 @@ func definedTies() {
 	tied("localLib", localLib{})
 	tied("localOne", localOne{})
 	tied("onlyOwn", onlyOwn{})
+
+	tied("fieldTie", fieldTie{})
+	tied("&fieldTie", &fieldTie{})
+	tied("hiddenFieldTie", hiddenFieldTie{})
+	tied("fieldTieBelow", fieldTieBelow{})
+	tied("fieldHides", fieldHides{})
+	tied("methodWins", methodWins{})
+	fmt.Println(fieldTie{}.DefinedFields.Decode, fieldHides{DefinedFields: lib.DefinedFields{Decode: 5}}.Decode)
 
 	type definedHere both
 	type here struct {

@@ -171,6 +171,15 @@ public class CrossPackagePromotedForwarderTests
 
                 public partial struct DeepM { public HasM ʗHasM; }
 
+                // `type OverM HasM`, as its wrapper is generated: the field M is the type's own, shown as an accessor.
+                public partial struct OverM
+                {
+                    private HasM m_value;
+                    private static int s_m;
+                    public ref int M => ref s_m;
+                    public HasM Value => m_value;
+                }
+
                 // Veiled shows M as an accessor property only: the field lies below a backing field no member record
                 // marks as an embed, at a depth no consumer can read. The converter never emits this; a hand-written
                 // package, or one built before member records, can.
@@ -463,6 +472,13 @@ public class CrossPackagePromotedForwarderTests
                 {
                     public partial ref xa_package.BoxWrap BoxWrap { get; }
                     internal partial ref localDeeper localDeeper { get; }
+                }
+
+                // OverM's field M and Foreign's method M, both one level down: Go selects neither.
+                [GoType] partial struct OverFieldTie
+                {
+                    public partial ref xa_package.OverM OverM { get; }
+                    public partial ref xa_package.Foreign Foreign { get; }
                 }
 
                 // Entry's M and Wrap's, both two levels down: Go selects neither.
@@ -1086,6 +1102,16 @@ public class CrossPackagePromotedForwarderTests
 
         Assert.IsFalse(generated.Contains(" M("), $"{name} promotes no M\n{generated}");
         StringAssert.Contains(generated, "[global::go.GoAmbiguousPromotion(\"M\", 2)]", $"{name} says so to the packages that embed it\n{generated}");
+    }
+
+    // The fields of a type defined over a struct are at the struct's depth. The wrapper shows them as accessors, which were
+    // read as fields at least one level further down, so Foreign's M was promoted over the field it ties.
+    [TestMethod]
+    public void AFieldOfAForeignDefinedTypeIsAsDeepAsItsStructs()
+    {
+        string generated = GeneratedFor(GenerateClean(Consumer), "OverFieldTie");
+
+        Assert.IsFalse(generated.Contains("target.Foreign.M()"), $"OverFieldTie promotes no M\n{generated}");
     }
 
     // Tie's embeds tie for M, so Tie has none, and its mark says so: the tie hides an M as deep or deeper, another

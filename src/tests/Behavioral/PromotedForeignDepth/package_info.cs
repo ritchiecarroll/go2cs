@@ -112,7 +112,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("definedtie.go", "definedtie.cs", "ADx+gtiCAC02goKCgoKClIKUAAkGgoKCgoKCgoKCgoKCgoKCgoKCgoKChA==")]
+[assembly: GoPositionMap("definedtie.go", "definedtie.cs", "ADx+gtiCAENmgoKCgoKClIKUAAkGgoKCgoKCgoKCgoKCgoKCgoKCgoKClIKCgoKCgoQ=")]
 [assembly: GoPositionMap("generic.go", "generic.cs", "ADZ2goKSpoKCgoKCgoKCgoKCgoKCgoKCgoI=")]
 [assembly: GoPositionMap("ifacetie.go", "ifacetie.cs", "ABcwgIAAIkYAChCCgoKCgpS0goKC5KaCgoKCgoKCgoKCgoKCgoKCgoKi")]
 [assembly: GoPositionMap("main.go", "main.cs", "AFCwAQAfLACLAYICgpSCgqamggAMBoKCkoKCspSCgpKCgpKCgoKCgoKCgoSKiJSCgoKSlIKCgoKCkoKCgoKCgoKClIKCgoKClIKCgoKCgoKCgoKCgoKUgpKCgoKCgoKCgoKCgoKCgoKCgoKUgoI=", "", "259=PromotedForeignDepth/lib.near0.Decode")]
@@ -148,7 +148,11 @@ public static partial class main_package
     internal partial struct definedOwn {}
     [GoLocalName("definedHere")] [GoAmbiguousPromotion("Decode", 1)] [GoAmbiguousPromotion("secret", 1)] internal partial struct definedTies_definedHere {}
     [GoLocalName("here")] internal partial struct definedTies_here {}
+    internal partial struct fieldHides {}
+    internal partial struct fieldTie {}
+    internal partial struct fieldTieBelow {}
     internal partial struct hidden {}
+    internal partial struct hiddenFieldTie {}
     internal partial struct holdsOwn {}
     internal partial struct impl {}
     internal partial struct localLib {}
@@ -156,6 +160,7 @@ public static partial class main_package
     internal partial struct localTie {}
     internal partial struct main_anon {}
     [GoLocalName("local")] internal partial struct main_local {}
+    internal partial struct methodWins {}
     internal partial struct mine {}
     internal partial struct onlyOwn {}
     internal partial struct own {}
