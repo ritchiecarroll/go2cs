@@ -106,6 +106,7 @@
     <None Include="$(MSBuildThisFileDirectory)behavioralPackageInfoAttributes_test.go" />
     <None Include="$(MSBuildThisFileDirectory)bestEffortTranspile_test.go" />
     <None Include="$(MSBuildThisFileDirectory)blankImportTrailingComment_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)blankTypeDecl_test.go" />
     <None Include="$(MSBuildThisFileDirectory)blankTypeParams.go" />
     <None Include="$(MSBuildThisFileDirectory)blankTypeParams_test.go" />
     <None Include="$(MSBuildThisFileDirectory)blockEventFrames_test.go" />
