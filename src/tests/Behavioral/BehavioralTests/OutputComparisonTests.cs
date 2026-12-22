@@ -656,6 +656,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckDeferPointerReceiver() => CheckTarget("DeferPointerReceiver");
 
     [TestMethod]
+    public void CheckDeferPrintNoArguments() => CheckTarget("DeferPrintNoArguments");
+
+    [TestMethod]
     public void CheckDeferSimple() => CheckTarget("DeferSimple");
 
     [TestMethod]
@@ -1158,6 +1161,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckFuncLitValueResultTyping() => CheckTarget("FuncLitValueResultTyping");
+
+    [TestMethod]
+    public void CheckFuncLiteralAfterCallInSlice() => CheckTarget("FuncLiteralAfterCallInSlice");
 
     [TestMethod]
     public void CheckFuncLiteralCallerNames() => CheckTarget("FuncLiteralCallerNames");
@@ -3633,6 +3639,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckStructPromotionWithInterface() => CheckTarget("StructPromotionWithInterface");
+
+    [TestMethod]
+    public void CheckStructTypeSetConstraint() => CheckTarget("StructTypeSetConstraint");
 
     [TestMethod]
     public void CheckStructWithDelegate() => CheckTarget("StructWithDelegate");
