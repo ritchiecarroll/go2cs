@@ -814,6 +814,7 @@ lst := []any{b}                        // interface boxing    → slice<any>([b.
 return h.arr                           // return              → return h.arr.Clone();
 ch <- a                                // channel send        → ch.ᐸꟷ(a.Clone())
 s = append(s, a)                       // append element      → s = append(s, a.Clone())
+v, ok := mv["x"]                       // comma-ok map read   → var (v, ok) = mv["x", …, ꟷ].ΔCopy();
 ```
 
 An array boxed into an interface PARAMETER clones at the call (`take(a)` with `take(f F)` emits `take(a.Clone())`),

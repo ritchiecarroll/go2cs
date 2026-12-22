@@ -559,7 +559,7 @@ internal static void compute⁔(/*this*/ metricReader f, ж<statAggregate> _, ж
 internal static void godebug_registerMetric(@string name, Func<uint64> read) {
     metricsLock();
     initMetrics();
-    var (d, ok) = metrics[name, ꟷ];
+    var (d, ok) = metrics[name, ꟷ].ΔCopy();
     if (!ok) {
         @throw("runtime: unexpected metric registration for "u8 + name);
     }

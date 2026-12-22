@@ -1990,6 +1990,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckMapCommaOk() => CheckTarget("MapCommaOk");
 
     [TestMethod]
+    public void CheckMapCommaOkArrayCopy() => CheckTarget("MapCommaOkArrayCopy");
+
+    [TestMethod]
     public void CheckMapIndexShiftCount() => CheckTarget("MapIndexShiftCount");
 
     [TestMethod]

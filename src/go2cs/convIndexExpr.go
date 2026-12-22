@@ -128,10 +128,10 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 				// matched key skips it whole.
 				if keyExpr, matched := v.mapReadTmpStringKey(mapType, indexExpr.Index); matched {
 					if shapedZero != "" {
-						return fmt.Sprintf("%s[%s, %s, %s]", v.convExpr(indexExpr.X, nil), keyExpr, shapedZero, OverloadDiscriminator)
+						return v.commaOkValueCopy(mapType.Elem(), context, fmt.Sprintf("%s[%s, %s, %s]", v.convExpr(indexExpr.X, nil), keyExpr, shapedZero, OverloadDiscriminator))
 					}
 
-					return fmt.Sprintf("%s[%s, %s]", v.convExpr(indexExpr.X, nil), keyExpr, OverloadDiscriminator)
+					return v.commaOkValueCopy(mapType.Elem(), context, fmt.Sprintf("%s[%s, %s]", v.convExpr(indexExpr.X, nil), keyExpr, OverloadDiscriminator))
 				}
 
 				keyContexts := []ExprContext{}
@@ -159,10 +159,10 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 				keyExpr = v.boxPointerIntoEmptyInterface(mapType.Key(), indexExpr.Index, keyExpr)
 
 				if shapedZero != "" {
-					return fmt.Sprintf("%s[%s, %s, %s]", v.convExpr(indexExpr.X, nil), keyExpr, shapedZero, OverloadDiscriminator)
+					return v.commaOkValueCopy(mapType.Elem(), context, fmt.Sprintf("%s[%s, %s, %s]", v.convExpr(indexExpr.X, nil), keyExpr, shapedZero, OverloadDiscriminator))
 				}
 
-				return fmt.Sprintf("%s[%s, %s]", v.convExpr(indexExpr.X, nil), keyExpr, OverloadDiscriminator)
+				return v.commaOkValueCopy(mapType.Elem(), context, fmt.Sprintf("%s[%s, %s]", v.convExpr(indexExpr.X, nil), keyExpr, OverloadDiscriminator))
 			}
 
 			// Check if the key type is an empty interface

@@ -559,3 +559,11 @@
   Go. The value a literal gives a blank field is evaluated and dropped, so printing `T{1, 7}` gives `{1 0}`.
   <!-- go2cs-gen StructTypeTemplate, ComparedMembers and GenerateConstructor; behavioral row GenericStructEquality
        (blank.go). C3's find, COORD 20261221T231603Z. -->
+- SEAT claude/i9-map-comma-ok-copy — **Fixed: a write to `v` after `v, ok := m[k]` changed the map.** With `m` a
+  `map[string][2]int`, `if v, ok := m[k]; ok { v[0] = 9 }` wrote into `m[k]`, with no error, and in a loop
+  `for v, ok := m[k]; ok; v, ok = m[next]` the next read was stored over the first entry. It held for every value that is
+  an array or a struct with an array field, and in generic code, such as a cache's `Get`. `v` is now a copy, as in Go. A
+  map of anything else converts and runs as before.
+  <!-- src/go2cs/arrayCloneOperations.go commaOkValueCopy, golib ArrayExtensions.ΔCopy over the pair; behavioral row
+       MapCommaOkArrayCopy, converter TestACommaOkMapReadCopiesAnArrayValue, GolibTests MapCommaOkCopyTests. Found by i9
+       reviewing claude/h-array-storage. COORD, 2026-12-22. -->

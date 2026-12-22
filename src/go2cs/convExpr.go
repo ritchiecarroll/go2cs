@@ -441,6 +441,10 @@ type IndexExprContext struct {
 	// redirect loop). Distinct from LambdaContext.isAssignment, which also rides along RHS
 	// conversions of an assignment statement — index READS there must keep the deref form.
 	isAssignmentTarget bool
+	// commaOkTarget is what a comma-ok read's value is stored in, nil where the caller does not say, and
+	// commaOkInPlace that the statement copies the value into that target itself. See commaOkValueCopy.
+	commaOkTarget  ast.Expr
+	commaOkInPlace bool
 }
 
 func DefaultIndexExprContext() IndexExprContext {
