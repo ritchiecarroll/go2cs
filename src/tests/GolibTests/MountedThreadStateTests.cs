@@ -37,6 +37,7 @@ public class MountedThreadStateTests
         ["panic on fault"] = (typeof(go.runtime.debug_package), ["t_panicOnFault"]),
         ["allocation tally"] = (typeof(AllocationCounter), ["t_count"]),
         ["Gosched streak"] = (typeof(GoschedBackoff), ["t_consecutiveInertYields"]),
+        ["held header numbers"] = (typeof(HeaderNumberHold), ["t_held"]),
         ["pending header views"] = (typeof(HeaderPending), ["t_pending"]),
     };
 
@@ -78,9 +79,12 @@ public class MountedThreadStateTests
     [DataRow("panic on fault")]
     [DataRow("allocation tally")]
     [DataRow("Gosched streak")]
+    [DataRow("held header numbers")]
+    [DataRow("pending header views")]
     public void AGoroutineReadsItsOwnValuesOnTheNextCarrier(string fieldClass)
     {
         (Type type, string[] names) = s_classes[fieldClass];
+        RuntimeHelpers.RunClassConstructor(type.TypeHandle);
         FieldInfo[] fields = names.Select(name => type.GetField(name, BindingFlags.NonPublic | BindingFlags.Static)
             ?? throw new AssertFailedException($"{fieldClass}: {type.Name}.{name} is gone; the census owes this row its new name")).ToArray();
 

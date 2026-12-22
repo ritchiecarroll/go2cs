@@ -3628,22 +3628,36 @@ collision-named field.
     casts it, `((ж<sliceHeader>)p).Len = n`; a field promoted through an embedded pointer names that pointer,
     `w.sliceHeader.Len = n`; and `(*pp).Len`, `pp` a `**sliceHeader`, stores through `*pp`. An unnamed struct of the
     shape has the property too, and an unnamed struct stored into a named header converts at the call,
-    `HeaderStore.Store<sliceHeader>(h, o)`.
+    `HeaderStore.Store<sliceHeader>(h, o)`;
+  - a pointer whose type is a type parameter (`func set[P ~*sliceHeader](p P, o sliceHeader)`) keeps the plain form,
+    `p.Value = o`, which does not commit: its C# type parameter is not a box.
 
   A header whose `Data` is a number passes only that number to the next one (`bh.Data = (*reflect.SliceHeader)(p).Data`),
   and the header it was read from is dead once it is read. golib's `HeaderNumberHold` keeps the element box behind the
   last few numbers a thread read, until the store that takes the number commits, so a collection between the two finds
-  the bytes in place. `unsafe.Pointer(h.Data)` carries the box itself and releases the hold. A box neither settles stays,
-  with its pinned bytes, until its goroutine ends or reads four more such headers.
+  the bytes in place. `unsafe.Pointer(h.Data)` carries the box itself and releases the hold. A number computed from a held
+  one (`h2.Data = h1.Data + n`) names an element of the same array. A box that nothing settles stays, with its pinned
+  bytes, until its goroutine ends or four more numbers wait after it: the hold gives a new number a free place first and
+  then the oldest one's. The hold moves with a goroutine that changes thread. A store whose `Data` is a number the hold
+  let go is refused by name, because the bytes may have moved. golib remembers the last 256 such arrays by address. So a
+  goroutine that reads a number, hands it to another as a `uintptr` and ends leaves a number that is refused.
 
   Two views of one variable are two boxes, as in `(*reflect.StringHeader)(unsafe.Pointer(&s)).Data = d` followed by
   `(*reflect.StringHeader)(unsafe.Pointer(&s)).Len = n`. While the variable does not show the stored words (an
   incomplete header, or an empty slice or string, whose window does not say what `Data` was given), golib's
   `HeaderPending` records the box, and the next view of the same variable through the same struct takes the words over.
-  A goroutine keeps the last sixteen.
+  A goroutine keeps the last sixteen, and they go when it ends. So a program that gives twenty variables their `Data`, then
+  all twenty their `Len`, then their `Cap`, each through a new view, has none of the twenty right (each later store takes
+  the place the next variable's words were in), and a header one goroutine starts and another completes through a new view
+  leaves the slice as it was. Neither is reported. One view kept in a variable (`h := (*reflect.SliceHeader)(...)`) has neither
+  limit.
 
-  A field's ADDRESS is the one store left out (`p := &h.Len; *p = n`): nothing sees it. The conversion warns where the
-  address is taken, when the package views a slice or string through that struct (`GO2CS2029`, `reportLostHeaderStores`).
+  A field's ADDRESS is a store left out (`p := &h.Len; *p = n`): nothing sees it. The conversion warns where the address
+  is taken, when the package, or the one that declares the struct, views a slice or string through that struct
+  (`GO2CS2029`, `reportLostHeaderStores`). A view made only in a third package is not found, and no warning is given for the
+  stores the converter does not see as a header's: through a pointer of a type parameter's type, in a generic function
+  that takes the header pointer as a `*T`, by reflection, through an address computed with `unsafe.Add` or
+  `unsafe.Offsetof`, and to a header that is a field of a larger struct viewed over another.
 
   A header struct declared over another named type of the program (`type H reflect.SliceHeader`) has no header view:
   golib panics by name where the pointer is first used. A header VALUE whose `Data` is a number, held or passed on after

@@ -113,11 +113,16 @@ func (v *Visitor) headerStoreTypeArg(header types.Type, value types.Type) string
 	return fmt.Sprintf("<%s>", v.getCSharpTypeName(header))
 }
 
-// sliceOrStringHeaderBox renders the pointer h of a whole-header store target `*h`; ok is false for any other target.
+// sliceOrStringHeaderBox renders the pointer h of a whole-header store target `*h`; ok is false for any other target. An
+// h whose type is a type parameter, `P ~*H`, is not one: its C# type infers no box, so the store keeps its emission.
 func (v *Visitor) sliceOrStringHeaderBox(lhs ast.Expr) (string, bool) {
 	star, isStar := ast.Unparen(lhs).(*ast.StarExpr)
 
 	if !isStar || !isSliceOrStringHeaderStruct(v.info.TypeOf(star)) {
+		return "", false
+	}
+
+	if _, isTypeParam := types.Unalias(v.info.TypeOf(star.X)).(*types.TypeParam); isTypeParam {
 		return "", false
 	}
 
@@ -252,17 +257,20 @@ func (v *Visitor) headerPropertyServes(selector *ast.SelectorExpr, store *header
 	return !slices.ContainsFunc(store.embeds, func(embed *types.Var) bool { return !embed.Exported() && embed.Pkg() != v.pkg })
 }
 
-// The header struct types the package being converted views a slice or string through, built once per loaded package.
+// The header struct types a package views a slice or string through, for each package asked about during the conversion of
+// one loaded package.
 var (
 	viewedHeadersOf *packages.Package
-	viewedHeaders   []types.Type
+	viewedHeaders   map[*packages.Package][]types.Type
 )
 
-// isViewedHeader reports whether the package being converted converts an unsafe.Pointer to a pointer to header, or
-// header is one of reflect's two, which exist for that. Any other struct of the shape is a plain struct as far as this
-// package shows, and a store to it needs no commit.
+// isViewedHeader reports whether the package being converted, or the one that declares header, converts an unsafe.Pointer
+// to a pointer to header, or header is one of reflect's two, which exist for that. Any other struct of the shape is a
+// plain struct as far as those two packages show, and a store to it needs no commit.
 func isViewedHeader(header types.Type) bool {
-	if named, isNamed := types.Unalias(header).(*types.Named); isNamed && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == "reflect" {
+	named, isNamed := types.Unalias(header).(*types.Named)
+
+	if isNamed && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == "reflect" {
 		return true
 	}
 
@@ -271,40 +279,66 @@ func isViewedHeader(header types.Type) bool {
 
 	loaded := currentLoadedPackage
 
-	if loaded == nil || loaded.TypesInfo == nil {
+	if loaded == nil {
 		return false
 	}
 
 	if viewedHeadersOf != loaded {
 		viewedHeadersOf = loaded
-		viewedHeaders = nil
-
-		for _, file := range loaded.Syntax {
-			ast.Inspect(file, func(node ast.Node) bool {
-				call, isCall := node.(*ast.CallExpr)
-
-				if !isCall || len(call.Args) != 1 || !loaded.TypesInfo.Types[call.Fun].IsType() {
-					return true
-				}
-
-				source := loaded.TypesInfo.TypeOf(call.Args[0])
-
-				if source == nil {
-					return true
-				}
-
-				basic, isBasic := source.Underlying().(*types.Basic)
-
-				if pointee := headerPointee(loaded.TypesInfo.TypeOf(call.Fun)); pointee != nil && isBasic && basic.Kind() == types.UnsafePointer {
-					viewedHeaders = append(viewedHeaders, pointee)
-				}
-
-				return true
-			})
-		}
+		viewedHeaders = map[*packages.Package][]types.Type{}
 	}
 
-	return slices.ContainsFunc(viewedHeaders, func(viewed types.Type) bool { return types.Identical(viewed, header) })
+	viewedIn := func(pkg *packages.Package) bool {
+		if pkg == nil || pkg.TypesInfo == nil {
+			return false
+		}
+
+		viewed, isKnown := viewedHeaders[pkg]
+
+		if !isKnown {
+			viewed = headersViewedIn(pkg)
+			viewedHeaders[pkg] = viewed
+		}
+
+		return slices.ContainsFunc(viewed, func(viewed types.Type) bool { return types.Identical(viewed, header) })
+	}
+
+	if viewedIn(loaded) {
+		return true
+	}
+
+	return isNamed && named.Obj().Pkg() != nil && named.Obj().Pkg() != loaded.Types && viewedIn(loadedPackageInGraph(loaded, named.Obj().Pkg()))
+}
+
+// headersViewedIn answers the header struct types pkg's source converts an unsafe.Pointer to a pointer to.
+func headersViewedIn(pkg *packages.Package) []types.Type {
+	var viewed []types.Type
+
+	for _, file := range pkg.Syntax {
+		ast.Inspect(file, func(node ast.Node) bool {
+			call, isCall := node.(*ast.CallExpr)
+
+			if !isCall || len(call.Args) != 1 || !pkg.TypesInfo.Types[call.Fun].IsType() {
+				return true
+			}
+
+			source := pkg.TypesInfo.TypeOf(call.Args[0])
+
+			if source == nil {
+				return true
+			}
+
+			basic, isBasic := source.Underlying().(*types.Basic)
+
+			if pointee := headerPointee(pkg.TypesInfo.TypeOf(call.Fun)); pointee != nil && isBasic && basic.Kind() == types.UnsafePointer {
+				viewed = append(viewed, pointee)
+			}
+
+			return true
+		})
+	}
+
+	return viewed
 }
 
 // reportLostHeaderStores warns (GO2CS2029) at each place in file where a field of a viewed header is written, or may be,

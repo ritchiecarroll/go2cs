@@ -80,6 +80,10 @@ func unnamedField(p unsafe.Pointer)              { (*struct { p unsafe.Pointer; 
 func unnamedValue(h *sliceHeader)                { *h = struct { Data unsafe.Pointer; Len, Cap int }{} }
 func paramRead(h *sliceHeader) int               { return h.Len }
 
+// A pointer whose type is a type parameter: its C# type is no box HeaderStore's type argument can be inferred from.
+func typeParamWhole[P ~*sliceHeader](p P, o sliceHeader) { *p = o }
+func typeParamCopy[P ~*sliceHeader](p, q P)              { *p = *q }
+
 func controls(r *reversed, ty *typed, f *four, v sliceHeader, w valueEmbed) int {
 	w.Len = 1
 	*r = reversed{}
@@ -112,6 +116,8 @@ func main() {
 	(&embedded{h}).embeddedRecv()
 	unnamedField(unsafe.Pointer(&b))
 	unnamedValue(h)
+	typeParamWhole(h, *h)
+	typeParamCopy(h, h)
 	println(paramRead(h), controls(&reversed{}, &typed{}, &four{}, *h, valueEmbed{}))
 }
 `)
@@ -156,6 +162,12 @@ func main() {
 		t.Errorf("a header parameter that is only read lost its ref form:\n%s", body)
 	}
 
+	for _, name := range []string{"typeParamWhole", "typeParamCopy"} {
+		if body := funcBody(t, mainCs, " "+name+"<"); strings.Contains(body, headerStoreClass) || !strings.Contains(body, "p.Value = ") {
+			t.Errorf("%s: a store through a type parameter lost its plain form:\n%s", name, body)
+		}
+	}
+
 	if body := funcBody(t, mainCs, " controls("); strings.Contains(body, headerStoreClass) || strings.Contains(body, "heap(") {
 		t.Errorf("a struct that is not a slice or string header took the committing store:\n%s", body)
 	}
@@ -198,8 +210,9 @@ func convertHeaderStoreFixture(t *testing.T, source string) string {
 }
 
 // A store the converted header cannot commit is warned at conversion (GO2CS2029), once per site: the address of a
-// field of a struct the package views a slice through, and a whole header a range or a select's receive assigns. An address in a struct of the same shape that views nothing, and
-// a store the generated property commits, are not.
+// field of a struct this package or the one that declares it views a slice through, and a whole header a range or a
+// select's receive assigns. An address in a struct of the same shape that views nothing, and a store the generated
+// property commits, are not.
 func TestHeaderStoreThatCannotCommitIsWarned(t *testing.T) {
 	dir := t.TempDir()
 
@@ -210,6 +223,8 @@ func TestHeaderStoreThatCannotCommitIsWarned(t *testing.T) {
 import (
 	"reflect"
 	"unsafe"
+
+	"example/repro/lib"
 )
 
 type sliceHeader struct {
@@ -257,6 +272,39 @@ func received(b *[]byte, ch chan sliceHeader) {
 func plain(b *buffer) *int { b.n = 1; return &b.n }
 
 func value(h sliceHeader) *int { return &h.Len }
+
+func elsewhere(b *[]byte, p *lib.Pair) *int {
+	h := lib.View(b)
+	q := &h.Len
+	*q = 2
+	w := lib.Wrap(b)
+	w.Len = 2
+	return &p.N
+}
+`,
+		"lib/lib.go": `package lib
+
+import "unsafe"
+
+type Header struct {
+	Data     unsafe.Pointer
+	Len, Cap int
+}
+
+type hidden struct {
+	Data     unsafe.Pointer
+	Len, Cap int
+}
+
+type Wrapper struct{ *hidden }
+
+type Pair struct {
+	P unsafe.Pointer
+	N int
+}
+
+func View(b *[]byte) *Header { return (*Header)(unsafe.Pointer(b)) }
+func Wrap(b *[]byte) Wrapper { return Wrapper{(*hidden)(unsafe.Pointer(b))} }
 `,
 	})
 
@@ -275,8 +323,8 @@ func value(h sliceHeader) *int { return &h.Len }
 		t.Fatalf("conversion failed: %v\nstderr:\n%s", err, stderr.String())
 	}
 
-	warnings := regexp.MustCompile(`repro\.go\((\d+),\d+\): warning GO2CS2029: a store (?:through &|by range or select to )([^\n]*?) does not reach`).FindAllStringSubmatch(stderr.String(), -1)
-	want := []string{"22 h.Len", "24 (*reflect.SliceHeader)(unsafe.Pointer(b)).Cap", "27 e.Len", "41 *h", "44 *h"}
+	warnings := regexp.MustCompile(`repro\.go\((\d+),\d+\): warning GO2CS2029: a store (?:through &|by range or select to |to )([^\n]*?) does not reach`).FindAllStringSubmatch(stderr.String(), -1)
+	want := []string{"24 h.Len", "26 (*reflect.SliceHeader)(unsafe.Pointer(b)).Cap", "29 e.Len", "43 *h", "46 *h", "58 h.Len", "61 w.Len"}
 
 	for i := range warnings {
 		if got := warnings[i][1] + " " + warnings[i][2]; i >= len(want) || got != want[i] {

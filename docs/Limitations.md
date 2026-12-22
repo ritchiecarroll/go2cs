@@ -991,12 +991,12 @@ The [validated modules](ValidatedModules.md) page lists the modules validated so
        (readOnlySliceViewStore needs the conversion under the star) and the view's own check runs on its next access
        (golib ж.SliceStringViewBox.cs); the for-clause form stops the file, since a throw cannot stand in a C# for
        header. UnsafeHeaderViewRefusals has both variable arms; the "last access" arm prints the wrong 3 on purpose. -->
-* **A store through the address of a slice or string header's field is lost.** Go code can view a slice as its header,
+* **Some stores through a slice or string header are lost.** Go code can view a slice as its header,
   `h := (*reflect.SliceHeader)(unsafe.Pointer(&b))`, and change the slice by storing into the header. Stores to a
   field (`h.Len = n`) and of the whole header (`*h = other`) change `b`, as in Go. A store through a pointer to one of
-  the fields (`p := &h.Len; *p = n`) does not reach `b`: the next use of `h` panics and says so, and if there is none
-  the store is lost with no word at run time. The conversion warns where such an address is taken (`GO2CS2029`). Store
-  through `h` instead.
+  the fields (`p := &h.Len; *p = n`), and a few rarer forms, do not reach `b`.
+  [Known issues](KnownIssues.md#some-stores-through-a-slice-or-string-header-are-lost) lists them, says which ones the
+  conversion warns about (`GO2CS2029`), and gives the way around: `unsafe.Slice` and `unsafe.String`.
   <!-- P6, the whole-header-store seat (T39), COORD 20261221T211023Z: SliceHeaderBox and StringHeaderBox, limit L1. A
        ref to a field cannot be intercepted; HeaderStoreCommits holds the field and whole stores against go run. -->
 * **One bad dependency blocks everything above it.** A package that fails to convert, or that the
