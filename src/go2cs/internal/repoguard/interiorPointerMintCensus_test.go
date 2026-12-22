@@ -122,6 +122,7 @@ const (
 // nativeMints is the declared census: "<file>|<member>" -> how many mint calls the member holds and what the box
 // keeps. `carries` names what keeps the storage where the address says it is.
 var nativeMints = map[string]interiorMintRow{
+	mintGolib + "GoTypeOps.cs|NativeView":   {1, "carries: NativeDerivation.Kept of the native box it views as another type, as PointerExtensions.Reinterpret's native arm does"},
 	mintGolib + "GoTypeOps.cs|NewNativeBox": {1, "C memory: the element-typed door; its callers are NativeStructMarshal's decodeWord, below, and CgoPointerWords.DecodeWord"},
 	mintGolib + "NativeStructMarshal.Deep.cs|decodeWord": {1, "C memory: a pointer word native code left, which names nothing inside any Go copy the marshaller made " +
 		"(the copies are tested first)"},

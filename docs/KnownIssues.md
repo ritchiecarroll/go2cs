@@ -479,6 +479,29 @@ one array, `[3 * 4]int`. Keep the pointer to the struct rather than finding it f
      in silence; GO2CS2009 warned at the conversion. golib NativeExtent; GolibTests OutsideItsArrayTests. Measured with a
      converted probe of 13 shapes against go run. -->
 
+## The distance between two addresses in a struct that holds a pointer can be wrong {#the-distance-between-two-addresses-in-a-struct-that-holds-a-pointer-can-be-wrong}
+
+**Symptom.** For `type T struct { a int32; b int64; p *int }` and `t` a `T`, Go's
+`uintptr(unsafe.Pointer(&t.b)) - uintptr(unsafe.Pointer(&t))` is 8. Here it is a very large number, with no panic and no
+warning. The same holds for the distance from an array of pointers to one of its elements. The distance between two fields of
+such a struct can also be another number than in Go, even a negative one, and the address of the first field, as a number,
+is not the address of the struct. A string, slice, map, channel, func, interface or array in the struct has the same effect
+as a pointer.
+
+**Cause.** .NET may move a value that holds references and lays out its fields in its own order; a Go array here holds one,
+to storage of its own. The address of such a value is a number go2cs makes for it, while the address of a field without
+references is the place where the field is at that moment.
+
+**Workaround.** Use `unsafe.Offsetof(t.b)` for the distance; it is Go's number for every struct. A pointer made with it,
+`(*int64)(unsafe.Add(unsafe.Pointer(&t), unsafe.Offsetof(t.b)))`, works as in Go. In a struct of
+numbers alone, and between two elements of one array or slice, the distances are Go's.
+<!-- 2026-12-22, C1, COORD's ruling: an entry and no cure in this release. Measured on master 69fd4a1f5f, linux-x64 JIT, with
+     a converted probe against go run (go1.26.12): field minus struct 9223512648745812424 for 8, second field minus first -8
+     for 8, first field minus struct not 0, &a[2] minus &a over a [3]*int 9223512640156042200 for 16; right: a struct with no
+     reference, &a[2] minus &a[0], &x[1] minus &x[0] over a slice of such structs, and Add or uintptr arithmetic with
+     Offsetof. A second probe: two reference fields, a string and two pointers, 8 for 32 and a huge number for 16; each kind
+     named above, field minus struct, huge for 8. The struct answers an order token (bit 63 set, ManagedPointerTokens). -->
+
 ## A large array pointer over a slice of another type, kept in a variable, cannot be sliced {#a-large-array-pointer-over-a-slice-of-another-type-kept-in-a-variable-cannot-be-sliced}
 
 **Symptom.** For `data` a `[]byte`, `p := (*[1 << 29]uint16)(unsafe.Pointer(&data[0]))` converts, and `p[:n]` then panics
