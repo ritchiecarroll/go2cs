@@ -588,6 +588,29 @@ from its long once, as Go does. A constant typed as a type parameter holding a f
 `Float32AndWideConstants` (a `var`, a conversion, a defined type, an argument, a sign and a constant past 64 bits,
 with a near miss whose double rounds to the same float32), values vs Go.
 
+## An untyped constant beside a complex value is cast to that value's type
+
+golib's `UntypedComplex`, which holds a named complex constant, converts both to and from `complex128`, and so does the
+struct of a defined complex type. An operator between two such operands is ambiguous in C# (CS9342). Go gives the
+constant the other operand's type, and the converter writes that type as a cast, in an operator, a compound assignment
+and a `case` label:
+
+```go
+const magic = 1 + 2i
+type C complex128
+
+ok := x == magic   // x is a complex128
+c = c * 2i         // c is a C
+```
+<!-- illustration: two lines in the form the row ComplexConstOperand emits -->
+```csharp
+var ok = x == (complex128)magic;
+c = c * (C)2D.i();
+```
+
+A literal beside a plain `complex128`, and a real literal beside a defined type (`c * 2D`), need no cast. (Row
+`ComplexConstOperand`.)
+
 ## `complex()` over a NAMED untyped constant pins the element width
 golib's `complex` builtin is overloaded on element width — `complex(float32, float32) => complex64`,
 `complex(float64, float64) => complex128` — and `UntypedFloat` converts implicitly to **both**. C#

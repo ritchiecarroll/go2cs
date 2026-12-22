@@ -532,6 +532,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckComplexConstContext() => CheckTarget("ComplexConstContext");
 
     [TestMethod]
+    public void CheckComplexConstOperand() => CheckTarget("ComplexConstOperand");
+
+    [TestMethod]
     public void CheckComplexFormat() => CheckTarget("ComplexFormat");
 
     [TestMethod]

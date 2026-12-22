@@ -2928,6 +2928,18 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 			castRight = !castLeft && (computedUntypedConstOperand(binaryExpr.Y) || v.lossyUntypedFloatComparand(binaryExpr.Y, lhsType))
 		}
 
+		// A complex operand gives its own type to the constant beside it (complexConstOperand.go)
+		switch binaryExpr.Op {
+		case token.ADD, token.SUB, token.MUL, token.QUO, token.EQL, token.NEQ:
+			var cast bool
+
+			if leftOperand, cast = v.complexConstOperand(binaryExpr.X, leftOperand, rhsType); cast {
+				castLeft, castRight = false, false
+			} else if rightOperand, cast = v.complexConstOperand(binaryExpr.Y, rightOperand, lhsType); cast {
+				castLeft, castRight = false, false
+			}
+		}
+
 		// An operand whose own emission is ALREADY exactly this cast — the widened-const narrowing
 		// above renders `(uint64)(4503599627370496L - 1)` for `1<<52 - 1` — needs no second one;
 		// the same doubling the Go-conversion exclusion in untypedConstOperand guards against.
@@ -3334,6 +3346,14 @@ func (v *Visitor) castNamedUntypedStringConst(expr ast.Expr, operand string) str
 // branch and each arm of the mixed branch. Any other statement, and any operand castNamedUntypedStringConst leaves
 // alone, is returned unchanged.
 func (v *Visitor) compoundConcatOperand(assignStmt *ast.AssignStmt, rhs ast.Expr, rhsExpr string) string {
+	// A complex target gives its own type to a constant operand (complexConstOperand.go)
+	switch assignStmt.Tok {
+	case token.ADD_ASSIGN, token.SUB_ASSIGN, token.MUL_ASSIGN, token.QUO_ASSIGN:
+		if cast, ok := v.complexConstOperand(rhs, rhsExpr, v.info.TypeOf(assignStmt.Lhs[0])); ok {
+			return cast
+		}
+	}
+
 	if assignStmt.Tok != token.ADD_ASSIGN {
 		return rhsExpr
 	}

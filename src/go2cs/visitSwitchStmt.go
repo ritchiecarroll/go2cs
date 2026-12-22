@@ -686,6 +686,11 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 					}
 				}
 
+				// A label is compared with the tag by `==`, so a complex tag gives it its own type
+				if tag != nil && !needAreEqualClose {
+					labelExpr, _ = v.complexConstOperand(expr, labelExpr, v.info.TypeOf(tag))
+				}
+
 				cond.WriteString(labelExpr)
 
 				if needAreEqualClose {

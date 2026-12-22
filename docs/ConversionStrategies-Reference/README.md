@@ -71,6 +71,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [A `:=` from a named untyped constant materializes the default type](constants.md#a--from-a-named-untyped-constant-materializes-the-default-type)
   - [A rune literal is a bare C# char where its slot takes one](constants.md#a-rune-literal-is-a-bare-c-char-where-its-slot-takes-one)
   - [A computed untyped float constant materializes at its destination's float width](constants.md#a-computed-untyped-float-constant-materializes-at-its-destinations-float-width)
+  - [An untyped constant beside a complex value is cast to that value's type](constants.md#an-untyped-constant-beside-a-complex-value-is-cast-to-that-values-type)
   - [`complex()` over a NAMED untyped constant pins the element width](constants.md#complex-over-a-named-untyped-constant-pins-the-element-width)
   - [A named untyped integer constant beside a FLOAT operand compares and computes as a float](constants.md#a-named-untyped-integer-constant-beside-a-float-operand-compares-and-computes-as-a-float)
   - [Arithmetic around a named untyped integer constant that leaves int64 folds to Go's value](constants.md#arithmetic-around-a-named-untyped-integer-constant-that-leaves-int64-folds-to-gos-value)
