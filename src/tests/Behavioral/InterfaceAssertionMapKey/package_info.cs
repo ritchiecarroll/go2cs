@@ -38,6 +38,7 @@ using static go.main_package;
 // <InterfaceImplementations>
 [assembly: GoImplement<myConst, go.main_package.Object>]
 [assembly: GoImplement<myFunc, go.main_package.Object>(Pointer = true)]
+[assembly: GoImplement<myVar, dependency>(Pointer = true)]
 [assembly: GoImplement<myVar, go.main_package.Object>(Pointer = true)]
 // </InterfaceImplementations>
 
@@ -52,7 +53,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABQ2gtqC2pSCgoKCgoKWgoKCppySgoKCgpSClJaCgoK6goKClIKm")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABZIgtqC2pSCgoKCgoKWgoKCppySgoKCgpSClJaCgoK6goKClIKmgqaigICSpoKCgqaClIKCgpaCgoKCgoKCgoKCloKCloKUgICSloKCgoKCgJKWgpSAkoCSgLaCgoKCgoKCgg==", "106-106:1;111-115:1;146-146:1;155-155:2;162-162:3;163-163:4;164-164:5;164-164:5.1", "", "", "", "99:39,100:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -83,6 +84,8 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸmath() => builtin.initPackage(typeof(math_package));
+    [GoInit] internal static void initᴛᴛimportꓸsync() => builtin.initPackage(typeof(sync_package));
     // </ImportInitializers>
 }
 

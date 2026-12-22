@@ -151,6 +151,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoFieldAccess(typeof(go.@internal.abi_package.TypeAssert))]
 [assembly: GoFieldAccess(typeof(go.@internal.abi_package.TypeAssertCache))]
 [assembly: GoFieldAccess(typeof(go.@internal.abi_package.UncommonType))]
+[assembly: GoFieldAccess(typeof(go.@internal.runtime.pprof.label_package.Set))]
 [assembly: GoFieldAccess(typeof(go.@internal.runtime.syscall.windows_package.Context))]
 [assembly: GoFieldAccess(typeof(godebugInc))]
 [assembly: GoFieldAccess(typeof(hchan))]

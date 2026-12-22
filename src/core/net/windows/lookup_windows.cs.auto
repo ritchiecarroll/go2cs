@@ -164,13 +164,13 @@ internal static partial (slice<IPAddr>, error) lookupIP⁔(/*this*/ ж<Resolver>
             @unsafe.Pointer addr = (@unsafe.Pointer)(uintptr)(result.Addr);
             switch (result.Family) {
             case var ᴛ when ᴛ == syscall.AF_INET: {
-                var a = (@unsafe.Pointer.To<syscall.RawSockaddrInet4>(addr)).Value.Addr.Clone();
+                var a = (@unsafe.Pointer.To<syscall.RawSockaddrInet4>(addr)).Addr.Clone();
                 addrs = append(addrs, new IPAddr(IP: copyIP(a[..])));
                 break;
             }
             case var ᴛ when ᴛ == syscall.AF_INET6: {
-                var a = (@unsafe.Pointer.To<syscall.RawSockaddrInet6>(addr)).Value.Addr.Clone();
-                @string zone = zoneCache.name((nint)(@unsafe.Pointer.To<syscall.RawSockaddrInet6>(addr)).Value.Scope_id);
+                var a = (@unsafe.Pointer.To<syscall.RawSockaddrInet6>(addr)).Addr.Clone();
+                @string zone = zoneCache.name((nint)(@unsafe.Pointer.To<syscall.RawSockaddrInet6>(addr)).Scope_id);
                 addrs = append(addrs, new IPAddr(IP: copyIP(a[..]), Zone: zone));
                 break;
             }
@@ -505,7 +505,7 @@ Cname:
             if (!syscall.DnsNameCompare(Ꮡname, p.Name)) {
                 continue;
             }
-            Ꮡname = (r.at(syscall.DNSRecord.ᏑData, 0).Reinterpret<byte, syscall.DNSPTRData>()).Value.Host; name = ref Ꮡname.DerefOrNull();
+            Ꮡname = (r.at(syscall.DNSRecord.ᏑData, 0).Reinterpret<byte, syscall.DNSPTRData>()).Host; name = ref Ꮡname.DerefOrNull();
             goto continue_Cname;
         }
         break;

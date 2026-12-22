@@ -1089,6 +1089,36 @@ Every non-function predeclared Go identifier, the golib public top-level type su
 
 Census rows verified fine with **no action needed** (each proven by a transpile-run-compare repro): locals named any predeclared identifier (`nil`, `iota`, `error`, `any`, `comparable`, `rune`, the numeric type names — Go-consistent shadowing carries over); user types named `error` or a predeclared type name in the common self-consistent cases; embedded predeclared fields (`struct{ float64; rune; any; int; string }` — the color-color form `internal rune rune;` compiles, with keyword-mapped embeds escaping only the field NAME: `internal nint @int;`); the golib `Defer`/`Recover` delegates (never spelled in emitted code — the defer machinery's lambda parameters are inferred); and a local named `heap` alongside heap-boxing machinery (`heap<nint>(out var Ꮡx)` is a *generic* invocation, which a non-generic local simple name cannot shadow) — but only the generic form is immune: the ARGUMENT-CARRYING form `heap(new T(), out var Ꮡx)` carries no type argument and does collide (see [A declaration named `heap` qualifies the boxing intrinsic](#a-declaration-named-heap-qualifies-the-boxing-intrinsic)).<!-- history: corrected 2026-08-28; the census row's repro never reached the argument-carrying form. --> Known residuals, documented rather than fixed (unreachable under default flags in any constructed repro, or pathological): a user TYPE named a numeric alias name (`float64`, `int32`, `uintptr`, `complex64`, …) in a package where an emission would be *forced* to spell that predeclared name through inference; and `type string struct{}` (the golib `@string` spelling is escape-identical to the keyword-escaped user name).
 
+## A Go type named like a framework type the converted code writes is told apart by qualification
+
+A converted package writes a few framework types that its Go source never names: a func type becomes `Action` or `Func<…>`, and a function that defers catches `Exception`. A Go type of the same name is a member of the package class, so C# finds it first, and `Action before` meant the Go struct (CS1955, CS0029, CS0155). In a package that declares such a type, dot-imports one, or has a type parameter of that name, the framework type is written in full. The Go type keeps its name:
+
+<!-- source: src/tests/Behavioral/SystemTypeNameShadows/main.cs.target:20 -->
+```csharp
+public static System.Action Perform(this ж<Action> Ꮡa, System.Action before) {
+```
+<!-- source: src/tests/Behavioral/SystemTypeNameShadows/main.cs.target:58 -->
+```csharp
+} catch (System.Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return err; }
+```
+
+C# tells `Func<T>` from `Func<A, B>`, so only the forms with the declared type's own number of type parameters are written in full: a Go `type Func[T any]` moves `System.Func<T>` and leaves `Func<nint, nint>` alone. A Go type named `System` hides the namespace as well, and the name is then rooted (`global::System.Action`). The same rule covers `Delegate` and the `System.Numerics` operator interfaces of a type-parameter constraint. A package with no such type is written exactly as before. What go2cs-gen writes is always rooted, because it cannot know every name around it. (Guarded by the `SystemTypeNameShadows` behavioral test and `TestHiddenSystemNames`.) <!-- 2026-12-21, COORD order 221645Z item 1 (P2, claude/p2-delegate-names). Census: hiddenSystemNames.go computes the set once per package from its scope, its dot imports and its type parameters. The generator's one bare name was StructTypeTemplate's `object ICloneable.Clone()` (CS0535/CS0538 beside a Go type ICloneable). -->
+
+## A method of a func type named like a member of every delegate takes the `Δ`
+
+A Go func type is a C# delegate and its methods are extension methods. C# looks at a type's own members before any extension method, so a method named `Invoke` was never called: `h.Invoke("a")` ran the func `h` itself, with no diagnostic. `Clone`, `DynamicInvoke`, `GetInvocationList`, `Method`, `Target` and the other public members of `System.Delegate` and `System.MulticastDelegate` had the same problem, or failed to compile. Such a method is renamed where it is declared and wherever it is used, as a method named `ToString` is on any type:
+
+<!-- source: src/tests/Behavioral/DelegateNames/main.cs.target:13 -->
+```csharp
+public static partial @string ΔInvoke(this Handler h, @string s) { return "["u8 + h(s) + "]"u8; }
+```
+<!-- source: src/tests/Behavioral/DelegateNames/main.cs.target:88 -->
+```csharp
+    fmt.Println(m.ΔInvoke("h"), m.Handler.ΔInvoke("i"), (Ꮡm).ΔInvoke("j"));
+```
+
+Only a method declared on a func type is renamed. The same name on a struct, and an interface's own `Invoke`, keep their spelling, and the generated adapters forward the interface's `Invoke` to the func type's `ΔInvoke`, through an embedded field too. Reflection still reports the Go name. (Guarded by the `DelegateNames` behavioral test. GenTests' `SystemDelegateMemberNamesTests` compares the list of names with the framework's own members, and `DelegateMethodForwardTests` covers the adapters.) <!-- 2026-12-21, COORD order 221645Z item 2 (P2, claude/p2-delegate-names): delegateMemberNames/getMethodName in identifierNaming.go, Common.IsDelegateMemberName in go2cs-gen. `ReferenceEquals`, the one member of System.Object the reserved list lacked, joined it in the same change. -->
+
 ## A Go name spelled with a go2cs marker letter refuses its package
 
 go2cs and go2cs-gen name what they generate with marker letters: `Ꮡx` (the address of `x`), `ᴛ1` (a temporary),

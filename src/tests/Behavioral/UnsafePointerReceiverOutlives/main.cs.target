@@ -73,7 +73,7 @@ internal static void main() {
 
     var r = pointerOf(m);
     runtime.GC();
-    fmt.Println("param", (@unsafe.Pointer.To<message>(r.p)).Value.name, @unsafe.Pointer.To<message>(r.p) == m);
+    fmt.Println("param", (@unsafe.Pointer.To<message>(r.p)).name, @unsafe.Pointer.To<message>(r.p) == m);
 }
 
 } // end main_package
