@@ -669,9 +669,6 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (header is IHeaderDataCarrier source)
         {
             nuint word = source.HeaderDataWord(out object? carried);
-
-            // The pointer keeps the element box itself, so the hold for a bare number is not needed.
-            HeaderNumberHold.Release(carried);
             return new Pointer((uintptr)word, carried);
         }
 

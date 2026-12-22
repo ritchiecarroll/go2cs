@@ -334,6 +334,7 @@ internal sealed class StringHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
 
         // The kept box carries an exact word, and a word inside the run it pins (fix 1).
         carried = number != 0 && m_pointer is not null && (number == m_mintNumber || HeaderData.TryInterior(m_pointer, m_mintNumber, number, out _, out _)) ? m_pointer : null;
+        HeaderNumberHold.Release(carried);
         return number;
     }
 

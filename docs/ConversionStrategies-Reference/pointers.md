@@ -3645,7 +3645,7 @@ collision-named field.
   memory it names in place: a garbage collection can move it. Go's rules for `unsafe.Pointer` forbid such values for the
   same reason (reflect's header types are only for pointers over a real slice or string). The commit and its three limits belong to golib: the header boxes in
   `ж.SliceHeaderBox.cs` and `ж.StringHeaderBox.cs`. Guarded by the behavioral row `HeaderStoreCommits`, the converter's
-  `TestSliceAndStringHeaderStoresCommit`, GenTests' three header arms and GolibTests' `HeaderWriteThroughTests`; internal/unsafeheader's `TestWriteThroughHeader` validates against Go.
+  `TestSliceAndStringHeaderStoresCommit` and `TestHeaderStoreThatCannotCommitIsWarned`, GenTests' three header arms and GolibTests' `HeaderWriteThroughTests`; internal/unsafeheader's `TestWriteThroughHeader` validates against Go.
   A slice reached by POINTER rather than by its variable's address takes the same view: a slice field at its byte
   offset in a struct, or the slice behind an interface's data word, which reflect2 reads as `(*sliceHeader)(ptr)`.
   The view reads the field or the boxed slice as it is now, and a header store through a field's view commits into
