@@ -29,9 +29,9 @@
   `any(&l).(sync.Locker)` was false. In both cases the program ran with no message; calls written in the code
   (`c.Lock()`) were right. Third, a method name that occurs at two depths: the struct now has the shallower one, as in
   Go, where one of them comes from another package. Assigning such a struct to a `sync.Locker` variable could stop the
-  build (CS0411, CS1929).
+  build (CS0411, CS1929), and `struct { time.Time; in }` over `type in struct { time.Time }` did (CS0111).
   <!-- src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs EmitCrossPackage; behavioral test
-       EmbeddedGenericPromotion (generic_struct.go) and XpkgPromotedMethodSet (levels.go); GenTests
+       EmbeddedGenericPromotion (generic_struct.go, repeated_embed.go) and XpkgPromotedMethodSet (levels.go); GenTests
        CrossPackagePromotedForwarderTests. COORD 20261222T052906Z. -->
 - SEAT claude/i9-pin-registry-scan — **Taking the address of one slice element many times no longer slows down as it
   goes.** Each `&b[0]` converted to `unsafe.Pointer` was checked against every earlier one at that address, so the

@@ -2670,8 +2670,10 @@ internal class StructTypeTemplate : TemplateBase
             {
                 add(memberName);
 
+                // Each embed walks with the types above it alone (seen breaks a cycle of pointer embeds). One shared set
+                // hid `in`'s lib.Box in `struct{ lib.Box; in }`: Box's methods counted once, and both were minted.
                 if (isEmbedded)
-                    walk(memberType, seen);
+                    walk(memberType, [.. seen]);
             }
         }
 
@@ -2684,7 +2686,7 @@ internal class StructTypeTemplate : TemplateBase
 
             if (decl is not null && comp is not null)
             {
-                walkSource(decl, comp, false, [.. seen]);
+                walkSource(decl, comp, false, seen);
                 return;
             }
 
