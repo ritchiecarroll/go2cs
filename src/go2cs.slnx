@@ -988,6 +988,7 @@
     <Project Path="tests/Behavioral/ForeignValueSlice/mid/ForeignValueSlice.mid.csproj" />
     <Project Path="tests/Behavioral/ForeignValueTypeConstraint/ForeignValueTypeConstraint.csproj" />
     <Project Path="tests/Behavioral/ForeignValueTypeConstraint/lib/ForeignValueTypeConstraint.lib.csproj" />
+    <Project Path="tests/Behavioral/ForeignValueTypeConstraint/lib/util/ForeignValueTypeConstraint.lib.util.csproj" />
     <Project Path="tests/Behavioral/ForeverWaitWorkersMainReturns/ForeverWaitWorkersMainReturns.csproj" />
     <Project Path="tests/Behavioral/FuncFieldUnexportedType/FuncFieldUnexportedType.csproj" />
     <Project Path="tests/Behavioral/FuncLitArgCapture/FuncLitArgCapture.csproj" />

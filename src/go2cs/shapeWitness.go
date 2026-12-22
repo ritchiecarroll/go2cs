@@ -709,9 +709,10 @@ func shapeWitnessZeroObserved(decl *ast.FuncDecl, info *types.Info, tp *types.Ty
 
 // shapeWitnessMakesContainer reports whether decl's body writes a slice, map or channel type of its type parameter tp
 // (`[]T{x}`, `make([]T, n)`, `map[T]bool{}`), declares a type that names tp, or shows a type that holds tp as an interface
-// (`fmt.Printf("%T", &x)`). A caller in another package whose T cannot implement the constraint in C# passes the
-// constraint's interface instead (foreignGenericValueCall.go), and %T, a type switch and a zero element would all show
-// that interface; with a witness T stays the caller's own type. A generic function the body hands T to is read the same
+// (`fmt.Printf("%T", &x)`), or reads the memory of a T through package unsafe (`unsafe.Sizeof(x)`). A caller in another
+// package whose T cannot implement the constraint in C# passes the constraint's interface instead
+// (foreignGenericValueCall.go), and %T, a type switch, a zero element and Sizeof would all show that interface; with a
+// witness T stays the caller's own type. A generic function the body hands T to is read the same
 // way (`wrap(x)`, where wrap returns `[]E{x}`), in pkg, the package that declares decl, or in a package that one imports:
 // a conversion of decl's package and one of its importer's must agree.
 func shapeWitnessMakesContainer(pkg *packages.Package, decl *ast.FuncDecl, tp *types.TypeParam, seen map[*types.TypeParam]bool) bool {
@@ -746,6 +747,8 @@ func shapeWitnessMakesContainer(pkg *packages.Package, decl *ast.FuncDecl, tp *t
 			makes = names(t.Value)
 		case *ast.TypeSpec:
 			makes = typeNamesTypeParam(info, t.Type, tp.Obj())
+		case *ast.CallExpr:
+			makes = foreignValueReadUnsafely(info, t, tp)
 		case *ast.Ident:
 			makes = shapeWitnessHandsToMaker(pkg, t, tp, seen)
 		}
@@ -1778,7 +1781,7 @@ func shapeWitnessForeignLoad(pkg *types.Package) *shapeWitnessForeignPackage {
 	// Cached before the computation: reading a package's selection can ask about its own declarations again.
 	shapeWitnessForeign[path] = foreign
 
-	if loaded := loadedPackageSource(currentLoadedPackage, pkg); loaded != nil && loaded.TypesInfo != nil && len(loaded.Syntax) > 0 {
+	if loaded := loadedPackageThrough(currentLoadedPackage, pkg); loaded != nil && loaded.TypesInfo != nil && len(loaded.Syntax) > 0 {
 		// The selection's route visitor re-points currentLoadedPackage at the package it reads; this package's graph is
 		// restored after, as every later read of it expects.
 		saved := currentLoadedPackage
