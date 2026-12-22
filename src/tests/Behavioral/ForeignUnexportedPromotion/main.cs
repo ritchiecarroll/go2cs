@@ -185,11 +185,11 @@ internal static void main() { GoFrame ᒐ = default; try {
     var y = Ꮡ(new pair<@string>(second: "2"));
     fmt.Println(lib.Get(new pair<bool>()), lib.Store(new pairжCell<@string>(y), "one"), (~y).Value, y.second);
 
-    invoke("another package's:", new mid_OptionᴠCallOption(new mid.Option(NamedOption: new lib.NamedOption(Name: "mid"))), new mid_OptionжCallOption(Ꮡ(new mid.Option(NamedOption: new lib.NamedOption(Name: "*mid")))));
-    invoke("deeper:", new mid_DeepᴠCallOption(new mid.Deep(Option: new mid.Option(NamedOption: new lib.NamedOption(Name: "deep")))));
+    invoke("another package's:", new mid.Option(NamedOption: new lib.NamedOption(Name: "mid")), new mid.OptionжCallOption(Ꮡ(new mid.Option(NamedOption: new lib.NamedOption(Name: "*mid")))));
+    invoke("deeper:", new mid.Deep(Option: new mid.Option(NamedOption: new lib.NamedOption(Name: "deep"))));
 
     ref var counted = ref heap<mid.Counted>(new mid.Counted(CountingOption: Ꮡ(new lib.CountingOption())), out var Ꮡcounted);
-    invoke("another package's pointer:", new mid_CountedᴠCallOption(counted), new mid_CountedжCallOption(Ꮡcounted));
+    invoke("another package's pointer:", counted, new mid.CountedжCallOption(Ꮡcounted));
     fmt.Println(counted.Calls);
 
     local l = new leveled(new mid.Option(NamedOption: new lib.NamedOption(Name: "local"), Level: 2));

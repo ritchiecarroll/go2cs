@@ -49,7 +49,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABIogoKCppLUgoKCgpDCkoKSAAwEkpKGhpKClIKChpKClJKCgpSSgoKUkoKClIKCgpSCgoKUgoKCgoKUgoKCgpSCgoKClIKClIKClIaChoKCAAgEkoKUgoKClIKCgoKClIKCgoKClIKCgpSCgpSCgpSklJSClpKCkoKUgoKCgpSCgoKCgoKCgoKCgoKClIKCkpSCgpI=", "21-25:1;33-33:1;34-34:2;35-35:3;36-38:4;39-39:5;40-40:6;41-43:7;44-46:8;47-50:9;51-51:10;52-52:11;53-55:12;56-59:13;60-64:14;65-69:15;70-74:16;75-79:17;80-84:18;85-91:19;92-97:20;98-103:21;104-107:22;108-111:23;112-114:24;115-115:25;116-118:26;119-122:27;123-126:28;127-131:29;128-128:29.1;132-138:30;139-145:31;146-150:32;151-154:33;155-164:34;165-168:35;169-174:36;175-180:37;181-195:38;196-200:39;198-198:39.1;201-205:40;203-203:40.1", "", "", "", "20:39,21:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABIogoKCppLUgoKCgpDCkoKSAAwEkpKGhpKClIKChpKClJKCgpSSgoKUkoKClIKCgpSCgoKUgoKCgoKUgoKCgpSCgoKClIKClIKClIaChoKCAAgEkoKUgoKClIKCgoKClIKCgoKClIKCgpSCgpSCgpSklJSClpKCkoKUgoKCgpSCgoKCgoKCgoKCgoKClIKCkpSCgpKm", "21-25:1;33-33:1;34-34:2;35-35:3;36-38:4;39-39:5;40-40:6;41-43:7;44-46:8;47-50:9;51-51:10;52-52:11;53-55:12;56-59:13;60-64:14;65-69:15;70-74:16;75-79:17;80-84:18;85-91:19;92-97:20;98-103:21;104-107:22;108-111:23;112-114:24;115-115:25;116-118:26;119-122:27;123-126:28;127-131:29;128-128:29.1;132-138:30;139-145:31;146-150:32;151-154:33;155-164:34;165-168:35;169-174:36;175-180:37;181-195:38;196-200:39;198-198:39.1;201-205:40;203-203:40.1", "", "", "", "20:39,21:9")]
+[assembly: GoPositionMap("pairs.go", "pairs.cs", "ACZMgqaCxIKCgpSCgoKUgoKClIKCgpSCgpSCgoKClIKCgoKUgoK0goKUgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -65,10 +66,19 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct count {}
     internal partial struct holder {}
+    internal partial struct label {}
     [GoLocalName("one")] internal partial struct main_one {}
+    internal partial struct named {}
+    internal partial struct pair {}
+    internal partial struct point {}
+    internal partial struct slot {}
+    internal partial struct vector {}
     public partial struct UP {}
     public partial struct UQ {}
+    public partial struct intPtr {}
+    public partial struct wrapped {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
