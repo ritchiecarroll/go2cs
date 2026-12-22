@@ -441,3 +441,10 @@
   and `unsafe.Add` from such a pointer were wrong the same way. `w[0]` and `w[1]` were always right.
   <!-- src/core/golib: IArray.WindowLow, PinnedBuffer.OfWindow and WindowPointer, and the readers of the pin; behavioral
        row ArrayWindowAddress and GolibTests ArrayWindowAddressTests. COORD's finding, 2026-12-21. -->
+- SEAT claude/p1-statement-known-issues — **A function literal in a statement's clause writes the enclosing variables,
+  and `x++` reads its operand as `x += 1` does.** A literal called in a type switch's guard, or in the init of an `if`
+  or `switch`, wrote a copy (`switch v := func() any { i = 2; return i }().(type)` left `i` unchanged). A `for` loop
+  over a struct whose condition or post holds a literal that uses the loop variable did not build (CS0841) or never
+  ended. `xs[store(o.Get)]++` saved a func value that saw later writes to `o`. All three now follow Go.
+  <!-- variableAnalysisOperations.go visitInit and capturedInClause, visitForStmt.go forClausePerIterVars,
+       visitIncDecStmt.go; rows ClauseFuncLiterals and IncDecIndexOrder; three Known issues moved to the fixed entries. -->

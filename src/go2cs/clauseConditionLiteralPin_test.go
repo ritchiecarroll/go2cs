@@ -16,15 +16,13 @@ import (
 	"testing"
 )
 
-// TestClauseConditionLiteralStructSnapshotPin pins a KNOWN ISSUE (docs/KnownIssues.md, "A loop condition that
-// reads a struct loop variable inside a function literal does not compile"): a three-clause loop whose struct
-// variable a func literal in the CONDITION reads keeps the box hoisted over the loop (labels-and-loop-variables.md,
-// the clause-literal fallback), and the literal's snapshot `var tʗ1 = t;` is written ahead of the line that
-// declares `t`, so the C# does not compile. The int control in the same place is right.
-//
-// The struct arm asserts the WRONG order on purpose. When a fix lands it fails here: flip the arm to the
-// right order, add a behavioral row for the shape, and retire the Known-issues entry.
-func TestClauseConditionLiteralStructSnapshotPin(t *testing.T) {
+// TestClauseConditionLiteralReadsTheIterationsVariable pins a three-clause loop whose struct variable a func literal
+// in the CONDITION reads: the box is declared at the top of the body, one per iteration, and the post and the
+// condition run below it, so the literal reads that box (docs/ConversionStrategies-Reference,
+// labels-and-loop-variables.md). Until 2026-12-22 the literal took a snapshot, `var tʗ1 = t;`, written ahead of the
+// line that declares `t` (CS0841). The int control in the same place keeps its header. The ClauseFuncLiterals
+// behavioral row runs both.
+func TestClauseConditionLiteralReadsTheIterationsVariable(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
 	if testing.Short() {
@@ -105,23 +103,36 @@ func main() {
 		return mainCs[start : start+1+end]
 	}
 
-	// KNOWN ISSUE, pinned: the snapshot comes before the box declaration.
 	structBody := body("structCond")
-	snapshot := strings.Index(structBody, "var tʗ1 = t;")
-	declaration := strings.Index(structBody, "ref var t = ref heap<T>(out var Ꮡt);")
+	at := -1
 
-	if snapshot < 0 || declaration < 0 {
-		t.Fatalf("structCond: the pinned shape moved (snapshot at %d, box declaration at %d); if this is the fix, "+
-			"flip this arm and retire the Known-issues entry:\n%s", snapshot, declaration, structBody)
+	for _, want := range []string{
+		"for (var tᴛ1 = (new T(0)); ; againᴛ1 = true) {",
+		"ref var t = ref heap<T>(out var Ꮡt);",
+		"if (againᴛ1) {",
+		"t.n += 10;",
+		"if (!(ok([GoFunc(\"structCond.func1\")] () => Ꮡt.Value.n, 30))) break;",
+		"tᴛ1 = t;",
+	} {
+		next := strings.Index(structBody, want)
+
+		if next <= at {
+			t.Fatalf("structCond: %q is missing or out of order (at %d, after %d):\n%s", want, next, at, structBody)
+		}
+
+		at = next
 	}
 
-	if snapshot > declaration {
-		t.Fatalf("structCond: the snapshot now follows the box declaration; if this is the fix, flip this arm "+
-			"and retire the Known-issues entry:\n%s", structBody)
+	if strings.Contains(structBody, "tʗ1") {
+		t.Errorf("structCond: the literal reads a snapshot of the variable:\n%s", structBody)
 	}
 
 	// CONTROL: the int variable in the same place takes no snapshot ahead of a declaration.
 	intBody := body("intCond")
+
+	if want := "for (nint i = 0; ok([GoFunc(\"intCond.func1\")] () => i, 3); i++) {"; !strings.Contains(intBody, want) {
+		t.Errorf("intCond: want %q in\n%s", want, intBody)
+	}
 
 	if snapshot := strings.Index(intBody, "var iʗ1 = i;"); snapshot >= 0 {
 		if declaration := strings.Index(intBody, "heap<nint>(out var Ꮡi)"); declaration < 0 || snapshot < declaration {

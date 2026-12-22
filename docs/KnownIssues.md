@@ -1437,43 +1437,6 @@ its own, which must not run unless the left operand lets it, so the statement ke
      SpreadCalleeOrder/spreadleft.go (printed g,idx,f at 876b7ea5fc); the pin in
      TestSpreadInACommaOkFormOrdersItsOperand now holds the cured order. Only the later-spread shape remains. -->
 
-## A method value in the index of `x++` or `x--` sees later writes to its receiver {#a-method-value-in-the-index-of-an-increment-sees-later-writes}
-
-**Symptom.** An increment or decrement statement's index saves a method value whose receiver is a value, and a later
-statement changes that receiver. The saved func value reads the later value in the converted program and the value at
-the statement under Go. For example, `xs[store(o.Get)]++` followed by `o.n = 9`: a later call of the saved func value
-returns 9 in the converted program and the earlier value under Go.
-
-**Cause.** go2cs copies a value receiver where Go evaluates the method value, in a declaration ahead of the statement
-([Every receiver a later write could reach is copied at binding](ConversionStrategies-Reference/value-receiver-delegates.md#every-receiver-a-later-write-could-reach-is-copied-at-binding)).
-An increment or decrement statement has no place for that declaration yet, so the func value reads the variable
-itself. An assignment, including `xs[store(o.Get)] += 1`, copies as it should.
-
-**Workaround.** Evaluate the index as its own statement first: `i := store(o.Get)` and then `xs[i]++`.
-<!-- P1, 2026-12-01: P3's FOUND 3 on claude/p1-method-value-binding 626e6e77a9 (053347Z), present at master.
-     COORD 060011Z: rides only if it is one line, else a Known issue. It is not one line: visitIncDecStmt opens no
-     statement prelude (visitExprStmt's hoistedDecls buffer), and a for statement's post clause, where x++ also
-     stands, has none to open. Pinned by TestMethodValueInAnIncDecIndexTakesNoCopy (refRootedMethodValueHoist_test.go),
-     made to fail once by inverting its copy check. -->
-
-## A func literal called in a type switch guard loses its writes to a captured variable {#a-func-literal-in-a-type-switch-guard-loses-its-writes}
-
-**Symptom.** A type switch's guard calls a func literal that assigns a variable of the enclosing function, as in
-`switch v := func() any { i = 2; return C{i} }().(type)`. After the switch starts, the converted program still sees
-the old value of `i`: printing `v.n, i` in the case prints `2 1` where Go prints `2 2`.
-
-**Cause.** go2cs emits the assignment inside the func literal as a new declaration (`nint i = 2;`), so the write goes
-to a local of the lambda instead of the captured variable. A func literal outside a type switch guard converts as it
-should.
-
-**Workaround.** Call the func literal in its own statement first: `x := func() any { i = 2; return C{i} }()` and then
-`switch v := x.(type)`.
-<!-- P1, 2026-12-01: found while writing the type switch guard rows on claude/p1-method-value-binding (COORD
-     065120Z MUST-FIX 1), present at base ca02500c74. COORD 065120Z: new finds in this area go to Known issues unless
-     they regress master. Measured: the converted probe prints 2 1, go run 2 2. Pinned by
-     TestClosureInATypeSwitchGuardDeclaresItsAssignment (refRootedMethodValueHoist_test.go), made to fail once by
-     changing its wanted line. -->
-
 ## A method named like its own struct cannot be called from another package through an unexported embedded interface {#a-method-named-like-its-struct-through-a-hidden-embed}
 
 **Symptom.** A package declares an unexported interface and an exported struct named like one of its methods, which
@@ -2831,19 +2794,6 @@ so each type is converted with one choice.
      TestGenericInterfaceRecordWithTwoChoicesRecordsNeither (src/go2cs), which asserts neither pair is recorded and a
      one-choice control keeps its record; a cure turns it red and retires this entry. -->
 
-## A loop condition that reads a struct loop variable inside a function literal does not compile {#a-loop-condition-that-reads-a-struct-loop-variable-inside-a-function-literal-does-not-compile}
-**Symptom.** Building the converted program fails with error `CS0841` (a local variable used before it is declared)
-at a three-clause `for` loop whose variable is a struct and whose condition reads that variable inside a function
-literal, such as `for t := (T{0}); ok(func() int { return t.n }, 30); t.n += 10 { ... }`.
-**Cause.** The converter writes the literal's copy of the variable (`var tʗ1 = t;`) ahead of the loop, before the
-line that declares `t`. A loop variable of a basic type such as `int` in the same place converts and runs as in Go.
-**Workaround.** Move the test into the loop's body, where the literal reads the variable as Go does:
-`for t := (T{0}); ; t.n += 10 { if !ok(func() int { return t.n }, 30) { break }; ... }`.
-<!-- 2026-12-01, P3 080005Z FOUND 2, routed by COORD 084154Z as a Known issue plus pin. Converted by the master-era
-     converter (claude/p4-clause-method-write) and by the nuget-1.26.11.1 tag's: both emit "var tʗ1 = t;" and then
-     "ref var t = ref heap<T>(out var Ꮡt);" (the clause-literal fallback keeps one box hoisted over the loop), and the
-     build reads "error CS0841: Cannot use local variable 't' before it is declared". The int control emits no snapshot.
-     The workaround form converted and ran as Go (0 10 20). Pin: TestClauseConditionLiteralStructSnapshotPin. -->
 ## Three uses of the pointer-method constraint idiom are refused {#three-uses-of-the-pointer-method-constraint-idiom-are-refused}
 The idiom `func F[T any, PT interface{ *T; M() }]`, in its inline spelling or through a named constraint such as
 `type Setter[T any] interface{ *T; Set(string) }`, converts and runs as in Go: `PT` becomes `ж<T>` and its methods
@@ -3868,6 +3818,75 @@ package and convert that.
      Workaround (convert at a concrete type, outside the generic function) built only on master after L4d; in
      1.26.12.1 the concrete form fails with CS0305, so the entry's workaround is now a different form, read and not
      built at that release. The anchor is unchanged. -->
+
+## With go2cs 1.26.12.1 or earlier, a method value in the index of `x++` or `x--` sees later writes to its receiver {#a-method-value-in-the-index-of-an-increment-sees-later-writes}
+
+**Symptom.** An increment or decrement statement's index saves a method value whose receiver is a value, and a later
+statement changes that receiver. The saved func value reads the later value in the converted program and the value at
+the statement under Go. For example, `xs[store(o.Get)]++` followed by `o.n = 9`: a later call of the saved func value
+returns 9 in the converted program and the earlier value under Go.
+
+**Cause.** go2cs copies a value receiver where Go evaluates the method value, in a declaration ahead of the statement
+([Every receiver a later write could reach is copied at binding](ConversionStrategies-Reference/value-receiver-delegates.md#every-receiver-a-later-write-could-reach-is-copied-at-binding)).
+An increment or decrement statement has no place for that declaration yet, so the func value reads the variable
+itself. An assignment, including `xs[store(o.Get)] += 1`, copies as it should.
+
+**Fix.** Move to a release after 1.26.12.1. Its converter evaluates the operand of `x++` as it does the left side of
+`x += 1`: the receiver is copied, and the operand's calls run, before the statement.
+
+**Workaround on 1.26.12.1.** Evaluate the index as its own statement first: `i := store(o.Get)` and then `xs[i]++`.
+<!-- P1, 2026-12-01: P3's FOUND 3 on claude/p1-method-value-binding 626e6e77a9 (053347Z), present at master.
+     COORD 060011Z: rides only if it is one line, else a Known issue. It is not one line: visitIncDecStmt opens no
+     statement prelude (visitExprStmt's hoistedDecls buffer), and a for statement's post clause, where x++ also
+     stands, has none to open. Pinned by TestMethodValueInAnIncDecIndexTakesNoCopy (refRootedMethodValueHoist_test.go),
+     made to fail once by inverting its copy check. -->
+<!-- 2026-12-22, P1 (claude/p1-statement-known-issues): cured, moved here from the open issues with its id. visitIncDecStmt
+     opens a prelude as visitExprStmt does, and a for statement's post clause has the one visitForStmt gives it. The
+     operand's reads after its calls (`xs[b.at + b.bump()]++`) and a spread in it (`xs[add(two())]++`, no build before)
+     came with it. Held by TestMethodValueInAnIncDecIndexCopiesItsReceiver and the IncDecIndexOrder row. -->
+
+## With go2cs 1.26.12.1 or earlier, a func literal called in a type switch guard loses its writes to a captured variable {#a-func-literal-in-a-type-switch-guard-loses-its-writes}
+
+**Symptom.** A type switch's guard calls a func literal that assigns a variable of the enclosing function, as in
+`switch v := func() any { i = 2; return C{i} }().(type)`. After the switch starts, the converted program still sees
+the old value of `i`: printing `v.n, i` in the case prints `2 1` where Go prints `2 2`.
+
+**Cause.** go2cs emits the assignment inside the func literal as a new declaration (`nint i = 2;`), so the write goes
+to a local of the lambda instead of the captured variable. A func literal outside a type switch guard converts as it
+should.
+
+**Fix.** Move to a release after 1.26.12.1. The same loss in the init of an `if`, `switch` or type switch that is a call
+(`if use(func() { i = 2 }); i == 2`), and in a type switch's `:=` init, is fixed with it.
+
+**Workaround on 1.26.12.1.** Call the func literal in its own statement first: `x := func() any { i = 2; return C{i} }()` and then
+`switch v := x.(type)`.
+<!-- P1, 2026-12-01: found while writing the type switch guard rows on claude/p1-method-value-binding (COORD
+     065120Z MUST-FIX 1), present at base ca02500c74. COORD 065120Z: new finds in this area go to Known issues unless
+     they regress master. Measured: the converted probe prints 2 1, go run 2 2. Pinned by
+     TestClosureInATypeSwitchGuardDeclaresItsAssignment (refRootedMethodValueHoist_test.go), made to fail once by
+     changing its wanted line. -->
+<!-- 2026-12-22, P1 (claude/p1-statement-known-issues): cured, moved here from the open issues with its id. The variable
+     analysis walks a type switch's guard and every form of an init clause (visitInit). Held by
+     TestClosureInATypeSwitchGuardAssignsTheCapturedVariable and the ClauseFuncLiterals row. -->
+
+## With go2cs 1.26.12.1 or earlier, a loop condition that reads a struct loop variable inside a function literal does not compile {#a-loop-condition-that-reads-a-struct-loop-variable-inside-a-function-literal-does-not-compile}
+**Symptom.** Building the converted program fails with error `CS0841` (a local variable used before it is declared)
+at a three-clause `for` loop whose variable is a struct and whose condition reads that variable inside a function
+literal, such as `for t := (T{0}); ok(func() int { return t.n }, 30); t.n += 10 { ... }`.
+**Cause.** The converter writes the literal's copy of the variable (`var tʗ1 = t;`) ahead of the loop, before the
+line that declares `t`. A loop variable of a basic type such as `int` in the same place converts and runs as in Go.
+**Fix.** Move to a release after 1.26.12.1. A post clause whose literal writes the variable
+(`for t := (T{0}); t.n < 30; do(func() { t.n += 10 })`), which built and never ended, is fixed with it.
+**Workaround on 1.26.12.1.** Move the test into the loop's body, where the literal reads the variable as Go does:
+`for t := (T{0}); ; t.n += 10 { if !ok(func() int { return t.n }, 30) { break }; ... }`.
+<!-- 2026-12-01, P3 080005Z FOUND 2, routed by COORD 084154Z as a Known issue plus pin. Converted by the master-era
+     converter (claude/p4-clause-method-write) and by the nuget-1.26.11.1 tag's: both emit "var tʗ1 = t;" and then
+     "ref var t = ref heap<T>(out var Ꮡt);" (the clause-literal fallback keeps one box hoisted over the loop), and the
+     build reads "error CS0841: Cannot use local variable 't' before it is declared". The int control emits no snapshot.
+     The workaround form converted and ran as Go (0 10 20). Pin: TestClauseConditionLiteralStructSnapshotPin. -->
+<!-- 2026-12-22, P1 (claude/p1-statement-known-issues): cured, moved here from the open issues with its id. Both clauses
+     move into the body, below the iteration's box (forClausePerIterVars). Held by
+     TestClauseConditionLiteralReadsTheIterationsVariable and the ClauseFuncLiterals row (loops.go). -->
 
 ## With go2cs 1.26.11.1 or earlier, a constraint written through an alias of comparable does not compile {#with-go2cs-126111-or-earlier-a-constraint-written-through-an-alias-of-comparable-does-not-compile}
 
