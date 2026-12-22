@@ -224,6 +224,58 @@ parentheses, and `convBinaryExpr` / `convUnaryExpr` emit the cast on the express
   because a result that is only int-TYPED (`>>`, `%`, an unsigned `/`, a signed unary `^`, a unary `+`) still
   boxes, infers and binds as `int32`.
 
+**A constant expression takes the cast only where its type is handed over.** `u8 + 1` with
+`const u8 uint8 = 3` cannot wrap: Go rejects a constant that leaves its type, so the `int` C# computes holds
+Go's value, and a typed destination converts it without a cast. Its C# type is still `int`, and that shows
+where Go passes the value with its type: an interface slot (a conversion, an assignment, a result, an
+argument, a field, an element or a key, a channel send), a type-parameter argument, a `panic` value, a
+comparison with an interface, and a `switch` between an interface and a constant case. There it boxed and
+inferred as `int32`. Those slots cast the expression, and every other slot keeps the Go text:
+
+<!-- source: src/tests/Behavioral/ConstExprTypeSlots/main.go:58-59, 62, 189 -->
+```go
+show("a1", any(uint8(3)+1))
+fmt.Println("a2", gen(uint16(1)+1))
+…
+show("a5", u8+1)
+…
+fmt.Println("f14", x8 == u8+1, any(x8) == any(u8+1), x8+(u8+1), x8<<(u8+1), []int{1, 2, 3, 4, 5}[u8+1])
+```
+<!-- source: src/tests/Behavioral/ConstExprTypeSlots/main.cs.target:75-76, 81, 237 -->
+```csharp
+show("a1", (any)((uint8)((uint8)3 + 1)));
+fmt.Println("a2", gen((uint16)((uint16)1 + 1)));
+…
+show("a5", (uint8)(u8 + 1));
+…
+fmt.Println("f14", x8 == u8 + 1, AreEqual(((any)x8), ((any)((uint8)(u8 + 1)))), (uint8)(x8 + (u8 + 1)), (uint8)(x8 << (int)(u8 + 1)), slice<nint>([1, 2, 3, 4, 5])[u8 + 1]);
+```
+
+**Builtin `min` and `max` are such a slot.** golib's `min` and `max` are generic, so C# infers their type
+from the arguments as it does a type parameter's, and `min(u8 + 1, 9)` took `int` from its first argument
+where Go's call is a `uint8`. The constant expression is cast; an argument written in untyped constants
+alone already took the call's type:
+
+<!-- source: src/tests/Behavioral/ConstExprTypeSlotKinds/main.go:141-142 -->
+```go
+show("d54", min(u8+1, 9))
+show("d55", max(i8-1, -9))
+```
+<!-- source: src/tests/Behavioral/ConstExprTypeSlotKinds/main.cs.target:169-170 -->
+```csharp
+show("d54", min((uint8)(u8 + 1), (uint8)9));
+show("d55", max((int8)(i8 - 1), (int8)(-9)));
+```
+
+A constant of a named narrow type (`sm + 1` with `type Small uint8`) needs nothing: the generated type's
+own operators return it. Guarded by `TestNarrowConstantTakesItsGoTypeInATypeSlot`,
+`TestNarrowConstantArgumentOfMinMaxIsCast` and the behavioral
+projects `ConstExprTypeSlots` and `ConstExprTypeSlotKinds`, which name each slot kind and the typed slots
+beside them.
+<!-- narrowConstantProducer / narrowConstantReachesTypeSlot in narrowArithmeticOperations.go. Before the
+     cut, on the T39 tree: any(uint8(3) + 1) held an int32, gen(uint16(1) + 1) instantiated on int32, and
+     panic(bb + 1) with a byte constant was recovered as int32 (C4's measurement, COORD 223407Z 2026-12-21). -->
+
 **A guarded shift's receiver.** A shift whose count is not provably below the width renders as golib's
 `receiver.Rsh(n)` or `receiver.Lsh(n)`, and the receiver's C# type picks the overload. An int-promoted
 receiver would bind the `int32` one, which neither wraps nor narrows, so the receiver is cast and

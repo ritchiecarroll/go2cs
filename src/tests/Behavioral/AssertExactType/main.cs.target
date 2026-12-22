@@ -159,8 +159,8 @@ internal static void nested() {
     report("map[[2]int][3]int", a, b, c);
 
     any ch = new channel<array<nint>>(1, ChanCargo.Of(null, new nint[] { 3 }));
-    (_, a) = ch._<channel<array<nint>>>(ᐧ, 3);
-    (_, b) = ch._<channel<array<nint>>>(ᐧ, 2);
+    (_, a) = ch._ᶜʰ<channel<array<nint>>>(ᐧ, [GoChanDir.Both], dims: [3]);
+    (_, b) = ch._ᶜʰ<channel<array<nint>>>(ᐧ, [GoChanDir.Both], dims: [2]);
     report("chan [3]int", a, b);
 
     any st = new nested_type(array<nint>([1, 2, 3]));

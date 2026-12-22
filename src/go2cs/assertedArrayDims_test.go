@@ -109,7 +109,7 @@ func main() {
 		{"a._<array<array<@string>>>(2, 3)", "a nested array, outermost first"},
 		{"a._<slice<array<byte>>>(16)", "a slice element"},
 		{"a._<ж<array<nint>>>(5)", "a pointee"},
-		{"a._<channel<array<nint>>>(6)", "a channel element"},
+		{"a._ᶜʰ<channel<array<nint>>>([GoChanDir.Both], dims: [6])", "a channel element, whose direction is stated with it"},
 		{"a._<map<@string, array<nint>>>(7)", "a map value"},
 		{"a._<map<array<nint>, bool>>(keyDims: [8])", "a map key"},
 		{"a._<map<array<nint>, array<nint>>>(keyDims: [9], 10)", "a map key and its value"},

@@ -104,7 +104,7 @@ internal static slice<byte> concatbytes(ж<tmpBuf> Ꮡbuf, slice<@string> a) {
     }
 
     slice<byte> b = default;
-    if (Ꮡbuf != nil && l <= 32) {
+    if (Ꮡbuf != nil && l <= /* len(buf) */ 32) {
         buf.Assign(new tmpBuf(new byte[32].array()));
         b = buf.Value.slice(0, l);
     } else {
@@ -174,7 +174,7 @@ internal static @string slicebytetostring(ж<tmpBuf> buf, ж<byte> Ꮡptr, nint 
     }
 
     @unsafe.Pointer p = default;
-    if (buf != nil && n <= 32) {
+    if (buf != nil && n <= /* len(buf) */ 32) {
         p = @unsafe.Pointer.FromPinnedBox(buf);
     } else {
         p = mallocgc((uintptr)n, nil, false);
@@ -196,7 +196,7 @@ internal static (@string s, slice<byte> b) rawstringtmp(ж<tmpBuf> Ꮡbuf, nint 
     slice<byte> b = default;
     ref var buf = ref Ꮡbuf.DerefOrNull();
 
-    if (Ꮡbuf != nil && l <= 32) {
+    if (Ꮡbuf != nil && l <= /* len(buf) */ 32) {
         b = buf.Value.slice(0, l);
         s = slicebytetostringtmp(Ꮡ(b, 0), len(b));
     } else {
@@ -239,7 +239,7 @@ internal static slice<byte> stringtoslicebyte(ж<tmpBuf> Ꮡbuf, @string s) {
     ref var buf = ref Ꮡbuf.DerefOrNull();
 
     slice<byte> b = default;
-    if (Ꮡbuf != nil && len(s) <= 32) {
+    if (Ꮡbuf != nil && len(s) <= /* len(buf) */ 32) {
         buf.Assign(new tmpBuf(new byte[32].array()));
         b = buf.Value.slice(0, len(s));
     } else {
@@ -260,7 +260,7 @@ internal static slice<rune> stringtoslicerune(/*[32]*/ ж<array<rune>> Ꮡbuf, @
     }
 
     slice<rune> a = default;
-    if (Ꮡbuf != nil && n <= 32) {
+    if (Ꮡbuf != nil && n <= /* len(buf) */ 32) {
         buf.Assign(new rune[]{}.array(32));
         a = buf.slice(0, n);
     } else {

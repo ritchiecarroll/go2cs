@@ -840,7 +840,7 @@ internal static partial (nint n, bool ok) memProfileInternal(nint size, bool inu
         n = 0;
         for (var b = head; b != nil; b = b.allnext) {
             var mp = b.mp();
-            foreach (var c in range(len(mp.future))) {
+            foreach (var c in range(/* mp.future */ 3)) {
                 @lock(ᏑprofMemFutureLock.at<mutex>(c));
                 mp.Ꮡactive.add(mp.at(memRecord.Ꮡfuture, c));
                 mp.future[c] = new memRecordCycle();

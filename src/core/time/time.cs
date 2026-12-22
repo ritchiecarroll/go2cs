@@ -974,7 +974,7 @@ internal static nint format⁔(/*this*/ Duration d, /*[32]*/ ж<array<byte>> Ꮡ
     ref var buf = ref Ꮡbuf.DerefOrNull();
 
     // Largest time is 2540400h10m10.000000000s
-    nint w = 32;
+    nint w = /* len(buf) */ 32;
 
     var u = (uint64)d;
     var neg = d < 0;
