@@ -69,8 +69,8 @@ public static partial class GoReflect
     /// <para>
     /// EXACT ONLY (COORD ruling, 2026-10-04): the number must be a live registered token (or a pinned
     /// address the table still validates), resolved at offset 0, or a live token's own block plus an
-    /// offset; and the resolution is the interior-alias walk above, which answers only where the Go
-    /// offset lands exactly on a <paramref name="target"/>-typed node. A token whose box has been
+    /// offset, or a slice element's token plus whole strides; and the resolution is the interior-alias walk above, which
+    /// answers only where the Go offset lands exactly on a <paramref name="target"/>-typed node. A token whose box has been
     /// collected does not resolve (the table holds boxes WEAKLY), so a stale pointer answers
     /// <c>null</c> too. No token value is minted or changed here.
     /// </para>
@@ -82,16 +82,21 @@ public static partial class GoReflect
 
         // Every live registrant of the number is asked, not only the latest (G2): a container and its first element
         // or field share the number, and the one registered last need not be the one this NewAt names.
-        if (ManagedPointerTokens.Resolve(number) is not null)
-            return ManagedPointerTokens.ResolveWhere(number, box => ResolveInteriorAlias(box, 0, target, out _));
+        object? node = null;
 
-        if (ManagedPointerTokens.IsTokenArithmetic(number) &&
-            ManagedPointerTokens.ResolveArithmeticBase(number, out nuint offset) is not null)
+        if (ManagedPointerTokens.Resolve(number) is not null)
         {
-            return ManagedPointerTokens.ResolveWhere(number - offset, box => ResolveInteriorAlias(box, offset, target, out _));
+            node = ManagedPointerTokens.ResolveWhere(number, box => ResolveInteriorAlias(box, 0, target, out _));
+        }
+        else if (ManagedPointerTokens.IsTokenArithmetic(number) &&
+                 ManagedPointerTokens.ResolveArithmeticBase(number, out nuint offset) is not null)
+        {
+            node = ManagedPointerTokens.ResolveWhere(number - offset, box => ResolveInteriorAlias(box, offset, target, out _));
         }
 
-        return null;
+        // The element-stride step the number conversion takes (ж.ElementStorage.cs): `&s[0]` plus i strides is element i,
+        // which no walk down from element 0 reaches. reflect2's UnsafeGetIndex hands such a number to an interface header.
+        return node ?? (global::go.golib.ElementStorages.Element(number, out nuint remainder) is { } element ? ResolveInteriorAlias(element, remainder, target, out _) : null);
     }
 
     /// <summary>
@@ -151,6 +156,59 @@ public static partial class GoReflect
             return viewed;
 
         throw new PanicException($"go2cs: reflect.NewAt: a pointer to {GoTypeName(boxPointeeType(source!.GetType()))} read as *{GoTypeName(target)}: the two types have no one representation in managed storage, so the read is refused rather than answered with a zero value");
+    }
+
+    /// <summary>
+    /// A box over the map of type <paramref name="target"/> whose word the live <c>unsafe.Pointer</c> variable
+    /// <paramref name="source"/> points to holds, one map, so the entries are shared; or <c>null</c>.
+    /// </summary>
+    /// <remarks>
+    /// reflect2's UnsafeMakeMap answers <c>&amp;m</c> for the word makemap made, and MakeMap packs it under
+    /// <c>*map[K]V</c>. In Go the variable's word IS the map; here it is the word that carries it.
+    /// </remarks>
+    public static object? MapBoxOfWordSlot(object? source, Type target)
+    {
+        return KindOf(target) == Map && source is IGoReflectBox { IsNilPointer: false, NativeAddress: 0 } slot &&
+               boxPointeeType(source.GetType()) is { IsClass: true } word && typeof(IUnsafePointer).IsAssignableFrom(word) &&
+               slot.ReadBoxSlot() is IUnsafePointer { RetainedSource: { } held } && target.IsInstanceOfType(held)
+            ? NewPointerBox(target, held)
+            : null;
+    }
+
+    /// <summary>
+    /// Whether an <c>unsafe.Pointer</c>'s <paramref name="number"/> has been moved off the box it carries, and if so the
+    /// box of the <paramref name="target"/> there, in <paramref name="node"/>, or <c>null</c> when this runtime reaches none.
+    /// </summary>
+    /// <remarks>
+    /// reflect2's UnsafeGetIndex answers <c>unsafe.Pointer(uintptr(header.Data) + i*size)</c> and hands it to an interface
+    /// header as its Data word. Arithmetic keeps the box it started from (<c>unsafe.Pointer.Moved</c>): that box itself
+    /// beside a token of its allocation, where it holds a reference and so has no address, or a byte view at the moved
+    /// address, over the storage it pinned. Reading the carried box for the pointer answered element 0 for every element.
+    /// </remarks>
+    internal static bool TryStepped(object carried, nuint number, Type target, out object? node)
+    {
+        node = null;
+
+        if (ManagedPointerTokens.IsTaggedToken(number))
+        {
+            if (carried is not IGoReflectBox { NativeAddress: 0, IsNilPointer: false, NamesZeroBase: false })
+                return false;
+
+            nuint own = ManagedPointerTokens.CurrentToken(carried);
+
+            // One allocation, another place in it. A map's or a func's word is a number of another allocation.
+            if (own == number || (own ^ number) > uint.MaxValue)
+                return false;
+
+            node = ResolveNewAtPointee(number, target);
+            return true;
+        }
+
+        if (carried is not NativeBox<byte> { RetainedSource: not null } view || view.NativeAddress != number || target == typeof(byte))
+            return false;
+
+        node = ResolveNewAtPointee(number, target) ?? (GoTypeOps.Of(target) as GoTypeOps.INativeView)?.NativeViewOf(number, view);
+        return true;
     }
 
     // The carried source names offset 0 of a managed box: a non-nil, non-zerobase box with no native address, and a

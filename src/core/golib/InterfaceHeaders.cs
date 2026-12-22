@@ -45,6 +45,11 @@ public static class InterfaceHeaders
     // Keyed weakly: the box dies with the last view over it.
     private static readonly ConditionalWeakTable<object, object> s_sliceDataWordCopies = new();
 
+    // The Data boxes WordSourcesOf minted as a COPY of an array or struct that is one live pointer (`struct{ P *T }`), and the
+    // pointer, map, chan or func it is, which is the word Go stores (OnePointerIn).
+    private static readonly ConditionalWeakTable<object, object> s_onePointerCopies = new();
+    private static volatile bool s_anyOnePointerCopy;
+
     /// <summary>
     /// Registers internal/abi's canonical descriptor of a value's dynamic type (its <c>abi.TypeOf</c>, the descriptor
     /// reflect hands out), the CLR type a descriptor stands for, and the zero value of a one-word type. The FIRST registration wins, so one process has one
@@ -91,17 +96,33 @@ public static class InterfaceHeaders
         object copy = GoTypeOps.Of(dynamicValue.GetType()).NewBox(dynamicValue);
 
         // A copy of a slice the interface holds: a store through a header view of it would never reach the interface.
-        if (SliceHeaderViews.IsSliceType(dynamicValue.GetType()))
+        if (GoReflect.SliceTypeUnder(dynamicValue.GetType()) is not null)
             s_sliceDataWordCopies.AddOrUpdate(copy, dynamicValue);
 
-        return (DescriptorOf(value), new InterfaceWordCopy(copy, ManagedPointerTokens.OneWordNumber(dynamicValue) ?? (IsNilOnePointerValue(dynamicValue) ? 0 : null)));
+        nuint? number = ManagedPointerTokens.OneWordNumber(dynamicValue);
+
+        if (number is null && IsOnePointerValue(dynamicValue, out object? held))
+        {
+            // Go stores such a value directly in an interface, so its Data word is nil when the pointer is, which is what a
+            // caller tests before it reads. A live one's word is the address of the copy, which knows the pointer.
+            if (held is null)
+            {
+                number = 0;
+            }
+            else
+            {
+                s_onePointerCopies.AddOrUpdate(copy, held);
+                s_anyOnePointerCopy = true;
+            }
+        }
+
+        return (DescriptorOf(value), new InterfaceWordCopy(copy, number));
     }
 
-    // Whether value is an array or struct that reduces to one pointer, and that pointer is nil. Go stores such a value directly
-    // in an interface, so its Data word is nil, which is what a caller tests before it reads. A live one's word is still the
-    // address of the copy.
-    private static bool IsNilOnePointerValue(object value)
+    // Whether value is an array or struct that reduces to one pointer, map, chan or func, and the live one it reduces to.
+    private static bool IsOnePointerValue(object value, out object? pointer)
     {
+        pointer = null;
         Type type = value.GetType();
         nint kind = GoReflect.KindOf(type);
 
@@ -110,7 +131,46 @@ public static class InterfaceHeaders
 
         nint[]? dims = kind == GoReflect.Array ? GoReflect.ArrayDimsOfValue(value) : null;
 
-        return GoReflect.GoIsDirectIface(type, dims) && GoReflect.GoDirectIfaceWordIsNil(value, type, dims);
+        if (!GoReflect.GoIsDirectIface(type, dims))
+            return false;
+
+        pointer = GoReflect.GoDirectIfaceWordOf(value, type, dims);
+        return true;
+    }
+
+    /// <summary>
+    /// The pointer, map, chan or func that an array or struct of one word holds, for <paramref name="box"/> the copy of it an
+    /// interface's Data word names; null for any other box.
+    /// </summary>
+    /// <remarks>
+    /// Go's word IS that pointer. A program that knows it keeps the word in a variable and reads a value of the type at the
+    /// variable's address, as json-iterator does where reflect2's LikePtr answers true: <c>*(*unsafe.Pointer)(&amp;word)</c>
+    /// is then the value's pointer, not the address of a copy (unsafe.Pointer.LoadWord).
+    /// </remarks>
+    internal static object? OnePointerIn(object? box) =>
+        s_anyOnePointerCopy && box is not null && s_onePointerCopies.TryGetValue(box, out object? pointer) ? pointer : null;
+
+    // The value of dynamic, an array or struct of one word, whose word is the pointer or the map, chan or func given: the
+    // reverse of OnePointerIn, for a Data word that is Go's. Null where dynamic is no such type, or holds a word of another type.
+    internal static object? OnePointerValueOf(object descriptor, Type dynamic, object? carried, nuint word)
+    {
+        if (GoReflect.KindOf(dynamic) is not (GoReflect.Array or GoReflect.Struct) || OneWordZeroOf(descriptor) is not { } zero)
+            return null;
+
+        object? held = carried is not null && IsGoPointer(carried.GetType()) ? carried : OneWordValueOf(carried, word);
+        Type? target = held?.GetType();
+
+        while (target is { IsAbstract: false } && IsGoPointer(target))
+            target = target.BaseType;
+
+        if (target is null)
+            return null;
+
+        object box = GoReflect.NewPointerBox(dynamic, zero);
+
+        return GoReflect.ResolveInteriorAlias(box, 0, target, out _) is IUntypedSlotAccess slot && slot.TryStoreThrough(held)
+            ? ((IGoReflectBox)box).ReadBoxSlot()
+            : null;
     }
 
     // The map, chan or func a word IS: the value it carries, the value in the Data box it carries, or for a func the one its

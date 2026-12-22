@@ -324,7 +324,7 @@ namespace go;
         // (measured 2026-09-04: a type-confused System.Byte[], a native SIGSEGV on the first dereference).
         // The header box materializes Go's (array, len, cap) from the live slice instead; see its remarks
         // for the write direction and its limits.
-        if (SliceHeaderViews.IsSliceType(typeof(T)) && SliceHeaderBox<TDst>.Applies)
+        if ((SliceHeaderViews.IsSliceType(typeof(T)) || SliceHeaderViews.DefinedSlice<T>.Value) && SliceHeaderBox<TDst>.Applies)
             return SliceHeaderBox<TDst>.Mint(box);
 
         // Its string half, `(*unsafeheader.String)(unsafe.Pointer(&s))`: Go's (Data, Len) over a @string window, which the

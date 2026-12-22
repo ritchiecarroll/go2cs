@@ -27,6 +27,7 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("7374727563747b4d206d61705b737472696e675d696e747d", "one_obj")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -47,6 +48,7 @@ using static go.main_package;
 [assembly: GoFieldAccess(typeof(pair))]
 [assembly: GoFieldAccess(typeof(sliceHeader))]
 [assembly: GoFieldAccess(typeof(sliceType))]
+[assembly: GoFieldAccess(typeof(stamp))]
 [assembly: GoFieldAccess(typeof(Δrecord))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
@@ -57,7 +59,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABM0oqaCqIKCgpKSqLa2tgAIEIKCpoKCpoKmgoKCgqaCgqaCgoKClIKClIKUgoKCgqaCgoIAFSyUgoKCgoKUloKCgoKClIKCspSCgoKUloKCgpaCgoKCgpSCgoKCgpSygoKCloKCgoKUkoCSgqaCgoKCloKCloKCgoKWgoKSkpaSkpaSgoKigoKWgoKSpqK2goKCgoKCgqaCgoI=", "197-200:1;198-198:1.1", "", "199=Invoke/1/1/3", "", "201:48,202:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABM0oqaCqIKCgpKSqLa2tgAIEIKCpoKCpoKmgoKCgqaCgqaCgoKClIKClIKUgoKCgqaCgoIAFSyUgoKCgoKUloKCgoKClIKCspSCgoKUloKCgpaCgoKCgpSClIKCgoKClLKCgoKWgoKCgpSSgJKCpoKCgoKWgoKWgoKCgpaCgpKSlpKSlpKCgqKCgpaCgpKmoraCgoKCgoKCqIKCgoKCAAkUgoKCgJKUgoKAkpSCgJKUgoCSlIKCgJKUgoKAkoKCgoKCloKClIKAkpSCgoKWgoKSgoKCgoKSlpKSpoSCgoKCgoKCgoKCloKCgoKWgoKCAA4OgoKCgoKCgpS0goKWgqaUgoKCpoKCgoKCgg==", "200-203:1;201-201:1.1;285-285:1;290-290:2;294-294:3;298-298:4;303-303:5;308-308:6;322-322:7;333-333:8;339-339:9", "", "202=Invoke/1/1/3", "", "204:48,205:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -75,9 +77,14 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct eface {}
     internal partial struct named {}
+    internal partial struct oneWord {}
+    internal partial struct one_obj {}
+    internal partial struct one_type {}
     internal partial struct rawB {}
     internal partial struct sliceHeader {}
     internal partial struct sliceType {}
+    internal partial struct stamp {}
+    internal partial struct tags {}
     [GoBoxViews] internal partial struct Δrecord {}
     public partial struct pair {}
     public partial struct rawA {}

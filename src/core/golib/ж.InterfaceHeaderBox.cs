@@ -292,6 +292,17 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
         if (carried is null && !IsNilWord(dataWord) && pointeeType is not null && dataWord is ж<uintptr> number)
             carried = GoReflect.ResolveNewAtPointee(number.Value.Value, pointeeType);
 
+        // A Data word MOVED off the box it carries, element i of a slice (reflect2's GetIndex and UnsafeIndirect), names
+        // what lies there, and never the box.
+        if (carried is not null && pointeeType is not null && dataWord is ж<uintptr> { IsNull: false } moved &&
+            GoReflect.TryStepped(carried, moved.Value.Value, pointeeType, out object? node))
+        {
+            if (node is null)
+                return $"its Data word points inside a Go value, at no {GoReflect.GoTypeName(pointeeType)} this runtime can reach";
+
+            carried = node;
+        }
+
         object? value;
 
         if (isPointer)
@@ -323,14 +334,20 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
                 value = viewed;
             }
             else if (dataWord is ж<uintptr> word && pointeeType is not null &&
-                     GoReflect.ResolveNewAtSource(carried, word.Value.Value, pointeeType) is { } node && pointerType.IsInstanceOfType(node))
+                     GoReflect.ResolveNewAtSource(carried, word.Value.Value, pointeeType) is { } first && pointerType.IsInstanceOfType(first))
             {
                 // Go's Data names an ADDRESS, and the Type says what is there: a struct's address under a pointer to the type
                 // of the node at its offset 0, its first field (through first fields and first elements), is that node.
                 // reflect2's UnsafeStructField.Get packs `&o.inner` under `*int` (Go's FieldByIndex([0, 0]) answers Index
                 // [0]), which Go reads as &o.inner.N. reflect.NewAt resolves the same word to the same node, its first step,
                 // so the header and reflect stay one pointer family (COORD 2026-12-18, the reflect2 (i) seat).
-                value = node;
+                value = first;
+            }
+            else if (pointeeType is not null && (SliceHeaderViews.SliceBoxOf(carried, pointeeType) ?? GoReflect.MapBoxOfWordSlot(carried, pointeeType)) is { } made)
+            {
+                // reflect2's MakeSlice packs the address of a header struct under *[]T, and its MakeMap the address of a
+                // variable that holds the map's word under *map[K]V.
+                value = made;
             }
             else
             {
@@ -380,8 +397,13 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
             }
 
             // Go reads the word as the Type: one map, chan or func under another type of the same underlying type.
+            // Or as the array or struct that is that one word: reflect2's UnsafeIndirect of a `struct{ P *T }` packs the P.
             if (value is not null && !dynamic.IsInstanceOfType(value))
-                value = InterfaceHeaders.OneWordValueAs(value, dynamic) ?? value;
+            {
+                value = InterfaceHeaders.OneWordValueAs(value, dynamic) ??
+                        InterfaceHeaders.OnePointerValueOf(descriptor, dynamic, carried, dataWord is ж<uintptr> { IsNull: false } one ? one.Value.Value : 0) ??
+                        value;
+            }
 
             if (value is not null && !dynamic.IsInstanceOfType(value))
                 return $"its Data word holds a {value.GetType().Name} where the Type names {dynamic.Name}";

@@ -166,11 +166,14 @@ func slices() {
 	tp.UnsafeSetNil(unsafe.Pointer(&r.Pairs))
 	fmt.Println("nil:", r.Pairs == nil, r.ID, r.End)
 
-	// The first element of a slice of arrays. go2cs refuses a step to a later one by name (Known issues).
+	// Elements that are arrays, which go2cs does not store one after another.
 	var arrays [][2]byte
 	ta := typeOfSlice(arrays)
 	next := [2]byte{3, 4}
-	ta.UnsafeAppend(unsafe.Pointer(&arrays), unsafe.Pointer(&next))
+	for range 3 {
+		ta.UnsafeAppend(unsafe.Pointer(&arrays), unsafe.Pointer(&next))
+		next[0]++
+	}
 	arrays[0][0] = 9
 	fmt.Println("arrays:", arrays, next)
 
@@ -260,8 +263,153 @@ func raws() {
 	fmt.Println("raw store:", string(r.Raw), r.End)
 }
 
+// both packs element i as reflect2's GetIndex and UnsafeIndirect do, under *T and then, after store, under T.
+func (t *sliceType) both(s unsafe.Pointer, i int, sample interface{}, store func(p interface{})) (interface{}, interface{}) {
+	at := t.UnsafeGetIndex(s, i)
+	elem := reflect.TypeOf(sample).Elem()
+	p := packEFace(rtypeOf(reflect.PointerTo(elem)), at)
+	store(p)
+	return p, packEFace(rtypeOf(elem), at)
+}
+
+type stamp struct {
+	Wall uint64
+	Loc  *int
+}
+
+type tags []string
+
+func elements() {
+	texts := []string{"a", "b", "c"}
+	t := typeOfSlice(texts)
+	p, v := t.both(unsafe.Pointer(&texts), 1, texts, func(p interface{}) { *p.(*string) = "B" })
+	fmt.Println("string element:", texts, v, p.(*string) == &texts[1])
+
+	ints := []int{1, 2, 3}
+	ti := typeOfSlice(ints)
+	_, v = ti.both(unsafe.Pointer(&ints), 2, ints, func(p interface{}) { *p.(*int) = 30 })
+	fmt.Println("int element:", ints, v)
+
+	names := []named{1, 2, 3}
+	_, v = typeOfSlice(names).both(unsafe.Pointer(&names), 1, names, func(p interface{}) { *p.(*named) = 20 })
+	fmt.Println("named element:", names, v)
+
+	bytes := []byte{1, 2, 3}
+	_, v = typeOfSlice(bytes).both(unsafe.Pointer(&bytes), 1, bytes, func(p interface{}) { *p.(*byte) = 20 })
+	fmt.Println("byte element:", bytes, v)
+
+	one := 1
+	stamps := []stamp{{1, &one}, {2, nil}, {3, &one}}
+	_, v = typeOfSlice(stamps).both(unsafe.Pointer(&stamps), 2, stamps, func(p interface{}) { p.(*stamp).Wall = 33 })
+	fmt.Println("struct element:", stamps[0].Wall, stamps[2].Wall, v.(stamp).Wall, *v.(stamp).Loc)
+
+	arrays := [][2]int{{1, 2}, {3, 4}, {5, 6}}
+	ta := typeOfSlice(arrays)
+	_, v = ta.both(unsafe.Pointer(&arrays), 1, arrays, func(p interface{}) { p.(*[2]int)[0] = 30 })
+	last := ta.UnsafeGetIndex(unsafe.Pointer(&arrays), 2)
+	back := unsafe.Add(last, -2*int(ta.elemSize))
+	within := unsafe.Add(unsafe.Pointer(&arrays[0]), ta.elemSize+unsafe.Sizeof(int(0)))
+	fmt.Println("array element:", arrays, v, *(*[2]int)(last), *(*[2]int)(back), *(*int)(within))
+	*(*int)(within) = 40
+	fmt.Println("inside an array element:", arrays)
+
+	// Inside a stepped element, as json-iterator reads a [][2]int: each step starts from the one before.
+	fresh := [][2]int{{1, 2}, {3, 4}}
+	second := ta.UnsafeGetIndex(unsafe.Pointer(&fresh), 1)
+	fmt.Println("array element parts:", *(*int)(second), *(*int)(unsafe.Pointer(uintptr(second) + unsafe.Sizeof(int(0)))))
+
+	words := [][2]string{{"a", "b"}, {"c", "d"}}
+	_, v = typeOfSlice(words).both(unsafe.Pointer(&words), 1, words, func(p interface{}) { p.(*[2]string)[1] = "D" })
+	fmt.Println("string array element:", words, v)
+
+	grid := [2][2]int{{1, 2}, {3, 4}}
+	row := unsafe.Add(unsafe.Pointer(&grid), unsafe.Sizeof(grid[0]))
+	(*[2]int)(row)[1] = 44
+	fmt.Println("array of arrays:", grid)
+
+	// json-iterator reads the word of each element of a []*T and a []map[K]V, and stores one it made.
+	pairs := []*pair{{"x", 1}, nil, {"z", 3}}
+	tp := typeOfSlice(pairs)
+	at := func(i int) *unsafe.Pointer { return (*unsafe.Pointer)(tp.UnsafeGetIndex(unsafe.Pointer(&pairs), i)) }
+	fmt.Println("pointer words:", *at(0) == nil, *at(1) == nil, (*pair)(*at(2)).Name)
+	*at(1) = unsafe.Pointer(&pair{"y", 2})
+	fmt.Println("pointer stored:", *pairs[1], pairs[0].Name)
+	maps := []map[string]int{{"a": 1}, nil, {"c": 3}}
+	tm := typeOfSlice(maps)
+	word := func(i int) unsafe.Pointer { return *(*unsafe.Pointer)(tm.UnsafeGetIndex(unsafe.Pointer(&maps), i)) }
+	fmt.Println("map words:", word(0) == nil, word(1) == nil, word(2) == nil)
+
+	// reflect.NewAt at the same places.
+	reflect.NewAt(reflect.TypeOf(""), t.UnsafeGetIndex(unsafe.Pointer(&texts), 2)).Elem().SetString("C")
+	reflect.NewAt(reflect.TypeOf(0), ti.UnsafeGetIndex(unsafe.Pointer(&ints), 1)).Elem().SetInt(22)
+	fmt.Println("new at:", texts, ints)
+}
+
+func made() {
+	// A defined slice type's header.
+	list := tags{"a"}
+	t := typeOfSlice([]string(nil))
+	s := "b"
+	t.UnsafeAppend(unsafe.Pointer(&list), unsafe.Pointer(&s))
+	h := (*sliceHeader)(unsafe.Pointer(&list))
+	fmt.Println("defined slice:", list, h.Len, h.Cap)
+	h.Len = 1
+	fmt.Println("defined slice shortened:", list, len(list))
+	t.UnsafeSetNil(unsafe.Pointer(&list))
+	fmt.Println("defined slice nil:", list == nil)
+	fmt.Println("defined slice in an interface:", (*sliceHeader)(unpackEFace(tags{"x", "y"}).data).Len)
+
+	// reflect2's MakeSlice: the address of a header struct under the slice's pointer type.
+	packed := packEFace(rtypeOf(reflect.TypeOf((*[]string)(nil))), t.UnsafeMakeSlice(1, 3)).(*[]string)
+	(*packed)[0] = "made"
+	*packed = append(*packed, "more")
+	fmt.Println("make slice:", *packed, len(*packed), cap(*packed))
+	fmt.Println("make defined:", len(*packEFace(rtypeOf(reflect.TypeOf((*tags)(nil))), t.UnsafeMakeSlice(2, 2)).(*tags)))
+
+	// The header of a slice variable, under that variable's pointer type, is the variable.
+	texts := []string{"v"}
+	same := packEFace(rtypeOf(reflect.TypeOf(&texts)), unsafe.Pointer((*sliceHeader)(unsafe.Pointer(&texts))))
+	*same.(*[]string) = []string{"w"}
+	fmt.Println("header of a variable:", texts)
+}
+
+// oneWord is a struct Go stores in an interface as the pointer it holds; one reads such a value as reflect2's callers do
+// where its LikePtr answers true, at the address of the variable that keeps the Data word.
+type oneWord struct{ P *pair }
+
+func one() {
+	target := &pair{"held", 4}
+	for _, v := range []interface{}{oneWord{target}, [1]*pair{target}, struct{ O oneWord }{oneWord{target}}, oneWord{}} {
+		data := unpackEFace(v).data
+		word := load(unsafe.Pointer(&data))
+		if word == nil {
+			fmt.Println("one word: nil")
+			continue
+		}
+		fmt.Println("one word:", *(*string)(word), *(*int)(unsafe.Pointer(uintptr(word) + unsafe.Offsetof(target.N))), packEFace(unpackEFace(v).rtype, word) == v)
+	}
+	held := map[string]int{"m": 1}
+	data := unpackEFace(struct{ M map[string]int }{held}).data
+	fmt.Println("one map:", load(unsafe.Pointer(&data)) == load(unsafe.Pointer(&held)))
+
+	// A header built from parameters keeps what they point to.
+	n := 7
+	fmt.Println("from parameters:", *whole(rtypeOf(reflect.TypeOf(&n)), unsafe.Pointer(&n)).(*int))
+}
+
+func load(p unsafe.Pointer) unsafe.Pointer { return *(*unsafe.Pointer)(p) }
+
+func whole(rtype, data unsafe.Pointer) interface{} {
+	var i interface{}
+	*(*eface)(unsafe.Pointer(&i)) = eface{rtype, data}
+	return i
+}
+
 func main() {
 	slices()
 	interfaces()
 	raws()
+	elements()
+	made()
+	one()
 }

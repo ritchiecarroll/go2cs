@@ -85,7 +85,7 @@ public interface IGoTypeOps
 /// self-nesting a face over a generic container would cause (trim stage 3c, section 9's hazard rule).
 /// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)]
-public sealed class GoTypeOps<T> : IGoTypeOps, GoTypeOps.IDimsBox
+public sealed class GoTypeOps<T> : IGoTypeOps, GoTypeOps.IDimsBox, GoTypeOps.INativeView
 {
     /// <summary>The one instance.</summary>
     public static readonly GoTypeOps<T> Instance = new();
@@ -110,6 +110,10 @@ public sealed class GoTypeOps<T> : IGoTypeOps, GoTypeOps.IDimsBox
 
     /// <inheritdoc/>
     public object NewNativeBox(nuint address) => new NativeBox<T>(address);
+
+    // A type that holds a reference has no native form, so no address names one.
+    object? GoTypeOps.INativeView.NativeViewOf(nuint address, object source) =>
+        System.Runtime.CompilerServices.RuntimeHelpers.IsReferenceOrContainsReferences<T>() ? null : new NativeBox<T>(address, retainedSource: NativeDerivation.Kept(source));
 }
 
 /// <summary>
@@ -208,6 +212,15 @@ public interface IGoMethodSet
     {
         /// <summary>A fresh heap box holding <paramref name="value"/> that carries <paramref name="dims"/> and <paramref name="keyDims"/>.</summary>
         object NewBoxOfDims(object? value, long[] dims, long[]? keyDims);
+    }
+
+    /// <summary>
+    /// A pointer to a value of the type at an address inside Go storage that <c>source</c> holds still, which the pointer
+    /// keeps (GoReflect.TryStepped); null for a type that holds a reference. Internal for <see cref="IDimsBox"/>'s reason.
+    /// </summary>
+    internal interface INativeView
+    {
+        object? NativeViewOf(nuint address, object source);
     }
 
     private static readonly ConcurrentDictionary<Type, IGoTypeOps> s_ops = new();

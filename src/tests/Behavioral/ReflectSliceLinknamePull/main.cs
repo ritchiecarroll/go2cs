@@ -170,7 +170,10 @@ internal static void slices() {
     ref var arrays = ref heap<slice<array<byte>>>(out var Ꮡarrays, 2L);
     var ta = typeOfSlice(arrays.OrTypedNil(2L));
     ref var next = ref heap<array<byte>>(array<byte>([3, 4]), out var Ꮡnext);
-    ta.UnsafeAppend(@unsafe.Pointer.FromPinnedBox(Ꮡarrays), @unsafe.Pointer.FromPinnedBox(Ꮡnext));
+    foreach (var _ᴛ1 in range(3)) {
+        ta.UnsafeAppend(@unsafe.Pointer.FromPinnedBox(Ꮡarrays), @unsafe.Pointer.FromPinnedBox(Ꮡnext));
+        next[0]++;
+    }
     arrays[0][0] = 9;
     fmt.Println("arrays:", arrays.OrTypedNil(2L), next);
 
@@ -270,10 +273,175 @@ internal static void raws() {
     fmt.Println("raw store:", (@string)(slice<byte>)r.Raw, r.End);
 }
 
+internal static partial (any, any) both(this ref sliceType t, @unsafe.Pointer s, nint i, any sample, Action<any> store) {
+    @unsafe.Pointer at = t.UnsafeGetIndex(s, i);
+    var elem = reflect.TypeOf(sample).Elem();
+    var p = packEFace(rtypeOf(reflect.PointerTo(elem)), at);
+    store(p);
+    return (p, packEFace(rtypeOf(elem), at));
+}
+
+partial struct stamp {
+    public uint64 Wall;
+    public ж<nint> Loc;
+}
+
+partial struct tags /*[]@string*/;
+
+internal static void elements() {
+    ref var texts = ref heap<slice<@string>>(slice<@string>(["a", "b", "c"]), out var Ꮡtexts);
+    var t = typeOfSlice(texts);
+    var (p, v) = t.both(@unsafe.Pointer.FromPinnedBox(Ꮡtexts), 1, texts, [GoFunc("elements.func1")] (any pΔ1) => {
+        pΔ1._<ж<@string>>().Value = "B";
+    });
+    fmt.Println("string element:", texts, v, p._<ж<@string>>() == Ꮡ(texts, 1));
+
+    ref var ints = ref heap<slice<nint>>(slice<nint>([1, 2, 3]), out var Ꮡints);
+    var ti = typeOfSlice(ints);
+    (_, v) = ti.both(@unsafe.Pointer.FromPinnedBox(Ꮡints), 2, ints, [GoFunc("elements.func2")] (any pΔ2) => {
+        pΔ2._<ж<nint>>().Value = 30;
+    });
+    fmt.Println("int element:", ints, v);
+
+    ref var names = ref heap<slice<named>>(slice<named>([1, 2, 3]), out var Ꮡnames);
+    (_, v) = typeOfSlice(names).both(@unsafe.Pointer.FromPinnedBox(Ꮡnames), 1, names, [GoFunc("elements.func3")] (any pΔ3) => {
+        pΔ3._<ж<named>>().Value = 20;
+    });
+    fmt.Println("named element:", names, v);
+
+    ref var bytes = ref heap<slice<byte>>(slice<byte>([1, 2, 3]), out var Ꮡbytes);
+    (_, v) = typeOfSlice(bytes).both(@unsafe.Pointer.FromPinnedBox(Ꮡbytes), 1, bytes, [GoFunc("elements.func4")] (any pΔ4) => {
+        pΔ4._<ж<byte>>().Value = 20;
+    });
+    fmt.Println("byte element:", bytes, v);
+
+    ref var one = ref heap<nint>(1, out var Ꮡone);
+    ref var stamps = ref heap<slice<stamp>>(slice<stamp>([new(1, Ꮡone), new(2, nil), new(3, Ꮡone)]), out var Ꮡstamps);
+    (_, v) = typeOfSlice(stamps).both(@unsafe.Pointer.FromPinnedBox(Ꮡstamps), 2, stamps, [GoFunc("elements.func5")] (any pΔ5) => {
+        pΔ5._<ж<stamp>>().Wall = 33;
+    });
+    fmt.Println("struct element:", stamps[0].Wall, stamps[2].Wall, v._<stamp>().Wall, v._<stamp>().Loc.Value);
+
+    ref var arrays = ref heap<slice<array<nint>>>(GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2]), array<nint>([3, 4]), array<nint>([5, 6])}.slice(), 2), out var Ꮡarrays);
+    var ta = typeOfSlice(arrays.OrTypedNil(2L));
+    (_, v) = ta.both(@unsafe.Pointer.FromPinnedBox(Ꮡarrays), 1, arrays.OrTypedNil(2L), [GoFunc("elements.func6")] (any pΔ6) => {
+        pΔ6._<ж<array<nint>>>().Value[0] = 30;
+    });
+    @unsafe.Pointer last = ta.UnsafeGetIndex(@unsafe.Pointer.FromPinnedBox(Ꮡarrays), 2);
+    @unsafe.Pointer back = @unsafe.Add(last, -2 * (nint)ta.elemSize);
+    @unsafe.Pointer within = @unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(arrays, 0)), ta.elemSize + /* unsafe.Sizeof(int(0)) */ (uintptr)8);
+    fmt.Println("array element:", arrays.OrTypedNil(2L), v, @unsafe.Pointer.LoadArray<nint>(last, 2), @unsafe.Pointer.LoadArray<nint>(back, 2), ~@unsafe.Pointer.To<nint>(within));
+    (@unsafe.Pointer.To<nint>(within)).Value = 40;
+    fmt.Println("inside an array element:", arrays.OrTypedNil(2L));
+
+    ref var fresh = ref heap<slice<array<nint>>>(GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2]), array<nint>([3, 4])}.slice(), 2), out var Ꮡfresh);
+    @unsafe.Pointer second = ta.UnsafeGetIndex(@unsafe.Pointer.FromPinnedBox(Ꮡfresh), 1);
+    fmt.Println("array element parts:", ~@unsafe.Pointer.To<nint>(second), ~@unsafe.Pointer.To<nint>(@unsafe.Add(second, /* unsafe.Sizeof(int(0)) */ (uintptr)8)));
+
+    ref var words = ref heap<slice<array<@string>>>(GoReflect.WithElemDims(new array<@string>[]{array<@string>(["a", "b"]), array<@string>(["c", "d"])}.slice(), 2), out var Ꮡwords);
+    (_, v) = typeOfSlice(words.OrTypedNil(2L)).both(@unsafe.Pointer.FromPinnedBox(Ꮡwords), 1, words.OrTypedNil(2L), [GoFunc("elements.func7")] (any pΔ7) => {
+        pΔ7._<ж<array<@string>>>().Value[1] = "D";
+    });
+    fmt.Println("string array element:", words.OrTypedNil(2L), v);
+
+    ref var grid = ref heap<array<array<nint>>>(new array<nint>[]{array<nint>([1, 2]), array<nint>([3, 4])}.array(), out var Ꮡgrid);
+    @unsafe.Pointer row = @unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡgrid), /* unsafe.Sizeof(grid[0]) */ (uintptr)16);
+    @unsafe.Pointer.ElementRef<nint>(row, 1, 2) = 44;
+    fmt.Println("array of arrays:", grid);
+
+    ref var pairs = ref heap<slice<ж<pair>>>(slice<ж<pair>>([Ꮡ(new pair("x", 1)), default, Ꮡ(new pair("z", 3))]), out var Ꮡpairs);
+    var tp = typeOfSlice(pairs);
+    var tpʗ1 = tp;
+    [GoFunc("elements.func8")] ж<@unsafe.Pointer> at(nint i) => @unsafe.Pointer.To<@unsafe.Pointer>(tpʗ1.UnsafeGetIndex(@unsafe.Pointer.FromPinnedBox(Ꮡpairs), i));
+    fmt.Println("pointer words:", @unsafe.Pointer.LoadWord(at(0)) == nil, @unsafe.Pointer.LoadWord(at(1)) == nil, (@unsafe.Pointer.To<pair>(@unsafe.Pointer.LoadWord(at(2)))).Value.Name);
+    @unsafe.Pointer.StoreWord(at(1), @unsafe.Pointer.FromPinnedBox(Ꮡ(new pair("y", 2))));
+    fmt.Println("pointer stored:", pairs[1].Value, pairs[0].Name);
+    ref var maps = ref heap<slice<map<@string, nint>>>(slice<map<@string, nint>>([new map<@string, nint>{["a"] = 1}, default, new map<@string, nint>{["c"] = 3}]), out var Ꮡmaps);
+    var tm = typeOfSlice(maps);
+    var tmʗ1 = tm;
+    [GoFunc("elements.func9")] @unsafe.Pointer word(nint i) => @unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(tmʗ1.UnsafeGetIndex(@unsafe.Pointer.FromPinnedBox(Ꮡmaps), i)));
+    fmt.Println("map words:", word(0) == nil, word(1) == nil, word(2) == nil);
+
+    reflect.NewAt(reflect.TypeOf(""), t.UnsafeGetIndex(@unsafe.Pointer.FromPinnedBox(Ꮡtexts), 2)).Elem().SetString("C");
+    System.GC.KeepAlive(Ꮡtexts);
+    reflect.NewAt(reflect.TypeOf((nint)0), ti.UnsafeGetIndex(@unsafe.Pointer.FromPinnedBox(Ꮡints), 1)).Elem().SetInt(22);
+    System.GC.KeepAlive(Ꮡints);
+    fmt.Println("new at:", texts, ints);
+}
+
+internal static void made() {
+    ref var list = ref heap<tags>(new tags(new @string[]{"a"}.slice()), out var Ꮡlist);
+    var t = typeOfSlice(slice<@string>(default));
+    ref var s = ref heap<@string>("b", out var Ꮡs);
+    t.UnsafeAppend(@unsafe.Pointer.FromPinnedBox(Ꮡlist), @unsafe.Pointer.FromPinnedBox(Ꮡs));
+    var h = Ꮡlist.Reinterpret<tags, sliceHeader>();
+    fmt.Println("defined slice:", list, h.Len, h.Cap);
+    h.Len = 1;
+    fmt.Println("defined slice shortened:", list, len(list));
+    t.UnsafeSetNil(@unsafe.Pointer.FromPinnedBox(Ꮡlist));
+    fmt.Println("defined slice nil:", list == nil);
+    fmt.Println("defined slice in an interface:", (@unsafe.Pointer.To<sliceHeader>(unpackEFace(new tags(new @string[]{"x", "y"}.slice())).data)).Value.Len);
+
+    var packed = packEFace(rtypeOf(reflect.TypeOf((ж<slice<@string>>)nil)), t.UnsafeMakeSlice(1, 3))._<ж<slice<@string>>>();
+    (packed.ValueSlot)[0] = "made";
+    packed.ValueSlot = append(packed.ValueSlot, (@string)"more");
+    fmt.Println("make slice:", packed.ValueSlot, len(packed.ValueSlot), cap(packed.ValueSlot));
+    fmt.Println("make defined:", len(packEFace(rtypeOf(reflect.TypeOf((ж<tags>)nil)), t.UnsafeMakeSlice(2, 2))._<ж<tags>>().ValueSlot));
+
+    ref var texts = ref heap<slice<@string>>(slice<@string>(["v"]), out var Ꮡtexts);
+    var same = packEFace(rtypeOf(reflect.TypeOf(Ꮡtexts)), @unsafe.Pointer.FromPinnedBox(Ꮡtexts.Reinterpret<slice<@string>, sliceHeader>()));
+    same._<ж<slice<@string>>>().ValueSlot = ["w"];
+    fmt.Println("header of a variable:", texts);
+}
+
+partial struct oneWord {
+    public ж<pair> P;
+}
+
+internal partial struct one_type /*dyn*/ {
+    public oneWord O;
+}
+
+internal partial struct one_obj /*dyn*/ {
+    public map<@string, nint> M;
+}
+
+internal static void one() {
+    var target = Ꮡ(new pair("held", 4));
+    foreach (var (_, v) in range(slice<any>([new oneWord(target), array<ж<pair>>([target]), new one_type(new oneWord(target)), new oneWord()]))) {
+        ref var dataΔ1 = ref heap<@unsafe.Pointer>(unpackEFace(v).data, out var ᏑdataΔ1);
+        @unsafe.Pointer word = load(@unsafe.Pointer.FromBox(ᏑdataΔ1));
+        if (word == nil) {
+            fmt.Println("one word: nil");
+            continue;
+        }
+        var evalᴛ1 = unpackEFace(v);
+        var evalᴛ2 = packEFace(evalᴛ1.rtype, word);
+        fmt.Println("one word:", ~@unsafe.Pointer.To<@string>(word), ~@unsafe.Pointer.To<nint>(@unsafe.Add(word, /* unsafe.Offsetof(target.N) */ (uintptr)16)), AreEqual(evalᴛ2, v));
+    }
+    ref var held = ref heap<map<@string, nint>>(new map<@string, nint>{["m"] = 1}, out var Ꮡheld);
+    ref var data = ref heap<@unsafe.Pointer>(unpackEFace(new one_obj(held)).data, out var Ꮡdata);
+    fmt.Println("one map:", load(@unsafe.Pointer.FromBox(Ꮡdata)) == load(@unsafe.Pointer.FromPinnedBox(Ꮡheld)));
+
+    ref var n = ref heap<nint>(7, out var Ꮡn);
+    fmt.Println("from parameters:", whole(rtypeOf(reflect.TypeOf(Ꮡn)), @unsafe.Pointer.FromPinnedBox(Ꮡn))._<ж<nint>>().Value);
+}
+
+internal static @unsafe.Pointer load(@unsafe.Pointer p) { return @unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(p)); }
+
+internal static any whole(@unsafe.Pointer rtype, @unsafe.Pointer data) {
+    ref var i = ref heap<any>(out var Ꮡi);
+    global::go.golib.HeaderStore.Store(Ꮡi.Reinterpret<any, eface>(), new eface(rtype, data));
+    return i;
+}
+
 internal static void main() {
     slices();
     interfaces();
     raws();
+    elements();
+    made();
+    one();
 }
 
 } // end main_package

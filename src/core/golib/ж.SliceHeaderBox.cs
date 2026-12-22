@@ -315,18 +315,45 @@ internal static class SliceHeaderViews
         // The source before the registry: a slice source is the rare case, and a registry miss runs the deferred
         // registrations that can name the target.
         if (source is not IGoReflectBox { IsNilPointer: false } box || source is not INilPointer || source is not IAllocationIdentity ||
-            PointeeOf(source.GetType()) is not { } sliceType || !IsSliceType(sliceType))
+            PointeeOf(source.GetType()) is not { } sliceType || GoReflect.SliceTypeUnder(sliceType) is null)
         {
             return null;
         }
 
-        if (!s_mints.TryGetValue(target, out Func<IGoReflectBox, Type, bool, object>? mint) &&
-            !(GoDeferredRegistrations.SliceHeaderViews.RunFor(target) && s_mints.TryGetValue(target, out mint)))
+        return MintFor(target)?.Invoke(box, sliceType, InterfaceHeaders.IsSliceDataWordCopy(source));
+    }
+
+    private static Func<IGoReflectBox, Type, bool, object>? MintFor(Type header) =>
+        s_mints.TryGetValue(header, out Func<IGoReflectBox, Type, bool, object>? mint) ||
+        GoDeferredRegistrations.SliceHeaderViews.RunFor(header) && s_mints.TryGetValue(header, out mint)
+            ? mint
+            : null;
+
+    /// <summary>
+    /// The pointer to <paramref name="sliceType"/> that a pointer to a slice HEADER is, for a Data word that names one:
+    /// reflect2's MakeSlice packs <c>&amp;sliceHeader{Data, Len, Cap}</c> under the type <c>*[]T</c>. Null where
+    /// <paramref name="source"/> is no registered header's box, or its words name no slice.
+    /// </summary>
+    /// <remarks>
+    /// A header VIEW answers the slice variable it views. A header struct of the program's own answers a new variable
+    /// holding the slice its words name, sharing the elements: the two are one variable in Go, so a later store of the
+    /// slice through one, or of a word through the other, is not seen by the other. MakeSlice drops the header.
+    /// </remarks>
+    internal static object? SliceBoxOf(object? source, Type sliceType)
+    {
+        if (source is ISliceHeaderView { Source: var viewed })
+            return PointeeOf(viewed.GetType()) == sliceType ? viewed : null;
+
+        if (GoReflect.SliceTypeUnder(sliceType) is null || source is not IGoReflectBox { IsNilPointer: false, NativeAddress: 0 } header ||
+            PointeeOf(source.GetType()) is not { IsValueType: true, IsPrimitive: false } headerType || MintFor(headerType) is not { } mint)
         {
             return null;
         }
 
-        return mint(box, sliceType, InterfaceHeaders.IsSliceDataWordCopy(source));
+        object box = GoReflect.NewPointerBox(sliceType, GoReflect.DefaultValueOf(sliceType));
+        ISliceHeaderView view = (ISliceHeaderView)mint((IGoReflectBox)box, sliceType, false);
+
+        return view.StoreFrom(header) ? box : null;
     }
 
     // The X of a ж<X> box type, as InterfaceWordsBox and InterfaceHeaderBox read it.
@@ -342,14 +369,29 @@ internal static class SliceHeaderViews
     }
 
     /// <summary>
-    /// A golib <c>slice&lt;X&gt;</c>, the one source the header box reads; a named slice type is not one and keeps the routes
-    /// it had. Asked BEFORE the box's shape, here rather than on the box, so a pair whose source is not a slice never runs the
+    /// A golib <c>slice&lt;X&gt;</c>; a defined slice type is <see cref="GoReflect.SliceTypeUnder"/>'s. Asked BEFORE the box's shape, here rather than on the box, so a pair whose source is not a slice never runs the
     /// box's constructor (which reads the header type's field metadata).
     /// </summary>
     internal static bool IsSliceType(Type type) => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(slice<>);
+
+    /// <summary>Whether <typeparamref name="T"/> is a defined slice type, <c>type Tags []string</c>, whose header the box reads too.</summary>
+    internal static class DefinedSlice<T>
+    {
+        internal static readonly bool Value = !IsSliceType(typeof(T)) && GoReflect.SliceTypeUnder(typeof(T)) is not null;
+    }
 }
 
-internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
+/// <summary>A header box over a slice variable, for a caller that does not know the header's type.</summary>
+internal interface ISliceHeaderView
+{
+    /// <summary>The slice variable's box.</summary>
+    IGoReflectBox Source { get; }
+
+    /// <summary>Stores the header <paramref name="header"/> holds, whole. False when its words name no slice.</summary>
+    bool StoreFrom(IGoReflectBox header);
+}
+
+internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, ISliceHeaderView
 {
     // ---- the shape, resolved once per header type ----
 
@@ -423,7 +465,7 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
 
     /// <summary>
     /// The direct conversion's mint, <c>Reinterpret&lt;slice&lt;X&gt;, H&gt;</c>, after <see cref="SliceHeaderViews.IsSliceType"/>
-    /// and <see cref="Applies"/>.
+    /// (or <see cref="SliceHeaderViews.DefinedSlice{T}"/>) and <see cref="Applies"/>.
     /// </summary>
     internal static ж<TDst> Mint<T>(ж<T> source)
     {
@@ -444,6 +486,7 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
     // ---- the instance ----
 
     private readonly IGoReflectBox m_source;   // the slice variable's box: read and written through its untyped slot
+    private readonly Type? m_definedType;      // the variable's own type where it is a defined slice type, `type Tags []string`
     private readonly Type m_sliceType;         // its slice<X>, for the commit's nil slice and the refusals' names
     private readonly object m_nilSlice;        // that slice type's nil value
     private readonly bool m_readOnly;          // over an interface's data word: a copy, so a store is refused by name
@@ -463,15 +506,46 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
     private SliceHeaderBox(IGoReflectBox source, Type sliceType, bool readOnly)
     {
         m_source = source;
-        m_sliceType = sliceType;
-        m_nilSlice = GoReflect.DefaultValueOf(sliceType)!;
+        m_sliceType = GoReflect.SliceTypeUnder(sliceType) ?? sliceType;
+        m_definedType = m_sliceType == sliceType ? null : sliceType;
+        m_nilSlice = GoReflect.DefaultValueOf(m_sliceType)!;
         m_readOnly = readOnly;
         AllocationCounter.Count();
     }
 
     // The slice variable's value, through its own face (ISlice<T>'s default members, trim stage 3c-2a): no generic method
-    // is closed over the element.
-    private IGoReflectSlice current() => (IGoReflectSlice)m_source.ReadBoxSlot()!;
+    // is closed over the element. A variable of a defined slice type holds a wrapper around that slice.
+    private IGoReflectSlice current()
+    {
+        object value = m_source.ReadBoxSlot()!;
+
+        while (m_definedType is not null && value.GetType() != m_sliceType && GoReflect.TryUnwrapWrapperValue(value, out object? under))
+            value = under;
+
+        return (IGoReflectSlice)value;
+    }
+
+    private void write(object slice)
+    {
+        if (m_definedType is not null)
+        {
+            if (!GoReflect.TryConvertTo(slice, m_definedType, out object? defined) || defined is null)
+                throw new PanicException($"slice header not committed: a {typeof(TDst).Name} stored over a {GoReflect.GoTypeName(m_definedType)} cannot be converted to that type");
+
+            slice = defined;
+        }
+
+        m_source.WriteBoxSlot(slice);
+    }
+
+    IGoReflectBox ISliceHeaderView.Source => m_source;
+
+    bool ISliceHeaderView.StoreFrom(IGoReflectBox header)
+    {
+        Value = (TDst)header.ReadBoxSlot()!;
+        OnHeaderStore();
+        return !m_held;
+    }
 
     private IGoReflectSlice nilSlice => (IGoReflectSlice)m_nilSlice;
 
@@ -644,7 +718,7 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
             return;
         }
 
-        m_source.WriteBoxSlot(rebuilt);
+        write(rebuilt);
         m_held = false;
 
         // The header already holds these words, and its Data object is the pointer the variable now names, so the next

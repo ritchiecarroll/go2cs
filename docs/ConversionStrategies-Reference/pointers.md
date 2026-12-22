@@ -2287,13 +2287,34 @@ internal static any packEFace(@unsafe.Pointer rtype, @unsafe.Pointer data) {
 }
 ```
 
+**A pointer stepped to another element.** reflect2 computes element i of a slice as `Data + i*size` and hands the result to
+an interface header, to `*(*unsafe.Pointer)(p)` or to `reflect.typedmemmove`. `unsafe.Pointer` arithmetic keeps the box it
+started from (`Pointer.Moved`), so each of these resolves the NUMBER, never that box:
+
+- An element that holds a reference has an order token. The token plus whole strides is a sibling's
+  (`ElementStorages.Element`), which `GoReflect.ResolveNewAtPointee` and `Pointer.PointerVariableAt` ask after the walk
+  down from the box. An element with no reference has an address, and the result is a view at the stepped address
+  (`GoReflect.TryStepped`). `reflect.NewAt` and the `typedmemmove` bridge take both through `steppedPointerAt`.
+- An element that is itself an ARRAY has neither: Go lays out `[][2]int` as one run, where each element here holds its own
+  backing. `Moved` therefore steps between the element boxes, by the element's Go size (`IArrayElementStep`), and takes the
+  rest of the offset inside the sibling.
+- A step that reaches no element is refused by name where an interface header takes it.
+
+**A pointer to a header is a pointer to what it heads.** MakeSlice packs `&sliceHeader{Data, Len, Cap}` under the type
+`*[]T`. The commit answers a new variable holding the slice those words name, sharing its elements
+(`SliceHeaderViews.SliceBoxOf`); a header VIEW of a slice variable answers that variable. MakeMap packs `&m`, where `m` is
+the map's word in an `unsafe.Pointer` variable, under `*map[K]V`: the commit answers a variable holding that map
+(`GoReflect.MapBoxOfWordSlot`). Go would make the header struct and the slice one variable; here a later store to one is not
+seen through the other.
+
 Guarded by: GolibTests' `InterfaceHeaderBoxTests`, the converter's
-`TestInterfaceHeaderStoreCommitsOnlyTheWholeInterfaceHeader` (the two whole stores commit; a field store, a
+`TestInterfaceHeaderStoresCommitThroughAViewedInterfaceOnly` (the two whole stores commit; a field store, a
 listNode-like struct, the header shape over a non-interface and a padded shape keep their emission), and the
 behavioral `InterfaceHeaderWords` (reflect agreement for int32, string, a struct, `*T`, a map and nil; typeOf;
 round trips; a pointer pack; against Go). The field stores: `TestInterfaceHeaderFieldStoresCommit` and the behavioral
 `ReflectSliceLinknamePull` (`packEFace` of a pointer, a string, a defined int and a nil pointer; Data before Type; a store over
-another type's value; both words in one statement; through a parameter; against Go). A named pointer type: GolibTests' `InterfaceHeaderNamedPointerTests` and
+another type's value; both words in one statement; through a parameter; against Go). Stepped pointers, MakeSlice and MakeMap:
+GolibTests' `SliceElementHeaderTests` and the same row's `elements` and `made`. A named pointer type: GolibTests' `InterfaceHeaderNamedPointerTests` and
 the behavioral `InterfaceHeaderNamedPointer` (`type P *pair`, `type Q *int` and `type PA *[4]int` packed with nil and live Data words,
 type assertions, a write through the result, reflect, and the unpacked Data word of P(p) and P(nil), against Go).
 The numbers: GolibTests' `InterfaceWordNumberTests` and the behavioral `InterfaceWordNumbers` (a cache keyed on the type
@@ -3669,7 +3690,8 @@ collision-named field.
   The view reads the field or the boxed slice as it is now, and a header store through a field's view commits into
   the field. A store through an interface's data word is refused by name: that word names a copy of the slice the
   interface holds, so the store could never reach the interface. A pointer to an interface variable is not a slice
-  header (Go reads the interface's two words there), so no view is built over it. A field that is not a slice, and
+  header (Go reads the interface's two words there), so no view is built over it. A variable of a defined slice
+  type (`type Tags []string`) has the same view, which wraps the stored slice in the defined type. A field that is not a slice, and
   a three-word struct that is not a header, are refused as before. The header type must be one
   the package reads a field of through a pointer (a `GoFieldAccess` record, as reflect2's `sliceHeader` is): go2cs-gen
   registers each such struct shaped as a slice header, and golib builds the view only for a registered type. Guarded

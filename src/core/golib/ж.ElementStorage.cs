@@ -48,6 +48,20 @@ internal interface IElementStorageAnchor
 }
 
 /// <summary>
+/// An element box whose element is itself a Go ARRAY, <c>&amp;s[i]</c> of a <c>[][2]int</c>. Go lays such elements out one
+/// after another; here each holds its own backing, so the number of element i plus one stride is not element i+1's.
+/// </summary>
+internal interface IArrayElementStep
+{
+    /// <summary>
+    /// The element box <paramref name="offset"/> bytes from this one lands in, by the element array's Go size, with the
+    /// bytes left inside it in <paramref name="remainder"/>; <c>null</c> when the element is no array, the offset stays
+    /// inside this one, or it leaves the backing.
+    /// </summary>
+    object? StepToSibling(nuint offset, out nuint remainder);
+}
+
+/// <summary>
 /// The backing arrays whose element tokens a Go program has seen, by allocation base: the table the element-stride
 /// step resolves a stepped number against (see the file header).
 /// </summary>

@@ -2017,13 +2017,15 @@ public static Value NewAt(Type typ, @unsafe.Pointer p) {
     // A pointer that carries its source (an interface header's Data word, a FromBox mint) names that source first: its
     // number is a transient slot address no table resolves (GoReflect.ResolveNewAtSource). A carried source of ANOTHER
     // pointee type is read as this type through Go's own pointer conversion, after the number's registrants have been
-    // asked, and refused by name where the two have no one representation (GoReflect.ReinterpretNewAtSource).
+    // asked, and refused by name where the two have no one representation (GoReflect.ReinterpretNewAtSource). A pointer
+    // stepped to another element of a slice resolves through what it carries (steppedPointerAt).
     // AOT-CONSTRUCT: type-only -- P5's linux-x64 Native AOT probe (2026-12-09) passed NewAt over a value-type struct nothing else instantiates
     System.Type pt = typeof(ж<>).MakeGenericType(st);
     object box = GoReflect.ResolveNewAtSource(p?.RetainedSource, (nuint)(uintptr)p, st) ??
                  GoReflect.ResolveNewAtPointee((nuint)(uintptr)p, st) ??
                  GoReflect.ReinterpretNewAtSource(p?.RetainedSource, (nuint)(uintptr)p, st, pt) ??
                  GoReflect.OpenNewAtPointerArray((nuint)(uintptr)p, st, dims) ??
+                 steppedPointerAt(typ, p) ??
                  GoReflect.NewPointerBox(st, GoReflect.ZeroValueOf(st, dims, chanDir));
     return makeTypedValue(box, pt, null, default, chanDir);
 }
@@ -2062,41 +2064,22 @@ private static Type linknameType(@unsafe.Pointer rtype, string fn) {
 // (UnsafeSet -> typedmemmove). In Go the slot's word IS the map; here it is the word Pointer.OfWordValue minted, which
 // carries the map, so the copy reads the map it carries. A destination is never read through: a copy into a fresh box
 // over the carried map would drop the store.
-//
-// NewAt resolves the numbers golib registered, so it misses one computed from them: element i of a slice, reflect2's
-// UnsafeGetIndex (Data + i*size). Such a pointer still carries what it was computed from (unsafe.Pointer.Moved): a byte
-// view at the address where the element holds no reference, or the slice's own element beside an order token where it
-// does. Go's (*T)(p) reaches the element from either, or refuses by name.
 private static Value typedmemmoveTarget(Type t, @unsafe.Pointer p, string which, string fn) {
     System.Type? st = sysTypeOfReflectType(t);
     if (st is null) {
         throw panic(fn + " of non-synthesized type");
     }
     nint[]? dims = arrayDimsOfReflectType(t);
-    object? box = which == "source" ? mapWordSlotSource(st, p) : null;
+    object? box = which == "source" ? GoReflect.MapBoxOfWordSlot(p?.RetainedSource, st) : null;
     box ??= GoReflect.ResolveNewAtSource(p?.RetainedSource, (nuint)(uintptr)p, st) ??
             GoReflect.ResolveNewAtPointee((nuint)(uintptr)p, st) ??
-            GoReflect.OpenNewAtPointerArray((nuint)(uintptr)p, st, dims);
-    if (box is null && p is { RetainedSource: { } carried } &&
-        (carried is ж<byte> { IsNative: true } || ManagedPointerTokens.IsTaggedToken((nuint)(uintptr)p))) {
-        box = pointerAt(t, p);
-    }
+            GoReflect.OpenNewAtPointerArray((nuint)(uintptr)p, st, dims) ??
+            steppedPointerAt(t, p);
     if (box is null) {
         throw panic($"{fn}: the {which} pointer names no {t.String()} storage this runtime can resolve (go2cs)");
     }
     // AOT-CONSTRUCT: type-only -- the same construction as NewAt above: typedmemmoveTarget is NewAt for the linkname pulls
     return makeTypedValue(box, typeof(ж<>).MakeGenericType(st), null, default, chanDirOfReflectType(t));
-}
-
-// mapWordSlotSource is typedmemmoveTarget's read-through: for a map type st, a pointer to a live unsafe.Pointer slot
-// whose word carries a map of type st answers a box over that map (one map, so the copy shares its entries, as Go's
-// copy of the word does); null otherwise.
-private static object? mapWordSlotSource(System.Type st, @unsafe.Pointer p) {
-    if (GoReflect.KindOf(st) != GoReflect.Map || p?.RetainedSource is not ж<@unsafe.Pointer> { IsNilPointer: false } slot ||
-        slot.Value?.RetainedSource is not { } held || !st.IsInstanceOfType(held)) {
-        return null;
-    }
-    return GoReflect.NewPointerBox(st, held);
 }
 
 // ---- reflect2's map and allocation pulls (T36 MAP-FORWARDS) ----
@@ -2370,6 +2353,18 @@ private sealed class SliceAtBuilder : go.golib.IGoSliceAtBuilder {
 private static object pointerAt(Type t, @unsafe.Pointer p) {
     go.golib.IGoReflectSliceAt face = (go.golib.IGoReflectSliceAt)GoReflect.ZeroValueOf(sysTypeOfReflectType(SliceOf(t))!, null)!;
     return face.ReflectSliceAt(new PointerAtBuilder(p), 1);
+}
+
+// steppedPointerAt is pointerAt for a pointer computed from another, null for any other pointer. NewAt resolves the
+// numbers golib registered, so it misses one computed from them: element i of a slice, reflect2's UnsafeGetIndex
+// (Data + i*size). Such a pointer still carries what it was computed from (unsafe.Pointer.Moved): a byte view at the
+// address where the element holds no reference, or the slice's own element beside an order token where it does. Go's
+// (*T)(p) reaches the element from either, or refuses by name.
+private static object? steppedPointerAt(Type t, @unsafe.Pointer p) {
+    return p is { RetainedSource: { } carried } &&
+           (carried is ж<byte> { IsNative: true } || ManagedPointerTokens.IsTaggedToken((nuint)(uintptr)p))
+        ? pointerAt(t, p)
+        : null;
 }
 
 private sealed class PointerAtBuilder : go.golib.IGoSliceAtBuilder {
