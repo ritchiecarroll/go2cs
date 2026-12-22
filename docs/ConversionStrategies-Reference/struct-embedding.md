@@ -1337,6 +1337,10 @@ calling the method through the embed path Go's promotion walks:
   or deeper. The build of the second package cannot see b's method, since b is unexported, so go2cs-gen writes
   the tie on the struct (`[GoAmbiguousPromotion("Decode", 1)]`: the name, and how many embeds down it ties),
   and ranks it where another package embeds the struct. Two embedded interfaces tie the same way.
+- **The pointer to another package's struct takes the embed that struct ranked.** `type T struct{ lib2.Inner;
+  lib2.U }` in lib promotes U's `Decode`, one level down, over the one Inner has two down. A third package's
+  adapter for `*lib.T` took the first value embed that has the method. It now takes an embed only where the
+  method lies as deep through it as T's own forwarder says, and otherwise calls that forwarder.
 - **A field at any depth ranks against a method.** A field hid a promoted method only at the struct's
   own level or one below. `struct{ U; in2 }`, where `U` reaches `T.Elem()` two levels down and `in2` a
   field `Elem` two levels down, promoted `T.Elem` where Go promotes neither, and reflect listed it.
@@ -1365,7 +1369,7 @@ pointer embeds, through another package's promoting embed, and the ties and fiel
 that promote nothing, each as a call, a conversion to the interface, a type assertion and reflect's
 method list. `PromotedForeignDepth` guards the ranking of another package's structs below this package's:
 value, pointer and box methods, generic and defined embeds, a method promoted across two packages, and
-the names a tie of another package hides.
+the names a tie of another package hides, and the pointer to a struct over a third package's embeds.
 
 ---
 

@@ -25,3 +25,41 @@ type Mixed struct {
 	lib.Direct
 	z0
 }
+
+// Third holds lib.Direct's method beside lib.Far's deeper one, and each form below another one in Direct's place.
+type Third struct {
+	lib.Far
+	lib.Direct
+}
+type ThirdPointer struct {
+	lib.Far
+	*lib.Direct
+}
+type ThirdFarPointer struct {
+	*lib.Far
+	lib.Direct
+}
+type ThirdMethod struct {
+	lib.Far
+	lib.PNear
+}
+type ThirdBox struct {
+	lib.Far
+	lib.BNear
+}
+type ThirdInterface struct {
+	lib.Far
+	lib.Decoder
+}
+type own struct{ lib.Direct }
+type ThirdHidden struct {
+	lib.Far
+	own
+}
+type ThirdFurther struct{ Third }
+type ThirdDefined Third
+type ThirdGeneric[T any] struct {
+	lib.Far
+	lib.Direct
+	V T
+}

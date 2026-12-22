@@ -14,6 +14,8 @@
 //   - Two embeds of another package's struct tie for the method, so Go promotes it to that struct from neither; the
 //     tie still hides a deeper one. Where one or both of those embeds are unexported, nothing showed it here, and the
 //     deeper method was promoted (Tied, TiedOverLocal).
+//   - The pointer to another package's struct whose embeds are a third package's, converted here: the adapter took the
+//     first embed that has the method, not the one the struct promotes it from (Third).
 //
 // Each line prints the interface call beside the direct one.
 package main
@@ -327,4 +329,26 @@ func main() {
 	show("OverTie", OverTie{}, OverTie{}.Decode())
 	show("DirectOverTie", DirectOverTie{}, DirectOverTie{}.Decode())
 	show("TieDeclared", TieDeclared{}, TieDeclared{}.Decode())
+
+	var t lib2.Third
+	show("Third", t, t.Decode())
+	show("&Third", &t, t.Decode())
+	tp := lib2.ThirdPointer{Direct: &lib.Direct{}}
+	show("&ThirdPointer", &tp, tp.Decode())
+	tf := lib2.ThirdFarPointer{Far: &lib.Far{}}
+	show("&ThirdFarPointer", &tf, tf.Decode())
+	var tm lib2.ThirdMethod
+	show("&ThirdMethod", &tm, tm.Decode())
+	var tb lib2.ThirdBox
+	show("&ThirdBox", &tb, tb.Decode())
+	ti := lib2.ThirdInterface{Decoder: impl{}}
+	show("&ThirdInterface", &ti, ti.Decode())
+	var th lib2.ThirdHidden
+	show("&ThirdHidden", &th, th.Decode())
+	var tu lib2.ThirdFurther
+	show("&ThirdFurther", &tu, tu.Decode())
+	var td lib2.ThirdDefined
+	show("&ThirdDefined", &td, td.Decode())
+	var tg lib2.ThirdGeneric[int]
+	show("&ThirdGeneric", &tg, tg.Decode())
 }

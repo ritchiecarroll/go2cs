@@ -72,6 +72,17 @@ using static go.main_package;
 [assembly: GoImplement<TieDeclared, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<WIface, go.PromotedForeignDepth.lib_package.Decoder>(Promoted = true)]
 [assembly: GoImplement<WWIface, go.PromotedForeignDepth.lib_package.Decoder>(Promoted = true)]
+[assembly: GoImplement<go.PromotedForeignDepth.lib2_package.Third, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<go.PromotedForeignDepth.lib2_package.Third, go.PromotedForeignDepth.lib_package.Decoder>]
+[assembly: GoImplement<go.PromotedForeignDepth.lib2_package.ThirdBox, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<go.PromotedForeignDepth.lib2_package.ThirdDefined, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<go.PromotedForeignDepth.lib2_package.ThirdFarPointer, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<go.PromotedForeignDepth.lib2_package.ThirdFurther, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<go.PromotedForeignDepth.lib2_package.ThirdGeneric<nint>, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<go.PromotedForeignDepth.lib2_package.ThirdHidden, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<go.PromotedForeignDepth.lib2_package.ThirdInterface, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<go.PromotedForeignDepth.lib2_package.ThirdMethod, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
+[assembly: GoImplement<go.PromotedForeignDepth.lib2_package.ThirdPointer, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
 [assembly: GoImplement<impl, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<main_anon, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<main_local, go.PromotedForeignDepth.lib_package.Decoder>]
@@ -88,7 +99,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AFCsAQAfLACLAYICgpSCgqamggAMBoKCkoKCspSCgpKCgpKCgoKCgoKCgoSKiJSCgoKSlIKCgoKCkoKCgoKCgoKClIKCgoKClIKCgoKCgoKCgoKCgoI=", "", "257=PromotedForeignDepth/lib.near0.Decode")]
+[assembly: GoPositionMap("main.go", "main.cs", "AFCwAQAfLACLAYICgpSCgqamggAMBoKCkoKCspSCgpKCgpKCgoKCgoKCgoSKiJSCgoKSlIKCgoKCkoKCgoKCgoKClIKCgoKClIKCgoKCgoKCgoKCgoKUgpKCgoKCgoKCgoKCgoKCgoKCgoI=", "", "259=PromotedForeignDepth/lib.near0.Decode")]
 // </GoSourcePositionMaps>
 
 namespace go;

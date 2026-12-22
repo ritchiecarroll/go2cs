@@ -43,4 +43,48 @@ partial struct Mixed {
     /*embed*/ internal z0 z0;
 }
 
+partial struct Third {
+    /*embed*/ public go.PromotedForeignDepth.lib_package.Far Far;
+    /*embed*/ public go.PromotedForeignDepth.lib_package.Direct Direct;
+}
+partial struct ThirdPointer {
+    /*embed*/ public go.PromotedForeignDepth.lib_package.Far Far;
+    /*embed*/ public ж<go.PromotedForeignDepth.lib_package.Direct> Direct;
+}
+partial struct ThirdFarPointer {
+    /*embed*/ public ж<go.PromotedForeignDepth.lib_package.Far> Far;
+    /*embed*/ public go.PromotedForeignDepth.lib_package.Direct Direct;
+}
+partial struct ThirdMethod {
+    /*embed*/ public go.PromotedForeignDepth.lib_package.Far Far;
+    /*embed*/ public go.PromotedForeignDepth.lib_package.PNear PNear;
+}
+partial struct ThirdBox {
+    /*embed*/ public go.PromotedForeignDepth.lib_package.Far Far;
+    /*embed*/ public go.PromotedForeignDepth.lib_package.BNear BNear;
+}
+partial struct ThirdInterface {
+    /*embed*/ public go.PromotedForeignDepth.lib_package.Far Far;
+    /*embed*/ public go.PromotedForeignDepth.lib_package.Decoder Decoder;
+}
+partial struct own {
+    /*embed*/ public go.PromotedForeignDepth.lib_package.Direct Direct;
+}
+partial struct ThirdHidden {
+    /*embed*/ public go.PromotedForeignDepth.lib_package.Far Far;
+    /*embed*/ internal own own;
+}
+partial struct ThirdFurther {
+    /*embed*/ public Third Third;
+}
+partial struct ThirdDefined /*Third*/;
+
+// Go method set entry for 'ThirdDefined.Decode()', which Third promotes from an embedded field; ThirdDefined is defined over it.
+internal static @string Decode⁔(/*this*/ ThirdDefined recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<ThirdDefined, Third>(ref recvᴛ).Direct.Decode();
+partial struct ThirdGeneric<T> {
+    /*embed*/ public go.PromotedForeignDepth.lib_package.Far Far;
+    /*embed*/ public go.PromotedForeignDepth.lib_package.Direct Direct;
+    public T V;
+}
+
 } // end lib2_package

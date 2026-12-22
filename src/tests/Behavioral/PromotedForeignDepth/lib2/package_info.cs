@@ -39,6 +39,7 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<ThirdInterface, go.PromotedForeignDepth.lib_package.Decoder>(Promoted = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -69,6 +70,7 @@ public static partial class lib2_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct own {}
     internal partial struct z0 {}
     internal partial struct z1 {}
     internal partial struct z2 {}
@@ -78,6 +80,16 @@ public static partial class lib2_package
     public partial struct MidP {}
     public partial struct Mixed {}
     public partial struct Over {}
+    public partial struct Third {}
+    public partial struct ThirdBox {}
+    public partial struct ThirdDefined {}
+    public partial struct ThirdFarPointer {}
+    public partial struct ThirdFurther {}
+    [GoValueClone("V")] public partial struct ThirdGeneric<T> {}
+    public partial struct ThirdHidden {}
+    public partial struct ThirdInterface {}
+    public partial struct ThirdMethod {}
+    public partial struct ThirdPointer {}
     public partial struct Z {}
     // </TypeAccessibility>
 
@@ -98,6 +110,7 @@ public static partial class lib2_package
 // in Go's declaration order.
 
 // <MethodHolders>
+[GoMethodHost(typeof(lib2_package.ThirdDefined)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class lib2ᴛThirdDefined;
 [GoMethodHost(typeof(lib2_package.z0)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class lib2ᴛz0;
 // </MethodHolders>
 
@@ -106,6 +119,9 @@ public static partial class lib2_package
 // forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
 // the body's frame as the Go method.
 // <MethodForwarders>
+partial class lib2ᴛThirdDefined {
+    [global::go.GoPromoted(Depth = 1)] [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Decode(this ThirdDefined recvᴛ) => lib2_package.Decode⁔(recvᴛ);
+}
 partial class lib2ᴛz0 {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Decode(this z0 _) => lib2_package.Decode⁔(_);
 }
