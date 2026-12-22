@@ -3232,6 +3232,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckPointerParamClosureRepoint() => CheckTarget("PointerParamClosureRepoint");
 
     [TestMethod]
+    public void CheckPointerParamDefinedAgain() => CheckTarget("PointerParamDefinedAgain");
+
+    [TestMethod]
     public void CheckPointerParamInClosure() => CheckTarget("PointerParamInClosure");
 
     [TestMethod]

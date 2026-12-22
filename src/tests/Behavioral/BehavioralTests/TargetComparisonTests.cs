@@ -3235,6 +3235,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckPointerParamClosureRepoint() => CheckTarget("PointerParamClosureRepoint");
 
     [TestMethod]
+    public void CheckPointerParamDefinedAgain() => CheckTarget("PointerParamDefinedAgain");
+
+    [TestMethod]
     public void CheckPointerParamInClosure() => CheckTarget("PointerParamInClosure");
 
     [TestMethod]

@@ -3232,6 +3232,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckPointerParamClosureRepoint() => CheckTarget("PointerParamClosureRepoint");
 
     [TestMethod]
+    public void CheckPointerParamDefinedAgain() => CheckTarget("PointerParamDefinedAgain");
+
+    [TestMethod]
     public void CheckPointerParamInClosure() => CheckTarget("PointerParamInClosure");
 
     [TestMethod]
