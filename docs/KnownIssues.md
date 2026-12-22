@@ -3261,6 +3261,8 @@ dynamic-type gate catches the raw text and refuses the package by name, so nothi
     or inside a generic function or a method of a generic type (`type L map[string]struct{ V T }`);
   - an anonymous interface that names a type parameter, written only as a conversion's target inside a generic
     function or a method of a generic type: `interface{ Get() T }(b).Get()`;
+  - a type assertion or a type-switch case whose type holds, inside a slice, map, pointer or another type, an
+    anonymous struct or interface that names a type parameter: `v.([]struct{ V T })`;
   - a defined map whose value is a func type returning an anonymous struct:
     `type FN map[string]func(int) struct{ Y int }`;
 - converted, and the build fails (CS0246 `T`, or the variable's assignment does not compile):
@@ -3287,6 +3289,35 @@ type, name its result (`type result struct{ Y int }`).
      /*[2]gen_L<T>*/` and `gv_d<T> d = b;` at both refs. Pinned by TestKnownIssueDefinedComponentLiftRefusalsPinned and
      TestKnownIssueGenericLocalComponentEmissionPinned (src/go2cs/definedComponentLiftPins_test.go); a cure turns its
      shape red and retires the line here. -->
+
+## An assertion to a slice or map of an anonymous type is false for another package's value {#an-assertion-to-a-slice-or-map-of-an-anonymous-type-is-false-for-another-packages-value}
+
+**Symptom.** One package returns a `[]struct{ N int }` in an `any`, and another asserts it: `lib.Load().([]struct{ N int
+})` answers false, or panics in the one-value form, where Go answers true. A type-switch case does the same. So does
+any type that holds an anonymous struct or an anonymous interface with methods, such as `map[string]struct{ N int }` or
+`[]interface{ Name() string }`. Inside one package the assertion is right.
+
+**Cause.** go2cs gives an anonymous type a C# name in each package that writes it, and a C# `slice<A>` is not a
+`slice<B>`. A package takes over the name another one published only where that name is public, as when an exported
+function's result type spells the struct (`func Rows() []struct{ N int }`).
+
+**Workaround.** Name the type in the package that makes the value and use that name in both. An alias is enough:
+`type Row = struct{ N int }`, then `lib.Load().([]lib.Row)`.
+<!-- 2026-12-22 (C4 finding 1, seat claude/c4-anon-slice-assert): measured on linux/amd64 with a two-package module, the
+     slice of a struct, the slice of an interface, the exported result type, the alias and a defined type. Before the
+     seat the converter refused every such assertion by name. -->
+
+## A parallel assignment that panics leaves the variables before the panic unassigned {#a-parallel-assignment-that-panics-leaves-the-variables-before-the-panic-unassigned}
+
+Go assigns `x[1], x[k] = 4, 5` from left to right, so with `k` out of range `x[1]` is 4 when the panic starts. In the
+converted program `x[1]` keeps its old value. The same holds for a store through a nil pointer, `total, p.x = 9, 1`, where Go
+leaves 9 in `total`; a store to a nil map is right. The panic and its message are Go's, and an assignment that does not
+panic is right. Only a program that recovers and then reads one of those variables can tell. **Workaround:** write the
+assignments as separate statements, `x[1] = 4` and then `x[k] = 5`.
+<!-- 2026-12-22 (C4 finding 13, COORD's ruling: a documented difference). C# evaluates every target of a deconstruction,
+     `(x[1], x[k]) = (4, 5)`, before it stores the first value, and the targets are refs. The form stays because
+     `a[i], a[j] = a[j], a[i]` has to read as it does in Go. Measured on linux/amd64 against go run at 1.26.12: the slice
+     index and the nil pointer differ, the nil map and the separate statements match. -->
 
 ## A defined container's inner array reports length 0 through `reflect` when a type parameter, a func or another map holds it {#a-defined-containers-inner-array-reports-length-0-through-reflect-when-a-type-parameter-a-func-or-another-map-holds-it}
 

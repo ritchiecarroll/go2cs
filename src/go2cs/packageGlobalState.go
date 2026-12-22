@@ -525,6 +525,13 @@ var (
 // the conversion itself lifts. Guarded by packageLock.
 var packageConversionOnlyInterfaceLiterals map[string]bool
 
+// packageSharedAnonTypes holds the signature of every non-empty anonymous struct and interface this conversion's visited
+// files write inside the type of an assertion, a type-switch case or a type argument (collectSharedAnonTypes). Every
+// function-local lift of one is published, so the function that makes such a value and the one that asks for its type
+// name one C# type. The value is true when an exported declaration names the type too, so that its one lift has to be
+// public. Guarded by packageLock.
+var packageSharedAnonTypes map[string]bool
+
 // packagePublicLiftNames holds the package-level lifts this package has DECLARED public: publicized
 // (isPublicizedLiftedType) or public by the name rule, and never a function-local lift, which
 // localTypeAccess pins internal whatever its name reads. A reuse that needs a public type may take

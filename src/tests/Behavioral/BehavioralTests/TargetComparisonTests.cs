@@ -172,6 +172,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckAnonStructTypeArgVarDecl() => CheckTarget("AnonStructTypeArgVarDecl");
 
     [TestMethod]
+    public void CheckAnonTypeInsideAssertion() => CheckTarget("AnonTypeInsideAssertion");
+
+    [TestMethod]
     public void CheckAnonymousInterfaces() => CheckTarget("AnonymousInterfaces");
 
     [TestMethod]

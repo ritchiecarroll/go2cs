@@ -967,6 +967,36 @@ package scope under a function-prefixed name. Two Go type-identity rules ride th
   guarantees across files), and the adoption path's ordering generally. (Guarded by
   `TestPackageLevelAnonStructDedup`; a seeded whole-stdlib reconvert found the package-level extension's
   corpus footprint to be reflect's lookup-cache pair alone.)
+- **A type named inside an assertion, a type-switch case or a type argument has one lift in the whole package.** In
+  `v.([]struct{ N int })` or `case map[string]struct{ N int }:` the asserted type renders from its Go text, so the
+  anonymous struct or interface inside it is lifted first (`liftComposedAnonTypes`). C# compares `slice<A>` and
+  `slice<B>` by name, so the lift must also be the one the value was made with, usually in another function.
+  `collectSharedAnonTypes` therefore records every such type before the first file is visited, and a function-local
+  lift of a recorded struct is published to the package: whichever function comes first declares it and the others
+  name it. It is declared `public` when an exported function or variable names the type as well, or an exported field or
+  method of a declared type (`type Gen[E any] struct { Rows []struct{ N int } }`): a public member cannot take an
+  internal type, and a lift of its own would make the case miss.
+  An assertion to a struct literal itself, `v.(struct{ Cases []struct{ In, Out int } })`, records the types inside its
+  fields the same way.
+
+  <!-- source: src/tests/Behavioral/AnonTypeInsideAssertion/main.cs.target:113-114 -->
+  ```csharp
+      case slice<ask_type> x: {
+          return fmt.Sprint("slice ", len(x), x[0].N);
+  ```
+  <!-- source: src/tests/Behavioral/AnonTypeInsideAssertion/zmakers.cs.target:14 -->
+  ```csharp
+  internal static any makeSlice() { return slice<ask_type>([new(1), new(2)]); }
+  ```
+
+  A type that names a function's own type is not recorded. The record is the type's text, and the `type args struct` of
+  two table tests prints one text for two types. Only that function can write such a type, so its own lift serves every
+  use.
+
+  A type over a type parameter is not lifted there and stays refused by name, because each generic function declares
+  its own. A value that another package made is not matched either
+  ([Known issues](../KnownIssues.md#an-assertion-to-a-slice-or-map-of-an-anonymous-type-is-false-for-another-packages-value)).
+  (Guarded by `AnonTypeInsideAssertion`.)
 - **In a GENERIC function the deduped lift is used by its constructed name at every site.** An anonymous
   struct over the function's type parameters lifts to a declaration that binds the parameters it uses,
   `entries_R0<K, V>` for `struct{ K K; V V }` in `func entries[K comparable, V any]`, and every
