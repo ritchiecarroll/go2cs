@@ -783,8 +783,7 @@ internal static void serveFile(ResponseWriter w, ж<Request> Ꮡr, FileSystem fs
         serveError(w, msg, code);
         return;
     }
-    var fʗ1 = f;
-    deferᶠ(fʗ1.Close, ref ᒐ);
+    deferᶠ(f.Close, ref ᒐ);
 
     (var d, err) = f.Stat();
     if (err != nil) {
@@ -827,8 +826,7 @@ internal static void serveFile(ResponseWriter w, ж<Request> Ꮡr, FileSystem fs
         @string index = strings.TrimSuffix(name, "/") + indexPage;
         var (ff, errΔ1) = fs.Open(index);
         if (errΔ1 == nil) {
-            var ffʗ1 = ff;
-            deferᶠ(ffʗ1.Close, ref ᒐ);
+            deferᶠ(ff.Close, ref ᒐ);
             var (dd, errΔ2) = ff.Stat();
             if (errΔ2 == nil) {
                 d = dd;
