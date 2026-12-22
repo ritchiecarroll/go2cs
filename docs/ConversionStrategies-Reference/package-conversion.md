@@ -1790,19 +1790,24 @@ variable is assigned before the hook's own package is initialized. That matters 
 import alone: nothing else touches it. So a module package's `go2cs_test_host.cs` carries one more module
 initializer, in the host class, which holds no Go variable, and the test project compiles that file first:
 
+<!-- illustration: the host of the module in testHostImportInits_test.go; a test host is not committed -->
 ```csharp
-    [GoInit] internal static void initᴛᴛimports()
-    {
-        global::go.builtin.initPackage(typeof(global::go.testing_package));
-        global::go.builtin.initPackage(typeof(global::go.example.test.blank.tail_package));
-        global::go.builtin.initPackage(typeof(global::go.example.test.blank.side_package));
-    }
+    [GoInit] internal static void initᴛᴛimports() => global::go.builtin.initPackages(
+        typeof(global::go.testing_package),
+        typeof(global::go.example.test.blank.app_package),
+        typeof(global::go.example.test.blank.tail_package),
+        typeof(global::go.example.test.blank.side_package));
 ```
 
-The standard library's packages come first, then the module's and its dependencies' in Go's order. A
-standard-library test project is unchanged. <!-- testHostImportInits (testConversion.go); found 2026-12-22 on
+The standard library's packages come first, then the module's and its dependencies' in Go's order, and the package
+under test after what its internal test files import. `builtin.initPackages` loads every module first and only then
+runs the packages' initializations, as a program's entry point does: .NET holds a lock on a module while its
+module initializer runs, so an `init` that starts a goroutine of its own package and waits for it would never
+return there. A standard-library test project is unchanged. <!-- testHostImportInits (testConversion.go); found 2026-12-22 on
 google.golang.org/protobuf v1.36.12: the variables of proto's messageset_test.go look up extensions that only
-`import _ ".../msetextpb"` registers, so the host ended before its first test. --> Guarded by
+`import _ ".../msetextpb"` registers, so the host ended before its first test. The goroutine: github.com/prometheus/client_golang v1.24.1,
+whose prometheus package registers its collectors in `init`, and Registry.Register waits for a goroutine; nine test
+hosts ran until their deadline. --> Guarded by
 `TestTestHostInitializesTheTestFilesImportsFirst` and, built and run,
 `TestTestHostInitializesTheTestFilesImportsFirstRuns`.
 

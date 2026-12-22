@@ -910,3 +910,16 @@
   showed when several goroutines marshalled one message.
   <!-- golib ManagedPointerTokens.IsTokenArithmetic, Resolve, CarriedAt. GolibTests TokenOwnerTests; behavioral row
        TokenOwnerUnderCollection. Found by P5's run of protobuf's TestParallelMarshalMixed. -->
+- SEAT claude/p5-module-test-init — **Fixed: in a module's converted tests, a package that a test file imports only for
+  its side effects is initialized before the test file's variables, as in Go.** It was initialized after them. A test
+  variable that needed what the package registers ended the test run before its first test, as in protobuf's `proto`
+  package.
+  <!-- src/go2cs/testConversion.go testHostImportInits; converter tests TestTestHostInitializesTheTestFilesImportsFirst
+       and ...Runs. protobuf v1.36.12's own tests, 2026-12-22. -->
+- SEAT claude/p5-test-host-init-threads — **Fixed: a module's converted tests no longer hang when a package's `init`
+  function starts a goroutine of the package and waits for it.** The package initialized under a .NET lock that the
+  goroutine needed, so the test run ended at its deadline with no results, as in nine packages of Prometheus's
+  client library. A converted program was not affected.
+  <!-- src/core/golib/builtin.PackageInit.cs initPackages; src/go2cs/testConversion.go writeTestHost,
+       withProductionInit; converter test TestTestHostInitializesTheTestFilesImportsFirstRuns (packages waits and
+       asks). github.com/prometheus/client_golang's own tests, 2026-12-22. -->
