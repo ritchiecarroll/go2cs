@@ -2604,6 +2604,11 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 						return fmt.Sprintf("(%s).%s", v.convExpr(renderedBase, nil), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 					}
 
+					// A slice's array read by a method with a value receiver renders as the array itself (sliceArrayRead.go).
+					if packageSliceArrayReads[callExpr] {
+						return fmt.Sprintf("%s.%s", v.convExpr(renderedBase, nil), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
+					}
+
 					return fmt.Sprintf("(%s).Value.%s", v.convExpr(renderedBase, nil), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 				}
 			}
@@ -3653,7 +3658,7 @@ func (v *Visitor) hoistReceiverTemp(recvExpr ast.Expr, deref bool, selectorExpr 
 		}
 
 		if deref {
-			initExpr = PointerDerefOp + initExpr
+			initExpr = derefReceiver(recvExpr, initExpr)
 
 			if ptr, ok := types.Unalias(recvType).Underlying().(*types.Pointer); ok {
 				recvType = ptr.Elem()
@@ -3693,7 +3698,7 @@ func (v *Visitor) hoistReceiverTemp(recvExpr ast.Expr, deref bool, selectorExpr 
 	}
 
 	if deref {
-		initExpr = PointerDerefOp + initExpr
+		initExpr = derefReceiver(recvExpr, initExpr)
 	}
 
 	v.declareReceiverCopy(tempName, initExpr, selectorExpr)

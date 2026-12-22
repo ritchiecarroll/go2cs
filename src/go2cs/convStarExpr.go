@@ -36,6 +36,11 @@ func (v *Visitor) convStarExpr(starExpr *ast.StarExpr, context StarExprContext) 
 		return load
 	}
 
+	// `*(*A)(s)` read for its value, s a slice, is `A(s)` (sliceArrayRead.go).
+	if read, ok := sliceArrayReadOf(starExpr.X); ok {
+		return v.convExpr(read, nil)
+	}
+
 	// A dereference of `(*A)(p)` read for its value, p an unsafe.Pointer and A an unnamed array, is the array
 	// load door (arrayPointerElementDoor.go).
 	if door, ok := v.arrayPointerLoadDoor(starExpr); ok {

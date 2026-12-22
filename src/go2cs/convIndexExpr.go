@@ -189,7 +189,9 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 			// proc.go) — is a real ж box and needs the `.Value` deref: the old root-ident test
 			// mistook the selector's parameter ROOT for the indexed pointer and skipped it
 			// (CS0021 on every named-array-wrapper box index).
-			if ident, isBare := indexExpr.X.(*ast.Ident); !isBare || !v.isDerefdPointerParamIdent(ident) {
+			if _, isRead := sliceArrayReadOf(indexExpr.X); isRead {
+				// The base renders as the array, not a pointer to it (sliceArrayRead.go).
+			} else if ident, isBare := indexExpr.X.(*ast.Ident); !isBare || !v.isDerefdPointerParamIdent(ident) {
 				// A named pointer type itself named Value declares the member as NamedWrapperValue (pointerWrapperMember).
 				ptrDeref = "." + v.pointerWrapperMember(typeAndVal.Type, "Value")
 
@@ -439,7 +441,7 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 	// `(ж<array<uint64>>)(uintptr)(x).Value[0]` — the `.Value` read the inner @unsafe.Pointer's
 	// uintptr, then indexed a nuint (CS0021). Wrap the cast before appending. Fifth instance of
 	// the cast-precedence family.
-	if call, ok := indexExpr.X.(*ast.CallExpr); ok && v.callExprIsTypeConversion(call) {
+	if call, ok := indexExpr.X.(*ast.CallExpr); ok && v.callExprIsTypeConversion(call) && !packageSliceArrayReads[call] {
 		baseExpr = "(" + baseExpr + ")"
 	}
 
@@ -628,7 +630,8 @@ func (v *Visitor) derefdPointerConversion(expr ast.Expr) *ast.CallExpr {
 
 	call, ok := ast.Unparen(star.X).(*ast.CallExpr)
 
-	if !ok || !v.callExprIsTypeConversion(call) {
+	// A slice's array that is only read renders as the array, with no pointer to select through (sliceArrayRead.go).
+	if !ok || !v.callExprIsTypeConversion(call) || packageSliceArrayReads[call] {
 		return nil
 	}
 
