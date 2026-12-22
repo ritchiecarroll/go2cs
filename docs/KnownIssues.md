@@ -152,18 +152,18 @@ this address.
 
 `v := (*T)(unsafe.Pointer(&s))`, where `s` and `T` have the same fields in the same order but one of them wraps a
 pointer that the other holds bare, reads and writes a field that holds no pointer, such as an `int` beside the
-pointer, as Go does: `v.b`, `v.b = 6` and `&v.b` reach `s.b`. Reading the pointer field (`*v.a`), the whole struct
-(`*v`), or a field of the unnamed view (`(*T)(unsafe.Pointer(&s)).b`) panics with `runtime error: dereference of a
-managed pointer with no address (*T over 0x… — the order token of a reference-bearing pointee at offset 0, Q44 §10.3
-arm 2a; …)`. Go reads `s` through the view. For `type PT *int`, it is `withPT{a PT; b int}` read as `withIP{a *int;
-b int}`, or the reverse, from a variable or a slice element alike. .NET places a defined pointer, a `type UP
-unsafe.Pointer`, or an embedded one-pointer struct after a scalar beside it, and a bare pointer before it, so the two
-layouts disagree where Go's agree, and storage that holds a pointer has no address to read the other layout at. A
-`[2]PT` read as `[2]*int` is refused the same way. A view whose fields sit at the same place on both sides works as in
-Go: two `PT` fields read as two `*int` fields, or a lone `PT` read as a `*int`. Workaround: name the view and read its
-scalars, or copy the fields by name, `withIP{(*int)(w.a), w.b}`.
-The named view's scalars read as Go's only in selectors written where it is in scope, `v.b`. Handed on, to a method
-with a pointer receiver or to a `func(*withIP)`, the view panics with the same text.
+pointer, as Go does: `v.b`, `v.b = 6` and `&v.b` reach `s.b`, and so does a selector on the conversion itself,
+`(*T)(unsafe.Pointer(&s)).b`. Reading the pointer field (`*v.a`) or the whole struct (`*v`) panics with `runtime
+error: dereference of a managed pointer with no address (*T over 0x… — the order token of a reference-bearing pointee
+at offset 0, Q44 §10.3 arm 2a; …)`. Go reads `s` through the view. For `type PT *int`, it is `withPT{a PT; b int}`
+read as `withIP{a *int; b int}`, or the reverse, from a variable or a slice element alike. .NET places a defined
+pointer, a `type UP unsafe.Pointer`, or an embedded one-pointer struct after a scalar beside it, and a bare pointer
+before it, so the two layouts disagree where Go's agree, and storage that holds a pointer has no address to read the
+other layout at. A `[2]PT` read as `[2]*int` is refused the same way. A view whose fields sit at the same place on
+both sides works as in Go: two `PT` fields read as two `*int` fields, or a lone `PT` read as a `*int`. Workaround:
+read the view's scalars by selector, or copy the fields by name, `withIP{(*int)(w.a), w.b}`.
+The view's scalars read as Go's only in selectors written on it, `v.b`. Handed on, to a method with a pointer
+receiver or to a `func(*withIP)`, the view panics with the same text.
 <!-- 2026-12-18, claude/r-defined-ptr-struct fold 2 (COORD 005734Z item 4 and NIT 3a; the A-reviewer's RD7, RD8 and RD6s
      struct views): the fold's ReinterpretAliasing.LayoutCompatible requires equal CLR field offsets, so the view is a
      native box over the source's order token; before it, the view aliased and read the box's reference as b (the seat
@@ -171,8 +171,10 @@ with a pointer receiver or to a `func(*withIP)`, the view panics with the same t
      (ж.NativeBox.cs FieldRef) tested the field's own layout before the token, and the whole-value read the struct's. Fold
      2 tests the token first in both, and a field of the view is the source's own field at the same Go offset where one
      of that type is there (ж<T>.TokenField, FieldRefBox.NativeFieldAt), the interior walk the token-arithmetic arm
-     already takes; `&v.b` had read as the nil pointer. The unnamed view's field is emitted as a whole-value read
-     (`.Value.b`), which this does not reach. Pinned by GolibTests ReinterpretClrFieldOrderTests and by the row
+     already takes; `&v.b` had read as the nil pointer. The unnamed view's field was emitted as a whole-value read
+     (`.Value.b`), which this did not reach; since claude/r-unnamed-view-field (2026-12-21) it is emitted through the
+     field property, as the named view's is, and the row's "struct view inline" arm holds it to Go. Pinned by GolibTests
+     ReinterpretClrFieldOrderTests and by the row
      DefinedPointerStorageReinterpret's "struct view" arms (each prints "ok" for Go's reading or the refusal and reds when
      the offset test is lost) and its "struct view scalar" arm (= Go, red with TokenField disabled). -->
 
@@ -226,15 +228,32 @@ with element pointers, `&arr[0] == &pa[0]` for `pa := &arr`.
 dereference of a managed pointer with no address`, where Go stores `&x` in `up`. Workaround: `up =
 unsafe.Pointer(&x)`.
 
-## `reflect.Value.SetPointer` on an `unsafe.Pointer` field panics {#reflect-value-setpointer-on-an-unsafe-pointer-field-panics}
+## `reflect.Value.SetPointer` on an `unsafe.Pointer` panics {#reflect-value-setpointer-on-an-unsafe-pointer-field-panics}
 
 `v.Field(i).SetPointer(p)`, for an `unsafe.Pointer` field of an addressable struct `v`, panics with a nil
-dereference, where Go stores `p` in the field. Workaround: `v.Field(i).Set(reflect.ValueOf(p))`, or assign the
-field.
+dereference, where Go stores `p` in the field, and so does `SetPointer` on
+`reflect.New(reflect.TypeOf(unsafe.Pointer(nil))).Elem()`. Workaround: `v.Field(i).Set(reflect.ValueOf(p))`, or assign
+the field.
 <!-- 2026-12-21, claude/g-unsafe-slot-write (COORD's L1 seat): the three entries above come from G's pointer-shape census
      (S1 narrowed to element 0 against the whole array, the reverse store and SetPointer), measured with a converted
      probe against go run (go1.26.12) at e1e1c70955, and each workaround probed the same way. The NewAt sentence on a
      byte element read as a wider type is the census's S2, a refusal by name. -->
+<!-- 2026-12-22, claude/c1-reflect-unsafe-pointer (P3's NOTE 4): the reflect.New arm, probed the same way at 6741156d87;
+     its Set workaround equals go run. -->
+
+## A type defined as `unsafe.Pointer` reflects as a struct, and `fmt` prints it in braces {#a-type-defined-as-unsafe-pointer-reflects-as-a-struct}
+
+For `type P unsafe.Pointer` and `p` a `P`, `reflect.TypeOf(p).Kind()` is `reflect.Struct`, where Go says
+`reflect.UnsafePointer`, and so is the kind of a value converted to `P` with `reflect.Value.Convert`. What reads the kind
+follows it, without an error in these cases: `fmt.Println(p)` prints the pointer in braces, `{0xc000012345}`, `%p` prints
+`%!p(main.P={0xc000012345})`, `ConvertibleTo` between `P` and `unsafe.Pointer` is false, and
+`reflect.ValueOf(p).UnsafePointer()` and `Pointer()` do not name what `p` points to. `IsNil` and `SetPointer` panic, naming a
+struct value. The type's name, `==`, a map keyed by `P`, `reflect.DeepEqual`, `Value.Equal`, `Value.Set`, and conversions
+written in the code work as in Go. Workaround: convert first, `fmt.Println(unsafe.Pointer(p))` or
+`reflect.ValueOf(unsafe.Pointer(p))`.
+<!-- 2026-12-22, claude/c1-reflect-unsafe-pointer (P3's NOTE 3): golib's GoReflect.KindOf has no arm for the generated
+     wrapper over unsafe.Pointer, so it falls to the struct arm. Measured with a converted probe of 36 lines against go run
+     (go1.26.12) at 6741156d87 with this branch's reflect fix; each form named here is one of its lines. -->
 
 ## A slice of pointers, or a map, read as one of another type is refused {#a-slice-of-pointers-or-a-map-read-as-one-of-another-type-is-refused}
 

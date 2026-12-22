@@ -82,7 +82,7 @@ internal static void ptrFieldArm() {
     }
     nint lost = 0;
     foreach (var (i, p) in range(cells)) {
-        if ((@unsafe.Pointer.To<cell>(p)).Value.n != i) {
+        if ((@unsafe.Pointer.To<cell>(p)).n != i) {
             lost++;
         }
     }
@@ -99,7 +99,7 @@ internal static void ptrFieldArm() {
     (@unsafe.Pointer.To<uintptr>((@unsafe.Pointer)new spl.Ptr(@unsafe.Pointer.FromPinnedBox(Ꮡu)))).Value = 43;
     ref var q = ref heap<spl.Ptr>(out var Ꮡq);
     (@unsafe.Pointer.To<spl.Ptr>((@unsafe.Pointer)new spl.Ptr(@unsafe.Pointer.FromPinnedBox(Ꮡq)))).Value = new spl.Ptr(@unsafe.Pointer.FromPinnedBox(c));
-    fmt.Println("ptrfield pointees", (@unsafe.Pointer.To<lazyNode>(up)).Value.n, u, (@unsafe.Pointer.To<lazyNode>(q)).Value.n);
+    fmt.Println("ptrfield pointees", (@unsafe.Pointer.To<lazyNode>(up)).n, u, (@unsafe.Pointer.To<lazyNode>(q)).n);
 }
 
 } // end main_package
