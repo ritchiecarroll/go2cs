@@ -90,8 +90,10 @@ untouched.
 One shape meets the multi-value spread instead: a call whose one argument is a multi-value call, `pick()(g())` or
 `mk().add(g())`. The spread hoists `g()`'s results into tuple temps ahead of the statement, so a callee or a receiver
 that is itself a call is hoisted into the same prelude first, as `evalᴛN` (`hoistSpreadCallee`), and Go's order holds:
-the function value and the receiver, then the arguments. Only a callee or receiver that is a call moves; a function
-name, a func variable and a plain receiver read nothing a call orders. A package-level initializer has no statement
+the function value and the receiver, then the arguments. A callee that contains a call moves too: a func value or an
+interface receiver whole, `runs()[0](g())`, since gc reads it at its place, and otherwise the calls in the receiver,
+`hp().p.Set(g())` (`spreadCalleeHoists`). Without a spread the same func value or interface receiver is an early form
+(`earlyCallee`). A function name, a func variable and a plain receiver run nothing and stay where they are. A package-level initializer has no statement
 prelude, but the spread spills there too: into a hidden static tuple field written ahead of the var, or, for a var
 whose initializer runs in its init method, into a statement of that method. The callee follows it: a hidden static
 field of its own, `evalᴛNʗ`, written ahead of the tuple field (static field initializers run in textual order), or a

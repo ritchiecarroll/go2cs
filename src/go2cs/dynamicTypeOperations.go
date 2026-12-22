@@ -242,7 +242,8 @@ func registerDynamicTypeName(signature, csTypeName string) {
 // an alias's target is left to its alias, and a hand-owned file is left out. Its visit registers
 // like any other, but whether its .cs declares the lift is the hand-owner's choice, so nothing else
 // is pointed at it. Leaving a shape out keeps the old behaviour for it: the local lift mints a
-// second type, the ordering split this pass narrows.
+// second type, the ordering split this pass narrows. The structs a GENERIC struct declaration lifts over its own
+// parameters are recorded beside them (collectGenericStructLifts).
 func collectPendingPackageAnonStructLifts(files []FileEntry, info *types.Info) {
 	pending := map[string]*ast.StructType{}
 
@@ -290,6 +291,8 @@ func collectPendingPackageAnonStructLifts(files []FileEntry, info *types.Info) {
 	packageLock.Lock()
 	packagePendingAnonStructLifts = pending
 	packageLock.Unlock()
+
+	collectGenericStructLifts(files, info)
 }
 
 // collectConversionOnlyInterfaceLiterals records, before any file of this conversion is visited, the signature of every

@@ -611,137 +611,139 @@ retry:
     var assistWorkPerByte = ᏑgcController.ᏑassistWorkPerByte.Load();
     var assistBytesPerWork = ᏑgcController.ᏑassistBytesPerWork.Load();
     var debtBytes = -gp.gcAssistBytes;
-    var scanWork = (int64)(assistWorkPerByte * (float64)debtBytes);
-    if (scanWork < gcOverAssistWork) {
-        scanWork = gcOverAssistWork;
-        debtBytes = (int64)(assistBytesPerWork * (float64)scanWork);
-    }
-
-    // Steal as much credit as we can from the background GC's
-    // scan credit. This is racy and may drop the background
-    // credit below 0 if two mutators steal at the same time. This
-    // will just cause steals to fail until credit is accumulated
-    // again, so in the long run it doesn't really matter, but we
-    // do have to handle the negative credit case.
-    var bgScanCredit = ᏑgcController.ᏑbgScanCredit.Load();
-    var stolen = (int64)0;
-    if (bgScanCredit > 0) {
-        if (bgScanCredit < scanWork) {
-            stolen = bgScanCredit;
-            gp.gcAssistBytes += 1 + (int64)(assistBytesPerWork * (float64)stolen);
-        } else {
-            stolen = scanWork;
-            gp.gcAssistBytes += debtBytes;
+    {
+        var scanWork = (int64)(assistWorkPerByte * (float64)debtBytes);
+        if (scanWork < gcOverAssistWork) {
+            scanWork = gcOverAssistWork;
+            debtBytes = (int64)(assistBytesPerWork * (float64)scanWork);
         }
-        ᏑgcController.ᏑbgScanCredit.Add(-stolen);
 
-        scanWork -= stolen;
-
-        if (scanWork == 0) {
-            // We were able to steal all of the credit we
-            // needed.
-            if (enteredMarkAssistForTracing) {
-                var trace = traceAcquire();
-                if (trace.ok()) {
-                    trace.GCMarkAssistDone();
-                    // Set this *after* we trace the end to make sure
-                    // that we emit an in-progress event if this is
-                    // the first event for the goroutine in the trace
-                    // or trace generation. Also, do this between
-                    // acquire/release because this is part of the
-                    // goroutine's trace state, and it must be atomic
-                    // with respect to the tracer.
-                    gp.inMarkAssist = false;
-                    traceRelease(trace);
-                } else {
-                    // This state is tracked even if tracing isn't enabled.
-                    // It's only used by the new tracer.
-                    // See the comment on enteredMarkAssistForTracing.
-                    gp.inMarkAssist = false;
-                }
+        // Steal as much credit as we can from the background GC's
+        // scan credit. This is racy and may drop the background
+        // credit below 0 if two mutators steal at the same time. This
+        // will just cause steals to fail until credit is accumulated
+        // again, so in the long run it doesn't really matter, but we
+        // do have to handle the negative credit case.
+        var bgScanCredit = ᏑgcController.ᏑbgScanCredit.Load();
+        var stolen = (int64)0;
+        if (bgScanCredit > 0) {
+            if (bgScanCredit < scanWork) {
+                stolen = bgScanCredit;
+                gp.gcAssistBytes += 1 + (int64)(assistBytesPerWork * (float64)stolen);
+            } else {
+                stolen = scanWork;
+                gp.gcAssistBytes += debtBytes;
             }
-            return;
+            ᏑgcController.ᏑbgScanCredit.Add(-stolen);
+
+            scanWork -= stolen;
+
+            if (scanWork == 0) {
+                // We were able to steal all of the credit we
+                // needed.
+                if (enteredMarkAssistForTracing) {
+                    var trace = traceAcquire();
+                    if (trace.ok()) {
+                        trace.GCMarkAssistDone();
+                        // Set this *after* we trace the end to make sure
+                        // that we emit an in-progress event if this is
+                        // the first event for the goroutine in the trace
+                        // or trace generation. Also, do this between
+                        // acquire/release because this is part of the
+                        // goroutine's trace state, and it must be atomic
+                        // with respect to the tracer.
+                        gp.inMarkAssist = false;
+                        traceRelease(trace);
+                    } else {
+                        // This state is tracked even if tracing isn't enabled.
+                        // It's only used by the new tracer.
+                        // See the comment on enteredMarkAssistForTracing.
+                        gp.inMarkAssist = false;
+                    }
+                }
+                return;
+            }
         }
-    }
-    if (!enteredMarkAssistForTracing) {
-        var trace = traceAcquire();
-        if (trace.ok()) {
-            trace.GCMarkAssistStart();
-            // Set this *after* we trace the start, otherwise we may
-            // emit an in-progress event for an assist we're about to start.
-            gp.inMarkAssist = true;
-            traceRelease(trace);
-        } else {
-            gp.inMarkAssist = true;
-        }
-        // In the new tracer, set enter mark assist tracing if we
-        // ever pass this point, because we must manage inMarkAssist
-        // correctly.
-        //
-        // See the comment on enteredMarkAssistForTracing.
-        enteredMarkAssistForTracing = true;
-    }
-
-    // Perform assist work
-    systemstack([GoFunc("gcAssistAlloc.func2")] () => {
-        gcAssistAlloc1(Ꮡgp, scanWork);
-        // The user stack may have moved, so this can't touch
-        // anything on it until it returns from systemstack.
-    });
-
-    var completed = gp.param != nil;
-    gp.param = default;
-    if (completed) {
-        gcMarkDone();
-    }
-
-    if (gp.gcAssistBytes < 0) {
-        // We were unable steal enough credit or perform
-        // enough work to pay off the assist debt. We need to
-        // do one of these before letting the mutator allocate
-        // more to prevent over-allocation.
-        //
-        // If this is because we were preempted, reschedule
-        // and try some more.
-        if (gp.preempt) {
-            Gosched();
-            goto retry;
-        }
-
-        // Add this G to an assist queue and park. When the GC
-        // has more background credit, it will satisfy queued
-        // assists before flushing to the global credit pool.
-        //
-        // Note that this does *not* get woken up when more
-        // work is added to the work list. The theory is that
-        // there wasn't enough work to do anyway, so we might
-        // as well let background marking take care of the
-        // work that is available.
-        if (!gcParkAssist()) {
-            goto retry;
-        }
-
-        // At this point either background GC has satisfied
-        // this G's assist debt, or the GC cycle is over.
-    }
-    if (enteredMarkAssistForTracing) {
-        var trace = traceAcquire();
-        if (trace.ok()) {
-            trace.GCMarkAssistDone();
-            // Set this *after* we trace the end to make sure
-            // that we emit an in-progress event if this is
-            // the first event for the goroutine in the trace
-            // or trace generation. Also, do this between
-            // acquire/release because this is part of the
-            // goroutine's trace state, and it must be atomic
-            // with respect to the tracer.
-            gp.inMarkAssist = false;
-            traceRelease(trace);
-        } else {
-            // This state is tracked even if tracing isn't enabled.
-            // It's only used by the new tracer.
+        if (!enteredMarkAssistForTracing) {
+            var trace = traceAcquire();
+            if (trace.ok()) {
+                trace.GCMarkAssistStart();
+                // Set this *after* we trace the start, otherwise we may
+                // emit an in-progress event for an assist we're about to start.
+                gp.inMarkAssist = true;
+                traceRelease(trace);
+            } else {
+                gp.inMarkAssist = true;
+            }
+            // In the new tracer, set enter mark assist tracing if we
+            // ever pass this point, because we must manage inMarkAssist
+            // correctly.
+            //
             // See the comment on enteredMarkAssistForTracing.
-            gp.inMarkAssist = false;
+            enteredMarkAssistForTracing = true;
+        }
+
+        // Perform assist work
+        systemstack([GoFunc("gcAssistAlloc.func2")] () => {
+            gcAssistAlloc1(Ꮡgp, scanWork);
+            // The user stack may have moved, so this can't touch
+            // anything on it until it returns from systemstack.
+        });
+
+        var completed = gp.param != nil;
+        gp.param = default;
+        if (completed) {
+            gcMarkDone();
+        }
+
+        if (gp.gcAssistBytes < 0) {
+            // We were unable steal enough credit or perform
+            // enough work to pay off the assist debt. We need to
+            // do one of these before letting the mutator allocate
+            // more to prevent over-allocation.
+            //
+            // If this is because we were preempted, reschedule
+            // and try some more.
+            if (gp.preempt) {
+                Gosched();
+                goto retry;
+            }
+
+            // Add this G to an assist queue and park. When the GC
+            // has more background credit, it will satisfy queued
+            // assists before flushing to the global credit pool.
+            //
+            // Note that this does *not* get woken up when more
+            // work is added to the work list. The theory is that
+            // there wasn't enough work to do anyway, so we might
+            // as well let background marking take care of the
+            // work that is available.
+            if (!gcParkAssist()) {
+                goto retry;
+            }
+
+            // At this point either background GC has satisfied
+            // this G's assist debt, or the GC cycle is over.
+        }
+        if (enteredMarkAssistForTracing) {
+            var trace = traceAcquire();
+            if (trace.ok()) {
+                trace.GCMarkAssistDone();
+                // Set this *after* we trace the end to make sure
+                // that we emit an in-progress event if this is
+                // the first event for the goroutine in the trace
+                // or trace generation. Also, do this between
+                // acquire/release because this is part of the
+                // goroutine's trace state, and it must be atomic
+                // with respect to the tracer.
+                gp.inMarkAssist = false;
+                traceRelease(trace);
+            } else {
+                // This state is tracked even if tracing isn't enabled.
+                // It's only used by the new tracer.
+                // See the comment on enteredMarkAssistForTracing.
+                gp.inMarkAssist = false;
+            }
         }
     }
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }

@@ -391,7 +391,7 @@ public static S Clone<S, E>(S s)
     }
     // Avoid s[:0:0] as it leads to unwanted liveness when cloning a
     // zero-length slice of a large array; see https://go.dev/issue/68488.
-    return appendꓸꓸꓸ<S, E>(new S{}, s);
+    return appendꓸꓸꓸ<S, E>(S.Wrap(slice<E>([])), s);
 }
 
 // Compact replaces consecutive runs of equal elements with a single copy.

@@ -345,7 +345,7 @@ internal static void stringData⁔(/*this*/ ref traceBuf buf, @string s) {
 //
 //go:nosplit
 internal static bool available⁔(/*this*/ ref traceBuf buf, nint size) {
-    return len(buf.arr) - buf.pos >= size;
+    return /* len(buf.arr) */ 65504 - buf.pos >= size;
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)

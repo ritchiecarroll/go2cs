@@ -75,10 +75,10 @@ internal static partial void ask(@string name, any v) {
             fmt.Println(name, "pointer to slice", (p.ValueSlot)[0].N);
         }
     }
-    if (v._<array<ask_type>>(out var a)) {
+    if (v._<array<ask_type>>(ᐧ, 2) is (var a, true)) {
         fmt.Println(name, "array", a, a[1].N);
     }
-    if (v._<channel<ask_type>>(out var c)) {
+    if (v._ᶜʰ<channel<ask_type>>(ᐧ, GoChanDir.Both) is (var c, true)) {
         fmt.Println(name, "chan", (ᐸꟷ(c)).N);
     }
     if (v._ᶠ<Func<ask_type, ask_typeᴛ2>>(out var f)) {

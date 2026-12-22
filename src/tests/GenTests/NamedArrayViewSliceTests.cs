@@ -126,4 +126,32 @@ public class NamedArrayViewSliceTests
 
         Assert.AreEqual(0, errors.Length, "the slice forms do not compile over the chain:\n" + string.Join("\n", errors.Select(error => error.ToString())));
     }
+
+    /// <summary>
+    /// Go converts between a type of the chain and the array itself, `board(a)` and `[8]uint64(b)`. C# applies one
+    /// user-defined conversion, and each wrapper had the one to the next wrapper only (CS0030).
+    /// </summary>
+    [TestMethod]
+    public void ADefinedArrayChainConvertsToAndFromTheArray()
+    {
+        (Compilation output, _) = Run(
+            """
+                [GoType("[8]uint64")] partial struct grid;
+                [GoType("grid")] partial struct board;
+                [GoType("board")] partial struct table;
+
+                internal static void Probe(array<uint64> a, board b, table c) {
+                    b = (board)a;
+                    c = a;
+                    a = (array<uint64>)b;
+                    a = c;
+                    table[] elements = new table[]{new uint64[]{1}.array(8)};
+                    b = (board)(array<uint64>)c;
+                }
+            """);
+
+        Diagnostic[] errors = output.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ToArray();
+
+        Assert.AreEqual(0, errors.Length, "the conversions do not compile over the chain:\n" + string.Join("\n", errors.Select(error => error.ToString())));
+    }
 }

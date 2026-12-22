@@ -308,6 +308,13 @@ namespace go;
         if (AliasingReinterpret<T, TDst>(box) is { } aliased)
             return aliased;
 
+        // A pointer to an array read as a pointer to another array type of the same elements, `(*[3]int)(&b)`: the two C#
+        // forms are not one layout, so the pointer made here holds a value of the other form over the same elements and
+        // answers the source's identity (SharedArrayBox). Not one of the arms reflect.NewAt shares: a `[2]int` and a `[3]int`
+        // are one C# type, and only the converter's own site knows that the two lengths agree.
+        if (SharedArrayPair<T, TDst>.Applies && SharedArrayBox<TDst>.TryOver(box) is { } shared)
+            return shared;
+
         // The prefix downcast's MISS: a first-field view whose offset-0 chain reaches no box of the destination type. A
         // container on the chain that can be READ as the destination is Go's answer -- `(*Vec)(unsafe.Pointer(&p.A))` with p a
         // Point{A, B} is p read as a Vec -- so the nearest one, outward, answers, as reflect.NewAt and an interface header's

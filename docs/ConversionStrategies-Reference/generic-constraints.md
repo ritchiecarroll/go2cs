@@ -1599,6 +1599,18 @@ An array reached through a pointer (`p[i]`, where `p` is a `*[5]int`) takes the 
 
 Guarded by: `ArrayPointerInt64Index` (output compared with Go).
 
+A type parameter takes the same bridge wherever Go converts an integer to a size or an index: the length, capacity or
+size hint of `make` (a type parameter has no conversion to `nint`, so the call bound `slice<T>(T[])` and failed, CS1503),
+a string's index, and the element address `&a[i]`:
+
+<!-- source: src/tests/Behavioral/IntegerTypeParamSizes/main.cs.target:18 -->
+```csharp
+    var s = new slice<T>((nint)(builtin.ConvertToUInt64<T>(n)));
+```
+
+Guarded by: `IntegerTypeParamSizes` (sizes and indices of signed, unsigned and defined types, and the panic of each one
+out of range).
+
 The companion **shift-*count*** case —
 `1 << (id % 8)` where the count is a numeric type parameter, coerced to `int` by `intCastOperand`
 (the same coercion the shift-width machinery uses) — routes through the same bridge, with the constant
@@ -3212,7 +3224,7 @@ The same conversion covers Go's `T(s)` and `var s T = "a"`, which declares `T` r
 
 `StringToType<T>` throws `NotSupportedException` only for a type argument that lacks the `IGoStringWrapper<T>` member, and go2cs-gen gives that member to every defined string type, hand-owned files included; the one type that could lack it is a hand-written struct that does not pass through go2cs-gen, and no string-only constraint in std is instantiated with one.
 <!-- the throw: src/core/golib/builtin.TypeParamConversions.cs:469 `StringWrapperOf<T>.Instance ?? throw new NotSupportedException`; the member:
-     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:749 `.FromString(@string value) => new`.
+     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:764 `.FromString(@string value) => new`.
      Census of string-only constraints in std instantiated with a hand-written struct: 0 (C1, the CS0315 ~string seat). -->
 
 The conversion is a separate method rather than a `ConvertToType<T>(@string)` overload: `@string` converts implicitly from a rune, so an `@string` overload would make the numeric `ConvertToType<T>(int literal)` calls ambiguous.
@@ -3222,6 +3234,31 @@ A constraint with METHODS beside its `~string` term (`interface{ ~string; String
      instantiation failed CS0315, the built-in string included (BOARD 2026-11-28 P2 row, COORD ruling 2026-11-30 20:32Z). -->
 
 Guarded by `ApproxStringDefinedType` (every shape above plus `len`, indexing, sub-slicing, concatenation, rune ranging over non-ASCII text, `cmp.Ordered` and a named `Str` constraint, tagged and tagless switches over a string and a numeric type parameter, `T` as a map key, a typed constant, the conversions out of `T`, three-argument `min` and `max`, and the two indirect constraints, instantiated at `Mode` and at `string`, output-compared against `go run`), by GenTests `StringWrapperConversionTests` for the generated member, and by `typeParamUntypedConst_test.go` in the converter.
+
+## A conversion to or from a slice type parameter goes through its core slice
+`string(x)`, `T(s)` and `[]E(x)` with `T ~[]byte` or `S ~[]E` have no C# cast (CS0030), and golib's `@string` constructor takes no `ISlice<byte>` (CS1503). The constraint carries both directions. From the parameter, golib's sharing constructor reads the value as its core slice, `new slice<byte>(x)`. To the parameter, the static `Wrap` its constraint names (`ISliceWrap<T, E>`) gives a slice the type `T`. Both keep the backing array and nil, as Go does. A string end copies, as Go's does:
+
+```go
+func toS[T Bytes](x T) string    { return string(x) }
+func from[T ~[]byte](s string) T { return T(s) }
+func toCore[T ~[]byte](x T) []byte { return []byte(x) }
+```
+<!-- source: src/tests/Behavioral/SliceTypeParamConversion/main.cs:17-19, 26-28, 48-50 -->
+```csharp
+internal static @string toS<T>(T x)
+    where T : /* Bytes */ ISlice<byte>, ISupportMake<T>, ISliceWrap<T, byte>, new()
+{ return (@string)new slice<byte>(x); }
+…
+internal static T from<T>(@string s)
+    where T : /* ~[]byte */ ISlice<byte>, ISupportMake<T>, ISliceWrap<T, byte>, new()
+{ return T.Wrap(slice<byte>(s)); }
+…
+internal static slice<byte> toCore<T>(T x)
+    where T : /* ~[]byte */ ISlice<byte>, ISupportMake<T>, ISliceWrap<T, byte>, new()
+{ return new slice<byte>(x); }
+```
+
+A constraint whose terms have different underlying slices, `~[]byte | ~[]rune`, has no core slice, and a conversion of it does not build. (`sliceTypeParamConversion.go`; behavioral test `SliceTypeParamConversion`.)
 
 ## A constraint with a type term and methods takes its implementer as a type argument
 
@@ -3850,7 +3887,8 @@ a pointer or slice type argument, nor a struct that holds the parameter only thr
 **Limits.** A zero that Go builds and never shows refuses too: a `var zero T` returned only on one branch (a stack's
 `Pop`, whose other branch returns an element) refuses on every call, and named results that a map hit overwrites
 refuse on the hit. Refusing where the zero is read instead was measured and declined: it puts a test on every length
-read of every array. Not covered: a receive from a closed channel made there (`make(chan T)`), a failed type assertion, a composite literal
+read of every array. Not covered: a receive from a closed channel made there (`make(chan T)`), a failed type
+assertion to the type parameter in a method or an exported function, a composite literal
 that leaves a type-parameter field out, and the elements of `make([]T, n)` and of an array of `T` (`var a [2]T`), in
 generic code (a slice or array whose elements are all assigned before they are read is right); and a generic struct holding both its type
 parameter and an array field of its own (it is built through its constructor before the zero check is

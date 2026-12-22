@@ -782,7 +782,7 @@ internal static void unsafeRead⁔(/*this*/ ref consistentHeapStats m, ж<heapSt
 
     assertWorldStopped();
 
-    foreach (var i in range(len(m.stats))) {
+    foreach (var i in range(/* m.stats */ 3)) {
         @out.merge(Ꮡ(m.stats, i));
     }
 }
