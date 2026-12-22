@@ -2780,10 +2780,11 @@ Four boundaries are deliberate:
   `type Set map[[2]string]bool`) — the same one-sentence boundary the chan direction draws, for the
   same reason: its managed form is a go2cs-gen wrapper rather than `array<T>`/`map<K,V>`. An ALIAS
   for one IS its target and is stamped (`types.Unalias` resolves it).
-- **A SECOND nesting level is not carried** — `[][2]int`, `map[K]map[[2]string]V`, a func field's
-  parameters. The cargo has exactly one `Elem()` slot and one `Key()` slot, so a second level has
-  nowhere to live and no measured consumer asks (the inverse-atomic rule). `reflect.Type.String()` still
-  renders `[][2]int` as `[][]int`, unchanged.
+- **A second level of KEY is not carried** — `map[K]map[[2]string]V` — nor a func field's parameters. The
+  cargo has exactly one `Key()` slot, so a second level has nowhere to live and no measured consumer asks
+  (the inverse-atomic rule). An array under a second container IS carried: the `Elem()` slot is a flat list
+  that a slice and a map hand down unshifted, so `[][][2]float64` and `map[string][][3]int` record `[2]` and
+  `[3]` (`NilSliceArrayLength`).
 - **A func PARAMETER of map type is not stamped.** The dims comment reaches parameters already, but
   nothing measured reads `reflect.TypeOf(f).In(i).Key().Len()`.
 
@@ -2977,7 +2978,8 @@ channel or a pointer, is created carrying that array's length. A nil slice or ma
 measure, so the length rides the variable's heap box instead: `heap` and `new` take the lengths as
 trailing arguments and build an `ArrayDimsBox<T>`, a `ж<T>` box that also reports them. So
 `reflect.TypeOf(&s).Elem().Elem()` answers `Len` 4 for `var s [][4]int32` before anything is
-assigned, and so do `encoding/gob` and `reflect.Value.Set` when they fill `s` through its address.
+assigned, and so do `encoding/gob` and `reflect.Value.Set` when they fill `s` through its address. The address
+itself passes the lengths too, `Ꮡs.OrTypedNil(4L)`, for a variable whose box has none (below).
 
 ```go
 	var s [][4]int32
@@ -2993,7 +2995,7 @@ assigned, and so do `encoding/gob` and `reflect.Value.Set` when they fill `s` th
 <!-- source: src/tests/Behavioral/SliceArrayAddrDims/main.cs.target:48-49 -->
 ```csharp
     ref var s = ref heap<slice<array<int32>>>(out var Ꮡs, 4L);
-    @try("&s nil var Elem.Elem", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => lenOf(reflect.TypeOf(Ꮡs).Elem().Elem()));
+    @try("&s nil var Elem.Elem", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => lenOf(reflect.TypeOf(Ꮡs.OrTypedNil(4L)).Elem().Elem()));
 ```
 
 <!-- source: src/tests/Behavioral/SliceArrayAddrDims/main.cs.target:60 -->
@@ -3016,6 +3018,35 @@ assigned, and so do `encoding/gob` and `reflect.Value.Set` when they fill `s` th
 the one a typed nil uses: a slice, a map's value, a channel and a pointer hand the lengths on unshifted,
 an array takes one, and a named type is read through its underlying type (`type Named [][4]int32` above).
 A variable initialized with a value takes the value's lengths rather than a stamp.
+
+That value may be a nil, which has none: `conv := [][2]int(nil)`, a parameter, a result, a field, an element.
+Its box is made without them, so the address passes them where it enters an interface, the last place that names
+the static type:
+
+```go
+	conv := [][2]int(nil)
+	err := json.Unmarshal(doc, &conv)
+	…
+	err = json.Unmarshal(doc, &r.F)
+```
+
+<!-- source: src/tests/Behavioral/NilSliceArrayLength/main.cs.target:57-58 -->
+```csharp
+    ref var conv = ref heap<slice<array<nint>>>(slice<array<nint>>(default), out var Ꮡconv);
+    var err = json.Unmarshal(doc, Ꮡconv.OrTypedNil(2L));
+```
+
+<!-- source: src/tests/Behavioral/NilSliceArrayLength/main.cs.target:87 -->
+```csharp
+    err = json.Unmarshal(doc, Ꮡr.ᏑF.OrTypedNil(2L));
+```
+
+The pointer crosses as itself, and golib records the lengths against its box
+(`GoReflect.RecordPointeeArrayDims`), so they hold whatever the variable is assigned later. A pointer whose
+pointee cannot hide a length, `&buf` of a `[32]byte`, `&s` of a `[]int` or of a named slice, crosses bare. A slice
+value whose array lies under a second container (`[][][2]int`) passes its lengths the same way, live or nil, and
+golib records them on its backing. Where no route names the length, `reflect.Value.SetLen` and `reflect.MakeSlice`
+refuse by name rather than expose an array of length 0.
 
 A nil pointer to an array declared with its zero value, in a function body or as a named result, takes the
 nil box a typed nil takes:
@@ -3059,7 +3090,8 @@ Guarded by: `SliceArrayAddrDims` (output-compared with `go run`: a nil, empty, m
 slice of arrays, a nil map, `new`, a named slice and a struct field, each through its address; the
 `encoding/gob` round trips into each; `reflect` `Set`, `MakeSlice` and `Index` into a field and a
 variable), `PointerArraySlice` (a nil `*[N]T` and a nil pointer to a named array), the GolibTests
-`ZeroValueDimsStampTests`, and the converter unit tests `TestZeroValueBoxDimsWalksContainerPointees`,
+`ZeroValueDimsStampTests`, `NilSliceArrayLength` (output-compared: a nil from each kind of site decoded by
+`encoding/json`, the nested shapes, and the types each route names), and the converter unit tests `TestZeroValueBoxDimsWalksContainerPointees`,
 `TestZeroValueBoxesCarryTheirArrayDims` and `TestZeroValueDimsStampBindsGolibsDimsOverloads` (the last
 reads `builtin.cs` and asserts the emission binds the dims overload of `heap`).
 <!-- Seat claude/i9-slice-array-addr-dims, M2 of three, stacked on P2 0cfecfb64c; COORD ruling
@@ -3741,7 +3773,7 @@ no marker — so it reported non-variadic and `In(1)` handed back the raw tail t
 ``func(string, Span`1)`` in the releases whose tail was a `Span<T>`. A `variadic<T>` parameter cannot
 arise any other way in converted code (Go has no such type, and the converter emits one only for a
 variadic tail), so testing for it subsumes the name test rather than widening it.
-<!-- the shape test: src/core/golib/GoReflect.TypeLayout.cs:2012 `tail.GetGenericTypeDefinition() == typeof(variadic<>);` (wall E moved it from Span<>). -->
+<!-- the shape test: src/core/golib/GoReflect.TypeLayout.cs:2018 `tail.GetGenericTypeDefinition() == typeof(variadic<>);` (wall E moved it from Span<>). -->
 
 Every defined func type, with or without methods, is its own delegate and keeps its name: `%T`,
 `Name()` and `String()` answer `main.F`, `"F"` and `"main.F"` for `type F func(string) error`. Until
@@ -5415,7 +5447,7 @@ exactly what the descriptor's **dims cargo** already carries for every declared 
 construction is the `(managed type, dims)` pair `abi.TypeOf` reaches from a live `[n]T` value. The hand-own
 `reflect/value_impl.cs` builds it, beside its sibling constructor `PointerTo`:
 
-<!-- source: src/core/reflect/value_impl.cs:4155-4177 -->
+<!-- source: src/core/reflect/value_impl.cs:4161-4183 -->
 ```csharp
 public static Type ArrayOf(nint length, Type elem) {
     if (length < 0) {
@@ -5556,7 +5588,7 @@ twice, in two contexts, the lift with the ordinal-least assembly-qualified name 
 result does not depend on load order; `==` between those two lifts already splits (the cross-context
 anonymous-lift identity split). Under trimming the index roots nothing: a lift the trimmer removed has no
 values and is not a candidate, so minting is the right answer for it.
-<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:4613 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
+<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:4619 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
      the resolver overload in src/core/golib/GoStructSynthesis.cs. Until this seat the list below opened with
      "1. Interning is StructOf-local": the lift and the minted type were different CLR types, so == was false
      where Go answers true, while AssignableTo, ConvertibleTo, Convert and assignment already behaved. -->
