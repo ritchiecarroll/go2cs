@@ -105,6 +105,7 @@ internal static void main() {
         var (v, ok) = x._<counts>(ᐧ);
         fmt.Println("failed assertion:", len(v.vals), v.vals[3], ok);
     });
+    typeArgArms();
 }
 
 } // end main_package

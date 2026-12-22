@@ -7,13 +7,15 @@ int cell zero: {0}
 companion address-taken zero: [0 0]
 new then store: [3 4]
 stack pop: panic: go2cs: the zero value of a type parameter whose type argument is an array
-cache hit: panic: go2cs: the zero value of a type parameter whose type argument is an array
+cache hit: [1 2] true
 iter.Pull: panic: go2cs: the zero value of a type parameter whose type argument is an array
 iter.Pull2: panic: go2cs: the zero value of a type parameter whose type argument is an array
 maps.Equal miss: false
 maps.Equal hit: true
 var zero: panic: go2cs: the zero value of a type parameter whose type argument is an array
-map miss: panic: go2cs: the zero value of a type parameter whose type argument is an array
+map miss: [0 0] false
+empty map miss: panic: go2cs: the zero value of a type parameter whose type argument is an array
+sized map miss: [0 0] false
 cell map miss: panic: go2cs: the zero value of a type parameter whose type argument is an array
 named result: panic: go2cs: the zero value of a type parameter whose type argument is an array
 blank named result: panic: go2cs: the zero value of a type parameter whose type argument is an array
@@ -22,6 +24,10 @@ address-taken zero: panic: go2cs: the zero value of a type parameter whose type 
 deferred named result: panic: go2cs: the zero value of a type parameter whose type argument is an array
 struct zero: panic: go2cs: the zero value of a type parameter whose type argument is an array
 empty stack pop: panic: go2cs: the zero value of a type parameter whose type argument is an array
-cache miss: panic: go2cs: the zero value of a type parameter whose type argument is an array
+closed channel: [0 0] false
+closed channel, nothing sent: panic: go2cs: the zero value of a type parameter whose type argument is an array
+closed channel, made with a length: [0 0]
+closed channel, select: [0 0]
+cache miss: [0 0] false
 make([]T, n) element length (Go: 2): 0
 [2]T element length (Go: 2): 0

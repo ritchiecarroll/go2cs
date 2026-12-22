@@ -118,7 +118,7 @@ partial struct Cache<K, V> {
 }
 
 public static (V v, bool ok) Get<K, V>(this ref Cache<K, V> c, K k) {
-    V v = builtin.GoZero<V>();
+    V v = default!;
     bool ok = default;
 
     (v, ok) = c.m[k, builtin.GoZero<V>, ꟷ];
@@ -129,9 +129,41 @@ internal static slice<T> fill<T>(nint n) {
     return new slice<T>(n);
 }
 
+internal static (T, bool) drained<T>(params variadic<T> valuesʗp) {
+    var values = valuesʗp.sslice();
+
+    var ch = new channel<T>(len(values));
+    foreach (var (_, vᴛ1) in range(values)) {
+        var vΔ1 = vᴛ1.ΔCopy();
+
+        ch.ᐸꟷ(vΔ1.ΔCopy());
+    }
+    close(ch);
+    nint n = 0;
+    foreach (var _ᴛ1 in ch) {
+        n++;
+    }
+    if (n != len(values)) {
+        throw panic("lost a value");
+    }
+    var (v, ok) = ᐸꟷ(ch, ꟷ);
+    return (v, ok);
+}
+
 internal static /*[2]*/ array<T> pairOf<T>() {
     array<T> a = new(2);
     return a.Clone();
+}
+
+internal static T receive<T>(channel<T> ch) { return ᐸꟷ(ch); }
+
+internal static T selected<T>(/*<-*/channel<T> ch) {
+    var chᴛ1 = ch;
+    switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
+    case 0 when chᴛ1.ꟷᐳ(out var v): {
+        return v;
+    }}
+    return default;
 }
 
 internal static Cell<T> zeroCell<T>() {
@@ -242,38 +274,65 @@ internal static void main() {
         var (v, ok) = tʗ6.Get((@string)"zz");
         return fmt.Sprint(v, ok);
     });
+    @try("empty map miss", [GoFunc("main.func19")] () => {
+        var (v, ok) = NewTable<@string, array<nint>>().Get((@string)"zz");
+        return fmt.Sprint(v, ok);
+    });
+    @try("sized map miss", [GoFunc("main.func20")] () => {
+        var sized = Ꮡ(new Table<@string, array<nint>>(m: GoReflect.WithMapElemDims(new map<@string, array<nint>>{}, 2)));
+        var (v, ok) = sized.Get((@string)"zz");
+        return fmt.Sprint(v, ok);
+    });
     var tʗ7 = t;
-    @try("cell map miss", [GoFunc("main.func19")] () => {
+    @try("cell map miss", [GoFunc("main.func21")] () => {
         var (v, ok) = tʗ7.GetCell((@string)"zz");
         return fmt.Sprint(v, ok);
     });
     var tʗ8 = t;
-    @try("named result", [GoFunc("main.func20")] () => fmt.Sprint(tʗ8.Named()));
+    @try("named result", [GoFunc("main.func22")] () => fmt.Sprint(tʗ8.Named()));
     var tʗ9 = t;
-    @try("blank named result", [GoFunc("main.func21")] () => {
+    @try("blank named result", [GoFunc("main.func23")] () => {
         var (ᴛ1, ᴛ2) = tʗ9.Blank();
         return fmt.Sprint(ᴛ1, ᴛ2);
     });
     var tʗ10 = t;
-    @try("new", [GoFunc("main.func22")] () => fmt.Sprint(tʗ10.New().Value.Clone()));
+    @try("new", [GoFunc("main.func24")] () => fmt.Sprint(tʗ10.New().Value.Clone()));
     var tʗ11 = t;
-    @try("address-taken zero", [GoFunc("main.func23")] () => fmt.Sprint(tʗ11.AddrZero()));
+    @try("address-taken zero", [GoFunc("main.func25")] () => fmt.Sprint(tʗ11.AddrZero()));
     var tʗ12 = t;
-    @try("deferred named result", [GoFunc("main.func24")] () => fmt.Sprint(tʗ12.DeferNamed()));
-    @try("struct zero", [GoFunc("main.func25")] () => fmt.Sprint(zeroCell<array<nint>>()));
+    @try("deferred named result", [GoFunc("main.func26")] () => fmt.Sprint(tʗ12.DeferNamed()));
+    @try("struct zero", [GoFunc("main.func27")] () => fmt.Sprint(zeroCell<array<nint>>()));
     var stʗ2 = st;
-    @try("empty stack pop", [GoFunc("main.func26")] () => {
+    @try("empty stack pop", [GoFunc("main.func28")] () => {
         var (v, ok) = stʗ2.Pop();
         return fmt.Sprint(v, ok);
     });
+    @try("closed channel", [GoFunc("main.func29")] () => {
+        var (v, ok) = drained(array<nint>([1, 2]));
+        return fmt.Sprint(v, ok);
+    });
+    @try("closed channel, nothing sent", [GoFunc("main.func30")] () => {
+        var (v, ok) = drained<array<nint>>();
+        return fmt.Sprint(v, ok);
+    });
+    @try("closed channel, made with a length", [GoFunc("main.func31")] () => {
+        var ch = new channel<array<nint>>(0, ChanCargo.Of(null, new nint[] { 2 }));
+        close(ch);
+        return fmt.Sprint(receive(ch));
+    });
+    @try("closed channel, select", [GoFunc("main.func32")] () => {
+        var ch = new channel<array<nint>>(0, ChanCargo.Of(null, new nint[] { 2 }));
+        close(ch);
+        return fmt.Sprint(selected(ch.AsRecvOnly()));
+    });
     var cʗ2 = c;
-    @try("cache miss", [GoFunc("main.func27")] () => {
+    @try("cache miss", [GoFunc("main.func33")] () => {
         var (v, ok) = cʗ2.Get((@string)"zz");
         return fmt.Sprint(v, ok);
     });
 
-    @try("make([]T, n) element length (Go: 2)", [GoFunc("main.func28")] () => fmt.Sprint(len(fill<array<nint>>(2)[0])));
-    @try("[2]T element length (Go: 2)", [GoFunc("main.func29")] () => fmt.Sprint(len(pairOf<array<nint>>()[0])));
+    @try("make([]T, n) element length (Go: 2)", [GoFunc("main.func34")] () => fmt.Sprint(len(fill<array<nint>>(2)[0])));
+    @try("[2]T element length (Go: 2)", [GoFunc("main.func35")] () => fmt.Sprint(len(pairOf<array<nint>>()[0])));
 
     fmt.Println("not reached in the conversion:", t.Zero());
 }
