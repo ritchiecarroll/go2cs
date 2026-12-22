@@ -130,3 +130,122 @@ func main() {
 		t.Errorf("the shared alias name is declared, though it has two meanings, in:\n%s", packageInfo)
 	}
 }
+
+// One of the two same-named packages need not publish anything: a type it declares under the name the other one
+// publishes as an alias was read as that alias. go-control-plane's discovery service writes genproto's
+// `status.Status` in one file and imports grpc's `status`, which exports `type Status = internal/status.Status`, in
+// another; the field `ErrorDetail *status.Status` was declared with grpc's type, and grpc then failed where it read
+// the field (CS0029). Every reference must name the package go/types resolved it to, in both files.
+func TestTypeKeepsItsPackageBesideASameNamedAlias(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/stat\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(appDir, "rpc", "status", "status.go"), "package status\n\ntype Status struct{ Code int }\n\nfunc (s *Status) GetCode() int { return s.Code }\n")
+	writeModuleFile(t, filepath.Join(appDir, "wire", "internal", "status", "status.go"), "package status\n\ntype Status struct{ Text string }\n")
+	writeModuleFile(t, filepath.Join(appDir, "wire", "status", "status.go"), "package status\n\nimport \"example.com/stat/wire/internal/status\"\n\ntype Status = status.Status\n\nfunc New(text string) *Status { return &Status{Text: text} }\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+import (
+	"fmt"
+
+	"example.com/stat/wire/status"
+)
+
+var last status.Status
+
+func text(s *status.Status) string { return s.Text }
+
+func main() {
+	last = *status.New("wire")
+	all := []*status.Status{status.New("one"), {Text: "two"}}
+	r := newResponse(5)
+	fmt.Println(last.Text, text(all[0]), text(all[1]), r.ErrorDetail.GetCode(), r.byName["x"].Code, len(r.All), detail(r).Code)
+}
+`)
+	writeModuleFile(t, filepath.Join(appDir, "response.go"), `package main
+
+import "example.com/stat/rpc/status"
+
+type response struct {
+	ErrorDetail *status.Status
+	All         []status.Status
+	byName      map[string]*status.Status
+	pick        func(status.Status) *status.Status
+}
+
+func newResponse(code int) *response {
+	value := status.Status{Code: code}
+	pointer := &value
+	return &response{
+		ErrorDetail: pointer,
+		All:         []status.Status{value, {Code: 7}},
+		byName:      map[string]*status.Status{"x": {Code: 8}},
+		pick:        func(s status.Status) *status.Status { return &s },
+	}
+}
+`)
+	writeModuleFile(t, filepath.Join(appDir, "transitive.go"), `package main
+
+func detail(r *response) (result struct{ Code int }) {
+	value := r.pick(r.All[1])
+	copied := *value
+	p := &copied
+	p.Code++
+	result.Code = copied.Code
+	return
+}
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	outDir := filepath.Join(options.go2csPath, "src", "example.com", "stat")
+
+	for _, want := range []struct{ file, text string }{
+		// The field, the slice, the map and the func type all name the package response.go imports.
+		{"response.cs", "using status = go.example.com.stat.rpc.status_package;"},
+		{"response.cs", "public ж<status.Status> ErrorDetail;"},
+		{"response.cs", "public slice<status.Status> All;"},
+		{"response.cs", "internal map<@string, ж<status.Status>> byName;"},
+		{"response.cs", "internal Func<status.Status, ж<status.Status>> pick;"},
+		{"response.cs", "heap<example.com.stat.rpc.status_package.Status>"},
+		// The value whose package transitive.go does not import.
+		{"transitive.cs", "heap<example.com.stat.rpc.status_package.Status>"},
+		// The other package's alias, through its target.
+		{"main.cs", "internal static go.example.com.stat.wire.@internal.status_package.Status last;"},
+		{"main.cs", "text(ref go.example.com.stat.wire.@internal.status_package.Status s)"},
+	} {
+		if text := readGenerated(t, filepath.Join(outDir, want.file)); !strings.Contains(text, want.text) {
+			t.Errorf("missing %q in %s:\n%s", want.text, want.file, text)
+		}
+	}
+
+	for _, file := range []string{"main.cs", "response.cs", "transitive.cs", "package_info.cs"} {
+		if text := readGenerated(t, filepath.Join(outDir, file)); strings.Contains(text, "statusꓸStatus") {
+			t.Errorf("the shared alias name is used, though it has two meanings, in %s:\n%s", file, text)
+		}
+	}
+}
