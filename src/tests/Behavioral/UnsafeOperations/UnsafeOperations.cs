@@ -143,6 +143,8 @@ internal static void main() {
     var f2 = Float64frombits(i2);
     fmt.Println(i2);
     fmt.Println(f2);
+
+    offsets();
 }
 
 } // end main_package

@@ -157,10 +157,10 @@ internal static void putObj⁔(/*this*/ ref gcWork w, uintptr obj) {
         w.init();
         wbuf = w.wbuf1;
         // wbuf is empty at this point.
-    } else if (wbuf.nobj == len(wbuf.obj)) {
+    } else if (wbuf.nobj == /* len(wbuf.obj) */ 253) {
         (w.wbuf1, w.wbuf2) = (w.wbuf2, w.wbuf1);
         wbuf = w.wbuf1;
-        if (wbuf.nobj == len(wbuf.obj)) {
+        if (wbuf.nobj == /* len(wbuf.obj) */ 253) {
             putfull(wbuf);
             w.flushedWork = true;
             wbuf = getempty();
@@ -217,7 +217,7 @@ internal static void putObjBatch⁔(/*this*/ ref gcWork w, slice<uintptr> obj) {
     }
 
     while (len(obj) > 0) {
-        while (wbuf.nobj == len(wbuf.obj)) {
+        while (wbuf.nobj == /* len(wbuf.obj) */ 253) {
             putfull(wbuf);
             w.flushedWork = true;
             var evalᴛ1 = getempty();

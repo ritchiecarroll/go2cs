@@ -250,7 +250,7 @@ internal static void main() {
     convRow("IntChan(nil) -> chan int", (IntChan)default, (channel<nint>)(default));
     var live = new IntChan(1);
     var sendOnly = reflect.ValueOf(live).Convert(reflect.TypeOf(channel/*<-*/<nint>.SendOnly));
-    sendOnly.Interface()._<channel/*<-*/<nint>>().ᐸꟷ(7);
+    sendOnly.Interface()._ᶜʰ<channel/*<-*/<nint>>(GoChanDir.Send).ᐸꟷ(7);
     fmt.Println("converted send-only view type:", sendOnly.Type(), " interface type:", reflect.TypeOf(sendOnly.Interface()), " received on the original:", ᐸꟷ<nint>(live));
 
     [GoFunc("main.func19")] void setRow(@string label, reflect.Type slotΔ1, reflect.Value xΔ1) { GoFrame ᒐ = default; try {
@@ -276,7 +276,7 @@ internal static void main() {
     setRow("chan<- int <- live IntChan.Convert", sendT, reflect.ValueOf(live).Convert(sendT));
     var slot = reflect.New(sendT).Elem();
     slot.Set(reflect.ValueOf(live));
-    slot.Interface()._<channel/*<-*/<nint>>().ᐸꟷ(8);
+    slot.Interface()._ᶜʰ<channel/*<-*/<nint>>(GoChanDir.Send).ᐸꟷ(8);
     fmt.Println("send-only slot value type:", reflect.TypeOf(slot.Interface()), " received on the original:", ᐸꟷ<nint>(live));
 
     fmt.Println("IntChanRecv dir:", reflect.TypeOf((IntChanRecv)default).ChanDir(), " IntChanSend dir:", reflect.TypeOf((IntChanSend)default).ChanDir(), " IntChan dir:", reflect.TypeOf((IntChan)default).ChanDir());

@@ -60,7 +60,7 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 	// in them (operandOrder.go); the prelude joins the statement's other hoisted declarations.
 	savedOperandHoist := v.hoistedDecls
 	v.hoistedDecls = lambdaContext.deferredDecls
-	endOperandOrder := v.beginOperandOrder(nil, false, append([]ast.Expr{deferStmt.Call.Fun}, deferStmt.Call.Args...)...)
+	endOperandOrder := v.beginCallOperandOrder(deferStmt.Call)
 	endSpreadCallee := v.beginSpreadCalleeOrder(deferStmt.Call)
 	v.hoistedDecls = savedOperandHoist
 	defer endOperandOrder()
