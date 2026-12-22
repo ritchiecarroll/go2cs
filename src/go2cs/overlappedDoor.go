@@ -273,11 +273,10 @@ func (v *Visitor) applyOverlappedDoor(callExpr *ast.CallExpr, args []string, tem
 		}
 	}
 
-	// The OVERLAPPED's temp is declared ahead of the statement (convSyscallFunnelCall). A case label, a
-	// package-level initializer and a var declaration of several names give it no statement to be declared
-	// before, so the door would name an undeclared temp.
+	// The OVERLAPPED's temp is declared ahead of the statement (convSyscallFunnelCall). A case label and a
+	// package-level initializer give it no statement to be declared before, so the door would name an undeclared temp.
 	if overlappedIndex != -1 && v.hoistedDecls == nil {
-		panic(fmt.Sprintf("go2cs: the user-owned IOCP door cannot declare the OVERLAPPED of a %s call here (a case label, a package-level initializer, a var declaration of several names or another position with no statement before it); docs/Limitations.md, user-owned IOCP", proc))
+		panic(fmt.Sprintf("go2cs: the user-owned IOCP door cannot declare the OVERLAPPED of a %s call here (a case label, a package-level initializer or another position with no statement before it); docs/Limitations.md, user-owned IOCP", proc))
 	}
 
 	// The handle is the procedure's first parameter, by position, whatever its Go type is named: a

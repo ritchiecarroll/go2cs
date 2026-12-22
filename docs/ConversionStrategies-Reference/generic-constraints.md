@@ -3224,7 +3224,7 @@ The same conversion covers Go's `T(s)` and `var s T = "a"`, which declares `T` r
 
 `StringToType<T>` throws `NotSupportedException` only for a type argument that lacks the `IGoStringWrapper<T>` member, and go2cs-gen gives that member to every defined string type, hand-owned files included; the one type that could lack it is a hand-written struct that does not pass through go2cs-gen, and no string-only constraint in std is instantiated with one.
 <!-- the throw: src/core/golib/builtin.TypeParamConversions.cs:469 `StringWrapperOf<T>.Instance ?? throw new NotSupportedException`; the member:
-     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:749 `.FromString(@string value) => new`.
+     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:764 `.FromString(@string value) => new`.
      Census of string-only constraints in std instantiated with a hand-written struct: 0 (C1, the CS0315 ~string seat). -->
 
 The conversion is a separate method rather than a `ConvertToType<T>(@string)` overload: `@string` converts implicitly from a rune, so an `@string` overload would make the numeric `ConvertToType<T>(int literal)` calls ambiguous.
@@ -3862,7 +3862,8 @@ a pointer or slice type argument, nor a struct that holds the parameter only thr
 **Limits.** A zero that Go builds and never shows refuses too: a `var zero T` returned only on one branch (a stack's
 `Pop`, whose other branch returns an element) refuses on every call, and named results that a map hit overwrites
 refuse on the hit. Refusing where the zero is read instead was measured and declined: it puts a test on every length
-read of every array. Not covered: a receive from a closed channel made there (`make(chan T)`), a failed type assertion, a composite literal
+read of every array. Not covered: a receive from a closed channel made there (`make(chan T)`), a failed type
+assertion to the type parameter in a method or an exported function, a composite literal
 that leaves a type-parameter field out, and the elements of `make([]T, n)` and of an array of `T` (`var a [2]T`), in
 generic code (a slice or array whose elements are all assigned before they are read is right); and a generic struct holding both its type
 parameter and an array field of its own (it is built through its constructor before the zero check is

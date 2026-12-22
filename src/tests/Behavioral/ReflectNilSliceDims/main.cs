@@ -61,11 +61,11 @@ internal static void main() {
     fmt.Println("-- reflect.New");
     var v7 = reflect.New(sa).Interface();
     row("7 reflect.New(sa).Interface()", v7, psa);
-    var p8 = v7._<ж<slice<array<byte>>>>();
+    var p8 = v7._<ж<slice<array<byte>>>>(2);
     row("8 asserted and re-boxed", p8.OrTypedNil(2L), psa);
     var v9 = reflect.New(sa);
     v9.Elem().Set(reflect.MakeSlice(sa, 0, 0));
-    row("9a reflect.New, Set(MakeSlice), asserted, re-boxed", v9.Interface()._<ж<slice<array<byte>>>>().OrTypedNil(2L), psa);
+    row("9a reflect.New, Set(MakeSlice), asserted, re-boxed", v9.Interface()._<ж<slice<array<byte>>>>(2).OrTypedNil(2L), psa);
     var mk = reflect.TypeOf(GoReflect.WithMapKeyDims(new map<array<int32>, bool>{}, 2));
     var mkʗ1 = mk;
     line("7m reflect.New(map[[2]int32]bool) key len", [GoFunc("main.func1")] () => reflect.TypeOf(reflect.New(mkʗ1).Interface()).Elem().Key().Len());
@@ -78,7 +78,7 @@ internal static void main() {
     line("14 %T", [GoFunc("main.func2")] () => fmt.Sprintf("%T %T"u8, snʗ1.OrTypedNil(2L), @newOfDims<slice<array<byte>>>(2L)));
     any x = sn.OrTypedNil(2L);
     switch (x.type()) {
-    case slice<array<byte>>: {
+    case {} ᴛ0 when ᴛ0._<slice<array<byte>>>(out var _, 2): {
         fmt.Println("15 type switch [][2]byte");
         break;
     }
@@ -89,7 +89,7 @@ internal static void main() {
 
     var xʗ1 = x;
     line("15b assert back, len and nil", [GoFunc("main.func3")] () => {
-        var s = xʗ1._<slice<array<byte>>>();
+        var s = xʗ1._<slice<array<byte>>>(2);
         return fmt.Sprint(len(s), " ", s == nil);
     });
     map<array<quad>, nint> mn = default;
