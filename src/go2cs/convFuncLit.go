@@ -14,6 +14,7 @@ import (
 	"go/constant"
 	"go/token"
 	"go/types"
+	"slices"
 	"strings"
 
 	"github.com/ritchiecarroll/hashset"
@@ -753,12 +754,14 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 	// prologue injected below re-declares the Go name as the boxed ref alias.
 	boxedParamIdents := v.funcLitHeapBoxParamIdents(funcLit)
 	var boxedParamNames hashset.HashSet[string]
+	variadicParamIsBoxed := false
 
 	if len(boxedParamIdents) > 0 {
 		boxedParamNames = hashset.HashSet[string]{}
 
 		for _, ident := range boxedParamIdents {
 			boxedParamNames.Add(v.getIdentName(ident))
+			variadicParamIsBoxed = variadicParamIsBoxed || isVariadicParamName(funcLit.Type, ident)
 		}
 	}
 
@@ -902,6 +905,11 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 					incomingName += valueCloneSuffix(v.getIdentType(ident))
 				}
 
+				// A variadic parameter arrives as a pack; its box holds the slice the prologue below would make of it.
+				if isVariadicParamName(funcLit.Type, ident) {
+					incomingName += ".slice()"
+				}
+
 				if v.options.preferVarDecl {
 					prologue.WriteString(fmt.Sprintf("%s%sref var %s = ref %s(%s, out var %s%s);", v.newline, v.indent(bodyIndent), getSanitizedIdentifier(renderedName), v.heapIntrinsicName(), incomingName, AddressPrefix, renderedName))
 				} else {
@@ -1012,7 +1020,8 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 		// unreferenceable by Go law, so the prologue this block exists to inject would declare a dead
 		// local — with an EMPTY name for the unnamed case, and under a name the literal's signature
 		// never declared. See variadicParamIsUnreferenceable.
-		if strings.HasPrefix(trimmedBody, "{") && !variadicParamIsUnreferenceable(param) {
+		// A heap-boxed one is declared by its box, above.
+		if strings.HasPrefix(trimmedBody, "{") && !variadicParamIsUnreferenceable(param) && !variadicParamIsBoxed {
 			var prologue string
 			useSSlice := v.ssliceEligible[param]
 			sliceMethod := "slice"
@@ -1606,8 +1615,7 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 // closure captured it — see processPotentialCapture's varShareFacts arm), whose renders
 // reference the box inside every capturing lambda, so the literal's prologue must declare it
 // (the declaration-param cousins are database/sql beginDC's `ctx` / go/types nify's `x, y`,
-// CS0103). A variadic parameter is excluded (its `ʗp` rename/prologue is the variadic slice
-// convention, and its unnamed []T type carries no methods).
+// CS0103). A variadic parameter qualifies by the same rule; it already arrives as `<name>ʗp`.
 func (v *Visitor) funcLitHeapBoxParamIdents(funcLit *ast.FuncLit) []*ast.Ident {
 	if funcLit.Type.Params == nil {
 		return nil
@@ -1616,10 +1624,6 @@ func (v *Visitor) funcLitHeapBoxParamIdents(funcLit *ast.FuncLit) []*ast.Ident {
 	var boxed []*ast.Ident
 
 	for _, field := range funcLit.Type.Params.List {
-		if _, isVariadic := field.Type.(*ast.Ellipsis); isVariadic {
-			continue
-		}
-
 		for _, ident := range field.Names {
 			if isDiscardedVar(ident.Name) {
 				continue
@@ -1642,6 +1646,14 @@ func (v *Visitor) funcLitHeapBoxParamIdents(funcLit *ast.FuncLit) []*ast.Ident {
 	}
 
 	return boxed
+}
+
+// isVariadicParamName reports whether ident declares the variadic parameter of funcType.
+func isVariadicParamName(funcType *ast.FuncType, ident *ast.Ident) bool {
+	last := funcType.Params.List[len(funcType.Params.List)-1]
+	_, isVariadic := last.Type.(*ast.Ellipsis)
+
+	return isVariadic && slices.Contains(last.Names, ident)
 }
 
 // numericLiteralConvertsTo reports whether a bare numeric literal's natural C# type (`int` for an

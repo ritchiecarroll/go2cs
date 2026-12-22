@@ -400,7 +400,7 @@ internal class StructTypeTemplate : TemplateBase
 
             result.Append($"\r\n{TypeElemIndent}    return copy;");
             result.Append($"\r\n{TypeElemIndent}}}");
-            result.Append($"\r\n\r\n{TypeElemIndent}object ICloneable.Clone() => {ValueCloneMethod}();");
+            result.Append($"\r\n\r\n{TypeElemIndent}object global::System.ICloneable.Clone() => {ValueCloneMethod}();");
             result.Append("\r\n");
             result.Append(ValueAssignImplementation(declaredName));
 

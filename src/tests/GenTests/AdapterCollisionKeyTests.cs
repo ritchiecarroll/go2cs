@@ -41,14 +41,11 @@ namespace go2cs.Tests;
 ///   func-result projection is the first row that reaches it.</item>
 /// </list>
 /// <para>
-/// ⚠ Scope, stated so the residue is not mistaken for coverage. Only the minted NAME takes the strip
-/// on the interface side. The two KEY compositions — the pre-pass's grouping key and this expression's
-/// <c>collidingAdapterNames</c> lookup — deliberately keep the last-dot-only reduction, because the
-/// converter's <c>adapterInterfaceSimpleName</c> keeps it too: both halves garble a generic interface
-/// reference IDENTICALLY, which is parity, and stripping on one side alone would manufacture the very
-/// divergence the struct-side fix removes. The consequence is the seat's own ruled behaviour, now
-/// symmetric across both operands: two records that compose one class name and are NOT seen as a
-/// collision fail LOUDLY at CS0102 rather than binding the first one silently.
+/// The two KEY compositions (the pre-pass's grouping key and the <c>collidingAdapterNames</c> lookup)
+/// drop the list as well, on both halves: <c>PointerAdapterGroupKey</c> here and the converter's
+/// <c>adapterGroupKey</c>. Reduced by the last dot alone, two generic interfaces of one struct at one
+/// argument both keyed as the ARGUMENT's tail (<c>named&gt;</c>), and each took a prefix that the
+/// converter's cast site did not spell (CS0246).
 /// </para>
 /// <para>
 /// ⚠ The VALUE (non-pointer) adapter path is NOT in scope and does NOT share the key defect: it never
@@ -131,6 +128,17 @@ public class AdapterCollisionKeyTests
                 {
                     int Get(int key);
                     void Delete(int key);
+                }
+
+                // Two FOREIGN generic interfaces that no member of theirs tells apart by argument.
+                public interface sizedFor<TKey>
+                {
+                    int size();
+                }
+
+                public interface cappedFor<TKey>
+                {
+                    int cap();
                 }
             }
         }
@@ -224,6 +232,46 @@ public class AdapterCollisionKeyTests
             internal partial interface keyedLike<TKey>
             {
                 TKey encapKey();
+            }
+        }
+        """;
+
+    // INTERFACE-KEY fixture, two groups that the argument list used to decide. `digest` adapts to two
+    // FOREIGN generic interfaces at ONE argument: two names, no collision. `block` adapts to a foreign
+    // and a local `sizedFor` at DIFFERENT arguments: one name, a collision the foreign member's prefix
+    // resolves.
+    private const string GenericInterfaceKeysSource =
+        """
+        using go;
+
+        [assembly: GoImplement<global::go.probe_package.digest, global::go.@internal.pkg_package.sizedFor<global::go.probe_package.named>>(Pointer = true)]
+        [assembly: GoImplement<global::go.probe_package.digest, global::go.@internal.pkg_package.cappedFor<global::go.probe_package.named>>(Pointer = true)]
+        [assembly: GoImplement<global::go.probe_package.block, global::go.@internal.pkg_package.sizedFor<int>>(Pointer = true)]
+        [assembly: GoImplement<global::go.probe_package.block, global::go.probe_package.sizedFor<global::go.probe_package.named>>(Pointer = true)]
+
+        namespace go;
+
+        public static partial class probe_package
+        {
+            public partial struct named
+            {
+            }
+
+            public partial struct digest
+            {
+            }
+
+            public partial struct block
+            {
+            }
+
+            internal static int size(this ж<digest> Ꮡd) => default!;
+            internal static int cap(this ж<digest> Ꮡd) => default!;
+            internal static int size(this ж<block> Ꮡb) => default!;
+
+            internal partial interface sizedFor<TKey>
+            {
+                int size();
             }
         }
         """;
@@ -416,6 +464,29 @@ public class AdapterCollisionKeyTests
 
         Assert.AreEqual(0, errors.Count,
             $"the generated adapter must compile: {string.Join("; ", errors.Select(error => $"{error.Id} {error.GetMessage()}"))}");
+    }
+
+    /// <summary>
+    /// The interface side of the collision KEY carries no argument list. Before the fix the display
+    /// string's last dot fell inside the list: <c>sizedFor&lt;named&gt;</c> and
+    /// <c>cappedFor&lt;named&gt;</c> keyed alike and were both prefixed, while a foreign
+    /// <c>sizedFor&lt;int&gt;</c> and a local <c>sizedFor&lt;named&gt;</c> keyed apart and declared one
+    /// class twice (CS0102).
+    /// </summary>
+    [TestMethod]
+    public void AGenericInterfaceKeysByItsOwnName()
+    {
+        (Dictionary<string, string> adapters, Compilation updated) = RunImplementGenerator(GenericInterfaceKeysSource);
+
+        Assert.AreEqual("digestжsizedFor", DeclaredAdapterName(Adapter(adapters, "digest-", "sizedFor")));
+        Assert.AreEqual("digestжcappedFor", DeclaredAdapterName(Adapter(adapters, "digest-", "cappedFor")));
+        Assert.AreEqual("blockжpkg_sizedFor", DeclaredAdapterName(Adapter(adapters, "block-", "pkg_package.sizedFor")));
+        Assert.AreEqual("blockжsizedFor", DeclaredAdapterName(Adapter(adapters, "block-", "probe_package.sizedFor")));
+
+        List<Diagnostic> errors = Errors(updated).ToList();
+
+        Assert.AreEqual(0, errors.Count,
+            $"the generated adapters must compile: {string.Join("; ", errors.Select(error => $"{error.Id} {error.GetMessage()}"))}");
     }
 
     #endregion
