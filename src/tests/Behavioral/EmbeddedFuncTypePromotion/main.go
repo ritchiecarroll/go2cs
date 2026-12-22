@@ -140,4 +140,6 @@ func main() {
 	fmt.Println(pp.Ping(), "|", pp.Process("x"), rc.Hooks())
 	var ppp pingProcessor = &rc
 	fmt.Println(ppp.Ping(), "|", ppp.Process("y"))
+
+	generics()
 }

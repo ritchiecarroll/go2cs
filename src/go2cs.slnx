@@ -2071,6 +2071,7 @@
     <Project Path="tests/Behavioral/DefinedTypePromotedMethods/dtpmlib/go.dtpmlib.csproj" />
     <Project Path="tests/Behavioral/DefinedTypePromotedShadow/DefinedTypePromotedShadow.csproj" />
     <Project Path="tests/Behavioral/DelegateNames/DelegateNames.csproj" />
+    <Project Path="tests/Behavioral/DelegateNames/alias/DelegateNames.alias.csproj" />
     <Project Path="tests/Behavioral/DelegateNames/lib/DelegateNames.lib.csproj" />
     <Project Path="tests/Behavioral/VarInitAfterFuncScope/VarInitAfterFuncScope.csproj" />
     <Project Path="tests/Behavioral/VarInitAfterFuncSwitchTag/VarInitAfterFuncSwitchTag.csproj" />
