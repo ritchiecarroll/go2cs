@@ -341,6 +341,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [A lift inside a PACKAGE-LEVEL func literal flushes at package scope, seeded by the declaration](struct-types.md#a-lift-inside-a-package-level-func-literal-flushes-at-package-scope-seeded-by-the-declaration)
   - [A struct value moves between a named type, an unnamed type and a second lift of the unnamed type](struct-types.md#a-struct-value-moves-between-a-named-type-an-unnamed-type-and-a-second-lift-of-the-unnamed-type)
   - [A struct conversion between two types of OTHER packages calls a generated function](struct-types.md#a-struct-conversion-between-two-types-of-other-packages-calls-a-generated-function)
+  - [A struct conversion with a generic side calls golib's structcast](struct-types.md#a-struct-conversion-with-a-generic-side-calls-golibs-structcast)
   - [A conversion copies its operand](struct-types.md#a-conversion-copies-its-operand)
   - [Every defined func type declares its own delegate](struct-types.md#every-defined-func-type-declares-its-own-delegate)
   - [Named delegate types wrap mismatched initializers](struct-types.md#named-delegate-types-wrap-mismatched-initializers)
@@ -371,6 +372,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [Promoted pointer methods descend multi-hop value-embed chains](struct-embedding.md#promoted-pointer-methods-descend-multi-hop-value-embed-chains)
   - [A promotion forwarder's receiver never shares a name with the method's parameters](struct-embedding.md#a-promotion-forwarders-receiver-never-shares-a-name-with-the-methods-parameters)
   - [A struct's promotion forwarders live in a class of the struct's own](struct-embedding.md#a-structs-promotion-forwarders-live-in-a-class-of-the-structs-own)
+  - [A pointer method promoted through a pointer is callable on a value that is not a variable](struct-embedding.md#a-pointer-method-promoted-through-a-pointer-is-callable-on-a-value-that-is-not-a-variable)
   - [A nil embedded pointer is holdable and assignable — only its dereference panics](struct-embedding.md#a-nil-embedded-pointer-is-holdable-and-assignable--only-its-dereference-panics)
   - [A field promoted through an embedded POINTER is rooted at the POINTED-TO allocation](struct-embedding.md#a-field-promoted-through-an-embedded-pointer-is-rooted-at-the-pointed-to-allocation)
 - **[Interfaces](interfaces.md)**

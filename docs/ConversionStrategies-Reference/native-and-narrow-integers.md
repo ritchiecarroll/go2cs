@@ -41,6 +41,51 @@ guard.
 R3 keeps only an unsigned `y % M` native. Go's `%` keeps the dividend's sign (`-3 % 8` is -3), so a signed
 count can still be negative; an unsigned `y % M` and any `y & M` with `M >= 0` stay native.
 
+**A bounded shift of an untyped constant still runs at the type its context gives it.**<!-- 2026-12-22. Before
+this, `x := 1 << (n & 63)` emitted `nint x = 1 << (int)(n & 63);`: 31 gave -2147483648, 32 gave 1 and 40 gave 256,
+where Go gives 2147483648, 4294967296 and 1099511627776, with no error. `any(1 << (n & 63))` boxed a
+System.Int32. Found by the account A reviewer's generated probe; COORD 20261222T120902Z. --> A count that a mask
+or a modulo keeps below the width needs no guard, so the shift is C#'s native operator. With a bare literal on the
+left, C# would run that operator in its 32-bit `int`, while Go gives the constant the shift's type, `int` unless
+the context says otherwise. So where the bounded shift can leave 32 bits, the constant takes the cast the unbounded
+form's receiver already has:
+
+<!-- source: src/tests/Behavioral/ShiftBoundedCountWidth/main.go:18, 28 -->
+```go
+	x := 1 << (n & 63)
+…
+	mask := 1<<(n&63) - 1
+```
+<!-- source: src/tests/Behavioral/ShiftBoundedCountWidth/main.cs.target:16, 26 -->
+```csharp
+    nint x = (nint)1 << (int)(n & 63);
+…
+    nint mask = ((nint)1 << (int)(n & 63)) - 1;
+```
+
+The same holds for a named untyped constant, a constant under a sign (`(nint)(-1) << (int)(n & 63)`), a compound
+assignment, an argument, a result, an interface value and a defined type over `int`
+(`(Level)((nint)1 << (int)(n & 63))`). A left shift takes the cast when the constant shifted by the largest count
+the bound allows leaves int32; a right shift when that count reaches 32, because C# masks an `int`'s count to five
+bits. A shift that cannot differ keeps the literal as written:
+
+<!-- source: src/tests/Behavioral/ShiftBoundedCountWidth/main.go:136-138 -->
+```go
+	a := 1 << (n & 7)
+	b := 1 << (n & 30)
+	c := 1 << (n & 31)
+```
+<!-- source: src/tests/Behavioral/ShiftBoundedCountWidth/main.cs.target:138-140 -->
+```csharp
+    nint a = 1 << (int)(n & 7);
+    nint b = 1 << (int)(n & 30);
+    nint c = (nint)1 << (int)(n & 31);
+```
+<!-- src/go2cs/convBinaryExpr.go boundedShiftLeavesInt32 and shiftCountUpperBound, called from the int/nint arm
+of the untyped-constant retype; unit test TestBoundedShiftOfUntypedConstantRunsAtIntWidth
+(namedShiftCount_test.go); behavioral row ShiftBoundedCountWidth, which differs from go run on 69 of 153 lines at
+the base converter. -->
+
 One shape keeps the unsigned widening, and it does not occur in the standard library's production code: a
 type-parameter count, whose sign is not known when converting.
 

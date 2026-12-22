@@ -200,8 +200,7 @@ public static void TestUninitialized(ж<testing.T> t) { GoFrame ᒐ = default; t
     if (err != nil) {
         t.Fatal(err);
     }
-    var fʗ1 = f;
-    deferᶠ(fʗ1.Close, ref ᒐ);
+    deferᶠ(f.Close, ref ᒐ);
     (var fi, err) = f.Stat();
     if (err != nil) {
         t.Fatal(err);

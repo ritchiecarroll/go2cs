@@ -28,10 +28,10 @@ internal static partial void main() {
     fmt.Println(l.ListMeta.GetResourceVersion(), l.TypeMeta.GroupVersionKind(), len(l.Items));
 
     var b = new rbacv1.Binding(ObjectMeta: Ꮡ(new metav1.ObjectMeta(Name: "bind")), Subject: "alice");
-    b.ObjectMeta.Value.SetName("binding");
+    b.ObjectMeta.SetName("binding");
     metav1.Object bo = new v1_BindingᴠObject(b);
     bo.SetSelfLink("/bindings/binding");
-    fmt.Println(b.ObjectMeta.Value.GetName(), b.ObjectMeta.Value.GetSelfLink(), b.Subject);
+    fmt.Println(b.ObjectMeta.GetName(), b.ObjectMeta.GetSelfLink(), b.Subject);
 }
 
 } // end main_package

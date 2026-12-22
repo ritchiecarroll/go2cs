@@ -107,7 +107,7 @@ internal static @string show(this X x) { return fmt.Sprint("xshow ", x.N, x.Get(
 internal static void poke(this ref X x) {
     x.Inner.Set(4);
     x.N++;
-    x.Counter.Value.Bump();
+    x.Counter.Bump();
     x.Hits += 20;
     x.Own = 3;
 }
@@ -162,14 +162,14 @@ internal static partial void main() {
     ref var x = ref heap<X>(new X(new doelib.Outer(Counter: Ꮡ(new doelib.Counter()))), out var Ꮡx);
     Ꮡx.of(X.ᏑInner).Set(6);
     fmt.Println(x.Get(), x.N);
-    x.Counter.Value.Bump();
+    x.Counter.Bump();
     x.Hits = 8;
     fmt.Println(x.show());
     x.poke();
     fmt.Println(x.show());
     var q = Ꮡx;
     q.of(X.ᏑInner).Set(12);
-    q.Value.Counter.Value.Bump();
+    q.Value.Counter.Bump();
     var evalᴛ3 = q.Get();
     fmt.Println((~q).N, (~q).Hits, evalᴛ3);
     var (qn, qh) = (Ꮡx.of(X.ᏑN), Ꮡx.of(X.ᏑHits));

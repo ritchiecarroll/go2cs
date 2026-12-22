@@ -315,8 +315,7 @@ internal static void testHostHandlers(ж<testing.T> t, testMode mode) { GoFrame 
     if (err != nil) {
         t.Fatal(err);
     }
-    var connʗ1 = conn;
-    deferᶠ(connʗ1.Close, ref ᒐ);
+    deferᶠ(conn.Close, ref ᒐ);
     var cc = httputil.NewClientConn(conn, nil);
     foreach (var (_, vt) in range(vtests)) {
         ж<Δhttp.Response> r = default;
@@ -945,8 +944,7 @@ internal static partial error testServerTimeoutsWithTimeout(ж<testing.T> t, tim
         if (errΔ1 != nil) {
             return fmt.Errorf("long Dial: %v"u8, errΔ1);
         }
-        var connʗ1 = connΔ1;
-        deferᶠ(connʗ1.Close, ref ᒐ);
+        deferᶠ(connΔ1.Close, ref ᒐ);
         goǃ((ᴛ1, ᴛ2) => io.Copy(ᴛ1, ᴛ2), io.Discard, http_test_package.net_ConnᴠReader.ᐧFrom(connΔ1));
         for (nint i = 0; i < 5; i++) {
             var (_, errΔ2) = connΔ1.Write(slice<byte>("GET / HTTP/1.1\r\nHost: foo\r\n\r\n"u8));
@@ -1092,8 +1090,7 @@ internal static void testServerReadTimeout(ж<testing.T> t, testMode mode) { GoF
             cst.close();
             continue;
         }
-        var resʗ1 = res;
-        deferᶠ(resʗ1.Body.Close, ref ᒐ);
+        deferᶠ(res.Body.Close, ref ᒐ);
         (var got, err) = io.ReadAll(res.Body);
         if (((sstring)got) != respBody || err != nil) {
             t.Errorf("client read response body: %q, %v; want %q, nil", (@string)got, err, respBody);
@@ -1139,8 +1136,7 @@ internal static void testServerNoReadTimeout(ж<testing.T> t, testMode mode) { G
         if (err != nil) {
             t.Fatal(err);
         }
-        var resʗ1 = res;
-        deferᶠ(resʗ1.Body.Close, ref ᒐ);
+        deferᶠ(res.Body.Close, ref ᒐ);
 
         // TODO(panjf2000): sleep is not so robust, maybe find a better way to test this?
         time.Sleep(10 * time.Millisecond); // stall sending body to server to test server doesn't time out
@@ -1202,8 +1198,7 @@ internal static void testServerWriteTimeout(ж<testing.T> t, testMode mode) { Go
             cst.close();
             continue;
         }
-        var resʗ1 = res;
-        deferᶠ(resʗ1.Body.Close, ref ᒐ);
+        deferᶠ(res.Body.Close, ref ᒐ);
         (_, err) = io.Copy(io.Discard, res.Body);
         if (err == nil) {
             t.Errorf("client reading from truncated request body: got nil error, want non-nil");
@@ -1241,8 +1236,7 @@ internal static void testServerNoWriteTimeout(ж<testing.T> t, testMode mode) { 
         if (err != nil) {
             t.Fatal(err);
         }
-        var resʗ1 = res;
-        deferᶠ(resʗ1.Body.Close, ref ᒐ);
+        deferᶠ(res.Body.Close, ref ᒐ);
         (var n, err) = io.CopyN(io.Discard, res.Body, (int64)1 << 20); // 1MB should be sufficient to prove the point
         if (n != (int64)1 << 20 || err != nil) {
             t.Errorf("client read response body: %d, %v", n, err);
@@ -1623,8 +1617,7 @@ internal static void testTCPConnectionCloses(ж<testing.T> t, @string req, Δhtt
     if (err != nil) {
         t.Fatal(dialErrorˢ, err);
     }
-    var connʗ1 = conn;
-    deferᶠ(connʗ1.Close, ref ᒐ);
+    deferᶠ(conn.Close, ref ᒐ);
 
     (_, err) = fmt.Fprint(http_test_package.net_ConnᴠWriter.ᐧFrom(conn), req);
     if (err != nil) {
@@ -1654,8 +1647,7 @@ internal static void testTCPConnectionStaysOpen(ж<testing.T> t, @string req, Δ
     if (err != nil) {
         t.Fatal(err);
     }
-    var connʗ1 = conn;
-    deferᶠ(connʗ1.Close, ref ᒐ);
+    deferᶠ(conn.Close, ref ᒐ);
     var br = bufio.NewReader(http_test_package.net_ConnᴠReader.ᐧFrom(conn));
     for (nint i = 0; i < 2; i++) {
         var (_, errΔ1) = io.WriteString(http_test_package.net_ConnᴠWriter.ᐧFrom(conn), req); if (errΔ1 != nil) {
@@ -1904,8 +1896,7 @@ internal static partial void testServerAllowsBlockingRemoteAddr(ж<testing.T> t,
             response.ᐸꟷ(""u8);
             return;
         }
-        var respʗ1 = resp;
-        deferᶠ(respʗ1.Body.Close, ref ᒐ);
+        deferᶠ(resp.Body.Close, ref ᒐ);
         (var body, err) = io.ReadAll(resp.Body);
         if (err != nil) {
             t.Errorf("Request %d: %v", num, err);
@@ -2095,8 +2086,7 @@ internal static void testTLSServer(ж<testing.T> t, testMode mode) { GoFrame ᒐ
     if (err != nil) {
         t.Fatalf("Dial: %v", err);
     }
-    var idleConnʗ1 = idleConn;
-    deferᶠ(idleConnʗ1.Close, ref ᒐ);
+    deferᶠ(idleConn.Close, ref ᒐ);
 
     if (!strings.HasPrefix(ts.URL, httpsˢ2)) {
         t.Errorf("expected test TLS server to start with https://, got %q", ts.URL);
@@ -2112,8 +2102,7 @@ internal static void testTLSServer(ж<testing.T> t, testMode mode) { GoFrame ᒐ
         t.Errorf("got nil Response");
         return;
     }
-    var resʗ1 = res;
-    deferᶠ(resʗ1.Body.Close, ref ᒐ);
+    deferᶠ(res.Body.Close, ref ᒐ);
     if (res.Header.Get(xTlsSetˢ) != "true"u8) {
         t.Errorf("expected X-TLS-Set response header");
         return;
@@ -2194,8 +2183,7 @@ public static partial void TestServeTLS(ж<testing.T> t) { GoFrame ᒐ = default
     ));
 
     var ln = newLocalListener(t);
-    var lnʗ1 = ln;
-    deferᶠ(lnʗ1.Close, ref ᒐ);
+    deferᶠ(ln.Close, ref ᒐ);
     ref var addr = ref heap<@string>(ln.Addr().String(), out var Ꮡaddr);
 
     var serving = new channel<bool>(1);
@@ -2212,10 +2200,10 @@ public static partial void TestServeTLS(ж<testing.T> t) { GoFrame ᒐ = default
     ));
     var errc = new channel<error>(1);
     var errcʗ1 = errc;
-    var lnʗ2 = ln;
+    var lnʗ1 = ln;
     var sʗ1 = s;
     goǃ([GoFunc("TestServeTLS.func3")] () => {
-        var evalᴛ1 = sʗ1.ServeTLS(lnʗ2, ""u8, ""u8);
+        var evalᴛ1 = sʗ1.ServeTLS(lnʗ1, ""u8, ""u8);
         errcʗ1.ᐸꟷ(evalᴛ1);
     });
     var errcᴛ1 = errc;
@@ -2274,8 +2262,7 @@ internal static void testTLSServerRejectHTTPRequests(ж<testing.T> t, testMode m
     if (err != nil) {
         t.Fatal(err);
     }
-    var connʗ1 = conn;
-    deferᶠ(connʗ1.Close, ref ᒐ);
+    deferᶠ(conn.Close, ref ᒐ);
     io.WriteString(http_test_package.net_ConnᴠWriter.ᐧFrom(conn), getHttp11HostFooˢ3);
     (var slurp, err) = io.ReadAll(http_test_package.net_ConnᴠReader.ᐧFrom(conn));
     if (err != nil) {
@@ -2427,8 +2414,7 @@ break_Try:;
     if (!ok) {
         t.Fatalf("Failed to start up after %d tries", (nint)(maxTries));
     }
-    var lnʗ1 = ln;
-    deferᶠ(lnʗ1.Close, ref ᒐ);
+    deferᶠ(ln.Close, ref ᒐ);
     var (c, err) = tls.Dial(tcpˢ, ln.Addr().String(), Ꮡ(new tls.Config(
         InsecureSkipVerify: true,
         NextProtos: ["h2", "http/1.1"]
@@ -2531,8 +2517,7 @@ internal static void testServerExpect(ж<testing.T> t, testMode mode) {
         if (err != nil) {
             t.Fatalf("Dial: %v", err);
         }
-        var connʗ1 = conn;
-        deferᶠ(connʗ1.Close, ref ᒐ);
+        deferᶠ(conn.Close, ref ᒐ);
 
         // Only send the body immediately if we're acting like an HTTP client
         // that doesn't send 100-continue expectations.
@@ -2542,7 +2527,7 @@ internal static void testServerExpect(ж<testing.T> t, testMode mode) {
         Ꮡwg.Add(1);
         defer(Ꮡwg.Wait, ref ᒐ);
 
-        var connʗ2 = conn;
+        var connʗ1 = conn;
         var testʗ1 = test;
         goǃ([GoFunc("testServerExpect.func2.1")] () => { GoFrame ᒐ = default; try {
             defer(Ꮡwg.Done, ref ᒐ);
@@ -2551,7 +2536,7 @@ internal static void testServerExpect(ж<testing.T> t, testMode mode) {
             if (testʗ1.chunked) {
                 contentLen = transferEncodingChunkedˢ;
             }
-            var (_, errΔ1) = fmt.Fprintf(http_test_package.net_ConnᴠWriter.ᐧFrom(connʗ2), "POST /?readbody=%v HTTP/1.1\r\n"u8 + "Connection: close\r\n"u8 + "%s\r\n"u8 + "Expect: %s\r\nHost: foo\r\n\r\n"u8,
+            var (_, errΔ1) = fmt.Fprintf(http_test_package.net_ConnᴠWriter.ᐧFrom(connʗ1), "POST /?readbody=%v HTTP/1.1\r\n"u8 + "Connection: close\r\n"u8 + "%s\r\n"u8 + "Expect: %s\r\nHost: foo\r\n\r\n"u8,
                 testʗ1.readBody, contentLen, testʗ1.expectation);
             if (errΔ1 != nil) {
                 t.Errorf("On test %#v, error writing request headers: %v", testʗ1, errΔ1);
@@ -2560,11 +2545,11 @@ internal static void testServerExpect(ж<testing.T> t, testMode mode) {
             if (writeBody) {
                 var evalᴛ1 = io.NopCloser(default);
                 io.WriteCloser targ = new testServerExpect_type(
-                    http_test_package.net_ConnᴠWriter.ᐧFrom(connʗ2),
+                    http_test_package.net_ConnᴠWriter.ᐧFrom(connʗ1),
                     evalᴛ1
                 );
                 if (testʗ1.chunked) {
-                    targ = httputil.NewChunkedWriter(http_test_package.net_ConnᴠWriter.ᐧFrom(connʗ2));
+                    targ = httputil.NewChunkedWriter(http_test_package.net_ConnᴠWriter.ᐧFrom(connʗ1));
                 }
                 @string body = strings.Repeat("A", testʗ1.contentLength);
                 (_, errΔ1) = fmt.Fprint(targ, body);
@@ -3267,8 +3252,7 @@ internal static partial void testTimeoutHandlerRaceHeader(ж<testing.T> t, testM
                 t.Log(err);
                 return;
             }
-            var resʗ1 = res;
-            deferᶠ(resʗ1.Body.Close, ref ᒐ);
+            deferᶠ(res.Body.Close, ref ᒐ);
             io.Copy(io.Discard, res.Body);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
@@ -3374,8 +3358,7 @@ internal static void testTimeoutHandlerStartTimerWhenServing(ж<testing.T> t, te
     if (err != nil) {
         t.Fatal(err);
     }
-    var resʗ1 = res;
-    deferᶠ(resʗ1.Body.Close, ref ᒐ);
+    deferᶠ(res.Body.Close, ref ᒐ);
     if (res.StatusCode != StatusNoContent) {
         t.Errorf("got res.StatusCode %d, want %v", res.StatusCode, (nint)(StatusNoContent));
     }
@@ -3446,8 +3429,7 @@ internal static void testTimeoutHandlerEmptyResponse(ж<testing.T> t, testMode m
     if (err != nil) {
         t.Fatal(err);
     }
-    var resʗ1 = res;
-    deferᶠ(resʗ1.Body.Close, ref ᒐ);
+    deferᶠ(res.Body.Close, ref ᒐ);
     if (res.StatusCode != StatusOK) {
         t.Errorf("got res.StatusCode %d, want %v", res.StatusCode, (nint)(StatusOK));
     }
@@ -3706,8 +3688,7 @@ internal static partial void testHandlerPanic(ж<testing.T> t, bool withHijack, 
             if (errΔ1 != nil) {
                 t.Logf("unexpected error: %v", errΔ1);
             }
-            var rwcʗ1 = rwc;
-            deferᶠ(rwcʗ1.Close, ref ᒐ);
+            deferᶠ(rwc.Close, ref ᒐ);
         }
         throw panic(panicValue);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }));
@@ -3776,8 +3757,7 @@ internal static void testServerWriteHijackZeroBytes(ж<testing.T> t, testMode mo
             t.Errorf("Hijack: %v", errΔ1);
             return;
         }
-        var connʗ1 = conn;
-        deferᶠ(connʗ1.Close, ref ᒐ);
+        deferᶠ(conn.Close, ref ᒐ);
         (_, errΔ1) = w.Write(default);
         if (!AreEqual(errΔ1, ErrHijacked)) {
             t.Errorf("Write error = %v; want ErrHijacked", errΔ1);
@@ -3922,8 +3902,7 @@ internal static void testRequestLimit(ж<testing.T> t, testMode mode) { GoFrame 
     }
     var (res, err) = cst.c.Do(req);
     if (res != nil) {
-        var resʗ1 = res;
-        deferᶠ(resʗ1.Body.Close, ref ᒐ);
+        deferᶠ(res.Body.Close, ref ᒐ);
     }
     if (mode == http2Mode) {
         // In HTTP/2, the result depends on a race. If the client has received the
@@ -4506,8 +4485,7 @@ internal static void testHijackBeforeRequestBodyRead(ж<testing.T> t, testMode m
     if (err != nil) {
         t.Fatal(err);
     }
-    var connʗ1 = conn;
-    deferᶠ(connʗ1.Close, ref ᒐ);
+    deferᶠ(conn.Close, ref ᒐ);
 
     fmt.Fprintf(http_test_package.net_ConnᴠWriter.ᐧFrom(conn), "POST / HTTP/1.1\r\nHost: foo\r\nContent-Length: %d\r\n\r\n%s"u8,
         len(requestBody), requestBody);
@@ -4533,8 +4511,7 @@ internal static void testOptions(ж<testing.T> t, testMode mode) { GoFrame ᒐ =
     if (err != nil) {
         t.Fatal(err);
     }
-    var connʗ1 = conn;
-    deferᶠ(connʗ1.Close, ref ᒐ);
+    deferᶠ(conn.Close, ref ᒐ);
 
     // An OPTIONS * request should succeed.
     (_, err) = conn.Write(slice<byte>("OPTIONS * HTTP/1.1\r\nHost: foo.com\r\n\r\n"u8));
@@ -4589,8 +4566,7 @@ internal static void testOptionsHandler(ж<testing.T> t, testMode mode) { GoFram
     if (err != nil) {
         t.Fatal(err);
     }
-    var connʗ1 = conn;
-    deferᶠ(connʗ1.Close, ref ᒐ);
+    deferᶠ(conn.Close, ref ᒐ);
 
     (_, err) = conn.Write(slice<byte>("OPTIONS * HTTP/1.1\r\nHost: foo.com\r\n\r\n"u8));
     if (err != nil) {
@@ -5258,8 +5234,7 @@ internal static partial void testRequestBodyCloseDoesntBlock(ж<testing.T> t, te
             errChʗ1.ᐸꟷ(err);
             return;
         }
-        var connʗ1 = conn;
-        deferᶠ(connʗ1.Close, ref ᒐ);
+        deferᶠ(conn.Close, ref ᒐ);
         (_, err) = conn.Write(slice<byte>("POST / HTTP/1.1\r\nConnection: close\r\nHost: foo\r\nContent-Length: 100000\r\n\r\n"u8));
         if (err != nil) {
             errChʗ1.ᐸꟷ(err);
@@ -5428,8 +5403,7 @@ internal static partial void testServerConnState(ж<testing.T> t, testMode mode)
             return;
         }
         (_, err) = io.ReadAll(res.Body);
-        var resʗ1 = res;
-        deferᶠ(resʗ1.Body.Close, ref ᒐ);
+        deferᶠ(res.Body.Close, ref ᒐ);
         if (err != nil) {
             t.Errorf("Error reading %s: %v", url, err);
         }
@@ -5515,8 +5489,7 @@ internal static void testServerKeepAlivesEnabledResultClose(ж<testing.T> t, tes
     if (err != nil) {
         t.Fatal(err);
     }
-    var resʗ1 = res;
-    deferᶠ(resʗ1.Body.Close, ref ᒐ);
+    deferᶠ(res.Body.Close, ref ᒐ);
     if (!res.Close) {
         t.Errorf("Body.Close == false; want true");
     }
@@ -5547,8 +5520,7 @@ internal static partial void testServerEmptyBodyRace(ж<testing.T> t, testMode m
                     return;
                 }
             }
-            var resʗ1 = res;
-            deferᶠ(resʗ1.Body.Close, ref ᒐ);
+            deferᶠ(res.Body.Close, ref ᒐ);
             (_, err) = io.Copy(io.Discard, res.Body);
             if (err != nil) {
                 t.Error(err);
@@ -5645,8 +5617,7 @@ internal static void testServerFlushAndHijack(ж<testing.T> t, testMode mode) { 
     if (err != nil) {
         t.Fatal(err);
     }
-    var resʗ1 = res;
-    deferᶠ(resʗ1.Body.Close, ref ᒐ);
+    deferᶠ(res.Body.Close, ref ᒐ);
     (var all, err) = io.ReadAll(res.Body);
     if (err != nil) {
         t.Fatal(err);
@@ -5741,8 +5712,7 @@ internal static void testNoContentLengthIfTransferEncoding(ж<testing.T> t, test
     if (err != nil) {
         t.Fatalf("Dial: %v", err);
     }
-    var cʗ1 = c;
-    deferᶠ(cʗ1.Close, ref ᒐ);
+    deferᶠ(c.Close, ref ᒐ);
     var (_, errΔ1) = io.WriteString(http_test_package.net_ConnᴠWriter.ᐧFrom(c), getHttp11HostFooˢ3); if (errΔ1 != nil) {
         t.Fatal(errΔ1);
     }
@@ -5910,8 +5880,7 @@ internal static void testHandlerSetsBodyNil(ж<testing.T> t, testMode mode) {
         if (err != nil) {
             t.Fatal(err);
         }
-        var resʗ1 = res;
-        deferᶠ(resʗ1.Body.Close, ref ᒐ);
+        deferᶠ(res.Body.Close, ref ᒐ);
         (var slurp, err) = io.ReadAll(res.Body);
         if (err != nil) {
             t.Fatal(err);
@@ -6023,8 +5992,7 @@ internal static void testServerHandlersCanHandleH2PRI(ж<testing.T> t, testMode 
             t.Error(errΔ1);
             return;
         }
-        var connʗ1 = conn;
-        deferᶠ(connʗ1.Close, ref ᒐ);
+        deferᶠ(conn.Close, ref ᒐ);
         if (r.Method != "PRI"u8 || r.RequestURI != "*"u8) {
             t.Errorf("Got method/target %q %q; want PRI *", r.Method, r.RequestURI);
             return;
@@ -6046,8 +6014,7 @@ internal static void testServerHandlersCanHandleH2PRI(ж<testing.T> t, testMode 
     if (err != nil) {
         t.Fatalf("Dial: %v", err);
     }
-    var cʗ1 = c;
-    deferᶠ(cʗ1.Close, ref ᒐ);
+    deferᶠ(c.Close, ref ᒐ);
     io.WriteString(http_test_package.net_ConnᴠWriter.ᐧFrom(c), priHttp20Smˢ);
     (var slurp, err) = io.ReadAll(http_test_package.net_ConnᴠReader.ᐧFrom(c));
     if (err != nil) {
@@ -6182,8 +6149,7 @@ internal static void testServerRequestContextCancel_ConnClose(ж<testing.T> t, t
     if (err != nil) {
         t.Fatal(err);
     }
-    var cʗ1 = c;
-    deferᶠ(cʗ1.Close, ref ᒐ);
+    deferᶠ(c.Close, ref ᒐ);
     io.WriteString(http_test_package.net_ConnᴠWriter.ᐧFrom(c), getHttp11HostFooˢ3);
     ᐸꟷ(inHandler);
     c.Close(); // this should trigger the context being done
@@ -6901,8 +6867,7 @@ internal static void testServerIdleTimeout(ж<testing.T> t, testMode mode) {
             if (errΔ1 != nil) {
                 return ("", errΔ1);
             }
-            var resʗ1 = res;
-            deferᶠ(resʗ1.Body.Close, ref ᒐ);
+            deferᶠ(res.Body.Close, ref ᒐ);
             (var slurp, errΔ1) = io.ReadAll(res.Body);
             if (errΔ1 != nil) {
                 // If we're at this point the headers have definitely already been
@@ -6938,8 +6903,7 @@ internal static void testServerIdleTimeout(ж<testing.T> t, testMode mode) {
         if (err != nil) {
             return err;
         }
-        var connʗ1 = conn;
-        deferᶠ(connʗ1.Close, ref ᒐ);
+        deferᶠ(conn.Close, ref ᒐ);
         conn.Write(slice<byte>("GET / HTTP/1.1\r\nHost: foo.com\r\n"u8));
         time.Sleep(ts.Config.ReadHeaderTimeout * 2);
         {
@@ -6957,8 +6921,7 @@ internal static @string get(ж<testing.T> t, ж<Δhttp.Client> c, @string url) {
     if (err != nil) {
         t.Fatal(err);
     }
-    var resʗ1 = res;
-    deferᶠ(resʗ1.Body.Close, ref ᒐ);
+    deferᶠ(res.Body.Close, ref ᒐ);
     (var slurp, err) = io.ReadAll(res.Body);
     if (err != nil) {
         t.Fatal(err);
@@ -7312,8 +7275,7 @@ internal static void testServerCancelsReadHeaderTimeoutWhenIdle(ж<testing.T> t,
             tΔ1.Fatalf("dial failed: %v", err);
         }
         var br = bufio.NewReader(http_test_package.net_ConnᴠReader.ᐧFrom(conn));
-        var connʗ1 = conn;
-        deferᶠ(connʗ1.Close, ref ᒐ);
+        deferᶠ(conn.Close, ref ᒐ);
 
         var (_, errΔ1) = conn.Write(slice<byte>("GET / HTTP/1.1\r\nHost: e.com\r\n\r\n"u8)); if (errΔ1 != nil) {
             return fmt.Errorf("writing first request failed: %v"u8, errΔ1);
@@ -7387,14 +7349,13 @@ internal static partial void testServerDuplicateBackgroundRead(ж<testing.T> t, 
                 t.Error(err);
                 return;
             }
-            var cnʗ1 = cn;
-            deferᶠ(cnʗ1.Close, ref ᒐ);
+            deferᶠ(cn.Close, ref ᒐ);
 
             Ꮡwg.Add(1);
-            var cnʗ2 = cn;
+            var cnʗ1 = cn;
             goǃ([GoFunc("testServerDuplicateBackgroundRead.func1.1")] () => { GoFrame ᒐ = default; try {
                 defer(Ꮡwg.Done, ref ᒐ);
-                io.Copy(io.Discard, http_test_package.net_ConnᴠReader.ᐧFrom(cnʗ2));
+                io.Copy(io.Discard, http_test_package.net_ConnᴠReader.ᐧFrom(cnʗ1));
             } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
             for (nint j = 0; j < requests; j++) {
@@ -7443,8 +7404,7 @@ internal static void testServerHijackGetsBackgroundByte(ж<testing.T> t, testMod
             t.Error(errΔ1);
             return;
         }
-        var connʗ1 = conn;
-        deferᶠ(connʗ1.Close, ref ᒐ);
+        deferᶠ(conn.Close, ref ᒐ);
 
         (var peek, errΔ1) = buf.Reader.Peek(3);
         if (((sstring)peek) != "foo"u8 || errΔ1 != nil) {
@@ -7466,8 +7426,7 @@ internal static void testServerHijackGetsBackgroundByte(ж<testing.T> t, testMod
     if (err != nil) {
         t.Fatal(err);
     }
-    var cnʗ1 = cn;
-    deferᶠ(cnʗ1.Close, ref ᒐ);
+    deferᶠ(cn.Close, ref ᒐ);
     var (_, errΔ2) = cn.Write(slice<byte>("GET / HTTP/1.1\r\nHost: e.com\r\n\r\n"u8)); if (errΔ2 != nil) {
         t.Fatal(errΔ2);
     }
@@ -7501,8 +7460,7 @@ internal static void testServerHijackGetsFullBody(ж<testing.T> t, testMode mode
             t.Error(errΔ1);
             return;
         }
-        var connʗ1 = conn;
-        deferᶠ(connʗ1.Close, ref ᒐ);
+        deferᶠ(conn.Close, ref ᒐ);
 
         var got = new slice<byte>(len(needle));
         (var n, errΔ1) = io.ReadFull(new http_test_package.bufio_ReaderжReader(bufΔ1.Reader), got);
@@ -7515,8 +7473,7 @@ internal static void testServerHijackGetsFullBody(ж<testing.T> t, testMode mode
     if (err != nil) {
         t.Fatal(err);
     }
-    var cnʗ1 = cn;
-    deferᶠ(cnʗ1.Close, ref ᒐ);
+    deferᶠ(cn.Close, ref ᒐ);
     var buf = slice<byte>("GET / HTTP/1.1\r\nHost: e.com\r\n\r\n"u8);
     buf = appendꓸꓸꓸ(buf, slice<byte>(needle));
     var (_, errΔ2) = cn.Write(buf); if (errΔ2 != nil) {
@@ -7550,8 +7507,7 @@ internal static void testServerHijackGetsBackgroundByte_big(ж<testing.T> t, tes
             t.Error(errΔ1);
             return;
         }
-        var connʗ1 = conn;
-        deferᶠ(connʗ1.Close, ref ᒐ);
+        deferᶠ(conn.Close, ref ᒐ);
         (var slurp, errΔ1) = io.ReadAll(new http_test_package.bufio_ReaderжReader(buf.Reader));
         if (errΔ1 != nil) {
             t.Errorf("Copy: %v", errΔ1);
@@ -7573,8 +7529,7 @@ internal static void testServerHijackGetsBackgroundByte_big(ж<testing.T> t, tes
     if (err != nil) {
         t.Fatal(err);
     }
-    var cnʗ1 = cn;
-    deferᶠ(cnʗ1.Close, ref ᒐ);
+    deferᶠ(cn.Close, ref ᒐ);
     var (_, errΔ2) = fmt.Fprintf(http_test_package.net_ConnᴠWriter.ᐧFrom(cn), "GET / HTTP/1.1\r\nHost: e.com\r\n\r\n%s"u8,
         strings.Repeat("x", size)); if (errΔ2 != nil) {
         t.Fatal(errΔ2);
@@ -7658,8 +7613,7 @@ public static partial void TestServerCloseListenerOnce(ж<testing.T> t) { GoFram
     defer(afterTest, new http_test_package.testing_TжTB(t), ref ᒐ);
 
     var ln = newLocalListener(t);
-    var lnʗ1 = ln;
-    deferᶠ(lnʗ1.Close, ref ᒐ);
+    deferᶠ(ln.Close, ref ᒐ);
 
     var cl = Ꮡ(new countCloseListener(Listener: ln));
     var server = Ꮡ(new Server());
@@ -7934,8 +7888,7 @@ internal static void testContentEncodingNoSniffing(ж<testing.T> t, testMode mod
             if (err != nil) {
                 tΔ1.Fatalf("Failed to fetch URL: %v", err);
             }
-            var resʗ1 = res;
-            deferᶠ(resʗ1.Body.Close, ref ᒐ);
+            deferᶠ(res.Body.Close, ref ᒐ);
 
             {
                 @string g = res.Header.Get(contentEncodingˢ);
@@ -8092,8 +8045,7 @@ internal static (slice<byte>, error) fetchWireResponse(@string host, slice<byte>
     if (err != nil) {
         return (default, err);
     }
-    var connʗ1 = conn;
-    deferᶠ(connʗ1.Close, ref ᒐ);
+    deferᶠ(conn.Close, ref ᒐ);
 
     var (_, errΔ1) = conn.Write(http1ReqBody); if (errΔ1 != nil) {
         return (default, errΔ1);
@@ -8134,8 +8086,7 @@ internal static void testDisableKeepAliveUpgrade(ж<testing.T> t, testMode mode)
         if (errΔ1 != nil) {
             return;
         }
-        var cʗ1 = c;
-        deferᶠ(cʗ1.Close, ref ᒐ);
+        deferᶠ(c.Close, ref ᒐ);
 
         // Copy from the *bufio.ReadWriter, which may contain buffered data.
         // Copy to the net.Conn, to avoid buffering the output.
@@ -8151,8 +8102,7 @@ internal static void testDisableKeepAliveUpgrade(ж<testing.T> t, testMode mode)
     if (err != nil) {
         t.Fatalf("failed to perform request: %v", err);
     }
-    var respʗ1 = resp;
-    deferᶠ(respʗ1.Body.Close, ref ᒐ);
+    deferᶠ(resp.Body.Close, ref ᒐ);
 
     if (resp.StatusCode != StatusSwitchingProtocols) {
         t.Fatalf("unexpected status code: %v", resp.StatusCode);
@@ -8223,8 +8173,7 @@ internal static void testWriteHeaderSwitchingProtocols(ж<testing.T> t, testMode
             t.Errorf("Hijack: %v", errΔ2);
             return;
         }
-        var cʗ1 = c;
-        deferᶠ(cʗ1.Close, ref ᒐ);
+        deferᶠ(c.Close, ref ᒐ);
         var (_, errΔ3) = c.Write(slice<byte>(wantBody)); if (errΔ3 != nil) {
             t.Errorf("Write to hijacked body: %v", errΔ3);
         }
@@ -8243,8 +8192,7 @@ internal static void testWriteHeaderSwitchingProtocols(ж<testing.T> t, testMode
     if (err != nil) {
         t.Fatalf("conn.Write: %v", err);
     }
-    var connʗ1 = conn;
-    deferᶠ(connʗ1.Close, ref ᒐ);
+    deferᶠ(conn.Close, ref ᒐ);
 
     var r = bufio.NewReader(http_test_package.net_ConnᴠReader.ᐧFrom(conn));
     (var res, err) = ReadResponse(r, Ꮡ(new Request(Method: "GET")));
@@ -8523,8 +8471,7 @@ public static void TestServerMaxBytesHeaderRace(ж<testing.T> t) {
         if (err != nil) {
             tΔ1.Fatal(err);
         }
-        var resʗ1 = res;
-        deferᶠ(resʗ1.Body.Close, ref ᒐ);
+        deferᶠ(res.Body.Close, ref ᒐ);
         if (res.StatusCode != 413) {
             tΔ1.Errorf("want status 413, got %v", res.Status);
         }
@@ -8630,8 +8577,7 @@ internal static void testParseFormCleanup(ж<testing.T> t, testMode mode) { GoFr
     if (err != nil) {
         t.Fatal(err);
     }
-    var resʗ1 = res;
-    deferᶠ(resʗ1.Body.Close, ref ᒐ);
+    deferᶠ(res.Body.Close, ref ᒐ);
     (var fname, err) = io.ReadAll(res.Body);
     if (err != nil) {
         t.Fatal(err);
@@ -8778,8 +8724,7 @@ internal static void testErrorContentLength(ж<testing.T> t, testMode mode) { Go
     if (err != nil) {
         t.Fatalf("Get(%q) = %v", cst.ts.URL, err);
     }
-    var resʗ1 = res;
-    deferᶠ(resʗ1.Body.Close, ref ᒐ);
+    deferᶠ(res.Body.Close, ref ᒐ);
     (var body, err) = io.ReadAll(res.Body);
     if (err != nil) {
         t.Fatalf("io.ReadAll(res.Body) = %v", err);
@@ -8851,8 +8796,7 @@ internal static void testServerReadAfterWriteHeader100Continue(ж<testing.T> t, 
     if (err != nil) {
         t.Fatalf("Get(%q) = %v", cst.ts.URL, err);
     }
-    var resʗ1 = res;
-    deferᶠ(resʗ1.Body.Close, ref ᒐ);
+    deferᶠ(res.Body.Close, ref ᒐ);
     (var got, err) = io.ReadAll(res.Body);
     if (err != nil) {
         t.Fatalf("io.ReadAll(res.Body) = %v", err);

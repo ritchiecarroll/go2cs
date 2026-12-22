@@ -441,13 +441,11 @@ public unsafe class InteriorPointerRootTests
         GC.KeepAlive(bearing);
     }
 
-    // RESIDUAL, docs/Limitations.md (unsafe): "A pointer to a field made by arithmetic does not compare equal to the
-    // field's own address". Go: p := struct{ x, y int64 }{}; (*int64)(unsafe.Add(unsafe.Pointer(&p), 8)) == &p.y is
-    // true. go2cs answers false, though both pointers read and write the same field (design DESIGN-interior-pointer-
-    // root.md shape 9, increment I5). This row pins the answer as it stands. When it fails, the shape is cured: retire
-    // the Limitations bullet and turn the IsFalse below into Go's IsTrue.
+    // Go: p := struct{ x, y int64 }{}; (*int64)(unsafe.Add(unsafe.Pointer(&p), 8)) == &p.y is true. This pinned false, a
+    // disclosed limitation (DESIGN-interior-pointer-root.md shape 9), until DerivedPlaces.cs answered it (2026-12-22): a
+    // moved pointer is compared by its place in the value it was moved in.
     [TestMethod]
-    public void ResidualAFieldPointerMadeByArithmeticIsNotEqualToTheFieldsOwnAddress()
+    public void AFieldPointerMadeByArithmeticIsTheFieldsOwnAddress()
     {
         ж<Pair> box = new StandardBox<Pair>(new Pair { i1 = 1, i2 = 2 });
 
@@ -459,8 +457,9 @@ public unsafe class InteriorPointerRootTests
         byArithmetic.Value = 77;
         Assert.AreEqual(77L, fieldAddress.Value, "a write through the arithmetic pointer is read through &p.y");
 
-        Assert.IsFalse(byArithmetic == fieldAddress,
-            "(*int64)(unsafe.Add(unsafe.Pointer(&p), 8)) == &p.y now answers Go's true: retire the Limitations bullet and flip this row");
+        Assert.IsTrue(byArithmetic == fieldAddress, "(*int64)(unsafe.Add(unsafe.Pointer(&p), 8)) == &p.y");
+        Assert.IsTrue(fieldAddress == byArithmetic, "and the other way round");
+        Assert.AreEqual(fieldAddress.GetHashCode(), byArithmetic.GetHashCode(), "one pointer hashes alike");
 
         GC.KeepAlive(box);
     }

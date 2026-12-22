@@ -83,13 +83,14 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
 * **A few generics forms.** `type Cell[T any] = struct{ Row, Col T }`, a generic alias of an anonymous
   struct or interface, gets a warning, and every use is a C# compile error. Name the struct instead. A generic
   function whose method-set constraint go2cs meets through a shape witness stops the run with `error GO2CS2013` at a
-  site the witness cannot reach yet, such as a value type argument from another package. Each site is named.
+  site the witness cannot reach yet, such as a func type handed to another package's generic function that takes a
+  witness. Each site is named.
 * **An identifier spelled like a name go2cs generates.** A package that declares a name with a letter go2cs writes into
   generated names (`Ꮡ`, `ᴛ`, `ж` and others), or a `Δ` name equal to one go2cs generates in that package, stops the run
   with `error GO2CS2015`, naming the identifier. Rename it.
 * **Another package's unexported interface method, met through an embedded struct.** Converting `type U struct{ lib.T }`
   to `lib.I`, where `I` declares an unexported `m()`, stops the run with `error GO2CS2016` when `T` itself has `m` only
-  through a field `lib` does not export, or when `T` is generic and `m`'s signature names its type parameters ([known issue](KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused)).
+  through an interface in a field `lib` does not export, or when `T` is generic and `m`'s signature names its type parameters ([known issue](KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused)).
 * **Code that doesn't type-check for the target** still converts, with the literal text `invalid type`
   where a type is missing (`error GO2CS1003`), and the C# build stops there.
 
@@ -204,7 +205,7 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   exported function that calls `recover()` stops the panic even when a deferred function calls it, and an
   unexported one that another package defers through a func value returns nil.
   <!-- docs/ConversionStrategies.md, the recover-in-helper paragraph below the catchError sample; the read:
-       src/core/golib/builtin.cs:377 `public static object? recover(bool calledByDefer) => calledByDefer ? recover() : null;`. -->
+       src/core/golib/builtin.cs:379 `public static object? recover(bool calledByDefer) => calledByDefer ? recover() : null;`. -->
 * **A crash's traceback is sometimes shorter than Go's.** An unrecovered panic prints Go's panic lines, the
   whole chain included (`panic: message [recovered, repanicked]`), and exits with status 2, a goroutine's panic
   while `main` returns included. Below them, the frames match Go's for a panic in a function with one deferred
@@ -387,13 +388,14 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
        BOARD row (2026-11-24). -->
   * A pointer's number kept in a `uintptr` and turned back into a pointer in a later statement
     (`n := uintptr(unsafe.Pointer(p))`, then `(*T)(unsafe.Pointer(n))`) can name memory that has since moved, and
-    the number does not keep the value alive. Go calls this invalid too, but it often works there. Do the
-    arithmetic and the conversion in one expression, or use `unsafe.Add`.
+    the number does not keep the value alive. Go calls this invalid too, but it often works there. **It is silent**: a
+    write goes to whatever is there now. Rounding in steps is the common case, `x := uintptr(unsafe.Pointer(&buf[0]))`,
+    `x = (x + 63) &^ 63`, `at := unsafe.Pointer(x)`, and so is a helper that takes and returns a `uintptr`; `go vet`
+    reports both. Do the arithmetic and the conversion in one expression,
+    `unsafe.Pointer((uintptr(unsafe.Pointer(&buf[0])) + 63) &^ 63)`, or use `unsafe.Add`.
   * Two pointers taken at different times to one live slice element or string (`&s[0]`, `unsafe.SliceData(s)`,
     `unsafe.StringData(str)`) can have different `uintptr` numbers when a garbage collection ran between them. Go never
     moves the heap, so there they are equal. A pointer you keep does not change its number.
-  * A pointer to a field made by arithmetic does not compare equal to the field's own address:
-    `(*int64)(unsafe.Add(unsafe.Pointer(&p), 8)) == &p.y` is false where Go says true.
   <!-- docs/phase4/DESIGN-interior-pointer-root.md (P5, 2026-11-14): the first item is its section 4.2 and the
        review's SHOULD of that date; the last is shape 9 of its section 1.1, measured false at master 314e1d8b60
        and at H's 83fbf28560, disclosed by COORD's ruling 2 (section 10.9) until increment I5 lands. Read again
@@ -401,7 +403,9 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
        heap value Go prints `true`, the conversion `false`, and both read the field's value.
        2026-12-19, claude/i9-type-word (COORD ruling): the second item. Measured at e1e1c70955 and at that branch: of
        34 kinds of pointer read twice across five runtime.GC() calls, Go changed none; &s[0] and &s[3] of an []int,
-       SliceData and StringData changed, and an unsafe.Pointer held from the first read did not. -->
+       SliceData and StringData changed, and an unsafe.Pointer held from the first read did not.
+       2026-12-22, claude/g-array-pointer-identity: the item on a field pointer made by arithmetic (shape 9) is retired;
+       it compares equal now (golib DerivedPlaces.cs), pinned by InteriorPointerRootTests. -->
   <!-- 2026-11-15 (P4, docs audit before 1.26.11.1): the bullet "A type switch's `case int:` also catches an
        `int32` or `rune`..." was removed: fixed in 1.26.10.2 (NEWS.md, November 2026 entry; converter
        visitTypeSwitchStmt.go, "an int32 (or rune) must NOT take the int arm"; Behavioral TypeSwitchIntWidthCases). -->

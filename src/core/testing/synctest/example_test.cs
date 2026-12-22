@@ -123,15 +123,13 @@ public static void TestHTTPTransport100Continue(ж<testing.T> t) {
         // because goroutines blocked on network I/O prevent a synctest
         // bubble from becoming idle.
         var (srvConn, cliConn) = net.Pipe();
-        var cliConnʗ1 = cliConn;
-        deferᶠ(cliConnʗ1.Close, ref ᒐ);
-        var srvConnʗ1 = srvConn;
-        deferᶠ(srvConnʗ1.Close, ref ᒐ);
+        deferᶠ(cliConn.Close, ref ᒐ);
+        deferᶠ(srvConn.Close, ref ᒐ);
 
-            var cliConnʗ2 = cliConn;
+            var cliConnʗ1 = cliConn;
         var tr = Ꮡ(new http.Transport(
             // Use the fake network connection created above.
-            DialContext: [GoFunc("TestHTTPTransport100Continue.func1.1")] (context.Context ctx, @string network, @string address) => (cliConnʗ2, default),
+            DialContext: [GoFunc("TestHTTPTransport100Continue.func1.1")] (context.Context ctx, @string network, @string address) => (cliConnʗ1, default),
             // Enable "Expect: 100-continue" handling.
             ExpectContinueTimeout: (time.Duration)(5000000000L)
         ));

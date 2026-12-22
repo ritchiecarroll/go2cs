@@ -420,6 +420,25 @@
   ([Tuning](Tuning.md#native-aot-concurrent-gc)). The JIT keeps the .NET default.
   <!-- golib buildTransitive/go.lib.aot.targets, pinned by TestRecurseLocalRefsImportTheAotFoldDefault; owner ruling
        relayed by COORD 2026-12-15; readings in Tuning.md's comment beside the section. -->
+- SEAT claude/p5-generic-struct-conv — **A conversion between two struct types where one is generic builds.**
+  `A[int](b)` with `type A[T any] struct{ V T }` and `type B[T any] struct{ V T }`, `A[T](b)` in a generic function, and
+  the same with another package's struct failed to build (CS0030). They now convert as Go does.
+  <!-- src/go2cs/genericStructConversion.go calls golib's structcast, which reads the storage as the other type. Row
+       GenericStructConversions; GolibTests StructConversionTests; P3's neighbour 1 of SF1. -->
+- SEAT claude/p5-generic-struct-conv — **Two types defined over `unsafe.Pointer` convert to each other.** `PQ(pp)` with
+  `type PP unsafe.Pointer` and `type PQ unsafe.Pointer` failed to build (CS0246).
+  <!-- isNamedUnsafePointerType: no conversion record, the wrappers' own operators carry it. Row
+       NamedUnsafePointerConversion; P3's neighbour 2 of SF1. -->
+- SEAT claude/p5-generic-defined-container — **A type defined over an instantiated generic slice, map or array
+  builds.** With `type list[T any] []T`, `type ints list[int]` failed to build (CS0246), and over another package's
+  `type Dict[K comparable, V any] map[K]V`, `type scores lib.Dict[string, int]` had no index or `len` (CS0021,
+  CS0315). Each is now made, indexed, appended to and ranged as in Go.
+  <!-- go2cs-gen TypeGenerator reads the base at the definition's arguments; row DefinedOverGenericContainer,
+       GenericDefinedContainerWrapperTests. -->
+- SEAT claude/p5-local-generic-type — **A generic type declared inside a function builds.** With
+  `type LS[T any] []T` written in `main`, every use of `LS[int]` named a type nothing declared (CS0246). One
+  that names a type parameter of a generic function around it still does not build.
+  <!-- converter genericDeclarationName / liftedGenericName; row LocalGenericTypes, TestLocalGenericTypeNamesItsLift. -->
 - SEAT claude/p5-assert-exact-types — **A type assertion tells arrays of different lengths apart, and related func
   types.** `v.([4]int)` succeeded for a `[3]int`, and `case func() any:` took a `func() error`. Each now answers as
   Go does, for a slice, pointer or map of such an array too, and a failed assertion to an array leaves a zero value
@@ -497,6 +516,13 @@
   <!-- golib ReinterpretWindow (ж.ElemRefBox.cs), reached from unsafe.Slice after ElementWindow; GolibTests
        UnsafeSliceReinterpretAliasTests, 9 cases, 7 red with the window neutered; PointerWordViewTests pins the PT
        refusal. COORD's ruling 2026-12-20 ("alias, not refuse") and its NEWS order: a refusal became an alias. -->
+- SEAT claude/c2-generic-system-name-collision — **Fixed: a generic Go type named like a generic .NET type did not
+  build.** `type Action[T any]`, `Func`, `Lazy`, `Predicate`, `Span`, `Tuple[A, B]` and the rest of `System` and
+  `System.Numerics` failed with CS0104 when a value of the type was converted to an interface inside a generic
+  function. A type that is not generic, or has another number of type parameters, already built.
+  <!-- src/go2cs/packageInfoWriter.go openGenericTypeofRef: the unbound argument list goes to
+       qualifySystemCollidingLocalTypeRefs with the name. Row SystemCollidingGenericName declares all 59 names, read
+       from the net10.0 reference pack. COORD's order of 2026-12-20. -->
 - SEAT claude/g-array-window-address — **Fixed: `unsafe.Pointer` of an array pointer into the middle of a slice named
   the slice's first element.** For `w := (*[2]int)(s[1:])`, reading or writing through `unsafe.Pointer(w)` or its
   `uintptr` reached `s[0]` where Go reaches `s[1]`, with no panic. A defined array type, a view of another element type
@@ -554,6 +580,14 @@
   goroutine. The C# reads closer to the Go as well: `deferᶠ(c.Close, ref ᒐ)`.
   <!-- Behavioral row DeferNilInterface; docs/ConversionStrategies-Reference/defer-panic-recover.md, "A nil interface
        receiver panics at the defer or go statement", which lists the three differences that remain. -->
+- SEAT claude/g-array-pointer-identity — **Fixed: two pointers to one array could compare unequal.** `(*[4]int)(s)` was
+  unequal to a second `(*[4]int)(s)`, `(*[4]int)(a[:])` to `&a`, and `unsafe.Pointer(&a)` to `unsafe.Pointer(&a[0])`, and
+  a map keyed by one pointer missed the other, with no panic. So did a pointer made with `unsafe.Add` and the ordinary
+  pointer to the same element. They are now equal and hash alike, as in Go. One pair of
+  `unsafe.Pointer` values stays unequal, an array inside a struct and its own first element
+  ([Known issues](https://github.com/ritchiecarroll/go2cs/blob/master/docs/KnownIssues.md)).
+  <!-- src/core/golib/ж.ArrayIdentity.cs; behavioral row ArrayPointerIdentity and GolibTests ArrayPointerIdentityTests.
+       COORD's finding and the owner's ruling, 2026-12-21. -->
 - SEAT claude/c2-defer-binds-at-statement — **A deferred call uses the receiver the method had when it deferred.** Inside
   a method, `defer s.p.Close(); s.p = other`, with `p` a pointer field, closed `other`, and `defer s.v.Show(); s.v.id =
   "new"`, with a value method, showed `new`. Go closes the first and shows the old value. The same held for a func, map
@@ -573,6 +607,13 @@
   error.
   <!-- P3's review of claude/c2-chan-direction-literals (F1, F2 and its variadic note); src/go2cs/chanDirectionCargo.go
        markChanDirNarrowSlots and chanDirNarrowedValue; behavioral row ChanDirectionLiterals (followups.go). -->
+- SEAT claude/c2-shadow-literal-assign — **An assignment inside a new variable's own initializer reaches the outer
+  variable.** With an outer `x`, `x := do(func() { x = 5 })` assigns the outer `x` in Go. The converted program assigned the
+  new one, so the write was lost, or did not build, as for `if err := run(func() { err = inner() }); err != nil`. Also:
+  `if s[i] = 5; …` and `if put(s); …`, in a block with its own `s`, used the outer one. The library had one such line, in
+  the converted `runtime` scheduler.
+  <!-- variableAnalysisOperations.go, reassignVar and visitInit; row ShadowInitializerAssign. Known issues,
+       "With go2cs 1.26.12.1 or earlier, an assignment inside a new variable's initializer is lost". -->
 - SEAT claude/c2-chan-direction-assert — **A type assertion tells `chan int`, `<-chan int` and `chan<- int` apart.** With
   `v` holding a `<-chan int`, `v.(chan int)` succeeded, so a program could send on a receive-only channel; now `ok` is
   false, or the assertion panics with Go's text. A `case chan int:` in a type switch, `==` between two interfaces and a
@@ -640,3 +681,72 @@
   `Embedded`; it now counts from `d`, as in Go. Outside generic code the value was already right.
   <!-- convCallExpr.go unsafeFieldOperandPath and unsafe.cs Offsetof; behavioral row UnsafeOperations (offsetof.go).
        Found by Go's test/fixedbugs/issue53137.go. -->
+- SEAT claude/g-rounded-pointer — **Fixed: writing through an aligned pointer could corrupt memory.** `buf := make([]byte,
+  n+63); at := unsafe.Pointer((uintptr(unsafe.Pointer(&buf[0])) + 63) &^ 63)` is how a program finds a 64-byte boundary, and
+  Go's `unsafe` rules name it. The result did not hold `buf`, so after a garbage collection moved it the program read and
+  wrote other memory, with no panic, and could end in a .NET runtime error. `at` now keeps `buf` where it is, as in Go. So
+  do `& ^mask` and a pointer rounded down, as in an atomic operation on the word a byte is in.
+  <!-- src/go2cs/pointerArithmetic.go, golib unsafe.Number and unsafe.MoveTo; behavioral row RoundedPointer, GolibTests
+       RoundedPointerTests. Found answering COORD's question on the identity seat, 2026-12-22; the same at cb4422509e. -->
+- SEAT claude/i9-map-comma-ok-copy — **Fixed: a write to `v` after `v, ok := m[k]` changed the map.** With `m` a
+  `map[string][2]int`, `if v, ok := m[k]; ok { v[0] = 9 }` wrote into `m[k]`, with no error, and in a loop
+  `for v, ok := m[k]; ok; v, ok = m[next]` the next read was stored over the first entry. It held for every value that is
+  an array or a struct with an array field, and in generic code, such as a cache's `Get`. `v` is now a copy, as in Go. A
+  map of anything else converts and runs as before.
+  <!-- src/go2cs/arrayCloneOperations.go commaOkValueCopy, golib ArrayExtensions.ΔCopy over the pair; behavioral row
+       MapCommaOkArrayCopy, converter TestACommaOkMapReadCopiesAnArrayValue, GolibTests MapCommaOkCopyTests. Found by i9
+       reviewing claude/h-array-storage. COORD, 2026-12-22. -->
+- SEAT claude/p3-masked-shift-width — **Fixed: `1 << (n & 63)` shifted in 32 bits.** A constant shifted by a count
+  that a mask or a modulo bounds, in a place where Go gives the shift type `int`, was computed in C#'s 32-bit `int`:
+  with `n := 40`, `x := 1 << (n & 63)` gave 256 where Go gives 1099511627776, 31 gave -2147483648 and 32 gave 1, with
+  no error. `mask := 1<<(n&63) - 1`, `x |= 1 << (n & 63)`, an argument, a result and `any(1 << (n & 63))` (which held
+  an int32) were wrong the same way. They now shift at `int`'s width. A typed left operand (`uint64(1) << …`), an
+  `int64`, `uint` or `uintptr` context and a count with no mask were already right.
+  <!-- src/go2cs/convBinaryExpr.go boundedShiftLeavesInt32; behavioral row ShiftBoundedCountWidth; unit test
+       TestBoundedShiftOfUntypedConstantRunsAtIntWidth. Found by the account A reviewer's generated probe, COORD
+       20261222T120902Z. Present at master too. -->
+- SEAT claude/p2-value-constraint-proxy — **A func type, or another package's value type, satisfies a method
+  constraint.** `func show[S fmt.Stringer](s S)` called with a `time.Duration`, or `func run[S Server](s S)` called with
+  an `http.HandlerFunc`-style func type, stopped the C# build with CS0311 or CS0315. Both now build and answer as in Go,
+  for a generic type as well (`set[time.Month]`), and for most calls of another package's generic function
+  ([the ones that remain](KnownIssues.md#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build)).
+  <!-- src/go2cs/shapeWitnessValuePair.go and foreignGenericValueCall.go; behavioral rows ValueTypeMethodConstraint and
+       ForeignValueTypeConstraint. COORD 20261222T003228Z finding 1. -->
+- SEAT claude/i9-aot-func-identity — **Fixed: under Native AOT, `reflect.ValueOf(f).Pointer()` answered a new number each
+  time.** Two reads for one function were unequal, so a table of handlers keyed on the number never found its entry, and
+  `fmt.Sprintf("%p", f)` changed from call to call. One function now has one number, as in Go. `runtime.FuncForPC` named
+  the function either way, and a program run without Native AOT was always right.
+  <!-- golib ManagedPointerTokens.MethodKey, read by reflect/value_impl.cs delegateMethodToken: Native AOT builds a new
+       MethodInfo per read of Delegate.Method. Behavioral row FuncPointerIdentity. Found by i9's AOT pass over the train's
+       new rows (ConstraintFuncValue). COORD, 2026-12-22. -->
+- SEAT claude/p2-sealed-interface-value — **Functional options and other values passed to a library's own sealed
+  interface reach the library.** `lib.New(lib.WithName{"x"})`, where `func New(options ...option)` takes an interface with
+  an unexported method, compiled and ran, but lib's call of that method did nothing, or got a zero value, with no
+  message. The same held for a function type, a generic type or a deeper embed passed to an exported interface. Each call
+  now runs lib's method. A method that lib promotes from an unexported struct field, refused with `GO2CS2016` until now,
+  is called too.
+  <!-- src/go2cs/foreignUnexportedPromotionRefusal.go and foreignPromotionRecord.go, go2cs-gen ForeignPromotions.cs;
+       behavioral row SealedInterfaceForeignValue. 20 of 27 conversions answered "" on a probe. COORD 20261222T030904Z. -->
+- SEAT claude/p3-constants-followup — **Fixed: a `case` label that is a logical or comparison expression.** In a
+  switch with a tag, `case a && b:` was compared as `(tag == a) && b`: with `a, b := true, false` and a false tag the
+  case missed where Go takes it, and `case b || a:` was taken where Go skips it, with no error. `case x == y:` and
+  `case name == "go":` did not compile. The label is now one operand of the comparison. A constant label C# does not
+  accept as a constant (`case uint64(math.MaxUint64) - 1:`, `case ^int(0):`) no longer fails to compile.
+  **Fixed: six constant forms that did not compile or lost their type.** `viaGen(-(-5))` gave a generic function an
+  int32 where Go gives an int. `var t uint64 = 123456789.0 * 1000`, `var t float32 = ^0`,
+  `var t Kind = (1 << 40) >> 38` with `type Kind uint8`, `const c = word * 5000000000` with `word` of a defined type
+  over `uint` or `uintptr`, and `same(v, "a" + "b")` with a generic `same[T comparable]` did not compile.
+  <!-- src/go2cs/visitSwitchStmt.go caseLabelAsEqualityOperand, compoundLabelHasNoCSharpConstant; convCallExpr.go
+       genericInferenceArgCastType, isStringLiteralConcat; convBinaryExpr.go smallLiteralArithmeticOverflowsInt32,
+       overflowingConstLiteral; untypedConstOperations.go; visitValueSpec.go definedUintConstNeedsULongLiteral.
+       Rows SwitchLabelOperatorPrecedence, SwitchLabelComparison, SwitchLabelBeyondCSharpConstant,
+       ConstSignOverSignTypeSlot, ConstFloatLiteralUnsignedOverflow, ConstComplementFloatContext,
+       ConstDefinedNarrowWideStep, ConstDefinedUintBeyondUint32, GenericStringConstConcatArg. Found by the account A
+       reviewer's generator, COORD 20261222T113650Z items 1 to 9. All present at the assembly tip f2016d7b96. -->
+- SEAT claude/r-embedded-interface-tie — **Fixed: a struct that embeds a struct and an interface with the same method
+  had the struct's.** With `type T struct{ C; Decoder }` and a `Decode` on `C`, Go promotes neither, since both are one
+  level down, so `any(T{}).(Decoder)` is false; it was true, and `fmt` could print through a `String` that Go does not
+  find. Where the interface is the shallower of the two, `reflect`'s `Method` called the struct's; it calls the
+  interface's now. Calls written in the program were always right.
+  <!-- go2cs-gen StructTypeTemplate, m_interfaceMethods; GenTests EmbeddedInterfaceTieTests, behavioral row
+       PromotedForeignDepth (ifacetie.go). R's random programs, COORD 20261222T141050Z. -->

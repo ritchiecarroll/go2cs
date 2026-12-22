@@ -11,7 +11,9 @@
 // on a pointer receiver was `r.Ꮡc` over the `this ref` value (CS8917), `&(*q).a[0]` was CS1061, and `&(*q).in.x`
 // compiled to a box over a COPY of `q.in`, dropping the write. The parenthesized `*(r)` of the address-chain hunt's K5
 // is the same operand, and its call form keeps K5's cure; a double pointer keeps its dereference. A base that is not
-// a variable (a call, an index, another dereference) converts as its implicit twin does (the review of c7c20458cb).
+// a variable (a call, an index, another dereference) converts as its implicit twin does (the review of c7c20458cb). An
+// element off an explicit dereference is the pointer's element: `&(*p)[1][0]` was CS0021, and `&(*p)[1]` over a defined
+// array type with no elements yet dropped the write (the A reviewer's probe, 2026-12-22).
 
 package main
 
@@ -90,6 +92,23 @@ func viaFuncLitShadow()          { p := &(*func(cs *St) *St { return cs }(cs)).i
 func twinFuncLitShadow()         { p := &func(cs *St) *St { return cs }(cs).in.x; p.Inc() }
 func viaFuncLitElem()            { p := &(*func() *St { return cs }()).a[1]; p.Inc() }
 func twinFuncLitElem()           { p := &func() *St { return cs }().a[1]; p.Inc() }
+
+// An element of a pointer to an array, off an explicit dereference: levels, a defined array type, a field on
+// the way, a conversion, an element's pointer method.
+type row [2]int
+
+func viaElem(ap *row)              { p := &(*ap)[1]; *p = 1 }
+func twinElem(ap *row)             { p := &ap[1]; *p = 1 }
+func viaElem2(ap *[2][2]int)       { p := &(*ap)[1][0]; *p = 1 }
+func twinElem2(ap *[2][2]int)      { p := &ap[1][0]; *p = 1 }
+func viaElem3(ap *[2][2]row)       { p := &((*(ap))[1])[0][1]; *p = 1 }
+func twinElem3(ap *[2][2]row)      { p := &ap[1][0][1]; *p = 1 }
+func viaElemField(ap *[2]St)       { p := &(*ap)[1].a[0]; p.Inc() }
+func twinElemField(ap *[2]St)      { p := &ap[1].a[0]; p.Inc() }
+func viaElemConverted(b []int)     { p := &(*(*[2]int)(b))[1]; *p = 1 }
+func twinElemConverted(b []int)    { p := &(*[2]int)(b)[1]; *p = 1 }
+func viaElemMethod(ap *[2][2]C)    { p := (*ap)[1][0].Inc; p() }
+func twinElemMethod(ap *[2][2]C)   { p := ap[1][0].Inc; p() }
 
 func main() {
 	s := &St{}
@@ -196,7 +215,8 @@ func main() {
 	// review of 8894c5d336) was declined, so it boxed a copy as well: its rewritten selector is now recorded from a
 	// check apart, never by checking the literal again in the load's information.
 	for _, base := range []string{"DerefField", "PtrPtr", "Call", "Index", "CallElem", "Addr", "AddrParen",
-		"FuncLitCall", "FuncLitArg", "FuncLitIndex", "FuncLitShadow", "FuncLitElem"} {
+		"FuncLitCall", "FuncLitArg", "FuncLitIndex", "FuncLitShadow", "FuncLitElem",
+		"Elem", "Elem2", "Elem3", "ElemField", "ElemConverted", "ElemMethod"} {
 		// A function literal is named for its enclosing function (`viaFuncLitCall.func1`), so each side's own name
 		// is read as one name.
 		explicit := strings.ReplaceAll(addressLine(t, emittedFunctionBody(t, mainCs, "via"+base)), "\"via"+base+".", "\"F.")

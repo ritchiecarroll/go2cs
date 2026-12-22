@@ -303,19 +303,29 @@ namespace go;
                 return addr;
 
             (object storage, nint element) = CanonicalPair();
-            return unchecked(AllocationBase(ManagedPointerTokens.AllocationIdOf(storage)) + (nuint)(uint)((nuint)element * s_goStride));
+            return TokenAt(storage, element);
         }
     }
+
+    // The token of the element at an absolute index of a backing: the one an array's own pointer answers for element 0.
+    internal static nuint TokenAt(object storage, nint element) =>
+        unchecked(AllocationBase(ManagedPointerTokens.AllocationIdOf(storage)) + (nuint)(uint)((nuint)element * s_goStride));
 
     // C45-INTERIOR-REACH (a), ж.ElementStorage.cs: a registered element token remembers its backing array, so a number
     // stepped from it by Go's element stride (go-toml's danger.Stride) resolves to the sibling element it names. Only a
     // managed token over the fast arm's backing, and only where T's Go size is known: the stride is that size.
     void IElementStorageAnchor.RememberStorage(nuint token)
     {
-        if (m_backing is null || !s_goStrideKnown || NamesZeroBase || !ManagedPointerTokens.IsTaggedToken(token))
+        if (!NamesZeroBase)
+            RememberStorage(token, m_backing);
+    }
+
+    internal static void RememberStorage(nuint token, T[]? backing)
+    {
+        if (backing is null || !s_goStrideKnown || !ManagedPointerTokens.IsTaggedToken(token))
             return;
 
-        ElementStorages.Remember(token & ~(nuint)0xFFFFFFFFu, m_backing, s_goStride, s_element);
+        ElementStorages.Remember(token & ~(nuint)0xFFFFFFFFu, backing, s_goStride, s_element);
     }
 
     // Go's `unsafe.Add(unsafe.Pointer(&s[i]), k*size)` over a slice of arrays (ж.ElementStorage.cs, IArrayElementStep). The
@@ -382,6 +392,10 @@ namespace go;
         if (TryNativeIdentityEquals(other, out bool equal))
             return equal;
 
+        // An element that is itself an array (`&g[1]`) is that array, whichever pointer names it (ж.ArrayIdentity.cs).
+        if (IsArrayPointee && TryArrayEquals(other, out bool sameArray))
+            return sameArray;
+
         if (other is not ElemRefBox<T> er)
             return false;
 
@@ -412,7 +426,10 @@ namespace go;
             return GoZeroBase.HashCode;
 
         if (nativeElementIdentity() is var addr and not 0)
-            return addr.GetHashCode();
+            return DerivedPlaces.HashOf(this, addr);
+
+        if (IsArrayPointee && TryArrayHash(out int hash))
+            return hash;
 
         (object storage, nint element) = CanonicalPair();
         return System.HashCode.Combine(RuntimeHelpers.GetHashCode(storage), element);

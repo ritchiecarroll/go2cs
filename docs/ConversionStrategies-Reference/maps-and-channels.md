@@ -154,7 +154,7 @@ builtin.MapRef(m["a"])["x"]++;
 builtin.MapRef(m["a"])["y"] += 4;
 ```
 
-The same form serves a store of two targets, a range clause's target and a for clause. A map that a call or a type assertion returns keeps the bare index, `h.names("a")["w"]++`: its setter is readonly, so C# runs it there. A slice or array element, a field and a dereferenced pointer are variables. (`isMapElementMap`, `convIndexExpr.go`; behavioral test `NestedMapElementUpdate`.)
+The same form serves a store of two targets, a range clause's target and a for clause. The outer map may be a type parameter whose core type is a map. An inner map of a type parameter's type keeps the bare index, which C# accepts there. A map that a call or a type assertion returns keeps the bare index, `h.names("a")["w"]++`: its setter is readonly, so C# runs it there. A slice or array element, a field and a dereferenced pointer are variables. (`isMapElementMap`, `convIndexExpr.go`; behavioral tests `NestedMapElementUpdate` and `NestedMapStore`.)
 
 ## The NIL map key
 
@@ -785,6 +785,17 @@ uses the assignment form `var np NodePtr = &Node{V: 9}`, so the conversion form 
 <!-- history: this paragraph recorded a known residual, the conversion emitting the pre-hoist name new NodePtr(…)
 (CS0246); a probe converted at 3e3f18925a on linux/amd64 emits new main_NodePtr(Ꮡ(new Node(V: 9))) and
 (main_Tally)m. -->
+
+A local type may be GENERIC (`type LS[T any] []T` in function `main`). Its lift declares its own type parameters,
+`main_LS<T>`, and every use names the lift at the instantiation's arguments: `new main_LS<nint>(…)`,
+`ж<main_LP<@string>>`, `e._<main_LP<nint>>(ᐧ)`. The lift is registered under the declaration, so an instantiation,
+a type of its own to `go/types`, finds it through its origin. A local generic interface is declared with its
+parameters too, and two of them never share a lift by the text of their methods, because `Get() T` names a different
+`T` in each. The same holds inside a generic function, unless the local type names one of the function's own
+parameters: its lift does not declare that one, and the package does not compile (CS0246). (Guarded by the `LocalGenericTypes` behavioral test, output-compared vs `go run`, and
+`TestLocalGenericTypeNamesItsLift`.)
+<!-- history: 2026-12-21. Before, each use kept the Go name, `LS<nint>`, which nothing declares (CS0246), and the
+interface was declared without parameters. -->
 
 ## An embedded field's NAME is the UNQUALIFIED type name (dot-imported embeds)
 
