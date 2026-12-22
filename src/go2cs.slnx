@@ -396,6 +396,7 @@
     <Project Path="tests/Behavioral/BclTypeNameShadow/BclTypeNameShadow.csproj" />
     <Project Path="tests/Behavioral/BlankTypeDecl/BlankTypeDecl.csproj" />
     <Project Path="tests/Behavioral/BlankFieldValue/BlankFieldValue.csproj" />
+    <Project Path="tests/Behavioral/CalleeValueOrder/CalleeValueOrder.csproj" />
     <Project Path="tests/Behavioral/CaseLabelFuncLiteral/CaseLabelFuncLiteral.csproj" />
     <Project Path="tests/Behavioral/ClosedChannelArrayElem/ClosedChannelArrayElem.csproj" />
     <Project Path="tests/Behavioral/ComplexConstOperand/ComplexConstOperand.csproj" />
