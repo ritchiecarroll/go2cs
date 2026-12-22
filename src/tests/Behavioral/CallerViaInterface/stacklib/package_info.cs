@@ -49,7 +49,7 @@ using static go.CallerViaInterface.stacklib_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("stack.go", "stack.cs", "AAkUgoKCgpSC")]
+[assembly: GoPositionMap("stack.go", "stack.cs", "AAkUgoKCgpSCqIKCgpQ=")]
 // </GoSourcePositionMaps>
 
 namespace go.CallerViaInterface;

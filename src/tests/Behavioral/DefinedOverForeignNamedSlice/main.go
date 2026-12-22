@@ -22,6 +22,11 @@ func (fe entrySort) Less(i, j int) bool { return fe[i].N < fe[j].N }
 // A local hop over it: the chain reaches the other package at its second step.
 type entryView entrySort
 
+// The grpc shape, with the foreign type as the map's value, its key and inside its value.
+type setList []map[string]lib.Set
+type setPair [2]map[lib.Name]*lib.Entry
+type setFeed chan map[string][]lib.Set
+
 func main() {
 	s := lib.Set{{K: "c", N: 3}, {K: "a", N: 1}, {K: "b", N: 2}}
 
@@ -43,4 +48,23 @@ func main() {
 	m = append(m, fe[0])
 	v := entryView(m)
 	fmt.Println(len(v), v[0].K, v[1].K, lib.Set(entrySort(v)).Total())
+
+	list := setList{{"a": s}, nil}
+	for i, sets := range list {
+		for k, set := range sets {
+			fmt.Println(i, k, set.Total())
+		}
+		fmt.Println(i, len(sets), sets == nil)
+	}
+	var pair setPair
+	pair[1] = map[lib.Name]*lib.Entry{"e": &s[0]}
+	for i, entries := range pair {
+		fmt.Println(i, len(entries))
+	}
+	pair[1]["e"].N++
+	fmt.Println(s[0].N)
+	feed := make(setFeed, 1)
+	feed <- map[string][]lib.Set{"b": {s, nil}}
+	fmt.Println(len((<-feed)["b"]))
+	fmt.Printf("%T %T %T\n", list, pair, feed)
 }

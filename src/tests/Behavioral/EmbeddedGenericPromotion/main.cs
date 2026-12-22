@@ -149,6 +149,7 @@ internal static partial void main() {
     fmt.Println(gi.Label, gp.Label, gx.Label);
 
     genericStructs();
+    repeatedEmbeds();
 }
 
 } // end main_package

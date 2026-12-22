@@ -825,6 +825,12 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 		adjustedName, named := v.varNames[varObj]
 
 		if !named {
+			// A variable of a dot-imported package (`Count = 5`): this package gives it no name, and it is no new
+			// variable. Its name is the reader's business (convIdent).
+			if varObj.Pkg() != v.pkg {
+				v.isReassigned[ident] = true
+			}
+
 			return
 		}
 
@@ -2660,6 +2666,8 @@ func (v *Visitor) varShareFacts(varObj types.Object) captureShareFacts {
 //     accounted at the alias's creation instead);
 //   - a pointer-receiver method CALL on the variable held as a value (Go's implicit `&t`);
 //   - a `for t = range …` clause (rewritten every iteration);
+//   - a `return x` where the variable is a named result (Go assigns the results before the deferred
+//     calls run, so a deferred literal that reads the result sees x);
 //   - an explicit `&t` (or `&t.field`/`&t[i]`) ANYWHERE, and an UNCALLED pointer-receiver method
 //     value — both create an alias through which later writes are syntactically invisible, so they
 //     count as writes that can occur at ANY time after;
@@ -2874,6 +2882,17 @@ func (v *Visitor) computeCaptureShareFacts(varObj types.Object) captureShareFact
 				recordWrite(node)
 			}
 
+		case *ast.ReturnStmt:
+			funcType := decl.Type
+
+			if len(litStack) > 0 {
+				funcType = litStack[len(litStack)-1].lit.Type
+			}
+
+			if v.returnAssignsResult(node, funcType, varObj) {
+				recordWrite(node)
+			}
+
 		case *ast.BranchStmt:
 			// A goto back over the variable's own declaration makes a new variable, so it is no loop for this one.
 			if node.Tok == token.GOTO {
@@ -2993,6 +3012,34 @@ func (v *Visitor) computeCaptureShareFacts(varObj types.Object) captureShareFact
 	}
 
 	return facts
+}
+
+// returnAssignsResult reports whether ret, a return of the function of type funcType, gives varObj a new value: varObj is
+// a named result of that function, and ret has results, of which varObj's own is not varObj itself.
+func (v *Visitor) returnAssignsResult(ret *ast.ReturnStmt, funcType *ast.FuncType, varObj types.Object) bool {
+	if len(ret.Results) == 0 || funcType.Results == nil {
+		return false
+	}
+
+	index := 0
+
+	for _, field := range funcType.Results.List {
+		for _, name := range field.Names {
+			if v.info.Defs[name] == varObj {
+				if index < len(ret.Results) {
+					ident, isIdent := ast.Unparen(ret.Results[index]).(*ast.Ident)
+					return !isIdent || v.info.ObjectOf(ident) != varObj
+				}
+
+				// One call gives every result.
+				return true
+			}
+
+			index++
+		}
+	}
+
+	return false
 }
 
 // writeTargetRootIdent returns the base identifier whose OWN STORAGE a write target (or `&` operand)

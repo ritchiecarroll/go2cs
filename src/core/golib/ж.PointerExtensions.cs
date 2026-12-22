@@ -1086,6 +1086,9 @@ internal interface IReinterpretSource
     /// <summary>The real managed element array behind the box and the pointee's index in it, as the box's own
     /// TryGetElementStorage answers it; false for every box that is not an element of one (ReinterpretWindow).</summary>
     bool TryGetElementArray([NotNullWhen(true)] out Array? backing, out nint index);
+
+    /// <summary><paramref name="root"/>'s own storage read as this box's pointee type (PointerWordView).</summary>
+    object ViewOver(object root);
 }
 
 public abstract partial class ж<T> : IReinterpretSource
@@ -1104,6 +1107,8 @@ public abstract partial class ж<T> : IReinterpretSource
         backing = typed;
         return found;
     }
+
+    object IReinterpretSource.ViewOver(object root) => new FieldRefBox<T>(root, RootReinterpretRef);
 
     // The accessor of a reinterpret view over a chain's ROOT (PointerExtensions.Reinterpret): the root's own storage read as T,
     // through IReinterpretSource, so it needs no type argument for the root's pointee. Static, so two such views of one root
@@ -1148,6 +1153,15 @@ internal static class ReinterpretAliasing
         root.PointeeSize == dstSize && HoldsForRoot(root, dst, dstSize, dstRefs: false)
             ? root
             : null;
+
+    // Two pointee types of one underlying storage: a defined type and its underlying type (`type Enum int32`, int32), or two
+    // defined over one. Two structs that only look alike are not: a **A read as a **B stays the loud native box over the token
+    // (PointerTokenConversionTests, DESIGN-managed-pointer-token.md).
+    internal static bool SameStorage(Type a, Type b) =>
+        a.IsValueType && b.IsValueType && UnwrapSingleField(a) == UnwrapSingleField(b) && RuntimeHelpers.SizeOf(a.TypeHandle) == RuntimeHelpers.SizeOf(b.TypeHandle);
+
+    // The type itself, or what it is a struct of one field over, at any depth.
+    internal static Type SoleField(Type type) => UnwrapSingleField(type);
 
     // The first box of a reinterpret chain that is not itself a reinterpret view. Finite: each view's root was built before it.
     internal static object UltimateRoot(object box)

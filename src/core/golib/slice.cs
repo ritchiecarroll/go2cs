@@ -185,7 +185,7 @@ internal interface ISliceBacking
     // (null for a nil slice), low, len, cap, without allocating.
     (object? backing, nint low, nint len, nint cap) IGoReflectSlice.ReflectDescribe()
     {
-        slice<T> source = (slice<T>)this;
+        slice<T> source = this is slice<T> raw ? raw : new slice<T>(this);
         return (source.m_array, source.Low, source.Length, source.Capacity);
     }
 
@@ -193,10 +193,10 @@ internal interface ISliceBacking
     // or, for a zero-capacity slice that names no element, the per-element-type zerobase element (see there).
     object IGoReflectSlice.ReflectElementZero()
     {
-        if (((slice<T>)this).Capacity == 0)
-            return GoZeroCapacityElement<T>.Element;
+        // A defined slice type is a struct around the slice.
+        slice<T> s = this is slice<T> raw ? raw : new slice<T>(this);
 
-        return new ElemRefBox<T>((IArray)this, 0);
+        return s.Capacity == 0 ? GoZeroCapacityElement<T>.Element : new ElemRefBox<T>(s, 0);
     }
 
     // The header-slice box's rebuild (HeaderSliceBox.Rebase; trim stage 3c-2a): a slice of this slice type's element over

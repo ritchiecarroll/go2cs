@@ -1437,7 +1437,7 @@ func convertTestVariants(model testProjectModel, production, internal, external 
 	// `using static` directives are in scope in the merged metadata, so these must emit
 	// class-qualified. Computed from the loaded variants before either converts, and session-scoped
 	// — resetPackageState does not clear it.
-	testAmbiguousLocalTypeNames = ambiguousVariantTypeNames(internal, external)
+	testAmbiguousLocalTypeNames = ambiguousVariantTypeNames(packageUnderTest(production, internal), external)
 	testDeltaLedTypeNames = deltaLedTypeNames(internal, external)
 	testInternalDeclaredNames = internalTestDeclaredNames(internal)
 
@@ -1878,12 +1878,26 @@ func deltaLedTypeNames(variants ...*packages.Package) hashset.HashSet[string] {
 	return names
 }
 
+// packageUnderTest answers the package an external suite tests, as ambiguousVariantTypeNames reads it: the internal variant,
+// whose package holds production's types and its own, or production where every test file is external. Such a suite can
+// declare a type of production's name too, and its records then named either one (CS0104).
+func packageUnderTest(production, internal *packages.Package) *packages.Package {
+	if internal != nil {
+		return internal
+	}
+
+	return production
+}
+
 // ambiguousVariantTypeNames returns the simple type names declared by BOTH `-tests` variants: the
 // package under test (production + its internal `_test.go` files) and the external `<pkg>_test`
 // suite. Both classes are `using static`-imported by the merged metadata, so a bare reference to
 // one of these names cannot bind (CS0104) — see testAmbiguousLocalTypeNames. The Go name and its
 // core-sanitized C# spelling are both recorded: membership is tested against an EMITTED name, and
-// an entry that can never be emitted is inert. Empty unless BOTH variants exist.
+// an entry that can never be emitted is inert. Empty where there is no external suite.
+//
+// A type declared inside a function counts by the name it is lifted to, `<func>_<type>`: protobuf's internal/impl declares
+// `type ifaceHeader` in a pointerOfIface of its own and in the copy its external suite keeps.
 func ambiguousVariantTypeNames(internal, external *packages.Package) hashset.HashSet[string] {
 	ambiguous := hashset.HashSet[string]{}
 
@@ -1896,6 +1910,14 @@ func ambiguousVariantTypeNames(internal, external *packages.Package) hashset.Has
 	for _, name := range external.Types.Scope().Names() {
 		if _, ok := external.Types.Scope().Lookup(name).(*types.TypeName); ok {
 			externalTypeNames.Add(name)
+		}
+	}
+
+	externalLocalNames := liftedLocalTypeNames(external)
+
+	for name := range liftedLocalTypeNames(internal) {
+		if externalLocalNames.Contains(name) {
+			ambiguous.Add(name)
 		}
 	}
 
@@ -1913,6 +1935,32 @@ func ambiguousVariantTypeNames(internal, external *packages.Package) hashset.Has
 	}
 
 	return ambiguous
+}
+
+// liftedLocalTypeNames answers the C# names pkg's function-local types are lifted to (liftLocalTypeDeclName). A second type
+// of one name in one function carries a number there; those are not listed.
+func liftedLocalTypeNames(pkg *packages.Package) hashset.HashSet[string] {
+	names := hashset.HashSet[string]{}
+
+	for _, file := range pkg.Syntax {
+		for _, decl := range file.Decls {
+			funcDecl, ok := decl.(*ast.FuncDecl)
+
+			if !ok || funcDecl.Body == nil {
+				continue
+			}
+
+			ast.Inspect(funcDecl.Body, func(node ast.Node) bool {
+				if spec, ok := node.(*ast.TypeSpec); ok {
+					names.Add(funcDecl.Name.Name + "_" + spec.Name.Name)
+				}
+
+				return true
+			})
+		}
+	}
+
+	return names
 }
 
 // internalTestDeclaredNames answers the package-level names the internal variant's `_test.go` files
@@ -3900,8 +3948,11 @@ func splitExternalVariantRecords(productionClassName string, handOwnHost bool) (
 	splitImplements(interfaceImplementations, testAnchored.interfaceImplements, productionAnchored.interfaceImplements)
 	splitImplements(promotedInterfaceImplementations, testAnchored.promotedImplements, productionAnchored.promotedImplements)
 
+	// A non-self proxy's class is declared where its record is, and the call that names it, by its bare name, is in the
+	// test class: protobuf's external suite calls `proto.CloneOf(want)`, over two foreign types, and the record in the
+	// production unit put the class where the call does not see it (CS0246).
 	for key, proxy := range constraintProxies {
-		if isTestAnchoredConversionRecord(proxy[0], proxy[1]) {
+		if strings.HasPrefix(key, nonSelfConstraintProxyKey) || isTestAnchoredConversionRecord(proxy[0], proxy[1]) {
 			testAnchored.proxies[key] = proxy
 		} else {
 			productionAnchored.proxies[key] = proxy
@@ -4250,7 +4301,12 @@ func writeWhiteboxVariantMetadata(testInfoPath, outputPath, productionClassName,
 		// carries none (CS0579 otherwise, on a cgo-on package).
 		savedStampElsewhere := cgoPseudoPackageStampElsewhere
 		cgoPseudoPackageStampElsewhere = true
+		// So do the inline-array records: the internal variant's go to package_test_info.cs, and GoInlineArrayKeys is
+		// single-use (CS0579, golang.org/x/sys/unix, whose suite has both variants).
+		savedInlineArrayRecords := packageInlineArrayRecords
+		packageInlineArrayRecords = nil
 		err = writePackageInfoFile(unitPath, true)
+		packageInlineArrayRecords = savedInlineArrayRecords
 		cgoPseudoPackageStampElsewhere = savedStampElsewhere
 		packageImportInits = savedImportInits
 		shapeWitnessPairs = savedShapeWitnessPairs
@@ -4341,8 +4397,9 @@ func writeExternalVariantMetadata(testInfoPath, outputPath, productionPackageNam
 	// whose section sits inside the PRODUCTION package class (a stray entry there would declare a
 	// second, phantom type of the same simple name in the wrong class). A variant that declares
 	// types therefore needs the unit even when it recorded no test-anchored GoImplement /
-	// GoImplicitConv attributes.
-	if !testAnchored.isEmpty() || len(packageEmittedTypeAccess) > 0 {
+	// GoImplicitConv attributes. So does one whose generic functions minted a shape witness family: its
+	// where clauses and calls are in the test package class and name the witnesses bare.
+	if !testAnchored.isEmpty() || len(packageEmittedTypeAccess) > 0 || len(shapeWitnessPairs) > 0 {
 		unitPath := filepath.Join(outputPath, externalTestPackageInfoFileName)
 
 		if _, err := os.Stat(unitPath); os.IsNotExist(err) {
@@ -4370,6 +4427,11 @@ func writeExternalVariantMetadata(testInfoPath, outputPath, productionPackageNam
 		// [GoMethodHost] (text/tabwriter's buffer and panicWriter); its merge keeps the production and
 		// internal-variant holders already there. Without a unit they are declared there, once.
 		packageMethodHolders = map[string]string{}
+
+		// The variant's witnesses are declared in the unit alone. In package_test_info.cs's production class they
+		// were a second family no test file reaches, and a witness of a type the test declares names nothing
+		// there (CS0246); its merge keeps production's own.
+		shapeWitnessPairs = map[string]string{}
 
 		importedTypeAliases, exportedTypeAliases = savedImported, savedExported
 		unitName = externalTestPackageInfoFileName

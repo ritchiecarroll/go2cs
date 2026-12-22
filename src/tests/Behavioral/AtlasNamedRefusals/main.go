@@ -15,11 +15,10 @@
 //     field, and a pointer embed read the same way. Two still stop by name: a store through the view of an
 //     interface's data word (the word holds a copy of the slice, so the store could not reach the interface), and the
 //     view of the interface variable itself, which Go reads as the interface's two words. Beside the field word view,
-//     three near misses stop by name: a string field and a slice field each read as *unsafe.Pointer, and a store of a
-//     pointer the field cannot hold. A map field's word, of a map or a named map type, still stops when it is held in
-//     a variable and read back through reflect.NewAt (with the converted reflect's nil dereference) and when a word
-//     loaded from another map variable is stored at the field. json-iterator does neither: it hands the word to the
-//     map pulls, which ReflectMapLinknamePull runs over a named map field;
+//     a string field and a slice field each read as *unsafe.Pointer are served, and a store of a pointer the field
+//     cannot hold stops by name. A map field's word, of a map or a named map type, is stored from another map
+//     variable's, and still stops when it is held in a variable and read back through reflect.NewAt (with the converted
+//     reflect's nil dereference). json-iterator does not: it hands the word to the map pulls, which ReflectMapLinknamePull runs over a named map field;
 //   - reflect2's UnsafeStructField.Set calls reflect.typedmemmove, and its map support calls reflect.makemap and
 //     reflect.mapiterinit, all through //go:linkname, whose bodies Go's runtime pushes. All three are forwarded to
 //     bridges in reflect, and the golden pins the forwards; ReflectMapLinknamePull runs the map pulls. The three
@@ -220,8 +219,8 @@ func main() {
 	served("named map field nil test at its offset", func() (any, any) {
 		return *fieldWord("L") != nil, true
 	})
-	// A loaded map word held in a variable and read back as the map, and a map word loaded from another variable and
-	// stored at the field: both stop for an unnamed map field too, so a named one is pinned beside it.
+	// A loaded map word held in a variable and read back as the map stops for an unnamed map field too, so a named one is
+	// pinned beside it. A map word loaded from another variable is stored at the field.
 	pin("map word read back through reflect.NewAt", nilDeref, func() (any, any) {
 		w, mf := *fieldWord("M"), rt.Field(2)
 		return fmt.Sprint(mf.Type, reflect.NewAt(mf.Type, unsafe.Pointer(&w)).Elem().Len()), "map[string]int 1"
@@ -230,12 +229,12 @@ func main() {
 		w, lf := *fieldWord("L"), rt.Field(3)
 		return fmt.Sprint(lf.Type, reflect.NewAt(lf.Type, unsafe.Pointer(&w)).Elem().Len()), "main.Labels 1"
 	})
-	pin("map word stored from another variable", variableStore, func() (any, any) {
+	served("map word stored from another variable", func() (any, any) {
 		other := map[string]int{"b": 2, "c": 3}
 		*fieldWord("M") = *(*unsafe.Pointer)(unsafe.Pointer(&other))
 		return fmt.Sprint(len(rp.M), rp.M["b"]), "2 2"
 	})
-	pin("named map word stored from another variable", variableStore, func() (any, any) {
+	served("named map word stored from another variable", func() (any, any) {
 		other := Labels{"b": 2, "c": 3}
 		*fieldWord("L") = *(*unsafe.Pointer)(unsafe.Pointer(&other))
 		return fmt.Sprint(len(rp.L), rp.L["b"]), "2 2"
@@ -243,10 +242,10 @@ func main() {
 	served("named channel field nil test at its offset", func() (any, any) {
 		return *fieldWord("C") != nil, true
 	})
-	pin("string field read as unsafe.Pointer", arithmetic, func() (any, any) {
+	served("string field read as unsafe.Pointer", func() (any, any) {
 		return *fieldWord("S") == unsafe.Pointer(unsafe.StringData(rp.S)), true
 	})
-	pin("slice field read as unsafe.Pointer", arithmetic, func() (any, any) {
+	served("slice field read as unsafe.Pointer", func() (any, any) {
 		return *fieldWord("B") == unsafe.Pointer(unsafe.SliceData(rp.B)), true
 	})
 	served("pointer embed read as unsafe.Pointer", func() (any, any) {

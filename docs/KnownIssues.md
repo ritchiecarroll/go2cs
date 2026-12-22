@@ -160,6 +160,31 @@ Go recommends them: `b = unsafe.Slice(p, n)` instead of a header store. The rule
      warning where the converted pointer or the header's address is passed on (headerValueStore.go), and the slice or string
      kept in native memory, measured with an mmap probe against go run. -->
 
+## A few stores through a pointer field read as another pointer type are lost {#a-few-stores-through-a-pointer-field-read-as-another-pointer-type-are-lost}
+
+Code that knows a field's offset can read a `*Enum` field, `type Enum int32`, through `vp := (**int32)(p)`, and a `[]*T`
+field through `sp := (*[]unsafe.Pointer)(p)`, or as a slice of `struct{ p unsafe.Pointer }`. protobuf does both. Loads, stores
+(`*vp = new(int32)`, `**vp = 3`, `*sp = append(*sp, q)`) and a nil test work as in Go. These stores do not reach the field:
+
+- `*vp` as the target of a `range` or of a `select`'s receive;
+- one made by a function of another package that is handed `vp`, unless that package converts to the same type itself, and by
+  reflection, `reflect.ValueOf(vp).Elem().Set(v)`;
+- one made by generic code, `func set[T any](p *T, v T) { *p = v }` or a method of `type holder[T any] struct{ p *T }`, also of
+  the same package;
+- one to an element, `(*sp)[i] = q`, or by `copy` or a function of another package that is handed the slice.
+
+The conversion warns at each of them (`GO2CS2029`), for the second and the third where `vp` is handed over. It does not see a
+pointer that reaches generic code another way, through a channel of a type parameter or in a closure made there. The next use
+of the same pointer, or the next load of the slice, panics by name. If there is none, the store is lost. Store through the
+pointer in the package that converted it, or store the whole slice.
+
+The first word of a slice, a string or an interface, `*(*unsafe.Pointer)(p)`, can be read and tested for nil. Storing that word
+alone panics by name. So does reading through the word of an interface, Go's type pointer: it can only be compared. The
+second word of an interface field, at its offset plus 8, panics by name as well.
+<!-- 2026-12-22, claude/g-protobuf-words (P5's build of the top 25 modules, COORD's order). golib PointerWordViews.cs, unsafe.cs
+     OfWordValue and StoreVariable; converter headerStore.go isPointerWordPointee. Behavioral row PointerFieldWords; GolibTests
+     PointerFieldWordTests. A *Enum and a *int32 are objects of two classes here, so a store has to be converted back. -->
+
 ## `reflect.NewAt` over a pointer rebuilt from a `uintptr` reads another type as a zero value {#reflect-newat-over-a-pointer-rebuilt-from-a-uintptr-reads-another-type-as-a-zero-value}
 
 `reflect.NewAt(t, p)` reads the variable `p` was taken from as `t`, as in Go, when `p` is `unsafe.Pointer(&x)` or
@@ -1801,8 +1826,8 @@ as one taking the interface as a parameter that Go does not inline, prints the w
 <!-- P4, 2026-12-16, class N of the client-go unit-test scout (COORD 161940Z ruling 3, option c; revised COORD
      204548Z after the reviewer measured that a //go:noinline callee taking the interface prints panicwrap in Go 3 of 3,
      so the nil-pointer text needs the call devirtualized inside one function). All three routes follow the rule:
-     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:1104 (`ValueMethodRecvCall`), and
-     :1216 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
+     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:1119 (`ValueMethodRecvCall`), and
+     :1231 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
      route 2, InterfaceShellEmitter's typed shell; route 3, golib GoShellBinding.Invoke (the Native AOT tier); and
      golib error<T>. Measured with go1.26.12, 3 runs each: NilPointerValueReceiverCall's conversion and call in one
      closure prints the nil-pointer text under Go, so that arm prints only that the panic is a runtime.Error.
@@ -2251,27 +2276,39 @@ defines the type.
 
 A generic function with a method constraint takes a func type, or a value type of another package, as its type
 argument (`lib.Describe(time.Second)` against `func Describe[S fmt.Stringer](s S) string`). Some calls still fail to
-build with CS0315 or CS0311. Where the generic function is in another package:
+build with CS0315 or CS0311, where the generic function is in another package. These are the known forms:
 
-- Its body makes a slice of its type parameter, or hands the type parameter to a generic function whose body does:
-  `make([]S, 0)`, `[]S{s}`.
-- It is used as a value: `f := lib.Describe[time.Duration]`.
 - Its signature puts the type parameter inside a func type: `func each[S fmt.Stringer](f func(S), s S)`.
+- Its body gives another generic a type built from the type parameter: `slices.Contains(ks, k)` or `slices.Index(ks, k)`
+  with `ks` a `[]K`.
+- Its body takes a method expression from the type parameter: `f := K.String`.
+- Its body has a type switch with the type parameter as a case: `switch v.(type) { case K: }`.
+- Its body calls a helper of a third package that declares a zero value of the type parameter: `util.Zero[K]()`.
 
-In any package, a constraint with a type term beside its method (`interface{ ~int64; String() string }`) does not take
-another package's value type (CS0535).
+In any package, a constraint with a type term beside its method does not take another package's value type. With
+`type StringerInt interface{ ~int64; String() string }` and `func Tag[T StringerInt](x T) string` in `lib`,
+`lib.Tag(time.Duration(3))` fails to build with CS0535 in generated code.
 
 **Workaround.** Name the constraint as the type argument, `lib.Describe[fmt.Stringer](time.Second)`, where the function
-only calls the methods. For a function value, wrap the call in a func literal
-(`f := func(d time.Duration) string { return lib.Describe(d) }`). Otherwise, give the function a type of your own
-package: `type seconds time.Duration` with a `String` method satisfies the clause.
+only calls the methods. Otherwise, give the function a type of your own package: `type seconds time.Duration` with a
+`String` method satisfies the clause.
 <!-- 2026-12-22 (P2, seat claude/p2-value-constraint-proxy, COORD 20261222T003228Z finding 1). The rest of the family is
      fixed: see "With go2cs 1.26.11.1 or earlier, a func type or another package's value type under a method constraint
      does not build" below. The callee was compiled with `where S : fmt.Stringer`, so a caller cannot add a witness; the
      interface instantiation is used only where the body cannot tell S from the interface (foreignValueBodyAgrees,
      src/go2cs/foreignGenericValueCall.go). Pin: TestForeignValueConstraintOpenShapes.
      The same day (P1, seat claude/p1-generic-constraint-forms): a body that observes a zero value, an assertion to S or a
-     named result, and a signature with S in a map, a pointer or a channel, take a shape witness now, so they build. -->
+     named result, and a signature with S in a map, a pointer or a channel, take a shape witness now, so they build.
+     The same day (P2, seat claude/p2-xpkg-value-types, COORD 20261222T160347Z): a type parameter named in a func literal,
+     as a map key, in a slice that starts empty or as a type argument, and comparable beside a method, build (row
+     ForeignValueConstraintBody). The Tag program is COORD's B4; `type wait time.Duration` with a `String` method was
+     built for it and compared with Go.
+     The same day (P1, claude/p1-value-slice): a body that makes a []S, a map or a channel of S, or converts what holds S to
+     an interface, itself or through another generic, takes the witness too, and the generic as a value renders a func value
+     that makes the call. Row ForeignValueSlice.
+     The same day (P1, the A reviewer's NIT 3 at 29d2c7bb15): the four body forms are named here. Each was built alone on
+     linux, `type Keyed interface { comparable; String() string }` against time.Duration: CS0315 at the call. With
+     `type seconds time.Duration` and a `String` method in the program all four build and equal Go. Pin: the same test. -->
 
 ## A generic type that embeds another package's struct does not build in three forms {#a-generic-type-that-embeds-another-packages-struct-does-not-build-in-three-forms}
 
@@ -2534,6 +2571,40 @@ that is never shown, as in the stack above, ran there and panics now.
      COORD 042025Z: std + cmd 3095 packages, behavioral and performance 1151 module dirs, module cache 30 roots, 0
      (control: probe g27z reads 1; the same walk counts 59 non-zero array type arguments). Guards: ArrayTypeArgZeroRefusals, TestArrayTypeArgZero,
      GolibTests.GoZeroArrayRefusalTests. -->
+
+## Generic functions constrained by two interfaces of one name, from two packages of one name, do not build {#generic-functions-constrained-by-two-interfaces-of-one-name-do-not-build}
+
+**Symptom.** One package has two generic functions, one constrained by `Object` of `example/a/api` and one by `Object`
+of `example/b/api`, and each takes a generic func type of the same constraint, as in
+`func kindOf[T aapi.Object](list la.ListFunc[T]) string`. Go builds it. The converted project does not build: the
+compiler reports, for the second function, that a type `itemжapiꓸObjectΔshape` or `apiꓸObjectΔshape` lacks a method.
+
+**Cause.** The helper types that stand for a constraint of another package are named from that package's name and the
+interface's name, not from its import path, so the two constraints share one name and only the first is declared.
+
+**Workaround.** Declare the second constraint in the converting package, `type bObject interface{ bapi.Object }`, and
+constrain the function with it, or move one of the two functions to a package of its own.
+<!-- 2026-12-22 (C2, COORD 20261220T193306Z item 4: loud, older, a KnownIssues line now and the cure post-.5). A measured
+     CS0535 x4 with both carriers in one test package. The recursive conversion reproduces it with the carriers in a
+     main package: package_info.cs declares apiꓸObjectΔshape once, with a/api's method alone. -->
+
+## A `_test` package that converts one of the package's structs to its own struct may not build {#a-test-package-that-converts-the-packages-struct-to-its-own-may-not-build}
+
+**Symptom.** With `-tests`, the test project of a package does not build: error `CS0246` in a generated file, naming a
+struct of the package under test. The package's tests are in a `_test` package that converts between that struct and a
+struct of its own, such as `m := mine(chk.Named{N: "x"})` or `chk.Named(m)`.
+
+**Cause.** go2cs writes a C# conversion operator for the two structs. For some suites the test project compiles the
+package's own source files too, and then the operator names the package's struct without its package, which does not
+resolve in the test package's class. When the test project references the package's assembly instead, the operator has
+the full name and builds.
+
+**Workaround.** Copy the fields: `m := mine{N: v.N}`.
+<!-- 2026-12-22 (C2), present at f2016d7b96. src/gen/go2cs-gen/ImplicitConvGenerator.cs qualifies an operand by comparing
+     ContainingAssembly (the foreign-source and foreign-target arms); a recompiled external suite holds chk_package and
+     chk_test_package in one assembly. Measured: one probe module of three tests, CS0246 x2 with the base converter and with
+     claude/c2-external-only-witness; the conversion alone in the suite, without the recompile, builds and passes. The
+     cure's place is the CgoName step, which already names a C type through its class. -->
 
 ## Some assertions to a type that holds an array ignore its length {#some-assertions-to-a-type-that-holds-an-array-ignore-its-length}
 
@@ -4599,7 +4670,7 @@ the interface needs.
   the conversion fails with CS0246, by value and by pointer. So does a
   conversion at a composite of the type parameter (`lib.Box[[]T]{...}` as `lib.Getter[[]T]`), at a func type over it
   (`&lib.Box[func() T]{...}` as `lib.Getter[func() T]`) or at one parameter
-  repeated (`lib.Pair[T, T]{...}` as `lib.Valuer[T]`).
+  repeated (`lib.Pair[T, T]{...}` as `lib.Valuer[T]`), or by value to an interface with no type parameters (otel's `Aggregation`).
 - A pointer conversion at a type the program keeps unexported (`&lib.Box[*pod]{...}` as `lib.Getter[*pod]`) fails with
   CS0051.
 

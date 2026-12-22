@@ -123,8 +123,9 @@ func shapeWitnessTypeParams(origin types.Object) *types.TypeParamList {
 // shapeWitnessValuePairArg is shapeWitnessArg for a value that takes a pair witness this package declares: the pair's
 // name, or "" with the reason it cannot be placed. The pair calls E's value methods as extensions, so E needs no nominal
 // C# implementation. A generic E's pair is generic over E's own type parameters, one declaration for every instance:
-// `PipeᴠdoesΔshape<nint>` serves Pipe[int] under does[int].
-func (v *Visitor) shapeWitnessValuePairArg(x, iface *types.Named, ifaceType *types.Interface, render bool, form shapeWitnessForm) (string, string) {
+// `PipeᴠdoesΔshape<nint>` serves Pipe[int] under does[int]. home is the package whose witness interface it implements where
+// that is neither this one nor the constraint's own (`HandlerFuncᴠlibꓸapiꓸServerΔshape`), else nil.
+func (v *Visitor) shapeWitnessValuePairArg(x, iface *types.Named, ifaceType *types.Interface, home *types.Package, render bool, form shapeWitnessForm) (string, string) {
 	if x.Obj().Pkg() == nil || !shapeWitnessNameable(x.Obj(), v.pkg) {
 		return "", fmt.Sprintf("the value type %s is not a named type this package can name", x)
 	}
@@ -157,13 +158,23 @@ func (v *Visitor) shapeWitnessValuePairArg(x, iface *types.Named, ifaceType *typ
 		return ValueAdapterInfix, ""
 	}
 
-	name := fmt.Sprintf("%s%s%s%s", shapeWitnessElemName(x.Obj(), v.pkg), ValueAdapterInfix, strings.TrimPrefix(v.shapeWitnessBaseName(iface), "Δ"), ShapeWitnessSuffix)
+	ifaceName := strings.TrimPrefix(v.shapeWitnessBaseName(iface), "Δ")
+
+	if iface.Obj().Pkg().Path() != v.pkg.Path() && !v.shapeWitnessMintsInterface(iface) || home != nil {
+		ifaceName = shapeWitnessElemName(iface.Origin().Obj(), v.pkg)
+	}
+
+	if home != nil {
+		ifaceName = getSanitizedIdentifier(home.Name()) + TypeAliasDot + ifaceName
+	}
+
+	name := fmt.Sprintf("%s%s%s%s", shapeWitnessElemName(x.Obj(), v.pkg), ValueAdapterInfix, ifaceName, ShapeWitnessSuffix)
 	v.recordShapeWitnessInterface(iface)
 
 	// Files convert sequentially (processConversion), and this may run inside a type rendering a caller does under
 	// packageLock, so the record takes no lock of its own.
 	if _, recorded := shapeWitnessPairs[name]; !recorded {
-		shapeWitnessPairs[name] = v.shapeWitnessPairDecl(shapeWitnessPair{name: name, elem: elem, pointer: false, iface: constraint})
+		shapeWitnessPairs[name] = v.shapeWitnessPairDecl(shapeWitnessPair{name: name, elem: elem, pointer: false, iface: constraint, home: home})
 	}
 
 	return v.shapeWitnessOwnQualifier(name, form) + name + v.shapeWitnessPairArgs(x, form), ""

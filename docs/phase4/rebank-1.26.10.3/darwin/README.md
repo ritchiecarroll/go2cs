@@ -321,4 +321,10 @@ same 17 failing names as P2-RFXb's 18 less TestPtrToGC. The osx-x64 leg of the 4
 comparison record and is not cited. The row banks `darwin: 449 + 17` (it read `448 + 18` before); every cell is read
 from the run's job logs.
 
+## reflect after the /channel and /map retirement (`reread/P2-RFXbcd.tsv`, COORD 2026-12-22)
+
+At `d347995a5c` (claude/g-nil-map-word) both mac RIDs read reflect at 451 + 15, 0 undisclosed, 0 other errors, in run
+51154474300 (osx-x64 702 s, osx-arm64 262 s): the 449 + 17 of `P2-RFXbc` less
+`TestValuePointerAndUnsafePointer/channel` and `/map`. Named as a re-dispatch of that read, so it supersedes it.
+
 <!-- {% endraw %} -->

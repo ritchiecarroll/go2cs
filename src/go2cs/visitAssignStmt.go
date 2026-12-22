@@ -1838,7 +1838,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			// Assign follows the statement, left to right. Go evaluates the left side's index and pointer operands before
 			// any assignment, so a location that is not a plain identifier is taken first, as a `ref` local (or, for a
 			// box's own Assign, the box), ahead of the right side.
-			tupleTemp := ""
+			tupleTemp, tupleTempType := "", "var"
 
 			if lhsLen > 1 && tupleInPlaceOK && v.valueAssignInPlace(assignStmt, lhs) {
 				lhsType := v.info.TypeOf(lhs)
@@ -1895,7 +1895,12 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					v.hoistedDecls.WriteString(fmt.Sprintf("%svar %s = %s;%s", v.indent(v.indentLevel), captured, box, v.newline))
 
 					tupleTemp = v.getTempVarName(valueAssignTempRoot(lhs))
-					tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("%s.Store%s(%s, %s)", headerStoreClass, typeArg, captured, tupleTemp))
+					tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("%s.%s%s(%s, %s)", headerStoreClass, headerStoreMethod(v.info.TypeOf(lhs)), typeArg, captured, tupleTemp))
+
+					// A pointer or a slice may be given a bare nil, from which C# infers no type.
+					if isPointerWordPointee(v.info.TypeOf(lhs)) {
+						tupleTempType = v.getCSharpTypeName(v.info.TypeOf(lhs))
+					}
 
 					if tupleInForPost {
 						v.hoistedDecls.WriteString(fmt.Sprintf("%s%s %s;%s", v.indent(v.indentLevel), v.getCSharpTypeName(v.info.TypeOf(lhs)), tupleTemp, v.newline))
@@ -1958,7 +1963,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			if tupleTemp != "" && tupleInForPost {
 				result.WriteString(tupleTemp)
 			} else if tupleTemp != "" {
-				result.WriteString("var " + tupleTemp)
+				result.WriteString(tupleTempType + " " + tupleTemp)
 			} else {
 				result.WriteString(lhsExpr)
 			}

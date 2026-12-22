@@ -191,6 +191,7 @@
     <ProjectReference Include="$(go2csPath)core/io/io.csproj" />
     <ProjectReference Include="$(go2csPath)core/strings/strings.csproj" />
     <ProjectReference Include="shapes/SameNameInterfaceEmbed.shapes.csproj" />
+    <ProjectReference Include="wire/SameNameInterfaceEmbed.wire.csproj" />
   </ItemGroup>
 
   <ItemGroup>

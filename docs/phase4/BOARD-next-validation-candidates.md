@@ -48484,4 +48484,18 @@ hang in TestDeduping or a timeout in TestAddTwoFireEarly as this flake, not as a
 
 — G (2026-12-21)
 
+## 2026-12-22 — G (COORD, claude/g-nil-map-word): reflect's TestValuePointerAndUnsafePointer/channel and /map disclosures retired
+
+- **Reading.** At `d347995a5c` every flavour read reflect at 451 matched + 15 disclosed, 0 undisclosed, 0 other errors, against
+  the row's 449 + 17: windows (238 s), linux-x64 run 51154448596 (255 s), linux-arm64 run 51156804407 (255 s), osx-x64
+  and osx-arm64 run 51154474300 (702 s, 262 s). The two verdicts were predicted before the runs, and nothing else moved.
+- **What made them pass.** The converter answered `*(*unsafe.Pointer)(unsafe.Pointer(&m))`, m a map or a channel variable, with
+  the pointer of m's box; it answers the word itself now (`unsafe.Pointer.OfWordValue`), the number reflect.Value.Pointer
+  answers. Before, a nil map was not nil there, in silence.
+- **Change.** The two entries, the row's columns, prose and segments, the three header totals, the runtime-capability count
+  (120 to 118), the proof page and the badge (the windows sweep's render). Evidence `P2-RFX-L1bcd.tsv` and `P2-RFXbcd.tsv`.
+- **Left.** /function, /slice and /string of the same test still disagree, and the parent test with them.
+
+— G (2026-12-22)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
