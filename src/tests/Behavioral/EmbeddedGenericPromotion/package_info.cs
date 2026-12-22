@@ -27,6 +27,7 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("696e746572666163657b5472794c6f636b282920626f6f6c3b20556e6c6f636b28297d", "held_m")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -36,11 +37,21 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<byPointer<nint>, sync_package.Locker>(Pointer = true)]
+[assembly: GoImplement<byPointer<nint>, sync_package.Locker>]
+[assembly: GoImplement<cache<@string, nint>, held_m>(Pointer = true)]
+[assembly: GoImplement<cache<@string, nint>, sync_package.Locker>(Pointer = true)]
+[assembly: GoImplement<go.EmbeddedGenericPromotion.lib_package.Guard, held_m>(Pointer = true)]
 [assembly: GoImplement<intLister, Adder>(Pointer = true)]
 [assembly: GoImplement<intLister, Getter>]
 [assembly: GoImplement<intLister, IntLister>(Pointer = true)]
 [assembly: GoImplement<intLister, IntLister>]
+[assembly: GoImplement<keyed<@string, nint>, lister<nint>>]
+[assembly: GoImplement<layered<nint, @string>, held_m>(Pointer = true)]
+[assembly: GoImplement<layered<nint, @string>, sync_package.Locker>(Pointer = true)]
 [assembly: GoImplement<localLister, Firster>]
+[assembly: GoImplement<nested<@string, nint>, adder<@string>>(Pointer = true)]
+[assembly: GoImplement<nested<@string, nint>, lister<@string>>(Pointer = true)]
 [assembly: GoImplement<podFirster, PodFirster>]
 [assembly: GoImplement<podKinds, KindLister>]
 [assembly: GoImplement<podLister, PodLister>]
@@ -49,6 +60,8 @@ using static go.main_package;
 [assembly: GoImplement<ptrIndexer, IntLister>]
 [assembly: GoImplement<shadowLister, Getter>]
 [assembly: GoImplement<shadowLister, IntLister>]
+[assembly: GoImplement<stamp<nint>, fmt_package.Stringer>]
+[assembly: GoImplement<sync_package.RWMutex, held_m>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -57,7 +70,10 @@ using static go.main_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(Pod))]
+[assembly: GoFieldAccess(typeof(cache<,>))]
 [assembly: GoFieldAccess(typeof(intLister))]
+[assembly: GoFieldAccess(typeof(nearer))]
+[assembly: GoFieldAccess(typeof(sync_package.Cond))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -67,7 +83,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwW2gA7WgAJEIKCgoKCtIKClIKCloKClIKUgpSCmIKCgoKSloKCgoKCgpKWgoKCgoKWgoKCgoI=")]
+[assembly: GoPositionMap("generic_struct.go", "generic_struct.cs", "AEqGAaKClKaygoKmgoKCgpSCgoL2iIKUgtaCgoKCgoKCgoKClIKCgoKUgoKCgoKClIKCgoKCkoKCgoKUgpSCgoKCgoKCgpSCgpSC")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwW2gA7WgAJEIKCgoKCtIKClIKCloKClIKUgpSCmIKCgoKSloKCgoKCgpKWgoKCgoKWgoKCgoKU")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -83,16 +100,30 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface adder<T> {}
+    internal partial interface held_m {}
+    internal partial interface lister<T> {}
+    internal partial struct byPointer<T> {}
+    [GoBoxViews] internal partial struct cache<K, V> {}
     internal partial struct genIndexer<T> {}
     internal partial struct genPtr<T> {}
+    internal partial struct guarded<T> {}
     [GoBoxViews] internal partial struct intLister {}
+    [GoValueClone("key")] internal partial struct keyed<K, V> {}
+    [GoTypeArgs("O")] internal partial struct kinds<O, OΔObject> {}
+    internal partial struct layered<V, K> {}
     internal partial struct local<T> {}
     internal partial struct localLister {}
+    [GoBoxViews] internal partial struct nearer {}
+    [GoValueClone("keyed")] internal partial struct nested<K, V> {}
     internal partial struct podFirster {}
     internal partial struct podKinds {}
     internal partial struct podLister {}
     internal partial struct ptrIndexer {}
     internal partial struct shadowLister {}
+    [GoValueClone("v")] internal partial struct stamp<T> {}
+    [GoValueClone("v")] internal partial struct timed<T> {}
+    internal partial struct Δclosed {}
     public partial interface Adder {}
     public partial interface Firster {}
     public partial interface Getter {}
@@ -111,6 +142,10 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸEmbeddedGenericPromotionꓸlib() => builtin.initPackage(typeof(EmbeddedGenericPromotion.lib_package));
+    [GoInit] internal static void initᴛᴛimportꓸencodingꓸjson() => builtin.initPackage(typeof(encoding.json_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
+    [GoInit] internal static void initᴛᴛimportꓸsync() => builtin.initPackage(typeof(sync_package));
+    [GoInit] internal static void initᴛᴛimportꓸtime() => builtin.initPackage(typeof(time_package));
     // </ImportInitializers>
 }

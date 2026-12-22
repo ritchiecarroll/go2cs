@@ -1,7 +1,10 @@
 // Package lib holds a generic struct whose methods are promoted into structs of another package.
 package lib
 
-import "fmt"
+import (
+	"fmt"
+	"sync"
+)
 
 // Indexer is generic; its value-receiver methods are promoted through an embedding of an instantiation.
 type Indexer[T any] struct {
@@ -47,3 +50,6 @@ func (k Kinds[T]) KindNames() []string {
 	}
 	return out
 }
+
+// Guard holds a third package's pointer-receiver methods one level down.
+type Guard struct{ sync.RWMutex }

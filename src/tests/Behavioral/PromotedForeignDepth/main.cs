@@ -268,6 +268,8 @@ internal static partial void main() {
     show("&MidPOverLocal", new MidPOverLocalжDecoder(Ꮡmp), mp.Decode());
     show("LocalOverMid", new LocalOverMid(), new LocalOverMid().Decode());
     show("NearOverMid", new NearOverMid(), new NearOverMid().Near.Decode());
+
+    generics();
 }
 
 } // end main_package

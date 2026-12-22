@@ -493,10 +493,33 @@ public class CrossPackagePromotedForwarderTests
                     internal partial ref hasM2 hasM2 { get; }
                 }
 
-                // A generic enclosing struct is not served; a generic embed of a non-generic one is.
+                // Generic enclosing structs: over a plain embed, over a generic one at the struct's own parameter, and one
+                // level up, where the parameters come in the other order.
                 [GoType] partial struct Holder<T>
                 {
                     public partial ref xa_package.Inner Inner { get; }
+                }
+
+                // Inner's methods three levels down through Mixed and two through localMid.
+                [GoType] partial struct Ranked
+                {
+                    internal partial ref Mixed Mixed { get; }
+                    internal partial ref localMid localMid { get; }
+                }
+
+                [GoType] partial struct KeyedBox<K, V> where K : notnull
+                {
+                    public partial ref xa_package.Box<V> Box { get; }
+                }
+
+                [GoType] partial struct Nested<K, V> where V : notnull
+                {
+                    public partial ref KeyedBox<V, K> KeyedBox { get; }
+                }
+
+                [GoType] partial struct Closed
+                {
+                    public partial ref KeyedBox<string, int> KeyedBox { get; }
                 }
 
                 [GoType] partial struct HasBox
@@ -869,11 +892,23 @@ public class CrossPackagePromotedForwarderTests
         StringAssert.Contains(sibling, "[global::go.GoRecv] public static void Set(this ref global::go.main_package.Mixed target, int n) => target.localMid.Set(n);");
         Assert.IsFalse(package.Contains(" Name("), "the package class must not gain a method named like the package var");
 
-        // PINNED GAP (a MISS, never an over-claim): a direct-ж primary two value hops down is
-        // not forwarded on a path that CROSSES a package. The same-package path had the same limit
-        // (it served a DIRECT value embed only) until TS readiness C29 lifted it there
-        // (EmbedDepthMethodPromotionTests); the cross-package arm still has it. Go has (*Mixed).Reset.
-        Assert.IsFalse(sibling.Contains(" Reset("), "the two-hop box-primary gap moved: update this pin and the seat's residual list");
+        // A direct-ж primary two value hops down: Go has (*Mixed).Reset, in the pointer set alone. The shim goes through
+        // the direct embed's box field and binds localMid's own shim, as on the same-package path (TS readiness C29).
+        StringAssert.Contains(sibling, " Reset(this ж<global::go.main_package.Mixed> Ꮡtarget) => Ꮡtarget.of(global::go.main_package.Mixed.ᏑlocalMid).Reset();");
+        Assert.IsFalse(sibling.Contains(" Reset(this global::go.main_package.Mixed "), "a value of Mixed has no Reset in Go");
+    }
+
+    /// <summary>
+    /// A name at two depths goes to the embed Go selects, the shallower. Before, neither had a forwarder and the method
+    /// was missing at run time.
+    /// </summary>
+    [TestMethod]
+    public void ANameAtTwoDepthsIsPromotedFromTheShallower()
+    {
+        (_, string sibling) = Split(GeneratedFor(GenerateClean(Consumer), "Ranked"), "mainᴛRankedᴛxpkg");
+
+        StringAssert.Contains(sibling, "Name(this global::go.main_package.Ranked target) => target.localMid.Name();");
+        Assert.IsFalse(sibling.Contains("target.Mixed."), "Mixed holds Inner's methods one level deeper");
     }
 
     [TestMethod]
@@ -980,15 +1015,23 @@ public class CrossPackagePromotedForwarderTests
         Assert.IsFalse(tied.Contains(" M("), $"NestedTied promotes no M\n{tied}");
     }
 
-    // A generic struct of this package has no cross-package forwarder of its own, so a forwarder of a struct that embeds
-    // it calls the method on the embed below it (`target.genForeign.M()` was CS1929).
+    // A generic struct of this package has its own forwarder for Foreign's M, one level down, and a struct that embeds it
+    // calls that one, marked two levels down: one depth, whether the generic struct is read by its declaration or by its
+    // forwarders. (Without the first, `target.genForeign.M()` was CS1929.)
     [TestMethod]
-    public void AForwarderReachesPastAGenericEmbed()
+    public void AForwarderGoesThroughAGenericEmbedsOwn()
     {
-        string generated = GeneratedFor(GenerateClean(Consumer), "NestedGeneric");
-        (_, string sibling) = Split(generated, "mainᴛNestedGenericᴛxpkg");
+        Run run = GenerateClean(Consumer);
 
-        StringAssert.Contains(sibling, " M(this global::go.main_package.NestedGeneric target) => target.genForeign.Foreign.M();", generated);
+        string generic = GeneratedFor(run, "genForeign_T_");
+        (_, string genericSibling) = Split(generic, "mainᴛgenForeignᴛxpkg");
+        StringAssert.Contains(genericSibling, "[global::go.GoPromoted(Depth = 1)] ", generic);
+        StringAssert.Contains(genericSibling, " M<T>(this global::go.main_package.genForeign<T> target) => target.Foreign.M();", generic);
+
+        string generated = GeneratedFor(run, "NestedGeneric");
+        (_, string sibling) = Split(generated, "mainᴛNestedGenericᴛxpkg");
+        StringAssert.Contains(sibling, "[global::go.GoPromoted(Depth = 2)] ", generated);
+        StringAssert.Contains(sibling, " M(this global::go.main_package.NestedGeneric target) => target.genForeign.M();", generated);
     }
 
     // BoxWins {xa.BoxWrap; localDeeper}: BoxWrap's M is a box primary, forwarded by the box shim alone. The shim said no
@@ -1067,14 +1110,34 @@ public class CrossPackagePromotedForwarderTests
         StringAssert.Contains(boxPtr, "public ref int Tag => ref Box.Value.Tag;");
     }
 
+    /// <summary>
+    /// A GENERIC enclosing struct's forwarders declare its type parameters and their constraints. Before, it had none, so
+    /// a <c>cache[K, V]</c> over <c>sync.RWMutex</c> was no <c>sync.Locker</c> at run time, with no diagnostic.
+    /// </summary>
     [TestMethod]
-    public void AGenericEmbedIsBoundAGenericStructIsNotServedAndABoxedEmbedIsNotMistakenForOne()
+    public void AGenericStructsForwardersDeclareItsTypeParameters()
     {
         Run run = GenerateClean(Consumer);
 
-        // A generic enclosing struct mints nothing (its forwarders would need type parameters and
-        // constraints re-declared).
-        Assert.IsFalse(GeneratedFor(run, "Holder_T_").Contains("ᴛxpkg"), "a generic enclosing struct mints no cross-package forwarder");
+        (_, string holder) = Split(GeneratedFor(run, "Holder_T_"), "mainᴛHolderᴛxpkg");
+        StringAssert.Contains(holder, "<T>(this global::go.main_package.Holder<T> target");
+        StringAssert.Contains(holder, "<T>(this ж<global::go.main_package.Holder<T>> Ꮡtarget");
+
+        (_, string keyed) = Split(GeneratedFor(run, "KeyedBox_K, V_"), "mainᴛKeyedBoxᴛxpkg");
+        StringAssert.Contains(keyed, "public static V Peek<K, V>(this global::go.main_package.KeyedBox<K, V> target, V fallback) where K : notnull => target.Box.Peek(fallback);");
+
+        // KeyedBox<V, K> in Nested<K, V>: the Box is a Box<K>.
+        (_, string nested) = Split(GeneratedFor(run, "Nested_K, V_"), "mainᴛNestedᴛxpkg");
+        StringAssert.Contains(nested, "public static K Peek<K, V>(this global::go.main_package.Nested<K, V> target, K fallback) where V : notnull => target.KeyedBox.Peek(fallback);");
+
+        (_, string closed) = Split(GeneratedFor(run, "Closed"), "mainᴛClosedᴛxpkg");
+        StringAssert.Contains(closed, "public static int Peek(this global::go.main_package.Closed target, int fallback) => target.KeyedBox.Peek(fallback);");
+    }
+
+    [TestMethod]
+    public void AGenericEmbedIsBoundAndABoxedEmbedIsNotMistakenForOne()
+    {
+        Run run = GenerateClean(Consumer);
 
         // A generic EMBED of a non-generic struct is served (client-go's `struct{ listers.ResourceIndexer[*v1.Pod] }`):
         // each method is bound to the instantiation's arguments, so the forwarder names `int` where Box declared `T`.

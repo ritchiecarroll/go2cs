@@ -243,4 +243,6 @@ func main() {
 	show("&MidPOverLocal", &mp, mp.Decode())
 	show("LocalOverMid", LocalOverMid{}, LocalOverMid{}.Decode())
 	show("NearOverMid", NearOverMid{}, NearOverMid{}.Decode())
+
+	generics()
 }

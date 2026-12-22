@@ -147,6 +147,8 @@ internal static partial void main() {
     var gp = new genPtr<@string>(Ꮡgx);
     gp.Label = "set:"u8 + gp.Label;
     fmt.Println(gi.Label, gp.Label, gx.Label);
+
+    genericStructs();
 }
 
 } // end main_package
