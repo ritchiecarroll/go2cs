@@ -9,6 +9,7 @@
 package main
 
 import (
+	"fmt"
 	"go/ast"
 	"go/types"
 	"strings"
@@ -51,6 +52,54 @@ func interfaceCalleeForm(paramCount int, renderLambdaParams, variadicCallee bool
 	}
 
 	return !renderLambdaParams, renderLambdaParams && paramCount < 16
+}
+
+// dropInterfaceGroupCapture removes a deferred or spawned interface call's capture copies when its form is a method group
+// with no argument, `deferᶠ(c.Close, ref ᒐ)`: creating the delegate reads the receiver at the statement, so nothing is
+// captured and the copy (`var cʗ1 = c;`) would only repeat the read. A spawned method with a result takes a lambda, whose
+// receiver is a snapshot argument, also read at the statement.
+func (v *Visitor) dropInterfaceGroupCapture(stmt ast.Stmt, call *ast.CallExpr) {
+	if len(call.Args) != 0 || !v.interfaceMethodValue(call.Fun) {
+		return
+	}
+
+	hasLiteral := false
+
+	ast.Inspect(call.Fun, func(n ast.Node) bool {
+		_, isLiteral := n.(*ast.FuncLit)
+		hasLiteral = hasLiteral || isLiteral
+		return !hasLiteral
+	})
+
+	if !hasLiteral {
+		delete(v.lambdaCapture.stmtCaptures, stmt)
+	}
+}
+
+// witnessReceiverSnapshot moves the receiver of a deferred or spawned call through a shape witness into the thunk's `ᴛ0`
+// slot, `defer(ᴛ0 => TΔcloser.Close(ᴛ0), Ꮡb.Value.c, ref ᒐ)`: Go evaluates b.c at the statement, and the thunk would read
+// it when it runs. An identifier is copied by the statement's capture copy already. It returns the snapshot, "" for any
+// other call, and the thunk's call.
+func (v *Visitor) witnessReceiverSnapshot(call *ast.CallExpr, rendered string) (string, string) {
+	selector, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
+
+	if !ok {
+		return "", rendered
+	}
+
+	if _, isIdent := ast.Unparen(selector.X).(*ast.Ident); isIdent {
+		return "", rendered
+	}
+
+	witnessFunc, receiver, ok := v.shapeWitnessCallParts(call)
+
+	if !ok || !strings.HasPrefix(rendered, witnessFunc+"("+receiver) {
+		return "", rendered
+	}
+
+	thunkCall := fmt.Sprintf("%s(%s0%s", witnessFunc, TempVarMarker, rendered[len(witnessFunc)+1+len(receiver):])
+
+	return v.deferGoReceiverCopy(call, receiver), thunkCall
 }
 
 // nonNilInterface wraps a rendered interface receiver in golib's nil check, which panics as Go's method lookup does.

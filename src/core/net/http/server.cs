@@ -3927,8 +3927,7 @@ internal static error ListenAndServeTLS⁔(/*this*/ ж<Server> Ꮡs, @string cer
         return err;
     }
 
-    var lnʗ1 = ln;
-    deferᶠ(lnʗ1.Close, ref ᒐ);
+    deferᶠ(ln.Close, ref ᒐ);
 
     return Ꮡs.ServeTLS(ln, certFile, keyFile);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }

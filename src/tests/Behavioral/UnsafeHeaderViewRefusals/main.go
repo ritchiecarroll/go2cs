@@ -5,8 +5,9 @@ package main
 // panics at the statement, where the store used to be lost with no word (Go prints 1 for len(c) after the first arm's
 // store, the conversion printed 3). The near misses, a slice whose element is not a byte read as a string and a NAMED
 // byte slice through either view, are served by neither view, and their reads panic by name too. A store through a
-// pointer VARIABLE that holds the view is not refused at the statement: it panics by name on the next access through
-// the variable, and is lost with no word when there is none (the "last access" arm prints the conversion's wrong 3).
+// pointer VARIABLE that holds the header view panics by name at the store. Through one that holds the string view it
+// panics by name on the next access through the variable, and is lost with no word when there is none (the "last
+// access" arm prints the conversion's wrong 3).
 // Each arm recovers and prints its panic up to the first parenthesis, and the last store is not recovered: the program
 // ends on it.
 
@@ -84,6 +85,12 @@ func main() {
 		p := (*string)(ptr(&c))
 		*p = "q"
 		return *p
+	})
+	try("header store through a variable", func() string {
+		c := []byte("hello")
+		p := (*str)(ptr(&c))
+		*p = str{}
+		return fmt.Sprint(len(c))
 	})
 	// Silent today, and wrong: Go prints 1. The store lands in the view p holds, whose refusal runs on its next access,
 	// and p is not read again. This arm pins the conversion's value until the BOARD row's cure.

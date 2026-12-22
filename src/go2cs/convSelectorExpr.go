@@ -1655,6 +1655,11 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 		return v.zeroSizeFieldStoreTarget(selectorExpr, accessor, plain)
 	}
 
+	// A store TARGET on a field of a slice's or string's header commits the header (see markHeaderFieldStores).
+	if store, ok := v.headerFieldStores[selectorExpr]; ok {
+		return v.headerFieldStoreTarget(selectorExpr, store)
+	}
+
 	// A POINTER-receiver method selected on a readonly zero-size field (`v.baseAny.Size()`) takes its `ref` receiver
 	// through the field's accessor, as a store target does (see markZeroSizeMethodReceiver).
 	v.markZeroSizeMethodReceiver(selectorExpr)
@@ -2640,7 +2645,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 						// Check if it's a receiver or parameter pointer variable
 						if selVar, ok := obj.(*types.Var); ok {
 							// If it's a receiver, skip dereferencing
-							if v.currentFuncSignature.Recv() == selVar {
+							if v.currentFuncSignature.Recv() == selVar && !v.pointerParamIsBoxedLocal(selVar) {
 								return fmt.Sprintf("%s.%s", v.convExpr(selectorExpr.X, nil), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 							}
 

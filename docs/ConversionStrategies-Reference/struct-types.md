@@ -16,6 +16,8 @@ The generator also chooses the access modifier from the Go name (exported → `p
 
 The synthesized value-equality body compares the struct's fields against a parameter named `other` (`public bool Equals(Person other) => this.Name == other.Name && this.Age == other.Age;`). Each comparison's **left operand is qualified with `this.`** so a Go field whose name happens to collide with the parameter — a field literally named `other` — still binds field-to-field. Without the qualification a `type holder struct { mark int; other int }` would emit `other == other.other`, where the left `other` resolves to the *parameter* (a `holder`) rather than the field (an `int`), failing to compile with CS0019 (`==` cannot be applied to `holder` and `int`). `GetHashCode`/`ToString` reference the same field names but have no colliding parameter, so they need no qualification. (Guarded by the `StructFieldNamedOther` behavioral test.)
 
+**A blank field is left out of equality and of the hash**, as Go's `==` leaves it out: for `type T struct{ a int; _ int; b int }`, `T{1, 7, 2} == T{1, 8, 2}` is true and the two are one map key. Go also never stores the value a composite literal passes for a blank field, only evaluates it, so the generated constructor keeps the parameter and leaves the field at its Go zero, and `fmt.Println(T{1, 7, 2})` prints `{1 0 2}`. (Guarded by the `GenericStructEquality` and `BlankFieldValue` behavioral tests: `==`, a comparison through `any`, map keys, and nested, generic and anonymous structs.) A Go field may itself be named `__`, an ordinary field. The converter spells a struct's second blank field that way too, so it stamps the ordinary one, `[GoName("__")] internal nint __;`, and the generator takes only an unstamped all-underscore name for a blank one. <!-- 2026-12-21, lane R (COORD 231603Z, C3's find): StructTypeTemplate's ComparedMembers and GenerateConstructor. A struct whose blank field is not comparable stays not comparable, and comparing two through `any` still panics as Go does. -->
+
 A combined Go field declaration — `x, y int` — emits a single combined C# line (`internal nint x, y;`) so the output mirrors the Go source's line grouping. The combined form is only used when every name in the group shares the same emitted type and access modifier and none needs per-name special handling; otherwise the converter falls back to one line per name. The fallback applies when any of these hold: a blank field `_` (renamed per occurrence — `_`, `__`, …), a name equal to the enclosing struct type (renamed with the `Δ` collision marker), a per-field array initializer (` = new(N)`), or a mix of exported and unexported names in the same group (`X, y int` → `public nint X;` / `internal nint y;`). Field comments and tags attach to the whole Go field, so they never diverge within a group.
 
 C# does not allow inline or intra-function type definitions, so these are "lifted" out of the function. A **named** local type is lifted with its enclosing function's name as a prefix to avoid collisions — a `type x struct{…}` declared in `main` becomes `main_x`. An **anonymous** struct (or an anonymous struct used as a field/value) is lifted to a synthesized name with a `ᴛ`*N* suffix and marked dynamic, e.g. `partial struct settingsᴛ1 /*dyn*/`. Struct "definitions" that match structurally remain usable interchangeably (the generator and implicit conversions handle this). A reference to a lifted type as a bare identifier is renamed to the lifted name, and so is its use as a **slice or array element type** — `[]entry` (where `entry` is a local type) emits `slice<process_entry>`, not the short `slice<entry>` (which is unresolved at package scope → CS0246). The element is resolved through the same lift registry as the bare-identifier and anonymous-struct cases. (Guarded by the `LocalTypeSliceElement` behavioral test, covering both the slice and fixed-array forms; runtime hit this on `printDebugLog`'s `[]readState` and `traceAdvance`'s `[]untracedG`.)
@@ -987,6 +989,36 @@ package scope under a function-prefixed name. Two Go type-identity rules ride th
   guarantees across files), and the adoption path's ordering generally. (Guarded by
   `TestPackageLevelAnonStructDedup`; a seeded whole-stdlib reconvert found the package-level extension's
   corpus footprint to be reflect's lookup-cache pair alone.)
+- **A type named inside an assertion, a type-switch case or a type argument has one lift in the whole package.** In
+  `v.([]struct{ N int })` or `case map[string]struct{ N int }:` the asserted type renders from its Go text, so the
+  anonymous struct or interface inside it is lifted first (`liftComposedAnonTypes`). C# compares `slice<A>` and
+  `slice<B>` by name, so the lift must also be the one the value was made with, usually in another function.
+  `collectSharedAnonTypes` therefore records every such type before the first file is visited, and a function-local
+  lift of a recorded struct is published to the package: whichever function comes first declares it and the others
+  name it. It is declared `public` when an exported function or variable names the type as well, or an exported field or
+  method of a declared type (`type Gen[E any] struct { Rows []struct{ N int } }`): a public member cannot take an
+  internal type, and a lift of its own would make the case miss.
+  An assertion to a struct literal itself, `v.(struct{ Cases []struct{ In, Out int } })`, records the types inside its
+  fields the same way.
+
+  <!-- source: src/tests/Behavioral/AnonTypeInsideAssertion/main.cs.target:113-114 -->
+  ```csharp
+      case slice<ask_type> x: {
+          return fmt.Sprint("slice ", len(x), x[0].N);
+  ```
+  <!-- source: src/tests/Behavioral/AnonTypeInsideAssertion/zmakers.cs.target:14 -->
+  ```csharp
+  internal static any makeSlice() { return slice<ask_type>([new(1), new(2)]); }
+  ```
+
+  A type that names a function's own type is not recorded. The record is the type's text, and the `type args struct` of
+  two table tests prints one text for two types. Only that function can write such a type, so its own lift serves every
+  use.
+
+  A type over a type parameter is not lifted there and stays refused by name, because each generic function declares
+  its own. A value that another package made is not matched either
+  ([Known issues](../KnownIssues.md#an-assertion-to-a-slice-or-map-of-an-anonymous-type-is-false-for-another-packages-value)).
+  (Guarded by `AnonTypeInsideAssertion`.)
 - **In a GENERIC function the deduped lift is used by its constructed name at every site.** An anonymous
   struct over the function's type parameters lifts to a declaration that binds the parameters it uses,
   `entries_R0<K, V>` for `struct{ K K; V V }` in `func entries[K comparable, V any]`, and every
@@ -1640,6 +1672,23 @@ so reflection prints `main.aFunc`:
 [GoLocalName("aFunc")] internal delegate nint grouped_aFunc(nint x);
 ```
 
+The delegate is `internal` whatever its function's name, as every other lifted local type is, because its signature may
+hold other local types. A local func type that mentions itself names its lifted self:
+
+<!-- source: src/tests/Behavioral/LocalFuncTypeDeclarations/LocalFuncTypeDeclarations.go:33 -->
+```go
+	type loop func(int) loop
+```
+<!-- source: src/tests/Behavioral/LocalFuncTypeDeclarations/LocalFuncTypeDeclarations.cs.target:42 -->
+```csharp
+[GoLocalName("loop")] internal delegate Run_loop Run_loop(nint _Δp0);
+```
+
+(Guarded by the `LocalFuncTypeDeclarations` behavioral test, output-compared with Go, which also covers a func type
+whose unnamed parameter is a struct or interface literal: the literal is lifted as `func_P<position>`.)
+<!-- C1, 2026-12-22: visitFuncType.go (writeFuncTypeDelegate) and convFuncType.go. Before, the delegate took the access of
+     its lifted name, public inside an exported function: CS0058, CS0059. P3 read the parameter case 2026-11-24. -->
+
 (Guarded by the `DefinedFuncTypeIdentity` behavioral test: `%T`, `Name()`, `String()` and `Kind()` of a
 defined func type, a typed nil, another package's defined func type, a type with methods, an alias and the
 unnamed signature; the assertion and the type switch; and every assignment site above, both ways, against a
@@ -2275,6 +2324,10 @@ path too. (Guarded by behavioral `ReflectMakeFunc`: the docs swap example invoke
 httptrace compose shape, multi-return, canonical `Type()` identity, `Call` over a made func, an
 interface-typed parameter, a typed-nil pointer argument, and a `[4]byte` parameter whose `Len()`
 proves the dims cargo threads through.) <!-- banked consumer: net/http/httptrace 2|0. -->
+
+The compiled delegate's method is a `DynamicMethod`, which has no method handle, so golib's function-PC registry
+(`GoSyntheticPC`) answers one PC for all of them, as all of Go's share the entry of `makeFuncStub`. A goroutine started
+from such a function needs that PC the first time it blocks. (Guarded by behavioral `MakeFuncGoroutine`.)
 
 ## Major-version import directories
 **A major-version tail (`/vN`, or `name.vN` as in `gopkg.in/yaml.v3`) stays a namespace segment, and

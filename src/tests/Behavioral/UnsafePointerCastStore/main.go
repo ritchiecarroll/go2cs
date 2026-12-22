@@ -58,6 +58,11 @@ func each(name string, p *unsafe.Pointer) {
 
 type table map[string]int
 
+type cell struct {
+	p unsafe.Pointer
+	n int
+}
+
 type nodePtr *node
 
 func deferStore(p **node, w unsafe.Pointer) {
@@ -269,6 +274,12 @@ func main() {
 		var q *node
 		deferStore(&q, w)
 		return q.n
+	})
+	try("literal: a nil variable by position", func() any {
+		var z unsafe.Pointer
+		c := cell{z, 2}
+		cs := []cell{{z, 3}, {w, 4}}
+		return fmt.Sprint(c.p == nil, c.n, cs[0].p == nil, at(cs[1].p))
 	})
 	try("named pointer: load", func() any {
 		var q nodePtr

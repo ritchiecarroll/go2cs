@@ -987,6 +987,30 @@ func (v *Visitor) genericLocalOwnsValue(expr ast.Expr) bool {
 	return v.genericLocalOwns(expr)
 }
 
+// anyExprReadsLocal reports whether one of exprs reads the variable that local, an identifier, names.
+func (v *Visitor) anyExprReadsLocal(exprs []ast.Expr, local ast.Expr) bool {
+	ident, isIdent := ast.Unparen(local).(*ast.Ident)
+
+	if !isIdent {
+		return false
+	}
+
+	obj := v.info.ObjectOf(ident)
+	reads := false
+
+	for _, expr := range exprs {
+		ast.Inspect(expr, func(n ast.Node) bool {
+			if other, isOther := n.(*ast.Ident); isOther && obj != nil && v.info.Uses[other] == obj {
+				reads = true
+			}
+
+			return !reads
+		})
+	}
+
+	return reads
+}
+
 // genericLocalMovesValue reports whether expr is such a local (genericLocalOwnsValue) read for the last time: nothing
 // after it in the function reads the local again, and no loop or goto can bring control back to it. Its storage then
 // moves to the new name (another owned local, or an interface) and needs no copy. A local still read afterwards keeps
@@ -1830,20 +1854,14 @@ func (v *Visitor) genericUseReadsAt(use ast.Node, stack []ast.Node, selected boo
 		return p.Value == child
 	case *ast.CompositeLit:
 		// An element copies into its slot, unless the slot is an interface (genericLocalOwnsValue boxes it as is).
-		target := compositeElementType(v.info.TypeOf(p), p, child, nil)
-		isIface, _ := isInterface(target)
-
-		return target != nil && (!isIface || typeIsTypeParam(target))
+		return literalSlotIsNotInterface(v.info.TypeOf(p), p, child, nil)
 	case *ast.KeyValueExpr:
 		if p.Value != child {
 			return false
 		}
 
 		if lit, isLit := grandparent.(*ast.CompositeLit); isLit {
-			target := compositeElementType(v.info.TypeOf(lit), lit, child, p)
-			isIface, _ := isInterface(target)
-
-			return target != nil && (!isIface || typeIsTypeParam(target))
+			return literalSlotIsNotInterface(v.info.TypeOf(lit), lit, child, p)
 		}
 
 		return false
@@ -2170,4 +2188,25 @@ func fmtArgTypeOffersMethodSeen(t types.Type, seen map[types.Type]bool) bool {
 	}
 
 	return false
+}
+
+// literalSlotIsNotInterface reports whether the slot expr fills in a composite literal is known and is not an interface.
+// An element literal written without its type where the element is a pointer, `[]*Box[T]{{V: x}}`, has the pointer as its
+// type, and the slot is the pointed-to struct's.
+func literalSlotIsNotInterface(literalType types.Type, literal *ast.CompositeLit, expr ast.Node, keyValue *ast.KeyValueExpr) bool {
+	if literalType != nil {
+		if pointer, ok := literalType.Underlying().(*types.Pointer); ok {
+			literalType = pointer.Elem()
+		}
+	}
+
+	target := compositeElementType(literalType, literal, expr, keyValue)
+
+	if target == nil {
+		return false
+	}
+
+	isIface, _ := isInterface(target)
+
+	return !isIface || typeIsTypeParam(target)
 }
