@@ -1397,13 +1397,32 @@ adapter, a `[]S` as a new slice of adapters, and a result of type `S` is asserte
 ```
 
 golib reads through a value adapter wherever a program asks for the value's own type, so the callee's body answers as in
-Go as long as it only passes its `S` values on. The converter reads that body, and leaves the call alone where the body
-names `S` itself (`make([]S, n)`, `[]S{s}`) or hands `S` to a generic that does: the interface would answer differently
-there. Such a call does not build. A body that observes a zero value of `S` (`var s S`, `any(x).(S)`, a named result)
-takes a witness from its own declaration, so its call builds
+Go as long as it only passes its `S` values on. The body may name `S` in a func literal's signature, as a map key, in a
+slice that starts empty and as a type argument, and the constraint may hold `comparable` beside its methods:
+
+<!-- source: src/tests/Behavioral/ForeignValueConstraintBody/lib/lib.go:49-50 -->
+```go
+func Count[K Keyed](xs ...K) int {
+	seen := map[K]bool{}
+```
+
+<!-- source: src/tests/Behavioral/ForeignValueConstraintBody/main.go:26 -->
+```go
+	fmt.Println(lib.Count(lib.ID(1), lib.ID(1), lib.ID(2)), lib.Count(time.Second, time.Second, time.Minute), lib.Count(own(1), 1))
+```
+
+<!-- source: src/tests/Behavioral/ForeignValueConstraintBody/main.cs.target:24 -->
+```csharp
+    fmt.Println(lib.Count<lib.Keyed>(new lib_IDᴠKeyed(((lib.ID)1)), new lib_IDᴠKeyed(((lib.ID)1)), new lib_IDᴠKeyed(((lib.ID)2))), lib.Count<lib.Keyed>(new time_DurationᴠKeyed(time.Second), new time_DurationᴠKeyed(time.Second), new time_DurationᴠKeyed(time.Minute)), lib.Count((own)1, (own)1));
+```
+
+The converter reads that body, and leaves the call alone where the body fills a slice in place (`[]S{s}`), prints or
+clears a `[]S` or a `map[S]bool` it made, or hands `S` to a generic that does: the interface would answer differently
+there. Such a call does not build. A body that observes a zero value of `S` (`var s S`, `make([]S, n)`, `any(x).(S)`, a
+named result) takes a witness from its own declaration, so its call builds
 ([Known issues](../KnownIssues.md#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build)).
-Guarded by the `ValueTypeMethodConstraint` and `ForeignValueTypeConstraint` behavioral tests (output-compared vs Go) and
-`shapeWitnessValuePair_test.go`.
+Guarded by the `ValueTypeMethodConstraint`, `ForeignValueTypeConstraint` and `ForeignValueConstraintBody` behavioral
+tests (output-compared vs Go) and `shapeWitnessValuePair_test.go`.
 
 ### A generic type's pointer-core parameter that no witness carries is cast through `object`
 

@@ -770,6 +770,11 @@
   ([the ones that remain](KnownIssues.md#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build)).
   <!-- src/go2cs/shapeWitnessValuePair.go and foreignGenericValueCall.go; behavioral rows ValueTypeMethodConstraint and
        ForeignValueTypeConstraint. COORD 20261222T003228Z finding 1. -->
+- SEAT claude/p2-xpkg-value-types — **More calls of another package's generic take a value type.** The generic function's
+  body may now use its type parameter in a func literal, as a map key, as a type argument and in a slice that starts
+  empty, and its constraint may hold `comparable` beside the method. `lib.Strings(time.Second)` and
+  `lib.Count(time.Second)` stopped the C# build with CS0315 before.
+  <!-- src/go2cs/foreignGenericValueCall.go; behavioral row ForeignValueConstraintBody. COORD 20261222T160347Z. -->
 - SEAT claude/i9-aot-func-identity — **Fixed: under Native AOT, `reflect.ValueOf(f).Pointer()` answered a new number each
   time.** Two reads for one function were unequal, so a table of handlers keyed on the number never found its entry, and
   `fmt.Sprintf("%p", f)` changed from call to call. One function now has one number, as in Go. `runtime.FuncForPC` named
