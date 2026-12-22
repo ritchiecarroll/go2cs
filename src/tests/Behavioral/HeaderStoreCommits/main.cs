@@ -53,6 +53,18 @@ partial struct nested {
     /*embed*/ internal embedded embedded;
 }
 
+partial struct Δrecord {
+    internal nint id;
+    internal slice<byte> b;
+    internal @string s;
+}
+
+partial struct recordView {
+    internal nint id;
+    internal sliceHeader h;
+    internal stringHeader s;
+}
+
 internal static readonly ж<@string> Ꮡgreeting = new StaticBox<@string>("good day");
 internal static ref @string greeting => ref ((StaticBox<@string>)Ꮡgreeting).ValueSlot;
 
@@ -730,7 +742,36 @@ internal static void fieldStores(slice<byte> dataʗp) {
         bh.Cap = len(greeting);
         return (@string)b;
     });
-    @try("field, no view", [GoFunc("fieldStores.func42")] () => {
+    @try("field of a viewed struct", [GoFunc("fieldStores.func42")] () => {
+        ref var r = ref heap<Δrecord>(new Δrecord(7, slice<byte>("hello"u8), "hello"), out var Ꮡr);
+        Ꮡr.Reinterpret<Δrecord, recordView>().Ꮡh.Len = 4;
+        var v = Ꮡr.Reinterpret<Δrecord, recordView>();
+        v.Ꮡh.Len--;
+        v.Ꮡh.Cap = 3;
+        v.Ꮡs.Len = 2;
+        v.id++;
+        return fmt.Sprint(r.id, (@string)r.b, cap(r.b), r.s, v.h.Len);
+    });
+    @try("field of a viewed struct, whole", [GoFunc("fieldStores.func43")] () => {
+        ref var r = ref heap<Δrecord>(new Δrecord(7, slice<byte>("hello"u8), "hello"), out var Ꮡr);
+        var v = Ꮡr.Reinterpret<Δrecord, recordView>();
+        global::go.golib.HeaderStore.Store(v.Ꮡh, new sliceHeader(@unsafe.Pointer.FromPinnedBox(Ꮡ(r.b, 1)), 3, 4));
+        global::go.golib.HeaderStore.Store(v.Ꮡs, new stringHeader(v.h.Data, 2));
+        runtime.GC();
+        return fmt.Sprint(r.id, (@string)r.b, cap(r.b), r.s);
+    });
+    @try("field of a viewed struct, append", [GoFunc("fieldStores.func44")] () => {
+        ref var r = ref heap(new Δrecord(), out var Ꮡr);
+        var v = Ꮡr.Reinterpret<Δrecord, recordView>();
+        foreach (var i in range(3)) {
+            ref var next = ref heap<slice<byte>>(new slice<byte>(i + 1), out var Ꮡnext);
+            copy(next, r.b);
+            next[i] = (byte)('a' + i);
+            global::go.golib.HeaderStore.Copy(v.Ꮡh, header(Ꮡnext));
+        }
+        return (@string)r.b;
+    });
+    @try("field, no view", [GoFunc("fieldStores.func45")] () => {
         var h = Ꮡ(new numHeader());
         var p = h.ᏑLen;
         p.Value = 4;

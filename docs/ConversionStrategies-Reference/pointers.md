@@ -3672,6 +3672,9 @@ collision-named field.
     `w.sliceHeader.Len = n`; and `(*pp).Len`, `pp` a `**sliceHeader`, stores through `*pp`. An unnamed struct of the
     shape has the property too, and an unnamed struct stored into a named header converts at the call,
     `HeaderStore.Store<sliceHeader>(h, o)`;
+  - a header that is a named field of a struct is stored through the field's address, `oh.Ꮡh.Len = 2` and
+    `HeaderStore.Store(oh.Ꮡh, o)`, when the package, or the one that declares the struct, converts an `unsafe.Pointer`
+    to that struct: over other memory the struct's own property for the field answers a copy of the header;
   - a pointer whose type is a type parameter (`func set[P ~*sliceHeader](p P, o sliceHeader)`) keeps the plain form,
     `p.Value = o`, which does not commit: its C# type parameter is not a box.
 
@@ -3682,8 +3685,9 @@ collision-named field.
   one (`h2.Data = h1.Data + n`) names an element of the same array. A box that nothing settles stays, with its pinned
   bytes, until its goroutine ends or four more numbers wait after it: the hold gives a new number a free place first and
   then the oldest one's. The hold moves with a goroutine that changes thread. A store whose `Data` is a number the hold
-  let go is refused by name, because the bytes may have moved. golib remembers the last 256 such arrays by address. So a
-  goroutine that reads a number, hands it to another as a `uintptr` and ends leaves a number that is refused.
+  let go is refused by name, because the bytes may have moved, and it stays refused. golib remembers the last 256 such
+  arrays by address. So a goroutine that reads a number, hands it to another as a `uintptr` and ends leaves a number
+  that is refused.
 
   Two views of one variable are two boxes, as in `(*reflect.StringHeader)(unsafe.Pointer(&s)).Data = d` followed by
   `(*reflect.StringHeader)(unsafe.Pointer(&s)).Len = n`. While the variable does not show the stored words (an
@@ -3700,7 +3704,8 @@ collision-named field.
   (`GO2CS2029`, `reportLostHeaderStores`). A view made only in a third package is not found, and no warning is given for the
   stores the converter does not see as a header's: through a pointer of a type parameter's type, in a generic function
   that takes the header pointer as a `*T`, by reflection, through an address computed with `unsafe.Add` or
-  `unsafe.Offsetof`, and to a header that is a field of a larger struct viewed over another.
+  `unsafe.Offsetof`, and to a header embedded by value in a larger struct viewed over another (a header that is a named
+  field there is stored through its address, `oh.Ꮡh.Len = 2`).
 
   A header struct declared over another named type of the program (`type H reflect.SliceHeader`) has no header view:
   golib panics by name where the pointer is first used. A header VALUE whose `Data` is a number, held or passed on after

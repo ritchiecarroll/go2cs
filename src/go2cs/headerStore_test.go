@@ -61,6 +61,16 @@ type headerPointer *sliceHeader
 type embedded struct{ *sliceHeader }
 type valueEmbed struct{ sliceHeader }
 
+// A header that is a field of a struct: laid over other memory, and not.
+type viewed struct {
+	id int
+	h  sliceHeader
+}
+type unviewed struct {
+	id int
+	h  sliceHeader
+}
+
 func castWhole(p unsafe.Pointer, o sliceHeader)  { *(*sliceHeader)(p) = o }
 func castCopy(p, q unsafe.Pointer)               { *(*sliceHeader)(p) = *(*sliceHeader)(q) }
 func paramWhole(h *sliceHeader, o sliceHeader)   { *h = o }
@@ -79,6 +89,12 @@ func (e *embedded) embeddedRecv()                { e.Len = 1 }
 func unnamedField(p unsafe.Pointer)              { (*struct { p unsafe.Pointer; n int })(p).n = 1 }
 func unnamedValue(h *sliceHeader)                { *h = struct { Data unsafe.Pointer; Len, Cap int }{} }
 func paramRead(h *sliceHeader) int               { return h.Len }
+
+func viewedField(p unsafe.Pointer)                { (*viewed)(p).h.Len = 1 }
+func viewedWhole(p unsafe.Pointer, o sliceHeader) { v := (*viewed)(p); v.h = o }
+func viewedStep(p unsafe.Pointer)                 { v := (*viewed)(p); v.h.Len++ }
+func viewedRead(p unsafe.Pointer) int             { v := (*viewed)(p); v.id = 1; return v.h.Len }
+func unviewedField(u *unviewed, o sliceHeader)    { u.h.Len = 1; u.h = o }
 
 // A pointer whose type is a type parameter: its C# type is no box HeaderStore's type argument can be inferred from.
 func typeParamWhole[P ~*sliceHeader](p P, o sliceHeader) { *p = o }
@@ -116,6 +132,12 @@ func main() {
 	(&embedded{h}).embeddedRecv()
 	unnamedField(unsafe.Pointer(&b))
 	unnamedValue(h)
+	var o struct { id int; b []byte }
+	viewedField(unsafe.Pointer(&o))
+	viewedWhole(unsafe.Pointer(&o), *h)
+	viewedStep(unsafe.Pointer(&o))
+	println(viewedRead(unsafe.Pointer(&o)))
+	unviewedField(&unviewed{}, *h)
 	typeParamWhole(h, *h)
 	typeParamCopy(h, h)
 	println(paramRead(h), controls(&reversed{}, &typed{}, &four{}, *h, valueEmbed{}))
@@ -145,6 +167,12 @@ func main() {
 		"embeddedRecv":   "e.sliceHeader.Len = 1",
 		"unnamedField":   ").n = 1",
 		"unnamedValue":   headerStoreClass + ".Store<sliceHeader>(h, ",
+
+		// A header that is a field of a struct laid over other memory is stored through the field's own address: the
+		// property of the struct answers a copy of it.
+		"viewedField": ".Ꮡh.Len = 1",
+		"viewedWhole": store + "v.Ꮡh, o)",
+		"viewedStep":  "v.Ꮡh.Len++",
 	} {
 		body := funcBody(t, mainCs, " "+name+"(")
 
@@ -160,6 +188,13 @@ func main() {
 	// A parameter the body only reads keeps the `ref` form.
 	if body := funcBody(t, mainCs, " paramRead("); !strings.Contains(body, "ref sliceHeader h") {
 		t.Errorf("a header parameter that is only read lost its ref form:\n%s", body)
+	}
+
+	// A read of that field, and a store to one in a struct nothing is laid over, keep the plain form.
+	for _, name := range []string{"viewedRead", "unviewedField"} {
+		if body := funcBody(t, mainCs, " "+name+"("); strings.Contains(body, headerStoreClass) || strings.Contains(body, "Ꮡh.") {
+			t.Errorf("%s took the committing store:\n%s", name, body)
+		}
 	}
 
 	for _, name := range []string{"typeParamWhole", "typeParamCopy"} {
@@ -281,6 +316,29 @@ func elsewhere(b *[]byte, p *lib.Pair) *int {
 	w.Len = 2
 	return &p.N
 }
+
+type viewed struct {
+	id int
+	h  sliceHeader
+}
+
+type viewedEmbed struct {
+	id int
+	sliceHeader
+}
+
+func inViewed(p unsafe.Pointer, ch chan sliceHeader) {
+	v := (*viewed)(p)
+	v.h.Len = 2
+	v.h = sliceHeader{}
+	q := &v.h.Len
+	*q = 2
+	for v.h = range ch {
+	}
+	w := (*viewedEmbed)(p)
+	w.id = 1
+	w.Len = 2
+}
 `,
 		"lib/lib.go": `package lib
 
@@ -324,7 +382,7 @@ func Wrap(b *[]byte) Wrapper { return Wrapper{(*hidden)(unsafe.Pointer(b))} }
 	}
 
 	warnings := regexp.MustCompile(`repro\.go\((\d+),\d+\): warning GO2CS2029: a store (?:through &|by range or select to |to )([^\n]*?) does not reach`).FindAllStringSubmatch(stderr.String(), -1)
-	want := []string{"24 h.Len", "26 (*reflect.SliceHeader)(unsafe.Pointer(b)).Cap", "29 e.Len", "43 *h", "46 *h", "58 h.Len", "61 w.Len"}
+	want := []string{"24 h.Len", "26 (*reflect.SliceHeader)(unsafe.Pointer(b)).Cap", "29 e.Len", "43 *h", "46 *h", "58 h.Len", "61 w.Len", "79 v.h.Len", "81 v.h", "85 w.Len"}
 
 	for i := range warnings {
 		if got := warnings[i][1] + " " + warnings[i][2]; i >= len(want) || got != want[i] {

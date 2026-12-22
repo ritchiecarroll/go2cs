@@ -196,10 +196,11 @@ internal static class HeaderNumberHold
         return null;
     }
 
-    // The arrays, by the addresses they had, whose numbers a program read out of a header and no store took in time.
-    private static readonly (nuint First, nuint Last)[] s_lost = new (nuint, nuint)[256];
-    private static readonly object s_lostLock = new();
-    private static int s_lostCount;
+    // The arrays, by the addresses they had, whose numbers a program read out of a header and no store took in time. The
+    // latest one lost or refused is last; the first goes at the 257th.
+    private static readonly System.Collections.Generic.List<(nuint First, nuint Last)> s_lost = new(LostCapacity);
+    private const int LostCapacity = 256;
+    private static volatile bool s_anyLost;
 
     private static void Lose(object? elementBox)
     {
@@ -212,24 +213,45 @@ internal static class HeaderNumberHold
         nuint stride = (nuint)System.Runtime.CompilerServices.RuntimeHelpers.SizeOf(run.GetType().GetElementType()!.TypeHandle);
         nuint first = number - (nuint)element.RunIndex * stride;
 
-        lock (s_lostLock)
-        {
-            s_lost[s_lostCount % s_lost.Length] = (first, first + (nuint)run.Length * stride);
-            Volatile.Write(ref s_lostCount, s_lostCount + 1);
-        }
+        lock (s_lost)
+            Remember((first, first + (nuint)run.Length * stride));
+    }
+
+    private static void Remember((nuint First, nuint Last) lost)
+    {
+        if (s_lost.Count == LostCapacity)
+            s_lost.RemoveAt(0);
+
+        s_lost.Add(lost);
+        s_anyLost = true;
     }
 
     /// <summary>
-    /// Whether <paramref name="number"/> lay in an array whose box left the hold, one of the last 256. Asked only of a
-    /// number nothing resolves, which is then an address in native memory or this.
+    /// Whether <paramref name="number"/> is one the token registry knew and whose box is <paramref name="collected"/>, or lay
+    /// in an array whose box left the hold, one of the last 256. Asked only of a number nothing resolves, which is then an
+    /// address in native memory or this. Either answer is remembered: the registry says it once, and a program that
+    /// recovers may store the number again.
     /// </summary>
-    internal static bool Lost(nuint number)
+    internal static bool Lost(nuint number, bool collected)
     {
-        if (Volatile.Read(ref s_lostCount) == 0)
+        if (!collected && !s_anyLost)
             return false;
 
-        lock (s_lostLock)
-            return Array.Exists(s_lost, lost => lost.First <= number && number < lost.Last);
+        lock (s_lost)
+        {
+            int index = s_lost.FindLastIndex(lost => lost.First <= number && number < lost.Last);
+
+            if (index < 0 && !collected)
+                return false;
+
+            (nuint, nuint) lost = index < 0 ? (number, number + 1) : s_lost[index];
+
+            if (index >= 0)
+                s_lost.RemoveAt(index);
+
+            Remember(lost);
+            return true;
+        }
     }
 }
 
@@ -303,7 +325,7 @@ internal static class HeaderData
             if (referent is not null)
                 return misaligned ? Kind.Other : Kind.Run;
 
-            if (collected || HeaderNumberHold.Lost(number))
+            if (HeaderNumberHold.Lost(number, collected))
                 return Kind.Lost;
         }
 

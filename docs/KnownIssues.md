@@ -107,11 +107,18 @@ to a field (`h.Len = n`) and of the whole header (`*h = other`) change `b`, as i
 - a store through a pointer whose type is a type parameter, `func set[P ~*H](p P, n int) { (*p).Len = n }`, and a store
   or swap in a generic function that is handed header pointers, `func set[T any](p *T, v T) { *p = v }`;
 - a store by reflection, `reflect.ValueOf(h).Elem().Field(1).SetInt(n)` or `.Elem().Set(v)`;
-- a store to a header that is a field of a larger struct laid over another struct, `(*outer)(unsafe.Pointer(&v)).h.Len = n`.
+- a store to a header embedded by value in a larger struct laid over another struct, `(*outer)(unsafe.Pointer(&v)).Len = n`
+  with `type outer struct { id int; header }`.
 
 After one of these the next use of `h` panics and says so. If nothing uses `h` again the store is lost with no word, and a
-store of the last form always is. The conversion warns at `&h.Len` (`GO2CS2029`) when the package it is in, or the package
-that declares the header type, converts an `unsafe.Pointer` to that header. The other forms get no warning.
+store of the last form always is. The conversion warns at `&h.Len` and at the last form (`GO2CS2029`) when the package it is
+in, or the package that declares the type, converts an `unsafe.Pointer` to that header, or to that struct. The other forms
+get no warning.
+
+A header that is a named field of such a struct, `(*outer)(unsafe.Pointer(&v)).h.Len = n` or `.h = other`, is stored as in
+Go. It panics by name where the `*outer` is a function's parameter or a method's receiver, and where the header is two
+structs deep. So do a store through a header in an array or a slice of headers laid over other memory, and one through
+`unsafe.Slice` of the header pointer.
 
 A header built through a new cast at each store, `(*reflect.SliceHeader)(unsafe.Pointer(&b)).Data = d` and then the same
 for `Len` and `Cap`, has two more limits, and neither is reported. The goroutine that stored the first field must store the
@@ -120,8 +127,9 @@ can be half built at once: a program that stores `Data` into twenty slices, then
 of the twenty right. Keep the pointer in a variable, `h := (*reflect.SliceHeader)(unsafe.Pointer(&b))`, and store through it.
 
 A `Data` that is a number (`reflect.SliceHeader`, `reflect.StringHeader`) can be read into a `uintptr` and stored later.
-Four such numbers can wait in a goroutine. When a fifth is read, or the goroutine ends, the oldest no longer keeps
-its bytes in place, and a store of it panics by name if a garbage collection ran in between.
+The bytes stay in place for the last four such headers a goroutine read, and a read of any field counts, `h.Len` too. When
+a fifth header is read before the number is stored, or the goroutine ends, the oldest is let go, and a store of its number
+panics by name if a garbage collection ran in between.
 
 `unsafe.Slice`, `unsafe.SliceData`, `unsafe.String` and `unsafe.StringData` do the same work with none of these limits, and
 Go recommends them: `b = unsafe.Slice(p, n)` instead of a header store. The rule is in
@@ -129,7 +137,9 @@ Go recommends them: `b = unsafe.Slice(p, n)` instead of a header store. The rule
 <!-- 2026-12-22, P6 (claude/p6-header-whole-store-fold2, COORD 20261222T065043Z, P3's close-check 20261222T064211Z: H2, H3,
      N2, N3). golib's SliceHeaderBox/StringHeaderBox commit on the generated property and on HeaderStore only; the words
      of a header half built through several views are HeaderPending's sixteen, per goroutine. Measured with a probe of the
-     ten forms, each with and without a later use of h, against go run. -->
+     ten forms, each with and without a later use of h, against go run.
+     2026-12-22, P6 (claude/p6-header-read-back, COORD 20261222T090154Z, P3 20261222T085739Z): the header that is a named
+     field commits; it was lost with no word at fold 2 and refused by name before the seat. -->
 
 ## `reflect.NewAt` over a pointer rebuilt from a `uintptr` reads another type as a zero value {#reflect-newat-over-a-pointer-rebuilt-from-a-uintptr-reads-another-type-as-a-zero-value}
 

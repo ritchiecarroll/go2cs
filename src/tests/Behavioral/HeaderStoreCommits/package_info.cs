@@ -51,6 +51,7 @@ using static go.main_package;
 [assembly: GoFieldAccess(typeof(first))]
 [assembly: GoFieldAccess(typeof(holder))]
 [assembly: GoFieldAccess(typeof(numHeader))]
+[assembly: GoFieldAccess(typeof(recordView))]
 [assembly: GoFieldAccess(typeof(reflect_package.SliceHeader))]
 [assembly: GoFieldAccess(typeof(reflect_package.StringHeader))]
 [assembly: GoFieldAccess(typeof(second))]
@@ -65,7 +66,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ADp2ooKCgoKCpoKCgqaSlJSgpJaUoKSigqagpKCklJSw5KKQkoC2oJCQlJSUlJSUlLCkoKSgpKAACASilIKCgpSCgoKUkICAgJKCgoKClIKygoKUgoKClIKCgoKUgICAkoCAgJKAgICSgoKClJCAgJKQgICSkICAgJKQgICAkpCAgJKCgoKUkICAgJKQgICgkJKQgICSkICAkoKygpSSssKUkoKCgqKUkoKClJSAgICSgICAgICSkICAgJKQgICSkoKCgqKUkICAgJKCgoqUkpLKlJKCipSCgoKUkICAgAANBqKUgICAgJKAgICSgICAgJKAgICAkoCAgICSgICAgJKAgICSkICAgJKCgoKClICAgJKCgoKCgpSCsoKClIKCgoKClIKCgoKClIKCgoKUgoKCgoKCgpSCgoKCgoKUgoKCgoKCgpSCspKCgoKClIKIgoKCgoKClIKCgoKCgoKUgoKCgoKUgoKClIKCgoKClIKCgoKCgoKUgICSgICSgoCAgICSgoKCgoKClIKCgoKClICAgJKAgICSgICAgJKAgICAkoCAgICSgoKCgpSAgICSgICAgJKCgoiUgoKCgoKCgoKUgICAgIC2goKC", "69-73:1;104-104:1;105-105:2;108-108:1;133-137:1;138-142:2;143-143:3;144-149:4;150-155:5;156-160:6;161-166:7;167-167:8;168-168:9;169-169:10;170-174:11;175-175:12;176-176:13;177-177:14;178-178:15;179-179:16;180-184:17;185-185:18;186-186:19;186-186:19.1;187-187:20;188-188:21;189-193:22;194-198:23;199-205:24;206-212:25;213-213:26;214-214:27;215-215:28;216-216:29;217-223:30;224-224:31;225-233:32;234-242:33;243-251:34;252-256:35;257-257:36;263-263:1;264-264:2;265-265:3;266-266:4;267-267:5;268-268:6;269-269:7;270-270:8;271-276:9;277-277:10;278-284:11;285-290:12;291-297:13;298-304:14;305-310:15;311-319:16;320-327:17;328-336:18;337-345:19;346-358:20;359-367:21;368-374:22;375-379:23;380-386:24;387-395:25;396-396:26;397-397:27;398-398:28;399-399:29;400-407:30;408-414:31;415-415:32;416-416:33;417-417:34;418-418:35;419-419:36;420-425:37;426-426:38;427-427:39;428-435:40;436-445:41;446-446:42", "", "", "", "71:39,72:9,148:47,149:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AEaQAaKCgoKCgqaCgoKmkpSUoKSWlKCkooKmoKSgpJSUsOSikJKAtqCQkJSUlJSUlJSwpKCkoKSgAAgEopSCgoKUgoKClJCAgICSgoKCgpSCsoKClIKCgpSCgoKClICAgJKAgICSgICAkoKCgpSQgICSkICAkpCAgICSkICAgJKQgICSgoKClJCAgICSkICAoJCSkICAkpCAgJKCsoKUkrLClJKCgoKilJKCgpSUgICAkoCAgICAkpCAgICSkICAkpKCgoKilJCAgICSgoKKlJKSypSSgoqUgoKClJCAgIAADQailICAgICSgICAkoCAgICSgICAgJKAgICAkoCAgICSgICAkpCAgICSgoKCgpSAgICSgoKCgoKUgrKCgpSCgoKCgpSCgoKCgpSCgoKClIKCgoKCgoKUgoKCgoKClIKCgoKCgoKUgrKSgoKCgpSCiIKCgoKCgpSCgoKCgoKClIKCgoKClIKCgpSCgoKCgpSCgoKCgoKClICAkoCAkoKAgICAkoKCgoKCgpSCgoKCgpSAgICSgICAkoCAgICSgICAgJKAgICAkoKCgoKUgICAkoCAgICSgoKIlIKCgoKCgoKClIKCgoKCgoKClIKCgoKCgpSCgoKCgoKClJSAgICAgLaCgoI=", "82-86:1;117-117:1;118-118:2;121-121:1;146-150:1;151-155:2;156-156:3;157-162:4;163-168:5;169-173:6;174-179:7;180-180:8;181-181:9;182-182:10;183-187:11;188-188:12;189-189:13;190-190:14;191-191:15;192-192:16;193-197:17;198-198:18;199-199:19;199-199:19.1;200-200:20;201-201:21;202-206:22;207-211:23;212-218:24;219-225:25;226-226:26;227-227:27;228-228:28;229-229:29;230-236:30;237-237:31;238-246:32;247-255:33;256-264:34;265-269:35;270-270:36;276-276:1;277-277:2;278-278:3;279-279:4;280-280:5;281-281:6;282-282:7;283-283:8;284-289:9;290-290:10;291-297:11;298-303:12;304-310:13;311-317:14;318-323:15;324-332:16;333-340:17;341-349:18;350-358:19;359-371:20;372-380:21;381-387:22;388-392:23;393-399:24;400-408:25;409-409:26;410-410:27;411-411:28;412-412:29;413-420:30;421-427:31;428-428:32;429-429:33;430-430:34;431-431:35;432-432:36;433-438:37;439-439:38;440-440:39;441-448:40;449-458:41;459-468:42;469-476:43;477-487:44;488-488:45", "", "", "", "83:39,84:9,160:47,161:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -91,10 +92,12 @@ public static partial class main_package
     internal partial struct nested {}
     [GoBoxViews] internal partial struct numHeader {}
     internal partial struct numPointer {}
+    [GoBoxViews] internal partial struct recordView {}
     [GoBoxViews] internal partial struct second {}
     internal partial struct sliceHeader {}
     internal partial struct stringHeader {}
     internal partial struct wholeStores_type {}
+    internal partial struct Δrecord {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
