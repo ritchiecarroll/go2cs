@@ -215,8 +215,13 @@ type A [2]map[raw.Key]*raw.Message
 type N []map[string]map[raw.Key]int
 type O []map[string]own
 
+type box[T any] struct{ v T }
+
+type B []map[string]box[raw.Message]
+type P []map[string][]box[map[int]*raw.Message]
+
 func main() {
-	println(len(S{}), len(A{}), len(N{}), len(O{}))
+	println(len(S{}), len(A{}), len(N{}), len(O{}), len(B{}), len(P{}))
 }
 `)
 
@@ -250,6 +255,9 @@ func main() {
 		"partial struct S /*[]map<@string, global::go.example.com.dcm.raw_package.Message>*/;",
 		"partial struct A /*[2]map<global::go.example.com.dcm.raw_package.Key, ж<global::go.example.com.dcm.raw_package.Message>>*/;",
 		"partial struct N /*[]map<@string, map<global::go.example.com.dcm.raw_package.Key, nint>>*/;",
+		// A generic type of the package itself reaches one through its type argument.
+		"partial struct B /*[]map<@string, box<global::go.example.com.dcm.raw_package.Message>>*/;",
+		"partial struct P /*[]map<@string, slice<box<map<nint, ж<global::go.example.com.dcm.raw_package.Message>>>>>*/;",
 		// CONTROL: a map of the package's own type keeps its spelling.
 		"partial struct O /*[]map<@string, own>*/;",
 	} {

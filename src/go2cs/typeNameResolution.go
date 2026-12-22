@@ -756,12 +756,27 @@ func typeReachesAnonymousComposite(t types.Type) bool {
 }
 
 // typeReachesSlashedPath reports whether t is, or is composed of, a named type of another package whose import path has a
-// slash.
+// slash. A type argument and a function's parameters and results count as parts.
 func (v *Visitor) typeReachesSlashedPath(t types.Type) bool {
 	switch typ := types.Unalias(t).(type) {
 	case *types.Named:
 		pkg := typ.Obj().Pkg()
-		return pkg != nil && pkg != v.pkg && strings.Contains(pkg.Path(), "/")
+		if pkg != nil && pkg != v.pkg && strings.Contains(pkg.Path(), "/") {
+			return true
+		}
+		for i := range typ.TypeArgs().Len() {
+			if v.typeReachesSlashedPath(typ.TypeArgs().At(i)) {
+				return true
+			}
+		}
+	case *types.Signature:
+		for _, tuple := range []*types.Tuple{typ.Params(), typ.Results()} {
+			for i := range tuple.Len() {
+				if v.typeReachesSlashedPath(tuple.At(i).Type()) {
+					return true
+				}
+			}
+		}
 	case *types.Pointer:
 		return v.typeReachesSlashedPath(typ.Elem())
 	case *types.Slice:
