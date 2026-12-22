@@ -200,7 +200,7 @@ internal static @string sprintKey(reflect.Value key) {
         return unsafeptrˢ;
     }
     case {} when str == "chan int"u8: {
-        var c = key.Interface()._<channel<nint>>();
+        var c = key.Interface()._ᶜʰ<channel<nint>>(GoChanDir.Both);
         foreach (var i in range(len(chans))) {
             if (c == chans[i]) {
                 return fmt.Sprintf("CHAN%d"u8, i);

@@ -56,8 +56,7 @@ public static void TestTCPConnKeepAliveConfigDialer(ж<testing.T> t) { GoFrame �
         if (err != nil) {
             t.Fatal(err);
         }
-        var cʗ1 = c;
-        deferᶠ(cʗ1.Close, ref ᒐ);
+        deferᶠ(c.Close, ref ᒐ);
 
         if (errHook != nil) {
             t.Fatal(errHook);
@@ -120,12 +119,10 @@ public static void TestTCPConnKeepAliveConfigListener(ж<testing.T> t) { GoFrame
         if (err != nil) {
             t.Fatal(err);
         }
-        var cʗ1 = c;
-        deferᶠ(cʗ1.Close, ref ᒐ);
+        deferᶠ(c.Close, ref ᒐ);
 
         var cc = ᐸꟷ(ch);
-        var ccʗ1 = cc;
-        deferᶠ(ccʗ1.Close, ref ᒐ);
+        deferᶠ(cc.Close, ref ᒐ);
         if (errHook != nil) {
             t.Fatal(errHook);
         }
@@ -173,8 +170,7 @@ public static void TestTCPConnKeepAliveConfig(ж<testing.T> t) { GoFrame ᒐ = d
         if (err != nil) {
             t.Fatal(err);
         }
-        var cʗ1 = c;
-        deferᶠ(cʗ1.Close, ref ᒐ);
+        deferᶠ(c.Close, ref ᒐ);
 
         (var sc, err) = c._<ж<global::go.net_package.TCPConn>>().SyscallConn();
         if (err != nil) {

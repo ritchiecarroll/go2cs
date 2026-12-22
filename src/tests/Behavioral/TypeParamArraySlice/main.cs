@@ -49,7 +49,7 @@ internal static T fill<T, Tᴀ>()
     foreach (var i in range(len(s))) {
         s[i] = i + 1;
     }
-    return x;
+    return x.ΔCopy();
 }
 
 private sealed class ᴀ3 : IGoArrayDims { public static nint[] Dims { get; } = [3]; }

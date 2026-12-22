@@ -109,7 +109,7 @@ internal static /*[8]*/ array<byte> /*fingerprint*/ DumpTo⁔(/*this*/ ж<PkgEnc
     var (_, err) = out0.Write(fingerprint[..]);
     assert(err == nil);
 
-    return fingerprint;
+    return fingerprint.Clone();
 }
 
 // StringIdx adds a string value to the strings section, if not

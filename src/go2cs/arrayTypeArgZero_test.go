@@ -159,8 +159,8 @@ func (t *CTable[T]) OkAnd(k string, x T) bool {
 		for _, want := range []string{
 			"T z = builtin.GoZero<T>();",
 			"var (_, ok) = t.m[k, ꟷ];",
-			"var (v, ok) = t.m[k, ꟷ]; if (ok) {",
-			"var (v, ok) = t.m[k, builtin.GoZero<T>, ꟷ]; if (ok) {",
+			"var (v, ok) = t.m[k, ꟷ].ΔCopy(); if (ok) {",
+			"var (v, ok) = t.m[k, builtin.GoZero<T>, ꟷ].ΔCopy(); if (ok) {",
 		} {
 			if !strings.Contains(mainCs, want) {
 				t.Errorf("main.cs lacks %q:\n%s", want, mainCs)
@@ -177,7 +177,7 @@ func (t *CTable[T]) OkAnd(k string, x T) bool {
 	t.Run("short-circuit guards", func(t *testing.T) {
 		for _, want := range []string{
 			"var (v, ok) = t.m[k, ꟷ]; if (!ok || ",
-			"var (v, ok) = t.m[k, builtin.GoZero<T>, ꟷ]; if (!ok) {",
+			"var (v, ok) = t.m[k, builtin.GoZero<T>, ꟷ].ΔCopy(); if (!ok) {",
 			"var (v, ok) = t.m[k, ꟷ]; if (ok && ",
 		} {
 			if !strings.Contains(mainCs, want) {
