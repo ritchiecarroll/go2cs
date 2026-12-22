@@ -1397,11 +1397,20 @@ counts the loops kept for a reason that gets no comment.
 
 The emitted form of a kept loop (`.Invoke`, the spelled-out type arguments) is in
 [Generic Constraints](generic-constraints.md). A function or method ranged by its name states the type arguments
-too, `foreach (var x in range<nint>(one))`, because C# infers none from a method group (CS0453 without them). The loops kept for the other reasons listed under
+too, `foreach (var x in range<nint>(one))`, because C# infers none from a method group (CS0453 without them). A loop
+that assigns variables that exist (`for last = range seq`) iterates a temp and copies it in, as a loop over a slice does:
+
+<!-- source: src/tests/Behavioral/RangeFuncAssignVars/main.cs.target:36-37 -->
+```csharp
+    foreach (var iᴛ1 in range<nint>(seq)) {
+        main_package.last = iᴛ1;
+```
+
+The loops kept for the other reasons listed under
 [the first rule](#a-range-over-func-loop-converts-to-a-call-of-its-iterator) get no comment.
 
 Guarded by: `RangeFuncLoweredCaptures` (`keptDefer`, `keptPark`; output compared with Go), `RangeFuncOracle`
-(its loops with a `defer` in the body), `RangeFuncDeferByName` (a function or method named in the range clause), and the converter unit tests `TestRangeOverFuncLoweringDecision`
+(its loops with a `defer` in the body), `RangeFuncDeferByName` (a function or method named in the range clause), `RangeFuncAssignVars` (assigned variables), and the converter unit tests `TestRangeOverFuncLoweringDecision`
 (one function per reason and per case that must not count),
 `TestRangeOverFuncCopiesAnAssignedYieldedVariable` and `TestRangeOverFuncBoxesItsYieldedVariablePerIteration`.
 

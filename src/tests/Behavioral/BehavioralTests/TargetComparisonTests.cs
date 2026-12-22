@@ -3127,6 +3127,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckRangeExprFuncLitCapture() => CheckTarget("RangeExprFuncLitCapture");
 
     [TestMethod]
+    public void CheckRangeFuncAssignVars() => CheckTarget("RangeFuncAssignVars");
+
+    [TestMethod]
     public void CheckRangeFuncDeferByName() => CheckTarget("RangeFuncDeferByName");
 
     [TestMethod]
@@ -3146,6 +3149,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckRangeIntIndexAppend() => CheckTarget("RangeIntIndexAppend");
+
+    [TestMethod]
+    public void CheckRangeIntoMapElement() => CheckTarget("RangeIntoMapElement");
 
     [TestMethod]
     public void CheckRangeOverIntegerTypes() => CheckTarget("RangeOverIntegerTypes");
