@@ -125,8 +125,37 @@ public static (V v, bool ok) Get<K, V>(this ref Cache<K, V> c, K k) {
     return (v, ok);
 }
 
-internal static slice<T> fill<T>(nint n) {
+internal static slice<T> fill<T, Tᴀ>(nint n)
+    where Tᴀ : IGoArrayDims
+{
+    return new slice<T>(n, () => GoArrayZero.Of<T, Tᴀ>());
+}
+
+private sealed class ᴀ2 : IGoArrayDims { public static nint[] Dims { get; } = [2]; }
+
+public static slice<T> Fill<K, T>(this ref Table<K, T> t, nint n) {
     return new slice<T>(n);
+}
+
+partial struct pairOfT<T> /*[2]T*/;
+
+internal partial struct unreached_s<T> /*dyn*/ {
+    internal array<T> a = new(2);
+}
+
+internal static (/*[2]*/ array<T> inStruct, /*[2]*/ array<T> received, pairOfT<T> named, slice<Cell<T>> cells) unreached<T, Tᴀ>()
+    where Tᴀ : IGoArrayDims
+{
+    unreached_s<T> s = new();
+    var ch = new channel<array<T>>(0, ChanCargo.Of(null, new nint[] { 2 }));
+    close(ch);
+    pairOfT<T> p = default;
+    return (s.a.Clone(), ᐸꟷ(ch), p.Clone(), new slice<Cell<T>>(1));
+}
+
+public static /*[2]*/ array<T> PairOf<K, T>(this ref Table<K, T> t) {
+    array<T> a = new(2);
+    return a.Clone();
 }
 
 internal static (T, bool) drained<T>(params variadic<T> valuesʗp) {
@@ -150,8 +179,10 @@ internal static (T, bool) drained<T>(params variadic<T> valuesʗp) {
     return (v, ok);
 }
 
-internal static /*[2]*/ array<T> pairOf<T>() {
-    array<T> a = new(2);
+internal static /*[2]*/ array<T> pairOf<T, Tᴀ>()
+    where Tᴀ : IGoArrayDims
+{
+    array<T> a = new(2, () => GoArrayZero.Of<T, Tᴀ>());
     return a.Clone();
 }
 
@@ -178,8 +209,6 @@ internal static T addrZero<T, Tᴀ>()
     var p = Ꮡz;
     return p.ValueSlot.ΔCopy();
 }
-
-private sealed class ᴀ2 : IGoArrayDims { public static nint[] Dims { get; } = [2]; }
 
 internal static void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
@@ -331,8 +360,16 @@ internal static void main() {
         return fmt.Sprint(v, ok);
     });
 
-    @try("make([]T, n) element length (Go: 2)", [GoFunc("main.func34")] () => fmt.Sprint(len(fill<array<nint>>(2)[0])));
-    @try("[2]T element length (Go: 2)", [GoFunc("main.func35")] () => fmt.Sprint(len(pairOf<array<nint>>()[0])));
+    @try("make([]T, n)", [GoFunc("main.func34")] () => fmt.Sprint((fill<array<nint>, ᴀ2>(2)).OrTypedNil(2L)));
+    @try("[2]T", [GoFunc("main.func35")] () => fmt.Sprint(pairOf<array<nint>, ᴀ2>()));
+    var tʗ13 = t;
+    @try("method make([]T, n) element length (Go: 2)", [GoFunc("main.func36")] () => fmt.Sprint(len(tʗ13.Fill(2)[0])));
+    var tʗ14 = t;
+    @try("method [2]T element length (Go: 2)", [GoFunc("main.func37")] () => fmt.Sprint(len(tʗ14.PairOf()[0])));
+    @try("function elements (Go: each [0 0])", [GoFunc("main.func38")] () => {
+        var (ᴛ3, ᴛ4, ᴛ5, ᴛ6) = unreached<array<nint>, ᴀ2>();
+        return fmt.Sprint(ᴛ3, ᴛ4, ᴛ5, ᴛ6);
+    });
 
     fmt.Println("not reached in the conversion:", t.Zero());
 }
