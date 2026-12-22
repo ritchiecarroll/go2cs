@@ -239,8 +239,7 @@ internal static void checkDir⁔(/*this*/ ж<fsTester> Ꮡt, @string dir) { GoFr
     d = t.openDir(dir); if (d == nil) {
         return;
     }
-    var dʗ1 = d;
-    deferᶠ(dʗ1.Close, ref ᒐ);
+    deferᶠ(d.Close, ref ᒐ);
     (list2, err) = d.ReadDir(-1);
     if (err != nil) {
         t.errorf("%s: second Open+ReadDir(-1): %w", dir, err);
@@ -252,8 +251,7 @@ internal static void checkDir⁔(/*this*/ ж<fsTester> Ꮡt, @string dir) { GoFr
     d = t.openDir(dir); if (d == nil) {
         return;
     }
-    var dʗ2 = d;
-    deferᶠ(dʗ2.Close, ref ᒐ);
+    deferᶠ(d.Close, ref ᒐ);
     list2 = default;
     for (;;) {
         nint n = 1;
@@ -669,8 +667,7 @@ internal static void checkFile⁔(/*this*/ ж<fsTester> Ꮡt, @string @file) { G
         t.errorf("%s: second Open: %w", @file, err);
         return;
     }
-    var fʗ1 = f;
-    deferᶠ(fʗ1.Close, ref ᒐ);
+    deferᶠ(f.Close, ref ᒐ);
     var errΔ4 = iotest.TestReader(fs_FileᴠReader.ᐧFrom(f), data); if (errΔ4 != nil) {
         t.errorf("%s: failed TestReader:\n\t%s", @file, strings.ReplaceAll(errΔ4.Error(), "\n", "\n\t"));
     }
