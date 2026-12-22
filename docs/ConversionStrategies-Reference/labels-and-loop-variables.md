@@ -222,12 +222,12 @@ in the Go source**. A `defer`/`go` statement can capture one with no func litera
 method-group form cannot express -- a **result-returning** method, a named func type
 (`context.CancelFunc`), a variadic callee -- and that synthesis happens long after the analysis has
 run. Left SHARED, the clause variable would be read by the synthesized lambda at its post-loop value:
-the capture snapshot (`cʗ1`) hoists the ARRAY, but the SUBSCRIPT is read when the defer fires, `c[3]`.
+a capture snapshot (`cʗ1`) hoists the ARRAY, but the SUBSCRIPT is read when the defer fires, `c[3]`.
 `deferOrGoCalleeReferences` therefore joins the trigger, and the emission takes the ordinary
 per-iteration shape above. The receiver itself is evaluated at the defer statement, as Go evaluates it:
-the element `cʗ1[i]` is the thunk's first eager argument (`ᴛ0`), so a later `c[i] = other` does not change
-what is closed. An array copy shares its elements, so reading `cʗ1[i]` inside the thunk would see that
-write.
+the element `c[i]` is the receiver of a method group, or the thunk's first eager argument (`ᴛ0`), so a later
+`c[i] = other` does not change what is closed. An element of interface type is read there and then, so the array
+takes no capture snapshot; an element of another type keeps one.
 
 ```go
 var c [3]closer                     // Conn-shaped: Close() returns error
@@ -242,11 +242,10 @@ for i := 0; i < 3; i++ {
 for (nint iᴛ1 = 0; iᴛ1 < 3; iᴛ1++) {
     var i = iᴛ1;                    // this iteration's own i
     c[i] = dial(i);
-    var cʗ1 = c;                    // the capture snapshot of the array
-    deferᶠ(cʗ1[i].Close, ref ᒐ);    // the element is read at the defer statement
+    deferᶠ(c[i].Close, ref ᒐ);      // the element is read at the defer statement
 }
 ```
-<!-- shape: src/tests/Behavioral/DeferLoopCapture/main.cs.target:62 `deferᶠ(cʗ1[i].Close, ref ᒐ);`
+<!-- shape: src/tests/Behavioral/DeferLoopCapture/main.cs.target:61 `deferᶠ(c[i].Close, ref ᒐ);`
 (deferIndexedReceiverInLoop, :58 `for (nint iᴛ1 = 0; iᴛ1 < 3; iᴛ1++) {`), the fixture's conn construction written
 as dial(i). -->
 
