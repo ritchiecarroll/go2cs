@@ -111,17 +111,17 @@ internal static nint Compare(this ref stamp a, ж<stamp> Ꮡb) {
 }
 
 internal static void local() {
-    set<elem.Val, OrderedΔshapeDyn<elem.Val, elem.Val>> vals = default;
+    set<elem.Val, elemꓸValᴠOrderedΔshape> vals = default;
     fmt.Println(vals.add(new elem.Val(N: 1)), vals.add(new elem.Val(N: 1)));
-    set<time.Time, OrderedΔshapeDyn<time.Time, time.Time>> times = default;
+    set<time.Time, timeꓸTimeᴠOrderedΔshape> times = default;
     var evalᴛ1 = times.add(start);
     var evalᴛ2 = times.add(start);
     var evalᴛ3 = start.Add(1);
-    fmt.Println(evalᴛ1, evalᴛ2, newest<time.Time, OrderedΔshapeDyn<time.Time, time.Time>>(slice<time.Time>([start, evalᴛ3])).Nanosecond());
-    set<lib.Cents, OrderedΔshapeDyn<lib.Cents, lib.Cents>> cents = default;
-    fmt.Println(cents.add((lib.Cents)1), cents.add((lib.Cents)2), len(cents.items), newest<elem.Num, OrderedΔshapeDyn<elem.Num, elem.Num>>(slice<elem.Num>([2, 1])));
+    fmt.Println(evalᴛ1, evalᴛ2, newest<time.Time, timeꓸTimeᴠOrderedΔshape>(slice<time.Time>([start, evalᴛ3])).Nanosecond());
+    set<lib.Cents, libꓸCentsᴠOrderedΔshape> cents = default;
+    fmt.Println(cents.add((lib.Cents)1), cents.add((lib.Cents)2), len(cents.items), newest<elem.Num, elemꓸNumᴠOrderedΔshape>(slice<elem.Num>([2, 1])));
     var evalᴛ4 = start.Add(2);
-    fmt.Println(later<time.Time, OrderedΔshapeDyn<time.Time, time.Time>>(start, evalᴛ4).Nanosecond(), later<ж<stamp>, stampжOrderedΔshape>(Ꮡ(new stamp(1)), Ꮡ(new stamp(2))).n);
+    fmt.Println(later<time.Time, timeꓸTimeᴠOrderedΔshape>(start, evalᴛ4).Nanosecond(), later<ж<stamp>, stampжOrderedΔshape>(Ꮡ(new stamp(1)), Ꮡ(new stamp(2))).n);
 }
 
 internal static void behindFunc() {
@@ -136,7 +136,7 @@ internal static void behindFunc() {
         return start.Add((time.Duration)(int64)Ꮡn.Value);
     });
     fmt.Println(times.Bigger().Nanosecond());
-    fmt.Println(new source<time.Time, OrderedΔshapeDyn<time.Time, time.Time>>(next: [GoFunc("behindFunc.func3")] () => start).agrees(start), new source<lib.Cents, OrderedΔshapeDyn<lib.Cents, lib.Cents>>(next: [GoFunc("behindFunc.func4")] () => 2).agrees((lib.Cents)1));
+    fmt.Println(new source<time.Time, timeꓸTimeᴠOrderedΔshape>(next: [GoFunc("behindFunc.func3")] () => start).agrees(start), new source<lib.Cents, libꓸCentsᴠOrderedΔshape>(next: [GoFunc("behindFunc.func4")] () => 2).agrees((lib.Cents)1));
 }
 
 partial struct source<E, EΔOrdered>

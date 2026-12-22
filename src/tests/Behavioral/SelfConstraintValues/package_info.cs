@@ -58,6 +58,8 @@ using static go.main_package;
 
 namespace go;
 
+using go.SelfConstraintValues;
+
 [GoPackage("main")]
 [GoTestMatchingConsoleOutput]
 public static partial class main_package
@@ -102,7 +104,10 @@ public static partial class main_package
     // <ShapeWitnesses>
     internal readonly partial struct stampжOrderedΔshape : OrderedΔshape<ж<stamp>, ж<stamp>> { public static nint Compare(ж<stamp> self, ж<stamp> p0) => self.Compare(p0); }
     public interface OrderedΔshape<TΔself, T> { static abstract nint Compare(TΔself self, T p0); }
-    public readonly partial struct OrderedΔshapeDyn<TΔself, T> : OrderedΔshape<TΔself, T> { static global::System.Func<TΔself, T, nint> ᴛCompare; public static nint Compare(TΔself self, T p0) => global::go.golib.GoShapeWitness.Bind(ref ᴛCompare, typeof(TΔself), "Compare")(self, p0); }
     public readonly partial struct OrderedΔshapeOf<TΔself, T> : OrderedΔshape<TΔself, T> where TΔself : Ordered<T> { public static nint Compare(TΔself self, T p0) => self.Compare(p0); }
+    public readonly partial struct elemꓸNumᴠOrderedΔshape : OrderedΔshape<global::go.SelfConstraintValues.elem_package.Num, global::go.SelfConstraintValues.elem_package.Num> { public static nint Compare(global::go.SelfConstraintValues.elem_package.Num self, global::go.SelfConstraintValues.elem_package.Num p0) => self.Compare(p0); }
+    public readonly partial struct elemꓸValᴠOrderedΔshape : OrderedΔshape<global::go.SelfConstraintValues.elem_package.Val, global::go.SelfConstraintValues.elem_package.Val> { public static nint Compare(global::go.SelfConstraintValues.elem_package.Val self, global::go.SelfConstraintValues.elem_package.Val p0) => self.Compare(p0); }
+    public readonly partial struct libꓸCentsᴠOrderedΔshape : OrderedΔshape<global::go.SelfConstraintValues.lib_package.Cents, global::go.SelfConstraintValues.lib_package.Cents> { public static nint Compare(global::go.SelfConstraintValues.lib_package.Cents self, global::go.SelfConstraintValues.lib_package.Cents p0) => self.Compare(p0); }
+    public readonly partial struct timeꓸTimeᴠOrderedΔshape : OrderedΔshape<global::go.time_package.Time, global::go.time_package.Time> { public static nint Compare(global::go.time_package.Time self, global::go.time_package.Time p0) => self.Compare(p0); }
     // </ShapeWitnesses>
 }
