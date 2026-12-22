@@ -5172,8 +5172,12 @@ func (v *Visitor) applyImplicitConversionOf(funcType, argType types.Type, target
 				// the conversion site of a named numeric operand hops through the underlying basic
 				// (argIsDistinctNamedNumeric in convCallExpr), `(lib.ID<user>)(nint)mu`, and binds no operator
 				// this record would add.
+				//
+				// So is a type over unsafe.Pointer, `PQ(pp)`: its site hops through that, `(PQ)(@unsafe.Pointer)pp`, and
+				// the record's ValueType named a bare Pointer, which the generated operator could not resolve (CS0246).
 				if targetTypeName != argTypeName && !typeIsPrimitiveAlias(argType) && !typeIsPrimitiveAlias(funcType) &&
 					!isGenericNamedInstance(argType) && !isGenericNamedInstance(funcType) &&
+					!isNamedUnsafePointerType(argType) && !isNamedUnsafePointerType(funcType) &&
 					v.conversionRecordHasLocalOperand(funcType, argType, false) && !v.cgoTypeWithForeignOperand(funcType, argType) {
 					// The recorded conversion type names use cross-package import aliases (e.g.
 					// `driver.IsolationLevel`); register them so package_info.cs emits a resolving

@@ -39,9 +39,6 @@ using static go.main_package;
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
-[assembly: GoImplicitConv<otherptr, deepptr>(Inverted = true, ValueType = "Pointer")]
-[assembly: GoImplicitConv<otherptr, stringptr>(Inverted = true, ValueType = "Pointer")]
-[assembly: GoImplicitConv<stringptr, otherptr>(Inverted = true, ValueType = "Pointer")]
 // </ImplicitConversions>
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
