@@ -695,8 +695,8 @@
   witness in its place where its methods call the parameter's methods. A program that instantiates one at a pointer
   now converts and passes the dynamic witness (`zap.ObjectMarshalerPtrΔshapeDyn<ж<T>, T>`), where the conversion
   stopped with `GO2CS2005`, and the package's tests are no longer refused with `GO2CS2013`. A generic interface under
-  such a constraint is not witnessed: a generic that hands it the witnessed parameter is refused with `GO2CS2013`
-  there, where its conversion did not compile. C# source written by hand that calls such a generic adds the witness
+  such a constraint drops the parameter and takes no witness, so a generic can hand it the witnessed parameter.
+  C# source written by hand that calls such a generic adds the witness
   argument. No package of the converted standard library declares one.
   <!-- 2026-12-15 (P1): COORD GO 083802Z (inbox/P1), branch claude/p1-zap-pointer-method-tests; the guard row
        WitnessNamedPointerMethod and the shapeWitness_test.go tests (with P3's SF1 and NOTE1 folds). The std census

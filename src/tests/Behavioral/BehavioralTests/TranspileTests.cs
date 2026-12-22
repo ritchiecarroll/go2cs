@@ -4318,6 +4318,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckWitnessFuncArgPosition() => CheckTarget("WitnessFuncArgPosition");
 
     [TestMethod]
+    public void CheckWitnessGenericInterface() => CheckTarget("WitnessGenericInterface");
+
+    [TestMethod]
     public void CheckWitnessKeptBody() => CheckTarget("WitnessKeptBody");
 
     [TestMethod]

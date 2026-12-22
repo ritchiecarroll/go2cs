@@ -954,11 +954,34 @@ func TestValues(t *testing.T) {
 	}
 }
 
-// TestShapeWitnessNamedPointerMethodInterfaceRefuses: a generic INTERFACE under a named pointer-method constraint is
-// not witnessed, so an exported generic that hands it its witnessed P is refused where it does so (GO2CS2013), not
-// emitted with P undeclared (CS0246) as before the named spelling was witnessed from its declaration.
-func TestShapeWitnessNamedPointerMethodInterfaceRefuses(t *testing.T) {
+// TestShapeWitnessSelectsGenericInterfaces: a generic INTERFACE under a method constraint is selected as a generic
+// struct is, so an exported generic that hands it its witnessed parameter converts (GO2CS2013 at 1.26.12 development
+// builds, where 1.26.11.1 converted it). It is no carrier, so its arity stays, unless a method of its names one. An
+// unexported interface is reached downward from the declaration that uses it. The named pointer-method constraint, whose
+// P the interface drops, is the second half.
+func TestShapeWitnessSelectsGenericInterfaces(t *testing.T) {
 	const fixture = `package swi
+
+type Object interface{ Name() string }
+
+type Handler[T Object] interface{ OnAdd(o T) }
+
+type inner[T Object] interface{ Take(o T) }
+
+type Informer[T Object] struct {
+	h Handler[T]
+	i inner[T]
+}
+
+func (i *Informer[T]) Add(o T) string {
+	i.h.OnAdd(o)
+	i.i.Take(o)
+	return o.Name()
+}
+
+type Watcher[T Object] interface{ Watch(i *Informer[T]) }
+
+func Notify[T Object](h Handler[T], o T) { h.OnAdd(o) }
 
 type Marker interface{ Mark() string }
 
@@ -973,24 +996,54 @@ type holder[T any, P MarkerPtr[T]] struct{ v T }
 
 func (h *holder[T, P]) Get() P { return &h.v }
 
-func NewGetter[T any, P MarkerPtr[T]](v T) Getter[T, P] { return &holder[T, P]{v} } // REFUSED interface
+func NewGetter[T any, P MarkerPtr[T]](v T) Getter[T, P] { return &holder[T, P]{v} }
+
+type key interface{ Bytes() []byte }
+
+type keyHolder[E key] interface{ Key() E }
+
+type item struct{}
+
+func (*item) Bytes() []byte { return nil }
+func (*item) Key() *item    { return nil }
+
+func size[E key, D keyHolder[E]](d D) int { return len(d.Key().Bytes()) }
+
+func held[E key](h keyHolder[E]) int { return len(h.Key().Bytes()) }
+
+func Sizes() int { return size(&item{}) + held[*item](&item{}) }
 `
 
-	refusal := prepareShapeWitness(loadShapeWitnessFixture(t, "swi", fixture))
-
-	if refusal == nil {
-		t.Fatal("no site was refused; NewGetter hands its witnessed P to the unwitnessed interface Getter")
+	if refusal := prepareShapeWitness(loadShapeWitnessFixture(t, "swi", fixture)); refusal != nil {
+		t.Fatalf("refused %d site(s):\n%s", len(refusal.sites), refusal.Error())
 	}
 
-	line := shapeWitnessFixtureLine(t, fixture, "REFUSED interface")
+	carriers := map[string]bool{}
 
-	for _, site := range refusal.sites {
-		if site.position.Line == line && strings.Contains(site.text, "keeps its C# constraint") {
-			return
+	for object, decl := range shapeWitnessDecls {
+		carriers[object.Name()] = decl.carrier
+	}
+
+	for name, carrier := range map[string]bool{
+		"Handler": false, "inner": false, "Informer": true, "Watcher": true, "Notify": true, "Getter": false, "NewGetter": true,
+	} {
+		if got, selected := carriers[name]; !selected {
+			t.Errorf("%s is not selected; a generic that hands it a witnessed parameter would be refused", name)
+		} else if got != carrier {
+			t.Errorf("%s carries a witness parameter: %v, want %v", name, got, carrier)
 		}
 	}
 
-	t.Errorf("no refusal on line %d naming Getter's kept C# constraint:\n%s", line, refusal.Error())
+	// size names the selected keyHolder in its own type parameter list alone. Bound by it, E would stay the pointer while
+	// D's argument is widened over key, and the call would not compile (crypto/mlkem's testRoundTrip, CS0311). held takes
+	// the interface as a parameter's type, which the control shows still binds.
+	if _, selected := carriers["size"]; selected {
+		t.Error("size is selected through its type parameter's constraint; its call widens D over key's interface form")
+	}
+
+	if _, selected := carriers["held"]; !selected {
+		t.Error("control: held, which takes a keyHolder[E], is not selected")
+	}
 }
 
 // TestShapeWitnessTestVariantPairsNameProductionsWitness: in a -tests variant, a test file's type instantiating a

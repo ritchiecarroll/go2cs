@@ -170,13 +170,13 @@ public class ImplementGenerator : ISourceGenerator
                 continue;
 
             string packageClass = GetFirstClassName(compilationUnit) ?? string.Empty;
-            string unqualified = $"{AdapterStructKey(structType, packageClass)}{PointerPrefix}{GetUnsanitizedIdentifier(GetSimpleName(interfaceType.ToDisplayString()))}";
+            string unqualified = PointerAdapterGroupKey(structType, interfaceType, packageClass);
             bool production = bool.Parse(arguments.FirstOrDefault(arg => arg.name.Equals("Production")).value?.Trim() ?? "false");
 
             if (!adapterNameGroups.TryGetValue(unqualified, out HashSet<string>? interfaces))
                 adapterNameGroups[unqualified] = interfaces = new HashSet<string>(StringComparer.Ordinal);
 
-            interfaces.Add(interfaceType.ToDisplayString());
+            interfaces.Add(interfaceType.OriginalDefinition.ToDisplayString());
             pointerPairs.Add((structType, interfaceType, packageClass, production));
 
             if (structType.ContainingType?.Name != packageClass)
@@ -287,7 +287,7 @@ public class ImplementGenerator : ISourceGenerator
                 continue;
 
             string pairStructKey = AdapterStructKey(pairStruct, pairPackageClass);
-            string pairUnqualified = $"{pairStructKey}{PointerPrefix}{GetUnsanitizedIdentifier(GetSimpleName(pairInterface.ToDisplayString()))}";
+            string pairUnqualified = PointerAdapterGroupKey(pairStruct, pairInterface, pairPackageClass);
             string pairInterfaceName = GlobalQualify(pairInterface.GetFullTypeName(true));
 
             // The wrap target is named by the SAME rule as the class it names, pass separation
@@ -297,7 +297,7 @@ public class ImplementGenerator : ISourceGenerator
                 !KeepsProductionAdapterName(pairUnqualified, pairProduction, productionFacetCounts);
 
             localPointerAdapterNames[$"{GlobalQualify(pairStruct.ToDisplayString())}|{GlobalQualify(pairInterface.ToDisplayString())}"] =
-                $"{AdapterAxisStructPart(pairStructKey, pairStruct, pairUnqualified, pointerAxisDepths.Structs)}{PointerPrefix}{(pairTakesPrefix ? AdapterAxisInterfacePrefix(pairInterface, pairPackageClass, pairUnqualified, pointerAxisDepths.Interfaces) : "")}{GetUnsanitizedIdentifier(GetSimpleName(pairInterfaceName))}";
+                $"{AdapterAxisStructPart(pairStructKey, pairStruct, pairUnqualified, pointerAxisDepths.Structs)}{PointerPrefix}{(pairTakesPrefix ? AdapterAxisInterfacePrefix(pairInterface, pairPackageClass, pairUnqualified, pointerAxisDepths.Interfaces) : "")}{GetUnsanitizedIdentifier(GetSimpleName(StripGenericTypeArguments(pairInterfaceName)))}";
         }
 
         foreach ((AttributeSyntax attributeSyntax, GeneratorSyntaxContext syntaxContext, CompilationUnitSyntax compilationUnit, FileScopedNamespaceDeclarationSyntax? namespaceSyntax) in attributeFinder.TargetAttributes)
@@ -1663,7 +1663,7 @@ public class ImplementGenerator : ISourceGenerator
                 // The STRUCT side of a FOREIGN adapter's name: package-qualified, and composed from
                 // the bare name on the closed-generic path (where structName still carries the
                 // argument list) and from the simple name everywhere else.
-                string adapterGroupKey = $"{AdapterStructKey(structType, packageClassName)}{PointerPrefix}{GetUnsanitizedIdentifier(GetSimpleName(interfaceName))}";
+                string adapterGroupKey = PointerAdapterGroupKey(structType, interfaceType, packageClassName);
                 string foreignAdapterBaseName = AdapterAxisStructPart($"{ForeignPackagePrefix(structType)}{(foreignClosedStructName is null ? GetSimpleName(structName) : adapterBaseName)}", structType, adapterGroupKey, pointerAxisDepths.Structs);
 
                 // ⚠ THE PROJECTED-RESULT WRAP. A member whose DECLARED result is an interface that
@@ -1757,14 +1757,7 @@ public class ImplementGenerator : ISourceGenerator
                 // class can carry, and the same shape the seat fixed on the struct side. Dropped
                 // BEFORE the qualifier scan, the order splitAdapterStructReference documents.
                 //
-                // ⚠ ONLY the minted NAME takes the strip. The two collision KEYS — the pre-pass's
-                // grouping key and the lookup below — keep the last-dot-only reduction, because the
-                // converter's adapterInterfaceSimpleName keeps it too: both halves garble a generic
-                // interface reference IDENTICALLY, which is parity, and stripping on one side alone
-                // would manufacture the divergence AdapterStructKey exists to prevent. The
-                // consequence is the seat's ruled behaviour, now symmetric across both operands: two
-                // records that compose one class name without being seen as a collision fail LOUDLY
-                // at CS0102 instead of binding the first one silently.
+                // The collision key drops the list too (PointerAdapterGroupKey), as the converter's does.
                 string adapterInterfaceName = GetUnsanitizedIdentifier(GetSimpleName(StripGenericTypeArguments(interfaceName)));
 
                 AdapterImplTemplate adapterTemplate = new()
@@ -1799,28 +1792,13 @@ public class ImplementGenerator : ISourceGenerator
                     // pre-pass found more than one interface composing (see adapterNameGroups) —
                     // flate's own `Reader` vs `io.Reader`, both reached from *bufio.Reader.
                     //
-                    // ⚠ THIS PROBE ASKS THE SET IN A SPELLING THE SET WAS NOT BUILT FROM, and the two
-                    // coincide for every non-generic interface but not necessarily for a generic one
-                    // (C2, mailbox 788a42262 §2, ruled in at 628ba865c). The pre-pass registers with
-                    // `GetSimpleName(interfaceType.ToDisplayString())`; this line asks with
-                    // `GetSimpleName(interfaceName)`, where interfaceName is
-                    // `GlobalQualify(GetFullTypeName(true))` — a different rendering of the same
-                    // symbol. For a generic interface the two can differ, and then this probe misses
-                    // a group it belongs to and the qualifier is not applied.
-                    //
-                    // ⚠ The projected-result map above sides with the REGISTRATION, deliberately. So
-                    // if a row ever needs these two unified, the direction is TOWARD the pre-pass's
-                    // spelling and this line is the one that moves — the reverse of "make it agree
-                    // with the main loop". And it is a PAIRED seat when it comes: the converter's
-                    // `adapterInterfaceSimpleName` leaves the same operand unstripped on purpose, so
-                    // both halves garble a generic interface reference identically today, and moving
-                    // one alone would manufacture the divergence AdapterStructKey exists to prevent.
+                    // The probe asks with the pre-pass's own key (PointerAdapterGroupKey).
                     //
                     // ⚠ THE PASS SEPARATION reads the record's own `Production` facet here, and the
                     // group key it asks with is this same expression's — so a production member of a
                     // colliding group composes exactly what the production pass already wrote into
                     // the .cs this assembly recompiles. See KeepsProductionAdapterName.
-                    AdapterName = $"{(foreignStruct ? foreignAdapterBaseName : adapterBaseName)}{PointerPrefix}{(collidingAdapterNames.Contains($"{AdapterStructKey(structType, packageClassName)}{PointerPrefix}{GetUnsanitizedIdentifier(GetSimpleName(interfaceName))}") && !KeepsProductionAdapterName($"{AdapterStructKey(structType, packageClassName)}{PointerPrefix}{GetUnsanitizedIdentifier(GetSimpleName(interfaceName))}", production, productionFacetCounts) ? AdapterAxisInterfacePrefix(interfaceType, packageClassName, adapterGroupKey, pointerAxisDepths.Interfaces) : "")}{adapterInterfaceName}",
+                    AdapterName = $"{(foreignStruct ? foreignAdapterBaseName : adapterBaseName)}{PointerPrefix}{(collidingAdapterNames.Contains(adapterGroupKey) && !KeepsProductionAdapterName(adapterGroupKey, production, productionFacetCounts) ? AdapterAxisInterfacePrefix(interfaceType, packageClassName, adapterGroupKey, pointerAxisDepths.Interfaces) : "")}{adapterInterfaceName}",
                     TypeParameters = adapterTypeParameters,
                     ConstraintClause = adapterConstraintClause,
                     AdapterScope = adapterScope,
@@ -2400,6 +2378,19 @@ public class ImplementGenerator : ISourceGenerator
     /// </summary>
     private static string ValueAdapterGroupKey(ITypeSymbol structType, ITypeSymbol interfaceType, Compilation compilation) =>
         $"{ValueAdapterStructPart(structType, compilation)}{ValueAdapterInfix}{GetUnsanitizedIdentifier(interfaceType.Name)}";
+
+    /// <summary>
+    /// Gets the collision-grouping key of a pointer record: the struct key, the pointer glyph and the
+    /// interface's simple name from its SYMBOL. Never emitted. A generic interface's argument list
+    /// never reaches the class name, so it stays out of the key as well: a display string's last dot
+    /// falls inside <c>Handler&lt;global::go.ж&lt;main_package.pod&gt;&gt;</c>, which reduced every
+    /// interface of one struct at a <c>pod</c> argument to one key and prefixed names that never met.
+    /// Two instantiations of one interface count once in a group, as in the value form
+    /// (<see cref="ValueAdapterGroupKey"/>). Keep in sync with the converter's adapterGroupKey in
+    /// adapterNameCollisions.go.
+    /// </summary>
+    private static string PointerAdapterGroupKey(ITypeSymbol structType, ITypeSymbol interfaceType, string packageClassName) =>
+        $"{AdapterStructKey(structType, packageClassName)}{PointerPrefix}{GetUnsanitizedIdentifier(interfaceType.Name)}";
 
     private static string AdapterStructKey(ITypeSymbol structType, string packageClassName)
     {
