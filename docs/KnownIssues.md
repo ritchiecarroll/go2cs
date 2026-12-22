@@ -132,8 +132,18 @@ a fifth header is read before the number is stored, or the goroutine ends, the o
 panics by name if a garbage collection ran in between.
 
 A slice stored through a pointer to a header the program built, `h := reflect.SliceHeader{...}`, then
-`p := (*[]byte)(unsafe.Pointer(&h)); *p = b`, stays with `p`: `h` keeps its words. The conversion warns at the store
-(`GO2CS2029`) when `h`'s address is taken in the same file. Reading the slice through `p`, and storing its elements, work.
+`p := (*[]byte)(unsafe.Pointer(&h)); *p = b`, stays with `p`: `h` keeps its words, and `h.Len` reads the old length with no
+error. The conversion warns (`GO2CS2029`) at the store, and where `p` goes on to code that may store through it: `set(p, b)`,
+`return p`, a field, an element, a channel, an interface, a package variable, or a method with a pointer receiver. When `&h` goes on as an
+`unsafe.Pointer` or as a pointer to the header, `store(unsafe.Pointer(&h), b)`, it warns when that function is in the same
+package and stores through it, and not when the function is in another package. It gives no warning where the
+pointer is made from an address it does not see `h` in, such as an `unsafe.Pointer` that was a parameter. Reading the slice
+through `p`, and storing its elements, work. Set the header's own fields instead: `h.Data`, `h.Len`, `h.Cap`.
+
+A slice or a string that is itself kept in native memory, `p := (*[]byte)(unsafe.Pointer(&mapped[0]))` over memory from
+`mmap` or from C, panics by name when it is read or stored (`cannot read native memory as ...: a managed reference where Go
+stores words`), and one that is all zeros too. The .NET garbage collector cannot see a reference kept there. Keep a header with
+a `uintptr` `Data` there, or an offset and a length.
 
 `unsafe.Slice`, `unsafe.SliceData`, `unsafe.String` and `unsafe.StringData` do the same work with none of these limits, and
 Go recommends them: `b = unsafe.Slice(p, n)` instead of a header store. The rule is in
@@ -143,7 +153,10 @@ Go recommends them: `b = unsafe.Slice(p, n)` instead of a header store. The rule
      of a header half built through several views are HeaderPending's sixteen, per goroutine. Measured with a probe of the
      ten forms, each with and without a later use of h, against go run.
      2026-12-22, P6 (claude/p6-header-read-back, COORD 20261222T090154Z, P3 20261222T085739Z): the header that is a named
-     field commits; it was lost with no word at fold 2 and refused by name before the seat. -->
+     field commits; it was lost with no word at fold 2 and refused by name before the seat.
+     2026-12-22, P6 (claude/p6-header-read-back-fold, COORD 20261222T175432Z, P3 20261222T174949Z, findings 1 and 4): the
+     warning where the converted pointer or the header's address is passed on (headerValueStore.go), and the slice or string
+     kept in native memory, measured with an mmap probe against go run. -->
 
 ## `reflect.NewAt` over a pointer rebuilt from a `uintptr` reads another type as a zero value {#reflect-newat-over-a-pointer-rebuilt-from-a-uintptr-reads-another-type-as-a-zero-value}
 
