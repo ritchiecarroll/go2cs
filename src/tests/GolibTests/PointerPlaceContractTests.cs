@@ -43,9 +43,18 @@ public class PointerPlaceContractTests
         internal static ref array<nint> Ꮡarr(ref holder instance) => ref instance.arr;
     }
 
+    private struct nest
+    {
+        internal nint z;
+        internal pair p;
+
+        internal static ref nint Ꮡz(ref nest instance) => ref instance.z;
+        internal static ref pair Ꮡp(ref nest instance) => ref instance.p;
+    }
+
     private static ж<T> Moved<TFrom, T>(ж<TFrom> p, int by) => @unsafe.Pointer.To<T>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(p), by));
 
-    private static void Contract<T>(List<(string place, string route, ж<T> pointer)> pointers)
+    private static void Contract<T>(List<(string place, string route, ж<T> pointer)> pointers, bool typed = true)
     {
         foreach ((string place, string route, ж<T> p) in pointers)
         {
@@ -54,9 +63,11 @@ public class PointerPlaceContractTests
                 string which = $"{place} by {route} against {otherPlace} by {otherRoute}";
                 bool one = place == otherPlace;
 
-                Assert.AreEqual(one, p == q, $"==: {which}");
+                if (typed)
+                    Assert.AreEqual(one, p == q, $"==: {which}");
+
                 Assert.AreEqual(one, p.Equals((object)q), $"Equals(object): {which}");
-                Assert.AreEqual(one, AreEqual(p, q), $"in interfaces: {which}");
+                Assert.AreEqual(one, AreEqual((object)p, (object)q), $"in interfaces: {which}");
 
                 if (!one)
                     continue;
@@ -85,6 +96,8 @@ public class PointerPlaceContractTests
         slice<ulong> words = new ulong[4];
         ж<array<nint>> window = Ꮡ(go.array<nint>.Alias(t[1..], 3));
         ж<array<nint>> field = Ꮡh.of(holder.Ꮡarr);
+        ref nest n = ref heap(new nest(), out ж<nest> Ꮡn);
+        slice<nest> ns = new nest[2];
         slice<nint> wordsAsInts = @unsafe.Slice(Moved<ulong, nint>(Ꮡ(words, 0), 8), 2);
         nint block = Marshal.AllocHGlobal(16);
 
@@ -125,6 +138,18 @@ public class PointerPlaceContractTests
                 ("h.arr[1]", "moved from &h.arr", Moved<array<nint>, nint>(field, 8)),
                 ("rows[1][0]", "&rows[1][0]", Ꮡ(rows[1], 0)),
                 ("rows[1][0]", "moved from &rows[1]", Moved<array<nint>, nint>(Ꮡ(rows, 1), 0)),
+                ("n.p.b", "&n.p.b", Ꮡn.of(nest.Ꮡp).of(pair.Ꮡb)),
+                ("n.p.b", "moved from &n.p", Moved<pair, nint>(Ꮡn.of(nest.Ꮡp), 8)),
+                ("n.p.b", "moved from &n", Moved<nest, nint>(Ꮡn, 16)),
+                ("n.p.b", "moved from &n.p.a", Moved<nint, nint>(Ꮡn.of(nest.Ꮡp).of(pair.Ꮡa), 8)),
+                ("n.p.a", "moved from &n.p", Moved<pair, nint>(Ꮡn.of(nest.Ꮡp), 0)),
+                ("n.p.a", "&n.p.a", Ꮡn.of(nest.Ꮡp).of(pair.Ꮡa)),
+                ("n.z", "moved from &n.p", Moved<pair, nint>(Ꮡn.of(nest.Ꮡp), -8)),
+                ("n.z", "&n.z", Ꮡn.of(nest.Ꮡz)),
+                ("ns[1].p.b", "&ns[1].p.b", Ꮡ(ns, 1).of(nest.Ꮡp).of(pair.Ꮡb)),
+                ("ns[1].p.b", "moved from &ns[1].p", Moved<pair, nint>(Ꮡ(ns, 1).of(nest.Ꮡp), 8)),
+                ("ns[1].p.b", "moved from &ns[0].p", Moved<pair, nint>(Ꮡ(ns, 0).of(nest.Ꮡp), 32)),
+                ("ns[1].p.b", "moved from &ns[1].z", Moved<nint, nint>(Ꮡ(ns, 1).of(nest.Ꮡz), 16)),
                 ("k", "&k", Ꮡk),
                 ("k", "a slice of one", Ꮡ(@unsafe.Slice(Ꮡk, 1), 0)),
                 ("bits", "(*int)(&bits)", Ꮡbits.Reinterpret<ulong, nint>()),
@@ -143,7 +168,7 @@ public class PointerPlaceContractTests
                 ("nil", "nil", go.ж<nint>.NilBox)
             ]);
 
-            Assert.AreEqual((nint)0, k + (nint)bits + v.a);
+            Assert.AreEqual((nint)0, k + (nint)bits + v.a + n.z);
         }
         finally
         {
@@ -225,6 +250,9 @@ public class PointerPlaceContractTests
         Assert.AreEqual((nint)0, a[0] + v.a + h.arr[0]);
     }
 
+    private static nint LengthOf(ж<array<nint>> p) =>
+        p.IsNilPointer ? (nint)((IGoArrayDimsPointer)p).Dims[0] : p is NativeArrayBox<nint> native ? native.Length : p.Value.Length;
+
     [TestMethod]
     public void PointersToArrays()
     {
@@ -232,8 +260,9 @@ public class PointerPlaceContractTests
         ref array<nint> a = ref heap(new array<nint>(4), out ж<array<nint>> Ꮡa);
         ref holder h = ref heap(new holder { arr = new array<nint>(4) }, out ж<holder> Ꮡh);
         slice<array<nint>> rows = new[] { new array<nint>(4), new array<nint>(4) };
+        ref pair v = ref heap(new pair(), out ж<pair> Ꮡv);
 
-        Contract<array<nint>>(
+        List<(string, string, ж<array<nint>>)> pointers =
         [
             ("t[0:4]", "(*[4]int)(t)", Ꮡ(go.array<nint>.Alias(t, 4))),
             ("t[0:4]", "again", Ꮡ(go.array<nint>.Alias(t, 4))),
@@ -246,8 +275,64 @@ public class PointerPlaceContractTests
             ("rows[1]", "&rows[1]", Ꮡ(rows, 1)),
             ("rows[1]", "(*[4]int)(rows[1][:])", Ꮡ(go.array<nint>.Alias(rows[1][..], 4))),
             ("rows[0]", "&rows[0]", Ꮡ(rows, 0)),
-            ("nil", "nil", go.ж<array<nint>>.NilBox)
-        ]);
+            ("t[0:2]", "(*[2]int)(t)", Ꮡ(go.array<nint>.Alias(t, 2))),
+            ("t[0:2]", "moved from &t[1]", @unsafe.Pointer.ToArray<nint>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(t, 1)), -8), 2)),
+            ("t[0:0]", "(*[0]int)(t)", Ꮡ(go.array<nint>.Alias(t, 0))),
+            ("t[0:4]", "moved from &t[1]", @unsafe.Pointer.ToArray<nint>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(t, 1)), -8), 4)),
+            ("t[1:5]", "moved from &t[0]", @unsafe.Pointer.ToArray<nint>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(t, 0)), 8), 4)),
+            ("t[1:5]", "moved from a window", @unsafe.Pointer.ToArray<nint>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(go.array<nint>.Alias(t, 4))), 8), 4)),
+            ("a", "moved from &a[1]", @unsafe.Pointer.ToArray<nint>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡa.at<nint>(1)), -8), 4)),
+            ("a", "moved by nothing", @unsafe.Pointer.ToArray<nint>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡa), 0), 4)),
+            ("a[:2]", "(*[2]int)(a[:])", Ꮡ(go.array<nint>.Alias(a[..], 2))),
+            ("a[:2]", "from unsafe.Pointer(&a)", @unsafe.Pointer.ToArray<nint>(@unsafe.Pointer.FromPinnedBox(Ꮡa), 2)),
+            ("a[2:4]", "(*[2]int)(a[2:])", Ꮡ(go.array<nint>.Alias(a[2..], 2))),
+            ("a[2:4]", "moved from &a", @unsafe.Pointer.ToArray<nint>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡa), 16), 2)),
+            ("h.arr", "moved from &h.arr[1]", @unsafe.Pointer.ToArray<nint>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡh.of(holder.Ꮡarr).at<nint>(1)), -8), 4)),
+            ("h.arr[:2]", "(*[2]int)(h.arr[:])", Ꮡ(go.array<nint>.Alias(h.arr[..], 2))),
+            ("rows[1]", "moved from &rows[1][2]", @unsafe.Pointer.ToArray<nint>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(rows[1], 2)), -16), 4)),
+            ("rows[1][:3]", "(*[3]int)(rows[1][:])", Ꮡ(go.array<nint>.Alias(rows[1][..], 3))),
+            ("v", "(*[2]int)(&v)", @unsafe.Pointer.ToArray<nint>(@unsafe.Pointer.FromPinnedBox(Ꮡv), 2)),
+            ("v", "again", @unsafe.Pointer.ToArray<nint>(@unsafe.Pointer.FromPinnedBox(Ꮡv), 2)),
+            ("v", "moved from &v.b", @unsafe.Pointer.ToArray<nint>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡv.of(pair.Ꮡb)), -8), 2)),
+            ("v[:1]", "(*[1]int)(&v)", @unsafe.Pointer.ToArray<nint>(@unsafe.Pointer.FromPinnedBox(Ꮡv), 1)),
+            ("nil *[2]int", "nil", go.ж<array<nint>>.NilBoxOfDims(2)),
+            ("nil *[4]int", "nil", go.ж<array<nint>>.NilBoxOfDims(4))
+        ];
+
+        // *[2]int and *[4]int are one C# type and two Go types. In an interface they are never equal; a typed == of the two
+        // does not compile in Go, so it is asked within one length.
+        Contract(pointers, typed: false);
+
+        foreach (nint length in new nint[] { 0, 1, 2, 3, 4 })
+            Contract(pointers.FindAll(pointer => LengthOf(pointer.Item3) == length));
+
+        // A nil with no length of its own is what a typed `p == nil` compares with, whatever p's type.
+        Assert.IsTrue(go.ж<array<nint>>.NilBoxOfDims(2) == go.ж<array<nint>>.NilBox);
+        Assert.IsTrue(go.ж<array<nint>>.NilBox == go.ж<array<nint>>.NilBoxOfDims(4));
+        Assert.AreEqual((nint)0, v.a);
+    }
+
+    // Arrays whose elements hold references, over words of a slice and over memory moved to.
+    [TestMethod]
+    public void PointersToArraysOfPointers()
+    {
+        slice<ж<nint>> t = new ж<nint>[] { go.ж<nint>.NilBox, go.ж<nint>.NilBox, go.ж<nint>.NilBox };
+        slice<@string> s = new @string[] { "a", "b", "c" };
+
+        Contract<array<ж<nint>>>(
+        [
+            ("t[0:2]", "(*[2]*int)(t)", Ꮡ(go.array<ж<nint>>.Alias(t, 2))),
+            ("t[0:2]", "from &t[0]", go.array<ж<nint>>.AliasPointer(Ꮡ(t, 0), 2)),
+            ("t[0:3]", "(*[3]*int)(t)", Ꮡ(go.array<ж<nint>>.Alias(t, 3))),
+            ("t[1:3]", "(*[2]*int)(t[1:])", Ꮡ(go.array<ж<nint>>.Alias(t[1..], 2)))
+        ], typed: false);
+
+        Contract<array<@string>>(
+        [
+            ("s[0:2]", "(*[2]string)(s)", Ꮡ(go.array<@string>.Alias(s, 2))),
+            ("s[0:2]", "from &s[0]", go.array<@string>.AliasPointer(Ꮡ(s, 0), 2)),
+            ("s[0:3]", "(*[3]string)(s)", Ꮡ(go.array<@string>.Alias(s, 3)))
+        ], typed: false);
     }
 
     [TestMethod]

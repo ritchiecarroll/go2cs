@@ -244,7 +244,7 @@ internal interface IFirstFieldView
 
         // A field that is an array (`&x.arr`), or a view of one, is that array, whichever pointer names it
         // (ж.ArrayIdentity.cs).
-        if (TryArrayEquals(other, out bool sameArray))
+        if (IsArrayPointee && TryArrayEquals(other, out bool sameArray))
             return sameArray;
 
         // Two MANAGED-EXACT views (IsManagedExact) are one Go pointer exactly when they share a root and a Go offset. Their
@@ -314,7 +314,7 @@ internal interface IFirstFieldView
     // Consistent with Equals on both arms: a native-rooted reference hashes by the address it compares
     // by (NativeBox hashes the same number), every other one by its source identity.
     public override int GetHashCode() =>
-        NativeSlotAddress is var address and not 0 ? golib.DerivedPlaces.HashOf(this, address) : TryArrayHash(out int hash) ? hash : SourceIdentityHash(m_source);
+        NativeSlotAddress is var address and not 0 ? golib.DerivedPlaces.HashOf(this, address) : IsArrayPointee && TryArrayHash(out int hash) ? hash : SourceIdentityHash(m_source);
 
     /// <inheritdoc/>
     bool INativeRooted.IsNativeRooted => IsNativeRootedView;

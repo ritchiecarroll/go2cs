@@ -362,7 +362,7 @@ namespace go;
             return equal;
 
         // An element that is itself an array (`&g[1]`) is that array, whichever pointer names it (ж.ArrayIdentity.cs).
-        if (TryArrayEquals(other, out bool sameArray))
+        if (IsArrayPointee && TryArrayEquals(other, out bool sameArray))
             return sameArray;
 
         if (other is not ElemRefBox<T> er)
@@ -397,7 +397,7 @@ namespace go;
         if (nativeElementIdentity() is var addr and not 0)
             return DerivedPlaces.HashOf(this, addr);
 
-        if (TryArrayHash(out int hash))
+        if (IsArrayPointee && TryArrayHash(out int hash))
             return hash;
 
         (object storage, nint element) = CanonicalPair();

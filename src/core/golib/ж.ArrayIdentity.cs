@@ -21,14 +21,21 @@ namespace go;
 // THE START DOES NOT MOVE. A whole assignment copies into the array's own storage (DESIGN-array-reassign-in-place.md),
 // and so does unsafe.Pointer's untyped store (TryStoreThrough). A named array fills its backing on first use, and the
 // first question asked here publishes it into the box's own storage, so a map key's hash is the hash of the backing the
-// variable keeps. An array with no backing at all (a header made by `default`) keeps the box's own identity.
+// variable keeps. An array with no backing at all (a header made by `default`) keeps the box's own identity, and its hash
+// would change at its first assignment. No Go program makes a pointer to one: every array the converter emits has storage.
+//
+// AND ITS LENGTH, IN AN INTERFACE. *[2]int and *[4]int are two Go types and one C# type, ж<array<nint>>. Two pointers of them
+// never meet in a typed `==`, which Go does not compile, so the typed compare does not ask. They do meet in an interface,
+// where Go answers false for two types, so Equals(object) and GoEquals ask for equal lengths (SameArrayLength).
 public abstract partial class ж<T>
 {
-    // Whether T is a Go fixed array: array<E>, or a defined type over one. Static per T, so every other pointee pays one
-    // static read, which the JIT folds away.
-    private protected static class ArrayPointee
+    // Whether T is a Go fixed array: array<E>, or a defined type over one. Written out, and asked before each call of the
+    // methods below, so that every other pointee pays nothing: the compiler decides a type test of a value type's own box,
+    // in Native AOT too, where a static readonly field per T is a class check and a load.
+    private protected static bool IsArrayPointee
     {
-        internal static readonly bool Is = typeof(T).IsValueType && default(T) is IArray and not ISlice;
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get => typeof(T).IsValueType && (object?)default(T) is IArray && !((object?)default(T) is ISlice);
     }
 
     /// <summary>
@@ -36,13 +43,13 @@ public abstract partial class ж<T>
     /// for a pointee that is no array, a nil pointer, native memory, a view with no storage of its own, and an array with
     /// no backing.
     /// </summary>
-    private protected bool TryArrayStart(out IArray array, out Array backing, out nint low)
+    internal bool TryArrayStart(out IArray array, out Array backing, out nint low)
     {
         array = null!;
         backing = null!;
         low = 0;
 
-        if (!ArrayPointee.Is || IsNilPointer || IsNative || NativeIdentity != 0 || HasNoArrayStart)
+        if (!IsArrayPointee || IsNilPointer || IsNative || NativeIdentity != 0 || HasNoArrayStart)
             return false;
 
         array = s_publishArrayBacking ? publishArrayBacking(new AnyElementArrayViewCheck(), ref ValueSlot) : (IArray)ValueSlot!;
@@ -64,11 +71,24 @@ public abstract partial class ж<T>
     {
         equal = false;
 
-        if (!ArrayPointee.Is || !TryArrayStart(out _, out Array mine, out nint myLow) || !other.TryArrayStart(out _, out Array theirs, out nint theirLow))
+        if (!IsArrayPointee || !TryArrayStart(out _, out Array mine, out nint myLow) || !other.TryArrayStart(out _, out Array theirs, out nint theirLow))
             return false;
 
         equal = ReferenceEquals(mine, theirs) && myLow == theirLow;
         return true;
+    }
+
+    // The N of the *[N]E this pointer is, or -1 where the box does not know it (a nil pointer with no length of its own, a
+    // raw native box), which matches any.
+    private protected virtual nint PointeeArrayLength => TryArrayStart(out IArray array, out _, out _) ? array.Length : -1;
+
+    private protected bool SameArrayLength(ж<T> other)
+    {
+        if (!IsArrayPointee)
+            return true;
+
+        nint mine = PointeeArrayLength, theirs = other.PointeeArrayLength;
+        return mine == theirs || mine < 0 || theirs < 0;
     }
 
     // The hash that agrees with it.
@@ -76,7 +96,7 @@ public abstract partial class ж<T>
     {
         hash = 0;
 
-        if (!ArrayPointee.Is || !TryArrayStart(out _, out Array backing, out nint low))
+        if (!IsArrayPointee || !TryArrayStart(out _, out Array backing, out nint low))
             return false;
 
         hash = System.HashCode.Combine(RuntimeHelpers.GetHashCode(backing), low);
@@ -86,7 +106,7 @@ public abstract partial class ж<T>
     // The order token of the array's element 0, or 0. A box that IS the array's variable answers it as its own, so
     // `unsafe.Pointer(&a)` and `unsafe.Pointer(&a[0])` are one pointer, and so is the number of an array of strings.
     private protected nuint ArrayStartToken =>
-        ArrayPointee.Is && TryArrayStart(out IArray array, out Array backing, out nint low) ? array.ElementToken(backing, low) : 0;
+        IsArrayPointee && TryArrayStart(out IArray array, out Array backing, out nint low) ? array.ElementToken(backing, low) : 0;
 }
 
 public abstract partial class ж<T> : IPointerBoxType, IArrayPointer

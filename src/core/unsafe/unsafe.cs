@@ -1000,10 +1000,12 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (p is null || p.IsNull)
             return ж<array<E>>.NilBoxOfDims(length);
 
-        if (p.m_retainedSource is ж<array<E>> itself && NamesAManagedSourceByAddress(p, out _))
-            return itself;
+        ж<array<E>> itself = p.m_retainedSource is ж<array<E>> source && NamesAManagedSourceByAddress(p, out _)
+            ? source
+            : ж<array<E>>.FromNumber(BaseOf(p), p.m_retainedSource, (nint)length, KeptArrayOpener<E>.Open);
 
-        return ж<array<E>>.FromNumber(BaseOf(p), p.m_retainedSource, (nint)length, KeptArrayOpener<E>.Open);
+        // The source may be a pointer to an array of another length, which is the same C# type.
+        return array<E>.PointerOfLength(itself, (nint)length);
     }
 
     // The window door for E, or null for an E that holds a reference (whose window is not this door's to open).

@@ -62,14 +62,23 @@ internal static class DerivedPlaces
     /// <summary>The hash of the pointer <paramref name="native"/> at <paramref name="address"/>: its managed equal's, or its address's.</summary>
     internal static int HashOf(object native, nuint address)
     {
-        if (!TrySource(native, out IHeldStorage held, out INilPointer source, out _) || !held.TryHeldTarget(out object target, out nuint origin, out _) ||
-            target is not Array { Length: > 0 } storage || address < origin)
+        if (!TrySource(native, out IHeldStorage held, out INilPointer source, out _))
             return address.GetHashCode();
 
         // A variable's own box: every pointer into the variable hashes as the box does (FieldRefBox.SourceIdentityHash). A
         // pointer to an array is into the array's backing, wherever the array is.
         if (source is not IArrayPointer { ArrayToken: not 0 } && source.ReferentObject is IPlainHeapRoot root)
             return root.GetHashCode();
+
+        // The array the source's storage is in. A pointer to a field, or to a field of a slice's element, may have its
+        // storage held by the box it is a view of, and names the array itself.
+        if ((held.TryHeldTarget(out object target, out _, out _) ? target : source.ReferentObject) is not Array { Length: > 0 } storage)
+            return address.GetHashCode();
+
+        nuint origin = (nuint)Marshal.UnsafeAddrOfPinnedArrayElement(storage, 0);
+
+        if (address < origin)
+            return address.GetHashCode();
 
         // A slice's or an array's backing: the element the address is in (ElemRefBox.GetHashCode).
         nuint stride = (nuint)(Marshal.UnsafeAddrOfPinnedArrayElement(storage, 1) - Marshal.UnsafeAddrOfPinnedArrayElement(storage, 0));

@@ -318,6 +318,29 @@ A struct field, and a variable set through a pointer to it, answer as in Go. Wor
      or a channel, and a normalized chain drops Both, so a descriptor cannot tell "bidirectional" from "unknown"; a
      reflect-only widening breaks e.Convert(e.Type()). Owner ruling 2026-12-21: documented now, cured later. -->
 
+## Two array pointers of different lengths can be equal in an interface {#two-array-pointers-of-different-lengths-can-be-equal-in-an-interface}
+
+**Symptom.** Go never calls a `*[2]T` and a `*[4]T` equal in an interface, since they are two types. go2cs does, for two
+pointers to one place made through `unsafe.Pointer`, in three cases. **It is silent**, and a `map[any]` takes the two for
+one key. In the first and the last, the converted pointer also has the other array's length, so `p[:]` is as long as that,
+and `*p = v` sets the elements past `v`'s to zero.
+- The array's elements hold pointers, or are arrays: for `s` a `[3]string`, `(*[2]string)(unsafe.Pointer(&s))`, and for `g`
+  a `[2][4]int`, `(*[2][2]int)(unsafe.Pointer(&g))` or `(*[1][4]int)(unsafe.Pointer(&g))`.
+- The length passes the end of the slice: for `s` a slice of capacity 4, `(*[1 << 10]int)(unsafe.Pointer(&s[0]))` has the 4
+  elements there are, and equals `(*[4]int)(s)`.
+- The conversion is in a generic function, `(*T)(p)` with `T` a `[2]int`.
+
+**Cause.** An array's length is not part of its .NET type, so a pointer has the length of the storage it names.
+
+**Workaround.** Compare the pointers in their own types, or key the map by a struct that holds the length too. For the
+shorter array, slice the longer one: `(*[2]string)(s[:2])`.
+<!-- 2026-12-22, claude/g-array-pointer-identity-fold. The account-A reviewer found the one-level form, which the seat had made
+     true and this fold makes false again (ж<T>.PointeeArrayLength). Measured on windows/amd64 with a converted probe of 21
+     pairs against go run, and with i9's 158 pairs (154 equal; the 4 left are the generic case). The first and third were so
+     before the seat too: the conversion answers the same box. An array of numbers had it as well, `(*[2]int)(unsafe.Pointer(
+     &a))` with a [4]int a, where `*p = v` zeroed two elements of a in silence; the fold cures it. The second is the seat's:
+     before it, two boxes were unequal whatever they named. -->
+
 ## A pointer to an array over the bytes of another value is refused {#a-pointer-to-an-array-over-the-bytes-of-another-value-is-refused}
 
 **Symptom.** `b` is a slice over the bytes of a value of another element size, or over C memory: for `k` a `uint64`,

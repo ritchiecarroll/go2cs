@@ -151,13 +151,13 @@ namespace go;
     // `&s.firstField` token alike — as Go's addresses do.
     public override nuint PointerOrderToken =>
         IsNilPointer ? 0 : NamesZeroBase ? GoZeroBase.Token :
-        ArrayStartToken is var start and not 0 ? start :
+        IsArrayPointee && ArrayStartToken is var start and not 0 ? start :
         AllocationBase(AllocationId);
 
     // An array of strings answers its element 0's token, so a number stepped from it by Go's element size names a sibling.
     void IElementStorageAnchor.RememberStorage(nuint token)
     {
-        if (ArrayPointee.Is && !NamesZeroBase && TryArrayStart(out IArray array, out Array backing, out _))
+        if (IsArrayPointee && !NamesZeroBase && TryArrayStart(out IArray array, out Array backing, out _))
             array.RememberElements(token, backing);
     }
 
@@ -198,6 +198,12 @@ namespace go;
         if (ReferenceEquals(this, other))
             return true;
 
+        // Two variables' boxes of one class are two variables, unless both are nil or both are the zerobase: the rule below
+        // for the pair nearly every `==` on pointers compares, with no virtual call. An array's box may hold a header over
+        // another's elements, so it takes the long way.
+        if (!IsArrayPointee && other.GetType() == GetType())
+            return m_isNull ? other.IsNilPointer : GoZeroSizeFacts<T>.IsZeroSize && !other.IsNilPointer && NamesZeroBase && other.NamesZeroBase;
+
         // A nil pointer compares equal only to another nil pointer — STRUCTURAL nil only: a real
         // heap box whose held reference-typed value is null is a NON-nil pointer holding a nil
         // value, and two such distinct boxes are distinct addresses in Go.
@@ -216,11 +222,11 @@ namespace go;
         if (TryNativeIdentityEquals(other, out bool place))
             return place;
 
-        return TryArrayEquals(other, out bool sameArray) && sameArray;
+        return IsArrayPointee && TryArrayEquals(other, out bool sameArray) && sameArray;
     }
 
     /// <inheritdoc/>
-    public override int GetHashCode() => IsNilPointer ? 0 : NamesZeroBase ? GoZeroBase.HashCode : TryArrayHash(out int hash) ? hash : RuntimeHelpers.GetHashCode(this);
+    public override int GetHashCode() => IsNilPointer ? 0 : NamesZeroBase ? GoZeroBase.HashCode : IsArrayPointee && TryArrayHash(out int hash) ? hash : RuntimeHelpers.GetHashCode(this);
 
     /// <inheritdoc/>
     // The pinnable value slot, when T admits one — what EnsureStableAddress pins on address-take.

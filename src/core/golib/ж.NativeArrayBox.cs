@@ -266,5 +266,7 @@ internal sealed class NativeArrayBox<T> : ж<array<T>>, IGoReflectBox, INativeRo
     internal override nuint NativeIdentity => IsNilPointer ? 0 : m_nativeAddr;
 
     /// <inheritdoc/>
-    public override int GetHashCode() => IsNilPointer ? 0 : m_nativeAddr.GetHashCode();
+    public override int GetHashCode() => IsNilPointer ? 0 : DerivedPlaces.HashOf(this, m_nativeAddr);
+
+    private protected override nint PointeeArrayLength => m_length;
 }

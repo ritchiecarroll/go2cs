@@ -680,7 +680,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     /// </remarks>
     public override bool Equals(object? obj)
     {
-        return obj is ж<T> other ? Equals(other) :
+        return obj is ж<T> other ? Equals(other) && SameArrayLength(other) :
             obj is IInterfaceAdapter or IжAdapter && GoEqualityComparer.RootOf(obj) is ж<T> root && Equals(root);
     }
 
@@ -1104,7 +1104,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     }
 
     // Go's == through an interface (builtin.AreEqual): this type's own operator, explicitly, so no member is added.
-    bool IGoEquatable.GoEquals(object? other) => other is ж<T> value && this == value;
+    bool IGoEquatable.GoEquals(object? other) => other is ж<T> value && this == value && SameArrayLength(value);
 
     public static bool operator ==(ж<T>? value1, ж<T>? value2)
     {
@@ -1729,7 +1729,15 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     {
         nuint address = NativeIdentity;
         nuint otherAddress = other.NativeIdentity;
+
+        // Two managed pointers, the common pair.
+        if ((address | otherAddress) == 0)
+        {
+            equal = false;
+            return false;
+        }
+
         equal = address == otherAddress || (address == 0 ? DerivedPlaces.IsPlaceOf(other, otherAddress, this) : otherAddress == 0 && DerivedPlaces.IsPlaceOf(this, address, other));
-        return address != 0 || otherAddress != 0;
+        return true;
     }
 }

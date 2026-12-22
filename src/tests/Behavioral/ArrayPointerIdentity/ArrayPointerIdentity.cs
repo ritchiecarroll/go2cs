@@ -101,6 +101,38 @@ internal static void rebuilt() {
     fmt.Println("rebuilt element", e == Ꮡ(ks, 1), Ꮡ(ks, 1) == e, e == Ꮡ(ks, 0), e.a);
 }
 
+internal static void lengths() {
+    ref var a = ref heap<array<nint>>(array<nint>([1, 2, 3, 4]), out var Ꮡa);
+    var s = slice<nint>([1, 2, 3, 4]);
+    ref var v = ref heap<outer>(new outer(), out var Ꮡv);
+    compare("one length", Ꮡ(array<nint>.Alias(a[..], 4)).OrTypedNil(4L), Ꮡa);
+    compare("two lengths", Ꮡ(array<nint>.Alias(a[..2], 2)).OrTypedNil(2L), Ꮡa);
+    compare("two windows", Ꮡ(array<nint>.Alias(s[..2], 2)).OrTypedNil(2L), Ꮡ(array<nint>.Alias(s, 4)).OrTypedNil(4L));
+    compare("no elements and two", array<nint>.AliasPointer(s[..0], 0).OrTypedNil(0L), Ꮡ(array<nint>.Alias(s, 2)).OrTypedNil(2L));
+    compare("a field", Ꮡ(array<nint>.Alias(v.arr[..2], 2)).OrTypedNil(2L), Ꮡv.of(outer.Ꮡarr));
+    compare("moved, one length", @unsafe.Pointer.ToArray<nint>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡa.at<nint>(1)), -8), 4).OrTypedNil(4L), Ꮡa);
+    compare("moved, two lengths", @unsafe.Pointer.ToArray<nint>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(s, 1)), -8), 2).OrTypedNil(2L), Ꮡ(array<nint>.Alias(s, 4)).OrTypedNil(4L));
+    compare("over a struct", @unsafe.ArrayPointer<nint>.Of(Ꮡv.Ꮡinner, 1).OrTypedNil(1L), @unsafe.ArrayPointer<nint>.Of(Ꮡv.Ꮡinner, 2).OrTypedNil(2L));
+    compare("nil", ж<array<nint>>.NilBoxOfDims(2L), ж<array<nint>>.NilBoxOfDims(4L));
+    var (p, moved) = (Ꮡa, @unsafe.Pointer.ToArray<nint>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡa.at<nint>(1)), -8), 4));
+    fmt.Println("a moved key", p == moved, GoReflect.WithMapKeyDims(new map<ж<array<nint>>, nint>{[p] = 1}, 4)[moved], GoReflect.WithMapKeyDims(new map<ж<array<nint>>, nint>{[moved] = 1}, 4)[p]);
+}
+
+internal static void compare(@string name, any x, any y) {
+    var m = new map<any, nint>{[x] = 1};
+    ref var s = ref heap(new Δsync.Map(), out var Ꮡs);
+    Ꮡs.Store(x, (nint)1);
+    var (_, ok) = Ꮡs.Load(y);
+    var found = false;
+    switch (x) {
+    case var ᴛ when AreEqual(ᴛ, y): {
+        found = true;
+        break;
+    }}
+
+    fmt.Println("lengths:", name, AreEqual(x, y), AreEqual(y, x), m[y], ok, found);
+}
+
 internal static bool same(/*[4]*/ ж<array<nint>> p, /*[4]*/ ж<array<nint>> q) { return p == q; }
 
 internal static void typed() {
@@ -194,6 +226,7 @@ internal static void main() {
     typed();
     interfaces();
     rebuilt();
+    lengths();
     maps();
     unsafePointers();
 }

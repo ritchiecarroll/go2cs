@@ -98,6 +98,37 @@ func rebuilt() {
 	fmt.Println("rebuilt element", e == &ks[1], &ks[1] == e, e == &ks[0], e.a)
 }
 
+// lengths: *[2]int and *[4]int are two types, so in an interface two pointers to one place are not equal.
+func lengths() {
+	a := [4]int{1, 2, 3, 4}
+	s := []int{1, 2, 3, 4}
+	v := outer{}
+	compare("one length", (*[4]int)(a[:]), &a)
+	compare("two lengths", (*[2]int)(a[:2]), &a)
+	compare("two windows", (*[2]int)(s[:2]), (*[4]int)(s))
+	compare("no elements and two", (*[0]int)(s[:0]), (*[2]int)(s))
+	compare("a field", (*[2]int)(v.arr[:2]), &v.arr)
+	compare("moved, one length", (*[4]int)(unsafe.Add(unsafe.Pointer(&a[1]), -8)), &a)
+	compare("moved, two lengths", (*[2]int)(unsafe.Add(unsafe.Pointer(&s[1]), -8)), (*[4]int)(s))
+	compare("over a struct", (*[1]int)(unsafe.Pointer(&v.inner)), (*[2]int)(unsafe.Pointer(&v.inner)))
+	compare("nil", (*[2]int)(nil), (*[4]int)(nil))
+	p, moved := &a, (*[4]int)(unsafe.Add(unsafe.Pointer(&a[1]), -8))
+	fmt.Println("a moved key", p == moved, map[*[4]int]int{p: 1}[moved], map[*[4]int]int{moved: 1}[p])
+}
+
+func compare(name string, x, y any) {
+	m := map[any]int{x: 1}
+	var s sync.Map
+	s.Store(x, 1)
+	_, ok := s.Load(y)
+	found := false
+	switch x {
+	case y:
+		found = true
+	}
+	fmt.Println("lengths:", name, x == y, y == x, m[y], ok, found)
+}
+
 func same(p, q *[4]int) bool { return p == q }
 
 func typed() {
@@ -188,6 +219,7 @@ func main() {
 	typed()
 	interfaces()
 	rebuilt()
+	lengths()
 	maps()
 	unsafePointers()
 }
