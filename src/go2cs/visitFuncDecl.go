@@ -534,7 +534,7 @@ func (v *Visitor) liftTypeParamConstraints(typeParams *ast.FieldList, owner stri
 func (v *Visitor) manualSignatureLiftPrefix(funcDecl *ast.FuncDecl) string {
 	v.inFunction = true
 	v.currentFuncDecl = funcDecl
-	v.currentFuncName = getSanitizedFunctionName(funcDecl.Name.Name)
+	v.currentFuncName = v.declaredFunctionName(funcDecl)
 	v.currentFuncPrefix = &strings.Builder{}
 
 	if fn, ok := v.info.ObjectOf(funcDecl.Name).(*types.Func); ok {
@@ -573,6 +573,14 @@ func (v *Visitor) leaveFuncDecl() {
 	v.currentFuncDecl = nil
 	v.currentFuncSignature = nil
 	v.funcSignatureIsLiteralSeed = false
+}
+
+// declaredFunctionName is the C# name funcDecl is declared under. A method of a func type takes its receiver
+// into account (see getMethodName); every other declaration has the name its Go name gives it.
+func (v *Visitor) declaredFunctionName(funcDecl *ast.FuncDecl) string {
+	fn, _ := v.info.ObjectOf(funcDecl.Name).(*types.Func)
+
+	return getMethodName(fn, funcDecl.Name.Name)
 }
 
 func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
@@ -624,7 +632,7 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 	v.planSStringHoists(funcDecl)
 
 	goFunctionName := funcDecl.Name.Name
-	csFunctionName := getSanitizedFunctionName(goFunctionName)
+	csFunctionName := v.declaredFunctionName(funcDecl)
 
 	// A Go function named `_` (blank) is a compile-time-only construct — it is never callable, and
 	// a package may declare several. Emitting it literally as a method `_` makes a `_ = expr`

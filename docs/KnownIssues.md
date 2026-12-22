@@ -235,15 +235,32 @@ with element pointers, `&arr[0] == &pa[0]` for `pa := &arr`.
 dereference of a managed pointer with no address`, where Go stores `&x` in `up`. Workaround: `up =
 unsafe.Pointer(&x)`.
 
-## `reflect.Value.SetPointer` on an `unsafe.Pointer` field panics {#reflect-value-setpointer-on-an-unsafe-pointer-field-panics}
+## `reflect.Value.SetPointer` on an `unsafe.Pointer` panics {#reflect-value-setpointer-on-an-unsafe-pointer-field-panics}
 
 `v.Field(i).SetPointer(p)`, for an `unsafe.Pointer` field of an addressable struct `v`, panics with a nil
-dereference, where Go stores `p` in the field. Workaround: `v.Field(i).Set(reflect.ValueOf(p))`, or assign the
-field.
+dereference, where Go stores `p` in the field, and so does `SetPointer` on
+`reflect.New(reflect.TypeOf(unsafe.Pointer(nil))).Elem()`. Workaround: `v.Field(i).Set(reflect.ValueOf(p))`, or assign
+the field.
 <!-- 2026-12-21, claude/g-unsafe-slot-write (COORD's L1 seat): the three entries above come from G's pointer-shape census
      (S1 narrowed to element 0 against the whole array, the reverse store and SetPointer), measured with a converted
      probe against go run (go1.26.12) at e1e1c70955, and each workaround probed the same way. The NewAt sentence on a
      byte element read as a wider type is the census's S2, a refusal by name. -->
+<!-- 2026-12-22, claude/c1-reflect-unsafe-pointer (P3's NOTE 4): the reflect.New arm, probed the same way at 6741156d87;
+     its Set workaround equals go run. -->
+
+## A type defined as `unsafe.Pointer` reflects as a struct, and `fmt` prints it in braces {#a-type-defined-as-unsafe-pointer-reflects-as-a-struct}
+
+For `type P unsafe.Pointer` and `p` a `P`, `reflect.TypeOf(p).Kind()` is `reflect.Struct`, where Go says
+`reflect.UnsafePointer`, and so is the kind of a value converted to `P` with `reflect.Value.Convert`. What reads the kind
+follows it, without an error in these cases: `fmt.Println(p)` prints the pointer in braces, `{0xc000012345}`, `%p` prints
+`%!p(main.P={0xc000012345})`, `ConvertibleTo` between `P` and `unsafe.Pointer` is false, and
+`reflect.ValueOf(p).UnsafePointer()` and `Pointer()` do not name what `p` points to. `IsNil` and `SetPointer` panic, naming a
+struct value. The type's name, `==`, a map keyed by `P`, `reflect.DeepEqual`, `Value.Equal`, `Value.Set`, and conversions
+written in the code work as in Go. Workaround: convert first, `fmt.Println(unsafe.Pointer(p))` or
+`reflect.ValueOf(unsafe.Pointer(p))`.
+<!-- 2026-12-22, claude/c1-reflect-unsafe-pointer (P3's NOTE 3): golib's GoReflect.KindOf has no arm for the generated
+     wrapper over unsafe.Pointer, so it falls to the struct arm. Measured with a converted probe of 36 lines against go run
+     (go1.26.12) at 6741156d87 with this branch's reflect fix; each form named here is one of its lines. -->
 
 ## A slice of pointers, or a map, read as one of another type is refused {#a-slice-of-pointers-or-a-map-read-as-one-of-another-type-is-refused}
 
@@ -1557,8 +1574,8 @@ as one taking the interface as a parameter that Go does not inline, prints the w
 <!-- P4, 2026-12-16, class N of the client-go unit-test scout (COORD 161940Z ruling 3, option c; revised COORD
      204548Z after the reviewer measured that a //go:noinline callee taking the interface prints panicwrap in Go 3 of 3,
      so the nil-pointer text needs the call devirtualized inside one function). All three routes follow the rule:
-     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:971 (`ValueMethodRecvCall`), and
-     :1083 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
+     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:976 (`ValueMethodRecvCall`), and
+     :1088 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
      route 2, InterfaceShellEmitter's typed shell; route 3, golib GoShellBinding.Invoke (the Native AOT tier); and
      golib error<T>. Measured with go1.26.12, 3 runs each: NilPointerValueReceiverCall's conversion and call in one
      closure prints the nil-pointer text under Go, so that arm prints only that the panic is a runtime.Error.
@@ -2905,6 +2922,21 @@ constraint, as a caller of zap's `ObjectValues[T any, P ObjectMarshalerPtr[T]]` 
      The two plain-function arms are what train 29's function refusals name; the first of them is the ruled
      follow-up. The working shape, a function that hands P to a generic type whose methods use P as a value, is the
      behavioral row PointerCoreTypeDynamic, which lands with the seated branch. -->
+## A generic interface used only as a constraint, met at a pointer {#value-holder-of-a-generic-interface-at-a-pointer}
+**Symptom.** `func size[E key, D holder[E]](d D) int`, with `type holder[E key] interface{ Key() E }`, does not work in
+two cases where `E` is a pointer such as `*smallKey`:
+- `D` is a value type (`func (p pocket) Key() *smallKey`): the converted call does not compile
+  (CS0311: `ж<smallKey>` does not implement `key`).
+- The function also needs a shape witness for `E`, as an unexported `fill[E key, D holder[E]](dst map[string]E, d D)`
+  does: the package is refused with [`GO2CS2013`](DiagnosticCodes.md).
+
+Where `D` is a pointer too and the function needs no witness, the call converts and runs as in Go.
+**Cause.** A function that names `holder` only in its own type parameter list keeps its C# constraints and is called at
+the interface forms, `size<key, holder<key>>`. A value type has no such form, and a witnessed `E` does not meet
+`holder`'s own constraint.
+**Workaround.** Take the interface as the parameter's type: `func size[E key](h holder[E]) int`, called as
+`size[*smallKey](pocket{k})`. Both cases convert and run as in Go.
+<!-- 2026-12-22, P3 030952Z (P3I4, N4, N7) on the fold ea90f4d0be. Pin: TestShapeWitnessConstraintOnlyInterfaceKnownIssue. -->
 ## A pointer type argument's zero value, or an explicit pointer instantiation, through a method constraint {#pointer-type-argument-zero-value-through-a-method-constraint}
 **Symptom.** Two shapes of a generic function whose type parameter is constrained by methods and instantiated with
 a pointer type:
