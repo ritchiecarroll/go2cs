@@ -337,10 +337,10 @@ func throughCore[S ~[]byte, P ~*[3]byte, B []byte | string, Q ~*int](q Q, cast f
 	fmt.Println("type parameters", string(arr[:]), string(c), string(d), s, string(e), t, *q)
 }
 
-func arrayCores[A ~[3]byte](arr, next A) {
+func arrayCores[A ~[3]byte](arr, next, last A) {
 	view, p := arr[:], &arr[2]
 	arr, c := next, view[1]
-	arr, d := A{'d', 'e', 'f'}, *p
+	arr, d := last, *p
 	fmt.Println("array type parameter", string(arr[:]), string(c), string(d))
 }
 
@@ -365,5 +365,5 @@ func main() {
 	builtins()
 	one := 1
 	throughCore(&one, func(b []byte) ([]byte, []byte) { return b, b }, func(p *[3]byte) *[3]byte { return p })
-	arrayCores([3]byte{'a', 'b', 'c'}, [3]byte{'g', 'h', 'i'})
+	arrayCores([3]byte{'a', 'b', 'c'}, [3]byte{'g', 'h', 'i'}, [3]byte{'d', 'e', 'f'})
 }

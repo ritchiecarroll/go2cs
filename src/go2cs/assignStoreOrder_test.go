@@ -76,7 +76,7 @@ func throughBuiltin(to []byte) {
 	use(int(arr[0]), len(a), len(b), c, d, len(e))
 }
 
-func throughCore[S ~[]byte, P ~*[2]byte, B []byte | string, A ~[2]byte](cast func([]byte) (S, B), at func(*[2]byte) P, a A) {
+func throughCore[S ~[]byte, P ~*[2]byte, B []byte | string, A ~[2]byte](cast func([]byte) (S, B), at func(*[2]byte) P, a, next A) {
 	arr := [2]byte{1, 2}
 	view, text := cast(arr[:])
 	whole := at(&arr)
@@ -86,7 +86,7 @@ func throughCore[S ~[]byte, P ~*[2]byte, B []byte | string, A ~[2]byte](cast fun
 	arr, e := [2]byte{74}, string(text)
 	arr, f := [2]byte{75}, []byte(view)
 	own := a[:]
-	a, g := A{76}, own[1]
+	a, g := next, own[1]
 	use(int(b), int(c), len(d), len(e), len(f), int(g), int(arr[0]), int(a[0]))
 }
 
@@ -208,7 +208,7 @@ func TestAssignStoreOrderForms(t *testing.T) {
 		"(var arrᴛ2, var c) = (array<byte>(2, [72]), whole.Value[1]);",
 		"(var arrᴛ3, @string d) = (array<byte>(2, [73]), ",
 		"(var arrᴛ4, @string e) = (array<byte>(2, [74]), ",
-		"(var aᴛ1, var g) = (new A{76}, own[1]);",
+		"(var aᴛ1, var g) = (next.ΔCopy(), own[1]);",
 		"x = 21;\nvar f = ",
 		"x = 22;\nvar b = (int64)z;",
 		"x = 23;\nnint l = len(s);",

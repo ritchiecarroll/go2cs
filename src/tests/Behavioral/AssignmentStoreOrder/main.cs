@@ -441,7 +441,7 @@ internal static partial void throughCore<S, P, B, Q>(Q q, Func<slice<byte>, (S, 
     fmt.Println("type parameters", (@string)(arr[..]), (@string)c, (@string)d, s, (@string)e, t, q.Value);
 }
 
-internal static void arrayCores<A>(A arrʗp, A next)
+internal static void arrayCores<A>(A arrʗp, A next, A last)
     where A : /* ~[3]byte */ IArray<byte>, new()
 {
     ref var arr = ref heap(arrʗp.ΔCopy(), out var Ꮡarr);
@@ -449,7 +449,7 @@ internal static void arrayCores<A>(A arrʗp, A next)
     var (view, p) = (arr[..], Ꮡarr.at<byte>(2));
     (var arrᴛ1, var c) = (next.ΔCopy(), view[1]);
     global::go.golib.GoValueAssign.CopyInto(ref arr, arrᴛ1);
-    (var arrᴛ2, var d) = (new A{(rune)'d', (rune)'e', (rune)'f'}, p.Value);
+    (var arrᴛ2, var d) = (last.ΔCopy(), p.Value);
     global::go.golib.GoValueAssign.CopyInto(ref arr, arrᴛ2);
     fmt.Println("array type parameter", (@string)(arr[..]), (@string)c, (@string)d);
 }
@@ -478,7 +478,7 @@ internal static void main() {
     builtins();
     ref var one = ref heap<nint>(1, out var Ꮡone);
     throughCore(Ꮡone, [GoFunc("main.func1")] (slice<byte>, slice<byte>) (slice<byte> b) => (b, b), [GoFunc("main.func2")] [return: GoSigDims("func()([3])")] ж<array<byte>> ([GoArrayDims(3)] ж<array<byte>> p) => p);
-    arrayCores(array<byte>([(byte)'a', (byte)'b', (byte)'c']), array<byte>([(byte)'g', (byte)'h', (byte)'i']));
+    arrayCores(array<byte>([(byte)'a', (byte)'b', (byte)'c']), array<byte>([(byte)'g', (byte)'h', (byte)'i']), array<byte>([(byte)'d', (byte)'e', (byte)'f']));
 }
 
 } // end main_package
