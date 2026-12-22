@@ -25,7 +25,7 @@ internal static void sameDirect(/*[3]*/ ж<array<local>> Ꮡe) {
 
     Ꮡe.at<local>(0).set(Ꮡ(new local(n: 10)));
     Ꮡ(e).at<local>(1).set(Ꮡ(new local(n: 11)));
-    foreach (var i in range(3)) {
+    foreach (var i in range(/* e */ 3)) {
         if (i == 2) {
             Ꮡe.at<local>(i).set(Ꮡ(new local(n: 12)));
         }
@@ -39,7 +39,7 @@ internal static void sameRef(/*[3]*/ ж<array<local>> Ꮡe) {
 
     Ꮡe.at<local>(0).bump(1);
     (e)[1].bump(2);
-    foreach (var i in range(3)) {
+    foreach (var i in range(/* e */ 3)) {
         Ꮡe.at<local>(i).bump(100);
     }
 }
@@ -49,7 +49,7 @@ internal static void crossDirect(/*[3]*/ ж<array<lib.Elem>> Ꮡe) {
 
     Ꮡe.at<lib.Elem>(0).Set(Ꮡ(new lib.Elem(N: 30)));
     Ꮡ(e).at<lib.Elem>(1).Set(Ꮡ(new lib.Elem(N: 31)));
-    foreach (var i in range(3)) {
+    foreach (var i in range(/* e */ 3)) {
         if (i == 2) {
             Ꮡe.at<lib.Elem>(i).Set(Ꮡ(new lib.Elem(N: 32)));
         }
@@ -63,7 +63,7 @@ internal static void crossRef(/*[3]*/ ж<array<lib.Elem>> Ꮡe) {
 
     Ꮡe.at<lib.Elem>(0).Bump(1);
     (e)[1].Bump(2);
-    foreach (var i in range(3)) {
+    foreach (var i in range(/* e */ 3)) {
         Ꮡe.at<lib.Elem>(i).Bump(100);
     }
 }

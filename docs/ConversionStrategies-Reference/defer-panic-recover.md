@@ -1327,8 +1327,8 @@ func, `(twice)(4)`. So are an instantiated generic, `(gen[int])(9)`, and an inde
 `(T)(x)`, `(time.Duration)(5)` or `(box[int])(b)`, keeps its parentheses: its code is the same as `T(x)`'s, and
 the source text echoed beside a folded constant keeps Go's spelling, `/* unsafe.Sizeof((any)(nil)) */` (runtime's
 mfinal.go). A parenthesized type expression such as `(*T)(x)` keeps them too. (A
-conversion to a func type literal that is called at once, `(func(int) int)(double)(8)`, does not build; see
-[Known issues](../KnownIssues.md#func-type-literal-conversion-called-at-once).)
+conversion to a func type literal that is called at once, `(func(int) int)(double)(8)`, is grouped so that the call
+applies to it; see [Zero values](nil-and-zero-values.md#a-nil-converted-to-a-func-type-literal-is-that-delegates-typed-nil).)
 
 Read as written, the selector reached the converter as a method VALUE: `(() => oʗ1.Read())()`, which C# cannot
 call (CS0149), and which past another package's unexported embed names a field C# keeps internal (CS0122).

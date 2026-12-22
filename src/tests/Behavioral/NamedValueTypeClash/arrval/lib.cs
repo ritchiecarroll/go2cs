@@ -13,7 +13,7 @@ internal static nint First⁔(/*this*/ Value v) {
 internal static void Set⁔(/*this*/ ref Value v, nint i, nint x) { v.Value‿[i] = x; }
 
 internal static void Bump⁔(/*this*/ ref Value v) {
-    foreach (var i in range(3)) {
+    foreach (var i in range(/* v */ 3)) {
         v.Value‿[i]++;
     }
 }

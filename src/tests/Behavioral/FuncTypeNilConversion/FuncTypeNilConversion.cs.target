@@ -66,6 +66,8 @@ internal static void main() {
 
     any boxed = ((Func<nint, nint>)(default)).OrTypedNilFunc();
     fmt.Println("D10 typed nil in an interface:", boxed == nil, boxed._ᶠ<Func<nint, nint>>() == nil);
+
+    conversionsCalled();
 }
 
 partial struct holder {
@@ -112,5 +114,34 @@ internal static nint countPtrs(params ꓸꓸꓸжPoint argsʗp) {
 
     return len(args);
 }
+
+internal static partial void conversionsCalled() { GoFrame ᒐ = default; try {
+    fmt.Println("E1 called where converted:", ((Func<nint, nint>)(@double))(3), ((Func<nint, nint>)(@double))(4));
+    fmt.Println("E2 variadic:", ((Funcꓸꓸꓸ<nint, nint>)(sum))(1, 2, 3), ((Funcꓸꓸꓸ<nint, nint>)(sum))(slice<nint>([4, 5]).ꓸꓸꓸ));
+    var (ᴛ1, ᴛ2) = ((Func<nint, (@string, error)>)(described))(5);
+    fmt.Println(ᴛ1, ᴛ2);
+
+    var (text, err) = ((Func<nint, (@string, error)>)(described))(6);
+    fmt.Println("E3 two results:", text, err);
+    fmt.Println("E4 its result called:", ((Func<Func<nint, nint>, Func<nint, nint>>)(same))(@double)(8));
+
+    var done = new channel<@string>(0);
+    goǃ(((Action<channel<@string>>)(finish)), done);
+    fmt.Println("E5 go:", ᐸꟷ(done));
+
+    defer([GoFunc("conversionsCalled.func1")] () => {
+        fmt.Println("E7 nil, called:", recover());
+    }, ref ᒐ);
+    defer(((Action<@string>)(report)), (@string)"E6 deferred", ref ᒐ);
+    ((Action)(default))();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static (@string, error) described(nint n) { return (fmt.Sprint("n=", n), default); }
+
+internal static Func<nint, nint> same(Func<nint, nint> f) { return f; }
+
+internal static void finish(channel<@string> done) { done.ᐸꟷ("finished"); }
+
+internal static void report(@string what) { fmt.Println(what); }
 
 } // end main_package

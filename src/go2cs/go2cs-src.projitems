@@ -75,6 +75,7 @@
     <None Include="$(MSBuildThisFileDirectory)arrayDimsNilCargo.go" />
     <None Include="$(MSBuildThisFileDirectory)arrayDimsNilCargo_test.go" />
     <None Include="$(MSBuildThisFileDirectory)arrayElementBoxReceiver_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)arrayLengthFold.go" />
     <None Include="$(MSBuildThisFileDirectory)arrayPointerDoorAnonStructElement_test.go" />
     <None Include="$(MSBuildThisFileDirectory)arrayPointerDoorUnionElement_test.go" />
     <None Include="$(MSBuildThisFileDirectory)arrayPointerElementDoor.go" />
@@ -407,6 +408,7 @@
     <None Include="$(MSBuildThisFileDirectory)foreignGenericOpenInterfaceCast_test.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignPairStructConversion.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignPairStructConversion_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)foreignPromotionRecord.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignTypeAliases.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignTypeAliases_test.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignUnexportedPtrEmbed_test.go" />
@@ -426,6 +428,7 @@
     <None Include="$(MSBuildThisFileDirectory)genericDefinedBasicDeclaration_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericDefinedMapChan_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericDefinedMethodValuePin_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)genericElidedPointerElement_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericFuncInstantiationArg_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericInstantiationRefusal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericInterfaceRecord_test.go" />

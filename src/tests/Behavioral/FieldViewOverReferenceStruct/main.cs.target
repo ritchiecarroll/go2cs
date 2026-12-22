@@ -53,7 +53,7 @@ internal static void directOpAssign(ж<rawInet4> raw) {
 }
 
 internal static nint directLen(ж<rawInet4> raw) {
-    return 2;
+    return /* len((*[2]byte)(unsafe.Pointer(&raw.port))) */ 2;
 }
 
 internal static (byte, byte, uint16) aliasBothWays(ж<rawInet4> Ꮡraw) {
@@ -112,7 +112,7 @@ internal static nint countRounds(ж<rawInet4> raw) {
         n += i + 1;
     }
 
-    return n + 2;
+    return n + /* len(p) */ 2;
 }
 
 internal static (byte, byte, uint16) storeCollectRead(ж<rawInet4> Ꮡraw, byte v) {

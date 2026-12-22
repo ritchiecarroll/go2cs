@@ -941,7 +941,7 @@ So the run-time form answers through **`GoReflect.TryGoSizeOf`** — the same Go
 reflection bridge already stamps into a descriptor's `Size_`, and the same one `reflect.Type.Size()`
 reads:
 
-<!-- source: src/core/unsafe/unsafe.cs:2055-2063 -->
+<!-- source: src/core/unsafe/unsafe.cs:2056-2064 -->
 ```csharp
 public static uintptr Sizeof<T>(T x) {
     // TryGoSizeOf answers derivability separately from the size, which matters here: the old
@@ -1499,7 +1499,7 @@ var u uintptr
 *(*unsafe.Pointer)(unsafe.Pointer(pq)) = nil         // pq a **node
 ```
 
-<!-- source: src/tests/Behavioral/UnsafePointerCastStore/main.cs.target:189, 199, 204, 224, 242 -->
+<!-- source: src/tests/Behavioral/UnsafePointerCastStore/main.cs.target:194, 204, 209, 229, 247 -->
 ```csharp
         q = Ꮡ(new node(16));
 …
@@ -2002,7 +2002,7 @@ internal static ж<bool> boolFieldAddr(ж<types.Config> conf, @string name) {
 }
 ```
 
-The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:729 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1194 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
+The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:729 `return ж<T>.FromNumber(number, p.m_retainedSource, bare: p.m_retainedSource is null);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1204 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
 
 The information needed to do better is never actually lost. `reflect.Value.Addr` surfaces the **real aliasing box** — an addressable Value already carries `addrBox`, minted by `GoReflect.FieldAliasBox` — and only the projection to a scalar discards it. So golib's `ManagedPointerTokens` (`golib/ж.PointerTokens.cs`) remembers the association the projection drops: the token that was handed out, and the box it named. `reflectPointerToken` registers on the way out, and the `uintptr → ж<T>` operator consults the table **first**, so a token that came from there recovers its own box and aliases the original storage exactly as Go's pointer would. Everything else keeps the native-address route.
 
@@ -4249,7 +4249,7 @@ dereference that reads only the index runs `N` rounds the same way:
 ```
 <!-- source: src/tests/Behavioral/ArrayPointerElementDoors/main.cs.target:244 -->
 ```csharp
-    fmt.Println("len, cap Go, 64 behind  :", 4, 4, 4);
+    fmt.Println("len, cap Go, 64 behind  :", /* len(*(*[4]byte)(g)) */ (nint)4, /* cap(*(*[4]byte)(g)) */ (nint)4, /* cap((*[4]byte)(g)) */ (nint)4);
 ```
 <!-- source: src/tests/Behavioral/ArrayPointerElementDoors/main.go:274 -->
 ```go
@@ -4257,7 +4257,7 @@ dereference that reads only the index runs `N` rounds the same way:
 ```
 <!-- source: src/tests/Behavioral/ArrayPointerElementDoors/main.cs.target:251 -->
 ```csharp
-    foreach (var i in range(4)) {
+    foreach (var i in range(/* *(*[4]byte)(g) */ 4)) {
 ```
 Where Go does evaluate the dereference it is a load: a range that reads the values ranges a copy of the
 array, and an operand with a call in it runs the call once.
@@ -4551,9 +4551,9 @@ func derefUnread(h *hdr) int {
 ```csharp
 internal static nint derefUnread(ж<hdr> h) {
     var p = @unsafe.ArrayPointer<byte>.Of(h.Ꮡport, 2);
-    nint n = 2 * 10;
+    nint n = /* len(*p) */ 2 * 10;
 
-    foreach (var i in range(2)) {
+    foreach (var i in range(/* *p */ 2)) {
         n += i;
     }
 
@@ -4747,7 +4747,7 @@ func (d *state) permute() {
 <!-- source: src/tests/Behavioral/ArrayViewParameter/main.cs.target:14-23 -->
 ```csharp
 internal static void mix(/*[25]*/ ж<array<uint64>> a) {
-    foreach (var i in range(25)) {
+    foreach (var i in range(/* a */ 25)) {
         a.ElementRef(i) = a.ElementRef(i) * 31 + (uint64)i;
     }
 }
@@ -4822,7 +4822,7 @@ the end of the struct is refused by name:
 ```csharp
     var p = Ꮡ(new P(1, 2));
     var ar = @unsafe.ArrayPointer<nint>.Of(p.ᏑA, 2);
-    fmt.Println("1 first field as [2]int:", ar.ElementRef(0), ar.ElementRef(1), 2);
+    fmt.Println("1 first field as [2]int:", ar.ElementRef(0), ar.ElementRef(1), /* len(ar) */ (nint)2);
 
     ar.ElementRef(1) = 9;
     fmt.Println("2 write through to the next field:", p.B, @unsafe.ArrayPointer<nint>.Load(ar));

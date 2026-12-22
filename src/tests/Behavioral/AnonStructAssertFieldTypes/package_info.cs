@@ -28,8 +28,14 @@ using static go.main_package;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b48656674282920737472696e677d", "main_x_V")]
+[assembly: GoDynamicTypeLift("7374727563747b4120696e747d", "nils_type_S")]
 [assembly: GoDynamicTypeLift("7374727563747b4220696e747d", "nils_type_F")]
+[assembly: GoDynamicTypeLift("7374727563747b4e20696e743b204e657874202a7374727563747b4e20696e747d7d", "nilsInside_type_A")]
+[assembly: GoDynamicTypeLift("7374727563747b4e20696e747d", "grid_type_G")]
+[assembly: GoDynamicTypeLift("7374727563747b4f7468657220696e747d", "main_typeᴛ1_Next")]
 [assembly: GoDynamicTypeLift("7374727563747b5620696e746572666163657b48656674282920737472696e677d7d", "main_x")]
+[assembly: GoDynamicTypeLift("7374727563747b56616c20696e747d", "leaf_type_Next")]
+[assembly: GoDynamicTypeLift("7374727563747b76616c20696e747d", "main_typeᴛ15_Next")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -53,7 +59,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABYgggAVDIIACxiCAA8MggALFsLCAHAEgoiCiIKIlAAAFIKClIKIgoKCiJSMgoKUmrq2goKCgoKCgoKClIKCgoKSkoiCgoKSkpKSgog=")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABYgggAVDIIACxiCAAsMggAHFsLCAF8EgoiCiIKIlAAAFIKClIKIgoKCiJSMgoKUmrq2goKCgoKCgoKClIKCgoKSkoiCgoKSkpKSgog=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -72,7 +78,6 @@ public static partial class main_package
     [GoLocalName("dynamic")] internal partial interface dynamicᴅ {}
     internal partial interface main_x_V {}
     [GoValueClone("A")] internal partial struct arrayOfSlices_type {}
-    internal partial struct arrayOfSlices_type_A {}
     [GoMemberRecord("V", GoMemberFact.Descriptor, typeof(dynamicᴅ))] internal partial struct definedAny_type {}
     [GoValueClone("G", "L")] internal partial struct grid_type {}
     internal partial struct grid_type_G {}
@@ -80,7 +85,6 @@ public static partial class main_package
     internal partial struct leaf_type {}
     internal partial struct leaf_type_Next {}
     internal partial struct main_type {}
-    internal partial struct main_type_Next {}
     internal partial struct main_typeᴛ1 {}
     [GoMemberRecord("V", GoMemberFact.Descriptor, typeof(dynamicᴅ))] internal partial struct main_typeᴛ10 {}
     internal partial struct main_typeᴛ11 {}
@@ -92,12 +96,9 @@ public static partial class main_package
     internal partial struct main_typeᴛ1_Next {}
     internal partial struct main_typeᴛ2 {}
     internal partial struct main_typeᴛ3 {}
-    internal partial struct main_typeᴛ3_S {}
     [GoValueClone("G", "L")] internal partial struct main_typeᴛ4 {}
-    internal partial struct main_typeᴛ4_G {}
     [GoValueClone("G", "L")] internal partial struct main_typeᴛ5 {}
     [GoValueClone("A")] internal partial struct main_typeᴛ6 {}
-    internal partial struct main_typeᴛ6_A {}
     [GoValueClone("A")] internal partial struct main_typeᴛ7 {}
     internal partial struct main_typeᴛ8 {}
     internal partial struct main_typeᴛ9 {}
@@ -105,7 +106,6 @@ public static partial class main_package
     internal partial struct names {}
     [GoValueClone("A")] internal partial struct nilsInside_type {}
     internal partial struct nilsInside_type_A {}
-    internal partial struct nilsInside_type_A_Next {}
     internal partial struct nils_type {}
     internal partial struct nils_type_F {}
     internal partial struct nils_type_S {}

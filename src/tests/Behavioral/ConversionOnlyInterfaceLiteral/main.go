@@ -33,4 +33,23 @@ func main() {
 	case *p:
 		fmt.Println("*p", t.n)
 	}
+
+	besideDefined(total{4, 5})
+}
+
+// A literal spelled as a defined type's own is lifted too: the definition declares adder and lifts nothing.
+type adder interface{ Sum() int }
+
+type total struct{ a, b int }
+
+func (t total) Sum() int { return t.a + t.b }
+
+func besideDefined(t total) {
+	var a adder = t
+	fmt.Println(a.Sum(), interface{ Sum() int }(t).Sum())
+
+	switch y := interface{ Sum() int }(a).(type) {
+	case total:
+		fmt.Println("total", y.b)
+	}
 }
