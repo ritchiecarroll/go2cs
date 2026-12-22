@@ -3031,10 +3031,13 @@ public class ImplementGenerator : ISourceGenerator
     private static bool IsTwinMember(IMethodSymbol method) => method.Name.EndsWith(TwinGenerator.Suffix, StringComparison.Ordinal);
 
     // A constraint interface's member as the element's own method declares it: a self-referential constraint names the
-    // element's box where the interface names its type parameter (`less(T)` over `*Node` is `less(ж<Node>)`).
+    // element's box where the interface names its type parameter (`less(T)` over `*Node` is `less(ж<Node>)`). A record
+    // that closes the interface already (`GoImplement(typeof(box<>), typeof(source<GoTypeParameter0>), Closed = true,
+    // ConstraintProxy = true)`) says what its argument is, so its members are read as they are.
     private static IMethodSymbol MemberOverBox(Compilation compilation, ITypeSymbol elementType, INamedTypeSymbol interfaceDef, IMethodSymbol member)
     {
-        if (interfaceDef.TypeParameters.Length != 1 || compilation.GetTypeByMetadataName($"{Namespace}.{PointerPrefix}`1") is not { } box)
+        if (interfaceDef.TypeParameters.Length != 1 || !SymbolEqualityComparer.Default.Equals(interfaceDef, interfaceDef.OriginalDefinition) ||
+            compilation.GetTypeByMetadataName($"{Namespace}.{PointerPrefix}`1") is not { } box)
             return member;
 
         INamedTypeSymbol overBox = interfaceDef.Construct(box.Construct(elementType));
