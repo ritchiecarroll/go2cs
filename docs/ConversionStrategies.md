@@ -3299,7 +3299,7 @@ built-in and where it is explained in more depth:
 | `print(…)`, `println(…)` | the same calls. They write to standard error, as Go's do | — |
 | `panic(v)` | `throw panic(v)`. `panic` builds the exception, and `throw` tells C# that the code path ends here | [Defer / Panic / Recover](#defer--panic--recover) |
 | `recover()` | `recover()`. A named function that no other package can call writes `recover(calledByDefer)`, and a function literal that is not itself the deferred call writes `recoverChecked()`, so each returns `nil` unless called directly by the deferred function, as in Go | [Defer / Panic / Recover](#defer--panic--recover) |
-<!-- recover forms: src/go2cs/recoverForms.go:52-54 `recoverFormPlain … recoverFormFlagged … recoverFormChecked`;
+<!-- recover forms: src/go2cs/recoverForms.go:51-53 `recoverFormPlain … recoverFormFlagged … recoverFormChecked`;
      src/core/golib/builtin.cs:396 `public static object? recoverChecked()`; golden
      src/tests/Behavioral/DeferFinallyLowering/main.cs.target:85 `var r = builtin.recoverChecked();`. -->
 
