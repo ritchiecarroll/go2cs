@@ -84,6 +84,20 @@ public unsafe class NativeStructMarshalTests
         public uint Len;
     }
 
+    // A connection whose FIRST field is the header its reads block on, and the socket address one is read into.
+    // Accessors are named as the converter names them, so golib knows Message as the first field.
+    public struct Connection
+    {
+        public Msghdr Message;
+        public bool Closed;
+        public nint Count;
+        public RawSockaddrAny Peer;
+
+        public Connection() => Peer = new RawSockaddrAny();
+    }
+
+    private static ref Msghdr ᏑMessage(object p) => ref ((ж<Connection>)p).Value.Message;
+
     // x/sys/unix's RawSockaddr, whose array the converter holds inline, and RawSockaddrAny over it. Size 112.
     public struct RawSockaddr
     {
@@ -404,6 +418,68 @@ public unsafe class NativeStructMarshalTests
 
         Assert.AreEqual(8ul, shared[1].Len, "a write made during the call is kept");
         Assert.IsNotNull(shared[1].Base);
+    }
+
+    [TestMethod]
+    public void AFieldAnotherGoroutineWritesDuringTheCallKeepsItsValue()
+    {
+        // recvmsg(fd, &c.Message, 0) with the header as the first field of c, which c.Closed and c.Count follow: the
+        // header and c are one address, so all of c is copied, and what the kernel left alone is not written back.
+        // Then the same through &c itself, where the kernel writes one element of each kind of array too.
+        foreach (bool throughHeader in new[] { true, false })
+        {
+            slice<byte> data = new slice<byte>(8), later = new slice<byte>(8);
+            slice<Iovec> buffers = new slice<Iovec>(1);
+            buffers[0].Base = new ElemRefBox<byte>(data, 0);
+            buffers[0].Len = 8;
+
+            ref Connection c = ref heap(new Connection(), out ж<Connection> connection);
+            c.Message.Iov = new ElemRefBox<Iovec>(buffers, 0);
+            c.Message.Iovlen = 1;
+
+            ж<Msghdr> message = connection.of(ᏑMessage);
+            ж<byte> control = new ElemRefBox<byte>(later, 0);
+            uintptr argument = throughHeader ? message : connection;
+
+            NativeStructMarshal.Call(new uintptr(47), new uintptr(5), argument, Zero, Zero, Zero, Zero, (num, a1, a2, a3, a4, a5, a6) =>
+            {
+                byte* at = (byte*)(nuint)a2;
+
+                // Another goroutine, while the call blocks.
+                connection.Value.Closed = true;
+                connection.Value.Count = 7;
+                connection.Value.Peer.Addr.Data[3] = 33;
+                connection.Value.Peer.Pad[4] = 44;
+
+                if (!throughHeader)
+                    connection.Value.Message.Control = control;
+
+                // The kernel: Flags, and through the whole struct Peer.Addr.Data[1] and Peer.Pad[5] (Peer at 72).
+                *(int*)(at + 48) = 0x20;
+
+                if (!throughHeader)
+                {
+                    at[72 + 2 + 1] = 11;
+                    at[72 + 16 + 5] = 55;
+                }
+
+                return (Zero, Zero, Zero);
+            });
+
+            string by = throughHeader ? "through the header" : "through the struct";
+            Assert.AreEqual(0x20, connection.Value.Message.Flags, by);
+            Assert.IsTrue(connection.Value.Closed, by);
+            Assert.AreEqual((nint)7, connection.Value.Count, by);
+            Assert.AreEqual((sbyte)33, connection.Value.Peer.Addr.Data[3], by);
+            Assert.AreEqual((sbyte)44, connection.Value.Peer.Pad[4], by);
+
+            if (throughHeader)
+                continue;
+
+            Assert.AreSame(control, connection.Value.Message.Control);
+            Assert.AreEqual((sbyte)11, connection.Value.Peer.Addr.Data[1]);
+            Assert.AreEqual((sbyte)55, connection.Value.Peer.Pad[5]);
+        }
     }
 
     [TestMethod]
