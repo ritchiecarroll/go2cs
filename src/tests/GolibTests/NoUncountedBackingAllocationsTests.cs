@@ -160,7 +160,7 @@ public class NoUncountedBackingAllocationsTests
         ("ж.SliceHeaderBox.cs|object?[] held = t_held ??= new object?[Capacity];", "header-view bookkeeping: the four element boxes a thread keeps between the read of a header's Data number and the store that takes it; never a Go-visible backing"),
         ("ж.SliceHeaderBox.cs|public readonly object?[] Boxes = new object?[16];", "header-view bookkeeping: the header boxes whose words their variable does not show yet; never a Go-visible backing"),
         ("ж.PointerTokens.cs|internal WeakReference<object>[] Items = new WeakReference<object>[2];", "pointer-registry bookkeeping: the registrants of one pinned address that were displaced while alive and still pinned there, kept so their numbers keep resolving; registry state, never a Go-visible backing"),
-        ("ж.NativeBox.cs|internal static readonly Delegate?[] At = new Delegate?[Math.Min(Unsafe.SizeOf<T>(), 4096)];", "the field accessors of T proven to land at Go's offsets, one table for each type a native pointer's field is read through, for the life of the process: Go's compiler writes the offset into the instruction"),
+        ("ж.NativeBox.cs|internal static readonly Delegate?[] At = new Delegate?[HasProvenFields ? Unsafe.SizeOf<T>() : 0];", "the field accessors of T proven to land at Go's offsets, one table for each type a native pointer's field is read through, for the life of the process: Go's compiler writes the offset into the instruction"),
     ];
 
     private static readonly Regex[] s_rawForms =
