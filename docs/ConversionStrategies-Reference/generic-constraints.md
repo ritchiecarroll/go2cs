@@ -662,7 +662,7 @@ func apply[T source[E], S ~[]E, E any](target T, destination *S) func() {
 }
 ```
 
-<!-- source: src/tests/Behavioral/SliceIntoTypeParameter/main.cs.target:25-38 -->
+<!-- source: src/tests/Behavioral/SliceIntoTypeParameter/main.cs.target:25-36 -->
 ```csharp
 internal static Action apply<T, S, E>(T target, ж<S> Ꮡdestination)
     where T : source<E>
@@ -671,11 +671,9 @@ internal static Action apply<T, S, E>(T target, ж<S> Ꮡdestination)
     target = target.ΔCopy();
     ref var destination = ref Ꮡdestination.DerefOrNull();
 
-    var evalᴛ1 = S.Wrap(target.Get());
-    destination = evalᴛ1;
+    destination = S.Wrap(target.Get());
     return [GoFunc("apply[...].func1")] () => {
-        var evalᴛ2 = S.Wrap(target.Get());
-        Ꮡdestination.ValueSlot = evalᴛ2;
+        Ꮡdestination.ValueSlot = S.Wrap(target.Get());
     };
 }
 ```
@@ -683,7 +681,7 @@ internal static Action apply<T, S, E>(T target, ж<S> Ꮡdestination)
 One element of a tuple that a call returns is wrapped where the tuple is taken apart. `return fetch(s, fail)`, with
 `fetch` returning `([]E, error)` and the function `(S, error)`, is:
 
-<!-- source: src/tests/Behavioral/SliceIntoTypeParameter/main.cs.target:93-98 -->
+<!-- source: src/tests/Behavioral/SliceIntoTypeParameter/main.cs.target:91-96 -->
 ```csharp
 internal static partial (S, error) forward<S, E>(source<E> s, bool fail)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
@@ -3504,12 +3502,12 @@ witness of `T cache.Object`):
     inf.AddHandler(new cache_HandlerFuncsᴠHandler<T, TΔObject>(new cache.HandlerFuncs<T, TΔObject>(
 ```
 
-<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.cs.target:27 -->
+<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.cs.target:26 -->
 ```csharp
     inf.AddHandler(new cache_HandlerFuncsжHandler<T, TΔObject>(Ꮡ(new cache.HandlerFuncs<T, TΔObject>(
 ```
 
-<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.cs.target:35-39 -->
+<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.cs.target:33-37 -->
 ```csharp
 internal static lib.Getter<T> wrap<T>(T v) { return new lib_BoxᴠGetter<T>(new lib.Box<T>(V: v.ΔCopy())); }
 
@@ -3544,7 +3542,7 @@ func deferred[T any](v T) lib.Getter[func() T] {
 These take the same three records and instantiate the same adapters at their own arguments, a func type as
 `Func<T>`:
 
-<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.cs.target:41-53 -->
+<!-- source: src/tests/Behavioral/ForeignGenericOpenInterfaceCast/main.cs.target:39-51 -->
 ```csharp
 internal static lib.Getter<slice<T>> nested<T>(T v) { return new lib_BoxᴠGetter<slice<T>>(new lib.Box<slice<T>>(V: [v.ΔCopy()])); }
 

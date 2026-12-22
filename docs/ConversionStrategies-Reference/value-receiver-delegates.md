@@ -481,7 +481,7 @@ result keeps its call in Go's order: `a, f := hl(), mkpn().PVal` runs `hl` first
 	var c CI
 	a := useL(c.Inc(), c.Get)
 ```
-<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:515-518 -->
+<!-- source: src/tests/Behavioral/MethodValueBinding/main.cs.target:510-513 -->
 ```csharp
     CI c = default;
     var evalᴛ1 = c.Inc();

@@ -1017,7 +1017,7 @@ internal static partial (nint, /*[1]*/ array<uint32>, float64) mixed(/*func(,[1]
 ```go
 show("lambda result Out(0).Len", func() any { return reflect.TypeOf(func() [3]int { return [3]int{} }).Out(0).Len() })
 ```
-<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:154 -->
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:153 -->
 ```csharp
     show("lambda result Out(0).Len", [GoFunc("main.func21")] () => reflect.TypeOf([GoFunc("main.func21.1")] [return: GoSigDims("func()([3])")] array<nint> () => new nint[]{}.array(3)).Out(0).Len());
 ```
@@ -2927,19 +2927,19 @@ func argSliceArray(p *[][4]int32) reflect.Type { return reflect.TypeOf(p) }
 Every position that stamps a typed nil spells the chain: a conversion, an assignment (to a variable or a
 field), a return and a call argument.
 
-<!-- source: src/tests/Behavioral/ReflectNilArrayDimsThroughContainers/main.cs.target:90 -->
+<!-- source: src/tests/Behavioral/ReflectNilArrayDimsThroughContainers/main.cs.target:89 -->
 ```csharp
 internal static ж<slice<array<int32>>> retSliceArray() { return ж<slice<array<int32>>>.NilBoxOfDims(4L); }
 ```
 
-<!-- source: src/tests/Behavioral/ReflectNilArrayDimsThroughContainers/main.cs.target:126-131 -->
+<!-- source: src/tests/Behavioral/ReflectNilArrayDimsThroughContainers/main.cs.target:125-130 -->
 ```csharp
     show("(*[][4]int32)(nil)", reflect.TypeOf(ж<slice<array<int32>>>.NilBoxOfDims(4L)), sliceA4);
 …
     show("(**[][2][4]int32)(nil)", reflect.TypeOf(ж<ж<slice<array<array<int32>>>>>.NilBoxOfDims(2L, 4L)), ptrPtrSlice);
 ```
 
-<!-- source: src/tests/Behavioral/ReflectNilArrayDimsThroughContainers/main.cs.target:134-143 -->
+<!-- source: src/tests/Behavioral/ReflectNilArrayDimsThroughContainers/main.cs.target:133-142 -->
 ```csharp
     holder h = default;
     h.m = ж<map<@string, array<int32>>>.NilBoxOfDims(4L);
@@ -2992,23 +2992,23 @@ itself passes the lengths too, `Ꮡs.OrTypedNil(4L)`, for a variable whose box h
 	var n Named
 ```
 
-<!-- source: src/tests/Behavioral/SliceArrayAddrDims/main.cs.target:48-49 -->
+<!-- source: src/tests/Behavioral/SliceArrayAddrDims/main.cs.target:47-48 -->
 ```csharp
     ref var s = ref heap<slice<array<int32>>>(out var Ꮡs, 4L);
     @try("&s nil var Elem.Elem", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func1")] () => lenOf(reflect.TypeOf(Ꮡs.OrTypedNil(4L)).Elem().Elem()));
 ```
 
-<!-- source: src/tests/Behavioral/SliceArrayAddrDims/main.cs.target:60 -->
+<!-- source: src/tests/Behavioral/SliceArrayAddrDims/main.cs.target:59 -->
 ```csharp
     ref var m = ref heap<map<@string, array<int32>>>(out var Ꮡm, 4L);
 ```
 
-<!-- source: src/tests/Behavioral/SliceArrayAddrDims/main.cs.target:65 -->
+<!-- source: src/tests/Behavioral/SliceArrayAddrDims/main.cs.target:64 -->
 ```csharp
     var h = @newOfDims<slice<array<int32>>>(4L);
 ```
 
-<!-- source: src/tests/Behavioral/SliceArrayAddrDims/main.cs.target:68 -->
+<!-- source: src/tests/Behavioral/SliceArrayAddrDims/main.cs.target:67 -->
 ```csharp
     ref var n = ref heap<Named>(out var Ꮡn, 4L);
 ```
@@ -3131,12 +3131,12 @@ internal static ж<array<nint>> pkgNil = ж<array<nint>>.NilBoxOfDims(6L);
 internal static ж<grid> pkgNamed = ж<grid>.NilBoxOfDims(3L, 2L);
 ```
 
-<!-- source: src/tests/Behavioral/NilPtrArrayDimsProducers/main.cs.target:38 -->
+<!-- source: src/tests/Behavioral/NilPtrArrayDimsProducers/main.cs.target:37 -->
 ```csharp
     ref var localNil = ref heap(ж<array<nint>>.NilBoxOfDims(3L), out var ᏑlocalNil);
 ```
 
-<!-- source: src/tests/Behavioral/NilPtrArrayDimsProducers/main.cs.target:48 -->
+<!-- source: src/tests/Behavioral/NilPtrArrayDimsProducers/main.cs.target:47 -->
 ```csharp
     show("struct field:", reflect.TypeOf(h.p.OrTypedNil(2L)).Elem());
 ```
@@ -3152,12 +3152,12 @@ map shares, so the record follows assignment and passing. `WithMapElemDims` reco
 	keys := make(map[[8]byte]bool)
 ```
 
-<!-- source: src/tests/Behavioral/NilPtrArrayDimsProducers/main.cs.target:61 -->
+<!-- source: src/tests/Behavioral/NilPtrArrayDimsProducers/main.cs.target:60 -->
 ```csharp
     var values = GoReflect.WithMapElemDims(new map<@string, array<nint>>{}, 4);
 ```
 
-<!-- source: src/tests/Behavioral/NilPtrArrayDimsProducers/main.cs.target:65 -->
+<!-- source: src/tests/Behavioral/NilPtrArrayDimsProducers/main.cs.target:64 -->
 ```csharp
     var keys = GoReflect.WithMapKeyDims(new map<array<byte>, bool>(), 8);
 ```
@@ -3233,11 +3233,11 @@ a channel send, and an `any` field or element of a composite literal.
 	row("c4 var sp []*[4]int", sp, reflect.TypeOf([]*[4]int{new([4]int)}))
 ```
 
-<!-- source: src/tests/Behavioral/ReflectNilSliceDims/main.cs.target:76, 97, 103 -->
+<!-- source: src/tests/Behavioral/ReflectNilSliceDims/main.cs.target:74, 94, 100 -->
 ```csharp
     row("1d var sn [][2]byte", sn.OrTypedNil(2L), sa);
 …
-    row("b3 var mn map[[2]quad]int", mn.OrTypedNilKeyDims([2L, 4L]), evalᴛ1);
+    row("b3 var mn map[[2]quad]int", mn.OrTypedNilKeyDims([2L, 4L]), reflect.TypeOf(GoReflect.WithMapKeyDims(new map<array<quad>, nint>{}, 2, 4)));
 …
     row("c4 var sp []*[4]int", sp.OrTypedNil(4L), reflect.TypeOf(GoReflect.WithElemDims(slice<ж<array<nint>>>([Ꮡ(new array<nint>(4))]), 4)));
 ```
@@ -3281,17 +3281,17 @@ live pointer asks the map it points at, which recorded its key's lengths when `m
 	line("field pm into any", func() any { return keyOf(reflect.TypeOf(h.pm).Elem()) })
 ```
 
-<!-- source: src/tests/Behavioral/ReflectArrayDimsCarriers/main.cs.target:72 -->
+<!-- source: src/tests/Behavioral/ReflectArrayDimsCarriers/main.cs.target:71 -->
 ```csharp
     line("TypeFor[map[[3]byte]string]", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func3")] () => keyOf(reflect.TypeOf(ж<map<array<byte>, @string>>.NilBoxOfKeyDims([3L])).Elem()));
 ```
 
-<!-- source: src/tests/Behavioral/ReflectArrayDimsCarriers/main.cs.target:84 -->
+<!-- source: src/tests/Behavioral/ReflectArrayDimsCarriers/main.cs.target:83 -->
 ```csharp
     ж<map<array<int32>, bool>> pm = ж<map<array<int32>, bool>>.NilBoxOfKeyDims([2L]);
 ```
 
-<!-- source: src/tests/Behavioral/ReflectArrayDimsCarriers/main.cs.target:88 -->
+<!-- source: src/tests/Behavioral/ReflectArrayDimsCarriers/main.cs.target:87 -->
 ```csharp
     line("field pm into any", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func12")] () => keyOf(reflect.TypeOf(Ꮡh.Value.pm.OrTypedNilKeyDims([2L])).Elem()));
 ```
@@ -3344,14 +3344,14 @@ type PS []*[4]int
     ps := PS{nil}
 ```
 
-<!-- source: src/tests/Behavioral/ReflectSliceArrayPtrDims/main.cs.target:33,45 -->
+<!-- source: src/tests/Behavioral/ReflectSliceArrayPtrDims/main.cs.target:32,44 -->
 ```csharp
     var sl = GoReflect.WithElemDims(slice<ж<array<nint>>>([default]), 4);
 …
     var mk = GoReflect.WithElemDims(new slice<ж<array<nint>>>(2), 4);
 ```
 
-<!-- source: src/tests/Behavioral/ReflectSliceArrayPtrDims/main.cs.target:56 -->
+<!-- source: src/tests/Behavioral/ReflectSliceArrayPtrDims/main.cs.target:55 -->
 ```csharp
     var ps = new PS(GoReflect.WithElemDims(new ж<array<nint>>[]{default}.slice(), 4));
 ```
