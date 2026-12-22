@@ -288,6 +288,7 @@
     <Project Path="tests/Behavioral/AnonStructAssertFieldTypes/other/AnonStructAssertFieldTypes.other.csproj" />
     <Project Path="tests/Behavioral/AnonStructAssertIdentity/AnonStructAssertIdentity.csproj" />
     <Project Path="tests/Behavioral/AnonTypeInsideAssertion/AnonTypeInsideAssertion.csproj" />
+    <Project Path="tests/Behavioral/AppendSpareArrayElements/AppendSpareArrayElements.csproj" />
     <Project Path="tests/Behavioral/ArrayElementBoxReceiverWrites/ArrayElementBoxReceiverWrites.csproj" />
     <Project Path="tests/Behavioral/ArrayLengthUnevaluated/ArrayLengthUnevaluated.csproj" />
     <Project Path="tests/Behavioral/ArrayNaNEquality/ArrayNaNEquality.csproj" />
@@ -392,6 +393,7 @@
     <Project Path="tests/Behavioral/AssignThroughTypeAssert/AssignThroughTypeAssert.csproj" />
     <Project Path="tests/Behavioral/AtomicValue/AtomicValue.csproj" />
     <Project Path="tests/Behavioral/BclTypeNameShadow/BclTypeNameShadow.csproj" />
+    <Project Path="tests/Behavioral/BlankFieldValue/BlankFieldValue.csproj" />
     <Project Path="tests/Behavioral/ClosedChannelArrayElem/ClosedChannelArrayElem.csproj" />
     <Project Path="tests/Behavioral/ComplexConstantParts/ComplexConstantParts.csproj" />
     <Project Path="tests/Behavioral/DeadlockAsleepShapes/DeadlockAsleepShapes.csproj" />
@@ -645,6 +647,8 @@
     <Project Path="tests/Behavioral/InlineConstraintLift/InlineConstraintLift.csproj" />
     <Project Path="tests/Behavioral/NewExpr/NewExpr.csproj" />
     <Project Path="tests/Behavioral/RawStringLineEndings/RawStringLineEndings.csproj" />
+    <Project Path="tests/Behavioral/ReflectCopyArrayElements/ReflectCopyArrayElements.csproj" />
+    <Project Path="tests/Behavioral/ReflectDefinedArraySlices/ReflectDefinedArraySlices.csproj" />
     <Project Path="tests/Behavioral/RootPackageName/RootPackageName.csproj" />
     <Project Path="tests/Behavioral/RootPackageNameLib/RootPackageNameLib.csproj" />
     <Project Path="tests/Behavioral/SameNameImportAlias/SameNameImportAlias.csproj" />
@@ -662,6 +666,7 @@
     <Project Path="tests/Behavioral/DeepEqualScalarSlices/DeepEqualScalarSlices.csproj" />
     <Project Path="tests/Behavioral/DeepSelectRecursion/DeepSelectRecursion.csproj" />
     <Project Path="tests/Behavioral/DeferArgEnclosingCapture/DeferArgEnclosingCapture.csproj" />
+    <Project Path="tests/Behavioral/DeferBindsReceiver/DeferBindsReceiver.csproj" />
     <Project Path="tests/Behavioral/DeferCallFuncLitArgCapture/DeferCallFuncLitArgCapture.csproj" />
     <Project Path="tests/Behavioral/DeferCallOrder/DeferCallOrder.csproj" />
     <Project Path="tests/Behavioral/DeferClosure/DeferClosure.csproj" />
@@ -1026,6 +1031,7 @@
     <Project Path="tests/Behavioral/GoStmtValueReturn/GoStmtValueReturn.csproj" />
     <Project Path="tests/Behavioral/GoSyntaxIfaceFieldPointer/GoSyntaxIfaceFieldPointer.csproj" />
     <Project Path="tests/Behavioral/GoUntypedConstArg/GoUntypedConstArg.csproj" />
+    <Project Path="tests/Behavioral/HeaderStoreCommits/HeaderStoreCommits.csproj" />
     <Project Path="tests/Behavioral/HeapFoldShapes/HeapFoldShapes.csproj" />
     <Project Path="tests/Behavioral/HeapKeywordVar/HeapKeywordVar.csproj" />
     <Project Path="tests/Behavioral/HexByteStringLiteral/HexByteStringLiteral.csproj" />

@@ -34,3 +34,22 @@ func TestGoNameAttrStampsOnlyWhatTheTrimMisnames(t *testing.T) {
 		}
 	}
 }
+
+// A struct field Go spells with underscores alone is stamped, since the converter spells a repeated blank field the
+// same way. The blank field itself is not.
+func TestFieldGoNameAttrStampsUnderscoreNames(t *testing.T) {
+	for _, row := range []struct {
+		goName, emitted, want string
+	}{
+		{"__", "__", `[GoName("__")] `},
+		{"___", "___", `[GoName("___")] `},
+		{"_", "_", ""},
+		{"_", "__", ""}, // the second blank field
+		{"_x", "_x", ""},
+		{"Δt", "Δt", `[GoName("Δt")] `},
+	} {
+		if got := fieldGoNameAttr(row.goName, row.emitted); got != row.want {
+			t.Errorf("fieldGoNameAttr(%q, %q) = %q, want %q", row.goName, row.emitted, got, row.want)
+		}
+	}
+}

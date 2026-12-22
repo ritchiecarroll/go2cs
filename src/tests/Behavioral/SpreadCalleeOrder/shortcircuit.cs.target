@@ -47,7 +47,7 @@ internal static (T, T) spair<T>(T v) {
     v = v.ΔCopy();
 
     snote("spair");
-    return (v, v);
+    return (v.ΔCopy(), v);
 }
 
 internal static bool ssame<T>(T a, T b) {

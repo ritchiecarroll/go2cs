@@ -76,7 +76,12 @@ public static partial class builtin
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static void deferᶠ<TResult>(Func<TResult> action, ref GoFrame frame, bool recovers = false)
     {
-        frame.Push(GoFrame.Recovering(() => { action(); }, recovers));
+        GoFrame.DiscardingCall<TResult> call = new(action);
+
+        if (recovers)
+            frame.Push(GoFrame.Recovering(call.Invoke, recovers));
+        else
+            frame.PushDiscarding(call);
     }
 
     /// <summary>

@@ -51,7 +51,7 @@ namespace go2cs;
 /// metadata, any <c>ref</c> property the type pairs with a <c>Ꮡ</c> accessor (a promoted field's too).
 /// </para>
 /// <para>
-/// A HEADER-SHAPED struct is one exception to <c>ref</c>: an <c>unsafe.Pointer</c> field and then one or two
+/// A HEADER-SHAPED struct is one exception to <c>ref</c>: an <c>unsafe.Pointer</c> or <c>uintptr</c> field and then one or two
 /// <c>int</c> or <c>uint</c> fields, Go's slice and string headers (<see cref="IsHeaderShaped"/>). Its fields get GET/SET properties,
 /// and the setter calls <c>ж&lt;T&gt;.OnHeaderStore()</c> after the store. golib's header boxes view a slice or string
 /// variable as such a header and must commit each store to the variable, which a <c>ref</c> cannot be intercepted to
@@ -333,14 +333,17 @@ public class FieldAccessGenerator : ISourceGenerator
         if (fields.Length != 3)
             return false;
 
-        bool pointer = fields[0].Type is INamedTypeSymbol { TypeKind: TypeKind.Class } word &&
-                       word.AllInterfaces.Any(face => face.ToDisplayString() == "go.IUnsafePointer");
-
-        bool number = fields[0].Type is INamedTypeSymbol { Name: "uintptr", TypeKind: TypeKind.Struct } numberWord &&
-                      numberWord.ContainingNamespace.ToDisplayString() == "go";
-
-        return (pointer || number) && fields.Skip(1).All(field => field.Type.SpecialType is SpecialType.System_IntPtr);
+        return (IsPointerWord(fields[0].Type) || IsNumberWord(fields[0].Type)) &&
+               fields.Skip(1).All(field => field.Type.SpecialType is SpecialType.System_IntPtr);
     }
+
+    // The unsafe.Pointer class, the one class implementing golib's IUnsafePointer.
+    private static bool IsPointerWord(ITypeSymbol type) =>
+        type is INamedTypeSymbol { TypeKind: TypeKind.Class } word && word.AllInterfaces.Any(face => face.ToDisplayString() == "go.IUnsafePointer");
+
+    // golib's uintptr, the Data of reflect.SliceHeader and reflect.StringHeader.
+    private static bool IsNumberWord(ITypeSymbol type) =>
+        type is INamedTypeSymbol { Name: "uintptr", TypeKind: TypeKind.Struct } word && word.ContainingNamespace.ToDisplayString() == "go";
 
     // The GoFieldAccess classes of REFERENCED assemblies this compilation can see. Only a grant reaches one, since the
     // class is internal: a test assembly that references its package's assembly, which grants InternalsVisibleTo.
@@ -455,7 +458,7 @@ public class FieldAccessGenerator : ISourceGenerator
 
             bool reachable = compilation.IsSymbolAccessibleWithin(field, compilation.Assembly) || twin && char.IsUpper(twinName[0]);
 
-            if (IsBlank(name) || s_collisionNames.Contains(name) || !reachable || ShadowsPromotedMethod(fieldOwner, name))
+            if (IsBlank(name, field) || s_collisionNames.Contains(name) || !reachable || ShadowsPromotedMethod(fieldOwner, name))
                 continue;
 
             string accessor = $"{AddressPrefix}{name}";
@@ -695,7 +698,7 @@ public class FieldAccessGenerator : ISourceGenerator
     {
         bool foreign = !type.Locations.Any(location => location.IsInSource);
 
-        return type.GetMembers().OfType<IFieldSymbol>().Where(field => !field.IsStatic && !field.IsConst && !field.IsImplicitlyDeclared && !IsBlank(field.Name) &&
+        return type.GetMembers().OfType<IFieldSymbol>().Where(field => !field.IsStatic && !field.IsConst && !field.IsImplicitlyDeclared && !IsBlank(field.Name, field) &&
             (foreign || HasGeneratedAccessor(compilation, type, field)));
     }
 
@@ -848,7 +851,8 @@ public class FieldAccessGenerator : ISourceGenerator
 
     /// <summary>
     /// Whether <paramref name="type"/> is shaped as a Go slice or string header: exactly an <c>unsafe.Pointer</c> field
-    /// (the one class implementing golib's <c>IUnsafePointer</c>) and then one or two <c>int</c> or <c>uint</c> fields, in declaration
+    /// (the one class implementing golib's <c>IUnsafePointer</c>) or a <c>uintptr</c> one (reflect.SliceHeader's
+    /// <c>Data</c>), and then one or two <c>int</c> or <c>uint</c> fields, in declaration
     /// order, as golib's SliceHeaderBox and StringHeaderBox require.
     /// </summary>
     internal static bool IsHeaderShaped(INamedTypeSymbol type)
@@ -860,11 +864,8 @@ public class FieldAccessGenerator : ISourceGenerator
         if (fields.Length is not (2 or 3))
             return false;
 
-        if (fields[0].Type is not INamedTypeSymbol { TypeKind: TypeKind.Class } pointer ||
-            !pointer.AllInterfaces.Any(face => face.ToDisplayString() == "go.IUnsafePointer"))
-        {
+        if (!IsPointerWord(fields[0].Type) && !IsNumberWord(fields[0].Type))
             return false;
-        }
 
         // Go's int (nint), or a uint (nuint): github.com/zeebo/xxh3's `str{p unsafe.Pointer; l uint}` (C45).
         return fields.Skip(1).All(field => field.Type.SpecialType is SpecialType.System_IntPtr or SpecialType.System_UIntPtr);
@@ -906,7 +907,8 @@ public class FieldAccessGenerator : ISourceGenerator
         name is "extension" or "field" ? $"@{name}" : EscapeCsKeyword(name);
 
     // Go's blank field and the converter's uniquified repeats of it (`_`, `__`, ...) have no address and no accessor.
-    private static bool IsBlank(string name) => name.Length > 0 && name.All(c => c == '_');
+    // A field Go itself spells `__` carries a [GoName] stamp and is an ordinary one.
+    private static bool IsBlank(string name, IFieldSymbol field) => name.Length > 0 && name.All(c => c == '_') && Common.GetGoNameStamp(field) is null;
 
     private static string TypeParameterList(INamedTypeSymbol type) =>
         type.TypeParameters.Length == 0 ? "" : $"<{string.Join(", ", type.TypeParameters.Select(parameter => EscapeCsKeyword(parameter.Name)))}>";

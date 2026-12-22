@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"go/ast"
 	"go/token"
+	"go/types"
 	"strconv"
 	"strings"
 )
@@ -60,9 +61,12 @@ import (
 //	no recover    the frame's catch/recover protocol is untouched by this cut
 //	no named result   a named-result exit reads results AFTER the finally; not in this increment
 //	no Goexit/Exit    a call that never returns must not have its finally semantics reasoned about
-//	receiver stable   neither the receiver nor any prefix of the path is reassigned or addressed
-//	                  — `defer c.mu.Unlock(); c = other` unlocks the ORIGINAL c's mutex in Go and
-//	                  would unlock the NEW one here, silently
+//	receiver stable   the receiver is not reassigned or addressed — `defer c.mu.Unlock(); c = other`
+//	                  unlocks the ORIGINAL c's mutex in Go and would unlock the NEW one here, silently
+//	address fixed     the method has a POINTER receiver, and no pointer lies between the method's own
+//	                  receiver and the operand — `defer c.conn.Close(); c.conn = other`, with conn a
+//	                  pointer, closes the ORIGINAL conn in Go, and a value method copies its receiver at
+//	                  the statement (fixedReceiverAddress)
 //	prefix dereferenced first   some node PROVABLY EXECUTED before the defer already dereferences
 //	                  the same prefix, so a nil receiver panics there in BOTH forms and the moved
 //	                  evaluation can never be the first panic. Measured at THREE sites with no
@@ -176,9 +180,9 @@ func (v *Visitor) planDeferFinallyLowering(funcDecl *ast.FuncDecl) {
 			return
 		}
 
-		// An INTERFACE field's method is read from the interface at the statement: a nil one panics there, and a field
-		// assigned afterwards does not change the call. The finally would read the field at exit.
-		if v.interfaceMethodValue(deferStmt.Call.Fun) {
+		// The finally reads the operand at exit, so it must be one that nothing between the statement and the exit can
+		// change: the address a pointer method takes, and one that is reached without reading a pointer.
+		if !v.fixedReceiverAddress(deferStmt.Call.Fun.(*ast.SelectorExpr), funcDecl) {
 			return
 		}
 
@@ -196,6 +200,76 @@ func (v *Visitor) planDeferFinallyLowering(funcDecl *ast.FuncDecl) {
 			flagName: GoFrameVar + "d" + strconv.Itoa(i+1),
 		})
 	}
+}
+
+// fixedReceiverAddress reports whether a deferred call on the enclosing method's receiver, `<recv>.<Method>()` or
+// `<recv>.<field>.<Method>()`, passes an address that is the same at the defer statement and at the exit. Go evaluates
+// the operand at the statement:
+//
+//   - an interface's method is read from the interface there, a func field's value is read there, and a value method's
+//     receiver is copied there, so `s.v.id = "new"` after `defer s.v.Show()` does not show. None of these is an address.
+//   - a pointer method takes the operand's address, which is the receiver's own address plus a fixed offset unless the
+//     path reads a pointer: a pointer field (`defer s.p.Close(); s.p = other`) or an embedded pointer.
+//
+// The identifier is compared as an object: a local of the receiver's name (`var s = other; defer s.Close()`) is not in
+// scope in the finally.
+func (v *Visitor) fixedReceiverAddress(callee *ast.SelectorExpr, funcDecl *ast.FuncDecl) bool {
+	selection, ok := v.info.Selections[callee]
+
+	if !ok || selection.Kind() != types.MethodVal {
+		return false
+	}
+
+	signature, ok := selection.Obj().Type().(*types.Signature)
+
+	if !ok || signature.Recv() == nil {
+		return false
+	}
+
+	if _, isPointer := types.Unalias(signature.Recv().Type()).(*types.Pointer); !isPointer {
+		return false
+	}
+
+	root := ast.Expr(callee.X)
+	path := selection.Index()[:len(selection.Index())-1]
+
+	if field, isField := root.(*ast.SelectorExpr); isField {
+		fieldSelection, ok := v.info.Selections[field]
+
+		if !ok || fieldSelection.Kind() != types.FieldVal {
+			return false
+		}
+
+		root = field.X
+		path = append(append([]int{}, fieldSelection.Index()...), path...)
+	}
+
+	receiver, ok := root.(*ast.Ident)
+
+	if !ok || v.info.Uses[receiver] == nil || v.info.Uses[receiver] != v.info.Defs[funcDecl.Recv.List[0].Names[0]] {
+		return false
+	}
+
+	// The receiver's own pointer is read here once; it cannot change (receiverPathUnstable).
+	operand := v.info.TypeOf(receiver)
+
+	if pointer, isPointer := operand.Underlying().(*types.Pointer); isPointer {
+		operand = pointer.Elem()
+	}
+
+	for _, index := range path {
+		structType, isStruct := operand.Underlying().(*types.Struct)
+
+		if !isStruct {
+			return false
+		}
+
+		operand = structType.Field(index).Type()
+	}
+
+	_, isPointer := operand.Underlying().(*types.Pointer)
+
+	return !isPointer
 }
 
 // funcDeclReceiverName is the method receiver's name, or "" for a function, a blank receiver or an
@@ -336,6 +410,12 @@ func receiverPathUnstable(body *ast.BlockStmt, recvName string) bool {
 		switch n := node.(type) {
 		case *ast.AssignStmt:
 			for _, lhs := range n.Lhs {
+				if ident, ok := ast.Unparen(lhs).(*ast.Ident); ok && ident.Name == recvName {
+					unstable = true
+				}
+			}
+		case *ast.RangeStmt:
+			for _, lhs := range []ast.Expr{n.Key, n.Value} {
 				if ident, ok := lhs.(*ast.Ident); ok && ident.Name == recvName {
 					unstable = true
 				}

@@ -53,6 +53,10 @@ public static Action<nint, nint> Swapper(any Δslice) {
         if (!s.IndexIsValid(i) || !s.IndexIsValid(j)) {
             throw panic("reflect: slice index out of range");
         }
+        // In place, as Go's typedmemmove swap is: an element that is an array keeps its storage (golib's ReflectSwap).
+        if (s is IGoReflectSlice elements && elements.ReflectSwap(i, j)) {
+            return;
+        }
         (s[i], s[j]) = (s[j], s[i]);
     };
 }

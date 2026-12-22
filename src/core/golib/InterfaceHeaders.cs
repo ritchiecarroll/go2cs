@@ -193,7 +193,8 @@ internal sealed record InterfaceWordCopy(object Box, nuint? Number);
 
 /// <summary>
 /// The converter's WHOLE store through a header reinterpretation, <c>*(*H)(unsafe.Pointer(&amp;x)) = h</c> with x an
-/// interface: the store, then <see cref="ж{T}.OnHeaderStore"/>, so a header box commits it (a no-op on every other box).
+/// interface, a slice or a string: the store, then <see cref="ж{T}.OnHeaderStore"/>, so a header box commits it (a no-op
+/// on every other box).
 /// </summary>
 [EditorBrowsable(EditorBrowsableState.Never)]
 public static class HeaderStore
@@ -203,5 +204,16 @@ public static class HeaderStore
     {
         box.Value = value;
         box.OnHeaderStore();
+    }
+
+    /// <summary>
+    /// <c>*box = *source</c>: <see cref="Store{T}"/> of the header <paramref name="source"/> points at. A header whose Data
+    /// is a NUMBER names memory only through the box it was minted from, which the token registry holds weakly, so the
+    /// source must live until the commit has resolved the number.
+    /// </summary>
+    public static void Copy<T>(ж<T> box, ж<T> source)
+    {
+        Store(box, source.Value);
+        GC.KeepAlive(source);
     }
 }

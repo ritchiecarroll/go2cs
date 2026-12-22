@@ -253,7 +253,7 @@ private static readonly @string definedTemplatesAreˢᵇ = "; defined templates 
 // prefixed by the string "; defined templates are: ". If there are none,
 // it returns the empty string. For generating an error message here
 // and in [html/template].
-internal static @string DefinedTemplates⁔(/*this*/ ж<Template> Ꮡt) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+internal static @string DefinedTemplates⁔(/*this*/ ж<Template> Ꮡt) { GoFrame ᒐ = default; try {
     ref var t = ref Ꮡt.DerefOrNull();
 
     if (t.common == nil) {
@@ -261,7 +261,7 @@ internal static @string DefinedTemplates⁔(/*this*/ ж<Template> Ꮡt) { GoFram
     }
     ref var b = ref heap(new strings.Builder(), out var Ꮡb);
     Ꮡt.of(Template.ᏑmuTmpl).RLock();
-    /* defer t.muTmpl.RUnlock() */ ᒐd1 = true;
+    defer(Ꮡt.of(Template.ᏑmuTmpl).RUnlock, ref ᒐ);
     foreach (var (name, tmpl) in t.tmpl) {
         if (tmpl.Tree == nil || tmpl.Root == nil) {
             continue;
@@ -274,7 +274,7 @@ internal static @string DefinedTemplates⁔(/*this*/ ж<Template> Ꮡt) { GoFram
         fmt.Fprintf(new strings_BuilderжWriter(Ꮡb), "%q"u8, name);
     }
     return b.String();
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡt.of(Template.ᏑmuTmpl).RUnlock(); ᒐ.Run(); } }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Sentinel errors for use with panic to signal early exits from range loops.
 internal static error walkBreak = errors.New("break");
