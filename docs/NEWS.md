@@ -176,7 +176,8 @@ security release.
        page). The break is in Upgrading. -->
 - **More of the runtime is Go's.** `sync.RWMutex` is Go's own code; `sync.Pool` ages its caches at every garbage
   collection; `atomic.CompareAndSwapPointer` compares addresses; `%p` prints the number `unsafe.Pointer(p)` carries;
-  and `GOMAXPROCS` follows Go's rule, the cgroup's CPU limit on Linux included.
+  an `unsafe.Pointer` read through `reflect` or printed is still the same pointer; and `GOMAXPROCS` follows Go's rule,
+  the cgroup's CPU limit on Linux included.
   <!-- Trains 1, 2 and 6 (the draft's bullets, on the companion page): bfdb234ea5, cfab663076, bf262dff62,
        a61eec7463, ebbb1c850f, 0f96e28773. -->
 - **Windows, macOS and Native AOT.** On Apple silicon the packages carry the `arm64` standard library, and
@@ -1503,7 +1504,7 @@ reported it abandoned instead of its own result. `t.Deadline()` now reports the 
      time"; GolibTests ProfilerOwnAllocationTests, child-process bound; found as an 84-minute hang of GolibTests Debug in
      batch 283's battery; no platform named). GOARCH: merge 26186c1739 (28cfcf657e darwin, 030725e30e windows: Windows on
      Arm UNMEASURED, no package ships for it; osx-arm64 debug/buildinfo 211, net/http/pprof 15, go/build 57, gcimporter
-     634 validate per the merge subject); KnownIssues.md:4311-4315#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, and 2026-12-18 for the #43 move, where
+     634 validate per the merge subject); KnownIssues.md:4330-4334#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, and 2026-12-18 for the #43 move, where
      the entry, condensed, moved under Issues in older versions); NEWS 1.26.10.3 (line
      229) called it planned work. FuncForPC: merge 40b021f8c4 (b20b20c5db; rows read as master on linux, darwin both
      RIDs and windows). os.Args: merge 813f55b5e8 (6a87a161f4: GolibTests WindowsCommandLineTests, windows/amd64; the

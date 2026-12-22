@@ -263,16 +263,16 @@ internal static void layoutArm() {
     ref var n = ref heap<nint>(7, out var Ꮡn);
     arm("struct view var", [GoFunc("layoutArm.func1")] () => {
         ref var w = ref heap<withPT>(new withPT(new PT(Ꮡn), 5), out var Ꮡw);
-        return honestB([GoFunc("layoutArm.func1.1")] () => (Ꮡw.Reinterpret<withPT, withIP>()).Value.b);
+        return honestB([GoFunc("layoutArm.func1.1")] () => (Ꮡw.Reinterpret<withPT, withIP>()).b);
     });
     arm("struct view elem", [GoFunc("layoutArm.func2")] () => {
         var s = slice<withPT>([new(new PT(Ꮡn), 5)]);
         var sʗ1 = s;
-        return honestB([GoFunc("layoutArm.func2.1")] () => (Ꮡ(sʗ1, 0).Reinterpret<withPT, withIP>()).Value.b);
+        return honestB([GoFunc("layoutArm.func2.1")] () => (Ꮡ(sʗ1, 0).Reinterpret<withPT, withIP>()).b);
     });
     arm("struct view back", [GoFunc("layoutArm.func3")] () => {
         ref var w = ref heap<withIP>(new withIP(Ꮡn, 5), out var Ꮡw);
-        return honestB([GoFunc("layoutArm.func3.1")] () => (Ꮡw.Reinterpret<withIP, withPT>()).Value.b);
+        return honestB([GoFunc("layoutArm.func3.1")] () => (Ꮡw.Reinterpret<withIP, withPT>()).b);
     });
     arm("struct view scalar", [GoFunc("layoutArm.func4")] () => {
         ref var w = ref heap<withPT>(new withPT(new PT(Ꮡn), 5), out var Ꮡw);
@@ -282,7 +282,14 @@ internal static void layoutArm() {
         var p = v.Ꮡb;
         return fmt.Sprint(r, " ", w.b, " ", p.Value);
     });
-    arm("slice of a variable", [GoFunc("layoutArm.func5")] () => {
+    arm("struct view inline", [GoFunc("layoutArm.func5")] () => {
+        ref var w = ref heap<withPT>(new withPT(new PT(Ꮡn), 5), out var Ꮡw);
+        nint r = (Ꮡw.Reinterpret<withPT, withIP>()).b;
+        (Ꮡw.Reinterpret<withPT, withIP>()).b = 6;
+        var p = Ꮡw.Reinterpret<withPT, withIP>().Ꮡb;
+        return fmt.Sprint(r, " ", w.b, " ", p.Value);
+    });
+    arm("slice of a variable", [GoFunc("layoutArm.func6")] () => {
         ref var k = ref heap<nint>(7, out var Ꮡk);
         var s = @unsafe.Slice(Ꮡk, 1);
         s[0] = 9;
@@ -290,12 +297,12 @@ internal static void layoutArm() {
         k = 11;
         return fmt.Sprint(len(s), r, s[0]);
     });
-    arm("slice of a pointer, n 0", [GoFunc("layoutArm.func6")] () => {
+    arm("slice of a pointer, n 0", [GoFunc("layoutArm.func7")] () => {
         ref var x = ref heap<ж<nint>>(Ꮡn, out var Ꮡx);
         var s = @unsafe.Slice(Ꮡx, 0);
         return fmt.Sprint(len(s), cap(s), s == nil);
     });
-    arm("slice of a field", [GoFunc("layoutArm.func7")] () => {
+    arm("slice of a field", [GoFunc("layoutArm.func8")] () => {
         ref var st = ref heap<pairInts>(new pairInts(1, 2), out var Ꮡst);
         var s = @unsafe.Slice(Ꮡst.Ꮡb, 1);
         s[0] = 9;
@@ -305,18 +312,18 @@ internal static void layoutArm() {
         var evalᴛ2 = @unsafe.SliceData(s);
         return fmt.Sprint(r, " ", s[0], " ", st.a, " ", evalᴛ1, " ", evalᴛ2 == Ꮡst.Ꮡb);
     });
-    arm("slice of a variable, its pointer", [GoFunc("layoutArm.func8")] () => {
+    arm("slice of a variable, its pointer", [GoFunc("layoutArm.func9")] () => {
         ref var k = ref heap<nint>(7, out var Ꮡk);
         var s = @unsafe.Slice(Ꮡk, 1);
         return fmt.Sprint(Ꮡ(s, 0) == Ꮡk, " ", @unsafe.SliceData(s) == Ꮡk);
     });
-    arm("slice of a field beside a pointer", [GoFunc("layoutArm.func9")] () => honestB([GoFunc("layoutArm.func9.1")] () => {
+    arm("slice of a field beside a pointer", [GoFunc("layoutArm.func10")] () => honestB([GoFunc("layoutArm.func10.1")] () => {
             ref var h = ref heap<holdsInt>(new holdsInt(Ꮡn, 1), out var Ꮡh);
             var s = @unsafe.Slice(Ꮡh.Ꮡk, 1);
             s[0] = 5;
             return h.k;
         }));
-    arm("slice of an array variable", [GoFunc("layoutArm.func10")] () => honestB([GoFunc("layoutArm.func10.1")] () => {
+    arm("slice of an array variable", [GoFunc("layoutArm.func11")] () => honestB([GoFunc("layoutArm.func11.1")] () => {
             ref var a = ref heap(new array<nint>(2), out var Ꮡa);
             var s = @unsafe.Slice(Ꮡa, 1);
             s[0][1] = 5;

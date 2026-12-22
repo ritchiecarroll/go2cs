@@ -404,7 +404,7 @@ func wrap[T ~*node](q *node) T { return T(q) }
 ```csharp
 internal static nint value<T>(T p)
     where T : /* ~*go2cs/TypeParamPointerCoreConv.node */ ICorePointer<T, node>
-{ return (p?.Box).Value.v; }
+{ return (p?.Box).v; }
 
 internal static T wrap<T>(ж<node> q)
     where T : /* ~*go2cs/TypeParamPointerCoreConv.node */ ICorePointer<T, node>
@@ -417,7 +417,7 @@ factory, the identity for `ж<node>` and the constructor for a named pointer. A 
 `new NodePtr(p?.Box)`, one between two such parameters `U.FromBox(p?.Box)`, and `*p` reads the interface's `Value`. A
 `*node` assigned to a `T`, used to initialize one or returned as one is `T.FromBox(q)` as well. The
 constraint carries no `new()`, which the abstract `ж<node>` cannot meet. An ERASED `[T *node]` converted to `*node` is
-the parameter's box itself, `(p).Value.v`. (Guarded by `TypeParamPointerCoreConv`: both directions, a named pointer
+the parameter's box itself, `(p).v`. (Guarded by `TypeParamPointerCoreConv`: both directions, a named pointer
 on either side, two parameters, a dereference read and written, an exact union, a generic type's field at its zero
 value, a `*node` assigned, initialized and returned as `T`, and the erased case, values vs Go.)<!-- 2026-12-16 (P1, COORD 221622Z, design ruled 234420Z): at 2fee9c02ae the
 row failed CS0030 x10 and CS1061 x5; the erased conversion fell past isTypeConversion and cast the dereferenced alias.
