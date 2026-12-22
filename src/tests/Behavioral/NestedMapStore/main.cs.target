@@ -76,6 +76,9 @@ internal static void main() { GoFrame ᒐ = default; try {
     (_, ((IMap<nint, bool>)seen["s"])[2]) = m["none"]["a", ꟷ];
     for (m["x"].Set("i", 0); m["x"]["i"] < 3; ((IMap<@string, nint>)m["x"])["i"]++) {
     }
+    for (nint i = 0; i < 2; m["x"].Set("p", i)) {
+        i++;
+    }
     foreach (var (iᴛ1, vᴛ1) in range(slice<nint>([5, 6]))) {
         ((IMap<@string, nint>)m["x"])["r"] = iᴛ1;
         ((IMap<@string, nint>)m["x"])["v"] = vᴛ1;

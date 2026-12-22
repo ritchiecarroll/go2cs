@@ -63,6 +63,9 @@ func main() {
 	_, seen["s"][2] = m["none"]["a"]
 	for m["x"]["i"] = 0; m["x"]["i"] < 3; m["x"]["i"]++ {
 	}
+	for i := 0; i < 2; m["x"]["p"] = i {
+		i++
+	}
 	for m["x"]["r"], m["x"]["v"] = range []int{5, 6} {
 	}
 	ch := make(chan int, 1)

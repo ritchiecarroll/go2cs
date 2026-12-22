@@ -52,6 +52,9 @@ func main() {
 	m["x"]["e"] = 3
 	for m["x"]["f"] = 0; m["x"]["f"] < 2; m["x"]["f"]++ {
 	}
+	for i := 0; i < 2; m["x"]["p"] = i {
+		i++
+	}
 	d := map[int]counts{1: {}}
 	d[1]["g"]++
 	s := []map[string]int{{}}
@@ -97,6 +100,7 @@ func main() {
 		`["c"]++;`,
 		`(((IMap<@string, nint>)m["x"])["d"], ok) = pair();`,
 		`m["x"].Set("e", 3);`,
+		`i < 2; m["x"].Set("p", i)) {`,
 		`for (m["x"].Set("f", 0); m["x"]["f"] < 2; ((IMap<@string, nint>)m["x"])["f"]++) {`,
 		`((IMap<@string, nint>)d[1])["g"]++;`,
 		`    s[0]["h"]++;`,
