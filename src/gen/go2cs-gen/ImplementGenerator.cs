@@ -710,6 +710,7 @@ public class ImplementGenerator : ISourceGenerator
                     // are `@`-escaped for the same reason the method name above is — see
                     // ToParameterInfos (sync.Map's `CompareAndSwap(key, old, new any)`).
                     Parameters = info.method.Parameters.ToParameterInfos(withRefKind: true),
+                    IsVariadic = info.method.Parameters is [.., { IsParams: true }],
                     GenericTypes = string.Join(", ", info.method.TypeParameters.Select(type => type.ToDisplayString())),
                     TypeConstraints = info.method.TypeParameters.ToDictionary(type => type.Name, type => type.ConstraintTypes.Select(constraint => constraint.ToDisplayString()).ToArray()),
                     // A Go-UNEXPORTED interface method (lowercase name → its C# extension impl is

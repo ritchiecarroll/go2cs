@@ -281,7 +281,7 @@ internal class InterfaceImplTemplate : TemplateBase
                 // nested in the package class — must be named through it.
                 string qualifiedStruct = $"{PackageName}_package.{StructName}";
 
-                string typedParameters = method.GetTypedParameters(false);
+                string typedParameters = method.GetTypedParameters(false, callable: true);
                 string parameterList = string.IsNullOrEmpty(typedParameters) ?
                     $"this {qualifiedStruct} {receiver}" :
                     $"this {qualifiedStruct} {receiver}, {typedParameters}";
@@ -326,7 +326,7 @@ internal class InterfaceImplTemplate : TemplateBase
 
                 string receiver = $"{AddressPrefix}recv";
                 string qualifiedStruct = $"{PackageName}_package.{StructName}";
-                string typedParameters = method.GetTypedParameters(false);
+                string typedParameters = method.GetTypedParameters(false, callable: true);
                 string parameterList = string.IsNullOrEmpty(typedParameters) ?
                     $"this global::go.ж<{qualifiedStruct}> {receiver}" :
                     $"this global::go.ж<{qualifiedStruct}> {receiver}, {typedParameters}";
@@ -388,7 +388,7 @@ internal class InterfaceImplTemplate : TemplateBase
                     bool shadowed = ShadowedMemberNames.Contains(simpleMethodName.TrimStart('@'));
 
                     result.Append($"// '{simpleInterfaceName}.{simpleMethodName}()' {(shadowed ? "explicit" : "implicit")} implementation mapped to promoted interface receiver method{(shadowed ? ", the struct's own member of that name shadows it" : "")}:\r\n        ");
-                    result.Append($"[{ForwarderAttributes}] {(shadowed ? "" : "public ")}{method.ReturnType} {method.GetSignature()} => {EmbedField}.{simpleMethodName}{method.GetGenericSignature()}({method.CallParameters});");
+                    result.Append($"[{ForwarderAttributes}] {(shadowed ? "" : "public ")}{method.ReturnType} {method.GetSignature(callable: !shadowed)} => {EmbedField}.{simpleMethodName}{method.GetGenericSignature()}({method.CallParameters});");
                 }
                 else if (!methodOverriden && method.IsInaccessibleMarker && method.ForwardTargetReachable == false)
                 {

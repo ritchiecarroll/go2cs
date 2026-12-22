@@ -4441,6 +4441,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckValueTypeMethodConstraint() => CheckTarget("ValueTypeMethodConstraint");
 
     [TestMethod]
+    public void CheckVariadicPromotedInterface() => CheckTarget("VariadicPromotedInterface");
+
+    [TestMethod]
     public void CheckVarInitAfterFuncScope() => CheckTarget("VarInitAfterFuncScope");
 
     [TestMethod]

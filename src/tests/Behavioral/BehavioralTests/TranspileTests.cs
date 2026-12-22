@@ -4438,6 +4438,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckValueTypeMethodConstraint() => CheckTarget("ValueTypeMethodConstraint");
 
     [TestMethod]
+    public void CheckVariadicPromotedInterface() => CheckTarget("VariadicPromotedInterface");
+
+    [TestMethod]
     public void CheckVarInitAfterFuncScope() => CheckTarget("VarInitAfterFuncScope");
 
     [TestMethod]

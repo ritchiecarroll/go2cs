@@ -232,8 +232,20 @@ public record MethodInfo
 
     public string TypedParameters => GetTypedParameters(true);
 
-    public string GetTypedParameters(bool allowDiscarded)
+    // Set for an interface member whose last parameter is a Go variadic (`params variadic<T>`). Parameters holds its bare
+    // type, which is what an explicit implementation declares; a forwarder that Go code calls by name asks for the
+    // `params` form (callable: true), so a call can list the elements or leave them out.
+    public bool IsVariadic { get; init; }
+
+    public string GetTypedParameters(bool allowDiscarded, bool callable = false)
     {
+        if (callable && IsVariadic && Parameters.Length > 0)
+        {
+            (string type, string name)[] parameters = [.. Parameters];
+            parameters[^1] = ($"params {parameters[^1].type}", parameters[^1].name);
+            return (this with { Parameters = parameters }).GetTypedParameters(allowDiscarded);
+        }
+
         return string.Join(", ", Parameters.Select((param, index) =>
         {
             if (ParameterIdentifier(param.name) == "_")
@@ -243,7 +255,7 @@ public record MethodInfo
         }));
     }
 
-    public string GetSignature(bool allowDiscarded = true)
+    public string GetSignature(bool allowDiscarded = true, bool callable = false)
     {
         // The method name is emitted here as its own declaration-identifier token, so a Go
         // "sealing" method whose name is a C# reserved keyword — testing.TB.private(), the
@@ -252,7 +264,7 @@ public record MethodInfo
         // through AllInterfaces would otherwise emit `void private()` (CS1520), corrupting the
         // enclosing class body. EscapeCsKeyword is a no-op for non-keywords and for names that
         // are already escaped or qualified, so this is safe for every caller.
-        return $"{EscapeCsKeyword(Name)}{GetGenericSignature()}({GetTypedParameters(allowDiscarded)}){GetWhereConstraints()}";
+        return $"{EscapeCsKeyword(Name)}{GetGenericSignature()}({GetTypedParameters(allowDiscarded, callable)}){GetWhereConstraints()}";
     }
 
     public string GetGenericSignature()
