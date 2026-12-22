@@ -456,6 +456,9 @@
   packages. A pointer type argument meets a constraint that is generic, written in place or declared in another
   package. A constraint that names its own parameter (`N Tree[N]`) accepts a `T` held in a field, a slice or a map.
   Two conversions that each need an adapter of their own, such as urfave/cli's int and string slice flags, no longer
-  share one class name (CS0102).
+  share one class name (CS0102). A `[]E` is assigned to a type parameter over it (`S ~[]E`, CS0029), and a pointer is
+  passed where a generic function infers its type argument through a generic interface (CS0411). A small urfave/cli v2
+  program prints what it prints in Go; its own tests were not run.
   <!-- rows GenericInPlaceInterface, GenericInPlaceInterfaceCrossPackage, GenericConstraintProxy, WitnessConstraintForms, SelfConstraintValues,
-       ClosedAdapterInstantiations; closedCarrier.go assignClosedAdapterOrdinals. -->
+       ClosedAdapterInstantiations, SliceIntoTypeParameter, InferredInterfaceArgument; closedCarrier.go
+       assignClosedAdapterOrdinals, coreTypeParamAssign.go. -->

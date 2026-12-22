@@ -626,6 +626,61 @@ arms had 17 errors at that tip, the address-of arms' CS0128 among them. convSlic
 *types.Pointer, and isTypeConversion did not claim a pointer-to-type-literal target over a type parameter, so the
 conversion arms that already handled `(*node)(p)` never saw it. -->
 
+## A slice assigned to a type parameter over it converts through `S.Wrap`
+
+Go assigns a `[]E` to a type parameter `S ~[]E` without a conversion, at every position that assigns: an assignment, a
+declaration, a return, a composite literal, an argument, a send and a tuple. In C# a type parameter has no conversion
+from `slice<E>` (CS0029, or CS0030 with a cast), so the converter writes one with golib's `ISliceWrap<S, E>`, which a
+plain slice and every named slice type implement. It wraps the same window, so the two values share their elements and
+a nil slice stays nil:
+
+<!-- source: src/tests/Behavioral/SliceIntoTypeParameter/main.go:23-26 -->
+```go
+func apply[T source[E], S ~[]E, E any](target T, destination *S) func() {
+	*destination = target.Get()
+	return func() { *destination = target.Get() }
+}
+```
+
+<!-- source: src/tests/Behavioral/SliceIntoTypeParameter/main.cs.target:25-38 -->
+```csharp
+internal static Action apply<T, S, E>(T target, ж<S> Ꮡdestination)
+    where T : source<E>
+    where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
+{
+    target = target.ΔCopy();
+    ref var destination = ref Ꮡdestination.DerefOrNull();
+
+    var evalᴛ1 = S.Wrap(target.Get());
+    destination = evalᴛ1;
+    return [GoFunc("apply[...].func1")] () => {
+        var evalᴛ2 = S.Wrap(target.Get());
+        Ꮡdestination.ValueSlot = evalᴛ2;
+    };
+}
+```
+
+One element of a tuple that a call returns is wrapped where the tuple is taken apart. `return fetch(s, fail)`, with
+`fetch` returning `([]E, error)` and the function `(S, error)`, is:
+
+<!-- source: src/tests/Behavioral/SliceIntoTypeParameter/main.cs.target:93-98 -->
+```csharp
+internal static partial (S, error) forward<S, E>(source<E> s, bool fail)
+    where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
+{
+    var (ᴛ1, ᴛ2) = fetch(s, fail);
+    return (S.Wrap(ᴛ1), ᴛ2);
+}
+```
+
+The conversion `S(x)` takes the same form, from a slice, from another type parameter over the same elements and from a
+string (`S ~[]byte`). The other direction, an `S` where a `[]E` is wanted, was already converted by the slice's own
+members. A map or a channel assigned to a type parameter over it has no such factory and does not compile:
+see [Known issues](../KnownIssues.md#a-map-or-a-channel-assigned-to-a-type-parameter-over-it-does-not-compile).
+(Guarded by `SliceIntoTypeParameter`, each position and the shared elements vs Go.)<!-- 2026-12-22, P1
+(claude/p1-generic-constraint-forms): urfave/cli v2's SliceFlag.Apply (`*destination = target.Get()`) failed CS0029.
+coreTypeParamAssign.go markSliceIntoTypeParamSlots walks the slots with chanDirectionCargo.go's shared walk. -->
+
 ## The pointer-method idiom `[T any, PT interface{ *T; M() }]` erases `PT` and calls its methods through a shape witness
 
 Go's idiom for "construct a `T`, then call a pointer-receiver method on it" pairs a type parameter with a second one
@@ -2616,6 +2671,24 @@ Three further shapes in the same family, all met in `slices`' converted test sui
   A written ANONYMOUS type argument is lifted before the list is rendered (Go 1.26 reflect's `testTypeAssert[interface{ A() }](t, vv, nil, false)`). The completed list renders each position from its go/types TYPE, and only visiting a type expression lifts an anonymous interface or struct, so an unvisited written argument would render as raw Go text, `interface{A()}`, an unresolved dynamic type that fails reflect's whole `-tests` conversion. `liftWrittenTypeArgs` visits each written argument that spells an anonymous type. It emits `testTypeAssert<TestTypeAssert_type, testTypeWithMethod, …>`, the lift and name a complete list gives. Guarded by `TestPartialInstantiationLiftsAnonymousTypeArg` and the `PartialInstantiationAnonymousTypeArg` behavioral project, which asserts through each lifted interface and gets Go's answers.
 
 Every one of the four is an ADDITION to the trigger set rather than a replacement, and each is gated on a property that is arithmetic rather than heuristic (is this argument a function reference; did this position receive an argument; is the written list shorter than the resolved one), which keeps them to exactly the shapes that need them; the production code of `slices` and `maps`, which leans hardest on this inference, emits no differently for them. <!-- at landing: CNR over 645 behavioral packages moved only the guard project; a seeded reconvert of the stdlib re-emitted 4,173 artifacts, 0 changed, 0 new; marker gate 0 violations across 78 marked files. --> Guarded by the `MethodGroupGenericArg` extension, which without these rules fails with exactly the `slices` error set — CS0411 ×4 (instantiated method-group argument, empty variadic, bare-ident generic value ×2) plus CS0305 ×1 (partial instantiation).
+
+### A type argument inferred through a generic interface
+
+`count[E any](l lister[E])` called as `count(b)`, with `b` a `*box[int]`, fixes `E` from the methods of `b`. C# infers
+from a value whose struct implements the interface, as `pair` does here, but nothing from a pointer's box. That
+argument is converted to the interface anyway, and the converter converts it to the parameter's INSTANTIATED type, so
+the adapter's own type carries the argument and the call keeps its short form:
+
+<!-- source: src/tests/Behavioral/InferredInterfaceArgument/main.cs.target:94-95 -->
+```csharp
+fmt.Println(count(new boxжlister<nint>(b)), count(new wordsжlister(w)), count(p), count(new names(new @string[]{"x"}.slice())), count(new pairжlister(Ꮡp)));
+fmt.Println(count(new boxжlister<@string>(Ꮡ(new box<@string>(["y"])))), count(new wordsжlister(Ꮡ(new words()))), count<nint>(new boxжlister<nint>(b)));
+```
+
+That is the text of a call that spells its type argument (`count[int](b)`), less the type argument. (Guarded by
+`InferredInterfaceArgument`: pointers, values, a defined slice, a variadic parameter, a method of a generic type,
+`defer`, and a generic interface in another package, vs Go.)<!-- 2026-12-22, P1 (claude/p1-generic-constraint-forms):
+CS0411 or CS1503 before; markInterfaceParamArg took the parameter's open type and minted no conversion. -->
 
 ### A NAMED composite argument at an UNNAMED composite parameter
 

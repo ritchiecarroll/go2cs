@@ -2646,6 +2646,26 @@ type set holds the slice types (`[T ~[]int]`). Each compares with `nil` and conv
      (970), and 0 in atlas ranks 1-25 on linux and windows (50 loads). Pin:
      TestMixedNilableTypeSetNilCompareKnownIssuePinned (src/go2cs/mixedNilableTypeSetPin_test.go). -->
 
+## A map or a channel assigned to a type parameter over it does not compile {#a-map-or-a-channel-assigned-to-a-type-parameter-over-it-does-not-compile}
+
+**Symptom.** A converted package fails to build (CS0029, or CS0030 for a conversion) when a generic function assigns
+or returns a plain map or channel as its type parameter, or converts one to it: with `in` a `map[K]V` and
+`[M ~map[K]V]`, `var m M = in`, `return in` and `return M(in)`, and the same with `[C ~chan E]` and a `chan E`. The
+conversion back to the plain map, `(map[K]V)(m)`, fails too, and so does a `C` assigned or returned as a `chan E`.
+
+**Cause.** C# has no conversion from a class or struct to a type parameter. For a slice, go2cs calls a factory that
+every slice type carries. Map and channel types have no such factory yet.
+
+**Workaround.** Convert where the type is concrete (`names(in)` at the call), or build the value as the parameter's
+own type, with `make(M, len(in))` and a copy, or `make(C, n)`. To read a parameter as the plain map, assign or return
+it without a conversion (`return m` as a `map[K]V`), which builds. For a channel, convert at the call.
+
+<!-- 2026-12-22 (P1, claude/p1-generic-constraint-forms, beside the slice cure). Built (scratch probe): CS0029 x5 and
+     CS0030 x3 at the converter of that seat; the workaround forms build and run as in Go. The converted standard
+     library builds, so it holds no site; no module census was taken. A cure needs the counterpart of golib's ISliceWrap
+     for IMap and IChannel, the two generated wrapper templates and the where clauses. Pin:
+     TestMapAndChannelIntoTypeParameterKnownIssue (src/go2cs/sliceTypeParamAssign_test.go). -->
+
 ## A select or a conversion to a plain channel on a channel type parameter does not compile {#a-select-or-a-conversion-to-a-plain-channel-on-a-channel-type-parameter-does-not-compile}
 
 **Symptom.** A converted package fails to build (CS1061, CS0411, CS0030) when a generic function whose type parameter
