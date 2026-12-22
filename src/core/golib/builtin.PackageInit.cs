@@ -58,8 +58,8 @@ public static partial class builtin
     /// <para>
     /// Only a process whose entry assembly is the program's own runs that entry point. Anywhere else (the
     /// converted-test host of a package main, which references the program and has its own <c>Main</c>, or a C# host
-    /// that references a converted program) nothing would, so the initialization runs at once, from this module
-    /// initializer, as a library's does (<see cref="initLibrary"/>).
+    /// that references a converted program) nothing would, so the initialization runs as a library's does
+    /// (<see cref="initLibrary"/>), from this module initializer.
     /// </para>
     /// </remarks>
     [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
@@ -67,7 +67,7 @@ public static partial class builtin
     {
         if (!isEntryAssembly(init.Method.DeclaringType?.Assembly))
         {
-            init();
+            initLibrary(init);
             return;
         }
 
@@ -87,11 +87,55 @@ public static partial class builtin
     /// converted Go program has registered its initialization (<see cref="initProgram"/>), which then runs it.
     /// </summary>
     /// <param name="init">The package's <c>ᴛᴛinit</c>.</param>
-    /// <remarks>A library used from C#, or the converted-test host, has no Go <c>main</c> to run it.</remarks>
+    /// <remarks>
+    /// A library used from C#, or the converted-test host, has no Go <c>main</c> to run it. The test host of a package
+    /// outside the standard library runs it just after the module initializers (<see cref="initPackages"/>).
+    /// </remarks>
     [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     public static void initLibrary(Action init)
     {
-        if (!s_programDriven)
+        if (s_programDriven)
+            return;
+
+        if (s_deferredInits is { } deferred)
+            deferred.Enqueue(init);
+        else
+            init();
+    }
+
+    // The initializations that initPackages has yet to run, while it loads the modules of its packages.
+    private static volatile ConcurrentQueue<Action>? s_deferredInits;
+
+    /// <summary>
+    /// Initializes converted Go packages in the given order, the packages they import first, before anything else of
+    /// the caller runs: the converted-test host's counterpart of a Go program's entry point.
+    /// </summary>
+    /// <param name="packageTypes">The packages' <c>&lt;name&gt;_package</c> classes, in Go's initialization order.</param>
+    /// <remarks>
+    /// Loading a package's module runs its module initializer, and .NET holds a lock on the module until that
+    /// returns: a goroutine that an <c>init</c> function starts, and waits for, would stop at its first call into the
+    /// package. So each package outside the standard library leaves its initialization (<see cref="initLibrary"/>)
+    /// until every module is loaded, and it runs here, outside all of them. A standard-library package has none to
+    /// leave: it initializes as its module loads.
+    /// </remarks>
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    public static void initPackages(params Type[] packageTypes)
+    {
+        ConcurrentQueue<Action> deferred = new();
+
+        s_deferredInits = deferred;
+
+        try
+        {
+            foreach (Type packageType in packageTypes)
+                initPackage(packageType);
+        }
+        finally
+        {
+            s_deferredInits = null;
+        }
+
+        while (deferred.TryDequeue(out Action? init))
             init();
     }
 

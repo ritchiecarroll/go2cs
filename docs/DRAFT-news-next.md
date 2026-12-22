@@ -999,3 +999,10 @@
   ([Known issues](KnownIssues.md#with-go2cs-126111-or-earlier-a-store-to-a-dot-imported-variable-is-lost)).
   <!-- src/go2cs/globalAddressOperations.go isBoxedVarOfOtherPackage and C5's claude/c5-dot-import-assign; row
        DotImportVariableAssign. -->
+- SEAT claude/p5-test-host-init-threads — **Fixed: a module's converted tests no longer hang when a package's `init`
+  function starts a goroutine of the package and waits for it.** The package initialized under a .NET lock that the
+  goroutine needed, so the test run ended at its deadline with no results, as in nine packages of Prometheus's
+  client library. A converted program was not affected.
+  <!-- src/core/golib/builtin.PackageInit.cs initPackages; src/go2cs/testConversion.go writeTestHost,
+       withProductionInit; converter test TestTestHostInitializesTheTestFilesImportsFirstRuns (packages waits and
+       asks). github.com/prometheus/client_golang's own tests, 2026-12-22. -->

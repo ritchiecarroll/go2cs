@@ -388,6 +388,7 @@ var golibBuiltinMembers = nameSet(
 	"initLibrary",
 	"initPackage",
 	"initPackageOnce",
+	"initPackages",
 	"initPackageVars",
 	"initProgram",
 	"iota",
