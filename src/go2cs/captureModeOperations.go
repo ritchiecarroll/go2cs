@@ -1268,11 +1268,24 @@ func bodyPassesReceiverAsPointerArg(body *ast.BlockStmt, recvName string, info *
 func bodyUsesReceiverAsPointerValue(body *ast.BlockStmt, recvName string, info *types.Info) bool {
 	found := false
 
+	// The receiver VARIABLE, not a name: a shadowing local or parameter of the receiver's name does not promote.
+	isReceiver := func(expr ast.Expr) bool {
+		ident, ok := expr.(*ast.Ident)
+
+		if !ok || ident.Name != recvName {
+			return false
+		}
+
+		variable, ok := info.ObjectOf(ident).(*types.Var)
+
+		return ok && variable.Kind() == types.RecvVar
+	}
+
 	ast.Inspect(body, func(node ast.Node) bool {
 		switch n := node.(type) {
 		case *ast.AssignStmt:
 			for _, rhs := range n.Rhs {
-				if ident, ok := rhs.(*ast.Ident); ok && ident.Name == recvName {
+				if isReceiver(rhs) {
 					found = true
 					return false
 				}
@@ -1282,19 +1295,19 @@ func bodyUsesReceiverAsPointerValue(body *ast.BlockStmt, recvName string, info *
 			// whole, as the assignment above is. A value-ref receiver had only the deref'd value, which the pointer,
 			// interface and any forms do not take (CS0029, CS1503, CS0411).
 			for _, value := range n.Values {
-				if ident, ok := value.(*ast.Ident); ok && ident.Name == recvName && identIsPointerTyped(ident, info) {
+				if isReceiver(value) {
 					found = true
 					return false
 				}
 			}
 		case *ast.BinaryExpr:
 			if n.Op == token.EQL || n.Op == token.NEQ {
-				if ident, ok := n.X.(*ast.Ident); ok && ident.Name == recvName {
+				if isReceiver(n.X) {
 					found = true
 					return false
 				}
 
-				if ident, ok := n.Y.(*ast.Ident); ok && ident.Name == recvName {
+				if isReceiver(n.Y) {
 					found = true
 					return false
 				}
@@ -1308,7 +1321,7 @@ func bodyUsesReceiverAsPointerValue(body *ast.BlockStmt, recvName string, info *
 			// convSendValueExpr, so this covers the statement (`ch <- recv`) and the `select`
 			// send case alike. Gated on the ident's type being a pointer, so a SHADOWED local
 			// of another type cannot promote (mirrors bodyPassesReceiverAsPointerArg).
-			if ident, ok := n.Value.(*ast.Ident); ok && ident.Name == recvName {
+			if isReceiver(n.Value) {
 				if valueType := info.TypeOf(n.Value); valueType != nil {
 					if _, isPtr := types.Unalias(valueType).(*types.Pointer); isPtr {
 						found = true
@@ -1347,7 +1360,7 @@ func bodyUsesReceiverAsPointerValue(body *ast.BlockStmt, recvName string, info *
 						}
 					}
 
-					if ident, ok := val.(*ast.Ident); ok && ident.Name == recvName {
+					if isReceiver(val) {
 						if fieldIdx >= 0 && fieldIdx < structType.NumFields() {
 							if _, isPtr := types.Unalias(structType.Field(fieldIdx).Type()).(*types.Pointer); isPtr {
 								found = true
@@ -1376,12 +1389,12 @@ func bodyUsesReceiverAsPointerValue(body *ast.BlockStmt, recvName string, info *
 				// INTERFACE element holds the pointer as well (`[]incr{1: r}`, an elided inner
 				// `[][]incr{{r}}`, `[]any{r}`): the pointer adapter wraps the box (CS1503 without it),
 				// and an `any` element is the box (CS0411 without it).
-				if receiverHoldingSlot(litType.Elem()) && compositeLitHasReceiverElement(n.Elts, recvName) {
+				if receiverHoldingSlot(litType.Elem()) && compositeLitHasReceiverElement(n.Elts, isReceiver) {
 					found = true
 					return false
 				}
 			case *types.Array:
-				if receiverHoldingSlot(litType.Elem()) && compositeLitHasReceiverElement(n.Elts, recvName) {
+				if receiverHoldingSlot(litType.Elem()) && compositeLitHasReceiverElement(n.Elts, isReceiver) {
 					found = true
 					return false
 				}
@@ -1396,12 +1409,12 @@ func bodyUsesReceiverAsPointerValue(body *ast.BlockStmt, recvName string, info *
 						continue
 					}
 
-					if ident, ok := kv.Value.(*ast.Ident); ok && ident.Name == recvName && receiverHoldingSlot(litType.Elem()) {
+					if isReceiver(kv.Value) && receiverHoldingSlot(litType.Elem()) {
 						found = true
 						return false
 					}
 
-					if ident, ok := kv.Key.(*ast.Ident); ok && ident.Name == recvName && receiverHoldingSlot(litType.Key()) {
+					if isReceiver(kv.Key) && receiverHoldingSlot(litType.Key()) {
 						found = true
 						return false
 					}
@@ -1411,13 +1424,13 @@ func bodyUsesReceiverAsPointerValue(body *ast.BlockStmt, recvName string, info *
 			// The receiver used as a POINTER-keyed map INDEX — `t.m[c]` inside `func (c *conn)`
 			// (net/http transport.go's idle-conn bookkeeping shape). The key position needs the
 			// receiver's pointer identity (`m[Ꮡc]` — see convIndexExpr's pointer-key rendering),
-			// which exists only when the method is direct-ж. Gated on the indexed operand being
-			// a pointer-KEYED map, so a slice/array index of an integer-ish receiver name can
-			// never promote.
-			if ident, ok := n.Index.(*ast.Ident); ok && ident.Name == recvName {
+			// which exists only when the method is direct-ж. An INTERFACE-keyed map takes the box as
+			// well (`m[c]` on a map[incr]int or a map[any]int). Gated on the indexed operand being
+			// a map, so a slice/array index of an integer-ish receiver name can never promote.
+			if isReceiver(n.Index) {
 				if baseType := info.TypeOf(n.X); baseType != nil {
 					if mapType, isMap := baseType.Underlying().(*types.Map); isMap {
-						if _, keyIsPtr := types.Unalias(mapType.Key()).(*types.Pointer); keyIsPtr {
+						if receiverHoldingSlot(mapType.Key()) {
 							found = true
 							return false
 						}
@@ -1444,18 +1457,10 @@ func receiverHoldingSlot(slot types.Type) bool {
 	return isIface
 }
 
-// identIsPointerTyped reports whether an identifier's type is a pointer, which keeps a shadowing local of the
-// receiver's name of another type from promoting.
-func identIsPointerTyped(ident *ast.Ident, info *types.Info) bool {
-	_, isPtr := types.Unalias(info.TypeOf(ident)).(*types.Pointer)
-
-	return isPtr
-}
-
 // compositeLitHasReceiverElement reports whether the receiver ident appears as a bare-ident element
 // VALUE of a slice/array composite literal — a plain element (`{s}`) or the value of an indexed
 // element (`{2: s}`, whose KeyValueExpr value is the stored element).
-func compositeLitHasReceiverElement(elts []ast.Expr, recvName string) bool {
+func compositeLitHasReceiverElement(elts []ast.Expr, isReceiver func(ast.Expr) bool) bool {
 	for _, elt := range elts {
 		target := elt
 
@@ -1463,7 +1468,7 @@ func compositeLitHasReceiverElement(elts []ast.Expr, recvName string) bool {
 			target = kv.Value
 		}
 
-		if ident, ok := target.(*ast.Ident); ok && ident.Name == recvName {
+		if isReceiver(target) {
 			return true
 		}
 	}

@@ -109,6 +109,12 @@ func Deep[S fmt.Stringer](s S) string { return s.String() + Zero[S]() }
 
 func Named[S fmt.Stringer](s S) (r S) { _ = s.String(); return s }
 
+func Makes[S fmt.Stringer](s S) string { return append(make([]S, 0), s)[0].String() }
+
+func Hands[S fmt.Stringer](s S) string { return Makes(s) }
+
+func Gives[S fmt.Stringer](f func() S) string { return f().String() }
+
 func Keys[S interface {
 	comparable
 	fmt.Stringer
@@ -162,10 +168,11 @@ func main() {
 }
 
 // TestForeignValueConstraintOpenShapes pins docs/KnownIssues.md, "A few calls that give another package's generic a
-// value type do not build". The callee's body names its type parameter, itself or through another generic, or its
-// signature puts it inside a map, so the interface would not answer as the value does: each call keeps the source's type
-// argument, which C# rejects (CS0315). A function value has no call to adapt. When one of these changes, retire its line
-// there.
+// value type do not build". The callee's body makes a slice of its type parameter, itself or through another generic, or
+// its signature puts it inside a func type, so the interface would not answer as the value does: each call keeps the
+// source's type argument, which C# rejects (CS0315). A function value has no call to adapt. When one of these changes,
+// retire its line there. A callee that observes a zero value of its type parameter takes a shape witness, and so does one
+// whose signature puts it inside a map (shapeWitness.go): the call names that package's dynamic witness, which builds.
 func TestForeignValueConstraintOpenShapes(t *testing.T) {
 	dir := convertKnownIssueModule(t, "fvo", map[string]string{
 		"lib/lib.go": strings.ReplaceAll(foreignValueConstraintLib, "example.com/fvc", "example.com/fvo"),
@@ -182,6 +189,9 @@ func main() {
 	println(lib.Deep(time.Second))
 	println(lib.Named(time.Second) > 1)
 	println(lib.Keys(map[time.Duration]int{}))
+	println(lib.Makes(time.Second))
+	println(lib.Hands(time.Second))
+	println(lib.Gives(func() time.Duration { return 1 }))
 	f := lib.Describe[time.Duration]
 	println(f(1))
 }
@@ -191,10 +201,13 @@ func main() {
 	emitted := readGenerated(t, filepath.Join(dir, "main.cs"))
 
 	for _, want := range []string{
-		"lib.Zero<time.Duration>()",
-		"lib.Deep(time.Second)",
-		"lib.Named(time.Second) > 1",
-		"lib.Keys(new map<time.Duration, nint>",
+		"lib.Zero<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>()",
+		"lib.Deep<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second)",
+		"lib.Named<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second) > 1",
+		"lib.Keys<time.Duration, lib.Keys_SΔshapeDyn<time.Duration>>(new map<time.Duration, nint>",
+		"lib.Makes(time.Second)",
+		"lib.Hands(time.Second)",
+		"lib.Gives(",
 		"var f = lib.Describe<time.Duration>;",
 	} {
 		if !strings.Contains(emitted, want) {

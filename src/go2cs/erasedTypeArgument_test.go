@@ -200,7 +200,7 @@ func main() {
 }
 
 // TestLocalNonStructTypeBindsTheTypeParameters guards a slice, array, map, channel, func or defined-over-instantiation
-// type declared in a generic function: its lifted declaration binds the enclosing type parameters it names, as a
+// type declared in a generic function: its lifted declaration binds every enclosing type parameter, named or not, as a
 // lifted local struct's does (liftedDeclTypeParams), every use names the constructed type (liftLocalTypeDecl's
 // registration), and a slice over an erased P spells P's pointer type (visitArrayType). One line per mechanism.
 // Behavioral GenericLiftAndDeepEmbed and PointerCoreConstraints run the shapes against Go.
@@ -250,13 +250,13 @@ func main() {
 `)
 
 	for _, want := range []string{
-		"internal partial struct size_ts<T> /*[]T*/;\n",                                        // a slice over a receiver's parameter
-		"    return len((size_ts<T>)b.items);\n",                                               // and its use names the constructed type
-		"internal partial struct kinds_ch<V> /*chan V*/;\n",                                    // a channel binds the one it names
-		"internal delegate V kinds_fn<K, V>(K _Δp0);\n",                                        // a func type
-		"internal partial struct kinds_ks<K, V> /*map[K, slice<V>]*/;\n",                       // a map
-		"internal partial struct kinds_ap<V> /*global::go.sync.atomic_package.Pointer<V>*/;\n", // a type over an instantiation
-		"internal partial struct erased_ps /*[]ж<cell>*/;\n",                                   // a slice over an erased P binds nothing
+		"internal partial struct size_ts<T> /*[]T*/;\n",                                           // a slice over a receiver's parameter
+		"    return len((size_ts<T>)b.items);\n",                                                  // and its use names the constructed type
+		"internal partial struct kinds_ch<K, V> /*chan V*/;\n",                                    // a channel binds both, naming one
+		"internal delegate V kinds_fn<K, V>(K _Δp0);\n",                                           // a func type
+		"internal partial struct kinds_ks<K, V> /*map[K, slice<V>]*/;\n",                          // a map
+		"internal partial struct kinds_ap<K, V> /*global::go.sync.atomic_package.Pointer<V>*/;\n", // a type over an instantiation
+		"internal partial struct erased_ps /*[]ж<cell>*/;\n",                                      // a slice over an erased P binds nothing
 	} {
 		if !strings.Contains(mainCs, want) {
 			t.Errorf("a local type over a type parameter lost its binding: want %q in main.cs:\n%s", want, mainCs)
@@ -493,5 +493,80 @@ func main() {
 
 	if strings.Contains(packageInfo, "GoImplement<wrapped_") {
 		t.Errorf("a local generic type is recorded closed, over an unbound T:\n%s", packageInfo)
+	}
+}
+
+// TestLocalTypesOfGenericFunctionsBindEveryParameter pins pair D's lift: a function-local named type of a generic
+// function (or of a method of a generic type) is lifted over EVERY type parameter in scope, used or not, since Go
+// names it with all of them and makes each instantiation a type of its own. An erased parameter binds what its
+// pointer type mentions. A type that mentions such a local type binds them too. A local type of a function WITHOUT
+// type parameters lifts exactly as before: bare, binding nothing.
+func TestLocalTypesOfGenericFunctionsBindEveryParameter(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	dir := convertErasedFixtureDir(t, "pairdlocals", `package main
+
+func names[K comparable, V any](k K, v V) []any {
+	type none struct{ n int }
+	type onlyV struct{ v V }
+	type vs []V
+	type fn func(int) int
+	type ier interface{ m() }
+	type outer struct{ in none }
+	return []any{none{1}, onlyV{v}, vs{v}, fn(nil), (*ier)(nil), outer{}}
+}
+
+type box[T any] struct{ v T }
+
+func (b box[T]) local() any {
+	type tagged struct{ n int }
+	return tagged{1}
+}
+
+func erased[P *T, T any](p P) any {
+	type holder struct{ n int }
+	return holder{}
+}
+
+func plain() []any {
+	type none struct{ n int }
+	type vs []int
+	return []any{none{1}, vs{1}}
+}
+
+func main() {
+	_ = names(1, "s")
+	_ = box[int]{}.local()
+	_ = erased(new(int))
+	_ = plain()
+}
+`)
+
+	mainCs := readErasedFixtureFile(t, dir, "main.cs")
+
+	for _, want := range []string{
+		"internal partial struct names_none<K, V>",     // uses no parameter, binds both
+		"internal partial struct names_onlyV<K, V>",    // uses V, binds both
+		"internal partial struct names_vs<K, V>",       // a defined slice
+		"internal delegate nint names_fn<K, V>(",       // a defined func
+		"internal partial interface names_ier<K, V>",   // a local interface
+		"internal names_none<K, V> @in;",               // a local type naming another binds them too
+		"new names_none<K, V>(1)",                      // and every use names them
+		"internal partial struct local_tagged<T>",      // a method of a generic type binds its receiver's
+		"internal partial struct erased_holder<T>",     // an erased P binds what *T mentions
+		"internal partial struct plain_none /*dyn*/",   // no type parameters: bare, as before
+		"internal partial struct plain_vs /*[]nint*/;", // and a defined slice too
+	} {
+		if !strings.Contains(mainCs, want) {
+			t.Errorf("want %q in main.cs:\n%s", want, mainCs)
+		}
+	}
+
+	if strings.Contains(mainCs, "erased_holder<P") {
+		t.Errorf("an erased parameter is declared on a lift:\n%s", mainCs)
 	}
 }

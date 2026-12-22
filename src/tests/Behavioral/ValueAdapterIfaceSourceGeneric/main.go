@@ -6,9 +6,9 @@
 // conversion, named without the source's argument list (`ifc_GetterᴠIntGetter`). Before the cure the source's
 // argument list stayed in the class name on both halves, and a conversion inside a generic function had no adapter.
 //
-// Refuse-or-equal: two instantiations of one generic source converted to one target by a pair that is not generic
-// (only possible when neither satisfies the target for every instantiation) compose one class name twice and fail
-// loudly at CS0102 (see docs/KnownIssues.md). No arm here takes that shape.
+// Not here: two instantiations of one generic source converted to one target by a pair that is not generic (only
+// possible when neither satisfies the target for every instantiation). The second class takes a number, and the
+// ClosedAdapterInstantiations row holds it.
 package main
 
 import (

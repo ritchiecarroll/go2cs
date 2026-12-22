@@ -64,6 +64,30 @@ namespace go;
     /// parameters in order, and has as many.
     /// </summary>
     public int[]? InterfaceArguments { get; set; }
+
+    /// <summary>
+    /// Gets or sets, for an unbound generic <see cref="InterfaceType"/> that takes parameters the type definition does
+    /// not, the position of the interface's parameter that each of the definition's type arguments names, in order:
+    /// <c>*gval[V]</c> implementing a function-local <c>setter[K, V]</c> is <c>TargetArguments = new[] { 1 }</c>. The
+    /// adapter is then generic over the interface's parameters and wraps the definition constructed from them.
+    /// </summary>
+    public int[]? TargetArguments { get; set; }
+
+    /// <summary>
+    /// Gets or sets flag indicating the record is a CONSTRAINT PROXY's, as on
+    /// <see cref="GoImplementAttribute{TStruct, TInterface}.ConstraintProxy"/>: a pointer to the generic type is a type
+    /// argument under a method constraint (<c>least[*node[T]]</c>), so the generated proxy is generic over the type
+    /// definition's parameters.
+    /// </summary>
+    public bool ConstraintProxy { get; set; }
+
+    /// <summary>
+    /// Gets or sets flag indicating a <see cref="ConstraintProxy"/> whose generic interface keeps the type arguments
+    /// the record writes, as on <see cref="GoImplementAttribute{TStruct, TInterface}.Closed"/>: a <c>GoTypeParameterN</c>
+    /// placeholder among them (<c>typeof(mover&lt;GoTypeParameter0&gt;)</c>) is the type definition's Nth parameter.
+    /// Unset, the proxy closes the interface over itself.
+    /// </summary>
+    public bool Closed { get; set; }
 }
 
 /// <summary>
@@ -148,10 +172,11 @@ namespace go;
 
     /// <summary>
     /// Gets or sets flag indicating this records a CLOSED CARRIER: <c>TStruct</c> is ONE instantiation
-    /// of a generic type, and it satisfies the non-generic <c>TInterface</c> only because a member the
-    /// interface requires names the type's own type parameter (Go's <c>box[point]</c> against
-    /// <c>interface{ val() point }</c>, where <c>box[T]</c> declares <c>val() T</c>). No other
-    /// instantiation satisfies the interface that way, so the generic definition cannot implement it:
+    /// of a generic type, and it satisfies <c>TInterface</c> only because a member the interface requires
+    /// names the type's own type parameter (Go's <c>box[point]</c> against <c>interface{ val() point }</c>,
+    /// where <c>box[T]</c> declares <c>val() T</c>). No other instantiation satisfies the interface that way,
+    /// so the generic definition cannot implement it. A generic interface is recorded so when it cannot be
+    /// written over the type's own parameters (<c>SetValue(S)</c>, with <c>S ~[]E</c>, against <c>SetValue([]E)</c>):
     /// the generator emits an adapter class for the one instantiation instead (<c>boxᴠvaluer</c> holding
     /// a copy for a value, <c>boxжvaluer</c> holding the box when <see cref="Pointer"/> is also set),
     /// and the converter wraps each conversion in it. <c>TStruct</c> does NOT implement
@@ -159,6 +184,15 @@ namespace go;
     /// interface". Keep in sync with the converter's <c>closedCarrier.go</c>.
     /// </summary>
     public bool Closed { get; set; }
+
+    /// <summary>
+    /// Gets or sets the number that ends the name of an adapter class written for one instantiation: that of a
+    /// <see cref="Closed"/> record, of another package's type, or of one interface instantiation. The class is named
+    /// from the type and the interface without their type arguments, so several of one pair compose one name: the first
+    /// record keeps it (<c>pairᴠvaluer</c>) and carries no number, and each later one takes the number after it
+    /// (<c>Ordinal = 2</c> is <c>pairᴠvaluerᴛ2</c>).
+    /// </summary>
+    public int Ordinal { get; set; }
 }
 
 /// <summary>

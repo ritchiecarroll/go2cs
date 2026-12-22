@@ -4,9 +4,17 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-partial interface Tree<N> {
+partial interface Tree<N> 
+    where N : Tree<N>{
     @string Name();
     slice<N> Children();
+    ж<Forest<N>> Forest();
+}
+
+partial struct Forest<N>
+    where N : Tree<N>
+{
+    internal nint size;
 }
 
 partial struct Node {
@@ -14,8 +22,9 @@ partial struct Node {
     internal slice<ж<Node>> kids;
 }
 
-public static @string Name(this ref Node n) { return n.name; }
-public static slice<ж<Node>> Children(this ref Node n) { return n.kids; }
+internal static @string Name⁔(/*this*/ ref Node n) { return n.name; }
+internal static slice<ж<Node>> Children⁔(/*this*/ ref Node n) { return n.kids; }
+internal static ж<Forest<NodeжTree>> Forest⁔(/*this*/ ref Node n) { return default; }
 
 public static void Walk<N>(N n)
     where N : Tree<N>

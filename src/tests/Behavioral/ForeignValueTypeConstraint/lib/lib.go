@@ -40,6 +40,36 @@ func (h HandlerFunc) Serve(v int) int { return h(v) }
 // Zero names S itself.
 func Zero[S fmt.Stringer]() string { var s S; return s.String() }
 
+// Assert, Named, Load, Receive and Keys name S in an assertion, a result, a pointer, a channel and a map.
+func Assert[S fmt.Stringer](x any) string {
+	if s, ok := x.(S); ok {
+		return s.String()
+	}
+	return "no"
+}
+
+func Named[S fmt.Stringer](s S) (r S) {
+	if s.String() != "" {
+		r = s
+	}
+	return
+}
+
+func Load[S fmt.Stringer](s *S) string { return (*s).String() }
+
+func Receive[S fmt.Stringer](c chan S) string { return (<-c).String() }
+
+func Keys[S interface {
+	comparable
+	fmt.Stringer
+}](m map[S]int) int {
+	n := 0
+	for k, v := range m {
+		n += v * len(k.String())
+	}
+	return n
+}
+
 // Set is keyed by S.
 type Set[S fmt.Stringer] struct{ m map[string]S }
 

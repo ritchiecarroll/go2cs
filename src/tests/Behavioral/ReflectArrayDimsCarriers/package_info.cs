@@ -36,6 +36,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(G<>), typeof(I))]
 [assembly: GoImplement<Arr4, I>(Pointer = true)]
 [assembly: GoImplement<Arr4, I>]
 [assembly: GoImplement<G<nint>, I>]

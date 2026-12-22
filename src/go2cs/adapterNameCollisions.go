@@ -11,6 +11,7 @@ package main
 import (
 	"encoding/hex"
 	"fmt"
+	"go/types"
 	"os"
 	"strings"
 )
@@ -160,6 +161,10 @@ func recordEmittedPointerAdapterPairs(lines []string) {
 	valuePairs := [][2]string{}
 
 	for _, line := range lines {
+		// A closed adapter's number is no part of the pair, nor of its collision group: every member of a numbered set
+		// is one interface of one struct.
+		line, _ = splitClosedAdapterOrdinal(strings.TrimSpace(line))
+
 		if structRef, interfaceRef, ok := valueRecordTypes(line); ok {
 			valuePairs = append(valuePairs, [2]string{structRef, interfaceRef})
 			continue
@@ -329,6 +334,27 @@ func adapterNameMarker(structBase string, interfaceTypeName string, identity ...
 
 	payload := hex.EncodeToString([]byte(text))
 	return adapterNameMarkerPrefix + payload + adapterNameMarkerSuffix
+}
+
+// rootAdapterMarkers names the adapters text calls through declaring's package class instead of a converted file's import
+// alias (`lib.BaseжNode`), which a package info file does not have.
+func rootAdapterMarkers(text string, declaring *types.Package) string {
+	before, rest, found := strings.Cut(text, adapterNameMarkerPrefix)
+
+	if !found {
+		return text
+	}
+
+	payload, after, _ := strings.Cut(rest, adapterNameMarkerSuffix)
+
+	if structBase, interfaceTypeName, ok := adapterNameMarkerPair(payload); ok {
+		if i := strings.LastIndex(structBase, "."); i >= 0 && declaring != nil {
+			class := globalQualifyForcingTarget(convertImportPathToNamespace(declaring.Path(), PackageSuffix))
+			payload = strings.TrimSuffix(strings.TrimPrefix(adapterNameMarker(class+structBase[i:], interfaceTypeName, adapterNameMarkerIdentity(payload)), adapterNameMarkerPrefix), adapterNameMarkerSuffix)
+		}
+	}
+
+	return before + adapterNameMarkerPrefix + payload + adapterNameMarkerSuffix + rootAdapterMarkers(after, declaring)
 }
 
 // adapterNameMarkerPair decodes a marker payload back to its (structBase, interfaceTypeName) pair.
@@ -918,6 +944,9 @@ func resolveAdapterNameMarkers(outputFileNames []string, metadataAnchor ...strin
 
 			return valueAdapterResolvedName(composed, structSimple, interfaceTypeName, valueColliding), true
 		})
+
+	// The number a closed adapter takes after its name (closedCarrier.go).
+	resolveClosedAdapterMarkers(outputFileNames)
 }
 
 // THE VALUE FORM. A value adapter class (go2cs-gen's value route: a struct from another assembly,
@@ -1044,7 +1073,7 @@ func valueAdapterNameMarkerIdentity(payload string) string {
 // `lib_RealᴠI`, ONE class name: they group, and the foreign one is qualified. An arity in the key
 // would split them into two groups and leave both bare (CS0102). One struct converted to two
 // instantiations of ONE generic interface counts as one interface in its group, so it is not
-// qualified and composes one name twice: CS0102, the pointer adapter's ruled behaviour. go2cs-gen's
+// qualified, and the second record's number separates the names (closedCarrier.go). go2cs-gen's
 // ValueAdapterGroupKey (ImplementGenerator.cs) keys the same way.
 func valueAdapterGroupKey(structBase string, interfaceTypeName string) string {
 	return adapterStructKey(structBase) + ValueAdapterInfix + adapterInterfaceSimpleName(stripAdapterInterfaceTypeArgs(interfaceTypeName))

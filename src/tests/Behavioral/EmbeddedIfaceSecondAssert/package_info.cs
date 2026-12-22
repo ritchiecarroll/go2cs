@@ -59,6 +59,7 @@ using static go.main_package;
 [assembly: GoImplement<wrap, go.EmbeddedIfaceSecondAssert.ifacelib_package.Hidden>(Promoted = true)]
 [assembly: GoImplement<wrapG, Namer>]
 [assembly: GoImplement<wrapG, Source<nint>>(Promoted = true)]
+[assembly: GoImplement<wrapG, Source<nint>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>

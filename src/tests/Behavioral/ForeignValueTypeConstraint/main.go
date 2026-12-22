@@ -47,4 +47,9 @@ func main() {
 	defer lib.Describe(x)
 	go lib.Describe(x)
 	fmt.Println(lib.Describe(&x))
+	fmt.Println(lib.Zero[time.Duration](), lib.Zero[time.Month](), lib.Zero[own]())
+	fmt.Println(lib.Assert[time.Duration](x), lib.Assert[time.Month](x), lib.Named(x) > 1, lib.Load(&x))
+	c := make(chan time.Duration, 1)
+	c <- x
+	fmt.Println(lib.Receive(c), lib.Keys(map[time.Duration]int{time.Second: 2, time.Hour: 3}))
 }

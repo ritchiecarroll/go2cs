@@ -128,7 +128,7 @@ clock.Clock foreign = new clock_Realᴠclock_Clock(new clock.Real(Base: 30));
 The cast site emits its own deferred marker carrying the name it would have composed, so a pair outside
 any group resolves to that name verbatim and every non-colliding emission stays byte-identical. A side
 that is a lifted anonymous interface keeps the inline composition, because its dynamic-type marker must
-reach that earlier barrier intact. A closed generic interface's argument list never reaches the name, on either side, as for the pointer adapter: the adapter is one non-generic class implementing the closed interface (`clock_RealᴠNower : Nower<nint>`), so the key carries no arity, and a closed generic interface and a plain one of the same simple name compose one name and group (`clock_RealᴠSource` and `clock_Realᴠifc_Source`). Two instantiations of one generic interface from one struct compose one name and fail with `CS0102`, as the pointer adapter does. The generator groups value records by the same key and names its
+reach that earlier barrier intact. A closed generic interface's argument list never reaches the name, on either side, as for the pointer adapter: the adapter is one non-generic class implementing the closed interface (`clock_RealᴠNower : Nower<nint>`), so the key carries no arity, and a closed generic interface and a plain one of the same simple name compose one name and group (`clock_RealᴠSource` and `clock_Realᴠifc_Source`). One struct converted to two instantiations of one generic interface takes two classes, the second one numbered (`clock_RealᴠTaggedᴛ2`), and so does the pointer adapter (see [the adapters of one instantiation](generic-constraints.md#a-pair-only-its-own-type-arguments-satisfy-takes-an-adapter-of-its-own)). The generator groups value records by the same key and names its
 class by the same rule. Limit: value records have no separate production facet, so a test variant's
 extra value casts are grouped with production's. (Guarded by `ValueAdapterNameCollision`: red at the
 base with `CS0102`, `CS0111` and `CS8646`; the stripped name by `ValueAdapterClosedGeneric`, red at its base with `CS1526`, and the key by `TestValueAdapterCollisionKeysTheStrippedName`.) The prefix is the package CLASS's name less its suffix, so an interface of a package named for a C# keyword takes `event_`, never the escaped `@event`, and an import alias never reaches it (guarded by `ValueAdapterIfaceNameCollision`, whose library is its own module, imported under an alias, beside an `event` package; output-compared vs Go, and by `ValueAdapterInterfaceNameCollisionTests` on the generator side). <!-- k8s.io/client-go flowcontrol, clock.RealClock to its own
@@ -209,7 +209,7 @@ with zero bytes allocated, Go's aliasing and equality, the chunk cost, a type wi
 fresh boxes, and a dropped backing being collected.)
 <!-- The table: src/core/golib/ж.ElemRefBox.cs:168 (`internal static ж<T> OfArrayElement(array<T> array, int index)`),
      the chunk: src/core/golib/ж.ElemRefBox.cs:160 (`private const int ElementBoxChunk = 64;`), the first of the
-     three Ꮡ(array<T>, …) overloads: src/core/golib/builtin.cs:2872 (`return ElemRefBox<T>.OfArrayElement(target, index);`).
+     three Ꮡ(array<T>, …) overloads: src/core/golib/builtin.cs:2904 (`return ElemRefBox<T>.OfArrayElement(target, index);`).
      Commits 8a714cf6dd, edb753ebca, 29d469bc11. The slice<T> overloads keep a fresh box per expression. -->
 
 (Guarded by the `SlicePointerIdentity` behavioral output test — self identity, distinctness, re-slice and re-slice-of-re-slice aliasing, the in-capacity `append` result, array-vs-slice-over-that-array, struct elements, a write through an element pointer observed through both views, and `map[*int]` store/overwrite/lookup/miss including a lookup keyed through a *different* window — vs `go run`. Counter-proven: pre-fix **every** identity assertion printed `false`, both map lookups returned empty, and `len(m)` grew from 2 to 3 on the overwrite.)
@@ -943,7 +943,7 @@ So the run-time form answers through **`GoReflect.TryGoSizeOf`** — the same Go
 reflection bridge already stamps into a descriptor's `Size_`, and the same one `reflect.Type.Size()`
 reads:
 
-<!-- source: src/core/unsafe/unsafe.cs:2076-2084 -->
+<!-- source: src/core/unsafe/unsafe.cs:2133-2141 -->
 ```csharp
 public static uintptr Sizeof<T>(T x) {
     // TryGoSizeOf answers derivability separately from the size, which matters here: the old
@@ -2012,7 +2012,7 @@ internal static ж<bool> boolFieldAddr(ж<types.Config> conf, @string name) {
 }
 ```
 
-The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:744 `return ж<T>.FromNumber(number, p.m_retainedSource, bare: p.m_retainedSource is null);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1209 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
+The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:753 `return ж<T>.FromNumber(number, p.m_retainedSource, bare: p.m_retainedSource is null);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1211 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
 
 The information needed to do better is never actually lost. `reflect.Value.Addr` surfaces the **real aliasing box** — an addressable Value already carries `addrBox`, minted by `GoReflect.FieldAliasBox` — and only the projection to a scalar discards it. So golib's `ManagedPointerTokens` (`golib/ж.PointerTokens.cs`) remembers the association the projection drops: the token that was handed out, and the box it named. `reflectPointerToken` registers on the way out, and the `uintptr → ж<T>` operator consults the table **first**, so a token that came from there recovers its own box and aliases the original storage exactly as Go's pointer would. Everything else keeps the native-address route.
 
@@ -2536,7 +2536,11 @@ Three rules bound the arm, and each is a real limit of the managed model rather 
   bounds past its backing store, where a full-slice expression is an exception rather than a window.
   So `len(*p)` reports the addressable extent, not Go's `N`, in the huge-`N` case; an overrun is
   then a Go-style index panic instead of the silent corruption the same overrun is in Go. (Where `N`
-  fits — the ordinary `(*[4]byte)(unsafe.Pointer(&s[i]))` — `len` is exactly Go's.)
+  fits — the ordinary `(*[4]byte)(unsafe.Pointer(&s[i]))` — `len` is exactly Go's.) An element of an array
+  that lies inside another array is the exception. Go's elements go on into the next inner array, whose storage
+  is another one in go2cs, so `(*[6]byte)(unsafe.Pointer(&m[0][0]))` with `m` a `[2][3]byte` would read as 3
+  elements. The converter passes how many arrays `m` holds, `array<byte>.AliasPointer(p, 6, outer: 2)`, and a view
+  that passes the inner array refuses by name. An `N` larger than all of `m` is the promise above, and is clamped.
 
 Explicit bounds over ANY window — `Alias`'s as well as `AliasPointer`'s — resolve through the window,
 in `SliceExtensions.slice(this array<T>, …)` as in the Range indexer: slicing the RAW backing store,
@@ -4423,7 +4427,8 @@ pointer, `@unsafe.Pointer.To<array<E>>(p)`, and its `.Value`. A conversion that 
 whole keeps that rule, as it does under a slice: a conversion back to the pointer's own type, two array types
 of one shape, a same-element view of an unnamed array, and a view of one field's bytes. An element that
 holds a reference (a pointer, a string, an interface, or an element that is itself an array) keeps the box of
-the whole array: memory that is no Go array of that type has no such elements to hand out. A `FromRef` mint as
+the whole array: memory that is no Go array of that type has no such elements to hand out. That box is made
+with the array's lengths, `@unsafe.Pointer.ToArrayOf<E>(p, N)`, as the next section says. A `FromRef` mint as
 the operand keeps the box too, because its address is true for one statement only. And a conversion that is
 kept (bound to a variable, passed or returned) is still the pointer conversion: the doors take the forms
 applied to the conversion directly.
@@ -4440,6 +4445,34 @@ holds the index over C memory at no allocation per access and whose `TheAddressO
 the pinned case across a collection; the converter's `TestArrayPointerElementDoorReplacesTheWholeArrayBox`,
 one arm per form and one control per route that keeps its own emission; and repoguard's
 `TestArrayPointerViewDoors`, which refuses a `FromRef` mint at any door.
+
+## A pointer to an array converted to a pointer to a shorter array
+
+`(*[16]byte)(unsafe.Pointer(&k))` with `k` a `[32]byte` is 16 long in Go for `len(*v)`, `v[:]`, a range, a copy and a
+store, and it is `k`'s own address. `array<E>` is one C# type for every length, so the conversion takes N:
+`@unsafe.Pointer.ToArray<byte>(p, 16)`, and for an element that holds a reference, or is an array,
+`@unsafe.Pointer.ToArrayOf<E>(p, N, …)` with the lengths of the arrays inside after N. golib answers the pointer
+itself where the lengths agree, and otherwise a pointer over the first N elements. A pointer to an array is where its
+elements start, so two such pointers are equal and one map key, and converting back to the longer array gives a pointer
+equal to the source. A store of a whole array writes N elements and leaves the others.
+
+<!-- source: src/tests/Behavioral/NilArrayPointerFromUnsafePointer/main.go:44-45 -->
+```go
+	strs := (*[2]string)(np)
+	nested := (*[2][3]int32)(np)
+```
+<!-- source: src/tests/Behavioral/NilArrayPointerFromUnsafePointer/main.cs.target:40-41 -->
+```csharp
+    var strs = @unsafe.Pointer.ToArrayOf<@string>(np, 2);
+    var nested = @unsafe.Pointer.ToArrayOf<array<int32>>(np, 2, 3);
+```
+
+An array inside an array has storage of its own in go2cs, so no pointer can read `[2][3]byte` as `[3][2]byte` or as
+`[6]byte`, or a `[][3]byte` as a `[][2]byte`. Such a pointer keeps the address, compares and converts back like Go's,
+and refuses by name at its first read or write.
+
+Guarded by the behavioral program `ArrayPointerShorterView` and, for the refusals, by GolibTests
+`ArrayPointerLengthTests`; the emission by `TestKeptArrayDoorIndexesThroughElementRef`.
 
 ## The bytes of one field through `(*[N]T)(unsafe.Pointer(&p.f))`: the field view
 
