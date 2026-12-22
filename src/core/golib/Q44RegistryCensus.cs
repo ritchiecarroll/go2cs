@@ -1,5 +1,9 @@
-// Copyright 2026 The go2cs Authors. All rights reserved.
+// Q44RegistryCensus.cs - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
 //
+// Use of this source code is governed by an MIT-style license
+// that can be found in the LICENSE file.
+
 // THE Q44 §10.5 REGISTRY CENSUS -- dynamic, at the registry, because §10.5 rules out the alternatives
 // by construction: the operators are reached through IMPLICIT conversions (every `unsafe.Pointer(&x)`
 // in the corpus), so a call-site grep cannot find them, and frames inline, so a stack walk cannot

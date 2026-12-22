@@ -15,7 +15,7 @@ import (
 	"strings"
 )
 
-// The user-owned IOCP door (golib GoOverlappedDoor). A Windows system call whose argument is a
+// The user-owned IOCP door (golib GoOverlapped). A Windows system call whose argument is a
 // Go *Overlapped hands the kernel an address the kernel keeps writing after the call returns and
 // hands back at a dequeue, where Go code recovers the enclosing struct from it (fsnotify, go-winio).
 // The CLR moves that struct, and a struct holding references has no Go layout to read back, so a
@@ -37,7 +37,7 @@ import (
 // mkwinsyscall-generated wrapper uses (std syscall, internal/syscall/windows, x/sys/windows,
 // go-winio). Every other funnel call is untouched, and a call with no Overlapped argument and none
 // of the observed names emits nothing new. Design: H rev 1-3 and P3's reads, COORD GO 2026-12-16.
-const overlappedDoorClass = "global::go.golib.GoOverlappedDoor"
+const overlappedDoorClass = "global::go.golib.GoOverlapped"
 
 // overlappedDoorStatementPrefix marks a pendingSyscallKeepAlive entry that is a whole statement to
 // emit after the funnel call, rather than a temp to keep alive (keepAliveStatement).
@@ -276,7 +276,7 @@ func (v *Visitor) applyOverlappedDoor(callExpr *ast.CallExpr, args []string, tem
 	// The OVERLAPPED's temp is declared ahead of the statement (convSyscallFunnelCall). A case label and a
 	// package-level initializer give it no statement to be declared before, so the door would name an undeclared temp.
 	if overlappedIndex != -1 && v.hoistedDecls == nil {
-		panic(fmt.Sprintf("go2cs: the user-owned IOCP door cannot declare the OVERLAPPED of a %s call here (a case label, a package-level initializer or another position with no statement before it); docs/Limitations.md, user-owned IOCP", proc))
+		panic(fmt.Sprintf("go2cs cannot convert this overlapped I/O call, %s: no statement comes before it to hold its OVERLAPPED (a case label, a package-level initializer or a similar position); docs/Limitations.md, user-owned IOCP", proc))
 	}
 
 	// The handle is the procedure's first parameter, by position, whatever its Go type is named: a
@@ -286,7 +286,7 @@ func (v *Visitor) applyOverlappedDoor(callExpr *ast.CallExpr, args []string, tem
 
 	if overlappedDoorNeedsHandle(proc, overlappedIndex != -1) {
 		if handleIndex >= len(args) || handleIndex == overlappedIndex || pointerDerivedOperand(v.info, callExpr.Args[handleIndex]) != nil {
-			panic(fmt.Sprintf("go2cs: the user-owned IOCP door cannot find the handle of a %s call (its first parameter is missing or a pointer); docs/Limitations.md, user-owned IOCP", proc))
+			panic(fmt.Sprintf("go2cs cannot convert this overlapped I/O call, %s: its handle was not found (its first parameter is missing or a pointer); docs/Limitations.md, user-owned IOCP", proc))
 		}
 
 		handle = args[handleIndex]
@@ -295,11 +295,11 @@ func (v *Visitor) applyOverlappedDoor(callExpr *ast.CallExpr, args []string, tem
 		// once, into a temp the system call and the door both read.
 		if !sideEffectFree(v.info, callExpr.Args[handleIndex]) {
 			if conditional {
-				panic(fmt.Sprintf("go2cs: the user-owned IOCP door cannot evaluate the handle of a %s call once in an operand that may not run (after && or ||, or in a case label); docs/Limitations.md, user-owned IOCP", proc))
+				panic(fmt.Sprintf("go2cs cannot convert this overlapped I/O call, %s: its handle cannot be evaluated once in an operand that may not run (after && or ||, or in a case label); docs/Limitations.md, user-owned IOCP", proc))
 			}
 
 			if v.hoistedDecls == nil {
-				panic(fmt.Sprintf("go2cs: the user-owned IOCP door cannot hoist the handle of a %s call here; docs/Limitations.md, user-owned IOCP", proc))
+				panic(fmt.Sprintf("go2cs cannot convert this overlapped I/O call, %s: its handle cannot be evaluated ahead of the statement here; docs/Limitations.md, user-owned IOCP", proc))
 			}
 
 			tempName := fmt.Sprintf("ᴋ%d", v.syscallKeepAliveCounter)
@@ -363,11 +363,11 @@ func (v *Visitor) applyOverlappedDoor(callExpr *ast.CallExpr, args []string, tem
 	}
 
 	if conditional && len(v.pendingSyscallKeepAlive) > queuedBefore {
-		panic(fmt.Sprintf("go2cs: the user-owned IOCP door cannot follow a %s call in an operand that may not run (after && or ||, or in a case label); docs/Limitations.md, user-owned IOCP", proc))
+		panic(fmt.Sprintf("go2cs cannot convert this overlapped I/O call, %s: it is in an operand that may not run (after && or ||, or in a case label); docs/Limitations.md, user-owned IOCP", proc))
 	}
 
 	if packageLevel && len(v.pendingSyscallKeepAlive) > queuedBefore {
-		panic(fmt.Sprintf("go2cs: the user-owned IOCP door cannot follow a %s call in a package-level initializer (no statement follows it); docs/Limitations.md, user-owned IOCP", proc))
+		panic(fmt.Sprintf("go2cs cannot convert this overlapped I/O call, %s: it is in a package-level initializer, where no statement follows it; docs/Limitations.md, user-owned IOCP", proc))
 	}
 }
 
@@ -382,7 +382,7 @@ func rejectDeferredOverlappedDoor(callExpr *ast.CallExpr) {
 
 	switch proc := funnelProcName(callExpr); proc {
 	case "CreateIoCompletionPort", "SetFileCompletionNotificationModes", "CloseHandle":
-		panic(fmt.Sprintf("go2cs: the user-owned IOCP door cannot follow a deferred or spawned %s call (its note would run at the defer or go statement, before the call); docs/Limitations.md, user-owned IOCP", proc))
+		panic(fmt.Sprintf("go2cs cannot convert this overlapped I/O call, %s: it is deferred or started by go, and go2cs would record it before it runs; docs/Limitations.md, user-owned IOCP", proc))
 	}
 }
 

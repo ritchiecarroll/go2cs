@@ -150,7 +150,7 @@ partial class runtime_package
         {
             return ctrlHandler(((uint32)ctrlType)) != 0 ? 1 : 0;
         }
-        catch (PanicException ex) when (ex.State is string state && state == GoparkWithoutGoroutine)
+        catch (PanicException ex) when (ex.State is @string state && state.ToString() == GoparkWithoutGoroutine)
         {
             // block() on the _SIGTERM arm, AFTER sigsend has queued the signal. block() is gopark, and gopark refuses
             // a thread with no goroutine identity, which this console-control thread is (park_impl.cs). That refusal

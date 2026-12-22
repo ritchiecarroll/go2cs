@@ -52,4 +52,6 @@ func main() {
 	c := make(chan time.Duration, 1)
 	c <- x
 	fmt.Println(lib.Receive(c), lib.Keys(map[time.Duration]int{time.Second: 2, time.Hour: 3}))
+	fmt.Println(lib.SameUtil(time.Second, time.Minute), lib.SameUtil(x, x), lib.IdentUtil(x))
+	fmt.Println(lib.Size(x), lib.Bits(x), lib.Data(x, 1), lib.SizeUtil(x), lib.Counted(x), lib.Size(own(1)))
 }

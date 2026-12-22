@@ -52,7 +52,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAgK/LSkuoI=")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AAoO/LSkAA0WlIKCgpSmgg==")]
 // </GoSourcePositionMaps>
 
 namespace go.DotImportVariableAssign;
@@ -69,6 +69,7 @@ public static partial class lib_package
     // via declarations below.
 
     // <TypeAccessibility>
+    public partial struct Line {}
     public partial struct Pt {}
     // </TypeAccessibility>
 
@@ -86,6 +87,7 @@ public static partial class lib_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸsync() => builtin.initPackage(typeof(sync_package));
     // </ImportInitializers>
 }
 

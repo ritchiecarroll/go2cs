@@ -10,8 +10,8 @@
 // carrying arm): for a Go pointer, an unsafe.Pointer and a func source, the word is READ FROM x's
 // storage -- the pointer itself, the Pointer itself, the func's GoFuncCookie -- where the carrying form
 // used to yield the token of x's BOX, i.e. `&x`, one level off (ruling 2026-09-28 15:03 (1), folded into
-// the func cookie seat). The controls carry as much weight: a uintptr source keeps its exact read, a
-// channel keeps the box token its consumers are pinned to, and the two-level func read keeps its form.
+// the func cookie seat). A channel answers its own word too, so a nil one reads as nil (2026-12-22). The controls
+// carry as much weight: a uintptr source keeps its exact read, and the two-level func read keeps its form.
 
 package main
 
@@ -117,7 +117,7 @@ func main() {
 	cases := []struct {
 		name string
 		want *regexp.Regexp
-		// boxTokenAllowed: the control arms keep the carrying box token.
+		// boxTokenAllowed: the control arm keeps the carrying box token.
 		boxTokenAllowed bool
 	}{
 		// The pointer arms take the STORED pointer: the parameter's own box, the local's own value.
@@ -130,7 +130,8 @@ func main() {
 		{"probeStmt", regexp.MustCompile(`@unsafe\.Pointer\.OfFunc\(f\)`), false},
 		{"onUnsafe", regexp.MustCompile(`~Ꮡu\b`), false},
 		{"onUintptr", regexp.MustCompile(`new @unsafe\.Pointer\(~Ꮡx\)`), false},
-		{"onChan", boxToken, true},
+		// A channel's word is the channel itself, and a nil one reads as nil (claude/g-nil-map-word).
+		{"onChan", regexp.MustCompile(`@unsafe\.Pointer\.OfWordValue\(c\)`), false},
 		{"onDoubleFunc", boxToken, true},
 	}
 

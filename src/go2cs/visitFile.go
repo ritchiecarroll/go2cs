@@ -72,6 +72,7 @@ func (v *Visitor) visitFile(file *ast.File) {
 	// Recover the contextual types go/types drops inside constant expressions (see
 	// markUntypedConstContexts) before any expression conversion renders a literal
 	v.markUntypedConstContexts(file)
+	v.markBoolSlots(file)
 
 	// Decide, per narrow-integer arithmetic expression, whether its consumer needs Go's width (see
 	// markNarrowArithmeticContexts)

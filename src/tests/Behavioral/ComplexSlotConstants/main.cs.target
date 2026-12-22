@@ -115,7 +115,7 @@ internal static void main() {
     var (ᴛ4, ᴛ5, ᴛ6) = giveReal();
     fmt.Println(ᴛ4, ᴛ5, ᴛ6);
     fmt.Println(slice<nint>([/* plain */ 3, -1]), slice<float64>([/* quarter */ 0.25D, 2D]), new map<nint, float32>{[/* plain */ 3] = /* quarter */ 0.25F}, new nint[]{}.array(3), new golib.SparseArray<nint>{[/* plain */ 3] = 7}.slice());
-    fmt.Println((nint)/* plain */ 3, (float64)/* quarter */ 0.25D, (uint8)(3), n == (nint)/* plain */ 3, o < /* quarter */ 0.25D, n + (nint)/* plain */ 3, n * (3), (nint)(1 << (int)(/* plain */ 3)), n << (int)(plain));
+    fmt.Println((nint)/* plain */ 3, (float64)/* quarter */ 0.25D, (uint8)(3), n == (nint)/* plain */ 3, o < /* quarter */ 0.25D, n + (nint)/* plain */ 3, n * (3), (nint)(1 << (int)(/* plain */ 3)), n << (int)(/* plain */ 3));
     var list = new slice<nint>(/* plain */ 3, 5);
     fmt.Println(len(list), list[1], list[..(int)(/* plain - 1 */ 2)]);
     switch (n) {

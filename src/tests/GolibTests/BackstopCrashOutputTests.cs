@@ -35,6 +35,7 @@ public class BackstopCrashOutputTests
 {
     private const string CrashFileVariable = "GO2CS_TEST_BACKSTOP_CRASH_FILE";
     private const string StdErrFileVariable = "GO2CS_TEST_BACKSTOP_STDERR_FILE";
+    private const string KindVariable = "GO2CS_TEST_BACKSTOP_KIND";
     private const string Marker = "a managed exception escaping a goroutine (BackstopCrashOutputTests)";
 
     // The crash output's handle, rooted for the child's life. Never read: it exists to keep the descriptor open.
@@ -61,14 +62,32 @@ public class BackstopCrashOutputTests
         GC.Collect();
         GC.WaitForPendingFinalizers();
 
-        builtin.goǃ(() => throw new InvalidOperationException(Marker));
+        builtin.goǃ(() => throw Environment.GetEnvironmentVariable(KindVariable) switch
+        {
+            "deadlock" => new GoFatalException(FatalError.DeadLock()),
+            "refusal" => new PlatformNotSupportedException(Marker),
+            _ => new InvalidOperationException(Marker)
+        });
 
         Thread.Sleep(TimeSpan.FromSeconds(60));
         Assert.Fail("golib's backstop did not end the process within 60 s");
     }
 
     [TestMethod]
-    public void AManagedExceptionEscapingAGoroutineIsCopiedToTheCrashOutput()
+    public void AManagedExceptionEscapingAGoroutineIsCopiedToTheCrashOutput() =>
+        AssertReport("", report => Assert.IsTrue(report.Contains($"System.InvalidOperationException: {Marker}"), report));
+
+    // A Debug golib throws its deadlock (FatalReport.Deadlock); the backstop writes Go's report for it, not .NET's text.
+    [TestMethod]
+    public void ADebugGolibsDeadlockIsReportedAsGoReportsIt() =>
+        AssertReport("deadlock", report => Assert.AreEqual("fatal error: all goroutines are asleep - deadlock!", report.Split('\n')[0], report));
+
+    // What .NET cannot do is a Go panic when nothing recovers it, in Go's form.
+    [TestMethod]
+    public void AnUnrecoveredHostRefusalIsReportedAsAPanic() =>
+        AssertReport("refusal", report => Assert.AreEqual($"panic: go2cs: .NET does not support this operation on this system: {Marker}", report.Split('\n')[0], report));
+
+    private static void AssertReport(string kind, Action<string> expected)
     {
         string path = Path.Combine(Path.GetTempPath(), $"go2cs-backstop-{Guid.NewGuid():N}.out");
         string stderrPath = path + ".stderr";
@@ -82,6 +101,7 @@ public class BackstopCrashOutputTests
         };
 
         start.Environment[CrashFileVariable] = path;
+        start.Environment[KindVariable] = kind;
         start.Environment[StdErrFileVariable] = stderrPath;
 
         try
@@ -103,7 +123,8 @@ public class BackstopCrashOutputTests
             Assert.AreNotEqual(0, process.ExitCode, $"the child's host should have crashed:\n{child}");
             // stderr's copy says which half failed: the report there and not here means the backstop ran and the crash output
             // lost the write; neither means the child never reached the backstop.
-            Assert.IsTrue(crash.Contains($"System.InvalidOperationException: {Marker}"), $"the crash file lacks the report.\ncrash file:\n{crash}\nstderr file:\n{reported}\nchild:\n{child}");
+            Assert.AreNotEqual("", crash, $"the crash file lacks the report.\nstderr file:\n{reported}\nchild:\n{child}");
+            expected(crash);
 
             // The SAME report stderr got, byte for byte: the program wrote nothing else to either.
             Assert.AreEqual(reported, crash, "the crash file must hold exactly the report written to stderr");

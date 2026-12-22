@@ -188,6 +188,10 @@ has the measured cost and the platform it was measured on, and the
 and says how to publish: put `<PublishAot>true</PublishAot>` in the program's own project file and name that
 project to `dotnet publish`. On Linux the publish needs `clang` and `zlib1g-dev`.
 
+A release check publishes a program that uses the packages with Native AOT on Windows, Linux and macOS, and runs it. For
+this release more than a hundred of the project's test programs were also published that way on `win-x64`, and their
+output was compared with Go's. The differences that remain are listed in [Known issues](KnownIssues.md).
+
 ## What does converted code depend on at run time?
 
 Three kinds of NuGet package, all open source: the runtime library ([`go.lib`](https://www.nuget.org/packages/go.lib)),

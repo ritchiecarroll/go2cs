@@ -354,7 +354,106 @@ internal static void readBack() {
     fmt.Println("blank", x);
 }
 
-internal static partial void main() {
+internal static nint read(ref nint p) { return p; }
+
+partial struct inner {
+    internal nint n;
+    internal array<byte> tags = new(3);
+}
+
+internal static nint bump⁔(/*this*/ ref inner i) {
+    i.n++;
+    return i.n;
+}
+
+partial struct outer {
+    internal inner @in;
+    internal array<inner> all = new(2, () => new());
+}
+
+internal static partial void readBackPart() {
+    ref var n = ref heap<node>(new node(val: 1), out var Ꮡn);
+    var p = Ꮡn.Ꮡval;
+    (n, nint a) = (new node(val: 2), p.Value);
+    fmt.Println("field", n.val, a);
+    (n, nint b) = (new node(val: 3), read(ref (p).DerefOrNull()));
+    fmt.Println("field through a call", n.val, b);
+    ref var i = ref heap<inner>(new inner(4, array<byte>([(byte)'a', (byte)'b', (byte)'c'])), out var Ꮡi);
+    var (tags, view) = (Ꮡi.Ꮡtags, i.tags[..]);
+    (var iᴛ1, var c) = (new inner(5, array<byte>([(byte)'d', (byte)'e', (byte)'f'])), tags.Value[1]);
+    i.AssignFrom(iᴛ1);
+    (var iᴛ2, var d) = (new inner(6, array<byte>([(byte)'g', (byte)'h', (byte)'i'])), view[2]);
+    i.AssignFrom(iᴛ2);
+    (var iᴛ3, @string s) = (new inner(7, array<byte>([(byte)'j', (byte)'k', (byte)'l'])), (@string)view);
+    i.AssignFrom(iᴛ3);
+    fmt.Println("array field", i.n, (@string)c, (@string)d, s, (@string)(i.tags[..]));
+    ref var o = ref heap<outer>(new outer(@in: new inner(n: 8), all: array<inner>([new(n: 9), new(n: 10)])), out var Ꮡo);
+    var deep = Ꮡo.Ꮡin.at(inner.Ꮡtags, 0);
+    var elem = Ꮡo.at(outer.Ꮡall, 1).Ꮡn;
+    var bump = Ꮡo.at(outer.Ꮡall, 0).bump;
+    (var oᴛ1, var e) = (new outer(@in: new inner(n: 11, tags: array<byte>(3, [(byte)'m']))), deep.Value);
+    o.AssignFrom(oᴛ1);
+    (var oᴛ2, nint f) = (new outer(all: array<inner>([new(n: 12), new(n: 13)])), elem.Value);
+    o.AssignFrom(oᴛ2);
+    (var oᴛ3, nint g) = (new outer(all: array<inner>([new(n: 14), new(n: 15)])), bump());
+    o.AssignFrom(oᴛ3);
+    fmt.Println("deeper", o, e, f, g);
+}
+
+internal static void builtins() {
+    var buf = array<byte>([(byte)'m', (byte)'n', (byte)'o', (byte)'p']);
+    var whole = buf[..];
+    (var bufᴛ1, var a) = (array<byte>([(byte)'q', (byte)'r', (byte)'s', (byte)'t']), appendꓸꓸꓸ(slice<byte>(default), whole));
+    buf.Assign(bufᴛ1);
+    fmt.Println("append", (@string)(buf[..]), (@string)a);
+    (var bufᴛ2, var b) = (array<byte>([(byte)'u', (byte)'v', (byte)'w', (byte)'x']), append(whole[..1], (byte)'!'));
+    buf.Assign(bufᴛ2);
+    fmt.Println("append in place", (@string)(buf[..]), len(b));
+    (var bufᴛ3, nint c) = (array<byte>([(byte)'a', (byte)'b', (byte)'c', (byte)'d']), copy(whole, "zz"u8));
+    buf.Assign(bufᴛ3);
+    fmt.Println("copy to", (@string)(buf[..]), c);
+    var to = new slice<byte>(4);
+    (var bufᴛ4, nint d) = (array<byte>([(byte)'e', (byte)'f', (byte)'g', (byte)'h']), copy(to, whole));
+    buf.Assign(bufᴛ4);
+    fmt.Println("copy from", (@string)(buf[..]), d, (@string)to);
+}
+
+internal static partial void throughCore<S, P, B, Q>(Q q, Func<slice<byte>, (S, B)> cast, /*func([3])*/ Func<ж<array<byte>>, P> at)
+    where S : /* ~[]byte */ ISlice<byte>, ISupportMake<S>, ISliceWrap<S, byte>, new()
+    where P : /* ~*[3]byte */ ICorePointer<P, array<byte>>
+    where B : /* []byte | string */ IByteSeq<B, byte>, new()
+    where Q : /* ~*int */ ICorePointer<Q, nint>
+{
+    ref var arr = ref heap<array<byte>>(array<byte>([(byte)'a', (byte)'b', (byte)'c']), out var Ꮡarr);
+    var (view, text) = cast(arr[..]);
+    var whole = at(Ꮡarr);
+    (var arrᴛ1, var c) = (array<byte>([(byte)'d', (byte)'e', (byte)'f']), view[1]);
+    arr.Assign(arrᴛ1);
+    (var arrᴛ2, var d) = (array<byte>([(byte)'g', (byte)'h', (byte)'i']), whole.Value[2]);
+    arr.Assign(arrᴛ2);
+    (var arrᴛ3, @string s) = (array<byte>([(byte)'j', (byte)'k', (byte)'l']), (@string)new slice<byte>(view));
+    arr.Assign(arrᴛ3);
+    (var arrᴛ4, var e) = (array<byte>([(byte)'m', (byte)'n', (byte)'o']), text[0]);
+    arr.Assign(arrᴛ4);
+    (var arrᴛ5, @string t) = (array<byte>([(byte)'p', (byte)'q', (byte)'r']), text.ToGoString());
+    arr.Assign(arrᴛ5);
+    fmt.Println("type parameters", (@string)(arr[..]), (@string)c, (@string)d, s, (@string)e, t, q.Value);
+}
+
+internal static void arrayCores<A>(A arrʗp, A next, A last)
+    where A : /* ~[3]byte */ IArray<byte>, new()
+{
+    ref var arr = ref heap(arrʗp.ΔCopy(), out var Ꮡarr);
+
+    var (view, p) = (arr[..], Ꮡarr.at<byte>(2));
+    (var arrᴛ1, var c) = (next.ΔCopy(), view[1]);
+    global::go.golib.GoValueAssign.CopyInto(ref arr, arrᴛ1);
+    (var arrᴛ2, var d) = (last.ΔCopy(), p.Value);
+    global::go.golib.GoValueAssign.CopyInto(ref arr, arrᴛ2);
+    fmt.Println("array type parameter", (@string)(arr[..]), (@string)c, (@string)d);
+}
+
+internal static void main() {
     reuseInt();
     reuseAddress();
     reuseString();
@@ -374,6 +473,11 @@ internal static partial void main() {
     variadicLiterals();
     laterTargets();
     readBack();
+    readBackPart();
+    builtins();
+    ref var one = ref heap<nint>(1, out var Ꮡone);
+    throughCore(Ꮡone, [GoFunc("main.func1")] (slice<byte>, slice<byte>) (slice<byte> b) => (b, b), [GoFunc("main.func2")] [return: GoSigDims("func()([3])")] ж<array<byte>> ([GoArrayDims(3)] ж<array<byte>> p) => p);
+    arrayCores(array<byte>([(byte)'a', (byte)'b', (byte)'c']), array<byte>([(byte)'g', (byte)'h', (byte)'i']), array<byte>([(byte)'d', (byte)'e', (byte)'f']));
 }
 
 } // end main_package

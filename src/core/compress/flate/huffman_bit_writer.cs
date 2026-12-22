@@ -547,13 +547,16 @@ internal static (nint numLiterals, nint numOffsets) indexTokens⁔(/*this*/ ref 
 
     foreach (var (_, t) in range(tokens)) {
         if (t < matchType) {
-            w.literalFreq[t.literal()]++;
+            var evalᴛ1 = t.literal();
+            w.literalFreq[evalᴛ1]++;
             continue;
         }
         var length = t.length();
         var offset = t.offset();
-        w.literalFreq[(uint32)lengthCodesStart + lengthCode(length)]++;
-        w.offsetFreq[offsetCode(offset)]++;
+        var evalᴛ2 = lengthCode(length);
+        w.literalFreq[(uint32)lengthCodesStart + evalᴛ2]++;
+        var evalᴛ3 = offsetCode(offset);
+        w.offsetFreq[evalᴛ3]++;
     }
 
     // get the number of literals

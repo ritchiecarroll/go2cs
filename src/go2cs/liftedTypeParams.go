@@ -135,9 +135,11 @@ func liftCapturedTypeParams(t types.Type) []*types.TypeParam {
 
 // localTypeEnclosingParams returns the type parameters of the function a function-local named type is declared in,
 // in declaration order: a generic function's own, or a method's receiver parameters. A type declared in a function
-// without type parameters, or a generic local type (which declares its own), gets none.
+// without type parameters, or a generic local type (which declares its own), gets none. Nor does a pointer type
+// (`type ptr *int`), whose declaration has no generic form (genericNamedPointerRefusal.go): the uses alone took the
+// arguments (CS0308).
 func localTypeEnclosingParams(named *types.Named) []*types.TypeParam {
-	if named.TypeParams().Len() > 0 {
+	if _, isPointer := named.Underlying().(*types.Pointer); isPointer || named.TypeParams().Len() > 0 {
 		return nil
 	}
 

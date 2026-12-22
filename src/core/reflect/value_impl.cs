@@ -2039,6 +2039,11 @@ public static Value NewAt(Type typ, @unsafe.Pointer p) {
     if (st is null) {
         throw panic("reflect: NewAt of non-synthesized type");
     }
+    // A nil p is a nil *T, as in Go: protobuf's nil message is NewAt(t, nil).Interface(), and a zero box in its place made
+    // proto.Clone of a nil *FileOptions an empty message.
+    if (p is null || ((uintptr)p == 0 && p.RetainedSource is null or INilPointer { IsNilPointer: true })) {
+        return Zero(PointerTo(typ));
+    }
     nint[]? dims = arrayDimsOfReflectType(typ);
     GoChanDir chanDir = chanDirOfReflectType(typ);
     // On a MISS the box carries the POINTEE type over a zero, exactly as New does. gcbits --

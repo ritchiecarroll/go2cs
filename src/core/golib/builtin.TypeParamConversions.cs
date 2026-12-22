@@ -140,7 +140,7 @@ public static partial class builtin
     /// rounded to float32, and a defined complex type the one its kind takes. A real constant goes through the integer
     /// and float overloads, which build the same types with a zero imaginary part.
     /// </summary>
-    public static T ConvertToType<T>(complex128 value) where T : new() => ComplexToType<T>(value, (complex64)value);
+    [EditorBrowsable(EditorBrowsableState.Never)] public static T ConvertToType<T>(complex128 value) where T : new() => ComplexToType<T>(value, (complex64)value);
 
     /// <summary>
     /// The two-value form for a complex constant whose complex64 value, each exact part rounded once, differs from the
@@ -193,7 +193,7 @@ public static partial class builtin
         if (typeof(T) == typeof(complex64)) return (T)(object)complex64Value;
 
         IGoComplexWrapper<T> wrapper = ComplexWrapperOf<T>.Instance ??
-            throw new NotSupportedException($"ConvertToType: no complex wrapper surface on {typeof(T)}");
+            throw new PanicException($"go2cs: ConvertToType: no complex wrapper surface on {typeof(T)}");
 
         return wrapper.FromComplex(value, complex64Value);
     }
@@ -285,7 +285,7 @@ public static partial class builtin
         kind == typeof(uintptr) ? (object)new uintptr((nuint)FloatToUInt64(value, arm64)) :
         kind == typeof(double) ? (object)value :
         kind == typeof(float) ? (object)(float)value :
-        throw new NotSupportedException($"ConvertToType: no float conversion to a wrapper over {kind}");
+        throw new PanicException($"go2cs: ConvertToType: no float conversion to a wrapper over {kind}");
 
     public static ulong ConvertToUInt64<T>(T value) where T : new()
     {
@@ -363,7 +363,7 @@ public static partial class builtin
     /// through its 64-bit value, so an integer keeps every bit a route through float64 would lose. A defined numeric
     /// type's kind is read from its go2cs-gen wrapper, once per type.
     /// </summary>
-    public static TTo ConvertNumeric<TTo, TFrom>(TFrom value) where TTo : new() where TFrom : new() =>
+    [EditorBrowsable(EditorBrowsableState.Never)] public static TTo ConvertNumeric<TTo, TFrom>(TFrom value) where TTo : new() where TFrom : new() =>
         NumericKindOf<TFrom>.Kind switch
         {
             NumericKindFloat => ConvertToType<TTo>(ConvertToFloat64(value)),
@@ -407,7 +407,7 @@ public static partial class builtin
     // every call, and a conversion allocates nothing. A type that is not such a wrapper (and a reference type, whose
     // default is null) is refused by name, as the reflective probe refused it before.
     private static IGoNumericWrapper<T> NumericWrapper<T>(string caller) =>
-        NumericWrapperOf<T>.Instance ?? throw new NotSupportedException($"{caller}: no numeric wrapper surface on {typeof(T)}");
+        NumericWrapperOf<T>.Instance ?? throw new PanicException($"go2cs: {caller}: no numeric wrapper surface on {typeof(T)}");
 
     private static class NumericWrapperOf<T>
     {
@@ -420,7 +420,7 @@ public static partial class builtin
     /// type converts through the wrapper go2cs-gen generates for it (<see cref="IGoStringWrapper{TSelf}"/>), with no
     /// reflection. Any other type argument is refused by name: Go's checker admits only a string-underlying type here.
     /// </summary>
-    public static T StringToType<T>(@string value) where T : new()
+    [EditorBrowsable(EditorBrowsableState.Never)] public static T StringToType<T>(@string value) where T : new()
     {
         if (typeof(T) == typeof(@string)) return (T)(object)value;
 
@@ -435,7 +435,7 @@ public static partial class builtin
     /// <see cref="StringToType{T}(@string)"/> converts it; a defined <c>[]byte</c> type converts through its go2cs-gen
     /// wrapper's <see cref="IGoByteSliceWrapper{TSelf}"/>, over a copy of the bytes.
     /// </summary>
-    public static T ByteSeqToType<T>(@string value) where T : new()
+    [EditorBrowsable(EditorBrowsableState.Never)] public static T ByteSeqToType<T>(@string value) where T : new()
     {
         if (typeof(T) == typeof(@string)) return (T)(object)value;
 
@@ -453,7 +453,7 @@ public static partial class builtin
     /// <c>string(b)</c> does; a defined string type converts through its go2cs-gen wrapper, and a defined <c>[]byte</c>
     /// type wraps the same backing array, as Go's conversion between two byte-slice types does.
     /// </summary>
-    public static T ByteSeqToType<T>(slice<byte> value) where T : new()
+    [EditorBrowsable(EditorBrowsableState.Never)] public static T ByteSeqToType<T>(slice<byte> value) where T : new()
     {
         if (typeof(T) == typeof(slice<byte>)) return (T)(object)value;
 
@@ -464,9 +464,42 @@ public static partial class builtin
         return StringWrapper<T>("ByteSeqToType").FromString((@string)value);
     }
 
+    /// <summary>
+    /// A bool as a <c>~bool</c> type parameter: Go's <c>T(b)</c>, and a bool constant, comparison or logical operation used
+    /// as <c>T</c> (<c>t == true</c>, <c>return !t</c>). A defined bool type converts through the wrapper go2cs-gen generates
+    /// for it (<see cref="IGoBoolWrapper{TSelf}"/>), with no reflection.
+    /// </summary>
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    public static T BoolToType<T>(bool value) where T : new()
+    {
+        if (typeof(T) == typeof(bool)) return (T)(object)value;
+
+        return BoolWrapper<T>("BoolToType").FromBool(value);
+    }
+
+    /// <summary>
+    /// A <c>~bool</c> type parameter's value as a bool: Go's <c>bool(t)</c>, and <c>t</c> as a condition or an operand of
+    /// <c>!</c>, <c>&amp;&amp;</c> and <c>||</c>.
+    /// </summary>
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    public static bool TypeToBool<T>(T value) where T : new()
+    {
+        if (typeof(T) == typeof(bool)) return (bool)(object)value!;
+
+        return BoolWrapper<T>("TypeToBool").ToBool(value);
+    }
+
+    private static IGoBoolWrapper<T> BoolWrapper<T>(string caller) =>
+        BoolWrapperOf<T>.Instance ?? throw new NotSupportedException($"{caller}: no bool wrapper surface on {typeof(T)}");
+
+    private static class BoolWrapperOf<T>
+    {
+        internal static readonly IGoBoolWrapper<T>? Instance = default(T) as IGoBoolWrapper<T>;
+    }
+
     // The named-string counterpart of NumericWrapper, the same one boxed default(T) per type.
     private static IGoStringWrapper<T> StringWrapper<T>(string caller) =>
-        StringWrapperOf<T>.Instance ?? throw new NotSupportedException($"{caller}: no string wrapper surface on {typeof(T)}");
+        StringWrapperOf<T>.Instance ?? throw new PanicException($"go2cs: {caller}: no string wrapper surface on {typeof(T)}");
 
     private static class StringWrapperOf<T>
     {

@@ -651,7 +651,7 @@ func (v *Visitor) convExpr(expr ast.Expr, contexts []ExprContext) string {
 		return text
 	}
 
-	return v.convExprCore(expr, contexts)
+	return v.boolTypeParamText(expr, v.convExprCore(expr, contexts))
 }
 
 // float32ConstRefLiteral renders a constant expression that names an untyped constant, in a float32-kind slot

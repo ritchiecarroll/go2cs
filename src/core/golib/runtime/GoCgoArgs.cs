@@ -117,7 +117,7 @@ namespace go.golib;
         {
             // An image is a copy: C keeping its address after the call would keep the copy's, not the Go value's (S6).
             if (GoPinTable.Any && GoPinTable.IsPinned(root.Key))
-                throw PinnerHeldRefused(function, typeof(T), "a view of a Go value no door can hand over in place");
+                throw PinnerHeldRefused(function, typeof(T), "a view of a Go value that go2cs cannot pin");
 
             address = 0;
             pin = images.Image(GoCgoImages.ImageKeys(root.Key, root.Value), root.Box, root.Value, root.Type, root.Size, Math.Max(root.Size, NativeStructMarshal.ImageSizeOf(typeof(T)) ?? (nuint)Unsafe.SizeOf<T>()), function);
@@ -217,7 +217,7 @@ namespace go.golib;
             return null;
 
         if (offset != 0)
-            throw Refused(function, typeof(T), $"a view {offset} bytes into a Go value no door can pin; go2cs images only a whole Go value, so it refuses rather than hand C the wrong bytes");
+            throw Refused(function, typeof(T), $"a view {offset} bytes into a Go value that go2cs cannot pin; go2cs images only a whole Go value, so it refuses rather than hand C the wrong bytes");
 
         if (box.ReadBoxSlot() is not { } value || NativeStructMarshal.ImageSizeOf(value.GetType()) is not { } size)
             throw Refused(function, typeof(T), "a view of a Go value that holds Go pointers (or has no image in memory), which C must not see");

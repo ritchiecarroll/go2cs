@@ -231,6 +231,8 @@ internal class InheritedTypeTemplate : TemplateBase
         // struct precedent).
         "Numeric" => NumericInterfaces,
         _ when TypeName == "@string" => StringInterfaces,
+        // A `~bool` type parameter reads and makes a defined bool type through this interface (golib BoolToType, TypeToBool).
+        _ when TypeName == "bool" => $" : global::go.golib.IGoBoolWrapper<{ObjectName}>",
         _ => UnderlyingArrayElementType is null ? "" : $" : IArray<{UnderlyingArrayElementType}>, global::go.golib.IGoValueAssign<{ObjectName}>, global::go.golib.IGoArrayStorage<{ObjectName}, {UnderlyingArrayElementType}>"
     };
 
@@ -721,6 +723,16 @@ internal class InheritedTypeTemplate : TemplateBase
     // A claimed member of the string surface moves to its explicit IByteSeq / IComparable<T> / IEnumerable<(nint, int)> form.
     private string StringClaimed(string name, string own, string claimed) => GoMethodNames.Contains(name) ? claimed : own;
 
+    private string BoolWrapperMembers => TypeName != "bool" ? "" :
+        $"""
+
+                // Go's `T(b)` and `bool(t)` with a `~bool` type parameter instantiated with this type.
+                {ObjectName} global::go.golib.IGoBoolWrapper<{ObjectName}>.FromBool(bool value) => new {ObjectName}(value);
+
+                bool global::go.golib.IGoBoolWrapper<{ObjectName}>.ToBool({ObjectName} value) => value.{Value};
+
+        """;
+
     private string StringSurfaceMembers => TypeName != "@string" ? "" :
         $$"""
 
@@ -1148,7 +1160,7 @@ internal class InheritedTypeTemplate : TemplateBase
                 public static bool operator !=({{ObjectName}} left, {{ObjectName}} right) => !(left == right);
         
         {{UnderlyingConversionOperators}}{{ArrayConversionOperators}}{{NamedBaseConversionOperators}}
-                    {{UintptrBridgeOperators}}{{UntypedIntBridgeOperator}}{{UntypedFloatBridgeOperator}}{{BasicNumericConversionOperators}}{{ComplexBridgeOperators}}{{StringSurfaceMembers}}
+                    {{UintptrBridgeOperators}}{{UntypedIntBridgeOperator}}{{UntypedFloatBridgeOperator}}{{BasicNumericConversionOperators}}{{ComplexBridgeOperators}}{{StringSurfaceMembers}}{{BoolWrapperMembers}}
                 // Handle comparisons between 'nil' and {{ObjectKind}} '{{ObjectName}}'
                 public static bool operator ==({{ObjectName}} value, NilType nil) => {{NilComparisonExpression}};
         

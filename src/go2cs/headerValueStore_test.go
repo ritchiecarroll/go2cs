@@ -21,8 +21,9 @@ import (
 
 // A pointer converted from a header the program built is warned about (GO2CS2029) where it goes on to code that may store
 // a slice or a string through it: P3's six forms, found on train 39's row 171, where each lost the store with no word, and
-// the header's own address going to a function of the package that stores through it. A pointer that is only read here, or
-// whose header is not seen, is not.
+// the header's own address going to a function of the package that stores through it, declared, a literal, a method value or
+// what a variable was given of these. A variable given another address before the header's is followed to both. A pointer
+// that is only read here, or whose header is not seen, is not.
 func TestHeaderValuePointerPassedOnIsWarned(t *testing.T) {
 	dir := t.TempDir()
 
@@ -124,6 +125,29 @@ func named() (p *[]byte) {
 	return
 }
 
+var setter = setHeader
+
+func values(b []byte, up bool) {
+	var h sliceHeader
+	var r reflect.SliceHeader
+	p := &b
+	if up {
+		p = (*[]byte)(unsafe.Pointer(&h))
+	}
+	*p = b
+	set(p, b)
+	func(h *sliceHeader) { *(*[]byte)(unsafe.Pointer(h)) = b }(&h)
+	f := func(h *sliceHeader, v []byte) { *(*[]byte)(unsafe.Pointer(h)) = v }
+	f(&h, b)
+	setter(&r, b)
+	g := h.store
+	g(b)
+	(*sliceHeader).store(&h, b)
+	func(h *sliceHeader) { b = h.read() }(&h)
+	k := (*buffer)(unsafe.Pointer(&h)).set
+	k(b)
+}
+
 func silent(b []byte, h *sliceHeader, up unsafe.Pointer) []byte {
 	var own sliceHeader
 	set(&b, b)
@@ -157,7 +181,7 @@ func silent(b []byte, h *sliceHeader, up unsafe.Pointer) []byte {
 
 	var got []string
 
-	for _, warning := range regexp.MustCompile(`repro\.go\((\d+),\d+\): warning GO2CS2029: a store through ([^\n]*?) does not reach the header it points to, ([^\n]*?):`).FindAllStringSubmatch(stderr.String(), -1) {
+	for _, warning := range regexp.MustCompile(`repro\.go\((\d+),\d+\): warning GO2CS2029: a store (?:to|through) ([^\n]*?) does not reach the header it points to, ([^\n]*?):`).FindAllStringSubmatch(stderr.String(), -1) {
 		got = append(got, strings.Join(warning[1:], " "))
 	}
 
@@ -175,6 +199,14 @@ func silent(b []byte, h *sliceHeader, up unsafe.Pointer) []byte {
 		"43 unsafe.Pointer(&h) h",
 		"50 (*[]byte)(unsafe.Pointer(&h)) h",
 		"51 p h",
+		"64 *p h",
+		"65 p h",
+		"66 &h h",
+		"68 &h h",
+		"69 &r r",
+		"70 &h h",
+		"72 &h h",
+		"74 (*buffer)(unsafe.Pointer(&h)) h",
 	}
 
 	slices.Sort(got)

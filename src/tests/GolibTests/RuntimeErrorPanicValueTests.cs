@@ -332,14 +332,14 @@ public class RuntimeErrorPanicValueTests
         }
     }
 
-    // ---- the fallback: with no runtime registered, the message stands as a string --------------
+    // ---- the fallback: with no runtime registered, golib has a value of its own ---------------
 
     // A converted program that never loads the runtime package has nobody to register the values, and
-    // golib must still raise a readable panic. Also the control that every arm above reads the HOOK:
-    // unregistered, the same sites recover strings again. MSTest runs an assembly's tests serially,
+    // golib raises an error of its own with Go's text (RuntimeFallbackErrors.cs). Also the control that every
+    // arm above reads the HOOK: unregistered, the same sites recover golib's types. MSTest runs an assembly's tests serially,
     // so the process-global hooks can be swapped and restored here.
     [TestMethod]
-    public void UnregisteredHooksFallBackToThePlainMessage()
+    public void UnregisteredHooksFallBackToGolibsOwnErrors()
     {
         Func<string, object>? plain = RuntimeErrorPanic.PlainErrorValue;
         Func<long, long, bool, byte, object>? bounds = RuntimeErrorPanic.BoundsErrorValue;
@@ -355,10 +355,11 @@ public class RuntimeErrorPanicValueTests
             object? closed = PanicValue(() => close((channel<bool>)default!));
             object? index = PanicValue(() => { slice<nint> s = new(2); _ = s[2]; });
 
-            Assert.IsTrue(closed is string or @string, $"unregistered plain error recovered {closed?.GetType().FullName}");
-            Assert.IsTrue(index is string or @string, $"unregistered bounds error recovered {index?.GetType().FullName}");
-            Assert.AreEqual("close of nil channel", closed.ToString());
-            Assert.AreEqual("runtime error: index out of range [2] with length 2", index.ToString());
+            AssertRuntimeError(closed, "close of nil channel", "unregistered plain error");
+            AssertRuntimeError(index, "runtime error: index out of range [2] with length 2", "unregistered bounds error");
+            StringAssert.StartsWith(closed!.GetType().FullName, "go.golib.fallback.", "the value is golib's own");
+            StringAssert.StartsWith(index!.GetType().FullName, "go.golib.fallback.", "the value is golib's own");
+            Assert.AreEqual("runtime.boundsError", GoReflect.GoTypeName(index.GetType()));
         }
         finally
         {
@@ -488,8 +489,8 @@ public class RuntimeErrorPanicValueTests
         }), "runtime error: index out of range [5] with length 3", "&p[5] through *[3]int");
     }
 
-    // With nothing registered (a program whose import closure never reaches runtime), the value is a
-    // string, and its TEXT is still Go's: a negative index prints the boundsNeg shape, no length.
+    // With nothing registered (a program whose import closure never reaches runtime), the value is
+    // golib's own, and its TEXT is still Go's: a negative index prints the boundsNeg shape, no length.
     [TestMethod]
     public void UnregisteredFallbackTextIsGosForNegativeAndUnsignedIndexes()
     {
@@ -505,8 +506,8 @@ public class RuntimeErrorPanicValueTests
             object? negative = PanicValue(() => { slice<nint> s = new(2); _ = s[neg]; });
             object? unsigned = PanicValue(() => { slice<nint> s = new(2); _ = s[big]; });
 
-            Assert.AreEqual("runtime error: index out of range [-1]", negative?.ToString());
-            Assert.AreEqual("runtime error: index out of range [18446744073709551615] with length 2", unsigned?.ToString());
+            Assert.AreEqual("runtime error: index out of range [-1]", TextOf(negative));
+            Assert.AreEqual("runtime error: index out of range [18446744073709551615] with length 2", TextOf(unsigned));
         }
         finally
         {
@@ -603,7 +604,7 @@ public class RuntimeErrorPanicValueTests
         AssertRuntimeError(PanicValue(() => reflect.ValueOf(nilMap).SetMapIndex(reflect.ValueOf(OneInt()), new reflect.Value(nil))), want, "reflect delete on nil map");
     }
 
-    // With nothing registered, the text is still Go 1.26's (a string value, as the other fallbacks are).
+    // With nothing registered, the text is still Go 1.26's (golib's own value, as the other fallbacks are).
     [TestMethod]
     public void UnregisteredFallbackTextIsGos126ForAnUnhashableKey()
     {

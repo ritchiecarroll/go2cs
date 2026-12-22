@@ -1,5 +1,7 @@
 namespace go.DotImportVariableAssign;
 
+using sync = sync_package;
+
 partial class lib_package {
 
 partial struct Pt {
@@ -24,6 +26,26 @@ public static error Err;
 public static ж<Pt> Ptr = ᏑWhere;
 public static readonly ж<nint> ᏑReset = new StaticBox<nint>(default(nint));
 public static ref nint Reset => ref ((StaticBox<nint>)ᏑReset).ValueSlot;
+public static readonly ж<Line> ᏑRoute = new StaticBox<Line>(default(Line));
+public static ref Line Route => ref ((StaticBox<Line>)ᏑRoute).ValueSlot;
+public static readonly ж<array<Pt>> ᏑCells = new StaticBox<array<Pt>>(new array<Pt>(2));
+public static ref array<Pt> Cells => ref ((StaticBox<array<Pt>>)ᏑCells).ValueSlot;
+public static readonly ж<sync.Mutex> ᏑGuard = new StaticBox<sync.Mutex>(default(sync.Mutex));
+public static ref sync.Mutex Guard => ref ((StaticBox<sync.Mutex>)ᏑGuard).ValueSlot;
+
+partial struct Line {
+    public Pt From, To;
+}
+
+public static ж<nint> CountAddress() { return ᏑCount; }
+
+public static (nint, slice<@string>, Pt, /*[3]*/ array<nint>, nint, Line, /*[2]*/ array<Pt>, bool) ShowAddressed() {
+    var free = ᏑGuard.TryLock();
+    if (free) {
+        ᏑGuard.Unlock();
+    }
+    return (Count, Names, Where, Arr.Clone(), Reset, Route, Cells.Clone(), free);
+}
 
 public static partial (nint, slice<@string>, Pt, nint, /*[3]*/ array<nint>, @string, error, nint) Show() {
     var evalᴛ1 = len(Tab);

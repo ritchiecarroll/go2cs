@@ -28,7 +28,7 @@ public static partial class builtin
     /// <typeparam name="T">The delegate the Go func type converts to.</typeparam>
     /// <param name="target">Source value to type assert.</param>
     /// <returns><paramref name="target"/> as <typeparamref name="T"/>, if successful.</returns>
-    public static T _ᶠ<T>(this object target) where T : Delegate
+    [EditorBrowsable(EditorBrowsableState.Never)] public static T _ᶠ<T>(this object target) where T : Delegate
     {
         if (TryFuncAssert(target, out T? value))
             return value!;
@@ -48,7 +48,7 @@ public static partial class builtin
     /// <typeparam name="T">The delegate the Go func type converts to.</typeparam>
     /// <param name="target">Source value to type assert.</param>
     /// <returns><paramref name="target"/> as <typeparamref name="T"/>, if successful.</returns>
-    public static T _ᶠ<TSource, T>(this TSource target) where T : Delegate
+    [EditorBrowsable(EditorBrowsableState.Never)] public static T _ᶠ<TSource, T>(this TSource target) where T : Delegate
     {
         if (TryFuncAssert(target, out T? value))
             return value!;
@@ -63,7 +63,7 @@ public static partial class builtin
     /// <param name="target">Source value to type assert.</param>
     /// <param name="_">Overload discriminator for different return type, <see cref="ꟷ"/>.</param>
     /// <returns>Tuple of <paramref name="target"/> as <typeparamref name="T"/> and success boolean.</returns>
-    public static (T?, bool) _ᶠ<T>(this object target, bool _) where T : Delegate =>
+    [EditorBrowsable(EditorBrowsableState.Never)] public static (T?, bool) _ᶠ<T>(this object target, bool _) where T : Delegate =>
         TryFuncAssert(target, out T? value) ? (value, true) : (null, false);
 
     /// <summary>
@@ -73,7 +73,7 @@ public static partial class builtin
     /// <param name="target">Source value to type assert.</param>
     /// <param name="value">Value as <typeparamref name="T"/>, if successful; otherwise <c>null</c>, Go's nil func.</param>
     /// <returns><c>true</c> if type assertion was successful; otherwise, <c>false</c>.</returns>
-    public static bool _ᶠ<T>(this object target, out T? value) where T : Delegate =>
+    [EditorBrowsable(EditorBrowsableState.Never)] public static bool _ᶠ<T>(this object target, out T? value) where T : Delegate =>
         TryFuncAssert(target, out value);
 
     // A func type with a fixed-size array in its signature states the lengths, in GoSigDims' text: `func([3]int)` and

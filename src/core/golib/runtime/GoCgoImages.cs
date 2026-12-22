@@ -81,10 +81,10 @@ namespace go.golib;
     }
 
     private static PanicException BothDoors(string function) =>
-        RuntimeErrorPanic.ErrorString($"cgo: two pointers handed to C.{function} name the same Go value, one as an image (a struct view no door can pin) and one through another door; go2cs would hand C two copies of one Go value, so it refuses the call");
+        RuntimeErrorPanic.ErrorString($"cgo: two pointers handed to C.{function} name the same Go value, one as an image (a struct view that go2cs cannot pin) and one by another route; go2cs would hand C two copies of one Go value, so it refuses the call");
 
     private static PanicException ElementsAndAnother(string function) =>
-        RuntimeErrorPanic.ErrorString($"cgo: two pointers handed to C.{function} name the same Go array, one an element whose whole backing array go2cs mirrors for the call and one through another door or as a second element; go2cs would hand C two copies of one Go array, so it refuses the call (one shared mirror per backing array is the later cure)");
+        RuntimeErrorPanic.ErrorString($"cgo: two pointers handed to C.{function} name the same Go array, one an element whose whole backing array go2cs mirrors for the call and one by another route or as a second element; go2cs would hand C two copies of one Go array, so it refuses the call (one shared mirror per backing array is the later cure)");
 
     // Door 1 (DESIGN-cgo-struct-array-element.md, P3's F2): an element of a Go array or slice of C structs claims its
     // backing array, refused by name against ANY other claim on it: an image, a mirror, a pinned argument, or a second

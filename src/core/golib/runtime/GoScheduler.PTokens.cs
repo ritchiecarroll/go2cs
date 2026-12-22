@@ -1,7 +1,11 @@
-//******************************************************************************************************
-//  GoScheduler.PTokens.cs - the M:N scheduler's P tokens (experimental, opt-in: GoTwins=true and GO2CS_MN=1; inert
-//  otherwise): a lock-free hand-back of an idle P to the thread that waits for one.
-//******************************************************************************************************
+// GoScheduler.PTokens.cs - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
+//
+// Use of this source code is governed by an MIT-style license
+// that can be found in the LICENSE file.
+
+// GoScheduler.PTokens.cs - the M:N scheduler's P tokens (experimental, opt-in: GoTwins=true and GO2CS_MN=1; inert
+// otherwise): a lock-free hand-back of an idle P to the thread that waits for one.
 
 using System;
 using System.Collections.Concurrent;

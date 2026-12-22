@@ -875,7 +875,7 @@ partial class syscall_package
             if (GoAsyncIO.TryGetOperationAddress(Ꮡo, out nuint native)) {
                 address = native;
             }
-            else if (go.golib.GoOverlappedDoor.TryLookup(Ꮡo, (uintptr)s, out uintptr doorBlock)) {
+            else if (go.golib.GoOverlapped.TryLookup(Ꮡo, (uintptr)s, out uintptr doorBlock)) {
                 // A program's own completion port: cancel the door's copy, the one the kernel holds.
                 address = doorBlock;
             }

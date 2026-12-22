@@ -66,9 +66,9 @@ var importedGenericFuncDecls = map[*types.Package]map[*types.Func]*ast.FuncDecl{
 var importedGenericFuncInfo = map[*types.Package]*types.Info{}
 
 // genericFuncSource is fn's declaration and the types.Info that types it: this file's own first, then the
-// declaring package's syntax as the load carries it (LoadAllSyntax holds the root's and every direct
-// dependency's, the handle importedGlobalIsBoxed reads). Nil when there is none -- no syntax for the
-// owner, a bodyless declaration, a package the root does not import -- and the caller keeps the clause.
+// declaring package's syntax as the load carries it (LoadAllSyntax holds the root's and every
+// dependency's, whether the root imports it itself or not). Nil when there is none -- no syntax for the
+// owner, a bodyless declaration -- and the caller keeps the clause.
 func (v *Visitor) genericFuncSource(fn *types.Func) (*ast.FuncDecl, *types.Info) {
 	if decl := v.fileFuncDecls[fn]; decl != nil {
 		return decl, v.info
@@ -88,7 +88,7 @@ func (v *Visitor) genericFuncSource(fn *types.Func) (*ast.FuncDecl, *types.Info)
 	if !cached {
 		decls = map[*types.Func]*ast.FuncDecl{}
 
-		if loaded := loadedPackageSource(currentLoadedPackage, owner); loaded != nil && loaded.TypesInfo != nil {
+		if loaded := loadedPackageThrough(currentLoadedPackage, owner); loaded != nil && loaded.TypesInfo != nil {
 			for _, file := range loaded.Syntax {
 				for _, decl := range file.Decls {
 					if funcDecl, ok := decl.(*ast.FuncDecl); ok && funcDecl.Recv == nil && funcDecl.Type.TypeParams != nil {

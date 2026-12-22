@@ -100,7 +100,7 @@ internal static bool isInterruptError(error err) {
     if (!ok || exitErr.Value.ProcessState.ExitCode() >= 0) {
         return false;
     }
-    var status = exitErr.Value.ProcessState.Value.Sys()._<Δsyscall.WaitStatus>();
+    var status = exitErr.Value.ProcessState.Sys()._<Δsyscall.WaitStatus>();
     return status.Signal() == Δsyscall.SIGINT;
 }
 
@@ -112,7 +112,7 @@ internal static (os.Signal, bool) terminationSignal(error err) {
     if (!ok || exitErr.Value.ProcessState.ExitCode() >= 0) {
         return (new syscall_SignalᴠSignal(((Δsyscall.Signal)(-1))), false);
     }
-    var status = exitErr.Value.ProcessState.Value.Sys()._<Δsyscall.WaitStatus>();
+    var status = exitErr.Value.ProcessState.Sys()._<Δsyscall.WaitStatus>();
     return (new syscall_SignalᴠSignal(status.Signal()), status.Signaled());
 }
 

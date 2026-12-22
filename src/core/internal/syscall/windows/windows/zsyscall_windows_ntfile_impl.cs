@@ -169,8 +169,8 @@ partial class windows_package
         // corrupting a kernel read.
         if (managed.SecurityDescriptor != nil || managed.SecurityQoS != nil)
         {
-            throw new NotSupportedException(
-                "internal/syscall/windows: OBJECT_ATTRIBUTES.SecurityDescriptor and " +
+            throw new PanicException(
+                "go2cs: internal/syscall/windows: OBJECT_ATTRIBUTES.SecurityDescriptor and " +
                 "SecurityQoS are not transcribed by this wrapper. Both are nil at every caller in " +
                 "GOROOT; a caller that sets either needs its own blittable mirror here, not a " +
                 "managed address handed to ntdll.");

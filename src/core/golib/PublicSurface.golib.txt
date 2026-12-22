@@ -292,6 +292,7 @@ appendꓸꓸꓸ
 AreEqual
 array
 bitcast
+BoolToType
 ByteSeqToType
 cap
 clear
@@ -372,6 +373,7 @@ trySelect
 TryTypeAssert
 type
 TypeImplements
+TypeToBool
 widen
 widenResult
 wrapperRecv
@@ -482,7 +484,6 @@ go.array<T> :: method static System.Boolean op_Inequality(go.array<T>, go.array<
 go.array<T> :: method static T[] op_Implicit(go.array<T>)
 go.array<T> :: method static go.array<T> Alias(go.slice<T>, System.IntPtr)
 # Ruled 2026-12-22: converter-emitted, (*[N]T)(s)[i] read where it stands (src/go2cs/sliceArrayRead.go).
-go.array<T> :: method static go.array<T> Read(go.slice<T>, System.IntPtr)
 go.array<T> :: method static go.array<T> op_Implicit(System.Memory<T>)
 go.array<T> :: method static go.array<T> op_Implicit(System.ReadOnlyMemory<T>)
 go.array<T> :: method static go.array<T> op_Implicit(System.ReadOnlySpan<T>)
@@ -492,8 +493,6 @@ go.array<T> :: method static go.array<T> op_Implicit(go.NilType)
 go.array<T> :: method static go.ж<go.array<T>> AliasPointer(go.ж<T>, System.IntPtr)
 # Ruled 2026-12-07T06:50Z: converter-emitted, (*[0]T)(nil) == nil. The zero-length slice-to-array-pointer conversion
 # (src/go2cs/convCallExpr.go) returns nil for a nil slice; the generic overload takes a defined array type's conversion.
-go.array<T> :: method static go.ж<TArray> AliasPointer<TArray>(go.slice<T>, System.IntPtr, System.Func<go.array<T>, TArray>)
-go.array<T> :: method static go.ж<go.array<T>> AliasPointer(go.slice<T>, System.IntPtr)
 go.array<T> :: property System.IntPtr Length { get; }
 go.array<T> :: property System.IntPtr Low { get; }
 go.array<T> :: property System.Span<T> ꓸꓸꓸ { get; }
@@ -513,7 +512,6 @@ go.builtin :: field static readonly System.Boolean ᐧᐧ
 go.builtin :: field static readonly go.NilType nil
 go.builtin :: field static readonly go.NilType ꓸꓸꓸ
 # Ruled 2026-12-07T06:50Z: called by go2cs-gen interface adapters (ᐧFrom), as widen.
-go.builtin :: method static TTarget AdaptInterface<TSource, TTarget>(TSource, System.Func<TSource, TTarget>)
 # 2026-11-20, ruling of 13:50:29Z: append of a variadic pack, the variadic retype.
 go.builtin :: method static S append<S, T>(S, go.variadic<T>)
 go.builtin :: method static S append<S, T>(S, params System.ReadOnlySpan<T>)
@@ -524,8 +522,6 @@ go.builtin :: method static S appendꓸꓸꓸ<S, T>(S, in go.sslice<T>)
 go.builtin :: method static S subslice3<S, T>(S, System.IntPtr, System.IntPtr, System.IntPtr)
 go.builtin :: method static S subslice<S, T>(S, System.IntPtr)
 go.builtin :: method static S subslice<S, T>(S, System.IntPtr, System.IntPtr)
-go.builtin :: method static System.Action deferredRecover(System.Boolean = True)
-go.builtin :: method static System.Action deferredRecoverChecked()
 go.builtin :: method static System.Action func(System.Action)
 go.builtin :: method static System.Action<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16> func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16>(System.Action<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16>)
 go.builtin :: method static System.Action<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15> func<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15>(System.Action<T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15>)
@@ -549,7 +545,6 @@ go.builtin :: method static System.Boolean Implements<TInterface>(System.Object)
 go.builtin :: method static System.Boolean TryTypeAssert(System.Object, System.Type, out System.Object)
 go.builtin :: method static System.Boolean TypeImplements<TInterface>(System.Type)
 go.builtin :: method static System.Boolean _<T>(System.Object, out T)
-go.builtin :: method static System.Boolean _ᶠ<T>(System.Object, out T)
 go.builtin :: method static System.Byte LiteralByteAt(System.ReadOnlySpan<System.Byte>, System.IntPtr)
 go.builtin :: method static System.Byte LiteralByteAt(System.ReadOnlySpan<System.Byte>, System.UInt64)
 go.builtin :: method static System.Byte[] ToUTF8Bytes(in System.ReadOnlySpan<System.Int32>)
@@ -650,16 +645,13 @@ go.builtin :: method static System.String GetGoTypeName(System.Type)
 go.builtin :: method static System.String GetGoTypeName<T>()
 go.builtin :: method static System.UInt64 ConvertToUInt64<T>(T)
 go.builtin :: method static System.ValueTuple<T, System.Boolean> _<T>(System.Object, System.Boolean)
-go.builtin :: method static System.ValueTuple<T, System.Boolean> _ᶠ<T>(System.Object, System.Boolean)
 go.builtin :: method static System.ValueTuple<T, System.Boolean> ᐸꟷ<T>(go.channel<T>, System.Boolean)
 go.builtin :: method static System.Void QuoAssign(ref System.Int32, System.Int32)
 go.builtin :: method static System.Void QuoAssign(ref System.Int64, System.Int64)
 go.builtin :: method static System.Void QuoAssign(ref System.IntPtr, System.IntPtr)
-go.builtin :: method static System.Void QuoAssign(ref System.Numerics.Complex, System.Numerics.Complex)
 go.builtin :: method static System.Void QuoAssign<TKey>(go.IMap<TKey, System.Int32>, TKey, System.Int32)
 go.builtin :: method static System.Void QuoAssign<TKey>(go.IMap<TKey, System.Int64>, TKey, System.Int64)
 go.builtin :: method static System.Void QuoAssign<TKey>(go.IMap<TKey, System.IntPtr>, TKey, System.IntPtr)
-go.builtin :: method static System.Void QuoAssign<TKey>(go.IMap<TKey, System.Numerics.Complex>, TKey, System.Numerics.Complex)
 go.builtin :: method static System.Void RemAssign(ref System.Int32, System.Int32)
 go.builtin :: method static System.Void RemAssign(ref System.Int64, System.Int64)
 go.builtin :: method static System.Void RemAssign(ref System.IntPtr, System.IntPtr)
@@ -779,20 +771,13 @@ go.builtin :: method static System.Void goǃ<T>(System.Action<T>, T, go.GoStack,
 go.builtin :: method static System.Void initPackage(System.Type)
 go.builtin :: method static System.Void print(params System.Object[])
 go.builtin :: method static System.Void println(params System.Object[])
-go.builtin :: method static T ByteSeqToType<T>(go.slice<System.Byte>)
-go.builtin :: method static T ByteSeqToType<T>(go.string)
 go.builtin :: method static T ConvertToType<T>(System.Double)
 go.builtin :: method static T ConvertToType<T>(System.Int64)
-go.builtin :: method static T ConvertToType<T>(System.Numerics.Complex)
 go.builtin :: method static T ConvertToType<T>(System.UInt64)
-go.builtin :: method static T StringToType<T>(go.string)
-go.builtin :: method static TTo ConvertNumeric<TTo, TFrom>(TFrom)
 go.builtin :: method static T GoZero<T>()
 go.builtin :: method static T GoZero<T>(T)
 go.builtin :: method static T _<T>(System.Object)
 go.builtin :: method static T _<TSource, T>(TSource)
-go.builtin :: method static T _ᶠ<T>(System.Object)
-go.builtin :: method static T _ᶠ<TSource, T>(TSource)
 go.builtin :: method static T make<T>(System.IntPtr = 0, System.IntPtr = -1)
 go.builtin :: method static T makeǃ<T>(System.IntPtr = 0, System.IntPtr = -1)
 go.builtin :: method static T max<T>(T, T)
@@ -819,7 +804,6 @@ go.builtin :: method static go.RangeOverInt<System.IntPtr> range<TArray>(go.ж<T
 go.builtin :: method static go.RangeOverInt<T> range<T>(T)
 go.builtin :: method static go.SelectOp ᐸꟷ<T>(go.channel<T>, go.NilType)
 go.builtin :: method static go.SequenceRange<T> range<T>(go.IArray<T>)
-go.builtin :: method static go.array<T> array<T>(System.IntPtr, T[])
 go.builtin :: method static go.array<T> array<T>(T[])
 go.builtin :: method static go.array<T>.RangeOver range<T>(go.array<T>)
 go.builtin :: method static go.array<T>.RangeOver range<T>(go.ж<go.array<T>>)
@@ -853,7 +837,6 @@ go.builtin :: method static go.ж<T> ElementAddressUnchecked<T>(go.slice<T>, Sys
 go.builtin :: method static go.ж<T> new<T>()
 go.builtin :: method static go.ж<T> new<T>(params System.Object[])
 # Ruled 2026-12-07T07:20Z: converter-emitted dims stamp (M2), as widen
-go.builtin :: method static go.ж<T> newOfDims<T>(params System.Int64[])
 go.builtin :: method static go.ж<T> panicwrapRecv<T>(go.ж<T>, System.String)
 go.builtin :: method static go.ж<T> wrapperRecv<T>(go.ж<T>)
 go.builtin :: method static go.ж<T> Ꮡ<T>(T)
@@ -871,7 +854,6 @@ go.builtin :: method static go.ж<go.array<T>> NativeFieldArrayPointer<T>(go.INi
 go.builtin :: method static ref T heap<T>(T, out go.ж<T>)
 go.builtin :: method static ref T heap<T>(out go.ж<T>)
 # Ruled 2026-12-07T07:20Z: converter-emitted dims stamp (M2), as widen
-go.builtin :: method static ref T heap<T>(out go.ж<T>, params System.Int64[])
 go.builtin :: method static ref T nonnil<T>(ref T)
 go.builtin :: method static ref T zero<T>()
 go.builtin :: property static System.Boolean fallthrough { get; set; }
@@ -1271,7 +1253,6 @@ go.ж<T> :: method System.String ToString()
 go.ж<T> :: method System.UIntPtr ExchangePointerWord(System.UIntPtr)
 go.ж<T> :: method System.UIntPtr ReadPointerWord()
 go.ж<T> :: method System.Void OnHeaderStore()
-go.ж<T> :: method System.Void cgoPointerField<U>(go.FieldRefFunc<T, go.ж<U>>, go.ж<U>)
 go.ж<T> :: method go.ElementAddress<Telem> Ꮡelem<Telem>(System.Int32)
 go.ж<T> :: method go.ElementAddress<Telem> Ꮡelem<Telem>(System.IntPtr)
 go.ж<T> :: method go.ElementAddress<Telem> Ꮡelem<Telem>(System.UInt64)
@@ -1296,11 +1277,9 @@ go.ж<T> :: method go.ж<TElem> at<TElem>(go.FieldRefFunc<go.slice<TElem>>, Syst
 go.ж<T> :: method go.ж<TElem> of<TElem>(go.FieldPtrFunc<T, TElem>)
 go.ж<T> :: method go.ж<TElem> of<TElem>(go.FieldRefFunc<T, TElem>)
 go.ж<T> :: method go.ж<TElem> of<TElem>(go.FieldRefFunc<TElem>)
-go.ж<T> :: method go.ж<TF> cgoWordField<TF>(go.FieldRefFunc<T, TF>)
 go.ж<T> :: method go.ж<Telem> at<Telem>(System.Int32)
 go.ж<T> :: method go.ж<Telem> at<Telem>(System.IntPtr)
 go.ж<T> :: method go.ж<Telem> at<Telem>(System.UInt64)
-go.ж<T> :: method go.ж<U> cgoPointerField<U>(go.FieldRefFunc<T, go.ж<U>>)
 go.ж<T> :: method ref TF field<TF>(go.FieldRefFunc<T, TF>)
 go.ж<T> :: method static System.Boolean op_Equality(go.NilType, go.ж<T>)
 go.ж<T> :: method static System.Boolean op_Equality(go.ж<T>, go.NilType)
@@ -1312,7 +1291,6 @@ go.ж<T> :: method static System.Void* op_Implicit(go.ж<T>)
 go.ж<T> :: method static T op_OnesComplement(go.ж<T>)
 go.ж<T> :: method static go.uintptr op_Implicit(go.ж<T>)
 go.ж<T> :: method static go.ж<T> NilBoxOfDims(params System.Int64[])
-go.ж<T> :: method static go.ж<T> NilBoxOfKeyDims(System.Int64[], params System.Int64[])
 go.ж<T> :: method static go.ж<T> op_Explicit(go.uintptr)
 go.ж<T> :: method static go.ж<T> op_Implicit(System.Void*)
 go.ж<T> :: method static go.ж<T> op_Implicit(go.NilType)
