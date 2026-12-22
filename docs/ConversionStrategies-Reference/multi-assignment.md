@@ -500,7 +500,7 @@ var (ᴛ19, ᴛ20) = two();
 evalᴛ13.ptr.show(ᴛ19, ᴛ20);
 ```
 
-The same rule orders a call with no spread, `runs()[0](one(), 2)`: the callee is an [early form](../DESIGN-operand-order.md) of the statement's operand order (`earlyCallee`). (Guarded by `CalleeValueOrder`, output compared with Go. Known issue: [A func variable called with arguments that replace it](../KnownIssues.md#a-func-value-replaced-by-its-own-arguments).)
+The same rule orders a call with no spread, `runs()[0](one(), 2)`: the callee keeps its place among the calls the statement orders (`earlyCallee`). (Guarded by `CalleeValueOrder`, output compared with Go. Known issue: [A func variable called with arguments that replace it](../KnownIssues.md#a-func-value-replaced-by-its-own-arguments).)
 
 A `go` or `defer` statement whose own call is the spread evaluates its callee at the statement too. The thunk takes the tuple as its one argument and spreads it when it runs, so the callee goes into the statement's prelude, and the thunk reads it:
 
