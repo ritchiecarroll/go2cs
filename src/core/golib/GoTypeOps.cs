@@ -110,14 +110,7 @@ public sealed class GoTypeOps<T> : IGoTypeOps, GoTypeOps.IDimsBox, GoTypeOps.ISh
     object? GoTypeOps.IStorageViews.View(object box)
     {
         if (box is IGoReflectBox { NativeAddress: not 0 and var address })
-        {
-            if (box is not IReinterpretSource native || !AliasesStorage(native))
-                return null;
-
-            return ManagedPointerTokens.IsTaggedToken(address)
-                ? ж<T>.FromNumber(new uintptr(address), NativeDerivation.Kept(box))
-                : new NativeBox<T>(address, retainedSource: NativeDerivation.Kept(box));
-        }
+            return box is IReinterpretSource native && AliasesStorage(native) ? NativeView(box, address) : null;
 
         object root = ReinterpretAliasing.UltimateRoot(box);
 
@@ -132,6 +125,12 @@ public sealed class GoTypeOps<T> : IGoTypeOps, GoTypeOps.IDimsBox, GoTypeOps.ISh
 
         return PointerExtensions.FirstFieldDefinitionOf<T>(box);
     }
+
+    // PointerExtensions.Reinterpret's native arm: the address is the pointer, and an order token names the box it was made for.
+    private static ж<T> NativeView(object box, nuint address) =>
+        ManagedPointerTokens.IsTaggedToken(address)
+            ? ж<T>.FromNumber(new uintptr(address), NativeDerivation.Kept(box))
+            : new NativeBox<T>(address, retainedSource: NativeDerivation.Kept(box));
 
     private static bool AliasesStorage(IReinterpretSource source) =>
         ReinterpretAliasing.HoldsForRoot(source, typeof(T), Unsafe.SizeOf<T>(), RuntimeHelpers.IsReferenceOrContainsReferences<T>());
