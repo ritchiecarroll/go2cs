@@ -674,7 +674,7 @@ internal static void compute⁔(/*this*/ ж<heapStatsAggregate> Ꮡa) {
     a.totalFrees = a.largeFreeCount;
     a.totalAllocated = a.largeAlloc;
     a.totalFreed = a.largeFree;
-    foreach (var i in range(len(a.smallAllocCount))) {
+    foreach (var i in range(/* a.smallAllocCount */ 68)) {
         var na = a.smallAllocCount[i];
         var nf = a.smallFreeCount[i];
         a.totalAllocs += na;

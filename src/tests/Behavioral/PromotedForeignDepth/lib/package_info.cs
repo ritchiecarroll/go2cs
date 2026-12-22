@@ -39,12 +39,24 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<Direct, Decoder2>(Pointer = true)]
+[assembly: GoImplement<Direct, Decoder2>]
 [assembly: GoImplement<Direct, Decoder>(Pointer = true)]
 [assembly: GoImplement<Direct, Decoder>]
+[assembly: GoImplement<TieOver, Decoder2>(Pointer = true)]
+[assembly: GoImplement<TieOver, Decoder2>]
+[assembly: GoImplement<TieOver, Decoder>(Pointer = true)]
+[assembly: GoImplement<TieOver, Decoder>]
+[assembly: GoImplement<far0, Decoder2>]
 [assembly: GoImplement<far0, Decoder>]
+[assembly: GoImplement<far1, Decoder2>]
 [assembly: GoImplement<far1, Decoder>]
+[assembly: GoImplement<near0, Decoder2>]
 [assembly: GoImplement<near0, Decoder>]
+[assembly: GoImplement<near1, Decoder2>]
 [assembly: GoImplement<near1, Decoder>]
+[assembly: GoImplement<tied, Decoder2>]
+[assembly: GoImplement<tied, Decoder>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -63,7 +75,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAwQABMWAA0U2AATFgAPGICAABQYgIA=")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AAwQABMWAA0U2AATFgAPGICAABQYgIAADhLYACE+")]
 // </GoSourcePositionMaps>
 
 namespace go.PromotedForeignDepth;
@@ -80,6 +92,7 @@ public static partial class lib_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct below {}
     [GoBoxViews] internal partial struct bfar0 {}
     internal partial struct bfar1 {}
     internal partial struct bfar2 {}
@@ -98,14 +111,22 @@ public static partial class lib_package
     internal partial struct pfar3 {}
     internal partial struct pnear0 {}
     internal partial struct pnear1 {}
+    internal partial struct ptied {}
+    internal partial struct tied {}
     public partial interface Decoder {}
+    public partial interface Decoder2 {}
     public partial struct BFar {}
     public partial struct BNear {}
+    public partial struct DeepTie {}
     public partial struct Direct {}
     public partial struct Far {}
+    public partial struct HiddenTie {}
+    public partial struct IfaceTie {}
     public partial struct Near {}
     public partial struct PFar {}
     public partial struct PNear {}
+    public partial struct Tie {}
+    public partial struct TieOver {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -126,12 +147,15 @@ public static partial class lib_package
 
 // <MethodHolders>
 [GoMethodHost(typeof(lib_package.Direct)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛDirect;
+[GoMethodHost(typeof(lib_package.TieOver)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛTieOver;
 [GoMethodHost(typeof(lib_package.bfar0)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛbfar0;
 [GoMethodHost(typeof(lib_package.bnear0)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛbnear0;
 [GoMethodHost(typeof(lib_package.far0)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛfar0;
 [GoMethodHost(typeof(lib_package.near0)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛnear0;
 [GoMethodHost(typeof(lib_package.pfar0)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛpfar0;
 [GoMethodHost(typeof(lib_package.pnear0)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛpnear0;
+[GoMethodHost(typeof(lib_package.ptied)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛptied;
+[GoMethodHost(typeof(lib_package.tied)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛtied;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -141,6 +165,9 @@ public static partial class lib_package
 // <MethodForwarders>
 partial class libᴛDirect {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Decode(this Direct _) => lib_package.Decode⁔(_);
+}
+partial class libᴛTieOver {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Decode(this TieOver _) => lib_package.Decode⁔(_);
 }
 partial class libᴛbfar0 {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Decode(this ж<bfar0> Ꮡb) => lib_package.Decode⁔(Ꮡb);
@@ -159,5 +186,11 @@ partial class libᴛpfar0 {
 }
 partial class libᴛpnear0 {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Decode(this ref pnear0 p) => lib_package.Decode⁔(ref p);
+}
+partial class libᴛptied {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Decode(this ref ptied p) => lib_package.Decode⁔(ref p);
+}
+partial class libᴛtied {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Decode(this tied _) => lib_package.Decode⁔(_);
 }
 // </MethodForwarders>

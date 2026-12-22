@@ -95,6 +95,9 @@ go.Funcꓸꓸꓸ`7
 go.Funcꓸꓸꓸ`8
 go.Funcꓸꓸꓸ`9
 go.GoAllocEntry
+# go.GoAmbiguousPromotionAttribute: added 2026-12-22. go2cs-gen writes it on a struct whose embeds tie for a method,
+# which Go promotes from neither, for the build of a package that embeds the struct.
+go.GoAmbiguousPromotionAttribute
 go.GoArchExclusiveAttribute
 go.GoArrayDimsAttribute
 # Ruled 2026-11-25 (17:06Z, the array-dims companion design, section 7): a converter-emitted attribute, as GoArrayDimsAttribute; [go-tier2] by ruling
@@ -281,6 +284,7 @@ go.ᴀnone
 
 [builtin]
 _
+_ᶜʰ
 _ᶠ
 AdaptInterface
 append
@@ -326,6 +330,7 @@ make
 makeǃ
 makeꓸꓸꓸ
 mapclone
+MapRef
 MapToType
 max
 min
@@ -473,6 +478,8 @@ go.array<T> :: method static System.Boolean op_Inequality(go.array<T>, go.NilTyp
 go.array<T> :: method static System.Boolean op_Inequality(go.array<T>, go.array<T>)
 go.array<T> :: method static T[] op_Implicit(go.array<T>)
 go.array<T> :: method static go.array<T> Alias(go.slice<T>, System.IntPtr)
+# Ruled 2026-12-22: converter-emitted, (*[N]T)(s)[i] read where it stands (src/go2cs/sliceArrayRead.go).
+go.array<T> :: method static go.array<T> Read(go.slice<T>, System.IntPtr)
 go.array<T> :: method static go.array<T> op_Implicit(System.Memory<T>)
 go.array<T> :: method static go.array<T> op_Implicit(System.ReadOnlyMemory<T>)
 go.array<T> :: method static go.array<T> op_Implicit(System.ReadOnlySpan<T>)

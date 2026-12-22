@@ -6,15 +6,8 @@
 // not variant, so ж<array<byte>> and ж<MyBytesArray0> are unrelated instantiations. Guards
 // reflect's all_test.go:4501, `V((*MyBytesArray0)(new([0]byte)))`.
 //
-// SCOPE, measured rather than assumed. The `(*Named)(&existing)` spelling is NOT covered here and
-// deliberately still fails to compile. The reinterpret arm that serves named SLICES cannot be
-// widened to arrays: a named-ARRAY wrapper's generated field is `array<T>?` — a Nullable, both
-// larger than the `array<T>` it wraps and a different shape — so golib's alias gate refuses it on
-// the size test, the emission falls to a raw-address box, and its first indexed read dies with an
-// AccessViolationException inside `array<byte>.get_Item`. (A named SLICE wrapper's field is a bare
-// `slice<T>`, identical in size and layout, which is why that arm is correct and banked.) A loud
-// CS0030 is the honest answer there; constructing instead would silently write through a copy on
-// whole-value assignment, which is the log/slog `WithAttrs` bug this area already paid for once.
+// The `(*Named)(&existing)` spelling is another conversion: that array has a name, so the pointer
+// must reach it. The row ArrayPointerConversion holds it.
 //
 // The named-slice arms below are byte-identical CONTROLS: the fix must not disturb the path it
 // sits beside.

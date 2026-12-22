@@ -349,6 +349,35 @@ func main() {
 	}
 }
 
+// TestForeignPromotionStubWarnsUnderItsOwnCode: another package's own type whose method the adapter cannot call converts,
+// with one warning, under a code that is not the refusal's.
+func TestForeignPromotionStubWarnsUnderItsOwnCode(t *testing.T) {
+	const source = `package main
+
+import "example/fup/lib"
+
+func main() {
+	var i lib.Valuer[int] = lib.Of[int]{}
+	_ = i
+	_ = lib.Valuer[int](lib.Of[int]{})
+}
+`
+
+	stderr, err := runConverterOnFixture(t, writeForeignUnexportedModule(t, source), "CGO_ENABLED=0")
+
+	if err != nil {
+		t.Fatalf("the conversion must succeed: %v\nstderr:\n%s", err, stderr)
+	}
+
+	if got := strings.Count(stderr, "warning "+diagnosticForeignPromotionStub+": example/fup/lib.Of[int] is converted to an interface whose unexported method v is package example/fup/lib's"); got != 1 {
+		t.Errorf("%d %s warning(s), want 1\nstderr:\n%s", got, diagnosticForeignPromotionStub, stderr)
+	}
+
+	if strings.Contains(stderr, diagnosticForeignUnexportedPromotionRefused) {
+		t.Errorf("the warning must not use the refusal's code\nstderr:\n%s", stderr)
+	}
+}
+
 // TestForeignUnexportedPromotionCannotBeDowngraded: -warn refuses the code, naming why.
 func TestForeignUnexportedPromotionCannotBeDowngraded(t *testing.T) {
 	_, err := parseWarnCodes(diagnosticForeignUnexportedPromotionRefused)

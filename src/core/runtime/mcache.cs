@@ -97,7 +97,7 @@ internal static ж<mcache> allocmcache() {
         Ꮡc.ValueSlot.ᏑflushGen.Store(mheap_.sweepgen);
         unlock(Ꮡmheap_.Ꮡlock);
     });
-    foreach (var i in range(len(c.alloc))) {
+    foreach (var i in range(/* c.alloc */ 136)) {
         c.of(mcache.Ꮡalloc).ElementRef(i) = Ꮡemptymspan;
     }
     var evalᴛ1 = nextSample();

@@ -57,6 +57,21 @@ internal static class GoMethodHosts
         method.GetAttributes().Any(attribute => attribute.AttributeClass is { Name: "GoPromotedAttribute", ContainingNamespace.Name: "go" });
 
     /// <summary>
+    /// The method names two embeds of <paramref name="type"/> tie for, so Go promotes them to the type from neither, each
+    /// with the depth of the tie below the type: the <c>[GoAmbiguousPromotion(name, depth)]</c> marks the TypeGenerator
+    /// wrote on it when its assembly was built. Such a name still hides what lies deeper.
+    /// </summary>
+    public static IEnumerable<(string Name, int Depth)> AmbiguousPromotions(INamedTypeSymbol type)
+    {
+        foreach (AttributeData attribute in type.GetAttributes())
+        {
+            if (attribute.AttributeClass is { Name: "GoAmbiguousPromotionAttribute", ContainingNamespace.Name: "go" } &&
+                attribute.ConstructorArguments is [{ Value: string name }, { Value: int depth }])
+                yield return (name, depth);
+        }
+    }
+
+    /// <summary>
     /// Whether <paramref name="method"/> is an unmarked method of a promoted-method class: the box shim the TypeGenerator
     /// writes beside each forwarder. It is a promotion, at the depth its marked twin says, and never a method its
     /// receiver declares.

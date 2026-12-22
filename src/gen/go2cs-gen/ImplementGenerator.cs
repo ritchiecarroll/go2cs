@@ -1214,7 +1214,8 @@ public class ImplementGenerator : ISourceGenerator
                                 boxBound.Contains(simpleName) ||
                                 structOwnMethods.ContainsKey(simpleName) ||
                                 !forwardReceivers.TryGetValue(simpleName, out string? currentReceiver) ||
-                                currentReceiver != "m_box.Value")
+                                currentReceiver != "m_box.Value" ||
+                                !ForeignSelectionPasses((INamedTypeSymbol)structType, embedName, embedType, GetUnsanitizedIdentifier(simpleName), syntaxContext.SemanticModel.Compilation.Assembly))
                             {
                                 continue;
                             }
@@ -1266,7 +1267,8 @@ public class ImplementGenerator : ISourceGenerator
                             }
 
                             List<(string Name, INamedTypeSymbol Type, HashSet<string> BoxMethods)> declaringEmbeds = embedBoxMethods
-                                .Where(embed => embed.BoxMethods.Contains(simpleName))
+                                .Where(embed => embed.BoxMethods.Contains(simpleName) &&
+                                    ForeignSelectionPasses((INamedTypeSymbol)structType, embed.Name, embed.Type, GetUnsanitizedIdentifier(simpleName), syntaxContext.SemanticModel.Compilation.Assembly))
                                 .ToList();
 
                             if (declaringEmbeds.Count != 1)
@@ -3627,7 +3629,7 @@ public class ImplementGenerator : ISourceGenerator
             (field.DeclaredAccessibility == Accessibility.Public || AssemblyReachable(field.ContainingAssembly, current)));
 
     // The names of the public, ordinary instance methods a type declares, or null when it declares none.
-    private static HashSet<string>? PublicInstanceMethodNames(INamedTypeSymbol type)
+    internal static HashSet<string>? PublicInstanceMethodNames(INamedTypeSymbol type)
     {
         HashSet<string> names = new(type.GetMembers().OfType<IMethodSymbol>()
             .Where(method => method is { MethodKind: MethodKind.Ordinary, IsStatic: false, DeclaredAccessibility: Accessibility.Public })
@@ -3820,6 +3822,13 @@ public class ImplementGenerator : ISourceGenerator
 
                 if (!SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, current))
                 {
+                    // Two embeds of the other package's struct tie for the member: that is an occurrence, of no embed.
+                    foreach ((string name, int tied) in GoMethodHosts.AmbiguousPromotions(type))
+                    {
+                        if (name == member)
+                            occurrences.Add((depth + tied, ""));
+                    }
+
                     if (HoldsUnrankedForwarder(type, member) || PublicInstanceMethodNames(type)?.Contains(member) is true)
                         return (false, null);
 
@@ -3871,6 +3880,56 @@ public class ImplementGenerator : ISourceGenerator
         }
 
         return false;
+    }
+
+    // Whether Go's selection of member on another assembly's struct can go through its embed embedName. The struct's
+    // own build ranked its embeds and says how deep the method it selected lies, on the forwarder it wrote for it; the
+    // embed's method says how deep it lies below the embed. `type T struct{ lib2.Inner; lib2.U }`, U with a Decode and
+    // Inner with one a level further down: T's forwarder says 1, Inner's 1, and U's method 0, so it is U's. Another package
+    // took Inner's, the first value embed that has the method, for a *T in an interface. Where the struct has no forwarder,
+    // it has the method from an embedded interface, or the embeds this assembly sees decide. embedName can also be the
+    // accessor of an embed further down, which the struct promotes as a field (T has one named V for Inner's V), so its
+    // own depth counts (EmbedDepth).
+    private static bool ForeignSelectionPasses(INamedTypeSymbol structType, string embedName, INamedTypeSymbol embedType, string member, IAssemblySymbol current)
+    {
+        if (GoMethodEntryDepth(structType, member) is int selectedDepth)
+            return GoMethodEntryDepth(embedType, member) is not int below || below + EmbedDepth(structType, embedName, embedType) == selectedDepth;
+
+        if (PublicInstanceMethodNames(structType)?.Contains(member) is true)
+            return false;
+
+        return GoSelectedEmbed(structType, member, current) is not (true, string selected) || selected.TrimStart('@') == embedName.TrimStart('@');
+    }
+
+    // How many embeds below another assembly's struct its embed embedName, of type embedType, lies: 1 for its own field, and
+    // one more for each embed the accessor property of that name is promoted through. The walk reads the fields marked an
+    // embed, exported or not, value or pointer; 1 where it finds none.
+    private static int EmbedDepth(INamedTypeSymbol structType, string embedName, INamedTypeSymbol embedType)
+    {
+        List<INamedTypeSymbol> level = [structType];
+
+        for (int depth = 1; depth <= 32 && level.Count > 0; depth++)
+        {
+            List<INamedTypeSymbol> next = [];
+
+            foreach (IFieldSymbol field in level.SelectMany(type => type.GetMembers().OfType<IFieldSymbol>()))
+            {
+                if (field.IsStatic || field.Type is not INamedTypeSymbol fieldType || !MemberMarkers.IsGoEmbedded(field))
+                    continue;
+
+                if (fieldType is { Name: PointerPrefix, TypeArguments: [INamedTypeSymbol element] })
+                    fieldType = element;
+
+                if (field.Name == embedName && SymbolEqualityComparer.Default.Equals(fieldType, embedType))
+                    return depth;
+
+                next.Add(fieldType);
+            }
+
+            level = next;
+        }
+
+        return 1;
     }
 
     // Whether type has a Go field named name: an instance field of the struct, embedded or not.

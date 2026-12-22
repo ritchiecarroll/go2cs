@@ -11,6 +11,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using go.golib;
 
 namespace go;
 
@@ -85,7 +86,7 @@ public interface IGoTypeOps
 /// self-nesting a face over a generic container would cause (trim stage 3c, section 9's hazard rule).
 /// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)]
-public sealed class GoTypeOps<T> : IGoTypeOps, GoTypeOps.IDimsBox
+public sealed class GoTypeOps<T> : IGoTypeOps, GoTypeOps.IDimsBox, GoTypeOps.ISharedArrayBoxes
 {
     /// <summary>The one instance.</summary>
     public static readonly GoTypeOps<T> Instance = new();
@@ -101,6 +102,8 @@ public sealed class GoTypeOps<T> : IGoTypeOps, GoTypeOps.IDimsBox
     // A slotted box keeps its shape and carries no stamp, as builtin's dimsBoxOf rules for the zero-value site.
     object GoTypeOps.IDimsBox.NewBoxOfDims(object? value, long[] dims, long[]? keyDims) =>
         BoxShape<T>.Slotted ? NewBox(value) : new ArrayDimsBox<T>(value is null ? default(T)! : (T)value, dims, keyDims);
+
+    object? GoTypeOps.ISharedArrayBoxes.NewSharedArrayBox(object root, in SharedElements elements) => SharedArrayBox<T>.TryOver(root, elements);
 
     /// <inheritdoc/>
     public object NilBox() => ж<T>.NilBox;
@@ -208,6 +211,19 @@ public interface IGoMethodSet
     {
         /// <summary>A fresh heap box holding <paramref name="value"/> that carries <paramref name="dims"/> and <paramref name="keyDims"/>.</summary>
         object NewBoxOfDims(object? value, long[] dims, long[]? keyDims);
+    }
+
+    /// <summary>
+    /// reflect's conversion of a pointer to an array to a pointer to another array type of the same elements. Internal, as
+    /// <see cref="IDimsBox"/> is.
+    /// </summary>
+    internal interface ISharedArrayBoxes
+    {
+        /// <summary>
+        /// <paramref name="root"/>, the converted pointer, as a pointer to this type over <paramref name="elements"/>; null
+        /// when this type is not an array of those elements.
+        /// </summary>
+        object? NewSharedArrayBox(object root, in SharedElements elements);
     }
 
     private static readonly ConcurrentDictionary<Type, IGoTypeOps> s_ops = new();
