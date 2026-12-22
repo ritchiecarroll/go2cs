@@ -11294,7 +11294,7 @@ partial struct row /*[4]uint32*/;
 internal static void populate(ж<row> Ꮡt, uint32 @base) {
     ref var t = ref Ꮡt.DerefOrNull();
 
-    for (nint i = 0; i < 4; i++) {
+    for (nint i = 0; i < /* len(t) */ 4; i++) {
         t[i] = @base + (uint32)i;
     }
 }

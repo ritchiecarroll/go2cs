@@ -4206,7 +4206,7 @@ dereference that reads only the index runs `N` rounds the same way:
 ```
 <!-- source: src/tests/Behavioral/ArrayPointerElementDoors/main.cs.target:251 -->
 ```csharp
-    foreach (var i in range(4)) {
+    foreach (var i in range(/* *(*[4]byte)(g) */ 4)) {
 ```
 Where Go does evaluate the dereference it is a load: a range that reads the values ranges a copy of the
 array, and an operand with a call in it runs the call once.
@@ -4500,9 +4500,9 @@ func derefUnread(h *hdr) int {
 ```csharp
 internal static nint derefUnread(ж<hdr> h) {
     var p = @unsafe.ArrayPointer<byte>.Of(h.Ꮡport, 2);
-    nint n = 2 * 10;
+    nint n = /* len(*p) */ 2 * 10;
 
-    foreach (var i in range(2)) {
+    foreach (var i in range(/* *p */ 2)) {
         n += i;
     }
 
@@ -4696,7 +4696,7 @@ func (d *state) permute() {
 <!-- source: src/tests/Behavioral/ArrayViewParameter/main.cs.target:14-23 -->
 ```csharp
 internal static void mix(/*[25]*/ ж<array<uint64>> a) {
-    foreach (var i in range(25)) {
+    foreach (var i in range(/* a */ 25)) {
         a.ElementRef(i) = a.ElementRef(i) * 31 + (uint64)i;
     }
 }
