@@ -79,7 +79,7 @@ public static T /*v*/ DeferNamed<K, T>(this ref Table<K, T> t) { heap(builtin.Go
     defer([GoFunc("(*Table[...]).DeferNamed.func1")] () => {
         _ = Ꮡv;
     }, ref ᒐ);
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡv.ValueSlot; }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡv.ValueSlot.ΔCopy(); }
 
 public static bool Has<K, T>(this ref Table<K, T> t, K k) {
     var (_, ok) = t.m[k, ꟷ];
