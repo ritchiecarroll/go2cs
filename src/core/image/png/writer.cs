@@ -335,7 +335,7 @@ internal static nint filter(ref array<slice<byte>> cr, slice<byte> pr, nint bpp)
     return filter;
 }
 
-internal static error writeImage⁔(/*this*/ ж<encoder> Ꮡe, io.Writer w, image.Image m, nint cb, nint level) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+internal static error writeImage⁔(/*this*/ ж<encoder> Ꮡe, io.Writer w, image.Image m, nint cb, nint level) { GoFrame ᒐ = default; try {
     ref var e = ref Ꮡe.DerefOrNull();
 
     if (e.zw == nil || e.zwLevel != level) {
@@ -348,7 +348,7 @@ internal static error writeImage⁔(/*this*/ ж<encoder> Ꮡe, io.Writer w, imag
     } else {
         e.zw.Reset(w);
     }
-    /* defer e.zw.Close() */ ᒐd1 = true;
+    defer(ᴛ0 => ᴛ0.Close(), Ꮡe.Value.zw, ref ᒐ);
 
     nint bitsPerPixel = 0;
 
@@ -629,7 +629,7 @@ internal static error writeImage⁔(/*this*/ ж<encoder> Ꮡe, io.Writer w, imag
         (pr, cr[0]) = (cr[0], pr);
     }
     return default;
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡe.DerefOrNull().zw.Close(); ᒐ.Run(); } }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Write the actual image data to one or more IDAT chunks.
 internal static void writeIDATs⁔(/*this*/ ж<encoder> Ꮡe) {

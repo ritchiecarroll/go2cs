@@ -517,6 +517,31 @@ func goNameAttr(goName, emitted string) string {
 	return fmt.Sprintf("[GoName(\"%s\")] ", goName)
 }
 
+// fieldGoNameAttr is goNameAttr for a struct field, which also stamps a field Go spells with underscores alone, such
+// as `__`: the converter spells a struct's repeated blank fields that way, and the stamp tells the ordinary field from
+// a blank one (go2cs-gen's IsGoBlankMemberName).
+func fieldGoNameAttr(goName, emitted string) string {
+	if len(goName) > 1 && strings.Trim(goName, "_") == "" {
+		return fmt.Sprintf("[GoName(\"%s\")] ", goName)
+	}
+
+	return goNameAttr(goName, emitted)
+}
+
+// declaresFieldNamed reports whether a struct declares a field, not an embedded one, that Go spells name. The blank
+// identifier names none.
+func declaresFieldNamed(structType *ast.StructType, name string) bool {
+	for _, field := range structType.Fields.List {
+		for _, ident := range field.Names {
+			if ident.Name == name && name != "_" {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
 // goNameMisprojected reports whether removing one leading Δ from an emitted name (its C# metadata name, without
 // a keyword escape) fails to give the Go name. A name the converter did not rename is not projected at all.
 func goNameMisprojected(goName, emitted string) bool {

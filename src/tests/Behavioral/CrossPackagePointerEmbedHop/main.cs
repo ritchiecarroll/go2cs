@@ -10,6 +10,10 @@ partial struct Outer {
     /*embed*/ public ж<CrossPackagePointerEmbedHop.hoplib_package.EI> EI;
 }
 
+partial struct Handler {
+    /*embed*/ public CrossPackagePointerEmbedHop.hoplib_package.Session Session;
+}
+
 internal static slice<ж<Outer>> kept;
 
 internal static void keep(ж<Outer> o) { kept = append(kept, o); }
@@ -41,6 +45,15 @@ internal static partial void main() {
     q.EI = Ꮡ(new hoplib.EI());
     f();
     fmt.Println("method value", qold.In.S.N, q.In.S.N);
+
+    var h = Ꮡ(new Handler(new hoplib.Session(EI: Ꮡ(new hoplib.EI()))));
+    var hold = h.EI;
+    var hp = h.of(Handler.ᏑIn).ᏑS;
+    var hf = h.of(Handler.ᏑIn).ᏑS.Inc;
+    h.EI = Ꮡ(new hoplib.EI());
+    hp.Inc();
+    hf();
+    fmt.Println("value embed", hold.In.S.N, h.In.S.N, hp == hold.ᏑIn.ᏑS);
 }
 
 } // end main_package
