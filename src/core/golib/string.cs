@@ -622,6 +622,13 @@ public readonly struct @string :
         return new @string(new ReadOnlySpan<rune>(in value));
     }
 
+    // Go's string(i) of an integer wider than a rune: a value no rune holds is U+FFFD, where C#'s own narrowing to the
+    // operator above would keep its low 32 bits.
+    public static explicit operator @string(int64 value)
+    {
+        return (rune)value == value ? (rune)value : RuneReplacementChar;
+    }
+
     public static explicit operator rune(@string value)
     {
         // Only the FIRST rune is wanted, so decode only the first rune — this used to decode the

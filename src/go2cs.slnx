@@ -1835,6 +1835,7 @@
     <Project Path="tests/Behavioral/StringLiteralHoisting/StringLiteralHoisting.csproj" />
     <Project Path="tests/Behavioral/StringLiteralIndexLoop/StringLiteralIndexLoop.csproj" />
     <Project Path="tests/Behavioral/StringLiteralSliceConversion/StringLiteralSliceConversion.csproj" />
+    <Project Path="tests/Behavioral/StringOfInteger/StringOfInteger.csproj" />
     <Project Path="tests/Behavioral/StringPassByValue/StringPassByValue.csproj" />
     <Project Path="tests/Behavioral/StringSliceAndUnsignedConst/StringSliceAndUnsignedConst.csproj" />
     <Project Path="tests/Behavioral/StringZeroValueConcat/StringZeroValueConcat.csproj" />
