@@ -155,6 +155,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckAnonStructCrossFile() => CheckTarget("AnonStructCrossFile");
 
     [TestMethod]
+    public void CheckAnonStructEquality() => CheckTarget("AnonStructEquality");
+
+    [TestMethod]
     public void CheckAnonStructNamedConversion() => CheckTarget("AnonStructNamedConversion");
 
     [TestMethod]
@@ -261,6 +264,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckArrayPassByValue() => CheckTarget("ArrayPassByValue");
+
+    [TestMethod]
+    public void CheckArrayPointerConversion() => CheckTarget("ArrayPointerConversion");
 
     [TestMethod]
     public void CheckArrayPointerElementAlias() => CheckTarget("ArrayPointerElementAlias");
@@ -389,6 +395,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckByteTableStringVar() => CheckTarget("ByteTableStringVar");
 
     [TestMethod]
+    public void CheckCalleeValueOrder() => CheckTarget("CalleeValueOrder");
+
+    [TestMethod]
     public void CheckCallerLineCallSite() => CheckTarget("CallerLineCallSite");
 
     [TestMethod]
@@ -438,6 +447,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckCgoPseudoPackageTypes() => CheckTarget("CgoPseudoPackageTypes");
+
+    [TestMethod]
+    public void CheckChanDirectionAssert() => CheckTarget("ChanDirectionAssert");
 
     [TestMethod]
     public void CheckChanDirectionChain() => CheckTarget("ChanDirectionChain");
@@ -569,7 +581,25 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckCompositeLiteralElements() => CheckTarget("CompositeLiteralElements");
 
     [TestMethod]
+    public void CheckConstExprCSharpRefuses() => CheckTarget("ConstExprCSharpRefuses");
+
+    [TestMethod]
+    public void CheckConstExprTypeSlotKinds() => CheckTarget("ConstExprTypeSlotKinds");
+
+    [TestMethod]
+    public void CheckConstExprTypeSlots() => CheckTarget("ConstExprTypeSlots");
+
+    [TestMethod]
     public void CheckConstShadowsParam() => CheckTarget("ConstShadowsParam");
+
+    [TestMethod]
+    public void CheckConstShiftAtOperandWidth() => CheckTarget("ConstShiftAtOperandWidth");
+
+    [TestMethod]
+    public void CheckConstSignLedOperand() => CheckTarget("ConstSignLedOperand");
+
+    [TestMethod]
+    public void CheckConstStepPastInt64() => CheckTarget("ConstStepPastInt64");
 
     [TestMethod]
     public void CheckConstSubexprOverflow() => CheckTarget("ConstSubexprOverflow");
@@ -1355,6 +1385,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGenericFuncInstantiationArg() => CheckTarget("GenericFuncInstantiationArg");
 
     [TestMethod]
+    public void CheckGenericFuncLocalNodes() => CheckTarget("GenericFuncLocalNodes");
+
+    [TestMethod]
     public void CheckGenericFuncTypeArgImplement() => CheckTarget("GenericFuncTypeArgImplement");
 
     [TestMethod]
@@ -1694,6 +1727,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckIntegerToNamedString() => CheckTarget("IntegerToNamedString");
 
     [TestMethod]
+    public void CheckIntegerTypeParamSizes() => CheckTarget("IntegerTypeParamSizes");
+
+    [TestMethod]
     public void CheckInterfaceAdapterDefinedForeignSource() => CheckTarget("InterfaceAdapterDefinedForeignSource");
 
     [TestMethod]
@@ -2015,6 +2051,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckMemProfileAllocFrames() => CheckTarget("MemProfileAllocFrames");
 
     [TestMethod]
+    public void CheckMethodExprArguments() => CheckTarget("MethodExprArguments");
+
+    [TestMethod]
     public void CheckMethodExprDotImport() => CheckTarget("MethodExprDotImport");
 
     [TestMethod]
@@ -2226,6 +2265,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckNamedCompositeGenericArg() => CheckTarget("NamedCompositeGenericArg");
+
+    [TestMethod]
+    public void CheckNamedConstComparedType() => CheckTarget("NamedConstComparedType");
 
     [TestMethod]
     public void CheckNamedConstConversionPrecedence() => CheckTarget("NamedConstConversionPrecedence");
@@ -2532,6 +2574,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckNestedMapAssign() => CheckTarget("NestedMapAssign");
+
+    [TestMethod]
+    public void CheckNestedMapElementUpdate() => CheckTarget("NestedMapElementUpdate");
 
     [TestMethod]
     public void CheckNestedNamespaceForwarder() => CheckTarget("NestedNamespaceForwarder");
@@ -3158,6 +3203,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckPublicizedInterfaceParam() => CheckTarget("PublicizedInterfaceParam");
 
     [TestMethod]
+    public void CheckRangeAssignPairOrder() => CheckTarget("RangeAssignPairOrder");
+
+    [TestMethod]
     public void CheckRangeExprFuncLitCapture() => CheckTarget("RangeExprFuncLitCapture");
 
     [TestMethod]
@@ -3692,6 +3740,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckSliceToNamedArray() => CheckTarget("SliceToNamedArray");
 
     [TestMethod]
+    public void CheckSliceTypeParamConversion() => CheckTarget("SliceTypeParamConversion");
+
+    [TestMethod]
     public void CheckSliceTypeParamNil() => CheckTarget("SliceTypeParamNil");
 
     [TestMethod]
@@ -4068,6 +4119,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckUintptrUnsafePointerIdiom() => CheckTarget("UintptrUnsafePointerIdiom");
+
+    [TestMethod]
+    public void CheckUnaryPlusKeepsType() => CheckTarget("UnaryPlusKeepsType");
 
     [TestMethod]
     public void CheckUnarySignStack() => CheckTarget("UnarySignStack");

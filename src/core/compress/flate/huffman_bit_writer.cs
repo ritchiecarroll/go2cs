@@ -296,7 +296,7 @@ internal static (nint size, nint numCodegens) dynamicSize⁔(/*this*/ ref huffma
     ref var litEnc = ref ᏑlitEnc.DerefOrNull();
     ref var offEnc = ref ᏑoffEnc.DerefOrNull();
 
-    numCodegens = len(w.codegenFreq);
+    numCodegens = /* len(w.codegenFreq) */ 19;
     while (numCodegens > 4 && w.codegenFreq[codegenOrder[numCodegens - 1]] == 0) {
         numCodegens--;
     }

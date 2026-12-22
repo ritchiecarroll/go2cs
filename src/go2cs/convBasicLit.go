@@ -142,8 +142,10 @@ func emitByteArrayString(token string) (string, bool) {
 // `"""…"""u8.Raw()` (convBasicLit), and an interpreted string holding a raw byte renders a byte-array @string
 // (emitByteArrayString). Beside a defined string type, either meets the defined type's span operator and
 // @string's own as equally good candidates (CS9342), so castNamedUntypedStringConst casts it as it casts a named
-// untyped constant. Where u8 is off (a constant concatenation, `typed + raw`), the raw string renders
-// `"""…""".Raw()`, a plain C# string: it reaches only @string's operator, and has no conversion to the defined type.
+// untyped constant. Where u8 is off (a constant concatenation with no operand of a defined string type,
+// `"a" + raw`), the raw string renders `"""…""".Raw()`, a plain C# string: it reaches only @string's operator, and
+// has no conversion to the defined type. A constant concatenation beside a constant of a defined string type keeps
+// u8 (concatYieldsNamedString), so `typed + raw` takes the cast.
 func stringLiteralRendersAsGoString(token, operand string) bool {
 	if strings.HasPrefix(token, "`") {
 		return strings.HasSuffix(strings.TrimRight(operand, ")"), "u8.Raw(")
