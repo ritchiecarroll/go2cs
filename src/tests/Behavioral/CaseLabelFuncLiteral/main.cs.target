@@ -150,6 +150,76 @@ continue_outer:;
     }
 break_outer:;
     fmt.Println((@string)x);
+    changed();
+}
+
+internal static nint put(ref slice<nint> p) {
+    p = [2];
+    return 9;
+}
+
+internal static void changed() {
+    nint n = 1;
+    ref var a = ref heap<array<nint>>(out var Ꮡa);
+    a = array<nint>([1, 1]);
+    ref var s = ref heap<slice<nint>>(out var Ꮡs);
+    s = slice<nint>([1]);
+    [GoFunc("changed.func1")] nint bump() {
+        n++;
+        Ꮡa.Value[0]++;
+        return 9;
+    }
+
+    switch (2) {
+    case var ᴛ when ᴛ == bump(): {
+        fmt.Println("no");
+        break;
+    }
+    case var ᴛ when ᴛ == func([GoFunc("changed.func2")] nint () => {
+        return n;
+    })(): {
+        fmt.Println("variable", n);
+        break;
+    }}
+
+    switch (3) {
+    case var ᴛ when ᴛ == bump() || ᴛ == put(ref s): {
+        fmt.Println("no");
+        break;
+    }
+    case var ᴛ when ᴛ == func([GoFunc("changed.func3")] nint () => {
+        return Ꮡa.Value[0];
+    })(): {
+        fmt.Println("array", a);
+        break;
+    }}
+
+    switch (2) {
+    case var ᴛ when ᴛ == func([GoFunc("changed.func4")] nint () => {
+        return Ꮡs.ValueSlot[0];
+    })(): {
+        fmt.Println("through a pointer", s);
+        break;
+    }}
+
+    {
+        s = [5];
+        switch (5) {
+        case var ᴛ when ᴛ == func([GoFunc("changed.func5")] nint () => {
+            Ꮡs.ValueSlot = append(Ꮡs.ValueSlot, (nint)6);
+            return 9;
+        })(): {
+            fmt.Println("no");
+            break;
+        }
+        case var ᴛ when ᴛ == func([GoFunc("changed.func6")] nint () => {
+            return Ꮡs.ValueSlot[0] * (len(Ꮡs.ValueSlot) - 1);
+        })(): {
+            fmt.Println("init statement", s);
+            break;
+        }}
+    }
+
 }
 
 } // end main_package
