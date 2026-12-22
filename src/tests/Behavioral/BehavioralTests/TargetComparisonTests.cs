@@ -349,6 +349,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckBigUntypedConstComparison() => CheckTarget("BigUntypedConstComparison");
 
     [TestMethod]
+    public void CheckBindingTempNames() => CheckTarget("BindingTempNames");
+
+    [TestMethod]
     public void CheckBitwiseUntypedConst() => CheckTarget("BitwiseUntypedConst");
 
     [TestMethod]

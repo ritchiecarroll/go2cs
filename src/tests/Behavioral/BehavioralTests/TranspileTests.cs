@@ -346,6 +346,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckBigUntypedConstComparison() => CheckTarget("BigUntypedConstComparison");
 
     [TestMethod]
+    public void CheckBindingTempNames() => CheckTarget("BindingTempNames");
+
+    [TestMethod]
     public void CheckBitwiseUntypedConst() => CheckTarget("BitwiseUntypedConst");
 
     [TestMethod]

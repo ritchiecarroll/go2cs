@@ -183,6 +183,9 @@ func (v *Visitor) rangeVarNeedsMutableCopy(expr ast.Expr, body *ast.BlockStmt) b
 }
 
 func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtContext) {
+	namesInScope := len(v.tempVarNamesInScope)
+	defer func() { v.tempVarNamesInScope = v.tempVarNamesInScope[:namesInScope] }()
+
 	v.markRangeIterationVars(rangeStmt)
 
 	// A file before go1.22 has one variable per loop: a loop whose variables outlive an iteration

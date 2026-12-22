@@ -707,6 +707,10 @@ type Visitor struct {
 	useUnsafeFunc    bool
 	capturedVarCount map[string]int
 	tempVarCount     map[string]int
+	// The names getBindingTempVarName handed out in the current function, and those getTempVarName handed out that a
+	// statement now being visited can see (visitRangeStmt drops its loop's when it ends).
+	bindingTempNames    map[string]bool
+	tempVarNamesInScope []string
 
 	// BlockStmt variables
 	blocks                 Stack[*strings.Builder]
