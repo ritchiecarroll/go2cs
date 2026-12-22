@@ -1091,7 +1091,9 @@ internal static (nint, error) writeRecordLocked⁔(/*this*/ ж<Conn> Ꮡc, recor
         outBuf[4] = (byte)m;
 
         error err = default;
-        (outBuf, err) = c.@out.encrypt(outBuf, data.slice(0, m), c.config.rand());
+        var evalᴛ1 = data.slice(0, m);
+        var evalᴛ2 = c.config.rand();
+        (outBuf, err) = c.@out.encrypt(outBuf, evalᴛ1, evalᴛ2);
         if (err != nil) {
             return (n, err);
         }

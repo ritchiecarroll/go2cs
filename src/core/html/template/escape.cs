@@ -1028,7 +1028,8 @@ internal static void commit⁔(/*this*/ ref escaper e) {
     // to add derived templates to the underlying text/template name space.
     var tmpl = e.arbitraryTemplate();
     foreach (var (_, t) in e.derived) {
-        var (_, err) = tmpl.text.AddParseTree(t.Name(), t.Tree); if (err != nil) {
+        var evalᴛ1 = t.Name();
+        var (_, err) = tmpl.text.AddParseTree(evalᴛ1, t.Tree); if (err != nil) {
             throw panic("error adding derived template");
         }
     }

@@ -166,8 +166,7 @@ internal static ж<windows.WSAMsg> newWSAMsg(slice<byte> p, slice<byte> oob, nin
     // Use a pool to reuse allocations.
     var msg = ᏑwsaMsgPool.Get()._<ж<windows.WSAMsg>>();
     msg.Buffers.Len = (uint32)len(p);
-    var evalᴛ1 = @unsafe.SliceData(p);
-    msg.Buffers.Buf = evalᴛ1;
+    msg.Buffers.Buf = @unsafe.SliceData(p);
     if (len(oob) > 0) {
         msg.Control = new Δsyscall.WSABuf(
             Len: (uint32)len(oob),

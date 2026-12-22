@@ -269,7 +269,8 @@ internal static error Close⁔(/*this*/ ref encoder e) {
     // If there's anything left in the buffer, flush it out
     if (e.err == nil && e.nbuf > 0) {
         e.enc.Encode(e.@out[..], e.buf.slice(0, e.nbuf));
-        (_, e.err) = e.w.Write(e.@out.slice(0, e.enc.EncodedLen(e.nbuf)));
+        var evalᴛ1 = e.enc.EncodedLen(e.nbuf);
+        (_, e.err) = e.w.Write(e.@out.slice(0, evalᴛ1));
         e.nbuf = 0;
     }
     return e.err;

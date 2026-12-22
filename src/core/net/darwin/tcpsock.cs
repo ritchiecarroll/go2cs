@@ -101,7 +101,8 @@ public static (ж<TCPAddr>, error) ResolveTCPAddr(@string network, @string addre
     default: {
         return (default, ((UnknownNetworkError)network));
     }}
-    var (addrs, err) = DefaultResolver.internetAddrList(context.Background(), network, address);
+    var evalᴛ1 = context.Background();
+    var (addrs, err) = DefaultResolver.internetAddrList(evalᴛ1, network, address);
     if (err != nil) {
         return (default, err);
     }

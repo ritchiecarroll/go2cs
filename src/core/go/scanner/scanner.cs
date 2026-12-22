@@ -548,8 +548,9 @@ internal static (token.Token, @string) scanNumber⁔(/*this*/ ref Scanner s) {
 
     @string lit = (@string)(s.src.slice(offs, s.offset));
     if (tok == token.INT && invalid >= 0) {
-        var evalᴛ3 = litname(prefix);
-        s.errorf(invalid, "invalid digit %q in %s", lit[invalid - offs], evalᴛ3);
+        var evalᴛ3 = lit[invalid - offs];
+        var evalᴛ4 = litname(prefix);
+        s.errorf(invalid, "invalid digit %q in %s", evalᴛ3, evalᴛ4);
     }
     if ((digsep & 2) != 0) {
         nint i = invalidSep(lit); if (i >= 0) {

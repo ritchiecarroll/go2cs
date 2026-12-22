@@ -755,7 +755,8 @@ internal static partial error Start⁔(/*this*/ ж<Cmd> Ꮡc) { GoFrame ᒐ = de
         return err;
     }
 
-    (c.Process, err) = os.StartProcess(lp, c.argv(), Ꮡ(new os.ProcAttr(
+    var evalᴛ2 = c.argv();
+    (c.Process, err) = os.StartProcess(lp, evalᴛ2, Ꮡ(new os.ProcAttr(
         Dir: c.Dir,
         Files: childFiles,
         Env: env,

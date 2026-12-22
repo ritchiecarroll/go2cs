@@ -266,7 +266,8 @@ internal static (ж<File>, error) openFileNolog(@string name, nint flag, FileMod
     ref var e = ref heap<error>(out var Ꮡe);
     // We have to check EINTR here, per issues 11180 and 39237.
     ignoringEINTR([GoFunc("openFileNolog.func1")] () => {
-        (r, Ꮡs.Value, Ꮡe.ValueSlot) = open(name, flag | (nint)syscall.O_CLOEXEC, syscallMode(perm));
+        var evalᴛ1 = syscallMode(perm);
+        (r, Ꮡs.Value, Ꮡe.ValueSlot) = open(name, flag | (nint)syscall.O_CLOEXEC, evalᴛ1);
         return Ꮡe.ValueSlot;
     });
     if (e != nil) {
@@ -284,8 +285,8 @@ internal static (ж<File>, error) openFileNolog(@string name, nint flag, FileMod
         syscall.CloseOnExec(r);
     }
 
-    var evalᴛ1 = unix.HasNonblockFlag(flag);
-    var f = newFile(r, name, kindOpenFile, evalᴛ1);
+    var evalᴛ2 = unix.HasNonblockFlag(flag);
+    var f = newFile(r, name, kindOpenFile, evalᴛ2);
     f.pfd.SysFile = s;
     return (f, default);
 }
