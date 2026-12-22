@@ -696,3 +696,9 @@
   is called too.
   <!-- src/go2cs/foreignUnexportedPromotionRefusal.go and foreignPromotionRecord.go, go2cs-gen ForeignPromotions.cs;
        behavioral row SealedInterfaceForeignValue. 20 of 27 conversions answered "" on a probe. COORD 20261222T030904Z. -->
+- SEAT claude/c1-native-memory-fast-path — **A converted C library's loads and stores are faster than in the last
+  release.** Code like `modernc.org/libc`'s reads and writes its own memory as `*(*int32)(unsafe.Pointer(p))` and
+  `(*T)(unsafe.Pointer(p)).f`, and views it with `unsafe.Slice`. All three now skip the bookkeeping that only a pointer to
+  a Go value needs, with and without Native AOT.
+  <!-- golib ManagedPointerTokens.IsNeverRegistered (the span of registered addresses) and NativeBox.FieldRef (an accessor
+       found to land at Go's offset is kept). GolibTests NativeMemoryFastPathTests. COORD, 2026-12-22. -->
