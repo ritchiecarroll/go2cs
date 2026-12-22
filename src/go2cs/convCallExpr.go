@@ -3497,6 +3497,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			}
 		}
 
+		if converted, ok := v.constantComplexPart(ident.Name, callExpr); ok {
+			return converted
+		}
+
 		// Handle make call as a special case
 		if ident.Name == "make" {
 			typeExpr := callExpr.Args[0]
