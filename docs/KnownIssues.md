@@ -2165,8 +2165,14 @@ defines the type.
 
 A generic function with a method constraint takes a func type, or a value type of another package, as its type
 argument (`lib.Describe(time.Second)` against `func Describe[S fmt.Stringer](s S) string`). Some calls still fail to
-build with CS0315 or CS0311. One is where the generic function is in another package and its signature puts the type
-parameter inside a func type: `func each[S fmt.Stringer](f func(S), s S)`.
+build with CS0315 or CS0311, where the generic function is in another package. These are the known forms:
+
+- Its signature puts the type parameter inside a func type: `func each[S fmt.Stringer](f func(S), s S)`.
+- Its body gives another generic a type built from the type parameter: `slices.Contains(ks, k)` or `slices.Index(ks, k)`
+  with `ks` a `[]K`.
+- Its body takes a method expression from the type parameter: `f := K.String`.
+- Its body has a type switch with the type parameter as a case: `switch v.(type) { case K: }`.
+- Its body calls a helper of a third package that declares a zero value of the type parameter: `util.Zero[K]()`.
 
 In any package, a constraint with a type term beside its method does not take another package's value type. With
 `type StringerInt interface{ ~int64; String() string }` and `func Tag[T StringerInt](x T) string` in `lib`,
@@ -2188,7 +2194,10 @@ only calls the methods. Otherwise, give the function a type of your own package:
      built for it and compared with Go.
      The same day (P1, claude/p1-value-slice): a body that makes a []S, a map or a channel of S, or converts what holds S to
      an interface, itself or through another generic, takes the witness too, and the generic as a value renders a func value
-     that makes the call. Row ForeignValueSlice. -->
+     that makes the call. Row ForeignValueSlice.
+     The same day (P1, the A reviewer's NIT 3 at 29d2c7bb15): the four body forms are named here. Each was built alone on
+     linux, `type Keyed interface { comparable; String() string }` against time.Duration: CS0315 at the call. With
+     `type seconds time.Duration` and a `String` method in the program all four build and equal Go. Pin: the same test. -->
 
 ## A generic type that embeds another package's struct does not build in three forms {#a-generic-type-that-embeds-another-packages-struct-does-not-build-in-three-forms}
 

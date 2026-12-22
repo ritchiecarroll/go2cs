@@ -258,17 +258,46 @@ func main() {
 	}
 }
 
+// foreignValueOpenBodies holds the bodies the Known issues entry names: the interface would not answer as the value does
+// there, and the function takes no witness.
+const foreignValueOpenBodies = `package lib
+
+import (
+	"slices"
+
+	"example.com/fvo/util"
+)
+
+func Has[K Keyed](ks []K, k K) bool { return slices.Contains(ks, k) && k.String() != "" }
+
+func At[K Keyed](ks []K, k K) int { _ = k.String(); return slices.Index(ks, k) }
+
+func Expr[K Keyed](k K) string { f := K.String; return f(k) }
+
+func Is[K Keyed](k K, v any) string {
+	switch v.(type) {
+	case K:
+		return k.String()
+	}
+	return "other"
+}
+
+func Blank[K Keyed](k K) bool { return k == util.Zero[K]() || k.String() == "" }
+`
+
 // TestForeignValueConstraintOpenShapes pins docs/KnownIssues.md, "A few calls that give another package's generic a
-// value type do not build". The callee's signature puts its type parameter inside a func type, so the interface would not
-// answer as the value does: the call keeps the source's type argument, which C# rejects (CS0315). A type term admits no
-// interface. When one of these changes, retire its line there. A callee that observes a zero value of its type parameter
+// value type do not build". The callee's signature puts its type parameter inside a func type, or its body is one of
+// foreignValueOpenBodies, so the interface would not answer as the value does: the call keeps the source's type argument,
+// which C# rejects (CS0315). A type term admits no interface. When one of these changes, retire its line there. A callee that observes a zero value of its type parameter
 // or asserts to it takes a shape witness, and so does one whose signature puts it inside a map, whose constraint names it,
 // or whose body makes a slice, a map or a channel of it or shows a type that holds it, itself or through another generic
 // (shapeWitness.go): the call names that package's dynamic witness, which builds. A func type has no method set for that
 // one, so a call gives it a pair of its own package. The generic as a value makes the call the interface takes.
 func TestForeignValueConstraintOpenShapes(t *testing.T) {
 	dir := convertKnownIssueModule(t, "fvo", map[string]string{
-		"lib/lib.go": strings.ReplaceAll(foreignValueConstraintLib, "example.com/fvc", "example.com/fvo"),
+		"lib/lib.go":   strings.ReplaceAll(foreignValueConstraintLib, "example.com/fvc", "example.com/fvo"),
+		"lib/open.go":  foreignValueOpenBodies,
+		"util/util.go": "package util\n\nfunc Zero[T any]() T { var z T; return z }\n",
 		"main.go": `package main
 
 import (
@@ -297,6 +326,8 @@ func main() {
 	println(lib.IndexEq([]lib.ID{1, 2}, 2), lib.Tag(time.Duration(3)))
 	f := lib.Describe[time.Duration]
 	println(f(1))
+	println(lib.Has([]time.Duration{1}, time.Second), lib.At([]time.Duration{1}, time.Second))
+	println(lib.Expr(time.Second), lib.Is(time.Second, 1), lib.Blank(time.Second))
 }
 `,
 	})
@@ -324,6 +355,8 @@ func main() {
 		"lib.Unset<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second)",
 		"lib.Hides<name, nameᴠlibꓸfmtꓸStringerΔshape>(",
 		"lib.Gives(",
+		"lib.Has(slice<time.Duration>([1]), time.Second)", "lib.At(slice<time.Duration>([1]), time.Second)",
+		"lib.Expr(time.Second)", "lib.Is(time.Second, (nint)1)", "lib.Blank(time.Second)",
 		"lib.Printed<time.Duration, lib.KeyedΔshapeDyn<time.Duration>>(time.Second)",
 		"lib.IndexEq<lib.ID, lib.EqualerΔshapeOf<lib.ID, lib.ID>>(slice<lib.ID>([1, 2]), (lib.ID)2)", "lib.Tag((time.Duration)3)",
 		"(time.Duration ᴛ0) => lib.Describe<fmt.Stringer>(new time_DurationᴠStringer(ᴛ0)));",
