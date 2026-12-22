@@ -1777,7 +1777,7 @@ internal static void grow⁔(/*this*/ Value v, nint n) {
     }
     case {} when p.Len + n > p.Cap: {
         var t = v.typ().Elem();
-        p.Value = growslice(t, p.Value, n);
+        global::go.golib.HeaderStore.Store(p, growslice(t, p.Value, n));
         break;
     }}
 }

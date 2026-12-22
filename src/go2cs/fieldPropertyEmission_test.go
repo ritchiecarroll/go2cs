@@ -183,7 +183,7 @@ func TestFieldPropertyReadsAsGoSpellsIt(t *testing.T) {
 		t.Errorf("a generic struct's field does not read as Go spells it:\n%s", generic)
 	}
 
-	if got, want := strings.Join(fieldAccessRecordsOf(info), " "), "node outer pair<> point zs"; got != want {
+	if got, want := strings.Join(fieldAccessRecordsOf(info), " "), "header node outer pair<> point zs"; got != want {
 		t.Errorf("package_info.cs records %q, want %q:\n%s", got, want, info)
 	}
 
@@ -199,7 +199,7 @@ func TestFieldPropertyReadsAsGoSpellsIt(t *testing.T) {
 		"o2.W = 8;",
 		"w.Value.Value = 1;",  // a field named like a member of ж<T>
 		"t.Value.Len = 2;",    // shadows the Len method base promotes
-		"hh.Value.Len = 3;",   // header-shaped: its properties are get/set, not refs
+		"hh.Len = 3;",         // header-shaped: its get/set property commits the store (headerStore.go)
 		"aa.Value.n = 4;",     // an unnamed struct, which no record can name
 		"zs.Ꮡz(ref zz.Value)", // a zero-size store target's accessor names the struct
 		"zz.b = 5;",           // ... while its sibling field is an ordinary P1 site

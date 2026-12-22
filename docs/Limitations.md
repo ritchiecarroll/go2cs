@@ -90,8 +90,8 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   generated names (`Ꮡ`, `ᴛ`, `ж` and others), or a `Δ` name equal to one go2cs generates in that package, stops the run
   with `error GO2CS2015`, naming the identifier. Rename it.
 * **Another package's unexported interface method, met through an embedded struct.** Converting `type U struct{ lib.T }`
-  to `lib.I`, where `I` declares an unexported `m()`, stops the run with `error GO2CS2016` when `U` declares an `m` of
-  its own or `m` returns a value ([known issue](KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused)).
+  to `lib.I`, where `I` declares an unexported `m()`, stops the run with `error GO2CS2016` when `T` itself has `m` only
+  through a field `lib` does not export, or when `T` is generic and `m`'s signature names its type parameters ([known issue](KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused)).
 * **Code that doesn't type-check for the target** still converts, with the literal text `invalid type`
   where a type is missing (`error GO2CS1003`), and the C# build stops there.
 
@@ -980,9 +980,10 @@ The [validated modules](ValidatedModules.md) page lists the modules validated so
   replaces the slice's data pointer and length in Go and keeps its capacity. The views go2cs reads these through are
   read-only. When the conversion is written in the assignment itself, as above, the converted statement panics with
   `go2cs: store through a read-only view`; in a `for` statement's init or post clause, the converter stops on the file
-  and names it (`GO2CS2008`). When the view is held in a variable first (`p := (*string)(unsafe.Pointer(&b)); *p = s`),
-  or passed to a function that stores through it, the store goes into the view, which panics by name on the next
-  access through `p`. If there is none, the store is lost with no word: `len(b)` still reads the old length.
+  and names it (`GO2CS2008`). When the string view is held in a variable first
+  (`p := (*string)(unsafe.Pointer(&b)); *p = s`), or passed to a function that stores through it, the store goes into
+  the view, which panics by name on the next access through `p`. If there is none, the store is lost with no word:
+  `len(b)` still reads the old length. A store through a header view held the same way panics by name at the store.
   <!-- C45, P3's read 2026-11-24 (finding 2): the store used to land in a temporary view box and be lost silently. The
        converter's readOnlySliceViewStore emits the panic; Behavioral UnsafeHeaderViewRefusals; matching Go's store is
        the BOARD row of 2026-11-24 "a store through a slice read as a string or string header" (OPEN, post-.5).
@@ -990,6 +991,14 @@ The [validated modules](ValidatedModules.md) page lists the modules validated so
        (readOnlySliceViewStore needs the conversion under the star) and the view's own check runs on its next access
        (golib ж.SliceStringViewBox.cs); the for-clause form stops the file, since a throw cannot stand in a C# for
        header. UnsafeHeaderViewRefusals has both variable arms; the "last access" arm prints the wrong 3 on purpose. -->
+* **Some stores through a slice or string header are lost.** Go code can view a slice as its header,
+  `h := (*reflect.SliceHeader)(unsafe.Pointer(&b))`, and change the slice by storing into the header. Stores to a
+  field (`h.Len = n`) and of the whole header (`*h = other`) change `b`, as in Go. A store through a pointer to one of
+  the fields (`p := &h.Len; *p = n`), and a few rarer forms, do not reach `b`.
+  [Known issues](KnownIssues.md#some-stores-through-a-slice-or-string-header-are-lost) lists them, says which ones the
+  conversion warns about (`GO2CS2029`), and gives the way around: `unsafe.Slice` and `unsafe.String`.
+  <!-- P6, the whole-header-store seat (T39), COORD 20261221T211023Z: SliceHeaderBox and StringHeaderBox, limit L1. A
+       ref to a field cannot be intercepted; HeaderStoreCommits holds the field and whole stores against go run. -->
 * **One bad dependency blocks everything above it.** A package that fails to convert, or that the
   converter refuses, is reported and skipped: the rest of the module still converts, and every project
   that imports it fails to build. The run ends with exit 1, and its summary names each such package

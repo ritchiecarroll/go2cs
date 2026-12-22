@@ -351,6 +351,10 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 		recordSatisfiesIface = types.Implements(targetType, iface)
 	}
 
+	// The unexported methods the value meets by promotion from another package, whose calls the adapter cannot compose from
+	// the names alone: each travels in a record of its own (foreignPromotionRecord.go).
+	foreignPromotions := foreignUnexportedPromotions(targetType, checkType, v.pkg)
+
 	recordableBase := !targetIsIface && recordSatisfiesIface &&
 		interfaceTypeName != "" && interfaceTypeName != "nil" &&
 		interfaceTypeName != targetTypeName &&
@@ -657,6 +661,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 				interfaceImplementations[interfaceTypeName] = hashset.NewHashSet([]string{recordName})
 			}
 
+			recordForeignPromotions(recordName, targetType, foreignPromotions)
 			packageLock.Unlock()
 		}
 	}
@@ -681,6 +686,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 
 				packageLock.Lock()
 				recordGenericInterfaceImplementation(ifaceRecord, recordName, positions, targetPositions)
+				recordForeignPromotions(recordName, targetType, foreignPromotions)
 				packageLock.Unlock()
 			}
 		}
@@ -727,6 +733,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 			if recordName, ok := v.openGenericImplementRecordName(targetType, targetTypeName); ok {
 				packageLock.Lock()
 				recordGenericInterfaceImplementation(ifaceRecord, recordName, positions, nil)
+				recordForeignPromotions(recordName, targetType, foreignPromotions)
 				packageLock.Unlock()
 			}
 		}
@@ -759,6 +766,8 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 		} else {
 			interfaceImplementations[interfaceTypeName] = hashset.NewHashSet([]string{recordName})
 		}
+
+		recordForeignPromotions(recordName, targetType, foreignPromotions)
 
 		// A foreign-struct VALUE pair generates a distinct `<pkg>_<src>ᴠ<iface>` adapter class
 		// the cast site references — exempt it from the interface-inheritance prune (a local
@@ -1167,12 +1176,17 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 					if openInterfacePair {
 						if openInterfaceRecordOK {
 							recordGenericInterfaceImplementation(ifaceRecord, PointerPrefix+"<"+openInterfaceRecord+">", positions, nil)
+							recordForeignPromotions(PointerPrefix+"<"+openInterfaceRecord+">", targetType, foreignPromotions)
 							openForeignGeneric = true
 						}
 					} else if implementations, exists := interfaceImplementations[interfaceTypeName]; exists {
 						implementations.Add(recordName)
 					} else {
 						interfaceImplementations[interfaceTypeName] = hashset.NewHashSet([]string{recordName})
+					}
+
+					if !openInterfacePair {
+						recordForeignPromotions(recordName, targetType, foreignPromotions)
 					}
 
 					packageLock.Unlock()

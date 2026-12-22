@@ -529,7 +529,7 @@ internal static nint sumRange<P>(P p)
     where P : /* ~*[3]int */ ICorePointer<P, array<nint>>
 {
     nint s = 0;
-    foreach (var i in range(3)) {
+    foreach (var i in range(/* p */ 3)) {
         s += i;
     }
     foreach (var (_, v) in range(p.Value)) {
@@ -540,7 +540,7 @@ internal static nint sumRange<P>(P p)
         s += i * v;
     }
     nint n = 0;
-    foreach (var _ᴛ1 in range(3)) {
+    foreach (var _ᴛ1 in range(/* p */ 3)) {
         n++;
     }
     return s * 10 + n;
@@ -1686,6 +1686,15 @@ internal/trace's `dataTable`:
   parameter has no C# cast at all, so it routes through golib's `ConvertToUInt64<K>` bridge (the
   `E(100)` integer-type-param family above) and then narrows: `d.dense[(nint)(ConvertToUInt64<EI>(id))]`
   (an arithmetic index `id/8` is still `EI`, so it wraps the same way).
+
+An array reached through a pointer (`p[i]`, where `p` is a `*[5]int`) takes the same casts (`indexedStorageType`):
+
+<!-- source: src/tests/Behavioral/ArrayPointerInt64Index/main.cs.target:31 -->
+```csharp
+    g.Value[(nint)(i64)] = 9;
+```
+
+Guarded by: `ArrayPointerInt64Index` (output compared with Go).
 
 The companion **shift-*count*** case —
 `1 << (id % 8)` where the count is a numeric type parameter, coerced to `int` by `intCastOperand`

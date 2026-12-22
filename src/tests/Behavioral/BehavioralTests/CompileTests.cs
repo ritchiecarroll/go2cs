@@ -169,6 +169,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckAnonStructTypeArgVarDecl() => CheckTarget("AnonStructTypeArgVarDecl");
 
     [TestMethod]
+    public void CheckAnonTypeInsideAssertion() => CheckTarget("AnonTypeInsideAssertion");
+
+    [TestMethod]
     public void CheckAnonymousInterfaces() => CheckTarget("AnonymousInterfaces");
 
     [TestMethod]
@@ -211,6 +214,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckAppendSlicedStringLiteral() => CheckTarget("AppendSlicedStringLiteral");
 
     [TestMethod]
+    public void CheckAppendSpareArrayElements() => CheckTarget("AppendSpareArrayElements");
+
+    [TestMethod]
     public void CheckAppendUntypedConst() => CheckTarget("AppendUntypedConst");
 
     [TestMethod]
@@ -241,6 +247,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckArrayElementBoxReceiverWrites() => CheckTarget("ArrayElementBoxReceiverWrites");
 
     [TestMethod]
+    public void CheckArrayLengthUnevaluated() => CheckTarget("ArrayLengthUnevaluated");
+
+    [TestMethod]
     public void CheckArrayLiteralBuiltin() => CheckTarget("ArrayLiteralBuiltin");
 
     [TestMethod]
@@ -260,6 +269,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckArrayPointerElementDoors() => CheckTarget("ArrayPointerElementDoors");
+
+    [TestMethod]
+    public void CheckArrayPointerInt64Index() => CheckTarget("ArrayPointerInt64Index");
 
     [TestMethod]
     public void CheckArrayPointerViewDoors() => CheckTarget("ArrayPointerViewDoors");
@@ -329,6 +341,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckBitwiseUntypedConst() => CheckTarget("BitwiseUntypedConst");
+
+    [TestMethod]
+    public void CheckBlankFieldValue() => CheckTarget("BlankFieldValue");
 
     [TestMethod]
     public void CheckBlankGenericFuncDiscard() => CheckTarget("BlankGenericFuncDiscard");
@@ -532,6 +547,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckComplexConstContext() => CheckTarget("ComplexConstContext");
 
     [TestMethod]
+    public void CheckComplexConstantParts() => CheckTarget("ComplexConstantParts");
+
+    [TestMethod]
     public void CheckComplexFormat() => CheckTarget("ComplexFormat");
 
     [TestMethod]
@@ -574,10 +592,10 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckConstraints() => CheckTarget("Constraints");
 
     [TestMethod]
-    public void CheckConversionOnlyInterfaceLiteral() => CheckTarget("ConversionOnlyInterfaceLiteral");
+    public void CheckContextualKeywordTypeNames() => CheckTarget("ContextualKeywordTypeNames");
 
     [TestMethod]
-    public void CheckContextualKeywordTypeNames() => CheckTarget("ContextualKeywordTypeNames");
+    public void CheckConversionOnlyInterfaceLiteral() => CheckTarget("ConversionOnlyInterfaceLiteral");
 
     [TestMethod]
     public void CheckCrashGoroutineCreatedBy() => CheckTarget("CrashGoroutineCreatedBy");
@@ -644,6 +662,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckDeferArgEnclosingCapture() => CheckTarget("DeferArgEnclosingCapture");
+
+    [TestMethod]
+    public void CheckDeferBindsReceiver() => CheckTarget("DeferBindsReceiver");
 
     [TestMethod]
     public void CheckDeferCallFuncLitArgCapture() => CheckTarget("DeferCallFuncLitArgCapture");
@@ -1168,6 +1189,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckForeignSameNameValueEmbedIface() => CheckTarget("ForeignSameNameValueEmbedIface");
 
     [TestMethod]
+    public void CheckForeignUnexportedPromotion() => CheckTarget("ForeignUnexportedPromotion");
+
+    [TestMethod]
     public void CheckForeignUnexportedPtrEmbed() => CheckTarget("ForeignUnexportedPtrEmbed");
 
     [TestMethod]
@@ -1313,6 +1337,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckGenericDelegateGenericIface() => CheckTarget("GenericDelegateGenericIface");
+
+    [TestMethod]
+    public void CheckGenericElidedPointerElements() => CheckTarget("GenericElidedPointerElements");
 
     [TestMethod]
     public void CheckGenericEmbedPromotion() => CheckTarget("GenericEmbedPromotion");
@@ -1588,6 +1615,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckGuardedNilPointerParamDeref() => CheckTarget("GuardedNilPointerParamDeref");
 
     [TestMethod]
+    public void CheckHeaderStoreCommits() => CheckTarget("HeaderStoreCommits");
+
+    [TestMethod]
     public void CheckHeapFoldShapes() => CheckTarget("HeapFoldShapes");
 
     [TestMethod]
@@ -1729,9 +1759,6 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckInterfaceHeaderWords() => CheckTarget("InterfaceHeaderWords");
 
     [TestMethod]
-    public void CheckInterfaceWordNumbers() => CheckTarget("InterfaceWordNumbers");
-
-    [TestMethod]
     public void CheckInterfaceImplementation() => CheckTarget("InterfaceImplementation");
 
     [TestMethod]
@@ -1766,6 +1793,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckInterfaceUntypedIntCompare() => CheckTarget("InterfaceUntypedIntCompare");
+
+    [TestMethod]
+    public void CheckInterfaceWordNumbers() => CheckTarget("InterfaceWordNumbers");
 
     [TestMethod]
     public void CheckInteriorPointerShapes() => CheckTarget("InteriorPointerShapes");
@@ -1879,6 +1909,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckLiteralInterceptorSameNamedMethods() => CheckTarget("LiteralInterceptorSameNamedMethods");
 
     [TestMethod]
+    public void CheckLocalFuncTypeDeclarations() => CheckTarget("LocalFuncTypeDeclarations");
+
+    [TestMethod]
     public void CheckLocalFunctionEmission() => CheckTarget("LocalFunctionEmission");
 
     [TestMethod]
@@ -1946,6 +1979,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckMainSelectForeverWorkerExits() => CheckTarget("MainSelectForeverWorkerExits");
+
+    [TestMethod]
+    public void CheckMakeFuncGoroutine() => CheckTarget("MakeFuncGoroutine");
 
     [TestMethod]
     public void CheckMakeLenNamedNumeric() => CheckTarget("MakeLenNamedNumeric");
@@ -2494,6 +2530,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckNegativeConstCast() => CheckTarget("NegativeConstCast");
 
     [TestMethod]
+    public void CheckNegativeConstOperand() => CheckTarget("NegativeConstOperand");
+
+    [TestMethod]
     public void CheckNegativeShiftCount() => CheckTarget("NegativeShiftCount");
 
     [TestMethod]
@@ -2725,10 +2764,10 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckPackageAliasRootedTypeArgs() => CheckTarget("PackageAliasRootedTypeArgs");
 
     [TestMethod]
-    public void CheckPackageInfoGoFile() => CheckTarget("PackageInfoGoFile");
+    public void CheckPackageBelowCommand() => CheckTarget("PackageBelowCommand");
 
     [TestMethod]
-    public void CheckPackageBelowCommand() => CheckTarget("PackageBelowCommand");
+    public void CheckPackageInfoGoFile() => CheckTarget("PackageInfoGoFile");
 
     [TestMethod]
     public void CheckPackageInfoUsingsClash() => CheckTarget("PackageInfoUsingsClash");
@@ -2807,6 +2846,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckPackageVarPanicInit() => CheckTarget("PackageVarPanicInit");
+
+    [TestMethod]
+    public void CheckPackageVarReadsChangedVar() => CheckTarget("PackageVarReadsChangedVar");
 
     [TestMethod]
     public void CheckPackageVarReadsLaterInit() => CheckTarget("PackageVarReadsLaterInit");
@@ -3163,6 +3205,12 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckRangeExprFuncLitCapture() => CheckTarget("RangeExprFuncLitCapture");
 
     [TestMethod]
+    public void CheckRangeFuncAssignVars() => CheckTarget("RangeFuncAssignVars");
+
+    [TestMethod]
+    public void CheckRangeFuncDeferByName() => CheckTarget("RangeFuncDeferByName");
+
+    [TestMethod]
     public void CheckRangeFuncFrameNames() => CheckTarget("RangeFuncFrameNames");
 
     [TestMethod]
@@ -3179,6 +3227,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckRangeIntIndexAppend() => CheckTarget("RangeIntIndexAppend");
+
+    [TestMethod]
+    public void CheckRangeIntoMapElement() => CheckTarget("RangeIntoMapElement");
 
     [TestMethod]
     public void CheckRangeOverIntegerTypes() => CheckTarget("RangeOverIntegerTypes");
@@ -3278,6 +3329,12 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckReflectConvertAssignable() => CheckTarget("ReflectConvertAssignable");
+
+    [TestMethod]
+    public void CheckReflectCopyArrayElements() => CheckTarget("ReflectCopyArrayElements");
+
+    [TestMethod]
+    public void CheckReflectDefinedArraySlices() => CheckTarget("ReflectDefinedArraySlices");
 
     [TestMethod]
     public void CheckReflectDefinedContainerDims() => CheckTarget("ReflectDefinedContainerDims");
@@ -3991,10 +4048,10 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckTypeParamNumericConversion() => CheckTarget("TypeParamNumericConversion");
 
     [TestMethod]
-    public void CheckTypeParamPointerCoreNil() => CheckTarget("TypeParamPointerCoreNil");
+    public void CheckTypeParamPointerCoreConv() => CheckTarget("TypeParamPointerCoreConv");
 
     [TestMethod]
-    public void CheckTypeParamPointerCoreConv() => CheckTarget("TypeParamPointerCoreConv");
+    public void CheckTypeParamPointerCoreNil() => CheckTarget("TypeParamPointerCoreNil");
 
     [TestMethod]
     public void CheckTypeParamTypedNil() => CheckTarget("TypeParamTypedNil");

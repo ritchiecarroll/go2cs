@@ -43,10 +43,10 @@ internal static void main() {
     var ps = @new<ns>();
     var pb = @new<nb>();
     var po = @new<no>();
-    fmt.Println("newNN:", len(pd.Value), len((pd.Value)[0]), pd.Value);
-    fmt.Println("newNS:", len(ps.Value), len((ps.Value)[0].a), ps.Value);
-    fmt.Println("newNB:", len(pb.Value), pb.Value);
-    fmt.Println("newNO:", len(po.Value), len((po.Value)[0]), po.Value);
+    fmt.Println("newNN:", /* len(*pd) */ (nint)2, /* len((*pd)[0]) */ (nint)3, pd.Value);
+    fmt.Println("newNS:", /* len(*ps) */ (nint)2, /* len((*ps)[0].a) */ (nint)3, ps.Value);
+    fmt.Println("newNB:", /* len(*pb) */ (nint)4, pb.Value);
+    fmt.Println("newNO:", /* len(*po) */ (nint)2, /* len((*po)[0]) */ (nint)3, po.Value);
 
     holder h = new();
     fmt.Println("fieldNN:", len(h.f), len(h.f[0]), h.f);
@@ -60,7 +60,7 @@ internal static void main() {
     fmt.Println("arrNN:", len(aa), len(aa[0]), len(aa[0][0]), aa);
 
     var sl = GoReflect.WithElemDims(new slice<nn>(2), 2, 3);
-    fmt.Println("sliceNN:", len(sl), len(sl[0]), len(sl[0][0]), sl.OrTypedNil(2L, 3L));
+    fmt.Println("sliceNN:", len(sl), /* len(sl[0]) */ (nint)2, /* len(sl[0][0]) */ (nint)3, sl.OrTypedNil(2L, 3L));
     var mp = GoReflect.WithMapElemDims(new map<nint, nn>(), 2, 3);
     var mv = mp[7].Clone();
     fmt.Println("mapNN:", len(mv), len(mv[0]), mv);

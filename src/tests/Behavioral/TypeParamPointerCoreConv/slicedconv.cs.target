@@ -47,7 +47,7 @@ internal static nint convPlain(ж<array<nint>> p)
     (p).Value[1] = 41;
     var q = p;
     q.Value[2] += 5;
-    return (p).Value[1] + 3;
+    return (p).Value[1] + /* len((*[3]int)(p)) */ 3;
 }
 
 internal static nint convOther(slice<ж<array<nint>>> ps)

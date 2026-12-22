@@ -53,7 +53,7 @@ internal static partial (O, error) parse<O>(O parser, @string key)
     parser = parser.ΔCopy();
 
     if (!parser.ParseOption(key, (nint)1)) {
-        return (parser, errors.New(parser.UnknownOptionDiagnostic()));
+        return (parser.ΔCopy(), errors.New(parser.UnknownOptionDiagnostic()));
     }
     return (parser, default);
 }

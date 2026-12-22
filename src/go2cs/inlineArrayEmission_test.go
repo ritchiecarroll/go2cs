@@ -504,8 +504,8 @@ func main() {
 
 	for _, want := range []string{
 		`A: new array4<int32>(1, 2)`,
-		`nint n = 4 + 4;`,
-		`foreach (var i in range(4))`,
+		`nint n = /* len(f.A) */ 4 + /* cap(f.A) */ 4;`,
+		`foreach (var i in range(/* f.A */ 4))`,
 		`range(f.A.ΔRangeSnapshot())`,
 		`fmt.Println(n, f.A.ΔCopy());`,
 	} {

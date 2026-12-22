@@ -67,7 +67,7 @@ internal static void main() {
     premultiplyLike(dst, src);
     fmt.Println("windowed loop:", dst);
 
-    fmt.Println("array length:", 4, len(p.Value));
+    fmt.Println("array length:", /* len(p) */ (nint)4, len(p.Value));
 }
 
 } // end main_package

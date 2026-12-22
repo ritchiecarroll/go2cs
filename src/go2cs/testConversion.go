@@ -3491,6 +3491,7 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 	collectPendingPackageAnonStructLifts(selected, pkg.TypesInfo)
 	collectConversionOnlyInterfaceLiterals(selected, pkg.TypesInfo)
 	collectPublicizedTypes(pkg.Types, pkg.Fset)
+	collectSharedAnonTypes(selected, pkg.TypesInfo, pkg.Types)
 
 	// Bind the //go:cgo_import_dynamic pragmas here too, and not only because the sequence is
 	// mirrored: a -tests conversion RECOMPILES the production sources into the test assembly, so

@@ -27,6 +27,7 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("7374727563747b706f727420696e747d", "conn_addr")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -43,9 +44,14 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(boxHandler))]
+[assembly: GoFieldAccess(typeof(conn))]
 [assembly: GoFieldAccess(typeof(core))]
+[assembly: GoFieldAccess(typeof(deep))]
+[assembly: GoFieldAccess(typeof(handler))]
 [assembly: GoFieldAccess(typeof(holder))]
 [assembly: GoFieldAccess(typeof(inner))]
+[assembly: GoFieldAccess(typeof(linkHandler))]
 [assembly: GoFieldAccess(typeof(outer))]
 [assembly: GoFieldAccess(typeof(wrapper))]
 
@@ -57,7 +63,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABgegoKClIKCgpSCgoKUgoKCloI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABgegoKClIKCgpSCgoKUgoKCloKU")]
+[assembly: GoPositionMap("valuehop.go", "valuehop.cs", "ABIcACQ0pJSygqaCgoKCgpSCgoKUgoKCgpSCgoKClIKCgoKUgoKCgpSCgoKClIKCgoKUgoKCgpSCgoKCsoKSkoKCgoKCgrSCgpSSgJKCgoI=", "109-112:1;123-128:2;124-124:2.1", "", "132=Invoke/1/1/3;150=Invoke/1/1/5", "", "152:51,153:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -73,10 +80,21 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct alt {}
+    [GoBoxViews] internal partial struct altHandler {}
+    [GoValueClone("v")] internal partial struct box<T> {}
+    [GoBoxViews] internal partial struct boxHandler {}
+    [GoBoxViews] internal partial struct conn {}
+    [GoBoxViews] internal partial struct conn_addr {}
     [GoBoxViews] internal partial struct core {}
+    [GoBoxViews] internal partial struct deep {}
+    [GoBoxViews] internal partial struct handler {}
     [GoBoxViews] internal partial struct holder {}
     [GoBoxViews] internal partial struct inner {}
+    internal partial struct link {}
+    [GoBoxViews] internal partial struct linkHandler {}
     [GoBoxViews] internal partial struct outer {}
+    [GoBoxViews] internal partial struct session {}
     [GoBoxViews] internal partial struct wrapper {}
     // </TypeAccessibility>
 
@@ -88,5 +106,6 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸsyncꓸatomic() => builtin.initPackage(typeof(sync.atomic_package));
     // </ImportInitializers>
 }

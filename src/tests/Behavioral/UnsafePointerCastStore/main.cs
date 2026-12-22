@@ -80,6 +80,11 @@ internal static void each(@string name, ж<@unsafe.Pointer> p) {
 
 partial struct table /*map[@string, nint]*/;
 
+partial struct cell {
+    internal @unsafe.Pointer p;
+    internal nint n;
+}
+
 partial struct nodePtr /*ж<node>*/;
 
 internal static void deferStore(ж<ж<node>> p, @unsafe.Pointer w) { GoFrame ᒐ = default; try {
@@ -309,7 +314,13 @@ internal static void main() {
         deferStore(Ꮡq, w);
         return q.n;
     });
-    @try("named pointer: load", [GoFunc("main.func46")] () => {
+    @try("literal: a nil variable by position", [GoFunc("main.func46")] () => {
+        @unsafe.Pointer z = default;
+        var c = new cell(z, 2);
+        var cs = slice<cell>([new(z, 3), new(w, 4)]);
+        return fmt.Sprint(c.p == nil, c.n, cs[0].p == nil, at(cs[1].p));
+    });
+    @try("named pointer: load", [GoFunc("main.func47")] () => {
         ref var q = ref heap<nodePtr>(out var Ꮡq);
         var isNil = atomic.LoadPointer(Ꮡ(@unsafe.Pointer.FromPinnedBox<node>(q))) == nil;
         q = Ꮡ(new node(25));

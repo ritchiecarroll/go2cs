@@ -353,7 +353,7 @@ func main() {
 
 	for _, arm := range []struct{ name, want string }{
 		{"a *T parameter converted to PT is the pointer, so the parameter needs no deref alias", "Direct<T, PTΔSetGetter>(ж<T> v, @string s)"},
-		{"a goroutine through PT goes through the witness", "goǃ(ᴛ1 => PTΔSetGetter.Set(v, ᴛ1), s);"},
+		{"a goroutine through PT goes through the witness, its receiver read at the statement", "goǃ((ᴛ0, ᴛ1) => PTΔSetGetter.Set(ᴛ0, ᴛ1), v, s);"},
 		{"a PT local passes itself", "setVia<T, PTΔSetGetter>(p, s);"},
 		{"PT locals compare as themselves", "AreEqual(q, r)"},
 		{"a PT local boxes as itself", "any x = q.OrTypedNil();"},
