@@ -1181,6 +1181,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckForwarderDirectionalChannel() => CheckTarget("ForwarderDirectionalChannel");
 
     [TestMethod]
+    public void CheckFractionalIntConst() => CheckTarget("FractionalIntConst");
+
+    [TestMethod]
     public void CheckFrameFuncIdentity() => CheckTarget("FrameFuncIdentity");
 
     [TestMethod]

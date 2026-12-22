@@ -791,6 +791,10 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 	v.markZeroSizeFieldStores(assignStmt)
 	v.markHeaderFieldStores(assignStmt.Lhs...)
 
+	if assignStmt.Tok == token.SHL_ASSIGN || assignStmt.Tok == token.SHR_ASSIGN {
+		v.typeFractionalShiftCount(assignStmt.Rhs[0])
+	}
+
 	// A func literal on the RHS (or inside a composite-literal element of it) emits its captured-
 	// variable snapshot declarations inline at the literal's position — invalid C# in an expression
 	// slot. For a standalone statement, collect them in a buffer and write them before the statement.
