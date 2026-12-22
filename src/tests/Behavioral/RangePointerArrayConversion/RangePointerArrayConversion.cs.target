@@ -17,7 +17,7 @@ internal static void main() {
     ref var rows = ref heap<array<array<nint>>>(new array<nint>[]{array<nint>([1, 2]), array<nint>([3, 4])}.array(), out var Ꮡrows);
     @unsafe.Pointer q = @unsafe.Pointer.FromPinnedBox(Ꮡrows);
     nint total = 0;
-    foreach (var (i, vᴛ1) in range((@unsafe.Pointer.To<array<array<nint>>>(q)).Value)) {
+    foreach (var (i, vᴛ1) in range((@unsafe.Pointer.ToArrayOf<array<nint>>(q, 2, 2)).Value)) {
         var row = vᴛ1.Clone();
 
         total += i + row[0] * 10 + row[1];

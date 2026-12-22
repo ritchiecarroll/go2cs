@@ -259,6 +259,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckArrayNaNEquality() => CheckTarget("ArrayNaNEquality");
 
     [TestMethod]
+    public void CheckArrayPointerShorterView() => CheckTarget("ArrayPointerShorterView");
+
+    [TestMethod]
     public void CheckAssertExactType() => CheckTarget("AssertExactType");
 
     [TestMethod]

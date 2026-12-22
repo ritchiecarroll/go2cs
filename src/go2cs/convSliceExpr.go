@@ -21,6 +21,10 @@ import (
 )
 
 func (v *Visitor) convSliceExpr(sliceExpr *ast.SliceExpr) string {
+	if sliceExpr.High != nil {
+		v.markBoundedArrayView(sliceExpr.X)
+	}
+
 	// A byte view over a reference-bearing struct, sliced as a direct argument of copy (goImageCopyView.go).
 	if view, ok := v.goImageCopySlice(sliceExpr); ok {
 		return view

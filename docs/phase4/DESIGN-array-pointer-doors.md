@@ -2278,6 +2278,14 @@ on a span view, on a `FromRef` operand (4.6) and on an element that holds a refe
 An index through any other pointer to such a box (a parameter, a field, a re-pointed local) still reads `.Value[i]` and
 refuses by name: loud, not wrong.
 
+> Amended 2026-12-22 (C4): an element that holds a reference, or is itself an array, now takes N too:
+> `@unsafe.Pointer.ToArrayOf<E>(p, N, inner...)`, with the lengths of the arrays inside after N. It opens no window over
+> C memory. And where Go memory is behind p, `ToArray` and `ToArrayOf` answer a pointer N long: `array<E>` is one C# type
+> for every length, so the pointer to a `[32]byte` was the answer for a `*[16]byte`, and `len(*v)`, `v[:]` and `*v = w`
+> used 32. The shorter pointer has the source's identity (`SharedArrayBox<T>`). An array inside an array has storage of
+> its own, so a view with other inner lengths, or one that runs into the next inner array, refuses by name
+> (`RefusedArrayBox<T>`). Row `ArrayPointerShorterView`.
+
 > Amended 2026-12-16 (section 24): a PARAMETER a view reaches through its own package's direct calls is read through
 > the element door (`a.ElementRef(i)`, with `*a` through `ArrayPointer<E>.Load` and `Store`), and its caller keeps the
 > box. A field, a re-pointed local, and a parameter reached only from another package or through an indirect call

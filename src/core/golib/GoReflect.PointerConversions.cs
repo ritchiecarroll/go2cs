@@ -469,7 +469,7 @@ public static partial class GoReflect
     }
 
     // The pointee of a box type: walk the base chain to ж<T> (StandardBox<T>, FieldRefBox<T>, ...).
-    private static Type? boxPointeeType(Type boxType)
+    internal static Type? boxPointeeType(Type boxType)
     {
         for (Type? t = boxType; t is not null; t = t.BaseType)
         {

@@ -537,6 +537,11 @@ type Visitor struct {
 	// keptArrayDoorLocalCache memoizes isKeptArrayDoorLocal per local (keptArrayDoor.go), on the same reasoning.
 	keptArrayDoorConversions map[*ast.CallExpr]bool
 	keptArrayDoorLocalCache  map[types.Object]bool
+
+	// boundedArrayViews marks each conversion that is indexed, or sliced up to a bound, where it is written
+	// (outerArrayArgument, keptArrayDoor.go).
+	boundedArrayViews map[*ast.CallExpr]bool
+
 	// fieldAccessLocalCache memoizes fieldAccessLocal per local (fieldAccess.go), on the same per-object
 	// reasoning: the pointee struct type of a local the provenance rule admits, or nil.
 	fieldAccessLocalCache map[types.Object]types.Type
