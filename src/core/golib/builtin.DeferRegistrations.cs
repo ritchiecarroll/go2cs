@@ -7,6 +7,8 @@
 // ReSharper disable InconsistentNaming
 
 using System;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
 
 namespace go;
 
@@ -62,6 +64,19 @@ public static partial class builtin
     public static void defer(Action action, ref GoFrame frame, bool recovers = false)
     {
         frame.Push(GoFrame.Recovering(action, recovers));
+    }
+
+    /// <summary>
+    /// Registers a deferred call to a value-returning method taking no arguments, discarding the result.
+    /// </summary>
+    /// <remarks>
+    /// Bound by a method group, <c>defer(c.Close, ref ᒐ)</c>. A lambda whose body has a value keeps the
+    /// <see cref="Action"/> overload, which outranks this one.
+    /// </remarks>
+    [OverloadResolutionPriority(-1)]
+    public static void defer<TResult>(Func<TResult> action, ref GoFrame frame, bool recovers = false)
+    {
+        frame.Push(GoFrame.Recovering(() => { action(); }, recovers));
     }
 
     /// <summary>

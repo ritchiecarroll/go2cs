@@ -257,6 +257,14 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 		}
 	}
 
+	// A nil INTERFACE receiver panics at the statement (interfaceCalleeForm).
+	interfaceCallee := v.interfaceMethodValue(deferStmt.Call.Fun)
+	interfaceGroup := false
+
+	if interfaceCallee {
+		interfaceGroup, recvSnapshot = interfaceCalleeForm(paramCount, renderLambdaParams, variadicCallee)
+	}
+
 	// A callee that is a function VALUE the thunk would read at unwind -- a call (`defer getf()("x", xs...)`), a field,
 	// an element, a dereference, a package-level variable -- is read at the statement in Go: it takes the `ᴛ0` slot as
 	// a spread's func value does (`defer(ᴛ0 => ᴛ0(), getv(), ref ᒐ)` at arity zero). The method-group form, and the
@@ -354,6 +362,10 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 			recvArg = v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: recvAddressOf}, DefaultUnaryExprContext())
 		} else if recvArg != "" {
 			recvArg = v.deferGoReceiverCopy(deferStmt.Call, recvArg)
+
+			if interfaceCallee {
+				recvArg = nonNilInterface(recvArg)
+			}
 		}
 
 		if recvArg != "" {
@@ -434,7 +446,7 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 			callExpr = "() => " + v.thunkBodySentinel() + callExpr
 		} else if boxGroup != "" {
 			callExpr = boxGroup
-		} else if !hasResults && !namedFuncType && !variadicLit && !variadicCallee && strings.HasSuffix(callExpr, "()") {
+		} else if (!hasResults || interfaceGroup) && !namedFuncType && !variadicLit && !variadicCallee && strings.HasSuffix(callExpr, "()") {
 			callExpr = strings.TrimSuffix(callExpr, "()")
 		} else {
 			callExpr = "() => " + v.thunkBodySentinel() + callExpr

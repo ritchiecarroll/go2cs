@@ -62,14 +62,14 @@ partial struct server {
     internal Closer conn;
 }
 
-internal static void serve(this ж<server> Ꮡs) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+internal static void serve(this ж<server> Ꮡs) { GoFrame ᒐ = default; try {
     ref var s = ref Ꮡs.DerefOrNull();
 
     fmt.Println("  serving", s.conn != nil);
-    /* defer s.conn.Close() */ ᒐd1 = true;
+    defer(Ꮡs.Value.conn.Close, ref ᒐ);
     s.conn = new fileжCloser(Ꮡ(new @file("other")));
     fmt.Println("  committed");
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡs.DerefOrNull().conn.Close(); ᒐ.Run(); } }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static Closer global;
 
@@ -111,7 +111,7 @@ internal static void main() {
         run("variable", [GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
             var (c, err) = open(name);
             var cʗ1 = c;
-            defer(() => cʗ1.Close(), ref ᒐ);
+            defer(cʗ1.Close, ref ᒐ);
             fmt.Println("  committed", err);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         run("no result", [GoFunc("main.func2")] () => { GoFrame ᒐ = default; try {
@@ -124,7 +124,7 @@ internal static void main() {
             var (c, _) = open(name);
             ref var h = ref heap<holder>(new holder(c), out var Ꮡh);
             var hʗ1 = h;
-            defer(ᴛ0 => ᴛ0.Close(), hʗ1.c, ref ᒐ);
+            defer(hʗ1.c.Close, ref ᒐ);
             h.c = new fileжCloser(Ꮡ(new @file("other")));
             fmt.Println("  committed");
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
@@ -132,7 +132,7 @@ internal static void main() {
             var (c, _) = open(name);
             var h = Ꮡ(new holder(c));
             var hʗ2 = h;
-            defer(ᴛ0 => ᴛ0.Close(), hʗ2.c, ref ᒐ);
+            defer(hʗ2.c.Close, ref ᒐ);
             h.c = new fileжCloser(Ꮡ(new @file("other")));
             fmt.Println("  committed");
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
@@ -143,7 +143,7 @@ internal static void main() {
                 m["a"] = c;
             }
             var mʗ1 = m;
-            defer(ᴛ0 => ᴛ0.Close(), mʗ1["a"], ref ᒐ);
+            defer(mʗ1["a"].Close, ref ᒐ);
             m["a"] = new fileжCloser(Ꮡ(new @file("other")));
             fmt.Println("  committed");
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
@@ -151,7 +151,7 @@ internal static void main() {
             var (c, _) = open(name);
             var s = slice<Closer>([c]);
             var sʗ1 = s;
-            defer(ᴛ0 => ᴛ0.Close(), sʗ1[0], ref ᒐ);
+            defer(sʗ1[0].Close, ref ᒐ);
             s[0] = new fileжCloser(Ꮡ(new @file("other")));
             fmt.Println("  committed");
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
@@ -159,21 +159,21 @@ internal static void main() {
             var (c, _) = open(name);
             ref var w = ref heap<wrap>(new wrap(c), out var Ꮡw);
             var wʗ1 = w;
-            defer(() => wʗ1.Closer.Close(), ref ᒐ);
+            defer(wʗ1.Closer.Close, ref ᒐ);
             fmt.Println("  committed");
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         run("embedded pointer", [GoFunc("main.func8")] () => { GoFrame ᒐ = default; try {
             var (c, _) = open(name);
             var w = Ꮡ(new wrap(c));
             var wʗ2 = w;
-            defer(() => (~wʗ2).Closer.Close(), ref ᒐ);
+            defer((~wʗ2).Closer.Close, ref ᒐ);
             fmt.Println("  committed");
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         run("embedded twice", [GoFunc("main.func9")] () => { GoFrame ᒐ = default; try {
             var (c, _) = open(name);
             ref var o = ref heap<outer>(new outer(Ꮡ(new wrap(c))), out var Ꮡo);
             var oʗ1 = o;
-            defer(() => oʗ1.Close(), ref ᒐ);
+            defer(oʗ1.wrap.Value.Closer.Close, ref ᒐ);
             o.wrap.Closer = new fileжCloser(Ꮡ(new @file("other")));
             fmt.Println("  committed");
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
@@ -181,14 +181,14 @@ internal static void main() {
             var (c, _) = open(name);
             var o = Ꮡ(new outerValue(new wrap(c)));
             var oʗ2 = o;
-            defer(oʗ2.Reset, ref ᒐ);
+            defer(oʗ2.Value.wrap.Closer.Reset, ref ᒐ);
             fmt.Println("  committed");
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         run("type assertion", [GoFunc("main.func11")] () => { GoFrame ᒐ = default; try {
             var (c, _) = open(name);
             any v = Ꮡ(new wrap(c));
             var vʗ1 = v;
-            defer(ᴛ0 => ᴛ0.Close(), vʗ1._<ж<wrap>>().Closer, ref ᒐ);
+            defer(vʗ1._<ж<wrap>>().Closer.Close, ref ᒐ);
             fmt.Println("  committed");
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         run("receiver's field", [GoFunc("main.func12")] () => {
@@ -197,14 +197,14 @@ internal static void main() {
         });
         run("package variable", [GoFunc("main.func13")] () => { GoFrame ᒐ = default; try {
             (global, _) = open(name);
-            defer(ᴛ0 => ᴛ0.Close(), global, ref ᒐ);
+            defer(global.Close, ref ᒐ);
             global = new fileжCloser(Ꮡ(new @file("other")));
             fmt.Println("  committed");
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         run("reassigned", [GoFunc("main.func14")] () => { GoFrame ᒐ = default; try {
             var (c, _) = open(name);
             var cʗ3 = c;
-            defer(() => cʗ3.Close(), ref ᒐ);
+            defer(cʗ3.Close, ref ᒐ);
             c = new fileжCloser(Ꮡ(new @file("other")));
             fmt.Println("  committed", c != nil);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
@@ -225,27 +225,27 @@ internal static void main() {
         run("no variadic argument", [GoFunc("main.func17")] () => { GoFrame ᒐ = default; try {
             var (c, _) = open(name);
             var cʗ6 = c;
-            defer(() => cʗ6.Sum(), ref ᒐ);
+            defer(ᴛ0 => ᴛ0.Sum(), builtin.nonnil(cʗ6), ref ᒐ);
             fmt.Println("  committed");
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         run("variadic arguments", [GoFunc("main.func18")] () => { GoFrame ᒐ = default; try {
             var (c, _) = open(name);
             var cʗ7 = c;
-            defer(ᴛ1 => cʗ7.Sum(1, ᴛ1), len(name), ref ᒐ);
+            defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0.Sum(ᴛ1, ᴛ2), builtin.nonnil(cʗ7), 1, len(name), ref ᒐ);
             fmt.Println("  committed");
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         run("spread", [GoFunc("main.func19")] () => { GoFrame ᒐ = default; try {
             var (c, _) = open(name);
             var xs = slice<nint>([1, 2]);
             var cʗ8 = c;
-            defer(ᴛ1 => cʗ8.Sum(ᴛ1.ꓸꓸꓸ), xs, ref ᒐ);
+            defer((ᴛ0, ᴛ1) => ᴛ0.Sum(ᴛ1.ꓸꓸꓸ), builtin.nonnil(cʗ8), xs, ref ᒐ);
             fmt.Println("  committed");
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         run("interface argument", [GoFunc("main.func20")] () => { GoFrame ᒐ = default; try {
             var (c, _) = open(name);
             nint n = len(name);
             var cʗ9 = c;
-            defer(ᴛ1 => cʗ9.Take(ᴛ1), n, ref ᒐ);
+            defer((ᴛ0, ᴛ1) => ᴛ0.Take(ᴛ1), builtin.nonnil(cʗ9), n, ref ᒐ);
             fmt.Println("  committed");
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         run("call result", [GoFunc("main.func21")] () => { GoFrame ᒐ = default; try {
@@ -253,14 +253,14 @@ internal static void main() {
             defer([GoFunc("main.func21.1")] () => {
                 fmt.Println("  calls", Ꮡcalls.Value);
             }, ref ᒐ);
-            defer(ᴛ0 => ᴛ0.Close(), next(ref (Ꮡcalls).DerefOrNull(), name), ref ᒐ);
+            defer(next(ref (Ꮡcalls).DerefOrNull(), name).Close, ref ᒐ);
             fmt.Println("  committed", Ꮡcalls.Value);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         run("loop", [GoFunc("main.func22")] () => { GoFrame ᒐ = default; try {
             foreach (var i in range(2)) {
                 var (c, _) = open(name);
                 var cʗ10 = c;
-                defer(() => cʗ10.Close(), ref ᒐ);
+                defer(cʗ10.Close, ref ᒐ);
                 fmt.Println("  registered", i);
             }
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
@@ -275,14 +275,14 @@ internal static void main() {
             var (c, _) = open(name);
             
             var cʗ12 = c;
-            _ = (Func<error>)(cʗ12.Close);
+            _ = (Func<error>)(builtin.nonnil(cʗ12).Close);
             fmt.Println("  bound");
         });
         run("discarded no result method value", [GoFunc("main.func25")] () => {
             var (c, _) = open(name);
             
             var cʗ13 = c;
-            _ = (Action)(cʗ13.Reset);
+            _ = (Action)(builtin.nonnil(cʗ13).Reset);
             fmt.Println("  bound");
         });
     }
@@ -290,13 +290,13 @@ internal static void main() {
     run("nil error", [GoFunc("main.func26")] () => { GoFrame ᒐ = default; try {
         var (_, err) = pair();
         var errʗ1 = err;
-        defer(() => errʗ1.Error(), ref ᒐ);
+        defer(errʗ1.Error, ref ᒐ);
         fmt.Println("  committed");
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     run("nil error value", [GoFunc("main.func27")] () => { GoFrame ᒐ = default; try {
         var (_, err) = open("");
         var errʗ2 = err;
-        defer(() => errʗ2.Error(), ref ᒐ);
+        defer(errʗ2.Error, ref ᒐ);
         fmt.Println("  committed");
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
@@ -305,7 +305,7 @@ internal static void main() {
     var noneʗ1 = none;
     run("go", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func28")] () => {
         var noneʗ2 = noneʗ1;
-        goǃ(() => noneʗ2.Close());
+        goǃ(noneʗ2.Close);
         fmt.Println("  spawned");
     });
     var noneʗ3 = none;
@@ -317,19 +317,19 @@ internal static void main() {
     var noneʗ5 = none;
     run("go constant argument", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func30")] () => {
         var noneʗ6 = noneʗ5;
-        goǃ(() => noneʗ6.Put("x"));
+        goǃ((ᴛ0, ᴛ1) => ᴛ0.Put(ᴛ1), builtin.nonnil(noneʗ6), (@string)"x");
         fmt.Println("  spawned");
     });
     run("go field", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func31")] () => {
         ref var h = ref heap<holder>(new holder(), out var Ꮡh);
         var hʗ3 = h;
-        goǃ(ᴛ0 => ᴛ0.Close(), hʗ3.c);
+        goǃ(hʗ3.c.Close);
         fmt.Println("  spawned");
     });
     var noneʗ7 = none;
     run("go spread", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func32")] () => {
         var noneʗ8 = noneʗ7;
-        goǃ(ᴛ1 => noneʗ8.Sum(ᴛ1.ꓸꓸꓸ), slice<nint>([1]));
+        goǃ((ᴛ0, ᴛ1) => ᴛ0.Sum(ᴛ1.ꓸꓸꓸ), builtin.nonnil(noneʗ8), slice<nint>([1]));
         fmt.Println("  spawned");
     });
 }
