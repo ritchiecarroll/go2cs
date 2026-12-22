@@ -1,0 +1,70 @@
+00001 defer: arguments read at the statement | ret arg=1 now=2
+00002 defer: last in first out in a loop | r3210
+00003 defer: in a range body with arguments | 20c!2c;10b!1b;0a!0a;
+00004 defer: in a switch | after0;after2;ret;odd3;even;odd1;zero;
+00005 defer: after a goto | ret;d2;d1;d0;
+00006 defer: a closure doubles a named result | 42 21
+00007 defer: the result is read before the deferred call runs | a!
+00008 defer: array named results | [9 2 3] [9 2 3]
+00009 defer: several named results after a panic | 3 1 <nil>|-1 100 recovered: runtime error: integer divide by zero
+00010 defer: a method value's receiver is read at the statement | v1;p2;v1;end
+00011 defer: a nil func panics at the end | body ran recovered: runtime error: invalid memory address or nil pointer dereference
+00012 defer: function and arguments read at the statement | pick a,arg 1,pick b,arg 2,body,run b2,run a1
+00013 defer: builtins | 2 true false 1 deferred panic
+00014 defer: a struct returned by value before a deferred change | 1 3 3
+00015 panic: replaced in a deferred call | got second then <nil>
+00016 panic: three, the last wins | 3
+00017 panic: recovered and raised again with the same value | base true true
+00018 panic: one recovered inside a deferred call leaves the first | inner=second outer=first
+00019 panic: three functions, recovered in the middle | f2: deep f3 defer,f2 defer 3,f2 defer 1,f1 goes on
+00020 recover: with no panic | <nil> <nil> <nil>
+00021 recover: in a defer of the deferred function | inner=<nil> outer=p
+00022 panic: in a loop, each recovered | r0,ok1,r2,ok3,r4
+00023 recover: a generic try | 7 <nil>|true try: assignment to entry in nil map true|{0 0} try: base true|true try: {1 2}
+00024 panic: in an interface method, recovered by the caller | 13 <nil> 4 negative side -3 after 4
+00025 recover: a type switch on the value | basic s,basic 1,error base,P 3,*P 7,panicnil,other float64,other []int,error myErr 4,stringer str5(5)
+00026 panic: a mutex unlocked by defer | true
+00027 Goexit: runs the deferred calls | inner,d1,recover=<nil>
+00028 Goexit: a panic recovered while it is under way | r1=inside,r2=<nil>
+00029 Goexit: with WaitGroup.Done deferred | 24
+00030 range over func: a panic out of the body | in body body 0,body 1,iter done
+00031 range over func: defer in the body | iter done,after loop,deferred 2,deferred 1,deferred 0
+00032 range over func: return out of the body | 103 stopped at 3,iter done
+00033 range over func: a panic in the iterator | iterator body 1,iter defer
+00034 iter.Pull | 0 true 1 true 0 false stopped at 1,iter done
+00035 channels: ping-pong, unbuffered | pong1,got2,pong2,got4,pong3,got6 false
+00036 channels: buffered up to the limit | sent0 len1,sent1 len2,sent2 len3,full3,full4,0,1,2 0 false 0 3
+00037 channels: nil channels in a select | ready,default0 0
+00038 channels: a select with one ready case | c7 true,sent b,a0 false
+00039 channels: select default with no receiver | no receiver,no sender
+00040 channels: close wakes every blocked receiver | 0 false,0 false,0 false,0 false,0 false
+00041 channels: send on a closed channel in a goroutine | send on closed channel true
+00042 channels: merge in a select loop with nil channels | 310 8
+00043 channels: request and reply | [0 1 4 9]
+00044 channels: a generic merge | abcdef
+00045 channels: directional, produce and consume | 45 3
+00046 channels: an unbuffered send returns after the receive | received 5,sender went on
+00047 channels: arrays and structs are copies | [1 2 0] [9 2 3] [9 2 3] [9 2 3]b7 [9 8 3]changedtrue
+00048 channels: an array of arrays through a goroutine | [[1 2 3] [4 5 6]] [[100 2 3] [4 50 6]]
+00049 channels: pipeline | [1 16 81 256 625]
+00050 sync: WaitGroup over distinct slots | 2470 9 361
+00051 sync: WaitGroup.Go and atomics | 1225 50 true false true {1 2} {3 4} [1 2 3] [9 2 3] true 1 5
+00052 sync: Mutex counter | 10000
+00053 sync: RWMutex | 90 10 true false true false
+00054 sync: Once, OnceFunc, OnceValue | 102once panicsfalse 1020 1020 myErr 6 myErr 6 true
+00055 sync: Cond with one waiter | woke
+00056 sync: Cond broadcast | 5
+00057 sync: Map | 49 true 49 truenewfalse 16 true trueswapped19 [0 1 2 5 6]
+00058 sync: a struct with an embedded mutex | map[0:10 1:10 2:10]
+00059 sync: semaphore over a buffered channel | 20 true true 0 0
+00060 sync: a worker pool | [0 3 6 9 12 15 18 21 24 27 30 33]
+00061 goroutines: a panic recovered there | worker 0: text false false;worker 1: runtime error: index out of range [1] with length 0 false true;worker 2: base true false
+00062 goroutines: a panic while holding a lock | runtime error: invalid memory address or nil pointer dereference true
+00063 goroutines: sleeping ones finish in order | 20,80,140
+00064 goroutines: errgroup by hand | myErr 3 true 3 4 myErr 3 context canceled
+00065 context: cancel | <nil> context canceled context canceled true context canceled true
+00066 context: cancel with a cause | <nil> myErr 1 context canceled <nil>|context canceled stop: base stop: base true myErr 1
+00067 context: timeout and deadline | true context deadline exceeded true context deadline exceeded context deadline exceeded context deadline exceeded myErr 8 true
+00068 context: values, AfterFunc, WithoutCancel | 1 1 3two<nil> <nil>aftertrue false <nil>twocontext canceled
+00069 context: cancel wakes a blocked goroutine | context canceled/base
+00070 time: After against a ready channel, timers | ready1,timer true false false true false 3
