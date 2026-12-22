@@ -277,7 +277,12 @@ with element pointers, `&arr[0] == &pa[0]` for `pa := &arr`.
 
 `*(**T)(unsafe.Pointer(&up)) = &x`, where `up` is an `unsafe.Pointer` variable, panics with `runtime error:
 dereference of a managed pointer with no address`, where Go stores `&x` in `up`. Workaround: `up =
-unsafe.Pointer(&x)`.
+unsafe.Pointer(&x)`. A read or a store through `(**arr)(unsafe.Pointer(&p))`, where `p` is a `*[3]int` variable and `arr` is
+`type arr [3]int`, panics with the same text. Workaround: convert `p` itself, `q := (*arr)(p)`, and store with
+`p = (*[3]int)(q)`.
+<!-- 2026-12-22, claude/c1-native-memory-fast-path (COORD): the `(**arr)` sentence, measured on go1.26.12 against the
+     converted probe at d061da9372 plus this branch: Go prints 2 and stores; the read and the store both panic by name, and
+     the workaround reads and writes the one array. -->
 <!-- 2026-12-21, claude/g-unsafe-slot-write (COORD's L1 seat): the entries above come from G's pointer-shape census
      (S1 narrowed to element 0 against the whole array, the reverse store and
      SetPointer, now under Issues in older versions), measured with a converted
