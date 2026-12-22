@@ -3972,8 +3972,8 @@ name.
 <!-- 2026-12-22, P6 (claude/p6-reflect2-as-published; COORD 003318Z): the entry read "json-iterator needs go2cs's copy of
      reflect2 to decode into a slice", with a replace line for src/forks/github.com/modern-go/reflect2@v1.0.2 as the
      workaround. No release shipped that state. Measured converted -recurse, Release JIT, linux/amd64, against go run
-     (go1.26.12), 119 programs over reflect2 v1.0.2 and json-iterator v1.1.12: 116 equal; TypeByName; and two on the array
-     length, Unmarshal into a [][2]int that reaches it through a type parameter, and IsNil of a *[][2]int set to nil. -->
+     (go1.26.12), 119 programs over reflect2 v1.0.2 and json-iterator v1.1.12: 117 equal; TypeByName; and one on the array
+     length, Unmarshal into a [][2]int that reaches it through a type parameter. -->
 <!-- 2026-12-21, P6 (claude/p6-dot5-docs-accuracy; COORD 203511Z and 211023Z): rewritten for 1.26.12.1 as it ships from
      the T39 union. The entry described 1.26.12.1 as it stood before trains 33 to 39 and carried a "Fixed on the master
      branch for the next release" paragraph; what 1.26.12.1 cures moved to Issues in older versions, below
