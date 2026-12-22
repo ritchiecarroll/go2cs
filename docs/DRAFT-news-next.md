@@ -589,7 +589,7 @@
   `if s[i] = 5; …` and `if put(s); …`, in a block with its own `s`, used the outer one. The library had one such line, in
   the converted `runtime` scheduler.
   <!-- variableAnalysisOperations.go, reassignVar and visitInit; row ShadowInitializerAssign. Known issues,
-       "With go2cs 1.26.12.1 or earlier, an assignment inside a new variable's initializer is lost". -->
+       "With go2cs 1.26.11.1 or earlier, an assignment inside a new variable's initializer is lost". -->
 - SEAT claude/c2-chan-direction-assert — **A type assertion tells `chan int`, `<-chan int` and `chan<- int` apart.** With
   `v` holding a `<-chan int`, `v.(chan int)` succeeded, so a program could send on a receive-only channel; now `ok` is
   false, or the assertion panics with Go's text. A `case chan int:` in a type switch, `==` between two interfaces and a

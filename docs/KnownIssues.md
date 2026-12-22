@@ -2180,12 +2180,70 @@ only calls the methods. For a function value, wrap the call in a func literal
 (`f := func(d time.Duration) string { return lib.Describe(d) }`). Otherwise, give the function a type of your own
 package: `type seconds time.Duration` with a `String` method satisfies the clause.
 <!-- 2026-12-22 (P2, seat claude/p2-value-constraint-proxy, COORD 20261222T003228Z finding 1). The rest of the family is
-     fixed: see "With go2cs 1.26.12.1 or earlier, a func type or another package's value type under a method constraint
+     fixed: see "With go2cs 1.26.11.1 or earlier, a func type or another package's value type under a method constraint
      does not build" below. The callee was compiled with `where S : fmt.Stringer`, so a caller cannot add a witness; the
      interface instantiation is used only where the body cannot tell S from the interface (foreignValueBodyAgrees,
      src/go2cs/foreignGenericValueCall.go). Pin: TestForeignValueConstraintOpenShapes.
      The same day (P1, seat claude/p1-generic-constraint-forms): a body that observes a zero value, an assertion to S or a
      named result, and a signature with S in a map, a pointer or a channel, take a shape witness now, so they build. -->
+
+## A generic type that embeds another package's struct does not build in three forms {#a-generic-type-that-embeds-another-packages-struct-does-not-build-in-three-forms}
+
+**Symptom.** A generic type gets the methods an interface needs from an embedded struct of another package, and the
+converted project fails to build. The three forms below use this package:
+
+```go
+package lib
+
+type Marked interface{ Open() int }
+type Base struct{ Sum int }
+
+func (b *Base) Open() int { return b.Sum }
+
+func Use(m Marked) int       { return m.Open() }
+func Walk[T Marked](v T) int { return v.Open() }
+```
+
+- **The struct is embedded by value** and the pointer is converted to the interface (CS0411):
+
+  ```go
+  type box[E any] struct {
+  	lib.Base
+  	item E
+  }
+
+  func main() { fmt.Println(lib.Use(&box[string]{})) }
+  ```
+
+- **The generic type is in a third package**, embeds a pointer, and its value is converted to the interface (CS1929):
+
+  ```go
+  // package mid
+  type Crate[E any] struct {
+  	*lib.Base
+  	Item E
+  }
+
+  // package main
+  func main() { fmt.Println(lib.Use(mid.Crate[int]{Base: &lib.Base{}})) }
+  ```
+
+- **The type embeds a pointer** and its pointer is the type argument of a generic function (CS7036):
+
+  ```go
+  type box[E any] struct {
+  	*lib.Base
+  	item E
+  }
+
+  func main() { fmt.Println(lib.Walk(&box[string]{Base: &lib.Base{}})) }
+  ```
+
+**Workaround.** Embed `*lib.Base` in a type that is not generic: `type box struct { *lib.Base; item string }`. It
+converts to the interface and serves as the type argument, by value and by pointer.
+<!-- 2026-12-22 (P1, COORD 20261222T155053Z: one entry, the cure after the release). Built on linux at the
+     claude/p1-generic-constraint-forms tip: CS0411, CS1929 and CS7036, one error each, and the workaround program equals
+     go run. -->
 
 ## A few generic shapes declared inside a function do not build {#a-few-generic-shapes-declared-inside-a-function-do-not-build}
 
@@ -4089,7 +4147,7 @@ These issues are fixed and affect only the releases each entry names.
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
-## With go2cs 1.26.12.1 or earlier, a func literal called in a type switch guard loses its writes to a captured variable {#a-func-literal-in-a-type-switch-guard-loses-its-writes}
+## With go2cs 1.26.11.1 or earlier, a func literal called in a type switch guard loses its writes to a captured variable {#a-func-literal-in-a-type-switch-guard-loses-its-writes}
 
 **Symptom.** A type switch's guard calls a func literal that assigns a variable of the enclosing function, as in
 `switch v := func() any { i = 2; return C{i} }().(type)`. After the switch starts, the converted program still sees
@@ -4099,10 +4157,10 @@ the old value of `i`: printing `v.n, i` in the case prints `2 1` where Go prints
 to a local of the lambda instead of the captured variable. A func literal outside a type switch guard converts as it
 should.
 
-**Fix.** Move to a release after 1.26.12.1. The same loss in the init of an `if`, `switch` or type switch that is a call
+**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it. The same loss in the init of an `if`, `switch` or type switch that is a call
 (`if use(func() { i = 2 }); i == 2`), and in a type switch's `:=` init, is fixed with it.
 
-**Workaround on 1.26.12.1.** Call the func literal in its own statement first: `x := func() any { i = 2; return C{i} }()` and then
+**Workaround on 1.26.11.1.** Call the func literal in its own statement first: `x := func() any { i = 2; return C{i} }()` and then
 `switch v := x.(type)`.
 <!-- P1, 2026-12-01: found while writing the type switch guard rows on claude/p1-method-value-binding (COORD
      065120Z MUST-FIX 1), present at base ca02500c74. COORD 065120Z: new finds in this area go to Known issues unless
@@ -4113,7 +4171,7 @@ should.
      (claude/p1-statement-known-issues), the walk (visitInit) came with claude/c2-shadow-literal-assign. Held by
      TestClosureInATypeSwitchGuardAssignsTheCapturedVariable and the ShadowInitializerAssign row. -->
 
-## With go2cs 1.26.12.1 or earlier, an assignment inside a new variable's initializer is lost {#with-go2cs-126121-or-earlier-an-assignment-inside-a-new-variables-initializer-is-lost}
+## With go2cs 1.26.11.1 or earlier, an assignment inside a new variable's initializer is lost {#with-go2cs-126121-or-earlier-an-assignment-inside-a-new-variables-initializer-is-lost}
 
 **Symptom.** A function literal in the statement that declares a new variable assigns an outer variable of the same
 name, and the outer variable keeps its old value. **Nothing reports it**:
@@ -4133,11 +4191,13 @@ reads are right.
 A header statement that declares nothing used the outer variable too: `if s[i] = 5; …` and `if put(s); …`, where the block
 has an `s` or `i` of its own.
 
-**Workaround.** Give the new variable another name, or move the assignment in the header to a line before the
+**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it.
+
+**Workaround on 1.26.11.1.** Give the new variable another name, or move the assignment in the header to a line before the
 statement.
 <!-- 2026-12-22, C2 (claude/c2-shadow-literal-assign, found by the A reviewer's random statement programs). -->
 
-## With go2cs 1.26.12.1 or earlier, a type assertion accepts an array of another length, or a related func type {#with-go2cs-126121-or-earlier-a-type-assertion-accepts-an-array-of-another-length}
+## With go2cs 1.26.11.1 or earlier, a type assertion accepts an array of another length, or a related func type {#with-go2cs-126121-or-earlier-a-type-assertion-accepts-an-array-of-another-length}
 
 **Symptom.** The program runs and takes a wrong branch, with no message:
 
@@ -4153,11 +4213,11 @@ build: CS8120. `case [2]int:` beside `case [3]int:` builds and is right.
 **Cause.** C# spells every Go `[N]E` as the one `array<E>`, and the assertion tested the C# type alone. .NET also lets
 a delegate stand in for one of a related signature, which Go does not.
 
-**Fix.** Move to a release after 1.26.12.1. The assertion states the lengths and compares them with the value's, and a
+**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it. The assertion states the lengths and compares them with the value's, and a
 func type must be the same type. A few forms still ignore the length: see
 [the open entry](#some-assertions-to-a-type-that-holds-an-array-ignore-its-length).
 
-**Workaround on 1.26.12.1.** Give each array or func type a name (`type ID [16]byte`, `type Handler func() error`) and
+**Workaround on 1.26.11.1.** Give each array or func type a name (`type ID [16]byte`, `type Handler func() error`) and
 use the name both where the value is stored and in the assertion. Or test the length after the assertion:
 `if a, ok := v.([4]int); ok && len(a) == 4`.
 <!-- 2026-12-21, P5 (claude/p5-assert-exact-types; COORD 20261221T221627Z). Found while writing the
@@ -4183,7 +4243,7 @@ dereference, where Go stores `p` in the field, and so did `SetPointer` on
 <!-- 2026-12-22, claude/c1-unsafe-pointer-kind (P3's NOTE 4): the converted body stored through v.ptr, which names no
      storage; the hand-owned one writes the Value's slot. Held by the row NamedUnsafePointerReflect. -->
 
-## With go2cs 1.26.12.1 or earlier, two conversions of another package's generic type to one of its interfaces, at different type arguments, do not build {#two-pointer-conversions-of-another-packages-generic-type-to-its-generic-interface-do-not-build}
+## With go2cs 1.26.11.1 or earlier, two conversions of another package's generic type to one of its interfaces, at different type arguments, do not build {#two-pointer-conversions-of-another-packages-generic-type-to-its-generic-interface-do-not-build}
 
 **Symptom.** A package converts two instantiations of another package's generic type, each to the matching
 instantiation of that package's generic interface (or both to one interface with no type parameters, such as
@@ -4192,7 +4252,7 @@ OpenTelemetry's `metricdata.Histogram[int64]` and `Histogram[float64]` as `Aggre
 by value (`lib.Box[int]{V: 1}` and `lib.Box[string]{V: "q"}`). The converted project fails to build with CS0102,
 CS0111 and CS0579 in generated adapter code, and by value also with CS8646. By value to a generic interface, one such
 conversion already fails on its own: see
-[the next entry](#another-packages-generic-type-converted-to-its-generic-interface-inside-a-generic-function-does-not-build).
+[the entry on one such conversion](#another-packages-generic-type-converted-to-its-generic-interface-inside-a-generic-function-does-not-build).
 
 **Cause.** Each conversion gets its own adapter class, and both are named from the two generic type names without
 their type arguments, `lib_BoxжGetter` by pointer and `lib_BoxᴠGetter` by value. go2cs-gen then declares one class
@@ -4253,21 +4313,27 @@ conversions such a type.
      interface whose type parameter none of its methods names takes a closed adapter (interfaceHasPhantomTypeParam). Held by
      TestForeignClosedInstantiationsKeptOnTheClosedRoute (src/go2cs) and the ClosedAdapterInstantiations behavioral row. -->
 
-## With go2cs 1.26.12.1 or earlier, one type converted to two instantiations of one generic interface does not build {#one-type-converted-to-two-instantiations-of-one-generic-interface-does-not-build}
+## With go2cs 1.26.11.1 or earlier, another package's type converted to a generic interface does not build in two cases {#one-type-converted-to-two-instantiations-of-one-generic-interface-does-not-build}
 
-**Symptom.** A package converts a value of another package's type to two instantiations of one generic interface
-whose methods do not mention the type parameter (`type Tagged[T any] interface{ Name() string }`, then
-`var a Tagged[int] = clock.Real{}` and `var b Tagged[string] = clock.Real{}`), and the converted project fails to
-build with CS0102: the type already contains a definition for `clock_RealᴠTagged`.
+**Symptom.** A package converts another package's type to a generic interface, such as
+`type Tagged[T any] interface{ Name() string }`, and the converted project fails to build:
 
-**Cause.** The C# adapter that lets a value type meet an interface is named from the type and the interface's name
-without its type arguments, so both instantiations get one adapter name. The pointer adapter is named the same way.
+- A conversion by value (`var a Tagged[int] = clock.Real{}`), one or more: CS1519 and CS8124, or CS0540, CS0548 and
+  CS0708, in generated adapter code.
+- Conversions by pointer to two instantiations (`var a Tagged[int] = &clock.Real{}` and
+  `var b Tagged[string] = &clock.Real{}`): CS0102, the type already contains a definition for `clock_RealжTagged`. One
+  such conversion builds.
 
-**Fix.** Move to a release after 1.26.12.1. Its converter numbers the second adapter (`clock_RealᴠTaggedᴛ2`), so each
-conversion has a class of its own, by value and by pointer.
+**Cause.** The C# adapter that lets a type meet an interface was named from the type and the interface. By value the
+name carried the interface's type arguments, which no C# type name can. By pointer it left them out, so both
+instantiations got one adapter name.
 
-**Workaround on 1.26.12.1.** Convert one of the two through a type of the converting package that forwards the methods the
-interface needs, so the two conversions name different adapters.
+**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it. The name leaves the type arguments out, and the converter numbers
+the second adapter (`clock_RealᴠTagged`, `clock_RealᴠTaggedᴛ2`), so each conversion has a class of its own, by value and
+by pointer.
+
+**Workaround on 1.26.11.1.** Convert through a type of the converting package that forwards the methods the interface
+needs, one type for each instantiation: `type realTag struct{ r clock.Real }` with a `Name` method.
 <!-- 2026-12-10, P1 seat VALUE-ADAPTER-CLOSED-GENERIC (COORD 20261210T224606Z ruled this shape loud CS0102, matching
      the pointer adapter, census 0). The value adapter's name drops a closed generic interface's argument list on both
      halves (go2cs-gen ValueAdapterName, the converter's valueAdapterTypeRef), and the collision key counts an
@@ -4278,39 +4344,12 @@ interface needs, so the two conversions name different adapters.
 <!-- 2026-12-22, P1 (claude/p1-generic-constraint-forms): cured, moved here from the open issues with its id. A pair with
      type arguments on either side takes the number (closedAdapterOrdinalMarker, src/go2cs/closedCarrier.go). Held by
      TestClosedAdapterOrdinals and the ClosedAdapterInstantiations row's Plain, Counted, label and tagFunc arms. -->
+<!-- 2026-12-22, P1: rewritten for 1.26.11.1, the last release with the defect, from programs built with the converter at
+     tag nuget-1.26.11.1 (linux). By value one conversion failed there as two did (CS1519, CS8124, CS1729; two gave CS0540,
+     CS0548, CS0708): the by-value half was cured by VALUE-ADAPTER-CLOSED-GENERIC below, the numbering came after it. The
+     workaround program equals go run there. -->
 
-## With go2cs 1.26.12.1 or earlier, two instantiations of one generic interface, converted to one interface through a closed adapter, do not build {#two-instantiations-of-one-generic-interface-converted-to-one-interface-through-a-closed-adapter-do-not-build}
-
-**Symptom.** A package converts interface values of two instantiations of one generic interface to two instantiations
-of another generic interface whose type arguments are not the source's own (`var a ifc.Getter[[]int]` and
-`var b ifc.Getter[[]string]`, then `var la Lister[int] = a` and `var lb Lister[string] = b`, with
-`type Lister[T any] interface{ Get() []T }`), and the converted project fails to build with CS0102: the type already
-contains a definition for `ifc_GetterᴠLister`.
-
-**Cause.** When the target's type arguments are not the source's, the C# adapter that carries an interface value over
-to another interface is one class per conversion, named from the two interfaces without their type arguments, so
-both conversions get one adapter name. A target that takes the source's type arguments in order, or a non-generic
-target every instantiation satisfies, is one generic adapter and does not collide.
-
-**Fix.** Move to a release after 1.26.12.1. Its converter numbers the second adapter (`ifc_GetterᴠListerᴛ2`), so each
-conversion has a class of its own.
-
-**Workaround on 1.26.12.1.** Assert the value back to its concrete type and convert that (`var la Lister[int] = a.(clock.Ints)`),
-or convert through a type of the converting package that forwards the methods the target needs.
-<!-- 2026-12-11, P4 seat VALUE-ADAPTER-IFACE-SOURCE-CLOSED-GENERIC (COORD 20261211T023400Z ruled the closed case loud
-     CS0102, as the value and pointer adapters of a closed generic interface are). The closed arm of
-     interfaceConversion.go names the adapter by closedCarrierBareName on the source and the stripped target, and
-     go2cs-gen's ValueAdapterStructPart takes the bare name of a generic interface. Measured at the seat cure 9c9b6b568cd
-     with a built probe (linux): CS0102 x2 on ifc_GetterᴠLister, with CS0111 and CS0579 beside it; go run prints
-     `[1 2] [a]`. The assert-back workaround built and printed `[1 2] [a]` in a second probe with the same converter.
-     Pinned by KnownIssueTwoClosedConversionsBetweenTheSameTwoGenericInterfacesCollidePinned (src/tests/GenTests,
-     GenericSourceInterfaceAdapterTests.cs), which asserts CS0102 on GetterᴠLister from the two closed records; a cure
-     turns it red and retires this entry. Population: std 0, behavioral 0 interface-sourced sites with a generic source at the base. -->
-<!-- 2026-12-22, P1 (claude/p1-generic-constraint-forms): cured, moved here from the open issues with its id, and the pin
-     flipped to EachClosedConversionBetweenTheSameTwoGenericInterfacesHasAnAdapterOfItsOwn. Held end to end by the
-     ClosedAdapterInstantiations row's lister arms. -->
-
-## With go2cs 1.26.12.1 or earlier, two instantiations of one generic type, converted to one instantiation of a generic interface, do not build {#two-instantiations-of-one-generic-type-converted-to-one-instantiation-of-a-generic-interface-do-not-build}
+## With go2cs 1.26.11.1 or earlier, two instantiations of one generic type, converted to one instantiation of a generic interface, do not build {#two-instantiations-of-one-generic-type-converted-to-one-instantiation-of-a-generic-interface-do-not-build}
 
 **Symptom.** A package converts pointers to two instantiations of another package's generic type to one instantiation
 of a generic interface whose methods do not mention its type parameter (`type Tagged[U any] interface{ Name() string }`,
@@ -4323,10 +4362,10 @@ by its closed instantiation, and the C# pointer adapter for such a record is nam
 without their type arguments, so both conversions get one adapter name. A non-generic interface every instantiation
 satisfies, or a generic interface over the type's own parameters, is one generic adapter and does not collide.
 
-**Fix.** Move to a release after 1.26.12.1. Its converter numbers the second adapter (`lib_TBoxжTaggedᴛ2`), so each
-conversion has a class of its own.
+**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it. The converter numbers the second adapter
+(`lib_TBoxжTaggedᴛ2`), so each conversion has a class of its own.
 
-**Workaround on 1.26.12.1.** Convert one of the two through a type of the converting package that forwards the methods
+**Workaround on 1.26.11.1.** Convert one of the two through a type of the converting package that forwards the methods
 the interface needs.
 <!-- 2026-12-21, G g-wbf seat (white-box closed-instance follow-up: SF1 + NOTE 2 cured, COORD order: KnownIssues line
      plus pin acceptable for NOTE 3 if not curable small). Measured with built probes (windows, -tests -test-action all)
@@ -4408,7 +4447,7 @@ package and convert that. For a pointer to an unexported type, export the type. 
      1.26.12.1 the concrete form fails with CS0305, so the entry's workaround is now a different form, read and not
      built at that release. The anchor is unchanged. -->
 
-## With go2cs 1.26.12.1 or earlier, a func type or another package's value type under a method constraint does not build {#with-go2cs-126121-or-earlier-a-value-type-under-a-method-constraint-does-not-build}
+## With go2cs 1.26.11.1 or earlier, a func type or another package's value type under a method constraint does not build {#with-go2cs-126121-or-earlier-a-value-type-under-a-method-constraint-does-not-build}
 
 **Symptom.** A generic function or type whose type parameter has a method constraint is given a func type with
 methods (`run(HandlerFunc(f))` against `func run[S Server](s S)`) or a value type of another package
@@ -4419,7 +4458,7 @@ CS0315: there is no implicit reference or boxing conversion from the type to the
 satisfies. A func type converts to a delegate, which implements no interface, and another package's struct was compiled
 without knowing this one.
 
-**Fix.** Re-convert with a go2cs release after 1.26.12.1. The generic function takes a shape witness for such a call, as
+**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it. The generic function takes a shape witness for such a call, as
 it does for a pointer ([the reference](ConversionStrategies-Reference/generic-constraints.md#a-value-whose-c-type-cannot-implement-the-constraint-takes-a-pair-witness)).
 Another package's generic function is called with the interface as its type argument, or takes a witness too where its
 body observes a zero value, except in [a few shapes](#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build).
@@ -4543,10 +4582,20 @@ instantiations wrote no adapter at all.
 
 **Fix.** Fixed in go2cs 1.26.12.1; re-convert with it. When every instantiation of the source satisfies the
 target, the adapter is one generic class over the source's type parameters (`ifc_GetterᴠNower<nint>.ᐧFrom(b)`);
-otherwise it is one class per conversion, named without the source's arguments (`ifc_GetterᴠIntGetter`).
+otherwise it is one class per conversion, named without the source's arguments (`ifc_GetterᴠIntGetter`), and numbered
+where a package has two of one name (`ifc_GetterᴠListerᴛ2`).
 
-**Workaround.** Convert the underlying value to the target interface directly (`var i Nower[int] = clock.Real{}`),
-or assert it back to its concrete type first.
+**Workaround on 1.26.11.1.** Convert through a type of the converting package that holds the interface value and forwards
+the methods the target needs: `type ints struct{ g ifc.Getter[[]int] }` with a `Get` method, then
+`var la Lister[int] = ints{a}`.
+<!-- 2026-12-22, P1: the workaround read "Convert the underlying value to the target interface directly (`var i Nower[int]
+     = clock.Real{}`), or assert it back to its concrete type first". Built with the converter at tag nuget-1.26.11.1, a
+     conversion by value of another package's type to a generic interface fails too (the entry above on another package's
+     type), so it names the forwarding type, which was built there and equals go run. The entry "Two instantiations of
+     one generic interface, converted to one interface through a closed adapter, do not build" is folded in here: at
+     1.26.11.1 one such conversion fails already (CS1002, CS1526), and no release had only the collision. The numbering is
+     held by EachClosedConversionBetweenTheSameTwoGenericInterfacesHasAnAdapterOfItsOwn (src/tests/GenTests) and the
+     ClosedAdapterInstantiations row's lister arms. -->
 <!-- 2026-12-10, P1 (FINDING 20261210T224745Z during VALUE-ADAPTER-CLOSED-GENERIC; P4 and COORD keep it a separate
      item, measure first). The cast site emits `ifc_Getter<nint>ᴠNower.ᐧFrom(b)` at the seat tip
      (`ifc_Getter<nint>ᴠNower<nint>` before it): interfaceConversion.go's interface-sourced arm cuts the source at its
