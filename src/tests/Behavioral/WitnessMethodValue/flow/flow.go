@@ -28,6 +28,22 @@ func (m *MapLattice[K, E, L]) Merge() func(a, b E) E { return m.l.Merge }
 // Replace replaces the element lattice.
 func (m *MapLattice[K, E, L]) Replace(l L) { m.l = l }
 
+// Highest is a lattice of ints whose bottom is 0.
+type Highest struct{}
+
+func (Highest) Ident() int           { return 0 }
+func (Highest) Equals(a, b int) bool { return max(a, 0) == max(b, 0) }
+func (Highest) Merge(a, b int) int   { return max(a, b, 0) }
+
+// Scores names an instantiation, its witness with it.
+type Scores = MapLattice[string, int, Highest]
+
+// SameScores compares two maps as Scores does.
+func SameScores(a, b map[string]int) bool {
+	var scores Scores
+	return scores.Equals(a, b)
+}
+
 // Slot is a value with methods a caller reads through func values.
 type Slot interface {
 	Name() string

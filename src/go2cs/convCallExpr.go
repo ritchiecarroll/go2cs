@@ -4460,6 +4460,14 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			}
 		}
 
+		// A conversion to a func-type literal called at once, `(func() string)(c.Name)()`: a C# cast binds looser than
+		// the call, so the cast takes its own parentheses.
+		if conversion, isCall := ast.Unparen(callee).(*ast.CallExpr); isCall && !wrappedWhole(funcName) {
+			if _, isFuncType := ast.Unparen(conversion.Fun).(*ast.FuncType); isFuncType {
+				funcName = "(" + funcName + ")"
+			}
+		}
+
 		// A FUNCTION-LOCAL type constructed by name — `type sPtr *s; sPtr(ps)` (testify's
 		// assertions_test.go) — is emitted under its LIFTED name (`TestSame_sPtr`), but the ident
 		// renders the Go name and the constructor named a type that does not exist (CS0246). A

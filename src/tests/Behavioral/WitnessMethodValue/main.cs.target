@@ -1,3 +1,5 @@
+global using boxes = go.main_package.keep<go.ж<go.main_package.box>, go.main_package.boxжslotΔshape>;
+
 namespace go;
 
 using fmt = fmt_package;
@@ -146,6 +148,94 @@ internal static void values<T, TΔslot>(this ж<keep<T, TΔslot>> Ꮡk, T other)
     fmt.Println("expression", expr(other));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
+internal static @string noted(@string s) {
+    fmt.Print("[", s, "]");
+    return s;
+}
+
+internal static @string pair(@string s, Func<@string> f) { return s + "|"u8 + twice(f); }
+
+internal static void order<T, TΔslot>(this ref keep<T, TΔslot> k)
+    where TΔslot : struct, slotΔshape<T>
+{
+    var evalᴛ1 = noted(TΔslot.Name(k.next()));
+    var recvʗ1 = k.next().ΔReceiver();
+    fmt.Println(pair(evalᴛ1, () => TΔslot.Name(recvʗ1)), k.read);
+    var evalᴛ2 = noted(TΔslot.Name(k.next()));
+    var recvʗ2 = k.next().ΔReceiver();
+    @string s = evalᴛ2;
+    var f = () => TΔslot.Name(recvʗ2);
+    fmt.Println(s, twice(f), k.read);
+
+    var recvʗ3 = k.next().ΔReceiver();
+    var exprᴛ1 = twice(() => TΔslot.Name(recvʗ3));
+    switch (ᐧ) {
+    case {} when exprᴛ1 == ""u8: {
+        fmt.Println("empty");
+        break;
+    }
+    default: {
+        fmt.Println("tag", k.read);
+        break;
+    }}
+
+    var recvʗ4 = k.next().ΔReceiver();
+    switch (((any)(() => TΔslot.Name(recvʗ4))).type()) {
+    case {} ᴛ0 when ᴛ0._ᶠ<Func<@string>>(out var _): {
+        fmt.Println("type tag", k.read);
+        break;
+    }}
+
+    var recvʗ5 = k.slot.ΔReceiver();
+    var evalᴛ3 = ((any)(() => TΔslot.Name(recvʗ5)))._ᶠ<Func<@string>>()();
+    var recvʗ6 = k.slot.ΔReceiver();
+    var evalᴛ4 = ((any)new namer(() => TΔslot.Name(recvʗ6)))._ᶠ<namer>()();
+    var recvʗ7 = k.slot.ΔReceiver();
+    fmt.Println(evalᴛ3, evalᴛ4, ((Func<@string>)(() => TΔslot.Name(recvʗ7)))());
+    var recvʗ8 = k.slot.ΔReceiver();
+
+    var (ᴛ5, ᴛ6) = ((any)(((Funcꓸꓸꓸ<@string, nint, (@string, nint)>)((@string p1, params ꓸꓸꓸnint p2) => TΔslot.Log(recvʗ8, p1, p2)))))._ᶠ<Funcꓸꓸꓸ<@string, nint, (@string, nint)>>()("-", 1, 2);
+    fmt.Println(ᴛ5, ᴛ6);
+    var recvʗ9 = k.slot.ΔReceiver();
+    var evalᴛ5 = logged((@string p1, params ꓸꓸꓸnint p2) => TΔslot.Log(recvʗ9, p1, p2));
+    var recvʗ10 = k.next().ΔReceiver();
+    fmt.Println(evalᴛ5, logged((@string p1, params ꓸꓸꓸnint p2) => TΔslot.Log(recvʗ10, p1, p2)), k.read);
+    var recvʗ11 = k.slot.ΔReceiver();
+    var evalᴛ6 = ((Func<@string>)(() => TΔslot.Name(recvʗ11))) != nil;
+    var recvʗ12 = k.next().ΔReceiver();
+    var evalᴛ7 = nil == ((Func<@string>)(() => TΔslot.Name(recvʗ12)));
+    var recvʗ13 = k.slot.ΔReceiver();
+    var evalᴛ8 = ((Func<@string>)((() => TΔslot.Name(recvʗ13)))) != nil;
+    var recvʗ14 = k.slot.ΔReceiver();
+    fmt.Println(evalᴛ6, evalᴛ7, evalᴛ8, ((any)(() => TΔslot.Name(recvʗ14))) != nil, k.read);
+}
+
+internal static partial @string logged(Funcꓸꓸꓸ<@string, nint, (@string, nint)> log) {
+    var (text, count) = log("+", 5, 6);
+    return fmt.Sprint(text, count);
+}
+
+internal static partial void plain(row r, ж<box> b, slot s) {
+    r = r.ΔClone();
+
+    var rʗ1 = r.ΔClone();
+    fmt.Println(((any)(() => rʗ1.Name()))._ᶠ<Func<@string>>()(), ((any)b.Name)._ᶠ<Func<@string>>()(), ((any)s.Name)._ᶠ<Func<@string>>()());
+    var rʗ2 = r.ΔClone();
+
+    var (ᴛ7, ᴛ8) = ((any)(((Funcꓸꓸꓸ<@string, nint, (@string, nint)>)((@string p1, params ꓸꓸꓸnint p2) => rʗ2.Log(p1, p2)))))._ᶠ<Funcꓸꓸꓸ<@string, nint, (@string, nint)>>()("-", 1, 2);
+    fmt.Println(ᴛ7, ᴛ8);
+    var rʗ3 = r.ΔClone();
+    fmt.Println(logged((@string p1, params ꓸꓸꓸnint p2) => rʗ3.Log(p1, p2)), logged(b.Log), logged(s.Log));
+    var rʗ4 = r.ΔClone();
+    fmt.Println(((Func<@string>)(() => rʗ4.Name()))(), ((Func<@string>)(b.Name))(), ((Func<@string>)(s.Name))());
+    var rʗ5 = r.ΔClone();
+    var evalᴛ1 = ((Func<@string>)(() => rʗ5.Name())) != nil;
+    var evalᴛ2 = ((Func<@string>)(b.Name)) == nil;
+    var evalᴛ3 = nil != ((Func<@string>)(s.Name));
+    var rʗ6 = r.ΔClone();
+    fmt.Println(evalᴛ1, evalᴛ2, evalᴛ3, ((Func<@string>)((() => rʗ6.Name()))) != nil, ((any)b.Name) != nil);
+}
+
 partial interface setter<T> {
     //  Type constraints: *T
     // Derived operators: none
@@ -180,27 +270,34 @@ internal static void main() {
     ints.Replace(new highest(9));
     fmt.Println(merge(1, 2), ints.Merge()(1, 2));
 
+    fmt.Println(flow.SameScores(new map<@string, nint>{["a"] = -1}, new map<@string, nint>{["a"] = 0}), flow.SameScores(default, new map<@string, nint>{["a"] = 0}));
+
     var rows = slice<row>([new("a", array<nint>([1, 2])), new("b", array<nint>([3, 4]))]);
     var (names, logs) = flow.Names(rows);
     rows[0].cells[0] = 100;
     rows[1].name = "changed";
     rows[1].cells[0] = 200;
     fmt.Println(names[0](), names[1]());
-    var (ᴛ5, ᴛ6) = logs[1](", ", 5, 6);
-    fmt.Println(ᴛ5, ᴛ6);
+    var (ᴛ9, ᴛ10) = logs[1](", ", 5, 6);
+    fmt.Println(ᴛ9, ᴛ10);
 
     var kr = Ꮡ(new keep<row, slotΔshapeOf<row>>(slot: new row("slot", array<nint>([7, 8])), all: rows));
     kr.values(new row("other", array<nint>([9, 10])));
 
-    var boxes = slice<ж<box>>([Ꮡ(new box("one")), Ꮡ(new box("two"))]);
-    var (bnames, _) = flow.Names(builtin.widen<ж<box>, flow.Slot>(boxes, elemᴛ0 => new boxжSlot(elemᴛ0)));
-    boxes[0].label = "renamed";
+    var list = slice<ж<box>>([Ꮡ(new box("one")), Ꮡ(new box("two"))]);
+    var (bnames, _) = flow.Names(builtin.widen<ж<box>, flow.Slot>(list, elemᴛ0 => new boxжSlot(elemᴛ0)));
+    list[0].label = "renamed";
     fmt.Println(bnames[0](), bnames[1]());
-    var kb = Ꮡ(new keep<ж<box>, boxжslotΔshape>(slot: Ꮡ(new box("slot")), all: boxes));
+    var kb = Ꮡ(new keep<ж<box>, boxжslotΔshape>(slot: Ꮡ(new box("slot")), all: list));
     kb.values(Ꮡ(new box("other")));
 
-    var ks = Ꮡ(new keep<slot, slotΔshapeOf<slot>>(slot: rows[0].ΔClone(), all: [new boxжslot(boxes[0]), rows[1].ΔClone()]));
-    ks.values(new boxжslot(boxes[1]));
+    var ks = Ꮡ(new keep<slot, slotΔshapeOf<slot>>(slot: rows[0].ΔClone(), all: [new boxжslot(list[0]), rows[1].ΔClone()]));
+    ks.values(new boxжslot(list[1]));
+
+    kr.order();
+    kb.order();
+    ks.order();
+    plain(rows[0], list[0], new boxжslot(list[1]));
 
     fmt.Println(len(fill<box, boxжsetterΔshape>(slice<@string>(["p", "q"]))));
 

@@ -1091,7 +1091,7 @@ value is taken, not when it is called, so the receiver goes into a temporary ahe
 ```go
 func (m MapLattice[K, E, L]) Equals(a, b map[K]E) bool { return maps.EqualFunc(a, b, m.l.Equals) }
 ```
-<!-- source: src/tests/Behavioral/WitnessMethodValue/flow/flow.cs:26-33 -->
+<!-- source: src/tests/Behavioral/WitnessMethodValue/flow/flow.cs:28-35 -->
 ```csharp
 internal static bool ΔEquals⁔<K, E, L, LΔSemilattice>(/*this*/ MapLattice<K, E, L, LΔSemilattice> m, map<K, E> a, map<K, E> b)
     where LΔSemilattice : struct, SemilatticeΔshape<L, E>

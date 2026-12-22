@@ -1,3 +1,5 @@
+global using Scores = go.WitnessMethodValue.flow_package.MapLattice<go.@string, nint, go.WitnessMethodValue.flow_package.Highest, go.WitnessMethodValue.flow_package.SemilatticeΔshapeOf<go.WitnessMethodValue.flow_package.Highest, nint>>;
+
 namespace go.WitnessMethodValue;
 
 using maps = maps_package;
@@ -42,6 +44,18 @@ internal static Func<E, E, E> Merge⁔<K, E, L, LΔSemilattice>(/*this*/ ref Map
 internal static void Replace⁔<K, E, L, LΔSemilattice>(/*this*/ ref MapLattice<K, E, L, LΔSemilattice> m, L l)
     where LΔSemilattice : struct, SemilatticeΔshape<L, E>
 { m.l = l.ΔCopy(); }
+
+partial struct Highest {
+}
+
+internal static nint Ident⁔(/*this*/ Highest _) { return 0; }
+internal static bool ΔEquals⁔(/*this*/ Highest _, nint a, nint b) { return max(a, 0) == max(b, 0); }
+internal static nint Merge⁔(/*this*/ Highest _, nint a, nint b) { return max(a, b, 0); }
+
+public static bool SameScores(map<@string, nint> a, map<@string, nint> b) {
+    Scores scores = default;
+    return scores.ΔEquals(a, b);
+}
 
 partial interface Slot {
     @string Name();
