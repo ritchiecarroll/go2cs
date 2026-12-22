@@ -139,6 +139,15 @@
   that address is taken (`GO2CS2029`).
   <!-- headerStore.go, golib HeaderStore.Copy and SliceHeaderBox's kept word, go2cs-gen IsHeaderShaped's number word;
        behavioral row HeaderStoreCommits. COORD 20261221T211023Z. -->
+- T39 claude/p6-header-read-back — **Fixed: a slice or string read out of a header the program built was empty, or not
+  the program's data, with no error.** `h := reflect.StringHeader{Data: d, Len: n}` then
+  `*(*string)(unsafe.Pointer(&h))`, and the same with `reflect.SliceHeader`, now answer what the header names. gin's
+  `StringToBytes` and other programs convert between `string` and `[]byte` this way. A header of the program's own with an
+  `unsafe.Pointer` or a string in it, which stopped with an error, works too, and so does `[3]uintptr{data, len, cap}`.
+  So does a store to a header that is a field of a struct laid over another one,
+  `(*outer)(unsafe.Pointer(&v)).h.Len = n`.
+  <!-- golib HeaderValues (ж.HeaderValueBox.cs); behavioral row HeaderReadBack. COORD 20261222T061427Z.
+       The field of a struct laid over another: headerStore.go; behavioral row HeaderStoreCommits. COORD 20261222T090154Z. -->
 - T34 claude/p5-c45-interior-reach — **go-toml's `Unmarshal` runs, and json-iterator reads `int` and
   defined-integer fields.** `github.com/pelletier/go-toml/v2` steps between the nodes of its parse tree by pointer
   arithmetic, and json-iterator reads a field at a byte offset from an interface's data word; over a struct that
