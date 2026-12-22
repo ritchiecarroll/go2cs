@@ -2545,6 +2545,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckNestedMapAssign() => CheckTarget("NestedMapAssign");
 
     [TestMethod]
+    public void CheckNestedMapElementUpdate() => CheckTarget("NestedMapElementUpdate");
+
+    [TestMethod]
     public void CheckNestedNamespaceForwarder() => CheckTarget("NestedNamespaceForwarder");
 
     [TestMethod]

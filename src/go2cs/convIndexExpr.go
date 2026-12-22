@@ -443,6 +443,10 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 		baseExpr = "(" + baseExpr + ")"
 	}
 
+	if context.isAssignmentTarget && ptrDeref == "" && v.isReturnedMapValue(indexExpr.X) {
+		return fmt.Sprintf("builtin.MapRef(%s)[%s]", baseExpr, index)
+	}
+
 	if literalByteAt {
 		return fmt.Sprintf("builtin.LiteralByteAt(%s, %s)", baseExpr, index)
 	}
@@ -464,6 +468,40 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 	}
 
 	return fmt.Sprintf("%s%s[%s]", baseExpr, ptrDeref, index)
+}
+
+// isReturnedMapValue reports whether expr is a map that C# holds as a value rather than a variable: the element of
+// another map (`m[a]` in `m[a][b]++`), a call's result (`counts()[k] += n`) or a type assertion's. A map is a C# struct,
+// and storing through its indexer needs a variable (CS1612), which golib's MapRef makes of it. A slice or array element,
+// a field and a dereferenced pointer are variables already. The plain nested store `m[a][b] = v` never asks: it is
+// `m[a].Set(b, v)` (visitAssignStmt).
+func (v *Visitor) isReturnedMapValue(expr ast.Expr) bool {
+	exprType := v.info.TypeOf(expr)
+
+	if exprType == nil {
+		return false
+	}
+
+	if _, isMap := exprType.Underlying().(*types.Map); !isMap {
+		return false
+	}
+
+	switch expr := ast.Unparen(expr).(type) {
+	case *ast.IndexExpr:
+		baseType := v.info.TypeOf(expr.X)
+
+		if baseType == nil {
+			return false
+		}
+
+		_, isMapElement := baseType.Underlying().(*types.Map)
+
+		return isMapElement
+	case *ast.CallExpr, *ast.TypeAssertExpr:
+		return true
+	}
+
+	return false
 }
 
 // mapReadShapedZero renders the CALL-SITE zero factory a map READ must supply when the map's
