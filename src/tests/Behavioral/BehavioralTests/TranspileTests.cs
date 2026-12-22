@@ -382,6 +382,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckByteTableStringVar() => CheckTarget("ByteTableStringVar");
 
     [TestMethod]
+    public void CheckCalleeValueOrder() => CheckTarget("CalleeValueOrder");
+
+    [TestMethod]
     public void CheckCallerLineCallSite() => CheckTarget("CallerLineCallSite");
 
     [TestMethod]
