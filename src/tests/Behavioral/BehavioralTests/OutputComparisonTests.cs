@@ -3827,6 +3827,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckTypeParamCaseLabel() => CheckTarget("TypeParamCaseLabel");
 
     [TestMethod]
+    public void CheckTypeParamCompositeLit() => CheckTarget("TypeParamCompositeLit");
+
+    [TestMethod]
     public void CheckTypeParamCoreAssign() => CheckTarget("TypeParamCoreAssign");
 
     [TestMethod]
