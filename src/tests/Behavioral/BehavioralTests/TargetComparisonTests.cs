@@ -346,6 +346,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckAtomicValues() => CheckTarget("AtomicValues");
 
     [TestMethod]
+    public void CheckBareReturnResultCopy() => CheckTarget("BareReturnResultCopy");
+
+    [TestMethod]
     public void CheckBclTypeNameShadow() => CheckTarget("BclTypeNameShadow");
 
     [TestMethod]

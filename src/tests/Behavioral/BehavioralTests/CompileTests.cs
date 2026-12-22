@@ -343,6 +343,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckAtomicValues() => CheckTarget("AtomicValues");
 
     [TestMethod]
+    public void CheckBareReturnResultCopy() => CheckTarget("BareReturnResultCopy");
+
+    [TestMethod]
     public void CheckBclTypeNameShadow() => CheckTarget("BclTypeNameShadow");
 
     [TestMethod]
