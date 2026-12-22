@@ -2555,9 +2555,9 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 			// In C# both `Hash == Hash` and `array<byte> == array<byte>` apply, because the wrapper
 			// converts implicitly both ways, so the comparison is ambiguous (CS0034). Cast the unnamed
 			// side to the named type, which is the comparison Go makes. A channel and a pointer do the same.
-			if named, ok := namedOverUnnamed(lhsType, rhsType); ok {
+			if named, ok := v.namedOverUnnamed(lhsType, rhsType); ok {
 				rightOperand = fmt.Sprintf("((%s)(%s))", convertToCSTypeName(v.getAliasQualifiedTypeName(named, false)), rightOperand)
-			} else if named, ok := namedOverUnnamed(rhsType, lhsType); ok {
+			} else if named, ok := v.namedOverUnnamed(rhsType, lhsType); ok {
 				leftOperand = fmt.Sprintf("((%s)(%s))", convertToCSTypeName(v.getAliasQualifiedTypeName(named, false)), leftOperand)
 			}
 		} else if binaryOp == "<<" || binaryOp == ">>" {
@@ -3172,7 +3172,7 @@ func (v *Visitor) constExprOperandExceeds(expr ast.Expr, limit uint64) bool {
 // (`type Hash [4]byte`, `type queue chan int`, `type ref *int`) and other is the unnamed type below it.
 // Each of the two C# types converts to the other and declares `==`. A channel of either direction is one
 // C# type, so the direction does not matter.
-func namedOverUnnamed(namedType, other types.Type) (*types.Named, bool) {
+func (v *Visitor) namedOverUnnamed(namedType, other types.Type) (*types.Named, bool) {
 	named, ok := types.Unalias(namedType).(*types.Named)
 
 	if !ok {
@@ -3180,7 +3180,9 @@ func namedOverUnnamed(namedType, other types.Type) (*types.Named, bool) {
 	}
 
 	switch unnamed := types.Unalias(other).(type) {
-	case *types.Array, *types.Pointer:
+	case *types.Array:
+		return named, types.Identical(named.Underlying(), unnamed) && v.convertsFromItsArray(named)
+	case *types.Pointer:
 		return named, types.Identical(named.Underlying(), unnamed)
 	case *types.Chan:
 		channel, ok := named.Underlying().(*types.Chan)
@@ -3189,6 +3191,37 @@ func namedOverUnnamed(namedType, other types.Type) (*types.Named, bool) {
 	}
 
 	return nil, false
+}
+
+// convertsFromItsArray reports whether the wrapper of a defined array type converts to and from array<E>. go2cs-gen
+// writes that pair for a type declared directly over the array and for a chain, `type board grid`, `type grid [2]int`,
+// whose types are all compiled together: one package, and either all or none of them in its test files. Any other type
+// (`type local dep.Grid`) has no such conversion, and its `==` with an array takes golib's IArray operator uncast.
+func (v *Visitor) convertsFromItsArray(named *types.Named) bool {
+	inTestFile := func(t *types.Named) bool {
+		return strings.HasSuffix(v.fset.Position(t.Obj().Pos()).Filename, "_test.go")
+	}
+
+	for current := named; ; {
+		rhs, ok := writtenTypeSpecRHS(current.Obj())
+
+		if !ok || rhs == nil {
+			return false
+		}
+
+		switch next := types.Unalias(rhs).(type) {
+		case *types.Array:
+			return true
+		case *types.Named:
+			if next.Obj().Pkg() != named.Obj().Pkg() || inTestFile(next) != inTestFile(named) {
+				return false
+			}
+
+			current = next
+		default:
+			return false
+		}
+	}
 }
 
 // isUntypedConstShift reports whether expr is a shift whose recorded type is an untyped integer

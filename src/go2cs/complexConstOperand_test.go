@@ -36,6 +36,7 @@ func TestConstantBesideAComplexOperandTakesItsType(t *testing.T) {
 import "fmt"
 
 const magic = 1 + 2i
+const other = complex(1, 2)
 
 type C complex128
 
@@ -55,8 +56,17 @@ func label(x complex128) string {
 	return ""
 }
 
+func constantTag() string {
+	switch magic {
+	case other:
+		return "other"
+	}
+
+	return ""
+}
+
 func main() {
-	fmt.Println(equal(magic), literal(2i), add(1), product(1), scale(1), negated(1), label(magic))
+	fmt.Println(constantTag(), equal(magic), literal(2i), add(1), product(1), scale(1), negated(1), label(magic))
 }
 `)
 
@@ -94,6 +104,7 @@ func main() {
 		`c *= (C)magic`,
 		`(C)(-magic) != c`,
 		`ᴛ == (complex128)magic`,
+		`ᴛ == other`,
 	} {
 		if !strings.Contains(cs, want) {
 			t.Errorf("an untyped constant beside a complex operand: missing %q", want)
