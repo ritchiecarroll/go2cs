@@ -19,8 +19,9 @@ namespace go;
 public static unsafe partial class NativeStructMarshal
 {
     /// <summary>
-    /// The windows funnel's form: every token argument crosses as a DEEP, identity-mapped Go-layout native
-    /// copy -- pointer fields included -- and every copy is decoded back after the call.
+    /// The windows funnel's form, and the linux keystone's when an argument has a pointer field: every token
+    /// argument crosses as a DEEP, identity-mapped Go-layout native copy -- pointer fields included -- and every
+    /// copy is decoded back after the call.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -44,8 +45,8 @@ public static unsafe partial class NativeStructMarshal
     ///     because a callee given <c>&amp;entries[0]</c> and a count reads <c>count</c> entries.
     ///   </description></item>
     ///   <item><description>
-    ///     EVERY COPY COMES BACK. After the call, success or failure, each copy is decoded into the storage it
-    ///     came from. A pointer word the callee CHANGED decodes as the address it wrote: nil for 0, the copied
+    ///     EVERY COPY COMES BACK. After the call, success or failure, each record the callee changed is decoded
+    ///     into the storage it came from. A pointer word the callee CHANGED decodes as the address it wrote: nil for 0, the copied
     ///     box when it names a copy, and otherwise a native-address box (<see cref="NativeBox{T}"/>, the
     ///     kernel-returned kind), so an OUT word such as <c>SetEntriesInAcl</c>'s <c>newACL</c> reaches the
     ///     caller's <c>LocalFree</c> as the real address.
@@ -72,7 +73,13 @@ public static unsafe partial class NativeStructMarshal
     /// each <c>Buf</c> until the completion is harvested, so every argument they pass is already an address.
     /// </para>
     /// </remarks>
-    public static TResult CallDeep<TState, TResult>(ReadOnlySpan<nuint> args, TState state, delegate*<TState, ReadOnlySpan<nuint>, TResult> invoke)
+    public static TResult CallDeep<TState, TResult>(ReadOnlySpan<nuint> args, TState state, delegate*<TState, ReadOnlySpan<nuint>, TResult> invoke) =>
+        callDeep(args, keepUnprovable: false, state, invoke);
+
+    // keepUnprovable is the linux keystone's rule for an ARGUMENT this class cannot carry and cannot name a field of: a
+    // token that resolves to nothing, or a layout that cannot be proven, stays a token and the kernel answers EFAULT, as
+    // it does in the flat form. The windows funnel refuses both by name.
+    private static TResult callDeep<TState, TResult>(ReadOnlySpan<nuint> args, bool keepUnprovable, TState state, delegate*<TState, ReadOnlySpan<nuint>, TResult> invoke)
     {
         Span<nuint> marshalled = stackalloc nuint[args.Length];
         args.CopyTo(marshalled);
@@ -83,10 +90,13 @@ public static unsafe partial class NativeStructMarshal
         {
             for (int i = 0; i < marshalled.Length; i++)
             {
-                if (ManagedPointerTokens.IsTaggedToken(marshalled[i]))
-                    marshalled[i] = call.AddressOf(marshalled[i], $"argument {i}");
+                if (!ManagedPointerTokens.IsTaggedToken(marshalled[i]) || keepUnprovable && isUnprovable(marshalled[i]))
+                    continue;
+
+                marshalled[i] = call.AddressOf(marshalled[i], $"argument {i}");
             }
 
+            call.Snapshot();
             TResult result = invoke(state, marshalled);
             call.DecodeAll();
             return result;
@@ -96,6 +106,10 @@ public static unsafe partial class NativeStructMarshal
             call.FreeAll();
         }
     }
+
+    private static bool isUnprovable(nuint token) =>
+        ManagedPointerTokens.Resolve(token) is not { } box || PointeeTypeOfValue(WidestAtSameAddress(box)) is not { } type ||
+        !HasDeepImage(type) && shapeOf(type, nilPointersAsZero: false).PointerField is null;
 
     /// <summary>Whether a token argument of Go type <paramref name="type"/> can cross the deep form (the guard's probe).</summary>
     internal static string? DeepRefusal(Type type) => deepRefusal(type, 0, new HashSet<Type>());
@@ -116,8 +130,8 @@ public static unsafe partial class NativeStructMarshal
     /// view crosses as a token at all).
     /// </para>
     /// <para>
-    /// A WIDENED copy is the whole root, and the decode after the call writes the whole root back: a field of it the
-    /// callee did not touch is rewritten with the value it had when the call began, so a write another goroutine makes
+    /// A WIDENED copy is the whole root, and the decode after the call writes the whole root back if any of it
+    /// changed: a field the callee did not touch is rewritten with the value it had when the call began, so a write another goroutine makes
     /// to a sibling field DURING the call is lost. Go has no such window. Every caller of this shape today passes a
     /// call-local root (os_windows_test.go's createDirLink, whose rdb lives in createMountPoint or createSymbolicLink).
     /// </para>
@@ -220,6 +234,13 @@ public static unsafe partial class NativeStructMarshal
         public int Count { get; init; } = 1;
 
         public nuint Size => Stride * (nuint)Count;
+
+        // The bytes the callee was given: the second half of the allocation at Buffer (DeepCall.Snapshot).
+        public byte* Given => (byte*)Buffer + Size;
+
+        // Whether the callee changed record `index`, so that it is decoded.
+        public bool Changed(int index) =>
+            !new ReadOnlySpan<byte>((byte*)Buffer + (nuint)index * Stride, (int)Stride).SequenceEqual(new ReadOnlySpan<byte>(Given + (nuint)index * Stride, (int)Stride));
     }
 
     /// <summary>A pointer word the encode wrote: where it lives in native memory and what it held.</summary>
@@ -343,7 +364,7 @@ public static unsafe partial class NativeStructMarshal
 
         private DeepCopy allocate(DeepCopy shape, nuint size)
         {
-            nuint bytes = size == 0 ? 1 : size;
+            nuint bytes = size == 0 ? 1 : size * 2;
             nint buffer = (nint)NativeMemory.AlignedAlloc(bytes, 16);
             NativeMemory.Clear((void*)buffer, bytes);
 
@@ -429,6 +450,16 @@ public static unsafe partial class NativeStructMarshal
 
         // ---- decode ----
 
+        // Taken once every argument is encoded, just before the call.
+        public void Snapshot()
+        {
+            foreach (DeepCopy copy in m_copies)
+                Buffer.MemoryCopy((void*)copy.Buffer, copy.Given, copy.Size, copy.Size);
+        }
+
+        // Only a record the callee changed is written back. A run reaches the end of its backing, which is more than
+        // the callee was told of, and another goroutine can be writing those elements while the call blocks: a slice of
+        // Iovec shared by several readers, each with its own element.
         public void DecodeAll()
         {
             foreach (DeepCopy copy in m_copies)
@@ -437,12 +468,18 @@ public static unsafe partial class NativeStructMarshal
                 {
                     for (int i = 0; i < copy.Count; i++)
                     {
+                        if (!copy.Changed(i))
+                            continue;
+
                         int index = copy.Start + i;
                         backing.SetValue(decodeValue(backing.GetValue(index), copy.Type, (byte*)copy.Buffer + (nuint)i * copy.Stride), index);
                     }
 
                     continue;
                 }
+
+                if (!copy.Changed(0))
+                    continue;
 
                 object box = copy.Box!;
                 WritePointerSlot(box, decodeValue(ReadPointerSlot(box), copy.Type, (byte*)copy.Buffer));
