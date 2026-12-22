@@ -1196,7 +1196,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
             throw RuntimeErrorPanic.RuntimeRaised($"go2cs: {ViewForm<E>(lo, count, length, use)}: length {count} exceeds the maximum slice length of this runtime");
 
         // V3 at once, and with no box: a number that carries nothing and that no Go value was ever registered at.
-        if (p.m_retainedSource is null && ManagedPointerTokens.IsNeverRegistered((nuint)p.Value.Value))
+        if (p.m_retainedSource is null && ManagedPointerTokens.IsNeverRegistered((nuint)p.Value.Value) && !Q44RegistryCensus.Enabled)
             return slice<E>.OverNativeMemory((nuint)p.Value.Value + (nuint)lo * (nuint)Unsafe.SizeOf<E>(), (nint)count, (nint)capacity, null);
 
         ж<E> ptr = To<E>(p);

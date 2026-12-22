@@ -12,6 +12,7 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
 using syscall = go.syscall_package;
+using @unsafe = go.unsafe_package;
 
 namespace GolibTests;
 
@@ -23,7 +24,7 @@ namespace GolibTests;
 //   span has to cover an address BEFORE the table holds it, on every thread.
 //
 //   THE LAYOUT. A field once found to lie where Go lays it is read at its C# slot from then on, with no offset lookup. Any
-//   other field keeps the lookup, and either way each field is Go's bytes.
+//   other field keeps the lookup, and either way each field is Go's bytes and no other byte is touched.
 [TestClass]
 public unsafe class NativeMemoryFastPathTests
 {
@@ -143,6 +144,119 @@ public unsafe class NativeMemoryFastPathTests
         ж<FastSmallBeforeBig> nil = (ж<FastSmallBeforeBig>)(uintptr)(nuint)0;
 
         Assert.ThrowsException<NullReferenceException>(() => nil.field<long>(FastSmallBeforeBig.Ꮡb));
+    }
+
+    // Go reads the field and nothing else of the struct: C's container_of over a list head at the start of a mapping names
+    // a struct whose first bytes are no memory at all. Here the struct starts 8 bytes before the readable page and b, at
+    // offset 8, is the page's first word. The fault would end the process, so the checking accessor goes first.
+    [TestMethod]
+    public void OnlyTheFieldsOwnBytesHaveToBeMemory()
+    {
+        nuint readable = UnreadablePageThenReadable();
+        nuint start = readable - 8;
+        ж<FastSmallBeforeBig> view = (ж<FastSmallBeforeBig>)(uintptr)start;
+        *(long*)readable = 77;
+
+        CheckedAccessor.NotReadable = start;
+        Assert.AreEqual(77L, view.field<long>(CheckedAccessor.Ꮡb));
+        Assert.AreEqual(77L, view.field<long>(CheckedAccessor.Ꮡb), "the second read, on the short cut");
+
+        for (int pass = 1; pass <= 3; pass++)
+        {
+            *(long*)readable = 77;
+            Assert.AreEqual(77L, view.field<long>(FastSmallBeforeBig.Ꮡb), $"read {pass}");
+            view.field<long>(FastSmallBeforeBig.Ꮡb) = 78;
+            Assert.AreEqual(78L, *(long*)readable, $"write {pass}");
+        }
+    }
+
+    // A number of the kind golib mints for an object with no address, in a box that does not say so, is refused by name on
+    // both paths: the short cut asks the pointer the same question before it answers a field.
+    [TestMethod]
+    public void AMintedNumbersFieldIsRefusedByName()
+    {
+        nuint Minted = unchecked((nuint)0xBFFF_7FFE_0000_0000);
+        CheckedAccessor.NotReadable = Minted;
+
+        foreach (FieldRefFunc<FastSmallBeforeBig, long> accessor in (FieldRefFunc<FastSmallBeforeBig, long>[])[CheckedAccessor.Ꮡb, FastSmallBeforeBig.Ꮡb])
+        {
+            for (int pass = 1; pass <= 2; pass++)
+                Assert.ThrowsException<PanicException>(() => new NativeBox<FastSmallBeforeBig>(Minted).field(accessor), $"pass {pass}");
+
+            // Proven over real memory, then the minted number again.
+            FastSmallBeforeBig real = default;
+            Assert.AreEqual(0L, new NativeBox<FastSmallBeforeBig>((nuint)(&real)).field(accessor));
+            Assert.IsTrue(NativeBox<FastSmallBeforeBig>.IsProvenField(accessor));
+            Assert.ThrowsException<PanicException>(() => new NativeBox<FastSmallBeforeBig>(Minted).field(accessor), "proven");
+        }
+    }
+
+    // A pointer moved outside the Go value it came from is refused (OutsideItsArrayTests) on the short cut too, field by field.
+    [TestMethod]
+    public void AProvenFieldOutsideItsGoValueIsRefused()
+    {
+        slice<long> words = new long[] { 1, 2 };
+        ж<FastSmallBeforeBig> At(nint by) => @unsafe.Pointer.To<FastSmallBeforeBig>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(builtin.Ꮡ(words, 0)), by));
+
+        for (int pass = 1; pass <= 2; pass++)
+        {
+            Assert.AreEqual(2L, At(0).field<long>(FastSmallBeforeBig.Ꮡb), "b is words[1]");
+            Assert.IsTrue(NativeBox<FastSmallBeforeBig>.IsProvenField((FieldRefFunc<FastSmallBeforeBig, long>)FastSmallBeforeBig.Ꮡb));
+            StringAssert.Contains(Assert.ThrowsException<PanicException>(() => _ = At(8).field<long>(FastSmallBeforeBig.Ꮡb)).Message, "moved outside the Go array or variable");
+        }
+    }
+
+    // An address up to 4 GiB above a REGISTERED address whose low 32 bits are 0 is an address, not arithmetic on a token.
+    // Refused by name before the early exits, on every door. The numbers are not read: nothing is mapped there.
+    [TestMethod]
+    public void AnAddressAboveARegisteredRoundAddressIsAnAddress()
+    {
+        nuint Base = unchecked((nuint)0x6100_0000_0000), Above = Base + 64;
+
+        object owner = builtin.Ꮡ(1L);
+        ManagedPointerTokens.Register(Base, owner);
+        Assert.IsTrue(ManagedPointerTokens.IsTokenArithmetic(Above), "the premise: the predicate takes it for arithmetic");
+
+        @unsafe.Pointer p = (@unsafe.Pointer)(uintptr)Above;
+
+        Assert.AreEqual(Above, ((ж<long>)(uintptr)Above).NativeAddress, "(*int64)(unsafe.Pointer(address))");
+        Assert.AreEqual(Above, @unsafe.Pointer.To<long>(p).NativeAddress, "(*int64)(p)");
+        Assert.AreEqual(Above, (nuint)(uintptr)builtin.Ꮡ(@unsafe.Slice(@unsafe.Pointer.To<long>(p), 4), 0), "unsafe.Slice((*int64)(p), 4)");
+        Assert.AreEqual(Above, (nuint)(uintptr)builtin.Ꮡ(@unsafe.Pointer.View<long>(p, 0, 4, 4), 0), "(*[4]int64)(p)[:]");
+        GC.KeepAlive(owner);
+    }
+
+    // Two pages, the first not readable: the address of the second. Never freed: a test's worth of memory.
+    private static nuint UnreadablePageThenReadable()
+    {
+        nuint page = (nuint)Environment.SystemPageSize;
+
+        if (OperatingSystem.IsWindows())
+        {
+            nint reserved = VirtualAlloc(0, page * 2, 0x2000 /* MEM_RESERVE */, 0x01 /* PAGE_NOACCESS */);
+            Assert.AreNotEqual((nint)0, VirtualAlloc(reserved + (nint)page, page, 0x1000 /* MEM_COMMIT */, 0x04 /* PAGE_READWRITE */), "the readable page");
+            return (nuint)reserved + page;
+        }
+
+        byte* pages = (byte*)NativeMemory.AlignedAlloc(page * 2, page);
+        Assert.AreEqual(0, mprotect((nint)pages, page, 0 /* PROT_NONE */), "the page that is not readable");
+        return (nuint)pages + page;
+    }
+
+    [DllImport("kernel32")] private static extern nint VirtualAlloc(nint address, nuint size, uint type, uint protection);
+    [DllImport("libc")] private static extern int mprotect(nint address, nuint size, int protection);
+
+    // The generated accessor's own load of the struct's first byte ends the process where that byte is no memory; this one
+    // of the same name reports it as a failure instead.
+    private static class CheckedAccessor
+    {
+        internal static nuint NotReadable;
+
+        internal static ref long Ꮡb(ref FastSmallBeforeBig v)
+        {
+            Assert.AreNotEqual(NotReadable, (nuint)System.Runtime.CompilerServices.Unsafe.AsPointer(ref v), "the accessor was called over the pointer's own memory");
+            return ref v.b;
+        }
     }
 
     private static void Check<T, TF>(uintptr p, FieldRefFunc<T, TF> accessor, int offset, TF value, bool shortCut) where TF : unmanaged
