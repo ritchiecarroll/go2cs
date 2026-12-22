@@ -67,7 +67,7 @@ public static partial void TestLargeCopyViaNetwork(ж<Δtesting.T> t) { GoFrame 
     goǃ([GoFunc("TestLargeCopyViaNetwork.func2")] () => { GoFrame ᒐ = default; try {
         defer(Ꮡwg.Done, ref ᒐ);
         var clientʗ2 = clientʗ1;
-        defer(() => clientʗ2.Close(), ref ᒐ);
+        deferᶠ(clientʗ2.Close, ref ᒐ);
         var (n, errΔ4) = Δio.Copy(os_test_package.net_ConnᴠWriter.ᐧFrom(clientʗ1), new os_test_package.os_FileжReader(srcʗ2)); if (n != size || errΔ4 != nil) {
             t.Errorf("copy from source = %v, %v; want %v, nil", n, errΔ4, (nint)(size));
         }

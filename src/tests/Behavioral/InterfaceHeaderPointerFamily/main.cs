@@ -169,7 +169,7 @@ internal static void main() {
     @try("UnsafePointer of an unsafe.Pointer Value", [GoFunc("main.func19")] () => {
         @unsafe.Pointer got = reflect.ValueOf(@unsafe.Pointer.OrTypedNil(u)).UnsafePointer();
         @unsafe.Pointer w = u;
-        var c = new main_cell("x", u.Value);
+        var c = new main_cell("x", u);
         return fmt.Sprint(got == u, " ", reflect.ValueOf(@unsafe.Pointer.OrTypedNil(w)).UnsafePointer() == w, " ", got == c.p, " ", ~@unsafe.Pointer.To<nint>(got) == Ꮡn.Value);
     });
 

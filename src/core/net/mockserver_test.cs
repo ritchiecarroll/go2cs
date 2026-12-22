@@ -602,7 +602,7 @@ internal static partial (global::go.net_package.Conn client, global::go.net_pack
 
     var ln = newLocalListener(t, net);
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
     error cerr = default;
     ref var serr = ref heap<error>(out var Ꮡserr);
     var acceptDone = new channel<EmptyStruct>(0);
@@ -737,7 +737,7 @@ internal static partial (Action<testing.TB>, error) startTestSocketPeer(testing.
         }
         case {} when op == "w"u8: {
             var connʗ2 = conn;
-            defer(() => connʗ2.Close(), ref ᒐ);
+            deferᶠ(connʗ2.Close, ref ᒐ);
 
             var connʗ3 = conn;
                         fn = connʗ3.Write;

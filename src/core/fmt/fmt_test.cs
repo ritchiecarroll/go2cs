@@ -349,7 +349,7 @@ internal static channel<nint> evalᴛ159ʗ = new channel<nint>(0);
 internal static reflect.Value evalᴛ160ʗ = reflect.ValueOf((renamedInt)0);
 internal static Fn recvᴛ3ʗ = fnValue;
 internal static Fn recvᴛ4ʗ = fnValue;
-internal static slice<fmtTestsᴛ1> fmtTests = slice<fmtTestsᴛ1>([
+internal static slice<fmtTestsᴛ1> fmtTests = new fmtTestsᴛ1[]{
     new("%d", (nint)12345, "12345"),
     new("%v", (nint)12345, "12345"),
     new("%t", true, "true"),
@@ -1337,7 +1337,7 @@ internal static slice<fmtTestsᴛ1> fmtTests = slice<fmtTestsᴛ1>([
     new("%☠", new SI(Ꮡ(slice<any>([(I)1, (G)2]))), "{%!☠(*[]interface {}=&[1 2])}"),
     new("%☠", new reflect.Value(), "<invalid reflect.Value>"),
     new("%☠", new map<float64, nint>{[NaN] = 1}, "map[%!☠(float64=NaN):%!☠(int=1)]")
-]);
+}.slice();
 
 // zeroFill generates zero-filled strings of the specified width. The length
 // of the suffix (but not the prefix) is compensated for in the width calculation.

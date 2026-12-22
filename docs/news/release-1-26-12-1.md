@@ -70,6 +70,12 @@
        Pointer object under its number where the registry needs what it points at. Held by the row
        InterfaceHeaderPointerFamily, "UnsafePointer of an unsafe.Pointer Value" and "unsafe.Pointer rebuilt after %p",
        both red without the fix. 1.26.11.1 has the same registration, by reading. -->
+- **A type defined as `unsafe.Pointer` reflects as one.** For `type P unsafe.Pointer`, `reflect` says
+  `Kind() == reflect.UnsafePointer`, where it said `reflect.Struct`, so `fmt` prints a `P` as the pointer and not in
+  braces, and `IsNil`, `Pointer`, `UnsafePointer` and `ConvertibleTo` answer as Go does. `reflect.Value.SetPointer`,
+  which panicked, stores the pointer, for a `P` and for an `unsafe.Pointer`.
+  <!-- 2026-12-22, claude/c1-unsafe-pointer-kind: GoReflect.KindOf and ZeroValueOf (golib), reflectPointerToken and a
+       hand-owned SetPointer (src/core/reflect/value_impl.cs). The row: NamedUnsafePointerReflect. -->
 - **`%p` prints the number `unsafe.Pointer(p)` carries.** `fmt`'s `%p`, `reflect.Value`'s
   `Pointer` and `UnsafePointer`, and the order `fmt` prints a map with pointer keys in, now read the same number as
   `unsafe.Pointer(p)`, so `fmt.Sprintf("%p", p) == fmt.Sprintf("%v", unsafe.Pointer(p))` holds as in Go. A pointer to
@@ -109,6 +115,15 @@
        managed slots a40cceb435 and d02c2dda3b); train 5, merge 3d7d5e6ec0 (claude/h-tc13-funcword 4dac8b5fc6: the
        func-word lost write, w4). The text: ConversionStrategies-Reference/pointers.md "The pointer WORD through a
        `*unsafe.Pointer`" and Limitations.md's two func-word bullets. -->
+- **A write through `(*unsafe.Pointer)(unsafe.Pointer(&p))` reaches `p`.** Where `p` is a `*T`,
+  `*(*unsafe.Pointer)(unsafe.Pointer(&p)) = w`, and `atomic.StorePointer`, `SwapPointer` and `CompareAndSwapPointer` on
+  that address, now write `p` itself with any `unsafe.Pointer` value; most of these wrote a copy, and `p` kept its
+  value with no error. The assignment also writes a `uintptr`, and a map or a channel from `nil` or another
+  variable's word. A write into any other type through it stops the conversion with `GO2CS2027`, naming it
+  ([Known issues](../KnownIssues.md#unsafe-pointer-slot-write)).
+  <!-- 2026-12-22 (C1): claude/c1-unsafe-cast-store, composed with claude/g-unsafe-slot-write and its follow-ups. The
+       text: ConversionStrategies-Reference/pointers.md "The pointer-word STORE". Rows UnsafePointerCastStore and
+       UnsafePointerSlotWrite. -->
 - **`GOMAXPROCS`
   follows Go's rule.** `runtime.NumCPU` is the number of CPUs the operating system lets the process run on, and the
   starting `GOMAXPROCS` is the `GOMAXPROCS` environment variable or Go's default for that count, on every converted
@@ -959,6 +974,15 @@
        exported defined pointer types over std (go/build, four targets) found syscall.Pointer (windows) and the
        hand-owned unsafe.Pointer, a class this seat does not change. If this seat ships after 1.26.12.1, this
        bullet moves to that release's entry and the break floor is re-read. -->
+- **`atomic.LoadPointer` over a typed pointer variable returns `unsafe.Pointer`.** Go's
+  `atomic.LoadPointer((*unsafe.Pointer)(unsafe.Pointer(&p)))`, with `p` a `*T`, converts to a call of
+  `LoadPointer<T>(ж<ж<T>>)` on `p`'s own box. That method returned `ж<T>` in 1.26.11.1; it now returns
+  `unsafe.Pointer`, Go's own result type, so the result passes to a `func(unsafe.Pointer)` as Go passes it. The
+  parameter is unchanged. Rebuild an assembly built against 1.26.11.1 that calls it; C# written by hand that wants the
+  typed pointer back writes `@unsafe.Pointer.To<T>(LoadPointer(addr))`, as converted code does for `(*T)(...)`.
+  <!-- 2026-12-21 (C1): claude/c1-unsafe-cast-store, the change itself 2d77b7b727. push-nuget's binary-compatibility
+       guard compared all 362 packages of that seat's aot-smoke pack against 1.26.11.1 and named this one CP0002,
+       now suppressed in src/core/sync/atomic/CompatibilitySuppressions.xml (COORD 2026-12-21T13:08:30Z). -->
 
 ## Every change since 1.26.11.1, merge by merge
 
@@ -1030,7 +1054,7 @@ changes the announcement names.
 | Merge | Change |
 |---|---|
 | bcc8d85081 | The pointer-method constraint idiom (`func F[T any, PT interface{ *T; M() }]`) converts and runs; four uses are refused by name. |
-| dc23d64667 | Constraints built from named terms (<code>interface{ Integer &#124; Float }</code>) are read through those terms; numeric conversions into named numeric types compile; `GO2CS2018` refuses a constant compared with a complex-admitting type parameter, which would have answered false. |
+| dc23d64667 | Constraints built from named terms (<code>interface{ Integer &#124; Float }</code>) are read through those terms; numeric conversions into named numeric types compile; a constant takes the type of a parameter that admits complex types, and `GO2CS2018` refuses the one form of constraint where it would have compared false. |
 | d736e32520, e278c8ca71 | A `~string` constraint, also beside a method, compiles and runs; `min` and `max` of three or more values compile. |
 | a92536875c | A type parameter constrained to a channel type converts: send, receive, close, range, `len`, `cap`, `make` and nil comparison. |
 | e24bf2bb49 | A union constraint holding `bool` compiles. |
@@ -1125,6 +1149,7 @@ changes the announcement names.
 | d62a18c559 | A defined func type is a delegate of its own. |
 | beec1e9f99 | A major-version package keeps its version in its namespace: `math/rand/v2` is `rand_package` in `go.math.rand.v2`. |
 | fb2526882a | `net/http/httptest`'s `ResponseRecorder.Result` loses its `ref` form. |
+| *C1's cast-store seat (claude/c1-unsafe-cast-store)* | `sync/atomic`'s `LoadPointer<T>(ж<ж<T>>)` returns `unsafe.Pointer`, where it returned `ж<T>`. |
 | *SF1-NOTE1 (claude/g-sf1-note1-defgen)* | A promoted method Go hides behind a field of the same name is no longer generated: `internal/abi`'s `ArrayType`, `ChanType`, `MapType`, `PtrType` and `SliceType` lose `Elem`, `Len` and `Key`. Call through the embed (`x.Type.Elem()`). |
 | 9b71871b51 | A converted Go `internal` or vendored package's assembly records its root, and warning `GO2CS0022` names hand-written C# that uses one of its types from outside it. |
 | 11f0a5dde1, c7cba87148, 528c057cfa, 067cccd25e, b297ccaa5e, 93ba8fd1a3, b84fd81611 | The named-wrapper members, `Δrecord`, the `Δ` names, the numeric caster, `@new<T>()`, `text/template`'s accessors and the registry `Key`, each described in *Upgrading* above. |

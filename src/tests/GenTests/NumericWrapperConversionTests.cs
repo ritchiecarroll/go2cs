@@ -24,7 +24,8 @@ namespace go2cs.Tests;
 /// with Go's answers. Behavioral NamedNumericOperatorConstraint runs from Go source the rows the converter routes through
 /// these helpers today, which take an integer-only type parameter (convCallExpr.go typeParamIsInteger); a float
 /// wrapper's From and ToUInt64 members run only here until a mixed integer and float set routes through them. A
-/// complex kind takes no interface: Go converts no integer or float to it.
+/// complex kind takes <c>IGoComplexWrapper&lt;T&gt;</c> instead, for the untyped constant that meets a type parameter: Go
+/// converts no integer or float value to it. Behavioral ComplexTypeParamConst runs that from Go source.
 /// </summary>
 [TestClass]
 public class NumericWrapperConversionTests
@@ -43,6 +44,7 @@ public class NumericWrapperConversionTests
             [GoType("num:float64")] partial struct celsius;
             [GoType("num:float32")] partial struct gauge;
             [GoType("num:complex128")] partial struct phase;
+            [GoType("num:complex64")] partial struct wave;
             [GoType("num:nint")] partial struct slot;
 
             public static string Probe() => string.Join(" ",
@@ -74,6 +76,23 @@ public class NumericWrapperConversionTests
                 ConvertToFloat32(new gauge(1.5f)),
                 ConvertToUInt64(new slot(-1)),
                 ConvertToFloat64(new slot(-5)));
+
+            // Each overload, through each complex kind: the two parts of the value the wrapper holds.
+            public static string ComplexProbe()
+            {
+                static string Phase(phase value) => $"{((complex128)value).Real:R},{((complex128)value).Imaginary:R}";
+                static string Wave(wave value) => $"{((complex64)value).Real:R},{((complex64)value).Imaginary:R}";
+
+                complex128 both = new(1.25, -0.1);
+
+                return string.Join(" ",
+                    Phase(ConvertToType<phase>(-3L)), Wave(ConvertToType<wave>(-3L)),
+                    Phase(ConvertToType<phase>(ulong.MaxValue)), Wave(ConvertToType<wave>(9223372586610589697UL)),
+                    Phase(ConvertToType<phase>(0.1)), Wave(ConvertToType<wave>(0.1)),
+                    Phase(ConvertToType<phase>(both)), Wave(ConvertToType<wave>(both)),
+                    Phase(ConvertToType<phase>(1.0, 2.0F)), Wave(ConvertToType<wave>(1.0, 2.0F)),
+                    Phase(ConvertToType<phase>(both, new complex64(3F, 4F))), Wave(ConvertToType<wave>(both, new complex64(3F, 4F))));
+            }
         }
         """;
 
@@ -118,7 +137,7 @@ public class NumericWrapperConversionTests
     }
 
     [TestMethod]
-    public void EveryRealNumericKindImplementsTheWrapperAndComplexDoesNot()
+    public void EveryRealNumericKindImplementsTheWrapperAndAComplexKindItsOwn()
     {
         (Compilation output, Diagnostic[] errors) = Generated();
 
@@ -126,13 +145,35 @@ public class NumericWrapperConversionTests
 
         INamedTypeSymbol package = output.GetTypeByMetadataName("go.ncast_package")!;
 
-        foreach (string name in new[] { "small", "offset", "stringID", "handle", "celsius", "gauge", "phase" })
+        foreach (string name in new[] { "small", "offset", "stringID", "handle", "celsius", "gauge", "phase", "wave" })
         {
             INamedTypeSymbol type = package.GetTypeMembers(name).Single();
+            bool complex = name is "phase" or "wave";
             bool implements = type.AllInterfaces.Any(contract => contract.ToDisplayString() == $"go.golib.IGoNumericWrapper<go.ncast_package.{name}>");
+            bool implementsComplex = type.AllInterfaces.Any(contract => contract.ToDisplayString() == $"go.golib.IGoComplexWrapper<go.ncast_package.{name}>");
 
-            Assert.AreEqual(name != "phase", implements, $"{name} implements IGoNumericWrapper: {implements}");
+            Assert.AreEqual(!complex, implements, $"{name} implements IGoNumericWrapper: {implements}");
+            Assert.AreEqual(complex, implementsComplex, $"{name} implements IGoComplexWrapper: {implementsComplex}");
         }
+    }
+
+    [TestMethod]
+    public void AComplexKindTakesAConstantAtItsOwnPrecision()
+    {
+        (Compilation output, Diagnostic[] errors) = Generated();
+
+        Assert.AreEqual(0, errors.Length, "the package compiles: " + string.Join("; ", errors.Take(5)));
+
+        using MemoryStream image = new();
+        Assert.IsTrue(output.Emit(image).Success, "the package emits an assembly");
+
+        System.Reflection.MethodInfo probe = Assembly.Load(image.ToArray()).GetType("go.ncast_package", throwOnError: true)!.GetMethod("ComplexProbe")!;
+
+        // An integer rounds once at each kind's precision (2^63+2^39+1 to float32 is 2^63+2^40), a real constant has a
+        // zero imaginary part, and of two values given a complex128 kind takes the first and a complex64 kind the second.
+        Assert.AreEqual(
+            "-3,0 -3,0 1.8446744073709552E+19,0 9.223373E+18,0 0.1,0 0.1,0 1.25,-0.1 1.25,-0.1 1,0 2,0 1.25,-0.1 3,4",
+            probe.Invoke(null, null));
     }
 
     [TestMethod]

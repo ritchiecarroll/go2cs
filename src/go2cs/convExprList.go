@@ -454,7 +454,16 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 		// CONVERSION renders `(Action)(default)`, where a bare trailing accessor would land on the
 		// operand instead of the cast's result.
 		if callContext != nil && callContext.anyBoxedFuncArgs[i] && !spreadArg && !totalReplacement {
-			resultExpr = v.applyTypedNilFuncBox(v.getType(expr, false), v.funcExprNeverRendersNull(expr), resultExpr)
+			argType, neverNull := v.getType(expr, false), v.funcExprNeverRendersNull(expr)
+
+			// A VARIADIC method group or literal has no delegate type of its own, so the slot would box the one C#
+			// synthesizes for it, and a type switch in the callee would name no Go type (`kind(sum)`). A variable
+			// holds its Go func type already, and an element the literal casts itself takes that cast.
+			if neverNull && callContext.castArgToType[i] != v.variadicFuncBoxCastType(argType) {
+				resultExpr = v.applyVariadicFuncBoxCast(argType, resultExpr)
+			}
+
+			resultExpr = v.applyTypedNilFuncBox(argType, neverNull, resultExpr)
 		}
 
 		// The unsafe.Pointer sibling, at the same slots: a nil unsafe.Pointer is a null CLASS

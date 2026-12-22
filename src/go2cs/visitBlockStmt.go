@@ -54,7 +54,9 @@ func (v *Visitor) visitBlockStmt(blockStmt *ast.BlockStmt, context BlockStmtCont
 		v.writeLineTrailingComments(blockStmt.Lbrace, limit)
 	}
 
-	for _, stmt := range blockStmt.List {
+	gotoBlocks, gotoBlocksToEnd := v.gotoBlocks(blockStmt.List)
+
+	for i, stmt := range blockStmt.List {
 		gap := -1
 
 		if lastStmt != nil {
@@ -71,7 +73,9 @@ func (v *Visitor) visitBlockStmt(blockStmt *ast.BlockStmt, context BlockStmtCont
 			v.emitSStringHoist(hoist)
 		}
 
+		v.startGotoBlock(gotoBlocks[i], stmt)
 		v.visitListStmt(stmt)
+		v.endGotoBlock(gotoBlocks[i])
 		v.dropEmptyGap(gap)
 
 		lastStmt = stmt
@@ -82,6 +86,8 @@ func (v *Visitor) visitBlockStmt(blockStmt *ast.BlockStmt, context BlockStmtCont
 	} else {
 		v.writeClosingComments(blockStmt.Lbrace, blockStmt.Rbrace, 0)
 	}
+
+	v.closeGotoBlocks(gotoBlocksToEnd)
 
 	if context.format.useIndent {
 		v.indentLevel--
@@ -117,6 +123,8 @@ func (v *Visitor) visitStatementList(stmts []ast.Stmt, colon token.Pos) {
 		return
 	}
 
+	gotoBlocks, gotoBlocksToEnd := v.gotoBlocks(stmts)
+
 	for i, stmt := range stmts {
 		gap := -1
 
@@ -126,13 +134,17 @@ func (v *Visitor) visitStatementList(stmts []ast.Stmt, colon token.Pos) {
 			gap = v.writeStatementGap(stmts[i-1], stmt)
 		}
 
+		v.startGotoBlock(gotoBlocks[i], stmt)
 		v.visitListStmt(stmt)
+		v.endGotoBlock(gotoBlocks[i])
 		v.dropEmptyGap(gap)
 	}
 
 	if span, spanned := v.clauseSpans[colon]; spanned {
 		v.writeClosingComments(stmts[len(stmts)-1].End(), span.before, span.caseColumn)
 	}
+
+	v.closeGotoBlocks(gotoBlocksToEnd)
 }
 
 // writeAboveLabelComments writes the comments Go has on their own lines above a clause's `case` or

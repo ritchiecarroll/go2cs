@@ -113,7 +113,7 @@ retry:
                 // no write barriers.
                 memmove(newSpine, spine.p, b.spineCap * (uintptr)goarch.PtrSize);
             }
-            spine = new spanSetSpinePointer(newSpine.Value);
+            spine = new spanSetSpinePointer(newSpine);
 
             // Spine is allocated off-heap, so no write barrier.
             Ꮡb.Ꮡspine.StoreNoWB(spine);

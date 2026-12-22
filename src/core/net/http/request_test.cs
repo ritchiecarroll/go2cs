@@ -1466,11 +1466,11 @@ internal static void validateTestMultipartContents(ж<testing.T> t, ж<Δhttp.Re
     }
     var fda = testMultipartFile(t, req, fileaˢ, fileaTxtˢ, fileaContents);
     var fdaʗ1 = fda;
-    defer(() => fdaʗ1.Close(), ref ᒐ);
+    deferᶠ(fdaʗ1.Close, ref ᒐ);
     assertMem(fileaˢ, fda);
     var fdb = testMultipartFile(t, req, filebˢ, filebTxtˢ, filebContents);
     var fdbʗ1 = fdb;
-    defer(() => fdbʗ1.Close(), ref ᒐ);
+    deferᶠ(fdbʗ1.Close, ref ᒐ);
     if (allMem) {
         assertMem(filebˢ, fdb);
     } else {
@@ -1790,7 +1790,7 @@ internal static void runFileAndServerBenchmarks(ж<testing.B> Ꮡb, testMode mod
     ref var b = ref Ꮡb.DerefOrNull();
 
     var handler = new Δhttp.HandlerFunc([GoFunc("runFileAndServerBenchmarks.func1")] (Δhttp.ResponseWriter rw, ж<Δhttp.Request> req) => { GoFrame ᒐ = default; try {
-        defer(ᴛ0 => ᴛ0.Close(), req.Body, ref ᒐ);
+        deferᶠ(req.Body.Close, ref ᒐ);
         var (nc, err) = io.Copy(io.Discard, req.Body);
         if (err != nil) {
             throw panic(err);

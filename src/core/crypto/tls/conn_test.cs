@@ -166,7 +166,7 @@ internal static partial void runDynamicRecordSizingTest(ж<testing.T> t, ж<glob
         // contains all the record sizes to recordSizesChan.
         defer(ᴛ1 => close(ᴛ1), recordSizesChanʗ2, ref ᒐ);
         var clientConnʗ2 = clientConnʗ1;
-        defer(() => clientConnʗ2.Close(), ref ᒐ);
+        deferᶠ(clientConnʗ2.Close, ref ᒐ);
 
         var tlsConnΔ1 = Client(clientConnʗ1, config);
         {
@@ -338,9 +338,9 @@ public static void TestHairpinInClose(ж<testing.T> t) { GoFrame ᒐ = default; 
     // tls.Conn when being closed without deadlocking.
     var (client, server) = localPipe(new tls_test_package.testing_TжTB(t));
     var serverʗ1 = server;
-    defer(() => serverʗ1.Close(), ref ᒐ);
+    deferᶠ(serverʗ1.Close, ref ᒐ);
     var clientʗ1 = client;
-    defer(() => clientʗ1.Close(), ref ᒐ);
+    deferᶠ(clientʗ1.Close, ref ᒐ);
 
     var conn = Ꮡ(new hairpinConn(client, nil));
     var tlsConn = Server(new tls_internal_test_package.hairpinConnжConn(conn), Ꮡ(new Config(
@@ -361,9 +361,9 @@ private static readonly @string tlsReceivedRecordWithˢᵇ = "tls: received reco
 public static partial void TestRecordBadVersionTLS13(ж<testing.T> t) { GoFrame ᒐ = default; try {
     var (client, server) = localPipe(new tls_test_package.testing_TжTB(t));
     var serverʗ1 = server;
-    defer(() => serverʗ1.Close(), ref ᒐ);
+    deferᶠ(serverʗ1.Close, ref ᒐ);
     var clientʗ1 = client;
-    defer(() => clientʗ1.Close(), ref ᒐ);
+    deferᶠ(clientʗ1.Close, ref ᒐ);
 
     var config = testConfig.Clone();
     (config.MinVersion, config.MaxVersion) = (VersionTLS13, VersionTLS13);
@@ -399,9 +399,9 @@ public static partial void TestRecordBadVersionTLS13(ж<testing.T> t) { GoFrame 
 public static partial void TestKeyUpdateSpamPostHandshakeTLS13(ж<testing.T> t) { GoFrame ᒐ = default; try {
     var (client, server) = localPipe(new tls_test_package.testing_TжTB(t));
     var serverʗ1 = server;
-    defer(() => serverʗ1.Close(), ref ᒐ);
+    deferᶠ(serverʗ1.Close, ref ᒐ);
     var clientʗ1 = client;
-    defer(() => clientʗ1.Close(), ref ᒐ);
+    deferᶠ(clientʗ1.Close, ref ᒐ);
 
     var clientʗ2 = client;
     goǃ([GoFunc("TestKeyUpdateSpamPostHandshakeTLS13.func1")] () => {
