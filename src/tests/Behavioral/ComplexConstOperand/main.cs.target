@@ -6,6 +6,7 @@ partial class main_package {
 
 internal static UntypedComplex magic => /* 1 + 2i */ 1D + 2D.i();
 internal static UntypedFloat half => 0.5;
+internal static UntypedComplex other => /* complex(1, 2) */ 1D + 2D.i();
 internal static UntypedInt n => 2;
 internal static readonly GoBigConst big = /* 1 << 70 */
     GoBigConst.Parse("1180591620717411303424");
@@ -72,6 +73,12 @@ internal static void main() { GoFrame ᒐ = default; try {
     if (fallthrough || !matchᴛ1 && exprᴛ2 == (C)(3D)) { matchᴛ1 = true;
         fmt.Println("three");
     }
+
+    switch (magic) {
+    case var ᴛ when ᴛ == other: {
+        fmt.Println("other");
+        break;
+    }}
 
     C typed = /* 2i */ 2D.i();
     fmt.Println(c == typed, typed * c, /* typed + magic */ 1D + 4D.i(), x == (complex128)typed, (complex128)complex((float64)(half), (float64)(n)) == x);
