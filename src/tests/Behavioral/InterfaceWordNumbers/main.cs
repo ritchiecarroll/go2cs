@@ -140,7 +140,7 @@ internal static partial void packed(ж<Δrecord> p, map<@string, nint> mʗp, nam
     var evalᴛ5 = words(c);
     var evalᴛ6 = load(@unsafe.Pointer.FromPinnedBox(Ꮡc));
     var evalᴛ7 = pack(evalᴛ5.typ, evalᴛ6);
-    var evalᴛ8 = evalᴛ7._<channel<nint>>();
+    var evalᴛ8 = evalᴛ7._ᶜʰ<channel<nint>>(GoChanDir.Both);
     var evalᴛ9 = ᐸꟷ(evalᴛ8);
     var evalᴛ10 = words((f).OrTypedNilFunc());
     var evalᴛ11 = load(@unsafe.Pointer.FromPinnedBox(Ꮡf));
@@ -249,7 +249,7 @@ internal static void twoNames(namedMap nmʗp, namedChan ncʗp) {
 internal static void directions(channel<nint> c) {
     /*<-*/channel<nint> recv = c.AsRecvOnly();
     var (named, receive) = (reflect.TypeOf((namedChan)default), reflect.TypeOf((recvChan)default));
-    foreach (var (_, vᴛ1) in range(slice<reflect.Value>([reflect.ValueOf(c), reflect.ValueOf(recv), reflect.ValueOf(new recvField(c.AsRecvOnly())).Field(0), reflect.ValueOf((recvChan)c), reflect.ValueOf((sendChan)c), reflect.ValueOf((recvChan)default)]))) {
+    foreach (var (_, vᴛ1) in range(slice<reflect.Value>([reflect.ValueOf(c), reflect.ValueOf(recv.AsRecvOnly()), reflect.ValueOf(new recvField(c.AsRecvOnly())).Field(0), reflect.ValueOf((recvChan)c), reflect.ValueOf((sendChan)c), reflect.ValueOf((recvChan)default)]))) {
         ref var v = ref heap(new reflect.Value(), out var Ꮡv);
         v = vᴛ1;
 
@@ -299,7 +299,7 @@ internal static void lostDirections(channel<nint> c) {
     var recvʗ1 = recv;
     var evalᴛ9 = reflect.ValueOf([GoFunc("lostDirections.func1")] /*<-*/channel<nint> () => recvʗ1);
     var evalᴛ10 = evalᴛ9.Call(default);
-    var evalᴛ11 = received(receivers);
+    var evalᴛ11 = received(receivers.WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Recv }, null)));
     var evalᴛ12 = new map<@string, channel/*<-*/<nint>>{["k"] = send};
     var evalᴛ13 = reflect.ValueOf(evalᴛ12);
     var evalᴛ14 = evalᴛ13.MapIndex(key);
@@ -311,7 +311,7 @@ internal static void lostDirections(channel<nint> c) {
     var sendʗ1 = send;
     var evalᴛ20 = reflect.ValueOf([GoFunc("lostDirections.func2")] channel/*<-*/<nint> () => sendʗ1);
     var evalᴛ21 = evalᴛ20.Call(default);
-    var evalᴛ22 = received(senders);
+    var evalᴛ22 = received(senders.WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Send }, null)));
     var evalᴛ23 = reflect.ValueOf(new map<@string, channel<nint>>{["k"] = c});
     var evalᴛ24 = evalᴛ23.MapIndex(key);
     foreach (var (_, vᴛ1) in range(slice<lostDirections_type>([
@@ -330,7 +330,7 @@ internal static void lostDirections(channel<nint> c) {
         ref var from = ref heap(new lostDirections_type(), out var Ꮡfrom);
         from = vᴛ1;
 
-        foreach (var (_, t) in range(slice<reflect.Type>([reflect.TypeOf((namedChan)default), reflect.TypeOf((recvChan)default), reflect.TypeOf((sendChan)default), reflect.TypeOf(recv), reflect.TypeOf(send)]))) {
+        foreach (var (_, t) in range(slice<reflect.Type>([reflect.TypeOf((namedChan)default), reflect.TypeOf((recvChan)default), reflect.TypeOf((sendChan)default), reflect.TypeOf(recv.AsRecvOnly()), reflect.TypeOf(send.AsSendOnly())]))) {
             var fromʗ1 = from;
             var tʗ1 = t;
             var evalᴛ25 = refused([GoFunc("lostDirections.func3")] () => {
@@ -362,7 +362,7 @@ internal static void nilWords(ж<Δrecord> Ꮡp, map<@string, nint> mʗp, channe
     ref var p = ref Ꮡp.DerefOrNull();
     ref var m = ref heap(mʗp, out var Ꮡm);
 
-    fmt.Println("nil word:", pack(words(m).typ, nil)._<map<@string, nint>>() == nil, pack(words(c).typ, nil)._<channel<nint>>() == nil,
+    fmt.Println("nil word:", pack(words(m).typ, nil)._<map<@string, nint>>() == nil, pack(words(c).typ, nil)._ᶜʰ<channel<nint>>(GoChanDir.Both) == nil,
         pack(words((f).OrTypedNilFunc()).typ, nil)._ᶠ<Func<nint>>() == nil, pack(words(new holder(Ꮡp)).typ, nil)._<holder>().p == nil, pack(words(Ꮡp.OrTypedNil()).typ, nil)._<ж<Δrecord>>() == nil);
     var Δarray = pack(words(array<ж<Δrecord>>([Ꮡp])).typ, nil);
     fmt.Printf("nil word of an array: %T %d %v\n"u8, Δarray, len(Δarray._<array<ж<Δrecord>>>()), Δarray._<array<ж<Δrecord>>>()[0] == nil);

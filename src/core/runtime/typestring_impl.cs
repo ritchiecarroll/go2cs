@@ -22,7 +22,8 @@
 // descriptors golib hands the runtime are all of that kind: RuntimeErrorPanic.TypeAssertion builds a
 // *TypeAssertionError out of three of them, whose Error() prints each through this method and read
 // "interface conversion:  is , not ". A managed-backed descriptor answers with its Go spelling
-// (GoReflect.GoTypeName, the renderer golib's own panic texts and maps' typeString use); every other
+// (GoReflect.GoTypeName, the renderer golib's own panic texts and maps' typeString use), with the array lengths and
+// the channel directions the descriptor carries beside its managed type, as reflect's String does; every other
 // descriptor keeps Go's body.
 [module: go.GoManualConversion]
 
@@ -40,8 +41,11 @@ partial class runtime_package
 
     internal static @string @string(this rtype t)
     {
-        if (t.Type.Value.sysType is { } managed)
-            return GoReflect.GoTypeName(managed);
+        ref abi.Type type = ref t.Type.Value;
+
+        if (type.sysType is { } managed)
+            return GoReflect.GoTypeName(managed, type.arrayDims, type.chanDirChain, type.keyDims, type.funcInChanDirs, type.funcOutChanDirs,
+                type.funcParamDims, type.funcSig);
 
         @string s = t.nameOff(t.Str).Name();
 

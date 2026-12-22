@@ -38,6 +38,21 @@ internal static @string either(any v) {
     return "neither";
 }
 
+internal static @string arrays(any v) {
+    switch (v.type()) {
+    case channel<array<nint>> ᴛ0 when ᴛ0.HasDirection(GoChanDir.Both): {
+        return "bidi";
+    }
+    case /*<-*/channel<array<nint>> ᴛ0 when ᴛ0.HasDirection(GoChanDir.Recv): {
+        return "recv";
+    }
+    case channel/*<-*/<array<nint>> ᴛ0 when ᴛ0.HasDirection(GoChanDir.Send): {
+        return "send";
+    }}
+
+    return "other";
+}
+
 internal static @string /*msg*/ assertPanic(Action f) { @string msg = default; GoFrame ᒐ = default; try {
     defer([GoFunc("assertPanic.func1")] () => {
         msg = fmt.Sprint(recover());
@@ -78,6 +93,11 @@ internal static void main() {
 
     fmt.Println(kind(c), kind(ri), kind(si), kind(new channel</*<-*/channel<nint>>(0, ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Recv }, null))), kind(new channel<channel<nint>>(0)), kind((C)c));
     fmt.Println(either(c), "|", either(ri), "|", either(si));
+
+    var ac = new channel<array<nint>>(1, ChanCargo.Of(null, new nint[] { 2 }));
+    any ari = (ac.AsRecvOnly()).WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Recv }, new nint[] { 2 }));
+    var (_, isArr) = ari._ᶜʰ<channel<array<nint>>>(ᐧ, GoChanDir.Both);
+    fmt.Println("array element:", arrays(ac), arrays(ari), arrays((ac.AsSendOnly()).WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Send }, new nint[] { 2 }))), isArr);
 
     any di = ((C)c);
     var (_, defToBidi) = di._ᶜʰ<channel<nint>>(ᐧ, GoChanDir.Both);

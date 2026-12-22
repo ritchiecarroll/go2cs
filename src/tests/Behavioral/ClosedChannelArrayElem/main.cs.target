@@ -178,7 +178,7 @@ internal static partial void main() {
     sent.ᐸꟷ(array<nint>([1, 2]));
     (z, ok) = reflect.ValueOf(sent).Recv();
     fmt.Println(z.Interface(), ok, z.Type(), z.Type().Len());
-    var mc = m.Interface()._<channel<array<nint>>>();
+    var mc = m.Interface()._ᶜʰ<channel<array<nint>>>(GoChanDir.Both);
     fmt.Println(ᐸꟷ(mc));
 
     var n = new channel<array<array<@string>>>(0, ChanCargo.Of(null, new nint[] { 2, 3 }));

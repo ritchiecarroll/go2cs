@@ -38,6 +38,19 @@ func either(v any) string {
 	return "neither"
 }
 
+// An array element: the value carries its length beside the direction, and the direction still decides.
+func arrays(v any) string {
+	switch v.(type) {
+	case chan [2]int:
+		return "bidi"
+	case <-chan [2]int:
+		return "recv"
+	case chan<- [2]int:
+		return "send"
+	}
+	return "other"
+}
+
 func assertPanic(f func()) (msg string) {
 	defer func() { msg = fmt.Sprint(recover()) }()
 	f()
@@ -70,6 +83,11 @@ func main() {
 
 	fmt.Println(kind(c), kind(ri), kind(si), kind(make(chan (<-chan int))), kind(make(chan chan int)), kind(C(c)))
 	fmt.Println(either(c), "|", either(ri), "|", either(si))
+
+	ac := make(chan [2]int, 1)
+	var ari any = (<-chan [2]int)(ac)
+	_, isArr := ari.(chan [2]int)
+	fmt.Println("array element:", arrays(ac), arrays(ari), arrays((chan<- [2]int)(ac)), isArr)
 
 	// A DEFINED channel type is its own dynamic type: neither assertion widens across it.
 	var di any = C(c)
