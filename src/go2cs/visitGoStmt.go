@@ -79,7 +79,8 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 	// NAMED func type. Both decide how the call is adapted to goǃ's void Action delegate below.
 	hasResults := false
 	namedFuncType := false
-	variadicCallee := false
+	// go/types records the built-ins print and println without a variadic signature; golib's take a params array.
+	variadicCallee := v.callFunIsUniversePrint(goStmt.Call)
 
 	if _, isFuncLit := ast.Unparen(goStmt.Call.Fun).(*ast.FuncLit); !isFuncLit {
 		if funType := v.getType(goStmt.Call.Fun, false); funType != nil {

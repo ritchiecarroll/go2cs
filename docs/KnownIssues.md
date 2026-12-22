@@ -282,18 +282,32 @@ time tells the two lengths apart.
 Workaround: convert between structs that declare their array lengths, or copy the field into an array of the other
 length.
 
-## A channel converted to one direction is still bidirectional to `reflect` {#a-channel-converted-to-one-direction-is-still-bidirectional-to-reflect}
+## `reflect` loses the direction of a channel inside a container {#reflect-loses-the-direction-of-a-channel-inside-a-container}
 
-`reflect.TypeOf((<-chan int)(ch))`, where `ch` is a `chan int`, prints `chan int`. Go prints `<-chan int`. `(chan<- int)(ch)`
-does the same, and so does a `chan int` placed directly where a directional channel is declared: a field of a struct literal,
-an element of a map or slice literal, or a value sent on a channel. So `reflect` accepts such a value where Go panics: `Set`,
-`Convert`, `SetMapIndex`, `Append` and `Call` put it in a `type C chan int`. Workaround: give the channel its direction by
-assignment first, `var recv <-chan int = ch`, and use `recv` in the conversion's or the literal's place.
-<!-- 2026-12-20 (i9, claude/i9-unsafe-word-followups; COORD routed the cure to C2's converter seat): the conversion emits no
-     direction, and neither does storing into a literal's element or field or sending, so the live channel carries none and
-     reflect's check has nothing to read (the A-review of e0e2704b17 named the literal and send sources). At the seat's
-     base a defined channel type was no destination at all for reflect. A `var recv <-chan int` source is refused by a
-     defined bidirectional type, as in Go. -->
+A directional channel keeps its direction as a value: `reflect.TypeOf(recv)`, where `recv` is a `<-chan int`, prints
+`<-chan int` as in Go. The type of a container of such channels does not: `reflect.TypeOf(map[string]<-chan int{})` prints
+`map[string]chan int`, and `[]<-chan int` and `[1]<-chan int` print `[]chan int` and `[1]chan int`. `reflect` also calls the
+two container types equal. Two things follow. A cure is planned for a later release.
+
+- **Reading, with no error.** A directional channel that `reflect` reads from a map, slice or array element, receives from a
+  channel, or gets as a func's result reports `chan int`. `Convert`, `CanConvert`, `ConvertibleTo` and `AssignableTo` then
+  accept a plain `chan int`, where Go refuses. So `e.Convert(reflect.TypeOf(ch)).Interface().(chan int) <- 5`, with `ch` a
+  `chan int`, sends on a receive-only channel; Go panics at `Convert`.
+- **Writing, with a panic.** `reflect` refuses to put a directional channel where the container's type calls for one:
+  `SetMapIndex` into a `map[string]<-chan int`, `Append` to or `Index(i).Set` on a `[]<-chan int`, `Send` on a
+  `chan (<-chan int)`, and `Call` of a `func(<-chan int)`. Go runs all five. The panic names the types, for example
+  `reflect.Value.SetMapIndex: value of type chan int is not assignable to type chan int`.
+
+A struct field, and a variable set through a pointer to it, answer as in Go. Workarounds: for reading, ask the value again,
+`e = reflect.ValueOf(e.Interface())`, and its type and its answers are Go's. For writing, store the channel in Go code
+(`m[k] = recv`, `s = append(s, recv)`) or call the func directly.
+<!-- 2026-12-21 (C2, claude/c2-chan-direction-literals), replacing i9's 2026-12-20 entry "A channel converted to one direction is
+     still bidirectional to `reflect`": its sources, a conversion, a literal's field or element and a value sent, now carry
+     their direction (rows ChanDirectionLiveConversion and ChanDirectionLiterals), and reflect refuses each to `type C chan int`
+     as Go does. What remains was found in A's review of claude/i9-unsafe-word-followups and re-measured here on the merged
+     train tree against go run, each line above. The type loses it: abi Elem() hands a direction down only through a pointer
+     or a channel, and a normalized chain drops Both, so a descriptor cannot tell "bidirectional" from "unknown"; a
+     reflect-only widening breaks e.Convert(e.Type()). Owner ruling 2026-12-21: documented now, cured later. -->
 
 ## `unsafe.Slice` outside a slice or array of its element type is refused for some elements {#unsafe-slice-outside-a-slice-or-array-of-its-element-type-is-refused-for-some-elements}
 
@@ -355,7 +369,7 @@ One such read is silent. Elements that are arrays, read as a type that holds no 
      The silent sentence: `[][8]byte` read as uint64 and `[]Arr4` as uint32 lose the write, the same before that change. -->
 
 <a id="the-packages-do-not-ship-linux-arm64"></a>
-## Converting modernc sqlite for Windows needs a seed for libc's `largeInteger` {#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger}
+## <a id="converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger"></a>Converting modernc sqlite for Windows needs a seed for libc's `largeInteger` {#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger}
 
 A converted `modernc.org/sqlite` program on Windows panics the first time it opens a database in WAL mode when
 libc was converted without a seed for its `largeInteger` type. A `-recurse` conversion of the
@@ -501,7 +515,7 @@ at once end the program the same way (`PAL_SEHException`, then an abort); the sa
      runs (bounded reserve 16 MiB and 1 MiB, three each) aborted at 16,226-16,229 threads. The record is the dated O1
      amendment in docs/phase4/DESIGN-mn-scheduler.md. -->
 
-## Goroutines on a shared pool of threads (M:N) are experimental, and off unless you build and run for them {#goroutines-on-a-shared-pool-of-threads-mn-are-experimental-and-off-unless-you-build-and-run-for-them}
+## <a id="goroutines-on-a-shared-pool-of-threads-mn-are-experimental-and-off-unless-you-build-and-run-for-them"></a>Goroutines on a shared pool of threads (M:N) are experimental, and off unless you build and run for them {#goroutines-on-a-shared-pool-of-threads-mn-are-experimental-and-off-unless-you-build-and-run-for-them}
 
 By default each goroutine is an operating-system thread, which is what the two sections above describe. go2cs also has
 an experimental M:N scheduler, in which goroutines take turns on a small pool of threads as Go's do
@@ -1067,7 +1081,7 @@ the same space there, and it has neither `-probe-cache` nor `GO2CS_PROBE_CACHE`.
      never created (TestStackAppendOffRunsNoProbe, with the gate removed it reads 4 harvests and the cache created). -->
 
 
-## By default, `cap()` after appending to a slice that does not escape can differ from Go {#by-default-cap-after-appending-to-a-slice-that-does-not-escape-can-differ-from-go}
+## <a id="by-default-cap-after-appending-to-a-slice-that-does-not-escape-can-differ-from-go"></a>By default, `cap()` after appending to a slice that does not escape can differ from Go {#by-default-cap-after-appending-to-a-slice-that-does-not-escape-can-differ-from-go}
 
 **Symptom.** In a program converted without `-stdlib` or `-tests`, `cap()` of a slice built by `append` inside one
 function can read lower than Go's. Go 1.25 and later give the first `append` to an empty slice that does not escape a
@@ -1145,7 +1159,7 @@ Under Native AOT, `runtime.Caller` reports line 0 instead of the call's line, me
 name it reports matches Go. Neither route above applies to a Native AOT program, so for Go's lines run the program
 under the JIT with one of them.
 
-## A converted test that checks an object was collected can fail {#converted-tests-that-check-collection}
+## <a id="converted-tests-that-check-collection"></a>A converted test that checks an object was collected can fail {#converted-tests-that-check-collection}
 
 <!-- 2026-12-20, lane G, client-go v0.37.0 converted at 16358a5f47 and run on linux-x64 with the -tests driver's host
      environment (DOTNET_TieredCompilation=0). transport: 7 TLS-cache tests (TestCacheLeak and kin) fail as built and
@@ -1798,6 +1812,23 @@ channel type, `D((chan int)(c))`. Both build and run as in Go.
      D are loud, disclosed now and queued after .5). Measured at master e1e1c70955 on linux: make(C3, 2) CS1503,
      cap/len of a C3 CS0315, D(c) CS0030; the emission is `partial struct C3 /*C*/;` and `var d = (D)c;`. The
      workaround (type C3 chan int; D((chan int)(c))) builds and prints go run's "2 0" and "3". -->
+
+## Converting a channel type parameter to a directional channel does not build {#chan-type-parameter-to-directional-channel}
+
+**Symptom.** In a generic function over a channel type, `func f[X ~chan int](c X) any`, a conversion of `c` to a
+channel type, `(<-chan int)(c)` or `(chan int)(c)`, fails the C# build with CS0030 (cannot convert type `X` to
+`channel<nint>`).
+
+**Cause.** A type parameter converts to a C# type parameter constrained to the channel interface, and C# has no
+conversion from a type parameter to the `channel<T>` struct.
+
+**Workaround.** Convert through the interface: `(<-chan int)(any(c).(chan int))`. It builds and the result is a
+`<-chan int`, as in Go. The assertion needs the type argument to be `chan int` itself: a defined channel type passed
+as `X` makes it panic.
+<!-- 2026-12-20 (C2, literals follow-up on claude/c2-chan-direction-literals, COORD 20261220T175215Z NOTE 3: loud,
+     older, a KnownIssues line now and the cure post-.5). Measured on that branch on linux: f and the
+     (chan int)(c) form both CS0030 on `(/*<-*/channel<nint>)(c)` / `(channel<nint>)(c)`; the workaround emits
+     `(((any)c)._<channel<nint>>()).AsRecvOnly()` and prints go run's "<-chan int". -->
 
 ## A struct that reaches itself through a generic type of its own package is refused {#struct-load-cycle-refused}
 
@@ -2574,6 +2605,26 @@ at every instantiation, converting each named func argument to it. That is plann
      src/go2cs/funcTypeParamRefusal.go (GO2CS2025), pinned by TestFuncTypeParamRefused (8 refused shapes, 6 admitted).
      2026-12-20: the conversion-only shape (`conv[F ~func(int) int](f F) Wrapper`) found refused by A's read of
      claude/g-func-pointer-token 157db31efa; COORD ruled a KnownIssues line, cure post-.5 with the erasure above. -->
+
+## A struct literal or conversion of a type parameter does not build {#a-struct-literal-or-conversion-of-a-type-parameter-does-not-build}
+
+**Symptom.** A generic function whose type parameter is constrained to a struct type, `[T ~struct{ X, Y int }]`, does
+not build where its body
+
+- writes a literal of the parameter, `T{X: 5}` or `T{1, 2}` (CS1003);
+- converts between the parameter and a struct type, `point(v)`, `T(p)` or `struct{ X, Y int }(v)` (CS0030).
+
+Every other use of such a parameter builds, including the zero value `T{}`.
+
+**Cause.** go2cs writes `T` as a C# type parameter. C# constructs a type parameter only with no arguments, and has no
+conversion between one and a struct, whatever the `where` clause says.
+
+**Workaround.** Take the conversion as a function argument (`func scale[T ~struct{ X, Y int }](v T, get func(T) point,
+make func(point) T) T`), or write the function for the struct type itself and convert at the call:
+`celsiusPoint(double(point(v)))`.
+<!-- 2026-12-22 (C4, seat claude/c4-small-builds): measured on two probes at 6c373a4ac8 plus the seat, where the
+     declaration itself first builds (before, its `where` clause was a syntax error, CS1031). 0 struct-typed constraints
+     in std at Go 1.26.12 (grep, tests included). -->
 
 ## A nil compare on a type parameter of mixed nilable kinds does not compile {#a-nil-compare-on-a-type-parameter-of-mixed-nilable-kinds-does-not-compile}
 

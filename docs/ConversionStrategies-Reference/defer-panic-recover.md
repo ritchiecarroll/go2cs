@@ -631,6 +631,11 @@ construction: an existing zero-arg variadic defer/go site would have been a comp
 corpus compiles. Guarded by `DeferVariadicCallee` (both statements, both arities, plain func and
 pointer-receiver method, output-compared vs `go run`).
 
+The built-ins `print` and `println` are the same case with no signature to ask: go/types records them without a
+variadic one, and golib declares both with a `params` array. `callFunIsUniversePrint` recognizes them, so
+`defer println()` is `defer(() => println(), ref ᒐ)`. A function of the program's own named `println` takes the plain
+form. Guarded by `DeferPrintNoArguments`.
+
 ## `defer f(g())` spreads a MULTI-VALUE call: the tuple is the eager argument, the thunk expands it
 
 Go lets a call whose arguments come entirely from one multi-value call omit the intermediate
