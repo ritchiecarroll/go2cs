@@ -275,6 +275,127 @@ func assignConcrete(v int) int {
 	return a[1][2]
 }
 
+// Every other site that copies into a type parameter's array in place: a parenthesised target, a redeclaring :=, a range
+// variable, a named result alone and beside another, and a select receive. A pointer taken before the copy still names
+// the row afterwards.
+func assignParen[A ~[2]B, B ~[3]int](v int) int {
+	var a A
+	var z B
+	p := &a[1][2]
+	(a[1]) = z
+	*p = v
+	return a[1][2]
+}
+
+func assignRedeclare[B ~[3]int](z B, v int) (int, int) {
+	var row B
+	p := &row[2]
+	row, n := z, 1
+	*p = v
+	return row[2], n
+}
+
+func assignRange[A ~[2]B, B ~[3]int](a A, v int) int {
+	var row B
+	p := &row[2]
+	var i int
+	for i, row = range a {
+		_ = i
+	}
+	*p = v
+	return row[2]
+}
+
+func namedOne[B ~[3]int](z B, v int) (r B) {
+	p := &r[2]
+	defer func() { *p = v }()
+	return z
+}
+
+func namedTwo[B ~[3]int](z B, v int) (r B, n int) {
+	p := &r[2]
+	defer func() { *p = v }()
+	return z, 2
+}
+
+func assignSelect[B ~[3]int](ch chan B, v int) int {
+	var row B
+	p := &row[2]
+	select {
+	case row = <-ch:
+	}
+	*p = v
+	return row[2]
+}
+
+// A generic struct holding the type parameter's array, assigned whole in a generic body, copies the array field in place.
+type tholder[B ~[3]int] struct {
+	n   int
+	row B
+}
+
+func holderWhole[B ~[3]int](h, k tholder[B], v int) string {
+	s := h.row[:]
+	h = k
+	s[2] = v
+	return fmt.Sprint(h)
+}
+
+// The address of an element of a type parameter's array reached through a struct field or a slice element names that
+// storage, not a copy of the element.
+func addrField[B ~[3]int](h tholder[B], v int) string {
+	q := &h.row[2]
+	*q = v
+	return fmt.Sprint(h)
+}
+
+func addrFieldPtr[B ~[3]int](h *tholder[B], v int) {
+	q := &h.row[2]
+	*q = v
+}
+
+func addrSliceElem[B ~[3]int](ss []B, v int) string {
+	q := &ss[1][2]
+	*q = v
+	return fmt.Sprint(ss)
+}
+
+func addrFieldOfElem[B ~[3]int](hs []tholder[B], v int) string {
+	q := &hs[1].row[2]
+	*q = v
+	return fmt.Sprint(hs)
+}
+
+// A swap of such structs keeps both values: each operand is copied before the first in-place copy overwrites it.
+func holderSwap[B ~[3]int](h, k tholder[B], v int) string {
+	s := h.row[:]
+	h, k = k, h
+	s[2] = v
+	return fmt.Sprint(h, k)
+}
+
+type tbox[T any] struct{ v T }
+
+func boxSwap[T any](a, b tbox[T]) string {
+	a, b = b, a
+	return fmt.Sprint(a, b)
+}
+
+// Under a pointer receiver the element's address is the receiver's own storage.
+func (h *tholder[B]) setAt(i, v int) {
+	q := &h.row[i]
+	*q = v
+}
+
+type towner[A ~[2]outer] struct{ arr A }
+
+func (o *towner[A]) leafAt(i, v int) {
+	q := &o.arr[i].v
+	*q = v
+}
+
+func (o *towner[A]) deferred(i, v int) { defer o.arr[i].Set(v) }
+
 type row3 [3]int
 type rows2 [2]row3
 
@@ -368,6 +489,31 @@ func main() {
 	fmt.Println("assign add:", assignAdd[[2][3]int](407))
 	fmt.Println("assign whole:", assignWhole[[2]outer](8))
 	fmt.Println("assign concrete:", assignConcrete(9))
+	z3 := [3]int{1, 2, 3}
+	fmt.Println("assign paren:", assignParen[[2][3]int](10))
+	fmt.Println(assignRedeclare(z3, 11))
+	fmt.Println("assign range:", assignRange([2][3]int{z3, z3}, 12))
+	fmt.Println("named one:", namedOne(z3, 13))
+	fmt.Println(namedTwo(z3, 14))
+	ch3 := make(chan [3]int, 1)
+	ch3 <- z3
+	fmt.Println("assign select:", assignSelect(ch3, 15))
+	fmt.Println("holder whole:", holderWhole(tholder[[3]int]{n: 1, row: [3]int{3, 0, 0}}, tholder[[3]int]{n: 5, row: [3]int{3, 0, 0}}, 16))
+	fmt.Println("addr field:", addrField(tholder[[3]int]{row: [3]int{0, 0, 0}}, 17))
+	hp3 := &tholder[[3]int]{row: [3]int{0, 0, 0}}
+	addrFieldPtr(hp3, 18)
+	fmt.Println("addr field ptr:", *hp3)
+	hp3.setAt(1, 21)
+	fmt.Println("addr receiver:", *hp3)
+	to := &towner[[2]outer]{arr: [2]outer{{}, {}}}
+	to.leafAt(0, 22)
+	to.deferred(1, 23)
+	fmt.Println("addr receiver leaf:", to.arr[0].v, to.arr[1].v)
+	fmt.Println("holder swap:", holderSwap(tholder[[3]int]{n: 1, row: [3]int{1, 1, 1}}, tholder[[3]int]{n: 2, row: [3]int{2, 2, 2}}, 24))
+	fmt.Println("holder swap named:", holderSwap(tholder[row3]{n: 1, row: row3{1, 1, 1}}, tholder[row3]{n: 2, row: row3{2, 2, 2}}, 25))
+	fmt.Println("box swap:", boxSwap(tbox[[2]int]{[2]int{1, 2}}, tbox[[2]int]{[2]int{3, 4}}), boxSwap(tbox[string]{"a"}, tbox[string]{"b"}))
+	fmt.Println("addr slice elem:", addrSliceElem([][3]int{{}, {}}, 19))
+	fmt.Println("addr field of elem:", addrFieldOfElem([]tholder[[3]int]{{row: [3]int{0, 0, 0}}, {row: [3]int{0, 0, 0}}}, 20))
 
 	// controls: one field past the element, the promoted spelling, a slice element and a local array
 	ah.sh[1].mu.Lock()

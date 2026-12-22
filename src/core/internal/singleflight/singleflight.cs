@@ -83,7 +83,7 @@ internal static partial /*<-*/channel<Result> DoChan⁔(/*this*/ ж<Group> Ꮡg,
         g.mu.Unlock();
         return ch.AsRecvOnly();
     }
-    var c = Ꮡ(new call(chans: [ch]));
+    var c = Ꮡ(new call(chans: [ch.AsSendOnly()]));
     c.Ꮡwg.Add(1);
     g.m[key] = c;
     g.mu.Unlock();
