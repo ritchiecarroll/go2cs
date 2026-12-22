@@ -2184,12 +2184,6 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			// The POINTER twin of the same hop — `any(p)` boxes the pointer, so it carries its Go
 			// type across even when nil (see typedNilInterfaceBoxing.go).
 			expr = v.boxPointerIntoEmptyInterface(v.info.TypeOf(callExpr), arg, expr)
-
-			// A method value renders as a lambda, `any(t.M)`: a cast in front of a bare one takes its parameter
-			// list for the operand (`(any)(nint p1) => t.M(p1)`, CS1002).
-			if v.methodValueRendersAsLambda(arg, expr) {
-				expr = fmt.Sprintf("(%s)", expr)
-			}
 		}
 
 		// A conversion between two DIFFERENT NAMED types that share a COMPOSITE underlying (net/mail
@@ -2307,7 +2301,9 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		}
 
 		// Determine if we need parentheses around the expression
-		if v.needsParentheses(arg) || v.isMethodValueLambda(arg, expr) {
+		// A method value renders as a lambda, `any(t.M)`: a cast in front of a bare one takes its parameter list for the
+		// operand (`(any)(nint p1) => t.M(p1)`, CS1002).
+		if v.needsParentheses(arg) || v.methodValueRendersAsLambda(arg, expr) {
 			// A shift or bitwise operand renders parenthesized already (parityOperatorEmission.go).
 			operand := fmt.Sprintf("(%s)", expr)
 
@@ -7228,14 +7224,6 @@ func (v *Visitor) needsParentheses(expr ast.Expr) bool {
 		// For any other expression types, err on the side of caution
 		return true
 	}
-}
-
-// isMethodValueLambda reports whether a method value rendered as a lambda (`() => cʗ1.Get()`), which a C# cast takes
-// only in parentheses: `any(c.Get)` is `((any)(() => cʗ1.Get()))`.
-func (v *Visitor) isMethodValueLambda(expr ast.Expr, rendered string) bool {
-	sel, ok := expr.(*ast.SelectorExpr)
-
-	return ok && v.isMethodValue(sel, false) && strings.HasPrefix(rendered, "(") && strings.Contains(rendered, ") => ")
 }
 
 // funcTypeLiteralConversion renders `(func(…) …)(x)` where x is a value of a defined func type of that signature.
