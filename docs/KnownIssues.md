@@ -4111,6 +4111,28 @@ These issues are fixed and affect only the releases each entry names.
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
+## With go2cs 1.26.12.1 or earlier, an assignment inside a new variable's initializer is lost {#with-go2cs-126121-or-earlier-an-assignment-inside-a-new-variables-initializer-is-lost}
+
+**Symptom.** A function literal in the statement that declares a new variable assigns an outer variable of the same
+name, and the outer variable keeps its old value. **Nothing reports it**:
+
+```go
+x := 1
+if x := do(func() { x = 5 }); x > 0 {
+	// ...
+}
+fmt.Println(x) // Go prints 5, the converted program 1
+```
+
+The same happens in a plain `x := do(…)` in a nested block, in `var x = …`, and in the header of a `for` or a `switch`.
+Where the outer variable is boxed, as an `err` whose address is taken is, the project does not build instead. `x++` and
+reads are right. An assignment to an element in a header, `if s[i] = 5; …`, goes to the outer `s[i]` when `s` or `i` is
+shadowed.
+
+**Workaround.** Give the new variable another name, or move the assignment in the header to a line before the
+statement.
+<!-- 2026-12-22, C2 (claude/c2-shadow-literal-assign, found by the A reviewer's random statement programs). -->
+
 ## With go2cs 1.26.12.1 or earlier, a type assertion accepts an array of another length, or a related func type {#with-go2cs-126121-or-earlier-a-type-assertion-accepts-an-array-of-another-length}
 
 **Symptom.** The program runs and takes a wrong branch, with no message:

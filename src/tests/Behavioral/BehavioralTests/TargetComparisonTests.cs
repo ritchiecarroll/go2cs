@@ -3667,6 +3667,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckSetegidBroadcastSeam() => CheckTarget("SetegidBroadcastSeam");
 
     [TestMethod]
+    public void CheckShadowInitializerAssign() => CheckTarget("ShadowInitializerAssign");
+
+    [TestMethod]
     public void CheckShadowLocalOverRecvName() => CheckTarget("ShadowLocalOverRecvName");
 
     [TestMethod]
