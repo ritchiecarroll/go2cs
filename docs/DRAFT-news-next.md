@@ -895,3 +895,14 @@
   so two of its disclosures are gone.
   <!-- converter convCallExpr.go reinterpretManagedEmission; unsafe.Pointer.OfWordValue. Behavioral rows UnsafePointerWordRead,
        AtlasNamedRefusals; reflect 451 + 15 on windows, linux-x64, linux-arm64, osx-x64 and osx-arm64. -->
+- SEAT claude/p5-newat-nil — **Fixed: `reflect.NewAt` of a nil pointer is a nil pointer.** It answered a pointer to a new
+  zero value, so protobuf's `proto.Clone` of a nil message gave an empty one, and a file descriptor written back out
+  carried `options:{}` where Go writes nothing.
+  <!-- src/core/reflect/value_impl.cs NewAt; behavioral test ReflectNewAtField. protobuf v1.36.12's own protodesc TestNewFile,
+       2026-12-22. -->
+- SEAT claude/p5-newat-nil — **Fixed: a converted test's goroutine that logs after its test has ended no longer ends the
+  whole run.** Go drops the record while other tests still run, and so it does for a subtest whose parent tests have all
+  ended. Once every test has ended, the log is still an error, as in Go. gin's TestH2c logs what `http.Serve` returned once its
+  listener is closed, and the 195 tests after it did not start.
+  <!-- src/core/testing/TestRunner.cs RootIsLive, TestExecution.cs Log; GolibTests LogAfterCompleteTests. gin v1.12.0's own
+       tests, 2026-12-22. -->
