@@ -195,13 +195,13 @@ partial struct wordAndNumber {
 }
 
 internal static void structs(@unsafe.Pointer up) {
-    fmt.Println("struct of an unsafe.Pointer:", words(new wordHolder(up.Value)).data == nil, words(new wordHolder()).data == nil,
-        rebuilt(new wordHolder(up.Value))._<wordHolder>().p == up, rebuilt(new wordHolder())._<wordHolder>().p == nil);
-    var both = rebuilt(new wordAndNumber(up.Value, 2))._<wordAndNumber>();
-    fmt.Println("beside a number:", words(new wordAndNumber(up.Value, 2)).data == nil, both.p == up, both.n);
+    fmt.Println("struct of an unsafe.Pointer:", words(new wordHolder(up)).data == nil, words(new wordHolder()).data == nil,
+        rebuilt(new wordHolder(up))._<wordHolder>().p == up, rebuilt(new wordHolder())._<wordHolder>().p == nil);
+    var both = rebuilt(new wordAndNumber(up, 2))._<wordAndNumber>();
+    fmt.Println("beside a number:", words(new wordAndNumber(up, 2)).data == nil, both.p == up, both.n);
     ref var v = ref heap<any>(out var Ꮡv);
 
-    v = new wordHolder(up.Value);
+    v = new wordHolder(up);
     global::go.golib.HeaderStore.Store(Ꮡv.Reinterpret<any, eface>(), words(new wordHolder()));
     fmt.Println("nil over a live one:", v._<wordHolder>().p == nil);
 }

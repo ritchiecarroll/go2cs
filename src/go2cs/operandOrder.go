@@ -913,7 +913,8 @@ func (v *Visitor) methodValueCopies(exprs []ast.Expr, assign bool) map[ast.Expr]
 
 // methodValueReceiverIsCopied reports whether sel is a method value whose receiver the value-argument arm evaluates
 // into a receiver copy rather than in place: a value method, direct or promoted, on any receiver that is not the same
-// at every call. An interface method and a pointer method bind a method group over the receiver in place.
+// at every call, and any method through a witnessed type parameter (shapeWitnessBoundReceiver). An interface method and
+// a pointer method bind a method group over the receiver in place.
 func (v *Visitor) methodValueReceiverIsCopied(sel *ast.SelectorExpr) bool {
 	selection := v.info.Selections[sel]
 
@@ -921,7 +922,7 @@ func (v *Visitor) methodValueReceiverIsCopied(sel *ast.SelectorExpr) bool {
 		return false
 	}
 
-	if pointerPromotedValuePath(selection) != nil {
+	if pointerPromotedValuePath(selection) != nil || v.shapeWitnessReceiverCall(sel.X) != "" {
 		return true
 	}
 
@@ -950,7 +951,8 @@ func (v *Visitor) methodValueReceiverIsCopied(sel *ast.SelectorExpr) bool {
 
 // assignmentReceiverIsCopied reports whether sel, a method value that is a whole right-hand side of an assignment, has
 // its receiver expression evaluated into a receiver copy by the assignment arm: a pointer-promoted embed copy, the
-// snapshot of an identifier, or hoistReceiverEvaluation's temp for any other receiver not the same at every call. An
+// receiver of a witnessed type parameter's method (shapeWitnessBoundReceiver), the snapshot of an identifier, or
+// hoistReceiverEvaluation's temp for any other receiver not the same at every call. An
 // interface method binds a method group in place, and a pointer method over a value receiver binds its address.
 func (v *Visitor) assignmentReceiverIsCopied(sel *ast.SelectorExpr) bool {
 	selection := v.info.Selections[sel]
@@ -959,7 +961,7 @@ func (v *Visitor) assignmentReceiverIsCopied(sel *ast.SelectorExpr) bool {
 		return false
 	}
 
-	if pointerPromotedValuePath(selection) != nil {
+	if pointerPromotedValuePath(selection) != nil || v.shapeWitnessReceiverCall(sel.X) != "" {
 		return true
 	}
 
