@@ -83,6 +83,14 @@ namespace go.golib;
         return new PanicException(TokenArithmeticMessage);
     }
 
+    /// <summary>
+    /// A read or a write through a pointer that arithmetic moved outside the Go array or variable it was made from
+    /// (<c>golib.NativeExtent</c>): what lies there is not what lies there in Go.
+    /// </summary>
+    internal static PanicException OutsideItsGoValue(Type pointee) =>
+        new((@string)($"go2cs: a *{GoReflect.GoTypeName(pointee)} that pointer arithmetic moved outside the Go array or variable it was made from " +
+            "cannot be read or written (go2cs keeps every array in storage of its own, also one inside a struct, so the field next to it is not there)"));
+
     private const string OrderTokenDereferenceMessage =
         $"{RuntimeErrorMessage}dereference of a managed pointer with no address "
         + "(*{0} over 0x{1} — the order token of a reference-bearing pointee at offset 0, Q44 §10.3 "

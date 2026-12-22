@@ -81,6 +81,9 @@ func (v *Visitor) visitFile(file *ast.File) {
 	// a send (see markChanDirNarrowSlots)
 	v.markChanDirNarrowSlots(file)
 
+	// Record the slices that Go assigns to a type parameter over them (see markSliceIntoTypeParamSlots)
+	v.markSliceIntoTypeParamSlots(file)
+
 	// Mark the func literals whose destination is an empty interface, at every position (see
 	// markEmptyInterfaceFuncLits)
 	v.markEmptyInterfaceFuncLits(file)
@@ -103,6 +106,7 @@ func (v *Visitor) visitFile(file *ast.File) {
 
 	// Bind each ambiguous import qualifier as this file imports it (ambiguousQualifiers.go)
 	v.fileAmbiguousReferents = v.ambiguousReferentsOf(file)
+	v.fileQualifierPaths = v.qualifierPathsOf(file)
 
 	// The comma-ok map reads whose value a miss never shows, the warned array instantiations (arrayTypeArgZero.go), the
 	// warned func values over an anonymous struct (nonSelfConstraintProxyFuncValue.go), and the warned header stores that
@@ -273,6 +277,7 @@ func (v *Visitor) visitFile(file *ast.File) {
 
 	v.outputBuilder, v.emittedClassName, cgoEmittingPseudoPackage = packageBuilder, packageClassName, false
 	v.recordImplementerConstraintInstances(file)
+	v.recordShapeWitnessConversions()
 
 	// Every unnamed struct type the file writes has its C# name by now (see recordNamedUnnamedStructMoves)
 	v.recordNamedUnnamedStructMoves(file, nil)
@@ -356,7 +361,7 @@ func (v *Visitor) visitFile(file *ast.File) {
 		// external variant that DOT-imports the package under test (unicode's letter_test) yet still
 		// references its types qualified; importQualifier is a no-op for any package that isn't renamed, so
 		// a non-colliding supplied alias is byte-identical.
-		alias = getSanitizedImport(importQualifier(alias))
+		alias = emittedUsingAlias(alias)
 
 		// Skip when the canonical alias collides with one a real import already bound to a DIFFERENT
 		// namespace: cryptobyte's asn1.go imports `encoding_asn1 "encoding/asn1"` (referenced by type,

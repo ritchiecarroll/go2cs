@@ -154,11 +154,12 @@ func isNumericType(typ types.Type) bool {
 }
 
 // localTypeUsedTypeParams returns the names of the ENCLOSING function's type parameters that a
-// local named type actually references, in the function's own declaration order. Only these are
-// threaded onto the lifted declaration (coordinator scoping directive, 2026-08-23): a local type
-// that references none lifts exactly as it did before, which keeps every existing lift site in the
-// corpus byte-identical — a site that had needed a parameter could not have compiled. A DEFINED local type is the
-// exception: it binds every parameter of the function (localBoundTypeParams), and so does what names one.
+// lifted type binds, in the function's own declaration order. A function-local NAMED type of a
+// generic function binds them ALL, as Go names it with every type argument and makes each
+// instantiation a type of its own (ruled 2026-12-18); an anonymous type binds the ones it
+// references, a local named type among them included. A local type of a function without type
+// parameters binds none and lifts exactly as it always has (the 2026-08-23 scoping directive kept
+// those byte-identical, and still does).
 //
 // Go's rule is what makes the "used" set well-defined: a local type may reference the enclosing
 // function's type parameters and nothing else generic, so walking the type's own structure for
@@ -227,11 +228,17 @@ func (v *Visitor) localTypeUsedTypeParams(t types.Type) []string {
 				walk(shape.TypeArgs().At(i), depth+1)
 			}
 
-			walk(shape.Underlying(), depth+1)
-
-			for _, typeParam := range localBoundTypeParams(shape) {
-				walk(typeParam, depth+1)
+			// A FUNCTION-LOCAL named type binds every parameter of the function it is declared in, as Go names it
+			// (`main.plain[int,string]` for `type plain struct{ n int }` in `func f[K comparable, V any]`): each
+			// instantiation is a type of its own, so two lifts that bound only the parameters the type uses were one
+			// C# type where Go has two. An erased parameter binds what its pointer type mentions.
+			if shape.TypeArgs().Len() == 0 && functionLocalNamed(shape) {
+				for _, typeParam := range localTypeEnclosingParams(shape) {
+					walk(typeParam, depth+1)
+				}
 			}
+
+			walk(shape.Underlying(), depth+1)
 		case *types.Alias:
 			walk(shape.Rhs(), depth+1)
 		}

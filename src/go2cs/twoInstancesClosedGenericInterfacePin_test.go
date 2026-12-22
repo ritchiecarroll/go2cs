@@ -16,14 +16,13 @@ import (
 	"testing"
 )
 
-// TestTwoInstancesToOneClosedGenericInterfacePinned pins the Known issue "Two instantiations of one generic type,
-// converted to one instantiation of a generic interface, do not build": another package's `TBox[int]` and `TBox[bool]`,
-// each converted by pointer to `Tagged[string]`, whose method does not mention its parameter. Neither pair takes the
-// open route (the interface is generic, and its argument is not the type's own), so each is recorded CLOSED, and the
-// pointer adapter go2cs-gen writes for a closed record is named from the type and the interface without their type
-// arguments: both casts name one class, which is defined twice (CS0102/CS0111/CS8646). An internal test's cast of a
-// production generic records and names its pair the same way. A cure changes the casts.
-func TestTwoInstancesToOneClosedGenericInterfacePinned(t *testing.T) {
+// TestTwoInstancesToOneClosedGenericInterface: another package's `TBox[int]` and `TBox[bool]`, each converted by pointer
+// to `Tagged[string]`, whose method does not mention its parameter. Neither pair takes the open route (the interface is
+// generic, and its argument is not the type's own), so each is recorded CLOSED, and the pointer adapter go2cs-gen writes
+// for a closed record is named from the type and the interface without their type arguments. The second adapter of a name
+// takes a number, which its record and its cast both carry; without it one class was defined twice
+// (CS0102/CS0111/CS8646).
+func TestTwoInstancesToOneClosedGenericInterface(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
 	root := t.TempDir()
@@ -81,8 +80,10 @@ func main() {
 	appOut := filepath.Join(options.go2csPath, "src", "example.com", "tagtwo")
 	main := readGenerated(t, filepath.Join(appOut, "main.cs"))
 
-	if got := strings.Count(main, "new lib_TBoxжTagged(Ꮡ("); got != 2 {
-		t.Errorf("both casts should name the one closed adapter, lib_TBoxжTagged; found %d in:\n%s", got, main)
+	for _, cast := range []string{"new lib_TBoxжTagged(Ꮡ(", "new lib_TBoxжTaggedᴛ2(Ꮡ("} {
+		if got := strings.Count(main, cast); got != 1 {
+			t.Errorf("each cast should name an adapter of its own, %s; found %d in:\n%s", cast, got, main)
+		}
 	}
 
 	info := readGenerated(t, filepath.Join(appOut, "package_info.cs"))
@@ -91,7 +92,7 @@ func main() {
 		recorded := false
 
 		for _, line := range strings.Split(info, "\n") {
-			if strings.Contains(line, "[assembly: GoImplement<") && strings.Contains(line, instance) && strings.Contains(line, "Tagged<@string>>(Pointer = true)") {
+			if strings.Contains(line, "[assembly: GoImplement<") && strings.Contains(line, instance) && strings.Contains(line, "Tagged<@string>>(Pointer = true") {
 				recorded = true
 			}
 		}

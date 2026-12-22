@@ -19,7 +19,7 @@
 // That form's failure is not a wrong answer — both adapters alias the same box and compare
 // equal — but a NON-DETERMINISTIC dynamic type, since AdapterRegistry registration is
 // first-wins across assemblies. The remaining negatives — a named FUNC type, an unexported
-// interface, a generic, and (pointer-only) an unexported TARGET — must all still take the path
+// interface, and (pointer-only) an unexported TARGET — must all still take the path
 // they took before, which is what keeps the rule from over-recording.
 package main
 
@@ -110,7 +110,7 @@ func main() {
 	// adapter class would be `internal`, so no record may advertise it.
 	fmt.Println("unexported-target:", ledger.Count(6))
 
-	// NEGATIVE — a GENERIC implementer, never converted to the interface.
+	// A GENERIC implementer, never converted to the interface; recorded by its definition.
 	b := ledger.Box[int]{V: 9}
 	fmt.Println("generic:", b.Value(), b.V)
 

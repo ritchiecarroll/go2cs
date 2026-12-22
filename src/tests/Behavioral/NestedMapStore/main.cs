@@ -74,10 +74,12 @@ internal static void main() { GoFrame ᒐ = default; try {
     builtin.MapRef(m["x"])["w"] += 5;
     builtin.MapRef(m["x"])["w"] <<= 2;
     builtin.MapRef(m["x"])["w"] &= ~(nint)(4);
-    builtin.MapRef(m[key("x")])[key("z")]++;
     var evalᴛ1 = key("x");
     var evalᴛ2 = key("z");
-    builtin.MapRef(m[evalᴛ1])[evalᴛ2] += 2;
+    builtin.MapRef(m[evalᴛ1])[evalᴛ2]++;
+    var evalᴛ3 = key("x");
+    var evalᴛ4 = key("z");
+    builtin.MapRef(m[evalᴛ3])[evalᴛ4] += 2;
     fmt.Println(m);
 
     (builtin.MapRef(m["x"])["a"], builtin.MapRef(m["x"])["b"]) = (1, 2);

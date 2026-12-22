@@ -1181,12 +1181,37 @@ A literal compared with an inline array is the member's constructor too: `g.Data
 `g.Data4 == new array8<byte>()`, compared by the member's own `==`, and two inline arrays compare the same way. A
 switch on an inline array compares each case with its tag, so an array literal case is the member's constructor as
 well: `case [4]byte{224, 0, 0, 1}:` under `switch mq.Multiaddr` is `case var ᴛ when ᴛ == new array4<byte>(224, 0, 0, 1)`.
-Comparing an inline array with any other array value (a variable, a call result) has no spelling, as a store of one
-has not (below). Guarded by `TestForeignInlineArrayComparesWithALiteral`, where an external test compares an admitted
+Compared with any other array value (a variable, a call result), the field is read as a value (next). Guarded by `TestForeignInlineArrayComparesWithALiteral`, where an external test compares an admitted
 struct's field and switches on it, and by `InlineArrayFields`, whose `main` compares `mreqn`'s fields with literals in
 both operand orders and switches on one, output-compared vs `go run`.
 <!-- x/sys v0.47.0's windows tests, TestGUID: CS0019 x1 with the literal spelled as array<T> (P1, 2026-12-15). The
      switch form: P3 SF1 on 150919a2f0; at that tip the row's two literal cases read `ᴛ == array<byte>([…])`, CS0019 x2. -->
+
+Another package's inline array READ as a value is a Go `[N]T` like any other, so it is read out as its `array<T>` copy,
+`x.f.ΔCopy()`, whatever takes it: a variable, an argument, a result, an element, a map key, a channel or an interface.
+Its element, slice, address, `range`, `len` and `cap`, and a comparison the member's own `==` does, keep the member.
+
+<!-- source: src/tests/Behavioral/InlineArrayFields/foreign_read.go:41-45 -->
+```go
+	d := o.req.Address
+	d[0] = 50
+	var e [4]byte
+	e = o.req.Address
+	e[1] = 9
+```
+<!-- source: src/tests/Behavioral/InlineArrayFields/foreign_read.cs.target:75-79 -->
+```csharp
+    var d = o.req.Address.ΔCopy();
+    d[0] = 50;
+    array<byte> e = new(4);
+    e.Assign(o.req.Address.ΔCopy());
+    e[1] = 9;
+```
+
+A func literal that slices such a field cuts the slice from the field's address, so it shares the variable with the
+function around it instead of taking a snapshot. The declaring package never reads its own inline array whole: that use
+keeps the type out of the admission (GO2CS2009). Guarded by `InlineArrayFields` (`foreign_read.go`), output-compared vs
+`go run`, and by `TestInlineArrayForeignValueReads`.
 
 A store of any OTHER array value into an inline array (a variable, a call result) has no spelling and is a C# compile
 error ([Known issues](../KnownIssues.md#a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile),
@@ -2219,10 +2244,11 @@ gofuzz's `MakeSlice` and reflect2's `UnsafeGetIndex`.
 golib carries the run-time form of `arrayElemFactory`, `GoReflect.ElementZeroFactory`:
 
 - an unnamed, generic, non-inline array element whose dims the descriptor carries is built at those dims;
-- a converted struct that implements go2cs-gen's construction hook (`IGoZeroConstructed`) is built through that hook;
+- a converted struct that implements go2cs-gen's construction hook (`IGoZeroConstructed`) is built through that hook,
+  unless the zero it builds is `default` (`Box[int]`, which carries the hook because `Box[T]` does);
 - every other element returns null, so `default(T)` stands.
 
-<!-- source: src/core/golib/GoReflect.ValueMarshalling.cs:852-868 -->
+<!-- source: src/core/golib/GoReflect.ValueMarshalling.cs:852-871 -->
 ```csharp
 internal static Func<object>? ElementZeroFactory(Type elem, nint[]? elemDims)
 {
@@ -2235,6 +2261,9 @@ internal static Func<object>? ElementZeroFactory(Type elem, nint[]? elemDims)
 
     if (elem.IsValueType && typeof(IGoZeroConstructed).IsAssignableFrom(elem))
     {
+        if (GoTypeOps.Of(elem) is GoTypeOps.IDimsBox { ZeroIsBuilt: false })
+            return null;
+
         IGoZeroConstructed template = (IGoZeroConstructed)DefaultValueOf(elem)!;
         return template.GoZeroNew;
     }
@@ -2248,7 +2277,7 @@ element dims from the slice descriptor, and records those dims on the new backin
 hand still reads them. It records the key dims of the first map the element chain reaches the same way, the record
 the converter's own slice creations make. `MakeSizedArray` applies the same factory at its innermost level:
 
-<!-- source: src/core/reflect/value_impl.cs:2287-2301 -->
+<!-- source: src/core/reflect/value_impl.cs:2289-2304 -->
 ```csharp
 object made = GoReflect.MakeContainer(st, len, cap);
 GoReflect.FillElementZeros(made, arrayDimsOfReflectType(typ.Elem()));

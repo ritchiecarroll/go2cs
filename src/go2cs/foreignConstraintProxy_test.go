@@ -24,6 +24,10 @@ import (
 // published a concrete proxy for the element itself (the `own` arm, std's fips140 ecdh/ecdsa shape), which still wins.
 // A written instantiation renders the proxy too: a type assertion's AST type walk rendered the box.
 //
+// Each type holds its parameter only behind a func, which is what keeps it on the proxy: a type that holds the
+// parameter itself takes a shape witness, so its field is the box (`Held`, whose instantiation names the box and the
+// interface package's witness).
+//
 // Controls: `own` instantiating its constraint over elem's Node publishes the concrete proxy and b1 names it, binding
 // nothing; `twin` publishes two concrete proxies of one name (two elements called Node) and its consumer refuses to
 // choose, leaving the box.
@@ -39,9 +43,13 @@ func TestForeignConstraintNamesTheInterfacePackagesProxy(t *testing.T) {
 
 type Lesser[T any] interface{ Less(T) bool }
 
-type Ord2[T Lesser[T]] struct{ V T }
+type Ord2[T Lesser[T]] struct{ New func() T }
 
-func (o Ord2[T]) Below(t T) bool { return o.V.Less(t) }
+func (o Ord2[T]) Below(t T) bool { return o.New().Less(t) }
+
+type Held[T Lesser[T]] struct{ V T }
+
+func (h Held[T]) Below(t T) bool { return h.V.Less(t) }
 `)
 	writeModuleFile(t, filepath.Join(appDir, "elem", "elem.go"), `package elem
 
@@ -61,9 +69,11 @@ import "example.com/fcp/elem"
 
 type Lesser2[T any] interface{ Less(T) bool }
 
-type Ord3[T Lesser2[T]] struct{ V T }
+type Ord3[T Lesser2[T]] struct{ New func() T }
 
-func Make(k int) Ord3[*elem.Node] { return Ord3[*elem.Node]{V: &elem.Node{K: k}} }
+func Make(k int) Ord3[*elem.Node] {
+	return Ord3[*elem.Node]{New: func() *elem.Node { return &elem.Node{K: k} }}
+}
 `)
 	writeModuleFile(t, filepath.Join(appDir, "twin", "twin.go"), `package twin
 
@@ -74,10 +84,10 @@ import (
 
 type Lesser3[T any] interface{ Less(T) bool }
 
-type Ord4[T Lesser3[T]] struct{ V T }
+type Ord4[T Lesser3[T]] struct{ New func() T }
 
-var A = Ord4[*elem.Node]{V: &elem.Node{}}
-var B = Ord4[*elem2.Node]{V: &elem2.Node{}}
+var A = Ord4[*elem.Node]{New: func() *elem.Node { return &elem.Node{} }}
+var B = Ord4[*elem2.Node]{New: func() *elem2.Node { return &elem2.Node{} }}
 `)
 	writeModuleFile(t, filepath.Join(appDir, "b1", "b1.go"), `package b1
 
@@ -88,7 +98,11 @@ import (
 	"example.com/fcp/twin"
 )
 
-func Make(k int) lib.Ord2[*elem.Node] { return lib.Ord2[*elem.Node]{V: &elem.Node{K: k}} }
+func Make(k int) lib.Ord2[*elem.Node] {
+	return lib.Ord2[*elem.Node]{New: func() *elem.Node { return &elem.Node{K: k} }}
+}
+
+func Hold(k int) lib.Held[*elem.Node] { return lib.Held[*elem.Node]{V: &elem.Node{K: k}} }
 
 func Own(k int) own.Ord3[*elem.Node] { return own.Make(k) }
 
@@ -111,7 +125,8 @@ func (n *mnode) Less(o *mnode) bool { return n.k < o.k }
 func main() {
 	var a any = b1.Make(1)
 	x, ok := a.(lib.Ord2[*elem.Node])
-	fmt.Println(x.Below(&elem.Node{K: 2}), ok, lib.Ord2[*mnode]{V: &mnode{1}}.Below(&mnode{0}))
+	fmt.Println(x.Below(&elem.Node{K: 2}), ok, lib.Ord2[*mnode]{New: func() *mnode { return &mnode{1} }}.Below(&mnode{0}))
+	fmt.Println(b1.Hold(1).Below(&elem.Node{K: 2}), lib.Held[*mnode]{V: &mnode{1}}.Below(&mnode{0}))
 }
 `)
 
@@ -157,6 +172,8 @@ func main() {
 		{"main binds it too", mainInfo, nodeBind},
 		{"main's own element takes the generic proxy", mainCS, "new lib.Ord2<lib.жLesser<mnode>>("},
 		{"main binds its own element", mainInfo, "[assembly: GoImplement<mnode, go.example.com.fcp.lib_package.Lesser<mnode>>(ConstraintProxy = true)]"},
+		{"a type that holds its parameter takes the witness", b1CS, "lib.Held<ж<elem.Node>, lib.LesserΔshapeDyn<ж<elem.Node>, ж<elem.Node>>> Hold("},
+		{"so does main's own element", mainCS, "new lib.Held<ж<mnode>, lib.LesserΔshapeDyn<ж<mnode>, ж<mnode>>>("},
 		{"control: own publishes its concrete proxy", ownInfo, "[assembly: GoImplement<go.example.com.fcp.elem_package.Node, Lesser2<go.example.com.fcp.elem_package.Node>>(ConstraintProxy = true)]"},
 		{"control: b1 names own's concrete proxy", b1CS, "own.Ord3<own.NodeжLesser2> Own("},
 		{"control: twin's two same-named proxies are refused, leaving the box", b1CS, "twin.Ord4<ж<elem.Node>> Twin("},

@@ -150,37 +150,38 @@ public class MapKeyDimsCarrierTests
     }
 
     /// <summary>
-    /// PINNED, out of scope (the nil-map design call; P3's step-1 SHOULD-FIX, COORD ruling 2026-12-08T13:36:56Z): the
-    /// address of a NIL map, <c>&amp;m</c> for <c>var m map[[2]int32]bool</c>, is a live pointer whose map has no store
-    /// to record on, so <c>reflect.TypeOf(&amp;m).Elem().Key().Len()</c> refuses by name where Go reads 2. The converter
-    /// moves <c>m</c> to the heap as <c>heap&lt;T&gt;(out var Ꮡm)</c>; this is that box. A live map made by a literal is
+    /// The address of a NIL map, <c>&amp;m</c> for <c>var m map[[2]int32]bool</c>, is a live pointer whose map has no
+    /// store to record on. The converter moves <c>m</c> to the heap as <c>heap&lt;T&gt;(out var Ꮡm)</c>, whose box says
+    /// no length, so a read of the box alone refuses by name; the converter names the lengths where the address enters
+    /// <c>any</c>, <c>Ꮡm.OrTypedNilKeyDims([2L])</c>, and the read answers 2 as in Go. A live map made by a literal is
     /// the control.
     /// </summary>
     [TestMethod]
-    public void PinnedTheKeyOfANilMapBehindItsAddressRefusesByName()
+    public void TheKeyOfANilMapBehindItsAddressIsNamedWhereItEntersAny()
     {
         _ = builtin.heap<map<array<int32>, bool>>(out ж<map<array<int32>, bool>> address);
         string? refusal = RefusalOf(() => reflect.TypeOf(address).Elem().Key().Len());
 
-        Assert.IsNotNull(refusal, "the shape is disclosed as refused; an answer means the pin is stale");
+        Assert.IsNotNull(refusal, "the box alone names no length");
         StringAssert.Contains(refusal, "is not known", "the refusal must name the missing length");
+        Assert.AreEqual((nint)2, reflect.TypeOf(address.OrTypedNilKeyDims([2L])).Elem().Key().Len(), "the address the converter writes into any");
 
         _ = builtin.heap(GoReflect.WithMapKeyDims(new map<array<int32>, bool>(), 2), out ж<map<array<int32>, bool>> live);
         Assert.AreEqual((nint)2, reflect.TypeOf(live).Elem().Key().Len(), "the control: a recorded live map answers");
     }
 
     /// <summary>
-    /// PINNED, out of scope (the nil-map design call, as above): <c>new(map[[2]int32]bool)</c> points at a nil map, so
-    /// <c>reflect.TypeOf(q).Elem().Key().Len()</c> refuses by name where Go reads 2. The read is the converter's own
-    /// spelling into <c>any</c>, <c>q.OrTypedNilKeyDims([2L])</c>, so a cure there flips this pin.
+    /// <c>q := new(map[[2]int32]bool)</c> points at a nil map, and <c>reflect.TypeOf(q).Elem().Key().Len()</c> reads 2
+    /// as in Go, through the converter's own spelling into <c>any</c>, <c>q.OrTypedNilKeyDims([2L])</c>. The call
+    /// written in place, <c>reflect.TypeOf(new(map[[2]int32]bool))</c>, is passed bare and still refuses (KnownIssues).
     /// </summary>
     [TestMethod]
-    public void PinnedTheKeyOfANilMapMadeByNewRefusesByName()
+    public void TheKeyOfANilMapMadeByNewIsNamedWhereItEntersAny()
     {
         ж<map<array<int32>, bool>> q = builtin.@new<map<array<int32>, bool>>();
-        string? refusal = RefusalOf(() => reflect.TypeOf(q.OrTypedNilKeyDims([2L])).Elem().Key().Len());
+        string? refusal = RefusalOf(() => reflect.TypeOf(q).Elem().Key().Len());
 
-        Assert.IsNotNull(refusal, "the shape is disclosed as refused; an answer means the pin is stale");
-        StringAssert.Contains(refusal, "is not known", "the refusal must name the missing length");
+        Assert.IsNotNull(refusal, "the pointer alone names no length");
+        Assert.AreEqual((nint)2, reflect.TypeOf(q.OrTypedNilKeyDims([2L])).Elem().Key().Len());
     }
 }

@@ -42,7 +42,7 @@ public static @string String<K, V>(this Pair<K, V> p) {
 }
 
 public static V /*old*/ Swap<K, V>(this ref Pair<K, V> p, V v) {
-    V old = builtin.GoZero<V>();
+    V old = default!;
 
     (old, p.v) = (p.v.ΔCopy(), v.ΔCopy());
     return old;

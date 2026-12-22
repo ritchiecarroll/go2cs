@@ -75,4 +75,68 @@ public partial struct Both_R0 /*dyn*/ {
 
 public static (Both_R0, error) Both() { return (new Both_R0(6), default); }
 
+partial interface Mover<T> {
+    T Move(T _);
+}
+
+public static T WalkAll<T, M>(slice<M> ms, T v)
+    where M : Mover<T>
+{
+    v = v.ΔCopy();
+
+    foreach (var (_, m) in range(ms)) {
+        v = m.Move(v);
+    }
+    return v;
+}
+
+public partial interface Count_T /*dyn*/ {
+    nint Len();
+}
+
+public static nint /*n*/ Count<T>(slice<T> xs)
+    where T : Count_T
+{
+    nint n = default;
+
+    foreach (var (_, x) in range(xs)) {
+        n += x.Len();
+    }
+    return n;
+}
+
+public static any Zero<T>(slice<T> xs) {
+    T z = builtin.GoZero<T>();
+    return (z).OrTypedNilOf();
+}
+
+public static Namer /*last*/ Last<T, TΔNamer>(slice<T> xs)
+    where TΔNamer : struct, NamerΔshape<T>
+{
+    Namer last = default;
+
+    T z = builtin.GoZero<T>();
+    last = ((any)(z.ΔCopy()).OrTypedNilOf())?._<Namer>();
+    foreach (var (_, vᴛ1) in range(xs)) {
+        var x = vᴛ1.ΔCopy();
+
+        last = ((any)(x.ΔCopy()).OrTypedNilOf())?._<Namer>();
+    }
+    return last;
+}
+
+public partial interface Boxed_T /*dyn*/ {
+    @string Name();
+}
+
+public static slice<any> Boxed<T>(slice<T> xs) {
+    var pad = new slice<T>(len(xs) + 1);
+    copy(pad, xs);
+    var @out = slice<any>([]);
+    foreach (var (_, p) in range(pad)) {
+        @out = append(@out, (any)((p.ΔCopy()).OrTypedNilOf()));
+    }
+    return @out;
+}
+
 } // end lib_package

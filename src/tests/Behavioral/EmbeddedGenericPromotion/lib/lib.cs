@@ -1,6 +1,7 @@
 namespace go.EmbeddedGenericPromotion;
 
 using fmt = fmt_package;
+using sync = sync_package;
 
 partial class lib_package {
 
@@ -54,6 +55,10 @@ internal static slice<@string> KindNames⁔<T, TΔObject>(/*this*/ Kinds<T, TΔO
         @out[i] = TΔObject.Kind(item);
     }
     return @out;
+}
+
+partial struct Guard {
+    /*embed*/ public sync_package.RWMutex RWMutex;
 }
 
 } // end lib_package

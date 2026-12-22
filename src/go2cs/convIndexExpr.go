@@ -20,6 +20,7 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 	if name, ok := v.genericAliasUse(indexExpr); ok {
 		return name
 	}
+	v.markBoundedArrayView(indexExpr.X)
 
 	// A generic func instantiation used as a value lifts its written type arguments' anonymous structs.
 	v.liftUncalledInstantiationAnonStructs(indexExpr.X, []ast.Expr{indexExpr.Index})

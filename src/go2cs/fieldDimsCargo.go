@@ -54,9 +54,10 @@ import (
 //     rather than `array<T>`/`map<K,V>`. An ALIAS for one IS its target and is stamped
 //     (types.Unalias resolves it). This is the same one-sentence boundary the chan-direction cargo
 //     draws -- aliases resolve, defined types do not.
-//   - a SECOND nesting level -- `map[K]map[[2]string]V`, `[][2]int`, a func field's parameters. The
-//     cargo has exactly one Elem() slot and one Key() slot, so a second level has nowhere to live,
-//     and no measured consumer asks (the r39d rule). The one exception is the KEY of the first map
+//   - a second level of KEY -- `map[K]map[[2]string]V` -- or a func field's parameters. The cargo has
+//     exactly one Key() slot, so a second level has nowhere to live, and no measured consumer asks (the
+//     r39d rule). The array under a second container (`[][][2]int`, `map[K][][2]int`) IS stamped: the
+//     Elem() slot is a flat list. The one exception for a key is the KEY of the first map
 //     a slice, array or channel field's element chain reaches (`[]map[[2]int]bool`): the container
 //     has no key of its own, so its Key() slot carries that map's (elementChainMapKeyDims), as a
 //     defined container's declaration does, because without it reflect panicked on Key().Len().
@@ -103,7 +104,10 @@ func fieldCargoDims(t types.Type) (elemDims []int64, keyDims []int64) {
 
 		keyDims = elementChainMapKeyDims(core.Elem())
 	case *types.Map:
-		elemDims = arrayOfDims(core.Elem(), types.Unalias)
+		if elemDims = arrayOfDims(core.Elem(), types.Unalias); len(elemDims) == 0 {
+			elemDims = elementChainArrayDims(core.Elem())
+		}
+
 		keyDims = arrayOfDims(core.Key(), types.Unalias)
 	case *types.Slice:
 		// The map ELEMENT's case again, for the same reason and with the same remedy: a slice's
@@ -115,7 +119,13 @@ func fieldCargoDims(t types.Type) (elemDims []int64, keyDims []int64) {
 		// identically, and intern as ONE canonical reflect.Type. That defeats DeepEqual's own
 		// `if v1.Type() != v2.Type()` guard and makes it answer TRUE for two values of different Go
 		// types -- a wrong answer, not a wrong name. See docs/phase4/DESIGN-descriptor-cargo.md.
-		elemDims = elementArrayDims(core.Elem())
+		//
+		// An array under a second container (`[][][2]float64`, a GeoJSON polygon) is on the same flat list: each
+		// Elem() hands it down unshifted until the array consumes it.
+		if elemDims = elementArrayDims(core.Elem()); len(elemDims) == 0 {
+			elemDims = elementChainArrayDims(core.Elem())
+		}
+
 		keyDims = elementChainMapKeyDims(core.Elem())
 	case *types.Chan:
 		// And once more, one accessor over: a channel's element is a type-only position too, so
@@ -184,10 +194,7 @@ func zeroLengthAboveAnArray(dims []int64) bool {
 // unshifted at every hop, so `[]*[3]int` and `[][3]int` carry the identical stamp and each accessor
 // takes back its own share on the way out.
 //
-// It deliberately stops at one container: a `[][]  [3]int` would need the outer slice's single
-// elemDims slot to hold the inner slice's element dims, and there is one slot. That is the same
-// second-nesting-level limit the map-of-maps row records, and it is left recorded rather than
-// worked around (the r39d rule: never invent what no source knows).
+// It stops at one container; fieldCargoDims walks a slice's or map's further ones (elementChainArrayDims).
 func elementArrayDims(elem types.Type) []int64 {
 	resolved := types.Unalias(elem)
 

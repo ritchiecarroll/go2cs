@@ -72,7 +72,17 @@ func fields[T any](x any) string {
 	return fmt.Sprint("other ", ok)
 }
 
+// A pointer type declared in a generic function.
+func localPointer[T any](v T) int {
+	type ptr *int
+	n := 3
+	var p ptr = &n
+	*p++
+	return n
+}
+
 func main() {
+	fmt.Println(localPointer("a"))
 	blank()
 	appends()
 	fmt.Println(labels(true, nil), labels(false, nil), labels(1, nil), labels(truth(true), nil), initialized())

@@ -27,17 +27,24 @@ var packageHiddenSystemNames map[string][]int
 const systemNamespaceName = "System"
 
 // hiddenSystemNames collects packageHiddenSystemNames for pkg: the types and aliases of its package scope
-// (with those of the package an external test package tests), the exported ones a dot import brings in, and
-// every type parameter. A type parameter hides the name only inside its own declaration, and naming the
-// framework type in full elsewhere in that package is no more than longer. A type declared inside a function
-// is lifted under that function's name and hides nothing.
+// (with those of the package an external test package tests), the exported ones a dot import brings in, the
+// name each import gives a file, and every type parameter. An import's name hides the framework type only in
+// its own file, and a type parameter only inside its own declaration; naming the framework type in full
+// elsewhere in that package is no more than longer. A type declared inside a function is lifted under that
+// function's name and hides nothing.
 func hiddenSystemNames(pkg *packages.Package) map[string][]int {
 	hidden := map[string][]int{}
+
+	hide := func(name string, arity int) {
+		if (name == systemNamespaceName || systemCollidingTypeNames.Contains(name)) && !slices.Contains(hidden[name], arity) {
+			hidden[name] = append(hidden[name], arity)
+		}
+	}
 
 	add := func(object types.Object) {
 		typeName, isType := object.(*types.TypeName)
 
-		if !isType || typeName.Name() != systemNamespaceName && !systemCollidingTypeNames.Contains(typeName.Name()) {
+		if !isType {
 			return
 		}
 
@@ -57,9 +64,7 @@ func hiddenSystemNames(pkg *packages.Package) map[string][]int {
 			}
 		}
 
-		if !slices.Contains(hidden[typeName.Name()], arity) {
-			hidden[typeName.Name()] = append(hidden[typeName.Name()], arity)
-		}
+		hide(typeName.Name(), arity)
 	}
 
 	for _, scope := range packageInfoTypeScopes(pkg.Types) {
@@ -70,11 +75,19 @@ func hiddenSystemNames(pkg *packages.Package) map[string][]int {
 
 	for _, file := range pkg.Syntax {
 		for _, spec := range file.Imports {
-			if spec.Name == nil || spec.Name.Name != "." {
+			imported := pkg.Imports[strings.Trim(spec.Path.Value, "\"`")]
+
+			if imported == nil || imported.Types == nil {
 				continue
 			}
 
-			if imported := pkg.Imports[strings.Trim(spec.Path.Value, "\"`")]; imported != nil && imported.Types != nil {
+			switch {
+			case spec.Name == nil:
+				// The file names the package by a C# using alias, `using Action = …Action_package;`.
+				hide(imported.Types.Name(), 0)
+			case spec.Name.Name != ".":
+				hide(spec.Name.Name, 0)
+			default:
 				scope := imported.Types.Scope()
 
 				for _, name := range scope.Names() {

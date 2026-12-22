@@ -40,7 +40,6 @@ using static go.main_package;
 [assembly: GoImplement(typeof(go.WitnessGenericInterface.lib_package.Mem<,>), typeof(go.WitnessGenericInterface.lib_package.Lister<>), Pointer = true, InterfaceArguments = new[] { 0 })]
 [assembly: GoImplement<chained, go.WitnessGenericInterface.lib_package.Chain<ж<pod>>>(Pointer = true)]
 [assembly: GoImplement<item, go.WitnessGenericInterface.lib_package.Object>]
-[assembly: GoImplement<item, go.WitnessGenericInterface.lib_package.Sink_T>]
 [assembly: GoImplement<item, named>]
 [assembly: GoImplement<largeHolder, keyHolder<key>>(Pointer = true)]
 [assembly: GoImplement<largeKey, key>(Pointer = true)]

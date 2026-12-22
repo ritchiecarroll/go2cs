@@ -44,15 +44,15 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement(typeof(Ptr<,>), typeof(Value))]
 [assembly: GoImplement<@void, Value>]
 [assembly: GoImplement<Mask64, Value>(Pointer = true)]
-[assembly: GoImplement<Mask64, Value>]
+[assembly: GoImplement<Mask64, wrap<Mask64>>]
 [assembly: GoImplement<Mask8, Value>(Pointer = true)]
-[assembly: GoImplement<Mask8, Value>]
+[assembly: GoImplement<Mask8, wrap<Mask8>>]
 [assembly: GoImplement<Ptr<@void, ValueΔshapeOf<@void>>, Word>]
-[assembly: GoImplement<Uint64, Value>]
+[assembly: GoImplement<Uint64, wrap<Uint64>>]
 [assembly: GoImplement<Uint64x8, Value>(Pointer = true)]
-[assembly: GoImplement<Uint64x8, Value>]
+[assembly: GoImplement<Uint64x8, wrap<Uint64x8>>]
 [assembly: GoImplement<Uint8x64, Value>(Pointer = true)]
-[assembly: GoImplement<Uint8x64, Value>]
+[assembly: GoImplement<Uint8x64, wrap<Uint8x64>>]
 [assembly: GoImplement<locMem, loc>]
 [assembly: GoImplement<locReg, loc>]
 [assembly: GoImplement<opHeap, go.container.heap_package.Interface>(Pointer = true)]
@@ -163,9 +163,9 @@ public static partial class gen_package
     // <ShapeWitnesses>
     public interface ValueΔshape<T> { static abstract ж<op> getOp(T self); static abstract ж<kind> kind(T self); }
     public interface wrapΔshape<TΔself, T> : ValueΔshape<TΔself> { static abstract T wrap(TΔself self, ж<op> x); }
-    public readonly partial struct ValueΔshapeDyn<T> : ValueΔshape<T> { static global::System.Func<T, ж<op>> ᴛgetOp; public static ж<op> getOp(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛgetOp, typeof(T), "getOp")(self); static global::System.Func<T, ж<kind>> ᴛkind; public static ж<kind> kind(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛkind, typeof(T), "kind")(self); }
+    public readonly partial struct ValueΔshapeDyn<T> : ValueΔshape<T> { public static ж<op> getOp(T self) => global::go.golib.GoShapeWitness.As<T, Value>(self).getOp(); public static ж<kind> kind(T self) => global::go.golib.GoShapeWitness.As<T, Value>(self).kind(); }
     public readonly partial struct ValueΔshapeOf<T> : ValueΔshape<T> where T : Value { public static ж<op> getOp(T self) => self.getOp(); public static ж<kind> kind(T self) => self.kind(); }
-    public readonly partial struct wrapΔshapeDyn<TΔself, T> : wrapΔshape<TΔself, T> { static global::System.Func<TΔself, ж<op>> ᴛgetOp; public static ж<op> getOp(TΔself self) => global::go.golib.GoShapeWitness.Bind(ref ᴛgetOp, typeof(TΔself), "getOp")(self); static global::System.Func<TΔself, ж<kind>> ᴛkind; public static ж<kind> kind(TΔself self) => global::go.golib.GoShapeWitness.Bind(ref ᴛkind, typeof(TΔself), "kind")(self); static global::System.Func<TΔself, ж<op>, T> ᴛwrap; public static T wrap(TΔself self, ж<op> x) => global::go.golib.GoShapeWitness.Bind(ref ᴛwrap, typeof(TΔself), "wrap")(self, x); }
+    public readonly partial struct wrapΔshapeDyn<TΔself, T> : wrapΔshape<TΔself, T> where T : Value { public static ж<op> getOp(TΔself self) => global::go.golib.GoShapeWitness.As<TΔself, wrap<T>>(self).getOp(); public static ж<kind> kind(TΔself self) => global::go.golib.GoShapeWitness.As<TΔself, wrap<T>>(self).kind(); public static T wrap(TΔself self, ж<op> x) => global::go.golib.GoShapeWitness.As<TΔself, wrap<T>>(self).wrap(x); }
     public readonly partial struct wrapΔshapeOf<TΔself, T> : wrapΔshape<TΔself, T> where TΔself : wrap<T> where T : Value { public static ж<op> getOp(TΔself self) => self.getOp(); public static ж<kind> kind(TΔself self) => self.kind(); public static T wrap(TΔself self, ж<op> x) => self.wrap(x); }
     // </ShapeWitnesses>
 }

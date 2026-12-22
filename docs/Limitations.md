@@ -60,10 +60,11 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
 * **The parts of cgo go2cs does not bind yet**, such as unions, a package's own C++, Objective-C or Fortran files, and
   a callback on a thread C made. In go2cs 1.26.11.1, that is everything beyond calls of shared-library C functions:
   see [cgo](#cgo).
-* **A self-referential constraint over a pointer, when a method shares the element's storage.**
-  `Walk[*Node]` under `Walk[N Tree[N]]` with `Children() []N` stops the run with `error GO2CS2002`,
-  naming the site and the method. Two related shapes over a pointer element are refused the same way, as
-  `GO2CS2005` and `GO2CS2006` ([diagnostic codes](DiagnosticCodes.md)). A pointer element reaches the generic code through a proxy object, and
+* **A self-referential constraint over a pointer, when one method shares the element's storage and another names a type
+  constrained the same way.** `Walk[*Node]` under `Walk[N Tree[N]]` with `Children() []N` and `Forest() *Forest[N]`,
+  where `Forest[N Tree[N]]`, stops the run with `error GO2CS2002`, naming the site and the method. Without `Forest`,
+  it converts. Two related shapes over a pointer element are refused the same way, as
+  `GO2CS2005` and `GO2CS2006` ([diagnostic codes](DiagnosticCodes.md)). Under this constraint a pointer element reaches the generic code through a proxy object, and
   a `[]N`, `map[K]N`, `chan N` or `*N` the proxy passed along would be a copy, not Go's shared value.
   The same function over a value element converts, and so does a constraint whose methods pass only
   `N`, funcs and arrays ([how](ConversionStrategies-Reference/generic-constraints.md#what-a-proxy-forwards-and-the-instantiations-go2cs-refuses)).
@@ -447,7 +448,7 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   initializer has none, so a call there that passes a pointer (`var n = first(syscall.SyscallN(p.Addr(),
   uintptr(unsafe.Pointer(&b))))`, or `var r, _, _ = syscall.Syscall(...)`) stops the conversion with an error that
   names the call; make the call from a function, `init` included, as Go programs usually do. Inside a function, a
-  case label, the operand of an increment statement (`a[first(syscall.SyscallN(...))]++`) and any other position
+  case label, the post statement of a `for` loop (`a[first(syscall.SyscallN(...))]++` there) and any other position
   with no statement before it stop the same way; assign the call's results first with `:=` or `=`. A `var`
   declaration of several names inside a function converts. The temporary reads the pointer where Go reads it, at
   the argument: in the statement before the call when the call is the first thing its statement evaluates, and at
@@ -516,10 +517,10 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
     does, stops the conversion with an error that names the post statement. One after `&&` or `||`, or in a
     `case` label, may not run at all, so if it needs bookkeeping after it, or its handle is a call, it stops the
     conversion with an error that names the call. So does one with an `OVERLAPPED` in a `case` label, in a
-    package-level initializer, or in another position with no statement before it to hold the `OVERLAPPED` in, such as the index of an
-    increment statement (`a[first(syscall.SyscallN(...))]++`), or after an operand its statement evaluates first
-    (`r := nextFd() + first(syscall.SyscallN(...))`), where the `OVERLAPPED` is read at the argument and the door
-    would read it before. Assign its results first with `:=` or `=`, as Go programs usually do.
+    package-level initializer, or in another position with no statement before it to hold the `OVERLAPPED` in, in the
+    index of an element the statement writes (`a[first(syscall.SyscallN(...))]++`), or after an operand its statement
+    evaluates first (`r := nextFd() + first(syscall.SyscallN(...))`), where the `OVERLAPPED` is read at the argument
+    and the door would read it before. Assign its results first with `:=` or `=`, as Go programs usually do.
   * A `CloseHandle`, `CreateIoCompletionPort` or `SetFileCompletionNotificationModes` call that is itself deferred
     or started with `go` stops the conversion with an error that names the call, since the bookkeeping after it
     would run before the call. So does any call go2cs routes this way in a package-level initializer, whose
@@ -1018,7 +1019,7 @@ A package's own Go `Test` functions were converted, run, and compared with `go t
 verdict, by full test name. That's a real bar, and narrower than the word sounds:
 
 * **Tests only.** Examples, benchmarks and fuzz targets never run. No race detector either.
-  <!-- src/go2cs/testConversion.go:4474 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
+  <!-- src/go2cs/testConversion.go:4478 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
        Example- and Benchmark-only test files are left out of the compile set, :877
        `// Phase-4D file exclusion (option-a ruling): drop Example/Benchmark-only test files from the`. -->
 * **Matched is not passed.** A test that skips on both sides counts as a match and measures nothing.

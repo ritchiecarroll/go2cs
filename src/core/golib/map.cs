@@ -530,7 +530,7 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
     /// the seat that ladder had nowhere to sit for a map read.
     /// </para>
     /// </remarks>
-    public TValue this[TKey key, Func<TValue> zero] => TryGetValue(key, out TValue? value) ? value : zero();
+    public TValue this[TKey key, Func<TValue> zero] => TryGetValue(key, out TValue? value) ? value : missZero(zero);
 
     /// <summary>
     /// Comma-ok form of the shaped-zero read — Go's <c>v, ok := m[k]</c> where the element type's
@@ -539,7 +539,19 @@ public readonly struct map<TKey, TValue> : IMap<TKey, TValue>, ISupportMake<map<
     /// <param name="key">Key to read.</param>
     /// <param name="zero">Factory for the element's Go zero value, invoked ONLY on a miss.</param>
     /// <param name="_">Overload discriminator (the emitted <c>ꟷ</c>).</param>
-    public (TValue, bool) this[TKey key, Func<TValue> zero, bool _] => TryGetValue(key, out TValue? value) ? (value!, true) : (zero(), false);
+    public (TValue, bool) this[TKey key, Func<TValue> zero, bool _] => TryGetValue(key, out TValue? value) ? (value!, true) : (missZero(zero), false);
+
+    // The zero a miss reads. Generic code passes builtin.GoZero, which refuses by name for an element that is an unnamed
+    // array: `func (c *Cache[K, V]) Get(k K) (V, bool)` cannot say how long V's zero is. The map often can, exactly: the
+    // site that made it recorded the length, or an entry has it. An empty map no site gave a length still refuses. The
+    // test is a per-T constant, asked only on a miss.
+    private TValue missZero(Func<TValue> zero)
+    {
+        if (typeof(TValue).IsValueType && UnsizedZeroRefuses(zero) && GoReflect.MapElemArrayDims(this) is { Length: > 0 } dims)
+            return (TValue)GoReflect.MakeSizedArray(typeof(TValue), dims, 0);
+
+        return zero();
+    }
 
     /// <inheritdoc />
     public void Add(TKey key, TValue value)

@@ -860,6 +860,9 @@ public static partial class GoReflect
 
         if (elem.IsValueType && typeof(IGoZeroConstructed).IsAssignableFrom(elem))
         {
+            if (GoTypeOps.Of(elem) is GoTypeOps.IDimsBox { ZeroIsBuilt: false })
+                return null;
+
             IGoZeroConstructed template = (IGoZeroConstructed)DefaultValueOf(elem)!;
             return template.GoZeroNew;
         }

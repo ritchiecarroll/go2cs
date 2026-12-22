@@ -49,7 +49,8 @@ func (m packageMapImporter) Import(path string) (*types.Package, error) { return
 // a delegate or a caught exception is written as there. The first case is the control: a package with none of
 // the names, and one whose Func has no type parameter (runtime.Func), keep the short names everywhere.
 func TestHiddenSystemNames(t *testing.T) {
-	names := checkedPackage(t, "names", "package names\ntype Action struct{}\ntype exception struct{}\ntype Func[T any] struct{ V T }\n", nil)
+	names := checkedPackage(t, "names", "package names\ntype Action struct{}\ntype exception struct{}\ntype Func[T any] struct{ V T }\nvar V int\n", nil)
+	exception := checkedPackage(t, "named/Exception", "package Exception\nvar V int\n", nil)
 
 	for _, test := range []struct {
 		name, source                          string
@@ -72,14 +73,20 @@ func TestHiddenSystemNames(t *testing.T) {
 			map[string][]int{"System": {0}, "Action": {0}}, "global::System.Action", "Action<nint>", "Func<nint>", "Func<nint, nint>", "Exception"},
 		{"a dot import", "import . \"names\"\nvar a Action",
 			map[string][]int{"Action": {0}, "Func": {1}}, "System.Action", "Action<nint>", "System.Func<nint>", "Func<nint, nint>", "Exception"},
-		{"an import with a name", "import \"names\"\nvar a names.Action",
+		{"an import of a package that has the name", "import \"names\"\nvar a names.Action",
 			map[string][]int{}, "Action", "Action<nint>", "Func<nint>", "Func<nint, nint>", "Exception"},
+		{"an import's name", "import Action \"names\"\nvar a Action.Action",
+			map[string][]int{"Action": {0}}, "System.Action", "Action<nint>", "Func<nint>", "Func<nint, nint>", "Exception"},
+		{"the namespace as an import's name", "import System \"names\"\nimport Exception \"names\"\nvar a, b = System.V, Exception.V",
+			map[string][]int{"System": {0}, "Exception": {0}}, "Action", "Action<nint>", "Func<nint>", "Func<nint, nint>", "global::System.Exception"},
+		{"an imported package's own name", "import \"named/Exception\"\nvar a = Exception.V",
+			map[string][]int{"Exception": {0}}, "Action", "Action<nint>", "Func<nint>", "Func<nint, nint>", "System.Exception"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			saved := packageHiddenSystemNames
 			t.Cleanup(func() { packageHiddenSystemNames = saved })
 
-			packageHiddenSystemNames = hiddenSystemNames(checkedPackage(t, "p", "package p\n"+test.source, map[string]*packages.Package{"names": names}))
+			packageHiddenSystemNames = hiddenSystemNames(checkedPackage(t, "p", "package p\n"+test.source, map[string]*packages.Package{"names": names, "named/Exception": exception}))
 
 			if len(packageHiddenSystemNames) != len(test.hidden) {
 				t.Errorf("hidden %v, want %v", packageHiddenSystemNames, test.hidden)

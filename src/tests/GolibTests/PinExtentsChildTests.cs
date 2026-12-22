@@ -57,7 +57,9 @@ public class PinExtentsChildTests
         // the seat's base (d7f5a59f79). Comparing the pin with a buffer of the SAME build cannot see a field the index
         // adds to every buffer, in every process; this can. In TIME a release does pay one thing in every process: an
         // interlocked byte CAS (the release's close), a few ns on the GC-handle free path. Nothing else of the index runs.
-        Assert.AreEqual("32", bytes[2], $"a process with no cgo package pays for the index in every pin: {Line("R6 bytes-per-pin")}");
+        // 40: the handle, the length and state, and the reference to the pinned array's extent (NativeExtent, 2026-12-22), which
+        // every pin has room for and only a pointer moved from what was pinned makes. The index adds nothing.
+        Assert.AreEqual("40", bytes[2], $"a process with no cgo package pays for the index in every pin: {Line("R6 bytes-per-pin")}");
 
         // R5: before registration nothing is refused by extent; registration creates the index and backfills the exact
         // registry's pins, so the value slot's interior is refused. The buffer made before registration and never handed

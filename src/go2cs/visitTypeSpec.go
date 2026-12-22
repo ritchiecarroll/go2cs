@@ -1059,7 +1059,7 @@ func localTypeCarriesTypeParam(t types.Type, pkgScope *types.Scope, depth int) b
 		}
 
 		if parent := shape.Obj().Parent(); parent != nil && parent != pkgScope && parent != types.Universe {
-			return len(localBoundTypeParams(shape)) > 0 || next(shape.Underlying())
+			return len(localTypeEnclosingParams(shape)) > 0 || next(shape.Underlying())
 		}
 	}
 

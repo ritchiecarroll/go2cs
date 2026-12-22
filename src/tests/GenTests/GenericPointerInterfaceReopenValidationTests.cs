@@ -108,6 +108,21 @@ public class GenericPointerInterfaceReopenValidationTests
             {
                 /*embed*/ public Atomic<string> Atomic;
             }
+
+            public partial interface runner<T>
+            {
+                T Run(T _);
+            }
+
+            // A generic FUNC type with a method, and a struct that embeds it.
+            public delegate T Pipe<T>(T _);
+
+            public static T Run<T>(this Pipe<T> p, T v) => p(p(v));
+
+            public partial struct stage<T>
+            {
+                /*embed*/ public Pipe<T> Pipe;
+            }
         }
 
         // The promoted methods the struct generator writes, which the adapters' `m_box.Store(_)` binds. Declared
@@ -118,12 +133,15 @@ public class GenericPointerInterfaceReopenValidationTests
             public static void Store<T>(this ж<probe_package.LastSuccess<T>> Ꮡc, probe_package.Value<T> val) => new ж<probe_package.Atomic<T>>(Ꮡc.Value.Atomic).Store(val);
             public static void Store<E>(this ж<probe_package.pinned<E>> Ꮡp, probe_package.Value<string> val) => new ж<probe_package.Atomic<string>>(Ꮡp.Value.Atomic).Store(val);
             public static (string, string, error) Get<E>(this ж<probe_package.pinned<E>> Ꮡp) => new ж<probe_package.Atomic<string>>(Ꮡp.Value.Atomic).Get();
+            public static T Run<T>(this ж<probe_package.stage<T>> Ꮡs, T v) => Ꮡs.Value.Pipe.Run(v);
         }
         """;
 
     private const string AtomicString = "[assembly: GoImplement<go.probe_package.Atomic<string>, go.probe_package.Replaceable<string>>(Pointer = true)]";
     private const string LastSuccessString = "[assembly: GoImplement<go.probe_package.LastSuccess<string>, go.probe_package.Replaceable<string>>(Pointer = true)]";
     private const string PinnedString = "[assembly: GoImplement<go.probe_package.pinned<string>, go.probe_package.Replaceable<string>>(Pointer = true)]";
+
+    private const string StageInt = "[assembly: GoImplement<go.probe_package.stage<int>, go.probe_package.runner<int>>(Pointer = true)]";
 
     private static IEnumerable<MetadataReference> CoreReferences()
     {
@@ -160,7 +178,7 @@ public class GenericPointerInterfaceReopenValidationTests
             .SelectMany(generator => generator.GeneratedSources)
             .SelectMany(source => source.SourceText.ToString().Split('\n'))
             .Select(line => line.Trim())
-            .Where(line => line.Contains("sealed class ") && line.Contains("жReplaceable"))
+            .Where(line => line.Contains("sealed class ") && (line.Contains("жReplaceable") || line.Contains("жrunner")))
             .ToList();
 
         List<Diagnostic> errors = updated.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ToList();
@@ -195,6 +213,20 @@ public class GenericPointerInterfaceReopenValidationTests
 
         Assert.AreEqual(0, errors.Count, $"the adapter must compile; saw: {Describe(errors)}");
         StringAssert.Contains(adapters.Single(line => line.Contains("LastSuccessжReplaceable")), "LastSuccessжReplaceable<T> : global::go.probe_package.Replaceable<T>",
+            "the interface names the type's own parameter");
+    }
+
+    /// <summary>
+    /// A member promoted from an embedded generic FUNC type, <c>struct{ Pipe[T] }</c>: the field's C# type is a delegate,
+    /// not a struct. Red before the fix with CS0029 and CS1503, the adapter keeping <c>runner&lt;int&gt;</c>.
+    /// </summary>
+    [TestMethod]
+    public void AMethodPromotedFromAnEmbeddedFuncTypeReopensTheInterface()
+    {
+        (List<string> adapters, List<Diagnostic> errors) = Run(StageInt);
+
+        Assert.AreEqual(0, errors.Count, $"the adapter must compile; saw: {Describe(errors)}");
+        StringAssert.Contains(adapters.Single(line => line.Contains("stageжrunner")), "stageжrunner<T> : global::go.probe_package.runner<T>",
             "the interface names the type's own parameter");
     }
 

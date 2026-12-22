@@ -115,7 +115,7 @@ func TestArrayPointerDoorTakesAnAdmittedUnionElement(t *testing.T) {
 				t.Errorf("%s: an admitted union element takes the element door %q, got:\n%s", arm.function, arm.door, body)
 			}
 
-			if strings.Contains(body, "To<array<") {
+			if strings.Contains(body, "To<array<") || strings.Contains(body, "ToArrayOf<") {
 				t.Errorf("%s: an admitted union element keeps the box route, got:\n%s", arm.function, body)
 			}
 		}
@@ -124,7 +124,7 @@ func TestArrayPointerDoorTakesAnAdmittedUnionElement(t *testing.T) {
 		// array is over the cap, so admission keeps it out, its [0]T is an array<T>, and the door declines it as before.
 		body := emittedFunctionBody(t, mainCs, "loose")
 
-		if !strings.Contains(body, "@unsafe.Pointer.To<array<TLoose>>(p)") || strings.Contains(body, "ElementRef<") {
+		if !strings.Contains(body, "@unsafe.Pointer.ToArrayOf<TLoose>(p, 4)") || strings.Contains(body, "ElementRef<") {
 			t.Errorf("loose: a union that is not admitted keeps the box route, got:\n%s", body)
 		}
 	})

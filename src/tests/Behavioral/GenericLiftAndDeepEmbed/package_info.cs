@@ -38,14 +38,20 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(Box<>), typeof(Getter<>))]
+[assembly: GoImplement(typeof(Mid<>), typeof(Getter<>))]
+[assembly: GoImplement(typeof(Pair<,>), typeof(Getter<>), InterfaceArguments = new[] { 1 })]
+[assembly: GoImplement(typeof(gval<>), typeof(Getter<>))]
 [assembly: GoImplement(typeof(gval<>), typeof(localEmbeds_both<>), Pointer = true)]
-[assembly: GoImplement(typeof(gval<>), typeof(localIfaceSecond_setter<>), Pointer = true)]
+[assembly: GoImplement(typeof(gval<>), typeof(localIfaceSecondValue_getter<,>), TargetArguments = new[] { 1 })]
+[assembly: GoImplement(typeof(gval<>), typeof(localIfaceSecond_setter<,>), Pointer = true, TargetArguments = new[] { 1 })]
 [assembly: GoImplement(typeof(gval<>), typeof(localIface_getter<>))]
 [assembly: GoImplement(typeof(localWrapped_tagged<>), typeof(fmt_package.Stringer))]
 [assembly: GoImplement(typeof(localWrapped_wrap<>), typeof(localWrapped_getter<>))]
 [assembly: GoImplement(typeof(localWrapped_wrap<>), typeof(localWrapped_getter<>), Pointer = true)]
 [assembly: GoImplement(typeof(localWrapped_wrap<>), typeof(peeker<>))]
 [assembly: GoImplement<Named, Getter<slice<nint>>>]
+[assembly: GoImplement<go.main_package.Single, Getter<float64>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -60,7 +66,7 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("localembed.go", "localembed.cs", "ABQQgo6CggAIDgAOBIKOgoKCAAsKgoyCpoKCgoKCgoKC")]
-[assembly: GoPositionMap("localiface.go", "localiface.cs", "AAoUlNSChIKC5oKEgqaCgoI=")]
+[assembly: GoPositionMap("localiface.go", "localiface.cs", "AAoUlNSChIKC5oKEguaChIKmgoKCgg==")]
 [assembly: GoPositionMap("localtypes.go", "localtypes.cs", "AA4cgoQADAayjIKCgoKCguaihqaCgg==", "28-28:1")]
 [assembly: GoPositionMap("main.go", "main.cs", "AAs8goIAHzKC5IiagqykAAwQgp6CpvaomoKspKaCgoKCgoKClIKCgoKUgpSClIKmgpSCpoKC", "76-76:1;117-117:1;143-143:1;147-147:2")]
 // </GoSourcePositionMaps>
@@ -81,7 +87,8 @@ public static partial class main_package
     [GoLocalName("both")] internal partial interface localEmbeds_both<T> {}
     [GoLocalName("getter")] internal partial interface localEmbeds_getter<T> {}
     [GoLocalName("setter")] internal partial interface localEmbeds_setter<T> {}
-    [GoLocalName("setter")] internal partial interface localIfaceSecond_setter<V> {}
+    [GoLocalName("getter")] internal partial interface localIfaceSecondValue_getter<K, V> {}
+    [GoLocalName("setter")] internal partial interface localIfaceSecond_setter<K, V> {}
     [GoLocalName("getter")] internal partial interface localIface_getter<T> {}
     [GoLocalName("getter")] internal partial interface localWrapped_getter<T> {}
     internal partial interface peeker<T> {}

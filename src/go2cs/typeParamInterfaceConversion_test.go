@@ -45,15 +45,15 @@ func main() {}
 	}
 }
 
-// The zero value of a pointer type argument projected through a constraint proxy is a NULL proxy
-// (builtin.GoZero<T>() answers default for a proxy class), where Go's is a typed nil pointer, so converting it to an
-// interface gave Go's nil interface where Go gives a non-nil interface holding (*P)(nil): through the type-parameter
-// route (`zero`, a constraint with more methods than namer) and through the plain conversion (`zeroE`, a constraint
-// that embeds namer; P3's FOUND 4). The explicit pointer instantiation `zero[*P]()` did not build (CS0311, P3's
-// FOUND 5) until the written instantiation took the proxy route too, which made the first shape reachable from it.
-// Both are now refused by name at the instantiation (GO2CS2005, ruling 2), the return into an interface result
-// being one of the conversions the refusal reads (docs/KnownIssues.md).
-func TestTypeParamProxyZeroValueIsRefusedByName(t *testing.T) {
+// The zero value of a pointer type argument projected through a constraint proxy, or widened to the interface, is a null
+// reference, where Go's is a typed nil pointer: converting it to an interface gave Go's nil interface where Go gives a
+// non-nil interface holding (*P)(nil). A function whose body makes a zero T and converts a T, or calls a method on one,
+// takes the shape witness, which leaves T the box: through a constraint with more methods than the target (`zero`), one
+// that embeds it (`zeroE`), one whose T only a []T reaches (`zeroS`), one written in place (`zeroI`), a slice's spare
+// capacity that a reslice shows (`zeroCap`, `zeroLen`), and a constraint closed over T itself (`selfZero`, `selfLess`, `selfCap`).
+// `pick` only returns the zero value, `sum` makes no zero T, `pop` reslices within the length, and `smaller` reaches a
+// self-constrained T without one, so each keeps its route.
+func TestTypeParamZeroValueTakesTheShapeWitness(t *testing.T) {
 	source := `package main
 
 type namer interface{ Name() string }
@@ -68,17 +68,53 @@ type embeds interface {
 	Extra() int
 }
 
+type lesser[T any] interface {
+	Less(T) bool
+	Name() string
+}
+
 type P struct{ n int }
 
-func (p *P) Name() string { return "p" }
-func (p *P) Extra() int   { return 9 }
+func (p *P) Name() string   { return "p" }
+func (p *P) Extra() int     { return 9 }
+func (p *P) Less(o *P) bool { return p == nil && o != nil }
 
-func zero[T both]() namer       { var z T; return z }
-func zeroE[T embeds](_ T) namer { var z T; return z }
+func zero[T both]() namer                             { var z T; return z }
+func zeroE[T embeds](_ T) namer                       { var z T; return z }
+func zeroS[T both](xs []T) (out []namer)              { return append(out, *new(T)) }
+func zeroI[T interface{ Name() string }](n int) string { return make([]T, n)[0].Name() }
+func pick[T both](_ T) T                              { var z T; return z }
+func zeroCap[T namer]() string                        { s := make([]T, 0, 2); s = s[:1]; return s[0].Name() }
+func zeroLen[T namer](xs []T) string                  { s := make([]T, 0, 9); return s[:len(xs)][0].Name() }
+func selfZero[T lesser[T]]() string                   { var z T; return z.Name() }
+func selfLess[T lesser[T]](x T) bool                  { var z T; return z.Less(x) }
+func selfCap[T lesser[T]]() string                    { s := make([]T, 0, 2); s = s[:1]; return s[0].Name() }
+func smaller[T lesser[T]](a, b T) T {
+	if b.Less(a) {
+		return b
+	}
+	return a
+}
+func pop[T namer](first T, rest ...string) (s string) {
+	all := append([]T(nil), first)
+	for len(all) > 0 {
+		s += all[len(all)-1].Name()
+		all = all[:len(all)-1]
+	}
+	return
+}
+func sum[T both](xs []T) (n int) {
+	all := make([]T, 0, len(xs))
+	for _, x := range append(all, xs...) {
+		n += x.Extra()
+	}
+	return
+}
 
 func main() {
-	println(zero[*P]() == nil) // REFUSED explicit
-	println(zeroE(&P{1}) == nil) // REFUSED inferred
+	println(zero[*P]() == nil, zeroE(&P{1}) == nil, zeroS([]*P{nil})[0] == nil)
+	println(zeroI[*P](1), pick(&P{1}) == nil, sum([]*P{{1}}), zeroCap[*P](), zeroLen([]*P{{1}}), pop(&P{1}))
+	println(selfZero[*P](), selfLess(&P{1}), selfCap[*P](), smaller(&P{1}, nil) == nil)
 }
 `
 	dir := t.TempDir()
@@ -88,27 +124,22 @@ func main() {
 		"main.go": source,
 	})
 
-	refusal := refuseNonSelfConstraintProxies(loadProductionForDir(t, dir))
+	pkg := loadProductionForDir(t, dir)
 
-	if refusal == nil {
-		t.Fatal("neither instantiation was refused")
+	t.Cleanup(resetShapeWitnessState)
+
+	if refusal := prepareShapeWitness(pkg); refusal != nil {
+		t.Fatalf("the witness refuses: %v", refusal.Error())
 	}
 
-	byLine := map[int]string{}
-
-	for _, site := range refusal.sites {
-		byLine[site.position.Line] += site.text + "\n"
-	}
-
-	for i, line := range strings.Split(source, "\n") {
-		for _, marker := range []string{"REFUSED explicit", "REFUSED inferred"} {
-			if strings.Contains(line, marker) && !strings.Contains(byLine[i+1], "is returned as the interface") {
-				t.Errorf("%s (line %d): the zero value returned into namer is not refused by name:\n%s", marker, i+1, byLine[i+1])
-			}
+	for name, want := range map[string]bool{"zero": true, "zeroE": true, "zeroS": true, "zeroI": true, "zeroCap": true, "zeroLen": true, "selfZero": true,
+		"selfLess": true, "selfCap": true, "pick": false, "sum": false, "pop": false, "smaller": false} {
+		if got := shapeWitnessed(pkg.Types.Scope().Lookup(name), 0); got != want {
+			t.Errorf("%s takes the shape witness: %v, want %v", name, got, want)
 		}
 	}
 
-	if len(byLine) != 2 {
-		t.Errorf("refused lines %d, want the two instantiations:\n%v", len(byLine), byLine)
+	if refusal := refuseNonSelfConstraintProxies(pkg); refusal != nil {
+		t.Errorf("an instantiation is refused: %v", refusal.Error())
 	}
 }

@@ -1135,7 +1135,7 @@ Census rows verified fine with **no action needed** (each proven by a transpile-
 
 ## A Go type named like a framework type the converted code writes is told apart by qualification
 
-A converted package writes a few framework types that its Go source never names: a func type becomes `Action` or `Func<…>`, and a function that defers catches `Exception`. A Go type of the same name is a member of the package class, so C# finds it first, and `Action before` meant the Go struct (CS1955, CS0029, CS0155). In a package that declares such a type, dot-imports one, or has a type parameter of that name, the framework type is written in full. The Go type keeps its name:
+A converted package writes a few framework types that its Go source never names: a func type becomes `Action` or `Func<…>`, and a function that defers catches `Exception`. A Go type of the same name is a member of the package class, so C# finds it first, and `Action before` meant the Go struct (CS1955, CS0029, CS0155). In a package that declares such a type, dot-imports one, has a type parameter of that name, or gives an import that name (`import Exception "errors"`), the framework type is written in full. The Go type keeps its name:
 
 <!-- source: src/tests/Behavioral/SystemTypeNameShadows/main.cs.target:20 -->
 ```csharp
@@ -1152,16 +1152,16 @@ C# tells `Func<T>` from `Func<A, B>`, so only the forms with the declared type's
 
 A Go func type is a C# delegate and its methods are extension methods. C# looks at a type's own members before any extension method, so a method named `Invoke` was never called: `h.Invoke("a")` ran the func `h` itself, with no diagnostic. `Clone`, `DynamicInvoke`, `GetInvocationList`, `Method`, `Target` and the other public members of `System.Delegate` and `System.MulticastDelegate` had the same problem, or failed to compile. Such a method is renamed where it is declared and wherever it is used, as a method named `ToString` is on any type:
 
-<!-- source: src/tests/Behavioral/DelegateNames/main.cs.target:13 -->
+<!-- source: src/tests/Behavioral/DelegateNames/main.cs.target:14 -->
 ```csharp
 public static partial @string ΔInvoke(this Handler h, @string s) { return "["u8 + h(s) + "]"u8; }
 ```
-<!-- source: src/tests/Behavioral/DelegateNames/main.cs.target:88 -->
+<!-- source: src/tests/Behavioral/DelegateNames/main.cs.target:89 -->
 ```csharp
     fmt.Println(m.ΔInvoke("h"), m.Handler.ΔInvoke("i"), (Ꮡm).ΔInvoke("j"));
 ```
 
-Only a method declared on a func type is renamed. The same name on a struct, and an interface's own `Invoke`, keep their spelling, and the generated adapters forward the interface's `Invoke` to the func type's `ΔInvoke`, through an embedded field too. Reflection still reports the Go name. (Guarded by the `DelegateNames` behavioral test. GenTests' `SystemDelegateMemberNamesTests` compares the list of names with the framework's own members, and `DelegateMethodForwardTests` covers the adapters.) <!-- 2026-12-21, COORD order 221645Z item 2 (P2, claude/p2-delegate-names): delegateMemberNames/getMethodName in identifierNaming.go, Common.IsDelegateMemberName in go2cs-gen. `ReferenceEquals`, the one member of System.Object the reserved list lacked, joined it in the same change. -->
+Only a method declared on a func type is renamed. The same name on a struct, and an interface's own `Invoke`, keep their spelling, and the generated adapters forward the interface's `Invoke` to the func type's `ΔInvoke`, through an embedded field too. Reflection still reports the Go name, and so do `runtime.Caller`, `runtime.FuncForPC` and a traceback, for these and for any other function or type the converter renamed (`ΔToString`, `ΔMain`). (Guarded by the `DelegateNames` behavioral test. GenTests' `SystemDelegateMemberNamesTests` compares the list of names with the framework's own members, and `DelegateMethodForwardTests` covers the adapters.) <!-- 2026-12-21, COORD order 221645Z item 2 (P2, claude/p2-delegate-names): delegateMemberNames/getMethodName in identifierNaming.go, Common.IsDelegateMemberName in go2cs-gen. `ReferenceEquals`, the one member of System.Object the reserved list lacked, joined it in the same change. -->
 
 ## A Go name spelled with a go2cs marker letter refuses its package
 

@@ -52,7 +52,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("elem.go", "elem.cs", "AAgM")]
+[assembly: GoPositionMap("elem.go", "elem.cs", "AAgM2g==")]
 // </GoSourcePositionMaps>
 
 namespace go.WitnessDynCrossAssembly;
@@ -70,6 +70,7 @@ public static partial class elem_package
 
     // <TypeAccessibility>
     public partial struct Cfg {}
+    public partial struct Val {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -90,6 +91,7 @@ public static partial class elem_package
 
 // <MethodHolders>
 [GoMethodHost(typeof(elem_package.Cfg)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class elemᴛCfg;
+[GoMethodHost(typeof(elem_package.Val)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class elemᴛVal;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -99,5 +101,8 @@ public static partial class elem_package
 // <MethodForwarders>
 partial class elemᴛCfg {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<@string> GetName(this ref Cfg c) => elem_package.GetName⁔(ref c);
+}
+partial class elemᴛVal {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Label(this Val v) => elem_package.Label⁔(v);
 }
 // </MethodForwarders>
