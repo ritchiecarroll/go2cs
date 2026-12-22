@@ -1270,6 +1270,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckGenericDelegateGenericIface() => CheckTarget("GenericDelegateGenericIface");
 
     [TestMethod]
+    public void CheckGenericElidedPointerElements() => CheckTarget("GenericElidedPointerElements");
+
+    [TestMethod]
     public void CheckGenericEmbedPromotion() => CheckTarget("GenericEmbedPromotion");
 
     [TestMethod]
