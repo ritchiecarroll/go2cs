@@ -15,6 +15,7 @@ using go.golib;
 [assembly:InternalsVisibleTo("go.unsafe")]
 [assembly:InternalsVisibleTo("GolibTests")]
 [assembly:InternalsVisibleTo("go.runtime")] // runtime.Gosched delegates to golib's GoschedBackoff escalation
+[assembly:InternalsVisibleTo("go.internal.sync")] // for one use: the hand-owned HashTrieMap (sync.Map) takes map's own key comparer, GoEqualityComparer.ForKeys
 
 namespace go;
 
@@ -673,9 +674,14 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     public abstract bool Equals(ж<T>? other);
 
     /// <inheritdoc/>
+    /// <remarks>
+    /// An interface adapter over this pointer answers equal to it, so the pointer answers equal to the adapter: a .NET
+    /// collection asks whichever of the two it holds. Their hash codes already agree (an adapter's is its box's).
+    /// </remarks>
     public override bool Equals(object? obj)
     {
-        return obj is ж<T> other && Equals(other);
+        return obj is ж<T> other ? Equals(other) :
+            obj is IInterfaceAdapter or IжAdapter && GoEqualityComparer.RootOf(obj) is ж<T> root && Equals(root);
     }
 
     /// <inheritdoc/>
@@ -863,7 +869,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
             // The pin is made once (pinnedArrayData) and holds the elements the array had then. A whole
             // assignment gives the array new ones (`a = b` is emitted `a = b.Clone()`), and the pin still holds the
             // old: a window over them would read what the variable no longer is and lose every write (the review of
-            // 2026-11-15, fix 1). So the pinned elements must be the array's own now.
+            // 2026-11-15, fix 1). So they must be the array's own now. (No Go shape moves a window: that half is for a new caller.)
             if (ValueSlot is not IArray current || !ReferenceEquals(current.Source, target) || current.WindowLow != pin.WindowLow)
                 return false;
 

@@ -728,8 +728,8 @@ public class ImplicitConvGenerator : ISourceGenerator
         // The DEFINING part wins over the condensed accessibility-pinning declaration package_info.cs's
         // TypeAccessibility section contributes for the same type — this lookup exists to read the
         // [GoType] tag and the members, neither of which that part carries (see IsGoTypeDefinition).
-        StructDeclarationSyntax[] matches = context.SemanticModel.Compilation.SyntaxTrees
-            .SelectMany(tree => tree.GetRoot().DescendantNodes().OfType<StructDeclarationSyntax>())
+        StructDeclarationSyntax[] matches = DeclarationIndex.Of(context.SemanticModel.Compilation).Structs
+            .Select(declared => declared.Declaration)
             .Where(structDeclaration => structDeclaration.Identifier.ValueText == structName.TrimStart('@'))
             .ToArray();
 

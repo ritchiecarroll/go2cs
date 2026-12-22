@@ -337,10 +337,34 @@ A struct field, and a variable set through a pointer to it, answer as in Go. Wor
      or a channel, and a normalized chain drops Both, so a descriptor cannot tell "bidirectional" from "unknown"; a
      reflect-only widening breaks e.Convert(e.Type()). Owner ruling 2026-12-21: documented now, cured later. -->
 
+## A pointer to an array over the bytes of another value is refused {#a-pointer-to-an-array-over-the-bytes-of-another-value-is-refused}
+
+**Symptom.** `b` is a slice over the bytes of a value of another element size, or over C memory: for `k` a `uint64`,
+`b := unsafe.Slice((*byte)(unsafe.Pointer(&k)), 8)`. Converting it to an array pointer, `(*[4]byte)(b)`, panics with
+`s is a view of memory that is not a Go slice or array of uint8, and no array can point into it here`, and so does a
+defined array type. `p := (*[4]byte)(unsafe.Pointer(&b[2]))` converts, and reading the array through it (`p[0]`, `*p`,
+`range p`) panics with `a *[N]Byte over native memory has no array<T> to dereference`. Go reads and writes `k`. Each is
+a panic that `recover` catches.
+
+**Cause.** go2cs keeps a Go array in a C# array of its element type, and the bytes of a `uint64` have none.
+
+**Workaround.** Use a slice, which shares the memory: `b[:4:4]` for `(*[4]byte)(b)`, and `p[:]` for `p`. The value form
+`[4]byte(b)` copies the elements, as in Go. A slice whose elements are the array's own size, such as an `[8]byte` read as
+`int8`, converts as in Go.
+<!-- 2026-12-22, claude/g-unsafe-slice-array-pointer, i9's close-check of 57755d7f1e (items 1 and 2) and COORD's ruling
+     (B now; array<T> over native memory is its own seat). At the base unsafe.Slice copied here, so these read right and
+     lost their writes; sharing the memory made (*[4]byte)(b) throw a .NET IndexOutOfRangeException that ended the
+     process. A slice over C memory did that before. Pinned by UnsafeSliceArrayPointerTests
+     .KnownIssueAnArrayPointerOverAViewIsRefusedByNamePinned; a cure turns it red and retires this entry. -->
+
 ## `unsafe.Slice` outside a slice or array of its element type is refused for some elements {#unsafe-slice-outside-a-slice-or-array-of-its-element-type-is-refused-for-some-elements}
 
-`unsafe.Slice(p, n)` with `n` above zero, where `p` does not point into a slice or array of the element type, panics
-by name in three cases. Go returns a slice that shares the memory.
+`unsafe.Slice(p, n)` with `n` above zero panics by name in four cases. Go returns a slice that shares the memory.
+- `n` passes the end of the array or variable `p` points into: `length 6 passes the end of the Go array or variable
+  ptr points into`. The case Go allows is an array of arrays, `var m [3][2]int32; unsafe.Slice(&m[0][0], 6)`: Go lays
+  the rows end to end, and go2cs keeps each inner array in storage of its own. A `[][8]byte` read as `uint64` elements is
+  the same: one element shares the storage, and two are refused. Workaround: declare the storage flat, `var m [6]int32`,
+  or take one slice for each row, `m[i][:]`.
 - The element holds a pointer (a pointer, a string, a struct with a pointer field): `elements that hold references
   are viewed only in a Go slice or array of T here, and ptr points into none`. It is reached from a variable or a
   field, `x := &n; s := unsafe.Slice(&x, 1)` or `unsafe.Slice(&st.p, 1)`, and from elements of another type: when
@@ -358,12 +382,11 @@ A slice or array of the element's own type works as in Go: `unsafe.Slice(&s[0], 
 elements. So do elements of another type of the same size outside the cases above, a `[]Named` over a `[]string` with
 `type Named struct{ S string }`, and so does one variable or one field of a type that holds no pointer, in a struct
 that holds none: `unsafe.Slice(&k, 1)` for an `int k` and `unsafe.Slice(&st.b, 1)` for `st := pair{1, 2}` share it, and
-`&s[0]` and `unsafe.SliceData(s)` are `&k` and `&st.b`. Any `unsafe.Slice(p, 0)` is Go's empty slice. Workaround: keep such
-values in a slice, `xs := []*int{&n}` and `unsafe.Slice(&xs[0], 1)`, or convert the elements one at a time,
+`&s[0]` and `unsafe.SliceData(s)` are `&k` and `&st.b`. So do the elements of an array reached by a cast,
+`unsafe.Slice((*byte)(unsafe.Pointer(&a)), len(a))`, and the bytes of a slice's elements, an array or a variable that
+holds no pointer. Any `unsafe.Slice(p, 0)` is Go's empty slice. Workaround for the other three: keep such values in a
+slice, `xs := []*int{&n}` and `unsafe.Slice(&xs[0], 1)`, or convert the elements one at a time,
 `(*int)(s[i])`.
-
-One such read is silent. Elements that are arrays, read as a type that holds no pointer (`unsafe.Slice` over a
-`[][8]byte` read as `uint64` elements), give the right values, but a write through the view is lost.
 <!-- 2026-12-17/18, claude/r-defined-ptr-struct (COORD 165611Z / 173441Z / 005734Z, the A-reviewer's RD6 "slice view" and
      single-variable probes): at aa2ae8173b the other-type read panicked by name ("dereference of a managed pointer with
      no address"); at 5d3f9c0b92, where a defined pointer type became a struct over its box, unsafe.Slice's fallback built
@@ -394,7 +417,10 @@ One such read is silent. Elements that are arrays, read as a type that holds no 
      go run (go1.26.12) three times: `[]MM` read as map[string]int, `[]MC` as chan int and `[]any` as `[]ME`, each both
      ways, run as in Go, so maps, channels and `any` left the refused list. Pointers and funcs both ways, an array as the
      view's element type, one named interface read as another, and `[]Wrap` (Wrap{Inner Pair}) read as Twin panic by name.
-     The silent sentence: `[][8]byte` read as uint64 and `[]Arr4` as uint32 lose the write, the same before that change. -->
+     The silent sentence: `[][8]byte` read as uint64 and `[]Arr4` as uint32 lose the write, the same before that change.
+     2026-12-22, claude/g-unsafe-slice-array-pointer: that sentence is retired. The copy is gone; one element shares the
+     array's storage and more are refused, as is any length past the storage (`unsafe.Slice(&m[0][0], 6)` over a
+     [3][2]int32 read other objects). Pinned by GolibTests UnsafeSliceArrayPointerTests. -->
 
 <a id="the-packages-do-not-ship-linux-arm64"></a>
 ## <a id="converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger"></a>Converting modernc sqlite for Windows needs a seed for libc's `largeInteger` {#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger}
@@ -632,6 +658,17 @@ completion, and frozen, so a program that uses it keeps working across releases.
      PublicSurface.golib.txt's [mn-frozen] section. Behavioral MnInvisible V5 (Blocks) and V6 (MayBlock), from the
      fixture's hand_impl.cs. -->
 
+## In a generic function, `make(S, n, -1)` does not panic {#generic-make-with-capacity-minus-one}
+
+In a generic function that makes a slice of its type parameter, `func mk[S ~[]E, E any](n, c int) S { return make(S, n, c) }`,
+a capacity of exactly `-1` is taken as if none were given, so `mk[[]int](5, -1)` returns a slice of capacity 5 where Go
+panics with `makeslice: cap out of range`. Every other capacity below the length panics as in Go, and so does `-1` when
+the slice type is written out, `make([]int, n, c)`. **Workaround:** test the capacity before the call.
+<!-- 2026-12-21, i9 claude/i9-syncmap-go-equality. golib's make<T>(nint p1, nint p2 = -1) reads -1 as "no capacity", and
+     that default value is compiled into every package already built against golib, so the mark cannot move without them.
+     The slice constructor had the same mark and took an overload of its own; a call of make<T> with two arguments has the
+     signature of the call with one. Measured with a probe of 55 lines against go run: this is the only difference. -->
+
 ## A slice, array or string holds at most about 2.1 billion elements {#slice-element-ceiling}
 
 A Go slice, array or string is backed by one .NET array, and a .NET array holds at most `Array.MaxLength` elements,
@@ -655,10 +692,10 @@ it**, work in chunks, or stream through an `io.Reader` and `io.Writer`.
 <!-- 2026-11-30 (P6, COORD 164349Z; the owner asked for a Known issues entry). Found by H's zstd first reading: the
      package's own tests matched 51 of 52, the other one meeting this limit (mailbox 20261130, H -> COORD, zstd FIRST
      READING). Read at master 4e3850f0b8. make:
-     src/core/golib/slice.cs:772 `if (length < 0 || length > Array.MaxLength)`
-     and :775 `if (capacity > Array.MaxLength)`, after the zero-size exemption at
-     :751 `if (GoZeroSizeFacts<T>.IsZeroSize)`. append: :2080 `if (neededLength > Array.MaxLength)`.
-     A zero-size slice read as a span: :1194 `if (m_length > Array.MaxLength)`. String concatenation:
+     src/core/golib/slice.cs:785 `if (length < 0 || length > Array.MaxLength)`
+     and :788 `if (capacity > Array.MaxLength)`, after the zero-size exemption at
+     :762 `if (GoZeroSizeFacts<T>.IsZeroSize)`. append: :2099 `if (neededLength > Array.MaxLength)`.
+     A zero-size slice read as a span: :1212 `if (m_length > Array.MaxLength)`. String concatenation:
      src/core/golib/string.cs:850 `byte[] bytes = AllocationCounter.NewArray<byte>(sa.Length + sb.Length);`
      with no length check, and RuntimeErrorPanic.TryAsPanic adopts neither OutOfMemoryException nor
      OverflowException. A string is one byte[], so a []byte/string conversion cannot pass the limit.
@@ -1316,6 +1353,24 @@ on the division; the converted program panics first, so `bump` never runs.
 
 **Workaround.** Make the call its own statement first, then read the variable: `b := bump()` and then
 `x := pick(g, b)` reads `g` after the call in both languages.
+
+## A multiple assignment that panics can leave other values than in Go {#a-multiple-assignment-that-panics-can-leave-other-values-than-in-go}
+
+**Symptom.** One statement assigns several targets and panics part way. The program then reads one of the targets, in a
+deferred function or after it recovers. Two forms can leave another value there than Go does. In both, `x` has three
+elements:
+
+- `x[1], x[3] = 4, 5`: Go stores `x[1]` and then panics, so `x[1]` is 4. In the converted program `x[1]` keeps its old
+  value. `v, x[3] = f()`, where `f` returns two results, loses the store to `v` in the same way.
+- `n, v := 2, x[9]`, where `n` already exists: Go panics before it stores anything, so `n` keeps its old value. In the
+  converted program `n` is 2.
+
+**Cause.** Go evaluates the right side first, and then stores the targets from left to right. go2cs writes the first form
+as one C# deconstruction, which finds the location of every target before it stores any of them. It can write the second
+form as one statement per target, so `n` is stored before `x[9]` is read.
+
+**Workaround.** Use separate statements in the Go: `x[1] = 4` and then `x[3] = 5`; `a, b := f()`, then `v = a` and
+`x[3] = b`; `v := x[9]` and then `n = 2`.
 
 ## Two goroutines writing one map are not always caught {#two-goroutines-writing-one-map-are-not-always-caught}
 
@@ -2076,8 +2131,8 @@ and nowhere else:
 
 A named array type (`type A2 [2]int`) converts to a type that knows its length, and is not affected by either.
 
-These forms are not covered yet and build a length-0 array silently: a channel receive from a closed channel, a failed
-type assertion, a composite literal that leaves a type-parameter field out, an empty composite literal of the type
+These forms are not covered yet and build a length-0 array silently: a receive from a closed channel that generic code
+made, a failed type assertion, a composite literal that leaves a type-parameter field out, an empty composite literal of the type
 parameter itself (`a := A{}` with `[A ~[2]T]`, whose first index then panics with `index out of range`), the elements of
 `make([]T, n)`, and the elements of an array of a type parameter (`var a [2]T`), in generic code; and the zero value of
 a generic struct that holds both its type parameter and an array field of its own. A slice or an array whose elements
@@ -2954,6 +3009,40 @@ the interface forms, `size<key, holder<key>>`. A value type has no such form, an
 **Workaround.** Take the interface as the parameter's type: `func size[E key](h holder[E]) int`, called as
 `size[*smallKey](pocket{k})`. Both cases convert and run as in Go.
 <!-- 2026-12-22, P3 030952Z (P3I4, N4, N7) on the fold ea90f4d0be. Pin: TestShapeWitnessConstraintOnlyInterfaceKnownIssue. -->
+
+## A generic function under a self-referential constraint does not build in some shapes {#a-generic-function-under-a-self-referential-constraint-does-not-build-in-some-shapes}
+
+**Symptom.** With a constraint that names its own type parameter and a pointer type argument whose methods meet it:
+
+```go
+type Lesser[T any] interface{ Less(T) bool }
+
+func swap[T Lesser[T]](xs []T) { /* ... */ }
+
+swap(items)       // items is a []*item: CS1503
+f := swap[*item]  // CS8917
+```
+
+the converted package fails to build. No file is refused, and no diagnostic names the line. The shapes are:
+
+- a call that passes a `[]T` or a `*T` (CS1503), or a func literal that returns a `T` (CS8934);
+- reading a field of an element of a `[]T` result (CS1929);
+- the function taken as a value, `f := swap[*item]`, when `T` is reached through a `[]T`, a func or a `*T` parameter
+  (CS8917), a `...T` parameter (CS0311) or a `[]T` result (CS0029);
+- a type argument that has the method by promotion from an embedded pointer to another package's generic type, under
+  that package's constraint (CS1061 in generated code).
+
+A direct `T` parameter or result works, called or taken as a value, and so does a call with `...T`.
+
+**Cause.** The type argument is passed as a generated class that wraps the pointer and implements the constraint. A
+single pointer converts to it and back, and a slice, a pointer or a func that holds one does not.
+
+**Workaround.** Take the method as a parameter: `func swap[T any](xs []T, less func(a, b T) bool)`, called as
+`swap(items, (*item).Less)`. It builds as a call and as a value.
+<!-- 2026-12-22, claude/c1-n2-nits (the A reviewer's NIT 3 and LOUD notes on N2 at 8445db4272; COORD 20261220T133104Z).
+     Compiled on linux at cb4422509e plus this branch: one probe per shape, the codes above, and the workaround equal to
+     go run. The promotion shape (CS1061) is the reviewer's measurement at 8445db4272 and was not repeated. -->
+
 ## A pointer type argument's zero value, or an explicit pointer instantiation, through a method constraint {#pointer-type-argument-zero-value-through-a-method-constraint}
 **Symptom.** Two shapes of a generic function whose type parameter is constrained by methods and instantiated with
 a pointer type:
@@ -3677,6 +3766,46 @@ another package takes it; a call is not warned.
      union, not run: both functions render one type for the written form and for a literal argument, one type each for
      a struct inferred from a local variable, and the second package renders its own. The written form is pinned by
      TestFuncValueWarnsAnAnonymousStructTypeArgument. -->
+
+## The same anonymous struct written in two functions compares unequal in an interface {#the-same-anonymous-struct-written-in-two-functions-compares-unequal-in-an-interface}
+
+**Symptom.** Two functions each write the anonymous struct type `struct{ X, Y int }`, and values of it are kept in
+`any` (or in another interface). Go has one type there. The converted program treats the values as two types where it
+compares them as interface values, with no error:
+
+- `a() == b()` is false, where Go compares the fields;
+- a map with interface keys does not find an entry stored under the other function's value, and stores a second one;
+- `reflect.TypeOf` gives two types, and `reflect.DeepEqual` is false;
+- a type assertion or a type-switch case for a pointer, slice, map, channel or func over the struct, such as
+  `*struct{ X int }`, `[]struct{ X int }` or `map[string]struct{ X int }`, does not match.
+
+A type assertion or a type-switch case for the struct itself, `v, ok := a().(struct{ X, Y int })`, compares the fields'
+names, order, types, tags and embedding, and matches a value from either function. Two cases differ from Go:
+
+- **It stops where a field refers to another anonymous struct.** `[]struct{ N int }` or `*struct{ N int }` has a C# type
+  in each function too (`[]interface{ M() }`, in each package). A nil field is carried across, and so is an array, element
+  by element. A slice, map, pointer, channel or func that is not nil cannot be: a copy would no longer share what the
+  original refers to. The assertion panics there, in the comma-ok form as well, with `go2cs: cannot assert to an
+  anonymous struct that another function wrote: its field ...`.
+- **It matches where C# does not record the difference.** The assertion succeeds, with no error, where Go's fails
+  because the two structs differ only in
+  - an array length in a func's signature: `func([2]int)` and `func([3]int)`;
+  - an array length in a map inside another map: `map[string]map[string][2]int` and `map[string]map[string][3]int`;
+  - a channel's direction inside another type: `[]chan<- int` and `[]chan int`, or `chan (<-chan int)` and
+    `chan chan int`;
+  - a defined type over `any` inside another type: `[]T` with `type T any`, and `[]any`.
+
+**Cause.** go2cs writes a C# struct for an anonymous struct in each function that spells it, and .NET compares two boxed
+values of different structs as unequal. An assertion to the struct compares the two types field by field and copies the
+value across.
+
+**Workaround.** Name the struct type once (`type point struct{ X, Y int }`, or the alias `type point = struct{ X, Y int }`
+to keep it anonymous) at package level, and use that name in every function.
+<!-- 2026-12-22 (C4, seat claude/c4-anon-struct-assert): measured on linux/amd64 with a probe of 11 such uses in two
+     functions; every line above is a line of it. The alias form is in the probe too and compares equal. The assertion
+     and the case label are row AnonStructAssertIdentity. Fields that refer to another anonymous struct (C3, seat
+     claude/c3-anon-struct-assert-fold, 2026-12-22): row AnonStructAssertFieldTypes for what is carried, GolibTests
+     AnonymousStructAssertTests for the panic. The four matches Go refuses were measured on linux/amd64 beside go run. -->
 
 ## A method value of a method a generic or function-local defined type promotes does not build {#a-method-value-of-a-method-a-generic-or-function-local-defined-type-promotes-does-not-build}
 

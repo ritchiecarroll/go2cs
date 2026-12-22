@@ -215,6 +215,16 @@
   `clock` value or pointer to an interface in another package of the module built with CS0246; it now builds.
   <!-- Lane H, ROOT-NAME RECORD (COORD's GO of 2026-12-12). Row RootPackageName, output-compared vs Go. -->
 
+**Upgrading from an earlier release.**
+
+- SEAT claude/i9-syncmap-go-equality — In C# that creates a slice with a capacity, `new slice<int>(5, 3)`, a capacity
+  below the length now panics, zero and negative ones included, as Go's `make` does. Leave the capacity out to mean
+  "the same as the length". Code compiled against an earlier release that passes exactly `-1` changes only when it is
+  recompiled.
+  <!-- golib slice.cs: a written capacity binds to a constructor of its own, hidden and tier 2 (COORD ruling,
+       2026-12-22). Older binaries call the three-parameter constructor, which refuses every capacity below the length
+       but -1, its default's value. -->
+
 **Known issues.**
 
 - T33 claude/i9-atlas-named-refusals-ki — **`TypeByName` of `github.com/modern-go/reflect2` finds no type**
@@ -400,6 +410,11 @@
   ([Tuning](Tuning.md#native-aot-concurrent-gc)). The JIT keeps the .NET default.
   <!-- golib buildTransitive/go.lib.aot.targets, pinned by TestRecurseLocalRefsImportTheAotFoldDefault; owner ruling
        relayed by COORD 2026-12-15; readings in Tuning.md's comment beside the section. -->
+- SEAT claude/p5-gen-struct-lookup — **A large converted package compiles in a fraction of the time.** The source
+  generator searched the whole package again for every struct it filled in. It now reads the package once. The converted
+  `runtime` package compiled in about 10 minutes and takes about 2 on the same machine; the generated code is the same.
+  <!-- src/gen/go2cs-gen/DeclarationIndex.cs, GenTests DeclarationIndexTests. Readings 2026-12-22, core/runtime, Release,
+       linux, another conversion running beside both: csc over 9 min of CPU before, 1 min 43 s after. -->
 - SEAT claude/p2-foreign-adapter-same-name — **A package that has its own struct named like another package's
   struct can pass the other one as an interface.** client-go's `tools/events` declares an `EventSinkImpl` and passes
   `&typedv1core.EventSinkImpl{…}` as a `record.EventSink`; the package failed to build (CS1501 x3), because the
@@ -468,3 +483,38 @@
   and `unsafe.Add` from such a pointer were wrong the same way. `w[0]` and `w[1]` were always right.
   <!-- src/core/golib: IArray.WindowLow, PinnedBuffer.OfWindow and WindowPointer, and the readers of the pin; behavioral
        row ArrayWindowAddress and GolibTests ArrayWindowAddressTests. COORD's finding, 2026-12-21. -->
+- SEAT claude/i9-syncmap-go-equality — **Fixed: `sync.Map` missed an entry stored under a pointer when it was looked
+  up through an interface.** After `conns.Store(c, v)` with `c` a pointer, `Load`, `LoadOrStore`, `Swap` and `Delete`
+  through an interface holding `c` did not find it, so a registry cleaned up through its interface kept every entry.
+  `sync.Map` now compares keys and values as Go's `==` does: an unhashable key panics, a NaN is never found again, and
+  `CompareAndSwap` with an old value of another type answers false instead of panicking. A plain `map[any]T` no longer
+  finds a NaN key either, when one boxed NaN is used twice.
+  <!-- internal/sync/hashtriemap.cs takes golib's GoEqualityComparer.ForKeys and builtin.AreEqual; the identity leg of
+       GoEqualityComparer.Equals is for pointers alone; ж<T>.Equals(object) answers for an adapter over the pointer.
+       Row InterfaceAssertionMapKey, GolibTests SyncMapGoEqualityTests. Found by the hunter C4 at 691f8bb007. -->
+- SEAT claude/i9-syncmap-go-equality — **Fixed: `make` with a capacity below the length did not panic.**
+  `make([]int, 5, 3)`, and a zero or negative capacity, now panic with `makeslice: cap out of range`, as in Go. One case
+  remains: a capacity of exactly `-1` in a generic function that makes its type parameter (Known issues).
+  <!-- golib slice.cs, the constructors a written capacity binds to; go2cs-gen ISliceTypeTemplate for a named slice; row
+       MakeSlicePanicRange. -->
+- SEAT claude/g-unsafe-slice-array-pointer — **Fixed: a write through `unsafe.Slice` over an array or a
+  variable's bytes was lost.** `unsafe.Slice((*byte)(unsafe.Pointer(&a)), len(a))` over a `[4]byte`, the bytes of a
+  slice's elements, and the same over a `[2]uint32`, an
+  `int` or a struct, returned a copy; it now shares the storage, as in Go. A length past the storage read unrelated
+  memory and now panics by name, which also stops `unsafe.Slice(&m[0][0], 6)` over a `[3][2]int32`, a flattening Go
+  allows ([Known issues](https://github.com/ritchiecarroll/go2cs/blob/master/docs/KnownIssues.md)).
+  <!-- src/core/unsafe/unsafe.cs ArrayWindow and HeldSlice; behavioral row UnsafeSliceArrayPointer and GolibTests
+       UnsafeSliceArrayPointerTests. Found by G beside the array-window address seat; the 2-D read by the account-A
+       reviewer on i9's Note A; COORD, 2026-12-21. -->
+- SEAT claude/c2-defer-nil-interface — **`defer s.conn.Close()` closes the connection the method had when it deferred.** In
+  `defer s.conn.Close(); s.conn = other`, with `conn` an interface field of the method's receiver, Go closes the first
+  connection; the converted code closed `other` and left the first open. The same held for a method promoted through two
+  embedded fields.
+  <!-- The defer was lowered into the method's finally, which read the field at exit (deferFinallyLowering.go,
+       interfaceMethodValue). Behavioral row DeferNilInterface, arms "receiver's field" and "embedded twice". -->
+- SEAT claude/c2-defer-nil-interface — **A deferred or spawned call on a nil interface panics where Go does.** With `c` nil,
+  `defer c.Close()` and `go c.Close()` panic at the statement, so nothing after it runs. Before, a method that returns a
+  result ran on and panicked when the function returned, and in a `go` statement the panic ended the program from the new
+  goroutine. The C# reads closer to the Go as well: `deferᶠ(c.Close, ref ᒐ)`.
+  <!-- Behavioral row DeferNilInterface; docs/ConversionStrategies-Reference/defer-panic-recover.md, "A nil interface
+       receiver panics at the defer or go statement", which lists the three differences that remain. -->

@@ -248,6 +248,7 @@ var golibFriendNamespaceTypes = nameSet(
 // golibFriendAssemblies holds the assemblies golib names in InternalsVisibleTo.
 var golibFriendAssemblies = nameSet(
 	"GolibTests",
+	"go.internal.sync",
 	"go.runtime",
 	"go.unsafe",
 )
@@ -362,6 +363,7 @@ var golibBuiltinMembers = nameSet(
 	"complex",
 	"copy",
 	"defer",
+	"deferᶠ",
 	"delete",
 	"fallthrough",
 	"fatal",

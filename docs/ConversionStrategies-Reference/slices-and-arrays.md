@@ -205,7 +205,7 @@ its limits and its guards are in [A slice taken through `(*[N]T)(p)` ALIASES the
 
 An **untyped (type-inferred) composite literal** — the inner `{…}` of a `[][]rank{ key: {…} }`, which has no explicit type node — is emitted as a target-typed `new(…)` when its inferred type is a struct (the struct constructor takes the field values). When the inferred type is a **slice or array**, that form is wrong (`slice<rank>`/`array<rank>` have no element-list constructor → CS1729); the converter emits the [slice-literal form](#a-slice-literal-is-a-collection-expression-where-c-knows-its-target) for a slice — `{rA, rB}` (inferred `[]rank`) → `slice<rank>([rA, rB])` — and the element-array projection for an array — an inferred `[2]int` → `new nint[]{…}.array()`. When the inferred type is a **pointer-to-struct** — the `[]*T{ {…} }` shorthand for `&T{…}` — it is emitted as the boxed struct constructor `Ꮡ(new T(field: val, …))` (a bare `new(…)` would target the box `ж<T>`, whose constructor lacks the struct's fields → CS1739). When such an untyped slice/array literal is **keyed** (`{joiningL: stateBefore, …}` — the inner `{…}` of x/net/idna's `joinStates = [][numJoinTypes]joinState{stateStart: {…}, …}`), the element-array projection above cannot take Go's `key: value` syntax — `new joinState[]{ joiningL: stateBefore }` is a C# array initializer, which has no keyed element form (CS1003 ×62). The keyed case is routed to a golib `golib.SparseArray<T>` collection initializer instead — `new golib.SparseArray<joinState>{ [joiningL] = stateBefore, … }.array()` (`.slice()` for a slice element) — the same form the *typed* keyed slice/array path emits (see below); the `.array()`/`.slice()` `IEnumerable<T>` extension materializes the dense backing, and a defined-integer key takes the `[(int)key]` cast exactly as in the typed path. (Guarded by `UntypedNestedSliceComposite`; runtime/lockrank.go's `lockPartialOrder` is a `[][]lockRank` and runtime1.go's `dbgvars` is a `[]*dbgVar` of the positional forms, and x/net/idna's `joinStates` is the keyed form.)
 
-An **indexed (keyed) slice/array literal** — `[]string{lockRankSysmon: "sysmon", …}` — is emitted as a golib `golib.SparseArray<T>` collection initializer (`[index] = value`). Its indexer takes a Go `int`. When an index key's Go type is a **defined integer type** whose underlying type does not implicitly widen to C# `int` (i.e. `int`/`int64`/`uint`/`uint32`/`uint64`/`uintptr`, as opposed to `int8`/`uint8`/`int16`/`uint16`/`int32`), the key is cast to `int` so it satisfies the indexer (CS1503 otherwise): `[lockRankSysmon]` (a `type lockRank int`) → `[(int)lockRankSysmon]`. A key that already widens (e.g. a `uint8`-backed `Kind`) is left uncast. A key of Go's own `int`/`int64`/`uint`/`uint32`/`uint64`/`uintptr` type takes the same cast when its value is TYPED — it reads a constant declared with that type (`const infoLog int = iota`, grpc grpclog's severity names, emitted `const nint`) or it is built by a call: `[infoLog]` → `[(int)infoLog]`, and a composite key is parenthesized whole, `[(int)(errorLog + 1)]`. An untyped key renders as an int literal or an `UntypedInt`, which the indexer takes, and is left as written. (Guarded by `SparseArrayNamedIntKey`'s `typedkeys.go`.)
+An **indexed (keyed) slice/array literal** — `[]string{lockRankSysmon: "sysmon", …}` — is emitted as a golib `golib.SparseArray<T>` collection initializer (`[index] = value`). Its indexer takes a Go `int`. When an index key's Go type is a **defined integer type** whose underlying type does not implicitly widen to C# `int` (i.e. `int`/`int64`/`uint`/`uint32`/`uint64`/`uintptr`, as opposed to `int8`/`uint8`/`int16`/`uint16`/`int32`), the key is cast to `int` so it satisfies the indexer (CS1503 otherwise): `[lockRankSysmon]` (a `type lockRank int`) → `[(int)lockRankSysmon]`. A key that already widens (e.g. a `uint8`-backed `Kind`) is left uncast. A key of Go's own `int`/`int64`/`uint`/`uint32`/`uint64`/`uintptr` type takes the same cast when its value is TYPED — it reads a constant declared with that type (`const infoLog int = iota`, grpc grpclog's severity names, emitted `const nint`) or it is built by a call: `[infoLog]` → `[(int)infoLog]`, and a composite key is parenthesized whole, `[(int)(errorLog + 1)]`. A function-local untyped constant whose every use takes one type is declared at that type (`const low = 0` → `const nint low = 0;`), so a key that reads it takes the cast too. Any other untyped key renders as an int literal or an `UntypedInt`, which the indexer takes, and is left as written. (Guarded by `SparseArrayNamedIntKey`'s `typedkeys.go`.)
 
 A keyed slice/array literal whose element type is a **non-empty INTERFACE** routes its elements
 through the interface-cast element loop (each value wraps via `convertToInterfaceType`) instead of
@@ -1670,6 +1670,37 @@ element, a named-element counter-case, package-level, and both indexed forms.) <
 as `nested empty 2 0 0` against Go's `2 3 3`, followed by the panic, and `keyed nested 4 0 3 0 3` against
 Go's `4 3 3 3 3`. -->
 
+**A keyed SLICE literal's gaps take the same factory.** A slice literal never pads, but a keyed one leaves a zero
+element at every index it skips: `[][2]int{2: {1, 2}}` has a `[2]int` of length 2 at 0 and at 1. When the element's
+zero value must be constructed and the literal skips an index, both slice forms pass the factory, `slice<T>`'s
+constructor for literal keys and `.slice(Func<T>)` for the `SparseArray` projection:
+
+<!-- source: src/tests/Behavioral/KeyedSliceArrayGaps/main.go:48 -->
+```go
+	s := [][2]int{2: a}
+```
+<!-- source: src/tests/Behavioral/KeyedSliceArrayGaps/main.cs.target:43 -->
+```csharp
+    var s = GoReflect.WithElemDims(new slice<array<nint>>(3, () => new(2)){[2] = a.Clone()}, 2);
+```
+
+<!-- source: src/tests/Behavioral/KeyedSliceArrayGaps/main.go:61 -->
+```go
+	c := [][2]int{second: a, fourth: a}
+```
+<!-- source: src/tests/Behavioral/KeyedSliceArrayGaps/main.cs.target:54 -->
+```csharp
+    var c = GoReflect.WithElemDims(new golib.SparseArray<array<nint>>{[second] = a.Clone(), [fourth] = a.Clone()}.slice(() => new(2)), 2);
+```
+
+A defined slice type wraps the same inner literal: `grid{1: a}` is `new grid(… new slice<array<nint>>(2, () => new(2)){[1] = a.Clone()} …)`,
+and a constant key takes the `SparseArray` there too, in a defined array type as well as a slice.
+
+A literal that writes every index has no gap and keeps the plain form, as does an element whose `default(T)` is
+already its Go zero value. (Guarded by `KeyedSliceArrayGaps`: literal and constant keys, mixed positional and keyed
+elements, defined and aliased types, a pointer to one, nested arrays, structs holding an array, elided inner
+literals, package-level tables, and the array form as the control.)
+
 ## An ELIDED element carries the same construction as the spelling it elides
 
 Go lets a composite literal **elide** its element's own type, and in two directions: the element's
@@ -1766,7 +1797,7 @@ element to measure. `make` of such a slice takes it too, below.)
 The sharpest witness is `[2][2][3]int{{}}`, where both spellings meet in ONE expression: its outer
 literal is written and takes the typed padding `.array(2, () => new(2, () => new(3)))`, and its single
 elided element must take the same factory, or one Go value has two lengths in the same line. A full
-literal, a slice literal, and an element whose `default(T)` is already the
+literal, a slice literal that skips no index, and an element whose `default(T)` is already the
 Go zero value (every scalar, and every named array element) take no factory.
 
 (Both guarded by the `CompositeLiteralElements` behavioral test, output-compared against `go run`
