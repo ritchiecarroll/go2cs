@@ -2869,6 +2869,28 @@ constraint, as a caller of zap's `ObjectValues[T any, P ObjectMarshalerPtr[T]]` 
      The two plain-function arms are what train 29's function refusals name; the first of them is the ruled
      follow-up. The working shape, a function that hands P to a generic type whose methods use P as a value, is the
      behavioral row PointerCoreTypeDynamic, which lands with the seated branch. -->
+## Another package's type as a type argument, where the type or its interface is generic {#another-packages-value-type-as-a-type-argument-where-the-type-or-its-interface-is-generic}
+
+**Symptom.** A call that gives a generic function of another package a value type of that package as a type argument
+does not compile (CS0315: no boxing conversion from the type to the interface), when the type parameter is constrained
+by an interface and the type or the interface is generic. With `func Reduce[L Merger[E], E any](es ...E) E` and
+`type M struct{}` in `lib`, `lib.Reduce[lib.M](1, 2)` fails, and so does `lib.Call[lib.G[int]]()` with `G` a generic
+struct. In golang.org/x/tools, `flow.Forward[flow.MapLattice[string, int, L]]` has this form. A plain type with a
+plain interface, a type of the calling package, and a pointer are not affected.
+
+**Cause.** A C# struct implements an interface only in its own assembly. A package records which of its types
+implement which of its interfaces for its importers, but leaves out every pair with a generic side.
+
+**Workaround.** Embed the type in one of your own and pass that: `type sum struct{ lib.M }`, then
+`lib.Reduce[sum](1, 2)`. If you convert the declaring package yourself, a conversion there of the value to the
+interface at the same type arguments (`var _ Merger[int] = M{}`) makes the package record the pair.
+
+<!-- 2026-12-22 (P1, claude/p1-generic-constraint-forms). Scratch probe, linux: CS0315 x4 (M with Merger[int], G[K]
+     with Plain, GG[E] with Merger[E], MG[K, V] with Merger[map[K]V]); the embedding form builds and prints Go's
+     output. internal/flow and internal/graph of golang.org/x/tools v0.49.0 build; an app over Forward fails at
+     MapLattice only. samePackageImplements.go skips a generic type and a generic interface. Pin:
+     TestGenericSamePackageImplementKnownIssue (src/go2cs/sliceTypeParamAssign_test.go). -->
+
 ## A generic interface used only as a constraint, met at a pointer {#value-holder-of-a-generic-interface-at-a-pointer}
 **Symptom.** `func size[E key, D holder[E]](d D) int`, with `type holder[E key] interface{ Key() E }`, does not work in
 two cases where `E` is a pointer such as `*smallKey`:

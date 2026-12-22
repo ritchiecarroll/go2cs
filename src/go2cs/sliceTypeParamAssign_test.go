@@ -155,3 +155,60 @@ func main() {
 		}
 	}
 }
+
+// Known issue "Another package's type as a type argument, where the type or its interface is generic": the declaring
+// package records the pairs its importers need (recordSamePackageImplements) and skips a pair with a generic side, so
+// the importer's call meets a struct that does not implement the interface in C# (CS0315). The plain pair is the
+// control.
+func TestGenericSamePackageImplementKnownIssue(t *testing.T) {
+	dir := convertKnownIssueFixture(t, "example.com/homepairs", map[string]string{
+		"main.go": `package main
+
+import "example.com/homepairs/lib"
+
+func main() {
+	println(lib.Reduce[lib.M](1, 2), lib.Call[lib.G[int]](), lib.Call[lib.P]())
+}
+`,
+		"lib/lib.go": `package lib
+
+type Plain interface{ Name() string }
+
+type Merger[E any] interface{ Merge(a, b E) E }
+
+type P struct{}
+
+func (P) Name() string { return "P" }
+
+type M struct{}
+
+func (M) Merge(a, b int) int { return a + b }
+
+type G[K comparable] struct{ K K }
+
+func (G[K]) Name() string { return "G" }
+
+func Call[T Plain]() string { var t T; return t.Name() }
+
+func Reduce[L Merger[E], E any](es ...E) (e E) {
+	var l L
+	for _, x := range es {
+		e = l.Merge(e, x)
+	}
+	return e
+}
+`})
+	info := readGenerated(t, filepath.Join(dir, "lib", "package_info.cs"))
+
+	if want := "[assembly: GoImplement<P, Plain>]"; !strings.Contains(info, want) {
+		t.Errorf("the plain pair is not recorded: missing %q\n%s", want, info)
+	}
+
+	for _, pair := range []string{"[assembly: GoImplement<M,", "[assembly: GoImplement(typeof(G<>)"} {
+		if strings.Contains(info, pair) {
+			t.Errorf("a pair with a generic side is recorded (%s): give it a behavioral row, and retire this pin and "+
+				"docs/KnownIssues.md #another-packages-value-type-as-a-type-argument-where-the-type-or-its-interface-is-generic "+
+				"together\n%s", pair, info)
+		}
+	}
+}
