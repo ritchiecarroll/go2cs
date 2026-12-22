@@ -2311,7 +2311,28 @@ A forwarder in the holder belongs to the struct's package, so an unexported meth
 `[GoPromotedFrom(typeof(Iface))]`, and golib's method-set probe takes the method's package from that interface:
 `partial{ ownOther; wrap }` satisfies ifacelib's `tagger` through the `tag()` that `wrap`'s `Hidden` supplies, and
 not main's `localTagger`. A method Go leaves ambiguous at its depth gets nothing, as Go leaves it out of the method
-set. A generic struct is left out, as the depth-one gate cannot judge an uninstantiated type either.
+set.
+
+In a generic struct the record depends on the interface. One that does not name the struct's type parameters is recorded
+against the struct's definition, `GoImplement(typeof(outer<>), typeof(Namer), Promoted = true)`. One that does
+(`Getter[T]` below `outer[T]`) has no record, because an attribute cannot name `T`, so every method of it takes the
+forwarder, as it does at depth one:
+
+<!-- source: src/tests/Behavioral/GenericInterfaceBelowEmbeds/main.cs.target:61-67 -->
+```csharp
+// Go method set entry for the promoted 'Getter.Get()' - selected through an interface embedded
+// below a struct embed of outer; the struct or a shallower embed supplies its other methods.
+internal static T Get<T>(this outer<T> recvᴛ) => recvᴛ.Getter.Get();
+
+// Go method set entry for the promoted 'Getter.Set()' - selected through an interface embedded
+// below a struct embed of outer; the struct or a shallower embed supplies its other methods.
+internal static void Set<T>(this outer<T> recvᴛ, T v) => recvᴛ.Getter.Set(v);
+```
+
+C# makes no method group of an extension on a value type (CS1113), so a method value of such a method,
+`get := o.Get`, binds the interface it is promoted from, at any depth. That is also the value Go saves.
+(Guarded by `GenericInterfaceBelowEmbeds`, output-compared vs Go.)<!-- 2026-12-22 (C3; found by Go's
+test/typeparam/issue44688): the deep record read `GoImplement<outer, Getter<T>>` (CS0305, CS0246). -->
 
 ```go
 type wrap struct{ ifacelib.Hidden }

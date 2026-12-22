@@ -444,6 +444,7 @@
     <Project Path="tests/Behavioral/GeneratedSuffixGoFile/GeneratedSuffixGoFile.csproj" />
     <Project Path="tests/Behavioral/GenericHomePairs/GenericHomePairs.csproj" />
     <Project Path="tests/Behavioral/GenericHomePairs/lib/GenericHomePairs.lib.csproj" />
+    <Project Path="tests/Behavioral/GenericInterfaceBelowEmbeds/GenericInterfaceBelowEmbeds.csproj" />
     <Project Path="tests/Behavioral/GenericLocalTypeNames/GenericLocalTypeNames.csproj" />
     <Project Path="tests/Behavioral/GotoLoopVariables/GotoLoopVariables.csproj" />
     <Project Path="tests/Behavioral/ImplSuffixGoFile/ImplSuffixGoFile.csproj" />
@@ -469,6 +470,9 @@
     <Project Path="tests/Behavioral/PackageVarReadsChangedVar/PackageVarReadsChangedVar.csproj" />
     <Project Path="tests/Behavioral/PanicWhilePrintingPanic/PanicWhilePrintingPanic.csproj" />
     <Project Path="tests/Behavioral/PerLoopAnonStructRangeLift/PerLoopAnonStructRangeLift.csproj" />
+    <Project Path="tests/Behavioral/PlainTypeForeignGenericInterface/PlainTypeForeignGenericInterface.csproj" />
+    <Project Path="tests/Behavioral/PlainTypeForeignGenericInterface/lib/PlainTypeForeignGenericInterface.lib.csproj" />
+    <Project Path="tests/Behavioral/PlainTypeGenericInterface/PlainTypeGenericInterface.csproj" />
     <Project Path="tests/Behavioral/PromotedImplFieldShadow/PromotedImplFieldShadow.csproj" />
     <Project Path="tests/Behavioral/PromotedImplFieldShadow/emb/PromotedImplFieldShadow.emb.csproj" />
     <Project Path="tests/Behavioral/PromotedInterfacePointerRecord/PromotedInterfacePointerRecord.csproj" />

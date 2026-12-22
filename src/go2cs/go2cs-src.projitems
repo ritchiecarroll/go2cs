@@ -864,6 +864,7 @@
     <None Include="$(MSBuildThisFileDirectory)perUnitAliasRenames_test.go" />
     <None Include="$(MSBuildThisFileDirectory)plainLiteralAllocations_test.go" />
     <None Include="$(MSBuildThisFileDirectory)plainStringLiterals_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)plainTargetInterfaceAdapter_test.go" />
     <None Include="$(MSBuildThisFileDirectory)platformEmit.go" />
     <None Include="$(MSBuildThisFileDirectory)platformEmitStage_test.go" />
     <None Include="$(MSBuildThisFileDirectory)platformFilterSkip_test.go" />
