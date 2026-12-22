@@ -129,7 +129,7 @@ internal static void foreignReads() { GoFrame ᒐ = default; try {
     var p = Ꮡo.Ꮡreq;
     var (g, n) = (p.Address.ΔCopy(), p.Ifindex);
     g[1]++;
-    fmt.Println("pointer", g, n, p.Address.ΔCopy(), 4, 3);
+    fmt.Println("pointer", g, n, p.Address.ΔCopy(), /* len(p.Address) */ (nint)4, /* cap(o.rows.Cells[0]) */ (nint)3);
 
     var q = Ꮡ(new mreqn.Prop(PID: 9));
     var qʗ1 = q;
