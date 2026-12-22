@@ -1792,18 +1792,19 @@ initializer, in the host class, which holds no Go variable, and the test project
 
 <!-- illustration: the host of the module in testHostImportInits_test.go; a test host is not committed -->
 ```csharp
-    [GoInit] internal static void initᴛᴛimports() => global::go.builtin.initPackages(
+    [GoInit] internal static void initᴛᴛimports() => global::go.builtin.initPackages(static () => [
         typeof(global::go.testing_package),
         typeof(global::go.example.test.blank.app_package),
         typeof(global::go.example.test.blank.tail_package),
-        typeof(global::go.example.test.blank.side_package));
+        typeof(global::go.example.test.blank.side_package)]);
 ```
 
 The standard library's packages come first, then the module's and its dependencies' in Go's order, and the package
 under test after what its internal test files import. `builtin.initPackages` loads every module first and only then
 runs the packages' initializations, as a program's entry point does: .NET holds a lock on a module while its
 module initializer runs, so an `init` that starts a goroutine of its own package and waits for it would never
-return there. A standard-library test project is unchanged. <!-- testHostImportInits (testConversion.go); found 2026-12-22 on
+return there. The packages are named inside a function because .NET already runs a module's initializer when it compiles
+a method that names a class of it. A standard-library test project is unchanged. <!-- testHostImportInits (testConversion.go); found 2026-12-22 on
 google.golang.org/protobuf v1.36.12: the variables of proto's messageset_test.go look up extensions that only
 `import _ ".../msetextpb"` registers, so the host ended before its first test. The goroutine: github.com/prometheus/client_golang v1.24.1,
 whose prometheus package registers its collectors in `init`, and Registry.Register waits for a goroutine; nine test
