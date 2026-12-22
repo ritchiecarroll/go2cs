@@ -55,6 +55,30 @@ public class UnsafeSliceReinterpretAliasTests
         public ж<nint> P;
     }
 
+    // Three types of one CLR layout: Wrap's one field is a Pair, and Twin has Pair's fields.
+    private struct Pair
+    {
+        public ж<nint> P;
+        public long N;
+    }
+
+    private struct Wrap
+    {
+        public Pair Inner;
+    }
+
+    private struct Twin
+    {
+        public ж<nint> P;
+        public long N;
+    }
+
+    // Go's `type Holder struct{ P *int }`.
+    private struct Holder
+    {
+        public ж<nint> P;
+    }
+
     [TestMethod]
     public void BytesReadAsInt8FromTheFirstElementShareTheArray()
     {
@@ -174,4 +198,62 @@ public class UnsafeSliceReinterpretAliasTests
 
         Assert.ThrowsException<PanicException>(() => @unsafe.Slice(Ꮡ(s, 0).Reinterpret<PointerFirst, NumberFirst>(), 2));
     }
+
+    // The size test. A narrower type is also a reinterpret view the layout rule admits, and an []int64's array read as an
+    // int16[] at the element's index is another element's bytes: index 2 there is the third quarter of a[0].
+    [TestMethod]
+    public void ANarrowerElementIsReadAtItsOwnElementNotAtItsIndex()
+    {
+        slice<long> a = new(new long[] { 0, 0, 0x1111222233334444, 0 });
+
+        slice<short> one = @unsafe.Slice(Ꮡ(a, 2).Reinterpret<long, short>(), 1);
+        Assert.AreEqual((short)0x4444, one[0]);
+
+        slice<short> four = @unsafe.Slice(Ꮡ(a, 2).Reinterpret<long, short>(), 4);
+        Assert.AreEqual((short)0x3333, four[1]);
+        Assert.AreEqual((short)0x2222, four[2]);
+        Assert.AreEqual((short)0x1111, four[3]);
+    }
+
+    // The bounds test, asked of the window itself: a length past the array's end is undefined in Go, so no program's output
+    // shows it. The window ends where the array does and never past it. (An index below zero needs no arm: an element box
+    // is never made with one.)
+    [TestMethod]
+    public void TheWindowReachesTheArraysEndAndNoFurther()
+    {
+        slice<byte> b = new(new byte[8]);
+        ж<sbyte> sixth = Ꮡ(b, 6).Reinterpret<byte, sbyte>();
+
+        Assert.IsTrue(ReinterpretWindow.TryGet(sixth, 2, out slice<sbyte> last));
+        Assert.AreEqual((nint)2, cap(last));
+        Assert.IsFalse(ReinterpretWindow.TryGet(sixth, 3, out _), "a window past the array's end");
+    }
+
+    // The layout rule, asked of the ROOT. Each cast of a chain is admitted on its own (Wrap's one field is a Pair, and a Twin
+    // has a Pair's fields), and the rule does not admit the two ends (one field against two), so the elements are refused by
+    // name. Go shares them: the storage does lie alike here, and this pins the refusal go2cs has, not Go's answer.
+    [TestMethod]
+    public void AChainOfCastsWhoseEndsTheRuleDoesNotAdmitIsRefusedByName()
+    {
+        slice<Wrap> s = new(new Wrap[2]);
+        ж<Twin> twin = Ꮡ(s, 0).Reinterpret<Wrap, Pair>().Reinterpret<Pair, Twin>();
+        twin.Value.N = 5;
+
+        Assert.AreEqual(5L, s[0].Inner.N, "premise: the chain's view is of the element");
+        assertRefusedByName(() => @unsafe.Slice(twin, 2));
+    }
+
+    // Elements that are themselves pointers: a []*int read as a []Holder, the mirror of PointerWordViewTests' []PT read as
+    // a []*int.
+    [TestMethod]
+    public void PointersReadAsAStructOfOnePointerAreRefusedByName()
+    {
+        nint n = 7;
+        slice<ж<nint>> s = new(new ж<nint>[] { Ꮡ(n), Ꮡ(n) });
+
+        assertRefusedByName(() => @unsafe.Slice(Ꮡ(s, 0).Reinterpret<ж<nint>, Holder>(), 2));
+    }
+
+    private static void assertRefusedByName(Action slice) =>
+        StringAssert.Contains(Assert.ThrowsException<PanicException>(slice).Message, "elements that hold references are viewed only in a Go slice or array");
 }

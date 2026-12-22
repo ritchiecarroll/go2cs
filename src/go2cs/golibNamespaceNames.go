@@ -218,6 +218,7 @@ var golibFriendNamespaceTypes = nameSet(
 	"IReinterpretView",
 	"ISelectableChannel",
 	"ISliceBacking",
+	"IUnsizedArray",
 	"IUntypedSlotAccess",
 	"KeptArrayDoorCensus",
 	"MainGoexitMarker",
