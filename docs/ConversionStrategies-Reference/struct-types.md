@@ -989,8 +989,9 @@ var open = (Δio.ReadCloser, error) (@string name) => {
 };
 ```
 The forwarded-call test is the predicate `visitReturnStmt` uses to decide the element-wise
-conversion (`forwardedReturnNeedsConversion`), so the type is stated exactly when the return emits
-adapter wrapping. Guarded by the `PanicOnlyFuncLiteralVar` and `FuncLiteralDeclaredResultIface` behavioral
+conversion (`forwardedReturnNeedsConversion`), so the type is stated whenever the return emits
+adapter wrapping. It is also stated when a forwarded result only has another type than the declared one, as an
+interface returned for `any` (`forwardedTupleDiffers`): the call's own tuple would type the literal. Guarded by the `PanicOnlyFuncLiteralVar` and `FuncLiteralDeclaredResultIface` behavioral
 tests.
 
 **A return arm with a type of its own hides a declared interface.** Go's `func() error { return &fail{} }` is a
