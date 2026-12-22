@@ -947,6 +947,8 @@
     <Project Path="tests/Behavioral/GenericTypeInference/GenericTypeInference.csproj" />
     <Project Path="tests/Behavioral/GenericTypeInstantiation/GenericTypeInstantiation.csproj" />
     <Project Path="tests/Behavioral/GenericTypeNameCompanion/GenericTypeNameCompanion.csproj" />
+    <Project Path="tests/Behavioral/GenericUnnamedStructFields/GenericUnnamedStructFields.csproj" />
+    <Project Path="tests/Behavioral/GenericUnnamedStructFields/tablelib/GenericUnnamedStructFields.tablelib.csproj" />
     <Project Path="tests/Behavioral/GenericUntypedConstInfer/GenericUntypedConstInfer.csproj" />
     <Project Path="tests/Behavioral/GenericUntypedIntArg/GenericUntypedIntArg.csproj" />
     <Project Path="tests/Behavioral/GenericValueInterfaceImpl/GenericValueInterfaceImpl.csproj" />

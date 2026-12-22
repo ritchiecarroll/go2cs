@@ -1396,6 +1396,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckGenericTypeNameCompanion() => CheckTarget("GenericTypeNameCompanion");
 
     [TestMethod]
+    public void CheckGenericUnnamedStructFields() => CheckTarget("GenericUnnamedStructFields");
+
+    [TestMethod]
     public void CheckGenericUntypedConstInfer() => CheckTarget("GenericUntypedConstInfer");
 
     [TestMethod]

@@ -1358,6 +1358,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGenericTypeNameCompanion() => CheckTarget("GenericTypeNameCompanion");
 
     [TestMethod]
+    public void CheckGenericUnnamedStructFields() => CheckTarget("GenericUnnamedStructFields");
+
+    [TestMethod]
     public void CheckGenericUntypedConstInfer() => CheckTarget("GenericUntypedConstInfer");
 
     [TestMethod]
