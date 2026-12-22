@@ -4476,12 +4476,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			}
 		}
 
-		// A conversion to a func-type literal called at once, `(func() string)(c.Name)()`: a C# cast binds looser than
-		// the call, so the cast takes its own parentheses.
-		if conversion, isCall := ast.Unparen(callee).(*ast.CallExpr); isCall && !isFullyParenthesized(funcName) {
-			if _, isFuncType := ast.Unparen(conversion.Fun).(*ast.FuncType); isFuncType {
-				funcName = "(" + funcName + ")"
-			}
+		// A callee that is itself a CONVERSION to a func type, `func(int) int(f)(5)` or `(func())(nil)()`: a C# cast
+		// binds looser than the call's argument list, so `(Func<nint, nint>)(f)(5)` cast the result of `(f)(5)`
+		// (CS0246, CS0149). The conversion is grouped, and the call invokes what it yields.
+		if conversion, isCall := ast.Unparen(callee).(*ast.CallExpr); isCall && v.callExprIsTypeConversion(conversion) {
+			funcName = postfixOperand(funcName)
 		}
 
 		// A FUNCTION-LOCAL type constructed by name — `type sPtr *s; sPtr(ps)` (testify's

@@ -347,7 +347,7 @@
   Past another package's unexported embed it builds where Go
   promotes an exported pointer embed through it, and is otherwise refused by name (GO2CS2026).
   A parenthesized instantiated generic, `(gen[int])(9)`, is now the plain call too; it was CS0119, or CS1002
-  with two type arguments. A conversion to a func type literal called at once still does not build (see Known issues).
+  with two type arguments. A conversion to a func type literal called at once builds too, `(func(int) int)(f)(3)`.
   <!-- visitDeferStmt.go pointerPromotedBoxGroup; behavioral row PromotedPointerEmbedDeferGo; census std 0 on
        three targets. P3 NOTE 2 at 105805Z, COORD 111855Z. Fold 3 NITs 1-2 and NOTE 3 (P3 131932Z) ride here,
        COORD 132648Z: parenMethodCalls.go also takes an index callee; the type guard stays, pinned (it

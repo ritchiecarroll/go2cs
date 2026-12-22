@@ -1870,6 +1870,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckLiteralInterceptorSameNamedMethods() => CheckTarget("LiteralInterceptorSameNamedMethods");
 
     [TestMethod]
+    public void CheckLocalFuncTypeDeclarations() => CheckTarget("LocalFuncTypeDeclarations");
+
+    [TestMethod]
     public void CheckLocalFunctionEmission() => CheckTarget("LocalFunctionEmission");
 
     [TestMethod]

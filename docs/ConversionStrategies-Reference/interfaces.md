@@ -2427,7 +2427,7 @@ c := interface{ Foo() int }(v{3})
 var d interface{ Foo() int } = v{3}
 ```
 
-<!-- source: src/tests/Behavioral/ConversionOnlyInterfaceLiteral/main.cs.target:20-47 -->
+<!-- source: src/tests/Behavioral/ConversionOnlyInterfaceLiteral/main.cs.target:20-46, 49 -->
 ```csharp
 internal partial interface main_type /*dyn*/ {
     @string String();
@@ -2456,11 +2456,13 @@ internal static void main() {
         fmt.Println("*p", t.n);
         break;
     }}
+…
 }
 ```
 
 A conversion whose literal has no other site and no name of its own takes the function's `_type`
-name, as a lifted type assertion target does. An empty literal, `interface{}(x)`, is `any` and never
+name, as a lifted type assertion target does. A defined type declared over the same literal,
+`type adder interface{ Sum() int }`, is no such site: it declares `adder` and lifts nothing. An empty literal, `interface{}(x)`, is `any` and never
 lifts; a literal passed as a call argument was already lifted under the parameter's name. A literal
 that names a type parameter, `interface{ Get() T }(b)` in a generic function, does not lift: the lift
 would be a non-generic interface over an unbound `T`, so the conversion refuses the literal by name
