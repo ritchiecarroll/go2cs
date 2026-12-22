@@ -3916,6 +3916,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckTypeParamCoreAssign() => CheckTarget("TypeParamCoreAssign");
 
     [TestMethod]
+    public void CheckTypeParamLocalElement() => CheckTarget("TypeParamLocalElement");
+
+    [TestMethod]
     public void CheckTypeParamFloatConversion() => CheckTarget("TypeParamFloatConversion");
 
     [TestMethod]
