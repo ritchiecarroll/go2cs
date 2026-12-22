@@ -1008,6 +1008,7 @@
     <None Include="$(MSBuildThisFileDirectory)shapeWitnessValuePair_test.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignGenericValueCall.go" />
     <None Include="$(MSBuildThisFileDirectory)shapeWitnessLayout_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)shapeWitnessOperatorClause_test.go" />
     <None Include="$(MSBuildThisFileDirectory)shapeWitness_test.go" />
     <None Include="$(MSBuildThisFileDirectory)siblingAddressedGlobals_test.go" />
     <None Include="$(MSBuildThisFileDirectory)methodValueAddressedGlobals_test.go" />
