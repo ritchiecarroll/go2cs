@@ -518,3 +518,9 @@
   goroutine. The C# reads closer to the Go as well: `deferᶠ(c.Close, ref ᒐ)`.
   <!-- Behavioral row DeferNilInterface; docs/ConversionStrategies-Reference/defer-panic-recover.md, "A nil interface
        receiver panics at the defer or go statement", which lists the three differences that remain. -->
+- SEAT claude/c2-chan-direction-followups — **Three more places keep a channel's direction.** With `ch` a `chan int`,
+  an inner literal in a `[]*T` (`T` has a `<-chan int` field), a value of `type RC <-chan int` stored in a `[]<-chan int` or a field, and every argument after
+  the first of `append(s, a, b)` or of a variadic call now read `<-chan int`, as in Go. They read `chan int`, with no
+  error.
+  <!-- P3's review of claude/c2-chan-direction-literals (F1, F2 and its variadic note); src/go2cs/chanDirectionCargo.go
+       markChanDirNarrowSlots and chanDirNarrowedValue; behavioral row ChanDirectionLiterals (followups.go). -->

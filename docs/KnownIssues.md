@@ -236,33 +236,11 @@ with element pointers, `&arr[0] == &pa[0]` for `pa := &arr`.
 `*(**T)(unsafe.Pointer(&up)) = &x`, where `up` is an `unsafe.Pointer` variable, panics with `runtime error:
 dereference of a managed pointer with no address`, where Go stores `&x` in `up`. Workaround: `up =
 unsafe.Pointer(&x)`.
-
-## `reflect.Value.SetPointer` on an `unsafe.Pointer` panics {#reflect-value-setpointer-on-an-unsafe-pointer-field-panics}
-
-`v.Field(i).SetPointer(p)`, for an `unsafe.Pointer` field of an addressable struct `v`, panics with a nil
-dereference, where Go stores `p` in the field, and so does `SetPointer` on
-`reflect.New(reflect.TypeOf(unsafe.Pointer(nil))).Elem()`. Workaround: `v.Field(i).Set(reflect.ValueOf(p))`, or assign
-the field.
-<!-- 2026-12-21, claude/g-unsafe-slot-write (COORD's L1 seat): the three entries above come from G's pointer-shape census
-     (S1 narrowed to element 0 against the whole array, the reverse store and SetPointer), measured with a converted
+<!-- 2026-12-21, claude/g-unsafe-slot-write (COORD's L1 seat): the entries above come from G's pointer-shape census
+     (S1 narrowed to element 0 against the whole array, the reverse store and
+     SetPointer, now under Issues in older versions), measured with a converted
      probe against go run (go1.26.12) at e1e1c70955, and each workaround probed the same way. The NewAt sentence on a
      byte element read as a wider type is the census's S2, a refusal by name. -->
-<!-- 2026-12-22, claude/c1-reflect-unsafe-pointer (P3's NOTE 4): the reflect.New arm, probed the same way at 6741156d87;
-     its Set workaround equals go run. -->
-
-## A type defined as `unsafe.Pointer` reflects as a struct, and `fmt` prints it in braces {#a-type-defined-as-unsafe-pointer-reflects-as-a-struct}
-
-For `type P unsafe.Pointer` and `p` a `P`, `reflect.TypeOf(p).Kind()` is `reflect.Struct`, where Go says
-`reflect.UnsafePointer`, and so is the kind of a value converted to `P` with `reflect.Value.Convert`. What reads the kind
-follows it, without an error in these cases: `fmt.Println(p)` prints the pointer in braces, `{0xc000012345}`, `%p` prints
-`%!p(main.P={0xc000012345})`, `ConvertibleTo` between `P` and `unsafe.Pointer` is false, and
-`reflect.ValueOf(p).UnsafePointer()` and `Pointer()` do not name what `p` points to. `IsNil` and `SetPointer` panic, naming a
-struct value. The type's name, `==`, a map keyed by `P`, `reflect.DeepEqual`, `Value.Equal`, `Value.Set`, and conversions
-written in the code work as in Go. Workaround: convert first, `fmt.Println(unsafe.Pointer(p))` or
-`reflect.ValueOf(unsafe.Pointer(p))`.
-<!-- 2026-12-22, claude/c1-reflect-unsafe-pointer (P3's NOTE 3): golib's GoReflect.KindOf has no arm for the generated
-     wrapper over unsafe.Pointer, so it falls to the struct arm. Measured with a converted probe of 36 lines against go run
-     (go1.26.12) at 6741156d87 with this branch's reflect fix; each form named here is one of its lines. -->
 
 ## A slice of pointers, or a map, read as one of another type is refused {#a-slice-of-pointers-or-a-map-read-as-one-of-another-type-is-refused}
 
@@ -326,7 +304,9 @@ two container types equal. Two things follow. A cure is planned for a later rele
   `chan (<-chan int)`, and `Call` of a `func(<-chan int)`. Go runs all five. The panic names the types, for example
   `reflect.Value.SetMapIndex: value of type chan int is not assignable to type chan int`.
 
-A struct field, and a variable set through a pointer to it, answer as in Go. Workarounds: for reading, ask the value again,
+A struct field, and a variable set through a pointer to it, answer as in Go. A directional channel that is nil because
+nothing was stored into it (an element of `make([]<-chan int, 2)`, a map miss, a receive from a closed channel) also
+prints `chan int`. Workarounds: for reading, ask the value again,
 `e = reflect.ValueOf(e.Interface())`, and its type and its answers are Go's. For writing, store the channel in Go code
 (`m[k] = recv`, `s = append(s, recv)`) or call the func directly.
 <!-- 2026-12-21 (C2, claude/c2-chan-direction-literals), replacing i9's 2026-12-20 entry "A channel converted to one direction is
@@ -3891,7 +3871,26 @@ These issues are fixed and affect only the releases each entry names.
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
-## With go2cs 1.26.11.1 or earlier, two conversions of another package's generic type to one of its interfaces, at different type arguments, do not build {#two-pointer-conversions-of-another-packages-generic-type-to-its-generic-interface-do-not-build}
+## With the go.* 1.26.11.1 packages or earlier, a type defined as `unsafe.Pointer` reflects as a struct {#a-type-defined-as-unsafe-pointer-reflects-as-a-struct}
+
+For `type P unsafe.Pointer` and `p` a `P`, `reflect.TypeOf(p).Kind()` was `reflect.Struct`, where Go says
+`reflect.UnsafePointer`. `fmt.Println(p)` printed the pointer in braces, `%p` printed `%!p(main.P={0xc000012345})`,
+`ConvertibleTo` between `P` and `unsafe.Pointer` was false, `reflect.ValueOf(p).UnsafePointer()` and `Pointer()` did not
+name what `p` points to, and `IsNil` and `SetPointer` panicked, naming a struct value. Fixed in 1.26.12.1. Workaround on
+earlier versions: convert first, `fmt.Println(unsafe.Pointer(p))` or `reflect.ValueOf(unsafe.Pointer(p))`.
+<!-- 2026-12-22, claude/c1-unsafe-pointer-kind (P3's NOTE 3): golib's GoReflect.KindOf had no arm for the generated
+     wrapper over unsafe.Pointer. Held by the row NamedUnsafePointerReflect. The older releases by reading. -->
+
+## With the go.* 1.26.11.1 packages or earlier, `reflect.Value.SetPointer` on an `unsafe.Pointer` panics {#reflect-value-setpointer-on-an-unsafe-pointer-field-panics}
+
+`v.Field(i).SetPointer(p)`, for an `unsafe.Pointer` field of an addressable struct `v`, panicked with a nil
+dereference, where Go stores `p` in the field, and so did `SetPointer` on
+`reflect.New(reflect.TypeOf(unsafe.Pointer(nil))).Elem()`. Fixed in 1.26.12.1. Workaround on earlier versions:
+`v.Field(i).Set(reflect.ValueOf(p))`, or assign the field.
+<!-- 2026-12-22, claude/c1-unsafe-pointer-kind (P3's NOTE 4): the converted body stored through v.ptr, which names no
+     storage; the hand-owned one writes the Value's slot. Held by the row NamedUnsafePointerReflect. -->
+
+## With go2cs 1.26.12.1 or earlier, two conversions of another package's generic type to one of its interfaces, at different type arguments, do not build {#two-pointer-conversions-of-another-packages-generic-type-to-its-generic-interface-do-not-build}
 
 **Symptom.** A package converts two instantiations of another package's generic type, each to the matching
 instantiation of that package's generic interface (or both to one interface with no type parameters, such as

@@ -10801,7 +10801,7 @@ declares an unnamed struct with the same fields, as Go does, and otherwise emits
 receives such a type treats it like a converted one. Emitting a type needs the JIT: a Native AOT program cannot
 generate code at run time ([FAQ: Native AOT](FAQ.md#does-it-work-with-native-aot)).
 <!-- StructOf: src/core/golib/GoStructSynthesis.cs:363#d2751c (module.DefineType ... typeof(ValueType)). The program's own type:
-     src/core/reflect/value_impl.cs:4552 `SynthesizeStructType(synth, pkgpath, programStructOfShape)` (2026-12-09, R-STRUCTOF-EQ). The AOT boundary for StructOf and FuncOf: docs/PLAN-golib-full-trim.md:183#a8550b, :407#f87543 (class E). -->
+     src/core/reflect/value_impl.cs:4578 `SynthesizeStructType(synth, pkgpath, programStructOfShape)` (2026-12-09, R-STRUCTOF-EQ). The AOT boundary for StructOf and FuncOf: docs/PLAN-golib-full-trim.md:183#a8550b, :407#f87543 (class E). -->
 
 **`Call` and `MakeFunc` on a variadic func also work under Native AOT.** A converted Go variadic takes its
 tail as a C# `Span<T>`, so `reflect` reaches it through a typed trampoline closed over the func's signature.
@@ -12799,7 +12799,7 @@ converter's list can likewise name the operating systems it covers.
      bits_impl.cs:86 (`public static (nuint hi, nuint lo) Mul(nuint x, nuint y)`),
      :106 (`public static (nuint sum, nuint carryOut) Add(nuint x, nuint y, nuint carry)`), :117
      (`public static (nuint diff, nuint borrowOut) Sub(nuint x, nuint y, nuint borrow)`); the six list entries:
-     src/go2cs/manualTypeOperations.go:2923-2930#46e257. -->
+     src/go2cs/manualTypeOperations.go:2925-2932#46e257. -->
 
 **Full detail:** [Reference → Manually-Converted Declarations](ConversionStrategies-Reference/manual-conversions.md#manually-converted-declarations) — every hand-owned surface and why, `//go:linkname` forwarders in both directions, the poller and system call internals on each OS, native bindings, how hand-owned files and list entries are scoped per platform, and the reflection bridge.
 

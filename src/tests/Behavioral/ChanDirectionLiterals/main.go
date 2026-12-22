@@ -73,4 +73,6 @@ func main() {
 
 	// The narrowed copies still share the channel: identity and buffer are the same.
 	fmt.Println(cap(v.R), cap(got), v.R == got, m["a"] == got)
+
+	followups()
 }

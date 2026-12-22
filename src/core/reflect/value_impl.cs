@@ -24,7 +24,7 @@
 //   Value.SetLen, Value.SetCap, Value.Grow, Value.extendSlice, Value.IsZero, Value.Elem, Value.Addr, Value.Bytes,
 //   Value.SetBytes, Value.runes, Value.setRunes, Value.NumField, Value.Field, Value.UnsafePointer, Value.Pointer,
 //   Value.UnsafeAddr, Value.InterfaceData, Value.Set, Value.Close, Value.SetBool, Value.SetInt, Value.SetUint,
-//   Value.SetFloat, Value.SetComplex, Value.SetString, Value.SetZero, Value.Call, Value.Method, Value.CallSlice,
+//   Value.SetFloat, Value.SetComplex, Value.SetString, Value.SetPointer, Value.SetZero, Value.Call, Value.Method, Value.CallSlice,
 //   flag.mustBeExported, Value.Type, Value.recv, Value.send, Value.Convert, Value.MethodByName, Value.Clear. The same
 //   contract over the boxed managed value: Go's guards, panics and doc comments are kept, the reads and writes go
 //   through golib's GoReflect bridge; where a body departs from Go's shape its own comment says so.
@@ -1447,7 +1447,10 @@ public static Value Field(this Value v, nint i) {
 // object-identity token for a non-nil pointer (opaque, like the guintptr manual model) and 0 for nil —
 // fmt uses it only to test nil-ness (`f.UnsafePointer() != nil`) and to print an address for %p.
 public static @unsafe.Pointer UnsafePointer(this Value v) {
-    return ((@unsafe.Pointer)reflectPointerToken(v));
+    uintptr token = reflectPointerToken(v);
+    // An unsafe.Pointer value IS the answer, as in Go. Its number alone drops the storage it retains: rebuilt from the
+    // number, a pointer to a pointer variable had only native memory to read (`**(**int)(v.UnsafePointer())`).
+    return unsafePointerOf(v.live) ?? ((@unsafe.Pointer)token);
 }
 
 // Pointer returns v's value as a uintptr (the deprecated form of UnsafePointer).
@@ -1600,6 +1603,8 @@ internal static uintptr reflectPointerToken(Value v, bool asNumber = true) {
     if (cur is IValueAdapter valueAdapter) {
         cur = valueAdapter.Value;
     }
+    // A defined unsafe.Pointer (`type P unsafe.Pointer`) is a wrapper struct over the pointer whose address is asked for.
+    cur = unsafePointerOf(cur) ?? cur;
     // A nil CHANNEL (or any other golib container struct whose zero value is Go's nil — a boxed
     // struct is never a null REFERENCE, only its backing core is) needs the same zero-address
     // answer a nil pointer gets, or two independently-boxed copies of "the same" nil channel
@@ -1676,6 +1681,16 @@ internal static uintptr reflectPointerToken(Value v, bool asNumber = true) {
     object registered = cur is @unsafe.Pointer { Referent: { } referent } ? referent : cur;
     ManagedPointerTokens.Register((nuint)token.Value, registered);
     return token;
+}
+
+// unsafePointerOf answers the pointer a value of Kind UnsafePointer holds, itself or through a defined type's wrapper;
+// null for any other value, and for a wrapper over nil.
+internal static @unsafe.Pointer? unsafePointerOf(object? value) {
+    if (value is @unsafe.Pointer pointer) {
+        return pointer;
+    }
+    return value is not null and not INilPointer && GoReflect.KindOf(value.GetType()) == GoReflect.UnsafePointer &&
+        GoReflect.TryUnwrapWrapperValue(value, out object? held) ? held as @unsafe.Pointer : null;
 }
 
 // typeDescriptorOrderToken answers the order token for a pointer to a TYPE DESCRIPTOR (*rtype or
@@ -2603,6 +2618,17 @@ public static void SetComplex(this Value v, complex128 x) {
 public static void SetString(this Value v, @string x) {
     v.mustBeAssignable(); v.mustBeKind("reflect.Value.SetString"u8, reflect_package.String);
     setKinded(v, x, "SetString"u8);
+}
+
+// SetPointer sets the unsafe.Pointer value v to x. Go's body stores the word through v.ptr, which names no storage here:
+// the slot is v's box, and a defined type's slot takes its wrapper over x.
+public static void SetPointer(this Value v, @unsafe.Pointer x) {
+    v.mustBeAssignable(); v.mustBeKind("reflect.Value.SetPointer"u8, reflect_package.UnsafePointer);
+    if (GoReflect.IsNilGoValue(x)) {
+        v.SetZero();
+        return;
+    }
+    setKinded(v, x, "SetPointer"u8);
 }
 
 // SetZero sets v to be the zero value of v's type — the same zero rule Zero/New use.
