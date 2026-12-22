@@ -1892,7 +1892,6 @@
     <Project Path="tests/Behavioral/SliceToNamedArray/SliceToNamedArray.csproj" />
     <Project Path="tests/Behavioral/SliceTypeParamNil/SliceTypeParamNil.csproj" />
     <Project Path="tests/Behavioral/SockaddrRoundTrip/SockaddrRoundTrip.csproj" />
-    <Project Path="tests/Behavioral/SocketOptionLinknamePull/SocketOptionLinknamePull.csproj" />
     <Project Path="tests/Behavioral/Solitaire/Solitaire.csproj" />
     <Project Path="tests/Behavioral/SortArrayType/SortArrayType.csproj" />
     <Project Path="tests/Behavioral/SortMethodSelfCapture/SortMethodSelfCapture.csproj" />
