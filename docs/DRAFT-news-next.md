@@ -625,3 +625,10 @@
   `Embedded`; it now counts from `d`, as in Go. Outside generic code the value was already right.
   <!-- convCallExpr.go unsafeFieldOperandPath and unsafe.cs Offsetof; behavioral row UnsafeOperations (offsetof.go).
        Found by Go's test/fixedbugs/issue53137.go. -->
+- SEAT claude/i9-aot-func-identity — **Fixed: under Native AOT, `reflect.ValueOf(f).Pointer()` answered a new number each
+  time.** Two reads for one function were unequal, so a table of handlers keyed on the number never found its entry, and
+  `fmt.Sprintf("%p", f)` changed from call to call. One function now has one number, as in Go. `runtime.FuncForPC` named
+  the function either way, and a program run without Native AOT was always right.
+  <!-- golib ManagedPointerTokens.MethodKey, read by reflect/value_impl.cs delegateMethodToken: Native AOT builds a new
+       MethodInfo per read of Delegate.Method. Behavioral row FuncPointerIdentity. Found by i9's AOT pass over the train's
+       new rows (ConstraintFuncValue). COORD, 2026-12-22. -->
