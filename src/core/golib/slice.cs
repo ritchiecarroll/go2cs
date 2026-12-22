@@ -2273,6 +2273,14 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
         return AllocationCounter.Materialize(source).slice(low, high, max);
     }
 
+    // slice of an INDEX-KEYED slice literal whose element's zero value has to be constructed: `[][2]int{2: {1, 2}}` has
+    // `[2]int` zeros at 0 and 1. Enumerating a SparseArray yields `default!` for a gap, so the set positions are asked
+    // for directly, as the array form does (ArrayExtensions.array(SparseArray, int, Func)).
+    public static slice<T> slice<T>(this SparseArray<T> source, Func<T> elementFactory)
+    {
+        return source.array(source.Count, elementFactory).slice();
+    }
+
     // slice of a Go array helper function — bounds are RELATIVE to the array's own WINDOW, and the
     // window is what bounds them. Every ordinary array spans the whole of its backing store, where
     // that is exactly the T[] overload above; an ALIAS window (array<T>.Alias for `(*[N]T)(s)`,

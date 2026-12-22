@@ -1741,6 +1741,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckKeyedLiteralOmittedEmbed() => CheckTarget("KeyedLiteralOmittedEmbed");
 
     [TestMethod]
+    public void CheckKeyedSliceArrayGaps() => CheckTarget("KeyedSliceArrayGaps");
+
+    [TestMethod]
     public void CheckKeywordDirectorySegment() => CheckTarget("KeywordDirectorySegment");
 
     [TestMethod]
