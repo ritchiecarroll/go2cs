@@ -37,6 +37,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(kinds<,>), typeof(KindLister))]
 [assembly: GoImplement<byPointer<nint>, sync_package.Locker>(Pointer = true)]
 [assembly: GoImplement<byPointer<nint>, sync_package.Locker>]
 [assembly: GoImplement<cache<@string, nint>, held_m>(Pointer = true)]
