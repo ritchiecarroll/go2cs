@@ -928,3 +928,10 @@
   showed when several goroutines marshalled one message.
   <!-- golib ManagedPointerTokens.IsTokenArithmetic, Resolve, CarriedAt. GolibTests TokenOwnerTests; behavioral row
        TokenOwnerUnderCollection. Found by P5's run of protobuf's TestParallelMarshalMixed. -->
+- SEAT claude/p5-flat-record-writeback — **Fixed: on Linux and macOS, a system call could undo what another goroutine's
+  call had written to the same slice.** With `rsas := make([]unix.RawSockaddrAny, 2)` and a receive into `&rsas[0]` that
+  waits, the address that a second receive stored in `rsas[1]` went back to zero when the first one returned, with no
+  error. Only the records that the call wrote are stored now.
+  <!-- golib NativeStructMarshal.marshalCall: a run reaches the end of its backing, and all of it was written back.
+       GolibTests NativeStructMarshalTests.ARecordAnotherGoroutineFillsDuringTheCallKeepsItsValue. R's program m4,
+       COORD 20261222T211412Z. -->
