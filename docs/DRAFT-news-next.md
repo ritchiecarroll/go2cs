@@ -634,3 +634,19 @@
   <!-- src/go2cs/convBinaryExpr.go boundedShiftLeavesInt32; behavioral row ShiftBoundedCountWidth; unit test
        TestBoundedShiftOfUntypedConstantRunsAtIntWidth. Found by the account A reviewer's generated probe, COORD
        20261222T120902Z. Present at master too. -->
+- SEAT claude/p3-constants-followup — **Fixed: a `case` label that is a logical or comparison expression.** In a
+  switch with a tag, `case a && b:` was compared as `(tag == a) && b`: with `a, b := true, false` and a false tag the
+  case missed where Go takes it, and `case b || a:` was taken where Go skips it, with no error. `case x == y:` and
+  `case name == "go":` did not compile. The label is now one operand of the comparison. A constant label C# does not
+  accept as a constant (`case uint64(math.MaxUint64) - 1:`, `case ^int(0):`) no longer fails to compile.
+  **Fixed: six constant forms that did not compile or lost their type.** `viaGen(-(-5))` gave a generic function an
+  int32 where Go gives an int. `var t uint64 = 123456789.0 * 1000`, `var t float32 = ^0`,
+  `var t Kind = (1 << 40) >> 38` with `type Kind uint8`, `const c = word * 5000000000` with `word` of a defined type
+  over `uint` or `uintptr`, and `same(v, "a" + "b")` with a generic `same[T comparable]` did not compile.
+  <!-- src/go2cs/visitSwitchStmt.go caseLabelAsEqualityOperand, compoundLabelHasNoCSharpConstant; convCallExpr.go
+       genericInferenceArgCastType, isStringLiteralConcat; convBinaryExpr.go smallLiteralArithmeticOverflowsInt32,
+       overflowingConstLiteral; untypedConstOperations.go; visitValueSpec.go definedUintConstNeedsULongLiteral.
+       Rows SwitchLabelOperatorPrecedence, SwitchLabelComparison, SwitchLabelBeyondCSharpConstant,
+       ConstSignOverSignTypeSlot, ConstFloatLiteralUnsignedOverflow, ConstComplementFloatContext,
+       ConstDefinedNarrowWideStep, ConstDefinedUintBeyondUint32, GenericStringConstConcatArg. Found by the account A
+       reviewer's generator, COORD 20261222T113650Z items 1 to 9. All present at the assembly tip f2016d7b96. -->

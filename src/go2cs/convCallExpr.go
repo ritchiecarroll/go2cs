@@ -2708,6 +2708,19 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 					for j := i; j <= lastArg; j++ {
 						if v.isStringType(callExpr.Args[j]) {
 							callExprContext.useGoStringArg[j] = true
+
+							// A constant CONCATENATION has no single literal to carry that cast, and its
+							// rendering is a C# string: `same(v, "a" + "b")` gave C# an @string and a
+							// System.String for one T (CS0411). The whole expression takes the cast.
+							if v.isBasicStringConstConcat(callExpr.Args[j]) {
+								if callExprContext.castArgToType == nil {
+									callExprContext.castArgToType = make(map[int]string)
+								}
+
+								if _, exists := callExprContext.castArgToType[j]; !exists {
+									callExprContext.castArgToType[j] = "@string"
+								}
+							}
 						}
 					}
 				}
@@ -2827,7 +2840,12 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 					for j := i; j <= lastArg; j++ {
 						lit, isLit := ast.Unparen(callExpr.Args[j]).(*ast.BasicLit)
 
-						if !isLit || lit.Kind != token.STRING {
+						// A constant CONCATENATION of literals is the same untyped string constant, but it
+						// renders as a C# string expression and the defined type converts from @string
+						// alone: `same(n, "a" + "b")` takes `(Name)((@string)("a" + "b"))`.
+						isConcat := !isLit && isStringLiteralConcat(callExpr.Args[j])
+
+						if !isConcat && (!isLit || lit.Kind != token.STRING) {
 							continue
 						}
 
@@ -2843,6 +2861,14 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 
 						if _, exists := callExprContext.castArgToType[j]; !exists {
 							callExprContext.castArgToType[j] = convertToCSTypeName(v.getAliasQualifiedTypeName(instParam, false))
+
+							if isConcat {
+								if callExprContext.castArgViaGoString == nil {
+									callExprContext.castArgViaGoString = make(map[int]bool)
+								}
+
+								callExprContext.castArgViaGoString[j] = true
+							}
 						}
 					}
 				}
@@ -5528,9 +5554,55 @@ func (v *Visitor) untypedIntGenericArgCastType(arg ast.Expr) string {
 	return convertToCSTypeName(v.getAliasQualifiedTypeName(basic, false))
 }
 
+// isBasicStringConstConcat reports whether expr is a `+` of string constants at Go's predeclared string type
+// (typed or untyped), written with literals alone: `"a" + "b"`. A named constant renders as its own field, and
+// a constant of a defined string type keeps that type.
+func (v *Visitor) isBasicStringConstConcat(expr ast.Expr) bool {
+	if !isStringLiteralConcat(expr) {
+		return false
+	}
+
+	tv, ok := v.info.Types[expr]
+
+	if !ok || tv.Value == nil || tv.Value.Kind() != constant.String {
+		return false
+	}
+
+	basic, isBasic := types.Unalias(tv.Type).(*types.Basic)
+
+	return isBasic && basic.Info()&types.IsString != 0
+}
+
+// isStringLiteralConcat reports whether expr is a `+` whose every operand is a string literal, parentheses
+// aside: `"a" + "b"`, `("a" + "b") + "c"`. Its C# rendering is a System.String expression, not an @string.
+func isStringLiteralConcat(expr ast.Expr) bool {
+	binary, ok := ast.Unparen(expr).(*ast.BinaryExpr)
+
+	if !ok || binary.Op != token.ADD {
+		return false
+	}
+
+	var literalsOnly func(e ast.Expr) bool
+
+	literalsOnly = func(e ast.Expr) bool {
+		switch node := e.(type) {
+		case *ast.ParenExpr:
+			return literalsOnly(node.X)
+		case *ast.BinaryExpr:
+			return node.Op == token.ADD && literalsOnly(node.X) && literalsOnly(node.Y)
+		case *ast.BasicLit:
+			return node.Kind == token.STRING
+		}
+
+		return false
+	}
+
+	return literalsOnly(binary)
+}
+
 // genericInferenceArgCastType is untypedIntGenericArgCastType widened to the FOLDED constant
 // EXPRESSION. The syntactic untyped-constant test recognizes a literal, an untyped const ident or
-// selector, and a unary sign over one — but not `1<<10`, `3+4`, or a parenthesized form, which
+// selector, and a unary sign over one — but not `1<<10`, `3+4`, a parenthesized form, or a sign over one, which
 // go/types folds to a constant and the converter emits as bare C# arithmetic whose natural type is
 // `int` in exactly the same way. `expectMissing(t, k, 1<<10)` is ordinary Go and mis-infers for
 // precisely the reason the literal does, so the rule covers its own class rather than half of it.
@@ -5538,7 +5610,7 @@ func (v *Visitor) untypedIntGenericArgCastType(arg ast.Expr) string {
 // The delegation order matters: untypedIntGenericArgCastType is consulted FIRST so its deliberate
 // exclusions still hold — most importantly the TIGHTENED local const, which is declared at its
 // concrete C# type and therefore already infers correctly (see performUntypedConstAnalysis). Only
-// the two expression forms it does not classify are examined here, and only when go/types recorded
+// the expression forms it does not classify are examined here, and only when go/types recorded
 // a constant VALUE for them; a non-constant expression carries the mapped Go type in its emitted C#
 // already and needs no retype. The type test mirrors its sibling exactly, int32/rune included.
 func (v *Visitor) genericInferenceArgCastType(arg ast.Expr) string {
@@ -5546,8 +5618,21 @@ func (v *Visitor) genericInferenceArgCastType(arg ast.Expr) string {
 		return castType
 	}
 
-	switch arg.(type) {
+	switch e := arg.(type) {
 	case *ast.BinaryExpr, *ast.ParenExpr:
+	case *ast.UnaryExpr:
+		// A sign over a PARENTHESIZED constant (`-(-5)`, `-(1 + 2)`, `^(5)`) is the parenthesized form one
+		// operator out: the syntactic test above reads through a sign to a literal or a name, not to a
+		// parenthesis, so `show(-(-5))` was left to C#'s inference and instantiated at System.Int32.
+		if _, parenthesized := e.X.(*ast.ParenExpr); !parenthesized {
+			return ""
+		}
+
+		switch e.Op {
+		case token.SUB, token.ADD, token.XOR:
+		default:
+			return ""
+		}
 	default:
 		return ""
 	}

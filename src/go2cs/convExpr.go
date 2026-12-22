@@ -135,6 +135,9 @@ type CallExprContext struct {
 	callArgs              []string
 	replacementArgs       []string
 	castArgToType         map[int]string
+	// castArgViaGoString marks a castArgToType argument whose rendering is a C# string expression (a
+	// concatenation of string literals): it becomes an @string before the cast to a defined string type.
+	castArgViaGoString map[int]bool
 	// inlineConstArgs marks a deferred/spawned call's CONSTANT arguments that render inside the
 	// thunk's call rather than as eager arguments (goDeferInlineConstArgs).
 	inlineConstArgs []bool

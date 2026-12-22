@@ -926,6 +926,137 @@ project.
      2fb0f65ac8, read in the emission: `int8 l = ((int8)unchecked((nint)0x4000000000000000L)).Rsh((uint64)60)`
      and `(nint)(300 >> 40)`. -->
 
+## A float literal that holds an integer is an integer in an integer context
+
+<!-- 2026-12-22, claude/p3-constants-followup, COORD 20261222T113650Z item 5. Before this,
+`var t uint64 = 123456789.0 * 1000` emitted `123456789 * 1000`, C# int arithmetic that overflows (CS0220). -->
+Go lets a float literal stand for an integer constant when its value is one: `123456789.0 * 1000` is the integer
+123456789000 in a `uint64` declaration. The literal renders as its integer in that context, so the product was
+C# `int` arithmetic, which the C# compiler refuses when it overflows. The rule that folds literal arithmetic past
+`int32` reads such a float literal as the integer it holds:
+
+<!-- source: src/tests/Behavioral/ConstFloatLiteralUnsignedOverflow/main.go:9-13 -->
+```go
+	var a uint64 = 123456789.0 * 1000
+	var b uint32 = 65536.0 * 65535
+	var c uint64 = 1e9 * 1000
+	var d uint = 123456789 * 1000.0
+	var e uintptr = 2e9 + 2e9
+```
+<!-- source: src/tests/Behavioral/ConstFloatLiteralUnsignedOverflow/main.cs.target:8-12 -->
+```csharp
+    uint64 a = 123456789000UL;
+    uint32 b = unchecked((uint32)(4294901760UL));
+    uint64 c = 1000000000000UL;
+    nuint d = unchecked((nuint)(123456789000UL));
+    uintptr e = (nuint)(4000000000UL);
+```
+
+A product that stays within `int32` keeps its operators (`var a uint64 = 3.0 + 4` is `uint64 a = 3 + 4;`), and a
+float context keeps the float literals (`float64 c = 123456789.0D * 1000D;`).
+
+(Guarded by `ConstFloatLiteralUnsignedOverflow`: declarations, conversions and arguments at `uint64`, `uint32`,
+`uint` and `uintptr`, the signed forms, and the in-range controls, output-compared vs Go.)
+<!-- src/go2cs/convBinaryExpr.go smallLiteralArithmeticOverflowsInt32; unit test
+TestConstantTakesTheIntegerItsContextNeeds. -->
+
+## `^` keeps an integer operand in a float context
+
+<!-- 2026-12-22, claude/p3-constants-followup, COORD 20261222T113650Z item 6. Before this, `var t float32 = ^0`
+emitted `~0F` (CS0023: `~` cannot be applied to a float). -->
+An untyped constant in a float context has its literals suffixed as floats. Go's `^` takes an integer constant
+whatever the context: `var t float32 = ^0` complements the integer 0 and converts -1. So the float context stops
+at a `^`, and its operand stays an integer that C# converts after the complement:
+
+<!-- source: src/tests/Behavioral/ConstComplementFloatContext/main.go:9-13 -->
+```go
+	var a float32 = ^0
+	var b float64 = ^0
+	var c float64 = ^5 + 1
+	var d float32 = -(^0)
+	var e float64 = ^0 * 2.5
+```
+<!-- source: src/tests/Behavioral/ConstComplementFloatContext/main.cs.target:8-12 -->
+```csharp
+    float32 a = ~0;
+    float64 b = ~0;
+    float64 c = ~5 + 1D;
+    float32 d = -(~0);
+    float64 e = ~0 * 2.5D;
+```
+
+An operand past `int32` keeps the integer rendering it has elsewhere (`^0xFFFFFFFF` is
+`~unchecked((nint)0xFFFFFFFFL)`), so the complement is the signed one Go computes.
+
+(Guarded by `ConstComplementFloatContext`: `float32`, `float64` and `complex128` declarations, conversions,
+arguments, operands past `int32`, and the integer contexts that were already right, output-compared vs Go.)
+<!-- src/go2cs/untypedConstOperations.go propagateUntypedConstContext, the unary case. -->
+
+## A defined narrow unsigned type folds a step that is past `uint32`
+
+<!-- 2026-12-22, claude/p3-constants-followup, COORD 20261222T113650Z item 7. Before this,
+`var t Kind = (1 << 40) >> 38` with `type Kind uint8` emitted a `long` shifted by a `ulong` (CS0019). -->
+The rule under "A constant expression whose SUBexpression overflows the target type" folds an expression of a
+defined `uint8`, `uint16` or `uint32` type when a small-literal step overflows. A step whose operand is itself
+past `uint32`, such as `1 << 40`, was left as operators, and its rendering mixed `long` and `ulong`. The whole
+expression now folds to Go's value under the type's cast:
+
+<!-- source: src/tests/Behavioral/ConstDefinedNarrowWideStep/main.go:15-19 -->
+```go
+	var a Kind = (1 << 40) >> 38
+	var b Kind = 1 << 40 >> 38
+	var c Port = (1 << 40) >> 30
+	var d Mode = (1 << 40) / 1024
+	var e Kind = (1<<40 - 1) & 0xF0
+```
+<!-- source: src/tests/Behavioral/ConstDefinedNarrowWideStep/main.cs.target:14-18 -->
+```csharp
+    Kind a = (Kind)(4UL);
+    Kind b = (Kind)(4UL);
+    Port c = (Port)(1024UL);
+    Mode d = (Mode)(1073741824UL);
+    Kind e = (Kind)(240UL);
+```
+
+An expression whose every step fits keeps its operators: `var a Kind = (1 << 4) >> 2` is
+`Kind a = ((1 << 4) >> 2);`.
+
+(Guarded by `ConstDefinedNarrowWideStep`: declarations, conversions and arguments at defined `uint8`, `uint16`
+and `uint32` types, the predeclared types beside them, and the small controls, output-compared vs Go.)
+<!-- src/go2cs/convBinaryExpr.go overflowingConstLiteral, the named narrow-unsigned arm
+(constExprOperandExceeds). -->
+
+## A constant of a defined type over `uint` or `uintptr` past `uint32` is spelled `UL`
+
+<!-- 2026-12-22, claude/p3-constants-followup, COORD 20261222T113650Z item 8. Before this,
+`const c = word * 5000000000` with `type Word uint` emitted `unchecked((Word)15000000000)` (CS0030: no
+conversion from `long`). -->
+A constant declaration of a defined type folds to its value under the type's cast. A defined type over Go `uint`
+or `uintptr` converts from C#'s `nuint`, and C# types a decimal literal past `uint32` that fits `int64` as
+`long`, which does not convert. With the `UL` suffix the literal is a `ulong`, which narrows to `nuint`, as a
+literal past `int64` already does:
+
+<!-- source: src/tests/Behavioral/ConstDefinedUintBeyondUint32/main.go:19, 35 -->
+```go
+const product = word * 5000000000
+…
+const addrProduct = addr * 5000000000
+```
+<!-- source: src/tests/Behavioral/ConstDefinedUintBeyondUint32/main.cs.target:19, 35 -->
+```csharp
+internal static Word product => /* word * 5000000000 */ unchecked((Word)15000000000UL);
+…
+internal static Addr addrProduct => /* addr * 5000000000 */ unchecked((Addr)15000000000UL);
+```
+
+A value within `uint32` keeps the bare literal (`small => /* word * 5 */ 15;`), and a defined type over
+`uint64` is unchanged, because it converts from `long`.
+
+(Guarded by `ConstDefinedUintBeyondUint32`: products, sums, shifts and conversions of defined `uint`, `uint64`
+and `uintptr` constants, with the small and the past-`int64` values beside them, output-compared vs Go.)
+<!-- src/go2cs/visitValueSpec.go definedUintConstNeedsULongLiteral; unit test
+TestDefinedUintConstantPastUint32IsUnsigned. -->
+
 <!-- Docs review 2026-10-22: point-in-time figures moved out of the prose (not re-measured by any guard).
      Named-const float fold (2026-07-18): math 68 -> 73 / 77 by folding 34 sites.
      Directly float-typed int literal (2026-07-20): behavioral A/B footprint 15 projects.

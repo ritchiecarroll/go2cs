@@ -354,6 +354,110 @@ and last, `fallthrough`, a call as the tag, and the tagless form, output-compare
 sites patched, the base emission differed from Go on 20 of 121 output lines, including `int32(1)` matching
 `case 1`. Source census, five targets, std with and without tests: 0 sites. -->
 
+## A case label that binds as loosely as `==` keeps its parentheses
+
+<!-- 2026-12-22, claude/p3-constants-followup, COORD 20261222T113650Z items 1 and 3 and 120902Z. Before this,
+`switch v { case a && b: }` emitted `case var ᴛ when ᴛ == a && b`, which C# reads as `(ᴛ == a) && b`: with
+a, b := true, false and v false the case missed where Go hits, and `case b || a:` hit where Go misses, with no
+error. A comparison label did not compile (`ᴛ == x == y`, CS0019). The same at master. -->
+A label that is not a C# constant is tested as `ᴛ == label` in a `when` clause. Go compares the whole label with
+the tag, so a label whose top operator binds as loosely as `==`, or more loosely, is one parenthesized operand of
+that comparison. Those operators are `==`, `!=`, `&`, `^`, `|`, `&&` and `||`:
+
+<!-- source: src/tests/Behavioral/SwitchLabelOperatorPrecedence/main.go:76-81 -->
+```go
+	switch v {
+	case a && b:
+		return "a && b"
+	case a || b:
+		return "a || b"
+	}
+```
+<!-- source: src/tests/Behavioral/SwitchLabelOperatorPrecedence/main.cs.target:75-81 -->
+```csharp
+    switch (v) {
+    case var ᴛ when ᴛ == (a && b): {
+        return "a && b";
+    }
+    case var ᴛ when ᴛ == (a || b): {
+        return "a || b";
+    }}
+```
+
+Without the parentheses C# reads `ᴛ == a && b` as `(ᴛ == a) && b`. A comparison as a label is the same case, and
+unparenthesized it did not compile:
+
+<!-- source: src/tests/Behavioral/SwitchLabelComparison/main.go:23-28 -->
+```go
+	switch v {
+	case name == "go":
+		return "name == go"
+	case name != "go":
+		return "name != go"
+	}
+```
+<!-- source: src/tests/Behavioral/SwitchLabelComparison/main.cs.target:24-30 -->
+```csharp
+    switch (v) {
+    case var ᴛ when ᴛ == (name == "go"u8): {
+        return "name == go";
+    }
+    case var ᴛ when ᴛ == (name != "go"u8): {
+        return "name != go";
+    }}
+```
+
+A constant label of that form (`case true && false:`, `case 1 == 1.0:`) takes the same parentheses. A label
+whose top operator binds tighter than `==` keeps the Go text: `case x < y:` is `ᴛ == x < y`, `case !a:` is
+`ᴛ == !a`, and a label that is already a cast or a call is unchanged. Each label of a list is parenthesized on
+its own: `case a && b, c || d:` is `ᴛ == (a && b) || ᴛ == (c || d)`.
+
+(Guarded by `SwitchLabelOperatorPrecedence`, where the unparenthesized form compiled and gave Go's answer on the
+wrong side, and by `SwitchLabelComparison`, where it did not compile; both output-compared vs Go.)
+<!-- src/go2cs/visitSwitchStmt.go caseLabelAsEqualityOperand; unit test
+TestCaseLabelIsParenthesizedAsAnEqualityOperand. -->
+
+## A constant case label C# has no constant for compares with `==`
+
+<!-- 2026-12-22, claude/p3-constants-followup, COORD 20261222T113650Z item 4. Before this,
+`case uint64(math.MaxUint64) - 1:` and `case ^int(0):` were emitted as C# constant patterns and failed CS0150
+("a constant value is expected"). -->
+Go folds every constant label. C# accepts a case label only when it is a constant expression in C#'s own sense, and
+two renderings of a Go constant are not: a conversion or an arithmetic step over a constant that C# declares as a
+property or a `static readonly` field (`math.MaxUint64` is a golib `UntypedInt`), and a complement at Go's `int`
+or `uint` width, which is a cast to `nint` or `nuint`. Such a label is compared with `==` in a `when` clause,
+and the labels C# does accept stay constant patterns beside it:
+
+<!-- source: src/tests/Behavioral/SwitchLabelBeyondCSharpConstant/main.go:18-25 -->
+```go
+	switch v {
+	case uint64(math.MaxUint64) - 1:
+		return "max - 1"
+	case uint64(math.MaxUint64):
+		return "max"
+	case 0:
+		return "zero"
+	}
+```
+<!-- source: src/tests/Behavioral/SwitchLabelBeyondCSharpConstant/main.cs.target:15-24 -->
+```csharp
+    switch (v) {
+    case var ᴛ when ᴛ == (uint64)Δmath.MaxUint64 - 1: {
+        return "max - 1";
+    }
+    case var ᴛ when ᴛ == (uint64)Δmath.MaxUint64: {
+        return "max";
+    }
+    case 0: {
+        return "zero";
+    }}
+```
+
+(Guarded by `SwitchLabelBeyondCSharpConstant`: conversions of `math` limits, complements at `int`, `uint` and a
+defined type, a named constant under a sign, and the literal labels that stay patterns, output-compared vs Go.)
+<!-- src/go2cs/visitSwitchStmt.go compoundLabelHasNoCSharpConstant and isStaticReadonlyConstObject; unit test
+TestCaseLabelWithoutACSharpConstantIsCompared. -->
+
 ## A trailing `default` in a switch WITH `fallthrough` is guarded on `!match`
 A Go `switch` with no fallthroughs is a C# switch, whose `default` runs only when no case matched. A
 `fallthrough` takes the `if / else if / … / else { default }` chain, and it also **breaks the chain**: the case that `fallthrough` targets is emitted as a SEPARATE, `!match`-guarded `if`
