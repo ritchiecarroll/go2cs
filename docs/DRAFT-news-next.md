@@ -35,6 +35,17 @@
        client-go's TestWebSocketClient_MultipleWriteChannels, whose package ran 235 s before and 46 s after on G's
        box. The race: 8 threads x 200 pins of one address lost 4219-4791 of 80000 live boxes at e1e1c70955 and
        26582-29844 at 0806a9835e, 0 with the fix; A found it not observable from Go programs. -->
+- SEAT claude/p2-delegate-names — **Fixed: a Go type named `Action`, `Exception` or `Func` broke the C# beside it.** The
+  converted code writes those .NET names itself, for a func type and for a function that defers, and C# found the Go
+  type instead. In a package with such a type the .NET one is now written in full (`System.Action`); every other package
+  is unchanged.
+  <!-- src/go2cs/hiddenSystemNames.go; behavioral test SystemTypeNameShadows; go2cs-gen's `ICloneable` is rooted too. -->
+- SEAT claude/p2-delegate-names — **Fixed: a method named `Invoke` on a func type was never called.** With
+  `type Handler func(string)` and a method `Invoke`, `h.Invoke("a")` ran the func `h` itself, with no error. The methods
+  `Clone`, `Method`, `Target` and any other named like a member of every C# delegate had the same problem or did not
+  compile. They now run as in Go.
+  <!-- src/go2cs/identifierNaming.go getMethodName; go2cs-gen Common.IsDelegateMemberName; behavioral test DelegateNames;
+       GenTests SystemDelegateMemberNamesTests and DelegateMethodForwardTests. -->
 - SEAT claude/h-deterministic-prune — **Fixed: converting the same package twice could produce different interface
   records.** A value type that implements a chain of embedded interfaces (`WithTicker` embeds `Clock`, which embeds
   `PassiveClock`) sometimes kept a redundant `GoImplement` record for the innermost interface, depending on map order.
