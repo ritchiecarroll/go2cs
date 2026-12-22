@@ -128,8 +128,8 @@ security release.
   (`func F[T any, PT interface{ *T; M() }]`), constraints built from named type sets (`interface{ Integer | Float }`),
   `~string`, `~chan E` and `bool` in a type set, constraints that mix type terms and methods, and a type assertion
   to an instantiated generic interface all convert and run. A site go2cs cannot yet convert is refused by name
-  ([Diagnostic codes](DiagnosticCodes.md): `GO2CS2013`, and `GO2CS2018` for a constant compared with a type
-  parameter that admits complex numbers). Within its own package, a generic whose constraint lists methods takes a
+  ([Diagnostic codes](DiagnosticCodes.md): `GO2CS2013`, and `GO2CS2018` for one form of constraint that mixes
+  complex numbers with another type). Within its own package, a generic whose constraint lists methods takes a
   shape witness, where go2cs refused it with `GO2CS2005`.
   <!-- Train 22, merges bcc8d85081, dc23d64667, d736e32520, e278c8ca71, a92536875c, e24bf2bb49, 3036fb7bb4,
        dc8e5a33b1, fcd7945088, 4f1c748952 and the rows of the companion page's "Generic code"; the shape witness:

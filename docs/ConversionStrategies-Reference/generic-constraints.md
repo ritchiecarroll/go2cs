@@ -1413,11 +1413,15 @@ The binary-operand wrap above, the per-argument cast and the bitwise compound ri
 operand that is already `T`. Guarded by `TypeParamUntypedConst` (fifteen arms over `~uint8 | ~uint32 | ~int8 |
 ~int64`, values vs Go) and `typeParamUntypedConst_test.go`.
 
-"Numeric" is `typeParamIsRealNumeric`: every term of the type set has an integer or float underlying. A set that
-mixes the two, or holds only floats, takes the same wraps, because golib's `ConvertToType<T>` has a `long`, a
-`ulong` and a `double` overload, one for every constant such a set admits: `v * 3` with `T ~int32 | ~float64` is
+"Numeric" is `typeParamIsNumeric`: every term of the type set has an integer, float or complex underlying. A set
+that mixes them, or holds only floats, takes the same wraps, because golib's `ConvertToType<T>` has a `long`, a
+`ulong`, a `double` and a `complex128` overload, one for every constant such a set admits: `v * 3` with `T ~int32 | ~float64` is
 `v * builtin.ConvertToType<T>(3)`, `v * 0.5` with `T ~float32 | ~float64` is `v * builtin.ConvertToType<T>(0.5D)`.
-A complex term excludes the set, since `ConvertToType` has no complex overload. Equality takes the generic
+A set with a complex term takes them too: `var sum T = 0` is `T sum = builtin.ConvertToType<T>(0);`, and `v == 1i`
+with `T ~complex64 | ~complex128` is `AreEqual(v, builtin.ConvertToType<T>(1D.i()))`. Each overload builds a
+`complex64` or a `complex128`, and a defined complex type through the `IGoComplexWrapper<T>` go2cs-gen gives it.
+A constant with an imaginary part goes in folded to its exact value, and the row `ComplexTypeParamConst` runs each
+position.<!-- src/tests/Behavioral/ComplexTypeParamConst/main.go --> Equality takes the generic
 `AreEqual<T>` once the constant is a `T`, so runtime's `fmin`, whose `x != 0` was `!AreEqual(x, 0)` (the object
 overload, a boxed `double` against a boxed `int`), is now
 `!AreEqual(x, builtin.ConvertToType<F>(0))`.<!-- src/core/runtime/minmax.cs fmin and fmax. --> A `var x T = 2`
@@ -3060,8 +3064,8 @@ internal static @string toStr<T>(T t)
 The same conversion covers Go's `T(s)` and `var s T = "a"`, which declares `T` rather than `any`, and a switch over `T`: a label that meets `T` is a call, never a C# constant, so it takes a `when` guard (`case var ᴛ when AreEqual(ᴛ, builtin.StringToType<T>("off"u8))`, and in a tagless switch `case {} when t > builtin.StringToType<T>("m")`). A numeric type parameter's labels take the same guard over `ConvertToType<T>`. Conversions out of `T` read it through the byte sequence: `[]byte(t)` is `t.ToSlice()`, `[]rune(t)` is `slice<rune>(t.ToGoString())`, `Mode(t)` is `((Mode)t.ToGoString())` and `copy(b, t)` is `copy(b, t.ToGoString())`. A `min` or `max` of three or more arguments over any type parameter nests as two-argument calls, `min(min(a, b), builtin.StringToType<T>("m"u8))`: golib's many-argument overload asks `IComparable<T>`, which the emitted constraint does not carry, and Go's rule over n values is its pair rule applied left to right (NaN and signed zero included). The comparison is the reason the conversion is not optional: without it `t == c` compared a `Mode` with an `@string` through `AreEqual`'s object overload and answered false where Go answers true.
 
 `StringToType<T>` throws `NotSupportedException` only for a type argument that lacks the `IGoStringWrapper<T>` member, and go2cs-gen gives that member to every defined string type, hand-owned files included; the one type that could lack it is a hand-written struct that does not pass through go2cs-gen, and no string-only constraint in std is instantiated with one.
-<!-- the throw: src/core/golib/builtin.TypeParamConversions.cs:424 `StringWrapperOf<T>.Instance ?? throw new NotSupportedException`; the member:
-     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:744 `.FromString(@string value) => new`.
+<!-- the throw: src/core/golib/builtin.TypeParamConversions.cs:469 `StringWrapperOf<T>.Instance ?? throw new NotSupportedException`; the member:
+     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:745 `.FromString(@string value) => new`.
      Census of string-only constraints in std instantiated with a hand-written struct: 0 (C1, the CS0315 ~string seat). -->
 
 The conversion is a separate method rather than a `ConvertToType<T>(@string)` overload: `@string` converts implicitly from a rune, so an `@string` overload would make the numeric `ConvertToType<T>(int literal)` calls ambiguous.

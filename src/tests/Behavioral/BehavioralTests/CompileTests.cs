@@ -526,6 +526,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckComplexSwitchLabels() => CheckTarget("ComplexSwitchLabels");
 
     [TestMethod]
+    public void CheckComplexTypeParamConst() => CheckTarget("ComplexTypeParamConst");
+
+    [TestMethod]
     public void CheckCompositeElementStringConcat() => CheckTarget("CompositeElementStringConcat");
 
     [TestMethod]

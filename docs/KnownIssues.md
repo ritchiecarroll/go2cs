@@ -2719,27 +2719,27 @@ it is a plain call, and the goroutine keeps its thread until it returns, as a pl
      standard library on five targets with tests, nor in the nine nugetgo modules, otel, logrus or testify. Pin:
      TestChanTypeParamSelectAndConversionPinned. M:N: IChannel<T> has no Receiveꞏtwin or Sendꞏtwin. -->
 
-## A constant meeting a complex type parameter is not converted {#a-constant-meeting-a-complex-type-parameter-is-not-converted}
+## A constant meeting a complex type parameter that also lists another type is refused {#a-constant-meeting-a-complex-type-parameter-is-not-converted}
 
-**Symptom.** In a generic function whose type parameter admits a complex type (`[T ~complex64 | ~complex128]`, or a
-constraint built from one), comparing a value with a constant (`v == 1`, `v != 0`, or a `switch v` with a constant
-case), or declaring a variable of the parameter with a constant (`var o T = 1`), stops the conversion with error
-`GO2CS2018`, naming each site. Arithmetic with a constant (`v*2 + 1`), a conversion of a constant (`T(1)`), and a
-constant returned or assigned (`return 1`, `v = 3`) convert and then do not compile.
+**Symptom.** A generic function's constraint admits a complex type and also lists a type that is not numeric, which
+another line of the constraint rules out: `interface{ ~complex128 | ~string; Cplx }`, where `Cplx` is
+`interface{ ~complex64 | ~complex128 }`. Comparing a value of that type parameter with a constant (`v == 1`, or a
+`switch v` with a constant case), or declaring a variable of it with a constant (`var o T = 1`), stops the conversion
+with error `GO2CS2018`, naming each site. Arithmetic with a constant (`v*2 + 1`), a conversion of a constant (`T(1)`),
+and a constant returned or assigned (`return 1`, `v = 3`) convert and then do not compile.
 
-**Cause.** Go types an untyped constant that meets `T` as `T`. go2cs turns that into a call that builds the value for
-the instantiation, and it has that call for integer and floating-point sets only. For a complex set the constant
-would stay a plain number: arithmetic finds no operator, and a comparison, or a variable holding the number, would
-answer false where Go answers true, so go2cs refuses those rather than convert them wrong.
+**Cause.** Go types an untyped constant that meets `T` as `T`, and go2cs builds that value where every type the
+constraint lists is numeric. Go takes only the types that all lines of a constraint have in common. go2cs reads the
+types of every line as one list, sees the string there, and leaves the constant a plain number. A comparison, or a
+variable holding that number, would answer false where Go answers true, so go2cs refuses those.
 
-**Workaround.** Pass the constant in as a `T` from a call site whose type is concrete
-(`isOne(v, complex(1, 0))`), or write the function for the concrete complex type.
+**Workaround.** List only the numeric types in the constraint (`Cplx` in the example, which has the same meaning).
 
-<!-- 2026-12-01 (C1, nested-constraint seat, COORD ruling 00:59:00Z FOUND B: a Known issues line unless the type-set walk
-     closes it; it does not, because golib has no complex counterpart of ConvertToType<T> and a defined complex type has
-     no generated numeric wrapper to reach). Probe (scratch, Cplx interface{ ~complex64 | ~complex128 }): `v == 1` emits
-     `AreEqual(v, 1)`, `v*2 + 1` emits bare literals. Go: isOne(complex(1, 0)) true. i9's generic complex division is
-     at c909114742. -->
+<!-- 2026-12-01 (C1, nested-constraint seat, COORD ruling 00:59:00Z FOUND B) recorded this for every constraint that
+     admits a complex type. 2026-12-22 (C5, complex-constant seat): golib's ConvertToType<T> has complex overloads and a
+     defined complex type a generated IGoComplexWrapper<T>, so the constant converts wherever every listed term is
+     numeric (row ComplexTypeParamConst); the entry keeps what constraintTermTypes over-reads. Pin:
+     TestComplexConstantComparisonRefused. -->
 
 ## Bool operations on a bool type parameter do not compile {#bool-operations-on-a-bool-type-parameter-do-not-compile}
 

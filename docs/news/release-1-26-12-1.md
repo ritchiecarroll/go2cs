@@ -1030,7 +1030,7 @@ changes the announcement names.
 | Merge | Change |
 |---|---|
 | bcc8d85081 | The pointer-method constraint idiom (`func F[T any, PT interface{ *T; M() }]`) converts and runs; four uses are refused by name. |
-| dc23d64667 | Constraints built from named terms (<code>interface{ Integer &#124; Float }</code>) are read through those terms; numeric conversions into named numeric types compile; `GO2CS2018` refuses a constant compared with a complex-admitting type parameter, which would have answered false. |
+| dc23d64667 | Constraints built from named terms (<code>interface{ Integer &#124; Float }</code>) are read through those terms; numeric conversions into named numeric types compile; a constant takes the type of a parameter that admits complex types, and `GO2CS2018` refuses the one form of constraint where it would have compared false. |
 | d736e32520, e278c8ca71 | A `~string` constraint, also beside a method, compiles and runs; `min` and `max` of three or more values compile. |
 | a92536875c | A type parameter constrained to a channel type converts: send, receive, close, range, `len`, `cap`, `make` and nil comparison. |
 | e24bf2bb49 | A union constraint holding `bool` compiles. |

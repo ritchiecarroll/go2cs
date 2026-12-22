@@ -283,8 +283,9 @@ internal class InheritedTypeTemplate : TemplateBase
 
             // golib's type-parameter conversions reach a named numeric type through this interface, not reflection
             // (NumericTypeTemplate.GetNumericWrapperMembers implements it, on the same gate).
-            if (NumericTypeTemplate.ImplementsNumericWrapper(TypeName))
-                interfaces += $", global::go.golib.IGoNumericWrapper<{TargetTypeName}>";
+            interfaces += NumericTypeTemplate.ImplementsNumericWrapper(TypeName) ?
+                $", global::go.golib.IGoNumericWrapper<{TargetTypeName}>" :
+                $", global::go.golib.IGoComplexWrapper<{TargetTypeName}>";
 
             return interfaces;
         }
