@@ -107,4 +107,5 @@ func main() {
 		v, ok := x.(counts)
 		fmt.Println("failed assertion:", len(v.vals), v.vals[3], ok)
 	})
+	typeArgArms()
 }

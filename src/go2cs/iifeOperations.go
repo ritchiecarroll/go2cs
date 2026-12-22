@@ -655,7 +655,8 @@ func (v *Visitor) namedResultBoxAliasLines(sig *types.Signature, indentLevel int
 
 // namedReturnBoxReadNames maps named-result return names to their box-read form (`Ꮡerr.ValueSlot`)
 // for heap-box-backed results — used where the plain value alias is not in scope: the final
-// post-wrapper `return <named>;` of namedReturnDeferMode (the alias lives inside the wrapper).
+// post-wrapper `return <named>;` of namedReturnDeferMode (the alias lives inside the wrapper). A result the function
+// kept is read as a copy (namedResultCopy.go).
 func (v *Visitor) namedReturnBoxReadNames(sig *types.Signature, names []string) []string {
 	results := sig.Results()
 
@@ -672,6 +673,8 @@ func (v *Visitor) namedReturnBoxReadNames(sig *types.Signature, names []string) 
 		if ident := v.namedResultHeapBoxIdent(param); ident != nil {
 			mapped[i] = AddressPrefix + v.boxBaseName(ident) + namedResultBoxAccessor(param.Type())
 		}
+
+		mapped[i] = v.namedResultCopy(param, mapped[i])
 	}
 
 	return mapped
@@ -761,7 +764,7 @@ func (v *Visitor) namedReturnDeclLines(sig *types.Signature, indentLevel int, de
 		// A result whose Go zero value is not all-bits-zero — a fixed-size array, a promoted-embed
 		// struct, a struct carrying a fixed array at any depth — must construct rather than take
 		// `default` (see zeroValueInitializer).
-		decls.WriteString(fmt.Sprintf("%s%s%s %s = %s;", v.newline, v.indent(indentLevel), v.getCSharpTypeName(param.Type()), v.namedResultName(param), v.zeroValueInitializer(param.Type())))
+		decls.WriteString(fmt.Sprintf("%s%s%s %s = %s;", v.newline, v.indent(indentLevel), v.getCSharpTypeName(param.Type()), v.namedResultName(param), v.namedResultInitializer(param, livenessBody)))
 	}
 
 	return decls.String()

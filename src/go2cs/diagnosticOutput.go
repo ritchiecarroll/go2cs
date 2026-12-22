@@ -153,8 +153,8 @@ const (
 	diagnosticSliceWideningRefused = "GO2CS2006"
 
 	// diagnosticClosedCarrierRefused: a WARNING. An instantiation of a generic type satisfies a non-generic interface
-	// through a closed carrier, in a shape the carrier does not serve: a type-argument slot, a promoted method, or
-	// a second instantiation for one pair (closedCarrier.go). The conversion goes on and the C# build fails there.
+	// through a closed carrier, in a shape the carrier does not serve: a type-argument slot or a promoted method
+	// (closedCarrier.go). The conversion goes on and the C# build fails there.
 	diagnosticClosedCarrierRefused = "GO2CS2007"
 	// diagnosticFileDropped: a file the converter failed on (a recovered visitor panic), whose output was not
 	// written; the run fails at its end naming each one (droppedFiles.go). -warn may not downgrade it: the loss is
@@ -270,6 +270,11 @@ const (
 	// stored where no commit follows, through the field's address (`p := &h.Len; *p = n`) or a spelling go2cs-gen gives no
 	// property, so the slice or string keeps its value (headerStore.go, reportLostHeaderStores).
 	diagnosticHeaderStoreLost = "GO2CS2029"
+
+	// diagnosticForeignPromotionStub: a WARNING. Another package's own type is converted here to an interface whose
+	// unexported method the adapter this package gets cannot call, for one of GO2CS2016's reasons, so a call through the
+	// conversion does nothing and answers a zero value (foreignPromotionRecord.go, warnForeignPromotionStub).
+	diagnosticForeignPromotionStub = "GO2CS2030"
 )
 
 // diagnosticPositionPattern splits "file:line[:col]". The file part is matched lazily up to the LAST

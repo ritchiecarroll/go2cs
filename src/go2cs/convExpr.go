@@ -80,10 +80,6 @@ type CallExprContext struct {
 	// value reaches an unnamed array has no backing or store to carry the lengths, so it crosses as the interned box
 	// that carries them (typedNilInterfaceBoxing.go's container arm, typedNilContainerAccessorFor).
 	anyBoxedContainerArgs map[int]bool
-	// inlineArrayBoxArgs marks the arguments that box an INLINE array (a go.arrays member, inlineArrayEmission.go) into
-	// an interface parameter: each crosses as its deep array<T> copy (inlineArrayBoxCopy), the one representation every
-	// other Go [N]T has in interface space.
-	inlineArrayBoxArgs map[int]bool
 	// anyBoxedTypeParamArgs is the TYPE-PARAMETER sibling of the three maps above, at the same slots: inside a generic
 	// body a value of type E may be a nil pointer, func or unsafe.Pointer at run time, so it takes golib's
 	// OrTypedNilOf, which decides per type argument (typedNilInterfaceBoxing.go, applyTypedNilTypeParamBox).
@@ -135,6 +131,9 @@ type CallExprContext struct {
 	callArgs              []string
 	replacementArgs       []string
 	castArgToType         map[int]string
+	// castArgViaGoString marks a castArgToType argument whose rendering is a C# string expression (a
+	// concatenation of string literals): it becomes an @string before the cast to a defined string type.
+	castArgViaGoString map[int]bool
 	// inlineConstArgs marks a deferred/spawned call's CONSTANT arguments that render inside the
 	// thunk's call rather than as eager arguments (goDeferInlineConstArgs).
 	inlineConstArgs []bool
@@ -444,6 +443,10 @@ type IndexExprContext struct {
 	// redirect loop). Distinct from LambdaContext.isAssignment, which also rides along RHS
 	// conversions of an assignment statement — index READS there must keep the deref form.
 	isAssignmentTarget bool
+	// commaOkTarget is what a comma-ok read's value is stored in, nil where the caller does not say, and
+	// commaOkInPlace that the statement copies the value into that target itself. See commaOkValueCopy.
+	commaOkTarget  ast.Expr
+	commaOkInPlace bool
 }
 
 func DefaultIndexExprContext() IndexExprContext {
@@ -589,9 +592,19 @@ func (v *Visitor) convExpr(expr ast.Expr, contexts []ExprContext) string {
 		return narrowed
 	}
 
+	// A slice filling a slot of a type parameter with that core type is wrapped in it (markSliceIntoTypeParamSlots).
+	if wrapped, marked := v.sliceIntoTypeParamSlot(expr, contexts); marked {
+		return wrapped
+	}
+
 	// A call or receive the statement hoisted into its prelude reads its temp here (operandOrder.go).
 	if name, hoisted := v.operandTemps[expr]; hoisted {
 		return name
+	}
+
+	// An array field another package lays out inline, read as a value: its array<T> copy (inlineArrayValueRead.go).
+	if array, isValue := v.inlineArrayValueRead(expr); isValue {
+		return inlineArrayBoxCopy(v.convExprCore(expr, contexts), array)
 	}
 
 	// Go gives an untyped constant the type of the numeric TYPE PARAMETER it meets -- `return 1` in a func
@@ -631,6 +644,11 @@ func (v *Visitor) convExpr(expr ast.Expr, contexts []ExprContext) string {
 
 	if lit := v.float32ConstRefLiteral(expr); lit != "" {
 		return lit
+	}
+
+	// A complex constant in a real slot, and a named float constant in a complex one (constSlotKind.go).
+	if text := v.constSlotKindText(expr); text != "" {
+		return text
 	}
 
 	return v.convExprCore(expr, contexts)

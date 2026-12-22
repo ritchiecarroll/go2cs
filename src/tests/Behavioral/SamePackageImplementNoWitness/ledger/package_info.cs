@@ -39,6 +39,7 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(Box<>), typeof(Metric))]
 [assembly: GoImplement<Counter, Metric>(Pointer = true)]
 [assembly: GoImplement<Counter, Metric>]
 [assembly: GoImplement<Gauge, Metric>(Pointer = true)]

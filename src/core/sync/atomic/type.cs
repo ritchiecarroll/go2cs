@@ -186,8 +186,22 @@ public static bool /*swapped*/ CompareAndSwap<T>(this ж<Pointer<T>> Ꮡx, ж<T>
 
     ref var x = ref Ꮡx.Value;
 
-    ж<T> old = nilCanon(Ꮡold);
-    return ReferenceEquals(Interlocked.CompareExchange(ref x.v, nilCanon(Ꮡnew), old), old);
+    ж<T> old = nilCanon(Ꮡold), @new = nilCanon(Ꮡnew);
+    ж<T> seen = Interlocked.CompareExchange(ref x.v, @new, old);
+
+    // Go compares the POINTERS, and one pointer can be two boxes: `&s[1]` taken twice, a pointer converted twice. The
+    // exchange compares references, so where the slot held another box of the same pointer it swapped nothing; ж<T>'s ==
+    // says whether it did, and the exchange is made again with the very box it read. A store that races in between
+    // fails that one, and the loop looks at what it stored (CompareAndSwapPointer in doc_impl.cs does the same).
+    while (!ReferenceEquals(seen, old)) {
+        if (seen != old)
+            return false;
+
+        old = seen;
+        seen = Interlocked.CompareExchange(ref x.v, @new, old);
+    }
+
+    return true;
 }
 
 } partial class atomic_package {

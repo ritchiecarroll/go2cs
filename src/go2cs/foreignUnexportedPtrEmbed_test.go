@@ -85,7 +85,7 @@ func main() {
 	}
 
 	// Controls: an EXPORTED foreign pointer embed keeps its hop, and the declaring package's own call is unchanged.
-	if !strings.Contains(cs, "w.Obj.Value.IncN();") {
+	if !strings.Contains(cs, "w.Obj.IncN();") {
 		t.Errorf("control: an exported pointer embed keeps the field hop:\n%s", cs)
 	}
 

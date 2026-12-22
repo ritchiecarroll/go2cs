@@ -40,10 +40,6 @@ using static go.main_package;
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
-[assembly: GoImplicitConv<Pointer, Pointer3>(Inverted = true, ValueType = "Pointer")]
-[assembly: GoImplicitConv<Pointer, ViaAlias>(Inverted = true, ValueType = "Pointer")]
-[assembly: GoImplicitConv<Pointer3, Pointer>(Inverted = true, ValueType = "Pointer")]
-[assembly: GoImplicitConv<ViaAlias, Pointer>(Inverted = true, ValueType = "Pointer")]
 // </ImplicitConversions>
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:

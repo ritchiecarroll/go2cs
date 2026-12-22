@@ -21,6 +21,15 @@ import (
 // `constraints_permitted<T, V>` wherever the generic struct names it. Lifted without them, both names
 // were unbound (CS0246), and crypto/x509 blocked every remaining project of H7 pass 7.
 
+// declaresTypeParams reports whether t is the declaration of a generic type, as opposed to an instantiation of
+// one. Lifted, such a type is declared in a function body (`type LI[T any] interface{ String() T }`), and binds
+// parameters of its own rather than its surroundings'.
+func declaresTypeParams(t types.Type) bool {
+	named, ok := t.(*types.Named)
+
+	return ok && named.Origin() == named && named.TypeParams().Len() > 0
+}
+
 // liftCapturedTypeParams returns the type parameters t mentions, in their declared order.
 func liftCapturedTypeParams(t types.Type) []*types.TypeParam {
 	if t == nil {
@@ -78,11 +87,27 @@ func liftCapturedTypeParams(t types.Type) []*types.TypeParam {
 					walk(args.At(i))
 				}
 			} else if functionLocalNamed(typ) {
-				// A FUNCTION-LOCAL named type closes over the enclosing function's parameters it mentions, which Go
-				// spells nowhere (`type getter interface{ Get() T }` in a generic function lifts as `localIface_getter<T>`),
-				// so it is walked through: an interface reaching T only through the local interfaces it embeds
-				// (`type both interface{ getter; setter }`) lifted binding nothing (CS0246).
+				// A FUNCTION-LOCAL named type of a generic function closes over ALL of that function's parameters,
+				// which Go spells nowhere: Go names it with every type argument (`main.getter[int,string]` for
+				// `type getter interface{ Get() V }` in `func f[K comparable, V any]`) and each instantiation is a type
+				// of its own, so its lift declares them all (localTypeEnclosingParams) and a type mentioning it binds
+				// them too. Its own structure is walked as well, which a local type of a function without type
+				// parameters reaches nothing through.
+				for _, typeParam := range localTypeEnclosingParams(typ) {
+					if pointer, erased := staticErasedPointer(typeParam); erased {
+						walk(pointer)
+					} else {
+						found[typeParam] = true
+					}
+				}
+
 				walk(typ.Underlying())
+
+				// A generic one also mentions parameters it declares itself (`type LI[T any] interface{ String() T }`),
+				// which it captures from nothing.
+				for i := 0; i < typ.TypeParams().Len(); i++ {
+					delete(found, typ.TypeParams().At(i))
+				}
 			}
 		case *types.Alias:
 			walk(types.Unalias(typ))
@@ -108,6 +133,110 @@ func liftCapturedTypeParams(t types.Type) []*types.TypeParam {
 	return captured
 }
 
+// localTypeEnclosingParams returns the type parameters of the function a function-local named type is declared in,
+// in declaration order: a generic function's own, or a method's receiver parameters. A type declared in a function
+// without type parameters, or a generic local type (which declares its own), gets none.
+func localTypeEnclosingParams(named *types.Named) []*types.TypeParam {
+	if named.TypeParams().Len() > 0 {
+		return nil
+	}
+
+	scope := localTypeFuncScope(named)
+
+	if scope == nil {
+		return nil
+	}
+
+	var params []*types.TypeParam
+
+	for _, name := range scope.Names() {
+		if typeName, ok := scope.Lookup(name).(*types.TypeName); ok {
+			if typeParam, ok := typeName.Type().(*types.TypeParam); ok && typeParam.Obj() == typeName {
+				params = append(params, typeParam)
+			}
+		}
+	}
+
+	sort.Slice(params, func(i, j int) bool { return params[i].Index() < params[j].Index() })
+
+	return params
+}
+
+// localTypeFuncScope is the FUNCTION scope (the child of a file scope) a function-local named type is declared under.
+func localTypeFuncScope(named *types.Named) *types.Scope {
+	obj := named.Obj()
+
+	if obj == nil || obj.Pkg() == nil {
+		return nil
+	}
+
+	pkgScope := obj.Pkg().Scope()
+
+	for scope := obj.Parent(); scope != nil && scope.Parent() != nil; scope = scope.Parent() {
+		if scope.Parent().Parent() == pkgScope {
+			return scope
+		}
+	}
+
+	return nil
+}
+
+// staticErasedPointer is typeParamErased for a type parameter read outside the emission of its own declaration: a
+// plain function's pointer-core parameter (`[P *T]`, collectErasedTypeParams), or a pointer-method idiom parameter
+// (shapeWitnessDeclOwning). A METHOD's receiver parameters are erased only by the second rule, since a method declares
+// no type parameters of its own.
+func staticErasedPointer(typeParam *types.TypeParam) (*types.Pointer, bool) {
+	if shapeWitnessDeclOwning(typeParam) != nil {
+		return pointerMethodCore(typeParam)
+	}
+
+	if receiverTypeParam(typeParam) {
+		return nil, false
+	}
+
+	return pointerCoreConstraint(typeParam)
+}
+
+// receiverTypeParam reports whether a type parameter is a method's receiver parameter: its scope holds the receiver
+// variable, whose named type's origin has a method declared over that scope.
+func receiverTypeParam(typeParam *types.TypeParam) bool {
+	scope := typeParam.Obj().Parent()
+
+	if scope == nil {
+		return false
+	}
+
+	for _, name := range scope.Names() {
+		variable, ok := scope.Lookup(name).(*types.Var)
+
+		if !ok {
+			continue
+		}
+
+		t := types.Unalias(variable.Type())
+
+		if pointer, ok := t.(*types.Pointer); ok {
+			t = types.Unalias(pointer.Elem())
+		}
+
+		named, ok := t.(*types.Named)
+
+		if !ok {
+			continue
+		}
+
+		origin := named.Origin()
+
+		for i := 0; i < origin.NumMethods(); i++ {
+			if origin.Method(i).Scope() == scope {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
 // functionLocalNamed reports whether a named type is declared inside a function rather than at package level.
 func functionLocalNamed(named *types.Named) bool {
 	obj := named.Obj()
@@ -130,7 +259,7 @@ func (v *Visitor) localTypeArgs(t types.Type) []*types.TypeParam {
 	}
 
 	if isInterfaceType(named) {
-		return liftCapturedTypeParams(named.Underlying())
+		return liftCapturedTypeParams(named)
 	}
 
 	used := v.localTypeUsedTypeParams(named)

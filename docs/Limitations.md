@@ -60,10 +60,11 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
 * **The parts of cgo go2cs does not bind yet**, such as unions, a package's own C++, Objective-C or Fortran files, and
   a callback on a thread C made. In go2cs 1.26.11.1, that is everything beyond calls of shared-library C functions:
   see [cgo](#cgo).
-* **A self-referential constraint over a pointer, when a method shares the element's storage.**
-  `Walk[*Node]` under `Walk[N Tree[N]]` with `Children() []N` stops the run with `error GO2CS2002`,
-  naming the site and the method. Two related shapes over a pointer element are refused the same way, as
-  `GO2CS2005` and `GO2CS2006` ([diagnostic codes](DiagnosticCodes.md)). A pointer element reaches the generic code through a proxy object, and
+* **A self-referential constraint over a pointer, when one method shares the element's storage and another names a type
+  constrained the same way.** `Walk[*Node]` under `Walk[N Tree[N]]` with `Children() []N` and `Forest() *Forest[N]`,
+  where `Forest[N Tree[N]]`, stops the run with `error GO2CS2002`, naming the site and the method. Without `Forest`,
+  it converts. Two related shapes over a pointer element are refused the same way, as
+  `GO2CS2005` and `GO2CS2006` ([diagnostic codes](DiagnosticCodes.md)). Under this constraint a pointer element reaches the generic code through a proxy object, and
   a `[]N`, `map[K]N`, `chan N` or `*N` the proxy passed along would be a copy, not Go's shared value.
   The same function over a value element converts, and so does a constraint whose methods pass only
   `N`, funcs and arrays ([how](ConversionStrategies-Reference/generic-constraints.md#what-a-proxy-forwards-and-the-instantiations-go2cs-refuses)).
@@ -83,13 +84,14 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
 * **A few generics forms.** `type Cell[T any] = struct{ Row, Col T }`, a generic alias of an anonymous
   struct or interface, gets a warning, and every use is a C# compile error. Name the struct instead. A generic
   function whose method-set constraint go2cs meets through a shape witness stops the run with `error GO2CS2013` at a
-  site the witness cannot reach yet, such as a value type argument from another package. Each site is named.
+  site the witness cannot reach yet, such as a func type handed to another package's generic function that takes a
+  witness. Each site is named.
 * **An identifier spelled like a name go2cs generates.** A package that declares a name with a letter go2cs writes into
   generated names (`Ꮡ`, `ᴛ`, `ж` and others), or a `Δ` name equal to one go2cs generates in that package, stops the run
   with `error GO2CS2015`, naming the identifier. Rename it.
 * **Another package's unexported interface method, met through an embedded struct.** Converting `type U struct{ lib.T }`
   to `lib.I`, where `I` declares an unexported `m()`, stops the run with `error GO2CS2016` when `T` itself has `m` only
-  through a field `lib` does not export, or when `T` is generic and `m`'s signature names its type parameters ([known issue](KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused)).
+  through an interface in a field `lib` does not export, or when `T` is generic and `m`'s signature names its type parameters ([known issue](KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused)).
 * **Code that doesn't type-check for the target** still converts, with the literal text `invalid type`
   where a type is missing (`error GO2CS1003`), and the C# build stops there.
 
@@ -204,7 +206,7 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   exported function that calls `recover()` stops the panic even when a deferred function calls it, and an
   unexported one that another package defers through a func value returns nil.
   <!-- docs/ConversionStrategies.md, the recover-in-helper paragraph below the catchError sample; the read:
-       src/core/golib/builtin.cs:377 `public static object? recover(bool calledByDefer) => calledByDefer ? recover() : null;`. -->
+       src/core/golib/builtin.cs:379 `public static object? recover(bool calledByDefer) => calledByDefer ? recover() : null;`. -->
 * **A crash's traceback is sometimes shorter than Go's.** An unrecovered panic prints Go's panic lines, the
   whole chain included (`panic: message [recovered, repanicked]`), and exits with status 2, a goroutine's panic
   while `main` returns included. Below them, the frames match Go's for a panic in a function with one deferred
@@ -226,8 +228,9 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
 * **`unsafe` works over plain numbers and stops at anything .NET's garbage collector tracks**
   ([the rules](ConversionStrategies.md#unsafepointer-and-uintptr)). A pointer to anything holding a
   string, slice, map, interface, pointer or fixed-size array gets a stand-in number, not an address, so
-  the older tricks (the `*(*string)(unsafe.Pointer(&b))` pun, a hand-built slice header) don't convert
-  mechanically.
+  arithmetic on it, or a read of it as another type, panics by name unless go2cs knows the trick. It knows the
+  common ones: the `*(*string)(unsafe.Pointer(&b))` pun, and a string or slice read
+  [through its header](ConversionStrategies-Reference/pointers.md) or out of one the program built.
 * **A func variable takes a pointer word stored into it only when the word is another func value's word.**
   `*(*unsafe.Pointer)(unsafe.Pointer(&f)) = p` copies the func when `p` was read the same way from another func,
   and nil is the nil func. A hand-built `funcval` whose word is a code address panics by name: go2cs does not bind a
@@ -386,13 +389,14 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
        BOARD row (2026-11-24). -->
   * A pointer's number kept in a `uintptr` and turned back into a pointer in a later statement
     (`n := uintptr(unsafe.Pointer(p))`, then `(*T)(unsafe.Pointer(n))`) can name memory that has since moved, and
-    the number does not keep the value alive. Go calls this invalid too, but it often works there. Do the
-    arithmetic and the conversion in one expression, or use `unsafe.Add`.
+    the number does not keep the value alive. Go calls this invalid too, but it often works there. **It is silent**: a
+    write goes to whatever is there now. Rounding in steps is the common case, `x := uintptr(unsafe.Pointer(&buf[0]))`,
+    `x = (x + 63) &^ 63`, `at := unsafe.Pointer(x)`, and so is a helper that takes and returns a `uintptr`; `go vet`
+    reports both. Do the arithmetic and the conversion in one expression,
+    `unsafe.Pointer((uintptr(unsafe.Pointer(&buf[0])) + 63) &^ 63)`, or use `unsafe.Add`.
   * Two pointers taken at different times to one live slice element or string (`&s[0]`, `unsafe.SliceData(s)`,
     `unsafe.StringData(str)`) can have different `uintptr` numbers when a garbage collection ran between them. Go never
     moves the heap, so there they are equal. A pointer you keep does not change its number.
-  * A pointer to a field made by arithmetic does not compare equal to the field's own address:
-    `(*int64)(unsafe.Add(unsafe.Pointer(&p), 8)) == &p.y` is false where Go says true.
   <!-- docs/phase4/DESIGN-interior-pointer-root.md (P5, 2026-11-14): the first item is its section 4.2 and the
        review's SHOULD of that date; the last is shape 9 of its section 1.1, measured false at master 314e1d8b60
        and at H's 83fbf28560, disclosed by COORD's ruling 2 (section 10.9) until increment I5 lands. Read again
@@ -400,7 +404,9 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
        heap value Go prints `true`, the conversion `false`, and both read the field's value.
        2026-12-19, claude/i9-type-word (COORD ruling): the second item. Measured at e1e1c70955 and at that branch: of
        34 kinds of pointer read twice across five runtime.GC() calls, Go changed none; &s[0] and &s[3] of an []int,
-       SliceData and StringData changed, and an unsafe.Pointer held from the first read did not. -->
+       SliceData and StringData changed, and an unsafe.Pointer held from the first read did not.
+       2026-12-22, claude/g-array-pointer-identity: the item on a field pointer made by arithmetic (shape 9) is retired;
+       it compares equal now (golib DerivedPlaces.cs), pinned by InteriorPointerRootTests. -->
   <!-- 2026-11-15 (P4, docs audit before 1.26.11.1): the bullet "A type switch's `case int:` also catches an
        `int32` or `rune`..." was removed: fixed in 1.26.10.2 (NEWS.md, November 2026 entry; converter
        visitTypeSwitchStmt.go, "an int32 (or rune) must NOT take the int arm"; Behavioral TypeSwitchIntWidthCases). -->
@@ -995,6 +1001,12 @@ The [validated modules](ValidatedModules.md) page lists the modules validated so
   conversion warns about (`GO2CS2029`), and gives the way around: `unsafe.Slice` and `unsafe.String`.
   <!-- P6, the whole-header-store seat (T39), COORD 20261221T211023Z: SliceHeaderBox and StringHeaderBox, limit L1. A
        ref to a field cannot be intercepted; HeaderStoreCommits holds the field and whole stores against go run. -->
+* **A slice stored through a pointer to a header the program built does not change the header.** A slice or a string read
+  out of such a header, `*(*[]byte)(unsafe.Pointer(&h))`, is the one Go reads. After `p := (*[]byte)(unsafe.Pointer(&h))`
+  the pointer follows `h`, but `*p = append(*p, x)` leaves `h.Len` as it was, and the conversion warns at such a store
+  (`GO2CS2029`). Assign the slice to a variable and view that variable's header instead. A header whose capacity runs past the
+  array its `Data` points into panics by name when it is read, where Go builds the slice.
+  <!-- P6, 2026-12-22, claude/p6-header-read-back: golib's HeaderValueBox; the rows are HeaderReadBack and HeaderValueTests. -->
 * **One bad dependency blocks everything above it.** A package that fails to convert, or that the
   converter refuses, is reported and skipped: the rest of the module still converts, and every project
   that imports it fails to build. The run ends with exit 1, and its summary names each such package
@@ -1007,7 +1019,7 @@ A package's own Go `Test` functions were converted, run, and compared with `go t
 verdict, by full test name. That's a real bar, and narrower than the word sounds:
 
 * **Tests only.** Examples, benchmarks and fuzz targets never run. No race detector either.
-  <!-- src/go2cs/testConversion.go:4480 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
+  <!-- src/go2cs/testConversion.go:4478 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
        Example- and Benchmark-only test files are left out of the compile set, :877
        `// Phase-4D file exclusion (option-a ruling): drop Example/Benchmark-only test files from the`. -->
 * **Matched is not passed.** A test that skips on both sides counts as a match and measures nothing.

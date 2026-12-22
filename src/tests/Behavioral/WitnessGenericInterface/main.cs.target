@@ -68,7 +68,7 @@ internal static partial void main() {
     fmt.Println(got, ok, lib.Names<item, lib.ObjectΔshapeDyn<item>>(store));
 
     fmt.Println(new lib.Walker<item, @fixed, lib.ObjectΔshapeDyn<item>, lib.NodeΔshapeDyn<@fixed, item>>(Start: new @fixed(new item("fixed"))).First());
-    fmt.Println((Ꮡ(new lib.Sinks<item>(All: [new printing("s")]))).Put(new item("sink")));
+    fmt.Println((Ꮡ(new lib.Sinks<item, lib.Sinks_TΔshapeDyn<item>>(All: [new printing("s")]))).Put(new item("sink")));
 
     fmt.Println(new ctrl.Controller<item, lib.ObjectΔshapeDyn<item>>(Handler: new printing("ctrl")).Run(new item("c")));
 

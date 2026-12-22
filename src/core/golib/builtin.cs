@@ -351,9 +351,11 @@ public static partial class builtin
         GoThreadState state = GoThreadState.Current;
         PanicException? panic = state.RecoverablePanic;
 
-        if (panic is null || panic.Recovered)
-            return null;
+        return panic is null || panic.Recovered ? null : recoverPanic(state, panic);
+    }
 
+    private static object? recoverPanic(GoThreadState state, PanicException panic)
+    {
         // Go's panicCheck1: a bounds or shift panic raised in package runtime is a fatal error that
         // recover() never sees. Decided here, from the frames the panic carries, never at the raise.
         RuntimePanicCheck.FatalIfRaisedInRuntime(panic);
@@ -398,12 +400,54 @@ public static partial class builtin
         if (panic is null || panic.Recovered)
             return null;
 
-        // The literal's caller is golib's when the defer machinery invoked it: GoFrame.Run, a registration rung's
-        // argument closure or RecoveringCall. Any Go function in that place makes the literal a helper.
-        System.Reflection.MethodBase? caller = new System.Diagnostics.StackFrame(2, false).GetMethod();
-
-        return caller is null || caller.DeclaringType?.Assembly == typeof(builtin).Assembly ? recover() : null;
+        return isDeferMachinery(new System.Diagnostics.StackFrame(2, false)) ? recover() : null;
     }
+
+    // Whether the caller of a function literal is golib's: GoFrame.Run, a registration rung's argument closure or
+    // RecoveringCall, when the defer machinery invoked it. Any Go function in that place makes the literal a helper.
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "See recoverChecked.")]
+    private static bool isDeferMachinery(System.Diagnostics.StackFrame frame)
+    {
+        System.Reflection.MethodBase? caller = frame.GetMethod();
+
+        return caller is null || caller.DeclaringType?.Assembly == typeof(builtin).Assembly;
+    }
+
+    /// <summary>
+    /// The call Go's <c>defer recover()</c> defers. It counts as a call by the function that writes the statement, so
+    /// it stops the panic that function was deferred by, and never a panic of the function's own.
+    /// </summary>
+    /// <param name="calledByDefer">
+    /// Whether the running call of that function is the deferred one: a named function's own
+    /// <c>GoFrame.TakeDeferredCall()</c>, and always so for the deferred literal.
+    /// </param>
+    /// <returns>The call to register.</returns>
+    /// <remarks>
+    /// The panic is read here, at the <c>defer</c>: once the function's own deferred calls run,
+    /// <see cref="GoFrame.Run"/> has put its own panic, or none, in that place.
+    /// </remarks>
+    public static Action deferredRecover(bool calledByDefer = true)
+    {
+        if (!calledByDefer || GoThreadState.Current.RecoverablePanic is not { Recovered: false } panic)
+            return static () => { };
+
+        return () =>
+        {
+            GoThreadState state = GoThreadState.Current;
+
+            if (!panic.Recovered && state.RecoverablePanic is null or { Recovered: true })
+                recoverPanic(state, panic);
+        };
+    }
+
+    /// <summary>
+    /// <see cref="deferredRecover"/> in a function literal that is not itself the deferred literal, whose caller is
+    /// read from the stack as <see cref="recoverChecked"/> reads it.
+    /// </summary>
+    /// <returns>The call to register.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    public static Action deferredRecoverChecked() =>
+        deferredRecover(GoThreadState.Current.RecoverablePanic is { Recovered: false } && isDeferMachinery(new System.Diagnostics.StackFrame(2, false)));
 
     /// <summary>
     /// Appends elements to the end of a slice. If it has sufficient capacity, the destination is
@@ -1744,6 +1788,26 @@ public static partial class builtin
             "struct holding the parameter (see Known issues)");
     }
 
+    /// <summary>
+    /// Whether <typeparamref name="T"/> is an <see cref="array{T}"/>, whose length its C# type does not say. The first two
+    /// tests are intrinsics, so only a value type that holds references reads the static.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static bool IsUnnamedArray<T>() =>
+        typeof(T).IsValueType && RuntimeHelpers.IsReferenceOrContainsReferences<T>() && UnsizedZero<T>.IsArray;
+
+    /// <summary>The panic <see cref="GoZero{T}()"/> raises for a bare array <typeparamref name="T"/>.</summary>
+    internal static PanicException UnsizedZeroRefusal<T>() => UnsizedZero<T>.Refusal();
+
+    // Whether zero is GoZero<T>() for a bare array T, so that calling it panics: a map that knows the length does not ask it.
+    internal static bool UnsizedZeroRefuses<T>(Func<T> zero) => UnsizedZero<T>.IsArray && zero == RefusingZero<T>.Factory;
+
+    // Apart from UnsizedZero, whose statics every zero of a type parameter reads: only an array T needs the delegate.
+    private static class RefusingZero<T>
+    {
+        internal static readonly Func<T> Factory = GoZero<T>;
+    }
+
     // A constructed zero with no factory yet: the package's factories are registered on the first such ask
     // (GoDeferredRegistrations.ZeroFactories), and a generic struct, which has none, is built through its hook.
     private static T ConstructedZero<T>() =>
@@ -1760,13 +1824,25 @@ public static partial class builtin
         return ZeroFacts<T>.IsDefault;
     }
 
+    /// <summary>
+    /// Whether the Go zero value of <typeparamref name="T"/> is one its constructor builds, a per-T constant: never for a
+    /// fixed-size <see cref="array{T}"/>, whose length no constructor of its type knows. See <see cref="GoTypeArgZero"/>.
+    /// </summary>
+    internal static bool ZeroIsConstructed<T>() => ZeroFacts<T>.IsConstructed;
+
     // Per-closed-generic classification of how T's Go zero value is produced. Same shape (and same
     // reasoning) as AssertFacts<T> below: the answer is an immutable fact about the type, and reading
     // it as a static field lets the JIT fold the test to a constant for the closed instantiation.
     private static class ZeroFacts<T>
     {
-        // A converted struct whose constructor builds what `default` skips carries go2cs-gen's construction hook.
-        internal static readonly bool IsConstructed = typeof(T).IsValueType && typeof(IGoZeroConstructed).IsAssignableFrom(typeof(T));
+        // A converted struct whose constructor builds what `default` skips carries go2cs-gen's construction hook. The hook
+        // says that the constructor MAY build something: a generic struct that holds its type parameter by value carries
+        // it for every type argument, and a struct type defined over another always does. So one zero is built and its bits
+        // are asked, once per closed T: Box<nint> and a wrapper of plain fields are `default` everywhere below.
+        internal static readonly bool IsConstructed =
+            typeof(T).IsValueType && default(T) is IGoZeroConstructed hook && !IsAllZero((T)hook.GoZeroNew());
+
+        private static bool IsAllZero(T zero) => GoElementCopy.IsUnwritten(ref zero);
 
         internal static readonly bool IsDefault = Classify();
 
@@ -2989,7 +3065,8 @@ public static partial class builtin
     // The same door for a window that keeps a root: an array field of a struct viewed over Go memory
     // (FieldRefBox.NativeArrayWindow). Only the bare-element kind keeps it; the shadow and pointer-word kinds are
     // unchanged, and keep nothing as before.
-    internal static ж<array<T>> NativeArrayPointer<T>(nuint address, nint length, object? retainedSource)
+    // heldStill: the caller found address inside an object that a pin holds still for this pointer (unsafe.Slice).
+    internal static ж<array<T>> NativeArrayPointer<T>(nuint address, nint length, object? retainedSource, bool heldStill = false)
     {
         if (ShadowArrayBox<T>.Needed)
         {
@@ -3003,7 +3080,15 @@ public static partial class builtin
             // word (G's ruling, 2026-10-19; see NativePointerArrayBox and GoOsMemory). Ownership is asked FIRST, so
             // the runtime's own arena never reaches the door, which is E's registered opener (NativeArrayOpeners).
             if (address != 0 && !GoOsMemory.Owns(address) && ForeignPointerElement<T>.Type is { } element)
+            {
+                // The number of a Go value that holds pointers (GoHeapNumbers.cs): those are .NET references, not C's words.
+                // The block it notes is large, and a Go byte buffer can lie in it. A view over such a buffer brings what holds
+                // it still, and .NET pins no object with references in it, so its bytes are read as before.
+                if (GoHeapNumbers.Has(address) && !heldStill && !(NativeDerivation.HeldSource(retainedSource) is { } held and not FieldHold && held.HoldsAddress(address)))
+                    throw new PanicException((@string)$"go2cs: a view of {GoReflect.GoTypeName(typeof(T))} elements at a number that names Go memory: a Go value that holds pointers has no fixed address here, so its uintptr cannot be converted back; keep the unsafe.Pointer, or use unsafe.Slice(&s[0], n)");
+
                 return (ж<array<T>>)NativeArrayOpeners.OpenPointerArray(element, address, length);
+            }
 
             // Any other reference-bearing element cannot alias native bytes: its elements live in a managed store
             // that SHADOWS the block, whose address stays the pointer's (A16; see ShadowArrayBox). Over foreign
@@ -4565,7 +4650,7 @@ public static partial class builtin
         // An int or a string against anything else is the common mismatch, and never such a pair: it skips the lookup.
         if (twoLifts && (left is nint or @string || right is nint or @string || !leftType.IsValueType || !rightType.IsValueType ||
             !GoReflect.AreIdenticalAnonymousStructs(leftType, rightType)))
-            return false;
+            return PointerBoxes.OnePointer(left, right); // one Go pointer type is held by boxes of several classes
 
         // Go's `==` on two interface values PANICS when their shared dynamic type has no equal
         // algorithm — "runtime error: comparing uncomparable type map[string]int" — and the C#

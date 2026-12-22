@@ -61,7 +61,7 @@ partial struct TypeID /*global::go.unsafe_package.Pointer*/;
 public static TypeID MakeTypeID(reflect.Type tʗp) {
     ref var t = ref heap(tʗp, out var Ꮡt);
 
-    return (TypeID)(@unsafe.Pointer.To<array<@unsafe.Pointer>>(@unsafe.Pointer.FromPinnedBox(Ꮡt))).Value[1];
+    return (TypeID)(@unsafe.Pointer.ToArrayOf<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡt), 2)).Value[1];
 }
 
 partial struct MyInt /*num:int64*/;

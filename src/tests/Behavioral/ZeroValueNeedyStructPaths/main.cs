@@ -51,7 +51,7 @@ internal static void arm(@string name, Action f) { GoFrame ᒐ = default; try {
 internal static void main() {
     arm("map missing key:", [GoFunc("main.func1")] () => {
         var m = new map<@string, counts>{};
-        var (v, ok) = m["x", ꟷ];
+        var (v, ok) = m["x", ꟷ].ΔCopy();
         fmt.Println("map missing key:", len(v.vals), v.vals[3], ok);
     });
     arm("generic var:", [GoFunc("main.func2")] () => {
@@ -105,6 +105,7 @@ internal static void main() {
         var (v, ok) = x._<counts>(ᐧ);
         fmt.Println("failed assertion:", len(v.vals), v.vals[3], ok);
     });
+    typeArgArms();
 }
 
 } // end main_package

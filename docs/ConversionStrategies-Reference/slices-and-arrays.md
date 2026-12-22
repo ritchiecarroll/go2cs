@@ -814,6 +814,7 @@ lst := []any{b}                        // interface boxing    → slice<any>([b.
 return h.arr                           // return              → return h.arr.Clone();
 ch <- a                                // channel send        → ch.ᐸꟷ(a.Clone())
 s = append(s, a)                       // append element      → s = append(s, a.Clone())
+v, ok := mv["x"]                       // comma-ok map read   → var (v, ok) = mv["x", …, ꟷ].ΔCopy();
 ```
 
 An array boxed into an interface PARAMETER clones at the call (`take(a)` with `take(f F)` emits `take(a.Clone())`),
@@ -853,9 +854,9 @@ channel operation, or a store into anything but the body's own locals keeps the 
 operand (its method receiver or an argument) that runs no code, with no later operand that does, ends the window:
 it copies at entry, so nothing after it, the store taking its result included, can reach the value again. The same window
 decides a local bound once and only read: nothing in it may write the local's source. Also not written: a generic
-swap, and an owned local moved for the last time into another local, a return or an interface. A local bound by a
-comma-ok map read or a type assertion shares its source's array, so it is not owned and its return copies
-(`return v.ΔCopy();`, as concrete code writes `return v.Clone();`). A type switch clause variable of type-parameter
+swap, and an owned local moved for the last time into another local, a return or an interface. A local bound by
+a type assertion shares its source's array, so it is not owned and its return copies (`return v.ΔCopy();`, as concrete
+code writes `return v.Clone();`), while a comma-ok map read takes its copy where it binds. A type switch clause variable of type-parameter
 type is copied where the clause binds it (`case T v: { v = v.ΔCopy();`), as a concrete one is, so a write through it
 or its address leaves the interface's array alone. A pointer method called on the
 value keeps the entry copy, and so does a deferred method call (`defer a.Put(out)`), which reads its receiver when
@@ -865,6 +866,23 @@ the loop (`for _, x := range a` stays `range(a)`).
 Hand-owned generic stores take the same copies (`sync.OnceValue`, `internal/sync`'s HashTrieMap,
 `runtime.AddCleanup`, `unique`'s clone). Guarded by `GenericBodyArrayCopies` and `ArrayCopyGenericSites`
 (output-compared).
+
+**A bare return copies a named result the function kept.** An explicit `return r, p` copies `r` by the rule above. A
+bare `return` names its results only in the emission, and it copies one when something can still reach the variable
+after the return (`variableKept`, `namedResultCopy.go`): the function took its address, or an element's or a field's,
+sliced it, called a pointer method on it, or captured it in a function literal that can outlive the return.
+
+```go
+func address(t [2]int) (r [2]int, p *[2]int) { r = t; p = &r; return }  // → return (r.Clone(), p);
+func plain(t [2]int) (r [2]int, ok bool)     { r = t; return }          // → return (r, ok);
+```
+<!-- illustration: the emission's return statements, from BareReturnResultCopy -->
+
+The same holds where deferred calls run first and the results are read after them (`return (Ꮡr.Value.Clone(), p);`),
+for an explicit return there too, since it assigns the results before the deferred calls. A use that is over before
+the caller has the value takes no copy: `copy(r[:], b)`, `len(r[:])`, `range r[:]`, `string(r[:])`,
+`append(b, r[:]...)`, and a function literal called where it is written or by `defer`. Any other call given `r[:]` or
+`&r` counts as keeping it, because the callee can. Guarded by `BareReturnResultCopy` (output-compared).
 
 The range emission routes an array-valued key/value through the same iterate-a-temp mechanism a
 reassigned range var uses (a C# foreach variable cannot be redeclared from itself); a map range KEY
@@ -1163,12 +1181,37 @@ A literal compared with an inline array is the member's constructor too: `g.Data
 `g.Data4 == new array8<byte>()`, compared by the member's own `==`, and two inline arrays compare the same way. A
 switch on an inline array compares each case with its tag, so an array literal case is the member's constructor as
 well: `case [4]byte{224, 0, 0, 1}:` under `switch mq.Multiaddr` is `case var ᴛ when ᴛ == new array4<byte>(224, 0, 0, 1)`.
-Comparing an inline array with any other array value (a variable, a call result) has no spelling, as a store of one
-has not (below). Guarded by `TestForeignInlineArrayComparesWithALiteral`, where an external test compares an admitted
+Compared with any other array value (a variable, a call result), the field is read as a value (next). Guarded by `TestForeignInlineArrayComparesWithALiteral`, where an external test compares an admitted
 struct's field and switches on it, and by `InlineArrayFields`, whose `main` compares `mreqn`'s fields with literals in
 both operand orders and switches on one, output-compared vs `go run`.
 <!-- x/sys v0.47.0's windows tests, TestGUID: CS0019 x1 with the literal spelled as array<T> (P1, 2026-12-15). The
      switch form: P3 SF1 on 150919a2f0; at that tip the row's two literal cases read `ᴛ == array<byte>([…])`, CS0019 x2. -->
+
+Another package's inline array READ as a value is a Go `[N]T` like any other, so it is read out as its `array<T>` copy,
+`x.f.ΔCopy()`, whatever takes it: a variable, an argument, a result, an element, a map key, a channel or an interface.
+Its element, slice, address, `range`, `len` and `cap`, and a comparison the member's own `==` does, keep the member.
+
+<!-- source: src/tests/Behavioral/InlineArrayFields/foreign_read.go:41-45 -->
+```go
+	d := o.req.Address
+	d[0] = 50
+	var e [4]byte
+	e = o.req.Address
+	e[1] = 9
+```
+<!-- source: src/tests/Behavioral/InlineArrayFields/foreign_read.cs.target:75-79 -->
+```csharp
+    var d = o.req.Address.ΔCopy();
+    d[0] = 50;
+    array<byte> e = new(4);
+    e.Assign(o.req.Address.ΔCopy());
+    e[1] = 9;
+```
+
+A func literal that slices such a field cuts the slice from the field's address, so it shares the variable with the
+function around it instead of taking a snapshot. The declaring package never reads its own inline array whole: that use
+keeps the type out of the admission (GO2CS2009). Guarded by `InlineArrayFields` (`foreign_read.go`), output-compared vs
+`go run`, and by `TestInlineArrayForeignValueReads`.
 
 A store of any OTHER array value into an inline array (a variable, a call result) has no spelling and is a C# compile
 error ([Known issues](../KnownIssues.md#a-non-literal-array-stored-into-another-packages-inline-array-does-not-compile),
@@ -1494,7 +1537,7 @@ binds `appendꓸꓸꓸ<T>(slice<T>, in sslice<T>)` and is read as the span it al
 reach the call. The `ISlice<T>` overload remains for other operands. Its interface parameter boxes a
 struct operand, which is why a `slice<T>` has its own exact overload. The constrained form,
 `appendꓸꓸꓸ<S, E>`, takes `ISlice<E>`, with an `sslice<E>` twin.
-<!-- src/core/golib/builtin.cs:559 `public static slice<T> appendꓸꓸꓸ<T>(slice<T> slice, in slice<T> elems)`; :572 `public static slice<T> appendꓸꓸꓸ<T>(slice<T> slice, in sslice<T> elems)`; :546 `public static slice<T> appendꓸꓸꓸ<T>(slice<T> slice, ISlice<T> elems)`; :1483 `public static S appendꓸꓸꓸ<S, T>(S s, ISlice<T> items)`; :1491 `public static S appendꓸꓸꓸ<S, T>(S s, in sslice<T> items)`. -->
+<!-- src/core/golib/builtin.cs:603 `public static slice<T> appendꓸꓸꓸ<T>(slice<T> slice, in slice<T> elems)`; :616 `public static slice<T> appendꓸꓸꓸ<T>(slice<T> slice, in sslice<T> elems)`; :590 `public static slice<T> appendꓸꓸꓸ<T>(slice<T> slice, ISlice<T> elems)`; :1527 `public static S appendꓸꓸꓸ<S, T>(S s, ISlice<T> items)`; :1535 `public static S appendꓸꓸꓸ<S, T>(S s, in sslice<T> items)`. -->
 <!-- The exact slice<T> overload landed in golib 17785ec85 (2026-10-22). Before it a slice<T> operand bound the ISlice<T> overload and was boxed: 56 B per call that AllocationCounter never sees; Go 1.26's bytes TestReplace read it as 56 objects per run for `append([]byte(nil), s...)`, which allocates nothing in Go (builtin.cs's doc comment on that overload). -->
 
 Inside golib the window's own span serves every copy a span can express (managed backings are
@@ -2201,10 +2244,11 @@ gofuzz's `MakeSlice` and reflect2's `UnsafeGetIndex`.
 golib carries the run-time form of `arrayElemFactory`, `GoReflect.ElementZeroFactory`:
 
 - an unnamed, generic, non-inline array element whose dims the descriptor carries is built at those dims;
-- a converted struct that implements go2cs-gen's construction hook (`IGoZeroConstructed`) is built through that hook;
+- a converted struct that implements go2cs-gen's construction hook (`IGoZeroConstructed`) is built through that hook,
+  unless the zero it builds is `default` (`Box[int]`, which carries the hook because `Box[T]` does);
 - every other element returns null, so `default(T)` stands.
 
-<!-- source: src/core/golib/GoReflect.ValueMarshalling.cs:852-868 -->
+<!-- source: src/core/golib/GoReflect.ValueMarshalling.cs:852-871 -->
 ```csharp
 internal static Func<object>? ElementZeroFactory(Type elem, nint[]? elemDims)
 {
@@ -2217,6 +2261,9 @@ internal static Func<object>? ElementZeroFactory(Type elem, nint[]? elemDims)
 
     if (elem.IsValueType && typeof(IGoZeroConstructed).IsAssignableFrom(elem))
     {
+        if (GoTypeOps.Of(elem) is GoTypeOps.IDimsBox { ZeroIsBuilt: false })
+            return null;
+
         IGoZeroConstructed template = (IGoZeroConstructed)DefaultValueOf(elem)!;
         return template.GoZeroNew;
     }
@@ -2371,7 +2418,7 @@ v := nilMap[7]                        // quadMap is map[int][4]byte, nil — len
 ```csharp
 var x = entity2["notthere", () => new array<rune>(2)].Clone();
 …
-var (z, ok) = entity2["alsomissing", () => new array<rune>(2), ꟷ];
+var (z, ok) = entity2["alsomissing", () => new array<rune>(2), ꟷ].ΔCopy();
 …
 var n = nested["zzz", () => new array<array<nint>>(2, () => new(3))].Clone();
 …

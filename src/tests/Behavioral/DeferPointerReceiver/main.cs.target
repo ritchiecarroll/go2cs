@@ -80,7 +80,7 @@ internal static SA /*v*/ elemResult() { heap<SA>(out var Ꮡv); GoFrame ᒐ = de
     ref var v = ref Ꮡv.Value;
 
     defer(Ꮡv.at(SA.Ꮡarr, 1).Add, (nint)5, ref ᒐ);
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡv.Value; }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡv.Value.ΔClone(); }
 
 internal static void elemRecv(this SA vʗp) { GoFrame ᒐ = default; try {
     ref var v = ref heap(vʗp.ΔClone(), out var Ꮡv);

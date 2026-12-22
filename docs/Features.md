@@ -38,11 +38,11 @@ works, what works with limits and what does not yet, see [Go feature support](Go
 go2cs converts the full Go language surface except a few forms, which it reports and does not yet
 convert: a generic type alias whose target is an anonymous struct or interface type
 (`type A[T any] = struct{…}`); three shapes of a generic call over a pointer element: one whose
-constraint shares the element's storage (`Walk[*Node]` under `Walk[N Tree[N]]` with `Children() []N`,
-refused with `GO2CS2002`), and the shapes refused as `GO2CS2005` and `GO2CS2006`; a few sites in generic code
+constraint shares the element's storage and names a type constrained the same way (`Walk[*Node]` under
+`Walk[N Tree[N]]` with `Children() []N` and `Forest() *Forest[N]`, refused with `GO2CS2002`), and the shapes refused as `GO2CS2005` and `GO2CS2006`; a few sites in generic code
 that go2cs's shape witness cannot reach yet (`GO2CS2013`); an identifier spelled like a name go2cs generates
-(`GO2CS2015`); and another package's unexported interface method met only through a field that package does not
-export (`GO2CS2016`). [Limitations](Limitations.md#what-wont-make-the-trip) and the
+(`GO2CS2015`); and another package's unexported interface method met only through an interface in a field that package
+does not export (`GO2CS2016`). [Limitations](Limitations.md#what-wont-make-the-trip) and the
 [diagnostic codes](DiagnosticCodes.md) have the detail.
 
 **Types & values**

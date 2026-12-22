@@ -154,7 +154,7 @@ func emitNestedMapAssign(t *testing.T, visitor *Visitor, assign *ast.AssignStmt,
 	visitor.options = Options{indentSpaces: 4}
 
 	// No newline and no indent: the statement's own text is what is under test, not its placement.
-	visitor.visitAssignStmt(assign, FormattingContext{})
+	visitor.visitAssignStmt(assign, FormattingContext{includeSemiColon: true})
 
 	return visitor.outputBuilder.String()
 }

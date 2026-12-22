@@ -159,8 +159,8 @@ func (t *CTable[T]) OkAnd(k string, x T) bool {
 		for _, want := range []string{
 			"T z = builtin.GoZero<T>();",
 			"var (_, ok) = t.m[k, ꟷ];",
-			"var (v, ok) = t.m[k, ꟷ]; if (ok) {",
-			"var (v, ok) = t.m[k, builtin.GoZero<T>, ꟷ]; if (ok) {",
+			"var (v, ok) = t.m[k, ꟷ].ΔCopy(); if (ok) {",
+			"var (v, ok) = t.m[k, builtin.GoZero<T>, ꟷ].ΔCopy(); if (ok) {",
 		} {
 			if !strings.Contains(mainCs, want) {
 				t.Errorf("main.cs lacks %q:\n%s", want, mainCs)
@@ -177,7 +177,7 @@ func (t *CTable[T]) OkAnd(k string, x T) bool {
 	t.Run("short-circuit guards", func(t *testing.T) {
 		for _, want := range []string{
 			"var (v, ok) = t.m[k, ꟷ]; if (!ok || ",
-			"var (v, ok) = t.m[k, builtin.GoZero<T>, ꟷ]; if (!ok) {",
+			"var (v, ok) = t.m[k, builtin.GoZero<T>, ꟷ].ΔCopy(); if (!ok) {",
 			"var (v, ok) = t.m[k, ꟷ]; if (ok && ",
 		} {
 			if !strings.Contains(mainCs, want) {
@@ -325,5 +325,48 @@ func main() {
 
 	if strings.Contains(mainCs, "paired.ValueSlot") {
 		t.Errorf("the paired store is emitted as well as folded into the box:\n%s", mainCs)
+	}
+}
+
+// TestNamedResultOverwrittenFirst holds namedResultInitializer to its rule: a named result whose zero would refuse for an
+// array type argument builds none when the first statement overwrites it unread, and keeps it in every other shape.
+func TestNamedResultOverwrittenFirst(t *testing.T) {
+	mainCs := convertTypeParamArrayProbe(t, "namedoverwritten", `package main
+
+type C[V any] struct{ m map[string]V }
+
+func (c *C[V]) First(k string) (first V, ok bool)      { first, ok = c.m[k]; return }
+func (c *C[V]) Later(k string) (later V, ok bool)      { ok = true; later = c.m[k]; return }
+func (c *C[V]) Maybe(k string) (maybe V)               { if k != "" { maybe = c.m[k] }; return }
+func (c *C[V]) Reads(f func(V) V) (reads V)            { reads = f(reads); return }
+func (c *C[V]) Defers(k string) (defers V)             { defers = c.m[k]; defer func() { recover() }(); return }
+func (c *C[V]) Plain(k string) (n int)                 { n = len(c.m); return }
+
+func main() {
+	c := &C[[2]int]{m: map[string][2]int{"a": {1, 2}}}
+	c.First("a")
+	c.Later("a")
+	c.Maybe("a")
+	c.Reads(func(v [2]int) [2]int { return v })
+	c.Defers("a")
+	c.Plain("a")
+}
+`)
+
+	for _, want := range []string{
+		"V first = default!;",
+		"V later = builtin.GoZero<V>();",
+		"V maybe = builtin.GoZero<V>();",
+		"V reads = builtin.GoZero<V>();",
+		"V defers = builtin.GoZero<V>();",
+		"nint n = default;",
+	} {
+		if !strings.Contains(mainCs, want) {
+			t.Errorf("missing %s", want)
+		}
+	}
+
+	if t.Failed() {
+		t.Log(mainCs)
 	}
 }

@@ -34,6 +34,7 @@ package main
 import (
 	"fmt"
 	"go/types"
+	"maps"
 	"slices"
 	"strings"
 )
@@ -42,17 +43,23 @@ import (
 // whose method it is, and whether its receiver is a pointer.
 type foreignPromotionRecord struct {
 	method          string
-	path            string // joined by dots
+	path            string // joined by dots, and empty for a method of the type's own
 	pointerReceiver bool
+	forwarded       bool // whether that type has the method by promotion itself, so its package's forwarder is called
 }
 
 // recordForeignPromotions keeps the promotions of source, the type an implementation record names implementation. Called
 // under packageLock.
-func recordForeignPromotions(implementation string, source types.Type, promotions []foreignUnexportedPromotion) {
+//
+// One it cannot write is reported as a warning: the adapter's method is a stub there. A conversion the source of the
+// package itself makes that way is refused before any file is written, except of a type of the other package's own, whose
+// pair that package can implement; only here is it known that it does not.
+func (v *Visitor) recordForeignPromotions(implementation string, source types.Type, promotions []foreignUnexportedPromotion) {
 	key := foreignPromotionSource(implementation)
 
 	for _, promotion := range promotions {
 		if promotion.unreachable != nil || promotion.namesTypeParameter {
+			v.warnForeignPromotionStub(key, source, promotion)
 			continue
 		}
 
@@ -61,11 +68,74 @@ func recordForeignPromotions(implementation string, source types.Type, promotion
 		record := foreignPromotionRecord{
 			method:          promotion.promoted.Name(),
 			path:            strings.Join(embedPathNames(source, promotion.path), "."),
-			pointerReceiver: pointerReceiver,
+			pointerReceiver: pointerReceiver && !promotion.forwarded,
+			forwarded:       promotion.forwarded,
 		}
 
 		if !slices.Contains(foreignPromotionRecords[key], record) {
 			foreignPromotionRecords[key] = append(foreignPromotionRecords[key], record)
+		}
+	}
+}
+
+// recordProxyPromotions keeps the unexported methods a pointer to element meets constraint with, for the constraint proxy
+// whose record names element. Called under packageLock.
+func (v *Visitor) recordProxyPromotions(element string, elemNamed, constraint *types.Named) {
+	v.recordForeignPromotions(element, types.NewPointer(elemNamed), proxyUnexportedMethods(elemNamed, constraint, v.pkg))
+}
+
+// proxyUnexportedMethods is each unexported method of constraint that a pointer to elemNamed meets with a method of a
+// package other than current, which writes the constraint proxy. A proxy takes them all: it has no adapter's no-op for
+// one whose body is empty.
+func proxyUnexportedMethods(elemNamed *types.Named, constraint types.Type, current *types.Package) []foreignUnexportedPromotion {
+	methods, _ := unexportedMethodsOfOthers(types.NewPointer(elemNamed), constraint, current)
+
+	return methods
+}
+
+// foreignPromotionWarning is a method the adapter cannot call: the first of the files, by name, that needs it, or "" when
+// no file was being converted, and the warning's text.
+type foreignPromotionWarning struct {
+	file, text string
+	reported   bool
+}
+
+// warnForeignPromotionStub keeps, once for each type and method, a method of source's the adapter cannot call. Called
+// under packageLock.
+func (v *Visitor) warnForeignPromotionStub(key string, source types.Type, promotion foreignUnexportedPromotion) {
+	fileName := ""
+
+	if v.file != nil {
+		fileName = v.file.Name()
+	}
+
+	key += "|" + promotion.promoted.Name()
+
+	if warning, kept := foreignPromotionWarnings[key]; kept {
+		if warning.file == "" || fileName != "" && fileName < warning.file {
+			warning.file = fileName
+		}
+
+		return
+	}
+
+	foreignPromotionWarnings[key] = &foreignPromotionWarning{
+		file: fileName,
+		text: fmt.Sprintf("%s is converted to an interface whose unexported method %s is package %s's, and the adapter for it cannot call that method: a call through this conversion does nothing and answers a zero value. %s. Convert the value inside package %s instead",
+			types.TypeString(source, types.RelativeTo(v.pkg)), promotion.promoted.Name(), promotion.promoted.Pkg().Path(), promotion.reason(v.pkg), promotion.promoted.Pkg().Path()),
+	}
+}
+
+// reportForeignPromotionStubs writes each warning warnForeignPromotionStub kept, once, when the package's records are
+// written.
+func reportForeignPromotionStubs() {
+	packageLock.Lock()
+	defer packageLock.Unlock()
+
+	for _, key := range slices.Sorted(maps.Keys(foreignPromotionWarnings)) {
+		if warning := foreignPromotionWarnings[key]; !warning.reported {
+			warning.reported = true
+			reportWarningDiagnostic(warning.file, diagnosticForeignPromotionStub, warning.text)
 		}
 	}
 }
@@ -129,11 +199,19 @@ func embedPathNames(source types.Type, path []int) []string {
 
 // line is the record's assembly attribute, for the type the typeof argument implementation names.
 func (record foreignPromotionRecord) line(implementation string) string {
-	pointerReceiver := ""
+	line := fmt.Sprintf("[assembly: GoForeignPromotion(%s, \"%s\"", implementation, record.method)
 
-	if record.pointerReceiver {
-		pointerReceiver = ", PointerReceiver = true"
+	if record.path != "" {
+		line += fmt.Sprintf(", \"%s\"", record.path)
 	}
 
-	return fmt.Sprintf("[assembly: GoForeignPromotion(%s, \"%s\", \"%s\"%s)]", implementation, record.method, record.path, pointerReceiver)
+	if record.pointerReceiver {
+		line += ", PointerReceiver = true"
+	}
+
+	if record.forwarded {
+		line += ", Forwarded = true"
+	}
+
+	return line + ")]"
 }

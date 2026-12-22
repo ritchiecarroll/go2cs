@@ -102,8 +102,11 @@ func resetPackageState(pkg *packages.Package) {
 	interfaceInheritances = make(map[string]hashset.HashSet[string])
 	adapterClassImplementations = hashset.HashSet[string]{}
 	closedCarrierImplementations = hashset.HashSet[string]{}
+	closedAdapterSites = map[string]string{}
 	genericInterfaceRecordArguments = map[string][]int{}
+	genericInterfaceRecordTargetArguments = map[string][]int{}
 	foreignPromotionRecords = map[string][]foreignPromotionRecord{}
+	foreignPromotionWarnings = map[string]*foreignPromotionWarning{}
 	genericInterfaceRecordChoices = map[string]string{}
 	genericInterfaceRecordConflicts = hashset.HashSet[string]{}
 	implementerConstraintRecords = hashset.HashSet[string]{}

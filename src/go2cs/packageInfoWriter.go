@@ -230,6 +230,8 @@ func exportedTypeAliasRecord(alias, typeName, packageInfoFileName string) string
 // fails the package as it does for a source it could not write; the package's records would otherwise be an earlier
 // conversion's, or missing. A missing marker section stays fatal: that is a converter defect, not the disk.
 func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error {
+	reportForeignPromotionStubs()
+
 	var packageInfoLines []string
 
 	if _, err := os.Stat(packageInfoFileName); err == nil {
@@ -483,12 +485,12 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 	}
 
 	// openGenericTypeofRef qualifies the type name inside an open-generic record name (`typeof(sliceIter<>)`) the way
-	// every other local record type is qualified, keeping the unbound argument list as written.
+	// every other local record type is qualified. The unbound argument list goes with it: its commas are the arity that
+	// tells a declared `Action[T]` from the framework's delegates (qualifySystemCollidingLocalTypeRefs).
 	openGenericTypeofRef := func(record string) string {
 		inner := strings.TrimSuffix(strings.TrimPrefix(record, openGenericImplementRecordPrefix), ")")
-		base, args, _ := strings.Cut(inner, "<")
 
-		return openGenericImplementRecordPrefix + qualifyLocalTypeRef(base) + "<" + args + ")"
+		return openGenericImplementRecordPrefix + qualifyLocalTypeRef(inner) + ")"
 	}
 
 	// recordTypeofRef is the typeof argument naming a record's type, whether the record names the type or its definition.
@@ -520,6 +522,11 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 		// Read existing interface lines from package info file
 		lines := hashset.HashSet[string]{}
 
+		// The records merged in from the file, and the conversion sites that wait for each record's closed-adapter
+		// number (assignClosedAdapterOrdinals, below).
+		mergedLines := hashset.HashSet[string]{}
+		closedAdapterRecordSites := map[string][]string{}
+
 		// If processing a single file, instead of all package files, merge interface implementations
 		if mergeExisting {
 			for i := startLineIndex + 1; i < endLineIndex; i++ {
@@ -543,6 +550,7 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 				}
 
 				lines.Add(line)
+				mergedLines.Add(line)
 			}
 		}
 
@@ -647,13 +655,23 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 					lines.Add(record.line(recordTypeofRef(foreignPromotionSource(implementation))))
 				}
 
+				// addPairRecord adds the pair's record. A pair whose adapter class is written for its one instantiation
+				// also leaves its conversion sites' key, to be given the number the record takes.
+				addPairRecord := func(record string) {
+					lines.Add(record)
+
+					if site, ok := closedAdapterSites[closedCarrierPairKey(recordedInterfaceName, recordedImplementation)]; ok {
+						closedAdapterRecordSites[record] = append(closedAdapterRecordSites[record], site)
+					}
+				}
+
 				// A closed-carrier pair (closedCarrier.go) is written with `Closed = true`, after `Pointer = true`
 				// for the pointer form. go2cs-gen reads the argument and writes a closed adapter class for the pair.
-				if closedCarrierImplementations.Contains(closedCarrierPairKey(recordedInterfaceName, implementation)) {
+				if closedCarrierImplementations.Contains(closedCarrierPairKey(recordedInterfaceName, recordedImplementation)) {
 					if inner, ok := strings.CutPrefix(implementation, PointerPrefix+"<"); ok {
-						lines.Add(fmt.Sprintf("[assembly: GoImplement<%s, %s>(Pointer = true, %s)]", qualifyLocalTypeRef(strings.TrimSuffix(inner, ">")), qualifyLocalTypeRef(interfaceName), closedCarrierRecordArgument))
+						addPairRecord(fmt.Sprintf("[assembly: GoImplement<%s, %s>(Pointer = true, %s)]", qualifyLocalTypeRef(strings.TrimSuffix(inner, ">")), qualifyLocalTypeRef(interfaceName), closedCarrierRecordArgument))
 					} else {
-						lines.Add(fmt.Sprintf("[assembly: GoImplement<%s, %s>(%s)]", qualifyLocalTypeRef(implementation), qualifyLocalTypeRef(interfaceName), closedCarrierRecordArgument))
+						addPairRecord(fmt.Sprintf("[assembly: GoImplement<%s, %s>(%s)]", qualifyLocalTypeRef(implementation), qualifyLocalTypeRef(interfaceName), closedCarrierRecordArgument))
 					}
 
 					continue
@@ -700,6 +718,16 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 
 						interfaceArguments = ", InterfaceArguments = new[] { " + strings.Join(spelled, ", ") + " }"
 					}
+
+					if positions := genericInterfaceRecordTargetArguments[closedCarrierPairKey(recordedInterfaceName, implementation)]; len(positions) > 0 {
+						spelled := make([]string, len(positions))
+
+						for i, position := range positions {
+							spelled[i] = strconv.Itoa(position)
+						}
+
+						interfaceArguments += ", TargetArguments = new[] { " + strings.Join(spelled, ", ") + " }"
+					}
 				}
 
 				if inner, ok := strings.CutPrefix(implementation, PointerPrefix+"<"); ok && strings.HasPrefix(inner, openGenericImplementRecordPrefix) {
@@ -736,7 +764,7 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 						continue
 					}
 
-					lines.Add(record)
+					addPairRecord(record)
 					continue
 				}
 
@@ -747,12 +775,9 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 					continue
 				}
 
-				lines.Add(fmt.Sprintf("[assembly: GoImplement<%s, %s>]", qualifyLocalTypeRef(implementation), qualifyLocalTypeRef(interfaceName)))
+				addPairRecord(fmt.Sprintf("[assembly: GoImplement<%s, %s>]", qualifyLocalTypeRef(implementation), qualifyLocalTypeRef(interfaceName)))
 			}
 		}
-
-		// Two closed instantiations of one generic type for one interface would share a carrier name: named here.
-		warnClosedCarrierCollisions(closedCarrierImplementations.Keys())
 
 		// Add new promoted interface implementations to package info file (hashset ensures uniqueness)
 		for interfaceName, implementations := range promotedInterfaceImplementations {
@@ -779,8 +804,17 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 		// so the element doubles as the dummy — except where the interface constrains itself (see
 		// constraintProxyFor). See constraintProxyArg / EmitConstraintProxy.
 		for key, proxy := range constraintProxies {
-			elementRef := qualifyLocalTypeRef(proxy[0])
 			interfaceRef := qualifyLocalTypeRef(proxy[1])
+
+			// A generic element's record names definitions, which only typeof arguments can (genericElementProxy.go).
+			genericElement := strings.HasPrefix(proxy[0], openGenericImplementRecordPrefix)
+			elementRef := ""
+
+			if genericElement {
+				elementRef = openGenericTypeofRef(proxy[0])
+			} else {
+				elementRef = qualifyLocalTypeRef(proxy[0])
+			}
 
 			// The proxy CLASS is emitted per record into the assembly that CARRIES the record, and
 			// it is named for the (element, interface) pair alone — so two assemblies holding the
@@ -803,9 +837,31 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 				continue
 			}
 
+			// Each unexported method the element meets by promotion from another package (foreignPromotionRecord.go).
+			for _, record := range foreignPromotionRecords[foreignPromotionSource(proxy[0])] {
+				lines.Add(record.line(recordTypeofRef(foreignPromotionSource(proxy[0]))))
+			}
+
+			closed := ""
+
+			// A non-self record of a generic interface closes it over the call's own arguments, and says so.
+			if strings.HasPrefix(key, nonSelfClosedConstraintProxyKey) {
+				closed = "Closed = true, "
+			}
+
+			if genericElement {
+				// The self-referential form names the interface's definition, which the generator closes over the proxy.
+				if !nonSelf {
+					interfaceRef += "<>"
+				}
+
+				lines.Add(fmt.Sprintf("[assembly: GoImplement(%s, typeof(%s), %sConstraintProxy = true)]", elementRef, interfaceRef, closed))
+				continue
+			}
+
 			// A non-self record names the interface as it is: there is no type parameter to close over a placeholder.
 			if nonSelf {
-				lines.Add(fmt.Sprintf("[assembly: GoImplement<%s, %s>(ConstraintProxy = true)]", elementRef, interfaceRef))
+				lines.Add(fmt.Sprintf("[assembly: GoImplement<%s, %s>(%sConstraintProxy = true)]", elementRef, interfaceRef, closed))
 				continue
 			}
 
@@ -829,6 +885,9 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 		// twice. Applied BEFORE recordEmittedPointerAdapterPairs so the adapter-naming authority
 		// below sees the deduplicated set and cannot manufacture a false collision.
 		sortedLines = dedupeRootEscapedRecords(sortedLines)
+
+		// Several closed adapters that compose one class name are numbered here, where the records are final.
+		sortedLines = assignClosedAdapterOrdinals(sortedLines, closedAdapterRecordSites, mergedLines)
 
 		// These lines ARE the adapter-naming authority: go2cs-gen composes each pointer-adapter
 		// class from exactly this pair set, and resolveAdapterNameMarkers resolves the cast sites

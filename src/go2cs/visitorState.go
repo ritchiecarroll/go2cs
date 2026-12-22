@@ -306,6 +306,10 @@ type Visitor struct {
 	// nested call inside the same statement (whose result IS consumed) keeps its conversion.
 	resultDiscardedExpr ast.Expr
 
+	// instantiationTypeArgs is the C# spelling of each type argument in the list convForeignGenericValueCall gives the
+	// call it is converting, by the expression that stands for it there.
+	instantiationTypeArgs map[ast.Expr]string
+
 	// globalDeclHoist, when non-nil, is the PACKAGE-LEVEL var-initializer spill sink: a
 	// multi-value inner call spread at a package-level initializer (`var debug = template.Must(
 	// template.New(…).Parse(…))`) has no statement sink, so convExprList emits a hidden static
@@ -408,6 +412,10 @@ type Visitor struct {
 	// fileAmbiguousReferents maps each ambiguous import qualifier (ambiguousQualifiers.go) THIS FILE imports to the
 	// `global::go.<namespace>` its records in package_info.cs spell it through. Set by visitFile.
 	fileAmbiguousReferents map[string]string
+
+	// fileQualifierPaths maps each import qualifier THIS FILE binds, as the emitted C# spells it, to the package path
+	// it names (qualifierPathsOf).
+	fileQualifierPaths map[string]string
 
 	// dotImportTargets maps a Go import PATH this file DOT-imports to the class its `using static`
 	// names. A dot-imported package's type renders through its package NAME, which is correct only
@@ -518,6 +526,10 @@ type Visitor struct {
 	// shapeWitnessTypeOwner is the generic named type whose declaration is being emitted, so a field naming a witness
 	// carrier (`Index[T]`) passes the declaring type's own witness parameter (shapeWitness.go).
 	shapeWitnessTypeOwner *types.Named
+
+	// shapeWitnessRefusalExtras is, in the refusal pass, the extra witness parameters the declaration being checked carries
+	// (shapeWitnessExtrasOf); emission reads its own (currentShapeWitnessExtras).
+	shapeWitnessRefusalExtras map[shapeWitnessExtraKey]string
 	// closedConstraintsRecorded holds the (type argument, closed constraint) pairs
 	// recordClosedConstraintImplementation has recorded, so each records once. It is also what
 	// ends the recursion of a SELF-referential constraint, whose recording renders the closed
@@ -537,6 +549,14 @@ type Visitor struct {
 	// keptArrayDoorLocalCache memoizes isKeptArrayDoorLocal per local (keptArrayDoor.go), on the same reasoning.
 	keptArrayDoorConversions map[*ast.CallExpr]bool
 	keptArrayDoorLocalCache  map[types.Object]bool
+	// inlineArrayValueReads holds each expression of the file that reads an inline array as a value, with the array's
+	// type, or nil where it fills another inline array (inlineArrayValueRead.go); nil until the first question.
+	inlineArrayValueReads map[ast.Expr]*types.Array
+
+	// boundedArrayViews marks each conversion that is indexed, or sliced up to a bound, where it is written
+	// (outerArrayArgument, keptArrayDoor.go).
+	boundedArrayViews map[*ast.CallExpr]bool
+
 	// fieldAccessLocalCache memoizes fieldAccessLocal per local (fieldAccess.go), on the same per-object
 	// reasoning: the pointee struct type of a local the provenance rule admits, or nil.
 	fieldAccessLocalCache map[types.Object]types.Type
@@ -591,6 +611,10 @@ type Visitor struct {
 	// must be publicized (used as an exported struct field; see packagePublicizedTypes), and
 	// consumed (read and cleared) by the type-kind emitter (visitArrayType/visitStructType/…).
 	pendingTypeAccess string
+
+	// pendingConstraintLift says the next visitInterfaceType lifts a type parameter's constraint written in place
+	// (liftTypeParamConstraints). Read and cleared on entry, as pendingTypeAccess is.
+	pendingConstraintLift bool
 
 	// pendingTypeDoc carries the doc comment of the type spec being declared to the forward-declaration
 	// type-kind emitters (named ident, array/slice, map, chan, func, pointer and cross-package types),
@@ -707,6 +731,10 @@ type Visitor struct {
 	useUnsafeFunc    bool
 	capturedVarCount map[string]int
 	tempVarCount     map[string]int
+	// The names getBindingTempVarName handed out in the current function, and those getTempVarName handed out that a
+	// statement now being visited can see (visitRangeStmt drops its loop's when it ends).
+	bindingTempNames    map[string]bool
+	tempVarNamesInScope []string
 
 	// BlockStmt variables
 	blocks                 Stack[*strings.Builder]
@@ -836,6 +864,10 @@ type Visitor struct {
 	// markChanDirNarrowSlots). convExpr re-stamps its rendering through chanDirNarrowedSlot.
 	chanDirNarrowSlots map[ast.Expr]types.Type
 
+	// sliceIntoTypeParamSlots maps an expression of an unnamed slice type to the type parameter that Go assigns it to
+	// (see markSliceIntoTypeParamSlots). convExpr wraps its rendering through sliceIntoTypeParamSlot.
+	sliceIntoTypeParamSlots map[ast.Expr]types.Type
+
 	// emptyInterfaceFuncLits marks the func literals whose Go destination is an empty interface, at
 	// any position (see markEmptyInterfaceFuncLits). convFuncLit then states the declared result type.
 	emptyInterfaceFuncLits map[*ast.FuncLit]bool
@@ -863,6 +895,13 @@ type Visitor struct {
 	// operands untyped (see markUntypedConstContexts). convBasicLit consults it for the F/D
 	// float-literal suffix and the postfix `.i()` complex64/complex128 overload choice.
 	untypedConstContexts map[ast.Expr]types.Type
+
+	// constConversionArgs holds the constant argument of every conversion, `complex128(c)`, whose rendering has the
+	// cast already (see markUntypedConstContexts and realConstInComplexSlot).
+	constConversionArgs map[ast.Expr]bool
+
+	// complexShiftCounts holds the count of every constant shift by a complex constant, `1 << (2 + 0i)`.
+	complexShiftCounts map[ast.Expr]bool
 
 	// zeroSizeFieldStores maps an assignment TARGET that selects a readonly zero-size layout field to
 	// the generated accessor its store is lowered through (see markZeroSizeFieldStores).

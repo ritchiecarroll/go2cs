@@ -159,7 +159,7 @@ internal static A /*a*/ coreFirstNamed<A, Aᴀ>(nint v)
 
     var q = Ꮡa.at<outer>(1).Ꮡbase.Ꮡinner;
     q.v = v;
-    return a;
+    return a.ΔCopy();
 }
 
 internal static (nint, nint, bool) coreFirstCopy<A, Aᴀ>(nint v)
@@ -297,7 +297,7 @@ internal static A /*a*/ followDeferNamed<A, Aᴀ>(nint v)
     func([GoFunc("followDeferNamed[...].func1")] () => { GoFrame ᒐ = default; try {
         defer(Ꮡa.at<outer>(0).of(outer.Ꮡinner).Add, v, ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
-    return a;
+    return a.ΔCopy();
 }
 
 internal static nint recvLocal<A, Aᴀ>(nint v)
@@ -486,7 +486,7 @@ internal static B /*r*/ namedOne<B, Bᴀ>(B z, nint v)
         pʗ1.Value = v;
     }, ref ᒐ);
     global::go.golib.GoValueAssign.CopyInto(ref r, z);
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡr.ValueSlot; }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡr.ValueSlot.ΔCopy(); }
 
 internal static (B r, nint n) namedTwo<B, Bᴀ>(B z, nint v)
     where B : /* ~[3]int */ IArray<nint>, new()
@@ -501,7 +501,7 @@ internal static (B r, nint n) namedTwo<B, Bᴀ>(B z, nint v)
         pʗ1.Value = v;
     }, ref ᒐ);
     (var rᴛ1, n) = (z, 2); global::go.golib.GoValueAssign.CopyInto(ref r, rᴛ1);
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (Ꮡr.ValueSlot, n); }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (Ꮡr.ValueSlot.ΔCopy(), n); }
 
 internal static nint assignSelect<B, Bᴀ>(channel<B> ch, nint v)
     where B : /* ~[3]int */ IArray<nint>, new()
@@ -535,7 +535,7 @@ internal static @string holderWhole<B>(tholder<B> h, tholder<B> k, nint v)
     var s = h.row[..];
     h.AssignFrom(k);
     s[2] = v;
-    return fmt.Sprint(h);
+    return fmt.Sprint(h.ΔClone());
 }
 
 internal static @string addrField<B>(tholder<B> hʗp, nint v)
@@ -582,7 +582,7 @@ internal static @string holderSwap<B>(tholder<B> h, tholder<B> k, nint v)
     h.AssignFrom(hᴛ1);
     k.AssignFrom(kᴛ1);
     s[2] = v;
-    return fmt.Sprint(h, k);
+    return fmt.Sprint(h.ΔClone(), k);
 }
 
 partial struct tbox<T> {

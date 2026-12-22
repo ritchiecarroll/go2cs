@@ -803,6 +803,11 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
 
         // `make([]T, len, cap)`: a Go allocation (GoMemProfile).
         GoMemProfile.Charge<T>(m_array, capacity, GoAllocEntry.MakeSlice);
+
+        // `make([]T, n)` in generic code, where only the type argument says that an element's zero must be built. The
+        // factory constructor below comes through here too, and finds its elements built.
+        if (GoTypeArgZero.IsBuilt<T>())
+            GoTypeArgZero.Fill<T>(m_array);
     }
 
     // A `make([]T, len[, cap])` whose ELEMENT zero value must itself be constructed, because
@@ -821,6 +826,10 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
     public slice(nint length, Func<T> elementFactory, nint capacity = -1, nint low = 0)
         : this(length, capacity, low)
     {
+        // The factory builds the same zero the constructor above has just built.
+        if (GoTypeArgZero.IsBuilt<T>())
+            return;
+
         for (int i = 0; i < m_array.Length; i++)
             m_array[i] = elementFactory();
     }
@@ -2314,7 +2323,13 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
     // are BCL-internal.
     public static slice<T> slice<T>(this IEnumerable<T> source)
     {
-        return AllocationCounter.Materialize(source).slice();
+        T[] elements = AllocationCounter.Materialize(source);
+
+        // The gaps of `[]T{2: x}` in generic code.
+        if (GoTypeArgZero.IsBuilt<T>())
+            GoTypeArgZero.Fill<T>(elements);
+
+        return elements.slice();
     }
 
     public static slice<T> slice<T>(this IEnumerable<T> source, nint low)

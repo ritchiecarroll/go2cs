@@ -41,8 +41,8 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("compress/lzw/reader_test.go", "reader_test.cs", "ABk0ADp2goKCgoKktLSkgoKSgoKCgoKUpoKmlIKmlIKCgoKCpLS0pIKCkoKCgoKClKaCpqaCgoKCgoKUgqbIgoKmgoKCgoKCgqaClAAHEOYABxSSgoKUgpSCAB08gpSCgoK4ggAICIKCgpSCpoKCgoKClJSCpoKCooKCgoKCgsaigoKCgoKCgoKC", "274-285:1;289-298:2;299-311:3")]
-[assembly: GoPositionMap("compress/lzw/writer_test.go", "writer_test.cs", "ABIkAAUQtIKCgpS2goKCpoKSopKSgpKCgoKCgpSCgoKUgqaCgraCgoKClIKClIKClIKCgqaUgoKUgoKUpoLKgoKCkoKCgpSUgoKAgraAgraClJSAgraAgqSUggAHEIKCgoLogoKAgqSAgsgABxCCgoKClIKUgoKmgsqCgoKUgqaCgoKCgoKUlIKCkoKCgoKmkoKCgoKC", "44-65:1;111-149:1;113-147:1.1;220-227:1;228-236:2", "", "", "35:17,46:17,51:21,53:21")]
+[assembly: GoPositionMap("compress/lzw/reader_test.go", "reader_test.cs", "ABk0ADp2goKCgoKktLSkgoKCgoKCgoKUpoKmlIKmlIKCgoKCpLS0pIKCgoKCgoKClKaCpqaCgoKCgoKUgqbIgoKmgoKCgoKCgqaClAAHEOYABxSSgoKUgpSCAB08gpSCgoK4ggAICIKCgpSCpoKCgoKClJSCpoKCooKCgoKCgsaigoKCgoKCgoKC", "274-285:1;289-298:2;299-311:3")]
+[assembly: GoPositionMap("compress/lzw/writer_test.go", "writer_test.cs", "ABIkAAUQtIKCgpS2goKCpoKSopKSgoKCgoKCgpSCgoKUgqaCgqaCgoKClIKClIKClIKCgqaUgoKUgoKUpoLKgoKCkoKCgpSUgoKAgraAgraClJSAgraAgqSUggAHEIKCgoLogoKAgqSAgsgABxCCgoKClIKUgoKmgsqCgoKUgqaCgoKCgoKUlIKCkoKCgoKmkoKCgoKC", "44-65:1;111-149:1;113-147:1.1;220-227:1;228-236:2", "", "", "35:17,46:17,51:21,53:21")]
 // </GoSourcePositionMaps>
 
 namespace go.compress;

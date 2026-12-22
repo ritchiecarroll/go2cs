@@ -30,6 +30,11 @@ func (v *Visitor) markUntypedConstContexts(file *ast.File) {
 		v.untypedConstContexts = map[ast.Expr]types.Type{}
 	}
 
+	if v.constConversionArgs == nil {
+		v.constConversionArgs = map[ast.Expr]bool{}
+		v.complexShiftCounts = map[ast.Expr]bool{}
+	}
+
 	ast.Inspect(file, func(n ast.Node) bool {
 		expr, ok := n.(ast.Expr)
 
@@ -41,6 +46,14 @@ func (v *Visitor) markUntypedConstContexts(file *ast.File) {
 
 		if !ok || tv.Value == nil || tv.Type == nil {
 			return true
+		}
+
+		if call, ok := expr.(*ast.CallExpr); ok && len(call.Args) == 1 && v.info.Types[call.Fun].IsType() {
+			v.constConversionArgs[ast.Unparen(call.Args[0])] = true
+		}
+
+		if shift, ok := expr.(*ast.BinaryExpr); ok && (shift.Op == token.SHL || shift.Op == token.SHR) && v.isComplexKindConst(shift.Y) {
+			v.complexShiftCounts[ast.Unparen(shift.Y)] = true
 		}
 
 		// Only a TYPED constant expression supplies context; an untyped one gets ITS context
@@ -79,8 +92,15 @@ func (v *Visitor) propagateUntypedConstContext(expr ast.Expr, context types.Type
 		v.assignUntypedConstContext(e.X, context)
 	case *ast.UnaryExpr:
 		switch e.Op {
-		case token.ADD, token.SUB, token.XOR:
+		case token.ADD, token.SUB:
 			v.assignUntypedConstContext(e.X, context)
+		case token.XOR:
+			// `^` takes an integer operand whatever the context: `var f float32 = ^0` complements the
+			// integer 0 and converts the result. Under a float or complex context the operand keeps
+			// its integer rendering (`~0`, which C# converts), where the context gave `~0F` (CS0023).
+			if intContext {
+				v.assignUntypedConstContext(e.X, context)
+			}
 		}
 	case *ast.BinaryExpr:
 		// Arithmetic operands adopt the result type; shifts, comparisons, and the

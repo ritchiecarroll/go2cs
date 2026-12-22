@@ -161,7 +161,7 @@ type varProcessor struct {
 	declaredPos        map[*types.Var]token.Pos
 	info               *types.Info
 	declareVar         func(string, *types.Var, *ast.Ident)
-	reassignVar        func(string, *ast.Ident)
+	reassignVar        func(*ast.Ident)
 }
 
 func newVarProcessor(
@@ -170,7 +170,7 @@ func newVarProcessor(
 	declaredPos map[*types.Var]token.Pos,
 	info *types.Info,
 	declareVar func(string, *types.Var, *ast.Ident),
-	reassignVar func(string, *ast.Ident),
+	reassignVar func(*ast.Ident),
 ) *varProcessor {
 	return &varProcessor{
 		tracker:            tracker,
@@ -202,7 +202,7 @@ func (p *varProcessor) processIdent(ident *ast.Ident, isDefine bool) {
 					p.declaredPos[varObj] = ident.Pos()
 				}
 				p.tracker.track(ident, varObj)
-				p.reassignVar(ident.Name, ident)
+				p.reassignVar(ident)
 			}
 		}
 	}
@@ -722,23 +722,6 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 		return false
 	}
 
-	lookupVar := func(varName string) *types.Var {
-		// Check the scope stack first, innermost outward: a variable declared in a nested block
-		// shadows a function-level declaration of the same name, so the inner (shadow-renamed)
-		// object must win — otherwise a reassignment like `x += 1` inside the block would resolve
-		// to the outer variable's name.
-		for i := len(v.scopeStack) - 1; i >= 0; i-- {
-			if varObj, exists := v.scopeStack[i][varName]; exists {
-				return varObj
-			}
-		}
-		// Fall back to the function-level declaration.
-		if varObj, exists := functionLevelDecls[varName]; exists {
-			return varObj
-		}
-		return nil
-	}
-
 	getShadowedVarName := func(varName string) string {
 		nameCounts[varName]++
 		return fmt.Sprintf("%s%s%d", varName, ShadowVarMarker, nameCounts[varName])
@@ -825,24 +808,26 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 		scope[varName] = varObj
 	}
 
-	reassignVar := func(varName string, ident *ast.Ident) {
-		varObj := lookupVar(varName)
+	// reassignVar gives an assignment target the name of the variable it assigns: the ident's OBJECT, as every read is
+	// resolved, never the innermost declared variable of its spelling. The two differ wherever this pass has declared
+	// a name that Go's scope does not hold yet or any more. A function literal in the initializer of a new variable
+	// still sees the outer one (`x := func() int { x = 5; return 7 }()`, `if err := run(func() { err = inner() });
+	// err != nil`), a clause of a select does not see a sibling's (`case s := <-ch: ... default: s = "v"`), and the
+	// `return` that the range-over-func lowering writes assigns a named result the loop body may shadow. By name each
+	// of those assigned the new variable: a write lost without an error where C# accepts it, or no build.
+	reassignVar := func(ident *ast.Ident) {
+		varObj, ok := v.info.Uses[ident].(*types.Var)
 
-		// A reference the range-over-func lowering wrote names its variable through the type record. The name
-		// lookup answers the innermost variable of that name, which is another one where the loop body shadows a
-		// named result that its `return` assigns.
-		if isRangeFuncUse(ident) {
-			if written, ok := v.info.Uses[ident].(*types.Var); ok {
-				if _, named := v.varNames[written]; named {
-					varObj = written
-				}
-			}
-		}
-
-		if varObj == nil {
+		if !ok {
 			return
 		}
-		adjustedName := v.varNames[varObj]
+
+		adjustedName, named := v.varNames[varObj]
+
+		if !named {
+			return
+		}
+
 		v.identNames[ident] = getSanitizedIdentifier(adjustedName)
 		v.isReassigned[ident] = true
 	}
@@ -972,7 +957,33 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 		blockDecls = blockDecls[:len(blockDecls)-1]
 	}
 
+	var visitAssignTarget func(lhs ast.Expr, reassignRoot bool)
 	var visitNode func(n ast.Node)
+
+	// visitInit walks the expressions of a control statement's init clause. The clause's own declarations are made by the
+	// caller, through its varProcessor; every other form, `if use(func() { i = 2 }); i == 2`, is walked as the
+	// statement it is, or an assignment inside a func literal there declares a variable of the literal's own.
+	visitInit := func(init ast.Stmt) {
+		switch init := init.(type) {
+		case nil:
+		case *ast.AssignStmt:
+			// The varProcessor takes identifiers only, so the target of `if s[i] = 5; cond` wrote the outer variable
+			// wherever one is in scope: it is walked as a regular assignment's is.
+			if init.Tok != token.DEFINE {
+				for _, lhs := range init.Lhs {
+					if _, isIdent := lhs.(*ast.Ident); !isIdent {
+						visitAssignTarget(lhs, true)
+					}
+				}
+			}
+
+			for _, rhs := range init.Rhs {
+				visitNode(rhs)
+			}
+		default:
+			visitNode(init)
+		}
+	}
 
 	// visitAssignTarget gives an assignment TARGET its shadow renames: the root ident (when reassignRoot) and every
 	// ident the target's chain evaluates on the way down to it -- index and key expressions, slice bounds, a call's
@@ -981,7 +992,7 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 	// <-c:`). The range and select paths renamed a plain-name root only, so a target with an index kept the outer
 	// variable for every ident in it (P3 203322Z finding 1a/1b). reassignRoot is false where the caller has already
 	// processed the root through its own varProcessor.
-	visitAssignTarget := func(lhs ast.Expr, reassignRoot bool) {
+	visitAssignTarget = func(lhs ast.Expr, reassignRoot bool) {
 		// Reassign the ROOT ident (`batch`/`m`/`p`). getIdentifier returns nil for a
 		// PAREN-rooted target — `(*p)[i]`, `(arr)[i]` (Go parenthesizes because `*p[i]` parses
 		// as `*(p[i])`). There is no simple root to reassign there, but the index
@@ -989,7 +1000,7 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 		// on a nil root — only skip the reassign.
 		if reassignRoot {
 			if ident := getIdentifier(lhs); ident != nil && !isDiscardedVar(ident.Name) {
-				reassignVar(ident.Name, ident)
+				reassignVar(ident)
 			}
 		}
 
@@ -1140,7 +1151,7 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 					}
 
 					if isDeclaredInCurrentScope(varName) {
-						reassignVar(varName, ident)
+						reassignVar(ident)
 					} else {
 						// New variable declaration
 						obj := v.info.Defs[ident]
@@ -1465,11 +1476,7 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 				// `if e, ok := err.(*strconv.NumError); ok`, leaves `err` unrenamed if the
 				// assert is skipped — fmt convertFloat, CS0841/CS8130 x6), and the
 				// recover-detection walk needs the call expressions among them.
-				if assign, ok := node.Init.(*ast.AssignStmt); ok {
-					for _, rhs := range assign.Rhs {
-						visitNode(rhs)
-					}
-				}
+				visitInit(node.Init)
 			}
 
 			// Visit condition
@@ -1519,13 +1526,7 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 
 			// Visit the init statement's RHS expressions (shadow renames must reach idents
 			// inside them — mirrors the IfStmt init walk above)
-			if node.Init != nil {
-				if assign, ok := node.Init.(*ast.AssignStmt); ok {
-					for _, rhs := range assign.Rhs {
-						visitNode(rhs)
-					}
-				}
-			}
+			visitInit(node.Init)
 
 			// Visit tag and body
 			if node.Tag != nil {
@@ -1653,7 +1654,7 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 			// (CS1503); stmt.go's `s.Else`/`s.Assign` tags dereferenced the outer subject (CS0023);
 			// and decl.go's `switch d.(type)` TESTED the wrong variable where it compiled. The
 			// guard's own DEFINE ident is not a use (per-case implicits carry it, handled above), so
-			// this maps only references. The general walk never descends into node.Assign.
+			// this maps only references.
 			ast.Inspect(node.Assign, func(n ast.Node) bool {
 				if ident, ok := n.(*ast.Ident); ok {
 					if obj := v.info.Uses[ident]; obj != nil {
@@ -1668,6 +1669,19 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 			})
 
 			tracker.processing = false
+
+			// The init clause and the guard's operand are walked as any expression is: a func literal there
+			// (`switch v := func() any { i = 2; return i }().(type)`) assigns the enclosing variable.
+			visitInit(node.Init)
+
+			switch assign := node.Assign.(type) {
+			case *ast.ExprStmt:
+				visitNode(assign.X)
+			case *ast.AssignStmt:
+				for _, rhs := range assign.Rhs {
+					visitNode(rhs)
+				}
+			}
 
 			// Each case body is its OWN implicit block: a `sz :=` in one clause must not make
 			// a sibling clause's `sz :=` a reassignment — the C# emission braces each case, so
@@ -1861,13 +1875,7 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 			// renamed `bΔ1`). processAssignStmt only processed the init's LHS (the newly declared
 			// loop vars), so traverse the RHS too, or those uses keep the raw name and resolve to the
 			// wrong/forward variable (CS0841 / wrong binding).
-			if node.Init != nil {
-				if init, ok := node.Init.(*ast.AssignStmt); ok {
-					for _, rhs := range init.Rhs {
-						visitNode(rhs)
-					}
-				}
-			}
+			visitInit(node.Init)
 
 			if node.Cond != nil {
 				visitNode(node.Cond)
@@ -2874,6 +2882,13 @@ func (v *Visitor) computeCaptureShareFacts(varObj types.Object) captureShareFact
 			// syntactically invisible to this walk, so the address-taking itself is treated as a
 			// write that can happen at any time.
 			if node.Op == token.AND && rootsAtVar(node.X) {
+				anytimeWrite = true
+			}
+
+		case *ast.SliceExpr:
+			// A slice of an array another package holds inline is cut from the array's address (inlineArraySliceBase), so
+			// it is `&t.f` in all but spelling: a snapshot has no box to cut it from.
+			if v.inlineArraySliceRootsAt(node, varObj) {
 				anytimeWrite = true
 			}
 

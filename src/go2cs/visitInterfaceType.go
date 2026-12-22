@@ -43,6 +43,17 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 	access := v.pendingTypeAccess
 	v.pendingTypeAccess = ""
 
+	// A type parameter's constraint written in place (liftTypeParamConstraints). Its `where` clause, constraint proxy and
+	// shape witness name the lift of its own declaration, so it reuses no lift of another assembly, and none at all where
+	// a shape witness was given its name ahead of the visit (registerShapeWitnessInlineConstraint).
+	constraintLift := v.pendingConstraintLift
+	v.pendingConstraintLift = false
+	witnessLift := false
+
+	if iface, ok := identType.(*types.Interface); constraintLift && ok {
+		_, witnessLift = shapeWitnessPredictedLifts[iface]
+	}
+
 	// A lifted ANONYMOUS interface in an exported signature — go-cmp's `func Reporter(r interface{…})
 	// Option` — is recorded by the publicize pre-pass (collectSignatureTypes interns the anonymous
 	// type, since a lift has no *types.Object) and must emit `public`, exactly as the struct twin does
@@ -133,7 +144,13 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 		// A FUNCTION-LOCAL named interface (`type getter interface{ Get() T }` in a generic function) closes over the
 		// enclosing function's parameters as an anonymous one does (`localIface_getter<T>`), and so does one that
 		// reaches them only through the local interfaces it embeds: the walk goes through local named types.
-		capturedTypeParams = liftCapturedTypeParams(identType)
+		// An interface written in place where no name declares it (`a.(interface{ Get() T })`) has no identType: its own
+		// type is what the walk reads.
+		if identType != nil {
+			capturedTypeParams = liftCapturedTypeParams(identType)
+		} else {
+			capturedTypeParams = liftCapturedTypeParams(v.getType(interfaceType, false))
+		}
 
 		// Structurally IDENTICAL anonymous interfaces are ONE Go type — the interface twin of
 		// visitStructType's dedup (that function's own anonLiftKey/lookupDynamicTypeName block),
@@ -198,7 +215,8 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 		// own `-tests`, both false, 0 in the five reflect-importer canaries' `-tests`.)
 		// A lift that closes over type parameters is never reused or registered by signature: its
 		// signature text names `T`/`V`, which mean something different in every generic declaration.
-		if signatureType := v.getType(interfaceType, false); signatureType != nil && len(capturedTypeParams) == 0 {
+		// The same holds for a generic interface declared in a function, whose parameters are its own.
+		if signatureType := v.getType(interfaceType, false); signatureType != nil && len(capturedTypeParams) == 0 && !declaresTypeParams(identType) && !witnessLift {
 			signature := signatureType.String()
 			existing := lookupDynamicTypeName(signature)
 			admissible := existing != "" && (v.inFunction || !liftNameNeedsPublicType(name) || liftDeclaredPublic(existing))
@@ -233,7 +251,7 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 				}
 			}
 
-			if admissible {
+			if admissible && !(constraintLift && strings.Contains(existing, ".")) {
 				if identType != nil {
 					v.liftedTypeMap[identType] = existing
 				}
@@ -265,6 +283,7 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 			capturedKey = capturedLiftKey(capturedTypeParams, v.getType(interfaceType, false))
 
 			if existing, ok := v.capturedLiftNames[capturedKey]; ok {
+				v.registerCapturedInterfaceLift(v.getType(interfaceType, false), existing, access)
 				reference := existing + liftedTypeParamList(capturedTypeParamNames(capturedTypeParams))
 				v.liftedTypeMap[identType] = reference
 				v.liftedTypeMap[v.getType(interfaceType, false)] = reference
@@ -290,6 +309,7 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 
 		if len(capturedTypeParams) > 0 {
 			liftedReference += liftedTypeParamList(capturedTypeParamNames(capturedTypeParams))
+			v.registerCapturedInterfaceLift(v.getType(interfaceType, false), interfaceTypeName, access)
 		}
 
 		v.liftedTypeMap[identType] = liftedReference
@@ -303,11 +323,14 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 		// name need the lifted name — the raw Go literal's `}` breaks the assembly
 		// attribute parse, CS1730 cascade). Mirrors the lifted anonymous-struct
 		// registration (visitStructType); see convertToInterfaceType for the resolution.
-		if identType != nil && len(capturedTypeParams) == 0 {
+		// A witness's own lift beside an earlier one of the same Go type leaves that one the type's name.
+		shared := len(capturedTypeParams) == 0 && !declaresTypeParams(identType) && !(witnessLift && identType != nil && lookupDynamicTypeName(identType.String()) != "")
+
+		if identType != nil && shared {
 			registerDynamicTypeName(identType.String(), interfaceTypeName)
 		}
 
-		if t := v.getType(interfaceType, false); t != nil && len(capturedTypeParams) == 0 {
+		if t := v.getType(interfaceType, false); t != nil && shared {
 			registerDynamicTypeName(t.String(), interfaceTypeName)
 			recordLiftDeclaredPublic(interfaceTypeName, access)
 		}
@@ -371,11 +394,12 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 	// arity mismatch (CS0308) — and every bare `T` in a member is undefined (CS0246). Go's
 	// OPERATOR constraint interfaces (`Ordered`) are arity-0 in Go, so getGenericDefinition
 	// yields nothing for them and the separate `<ΔT>` operator machinery below is untouched.
-	// Skipped for lifted/anonymous interfaces (reflection-implemented, never generic here).
+	// Skipped for lifted/anonymous interfaces (reflection-implemented, never generic here), except a GENERIC
+	// interface declared in a function: it is lifted, and its parameters are its own.
 	genericTypeParams := ""
 	genericConstraints := ""
 
-	if !lifted && identType != nil {
+	if identType != nil && (!lifted || declaresTypeParams(identType)) {
 		genericTypeParams, genericConstraints = v.getGenericDefinition(identType)
 	} else if len(capturedTypeParams) > 0 {
 		genericTypeParams = liftedTypeParamList(capturedTypeParamNames(capturedTypeParams))
@@ -618,11 +642,6 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 		goTypeAttr = strings.TrimSuffix(goTypeAttr, " ")
 	}
 
-	// Inject the publicized access modifier (if any) into the slot ahead of `partial interface`:
-	// after the attribute and its separator (" ", or a newline when operator sets are present) when
-	// one is written, else at the start of the declaration. Empty when not publicized — no churn.
-	postAttrs += access
-
 	// The declaration's type-parameter list for the package_info.cs accessibility section: a
 	// GENERIC interface carries its own `<T…>`, while an arity-0 CONSTRAINT interface carries the
 	// CRTP `<ΔT>` marker the inheritance slot supplies above (the two are mutually exclusive by the
@@ -633,6 +652,20 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 	if len(typeConstraints) > 0 && genericTypeParams == "" {
 		declaredTypeParams = fmt.Sprintf("<%s>", TypeT)
 	}
+
+	// The internal white-box test bridge writes no accessibility record, so a package-level lift there stayed bare: a
+	// private nested type until go2cs-gen's own part joins it, which the generator cannot see. An assembly-level record
+	// naming an instantiation of a private generic interface (`GoImplement<ints, own_src<nint>>`) then reads as its
+	// DEFINITION, and the implementation was written over the interface's own T (CS0246). The declaration carries the
+	// scope the generator would give it.
+	if access == "" && v.options.testInlineTypeAccess && declaredTypeParams != "" {
+		access = generatedTypeScope(getSanitizedIdentifier(interfaceTypeName)) + " "
+	}
+
+	// Inject the publicized access modifier (if any) into the slot ahead of `partial interface`:
+	// after the attribute and its separator (" ", or a newline when operator sets are present) when
+	// one is written, else at the start of the declaration. Empty when not publicized — no churn.
+	postAttrs += access
 
 	// A lifted function-local NAMED interface carries its original Go name, exactly as
 	// visitStructType stamps a lifted function-local struct. Without it the pair is asymmetric —

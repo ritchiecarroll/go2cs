@@ -37,7 +37,7 @@ using static go.ForeignConstraintProxy.b1_package;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<go.ForeignConstraintProxy.elem_package.Node, go.ForeignConstraintProxy.lib_package.Lesser<go.ForeignConstraintProxy.elem_package.Node>>(ConstraintProxy = true)]
-[assembly: GoImplement<go.ForeignConstraintProxy.elem_package.Node, go.ForeignConstraintProxy.lib_package.Ord_T<go.ForeignConstraintProxy.elem_package.Node>>(ConstraintProxy = true)]
+[assembly: GoImplement<go.ForeignConstraintProxy.elem_package.Node, go.ForeignConstraintProxy.lib_package.Make_T<go.ForeignConstraintProxy.elem_package.Node>>(ConstraintProxy = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -51,7 +51,7 @@ using static go.ForeignConstraintProxy.b1_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("b1.go", "b1.cs", "AAgUlA==")]
+[assembly: GoPositionMap("b1.go", "b1.cs", "AAgUlJSCpoI=", "15-15:1;19-19:1")]
 // </GoSourcePositionMaps>
 
 namespace go.ForeignConstraintProxy;

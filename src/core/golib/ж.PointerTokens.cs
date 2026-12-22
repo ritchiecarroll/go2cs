@@ -158,6 +158,16 @@ namespace go;
     public static object MethodValueKey(System.Reflection.MethodInfo method) =>
         s_methodValueKeys.GetOrAdd(method, static _ => new object());
 
+    // Native AOT builds a new MethodInfo on every read of Delegate.Method, equal to the last one and a different object, so
+    // a token of the object was a new number each time. The first one seen stands for the method there. The JIT runtime
+    // answers one object per method, which is its own key, with no lookup. No DynamicMethod reaches the table: they need
+    // dynamic code, and one must not be held (s_delegateMethods).
+    private static readonly ConcurrentDictionary<System.Reflection.MethodInfo, System.Reflection.MethodInfo> s_methodKeys = new();
+
+    /// <summary>The identity a func value of <paramref name="method"/> tokens by: one object per method.</summary>
+    public static object MethodKey(System.Reflection.MethodInfo method) =>
+        System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported ? method : s_methodKeys.GetOrAdd(method, method);
+
     /// <summary>True when <paramref name="token"/> was minted for a Go method value (its name takes `-fm`).</summary>
     public static bool IsMethodValueToken(nuint token) =>
         token != 0 && s_methodValueTokens.ContainsKey(token);
@@ -223,6 +233,21 @@ namespace go;
             if (weak.TryGetTarget(out object? box) && box is INilPointer pinned && pinned.IsPinnedAt(address))
                 visit(box);
         }
+    }
+
+    /// <summary>
+    /// The array a live registrant holds still around <paramref name="number"/>, as <see cref="PinnedRuns.Around"/> answers,
+    /// or null. Reads the whole table: asked only for a number inside the collector's heap that nothing else answers.
+    /// </summary>
+    internal static PinnedRuns.HeldRun? PinnedAround(nuint number)
+    {
+        foreach ((nuint address, WeakReference<object> weak) in s_table)
+        {
+            if (weak.TryGetTarget(out object? box) && box is INilPointer pinned && pinned.IsPinnedAt(address) && PinnedRuns.HeldRun.Of(box, number) is { } held)
+                return held;
+        }
+
+        return null;
     }
 
     /// <summary>
@@ -670,6 +695,9 @@ namespace go;
             if (ReferenceEquals(remembered, box))
                 return;
         }
+
+        // A header may be given a number computed from this address, which the table does not answer.
+        PinnedRuns.Remember(box);
 
         // Counted before the key is visible; only a new key keeps the count (as in Register). The entry is about to
         // name the LATEST registrant: the one it replaces, if alive and still pinned here, is kept beside it

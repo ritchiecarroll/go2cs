@@ -75,6 +75,13 @@ func genericAliasTarget(t types.Type) (types.Type, bool) {
 	return types.Unalias(alias), true
 }
 
+// isForeignUnexportedAlias reports whether aliasObj is an unexported alias another package declares. Its package
+// publishes exported aliases only, and declares each as a `global using` of its own assembly, so the name resolves
+// nowhere else. The package is compared by path: a test variant of the converted package is not another package.
+func isForeignUnexportedAlias(aliasObj *types.TypeName, current *types.Package) bool {
+	return !aliasObj.Exported() && current != nil && aliasObj.Pkg().Path() != current.Path()
+}
+
 // getExpressionTypeName resolves expr to its type and names it with getAliasQualifiedTypeName —
 // the convenience spelling for the common "I have an expression, I need its type name" caller.
 //
@@ -311,7 +318,10 @@ func (v *Visitor) getAliasQualifiedTypeName(t types.Type, isUnderlying bool) str
 			// An alias name two same-named imports both publish has no `global using` to render
 			// through (see ambiguousImportedTypeAliases), so render its TARGET, which go/types
 			// resolved to the right package: `afoo.Alias` renders `afoo.Inner`.
-			if importedTypeAliasIsAmbiguous(aliasObj) {
+			// Nor has an UNEXPORTED alias of another package, whose name a Go caller never writes but reads as
+			// a result type: golang/protobuf's `func MessageName(m Message) messageName`, over `type
+			// messageName = string`, declared `proto.messageName name` in ptypes (CS0426).
+			if importedTypeAliasIsAmbiguous(aliasObj) || isForeignUnexportedAlias(aliasObj, v.pkg) {
 				return v.getAliasQualifiedTypeName(types.Unalias(t), isUnderlying)
 			}
 		}
@@ -500,7 +510,7 @@ func (v *Visitor) getAliasQualifiedTypeName(t types.Type, isUnderlying bool) str
 			// short, slash-free package-qualified names, so the header survives. getSanitizedIdentifier,
 			// not the raw name, for the same reason the non-generic arm above takes it — a same-
 			// package generic type can collision-rename too (PARKED, see that arm's note).
-			return fmt.Sprintf("%s[%s]", getSanitizedIdentifier(obj.Name()), strings.Join(args, ", "))
+			return fmt.Sprintf("%s[%s]", v.genericDeclarationName(named), strings.Join(args, ", "))
 		}
 	}
 
@@ -788,9 +798,9 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 	}
 
 	// getAliasQualifiedTypeName's ambiguous-alias arm, kept in lockstep: an alias name two
-	// same-named imports both publish has no `global using`, so render its target.
+	// same-named imports both publish, and an unexported one, has no `global using`, so render its target.
 	if alias, ok := t.(*types.Alias); ok {
-		if aliasObj := alias.Obj(); aliasObj != nil && aliasObj.Pkg() != nil && aliasObj.Pkg() != v.pkg && importedTypeAliasIsAmbiguous(aliasObj) {
+		if aliasObj := alias.Obj(); aliasObj != nil && aliasObj.Pkg() != nil && aliasObj.Pkg() != v.pkg && (importedTypeAliasIsAmbiguous(aliasObj) || isForeignUnexportedAlias(aliasObj, v.pkg)) {
 			return v.getFullyQualifiedTypeName(types.Unalias(t), isUnderlying)
 		}
 	}
@@ -949,7 +959,7 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 			// A shape-witness CARRIER names its witnesses here too (shapeWitness.go), spelled as this function qualifies.
 			args = append(args, v.shapeWitnessInstanceArgs(named.Origin().Obj(), typeArgs, shapeWitnessGoQualified)...)
 
-			return qualifier + getSanitizedIdentifier(obj.Name()) + "[" + strings.Join(args, ", ") + "]"
+			return qualifier + v.genericDeclarationName(named) + "[" + strings.Join(args, ", ") + "]"
 		}
 
 		if qualifier != "" {
@@ -2371,6 +2381,14 @@ func resolveImplicitConvTypeName(name string) (string, bool) {
 		}
 
 		return "", false
+	}
+
+	// A generic lift's name carries the marker with type arguments after it, in an interface's name (`«…»<nint>`) or a
+	// definition's (`typeof(«…»<>)`).
+	if strings.Contains(name, dynamicTypeMarkerPrefix) {
+		resolved, unresolved := resolvedDynamicTypeText(name)
+
+		return resolved, len(unresolved) == 0
 	}
 
 	return name, true

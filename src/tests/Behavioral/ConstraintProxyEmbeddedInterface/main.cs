@@ -65,13 +65,13 @@ internal static partial @string second<T>(T v)
     return fmt.Sprint(c.Name(), "/", c.Size(), "/", v.Name(), "/", v.Size());
 }
 
-internal static partial void callback<T>(T v, Action<T, nint> f)
-    where T : Constrained<T>
+internal static partial void callback<T, TΔConstrained>(T v, Action<T, nint> f)
+    where TΔConstrained : struct, ConstrainedΔshape<T, T>
 {
     v = v.ΔCopy();
 
     f(v, 7);
-    f(v.Clone(), 8);
+    f(TΔConstrained.Clone(v), 8);
 }
 
 internal static void main() {
@@ -80,15 +80,13 @@ internal static void main() {
 
     fmt.Println(second<ImplжConstrained>(Ꮡ(new Impl("gamma", 100))));
 
-    callback<ImplжConstrained>(Ꮡ(new Impl("delta", 1000)), [GoFunc("main.func1")] (ImplжConstrained tΔ1Δp, nint mode) => {
-        var tΔ1 = (ж<Impl>)tΔ1Δp;
+    callback<ж<Impl>, ImplжConstrainedΔshape>(Ꮡ(new Impl("delta", 1000)), [GoFunc("main.func1")] (ж<Impl> tΔ1, nint mode) => {
         fmt.Println(tΔ1.Name(), tΔ1.Size(), mode);
     });
 
     @string t = "outer";
 
-    callback<ImplжConstrained>(Ꮡ(new Impl("epsilon", 2000)), [GoFunc("main.func2")] (ImplжConstrained tΔ2Δp, nint mode) => {
-        var tΔ2 = (ж<Impl>)tΔ2Δp;
+    callback<ж<Impl>, ImplжConstrainedΔshape>(Ꮡ(new Impl("epsilon", 2000)), [GoFunc("main.func2")] (ж<Impl> tΔ2, nint mode) => {
         fmt.Println(tΔ2.Name(), tΔ2.Size(), mode);
     });
 

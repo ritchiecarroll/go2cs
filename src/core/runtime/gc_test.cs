@@ -601,7 +601,7 @@ internal static partial Action applyGCLoad(ж<testing.B> b) {
     buildTree = [GoFunc("applyGCLoad.func1")] (nint depth) => {
         var tree = @new<applyGCLoad_node>();
         if (depth != 0) {
-            foreach (var i in range(len(tree.children))) {
+            foreach (var i in range(/* tree.children */ 16)) {
                 tree.children[i] = ᏑbuildTree.ValueSlot(depth - 1);
             }
         }

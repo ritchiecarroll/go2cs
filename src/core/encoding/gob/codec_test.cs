@@ -1182,7 +1182,7 @@ public static void TestIndirectSliceMapArray(ж<testing.T> t) {
     if (err != nil) {
         t.Fatal(errorˢ, err);
     }
-    if (len(((i.A.ValueSlot).ValueSlot).Value) != 3 || (((i.A.ValueSlot).ValueSlot).Value)[0] != 11 || (((i.A.ValueSlot).ValueSlot).Value)[1] != 22 || (((i.A.ValueSlot).ValueSlot).Value)[2] != 33) {
+    if (/* len(***i.A) */ 3 != 3 || (((i.A.ValueSlot).ValueSlot).Value)[0] != 11 || (((i.A.ValueSlot).ValueSlot).Value)[1] != 22 || (((i.A.ValueSlot).ValueSlot).Value)[2] != 33) {
         t.Errorf("direct to indirect: ***i.A is %v not %v", ((i.A.ValueSlot).ValueSlot).Value.Clone(), d.A.Clone());
     }
     if (len(((i.S.ValueSlot).ValueSlot).ValueSlot) != 3 || (((i.S.ValueSlot).ValueSlot).ValueSlot)[0] != 44 || (((i.S.ValueSlot).ValueSlot).ValueSlot)[1] != 55 || (((i.S.ValueSlot).ValueSlot).ValueSlot)[2] != 66) {

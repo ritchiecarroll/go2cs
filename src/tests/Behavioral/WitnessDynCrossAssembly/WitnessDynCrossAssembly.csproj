@@ -187,6 +187,8 @@
     <ProjectReference Include="$(go2csPath)core/golib/golib.csproj" />
 
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
+    <ProjectReference Include="elem/WitnessDynCrossAssembly.elem.csproj" />
+    <ProjectReference Include="made/WitnessDynCrossAssembly.made.csproj" />
     <ProjectReference Include="typed/WitnessDynCrossAssembly.typed.csproj" />
     <ProjectReference Include="user/WitnessDynCrossAssembly.user.csproj" />
   </ItemGroup>
