@@ -1020,6 +1020,7 @@
     <None Include="$(MSBuildThisFileDirectory)stdNamespaceGuard_test.go" />
     <None Include="$(MSBuildThisFileDirectory)stdlibMetadata.go" />
     <None Include="$(MSBuildThisFileDirectory)stdlibMetadata_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)stringOfInteger.go" />
     <None Include="$(MSBuildThisFileDirectory)stringSliceConversions.go" />
     <None Include="$(MSBuildThisFileDirectory)structConversionCopy.go" />
     <None Include="$(MSBuildThisFileDirectory)structConversionCopy_test.go" />
