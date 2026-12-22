@@ -621,6 +621,14 @@ public static partial class GoReflect
         if (fieldBoxFromTable(parentBox, field) is { } tabled)
             return tabled;
 
+        // Only a hand-written struct of golib or of a package reaches this line. Emitting the accessor would end a Native
+        // AOT program with a .NET exception that a Go recover does not take.
+        if (!golib.TypeExtensions.IsDynamicCodeSupported)
+        {
+            TryBoxPointee(parentBox.GetType(), out Type? parent);
+            throw new PanicException($"go2cs: reflect: a pointer to the field {field.Name} of {(parent is null ? "a struct" : GoTypeName(parent))} needs an accessor generated at run time, which a Native AOT program cannot do");
+        }
+
         Type boxType = parentBox.GetType();
         Delegate accessor = s_fieldAccessors.GetOrAdd((boxType, fieldPathKey(field)), _ => buildFieldAccessor(boxType, field));
 

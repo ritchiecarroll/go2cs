@@ -506,6 +506,8 @@
     <None Include="$(MSBuildThisFileDirectory)hostLaunchLoadTime_test.go" />
     <None Include="$(MSBuildThisFileDirectory)headerStore.go" />
     <None Include="$(MSBuildThisFileDirectory)headerStore_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)headerValueStore.go" />
+    <None Include="$(MSBuildThisFileDirectory)headerValueStore_test.go" />
     <None Include="$(MSBuildThisFileDirectory)hoistedLiteralOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)hoistedLiteralsStamp_test.go" />
     <None Include="$(MSBuildThisFileDirectory)identifierNaming.go" />
@@ -882,6 +884,8 @@
     <None Include="$(MSBuildThisFileDirectory)parenFuncLitGoDeferCallee_test.go" />
     <None Include="$(MSBuildThisFileDirectory)parenMethodCalls.go" />
     <None Include="$(MSBuildThisFileDirectory)parenMethodCalls_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)parenTargets.go" />
+    <None Include="$(MSBuildThisFileDirectory)parenTargets_test.go" />
     <None Include="$(MSBuildThisFileDirectory)parenTypeSpec.go" />
     <None Include="$(MSBuildThisFileDirectory)parenTypeSpecBase_test.go" />
     <None Include="$(MSBuildThisFileDirectory)parityOperatorEmission.go" />
@@ -1015,6 +1019,8 @@
     <None Include="$(MSBuildThisFileDirectory)samePackageImplements.go" />
     <None Include="$(MSBuildThisFileDirectory)samePackageImplements_test.go" />
     <None Include="$(MSBuildThisFileDirectory)sanitization_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)sealedThroughEmbed.go" />
+    <None Include="$(MSBuildThisFileDirectory)sealedThroughEmbed_test.go" />
     <None Include="$(MSBuildThisFileDirectory)section11AttributesGuard_test.go" />
     <None Include="$(MSBuildThisFileDirectory)shadowedImportAlias_test.go" />
     <None Include="$(MSBuildThisFileDirectory)shapeWitness.go" />

@@ -210,8 +210,8 @@ The three stored pointers are distinct, and read 0 1 2.
 
 Loops whose clause variables are neither captured nor boxed keep the plain C# clause — the shared clause variable is then unobservable, so there is no churn. A read-only captured variable skips the copy-backs; a write through the address of the variable's element or value field (`addTen(&a[1])`, `addTen(&c.n)`), or through a slice of its array, is a write, so that variable keeps them. A clause variable that is an array, or a struct holding one, takes the value clone at both copies (`var a = aᴛ1.Clone();`, `aᴛ1 = a.Clone();`): the emitted value shares its backing, so plain copies would leave every iteration and every closure on one storage; a type parameter's value takes `ΔCopy()` at both, and an element or element field write through it (`a[1] += 10`, `a[1].n += 10`) or its element's address (`addTen(&a[1])`) counts as a write of the variable, so the copy back is written (guarded by `ArrayCopyAliasSites`, its for-clause row, and `GenericBodyArrayCopies`). Every clause reference (init/cond/post) renders the carrier, so the body keeps the variable's Go name — nested same-name loops compose with shadow renames (`iΔ1` gets carrier `iΔ1ᴛ1`), and a multi-variable clause transforms only the variables that need it. (Guarded by the `ForLoopPerIterationVars` behavioral test — read-only capture, body write + unlabeled `continue`, stored `&i` distinctness, boxed + captured closures, labeled continue with a write, nested same-name loops, a multi-variable clause, a struct-typed clause variable, an immediately-invoked writing closure, and element and field address writes — values vs Go. The `EscapedLoopVarSiblingIndex` and `RingPointerMethods` goldens also carry the per-iteration shape.)
 
-A heap-boxed variable that a func literal of the **condition or the post** captures moves both clauses into the body,
-because the box is declared there. Go makes each iteration's copy before the post runs, and runs the post and the
+A variable that a func literal of the **condition or the post** captures moves both clauses into the body, because the
+iteration's own variable is declared there, boxed or not. Go makes each iteration's copy before the post runs, and runs the post and the
 condition on that copy, so the body opens with the copy, the post on every pass but the first, and the test:
 
 ```go
@@ -234,7 +234,8 @@ for (var tᴛ1 = (new T(0)); ; againᴛ1 = true) {
 }
 ```
 
-A closure that the condition saves therefore keeps its own iteration's variable. (Guarded by `ClauseFuncLiterals`,
+A closure that the condition or the post saves therefore keeps its own iteration's variable, an `int` as much as a
+struct. (Guarded by `ClauseFuncLiterals`,
 output-compared vs Go.)
 <!-- 2026-12-22 (P1): until then such a variable kept one box hoisted over the loop, the literal took a snapshot declared
      ahead of it (CS0841), and a post that wrote through the literal wrote the snapshot (an endless loop). -->

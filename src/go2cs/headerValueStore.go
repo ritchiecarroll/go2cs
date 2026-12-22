@@ -1,0 +1,422 @@
+// headerValueStore.go - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
+//
+// SPDX-License-Identifier: AGPL-3.0-only
+// Use of this source code is governed by the GNU Affero General Public License
+// version 3 only, which can be found in the LICENSE file.
+// Additional permission for emitted output: see LICENSE-EXCEPTION (AGPL section 7).
+
+package main
+
+import (
+	"fmt"
+	"go/ast"
+	"go/token"
+	"go/types"
+	"slices"
+)
+
+// A SLICE OR STRING STORED INTO A HEADER THE PROGRAM BUILT
+//
+// golib reads `*(*[]byte)(unsafe.Pointer(&h))`, h a header struct of the program's own, through a box that follows h and
+// builds the slice h's words name (HeaderValueBox). A slice stored through that pointer stays with it: h keeps its words,
+// where Go replaces them. So the conversion warns (GO2CS2029) at the store, and where the pointer goes on to code that
+// may store through it: an argument, a result, a field, an element, a channel, an interface or a package variable. A header whose address goes
+// on as an unsafe.Pointer or as a pointer to the header is warned about only when a function of the same package that
+// takes it stores through it, since such a pointer is mostly read. A header that is a view of a slice or string variable
+// commits the store, so a pointer whose header is not seen is not warned about.
+
+// pointerFlow follows a pointer expression back, through conversions and variables, to what it is the address of. It
+// knows the values given to variables within one node: a file, or a function's declaration.
+type pointerFlow struct {
+	info     *types.Info
+	assigned map[types.Object][]ast.Expr
+}
+
+func newPointerFlow(node ast.Node, info *types.Info) *pointerFlow {
+	flow := &pointerFlow{info: info, assigned: map[types.Object][]ast.Expr{}}
+
+	add := func(name ast.Expr, value ast.Expr) {
+		if ident, isIdent := ast.Unparen(name).(*ast.Ident); isIdent {
+			if obj := info.ObjectOf(ident); obj != nil {
+				flow.assigned[obj] = append(flow.assigned[obj], value)
+			}
+		}
+	}
+
+	ast.Inspect(node, func(node ast.Node) bool {
+		switch node := node.(type) {
+		case *ast.AssignStmt:
+			if len(node.Lhs) == len(node.Rhs) {
+				for i := range node.Lhs {
+					add(node.Lhs[i], node.Rhs[i])
+				}
+			}
+		case *ast.ValueSpec:
+			if len(node.Names) == len(node.Values) {
+				for i := range node.Names {
+					add(node.Names[i], node.Values[i])
+				}
+			}
+		}
+
+		return true
+	})
+
+	return flow
+}
+
+// origin answers the expression whose address pointer is, or, where that is not seen, the variables it is a value of.
+func (f *pointerFlow) origin(pointer ast.Expr) (addressed ast.Expr, variables []types.Object) {
+	var follow func(pointer ast.Expr) ast.Expr
+
+	follow = func(pointer ast.Expr) ast.Expr {
+		switch pointer := ast.Unparen(pointer).(type) {
+		case *ast.UnaryExpr:
+			if pointer.Op == token.AND {
+				return ast.Unparen(pointer.X)
+			}
+		case *ast.CallExpr:
+			if len(pointer.Args) != 1 {
+				return nil
+			}
+
+			if fun := f.info.Types[pointer.Fun]; fun.IsType() {
+				return follow(pointer.Args[0])
+			} else if fun.IsBuiltin() && types.ExprString(pointer.Fun) == "new" {
+				return pointer.Args[0]
+			}
+		case *ast.Ident:
+			obj := f.info.ObjectOf(pointer)
+
+			if obj == nil || slices.Contains(variables, obj) {
+				return nil
+			}
+
+			variables = append(variables, obj)
+
+			for _, value := range f.assigned[obj] {
+				if addressed := follow(value); addressed != nil {
+					return addressed
+				}
+			}
+		}
+
+		return nil
+	}
+
+	return follow(pointer), variables
+}
+
+// headerValuePointee answers T where t is a *T and T a slice or a string, and nil otherwise.
+func headerValuePointee(t types.Type) types.Type {
+	if t == nil {
+		return nil
+	}
+
+	if ptr, isPointer := t.Underlying().(*types.Pointer); isPointer && isSliceOrString(ptr.Elem()) {
+		return ptr.Elem()
+	}
+
+	return nil
+}
+
+// headerValueStores calls visit for each pointer in node that a slice or a string of type value is stored through, with
+// the target stored to, or that may be stored through where it goes, with a nil target.
+func (f *pointerFlow) headerValueStores(node ast.Node, visit func(pointer ast.Expr, value types.Type, target ast.Expr)) {
+	stored := func(targets ...ast.Expr) {
+		for _, target := range targets {
+			if target == nil {
+				continue
+			}
+
+			if star, isStar := ast.Unparen(target).(*ast.StarExpr); isStar && isSliceOrString(f.info.TypeOf(star)) {
+				visit(star.X, f.info.TypeOf(star), target)
+			}
+		}
+	}
+
+	passed := func(pointers ...ast.Expr) {
+		for _, pointer := range pointers {
+			if value := headerValuePointee(f.info.TypeOf(pointer)); value != nil {
+				visit(pointer, value, nil)
+			}
+		}
+	}
+
+	results := map[types.Object]bool{}
+
+	// A value given to a variable is followed through the variable, unless the variable is an interface, a result of the
+	// function, or the package's, which another file may use.
+	given := func(target ast.Expr, value ast.Expr) {
+		if ident, isIdent := ast.Unparen(target).(*ast.Ident); isIdent {
+			variable, isVariable := f.info.ObjectOf(ident).(*types.Var)
+
+			if !isVariable || !types.IsInterface(variable.Type()) && !results[variable] && variable.Parent() != variable.Pkg().Scope() {
+				return
+			}
+		}
+
+		passed(value)
+	}
+
+	ast.Inspect(node, func(node ast.Node) bool {
+		switch node := node.(type) {
+		case *ast.FuncType:
+			if node.Results != nil {
+				for _, field := range node.Results.List {
+					for _, name := range field.Names {
+						results[f.info.Defs[name]] = true
+					}
+				}
+			}
+		case *ast.AssignStmt:
+			stored(node.Lhs...)
+
+			if len(node.Lhs) == len(node.Rhs) {
+				for i := range node.Lhs {
+					given(node.Lhs[i], node.Rhs[i])
+				}
+			}
+		case *ast.ValueSpec:
+			if len(node.Names) == len(node.Values) {
+				for i := range node.Names {
+					given(node.Names[i], node.Values[i])
+				}
+			}
+		case *ast.RangeStmt:
+			stored(node.Key, node.Value)
+		case *ast.ReturnStmt:
+			passed(node.Results...)
+		case *ast.SendStmt:
+			passed(node.Value)
+		case *ast.CompositeLit:
+			for _, element := range node.Elts {
+				if pair, isPair := element.(*ast.KeyValueExpr); isPair {
+					element = pair.Value
+				}
+
+				passed(element)
+			}
+		case *ast.UnaryExpr:
+			if node.Op == token.AND {
+				passed(node.X)
+			}
+		case *ast.CallExpr:
+			fun := f.info.Types[node.Fun]
+
+			if !fun.IsType() || types.IsInterface(fun.Type) {
+				passed(node.Args...)
+			}
+
+			if selector, isSelector := ast.Unparen(node.Fun).(*ast.SelectorExpr); isSelector && f.pointerReceiver(selector) != nil {
+				passed(selector.X)
+			}
+		}
+
+		return true
+	})
+}
+
+// pointerReceiver answers the receiver of the method selector names, where it is declared on a pointer.
+func (f *pointerFlow) pointerReceiver(selector *ast.SelectorExpr) *types.Var {
+	method, isFunc := f.info.Uses[selector.Sel].(*types.Func)
+
+	if !isFunc {
+		return nil
+	}
+
+	receiver := method.Origin().Signature().Recv()
+
+	if receiver == nil {
+		return nil
+	}
+
+	if _, isPointer := receiver.Type().Underlying().(*types.Pointer); !isPointer {
+		return nil
+	}
+
+	return receiver
+}
+
+// headerArguments calls visit for each argument in node, and each receiver a method takes the address of, that a function
+// of the package being converted stores a slice or a string through, as an unsafe.Pointer or a pointer to another type.
+// of answers whether an argument is one to ask about. seen holds the functions being asked, so recursion ends.
+func (f *pointerFlow) headerArguments(node ast.Node, seen []*types.Func, of func(argument ast.Expr) bool, visit func(argument ast.Expr, value types.Type)) {
+	ast.Inspect(node, func(node ast.Node) bool {
+		call, isCall := node.(*ast.CallExpr)
+
+		if !isCall {
+			return true
+		}
+
+		var name *ast.Ident
+
+		selector, isSelector := ast.Unparen(call.Fun).(*ast.SelectorExpr)
+
+		if isSelector {
+			name = selector.Sel
+		} else if ident, isIdent := ast.Unparen(call.Fun).(*ast.Ident); isIdent {
+			name = ident
+		} else {
+			return true
+		}
+
+		function, isFunc := f.info.Uses[name].(*types.Func)
+
+		if !isFunc || slices.Contains(seen, function.Origin()) {
+			return true
+		}
+
+		function = function.Origin()
+
+		ask := func(argument ast.Expr, parameter *types.Var) {
+			if headerValuePointee(parameter.Type()) != nil || !of(argument) {
+				return
+			}
+
+			declaration := fieldAccessFuncDecl(function, f.info)
+
+			if declaration == nil || declaration.Body == nil {
+				return
+			}
+
+			flow := newPointerFlow(declaration, f.info)
+			ofParameter := func(pointer ast.Expr) bool {
+				_, variables := flow.origin(pointer)
+				return slices.Contains(variables, types.Object(parameter))
+			}
+
+			flow.headerValueStores(declaration.Body, func(pointer ast.Expr, value types.Type, _ ast.Expr) {
+				if ofParameter(pointer) {
+					visit(argument, value)
+				}
+			})
+
+			flow.headerArguments(declaration.Body, append(slices.Clone(seen), function), ofParameter, func(_ ast.Expr, value types.Type) {
+				visit(argument, value)
+			})
+		}
+
+		parameters := function.Signature().Params()
+
+		for i := range min(len(call.Args), parameters.Len()) {
+			ask(call.Args[i], parameters.At(i))
+		}
+
+		if isSelector {
+			if receiver := f.pointerReceiver(selector); receiver != nil {
+				argument := selector.X
+
+				if _, isPointer := f.info.TypeOf(argument).Underlying().(*types.Pointer); !isPointer {
+					argument = &ast.UnaryExpr{OpPos: argument.Pos(), Op: token.AND, X: argument}
+				}
+
+				ask(argument, receiver)
+			}
+		}
+
+		return true
+	})
+}
+
+// reportLostHeaderValueStores warns (GO2CS2029) at each place in file where a slice or a string is stored through a pointer
+// converted from the address of a header the program built, and where such a pointer goes on to code that may store
+// through it.
+func (v *Visitor) reportLostHeaderValueStores(file *ast.File) {
+	flow := newPointerFlow(file, v.info)
+
+	headerOf := func(pointer ast.Expr, value types.Type) ast.Expr {
+		if header, _ := flow.origin(pointer); header != nil && isHeaderMemoryOf(v.info.TypeOf(header), value) {
+			return header
+		}
+
+		return nil
+	}
+
+	warn := func(position ast.Expr, what string, header ast.Expr) {
+		reportWarningDiagnostic(v.fset.Position(position.Pos()).String(), diagnosticHeaderStoreLost, fmt.Sprintf(
+			"a store %s does not reach the header it points to, %s: the converted pointer reads the slice or string the "+
+				"header's words name, and keeps one stored through it to itself. Store the header's own fields instead. A read, and "+
+				"a store to an element, are not affected", what, types.ExprString(header)))
+	}
+
+	flow.headerValueStores(file, func(pointer ast.Expr, value types.Type, target ast.Expr) {
+		if header := headerOf(pointer, value); header == nil {
+			return
+		} else if target != nil {
+			warn(target, "to "+types.ExprString(target), header)
+		} else {
+			warn(pointer, "through "+types.ExprString(pointer), header)
+		}
+	})
+
+	anySlice := types.NewSlice(types.Typ[types.Byte])
+	warned := map[ast.Expr]bool{}
+
+	flow.headerArguments(file, nil, func(argument ast.Expr) bool {
+		return headerOf(argument, anySlice) != nil
+	}, func(argument ast.Expr, value types.Type) {
+		if header := headerOf(argument, value); header != nil && !warned[argument] {
+			warned[argument] = true
+			warn(argument, "through "+types.ExprString(argument), header)
+		}
+	})
+}
+
+func isSliceOrString(t types.Type) bool {
+	if t == nil {
+		return false
+	}
+
+	if _, isSlice := t.Underlying().(*types.Slice); isSlice {
+		return true
+	}
+
+	basic, isBasic := t.Underlying().(*types.Basic)
+
+	return isBasic && basic.Kind() == types.String
+}
+
+// isHeaderMemoryOf reports whether golib reads a slice or string of type value out of a header of type t (HeaderValues):
+// a uintptr, an unsafe.Pointer or a pointer and one or two integers of a word; a string and an integer, for a slice only;
+// or an array of uintptr.
+func isHeaderMemoryOf(t types.Type, value types.Type) bool {
+	if t == nil {
+		return false
+	}
+
+	isWord := func(t types.Type, kinds ...types.BasicKind) bool {
+		basic, isBasic := types.Unalias(t).(*types.Basic)
+
+		return isBasic && slices.Contains(kinds, basic.Kind())
+	}
+
+	if array, isArray := t.Underlying().(*types.Array); isArray {
+		return isWord(array.Elem(), types.Uintptr)
+	}
+
+	st, isStruct := t.Underlying().(*types.Struct)
+
+	if !isStruct || st.NumFields() < 2 || st.NumFields() > 3 {
+		return false
+	}
+
+	for i := 1; i < st.NumFields(); i++ {
+		if !isWord(st.Field(i).Type(), types.Int, types.Uint, types.Uintptr, types.Int64, types.Uint64) {
+			return false
+		}
+	}
+
+	first := types.Unalias(st.Field(0).Type())
+
+	if isWord(first, types.String) {
+		_, isSlice := value.Underlying().(*types.Slice)
+
+		return isSlice && st.NumFields() == 2
+	}
+
+	_, isPointer := first.(*types.Pointer)
+
+	return isPointer || isWord(first, types.UnsafePointer, types.Uintptr)
+}

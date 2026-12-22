@@ -99,8 +99,15 @@ internal static void whileForm() {
 }
 
 internal static void intCond() {
-    for (nint i = 0; ok([GoFunc("intCond.func1")] () => i, 3); i++) {
+    bool againᴛ1 = false;
+    for (nint iᴛ1 = 0; ; againᴛ1 = true) {
+        var i = iᴛ1;
+        if (againᴛ1) {
+            i++;
+        }
+        if (!(ok([GoFunc("intCond.func1")] () => i, 3))) break;
         fmt.Println(i);
+        iᴛ1 = i;
     }
 }
 
@@ -209,6 +216,128 @@ internal static void savedInCond() {
     }
 }
 
+internal static void savedBasic() {
+    ref var fs = ref heap<slice<Func<nint>>>(out var Ꮡfs);
+    [GoFunc("savedBasic.func1")] bool keep(Func<nint> f, nint lim) {
+        Ꮡfs.ValueSlot = append(Ꮡfs.ValueSlot, f);
+        return f() < lim;
+    }
+    [GoFunc("savedBasic.func2")] void show(@string name) {
+        fmt.Print("saved ", name);
+        foreach (var (_, f) in range(Ꮡfs.ValueSlot)) {
+            fmt.Print(" ", f());
+        }
+        fmt.Println();
+        Ꮡfs.ValueSlot = default;
+    }
+    bool againᴛ1 = false;
+    for (nint iᴛ1 = 0; ; againᴛ1 = true) {
+        var i = iᴛ1;
+        if (againᴛ1) {
+            i++;
+        }
+        if (!(keep([GoFunc("savedBasic.func3")] () => i, 2))) break;
+        iᴛ1 = i;
+    }
+    show("int");
+    bool againᴛ2 = false;
+    for (nint iᴛ2 = 0; ; againᴛ2 = true) {
+        var i = iᴛ2;
+        if (againᴛ2) {
+            i++;
+        }
+        if (!(keep([GoFunc("savedBasic.func4")] () => i, 2))) break;
+        if (i == 1) {
+            i += 5;
+        }
+        iᴛ2 = i;
+    }
+    show("int written");
+    bool againᴛ3 = false;
+    for (nint iᴛ3 = 0; ; againᴛ3 = true) {
+        var i = iᴛ3;
+        if (againᴛ3) {
+            keep([GoFunc("savedBasic.func5")] () => i, 0);
+        }
+        if (!(i < 3)) break;
+        i++;
+        iᴛ3 = i;
+    }
+    show("post");
+    bool againᴛ4 = false;
+    for (@string sᴛ1 = "a"; ; againᴛ4 = true) {
+        var s = sᴛ1;
+        if (againᴛ4) {
+            s += "b"u8;
+        }
+        if (!(keep([GoFunc("savedBasic.func6")] () => len(s), 3))) break;
+        fs = append(fs, [GoFunc("savedBasic.func7")] () => 10 * len(s));
+        sᴛ1 = s;
+    }
+    show("string");
+    bool againᴛ5 = false;
+    for ((nint iᴛ4, nint jᴛ1) = (0, 10); ; againᴛ5 = true) {
+        var i = iᴛ4;
+        ref var j = ref heap<nint>(out var Ꮡj);
+        j = jᴛ1;
+        if (againᴛ5) {
+            (i, j) = (i + 2, j - 1);
+        }
+        if (!(keep([GoFunc("savedBasic.func8")] () => i + Ꮡj.Value, 13))) break;
+        var q = Ꮡj;
+        _ = q;
+        iᴛ4 = i;
+        jᴛ1 = j;
+    }
+    show("pair");
+    bool againᴛ6 = false;
+    for (nint iᴛ5 = 0; ; againᴛ6 = true) {
+        var i = iᴛ5;
+        if (againᴛ6) {
+            func([GoFunc("savedBasic.func9")] () => {
+            i++;
+            Ꮡfs.ValueSlot = append(Ꮡfs.ValueSlot, [GoFunc("savedBasic.func9.1")] () => i);
+        })();
+        }
+        if (!(i < 5)) break;
+        if (i % 2 == 0) {
+            iᴛ5 = i;
+            continue;
+        }
+        fs = append(fs, [GoFunc("savedBasic.func10")] () => 100 + i);
+        iᴛ5 = i;
+    }
+    show("post write");
+outer:
+    bool againᴛ7 = false;
+    for (nint iᴛ6 = 0; ; againᴛ7 = true) {
+        var i = iᴛ6;
+        if (againᴛ7) {
+            i++;
+        }
+        if (!(keep([GoFunc("savedBasic.func11")] () => i, 3))) break;
+        bool againᴛ8 = false;
+        for (nint jᴛ2 = 0; ; againᴛ8 = true) {
+            var j = jᴛ2;
+            if (againᴛ8) {
+                j++;
+            }
+            if (!(keep([GoFunc("savedBasic.func12")] () => 10 * i + j, 100))) break;
+            if (j == i) {
+                goto continue_outer;
+            }
+            if (i == 2) {
+                goto break_outer;
+            }
+            jᴛ2 = j;
+        }
+continue_outer:;
+        iᴛ6 = i;
+    }
+break_outer:;
+    show("nested");
+}
+
 internal static void forClauses() {
     structCond();
     structCondCaptured();
@@ -221,6 +350,7 @@ internal static void forClauses() {
     nested();
     sliceCond();
     savedInCond();
+    savedBasic();
 }
 
 } // end main_package

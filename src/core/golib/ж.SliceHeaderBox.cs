@@ -325,23 +325,20 @@ internal static class HeaderData
             if (referent is not null)
                 return misaligned ? Kind.Other : Kind.Run;
 
-            if (HeaderNumberHold.Lost(number, collected: false))
-                return Kind.Lost;
-
             // One the program took itself, whose pointer is gone, or computed from one, `uintptr(unsafe.Pointer(&b[0])) + 8`:
-            // the array it lies in answers, held still from now on, or nothing does. It is no address of native memory.
-            if (collected || PinnedRuns.InHeap(number))
-            {
-                if ((referent = PinnedRuns.Around(number)) is null)
-                {
-                    HeaderNumberHold.Lost(number, collected: true);
-                    return Kind.Lost;
-                }
+            // the array it lies in answers, held still from now on, or nothing does. It is no address of native memory. The
+            // array is asked before the numbers let go below: it may be alive and in place though its box left the hold.
+            bool isGos = collected || PinnedRuns.InHeap(number);
 
+            if (isGos && (referent = PinnedRuns.Around(number)) is not null)
+            {
                 backing = ((IElementRun)referent).RunBacking;
                 index = ((IElementRun)referent).RunIndex;
                 return ((INilPointer)referent).StableAddress() == number ? Kind.Run : Kind.Other;
             }
+
+            if (HeaderNumberHold.Lost(number, isGos))
+                return Kind.Lost;
         }
 
         if (referent is IElementRun { RunBacking: { } run } element)

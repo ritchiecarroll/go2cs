@@ -361,9 +361,13 @@ partial struct holder<T> {
 
 internal static T get<T>(this holder<T> h) { return h.v.ΔCopy(); }
 
-internal static any first<T>() { return (new slice<T>(2)[0].ΔCopy()).OrTypedNilOf(); }
+internal static any first<T, Tᴀ>()
+    where Tᴀ : IGoArrayDims
+{ return (new slice<T>(2, () => GoArrayZero.Of<T, Tᴀ>())[0].ΔCopy()).OrTypedNilOf(); }
 
-internal static any twoOf<T>() { return new slice<T>(2); }
+internal static any twoOf<T, Tᴀ>()
+    where Tᴀ : IGoArrayDims
+{ return new slice<T>(2, () => GoArrayZero.Of<T, Tᴀ>()); }
 
 internal static void zeros() {
     [GoFunc("zeros.func1")] void report(@string name, any vΔ1) {
@@ -385,8 +389,8 @@ internal static void zeros() {
     }}
 
     report("generic field", new holder<array<nint>>().get());
-    report("generic element", first<array<nint>>());
-    var (rows, ok) = twoOf<array<nint>>()._<slice<array<nint>>>(ᐧ, 3);
+    report("generic element", first<array<nint>, ᴀ3>());
+    var (rows, ok) = twoOf<array<nint>, ᴀ3>()._<slice<array<nint>>>(ᐧ, 3);
     fmt.Println(open, len(rows), ok);
 }
 

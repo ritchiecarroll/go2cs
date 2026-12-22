@@ -3766,21 +3766,36 @@ collision-named field.
   after it. So `h.data, h.len = unsafe.Pointer(&b[6]), 2`, with `h.cap` left at `cap(b)`, panics, where Go builds a slice
   whose capacity runs past the array. The pointer converted from the header follows it, so `h.Len = n` is seen by the next
   `*p`. A store of the slice through that pointer (`*p = append(*p, x)`) does not change `h`, and another pointer to `h` does
-  not see it; the conversion warns at the store when the header's address is taken in the same file (`GO2CS2029`,
-  `reportLostHeaderValueStores`).
+  not see it. The run time cannot report that: the next read through the same pointer is right, and the read that goes wrong
+  is of `h`'s own field, a plain C# field read. So the conversion warns (`GO2CS2029`, `reportLostHeaderValueStores`) at the
+  store, and where the converted pointer goes on to code that may store through it: an argument, a result, a field, an element, a
+  channel, an interface, a package variable, the pointer's own address, or a method with a pointer receiver. The header's address passed on as an
+  `unsafe.Pointer` or a pointer to the header is mostly read (`String(unsafe.Pointer(&h))`), so there the conversion looks into
+  the function it goes to, and the functions that one calls, and warns only when one stores a slice or a string through it. It
+  sees the functions of the package being converted only. The pointer is followed through conversions and through
+  the variables of the file; one whose header is not seen gives no warning, since a header that is a view of a slice
+  or string variable commits the store.
 
   A number in `Data` keeps nothing alive or in place, as Go's rules for `unsafe.Pointer` say of a `uintptr`: keep the pointer
   it was taken from until the header is read. A number read or computed from another header (`Data: h.Data + n`) names its
   element while `HeaderNumberHold` keeps that header's box. One computed from an address the program took itself,
   `uintptr(unsafe.Pointer(&b[0])) + n`, names its element while the array has not moved: `PinnedRuns` remembers the last 256
-  arrays whose address was taken, weakly, and finds an older one through a pointer that is still alive. The slice or string
-  read from the header then holds the array still. Any other number in the collector's heap is refused by name, and never read
-  as native memory. golib's
+  arrays whose address was taken, weakly, and finds an older one through a pointer that is still alive. That holds for a number
+  whose own box `HeaderNumberHold` has let go, while the array is alive where it was. The slice or string
+  read from the header then holds the array still. A variable's memory counts as an array of one, so a number computed into a
+  struct variable or into the middle of an `int64` names those bytes, when they hold no references. The exact address of a
+  field, `uintptr(unsafe.Pointer(&t.b))`, is refused by name, and so is any other number in the collector's heap: it is never
+  read as native memory. A number C memory answered for stays one after the pointer to it is collected. A slice or a string
+  that lies in native memory itself (`*(*[]byte)(p)`, `p` into `mmap`'s) is refused by name, a zeroed one too, since the
+  collector does not see a reference stored there. golib's
   `HeaderValues` (`ж.HeaderValueBox.cs`); guarded by the behavioral row `HeaderReadBack`, GolibTests' `HeaderValueTests` and
-  the converter's `TestHeaderValueStoreIsWarned`.
+  the converter's `TestHeaderValueStoreIsWarned` and `TestHeaderValuePointerPassedOnIsWarned`.
   <!-- 2026-12-22, P6 (claude/p6-header-read-back): the address route read the header's words as golib's own slice or
        string struct. With a uintptr Data that was silent (an empty string, or a number where .NET expects a reference);
-       the other headers were refused by name. -->
+       the other headers were refused by name.
+       2026-12-22, P6 (claude/p6-header-read-back-fold, COORD 20261222T175432Z, P3 20261222T174949Z, findings 1 to 5): the
+       warning where the converted pointer is passed on, the live array whose box left the hold, C memory's numbers, and the
+       two sentences on a computed number and on native memory. -->
 
   A slice reached by POINTER rather than by its variable's address takes the same view: a slice field at its byte
   offset in a struct, or the slice behind an interface's data word, which reflect2 reads as `(*sliceHeader)(ptr)`.
@@ -4378,7 +4393,7 @@ dereference that reads only the index runs `N` rounds the same way:
 ```go
 	fmt.Println("len, cap Go, 64 behind  :", len(*(*[4]byte)(g)), cap(*(*[4]byte)(g)), cap((*[4]byte)(g)))
 ```
-<!-- source: src/tests/Behavioral/ArrayPointerElementDoors/main.cs.target:244 -->
+<!-- source: src/tests/Behavioral/ArrayPointerElementDoors/main.cs.target:247 -->
 ```csharp
     fmt.Println("len, cap Go, 64 behind  :", /* len(*(*[4]byte)(g)) */ (nint)4, /* cap(*(*[4]byte)(g)) */ (nint)4, /* cap((*[4]byte)(g)) */ (nint)4);
 ```
@@ -4386,7 +4401,7 @@ dereference that reads only the index runs `N` rounds the same way:
 ```go
 	for i := range *(*[4]byte)(g) {
 ```
-<!-- source: src/tests/Behavioral/ArrayPointerElementDoors/main.cs.target:251 -->
+<!-- source: src/tests/Behavioral/ArrayPointerElementDoors/main.cs.target:254 -->
 ```csharp
     foreach (var i in range(/* *(*[4]byte)(g) */ 4)) {
 ```
@@ -4397,7 +4412,7 @@ array, and an operand with a call in it runs the call once.
 ```go
 	for _, b := range *(*[4]byte)(g) {
 ```
-<!-- source: src/tests/Behavioral/ArrayPointerElementDoors/main.cs.target:268 -->
+<!-- source: src/tests/Behavioral/ArrayPointerElementDoors/main.cs.target:271 -->
 ```csharp
     foreach (var (_, b) in range(@unsafe.Pointer.LoadArray<byte>(g, 4))) {
 ```
@@ -4405,7 +4420,7 @@ array, and an operand with a call in it runs the call once.
 ```go
 	fmt.Println("len with a call         :", len(*(*[4]byte)(ptr(p))))
 ```
-<!-- source: src/tests/Behavioral/ArrayPointerElementDoors/main.cs.target:246 -->
+<!-- source: src/tests/Behavioral/ArrayPointerElementDoors/main.cs.target:249 -->
 ```csharp
     fmt.Println("len with a call         :", len(@unsafe.Pointer.LoadArray<byte>(ptr(p), 4)));
 ```
@@ -4417,7 +4432,7 @@ the array's `N` elements:
 ```go
 	for i, b := range (*[4]byte)(g) {
 ```
-<!-- source: src/tests/Behavioral/ArrayPointerElementDoors/main.cs.target:287 -->
+<!-- source: src/tests/Behavioral/ArrayPointerElementDoors/main.cs.target:290 -->
 ```csharp
     foreach (var (i, b) in range(@unsafe.Pointer.View<byte>(g, 0, 4, 4))) {
 ```

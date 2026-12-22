@@ -4831,7 +4831,8 @@ public static partial class builtin
     /// <returns><c>true</c> if a value of <paramref name="valueType"/> implements <typeparamref name="TInterface"/>; otherwise, <c>false</c>.</returns>
     public static bool TypeImplements<TInterface>(Type? valueType)
     {
-        return valueType is not null && (typeof(TInterface).IsAssignableFrom(valueType) || Cache<TInterface>.Implements(valueType));
+        return valueType is not null && (typeof(TInterface).IsAssignableFrom(valueType) || Cache<TInterface>.Implements(valueType) ||
+            AdapterRegistry.TryGetAdapterFactory(valueType, typeof(TInterface), out Func<object, object>? factory));
     }
 
     // Per-interface structural-implementation cache, reached from the `_ =>` arm of Implements above.

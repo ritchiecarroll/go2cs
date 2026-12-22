@@ -1004,7 +1004,7 @@ pointer := func() error { return &fail{} }
 wider := func() any { return error(fail{}) }
 constant := func() any { return 5 }
 ```
-<!-- source: src/tests/Behavioral/AssertExactType/main.cs.target:434-436 -->
+<!-- source: src/tests/Behavioral/AssertExactType/main.cs.target:438-440 -->
 ```csharp
 var pointer = [GoFunc("literals.func2")] error () => new failжerror(Ꮡ(new fail()));
 var wider = [GoFunc("literals.func3")] any () => (error)new fail();
