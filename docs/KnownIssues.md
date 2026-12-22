@@ -3540,8 +3540,12 @@ class, where both are in scope, and the generated part of a byte-slice type writ
 package's own type is nearer.
 
 **Workaround.** Give the type another name (`failure`, `text`). A type parameter, a local variable or a type switch
-guard may take a predeclared name, with one exception: a variable named `iota` declared after a `const` group that uses
-`iota`, in one function, does not build (CS0841).
+guard may take a predeclared name, with two exceptions:
+
+- a variable named `iota` declared after a `const` group that uses `iota`, in one function, does not build (CS0841);
+- beside a local variable named `nil`, a literal of a generic container that leaves out the type of a struct element and
+  sets the struct's own field named `nil`, `list[rec]{{nil: 1}}`, is refused (`GO2CS1003`, `unknown field Δnil`). Write
+  the element's type: `list[rec]{rec{nil: 1}}`.
 
 <!-- 2026-12-22, H (claude/h-odd-names), COORD's list from a reviewer's syntax hunt at 3f7dca663b, shapes 4 and 5;
      reproduced at f006e61039 with one program each. The four other shapes of the list are cured by the same branch
