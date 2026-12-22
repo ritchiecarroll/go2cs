@@ -22,9 +22,10 @@ namespace go;
 /// each inner array has storage of its own, and nothing can read several of them as one. The two types are one C# type, so
 /// the conversion answered the source's own pointer, and every read used the source's lengths with no error.
 /// <para>
-/// The pointer is the source pointer read as another type, as <see cref="SharedArrayBox{T}"/> is: its number, token,
-/// equality and hash are the source's, and converting it back answers the source. Only a read or a write through it is
-/// refused, by a plain panic and not a <c>runtime.Error</c>, since Go does not panic there.
+/// The pointer is the source pointer read as another type, as <see cref="SharedArrayBox{T}"/> is: its number and token are
+/// the source's, and converting it back answers the source. Two of them are equal, by <c>==</c>, in an interface and as a map
+/// key, where their first bytes are one place and their types one type, so it keeps the lengths of its type. Only a read or
+/// a write through it is refused, by a plain panic and not a <c>runtime.Error</c>, since Go does not panic there.
 /// </para>
 /// </remarks>
 internal sealed class RefusedArrayBox<T> : ж<T>, IGoReflectBox, IReinterpretView, IPointerNumberForwarder
@@ -35,9 +36,13 @@ internal sealed class RefusedArrayBox<T> : ж<T>, IGoReflectBox, IReinterpretVie
     // Whether the source is a native box: pinned Go storage of another type, which holds no array<E> to read.
     private readonly bool m_overNative;
 
-    internal RefusedArrayBox(object source)
+    // Go's lengths of the array type pointed at, outermost first; empty where the C# type says them, or for a slice.
+    private readonly long[] m_lengths;
+
+    internal RefusedArrayBox(object source, params ReadOnlySpan<long> lengths)
         : base(isNull: false)
     {
+        m_lengths = lengths.ToArray();
         m_overNative = source is IGoReflectBox { NativeAddress: not 0 };
         m_source = ReinterpretAliasing.UltimateRoot(source);
 
@@ -80,11 +85,33 @@ internal sealed class RefusedArrayBox<T> : ж<T>, IGoReflectBox, IReinterpretVie
     public override object ReferentObject => ((INilPointer)m_source).ReferentObject;
 
     /// <inheritdoc/>
+    // A pointer of the same Go type to the same place cannot be read either, so only another of these is equal.
     public override bool Equals(ж<T>? other) =>
-        ReferenceEquals(this, other) || other is not null && !other.IsNilPointer && m_source.Equals(ReinterpretAliasing.UltimateRoot(other));
+        ReferenceEquals(this, other) ||
+        other is RefusedArrayBox<T> refused && Place == refused.Place && m_lengths.AsSpan().SequenceEqual(refused.m_lengths);
 
     /// <inheritdoc/>
-    public override int GetHashCode() => m_source.GetHashCode();
+    public override int GetHashCode() => Place.GetHashCode();
+
+    private protected override nint PointeeArrayLength => m_lengths.Length == 0 ? -1 : (nint)m_lengths[0];
+
+    // The order token of the first element that is no array: of k[0][0] for &k, &k[0] and &k[0][0] alike.
+    private nuint Place
+    {
+        get
+        {
+            if ((m_source as IGoReflectBox)?.ShareArrayElements() is not { Backing: { } backing } elements)
+                return ((INilPointer)m_source).PointerOrderToken;
+
+            if (elements.Length == 0 || backing.GetValue(elements.Low) is not IArray { Source: not null } array)
+                return ((IArrayPointer)m_source).ArrayToken is var token and not 0 ? token : ((INilPointer)m_source).PointerOrderToken;
+
+            while (array.Length > 0 && array[0] is IArray { Source: not null } first)
+                array = first;
+
+            return array.ElementToken(array.Source, array.WindowLow);
+        }
+    }
 }
 
 /// <summary>What the conversions to a pointer to an array of another length ask of the pointer converted.</summary>

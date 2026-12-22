@@ -2282,7 +2282,7 @@ refuses by name: loud, not wrong.
 > `@unsafe.Pointer.ToArrayOf<E>(p, N, inner...)`, with the lengths of the arrays inside after N. It opens no window over
 > C memory. And where Go memory is behind p, `ToArray` and `ToArrayOf` answer a pointer N long: `array<E>` is one C# type
 > for every length, so the pointer to a `[32]byte` was the answer for a `*[16]byte`, and `len(*v)`, `v[:]` and `*v = w`
-> used 32. The shorter pointer has the source's identity (`SharedArrayBox<T>`). An array inside an array has storage of
+> used 32. The shorter pointer is a window over the same elements, and equal to the source (`ж.ArrayIdentity.cs`). An array inside an array has storage of
 > its own, so a view with other inner lengths, or one that runs into the next inner array, refuses by name
 > (`RefusedArrayBox<T>`). Row `ArrayPointerShorterView`.
 

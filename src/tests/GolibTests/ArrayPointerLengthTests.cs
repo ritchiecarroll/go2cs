@@ -37,7 +37,7 @@ public class ArrayPointerLengthTests
         Assert.AreEqual(2, v.Value.Length);
         Assert.IsTrue(v == Pointer.ToArray<byte>(Pointer.FromPinnedBox(k), 2));
         Assert.AreSame(k, Pointer.ToArray<byte>(Pointer.FromPinnedBox(k), 4), "the same length is the pointer itself");
-        Assert.AreSame(k, Pointer.ToArray<byte>(Pointer.FromPinnedBox(v), 4), "converting back is the source");
+        Assert.AreEqual(k, Pointer.ToArray<byte>(Pointer.FromPinnedBox(v), 4), "converting back is the source");
 
         v.Assign(new array<byte>([9, 8]));
         CollectionAssert.AreEqual(new byte[] { 9, 8, 3, 4 }, k.Value.ToSpan().ToArray());
@@ -55,7 +55,7 @@ public class ArrayPointerLengthTests
         Assert.IsFalse(v.IsNilPointer);
         Assert.AreEqual((nuint)(uintptr)k, (nuint)(uintptr)v, "the address is the source's");
         Assert.IsTrue(v == Pointer.ToArrayOf<array<byte>>(Pointer.FromPinnedBox(k), 3, 2));
-        Assert.AreSame(k, Pointer.ToArrayOf<array<byte>>(Pointer.FromPinnedBox(v), 2, 3), "converting back is the source");
+        Assert.AreEqual(k, Pointer.ToArrayOf<array<byte>>(Pointer.FromPinnedBox(v), 2, 3), "converting back is the source");
         Refuses(() => _ = v.Value.Length, "[2][3]uint8");
         Refuses(() => v.Assign(new array<array<byte>>(3, () => new array<byte>(2))), "[2][3]uint8");
     }
@@ -97,7 +97,7 @@ public class ArrayPointerLengthTests
         // Its bytes were read as an array<array<byte>>, a managed reference made of content.
         ж<array<array<byte>>> v = Pointer.ToArrayOf<array<byte>>(Pointer.FromPinnedBox(flat), 2, 3);
         StringAssert.Contains(Assert.ThrowsException<PanicException>(() => _ = v.Value.Length).Message, "cannot view native memory as array<");
-        Assert.AreSame(flat, Pointer.ToArray<byte>(Pointer.FromPinnedBox(v), 6), "converting back is the source");
+        Assert.AreEqual(flat, Pointer.ToArray<byte>(Pointer.FromPinnedBox(v), 6), "converting back is the source");
     }
 
     [TestMethod]

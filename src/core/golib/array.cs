@@ -393,7 +393,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
             nint available = backing.Length - index;
 
             if (length > available && length <= outer * backing.Length)
-                return new RefusedArrayBox<array<T>>(element);
+                return new RefusedArrayBox<array<T>>(element, length);
 
             return new StandardBox<array<T>>(new array<T>(backing, (int)index, (int)(length < available ? length : available)));
         }
@@ -409,53 +409,51 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
     }
 
     /// <summary>
-    /// The pointer Go's <c>(*[N]T)(p)</c> is, from <paramref name="pointer"/>, the answer of the conversion without N:
-    /// that pointer where it points at N elements, and otherwise a pointer over the same elements that is N long, with
-    /// the source's identity (<see cref="SharedArrayBox{T}"/>).
+    /// The pointer to <paramref name="length"/> elements where <paramref name="p"/>'s array starts: Go's
+    /// <c>(*[2]int)(unsafe.Pointer(&amp;a))</c>, <c>a</c> a <c>[4]int</c>.
     /// </summary>
-    /// <param name="pointer">What the conversion to <c>array&lt;T&gt;</c> answered.</param>
+    /// <param name="p">What the conversion to <c>array&lt;T&gt;</c> answered.</param>
     /// <param name="length">Go's N.</param>
     /// <param name="inner">The lengths of the arrays inside, outermost first; empty when T is no unnamed array.</param>
-    /// <param name="source">What Go's p carried, or null.</param>
+    /// <param name="source">What Go's unsafe.Pointer carried, or null.</param>
     /// <remarks>
-    /// <c>array&lt;T&gt;</c> is one C# type for every N, so a <c>[32]byte</c> converted to a <c>*[16]byte</c> answered
-    /// the <c>[32]byte</c>'s own pointer: <c>len(*v)</c>, <c>v[:]</c>, a copy, a range and a store all used 32. The new
-    /// pointer is cut from the pointer the chain of conversions started at, so converting back to the longer array
-    /// answers that pointer. It is never longer than the array there: N past its end keeps what it is, as
-    /// <see cref="AliasPointer(ж{T}, nint)"/> does.
+    /// The two pointer types are one C# type, so the conversion found <c>&amp;a</c> itself, with <c>a</c>'s length: <c>p[:]</c> had
+    /// 4 elements, and <c>*p = [2]int{5, 6}</c> zeroed the other two. A window over the same storage is the same place
+    /// (ж.ArrayIdentity.cs). It is clamped to the storage there is, as <see cref="AliasPointer(ж{T}, nint)"/>'s is, and a
+    /// pointer over memory that is no <c>T[]</c> has its own length already.
     /// <para>
     /// An array of arrays holds each inner array as storage of its own, so no pointer can be made whose inner arrays have
-    /// another length, nor one array of N past the end of the first inner array. Those refuse every read and write by
-    /// name (<see cref="RefusedArrayBox{T}"/>).
+    /// another length, nor one array of N past the end of an inner array. Those refuse every read and write by name
+    /// (<see cref="RefusedArrayBox{T}"/>).
     /// </para>
     /// </remarks>
-    internal static ж<array<T>> PointerOfLength(ж<array<T>> pointer, nint length, ReadOnlySpan<long> inner = default, object? source = null)
+    internal static ж<array<T>> PointerOfLength(ж<array<T>> p, nint length, ReadOnlySpan<long> inner = default, object? source = null)
     {
-        // A native window carries its own N, and a pointer over the bytes of a field its own too: neither has elements to share.
-        if (pointer.IsNilPointer || ((IGoReflectBox)pointer).ShareArrayElements() is not { Backing: T[] } own)
-            return pointer;
+        if (!p.TryArrayStart(out IArray array, out Array start, out nint low) || start is not T[] backing)
+            return p;
 
-        SharedElements whole = ArrayLengths.Whole(pointer, own, out object root);
+        if (!ArrayLengths.InnerAre(new SharedElements(backing, (int)low, (int)array.Length), inner))
+            return new RefusedArrayBox<array<T>>(p, [length, .. inner]);
 
-        if (!ArrayLengths.InnerAre(whole, inner))
-            return new RefusedArrayBox<array<T>>(root);
+        nint available = backing.Length - low;
 
-        // N past the end of an array that lies inside another: Go's memory goes on into the next inner array. An N past the
-        // end of the outer one too is no length but the promise of a buffer, and is clamped.
-        if (length > whole.Length)
+        // Go's memory goes on into the next inner array. An N past the end of the outer one too is no length but the promise
+        // of a buffer, and is clamped.
+        if (length > available)
         {
             if (source is not null and not ж<array<T>> && GoReflect.PointeeArrayDims(source) is { Length: > 1 } dims && length <= product(dims))
-                return new RefusedArrayBox<array<T>>(source);
+                return new RefusedArrayBox<array<T>>(source, [length, .. inner]);
 
-            if (root is ElemRefBox<array<T>> row && row.TryGetElementStorage(out array<T>[]? rows, out nint first) && length <= (rows.Length - first) * whole.Length)
-                return new RefusedArrayBox<array<T>>(root);
+            if (ReinterpretAliasing.UltimateRoot(p) is ElemRefBox<array<T>> row && row.TryGetElementStorage(out array<T>[]? rows, out nint first) &&
+                length <= (rows.Length - first) * available)
+            {
+                return new RefusedArrayBox<array<T>>(row, [length, .. inner]);
+            }
         }
 
-        nint window = length < whole.Length ? length : whole.Length;
+        nint window = Math.Min(length, available);
 
-        return window == own.Length ? root as ж<array<T>> is { } same && whole.Length == window ? same : pointer :
-               window == whole.Length && root is ж<array<T>> longer ? longer :
-               SharedArrayBox<array<T>>.TryOver(root, whole with { Length = (int)window }) ?? pointer;
+        return window == array.Length ? p : new StandardBox<array<T>>(new array<T>(backing, (int)low, (int)window));
 
         static nint product(nint[] dims)
         {

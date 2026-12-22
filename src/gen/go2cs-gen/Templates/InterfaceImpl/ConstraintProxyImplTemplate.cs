@@ -66,8 +66,8 @@ internal class ConstraintProxyImplTemplate : TemplateBase
                  // Go pointer-interface equality is pointer identity: proxies over the same box compare equal.
                  public override bool Equals(object? obj) => obj switch
                  {
-                     IжAdapter adapter => ReferenceEquals(adapter.Box, m_box),
-                     ж<{{ElementName}}> box => ReferenceEquals(box, m_box),
+                     IжAdapter adapter => object.Equals(m_box, adapter.Box),
+                     ж<{{ElementName}}> box => object.Equals(m_box, box),
                      _ => ReferenceEquals(obj, this)
                  };
 

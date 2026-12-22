@@ -82,6 +82,8 @@ internal sealed class NilArrayBox<T> : StandardBox<T>, IGoArrayDimsPointer
 
     /// <summary>The Go array dimensions of the reached map's key — <c>*map[[2]int32]bool</c> ⇒ <c>{2}</c>.</summary>
     public long[]? KeyDims => m_keyDims;
+
+    private protected override nint PointeeArrayLength => m_dims is [var length, ..] ? (nint)length : -1;
 }
 
 /// <summary>
