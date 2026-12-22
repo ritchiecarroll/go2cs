@@ -153,7 +153,7 @@ named-array receiver, and named-array parameter; runtime hits this in `select.go
 `mprof.go`'s `stk[:n:n]` (locals) and `mpallocbits.go`'s `pageBits` receiver methods (`clear(b[:])`).) An index-only
 `for i := range p` over a `*[N]T` reads no element: a box passes the type's length beside the pointer (`range(p, N)`),
 so a nil `p` ranges N times as in Go, and a deref-aliased pointer parameter or receiver ranges the count itself
-(`range(N)`) — see
+(`range(/* p */ N)`) — see
 [An index-only range over a slice or array reads no element](labels-and-loop-variables.md#an-index-only-range-over-a-slice-or-array-reads-no-element).
 
 **Named-slice pointer reinterpret (`(*[][]byte)(buf)` with `buf *Buffers`).** Go converts a pointer-to-named-slice to a pointer to its underlying slice type freely — net's `fd.pfd.Writev((*[][]byte)(buf))`, where poll's `Writev` *reslices the header through the pointer* (`consume` advances `*v`), and the caller must observe it. The C# boxes `ж<Buffers>` and `ж<slice<slice<byte>>>` are unrelated generic instantiations (CS0030), so the conversion emits a **field view over the wrapper's own backing slice**:
@@ -728,12 +728,22 @@ a lookup and then the x, y and z views of each (P-256 R3). -->
 An array's length is part of its Go type, so Go does not evaluate `x` in `len(x)`, `cap(x)` or `for i := range x` unless
 `x` calls a function or receives from a channel. For a nil `h`, `len(h.a)` is 4, where the C# `len(h.a)` reads `h.a`
 first and panics. The converter writes the constant where reading `x` could panic: through a pointer, a slice index or a
-type assertion.
+type assertion. The Go text stands before the constant in a comment, and an index-only range over such an array names
+the array the same way:
+
+<!-- source: src/tests/Behavioral/ArrayLengthUnevaluated/main.cs.target:134, 138-140 -->
+```csharp
+        fmt.Println(/* len(h.a) */ (nint)4, /* cap(h.a) */ (nint)4, /* len((*h).a) */ (nint)4, /* len(h.in.b) */ (nint)5, /* len(h.m) */ (nint)2, /* len(h.m[0]) */ (nint)3, /* len(h.nam) */ (nint)6);
+…
+        foreach (var i in range(/* h.a */ 4)) {
+            fmt.Print(i, " ");
+        }
+```
 
 It keeps the Go text where the function has already read through the same pointer on every path, since a nil one has
 panicked by then. After `x.a[2] = 5`:
 
-<!-- source: src/tests/Behavioral/ArrayLengthUnevaluated/main.cs.target:222 -->
+<!-- source: src/tests/Behavioral/ArrayLengthUnevaluated/main.cs.target:227 -->
 ```csharp
     fmt.Println(len(x.a), x.a, len(x.@in.b), len(x.a[1..3]));
 ```
@@ -742,9 +752,9 @@ Go's `len` is an `int`, and a bare C# literal is Go's `int32`: `9.Lsh(40)` is 0,
 `%T`. So the constant takes an `nint` cast, except where its place already makes it one, such as a comparison with an
 `int` or an index:
 
-<!-- source: src/tests/Behavioral/ArrayLengthUnevaluated/main.cs.target:283 -->
+<!-- source: src/tests/Behavioral/ArrayLengthUnevaluated/main.cs.target:288 -->
 ```csharp
-    fmt.Println(x, ((nint)9).Lsh(sh), 9 * big, -((nint)9) * big, 9 * 9 * big);
+    fmt.Println(x, (/* len(p) */ (nint)9).Lsh(sh), /* len(p) */ 9 * big, -(/* len(p) */ (nint)9) * big, /* len(p) */ 9 * /* len(p) */ 9 * big);
 ```
 
 (Guarded by `ArrayLengthUnevaluated`.)

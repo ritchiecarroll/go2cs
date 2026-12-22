@@ -184,7 +184,7 @@ internal static ж<deep> backP<P>(P p)
 
 internal static nint sizeP<P>(P p)
     where P : /* ~*[3]int */ ICorePointer<P, array<nint>>
-{ return 3; }
+{ return /* len(p) */ 3; }
 
 partial interface Cmp {
 }
@@ -229,7 +229,7 @@ internal static nint sumRange<P>(P p)
     where P : /* ~*[3]int */ ICorePointer<P, array<nint>>
 {
     nint s = 0;
-    foreach (var i in range(3)) {
+    foreach (var i in range(/* p */ 3)) {
         s += i;
     }
     foreach (var (_, v) in range(p.Value)) {
@@ -240,7 +240,7 @@ internal static nint sumRange<P>(P p)
         s += i * v;
     }
     nint n = 0;
-    foreach (var _ᴛ1 in range(3)) {
+    foreach (var _ᴛ1 in range(/* p */ 3)) {
         n++;
     }
     return s * 10 + n;
@@ -262,7 +262,7 @@ internal static nint sumKeys<P>(P p)
     where P : /* ~*[3]int */ ICorePointer<P, array<nint>>
 {
     nint s = 0;
-    foreach (var i in range(3)) {
+    foreach (var i in range(/* p */ 3)) {
         s += i;
     }
     return s;
@@ -342,7 +342,7 @@ internal static (ж<deep>, nint, slice<ж<deep>>, plainHolder, plainHolder, slic
 
 internal static (nint, nint) sizeExact(ж<array<nint>> p)
     /* where P : *[3]int (erased: P renders as ж<array<nint>>) */
-{ return ((nint)3, (nint)3); }
+{ return (/* len(p) */ (nint)3, /* cap(p) */ (nint)3); }
 
 internal static partial nint sizeCall<P>(Func<P> f)
     where P : /* ~*[3]int */ ICorePointer<P, array<nint>>

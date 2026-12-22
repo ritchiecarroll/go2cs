@@ -32,7 +32,7 @@ internal static void main() {
 
     var g = new Features(Ꮡ(new flagSet(new uint8[]{7, 8}.array())));
     g.Value[1] = (uint8)(g.Value[0] + 1);
-    fmt.Println(g.Value[0], g.Value[1], (nint)2);
+    fmt.Println(g.Value[0], g.Value[1], /* len(g) */ (nint)2);
 
     nint sum = 0;
     foreach (var (i, b) in range(g.Value)) {

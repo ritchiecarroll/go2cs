@@ -23,6 +23,7 @@ import (
 	"go/token"
 	"go/types"
 	"math"
+	"strings"
 )
 
 // unevaluatedArrayLength answers the constant length to write for expr, the operand of a len, a cap or an index-only
@@ -288,24 +289,53 @@ func (v *Visitor) currentFuncParents() map[ast.Node]ast.Node {
 	return v.funcParents
 }
 
-// foldedLength renders length for the call to len or cap it replaces. Go's result is an int, and a bare C# literal is
-// an `int`, Go's int32: `9.Lsh(40)` is 0, and boxed in an `any` it is an int32. So the literal takes an nint cast,
-// unless its place makes it one.
+// foldedLength renders length for the call to len or cap it replaces, behind the Go text of the call:
+// `/* len(h.a) */ (nint)4`. Go's result is an int, and a bare C# literal is an `int`, Go's int32: `9.Lsh(40)` is 0, and
+// boxed in an `any` it is an int32. So the literal takes an nint cast, unless its place makes it one.
 func (v *Visitor) foldedLength(callExpr *ast.CallExpr, length int64) string {
+	goText := v.goTextComment(callExpr)
+
 	if length > math.MaxInt32 {
-		return "(" + csNintLiteral(length) + ")"
+		return "(" + goText + csNintLiteral(length) + ")"
 	}
 
 	if v.literalIsNint(callExpr) {
-		return fmt.Sprintf("%d", length)
+		return fmt.Sprintf("%s%d", goText, length)
 	}
 
 	switch v.currentFuncParents()[callExpr].(type) {
 	case *ast.CallExpr, *ast.CompositeLit, *ast.KeyValueExpr, *ast.ReturnStmt, *ast.AssignStmt, *ast.SendStmt:
-		return fmt.Sprintf("(nint)%d", length)
+		return fmt.Sprintf("%s(nint)%d", goText, length)
 	}
 
-	return fmt.Sprintf("((nint)%d)", length)
+	return fmt.Sprintf("(%s(nint)%d)", goText, length)
+}
+
+// goTextComment is the Go text of expr as a C# comment, with a space after it.
+func (v *Visitor) goTextComment(expr ast.Expr) string {
+	return "/* " + v.commentText(expr) + " */ "
+}
+
+// commentText is the Go text of expr on one line, with nothing in it that closes a C# block comment.
+func (v *Visitor) commentText(expr ast.Expr) string {
+	text := strings.TrimSpace(v.getPrintedNode(expr))
+
+	if strings.Contains(text, "\n") {
+		text = strings.Join(strings.Fields(text), " ")
+	}
+
+	return strings.ReplaceAll(text, "*/", "* /")
+}
+
+// arrayLengthNote is what the comment beside an array's constant length says: converted, the C# text of the length
+// expression, or its Go text where the C# holds a comment of its own (a folded `len` or `unsafe.Sizeof`), since C# does
+// not nest block comments.
+func (v *Visitor) arrayLengthNote(length ast.Expr, converted string) string {
+	if strings.Contains(converted, "/*") {
+		return v.commentText(length)
+	}
+
+	return converted
 }
 
 // literalIsNint reports whether C# reads a bare integer literal in expr's place as an nint, or converts it to one.

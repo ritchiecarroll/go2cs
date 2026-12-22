@@ -46,7 +46,7 @@ internal static void main() {
 
     fmt.Println("element identity:", p.Ꮡelem<uint16>(0) == Ꮡelem(dst, 2), "windowed identity:", p.Ꮡelem<uint16>(2) == Ꮡelem(dst, 4));
 
-    fmt.Println("array length:", (nint)4, len(p.Value));
+    fmt.Println("array length:", /* len(p) */ (nint)4, len(p.Value));
 
     ref var raw = ref heap(new array<byte>(8), out var Ꮡraw);
     foreach (var i in range(len(raw))) {

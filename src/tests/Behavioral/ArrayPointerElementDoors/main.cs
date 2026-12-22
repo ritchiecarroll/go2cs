@@ -240,15 +240,15 @@ internal static void lengths() {
 
     @unsafe.Pointer none = default;
 
-    fmt.Println("len, cap native         :", (nint)4, (nint)4, (nint)4, (nint)64);
-    fmt.Println("len, cap Go, 64 behind  :", (nint)4, (nint)4, (nint)4);
-    fmt.Println("len, cap nil            :", (nint)4, (nint)4);
+    fmt.Println("len, cap native         :", /* len(*(*[4]byte)(n)) */ (nint)4, /* cap(*(*[4]byte)(n)) */ (nint)4, /* len((*[4]byte)(n)) */ (nint)4, /* len(*(*smallMem)(n)) */ (nint)64);
+    fmt.Println("len, cap Go, 64 behind  :", /* len(*(*[4]byte)(g)) */ (nint)4, /* cap(*(*[4]byte)(g)) */ (nint)4, /* cap((*[4]byte)(g)) */ (nint)4);
+    fmt.Println("len, cap nil            :", /* len(*(*[4]byte)(none)) */ (nint)4, /* cap((*[4]byte)(none)) */ (nint)4);
     fmt.Println("len with a call         :", len(@unsafe.Pointer.LoadArray<byte>(ptr(p), 4)));
 
     nint sum = 0;
     nint rounds = 0;
 
-    foreach (var i in range(4)) {
+    foreach (var i in range(/* *(*[4]byte)(g) */ 4)) {
         rounds++;
         sum += i;
     }
@@ -257,7 +257,7 @@ internal static void lengths() {
 
     rounds = 0;
 
-    foreach (var _ᴛ1 in range(4)) {
+    foreach (var _ᴛ1 in range(/* *(*[4]byte)(none) */ 4)) {
         rounds++;
     }
 

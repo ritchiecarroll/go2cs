@@ -127,7 +127,7 @@ internal static void main() {
     var q1ʗ1 = q1;
     line("(*[4]*int) elem len", [GoFunc("main.func27")] () => reflect.TypeOf(q1ʗ1.OrTypedNil(4L)).Elem().Len());
     var q1ʗ2 = q1;
-    line("(*[4]*int) len, read", [GoFunc("main.func28")] () => fmt.Sprint((nint)4, " ", q1ʗ2.Value[2].Value));
+    line("(*[4]*int) len, read", [GoFunc("main.func28")] () => fmt.Sprint(/* len(*q1) */ (nint)4, " ", q1ʗ2.Value[2].Value));
     ref var a2 = ref heap<array<@string>>(array<@string>(["x", "y"]), out var Ꮡa2);
     var q2 = Ꮡa2;
     var q2ʗ1 = q2;

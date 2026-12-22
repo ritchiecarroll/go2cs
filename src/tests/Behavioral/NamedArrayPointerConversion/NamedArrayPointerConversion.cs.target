@@ -13,14 +13,14 @@ internal static void main() {
     var q = Ꮡ(new MyArray(new array<byte>(4)));
     q.Value[0] = 7;
     q.Value[3] = 8;
-    fmt.Println("B1 fresh:", q.Value, "len:", (nint)4);
+    fmt.Println("B1 fresh:", q.Value, "len:", /* len(*q) */ (nint)4);
 
     var z = Ꮡ(new MyEmptyArray(new array<byte>(0)));
-    fmt.Println("B2 zero-length:", z.Value, "len:", (nint)0);
+    fmt.Println("B2 zero-length:", z.Value, "len:", /* len(*z) */ (nint)0);
 
     var n = Ꮡ(new MyInts(new array<nint>(3)));
     n.Value[1] = 5;
-    fmt.Println("B3 ints:", n.Value, "len:", (nint)3);
+    fmt.Println("B3 ints:", n.Value, "len:", /* len(*n) */ (nint)3);
 
     var a = Ꮡ(new MyArray(new array<byte>(4)));
     var b = Ꮡ(new MyArray(new array<byte>(4)));

@@ -6455,7 +6455,7 @@ partial struct digest {
 }
 
 internal static void bump(this ref digest d) {
-    foreach (var i in range(len(d.h))) {
+    foreach (var i in range(/* d.h */ 4)) {
         d.h[i]++;
     }
     d.x[0]++;
@@ -7276,11 +7276,11 @@ VariadicPackPassThrough/VariadicPackPassThrough.go:11 `for i := range xs {`
 The string control: src/go2cs/rangeIndexOnly_test.go:281 `expect("overString", "foreach (var (i, _) in str)")`;
 the nil pointer: :261 `expect("overNilPointer", "foreach (var i in range(nilp, 4))")`. -->
 <!-- The count range: src/go2cs/visitRangeStmt.go:967-968 `case isArrayPointee && rangedThroughPointer && derefdValue:`
-then `foreach (%s%s in range(%d))`, and :980 `foreach (%s%s in range(%s, %d))` for a pointer held in a variable.
-src/go2cs/rangeIndexOnly_test.go:267 `expect("overPointerParam", "foreach (var i in range(2))")` and :269
-`expect("setAll", "foreach (var i in range(4))")`; src/go2cs/rangeNilPointerArray_test.go:24
+then `foreach (%s%s in range(%s%d))`, and :980 `foreach (%s%s in range(%s, %d))` for a pointer held in a variable.
+src/go2cs/rangeIndexOnly_test.go:267 `expect("overPointerParam", "foreach (var i in range(/* p */ 2))")` and :269
+`expect("setAll", "foreach (var i in range(/* b */ 4))")`; src/go2cs/rangeNilPointerArray_test.go:24
 `func TestRangeOverPointerArrayValueIsCountRange(t *testing.T) {`; the behavioral PointerArrayRange ranges a nil
-lowered parameter, a nil aliased one and a nil receiver (src/tests/Behavioral/PointerArrayRange/main.cs.target:16 `foreach (var i in range(3)) {`). Go spec,
+lowered parameter, a nil aliased one and a nil receiver (src/tests/Behavioral/PointerArrayRange/main.cs.target:16 `foreach (var i in range(/* p */ 3)) {`). Go spec,
 For statements with range clause: with at most one iteration variable and a constant len(x), the range expression
 is not evaluated. Before H's seat (claude/h-range-nil-ptrarray, 55ffd992e1) a nil pointer parameter or receiver
 faulted at `range(p)`; C2 measured that on linux/amd64 at 3e3f18925a (Go 1.26.10 printed 3 and 4). -->
@@ -7289,7 +7289,7 @@ names only the index (`for i := range s`, `for i, _ := range s`, or `for range s
 `range(len(s))`, which reads the length once and counts the indexes, as Go does. The same holds for a variadic parameter
 that the converter emits as golib's stack-only `sslice<T>` ([Slices and Arrays](#slices-and-arrays)). A pointer
 to an array held in a variable passes its type's length, `range(p, N)`, so a nil one ranges `N` times without
-being read, as in Go. A pointer parameter or pointer receiver ranges the count itself, `range(N)`. In C# it
+being read, as in Go. A pointer parameter or pointer receiver ranges the count itself, `range(/* p */ N)`. In C# it
 arrives already dereferenced, as a `ref` to the array, which is null for a nil pointer and faults when read.
 Leaving it out is safe: Go does not evaluate the range operand when at most one iteration variable is present
 and the length is constant, so a nil one ranges `N` times there too. A string keeps the pair form, `foreach (var (i, _) in s)`, because its indexes are the byte offsets
@@ -9608,7 +9608,7 @@ partial struct digest {
 }
 
 internal static void bump(this ref digest d) {
-    foreach (var i in range(len(d.h))) {
+    foreach (var i in range(/* d.h */ 4)) {
         d.h[i]++;
     }
     d.x[0]++;
@@ -11029,15 +11029,15 @@ partial struct row /*[4]uint32*/;
 partial struct grid /*[3]row*/;
 …
     var g = @new<grid>();
-    for (nint j = 0; j < 3; j++) {
+    for (nint j = 0; j < /* len(g) */ 3; j++) {
         populate(g.at<row>(j), (uint32)(j * 10));
     }
 ```
 
 `populate` takes a `*row` and writes through it, so its writes land in `g`'s rows. `len` of an array is a
-constant, so `len(g)` is written `3` ([Built-in Functions](#built-in-functions)). For an array local `a`
+constant, so `len(g)` is written `/* len(g) */ 3` ([Built-in Functions](#built-in-functions)). For an array local `a`
 that lives in a box, the same address is `Ꮡa.at<T>(i)`. A field's address, `&x.f`, is `Ꮡx.Ꮡf`, the field's
-generated address property; the pointer-receiver rule in this section shows that form. <!-- array element: PointerToArrayElementAddress/main.go:29#2e99e7 -> main.cs.target:22#e5ae00; populate: main.go:18-22#b085a9 -> main.cs.target:11-17#efc9a6; boxed array local: ArrayRangeSnapshot/ArrayRangeSnapshot.cs.target:148 `Ꮡa.at<nint>(2)`; field: src/tests/Behavioral/ReceiverFieldAddress/main.go:17#519acf -> main.cs.target:22#576036; field-reference accessors such as Counter.Ꮡn come from the struct template, src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:182#4d06a7 ({{FieldReferences}}) -->
+generated address property; the pointer-receiver rule in this section shows that form. <!-- array element: PointerToArrayElementAddress/main.go:29#2e99e7 -> main.cs.target:22#e5ae00; populate: main.go:18-22#b085a9 -> main.cs.target:11-17#ec7968; boxed array local: ArrayRangeSnapshot/ArrayRangeSnapshot.cs.target:148 `Ꮡa.at<nint>(2)`; field: src/tests/Behavioral/ReceiverFieldAddress/main.go:17#519acf -> main.cs.target:22#576036; field-reference accessors such as Counter.Ꮡn come from the struct template, src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:182#4d06a7 ({{FieldReferences}}) -->
 
 **A pointer parameter keeps the box and binds a `ref` alias.** The box parameter is named with the `Ꮡ`
 prefix. When the body dereferences it, the first line binds the Go name to the value with `DerefOrNull()`,

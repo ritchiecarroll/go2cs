@@ -529,7 +529,7 @@ internal static nint sumRange<P>(P p)
     where P : /* ~*[3]int */ ICorePointer<P, array<nint>>
 {
     nint s = 0;
-    foreach (var i in range(3)) {
+    foreach (var i in range(/* p */ 3)) {
         s += i;
     }
     foreach (var (_, v) in range(p.Value)) {
@@ -540,7 +540,7 @@ internal static nint sumRange<P>(P p)
         s += i * v;
     }
     nint n = 0;
-    foreach (var _ᴛ1 in range(3)) {
+    foreach (var _ᴛ1 in range(/* p */ 3)) {
         n++;
     }
     return s * 10 + n;

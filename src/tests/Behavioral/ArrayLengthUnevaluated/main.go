@@ -3,7 +3,10 @@
 // receives is evaluated, and so is one ranged for its values.
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"unsafe"
+)
 
 type hdr struct {
 	a   [4]int
@@ -169,7 +172,9 @@ func main() {
 	const c2 = len([3]int{})
 	fmt.Println(c, c2)
 	var arr2 [len(h.a)]int
-	fmt.Println(len(arr2))
+	type local [len(h.a) + 1]int
+	var bytes [unsafe.Sizeof(arr2)]byte
+	fmt.Println(len(arr2), local{}, len(bytes))
 	x := &hdr{}
 	x.a[2] = 5
 	fmt.Println(len(x.a), x.a, len(x.in.b), len(x.a[1:3]))

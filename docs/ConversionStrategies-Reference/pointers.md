@@ -4198,7 +4198,7 @@ dereference that reads only the index runs `N` rounds the same way:
 ```
 <!-- source: src/tests/Behavioral/ArrayPointerElementDoors/main.cs.target:244 -->
 ```csharp
-    fmt.Println("len, cap Go, 64 behind  :", 4, 4, 4);
+    fmt.Println("len, cap Go, 64 behind  :", /* len(*(*[4]byte)(g)) */ (nint)4, /* cap(*(*[4]byte)(g)) */ (nint)4, /* cap((*[4]byte)(g)) */ (nint)4);
 ```
 <!-- source: src/tests/Behavioral/ArrayPointerElementDoors/main.go:274 -->
 ```go
@@ -4771,7 +4771,7 @@ the end of the struct is refused by name:
 ```csharp
     var p = Ꮡ(new P(1, 2));
     var ar = @unsafe.ArrayPointer<nint>.Of(p.ᏑA, 2);
-    fmt.Println("1 first field as [2]int:", ar.ElementRef(0), ar.ElementRef(1), 2);
+    fmt.Println("1 first field as [2]int:", ar.ElementRef(0), ar.ElementRef(1), /* len(ar) */ (nint)2);
 
     ar.ElementRef(1) = 9;
     fmt.Println("2 write through to the next field:", p.B, @unsafe.ArrayPointer<nint>.Load(ar));

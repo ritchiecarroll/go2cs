@@ -66,7 +66,7 @@ internal static void main() {
     @try("declared [0]", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func11")] () => describe(reflect.TypeOf(new Fixed()).Field(0).Type));
     @try("declared [3]", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func12")] () => describe(reflect.TypeOf(new Fixed()).Field(1).Type));
     @try("slice argument", [GoFunc("main.func13")] () => reflect.TypeOf(new Plain<slice<nint>>()).Field(0).Type.String());
-    @try("value length", [GoFunc("main.func14")] () => fmt.Sprint((nint)3));
+    @try("value length", [GoFunc("main.func14")] () => fmt.Sprint(/* len(Plain[[3]int]{V: [3]int{1, 2, 3}}.V) */ (nint)3));
 
     fmt.Println("not reached in the conversion:", new Plain<array<nint>>().Zero());
 }
