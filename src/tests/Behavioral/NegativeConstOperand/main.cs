@@ -41,6 +41,9 @@ internal static void main() {
     if (((nint)(-1) & i) == 6 && ((nint)(-1) & i) != ((nint)(-2) | i)) {
         fmt.Println("equal");
     }
+
+    any text = ((@string)(rune)(-1));
+    fmt.Println(((@string)(nint)low) == "\ufffd"u8, AreEqual(((@string)((nint)(-1))), text));
 }
 
 } // end main_package

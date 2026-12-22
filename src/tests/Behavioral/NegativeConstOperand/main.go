@@ -34,4 +34,8 @@ func main() {
 	if -1&i == 6 && -1&i != -2|i {
 		fmt.Println("equal")
 	}
+
+	// A string conversion of a constant that is no code point.
+	var text any = string(rune(-1))
+	fmt.Println(string(low) == "\ufffd", string(-1) == text)
 }
