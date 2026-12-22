@@ -1252,6 +1252,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckFuncLiteralDeclaredResultIface() => CheckTarget("FuncLiteralDeclaredResultIface");
 
     [TestMethod]
+    public void CheckFuncLiteralOperand() => CheckTarget("FuncLiteralOperand");
+
+    [TestMethod]
     public void CheckFuncMethodSameNameCollision() => CheckTarget("FuncMethodSameNameCollision");
 
     [TestMethod]
@@ -4391,6 +4394,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckWitnessKeptBody() => CheckTarget("WitnessKeptBody");
+
+    [TestMethod]
+    public void CheckWitnessMethodValue() => CheckTarget("WitnessMethodValue");
 
     [TestMethod]
     public void CheckWitnessNamedPointerMethod() => CheckTarget("WitnessNamedPointerMethod");
