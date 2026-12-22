@@ -902,6 +902,7 @@ grpc calls `before` on each option, and that is `EmptyCallOption`'s. In C# the m
 assembly, so the code generated for `retryOption` can neither see it nor call it. The converter can, so it records the
 method and the embedded fields that lead to it, once for the type:
 
+<!-- illustration: the record a conversion of etcd's client writes (not in the tree) -->
 ```csharp
 [assembly: GoForeignPromotion(typeof(retryOption), "after", "EmptyCallOption")]
 [assembly: GoForeignPromotion(typeof(retryOption), "before", "EmptyCallOption")]
@@ -910,6 +911,7 @@ method and the embedded fields that lead to it, once for the type:
 go2cs-gen implements the interface member by following those fields to the embedded value and calling the method
 through .NET's `UnsafeAccessor`, which binds a method of another assembly by name and signature, under Native AOT too:
 
+<!-- illustration: go2cs-gen output, shortened (generated files are not tracked) -->
 ```csharp
 error CallOption.before(ж<callInfo> c) => promotedᴛ.before(this.EmptyCallOption, c);
 ```
