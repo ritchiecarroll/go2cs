@@ -1218,7 +1218,7 @@ public class ImplementGenerator : ISourceGenerator
                     // same rule it binds a promotion two levels down through value embeds from other packages, and a
                     // member the pointer-embed arm declines because a named *X field and a real *E embed both declare
                     // it (that one already compiled, through the class's value overload). Last, so arms above win.
-                    if (CrossPackageForwarderClass((INamedTypeSymbol)structType) is INamedTypeSymbol xpkgClass)
+                    if (GoMethodHosts.CrossPackageForwarderClass((INamedTypeSymbol)structType) is INamedTypeSymbol xpkgClass)
                     {
                         string xpkgName = xpkgClass.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
@@ -1387,6 +1387,16 @@ public class ImplementGenerator : ISourceGenerator
                                 break;
 
                             (string embedName, string embedTypeName) = valueEmbedHops[0];
+
+                            // Go selects it through another embed (GoSelectedEmbed), a pointer one here: the only value
+                            // embed is no reason to take it, whatever that embed holds further down.
+                            // `struct{ lib.PFar; *WPN }` went to PFar's Decode where Go calls the shallower one WPN has.
+                            if (currentTypeSymbol is not null &&
+                                GoSelectedEmbed(currentTypeSymbol, GetSimpleName(method.Name).TrimStart('@'), syntaxContext.SemanticModel.Compilation.Assembly) is (true, string selected) &&
+                                selected.TrimStart('@') != embedName.TrimStart('@'))
+                            {
+                                break;
+                            }
 
                             // Resolve the embedded field's TYPE SYMBOL from the current struct symbol —
                             // the converter emits the embed as a `partial ref {Type} {Name}` property (and
@@ -3496,7 +3506,7 @@ public class ImplementGenerator : ISourceGenerator
     // VALUE receiver whose type IS the struct is taken: the static call passes the struct's value.
     private static Dictionary<string, string>? CrossPackageForwarderMethods(INamedTypeSymbol structType)
     {
-        if (CrossPackageForwarderClass(structType) is not INamedTypeSymbol forwarders)
+        if (GoMethodHosts.CrossPackageForwarderClass(structType) is not INamedTypeSymbol forwarders)
             return null;
 
         string forwardersName = forwarders.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
@@ -3513,19 +3523,6 @@ public class ImplementGenerator : ISourceGenerator
         }
 
         return classes.Count == 0 ? null : classes;
-    }
-
-    // The cross-package forwarder class of a struct, beside its package class in the struct's own namespace, or null.
-    private static INamedTypeSymbol? CrossPackageForwarderClass(INamedTypeSymbol structType)
-    {
-        INamedTypeSymbol? packageClass = structType.ContainingType;
-
-        while (packageClass?.ContainingType is not null)
-            packageClass = packageClass.ContainingType;
-
-        return packageClass?.ContainingNamespace?
-            .GetTypeMembers(Templates.StructType.StructTypeTemplate.XpkgClassName(packageClass.Name, structType.Name))
-            .FirstOrDefault();
     }
 
     // Whether code compiled into current can reach an internal member of assembly: its own, or one granting it access.
@@ -3822,7 +3819,8 @@ public class ImplementGenerator : ISourceGenerator
 
     // Whether type has a Go method named member, and how far below type Go reaches it: 0 for a method the type
     // declares, a static of its package class, method holders or promoted-method class whose receiver is the type or its
-    // box; the Depth of its [GoPromoted(Depth = N)] mark for a defined type's Go method set entry; null for none.
+    // box; the Depth of its [GoPromoted(Depth = N)] mark for a defined type's Go method set entry and for a method the
+    // type promotes, from its own package or another; null for none (GoMethodHosts.RankedMethods).
     //
     // The method may be declared under its marked name: the converter renames a func type's method that shares its name
     // with a member of every delegate (Common.IsDelegateMemberName), and the forwarders that promote it keep that name.
@@ -3868,30 +3866,14 @@ public class ImplementGenerator : ISourceGenerator
 
         int? depth = null;
 
-        foreach (IMethodSymbol method in GoMethodHosts.PackageMethods(packageClass, type, member))
+        foreach ((_, int entryDepth) in GoMethodHosts.RankedMethods(packageClass, type, member))
         {
-            if (method is not { IsStatic: true, Parameters.Length: > 0 } ||
-                !SymbolEqualityComparer.Default.Equals(GoReceiverElement(method.Parameters[0].Type).OriginalDefinition, type.OriginalDefinition))
-                continue;
-
-            int entryDepth = MethodSyntaxExtensions.EntryDepthOf(method);
-
-            // A promoted forwarder that does not say how deep is not ranked as a method the type declares: it is one level
-            // down at least. That is a plain [GoPromoted], and the unmarked box shim beside each forwarder of a
-            // promoted-method class, whose marked twin says the depth.
-            if (entryDepth == 0 && (GoMethodHosts.IsPromotedMark(method) || GoMethodHosts.IsPromotedHostShim(method)))
-                continue;
-
             if (depth is null || entryDepth < depth)
                 depth = entryDepth;
         }
 
         return depth;
     }
-
-    // The receiver type a Go method's first parameter names: the element of a box `ж<T>`, or the type itself.
-    private static ITypeSymbol GoReceiverElement(ITypeSymbol type) =>
-        type is INamedTypeSymbol { Name: "ж", TypeArguments: [var element] } ? element : type;
 
     private static INamedTypeSymbol? ResolveValueEmbedType(ITypeSymbol structType, string embedName) =>
         structType.GetMembers(embedName)

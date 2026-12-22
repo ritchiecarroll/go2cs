@@ -114,6 +114,61 @@ internal static class GoMethodHosts
     }
 
     /// <summary>
+    /// Gets the Go methods <paramref name="type"/> has, each with how many embeds below it Go reaches the method: 0 for
+    /// one it declares, and the depth its <c>[GoPromoted(Depth = N)]</c> mark says for one it promotes from its own
+    /// package or another, or for a defined type's method set entry. With a <paramref name="name"/>, the methods of it.
+    /// </summary>
+    /// <remarks>
+    /// A forwarder that does not say its depth is left out, since it is one level down at least: the unmarked box form
+    /// beside each marked forwarder, and every forwarder of an assembly built before the mark. The methods a type
+    /// promotes from ANOTHER package are in its cross-package class, which carries no host attribute and is found by
+    /// its name (<see cref="CrossPackageForwarderClass"/>).
+    /// </remarks>
+    public static IEnumerable<(IMethodSymbol Method, int Depth)> RankedMethods(INamedTypeSymbol packageClass, INamedTypeSymbol type, string? name = null)
+    {
+        INamedTypeSymbol? crossPackage = CrossPackageForwarderClass(type);
+        IEnumerable<ISymbol> forwarders = crossPackage is null ? [] : name is null ? crossPackage.GetMembers() : crossPackage.GetMembers(name);
+        IEnumerable<IMethodSymbol> methods = name is null ? PackageMethods(packageClass, type) : PackageMethods(packageClass, type, name);
+
+        foreach (IMethodSymbol method in methods.Concat(forwarders.OfType<IMethodSymbol>()))
+        {
+            if (method is not { IsStatic: true, Parameters.Length: > 0 })
+                continue;
+
+            ITypeSymbol receiver = method.Parameters[0].Type;
+
+            if (receiver is INamedTypeSymbol { Name: "ж", TypeArguments: [ITypeSymbol element] })
+                receiver = element;
+
+            if (!SymbolEqualityComparer.Default.Equals(receiver.OriginalDefinition, type.OriginalDefinition))
+                continue;
+
+            int depth = MethodSyntaxExtensions.EntryDepthOf(method);
+
+            if (depth == 0 && (IsPromotedMark(method) || IsPromotedHostShim(method) || SymbolEqualityComparer.Default.Equals(method.ContainingType, crossPackage)))
+                continue;
+
+            yield return (method, depth);
+        }
+    }
+
+    /// <summary>
+    /// Gets the class that holds the forwarders of the methods <paramref name="type"/> promotes from another package,
+    /// beside its package class in the type's own namespace, or null when it has none.
+    /// </summary>
+    public static INamedTypeSymbol? CrossPackageForwarderClass(INamedTypeSymbol type)
+    {
+        INamedTypeSymbol? packageClass = type.ContainingType;
+
+        while (packageClass?.ContainingType is not null)
+            packageClass = packageClass.ContainingType;
+
+        return packageClass?.ContainingNamespace?
+            .GetTypeMembers(Templates.StructType.StructTypeTemplate.XpkgClassName(packageClass.Name, type.Name))
+            .FirstOrDefault();
+    }
+
+    /// <summary>
     /// Gets the classes that hold the methods <paramref name="type"/> declares, in the ordinal order of their
     /// names; none when its package class holds them.
     /// </summary>
