@@ -124,8 +124,8 @@ in, or the package that declares the type, converts an `unsafe.Pointer` to that 
 get no warning.
 
 A header that is a named field of such a struct, `(*outer)(unsafe.Pointer(&v)).h.Len = n` or `.h = other`, is stored as in
-Go. It panics by name where the `*outer` is a function's parameter or a method's receiver, and where the header is two
-structs deep. So do a store through a header in an array or a slice of headers laid over other memory, and one through
+Go. It panics by name where the `*outer` is a function's parameter or a method's receiver, where the header is two
+structs deep, and where it is a string's header. So do a store through a header in an array or a slice of headers laid over other memory, and one through
 `unsafe.Slice` of the header pointer.
 
 A header built through a new cast at each store, `(*reflect.SliceHeader)(unsafe.Pointer(&b)).Data = d` and then the same

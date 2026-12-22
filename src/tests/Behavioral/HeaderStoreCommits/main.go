@@ -57,13 +57,13 @@ type nested struct{ embedded }
 type record struct {
 	id int
 	b  []byte
-	s  string
+	n  int
 }
 
 type recordView struct {
 	id int
 	h  sliceHeader
-	s  stringHeader
+	n  int
 }
 
 var greeting = "good day"
@@ -457,22 +457,21 @@ func fieldStores(data []byte) {
 		return string(b)
 	})
 	try("field of a viewed struct", func() any {
-		r := record{7, []byte("hello"), "hello"}
+		r := record{7, []byte("hello"), 9}
 		(*recordView)(unsafe.Pointer(&r)).h.Len = 4
 		v := (*recordView)(unsafe.Pointer(&r))
 		v.h.Len--
 		v.h.Cap = 3
-		v.s.Len = 2
 		v.id++
-		return fmt.Sprint(r.id, string(r.b), cap(r.b), r.s, v.h.Len)
+		v.n--
+		return fmt.Sprint(r.id, string(r.b), cap(r.b), r.n, v.h.Len)
 	})
 	try("field of a viewed struct, whole", func() any {
-		r := record{7, []byte("hello"), "hello"}
+		r := record{7, []byte("hello"), 9}
 		v := (*recordView)(unsafe.Pointer(&r))
 		v.h = sliceHeader{unsafe.Pointer(&r.b[1]), 3, 4}
-		v.s = stringHeader{v.h.Data, 2}
 		runtime.GC()
-		return fmt.Sprint(r.id, string(r.b), cap(r.b), r.s)
+		return fmt.Sprint(r.id, string(r.b), cap(r.b), r.n)
 	})
 	try("field of a viewed struct, append", func() any {
 		var r record

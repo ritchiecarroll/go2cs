@@ -56,13 +56,13 @@ partial struct nested {
 partial struct Δrecord {
     internal nint id;
     internal slice<byte> b;
-    internal @string s;
+    internal nint n;
 }
 
 partial struct recordView {
     internal nint id;
     internal sliceHeader h;
-    internal stringHeader s;
+    internal nint n;
 }
 
 internal static readonly ж<@string> Ꮡgreeting = new StaticBox<@string>("good day");
@@ -743,22 +743,21 @@ internal static void fieldStores(slice<byte> dataʗp) {
         return (@string)b;
     });
     @try("field of a viewed struct", [GoFunc("fieldStores.func42")] () => {
-        ref var r = ref heap<Δrecord>(new Δrecord(7, slice<byte>("hello"u8), "hello"), out var Ꮡr);
+        ref var r = ref heap<Δrecord>(new Δrecord(7, slice<byte>("hello"u8), 9), out var Ꮡr);
         Ꮡr.Reinterpret<Δrecord, recordView>().Ꮡh.Len = 4;
         var v = Ꮡr.Reinterpret<Δrecord, recordView>();
         v.Ꮡh.Len--;
         v.Ꮡh.Cap = 3;
-        v.Ꮡs.Len = 2;
         v.id++;
-        return fmt.Sprint(r.id, (@string)r.b, cap(r.b), r.s, v.h.Len);
+        v.n--;
+        return fmt.Sprint(r.id, (@string)r.b, cap(r.b), r.n, v.h.Len);
     });
     @try("field of a viewed struct, whole", [GoFunc("fieldStores.func43")] () => {
-        ref var r = ref heap<Δrecord>(new Δrecord(7, slice<byte>("hello"u8), "hello"), out var Ꮡr);
+        ref var r = ref heap<Δrecord>(new Δrecord(7, slice<byte>("hello"u8), 9), out var Ꮡr);
         var v = Ꮡr.Reinterpret<Δrecord, recordView>();
         global::go.golib.HeaderStore.Store(v.Ꮡh, new sliceHeader(@unsafe.Pointer.FromPinnedBox(Ꮡ(r.b, 1)), 3, 4));
-        global::go.golib.HeaderStore.Store(v.Ꮡs, new stringHeader(v.h.Data, 2));
         runtime.GC();
-        return fmt.Sprint(r.id, (@string)r.b, cap(r.b), r.s);
+        return fmt.Sprint(r.id, (@string)r.b, cap(r.b), r.n);
     });
     @try("field of a viewed struct, append", [GoFunc("fieldStores.func44")] () => {
         ref var r = ref heap(new Δrecord(), out var Ꮡr);

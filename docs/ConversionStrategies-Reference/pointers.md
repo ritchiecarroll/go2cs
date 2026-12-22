@@ -941,7 +941,7 @@ So the run-time form answers through **`GoReflect.TryGoSizeOf`** — the same Go
 reflection bridge already stamps into a descriptor's `Size_`, and the same one `reflect.Type.Size()`
 reads:
 
-<!-- source: src/core/unsafe/unsafe.cs:2056-2064 -->
+<!-- source: src/core/unsafe/unsafe.cs:2092-2100 -->
 ```csharp
 public static uintptr Sizeof<T>(T x) {
     // TryGoSizeOf answers derivability separately from the size, which matters here: the old
@@ -2326,6 +2326,7 @@ func packEFace(rtype unsafe.Pointer, data unsafe.Pointer) interface{} {
 }
 ```
 
+<!-- illustration: converted from reflect2 v1.0.2's unsafe_eface.go, which the repository holds no converted copy of -->
 ```csharp
 internal static any packEFace(@unsafe.Pointer rtype, @unsafe.Pointer data) {
     ref var i = ref heap<any>(out var Ꮡi);
