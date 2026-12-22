@@ -275,8 +275,7 @@ internal static void ServeHTTP⁔(/*this*/ ж<Handler> Ꮡh, http.ResponseWriter
     }
     var cmdʗ1 = cmd;
     defer(() => cmdʗ1.Wait(), ref ᒐ);
-    var stdoutReadʗ1 = stdoutRead;
-    deferᶠ(stdoutReadʗ1.Close, ref ᒐ);
+    deferᶠ(stdoutRead.Close, ref ᒐ);
 
     var linebody = bufio.NewReaderSize(stdoutRead, 1024);
     var headers = new http.Header(0);

@@ -16,4 +16,8 @@ partial struct EI {
     public Emb In;
 }
 
+partial struct Session {
+    /*embed*/ public ж<EI> EI;
+}
+
 } // end hoplib_package

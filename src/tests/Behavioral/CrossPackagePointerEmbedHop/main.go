@@ -12,6 +12,9 @@ import (
 
 type Outer struct{ *hoplib.EI }
 
+// Handler embeds by value a struct of the other package that holds the pointer.
+type Handler struct{ hoplib.Session }
+
 var kept []*Outer
 
 // keep takes o's address, so o lives in a box and its field references root there.
@@ -43,4 +46,13 @@ func main() {
 	q.EI = &hoplib.EI{}
 	f()
 	fmt.Println("method value", qold.In.S.N, q.In.S.N)
+
+	h := &Handler{hoplib.Session{EI: &hoplib.EI{}}}
+	hold := h.EI
+	hp := &h.In.S
+	hf := h.In.S.Inc
+	h.EI = &hoplib.EI{}
+	hp.Inc()
+	hf()
+	fmt.Println("value embed", hold.In.S.N, h.In.S.N, hp == &hold.In.S)
 }

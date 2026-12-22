@@ -21,6 +21,7 @@ func (v *Visitor) visitIncDecStmt(incDecStmt *ast.IncDecStmt, format FormattingC
 	// context so a pointer-field selector emits `mp.Value.ncgocall++`.
 	assignContext := DefaultLambdaContext()
 	assignContext.isAssignment = true
+	v.markHeaderFieldStores(incDecStmt.X)
 
 	contexts := []ExprContext{assignContext}
 
