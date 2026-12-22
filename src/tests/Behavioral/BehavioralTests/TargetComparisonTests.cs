@@ -4222,6 +4222,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckTlsClientSuiteOrder() => CheckTarget("TlsClientSuiteOrder");
 
     [TestMethod]
+    public void CheckTokenOwnerUnderCollection() => CheckTarget("TokenOwnerUnderCollection");
+
+    [TestMethod]
     public void CheckTraceUserAnnotations() => CheckTarget("TraceUserAnnotations");
 
     [TestMethod]

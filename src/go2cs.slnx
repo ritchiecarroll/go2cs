@@ -2029,6 +2029,7 @@
     <Project Path="tests/Behavioral/TerminatingSwitchDefaultFallthrough/TerminatingSwitchDefaultFallthrough.csproj" />
     <Project Path="tests/Behavioral/ThisRefReceiverTC0/ThisRefReceiverTC0.csproj" />
     <Project Path="tests/Behavioral/TlsClientSuiteOrder/TlsClientSuiteOrder.csproj" />
+    <Project Path="tests/Behavioral/TokenOwnerUnderCollection/TokenOwnerUnderCollection.csproj" />
     <Project Path="tests/Behavioral/TraceUserAnnotations/TraceUserAnnotations.csproj" />
     <Project Path="tests/Behavioral/TransitiveAliasCapture/TransitiveAliasCapture.csproj" />
     <Project Path="tests/Behavioral/TransitiveAliasCapture/lib/TransitiveAliasCapture.lib.csproj" />

@@ -920,3 +920,9 @@
   package.
   <!-- src/go2cs/testConversion.go testHostImportInits; converter tests TestTestHostInitializesTheTestFilesImportsFirst
        and ...Runs. protobuf v1.36.12's own tests, 2026-12-22. -->
+- SEAT claude/g-lazy-load-once — **Fixed: a field read by its offset could panic with a nil dereference under load.**
+  Code that finds a struct's fields by offset, as protobuf does, could stop with "invalid memory address or nil pointer
+  dereference" when another goroutine had just dropped another pointer to the same struct and the garbage collector ran. It
+  showed when several goroutines marshalled one message.
+  <!-- golib ManagedPointerTokens.IsTokenArithmetic, Resolve, CarriedAt. GolibTests TokenOwnerTests; behavioral row
+       TokenOwnerUnderCollection. Found by P5's run of protobuf's TestParallelMarshalMixed. -->
