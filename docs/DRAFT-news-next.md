@@ -892,6 +892,10 @@
   program with a `NotImplementedException`. They now reach the operating system.
   <!-- src/go2cs/visitFuncDecl.go linknameForwardBridges, syscall.getsockopt and syscall.setsockopt; behavioral test
        SocketOptionLinknamePull. -->
+- SEAT claude/p5-forwarded-call-result — **A function literal that forwards a call keeps its own result types.** A literal
+  declared `func(…) (any, error)` whose body is `return open()`, where `open` returns another type first, did not compile
+  when it was passed on (CS1503). `google.golang.org/grpc/health` has one.
+  <!-- src/go2cs/convFuncLit.go forwardedTupleDiffers; behavioral test FuncLiteralDeclaredResultIface. -->
 - SEAT claude/g-protobuf-words — **google.golang.org/protobuf reads and writes its messages.** Marshalling, sizing or merging a
   message with a repeated field or an optional enum panicked, and `reflect/protodesc` could not start. protobuf finds each
   field by its offset and reads the first word of a slice as a pointer, a `*Enum` field as `**int32`, and a `[]*Msg` field as
