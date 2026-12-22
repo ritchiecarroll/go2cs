@@ -387,6 +387,12 @@ internal interface IGoReflectBox
     /// </summary>
     object? ReadBoxSlotPublished();
 
+    /// <summary>
+    /// The pointed-to array's elements, for a pointer to another array type that shares them (<see cref="SharedArrayBox{T}"/>),
+    /// or null when the pointee is not an array or this box has no array value to share (a native box, a view over bytes).
+    /// </summary>
+    SharedElements? ShareArrayElements();
+
     /// <summary>Stores <paramref name="value"/> through the kind's own <c>ValueSlot</c>; a nil box panics as Go's nil store does.</summary>
     void WriteBoxSlot(object? value);
 

@@ -665,6 +665,30 @@ captures move: the call itself still runs when its label is tested, in Go's orde
 
 Guarded by: `CaseLabelFuncLiteral` (output compared with Go).
 
+## A named constant label is compared at the tag's type
+Go gives an untyped constant the type of the value it is compared with, so `tenth` (0.1) in `switch f { case tenth: }`
+is the `float32` 0.1 when `f` is one. The C# constant is an `UntypedFloat`, which holds a `double`, and `f == tenth`
+would compare at that width and find them different. The label is cast to the tag's type, as the operand of `==` is
+(`lossyUntypedFloatComparand`), wherever a `double` does not hold the tag's values exactly:
+
+<!-- source: src/tests/Behavioral/NamedConstComparedType/main.cs.target:19-27 -->
+```csharp
+    switch (f) {
+    case var ᴛ when ᴛ == (float32)half: {
+        return "half";
+    }
+    case var ᴛ when ᴛ == (float32)tenth: {
+        return "tenth";
+    }}
+
+    return "none";
+```
+
+A named complex constant is cast beside a `complex128` too, `x == (complex128)a`: `Complex` and `UntypedComplex` each
+declare an `==` and convert to each other, so C# cannot choose between the two (CS9342).
+
+Guarded by: `NamedConstComparedType` (output compared with Go).
+
 ---
 
 [← Defer / Panic / Recover](defer-panic-recover.md) · [Index](README.md) · [Type Switch Statements →](type-switch.md)

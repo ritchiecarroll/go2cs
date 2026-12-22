@@ -723,6 +723,10 @@ type Visitor struct {
 	// operandTemps maps each call or receive the current statement hoisted into its prelude to the temp that holds
 	// its result (operandOrder.go); convExpr renders the temp in its place.
 	operandTemps map[ast.Expr]string
+	// operandOrderCall is the call of the go or defer statement being ordered (beginCallOperandOrder), whose callee and
+	// arguments are the statement's operands.
+	operandOrderCall *ast.CallExpr
+
 	// operandHoistCount counts the hoists beginOperandOrder has written, so a loop header can tell that its condition
 	// spilled a prelude (visitForStmt), as it tells a tuple spread by tupleTempIndex.
 	operandHoistCount int

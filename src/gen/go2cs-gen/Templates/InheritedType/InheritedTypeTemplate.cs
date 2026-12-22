@@ -221,7 +221,7 @@ internal class InheritedTypeTemplate : TemplateBase
         // A Go method named GetEnumerator takes the public enumerator, so `foreach` reads IEnumerable<T> (IChannelTypeTemplate).
         "Channel" => $" : IChannel<{TargetTypeName}>, ISupportMake<{ObjectName}>" +
             (GoMethodNames.Contains("GetEnumerator") ? $", global::System.Collections.Generic.IEnumerable<{TargetTypeName}>" : ""),
-        "Array" => $" : IArray<{TargetTypeName}>, ISupportMake<{ObjectName}>, global::go.golib.IGoValueAssign<{ObjectName}>",
+        "Array" => $" : IArray<{TargetTypeName}>, ISupportMake<{ObjectName}>, global::go.golib.IGoValueAssign<{ObjectName}>, global::go.golib.IGoArrayStorage<{ObjectName}, {TargetTypeName}>",
         "Pointer" => $" : IPointer<{TargetTypeName}>, ICorePointer<{ObjectName}, {TargetTypeName}>, INilPointer, global::System.IEquatable<{ObjectName}>",
         // Generic-math declarations so a [GoType num:] wrapper satisfies converter-emitted
         // numeric constraints as a type ARGUMENT — slices.Sort's `cmp.Ordered` maps to
@@ -231,7 +231,7 @@ internal class InheritedTypeTemplate : TemplateBase
         // struct precedent).
         "Numeric" => NumericInterfaces,
         _ when TypeName == "@string" => StringInterfaces,
-        _ => UnderlyingArrayElementType is null ? "" : $" : IArray<{UnderlyingArrayElementType}>, global::go.golib.IGoValueAssign<{ObjectName}>"
+        _ => UnderlyingArrayElementType is null ? "" : $" : IArray<{UnderlyingArrayElementType}>, global::go.golib.IGoValueAssign<{ObjectName}>, global::go.golib.IGoArrayStorage<{ObjectName}, {UnderlyingArrayElementType}>"
     };
 
     // A named type over `string` is ORDERED in Go: `cmp.Ordered` admits it, so `slices.Sort` over `[]Path` (`type Path
