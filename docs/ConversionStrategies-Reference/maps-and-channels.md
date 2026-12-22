@@ -638,7 +638,8 @@ type binds the parameters it does not name too, because in Go each instantiation
 its own local type: `localOneOfTwo[int, string]` and `localOneOfTwo[bool, string]` declare two different
 `vs` types although both are `[]string`, and a lift over `V` alone would merge them into one C# type, so a
 type switch or `reflect` comparison would answer differently from Go. A local type naming no parameter
-binds them all the same way:
+binds them all the same way (a pointer type, and a type with type parameters of its own, do not: see
+[Known issues](../KnownIssues.md#a-local-pointer-or-generic-type-in-a-generic-function-is-one-type)):
 
 <!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/localtypes.go:14-15, 36-39 -->
 ```go
@@ -666,7 +667,7 @@ internal partial struct localOneOfTwo_ks<K, V> /*map[K, localOneOfTwo_vs<K, V>]*
 The same holds for a local array, channel and func type and a type defined over an instantiation
 (`type ap atomic.Pointer[V]`). An erased pointer-core parameter is not in the emitted list, so a local type
 binds the parameters that remain: `type ps []P` under `[P *cell]` is `/*[]ж<cell>*/` with no parameters,
-under `[P *T, T any]` it binds `T`. (Guarded by `GenericLiftAndDeepEmbed`, `LocalTypeFullTypeArgs` and
+under `[P *T, T any]` it binds `T`. (Guarded by `GenericLiftAndDeepEmbed`, `LocalTypeFullTypeArgs`, `GenericFuncLocalIdentity` and
 `PointerCoreConstraints`, output-compared against `go run`, and by the converter test
 `TestLocalNonStructTypeBindsTheTypeParameters`.)
 <!-- 2026-12-21, P1 pair D (COORD 092238Z ruling, option b): a local type bound only the parameters it named, so

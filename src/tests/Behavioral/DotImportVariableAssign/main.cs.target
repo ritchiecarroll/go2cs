@@ -3,7 +3,9 @@ namespace go;
 using errors = errors_package;
 using fmt = fmt_package;
 using static DotImportVariableAssign.lib_package;
+using DotImportVariableAssign;
 using lib = DotImportVariableAssign.lib_package;
+using ꓸꓸꓸresetAll_all = variadic<main_package.resetAll_all>;
 
 partial class main_package {
 
@@ -104,14 +106,70 @@ internal static void swap(/*[2]*/ array<lib.Pt> xs) {
     Reset++;
 }
 
+internal static void store(ref nint p, nint n) { p = n; }
+
+internal static void addresses() {
+    var p = ᏑCount;
+    p.Value = 41;
+    var evalᴛ1 = p == ᏑCount;
+    var evalᴛ2 = CountAddress();
+    fmt.Println(Count, evalᴛ1, p == evalᴛ2);
+    store(ref Count, p.Value + 1);
+    store(ref Reset, 11);
+    var names = ᏑNames;
+    names.ValueSlot = append(names.ValueSlot, (@string)"by", (@string)"address");
+    var where = ᏑWhere;
+    where.X = 6;
+    store(ref Where.Y, 60);
+    store(ref Arr[1], 61);
+    var view = Arr[..];
+    view[2] = 62;
+    store(ref Route.To.X, 63);
+    store(ref Cells[1].Y, 64);
+    ᏑGuard.Lock();
+    var (ᴛ65, ᴛ66, ᴛ67, ᴛ68, ᴛ69, ᴛ70, ᴛ71, ᴛ72) = ShowAddressed();
+    fmt.Println(ᴛ65, ᴛ66, ᴛ67, ᴛ68, ᴛ69, ᴛ70, ᴛ71, ᴛ72);
+    ᏑGuard.Unlock();
+    Where.Reset();
+    var reset = ᏑCells.at<lib.Pt>(1).Reset;
+    Route.From.Y = 65;
+    func([GoFunc("addresses.func1")] () => { GoFrame ᒐ = default; try {
+        defer(ᏑRoute.ᏑTo.Reset, ref ᒐ);
+        store(ref (ᏑCount).DerefOrNull(), 43);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
+    var (ᴛ73, ᴛ74, ᴛ75, ᴛ76, ᴛ77, ᴛ78, ᴛ79, ᴛ80) = ShowAddressed();
+    fmt.Println(ᴛ73, ᴛ74, ᴛ75, ᴛ76, ᴛ77, ᴛ78, ᴛ79, ᴛ80);
+    reset();
+    foreach (var (i, n) in range(ᏑArr.Value)) {
+        Arr[2] = 70 + i;
+        fmt.Print(n, " ");
+    }
+    resetAll(new lib_PtжresetAll_all(ᏑRoute.ᏑFrom), new lib_PtжresetAll_all(ᏑWhere));
+    var (ᴛ81, ᴛ82, ᴛ83, ᴛ84, ᴛ85, ᴛ86, ᴛ87, ᴛ88) = ShowAddressed();
+    fmt.Println(ᴛ81, ᴛ82, ᴛ83, ᴛ84, ᴛ85, ᴛ86, ᴛ87, ᴛ88);
+}
+
+internal partial interface resetAll_all /*dyn*/ {
+    void Reset();
+}
+
+internal static void resetAll(params ꓸꓸꓸresetAll_all allʗp) {
+    var all = allʗp.sslice();
+
+    foreach (var (_, r) in range(all)) {
+        r.Reset();
+    }
+}
+
 internal static void main() {
     local();
     swap(array<lib.Pt>([new(X: 1, Y: 2), new(X: 3, Y: 4)]));
-    var (ᴛ65, ᴛ66, ᴛ67, ᴛ68, ᴛ69, ᴛ70, ᴛ71, ᴛ72) = Show();
-    fmt.Println(ᴛ65, ᴛ66, ᴛ67, ᴛ68, ᴛ69, ᴛ70, ᴛ71, ᴛ72);
+    var (ᴛ89, ᴛ90, ᴛ91, ᴛ92, ᴛ93, ᴛ94, ᴛ95, ᴛ96) = Show();
+    fmt.Println(ᴛ89, ᴛ90, ᴛ91, ᴛ92, ᴛ93, ᴛ94, ᴛ95, ᴛ96);
     all();
-    var (ᴛ73, ᴛ74, ᴛ75, ᴛ76, ᴛ77, ᴛ78, ᴛ79, ᴛ80) = Show();
-    fmt.Println(ᴛ73, ᴛ74, ᴛ75, ᴛ76, ᴛ77, ᴛ78, ᴛ79, ᴛ80);
+    var (ᴛ97, ᴛ98, ᴛ99, ᴛ100, ᴛ101, ᴛ102, ᴛ103, ᴛ104) = Show();
+    fmt.Println(ᴛ97, ᴛ98, ᴛ99, ᴛ100, ᴛ101, ᴛ102, ᴛ103, ᴛ104);
+    addresses();
 }
 
 } // end main_package

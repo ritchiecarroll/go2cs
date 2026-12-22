@@ -1,9 +1,13 @@
-//******************************************************************************************************
-//  builtin.Twins.cs - M:N scheduler, experimental and opt-in (GoTwins=true + GO2CS_MN=1); inert otherwise.
+// builtin.Twins.cs - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
 //
-//  The hidden twins of builtin's parking members, and the launchers a generated twin calls. They sit in
-//  their own file so that no line of builtin.cs moves under the documents that cite it.
-//******************************************************************************************************
+// Use of this source code is governed by an MIT-style license
+// that can be found in the LICENSE file.
+
+// builtin.Twins.cs - M:N scheduler, experimental and opt-in (GoTwins=true + GO2CS_MN=1); inert otherwise.
+//
+// The hidden twins of builtin's parking members, and the launchers a generated twin calls. They sit in
+// their own file so that no line of builtin.cs moves under the documents that cite it.
 
 using System;
 using System.Runtime.CompilerServices;

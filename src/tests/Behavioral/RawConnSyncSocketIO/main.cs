@@ -95,7 +95,8 @@ internal static @string rawReadFull(ж<Δnet.TCPConn> c, nint n) {
     while (len(got) < n) {
         var (k, err) = readRawConn(rc, b.slice(0, n - len(got)));
         if (err != nil) {
-            return ((sstring)got) + "<"u8 + err.Error() + ">"u8;
+            var evalᴛ1 = err.Error();
+            return ((sstring)got) + "<"u8 + evalᴛ1 + ">"u8;
         }
         if (k == 0) {
             return ((sstring)got) + "<EOF>"u8;

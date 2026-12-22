@@ -169,10 +169,10 @@ public class RuntimeErrorClassesTests
         AssertRuntimeError(PanicValue(() => _ = go.unsafe_package.String(nilPtr, two)), "errorString", "runtime error: unsafe.String: ptr is nil and len is not zero", "String nil");
     }
 
-    // ---- the fallback: with no runtime registered the text stands as it was ----------------------
+    // ---- the fallback: with no runtime registered the value is golib's own ----------------------
 
     [TestMethod]
-    public void UnregisteredFallbacksKeepTheTextAsAString()
+    public void UnregisteredFallbacksAreErrorsWithTheSameText()
     {
         Func<string, object>? errorString = RuntimeErrorPanic.ErrorStringValue;
         Func<string, object>? plain = RuntimeErrorPanic.PlainErrorValue;
@@ -205,7 +205,8 @@ public class RuntimeErrorClassesTests
                 PanicException panic = make();
 
                 Assert.AreEqual(want, PanicException.PanicText(panic.State), "unregistered text");
-                Assert.IsTrue(panic.State is string or @string, $"unregistered state is {panic.State?.GetType().Name}");
+                Assert.IsTrue(panic.State is error, $"unregistered state is {panic.State?.GetType().Name}");
+                Assert.AreEqual(want, ((error)panic.State!).Error().ToString(), "unregistered Error()");
             }
         }
         finally

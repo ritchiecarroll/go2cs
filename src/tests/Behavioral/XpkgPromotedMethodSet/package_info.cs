@@ -43,6 +43,8 @@ using static go.main_package;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<Broken, io_package.Reader>(Promoted = true)]
+[assembly: GoImplement<TT, testing_package.TB>(Pointer = true)]
+[assembly: GoImplement<TT, testing_package.TB>]
 [assembly: GoImplement<foreignAbove, sync_package.Locker>(Pointer = true)]
 [assembly: GoImplement<foreignWins, sync_package.Locker>(Pointer = true)]
 [assembly: GoImplement<gclosed, sync_package.Locker>(Pointer = true)]

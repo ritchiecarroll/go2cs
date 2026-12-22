@@ -200,7 +200,9 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
        seat (BOARD). Guards: Behavioral MainDeepRecursion (2,000,000 levels in main; at the base it aborted after
        174,430 frames on linux), GolibTests MainThreadTests. -->
 * **`recover()` catches Go panics, not every .NET exception.** Nil dereference, divide by zero and index
-  out of range recover as in Go. Any other .NET exception, `NotImplementedException` included, runs your deferred
+  out of range recover as in Go. When .NET itself cannot do what the program asks (its `NotSupportedException`: Native
+  AOT has no code for a type made at run time, or the system lacks the operation), `recover()` returns a string that
+  begins with `go2cs:` and says why. Any other .NET exception, `NotImplementedException` included, runs your deferred
   calls and keeps unwinding, and `recover()` returns nil. As in Go, `recover()` stops a panic only when the deferred
   function calls it directly, with two exceptions ([how](ConversionStrategies.md#defer--panic--recover)): an
   exported function that calls `recover()` stops the panic even when a deferred function calls it, and an
@@ -285,7 +287,7 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
        :407 (`func linknameForwardVars(pkg *types.Package, files []*ast.File) map[string]bool {`) and
        :442 (`var externalStorageVars = map[string]string{`). An importer runs the same predicate over the owner's
        syntax, :479 (`func importedGlobalIsBoxed(varObj *types.Var) bool {`), and roots a field or element address on
-       the owner's box, :535 (`func (v *Visitor) rootsAtImportedBoxedGlobal(expr ast.Expr) bool {`).
+       the owner's box, :537 (`func (v *Visitor) rootsAtImportedBoxedGlobal(expr ast.Expr) bool {`).
        Behavioral guard: src/tests/Behavioral/CrossPackageExportedVarAddress (every shape above, against Go's output).
        Before 1.26.10.2 every non-pointer exported var bound a copy unless its own package addressed it (diagnosed by
        lane R on windows/amd64 and linux/amd64 at 9b0269c2e8, 2026-10-25). -->
@@ -545,10 +547,10 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
     operation's. Those 64 blocks hold 2 KB. A packet that arrives later still may find its address reused.
   * `syscall.ReadFile` and `syscall.WriteFile` with a program's own `OVERLAPPED` still pass the Go value's own address.
 <!-- Seat 1 of the user-owned IOCP handoff, branch claude/h-iocp-handoff (H), COORD's GO of 2026-12-16 after P3's three
-     design reads. golib: src/core/golib/GoOverlappedDoor.cs; converter: src/go2cs/overlappedDoor.go; hand-owned lookups
+     design reads. golib: src/core/golib/GoOverlapped.cs; converter: src/go2cs/overlappedDoor.go; hand-owned lookups
      in syscall's and internal/syscall/windows's zsyscall_windows_wsa_impl.cs. The rows WindowsIocpContainerOf,
      WindowsIocpAsyncBufferLifetime, WindowsIocpRearmUnderCancel (with its Remove arm) and WindowsIocpTwoOverlappeds
-     measure the round trip; GolibTests' GoOverlappedDoorTests measure each cell of the count and each refusal.
+     measure the round trip; GolibTests' GoOverlappedTests measure each cell of the count and each refusal.
      P3's close-check of 3bb37ce813 added the queued success (ReadDirectoryChangesW returns nonzero with STATUS_PENDING
      in Internal: measured on Windows, error 0 and status 0x103, 3 of 3), the quarantine of freed blocks, the handle by
      position, the croutine *byte routine, and dropping a record whose block a finalizer freed or parked.
@@ -1019,8 +1021,8 @@ A package's own Go `Test` functions were converted, run, and compared with `go t
 verdict, by full test name. That's a real bar, and narrower than the word sounds:
 
 * **Tests only.** Examples, benchmarks and fuzz targets never run. No race detector either.
-  <!-- src/go2cs/testConversion.go:4540 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
-       Example- and Benchmark-only test files are left out of the compile set, :877
+  <!-- src/go2cs/testConversion.go:4556 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
+       Example- and Benchmark-only test files are left out of the compile set, :879
        `// Phase-4D file exclusion (option-a ruling): drop Example/Benchmark-only test files from the`. -->
 * **Matched is not passed.** A test that skips on both sides counts as a match and measures nothing.
 * **Disclosed differences are real differences.** Where a Go test asserts something a managed runtime

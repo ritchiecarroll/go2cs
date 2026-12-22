@@ -56,6 +56,7 @@ using System.Runtime.CompilerServices;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("lib.go", "lib.cs", "AAcSkJSygpSmooKClKbApNCkwIDokLiWoICmooKUptKClKbApJDkqIKClAAIDMKClLaQ")]
+[assembly: GoPositionMap("unsafe.go", "unsafe.cs", "AA0gwKSQlsCkwoKmwqbApsKC")]
 // </GoSourcePositionMaps>
 
 namespace go.ForeignValueTypeConstraint;
@@ -73,6 +74,7 @@ public static partial class lib_package
     // via declarations below.
 
     // <TypeAccessibility>
+    public partial interface Keyed {}
     public partial interface Keys_S {}
     public partial interface Server {}
     [GoTypeArgs("S")] public partial struct Set<S, SΔStringer> {}

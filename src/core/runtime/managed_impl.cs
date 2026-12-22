@@ -1955,8 +1955,8 @@ partial class runtime_package
         // Goexit to end; Go has no such state.
         if (!Goroutine.OnGoroutine)
         {
-            throw new NotSupportedException(
-                "runtime.Goexit on a thread that runs no goroutine is not supported: Goexit ends the calling " +
+            throw new PanicException(
+                "go2cs: runtime.Goexit on a thread that runs no goroutine is not supported: Goexit ends the calling " +
                 "goroutine, and this thread has none.");
         }
 

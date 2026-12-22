@@ -89,7 +89,7 @@ while the main thread is parked.
 
 <!-- The filter: src/core/golib/GoFrame.cs:728 (`public static bool IsPanic(Exception ex, [NotNullWhen(true)] out PanicException? panic)`),
 :748 (`if (ex is not GoexitException)`). A Goexit raised INSIDE a deferred call is already caught there:
-:391 (`catch (GoexitException goexit)`). The registry and the detector: src/core/golib/runtime/Goroutine.cs:1539
+:391 (`catch (GoexitException goexit)`). The registry and the detector: src/core/golib/runtime/Goroutine.cs:1541
 (`private static void Unregister(Goroutine goroutine)`), :1128 (`internal static bool AllGoroutinesForeverBlocked()`),
 :1194 (`internal static bool IsProvableDeadlock(`). The backstop: src/core/golib/runtime/MainExit.cs:148
 (`internal static void InstallBackstop(UnhandledExceptionEventHandler backstop) =>`). The deadlock text:

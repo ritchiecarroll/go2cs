@@ -80,10 +80,56 @@ func swap(xs [2]Pt) {
 	Reset++
 }
 
+func store(p *int, n int) { *p = n }
+
+// A pointer to a variable of the dot-imported package, or into it, leads to that variable.
+func addresses() {
+	p := &Count
+	*p = 41
+	fmt.Println(Count, p == &Count, p == CountAddress())
+	store(&Count, *p+1)
+	store(&Reset, 11)
+	names := &Names
+	*names = append(*names, "by", "address")
+	where := &Where
+	where.X = 6
+	store(&Where.Y, 60)
+	store(&Arr[1], 61)
+	view := Arr[:]
+	view[2] = 62
+	store(&Route.To.X, 63)
+	store(&Cells[1].Y, 64)
+	Guard.Lock()
+	fmt.Println(ShowAddressed())
+	Guard.Unlock()
+	Where.Reset()
+	reset := Cells[1].Reset
+	Route.From.Y = 65
+	func() {
+		defer Route.To.Reset()
+		store(&Count, 43)
+	}()
+	fmt.Println(ShowAddressed())
+	reset()
+	for i, n := range &Arr {
+		Arr[2] = 70 + i
+		fmt.Print(n, " ")
+	}
+	resetAll(&Route.From, &Where)
+	fmt.Println(ShowAddressed())
+}
+
+func resetAll(all ...interface{ Reset() }) {
+	for _, r := range all {
+		r.Reset()
+	}
+}
+
 func main() {
 	local()
 	swap([2]Pt{{X: 1, Y: 2}, {X: 3, Y: 4}})
 	fmt.Println(Show())
 	all()
 	fmt.Println(Show())
+	addresses()
 }

@@ -116,13 +116,20 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 		// anonymous type per instantiation, which the lift below names only for a non-generic
 		// declaration, and lifting it as a generic type of its own would make `Cell[int]` a
 		// different type from `struct{ Row, Col int }`, which Go says it is not. It emits the comment
-		// and a warning, and no lifted type.
+		// and a warning, and no lifted type. The empty interface has nothing to lift, and is `any` wherever it is named.
 		if typeSpec.TypeParams != nil && len(typeSpec.TypeParams.List) > 0 {
-			switch typeSpecType.(type) {
-			case *types.Struct, *types.Interface:
+			iface, isInterface := typeSpecType.(*types.Interface)
+
+			if _, isStruct := typeSpecType.(*types.Struct); isStruct || isInterface && !iface.Empty() {
 				showWarning("%s: generic type alias %s of an anonymous %s is not supported: its uses will not compile", v.fset.Position(typeSpec.Pos()), typeSpec.Name.Name, strings.ToLower(strings.TrimPrefix(fmt.Sprintf("%T", typeSpecType), "*types.")))
 			}
 
+			v.writeDeclarationComment(strings.ReplaceAll(v.getPrintedNode(typeSpec), "\n", " "))
+			return
+		}
+
+		// An alias in a generic function of a type built from the function's parameters is its target at every use too.
+		if alias, isAlias := identType.(*types.Alias); isAlias && localAliasCarriesTypeParam(alias) {
 			v.writeDeclarationComment(strings.ReplaceAll(v.getPrintedNode(typeSpec), "\n", " "))
 			return
 		}
@@ -905,7 +912,8 @@ const DescriptorCarrierSuffix = "\u1D05"
 // conversion to or from an interface). A `using` alias declares no type parameters, so the
 // instantiation must be CLOSED: a generic declaration (`type L[T any] TypedLimiter[T]`) and a type
 // declared inside a generic function over its parameter are refused by name before emission
-// (GO2CS2024, genericDefinedInterfaceRefusal.go), and this predicate answers false for both.
+// (GO2CS2024, genericDefinedInterfaceRefusal.go), and this predicate answers false for both. A generic
+// declaration over the EMPTY interface answers true, is written as a comment, and is `any` at each use.
 func interfaceAliasRHS(rhs ast.Expr, declared types.Type) bool {
 	iface, isInterface := declared.Underlying().(*types.Interface)
 
@@ -1057,7 +1065,7 @@ func localTypeCarriesTypeParam(t types.Type, pkgScope *types.Scope, depth int) b
 		}
 
 		if parent := shape.Obj().Parent(); parent != nil && parent != pkgScope && parent != types.Universe {
-			return next(shape.Underlying())
+			return len(localTypeEnclosingParams(shape)) > 0 || next(shape.Underlying())
 		}
 	}
 
@@ -1086,6 +1094,11 @@ func (v *Visitor) descriptorCarrierFor(t types.Type) string {
 	named, isNamed := t.(*types.Named)
 
 	if !isNamed {
+		return ""
+	}
+
+	// A generic type over the empty interface is `any` at each use (genericAliasTarget), and declares no carrier.
+	if named.TypeParams().Len() > 0 {
 		return ""
 	}
 

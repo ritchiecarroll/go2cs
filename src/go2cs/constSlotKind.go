@@ -45,7 +45,7 @@ func (v *Visitor) constSlotKindText(expr ast.Expr) string {
 	}
 
 	if basic.Info()&types.IsUntyped != 0 {
-		// go/types leaves the count of a constant shift untyped, `1 << (2 + 0i)`; it is an integer slot.
+		// go/types leaves the count of a shift untyped, `x << (2 + 0i)`; it is an integer slot.
 		if v.complexShiftCounts[expr] {
 			return v.complexConstInRealSlot(expr, types.TypeAndValue{Type: types.Typ[types.Uint], Value: tv.Value}, types.Typ[types.Uint])
 		}

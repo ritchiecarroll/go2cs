@@ -42,7 +42,8 @@ func (v *Visitor) goDeferInlineConstArgs(call *ast.CallExpr) []bool {
 		return nil
 	}
 
-	if calleeFunc(v.info, call) == nil {
+	// golib's defer and go forms take at most 16 arguments, and a print or println of constants alone needs none.
+	if calleeFunc(v.info, call) == nil && !(len(call.Args) > 16 && v.callFunIsUniversePrint(call) && v.allConstant(call.Args)) {
 		return nil
 	}
 
@@ -136,4 +137,15 @@ func goDeferEagerArgs(inline []bool, callArgs []string) []string {
 	}
 
 	return eager
+}
+
+// allConstant reports whether every one of args is a constant expression.
+func (v *Visitor) allConstant(args []ast.Expr) bool {
+	for _, arg := range args {
+		if v.info.Types[arg].Value == nil {
+			return false
+		}
+	}
+
+	return true
 }

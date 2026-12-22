@@ -6,6 +6,7 @@
 
 using System;
 using System.Diagnostics;
+using System.Numerics;
 
 namespace go;
 
@@ -252,6 +253,10 @@ namespace go;
     public static implicit operator UntypedInt(uint64 value) => new(value);
 
     public static implicit operator uint64(UntypedInt value) => CastTo<uint64>(value.m_value);
+
+    // An untyped integer constant past 64 bits is a BigInteger (GoBigConst), and one beside it converts to that type:
+    // `huge + minusOne`. The conversion is by value and goes one way.
+    public static implicit operator BigInteger(UntypedInt value) => value.m_unsigned ? CastTo<uint64>(value.m_value) : value.m_value;
 
     // FROM a float or complex the conversion is EXPLICIT; TO one it stays implicit. A Go untyped integer
     // constant beside a float operand converts to the FLOAT type (`f >= math.MaxUint64` compares two

@@ -220,7 +220,7 @@ namespace go;
             if (m_foreign is IArray<T> typedArray)
                 return ref typedArray[(int)m_index];
 
-            throw new InvalidOperationException("Cannot get reference to value, source is not a valid array or slice reference.");
+            throw new PanicException($"go2cs: pointer to an element of a {m_foreign?.GetType()}, which is not an array or slice of {typeof(T)}");
         }
     }
 
@@ -235,7 +235,7 @@ namespace go;
             if (m_foreign is IArray<T> typedArray)
                 return ref typedArray[(int)m_index];
 
-            throw new InvalidOperationException("Cannot get reference to value, source is not a valid array or slice reference.");
+            throw new PanicException($"go2cs: pointer to an element of a {m_foreign?.GetType()}, which is not an array or slice of {typeof(T)}");
         }
     }
 

@@ -11,7 +11,7 @@ using static go.builtin;
 
 namespace GolibTests;
 
-// Guards golib's GoOverlappedDoor, the user-owned IOCP handoff (seat 1, COORD GO 2026-12-16; design H rev
+// Guards golib's GoOverlapped, the user-owned IOCP handoff (seat 1, COORD GO 2026-12-16; design H rev
 // 1-3, P3 reads 1-3). One arm per cell of the design's state table and per rule of the count, driven the
 // way a converted wrapper drives it: Submit or Post before the call, the funnel's last error noted, then
 // Submitted / Harvested / Dequeue after. The kernel's side is simulated by writing the native block,
@@ -21,7 +21,7 @@ namespace GolibTests;
 // Each arm uses its own handle value, because the door's observed handle state is process-wide.
 [TestClass]
 [DoNotParallelize]
-public class GoOverlappedDoorTests
+public class GoOverlappedTests
 {
     private const int ErrorIoPending = 997;
     private const int ErrorIoIncomplete = 996;
@@ -58,13 +58,13 @@ public class GoOverlappedDoorTests
 
     private static int LiveBlocks()
     {
-        FieldInfo field = typeof(GoOverlappedDoor).GetField("s_byAddress", BindingFlags.NonPublic | BindingFlags.Static)!;
+        FieldInfo field = typeof(GoOverlapped).GetField("s_byAddress", BindingFlags.NonPublic | BindingFlags.Static)!;
         return ((ICollection)field.GetValue(null)!).Count;
     }
 
     private static int Count(uintptr address)
     {
-        FieldInfo field = typeof(GoOverlappedDoor).GetField("s_byAddress", BindingFlags.NonPublic | BindingFlags.Static)!;
+        FieldInfo field = typeof(GoOverlapped).GetField("s_byAddress", BindingFlags.NonPublic | BindingFlags.Static)!;
         IDictionary map = (IDictionary)field.GetValue(null)!;
         object? state = map[(nuint)address];
 
@@ -74,16 +74,16 @@ public class GoOverlappedDoorTests
     // Submit, then the call's result, as a converted wrapper emits them.
     private static uintptr SubmitPending(ж<Ov> key, uintptr handle, params object?[] retains)
     {
-        uintptr address = GoOverlappedDoor.Submit(key, handle, default, retains);
-        GoOverlappedDoor.NoteFunnelError(ErrorIoPending);
-        GoOverlappedDoor.Submitted(key);
+        uintptr address = GoOverlapped.Submit(key, handle, default, retains);
+        GoOverlapped.NoteFunnelError(ErrorIoPending);
+        GoOverlapped.Submitted(key);
         return address;
     }
 
     private static void DequeueAt(uintptr address, out ж<Ov>? dequeued)
     {
         ж<ж<Ov>> slot = new StandardBox<ж<Ov>>(new NativeBox<Ov>((nuint)address));
-        GoOverlappedDoor.Dequeue(slot);
+        GoOverlapped.Dequeue(slot);
         dequeued = slot.IsNull ? null : slot.Value;
     }
 
@@ -94,9 +94,9 @@ public class GoOverlappedDoorTests
     private static WeakReference SubmitRetaining(ж<Ov> key, uintptr handle, int error)
     {
         object buffer = new();
-        GoOverlappedDoor.Submit(key, handle, default, buffer);
-        GoOverlappedDoor.NoteFunnelError(error);
-        GoOverlappedDoor.Submitted(key);
+        GoOverlapped.Submit(key, handle, default, buffer);
+        GoOverlapped.NoteFunnelError(error);
+        GoOverlapped.Submitted(key);
         return new WeakReference(buffer);
     }
 
@@ -104,7 +104,7 @@ public class GoOverlappedDoorTests
     public void ATimedOutDequeueLeavesANullSlotAlone()
     {
         ж<ж<Ov>> slot = @new<ж<Ov>>();
-        GoOverlappedDoor.Dequeue(slot);
+        GoOverlapped.Dequeue(slot);
 
         Assert.IsTrue(slot.IsNull);
     }
@@ -114,8 +114,8 @@ public class GoOverlappedDoorTests
     {
         int before = LiveBlocks();
 
-        Assert.AreEqual((nuint)0, (nuint)GoOverlappedDoor.Submit<Ov>(null, NextHandle(), default));
-        Assert.AreEqual((nuint)0, (nuint)GoOverlappedDoor.Post<Ov>(null));
+        Assert.AreEqual((nuint)0, (nuint)GoOverlapped.Submit<Ov>(null, NextHandle(), default));
+        Assert.AreEqual((nuint)0, (nuint)GoOverlapped.Post<Ov>(null));
         Assert.AreEqual(before, LiveBlocks());
     }
 
@@ -124,7 +124,7 @@ public class GoOverlappedDoorTests
     {
         NativeBox<Ov> native = new(0x5000);
 
-        Assert.AreEqual((nuint)0x5000, (nuint)GoOverlappedDoor.Submit(native, NextHandle(), default));
+        Assert.AreEqual((nuint)0x5000, (nuint)GoOverlapped.Submit(native, NextHandle(), default));
     }
 
     [TestMethod]
@@ -133,7 +133,7 @@ public class GoOverlappedDoorTests
         ж<Watch> w = @new<Watch>();
 
         InvalidOperationException thrown = Assert.ThrowsException<InvalidOperationException>(() =>
-            GoOverlappedDoor.Submit(w.of(Watch.Ꮡov), NextHandle(), (uintptr)(nuint)0x1234));
+            GoOverlapped.Submit(w.of(Watch.Ꮡov), NextHandle(), (uintptr)(nuint)0x1234));
 
         StringAssert.Contains(thrown.Message, "completion routine");
     }
@@ -202,7 +202,7 @@ public class GoOverlappedDoorTests
         ж<Ov> key = w.of(Watch.Ꮡov);
         uintptr handle = NextHandle();
         WeakReference held = SubmitRetaining(key, handle, ErrorIoPending);
-        uintptr address = GoOverlappedDoor.Lookup(key, handle);
+        uintptr address = GoOverlapped.Lookup(key, handle);
         SubmitPending(key, handle);
 
         Assert.AreEqual(2, Count(address), "fsnotify's startRead: cancel, then submit again before the aborted packet");
@@ -246,7 +246,7 @@ public class GoOverlappedDoorTests
         ж<Ov> key = w.of(Watch.Ꮡov);
         uintptr handle = NextHandle();
         WeakReference held = SubmitRetaining(key, handle, ErrorAccessDenied);
-        uintptr address = GoOverlappedDoor.Lookup(key, handle);
+        uintptr address = GoOverlapped.Lookup(key, handle);
         GC.Collect();
         GC.WaitForPendingFinalizers();
 
@@ -254,10 +254,10 @@ public class GoOverlappedDoorTests
         Assert.IsFalse(held.IsAlive, "a failed submit retains nothing");
 
         // kernelbase's STATUS_PENDING left in Internal with a non-pending error is "not issued" too.
-        GoOverlappedDoor.Submit(key, NextHandle(), default);
+        GoOverlapped.Submit(key, NextHandle(), default);
         Block(address)[0] = 0x103;
-        GoOverlappedDoor.NoteFunnelError(ErrorAccessDenied);
-        GoOverlappedDoor.Submitted(key);
+        GoOverlapped.NoteFunnelError(ErrorAccessDenied);
+        GoOverlapped.Submitted(key);
 
         Assert.AreEqual(0, Count(address));
     }
@@ -270,11 +270,11 @@ public class GoOverlappedDoorTests
         w.Value.ov.HEvent = hEvent;
         ж<Ov> key = w.of(Watch.Ꮡov);
 
-        uintptr address = GoOverlappedDoor.Submit(key, handle, default);
+        uintptr address = GoOverlapped.Submit(key, handle, default);
         Block(address)[0] = status;
         Block(address)[1] = 7;
-        GoOverlappedDoor.NoteFunnelError(status == 0 ? 0 : 234);
-        GoOverlappedDoor.Submitted(key);
+        GoOverlapped.NoteFunnelError(status == 0 ? 0 : 234);
+        GoOverlapped.Submitted(key);
 
         Assert.AreEqual((nuint)7, w.Value.ov.InternalHigh, "a synchronous completion is copied back at the return");
 
@@ -283,9 +283,9 @@ public class GoOverlappedDoorTests
 
     private static void Associate(uintptr handle, bool skip)
     {
-        GoOverlappedDoor.NoteFunnelError(0);
-        GoOverlappedDoor.NoteAssociated(handle);
-        GoOverlappedDoor.NoteCompletionModes(handle, skip ? (byte)1 : (byte)0);
+        GoOverlapped.NoteFunnelError(0);
+        GoOverlapped.NoteAssociated(handle);
+        GoOverlapped.NoteCompletionModes(handle, skip ? (byte)1 : (byte)0);
     }
 
     [TestMethod]
@@ -342,8 +342,8 @@ public class GoOverlappedDoorTests
     {
         uintptr handle = NextHandle();
         Associate(handle, skip: false);
-        GoOverlappedDoor.NoteFunnelError(0);
-        GoOverlappedDoor.NoteClosed(handle);
+        GoOverlapped.NoteFunnelError(0);
+        GoOverlapped.NoteClosed(handle);
 
         Assert.AreEqual(0, SynchronousSuccess(handle));
     }
@@ -356,12 +356,12 @@ public class GoOverlappedDoorTests
         ж<Watch> w = @new<Watch>();
         ж<Ov> key = w.of(Watch.Ꮡov);
 
-        uintptr address = GoOverlappedDoor.Post(key);
-        GoOverlappedDoor.NoteFunnelError(0);
-        GoOverlappedDoor.Submitted(key);
-        GoOverlappedDoor.Post(key);
-        GoOverlappedDoor.NoteFunnelError(0);
-        GoOverlappedDoor.Submitted(key);
+        uintptr address = GoOverlapped.Post(key);
+        GoOverlapped.NoteFunnelError(0);
+        GoOverlapped.Submitted(key);
+        GoOverlapped.Post(key);
+        GoOverlapped.NoteFunnelError(0);
+        GoOverlapped.Submitted(key);
 
         Assert.AreEqual(2, Count(address));
 
@@ -382,10 +382,10 @@ public class GoOverlappedDoorTests
         uintptr handle = NextHandle();
         uintptr address = SubmitPending(key, handle);
 
-        Assert.IsTrue(GoOverlappedDoor.TryLookup(w.of(Watch.Ꮡov), handle, out uintptr found));
+        Assert.IsTrue(GoOverlapped.TryLookup(w.of(Watch.Ꮡov), handle, out uintptr found));
         Assert.AreEqual((nuint)address, (nuint)found);
-        Assert.IsFalse(GoOverlappedDoor.TryLookup(key, NextHandle(), out _), "another handle's lookup is not this record's");
-        Assert.AreEqual((nuint)address, (nuint)GoOverlappedDoor.Lookup(key, handle));
+        Assert.IsFalse(GoOverlapped.TryLookup(key, NextHandle(), out _), "another handle's lookup is not this record's");
+        Assert.AreEqual((nuint)address, (nuint)GoOverlapped.Lookup(key, handle));
     }
 
     [TestMethod]
@@ -394,7 +394,7 @@ public class GoOverlappedDoorTests
         ж<Watch> w = @new<Watch>();
         ж<Ov> key = w.of(Watch.Ꮡov);
 
-        Assert.AreEqual((nuint)(uintptr)key, (nuint)GoOverlappedDoor.Lookup(key, NextHandle()));
+        Assert.AreEqual((nuint)(uintptr)key, (nuint)GoOverlapped.Lookup(key, NextHandle()));
     }
 
     [TestMethod]
@@ -405,17 +405,17 @@ public class GoOverlappedDoorTests
         uintptr handle = NextHandle();
         uintptr address = SubmitPending(key, handle);
 
-        GoOverlappedDoor.Lookup(key, handle);
-        GoOverlappedDoor.NoteFunnelError(ErrorIoIncomplete);
-        GoOverlappedDoor.Harvested(key);
+        GoOverlapped.Lookup(key, handle);
+        GoOverlapped.NoteFunnelError(ErrorIoIncomplete);
+        GoOverlapped.Harvested(key);
 
         Assert.AreEqual(1, Count(address), "ERROR_IO_INCOMPLETE releases nothing");
 
         Block(address)[0] = 0;
         Block(address)[1] = 9;
-        GoOverlappedDoor.Lookup(key, handle);
-        GoOverlappedDoor.NoteFunnelError(0);
-        GoOverlappedDoor.Harvested(key);
+        GoOverlapped.Lookup(key, handle);
+        GoOverlapped.NoteFunnelError(0);
+        GoOverlapped.Harvested(key);
 
         Assert.AreEqual(0, Count(address));
         Assert.AreEqual((nuint)9, w.Value.ov.InternalHigh);
@@ -430,7 +430,7 @@ public class GoOverlappedDoorTests
         ж<Ov> key = w.of(Watch.Ꮡov);
         SubmitPending(key, NextHandle());
 
-        InvalidOperationException thrown = Assert.ThrowsException<InvalidOperationException>(() => GoOverlappedDoor.Submit(key, NextHandle(), default));
+        InvalidOperationException thrown = Assert.ThrowsException<InvalidOperationException>(() => GoOverlapped.Submit(key, NextHandle(), default));
 
         StringAssert.Contains(thrown.Message, "in flight on one handle");
     }
@@ -446,7 +446,7 @@ public class GoOverlappedDoorTests
         uintptr other = NextHandle();
 
         Assert.AreEqual((nuint)address, (nuint)SubmitPending(key, other), "count 0: the same block, bound to the new handle");
-        Assert.IsTrue(GoOverlappedDoor.TryLookup(key, other, out _));
+        Assert.IsTrue(GoOverlapped.TryLookup(key, other, out _));
     }
 
     [TestMethod]
@@ -458,7 +458,7 @@ public class GoOverlappedDoorTests
 
         try
         {
-            InvalidOperationException thrown = Assert.ThrowsException<InvalidOperationException>(() => GoOverlappedDoor.Submit(key, NextHandle(), default));
+            InvalidOperationException thrown = Assert.ThrowsException<InvalidOperationException>(() => GoOverlapped.Submit(key, NextHandle(), default));
 
             StringAssert.Contains(thrown.Message, "std poller owns");
         }
@@ -483,7 +483,7 @@ public class GoOverlappedDoorTests
 
         try
         {
-            Assert.IsFalse(GoOverlappedDoor.TryLookup(idleKey, handle, out _), "the idle door record is retired");
+            Assert.IsFalse(GoOverlapped.TryLookup(idleKey, handle, out _), "the idle door record is retired");
             Assert.AreEqual(before, LiveBlocks(), "and its block freed");
         }
         finally
@@ -511,9 +511,9 @@ public class GoOverlappedDoorTests
         root = new WeakReference(w);
         ж<Ov> key = w.of(Watch.Ꮡov);
 
-        uintptr address = GoOverlappedDoor.Submit(key, NextHandle(), default, new object());
-        GoOverlappedDoor.NoteFunnelError(pending ? ErrorIoPending : ErrorAccessDenied);
-        GoOverlappedDoor.Submitted(key);
+        uintptr address = GoOverlapped.Submit(key, NextHandle(), default, new object());
+        GoOverlapped.NoteFunnelError(pending ? ErrorIoPending : ErrorAccessDenied);
+        GoOverlapped.Submitted(key);
 
         return address;
     }
@@ -561,13 +561,13 @@ public class GoOverlappedDoorTests
     private static unsafe WeakReference SubmitQueued(ж<Ov> key, uintptr handle, nuint status)
     {
         object buffer = new();
-        uintptr address = GoOverlappedDoor.Submit(key, handle, default, buffer);
+        uintptr address = GoOverlapped.Submit(key, handle, default, buffer);
 
         if (status != nuint.MaxValue)
             Block(address)[0] = status;
 
-        GoOverlappedDoor.NoteFunnelError(0);
-        GoOverlappedDoor.Submitted(key);
+        GoOverlapped.NoteFunnelError(0);
+        GoOverlapped.Submitted(key);
         return new WeakReference(buffer);
     }
 
@@ -578,7 +578,7 @@ public class GoOverlappedDoorTests
         ж<Ov> key = w.of(Watch.Ꮡov);
         uintptr handle = NextHandle();
         WeakReference held = SubmitQueued(key, handle, 0x103);
-        uintptr address = GoOverlappedDoor.Lookup(key, handle);
+        uintptr address = GoOverlapped.Lookup(key, handle);
         CollectFully();
 
         Assert.AreEqual(1, Count(address), "a queued read is in flight: its packet will come");
@@ -600,7 +600,7 @@ public class GoOverlappedDoorTests
         ж<Ov> key = w.of(Watch.Ꮡov);
         uintptr handle = NextHandle();
         SubmitQueued(key, handle, nuint.MaxValue);
-        uintptr address = GoOverlappedDoor.Lookup(key, handle);
+        uintptr address = GoOverlapped.Lookup(key, handle);
 
         Assert.AreEqual(1, Count(address), "a success that left the status word unwritten is counted, never dropped");
         GC.KeepAlive(w);
@@ -616,7 +616,7 @@ public class GoOverlappedDoorTests
         SubmitQueued(key, handle, 0x103);
 
         // TryLookup, not Lookup: a Lookup's ticket would hold the record on this thread until its next door call.
-        GoOverlappedDoor.TryLookup(key, handle, out uintptr address);
+        GoOverlapped.TryLookup(key, handle, out uintptr address);
         return address;
     }
 
@@ -645,10 +645,10 @@ public class GoOverlappedDoorTests
         Associate(handle, skip: true);
 
         // A completed status in the word, so only the count-before leg can count this call.
-        uintptr again = GoOverlappedDoor.Submit(key, handle, default);
+        uintptr again = GoOverlapped.Submit(key, handle, default);
         Block(again)[0] = 0;
-        GoOverlappedDoor.NoteFunnelError(0);
-        GoOverlappedDoor.Submitted(key);
+        GoOverlapped.NoteFunnelError(0);
+        GoOverlapped.Submitted(key);
 
         Assert.AreEqual(2, Count(address), "with one in flight the status word is not this call's, so a success counts whatever the modes say");
         GC.KeepAlive(w);
@@ -664,10 +664,10 @@ public class GoOverlappedDoorTests
         uintptr address = SubmitPending(key, handle);
 
         // A completed status in the word: without the count-before leg this would read as a synchronous completion on a port.
-        uintptr again = GoOverlappedDoor.Submit(key, handle, default);
+        uintptr again = GoOverlapped.Submit(key, handle, default);
         Block(again)[0] = 0;
-        GoOverlappedDoor.NoteFunnelError(ErrorAccessDenied);
-        GoOverlappedDoor.Submitted(key);
+        GoOverlapped.NoteFunnelError(ErrorAccessDenied);
+        GoOverlapped.Submitted(key);
 
         Assert.AreEqual(1, Count(address), "a call that failed with one in flight issued nothing");
         GC.KeepAlive(w);
@@ -680,9 +680,9 @@ public class GoOverlappedDoorTests
     {
         ж<Watch> w = @new<Watch>();
         ж<Ov> key = w.of(Watch.Ꮡov);
-        uintptr address = GoOverlappedDoor.Submit(key, NextHandle(), default);
-        GoOverlappedDoor.NoteFunnelError(ErrorAccessDenied);
-        GoOverlappedDoor.Submitted(key);
+        uintptr address = GoOverlapped.Submit(key, NextHandle(), default);
+        GoOverlapped.NoteFunnelError(ErrorAccessDenied);
+        GoOverlapped.Submitted(key);
 
         return address;
     }
@@ -726,18 +726,18 @@ public class GoOverlappedDoorTests
 
     // ---- the quarantine's length ---------------------------------------------------------------------
 
-    private static object Gate => typeof(GoOverlappedDoor).GetField("s_gate", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
+    private static object Gate => typeof(GoOverlapped).GetField("s_gate", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
 
     private static object StateOf(uintptr address)
     {
-        FieldInfo map = typeof(GoOverlappedDoor).GetField("s_byAddress", BindingFlags.NonPublic | BindingFlags.Static)!;
+        FieldInfo map = typeof(GoOverlapped).GetField("s_byAddress", BindingFlags.NonPublic | BindingFlags.Static)!;
         return ((IDictionary)map.GetValue(null)!)[(nuint)address]!;
     }
 
     // What ~Record does for an idle record, under the door's gate.
     private static void FreeBlockOf(object state)
     {
-        MethodInfo free = typeof(GoOverlappedDoor).GetMethod("FreeBlock", BindingFlags.NonPublic | BindingFlags.Static)!;
+        MethodInfo free = typeof(GoOverlapped).GetMethod("FreeBlock", BindingFlags.NonPublic | BindingFlags.Static)!;
 
         lock (Gate)
             free.Invoke(null, [state]);
@@ -750,7 +750,7 @@ public class GoOverlappedDoorTests
         object?[] target = [null];
         weak.GetType().GetMethod("TryGetTarget")!.Invoke(weak, target);
         object root = target[0]!.GetType().GetProperty("RootObject")!.GetValue(target[0])!;
-        object table = typeof(GoOverlappedDoor).GetField("s_roots", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
+        object table = typeof(GoOverlapped).GetField("s_roots", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
         object?[] found = [root, null];
 
         return (bool)table.GetType().GetMethod("TryGetValue")!.Invoke(table, found)! ? ((ICollection)found[1]!).Count : 0;
@@ -759,9 +759,9 @@ public class GoOverlappedDoorTests
     private static uintptr SubmitIdle(ж<Watch> w)
     {
         ж<Ov> key = w.of(Watch.Ꮡov);
-        uintptr address = GoOverlappedDoor.Submit(key, NextHandle(), default);
-        GoOverlappedDoor.NoteFunnelError(ErrorAccessDenied);
-        GoOverlappedDoor.Submitted(key);
+        uintptr address = GoOverlapped.Submit(key, NextHandle(), default);
+        GoOverlapped.NoteFunnelError(ErrorAccessDenied);
+        GoOverlapped.Submitted(key);
 
         return address;
     }
@@ -801,20 +801,20 @@ public class GoOverlappedDoorTests
         ж<Watch> w = @new<Watch>();
         ж<Ov> key = w.of(Watch.Ꮡov);
         uintptr handle = NextHandle();
-        uintptr address = GoOverlappedDoor.Submit(key, handle, default);
-        GoOverlappedDoor.NoteFunnelError(ErrorAccessDenied);
-        GoOverlappedDoor.Submitted(key);
+        uintptr address = GoOverlapped.Submit(key, handle, default);
+        GoOverlapped.NoteFunnelError(ErrorAccessDenied);
+        GoOverlapped.Submitted(key);
         object state = StateOf(address);
 
         // What ~Record leaves for an idle record when Go hands the object back (runtime.SetFinalizer).
         FreeBlockOf(state);
 
-        Assert.IsFalse(GoOverlappedDoor.TryLookup(key, handle, out _), "a record whose block is freed answers no lookup");
+        Assert.IsFalse(GoOverlapped.TryLookup(key, handle, out _), "a record whose block is freed answers no lookup");
         Assert.AreEqual(0, RecordsOnRootOf(state), "and is dropped from its root");
 
-        uintptr again = GoOverlappedDoor.Submit(key, handle, default);
-        GoOverlappedDoor.NoteFunnelError(ErrorIoPending);
-        GoOverlappedDoor.Submitted(key);
+        uintptr again = GoOverlapped.Submit(key, handle, default);
+        GoOverlapped.NoteFunnelError(ErrorIoPending);
+        GoOverlapped.Submitted(key);
 
         Assert.AreNotEqual((nuint)address, (nuint)again, "a resubmit takes a new block");
         Assert.AreEqual(1, Count(again));
@@ -830,16 +830,16 @@ public class GoOverlappedDoorTests
         uintptr address = SubmitPending(key, handle);
 
         // What ~Record leaves when Go hands the object back (runtime.SetFinalizer resurrects it).
-        FieldInfo map = typeof(GoOverlappedDoor).GetField("s_byAddress", BindingFlags.NonPublic | BindingFlags.Static)!;
+        FieldInfo map = typeof(GoOverlapped).GetField("s_byAddress", BindingFlags.NonPublic | BindingFlags.Static)!;
         object state = ((IDictionary)map.GetValue(null)!)[(nuint)address]!;
         state.GetType().GetField("Parked")!.SetValue(state, true);
 
-        Assert.IsFalse(GoOverlappedDoor.TryLookup(key, handle, out _), "a parked record answers no lookup");
+        Assert.IsFalse(GoOverlapped.TryLookup(key, handle, out _), "a parked record answers no lookup");
         Assert.AreEqual(0, RecordsOnRootOf(state), "and is dropped from its root");
 
-        uintptr again = GoOverlappedDoor.Submit(key, handle, default);
-        GoOverlappedDoor.NoteFunnelError(ErrorIoPending);
-        GoOverlappedDoor.Submitted(key);
+        uintptr again = GoOverlapped.Submit(key, handle, default);
+        GoOverlapped.NoteFunnelError(ErrorIoPending);
+        GoOverlapped.Submitted(key);
 
         Assert.AreNotEqual((nuint)address, (nuint)again, "a resubmit takes a new block, never the parked one");
         Assert.AreEqual(1, Count(again));

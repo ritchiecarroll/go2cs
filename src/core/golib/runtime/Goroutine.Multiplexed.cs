@@ -1,11 +1,15 @@
-//******************************************************************************************************
-//  Goroutine.Multiplexed.cs - M:N scheduler, experimental and opt-in (GoTwins=true + GO2CS_MN=1); inert otherwise.
+// Goroutine.Multiplexed.cs - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
 //
-//  The goroutine half of the spike's scheduler (GoScheduler.cs): a goroutine started with a hidden async
-//  twin is not bound to a thread. A carrier MOUNTS it for one step (from its start, or from a wake, to its
-//  next park or its end) and UNMOUNTS it after. Everything golib keeps per thread on a goroutine's behalf
-//  travels with the goroutine across that boundary.
-//******************************************************************************************************
+// Use of this source code is governed by an MIT-style license
+// that can be found in the LICENSE file.
+
+// Goroutine.Multiplexed.cs - M:N scheduler, experimental and opt-in (GoTwins=true + GO2CS_MN=1); inert otherwise.
+//
+// The goroutine half of the spike's scheduler (GoScheduler.cs): a goroutine started with a hidden async
+// twin is not bound to a thread. A carrier MOUNTS it for one step (from its start, or from a wake, to its
+// next park or its end) and UNMOUNTS it after. Everything golib keeps per thread on a goroutine's behalf
+// travels with the goroutine across that boundary.
 
 using System;
 using System.Runtime.ExceptionServices;

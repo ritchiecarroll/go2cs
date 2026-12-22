@@ -639,8 +639,9 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 	// A Go function named `_` (blank) is a compile-time-only construct — it is never callable, and
 	// a package may declare several. Emitting it literally as a method `_` makes a `_ = expr`
 	// discard in its body bind to the method group (CS1656). Give it a unique generated name so
-	// `_` remains a discard inside (and multiple blank funcs don't collide).
-	if goFunctionName == "_" && funcDecl.Recv == nil {
+	// `_` remains a discard inside (and multiple blank funcs don't collide). A METHOD named `_` is the same: Go puts it
+	// in no method set, two of one type are CS0111, and any one of them breaks every `_ = expr` of the package.
+	if goFunctionName == "_" {
 		csFunctionName = getGlobalTempVarName("_")
 	}
 

@@ -1,5 +1,9 @@
-// Copyright 2026 The go2cs Authors. All rights reserved.
+// NativeBoxDereferenceCensus.cs - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
 //
+// Use of this source code is governed by an MIT-style license
+// that can be found in the LICENSE file.
+
 // THE NATIVE-BOX DEREFERENCE CENSUS (docs/phase4/DESIGN-interior-pointer-root.md 4.8, 10.1 and 10.5: "B0").
 //
 // A NativeBox<T> reads and writes a T at an address. Where T holds a managed reference, the read makes a reference out

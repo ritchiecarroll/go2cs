@@ -93,7 +93,7 @@ internal static (@string path, map<@string, any> syms, slice<ж<initTask>> initT
         var symName = resolveNameOff((@unsafe.Pointer)md.types, ptab.name);
         var t = toRType(@unsafe.Pointer.To<_type>((@unsafe.Pointer)md.types)).typeOff(ptab.typ); // TODO can this stack of conversions be simpler?
         ref var val = ref heap<any>(out var Ꮡval);
-        var valp = @unsafe.Pointer.To<array<@unsafe.Pointer>>(@unsafe.Pointer.FromPinnedBox(Ꮡval));
+        var valp = @unsafe.Pointer.ToArrayOf<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡval), 2);
         (valp.Value)[0] = @unsafe.Pointer.FromPinnedBox(t);
 
         @string name = symName.Name();

@@ -943,7 +943,7 @@ So the run-time form answers through **`GoReflect.TryGoSizeOf`** — the same Go
 reflection bridge already stamps into a descriptor's `Size_`, and the same one `reflect.Type.Size()`
 reads:
 
-<!-- source: src/core/unsafe/unsafe.cs:2247-2255 -->
+<!-- source: src/core/unsafe/unsafe.cs:2219-2227 -->
 ```csharp
 public static uintptr Sizeof<T>(T x) {
     // TryGoSizeOf answers derivability separately from the size, which matters here: the old
@@ -3852,8 +3852,10 @@ collision-named field.
   channel, an interface, a package variable, the pointer's own address, or a method with a pointer receiver. The header's address passed on as an
   `unsafe.Pointer` or a pointer to the header is mostly read (`String(unsafe.Pointer(&h))`), so there the conversion looks into
   the function it goes to, and the functions that one calls, and warns only when one stores a slice or a string through it. It
-  sees the functions of the package being converted only. The pointer is followed through conversions and through
-  the variables of the file; one whose header is not seen gives no warning, since a header that is a view of a slice
+  sees a declared function or method of the package being converted, a function literal, a method value, and what a variable of
+  the file was given of these, and no function reached through a parameter, a field, an interface or a variable of another
+  file. The pointer is followed through conversions and through
+  the variables of the file, to every address such a variable is given; one whose header is not seen gives no warning, since a header that is a view of a slice
   or string variable commits the store.
 
   A number in `Data` keeps nothing alive or in place, as Go's rules for `unsafe.Pointer` say of a `uintptr`: keep the pointer
@@ -4313,7 +4315,7 @@ a same-element view of an unnamed array is `array<T>.AliasPointer`; and a view o
 `@unsafe.ArrayPointer<T>.Of(field, N)`. No operand keeps the copying span; the span is retired. A slice over an
 `unsafe.Pointer` operand (its underlying type, so a defined `type P unsafe.Pointer` too) that no door takes and no
 other rule renders is refused by name at the site: an element that holds a reference with "over a managed element has
-no managed aliasing pair", and any other with "has no aliasing door for its operand". Any other operand is not a view
+no managed aliasing pair", and any other with "cannot share its operand's memory". Any other operand is not a view
 of raw memory and slices as ordinary Go: a slice, `(*[8]byte)(s)[2:6]` (Go 1.17's slice-to-array-pointer conversion,
 which aliases `s`), or a defined pointer type, `type BP *[8]byte`, whose `(*[8]byte)(bp)[lo:hi]` slices the array
 `bp` points to (over a named array, `type BPA *A8`, `(*A8)(bpa)[lo:hi]` is `((ж<A8>)(bpa)).Value[lo..hi]`, the cast

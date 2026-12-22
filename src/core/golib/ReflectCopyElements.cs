@@ -23,7 +23,7 @@ public partial interface IGoReflectSequence
     /// sequence is an <see cref="IArray{T}"/>, whose own body below is the one that runs.
     /// </remarks>
     void ReflectCopyFrom(object source, nint count) =>
-        throw new NotSupportedException($"go2cs: {GetType()} has no element copy");
+        throw new PanicException($"go2cs: {GetType()} has no element copy");
 }
 
 public partial interface IArray<T>

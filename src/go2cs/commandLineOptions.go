@@ -104,6 +104,10 @@ type Options struct {
 	// excludes. Negative sense on purpose: the zero value is "production exists", which is every
 	// ordinary package, so no Options built without knowledge of this field changes behavior.
 	testProductionAbsent bool
+
+	// testHostCompiledFirst reports that the test host carries testHostImportInits, so the test project compiles it
+	// ahead of every other file.
+	testHostCompiledFirst bool
 	// testProductionExe reports that the package under test builds an executable (getAssemblyOutputType), whose
 	// assembly is named after its last import-path segment, so its test assembly follows that name (testAssemblyName).
 	// DERIVED in processTestConversion; the zero value is a library, every package that is not a program.

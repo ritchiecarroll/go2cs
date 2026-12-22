@@ -30,6 +30,7 @@
   (`c.Lock()`) were right. Third, a method name that occurs at two depths: the struct now has the shallower one, as in
   Go, where one of them comes from another package. Assigning such a struct to a `sync.Locker` variable could stop the
   build (CS0411, CS1929), and `struct { time.Time; in }` over `type in struct { time.Time }` did (CS0111).
+  build (CS0411, CS1929), and so could two instantiations of another package's generic struct in one package.
   <!-- src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs EmitCrossPackage; behavioral test
        EmbeddedGenericPromotion (generic_struct.go, repeated_embed.go) and XpkgPromotedMethodSet (levels.go); GenTests
        CrossPackagePromotedForwarderTests. COORD 20261222T052906Z. -->
@@ -789,8 +790,10 @@
 - SEAT claude/p2-xpkg-value-types — **More calls of another package's generic take a value type.** The generic function's
   body may now use its type parameter in a func literal, as a map key, as a type argument and in a slice that starts
   empty, and its constraint may hold `comparable` beside the method. `lib.Strings(time.Second)` and
-  `lib.Count(time.Second)` stopped the C# build with CS0315 before.
-  <!-- src/go2cs/foreignGenericValueCall.go; behavioral row ForeignValueConstraintBody. COORD 20261222T160347Z. -->
+  `lib.Count(time.Second)` stopped the C# build with CS0315 before. So did a body that reads the value through package
+  `unsafe` (`unsafe.Sizeof(s)`), and one that hands it to a generic of a package the program does not import.
+  <!-- src/go2cs/foreignGenericValueCall.go; behavioral rows ForeignValueConstraintBody and ForeignValueTypeConstraint
+       (lib/unsafe.go). COORD 20261222T160347Z and 20261222T200308Z. -->
 - SEAT claude/i9-aot-func-identity — **Fixed: under Native AOT, `reflect.ValueOf(f).Pointer()` answered a new number each
   time.** Two reads for one function were unequal, so a table of handlers keyed on the number never found its entry, and
   `fmt.Sprintf("%p", f)` changed from call to call. One function now has one number, as in Go. `runtime.FuncForPC` named
@@ -876,6 +879,13 @@
   <!-- variableAnalysisOperations.go capturedInClause, visitForStmt.go forClausePerIterVars, visitIncDecStmt.go; rows
        ClauseFuncLiterals and IncDecIndexOrder; two Known issues moved to the fixed entries. The type switch guard's
        came with claude/c2-shadow-literal-assign. -->
+- SEAT claude/p2-generic-defined-entries — **Fixed: a generic type defined over a struct did not satisfy the interfaces
+  its embedded fields give it.** With `type locked[V any] cache[int, V]` over a struct that embeds `sync.Mutex`,
+  `var l sync.Locker = &x` stopped the C# build with CS1929, and so did a method value, `f := x.Lock`, with CS1061. The
+  type has those methods now, as a defined type that is not generic already had. Direct calls were right.
+  <!-- definedTypePromotedForwarders.go; behavioral row ForeignGenericInstantiations, which also holds two instantiations
+       of another package's generic struct as one interface (cured by the Ordinal of claude/p1-generic-constraint-forms
+       and the forwarders of claude/p2-generic-struct-foreign-methods). P3's verdict 20261222T190720Z, 1 to 3. -->
 - SEAT claude/p2-parenthesized-targets — **Fixed: a swap whose targets stand in parentheses lost a value.**
   `(*p), y = y, (*p)`, and a swap function with the body `(*a), (*b) = (*b), (*a)`, left the same value in both; they
   swap now. The same holds for a variable, a field, an element or a map entry in parentheses, and when the right side
@@ -901,3 +911,97 @@
   so two of its disclosures are gone.
   <!-- converter convCallExpr.go reinterpretManagedEmission; unsafe.Pointer.OfWordValue. Behavioral rows UnsafePointerWordRead,
        AtlasNamedRefusals; reflect 451 + 15 on windows, linux-x64, linux-arm64, osx-x64 and osx-arm64. -->
+- SEAT claude/p5-newat-nil — **Fixed: `reflect.NewAt` of a nil pointer is a nil pointer.** It answered a pointer to a new
+  zero value, so protobuf's `proto.Clone` of a nil message gave an empty one, and a file descriptor written back out
+  carried `options:{}` where Go writes nothing.
+  <!-- src/core/reflect/value_impl.cs NewAt; behavioral test ReflectNewAtField. protobuf v1.36.12's own protodesc TestNewFile,
+       2026-12-22. -->
+- SEAT claude/p5-newat-nil — **Fixed: a converted test's goroutine that logs after its test has ended no longer ends the
+  whole run.** Go drops the record while other tests still run, and so it does for a subtest whose parent tests have all
+  ended. Once every test has ended, the log is still an error, as in Go. gin's TestH2c logs what `http.Serve` returned once its
+  listener is closed, and the 195 tests after it did not start.
+  <!-- src/core/testing/TestRunner.cs RootIsLive, TestExecution.cs Log; GolibTests LogAfterCompleteTests. gin v1.12.0's own
+       tests, 2026-12-22. -->
+- SEAT claude/p5-linux-message-arguments — **Fixed: on Linux, a system call that takes a message header or a list of
+  buffers panicked.** `unix.Sendmsg`, `unix.Readv` and `unix.Writev` from `golang.org/x/sys`, and `WriteTo` and
+  `ReadBatch` on `golang.org/x/net`'s `ipv4.PacketConn` and `ipv6.PacketConn`, ended with "whose field Name holds a
+  managed reference". An HTTP/3 server over `quic-go` ended the same way. The header now crosses with the buffers it
+  names. The standard library's own network calls were never affected. `unix.Recvmsg` and `ReadFrom` now receive, and then
+  panic on the sender's address
+  ([Known issues](KnownIssues.md#on-linux-reading-a-socket-address-through-golang-org-x-sys-panics) has what to use).
+  <!-- golib NativeStructMarshal: the linux keystone takes the deep form when an argument has a pointer field.
+       GolibTests NativeStructMarshalTests, one arm on the real kernel. Found by the top 25 modules' own tests
+       (gin's TestRunQUIC, x/net), 2026-12-22. -->
+- SEAT claude/p5-module-test-init — **Fixed: in a module's converted tests, a package that a test file imports only for
+  its side effects is initialized before the test file's variables, as in Go.** It was initialized after them. A test
+  variable that needed what the package registers ended the test run before its first test, as in protobuf's `proto`
+  package.
+  <!-- src/go2cs/testConversion.go testHostImportInits; converter tests TestTestHostInitializesTheTestFilesImportsFirst
+       and ...Runs. protobuf v1.36.12's own tests, 2026-12-22. -->
+- SEAT claude/g-lazy-load-once — **Fixed: a field read by its offset could panic with a nil dereference under load.**
+  Code that finds a struct's fields by offset, as protobuf does, could stop with "invalid memory address or nil pointer
+  dereference" when another goroutine had just dropped another pointer to the same struct and the garbage collector ran. It
+  showed when several goroutines marshalled one message.
+  <!-- golib ManagedPointerTokens.IsTokenArithmetic, Resolve, CarriedAt. GolibTests TokenOwnerTests; behavioral row
+       TokenOwnerUnderCollection. Found by P5's run of protobuf's TestParallelMarshalMixed. -->
+- SEAT claude/p5-flat-record-writeback — **Fixed: on Linux and macOS, a system call could undo what another goroutine's
+  call had written to the same slice.** With `rsas := make([]unix.RawSockaddrAny, 2)` and a receive into `&rsas[0]` that
+  waits, the address that a second receive stored in `rsas[1]` went back to zero when the first one returned, with no
+  error. Only the records that the call wrote are stored now.
+  <!-- golib NativeStructMarshal.marshalCall: a run reaches the end of its backing, and all of it was written back.
+       GolibTests NativeStructMarshalTests.ARecordAnotherGoroutineFillsDuringTheCallKeepsItsValue. R's program m4,
+       COORD 20261222T211412Z. -->
+- SEAT claude/c3-conformance-4 — **Fixed: a recovered run-time error was a string in a program that imports little.**
+  When a program imports nothing, or only packages such as `math`, `math/bits`, `unicode` or `unicode/utf8`,
+  `err, ok := recover().(error)` answered false for an index out of range, a nil dereference or any other run-time
+  error, and `case string:` was taken where Go takes `case error:`. `recover()` after `panic(nil)` gave nil. Such a
+  program now recovers an `error` with a `RuntimeError` method, as every Go program does. Programs that import `fmt`,
+  `errors` or `os` were always right.
+  **Fixed: storing many NaN keys in a map took time in n squared**, and **an unhashable map key is reported by its own
+  type** (`hash of unhashable type main.T`), not by the part of it that has no hash.
+  <!-- src/core/golib/runtime/RuntimeFallbackErrors.cs, RuntimeErrorPanic.cs, GoEqualityComparer.cs; behavioral row
+       RecoverWithoutRuntime; GolibTests RuntimeErrorPanicValueTests, RuntimeErrorClassesTests, NilPanicHookTests,
+       NestedUnhashableKeyTests. Go's test/recover2.go and maplinear.go match; interface/embed3.go also needs the
+       promotion of an unexported method through an embed. -->
+- SEAT claude/c3-conformance-4 — **More Go shapes convert.** A generic type over the empty interface
+  (`type E[T any] interface{}`), which did not build, or was refused when written `type A[T any] any`; a type switch case
+  on a struct over a type parameter (`case struct{ a, b T }:`); an alias, in a generic function, of a type that uses its
+  parameters; methods named `_`; `append(s)` with no values on a defined slice type; a switch without a tag whose case is
+  an interface; and `go f(p)` or `defer f(p)` where `p` is of a defined pointer, slice, map or channel type and the
+  parameter is of the type under it.
+  <!-- src/go2cs/typeNameResolution.go genericAliasTarget, convStructType.go, visitFuncDecl.go, visitSwitchStmt.go,
+       convCallExpr.go; behavioral rows GenericEmptyInterface, GoTestProgramShapes. Found by Go's own test programs
+       typeparam/issue50109b, issue47925b, typeswitch1, typeswitch2, blank, interface/fail, append, switch, chan/powser1
+       and chan/powser2, all ten the same as Go now. -->
+- SEAT claude/c3-iface-method-expr — **A method expression of a type written in place converts.**
+  `interface{ m(string) }.m` was refused with "unresolved dynamic type", and `struct{ T }.m`, where the method comes from
+  an embed, did not build (CS0123).
+  <!-- src/go2cs/convSelectorExpr.go; behavioral row MethodExprInPlaceType. Go's test/method4.go, method7.go and
+       typeparam/issue51521.go, all three the same as Go now. -->
+- SEAT claude/c3-constant-operands — **Constants of different kinds in one expression build.** These did not: a constant past
+  64 bits beside a smaller named one (`huge + one`), a mask past int64 in an `int64` slot, a shift by a complex constant
+  (`x << (1 + 0i)`), a local constant named `iota`, `T(complex(re, im))` for a complex type parameter, and a deferred
+  `println` of more than 16 constants.
+  <!-- golib UntypedInt.cs; convBinaryExpr.go, untypedConstOperations.go, visitValueSpec.go, convCallExpr.go,
+       goDeferConstArgs.go; behavioral row ConstantOperandKinds. Go's test/const.go, const8.go, intcvt.go, shift3.go,
+       deferprint.go and typeparam/absdiff3.go, all six the same as Go now. -->
+- SEAT claude/c3-bool-type-param — **Fixed: a value of a `~bool` type parameter compared with a constant gave the wrong
+  answer.** With `type flag bool` and `func isTrue[T ~bool](v T) bool { return v == true }`, `isTrue(flag(true))` was false,
+  and a `switch` over such a value took no case. The program built without a report. Conditions, `!`, `&&`, `||`,
+  constants and conversions on such a parameter did not build; they convert now.
+  <!-- src/go2cs/boolTypeParam.go; golib BoolToType, TypeToBool, IGoBoolWrapper; go2cs-gen InheritedTypeTemplate; behavioral
+       row BoolTypeParam; the Known issues entry moved to Issues in older versions. Go's
+       test/typeparam/issue54537.go is the same as Go now. -->
+- SEAT claude/p1-order-and-address — **Fixed: a `:=` that reuses a variable could give a later expression its new
+  value.** `x, y := next(), next()`, where `next` counts the reused `x` up, gave `2 2` for Go's `1 2`, and `x, a := 40, *p`
+  with `p := &x` gave `a` the 40. The same holds for a pointer to a field of the variable, a slice of its array, `append`
+  and `copy`, and inside a generic function. Such a statement now evaluates its whole right side before it stores
+  ([Known issues](KnownIssues.md#with-go2cs-126111-or-earlier-a-define-that-reuses-a-variable-stores-too-early)).
+  <!-- src/go2cs/assignStoreOrder.go; row AssignmentStoreOrder, TestAssignStoreOrderForms. C5's seats
+       claude/c5-assign-deref-order and the one before it hold the first half. -->
+- SEAT claude/p1-order-and-address — **Fixed: a store to a variable of a dot-imported package was lost.** `Count = 5`
+  declared a new variable, and `p := &Count` pointed to a copy. Both reach the imported package's variable now, as
+  `lib.Count` always did
+  ([Known issues](KnownIssues.md#with-go2cs-126111-or-earlier-a-store-to-a-dot-imported-variable-is-lost)).
+  <!-- src/go2cs/globalAddressOperations.go isBoxedVarOfOtherPackage and C5's claude/c5-dot-import-assign; row
+       DotImportVariableAssign. -->

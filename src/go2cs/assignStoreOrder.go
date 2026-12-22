@@ -46,9 +46,10 @@ func (v *Visitor) defineStoresEarly(lhsExprs, rhsExprs []ast.Expr) bool {
 	return false
 }
 
-// readsThroughPointer reports whether evaluating expr reads memory a pointer or a slice leads to: a dereference, a field
-// reached through a pointer, an element of a slice or of a pointer to an array, or a conversion that copies a slice's
-// elements. A func literal's body does not run where the literal stands.
+// readsThroughPointer reports whether evaluating expr reads or writes memory a pointer or a slice leads to: a
+// dereference, a field reached through a pointer, an element of a slice or of a pointer to an array, a conversion that
+// copies a slice's elements, or an append or a copy, which read their source's elements and can write their target's. A
+// func literal's body does not run where the literal stands.
 func (v *Visitor) readsThroughPointer(expr ast.Expr) bool {
 	found := false
 
@@ -62,9 +63,14 @@ func (v *Visitor) readsThroughPointer(expr ast.Expr) bool {
 			selection := v.info.Selections[n]
 			found = found || selection != nil && selection.Kind() == types.FieldVal && selection.Indirect()
 		case *ast.IndexExpr:
-			found = found || v.viewsElements(n.X)
+			found = found || v.canViewElements(n.X)
 		case *ast.CallExpr:
-			found = found || v.info.Types[n.Fun].IsType() && len(n.Args) == 1 && v.viewsElements(n.Args[0]) && !v.viewsElements(n)
+			switch callee := v.info.Types[n.Fun]; {
+			case callee.IsType():
+				found = found || len(n.Args) == 1 && v.canViewElements(n.Args[0]) && !v.alwaysViewsElements(n)
+			case callee.IsBuiltin() && len(n.Args) > 1:
+				found = found || builtinIsNamed(n.Fun, "append") || builtinIsNamed(n.Fun, "copy")
+			}
 		}
 
 		return !found
@@ -73,15 +79,42 @@ func (v *Visitor) readsThroughPointer(expr ast.Expr) bool {
 	return found
 }
 
-// viewsElements reports whether expr is a slice or a pointer to an array, whose elements other code can hold too.
-func (v *Visitor) viewsElements(expr ast.Expr) bool {
-	exprType := v.info.TypeOf(expr)
+// builtinIsNamed reports whether fun, the callee of a call to a builtin function, is the builtin called name.
+func builtinIsNamed(fun ast.Expr, name string) bool {
+	ident, isIdent := ast.Unparen(fun).(*ast.Ident)
 
-	if exprType == nil {
-		return false
+	return isIdent && ident.Name == name
+}
+
+// canViewElements reports whether expr can be a slice or a pointer to an array, whose elements other code can hold too.
+// A type parameter can be one when a type of its type set is.
+func (v *Visitor) canViewElements(expr ast.Expr) bool {
+	return slices.ContainsFunc(typesOfTypeSet(v.info.TypeOf(expr)), viewsElements)
+}
+
+// alwaysViewsElements is canViewElements for every type of a type parameter's type set.
+func (v *Visitor) alwaysViewsElements(expr ast.Expr) bool {
+	exprTypes := typesOfTypeSet(v.info.TypeOf(expr))
+
+	return len(exprTypes) > 0 && !slices.ContainsFunc(exprTypes, func(t types.Type) bool { return !viewsElements(t) })
+}
+
+// typesOfTypeSet answers the types of a type parameter's type set, and any other type alone.
+func typesOfTypeSet(t types.Type) []types.Type {
+	if t == nil {
+		return nil
 	}
 
-	switch t := exprType.Underlying().(type) {
+	if typeParam, isTypeParam := types.Unalias(t).(*types.TypeParam); isTypeParam {
+		return typeParamTermTypes(typeParam)
+	}
+
+	return []types.Type{t}
+}
+
+// viewsElements reports whether t is a slice or a pointer to an array.
+func viewsElements(t types.Type) bool {
+	switch t := t.Underlying().(type) {
 	case *types.Slice:
 		return true
 	case *types.Pointer:
@@ -150,8 +183,8 @@ func (v *Visitor) varIsShared(obj types.Object) bool {
 	return shared
 }
 
-// varAddressTaken reports whether a pointer can lead to the variable obj: its address is taken by `&`, or by a method
-// call or a slice expression on it. A variable that is not a local of the current function is answered as taken.
+// varAddressTaken reports whether a pointer can lead to the variable obj: its address, or that of a field or an array
+// element inside it, is taken by `&`, or by a method call or a slice expression. A variable that is not a local of the current function is answered as taken.
 func (v *Visitor) varAddressTaken(obj types.Object) bool {
 	decl := v.currentFuncDecl
 
@@ -170,7 +203,7 @@ func (v *Visitor) varAddressTaken(obj types.Object) bool {
 				addressed = n.X
 			}
 		case *ast.SliceExpr:
-			if _, isArray := underlyingOf(v.info.TypeOf(n.X)).(*types.Array); isArray {
+			if _, isArray := arrayCore(v.info.TypeOf(n.X)); isArray {
 				addressed = n.X
 			}
 		case *ast.SelectorExpr:
@@ -183,10 +216,35 @@ func (v *Visitor) varAddressTaken(obj types.Object) bool {
 			}
 		}
 
-		taken = taken || addressed != nil && rootIdentObject(addressed, v.info) == obj
+		taken = taken || addressed != nil && rootIdentObject(v.variableHolding(addressed), v.info) == obj
 
 		return !taken
 	})
 
 	return taken
+}
+
+// variableHolding answers the expression whose own storage holds expr's: `n` for the field `n.inner.val` and for the array
+// element `n.arr[1]`. A field reached through a pointer, or an element of a slice, is stored outside n and ends the walk.
+func (v *Visitor) variableHolding(expr ast.Expr) ast.Expr {
+	for {
+		expr = ast.Unparen(expr)
+
+		switch n := expr.(type) {
+		case *ast.SelectorExpr:
+			if selection := v.info.Selections[n]; selection == nil || selection.Kind() != types.FieldVal || selection.Indirect() {
+				return expr
+			}
+
+			expr = n.X
+		case *ast.IndexExpr:
+			if _, isArray := arrayCore(v.info.TypeOf(n.X)); !isArray {
+				return expr
+			}
+
+			expr = n.X
+		default:
+			return expr
+		}
+	}
 }

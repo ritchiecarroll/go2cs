@@ -1,11 +1,15 @@
-//******************************************************************************************************
-//  GoScheduler.cs - M:N scheduler, experimental and opt-in (GoTwins=true + GO2CS_MN=1); inert otherwise.
+// GoScheduler.cs - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
 //
-//  A goroutine started with a hidden async twin (Goroutine.StartTwin) runs here, multiplexed over a
-//  small set of carrier threads, when GO2CS_MN=1. With the switch off nothing in this file runs.
-//  The design is docs/phase4/DESIGN-mn-scheduler.md (O6 + O7); the measurements are in
-//  docs/phase4/DATA-mn-spike-2.md.
-//******************************************************************************************************
+// Use of this source code is governed by an MIT-style license
+// that can be found in the LICENSE file.
+
+// GoScheduler.cs - M:N scheduler, experimental and opt-in (GoTwins=true + GO2CS_MN=1); inert otherwise.
+//
+// A goroutine started with a hidden async twin (Goroutine.StartTwin) runs here, multiplexed over a
+// small set of carrier threads, when GO2CS_MN=1. With the switch off nothing in this file runs.
+// The design is docs/phase4/DESIGN-mn-scheduler.md (O6 + O7); the measurements are in
+// docs/phase4/DATA-mn-spike-2.md.
 
 using System;
 using System.Collections.Concurrent;

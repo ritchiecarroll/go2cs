@@ -187,17 +187,17 @@ internal static error writePairs⁔(/*this*/ ж<conn> Ꮡc, recType recType, uin
         nint n = encodeSize(b, (uint32)len(k));
         n += encodeSize(b.slice(n), (uint32)len(v));
         {
-            var (_, err) = w.Value.Writer.Value.Write(b.slice(0, n)); if (err != nil) {
+            var (_, err) = w.Value.Writer.Write(b.slice(0, n)); if (err != nil) {
                 return err;
             }
         }
         {
-            var (_, err) = w.Value.Writer.Value.WriteString(k); if (err != nil) {
+            var (_, err) = w.Value.Writer.WriteString(k); if (err != nil) {
                 return err;
             }
         }
         {
-            var (_, err) = w.Value.Writer.Value.WriteString(v); if (err != nil) {
+            var (_, err) = w.Value.Writer.WriteString(v); if (err != nil) {
                 return err;
             }
         }

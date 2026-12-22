@@ -468,12 +468,12 @@ public class ParkCutTests
         Assert.AreEqual(0, errors.Length, Errors(errors));
         string text = StaleText();
 
-        StringAssert.Contains(text, "'go.box_package.nosuch' (GoTwinsWeak) is a stale N1 entry: names no member of this assembly", "W, no member");
-        StringAssert.Contains(text, "'go.box_package.quiet' (GoTwinsWeak) is a stale N1 entry: dead", "W, dead: quiet cannot park");
-        StringAssert.Contains(text, "'go.box_package.nosuch->go.box_package.parker' (GoTwinsCut) is a stale N1 entry: names no member of this assembly", "C, no caller");
-        StringAssert.Contains(text, "'go.box_package.cutter->go.box_package.lockish' (GoTwinsCut) is a stale N1 entry: names no such call site", "C, no site");
-        StringAssert.Contains(text, "'go.box_package.usesQuiet->go.box_package.quiet' (GoTwinsCut) is a stale N1 entry: dead", "C, dead: quiet does not park");
-        StringAssert.Contains(text, "'notapair' (GoTwinsCut) is a stale N1 entry: not a Caller->Callee pair", "a cut without an arrow");
+        StringAssert.Contains(text, "'go.box_package.nosuch' (GoTwinsWeak) does nothing: names no member of this assembly", "W, no member");
+        StringAssert.Contains(text, "'go.box_package.quiet' (GoTwinsWeak) does nothing: dead", "W, dead: quiet cannot park");
+        StringAssert.Contains(text, "'go.box_package.nosuch->go.box_package.parker' (GoTwinsCut) does nothing: names no member of this assembly", "C, no caller");
+        StringAssert.Contains(text, "'go.box_package.cutter->go.box_package.lockish' (GoTwinsCut) does nothing: names no such call site", "C, no site");
+        StringAssert.Contains(text, "'go.box_package.usesQuiet->go.box_package.quiet' (GoTwinsCut) does nothing: dead", "C, dead: quiet does not park");
+        StringAssert.Contains(text, "'notapair' (GoTwinsCut) does nothing: not a Caller->Callee pair", "a cut without an arrow");
         Assert.AreEqual(6, Stale().Length, text);
         Assert.IsTrue(Stale().All(diagnostic => diagnostic.Severity == DiagnosticSeverity.Warning), "a warning");
     }
@@ -499,7 +499,7 @@ public class ParkCutTests
 
         Assert.AreEqual(0, errors.Length, Errors(errors));
         Assert.AreEqual(5, Stale().Length, "the table's five rows: " + StaleText());
-        StringAssert.Contains(StaleText(), "'go.fmt_package.pp.handleMethods->go.fmt_package.Stringer.String' (stdlib) is a stale N1 entry: names no member", "a row by name");
+        StringAssert.Contains(StaleText(), "'go.fmt_package.pp.handleMethods->go.fmt_package.Stringer.String' (stdlib) does nothing: names no member", "a row by name");
     }
 
     // M:N row 19, owner ruling 2 (DESIGN-mn-row19-movability.md 3.1): a hash constructor never parks. crypto's
@@ -579,7 +579,7 @@ public class ParkCutTests
         (_, Diagnostic[] fakeErrors) = RunWith(null, null, Callers, FakeCrypto);
 
         Assert.AreEqual(0, fakeErrors.Length, Errors(fakeErrors));
-        StringAssert.Contains(StaleText(), "'go.crypto_package.Hash.New' (stdlib) is a stale N1 entry: names no member", "the row is checked in crypto's own build");
+        StringAssert.Contains(StaleText(), "'go.crypto_package.Hash.New' (stdlib) does nothing: names no member", "the row is checked in crypto's own build");
     }
 
     // N1-5b over the shape the converter emits (DESIGN-mn-nopark.md 3.3): a promoted call `w.Lock()` on a struct that

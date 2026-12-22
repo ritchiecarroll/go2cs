@@ -481,6 +481,60 @@ func TestLicensingConverterHeaders(t *testing.T) {
 	}
 }
 
+// Every C# file of the MIT components names the project as its copyright holder and the MIT license. A header copied from an
+// older template named another organization in 14 of golib's files until 2026-12-22, and ten more had none.
+func TestLicensingRuntimeHeaders(t *testing.T) {
+	checked := 0
+
+	for _, dir := range []string{"../core/golib", "../core/go.arrays", "../core/go2cs", "../gen/go2cs-gen", "../gen/go2cs-arrays-gen"} {
+		err := filepath.WalkDir(dir, func(path string, entry os.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+
+			if entry.IsDir() {
+				switch entry.Name() {
+				case "bin", "obj", "Generated", ".vs":
+					return filepath.SkipDir
+				}
+
+				return nil
+			}
+
+			if !strings.HasSuffix(path, ".cs") {
+				return nil
+			}
+
+			data, err := os.ReadFile(path)
+
+			if err != nil {
+				return err
+			}
+
+			checked++
+			header := string(data[:min(len(data), 1200)])
+
+			if !strings.Contains(header, "The go2cs Authors. All rights reserved.") {
+				t.Errorf("the header does not name the go2cs Authors: %s", path)
+			}
+
+			if !strings.Contains(header, "MIT-style license") && !strings.Contains(header, "SPDX-License-Identifier: MIT") {
+				t.Errorf("the header does not name the MIT license: %s", path)
+			}
+
+			return nil
+		})
+
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if checked == 0 {
+		t.Fatal("no C# file was checked: the walk no longer reaches the runtime")
+	}
+}
+
 func TestLicensingPackageBoundaries(t *testing.T) {
 	// The output exception the converter headers point at exists beside the AGPL text and says the
 	// things the policy relies on: it is a section 7 permission, it names the embedded templates,

@@ -140,10 +140,9 @@ internal static void main() {
     var (p, err) = pointer<@string>(c);
     p.Name();
     var evalᴛ1 = p.Name();
-    var evalᴛ2 = p._<Option<@string>, ж<Count>>();
-    var evalᴛ3 = evalᴛ2 == c;
-    var evalᴛ4 = kind(p);
-    fmt.Println(evalᴛ1, c.n, err, evalᴛ3, evalᴛ4, AreEqual(p, ((Option<@string>)new CountжOption(c))));
+    var evalᴛ2 = p._<Option<@string>, ж<Count>>() == c;
+    var evalᴛ3 = kind(p);
+    fmt.Println(evalᴛ1, c.n, err, evalᴛ2, evalᴛ3, AreEqual(p, ((Option<@string>)new CountжOption(c))));
     fmt.Println(code<bool>().Name(), kind(code<bool>()), AreEqual(code<bool>(), ((Option<bool>)((Code)7))));
     fmt.Println(pair<@string, nint>().Name(), swap<nint, @string>().Name());
 
@@ -153,14 +152,14 @@ internal static void main() {
     fmt.Println(argument<nint>(), methodValue<nint>()());
 
     var @in = Ꮡ(new Outer());
-    var evalᴛ5 = outer<nint>(@in);
-    var evalᴛ6 = evalᴛ5.Name();
-    var evalᴛ7 = deep<nint>(@in);
-    var evalᴛ8 = evalᴛ7.Name();
-    var evalᴛ9 = arr<nint>();
-    var evalᴛ10 = evalᴛ9.Name();
-    var evalᴛ11 = arr<nint>();
-    fmt.Println(evalᴛ6, evalᴛ8, @in.n, evalᴛ10, AreEqual(evalᴛ11, ((Option<nint>)new Arr(new nint[]{1, 2}.array()))));
+    var evalᴛ4 = outer<nint>(@in);
+    var evalᴛ5 = evalᴛ4.Name();
+    var evalᴛ6 = deep<nint>(@in);
+    var evalᴛ7 = evalᴛ6.Name();
+    var evalᴛ8 = arr<nint>();
+    var evalᴛ9 = evalᴛ8.Name();
+    var evalᴛ10 = arr<nint>();
+    fmt.Println(evalᴛ5, evalᴛ7, @in.n, evalᴛ9, AreEqual(evalᴛ10, ((Option<nint>)new Arr(new nint[]{1, 2}.array()))));
 
     var x = new box<nint>();
     x.reset();

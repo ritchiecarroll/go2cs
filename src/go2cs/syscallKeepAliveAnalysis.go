@@ -333,7 +333,7 @@ func (v *Visitor) convSyscallFunnelCall(callExpr *ast.CallExpr) string {
 	// read a temp never assigned.
 	for i, arg := range pointerArgs {
 		if atArgument && args[i] != arg {
-			panic(fmt.Sprintf("go2cs: the user-owned IOCP door cannot take the OVERLAPPED of a %s call here (after && or ||, in a loop condition or inside another expression, the pointer is read at the argument and the door reads it before the call); assign its results first with := or =. docs/Limitations.md, user-owned IOCP", funnelProcName(callExpr)))
+			panic(fmt.Sprintf("go2cs cannot convert this overlapped I/O call, %s: its OVERLAPPED must be read before the call, and here it is read at the argument (after && or ||, in a loop condition or inside another expression); assign its results first with := or =. docs/Limitations.md, user-owned IOCP", funnelProcName(callExpr)))
 		}
 	}
 

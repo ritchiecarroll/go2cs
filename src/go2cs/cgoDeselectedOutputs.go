@@ -138,7 +138,7 @@ func cgoDeselectedOutputs(packageOutputPath, target string, cgoOffFiles, cgoOnFi
 			}
 
 			if corpus, inside := repositoryCorpusOf(path); inside {
-				return nil, fmt.Errorf("cgo: %s is in the repository's corpus (%s), which is emitted at CGO_ENABLED=0 by ruling: go2cs never removes a corpus file", path, corpus)
+				return nil, fmt.Errorf("cgo: %s is in the repository's corpus (%s), which is converted with CGO_ENABLED=0: go2cs never removes a corpus file", path, corpus)
 			}
 
 			handOwned, err := containsManualConversionMarker(path)

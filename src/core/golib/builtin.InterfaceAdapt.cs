@@ -39,7 +39,7 @@ public static partial class builtin
     /// <param name="adapt">Creates the adapter for a value no level of which is a <typeparamref name="TTarget"/>.</param>
     /// <returns><paramref name="value"/> as a <typeparamref name="TTarget"/>, or <c>null</c> for a nil interface.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static TTarget? AdaptInterface<TSource, TTarget>(TSource? value, Func<TSource, TTarget> adapt) where TTarget : class
+    [EditorBrowsable(EditorBrowsableState.Never)] public static TTarget? AdaptInterface<TSource, TTarget>(TSource? value, Func<TSource, TTarget> adapt) where TTarget : class
     {
         if (value is null)
             return null;

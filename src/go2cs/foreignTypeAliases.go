@@ -338,6 +338,31 @@ func loadedPackageSource(pkg *packages.Package, targetPkg *types.Package) *packa
 	return nil
 }
 
+// loadedPackageThrough is loadedPackageSource for a target pkg need not import itself, found through its imports'
+// imports: the body of a function pkg calls names packages pkg does not.
+func loadedPackageThrough(pkg *packages.Package, targetPkg *types.Package) *packages.Package {
+	if source := loadedPackageSource(pkg, targetPkg); source != nil {
+		return source
+	}
+
+	seen := map[*packages.Package]bool{pkg: true}
+
+	for pending := []*packages.Package{pkg}; len(pending) > 0; pending = pending[1:] {
+		for _, imported := range pending[0].Imports {
+			if imported.Types == targetPkg {
+				return imported
+			}
+
+			if !seen[imported] {
+				seen[imported] = true
+				pending = append(pending, imported)
+			}
+		}
+	}
+
+	return nil
+}
+
 // definedTypeSpecRHS returns the right-hand-side expression of pkg's package-level DEFINED type
 // declaration for name, or nil when the declaration cannot be located — the package was loaded
 // without syntax, or name is a type alias rather than a definition. Over a chain of pkg's own aliases
