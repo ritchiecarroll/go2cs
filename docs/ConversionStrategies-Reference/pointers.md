@@ -551,7 +551,7 @@ The same edge covers **mutually** recursive closures (`even`/`odd`, each literal
 ## A nested closure's capture snapshot reads the enclosing closure's snapshot
 When a heap-boxed **ref-local is used by VALUE** (its address is not taken) and captured by NESTED closures, it is not box-ref'd — it is snapshot-copied: the converter declares `var mʗ1 = m;` before the closure and the closure uses `mʗ1`, so the uncapturable `ref`-local `m` is never referenced inside the lambda. The snapshot chain must be threaded through each level. A capture generated for an **inner** closure that lands inside an **outer** closure's body must read the outer closure's snapshot, not the enclosing method's ref-local — the shape testing/fuzz.go's `run` closure has, capturing `fn := reflect.ValueOf(ff)` (a heap-boxed `reflect.Value`) and spawning `go tRunner(t, func(t){ … fn.Call(args) })` from inside itself, where the method-level `fn` is a ref-local uncapturable inside a closure (CS8175). The guard's own shape emits it:
 
-<!-- source: src/tests/Behavioral/FuncLitArgCapture/main.cs:37-48 -->
+<!-- source: src/tests/Behavioral/FuncLitArgCapture/main.cs:37-47 -->
 ```csharp
 ref var p = ref heap<payload>(new payload(vals: [1, 2, 3, 4]), out var Ꮡp);
 var @out = new channel<nint>(1);
@@ -561,8 +561,7 @@ var pʗ1 = p;
     var outʗ2 = outʗ1;
     var pʗ2 = pʗ1;
     goǃ([GoFunc("nestedStructCapture.func1.1")] () => {
-        var evalᴛ1 = pʗ2.sum();
-        outʗ2.ᐸꟷ(evalᴛ1);
+        outʗ2.ᐸꟷ(pʗ2.sum());
     });
 }
 ```
@@ -1509,7 +1508,7 @@ var u uintptr
 *(*unsafe.Pointer)(unsafe.Pointer(pq)) = nil         // pq a **node
 ```
 
-<!-- source: src/tests/Behavioral/UnsafePointerCastStore/main.cs.target:194, 204, 209, 229, 247 -->
+<!-- source: src/tests/Behavioral/UnsafePointerCastStore/main.cs.target:193, 203, 208, 228, 246 -->
 ```csharp
         q = Ꮡ(new node(16));
 …
@@ -2033,7 +2032,7 @@ Kubernetes' conversion-gen converts a slice by its header when the two element t
 		in := ConfigA{Env: live()}
 		out := *(*[]EnvB)(unsafe.Pointer(&in.Env))
 ```
-<!-- source: src/tests/Behavioral/UnsafeSliceElementView/main.cs.target:153-154 -->
+<!-- source: src/tests/Behavioral/UnsafeSliceElementView/main.cs.target:152-153 -->
 ```csharp
         ref var @in = ref heap<ConfigA>(new ConfigA(Env: live()), out var Ꮡin);
         var @out = ~Ꮡin.ᏑEnv.Reinterpret<slice<EnvA>, slice<EnvB>>();
@@ -3348,7 +3347,7 @@ unrelated in C#, so a conversion between two of them, `P2(np)` or `P(q)`, passes
 named pointer is the struct's default (`P np = default;`), which holds no box, and its conversion to the box answers
 that null box, which golib reads as nil, so nil survives the round trip:
 
-<!-- source: src/tests/Behavioral/DefinedNamedPointer/main.cs:98-101 -->
+<!-- source: src/tests/Behavioral/DefinedNamedPointer/main.cs:97-100 -->
 ```csharp
         P np = default;
         var q = new P2((ж<pair>)np);
@@ -4559,7 +4558,7 @@ equal to the source. A store of a whole array writes N elements and leaves the o
 	strs := (*[2]string)(np)
 	nested := (*[2][3]int32)(np)
 ```
-<!-- source: src/tests/Behavioral/NilArrayPointerFromUnsafePointer/main.cs.target:40-41 -->
+<!-- source: src/tests/Behavioral/NilArrayPointerFromUnsafePointer/main.cs.target:38-39 -->
 ```csharp
     var strs = @unsafe.Pointer.ToArrayOf<@string>(np, 2);
     var nested = @unsafe.Pointer.ToArrayOf<array<int32>>(np, 2, 3);

@@ -70,8 +70,7 @@ internal static partial nint drive(Parker p, nint n, time.Duration hold) {
         var resultsʗ1 = results;
         goǃ([GoFunc("drive.func1")] () => { GoFrame ᒐ = default; try {
             defer(Ꮡwg.Done, ref ᒐ);
-            var evalᴛ1 = p.Park(hold);
-            resultsʗ1.ᐸꟷ(evalᴛ1);
+            resultsʗ1.ᐸꟷ(p.Park(hold));
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     Ꮡwg.Wait();

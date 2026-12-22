@@ -23,8 +23,7 @@ internal static void @try(@string name, Func<@string> f) { GoFrame ᒐ = default
             fmt.Printf("%-36s PANIC %v\n"u8, name, r);
         }
     }, ref ᒐ);
-    var evalᴛ1 = f();
-    fmt.Printf("%-36s %s\n"u8, name, evalᴛ1);
+    fmt.Printf("%-36s %s\n"u8, name, f());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial ж<bytes.Buffer> enc(any v) {

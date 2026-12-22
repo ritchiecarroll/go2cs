@@ -76,9 +76,13 @@ A read is mutable when a call of the same statement can write what it reads (`op
 `src/go2cs/operandOrder.go`):
 
 - a package-level variable;
-- a local variable, parameter or result that a func literal captures, or whose address is taken: `&x`, a
-  pointer-method call or method value on a value `x`, or slicing an array `x`. The converter's heap-escape set is not
-  consulted: it also holds locals boxed for reasons no call can observe;
+- a local variable, parameter or result whose address is taken: `&x`, a pointer-method call or method value on a value
+  `x`, or slicing an array `x`. The converter's heap-escape set is not consulted: it also holds locals boxed for
+  reasons no call can observe;
+- a local variable or parameter that a func literal captures and something writes after its declaration, in the literal
+  or outside it (`go func() { use(x, <-done) }(); x = b; done <- 1` reads `b`): `=`, `op=`, `++`, `--`, a `:=` that
+  reuses it, a `range` or `select` clause that assigns it, a store to a field or an array element of it, or the next
+  pass of a `range` in a file of Go before 1.22. A captured named result counts, since `return` writes it;
 - a dereference `*p`;
 - a field reached through a pointer, or a field of an operand that is itself mutable;
 - an element of a slice or a map, or of an array behind a pointer;
@@ -89,7 +93,7 @@ only its index can be one.
 
 **A plain local is never a mutable read**, and the reason matters. It is not that a call cannot reach it. It is that
 no call can WRITE it: a local that is neither captured nor address-taken can be changed only by the statement's own
-assignments, which run after its operands are evaluated. Its read is therefore the same in either order, and the
+assignments, which run after its operands are evaluated, and a captured one that nothing writes never changes at all. Its read is therefore the same in either order, and the
 difference is unobservable. That is the owner's rule for this class (2026-10-16): leave alone what no program can
 observe. It is also what keeps the footprint narrow. The common statement `x := f(a, g(b))` over plain locals is
 untouched.

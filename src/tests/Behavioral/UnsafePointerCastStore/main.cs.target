@@ -28,8 +28,7 @@ internal static void @try(@string name, Func<any> f) { GoFrame ᒐ = default; tr
             fmt.Println(name, "PANIC", r);
         }
     }, ref ᒐ);
-    var evalᴛ1 = f();
-    fmt.Println(name, evalᴛ1);
+    fmt.Println(name, f());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static nint at(@unsafe.Pointer p) {

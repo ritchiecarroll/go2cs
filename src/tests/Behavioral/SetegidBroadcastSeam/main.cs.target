@@ -45,8 +45,7 @@ internal static partial void main() {
         nint tid = syscall.Gettid();
         tidChʗ1.ᐸꟷ(tid);
         ᐸꟷ(releaseʗ1);
-        var evalᴛ1 = gidLine(tid);
-        doneʗ1.ᐸꟷ(evalᴛ1);
+        doneʗ1.ᐸꟷ(gidLine(tid));
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
     nint parked = ᐸꟷ(tidCh);

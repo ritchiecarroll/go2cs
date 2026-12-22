@@ -52,13 +52,11 @@ internal static void lifetime() {
     var ran = new channel<@string>(4);
     var ranʗ1 = ran;
     runtime.SetFinalizer(c.OrTypedNil(3L), [GoFunc("lifetime.func1")] ([GoArrayDims(3)] ж<array<nint>> q) => {
-        var evalᴛ1 = fmt.Sprint("finalizer ", q.Value);
-        ranʗ1.ᐸꟷ(evalᴛ1);
+        ranʗ1.ᐸꟷ(fmt.Sprint("finalizer ", q.Value));
     });
     var ranʗ2 = ran;
     runtime.AddCleanup(x.Reinterpret<arr, sib>(), [GoFunc("lifetime.func2")] (nint n) => {
-        var evalᴛ2 = fmt.Sprint("cleanup ", n);
-        ranʗ2.ᐸꟷ(evalᴛ2);
+        ranʗ2.ᐸꟷ(fmt.Sprint("cleanup ", n));
     }, 7);
     var (w, again) = (weak.Make<array<nint>>(c), weak.Make<array<nint>>(x.Reinterpret<arr, array<nint>>()));
     c = ж<array<nint>>.NilBoxOfDims(3L);

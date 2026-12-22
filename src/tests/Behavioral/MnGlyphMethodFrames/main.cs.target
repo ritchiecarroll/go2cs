@@ -28,8 +28,7 @@ internal static partial void main() {
     var bʗ1 = b;
     var doneʗ1 = done;
     goǃ([GoFunc("main.func1")] () => {
-        var evalᴛ1 = bʗ1.Take();
-        doneʗ1.ᐸꟷ(evalᴛ1);
+        doneʗ1.ᐸꟷ(bʗ1.Take());
     });
     b.Put(7);
     fmt.Println(ᐸꟷ(done));
@@ -42,8 +41,7 @@ internal static partial void main() {
     var doneʗ2 = done;
     var lʗ1 = l;
     goǃ([GoFunc("main.func2")] () => {
-        var evalᴛ2 = lʗ1.Take();
-        doneʗ2.ᐸꟷ(evalᴛ2);
+        doneʗ2.ᐸꟷ(lʗ1.Take());
     });
     l.ch.ᐸꟷ(8);
     fmt.Println(ᐸꟷ(done));

@@ -585,7 +585,7 @@ defer geth("defer").f("x", ss...)
 defer getv("defer")()
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:230-240 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:228-238 -->
 ```csharp
 var h = Ꮡ(new fns(f: shown("field before")));
 var hʗ1 = h;
@@ -600,7 +600,7 @@ defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), fsʗ1[0], (@string)"x", 
 fs[0] = shown("element after");
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:250-253 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:248-251 -->
 ```csharp
 defer((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), pkgf, (@string)"x", ss, ref ᒐ);
 pkgf = shown("package var after");
@@ -617,7 +617,7 @@ no slot; one it does not copy takes it: a parameter, a named result, a local tha
 an outer local deferred inside a literal, a boxed one passing its box's value (`Ꮡw.ValueSlot`), up to the sixteen
 arguments the widest form carries. `go` takes the same form:
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:264-266 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:262-264 -->
 ```csharp
 var hʗ1 = h;
 goǃ((ᴛ0, ᴛ1, ᴛ2) => ᴛ0(ᴛ1, ᴛ2.ꓸꓸꓸ), hʗ1.w, c, ss);
@@ -730,7 +730,7 @@ func twoStop() (int, func(error)) { return 4, func(error) { fmt.Println("stop ca
 	defer useStop(twoStop())
 ```
 
-<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:415 -->
+<!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:413 -->
 ```csharp
         defer(ᴛ1 => useStop(ᴛ1.Item1, (ᴛ1.Item2 is {} fnᴛ1 ? new stopper(fnᴛ1) : null)), twoStop(), ref ᒐ);
 ```
@@ -1277,7 +1277,7 @@ not only for the func-literal-callee case, so `convFuncLit` (reached via convCal
 the argument's `LambdaContext`) routes any argument literal's captures to it, and they are emitted before
 the call — the guard's `defer run(func(){ pf.x = 77 })` shape:
 
-<!-- source: src/tests/Behavioral/FuncLitArgCapture/main.cs:68-71 -->
+<!-- source: src/tests/Behavioral/FuncLitArgCapture/main.cs:67-70 -->
 ```csharp
 var pfʗ1 = pf;
 defer(run, [GoFunc("deferArgCapture.func1")] () => {
@@ -1456,7 +1456,7 @@ every other read in that body uses. `visitDeferStmt`/`visitGoStmt` enter through
 variant (`enterDeferGoLambdaConversion`) that copies the enclosing lambda's renames into the fresh
 state, so the arguments render exactly like any other expression in the enclosing body:
 
-<!-- source: src/tests/Behavioral/DeferArgEnclosingCapture/main.cs:33-38 -->
+<!-- source: src/tests/Behavioral/DeferArgEnclosingCapture/main.cs:32-37 -->
 ```csharp
 var baseʗ1 = @base;
 func([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {

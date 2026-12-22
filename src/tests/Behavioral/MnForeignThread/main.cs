@@ -41,8 +41,7 @@ internal static partial void f1() {
     var chʗ1 = ch;
     var doneʗ1 = done;
     runForeign([GoFunc("f1.func1")] () => {
-        var evalᴛ1 = ᐸꟷ(chʗ1);
-        doneʗ1.ᐸꟷ(evalᴛ1);
+        doneʗ1.ᐸꟷ(ᐸꟷ(chʗ1));
     });
     var chʗ2 = ch;
     goǃ([GoFunc("f1.func2")] () => {
@@ -61,8 +60,7 @@ internal static partial void f2() {
     var chʗ1 = ch;
     var gotʗ1 = got;
     goǃ([GoFunc("f2.func1")] () => {
-        var evalᴛ1 = ᐸꟷ(chʗ1);
-        gotʗ1.ᐸꟷ(evalᴛ1);
+        gotʗ1.ᐸꟷ(ᐸꟷ(chʗ1));
     });
     var chʗ2 = ch;
     runForeign([GoFunc("f2.func2")] () => {
@@ -214,8 +212,7 @@ internal static void f6() {
     runForeign([GoFunc("f6.func1")] () => { GoFrame ᒐ = default; try {
         var resʗ2 = resʗ1;
         defer([GoFunc("f6.func1.1")] () => {
-            var evalᴛ1 = fmt.Sprint(recover());
-            resʗ2.ᐸꟷ(evalᴛ1);
+            resʗ2.ᐸꟷ(fmt.Sprint(recover()));
         }, ref ᒐ);
         throw panic("foreign boom");
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });

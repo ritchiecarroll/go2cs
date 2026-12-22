@@ -54,8 +54,7 @@ internal static void recovered(@string label, Func<bool> f) { GoFrame ᒐ = defa
             fmt.Println(label, "panic:", r);
         }
     }, ref ᒐ);
-    var evalᴛ1 = f();
-    fmt.Println(label, evalᴛ1);
+    fmt.Println(label, f());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {

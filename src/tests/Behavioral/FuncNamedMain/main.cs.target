@@ -55,8 +55,7 @@ internal static partial void main() { GoFrame ᒐ = default; try {
     var done = new channel<nint>(0);
     var doneʗ1 = done;
     goǃ([GoFunc("main.func2")] () => {
-        var evalᴛ1 = ΔMain("goroutine");
-        doneʗ1.ᐸꟷ(evalᴛ1);
+        doneʗ1.ᐸꟷ(ΔMain("goroutine"));
     });
     fmt.Println(ᐸꟷ(done), shadow());
     var a = Ꮡ(new app("a"));

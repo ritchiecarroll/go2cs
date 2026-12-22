@@ -36,8 +36,7 @@ internal static void main() {
         pʗ1.X = x;
         return x;
     }
-    var evalᴛ1 = set(10);
-    fmt.Println("argument writes through p:", p.Show(evalᴛ1));
+    fmt.Println("argument writes through p:", p.Show(set(10)));
 
     nint bumped = p.Bump();
     fmt.Println("method writes its copy:", bumped, p.X);
@@ -48,8 +47,7 @@ internal static void main() {
         bʗ1.Item = "new";
         return "tag";
     }
-    var evalᴛ2 = retag();
-    fmt.Println("generic receiver:", b.Get(evalᴛ2));
+    fmt.Println("generic receiver:", b.Get(retag()));
 
     fmt.Println("call result as the pointer:", current().Show(func([GoFunc("main.func3")] nint () => {
         shared.X = 5;
@@ -68,8 +66,7 @@ internal static void main() {
         defer([GoFunc("main.func5.1")] () => {
             fmt.Println("nil pointer:", recover(), "| argument ran:", ran);
         }, ref ᒐ);
-        var evalᴛ3 = sideʗ1();
-        fmt.Println(qʗ1.Show(evalᴛ3));
+        fmt.Println(qʗ1.Show(sideʗ1()));
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 }
 

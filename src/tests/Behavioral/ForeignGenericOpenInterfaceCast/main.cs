@@ -20,14 +20,12 @@ internal static void register<T, TΔObject>(ж<cache.Informer<T, TΔObject>> Ꮡ
 
     inf.AddHandler(new cache_HandlerFuncsᴠHandler<T, TΔObject>(new cache.HandlerFuncs<T, TΔObject>(
         AddFunc: [GoFunc("register[...].func1")] (T obj) => {
-            var evalᴛ1 = TΔObject.GetName(obj);
-            fmt.Println(tag, "value add", evalᴛ1);
+            fmt.Println(tag, "value add", TΔObject.GetName(obj));
         }
     )));
     inf.AddHandler(new cache_HandlerFuncsжHandler<T, TΔObject>(Ꮡ(new cache.HandlerFuncs<T, TΔObject>(
         AddFunc: [GoFunc("register[...].func2")] (T obj) => {
-            var evalᴛ2 = TΔObject.GetName(obj);
-            fmt.Println(tag, "pointer add", evalᴛ2);
+            fmt.Println(tag, "pointer add", TΔObject.GetName(obj));
         }
     ))));
 }

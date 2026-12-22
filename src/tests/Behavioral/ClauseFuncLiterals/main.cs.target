@@ -172,11 +172,10 @@ internal static void rangeX() {
 internal static void sel() {
     nint i = 1;
     var ch = new channel<nint>(1);
-    var evalᴛ1 = id([GoFunc("sel.func1")] () => {
+    var chᴛ1 = ch.ᐸꟷ(id([GoFunc("sel.func1")] () => {
         i = 12;
         return i;
-    });
-    var chᴛ1 = ch.ᐸꟷ(evalᴛ1, ꓸꓸꓸ);
+    }), ꓸꓸꓸ);
     switch (select(chᴛ1)) {
     case 0: {
         fmt.Println("send", i);

@@ -30,12 +30,7 @@ internal static Func<shape, nint> times⁔(/*this*/ calc c, nint i) {
     return [GoFunc("calc.times.func1")] (shape s) => s.Area() * cʗ1.by[i];
 }
 
-internal static Func<shape, nint> times(nint n) {
-    return [GoFunc("times.func1")] (shape s) => {
-        var evalᴛ1 = s.Area();
-        return n * evalᴛ1;
-    };
-}
+internal static Func<shape, nint> times(nint n) { return [GoFunc("times.func1")] (shape s) => n * s.Area(); }
 
 internal static partial nint @double(shape s) { return 2 * s.Area(); }
 

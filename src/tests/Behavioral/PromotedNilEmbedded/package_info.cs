@@ -58,7 +58,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA4gkqCigoKCggAJDIIAKSaCgoKmksSCgoCAkoKAgICSgICAkoKAgICSgoCAgJKCgoKCgoKCgoCApICAkoCAkoKAgJCSgoKAgJCkgoCAkoKCgoCAkoIADhKCgICSgICSgICSgICSgICSgoq4kqCkgoKCgoI=", "49-53:1;58-58:1;59-59:2;60-60:3;61-61:4;62-62:5;63-63:6;64-64:7;65-65:8;66-66:9;67-67:10;68-68:11;69-69:12;70-70:13;71-71:14;72-72:15;73-73:16;74-74:17;75-75:18;77-77:19;78-78:20;79-79:21;80-80:22;81-81:23;82-82:24;83-83:25;85-85:26;86-86:27;87-87:28;88-88:29;89-89:30;90-90:31;91-91:32;92-92:33;102-102:1;103-103:2;104-104:3;105-105:4;106-106:5;107-114:6;121-121:1;122-122:2;123-126:3", "", "", "", "81:39,82:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA4gkqCigoKCggAJDIIAKSaCgoKmgsSCgoCAkoKAgICSgICAkoKAgICSgoCAgJKCgoKCgoKCgoCApICAkoCAkoKAgJCSgoKAgJCkgoCAkoKCgoCAkoIADhKCgICSgICSgICSgICSgICSgoq4kqCkgoKCgoI=", "49-53:1;58-58:1;59-59:2;60-60:3;61-61:4;62-62:5;63-63:6;64-64:7;65-65:8;66-66:9;67-67:10;68-68:11;69-69:12;70-70:13;71-71:14;72-72:15;73-73:16;74-74:17;75-75:18;77-77:19;78-78:20;79-79:21;80-80:22;81-81:23;82-82:24;83-83:25;85-85:26;86-86:27;87-87:28;88-88:29;89-89:30;90-90:31;91-91:32;92-92:33;102-102:1;103-103:2;104-104:3;105-105:4;106-106:5;107-114:6;121-121:1;122-122:2;123-126:3", "", "", "", "81:39,82:9")]
 // </GoSourcePositionMaps>
 
 namespace go;

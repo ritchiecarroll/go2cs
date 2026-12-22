@@ -87,8 +87,7 @@ internal static partial void main() { GoFrame ᒐ = default; try {
         var hʗ1 = h;
         var resultsʗ1 = results;
         goǃ([GoFunc("main.func4")] () => {
-            var evalᴛ1 = serve(hʗ1);
-            resultsʗ1.ᐸꟷ(evalᴛ1);
+            resultsʗ1.ᐸꟷ(serve(hʗ1));
         });
     }
     nint count = 0;

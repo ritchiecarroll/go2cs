@@ -29,8 +29,7 @@ internal static void annotate(@string label) { GoFrame ᒐ = default; try {
     subtask.End();
     subtask.End();
 
-    var evalᴛ1 = trace.IsEnabled();
-    fmt.Println(label, "annotated, enabled =", evalᴛ1);
+    fmt.Println(label, "annotated, enabled =", trace.IsEnabled());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {

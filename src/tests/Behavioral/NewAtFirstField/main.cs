@@ -62,8 +62,7 @@ internal static void @try(@string name, Func<@string> f) { GoFrame ᒐ = default
             fmt.Printf("%s: panic: %v\n"u8, name, r);
         }
     }, ref ᒐ);
-    var evalᴛ1 = f();
-    fmt.Printf("%s: %s\n"u8, name, evalᴛ1);
+    fmt.Printf("%s: %s\n"u8, name, f());
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void main() {
@@ -77,10 +76,7 @@ internal static void main() {
     var ptʗ1 = pt;
     @try("first field as its struct", [GoFunc("main.func1")] () => fmt.Sprint(reflect.NewAt(ptʗ1, @unsafe.Pointer.FromPinnedBox(Ꮡp.ᏑA)).Elem().Interface()));
     var ptʗ2 = pt;
-    @try("first field as its struct via Data", [GoFunc("main.func2")] () => {
-        var evalᴛ1 = dataOf(Ꮡp.ᏑA);
-        return fmt.Sprint(reflect.NewAt(ptʗ2, evalᴛ1).Elem().Interface());
-    });
+    @try("first field as its struct via Data", [GoFunc("main.func2")] () => fmt.Sprint(reflect.NewAt(ptʗ2, dataOf(Ꮡp.ᏑA)).Elem().Interface()));
     var ptʗ3 = pt;
     @try("first field as its struct is the struct", [GoFunc("main.func3")] () => fmt.Sprint(reflect.NewAt(ptʗ3, @unsafe.Pointer.FromPinnedBox(Ꮡp.ᏑA)).Interface()._<ж<point>>() == Ꮡp));
     var ptʗ4 = pt;
