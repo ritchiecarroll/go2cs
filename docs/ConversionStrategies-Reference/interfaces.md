@@ -2833,7 +2833,7 @@ package class named a type that does not exist there (CS0426). The rooter consul
 declares as package-scope types, with those of the package an external test package tests, so a delegate stays
 bare beside a declared `Int32` that is rooted:
 
-<!-- source: src/tests/Behavioral/GenericFuncTypeArgImplement/package_info.cs:39-43 -->
+<!-- source: src/tests/Behavioral/GenericFuncTypeArgImplement/package_info.cs:40-44 -->
 ```csharp
 [assembly: GoImplement<Box<Action>, Getter>]
 [assembly: GoImplement<Box<Func<go.main_package.Int32, go.main_package.Int32>>, Getter>]

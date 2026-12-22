@@ -1933,7 +1933,7 @@ took the generic adapter, whose Push(T) could not implement Push(nint) (CS0029).
 An adapter written for one instantiation carries no type arguments in its name, so a package that converts two of
 them to one interface needs two names. The second record in `package_info.cs` is numbered:
 
-<!-- source: src/tests/Behavioral/ClosedAdapterInstantiations/package_info.cs:64-67 -->
+<!-- source: src/tests/Behavioral/ClosedAdapterInstantiations/package_info.cs:63-66 -->
 ```csharp
 [assembly: GoImplement<pair<point, @string>, valuer>(Closed = true)]
 [assembly: GoImplement<pair<point, bool>, valuer>(Pointer = true, Closed = true)]
@@ -3045,7 +3045,7 @@ func NewTypedInformer[T Object](informer Informer) TypedInformer[T] {
 }
 ```
 
-<!-- source: src/tests/Behavioral/PointerAdapterGenericInterface/cache/package_info.cs:43-44 -->
+<!-- source: src/tests/Behavioral/PointerAdapterGenericInterface/cache/package_info.cs:44-45 -->
 ```csharp
 [assembly: GoImplement(typeof(typedInformer<,>), typeof(TypedInformer<,>))]
 [assembly: GoImplement(typeof(typedInformer<,>), typeof(TypedInformer<,>), Pointer = true)]
