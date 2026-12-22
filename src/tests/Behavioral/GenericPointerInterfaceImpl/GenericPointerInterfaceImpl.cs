@@ -87,12 +87,12 @@ internal static partial @string describe<P>(P p)
     return p.label() + "/"u8 + p.combine(p).label();
 }
 
-internal static partial @string build<P>(Func<P> newPoint, @string tag)
-    where P : point<P>
+internal static partial @string build<P, PΔpoint>(Func<P> newPoint, @string tag)
+    where PΔpoint : struct, pointΔshape<P, P>
 {
     var p = newPoint();
-    var (r, _) = p.restore(slice<byte>([9]));
-    return tag + ":"u8 + r.label();
+    var (r, _) = PΔpoint.restore(p, slice<byte>([9]));
+    return tag + ":"u8 + PΔpoint.label(r);
 }
 
 internal static void main() {
@@ -100,7 +100,7 @@ internal static void main() {
     Curve c2 = new curveжCurve<ж<p384>, p384жpointΔshape>(Ꮡ(new curve<ж<p384>, p384жpointΔshape>(name: "c384", newPoint: newP384, @base: Ꮡ(new p384(v: 5)))));
 
     fmt.Println(describe<p224жpoint>(Ꮡ(new p224(v: 4))), describe<p384жpoint>(Ꮡ(new p384(v: 6))));
-    fmt.Println(build<p224жpoint>(() => newP224(), "b224"), build<p384жpoint>(() => newP384(), "b384"));
+    fmt.Println(build<ж<p224>, p224жpointΔshape>(newP224, "b224"), build<ж<p384>, p384жpointΔshape>(newP384, "b384"));
 
     fmt.Println(c1.Name(), c1.BaseLabel(), c1.Combined(), c1.Fresh());
     fmt.Println(c2.Name(), c2.BaseLabel(), c2.Combined(), c2.Fresh());
