@@ -31,7 +31,7 @@ func golibCallGuardedNames() []string {
 		"ConvertToFloat32", "ConvertToFloat64", "ConvertToType", "ConvertToUInt64", "GoZero", "LiteralByteAt",
 		"NativeArrayPointer", "NilSafeDelegateConversion", "bitcast", "deferredRecover",
 		"deferredRecoverChecked", "mapclone", "move2heap", "nonnil",
-		"panicwrapRecv", "recoverChecked", "subslice", "subslice3", "tmpstring", "trySelect", "widen",
+		"panicwrapRecv", "recoverChecked", "structcast", "subslice", "subslice3", "tmpstring", "trySelect", "widen",
 		"widenResult", "wrapperRecv",
 	}
 }

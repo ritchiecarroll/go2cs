@@ -341,6 +341,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [A lift inside a PACKAGE-LEVEL func literal flushes at package scope, seeded by the declaration](struct-types.md#a-lift-inside-a-package-level-func-literal-flushes-at-package-scope-seeded-by-the-declaration)
   - [A struct value moves between a named type, an unnamed type and a second lift of the unnamed type](struct-types.md#a-struct-value-moves-between-a-named-type-an-unnamed-type-and-a-second-lift-of-the-unnamed-type)
   - [A struct conversion between two types of OTHER packages calls a generated function](struct-types.md#a-struct-conversion-between-two-types-of-other-packages-calls-a-generated-function)
+  - [A struct conversion with a generic side calls golib's structcast](struct-types.md#a-struct-conversion-with-a-generic-side-calls-golibs-structcast)
   - [A conversion copies its operand](struct-types.md#a-conversion-copies-its-operand)
   - [Every defined func type declares its own delegate](struct-types.md#every-defined-func-type-declares-its-own-delegate)
   - [Named delegate types wrap mismatched initializers](struct-types.md#named-delegate-types-wrap-mismatched-initializers)

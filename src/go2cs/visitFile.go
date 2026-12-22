@@ -112,6 +112,7 @@ func (v *Visitor) visitFile(file *ast.File) {
 	v.reportArrayTypeArgStructs(file)
 	v.reportFuncValueAnonymousStructTypeArgs(file)
 	v.reportLostHeaderStores(file)
+	v.reportLostHeaderValueStores(file)
 
 	v.commentGroups = file.Comments
 
