@@ -184,7 +184,10 @@ receiver or to a `func(*withIP)`, the view panics with the same text.
 `(*unsafe.Pointer)(unsafe.Pointer(&p))`, where `p` is a variable of another type than `unsafe.Pointer`, reads `p` as
 in Go when `p` is itself one pointer, a `*T`. Over a struct it does not read the struct's first pointer field: for
 `v := struct{ p, q *int }{p: &x}`, `(*int)(atomic.LoadPointer((*unsafe.Pointer)(unsafe.Pointer(&v)))) == &x` is
-false, where Go says true. A write through it reaches `p` as in Go in these forms:
+false, where Go says true. A `*T` that was given the address of a struct of another type panics by name at the first
+read through it when that struct holds a pointer and its fields do not line up with `T`'s, a string where `T` has a
+pointer for example; Go reads the other struct's memory. A `uintptr` that was given the address of a pointer variable
+and is read back as `**int` panics by name too. A write through it reaches `p` as in Go in these forms:
 
 - `p` a `*T`, any `unsafe.Pointer` value: one assignment, `*(*unsafe.Pointer)(unsafe.Pointer(&p)) = v`, or
   `atomic.StorePointer`, `atomic.SwapPointer` or `atomic.CompareAndSwapPointer` on it, also under `defer` and `go`.
@@ -1352,6 +1355,24 @@ form as one statement per target, so `n` is stored before `x[9]` is read.
 
 **Workaround.** Use separate statements in the Go: `x[1] = 4` and then `x[3] = 5`; `a, b := f()`, then `v = a` and
 `x[3] = b`; `v := x[9]` and then `n = 2`.
+
+## An assignment of a whole array or struct and of one of its own elements or fields, in one statement, keeps the whole value {#an-assignment-of-a-whole-array-and-one-of-its-elements}
+
+In `a, a[0] = d, 10`, with `a` and `d` of type `[3]int`, Go assigns `a` first and then `a[0]`, so `a` starts with 10.
+The converted program stores the element first and then the whole array over it, so the 10 is lost: with
+`d := [3]int{7, 8, 9}`, `a` is `[7 8 9]` where Go has `[10 8 9]`. Nothing reports it. The same happens to
+
+- an array of a defined type, a field or a row that is an array (`h.a, h.a[0] = d, 10`), and the values of a call
+  (`a, a[0] = f()`);
+- an array through a pointer to it, `*p, p[0] = d, 10`, whether the array's type is defined or not;
+- a struct and one of its fields, `h, h.n = holder{}, 10`.
+
+With the element first, `a[0], a = 10, d`, the result is Go's. Workaround: write two statements, `a = d` and then
+`a[0] = 10`.
+<!-- 2026-12-22, C1 claude/c1-func-type-folds; COORD's ruling of the same day: an entry and no cure, because the
+     statement form that orders the stores costs readability in every tuple that assigns an array. The emission:
+     `(var aᴛ1, a[0]) = (d.Clone(), 10); a.Assign(aᴛ1);`, the whole value's in-place store after the tuple. Each form
+     here was run beside go1.26.12: ten forms, eight wrong, the element-first one and the two-statement one as Go. -->
 
 ## Two goroutines writing one map are not always caught {#two-goroutines-writing-one-map-are-not-always-caught}
 
