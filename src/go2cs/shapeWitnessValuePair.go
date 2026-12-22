@@ -21,6 +21,9 @@
 //	show<time.Duration, timeꓸDurationᴠfmtꓸStringerΔshape>(time.Second)
 //	internal readonly partial struct timeꓸDurationᴠfmtꓸStringerΔshape : fmtꓸStringerΔshape<time_package.Duration> { … }
 //
+// A package that is not a program names the constraint's own dynamic witness for a value of another package instead: an
+// importer of both packages names that one too, so a generic type over the value is one C# type in both.
+//
 // A pointer type argument alone never selects a direct parameter: the constraint proxy carries it there, as before.
 
 package main
