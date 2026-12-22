@@ -215,7 +215,7 @@ internal static void putPtr⁔(/*this*/ ж<stackScanState> Ꮡs, uintptr p, bool
         buf.nobj = 0;
         buf.next = default;
         head.ValueSlot = buf;
-    } else if (buf.nobj == len(buf.obj)) {
+    } else if (buf.nobj == /* len(buf.obj) */ 252) {
         if (s.freeBuf != nil) {
             buf = s.freeBuf;
             s.freeBuf = default;
@@ -288,7 +288,7 @@ internal static void addObject⁔(/*this*/ ref stackScanState s, uintptr addr, �
     if (x.nobj > 0 && (uint32)(addr - s.stack.lo) < x.obj[x.nobj - 1].off + x.obj[x.nobj - 1].size) {
         @throw(objectsAddedOutOfOrderOrˢ);
     }
-    if (x.nobj == len(x.obj)) {
+    if (x.nobj == /* len(x.obj) */ 63) {
         // full buffer - allocate a new buffer, add to end of linked list
         var y = getempty().Reinterpret<workbuf, stackObjectBuf>();
         y.stackObjectBufHdr.next = default;
@@ -328,7 +328,7 @@ internal static (ж<stackObject> root, ж<stackObjectBuf> restBuf, nint restIdx)
     (left, Ꮡx, idx) = binarySearchTree(Ꮡx, idx, n / 2); x = ref Ꮡx.DerefOrNull();
     root = Ꮡx.at(stackObjectBuf.Ꮡobj, idx);
     idx++;
-    if (idx == len(x.obj)) {
+    if (idx == /* len(x.obj) */ 63) {
         Ꮡx = x.next; x = ref Ꮡx.DerefOrNull();
         idx = 0;
     }

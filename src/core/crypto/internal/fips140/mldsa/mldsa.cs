@@ -234,7 +234,7 @@ internal static ж<PrivateKey> newPrivateKey(/*[32]*/ ж<array<byte>> Ꮡseed, p
     var (t1, t0) = (GoReflect.WithElemDims(new slice<array<uint16>>(k, () => new(256), maxK), 256), GoReflect.WithElemDims(priv.t0.slice(0, k), 256));
     foreach (var i in range(len(t))) {
         ringElement w = default;
-        foreach (var j in range(len(t[i]))) {
+        foreach (var j in range(/* t[i] */ 256)) {
             (t1[i][j], w[j]) = power2Round(t[i][j]);
         }
         t0[i].Assign(ntt(w));
@@ -272,7 +272,7 @@ internal static /*[64]*/ array<byte> computePublicKeyHash(slice<byte> pk) {
 internal static void computeT1Hat(slice<nttElement> t1Hat, slice<array<uint16>> t1) {
     foreach (var i in range(len(t1))) {
         ringElement w = default;
-        foreach (var j in range(len(t1[i]))) {
+        foreach (var j in range(/* t1[i] */ 256)) {
             // t₁ <= 2¹⁰ - 1
             // t₁ ⋅ 2ᵈ <= 2ᵈ(2¹⁰ - 1) = 2²³ - 2¹³ < q = 2²³ - 2¹³ + 1
             var (z, _) = fieldToMontgomery((uint32)t1[i][j] << 13);

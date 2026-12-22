@@ -83,7 +83,7 @@ internal static (ж<SockaddrDatalink>, nint, error) parseLinkLayerAddr(slice<byt
     }
     b = b[4..];
     var sa = Ꮡ(new SockaddrDatalink(Type: lla.Type, Nlen: lla.Nlen, Alen: lla.Alen, Slen: lla.Slen));
-    for (nint i = 0; len(sa.Data) > i && i < l - 4; i++) {
+    for (nint i = 0; /* len(sa.Data) */ 12 > i && i < l - 4; i++) {
         sa.Data[i] = (int8)b[i];
     }
     return (sa, rsaAlignOf(l), default);

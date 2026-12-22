@@ -343,9 +343,9 @@ two container types equal. Two things follow. A cure is planned for a later rele
   `chan (<-chan int)`, and `Call` of a `func(<-chan int)`. Go runs all five. The panic names the types, for example
   `reflect.Value.SetMapIndex: value of type chan int is not assignable to type chan int`.
 
-A struct field, and a variable set through a pointer to it, answer as in Go. A directional channel that is nil because
-nothing was stored into it (an element of `make([]<-chan int, 2)`, a map miss, a receive from a closed channel) also
-prints `chan int`. Workarounds: for reading, ask the value again,
+A struct field, and a variable set through a pointer to it, answer as in Go. A nil directional channel has nothing on it
+to ask: one that `reflect` reads from a slice or a map, or that a generic function receives as its `T` and converts to
+`any`, asserts and prints as `chan int`. Workarounds: for reading, ask the value again,
 `e = reflect.ValueOf(e.Interface())`, and its type and its answers are Go's. For writing, store the channel in Go code
 (`m[k] = recv`, `s = append(s, recv)`) or call the func directly.
 <!-- 2026-12-21 (C2, claude/c2-chan-direction-literals), replacing i9's 2026-12-20 entry "A channel converted to one direction is
@@ -1539,6 +1539,22 @@ its own, which must not run unless the left operand lets it, so the statement ke
      method value there, COORD 065120Z FOUND 2), so the spread's calls run idx, g, f. Row "select receive" in
      SpreadCalleeOrder/spreadleft.go (printed g,idx,f at 876b7ea5fc); the pin in
      TestSpreadInACommaOkFormOrdersItsOperand now holds the cured order. Only the later-spread shape remains. -->
+
+## A func variable called with arguments that replace it runs the old function {#a-func-value-replaced-by-its-own-arguments}
+
+**Symptom.** A call through a func variable, a func field or an element has an argument whose call assigns that same
+variable, as in `h.f(h.reset())` where `reset` sets `h.f`. Go calls the new function; the converted program calls the
+old one.
+
+**Cause.** gc reads a func value that runs no call itself after the arguments, and C# reads it before them. Moving the
+arguments ahead of every call through a func field would make common code harder to read for a shape that is very rare.
+A callee that runs a call, `runs()[0](one())`, keeps gc's order
+([A spread call's callee or receiver runs before the spread](ConversionStrategies-Reference/multi-assignment.md#a-spread-calls-callee-or-receiver-runs-before-the-spread)).
+
+**Workaround.** Evaluate the argument first: `n := h.reset()` and then `h.f(n)`.
+<!-- C3, 2026-12-22, found beside claude/c3-callee-value-order (Go's test/fixedbugs/issue50672.go). The Go specification
+     orders the calls and leaves the read of the variable open; go1.26.12 reads it last. docs/DESIGN-operand-order.md
+     already ruled that a func variable stays in place. Pinned by TestAFuncVariableStaysAheadOfItsArguments. -->
 
 ## A method value in the index of `x++` or `x--` sees later writes to its receiver {#a-method-value-in-the-index-of-an-increment-sees-later-writes}
 
@@ -3981,20 +3997,19 @@ another package takes it; a call is not warned.
      a struct inferred from a local variable, and the second package renders its own. The written form is pinned by
      TestFuncValueWarnsAnAnonymousStructTypeArgument. -->
 
-## The same anonymous struct written in two functions compares unequal in an interface {#the-same-anonymous-struct-written-in-two-functions-compares-unequal-in-an-interface}
+## The same anonymous struct written in two functions is two types to `reflect`, and behind a pointer, slice, map, channel or func {#the-same-anonymous-struct-written-in-two-functions-compares-unequal-in-an-interface}
 
 **Symptom.** Two functions each write the anonymous struct type `struct{ X, Y int }`, and values of it are kept in
-`any` (or in another interface). Go has one type there. The converted program treats the values as two types where it
-compares them as interface values, with no error:
+`any` (or in another interface). Go has one type there. The converted program treats the values as two types here, with
+no error:
 
-- `a() == b()` is false, where Go compares the fields;
-- a map with interface keys does not find an entry stored under the other function's value, and stores a second one;
 - `reflect.TypeOf` gives two types, and `reflect.DeepEqual` is false;
 - a type assertion or a type-switch case for a pointer, slice, map, channel or func over the struct, such as
   `*struct{ X int }`, `[]struct{ X int }` or `map[string]struct{ X int }`, does not match.
 
 A type assertion or a type-switch case for the struct itself, `v, ok := a().(struct{ X, Y int })`, compares the fields'
-names, order, types, tags and embedding, and matches a value from either function. Two cases differ from Go:
+names, order, types, tags and embedding, and matches a value from either function. So do `a() == b()` and a map with
+interface keys, which compare the fields of the two values. Two cases of the assertion differ from Go:
 
 - **It stops where a field refers to another anonymous struct.** `[]struct{ N int }` or `*struct{ N int }` has a C# type
   in each function too (`[]interface{ M() }`, in each package). A nil field is carried across, and so is an array, element
@@ -4009,9 +4024,9 @@ names, order, types, tags and embedding, and matches a value from either functio
     `chan chan int`;
   - a defined type over `any` inside another type: `[]T` with `type T any`, and `[]any`.
 
-**Cause.** go2cs writes a C# struct for an anonymous struct in each function that spells it, and .NET compares two boxed
-values of different structs as unequal. An assertion to the struct compares the two types field by field and copies the
-value across.
+**Cause.** go2cs writes a C# struct for an anonymous struct in each function that spells it. An assertion to the struct
+and an interface comparison compare the two types field by field; `reflect` and an assertion to a type built from the
+struct do not.
 
 **Workaround.** Name the struct type once (`type point struct{ X, Y int }`, or the alias `type point = struct{ X, Y int }`
 to keep it anonymous) at package level, and use that name in every function.
@@ -4019,7 +4034,8 @@ to keep it anonymous) at package level, and use that name in every function.
      functions; every line above is a line of it. The alias form is in the probe too and compares equal. The assertion
      and the case label are row AnonStructAssertIdentity. Fields that refer to another anonymous struct (C3, seat
      claude/c3-anon-struct-assert-fold, 2026-12-22): row AnonStructAssertFieldTypes for what is carried, GolibTests
-     AnonymousStructAssertTests for the panic. The four matches Go refuses were measured on linux/amd64 beside go run. -->
+     AnonymousStructAssertTests for the panic. `==` and interface map keys (C3, claude/c3-anon-struct-equality,
+     2026-12-22): row AnonStructEquality; both were listed here before. The four matches Go refuses were measured on linux/amd64 beside go run. -->
 
 ## A method value of a method a generic or function-local defined type promotes does not build {#a-method-value-of-a-method-a-generic-or-function-local-defined-type-promotes-does-not-build}
 
@@ -4079,6 +4095,15 @@ Workaround: write the implicit form, `f := p.Set` or `p.Keep(v)`, or wrap the me
      no field is selected off the dereference, so it is the same receiver-FORM choice as the method value, not a path
      rewrite. Measured at f1e5501526 (runs/dset/km): `p.nilcheck().Keep(v)` in a `this ref plain p` method, while
      `p.Keep(v)` takes the box. Pinned by the same test. -->
+
+## After a `//line` comment, `runtime.Caller` reports the real file with the comment's line number {#line-comment-names-another-file}
+
+Go's `//line gram.y:123` comment, which code generators such as goyacc write, renames the lines after it: a
+`runtime.Caller`, a stack trace or a panic there reads `gram.y:123`. The converted program takes the line number from the
+comment and keeps the name of the Go file it was converted from, `parser.go:123`. The program itself runs as in Go. Read
+the number against the file the comment names.
+<!-- 2026-12-22 (lane R; COORD 20261222T092610Z ruled it one line here): Go's test/fixedbugs/issue18149.go and
+     issue22662.go, at c166309560. The position map records one Go file per converted file. -->
 
 ## Taking an address through a nil embedded pointer panics at the first use {#address-through-a-nil-embedded-pointer}
 

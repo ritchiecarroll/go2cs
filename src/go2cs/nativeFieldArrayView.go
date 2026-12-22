@@ -74,6 +74,13 @@ func (v *Visitor) nativeFieldArrayViewOf(callExpr *ast.CallExpr, arg ast.Expr) (
 		return nativeFieldArrayView{}, false
 	}
 
+	// Without an unsafe.Pointer between them it is Go's own conversion, `(*[3]int)(&h.s)` with h.s a defined array: the
+	// pointer to that array, which arrayPointerConversionEmission answers. Read as a view here, `*(*[3]int)(&h.s) = v`
+	// named the unsafe package in a file that does not import it (CS0103).
+	if types.Identical(v.info.TypeOf(p), v.info.TypeOf(arg)) {
+		return nativeFieldArrayView{}, false
+	}
+
 	targetArr, ok := types.Unalias(targetPtr.Elem()).(*types.Array)
 
 	if !ok {

@@ -121,7 +121,7 @@ internal static void queuefinalizer(@unsafe.Pointer p, ж<funcval> Ꮡfn, uintpt
 
     @lock(Ꮡfinlock);
 
-    if (finq == nil || (~finq).cnt == (uint32)len((~finq).fin)) {
+    if (finq == nil || (~finq).cnt == (uint32)/* len(finq.fin) */ 101) {
         if (finc == nil) {
             finc = @unsafe.Pointer.To<finBlock>(persistentalloc(finBlockSize, 0, Ꮡmemstats.ᏑgcMiscSys));
             finc.Value.alllink = allfin;
