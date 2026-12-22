@@ -127,7 +127,7 @@ func (i *item) Name() string { return i.n }
 func values[T Named](xs []T) ([]T, []func() string) {
 	var out []func() string
 	for _, x := range xs {
-		out = append(out, x.Name) // REFUSED method-value
+		out = append(out, x.Name) // CONVERTS method-value
 	}
 	return xs, out
 }
@@ -260,7 +260,6 @@ func TestShapeWitnessRefusalsFireBySite(t *testing.T) {
 	}
 
 	reasons := map[string]string{
-		"REFUSED method-value":  "needs a witness delegate",
 		"REFUSED onward":        "keeps its C# constraint",
 		"REFUSED other-witness": "where Stringer is required",
 	}
@@ -285,7 +284,7 @@ func TestShapeWitnessRefusalsFireBySite(t *testing.T) {
 		t.Errorf("unexpected refusal at line %d: %s", line, text)
 	}
 
-	for _, marker := range []string{"// ALLOWED", "// FOREIGN-ALLOWED", "CONVERTS to-interface", "CONVERTS non-carrier", "CONVERTS funclit", "CONVERTS composite", "CONVERTS send"} {
+	for _, marker := range []string{"// ALLOWED", "// FOREIGN-ALLOWED", "CONVERTS method-value", "CONVERTS to-interface", "CONVERTS non-carrier", "CONVERTS funclit", "CONVERTS composite", "CONVERTS send"} {
 		if line := shapeWitnessFixtureLine(t, shapeWitnessRefusalFixture, marker); got[line] != "" {
 			t.Errorf("the witnessed site at line %d was refused", line)
 		}

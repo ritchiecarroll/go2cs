@@ -140,6 +140,12 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckAnonStructArrayPointerDoor() => CheckTarget("AnonStructArrayPointerDoor");
 
     [TestMethod]
+    public void CheckAnonStructAssertFieldTypes() => CheckTarget("AnonStructAssertFieldTypes");
+
+    [TestMethod]
+    public void CheckAnonStructAssertIdentity() => CheckTarget("AnonStructAssertIdentity");
+
+    [TestMethod]
     public void CheckAnonStructAssertLiftDedupe() => CheckTarget("AnonStructAssertLiftDedupe");
 
     [TestMethod]
@@ -288,6 +294,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckAssignThroughTypeAssert() => CheckTarget("AssignThroughTypeAssert");
+
+    [TestMethod]
+    public void CheckAssignmentStoreOrder() => CheckTarget("AssignmentStoreOrder");
 
     [TestMethod]
     public void CheckAtlasNamedRefusals() => CheckTarget("AtlasNamedRefusals");
@@ -440,6 +449,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckCloseWakesBlocked() => CheckTarget("CloseWakesBlocked");
 
     [TestMethod]
+    public void CheckClosedChannelArrayElem() => CheckTarget("ClosedChannelArrayElem");
+
+    [TestMethod]
     public void CheckClosureBareReturnNamedResults() => CheckTarget("ClosureBareReturnNamedResults");
 
     [TestMethod]
@@ -513,6 +525,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckComplexSwitchLabels() => CheckTarget("ComplexSwitchLabels");
+
+    [TestMethod]
+    public void CheckComplexTypeParamConst() => CheckTarget("ComplexTypeParamConst");
 
     [TestMethod]
     public void CheckCompositeElementStringConcat() => CheckTarget("CompositeElementStringConcat");
@@ -926,6 +941,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckExplicitAddressReceiverWrites() => CheckTarget("ExplicitAddressReceiverWrites");
 
     [TestMethod]
+    public void CheckExplicitConstraintInstantiation() => CheckTarget("ExplicitConstraintInstantiation");
+
+    [TestMethod]
     public void CheckExplicitDerefConversionStore() => CheckTarget("ExplicitDerefConversionStore");
 
     [TestMethod]
@@ -1190,6 +1208,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckFuncLiteralDeclaredResultIface() => CheckTarget("FuncLiteralDeclaredResultIface");
 
     [TestMethod]
+    public void CheckFuncLiteralOperand() => CheckTarget("FuncLiteralOperand");
+
+    [TestMethod]
     public void CheckFuncMethodSameNameCollision() => CheckTarget("FuncMethodSameNameCollision");
 
     [TestMethod]
@@ -1314,6 +1335,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckGenericLiftedInterfaceField() => CheckTarget("GenericLiftedInterfaceField");
+
+    [TestMethod]
+    public void CheckGenericLocalTypeNames() => CheckTarget("GenericLocalTypeNames");
 
     [TestMethod]
     public void CheckGenericMapArgPointerImpl() => CheckTarget("GenericMapArgPointerImpl");
@@ -1503,6 +1527,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckGoroutineWaitState() => CheckTarget("GoroutineWaitState");
+
+    [TestMethod]
+    public void CheckGotoLoopVariables() => CheckTarget("GotoLoopVariables");
 
     [TestMethod]
     public void CheckGuardedNilPointerParamDeref() => CheckTarget("GuardedNilPointerParamDeref");
@@ -1718,6 +1745,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckKeyedLiteralOmittedEmbed() => CheckTarget("KeyedLiteralOmittedEmbed");
 
     [TestMethod]
+    public void CheckKeyedSliceArrayGaps() => CheckTarget("KeyedSliceArrayGaps");
+
+    [TestMethod]
     public void CheckKeywordDirectorySegment() => CheckTarget("KeywordDirectorySegment");
 
     [TestMethod]
@@ -1776,6 +1806,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckLiteralFloatConstFold() => CheckTarget("LiteralFloatConstFold");
+
+    [TestMethod]
+    public void CheckLiteralInterfaceField() => CheckTarget("LiteralInterfaceField");
 
     [TestMethod]
     public void CheckLiteralFrameNames() => CheckTarget("LiteralFrameNames");
@@ -1959,6 +1992,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckMethodlessFuncTypeAssert() => CheckTarget("MethodlessFuncTypeAssert");
+
+    [TestMethod]
+    public void CheckFuncValueTypes() => CheckTarget("FuncValueTypes");
 
     [TestMethod]
     public void CheckMinIntDivide() => CheckTarget("MinIntDivide");
@@ -2340,6 +2376,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckNamedUnsafePointerConversion() => CheckTarget("NamedUnsafePointerConversion");
+
+    [TestMethod]
+    public void CheckNamedUnsafePointerReflect() => CheckTarget("NamedUnsafePointerReflect");
 
     [TestMethod]
     public void CheckNamedUnsafePointerReverseAndNil() => CheckTarget("NamedUnsafePointerReverseAndNil");
@@ -3563,6 +3602,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckSliceTypeParamNil() => CheckTarget("SliceTypeParamNil");
 
     [TestMethod]
+    public void CheckSlicedLiteralStringSlots() => CheckTarget("SlicedLiteralStringSlots");
+
+    [TestMethod]
     public void CheckSockaddrRoundTrip() => CheckTarget("SockaddrRoundTrip");
 
     [TestMethod]
@@ -3701,6 +3743,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckSwitchPointerSentinelCase() => CheckTarget("SwitchPointerSentinelCase");
 
     [TestMethod]
+    public void CheckSwitchStringLiteralTag() => CheckTarget("SwitchStringLiteralTag");
+
+    [TestMethod]
     public void CheckSyncTimerChannel() => CheckTarget("SyncTimerChannel");
 
     [TestMethod]
@@ -3809,7 +3854,13 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckTypeParamCaseLabel() => CheckTarget("TypeParamCaseLabel");
 
     [TestMethod]
+    public void CheckTypeParamCompositeLit() => CheckTarget("TypeParamCompositeLit");
+
+    [TestMethod]
     public void CheckTypeParamCoreAssign() => CheckTarget("TypeParamCoreAssign");
+
+    [TestMethod]
+    public void CheckTypeParamLocalElement() => CheckTarget("TypeParamLocalElement");
 
     [TestMethod]
     public void CheckTypeParamFloatConversion() => CheckTarget("TypeParamFloatConversion");
@@ -3984,6 +4035,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckUnsafePointerCallResultLifetime() => CheckTarget("UnsafePointerCallResultLifetime");
+
+    [TestMethod]
+    public void CheckUnsafePointerCastStore() => CheckTarget("UnsafePointerCastStore");
 
     [TestMethod]
     public void CheckUnsafePointerInferredNoImport() => CheckTarget("UnsafePointerInferredNoImport");
@@ -4266,6 +4320,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckWitnessKeptBody() => CheckTarget("WitnessKeptBody");
+
+    [TestMethod]
+    public void CheckWitnessMethodValue() => CheckTarget("WitnessMethodValue");
 
     [TestMethod]
     public void CheckWitnessNamedPointerMethod() => CheckTarget("WitnessNamedPointerMethod");

@@ -454,9 +454,9 @@ internal static partial void testFIPSClientHello(ж<testing.T> t) { GoFrame ᒐ 
 
     var (c, s) = net.Pipe();
     var cʗ1 = c;
-    defer(() => cʗ1.Close(), ref ᒐ);
+    deferᶠ(cʗ1.Close, ref ᒐ);
     var sʗ1 = s;
-    defer(() => sʗ1.Close(), ref ᒐ);
+    deferᶠ(sʗ1.Close, ref ᒐ);
 
     var clientConfig = testConfigFIPS140.Clone();
     // All sorts of traps for the client to avoid.

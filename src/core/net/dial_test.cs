@@ -57,7 +57,7 @@ public static void TestProhibitionaryDialArg(ж<testing.T> t) { GoFrame ᒐ = de
         t.Fatal(err);
     }
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
 
     (_, var port, err) = SplitHostPort(ln.Addr().String());
     if (err != nil) {
@@ -76,7 +76,7 @@ public static void TestProhibitionaryDialArg(ж<testing.T> t) { GoFrame ᒐ = de
 public static void TestDialLocal(ж<testing.T> t) { GoFrame ᒐ = default; try {
     var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
     var (_, port, err) = SplitHostPort(ln.Addr().String());
     if (err != nil) {
         t.Fatal(err);
@@ -1053,7 +1053,7 @@ public static partial void TestCancelAfterDial(ж<testing.T> t) { GoFrame ᒐ = 
     var lnʗ3 = ln;
     [GoFunc("TestCancelAfterDial.func3")] void @try() { GoFrame ᒐ = default; try {
         var cancel = new channel<EmptyStruct>(0);
-        var d = Ꮡ(new Dialer(Cancel: cancel));
+        var d = Ꮡ(new Dialer(Cancel: cancel.AsRecvOnly()));
         var (c, err) = d.Dial(tcpˢ, lnʗ3.Addr().String());
 
         // Immediately after dialing, request cancellation and sleep.
@@ -1066,7 +1066,7 @@ public static partial void TestCancelAfterDial(ж<testing.T> t) { GoFrame ᒐ = 
             t.Fatal(err);
         }
         var cʗ1 = c;
-        defer(() => cʗ1.Close(), ref ᒐ);
+        deferᶠ(cʗ1.Close, ref ᒐ);
 
         // Send some data to confirm that the connection is still alive.
         @string message = messageᶜ;
@@ -1119,7 +1119,7 @@ public static void TestDialClosedPortFailFast(ж<testing.T> t) {
                 tΔ1.Fatal(err);
             }
             var conn1ʗ1 = conn1;
-            defer(() => conn1ʗ1.Close(), ref ᒐ);
+            deferᶠ(conn1ʗ1.Close, ref ᒐ);
             // Now close the listener so the next Dial fails
             // keeping conn1 alive so the port is not made
             // available.
@@ -1175,7 +1175,7 @@ public static void TestDialListenerAddr(ж<testing.T> t) { GoFrame ᒐ = default
         t.Fatal(err);
     }
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
 
     t.Logf("listening on %q", ln.Addr());
     (_, var port, err) = SplitHostPort(ln.Addr().String());
@@ -1226,7 +1226,7 @@ public static void TestDialerControl(ж<testing.T> t) {
             }
             var ln = newLocalListener(new net_test_package.testing_TжTB(tΔ1), network);
             var lnʗ1 = ln;
-            defer(() => lnʗ1.Close(), ref ᒐ);
+            deferᶠ(lnʗ1.Close, ref ᒐ);
             ref var d = ref heap<global::go.net_package.Dialer>(new Dialer(Control: controlOnConnSetup), out var Ꮡd);
             var (c, err) = Ꮡd.Dial(network, ln.Addr().String());
             if (err != nil) {
@@ -1246,7 +1246,7 @@ public static void TestDialerControl(ж<testing.T> t) {
                 defer(Δos.Remove, c1.LocalAddr().String(), ref ᒐ);
             }
             var c1ʗ1 = c1;
-            defer(() => c1ʗ1.Close(), ref ᒐ);
+            deferᶠ(c1ʗ1.Close, ref ᒐ);
             ref var d = ref heap<global::go.net_package.Dialer>(new Dialer(Control: controlOnConnSetup), out var Ꮡd);
             var (c2, err) = Ꮡd.Dial(network, c1.LocalAddr().String());
             if (err != nil) {
@@ -1278,7 +1278,7 @@ public static void TestDialerControlContext(ж<testing.T> t) {
 
                 var ln = newLocalListener(new net_test_package.testing_TжTB(tΔ2), network);
                 var lnʗ1 = ln;
-                defer(() => lnʗ1.Close(), ref ᒐ);
+                deferᶠ(lnʗ1.Close, ref ᒐ);
                 nint id = default;
                 ref var d = ref heap<global::go.net_package.Dialer>(new Dialer(ControlContext: [GoFunc("TestDialerControlContext.func1.1.1")] (context.Context ctx, @string networkΔ1, @string address, syscall.RawConn cΔ1) => {
                     id = ctx.Value("id")._<nint>();
@@ -1318,7 +1318,7 @@ public static void TestDialContext(ж<testing.T> t) {
             }
             var ln = newLocalListener(new net_test_package.testing_TжTB(tΔ1), network);
             var lnʗ1 = ln;
-            defer(() => lnʗ1.Close(), ref ᒐ);
+            deferᶠ(lnʗ1.Close, ref ᒐ);
             nint id = default;
             ref var d = ref heap<global::go.net_package.Dialer>(new Dialer(ControlContext: [GoFunc("TestDialContext.func1.1")] (context.Context ctx, @string networkΔ1, @string address, syscall.RawConn cΔ1) => {
                 id = ctx.Value("id")._<nint>();
@@ -1368,7 +1368,7 @@ public static void TestDialContext(ж<testing.T> t) {
                 defer(Δos.Remove, c1.LocalAddr().String(), ref ᒐ);
             }
             var c1ʗ1 = c1;
-            defer(() => c1ʗ1.Close(), ref ᒐ);
+            deferᶠ(c1ʗ1.Close, ref ᒐ);
             nint id = default;
             ref var d = ref heap<global::go.net_package.Dialer>(new Dialer(ControlContext: [GoFunc("TestDialContext.func2.1")] (context.Context ctx, @string networkΔ1, @string address, syscall.RawConn c) => {
                 id = ctx.Value("id")._<nint>();
@@ -1474,7 +1474,7 @@ internal static (time.Time, bool) Deadline⁔(/*this*/ contextWithNonZeroDeadlin
 public static void TestDialWithNonZeroDeadline(ж<testing.T> t) { GoFrame ᒐ = default; try {
     var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
     var (_, port, err) = SplitHostPort(ln.Addr().String());
     if (err != nil) {
         t.Fatal(err);

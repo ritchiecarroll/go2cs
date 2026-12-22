@@ -234,7 +234,7 @@ public static partial void TestWritevError(ж<testing.T> t) { GoFrame ᒐ = defa
         t.Fatal(err);
     }
     var c1ʗ1 = c1;
-    defer(() => c1ʗ1.Close(), ref ᒐ);
+    deferᶠ(c1ʗ1.Close, ref ᒐ);
     var c2 = ᐸꟷ(ch);
     if (c2 == nil) {
         t.Fatal(noServerSideConnectionˢ);

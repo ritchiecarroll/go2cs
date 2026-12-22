@@ -152,12 +152,12 @@ internal static void testServerCloseBlocking(ж<testing.T> t, newServerFunc newS
     // Keep one connection in StateNew (connected, but not sending anything)
     var cnew = dial();
     var cnewʗ1 = cnew;
-    defer(() => cnewʗ1.Close(), ref ᒐ);
+    deferᶠ(cnewʗ1.Close, ref ᒐ);
 
     // Keep one connection in StateIdle (idle after a request)
     var cidle = dial();
     var cidleʗ1 = cidle;
-    defer(() => cidleʗ1.Close(), ref ᒐ);
+    deferᶠ(cidleʗ1.Close, ref ᒐ);
     cidle.Write(slice<byte>("HEAD / HTTP/1.1\r\nHost: foo\r\n\r\n"u8));
     var (_, err) = http.ReadResponse(bufio.NewReader(httptest_test_package.net_ConnᴠReader.ᐧFrom(cidle)), nil);
     if (err != nil) {

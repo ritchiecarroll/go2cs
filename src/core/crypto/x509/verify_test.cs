@@ -2094,7 +2094,7 @@ internal partial struct TestPathBuilding_tests /*dyn*/ {
 }
 
 public static void TestPathBuilding(ж<testing.T> t) {
-    var tests = slice<TestPathBuilding_tests>([
+    var tests = new TestPathBuilding_tests[]{
         new(
             // Build the following graph from RFC 4158, figure 7 (note that in this graph edges represent
             // certificates where the parent is the issuer and the child is the subject.) For the certificate
@@ -2601,7 +2601,7 @@ public static void TestPathBuilding(ж<testing.T> t) {
             ),
             expectedErr: "x509: certificate signed by unknown authority (possibly because of \"bad\" while trying to verify candidate authority certificate \"root\")"
         )
-    ]);
+    }.slice();
 
     foreach (var (_, vᴛ1) in range(tests)) {
         ref var tc = ref heap(new TestPathBuilding_tests(), out var Ꮡtc);
