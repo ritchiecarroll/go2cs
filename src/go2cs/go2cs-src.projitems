@@ -66,6 +66,8 @@
     <None Include="$(MSBuildThisFileDirectory)anonStructNamedConversion_test.go" />
     <None Include="$(MSBuildThisFileDirectory)anonStructPublicization_test.go" />
     <None Include="$(MSBuildThisFileDirectory)constraintPublicization_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)constSlotKind.go" />
+    <None Include="$(MSBuildThisFileDirectory)constSlotKind_test.go" />
     <None Include="$(MSBuildThisFileDirectory)anonStructTypeArgLift.go" />
     <None Include="$(MSBuildThisFileDirectory)anonStructTypeArgLift_test.go" />
     <None Include="$(MSBuildThisFileDirectory)appendOfMake_test.go" />
@@ -412,6 +414,7 @@
     <None Include="$(MSBuildThisFileDirectory)firstStatementCommentBlanks_test.go" />
     <None Include="$(MSBuildThisFileDirectory)fixedSkipCallerClosure_test.go" />
     <None Include="$(MSBuildThisFileDirectory)fixtureWritesTracked_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)floatLiteralInComplexSlot_test.go" />
     <None Include="$(MSBuildThisFileDirectory)foldedShiftOperand_test.go" />
     <None Include="$(MSBuildThisFileDirectory)forClauseReAlias_test.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignAdapterCollision_test.go" />
@@ -1008,6 +1011,7 @@
     <None Include="$(MSBuildThisFileDirectory)siblingAddressedGlobals_test.go" />
     <None Include="$(MSBuildThisFileDirectory)methodValueAddressedGlobals_test.go" />
     <None Include="$(MSBuildThisFileDirectory)siblingPackageNamespace_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)signedBigConst_test.go" />
     <None Include="$(MSBuildThisFileDirectory)signedDivisionOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)sliceArrayRead.go" />
     <None Include="$(MSBuildThisFileDirectory)sliceTypeParamConversion.go" />

@@ -231,8 +231,9 @@ func (v *Visitor) untypedConstDeclTypeName(ident *ast.Ident, rhs ast.Expr) strin
 		// A float or complex constant EXPRESSION that names an untyped constant renders as the wrapper too, since
 		// UntypedFloat's and UntypedComplex's operators return the wrapper: `tau := 2 * math.Pi` declared an
 		// UntypedFloat local, which boxed as the wrapper at `fmt.Println(tau)` and has no `++`. It takes the default
-		// type like a bare reference. An integer expression already does (it is folded to a typed literal).
-		if tv, ok := v.info.Types[rhs]; ok && tv.Value != nil && (tv.Value.Kind() == constant.Float || tv.Value.Kind() == constant.Complex) {
+		// type like a bare reference. An int expression is declared nint already, and a rune one,
+		// `next := first + 1` with `const first = 'a'`, takes it here.
+		if tv, ok := v.info.Types[rhs]; ok && tv.Value != nil && (tv.Value.Kind() == constant.Float || tv.Value.Kind() == constant.Complex || v.isUntypedRuneExpr(ident, rhs)) {
 			// go/types records the right side at the default type it took, so the gate is the constant kind, not an
 			// untyped type.
 			if v.exprRendersUntypedConstWrapper(rhs) {
@@ -262,6 +263,13 @@ func (v *Visitor) untypedConstDeclTypeName(ident *ast.Ident, rhs ast.Expr) strin
 	}
 
 	return convertToCSTypeName(v.getExpressionTypeName(ident, false))
+}
+
+// isUntypedRuneExpr reports whether a constant expression of untyped constants alone declares ident as a rune.
+func (v *Visitor) isUntypedRuneExpr(ident *ast.Ident, rhs ast.Expr) bool {
+	basic, ok := v.getType(ident, false).(*types.Basic)
+
+	return ok && basic.Kind() == types.Int32 && v.onlyUntypedConstants(rhs)
 }
 
 // materializeDefaultTypedConstDeclValue folds a computed untyped-float constant at the DEFAULT
