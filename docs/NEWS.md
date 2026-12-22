@@ -208,15 +208,11 @@ security release.
   v1.1.0 converts with no `replace` and computes Go's hashes on every platform the packages ship.
   <!-- Train 2, merge 00b0dc37dd; train 22, merges 4b5dd225ec and 6c470216a4 (the draft's bullets, on the companion
        page). -->
-- **github.com/json-iterator/go converts with a copy of its reflect2 dependency that go2cs carries.**
-  github.com/modern-go/reflect2 reaches into Go's runtime through `//go:linkname`. go2cs connects some of those calls
-  to package `reflect`; any other, such as the one that allocates a slice's array, stops the program. The repository
-  now holds reflect2 v1.0.2 with those calls written over package `reflect`, at
-  `src/forks/github.com/modern-go/reflect2@v1.0.2`. A module that depends on reflect2 converts
-  with `replace github.com/modern-go/reflect2 => <go2cs clone>/src/forks/github.com/modern-go/reflect2@v1.0.2` in its
-  `go.mod`. Under Go, json-iterator's own tests give the same results with the copy as with the original. The copy's
-  `LikePtr` answers false for maps, chans, funcs, and structs and arrays holding a single one of those or a pointer;
-  its `FORK.md` lists the difference.
+- **github.com/json-iterator/go converts and runs as published.** It works on every type through
+  github.com/modern-go/reflect2, which calls into Go's runtime through `//go:linkname` and reads and writes slices and
+  interfaces as Go's raw words. go2cs connects those calls to package `reflect`, and a write to one of those words now
+  reaches the slice or interface. No `replace` line is needed. reflect2's `TypeByName` finds no type
+  ([Known issues](KnownIssues.md#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal)).
   <!-- T32 seat claude/i9-reflect2-fork (i9), cut on master 63c6e07e88: the fork's FORK.md, identity/check.sh (110
        lines, differing only on the six LikePtr lines until the interface model moves to InterfaceHeaderBox, T31 seat
        6) and json-iterator v1.1.12's suite under Go 1.26.11 (1287 tests, the same verdict for each, original vs fork).

@@ -1,10 +1,14 @@
 # go2cs fork of github.com/modern-go/reflect2 v1.0.2: no linkname into the Go runtime
 
 This directory is `github.com/modern-go/reflect2` at v1.0.2 with every `//go:linkname` into package `reflect` or the
-runtime removed, except two whose callers a converted program never reaches. It exists so that a module that depends
-on reflect2, json-iterator v1.1.12 above all, can be converted by go2cs and run. In a converted program a linknamed
-declaration such as `reflect.mapassign` or `reflect.typedmemmove` has no body, and the first call stops the program.
-The fork writes those callers over package `reflect` instead, with the same observable behavior under Go (see
+runtime removed, except two whose callers a converted program never reaches.
+
+**go2cs 1.26.12.1 does not need it.** That release converts reflect2 v1.0.2 as published, and json-iterator v1.1.12 over
+it, with no `replace` line. The fork stays as a record of the calls and header stores that took.
+
+It was written so that a module that depends on reflect2, json-iterator above all, could be converted by go2cs and run
+while a linknamed declaration such as `reflect.mapassign` had no body in a converted program and its first call stopped
+the program. The fork writes those callers over package `reflect` instead, with the same observable behavior under Go (see
 [The proof](#the-proof) and [Known differences](#known-differences)).
 
 Use it from a Go module with a `replace`:
