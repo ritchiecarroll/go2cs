@@ -1113,7 +1113,7 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 						// A result whose Go zero value is not all-bits-zero — a fixed-size array,
 						// a promoted-embed struct, a struct carrying a fixed array at any depth —
 						// must construct rather than take `default` (see zeroValueInitializer).
-						zero := v.zeroValueInitializer(param.Type())
+						zero := v.namedResultInitializer(param, livenessBody)
 						v.writeString(resultDeclTarget, "%s%s %s = %s;", v.indent(v.indentLevel+1), v.getCSharpTypeName(param.Type()), paramName, zero)
 
 						// The CS0219 shape when every reference in the body folded (syscall's

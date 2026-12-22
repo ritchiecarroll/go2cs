@@ -277,36 +277,7 @@ func (v *Visitor) convKeyValueExpr(keyValueExpr *ast.KeyValueExpr, context KeyVa
 		key := v.convExpr(keyValueExpr.Key, nil)
 
 		if keyIdent, ok := keyValueExpr.Key.(*ast.Ident); ok {
-			if nameCollisions[keyIdent.Name] {
-				key = removeLeadingSanitizationMarker(getCoreSanitizedIdentifier(keyIdent.Name))
-			}
-
-			// A field named like its OWN struct type (`Description.Description`, runtime/metrics)
-			// is DECLARED with the type-colliding rename (CS0542 avoidance), so the keyed literal
-			// must name the renamed ctor parameter too — the unrenamed key was CS1739 ×57. Only a
-			// PACKAGE-LEVEL named type keeps its Go name as the C# type name (the same gate
-			// fieldCollidesWithType applies for selector emission).
-			// An ELIDED pointer-composite (`[]*Address{{Address: …}}`, net/mail) carries the slice's
-			// element type *Address; unwrap the pointer so the type-colliding-field check sees the
-			// underlying struct (else the keyed literal kept the unrenamed `Address:`, CS1739).
-			collisionType := types.Unalias(context.compositeType)
-
-			if ptr, isPtr := collisionType.(*types.Pointer); isPtr {
-				collisionType = types.Unalias(ptr.Elem())
-			}
-
-			if named, ok := collisionType.(*types.Named); ok {
-				obj := named.Obj()
-
-				if obj.Pkg() != nil && obj.Parent() == obj.Pkg().Scope() && fieldCollidesWithTypeName(keyIdent.Name, obj.Name()) {
-					key = removeLeadingSanitizationMarker(typeCollidingFieldName(getCoreSanitizedIdentifier(keyIdent.Name)))
-				}
-			}
-
-			// A field named like a type parameter its struct's declaration binds, lifted structs included.
-			if fieldCollidesWithTypeParam(keyIdent.Name, collisionType) {
-				key = removeLeadingSanitizationMarker(typeCollidingFieldName(getCoreSanitizedIdentifier(keyIdent.Name)))
-			}
+			key = structFieldParameterName(keyIdent.Name, key, context.compositeType)
 		}
 
 		return fmt.Sprintf("%s: %s", key, valueExpr)
@@ -516,4 +487,41 @@ func (v *Visitor) mapSourceKey(key ast.Expr, context KeyValueContext) string {
 	}
 
 	return keyExpr
+}
+
+// structFieldParameterName is the name of the generated constructor's parameter for the field name of compositeType, a
+// struct or a pointer to one: key, the field's C# name, unless the declaration renamed the field.
+func structFieldParameterName(name string, key string, compositeType types.Type) string {
+	if nameCollisions[name] {
+		key = removeLeadingSanitizationMarker(getCoreSanitizedIdentifier(name))
+	}
+
+	// A field named like its OWN struct type (`Description.Description`, runtime/metrics)
+	// is DECLARED with the type-colliding rename (CS0542 avoidance), so the keyed literal
+	// must name the renamed ctor parameter too — the unrenamed key was CS1739 ×57. Only a
+	// PACKAGE-LEVEL named type keeps its Go name as the C# type name (the same gate
+	// fieldCollidesWithType applies for selector emission).
+	// An ELIDED pointer-composite (`[]*Address{{Address: …}}`, net/mail) carries the slice's
+	// element type *Address; unwrap the pointer so the type-colliding-field check sees the
+	// underlying struct (else the keyed literal kept the unrenamed `Address:`, CS1739).
+	collisionType := types.Unalias(compositeType)
+
+	if ptr, isPtr := collisionType.(*types.Pointer); isPtr {
+		collisionType = types.Unalias(ptr.Elem())
+	}
+
+	if named, ok := collisionType.(*types.Named); ok {
+		obj := named.Obj()
+
+		if obj.Pkg() != nil && obj.Parent() == obj.Pkg().Scope() && fieldCollidesWithTypeName(name, obj.Name()) {
+			key = removeLeadingSanitizationMarker(typeCollidingFieldName(getCoreSanitizedIdentifier(name)))
+		}
+	}
+
+	// A field named like a type parameter its struct's declaration binds, lifted structs included.
+	if fieldCollidesWithTypeParam(name, collisionType) {
+		key = removeLeadingSanitizationMarker(typeCollidingFieldName(getCoreSanitizedIdentifier(name)))
+	}
+
+	return key
 }

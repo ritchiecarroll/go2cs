@@ -171,22 +171,36 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         m_length = 0;
     }
 
+    // Inlined by order, all three length constructors: Native AOT sizes an inlinee on its IL before the element test below
+    // folds, so left to itself it made each `new array<T>(n)` a call (0.3 to 0.5 ns; G, 2026-12-22). See slice<T>'s getters.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public array(int length)
     {
         m_array = AllocationCounter.NewArray<T>(length);
         m_length = length;
+
+        if (GoTypeArgZero.IsBuilt<T>())
+            GoTypeArgZero.Fill<T>(m_array);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public array(nint length)
     {
         m_array = AllocationCounter.NewArray<T>(length);
         m_length = (int)length;
+
+        if (GoTypeArgZero.IsBuilt<T>())
+            GoTypeArgZero.Fill<T>(m_array);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public array(ulong length)
     {
         m_array = AllocationCounter.NewArray<T>(length);
         m_length = (int)length;
+
+        if (GoTypeArgZero.IsBuilt<T>())
+            GoTypeArgZero.Fill<T>(m_array);
     }
 
     // Fixed-size array whose ELEMENT zero value must itself be constructed, because default(T)
@@ -1458,6 +1472,10 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         // past the declared length), so it is truncated rather than checked.
         array.AsSpan(0, Math.Min(array.Length, length)).CopyTo(padded);
 
+        // `[3]T{x}` in generic code: the elements the literal leaves out, a sparse one's gaps included.
+        if (GoTypeArgZero.IsBuilt<T>())
+            GoTypeArgZero.Fill<T>(padded);
+
         return new array<T>(padded);
     }
 
@@ -1530,6 +1548,12 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
     public static array<T> array<T>(this IEnumerable<T> source)
     {
         // As above: the materialized array is charged, its BCL-internal growth buffers are not.
-        return new array<T>(AllocationCounter.Materialize(source));
+        T[] elements = AllocationCounter.Materialize(source);
+
+        // The gaps of `[3]T{2: x}` in generic code.
+        if (GoTypeArgZero.IsBuilt<T>())
+            GoTypeArgZero.Fill<T>(elements);
+
+        return new array<T>(elements);
     }
 }

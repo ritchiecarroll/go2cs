@@ -47,6 +47,12 @@ public class GoZeroConstructionHookTests
             partial struct Stamped { internal channel<nint> c = channel<nint>.RecvOnly; }
 
             partial struct Chained { internal channel<channel<nint>> x = channel<channel<nint>>.Nil(ChanCargo.Of(new GoChanDir[] { GoChanDir.Send, GoChanDir.Recv }, null)); }
+
+            partial struct Box<T> { internal T v; }
+
+            partial struct Holds { internal Box<Plain> b; internal nint n; }
+
+            partial struct Points<T> { internal ж<Box<T>> next; internal ж<T> p; internal slice<T> list; }
         }
         """;
 
@@ -133,6 +139,36 @@ public class GoZeroConstructionHookTests
 
         StringAssert.Contains(part, "object global::go.IGoZeroConstructed.GoZeroNew() => new Chained();", "the chain's initializer is constructed");
         StringAssert.Contains(part, "if (x != nil)", "a nil argument keeps the initializer's cargo");
+    }
+
+    [TestMethod]
+    public void AGenericStructReadsItsTypeParameterFieldThroughGolib()
+    {
+        // Whether the field's zero must be built is the type argument's question, which only golib can ask.
+        string part = PartFor("Box<T>");
+
+        StringAssert.Contains(part, "object global::go.IGoZeroConstructed.GoZeroNew() => new Box<T>();");
+        StringAssert.Contains(part, "this.v = global::go.golib.GoTypeArgZero.Of<T>();", "the zero-value constructors");
+        StringAssert.Contains(part, "this.v = v;", "a literal's constructor stores its argument and asks nothing");
+    }
+
+    [TestMethod]
+    public void AStructThatHoldsAGenericOneReadsItTheSameWay()
+    {
+        string part = PartFor("Holds");
+
+        StringAssert.Contains(part, "object global::go.IGoZeroConstructed.GoZeroNew() => new Holds();");
+        StringAssert.Contains(part, "this.b = global::go.golib.GoTypeArgZero.Of<");
+        Assert.IsFalse(part.Contains("this.n = global::go.golib.GoTypeArgZero"), "an ordinary field's zero is default");
+    }
+
+    [TestMethod]
+    public void AGenericStructThatOnlyPointsAtItsTypeParameterIsAsBefore()
+    {
+        string part = PartFor("Points<T>");
+
+        Assert.IsFalse(part.Contains("GoTypeArgZero"), "a pointer's and a slice's zero is nil for every type argument");
+        Assert.IsFalse(part.Contains("IGoZeroConstructed"));
     }
 
     [TestMethod]

@@ -4835,7 +4835,7 @@ internal static /*[4]*/ array<byte> valueCopy(slice<byte> src) {
 own storage. `Ꮡ(…)` is go2cs's address-of, Go's `&`, and gives a golib pointer box `ж<array<byte>>`;
 `d.Value` reads through the box ([Pointers](#pointers)). The box holds the window, and the window still
 points at `dst`'s backing array, so the writes in `writeThrough` land in the caller's slice, as in Go.
-<!-- array<T>.Alias windows source.m_array without copying, and refuses a native-backed slice, which has none: src/core/golib/array.cs:280-288#26eb41. -->
+<!-- array<T>.Alias windows source.m_array without copying, and refuses a native-backed slice, which has none: src/core/golib/array.cs:294-302#26eb41. -->
 
 **Variadic parameters are packs.** A Go `...T` parameter becomes `params ꓸꓸꓸT`. The glyph `ꓸꓸꓸ` stands
 for Go's `...`, and `ꓸꓸꓸT` is a file-level alias for golib's [`variadic<T>`](../src/core/golib/variadicPack.cs),
@@ -4917,7 +4917,7 @@ and an `sslice<T>` pack is read as the span it already is, so the spread itself 
 appended elements.
 <!-- The overloads: src/core/golib/builtin.cs:603 `public static slice<T> appendꓸꓸꓸ<T>(slice<T> slice, in slice<T> elems)` and :616 `public static slice<T> appendꓸꓸꓸ<T>(slice<T> slice, in sslice<T> elems)`; the ISlice<T> form, :590 `public static slice<T> appendꓸꓸꓸ<T>(slice<T> slice, ISlice<T> elems)`, remains for other operands. -->
 <!-- source: src/tests/Behavioral/VariadicPackPassThrough/VariadicPackPassThrough.go:31 and src/tests/Behavioral/VariadicPackPassThrough/VariadicPackPassThrough.cs.target:36 -->
-<!-- .ꓸꓸꓸ: src/core/golib/slice.cs:832#81596c, src/core/golib/variadicPack.cs:99#61d117 and src/core/golib/sslice.cs:53#6c6c7d. -->
+<!-- .ꓸꓸꓸ: src/core/golib/slice.cs:841#81596c, src/core/golib/variadicPack.cs:99#61d117 and src/core/golib/sslice.cs:53#6c6c7d. -->
 
 **Any other use of the pack binds the heap slice.** When the function keeps, returns or captures its
 pack, or grows it with `append` or writes into it with `copy`, the body binds `xsʗp.slice()`. For a
@@ -5402,7 +5402,7 @@ when the loop starts, and re-reads each value as it arrives: an entry deleted be
 skipped, an overwritten value is seen at its current value, and an entry added during the walk is not
 visited. Each range starts its walk at a random entry, as Go's does.
 [Loops, Range and Labels](#loops-range-and-labels) covers `range` over other types.
-<!-- The snapshot: src/core/golib/map.cs:1100 `private static IEnumerator<KeyValuePair<TKey, TValue>> enumerateStore(NilKeyDictionary store)`. -->
+<!-- The snapshot: src/core/golib/map.cs:1112 `private static IEnumerator<KeyValuePair<TKey, TValue>> enumerateStore(NilKeyDictionary store)`. -->
 
 Go's package functions become static methods of a class for the package, and `main` keeps its name; the C#
 entry point is generated ([Package Conversion](#package-conversion)). `"insert visited:"` stays a plain C# literal: it is passed to
@@ -9740,7 +9740,7 @@ memory as the struct (`(*T)(unsafe.Pointer(p))`) reads Go's bytes.
 <!-- Owner ruling (A), 2026-10-16, uniform over value and pointer embeds: the emission is
 src/go2cs/visitStructType.go:1207#2216e1; the generator reads such a field as the embed
 (src/gen/go2cs-gen/StructDeclarationSyntaxExtensions.cs:27#95fa84, IsPromotingEmbedType) and declares no storage or
-accessor for it (src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:501#0e4b57, :539#0e4b57). Before (A) the
+accessor for it (src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:508#0e4b57, :546#0e4b57). Before (A) the
 converter emitted `partial ref T T { get; }` and the generator stored the value in a private `ʗT` field in a
 later partial part, which the CLR laid AFTER every converter field: an embed declared first sat at the wrong
 offset (runtime's lfstack node). docs/ConversionStrategies-Reference/struct-embedding.md keeps that history.

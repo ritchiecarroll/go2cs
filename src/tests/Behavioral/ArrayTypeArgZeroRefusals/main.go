@@ -3,8 +3,7 @@ package main
 // The zero value of a type parameter whose type argument is an unnamed array, where no array-dims companion carries
 // the length: in a method of a generic type, or as a generic struct that holds the parameter. C# spells every [N]E as
 // one array<E>, so that zero would be a length-0 array; the conversion panics by name where it is built instead of
-// handing it on. A zero that Go builds and never shows refuses too (a stack's `var zero T` on a non-empty stack,
-// named results a map hit overwrites): the refusal cannot wait for a read without a test on every sized array's
+// handing it on. A zero that Go builds and never shows refuses too (a stack's `var zero T` on a non-empty stack): the refusal cannot wait for a read without a test on every sized array's
 // length read. Go prints the sized zeros. Each arm recovers and prints its panic up to the first colon after the
 // prefix; the non-array arms and the forms that build no visible value (a blank or ok-guarded map miss) run as in Go.
 // The last arm is not recovered: the program ends on it.
@@ -38,7 +37,8 @@ func (t *Table[K, T]) Zero() T {
 	return z
 }
 
-// A method's comma-ok map miss, handed back.
+// A method's comma-ok map miss, handed back. The map sizes it from an entry, or from the length recorded where it was made
+// outside generic code; an empty map that generic code made has neither, and refuses.
 func (t *Table[K, T]) Get(k K) (T, bool) {
 	v, ok := t.m[k]
 	return v, ok
@@ -120,7 +120,7 @@ func (s *Stack[T]) Pop() (T, bool) {
 	return v, true
 }
 
-// Named results that a hit overwrites before they are read, refused where they are declared.
+// Named results that the first statement overwrites before anything reads them: no zero is built for them.
 type Cache[K comparable, V any] struct{ m map[K]V }
 
 func (c *Cache[K, V]) Get(k K) (v V, ok bool) {
@@ -134,9 +134,37 @@ func fill[T any](n int) []T {
 	return make([]T, n)
 }
 
+// A receive from a closed channel that generic code made: the first value sent said the length. One never sent to
+// refuses, and a range over it ends as in Go.
+func drained[T any](values ...T) (T, bool) {
+	ch := make(chan T, len(values))
+	for _, v := range values {
+		ch <- v
+	}
+	close(ch)
+	n := 0
+	for range ch {
+		n++
+	}
+	if n != len(values) {
+		panic("lost a value")
+	}
+	v, ok := <-ch
+	return v, ok
+}
+
 func pairOf[T any]() [2]T {
 	var a [2]T
 	return a
+}
+
+func receive[T any](ch chan T) T { return <-ch }
+
+func selected[T any](ch <-chan T) T {
+	select {
+	case v := <-ch:
+		return v
+	}
 }
 
 // An unexported generic function's struct zero, beside the companion its bare T carries.
@@ -208,6 +236,12 @@ func main() {
 	try("maps.Equal hit", func() string { return fmt.Sprint(maps.Equal(m1, map[string][2]int{"a": {1, 2}})) })
 	try("var zero", func() string { return fmt.Sprint(t.Zero()) })
 	try("map miss", func() string { v, ok := t.Get("zz"); return fmt.Sprint(v, ok) })
+	try("empty map miss", func() string { v, ok := NewTable[string, [2]int]().Get("zz"); return fmt.Sprint(v, ok) })
+	try("sized map miss", func() string {
+		sized := &Table[string, [2]int]{m: map[string][2]int{}}
+		v, ok := sized.Get("zz")
+		return fmt.Sprint(v, ok)
+	})
 	try("cell map miss", func() string { v, ok := t.GetCell("zz"); return fmt.Sprint(v, ok) })
 	try("named result", func() string { return fmt.Sprint(t.Named()) })
 	try("blank named result", func() string { return fmt.Sprint(t.Blank()) })
@@ -216,6 +250,18 @@ func main() {
 	try("deferred named result", func() string { return fmt.Sprint(t.DeferNamed()) })
 	try("struct zero", func() string { return fmt.Sprint(zeroCell[[2]int]()) })
 	try("empty stack pop", func() string { v, ok := st.Pop(); return fmt.Sprint(v, ok) })
+	try("closed channel", func() string { v, ok := drained([2]int{1, 2}); return fmt.Sprint(v, ok) })
+	try("closed channel, nothing sent", func() string { v, ok := drained[[2]int](); return fmt.Sprint(v, ok) })
+	try("closed channel, made with a length", func() string {
+		ch := make(chan [2]int)
+		close(ch)
+		return fmt.Sprint(receive(ch))
+	})
+	try("closed channel, select", func() string {
+		ch := make(chan [2]int)
+		close(ch)
+		return fmt.Sprint(selected(ch))
+	})
 	try("cache miss", func() string { v, ok := c.Get("zz"); return fmt.Sprint(v, ok) })
 
 	try("make([]T, n) element length (Go: 2)", func() string { return fmt.Sprint(len(fill[[2]int](2)[0])) })
