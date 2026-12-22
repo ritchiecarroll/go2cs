@@ -2620,7 +2620,7 @@ func (v *Visitor) shapeWitnessDynamicValue(named, iface *types.Named, ifaceType 
 	}
 
 	if _, ok := named.Underlying().(*types.Signature); ok {
-		return fmt.Sprintf("the value type %s is a func type, which has no generated method set for a witness to bind", types.Type(named))
+		return fmt.Sprintf("the value type %s is a func type, which has no generated method set for a witness to bind. Use the constraint's interface as the type argument, or a struct type that holds the function", types.Type(named))
 	}
 
 	if !types.Implements(named, ifaceType) {

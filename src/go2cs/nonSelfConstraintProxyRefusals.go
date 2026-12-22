@@ -41,6 +41,35 @@ type nonSelfProxyRefusal struct {
 	sites   []constraintProxyRefusalSite
 }
 
+// What a refused site can be written as instead. The declaration written for the pointer type is always right.
+const refusalAdviceOwnType = "Write the declaration for the pointer type itself"
+
+// refusalAdvice is refusalAdviceOwnType with the constraint's own interface offered ahead of it, where Go lets this package
+// use it as the type argument: the pointer satisfies it, and its C# interface is the clause itself, so no proxy is needed.
+// Another interface with the same methods is no help, since its C# interface is another type. A constraint that holds
+// comparable cannot be a type argument; a struct type that holds the pointer keeps Go's comparison.
+func refusalAdvice(pkg *types.Package, constraint types.Type) string {
+	const orOwnType = ", or write the declaration for the pointer type itself"
+
+	iface, ok := constraint.Underlying().(*types.Interface)
+
+	if !ok {
+		return refusalAdviceOwnType
+	}
+
+	if isMethodSetBeyondComparable(iface) && !iface.IsMethodSet() {
+		return "Use a struct type that holds the pointer and has the constraint's methods as the type argument" + orOwnType
+	}
+
+	named, ok := types.Unalias(constraint).(*types.Named)
+
+	if !ok || !iface.IsMethodSet() || named.TypeArgs().Len() > 0 || !named.Obj().Exported() && named.Obj().Pkg() != nil && named.Obj().Pkg() != pkg {
+		return refusalAdviceOwnType
+	}
+
+	return fmt.Sprintf("Use %s itself as the type argument%s", types.TypeString(constraint, nil), orOwnType)
+}
+
 func (refusal *nonSelfProxyRefusal) Error() string {
 	return fmt.Sprintf("package %s instantiates a non-self-referential method-set constraint over a pointer element where the constraint proxy cannot carry Go's semantics (%d site(s)); see the %s diagnostics",
 		refusal.pkgPath, len(refusal.sites), diagnosticNonSelfProxyRefused)
@@ -96,23 +125,25 @@ func refuseNonSelfConstraintProxies(pkg *packages.Package) *nonSelfProxyRefusal 
 			typeParam, typeArg := typeParams.At(i), instance.TypeArgs.At(i)
 			subject := fmt.Sprintf("%s[%s %s] instantiated with %s", ident.Name, typeParam.Obj().Name(), typeParam.Constraint(), typeArg)
 
+			advice := refusalAdvice(pkg.Types, typeParam.Constraint())
+
 			// A shape-witness position takes no proxy, so nothing here applies (shapeWitness.go; GO2CS2013 names stage 1's limits).
 			if shapeWitnessed(object, i) {
 				continue
 			}
 
 			if refusesPointerCorePlusMethods(typeParam, typeArg) {
-				refuse(position, "%s: a constraint that holds a pointer to a type parameter beside methods (`interface{ *T; M() }`) is neither erased as a pointer core nor carried by a constraint proxy, so its conversion P(&t) and method calls have no C# form (DESIGN-constraint-proxy-nonself ruling 3a)", subject)
+				refuse(position, "%s: a constraint that holds a pointer to a type parameter beside methods (`interface{ *T; M() }`) is neither erased as a pointer core nor carried by a constraint proxy, so its conversion P(&t) and method calls have no C# form. "+refusalAdviceOwnType, subject)
 				continue
 			}
 
 			if refusesPointerUnderComparableMethods(typeParam, typeArg) && v.constraintClauseKept(object, i) {
-				refuse(position, "%s: a constraint that holds comparable beside methods is carried by neither a GoImplement record nor a constraint proxy, so a pointer type argument cannot satisfy it (a value type argument converts)", subject)
+				refuse(position, "%s: a constraint that holds comparable beside methods is carried by neither a GoImplement record nor a constraint proxy, so a pointer type argument cannot satisfy it. %s", subject, advice)
 				continue
 			}
 
 			if refusesUnionPlusMethods(typeParam, typeArg) {
-				refuse(position, "%s: a constraint that mixes a type-term union with methods is neither erased nor carried by a constraint proxy, so a pointer type argument cannot satisfy it (DESIGN-constraint-proxy-nonself ruling 3a)", subject)
+				refuse(position, "%s: a constraint that mixes a type-term union with methods is neither erased nor carried by a constraint proxy, so a pointer type argument cannot satisfy it. "+refusalAdviceOwnType, subject)
 				continue
 			}
 
@@ -125,7 +156,7 @@ func refuseNonSelfConstraintProxies(pkg *packages.Package) *nonSelfProxyRefusal 
 			fn, isFunc := object.(*types.Func)
 
 			if !isFunc {
-				refuse(position, "%s: a pointer type argument to a generic NAMED type under a non-self-referential method-set constraint would put a constraint proxy in the type's identity, and its fields share the element's storage (DESIGN-constraint-proxy-nonself ruling 1)", subject)
+				refuse(position, "%s: a pointer type argument to a generic NAMED type under a non-self-referential method-set constraint would put a constraint proxy in the type's identity, and its fields share the element's storage. %s", subject, advice)
 				continue
 			}
 
@@ -150,22 +181,22 @@ func refuseNonSelfConstraintProxies(pkg *packages.Package) *nonSelfProxyRefusal 
 			}
 
 			if where := aliasingTypeParamPosition(signature, typeParam); where != "" {
-				refuse(position, "%s: %s shares the element's storage in Go, and the constraint proxy is a separate object per pointer, so the call cannot convert it without a copy (DESIGN-constraint-proxy-nonself section 5)", subject, where)
+				refuse(position, "%s: %s shares the element's storage in Go, and the constraint proxy is a separate object per pointer, so the call cannot convert it without a copy. %s", subject, where, advice)
 			}
 
 			for j := range signature.TypeParams().Len() {
 				if sibling := signature.TypeParams().At(j); j != i && constraintMentionsTypeParam(sibling.Constraint(), typeParam) {
-					refuse(position, "%s: the sibling type parameter %s %s mentions %s, and its type argument would carry the pointer where the proxy stands (DESIGN-constraint-proxy-nonself ruling 3b)", subject, sibling.Obj().Name(), sibling.Constraint(), typeParam.Obj().Name())
+					refuse(position, "%s: the sibling type parameter %s %s mentions %s, and its type argument would carry the pointer where the proxy stands. %s", subject, sibling.Obj().Name(), sibling.Constraint(), typeParam.Obj().Name(), advice)
 				}
 			}
 
 			if decl, info := v.genericFuncSource(fn.Origin()); decl != nil && decl.Body != nil && info != nil {
 				for _, misuse := range zeroValueMisuses(decl, info, typeParam) {
-					refuse(position, "%s: inside %s, %s (DESIGN-constraint-proxy-nonself ruling 2: Go's zero value of the type parameter is a typed nil pointer, the proxy's is a null reference)", subject, fn.Name(), misuse)
+					refuse(position, "%s: inside %s, %s, and Go's zero value of the type parameter is a typed nil pointer where the constraint proxy's is a null reference. "+refusalAdviceOwnType, subject, fn.Name(), misuse)
 				}
 
 				for _, onward := range onwardGenericCalls(decl, info, typeParam) {
-					refuse(position, "%s: inside %s, %s (DESIGN-constraint-proxy-nonself ruling 3c)", subject, fn.Name(), onward)
+					refuse(position, "%s: inside %s, %s, which the constraint proxy does not carry. %s", subject, fn.Name(), onward.phrase, onward.advice(typeParam, advice))
 				}
 			}
 		}
@@ -576,10 +607,27 @@ func typeParamObservations(decl *ast.FuncDecl, info *types.Info, isZero func(e a
 	return misuses
 }
 
-// onwardGenericCalls lists, as phrases, each call inside decl to ANOTHER generic function that receives the type
+// onwardGenericCall is one call onwardGenericCalls lists: its phrase, the function called and that function's constraint.
+type onwardGenericCall struct {
+	phrase     string
+	callee     *types.Func
+	constraint types.Type
+}
+
+// advice is what to write instead of the call. An interface type argument passes through a constraint with no methods; one
+// with methods is a C# clause of its own, which only the same constraint on both sides meets.
+func (call onwardGenericCall) advice(typeParam *types.TypeParam, interfaceAdvice string) string {
+	if iface, ok := call.constraint.Underlying().(*types.Interface); ok && iface.Empty() {
+		return interfaceAdvice
+	}
+
+	return fmt.Sprintf("Declare %s and the type parameter of %s with the same constraint, or write the declaration for the pointer type itself", typeParam.Obj().Name(), call.callee.Name())
+}
+
+// onwardGenericCalls lists each call inside decl to ANOTHER generic function that receives the type
 // parameter as a type argument under a constraint not identical to the type parameter's own.
-func onwardGenericCalls(decl *ast.FuncDecl, info *types.Info, typeParam *types.TypeParam) []string {
-	var onward []string
+func onwardGenericCalls(decl *ast.FuncDecl, info *types.Info, typeParam *types.TypeParam) []onwardGenericCall {
+	var onward []onwardGenericCall
 
 	ast.Inspect(decl.Body, func(n ast.Node) bool {
 		ident, ok := n.(*ast.Ident)
@@ -612,7 +660,7 @@ func onwardGenericCalls(decl *ast.FuncDecl, info *types.Info, typeParam *types.T
 			}
 
 			if inner := signature.TypeParams().At(i).Constraint(); !types.Identical(inner, typeParam.Constraint()) {
-				onward = append(onward, fmt.Sprintf("%s is passed on to %s under the different constraint %s", typeParam.Obj().Name(), fn.Name(), inner))
+				onward = append(onward, onwardGenericCall{fmt.Sprintf("%s is passed on to %s under the different constraint %s", typeParam.Obj().Name(), fn.Name(), inner), fn, inner})
 			}
 		}
 
