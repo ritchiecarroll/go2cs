@@ -50,7 +50,7 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("main.go", "main.cs", "ABE23AAIIgAIFsqCgoKCgoiCgoKCgqw=")]
-[assembly: GoPositionMap("typedkeys.go", "typedkeys.cs", "AAwkAA4klryUgoKCgoKCpg==")]
+[assembly: GoPositionMap("typedkeys.go", "typedkeys.cs", "AAwkAA4klryUgoKCgoKCpoLcgqqClJKUgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;

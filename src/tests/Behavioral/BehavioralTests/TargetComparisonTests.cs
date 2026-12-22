@@ -3634,6 +3634,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckSliceTypeParamNil() => CheckTarget("SliceTypeParamNil");
 
     [TestMethod]
+    public void CheckSlicedLiteralStringSlots() => CheckTarget("SlicedLiteralStringSlots");
+
+    [TestMethod]
     public void CheckSockaddrRoundTrip() => CheckTarget("SockaddrRoundTrip");
 
     [TestMethod]
@@ -3773,6 +3776,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckSwitchPointerSentinelCase() => CheckTarget("SwitchPointerSentinelCase");
+
+    [TestMethod]
+    public void CheckSwitchStringLiteralTag() => CheckTarget("SwitchStringLiteralTag");
 
     [TestMethod]
     public void CheckSyncTimerChannel() => CheckTarget("SyncTimerChannel");

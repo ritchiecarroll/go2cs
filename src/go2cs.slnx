@@ -1738,6 +1738,7 @@
     <Project Path="tests/Behavioral/ShadowedStdlibImportAlias/ShadowedStdlibImportAlias.csproj" />
     <Project Path="tests/Behavioral/ShadowedStdlibImportAlias/errors/ShadowedStdlibImportAlias.errors.csproj" />
     <Project Path="tests/Behavioral/SliceElementArrayAddress/SliceElementArrayAddress.csproj" />
+    <Project Path="tests/Behavioral/SlicedLiteralStringSlots/SlicedLiteralStringSlots.csproj" />
     <Project Path="tests/Behavioral/SparseArrayIfaceElem/SparseArrayIfaceElem.csproj" />
     <Project Path="tests/Behavioral/SparseArrayNamedIntKey/SparseArrayNamedIntKey.csproj" />
     <Project Path="tests/Behavioral/ShadowedAssignTargetShapes/ShadowedAssignTargetShapes.csproj" />
@@ -1826,6 +1827,7 @@
     <Project Path="tests/Behavioral/SwitchBreakBeforeFallthrough/SwitchBreakBeforeFallthrough.csproj" />
     <Project Path="tests/Behavioral/SwitchBreakContinueWrapper/SwitchBreakContinueWrapper.csproj" />
     <Project Path="tests/Behavioral/SwitchBreakInCase/SwitchBreakInCase.csproj" />
+    <Project Path="tests/Behavioral/SwitchStringLiteralTag/SwitchStringLiteralTag.csproj" />
     <Project Path="tests/Behavioral/SynthesizedDelegateChildPkg/SynthesizedDelegateChildPkg.csproj" />
     <Project Path="tests/Behavioral/SynthesizedDelegateChildPkg/inner/SynthesizedDelegateChildPkg.inner.csproj" />
     <Project Path="tests/Behavioral/SynthesizedDelegateCrossPkg/SynthesizedDelegateCrossPkg.csproj" />
