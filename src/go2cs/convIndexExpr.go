@@ -441,7 +441,7 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 	// `(ж<array<uint64>>)(uintptr)(x).Value[0]` — the `.Value` read the inner @unsafe.Pointer's
 	// uintptr, then indexed a nuint (CS0021). Wrap the cast before appending. Fifth instance of
 	// the cast-precedence family.
-	if call, ok := indexExpr.X.(*ast.CallExpr); ok && v.callExprIsTypeConversion(call) && !packageSliceArrayReads[call] {
+	if call, ok := indexExpr.X.(*ast.CallExpr); ok && v.callExprIsTypeConversion(call) && packageSliceArrayReads[call] == sliceArrayNotRead {
 		baseExpr = "(" + baseExpr + ")"
 	}
 
@@ -631,7 +631,7 @@ func (v *Visitor) derefdPointerConversion(expr ast.Expr) *ast.CallExpr {
 	call, ok := ast.Unparen(star.X).(*ast.CallExpr)
 
 	// A slice's array that is only read renders as the array, with no pointer to select through (sliceArrayRead.go).
-	if !ok || !v.callExprIsTypeConversion(call) || packageSliceArrayReads[call] {
+	if !ok || !v.callExprIsTypeConversion(call) || packageSliceArrayReads[call] != sliceArrayNotRead {
 		return nil
 	}
 

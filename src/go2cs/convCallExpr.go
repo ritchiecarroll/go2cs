@@ -949,14 +949,14 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		// A type-parameter target's underlying is its constraint, never an array, so it keeps its own path.
 		if _, argIsSlice := v.getType(arg, false).Underlying().(*types.Slice); argIsSlice {
 			if typeIsArrayValue(v.info.TypeOf(callExpr)) {
-				return v.sliceToArrayCopy(arg, v.info.TypeOf(callExpr))
+				return v.sliceToArray("new array<%s>", arg, v.info.TypeOf(callExpr))
 			}
 
 			if resultPtr, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Pointer); ok {
 				if resultArr, ok := resultPtr.Elem().Underlying().(*types.Array); ok {
-					// An array that is only read here is the value form's copy (sliceArrayRead.go).
-					if packageSliceArrayReads[callExpr] {
-						return v.sliceToArrayCopy(arg, resultPtr.Elem())
+					// An array that is only read here needs no pointer (sliceArrayRead.go).
+					if read := packageSliceArrayReads[callExpr]; read != sliceArrayNotRead {
+						return v.sliceArrayReadEmission(read, arg, resultPtr.Elem())
 					}
 
 					elemName := convertToCSTypeName(v.getAliasQualifiedTypeName(resultArr.Elem(), false))

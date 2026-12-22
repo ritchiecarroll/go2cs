@@ -67,7 +67,13 @@ func (v *Visitor) convParenExpr(parenExpr *ast.ParenExpr, context LambdaContext,
 	}
 
 	// So does a slice's array read where it is converted: `new array<byte>(b, 4)`, `((tag)new array<byte>(b, 2))`.
-	if _, isRead := sliceArrayReadOf(parenExpr.X); isRead || sliceArrayReadIsOwnCopy(parenExpr.X) {
+	read := parenExpr.X
+
+	if star, isStar := read.(*ast.StarExpr); isStar {
+		read = star.X
+	}
+
+	if _, isRead := sliceArrayReadOf(read); isRead {
 		return expr
 	}
 

@@ -65,6 +65,12 @@ type tag [2]byte
 
 func (t tag) first() byte { return t[0] }
 
+// scribble writes its receiver, which is its own copy.
+func (t tag) scribble() byte {
+	t[0] ^= 0xff
+	return t[0]
+}
+
 func (t *tag) set(b byte) { t[0] = b }
 
 type cell struct {
@@ -118,6 +124,12 @@ func reads(name string, b []byte) {
 	fmt.Println(name, "index", (*[8]byte)(b)[0], (*[8]byte)(b)[i], (*(*[8]byte)(b))[i+1], (*tag)(b)[1])
 	first := (*tag)(b[2:]).first
 	fmt.Println(name, "method", (*(*tag)(b)).first(), (*tag)(b[1:]).first(), first())
+	fmt.Println(name, "own copy", (*tag)(b).scribble(), (*(*tag)(b)).scribble(), (*[1]tag)([]tag{tag(b)})[0].scribble(), b[0])
+	big := 0
+	for i := range b {
+		big += int((*[8]byte)(b)[i])
+	}
+	fmt.Println(name, "loop", big)
 	recovered(name+" short", func() { fmt.Println(*(*[9]byte)(b)) })
 	recovered(name+" short index", func() { fmt.Println((*[9]byte)(b)[0]) })
 	i = 8

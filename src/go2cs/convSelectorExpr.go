@@ -2605,7 +2605,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 					}
 
 					// A slice's array read by a method with a value receiver renders as the array itself (sliceArrayRead.go).
-					if packageSliceArrayReads[callExpr] {
+					if packageSliceArrayReads[callExpr] != sliceArrayNotRead {
 						return fmt.Sprintf("%s.%s", v.convExpr(renderedBase, nil), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 					}
 

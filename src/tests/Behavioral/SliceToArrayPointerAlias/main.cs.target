@@ -44,6 +44,13 @@ internal static byte first(this tag t) {
     return t[0];
 }
 
+internal static byte scribble(this tag t) {
+    t = t.Clone();
+
+    t[0] ^= (byte)(0xff);
+    return t[0];
+}
+
 internal static void set(this ref tag t, byte b) { t.Value[0] = b; }
 
 partial struct cell {
@@ -100,22 +107,28 @@ internal static void reads(@string name, slice<byte> b) {
     }}
 
     nint i = 3;
-    fmt.Println(name, "index", new array<byte>(b, 8)[0], new array<byte>(b, 8)[i], new array<byte>(b, 8)[i + 1], ((tag)new array<byte>(b, 2))[1]);
-    var recvʗ1 = ((tag)new array<byte>(b[2..], 2)).Clone();
+    fmt.Println(name, "index", array<byte>.Read(b, 8)[0], array<byte>.Read(b, 8)[i], array<byte>.Read(b, 8)[i + 1], ((tag)array<byte>.Read(b, 2))[1]);
+    var recvʗ1 = ((tag)array<byte>.Read(b[2..], 2)).Clone();
     var first = () => recvʗ1.first();
-    fmt.Println(name, "method", ((tag)new array<byte>(b, 2)).first(), ((tag)new array<byte>(b[1..], 2)).first(), first());
+    fmt.Println(name, "method", ((tag)array<byte>.Read(b, 2)).first(), ((tag)array<byte>.Read(b[1..], 2)).first(), first());
+    fmt.Println(name, "own copy", ((tag)array<byte>.Read(b, 2)).scribble(), ((tag)array<byte>.Read(b, 2)).scribble(), array<tag>.Read(GoReflect.WithElemDims(new tag[]{(tag)new array<byte>(b, 2)}.slice(), 2), 1)[0].scribble(), b[0]);
+    nint big = 0;
+    foreach (var iΔ2 in range(len(b))) {
+        big += (nint)array<byte>.Read(b, 8)[iΔ2];
+    }
+    fmt.Println(name, "loop", big);
     var bʗ1 = b;
     recovered(name + " short"u8, [GoFunc("reads.func1")] () => {
         fmt.Println(new array<byte>(bʗ1, 9));
     });
     var bʗ2 = b;
     recovered(name + " short index"u8, [GoFunc("reads.func2")] () => {
-        fmt.Println(new array<byte>(bʗ2, 9)[0]);
+        fmt.Println(array<byte>.Read(bʗ2, 9)[0]);
     });
     i = 8;
     var bʗ3 = b;
     recovered(name + " index"u8, [GoFunc("reads.func3")] () => {
-        fmt.Println(new array<byte>(bʗ3, 8)[i]);
+        fmt.Println(array<byte>.Read(bʗ3, 8)[i]);
     });
     var bʗ4 = b;
     recovered(name + " nil"u8, [GoFunc("reads.func4")] () => {
@@ -154,18 +167,18 @@ internal static void written() {
     (Ꮡ(array<cell>.Alias(cells, 2))).Value[1].tag.set(9);
     (Ꮡ(array<cell>.Alias(cells, 2))).Value[1].id = 7;
     (Ꮡ(array<cell>.Alias(cells, 2))).Value[0].tag[1]--;
-    var one = new array<cell>(cells, 2)[0].ΔClone();
+    var one = array<cell>.Read(cells, 2)[0].ΔClone();
     one.tag[0] = 100;
-    var tags = new array<cell>(cells, 2)[1].tag.Clone();
+    var tags = array<cell>.Read(cells, 2)[1].tag.Clone();
     tags[0] = 100;
     var all = new array<cell>(cells, 2);
     all[0].tag[0] = 100;
-    fmt.Println("cells", cells, new array<cell>(cells, 2)[1].tag.first(), (Ꮡ(array<cell>.Alias(cells, 2))).Value[0].tag[..]);
+    fmt.Println("cells", cells, array<cell>.Read(cells, 2)[1].tag.first(), (Ꮡ(array<cell>.Alias(cells, 2))).Value[0].tag[..]);
 
     var rows = slice<slice<nint>>([[1], [2]]);
-    new array<slice<nint>>(rows, 2)[1][0] = 5;
+    array<slice<nint>>.Read(rows, 2)[1][0] = 5;
     var ps = slice<ж<cell>>([Ꮡ(new cell(id: 1))]);
-    new array<ж<cell>>(ps, 1)[0].id = 6;
+    array<ж<cell>>.Read(ps, 1)[0].id = 6;
     var rowsʗ1 = rows;
     [GoFunc("written.func1")] nint next() {
         rowsʗ1[0] = [8];
@@ -219,7 +232,7 @@ internal static partial void main() {
     fmt.Println("package:", packageFirst(), packageArray.Clone());
 }
 
-internal static tag recvᴛ1ʗ = ((tag)new array<byte>(slice<byte>([42, 43]), 2)).Clone();
+internal static tag recvᴛ1ʗ = ((tag)array<byte>.Read(slice<byte>([42, 43]), 2)).Clone();
 internal static Func<byte> packageFirst = () => recvᴛ1ʗ.first();
 
 internal static array<byte> packageArray = new array<byte>(slice<byte>([44, 45]), 2);
