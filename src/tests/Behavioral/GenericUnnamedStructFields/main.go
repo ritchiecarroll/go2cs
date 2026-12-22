@@ -224,6 +224,22 @@ func pairs() {
 	fmt.Println(t.Last.Val)
 }
 
+func plain(e struct{ X int }) int { return e.X }
+
+func through[T any](f struct{ X T }) struct{ X T } { return f }
+
+// closed writes the struct with the instantiation's own types.
+func closed() {
+	var h Holder[string, int]
+	h.F = struct{ X int }{3}
+	g := func() struct{ X int } { return h.F }
+	fmt.Println(plain(h.F), through(h.F).X, g().X)
+
+	var a any = h.F
+	_, ok := a.(struct{ X int })
+	fmt.Println(ok)
+}
+
 func main() {
 	q := newQueue("a")
 	q.Push("b")
@@ -249,4 +265,5 @@ func main() {
 	fmt.Println(h.F.X, h.F == f)
 	fmt.Printf("%v %+v\n", h, h)
 	pairs()
+	closed()
 }

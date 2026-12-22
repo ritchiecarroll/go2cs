@@ -20,7 +20,8 @@ import (
 // parameters: the struct lifted for it declares the parameters it names, and every reference to it, by the declaring
 // struct, a method that names the parameters differently, a function in an earlier file, an instantiation, and another
 // declaration of the same shape with its parameters in another order, names that one lift at its own arguments. A struct
-// that names no parameter keeps its plain lift.
+// that names no parameter keeps its plain lift. A generic function whose parameter writes the struct takes the same lift,
+// and passing it one records no conversion: an assembly attribute has no scope a type parameter could stand in (CS0246).
 func TestGenericStructUnnamedFieldLiftIsGeneric(t *testing.T) {
 	isolateConverterPathGlobals(t)
 	if testing.Short() {
@@ -70,13 +71,15 @@ func (p *Pair[X, Y]) Put(k X, v Y) {
 	p.deep.inner = struct{ v []Y }{[]Y{v}}
 }
 
+func inner[T any](d struct{ v []T }) []T { return d.v }
+
 func main() {
 	p := above(1, "one")
 	p.Put(2, "two")
 	var s Swapped[string, int]
 	s.E = p.E[0]
 	f := func() []string { d := p.deep.inner; return d.v }
-	println(len(p.E), s.E.V, f()[0], p.plain.n)
+	println(len(p.E), s.E.V, f()[0], p.plain.n, inner(p.deep.inner)[0])
 }
 `)
 
@@ -126,6 +129,16 @@ func main() {
 		if !strings.Contains(mainCS, want) {
 			t.Errorf("main.cs is missing\n  %s\n%s", want, mainCS)
 		}
+	}
+
+	infoCS := readGenerated(t, filepath.Join(mainDir, "package_info.cs"))
+
+	if want := "inner<@string>(p.deep.inner)"; !strings.Contains(mainCS, want) {
+		t.Errorf("main.cs is missing\n  %s\n%s", want, mainCS)
+	}
+
+	if strings.Contains(infoCS, "GoImplicitConv<Pair_") {
+		t.Errorf("package_info.cs records a conversion of a generic lift:\n%s", infoCS)
 	}
 
 	if want := "new Pair_E<B, A>(k.ΔCopy(), v.ΔCopy())"; !strings.Contains(aboveCS, want) {

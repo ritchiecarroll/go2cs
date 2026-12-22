@@ -2,18 +2,18 @@ namespace go.GenericUnnamedStructFields;
 
 partial class tablelib_package {
 
-partial struct Table_Rows /*dyn*/ {
+partial struct Table_Rows<K, V> /*dyn*/ {
     public K Key;
     public V Val;
 }
 
-partial struct Table_Last /*dyn*/ {
+partial struct Table_Last<V> /*dyn*/ {
     public V Val;
 }
 
 partial struct Table<K, V> {
-    public slice<Table_Rows> Rows;
-    public Table_Last Last;
+    public slice<Table_Rows<K, V>> Rows;
+    public Table_Last<V> Last;
 }
 
 internal static void Add⁔<K, V>(/*this*/ ref Table<K, V> t, K k, V v) {

@@ -448,7 +448,8 @@ func (v *Visitor) recordNamedUnnamedStructMove(target, source types.Type) {
 func (v *Visitor) recordStructLiftMove(target, source types.Type) {
 	target, source = types.Unalias(target), types.Unalias(source)
 
-	if target == source || !types.Identical(target, source) || typeContainsTypeParams(target) || typeContainsTypeParams(source) {
+	// Identical types mention the same parameters, and a record is outside the scope of any of them.
+	if target == source || !types.Identical(target, source) || mentionsTypeParam(target, map[types.Type]bool{}) {
 		return
 	}
 

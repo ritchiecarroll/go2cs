@@ -48,6 +48,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 	var preLiftIndentLevel int
 	var structPrefix *strings.Builder
 	var liftedIsPublicized bool
+	var genericLift *genericStructLift
 	registeredLift := "" // a fresh lift this call registered for reuse (recordLiftDeclaredPublic, after its access is known)
 
 	// Intra-function type declarations are not allowed in C#
@@ -63,6 +64,19 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 		}
 
 		structSignatureType := v.getType(structType, false)
+
+		// A field's unnamed struct over its generic declaration's type parameters is the lift of that shape, and a
+		// struct of the same shape written elsewhere names it (genericStructLift.go).
+		genericLift = genericStructLiftDeclaration(structType)
+
+		if genericLift == nil {
+			if existing := v.genericStructLiftName(structSignatureType); existing != "" {
+				return existing
+			}
+		} else if existing := reusableGenericStructLift(genericLift, name); existing != "" {
+			recordGenericStructLift(genericLift, existing)
+			return v.genericStructLiftName(structSignatureType)
+		}
 
 		// A package-level lift of a struct a function above it is waiting on records the name it took,
 		// whichever return below takes it, for that function's deferred marker to resolve to
@@ -108,7 +122,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 			_, isAnonStruct = structSignatureType.(*types.Struct)
 		}
 
-		if isAnonStruct && structSignatureType != nil {
+		if isAnonStruct && structSignatureType != nil && genericLift == nil {
 			liftScope := ""
 
 			if v.inFunction {
@@ -282,6 +296,12 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 		// parameters as a binding. See localTypeUsedTypeParams for the used-only scoping.
 		liftedUseName := structTypeName + liftedTypeParamList(v.localTypeUsedTypeParams(identType))
 
+		if genericLift != nil {
+			recordGenericStructLift(genericLift, getSanitizedIdentifier(structTypeName))
+			registeredLift = getSanitizedIdentifier(structTypeName)
+			liftedUseName = v.genericStructLiftName(structSignatureType)
+		}
+
 		if identType != nil {
 			v.liftedTypeMap[identType] = liftedUseName
 		}
@@ -299,7 +319,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 		// across function scopes the same way a package-level declaration's is, so it publishes
 		// too, letting whichever side of a matching signature/call-argument pair is visited first
 		// win the name and the second side simply reuse it via the wide lookup below.
-		if (!v.inFunction || v.liftAtCallBoundary) && structSignatureType != nil {
+		if (!v.inFunction || v.liftAtCallBoundary) && structSignatureType != nil && genericLift == nil {
 			registerDynamicTypeName(structSignatureType.String(), structTypeName)
 			registeredLift = structTypeName
 		}
@@ -344,6 +364,10 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 	// `<T>` needs no independent bound to be legal C#.
 	if lifted && typeParams == "" {
 		typeParams = liftedTypeParamList(v.localTypeUsedTypeParams(identType))
+
+		if genericLift != nil {
+			typeParams = liftedTypeParamList(capturedTypeParamNames(genericLift.params))
+		}
 	}
 
 	if len(constraints) == 0 {

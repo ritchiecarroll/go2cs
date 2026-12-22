@@ -30,23 +30,8 @@ using System.Runtime.CompilerServices;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoDynamicTypeLift("7374727563747b4b20413b205620427d", "Put_type")]
-[assembly: GoDynamicTypeLift("7374727563747b4b20423b205620417d", "paired_type")]
-[assembly: GoDynamicTypeLift("7374727563747b4b204b3b205620567d", "Pair_E")]
-[assembly: GoDynamicTypeLift("7374727563747b5820427d", "Holder_F")]
-[assembly: GoDynamicTypeLift("7374727563747b5820547d", "inner_F")]
-[assembly: GoDynamicTypeLift("7374727563747b61205b335d567d", "Pair_arr")]
-[assembly: GoDynamicTypeLift("7374727563747b662066756e63285629204b7d", "Pair_fn")]
-[assembly: GoDynamicTypeLift("7374727563747b6b204b3b207620567d", "Cache_head")]
-[assembly: GoDynamicTypeLift("7374727563747b6b204b7d", "Cache_deep_inner")]
-[assembly: GoDynamicTypeLift("7374727563747b6e20696e743b20696e6e6572207374727563747b6b204b7d7d", "Cache_deep")]
+[assembly: GoDynamicTypeLift("7374727563747b5820696e747d", "plain_e")]
 [assembly: GoDynamicTypeLift("7374727563747b6e20696e747d", "Cache_plain")]
-[assembly: GoDynamicTypeLift("7374727563747b732047656e65726963556e6e616d65645374727563744669656c64732e5365745b4b5d7d", "Pair_S")]
-[assembly: GoDynamicTypeLift("7374727563747b73756d204e3b206e20696e747d", "Stat_acc")]
-[assembly: GoDynamicTypeLift("7374727563747b7620543b20617420696e747d", "newQueue_type")]
-[assembly: GoDynamicTypeLift("7374727563747b7620547d", "Queue_last")]
-[assembly: GoDynamicTypeLift("7374727563747b7620563b206869747320696e747d", "Cache_entries")]
-[assembly: GoDynamicTypeLift("7374727563747b7620567d", "Cache_pair")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -59,9 +44,8 @@ using System.Runtime.CompilerServices;
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
-[assembly: GoImplicitConv<Put_type<A, B>, Put_type>]
-[assembly: GoImplicitConv<newQueue_type<T>, newQueue_type>]
-[assembly: GoImplicitConv<paired_type<A, B>, paired_type>]
+[assembly: GoImplicitConv<Holder_F<nint>, plain_e>]
+[assembly: GoImplicitConv<plain_e, Holder_F<nint>>]
 // </ImplicitConversions>
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
@@ -79,8 +63,8 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("above.go", "above.cs", "AAkKsoKI")]
-[assembly: GoPositionMap("main.go", "main.cs", "AA4cgoKIAAwWooiCpoKCACYqsoKsgoKCgoiCgoKmgoIACxKCgoIAMUCggPayiIKUgoKCgoKIgqaIiIKSpoLuogATFIKCgoKCgoKUgoKSgoKClIKCgpSCgoKClIKCgoKUgoKCpoKCgoCSlIKCgpKSlIKCgoKClIKCgoI=", "144-144:1;164-164:1;193-193:1;230-230:1")]
+[assembly: GoPositionMap("above.go", "above.cs", "yrKCiA==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAkcgoKIABAWooiCpoKCACMqsoKsgoKCgoiCgoKmgoIACxKCgoIAMUCggKayiIKUgoKCgoKIgqaIiIKSpoKuogAQFIKCgoKCgoKUgoKSgoKClIKCgpSCgoKClIKCgoKUgoKC5pSgpoKCgpKUgoKmgoKCgJKUgoKCkpKUgoKCgoKUgoKCgoI=", "144-144:1;164-164:1;193-193:1;235-235:1;246-246:1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -98,33 +82,29 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoValueClone("K", "V")] internal partial struct Put_type<A, B> {}
     [GoValueClone("F")] internal partial struct inner<T> {}
-    [GoValueClone("X")] internal partial struct inner_F {}
-    [GoValueClone("X")] internal partial struct link_o<T> {}
-    [GoValueClone("v")] internal partial struct newQueue_type<T> {}
     [GoBoxViews] [GoValueClone("inner")] internal partial struct outer<T> {}
-    [GoValueClone("K", "V")] internal partial struct paired_type<A, B> {}
+    internal partial struct plain_e {}
     public partial interface Num<ΔT> {}
     [GoValueClone("pair", "deep")] public partial struct Cache<K, V> {}
-    [GoValueClone("inner")] public partial struct Cache_deep {}
-    [GoValueClone("k")] public partial struct Cache_deep_inner {}
-    [GoValueClone("v")] public partial struct Cache_entries {}
-    [GoValueClone("k", "v")] public partial struct Cache_head {}
-    [GoValueClone("v")] public partial struct Cache_pair {}
+    [GoValueClone("inner")] public partial struct Cache_deep<K> {}
+    [GoValueClone("k")] public partial struct Cache_deep_inner<K> {}
+    [GoValueClone("v")] public partial struct Cache_entries<V> {}
+    [GoValueClone("k", "v")] public partial struct Cache_head<K, V> {}
     public partial struct Cache_plain {}
     [GoBoxViews] [GoValueClone("F", "G")] public partial struct Holder<A, B> {}
-    [GoValueClone("X")] public partial struct Holder_F {}
+    [GoValueClone("X")] public partial struct Holder_F<B> {}
     [GoValueClone("arr")] public partial struct Pair<K, V> {}
-    [GoValueClone("ΔK", "ΔV")] public partial struct Pair_E {}
-    public partial struct Pair_S {}
-    [GoValueClone("a")] public partial struct Pair_arr {}
-    public partial struct Pair_fn {}
+    [GoValueClone("ΔK", "ΔV")] public partial struct Pair_E<K, V> {}
+    public partial struct Pair_S<K> {}
+    [GoValueClone("a")] public partial struct Pair_arr<V> {}
+    public partial struct Pair_fn<V, K> {}
     [GoValueClone("last")] public partial struct Queue<T> {}
-    [GoValueClone("v")] public partial struct Queue_last {}
+    [GoValueClone("v")] public partial struct Queue_items<T> {}
+    [GoValueClone("v")] public partial struct Queue_last<T> {}
     public partial struct Set<K> {}
     public partial struct Stat<N> {}
-    public partial struct Stat_acc {}
+    public partial struct Stat_acc<N> {}
     [GoValueClone("E")] public partial struct Swapped<V, K> {}
     // </TypeAccessibility>
 

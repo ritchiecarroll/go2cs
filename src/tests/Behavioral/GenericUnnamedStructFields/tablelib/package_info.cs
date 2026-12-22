@@ -30,8 +30,6 @@ using System.Runtime.CompilerServices;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoDynamicTypeLift("7374727563747b4b6579204b3b2056616c20567d", "Table_Rows")]
-[assembly: GoDynamicTypeLift("7374727563747b56616c20567d", "Table_Last")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -44,7 +42,6 @@ using System.Runtime.CompilerServices;
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
-[assembly: GoImplicitConv<Table_Rows<K, V>, Table_Rows>]
 // </ImplicitConversions>
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
@@ -73,8 +70,8 @@ public static partial class tablelib_package
 
     // <TypeAccessibility>
     [GoValueClone("Last")] public partial struct Table<K, V> {}
-    [GoValueClone("Val")] public partial struct Table_Last {}
-    [GoValueClone("Key", "Val")] public partial struct Table_Rows {}
+    [GoValueClone("Val")] public partial struct Table_Last<V> {}
+    [GoValueClone("Key", "Val")] public partial struct Table_Rows<K, V> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

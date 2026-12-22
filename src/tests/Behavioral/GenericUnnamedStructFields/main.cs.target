@@ -7,31 +7,30 @@ using GenericUnnamedStructFields;
 
 partial class main_package {
 
-internal partial struct newQueue_type<T> /*dyn*/ {
+internal static ж<Queue<T>> newQueue<T>(T first) {
+    var q = Ꮡ(new Queue<T>());
+    q.items = append(q.items, new Queue_items<T>(first.ΔCopy(), 1));
+    return q;
+}
+
+partial struct Queue_items<T> /*dyn*/ {
     internal T v;
     internal nint at;
 }
 
-internal static ж<Queue<T>> newQueue<T>(T first) {
-    var q = Ꮡ(new Queue<T>());
-    q.items = append(q.items, new newQueue_type<T>(first.ΔCopy(), 1));
-    return q;
-}
-
-
-partial struct Queue_last /*dyn*/ {
+partial struct Queue_last<T> /*dyn*/ {
     internal T v;
 }
 
 partial struct Queue<T> {
-    internal slice<newQueue_type> items;
-    internal Queue_last last;
+    internal slice<Queue_items<T>> items;
+    internal Queue_last<T> last;
 }
 
 public static void Push<T>(this ref Queue<T> q, T v) {
     v = v.ΔCopy();
 
-    q.items = append(q.items, new newQueue_type<T>(v.ΔCopy(), len(q.items) + 1));
+    q.items = append(q.items, new Queue_items<T>(v.ΔCopy(), len(q.items) + 1));
     q.last.v = v.ΔCopy();
     q.last = new Queue_last<T>(v.ΔCopy());
 }
@@ -42,27 +41,24 @@ public static void Each<T>(this ref Queue<T> q, Action<T, nint> f) {
     }
 }
 
-partial struct Cache_entries /*dyn*/ {
+partial struct Cache_entries<V> /*dyn*/ {
     internal V v;
     internal nint hits;
 }
 
-partial struct Cache_head /*dyn*/ {
+partial struct Cache_head<K, V> /*dyn*/ {
     internal K k;
     internal V v;
 }
 
-partial struct Cache_pair /*dyn*/ {
-    internal V v;
-}
 
-partial struct Cache_deep_inner /*dyn*/ {
+partial struct Cache_deep_inner<K> /*dyn*/ {
     internal K k;
 }
 
-partial struct Cache_deep /*dyn*/ {
+partial struct Cache_deep<K> /*dyn*/ {
     internal nint n;
-    internal Cache_deep_inner inner;
+    internal Cache_deep_inner<K> inner;
 }
 
 partial struct Cache_plain /*dyn*/ {
@@ -70,10 +66,10 @@ partial struct Cache_plain /*dyn*/ {
 }
 
 partial struct Cache<K, V> {
-    internal map<K, Cache_entries> entries;
-    internal ж<Cache_head> head;
-    internal array<Cache_pair> pair = new(2);
-    internal Cache_deep deep;
+    internal map<K, Cache_entries<V>> entries;
+    internal ж<Cache_head<K, V>> head;
+    internal array<Queue_last<V>> pair = new(2);
+    internal Cache_deep<K> deep;
     internal Cache_plain plain;
 }
 
@@ -85,7 +81,7 @@ public static void Put<K, V>(this ref Cache<K, V> c, K k, V v) {
         c.entries = new map<K, Cache_entries<V>>();
     }
 
-    var e = c.entries[k, builtin.GoZero<Cache_entries, V>].ΔClone();
+    var e = c.entries[k, builtin.GoZero<Cache_entries<V>, V>].ΔClone();
     e.v = v.ΔCopy();
     e.hits++;
     c.entries[k] = e.ΔClone();
@@ -97,16 +93,16 @@ public static void Put<K, V>(this ref Cache<K, V> c, K k, V v) {
 }
 
 public static (V, nint, bool) Get<K, V>(this ref Cache<K, V> c, K k) {
-    var (e, ok) = c.entries[k, builtin.GoZero<Cache_entries, V>, ꟷ];
+    var (e, ok) = c.entries[k, builtin.GoZero<Cache_entries<V>, V>, ꟷ];
     return (e.v.ΔCopy(), e.hits, ok);
 }
 
-partial struct Holder_F /*dyn*/ {
+partial struct Holder_F<B> /*dyn*/ {
     public B X;
 }
 
 partial struct Holder<A, B> {
-    public Holder_F F;
+    public Holder_F<B> F;
     public A G;
 }
 
@@ -116,35 +112,35 @@ internal static T swap<T>(ref Holder<@string, T> h, T x) {
     return old.X.ΔCopy();
 }
 
-partial struct Pair_E /*dyn*/ {
+partial struct Pair_E<K, V> /*dyn*/ {
     public K ΔK;
     public V ΔV;
 }
 
-partial struct Pair_S /*dyn*/ {
+partial struct Pair_S<K> /*dyn*/ {
     internal Set<K> s;
 }
 
-partial struct Pair_fn /*dyn*/ {
+partial struct Pair_fn<V, K> /*dyn*/ {
     internal Func<V, K> f;
 }
 
-partial struct Pair_arr /*dyn*/ {
+partial struct Pair_arr<V> /*dyn*/ {
     internal array<V> a = new(3);
 }
 
 partial struct Pair<K, V> {
-    public slice<Pair_E> E;
-    public Pair_S S;
-    internal Pair_fn fn;
-    internal Pair_arr arr;
+    public slice<Pair_E<K, V>> E;
+    public Pair_S<K> S;
+    internal Pair_fn<V, K> fn;
+    internal Pair_arr<V> arr;
 }
 
 partial struct Set<K> /*map[K, bool]*/;
 
 
 partial struct Swapped<V, K> {
-    public Pair_E E;
+    public Pair_E<K, V> E;
 }
 
 partial interface Num<ΔT> /*operators = Sum, Arithmetic, Comparable, Ordered*/ {
@@ -152,7 +148,7 @@ partial interface Num<ΔT> /*operators = Sum, Arithmetic, Comparable, Ordered*/ 
     // Derived operators: +, -, *, /, ==, !=, <, <=, >, >=
 }
 
-partial struct Stat_acc /*dyn*/ {
+partial struct Stat_acc<N> /*dyn*/ {
     internal N sum;
     internal nint n;
 }
@@ -160,7 +156,7 @@ partial struct Stat_acc /*dyn*/ {
 partial struct Stat<N>
     where N : /* Num */ IAdditionOperators<N, N, N>, ISubtractionOperators<N, N, N>, IMultiplyOperators<N, N, N>, IDivisionOperators<N, N, N>, IIncrementOperators<N>, IDecrementOperators<N>, IUnaryNegationOperators<N, N>, IEqualityOperators<N, N, bool>, IComparisonOperators<N, N, bool>, new()
 {
-    internal Stat_acc acc;
+    internal Stat_acc<N> acc;
 }
 
 public static void Add<N>(this ref Stat<N> s, N v)
@@ -170,16 +166,11 @@ public static void Add<N>(this ref Stat<N> s, N v)
     s.acc.n++;
 }
 
-internal partial struct Put_type<A, B> /*dyn*/ {
-    public A K;
-    public B V;
-}
-
 public static void Put<A, B>(this ref Pair<A, B> p, A k, B v) {
     k = k.ΔCopy();
     v = v.ΔCopy();
 
-    p.E = append(p.E, new Put_type<A, B>(k.ΔCopy(), v.ΔCopy()));
+    p.E = append(p.E, new Pair_E<A, B>(k.ΔCopy(), v.ΔCopy()));
     if (p.S.s == nil) {
         p.S.s = new Set<A>(new map<A, bool>{});
     }
@@ -188,7 +179,7 @@ public static void Put<A, B>(this ref Pair<A, B> p, A k, B v) {
     p.fn.f = [GoFunc("(*Pair[...]).Put.func1")] (B _Δp0) => k.ΔCopy();
     var first = p.E[0].ΔClone();
     first.ΔV = v.ΔCopy();
-    Put_type<A, B> z = builtin.GoZero<Put_type<A, B>, A, B>();
+    Pair_E<A, B> z = builtin.GoZero<Pair_E<A, B>, A, B>();
     z = first;
     _ = z;
 }
@@ -202,31 +193,24 @@ internal static slice<Pair_E<K, V>> sorted<K, V>(this ref Pair<K, V> p, Func<K, 
 }
 
 internal static void Set⁔<V, K>(/*this*/ ref Swapped<V, K> s, K k, V v) {
-    s.E = new Pair_E<V, K>(k.ΔCopy(), v.ΔCopy());
-}
-
-internal partial struct link_o<T> /*dyn*/ {
-    public T X;
+    s.E = new Pair_E<K, V>(k.ΔCopy(), v.ΔCopy());
 }
 
 internal static void link<T>(this ж<outer<T>> Ꮡo, T x) {
     ref var o = ref Ꮡo.DerefOrNull();
 
-    o.m = new map<@string, ж<link_o<T>>>{["new"] = Ꮡ(new link_o<T>(X: x.ΔCopy())), ["own"] = Ꮡo.of(outer<T>.ᏑF)};
+    o.m = new map<@string, ж<Holder_F<T>>>{["new"] = Ꮡ(new Holder_F<T>(X: x.ΔCopy())), ["own"] = Ꮡo.of(outer<T>.ᏑF)};
 }
 
-partial struct inner_F /*dyn*/ {
-    public T X;
-}
 
 partial struct inner<T> {
-    public inner_F F;
+    public Holder_F<T> F;
 }
 
 
 partial struct outer<T> {
     /*embed*/ internal inner<T> inner;
-    internal map<@string, ж<inner_F>> m;
+    internal map<@string, ж<Holder_F<T>>> m;
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -273,6 +257,30 @@ internal static void pairs() {
     fmt.Println(t.Last.Val);
 }
 
+internal partial struct plain_e /*dyn*/ {
+    public nint X;
+}
+
+internal static nint plain(plain_e e) { return e.X; }
+
+internal static Holder_F<T> through<T>(Holder_F<T> f) {
+    f = f.ΔClone();
+
+    return f;
+}
+
+internal static void closed() {
+    ref var h = ref heap(new Holder<@string, nint>(), out var Ꮡh);
+    h.F = new plain_e(3);
+    var hʗ1 = h;
+    [GoFunc("closed.func1")] plain_e g() => new plain_e(hʗ1.F.X);
+    fmt.Println(plain(new plain_e(h.F.X)), through<nint>(h.F).X, g().X);
+
+    any a = h.F;
+    var (_, ok) = a._<plain_e>(ᐧ);
+    fmt.Println(ok);
+}
+
 internal static void main() {
     var q = newQueue((@string)"a");
     q.Push((@string)"b");
@@ -302,6 +310,7 @@ internal static void main() {
     fmt.Println(h.F.X, h.F == f);
     fmt.Printf("%v %+v\n"u8, h, h);
     pairs();
+    closed();
 }
 
 } // end main_package
