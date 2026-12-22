@@ -1616,12 +1616,21 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     // Amended 2026-12-14 (P5 step 2, claude/p5-field-word-view; COORD 20261214T122302Z): the FIELD and ELEMENT reach
     // replaces "Not changed: a pointer variable reached at an offset", and IsPointerShapedVariable admits a NAMED map or
     // channel type by its Go kind. Guarded by ReflectPointerWordView (fieldWords) and AtlasNamedRefusals.
+    //
+    // Amended 2026-12-22 (claude/p5-protobuf-words): a SLICE variable is viewed too, for a LOAD. Its first word is Data,
+    // the pointer unsafe.SliceData names: nil for a nil slice only. protobuf asks `p.Apply(f.offset).Elem().IsNil()` of
+    // every repeated and `optional bytes` field it marshals, sizes, checks or ranges, and every one panicked. A store of
+    // that word alone would leave the slice's length and capacity over another array, so it is refused by name.
+    // Guarded by ReflectPointerWordView (sliceWords).
+
+    private const string SliceStoreText = "unsafe.Pointer store: the variable is a slice, whose data word cannot be stored without its length and capacity (go2cs)";
 
     private const string VariableStoreText = "unsafe.Pointer store: the stored pointer names no live Go object the pointer-shaped variable can hold";
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, bool> s_pointerShaped = new();
 
-    // Whether box is a live ж<X> with X a pointer, map, channel or func type: a variable whose Go value is one word.
+    // Whether box is a live ж<X> with X a pointer, map, channel or func type, a variable whose Go value is one word, or a
+    // slice type, whose first word is a pointer.
     private static bool IsPointerShapedVariable(object box) =>
         box is IUntypedSlotAccess and INilPointer { IsNilPointer: false } && s_pointerShaped.GetOrAdd(box.GetType(), static type =>
         {
@@ -1641,7 +1650,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
                 // map's does. A named POINTER type is not admitted: a load projects a pointer's word from the box it holds.
                 int kind = go.GoReflect.KindOf(x);
 
-                if (kind is go.GoReflect.Map or go.GoReflect.Chan)
+                if (kind is go.GoReflect.Map or go.GoReflect.Chan or go.GoReflect.Slice)
                     return true;
 
                 if (!x.IsGenericType)
@@ -1714,7 +1723,14 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
     private static Pointer LoadVariable(IUntypedSlotAccess variable)
     {
-        return variable.TryLoadThrough(out object? held) ? OfWordValue(held) : Nil;
+        if (!variable.TryLoadThrough(out object? held))
+            return Nil;
+
+        // A slice's Data word, as a header view of the variable reads it (golib's SliceHeaderBox).
+        if (held is ISlice slice)
+            return slice.IsNil ? Nil : FromBoxObject(((IGoReflectSlice)slice).ReflectElementZero());
+
+        return OfWordValue(held);
     }
 
     /// <summary>
@@ -1739,6 +1755,9 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
     private static void StoreVariable(IUntypedSlotAccess variable, Pointer? v)
     {
+        if (variable.TryLoadThrough(out object? held) && held is ISlice)
+            throw RuntimeErrorPanic.RuntimeRaised(SliceStoreText);
+
         nuint word = v is null || v.IsNull ? 0 : (nuint)BaseOf(v).Value;
 
         if (word != 0 && (v!.RetainedSource is { } referent && variable.TryStoreThrough(referent) ||

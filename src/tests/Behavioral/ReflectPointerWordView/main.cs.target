@@ -16,6 +16,7 @@ internal static void main() {
     mapAndChanWords();
     funcWords();
     fieldWords();
+    sliceWords();
 }
 
 internal static void elementWords() {
@@ -103,6 +104,60 @@ internal static void fieldWords() {
 
     @unsafe.Pointer.StoreWord(word("Q"), default);
     fmt.Println("field cleared:", rec.Q == nil, rec.P == x, rec.N);
+}
+
+partial struct Names /*[]@string*/;
+
+partial struct Lists {
+    public slice<byte> B;
+    public int64 N;
+    public slice<int32> L;
+    public slice<ж<T>> P;
+    public Names S;
+    public T T;
+}
+
+internal static void sliceWords() {
+    var t = reflect.TypeOf(new Lists());
+    var r = reflect.New(t);
+    @unsafe.Pointer @base = r.UnsafePointer();
+    var tʗ1 = t;
+    [GoFunc("sliceWords.func1")] ж<@unsafe.Pointer> word(@string name) {
+        var (f, _) = tʗ1.FieldByName(name);
+        return @unsafe.Pointer.To<@unsafe.Pointer>(@unsafe.Add(@base, f.Offset));
+    }
+    var wordʗ1 = word;
+    [GoFunc("sliceWords.func2")] void show(@string label) {
+        fmt.Println(label, @unsafe.Pointer.LoadWord(wordʗ1("B")) == nil, @unsafe.Pointer.LoadWord(wordʗ1("L")) == nil, @unsafe.Pointer.LoadWord(wordʗ1("P")) == nil, @unsafe.Pointer.LoadWord(wordʗ1("S")) == nil);
+    }
+    var lists = r.Interface()._<ж<Lists>>();
+
+    show("slice nil:");
+
+    (lists.B, lists.L, lists.P, lists.S) = (slice<byte>([]), slice<int32>([]), slice<ж<T>>([]), new Names(new @string[]{}.slice()));
+    show("slice empty:");
+
+    var x = Ꮡ(new T(9));
+    (lists.B, lists.L, lists.P, lists.S) = (slice<byte>("xyz"u8)[1..], slice<int32>([4, 5]), slice<ж<T>>([x]), new Names(new @string[]{"s"}.slice()));
+    show("slice set:");
+
+    var evalᴛ1 = word("B");
+    var evalᴛ2 = ~@unsafe.Pointer.To<byte>(@unsafe.Pointer.LoadWord(evalᴛ1)) == 'y';
+    var evalᴛ3 = word("L");
+    var evalᴛ4 = word("L");
+    var evalᴛ5 = @unsafe.Pointer.LoadWord(evalᴛ4) == @unsafe.Pointer.FromPinnedBox(Ꮡ(lists.L, 0));
+    var evalᴛ6 = word("P");
+    fmt.Println("slice data:", evalᴛ2, ~@unsafe.Pointer.To<int32>(@unsafe.Pointer.LoadWord(evalᴛ3)), evalᴛ5, (~@unsafe.Pointer.To<ж<T>>(@unsafe.Pointer.LoadWord(evalᴛ6))).N);
+    (@unsafe.Pointer.To<int32>(@unsafe.Pointer.LoadWord(word("L")))).Value = 6;
+    fmt.Println("slice through:", lists.L);
+
+    lists.L = default;
+    show("slice cleared:");
+
+    var v = reflect.New(reflect.TypeOf(slice<nint>(default)));
+    fmt.Println("slice var nil:", @unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(v.UnsafePointer())) == nil);
+    v.Elem().Set(reflect.ValueOf(slice<nint>([3])));
+    fmt.Println("slice var set:", ~@unsafe.Pointer.To<nint>(@unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(v.UnsafePointer()))));
 }
 
 } // end main_package

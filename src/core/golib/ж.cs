@@ -1557,10 +1557,9 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         // conversion builds, only where neither side holds a reference, the sizes are equal, and the direct form's rule
         // holds over the same root. `type MyInt int64` read through *int64 is the case; int32 asked as int64 (size) and
         // a pointer slot asked as int64 (references) keep the refusal.
-        if (alias is null && scalarTerminal is not null && !RuntimeHelpers.IsReferenceOrContainsReferences<T>() &&
-            ReinterpretAliasing.SizeEqualPunRoot(scalarTerminal, typeof(T), Unsafe.SizeOf<T>()) is { } root)
+        if (alias is null && scalarTerminal is not null && SizeEqualViewOf(scalarTerminal) is { } pun)
         {
-            alias = root as ж<T> ?? new FieldRefBox<T>(root, RootReinterpretRef);
+            alias = pun;
             shape += " (size-equal pun)";
         }
 
@@ -1574,6 +1573,15 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         {
             alias = header;
             shape += " (slice header view)";
+        }
+
+        // THE POINTER-SLOT PUN (2026-12-22, protobuf's optional enum fields). The walk refused a pointer node as a type
+        // mismatch: an *E field read as a *int32, `(**int32)(p.p)`. Not generic, as the slice header view above is not, so
+        // the box is closed only for a pair that applies (ж.PointerSlotPunBox.cs).
+        if (alias is null && scalarTerminal is not null && !typeof(T).IsValueType && PointerSlotPuns.TryMint(typeof(T), scalarTerminal) is ж<T> slotPun)
+        {
+            alias = slotPun;
+            shape += " (pointer-slot pun)";
         }
 
         if (Q44RegistryCensus.Enabled)

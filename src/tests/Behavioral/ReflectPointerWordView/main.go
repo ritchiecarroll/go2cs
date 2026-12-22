@@ -19,6 +19,7 @@ func main() {
 	mapAndChanWords()
 	funcWords()
 	fieldWords()
+	sliceWords()
 }
 
 // The elements of an array of pointers, through Value.Addr: read, then written with a pointer and with nil.
@@ -111,4 +112,54 @@ func fieldWords() {
 
 	*word("Q") = nil
 	fmt.Println("field cleared:", rec.Q == nil, rec.P == x, rec.N)
+}
+
+type Names []string
+
+// Lists' slice fields. A slice's first word is its data pointer, so protobuf tests a repeated or `optional bytes` field
+// for nil through the word: `(*(*unsafe.Pointer)(p.Apply(offset).p)) == nil`. B sits at offset 0, the struct's own number.
+type Lists struct {
+	B []byte
+	N int64
+	L []int32
+	P []*T
+	S Names
+	T T
+}
+
+func sliceWords() {
+	t := reflect.TypeOf(Lists{})
+	r := reflect.New(t)
+	base := r.UnsafePointer()
+	word := func(name string) *unsafe.Pointer {
+		f, _ := t.FieldByName(name)
+		return (*unsafe.Pointer)(unsafe.Pointer(uintptr(base) + f.Offset))
+	}
+	show := func(label string) {
+		fmt.Println(label, *word("B") == nil, *word("L") == nil, *word("P") == nil, *word("S") == nil)
+	}
+	lists := r.Interface().(*Lists)
+
+	show("slice nil:")
+
+	// An empty slice is not nil, and neither is its word.
+	lists.B, lists.L, lists.P, lists.S = []byte{}, []int32{}, []*T{}, Names{}
+	show("slice empty:")
+
+	x := &T{9}
+	lists.B, lists.L, lists.P, lists.S = []byte("xyz")[1:], []int32{4, 5}, []*T{x}, Names{"s"}
+	show("slice set:")
+
+	// The word is the pointer to element 0.
+	fmt.Println("slice data:", *(*byte)(*word("B")) == 'y', *(*int32)(*word("L")), *word("L") == unsafe.Pointer(&lists.L[0]), (*(**T)(*word("P"))).N)
+	*(*int32)(*word("L")) = 6
+	fmt.Println("slice through:", lists.L)
+
+	lists.L = nil
+	show("slice cleared:")
+
+	v := reflect.New(reflect.TypeOf([]int(nil)))
+	fmt.Println("slice var nil:", *(*unsafe.Pointer)(v.UnsafePointer()) == nil)
+	v.Elem().Set(reflect.ValueOf([]int{3}))
+	fmt.Println("slice var set:", *(*int)(*(*unsafe.Pointer)(v.UnsafePointer())))
 }

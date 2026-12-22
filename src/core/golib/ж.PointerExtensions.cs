@@ -345,6 +345,12 @@ namespace go;
         if (InterfaceHeaderBox<T, TDst>.Applies)
             return InterfaceHeaderBox<T, TDst>.Mint(box);
 
+        // A POINTER variable read as a pointer to another name of its pointee's layout, `(**int32)(unsafe.Pointer(&e))` with e an
+        // *E (protobuf): one object reference here, so the address route refused it. Gated on the static pair, so the JIT
+        // folds it out of every pair with a value type on either side.
+        if (!typeof(T).IsValueType && !typeof(TDst).IsValueType && PointerSlotPuns.TryMint(typeof(TDst), box) is ж<TDst> slotPun)
+            return slotPun;
+
         // A SLICE read through the string header's two words, `*(*str)(unsafe.Pointer(&b))` (zeebo/xxh3), and a []byte read AS
         // a string, `*(*string)(unsafe.Pointer(&b))`: Go's slice header begins with the string header, so both read the
         // slice's (data, len). Read-only views; see SliceStringHeaderBox and SliceAsStringBox (C45).
@@ -1053,6 +1059,10 @@ internal interface IReinterpretSource
     /// <summary>The real managed element array behind the box and the pointee's index in it, as the box's own
     /// TryGetElementStorage answers it; false for every box that is not an element of one (ReinterpretWindow).</summary>
     bool TryGetElementArray([NotNullWhen(true)] out Array? backing, out nint index);
+
+    /// <summary><paramref name="pointer"/>, a pointer to another type of this pointee's size, as a pointer to this pointee over
+    /// the same storage (<see cref="ReinterpretAliasing.SizeEqualPunRoot"/>); null where the two may not alias.</summary>
+    object? SizeEqualView(object pointer);
 }
 
 public abstract partial class ж<T> : IReinterpretSource
@@ -1071,6 +1081,13 @@ public abstract partial class ж<T> : IReinterpretSource
         backing = typed;
         return found;
     }
+
+    object? IReinterpretSource.SizeEqualView(object pointer) => SizeEqualViewOf(pointer);
+
+    private static ж<T>? SizeEqualViewOf(object pointer) =>
+        !RuntimeHelpers.IsReferenceOrContainsReferences<T>() && ReinterpretAliasing.SizeEqualPunRoot(pointer, typeof(T), Unsafe.SizeOf<T>()) is { } root
+            ? root as ж<T> ?? new FieldRefBox<T>(root, RootReinterpretRef)
+            : null;
 
     // The accessor of a reinterpret view over a chain's ROOT (PointerExtensions.Reinterpret): the root's own storage read as T,
     // through IReinterpretSource, so it needs no type argument for the root's pointee. Static, so two such views of one root
