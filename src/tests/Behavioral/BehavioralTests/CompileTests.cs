@@ -3766,6 +3766,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckSealedInterfaceForeignValue() => CheckTarget("SealedInterfaceForeignValue");
 
     [TestMethod]
+    public void CheckSealedInterfaceThroughEmbed() => CheckTarget("SealedInterfaceThroughEmbed");
+
+    [TestMethod]
     public void CheckSelectEscapeBinding() => CheckTarget("SelectEscapeBinding");
 
     [TestMethod]

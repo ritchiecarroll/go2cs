@@ -1859,6 +1859,9 @@
     <Project Path="tests/Behavioral/SealedInterfaceForeignValue/SealedInterfaceForeignValue.csproj" />
     <Project Path="tests/Behavioral/SealedInterfaceForeignValue/lib/SealedInterfaceForeignValue.lib.csproj" />
     <Project Path="tests/Behavioral/SealedInterfaceForeignValue/mid/SealedInterfaceForeignValue.mid.csproj" />
+    <Project Path="tests/Behavioral/SealedInterfaceThroughEmbed/SealedInterfaceThroughEmbed.csproj" />
+    <Project Path="tests/Behavioral/SealedInterfaceThroughEmbed/lib/SealedInterfaceThroughEmbed.lib.csproj" />
+    <Project Path="tests/Behavioral/SealedInterfaceThroughEmbed/mid/SealedInterfaceThroughEmbed.mid.csproj" />
     <Project Path="tests/Behavioral/SelectEscapeBinding/SelectEscapeBinding.csproj" />
     <Project Path="tests/Behavioral/SelectOperandOnceEval/SelectOperandOnceEval.csproj" />
     <Project Path="tests/Behavioral/SelectOperandSourceOrder/SelectOperandSourceOrder.csproj" />

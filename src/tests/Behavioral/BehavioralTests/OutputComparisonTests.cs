@@ -3704,6 +3704,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckSealedInterfaceForeignValue() => CheckTarget("SealedInterfaceForeignValue");
 
     [TestMethod]
+    public void CheckSealedInterfaceThroughEmbed() => CheckTarget("SealedInterfaceThroughEmbed");
+
+    [TestMethod]
     public void CheckSelectEscapeBinding() => CheckTarget("SelectEscapeBinding");
 
     [TestMethod]
