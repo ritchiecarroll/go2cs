@@ -191,12 +191,8 @@ internal partial struct main_typeᴛ15 /*dyn*/ {
     public array<nint> A = new(2);
 }
 
-internal partial struct main_typeᴛ16_In /*dyn*/ {
-    public nint N;
-}
-
 internal partial struct main_typeᴛ16 /*dyn*/ {
-    public main_typeᴛ16_In In;
+    public nested_type_In In;
 }
 
 internal partial struct main_typeᴛ17_In /*dyn*/ {

@@ -297,9 +297,11 @@ func collectPendingPackageAnonStructLifts(files []FileEntry, info *types.Info) {
 // `interface{ String() string }(v{})`. Such a literal reaches no lift site of its own, so the conversion lifts it
 // (convCallExpr). A literal written anywhere else as well, a variable's, a field's, a parameter's or an assertion's type,
 // is left to that site's lift, and the conversion's cast resolves to it through the marker, so the lift keeps the name
-// it has today. A hand-owned file is not visited and is left out, as collectPendingPackageAnonStructLifts leaves it.
+// it has today. The literal a DEFINED type is declared over, `type adder interface{ Sum() int }`, is no such site: it
+// declares adder and lifts nothing, so `interface{ Sum() int }(x)` beside it is lifted here. A hand-owned file is not visited and is left out, as collectPendingPackageAnonStructLifts leaves it.
 func collectConversionOnlyInterfaceLiterals(files []FileEntry, info *types.Info) {
 	targets := map[*ast.InterfaceType]bool{}
+	definitions := map[*ast.InterfaceType]bool{}
 	elsewhere := map[string]bool{}
 	conversionOnly := map[string]bool{}
 
@@ -312,6 +314,12 @@ func collectConversionOnlyInterfaceLiterals(files []FileEntry, info *types.Info)
 			if call, ok := node.(*ast.CallExpr); ok && len(call.Args) == 1 {
 				if literal := interfaceTypeLiteralTarget(call.Fun); literal != nil {
 					targets[literal] = true
+				}
+			}
+
+			if spec, ok := node.(*ast.TypeSpec); ok && !spec.Assign.IsValid() {
+				if literal, ok := ast.Unparen(spec.Type).(*ast.InterfaceType); ok {
+					definitions[literal] = true
 				}
 			}
 
@@ -339,7 +347,7 @@ func collectConversionOnlyInterfaceLiterals(files []FileEntry, info *types.Info)
 
 			if signature := iface.String(); targets[literal] {
 				conversionOnly[signature] = true
-			} else {
+			} else if !definitions[literal] {
 				elsewhere[signature] = true
 			}
 

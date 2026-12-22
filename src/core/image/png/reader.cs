@@ -443,8 +443,7 @@ internal static (image.Image, error) decode⁔(/*this*/ ж<decoder> Ꮡd) { GoFr
     if (err != nil) {
         return (default, err);
     }
-    var rʗ1 = r;
-    deferᶠ(rʗ1.Close, ref ᒐ);
+    deferᶠ(r.Close, ref ᒐ);
     image.Image img = default;
     if (d.interlace == itNone) {
         (img, err) = d.readImagePass(r, 0, false);

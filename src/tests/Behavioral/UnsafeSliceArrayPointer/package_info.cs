@@ -45,6 +45,7 @@ using static go.main_package;
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(flat))]
 [assembly: GoFieldAccess(typeof(mixed))]
+[assembly: GoFieldAccess(typeof(Δrecord))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -54,7 +55,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("UnsafeSliceArrayPointer.go", "UnsafeSliceArrayPointer.cs", "ABQwlIKCgoKCgoKUgoKUgoKUgoKUgoLsgoKCgoKCgoKUgoKCgoKCpoKCgoKEgpSCgoKCgoKCgqaCgoKClIKUgoKClIKClIKClIKCgpSCgpSC+oKCqIKCgoKCgoKCgoKClIKCgoKCgoKCgoKUgoKUgoKCgqaCgoKCgg==")]
+[assembly: GoPositionMap("UnsafeSliceArrayPointer.go", "UnsafeSliceArrayPointer.cs", "ABUylIKCgoKCgoKUgoKUgoKUgoKUgoLsgoKCgoKCgoKUgoKCgoKCpoKCgoKEgpSCgoKCgoKCgqaCgoKClIKUgoKClIKClIKClIKCgpSCgpSC+oKCqIKCgoKCgoKCgoKClIKCgoKCgoKCgoKUgoKUgoKCggAKGIKCgoKCgpS4goKmlIKCgqaCloKCgpSCgoKCgoKCgoKCgoKUgoKCgoKCgpSCgoKClIKCgoKCgpSCgoKCgoKCgpSCgoKCgoKCgriCgoKCgoI=", "203-207:1;213-216:1;217-230:2;231-239:3;240-245:4;246-253:5;254-263:6;264-273:7", "", "", "", "201:43,202:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -73,6 +74,7 @@ public static partial class main_package
     [GoBoxViews] internal partial struct flat {}
     [GoBoxViews] [GoValueClone("arr")] internal partial struct mixed {}
     internal partial struct named {}
+    [GoBoxViews] [GoValueClone("name")] internal partial struct Δrecord {}
     public partial struct Point {}
     public partial struct Words {}
     // </TypeAccessibility>
@@ -84,6 +86,7 @@ public static partial class main_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸbytes() => builtin.initPackage(typeof(bytes_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸruntime() => builtin.initPackage(typeof(runtime_package));
     // </ImportInitializers>

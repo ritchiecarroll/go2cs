@@ -330,7 +330,7 @@ public static void TestValueSeq2(ж<Δtesting.T> t) {
 
 
 
-    var tests = slice<TestValueSeq2_tests>([
+    var tests = new TestValueSeq2_tests[]{
         new("*[4]int", ValueOf(Ꮡ(array<nint>([1, 2, 3, 4]))), [GoFunc("TestValueSeq2.func1")] (ж<Δtesting.T> tΔ1, iter.Seq2<Δreflect.Value, Δreflect.Value> s) => {
             var i = (int64)0;
             // for v1, v2 := range s
@@ -546,7 +546,7 @@ public static void TestValueSeq2(ж<Δtesting.T> t) {
                 tΔ9.Fatalf("should loop four times");
             }
         })
-    ]);
+    }.slice();
     foreach (var (_, tc) in range(tests)) {
         var seq = tc.val.Seq2();
         tc.check(t, seq);

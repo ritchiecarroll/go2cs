@@ -128,8 +128,8 @@ security release.
   (`func F[T any, PT interface{ *T; M() }]`), constraints built from named type sets (`interface{ Integer | Float }`),
   `~string`, `~chan E` and `bool` in a type set, constraints that mix type terms and methods, and a type assertion
   to an instantiated generic interface all convert and run. A site go2cs cannot yet convert is refused by name
-  ([Diagnostic codes](DiagnosticCodes.md): `GO2CS2013`, and `GO2CS2018` for a constant compared with a type
-  parameter that admits complex numbers). Within its own package, a generic whose constraint lists methods takes a
+  ([Diagnostic codes](DiagnosticCodes.md): `GO2CS2013`, and `GO2CS2018` for one form of constraint that mixes
+  complex numbers with another type). Within its own package, a generic whose constraint lists methods takes a
   shape witness, where go2cs refused it with `GO2CS2005`.
   <!-- Train 22, merges bcc8d85081, dc23d64667, d736e32520, e278c8ca71, a92536875c, e24bf2bb49, 3036fb7bb4,
        dc8e5a33b1, fcd7945088, 4f1c748952 and the rows of the companion page's "Generic code"; the shape witness:
@@ -1507,7 +1507,7 @@ reported it abandoned instead of its own result. `t.Deadline()` now reports the 
      time"; GolibTests ProfilerOwnAllocationTests, child-process bound; found as an 84-minute hang of GolibTests Debug in
      batch 283's battery; no platform named). GOARCH: merge 26186c1739 (28cfcf657e darwin, 030725e30e windows: Windows on
      Arm UNMEASURED, no package ships for it; osx-arm64 debug/buildinfo 211, net/http/pprof 15, go/build 57, gcimporter
-     634 validate per the merge subject); KnownIssues.md:4532-4536#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, and 2026-12-18 for the #43 move, where
+     634 validate per the merge subject); KnownIssues.md:4658-4662#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, and 2026-12-18 for the #43 move, where
      the entry, condensed, moved under Issues in older versions); NEWS 1.26.10.3 (line
      229) called it planned work. FuncForPC: merge 40b021f8c4 (b20b20c5db; rows read as master on linux, darwin both
      RIDs and windows). os.Args: merge 813f55b5e8 (6a87a161f4: GolibTests WindowsCommandLineTests, windows/amd64; the

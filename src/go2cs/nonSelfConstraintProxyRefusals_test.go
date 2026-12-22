@@ -175,6 +175,109 @@ func parsedSorted[O parser](ps []O, cmp func(a, b O) int) int {
 func classBSite() int { return parsedAll([]*impl{{}, {}}, byN) } // ALLOWED
 
 func flatSite() int { return parsedSorted([]*impl{{}, {}}, byN) } // REFUSED onward-any
+
+func unreached[O parser]() int {
+	var all []O
+	n := 0
+	for _, p := range all {
+		if p.Parse("u") {
+			n++
+		}
+	}
+	return n
+}
+
+func unreachedSite() int { return unreached[*impl]() } // ALLOWED
+
+func unreachedZero[O parser]() bool {
+	var all []O
+	for _, p := range all {
+		p.Parse("v")
+	}
+	var zero O
+	var a any = zero
+	return a != nil
+}
+
+func unreachedZeroSite() bool { return unreachedZero[*impl]() } // REFUSED unreached-zero
+
+func unreachedReturn[O parser]() parser {
+	var all []O
+	for _, p := range all {
+		p.Parse("v")
+	}
+	var zero O
+	return zero
+}
+
+func unreachedReturnSite() parser { return unreachedReturn[*impl]() } // REFUSED unreached-return
+
+func literalReturn[O parser]() bool {
+	var all []O
+	for _, p := range all {
+		p.Parse("v")
+	}
+	var zero O
+	g := func() parser { return zero }
+	return g() != nil
+}
+
+func literalReturnSite() bool { return literalReturn[*impl]() } // REFUSED literal-return
+
+func literalKeep[O parser]() bool {
+	var all []O
+	for _, p := range all {
+		p.Parse("v")
+	}
+	var zero O
+	f := func() O { return zero }
+	_ = f()
+	return true
+}
+
+func literalKeepSite() bool { return literalKeep[*impl]() } // ALLOWED
+
+func sendZero[O parser]() bool {
+	var all []O
+	for _, p := range all {
+		p.Parse("v")
+	}
+	var zero O
+	ch := make(chan parser, 1)
+	ch <- zero
+	return <-ch != nil
+}
+
+func sendZeroSite() bool { return sendZero[*impl]() } // REFUSED send-zero
+
+type holder struct{ p parser }
+
+func literalZero[O parser]() int {
+	var all []O
+	for _, p := range all {
+		p.Parse("v")
+	}
+	var zero O
+	a := holder{zero}
+	b := holder{p: zero}
+	c := []parser{zero}
+	d := map[string]parser{"k": zero}
+	_, _ = a, b
+	return len(c) + len(d)
+}
+
+func literalZeroSite() int { return literalZero[*impl]() } // REFUSED literal-zero
+
+func keyZero[O parser]() int {
+	var all []O
+	for _, p := range all {
+		p.Parse("v")
+	}
+	var zero O
+	return len(map[parser]int{zero: 1})
+}
+
+func keyZeroSite() int { return keyZero[*impl]() } // REFUSED key-zero
 `
 
 func loadNonSelfRefusal(t *testing.T) *nonSelfProxyRefusal {
@@ -229,7 +332,7 @@ func TestNonSelfProxyRefusalsFireBySite(t *testing.T) {
 
 	var want []int
 
-	for _, marker := range []string{"REFUSED named", "REFUSED union", "REFUSED ptr-core", "REFUSED embedded-ptr-core", "REFUSED comparable-ptr", "REFUSED aliasing", "REFUSED aliasing-result", "REFUSED sibling", "REFUSED zero-call", "REFUSED zero-any", "REFUSED onward", "REFUSED onward-any"} {
+	for _, marker := range []string{"REFUSED named", "REFUSED union", "REFUSED ptr-core", "REFUSED embedded-ptr-core", "REFUSED comparable-ptr", "REFUSED aliasing", "REFUSED aliasing-result", "REFUSED sibling", "REFUSED zero-call", "REFUSED zero-any", "REFUSED onward", "REFUSED onward-any", "REFUSED unreached-zero", "REFUSED unreached-return", "REFUSED literal-return", "REFUSED send-zero", "REFUSED literal-zero", "REFUSED key-zero"} {
 		want = append(want, nonSelfFixtureLine(t, marker))
 	}
 
@@ -276,6 +379,12 @@ func TestNonSelfProxyRefusalsNameTheirReason(t *testing.T) {
 		"REFUSED zero-any":          "the zero value zero is assigned to an interface",
 		"REFUSED onward":            "O is passed on to inner under the different constraint",
 		"REFUSED onward-any":        "O is passed on to Clone under the different constraint any",
+		"REFUSED unreached-zero":    "the zero value zero is assigned to an interface",
+		"REFUSED unreached-return":  "the zero value zero is returned as the interface",
+		"REFUSED literal-return":    "the zero value zero is returned as the interface",
+		"REFUSED send-zero":         "the zero value zero is sent on a channel of the interface",
+		"REFUSED literal-zero":      "the zero value zero is stored as the interface",
+		"REFUSED key-zero":          "the zero value zero is stored as the interface",
 	} {
 		if text := byLine[nonSelfFixtureLine(t, marker)]; !strings.Contains(text, reason) {
 			t.Errorf("%s: the refusal does not name %q:\n%s", marker, reason, text)

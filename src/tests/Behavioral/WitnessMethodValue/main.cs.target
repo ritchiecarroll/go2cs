@@ -194,7 +194,7 @@ internal static void order<T, TΔslot>(this ref keep<T, TΔslot> k)
     fmt.Println(evalᴛ3, evalᴛ4, ((Func<@string>)(() => TΔslot.Name(recvʗ7)))());
     var recvʗ8 = k.slot.ΔReceiver();
 
-    var (ᴛ5, ᴛ6) = ((any)(((Funcꓸꓸꓸ<@string, nint, (@string, nint)>)((@string p1, params ꓸꓸꓸnint p2) => TΔslot.Log(recvʗ8, p1, p2)))))._ᶠ<Funcꓸꓸꓸ<@string, nint, (@string, nint)>>()("-", 1, 2);
+    var (ᴛ5, ᴛ6) = ((any)((Funcꓸꓸꓸ<@string, nint, (@string, nint)>)((@string p1, params ꓸꓸꓸnint p2) => TΔslot.Log(recvʗ8, p1, p2))))._ᶠ<Funcꓸꓸꓸ<@string, nint, (@string, nint)>>()("-", 1, 2);
     fmt.Println(ᴛ5, ᴛ6);
     var recvʗ9 = k.slot.ΔReceiver();
     var evalᴛ5 = logged((@string p1, params ꓸꓸꓸnint p2) => TΔslot.Log(recvʗ9, p1, p2));
@@ -222,7 +222,7 @@ internal static partial void plain(row r, ж<box> b, slot s) {
     fmt.Println(((any)(() => rʗ1.Name()))._ᶠ<Func<@string>>()(), ((any)b.Name)._ᶠ<Func<@string>>()(), ((any)s.Name)._ᶠ<Func<@string>>()());
     var rʗ2 = r.ΔClone();
 
-    var (ᴛ7, ᴛ8) = ((any)(((Funcꓸꓸꓸ<@string, nint, (@string, nint)>)((@string p1, params ꓸꓸꓸnint p2) => rʗ2.Log(p1, p2)))))._ᶠ<Funcꓸꓸꓸ<@string, nint, (@string, nint)>>()("-", 1, 2);
+    var (ᴛ7, ᴛ8) = ((any)((Funcꓸꓸꓸ<@string, nint, (@string, nint)>)((@string p1, params ꓸꓸꓸnint p2) => rʗ2.Log(p1, p2))))._ᶠ<Funcꓸꓸꓸ<@string, nint, (@string, nint)>>()("-", 1, 2);
     fmt.Println(ᴛ7, ᴛ8);
     var rʗ3 = r.ΔClone();
     fmt.Println(logged((@string p1, params ꓸꓸꓸnint p2) => rʗ3.Log(p1, p2)), logged(b.Log), logged(s.Log));

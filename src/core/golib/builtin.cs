@@ -1591,8 +1591,8 @@ public static partial class builtin
             return;
         }
 
-        for (int i = 0; i < span.Length; i++)
-            span[i] = GoZero(span[i]);
+        // Each in its own storage, as Go's clear writes the zeros: a view taken from an element beforehand still names it.
+        GoElementCopy.ZeroInPlace(span);
     }
 
     /// <summary>
@@ -2521,11 +2521,11 @@ public static partial class builtin
     /// <param name="p2">Second integer parameter, commonly for capacity.</param>
     /// <typeparam name="T">Type of object.</typeparam>
     /// <returns>New object.</returns>
+    /// <remarks>The type's own <c>Make</c> answers every call, <c>make(M)</c> and <c>make(S, 0)</c> included.
+    /// <c>new T()</c> on a defined map or slice type is its zero value, nil, and Go's <c>make</c> never returns nil.
+    /// </remarks>
     public static T make<T>(nint p1 = 0, nint p2 = -1) where T : ISupportMake<T>, new()
     {
-        if (p1 == 0 && p2 == -1)
-            return new T();
-
         return T.Make(p1, p2);
     }
 

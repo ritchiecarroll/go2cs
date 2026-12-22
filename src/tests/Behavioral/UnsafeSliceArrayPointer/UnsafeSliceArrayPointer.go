@@ -4,6 +4,7 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"runtime"
 	"unsafe"
@@ -170,10 +171,113 @@ func elements() {
 	fmt.Println("after a collection", b[0], b[8], pts)
 }
 
+type record struct {
+	n    int32
+	name [12]byte
+	tail int32
+}
+
+const text = "a string constant\x00and more\x00"
+
+// strlen is modernc.org/libc's: a view to the end of the page, read up to the NUL.
+func strlen(s uintptr) uintptr {
+	p := s
+	for {
+		chunk := 4096 - p%4096
+		b := unsafe.Slice((*byte)(unsafe.Pointer(p)), chunk)
+		if i := bytes.IndexByte(b, 0); i >= 0 {
+			return p + uintptr(i) - s
+		}
+		p += chunk
+	}
+}
+
+func goString(s uintptr) string {
+	n := strlen(s)
+	return string((*[1 << 30]byte)(unsafe.Pointer(s))[:n:n])
+}
+
+func goString2(s uintptr) string { return unsafe.String((*byte)(unsafe.Pointer(s)), strlen(s)) }
+
+func attempt(name string, f func()) {
+	defer func() {
+		if r := recover(); r != nil {
+			fmt.Println(name, "PANIC")
+		}
+	}()
+	f()
+}
+
+// numbers: a pointer made from a number may name a length past its object, as C code does (modernc.org/libc).
+func numbers() {
+	attempt("constant", func() {
+		p := uintptr(unsafe.Pointer(unsafe.StringData(text)))
+		fmt.Println("constant", strlen(p), goString(p), goString2(p), strlen(p+2), goString(p+18))
+	})
+	attempt("bytes", func() {
+		b := []byte("hello\x00world\x00")
+		p := uintptr(unsafe.Pointer(&b[0]))
+		fmt.Println("bytes", strlen(p), goString(p), strlen(p+6), goString2(p+6))
+		w := unsafe.Slice((*byte)(unsafe.Pointer(p)), 4096-p%4096)
+		w[1] = 'E'
+		b[2] = 'L'
+		fmt.Println("shared", string(b[:5]), string(w[:5]))
+		x := (*int8)(unsafe.Pointer(p))
+		y := unsafe.Slice((*byte)(unsafe.Pointer(x)), 4096-p%4096)
+		y[0] = 'H'
+		fmt.Println("through int8", string(b[:5]))
+		runtime.KeepAlive(b)
+	})
+	attempt("field", func() {
+		r := &record{n: 1, tail: 7}
+		copy(r.name[:], "field\x00")
+		p := uintptr(unsafe.Pointer(&r.name[0]))
+		fmt.Println("field", strlen(p), goString(p))
+		q := uintptr(unsafe.Pointer(&r.name))
+		fmt.Println("field array", strlen(q), goString2(q))
+		runtime.KeepAlive(r)
+	})
+	attempt("words", func() {
+		k := uint64(0x0000000044434241)
+		p := uintptr(unsafe.Pointer(&k))
+		fmt.Println("words", strlen(p), goString(p))
+		runtime.KeepAlive(&k)
+	})
+	attempt("kept array", func() {
+		b := []byte("kept\x00")
+		p := uintptr(unsafe.Pointer(&b[0]))
+		x := (*[1 << 30]byte)(unsafe.Pointer(p))
+		fmt.Println("kept array", string(x[:4:4]))
+		fmt.Println("kept array", x[1])
+		runtime.KeepAlive(b)
+	})
+	attempt("words over bytes", func() {
+		b := make([]byte, 16)
+		p := uintptr(unsafe.Pointer(&b[0]))
+		u := unsafe.Slice((*uint32)(unsafe.Pointer(p)), 1024)
+		u[1] = 0x01020304
+		q := (*uint32)(unsafe.Pointer(p))
+		z := unsafe.Slice((*uint16)(unsafe.Pointer(q)), 1024)
+		fmt.Println("words over bytes", b, z[2])
+		runtime.KeepAlive(b)
+	})
+	attempt("last bytes of a page", func() {
+		b := make([]byte, 3*4096)
+		p := uintptr(unsafe.Pointer(&b[0]))
+		end := (p+4095)&^4095 + 4096
+		i := int(end - p)
+		copy(b[i-3:], "xyz-over\x00")
+		s := uintptr(unsafe.Pointer(&b[i-3]))
+		fmt.Println("page", s%4096, strlen(s), goString(s))
+		runtime.KeepAlive(b)
+	})
+}
+
 func main() {
 	elements()
 	arrays()
 	oneSize()
 	windows()
 	otherElements()
+	numbers()
 }

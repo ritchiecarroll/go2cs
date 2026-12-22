@@ -180,14 +180,14 @@ internal static void main() {
     fmt.Println("spread through a constraint:", c2);
 
     var r3 = new ints(new nint[]{1, 2, 3}.slice());
-    reflect.ValueOf(stash).CallSlice(slice<reflect.Value>([reflect.ValueOf(r3)]));
+    reflect.ValueOf(((Actionꓸꓸꓸ<nint>)(stash))).CallSlice(slice<reflect.Value>([reflect.ValueOf(r3)]));
     fmt.Println("reflect CallSlice of a named slice:", r3);
 
     var r4 = slice<nint>([1, 2, 3]);
-    reflect.ValueOf(stash).CallSlice(slice<reflect.Value>([reflect.ValueOf(r4)]));
+    reflect.ValueOf(((Actionꓸꓸꓸ<nint>)(stash))).CallSlice(slice<reflect.Value>([reflect.ValueOf(r4)]));
     fmt.Println("reflect CallSlice:", r4);
 
-    reflect.ValueOf(stash).Call(slice<reflect.Value>([reflect.ValueOf((nint)5), reflect.ValueOf((nint)6)]));
+    reflect.ValueOf(((Actionꓸꓸꓸ<nint>)(stash))).Call(slice<reflect.Value>([reflect.ValueOf((nint)5), reflect.ValueOf((nint)6)]));
     fmt.Println("reflect Call builds its own slice:", stashed);
 
     for (nint i = 0; i < 2; i++) {
