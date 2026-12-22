@@ -2483,7 +2483,8 @@ type parameter to the array, `func set[T ~[2]int](p *T, v T)`: that store copies
 <!-- 2026-12-22 (C5, claude/c5-hidden-writes). Measured on linux/amd64 with two converted probes against go run: wrong for
      T any and T comparable, by *p = v, p and q swapped, `var z T; *p = z`, *p = f(), `for _, *p = range`, s[0] = v, b.V = v
      in a function and in a method, a local x := v whose address went out, S{K [2]int} and a defined array type; right for
-     T ~[2]int. slices.Reverse and slices.SortFunc wrong, slices.Insert within the capacity right. A pointer to the array, to a struct field that is the array and to the variable: right. -->
+     T ~[2]int. slices.Reverse and slices.SortFunc wrong, slices.Insert within the capacity right. A pointer to the array, to a struct field that is the array and to the variable: right.
+     Pin: TestGenericArrayStoreReplacesTheStorage. -->
 
 ## The zero value of a type parameter whose type argument is an array {#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array}
 
