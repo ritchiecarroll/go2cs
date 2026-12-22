@@ -3646,7 +3646,7 @@ a pointer or slice type argument, nor a struct that holds the parameter only thr
 **Limits.** A zero that Go builds and never shows refuses too: a `var zero T` returned only on one branch (a stack's
 `Pop`, whose other branch returns an element) refuses on every call, and named results that a map hit overwrites
 refuse on the hit. Refusing where the zero is read instead was measured and declined: it puts a test on every length
-read of every array. Not covered: a receive from a closed channel, a failed type assertion, a composite literal
+read of every array. Not covered: a receive from a closed channel made there (`make(chan T)`), a failed type assertion, a composite literal
 that leaves a type-parameter field out, and the elements of `make([]T, n)` and of an array of `T` (`var a [2]T`), in
 generic code (a slice or array whose elements are all assigned before they are read is right); and a generic struct holding both its type
 parameter and an array field of its own (it is built through its constructor before the zero check is

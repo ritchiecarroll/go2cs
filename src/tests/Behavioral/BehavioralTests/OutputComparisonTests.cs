@@ -434,6 +434,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckCloseWakesBlocked() => CheckTarget("CloseWakesBlocked");
 
     [TestMethod]
+    public void CheckClosedChannelArrayElem() => CheckTarget("ClosedChannelArrayElem");
+
+    [TestMethod]
     public void CheckClosureBareReturnNamedResults() => CheckTarget("ClosureBareReturnNamedResults");
 
     [TestMethod]

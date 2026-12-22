@@ -445,6 +445,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckCloseWakesBlocked() => CheckTarget("CloseWakesBlocked");
 
     [TestMethod]
+    public void CheckClosedChannelArrayElem() => CheckTarget("ClosedChannelArrayElem");
+
+    [TestMethod]
     public void CheckClosureBareReturnNamedResults() => CheckTarget("ClosureBareReturnNamedResults");
 
     [TestMethod]

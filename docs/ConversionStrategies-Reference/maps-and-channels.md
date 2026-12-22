@@ -979,6 +979,39 @@ from a closed channel, and the same receive without parentheses as the control.
      right side as *ast.UnaryExpr without ast.Unparen, so the hoist, the registration list and the guard all missed it
      (CS0103 on every binding). selectCaseChannel and bodyUsesBlankDiscard read through parentheses too. -->
 
+## A closed channel of arrays yields a zero array of the element's length
+
+A receive from a closed, drained channel yields the element type's zero value. For `chan [2]int` that is a `[2]int` of
+length 2, but golib's `array<T>` carries its length in the constructed instance and not in its type, so the channel
+has to know it. `make` already passes the element's lengths in the channel's cargo, and the channel's core keeps them:
+
+<!-- source: src/tests/Behavioral/ClosedChannelArrayElem/main.go:20-24 -->
+```go
+func closed() chan [2]int {
+	c := make(chan [2]int)
+	close(c)
+	return c
+}
+```
+<!-- source: src/tests/Behavioral/ClosedChannelArrayElem/main.cs.target:17-21 -->
+```csharp
+internal static channel<array<nint>> closed() {
+    var c = new channel<array<nint>>(0, ChanCargo.Of(null, new nint[] { 2 }));
+    close(c);
+    return c;
+}
+```
+
+They are kept on the core because the channel value a receiver holds may have none: `<-chan [2]int` and a generic
+function's `chan T` are the same channel under another type. Every form of receive (a plain or comma-ok receive, a
+`select` case, a receiver woken by the close) builds its zero from there. A defined channel type
+(`type feed chan [2]int`) is made by its generated constructor, which reads the lengths from the declaration's
+`/*[2]*/` comment. In `reflect`, `MakeChan` passes them from the type, and `Recv`, `TryRecv` and `Select` read them
+from the channel's type. A channel made in generic code (`make(chan T)`)
+has no lengths to keep; see [Known issues](../KnownIssues.md#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array).
+
+Guarded by `ClosedChannelArrayElem`, compared with Go.
+
 ## A receive into a map element binds a temp and stores it in the clause body
 
 A receive case may assign to any addressable target or to a map index expression. The guard binds the received value
