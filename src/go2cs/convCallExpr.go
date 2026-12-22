@@ -817,58 +817,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				structPair := !namedToNamed && resultIsStruct && argIsStruct && !types.Identical(resultElem, argElem) &&
 					types.IdenticalIgnoreTags(resultElem.Underlying(), argElem.Underlying())
 
-				// `(*[4]uint64)(&s.s)` / `(*fiatScalarNonMontgomeryDomainFieldElement)(&s.s)` — pointer
-				// reinterprets of an array-backed DEFINED type (crypto/internal/edwards25519 scalar.go):
-				// to its unnamed underlying array, or to a SIBLING defined type written over the SAME
-				// unnamed array. `ж<Def>` has no conversion to `ж<array<E>>`/`ж<Sibling>` (distinct
-				// generic instantiations — CS0030), and the sibling VALUE conversion the namedToNamed
-				// route emits does not exist either (each [GoType("[N]elem")] wrapper converts only
-				// to array<E>, and C# never chains two user-defined conversions). Unlike the copy-boxed
-				// atomic shapes below, these fiat sites WRITE through the reinterpreted pointer
-				// (fiatScalarFromBytes parses the scalar INTO &s.s on a virgin receiver), so the route
-				// must share element storage: the wrapper's `Value` property invoked THROUGH THE REF
-				// (ж<T>.Value is ref-returning) materializes the lazy array<E> backing on the ORIGINAL
-				// storage and returns an array<E> struct sharing its T[]; boxing that (Ꮡ) yields a
-				// pointer whose element reads AND writes flow through. Whole-value writes (`*p = q`)
-				// rebind only the boxed copy — acceptable, matching the documented array<T> model.
-				// The written-RHS gate keeps chain-defined types (`type pallocBits pageBits`, whose
-				// wrappers DO convert to each other) on the namedToNamed route below, byte-identical.
-				// types.Unalias: the target may be an ALIAS to the unnamed array — fiat's
-				// `(*p224UntypedFieldElement)(&x)` where `type p224UntypedFieldElement =
-				// [4]uint64` renders as `ж<array<ulong>>` via its global using, so the same
-				// storage-sharing route applies (CS0030 ×20, all four fiat curves).
-				_, resultIsArray := types.Unalias(resultElem).(*types.Array)
-				namedToArray := resultIsArray && okDefNamed &&
-					types.Identical(types.Unalias(resultElem), defNamed.Underlying()) &&
-					writtenRHSIsUnnamedArray(defNamed)
-
-				namedSiblingArrays := namedToNamed &&
-					writtenRHSIsUnnamedArray(defNamed) && writtenRHSIsUnnamedArray(baseNamed)
-
-				if namedToArray || namedSiblingArrays {
-					argExpr := v.convExpr(arg, nil)
-
-					if v.needsParentheses(arg) {
-						argExpr = fmt.Sprintf("(%s)", argExpr)
-					}
-
-					// A deref-aliased pointer param/receiver renders as the wrapper VALUE — a
-					// ref-local alias of the real storage, so its `Value` property already runs in
-					// place. A genuine box (field box `Ꮡs.of(…)`, heap box `Ꮡss`) derefs through the
-					// ref-returning ж<T>.Value first — NOT `~` (operator ~ returns a COPY, which would
-					// materialize a virgin backing on the temp and orphan every write — the
-					// SetCanonicalBytes-on-a-fresh-Scalar shape).
-					if !v.exprIsDerefAliasedPointer(arg) {
-						argExpr = fmt.Sprintf("%s.Value", argExpr)
-					}
-
-					if namedToArray {
-						return fmt.Sprintf("%s(%s.Value)", AddressPrefix, argExpr)
-					}
-
-					baseName := convertToCSTypeName(v.getAliasQualifiedTypeName(resultElem, false))
-
-					return fmt.Sprintf("%s((%s)(%s.Value))", AddressPrefix, baseName, argExpr)
+				// A pointer to one array type converted to a pointer to another, `(*[3]int)(&b)`, `(*sib)(&b)`,
+				// `(*arr)(&a)`: the converted pointer is the same pointer (arrayPointerConversionEmission).
+				if emission, ok := v.arrayPointerConversionEmission(arg, argElem, resultElem); ok {
+					return emission
 				}
 
 				if structPair {

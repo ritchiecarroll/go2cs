@@ -141,7 +141,7 @@ internal static class GoArrayElement<T>
 [Serializable]
 [System.Diagnostics.DebuggerDisplay("len = {Length}")]
 [System.Diagnostics.DebuggerTypeProxy(typeof(array<>.DebugView))]
-public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>, IEquatable<IArray>, IGoZeroShaped, IGoEquatable, IGoValueAssign<array<T>>, IUnsizedArray
+public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>, IEquatable<IArray>, IGoZeroShaped, IGoEquatable, IGoValueAssign<array<T>>, IUnsizedArray, IGoArrayStorage<array<T>, T>
 {
     // A default array (no constructor ran) has no backing at all, where every array the conversion builds has one,
     // even an empty [0]T. Reflection reads that as "no length was recorded" rather than as length 0.
@@ -242,6 +242,15 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         m_low = low;
         m_length = length;
     }
+
+    static array<T> IGoArrayStorage<array<T>, T>.ElementsOf(ref array<T> self) => self;
+
+    static array<T> IGoArrayStorage<array<T>, T>.Over(array<T> elements) => elements;
+
+    // This array's window with its element type hidden, and back (GoArrayShape).
+    internal SharedElements Share() => new(m_array, m_low, m_length);
+
+    internal static array<T> OverShared(in SharedElements shared) => new((T[])shared.Backing!, shared.Low, shared.Length);
 
     /// <summary>
     /// Go's slice-to-array-POINTER conversion, <c>(*[N]T)(s)</c> (Go 1.17): an array that ALIASES

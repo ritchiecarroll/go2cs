@@ -518,6 +518,7 @@
     <Project Path="tests/Behavioral/ArrayLiteralDeclaredLength/ArrayLiteralDeclaredLength.csproj" />
     <Project Path="tests/Behavioral/ArrayOfCrossPackageType/ArrayOfCrossPackageType.csproj" />
     <Project Path="tests/Behavioral/ArrayPassByValue/ArrayPassByValue.csproj" />
+    <Project Path="tests/Behavioral/ArrayPointerConversion/ArrayPointerConversion.csproj" />
     <Project Path="tests/Behavioral/ArrayPointerElementAlias/ArrayPointerElementAlias.csproj" />
     <Project Path="tests/Behavioral/ArrayRangeSnapshot/ArrayRangeSnapshot.csproj" />
     <Project Path="tests/Behavioral/ArrayReassignAliases/ArrayReassignAliases.csproj" />

@@ -127,5 +127,12 @@ internal static class IArrayViewTypeTemplate
                     target.{{IArrayTypeTemplate.AssignMethod(goMethods)}}(source);
                     return target;
                 }
+
+                // As IArrayTypeTemplate's: through the underlying type's own, which gives its lazy backing to THIS wrapper's field.
+                static global::go.array<{{targetTypeName}}> global::go.golib.IGoArrayStorage<{{objectName}}, {{targetTypeName}}>.ElementsOf(ref {{objectName}} self) =>
+                    global::go.golib.GoArrayStorage.ElementsOf<{{typeName}}, {{targetTypeName}}>(ref self.m_value);
+
+                static {{objectName}} global::go.golib.IGoArrayStorage<{{objectName}}, {{targetTypeName}}>.Over(global::go.array<{{targetTypeName}}> elements) =>
+                    new {{objectName}}(global::go.golib.GoArrayStorage.Over<{{typeName}}, {{targetTypeName}}>(elements));
         """;
 }

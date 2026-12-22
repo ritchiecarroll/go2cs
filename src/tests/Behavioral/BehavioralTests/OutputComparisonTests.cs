@@ -251,6 +251,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckArrayPassByValue() => CheckTarget("ArrayPassByValue");
 
     [TestMethod]
+    public void CheckArrayPointerConversion() => CheckTarget("ArrayPointerConversion");
+
+    [TestMethod]
     public void CheckArrayPointerElementAlias() => CheckTarget("ArrayPointerElementAlias");
 
     [TestMethod]

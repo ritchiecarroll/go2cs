@@ -154,6 +154,11 @@ internal static class IArrayTypeTemplate
 
                 {{AssignMembers(structName, goMethods)}}
 
+                // A pointer to this type converts to a pointer to another array type over the same elements (IGoArrayStorage).
+                static {{typeName}} global::go.golib.IGoArrayStorage<{{structName}}, {{targetTypeName}}>.ElementsOf(ref {{structName}} self) => self.{{ValueMember(structName)}};
+
+                static {{structName}} global::go.golib.IGoArrayStorage<{{structName}}, {{targetTypeName}}>.Over({{typeName}} elements) => new {{structName}}(elements);
+
                 {{Claimable(goMethods, "Make",
                     $"public static {structName} Make(nint p1 = 0, nint p2 = -1) => new {structName}();",
                     $"static {structName} ISupportMake<{structName}>.Make(nint p1, nint p2) => new {structName}();")}}
