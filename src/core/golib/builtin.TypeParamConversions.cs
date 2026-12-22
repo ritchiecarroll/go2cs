@@ -469,6 +469,7 @@ public static partial class builtin
     /// as <c>T</c> (<c>t == true</c>, <c>return !t</c>). A defined bool type converts through the wrapper go2cs-gen generates
     /// for it (<see cref="IGoBoolWrapper{TSelf}"/>), with no reflection.
     /// </summary>
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     public static T BoolToType<T>(bool value) where T : new()
     {
         if (typeof(T) == typeof(bool)) return (T)(object)value;
@@ -480,6 +481,7 @@ public static partial class builtin
     /// A <c>~bool</c> type parameter's value as a bool: Go's <c>bool(t)</c>, and <c>t</c> as a condition or an operand of
     /// <c>!</c>, <c>&amp;&amp;</c> and <c>||</c>.
     /// </summary>
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     public static bool TypeToBool<T>(T value) where T : new()
     {
         if (typeof(T) == typeof(bool)) return (bool)(object)value!;
