@@ -159,6 +159,40 @@ public class GoTypeArgZeroTests
         Assert.AreEqual(1, Counted.Built, "one zero is built, to read its bits");
     }
 
+    // `func (c *Cache[K, V]) Get(k K) (V, bool) { v, ok := c.m[k]; return v, ok }`, as the converter writes it.
+    private static (V, bool) Get<V>(map<nint, V> m, nint k) => m[k, builtin.GoZero<V>, true];
+
+    [TestMethod]
+    public void AMapMissOfAnArrayTakesTheLengthTheMapKnows()
+    {
+        map<nint, array<nint>> filled = new(0) { [1] = new array<nint>(3) };
+        (array<nint> v, bool ok) = Get(filled, 2);
+
+        Assert.IsFalse(ok);
+        Assert.AreEqual((nint)3, v.Length, "an entry shows the length");
+        v[0] = 5;
+        Assert.AreEqual((nint)0, filled[1][0], "the zero is an array of its own");
+        Assert.AreEqual((nint)3, filled[2, builtin.GoZero<array<nint>>].Length, "v := m[k]");
+
+        map<nint, array<array<nint>>> nested = new(0) { [1] = new array<array<nint>>(2, () => new array<nint>(4)) };
+
+        Assert.AreEqual((nint)4, Get(nested, 2).Item1[1].Length, "every dimension");
+
+        map<nint, array<nint>> made = GoReflect.WithMapElemDims(new map<nint, array<nint>>(0), 3);
+
+        Assert.AreEqual((nint)3, Get(made, 2).Item1.Length, "the site that made the empty map recorded the length");
+    }
+
+    [TestMethod]
+    public void AMapMissOfAnArrayNoOneSizedStillRefusesByName()
+    {
+        PanicException refusal = Assert.ThrowsException<PanicException>(() => Get(new map<nint, array<nint>>(0), 1));
+
+        StringAssert.Contains(refusal.Message, "has no length in C#");
+        Assert.ThrowsException<PanicException>(() => Get(default(map<nint, array<nint>>), 1), "a nil map");
+        Assert.AreEqual((nint)2, new map<nint, array<nint>>(0)[1, () => new array<nint>(2)].Length, "a concrete site's own zero is asked");
+    }
+
     [TestMethod]
     public void ABareArrayStaysAsItWas()
     {

@@ -1744,6 +1744,15 @@ public static partial class builtin
             "struct holding the parameter (see Known issues)");
     }
 
+    // Whether zero is GoZero<T>() for a bare array T, so that calling it panics: a map that knows the length does not ask it.
+    internal static bool UnsizedZeroRefuses<T>(Func<T> zero) => UnsizedZero<T>.IsArray && zero == RefusingZero<T>.Factory;
+
+    // Apart from UnsizedZero, whose statics every zero of a type parameter reads: only an array T needs the delegate.
+    private static class RefusingZero<T>
+    {
+        internal static readonly Func<T> Factory = GoZero<T>;
+    }
+
     // A constructed zero with no factory yet: the package's factories are registered on the first such ask
     // (GoDeferredRegistrations.ZeroFactories), and a generic struct, which has none, is built through its hook.
     private static T ConstructedZero<T>() =>

@@ -2163,6 +2163,28 @@ length in C#`, where Go runs. Or a conversion prints warning `GO2CS2019` at a ge
 argument, such as `var c Cell[[2]int]` with `type Cell[T any] struct{ V T }`, and the converted program then reads
 `len(c.V)` as 0 where Go reads 2.
 
+You meet it with a generic container of arrays: a cache, a stack or a queue such as `Cache[string, [3]int]`, whose
+methods hand back a zero value when they have nothing to return:
+
+| In a method of `Cache[K, V]`, with `V` an array such as `[3]int` | What happens |
+|---|---|
+| a cache miss, `v, ok := c.m[k]; return v, ok` or `return c.m[k]` | right once the map holds an entry; panics while a map that generic code made is empty |
+| `var zero V; return zero`, a named result `(v V, ok bool)`, `new(V)` | panics |
+| a receive from a closed channel, `v, ok := <-c.ch` with `ch chan V` made by generic code | an array of length 0, with no message |
+| a failed type assertion, `v, ok := x.(V)` | an array of length 0, with no message |
+
+**Workaround.** Put the array in a struct and use the struct as the type argument:
+
+```go
+type row struct{ v [3]int }
+
+c := NewCache[string, row]() // not NewCache[string, [3]int]()
+```
+
+Every form in the table is then right, and so are `make([]V, n)` and `iter.Pull`: a struct's constructor knows the
+length of its array. A named array type (`type row [3]int`), a pointer (`Cache[string, *[3]int]`) and a slice
+(`Cache[string, []int]`) work too.
+
 **Cause.** C# spells every Go `[N]E` as the one `array<E>`, so the length of an unnamed array is held in the array
 value and not in its type. A zero value built from the type alone has no length to build from. go2cs carries the
 length into an unexported generic function (see
@@ -2174,6 +2196,8 @@ and nowhere else:
   with the message above when the type argument is an unnamed array. It is right for every other type argument. In a
   generic function, the zero value of a generic struct that holds the function's type parameter by value panics the
   same way (`var w wrap[A]` with `type wrap[A ~[2]T] struct{ arr A }`), though the function's own `var a A` is right. A
+  miss of `map[K]T` itself (a cache's `v, ok := c.m[k]; return v, ok`) is right when the map knows the length: it holds
+  an entry, or it was made outside generic code. A miss of an empty map that generic code made panics. A
   comma-ok map read whose value a miss never shows (`_, ok := m[k]`; `if v, ok := m[k]; ok { ... }`, or
   `ok && ...`, that does not read `v` in an `else`; `if v, ok := m[k]; !ok || ... { ... }` that does not read `v` in
   its body, as `maps.Equal` and `maps.EqualFunc` do) does not panic. Nor does a `new(T)` that the next statement overwrites (`p := new(T); *p = v`), which
@@ -2205,9 +2229,8 @@ any other length when the program runs: `Table[string, [0]int]` and `Table[strin
 `Table<@string, array<nint>>`, so a method sees the same type argument for both. Use a named type
 (`type Empty [0]int`) or a slice.
 
-**Workaround.** Use a pointer or a slice type argument (`Cell[*[2]int]`, `Cell[[]int]`). A named array type argument
-(`Cell[A2]`) also gives the right zero value. Giving the field a value (`Cell[[2]int]{V: [2]int{}}`) is right too,
-but the conversion still warns at that site, and a map miss has no field to set.
+For a generic struct such as `Cell[T]`, giving the field a value (`Cell[[2]int]{V: [2]int{}}`) is right too, but the
+conversion still warns at that site, and a map miss has no field to set.
 
 A copy of such a struct value (`m["k"] = x`, `y := m["k"]`), with an unnamed or a named array type argument, does
 not build: `CS1061`, `ΔClone` is not defined on `Cell<array<nint>>`. A pointer or a slice type argument builds.

@@ -3874,6 +3874,9 @@ read `p`, and a `T` whose zero would be tested; any other shape keeps `@new<T>()
 
 The map read passes `builtin.GoZero` as its miss factory, called only on a miss, because the map's own
 miss zero must not panic: golib's map, channel and type-assertion zeros read an internal unchecked form.
+The map asks that factory last. For an array element it first takes the length it knows, from the entry it holds or from
+the record the site that made it left (`GoReflect.MapElemArrayDims`), so a cache's `Get` misses with a whole zero once
+the cache holds an entry; only an empty map that generic code made refuses.
 A comma-ok read whose value a miss never shows keeps the plain read: a blank value, as in `Has`; `if v, ok := m[k]; ok { … }`
 or `ok && …` with no `else` that reads `v`; and `if v, ok := m[k]; !ok || … { … }` whose body does not read `v`, the
 form `maps.Equal` and `maps.EqualFunc` use (every later operand of such a chain runs only on a hit).
