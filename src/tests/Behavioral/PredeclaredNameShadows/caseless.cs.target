@@ -56,6 +56,51 @@ internal static partial void caseless() {
     fmt.Println(o.挨拶(), o.Extra.倍(), new 関数(((Func<世界, nint>)(main_package.挨拶))).呼ぶ(w), new 箱<nint>(8).中());
     var (f, _) = reflect.TypeOf(w).FieldByName("名前");
     fmt.Println(f.PkgPath != ""u8, f.IsExported(), reflect.TypeOf(o).Field(0).IsExported());
+    reflected();
 }
+
+partial struct mixed {
+    internal nint n;
+}
+
+internal static nint Upper(this mixed m) { return m.n; }
+internal static nint lower(this mixed m) { return m.n + 1; }
+internal static nint 無(this mixed m) { return m.n + 2; }
+internal static nint Écrit(this mixed m) { return m.n + 3; }
+
+partial interface mixer {
+    nint Upper();
+    nint lower();
+    nint 無();
+}
+
+internal static void reflected() {
+    var m = new mixed(1);
+    var t = reflect.TypeOf(m);
+    fmt.Println(t.NumMethod(), t.Method(0).Name, t.Method(1).Name, m.lower(), m.無());
+    foreach (var (_, name) in range(slice<@string>(["Upper", "lower", "無", "Écrit"]))) {
+        var (method, ok) = t.MethodByName(name);
+        fmt.Println(name, ok, method.IsExported(), reflect.ValueOf(m).MethodByName(name).IsValid());
+    }
+
+    ref var x = ref heap<mixer>(out var Ꮡx);
+
+    x = m;
+    var v = reflect.ValueOf(Ꮡx).Elem();
+    fmt.Println(v.Type().NumMethod());
+    foreach (var i in range(v.Type().NumMethod())) {
+        var method = v.Type().Method(i);
+        fmt.Println(method.Name, method.IsExported(), method.PkgPath, called(v.Method(i)));
+    }
+}
+
+internal static @string /*result*/ called(reflect.Value method) { @string result = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("called.func1")] () => {
+        var r = recover(); if (r != nil) {
+            result = fmt.Sprint("panic: ", r);
+        }
+    }, ref ᒐ);
+    result = fmt.Sprint(method.Call(default)[0]);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return result; }
 
 } // end main_package

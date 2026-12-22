@@ -36,6 +36,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<mixed, mixer>]
 [assembly: GoImplement<世界, 話す>]
 // </InterfaceImplementations>
 
@@ -50,7 +51,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("caseless.go", "caseless.cs", "AAwagoKU/LgAChKUupSCgoKCgoKCgoKC")]
+[assembly: GoPositionMap("caseless.go", "caseless.cs", "AAwagoKU/LgAChKUupSCgoKCgoKCgoKCguqCgoIABxSCgoKCgoKmooKCgoK4goKCpg==", "93-97:1", "", "", "", "98:42,99:9")]
 [assembly: GoPositionMap("guards.go", "guards.cs", "6oKUpLS4gpS0uIK0pJSmgoKCggAKDpSClKS0grSUpoKUxJSmgqSCgpSmgoI=", "84-84:1")]
 [assembly: GoPositionMap("main.go", "main.cs", "zoKCgoI=")]
 [assembly: GoPositionMap("nils.go", "nils.cs", "6oKCgqagpKKClKaCgqaCgoKUgIKkgICAkoKUpoKCgoKmgoKCpoKSgpKSgg==", "33-33:1")]
@@ -70,9 +71,11 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface mixer {}
     internal partial interface number<ΔT> {}
     internal partial interface stringer {}
     [GoValueClone("v")] internal partial struct holder<Δstring> {}
+    internal partial struct mixed {}
     internal partial struct name {}
     [GoValueClone("error", "b")] internal partial struct pair<Δerror, Δnil> {}
     [GoValueClone("v")] internal partial struct 箱<T> {}

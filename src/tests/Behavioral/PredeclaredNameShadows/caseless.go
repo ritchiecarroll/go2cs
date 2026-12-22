@@ -53,4 +53,47 @@ func caseless() {
 	fmt.Println(o.挨拶(), o.Extra.倍(), 関数(世界.挨拶).呼ぶ(w), 箱[int]{8}.中())
 	f, _ := reflect.TypeOf(w).FieldByName("名前")
 	fmt.Println(f.PkgPath != "", f.IsExported(), reflect.TypeOf(o).Field(0).IsExported())
+	reflected()
+}
+
+type mixed struct{ n int }
+
+func (m mixed) Upper() int { return m.n }
+func (m mixed) lower() int { return m.n + 1 }
+func (m mixed) 無() int     { return m.n + 2 }
+func (m mixed) Écrit() int { return m.n + 3 }
+
+type mixer interface {
+	Upper() int
+	lower() int
+	無() int
+}
+
+// Reflection counts and finds exported methods alone on a concrete type, every method on an interface type, and refuses
+// to call an unexported one through an interface value.
+func reflected() {
+	m := mixed{1}
+	t := reflect.TypeOf(m)
+	fmt.Println(t.NumMethod(), t.Method(0).Name, t.Method(1).Name, m.lower(), m.無())
+	for _, name := range []string{"Upper", "lower", "無", "Écrit"} {
+		method, ok := t.MethodByName(name)
+		fmt.Println(name, ok, method.IsExported(), reflect.ValueOf(m).MethodByName(name).IsValid())
+	}
+
+	var x mixer = m
+	v := reflect.ValueOf(&x).Elem()
+	fmt.Println(v.Type().NumMethod())
+	for i := range v.Type().NumMethod() {
+		method := v.Type().Method(i)
+		fmt.Println(method.Name, method.IsExported(), method.PkgPath, called(v.Method(i)))
+	}
+}
+
+func called(method reflect.Value) (result string) {
+	defer func() {
+		if r := recover(); r != nil {
+			result = fmt.Sprint("panic: ", r)
+		}
+	}()
+	return fmt.Sprint(method.Call(nil)[0])
 }
