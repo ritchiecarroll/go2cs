@@ -17,14 +17,14 @@ import (
 	"testing"
 )
 
-// TestGenericDefinedMethodValueKnownIssuePinned pins what the converter writes today for a METHOD VALUE of a method a
-// generic defined type promotes (`type G[T any] gbase[T]`, gbase embedding a struct whose Set has a pointer
-// receiver): `Ꮡg.Set`, a member the box does not have (CS1061), because no promoted method-set entries are emitted for
-// a generic defined type (definedTypePromotedForwarders.go, "Not covered"). A type defined in a function body has the
-// same gap and the same method values: `l.Set` (CS1061) and `(&l).Set` (CS1929). docs/KnownIssues.md discloses both.
-// The calls beside them convert and run. The pin exists so a change to this emission, the fix included, fails here
-// and points at the entry, which must then be updated or retired.
-func TestGenericDefinedMethodValueKnownIssuePinned(t *testing.T) {
+// TestLocalDefinedMethodValueKnownIssuePinned pins what the converter writes today for a METHOD VALUE of a method a type
+// defined in a function body promotes (`type local base` in main, base embedding a struct whose Set has a pointer
+// receiver): `l.Set` names `Ꮡl.Set`, a member the box does not have (CS1061), and `(&l).Set` binds no extension
+// (CS1929), because no promoted method-set entries are emitted for such a type (definedTypePromotedForwarders.go, "Not
+// covered"). docs/KnownIssues.md discloses it. The call beside them converts and runs. A generic defined type had the
+// same gap; it has its entries now, and its arms hold that. The pin exists so a change to this emission, the fix
+// included, fails here and points at the entry, which must then be updated or retired.
+func TestLocalDefinedMethodValueKnownIssuePinned(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
 	root := t.TempDir()
@@ -97,8 +97,8 @@ func main() {
 	for _, arm := range []struct {
 		name, want string
 	}{
-		{"the call binds through the embed", "Ꮡg.of(gdefined<@string>.Ꮡinner).Set(1);"},
-		{"the method value names a member the box does not have", "var gf = Ꮡg.Set;"},
+		{"the generic type's entry", "Set<T>(this ref gdefined<T> recvᴛ, nint v) =>"},
+		{"the generic type's method value binds the entry's box form", "var gf = Ꮡg.Set;"},
 		{"the function-local call binds through the embed", "Ꮡl.of(main_local.Ꮡinner).Set(3);"},
 		{"the function-local method value names a member the box does not have", "var lf = Ꮡl.Set;"},
 		{"the function-local method value off the address binds no extension", "var la = (nint p1) => recvʗ1.Set(p1);"},
@@ -108,8 +108,8 @@ func main() {
 		}
 	}
 
-	if strings.Contains(main, "GoPromoted") {
-		t.Errorf("a promoted method-set entry is emitted for the generic or the function-local defined type")
+	if strings.Count(main, "// Go method set entry for ") != 1 {
+		t.Errorf("a promoted method-set entry is emitted for the function-local defined type")
 	}
 
 	// The entry the pin points at exists under that anchor.

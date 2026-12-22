@@ -232,7 +232,7 @@ public abstract partial class ж<T>
     /// identical nils and <c>reflect.TypeFor[map[[2]int32]bool]().Key().Len()</c> refused. Interned per
     /// <c>(T, keyDims, dims)</c> for <see cref="NilBoxOfDims"/>'s reason: one Go type, one typed nil.
     /// </remarks>
-    public static ж<T> NilBoxOfKeyDims(long[] keyDims, params long[] dims)
+    [EditorBrowsable(EditorBrowsableState.Never)] public static ж<T> NilBoxOfKeyDims(long[] keyDims, params long[] dims)
     {
         if (keyDims is not { Length: > 0 })
             return NilBoxOfDims(dims);

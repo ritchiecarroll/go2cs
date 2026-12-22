@@ -122,10 +122,30 @@ public static bool Eq<T>(T a, T b)
 ```
 
 A set without `bool` keeps every operator it had (`int64 | float64` still lifts the arithmetic, equality and ordering
-interfaces). `!`, `&&`, `||`, conditions, constants and conversions on a `~bool` parameter do not convert ([Known issues](../KnownIssues.md#bool-operations-on-a-bool-type-parameter-do-not-compile)).
+interfaces).
 (Guarded by `UnionBoolConstraint`: otel's `sliceElem` and `SliceValue`, `==` and `!=` over unions holding `bool`,
 `~bool` alone and a defined bool type, values vs Go.)<!-- 2026-12-01 (R, H's wall 8, COORD 235827Z): census in the
 seat's RED/CURE messages; std 0 sites on five targets, otel 1.44.0 four type parameters and one interface. -->
+
+A parameter whose set is bool alone also takes constants, conditions, logical operators and conversions. A bool that Go types
+as the parameter goes through golib's `BoolToType<T>`, and a value of it that C# needs as a bool through `TypeToBool`:
+
+```go
+func other[T ~bool](a T) T {
+	if !a { return true }
+	return a == false
+}
+```
+
+<!-- illustration: the emission of the Go function above -->
+```csharp
+if (!builtin.TypeToBool(a)) {
+    return builtin.BoolToType<T>(true);
+}
+return builtin.BoolToType<T>(AreEqual(a, builtin.BoolToType<T>(false)));
+```
+
+(See `boolTypeParam.go`; guarded by `BoolTypeParam`.)
 
 ## A single-term pointer constraint `[P *T]` erases the parameter to `ж<T>`
 
@@ -1402,8 +1422,9 @@ argument, and the constraint may hold `comparable` beside its methods.
 
 A body that can tell the interface from the value takes a witness from its own declaration instead, so `S` stays the
 caller's type. It observes a zero value of `S` (`var s S`, `any(x).(S)`, a named result); it makes a `[]S`, a map or a
-channel of `S`; it declares a type that names `S`; or it converts something that holds an `S` to an interface
-(`fmt.Printf("%T", &s)`). A body that does one of these through another generic function takes it too:
+channel of `S`; it declares a type that names `S`; it converts something that holds an `S` to an interface
+(`fmt.Printf("%T", &s)`); or it reads the memory of an `S` through package `unsafe` (`unsafe.Sizeof(s)`,
+`unsafe.Pointer(&s)`). A body that does one of these through another generic function takes it too:
 
 <!-- source: src/tests/Behavioral/ForeignValueConstraintBody/lib/lib.go:49-50 -->
 ```go
@@ -3783,9 +3804,9 @@ internal static @string toStr<T>(T t)
 ```
 The same conversion covers Go's `T(s)` and `var s T = "a"`, which declares `T` rather than `any`, and a switch over `T`: a label that meets `T` is a call, never a C# constant, so it takes a `when` guard (`case var ᴛ when AreEqual(ᴛ, builtin.StringToType<T>("off"u8))`, and in a tagless switch `case {} when t > builtin.StringToType<T>("m")`). A numeric type parameter's labels take the same guard over `ConvertToType<T>`. Conversions out of `T` read it through the byte sequence: `[]byte(t)` is `t.ToSlice()`, `[]rune(t)` is `slice<rune>(t.ToGoString())`, `Mode(t)` is `((Mode)t.ToGoString())` and `copy(b, t)` is `copy(b, t.ToGoString())`. A `min` or `max` of three or more arguments over any type parameter nests as two-argument calls, `min(min(a, b), builtin.StringToType<T>("m"u8))`: golib's many-argument overload asks `IComparable<T>`, which the emitted constraint does not carry, and Go's rule over n values is its pair rule applied left to right (NaN and signed zero included). The comparison is the reason the conversion is not optional: without it `t == c` compared a `Mode` with an `@string` through `AreEqual`'s object overload and answered false where Go answers true.
 
-`StringToType<T>` throws `NotSupportedException` only for a type argument that lacks the `IGoStringWrapper<T>` member, and go2cs-gen gives that member to every defined string type, hand-owned files included; the one type that could lack it is a hand-written struct that does not pass through go2cs-gen, and no string-only constraint in std is instantiated with one.
-<!-- the throw: src/core/golib/builtin.TypeParamConversions.cs:469 `StringWrapperOf<T>.Instance ?? throw new NotSupportedException`; the member:
-     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:764 `.FromString(@string value) => new`.
+`StringToType<T>` panics by name only for a type argument that lacks the `IGoStringWrapper<T>` member, and go2cs-gen gives that member to every defined string type, hand-owned files included; the one type that could lack it is a hand-written struct that does not pass through go2cs-gen, and no string-only constraint in std is instantiated with one.
+<!-- the throw: src/core/golib/builtin.TypeParamConversions.cs:502 `StringWrapperOf<T>.Instance ?? throw new PanicException`; the member:
+     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:776 `.FromString(@string value) => new`.
      Census of string-only constraints in std instantiated with a hand-written struct: 0 (C1, the CS0315 ~string seat). -->
 
 The conversion is a separate method rather than a `ConvertToType<T>(@string)` overload: `@string` converts implicitly from a rune, so an `@string` overload would make the numeric `ConvertToType<T>(int literal)` calls ambiguous.

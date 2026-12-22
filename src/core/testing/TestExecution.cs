@@ -1028,6 +1028,11 @@ public sealed partial class TestExecution
                 }
             }
 
+            // The root is live, so Go hands it the record; it prints none, with or without -v. gin's TestH2c logs what
+            // http.Serve answered once its listener is closed.
+            if (m_runner.RootIsLive)
+                return;
+
             throw builtin.panic(LogAfterCompleteText(Name, text));
         }
     }
@@ -1080,7 +1085,7 @@ public sealed partial class TestExecution
     /// </summary>
     internal go.io_package.Writer Output()
     {
-        if (Destination() is null)
+        if (Destination() is null && !m_runner.RootIsLive)
             throw builtin.panic($"Output called after {Name} has completed");
 
         lock (m_syncRoot)
@@ -1099,7 +1104,7 @@ public sealed partial class TestExecution
     /// </remarks>
     internal void WriteOutput(ReadOnlySpan<byte> p)
     {
-        if (Destination() is null)
+        if (Destination() is null && !m_runner.RootIsLive)
             throw builtin.panic($"Write called after {Name} has completed");
 
         lock (m_syncRoot)

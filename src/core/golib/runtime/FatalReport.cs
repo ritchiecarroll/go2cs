@@ -282,15 +282,26 @@ namespace go.golib;
     /// Never returns.
     /// </summary>
     /// <remarks>
-    /// A Debug golib throws instead, as <c>builtin.fatal</c> has always done there, so a debugger stops at
-    /// the report.
+    /// A Debug golib throws a <see cref="GoFatalException"/> first, so a debugger stops at the wait. No
+    /// <c>recover()</c> sees it, and golib's backstop then writes the same report.
     /// </remarks>
     [DoesNotReturn]
     public static void Deadlock(string text)
     {
     #if DEBUG
-        throw new InvalidOperationException($"fatal error: {text} [2]");
+        throw new GoFatalException(text);
     #else
+        ReportDeadlock(text);
+    #endif
+    }
+
+    /// <summary>
+    /// The deadlock report itself, then exit status 2. A Debug golib comes here from its backstop, with the
+    /// <see cref="GoFatalException"/> nothing caught.
+    /// </summary>
+    [DoesNotReturn]
+    internal static void ReportDeadlock(string text)
+    {
         // Every goroutine in a forever wait polls, so each one finds the deadlock. The first claims the
         // report (Go's paniclk) and the others wait behind it and never print a second one.
         MainExit.AwaitReportOwner();
@@ -300,7 +311,6 @@ namespace go.golib;
             CrashReport.EnsureRuntimeInitialized();
 
         Report(Format(text, DeadlockRenderer));
-    #endif
     }
 
     // stderr first and guarded on its own, then the crash descriptor, then the exit, on every path (see Fatal).

@@ -103,7 +103,7 @@ public class TrimStage3c2aTests
         Assert.IsInstanceOfType(named, typeof(sort.IntSlice));
         Assert.AreEqual((nint)2, ((sort.IntSlice)named).Length);
 
-        Assert.ThrowsException<InvalidOperationException>(() => GoReflect.MakeContainer(typeof(Plain)), "a type with no make is refused by name");
+        Assert.ThrowsException<PanicException>(() => GoReflect.MakeContainer(typeof(Plain)), "a type with no make is refused by name");
     }
 
     [TestMethod]

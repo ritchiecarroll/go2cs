@@ -1339,6 +1339,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			}
 		}
 
+		// A bool type parameter on either end, `T(b)` or `bool(t)` with T ~bool (boolTypeParam.go).
+		if converted, ok := v.boolTypeParamConversion(callExpr, arg, expr, targetTypeName); ok {
+			return converted
+		}
+
 		// A slice type parameter on either end, `T(s)` or `string(t)` with T ~[]byte (sliceTypeParamConversion.go).
 		if converted, ok := v.sliceTypeParamConversion(callExpr, arg, expr); ok {
 			return converted
@@ -1466,6 +1471,14 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		if targetTP, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.TypeParam); ok && typeParamIsNumeric(targetTP) {
 			if tv, ok := v.info.Types[arg]; ok && tv.Value != nil {
 				return fmt.Sprintf("builtin.ConvertToType<%s>(%s)", targetTypeName, v.typeParamConstText(arg, expr))
+			}
+		}
+
+		// A complex VALUE converted to a complex type parameter, `T(complex(d, 0))` with T ~complex64 | ~complex128. The
+		// cast picks the overload: a complex64 operand widens to complex128 exactly.
+		if targetTP, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.TypeParam); ok && typeParamIsNumeric(targetTP) {
+			if basic, ok := v.info.TypeOf(arg).Underlying().(*types.Basic); ok && basic.Info()&types.IsComplex != 0 {
+				return fmt.Sprintf("builtin.ConvertToType<%s>((complex128)%s)", targetTypeName, expr)
 			}
 		}
 
@@ -2423,6 +2436,17 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 							}
 							callExprContext.castArgToType[i] = v.getCSharpTypeName(deferParamType)
 						}
+					}
+
+					// A defined type passed for the unnamed type under it, or the other way round (`go split(U)` with
+					// `type PS *dch` and `func split(in *dch)`): Go assigns one to the other, and the direct call
+					// converts implicitly, but the method-group form infers its type argument from the argument
+					// alone (CS0123).
+					if !context.renderParams && isDefinedToUnnamedAssignment(v.info.TypeOf(callExpr.Args[i]), deferParamType) {
+						if callExprContext.castArgToType == nil {
+							callExprContext.castArgToType = make(map[int]string)
+						}
+						callExprContext.castArgToType[i] = v.getCSharpTypeName(deferParamType)
 					}
 
 					v.markDeferFuncLitArg(callExpr, i, deferParamType, context, callExprContext)
@@ -3671,6 +3695,14 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		// infers T from the element (the untyped wrapper) while the `slice<T>` overloads infer T
 		// from the slice. Cast such elements to the slice's element type, matching Go's implicit
 		// conversion and the already-working explicitly-converted element pattern (`uint16(r)`).
+		// `append(s)` with no values is s. Over a defined slice type C# took the wrapper for the values of an append to
+		// a []byte (CS1503), so it is written as s.
+		if ident.Name == "append" && len(callExpr.Args) == 1 {
+			if _, isNamed := types.Unalias(v.info.TypeOf(callExpr.Args[0])).(*types.Named); isNamed {
+				return v.convExpr(callExpr.Args[0], nil)
+			}
+		}
+
 		if ident.Name == "append" && len(callExpr.Args) >= 2 && !callExpr.Ellipsis.IsValid() {
 			// A Go array VALUE appended as a slice ELEMENT (`append(rows, arr)` with rows of
 			// type [][3]int) is copied into the new slot; an existing-storage array element
@@ -9622,4 +9654,26 @@ func (v *Visitor) proxiedParameterBox(callExpr *ast.CallExpr, i int) (string, bo
 	}
 
 	return v.getCSharpTypeName(instance.TypeArgs.At(typeParam.Index())), true
+}
+
+// isDefinedToUnnamedAssignment reports whether a value of type from is assignable to a variable of type to because
+// exactly one of the two is a defined type and the other is the unnamed composite type under it.
+func isDefinedToUnnamedAssignment(from, to types.Type) bool {
+	if from == nil || to == nil || types.IsInterface(from) || types.IsInterface(to) {
+		return false
+	}
+
+	_, fromNamed := types.Unalias(from).(*types.Named)
+	_, toNamed := types.Unalias(to).(*types.Named)
+
+	if fromNamed == toNamed || !types.Identical(from.Underlying(), to.Underlying()) {
+		return false
+	}
+
+	switch from.Underlying().(type) {
+	case *types.Pointer, *types.Slice, *types.Map, *types.Chan, *types.Array:
+		return true
+	}
+
+	return false
 }

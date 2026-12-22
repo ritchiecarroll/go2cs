@@ -46,6 +46,8 @@ using static go.main_package;
 [assembly: GoImplement(typeof(G<>), typeof(Errorer))]
 [assembly: GoImplement<L, Errorer>(Pointer = true)]
 [assembly: GoImplement<LL, Errorer>]
+[assembly: GoImplement<TT, testing_package.TB>(Pointer = true)]
+[assembly: GoImplement<TT, testing_package.TB>]
 [assembly: GoImplement<V, Errorer>(Pointer = true)]
 [assembly: GoImplement<V, Errorer>]
 // </InterfaceImplementations>

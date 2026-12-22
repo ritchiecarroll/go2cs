@@ -62,16 +62,15 @@ func (v *Visitor) visitIdent(ident *ast.Ident, identType types.Type, name string
 				name = fmt.Sprintf("%s_%s", v.currentFuncName, name)
 			}
 
-			// NOTE: a local type lifted through THIS path is an identity/wrapper declaration
-			// (`type myInt int`), which names no fields and so can never reference an enclosing
-			// type parameter. The generic-lift threading lives in visitStructType, where the
-			// declaration that CAN carry one is emitted.
 			preLiftIndentLevel = v.indentLevel
 			v.indentLevel = 0
 		}
 
 		name = v.getUniqueLiftedTypeName(name)
-		v.liftedTypeMap[identType] = name
+
+		// `type num int` in a generic function binds the function's parameters, as every local defined type does
+		// (localTypeUsedTypeParams); the declaration below writes the same list.
+		v.liftedTypeMap[identType] = name + v.liftedDeclTypeParams(identType, "")
 	}
 
 	if target == nil {
@@ -122,6 +121,7 @@ func (v *Visitor) visitIdent(ident *ast.Ident, identType types.Type, name string
 		// the array and map shells do; without them the declaration is a non-generic struct over the uses'
 		// `ID<T>` (CS0308).
 		typeParams, constraints := v.getGenericDefinition(identType)
+		typeParams = v.liftedDeclTypeParams(identType, typeParams)
 		inlineAttrs := v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord+wrapperValueCloneAttr(identType))
 
 		v.writeString(target, "%s%spartial struct %s%s%s%s;", inlineAttrs, access, getSanitizedIdentifier(name), typeParams, goTypeComment, constraints)

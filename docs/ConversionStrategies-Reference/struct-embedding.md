@@ -562,7 +562,7 @@ build. The getter holds only the warm path, a null test and a load, and is marke
 touch, which allocates and publishes, is the out-of-line `materializeValue()`, so
 that an element loop over a named array inlines its reads as it does over `array<E>`.
 <!-- the warm/cold split landed 2026-10-22:
-     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:501 `get => m_value is { } value ? value.Value`
+     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:503 `get => m_value is { } value ? value.Value`
 --> The CAS publish
 is unchanged by the split: `materializeValue()` publishes into the same `m_value` of the same wrapper.
 
@@ -1372,6 +1372,22 @@ calling the method through the embed path Go's promotion walks:
 // Go method set entry for 'List.GetKind()', which List promotes from an embedded field; List is defined over it.
 [global::go.GoPromoted(Depth = 1)] public static @string GetKind(this List recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<List, metav1.List>(ref recvᴛ).TypeMeta.GetKind();
 ```
+
+- **A generic defined type's entries are generic methods over its own type parameters.** With
+  `type gdefined[T comparable] gbase[T]`, where `gbase` embeds `counter`:
+
+  <!-- source: src/tests/Behavioral/ForeignGenericInstantiations/defined.cs.target:31-32 -->
+  ```csharp
+  // Go method set entry for 'gdefined.Add()', which gbase promotes from an embedded field; gdefined is defined over it.
+  [global::go.GoPromoted(Depth = 1)] internal static nint Add<T>(this ref gdefined<T> recvᴛ, nint n) => global::System.Runtime.CompilerServices.Unsafe.As<gdefined<T>, gbase<T>>(ref recvᴛ).counter.Add(n);
+  ```
+
+  The type parameters and their clauses are the ones the type itself is declared with. Without the entries a call
+  still went through the embed, but a method value named nothing (CS1061), and the adapter of an interface the type
+  satisfies bound no method (CS1929). A type declared in a function body still has no entries.
+  Guarded by `ForeignGenericInstantiations` (defined.go): value, pointer and pointer-embed methods, a third package's
+  methods, a chain of defined types, a constraint with a method, a type of another package, and method values,
+  method expressions, defers and run-time assertions through them.
 
 - **The entry brings the method's package namespace into scope.** `GetKind` is an extension method
   of the package that declares it, and a file can reach that package only through an aliased import

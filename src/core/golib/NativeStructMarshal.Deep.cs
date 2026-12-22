@@ -19,8 +19,9 @@ namespace go;
 public static unsafe partial class NativeStructMarshal
 {
     /// <summary>
-    /// The windows funnel's form: every token argument crosses as a DEEP, identity-mapped Go-layout native
-    /// copy -- pointer fields included -- and every copy is decoded back after the call.
+    /// The windows funnel's form, and the linux keystone's when an argument has a pointer field: every token
+    /// argument crosses as a DEEP, identity-mapped Go-layout native copy -- pointer fields included -- and every
+    /// copy is decoded back after the call.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -44,8 +45,8 @@ public static unsafe partial class NativeStructMarshal
     ///     because a callee given <c>&amp;entries[0]</c> and a count reads <c>count</c> entries.
     ///   </description></item>
     ///   <item><description>
-    ///     EVERY COPY COMES BACK. After the call, success or failure, each copy is decoded into the storage it
-    ///     came from. A pointer word the callee CHANGED decodes as the address it wrote: nil for 0, the copied
+    ///     EVERY COPY COMES BACK. After the call, success or failure, each field and array element the callee
+    ///     changed is decoded into the storage it came from, and nothing else is written. A pointer word the callee CHANGED decodes as the address it wrote: nil for 0, the copied
     ///     box when it names a copy, and otherwise a native-address box (<see cref="NativeBox{T}"/>, the
     ///     kernel-returned kind), so an OUT word such as <c>SetEntriesInAcl</c>'s <c>newACL</c> reaches the
     ///     caller's <c>LocalFree</c> as the real address.
@@ -72,7 +73,13 @@ public static unsafe partial class NativeStructMarshal
     /// each <c>Buf</c> until the completion is harvested, so every argument they pass is already an address.
     /// </para>
     /// </remarks>
-    public static TResult CallDeep<TState, TResult>(ReadOnlySpan<nuint> args, TState state, delegate*<TState, ReadOnlySpan<nuint>, TResult> invoke)
+    public static TResult CallDeep<TState, TResult>(ReadOnlySpan<nuint> args, TState state, delegate*<TState, ReadOnlySpan<nuint>, TResult> invoke) =>
+        callDeep(args, keepUnprovable: false, state, invoke);
+
+    // keepUnprovable is the linux keystone's rule for an ARGUMENT this class cannot carry and cannot name a field of: a
+    // token that resolves to nothing, or a layout that cannot be proven, stays a token and the kernel answers EFAULT, as
+    // it does in the flat form. The windows funnel refuses both by name.
+    private static TResult callDeep<TState, TResult>(ReadOnlySpan<nuint> args, bool keepUnprovable, TState state, delegate*<TState, ReadOnlySpan<nuint>, TResult> invoke)
     {
         Span<nuint> marshalled = stackalloc nuint[args.Length];
         args.CopyTo(marshalled);
@@ -83,10 +90,13 @@ public static unsafe partial class NativeStructMarshal
         {
             for (int i = 0; i < marshalled.Length; i++)
             {
-                if (ManagedPointerTokens.IsTaggedToken(marshalled[i]))
-                    marshalled[i] = call.AddressOf(marshalled[i], $"argument {i}");
+                if (!ManagedPointerTokens.IsTaggedToken(marshalled[i]) || keepUnprovable && isUnprovable(marshalled[i]))
+                    continue;
+
+                marshalled[i] = call.AddressOf(marshalled[i], $"argument {i}");
             }
 
+            call.Snapshot();
             TResult result = invoke(state, marshalled);
             call.DecodeAll();
             return result;
@@ -96,6 +106,10 @@ public static unsafe partial class NativeStructMarshal
             call.FreeAll();
         }
     }
+
+    private static bool isUnprovable(nuint token) =>
+        ManagedPointerTokens.Resolve(token) is not { } box || PointeeTypeOfValue(WidestAtSameAddress(box)) is not { } type ||
+        !HasDeepImage(type) && shapeOf(type, nilPointersAsZero: false).PointerField is null;
 
     /// <summary>Whether a token argument of Go type <paramref name="type"/> can cross the deep form (the guard's probe).</summary>
     internal static string? DeepRefusal(Type type) => deepRefusal(type, 0, new HashSet<Type>());
@@ -116,10 +130,9 @@ public static unsafe partial class NativeStructMarshal
     /// view crosses as a token at all).
     /// </para>
     /// <para>
-    /// A WIDENED copy is the whole root, and the decode after the call writes the whole root back: a field of it the
-    /// callee did not touch is rewritten with the value it had when the call began, so a write another goroutine makes
-    /// to a sibling field DURING the call is lost. Go has no such window. Every caller of this shape today passes a
-    /// call-local root (os_windows_test.go's createDirLink, whose rdb lives in createMountPoint or createSymbolicLink).
+    /// A WIDENED copy is the whole root, and only what the callee changed is written back: a connection whose first
+    /// field is the header recvmsg blocks on keeps what another goroutine writes to its other fields meanwhile. The
+    /// store goes through the narrowest view that holds every changed byte (<see cref="DeepCopy.Narrow"/>).
     /// </para>
     /// </remarks>
     internal static object WidestAtSameAddress(object box)
@@ -153,6 +166,8 @@ public static unsafe partial class NativeStructMarshal
         {
             case GoReflect.Pointer:
                 return pointerFieldElement(type) is null ? type.Name : null;
+            case GoReflect.Array when InlineArrayLength(type) > 0:
+                return Leaf.Of(type) is null ? type.Name : null;
             case GoReflect.Array:
                 Type? element = ElementType(type);
                 return element is null ? type.Name : deepRefusal(element, depth + 1, active) is { } inner ? "[]" + inner : null;
@@ -215,11 +230,45 @@ public static unsafe partial class NativeStructMarshal
 
         // Exactly one of the two sources: a box (Count == 1), or a backing array and the run's first index.
         public object? Box { get; init; }
+
+        // The first-field view the token resolved to, when Box is the struct it was widened to; else Box itself.
+        public object? Narrow { get; init; }
+
         public Array? Backing { get; init; }
         public int Start { get; init; }
         public int Count { get; init; } = 1;
 
         public nuint Size => Stride * (nuint)Count;
+
+        // The bytes the callee was given: the second half of the allocation at Buffer (DeepCall.Snapshot).
+        public byte* Given => (byte*)Buffer + Size;
+
+        // Whether the callee changed any byte of record `index` from `from` on.
+        public bool Changed(int index, nuint from = 0) => from < Stride && changed((byte*)Buffer + (nuint)index * Stride + from, Given + (nuint)index * Stride + from, Stride - from);
+    }
+
+    private static bool changed(byte* now, byte* given, nuint size) =>
+        !new ReadOnlySpan<byte>(now, checked((int)size)).SequenceEqual(new ReadOnlySpan<byte>(given, checked((int)size)));
+
+    // The struct that `view` is the first field of, when it is a plain view of that field: the field has the view's own
+    // type. A reinterpret view answers null, since a store through it would name another type.
+    private static object? structOfFirstField(object view)
+    {
+        if (view is not IFirstFieldView { FirstFieldParent: IGoReflectBox parent } || PointeeTypeOfValue(view) is not { } type ||
+            KindOf(type) != GoReflect.Struct || PointeeTypeOfValue(parent) is not { } parentType || GoFieldOffsets(parentType) is not { } offsets)
+        {
+            return null;
+        }
+
+        GoFieldInfo[] fields = GoFields(parentType);
+
+        for (int i = 0; i < fields.Length && offsets[i] == 0; i++)
+        {
+            if (fields[i].Type == type)
+                return parent;
+        }
+
+        return null;
     }
 
     /// <summary>A pointer word the encode wrote: where it lives in native memory and what it held.</summary>
@@ -253,6 +302,7 @@ public static unsafe partial class NativeStructMarshal
                             "value, so it has no native image to pass");
             }
 
+            object narrow = box;
             box = WidestAtSameAddress(box);
 
             if (m_byBox.TryGetValue(box, out DeepCopy? known))
@@ -278,7 +328,7 @@ public static unsafe partial class NativeStructMarshal
             refuseViewAlias(allocation, where);
 
             nuint stride = (nuint)GoSizeOf(type);
-            DeepCopy copy = allocate(new DeepCopy { Type = type, Buffer = 0, Stride = stride, Where = where, Box = box }, stride);
+            DeepCopy copy = allocate(new DeepCopy { Type = type, Buffer = 0, Stride = stride, Where = where, Box = box, Narrow = narrow }, stride);
             m_byBox[box] = copy;
             m_byAllocation[allocation] = copy;
 
@@ -343,14 +393,14 @@ public static unsafe partial class NativeStructMarshal
 
         private DeepCopy allocate(DeepCopy shape, nuint size)
         {
-            nuint bytes = size == 0 ? 1 : size;
+            nuint bytes = size == 0 ? 1 : size * 2;
             nint buffer = (nint)NativeMemory.AlignedAlloc(bytes, 16);
             NativeMemory.Clear((void*)buffer, bytes);
 
             DeepCopy copy = new()
             {
                 Type = shape.Type, Buffer = buffer, Stride = shape.Stride, Where = shape.Where,
-                Box = shape.Box, Backing = shape.Backing, Start = shape.Start, Count = shape.Count
+                Box = shape.Box, Narrow = shape.Narrow, Backing = shape.Backing, Start = shape.Start, Count = shape.Count
             };
 
             m_copies.Add(copy);
@@ -365,6 +415,9 @@ public static unsafe partial class NativeStructMarshal
             {
                 case GoReflect.Struct:
                     encodeStruct(value!, type, at);
+                    break;
+                case GoReflect.Array when InlineArrayLength(type) > 0:
+                    Leaf.Of(type)!.Write(value!, at);
                     break;
                 case GoReflect.Array:
                     Type element = ElementType(type)!;
@@ -392,7 +445,7 @@ public static unsafe partial class NativeStructMarshal
             for (int i = 0; i < fields.Length; i++)
             {
                 GoFieldInfo field = fields[i];
-                object? value = field.Read(structValue);
+                object? value = readField(field, structValue);
 
                 if (KindOf(field.Type) == GoReflect.UnsafePointer)
                 {
@@ -429,30 +482,81 @@ public static unsafe partial class NativeStructMarshal
 
         // ---- decode ----
 
+        // Taken once every argument is encoded, just before the call.
+        public void Snapshot()
+        {
+            foreach (DeepCopy copy in m_copies)
+                Buffer.MemoryCopy((void*)copy.Buffer, copy.Given, copy.Size, copy.Size);
+        }
+
+        // Only what the callee changed is written back, field by field and element by element: a run reaches the end of
+        // its backing and a first field's copy is its whole struct, which is more than the callee was told of, and another
+        // goroutine can be writing there while the call blocks. A slice of Iovec shared by several readers, each with
+        // its own element, is one; a connection whose first field is its message header is the other.
         public void DecodeAll()
         {
             foreach (DeepCopy copy in m_copies)
             {
+                byte* now = (byte*)copy.Buffer;
+
                 if (copy.Backing is { } backing)
                 {
                     for (int i = 0; i < copy.Count; i++)
                     {
-                        int index = copy.Start + i;
-                        backing.SetValue(decodeValue(backing.GetValue(index), copy.Type, (byte*)copy.Buffer + (nuint)i * copy.Stride), index);
+                        if (!copy.Changed(i))
+                            continue;
+
+                        nuint offset = (nuint)i * copy.Stride;
+                        object? element = backing.GetValue(copy.Start + i);
+
+                        if (decodeValue(ref element, copy.Type, now + offset, copy.Given + offset))
+                            backing.SetValue(element, copy.Start + i);
                     }
 
                     continue;
                 }
 
-                object box = copy.Box!;
-                WritePointerSlot(box, decodeValue(ReadPointerSlot(box), copy.Type, (byte*)copy.Buffer));
+                if (!copy.Changed(0))
+                    continue;
+
+                object box = narrowestHolding(copy);
+                object? value = ReadPointerSlot(box);
+
+                if (decodeValue(ref value, PointeeTypeOfValue(box)!, now, copy.Given))
+                    WritePointerSlot(box, value);
             }
         }
 
-        // Answers the decoded value: a struct is decoded into its boxed copy in place and returned for the
-        // caller to store; an array is decoded through its own storage.
-        private object? decodeValue(object? value, Type type, byte* at)
+        // The store below is of a whole value, read and written back in one step, so it is made through the smallest
+        // struct at the copy's address that holds every changed byte: the header itself, and not the connection it is in.
+        private static object narrowestHolding(DeepCopy copy)
         {
+            object narrowest = copy.Box!;
+            object? view = copy.Narrow;
+
+            // The views from the one the token resolved to outward. One that is no plain first field ends the run of
+            // views found so far, and the search starts again outside it.
+            while (view is not null && !ReferenceEquals(view, copy.Box))
+            {
+                object? parent = structOfFirstField(view);
+
+                if (parent is null)
+                    narrowest = copy.Box!;
+                else if (ReferenceEquals(narrowest, copy.Box) && !copy.Changed(0, (nuint)GoSizeOf(PointeeTypeOfValue(view)!)))
+                    narrowest = view;
+
+                view = parent ?? (view as IFirstFieldView)?.FirstFieldParent;
+            }
+
+            return narrowest;
+        }
+
+        // Decodes into `value` what the callee changed, and answers whether it changed anything: a struct is decoded into
+        // its boxed copy in place, for the caller to store; an array through its own storage.
+        private bool decodeValue(ref object? value, Type type, byte* at, byte* given)
+        {
+            bool any = false;
+
             switch (KindOf(type))
             {
                 case GoReflect.Struct:
@@ -463,27 +567,85 @@ public static unsafe partial class NativeStructMarshal
                     {
                         GoFieldInfo field = fields[i];
 
-                        if (KindOf(field.Type) == GoReflect.UnsafePointer)
+                        if (KindOf(field.Type) == GoReflect.UnsafePointer || field.IsAlignmentCarrier)
                             continue;
 
                         FieldInfo member = field.Path[0];
-                        member.SetValue(value, decodeValue(member.GetValue(value), field.Type, at + offsets[i]));
+                        object? held = member.GetValue(value);
+
+                        if (!decodeValue(ref held, field.Type, at + offsets[i], given + offsets[i]))
+                            continue;
+
+                        member.SetValue(value, held);
+                        any = true;
                     }
 
-                    return value;
+                    return any;
+                case GoReflect.Array when InlineArrayLength(type) > 0:
+                    return decodeInline(ref value, Leaf.Of(type)!, at, given);
                 case GoReflect.Array:
                     Type element = ElementType(type)!;
                     nuint stride = (nuint)GoSizeOf(element);
                     IArray array = (IArray)value!;
 
                     for (nint index = 0; index < array.Length; index++)
-                        array[index] = decodeValue(array[index], element, at + (nuint)index * stride);
+                    {
+                        nuint offset = (nuint)index * stride;
 
-                    return value;
+                        if (!changed(at + offset, given + offset, stride))
+                            continue;
+
+                        object? item = array[index];
+
+                        if (!decodeValue(ref item, element, at + offset, given + offset))
+                            continue;
+
+                        array[index] = item;
+                        any = true;
+                    }
+
+                    return any;
                 case GoReflect.Pointer:
-                    return decodeWord(value, type, at);
+                    if (!changed(at, given, (nuint)sizeof(nuint)))
+                        return false;
+
+                    value = decodeWord(value, type, at);
+                    return true;
                 default:
-                    return Leaf.Of(type)!.Read(at);
+                    Leaf leaf = Leaf.Of(type)!;
+
+                    if (!changed(at, given, (nuint)leaf.Size))
+                        return false;
+
+                    value = leaf.Read(at);
+                    return true;
+            }
+        }
+
+        // An array the converter holds inline is one block of bytes: the bytes the callee changed, over the ones there now.
+        private static bool decodeInline(ref object? value, Leaf leaf, byte* at, byte* given)
+        {
+            if (!changed(at, given, (nuint)leaf.Size))
+                return false;
+
+            byte* merged = (byte*)NativeMemory.Alloc((nuint)leaf.Size);
+
+            try
+            {
+                leaf.Write(value!, merged);
+
+                for (nint i = 0; i < leaf.Size; i++)
+                {
+                    if (at[i] != given[i])
+                        merged[i] = at[i];
+                }
+
+                value = leaf.Read(merged);
+                return true;
+            }
+            finally
+            {
+                NativeMemory.Free(merged);
             }
         }
 

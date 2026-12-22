@@ -66,6 +66,7 @@
     <None Include="$(MSBuildThisFileDirectory)anonStructNamedConversion_test.go" />
     <None Include="$(MSBuildThisFileDirectory)anonStructPublicization_test.go" />
     <None Include="$(MSBuildThisFileDirectory)constraintPublicization_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)boolTypeParam.go" />
     <None Include="$(MSBuildThisFileDirectory)constSlotKind.go" />
     <None Include="$(MSBuildThisFileDirectory)constSlotKind_test.go" />
     <None Include="$(MSBuildThisFileDirectory)anonStructTypeArgLift.go" />
@@ -123,7 +124,7 @@
     <None Include="$(MSBuildThisFileDirectory)blankTypeParams_test.go" />
     <None Include="$(MSBuildThisFileDirectory)blockEventFrames_test.go" />
     <None Include="$(MSBuildThisFileDirectory)bodyBlankLines_test.go" />
-    <None Include="$(MSBuildThisFileDirectory)boolTypeParamNotPin_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)boolTypeParam_test.go" />
     <None Include="$(MSBuildThisFileDirectory)boundedGoOrdinal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)boxViewsStamp.go" />
     <None Include="$(MSBuildThisFileDirectory)boxViewsStamp_test.go" />
@@ -455,6 +456,8 @@
     <None Include="$(MSBuildThisFileDirectory)genericElementProxy.go" />
     <None Include="$(MSBuildThisFileDirectory)genericElidedPointerElement_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericFuncInstantiationArg_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)genericFuncLocalType_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)methodExprInPlaceType_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericInstantiationRefusal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericInterfaceRecord_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericLiftKnownIssuesPin_test.go" />
@@ -1028,6 +1031,7 @@
     <None Include="$(MSBuildThisFileDirectory)shapeWitnessValuePair.go" />
     <None Include="$(MSBuildThisFileDirectory)shapeWitnessValuePair_test.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignGenericValueCall.go" />
+    <None Include="$(MSBuildThisFileDirectory)foreignGenericValueCall_test.go" />
     <None Include="$(MSBuildThisFileDirectory)shapeWitnessLayout_test.go" />
     <None Include="$(MSBuildThisFileDirectory)shapeWitnessOperatorClause_test.go" />
     <None Include="$(MSBuildThisFileDirectory)shapeWitness_test.go" />
@@ -1102,6 +1106,7 @@
     <None Include="$(MSBuildThisFileDirectory)testEntryNoOptimization_integration_test.go" />
     <None Include="$(MSBuildThisFileDirectory)testBuildMaxCPU_test.go" />
     <None Include="$(MSBuildThisFileDirectory)testHostGoTargetOS_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)testHostImportInits_test.go" />
     <None Include="$(MSBuildThisFileDirectory)testHostLaunchDir_test.go" />
     <None Include="$(MSBuildThisFileDirectory)testLocalAliasClass_test.go" />
     <None Include="$(MSBuildThisFileDirectory)testsHostBuildFiles.go" />

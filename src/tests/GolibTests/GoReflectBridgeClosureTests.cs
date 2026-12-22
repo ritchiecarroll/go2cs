@@ -318,7 +318,7 @@ public class GoReflectBridgeClosureTests
 
         // A fixed prefix beyond the family's last arity has no delegate to bind, and says so.
         NineFixed tooManyFixed = (a, b, c, d, e, f, g, h, i, rest) => { };
-        NotImplementedException tooWide = Assert.ThrowsException<NotImplementedException>(
+        PanicException tooWide = Assert.ThrowsException<PanicException>(
             () => GoReflect.InvokeVariadic(tooManyFixed, new object?[9], Array.Empty<nint>()));
 
         StringAssert.Contains(tooWide.Message, "9 fixed parameters");

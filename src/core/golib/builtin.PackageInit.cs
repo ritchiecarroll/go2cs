@@ -1,10 +1,14 @@
-//******************************************************************************************************
-//  builtin.PackageInit.cs - the package initialization of a converted program outside the standard library.
+// builtin.PackageInit.cs - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
 //
-//  A package outside the standard library initializes from its generated ᴛᴛinit (package_init.cs), in Go's
-//  order and before main. These members sit in their own file so that no line of builtin.cs moves under the
-//  documents that cite it.
-//******************************************************************************************************
+// Use of this source code is governed by an MIT-style license
+// that can be found in the LICENSE file.
+
+// builtin.PackageInit.cs - the package initialization of a converted program outside the standard library.
+//
+// A package outside the standard library initializes from its generated ᴛᴛinit (package_init.cs), in Go's
+// order and before main. These members sit in their own file so that no line of builtin.cs moves under the
+// documents that cite it.
 
 using System;
 using System.Collections.Concurrent;

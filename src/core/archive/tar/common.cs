@@ -412,7 +412,6 @@ internal static (Format format, map<@string, @string> paxHdrs, error err) allowe
     @string whyNoUSTAR = default, whyNoPAX = default, whyNoGNU = default;
     bool preferPAX = default; // Prefer PAX over USTAR
     var hʗ1 = h;
-    var paxHdrsʗ1 = paxHdrs;
     [GoFunc("Header.allowedFormats.func1")] void verifyString(@string s, nint size, @string name, @string paxKey) {
         // NUL-terminator is optional for path and linkpath.
         // Technically, it is required for uname and gname,
@@ -433,17 +432,16 @@ internal static (Format format, map<@string, @string> paxHdrs, error err) allowe
                 whyNoPAX = fmt.Sprintf("PAX cannot encode %s=%q"u8, name, s);
                 format.mustNotBe(FormatPAX);
             } else {
-                paxHdrsʗ1[paxKey] = s;
+                paxHdrs[paxKey] = s;
             }
         }
         {
             var (v, ok) = hʗ1.PAXRecords[paxKey, ꟷ]; if (ok && v == s) {
-                paxHdrsʗ1[paxKey] = v;
+                paxHdrs[paxKey] = v;
             }
         }
     }
     var hʗ2 = h;
-    var paxHdrsʗ2 = paxHdrs;
     [GoFunc("Header.allowedFormats.func2")] void verifyNumeric(int64 n, nint size, @string name, @string paxKey) {
         if (!fitsInBase256(size, n)) {
             whyNoGNU = fmt.Sprintf("GNU cannot encode %s=%d"u8, name, n);
@@ -457,15 +455,14 @@ internal static (Format format, map<@string, @string> paxHdrs, error err) allowe
                 format.mustNotBe(FormatPAX);
             } else {
                 var evalᴛ1 = strconv.FormatInt(n, 10);
-                paxHdrsʗ2[paxKey] = evalᴛ1;
+                paxHdrs[paxKey] = evalᴛ1;
             }
         }
         var (v, ok) = hʗ2.PAXRecords[paxKey, ꟷ]; if (ok && v == strconv.FormatInt(n, 10)) {
-            paxHdrsʗ2[paxKey] = v;
+            paxHdrs[paxKey] = v;
         }
     }
     var hʗ3 = h;
-    var paxHdrsʗ3 = paxHdrs;
     [GoFunc("Header.allowedFormats.func3")] void verifyTime(time.Time ts, nint size, @string name, @string paxKey) {
         if (ts.IsZero()) {
             return; // Always okay
@@ -488,11 +485,11 @@ internal static (Format format, map<@string, @string> paxHdrs, error err) allowe
                 format.mustNotBe(FormatPAX);
             } else {
                 var evalᴛ2 = formatPAXTime(ts);
-                paxHdrsʗ3[paxKey] = evalᴛ2;
+                paxHdrs[paxKey] = evalᴛ2;
             }
         }
         var (v, ok) = hʗ3.PAXRecords[paxKey, ꟷ]; if (ok && v == formatPAXTime(ts)) {
-            paxHdrsʗ3[paxKey] = v;
+            paxHdrs[paxKey] = v;
         }
     }
 

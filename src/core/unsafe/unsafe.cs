@@ -760,7 +760,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
         uintptr number = BaseOf(p);
 
-        if (PointerVariableView<T>((nuint)number.Value) is { } view)
+        if (PointerVariableView<T>((nuint)number.Value, p.m_retainedSource) is { } view)
             return view;
 
         return ж<T>.FromNumber(number, p.m_retainedSource);
@@ -1743,12 +1743,12 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     // that keeps the variable. Null for any other T or number, and where a live unsafe.Pointer variable is registered at
     // the number, which is the conversion's own exact alias. Minted here, ahead of the number conversion, because a
     // variable at element or field 0 shares its number with the container, whose interior walk refuses the conversion.
-    private static ж<T>? PointerVariableView<T>(nuint number)
+    private static ж<T>? PointerVariableView<T>(nuint number, object? carried = null)
     {
         if (typeof(T) != typeof(Pointer))
             return null;
 
-        return PointerVariableAt(number) is { } view ? (ж<T>)(object)view : null;
+        return PointerVariableAt(number, carried) is { } view ? (ж<T>)(object)view : null;
     }
 
     // The view's resolution, kept out of the generic door so Native AOT compiles it once rather than per T. A number a
@@ -1757,7 +1757,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     // on at that offset, the resolution reflect.NewAt makes (GoReflect.ResolveNewAtPointee). Either answers only where
     // the node is a pointer-shaped variable: a node typed unsafe.Pointer is the conversion's own exact alias and is
     // served by the number conversion, and every other node is refused there as before.
-    private static NativeBox<Pointer>? PointerVariableAt(nuint number)
+    private static NativeBox<Pointer>? PointerVariableAt(nuint number, object? carried)
     {
         if (!ManagedPointerTokens.IsTaggedToken(number))
             return null;
@@ -1781,6 +1781,10 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         {
             variable = ManagedPointerTokens.ResolveWhere(number - offset, box => PointerShapedNodeAt(box, offset));
         }
+
+        // The object the pointer itself keeps, where the table has none.
+        if (variable is null && ManagedPointerTokens.CarriedAt(carried, number, out nuint within) is { } own)
+            variable = PointerShapedNodeAt(own, within);
 
         return variable is null ? null : new NativeBox<Pointer>(number, retainedSource: variable, aliasesAnOrderToken: true);
     }

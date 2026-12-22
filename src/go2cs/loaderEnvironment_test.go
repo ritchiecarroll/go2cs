@@ -265,7 +265,7 @@ func TestACgoTestsConversionNeverWritesTheRepositorysCorpus(t *testing.T) {
 	})
 
 	t.Run("route (a): an explicit root elsewhere, the output in a repository's core", func(t *testing.T) {
-		check(t, cgoTests, scratch, filepath.Join(repoSrc, "core", "net"), "CGO_ENABLED=0 by ruling")
+		check(t, cgoTests, scratch, filepath.Join(repoSrc, "core", "net"), "which is converted with CGO_ENABLED=0")
 	})
 
 	t.Run("route (b): a scratch src that is a symlink to a repository's src", func(t *testing.T) {
@@ -281,7 +281,7 @@ func TestACgoTestsConversionNeverWritesTheRepositorysCorpus(t *testing.T) {
 
 		defer os.Remove(filepath.Join(repoSrc, cgoScratchRootMarker))
 
-		check(t, cgoTests, link, filepath.Join(link, "core", "net"), "CGO_ENABLED=0 by ruling")
+		check(t, cgoTests, link, filepath.Join(link, "core", "net"), "which is converted with CGO_ENABLED=0")
 	})
 
 	t.Run("A1: a marked root, the output in a deployed corpus outside its core", func(t *testing.T) {
@@ -305,7 +305,7 @@ func TestACgoTestsConversionNeverWritesTheRepositorysCorpus(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		check(t, cgoTests, scratch, filepath.Join(upper, "src", "Core", "net"), "CGO_ENABLED=0 by ruling")
+		check(t, cgoTests, scratch, filepath.Join(upper, "src", "Core", "net"), "which is converted with CGO_ENABLED=0")
 	})
 
 	t.Run("a marked scratch root", func(t *testing.T) {

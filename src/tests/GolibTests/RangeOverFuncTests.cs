@@ -85,7 +85,7 @@ public class RangeOverFuncTests
         }
 
         Assert.IsNotNull(caught, "a panic in seq must reach the ranging side, not end the loop silently");
-        Assert.AreEqual("seq panicked", caught.State);
+        Assert.AreEqual((@string)"seq panicked", caught.State);
         CollectionAssert.AreEqual(new[] { 1 }, seen);
     }
 

@@ -1096,9 +1096,9 @@ package scope under a function-prefixed name. Two Go type-identity rules ride th
 - **A named type written in a generic function prints with its type arguments.** Go makes a type for each
   instantiation, and `%T` of `type item struct{ V T }` in `one[T any]` is `main.item[int]`. The lift is
   `one_item<T>`, stamped `[GoLocalName("item")]`, and golib writes the name from the stamp and the arguments from the
-  C# type. The lift binds only the parameters the type mentions, so a type that leaves one out cannot name it, and one
-  that mentions none is a single C# type ([KnownIssues.md](../KnownIssues.md#a-type-declared-in-a-generic-function-that-leaves-out-a-type-parameter)).
-  (Guarded by `GenericLocalTypeNames`.)
+  C# type. The lift binds every parameter of the function, mentioned or not, except for a pointer type and a type with
+  type parameters of its own ([KnownIssues.md](../KnownIssues.md#a-local-pointer-or-generic-type-in-a-generic-function-is-one-type)).
+  (Guarded by `GenericLocalTypeNames` and `GenericFuncLocalIdentity`.)
 - **A lifted local NAMED type carries its original Go name** via the golib `[GoLocalName]`
   attribute — a SEPARATE attribute, never a definition-comment token (the TypeGenerator
   matches that slot by exact string and throws on unknown forms). The reflection bridge's

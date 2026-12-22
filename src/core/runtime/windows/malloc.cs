@@ -936,7 +936,7 @@ mapped:
             // is paged in is too expensive. Trying to account for the whole region means
             // that it will appear like an enormous memory overhead in statistics, even though
             // it is not.
-            l2 = @unsafe.Pointer.To<array<ж<heapArena>>>(sysAllocOS(/* unsafe.Sizeof(*l2) */ (uintptr)8388608, heapIndexˢ));
+            l2 = @unsafe.Pointer.ToArrayOf<ж<heapArena>>(sysAllocOS(/* unsafe.Sizeof(*l2) */ (uintptr)8388608, heapIndexˢ), 1048576);
             if (l2 == nil) {
                 @throw(outOfMemoryAllocatingˢ);
             }
@@ -1030,7 +1030,7 @@ internal static void enableMetadataHugePages⁔(/*this*/ ж<mheap> Ꮡh) {
     // N.B. The arenas L1 map is quite small on all platforms, so it's fine to
     // just iterate over the whole thing.
     foreach (var i in range(len(h.arenas))) {
-        var l2 = @unsafe.Pointer.To<array<ж<heapArena>>>(atomic.Loadp(@unsafe.Pointer.FromBox(Ꮡ(h.arenas, i))));
+        var l2 = @unsafe.Pointer.ToArrayOf<ж<heapArena>>(atomic.Loadp(@unsafe.Pointer.FromBox(Ꮡ(h.arenas, i))), 1048576);
         if (l2 == nil) {
             continue;
         }

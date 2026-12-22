@@ -543,7 +543,8 @@ func crossPackageValuePromotion(sel *types.Selection, from *types.Package) []*ty
 		ownerNamed := promotionNamed(owner)
 		structType, ok := types.Unalias(promotionDeref(owner)).Underlying().(*types.Struct)
 
-		if !ok || ownerNamed == nil || idx >= structType.NumFields() {
+		// A struct written in place has no name, and is a method expression's operand (`struct{ time.Duration }.String`).
+		if !ok || ownerNamed == nil && sel.Kind() != types.MethodExpr || idx >= structType.NumFields() {
 			return nil
 		}
 
@@ -604,14 +605,22 @@ func samePackagePromotion(sel *types.Selection) bool {
 		ownerNamed := promotionNamed(owner)
 		structType, ok := types.Unalias(promotionDeref(owner)).Underlying().(*types.Struct)
 
-		if !ok || ownerNamed == nil || idx >= structType.NumFields() {
+		if !ok || idx >= structType.NumFields() {
 			return false
 		}
 
 		field := structType.Field(idx)
 		fieldNamed := promotionNamed(field.Type())
 
-		if !field.Embedded() || fieldNamed == nil || ownerNamed.Obj().Pkg() != fieldNamed.Obj().Pkg() {
+		// A struct written in place (`struct{ T }.m`) has no name; its embeds are declared where it is written, and its
+		// lift has forwarders as a named struct does. promotedMethodClass names no class for it, so a lambda calls one.
+		ownerPkg := field.Pkg()
+
+		if ownerNamed != nil {
+			ownerPkg = ownerNamed.Obj().Pkg()
+		}
+
+		if !field.Embedded() || fieldNamed == nil || ownerPkg != fieldNamed.Obj().Pkg() {
 			return false
 		}
 
@@ -747,7 +756,7 @@ func crossPackagePointerPromotion(sel *types.Selection) []*types.Var {
 		ownerNamed := promotionNamed(owner)
 		structType, ok := types.Unalias(promotionDeref(owner)).Underlying().(*types.Struct)
 
-		if !ok || ownerNamed == nil || idx >= structType.NumFields() {
+		if !ok || idx >= structType.NumFields() {
 			return nil
 		}
 
@@ -758,7 +767,13 @@ func crossPackagePointerPromotion(sel *types.Selection) []*types.Var {
 			return nil
 		}
 
-		if ownerNamed.Obj().Pkg() != fieldNamed.Obj().Pkg() {
+		ownerPkg := field.Pkg()
+
+		if ownerNamed != nil {
+			ownerPkg = ownerNamed.Obj().Pkg()
+		}
+
+		if ownerPkg != fieldNamed.Obj().Pkg() {
 			crosses = true
 		}
 
@@ -1764,6 +1779,21 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 	// (`I.M(nil)`) parses `(T)(x)(args)` as `(T)(x(args))` — invoking the uncast x first, CS0149 —
 	// unless the whole cast is `((T)(x))(args)`.
 	if sel, ok := v.info.Selections[selectorExpr]; ok && sel.Kind() == types.MethodExpr {
+		// A type written in place (`interface{ M() int }.M`, `(*struct{ T }).M`) gets its lifted declaration here,
+		// before the delegate type names it: the expression converts no operand, so nothing else would declare it.
+		operand := ast.Unparen(selectorExpr.X)
+
+		if pointer, isPointer := operand.(*ast.StarExpr); isPointer {
+			operand = ast.Unparen(pointer.X)
+		}
+
+		switch literal := operand.(type) {
+		case *ast.InterfaceType:
+			v.convInterfaceType(literal, DefaultIdentContext())
+		case *ast.StructType:
+			v.convStructType(literal, DefaultIdentContext())
+		}
+
 		delegateType := v.getCSharpTypeName(v.info.TypeOf(selectorExpr))
 		methodName := v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))
 

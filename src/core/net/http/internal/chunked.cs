@@ -275,7 +275,7 @@ internal static (nint n, error err) Write⁔(/*this*/ ref chunkedWriter cw, slic
         return (n, err);
     }
     var (bw, ok) = cw.Wire._<ж<FlushAfterChunkWriter>>(ᐧ); if (ok) {
-        err = bw.Value.Writer.Value.Flush();
+        err = bw.Value.Writer.Flush();
     }
     return (n, err);
 }

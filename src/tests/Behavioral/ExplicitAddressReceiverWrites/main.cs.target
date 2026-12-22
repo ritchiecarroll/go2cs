@@ -81,6 +81,21 @@ partial struct gbase<T> {
 
 partial struct gdefined<T> /*gbase<T>*/;
 
+// Go method set entry for 'gdefined.Add()', which gbase promotes from an embedded field; gdefined is defined over it.
+[global::go.GoPromoted(Depth = 1)] internal static ж<inner> Add<T>(this ж<gdefined<T>> Ꮡrecvᴛ, nint n) => Ꮡrecvᴛ.Reinterpret<gdefined<T>, gbase<T>>().of(gbase<T>.Ꮡinner).Add(n);
+
+// Go method set entry for 'gdefined.Keep()', which gbase promotes from an embedded field; gdefined is defined over it.
+[global::go.GoPromoted(Depth = 1)] internal static void Keep<T>(this ж<gdefined<T>> Ꮡrecvᴛ, nint v) => Ꮡrecvᴛ.Reinterpret<gdefined<T>, gbase<T>>().of(gbase<T>.Ꮡinner).Keep(v);
+
+// Go method set entry for 'gdefined.RangeAdd()', which gbase promotes from an embedded field; gdefined is defined over it.
+[global::go.GoPromoted(Depth = 1)] internal static void RangeAdd<T>(this ж<gdefined<T>> Ꮡrecvᴛ, iter.Seq<nint> seq) => Ꮡrecvᴛ.Reinterpret<gdefined<T>, gbase<T>>().of(gbase<T>.Ꮡinner).RangeAdd(seq);
+
+// Go method set entry for 'gdefined.RangeKeep()', which gbase promotes from an embedded field; gdefined is defined over it.
+[global::go.GoPromoted(Depth = 1)] internal static void RangeKeep<T>(this ж<gdefined<T>> Ꮡrecvᴛ, iter.Seq<nint> seq) => Ꮡrecvᴛ.Reinterpret<gdefined<T>, gbase<T>>().of(gbase<T>.Ꮡinner).RangeKeep(seq);
+
+// Go method set entry for 'gdefined.Set()', which gbase promotes from an embedded field; gdefined is defined over it.
+[global::go.GoPromoted(Depth = 1)] internal static void Set<T>(this ref gdefined<T> recvᴛ, nint v) => global::System.Runtime.CompilerServices.Unsafe.As<gdefined<T>, gbase<T>>(ref recvᴛ).inner.Set(v);
+
 partial struct outer {
     /*embed*/ internal @base @base;
 }

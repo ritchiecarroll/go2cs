@@ -54,7 +54,8 @@ internal static @string readLines(ж<os.File> r, nint n) {
         var (k, err) = r.Read(buf);
         got = appendꓸꓸꓸ(got, buf.slice(0, k));
         if (err != nil) {
-            return ((sstring)got) + "<"u8 + err.Error() + ">"u8;
+            var evalᴛ1 = err.Error();
+            return ((sstring)got) + "<"u8 + evalᴛ1 + ">"u8;
         }
     }
 

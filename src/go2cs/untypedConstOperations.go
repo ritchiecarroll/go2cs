@@ -35,7 +35,24 @@ func (v *Visitor) markUntypedConstContexts(file *ast.File) {
 		v.complexShiftCounts = map[ast.Expr]bool{}
 	}
 
+	// go/types leaves the count of a shift untyped, whether or not the operand is constant.
+	markComplexShiftCount := func(op token.Token, count ast.Expr) {
+		switch op {
+		case token.SHL, token.SHR, token.SHL_ASSIGN, token.SHR_ASSIGN:
+			if v.info.Types[count].Value != nil && v.isComplexKindConst(count) {
+				v.complexShiftCounts[ast.Unparen(count)] = true
+			}
+		}
+	}
+
 	ast.Inspect(file, func(n ast.Node) bool {
+		switch shift := n.(type) {
+		case *ast.BinaryExpr:
+			markComplexShiftCount(shift.Op, shift.Y)
+		case *ast.AssignStmt:
+			markComplexShiftCount(shift.Tok, shift.Rhs[0])
+		}
+
 		expr, ok := n.(ast.Expr)
 
 		if !ok {
@@ -50,10 +67,6 @@ func (v *Visitor) markUntypedConstContexts(file *ast.File) {
 
 		if call, ok := expr.(*ast.CallExpr); ok && len(call.Args) == 1 && v.info.Types[call.Fun].IsType() {
 			v.constConversionArgs[ast.Unparen(call.Args[0])] = true
-		}
-
-		if shift, ok := expr.(*ast.BinaryExpr); ok && (shift.Op == token.SHL || shift.Op == token.SHR) && v.isComplexKindConst(shift.Y) {
-			v.complexShiftCounts[ast.Unparen(shift.Y)] = true
 		}
 
 		// Only a TYPED constant expression supplies context; an untyped one gets ITS context
