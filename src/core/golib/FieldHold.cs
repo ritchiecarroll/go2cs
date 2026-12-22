@@ -96,6 +96,8 @@ internal sealed class FieldHold(object pointer, object target, ObjectPin pin, nu
 
     public nuint HeldBytesFrom(nuint address) => address >= Start && address < End ? End - address : 0;
 
+    public NativeExtent Extent { get; } = new(start, end);
+
     public bool TryHeldExtent(out nuint start, out nuint end)
     {
         (start, end) = (Start, End);
