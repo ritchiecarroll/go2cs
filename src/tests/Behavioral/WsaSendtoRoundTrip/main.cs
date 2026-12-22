@@ -19,8 +19,7 @@ internal static void roundTrip() { GoFrame ᒐ = default; try {
         fmt.Println("roundtrip: listen failed");
         return;
     }
-    var serverʗ1 = server;
-    deferᶠ(serverʗ1.Close, ref ᒐ);
+    deferᶠ(server.Close, ref ᒐ);
 
     var (dst, ok) = sockaddrOf(server.LocalAddr());
     if (!ok) {
@@ -78,8 +77,7 @@ internal static void zeroLengthDatagram() { GoFrame ᒐ = default; try {
         fmt.Println("zerolen: listen failed");
         return;
     }
-    var serverʗ1 = server;
-    deferᶠ(serverʗ1.Close, ref ᒐ);
+    deferᶠ(server.Close, ref ᒐ);
 
     var (dst, ok) = sockaddrOf(server.LocalAddr());
     if (!ok) {

@@ -280,6 +280,17 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
     }
 
     /// <summary>
+    /// The array of a conversion <c>(*[N]T)(s)</c> that is only read where it stands, as <c>(*[8]byte)(b)[i]</c> is.
+    /// </summary>
+    /// <param name="source">Slice whose first <paramref name="length"/> elements the array holds.</param>
+    /// <param name="length">Go array length <c>N</c>; the slice must be at least this long.</param>
+    /// <returns><see cref="Alias"/>'s window, which copies nothing, or a copy where the slice is a view of other memory and
+    /// has no array to share. A read cannot tell the two apart; a write could, so the converter emits
+    /// <see cref="Alias"/> for one.</returns>
+    public static array<T> Read(slice<T> source, nint length) =>
+        source.IsNativeBacked ? new array<T>(source, length) : Alias(source, length);
+
+    /// <summary>
     /// Go's slice-to-array-POINTER conversion, <c>(*[N]T)(s)</c>, as a POINTER: the aliasing window of
     /// <see cref="Alias"/> behind a box, or Go's nil pointer when <paramref name="source"/> is a nil slice.
     /// </summary>
@@ -580,6 +591,11 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
 
     public array<T> Clone()
     {
+        // A copy of an array no site gave a length has none either (IUnsizedArray): an empty backing here would record
+        // length 0, and an assertion or reflection would answer from it.
+        if (m_array is null)
+            return this;
+
         // ToSpan().ToArray() rather than Backing.Clone(): a Go array copy is of the ARRAY, and an
         // Alias window's array is its window, not the slice storage behind it — so the copy is a
         // full, offset-free array again.

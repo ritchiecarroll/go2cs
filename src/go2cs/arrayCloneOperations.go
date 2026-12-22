@@ -464,7 +464,7 @@ func (v *Visitor) exprReadsValueNeedingClone(expr ast.Expr) bool {
 	}
 
 	// The array load door answers a new array, copied from the memory (arrayPointerElementDoor.go).
-	if v.arrayPointerLoadIsOwnCopy(expr) || v.nativeFieldArrayViewLoadIsOwnCopy(expr) {
+	if v.arrayPointerLoadIsOwnCopy(expr) || v.nativeFieldArrayViewLoadIsOwnCopy(expr) || sliceArrayReadIsOwnCopy(expr) {
 		return false
 	}
 
@@ -985,6 +985,30 @@ func exprCallsAnything(expr ast.Expr) bool {
 // so it holds storage of its own. A return hands that storage to the caller and needs no copy.
 func (v *Visitor) genericLocalOwnsValue(expr ast.Expr) bool {
 	return v.genericLocalOwns(expr)
+}
+
+// anyExprReadsLocal reports whether one of exprs reads the variable that local, an identifier, names.
+func (v *Visitor) anyExprReadsLocal(exprs []ast.Expr, local ast.Expr) bool {
+	ident, isIdent := ast.Unparen(local).(*ast.Ident)
+
+	if !isIdent {
+		return false
+	}
+
+	obj := v.info.ObjectOf(ident)
+	reads := false
+
+	for _, expr := range exprs {
+		ast.Inspect(expr, func(n ast.Node) bool {
+			if other, isOther := n.(*ast.Ident); isOther && obj != nil && v.info.Uses[other] == obj {
+				reads = true
+			}
+
+			return !reads
+		})
+	}
+
+	return reads
 }
 
 // genericLocalMovesValue reports whether expr is such a local (genericLocalOwnsValue) read for the last time: nothing

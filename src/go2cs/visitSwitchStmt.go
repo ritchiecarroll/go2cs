@@ -434,6 +434,10 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 		}
 	}
 
+	// A func literal in a case label declares the variables it captures ahead of the switch (caseLabelExpr).
+	switchStart, labelDecls := v.outputBuilder.Len(), &strings.Builder{}
+	defer func() { v.spliceOutput(switchStart, labelDecls.String()) }()
+
 	v.outputBuilder.WriteString(v.newline)
 
 	if hasFallthroughs || (!allConst && tag != nil) {
@@ -651,7 +655,7 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 				}
 
 				endPrefixOrder := v.beginPrefixSpreadOrder(expr)
-				labelExpr := v.convExpr(expr, []ExprContext{context})
+				labelExpr := v.caseLabelExpr(labelDecls, func() string { return v.convExpr(expr, []ExprContext{context}) })
 				endPrefixOrder()
 				v.shortCircuitPrefix = savedShortCircuitPrefix
 
@@ -684,6 +688,12 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 							labelExpr = "(" + v.getCSharpTypeName(tagNamedType) + ")(" + labelExpr + ")"
 						}
 					}
+				}
+
+				// A label is compared with the tag by `==`, so a complex tag gives it its own type. An untyped constant
+				// as the tag (`switch xi`) is emitted as golib's UntypedComplex, which the label already matches.
+				if tag != nil && !needAreEqualClose && (v.info.Types[tag].Value == nil || !v.onlyUntypedConstants(tag)) {
+					labelExpr, _ = v.complexConstOperand(expr, labelExpr, v.info.TypeOf(tag))
 				}
 
 				cond.WriteString(labelExpr)
@@ -1115,13 +1125,13 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 					if caseIsFoldableTrue {
 						v.outputBuilder.WriteString(OpaqueTrueMarker)
 					} else if usePattenMatch && caseClauseCount > 1 {
-						v.outputBuilder.WriteString(v.convExpr(expr, []ExprContext{context}))
+						v.outputBuilder.WriteString(v.caseLabelExpr(labelDecls, func() string { return v.convExpr(expr, []ExprContext{context}) }))
 					} else {
 						// A case condition runs only when the cases before it did not match, so a multi-value spread in
 						// it sequences inside the condition, never ahead of the switch (convShortCircuitOperand). A lone
 						// label in pattern form is one bool too, so a method value's receiver copy sequences the same way:
 						// `case {} when (d is var dʗ1 && store(() => dʗ1.Get()) is 0):`.
-						v.outputBuilder.WriteString(v.convShortCircuitOperand(expr, []ExprContext{context}))
+						v.outputBuilder.WriteString(v.caseLabelExpr(labelDecls, func() string { return v.convShortCircuitOperand(expr, []ExprContext{context}) }))
 					}
 
 					if !usePattenMatch && caseClauseCount > 1 {
@@ -1749,4 +1759,25 @@ func (v *Visitor) switchTagExprContexts(tag ast.Expr) []ExprContext {
 	}
 
 	return []ExprContext{identContext, basicLitContext}
+}
+
+// caseLabelExpr renders a case label with decls open to the capture declarations of a func literal in it.
+func (v *Visitor) caseLabelExpr(decls *strings.Builder, render func() string) string {
+	saved := v.caseLabelDecls
+	v.caseLabelDecls = decls
+	defer func() { v.caseLabelDecls = saved }()
+
+	return render()
+}
+
+// takeCaseLabelDecls moves the capture declarations of a func literal in a case label ahead of the switch, and returns
+// those that stay where the literal is written: all of them outside a label.
+func (v *Visitor) takeCaseLabelDecls(decls string) string {
+	if v.caseLabelDecls == nil {
+		return decls
+	}
+
+	v.caseLabelDecls.WriteString(strings.TrimRight(decls, " \r\n"))
+
+	return ""
 }
