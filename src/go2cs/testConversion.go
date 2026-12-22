@@ -4336,8 +4336,9 @@ func writeExternalVariantMetadata(testInfoPath, outputPath, productionPackageNam
 	// whose section sits inside the PRODUCTION package class (a stray entry there would declare a
 	// second, phantom type of the same simple name in the wrong class). A variant that declares
 	// types therefore needs the unit even when it recorded no test-anchored GoImplement /
-	// GoImplicitConv attributes.
-	if !testAnchored.isEmpty() || len(packageEmittedTypeAccess) > 0 {
+	// GoImplicitConv attributes. So does one whose generic functions minted a shape witness family: its
+	// where clauses and calls are in the test package class and name the witnesses bare.
+	if !testAnchored.isEmpty() || len(packageEmittedTypeAccess) > 0 || len(shapeWitnessPairs) > 0 {
 		unitPath := filepath.Join(outputPath, externalTestPackageInfoFileName)
 
 		if _, err := os.Stat(unitPath); os.IsNotExist(err) {
@@ -4365,6 +4366,11 @@ func writeExternalVariantMetadata(testInfoPath, outputPath, productionPackageNam
 		// [GoMethodHost] (text/tabwriter's buffer and panicWriter); its merge keeps the production and
 		// internal-variant holders already there. Without a unit they are declared there, once.
 		packageMethodHolders = map[string]string{}
+
+		// The variant's witnesses are declared in the unit alone. In package_test_info.cs's production class they
+		// were a second family no test file reaches, and a witness of a type the test declares names nothing
+		// there (CS0246); its merge keeps production's own.
+		shapeWitnessPairs = map[string]string{}
 
 		importedTypeAliases, exportedTypeAliases = savedImported, savedExported
 		unitName = externalTestPackageInfoFileName

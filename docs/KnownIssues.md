@@ -2054,6 +2054,22 @@ that is never shown, as in the stack and the cache above, ran there and panics n
      (control: probe g27z reads 1; the same walk counts 59 non-zero array type arguments). Guards: ArrayTypeArgZeroRefusals, TestArrayTypeArgZero,
      GolibTests.GoZeroArrayRefusalTests. -->
 
+## Generic functions constrained by two interfaces of one name, from two packages of one name, do not build {#generic-functions-constrained-by-two-interfaces-of-one-name-do-not-build}
+
+**Symptom.** One package has two generic functions, one constrained by `Object` of `example/a/api` and one by `Object`
+of `example/b/api`, and each takes a generic func type of the same constraint, as in
+`func kindOf[T aapi.Object](list la.ListFunc[T]) string`. Go builds it. The converted project does not build: the
+compiler reports, for the second function, that a type `itemжapiꓸObjectΔshape` or `apiꓸObjectΔshape` lacks a method.
+
+**Cause.** The helper types that stand for a constraint of another package are named from that package's name and the
+interface's name, not from its import path, so the two constraints share one name and only the first is declared.
+
+**Workaround.** Declare the second constraint in the converting package, `type bObject interface{ bapi.Object }`, and
+constrain the function with it, or move one of the two functions to a package of its own.
+<!-- 2026-12-22 (C2, COORD 20261220T193306Z item 4: loud, older, a KnownIssues line now and the cure post-.5). A measured
+     CS0535 x4 with both carriers in one test package. The recursive conversion reproduces it with the carriers in a
+     main package: package_info.cs declares apiꓸObjectΔshape once, with a/api's method alone. -->
+
 ## A composite literal with elements, of a type parameter whose core type is an array, does not build {#a-composite-literal-of-a-type-parameter-array-does-not-build}
 
 **Symptom.** In a generic function with `[A ~[2]T]`, a composite literal of `A` that lists elements, such as
