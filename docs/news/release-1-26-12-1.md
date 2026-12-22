@@ -79,8 +79,8 @@ well-known modules.
   `int32`, and `gen(nm + "y")`, for `const nm Name = "nm"`, as a `string`; each now has its Go type. `(1<<100)>>98`
   printed 0 and `300 >> 40` printed 1, where Go prints 4 and 0. `int(0.29 * 100)` was 28 and is 29. With `n := 40`,
   `1 << (n & 63)` was shifted in 32 bits and gave 256. `+half`, for `const half = 0.5`, was 0. Several constant forms
-  that did not build now do, such as `var sum uint64 = 4000000000 + 4000000000`, `var min int64 = -(1 << 63)` and
-  `1.0 << 3`.
+  that did not build now do, such as `var sum uint64 = 4000000000 + 4000000000`, `var min int64 = -(1 << 63)`,
+  `var t uint64 = 123456789.0 * 1000`, `var t float32 = ^0` and `1.0 << 3`.
   <!-- narrowArithmeticOperations.go narrowConstantProducer / narrowConstantReachesTypeSlot; convBinaryExpr.go
        overflowingConstLiteral, constExprOperandExceeds, uintLiteralArithmeticOverflowsUint32,
        floatLiteralShiftOperand, concatYieldsNamedString, constShiftOperandOutsideType, constRshMaskedReceiver;
@@ -95,11 +95,29 @@ well-known modules.
        20261222T120902Z. Present at master too. -->
   <!-- int(0.29 * 100): train 39, merge 35366ff621 (row 125, Go's bug402). Unary plus: d0b77c68ea (row 145) and
        claude/c5-hex-float-complex-2 (row 162). -->
+- **A `case` label that is a logical expression is compared as a whole.** In a `switch` with a tag, `case a && b:` was
+  compared as `(tag == a) && b`, so the switch could skip a case Go takes, and `case b || a:` could take one Go skips.
+  `case x == y:` and a constant label such as `case ^int(0):` did not build.
+  <!-- src/go2cs/visitSwitchStmt.go caseLabelAsEqualityOperand, compoundLabelHasNoCSharpConstant; convCallExpr.go
+       genericInferenceArgCastType, isStringLiteralConcat; convBinaryExpr.go smallLiteralArithmeticOverflowsInt32,
+       overflowingConstLiteral; untypedConstOperations.go; visitValueSpec.go definedUintConstNeedsULongLiteral.
+       Rows SwitchLabelOperatorPrecedence, SwitchLabelComparison, SwitchLabelBeyondCSharpConstant,
+       ConstSignOverSignTypeSlot, ConstFloatLiteralUnsignedOverflow, ConstComplementFloatContext,
+       ConstDefinedNarrowWideStep, ConstDefinedUintBeyondUint32, GenericStringConstConcatArg. Found by the account A
+       reviewer's generator, COORD 20261222T113650Z items 1 to 9. All present at the assembly tip f2016d7b96. -->
 - **An assignment stores after it has read everything on its right.** `x, y := next(), next()`, where `next` changes
   `x`, and `x, a := 2, *p`, where `p` is `&x`, read the new `x` too early. `for m[key()] = range xs` stored under the
   wrong key, and `for i, a[i] = range xs` wrote the wrong element. All of them follow Go's order.
   <!-- Train 39, merges 41f1f7c193 (row 81), 071db31282 (row 109), d0b77c68ea and 3b0447f55f (rows 145 and 146), and
        claude/c5-assign-deref-order. Rows AssignmentStoreOrder, RangeIntoMapElement, RangeAssignPairOrder. -->
+- **More expressions read their operands when Go does.** Where a call in the same statement changes a variable, these
+  read it too early or too late: a map literal, whose key and value were read before the entry's own call ran
+  (`map[int]int{g: f()}`, where `f` sets `g`); the arguments of a call with several results, `v, w := f(x, g())`; the
+  comma-ok forms, as in `v, ok := m[k+g()]`; a slice converted to an array, `string(b)` and `x.(*T)`, each beside a
+  later call; and a `switch` over an array, when a label's call changes the array.
+  <!-- claude/c2-slice-bound-order (C2); rows OperandOrderEntries, OperandOrderMultiValue, OperandOrderCopies. Which forms the
+       published 1.26.11.1 has wrong: COORD 20261222. Slice bounds, && and || without a call, map keys by address, == of
+       structs and arrays, boxed values and new(x) were wrong only between releases, so they are not named here. -->
 - **An assignment inside a new variable's own initializer reaches the outer variable.** With an outer `x`,
   `x := do(func() { x = 5 })` assigns the outer `x` in Go. The converted program assigned the new one, so the write was
   lost, or it did not build, as for `if err := run(func() { err = inner() }); err != nil`. `if s[i] = 5; …` and
@@ -109,6 +127,12 @@ well-known modules.
 - **Each pass of a backward `goto` has its own variables.** A variable declared inside the loop such a `goto` makes
   was one variable for every pass, so closures that kept it all read the last value.
   <!-- Train 39, merge a6414e67b6 (row 90); row GotoLoopVariables. -->
+- **A deferred function sees the results that `return` set.** After `f, err := os.Create(name)`, a
+  `defer func() { if err != nil { f.Close() } }()` before `return nil, errors.New("too big")` still saw the `nil` that
+  `err` had at the `defer`, so the cleanup did not run. The same was so for a named result of a struct, array, slice,
+  map or channel type that the deferred function only reads: it logged the empty value and not the one returned.
+  <!-- claude/c5-named-result-capture; row NamedResultReadByDefer. The published 1.26.11.1 gives the same wrong results
+       (probes w1defer and x2, linux, 2026-12-22); the err form was found in internal/fuzz's sharedMemTempFile. -->
 - **A deferred call and a method value keep the receiver they had at the statement.** For `outer` embedding `*point`,
   `defer o.Show()` followed by `o.point = other` showed `other`, and `f := o.Show` called later did the same. Go fixes
   the receiver at the statement, and so does the converted code now, through every pointer on the path and for a
@@ -151,6 +175,18 @@ well-known modules.
        markChanDirNarrowSlots and chanDirNarrowedValue; behavioral row ChanDirectionLiterals (followups.go). -->
   <!-- Anonymous structs: merges 931429937b (row 84) and 3b0447f55f (row 146). Func values: 56003797e0 (row 98). Channel
        literals and conversions: 829f7d3e54 (row 69), 484d9a0eb9 (row 47). -->
+- **A struct has the methods of another package's type that it embeds, also as an interface.** With
+  `type cache[K comparable, V any] struct { sync.RWMutex; … }`, `any(&c).(sync.Locker)` was false, and a generic
+  struct that embeds `time.Time` was printed and marshaled to JSON field by field, where Go uses the methods of the
+  time. The same held for a struct two or more embeds above a type with pointer methods. Calls written in the program,
+  `c.Lock()`, were right. Where a method name occurs at two depths, the shallower one counts.
+  <!-- claude/p2-generic-struct-foreign-methods -->
+- **A method that two embedded types both have is promoted from neither, as in Go.** With
+  `type T struct{ C; Decoder }`, where `Decoder` is an interface and `C` has its `Decode` too, `any(T{}).(Decoder)`
+  succeeded where Go's fails, and `fmt` could print through a `String` that Go does not find. Calls written in the
+  program were always right.
+  <!-- go2cs-gen StructTypeTemplate, m_interfaceMethods; GenTests EmbeddedInterfaceTieTests, behavioral row
+       PromotedForeignDepth (ifacetie.go). R's random programs, COORD 20261222T141050Z. -->
 - **`==` and map keys see a struct as Go does.** For `type T struct{ a int; _ int }`, `T{1, 7} == T{1, 8}` was false
   and the two were two map keys; a blank field now counts in neither, and printing `T{1, 7}` gives `{1 0}`, because
   the value a literal gives a blank field is evaluated and dropped. Two functions that both return
@@ -375,6 +411,18 @@ These are for code that uses `reflect` or `unsafe`. Most of them gave another an
   <!-- 2026-12-22 (C1): claude/c1-unsafe-cast-store, composed with claude/g-unsafe-slot-write and its follow-ups. The
        text: ConversionStrategies-Reference/pointers.md "The pointer-word STORE". Rows UnsafePointerCastStore and
        UnsafePointerSlotWrite. -->
+- **A pointer rounded to a boundary keeps its buffer.**
+  `unsafe.Pointer((uintptr(unsafe.Pointer(&buf[0])) + 63) &^ 63)` is how a program finds a 64-byte boundary. The
+  result did not hold `buf`, so after a garbage collection moved the buffer, the program read and wrote other memory
+  with no panic, and could end in a .NET runtime error.
+  <!-- src/go2cs/pointerArithmetic.go, golib unsafe.Number and unsafe.MoveTo; behavioral row RoundedPointer, GolibTests
+       RoundedPointerTests. Found answering COORD's question on the identity seat, 2026-12-22; the same at cb4422509e. -->
+- **A slice or string read out of a header the program built has the program's data.**
+  `h := reflect.StringHeader{Data: d, Len: n}` followed by `*(*string)(unsafe.Pointer(&h))`, and the same with
+  `reflect.SliceHeader`, gave an empty value or other data. gin's `StringToBytes` converts this way. A header type of
+  the program's own works too.
+  <!-- golib HeaderValues (ж.HeaderValueBox.cs); behavioral row HeaderReadBack. COORD 20261222T061427Z.
+       The field of a struct laid over another: headerStore.go; behavioral row HeaderStoreCommits. COORD 20261222T090154Z. -->
 - **`unsafe.Slice` shares the memory it is given.** `unsafe.Slice((*int8)(unsafe.Pointer(&b[0])), len(b))` over a
   `[]byte`, `unsafe.Slice((*byte)(unsafe.Pointer(&a)), len(a))` over an array, a number or a struct, and the same
   through `unsafe.SliceData` made a copy: writes on either side did not reach the other. Each now shares the storage.
@@ -632,6 +680,12 @@ group, which go2cs refuses by name.
   struct alias is refused by name with the new error `GO2CS2023`.
   <!-- definedAliasTypeExpr.go + definedOverAliasTargetRefusal.go, behavioral row DefinedTypeOverLiteralAlias;
        COORD's DEFINED-ALIAS ruling 133807Z option 3; P3 NIT 3 of 205455Z. -->
+- **A conversion between two struct types builds when one is generic**, `A[int](b)` for two types with the same
+  fields, and so does a conversion between two types defined over `unsafe.Pointer`.
+  <!-- src/go2cs/genericStructConversion.go calls golib's structcast, which reads the storage as the other type. Row
+       GenericStructConversions; GolibTests StructConversionTests; P3's neighbour 1 of SF1. -->
+  <!-- isNamedUnsafePointerType: no conversion record, the wrappers' own operators carry it. Row
+       NamedUnsafePointerConversion; P3's neighbour 2 of SF1. -->
 - **Types defined over arrays, channels and pointers convert to, from and beside their plain type.** That covers a
   chain of defined types, a comparison such as `b == [2]int{1, 2}` for `type board [2]int`, and a conversion in either
   direction.
@@ -1756,17 +1810,22 @@ changes the announcement names.
 | 97b55cb16e, 4d84027805, 2daf4e58c4, f5203888e9 | An array is copied, or stored in place, where Go does so: `v, ok := m[k]`, a bare `return` of a named result, `append` within the capacity, `clear`, `sort.Slice`, `reflect.Swapper`, `reflect.Copy` and `reflect.AppendSlice`. |
 | a4a7427bb0, 3bbab48c3f, c290093882, 632af3f913 | An array element, and an array whose type is a type parameter, is copied, stored and addressed in place. |
 | 93d824d4db | The gaps of a keyed slice literal of arrays, and a receive from a closed channel of arrays, hold arrays of Go's length. |
+| *claude/c5-assign-deref-order* | An assignment with `:=` that reuses a variable stores after it has read through pointers and calls on its right. |
+| 0801a06b92 | A `case` label that is a logical or comparison expression is compared as a whole; seven more constant forms build. |
 | 54daf0aa24, 35366ff621, ebc7e6148a, 803d137db9 | A constant expression reaches an interface or a type parameter at its Go type, shifts at its own width, and folds to Go's exact value: `int(0.29 * 100)` is 29. |
 | 0dcfbc9163 | A constant with a unary plus, an untyped rune or complex constant in a declaration, and a hexadecimal floating-point literal have Go's value and type. |
 | de3abf95e0, cdd4e71368, ea90ecac62 | Complex constants: `real` and `imag` are `float64`, an untyped operand takes the other operand's type, and comparisons and `switch` cases give Go's answer. |
 | 1dd055e457 | An assignment names the variable Go assigns, where a new variable of the same name is being declared. |
 | a6414e67b6 | A variable declared inside a loop made with a backward `goto` is new on each pass. |
 | 237fc3c8e6 | A deferred method call uses the receiver it had at the `defer` statement. |
+| *claude/c5-named-result-capture* | A deferred function literal that reads a named result sees the value `return` gave it. |
 | b80c25c32f | `defer c.Close()` and `go c.Close()` on a nil interface panic at the statement. |
 | 44f7b56ce1 | `defer recover()` inside a deferred function, a range that assigns an enclosing range's variable, and a promoted pointer method through a nil embedded pointer behave as in Go. |
 | 8070f37a3e, 1aaea19d08, 931429937b | A type assertion asks for the exact type: an array's length, a func type's results, a channel's direction and an anonymous struct's field types count. |
 | 56003797e0, 8567089de3, 51780ea416 | A func value keeps its defined type in an `any`, and a func converted to a defined func type is still the same func. |
 | 484d9a0eb9, 829f7d3e54, 45453602d1 | A channel converted to a directional type, or placed where one is declared, keeps the direction for `reflect` and `%T`. |
+| *claude/p2-generic-struct-foreign-methods* | A generic struct, and a struct several embeds up, has the methods of another package's type it embeds. |
+| 369e1822d4 | A method that an embedded struct and an embedded interface both have at one depth is promoted from neither. |
 | 494e0980b6, 3b0447f55f | `==`, map keys and printing leave blank fields out; an anonymous struct type written in two functions is one type. The address of a field promoted through an embedded struct and a pointer keeps naming its own struct. |
 | 9549cf9361, 980d05e0d6 | `sync.Map` and `map[any]T` compare keys as Go does, faster for `int`, `string` and `float64` keys; `make` panics for a capacity below the length. |
 | bd23c6fe92, c0936bcbc9, 48a1efd1ce | Two pointers to one place are equal, hash alike and swap in `atomic.Pointer.CompareAndSwap`, however each was made. |
@@ -1789,6 +1848,8 @@ changes the announcement names.
 | 6d7a4eb809, 65257b2232, ce26f9c01e, c7e7270868, 9321f3b547 | `unsafe.Slice` shares the memory it is given, also over one field, one variable or an array, or is refused by name. |
 | 96c5832405, dbf1f3555b, bd3935aa2d | The address of an array window is its own first element; `*(*[N]T)(s)` and `(*p)[i]` read and write in place. |
 | 08e05cdc72, d427512174, c95e42b923 | A slice or string header stored whole through a pointer changes the slice or string; a store the converted program cannot make is refused by name. |
+| 624dbf4319 | A slice or string read out of a header the program built has the program's data. |
+| e2abdacc20 | A pointer rounded to a boundary with `&^` keeps its buffer in place. |
 | 83be1fd7ec, b422aa2e20 | A field read through a pointer conversion written in place reads the struct, as through a variable. |
 | 7d442281b4, d460790460, cfb2e1abda, 3f5fe39909, 33acc71578 | An interface read as Go's two words gives the type word and the data word, for numbers, one-pointer arrays and structs too. |
 | b833c2ac26, d0a4bcc9bd, b283792f2f, 667369334c, f1503881f9 | Pointer arithmetic from one element or field reaches its neighbors, a pointer to a struct's first field views the struct, and an address keeps its variable alive. |
@@ -1808,6 +1869,7 @@ changes the announcement names.
 | 41f1f7c193 | `x, y := f(), g()` stores `x` only after `g` has run, when a closure or a pointer reaches `x`. |
 | d0b77c68ea | The callee is evaluated before its arguments, and a range clause's targets are evaluated and assigned in Go's order. |
 | 071db31282 | A range clause that assigns a map element stores under its own key. |
+| *claude/c2-slice-bound-order* | Map literal entries, multi-value calls, comma-ok forms, slice conversions and a `switch` over an array read their operands when Go does. |
 
 ### Generic code
 
@@ -1833,6 +1895,7 @@ changes the announcement names.
 | 769f22f3a7, 315c35e86c, 60599606c3, 8202f950ae | Generic func types with methods, string literals passed to a generic interface's method, and structs converted to a closed generic interface build. |
 | aedccae346, 5f55437d4e, 44a5cd2433, cde1c07b94, 082f08ecce | A func type declared in a function may name itself, `nil` converts to a func type, and generic functions called with written type arguments build under a method constraint. |
 | e8ef89dacc | A type defined over an instantiated generic interface is the interface it names. |
+| 1a753396e3 | A conversion between two struct types where one is generic builds, and one between two types over `unsafe.Pointer`. |
 | 954221580a | A generic Go type named like a generic .NET type builds. |
 | 1dfc83960f, e1a794937c | Blank receivers and method type parameters, and `T(string)` for a type parameter over `string` and `[]byte`, build. |
 | c8d43a99e6, 98fd598d11 | A type parameter constrained to a func type, and a generic type defined over a named interface, are refused by name: `GO2CS2025` and `GO2CS2024`. |
