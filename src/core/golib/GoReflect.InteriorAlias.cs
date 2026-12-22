@@ -296,6 +296,25 @@ public static partial class GoReflect
         return resolveInteriorNode(baseBox, offset, null, out slotType, out shape, out _);
     }
 
+    /// <summary>
+    /// The box of the element <paramref name="offset"/> bytes into the array <paramref name="arrayBox"/> points to, with the
+    /// bytes left inside that element in <paramref name="remainder"/>; <c>null</c> past the array or for an unknown size.
+    /// </summary>
+    internal static object? ElementOfArrayBox(object arrayBox, nuint offset, out nuint remainder)
+    {
+        remainder = offset;
+
+        if (boxPointeeType(arrayBox) is not { } arrayType || ElementType(arrayType) is not { } elemType ||
+            ArrayDimsOfValue(readBoxValue(arrayBox)) is not { Length: > 0 } dims ||
+            !TryGoSizeOf(elemType, dims.Length > 1 ? dims[1..] : null, out nuint stride) || stride == 0 || offset / stride >= (nuint)dims[0])
+        {
+            return null;
+        }
+
+        remainder = offset % stride;
+        return ElementAliasBoxOfBox(arrayBox, elemType, (nint)(offset / stride));
+    }
+
     // Whether a node of the layout is one a func store can land on: a func, or the word a func is carried as.
     private static bool isFuncOrWord(Type nodeType)
     {

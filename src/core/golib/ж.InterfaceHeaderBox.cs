@@ -189,7 +189,7 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
 
     internal override ulong AllocationId => m_source.AllocationId;
 
-    public override bool Equals(ж<TDst>? other) => other is InterfaceHeaderBox<T, TDst> header && ReferenceEquals(header.m_source, m_source);
+    public override bool Equals(ж<TDst>? other) => other is InterfaceHeaderBox<T, TDst> header && header.m_source.Equals(m_source);
 
     public override int GetHashCode() => m_source.GetHashCode();
 
@@ -239,6 +239,12 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
         m_held = reason is not null;
         m_storedOver = m_source.ValueSlot;
         m_handedOut = m_value;
+
+        // The next view of the interface, `(*eface)(unsafe.Pointer(&i)).data = d`, takes the held words over.
+        if (m_held)
+            HeaderPending.Hold(this);
+        else
+            HeaderPending.Release(this);
     }
 
     private void Release()
@@ -247,6 +253,23 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
         m_typeStored = false;
         m_dataStored = false;
         m_storedOver = null;
+        HeaderPending.Release(this);
+    }
+
+    // The words another view of the same interface was given and the interface does not show (HeaderPending).
+    private void TakeOver(InterfaceHeaderBox<T, TDst> box)
+    {
+        (m_value, m_handedOut, m_materialized) = (box.m_value, box.m_handedOut, box.m_materialized);
+        (m_held, m_typeStored, m_dataStored, m_storedOver) = (box.m_held, box.m_typeStored, box.m_dataStored, box.m_storedOver);
+
+        // The other view starts again from the interface, or takes the words back.
+        (box.m_materialized, box.m_held, box.m_typeStored, box.m_dataStored, box.m_storedOver) = (false, false, false, false, null);
+    }
+
+    private void RefuseLostStore()
+    {
+        if (m_materialized && !EqualityComparer<TDst>.Default.Equals(m_value, m_handedOut))
+            throw new PanicException($"interface header written through a reinterpretation: a {typeof(TDst).Name} built over an interface was assigned through a field's address, so the write landed on a detached copy and was never committed to the interface (store to the field itself, or write the header whole; see InterfaceHeaderBox, limit L1)");
     }
 
     // Writes the value the two words name to the interface variable, or answers why they name none.
@@ -422,8 +445,13 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
 
     private void Materialize()
     {
-        if (m_materialized && !EqualityComparer<TDst>.Default.Equals(m_value, m_handedOut))
-            throw new PanicException($"interface header written through a reinterpretation: a {typeof(TDst).Name} built over an interface was assigned through a field's address, so the write landed on a detached copy and was never committed to the interface (store to the field itself, or write the header whole; see InterfaceHeaderBox, limit L1)");
+        RefuseLostStore();
+
+        if (HeaderPending.Take(this) is { } earlier)
+        {
+            TakeOver(earlier);
+            RefuseLostStore();
+        }
 
         // ValueSlot, not Value: an interface variable holding nil is a real slot, which Value refuses as a nil dereference.
         object? value = m_source.ValueSlot;

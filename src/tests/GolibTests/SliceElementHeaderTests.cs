@@ -132,6 +132,24 @@ public class SliceElementHeaderTests
     }
 
     [TestMethod]
+    public void AStepInsideAnArrayElementReachesItsFields()
+    {
+        slice<array<@string>> texts = new(new[] { array<@string>(["a", "b"]), array<@string>(["c", "d"]) });
+
+        for (int i = 0; i < 2; i++)
+        {
+            @unsafe.Pointer element = Index(texts, i, 2 * StringSize);
+            @unsafe.Pointer.To<@string>(@unsafe.Add(element, (uintptr)(nuint)0)).Value = $"x{i}";
+            @unsafe.Pointer.To<@string>(@unsafe.Add(element, (uintptr)(nuint)StringSize)).Value = $"y{i}";
+            Assert.AreEqual((@string)$"x{i}", texts[i][0]);
+            Assert.AreEqual((@string)$"y{i}", texts[i][1]);
+        }
+
+        // The same place by either route: &texts[1] plus one string, and &texts[1][1].
+        Assert.IsTrue(@unsafe.Add(Index(texts, 1, 2 * StringSize), (uintptr)(nuint)StringSize) == @unsafe.Pointer.FromPinnedBox(Ꮡ(texts[1], 1)));
+    }
+
+    [TestMethod]
     public void NewAtReachesTheElementAPointerWasSteppedTo()
     {
         slice<@string> texts = Texts();
@@ -150,7 +168,7 @@ public class SliceElementHeaderTests
         heap((nint)3, out ж<nint> three);
         slice<ж<nint>> pointers = new(new[] { one, null!, three });
 
-        @unsafe.Pointer Word(int index) => @unsafe.Pointer.To<@unsafe.Pointer>(Index(pointers, index, s_intSize)).Value;
+        @unsafe.Pointer Word(int index) => @unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(Index(pointers, index, s_intSize)));
 
         Assert.AreSame(three, Word(2).RetainedSource);
         Assert.IsTrue(Word(1) == nil);

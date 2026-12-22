@@ -59,6 +59,12 @@ internal interface IArrayElementStep
     /// inside this one, or it leaves the backing.
     /// </summary>
     object? StepToSibling(nuint offset, out nuint remainder);
+
+    /// <summary>
+    /// The box of this array's own element <paramref name="offset"/> bytes in, <c>&amp;s[i][j]</c>, with the bytes left
+    /// inside it in <paramref name="remainder"/>; <c>null</c> when the element is no array or the offset leaves it.
+    /// </summary>
+    object? StepInto(nuint offset, out nuint remainder);
 }
 
 /// <summary>

@@ -1376,14 +1376,23 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
         // Elements that are themselves arrays do not follow one another here, so the sum would read past element i's own
         // backing: a step that leaves the element goes to its sibling, and the rest of the offset is taken from there.
-        if (ptr.m_retainedSource is IArrayElementStep element && NamesAManagedSourceAtOffsetZero(ptr, out _) &&
-            element.StepToSibling(offset, out nuint remainder) is { } sibling)
+        IArrayElementStep? element = NamesAManagedSourceAtOffsetZero(ptr, out _) ? ptr.m_retainedSource as IArrayElementStep : null;
+
+        if (element?.StepToSibling(offset, out nuint remainder) is { } sibling)
         {
             Pointer stepped = FromBoxObject(sibling);
             return remainder == 0 ? stepped : Moved(stepped, remainder);
         }
 
         nuint value = (nuint)BaseOf(ptr).Value + offset;
+
+        // An array that holds references has no address, and its token counts the outer slice's elements, not bytes, so a sum
+        // names nothing past element 0: a step inside it goes to its own element.
+        if (offset != 0 && ManagedPointerTokens.IsTaggedToken(value) && element?.StepInto(offset, out nuint inside) is { } inner)
+        {
+            Pointer stepped = FromBoxObject(inner);
+            return inside == 0 ? stepped : Moved(stepped, inside);
+        }
 
         if (NativeDerivation.Moved(ptr.m_retainedSource, value) is { } moved)
             return FromBox(moved);

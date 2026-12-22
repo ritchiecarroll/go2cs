@@ -341,6 +341,12 @@ namespace go;
         return s_element(m_backing, index);
     }
 
+    object? IArrayElementStep.StepInto(nuint offset, out nuint remainder)
+    {
+        remainder = offset;
+        return s_isArray && m_backing is not null && !NamesZeroBase ? GoReflect.ElementOfArrayBox(this, offset, out remainder) : null;
+    }
+
     private static readonly bool s_isArray = GoReflect.KindOf(typeof(T)) == GoReflect.Array;
 
     // The box of (backing, absolute index): the persistent box where T keeps one, so `&a[j]` and a stride to j answer one box.

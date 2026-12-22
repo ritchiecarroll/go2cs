@@ -56,8 +56,9 @@ Go, as protobuf and reflect2 use it. Four things differ:
 - **A store through a field's address is not committed.** A store to a field, `e.rtype = r; e.data = d`, writes the
   interface as in Go; between the two stores the interface keeps its old value where the two words name none. After
   `p := &e.data`, the store `*p = d` writes a copy of the header. The next access through `e` panics by name
-  ("interface header written through a reinterpretation"), and if nothing touches it again the write is lost. So is a
-  field store in a package that is handed the header's pointer and never converts an interface to that header itself.
+  ("interface header written through a reinterpretation"), and if nothing touches it again the write is lost; the
+  conversion warns where such an address is taken (`GO2CS2029`). Also lost is a field store in a package
+  that is handed the header's pointer and never converts an interface to that header itself.
   Store to the field where the pointer is made, or write the header whole:
   `*(*eface)(unsafe.Pointer(&i)) = eface{rtype: r, data: d}`.
 - **A value's Data word is new on each read.** For any dynamic type other than a pointer, `unsafe.Pointer`, map,
