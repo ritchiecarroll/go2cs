@@ -3842,6 +3842,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckSockaddrRoundTrip() => CheckTarget("SockaddrRoundTrip");
 
     [TestMethod]
+    public void CheckSocketOptionLinknamePull() => CheckTarget("SocketOptionLinknamePull");
+
+    [TestMethod]
     public void CheckSolitaire() => CheckTarget("Solitaire");
 
     [TestMethod]

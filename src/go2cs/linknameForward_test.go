@@ -286,6 +286,68 @@ func TestRecurseLinknameMapBridgeShapes(t *testing.T) {
 	}
 }
 
+// TestRecurseLinknameSocketOptionShapes holds the socket option forwards to golang.org/x/net's two declarations
+// (internal/socket/sys_unix.go): a *uint32 length for getsockopt, a uintptr length for setsockopt, an error result.
+// A pull whose length is a *int32, and one that answers a bool, stay bodyless partials.
+func TestRecurseLinknameSocketOptionShapes(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	if testing.Short() {
+		t.Skip("integration test: runs the real -recurse converter over a module fixture")
+	}
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/lnsock\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"),
+		"package main\n\nimport \"unsafe\"\n\n"+
+			"//go:linkname getOption syscall.getsockopt\nfunc getOption(s, level, name int, val unsafe.Pointer, vallen *uint32) error\n\n"+
+			"//go:linkname setOption syscall.setsockopt\nfunc setOption(s, level, name int, val unsafe.Pointer, vallen uintptr) error\n\n"+
+			"//go:linkname signedGet syscall.getsockopt\nfunc signedGet(s, level, name int, val unsafe.Pointer, vallen *int32) error\n\n"+
+			"//go:linkname boolSet syscall.setsockopt\nfunc boolSet(s, level, name int, val unsafe.Pointer, vallen uintptr) bool\n\n"+
+			"func main() {\n\t_ = getOption(0, 0, 0, nil, nil)\n\t_ = setOption(0, 0, 0, nil, 0)\n\t_ = signedGet(0, 0, 0, nil, nil)\n\t_ = boolSet(0, 0, 0, nil, 0)\n}\n")
+
+	goRoot := build.Default.GOROOT
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      "linux/amd64",
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	mainCs := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "lnsock", "main.cs"))
+
+	for _, want := range []string{
+		"return go.syscall_package.GoLinknameGetsockopt(s, level, name, val, vallen);",
+		"return go.syscall_package.GoLinknameSetsockopt(s, level, name, val, (uintptr)vallen);",
+	} {
+		if got := strings.Count(mainCs, want); got != 1 {
+			t.Errorf("want one forward %q, got %d:\n%s", want, got, mainCs)
+		}
+	}
+
+	for _, name := range []string{"signedGet", "boolSet"} {
+		if !regexp.MustCompile(`static partial [^\n]*\b` + name + `\([^\n]*\);`).MatchString(mainCs) {
+			t.Errorf("a pull of another shape is not left the bodyless partial (%s):\n%s", name, mainCs)
+		}
+	}
+}
+
 // TestLinknameMarkerIsTheOnlyForwarderSignal holds section 11 row 6 with comments carried: Go's own //go:linkname line
 // is carried above a pull forwarder AND above a bodied function the converter makes a no-inline carrier (runtime's
 // mutexevent shape: a push on a function that reads runtime.Caller), so only the `/*linkname*/` marker may tell them
