@@ -1,4 +1,4 @@
-# DRAFT — the go.* release notes after 1.26.11.2
+# DRAFT — the go.* release notes after 1.26.11.1, for 1.26.12.1
 
 <!-- DRAFT for owner and COORD review, started 2026-12-08 by COORD's hop fork on coord/hop-1.26.12 (base master
      1053fcf9ce), on the precedent of the draft that became the 1.26.11.2 entry (d4e8291bec, moved into docs/NEWS.md by
@@ -115,7 +115,7 @@
 - T35 claude/p5-slice-header-cure — **json-iterator's `Marshal` of a slice runs.** reflect2 reads a slice through
   `unsafe.Pointer` as its own slice header, at a struct field's offset or through an interface's data word; that read
   used to panic by name, and `Marshal` of a slice, or of a struct with a slice field, now runs as in Go. `Unmarshal`
-  into a slice still ends the program at reflect2's `unsafe_NewArray` stub
+  into a slice needs go2cs's copy of reflect2
   ([Known issues](KnownIssues.md#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal)).
   <!-- golib SliceHeaderBox, reached from unsafe.To's three entrances (SliceHeaderViews); GolibTests
        SliceHeaderViewTests and the AtlasNamedRefusals row's slice line, now served. COORD 20261212T164831Z, T35. -->
@@ -191,10 +191,12 @@
 
 **Known issues.**
 
-- T33 claude/i9-atlas-named-refusals-ki — **`github.com/json-iterator/go` stops with a named refusal on pointer
-  fields and slices, and a map ends the program.** Each uses `unsafe` in a way .NET cannot serve, on the JIT and
-  under Native AOT. Use `encoding/json` instead
-  ([Known issues](KnownIssues.md#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal)).
+- T33 claude/i9-atlas-named-refusals-ki — **`github.com/json-iterator/go` needs go2cs's copy of reflect2 to decode
+  into a slice.** With the original reflect2, `Unmarshal` into a slice ends the program, and `Marshal` of a
+  `jsoniter.RawMessage` field panics by name. A `replace` line in `go.mod` that names the copy in the go2cs repository
+  gives Go's results for both ([Known issues](KnownIssues.md#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal)).
+  <!-- 2026-12-21, P6 (claude/p6-dot5-docs-accuracy): reworded from "stops with a named refusal on pointer fields and
+       slices, and a map ends the program", which trains 34 to 39 cured. 54 cases on the T39 union; the entry has them. -->
   <!-- 2026-12-12, P5: narrowed by the T34 C45 line above. go-toml's Unmarshal, json-iterator's int and
        defined-integer fields and reflect2's UnsafeStructField.Set are cured, so the bullet names only what still
        stops (AtlasNamedRefusals at C45's tip: the pointer-field and sliceHeader lines still refuse). -->
