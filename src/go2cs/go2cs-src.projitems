@@ -1001,6 +1001,7 @@
     <None Include="$(MSBuildThisFileDirectory)siblingAddressedGlobals_test.go" />
     <None Include="$(MSBuildThisFileDirectory)methodValueAddressedGlobals_test.go" />
     <None Include="$(MSBuildThisFileDirectory)siblingPackageNamespace_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)signedBigConst_test.go" />
     <None Include="$(MSBuildThisFileDirectory)signedDivisionOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)sliceArrayRead.go" />
     <None Include="$(MSBuildThisFileDirectory)sliceBoundsMethodEmission_test.go" />
