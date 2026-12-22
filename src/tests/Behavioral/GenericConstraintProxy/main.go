@@ -37,4 +37,5 @@ func main() {
 	selfNaming()
 	nestedArguments()
 	closed()
+	holders()
 }

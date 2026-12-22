@@ -1744,23 +1744,29 @@ called later, or declare the variable in the file that reads it.
 
 **Symptom.** Converting a package stops with error `GO2CS2016` at a conversion such as `lib.CallM(u)` or
 `var j J = U{}`, where `U` embeds a struct from another package (`type U struct{ lib.T }`) and the interface declares
-an unexported method of that package (`lib.I` with `m()`). Most such conversions work; two shapes are refused:
+an unexported method of that package (`lib.I` with `m()`). Most such conversions work; three shapes are refused:
 
 - `m` is not `lib.T`'s own, and the way to it crosses an unexported field of another package: `type T struct{ impl }`
   in `lib`, where `m` belongs to `impl`, a struct or an interface;
 - `U` embeds a generic type and `m`'s signature names that type's parameters: `type U struct{ lib.Box[int] }` with
-  `func (Box[E]) m() E`.
+  `func (Box[E]) m() E`;
+- another package's generic type, or its generic function that takes a
+  [shape witness](ConversionStrategies-Reference/generic-constraints.md#another-packages-witness-declaration-takes-its-pair-or-its-dynamic-witness-iδshapedyn),
+  is instantiated at a type over a type parameter of the function or type around it: `lib.Holder[*box[E]]` inside
+  `func build[E any]`. `lib.Holder[*box[int]]` converts.
 
 A type argument checked against such an interface (`lib.F(u)` with `func F[X I](x X)`) is refused the same way. Where the
 type argument is a pointer that takes a [constraint proxy](ConversionStrategies-Reference/generic-constraints.md#a-pointer-under-a-generic-in-place-or-another-packages-constraint-takes-the-proxy-too),
-so is a `*lib.Box[int]` itself when `m`'s signature names `Box`'s parameters.
+so is a `*lib.Box[int]` itself when `m`'s signature names `Box`'s parameters, and so it is as the type argument of
+`lib`'s generic type.
 
 **Cause.** Go names an unexported method by its package, so `U` can hold two methods `m`: `lib.T`'s, promoted, and one
 `U` declares itself. `lib.I` is met by `lib.T`'s, which is internal to `lib`'s assembly. The converter records the fields
 that lead to it, and the generated adapter reads them and calls that method through .NET's `UnsafeAccessor`
 ([how](ConversionStrategies-Reference/struct-embedding.md#another-packages-unexported-method-is-called-on-the-embed-that-has-it)).
 It cannot read a field `lib` does not export, and an `UnsafeAccessor` cannot name a generic method's type parameters in the
-types of another assembly. The refusal cannot be downgraded with `-warn`.
+types of another assembly. For the third shape the converted program finds the adapter at run time by the closed type,
+and only the types the source names in full are registered. The refusal cannot be downgraded with `-warn`.
 
 .NET looks the method up when the call first runs, so `lib` and the package that embeds its type have to come from matching
 conversions. With a `lib` built from another one, which may have renamed or dropped the method, the call throws a
@@ -3123,18 +3129,6 @@ the interface forms, `size<key, holder<key>>`. A value type has no such form, an
 **Workaround.** Take the interface as the parameter's type: `func size[E key](h holder[E]) int`, called as
 `size[*smallKey](pocket{k})`. Both cases convert and run as in Go.
 <!-- 2026-12-22, P3 030952Z (P3I4, N4, N7) on the fold ea90f4d0be. Pin: TestShapeWitnessConstraintOnlyInterfaceKnownIssue. -->
-
-## An unexported method called through another package's generic type panics {#an-unexported-method-called-through-another-packages-generic-type-panics}
-**Symptom.** Package `lib` declares `type List[T Node] struct{ items []T }`, where `Node` has an unexported method
-`mark`, and a method of `List` calls `mark` on a `T`. A program that uses `lib.List[*own]`, with a type of its own that has
-`mark` by embedding, or `lib.List[*lib.Item]`, which `lib` itself never names, builds and stops at that call with
-`panic: shape witness: *main.own has no method mark in its generated method set`. Exported methods work, a generic
-function (`lib.Walk(o)`) works, and so does a constraint whose unexported method is never called.
-**Cause.** The type argument that carries `Node`'s methods into `List` finds them, for such a type, in the method set go2cs
-generates for the element, which holds exported methods only.
-**Workaround.** For `lib`'s own type, name the instantiation in `lib` (`var _ List[*Item]`). Otherwise export the method.
-<!-- 2026-12-22 (P1), measured at the seat converter and at its base 21dddc108b, the same: probes seal5 (*lib.Base) and
-     seal6 (own embedding lib.Base). The function half is cured by shapeWitnessForeignArg's own pair. -->
 
 ## A generic named pointer type is refused {#generic-named-pointer-refused}
 

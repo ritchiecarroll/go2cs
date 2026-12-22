@@ -935,7 +935,7 @@ A [constraint proxy](generic-constraints.md#a-pointer-under-a-generic-in-place-o
 has no stand-in, so it records every such method, and also the ones its element declares itself when the element is another
 package's type (`*ast.Ident` under `ast.Expr`). The path of those is empty:
 
-<!-- source: src/tests/Behavioral/GenericConstraintProxy/package_info.cs:46 -->
+<!-- source: src/tests/Behavioral/GenericConstraintProxy/package_info.cs:47 -->
 ```csharp
 [assembly: GoForeignPromotion(typeof(go.GenericConstraintProxy.lib_package.Base), "seal", "", PointerReceiver = true)]
 ```

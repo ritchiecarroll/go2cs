@@ -106,6 +106,15 @@ func (m *Marks) mark() { m.N++ }
 
 func Marked[X Marker](x X) X { x.mark(); return x }
 func MarkedZero[X Marker](x X) bool { var z X; x.mark(); return any(z) == nil }
+
+// Kept and KeptPut are generic types whose methods call the void methods.
+type Kept[X Marker] struct{ V X }
+
+func (k Kept[X]) Do() { k.V.mark() }
+
+type KeptPut[E any, X Putter[E]] struct{ V X }
+
+func (k KeptPut[E, X]) Do(e E) { k.V.put(e) }
 `
 
 const foreignUnexportedMain = `package main
@@ -204,6 +213,8 @@ func TestForeignUnexportedPromotionSites(t *testing.T) {
 
 		{"void method naming a type parameter, through a proxy", `type G struct{ lib.Of[int] }; func main() { lib.Put(&G{}, 1); lib.Put(&lib.Of[int]{}, 1) }`, 2},
 		{"void method naming a type parameter, through a witness", `type G struct{ lib.Of[int] }; func main() { lib.PutZero(&G{}, 1); lib.PutZero(&lib.Of[int]{}, 1) }`, 2},
+		{"void method naming a type parameter, through a generic type", `type G struct{ lib.Of[int] }; func main() { lib.KeptPut[int, *G]{V: &G{}}.Do(1); lib.KeptPut[int, *lib.Of[int]]{V: &lib.Of[int]{}}.Do(1) }`, 2},
+		{"a generic type over a type parameter, through a generic type", `type G[E any] struct{ lib.Marks; e E }; func f[E any]() { lib.Kept[*G[E]]{V: &G[E]{}}.Do() }; func main() { f[int]() }`, 1},
 
 		// Recorded for the adapter instead (TestForeignPromotionRecords).
 		{"reachable, with a rival", `type R struct{ lib.T }; func (R) m() string { return "main.m" }; func main() { _ = lib.CallM(R{}); _ = lib.F(R{}) }`, 0},
@@ -211,6 +222,9 @@ func TestForeignUnexportedPromotionSites(t *testing.T) {
 		{"void marker with a rival", `type V struct{ lib.UnimplementedSealed }; func (V) mustEmbedSealed() {}; func main() { _ = lib.Greet(V{}) }`, 0},
 		{"void method, through a proxy", `type G struct{ lib.Marks }; func main() { lib.Marked(&G{}); lib.Marked(&lib.Marks{}) }`, 0},
 		{"void method, through a witness", `type G struct{ lib.Marks }; func main() { lib.MarkedZero(&G{}); lib.MarkedZero(&lib.Marks{}) }`, 0},
+		{"void method, through a generic type", `type G struct{ lib.Marks }; func main() { lib.Kept[*G]{V: &G{}}.Do(); lib.Kept[*lib.Marks]{V: &lib.Marks{}}.Do() }`, 0},
+		{"a closed generic type, through a generic type", `type G[E any] struct{ lib.Marks; e E }; func main() { lib.Kept[*G[int]]{V: &G[int]{}}.Do() }`, 0},
+		{"a value over a type parameter, through a generic type", `type G[E any] struct{ *lib.Marks; e E }; func f[E any]() { lib.Kept[G[E]]{V: G[E]{Marks: &lib.Marks{}}}.Do() }; func main() { f[int]() }`, 0},
 		{"generic type, no type parameter in the signature", `type G struct{ lib.Of[int] }; func main() { var i lib.Counter = &G{}; _ = i }`, 0},
 
 		// Near misses: no conversion to an interface with lib's unexported method, an interface FIELD promotion,
@@ -276,6 +290,7 @@ type Gen[K any] struct {
 type Counted struct{ lib.Of[int] }
 type Proxied struct{ lib.Marks }
 type Witnessed struct{ *lib.Marks }
+type Carried struct{ lib.Marks }
 
 type Both interface {
 	lib.I
@@ -290,6 +305,7 @@ func main() {
 	_ = []lib.Counter{&Gen[int]{}, &Gen[string]{}, &Counted{}}
 	_, _ = lib.Marked(&Proxied{}), lib.Marked(&lib.Marks{})
 	_, _ = lib.MarkedZero(&Witnessed{}), lib.MarkedZero(Witnessed{})
+	lib.Kept[*Carried]{V: &Carried{}}.Do()
 }
 `
 
@@ -333,6 +349,7 @@ func main() {
 	}
 
 	want := []string{
+		`[assembly: GoForeignPromotion(typeof(Carried), "mark", "Marks", PointerReceiver = true)]`,
 		`[assembly: GoForeignPromotion(typeof(Counted), "n", "Of", PointerReceiver = true)]`,
 		`[assembly: GoForeignPromotion(typeof(Gen<>), "n", "Of", PointerReceiver = true)]`,
 		`[assembly: GoForeignPromotion(typeof(Plain), "m", "T")]`,

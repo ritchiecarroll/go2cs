@@ -310,18 +310,19 @@ func refuseForeignUnexportedPromotions(pkg *packages.Package) *foreignUnexported
 			text := foreignUnexportedPromotionText(typeArg, constraint, pkg.Types, how)
 
 			// A constraint proxy calls every method, where the adapter answers a void one with a no-op. So does the shape
-			// witness this package declares for another package's function (shapeWitnessForeignArg).
+			// witness of another package's declaration (shapeWitnessForeignArg).
 			if text == "" {
 				elemNamed, _, ok := probe.nonSelfConstraintProxyPair(ident, typeParams, instance.TypeArgs, i)
 
-				if fn, isFunc := info.Uses[ident].(*types.Func); !ok && isFunc && fn.Pkg() != nil && fn.Pkg() != pkg.Types && !types.IsInterface(typeArg) {
-					if decl := shapeWitnessDeclFor(fn); decl != nil && decl.tps[i] != nil {
+				if object := info.Uses[ident]; !ok && object != nil && object.Pkg() != nil && object.Pkg() != pkg.Types && !types.IsInterface(typeArg) {
+					if decl := shapeWitnessDeclFor(object); decl != nil && decl.tps[i] != nil {
 						elemNamed = namedOrPointerNamed(typeArg)
 						ok = elemNamed != nil
+						text = shapeWitnessOpenConversion(object, i, typeArg, constraint, pkg.Types)
 					}
 				}
 
-				if ok {
+				if ok && text == "" {
 					text = foreignUnexportedMethodText(proxyUnexportedMethods(elemNamed, constraint, pkg.Types), typeArg, constraint, pkg.Types, how)
 				}
 			}

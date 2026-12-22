@@ -1031,26 +1031,27 @@ The dynamic witness binds each method on first call, from the generated method s
 panics as a Go runtime error. It is declared beside the interface's other witnesses only where an exported carrier of
 a package other than `main` takes that interface, since only another package can need it.
 
-A generated method set holds exported methods only. Where the constraint has an unexported method, a call of another
-package's generic function therefore declares the pair in the calling package, and the pair reaches that method through the
-type's conversion to the constraint:
+A generated method set holds exported methods only. Where the constraint has an unexported method, the dynamic witness
+converts the value to the constraint and calls each method on that:
 
-<!-- source: src/tests/Behavioral/GenericConstraintProxy/closed.go:54 -->
+<!-- source: src/tests/Behavioral/GenericConstraintProxy/holder.go:26 -->
 ```go
-	fmt.Println(lib.Zeroed(o))
+	h := lib.Holder[*own]{V: o}
 ```
 
-<!-- source: src/tests/Behavioral/GenericConstraintProxy/closed.cs:86-87 -->
+<!-- source: src/tests/Behavioral/GenericConstraintProxy/holder.cs:26 -->
 ```csharp
-    var (ᴛ3, ᴛ4) = lib.Zeroed<ж<own>, ownжlibꓸMarkedΔshape>(o);
-    fmt.Println(ᴛ3, ᴛ4);
+    ref var h = ref heap<lib.Holder<ж<own>, lib.MarkedΔshapeDyn<ж<own>>>>(new lib.Holder<ж<own>, lib.MarkedΔshapeDyn<ж<own>>>(V: o), out var Ꮡh);
 ```
 
-A value type of the calling package takes the declaring package's generic witness there (`lib.MarkedΔshapeOf<held>`), over
-the record of that same conversion. A generic TYPE keeps the dynamic witness, since its witness argument is part of the
-type and every package has to name the same one: calling such a method there is a
-[known issue](../KnownIssues.md#an-unexported-method-called-through-another-packages-generic-type-panics).
-Guarded by: `GenericConstraintProxy` (`closed.go`), compared with Go, and the converter's `TestForeignPromotionRecords`.
+The package that names the witness records the conversion, so the adapter that reaches the method exists, and
+`GoShapeWitness.As` finds it at run time. go2cs-gen registers the adapter of a pointer to a type that is not generic. The
+adapter of a generic type, or of a value type of a third package, is registered in `package_info.cs`, once for each type
+argument the source names. A type argument over a type parameter of the function around it (`lib.Holder[*box[E]]`) is not
+known there, and is refused with `GO2CS2016`
+([known issue](../KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused)).
+Guarded by: `GenericConstraintProxy` (`closed.go`, `holder.go`), compared with Go, and the converter's
+`TestForeignPromotionRecords` and `TestForeignUnexportedPromotionSites`.
 
 An exported generic of a package other than `main` is witnessed from its declaration alone, whether or not its own
 package instantiates it, when a selected type parameter is not the inline-spelled pointer-method idiom's: its
@@ -2263,7 +2264,7 @@ internal static nint open<T>(T v) {
 The record names the element's definition. A constraint that is generic as well needs its arguments over the element's
 parameters, which a `typeof` cannot name, so golib's placeholder types stand for them by position:
 
-<!-- source: src/tests/Behavioral/GenericConstraintProxy/package_info.cs:53-55 -->
+<!-- source: src/tests/Behavioral/GenericConstraintProxy/package_info.cs:55-57 -->
 ```csharp
 [assembly: GoImplement(typeof(box<>), typeof(aller<slice<go.golib.GoTypeParameter0>>), Closed = true, ConstraintProxy = true)]
 [assembly: GoImplement(typeof(box<>), typeof(lener), ConstraintProxy = true)]

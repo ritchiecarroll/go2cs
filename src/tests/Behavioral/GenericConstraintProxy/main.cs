@@ -64,6 +64,7 @@ internal static void main() {
     selfNaming();
     nestedArguments();
     closed();
+    holders();
 }
 
 } // end main_package

@@ -42,6 +42,7 @@ using System.Runtime.CompilerServices;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<Base, Marked>(Pointer = true)]
+[assembly: GoImplement<Tally, Marked>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -55,6 +56,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
+[assembly: GoPositionMap("holder.go", "holder.cs", "AAoMkJTAgKKQksD6+sA=")]
 [assembly: GoPositionMap("lib.go", "lib.cs", "AAgMkNiQ1JAAChaAgKIABhCUwICkwKLAgKbCgoKmooIABxLSgoKClA==")]
 // </GoSourcePositionMaps>
 
@@ -79,6 +81,9 @@ public static partial class lib_package
     public partial interface Ordered<T> {}
     public partial interface Sealed<T> {}
     public partial struct Base {}
+    [GoTypeArgs("E", "S")] [GoValueClone("ΔS")] public partial struct Deck<E, S, SΔSealed> {}
+    [GoTypeArgs("T")] [GoValueClone("V")] public partial struct Holder<T, TΔMarked> {}
+    public partial struct Tally {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -99,12 +104,13 @@ public static partial class lib_package
     public interface MarkedΔshape<T> { static abstract nint Open(T self); static abstract void mark(T self, @string note); }
     public interface OrderedΔshape<TΔself, T> { static abstract bool Before(TΔself self, T p0); static abstract void mark(TΔself self, @string note); }
     public interface SealedΔshape<TΔself, T> { static abstract T Open(TΔself self); static abstract T seal(TΔself self, T p0); }
-    public readonly partial struct MarkedΔshapeDyn<T> : MarkedΔshape<T> { static global::System.Func<T, nint> ᴛOpen; public static nint Open(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛOpen, typeof(T), "Open")(self); static global::System.Action<T, @string> ᴛmark; public static void mark(T self, @string note) => global::go.golib.GoShapeWitness.Bind(ref ᴛmark, typeof(T), "mark")(self, note); }
+    public readonly partial struct MarkedΔshapeDyn<T> : MarkedΔshape<T> { public static nint Open(T self) => global::go.golib.GoShapeWitness.As<T, Marked>(self).Open(); public static void mark(T self, @string note) => global::go.golib.GoShapeWitness.As<T, Marked>(self).mark(note); }
     public readonly partial struct MarkedΔshapeOf<T> : MarkedΔshape<T> where T : Marked { public static nint Open(T self) => self.Open(); public static void mark(T self, @string note) => self.mark(note); }
-    public readonly partial struct OrderedΔshapeDyn<TΔself, T> : OrderedΔshape<TΔself, T> { static global::System.Func<TΔself, T, bool> ᴛBefore; public static bool Before(TΔself self, T p0) => global::go.golib.GoShapeWitness.Bind(ref ᴛBefore, typeof(TΔself), "Before")(self, p0); static global::System.Action<TΔself, @string> ᴛmark; public static void mark(TΔself self, @string note) => global::go.golib.GoShapeWitness.Bind(ref ᴛmark, typeof(TΔself), "mark")(self, note); }
+    public readonly partial struct OrderedΔshapeDyn<TΔself, T> : OrderedΔshape<TΔself, T> { public static bool Before(TΔself self, T p0) => global::go.golib.GoShapeWitness.As<TΔself, Ordered<T>>(self).Before(p0); public static void mark(TΔself self, @string note) => global::go.golib.GoShapeWitness.As<TΔself, Ordered<T>>(self).mark(note); }
     public readonly partial struct OrderedΔshapeOf<TΔself, T> : OrderedΔshape<TΔself, T> where TΔself : Ordered<T> { public static bool Before(TΔself self, T p0) => self.Before(p0); public static void mark(TΔself self, @string note) => self.mark(note); }
-    public readonly partial struct SealedΔshapeDyn<TΔself, T> : SealedΔshape<TΔself, T> { static global::System.Func<TΔself, T> ᴛOpen; public static T Open(TΔself self) => global::go.golib.GoShapeWitness.Bind(ref ᴛOpen, typeof(TΔself), "Open")(self); static global::System.Func<TΔself, T, T> ᴛseal; public static T seal(TΔself self, T p0) => global::go.golib.GoShapeWitness.Bind(ref ᴛseal, typeof(TΔself), "seal")(self, p0); }
+    public readonly partial struct SealedΔshapeDyn<TΔself, T> : SealedΔshape<TΔself, T> { public static T Open(TΔself self) => global::go.golib.GoShapeWitness.As<TΔself, Sealed<T>>(self).Open(); public static T seal(TΔself self, T p0) => global::go.golib.GoShapeWitness.As<TΔself, Sealed<T>>(self).seal(p0); }
     public readonly partial struct SealedΔshapeOf<TΔself, T> : SealedΔshape<TΔself, T> where TΔself : Sealed<T> { public static T Open(TΔself self) => self.Open(); public static T seal(TΔself self, T p0) => self.seal(p0); }
+    public readonly partial struct TallyжMarkedΔshape : MarkedΔshape<ж<Tally>> { public static nint Open(ж<Tally> self) => self.Open(); public static void mark(ж<Tally> self, @string note) => self.mark(note); }
     // </ShapeWitnesses>
 }
 
@@ -116,6 +122,8 @@ public static partial class lib_package
 
 // <MethodHolders>
 [GoMethodHost(typeof(lib_package.Base)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛBase;
+[GoMethodHost(typeof(lib_package.Deck<,,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛDeck;
+[GoMethodHost(typeof(lib_package.Holder<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛHolder;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -127,5 +135,13 @@ partial class libᴛBase {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint seal(this ref Base b, nint v) => lib_package.seal⁔(ref b, v);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Open(this ref Base b) => lib_package.Open⁔(ref b);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void mark(this ref Base b, @string note) => lib_package.mark⁔(ref b, note);
+}
+partial class libᴛDeck {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (E, E) Seal<E, S, SΔSealed>(this Deck<E, S, SΔSealed> d, E v) where SΔSealed : struct, SealedΔshape<S, E> => lib_package.Seal⁔<E, S, SΔSealed>(d, v);
+}
+partial class libᴛHolder {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Bump<T, TΔMarked>(this Holder<T, TΔMarked> h) where TΔMarked : struct, MarkedΔshape<T> => lib_package.Bump⁔<T, TΔMarked>(h);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Twice<T, TΔMarked>(this ж<Holder<T, TΔMarked>> Ꮡh) where TΔMarked : struct, MarkedΔshape<T> => lib_package.Twice⁔<T, TΔMarked>(Ꮡh);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Action<@string> Mark<T, TΔMarked>(this Holder<T, TΔMarked> h) where TΔMarked : struct, MarkedΔshape<T> => lib_package.Mark⁔<T, TΔMarked>(h);
 }
 // </MethodForwarders>
