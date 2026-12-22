@@ -80,6 +80,10 @@ works as in Go, as protobuf and reflect2 use it. Four things differ:
   declares it, except that `inter`, Go's description of the interface type, reads nil. An itab declared with other
   fields panics by name; read `reflect.NewAt(t, ptr).Elem().Interface()` instead.
 
+A struct that holds such a header as a field, laid over a struct that holds an interface,
+`(*outer)(unsafe.Pointer(&v)).e`, panics by name when the header is read or written. Point at the interface itself,
+`(*eface)(unsafe.Pointer(&v.i))`.
+
 The rule and its guards are in
 [the conversion reference](ConversionStrategies-Reference/pointers.md#an-interfaces-type-data-header-read-through-unsafe--efaceunsafepointeri).
 <!-- 2026-12-06, claude/g-iface-header-box: the four limits of golib's InterfaceHeaderBox (COORD ruling, protobuf
