@@ -16,6 +16,18 @@ public static partial T ΔCombine<T>(this Pipe<T> p, Pipe<T> q) {
     return q.ΔInvoke(p(zero));
 }
 
+partial interface transformer<T> {
+    T Invoke(T _);
+}
+
+internal static partial T through<T>(transformer<T> t, T v) { return t.Invoke(v); }
+
+internal static transformer<T> wrapped<T>(Func<T, T> f) { return new Pipeᴠtransformer<T>((f is {} fnᴛ1 ? new Pipe<T>(fnᴛ1) : null)); }
+
+partial struct holder<T> {
+    /*embed*/ public Pipe<T> Pipe;
+}
+
 partial struct deep {
     /*embed*/ internal @base @base;
 }
@@ -79,6 +91,11 @@ internal static void more(Handler hʗp) {
     var pf = (nint p1) => incʗ1.ΔInvoke(p1);
     fmt.Println(pf(7), ((Func<Pipe<nint>, nint, nint>)(main_package.ΔInvoke))(inc, 8));
 
+    fmt.Println(through<nint>(new Pipeᴠtransformer<nint>(inc), 6), new holder<nint>(inc).ΔInvoke(7), wrapped<@string>([GoFunc("more.func2")] @string (@string s) => s + "."u8).Invoke((@string)"q"));
+    transformer<nint> ti = new Pipeᴠtransformer<nint>(inc);
+    var (_, isPipe) = ti._ᶠ<Pipe<nint>>(ᐧ);
+    fmt.Println(ti.Invoke(8), isPipe);
+
     var n = new nearer(Handler: h);
     fmt.Println(n.ΔInvoke("r"), n.deep.Invoke("s"), n.Clone());
     Invoker i = n;
@@ -103,7 +120,7 @@ internal static void more(Handler hʗp) {
     i = new mixedжInvoker(Ꮡmx);
     fmt.Println(i.Invoke("L"));
 
-    ref var lh = ref heap<lib.Handler>(new lib.Handler([GoFunc("more.func2")] (@string s) => s + "?"u8), out var Ꮡlh);
+    ref var lh = ref heap<lib.Handler>(new lib.Handler([GoFunc("more.func3")] (@string s) => s + "?"u8), out var Ꮡlh);
     i = new lib_MiddleᴠInvoker(new lib.Middle(Handler: lh));
     fmt.Println(i.Invoke("M"));
     i = new lib_MiddleжInvoker(Ꮡ(new lib.Middle(Handler: lh)));
@@ -127,7 +144,7 @@ internal static void more(Handler hʗp) {
 
     var v = new value(run: h, runs: [h], by: new map<@string, Handler>{["k"] = h});
     fmt.Println(v.run.ΔInvoke("B"), v.runs[0].ΔInvoke("C"), v.by["k"].ΔInvoke("D"));
-    fmt.Println(new Handler([GoFunc("more.func3")] (@string s) => "lit "u8 + s).ΔInvoke("E"));
+    fmt.Println(new Handler([GoFunc("more.func4")] (@string s) => "lit "u8 + s).ΔInvoke("E"));
 
     x = (h).OrTypedNilFunc();
     var (inv, ok) = x._<Invoker>(ᐧ); if (ok) {

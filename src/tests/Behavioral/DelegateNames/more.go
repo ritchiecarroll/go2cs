@@ -13,6 +13,16 @@ type Pipe[T any] func(T) T
 func (p Pipe[T]) Invoke(v T) T        { return p(p(v)) }
 func (p Pipe[T]) Combine(q Pipe[T]) T { var zero T; return q.Invoke(p(zero)) }
 
+// transformer is implemented by Pipe at the same type argument, inside and outside a generic function.
+type transformer[T any] interface{ Invoke(T) T }
+
+func through[T any](t transformer[T], v T) T { return t.Invoke(v) }
+
+func wrapped[T any](f func(T) T) transformer[T] { return Pipe[T](f) }
+
+// holder promotes Pipe's Invoke.
+type holder[T any] struct{ Pipe[T] }
+
 // deep has an Invoke one level further down than nearer's Handler does, so Handler's is the one selected.
 type deep struct{ base }
 
@@ -63,6 +73,11 @@ func more(h Handler) {
 	fmt.Println(inc.Invoke(1), inc(1), inc.Combine(inc))
 	pf := inc.Invoke
 	fmt.Println(pf(7), Pipe[int].Invoke(inc, 8))
+
+	fmt.Println(through[int](inc, 6), holder[int]{inc}.Invoke(7), wrapped(func(s string) string { return s + "." }).Invoke("q"))
+	var ti transformer[int] = inc
+	_, isPipe := ti.(Pipe[int])
+	fmt.Println(ti.Invoke(8), isPipe)
 
 	n := nearer{Handler: h}
 	fmt.Println(n.Invoke("r"), n.deep.Invoke("s"), n.Clone())

@@ -4187,7 +4187,13 @@ public class ImplementGenerator : ISourceGenerator
     {
         INamedTypeSymbol definition = receiverType.OriginalDefinition;
 
-        foreach (IMethodSymbol method in GoMethodHosts.PackageMethods(packageClass, definition, member.Name))
+        // A func type declares a method named like a member of every delegate under its marked name (Common.IsDelegateMemberName).
+        IEnumerable<IMethodSymbol> candidates = GoMethodHosts.PackageMethods(packageClass, definition, member.Name);
+
+        if (IsDelegateMemberName(member.Name))
+            candidates = candidates.Concat(GoMethodHosts.PackageMethods(packageClass, definition, $"{ShadowVarMarker}{member.Name}"));
+
+        foreach (IMethodSymbol method in candidates)
         {
             if (!method.IsExtensionMethod || method.Parameters.Length != member.Parameters.Length + 1 ||
                 method.TypeParameters.Length != definition.TypeParameters.Length ||

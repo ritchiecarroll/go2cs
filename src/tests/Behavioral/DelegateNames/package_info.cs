@@ -37,12 +37,14 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(Pipe<>), typeof(transformer<>))]
 [assembly: GoImplement<@base, Invoker>]
 [assembly: GoImplement<Handler, Invoker>(Pointer = true)]
 [assembly: GoImplement<Handler, Invoker>]
 [assembly: GoImplement<Handler, go.DelegateNames.lib_package.Invoker>]
 [assembly: GoImplement<Middle, Invoker>(Pointer = true)]
 [assembly: GoImplement<Middle, Invoker>]
+[assembly: GoImplement<Pipe<nint>, transformer<nint>>]
 [assembly: GoImplement<boxed, Invoker>(Pointer = true)]
 [assembly: GoImplement<boxed, Invoker>]
 [assembly: GoImplement<deep, Invoker>]
@@ -71,7 +73,7 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("main.go", "main.cs", "AAwYAAwWgoKCpoLKkqCigoKCgoKCgoKCgoKUoOSCgoLCgoKCooKClIKCgoKCgrKEkKKAkoKCgJKUgoKUooKClIKCgoKCgoKUgg==", "24-28:1;35-35:1;50-50:1;53-53:1;73-73:2;73-73:3;74-74:4;75-78:5;77-77:5.1;80-80:6;89-89:7", "55=main.Handler.Invoke;70=main.Handler.Invoke;84=main.bits.Target", "106=Invoke/1/1/3;115=EnumerateInvocationList/1/1/1,GetObjectData/1/1/1", "107:27,108:21", "27:48,28:9,103:40,104:9")]
-[assembly: GoPositionMap("more.go", "more.cs", "AAsakoCAAAkOggAaMtoACxKigoKilIKCgoKCgoKUgoKClIKCgoKCgoKClIKCgoKCgoKCgoKCgpSCgoKUgpSCgpSCgpSUpIKUgoKCgoKClJSC", "62-62:1;91-91:2;115-115:3", "64=main.Pipe[...].Invoke")]
+[assembly: GoPositionMap("more.go", "more.cs", "AAsakoCA6pQADBSCABoy2gALEqKCgqKUgoKClIKCgoKCgoKUgoKClIKCgoKCgoKClIKCgoKCgoKCgoKCgpSCgoKUgpSCgpSCgpSUpIKUgoKCgoKClJSC", "72-72:1;77-77:2;106-106:3;130-130:4", "74=main.Pipe[...].Invoke")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -88,10 +90,12 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface more_type {}
+    internal partial interface transformer<T> {}
     internal partial struct @base {}
     internal partial struct boxed {}
     internal partial struct deep {}
     internal partial struct foreign {}
+    internal partial struct holder<T> {}
     internal partial struct main_lm {}
     internal partial struct mixed {}
     internal partial struct nearer {}
