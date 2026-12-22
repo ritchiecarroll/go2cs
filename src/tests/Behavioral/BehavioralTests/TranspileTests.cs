@@ -2260,6 +2260,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckNamedCompositeGenericArg() => CheckTarget("NamedCompositeGenericArg");
 
     [TestMethod]
+    public void CheckNamedConstComparedType() => CheckTarget("NamedConstComparedType");
+
+    [TestMethod]
     public void CheckNamedConstConversionPrecedence() => CheckTarget("NamedConstConversionPrecedence");
 
     [TestMethod]

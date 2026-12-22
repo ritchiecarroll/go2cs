@@ -316,6 +316,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [A `break` in a case that also `fallthrough`s must skip the fallthrough](expression-switch.md#a-break-in-a-case-that-also-fallthroughs-must-skip-the-fallthrough)
   - [A `continue` in a break-wrapped case targets the LOOP, not the wrapper](expression-switch.md#a-continue-in-a-break-wrapped-case-targets-the-loop-not-the-wrapper)
   - [A func literal called in a case label declares its captures ahead of the switch](expression-switch.md#a-func-literal-called-in-a-case-label-declares-its-captures-ahead-of-the-switch)
+  - [A named constant label is compared at the tag's type](expression-switch.md#a-named-constant-label-is-compared-at-the-tags-type)
 - **[Type Switch Statements](type-switch.md)**
 - **[Struct Types](struct-types.md)**
   - [Lifted anonymous structs embedding an interface](struct-types.md#lifted-anonymous-structs-embedding-an-interface)
