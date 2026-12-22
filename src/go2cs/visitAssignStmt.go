@@ -723,8 +723,14 @@ func (v *Visitor) interfaceHeaderStore(lhs ast.Expr, rhs ast.Expr) (string, bool
 
 // isInterfaceHeaderStruct reports whether t is a struct laid out as Go's interface header: exactly two non-blank fields,
 // both unsafe.Pointer (Type, then Data), with any blank field an EMPTY array (protobuf's `_ [0]any`, which takes no
-// storage), so the two words sit at offsets 0 and 8. golib's InterfaceHeaderBox admits the same shape.
+// storage), so the two words sit at offsets 0 and 8. The first may instead be a pointer to an itab, a struct of exactly
+// two unsafe.Pointer fields (reflect2's `iface{itab *itab; data unsafe.Pointer}`), which heads an interface that has
+// methods. golib's InterfaceHeaderBox admits the same shapes.
 func isInterfaceHeaderStruct(t types.Type) bool {
+	return hasInterfaceHeaderWords(t, true)
+}
+
+func hasInterfaceHeaderWords(t types.Type, admitItab bool) bool {
 	st, isStruct := t.Underlying().(*types.Struct)
 
 	if !isStruct {
@@ -744,7 +750,10 @@ func isInterfaceHeaderStruct(t types.Type) bool {
 			return false
 		}
 
-		if basic, isBasic := types.Unalias(field.Type()).(*types.Basic); !isBasic || basic.Kind() != types.UnsafePointer {
+		itab, isPointer := types.Unalias(field.Type()).(*types.Pointer)
+		isItab := admitItab && words == 0 && isPointer && hasInterfaceHeaderWords(itab.Elem(), false)
+
+		if !isItab && !isBasicKind(field.Type(), types.UnsafePointer) {
 			return false
 		}
 

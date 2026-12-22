@@ -2454,10 +2454,12 @@ public static Value MakeMapWithSize(Type typ, nint n) {
     if (st is null || GoReflect.KindOf(st) != GoReflect.Map) {
         throw panic("reflect.MakeMapWithSize of non-map type");
     }
-    // The made map records its key dims as the converter's map creations do, so the value names its type's descriptor.
+    // The made map records its key and value dims as the converter's map creations do, so the value names its type's
+    // descriptor, and so does a pointer to it (reflect2's MakeMap).
     object made = GoReflect.MakeContainer(st, n);
     nint[]? keyDims = keyDimsOfReflectType(typ);
     GoReflect.RecordMapKeyDims(made, keyDims);
+    GoReflect.RecordMapElemDims(made, arrayDimsOfReflectType(typ));
     return makeTypedValue(made, st, null, default, GoChanDir.Unstamped, keyDims);
 }
 

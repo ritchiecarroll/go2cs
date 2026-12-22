@@ -179,6 +179,21 @@ import "unsafe"
 type eface struct{ rtype, data unsafe.Pointer }
 type node struct{ prev, next unsafe.Pointer }
 
+// The header of an interface that has methods starts with a pointer to an itab, as reflect2 declares it.
+type itab struct{ inter, rtype unsafe.Pointer }
+type iface struct {
+	itab *itab
+	data unsafe.Pointer
+}
+type pair struct {
+	first *itab
+	next  unsafe.Pointer
+}
+
+func face(e error, d unsafe.Pointer) { (*iface)(unsafe.Pointer(&e)).data = d }
+func faces(h *iface, o iface)        { h.itab, h.data = o.itab, o.data; *h = o }
+func pairs(p *pair, d unsafe.Pointer) { p.next = d; *p = pair{} }
+
 func pack(r, d unsafe.Pointer) interface{} {
 	var i interface{}
 	e := (*eface)(unsafe.Pointer(&i))
@@ -211,6 +226,10 @@ func main() {
 	defined(e, nil)
 	star2(&e, nil)
 	embed(holder{e}, nil)
+	var f error
+	face(f, nil)
+	faces((*iface)(unsafe.Pointer(&f)), iface{})
+	pairs(&pair{}, nil)
 	println(pack(nil, nil) == nil, read(e) == nil)
 }
 `)
@@ -226,6 +245,8 @@ func main() {
 
 		"defined": {"e.data = d;", commit + "((ж<eface>)e));", headerStoreClass + ".Store(((ж<eface>)e), "},
 		"star2":   {"var headerᴛ1 = ", "headerᴛ1.data = d;", commit + "headerᴛ1);"},
+		"face":    {"var headerᴛ1 = ", "headerᴛ1.data = d;", commit + "headerᴛ1);"},
+		"faces":   {"(h.itab, h.data) = ", commit + "h);", headerStoreClass + ".Store(h, o);"},
 		"embed":   {"var headerᴛ1 = w.eface;", "headerᴛ1.Value.data = d;", commit + "headerᴛ1);"},
 	} {
 		body := funcBody(t, mainCs, " "+name+"(")
@@ -243,7 +264,7 @@ func main() {
 		}
 	}
 
-	for _, name := range []string{"link", "read"} {
+	for _, name := range []string{"link", "read", "pairs"} {
 		if body := funcBody(t, mainCs, " "+name+"("); strings.Contains(body, headerStoreClass) {
 			t.Errorf("%s stores through no interface header, and took the committing store:\n%s", name, body)
 		}
