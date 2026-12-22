@@ -360,10 +360,10 @@ internal class InterfaceImplTemplate : TemplateBase
                 // collision pass renamed the implementation — see MethodInfo.ForwardName. `Overrides`
                 // is keyed by the DECLARED names, so the resolved name is what decides whether this
                 // member has a direct struct method at all; a Go-name miss read a renamed declaration
-                // as absent and sent the member down the promotion path instead. Non-null only when
-                // the struct itself declares the Δ name, which is exactly when `methodOverriden`
-                // becomes true and every embed hop below is skipped — so the hop lookups keep reading
-                // the interface member's own name, which is what the EMBEDDED type declares it under.
+                // as absent and sent the member down the promotion path instead. Non-null in two cases:
+                // the struct itself declares the Δ name, so `methodOverriden` is true and every embed hop
+                // below is skipped; or an EMBEDDED func type does (DelegateForwardName), so the hop
+                // lookups read the forward name, which is the one the embedded type declares.
                 string forwardName = method.ForwardMemberName(simpleMethodName);
                 bool methodOverriden = Overrides.Contains(forwardName);
 
@@ -423,14 +423,14 @@ internal class InterfaceImplTemplate : TemplateBase
                         // through the embedded interface. In Go the two are different names, an unexported one being package-qualified.
                         receiver = $"this.{shadowedEmbed}";
                     }
-                    else if (!methodOverriden && EmbedHop is not null && (EmbedHopMemberNames is null || EmbedHopMemberNames.Contains(simpleMethodName)) && !EmbedHopExcluded.Contains(simpleMethodName.TrimStart('@')))
+                    else if (!methodOverriden && EmbedHop is not null && (EmbedHopMemberNames is null || EmbedHopMemberNames.Contains(forwardName)) && !EmbedHopExcluded.Contains(simpleMethodName.TrimStart('@')))
                     {
-                        if (EmbedHopDeepPaths is not null && EmbedHopDeepPaths.TryGetValue(simpleMethodName, out string? deepPath))
+                        if (EmbedHopDeepPaths is not null && EmbedHopDeepPaths.TryGetValue(forwardName, out string? deepPath))
                             receiver = $"this.{EmbedHop}{deepPath}";
                         else
-                            receiver = EmbedHopBoxMethods.Contains(simpleMethodName) ? $"this.{EmbedHop}" : $"this.{EmbedHop}.Value";
+                            receiver = EmbedHopBoxMethods.Contains(forwardName) ? $"this.{EmbedHop}" : $"this.{EmbedHop}.Value";
                     }
-                    else if (!methodOverriden && MultiEmbedHopPaths is not null && MultiEmbedHopPaths.TryGetValue(simpleMethodName, out string? multiHopPath))
+                    else if (!methodOverriden && MultiEmbedHopPaths is not null && MultiEmbedHopPaths.TryGetValue(forwardName, out string? multiHopPath))
                     {
                         receiver = $"this.{multiHopPath}";
                     }
@@ -449,10 +449,10 @@ internal class InterfaceImplTemplate : TemplateBase
                         if (ValueEmbedHopStaticClass is not null)
                         {
                             string staticArgs = string.IsNullOrEmpty(method.CallParameters) ? $"this.{ValueEmbedHop}" : $"this.{ValueEmbedHop}, {method.CallParameters}";
-                            string staticMember = simpleMethodName.TrimStart('@');
+                            string staticMember = forwardName.TrimStart('@');
                             string staticClass = ValueEmbedHopPromotedMethods?.Contains(staticMember) is true ? ValueEmbedHopPromotedClass! :
                                 ValueEmbedHopHolderClasses is not null && ValueEmbedHopHolderClasses.TryGetValue(staticMember, out string? holderClass) ? holderClass : ValueEmbedHopStaticClass;
-                            result.Append($"[{ForwarderAttributes}] {method.ReturnType} {method.GetSignature()} => {staticClass}.{simpleMethodName}{method.GetGenericSignature()}({staticArgs});");
+                            result.Append($"[{ForwarderAttributes}] {method.ReturnType} {method.GetSignature()} => {staticClass}.{forwardName}{method.GetGenericSignature()}({staticArgs});");
                             continue;
                         }
 

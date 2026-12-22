@@ -1901,11 +1901,16 @@ func genericSourceAdapterIsOpen(sourceType, targetType types.Type, targetTypeNam
 // `listMerger[T, V]` implementing `Value[V]` is [1]. It is nil when the interface takes the target's parameters in
 // order, which go2cs-gen assumes when the record names none. It reports false for any other pair (`Value[[]T]`).
 //
-// A shape-witness carrier on either side has a C# arity that is not its Go arity, so it takes a record only for the
-// identity: the interface takes the target's parameters in order and both definitions place their witnesses alike
+// A shape-witness carrier has a C# arity that is not its Go arity, so a carrier INTERFACE takes a record only for the
+// identity: it takes the target's parameters in order and both definitions place their witnesses alike
 // (shapeWitnessSameLayout), so go2cs-gen's position-by-position construction lands each witness parameter on its own.
 // client-go's tools/cache returns `&typedSharedIndexInformer[T]{…}` as `TypedSharedIndexInformer[T]`, recorded as
 // `typeof(TypedInformer<,>)` with the witness counted. Any other choice of a carrier's parameters reports false.
+//
+// An interface that carries no witness names Go parameters alone, whether or not the target is a carrier: `Mem[T]`,
+// `Mem<T, TΔObject>` in C#, implementing `Store[T]` is [0]. positions count C# parameters, which drop an erased
+// pointer-method parameter (shapeWitnessErasedPosition) on both sides: `maker[T, P]` as `Maker[T, P]` is
+// `maker<T, PΔSetter>` as `Maker<T>`, [0] again.
 //
 // A FUNCTION-LOCAL type takes the parameters its lift declares as its type arguments (localTypeArgs, passed in as
 // targetLocal and ifaceLocal, which a package-level type has none of): `typeof(localWrapped_wrap<>)`.
@@ -1959,10 +1964,10 @@ func genericInterfaceRecordName(targetType, interfaceType types.Type, interfaceT
 
 	count, ifaceCount := len(targetArgs), len(ifaceArgs)
 
-	witnessed := shapeWitnessArity(target.Origin().Obj()) != 0 || shapeWitnessArity(iface.Origin().Obj()) != 0
+	targetObj, ifaceObj := target.Origin().Obj(), iface.Origin().Obj()
+	witnessed := shapeWitnessArity(ifaceObj) != 0
 
-	if count == 0 || ifaceCount == 0 || ifaceParamCount != ifaceCount ||
-		witnessed && !shapeWitnessSameLayout(target.Origin().Obj(), iface.Origin().Obj()) {
+	if count == 0 || ifaceCount == 0 || ifaceParamCount != ifaceCount || witnessed && !shapeWitnessSameLayout(targetObj, ifaceObj) {
 		return "", nil, false
 	}
 
@@ -2008,12 +2013,44 @@ func genericInterfaceRecordName(targetType, interfaceType types.Type, interfaceT
 		return "", nil, false
 	}
 
+	if !witnessed {
+		if positions, inOrder, ok = csharpRecordPositions(targetObj, ifaceObj, count, positions); !ok {
+			return "", nil, false
+		}
+	}
+
 	if inOrder {
 		positions = nil
 	}
 
 	// A carrier's C# arity counts the witness parameters both definitions place alike.
-	return openGenericImplementRecordPrefix + base + "<" + strings.Repeat(",", ifaceCount+shapeWitnessArity(iface.Origin().Obj())-1) + ">)", positions, true
+	return openGenericImplementRecordPrefix + base + "<" + strings.Repeat(",", ifaceCount+shapeWitnessArityDelta(ifaceObj)-1) + ">)", positions, true
+}
+
+// csharpRecordPositions rewrites the positions of a record whose interface carries no witness, given over Go's type
+// parameters, as positions of the C# ones go2cs-gen constructs the interface over, and reports whether they are the
+// target's own parameters in order. It fails where only one side erases a parameter the pair shares.
+func csharpRecordPositions(target, iface types.Object, targetCount int, positions []int) ([]int, bool, bool) {
+	kept := make([]int, 0, len(positions))
+	inOrder := true
+
+	for i, position := range positions {
+		erased := shapeWitnessErasedPosition(iface, i)
+
+		if erased != shapeWitnessErasedPosition(target, position) {
+			return nil, false, false
+		}
+
+		if erased {
+			continue
+		}
+
+		position = shapeWitnessKeptPosition(target, position)
+		inOrder = inOrder && position == len(kept)
+		kept = append(kept, position)
+	}
+
+	return kept, inOrder && len(kept) == targetCount+shapeWitnessArityDelta(target), true
 }
 
 // foreignGenericInterfaceRecordName is genericInterfaceRecordName for the FOREIGN open route
@@ -2024,8 +2061,8 @@ func genericInterfaceRecordName(targetType, interfaceType types.Type, interfaceT
 // identical to one of the target's arguments) and are confirmed at the DEFINITIONS: the target's origin, over its own
 // parameters, implements the interface's origin instantiated at the parameters those positions name. Where two target
 // arguments are identical (`Pair[U, U]` as `Valuer[U]`) the choice the definitions confirm is taken, so the adapter
-// forwards to the method that returns the interface's argument. A shape-witness carrier on either side keeps the
-// identity rule of genericInterfaceRecordName, whose arity accounting the witness parameters need.
+// forwards to the method that returns the interface's argument. A shape-witness carrier INTERFACE keeps the identity
+// rule of genericInterfaceRecordName, whose arity accounting the witness parameters need.
 func foreignGenericInterfaceRecordName(targetType, interfaceType types.Type, interfaceTypeName string) (string, []int, bool) {
 	// A foreign target is never a function-local type, so it passes no lifted parameters (the union of train 38:
 	// this route predates the function-local record arguments and keeps its behavior).
@@ -2055,7 +2092,7 @@ func foreignGenericInterfaceRecordName(targetType, interfaceType types.Type, int
 	targetParams, ifaceParams := target.Origin().TypeParams(), iface.Origin().TypeParams()
 
 	if count == 0 || ifaceCount == 0 || targetParams.Len() != count || ifaceParams.Len() != ifaceCount ||
-		shapeWitnessArity(target.Origin().Obj()) != 0 || shapeWitnessArity(iface.Origin().Obj()) != 0 {
+		shapeWitnessArity(iface.Origin().Obj()) != 0 {
 		return "", nil, false
 	}
 
@@ -2064,7 +2101,7 @@ func foreignGenericInterfaceRecordName(targetType, interfaceType types.Type, int
 	// BidiStreamingClient[Req, Res] at two message pairs) share the one generic adapter. On the closed route each
 	// composed the same un-suffixed class again (CS0102/CS0111). An argument-dependent pair, which only the closed
 	// arguments satisfy, fails that confirmation and keeps the closed route, where exactly one instantiation can
-	// satisfy the interface; so does a shape-witness carrier (above).
+	// satisfy the interface; so does a shape-witness carrier interface (above).
 
 	candidates := make([][]int, ifaceCount)
 
@@ -2140,17 +2177,17 @@ func foreignGenericInterfaceRecordName(targetType, interfaceType types.Type, int
 		return "", nil, false
 	}
 
-	inOrder := ifaceCount == count
+	positions, inOrder, ok := csharpRecordPositions(target.Origin().Obj(), iface.Origin().Obj(), count, positions)
 
-	for i, position := range positions {
-		inOrder = inOrder && position == i
+	if !ok {
+		return "", nil, false
 	}
 
 	if inOrder {
 		positions = nil
 	}
 
-	return openGenericImplementRecordPrefix + base + "<" + strings.Repeat(",", ifaceCount-1) + ">)", positions, true
+	return openGenericImplementRecordPrefix + base + "<" + strings.Repeat(",", ifaceCount+shapeWitnessArityDelta(iface.Origin().Obj())-1) + ">)", positions, true
 }
 
 // recordableLocalGenericValue reports whether a recordable target (the pointee, for a pointer target) is a LOCAL generic

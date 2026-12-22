@@ -386,14 +386,8 @@ func adapterInterfaceSimpleName(interfaceTypeName string) string {
 // list and yields the ARGUMENT's tail segment — `keyedLike<go.p.named>` reducing to `named>`, and a
 // nested `outer<inner<x>>` to `x>>` — which is not a name any class can carry.
 //
-// ⚠ APPLIED AT THE NAME-COMPOSING SITES ONLY, never inside adapterInterfaceSimpleName. That helper
-// also serves the collision KEYS, and those garble a generic interface reference ON PURPOSE: the
-// generator's keys garble identically, so the two halves agree, and stripping one side alone would
-// manufacture the divergence the struct-side rule exists to prevent (COORD 8b1a284122 / 274b71f5a).
-// A parity arm asserts the garbled value so a later reader cannot tidy the asymmetry away. ⚠ That
-// parity is a property of the CALL SITE, not of this function: it holds where the key is taken from
-// the record spelling (anchoredAdapterMemberName) and not where the name arrives pre-stripped from
-// the marker (adapterResolvedName, whose own comment says so).
+// Every name and every collision key applies it, on both halves: the generator reads the interface's
+// name from its symbol. adapterInterfaceSimpleName itself does not strip, so each caller does.
 //
 // ⚠ THE INPUT CONTRACT IS AN INTERFACE REFERENCE, NEVER A BOX FORM, and that is caller discipline
 // rather than construction (C2, mailbox 767c73dd1 §4). Handed `ж<T>` this returns the bare marker
@@ -458,7 +452,7 @@ func adapterNameCollisionSet(pairs [][2]string) map[string]bool {
 			groups[key] = map[string]bool{}
 		}
 
-		groups[key][pair[1]] = true
+		groups[key][stripAdapterInterfaceTypeArgs(pair[1])] = true
 	}
 
 	colliding := map[string]bool{}
@@ -537,9 +531,11 @@ func adapterProductionNameKeepers(pairs [][2]string, colliding map[string]bool) 
 // package-class form ("bufio_package.Reader"), a cast site's flattened foreign form
 // ("bufio_Reader"), and a cast site's NAMESPACE-qualified form ("os.File", naming an adapter class
 // that lives in another assembly). All normalize to the generator's "<pkg>_<Simple>", which is what
-// AdapterStructKey computes from the symbol on the other side.
+// AdapterStructKey computes from the symbol on the other side. The interface side drops a closed
+// instantiation's argument list, which never reaches the class name: the generator's
+// PointerAdapterGroupKey reads the interface symbol's own name.
 func adapterGroupKey(structBase string, interfaceTypeName string) string {
-	return adapterStructKey(structBase) + PointerPrefix + adapterInterfaceSimpleName(interfaceTypeName)
+	return adapterStructKey(structBase) + PointerPrefix + adapterInterfaceSimpleName(stripAdapterInterfaceTypeArgs(interfaceTypeName))
 }
 
 // splitAdapterStructReference breaks a struct spelling into its immediate qualifier and its simple
@@ -673,11 +669,6 @@ func emittedAdapterPair(pairs [][2]string, structBase, interfaceTypeName string)
 	// generic interface, the lookup misses, and the anchored branch above it is SKIPPED — so the cast
 	// site takes the bare resolved name and loses the anchor class it needed: the right identifier,
 	// unqualified, CS0246 under the white-box model.
-	//
-	// ⚠ This is the PAIRING lookup, not a collision KEY. The keys stay unstripped on both halves on
-	// purpose (see stripAdapterInterfaceTypeArgs); that parity argument is about grouping two records
-	// that compose one name, and says nothing about matching a marker to the record it came from.
-	// Conflating the two is what made this look like a decision already taken.
 	lookupRef := stripAdapterInterfaceTypeArgs(interfaceTypeName)
 	interfaceKey := strings.TrimPrefix(adapterInterfacePackagePrefix(lookupRef), ShadowVarMarker) + adapterInterfaceSimpleName(lookupRef)
 
@@ -822,17 +813,8 @@ func adapterResolvedName(structBase string, interfaceTypeName string, colliding 
 	// (emittedAdapterPair, whose two sides arrive stripped and unstripped) is precisely what broke.
 	// A name-composing site strips its own input; the coupling is not worth the line it saves.
 	//
-	// ⚠ The colliding lookup keeps the name AS GIVEN — and unlike its sibling at
-	// anchoredAdapterMemberName, the PARITY ARGUMENT DOES NOT HOLD HERE (C1, mailbox fe07b469e §2).
-	// There, pair[1] is the RECORD spelling adapterNameCollisionSet builds the set from, so the key
-	// matches. Here the name arrives from the MARKER, already stripped by adapterTypeRef, while the
-	// set still holds the closed spelling — so for a generic interface this lookup MISSES.
-	//
-	// That miss is COORD's banked residual (938bb886f), at its exact site, and it costs the
-	// QUALIFIER rather than the name: an unapplied prefix on a colliding group, never a wrong
-	// identifier. Unifying the two is a PAIRED seat — the converter's keys and the generator's
-	// garble alike today, and moving one alone manufactures the divergence AdapterStructKey exists
-	// to prevent — so it is named here rather than fixed here.
+	// The colliding lookup meets the set in one spelling, because adapterGroupKey strips the closed
+	// instantiation the records carry as well as this name.
 	interfaceRef := stripAdapterInterfaceTypeArgs(interfaceTypeName)
 	ifaceSimple := adapterInterfaceSimpleName(interfaceRef)
 

@@ -11,8 +11,6 @@
 
 // <ImportedTypeAliases>
 global using v1ꓸLabels = go.map<go.@string, go.@string>;
-using go.WitnessForeignMethodHost.api.core;
-using go.WitnessForeignMethodHost.apimachinery.meta;
 // </ImportedTypeAliases>
 
 using go;
@@ -68,6 +66,8 @@ using System.Runtime.CompilerServices;
 
 namespace go.WitnessForeignMethodHost.client.tools;
 
+using go.WitnessForeignMethodHost.api.core;
+using go.WitnessForeignMethodHost.apimachinery.meta;
 using static go.WitnessForeignMethodHost.client.tools.cache_package;
 
 [GoPackage("cache")]

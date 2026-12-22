@@ -113,7 +113,7 @@ internal static void main() {
     back._<map<@string, nint>>()["b"] = 2;
     fmt.Println("round trip:", m["b"], len(m));
     global::go.golib.HeaderStore.Store(Ꮡback.Reinterpret<any, eface>(), words(@unsafe.Pointer.OrTypedNil(up)));
-    fmt.Println("round trip of an unsafe.Pointer:", back._<@unsafe.Pointer>() == up, (@unsafe.Pointer.To<Δrecord>(back._<@unsafe.Pointer>())).Value.Name);
+    fmt.Println("round trip of an unsafe.Pointer:", back._<@unsafe.Pointer>() == up, (@unsafe.Pointer.To<Δrecord>(back._<@unsafe.Pointer>())).Name);
 
     packed(p, m, nm, c, f);
     structs(up);
@@ -183,7 +183,7 @@ internal static partial void packed(ж<Δrecord> p, map<@string, nint> mʗp, nam
     var evalᴛ36 = words(v);
     var evalᴛ37 = pack(evalᴛ36.typ, nil);
     fmt.Println("named unsafe.Pointer:", evalᴛ30, evalᴛ32,
-        (@unsafe.Pointer.To<Δrecord>(evalᴛ35)).Value.Name, (@unsafe.Pointer)(evalᴛ37._<namedPointer>()) == nil);
+        (@unsafe.Pointer.To<Δrecord>(evalᴛ35)).Name, (@unsafe.Pointer)(evalᴛ37._<namedPointer>()) == nil);
 }
 
 partial struct wordHolder {

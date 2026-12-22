@@ -682,6 +682,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckDeferMultiValueSpread() => CheckTarget("DeferMultiValueSpread");
 
     [TestMethod]
+    public void CheckDeferNilInterface() => CheckTarget("DeferNilInterface");
+
+    [TestMethod]
     public void CheckDeferPanicArg() => CheckTarget("DeferPanicArg");
 
     [TestMethod]
@@ -803,6 +806,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckDefinedTypePromotedShadow() => CheckTarget("DefinedTypePromotedShadow");
+
+    [TestMethod]
+    public void CheckDelegateNames() => CheckTarget("DelegateNames");
 
     [TestMethod]
     public void CheckDeltaNameEdgeCases() => CheckTarget("DeltaNameEdgeCases");
@@ -3790,6 +3796,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckSystemNumericsTypeNames() => CheckTarget("SystemNumericsTypeNames");
 
     [TestMethod]
+    public void CheckSystemTypeNameShadows() => CheckTarget("SystemTypeNameShadows");
+
+    [TestMethod]
     public void CheckTcpLoopbackRoundTrip() => CheckTarget("TcpLoopbackRoundTrip");
 
     [TestMethod]
@@ -4093,6 +4102,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckUnsafePointerWordRead() => CheckTarget("UnsafePointerWordRead");
 
     [TestMethod]
+    public void CheckUnsafeSliceArrayPointer() => CheckTarget("UnsafeSliceArrayPointer");
+
+    [TestMethod]
     public void CheckUnsafeSliceDataAliasing() => CheckTarget("UnsafeSliceDataAliasing");
 
     [TestMethod]
@@ -4255,6 +4267,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckVariadicPackPassThrough() => CheckTarget("VariadicPackPassThrough");
 
     [TestMethod]
+    public void CheckVariadicParamAddress() => CheckTarget("VariadicParamAddress");
+
+    [TestMethod]
     public void CheckVariadicPointerParam() => CheckTarget("VariadicPointerParam");
 
     [TestMethod]
@@ -4315,6 +4330,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckWitnessForeignCarrierAlias() => CheckTarget("WitnessForeignCarrierAlias");
 
     [TestMethod]
+    public void CheckWitnessForeignConstraintAppend() => CheckTarget("WitnessForeignConstraintAppend");
+
+    [TestMethod]
     public void CheckWitnessForeignMethodHost() => CheckTarget("WitnessForeignMethodHost");
 
     [TestMethod]
@@ -4322,6 +4340,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckWitnessFuncArgPosition() => CheckTarget("WitnessFuncArgPosition");
+
+    [TestMethod]
+    public void CheckWitnessGenericInterface() => CheckTarget("WitnessGenericInterface");
 
     [TestMethod]
     public void CheckWitnessKeptBody() => CheckTarget("WitnessKeptBody");

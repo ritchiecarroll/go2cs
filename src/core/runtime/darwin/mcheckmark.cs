@@ -263,7 +263,7 @@ internal static void checkFinalizersAndCleanups() {
                 ctx = getCleanupContext(r.ptr, 0);
             } else {
                 kind = cleanupˢ;
-                ctx = getCleanupContext(r.ptr, ((r.sp.Reinterpret<special, specialCleanup>())).Value.id);
+                ctx = getCleanupContext(r.ptr, ((r.sp.Reinterpret<special, specialCleanup>())).id);
             }
 
             // N.B. reports is sorted 'enough' that cleanups/finalizers on the same pointer will

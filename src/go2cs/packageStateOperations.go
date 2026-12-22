@@ -61,6 +61,7 @@ func resetPackageState(pkg *packages.Package) {
 	invalidTypeCurrentPackage = pkg
 	packageInfoSystemClashes = systemUsingClashes(pkg.Types)
 	packageSystemCollidingTypeNames = declaredSystemCollidingTypeNames(pkg.Types)
+	packageHiddenSystemNames = hiddenSystemNames(pkg)
 	currentPackageGorootVendored = false
 	currentPackageOutsideGoroot = pkg.Dir != "" && !isPathUnder(pkg.Dir, filepath.Join(build.Default.GOROOT, "src"))
 	packageHoistsLiterals = false

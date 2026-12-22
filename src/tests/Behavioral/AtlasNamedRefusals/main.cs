@@ -118,7 +118,7 @@ internal static void pin(@string label, @string refusal, Func<(any, any)> f) { G
 
 internal static void served(@string label, Func<(any, any)> f) { pin(label, "", f); }
 
-internal static @unsafe.Pointer dataOf(ж<any> p) { return (p.Reinterpret<any, eface>()).Value.data; }
+internal static @unsafe.Pointer dataOf(ж<any> p) { return (p.Reinterpret<any, eface>()).data; }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly object mapStringInt1ˢ = (@string)"map[string]int 1"u8;
@@ -256,7 +256,7 @@ internal static void main() {
 
     pin("sliceHeader over the interface variable itself", "dereference of a managed pointer with no address (*main.sliceHeader", [GoFunc("main.func23")] () => {
         var h = Ꮡvw.Reinterpret<any, sliceHeader>();
-        return (h.Data == (Ꮡvw.Reinterpret<any, eface>()).Value.rtype, true);
+        return (h.Data == (Ꮡvw.Reinterpret<any, eface>()).rtype, true);
     });
 
     var q = Ꮡ(new pair(a: 1, b: [7, 8, 9]));
