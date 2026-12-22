@@ -3629,6 +3629,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckShellForwardArity() => CheckTarget("ShellForwardArity");
 
     [TestMethod]
+    public void CheckShiftBoundedCountWidth() => CheckTarget("ShiftBoundedCountWidth");
+
+    [TestMethod]
     public void CheckShiftNegativeWideConst() => CheckTarget("ShiftNegativeWideConst");
 
     [TestMethod]

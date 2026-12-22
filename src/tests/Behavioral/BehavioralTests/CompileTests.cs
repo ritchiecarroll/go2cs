@@ -3697,6 +3697,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckShellForwardArity() => CheckTarget("ShellForwardArity");
 
     [TestMethod]
+    public void CheckShiftBoundedCountWidth() => CheckTarget("ShiftBoundedCountWidth");
+
+    [TestMethod]
     public void CheckShiftNegativeWideConst() => CheckTarget("ShiftNegativeWideConst");
 
     [TestMethod]

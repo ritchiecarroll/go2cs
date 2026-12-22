@@ -585,3 +585,12 @@
   as in Go.
   <!-- src/go2cs/convStarExpr.go, the parameter shortcut's lambda arm, which now has the ref-lowered guard convIdent's has;
        behavioral row DeferDerefParam. Found as A's NOTE 2 on the L1 follow-ups (a ***int parameter); G, 2026-12-21. -->
+- SEAT claude/p3-masked-shift-width — **Fixed: `1 << (n & 63)` shifted in 32 bits.** A constant shifted by a count
+  that a mask or a modulo bounds, in a place where Go gives the shift type `int`, was computed in C#'s 32-bit `int`:
+  with `n := 40`, `x := 1 << (n & 63)` gave 256 where Go gives 1099511627776, 31 gave -2147483648 and 32 gave 1, with
+  no error. `mask := 1<<(n&63) - 1`, `x |= 1 << (n & 63)`, an argument, a result and `any(1 << (n & 63))` (which held
+  an int32) were wrong the same way. They now shift at `int`'s width. A typed left operand (`uint64(1) << …`), an
+  `int64`, `uint` or `uintptr` context and a count with no mask were already right.
+  <!-- src/go2cs/convBinaryExpr.go boundedShiftLeavesInt32; behavioral row ShiftBoundedCountWidth; unit test
+       TestBoundedShiftOfUntypedConstantRunsAtIntWidth. Found by the account A reviewer's generated probe, COORD
+       20261222T120902Z. Present at master too. -->

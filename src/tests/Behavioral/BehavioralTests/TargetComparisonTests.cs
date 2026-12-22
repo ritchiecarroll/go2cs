@@ -3700,6 +3700,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckShellForwardArity() => CheckTarget("ShellForwardArity");
 
     [TestMethod]
+    public void CheckShiftBoundedCountWidth() => CheckTarget("ShiftBoundedCountWidth");
+
+    [TestMethod]
     public void CheckShiftNegativeWideConst() => CheckTarget("ShiftNegativeWideConst");
 
     [TestMethod]

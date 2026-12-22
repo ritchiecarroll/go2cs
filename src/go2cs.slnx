@@ -1802,6 +1802,7 @@
     <Project Path="tests/Behavioral/ShadowLocalOverRecvName/ShadowLocalOverRecvName.csproj" />
     <Project Path="tests/Behavioral/ShadowRangeVarOverRecvName/ShadowRangeVarOverRecvName.csproj" />
     <Project Path="tests/Behavioral/SharedEmbeddedInterfaceMember/SharedEmbeddedInterfaceMember.csproj" />
+    <Project Path="tests/Behavioral/ShiftBoundedCountWidth/ShiftBoundedCountWidth.csproj" />
     <Project Path="tests/Behavioral/ShiftNegativeWideConst/ShiftNegativeWideConst.csproj" />
     <Project Path="tests/Behavioral/ShiftPrecedenceUnsigned/ShiftPrecedenceUnsigned.csproj" />
     <Project Path="tests/Behavioral/ShapeWitnessForeignElement/ShapeWitnessForeignElement.csproj" />

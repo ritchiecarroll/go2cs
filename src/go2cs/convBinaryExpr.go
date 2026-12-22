@@ -1049,6 +1049,86 @@ func (v *Visitor) shiftCountGuarded(right ast.Expr, width int) bool {
 	return true
 }
 
+// boundedShiftLeavesInt32 reports whether a shift of an untyped constant by a count that is not constant, in a
+// context that gives it Go `int`, can differ from the same shift in C#'s 32-bit int. Such a count reaches the native
+// operator only when a mask or a modulo bounds it below the width (shiftCountGuarded answers false; an unbounded
+// count takes golib's Lsh/Rsh on the cast operand), and the bare literal then left the shift in `int`:
+// `x := 1 << (n & 63)` emitted `nint x = 1 << (int)(n & 63);`, which reads -2147483648 at 31, 1 at 32 and 256 at 40
+// where Go reads 2147483648, 4294967296 and 1099511627776. A left shift differs when the constant shifted by the
+// count's upper bound leaves int32; a right shift when the bound reaches 32 (C# masks an int's count to five bits)
+// or the constant itself lies outside int32. `1 << (n & 7)` and `1000 >> (n & 31)` cannot differ and keep the
+// literal as written.
+func (v *Visitor) boundedShiftLeavesInt32(binaryExpr *ast.BinaryExpr) bool {
+	if tv, ok := v.info.Types[binaryExpr]; !ok || tv.Value != nil {
+		return false
+	}
+
+	leftTV, ok := v.info.Types[binaryExpr.X]
+
+	if !ok || leftTV.Value == nil {
+		return false
+	}
+
+	left := constant.ToInt(leftTV.Value)
+
+	if left.Kind() != constant.Int {
+		return false
+	}
+
+	inInt32 := func(val constant.Value) bool {
+		i, exact := constant.Int64Val(val)
+
+		return exact && i >= math.MinInt32 && i <= math.MaxInt32
+	}
+
+	bound, bounded := v.shiftCountUpperBound(binaryExpr.Y)
+
+	// A count with no known bound is taken as able to reach the width.
+	if !bounded || bound > 63 {
+		bound = 63
+	}
+
+	if binaryExpr.Op == token.SHR {
+		return bound >= 32 || !inInt32(left)
+	}
+
+	return !inInt32(constant.Shift(left, token.SHL, uint(bound)))
+}
+
+// shiftCountUpperBound returns the largest value a shift count can take when a constant mask or modulus bounds it:
+// M for `y & M` (either operand the constant), M-1 for `y % M`, and the value itself for a constant count. These
+// are the forms shiftCountGuarded reads as bounded.
+func (v *Visitor) shiftCountUpperBound(count ast.Expr) (int64, bool) {
+	if c, ok := v.constIntShiftValue(count); ok {
+		return c, c >= 0
+	}
+
+	bin, ok := ast.Unparen(count).(*ast.BinaryExpr)
+
+	if !ok {
+		return 0, false
+	}
+
+	switch bin.Op {
+	case token.AND:
+		best, found := int64(0), false
+
+		for _, operand := range []ast.Expr{bin.X, bin.Y} {
+			if m, ok := v.constIntShiftValue(operand); ok && m >= 0 && (!found || m < best) {
+				best, found = m, true
+			}
+		}
+
+		return best, found
+	case token.REM:
+		if m, ok := v.constIntShiftValue(bin.Y); ok && m >= 1 {
+			return m - 1, true
+		}
+	}
+
+	return 0, false
+}
+
 // constIntShiftValue returns the exact int64 value of an integer-constant expression, or (0, false).
 // A constant too large for int64 returns false — the caller treats an out-of-range shift count as a
 // large (guarded) value, which is the correct outcome.
@@ -2676,10 +2756,13 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 							if isNamed {
 								shiftExpr = fmt.Sprintf("(%s)%s", resolvedCS, shiftExpr)
 							}
-						} else if compoundOperand {
+						} else if compoundOperand || underlyingCS == "nint" && v.boundedShiftLeavesInt32(binaryExpr) {
 							// Underlying is `int`/`nint` and the operand is an UntypedInt wrapper
 							// (untypedConstCompoundShiftOperand): cast the OPERAND so the shift runs at the
 							// context's width, `((nint)(bias + 1) << (int)(s))`, as the wide arm does.
+							// A bare literal or constant reference at Go `int` takes the same cast when its
+							// bounded count can carry the shift out of 32 bits (boundedShiftLeavesInt32):
+							// `((nint)1 << (int)(n & 63))`.
 							castLeftOperand := leftOperand
 
 							// A compound operand Go binds as tightly as the shift (`2*bias << n`) renders without its own
