@@ -56,6 +56,12 @@ func (UnimplementedSealed) mustEmbedSealed() {}
 
 func Greet(s Sealed) string { return s.Hello() }
 
+// Acting supplies a marker that does something.
+type Acting struct{}
+
+func (Acting) Hello() string    { return "acting" }
+func (Acting) mustEmbedSealed() { println("marked") }
+
 // Wrap meets I only through its unexported interface field, which another package cannot reach; Outer meets it through an
 // unexported struct field.
 type hidden interface {
@@ -84,6 +90,17 @@ func (o *Of[E]) n() int { return 1 }
 type Valuer[E any] interface{ v() E }
 type Counter interface{ n() int }
 
+// Fn meets I with a method of its own, on a type whose pair with I this package leaves to its importers, as it leaves
+// every pair with the unexported anyM.
+type Fn func() string
+
+func (f Fn) m() string  { return f() }
+func (Fn) Name() string { return "Fn" }
+
+type anyM interface{ m() string }
+
+func Any(i anyM) string { return i.m() }
+
 // F binds its type argument's m through the constraint.
 func F[X I](x X) string { return x.m() }
 `
@@ -101,7 +118,7 @@ type J interface {
 	m() string
 }
 
-type U struct{ lib.Outer }
+type U struct{ lib.Wrap }
 
 func (U) m() string { return "main.m" }
 
@@ -133,14 +150,14 @@ func TestForeignUnexportedPromotionRefusedThroughTheCommandLine(t *testing.T) {
 	stderr, err := runConverterOnFixture(t, dir, "CGO_ENABLED=0")
 
 	if err == nil {
-		t.Fatalf("U meets lib.I's m only through the unexported field inner of lib.Outer; the conversion must be refused with a non-zero exit\nstderr:\n%s", stderr)
+		t.Fatalf("U meets lib.I's m only through the unexported interface field hidden of lib.Wrap; the conversion must be refused with a non-zero exit\nstderr:\n%s", stderr)
 	}
 
 	if !strings.Contains(stderr, "Refusing to convert: package example/fup") {
 		t.Errorf("the human-readable refusal line is missing\nstderr:\n%s", stderr)
 	}
 
-	requireStderrLine(t, stderr, dir, "main.go", "(19,12): error GO2CS2016: U is converted to J, whose unexported method m it satisfies only through example/fup/lib.inner's m, promoted from package example/fup/lib. The adapter reaches that method through the embedded field inner, which is unexported in package example/fup/lib and so cannot be reached from example/fup. go2cs refuses this conversion")
+	requireStderrLine(t, stderr, dir, "main.go", "(19,12): error GO2CS2016: U is converted to J, whose unexported method m it satisfies only through example/fup/lib.hidden's m, promoted from package example/fup/lib. The adapter reaches that method through the embedded field hidden, which is unexported in package example/fup/lib and so cannot be reached from example/fup. go2cs refuses this conversion")
 }
 
 // TestForeignUnexportedPromotionSites: each conversion form the gate reads is refused, and each near miss converts.
@@ -150,7 +167,7 @@ func TestForeignUnexportedPromotionSites(t *testing.T) {
 		body    string
 		refused int
 	}{
-		// Refused: every form of conversion of a U to lib.I, which U meets only through the unexported field of lib.Outer.
+		// Refused: every form of conversion of a U to lib.I, which U meets only through the unexported interface field of lib.Wrap.
 		{"argument", `func main() { _ = lib.CallM(U{}) }`, 1},
 		{"pointer argument", `func main() { _ = lib.CallM(&U{}) }`, 1},
 		{"typed var", `func main() { var i lib.I = U{}; _ = i }`, 1},
@@ -177,14 +194,16 @@ func TestForeignUnexportedPromotionSites(t *testing.T) {
 		{"range assignment", `func main() { var i lib.I; for _, i = range []U{{}} {}; _ = i }`, 1},
 		{"type argument", `func main() { _ = lib.F(U{}) }`, 1},
 		{"explicit type argument", `func main() { _ = lib.F[U](U{}) }`, 1},
-		{"value result, no rival", `type W struct{ lib.Outer }; func main() { var i lib.I = W{}; _ = i }`, 1},
-		{"unexported interface field on the path", `type X struct{ lib.Wrap }; func main() { var i lib.I = X{lib.NewWrap()}; _ = i }`, 1},
+		{"no rival", `type X struct{ lib.Wrap }; func main() { var i lib.I = X{lib.NewWrap()}; _ = i }`, 1},
 		{"unexported interface field, the foreign type itself", `func main() { var i lib.I = lib.NewWrap(); _ = i }`, 1},
 		{"type parameter in the signature", `type G struct{ lib.Of[int] }; func main() { var i lib.Valuer[int] = G{}; _ = i }`, 1},
 
 		// Recorded for the adapter instead (TestForeignPromotionRecords).
 		{"reachable, with a rival", `type R struct{ lib.T }; func (R) m() string { return "main.m" }; func main() { _ = lib.CallM(R{}); _ = lib.F(R{}) }`, 0},
 		{"reachable, value result", `type R struct{ *lib.T }; func main() { _ = lib.CallM(R{}); _ = lib.CallM(&R{}) }`, 0},
+		{"unexported struct field on the path", `type W struct{ lib.Outer }; func (W) m() string { return "main.m" }; func main() { var i lib.I = W{}; _ = i }`, 0},
+		{"the other package's own types", `func main() { _ = lib.CallM(lib.Fn(nil)); _ = lib.Any(lib.T{}); _ = lib.Any(lib.Outer{}); _ = lib.CallM(lib.Outer{}) }`, 0},
+		{"the other package's own generic type, its parameter in the signature", `func main() { var i lib.Valuer[int] = lib.Of[int]{}; _ = i }`, 0},
 		{"void marker with a rival", `type V struct{ lib.UnimplementedSealed }; func (V) mustEmbedSealed() {}; func main() { _ = lib.Greet(V{}) }`, 0},
 		{"generic type, no type parameter in the signature", `type G struct{ lib.Of[int] }; func main() { var i lib.Counter = &G{}; _ = i }`, 0},
 
@@ -203,7 +222,7 @@ func TestForeignUnexportedPromotionSites(t *testing.T) {
 
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			source := "package main\n\nimport \"example/fup/lib\"\n\ntype U struct{ lib.Outer }\n\nfunc (U) m() string { return \"main.m\" }\n\n" + c.body + "\n"
+			source := "package main\n\nimport \"example/fup/lib\"\n\ntype U struct{ lib.Wrap }\n\nfunc (U) m() string { return \"main.m\" }\n\n" + c.body + "\n"
 			pkg := loadProductionForDir(t, writeForeignUnexportedModule(t, source))
 			refusal := refuseForeignUnexportedPromotions(pkg)
 
@@ -249,6 +268,8 @@ type Gen[K any] struct {
 	k K
 }
 type Counted struct{ lib.Of[int] }
+type Hidden struct{ lib.Outer }
+type Effect struct{ lib.Acting }
 
 type Both interface {
 	lib.I
@@ -261,6 +282,11 @@ func main() {
 	_ = lib.Greet(Rival{})
 	_ = lib.Greet(Marker{})
 	_ = []lib.Counter{&Gen[int]{}, &Gen[string]{}, &Counted{}}
+	_ = lib.CallM(Hidden{})
+	_ = lib.Sealed(Effect{})
+	_ = []string{lib.CallM(lib.Fn(nil)), lib.CallM(lib.T{}), lib.CallM(lib.Outer{})}
+	_ = []string{lib.Any(&lib.T{}), lib.Any(lib.Outer{})}
+	_ = lib.Valuer[int](lib.Of[int]{})
 }
 `
 
@@ -305,12 +331,17 @@ func main() {
 
 	want := []string{
 		`[assembly: GoForeignPromotion(typeof(Counted), "n", "Of", PointerReceiver = true)]`,
+		`[assembly: GoForeignPromotion(typeof(Effect), "mustEmbedSealed", "Acting")]`,
 		`[assembly: GoForeignPromotion(typeof(Gen<>), "n", "Of", PointerReceiver = true)]`,
+		`[assembly: GoForeignPromotion(typeof(Hidden), "m", "Outer", Forwarded = true)]`,
 		`[assembly: GoForeignPromotion(typeof(Plain), "m", "T")]`,
 		`[assembly: GoForeignPromotion(typeof(Pointer), "m", "T")]`,
 		`[assembly: GoForeignPromotion(typeof(Rival), "mustEmbedSealed", "UnimplementedSealed")]`,
 		`[assembly: GoForeignPromotion(typeof(T), "m", "ΔT")]`,
 		`[assembly: GoForeignPromotion(typeof(Two), "m", "Plain.T")]`,
+		`[assembly: GoForeignPromotion(typeof(go.example.fup.lib_package.Fn), "m")]`,
+		`[assembly: GoForeignPromotion(typeof(go.example.fup.lib_package.Outer), "m", Forwarded = true)]`,
+		`[assembly: GoForeignPromotion(typeof(go.example.fup.lib_package.T), "m")]`,
 	}
 
 	if !slices.Equal(got, want) {
