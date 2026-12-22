@@ -1758,7 +1758,9 @@ an unexported method of that package (`lib.I` with `m()`). Most such conversions
 - `U` embeds a generic type and `m`'s signature names that type's parameters: `type U struct{ lib.Box[int] }` with
   `func (Box[E]) m() E`.
 
-A type argument checked against such an interface (`lib.F(u)` with `func F[X I](x X)`) is refused the same way.
+A type argument checked against such an interface (`lib.F(u)` with `func F[X I](x X)`) is refused the same way. Where the
+type argument is a pointer that takes a [constraint proxy](ConversionStrategies-Reference/generic-constraints.md#a-pointer-under-a-generic-in-place-or-another-packages-constraint-takes-the-proxy-too),
+so is a `*lib.Box[int]` itself when `m`'s signature names `Box`'s parameters.
 
 **Cause.** Go names an unexported method by its package, so `U` can hold two methods `m`: `lib.T`'s, promoted, and one
 `U` declares itself. `lib.I` is met by `lib.T`'s, which is internal to `lib`'s assembly. The converter records the fields
@@ -1771,7 +1773,8 @@ types of another assembly. The refusal cannot be downgraded with `-warn`.
 conversions. With a `lib` built from another one, which may have renamed or dropped the method, the call throws a
 `MissingMethodException` that names the Go method and the assembly. Convert and build both again.
 
-An unexported method that returns nothing, with no method of that name on `U`, still takes a stand-in that does nothing.
+An unexported method that returns nothing, with no method of that name on `U`, still takes a stand-in that does nothing,
+except in a constraint proxy, which calls it.
 That is right for the sealed-marker idiom of generated gRPC code (`type server struct{ pb.UnimplementedGreeterServer }`,
 whose `mustEmbedUnimplementedGreeterServer()` is empty). If the method's Go body does have an effect, the converted
 program skips it silently.
@@ -3088,6 +3091,18 @@ the interface forms, `size<key, holder<key>>`. A value type has no such form, an
 **Workaround.** Take the interface as the parameter's type: `func size[E key](h holder[E]) int`, called as
 `size[*smallKey](pocket{k})`. Both cases convert and run as in Go.
 <!-- 2026-12-22, P3 030952Z (P3I4, N4, N7) on the fold ea90f4d0be. Pin: TestShapeWitnessConstraintOnlyInterfaceKnownIssue. -->
+
+## An unexported method called through another package's generic type panics {#an-unexported-method-called-through-another-packages-generic-type-panics}
+**Symptom.** Package `lib` declares `type List[T Node] struct{ items []T }`, where `Node` has an unexported method
+`mark`, and a method of `List` calls `mark` on a `T`. A program that uses `lib.List[*own]`, with a type of its own that has
+`mark` by embedding, or `lib.List[*lib.Item]`, which `lib` itself never names, builds and stops at that call with
+`panic: shape witness: *main.own has no method mark in its generated method set`. Exported methods work, a generic
+function (`lib.Walk(o)`) works, and so does a constraint whose unexported method is never called.
+**Cause.** The type argument that carries `Node`'s methods into `List` finds them, for such a type, in the method set go2cs
+generates for the element, which holds exported methods only.
+**Workaround.** For `lib`'s own type, name the instantiation in `lib` (`var _ List[*Item]`). Otherwise export the method.
+<!-- 2026-12-22 (P1), measured at the seat converter and at its base 21dddc108b, the same: probes seal5 (*lib.Base) and
+     seal6 (own embedding lib.Base). The function half is cured by shapeWitnessForeignArg's own pair. -->
 
 ## A generic named pointer type is refused {#generic-named-pointer-refused}
 

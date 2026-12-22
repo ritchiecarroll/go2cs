@@ -1031,6 +1031,27 @@ The dynamic witness binds each method on first call, from the generated method s
 panics as a Go runtime error. It is declared beside the interface's other witnesses only where an exported carrier of
 a package other than `main` takes that interface, since only another package can need it.
 
+A generated method set holds exported methods only. Where the constraint has an unexported method, a call of another
+package's generic function therefore declares the pair in the calling package, and the pair reaches that method through the
+type's conversion to the constraint:
+
+<!-- source: src/tests/Behavioral/GenericConstraintProxy/closed.go:54 -->
+```go
+	fmt.Println(lib.Zeroed(o))
+```
+
+<!-- source: src/tests/Behavioral/GenericConstraintProxy/closed.cs:86-87 -->
+```csharp
+    var (ᴛ3, ᴛ4) = lib.Zeroed<ж<own>, ownжlibꓸMarkedΔshape>(o);
+    fmt.Println(ᴛ3, ᴛ4);
+```
+
+A value type of the calling package takes the declaring package's generic witness there (`lib.MarkedΔshapeOf<held>`), over
+the record of that same conversion. A generic TYPE keeps the dynamic witness, since its witness argument is part of the
+type and every package has to name the same one: calling such a method there is a
+[known issue](../KnownIssues.md#an-unexported-method-called-through-another-packages-generic-type-panics).
+Guarded by: `GenericConstraintProxy` (`closed.go`), compared with Go, and the converter's `TestForeignPromotionRecords`.
+
 An exported generic of a package other than `main` is witnessed from its declaration alone, whether or not its own
 package instantiates it, when a selected type parameter is not the inline-spelled pointer-method idiom's: its
 importers instantiate it, and its C# arity must not depend on which of them are converted. Such a generic may also
@@ -2565,13 +2586,13 @@ internal static namer send<T, TΔnamer>(slice<T> xs)
 }
 ```
 
-A zero `T` comes from a `var`, a named result, `new(T)`, a `make` whose length is not the constant 0, an array, a map, a
-channel, a struct field or an assertion to `T`. The converter does not trace which value reaches the use. A function
+A zero `T` comes from a `var`, a named result, `new(T)`, a `make` whose length is not the constant 0, a slice's capacity
+past its length that a reslice shows (`s = s[:1]`), an array, a map, a channel, a struct field or an assertion to `T`. The converter does not trace which value reaches the use. A function
 that only makes the zero value (`func pick[T namer](_ T) T { var z T; return z }`) keeps its route, since the null
 reference converts back to a nil pointer.
 
 Guarded by: `ExplicitConstraintInstantiation` (`zero.go`: a `var`, a named result, `new`, `make`, a map miss and a send,
-under named, in-place, generic and `comparable` constraints, over a pointer and a value, here and in another package),
+under named, in-place, generic, self-referential and `comparable` constraints, over a pointer and a value, here and in another package),
 output-compared vs Go.
 <!-- 2026-12-22 (COORD 20261222T085216Z, from the account A reviewer's audit): the []T widening bound T to the interface,
      and `zeroSlice(ps) == nil` was true. The proxy route refused the same body by name (GO2CS2005, ruling 2 of
