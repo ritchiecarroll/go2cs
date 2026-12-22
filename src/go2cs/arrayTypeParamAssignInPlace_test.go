@@ -245,7 +245,7 @@ func main() {
 		// Every other site that emits an in-place copy: a parenthesised target (the mixed branch's no-identifier arm), a
 		// redeclaring `:=` (its reassigned-identifier arm), a range variable, a named result alone and beside another, and a
 		// select receive. Each opens the static call, never `target.CopyInto(`.
-		{"faParen", []string{copyInto + "ref (a[1]), z);"}, []string{"(a[1]) = z", ".global::"}},
+		{"faParen", []string{copyInto + "ref a[1], z);"}, []string{"(a[1]) = z", ".global::"}},
 		{"faRedeclare", []string{copyInto + "ref row, z);"}, []string{"row = z", ".global::"}},
 		{"faRange", []string{copyInto + "ref row, vᴛ1);"}, []string{"row = vᴛ1", ".global::"}},
 		{"faNamedOne", []string{copyInto + "ref r, z);"}, []string{"r = z", ".global::"}},
