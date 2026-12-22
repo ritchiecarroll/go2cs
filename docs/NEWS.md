@@ -296,7 +296,8 @@ this section. Each change below is described in full on the
   so the build stops an assembly built against an earlier release with `GO2CS3002`, which names it.
 - **Signatures that changed:** `net/http/httptest`'s `ResponseRecorder.Result` loses its `ref` form;
   `text/template`'s `Template.ᏑName`, `ᏑParseName`, `ᏑRoot` and `ᏑMode` return `ж<T>`; the internal
-  `internal/syscall/windows/registry` package's `Key` wraps `uintptr`; `net/http/fcgi`'s `record` type is `Δrecord`.
+  `internal/syscall/windows/registry` package's `Key` wraps `uintptr`; `net/http/fcgi`'s `record` type is `Δrecord`;
+  `sync/atomic`'s `LoadPointer` over a typed pointer variable (`ж<ж<T>>`) returns `unsafe.Pointer`, as Go's does.
 - **A major-version package keeps its version in its namespace:** `math/rand/v2` is `rand_package` in
   `namespace go.math.rand.v2`, where it was `go.math.rand`, so two majors of one module can be referenced together.
   It affects C# written by hand that names `go.math.rand.rand_package` or one of its types, such as `ChaCha8`: write
