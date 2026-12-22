@@ -170,7 +170,7 @@ internal static slice<byte> view(uintptr p, nint n) {
 	expect("three spans", viewDoorFindings("internal/abi/type.cs", strings.Repeat(listed, 3), spans), "internal/abi/type.cs holds 3 slice(s)")
 
 	// A refusal by name is no span.
-	refusal := `var a = (false ? default(slice<byte>) : throw panic("go2cs: a slice view (*[N]byte)(p)[...] has no aliasing door for its operand (x.go:1)"));` + "\n"
+	refusal := `var a = (false ? default(slice<byte>) : throw panic("go2cs: a slice view (*[N]byte)(p)[...] cannot share its operand's memory (x.go:1)"));` + "\n"
 
 	if findings := viewDoorFindings("runtime/planted.cs", refusal, map[string]int{}); len(findings) != 0 {
 		t.Errorf("a refusal by name was reported: %v", findings)

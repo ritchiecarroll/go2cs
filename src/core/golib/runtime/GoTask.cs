@@ -1,12 +1,16 @@
-//******************************************************************************************************
-//  GoTask.cs - M:N scheduler, experimental and opt-in (GoTwins=true + GO2CS_MN=1); inert otherwise.
+// GoTask.cs - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
 //
-//  The task a hidden async twin returns, with its builders and its awaiters: the shape every twin's
-//  state machine binds to. A twin awaits only another twin's GoTask or a GoParkSlot, so a continuation
-//  is always its caller's own state machine, run by the carrier the goroutine is mounted on
-//  (GoScheduler.cs). Nothing here reaches the thread pool, and nothing here is safe to await from a
-//  thread that is not running the goroutine the task belongs to.
-//******************************************************************************************************
+// Use of this source code is governed by an MIT-style license
+// that can be found in the LICENSE file.
+
+// GoTask.cs - M:N scheduler, experimental and opt-in (GoTwins=true + GO2CS_MN=1); inert otherwise.
+//
+// The task a hidden async twin returns, with its builders and its awaiters: the shape every twin's
+// state machine binds to. A twin awaits only another twin's GoTask or a GoParkSlot, so a continuation
+// is always its caller's own state machine, run by the carrier the goroutine is mounted on
+// (GoScheduler.cs). Nothing here reaches the thread pool, and nothing here is safe to await from a
+// thread that is not running the goroutine the task belongs to.
 
 using System;
 using System.ComponentModel;

@@ -56,7 +56,7 @@ type Option struct {
 }
 
 // Groups orders options inside a class.
-var Groups = []string{"Converting", "Testing", "NuGet mapping", "Output", "Multi-platform and census", "Diagnostics",
+var Groups = []string{"Converting", "Testing", "NuGet mapping", "Output", "Multi-platform and analysis", "Diagnostics",
 	"Information", "Development"}
 
 // Lookup returns the option named name, with or without its leading dash.

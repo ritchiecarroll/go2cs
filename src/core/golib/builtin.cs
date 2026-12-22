@@ -426,7 +426,7 @@ public static partial class builtin
     /// The panic is read here, at the <c>defer</c>: once the function's own deferred calls run,
     /// <see cref="GoFrame.Run"/> has put its own panic, or none, in that place.
     /// </remarks>
-    public static Action deferredRecover(bool calledByDefer = true)
+    [EditorBrowsable(EditorBrowsableState.Never)] public static Action deferredRecover(bool calledByDefer = true)
     {
         if (!calledByDefer || GoThreadState.Current.RecoverablePanic is not { Recovered: false } panic)
             return static () => { };
@@ -446,7 +446,7 @@ public static partial class builtin
     /// </summary>
     /// <returns>The call to register.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-    public static Action deferredRecoverChecked() =>
+    [EditorBrowsable(EditorBrowsableState.Never)] public static Action deferredRecoverChecked() =>
         deferredRecover(GoThreadState.Current.RecoverablePanic is { Recovered: false } && isDeferMachinery(new System.Diagnostics.StackFrame(2, false)));
 
     /// <summary>
@@ -3205,7 +3205,7 @@ public static partial class builtin
     /// (slice-array-addr-dims M2, ruled 2026-12-07T07:20Z). With no dims it is
     /// <see cref="heap{T}(out ж{T})"/>.
     /// </remarks>
-    public static ref T heap<T>(out ж<T> pointer, params long[] dims)
+    [EditorBrowsable(EditorBrowsableState.Never)] public static ref T heap<T>(out ж<T> pointer, params long[] dims)
     {
         pointer = dimsBoxOf(GoZeroUnchecked<T>(), dims);
         return ref pointer.ValueSlot;
@@ -3350,7 +3350,7 @@ public static partial class builtin
     /// distinct NAME rather than an overload, because <see cref="@new{T}(object[])"/> already takes a params list. With
     /// no dims it is <see cref="@new{T}()"/>.
     /// </remarks>
-    public static ж<T> @newOfDims<T>(params long[] dims)
+    [EditorBrowsable(EditorBrowsableState.Never)] public static ж<T> @newOfDims<T>(params long[] dims)
     {
         return dimsBoxOf(GoZero<T>(), dims);
     }
@@ -4273,7 +4273,7 @@ public static partial class builtin
     /// <c>.array(length)</c> projection does, and only for an element whose <c>default(T)</c> is the Go zero value;
     /// an element whose zero value must be constructed keeps the projection that takes an element factory.
     /// </remarks>
-    public static array<T> array<T>(nint length, T[] source)
+    [EditorBrowsable(EditorBrowsableState.Never)] public static array<T> array<T>(nint length, T[] source)
     {
         return source.array((int)length);
     }

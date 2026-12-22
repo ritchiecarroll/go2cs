@@ -106,7 +106,7 @@ func checkCgoTestsOutput(options Options, outputPath string) error {
 	}
 
 	if corpus, inside := repositoryCorpusOf(outputPath); inside {
-		return fmt.Errorf("-cgo -tests writes a cgo-on conversion, and %s is in the repository's corpus (%s), which is emitted at CGO_ENABLED=0 by ruling: convert into a scratch root seeded from src/core instead", outputPath, corpus)
+		return fmt.Errorf("-cgo -tests writes a cgo-on conversion, and %s is in the repository's corpus (%s), which is converted with CGO_ENABLED=0: convert into a scratch root seeded from src/core instead", outputPath, corpus)
 	}
 
 	// The output must lie under the MARKED root's core, both resolved: the marker is read at the root, and an explicit
@@ -184,7 +184,7 @@ func checkCgoFlag(cgo, stdlib, tests bool) error {
 
 	switch {
 	case stdlib:
-		return fmt.Errorf("-cgo cannot be combined with -stdlib: the standard library converts at CGO_ENABLED=0 by ruling")
+		return fmt.Errorf("-cgo cannot be combined with -stdlib: the standard library converts with CGO_ENABLED=0")
 	}
 
 	if value, set := os.LookupEnv("CGO_ENABLED"); set && value != "" && value != "1" {

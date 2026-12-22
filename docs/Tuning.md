@@ -7,6 +7,9 @@ this page are readings from one release and one machine each, so read them for t
 For the numbers, see the [performance comparison](Performance.md), which names the release and machine it was
 measured on.
 
+Only the environment variables and build properties named on this page are supported. Others that you find in the
+generated files or in golib may change or go away in any release.
+
 **In short:** keep the .NET defaults, apart from the ones go2cs changes for you: a Native AOT publish does not fold
 identical method bodies ([below](#native-aot-method-body-folding)) and does not collect garbage concurrently
 ([below](#native-aot-concurrent-gc)). Publish with ReadyToRun or Native AOT when start

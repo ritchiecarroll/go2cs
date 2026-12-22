@@ -98,8 +98,8 @@ public static partial class builtin
 
     /// <summary>Go's <c>x /= b</c> on a complex128 target evaluated once; see <see cref="quo(complex128, complex128)"/>.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void QuoAssign(ref this complex128 x, complex128 b) => x = quo(x, b);
+    [EditorBrowsable(EditorBrowsableState.Never)] public static void QuoAssign(ref this complex128 x, complex128 b) => x = quo(x, b);
 
     /// <summary>Go's <c>m[key] /= b</c> on complex128 values, with the key evaluated once; see <see cref="quo(complex128, complex128)"/>.</summary>
-    public static void QuoAssign<TKey>(this IMap<TKey, complex128> m, TKey key, complex128 b) where TKey : notnull => m[key] = quo(m[key], b);
+    [EditorBrowsable(EditorBrowsableState.Never)] public static void QuoAssign<TKey>(this IMap<TKey, complex128> m, TKey key, complex128 b) where TKey : notnull => m[key] = quo(m[key], b);
 }

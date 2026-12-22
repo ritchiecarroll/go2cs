@@ -220,9 +220,9 @@ Options that change a default, tune a run, or drive a maintainer's instrument. `
 | [`-trimpath`](#option-trimpath) | Output | Record main-module sources as go build -trimpath does (default on). |
 | [`-inline-arrays <pattern>[,<pattern>...]`](#option-inline-arrays) | Output | Override which packages' structs hold their arrays inline. |
 | [`-warn <code>[,<code>...]`](#option-warn) | Output | Downgrade the listed converter refusal codes to warnings. |
-| [`-platform-census <dir>`](#option-platform-census) | Multi-platform and census | With -stdlib and several -platforms: write a per-target emission census here. |
-| [`-platform-stage <dir>`](#option-platform-stage) | Multi-platform and census | With -stdlib and several -platforms: stage the per-target conversions here. |
-| [`-ref-census <file>`](#option-ref-census) | Multi-platform and census | With -stdlib: write the box-to-reference lowering census to this file. |
+| [`-platform-census <dir>`](#option-platform-census) | Multi-platform and analysis | With -stdlib and several -platforms: write a JSON list here of the files that differ by platform, and no C# code. |
+| [`-platform-stage <dir>`](#option-platform-stage) | Multi-platform and analysis | With -stdlib and several -platforms: stage the per-target conversions here. |
+| [`-ref-census <file>`](#option-ref-census) | Multi-platform and analysis | With -stdlib: write a JSON report to this file of the pointers go2cs can pass as C# references, and no C# code. |
 | [`-tree`](#option-tree) | Diagnostics | Print each file's Go parse tree during conversion. |
 | [`-debug`](#option-debug) | Diagnostics | Let a conversion failure crash with a full stack trace. |
 
@@ -450,21 +450,21 @@ Downgrade the listed converter refusals to warnings, so a package that holds a r
 
 #### <a id="option-platform-census"></a>`-platform-census <dir>`
 
-Advanced option, multi-platform and census.
+Advanced option, multi-platform and analysis.
 
 With `-stdlib` and two or more `-platforms` targets: convert once per target into an isolated, seeded staging root under `<dir>`, compare what each run actually emitted, and write `<dir>\platform-manifest.json` classifying every artifact as shared, variant, partial or platform-exclusive. Produces **no** converted output of its own — `-go2cspath` is read as the seed and never written to.
 
 #### <a id="option-platform-stage"></a>`-platform-stage <dir>`
 
-Advanced option, multi-platform and census.
+Advanced option, multi-platform and analysis.
 
 With `-stdlib` and two or more `-platforms` targets: the directory the per-target conversions are staged in, kept afterwards for inspection. Without it, the run stages in `.go2cs-platform-stage` under the output root and removes it at the end.
 
 #### <a id="option-ref-census"></a>`-ref-census <file>`
 
-Advanced option, multi-platform and census.
+Advanced option, multi-platform and analysis.
 
-With `-stdlib`: run an analysis-only census of how the converter would lower heap boxes to references, over the standard library and once per `-platforms` target, and write its JSON report to this file. It emits no C#.
+With `-stdlib`: analyze which pointer parameters and locals the converter can turn into C# references, over the standard library and once per `-platforms` target, and write its JSON report to this file. It emits no C#.
 
 #### <a id="option-tree"></a>`-tree`
 
