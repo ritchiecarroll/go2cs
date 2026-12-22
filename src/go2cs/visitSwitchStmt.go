@@ -611,7 +611,7 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 						} else {
 							labelCast = namedName
 						}
-					} else if v.lossyUntypedFloatComparand(expr, v.info.TypeOf(tag)) {
+					} else if !v.isUntypedConstant(tag) && v.lossyUntypedFloatComparand(expr, v.info.TypeOf(tag)) {
 						// The label is a named constant of another precision: compared at the tag's type, as `==` is.
 						labelCast = v.constOperandCSType(v.info.TypeOf(tag))
 					}
@@ -695,7 +695,7 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 
 				// A label is compared with the tag by `==`, so a complex tag gives it its own type. An untyped constant
 				// as the tag (`switch xi`) is emitted as golib's UntypedComplex, which the label already matches.
-				if tag != nil && !needAreEqualClose && (v.info.Types[tag].Value == nil || !v.onlyUntypedConstants(tag)) {
+				if tag != nil && !needAreEqualClose && !v.isUntypedConstant(tag) {
 					labelExpr, _ = v.complexConstOperand(expr, labelExpr, v.info.TypeOf(tag))
 				}
 
@@ -1783,4 +1783,10 @@ func (v *Visitor) takeCaseLabelDecls(decls string) string {
 	v.caseLabelDecls.WriteString(strings.TrimRight(decls, " \r\n"))
 
 	return ""
+}
+
+// isUntypedConstant reports whether expr is a constant written with untyped constants alone, `switch magic`: it is emitted
+// as golib's untyped wrapper, though go/types gives a switch tag its default type.
+func (v *Visitor) isUntypedConstant(expr ast.Expr) bool {
+	return v.info.Types[expr].Value != nil && v.onlyUntypedConstants(expr)
 }

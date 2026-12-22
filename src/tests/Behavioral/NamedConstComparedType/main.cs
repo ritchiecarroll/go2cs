@@ -67,10 +67,10 @@ internal static void main() {
     var evalᴛ1 = ᐸꟷ(c);
     fmt.Println(m[f], m[tenth], evalᴛ1 == f, f == (float32)tenth, min(f, (float32)(tenth)) == f, max((float32)(tenth), f) == f);
 
-    if ((complex128)i2 != 2D.i() || (complex128)(/* i2 * i2 */ -4D + 0D.i()) != -4) {
+    if (/* i2 != 2i */ false || /* i2*i2 != -4 */ false) {
         fmt.Println("no");
     }
-    fmt.Println(a == b, a != b, (complex128)(/* a + b */ 2D + 0D.i()) == 2, 2D.i() == (complex128)i2, (complex128)i2 == 2, (complex128)a == 1D + 2D.i());
+    fmt.Println(a == b, a != b, /* a+b == 2 */ true, /* 2i == i2 */ true, /* i2 == 2 */ false, /* a == 1+2i */ true);
 
     var x = complex(1D, 2D);
     fmt.Println(x == (complex128)a, x != (complex128)b, (complex128)a == x, (complex128)a != x, x == (complex128)(/* a + b */ 2D + 0D.i()), x * (complex128)a, (complex128)i2 - x);
