@@ -722,22 +722,22 @@ namespace go.golib;
 
     // The panic for a .NET refusal, or null when the exception is not one. A static initializer's failure arrives wrapped, and
     // again on every later use of the type: the refusal inside it is adopted. So is a Go panic inside it, as a new panic, since
-    // two goroutines can meet the one stored exception, except when the type is a converted package's class: a panic in a
-    // package's initialization ends a Go program before any recover could see it.
+    // two goroutines can meet the one stored exception. Neither is when the type is a converted package's class: a panic in a
+    // package's initialization ends a Go program before any recover could see it, and CrashReport still names it.
     private static PanicException? HostRefusal(Exception ex)
     {
-        bool package = false;
-
         while (ex is TypeInitializationException { InnerException: { } inner } wrapper)
         {
-            package |= wrapper.TypeName.EndsWith("_package", StringComparison.Ordinal);
+            if (wrapper.TypeName.EndsWith("_package", StringComparison.Ordinal))
+                return null;
+
             ex = inner;
         }
 
         return ex switch
         {
             NotSupportedException refusal => new PanicException(HostRefusalText(refusal), refusal),
-            PanicException panic when !package => new PanicException(panic.State),
+            PanicException panic => new PanicException(panic.State),
             _ => null
         };
     }

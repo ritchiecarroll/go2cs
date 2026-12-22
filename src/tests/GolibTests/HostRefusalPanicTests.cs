@@ -50,6 +50,21 @@ public class HostRefusalPanicTests
         public static readonly int Value = Raise(panic("a package's initialization"));
     }
 
+    private static class unsupported_package
+    {
+        public static readonly int Value = Raise(new NotSupportedException("no code for a package variable"));
+    }
+
+    // An error value whose copy, which a type assertion takes, is refused.
+    private struct Uncopyable : error, IGoValueClone
+    {
+        public array<nint> Data;
+
+        public @string Error() => "uncopyable"u8;
+
+        object ICloneable.Clone() => throw new PanicException("go2cs: no copy of this value");
+    }
+
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static int Raise(Exception ex) => throw ex;
 
@@ -145,6 +160,28 @@ public class HostRefusalPanicTests
         Assert.IsInstanceOfType(escaped.InnerException, typeof(PanicException));
         Assert.IsTrue(CrashReport.TryUnwrapPanic(escaped, out PanicException? panic, out _), "the crash report still names the panic");
         Assert.AreEqual("a package's initialization", panic!.Message);
+
+        // .NET's refusal there is no different.
+        escaped = Assert.ThrowsException<TypeInitializationException>(() => Recovered(() => _ = unsupported_package.Value));
+        Assert.IsTrue(CrashReport.TryUnwrapPanic(escaped, out panic, out _), "the crash report still names the refusal");
+        Assert.AreEqual("go2cs: .NET does not support this operation: no code for a package variable", panic!.Message);
+    }
+
+    [TestMethod]
+    public void ACommaOkAssertionOfAnErrorLetsARefusalOut()
+    {
+        error value = new Uncopyable();
+
+        // A failed assertion is false, and gives the zero value.
+        Assert.IsFalse(value._(out Alike none));
+        Assert.AreEqual(0, none.A);
+        Assert.IsFalse(value._(typeof(Alike), out object? zero));
+        Assert.AreEqual(default(Alike), zero);
+        Assert.IsFalse(((error)null!)._(out none));
+
+        // A refusal inside the assertion is not an answer: it was false too.
+        Assert.AreEqual("go2cs: no copy of this value", Text(() => value._(out Uncopyable _)));
+        Assert.AreEqual("go2cs: no copy of this value", Text(() => value._(typeof(Uncopyable), out object? _)));
     }
 
     [TestMethod]

@@ -1177,7 +1177,7 @@ value is a string, not a `runtime.Error`: Go raises none there. The text gives t
 Unrecovered, it ends the program as a panic does, with that text and exit code 2. A failure inside a C# static
 initializer arrives as a `TypeInitializationException`, again on every later use of the type, and the refusal or Go panic
 inside it is what `recover()` sees. The exception is a converted package's own class: Go initializes a package before
-`main`, where no `recover` of the program is waiting, so a panic there still ends the program.
+`main`, where no `recover` of the program is waiting, so either one there still ends the program, reported by name.
 
 golib's own refusals are `PanicException`s by name. An `InvalidOperationException` or a `NotImplementedException` means that
 go2cs itself is broken (a missing registration, a function with no body), and stays outside `recover()`. A test host still
