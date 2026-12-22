@@ -166,18 +166,18 @@ internal static (nint n, error err) Write⁔(/*this*/ ж<fakeNetConn> Ꮡc, slic
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (n, err); }
 
 // IsClosed reports whether the peer has closed its end of the connection.
-internal static bool IsClosedByPeer⁔(/*this*/ ж<fakeNetConn> Ꮡc) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+internal static bool IsClosedByPeer⁔(/*this*/ ж<fakeNetConn> Ꮡc) { GoFrame ᒐ = default; try {
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (c.autoWait) {
         synctest.Wait();
     }
     c.rem.@lock();
-    /* defer c.rem.unlock() */ ᒐd1 = true;
+    defer(Ꮡc.Value.rem.unlock, ref ᒐ);
     // If the remote half of the conn is returning ErrClosed,
     // the peer has closed the connection.
     return AreEqual(c.rem.readErr, net.ErrClosed);
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡc.DerefOrNull().rem.unlock(); ᒐ.Run(); } }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Close closes the connection.
 internal static error Close⁔(/*this*/ ж<fakeNetConn> Ꮡc) {

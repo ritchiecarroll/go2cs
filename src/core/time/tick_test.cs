@@ -138,7 +138,7 @@ public static void TestTeardown(ж<Δtesting.T> t) {
 public static partial void TestTick(ж<Δtesting.T> t) {
     // Test that giving a negative duration returns nil.
     var got = Tick(-1); if (got != nil) {
-        t.Errorf("Tick(-1) = %v; want nil", got);
+        t.Errorf("Tick(-1) = %v; want nil", got.AsRecvOnly());
     }
 }
 

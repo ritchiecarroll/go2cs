@@ -255,6 +255,59 @@ func recordSamePackageImplements(fset *token.FileSet, packageTypes *types.Packag
 	}
 }
 
+// samePackageImplementsByValue reports whether named's package gives it a VALUE record for iface, which it declares too:
+// the pairs recordSamePackageImplements and recordSamePackageGenericImplements record, read from the types alone, so an
+// importer finds the same answer whether or not it has read that package's records.
+func samePackageImplementsByValue(named, iface *types.Named) bool {
+	pkg := named.Obj().Pkg()
+
+	if pkg == nil || iface.Obj().Pkg() == nil || pkg.Path() != iface.Obj().Pkg().Path() || !iface.Obj().Exported() {
+		return false
+	}
+
+	if named.Obj().Parent() != pkg.Scope() {
+		return false
+	}
+
+	if _, isSignature := named.Underlying().(*types.Signature); isSignature {
+		return false
+	}
+
+	methods, ok := iface.Underlying().(*types.Interface)
+
+	if !ok || methods.NumMethods() == 0 || !methods.IsMethodSet() || !types.Implements(named, methods) ||
+		!generatorCanForwardMethodSet(named, methods, pkg) {
+		return false
+	}
+
+	// A generic side is recorded over the definition, for every instance at once.
+	definition := overOwnTypeParams(named)
+
+	if iface.TypeParams().Len() > 0 {
+		return samePackageGenericRecord(iface.Origin(), definition, pkg) != nil
+	}
+
+	return types.Implements(definition, methods)
+}
+
+// samePackageGenericRecord is the instance of a generic interface one record of pkg can state for definition, a type over
+// its own type parameters, or nil: see recordSamePackageGenericImplements.
+func samePackageGenericRecord(iface, definition *types.Named, pkg *types.Package) *types.Named {
+	instance := interfaceInstanceOf(iface, definition, pkg)
+
+	if instance == nil || definition.TypeParams().Len() == 0 {
+		return instance
+	}
+
+	for i := range instance.TypeArgs().Len() {
+		if _, isParam := instance.TypeArgs().At(i).(*types.TypeParam); !isParam {
+			return nil
+		}
+	}
+
+	return instance
+}
+
 // recordSamePackageGenericImplements records the VALUE pairs with a generic side. An importer that gives a value type of
 // this package as a type argument, under a constraint of this package, needs the C# struct to implement the interface,
 // and only this assembly can say so: `lib.Reduce[lib.M](1, 2)`, with `Reduce[L Merger[E], E any]` and M's
@@ -279,26 +332,14 @@ func recordSamePackageGenericImplements(visitor *Visitor, targets, genericTarget
 
 	for _, target := range targets {
 		for _, iface := range genericInterfaces {
-			if instance := interfaceInstanceOf(iface, target, packageTypes); instance != nil {
+			if instance := samePackageGenericRecord(iface, target, packageTypes); instance != nil {
 				record(target, instance)
 			}
 		}
 	}
 
 	for _, definition := range genericTargets {
-		own := make([]types.Type, definition.TypeParams().Len())
-
-		for i := range own {
-			own[i] = definition.TypeParams().At(i)
-		}
-
-		instance, err := types.Instantiate(nil, definition, own, false)
-
-		if err != nil {
-			continue
-		}
-
-		target := instance.(*types.Named)
+		target := overOwnTypeParams(definition)
 
 		// The record names the type's own witness parameters too (`Flip<,,>`), which are in scope as in its declaration.
 		visitor.shapeWitnessTypeOwner = definition
@@ -308,21 +349,7 @@ func recordSamePackageGenericImplements(visitor *Visitor, targets, genericTarget
 		}
 
 		for _, iface := range genericInterfaces {
-			instance := interfaceInstanceOf(iface, target, packageTypes)
-
-			if instance == nil {
-				continue
-			}
-
-			bare := true
-
-			for i := range instance.TypeArgs().Len() {
-				if _, isParam := instance.TypeArgs().At(i).(*types.TypeParam); !isParam {
-					bare = false
-				}
-			}
-
-			if bare {
+			if instance := samePackageGenericRecord(iface, target, packageTypes); instance != nil {
 				record(target, instance)
 			}
 		}

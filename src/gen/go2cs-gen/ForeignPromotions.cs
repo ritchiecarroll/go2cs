@@ -51,7 +51,12 @@ internal sealed class ForeignPromotions(GeneratorExecutionContext context)
     // two interfaces can name one method's parameters differently.
     private readonly SortedDictionary<(string Namespace, string PackageClass), SortedDictionary<string, string>> m_accessors = [];
 
-    internal sealed record Record(ISymbol Type, string Method, string[] Path, bool PointerReceiver, SyntaxReference? Source);
+    internal sealed record Record(ISymbol Type, string Method, string[] Path, bool PointerReceiver, bool Forwarded, SyntaxReference? Source)
+    {
+        // A forwarder for a method with a pointer receiver has no form over the value, and every forwarder has one over
+        // the box.
+        public bool TakesBox => PointerReceiver || Forwarded;
+    }
 
     // One embedded field on the way to the method: the type it is read from, its name there, its type without the pointer,
     // and whether it holds a pointer.
@@ -89,7 +94,7 @@ internal sealed class ForeignPromotions(GeneratorExecutionContext context)
         /// <param name="arguments">The arguments, as the member's signature names them.</param>
         public string Text(string value, bool isBox, bool open, string arguments)
         {
-            string receiver = Receiver(open ? m_openHops : m_hops, m_record.PointerReceiver, value, isBox);
+            string receiver = Receiver(open ? m_openHops : m_hops, m_record, value, isBox);
 
             return $"{m_accessor}({receiver}{(arguments.Length > 0 ? $", {arguments}" : "")})";
         }
@@ -103,7 +108,9 @@ internal sealed class ForeignPromotions(GeneratorExecutionContext context)
             return null;
         }
 
-        return new Record(type.OriginalDefinition, method, path.Length == 0 ? [] : path.Split('.'), attribute.NamedArguments.Any(argument => argument is { Key: "PointerReceiver", Value.Value: true }), attribute.ApplicationSyntaxReference);
+        bool Has(string name) => attribute.NamedArguments.Any(argument => argument.Key == name && argument.Value.Value is true);
+
+        return new Record(type.OriginalDefinition, method, path.Split(['.'], StringSplitOptions.RemoveEmptyEntries), Has("PointerReceiver"), Has("Forwarded"), attribute.ApplicationSyntaxReference);
     }
 
     /// <summary>
@@ -121,7 +128,7 @@ internal sealed class ForeignPromotions(GeneratorExecutionContext context)
             if (record.Method != member.Name)
                 continue;
 
-            if (Hops(type, record.Path) is not { } hops || Hops(type.OriginalDefinition, record.Path) is not { } openHops || (hops.Length == 0 ? type : hops[^1].Type) is not INamedTypeSymbol declarer)
+            if (Hops(type, record.Path) is not { } hops || Hops(type.OriginalDefinition, record.Path) is not { } openHops || (hops.Length > 0 ? hops[^1].Type : type) is not INamedTypeSymbol declarer)
             {
                 // Without the fields the member would be a stub that answers a zero value.
                 context.ReportDiagnostic(Diagnostic.Create(GeneratorDiagnostics.UngeneratableRecord, record.Source is { } source ? source.SyntaxTree.GetLocation(source.Span) : null,
@@ -133,7 +140,7 @@ internal sealed class ForeignPromotions(GeneratorExecutionContext context)
             // An interface can hold two unexported methods of one name, each of its own package: a method implements the
             // member its own package declares.
             if (SymbolEqualityComparer.Default.Equals(PackageOf(declarer), PackageOf(member.ContainingType)))
-                return new Call(record, hops, openHops, Accessor(declarer, member, record.PointerReceiver, packageNamespace, packageClass));
+                return new Call(record, hops, openHops, Accessor(declarer, member, record, packageNamespace, packageClass));
         }
 
         return null;
@@ -238,15 +245,18 @@ internal sealed class ForeignPromotions(GeneratorExecutionContext context)
         return null;
     }
 
-    // The embedded value of the record's method as an expression, from value, an implementing value or its box: the
-    // field's own storage at every step, and the box of the last one for a pointer receiver.
-    private static string Receiver(Hop[] hops, bool pointerReceiver, string value, bool isBox)
+    // The value of the record's method as an expression, from value, an implementing value or its box: each embedded
+    // field's own storage on the way, and the box of the last one for a method that takes one.
+    private static string Receiver(Hop[] hops, Record record, string value, bool isBox)
     {
+        if (hops.Length == 0 && isBox && !record.TakesBox)
+            return $"global::go.GoReflect.ValueMethodRecv({value}, \"{record.Method}\").Value";
+
         foreach (Hop hop in hops)
         {
             // An embedded pointer is the box from here on. An embedded value stays one with its enclosing box, which a
             // pointer receiver needs and a value receiver does not.
-            if (hop.Pointer || !pointerReceiver || !isBox)
+            if (hop.Pointer || !record.TakesBox || !isBox)
             {
                 value = $"{value}{(isBox ? ".Value" : "")}.{EscapeCsKeyword(hop.Field)}";
                 isBox = hop.Pointer;
@@ -257,19 +267,23 @@ internal sealed class ForeignPromotions(GeneratorExecutionContext context)
             }
         }
 
-        return isBox && !pointerReceiver ? $"{value}.Value" : value;
+        if (record.TakesBox && !isBox)
+            return $"global::go.builtin.{AddressPrefix}({value})";
+
+        return isBox && !record.TakesBox ? $"{value}.Value" : value;
     }
 
     // Declares the accessor of the method that implements member and is declared by declarer, and returns its name. A
     // generic type's methods are generic methods of a class that is not, and the accessor is declared as they are.
-    private string Accessor(INamedTypeSymbol declarer, IMethodSymbol member, bool pointerReceiver, string packageNamespace, string packageClass)
+    private string Accessor(INamedTypeSymbol declarer, IMethodSymbol member, Record record, string packageNamespace, string packageClass)
     {
         INamedTypeSymbol definition = declarer.OriginalDefinition;
-        INamedTypeSymbol host = GoMethodHosts.MethodHolders(definition).FirstOrDefault() ?? definition.ContainingType;
+        IReadOnlyList<INamedTypeSymbol> holders = GoMethodHosts.MethodHolders(definition);
+        INamedTypeSymbol host = (record.Forwarded ? GoMethodHosts.PromotedHost(definition) : null) ?? holders.FirstOrDefault() ?? definition.ContainingType;
         string name = EscapeCsKeyword(member.Name);
         string typeName = GlobalQualify(definition.ToDisplayString());
         string typeParameters = definition.TypeParameters.Length == 0 ? "" : $"<{string.Join(", ", definition.TypeParameters.Select(parameter => parameter.Name))}>";
-        string receiverType = pointerReceiver ? $"{PointerPrefix}<{typeName}>" : typeName;
+        string receiverType = record.TakesBox ? $"{PointerPrefix}<{typeName}>" : typeName;
         (string type, string name)[] parameters = [.. member.Parameters.ToParameterInfos(withRefKind: true).Select(parameter => (parameter.type, parameter.name))];
 
         string returnType = GlobalQualify(member.ReturnType.ToDisplayString());

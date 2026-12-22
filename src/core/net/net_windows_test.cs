@@ -62,8 +62,7 @@ public static partial void TestAcceptIgnoreSomeErrors(ж<testing.T> t) { GoFrame
             }
             return ("", fmt.Errorf("%v (windows errno=%d)"u8, errΔ1, errnoΔ1));
         }
-        var cʗ1 = c;
-        deferᶠ(cʗ1.Close, ref ᒐ);
+        deferᶠ(c.Close, ref ᒐ);
 
         var b = new slice<byte>(100);
         (var n, errΔ1) = c.Read(b);
@@ -82,8 +81,7 @@ public static partial void TestAcceptIgnoreSomeErrors(ж<testing.T> t) { GoFrame
         if (errΔ2 != nil) {
             return errΔ2;
         }
-        var cʗ2 = c;
-        deferᶠ(cʗ2.Close, ref ᒐ);
+        deferᶠ(c.Close, ref ᒐ);
 
         var b = slice<byte>(data);
         (var n, errΔ2) = c.Write(b);
@@ -111,8 +109,7 @@ public static partial void TestAcceptIgnoreSomeErrors(ж<testing.T> t) { GoFrame
     if (err != nil) {
         t.Fatal(err);
     }
-    var lnʗ1 = ln;
-    deferᶠ(lnʗ1.Close, ref ᒐ);
+    deferᶠ(ln.Close, ref ᒐ);
 
     // Start child process that connects to our listener.
     var cmd = exec.Command(testenv.Executable(new net_test_package.testing_TжTB(t)), testRunˢ);
@@ -145,12 +142,12 @@ public static partial void TestAcceptIgnoreSomeErrors(ж<testing.T> t) { GoFrame
 
     // Send second connection data (with delay in a separate goroutine).
     var result = new channel<error>(0);
-    var lnʗ2 = ln;
+    var lnʗ1 = ln;
     var resultʗ1 = result;
     var sendʗ1 = send;
     goǃ([GoFunc("TestAcceptIgnoreSomeErrors.func3")] () => {
         time.Sleep(alittle);
-        var errΔ5 = sendʗ1(lnʗ2.Addr().String(), abcˢ);
+        var errΔ5 = sendʗ1(lnʗ1.Addr().String(), abcˢ);
         if (errΔ5 != nil) {
             resultʗ1.ᐸꟷ(errΔ5);
         }

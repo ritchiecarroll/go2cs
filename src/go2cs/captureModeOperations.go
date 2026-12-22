@@ -94,6 +94,7 @@ func resetLoadScopedCaches() {
 	foreignDerivedAliases = nil
 	importedGenericFuncDecls = map[*types.Package]map[*types.Func]*ast.FuncDecl{}
 	importedGenericFuncInfo = map[*types.Package]*types.Info{}
+	loadedMethodDecls = map[*types.Package]map[*types.Func]*ast.FuncDecl{}
 	packageLock.Unlock()
 
 	declaredStructsLock.Lock()

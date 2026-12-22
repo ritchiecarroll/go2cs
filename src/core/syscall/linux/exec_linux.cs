@@ -304,7 +304,7 @@ internal static partial (uintptr pid, int32 pidfd, Errno err1, /*[2]*/ array<nin
     if (sys.UidMappings != nil || sys.GidMappings != nil) {
         var err = forkExecPipe(mapPipe[..]); if (err != nil) {
             err1 = err._<Errno>();
-            return (pid, pidfd, err1, mapPipe, locked);
+            return (pid, pidfd, err1, mapPipe.Clone(), locked);
         }
     }
 
@@ -353,7 +353,7 @@ internal static partial (uintptr pid, int32 pidfd, Errno err1, /*[2]*/ array<nin
         // will not modify, and the results of
         // rawVforkSyscall, which must have been written after
         // the child was replaced.
-        return (pid, pidfd, err1, mapPipe, locked);
+        return (pid, pidfd, err1, mapPipe.Clone(), locked);
     }
 
     // Fork succeeded, now in child.

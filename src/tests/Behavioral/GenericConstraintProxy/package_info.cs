@@ -42,18 +42,22 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoForeignPromotion(typeof(go.GenericConstraintProxy.lib_package.Base), "mark", "", PointerReceiver = true)]
-[assembly: GoForeignPromotion(typeof(go.GenericConstraintProxy.lib_package.Base), "seal", "", PointerReceiver = true)]
+[assembly: GoForeignPromotion(typeof(boxed<>), "mark", "Base", PointerReceiver = true)]
+[assembly: GoForeignPromotion(typeof(go.GenericConstraintProxy.lib_package.Base), "mark", PointerReceiver = true)]
+[assembly: GoForeignPromotion(typeof(go.GenericConstraintProxy.lib_package.Base), "seal", PointerReceiver = true)]
 [assembly: GoForeignPromotion(typeof(held), "mark", "Base", PointerReceiver = true)]
 [assembly: GoForeignPromotion(typeof(held), "seal", "Base", PointerReceiver = true)]
 [assembly: GoForeignPromotion(typeof(marked), "mark", "own.Base", PointerReceiver = true)]
 [assembly: GoForeignPromotion(typeof(marked), "seal", "own.Base", PointerReceiver = true)]
 [assembly: GoForeignPromotion(typeof(own), "mark", "Base", PointerReceiver = true)]
 [assembly: GoForeignPromotion(typeof(own), "seal", "Base", PointerReceiver = true)]
+[assembly: GoForeignPromotion(typeof(value), "mark", "Base", PointerReceiver = true)]
 [assembly: GoImplement(typeof(box<>), typeof(aller<slice<go.golib.GoTypeParameter0>>), Closed = true, ConstraintProxy = true)]
 [assembly: GoImplement(typeof(box<>), typeof(lener), ConstraintProxy = true)]
 [assembly: GoImplement(typeof(box<>), typeof(mover<go.golib.GoTypeParameter0>), Closed = true, ConstraintProxy = true)]
 [assembly: GoImplement(typeof(cell<>), typeof(setter<go.golib.GoTypeParameter0>), Closed = true, ConstraintProxy = true)]
+[assembly: GoImplement<boxed<@string>, go.GenericConstraintProxy.lib_package.Marked>(Pointer = true)]
+[assembly: GoImplement<boxed<nint>, go.GenericConstraintProxy.lib_package.Marked>]
 [assembly: GoImplement<crate, into<nint>>(Closed = true, ConstraintProxy = true)]
 [assembly: GoImplement<crate, listed<slice<@string>>>(Closed = true, ConstraintProxy = true)]
 [assembly: GoImplement<go.GenericConstraintProxy.lib_package.Base, go.GenericConstraintProxy.lib_package.Marked>(ConstraintProxy = true)]
@@ -70,6 +74,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<own, go.GenericConstraintProxy.lib_package.Marked>(Pointer = true)]
 [assembly: GoImplement<own, go.GenericConstraintProxy.lib_package.Ordered<ж<own>>>(Pointer = true)]
 [assembly: GoImplement<own, go.GenericConstraintProxy.lib_package.Sealed<nint>>(Closed = true, ConstraintProxy = true)]
+[assembly: GoImplement<own, go.GenericConstraintProxy.lib_package.Sealed<nint>>(Pointer = true)]
 [assembly: GoImplement<sized, go.GenericConstraintProxy.lib_package.Inner_T>(ConstraintProxy = true)]
 [assembly: GoImplement<sized, go.GenericConstraintProxy.lib_package.Lener>(ConstraintProxy = true)]
 [assembly: GoImplement<sized, inner_T>(ConstraintProxy = true)]
@@ -78,6 +83,8 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<steps, innerMove_M<item>>(Closed = true, ConstraintProxy = true)]
 [assembly: GoImplement<steps, mover<item>>(Closed = true, ConstraintProxy = true)]
 [assembly: GoImplement<tally, folder<tally>>]
+[assembly: GoImplement<value, go.GenericConstraintProxy.lib_package.Marked>(Pointer = true)]
+[assembly: GoImplement<value, go.GenericConstraintProxy.lib_package.Marked>]
 [assembly: GoImplement<word, merger<word>>]
 // </InterfaceImplementations>
 
@@ -87,6 +94,7 @@ using System.Runtime.CompilerServices;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(cell<>))]
+[assembly: GoFieldAccess(typeof(go.GenericConstraintProxy.lib_package.Base))]
 [assembly: GoFieldAccess(typeof(held))]
 [assembly: GoFieldAccess(typeof(item))]
 [assembly: GoFieldAccess(typeof(marked))]
@@ -103,14 +111,14 @@ using System.Runtime.CompilerServices;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("closed.go", "closed.cs", "AAwalMKClAAKDpTAgP6gAAoMgoKCtIKSgoKigsKCkpKSkqY=")]
 [assembly: GoPositionMap("elements.go", "elements.cs", "AAoQlIKCptiQlKCkgoKCpoKCgoKCgg==")]
-[assembly: GoPositionMap("main.go", "main.cs", "ABAegIDokNjYkNSQ1JCUgoKCgoKC")]
+[assembly: GoPositionMap("holder.go", "holder.cs", "ABYugoKChNSCgpaCgoKUgpSCgoKkgJKCgg==", "48-48:1", "", "", "", "51:43,52:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABAegIDokNjYkNSQ1JCUgoKCgoKCgg==")]
 [assembly: GoPositionMap("nested.go", "nested.cs", "AAwUlJC4goKmAAwSgpSCpqbApJAACQyUwoKm6oKUkPiQlIKCgg==")]
 [assembly: GoPositionMap("self.go", "self.cs", "AA8aoKTSgpQACAqQlIKCgoKmgoKCgoKCgoKCkg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
 
-using go.GenericConstraintProxy;
 using static go.main_package;
 
 [GoPackage("main")]
@@ -136,22 +144,25 @@ public static partial class main_package
     internal partial interface moverBy<T> {}
     internal partial interface setter<T> {}
     internal partial struct box<T> {}
+    [GoValueClone("item")] internal partial struct boxed<E> {}
     [GoValueClone("e")] internal partial struct cell<E> {}
     internal partial struct crate {}
     [GoBoxViews] internal partial struct held {}
     [GoTypeArgs("E", "L")] [GoValueClone("l")] internal partial struct holder<E, L, LΔlisted> {}
+    [GoBoxViews] internal partial struct holding {}
     internal partial struct ints {}
     internal partial struct item {}
     internal partial struct many {}
     [GoBoxViews] internal partial struct marked {}
     [GoValueClone("v")] internal partial struct node<T> {}
-    [GoBoxViews] internal partial struct own {}
     internal partial struct sized {}
     internal partial struct steps {}
     internal partial struct tally {}
     [GoTypeArgs("T")] [GoValueClone("root")] internal partial struct tree<T, TΔLesser> {}
+    internal partial struct value {}
     internal partial struct word {}
     public partial interface Lesser<T> {}
+    [GoBoxViews] public partial struct own {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -170,16 +181,13 @@ public static partial class main_package
     // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
 
     // <ShapeWitnesses>
+    [GoInit] internal static void initᴛᴛж_boxed_string_GenericConstraintProxy_lib_package_Marked() => global::go.AdapterRegistry.Register(typeof(ж<boxed<@string>>), typeof(GenericConstraintProxy.lib_package.Marked), static value => new boxedжMarked<@string>(((ж<boxed<@string>>)value)));
     internal interface listedΔshape<T, E> { static abstract slice<E> Each(T self); }
     internal readonly partial struct crateжlistedΔshape : listedΔshape<ж<crate>, slice<@string>> { public static slice<slice<@string>> Each(ж<crate> self) => self.Each(); }
     internal readonly partial struct listedΔshapeOf<T, E> : listedΔshape<T, E> where T : listed<E> { public static slice<E> Each(T self) => self.Each(); }
-    internal readonly partial struct markedжlibꓸSealedΔshape : GenericConstraintProxy.lib_package.SealedΔshape<ж<marked>, nint> { public static nint Open(ж<marked> self) => self.Open(); public static nint seal(ж<marked> self, nint p0) => ((GenericConstraintProxy.lib_package.Sealed<nint>)new markedжSealed(self)).seal(p0); }
     internal readonly partial struct nodeжLesserΔshape<T> : LesserΔshape<ж<node<T>>, ж<node<T>>> { public static bool Less(ж<node<T>> self, ж<node<T>> p0) => self.Less(p0); }
-    internal readonly partial struct ownжlibꓸMarkedΔshape : GenericConstraintProxy.lib_package.MarkedΔshape<ж<own>> { public static nint Open(ж<own> self) => self.Open(); public static void mark(ж<own> self, @string note) => ((GenericConstraintProxy.lib_package.Marked)new ownжMarked(self)).mark(note); }
-    internal readonly partial struct ownжlibꓸOrderedΔshape : GenericConstraintProxy.lib_package.OrderedΔshape<ж<own>, ж<own>> { public static bool Before(ж<own> self, ж<own> p0) => self.Before(p0); public static void mark(ж<own> self, @string note) => ((GenericConstraintProxy.lib_package.Ordered<ж<own>>)new ownжOrdered(self)).mark(note); }
     public interface LesserΔshape<TΔself, T> { static abstract bool Less(TΔself self, T p0); }
     public readonly partial struct LesserΔshapeOf<TΔself, T> : LesserΔshape<TΔself, T> where TΔself : Lesser<T> { public static bool Less(TΔself self, T p0) => self.Less(p0); }
-    public readonly partial struct libꓸBaseжlibꓸMarkedΔshape : global::go.GenericConstraintProxy.lib_package.MarkedΔshape<ж<global::go.GenericConstraintProxy.lib_package.Base>> { public static nint Open(ж<global::go.GenericConstraintProxy.lib_package.Base> self) => self.Open(); public static void mark(ж<global::go.GenericConstraintProxy.lib_package.Base> self, @string note) => ((global::go.GenericConstraintProxy.lib_package.Marked)new global::go.GenericConstraintProxy.lib_package.BaseжMarked(self)).mark(note); }
     // </ShapeWitnesses>
 }
 

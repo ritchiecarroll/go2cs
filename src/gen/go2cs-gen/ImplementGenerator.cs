@@ -940,6 +940,10 @@ public class ImplementGenerator : ISourceGenerator
 
                     embedHopValueMethods.UnionWith(hopDecl.GetExtensionMethods(hopCompilation).Select(method => GetSimpleName(method.Name)));
 
+                    // A pointer-receiver method the hop type declares takes the embedded pointer as it is, nil or not,
+                    // through its ж twin; the deref'd value would refuse a nil one before the method ran.
+                    embedHopBoxMethods.UnionWith(PointerReceiverMethodNames(hopDecl, hopCompilation));
+
                     foreach ((string fieldName, string fieldTypeName) in hopDecl.GetEmbeddedValueHopNames(hopCompilation!))
                     {
                         foreach (string deepMethod in StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNames(fieldTypeName, hopCompilation))
@@ -1178,7 +1182,8 @@ public class ImplementGenerator : ISourceGenerator
                                 boxBound.Contains(simpleName) ||
                                 structOwnMethods.ContainsKey(simpleName) ||
                                 !forwardReceivers.TryGetValue(simpleName, out string? currentReceiver) ||
-                                currentReceiver != "m_box.Value")
+                                currentReceiver != "m_box.Value" ||
+                                !ForeignSelectionPasses((INamedTypeSymbol)structType, embedName, embedType, GetUnsanitizedIdentifier(simpleName), syntaxContext.SemanticModel.Compilation.Assembly))
                             {
                                 continue;
                             }
@@ -1230,7 +1235,8 @@ public class ImplementGenerator : ISourceGenerator
                             }
 
                             List<(string Name, INamedTypeSymbol Type, HashSet<string> BoxMethods)> declaringEmbeds = embedBoxMethods
-                                .Where(embed => embed.BoxMethods.Contains(simpleName))
+                                .Where(embed => embed.BoxMethods.Contains(simpleName) &&
+                                    ForeignSelectionPasses((INamedTypeSymbol)structType, embed.Name, embed.Type, GetUnsanitizedIdentifier(simpleName), syntaxContext.SemanticModel.Compilation.Assembly))
                                 .ToList();
 
                             if (declaringEmbeds.Count != 1)
@@ -1260,7 +1266,7 @@ public class ImplementGenerator : ISourceGenerator
                     // same rule it binds a promotion two levels down through value embeds from other packages, and a
                     // member the pointer-embed arm declines because a named *X field and a real *E embed both declare
                     // it (that one already compiled, through the class's value overload). Last, so arms above win.
-                    if (CrossPackageForwarderClass((INamedTypeSymbol)structType) is INamedTypeSymbol xpkgClass)
+                    if (GoMethodHosts.CrossPackageForwarderClass((INamedTypeSymbol)structType) is INamedTypeSymbol xpkgClass)
                     {
                         string xpkgName = xpkgClass.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
@@ -1429,6 +1435,16 @@ public class ImplementGenerator : ISourceGenerator
                                 break;
 
                             (string embedName, string embedTypeName) = valueEmbedHops[0];
+
+                            // Go selects it through another embed (GoSelectedEmbed), a pointer one here: the only value
+                            // embed is no reason to take it, whatever that embed holds further down.
+                            // `struct{ lib.PFar; *WPN }` went to PFar's Decode where Go calls the shallower one WPN has.
+                            if (currentTypeSymbol is not null &&
+                                GoSelectedEmbed(currentTypeSymbol, GetSimpleName(method.Name).TrimStart('@'), syntaxContext.SemanticModel.Compilation.Assembly) is (true, string selected) &&
+                                selected.TrimStart('@') != embedName.TrimStart('@'))
+                            {
+                                break;
+                            }
 
                             // Resolve the embedded field's TYPE SYMBOL from the current struct symbol —
                             // the converter emits the embed as a `partial ref {Type} {Name}` property (and
@@ -2271,6 +2287,10 @@ public class ImplementGenerator : ISourceGenerator
         }
     }
 
+    // The `this ref` methods a struct declares itself: a pointer receiver, whose ж twin RecvGenerator writes.
+    private static IEnumerable<string> PointerReceiverMethodNames(StructDeclarationSyntax decl, Compilation compilation) =>
+        decl.GetExtensionMethods(compilation).Where(method => method is { IsRefRecv: true, EntryDepth: 0 }).Select(method => GetSimpleName(method.Name));
+
     /// <summary>
     /// Indexes, for a struct with SEVERAL embedded POINTER fields, the hop path each promoted method
     /// name forwards through — the embed's ж field itself (<c>PipeReader</c>) for a direct-ж primary,
@@ -2304,7 +2324,10 @@ public class ImplementGenerator : ISourceGenerator
             (StructDeclarationSyntax? hopDecl, Compilation? hopCompilation) = context.GetStructDeclaration(hopTypeName);
 
             if (hopDecl is not null && hopCompilation is not null)
+            {
                 valueMethods.UnionWith(hopDecl.GetExtensionMethods(hopCompilation).Select(method => GetSimpleName(method.Name)));
+                boxMethods.UnionWith(PointerReceiverMethodNames(hopDecl, hopCompilation));
+            }
 
             INamedTypeSymbol? hopElement = pointerEmbeds.FirstOrDefault(embed => embed.Name == hopName).Type;
 
@@ -3598,7 +3621,7 @@ public class ImplementGenerator : ISourceGenerator
     // VALUE receiver whose type IS the struct is taken: the static call passes the struct's value.
     private static Dictionary<string, string>? CrossPackageForwarderMethods(INamedTypeSymbol structType)
     {
-        if (CrossPackageForwarderClass(structType) is not INamedTypeSymbol forwarders)
+        if (GoMethodHosts.CrossPackageForwarderClass(structType) is not INamedTypeSymbol forwarders)
             return null;
 
         string forwardersName = forwarders.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
@@ -3617,19 +3640,6 @@ public class ImplementGenerator : ISourceGenerator
         return classes.Count == 0 ? null : classes;
     }
 
-    // The cross-package forwarder class of a struct, beside its package class in the struct's own namespace, or null.
-    private static INamedTypeSymbol? CrossPackageForwarderClass(INamedTypeSymbol structType)
-    {
-        INamedTypeSymbol? packageClass = structType.ContainingType;
-
-        while (packageClass?.ContainingType is not null)
-            packageClass = packageClass.ContainingType;
-
-        return packageClass?.ContainingNamespace?
-            .GetTypeMembers(Templates.StructType.StructTypeTemplate.XpkgClassName(packageClass.Name, structType.Name))
-            .FirstOrDefault();
-    }
-
     // Whether code compiled into current can reach an internal member of assembly: its own, or one granting it access.
     private static bool AssemblyReachable(IAssemblySymbol? assembly, IAssemblySymbol current) =>
         assembly is not null && (SymbolEqualityComparer.Default.Equals(assembly, current) || assembly.GivesAccessTo(current));
@@ -3641,7 +3651,7 @@ public class ImplementGenerator : ISourceGenerator
             (field.DeclaredAccessibility == Accessibility.Public || AssemblyReachable(field.ContainingAssembly, current)));
 
     // The names of the public, ordinary instance methods a type declares, or null when it declares none.
-    private static HashSet<string>? PublicInstanceMethodNames(INamedTypeSymbol type)
+    internal static HashSet<string>? PublicInstanceMethodNames(INamedTypeSymbol type)
     {
         HashSet<string> names = new(type.GetMembers().OfType<IMethodSymbol>()
             .Where(method => method is { MethodKind: MethodKind.Ordinary, IsStatic: false, DeclaredAccessibility: Accessibility.Public })
@@ -3834,6 +3844,13 @@ public class ImplementGenerator : ISourceGenerator
 
                 if (!SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, current))
                 {
+                    // Two embeds of the other package's struct tie for the member: that is an occurrence, of no embed.
+                    foreach ((string name, int tied) in GoMethodHosts.AmbiguousPromotions(type))
+                    {
+                        if (name == member)
+                            occurrences.Add((depth + tied, ""));
+                    }
+
                     if (PublicInstanceMethodNames(type)?.Contains(member) is true)
                         return (false, null);
 
@@ -3862,6 +3879,56 @@ public class ImplementGenerator : ISourceGenerator
         }
 
         return (true, null);
+    }
+
+    // Whether Go's selection of member on another assembly's struct can go through its embed embedName. The struct's
+    // own build ranked its embeds and says how deep the method it selected lies, on the forwarder it wrote for it; the
+    // embed's method says how deep it lies below the embed. `type T struct{ lib2.Inner; lib2.U }`, U with a Decode and
+    // Inner with one a level further down: T's forwarder says 1, Inner's 1, and U's method 0, so it is U's. Another package
+    // took Inner's, the first value embed that has the method, for a *T in an interface. Where the struct has no forwarder,
+    // it has the method from an embedded interface, or the embeds this assembly sees decide. embedName can also be the
+    // accessor of an embed further down, which the struct promotes as a field (T has one named V for Inner's V), so its
+    // own depth counts (EmbedDepth).
+    private static bool ForeignSelectionPasses(INamedTypeSymbol structType, string embedName, INamedTypeSymbol embedType, string member, IAssemblySymbol current)
+    {
+        if (GoMethodEntryDepth(structType, member) is int selectedDepth)
+            return GoMethodEntryDepth(embedType, member) is not int below || below + EmbedDepth(structType, embedName, embedType) == selectedDepth;
+
+        if (PublicInstanceMethodNames(structType)?.Contains(member) is true)
+            return false;
+
+        return GoSelectedEmbed(structType, member, current) is not (true, string selected) || selected.TrimStart('@') == embedName.TrimStart('@');
+    }
+
+    // How many embeds below another assembly's struct its embed embedName, of type embedType, lies: 1 for its own field, and
+    // one more for each embed the accessor property of that name is promoted through. The walk reads the fields marked an
+    // embed, exported or not, value or pointer; 1 where it finds none.
+    private static int EmbedDepth(INamedTypeSymbol structType, string embedName, INamedTypeSymbol embedType)
+    {
+        List<INamedTypeSymbol> level = [structType];
+
+        for (int depth = 1; depth <= 32 && level.Count > 0; depth++)
+        {
+            List<INamedTypeSymbol> next = [];
+
+            foreach (IFieldSymbol field in level.SelectMany(type => type.GetMembers().OfType<IFieldSymbol>()))
+            {
+                if (field.IsStatic || field.Type is not INamedTypeSymbol fieldType || !MemberMarkers.IsGoEmbedded(field))
+                    continue;
+
+                if (fieldType is { Name: PointerPrefix, TypeArguments: [INamedTypeSymbol element] })
+                    fieldType = element;
+
+                if (field.Name == embedName && SymbolEqualityComparer.Default.Equals(fieldType, embedType))
+                    return depth;
+
+                next.Add(fieldType);
+            }
+
+            level = next;
+        }
+
+        return 1;
     }
 
     // Whether type has a Go field named name: an instance field of the struct, embedded or not.
@@ -3924,7 +3991,8 @@ public class ImplementGenerator : ISourceGenerator
 
     // Whether type has a Go method named member, and how far below type Go reaches it: 0 for a method the type
     // declares, a static of its package class, method holders or promoted-method class whose receiver is the type or its
-    // box; the Depth of its [GoPromoted(Depth = N)] mark for a defined type's Go method set entry; null for none.
+    // box; the Depth of its [GoPromoted(Depth = N)] mark for a defined type's Go method set entry and for a method the
+    // type promotes, from its own package or another; null for none (GoMethodHosts.RankedMethods).
     //
     // The method may be declared under its marked name: the converter renames a func type's method that shares its name
     // with a member of every delegate (Common.IsDelegateMemberName), and the forwarders that promote it keep that name.
@@ -3970,30 +4038,14 @@ public class ImplementGenerator : ISourceGenerator
 
         int? depth = null;
 
-        foreach (IMethodSymbol method in GoMethodHosts.PackageMethods(packageClass, type, member))
+        foreach ((_, int entryDepth) in GoMethodHosts.RankedMethods(packageClass, type, member))
         {
-            if (method is not { IsStatic: true, Parameters.Length: > 0 } ||
-                !SymbolEqualityComparer.Default.Equals(GoReceiverElement(method.Parameters[0].Type).OriginalDefinition, type.OriginalDefinition))
-                continue;
-
-            int entryDepth = MethodSyntaxExtensions.EntryDepthOf(method);
-
-            // A promoted forwarder that does not say how deep is not ranked as a method the type declares: it is one level
-            // down at least. That is a plain [GoPromoted], and the unmarked box shim beside each forwarder of a
-            // promoted-method class, whose marked twin says the depth.
-            if (entryDepth == 0 && (GoMethodHosts.IsPromotedMark(method) || GoMethodHosts.IsPromotedHostShim(method)))
-                continue;
-
             if (depth is null || entryDepth < depth)
                 depth = entryDepth;
         }
 
         return depth;
     }
-
-    // The receiver type a Go method's first parameter names: the element of a box `ж<T>`, or the type itself.
-    private static ITypeSymbol GoReceiverElement(ITypeSymbol type) =>
-        type is INamedTypeSymbol { Name: "ж", TypeArguments: [var element] } ? element : type;
 
     private static INamedTypeSymbol? ResolveValueEmbedType(ITypeSymbol structType, string embedName) =>
         structType.GetMembers(embedName)

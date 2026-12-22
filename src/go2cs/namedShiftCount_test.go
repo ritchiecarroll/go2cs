@@ -82,3 +82,93 @@ func main() {
 		t.Errorf("an untyped constant shifted into a named type does not take the underlying basic's guard (L21):\n%s", body)
 	}
 }
+
+// Guards the width of a shift whose LEFT operand is an untyped constant and whose count is bounded by a mask or a
+// modulo, in a context that gives the shift Go `int`. The bounded count needs no guard, so the shift is C#'s native
+// operator, and a bare literal left it in C#'s 32-bit int: `x := 1 << (n & 63)` read -2147483648 at 31, 1 at 32
+// and 256 at 40. The left operand now takes the `(nint)` cast where the bounded shift can leave 32 bits
+// (boundedShiftLeavesInt32). The controls keep their emission: a bound the shift cannot leave int32 under, a
+// context that is not int, a typed left operand, and an unbounded count, which takes golib's guard.
+func TestBoundedShiftOfUntypedConstantRunsAtIntWidth(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+
+	writeModuleFile(t, filepath.Join(root, "app", "go.mod"), "module example.com/fieldaccess\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(root, "app", "main.go"), `package main
+
+import "fmt"
+
+type Level int
+
+const one = 1
+
+func shortVar(n int) int      { x := 1 << (n & 63); return x }
+func maskOf(n int) int        { return 1<<(n&63) - 1 }
+func boxed(n int) any         { return any(1 << (n & 63)) }
+func opAssign(n int) int      { x := 0; x |= 1 << (n & 63); return x }
+func negative(n int) int      { return -1 << (n & 63) }
+func named(n int) int         { return one << (n & 63) }
+func defined(n int) Level     { var l Level = 1 << (n & 63); return l }
+func modulo(u uint) int       { return 1 << (u % 64) }
+func maskLeft(n int) int      { return 1 << (63 & n) }
+func upTo31(n int) int        { return 1 << (n & 31) }
+func bigLiteral(n int) int    { return 0x7fffffff << (n & 1) }
+func rightWide(n int) int     { return 1000 >> (n & 63) }
+
+func upTo30(n int) int        { return 1 << (n & 30) }
+func upTo7(n int) int         { return 3 << (n & 7) }
+func rightNarrow(n int) int   { return 1000 >> (n & 31) }
+func asUint(n int) uint       { var u uint = 1 << (n & 63); return u }
+func asInt64(n int) int64     { var z int64 = 1 << (n & 63); return z }
+func asInt32(n int) int32     { var z int32 = 1 << (n & 31); return z }
+func typedLeft(n int) uint64  { return uint64(1) << (n & 63) }
+func unbounded(n int) int     { return 1 << n }
+func constant() int           { return 1 << 3 }
+
+func main() {
+	fmt.Println(shortVar(1), maskOf(1), boxed(1), opAssign(1), negative(1), named(1), defined(1), modulo(1), maskLeft(1),
+		upTo31(1), bigLiteral(1), rightWide(1), upTo30(1), upTo7(1), rightNarrow(1), asUint(1), asInt64(1), asInt32(1),
+		typedLeft(1), unbounded(1), constant())
+}
+`)
+
+	cs := readGenerated(t, filepath.Join(convertFieldAccessModule(t, root), "main.cs"))
+
+	for _, want := range []struct{ fn, form string }{
+		{"shortVar(", "(nint)1 << (int)(n & 63)"},
+		{"maskOf(", "((nint)1 << (int)(n & 63)) - 1"},
+		{"boxed(", "(nint)1 << (int)(n & 63)"},
+		{"opAssign(", "(nint)1 << (int)(n & 63)"},
+		{"negative(", "(nint)(-1) << (int)(n & 63)"},
+		{"named(", "(nint)one << (int)(n & 63)"},
+		{"defined(", "(Level)((nint)1 << (int)(n & 63))"},
+		{"modulo(", "(nint)1 << (int)(u % 64)"},
+		{"maskLeft(", "(nint)1 << (int)(63 & n)"},
+		{"upTo31(", "(nint)1 << (int)(n & 31)"},
+		{"bigLiteral(", "(nint)0x7fffffff << (int)(n & 1)"},
+		{"rightWide(", "(nint)1000 >> (int)(n & 63)"},
+	} {
+		if body := funcBody(t, cs, want.fn); !strings.Contains(body, want.form) {
+			t.Errorf("a bounded shift of an untyped constant in %s does not run at int's width (want %q):\n%s", want.fn, want.form, body)
+		}
+	}
+
+	for _, kept := range []struct{ fn, form string }{
+		{"upTo30(", "1 << (int)(n & 30)"},
+		{"upTo7(", "3 << (int)(n & 7)"},
+		{"rightNarrow(", "1000 >> (int)(n & 31)"},
+		{"asUint(", "(nuint)1 << (int)(n & 63)"},
+		{"asInt64(", "(int64)1 << (int)(n & 63)"},
+		{"asInt32(", "(int32)(1 << (int)(n & 31))"},
+		{"typedLeft(", "(uint64)1 << (int)(n & 63)"},
+		{"unbounded(", "((nint)1).Lsh("},
+		{"constant(", "1 << 3"},
+	} {
+		body := funcBody(t, cs, kept.fn)
+
+		if !strings.Contains(body, kept.form) || strings.Contains(body, "(nint)1 <<") || strings.Contains(body, "(nint)3 <<") || strings.Contains(body, "(nint)1000 >>") {
+			t.Errorf("a control left its emission in %s (want %q, no added cast):\n%s", kept.fn, kept.form, body)
+		}
+	}
+}

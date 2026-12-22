@@ -334,8 +334,7 @@ public static void TestReverseProxyStripHeadersPresentInConnection(ж<testing.T>
     if (err != nil) {
         t.Fatalf("Get: %v", err);
     }
-    var resʗ1 = res;
-    deferᶠ(resʗ1.Body.Close, ref ᒐ);
+    deferᶠ(res.Body.Close, ref ᒐ);
     (var bodyBytes, err) = io.ReadAll(res.Body);
     if (err != nil) {
         t.Fatalf("reading body: %v", err);
@@ -418,8 +417,7 @@ public static void TestReverseProxyStripEmptyConnection(ж<testing.T> t) { GoFra
     if (err != nil) {
         t.Fatalf("Get: %v", err);
     }
-    var resʗ1 = res;
-    deferᶠ(resʗ1.Body.Close, ref ᒐ);
+    deferᶠ(res.Body.Close, ref ᒐ);
     (var bodyBytes, err) = io.ReadAll(res.Body);
     if (err != nil) {
         t.Fatalf("reading body: %v", err);
@@ -485,8 +483,7 @@ public static void TestXForwardedFor(ж<testing.T> t) { GoFrame ᒐ = default; t
     if (err != nil) {
         t.Fatalf("Get: %v", err);
     }
-    var resʗ1 = res;
-    deferᶠ(resʗ1.Body.Close, ref ᒐ);
+    deferᶠ(res.Body.Close, ref ᒐ);
     {
         nint g = res.StatusCode;
         nint e = backendStatus; if (g != e) {
@@ -657,8 +654,7 @@ public static void TestReverseProxyFlushInterval(ж<testing.T> t) { GoFrame ᒐ 
     if (err != nil) {
         t.Fatalf("Get: %v", err);
     }
-    var resʗ1 = res;
-    deferᶠ(resʗ1.Body.Close, ref ᒐ);
+    deferᶠ(res.Body.Close, ref ᒐ);
     var (bodyBytes, _) = io.ReadAll(res.Body); if (((sstring)bodyBytes) != expected) {
         t.Errorf("got body %q; expected %q", bodyBytes, expected);
     }
@@ -719,8 +715,7 @@ public static void TestReverseProxyResponseControllerFlushInterval(ж<testing.T>
     if (err != nil) {
         t.Fatalf("Get: %v", err);
     }
-    var resʗ1 = res;
-    deferᶠ(resʗ1.Body.Close, ref ᒐ);
+    deferᶠ(res.Body.Close, ref ᒐ);
     var (bodyBytes, _) = io.ReadAll(res.Body); if (((sstring)bodyBytes) != expected) {
         t.Errorf("got body %q; expected %q", bodyBytes, expected);
     }
@@ -775,8 +770,7 @@ public static void TestReverseProxyFlushIntervalHeaders(ж<testing.T> t) { GoFra
     if (err != nil) {
         t.Fatalf("Get: %v", err);
     }
-    var resʗ1 = res;
-    deferᶠ(resʗ1.Body.Close, ref ᒐ);
+    deferᶠ(res.Body.Close, ref ᒐ);
 
     if (res.Header.Get(myHeaderˢ) != expected) {
         t.Errorf("got header %q; expected %q", res.Header.Get(myHeaderˢ), expected);
@@ -893,8 +887,7 @@ public static void TestNilBody(ж<testing.T> t) { GoFrame ᒐ = default; try {
     if (err != nil) {
         t.Fatal(err);
     }
-    var resʗ1 = res;
-    deferᶠ(resʗ1.Body.Close, ref ᒐ);
+    deferᶠ(res.Body.Close, ref ᒐ);
     (var slurp, err) = io.ReadAll(res.Body);
     if (err != nil) {
         t.Fatal(err);
@@ -1063,8 +1056,7 @@ public static void TestReverseProxy_Post(ж<testing.T> t) { GoFrame ᒐ = defaul
     if (err != nil) {
         t.Fatalf("Do: %v", err);
     }
-    var resʗ1 = res;
-    deferᶠ(resʗ1.Body.Close, ref ᒐ);
+    deferᶠ(res.Body.Close, ref ᒐ);
     {
         nint g = res.StatusCode;
         nint e = backendStatus; if (g != e) {
@@ -1112,8 +1104,7 @@ public static void TestReverseProxy_NilBody(ж<testing.T> t) { GoFrame ᒐ = def
     if (err != nil) {
         t.Fatal(err);
     }
-    var resʗ1 = res;
-    deferᶠ(resʗ1.Body.Close, ref ᒐ);
+    deferᶠ(res.Body.Close, ref ᒐ);
     if (res.StatusCode != 502) {
         t.Errorf("status code = %v; want 502 (Gateway Error)", res.Status);
     }
@@ -1734,8 +1725,7 @@ public static void TestReverseProxyWebSocket(ж<testing.T> t) { GoFrame ᒐ = de
             t.Error(errΔ1);
             return;
         }
-        var cʗ1 = cΔ1;
-        deferᶠ(cʗ1.Close, ref ᒐ);
+        deferᶠ(cΔ1.Close, ref ᒐ);
         io.WriteString(httputil_test_package.net_ConnᴠWriter.ᐧFrom(cΔ1), http11101Switchingˢ);
         var bsΔ1 = bufio.NewScanner(httputil_test_package.net_ConnᴠReader.ᐧFrom(cΔ1));
         if (!bsΔ1.Scan()) {
@@ -1797,8 +1787,7 @@ public static void TestReverseProxyWebSocket(ж<testing.T> t) { GoFrame ᒐ = de
     if (!ok) {
         t.Fatalf("response body is of type %T; does not implement ReadWriteCloser", res.Body);
     }
-    var rwcʗ1 = rwc;
-    deferᶠ(rwcʗ1.Close, ref ᒐ);
+    deferᶠ(rwc.Close, ref ᒐ);
 
     @string gotΔ2 = res.Header.Get(xModifiedˢ);
     @string wantΔ2 = trueˢ; if (gotΔ2 != wantΔ2) {
@@ -1844,8 +1833,7 @@ public static void TestReverseProxyWebSocketCancellation(ж<testing.T> t) { GoFr
             t.Error(errΔ1);
             return;
         }
-        var connʗ1 = conn;
-        deferᶠ(connʗ1.Close, ref ᒐ);
+        deferᶠ(conn.Close, ref ᒐ);
 
         @string upgradeMsg = http11101Switchingˢ;
         var (_, errΔ2) = io.WriteString(httputil_test_package.net_ConnᴠWriter.ᐧFrom(conn), upgradeMsg); if (errΔ2 != nil) {
@@ -1929,8 +1917,7 @@ public static void TestReverseProxyWebSocketCancellation(ж<testing.T> t) { GoFr
     if (err != nil) {
         t.Fatalf("Dialing to frontend proxy: %v", err);
     }
-    var resʗ1 = res;
-    deferᶠ(resʗ1.Body.Close, ref ᒐ);
+    deferᶠ(res.Body.Close, ref ᒐ);
     {
         nint g = res.StatusCode;
         nint w = 101; if (g != w) {
@@ -2290,8 +2277,7 @@ public static void TestSetURL(ж<testing.T> t) { GoFrame ᒐ = default; try {
     if (err != nil) {
         t.Fatalf("Get: %v", err);
     }
-    var resʗ1 = res;
-    deferᶠ(resʗ1.Body.Close, ref ᒐ);
+    deferᶠ(res.Body.Close, ref ᒐ);
 
     (var body, err) = io.ReadAll(res.Body);
     if (err != nil) {
@@ -2383,8 +2369,7 @@ public static void TestReverseProxyRewriteReplacesOut(ж<testing.T> t) { GoFrame
     if (err != nil) {
         t.Fatalf("Get: %v", err);
     }
-    var resʗ1 = res;
-    deferᶠ(resʗ1.Body.Close, ref ᒐ);
+    deferᶠ(res.Body.Close, ref ᒐ);
     var (body, _) = io.ReadAll(res.Body);
     @string got = (@string)body;
     @string want = content; if (got != want) {
@@ -2529,8 +2514,7 @@ public static void Test1xxResponses(ж<testing.T> t) { GoFrame ᒐ = default; tr
         t.Fatalf("Get: %v", err);
     }
 
-    var resʗ1 = res;
-    deferᶠ(resʗ1.Body.Close, ref ᒐ);
+    deferᶠ(res.Body.Close, ref ᒐ);
 
     if (respCounter != 2) {
         t.Errorf("Expected 2 1xx responses; got %d", respCounter);
@@ -2639,8 +2623,7 @@ internal static void testReverseProxyQueryParameterSmuggling(ж<testing.T> t, bo
         if (errΔ1 != nil) {
             t.Fatalf("Get: %v", errΔ1);
         }
-        var resʗ1 = res;
-        deferᶠ(resʗ1.Body.Close, ref ᒐ);
+        deferᶠ(res.Body.Close, ref ᒐ);
         var (body, _) = io.ReadAll(res.Body);
         @string wantQuery = test.rawQuery;
         if (wantCleanQuery) {
@@ -2734,8 +2717,7 @@ public static void TestReverseProxyInvalidUpstream100ContinueDoNotHang(ж<testin
     if (err != nil) {
         t.Fatal(err);
     }
-    var connʗ1 = conn;
-    deferᶠ(connʗ1.Close, ref ᒐ);
+    deferᶠ(conn.Close, ref ᒐ);
 
     @string requestBody = testDataˢ;
     var evalᴛ1 = upstreamServer.Listener.Addr();
@@ -2836,8 +2818,7 @@ public static void TestReverseProxyCONNECT(ж<testing.T> t) { GoFrame ᒐ = defa
     if (err != nil) {
         t.Fatal(err);
     }
-    var respʗ1 = resp;
-    deferᶠ(respʗ1.Body.Close, ref ᒐ);
+    deferᶠ(resp.Body.Close, ref ᒐ);
 
     nint got = resp.StatusCode;
     nint want = http.StatusMethodNotAllowed; if (got != want) {

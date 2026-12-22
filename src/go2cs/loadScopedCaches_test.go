@@ -29,6 +29,7 @@ func TestLoadScopedCachesEmptyAtEachRoot(t *testing.T) {
 	foreignDerivedAliases = map[*types.Package][][2]string{stale: {{"A", "B"}}}
 	importedGenericFuncDecls[stale] = map[*types.Func]*ast.FuncDecl{fn: {}}
 	importedGenericFuncInfo[stale] = &types.Info{}
+	loadedMethodDecls[stale] = map[*types.Func]*ast.FuncDecl{fn: {}}
 	packageLock.Unlock()
 
 	declaredStructsLock.Lock()
@@ -56,6 +57,7 @@ func TestLoadScopedCachesEmptyAtEachRoot(t *testing.T) {
 		"foreignDerivedAliases":       len(foreignDerivedAliases),
 		"importedGenericFuncDecls":    len(importedGenericFuncDecls),
 		"importedGenericFuncInfo":     len(importedGenericFuncInfo),
+		"loadedMethodDecls":           len(loadedMethodDecls),
 		"declaredStructsByPackage":    len(declaredStructsByPackage),
 		"descriptorCompanionCache":    len(descriptorCompanionCache),
 		"declaredInterfacesByPackage": len(declaredInterfacesByPackage),

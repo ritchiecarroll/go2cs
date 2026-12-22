@@ -42,12 +42,12 @@ internal static partial S fill<T, S>(S s, T v)
     return s;
 }
 
-partial struct own {
+public partial struct own {
     /*embed*/ public GenericConstraintProxy.lib_package.Base Base;
     internal @string name;
 }
 
-internal static bool Before(this ref own o, ж<own> Ꮡp) {
+public static bool Before(this ref own o, ж<own> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     return o.name < p.name;
@@ -83,15 +83,15 @@ internal static void closed() {
     var evalᴛ8 = lib.Mark<heldжMarkedᴾ>(Ꮡ(new held(evalᴛ7)));
     fmt.Println(evalᴛ5, evalᴛ6, m.Sum, evalᴛ8);
     fmt.Println(lib.Mark<BaseжMarkedᴾ>(two()), lib.Last<nint, BaseжSealedᴾ>(two(), 7));
-    var (ᴛ3, ᴛ4) = lib.Zeroed<ж<own>, ownжlibꓸMarkedΔshape>(o);
+    var (ᴛ3, ᴛ4) = lib.Zeroed<ж<own>, lib.MarkedΔshapeDyn<ж<own>>>(o);
     fmt.Println(ᴛ3, ᴛ4);
-    var (ᴛ5, ᴛ6) = lib.Zeroed<held, lib.MarkedΔshapeOf<held>>(new held(two()));
+    var (ᴛ5, ᴛ6) = lib.Zeroed<held, lib.MarkedΔshapeDyn<held>>(new held(two()));
     fmt.Println(ᴛ5, ᴛ6);
-    var (ᴛ7, ᴛ8) = lib.Zeroed<ж<lib.Base>, libꓸBaseжlibꓸMarkedΔshape>(two());
+    var (ᴛ7, ᴛ8) = lib.Zeroed<ж<lib.Base>, lib.MarkedΔshapeDyn<ж<lib.Base>>>(two());
     fmt.Println(ᴛ7, ᴛ8);
-    var (ᴛ9, ᴛ10) = lib.ZeroedOf<nint, ж<marked>, markedжlibꓸSealedΔshape>(m, 3);
+    var (ᴛ9, ᴛ10) = lib.ZeroedOf<nint, ж<marked>, lib.SealedΔshapeDyn<ж<marked>, nint>>(m, 3);
     fmt.Println(ᴛ9, ᴛ10);
-    fmt.Println(lib.First<ж<own>, ownжlibꓸOrderedΔshape>(o, Ꮡ(new own(name: "a"))).name, o.Sum);
+    fmt.Println(lib.First<ж<own>, lib.OrderedΔshapeDyn<ж<own>, ж<own>>>(o, Ꮡ(new own(name: "a"))).name, o.Sum);
 }
 
 internal static ж<lib.Base> two() { return Ꮡ(new lib.Base(Sum: 2)); }

@@ -222,7 +222,7 @@ public class PromotedMetadataEmbedTests
         // direct-ж (box) primary binds the embed's box itself, no `.Value`.
         StringAssert.Contains(generated, "tryAcquireSema(this ref global::go.net_internal_test_package.resolvConfTest target",
             "an internal ref-receiver method of the same-Go-package metadata embed must promote a value forwarder");
-        StringAssert.Contains(generated, "target.resolverConfig.Value.tryAcquireSema()",
+        StringAssert.Contains(generated, "target.resolverConfig.DerefOrNull().tryAcquireSema()",
             "the ref-receiver forwarder descends through the pointer embed's deref'd hop");
         StringAssert.Contains(generated, "releaseSema",
             "every accessible same-package method promotes");
@@ -234,7 +234,7 @@ public class PromotedMetadataEmbedTests
         // shadow the bare function call (TheFunctionAndThePromotedMethodOfOneNameBothBind compiles both).
         StringAssert.Contains(generated, "lookupColliding(this ref global::go.net_internal_test_package.resolvConfTest target",
             "a method named like a package-level function must still promote");
-        StringAssert.Contains(generated, "target.resolverConfig.Value.lookupColliding()",
+        StringAssert.Contains(generated, "target.resolverConfig.DerefOrNull().lookupColliding()",
             "its forwarder descends through the pointer embed's deref'd hop like any ref-receiver method");
     }
 
@@ -312,7 +312,7 @@ public class PromotedMetadataEmbedTests
         // holds the rules.)
         int sibling = generated.IndexOf("public static class net_testᴛserverProbeᴛxpkg", System.StringComparison.Ordinal);
         Assert.IsTrue(sibling >= 0, "the cross-package forwarders live in the sibling class");
-        StringAssert.Contains(generated[sibling..], "static void ServePublic(this global::go.net_test_package.serverProbe target) => target.Server.Value.ServePublic();",
+        StringAssert.Contains(generated[sibling..], "static void ServePublic(this global::go.net_test_package.serverProbe target) => target.Server.DerefOrNull().ServePublic();",
             "an exported cross-package method gains a forwarder in the sibling class");
         // A DECLARATION is what the package class must not gain. The name itself does appear there: MethodSetKeep keeps
         // the forwarder on the struct's generated ToString, naming the sibling class that holds it.

@@ -100,8 +100,7 @@ internal static error Array⁔(/*this*/ BuiltinTypes _, nint i, /*[1]*/ ж<array
 
 public static partial void TestServerNoParams(ж<testing.T> t) { GoFrame ᒐ = default; try {
     var (cli, srv) = net.Pipe();
-    var cliʗ1 = cli;
-    deferᶠ(cliʗ1.Close, ref ᒐ);
+    deferᶠ(cli.Close, ref ᒐ);
     goǃ(ServeConn, jsonrpc_internal_test_package.net_ConnᴠReadWriteCloser.ᐧFrom(srv));
     var dec = json.NewDecoder(jsonrpc_internal_test_package.net_ConnᴠReader.ᐧFrom(cli));
 
@@ -117,8 +116,7 @@ public static partial void TestServerNoParams(ж<testing.T> t) { GoFrame ᒐ = d
 
 public static partial void TestServerEmptyMessage(ж<testing.T> t) { GoFrame ᒐ = default; try {
     var (cli, srv) = net.Pipe();
-    var cliʗ1 = cli;
-    deferᶠ(cliʗ1.Close, ref ᒐ);
+    deferᶠ(cli.Close, ref ᒐ);
     goǃ(ServeConn, jsonrpc_internal_test_package.net_ConnᴠReadWriteCloser.ᐧFrom(srv));
     var dec = json.NewDecoder(jsonrpc_internal_test_package.net_ConnᴠReader.ᐧFrom(cli));
 
@@ -134,8 +132,7 @@ public static partial void TestServerEmptyMessage(ж<testing.T> t) { GoFrame ᒐ
 
 public static partial void TestServer(ж<testing.T> t) { GoFrame ᒐ = default; try {
     var (cli, srv) = net.Pipe();
-    var cliʗ1 = cli;
-    deferᶠ(cliʗ1.Close, ref ᒐ);
+    deferᶠ(cli.Close, ref ᒐ);
     goǃ(ServeConn, jsonrpc_internal_test_package.net_ConnᴠReadWriteCloser.ᐧFrom(srv));
     var dec = json.NewDecoder(jsonrpc_internal_test_package.net_ConnᴠReader.ᐧFrom(cli));
 

@@ -569,7 +569,7 @@ internal static partial nint testTracebackArgs4(bool a, /*[1][1][1][1][1][1][1][
 
     nint n = Δruntime.Stack(testTracebackArgsBuf[..], false);
     if (a) {
-        throw panic(x); // use args to keep them alive
+        throw panic(x.Clone()); // use args to keep them alive
     }
     return n;
 }
@@ -580,7 +580,7 @@ internal static partial nint testTracebackArgs5(bool a, TestTracebackArgs_x x, /
 
     nint n = Δruntime.Stack(testTracebackArgsBuf[..], false);
     if (a) {
-        throw panic(x); // use args to keep them alive
+        throw panic(x.ΔClone()); // use args to keep them alive
     }
     return n;
 }

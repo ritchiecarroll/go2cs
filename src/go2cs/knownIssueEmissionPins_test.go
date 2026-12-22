@@ -185,12 +185,13 @@ func TestUntypedShiftInANamedContextTakesTheGuard(t *testing.T) {
 }
 
 // docs/KnownIssues.md, "Another package's unexported interface method, met through an embedded struct, is refused":
-// two shapes in that entry convert and run with a different answer, and the refusal does not cover them. A type
+// one shape in that entry converts and runs with a different answer, and the refusal does not cover it. A type
 // assertion that another package's unexported method is met through an embedded struct reads false, because the
-// converter records nothing for the pair (U against lib.I below: the assertion is in lib, against an any); and a
-// sealed marker whose Go body has an effect is skipped, because the adapter main's assembly generates for S stands in a
-// mark that does nothing (lib's is internal to lib's assembly). Measured at master 4e3850f0b8 on linux/amd64: go run
-// prints "assertion: true" and "marker count: 1", the converted program "assertion: false" and "marker count: 0".
+// converter records nothing for the pair (U against lib.I below: the assertion is in lib, against an any). Measured at
+// master 4e3850f0b8 on linux/amd64: go run prints "assertion: true", the converted program "assertion: false".
+//
+// The module holds a second shape of that entry, cured on 2026-12-22 (claude/p2-sealed-interface-value): a sealed marker
+// whose Go body has an effect was skipped (0 marks where Go counts 1), and is now recorded with the method it calls.
 var knownIssueForeignMarkerModule = map[string]string{
 	"lib/lib.go": `package lib
 
@@ -231,14 +232,18 @@ func main() {
 `,
 }
 
-// The emission half: S is recorded against lib.Sealed (so the generated adapter, and its stand-in mark, is what runs),
-// and U is recorded against nothing (so the assertion has no adapter to find).
+// The emission half: S is recorded against lib.Sealed with the mark it promotes, and U is recorded against nothing (so
+// the assertion has no adapter to find).
 func TestKnownIssueForeignUnexportedMethodRecordsOnlyTheMarker(t *testing.T) {
 	out := convertKnownIssueModule(t, "kipmark", knownIssueForeignMarkerModule)
 	info := readGenerated(t, filepath.Join(out, "package_info.cs"))
 
 	if !regexp.MustCompile(`(?m)^\[assembly: GoImplement<S, [\w.]*\blib_package\.Sealed>\]\r?$`).MatchString(info) {
-		t.Errorf("S is no longer recorded against lib.Sealed: re-measure the sealed marker against go run and, if its body now runs, retire that sentence of the KnownIssues entry and this arm:\n%s", info)
+		t.Errorf("S is not recorded against lib.Sealed:\n%s", info)
+	}
+
+	if !strings.Contains(info, `[assembly: GoForeignPromotion(typeof(S), "mark", "Marker")]`) {
+		t.Errorf("the mark S promotes is not recorded, and its body has an effect, so the adapter's stand-in skips it:\n%s", info)
 	}
 
 	if strings.Contains(info, "GoImplement<U,") {
@@ -247,7 +252,7 @@ func TestKnownIssueForeignUnexportedMethodRecordsOnlyTheMarker(t *testing.T) {
 }
 
 // The run half, opt-in with the other build arms (GO2CS_INLINE_BUILD=1, since it builds golib): the converted program
-// prints the two answers that differ from Go's.
+// prints the one answer that differs from Go's, and the marker's count.
 func TestKnownIssueForeignUnexportedMethodRunsWithTheDisclosedAnswers(t *testing.T) {
 	dotnet := requireInlineBuild(t)
 	out := convertKnownIssueModule(t, "kipmark", knownIssueForeignMarkerModule)
@@ -272,7 +277,7 @@ func TestKnownIssueForeignUnexportedMethodRunsWithTheDisclosedAnswers(t *testing
 		t.Fatalf("the converted program failed: %v\n%s", err, ran)
 	}
 
-	if got, want := strings.ReplaceAll(string(ran), "\r\n", "\n"), "assertion: false\nmarker count: 0\n"; got != want {
-		t.Errorf("the converted program now prints %q where it printed %q (Go prints \"assertion: true\" and \"marker count: 1\"): a line that now matches Go is cured; retire that half of the KnownIssues entry and turn this arm into Go's answer", got, want)
+	if got, want := strings.ReplaceAll(string(ran), "\r\n", "\n"), "assertion: false\nmarker count: 1\n"; got != want {
+		t.Errorf("the converted program now prints %q where it printed %q (Go prints \"assertion: true\" and \"marker count: 1\"): if the assertion now matches Go, retire that part of the KnownIssues entry and turn this arm into Go's answer", got, want)
 	}
 }

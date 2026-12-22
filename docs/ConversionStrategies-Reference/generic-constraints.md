@@ -1031,26 +1031,27 @@ The dynamic witness binds each method on first call, from the generated method s
 panics as a Go runtime error. It is declared beside the interface's other witnesses only where an exported carrier of
 a package other than `main` takes that interface, since only another package can need it.
 
-A generated method set holds exported methods only. Where the constraint has an unexported method, a call of another
-package's generic function therefore declares the pair in the calling package, and the pair reaches that method through the
-type's conversion to the constraint:
+A generated method set holds exported methods only. Where the constraint has an unexported method, the dynamic witness
+converts the value to the constraint and calls each method on that:
 
-<!-- source: src/tests/Behavioral/GenericConstraintProxy/closed.go:54 -->
+<!-- source: src/tests/Behavioral/GenericConstraintProxy/holder.go:26 -->
 ```go
-	fmt.Println(lib.Zeroed(o))
+	h := lib.Holder[*own]{V: o}
 ```
 
-<!-- source: src/tests/Behavioral/GenericConstraintProxy/closed.cs:86-87 -->
+<!-- source: src/tests/Behavioral/GenericConstraintProxy/holder.cs:26 -->
 ```csharp
-    var (ᴛ3, ᴛ4) = lib.Zeroed<ж<own>, ownжlibꓸMarkedΔshape>(o);
-    fmt.Println(ᴛ3, ᴛ4);
+    ref var h = ref heap<lib.Holder<ж<own>, lib.MarkedΔshapeDyn<ж<own>>>>(new lib.Holder<ж<own>, lib.MarkedΔshapeDyn<ж<own>>>(V: o), out var Ꮡh);
 ```
 
-A value type of the calling package takes the declaring package's generic witness there (`lib.MarkedΔshapeOf<held>`), over
-the record of that same conversion. A generic TYPE keeps the dynamic witness, since its witness argument is part of the
-type and every package has to name the same one: calling such a method there is a
-[known issue](../KnownIssues.md#an-unexported-method-called-through-another-packages-generic-type-panics).
-Guarded by: `GenericConstraintProxy` (`closed.go`), compared with Go, and the converter's `TestForeignPromotionRecords`.
+The package that names the witness records the conversion, so the adapter that reaches the method exists, and
+`GoShapeWitness.As` finds it at run time. go2cs-gen registers the adapter of a pointer to a type that is not generic. The
+adapter of a generic type, or of a value type of a third package, is registered in `package_info.cs`, once for each type
+argument the source names. A type argument over a type parameter of the function around it (`lib.Holder[*box[E]]`) is not
+known there, and is refused with `GO2CS2016`
+([known issue](../KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused)).
+Guarded by: `GenericConstraintProxy` (`closed.go`, `holder.go`), compared with Go, and the converter's
+`TestForeignPromotionRecords` and `TestForeignUnexportedPromotionSites`.
 
 An exported generic of a package other than `main` is witnessed from its declaration alone, whether or not its own
 package instantiates it, when a selected type parameter is not the inline-spelled pointer-method idiom's: its
@@ -1079,10 +1080,10 @@ rule as under its own: when its body needs the constraint's methods and a parame
 parameter by aliasing. The shape that needs it appends to a `[]T` it is handed and returns it; the caller assigns
 the result back, and a caller with spare capacity sees the first write through its own slice. Without a witness,
 the slice would pass through a widening copy to `[]Keyed` and that write would be lost, so the converter refused it
-(GO2CS2006). Another package's value type takes the dynamic witness (`keysꓸKeyedΔshapeDyn<keys.Key>`), the one an
-importer names for the same instantiation, so `made.Shelf[elem.Val]` is one C# type on both sides; a value of a func
-type takes a value pair instead, since a delegate has no generated method set. Another package's pointer takes a
-pointer pair, and `package_info.cs` imports the namespaces hosting the element's methods inside its file-scoped
+(GO2CS2006). In a program, another package's value type takes a value pair (`keysꓸKeyᴠkeysꓸKeyedΔshape`), and so does
+a func type anywhere, since a delegate has no generated method set. In a library, another package's value type takes
+the dynamic witness (`keysꓸKeyedΔshapeDyn<keys.Key>`), the one an importer names for the same instantiation, so
+`made.Shelf[elem.Val]` is one C# type on both sides. Another package's pointer takes a pointer pair, and `package_info.cs` imports the namespaces hosting the element's methods inside its file-scoped
 namespace, as for a pointer pair above:
 
 <!-- source: src/tests/Behavioral/WitnessForeignConstraintAppend/main.go:19 -->
@@ -1098,7 +1099,7 @@ internal static slice<T> mergeUnique<T, TΔKeyed>(slice<T> merged, ref slice<T> 
 
 <!-- source: src/tests/Behavioral/WitnessForeignConstraintAppend/main.cs:47 -->
 ```csharp
-        merged = mergeUnique<keys.Key, keysꓸKeyedΔshapeDyn<keys.Key>>(merged, ref batch, seen);
+        merged = mergeUnique<keys.Key, keysꓸKeyᴠkeysꓸKeyedΔshape>(merged, ref batch, seen);
 ```
 
 (Guarded by `WitnessForeignConstraintAppend`, pointer and value instantiations and the spare-capacity write,
@@ -1284,6 +1285,10 @@ type argument for `D` is a pointer. Where it is a value type, the call does not 
 ([Known issues](../KnownIssues.md#value-holder-of-a-generic-interface-at-a-pointer)). Guarded by the
 `WitnessGenericInterface` behavioral test, a library and its consumers output-compared against `go run`.
 
+The generic witness names the interface in its own clause, so it repeats the clauses the interface's declaration has on
+its type parameters. For `type Keyer[K cmp.Ordered] interface{ Key() K }` that is `KeyerΔshapeOf<T, K>` with `where T :
+Keyer<K> where K :` and the operators of `cmp.Ordered`. The behavioral program is `WitnessOperatorClause`.
+
 A pointer-method idiom generic whose constraint is spelled inline keeps the predicate of its own package: it is
 witnessed where its package instantiates it with a pointer, since its pointer instantiations convert without a witness
 otherwise. Spelled with a named generic constraint, as zap's `ObjectValues[T any, P ObjectMarshalerPtr[T]]` is, an
@@ -1313,6 +1318,92 @@ build does. Guarded by the `WitnessDynCrossAssembly`, `WitnessDeclIntrinsic`, `W
 `TestShapeWitnessForeignInstantiations`, `TestShapeWitnessSelection`, `TestShapeWitnessRefusalsFireBySite`,
 `TestShapeWitnessUnnamedConstraintForward`, `TestShapeWitnessNamedPointerMethodIsIntrinsic` and
 `TestShapeWitnessTestVariantPairsNameProductionsWitness` in `shapeWitness_test.go`.
+
+### A value whose C# type cannot implement the constraint takes a pair witness
+
+Go checks a method constraint against the type argument's method set alone. A C# `where S : fmt.Stringer` clause needs
+the type argument to name the interface, and two kinds of value cannot: a func type, which converts to a delegate, and
+a value type of another package, whose assembly was compiled without knowing the constraint. A generic of the package
+being converted is therefore witnessed wherever some call or type in the package gives it such a value, whatever its
+signature:
+
+<!-- source: src/tests/Behavioral/ValueTypeMethodConstraint/main.go:100-105 -->
+```go
+func total[S Server](v int, ss ...S) (sum int) {
+	for _, s := range ss {
+		sum += s.Serve(v)
+	}
+	return
+}
+```
+
+<!-- source: src/tests/Behavioral/ValueTypeMethodConstraint/main.cs.target:179-190 -->
+```csharp
+internal static nint /*sum*/ total<S, SΔServer>(nint v, params variadic<S> ssʗp)
+    where SΔServer : struct, ServerΔshape<S>
+{
+    nint sum = default;
+    var ss = ssʗp.sslice();
+
+    foreach (var (_, s) in range(ss)) {
+        sum += SΔServer.Serve(s, v);
+    }
+    return sum;
+}
+```
+
+`S` stays the value's own C# type, so `%T`, a type switch on `any(s)`, a map key and a `[]S` are Go's. The pair is a
+value pair, named `E`, `ᴠ` and the interface, and its members call the type's own methods. A package other than `main`
+gives a value type its dynamic witness instead, the one its importers name, so both spell one C# type:
+
+<!-- source: src/tests/Behavioral/ValueTypeMethodConstraint/main.cs.target:233 -->
+```csharp
+    fmt.Println(same(h)(2), total<HandlerFunc, HandlerFuncᴠServerΔshape>(3, h, h), total<HandlerFunc, HandlerFuncᴠServerΔshape>(1));
+```
+
+<!-- source: src/tests/Behavioral/ValueTypeMethodConstraint/package_info.cs:141 -->
+```csharp
+    public readonly partial struct HandlerFuncᴠServerΔshape : ServerΔshape<HandlerFunc> { public static nint Serve(HandlerFunc self, nint p0) => self.Serve(p0); }
+```
+
+A type argument whose C# type does implement the interface takes the open witness of the same call
+(`EqualerΔshapeOf<own, own>`), and a pointer its pointer pair. A generic func type has one generic pair for all its
+instances (`PipeᴠdoesΔshape<nint>`). A generic that no call gives such a value keeps its nominal clause and its text.
+
+A generic of ANOTHER package that carries a witness already takes that package's dynamic witness
+(`lib.Set<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>`). One that does not was compiled with a nominal
+clause, and no caller can add a witness parameter to it. An interface satisfies its own constraint, in Go and in C#, so
+the call is converted as the Go call `lib.Describe[fmt.Stringer](time.Second)` is. The value goes in through its value
+adapter, a `[]S` as a new slice of adapters, and a result of type `S` is asserted back:
+
+<!-- source: src/tests/Behavioral/ForeignValueTypeConstraint/main.go:26 -->
+```go
+	fmt.Println(lib.Describe(time.Second), lib.Describe(own(2)), lib.Describe(time.Monday))
+```
+
+<!-- source: src/tests/Behavioral/ForeignValueTypeConstraint/main.cs.target:23 -->
+```csharp
+    fmt.Println(lib.Describe<fmt.Stringer>(new time_DurationᴠStringer(time.Second)), lib.Describe((own)2), lib.Describe<fmt.Stringer>(new time_WeekdayᴠStringer(time.Monday)));
+```
+
+<!-- source: src/tests/Behavioral/ForeignValueTypeConstraint/main.go:30 -->
+```go
+	a, b, s := lib.Both(time.Second, time.Hour)
+```
+
+<!-- source: src/tests/Behavioral/ForeignValueTypeConstraint/main.cs.target:27 -->
+```csharp
+    var (a, b, s) = (lib.Both<fmt.Stringer>(new time_DurationᴠStringer(time.Second), new time_DurationᴠStringer(time.Hour)) switch { var ᴛr => (ᴛr.Item1._<time.Duration>(), ᴛr.Item2._<time.Duration>(), ᴛr.Item3) });
+```
+
+golib reads through a value adapter wherever a program asks for the value's own type, so the callee's body answers as in
+Go as long as it only passes its `S` values on. The converter reads that body, and leaves the call alone where the body
+names `S` itself (`make([]S, n)`, `[]S{s}`) or hands `S` to a generic that does: the interface would answer differently
+there. Such a call does not build. A body that observes a zero value of `S` (`var s S`, `any(x).(S)`, a named result)
+takes a witness from its own declaration, so its call builds
+([Known issues](../KnownIssues.md#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build)).
+Guarded by the `ValueTypeMethodConstraint` and `ForeignValueTypeConstraint` behavioral tests (output-compared vs Go) and
+`shapeWitnessValuePair_test.go`.
 
 ### A generic type's pointer-core parameter that no witness carries is cast through `object`
 
@@ -2263,7 +2354,7 @@ internal static nint open<T>(T v) {
 The record names the element's definition. A constraint that is generic as well needs its arguments over the element's
 parameters, which a `typeof` cannot name, so golib's placeholder types stand for them by position:
 
-<!-- source: src/tests/Behavioral/GenericConstraintProxy/package_info.cs:53-55 -->
+<!-- source: src/tests/Behavioral/GenericConstraintProxy/package_info.cs:55-57 -->
 ```csharp
 [assembly: GoImplement(typeof(box<>), typeof(aller<slice<go.golib.GoTypeParameter0>>), Closed = true, ConstraintProxy = true)]
 [assembly: GoImplement(typeof(box<>), typeof(lener), ConstraintProxy = true)]
@@ -4235,8 +4326,8 @@ public static T Zero<K, T>(this ref Table<K, T> t) {
 }
 …
 public static (T, bool) Get<K, T>(this ref Table<K, T> t, K k) {
-    var (v, ok) = t.m[k, builtin.GoZero<T>, ꟷ];
-    return (v.ΔCopy(), ok);
+    var (v, ok) = t.m[k, builtin.GoZero<T>, ꟷ].ΔCopy();
+    return (v, ok);
 }
 …
 public static (T, bool) GetCell<K, T>(this ref Table<K, T> t, K k) {

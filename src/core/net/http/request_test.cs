@@ -1465,12 +1465,10 @@ internal static void validateTestMultipartContents(ж<testing.T> t, ж<Δhttp.Re
         }
     }
     var fda = testMultipartFile(t, req, fileaˢ, fileaTxtˢ, fileaContents);
-    var fdaʗ1 = fda;
-    deferᶠ(fdaʗ1.Close, ref ᒐ);
+    deferᶠ(fda.Close, ref ᒐ);
     assertMem(fileaˢ, fda);
     var fdb = testMultipartFile(t, req, filebˢ, filebTxtˢ, filebContents);
-    var fdbʗ1 = fdb;
-    deferᶠ(fdbʗ1.Close, ref ᒐ);
+    deferᶠ(fdb.Close, ref ᒐ);
     if (allMem) {
         assertMem(filebˢ, fdb);
     } else {

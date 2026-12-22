@@ -275,7 +275,7 @@ internal static /*[8]*/ array<uint64> /*a*/ namedResultIndex() { heap(new array<
         Ꮡa.Value[0] = 0xBBBB;
     }, ref ᒐ);
     p.Value[1] = 202;
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡa.Value; }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡa.Value.Clone(); }
 
 internal static void forSingle() {
     ref var a = ref heap(new array<uint64>(8), out var Ꮡa);
@@ -329,7 +329,7 @@ internal static holder /*h*/ namedStructResultIndex() { heap<holder>(out var Ꮡ
         Ꮡh.Value.x[0] = 0xDDDD;
     }, ref ᒐ);
     p.x[1] = 404;
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡh.Value; }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡh.Value.ΔClone(); }
 
 internal static /*[8]*/ aliasArr /*a*/ aliasedResultIndex() { heap(new array<uint64>(8), out var Ꮡa); GoFrame ᒐ = default; try {
     ref var a = ref Ꮡa.Value;
@@ -339,7 +339,7 @@ internal static /*[8]*/ aliasArr /*a*/ aliasedResultIndex() { heap(new array<uin
         Ꮡa.Value[0] = 0xCCCC;
     }, ref ᒐ);
     p.Value[1] = 303;
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡa.Value; }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡa.Value.Clone(); }
 
 internal static /*[8]*/ array<uint64> /*a*/ retSlice() { array<uint64> a = new(8); GoFrame ᒐ = default; try {
     var s = a[..];
@@ -348,7 +348,7 @@ internal static /*[8]*/ array<uint64> /*a*/ retSlice() { array<uint64> a = new(8
         sʗ1[0] = 7;
     }, ref ᒐ);
     a.Assign(array<uint64>(8, [1, 2]));
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return a; }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return a.Clone(); }
 
 internal static /*[8]*/ array<uint64> /*a*/ retElemPtr() { heap(new array<uint64>(8), out var Ꮡa); GoFrame ᒐ = default; try {
     ref var a = ref Ꮡa.Value;
@@ -359,7 +359,7 @@ internal static /*[8]*/ array<uint64> /*a*/ retElemPtr() { heap(new array<uint64
         pʗ1.Value = 9;
     }, ref ᒐ);
     a.Assign(array<uint64>(8, [1, 2]));
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡa.Value; }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡa.Value.Clone(); }
 
 internal static /*[8]*/ array<uint64> /*a*/ retWindow() { heap(new array<uint64>(8), out var Ꮡa); GoFrame ᒐ = default; try {
     ref var a = ref Ꮡa.Value;
@@ -370,7 +370,7 @@ internal static /*[8]*/ array<uint64> /*a*/ retWindow() { heap(new array<uint64>
         fʗ1.ElementRef(2) = 5;
     }, ref ᒐ);
     a.Assign(array<uint64>(8, [1, 2]));
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡa.Value; }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡa.Value.Clone(); }
 
 internal static holder /*h*/ retStruct() { holder h = new(); GoFrame ᒐ = default; try {
     var s = h.x[..];
@@ -379,7 +379,7 @@ internal static holder /*h*/ retStruct() { holder h = new(); GoFrame ᒐ = defau
         sʗ1[0] = 7;
     }, ref ᒐ);
     h.AssignFrom(new holder(n: 3, x: array<uint64>(8, [1, 2])));
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return h; }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return h.ΔClone(); }
 
 internal static named /*a*/ retNamed() { named a = default; GoFrame ᒐ = default; try {
     var s = a[..];
@@ -388,7 +388,7 @@ internal static named /*a*/ retNamed() { named a = default; GoFrame ᒐ = defaul
         sʗ1[0] = 7;
     }, ref ᒐ);
     a.Assign(new named(new uint64[]{1, 2}.array(8)));
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return a; }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return a.Clone(); }
 
 internal static (/*[8]*/ array<uint64> a, error err) retMulti() { array<uint64> a = new(8); error err = default; GoFrame ᒐ = default; try {
     var s = a[..];
@@ -397,7 +397,7 @@ internal static (/*[8]*/ array<uint64> a, error err) retMulti() { array<uint64> 
         sʗ1[0] = 7;
     }, ref ᒐ);
     (var aᴛ1, err) = (mk(), default); a.Assign(aᴛ1);
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (a, err); }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (a.Clone(), err); }
 
 internal static (nint n, /*[8]*/ array<uint64> a) retSecond(bool early) { nint n = default; array<uint64> a = new(8); GoFrame ᒐ = default; try {
     var s = a[..];
@@ -409,7 +409,7 @@ internal static (nint n, /*[8]*/ array<uint64> a) retSecond(bool early) { nint n
         (n, var aᴛ1) = (5, array<uint64>(8, [3, 4])); a.Assign(aᴛ1); goto ᒐdone;
     }
     (n, var aᴛ2) = (6, array<uint64>(8, [1, 2])); a.Assign(aᴛ2);
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (n, a); }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (n, a.Clone()); }
 
 internal static /*[8]*/ array<uint64> /*a*/ retRecover() { array<uint64> a = new(8); GoFrame ᒐ = default; try {
     var s = a[..];
@@ -419,7 +419,7 @@ internal static /*[8]*/ array<uint64> /*a*/ retRecover() { array<uint64> a = new
         sʗ1[0] = 7;
     }, ref ᒐ);
     a.Assign(array<uint64>(8, [1, 2]));
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return a; }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return a.Clone(); }
 
 internal static /*[8]*/ array<uint64> /*a*/ retFromVar() { array<uint64> a = new(8); GoFrame ᒐ = default; try {
     ref var v = ref heap<array<uint64>>(array<uint64>(8, [1, 2]), out var Ꮡv);
@@ -430,7 +430,7 @@ internal static /*[8]*/ array<uint64> /*a*/ retFromVar() { array<uint64> a = new
         Ꮡv.Value[1] = 99;
     }, ref ᒐ);
     a.Assign(v);
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return a; }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return a.Clone(); }
 
 [GoLazy] partial class lazyᴛretLit { internal static Func<array<uint64>> retLit = [GoFunc("init.func1")] [return: GoSigDims("func()([8])")] () => { array<uint64> a = new(8); GoFrame ᒐ = default; try {
     var s = a[..];
@@ -439,7 +439,7 @@ internal static /*[8]*/ array<uint64> /*a*/ retFromVar() { array<uint64> a = new
         sʗ1[0] = 7;
     }, ref ᒐ);
     a.Assign(array<uint64>(8, [1, 2])); goto ᒐdone;
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return a; }; }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return a.Clone(); }; }
 
 internal static /*[8]*/ array<uint64> retLitCaptured() {
     [GoFunc("retLitCaptured.func1")] [return: GoSigDims("func()([8])")] array<uint64> /*a*/ f() { array<uint64> a = new(8); GoFrame ᒐ = default; try {
@@ -452,7 +452,7 @@ internal static /*[8]*/ array<uint64> retLitCaptured() {
             sʗ1[1] = 8;
         }, ref ᒐ);
         a.Assign(array<uint64>(8, [1, 2])); goto ᒐdone;
-    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return a; }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return a.Clone(); }
     return f();
 }
 
@@ -464,7 +464,7 @@ internal static /*[8]*/ array<uint64> retLitCaptured() {
     }, ref ᒐ);
     p.Value[1] = 505;
     goto ᒐdone;
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return Ꮡa.Value; }; }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return Ꮡa.Value.Clone(); }; }
 
 [GoLazy] partial class lazyᴛretLitAddr { internal static Func<array<uint64>> retLitAddr = [GoFunc("init.func3")] [return: GoSigDims("func()([8])")] () => { heap(new array<uint64>(8), out var Ꮡa); GoFrame ᒐ = default; try {
     ref var a = ref Ꮡa.Value;
@@ -474,7 +474,7 @@ internal static /*[8]*/ array<uint64> retLitCaptured() {
         pʗ1.Value[0] = 7;
     }, ref ᒐ);
     Ꮡa.Value.Assign(array<uint64>(8, [1, 2])); goto ᒐdone;
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return Ꮡa.Value; }; }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return Ꮡa.Value.Clone(); }; }
 
 internal static (/*[8]*/ array<uint64> a, error err) retForward() { array<uint64> a = new(8); error err = default; GoFrame ᒐ = default; try {
     var s = a[..];
@@ -483,7 +483,7 @@ internal static (/*[8]*/ array<uint64> a, error err) retForward() { array<uint64
         sʗ1[0] = 7;
     }, ref ᒐ);
     (var aᴛ1, err) = pair(); a.Assign(aᴛ1);
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (a, err); }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (a.Clone(), err); }
 
 internal static (/*[8]*/ array<uint64> a, /*[8]*/ array<uint64> b) retCrossed() { array<uint64> a = new(8); array<uint64> b = new(8); GoFrame ᒐ = default; try {
     var (sa, sb) = (a[..], b[..]);
@@ -495,7 +495,7 @@ internal static (/*[8]*/ array<uint64> a, /*[8]*/ array<uint64> b) retCrossed() 
     }, ref ᒐ);
     (a[1], b[1]) = (1, 2);
     (var aᴛ1, var bᴛ1) = (b.Clone(), a.Clone()); a.Assign(aᴛ1); b.Assign(bᴛ1);
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (a, b); }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (a.Clone(), b.Clone()); }
 
 internal static error boom() { throw panic("boom"); }
 
@@ -507,7 +507,7 @@ internal static (/*[8]*/ array<uint64> a, error err) retPanicAfter() { array<uin
         sʗ1[1] = 5;
     }, ref ᒐ);
     (var aᴛ1, err) = (array<uint64>(8, [1, 2]), boom()); a.Assign(aᴛ1);
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (a, err); }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (a.Clone(), err); }
 
 internal static (named a, error err) retNamedTuple() { named a = default; error err = default; GoFrame ᒐ = default; try {
     var s = a[..];
@@ -516,7 +516,7 @@ internal static (named a, error err) retNamedTuple() { named a = default; error 
         sʗ1[0] = 7;
     }, ref ᒐ);
     (var aᴛ1, err) = (array<uint64>(8, [1, 2]), default); a.Assign(aᴛ1);
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (a, err); }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (a.Clone(), err); }
 
 internal static partial void returns() {
     var a = retSlice();

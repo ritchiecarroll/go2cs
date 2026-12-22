@@ -38,7 +38,7 @@ partial struct mediumPointerOdd /*[1023]ж<smallPointer>*/;
 
 /* [runtime_internal_test_package.UserArenaChunkBytes + 1]byte */
 partial struct largeScalar /*[4194305]byte*/;
-/* [runtime_internal_test_package.UserArenaChunkBytes /  unsafe.Sizeof(&smallPointer{})  (uintptr)8 + 1]ж<smallPointer> */
+/* [UserArenaChunkBytes/unsafe.Sizeof(&smallPointer{}) + 1]ж<smallPointer> */
 partial struct largePointer /*[524289]ж<smallPointer>*/;
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)

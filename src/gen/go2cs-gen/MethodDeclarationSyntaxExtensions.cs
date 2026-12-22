@@ -48,6 +48,10 @@ public record MethodInfo
     // plus the method's own EntryDepth. The cross-package forwarder writes it in its [GoPromoted(Depth = N)] mark.
     public int GoDepth { get; init; }
 
+    // The embeds a cross-package forwarder calls the method through, as member accesses from the enclosing struct (`WN`,
+    // or `WG.Near` below a generic struct of the enclosing package, which has no forwarder of its own).
+    public string Reach { get; init; } = "";
+
     // Each parameter's by-ref modifier as source spells it ("ref ", "out ", "in " or ""), parallel to Parameters, so a
     // forwarder that passes the parameters on keeps them by reference (RecvGenerator's box overload of a `this ref`
     // method with another `ref` parameter was CS1620). Filled by the syntax harvest; empty where a builder leaves it.
