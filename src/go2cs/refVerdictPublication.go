@@ -369,12 +369,14 @@ func collectPublishedRefVerdicts(pkg *packages.Package, packageOutputPath string
 
 // recordSection describes one optional package_info.cs record section: its markers, its prose, and
 // which lines inside it are records. <RefVerdicts> and the sstring twins' <SStringTwins> share the
-// one writer below.
+// one writer below. respell gives a record a merge keeps the spelling this write gives its own, for a
+// section whose attribute names are rooted (rootAttributeName); nil where records have one spelling.
 type recordSection struct {
 	start    string
 	end      string
 	prose    func() []string
 	isRecord func(line string) bool
+	respell  func(line string) string
 }
 
 var refVerdictSection = recordSection{
@@ -423,9 +425,17 @@ func applyRecordSection(packageInfoLines []string, records []string, mergeExisti
 	if startIndex >= 0 && endIndex > startIndex {
 		if mergeExisting {
 			for _, line := range packageInfoLines[startIndex+1 : endIndex] {
-				if spec.isRecord(line) {
-					merged.Add(strings.TrimSpace(line))
+				if !spec.isRecord(line) {
+					continue
 				}
+
+				record := strings.TrimSpace(line)
+
+				if spec.respell != nil {
+					record = spec.respell(record)
+				}
+
+				merged.Add(record)
 			}
 		}
 

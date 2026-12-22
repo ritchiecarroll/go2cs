@@ -125,6 +125,38 @@ func TestInlineArrayStampSection(t *testing.T) {
 	}
 }
 
+// A test variant whose own closure holds a go/* package spells its records `global::go.golib.`; the production records
+// it merges are `go.golib.`. One record in two spellings must stay one: GoInlineArrayKeys allows no second (CS0579).
+func TestInlineArrayStampSectionMergesSpellings(t *testing.T) {
+	previousNamespace, previousChildren := packageNamespace, packageChildNamespaces
+	t.Cleanup(func() { packageNamespace, packageChildNamespaces = previousNamespace, previousChildren })
+	packageNamespace = "go.golang.org.x.sys"
+
+	record := func(name string, arguments string) string {
+		return "[assembly: " + rootAttributeName("golib."+name, false) + "(" + arguments + ")]"
+	}
+
+	write := func(lines []string, merge bool) []string {
+		return applyRecordSection(lines, []string{record("GoInlineArrayKeys", `2, "0123456789abcdef"`), record("GoInlineArrayType", `"A"`)}, merge, inlineArraysSection)
+	}
+
+	closure := func(shadowed bool) { packageChildNamespaces = map[string]bool{"go.go": shadowed} }
+	base := []string{"// <ImplicitConversions>", "// </ImplicitConversions>", "", "namespace go;"}
+
+	for _, testsShadowed := range []bool{true, false} {
+		closure(!testsShadowed)
+		lines := write(slices.Clone(base), false)
+		closure(testsShadowed)
+		text := strings.Join(write(lines, true), "\n")
+
+		for _, name := range []string{"GoInlineArrayKeys(", "GoInlineArrayType("} {
+			if count := strings.Count(text, "[assembly: "+rootAttributeName("golib."+name, false)); count != 1 || strings.Count(text, "."+name) != 1 {
+				t.Errorf("tests shadowed %v: %s is not written once, in this conversion's spelling:\n%s", testsShadowed, name, text)
+			}
+		}
+	}
+}
+
 // A -tests conversion applies the RECORDED rule, not its own options, and refuses a record its production files do not
 // reproduce. Its _test.go files never enter the decision.
 func TestInlineArrayAdmitFromStamp(t *testing.T) {
