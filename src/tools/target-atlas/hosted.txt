@@ -1,2 +1,2 @@
-# with lane G at 4c154e0e85, inline arrays in a message header, socket options
-test 5 6 9 11 14 18 25
+# with lane G at 25c8011169 (the first word of an interface) and four more test-project causes
+test 6 20

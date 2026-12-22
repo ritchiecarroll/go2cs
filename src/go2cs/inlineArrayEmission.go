@@ -605,6 +605,16 @@ func (v *Visitor) inlineArrayCopyEmission(call *ast.CallExpr) (string, bool) {
 	window := fmt.Sprintf("ref %s, %s, %s", v.convExpr(slice.X, nil), low, high)
 	other := v.convExpr(call.Args[1-position], nil)
 
+	// The overloads take a slice<T>, and C# infers no T from a type that only converts to one: golang.org/x/sys/unix's
+	// tests copy a net.IP into Inet4Pktinfo's address (CS0411). An operand of a named slice type is converted first.
+	otherType := v.info.TypeOf(call.Args[1-position])
+
+	if named, ok := types.Unalias(otherType).(*types.Named); ok {
+		if sliceType, ok := named.Underlying().(*types.Slice); ok {
+			other = fmt.Sprintf("(%s)(%s)", convertToCSTypeName(v.getAliasQualifiedTypeName(sliceType, false)), other)
+		}
+	}
+
 	if position == 0 {
 		return fmt.Sprintf("%s(%s, %s)", v.golibCall("copy"), window, other), true
 	}
