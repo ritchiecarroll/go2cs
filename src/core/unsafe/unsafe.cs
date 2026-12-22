@@ -706,6 +706,10 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (p is null || p.IsNull)
             return ж<T>.FromNumber(default, carried: null);
 
+        // A pointer that carries nothing is its number.
+        if (p.m_retainedSource is null)
+            return To<T>(p.Value);
+
         bool atOffsetZero = NamesAManagedSourceAtOffsetZero(p, out IGoReflectBox? source);
 
         if (p.m_retainedSource is ж<T> itself && (atOffsetZero || NamesAManagedSourceByAddress(p, out _)))
@@ -726,7 +730,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (PointerVariableView<T>((nuint)number.Value) is { } view)
             return view;
 
-        return ж<T>.FromNumber(number, p.m_retainedSource, bare: p.m_retainedSource is null);
+        return ж<T>.FromNumber(number, p.m_retainedSource);
     }
 
     // The same conversion for an operand that is already a number: the number conversion, unchanged.
@@ -925,7 +929,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         {
             nuint number = (nuint)p.Value.Value;
 
-            if (!ManagedPointerTokens.NamesNoUserMemory(number) && ManagedPointerTokens.Resolve(number) is null)
+            if (ManagedPointerTokens.IsNeverRegistered(number) || !ManagedPointerTokens.NamesNoUserMemory(number) && ManagedPointerTokens.Resolve(number) is null)
                 return ref Unsafe.AsRef<E>((void*)(number + (nuint)i * (nuint)Unsafe.SizeOf<E>()));
         }
 
@@ -1169,6 +1173,10 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
         if (GoSliceLimit.LongerThanAnySpan(count))
             throw RuntimeErrorPanic.RuntimeRaised($"go2cs: {ViewForm<E>(lo, count, length, use)}: length {count} exceeds the maximum slice length of this runtime");
+
+        // V3 at once, and with no box: a number that carries nothing and that no Go value was ever registered at.
+        if (p.m_retainedSource is null && ManagedPointerTokens.IsNeverRegistered((nuint)p.Value.Value))
+            return slice<E>.OverNativeMemory((nuint)p.Value.Value + (nuint)lo * (nuint)Unsafe.SizeOf<E>(), (nint)count, (nint)capacity, null);
 
         ж<E> ptr = To<E>(p);
 
@@ -2408,8 +2416,12 @@ public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.N
     // native (every pin registers; the audit's five uintptr-shaped watch sites never do, so they
     // surface at first read, named, rather than as corruption), and the mapping arm proceeds
     // exactly as before for the audit's 13 native sites, mmap first among them.
-    if (ptr.IsNative && ManagedPointerTokens.Resolve(ptr.NativeAddress) is null)
+    if (ptr.IsNative && (ManagedPointerTokens.IsNeverRegistered(ptr.NativeAddress) || ManagedPointerTokens.Resolve(ptr.NativeAddress) is null))
     {
+        // C memory alone, over plain numbers: nothing holds it and nothing knows its end, so no question below has an answer.
+        if (ptr is NativeBox<T> { IsCMemoryAlone: true } && !System.Runtime.CompilerServices.RuntimeHelpers.IsReferenceOrContainsReferences<T>())
+            return slice<T>.OverNativeMemory(ptr.NativeAddress, n, n, null);
+
         // A POINTER element cannot alias native memory: its words are read through the pointer-array kinds, which
         // read memory the Go runtime did not allocate as the foreign addresses its words are (G's ruling,
         // 2026-10-19: crypto/x509's windows chain reads, unsafe.Slice(chainCtx.Chains, n)) and keep the runtime's

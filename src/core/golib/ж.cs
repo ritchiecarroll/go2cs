@@ -1236,7 +1236,16 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         // ONE resolve, its result classified rather than re-queried: the Q44 §10.5 census needs to
         // distinguish "resolved to another pointee type" from "did not resolve", and calling Resolve
         // twice could answer differently across a collection.
-        object? resolved = ManagedPointerTokens.Resolve((nuint)value.Value);
+        object? resolved = ManagedPointerTokens.IsNeverRegistered((nuint)value.Value) ? null : ManagedPointerTokens.Resolve((nuint)value.Value);
+
+        // MEMORY NO GO VALUE OWNS, the usual case of a converted C library: an address in user memory that resolved to
+        // nothing. Every arm below that is not the fall-through asks for a resolved box, an order token (its tag is a bit
+        // no user address has) or an array pointee, so this is the fall-through, reached at once.
+        if (resolved is null && value.Value != 0 && !ManagedPointerTokens.NamesNoUserMemory((nuint)value.Value) &&
+            arrayOpener is null && !s_isArrayShaped && !Q44RegistryCensus.Enabled)
+        {
+            return new NativeBox<T>((nuint)value.Value, retainedSource: carried is null ? null : NativeDerivation.Kept(carried));
+        }
 
         // The program's own number (`bare`), not one golib took from a Go pointer: see IHeldStorage.NamedByNumber.
         if (bare && resolved is IHeldStorage named)
