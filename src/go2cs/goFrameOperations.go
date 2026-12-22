@@ -179,7 +179,7 @@ func (v *Visitor) goFrameTail(indentLevel int, catchReturn string, endPos token.
 	//
 	// Lowered defers run BEFORE Run(): Run() re-throws an unrecovered panic, which would leave
 	// anything after it in the finally unexecuted. They are already in Go's LIFO order.
-	return fmt.Sprintf(" catch (Exception %s) when (%s.Is(%s)) { %s.Capture();%s } finally { %s%s%s.Run(); }",
-		v.goFrameExceptionName(), v.goFrameName(), v.goFrameExceptionName(), v.goFrameName(), catchReturn,
+	return fmt.Sprintf(" catch (%s %s) when (%s.Is(%s)) { %s.Capture();%s } finally { %s%s%s.Run(); }",
+		systemTypeName("Exception", 0), v.goFrameExceptionName(), v.goFrameName(), v.goFrameExceptionName(), v.goFrameName(), catchReturn,
 		v.positionSentinelText(endPos), v.goFrameLoweredFinallyCalls(), v.goFrameName())
 }

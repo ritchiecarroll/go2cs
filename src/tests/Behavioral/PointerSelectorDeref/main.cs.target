@@ -28,7 +28,7 @@ internal static void main() {
     fmt.Println(readN(Ꮡh));
 
     ref var g = ref heap<header>(new header(tag: 9, n: 3), out var Ꮡg);
-    nint v = ((Ꮡg.Reinterpret<header, view>())).Value.n;
+    nint v = ((Ꮡg.Reinterpret<header, view>())).n;
     fmt.Println(v);
 }
 

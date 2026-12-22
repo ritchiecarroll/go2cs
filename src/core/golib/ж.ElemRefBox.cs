@@ -548,8 +548,10 @@ namespace go;
             case INativeWordElements:
                 return (array, index);
 
+            // A DEFINED array type over a window (`(*A)(s[1:])`) hands back the whole backing too, so its element is
+            // at the window's own offset, as the array<T> arm above says.
             default:
-                return (array.Source ?? (object)array, index);
+                return array.Source is { } backing ? (backing, array.WindowLow + index) : (array, index);
         }
     }
 }
@@ -615,7 +617,16 @@ internal static class ReinterpretWindow
         if (length < 0 || !typeof(T).IsValueType || ptr is not IReinterpretView { ReinterpretRoot: not null })
             return false;
 
-        if (ReinterpretAliasing.UltimateRoot(ptr) is not IReinterpretSource root || !root.PointeeType.IsValueType ||
+        return ReinterpretAliasing.UltimateRoot(ptr) is IReinterpretSource root && TryGetFrom(root, length, out window);
+    }
+
+    // The window from the element box `root` is: the view's own root above, or element 0 of an array its pointer names
+    // (`(*int8)(unsafe.Pointer(&a))`, a a [8]byte; unsafe.Slice's ArrayWindow).
+    internal static bool TryGetFrom<T>(IReinterpretSource root, int length, out slice<T> window)
+    {
+        window = default;
+
+        if (length < 0 || !typeof(T).IsValueType || !root.PointeeType.IsValueType ||
             root.PointeeSize != Unsafe.SizeOf<T>() ||
             !ReinterpretAliasing.HoldsForRoot(root, typeof(T), Unsafe.SizeOf<T>(), RuntimeHelpers.IsReferenceOrContainsReferences<T>()) ||
             !root.TryGetElementArray(out Array? backing, out nint absoluteIndex))

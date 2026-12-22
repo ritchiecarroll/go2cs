@@ -297,15 +297,15 @@ func (v *Visitor) iifeDelegateType(sig *types.Signature) string {
 
 	if results.Len() == 0 {
 		if len(typeArgs) == 0 {
-			return "Action"
+			return delegateTypeName(false, "Action", "", 0)
 		}
 
-		return "Action" + family + "<" + strings.Join(typeArgs, ", ") + ">"
+		return delegateTypeName(false, "Action", family, len(typeArgs)) + "<" + strings.Join(typeArgs, ", ") + ">"
 	}
 
 	typeArgs = append(typeArgs, v.iifeResultType(sig))
 
-	return "Func" + family + "<" + strings.Join(typeArgs, ", ") + ">"
+	return delegateTypeName(false, "Func", family, len(typeArgs)) + "<" + strings.Join(typeArgs, ", ") + ">"
 }
 
 // usingAliasDelegateType renders a func type as the delegate a `global using` alias RHS names, built
@@ -351,14 +351,12 @@ func (v *Visitor) usingAliasDelegateType(sig *types.Signature) string {
 		family = EllipsisOperator
 	}
 
-	root := delegateRoot(true, family)
-
 	if results.Len() == 0 {
 		if len(typeArgs) == 0 {
-			return root + "Action"
+			return delegateTypeName(true, "Action", family, 0)
 		}
 
-		return root + "Action" + family + "<" + strings.Join(typeArgs, ", ") + ">"
+		return delegateTypeName(true, "Action", family, len(typeArgs)) + "<" + strings.Join(typeArgs, ", ") + ">"
 	}
 
 	var resultType string
@@ -381,7 +379,7 @@ func (v *Visitor) usingAliasDelegateType(sig *types.Signature) string {
 
 	typeArgs = append(typeArgs, resultType)
 
-	return root + "Func" + family + "<" + strings.Join(typeArgs, ", ") + ">"
+	return delegateTypeName(true, "Func", family, len(typeArgs)) + "<" + strings.Join(typeArgs, ", ") + ">"
 }
 
 // signatureTypeName renders a func type structurally in GO syntax — `func(name type, …)

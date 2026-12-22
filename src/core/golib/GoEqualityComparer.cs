@@ -61,10 +61,10 @@ internal sealed class GoEqualityComparer<T> : IEqualityComparer<T>
         object? right = GoEqualityComparer.RootOf(y);
 
         // Unwrapping is idempotent, so handing AreEqual the roots asks it exactly the question it
-        // would have asked itself. The identity leg short-circuits the reflective operator lookup
-        // for the dominant case — a key probed against itself — and cannot change an answer: two
-        // references to one instance are equal under every tier below it.
-        return ReferenceEquals(left, right) || builtin.AreEqual(left, right);
+        // would have asked itself. The identity leg short-circuits the lookup for the dominant case, a
+        // pointer key probed against itself. Pointers only: any other value may hold a NaN, and one boxed
+        // NaN is not equal to itself in Go (`k := any(math.NaN()); m[k] = 1` is never found by m[k]).
+        return left is INilPointer && ReferenceEquals(left, right) || builtin.AreEqual(left, right);
     }
 
     /// <inheritdoc />

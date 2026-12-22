@@ -79,7 +79,8 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 	// NAMED func type. Both decide how the call is adapted to goǃ's void Action delegate below.
 	hasResults := false
 	namedFuncType := false
-	variadicCallee := false
+	// go/types records the built-ins print and println without a variadic signature; golib's take a params array.
+	variadicCallee := v.callFunIsUniversePrint(goStmt.Call)
 
 	if _, isFuncLit := ast.Unparen(goStmt.Call.Fun).(*ast.FuncLit); !isFuncLit {
 		if funType := v.getType(goStmt.Call.Fun, false); funType != nil {
@@ -223,6 +224,18 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 		recvSnapshot = true
 	}
 
+	// A nil INTERFACE receiver panics at the statement (interfaceCalleeForm).
+	interfaceCallee := v.interfaceMethodValue(goStmt.Call.Fun)
+	interfaceGroup := false
+
+	if interfaceCallee {
+		interfaceGroup, recvSnapshot = interfaceCalleeForm(paramCount, renderLambdaParams, variadicCallee)
+
+		if paramCount == 0 && hasResults {
+			interfaceGroup, recvSnapshot = false, true // `goǃ` takes no group with a result
+		}
+	}
+
 	// A callee that is a function VALUE (`go getw()("x", xs...)`, `go h.f(xs...)`) is read on the current goroutine in
 	// Go -- exact mirror of the callee snapshot in visitDeferStmt.
 	if !recvSnapshot && paramCount < 16 && v.calleeIsLateValue(goStmt.Call) {
@@ -282,6 +295,10 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 			recvArg = v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: recvAddressOf}, DefaultUnaryExprContext())
 		} else if recvArg != "" {
 			recvArg = v.deferGoReceiverCopy(goStmt.Call, recvArg)
+
+			if interfaceCallee {
+				recvArg = nonNilInterface(recvArg)
+			}
 		}
 
 		if recvArg != "" {
@@ -357,7 +374,7 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 			callExpr = fmt.Sprintf("%s%d => %s%s, %s", TempVarMarker, 0, v.thunkBodySentinel(), callExpr, recvArg)
 		} else if boxGroup != "" {
 			callExpr = boxGroup
-		} else if !hasResults && !namedFuncType && !valueRecvMethodGroup && !variadicLit && !variadicCallee && strings.HasSuffix(callExpr, "()") {
+		} else if (!hasResults || interfaceGroup) && !namedFuncType && !valueRecvMethodGroup && !variadicLit && !variadicCallee && strings.HasSuffix(callExpr, "()") {
 			callExpr = strings.TrimSuffix(callExpr, "()") // Action delegate
 		} else if (hasResults || namedFuncType || valueRecvMethodGroup || variadicLit || variadicCallee) && strings.HasSuffix(callExpr, "()") {
 			// A NAMED func-type callee (context.CancelFunc) is a DISTINCT C# delegate with no

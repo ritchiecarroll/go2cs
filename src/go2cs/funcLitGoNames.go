@@ -296,7 +296,13 @@ func (v *Visitor) litAttributePrefix(funcLit *ast.FuncLit) string {
 // `[default, [GoFunc("init.func1")] (ж<buffer> b, message m) => {…}, …]`, failed that way (CS1001). Such a
 // collection keeps the `new T[]{…}` form, whose braces are never read as attributes; the rule is the first bracket,
 // not the context, so it does not depend on which tokens a context happens to stop at.
+//
+// Parentheses are read as an attribute's argument list and consumed whole, so a bracket inside them does not end the
+// list: `[k(a[0]), [GoFunc("f.func1")] (nint v) => v]` fails too, and so does a method expression's wrapped lambda ahead
+// of the literal. An element after the first that itself opens with `(` ends the attributes: no attribute starts there.
 func attributedLiteralOpensCollection(elements string) bool {
+	depth, elementStart := 0, false
+
 	for i := 0; i < len(elements); i++ {
 		switch rest := elements[i:]; {
 		case strings.HasPrefix(rest, "//"):
@@ -339,10 +345,26 @@ func attributedLiteralOpensCollection(elements string) bool {
 			}
 
 			i += j
+		case rest[0] == '(':
+			if depth == 0 {
+				elementStart = strings.HasSuffix(strings.TrimRight(elements[:i], " \t\r\n"), ",")
+			}
+
+			depth++
+		case rest[0] == ')':
+			depth--
 		case rest[0] == ']':
-			return false
+			if depth <= 0 {
+				return false
+			}
 		case rest[0] == '[':
-			return strings.HasPrefix(rest, "[GoFunc(") || strings.HasPrefix(rest, "[MethodImpl(")
+			if strings.HasPrefix(rest, "[GoFunc(") || strings.HasPrefix(rest, "[MethodImpl(") {
+				return true
+			}
+
+			if depth <= 0 || elementStart {
+				return false
+			}
 		}
 	}
 

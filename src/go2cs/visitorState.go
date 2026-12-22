@@ -320,6 +320,10 @@ type Visitor struct {
 	// a bare collection expression, `[1, 2]` (see markTargetedSliceLiterals).
 	targetedSliceLiterals map[*ast.CompositeLit]bool
 
+	// slicedLiteralStrings marks the sliced string literals whose slot takes no span, which render as an @string,
+	// `(@string)"abc"u8[1..]` (see markSlicedLiteralStrings).
+	slicedLiteralStrings map[*ast.SliceExpr]bool
+
 	// ImportSpec variables
 	currentImportPath     string
 	packageImports        *strings.Builder
@@ -808,6 +812,11 @@ type Visitor struct {
 	// its own emission is cast back to, because its consumer is not wrap-invariant (see
 	// markNarrowArithmeticContexts). convBinaryExpr and convUnaryExpr consult it.
 	narrowArithmeticCasts map[ast.Expr]string
+
+	// chanDirNarrowSlots maps an expression that fills a DIRECTIONAL channel slot of a composite
+	// literal, or a send operand, with a bidirectional channel to that slot type (see
+	// markChanDirNarrowSlots). convExpr re-stamps its rendering through chanDirNarrowedSlot.
+	chanDirNarrowSlots map[ast.Expr]types.Type
 
 	// emptyInterfaceFuncLits marks the func literals whose Go destination is an empty interface, at
 	// any position (see markEmptyInterfaceFuncLits). convFuncLit then states the declared result type.
