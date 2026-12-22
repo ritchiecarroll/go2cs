@@ -788,6 +788,23 @@ internal static object? addressedArray(Value v, System.Type? elemType) {
     return v.live;
 }
 
+// The array<T> holding an addressable array variable's elements, which a slice of the variable shares: a defined
+// array type (`type hash [4]byte`) is a wrapper around one.
+internal static object? arrayStorage(Value v, System.Type? elemType) {
+    object? live = addressedArray(v, elemType);
+    if (live is not IArray || live.GetType() is { IsGenericType: true } type && type.GetGenericTypeDefinition() == typeof(array<>)) {
+        return live;
+    }
+    return GoReflect.TryUnwrapWrapperValue(live, out object? storage) ? storage : live;
+}
+
+// The bound of Slice and Slice3: a slice's capacity, an array's length.
+internal static nint sliceBound(object container) => container switch {
+    ISlice s => s.Capacity,
+    IArray a => a.Length,
+    _ => 0
+};
+
 // Whether the elements of two sequences of one C# element type are one Go type as far as is known: `[2]int` and `[3]int`
 // are both array<nint>, and their lengths are the descriptors' dims. A length nothing carried is taken to match.
 internal static bool sameElemLengths(Value x, Value y, System.Type elemType) {
@@ -835,9 +852,12 @@ public static Value Slice(this Value v, nint i, nint j) {
     if (k == Array && (flag)(v.flag & flagAddr) == 0) {
         throw panic("reflect.Value.Slice: slice of unaddressable array");
     }
-    object? liveContainer = v.live;
+    object? liveContainer = k == Array ? arrayStorage(v, elemType) : v.live;
     if (liveContainer is null) {
         throw panic("reflect.Value.Slice: slice of nil container");
+    }
+    if (i < 0 || j < i || j > sliceBound(liveContainer)) {
+        throw panic("reflect.Value.Slice: slice index out of bounds");
     }
     object window = GoReflect.SliceWindow(liveContainer, elemType, i, j);
     // AOT-CONSTRUCT: type-only -- P5's linux-x64 Native AOT probe (2026-12-09) passed Value.Slice over a value-type struct nothing else instantiates
@@ -865,19 +885,14 @@ public static Value Slice3(this Value v, nint i, nint j, nint k) {
     if (kind == Array && (flag)(v.flag & flagAddr) == 0) {
         throw panic("reflect.Value.Slice3: slice of unaddressable array");
     }
-    object? liveContainer = v.live;
+    object? liveContainer = kind == Array ? arrayStorage(v, elemType) : v.live;
     if (liveContainer is null) {
         throw panic("reflect.Value.Slice3: slice of nil container");
     }
     // Go bounds Slice3 by the source's CAPACITY (an array's is its length), and reports its own
     // message — checked here rather than left to the golib window, whose bounds panic is the
     // backstop and carries golib's wording.
-    nint cap = liveContainer switch {
-        ISlice s => s.Capacity,
-        IArray a => a.Length,
-        _ => 0
-    };
-    if (i < 0 || j < i || k < j || k > cap) {
+    if (i < 0 || j < i || k < j || k > sliceBound(liveContainer)) {
         throw panic("reflect.Value.Slice3: slice index out of bounds");
     }
     object window = GoReflect.SliceWindow(liveContainer, elemType, i, j, k);
@@ -1261,17 +1276,6 @@ public static slice<byte> Bytes(this Value v) {
         // the slice relation and panicked *of non-byte slice* where Go panics *unaddressable* or
         // aliases (TestBytes). Every message is Go's own text; fmt takes its own element-by-element
         // path for the unaddressable case and never calls Bytes().
-        // A DEFINED array type (`type A [4]byte`) is a generated wrapper holding its array<T> in a
-        // holder installed on first use (a zero `new(AB)` starts with none). Touching Length installs
-        // it, and the unwrap then hands back the very array<T> the wrapper holds, so the window below
-        // shares its storage: a write through the result reaches every copy sharing the holder.
-        System.Type liveType = live.GetType();
-        if (live is IArray wrapped && !(liveType.IsGenericType && liveType.GetGenericTypeDefinition() == typeof(array<>))) {
-            _ = wrapped.Length;
-            if (GoReflect.TryUnwrapWrapperValue(live, out object? underlying)) {
-                live = underlying;
-            }
-        }
         System.Type? elem = GoReflect.ElementType(live.GetType());
         if (elem is null || GoReflect.KindOf(elem) != GoReflect.Uint8) {
             throw panic("reflect.Value.Bytes of non-byte array");
@@ -1279,6 +1283,7 @@ public static slice<byte> Bytes(this Value v) {
         if (!v.CanAddr()) {
             throw panic("reflect.Value.Bytes of unaddressable byte array");
         }
+        live = arrayStorage(v, elem)!;
         object window = GoReflect.SliceWindow(live, elem, 0, ((IArray)live).Length);
         if (GoReflect.TryByteSliceView(window, out slice<byte> arrayView)) {
             return arrayView;

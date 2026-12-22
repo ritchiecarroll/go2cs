@@ -95,6 +95,45 @@ public class AppendSpareCapacityTests
         AssertWhole(appendꓸꓸꓸ(empty, makeꓸꓸꓸ<array<nint>>(3)), 0, "append(make([][2]int, 0), make([][2]int, 3)...)");
     }
 
+    // Go rounds the grown capacity up to a size class of the element's size, which it needs the element's length for:
+    // twice the capacity is 4 [3]byte, 12 bytes, and the 16-byte class holds 5. go run prints 5 for both.
+    [TestMethod]
+    public void AppendOfZeroesRoundsTheCapacityByTheElementsSize()
+    {
+        slice<array<byte>> full = new[] { new byte[] { 1, 0, 0 }.array(), new byte[] { 2, 0, 0 }.array() }.slice();
+        Assert.AreEqual((nint)5, cap(appendꓸꓸꓸ(full, makeꓸꓸꓸ<array<byte>>(1))), "the length read from an element");
+
+        slice<array<byte>> empty = GoReflect.WithElemDims(new array<byte>[0].slice(), 3);
+        Assert.AreEqual((nint)5, cap(appendꓸꓸꓸ(empty, makeꓸꓸꓸ<array<byte>>(3))), "the length read from the slice's record");
+    }
+
+    // runtime.growsliceBuf clears the buffer beyond the new length: it may hold what the slice held there before it was
+    // cut short.
+    [TestMethod]
+    public void AGrowthInsideTheStackBufferClearsWhatItHeld()
+    {
+        var bytesᴷ = new stackAppend<byte>(moves: true, capacityUsed: true);
+        slice<byte> bytes = append(bytesᴷ, default(slice<byte>), new byte[] { 1, 2, 3, 4, 5 });
+        nint full = cap(bytes);
+        Assert.AreEqual((nint)8, full, "control: five bytes take the 8-byte class");
+
+        bytes[..(int)full].ToSpan().Fill(9);
+        slice<byte> cut = append(bytesᴷ, bytes.Reslice(0, 2, 2), (byte)3);
+        Assert.IsTrue(ReferenceEquals(bytes.m_array, cut.m_array), "control: the growth stays in the buffer");
+        CollectionAssert.AreEqual(new byte[] { 9, 9, 3, 0, 0, 0, 0, 0 }, cut[..(int)cap(cut)].ToSpan().ToArray(), "[]byte");
+
+        var arraysᴷ = new stackAppend<array<byte>>(moves: true, capacityUsed: true);
+        slice<array<byte>> arrays = append(arraysᴷ, default(slice<array<byte>>), Triple(1), Triple(2), Triple(3), Triple(4), Triple(5));
+        slice<array<byte>> cutArrays = append(arraysᴷ, arrays.Reslice(0, 2, 2), Triple(7));
+        Assert.IsTrue(ReferenceEquals(arrays.m_array, cutArrays.m_array), "control: the growth stays in the buffer");
+        Assert.AreEqual((nint)5, cap(cutArrays), "control: three [3]byte take the 16-byte class");
+
+        foreach (array<byte> element in cutArrays[3..5])
+            CollectionAssert.AreEqual(new byte[] { 0, 0, 0 }, element.ToSpan().ToArray(), "[][3]byte");
+    }
+
+    private static array<byte> Triple(byte value) => new[] { value, value, value }.array();
+
     // Go's 32-byte stack buffer (runtime.growsliceBuf), where a non-escaping append takes it: ten [3]byte.
     [TestMethod]
     public void AStackBuffersSpareCapacityIsFilled()

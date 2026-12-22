@@ -3214,6 +3214,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckReflectCopyArrayElements() => CheckTarget("ReflectCopyArrayElements");
 
     [TestMethod]
+    public void CheckReflectDefinedArraySlices() => CheckTarget("ReflectDefinedArraySlices");
+
+    [TestMethod]
     public void CheckReflectDefinedContainerDims() => CheckTarget("ReflectDefinedContainerDims");
 
     [TestMethod]
