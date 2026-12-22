@@ -802,6 +802,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckDefinedOverTwinField() => CheckTarget("DefinedOverTwinField");
 
     [TestMethod]
+    public void CheckDefinedPlainCompare() => CheckTarget("DefinedPlainCompare");
+
+    [TestMethod]
     public void CheckDefinedPointerStorageReinterpret() => CheckTarget("DefinedPointerStorageReinterpret");
 
     [TestMethod]

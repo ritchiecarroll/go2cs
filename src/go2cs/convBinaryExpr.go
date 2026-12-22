@@ -2553,10 +2553,10 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 			// `type Hash [32]byte`, x/mod's sumdb/tlog): Go converts the unnamed side to the named type.
 			// In C# both `Hash == Hash` and `array<byte> == array<byte>` apply, because the wrapper
 			// converts implicitly both ways, so the comparison is ambiguous (CS0034). Cast the unnamed
-			// side to the named type, which is the comparison Go makes.
-			if named, ok := v.namedArrayOverUnnamed(lhsType, rhsType); ok {
+			// side to the named type, which is the comparison Go makes. A channel and a pointer do the same.
+			if named, ok := namedOverUnnamed(lhsType, rhsType); ok {
 				rightOperand = fmt.Sprintf("((%s)(%s))", convertToCSTypeName(v.getAliasQualifiedTypeName(named, false)), rightOperand)
-			} else if named, ok := v.namedArrayOverUnnamed(rhsType, lhsType); ok {
+			} else if named, ok := namedOverUnnamed(rhsType, lhsType); ok {
 				leftOperand = fmt.Sprintf("((%s)(%s))", convertToCSTypeName(v.getAliasQualifiedTypeName(named, false)), leftOperand)
 			}
 		} else if binaryOp == "<<" || binaryOp == ">>" {
@@ -3167,30 +3167,27 @@ func (v *Visitor) constExprOperandExceeds(expr ast.Expr, limit uint64) bool {
 	return found
 }
 
-// namedArrayOverUnnamed reports the defined type when namedType is declared directly over an unnamed
-// array type (`type Hash [4]byte`) and other is that unnamed array type. Only such a wrapper converts
-// implicitly to and from array<E>; a type written over another NAMED array converts to that type
-// instead, and an unknown declaration (writtenRHSIsUnnamedArray misses) keeps the existing emission.
-func (v *Visitor) namedArrayOverUnnamed(namedType, other types.Type) (*types.Named, bool) {
+// namedOverUnnamed reports the defined type when namedType is a defined array, channel or pointer type
+// (`type Hash [4]byte`, `type queue chan int`, `type ref *int`) and other is the unnamed type below it.
+// Each of the two C# types converts to the other and declares `==`. A channel of either direction is one
+// C# type, so the direction does not matter.
+func namedOverUnnamed(namedType, other types.Type) (*types.Named, bool) {
 	named, ok := types.Unalias(namedType).(*types.Named)
 
 	if !ok {
 		return nil, false
 	}
 
-	array, ok := named.Underlying().(*types.Array)
+	switch unnamed := types.Unalias(other).(type) {
+	case *types.Array, *types.Pointer:
+		return named, types.Identical(named.Underlying(), unnamed)
+	case *types.Chan:
+		channel, ok := named.Underlying().(*types.Chan)
 
-	if !ok {
-		return nil, false
+		return named, ok && types.Identical(channel.Elem(), unnamed.Elem())
 	}
 
-	otherArray, ok := types.Unalias(other).(*types.Array)
-
-	if !ok || !types.Identical(array, otherArray) || !writtenRHSIsUnnamedArray(named) {
-		return nil, false
-	}
-
-	return named, true
+	return nil, false
 }
 
 // isUntypedConstShift reports whether expr is a shift whose recorded type is an untyped integer
