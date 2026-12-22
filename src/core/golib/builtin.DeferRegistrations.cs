@@ -73,6 +73,7 @@ public static partial class builtin
     /// Bound by a method group, <c>defer(c.Close, ref ᒐ)</c>. A lambda whose body has a value keeps the
     /// <see cref="Action"/> overload, which outranks this one.
     /// </remarks>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     [OverloadResolutionPriority(-1)]
     public static void defer<TResult>(Func<TResult> action, ref GoFrame frame, bool recovers = false)
     {
