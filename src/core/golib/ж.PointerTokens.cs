@@ -236,6 +236,21 @@ namespace go;
     }
 
     /// <summary>
+    /// The array a live registrant holds still around <paramref name="number"/>, as <see cref="PinnedRuns.Around"/> answers,
+    /// or null. Reads the whole table: asked only for a number inside the collector's heap that nothing else answers.
+    /// </summary>
+    internal static PinnedRuns.HeldRun? PinnedAround(nuint number)
+    {
+        foreach ((nuint address, WeakReference<object> weak) in s_table)
+        {
+            if (weak.TryGetTarget(out object? box) && box is INilPointer pinned && pinned.IsPinnedAt(address) && PinnedRuns.HeldRun.Of(box, number) is { } held)
+                return held;
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// Remembers that <paramref name="token"/> was handed out as the scalar form of
     /// <paramref name="box"/>, so a conversion back to a pointer can recover it.
     /// </summary>
@@ -731,6 +746,9 @@ namespace go;
             if (ReferenceEquals(remembered, box))
                 return;
         }
+
+        // A header may be given a number computed from this address, which the table does not answer.
+        PinnedRuns.Remember(box);
 
         // Counted before the key is visible; only a new key keeps the count (as in Register). The entry is about to
         // name the LATEST registrant: the one it replaces, if alive and still pinned here, is kept beside it

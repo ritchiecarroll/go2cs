@@ -139,6 +139,15 @@
   that address is taken (`GO2CS2029`).
   <!-- headerStore.go, golib HeaderStore.Copy and SliceHeaderBox's kept word, go2cs-gen IsHeaderShaped's number word;
        behavioral row HeaderStoreCommits. COORD 20261221T211023Z. -->
+- T39 claude/p6-header-read-back — **Fixed: a slice or string read out of a header the program built was empty, or not
+  the program's data, with no error.** `h := reflect.StringHeader{Data: d, Len: n}` then
+  `*(*string)(unsafe.Pointer(&h))`, and the same with `reflect.SliceHeader`, now answer what the header names. gin's
+  `StringToBytes` and other programs convert between `string` and `[]byte` this way. A header of the program's own with an
+  `unsafe.Pointer` or a string in it, which stopped with an error, works too, and so does `[3]uintptr{data, len, cap}`.
+  So does a store to a header that is a field of a struct laid over another one,
+  `(*outer)(unsafe.Pointer(&v)).h.Len = n`.
+  <!-- golib HeaderValues (ж.HeaderValueBox.cs); behavioral row HeaderReadBack. COORD 20261222T061427Z.
+       The field of a struct laid over another: headerStore.go; behavioral row HeaderStoreCommits. COORD 20261222T090154Z. -->
 - T34 claude/p5-c45-interior-reach — **go-toml's `Unmarshal` runs, and json-iterator reads `int` and
   defined-integer fields.** `github.com/pelletier/go-toml/v2` steps between the nodes of its parse tree by pointer
   arithmetic, and json-iterator reads a field at a byte offset from an interface's data word; over a struct that
@@ -405,6 +414,15 @@
   ([Tuning](Tuning.md#native-aot-concurrent-gc)). The JIT keeps the .NET default.
   <!-- golib buildTransitive/go.lib.aot.targets, pinned by TestRecurseLocalRefsImportTheAotFoldDefault; owner ruling
        relayed by COORD 2026-12-15; readings in Tuning.md's comment beside the section. -->
+- SEAT claude/p5-generic-struct-conv — **A conversion between two struct types where one is generic builds.**
+  `A[int](b)` with `type A[T any] struct{ V T }` and `type B[T any] struct{ V T }`, `A[T](b)` in a generic function, and
+  the same with another package's struct failed to build (CS0030). They now convert as Go does.
+  <!-- src/go2cs/genericStructConversion.go calls golib's structcast, which reads the storage as the other type. Row
+       GenericStructConversions; GolibTests StructConversionTests; P3's neighbour 1 of SF1. -->
+- SEAT claude/p5-generic-struct-conv — **Two types defined over `unsafe.Pointer` convert to each other.** `PQ(pp)` with
+  `type PP unsafe.Pointer` and `type PQ unsafe.Pointer` failed to build (CS0246).
+  <!-- isNamedUnsafePointerType: no conversion record, the wrappers' own operators carry it. Row
+       NamedUnsafePointerConversion; P3's neighbour 2 of SF1. -->
 - SEAT claude/p5-generic-defined-container — **A type defined over an instantiated generic slice, map or array
   builds.** With `type list[T any] []T`, `type ints list[int]` failed to build (CS0246), and over another package's
   `type Dict[K comparable, V any] map[K]V`, `type scores lib.Dict[string, int]` had no index or `len` (CS0021,
@@ -657,6 +675,13 @@
   `Embedded`; it now counts from `d`, as in Go. Outside generic code the value was already right.
   <!-- convCallExpr.go unsafeFieldOperandPath and unsafe.cs Offsetof; behavioral row UnsafeOperations (offsetof.go).
        Found by Go's test/fixedbugs/issue53137.go. -->
+- SEAT claude/g-rounded-pointer — **Fixed: writing through an aligned pointer could corrupt memory.** `buf := make([]byte,
+  n+63); at := unsafe.Pointer((uintptr(unsafe.Pointer(&buf[0])) + 63) &^ 63)` is how a program finds a 64-byte boundary, and
+  Go's `unsafe` rules name it. The result did not hold `buf`, so after a garbage collection moved it the program read and
+  wrote other memory, with no panic, and could end in a .NET runtime error. `at` now keeps `buf` where it is, as in Go. So
+  do `& ^mask` and a pointer rounded down, as in an atomic operation on the word a byte is in.
+  <!-- src/go2cs/pointerArithmetic.go, golib unsafe.Number and unsafe.MoveTo; behavioral row RoundedPointer, GolibTests
+       RoundedPointerTests. Found answering COORD's question on the identity seat, 2026-12-22; the same at cb4422509e. -->
 - SEAT claude/i9-map-comma-ok-copy — **Fixed: a write to `v` after `v, ok := m[k]` changed the map.** With `m` a
   `map[string][2]int`, `if v, ok := m[k]; ok { v[0] = 9 }` wrote into `m[k]`, with no error, and in a loop
   `for v, ok := m[k]; ok; v, ok = m[next]` the next read was stored over the first entry. It held for every value that is
@@ -702,3 +727,26 @@
   a Go value needs, with and without Native AOT.
   <!-- golib ManagedPointerTokens.IsNeverRegistered (the span of registered addresses) and NativeBox.FieldRef (an accessor
        found to land at Go's offset is kept). GolibTests NativeMemoryFastPathTests. COORD, 2026-12-22. -->
+- SEAT claude/p3-constants-followup — **Fixed: a `case` label that is a logical or comparison expression.** In a
+  switch with a tag, `case a && b:` was compared as `(tag == a) && b`: with `a, b := true, false` and a false tag the
+  case missed where Go takes it, and `case b || a:` was taken where Go skips it, with no error. `case x == y:` and
+  `case name == "go":` did not compile. The label is now one operand of the comparison. A constant label C# does not
+  accept as a constant (`case uint64(math.MaxUint64) - 1:`, `case ^int(0):`) no longer fails to compile.
+  **Fixed: six constant forms that did not compile or lost their type.** `viaGen(-(-5))` gave a generic function an
+  int32 where Go gives an int. `var t uint64 = 123456789.0 * 1000`, `var t float32 = ^0`,
+  `var t Kind = (1 << 40) >> 38` with `type Kind uint8`, `const c = word * 5000000000` with `word` of a defined type
+  over `uint` or `uintptr`, and `same(v, "a" + "b")` with a generic `same[T comparable]` did not compile.
+  <!-- src/go2cs/visitSwitchStmt.go caseLabelAsEqualityOperand, compoundLabelHasNoCSharpConstant; convCallExpr.go
+       genericInferenceArgCastType, isStringLiteralConcat; convBinaryExpr.go smallLiteralArithmeticOverflowsInt32,
+       overflowingConstLiteral; untypedConstOperations.go; visitValueSpec.go definedUintConstNeedsULongLiteral.
+       Rows SwitchLabelOperatorPrecedence, SwitchLabelComparison, SwitchLabelBeyondCSharpConstant,
+       ConstSignOverSignTypeSlot, ConstFloatLiteralUnsignedOverflow, ConstComplementFloatContext,
+       ConstDefinedNarrowWideStep, ConstDefinedUintBeyondUint32, GenericStringConstConcatArg. Found by the account A
+       reviewer's generator, COORD 20261222T113650Z items 1 to 9. All present at the assembly tip f2016d7b96. -->
+- SEAT claude/r-embedded-interface-tie — **Fixed: a struct that embeds a struct and an interface with the same method
+  had the struct's.** With `type T struct{ C; Decoder }` and a `Decode` on `C`, Go promotes neither, since both are one
+  level down, so `any(T{}).(Decoder)` is false; it was true, and `fmt` could print through a `String` that Go does not
+  find. Where the interface is the shallower of the two, `reflect`'s `Method` called the struct's; it calls the
+  interface's now. Calls written in the program were always right.
+  <!-- go2cs-gen StructTypeTemplate, m_interfaceMethods; GenTests EmbeddedInterfaceTieTests, behavioral row
+       PromotedForeignDepth (ifacetie.go). R's random programs, COORD 20261222T141050Z. -->

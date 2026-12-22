@@ -252,6 +252,7 @@
     <None Include="$(MSBuildThisFileDirectory)compositeLitComments_test.go" />
     <None Include="$(MSBuildThisFileDirectory)compoundShiftGuard_test.go" />
     <None Include="$(MSBuildThisFileDirectory)constExprTypeAndValue_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)caseLabelAndConstContext_test.go" />
     <None Include="$(MSBuildThisFileDirectory)constraintAlias_test.go" />
     <None Include="$(MSBuildThisFileDirectory)commandLineOptions.go" />
     <None Include="$(MSBuildThisFileDirectory)commaOkMapCopy_test.go" />
@@ -457,6 +458,8 @@
     <None Include="$(MSBuildThisFileDirectory)genericNamedBasicBase_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericNumericConversionRecord_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericSourceAdapter_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)genericStructConversion.go" />
+    <None Include="$(MSBuildThisFileDirectory)genericStructConversion_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericStructLift.go" />
     <None Include="$(MSBuildThisFileDirectory)genericStructLift_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericTypeAlias_test.go" />
