@@ -398,15 +398,22 @@ as in `q := p[:]; q[0] = 1`. The value form
 ## An array inside a struct or an array, and its own first element, are unequal as `unsafe.Pointer` {#an-array-inside-a-struct-or-an-array-and-its-own-first-element-are-unequal-as-unsafe-pointer}
 
 **Symptom.** For `x` a struct with a `[4]int` field `arr`, `unsafe.Pointer(&x.arr) == unsafe.Pointer(&x.arr[0])` is
-false where Go says true, and so is the same comparison for an element `g[1]` of an array of arrays, or with
-`unsafe.Pointer((*[4]int)(x.arr[:]))` in place of the second. **It is silent.** A map keyed by `unsafe.Pointer` misses
-in the same way. Both pointers reach the right memory. Pointers of the array's own type are equal as in Go,
-`(*[4]int)(x.arr[:]) == &x.arr`, and so are `unsafe.Pointer(&a)` and `unsafe.Pointer(&a[0])` for an array variable.
+false where Go says true. **It is silent**, and a map or a visited set keyed by `unsafe.Pointer(&x.arr)` misses a pointer
+made from `x.arr[:]`. The same holds for:
+- every element, not only the first: `unsafe.Add(unsafe.Pointer(&x.arr), 8)` against `unsafe.Pointer(&x.arr[1])`;
+- an array that is an element of an array or of a slice: `unsafe.Pointer(&xs[0])` against `unsafe.Pointer(&xs[0][0])`, for
+  `xs` a `[][3]int`;
+- the struct itself, when the array is its first field: `unsafe.Pointer(&x)` against `unsafe.Pointer(&x.arr[0])`;
+- `unsafe.Pointer((*[4]int)(x.arr[:]))` against `unsafe.Pointer(&x.arr)`.
+
+Both pointers reach the right memory. Typed pointers are equal as in Go: `(*[4]int)(x.arr[:]) == &x.arr`, and
+`(*int)(unsafe.Add(unsafe.Pointer(&x.arr), 8)) == &x.arr[1]`. So are `unsafe.Pointer(&a)` and `unsafe.Pointer(&a[0])` for an
+array variable.
 
 **Cause.** go2cs keeps such an array's elements in storage of their own, outside the struct. As an `unsafe.Pointer` the
 field is a place in the struct, so that a first field equals its struct, and the element is a place in the elements.
 
-**Workaround.** Take both sides from the element, `unsafe.Pointer(&x.arr[0])`, or compare the typed pointers.
+**Workaround.** Compare the typed pointers, or key the map by them.
 <!-- 2026-12-21, G seat claude/g-array-pointer-identity (COORD ruling 23:06Z: cure the array pointers that compare
      unequal). The seat keys typed equality and hash on where the array starts, for every box kind, and gives an array
      variable's or a window's box its element 0's order token. A field's box keeps the struct's token plus the field's

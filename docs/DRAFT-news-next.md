@@ -657,6 +657,13 @@
   `Embedded`; it now counts from `d`, as in Go. Outside generic code the value was already right.
   <!-- convCallExpr.go unsafeFieldOperandPath and unsafe.cs Offsetof; behavioral row UnsafeOperations (offsetof.go).
        Found by Go's test/fixedbugs/issue53137.go. -->
+- SEAT claude/g-rounded-pointer — **Fixed: writing through an aligned pointer could corrupt memory.** `buf := make([]byte,
+  n+63); at := unsafe.Pointer((uintptr(unsafe.Pointer(&buf[0])) + 63) &^ 63)` is how a program finds a 64-byte boundary, and
+  Go's `unsafe` rules name it. The result did not hold `buf`, so after a garbage collection moved it the program read and
+  wrote other memory, with no panic, and could end in a .NET runtime error. `at` now keeps `buf` where it is, as in Go. So
+  do `& ^mask` and a pointer rounded down, as in an atomic operation on the word a byte is in.
+  <!-- src/go2cs/pointerArithmetic.go, golib unsafe.Number and unsafe.MoveTo; behavioral row RoundedPointer, GolibTests
+       RoundedPointerTests. Found answering COORD's question on the identity seat, 2026-12-22; the same at cb4422509e. -->
 - SEAT claude/i9-map-comma-ok-copy — **Fixed: a write to `v` after `v, ok := m[k]` changed the map.** With `m` a
   `map[string][2]int`, `if v, ok := m[k]; ok { v[0] = 9 }` wrote into `m[k]`, with no error, and in a loop
   `for v, ok := m[k]; ok; v, ok = m[next]` the next read was stored over the first entry. It held for every value that is

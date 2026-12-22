@@ -387,8 +387,11 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
        BOARD row (2026-11-24). -->
   * A pointer's number kept in a `uintptr` and turned back into a pointer in a later statement
     (`n := uintptr(unsafe.Pointer(p))`, then `(*T)(unsafe.Pointer(n))`) can name memory that has since moved, and
-    the number does not keep the value alive. Go calls this invalid too, but it often works there. Do the
-    arithmetic and the conversion in one expression, or use `unsafe.Add`.
+    the number does not keep the value alive. Go calls this invalid too, but it often works there. **It is silent**: a
+    write goes to whatever is there now. Rounding in steps is the common case, `x := uintptr(unsafe.Pointer(&buf[0]))`,
+    `x = (x + 63) &^ 63`, `at := unsafe.Pointer(x)`, and so is a helper that takes and returns a `uintptr`; `go vet`
+    reports both. Do the arithmetic and the conversion in one expression,
+    `unsafe.Pointer((uintptr(unsafe.Pointer(&buf[0])) + 63) &^ 63)`, or use `unsafe.Add`.
   * Two pointers taken at different times to one live slice element or string (`&s[0]`, `unsafe.SliceData(s)`,
     `unsafe.StringData(str)`) can have different `uintptr` numbers when a garbage collection ran between them. Go never
     moves the heap, so there they are equal. A pointer you keep does not change its number.
