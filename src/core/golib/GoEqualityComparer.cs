@@ -57,14 +57,22 @@ internal sealed class GoEqualityComparer<T> : IEqualityComparer<T>
     /// <inheritdoc />
     public bool Equals(T? x, T? y)
     {
-        object? left = GoEqualityComparer.RootOf(x);
-        object? right = GoEqualityComparer.RootOf(y);
+        object? left = x;
+        object? right = y;
 
-        // Unwrapping is idempotent, so handing AreEqual the roots asks it exactly the question it
-        // would have asked itself. The identity leg short-circuits the reflective operator lookup
-        // for the dominant case — a key probed against itself — and cannot change an answer: two
-        // references to one instance are equal under every tier below it.
-        return ReferenceEquals(left, right) || builtin.AreEqual(left, right);
+        // The three key types most programs use, compared with their own ==. None is ever an adapter, and a lookup
+        // usually boxes its key again, so comparing the values is what helps, not the box: in a map with int, string
+        // and small struct keys a lookup took 110 ns through RootsEqual alone and takes 20 (2026-12-22, Release).
+        if (left is nint number && right is nint otherNumber)
+            return number == otherNumber;
+
+        if (left is @string text && right is @string otherText)
+            return text == otherText;
+
+        if (left is double real && right is double otherReal)
+            return real == otherReal;
+
+        return GoEqualityComparer.RootsEqual(left, right);
     }
 
     /// <inheritdoc />
@@ -83,6 +91,24 @@ internal sealed class GoEqualityComparer<T> : IEqualityComparer<T>
 /// </summary>
 internal static partial class GoEqualityComparer
 {
+    /// <summary>
+    /// Go's <c>==</c> on two interface values, <see cref="builtin.AreEqual(object?, object?)"/> of their roots.
+    /// </summary>
+    // Kept out of the comparer's Equals, so its direct compares stay small enough to inline.
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    internal static bool RootsEqual(object? x, object? y)
+    {
+        object? left = RootOf(x);
+        object? right = RootOf(y);
+
+        // Unwrapping is idempotent, so handing AreEqual the roots asks it exactly the question it
+        // would have asked itself. The identity leg short-circuits the lookup for the dominant case, a
+        // pointer key probed against itself. Pointers only: any other value may hold a NaN, and one boxed
+        // NaN is not equal to itself in Go (`k := any(math.NaN()); m[k] = 1` is never found by m[k]). Asking
+        // the type whether it can hold one costs what the leg saves (measured 2026-12-22: 3 to 5 ns of 15 to 25).
+        return left is INilPointer && ReferenceEquals(left, right) || builtin.AreEqual(left, right);
+    }
+
     /// <summary>
     /// Go's hash of an interface value: its unwrapped dynamic value's, refusing a dynamic type Go cannot hash. The
     /// hash of a map key's interface part, wherever the part sits: the key itself (an interface-keyed map), an element

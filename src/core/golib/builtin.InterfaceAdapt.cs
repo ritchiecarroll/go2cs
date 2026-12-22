@@ -5,7 +5,9 @@
 // that can be found in the LICENSE file.
 
 using System;
+using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using go.golib;
 
 namespace go;
 
@@ -54,5 +56,19 @@ public static partial class builtin
             else
                 return adapt(value);
         }
+    }
+
+    /// <summary>
+    /// Returns the interface value <paramref name="value"/>, or panics when it is nil, as Go does where a method is
+    /// selected from it. The converter emits it where nothing else reads the interface at that point: the receiver a
+    /// <c>defer</c> or <c>go</c> statement keeps for its lambda, and a method value whose result is discarded.
+    /// </summary>
+    /// <typeparam name="T">Interface type.</typeparam>
+    /// <param name="value">Interface value.</param>
+    /// <returns><paramref name="value"/>.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static T nonnil<T>(T value) where T : class?
+    {
+        return value is null ? throw RuntimeErrorPanic.NilPointerDereference() : value;
     }
 }

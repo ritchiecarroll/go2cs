@@ -116,8 +116,11 @@ func (v *Visitor) recordStructFieldInterfaceCasts(compositeLit *ast.CompositeLit
 							}
 						}
 					}
-				} else if ok := isPointer(fieldType) || v.typeIsErasedPointerCore(fieldType); ok {
+				} else if ok := (isPointer(fieldType) && !isUnsafePointer(fieldType)) || v.typeIsErasedPointerCore(fieldType); ok {
 					// An erased type-parameter field (`slotOf[P, T]{p}`) is the pointer type itself.
+					// An unsafe.Pointer field takes the Pointer itself, as its keyed form does: marking it a
+					// pointer argument rendered `cell{z}` as `new cell(z.Value)`, which reads the address the
+					// Pointer carries and panics on a nil one where Go stores nil.
 					callContext.argTypeIsPtr[i] = true
 				}
 			}
@@ -282,7 +285,7 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 				// initializer below cannot take the Go `key: value` keyed syntax (CS1003 cascade).
 				// Mirrors the typed slice sparse-array path (see keyValueSource==ArraySource below).
 				if compositeLitIsKeyed(compositeLit.Elts) {
-					return addrOf(fmt.Sprintf("new golib.SparseArray<%s>{%s}.slice()", csElem, v.convExprList(compositeLit.Elts, compositeLit.Lbrace, sparseArrayCompositeContext(inferred, compositeLit.Elts))))
+					return addrOf(fmt.Sprintf("new golib.SparseArray<%s>{%s}%s", csElem, v.convExprList(compositeLit.Elts, compositeLit.Lbrace, sparseArrayCompositeContext(inferred, compositeLit.Elts)), sparseSliceSuffix(v.keyedSliceGapFactory(compositeLit, u.Elem()))))
 				}
 
 				// The slice renders through golib's builtin with a collection expression, `slice<nint>([1, 2])`
@@ -962,17 +965,22 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 					// A FIXED-SIZE array renders as `array<T>(N){[i] = v}`, whose ctor fills every
 					// unset index with `default(T)` — so an element whose zero value must itself be
 					// constructed needs the same factory the positional padding carries (see the
-					// `.array(N, () => …)` suffix below). Only the fixed-array branch: the slice
-					// form below renders a different type, whose constructor set this argument does
-					// not belong to.
+					// `.array(N, () => …)` suffix below).
 					arrayTypeContext.maxLengthElemFactory = v.arrayElemFactory(elementType)
 				} else {
 					arrayTypeContext.maxLength = maxKeyValue + 1
+
+					// A SLICE renders as `slice<T>(N){[i] = v}`, whose constructor takes the same factory.
+					arrayTypeContext.maxLengthElemFactory = v.keyedSliceGapFactory(compositeLit, elementType)
 				}
 
 				compositeSuffix = ""
 			} else {
 				arrayTypeContext.indexedInitializer = true
+
+				if compositeSuffix == ".slice()" {
+					compositeSuffix = sparseSliceSuffix(v.keyedSliceGapFactory(compositeLit, elementType))
+				}
 			}
 		}
 	}
@@ -1127,8 +1135,20 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 			// initializer, which is invalid on a raw C# array (`new uint64[]{[1] = v}` — CS0131). Back
 			// it with the indexer-capable golib `array<T>(length)` instead, mirroring the alias form
 			// (`new words(4){[2] = 30}`); the named ctor takes an `array<T>` just as the positional
-			// `.array()` path produces.
-			typeRender = fmt.Sprintf("%s(%snew array<%s>(%s)", typeRender, dimsOpen, csElementType, arrayTypeContext.lengthArgs())
+			// `.array()` path produces. A defined SLICE type takes the `slice<T>(length)` its
+			// constructor wraps, which WithElemDims requires of a slice of arrays (CS0411 for an array).
+			container := "slice"
+
+			if definedLen > 0 {
+				container = "array"
+			}
+
+			typeRender = fmt.Sprintf("%s(%snew %s<%s>(%s)", typeRender, dimsOpen, container, csElementType, arrayTypeContext.lengthArgs())
+			compositeSuffix += dimsClose + ")"
+		} else if arrayTypeContext.indexedInitializer {
+			// A key that is constant but not a literal (`grid{second: a}`) takes the SparseArray an
+			// unnamed type's literal does: a raw C# array has no `[key] = value` initializer either.
+			typeRender = fmt.Sprintf("%s(%snew golib.SparseArray<%s>", typeRender, dimsOpen, csElementType)
 			compositeSuffix += dimsClose + ")"
 		} else {
 			// Wrap the underlying array/slice literal in the named type's constructor:
@@ -1557,6 +1577,69 @@ func compositeLitIsKeyed(elts []ast.Expr) bool {
 
 	_, keyed := elts[0].(*ast.KeyValueExpr)
 	return keyed
+}
+
+// keyedSliceGapFactory renders the element factory a KEYED slice literal owes its gaps, or "" when it owes none.
+// `[][2]int{2: {1, 2}}` writes one element and leaves two zero ones, each a `[2]int` of length 2; the element's C#
+// `default` has no length. A literal that writes every index has no zero element, so it needs no factory, and an
+// element whose `default(T)` is its Go zero value never does (arrayElemFactory). A key that will not fold to a constant
+// counts as a gap: the factory is only ever called for an index the literal did not write.
+func (v *Visitor) keyedSliceGapFactory(compositeLit *ast.CompositeLit, elemType types.Type) string {
+	factory := v.arrayElemFactory(elemType)
+
+	if factory == "" {
+		return ""
+	}
+
+	length := int64(0)
+
+	for _, elt := range compositeLit.Elts {
+		keyValue, keyed := elt.(*ast.KeyValueExpr)
+
+		if !keyed {
+			return factory
+		}
+
+		index, folded := v.compositeKeyIndex(keyValue.Key)
+
+		if !folded {
+			return factory
+		}
+
+		length = max(length, index+1)
+	}
+
+	// Go refuses a repeated index, so as many elements as the length means every index is written.
+	if int64(len(compositeLit.Elts)) == length {
+		return ""
+	}
+
+	return factory
+}
+
+// compositeKeyIndex folds the constant index of a keyed array or slice element. The keys
+// normalizeMixedKeyedComposite writes are not in the type information, so they are read from their text.
+func (v *Visitor) compositeKeyIndex(key ast.Expr) (int64, bool) {
+	if typeAndValue, recorded := v.info.Types[key]; recorded && typeAndValue.Value != nil {
+		return constant.Int64Val(constant.ToInt(typeAndValue.Value))
+	}
+
+	if basicLit, isLiteral := key.(*ast.BasicLit); isLiteral && basicLit.Kind == token.INT {
+		index, err := strconv.ParseInt(basicLit.Value, 0, 64)
+		return index, err == nil
+	}
+
+	return 0, false
+}
+
+// sparseSliceSuffix renders the projection that ends a slice literal written as a golib SparseArray: `.slice()`, or
+// `.slice(() => new(2))` when its gaps need a factory.
+func sparseSliceSuffix(elemFactory string) string {
+	if elemFactory == "" {
+		return ".slice()"
+	}
+
+	return fmt.Sprintf(".slice(() => %s)", elemFactory)
 }
 
 // normalizeMixedKeyedComposite rewrites the POSITIONAL elements of a MIXED array/slice composite

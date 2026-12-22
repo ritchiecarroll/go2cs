@@ -26,12 +26,15 @@ public partial interface IArray<T>
     // read from its own span: the distance from the backing's first element to the span's. Read here rather than forwarded
     // by go2cs-gen, so a wrapper compiled before the member existed answers too. A span over other memory than Source
     // (a container whose Source is a copy) falls outside the backing and answers 0, as every such container did.
+    //
+    // An EMPTY window at the backing's end, `(*[0]T)(s[len(s):])`, answers 0 too: Go's zero-capacity re-slice keeps the
+    // operand's pointer, and one past the end is the address of whatever object comes next.
     nint IArray.WindowLow
     {
         get
         {
             if (this is array<T> array)
-                return array.Low;
+                return array.Source is { } whole && array.Low < whole.Length ? array.Low : 0;
 
             if (this is ISlice slice)
                 return slice.Low;
@@ -42,7 +45,7 @@ public partial interface IArray<T>
             nint distance = Unsafe.ByteOffset(ref MemoryMarshal.GetArrayDataReference(backing), ref MemoryMarshal.GetReference(ToSpan()));
             nint low = distance / Unsafe.SizeOf<T>();
 
-            return distance >= 0 && low <= backing.Length ? low : 0;
+            return distance >= 0 && low < backing.Length ? low : 0;
         }
     }
 }

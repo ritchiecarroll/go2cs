@@ -45,8 +45,8 @@ internal static nint bumpGen(ж<node> Ꮡpath)
 {
     ref var path = ref Ꮡpath.DerefOrNull();
 
-    for ((nint k, var p) = (1, Ꮡpath); p != nil; (k, p) = (k + 1, (p).Value.parent.OrTypedNil())) {
-        (p).Value.v += k * 100;
+    for ((nint k, var p) = (1, Ꮡpath); p != nil; (k, p) = (k + 1, (p).parent.OrTypedNil())) {
+        (p).v += k * 100;
     }
     return (path).v;
 }
