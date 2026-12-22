@@ -122,8 +122,8 @@ public static ж<Cache<K, V>> NewCache<K, V>() {
 }
 
 public static (V, bool) Get<K, V>(this ref Cache<K, V> c, K k) {
-    var (v, ok) = c.m[k, builtin.GoZero<V>, ꟷ];
-    return (v.ΔCopy(), ok);
+    var (v, ok) = c.m[k, builtin.GoZero<V>, ꟷ].ΔCopy();
+    return (v, ok);
 }
 
 public static V Value<K, V>(this ref Cache<K, V> c, K k) {
@@ -135,7 +135,7 @@ public static (V v, bool ok) Named<K, V>(this ref Cache<K, V> c, K k) {
     V v = default!;
     bool ok = default;
 
-    (v, ok) = c.m[k, builtin.GoZero<V>, ꟷ];
+    (v, ok) = c.m[k, builtin.GoZero<V>, ꟷ].ΔCopy();
     return (v, ok);
 }
 
