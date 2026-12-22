@@ -976,6 +976,8 @@
     <Project Path="tests/Behavioral/ForeignUnexportedPromotion/mid/ForeignUnexportedPromotion.mid.csproj" />
     <Project Path="tests/Behavioral/ForeignUnexportedPtrEmbed/ForeignUnexportedPtrEmbed.csproj" />
     <Project Path="tests/Behavioral/ForeignUnexportedPtrEmbed/lib/ForeignUnexportedPtrEmbed.lib.csproj" />
+    <Project Path="tests/Behavioral/ForeignValueConstraintBody/ForeignValueConstraintBody.csproj" />
+    <Project Path="tests/Behavioral/ForeignValueConstraintBody/lib/ForeignValueConstraintBody.lib.csproj" />
     <Project Path="tests/Behavioral/ForeignValueEmbedBoxReceiver/ForeignValueEmbedBoxReceiver.csproj" />
     <Project Path="tests/Behavioral/ForeignValueEmbedBoxReceiver/api/ForeignValueEmbedBoxReceiver.api.csproj" />
     <Project Path="tests/Behavioral/ForeignValueEmbedBoxReceiver/meta/ForeignValueEmbedBoxReceiver.meta.csproj" />
