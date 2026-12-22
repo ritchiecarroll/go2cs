@@ -69,7 +69,7 @@ internal static void views() {
 
     var rs = slice<rec>([new(1, 2), new(3, 4), new(5, 6)]);
     var rw = Ꮡ(array<rec>.Alias(rs[1..], 2));
-    fmt.Println("struct", (rw.Reinterpret<array<rec>, rec>()).Value.b, ~@unsafe.Pointer.To<int32>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(rw), 4)));
+    fmt.Println("struct", (rw.Reinterpret<array<rec>, rec>()).b, ~@unsafe.Pointer.To<int32>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(rw), 4)));
 
     var us = slice<uint32>([1, 2, 3, 4]);
     var uw = Ꮡ((Words)array<uint32>.Alias(us[2..], 2));

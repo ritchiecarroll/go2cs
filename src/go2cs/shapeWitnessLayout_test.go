@@ -12,6 +12,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"slices"
 	"testing"
 )
 
@@ -124,24 +125,59 @@ type tight[T Object] struct{ items []T }
 func (s tight[T]) Count() int { return len(s.items[0].GetName()) }
 
 func Mismatch[T Object]() Loose[T] { return &tight[T]{} }
+
+type Plain[T Object] interface{ Count() int }
+
+func Dropped[T Object]() Plain[T] { return &tight[T]{} }
+
+type Second[V Object] interface{ Take(v V) }
+
+type taker[K any, V Object] struct{ names []string }
+
+func (t *taker[K, V]) Take(v V) { t.names = append(t.names, v.GetName()) }
+
+func Chosen[K any, V Object]() Second[V] { return &taker[K, V]{} }
+
+type MarkerPtr[T any] interface {
+	*T
+	Mark()
+}
+
+type Maker[P MarkerPtr[T], T any] interface{ Make() P }
+
+type maker[P MarkerPtr[T], T any] struct{ v T }
+
+func (m *maker[P, T]) Make() P {
+	p := P(&m.v)
+	p.Mark()
+	return p
+}
+
+func Erased[P MarkerPtr[T], T any]() Maker[P, T] { return &maker[P, T]{} }
 `
 
 // TestGenericInterfaceRecordNameWitnessCarrier pins which casts of a shape-witness carrier take a definition record.
 // The identity cast takes typeof(TypedInformer<,>), its witness parameter counted (client-go tools/cache, L4b). A
-// permutation (Swapped[V, K] from swapped[K, V]), a subset (Single[K] from swapped[K, V]) and a layout mismatch
-// (Loose[T any] from tight[T Object]) take none: go2cs-gen lands each witness parameter by the struct's position, so
-// a record there would name an adapter over the wrong parameters. Those casts keep master's behavior (no record).
+// permutation (Swapped[V, K] from swapped[K, V]) and a subset (Single[K] from swapped[K, V]) of a carrier interface take
+// none: go2cs-gen lands each witness parameter by the struct's position, so a record there would name an adapter over
+// the wrong parameters. An interface that carries no witness names the struct's Go parameters by position, whatever the
+// struct carries: Loose[T any] or Plain[T Object] from tight[T Object], Second[V] from taker[K, V], and
+// Maker[T, P], whose pointer-method P drops, from maker[T, P].
 func TestGenericInterfaceRecordNameWitnessCarrier(t *testing.T) {
 	pkg := loadShapeWitnessFixture(t, "irf", identityRecordFixture)
 	shapeWitnessDecls = computeShapeWitnessSelection(pkg)
 
 	for _, row := range []struct {
 		fn, iface, want string
+		positions       []int
 	}{
-		{"Identity", "TypedInformer<T, TΔObject>", "typeof(TypedInformer<,>)"},
-		{"Permuted", "Swapped<V, K, KΔObject>", ""},
-		{"Subset", "Single<K, KΔObject>", ""},
-		{"Mismatch", "Loose<T>", ""},
+		{"Identity", "TypedInformer<T, TΔObject>", "typeof(TypedInformer<,>)", nil},
+		{"Permuted", "Swapped<V, K, KΔObject>", "", nil},
+		{"Subset", "Single<K, KΔObject>", "", nil},
+		{"Mismatch", "Loose<T>", "typeof(Loose<>)", []int{0}},
+		{"Dropped", "Plain<T>", "typeof(Plain<>)", []int{0}},
+		{"Chosen", "Second<V>", "typeof(Second<>)", []int{1}},
+		{"Erased", "Maker<T>", "typeof(Maker<>)", []int{0}},
 	} {
 		fn, ok := pkg.Types.Scope().Lookup(row.fn).(*types.Func)
 
@@ -152,10 +188,14 @@ func TestGenericInterfaceRecordNameWitnessCarrier(t *testing.T) {
 		signature := fn.Type().(*types.Signature)
 		target := identityRecordFixtureTarget(t, pkg.TypesInfo, fn)
 
-		got, _, _ := genericInterfaceRecordName(target, signature.Results().At(0).Type(), row.iface, nil, nil)
+		got, positions, _ := genericInterfaceRecordName(target, signature.Results().At(0).Type(), row.iface, nil, nil)
 
 		if got != row.want {
 			t.Errorf("genericInterfaceRecordName(%s) = %q, want %q", row.fn, got, row.want)
+		}
+
+		if !slices.Equal(positions, row.positions) {
+			t.Errorf("genericInterfaceRecordName(%s) takes positions %v, want %v", row.fn, positions, row.positions)
 		}
 	}
 }

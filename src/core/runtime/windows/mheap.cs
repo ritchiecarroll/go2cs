@@ -2312,7 +2312,7 @@ internal static ж<specialCheckFinalizer> getCleanupContext(uintptr ptr, uint64 
                 // Reached the end of the linked list. Stop searching at this point.
                 break;
             }
-            if (offset == s.offset && _KindSpecialCheckFinalizer == s.kind && (s.Reinterpret<special, specialCheckFinalizer>()).Value.cleanupID == cleanupID) {
+            if (offset == s.offset && _KindSpecialCheckFinalizer == s.kind && (s.Reinterpret<special, specialCheckFinalizer>()).cleanupID == cleanupID) {
                 // The special is a cleanup and contains a matching cleanup id.
                 iter.ValueSlot = s.next;
                 found = s.Reinterpret<special, specialCheckFinalizer>();
@@ -2361,7 +2361,7 @@ internal static void clearCleanupContext(uintptr ptr, uint64 cleanupID) {
                 // Reached the end of the linked list. Stop searching at this point.
                 break;
             }
-            if (offset == s.offset && _KindSpecialCheckFinalizer == s.kind && (s.Reinterpret<special, specialCheckFinalizer>()).Value.cleanupID == cleanupID) {
+            if (offset == s.offset && _KindSpecialCheckFinalizer == s.kind && (s.Reinterpret<special, specialCheckFinalizer>()).cleanupID == cleanupID) {
                 // The special is a cleanup and contains a matching cleanup id.
                 iter.ValueSlot = s.next;
                 found = s;
@@ -2684,7 +2684,7 @@ internal static ж<atomic.Uintptr> getWeakHandle(@unsafe.Pointer p) {
     ж<atomic.Uintptr> handle = default;
     var (iter, exists) = span.specialFindSplicePoint(offset, _KindSpecialWeakHandle);
     if (exists) {
-        handle = ((iter.ValueSlot.Reinterpret<special, specialWeakHandle>())).Value.handle;
+        handle = ((iter.ValueSlot.Reinterpret<special, specialWeakHandle>())).handle;
     }
     unlock(span.Ꮡspeciallock);
     releasem(ref (mp).DerefOrNull());

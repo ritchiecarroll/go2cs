@@ -641,13 +641,13 @@ func (v *Visitor) markCaptureModeBoxedParams(params *ast.FieldList, body *ast.Bl
 		return
 	}
 
+	// A variadic parameter is marked like any other. Its unnamed []T type carries no methods, so only a bare
+	// `&xs` boxes it (paramAddressTakenNeedsBox). The prologue then declares the name once, as the box over the
+	// slice the pack gives: `ref var xs = ref heap(xsʗp.slice(), out var Ꮡxs);`. In a spread call that is the
+	// caller's own slice, so an element store still reaches the caller. A function that never takes the address,
+	// or only lends it to a ref-lowered parameter (refLoweringLocalReverts), keeps the plain
+	// `var xs = xsʗp.slice();`.
 	for _, field := range params.List {
-		// A variadic parameter already re-declares its Go name in the prologue
-		// (`var xs = xsʗp.slice();`), and its unnamed []T type carries no methods.
-		if _, isVariadic := field.Type.(*ast.Ellipsis); isVariadic {
-			continue
-		}
-
 		for _, ident := range field.Names {
 			if isDiscardedVar(ident.Name) {
 				continue

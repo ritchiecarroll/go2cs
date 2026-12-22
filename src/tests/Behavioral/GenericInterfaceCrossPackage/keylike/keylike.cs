@@ -9,7 +9,7 @@ partial interface EncapKey {
 }
 
 partial interface DecapKey<E> 
-    where E : EncapKey{
+    /* where E : EncapKey (not a C# clause: a pointer does not implement EncapKey) */{
     slice<byte> Bytes();
     E EncapsulationKey();
 }
