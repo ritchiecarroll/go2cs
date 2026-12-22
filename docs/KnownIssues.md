@@ -1639,8 +1639,8 @@ as one taking the interface as a parameter that Go does not inline, prints the w
 <!-- P4, 2026-12-16, class N of the client-go unit-test scout (COORD 161940Z ruling 3, option c; revised COORD
      204548Z after the reviewer measured that a //go:noinline callee taking the interface prints panicwrap in Go 3 of 3,
      so the nil-pointer text needs the call devirtualized inside one function). All three routes follow the rule:
-     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:976 (`ValueMethodRecvCall`), and
-     :1088 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
+     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:980 (`ValueMethodRecvCall`), and
+     :1092 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
      route 2, InterfaceShellEmitter's typed shell; route 3, golib GoShellBinding.Invoke (the Native AOT tier); and
      golib error<T>. Measured with go1.26.12, 3 runs each: NilPointerValueReceiverCall's conversion and call in one
      closure prints the nil-pointer text under Go, so that arm prints only that the panic is a runtime.Error.
@@ -1715,34 +1715,56 @@ called later, or declare the variable in the file that reads it.
 ## Another package's unexported interface method, met through an embedded struct, is refused {#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused}
 
 **Symptom.** Converting a package stops with error `GO2CS2016` at a conversion such as `lib.CallM(u)` or
-`var j J = U{}`, where `U` embeds a struct from another package (`type U struct{ lib.T }`), the interface declares
-an unexported method of that package (`lib.I` with `m()`), and either `U` declares a method `m` of its own or `m`
-returns a value. A type argument checked against such an interface (`lib.F(u)` with `func F[X I](x X)`) is refused
-the same way.
+`var j J = U{}`, where `U` embeds a struct from another package (`type U struct{ lib.T }`) and the interface declares
+an unexported method of that package (`lib.I` with `m()`). Most such conversions work; two shapes are refused:
+
+- `m` is not `lib.T`'s own, and the way to it crosses an unexported field of another package: `type T struct{ impl }`
+  in `lib`, where `m` belongs to `impl`, a struct or an interface;
+- `U` embeds a generic type and `m`'s signature names that type's parameters: `type U struct{ lib.Box[int] }` with
+  `func (Box[E]) m() E`.
+
+A type argument checked against such an interface (`lib.F(u)` with `func F[X I](x X)`) is refused the same way.
 
 **Cause.** Go names an unexported method by its package, so `U` can hold two methods `m`: `lib.T`'s, promoted, and one
-`U` declares itself. `lib.I` is met by `lib.T`'s. A converted interface adapter maps a method by its name alone, so it
-would call `U`'s own `m` (the program would print `main.m` where Go prints `lib.m`). Without one it cannot call
-`lib.T`'s, which is internal to `lib`'s assembly, so it stands in a method that does nothing and returns a zero value.
-go2cs refuses the conversion where that would be wrong: a rival `m`, or an `m` that returns a value. It cannot be
-downgraded with `-warn`. Promotion through an embedded interface field (`type U struct{ lib.I }`) converts and calls
-the right method, unless the path to that field crosses an unexported field of another package (`type T struct{ impl }`
-in `lib`), which is refused; any interface whose methods are all exported converts too.
+`U` declares itself. `lib.I` is met by `lib.T`'s, which is internal to `lib`'s assembly. The converter records the fields
+that lead to it, and the generated adapter reads them and calls that method through .NET's `UnsafeAccessor`
+([how](ConversionStrategies-Reference/struct-embedding.md#another-packages-unexported-method-is-called-on-the-embed-that-has-it)).
+It cannot read a field `lib` does not export, and an `UnsafeAccessor` cannot name a generic method's type parameters in the
+types of another assembly. The refusal cannot be downgraded with `-warn`.
 
-An unexported method that returns nothing, with no method of that name on `U`, is not refused, because the stand-in
-does what such a method usually does: nothing. That is the sealed-marker idiom of generated gRPC code
-(`type server struct{ pb.UnimplementedGreeterServer }`, whose `mustEmbedUnimplementedGreeterServer()` is empty), and
-it converts and runs as in Go. If the marker's Go body does have an effect, the converted program skips it silently.
+.NET looks the method up when the call first runs, so `lib` and the package that embeds its type have to come from matching
+conversions. With a `lib` built from another one, which may have renamed or dropped the method, the call throws a
+`MissingMethodException` that names the Go method and the assembly. Convert and build both again.
 
-**Workaround.** Pass the embedded value itself (`lib.CallM(u.T)`).
+An unexported method that returns nothing, with no method of that name on `U`, still takes a stand-in that does nothing.
+That is right for the sealed-marker idiom of generated gRPC code (`type server struct{ pb.UnimplementedGreeterServer }`,
+whose `mustEmbedUnimplementedGreeterServer()` is empty). If the method's Go body does have an effect, the converted
+program skips it silently.
+
+A value of `lib.T` itself, or a `*lib.T`, that your package converts to an interface of `lib`'s (`lib.CallM(lib.T{})`)
+uses the adapter `lib` declares. `lib` declares one for each exported interface of its own that `T` or `*T` implements,
+with these exceptions: an unexported interface, a func type, a generic type, a method that `T` has from an embed two or
+more levels deep, and a pointer to an unexported type. For those, unless `lib` makes the same conversion itself, your
+package takes the same stand-in: `m` answers a zero value where Go calls `lib.T`'s, with no message.
+<!-- 2026-12-22 (P2): measured on a two-package program: 20 of 27 conversions of lib's own values answered "" where Go
+     prints lib's text, all of the kinds named here. samePackageImplements.go declares lib's own pairs. BOARD, the
+     2026-11-27 P4 entry on the four shapes. -->
+
+**Workaround.** Where you can change `lib`, let it convert the value: a function `func AsI(t T) I { return t }` in `lib`,
+called as `lib.CallM(lib.AsI(u.T))`.
 
 The same mix-up reaches a type assertion, which the refusal cannot see because it is decided when the program runs:
 a value that meets another package's unexported method only through an embedded struct reads false where Go reads
 true. `net.Buffers.WriteTo`'s `w.(buffersWriter)` is one: for a type that embeds `*net.TCPConn`, Go uses the
 connection's vectored write and the converted program takes the plain write loop. The bytes written are the same.
 
-The refusal is new in go2cs 1.26.12.1. go2cs 1.26.11.1 converts the conversion and calls the wrong method, or fails
-to build with CS1929.
+The refusal came with go2cs 1.26.12.1, which refused every method `m` that returned a value or had a rival on `U`: etcd's
+client, whose `retryOption` embeds `grpc.EmptyCallOption`, was one. go2cs 1.26.11.1 converts such a conversion and calls
+the wrong method, or fails to build with CS1929.
+<!-- 2026-12-22 (P2, claude/p2-foreign-unexported-promotion, COORD 20261222T003228Z): the refusal narrowed to a path the
+     assembly cannot follow and a signature the accessor cannot spell. Record: foreignPromotionRecord.go; generator:
+     ForeignPromotions.cs; row ForeignUnexportedPromotion, compared with go run. A void method without a rival keeps its
+     stand-in because the order's bound was that no program that converts may emit new text. -->
 <!-- 2026-11-27 (P4, fold of COORD 060053Z on P3's read 055910Z): the predicate narrowed to a rival or a returned value,
      so the sealed-marker idiom converts as it did before the refusal (behavioral row ForeignEmbedSealedMarker, compared
      with go run); the gate also reads multi-value sources, switch cases, map keys and delete, range assignment, and type

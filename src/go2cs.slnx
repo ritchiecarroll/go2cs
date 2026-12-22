@@ -887,6 +887,9 @@
     <Project Path="tests/Behavioral/ForeignSameNameValueEmbedIface/innerlib/ForeignSameNameValueEmbedIface.innerlib.csproj" />
     <Project Path="tests/Behavioral/ForeignSameNameValueEmbedIface/nflib/ForeignSameNameValueEmbedIface.nflib.csproj" />
     <Project Path="tests/Behavioral/ForeignSameNameValueEmbedIface/snvlib/ForeignSameNameValueEmbedIface.snvlib.csproj" />
+    <Project Path="tests/Behavioral/ForeignUnexportedPromotion/ForeignUnexportedPromotion.csproj" />
+    <Project Path="tests/Behavioral/ForeignUnexportedPromotion/lib/ForeignUnexportedPromotion.lib.csproj" />
+    <Project Path="tests/Behavioral/ForeignUnexportedPromotion/mid/ForeignUnexportedPromotion.mid.csproj" />
     <Project Path="tests/Behavioral/ForeignUnexportedPtrEmbed/ForeignUnexportedPtrEmbed.csproj" />
     <Project Path="tests/Behavioral/ForeignUnexportedPtrEmbed/lib/ForeignUnexportedPtrEmbed.lib.csproj" />
     <Project Path="tests/Behavioral/ForeignValueEmbedBoxReceiver/ForeignValueEmbedBoxReceiver.csproj" />

@@ -408,6 +408,7 @@
     <None Include="$(MSBuildThisFileDirectory)foreignGenericOpenInterfaceCast_test.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignPairStructConversion.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignPairStructConversion_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)foreignPromotionRecord.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignTypeAliases.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignTypeAliases_test.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignUnexportedPtrEmbed_test.go" />

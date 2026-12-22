@@ -516,3 +516,11 @@
   error.
   <!-- P3's review of claude/c2-chan-direction-literals (F1, F2 and its variadic note); src/go2cs/chanDirectionCargo.go
        markChanDirNarrowSlots and chanDirNarrowedValue; behavioral row ChanDirectionLiterals (followups.go). -->
+- SEAT claude/p2-foreign-unexported-promotion — **A type that implements another package's sealed interface by embedding
+  converts.** etcd's client has one: `type retryOption struct{ grpc.EmptyCallOption; … }` meets grpc's `CallOption`
+  through two unexported methods it promotes, and converting it stopped with `GO2CS2016`. It now converts, and grpc
+  calls the embedded value's own methods, as in Go, also where the type declares a method of the same name. Two shapes
+  are still refused by name
+  ([Known issues](KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused)).
+  <!-- src/go2cs/foreignPromotionRecord.go, golib GoForeignPromotionAttribute, go2cs-gen ForeignPromotions.cs; behavioral
+       row ForeignUnexportedPromotion. COORD 20261222T003228Z. -->
