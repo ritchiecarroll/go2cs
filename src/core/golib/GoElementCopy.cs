@@ -111,6 +111,30 @@ internal static class GoElementCopy
         }
     }
 
+    /// <summary>
+    /// Whether the zero value of <typeparamref name="T"/> must be built, a per-T constant; never for a reference type.
+    /// </summary>
+    internal static bool ZeroIsBuilt<T>() => typeof(T).IsValueType && !builtin.ZeroIsDefault<T>();
+
+    /// <summary>
+    /// Go's zeroing of the storage <c>append</c> allocates past the elements it moves in, for an element whose zero value
+    /// must be built (<see cref="builtin.GoZero{T}(T)"/>): each slot nothing was stored into gets a zero of its own, shaped
+    /// like <paramref name="like"/>, so a slice re-sliced into that capacity has whole arrays there. The caller asks
+    /// <see cref="ZeroIsBuilt{T}"/> first, so no other element type computes the arguments.
+    /// </summary>
+    internal static void ZeroSpare<T>(Span<T> spare, T like)
+    {
+        // An array that is itself unwritten has no length to give.
+        if (GoGrowthFacts<T>.SizedByValue && IsUnwritten(ref like))
+            return;
+
+        for (int i = 0; i < spare.Length; i++)
+        {
+            if (IsUnwritten(ref spare[i]))
+                spare[i] = builtin.GoZero(like);
+        }
+    }
+
     // Whether a slot is all zero bits, as spare capacity nothing was stored into is: it then holds no storage.
     private static bool IsUnwritten<T>(ref T slot) =>
         !MemoryMarshal.CreateReadOnlySpan(ref Unsafe.As<T, byte>(ref slot), Unsafe.SizeOf<T>()).ContainsAnyExcept((byte)0);

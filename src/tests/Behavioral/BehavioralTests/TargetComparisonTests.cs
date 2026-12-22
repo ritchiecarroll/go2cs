@@ -208,6 +208,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckAppendSlicedStringLiteral() => CheckTarget("AppendSlicedStringLiteral");
 
     [TestMethod]
+    public void CheckAppendSpareArrayElements() => CheckTarget("AppendSpareArrayElements");
+
+    [TestMethod]
     public void CheckAppendUntypedConst() => CheckTarget("AppendUntypedConst");
 
     [TestMethod]

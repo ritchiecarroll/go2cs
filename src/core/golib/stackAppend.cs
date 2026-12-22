@@ -167,6 +167,9 @@ public static partial class builtin
                 T[] store = new T[capacity];
                 elems.CopyTo(store);
 
+                if (GoElementCopy.ZeroIsBuilt<T>())
+                    GoElementCopy.ZeroSpare(store.AsSpan(elems.Length), elems[0]);
+
                 if (taken.moves)
                     taken.store = store;
 
@@ -214,7 +217,12 @@ public static partial class builtin
         nint newCapacity = GoGrowthFacts<T>.RoundUpCapacity(newLength, newLength, stackAppend<T>.Dims(elems));
 
         // Zeroed beyond the new length, as Go clears the buffer there; [oldLength:newLength) is written below.
-        store.AsSpan((int)newLength, (int)(newCapacity - newLength)).Clear();
+        Span<T> spare = store.AsSpan((int)newLength, (int)(newCapacity - newLength));
+
+        if (GoElementCopy.ZeroIsBuilt<T>())
+            GoElementCopy.ZeroSpare(spare, elems[0]);
+
+        clear(spare);
         elems.CopyTo(store.AsSpan((int)oldLength));
 
         return new slice<T>(store, 0, newLength, newCapacity);
@@ -266,6 +274,9 @@ public static partial class builtin
         // for an element that owns array storage: the store was let go above and the slice was its only reference, so
         // nothing is left to share an inner array with.
         store.AsSpan((int)slice.Low, (int)(buffer.capacityUsed ? capacity : length)).CopyTo(moved);
+
+        if (length > 0 && GoElementCopy.ZeroIsBuilt<T>())
+            GoElementCopy.ZeroSpare(moved.AsSpan((int)length), moved[0]);
 
         return new slice<T>(moved, 0, length, capacity);
     }

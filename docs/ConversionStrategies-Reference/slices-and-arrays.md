@@ -2181,8 +2181,30 @@ return makeTypedValue(made, st, dims, default, GoChanDir.Unstamped, keyDims);
 Growth takes the same rule. When `Value.Grow`, or the `extendSlice` under `reflect.Append` and `AppendSlice`,
 reallocates, `FillElementZeros` fills the new storage from the old length to the new capacity. The elements below
 the old length were copied from the source and are kept. So the spare elements `Grow` then `SetLen` exposes are
-zero arrays, as Go's are. The converted `append()` is a separate path: its growth of an `[N]T` element is not
-covered here.
+zero arrays, as Go's are.
+
+**The spare capacity `append` allocates holds zero values too.** After `s = append(s, v)` grows a `[][2]int`,
+`s = s[:cap(s)]` shows whole `[2]int` zeros past the appended elements, as in Go. golib fills those slots when it
+allocates them (`GoElementCopy.ZeroSpare`), so every later way of reaching one finds an array there, and a later
+`append` writes into its storage. It covers an element whose zero value must be built: an array, a named array, and a
+struct that holds either. Each such slot costs one counted malloc, where Go's `memclr` has none. For every other
+element type the test is a per-`T` constant, and nothing is filled.
+
+An unnamed array's length is no part of its C# type, so the fill reads it from a value:
+
+- `append(s, v...)`: from the first appended element;
+- `append(s, make([]E, n)...)` in a generic body, which is how `slices.Grow` and `slices.Insert` allocate: from an
+  element of `s`, else from the dims `s` recorded when it was created;
+- the same call on a nil `s`: from nowhere, so its elements keep length 0
+  ([Known issues](../KnownIssues.md#slices-grow-on-a-nil-slice-of-an-unnamed-array-type-gives-elements-of-length-0)).
+
+The backings that stand for Go's 32-byte stack buffer, and the heap copy `move2heap` makes, are filled the same way.
+Guarded by the `AppendSpareArrayElements` behavioral test and GolibTests' `AppendSpareCapacityTests`.
+<!-- 2026-12-22 (claude/c3-append-spare-arrays, on claude/h-array-storage fcf23ca3e1). Red there: the fixture panicked
+     "index out of range" at its second line. Eager and not on the re-slice: a fill on re-slice would write shared storage
+     from a read, and every other way to reach the slots (a view, reflect, a window) would need it as well. ns per append
+     before/after, JIT, separate processes, median of 7, at n = 10, 1000, 100000: []int 25.8/26.1, 19.8/19.9, 34.1/35.0
+     (a second copy of the old golib read 26.2, 19.9, 35.0); [][2]int 123/155, 80/105, 351/438. -->
 
 If an array with no storage is still reached, taking its address panics by name ("go2cs: address of a fixed-size
 array with no storage") and does not throw. Before this, `GCHandle` threw an `InvalidOperationException` that Go's

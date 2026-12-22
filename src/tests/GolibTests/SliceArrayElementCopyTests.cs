@@ -233,15 +233,17 @@ public class SliceArrayElementCopyTests
         Assert.AreEqual((nint)2, rows[0].Length, "a cleared element keeps its length");
     }
 
-    // The cost, stated: a growth copies each moved element that owns an array (one counted malloc each, where Go's
-    // memmove has none); copy into existing elements and every other element type cost what they did.
+    // The cost, stated: a growth copies each moved element that owns an array, and builds one zero for each spare slot
+    // (one counted malloc each, where Go's memmove and memclr have none); copy into existing elements and every other
+    // element type cost what they did.
     [TestMethod]
     public void TheCopiesCostOneMallocPerMovedArrayElementAndNothingElse()
     {
         slice<array<nint>> full = Pairs();
         array<nint> extra = new nint[] { 5, 6 }.array();
-        Assert.AreEqual(1L + 2L, Charge(() => append(full, extra)),
-            "growth of [][2]int by one element: the new backing and one copy per moved element");
+        slice<array<nint>> grown = append(full, extra);
+        Assert.AreEqual(1L + 2L + (cap(grown) - len(grown)), Charge(() => append(full, extra)),
+            "growth of [][2]int by one element: the new backing, one copy per moved element, one zero per spare slot");
 
         slice<array<nint>> dst = ZeroPairs(2);
         slice<array<nint>> src = Pairs();

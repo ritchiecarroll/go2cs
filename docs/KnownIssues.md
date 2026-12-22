@@ -629,7 +629,7 @@ it**, work in chunks, or stream through an `io.Reader` and `io.Writer`.
      READING). Read at master 4e3850f0b8. make:
      src/core/golib/slice.cs:772 `if (length < 0 || length > Array.MaxLength)`
      and :775 `if (capacity > Array.MaxLength)`, after the zero-size exemption at
-     :751 `if (GoZeroSizeFacts<T>.IsZeroSize)`. append: :2080 `if (neededLength > Array.MaxLength)`.
+     :751 `if (GoZeroSizeFacts<T>.IsZeroSize)`. append: :2120 `if (neededLength > Array.MaxLength)`.
      A zero-size slice read as a span: :1194 `if (m_length > Array.MaxLength)`. String concatenation:
      src/core/golib/string.cs:850 `byte[] bytes = AllocationCounter.NewArray<byte>(sa.Length + sb.Length);`
      with no length check, and RuntimeErrorPanic.TryAsPanic adopts neither OutOfMemoryException nor
@@ -2104,6 +2104,24 @@ Go's values for a named or an unnamed array type argument.
      (var w wrap[A], unnamed): the zero-value refusal panic, Go 3; p11e: both right with named type arguments; p11f:
      the var-then-assign workaround matches Go for both literal shapes and for A{}. The zero-value entry above gains the
      wrap[A] form (p11d) in its first item and A{} (p11a) in its list of silent length-0 forms. -->
+
+## `slices.Grow` on a nil slice of an unnamed array type gives elements of length 0 {#slices-grow-on-a-nil-slice-of-an-unnamed-array-type-gives-elements-of-length-0}
+
+**Symptom.** After `var s [][2]int`, `s = slices.Grow(s, 4)[:2]` holds two arrays of length 0, and the first index
+into one (`s[0][1] = 5`) panics with `index out of range [1] with length 0`. The elements that a later `append` stores
+are right; only the slots reached by re-slicing past them are not. Your own generic function that runs
+`append(s, make([]E, n)...)` on a nil slice does the same.
+
+**Cause.** C# spells every Go `[N]int` as one `array<nint>`, so the length travels with a value. Inside a generic
+function, a nil slice has no element and no record of its element's length to read it from.
+
+**Workaround.** Start from a slice that is not nil: `s := [][2]int{}`, `make([][2]int, 0)`, or
+`make([][2]int, 0, 4)` in place of the `Grow`. A named array type (`type Pair [2]int`) or a struct element that holds
+the array is right from a nil slice too.
+<!-- 2026-12-22, C3 (claude/c3-append-spare-arrays). Measured with go run against the converted program: nil then
+     Grow then re-slice panics, and nil, Grow, append, re-slice past the element panics; Go prints the zeros. The three
+     non-nil forms, the named array and the struct element match Go. Growth of a slice that is not nil is covered by
+     AppendSpareArrayElements. -->
 
 ## Reflection refuses the length of an unnamed array type built without a value {#reflection-refuses-the-length-of-an-unnamed-array-type-built-without-a-value}
 
