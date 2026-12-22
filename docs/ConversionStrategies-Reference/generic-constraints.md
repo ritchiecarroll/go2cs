@@ -1361,6 +1361,10 @@ behavioral goldens. At the time neither residual was reachable from a banked row
 
 Every generated named-slice wrapper also implements the non-generic `IArray` surface explicitly. The public typed `Source` remains `T[]` for the concrete wrapper, but the interface member is emitted as `Array IArray.Source => ((IArray)m_value).Source!;`, matching golib's `IArray.Source` contract and keeping `len(IArray)`, element-address helpers, and interface-typed builtins bound to the wrapper. Pointer elements use the same form, e.g. `type queue []*item` emits `ISlice<ж<item>>` plus the explicit `Array IArray.Source` member. (Guarded by `NamedSlicePointerElements`.)
 
+**A slice or map set's element is named as its own type.** The element, key or value in the `ISlice` or `IMap` constraint renders from the Go type, so one that this package declares keeps its plain name: `[S ~[]Shape]` converts to `ISlice<Shape>, ISupportMake<S>, ISliceWrap<S, Shape>`, and `[M ~map[[2]int]string]` to `IMap<array<nint>, @string>`. (Guarded by `TypeParamLocalElement`.)
+
+**A composite literal of a type parameter's own type.** Go lets a generic function write `S{e}` with `S ~[]E`. C# has no collection initializer for a type parameter. The literal converts as one of the core type, and the parameter's own `Wrap` gives it the type `S`: `S.Wrap(slice<E>([e]))`. A map literal `M{"k": v}` with `M ~map[K]V` converts to `builtin.MapToType<M, K, V>(new map<K, V>{["k"u8] = v})`. An empty literal is empty and not nil, as in Go, so `M{}` converts to `make<M>()`. golib's `make<T>` always calls the type's own `Make`, because `new T()` on a defined map type is a nil map. A literal of an array type parameter (`A{1, 2}` with `A ~[2]int`) does not compile yet: a C# type parameter does not carry the array's length. (Guarded by `TypeParamCompositeLit`.)
+
 **S where `[]E` is expected.** Go assignability lets a named-slice-typed value pass where the unnamed `[]E` is expected (`rotateRight(s[m:i], …)`, `pdqsortOrdered(x, …)`); the converter materializes such an argument through the SHARING `slice<T>(ISlice<T>)` constructor — `pdqsortOrdered(new slice<E>(x), …)` — a cast cannot apply (interface-constrained source; C# forbids user conversions from interfaces). The constructor unboxes a boxed `slice<T>` directly and otherwise takes the implementer's full-window interface sub-slice, which every golib implementer returns as a boxed shared `slice<T>` — NOT `Source`, which materializes a detached copy (caught by the write-through gate: the helper's write must land in the caller's array). The 3-index form on a constrained value emits `subslice3<S, E>`, and a constrained spread (`append(s, v.ꓸꓸꓸ)` — a `Span<E>`) binds an exact `params Span<T>` twin of the constrained append (betterness otherwise picked the legacy `params T[]` candidate with `T = Span<E>`, a ref struct as type argument — CS9244). (Guarded by the `GenericTypeInference` extension `PassSlice` — S passed to a concrete `[]E` helper, write-through verified by value vs Go — and by the `ConstrainedSliceParamInPlace` behavioral test, which drives a *full in-place mutation* through the materialized `slice<E>` — an element reversal and a real insertion sort mirroring `slices.Sort`/`SortStableFunc` and `internal/fmtsort`'s make+append-built `SortedMap` — over plain, named, and `[]string` sequences, asserting the caller observes the reordering. A detached copy would leave the caller's slice untouched.)
 
 **Explicit `[]E(x)` conversion of a `~[]E` type parameter.** The *explicit* twin of the assignability case above — Go that spells out the slice conversion (`reverse([]E(x))`, `x` of type `S ~[]E`) rather than relying on assignability — takes a different converter path. `isTypeConversion`'s `*ast.ArrayType` arm rejects it (a type parameter's `Underlying()` is its constraint *interface*, not `[]E`, so the identical-underlyings gate fails), and the general call assembly would render `slice<E>(x)` — the golib *array-only* builtin `slice<T>(T[])`, which the `ISlice<E>`-typed source `S` cannot satisfy (CS1503). The converter therefore intercepts this shape in the general call path (mirroring the sibling `string|[]byte`-union `[]byte(x)` special case at `convCallExpr.go`): when the conversion target is a slice-type literal and the sole argument is a `*types.TypeParam` with a `~[]E` slice core (`typeParamSliceCore` — the *same* recognizer the implicit path uses), it emits the SHARING `new slice<E>(x)` constructor, so explicit and implicit `~[]E`→`[]E` conversions land identically on the sharing ctor and preserve Go's slice-conversion aliasing. Genuine conversions are untouched: named-slice casts (`[]CaseRange(special)`) take the `isTypeConversion` cast path; string/nil sources are not type parameters; the `string|[]byte` union is handled by the block just above (`typeParamSliceCore` is nil for it). <!-- at the fix: output-neutral, every one of 1696 stdlib .cs files byte-identical across an old-vs-fixed reconvert, the behavioral corpus unchanged. --> (Guarded by the `ConstrainedSliceParamInPlace` behavioral test's `explicitReverseSeq` case — `reverse([]E(x))` over plain and named `~[]E` sources.)
@@ -1488,11 +1492,15 @@ The binary-operand wrap above, the per-argument cast and the bitwise compound ri
 operand that is already `T`. Guarded by `TypeParamUntypedConst` (fifteen arms over `~uint8 | ~uint32 | ~int8 |
 ~int64`, values vs Go) and `typeParamUntypedConst_test.go`.
 
-"Numeric" is `typeParamIsRealNumeric`: every term of the type set has an integer or float underlying. A set that
-mixes the two, or holds only floats, takes the same wraps, because golib's `ConvertToType<T>` has a `long`, a
-`ulong` and a `double` overload, one for every constant such a set admits: `v * 3` with `T ~int32 | ~float64` is
+"Numeric" is `typeParamIsNumeric`: every term of the type set has an integer, float or complex underlying. A set
+that mixes them, or holds only floats, takes the same wraps, because golib's `ConvertToType<T>` has a `long`, a
+`ulong`, a `double` and a `complex128` overload, one for every constant such a set admits: `v * 3` with `T ~int32 | ~float64` is
 `v * builtin.ConvertToType<T>(3)`, `v * 0.5` with `T ~float32 | ~float64` is `v * builtin.ConvertToType<T>(0.5D)`.
-A complex term excludes the set, since `ConvertToType` has no complex overload. Equality takes the generic
+A set with a complex term takes them too: `var sum T = 0` is `T sum = builtin.ConvertToType<T>(0);`, and `v == 1i`
+with `T ~complex64 | ~complex128` is `AreEqual(v, builtin.ConvertToType<T>(1D.i()))`. Each overload builds a
+`complex64` or a `complex128`, and a defined complex type through the `IGoComplexWrapper<T>` go2cs-gen gives it.
+A constant with an imaginary part goes in folded to its exact value, and the row `ComplexTypeParamConst` runs each
+position.<!-- src/tests/Behavioral/ComplexTypeParamConst/main.go --> Equality takes the generic
 `AreEqual<T>` once the constant is a `T`, so runtime's `fmin`, whose `x != 0` was `!AreEqual(x, 0)` (the object
 overload, a boxed `double` against a boxed `int`), is now
 `!AreEqual(x, builtin.ConvertToType<F>(0))`.<!-- src/core/runtime/minmax.cs fmin and fmax. --> A `var x T = 2`
@@ -1968,6 +1976,61 @@ non-self constraint and in a third under a self-referential one, and the embedde
      route applies and records nothing, since its options are zero and it would have cached an empty record set for the
      interface's package. With the probe and no wrapper, the value emitted `smaller<ж<third_ranked>>` (CS8917 x2). -->
 
+A written instantiation follows the same routes as an inferred call. When the callee reaches the type parameter only
+inside `[]N`, the call passes the constraint as the type argument and widens the slice element-wise, as the inferred
+call does; a `nil` argument passes `default` with no widening. When the callee reaches the type parameter directly, the
+type argument is the proxy:
+
+<!-- source: src/tests/Behavioral/ExplicitConstraintInstantiation/ExplicitConstraintInstantiation.go:33-38 -->
+```go
+	fmt.Println(lib.Walk[*item](nil))
+	fmt.Println(lib.Walk[*item](xs))
+	fmt.Println(lib.Walk(xs))
+
+	// A written instantiation of a callee that reaches T directly.
+	fmt.Println(lib.One[*item](xs[0]))
+```
+<!-- source: src/tests/Behavioral/ExplicitConstraintInstantiation/ExplicitConstraintInstantiation.cs.target:47-51 -->
+```csharp
+    fmt.Println(lib.Walk<lib.Namer>(default));
+    fmt.Println(lib.Walk<lib.Namer>(builtin.widen<ж<item>, lib.Namer>(xs, elemᴛ0 => new itemжNamer(elemᴛ0))));
+    fmt.Println(lib.Walk(builtin.widen<ж<item>, lib.Namer>(xs, elemᴛ0 => new itemжNamer(elemᴛ0))));
+
+    fmt.Println(lib.One<itemжNamerᴾ>(xs[0]));
+```
+
+A type parameter that no parameter or result mentions takes the proxy. The proxy keeps the type argument's identity,
+so `%T` of a `[]T` inside the callee still prints `[]*main.item`; the box would not satisfy the constraint, and the
+constraint itself would print as an interface:
+
+<!-- source: src/tests/Behavioral/ExplicitConstraintInstantiation/ExplicitConstraintInstantiation.go:41-42 -->
+```go
+	fmt.Println(viaGeneric[*item]())
+	f := viaGeneric[*item]
+```
+<!-- source: src/tests/Behavioral/ExplicitConstraintInstantiation/ExplicitConstraintInstantiation.cs.target:53-54 -->
+```csharp
+    fmt.Println(viaGeneric<itemжNamerᴾ>());
+    var f = global::go.golib.GoFuncValue.Of<Func<@string>>("ExplicitConstraintInstantiation.viaGeneric[*ExplicitConstraintInstantiation.item]", [GoWrapper("viaGeneric[...]")] () => viaGeneric<itemжNamerᴾ>());
+```
+
+Such a callee is refused, by name, if it assigns the type parameter's zero value to an interface, as any callee on
+the proxy route is (ruling 2): Go's zero value is a typed nil pointer, and the proxy's is a null reference.
+
+Guarded by: `ExplicitConstraintInstantiation`, output-compared against `go run`, which also covers exported functions
+whose results mention anonymous structs, in the main package and in `lib`. Refusal pinned by
+`TestNonSelfProxyRefusalsFireBySite` (`unreached-zero`).
+<!-- 2026-12-19, C1 N3 (COORD 20261218T100635Z). At 8445db4272 `lib.Walk[*item](nil)` and `viaGeneric[*item]()`
+     both emitted the box as the type argument (`lib.Walk<ж<item>>`, `viaGeneric<ж<item>>`, CS0311): a written
+     instantiation never reached the call-site routing, and a type parameter no argument reaches had no route. Three
+     cures: typeParamUnreached sends an unreached T to the proxy route; sliceOnlyConstraintTypeArg renders a written
+     `[]T`-only type argument as the constraint and elementWiseSliceWidening reads the callee's generic signature
+     instead of the instantiated one; a nil argument skips the widening, whose `widen(default, …)` was CS0121-ambiguous
+     between the slice and func overloads. CS0050 did not reproduce on this base: an exported function's anonymous
+     struct result lifts public (`Anon_R0`), including slice, pointer, map, tuple and unexported-field forms and reuse
+     of a lift first made inside a function. The func-typed result `func() struct{M int}` is refused as raw Go text
+     here and is cured by the nested-lift seat (claude/c1-nested-lift, 4e8f826ba9). -->
+
 A constraint with type TERMS beside its methods (`interface{ ~int; String() string }`) takes its
 implementer as a type argument instead: see
 [A constraint with a type term and methods takes its implementer as a type argument](#a-constraint-with-a-type-term-and-methods-takes-its-implementer-as-a-type-argument).
@@ -2073,8 +2136,9 @@ assembly. `OrTypedNilOf()` keeps a nil pointer's dynamic type, and `?.` keeps a 
 interface type argument holding nil converts to nil in Go too). A conversion whose target is itself a type parameter
 (`U(v)`) is not an interface conversion and keeps its own route. A POINTER type argument arrives as the
 constraint proxy, which holds a nil pointer as `ж<T>.NilBox` (as the ordinary pointer adapter does), so
-`ret[*P](nil)` is a non-nil interface holding `(*P)(nil)`, as in Go. The ZERO value of such a type argument is not
-covered: see [Known issues](../KnownIssues.md#pointer-type-argument-zero-value-through-a-method-constraint).
+`ret[*P](nil)` is a non-nil interface holding `(*P)(nil)`, as in Go. The ZERO value of such a type argument is a
+null proxy, which would convert to Go's nil interface, so returning, sending or storing it as an interface is refused
+by name (`GO2CS2005`): see [Known issues](../KnownIssues.md#pointer-type-argument-zero-value-through-a-method-constraint).
 
 Limit: the assert costs a type test and, the first time per dynamic type and interface, a binder lookup that
 golib caches. Only the sites the constraint does not reach pay it.
@@ -3138,8 +3202,8 @@ internal static @string toStr<T>(T t)
 The same conversion covers Go's `T(s)` and `var s T = "a"`, which declares `T` rather than `any`, and a switch over `T`: a label that meets `T` is a call, never a C# constant, so it takes a `when` guard (`case var ᴛ when AreEqual(ᴛ, builtin.StringToType<T>("off"u8))`, and in a tagless switch `case {} when t > builtin.StringToType<T>("m")`). A numeric type parameter's labels take the same guard over `ConvertToType<T>`. Conversions out of `T` read it through the byte sequence: `[]byte(t)` is `t.ToSlice()`, `[]rune(t)` is `slice<rune>(t.ToGoString())`, `Mode(t)` is `((Mode)t.ToGoString())` and `copy(b, t)` is `copy(b, t.ToGoString())`. A `min` or `max` of three or more arguments over any type parameter nests as two-argument calls, `min(min(a, b), builtin.StringToType<T>("m"u8))`: golib's many-argument overload asks `IComparable<T>`, which the emitted constraint does not carry, and Go's rule over n values is its pair rule applied left to right (NaN and signed zero included). The comparison is the reason the conversion is not optional: without it `t == c` compared a `Mode` with an `@string` through `AreEqual`'s object overload and answered false where Go answers true.
 
 `StringToType<T>` throws `NotSupportedException` only for a type argument that lacks the `IGoStringWrapper<T>` member, and go2cs-gen gives that member to every defined string type, hand-owned files included; the one type that could lack it is a hand-written struct that does not pass through go2cs-gen, and no string-only constraint in std is instantiated with one.
-<!-- the throw: src/core/golib/builtin.TypeParamConversions.cs:424 `StringWrapperOf<T>.Instance ?? throw new NotSupportedException`; the member:
-     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:748 `.FromString(@string value) => new`.
+<!-- the throw: src/core/golib/builtin.TypeParamConversions.cs:469 `StringWrapperOf<T>.Instance ?? throw new NotSupportedException`; the member:
+     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:749 `.FromString(@string value) => new`.
      Census of string-only constraints in std instantiated with a hand-written struct: 0 (C1, the CS0315 ~string seat). -->
 
 The conversion is a separate method rather than a `ConvertToType<T>(@string)` overload: `@string` converts implicitly from a rune, so an `@string` overload would make the numeric `ConvertToType<T>(int literal)` calls ambiguous.

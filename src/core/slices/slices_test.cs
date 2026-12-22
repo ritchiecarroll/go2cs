@@ -1162,7 +1162,7 @@ internal partial struct TestReplace_type /*dyn*/ {
 }
 
 public static void TestReplace(ж<testing.T> t) {
-    foreach (var (_, test) in range(slice<TestReplace_type>([
+    foreach (var (_, test) in range(new TestReplace_type[]{
         new(), // all zero value
         new(
             s: [1, 2, 3, 4],
@@ -1188,7 +1188,7 @@ public static void TestReplace(ж<testing.T> t) {
             i: 0,
             j: 1
         )
-    ]))) {
+    }.slice())) {
         var (ss, vv) = (Clone<slice<nint>, nint>(test.s), Clone<slice<nint>, nint>(test.v));
         var want = naiveReplace(ss, test.i, test.j, vv.ꓸꓸꓸ);
         var got = Replace(test.s, test.i, test.j, test.v.ꓸꓸꓸ);

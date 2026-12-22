@@ -484,6 +484,11 @@
   remains: a capacity of exactly `-1` in a generic function that makes its type parameter (Known issues).
   <!-- golib slice.cs, the constructors a written capacity binds to; go2cs-gen ISliceTypeTemplate for a named slice; row
        MakeSlicePanicRange. -->
+- SEAT claude/c2-literal-interface-field — **An interface value of one type builds in a struct literal's field of
+  another.** With `type holder struct{ O Obj }` and `dp` a `Dep`, another interface that has `Obj`'s methods without
+  embedding it, `holder{dp}` did not build (CS1503). `holder{O: dp}` and `holder{Obj(dp)}` did, and all three now do.
+  <!-- convCompositeLit.go recordStructFieldInterfaceCasts; behavioral row LiteralInterfaceField; the account-A reviewer's
+       finding, COORD 2026-12-22. -->
 - SEAT claude/g-unsafe-slice-array-pointer — **Fixed: a write through `unsafe.Slice` over an array or a
   variable's bytes was lost.** `unsafe.Slice((*byte)(unsafe.Pointer(&a)), len(a))` over a `[4]byte`, the bytes of a
   slice's elements, and the same over a `[2]uint32`, an
