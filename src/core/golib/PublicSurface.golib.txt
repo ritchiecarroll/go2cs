@@ -474,6 +474,8 @@ go.array<T> :: method static System.Boolean op_Inequality(go.array<T>, go.NilTyp
 go.array<T> :: method static System.Boolean op_Inequality(go.array<T>, go.array<T>)
 go.array<T> :: method static T[] op_Implicit(go.array<T>)
 go.array<T> :: method static go.array<T> Alias(go.slice<T>, System.IntPtr)
+# Ruled 2026-12-22: converter-emitted, (*[N]T)(s)[i] read where it stands (src/go2cs/sliceArrayRead.go).
+go.array<T> :: method static go.array<T> Read(go.slice<T>, System.IntPtr)
 go.array<T> :: method static go.array<T> op_Implicit(System.Memory<T>)
 go.array<T> :: method static go.array<T> op_Implicit(System.ReadOnlyMemory<T>)
 go.array<T> :: method static go.array<T> op_Implicit(System.ReadOnlySpan<T>)

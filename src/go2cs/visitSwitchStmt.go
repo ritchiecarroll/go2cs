@@ -693,8 +693,9 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 					}
 				}
 
-				// A label is compared with the tag by `==`, so a complex tag gives it its own type
-				if tag != nil && !needAreEqualClose {
+				// A label is compared with the tag by `==`, so a complex tag gives it its own type. An untyped constant
+				// as the tag (`switch xi`) is emitted as golib's UntypedComplex, which the label already matches.
+				if tag != nil && !needAreEqualClose && (v.info.Types[tag].Value == nil || !v.onlyUntypedConstants(tag)) {
 					labelExpr, _ = v.complexConstOperand(expr, labelExpr, v.info.TypeOf(tag))
 				}
 
