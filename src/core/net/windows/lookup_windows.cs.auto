@@ -161,7 +161,7 @@ internal static partial (slice<IPAddr>, error) lookupIP⁔(/*this*/ ж<Resolver>
         defer(syscall.FreeAddrInfoW, result, ref ᒐ);
         var addrs = new slice<IPAddr>(0, 5);
         for (; result != nil; result = result.Next) {
-            @unsafe.Pointer addr = (@unsafe.Pointer)(uintptr)(result.Addr);
+            @unsafe.Pointer addr = @unsafe.Pointer.FromPinnedBox<EmptyStruct>(result.Addr);
             switch (result.Family) {
             case var ᴛ when ᴛ == syscall.AF_INET: {
                 var a = (@unsafe.Pointer.To<syscall.RawSockaddrInet4>(addr)).Addr.Clone();
@@ -278,7 +278,7 @@ internal static (nint, error) lookupPort⁔(/*this*/ ж<Resolver> Ꮡr, context.
     if (result == nil) {
         return (0, new DNSErrorжerror(newDNSError(syscall.EINVAL, network + "/"u8 + service, ""u8)));
     }
-    @unsafe.Pointer addr = (@unsafe.Pointer)(uintptr)(result.Addr);
+    @unsafe.Pointer addr = @unsafe.Pointer.FromPinnedBox<EmptyStruct>(result.Addr);
     switch (result.Family) {
     case var ᴛ when ᴛ == syscall.AF_INET: {
         var a = @unsafe.Pointer.To<syscall.RawSockaddrInet4>(addr);

@@ -122,12 +122,12 @@ public static partial class gen_package
     public partial interface Value {}
     public partial interface Word {}
     public partial interface wrap<T> {}
-    public partial struct Array<T, TΔValue> {}
+    [GoTypeArgs("T")] public partial struct Array<T, TΔValue> {}
     public partial struct File {}
     public partial struct Func {}
     public partial struct Mask64 {}
     public partial struct Mask8 {}
-    public partial struct Ptr<T, TΔValue> {}
+    [GoTypeArgs("T")] public partial struct Ptr<T, TΔValue> {}
     public partial struct Uint64 {}
     public partial struct Uint64x8 {}
     public partial struct Uint8x64 {}
