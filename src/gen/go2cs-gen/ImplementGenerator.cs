@@ -906,6 +906,84 @@ public class ImplementGenerator : ISourceGenerator
                                 embedHopDeepPaths[deepMethod] = $".of({packageClassName}.{hopSimpleName}.Ꮡ{fieldName})";
                         }
                     }
+
+                    // The same through a value embed of ANOTHER package's struct, or through several levels:
+                    // `byPointer[T] struct{ *cache[string, T] }`, whose cache[K, V] embeds sync.RWMutex, gives
+                    // `this.cache.of(cache<@string, T>.ᏑRWMutex).Lock()`. The path is written from the symbols, which
+                    // hold each hop's type arguments in the adapter's own terms.
+                    ITypeSymbol hopOwner = structType is INamedTypeSymbol { IsGenericType: true } && !closed ? structType.OriginalDefinition : structType;
+
+                    if (StructDeclarationSyntaxExtensions.GetPointerEmbeds(hopOwner).FirstOrDefault(embed => embed.Name == embedHops[0].Name).Type is { } hopSymbol)
+                        addDeepValueEmbedPaths(hopSymbol, hopDecl, hopCompilation);
+                }
+            }
+
+            void addDeepValueEmbedPaths(INamedTypeSymbol hopSymbol, StructDeclarationSyntax hopDecl, Compilation hopCompilation)
+            {
+                IAssemblySymbol currentAssembly = syntaxContext.SemanticModel.Compilation.Assembly;
+                HashSet<string> provided = new(embedHopBoxMethods.Concat(embedHopValueMethods).Concat(embedHopDeepPaths.Keys), StringComparer.Ordinal);
+                List<(INamedTypeSymbol Type, StructDeclarationSyntax Decl, Compilation Compilation, string Path)> level = [(hopSymbol, hopDecl, hopCompilation, "")];
+
+                // Level by level, so the shallowest declaration of a name is the one kept (Go's rule).
+                for (int depth = 0; depth < 4 && level.Count > 0; depth++)
+                {
+                    List<(INamedTypeSymbol, StructDeclarationSyntax, Compilation, string)> next = [];
+                    HashSet<string> levelNames = new(StringComparer.Ordinal);
+
+                    foreach ((INamedTypeSymbol type, StructDeclarationSyntax decl, Compilation declCompilation, string path) in level)
+                    {
+                        levelNames.UnionWith(GetEmbeddedInterfaceFieldMembers(type).SelectMany(field => field.Members));
+
+                        // A generic value embed too (`struct{ gcache[K, V] }`), which GetEmbeddedValueHopNames leaves out.
+                        foreach ((string embedName, TypeSyntax embedTypeSyntax) in decl.EmbedDeclarations(declCompilation))
+                        {
+                            if (ResolveValueEmbedType(type, embedName) is not { TypeKind: TypeKind.Struct } embedType)
+                                continue;
+
+                            string embedTypeName = embedTypeSyntax.ToString();
+
+                            if (embedTypeName.StartsWith($"{PointerPrefix}<", StringComparison.Ordinal))
+                                continue;
+
+                            string embedPath = $"{path}.of({type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}.{AddressPrefix}{GetUnsanitizedIdentifier(embedName)})";
+                            bool foreign = !SymbolEqualityComparer.Default.Equals(embedType.ContainingAssembly, currentAssembly);
+
+                            HashSet<string> boxMethods = foreign
+                                ? StructDeclarationSyntaxExtensions.GetForeignBoxReceiverMethodNames(embedType, currentAssembly)
+                                : StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNames(embedTypeName, declCompilation);
+
+                            // An extension this file's usings cannot see is reached through the forwarder the hop's own
+                            // type has for it, which binds on the hop's box.
+                            bool visible = !foreign || HostNamespaceVisible(embedType.ContainingType?.ContainingNamespace?.ToDisplayString() ?? "", packageNamespace);
+
+                            foreach (string boxMethod in boxMethods.Where(name => !provided.Contains(name)))
+                            {
+                                levelNames.Add(boxMethod);
+
+                                if (visible)
+                                    embedHopDeepPaths[boxMethod] = embedPath;
+                                else
+                                    embedHopBoxMethods.Add(boxMethod);
+                            }
+
+                            if (foreign)
+                            {
+                                levelNames.UnionWith(StructDeclarationSyntaxExtensions.GetForeignValueReceiverMethods(embedType, currentAssembly).Keys);
+                                continue;
+                            }
+
+                            (StructDeclarationSyntax? embedDecl, Compilation? embedCompilation) = context.GetStructDeclaration(embedTypeName);
+
+                            if (embedDecl is null || embedCompilation is null)
+                                continue;
+
+                            levelNames.UnionWith(embedDecl.GetExtensionMethods(embedCompilation).Select(method => GetSimpleName(method.Name)));
+                            next.Add((embedType, embedDecl, embedCompilation, embedPath));
+                        }
+                    }
+
+                    provided.UnionWith(levelNames);
+                    level = next;
                 }
             }
 
@@ -1379,6 +1457,16 @@ public class ImplementGenerator : ISourceGenerator
                         string currentTypeName = structName;
                         INamedTypeSymbol? currentTypeSymbol = structType as INamedTypeSymbol;
 
+                        // A generic struct's adapter is over the struct's own parameters, `cacheжLocker<K, V>`, or, as a
+                        // closed carrier, over one instantiation; the projection names the type the same way.
+                        if (currentTypeSymbol is { IsGenericType: true })
+                        {
+                            if (!closed)
+                                currentTypeSymbol = currentTypeSymbol.OriginalDefinition;
+
+                            currentTypeName = currentTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+                        }
+
                         for (int depth = 0; depth < maxDepth && currentDecl is not null; depth++)
                         {
                             List<(string Name, string TypeName)> valueEmbedHops = currentDecl.GetEmbeddedValueHopNames(currentCompilation!);
@@ -1419,7 +1507,10 @@ public class ImplementGenerator : ISourceGenerator
                             receiver = $"{receiver}.of({EscapeCsKeyword(currentTypeName)}.{AddressPrefix}{GetUnsanitizedIdentifier(embedName)})";
                             (currentDecl, Compilation? embedCompilation) = context.GetStructDeclaration(embedTypeName);
                             currentCompilation = embedCompilation;
-                            currentTypeName = embedTypeName;
+                            // Below a generic struct the declared spelling names that struct's parameters; the symbol has the arguments.
+                            currentTypeName = currentTypeSymbol is { IsGenericType: true } && embedTypeSymbol is not null
+                                ? embedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
+                                : embedTypeName;
                             currentTypeSymbol = embedTypeSymbol;
 
                             if (StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNames(embedTypeName, syntaxContext.SemanticModel.Compilation).Contains(methodName))
@@ -3729,7 +3820,7 @@ public class ImplementGenerator : ISourceGenerator
 
                 if (!SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, current))
                 {
-                    if (PublicInstanceMethodNames(type)?.Contains(member) is true)
+                    if (HoldsUnrankedForwarder(type, member) || PublicInstanceMethodNames(type)?.Contains(member) is true)
                         return (false, null);
 
                     continue;
@@ -3757,6 +3848,29 @@ public class ImplementGenerator : ISourceGenerator
         }
 
         return (true, null);
+    }
+
+    // Whether another assembly's struct, which GoMethodEntryDepth found no depth for, holds member all the same: by a
+    // forwarder with no mark, written by a go2cs-gen that did not mark it. Go reaches it at a depth not known here.
+    private static bool HoldsUnrankedForwarder(INamedTypeSymbol type, string member)
+    {
+        if (type.ContainingType is not INamedTypeSymbol packageClass)
+            return false;
+
+        IEnumerable<IMethodSymbol> crossPackage = GoMethodHosts.CrossPackageForwarderClass(type)?.GetMembers(member).OfType<IMethodSymbol>() ?? [];
+
+        foreach (IMethodSymbol method in GoMethodHosts.PackageMethods(packageClass, type, member).Concat(crossPackage))
+        {
+            if (method is not { IsStatic: true, Parameters.Length: > 0 })
+                continue;
+
+            ITypeSymbol receiver = method.Parameters[0].Type is INamedTypeSymbol { Name: PointerPrefix, TypeArguments: [var element] } ? element : method.Parameters[0].Type;
+
+            if (SymbolEqualityComparer.Default.Equals(receiver.OriginalDefinition, type.OriginalDefinition))
+                return true;
+        }
+
+        return false;
     }
 
     // Whether type has a Go field named name: an instance field of the struct, embedded or not.
