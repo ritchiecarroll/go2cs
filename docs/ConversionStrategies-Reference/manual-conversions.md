@@ -1358,7 +1358,7 @@ the two headers' slices. The pull forwards only when its signature has the shape
 iterator's box with a `ref` to its key and element words, and a slice header, whose `Data` and `Len` are passed because
 the puller's header struct is its own type:
 
-<!-- source: src/tests/Behavioral/ReflectSliceLinknamePull/main.cs -->
+<!-- source: src/tests/Behavioral/ReflectSliceLinknamePull/main.cs:48-54 -->
 ```csharp
 /*linkname*/ internal static partial @unsafe.Pointer unsafe_NewArray(@unsafe.Pointer rtype, nint length) {
     return reflect.GoLinknameUnsafeNewArray(rtype, length);
@@ -5439,7 +5439,7 @@ exactly what the descriptor's **dims cargo** already carries for every declared 
 construction is the `(managed type, dims)` pair `abi.TypeOf` reaches from a live `[n]T` value. The hand-own
 `reflect/value_impl.cs` builds it, beside its sibling constructor `PointerTo`:
 
-<!-- source: src/core/reflect/value_impl.cs:4155-4177 -->
+<!-- source: src/core/reflect/value_impl.cs:4209-4231 -->
 ```csharp
 public static Type ArrayOf(nint length, Type elem) {
     if (length < 0) {
