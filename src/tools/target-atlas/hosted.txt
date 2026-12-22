@@ -1,3 +1,2 @@
-# the train 39 assembly 7cc3e2bd64 with the test host's start-up outside the module initializers 76ba17753c
-build 5
-test 5
+# the train 39 assembly 7cc3e2bd64 with the test host's start-up outside the module initializers, corrected
+test 14
