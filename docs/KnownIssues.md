@@ -4154,28 +4154,25 @@ to keep it anonymous) at package level, and use that name in every function.
      AnonymousStructAssertTests for the panic. `==` and interface map keys (C3, claude/c3-anon-struct-equality,
      2026-12-22): row AnonStructEquality; both were listed here before. The four matches Go refuses were measured on linux/amd64 beside go run. -->
 
-## A method value of a method a generic or function-local defined type promotes does not build {#a-method-value-of-a-method-a-generic-or-function-local-defined-type-promotes-does-not-build}
+## A method value of a method a function-local defined type promotes does not build {#a-method-value-of-a-method-a-generic-or-function-local-defined-type-promotes-does-not-build}
 
 A type defined over a struct promotes the methods of the struct's embedded fields, as Go says, and calling one works:
-`g.Set(1)`. For two such types a method VALUE of one does not build, because go2cs emits no promoted method-set
-entries for them:
+`l.Set(1)`. For a type defined in a function body (`type local base` inside `main`) a method VALUE of one does not
+build, because go2cs emits no promoted method-set entries for it: `f := l.Set` names `Ꮡl.Set`, which the pointer box
+does not have (CS1061), and `f := (&l).Set` binds no `Set` for the box (CS1929).
 
-- a generic defined type (`type G[T any] base[T]`): `f := g.Set` or `f := (&g).Set` names `Ꮡg.Set`, which the
-  pointer box does not have (CS1061);
-- a type defined in a function body (`type local base` inside `main`): `f := l.Set` names `Ꮡl.Set` (CS1061), and
-  `f := (&l).Set` binds no `Set` for the box (CS1929).
+A type defined at package level is not affected, with go2cs releases after 1.26.11.1 also a generic one
+(`type G[T any] base[T]`).
 
-A type defined at package level over a non-generic struct, or over an instantiation such as `type G base[int]`, is
-not affected.
-
-Workaround: bind the method through the embedded field (`f := g.inner.Set`), or wrap the call in a function
-literal (`f := func(v int) { g.Set(v) }`). Both convert, and run as Go does.
+Workaround: declare the type at package level, bind the method through the embedded field (`f := l.inner.Set`), or
+wrap the call in a function literal (`f := func(v int) { l.Set(v) }`). They convert, and run as Go does.
 <!-- 2026-12-19 (H, claude/h-defined-embed-addr off e1e1c70955; COORD ruling 20261219T104513Z item 4, "LIST it in
      KnownIssues, not folded"): measured at e1e1c70955 while rooting `(&d).Set(8)`. `gf := (&g).Set` and `gf := g.Set`
      on `gdefined[string]` both emit `var gf = Ꮡg.Set;`, CS1061 at build. definedTypePromotedForwarders.go states the
      gap ("Not covered: a generic defined type"). Both workarounds verified end to end at 518e07c40e's converter: they
-     build and print 42 and 43 as go run does (runs/dset/e2e). Pin: TestGenericDefinedMethodValueKnownIssuePinned
-     (src/go2cs/genericDefinedMethodValuePin_test.go). -->
+     build and print 42 and 43 as go run does (runs/dset/e2e). Pin: TestLocalDefinedMethodValueKnownIssuePinned
+     (src/go2cs/genericDefinedMethodValuePin_test.go). 2026-12-22 (P2, claude/p2-generic-defined-entries): the generic
+     arm is cured, row ForeignGenericInstantiations (defined.go), and left the entry. -->
 <!-- 2026-12-19 (H, claude/h-defined-embed-addr; the A review of item 4, SHOULD-FIX 3, via COORD 20261219T165727Z): the
      entry said every type defined over a non-generic struct was unaffected; a FUNCTION-LOCAL one is not, as
      definedTypePromotedForwarders.go:38#e6abe8 states ("Not covered: a generic defined type, and a type declared in a function

@@ -1342,6 +1342,22 @@ calling the method through the embed path Go's promotion walks:
 [global::go.GoPromoted(Depth = 1)] public static @string GetKind(this List recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<List, metav1.List>(ref recvᴛ).TypeMeta.GetKind();
 ```
 
+- **A generic defined type's entries are generic methods over its own type parameters.** With
+  `type gdefined[T comparable] gbase[T]`, where `gbase` embeds `counter`:
+
+  <!-- source: src/tests/Behavioral/ForeignGenericInstantiations/defined.cs.target:31-32 -->
+  ```csharp
+  // Go method set entry for 'gdefined.Add()', which gbase promotes from an embedded field; gdefined is defined over it.
+  [global::go.GoPromoted(Depth = 1)] internal static nint Add<T>(this ref gdefined<T> recvᴛ, nint n) => global::System.Runtime.CompilerServices.Unsafe.As<gdefined<T>, gbase<T>>(ref recvᴛ).counter.Add(n);
+  ```
+
+  The type parameters and their clauses are the ones the type itself is declared with. Without the entries a call
+  still went through the embed, but a method value named nothing (CS1061), and the adapter of an interface the type
+  satisfies bound no method (CS1929). A type declared in a function body still has no entries.
+  Guarded by `ForeignGenericInstantiations` (defined.go): value, pointer and pointer-embed methods, a third package's
+  methods, a chain of defined types, a constraint with a method, a type of another package, and method values,
+  method expressions, defers and run-time assertions through them.
+
 - **The entry brings the method's package namespace into scope.** `GetKind` is an extension method
   of the package that declares it, and a file can reach that package only through an aliased import
   (`using metav1 = …;`) that calls none of its methods. k8s.io/api core/v1's `type List metav1.List`
