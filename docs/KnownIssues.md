@@ -504,28 +504,59 @@ one array, `[3 * 4]int`. Keep the pointer to the struct rather than finding it f
      in silence; GO2CS2009 warned at the conversion. golib NativeExtent; GolibTests OutsideItsArrayTests. Measured with a
      converted probe of 13 shapes against go run. -->
 
-## The distance between two addresses in a struct that holds a pointer can be wrong {#the-distance-between-two-addresses-in-a-struct-that-holds-a-pointer-can-be-wrong}
+## In a struct that holds a pointer, the number of a field's address is not the struct's plus the offset {#the-distance-between-two-addresses-in-a-struct-that-holds-a-pointer-can-be-wrong}
 
-**Symptom.** For `type T struct { a int32; b int64; p *int }` and `t` a `T`, Go's
-`uintptr(unsafe.Pointer(&t.b)) - uintptr(unsafe.Pointer(&t))` is 8. Here it is a very large number, with no panic and no
-warning. The same holds for the distance from an array of pointers to one of its elements. The distance between two fields of
-such a struct can also be another number than in Go, even a negative one, and the address of the first field, as a number,
-is not the address of the struct. A string, slice, map, channel, func, interface or array in the struct has the same effect
-as a pointer.
+**Symptom.** For `type T struct { a int32; b int64; p *int }` and `t` a `*T`, three things that Go promises are false here,
+with no panic and no warning:
+
+- `uintptr(unsafe.Pointer(&t.b)) - uintptr(unsafe.Pointer(t))` is 8 in Go. Here it is a very large number. A field of a struct
+  inside `t` is the same.
+- `uintptr(unsafe.Pointer(&t.a)) == uintptr(unsafe.Pointer(t))`, for the first field, is true in Go and false here.
+- A `map[uintptr]string` whose keys were made from the struct, `uintptr(unsafe.Add(unsafe.Pointer(t), unsafe.Offsetof(t.b)))`,
+  has no entry for `uintptr(unsafe.Pointer(&t.b))`.
+
+The distance between two fields of such a struct can also be another number than in Go, even a negative one. A string, slice,
+map, channel, func, interface or array in the struct has the same effect as a pointer. The same holds for the distance from an
+array of pointers to one of its elements. The pointers themselves are right: `unsafe.Pointer(&t.a) == unsafe.Pointer(t)`
+is true, they read and write the field, and `unsafe.Offsetof` gives Go's numbers. In a struct of numbers alone, and between
+two elements of one array or slice, the numbers are as in Go too.
 
 **Cause.** .NET may move a value that holds references and lays out its fields in its own order; a Go array here holds one,
 to storage of its own. The address of such a value is a number go2cs makes for it, while the address of a field without
 references is the place where the field is at that moment.
 
-**Workaround.** Use `unsafe.Offsetof(t.b)` for the distance; it is Go's number for every struct. A pointer made with it,
-`(*int64)(unsafe.Add(unsafe.Pointer(&t), unsafe.Offsetof(t.b)))`, works as in Go. In a struct of
-numbers alone, and between two elements of one array or slice, the distances are Go's.
+**Workaround.** Compare pointers, not their numbers, and use `unsafe.Pointer` as the key of such a map. Use
+`unsafe.Offsetof(t.b)` for the distance. To reach a field, start from the struct:
+`(*int64)(unsafe.Add(unsafe.Pointer(t), unsafe.Offsetof(t.b)))` works as in Go, and equals `&t.b`.
 <!-- 2026-12-22, C1, COORD's ruling: an entry and no cure in this release. Measured on master 69fd4a1f5f, linux-x64 JIT, with
      a converted probe against go run (go1.26.12): field minus struct 9223512648745812424 for 8, second field minus first -8
      for 8, first field minus struct not 0, &a[2] minus &a over a [3]*int 9223512640156042200 for 16; right: a struct with no
      reference, &a[2] minus &a[0], &x[1] minus &x[0] over a slice of such structs, and Add or uintptr arithmetic with
      Offsetof. A second probe: two reference fields, a string and two pointers, 8 for 32 and a huge number for 16; each kind
      named above, field minus struct, huge for 8. The struct answers an order token (bit 63 set, ManagedPointerTokens). -->
+<!-- 2026-12-22, P1 (COORD 20261222T224526Z, the account-A reviewer's find): the first field, the nested field and the map.
+     Run beside go run at d6674f77b3 over the library of 3103e696db, linux: a struct with a pointer, one with a string and
+     one with a [3]int32, each as new(T), a local, a package variable or a slice element: every number form false, every
+     pointer form true. A struct of numbers with a nested struct, in the same places: all as Go. -->
+
+## A pointer made from a number kept in a variable is not equal to the variable's own pointer {#a-pointer-made-from-a-number-kept-in-a-variable-is-not-equal-to-the-variables-own-pointer}
+
+**Symptom.** With `s` a `[]int64`, `n := uintptr(unsafe.Pointer(&s[0])) + 16` and `y := (*int64)(unsafe.Pointer(n))`, Go's
+`y == &s[2]` is true. Here it is false, although `y` reads and writes `s[2]`. A `map[*int64]string` finds no entry for `y`
+that was stored under `&s[2]`, and a loop that adds 8 to a `uintptr` until it reaches the pointer of an element never finds
+it. Nothing reports it. It is the same with an array, and with a field of a struct of numbers.
+
+**Cause.** A pointer here knows the variable it points to, and a `uintptr` is a number alone, as in Go. The pointer made from
+it knows the place in memory and not the variable, so the two pointers compare unequal. Go's own rules do not allow a
+`uintptr` kept in a variable to be converted back, and `go vet` reports it (`possible misuse of unsafe.Pointer`).
+
+**Workaround.** Keep the pointer and not the number: `(*int64)(unsafe.Add(unsafe.Pointer(&s[0]), 16))`, or both conversions in
+one expression, `unsafe.Pointer(uintptr(unsafe.Pointer(&s[0])) + 16)`, as Go's rules ask. Both equal `&s[2]`.
+<!-- 2026-12-22, P1 (COORD 20261222T224526Z, the account-A reviewer's find on a new([4]pt)). Run beside go run at d6674f77b3
+     over the library of 3103e696db, linux: false for an array of structs, an array and a slice of int64, a slice element
+     that is a struct, and two fields of a struct of numbers; the views of the array the reviewer kept alive make no
+     difference. As Go: both workarounds, the numbers of the two pointers, and a number converted back unchanged from
+     &arr[2].y. A walk from the struct's own number in a struct that holds a pointer is as Go too. -->
 
 ## A large array pointer over a slice of another type, kept in a variable, cannot be sliced {#a-large-array-pointer-over-a-slice-of-another-type-kept-in-a-variable-cannot-be-sliced}
 
@@ -1581,29 +1612,47 @@ on the division; the converted program panics first, so `bump` never runs.
 **Workaround.** Make the call its own statement first, then read the variable: `b := bump()` and then
 `x := pick(g, b)` reads `g` after the call in both languages.
 
-## A multiple assignment that panics can leave other values than in Go {#a-multiple-assignment-that-panics-can-leave-other-values-than-in-go}
+## An assignment that panics can leave other values than in Go {#a-multiple-assignment-that-panics-can-leave-other-values-than-in-go}
 
-**Symptom.** One statement assigns several targets and panics part way. The program then reads one of the targets, in a
-deferred function or after it recovers. Two forms can leave another value there than Go does. In both, `x` has three
-elements:
+**Symptom.** An assignment panics part way, and the program recovers and then reads one of its targets, or returns one as
+a named result. It can find another value there than in Go, and nothing reports it. An assignment that does not panic is
+right. There are three forms, with `x` a slice of three elements:
 
-- `x[1], x[3] = 4, 5`: Go stores `x[1]` and then panics, so `x[1]` is 4. In the converted program `x[1]` keeps its old
-  value. `v, x[3] = f()`, where `f` returns two results, loses the store to `v` in the same way.
-- `n, v := 2, x[9]`, where `n` already exists: Go panics before it stores anything, so `n` keeps its old value. In the
-  converted program `n` is 2. It is the same where the later value is a division by zero, a failed type assertion
-  `i.(string)` or a read through a nil pointer, and for `n, _ = 2, x[9]`. Where `n` is a named result, a function that
-  recovers returns 2 and Go's returns the old value. Nothing reports it.
+- **A target panics.** In `x[1], x[3] = 4, 5` Go stores `x[1]` and then panics, so `x[1]` is 4. In the converted program
+  `x[1]` keeps its old value. `v, x[3] = f()`, where `f` returns two results, loses the store to `v` in the same way, and so
+  does a store through a nil pointer, `total, p.x = 9, 1`. A store to a nil map is right.
+- **A later value panics.** In `n, v := 2, x[9]`, where `n` already exists, Go panics before it stores anything, so `n` keeps
+  its old value. In the converted program `n` is 2. It is the same where the later value is a division by zero, a failed
+  type assertion `i.(string)` or a read through a nil pointer, and for `n, _ = 2, x[9]`.
+- **One target that panics.** In `x[k] = bump()` with `k` past the end, `p.x = bump()` through a nil pointer and
+  `*p = bump()` through a nil `*int`, Go calls `bump` first and then panics on the target. The converted program can panic
+  before the call, and then what `bump` does is missing. Where the right side panics as well, `x[k] = 7 / zero`, the
+  program recovers the target's panic and not the division's.
 
 **Cause.** Go evaluates the right side first, and then stores the targets from left to right. go2cs writes the first form
-as one C# deconstruction, which finds the location of every target before it stores any of them. It can write the second
-form as one statement per target, so `n` is stored before `x[9]` is read.
+as one C# assignment, which finds the location of every target before it stores any of them. That form stays because a swap,
+`a[i], a[j] = a[j], a[i]`, reads as it does in Go. It can write the second form as one statement per target, so `n` is
+stored before `x[9]` is read. In the third, C# finds the target before it evaluates the right side.
 
 **Workaround.** Use separate statements in the Go: `x[1] = 4` and then `x[3] = 5`; `a, b := f()`, then `v = a` and
-`x[3] = b`; `v := x[9]` and then `n = 2`.
+`x[3] = b`; `v := x[9]` and then `n = 2`; `r := bump()` and then `x[k] = r`.
 <!-- 2026-12-22, P1, from P3's verdict on claude/p1-order-and-address (its note 1, COORD 20261222T215026Z): the second
      form's list. Run beside go run at that seat's tip, linux: a named result reads 7 for Go's 1 with an index, 10/zero,
      i.(string), *p and p.v; a captured x, _ = 7, s[k] the same; a package variable with i.(string) and _ reads 9 for 1.
      As Go: x, y = 7, s[k] with two existing targets, a call that panics, and the workaround. -->
+<!-- 2026-12-22 (C4 finding 13, COORD's ruling: a documented difference). C# evaluates every target of a deconstruction,
+     `(x[1], x[k]) = (4, 5)`, before it stores the first value, and the targets are refs. The form stays because
+     `a[i], a[j] = a[j], a[i]` has to read as it does in Go. Measured on linux/amd64 against go run at 1.26.12: the slice
+     index and the nil pointer differ, the nil map and the separate statements match.
+     The single assignment: 2026-12-22, COORD 20261222T185751Z. 41 forms run beside go1.26.12 at 7ccae01acc. Late there:
+     an array or slice element whose index is a call, a nil pointer to an array, and a field or a dereference through a
+     nil pointer that is a local variable; also `a[idx(k)] += bump()` on an array and `a[k], b = two()`. As Go: an index
+     that is a plain variable, a package-level pointer, a nil map, and the two-statement form. -->
+<!-- 2026-12-22, P1 (COORD 20261222T224526Z): one entry of two, this one and "A parallel assignment that panics leaves the
+     variables before the panic unassigned". Neither was published and no page linked to the second, so its anchor is gone.
+     The third form run again beside go run at d6674f77b3, bump a package function: late for a slice and an array with an
+     index that is a plain local variable too, which the note above lists as right. As Go: a package-level slice or pointer,
+     and bump a func literal in a local variable. -->
 
 ## An assignment of a whole array or struct and of one of its own elements or fields, in one statement, keeps the whole value {#an-assignment-of-a-whole-array-and-one-of-its-elements}
 
@@ -3707,28 +3756,6 @@ function's result type spells the struct (`func Rows() []struct{ N int }`).
 <!-- 2026-12-22 (C4 finding 1, seat claude/c4-anon-slice-assert): measured on linux/amd64 with a two-package module, the
      slice of a struct, the slice of an interface, the exported result type, the alias and a defined type. Before the
      seat the converter refused every such assertion by name. -->
-
-## A parallel assignment that panics leaves the variables before the panic unassigned {#a-parallel-assignment-that-panics-leaves-the-variables-before-the-panic-unassigned}
-
-Go assigns `x[1], x[k] = 4, 5` from left to right, so with `k` out of range `x[1]` is 4 when the panic starts. In the
-converted program `x[1]` keeps its old value. The same holds for a store through a nil pointer, `total, p.x = 9, 1`, where Go
-leaves 9 in `total`; a store to a nil map is right. The panic and its message are Go's, and an assignment that does not
-panic is right. Only a program that recovers and then reads one of those variables can tell. **Workaround:** write the
-assignments as separate statements, `x[1] = 4` and then `x[k] = 5`.
-
-A single assignment can panic too early. In `a[idx(9)] = bump()`, `p.x = bump()` through a nil pointer and `*p = bump()`
-through a nil `*int`, Go calls `bump` first and then panics on the target; the converted program panics before the call,
-so what `bump` does is missing after a recover. Where the right side panics as well, `a[k] = 7 / zero`, the program
-recovers the target's panic instead of the division's. A store to a nil map is right. **Workaround:** `r := bump()` and
-then `a[idx(9)] = r`.
-<!-- 2026-12-22 (C4 finding 13, COORD's ruling: a documented difference). C# evaluates every target of a deconstruction,
-     `(x[1], x[k]) = (4, 5)`, before it stores the first value, and the targets are refs. The form stays because
-     `a[i], a[j] = a[j], a[i]` has to read as it does in Go. Measured on linux/amd64 against go run at 1.26.12: the slice
-     index and the nil pointer differ, the nil map and the separate statements match.
-     The single assignment: 2026-12-22, COORD 20261222T185751Z. 41 forms run beside go1.26.12 at 7ccae01acc. Late there:
-     an array or slice element whose index is a call, a nil pointer to an array, and a field or a dereference through a
-     nil pointer that is a local variable; also `a[idx(k)] += bump()` on an array and `a[k], b = two()`. As Go: an index
-     that is a plain variable, a package-level pointer, a nil map, and the two-statement form. -->
 
 ## A defined container's inner array reports length 0 through `reflect` when a type parameter, a func or another map holds it {#a-defined-containers-inner-array-reports-length-0-through-reflect-when-a-type-parameter-a-func-or-another-map-holds-it}
 
