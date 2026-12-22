@@ -1061,6 +1061,11 @@ func (v *Visitor) genericLocalOwns(expr ast.Expr) bool {
 		return false
 	}
 
+	// A slice of the local (`s := t[:]`, under `T ~[2]int`) names its storage with no box to show for it.
+	if v.variableKept(obj) {
+		return false
+	}
+
 	captured := false
 
 	ast.Inspect(v.currentFuncDecl.Body, func(n ast.Node) bool {

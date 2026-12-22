@@ -29,7 +29,7 @@ internal static (/*[2]*/ array<nint> r, /*[2]*/ ж<array<nint>> p) address(/*[2]
 
     r.Assign(t);
     p = Ꮡr;
-    return (r, p);
+    return (r.Clone(), p);
 }
 
 internal static (/*[2]*/ array<nint> r, slice<nint> s) sliced(/*[2]*/ array<nint> t) {
@@ -39,7 +39,7 @@ internal static (/*[2]*/ array<nint> r, slice<nint> s) sliced(/*[2]*/ array<nint
 
     r.Assign(t);
     s = r[..];
-    return (r, s);
+    return (r.Clone(), s);
 }
 
 internal static (/*[2]*/ array<nint> r, ж<nint> e) element(/*[2]*/ array<nint> t) {
@@ -49,7 +49,7 @@ internal static (/*[2]*/ array<nint> r, ж<nint> e) element(/*[2]*/ array<nint> 
 
     r.Assign(t);
     e = Ꮡr.at<nint>(0);
-    return (r, e);
+    return (r.Clone(), e);
 }
 
 internal static (/*[2]*/ array<nint> r, Action<nint> set) closure(/*[2]*/ array<nint> t) {
@@ -61,7 +61,7 @@ internal static (/*[2]*/ array<nint> r, Action<nint> set) closure(/*[2]*/ array<
     set = [GoFunc("closure.func1")] (nint v) => {
         r[0] = v;
     };
-    return (r, set);
+    return (r.Clone(), set);
 }
 
 internal static (/*[2]*/ array<nint> r, Func<nint> get) reader(/*[2]*/ array<nint> t) {
@@ -72,7 +72,7 @@ internal static (/*[2]*/ array<nint> r, Func<nint> get) reader(/*[2]*/ array<nin
     r.Assign(t);
     var rʗ1 = r;
     get = [GoFunc("reader.func1")] () => rʗ1[0];
-    return (r, get);
+    return (r.Clone(), get);
 }
 
 internal static /*[2]*/ array<nint> /*r*/ global(/*[2]*/ array<nint> t) {
@@ -81,7 +81,7 @@ internal static /*[2]*/ array<nint> /*r*/ global(/*[2]*/ array<nint> t) {
 
     r.Assign(t);
     keptArray = Ꮡr;
-    return r;
+    return r.Clone();
 }
 
 internal static pair /*r*/ method(pair t) {
@@ -90,7 +90,7 @@ internal static pair /*r*/ method(pair t) {
 
     r.Assign(t);
     Ꮡr.keep();
-    return r;
+    return r.Clone();
 }
 
 internal static (pair r, Func<nint> f) methodValue(pair t) {
@@ -100,7 +100,7 @@ internal static (pair r, Func<nint> f) methodValue(pair t) {
 
     r.Assign(t);
     f = Ꮡr.first;
-    return (r, f);
+    return (r.Clone(), f);
 }
 
 internal static (box r, ж<box> p) structAddress(/*[2]*/ array<nint> t) {
@@ -110,7 +110,7 @@ internal static (box r, ж<box> p) structAddress(/*[2]*/ array<nint> t) {
 
     r.a.Assign(t);
     p = Ꮡr;
-    return (r, p);
+    return (r.ΔClone(), p);
 }
 
 internal static (box r, /*[2]*/ ж<array<nint>> p) fieldAddress(/*[2]*/ array<nint> t) {
@@ -120,7 +120,7 @@ internal static (box r, /*[2]*/ ж<array<nint>> p) fieldAddress(/*[2]*/ array<ni
 
     r.a.Assign(t);
     p = Ꮡr.Ꮡa;
-    return (r, p);
+    return (r.ΔClone(), p);
 }
 
 internal static (outer r, slice<nint> s) fieldSlice(/*[2]*/ array<nint> t) {
@@ -130,7 +130,7 @@ internal static (outer r, slice<nint> s) fieldSlice(/*[2]*/ array<nint> t) {
 
     r.@in.a.Assign(t);
     s = r.@in.a[..];
-    return (r, s);
+    return (r.ΔClone(), s);
 }
 
 internal static (/*[2][2]*/ array<array<nint>> r, /*[2]*/ ж<array<nint>> p) nested(/*[2]*/ array<nint> t) {
@@ -140,7 +140,7 @@ internal static (/*[2][2]*/ array<array<nint>> r, /*[2]*/ ж<array<nint>> p) nes
 
     r[1].Assign(t);
     p = Ꮡr.at<array<nint>>(1);
-    return (r, p);
+    return (r.Clone(), p);
 }
 
 internal static (/*[2]*/ array<nint> r, /*[2]*/ ж<array<nint>> p) deferred(/*[2]*/ array<nint> t) { heap(new array<nint>(2), out var Ꮡr); ж<array<nint>> p = ж<array<nint>>.NilBoxOfDims(2L); GoFrame ᒐ = default; try {
@@ -152,7 +152,7 @@ internal static (/*[2]*/ array<nint> r, /*[2]*/ ж<array<nint>> p) deferred(/*[2
     }, ref ᒐ);
     r.Assign(t);
     p = Ꮡr;
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (Ꮡr.Value, p); }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (Ꮡr.Value.Clone(), p); }
 
 internal static /*[2]*/ array<nint> /*r*/ deferredValue(/*[2]*/ array<nint> t) { heap(new array<nint>(2), out var Ꮡr); GoFrame ᒐ = default; try {
     t = t.Clone();
@@ -163,7 +163,7 @@ internal static /*[2]*/ array<nint> /*r*/ deferredValue(/*[2]*/ array<nint> t) {
     }, ref ᒐ);
     keptArray = Ꮡr;
     r.Assign(t);
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡr.Value; }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡr.Value.Clone(); }
 
 internal static (/*[2]*/ array<nint> r, slice<nint> s) deferredNames(/*[2]*/ array<nint> t) { array<nint> r = new(2); slice<nint> s = default; GoFrame ᒐ = default; try {
     t = t.Clone();
@@ -173,7 +173,7 @@ internal static (/*[2]*/ array<nint> r, slice<nint> s) deferredNames(/*[2]*/ arr
     }, ref ᒐ);
     r.Assign(t);
     s = r[..];
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (r, s); }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (r.Clone(), s); }
 
 internal static (/*[2]*/ array<nint> r, /*[2]*/ ж<array<nint>> p) recovered(/*[2]*/ array<nint> t) { heap(new array<nint>(2), out var Ꮡr); ж<array<nint>> p = ж<array<nint>>.NilBoxOfDims(2L); GoFrame ᒐ = default; try {
     t = t.Clone();
@@ -185,7 +185,7 @@ internal static (/*[2]*/ array<nint> r, /*[2]*/ ж<array<nint>> p) recovered(/*[
     r.Assign(t);
     p = Ꮡr;
     throw panic("stop");
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (Ꮡr.Value, p); }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (Ꮡr.Value.Clone(), p); }
 
 internal static (T r, ж<T> p) generic<T, Tᴀ>(T t)
     where T : /* ~[2]int */ IArray<nint>, new()
@@ -196,7 +196,7 @@ internal static (T r, ж<T> p) generic<T, Tᴀ>(T t)
 
     global::go.golib.GoValueAssign.CopyInto(ref r, t);
     p = Ꮡr;
-    return (r, p);
+    return (r.ΔCopy(), p);
 }
 
 private sealed class ᴀ2 : IGoArrayDims { public static nint[] Dims { get; } = [2]; }
@@ -213,7 +213,7 @@ internal static (T r, Action<T> set) genericClosure<T, Tᴀ>(T t)
         v = v.ΔCopy();
         r = v.ΔCopy();
     };
-    return (r, set);
+    return (r.ΔCopy(), set);
 }
 
 internal static (T r, ж<T> p) genericDeferred<T, Tᴀ>(T t)
@@ -226,7 +226,7 @@ internal static (T r, ж<T> p) genericDeferred<T, Tᴀ>(T t)
     }, ref ᒐ);
     r = t.ΔCopy();
     p = Ꮡr;
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (Ꮡr.ValueSlot, p); }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (Ꮡr.ValueSlot.ΔCopy(), p); }
 
 internal static (T r, slice<nint> s) genericSliced<T, Tᴀ>(T t)
     where T : /* ~[2]int */ IArray<nint>, new()
@@ -238,7 +238,7 @@ internal static (T r, slice<nint> s) genericSliced<T, Tᴀ>(T t)
 
     global::go.golib.GoValueAssign.CopyInto(ref r, t);
     s = r[..];
-    return (r, s);
+    return (r.ΔCopy(), s);
 }
 
 internal static (T, slice<nint>) genericExplicit<T>(T t)
@@ -247,7 +247,7 @@ internal static (T, slice<nint>) genericExplicit<T>(T t)
     t = t.ΔCopy();
 
     var s = t[..];
-    return (t, s);
+    return (t.ΔCopy(), s);
 }
 
 internal static (/*[2]*/ array<nint> r, slice<nint> s) deferredSlice(/*[2]*/ array<nint> t) { array<nint> r = new(2); slice<nint> s = default; GoFrame ᒐ = default; try {
@@ -257,7 +257,7 @@ internal static (/*[2]*/ array<nint> r, slice<nint> s) deferredSlice(/*[2]*/ arr
         s = r[..];
     }, ref ᒐ);
     r.Assign(t);
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (r, s); }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (r.Clone(), s); }
 
 internal static (/*[2]*/ array<nint> r, /*[2]*/ ж<array<nint>> p) ranged(/*[2]*/ array<nint> t) {
     ref var r = ref heap(new array<nint>(2), out var Ꮡr);
@@ -270,9 +270,9 @@ internal static (/*[2]*/ array<nint> r, /*[2]*/ ж<array<nint>> p) ranged(/*[2]*
     })) {
         r.Assign(v);
         p = Ꮡr;
-        return (r, p);
+        return (r.Clone(), p);
     }
-    return (r, p);
+    return (r.Clone(), p);
 }
 
 internal static /*[2]*/ array<nint> /*r*/ filled(slice<nint> b) {
@@ -456,7 +456,7 @@ internal static void main() {
             tΔ1 = tΔ1.Clone();
             ᏑrΔ1.Value.Assign(tΔ1);
             pΔ1 = ᏑrΔ1;
-            return (rΔ1, pΔ1);
+            return (rΔ1.Clone(), pΔ1);
         }
         var (r, p) = lit(t);
         p.Value[0] = 9;
@@ -473,7 +473,7 @@ internal static void main() {
             ᏑrΔ1.Value.Assign(tΔ2);
             pΔ1 = ᏑrΔ1;
             goto ᒐdone;
-        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (ᏑrΔ1.Value, pΔ1); }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (ᏑrΔ1.Value.Clone(), pΔ1); }
         var (r, p) = litDeferred(t);
         p.Value[0] = 9;
         fmt.Println("literal deferred", r, p.Value);
