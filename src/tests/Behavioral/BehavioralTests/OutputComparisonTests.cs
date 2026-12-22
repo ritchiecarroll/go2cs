@@ -953,6 +953,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckDotImportRenamedType() => CheckTarget("DotImportRenamedType");
 
     [TestMethod]
+    public void CheckDotImportVariableAssign() => CheckTarget("DotImportVariableAssign");
+
+    [TestMethod]
     public void CheckDottedModulePath() => CheckTarget("DottedModulePath");
 
     [TestMethod]
