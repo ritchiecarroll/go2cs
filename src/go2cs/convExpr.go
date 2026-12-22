@@ -1012,6 +1012,11 @@ func (v *Visitor) convExprCore(expr ast.Expr, contexts []ExprContext) string {
 
 		return rendered
 	case *ast.SliceExpr:
+		// A sliced string literal in a slot that takes no span (slicedLiteralStrings.go).
+		if v.slicedLiteralStrings[exprType] {
+			return "(@string)" + v.convSliceExpr(exprType)
+		}
+
 		// Slicing an ARRAY creates a slice, and `arr[:0]` creates one with nothing to observe: the
 		// record goes on the array's own backing store, which every later reslice shares and so
 		// inherits. Slicing a SLICE re-records the same dims against the same backing, which is a
