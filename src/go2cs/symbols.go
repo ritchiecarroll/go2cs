@@ -214,6 +214,11 @@ const ValueCloneMethod = "\u0394Clone"
 // array.cs): Go copies a T where concrete code would, and only a T that holds an array needs a clone to do it.
 const ValueCopyMethod = "\u0394Copy"
 
+// ValueReceiverMethod is golib's receiver of a method value taken through a witnessed type parameter
+// (ArrayExtensions.ΔReceiver, array.cs): the copy ValueCopyMethod takes, and Go's panic when the type argument is an
+// interface and the value holds none.
+const ValueReceiverMethod = "\u0394Receiver"
+
 // RangeSnapshotMethod is the COPY a `for i, v := range a` over an array VALUE iterates. Go
 // evaluates a range expression once, so the loop reads a snapshot and a write to the container
 // inside the body is invisible to later iterations; the emitted array is a struct over a shared

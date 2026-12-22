@@ -310,7 +310,7 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 				// it is no interface value: `var step T = 2` and `var s T = "a"` declare a T, never an `any`, and
 				// convExpr materializes the constant as a T (ConvertToType<T>, or StringToType<T> for ~string).
 				declTypeParam, _ := types.Unalias(declType).(*types.TypeParam)
-				declIsValueTypeParam := declTypeParam != nil && (typeParamIsRealNumeric(declTypeParam) || typeParamIsString(declTypeParam))
+				declIsValueTypeParam := declTypeParam != nil && (typeParamIsNumeric(declTypeParam) || typeParamIsString(declTypeParam))
 
 				if declType != nil && !declIsValueTypeParam {
 					// Check if it's an interface type

@@ -216,7 +216,7 @@ public static void TestCtrlHandler(ж<testing.T> t) { GoFrame ᒐ = default; try
     }
     // keep inPipe alive until the end of the test
     var inPipeʗ1 = inPipe;
-    defer(() => inPipeʗ1.Close(), ref ᒐ);
+    deferᶠ(inPipeʗ1.Close, ref ᒐ);
 
     // in a new command window
     const uint32 _CREATE_NEW_CONSOLE = 0x00000010;

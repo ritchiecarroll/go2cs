@@ -1492,14 +1492,16 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			}
 		}
 
-		// A CONSTANT converted to a type parameter whose set admits a float, `T(9)` or `T(0.5)` with
-		// T ~int32 | ~float64, is the parameter's value, as an untyped constant meeting it is: a cast is CS0030,
+		// A CONSTANT converted to a type parameter whose set admits a float or a complex type, `T(9)` or `T(0.5)`
+		// with T ~int32 | ~float64, is the parameter's value, as an untyped constant meeting it is: a cast is CS0030,
 		// so it takes the same ConvertToType<T>, the constant folded exactly as convExpr folds one.
-		if targetTP, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.TypeParam); ok && typeParamIsRealNumeric(targetTP) {
+		if targetTP, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.TypeParam); ok && typeParamIsNumeric(targetTP) {
 			if tv, ok := v.info.Types[arg]; ok && tv.Value != nil {
 				return fmt.Sprintf("builtin.ConvertToType<%s>(%s)", targetTypeName, v.typeParamConstText(arg, expr))
 			}
+		}
 
+		if targetTP, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.TypeParam); ok && typeParamIsRealNumeric(targetTP) {
 			// A source that is ITSELF a numeric type parameter, `U(v)`: golib's ConvertNumeric reads the source by its
 			// kind at run time, since a float, a signed and an unsigned integer each convert differently.
 			if argTP, ok := types.Unalias(v.info.TypeOf(arg)).(*types.TypeParam); ok && typeParamIsRealNumeric(argTP) {
@@ -2299,7 +2301,9 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		}
 
 		// Determine if we need parentheses around the expression
-		if v.needsParentheses(arg) {
+		// A method value renders as a lambda, `any(t.M)`: a cast in front of a bare one takes its parameter list for the
+		// operand (`(any)(nint p1) => t.M(p1)`, CS1002).
+		if v.needsParentheses(arg) || v.methodValueRendersAsLambda(arg, expr) {
 			// A shift or bitwise operand renders parenthesized already (parityOperatorEmission.go).
 			operand := fmt.Sprintf("(%s)", expr)
 
@@ -2603,7 +2607,9 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			// project to the proxy (`widen<ж<item>, itemжNamedᴾ>(items, elemᴛ0 => new
 			// itemжNamedᴾ(elemᴛ0))`); as the box, where the clause is elided, the caller's slice
 			// binds as it is and nothing is copied.
-			if paramHasArg && (replacementArgs == nil || len(replacementArgs[i]) == 0) {
+			// A nil argument projects nothing: it binds the nil slice of whatever the call renders T as, and a widened
+			// `default` cannot choose between golib's slice and func `widen` overloads (CS0121).
+			if paramHasArg && (replacementArgs == nil || len(replacementArgs[i]) == 0) && !v.info.Types[callExpr.Args[i]].IsNil() {
 				if tp, ptrElem := v.elementWiseSliceWidening(callExpr, i); tp != nil {
 					elemVar := fmt.Sprintf("elem%s%d", TempVarMarker, i)
 					var wrapped, target string
@@ -4115,6 +4121,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 						v.calleeReadsDescriptorName(funIdent) ||
 						v.calleeCarriesArrayDims(funIdent) ||
 						v.callNeedsConstraintProxy(funIdent, instance.TypeArgs) ||
+						v.writtenInstantiationNeedsConstraint(callExpr, funIdent, instance.TypeArgs) ||
 						v.calleeTypeParamMixesUntypedAndTypedArgs(callExpr, funIdent) ||
 						v.calleeTypeParamFixedByUntypedConst(callExpr, funIdent) ||
 						v.callPassesNamedCompositeToCompositeParam(callExpr, funIdent)) {
@@ -4461,6 +4468,14 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				if tv, isTyped := v.info.Types[callee]; isTyped && tv.IsType() {
 					funcName = "(" + funcName + ")"
 				}
+			}
+		}
+
+		// A conversion to a func-type literal called at once, `(func() string)(c.Name)()`: a C# cast binds looser than
+		// the call, so the cast takes its own parentheses.
+		if conversion, isCall := ast.Unparen(callee).(*ast.CallExpr); isCall && !isFullyParenthesized(funcName) {
+			if _, isFuncType := ast.Unparen(conversion.Fun).(*ast.FuncType); isFuncType {
+				funcName = "(" + funcName + ")"
 			}
 		}
 
@@ -7128,6 +7143,16 @@ func (v *Visitor) isTypeConversion(callExpr *ast.CallExpr) (bool, string) {
 	if !convertible && originalArgType != nil {
 		if targetIsIface, _ := isInterface(targetType); targetIsIface {
 			convertible = types.ConvertibleTo(originalArgType, targetType)
+		}
+	}
+
+	// A CONSTANT converted to a type parameter that admits a complex type, `T(3)` with T ~complex64 | ~complex128: Go
+	// records the operand at its default type, int, and an int VALUE converts to no complex type, so the probe above
+	// answers no for a constant Go accepts.
+	if !convertible {
+		if tp, ok := types.Unalias(targetType).(*types.TypeParam); ok && !isPointer && typeParamIsNumeric(tp) {
+			tv, ok := v.info.Types[callExpr.Args[0]]
+			convertible = ok && tv.Value != nil
 		}
 	}
 

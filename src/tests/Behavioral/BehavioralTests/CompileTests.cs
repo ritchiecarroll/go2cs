@@ -541,6 +541,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckComplexSwitchLabels() => CheckTarget("ComplexSwitchLabels");
 
     [TestMethod]
+    public void CheckComplexTypeParamConst() => CheckTarget("ComplexTypeParamConst");
+
+    [TestMethod]
     public void CheckCompositeElementStringConcat() => CheckTarget("CompositeElementStringConcat");
 
     [TestMethod]
@@ -967,6 +970,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckExplicitAddressReceiverWrites() => CheckTarget("ExplicitAddressReceiverWrites");
 
     [TestMethod]
+    public void CheckExplicitConstraintInstantiation() => CheckTarget("ExplicitConstraintInstantiation");
+
+    [TestMethod]
     public void CheckExplicitDerefConversionStore() => CheckTarget("ExplicitDerefConversionStore");
 
     [TestMethod]
@@ -1235,6 +1241,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckFuncLiteralDeclaredResultIface() => CheckTarget("FuncLiteralDeclaredResultIface");
+
+    [TestMethod]
+    public void CheckFuncLiteralOperand() => CheckTarget("FuncLiteralOperand");
 
     [TestMethod]
     public void CheckFuncMethodSameNameCollision() => CheckTarget("FuncMethodSameNameCollision");
@@ -1846,6 +1855,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckLiteralFloatConstFold() => CheckTarget("LiteralFloatConstFold");
 
     [TestMethod]
+    public void CheckLiteralInterfaceField() => CheckTarget("LiteralInterfaceField");
+
+    [TestMethod]
     public void CheckLiteralFrameNames() => CheckTarget("LiteralFrameNames");
 
     [TestMethod]
@@ -2027,6 +2039,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckMethodlessFuncTypeAssert() => CheckTarget("MethodlessFuncTypeAssert");
+
+    [TestMethod]
+    public void CheckFuncValueTypes() => CheckTarget("FuncValueTypes");
 
     [TestMethod]
     public void CheckMinIntDivide() => CheckTarget("MinIntDivide");
@@ -3913,7 +3928,13 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckTypeParamCaseLabel() => CheckTarget("TypeParamCaseLabel");
 
     [TestMethod]
+    public void CheckTypeParamCompositeLit() => CheckTarget("TypeParamCompositeLit");
+
+    [TestMethod]
     public void CheckTypeParamCoreAssign() => CheckTarget("TypeParamCoreAssign");
+
+    [TestMethod]
+    public void CheckTypeParamLocalElement() => CheckTarget("TypeParamLocalElement");
 
     [TestMethod]
     public void CheckTypeParamFloatConversion() => CheckTarget("TypeParamFloatConversion");
@@ -4376,6 +4397,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckWitnessKeptBody() => CheckTarget("WitnessKeptBody");
+
+    [TestMethod]
+    public void CheckWitnessMethodValue() => CheckTarget("WitnessMethodValue");
 
     [TestMethod]
     public void CheckWitnessNamedPointerMethod() => CheckTarget("WitnessNamedPointerMethod");

@@ -528,6 +528,17 @@
       "note": "U+0394 + \"Copy\" - golib generic value-copy method name; consumed by the converter (emission) only."
     },
     {
+      "name": "ValueReceiverMethod",
+      "value": "\u0394Receiver",
+      "goEscape": true,
+      "comment": [
+        "ValueReceiverMethod is golib's receiver of a method value taken through a witnessed type parameter",
+        "(ArrayExtensions.\u0394Receiver, array.cs): the copy ValueCopyMethod takes, and Go's panic when the type argument is an",
+        "interface and the value holds none."
+      ],
+      "note": "U+0394 + \"Receiver\" - golib method-value receiver method name; consumed by the converter (emission) only."
+    },
+    {
       "name": "RangeSnapshotMethod",
       "value": "ΔRangeSnapshot",
       "csharp": true,

@@ -241,7 +241,7 @@ internal static partial void testGoroutineParallelism2(ж<testing.T> t, bool loa
             var (ln, err) = Δnet.Listen(tcpˢ, laddr);
             if (err == nil) {
                 var lnʗ1 = ln;
-                defer(() => lnʗ1.Close(), ref ᒐ); // yup, defer in a loop
+                deferᶠ(lnʗ1.Close, ref ᒐ); // yup, defer in a loop
             }
         }
         var done = new channel<bool>(0);

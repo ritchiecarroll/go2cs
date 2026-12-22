@@ -135,7 +135,7 @@ internal static void main() {
     ж<Blob> np2 = default;
     var sp = new main_sp(P: np2);
     var pf = reflect.ValueOf(sp).Field(0);
-    fmt.Printf("call-into-any: %s\n"u8, reflect.ValueOf(sink).Call([pf])[0].String());
+    fmt.Printf("call-into-any: %s\n"u8, reflect.ValueOf(((Funcꓸꓸꓸ<any, @string>)(sink))).Call([pf])[0].String());
 
     var concrete = reflect.ValueOf([GoFunc("main.func1")] @string (ж<Blob> b) => fmt.Sprintf("concrete nil=%v"u8, b == nil));
     fmt.Printf("call-into-concrete: %s\n"u8, concrete.Call([pf])[0].String());
