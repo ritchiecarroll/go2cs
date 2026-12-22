@@ -37,7 +37,7 @@ while IFS=$'\t' read -r rank mod ver deps _; do
   IFS=$'\t' read -r _ cls m t gf nb detail <<< "$row"
   printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$rank" "$mod" "$ver" "$deps" "$cls" "$m" "$t" "$gf" "$nb" "$secs" "$detail" >> "$out"
   for l in "$o.log" "$o.vet-on.log"; do [ -f "$l" ] && mv "$l" "$work/logs/$rank${l#$o}"; done
-  rm -rf "${o:?}"
+  rm -rf "${o:?}" "${o:?}.vet-on"
   if [ "${ATLAS_PURGE_CORE:-0}" = 1 ]; then
     find "${root:?}/core" -type d \( -name bin -o -name obj \) -prune -exec rm -rf {} + 2>/dev/null
   fi
