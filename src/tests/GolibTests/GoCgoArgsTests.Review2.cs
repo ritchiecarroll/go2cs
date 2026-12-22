@@ -265,6 +265,11 @@ public unsafe partial class GoCgoArgsTests
     public void AnUnsafeSliceOfPointersOverAViewKeepsTheViewAndIsRefusedAtEveryDoor()
     {
         array<byte> bytes = new array<byte>(32);
+
+        // The number of a Go value that holds pointers has been taken in the same block of the heap (GoHeapNumbers). A view
+        // over a buffer that is held still is no such value, whichever block it lies in.
+        go.golib.GoHeapNumbers.Note((nuint)(uintptr)new ElemRefBox<byte>(bytes, 0));
+
         (slice<ж<int32>> sliced, WeakReference root) = PointerSliceOverAFieldOfADroppedView(bytes);
 
         var crossings = new List<string>();

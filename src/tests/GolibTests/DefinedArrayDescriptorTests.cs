@@ -193,6 +193,20 @@ public readonly struct DefinedIntArray4(array<nint> value) : IArray<nint>
     IEnumerator<nint> IEnumerable<nint>.GetEnumerator() => ((IEnumerable<nint>)Value).GetEnumerator();
 }
 
+public readonly struct DefinedIntArray0(array<nint> value) : IArray<nint>
+{
+    public nint[] Source => value.Source;
+    Array? IArray.Source => value.Source;
+    public nint Length => value.Length;
+    public ref nint this[nint index] => ref value[index];
+    object? IArray.this[nint index] { get => this[index]; set => throw new NotSupportedException(); }
+    public Span<nint> ꓸꓸꓸ => value.ꓸꓸꓸ;
+    public Span<nint> ToSpan() => value.ToSpan();
+    public object Clone() => new DefinedIntArray0((array<nint>)value.Clone());
+    IEnumerator IEnumerable.GetEnumerator() => ((IEnumerable)value).GetEnumerator();
+    IEnumerator<nint> IEnumerable<nint>.GetEnumerator() => ((IEnumerable<nint>)value).GetEnumerator();
+}
+
 [GoType("[3]nint")]
 public readonly struct DefinedIntArray3(array<nint> value) : IArray<nint>
 {

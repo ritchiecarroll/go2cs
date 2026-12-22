@@ -316,6 +316,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckArrayWideIndexAddress() => CheckTarget("ArrayWideIndexAddress");
 
     [TestMethod]
+    public void CheckArrayPointerIdentity() => CheckTarget("ArrayPointerIdentity");
+
+    [TestMethod]
     public void CheckArrayWindowAddress() => CheckTarget("ArrayWindowAddress");
 
     [TestMethod]
@@ -1343,6 +1346,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckFuncMethodSameNameCollision() => CheckTarget("FuncMethodSameNameCollision");
+
+    [TestMethod]
+    public void CheckFuncPointerIdentity() => CheckTarget("FuncPointerIdentity");
 
     [TestMethod]
     public void CheckFuncPointerNamedConversion() => CheckTarget("FuncPointerNamedConversion");
@@ -3712,6 +3718,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckSetegidBroadcastSeam() => CheckTarget("SetegidBroadcastSeam");
 
     [TestMethod]
+    public void CheckShadowInitializerAssign() => CheckTarget("ShadowInitializerAssign");
+
+    [TestMethod]
     public void CheckShadowLocalOverRecvName() => CheckTarget("ShadowLocalOverRecvName");
 
     [TestMethod]
@@ -4001,6 +4010,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckSystemCertVerify() => CheckTarget("SystemCertVerify");
+
+    [TestMethod]
+    public void CheckSystemCollidingGenericName() => CheckTarget("SystemCollidingGenericName");
 
     [TestMethod]
     public void CheckSystemCollidingTypeName() => CheckTarget("SystemCollidingTypeName");
