@@ -2455,6 +2455,36 @@ instantiation. The C# has one:
 
 **Workaround.** Mention every parameter in the type, in a blank field for example: `type fixed struct{ N int; _ [0]T }`.
 
+## A generic function that stores an array leaves an earlier slice of it on the old values {#a-generic-function-that-stores-an-array-leaves-an-earlier-slice-of-it-on-the-old-values}
+
+**Symptom.** `func set[T any](p *T, v T) { *p = v }` is called for an array, `T` being `[2]int`. A slice of that array, or
+a pointer to one of its elements, taken before the call keeps the old values, with no error:
+
+```go
+a := [2]int{1, 2}
+s := a[:]
+set(&a, [2]int{8, 9})
+fmt.Println(a, s) // Go: [8 9] [8 9]; converted: [8 9] [1 2]
+```
+
+It is so for every store through a type parameter that is not constrained to an array: `*p = v`, `s[i] = v`,
+`box.V = v`, a swap, and a struct that holds an array as the type argument. The functions of `slices` that store into a
+slice are among them: after `slices.Reverse(rows)` or `slices.SortFunc(rows, …)` on a `[][2]int`, a slice taken of
+`rows[0]` before the call keeps that row's old values.
+
+The array itself, and a pointer to the whole array, to the struct or to the variable, have the new values.
+
+**Cause.** An array value is a C# struct over its storage. Code that knows the type is an array copies the new elements
+into the storage that is there. A store through a type parameter puts the new value's storage in its place, and the
+earlier slice names the old one.
+
+**Workaround.** Take the slice or the element pointer after the store. For a generic function of your own, constrain the
+type parameter to the array, `func set[T ~[2]int](p *T, v T)`: that store copies into the array, as in Go.
+<!-- 2026-12-22 (C5, claude/c5-hidden-writes). Measured on linux/amd64 with two converted probes against go run: wrong for
+     T any and T comparable, by *p = v, p and q swapped, `var z T; *p = z`, *p = f(), `for _, *p = range`, s[0] = v, b.V = v
+     in a function and in a method, a local x := v whose address went out, S{K [2]int} and a defined array type; right for
+     T ~[2]int. slices.Reverse and slices.SortFunc wrong, slices.Insert within the capacity right. A pointer to the array, to a struct field that is the array and to the variable: right. -->
+
 ## The zero value of a type parameter whose type argument is an array {#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array}
 
 **Symptom.** A program panics with `go2cs: the zero value of a type parameter whose type argument is an array has no
