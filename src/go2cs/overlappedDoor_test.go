@@ -6,7 +6,7 @@
 // version 3 only, which can be found in the LICENSE file.
 // Additional permission for emitted output: see LICENSE-EXCEPTION (AGPL section 7).
 
-// Guards the converter half of the user-owned IOCP door (overlappedDoor.go; golib's GoOverlappedDoor):
+// Guards the converter half of the user-owned IOCP door (overlappedDoor.go; golib's GoOverlapped):
 // which funnel calls route an OVERLAPPED through the door, in which role, and what each leaves after the
 // call. One function per role, each named for it, plus the controls the rule must leave alone: a pointer
 // argument that is not an OVERLAPPED, and a proc the door does not know.
@@ -580,7 +580,7 @@ var gr, _, _ = syscall.SyscallN(procCloseHandle.Addr(), fds)
 	// spread's tuple there, before the call that reads it (fds, declared in another file, relocates gpc).
 	{"pkgfirst.go", `
 var gpc = first(syscall.SyscallN(procCloseHandle.Addr(), fds))
-`, "", []string{"var (ᴛ1, ᴛ2, ᴛ3) = syscall.SyscallN(", "global::go.golib.GoOverlappedDoor.NoteClosed(fds);", "gpc = first(ᴛ1, ᴛ2, ᴛ3);"}, ""},
+`, "", []string{"var (ᴛ1, ᴛ2, ᴛ3) = syscall.SyscallN(", "global::go.golib.GoOverlapped.NoteClosed(fds);", "gpc = first(ᴛ1, ᴛ2, ᴛ3);"}, ""},
 	// A spread that took its note leaves the next initializer in the file to stop on its own.
 	{"pkgafter.go", `
 var gpc2 = first(syscall.SyscallN(procCloseHandle.Addr(), fds))
@@ -956,9 +956,9 @@ func varRead(h syscall.Handle, ov *syscall.Overlapped) uintptr {
 }
 `, "", []string{
 		"var ᴋ0 = ov;",
-		"var (r, _, _) = syscall.SyscallN(procReadFile.Addr(), (uintptr)h, 0, 0, 0, global::go.golib.GoOverlappedDoor.Submit(ᴋ0, (uintptr)h, default));",
+		"var (r, _, _) = syscall.SyscallN(procReadFile.Addr(), (uintptr)h, 0, 0, 0, global::go.golib.GoOverlapped.Submit(ᴋ0, (uintptr)h, default));",
 		"System.GC.KeepAlive(ᴋ0);",
-		"global::go.golib.GoOverlappedDoor.Submitted(ᴋ0);",
+		"global::go.golib.GoOverlapped.Submitted(ᴋ0);",
 	}, ""},
 	// The index of an increment statement reads the pointer at the argument, as that of `+= 1` does, where the door would
 	// read it before the call.
@@ -978,7 +978,7 @@ func forInit(h syscall.Handle) int {
 	}
 	return n
 }
-`, "queues global::go.golib.GoOverlappedDoor.NoteClosed((uintptr)h);", nil, ""},
+`, "queues global::go.golib.GoOverlapped.NoteClosed((uintptr)h);", nil, ""},
 }
 
 // requireOrderedLines finds the one converted file named name under out and requires each of lines in it,

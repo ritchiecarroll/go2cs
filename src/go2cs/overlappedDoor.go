@@ -15,7 +15,7 @@ import (
 	"strings"
 )
 
-// The user-owned IOCP door (golib GoOverlappedDoor). A Windows system call whose argument is a
+// The user-owned IOCP door (golib GoOverlapped). A Windows system call whose argument is a
 // Go *Overlapped hands the kernel an address the kernel keeps writing after the call returns and
 // hands back at a dequeue, where Go code recovers the enclosing struct from it (fsnotify, go-winio).
 // The CLR moves that struct, and a struct holding references has no Go layout to read back, so a
@@ -37,7 +37,7 @@ import (
 // mkwinsyscall-generated wrapper uses (std syscall, internal/syscall/windows, x/sys/windows,
 // go-winio). Every other funnel call is untouched, and a call with no Overlapped argument and none
 // of the observed names emits nothing new. Design: H rev 1-3 and P3's reads, COORD GO 2026-12-16.
-const overlappedDoorClass = "global::go.golib.GoOverlappedDoor"
+const overlappedDoorClass = "global::go.golib.GoOverlapped"
 
 // overlappedDoorStatementPrefix marks a pendingSyscallKeepAlive entry that is a whole statement to
 // emit after the funnel call, rather than a temp to keep alive (keepAliveStatement).

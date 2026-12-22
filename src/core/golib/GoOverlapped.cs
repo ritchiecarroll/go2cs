@@ -1,4 +1,4 @@
-// GoOverlappedDoor.cs - Gbtc
+// GoOverlapped.cs - Gbtc
 // Copyright © 2026 The go2cs Authors. All rights reserved.
 //
 // Use of this source code is governed by an MIT-style license
@@ -64,7 +64,7 @@ namespace go.golib;
 /// </para>
 /// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)]
-public static class GoOverlappedDoor
+public static class GoOverlapped
 {
     // Win32's ERROR_IO_PENDING and ERROR_IO_INCOMPLETE, and NTSTATUS STATUS_PENDING.
     private const int ErrorIoPending = 997;

@@ -545,10 +545,10 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
     operation's. Those 64 blocks hold 2 KB. A packet that arrives later still may find its address reused.
   * `syscall.ReadFile` and `syscall.WriteFile` with a program's own `OVERLAPPED` still pass the Go value's own address.
 <!-- Seat 1 of the user-owned IOCP handoff, branch claude/h-iocp-handoff (H), COORD's GO of 2026-12-16 after P3's three
-     design reads. golib: src/core/golib/GoOverlappedDoor.cs; converter: src/go2cs/overlappedDoor.go; hand-owned lookups
+     design reads. golib: src/core/golib/GoOverlapped.cs; converter: src/go2cs/overlappedDoor.go; hand-owned lookups
      in syscall's and internal/syscall/windows's zsyscall_windows_wsa_impl.cs. The rows WindowsIocpContainerOf,
      WindowsIocpAsyncBufferLifetime, WindowsIocpRearmUnderCancel (with its Remove arm) and WindowsIocpTwoOverlappeds
-     measure the round trip; GolibTests' GoOverlappedDoorTests measure each cell of the count and each refusal.
+     measure the round trip; GolibTests' GoOverlappedTests measure each cell of the count and each refusal.
      P3's close-check of 3bb37ce813 added the queued success (ReadDirectoryChangesW returns nonzero with STATUS_PENDING
      in Internal: measured on Windows, error 0 and status 0x103, 3 of 3), the quarantine of freed blocks, the handle by
      position, the croutine *byte routine, and dropping a record whose block a finalizer freed or parked.
