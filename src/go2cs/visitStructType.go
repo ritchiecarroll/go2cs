@@ -299,7 +299,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 		// across function scopes the same way a package-level declaration's is, so it publishes
 		// too, letting whichever side of a matching signature/call-argument pair is visited first
 		// win the name and the second side simply reuse it via the wide lookup below.
-		if (!v.inFunction || v.liftAtCallBoundary) && structSignatureType != nil {
+		if structSignatureType != nil && (!v.inFunction || v.liftAtCallBoundary || isSharedAnonType(structSignatureType)) {
 			registerDynamicTypeName(structSignatureType.String(), structTypeName)
 			registeredLift = structTypeName
 		}
@@ -309,7 +309,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 		// than the public member (CS0050/CS0051 — testing's `type corpusEntry = struct{…}` alias
 		// lifts to `corpusEntryᴛ1`, referenced by the public `testDeps` fuzzing methods). The lift
 		// has no *types.Object, so the publicize pre-pass records the anonymous type itself.
-		liftedIsPublicized = isPublicizedLiftedType(identType) || isPublicizedLiftedType(structSignatureType)
+		liftedIsPublicized = sharedAnonTypeIsPublic(structSignatureType) || isPublicizedLiftedType(identType) || isPublicizedLiftedType(structSignatureType)
 	} else {
 		structTypeName = name
 	}

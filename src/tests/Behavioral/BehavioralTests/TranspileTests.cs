@@ -163,6 +163,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckAnonStructTypeArgVarDecl() => CheckTarget("AnonStructTypeArgVarDecl");
 
     [TestMethod]
+    public void CheckAnonTypeInsideAssertion() => CheckTarget("AnonTypeInsideAssertion");
+
+    [TestMethod]
     public void CheckAnonymousInterfaces() => CheckTarget("AnonymousInterfaces");
 
     [TestMethod]
