@@ -16,6 +16,21 @@ partial struct Q {
     internal int32 c;
 }
 
+partial struct holder {
+    internal ж<Q> p;
+}
+
+partial interface named {
+    @string Name();
+}
+
+public static @string Name(this ж<Q> Ꮡq) {
+    if (Ꮡq == nil) {
+        return "nil Q";
+    }
+    return "a Q";
+}
+
 partial struct P {
     public nint Public;
     internal nint @private;
@@ -63,6 +78,20 @@ internal static void main() {
     var (typed, ok) = none.Interface()._<ж<Q>>(ᐧ);
     fmt.Println(none.IsNil(), none.Type(), typed == nil, ok);
     fmt.Println(reflect.NewAt(reflect.TypeOf(new nint[]{}.array(2)), nil).Type(), reflect.NewAt(reflect.TypeOf(Ꮡq), nil).IsNil());
+
+    holder h = default;
+    named m = new Qжnamed(((ж<Q>)nil));
+    slice<byte> data = default;
+    foreach (var (_, nilQ) in range(slice<@unsafe.Pointer>([
+        @unsafe.Pointer.FromPinnedBox((ж<Q>)nil),
+        @unsafe.Pointer.FromPinnedBox(h.p),
+        @unsafe.Pointer.FromPinnedBox(m._<named, ж<Q>>()),
+        @unsafe.Pointer.FromPinnedBox(reflect.Zero(reflect.TypeOf(Ꮡq)).Interface()._<ж<Q>>())
+    ]))) {
+        var at = reflect.NewAt(reflect.TypeOf(q), nilQ);
+        fmt.Println(at.IsNil(), at.Interface()._<ж<Q>>() == nil, at.Interface()._<named>().Name());
+    }
+    fmt.Println(reflect.NewAt(reflect.TypeOf((byte)0), @unsafe.Pointer.FromPinnedBox(@unsafe.SliceData(data))).IsNil());
 }
 
 } // end main_package

@@ -282,7 +282,9 @@ public sealed partial class TestRunner
     /// <summary>
     /// Whether the tests are running: Go's runTests starts every top-level test with <c>t.Run</c> on a root <c>T</c> that
     /// ends after the last of them. This host has no root execution, so a top-level test that asks for a live parent
-    /// (<see cref="TestExecution.Log"/>) asks this.
+    /// (<see cref="TestExecution.Log"/>) asks this, and so does a subtest whose ancestors have all ended. Go makes one root
+    /// for each iteration of <c>-count</c>; here one answer covers them all, so a record that comes an iteration late is
+    /// dropped where Go panics.
     /// </summary>
     internal bool RootIsLive
     {

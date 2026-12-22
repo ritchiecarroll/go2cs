@@ -2041,7 +2041,7 @@ public static Value NewAt(Type typ, @unsafe.Pointer p) {
     }
     // A nil p is a nil *T, as in Go: protobuf's nil message is NewAt(t, nil).Interface(), and a zero box in its place made
     // proto.Clone of a nil *FileOptions an empty message.
-    if (p is null || ((uintptr)p == 0 && p.RetainedSource is null)) {
+    if (p is null || ((uintptr)p == 0 && p.RetainedSource is null or INilPointer { IsNilPointer: true })) {
         return Zero(PointerTo(typ));
     }
     nint[]? dims = arrayDimsOfReflectType(typ);

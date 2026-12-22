@@ -15,6 +15,17 @@ type Q struct {
 	c int32
 }
 
+type holder struct{ p *Q }
+
+type named interface{ Name() string }
+
+func (q *Q) Name() string {
+	if q == nil {
+		return "nil Q"
+	}
+	return "a Q"
+}
+
 type P struct {
 	Public  int
 	private int
@@ -69,4 +80,19 @@ func main() {
 	typed, ok := none.Interface().(*Q)
 	fmt.Println(none.IsNil(), none.Type(), typed == nil, ok)
 	fmt.Println(reflect.NewAt(reflect.TypeOf([2]int{}), nil).Type(), reflect.NewAt(reflect.TypeOf(&q), nil).IsNil())
+
+	// So is a nil pointer that another nil pointer was converted from, however the program reached it.
+	var h holder
+	var m named = (*Q)(nil)
+	var data []byte
+	for _, nilQ := range []unsafe.Pointer{
+		unsafe.Pointer((*Q)(nil)),
+		unsafe.Pointer(h.p),
+		unsafe.Pointer(m.(*Q)),
+		unsafe.Pointer(reflect.Zero(reflect.TypeOf(&q)).Interface().(*Q)),
+	} {
+		at := reflect.NewAt(reflect.TypeOf(q), nilQ)
+		fmt.Println(at.IsNil(), at.Interface().(*Q) == nil, at.Interface().(named).Name())
+	}
+	fmt.Println(reflect.NewAt(reflect.TypeOf(byte(0)), unsafe.Pointer(unsafe.SliceData(data))).IsNil())
 }
