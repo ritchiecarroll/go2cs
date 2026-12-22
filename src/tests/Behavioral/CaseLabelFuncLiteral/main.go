@@ -71,4 +71,39 @@ outer:
 		}
 	}
 	fmt.Println(string(x))
+	changed()
+}
+
+func put(p *[]int) int { *p = []int{2}; return 9 }
+
+// A variable that the init statement or an earlier label changes is captured itself, not copied ahead of the switch.
+func changed() {
+	n, a, s := 1, [2]int{1, 1}, []int{1}
+	bump := func() int { n++; a[0]++; return 9 }
+
+	switch 2 {
+	case bump():
+		fmt.Println("no")
+	case func() int { return n }():
+		fmt.Println("variable", n)
+	}
+
+	switch 3 {
+	case bump(), put(&s):
+		fmt.Println("no")
+	case func() int { return a[0] }():
+		fmt.Println("array", a)
+	}
+
+	switch 2 {
+	case func() int { return s[0] }():
+		fmt.Println("through a pointer", s)
+	}
+
+	switch s = []int{5}; 5 {
+	case func() int { s = append(s, 6); return 9 }():
+		fmt.Println("no")
+	case func() int { return s[0] * (len(s) - 1) }():
+		fmt.Println("init statement", s)
+	}
 }
