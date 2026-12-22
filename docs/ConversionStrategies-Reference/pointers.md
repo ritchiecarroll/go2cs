@@ -2814,7 +2814,7 @@ mergeCancel := func(ctx, cancelCtx Context) (Context, CancelFunc) {
     return ctx, func() { stop(); cancel(Canceled) }
 }
 ```
-<!-- source: src/core/context/example_test.cs:293, 301-305 -->
+<!-- source: src/core/context/example_test.cs:290-302 -->
 ```csharp
 [GoFunc("ExampleAfterFunc_merge.func1")] (context.Context, context.CancelFunc) mergeCancel(context.Context ctx, context.Context cancelCtx) {
     …
