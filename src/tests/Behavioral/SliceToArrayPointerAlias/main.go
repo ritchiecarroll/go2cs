@@ -80,6 +80,10 @@ type cell struct {
 
 func (c *cell) bump() { c.id++ }
 
+type bumper interface{ bump() }
+
+type cellPointers [1]*cell
+
 type holder struct{ key [4]byte }
 
 func recovered(name string, f func()) {
@@ -183,11 +187,58 @@ func written() {
 	recovered("nil array", func() { fmt.Println(*(*[0]int)([]int(nil))) })
 }
 
+// elements: a method on an element, through a pointer the element holds or through the element's address.
+func elements() {
+	ps := []*cell{{id: 1}, {id: 2}}
+	(*[2]*cell)(ps)[0].bump()
+	(*(*[2]*cell)(ps))[0].bump()
+	(*cellPointers)(ps)[0].bump()
+	(*[2]*cell)(ps)[1].tag.set(9)
+	(*[2]*cell)(ps)[1].id = 20
+	bs := []bumper{ps[0], ps[1]}
+	(*[2]bumper)(bs)[0].bump()
+	up, upAny := (*[2]*cell)(ps)[1].bump, (*[2]bumper)(bs)[1].bump
+	up()
+	upAny()
+	func() {
+		defer (*[2]*cell)(ps)[0].bump()
+		defer (*[2]bumper)(bs)[0].bump()
+	}()
+	kept := (*[2]*cell)(ps)
+	kept[0].bump()
+	upKept := kept[1].bump
+	upKept()
+	fmt.Println("pointer elements", *ps[0], *ps[1], *(*[2]*cell)(ps)[1], (*[2]*cell)(ps)[1].tag.first())
+
+	vs := []cell{{id: 1}, {id: 2}}
+	(*[2]cell)(vs)[0].bump()
+	upValue := (*[2]cell)(vs)[1].bump
+	upValue()
+	upValue()
+	func() { defer (*[2]cell)(vs)[1].bump() }()
+	at := &(*[2]cell)(vs)[0]
+	at.id += 10
+	id := &(*[2]cell)(vs)[1].id
+	*id += 20
+	fmt.Println("value elements", vs, at == &vs[0], id == &vs[1].id)
+
+	rows := [][3]int{{1, 2, 3}, {4, 5, 6}}
+	n := (*[2][3]int)(rows)[1][2]
+	(*[2][3]int)(rows)[1][2] = 60
+	(*[2][3]int)(rows)[0][1]++
+	row := (*[2][3]int)(rows)[0]
+	row[0] = 100
+	cut := (*[2][3]int)(rows)[1][:2]
+	cut[0] = 40
+	fmt.Println("nested", n, rows, row, (*[2][3]int)(rows)[1][0], (*(*[2][3]int)(rows))[1][1])
+}
+
 func main() {
 	reads("slice", []byte{1, 2, 3, 5, 8, 13, 21, 34})
 	k := uint64(0x22150d0805030201)
 	reads("view", unsafe.Slice((*byte)(unsafe.Pointer(&k)), 8))
 	written()
+	elements()
 
 	// 1. Aliasing at a NON-ZERO offset — the png case: the write must land in the backing array.
 	buf := make([]byte, 9)

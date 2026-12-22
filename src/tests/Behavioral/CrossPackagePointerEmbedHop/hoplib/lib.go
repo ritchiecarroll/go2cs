@@ -8,3 +8,6 @@ func (c *C) Inc() { c.N++ }
 type Emb struct{ S C }
 
 type EI struct{ In Emb }
+
+// Session holds the pointer that a value embed in another package crosses.
+type Session struct{ *EI }

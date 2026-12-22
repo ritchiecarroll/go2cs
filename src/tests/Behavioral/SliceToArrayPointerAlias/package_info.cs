@@ -36,6 +36,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<cell, bumper>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -53,7 +54,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAc+goKCgoKogoKCqIKCgoKCgoKUgoKC7qCmooKm7tiCgJKClJiCgoKCgoKClIKCgoKCgrKCgoKClIKClLaCgpKCgoKClIKQkpCSgpCSkLiCgoKCgoKCgoKCgoKCgqKkgoKUlIKCgoKCgoKCgoKClIKCgoKQgJKSgLaCgoKCloKCgpaCgpaCloKCloKClpbKgoKWgqik", "86-86:1;133-133:1;134-134:2;136-136:3;137-137:4;181-181:1;183-183:2", "125=main.tag.first", "", "", "68:45,69:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAc+goKCgoKogoKCqIKCgoKCgoKUgoKC7qCmooKm7gALEIKAkoKUmIKCgoKCgoKUgoKCgoKCsoKCgoKUgoKUtoKCkoKCgoKUgpCSkJKCkJKQuIKCgoKCgoKCgoKCgoKCoqSCgpSUgoKCgoKCgoKCgoKUgoKCgpCAkpKAuIKCgoKCgoKCgsKCgqKSgoKCgpKCpIKCgoKCkJCCgoKCgpSCgoKCgoKCgqaCgoKCgpaCgoKWgoKWgpaCgpaCgpaWyoKCloKopA==", "90-90:1;137-137:1;138-138:2;140-140:3;141-141:4;185-185:1;187-187:2;203-206:1;218-218:2", "129=main.tag.first", "216=Invoke/1/1/3", "", "74:45,75:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -69,7 +70,9 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    [GoValueClone("tag")] internal partial struct cell {}
+    internal partial interface bumper {}
+    [GoBoxViews] [GoValueClone("tag")] internal partial struct cell {}
+    internal partial struct cellPointers {}
     [GoValueClone("key")] internal partial struct holder {}
     internal partial struct tag {}
     // </TypeAccessibility>

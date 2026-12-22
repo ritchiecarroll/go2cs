@@ -15,18 +15,18 @@ partial struct conn {
     /*embed*/ internal ж<state> state;
 }
 
-internal static (nint, error) Write(this ж<conn> Ꮡc, slice<byte> b) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+internal static (nint, error) Write(this ж<conn> Ꮡc, slice<byte> b) { GoFrame ᒐ = default; try {
     ref var c = ref Ꮡc.DerefOrNull();
 
     c.state.of(state.ᏑMutex).Lock();
-    /* defer c.Unlock() */ ᒐd1 = true;
+    defer(Ꮡc.Value.state.of(state.ᏑMutex).Unlock, ref ᒐ);
 
     if (c.broken) {
         return (0, fmt.Errorf("%s is broken"u8, c.name));
     }
 
     return (len(b), default);
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡc.DerefOrNull().state.of(state.ᏑMutex).Unlock(); ᒐ.Run(); } }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static void main() {
     var s = Ꮡ(new state());

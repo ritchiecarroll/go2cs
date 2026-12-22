@@ -6,4 +6,5 @@ uint32 slice as string: panic: runtime error: dereference of a managed pointer w
 named slice as string: panic: runtime error: dereference of a managed pointer with no address
 named slice header: panic: runtime error: dereference of a managed pointer with no address
 store through a variable, then read: panic: string written through a reinterpretation: a string read over a []byte was assigned, and the view is read-only
+header store through a variable: panic: slice header not committed: a str built over a []uint8 reads the slice's data pointer and length and is read-only here; a store through it would move the slice's words with its capacity left behind
 store through a variable, last access: 3

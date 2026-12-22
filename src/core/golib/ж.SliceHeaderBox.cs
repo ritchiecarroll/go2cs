@@ -27,6 +27,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Threading;
 using go.golib;
 
 namespace go;
@@ -71,7 +72,8 @@ namespace go;
 /// <list type="bullet">
 /// <item>(L1) A store that bypasses the setter, through <c>&amp;hdr.Len</c> or a <c>ref</c> to the field, commits
 /// nothing. The box compares each fresh materialization against what it last handed out and panics naming the class on
-/// its NEXT access, as it did before the seat.</item>
+/// its NEXT access; a box never accessed again says nothing. A WHOLE store (<c>*hdr = h</c>) reaches the box as a
+/// <c>ref</c> too, so the converter emits <see cref="HeaderStore"/> for it, which commits as the setter does.</item>
 /// <item>(L2) An INCONSISTENT header (a nil Data with a non-zero Cap, Len above Cap, a Cap past the backing) is HELD:
 /// the header reads back its own words, and the variable keeps its last consistent slice until a later store makes the
 /// header consistent. Go shows the broken words in the variable too; a read of the variable in between differs from
@@ -109,6 +111,129 @@ public abstract partial class ж<T>
 }
 
 /// <summary>
+/// Keeps the element box behind a number header's <c>Data</c> alive between the read of that number and the store that
+/// commits it to another header.
+/// </summary>
+/// <remarks>
+/// <c>bh.Data = (*reflect.StringHeader)(unsafe.Pointer(s)).Data</c> passes a bare number from one header to the other.
+/// Go's compiler treats that word as a pointer; here only the source header's element box names the memory, the token
+/// registry holds it weakly, and the source header is dead once its Data is read, so a collection before the setter
+/// commits made the number name nothing. Each number header records its element box here when it is read, and the commit
+/// that settles a box releases it. The committing header's previous box stays: in <c>*a, *b = *b, *a</c> the second store
+/// names it. <c>unsafe.Pointer(h.Data)</c> releases it too, since that pointer carries the box itself. A box that neither
+/// settles is held, with its pinned bytes, until its goroutine ends or four more numbers wait after it. A number whose box
+/// left the hold that way is remembered (<see cref="Lost"/>), and a store of it is refused by name: the value may have moved.
+/// </remarks>
+internal static class HeaderNumberHold
+{
+    // `a.Data, b.Data = c.Data, d.Data` reads the two sources and then the two targets.
+    private const int Capacity = 4;
+
+    // Oldest first, null after the last.
+    [ThreadStatic]
+    private static object?[]? t_held;
+
+    // The boxes, and their pins, go with the goroutine that read them: dropped at its end, and moved with it when a
+    // multiplexed goroutine parks between the read and the store and resumes on another thread.
+    private static readonly bool s_heldReset = GoroutineThreadState.Register(static () =>
+    {
+        foreach (object? held in t_held ?? [])
+            Lose(held);
+
+        t_held = null;
+    });
+
+    private static readonly bool s_heldMounted = GoroutineThreadState.RegisterMounted(static (ref object? saved) => (saved, t_held) = (t_held, (object?[]?)saved));
+
+    internal static void Hold(object? elementBox)
+    {
+        if (elementBox is null)
+            return;
+
+        object?[] held = t_held ??= new object?[Capacity];
+
+        if (Array.IndexOf(held, elementBox) >= 0)
+            return;
+
+        int free = Array.IndexOf(held, null);
+
+        if (free < 0)
+        {
+            Lose(held[0]);
+            Remove(held, 0);
+            free = Capacity - 1;
+        }
+
+        held[free] = elementBox;
+    }
+
+    internal static void Release(object? elementBox)
+    {
+        if (elementBox is not null && t_held is { } held && Array.IndexOf(held, elementBox) is >= 0 and int index)
+            Remove(held, index);
+    }
+
+    private static void Remove(object?[] held, int index)
+    {
+        Array.Copy(held, index + 1, held, index, Capacity - index - 1);
+        held[Capacity - 1] = null;
+    }
+
+    /// <summary>
+    /// The held box whose array <paramref name="number"/> points into, for a Data computed from the number another header
+    /// gave (<c>h2.Data = h1.Data + n</c>), and the element it names; <paramref name="misaligned"/> as
+    /// <see cref="HeaderData.TryInterior(object?, nuint, nuint, out Array?, out nint, out bool)"/> reports it.
+    /// </summary>
+    internal static object? Around(nuint number, out Array? backing, out nint index, out bool misaligned)
+    {
+        foreach (object? held in t_held ?? [])
+        {
+            if (held is INilPointer pointer && (HeaderData.TryInterior(held, pointer.StableAddress(), number, out backing, out index, out misaligned) || misaligned))
+                return held;
+        }
+
+        (backing, index, misaligned) = (null, 0, false);
+        return null;
+    }
+
+    // The arrays, by the addresses they had, whose numbers a program read out of a header and no store took in time.
+    private static readonly (nuint First, nuint Last)[] s_lost = new (nuint, nuint)[256];
+    private static readonly object s_lostLock = new();
+    private static int s_lostCount;
+
+    private static void Lose(object? elementBox)
+    {
+        if (elementBox is not IElementRun { RunBacking: { Length: > 0 } run } element || elementBox is not INilPointer pointer ||
+            pointer.StableAddress() is var number && ManagedPointerTokens.IsTaggedToken(number))
+        {
+            return;
+        }
+
+        nuint stride = (nuint)System.Runtime.CompilerServices.RuntimeHelpers.SizeOf(run.GetType().GetElementType()!.TypeHandle);
+        nuint first = number - (nuint)element.RunIndex * stride;
+
+        lock (s_lostLock)
+        {
+            s_lost[s_lostCount % s_lost.Length] = (first, first + (nuint)run.Length * stride);
+            Volatile.Write(ref s_lostCount, s_lostCount + 1);
+        }
+    }
+
+    /// <summary>
+    /// Whether <paramref name="number"/> lay in an array whose box left the hold, one of the last 256. Asked only of a
+    /// number nothing resolves, which is then an address in native memory or this.
+    /// </summary>
+    internal static bool Lost(nuint number)
+    {
+        if (Volatile.Read(ref s_lostCount) == 0)
+            return false;
+
+        lock (s_lostLock)
+            return Array.Exists(s_lost, lost => lost.First <= number && number < lost.Last);
+    }
+}
+
+/// <summary>
 /// What a slice or string header's <c>Data</c> word names, for the header boxes' commit: the inverse of the element-0
 /// box their read side mints.
 /// </summary>
@@ -127,6 +252,9 @@ internal static class HeaderData
 
         /// <summary>Native memory at <c>address</c>.</summary>
         Native,
+
+        /// <summary>An address a Go value had, whose pointer is gone: the collector may have moved the value.</summary>
+        Lost,
 
         /// <summary>Anything else: a heap box, a field, an element the box cannot place, an order token.</summary>
         Other
@@ -164,7 +292,20 @@ internal static class HeaderData
 
         // The box the number was minted from when it is known; else whatever the token registry recovers for a bare
         // number, as the uintptr conversion does.
-        referent = carried ?? ManagedPointerTokens.Resolve(number);
+        bool collected = false;
+        referent = carried ?? ManagedPointerTokens.Resolve(number, out collected);
+
+        if (referent is null)
+        {
+            // A number computed from the one another header gave: an element of the array that header's box still holds.
+            referent = HeaderNumberHold.Around(number, out backing, out index, out bool misaligned);
+
+            if (referent is not null)
+                return misaligned ? Kind.Other : Kind.Run;
+
+            if (collected || HeaderNumberHold.Lost(number))
+                return Kind.Lost;
+        }
 
         if (referent is IElementRun { RunBacking: { } run } element)
         {
@@ -193,6 +334,12 @@ internal static class HeaderData
 
         return Kind.Other;
     }
+
+    internal const string LostReason = "its Data is an address a Go value had, nothing kept the pointer it came from, and the value may have moved";
+
+    /// <summary>The number <paramref name="owner"/> stands for, which <paramref name="word"/> may lie some elements from.</summary>
+    internal static nuint MintNumber(object? owner, Kind kind, nuint word) =>
+        owner is null ? 0 : kind == Kind.Run ? ((INilPointer)owner).StableAddress() : word;
 
     /// <summary>
     /// P3's code read, fix 1: a stored word INSIDE the run a header minted its number from (<c>h.Data += k</c>, the
@@ -444,7 +591,9 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
     private TDst m_handedOut = default!; // what that header held when it was handed out
     private bool m_materialized;
     private object? m_pointer;          // the cached pointer object, minted for (m_pointerBacking, m_pointerLow, cap == 0); for the number shape, the element-0 box itself
-    private nuint m_number;              // the number shape's Data word for m_pointer: the element box's pinned, registered address
+    private nuint m_number;              // the number shape's Data word now
+    private nuint m_mintNumber;          // the number m_pointer (an element box) was minted for, or 0
+    private bool m_wordFromStore;        // m_number is a word the program STORED (kept while the slice's window is unchanged)
     private object? m_pointerBacking;
     private nint m_pointerLow = -1;
     private bool m_pointerZeroCapacity;  // a cap-0 slice names the zerobase, so cap 0 is part of the key
@@ -518,7 +667,10 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
         }
 
         nuint number = ((uintptr)data).Value;
-        carried = number != 0 && number == m_number ? m_pointer : null;
+
+        // The kept box carries an exact word, and a word inside the run it pins.
+        carried = number != 0 && m_pointer is not null && (number == m_mintNumber || HeaderData.TryInterior(m_pointer, m_mintNumber, number, out _, out _)) ? m_pointer : null;
+        HeaderNumberHold.Release(carried);
         return number;
     }
 
@@ -554,7 +706,7 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
 
         // A number Data resolves through the registry, or through the element box this header minted it from.
         nuint word = s_dataIsNumber ? ((uintptr)data!).Value : 0;
-        object? carried = s_dataIsNumber && word != 0 && word == m_number ? m_pointer : null;
+        object? carried = s_dataIsNumber && word != 0 && m_pointer is not null && word == m_mintNumber ? m_pointer : null;
         Array? backing;
         nint index;
         nuint address;
@@ -564,10 +716,16 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
         object? owner = carried;
         bool misaligned = false;
 
+        // What the number shape keeps once the word commits, and the number that box was minted for.
+        object? keep = carried;
+        nuint keepMint = carried is null ? 0 : m_mintNumber;
+
         // Fix 1: a word inside the run this header minted from is that backing's element, managed and shared.
-        if (s_dataIsNumber && carried is null && HeaderData.TryInterior(m_pointer, m_number, word, out backing, out index, out misaligned))
+        if (s_dataIsNumber && carried is null && HeaderData.TryInterior(m_pointer, m_mintNumber, word, out backing, out index, out misaligned))
         {
             kind = HeaderData.Kind.Run;
+            keep = m_pointer;
+            keepMint = m_mintNumber;
         }
         else if (s_dataIsNumber)
         {
@@ -579,6 +737,8 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
             // Item b: the box the registry answered with owns the memory, and a native rebuild keeps it.
             kind = HeaderData.ResolveNumber(word, carried, out backing, out index, out address, out object? referent);
             owner = carried ?? referent;
+            keep = owner;
+            keepMint = HeaderData.MintNumber(owner, kind, word);
         }
         else
         {
@@ -612,6 +772,9 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
                     rebuilt = nilSlice.ReflectOverNativeMemory(address, len, cap, NativeDerivation.Kept(s_dataIsNumber ? owner : data is IUnsafePointer pointer ? pointer.RetainedSource : data));
                 break;
 
+            case HeaderData.Kind.Lost:
+                throw Refusal(data!, HeaderData.LostReason);
+
             default:
                 throw Refusal(data!, "its Data names neither an element of the slice's own element type nor native memory");
         }
@@ -619,9 +782,18 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
         if (rebuilt is null)
         {
             // L2: hold the words; the variable keeps its last consistent slice.
+            HeaderPending.Hold(this);
             m_held = true;
             m_heldOver = current().ReflectDescribe();
             m_handedOut = m_value;
+
+            // The held Data is a stored word too, so its box is kept until the store that completes the header.
+            if (s_dataIsNumber && keep is not null)
+            {
+                m_pointer = keep;
+                m_mintNumber = keepMint;
+            }
+
             return;
         }
 
@@ -632,27 +804,83 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
         // access reuses it rather than minting another.
         (object? newBacking, nint newLow, _, nint newCap) = ((IGoReflectSlice)rebuilt).ReflectDescribe();
 
-        // The number shape stores no pointer object: the next access mints the element box for the new words.
-        m_pointer = s_dataIsNumber ? null : data;
+        // The number shape keeps the stored word, as Go's header does, with the box behind it: a header built Data first
+        // (`h.Data = p; h.Len = n; h.Cap = n`) has Cap 0 after its first store, and the slice committed then has no element
+        // to read the number from again.
+        if (s_dataIsNumber)
+        {
+            HeaderNumberHold.Release(keep);
+            m_number = word;
+            m_pointer = keep;
+            m_mintNumber = keepMint;
+            m_wordFromStore = true;
+        }
+        else
+        {
+            m_pointer = data;
+        }
+
         m_pointerBacking = newBacking;
         m_pointerLow = newLow;
         m_pointerZeroCapacity = newCap == 0;
         m_handedOut = m_value;
+
+        // A slice with Cap 0 does not say what Data was given, so the next view of it asks this box.
+        if (newCap == 0 && kind != HeaderData.Kind.Nil)
+            HeaderPending.Hold(this);
+        else
+            HeaderPending.Release(this);
     }
 
     // L3. The store is dropped rather than held: the next access re-reads the variable, which the store never reached.
     private PanicException Refusal(object data, string reason)
     {
         m_materialized = false;
-        m_held = false;
+        Unhold();
 
         return new PanicException($"slice header not committed: a {typeof(TDst).Name} stored over a {GoReflect.GoTypeName(m_sliceType)} names no slice the managed runtime can build, because {reason} ({data.GetType().Name})");
     }
 
-    private void Materialize()
+    // The variable's words win again. The box kept for a held number is not the variable's, so the next read mints one.
+    private void Unhold()
+    {
+        if (m_held && s_dataIsNumber)
+        {
+            m_pointer = null;
+            m_wordFromStore = false;
+        }
+
+        m_held = false;
+        HeaderPending.Release(this);
+    }
+
+    // The words another view of the same variable was given and the variable does not show (HeaderPending).
+    private void TakeOver(SliceHeaderBox<TDst> box)
+    {
+        (m_value, m_handedOut, m_materialized) = (box.m_value, box.m_handedOut, box.m_materialized);
+        (m_pointer, m_number, m_mintNumber, m_wordFromStore) = (box.m_pointer, box.m_number, box.m_mintNumber, box.m_wordFromStore);
+        (m_pointerBacking, m_pointerLow, m_pointerZeroCapacity) = (box.m_pointerBacking, box.m_pointerLow, box.m_pointerZeroCapacity);
+        (m_held, m_heldOver) = (box.m_held, box.m_heldOver);
+
+        // The other view starts again from the variable, or takes the words back.
+        (box.m_pointer, box.m_pointerLow, box.m_wordFromStore, box.m_held, box.m_materialized) = (null, -1, false, false, false);
+    }
+
+    private void RefuseLostStore()
     {
         if (m_materialized && !EqualityComparer<TDst>.Default.Equals(m_value, m_handedOut))
             throw new PanicException($"slice header written through a reinterpretation: a {typeof(TDst).Name} built over a {GoReflect.GoTypeName(m_sliceType)} was assigned through the header without its generated setter, so the write landed on a detached copy and was never committed to the managed slice (a store through &hdr.field or a ref to the field; see SliceHeaderBox, limit L1)");
+    }
+
+    private void Materialize()
+    {
+        RefuseLostStore();
+
+        if (!m_readOnly && HeaderPending.Take(this) is { } earlier)
+        {
+            TakeOver(earlier);
+            RefuseLostStore();
+        }
 
         IGoReflectSlice slice = current();
         (object? backing, nint low, nint len, nint cap) = slice.ReflectDescribe();
@@ -664,10 +892,10 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
             if (ReferenceEquals(backing, m_heldOver.backing) && (low, len, cap) == (m_heldOver.low, m_heldOver.len, m_heldOver.cap))
                 return;
 
-            m_held = false;
+            Unhold();
         }
 
-        if (m_pointer is null || !ReferenceEquals(backing, m_pointerBacking) || low != m_pointerLow || (cap == 0) != m_pointerZeroCapacity)
+        if (m_pointer is null && !m_wordFromStore || !ReferenceEquals(backing, m_pointerBacking) || low != m_pointerLow || (cap == 0) != m_pointerZeroCapacity)
         {
             object? elementZero = backing is null ? null : slice.ReflectElementZero();
 
@@ -677,6 +905,8 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
                 // box is kept, so the pin lives while this header does, and FromHeaderData can carry it.
                 m_pointer = elementZero;
                 m_number = elementZero is null ? 0 : ((INilPointer)elementZero).StableAddress();
+                m_mintNumber = m_number;
+                m_wordFromStore = false;
             }
             else
             {
@@ -686,6 +916,7 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
             m_pointerBacking = backing;
             m_pointerLow = low;
             m_pointerZeroCapacity = cap == 0;
+            HeaderPending.Release(this);
         }
 
         object boxed = default(TDst)!;
@@ -696,5 +927,87 @@ internal sealed class SliceHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
         m_value = (TDst)boxed;
         m_handedOut = m_value;
         m_materialized = true;
+
+        if (s_dataIsNumber)
+            HeaderNumberHold.Hold(m_pointer);
+    }
+}
+
+/// <summary>
+/// Keeps the header boxes whose words the variable does not show yet, so that the next store through ANOTHER view of the
+/// same variable starts from them.
+/// </summary>
+/// <remarks>
+/// <c>(*reflect.StringHeader)(unsafe.Pointer(&amp;s)).Data = d</c> and then <c>.Len = n</c> make two views. Go's stores go
+/// to one header in memory; here each view is its own box, and between the two stores the words are the first box's alone:
+/// they are held (limit L2), or the variable is an empty slice or string, whose window does not say what Data was given.
+/// Such a box is recorded here, and the next view of the variable takes its words over (<see cref="Take{TBox}"/>). A
+/// goroutine keeps the last sixteen, until the header is complete, the variable is assigned, or the goroutine ends.
+/// </remarks>
+internal static class HeaderPending
+{
+    private sealed class Ring
+    {
+        public readonly object?[] Boxes = new object?[16];
+        public int Next;
+    }
+
+    [ThreadStatic]
+    private static Ring? t_pending;
+
+    // The boxes, and their pins, go with the goroutine that stored through them: dropped at its end, and moved with it
+    // when a multiplexed goroutine parks between the two stores and resumes on another thread.
+    private static readonly bool s_pendingReset = GoroutineThreadState.Register(static () => t_pending = null);
+    private static readonly bool s_pendingMounted = GoroutineThreadState.RegisterMounted(static (ref object? saved) => (saved, t_pending) = (t_pending, (Ring?)saved));
+
+    internal static void Hold(object box)
+    {
+        Ring ring = t_pending ??= new Ring();
+
+        if (IndexOf(ring, box) >= 0)
+            return;
+
+        ring.Boxes[ring.Next] = box;
+        ring.Next = (ring.Next + 1) % ring.Boxes.Length;
+    }
+
+    internal static void Release(object box)
+    {
+        if (t_pending is { } ring && IndexOf(ring, box) is >= 0 and int index)
+            ring.Boxes[index] = null;
+    }
+
+    /// <summary>
+    /// The recorded box of the variable <paramref name="view"/> is a view of, if it is another box than
+    /// <paramref name="view"/>, which is recorded in its place; otherwise null.
+    /// </summary>
+    internal static TBox? Take<TBox>(TBox view) where TBox : class
+    {
+        if (t_pending is not { } ring)
+            return null;
+
+        for (int i = 0; i < ring.Boxes.Length; i++)
+        {
+            // Two header boxes are equal when they view one variable, as Go's pointers are.
+            if (ring.Boxes[i] is not TBox box || ReferenceEquals(box, view) || !box.Equals(view))
+                continue;
+
+            ring.Boxes[i] = view;
+            return box;
+        }
+
+        return null;
+    }
+
+    // By reference: a box's own Equals answers for the variable, and two views of one variable are two boxes here.
+    private static int IndexOf(Ring ring, object box)
+    {
+        for (int i = 0; i < ring.Boxes.Length; i++)
+        {
+            if (ReferenceEquals(ring.Boxes[i], box))
+                return i;
+        }
+
+        return -1;
     }
 }

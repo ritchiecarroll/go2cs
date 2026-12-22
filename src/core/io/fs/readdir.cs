@@ -39,8 +39,7 @@ public static (slice<DirEntry>, error) ReadDir(FS fsys, @string name) { GoFrame 
     if (err != nil) {
         return (default, err);
     }
-    var fileʗ1 = @file;
-    deferᶠ(fileʗ1.Close, ref ᒐ);
+    deferᶠ(@file.Close, ref ᒐ);
 
     var (dir, ok) = @file._<ReadDirFile>(ᐧ);
     if (!ok) {
