@@ -3766,6 +3766,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckSliceToNamedArray() => CheckTarget("SliceToNamedArray");
 
     [TestMethod]
+    public void CheckSliceTypeParamConversion() => CheckTarget("SliceTypeParamConversion");
+
+    [TestMethod]
     public void CheckSliceTypeParamNil() => CheckTarget("SliceTypeParamNil");
 
     [TestMethod]

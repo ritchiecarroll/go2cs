@@ -234,6 +234,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [A generic struct implementing an interface BY VALUE partials at its OPEN definition](generic-constraints.md#a-generic-struct-implementing-an-interface-by-value-partials-at-its-open-definition)
   - [A conversion at a generic type's OWN type parameters is recorded by the type's DEFINITION](generic-constraints.md#a-conversion-at-a-generic-types-own-type-parameters-is-recorded-by-the-types-definition)
   - [The `string | []byte` union](generic-constraints.md#the-string--byte-union)
+  - [A conversion to or from a slice type parameter goes through its core slice](generic-constraints.md#a-conversion-to-or-from-a-slice-type-parameter-goes-through-its-core-slice)
   - [Explicit type arguments come from the callee's instantiation](generic-constraints.md#explicit-type-arguments-come-from-the-callees-instantiation)
   - [A CONSTANT argument that fixes a type parameter is retyped to the instantiation](generic-constraints.md#a-constant-argument-that-fixes-a-type-parameter-is-retyped-to-the-instantiation)
   - [A type parameter fixed only by untyped constants gets explicit type arguments](generic-constraints.md#a-type-parameter-fixed-only-by-untyped-constants-gets-explicit-type-arguments)

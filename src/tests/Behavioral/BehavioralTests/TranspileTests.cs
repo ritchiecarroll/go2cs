@@ -3766,6 +3766,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckSliceToNamedArray() => CheckTarget("SliceToNamedArray");
 
     [TestMethod]
+    public void CheckSliceTypeParamConversion() => CheckTarget("SliceTypeParamConversion");
+
+    [TestMethod]
     public void CheckSliceTypeParamNil() => CheckTarget("SliceTypeParamNil");
 
     [TestMethod]
