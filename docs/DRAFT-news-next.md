@@ -558,6 +558,13 @@
   error.
   <!-- P3's review of claude/c2-chan-direction-literals (F1, F2 and its variadic note); src/go2cs/chanDirectionCargo.go
        markChanDirNarrowSlots and chanDirNarrowedValue; behavioral row ChanDirectionLiterals (followups.go). -->
+- SEAT claude/c2-chan-direction-assert — **A type assertion tells `chan int`, `<-chan int` and `chan<- int` apart.** With
+  `v` holding a `<-chan int`, `v.(chan int)` succeeded, so a program could send on a receive-only channel; now `ok` is
+  false, or the assertion panics with Go's text. A `case chan int:` in a type switch, `==` between two interfaces and a
+  `map[any]` key follow the direction as well. A nil directional channel that nothing was stored into
+  has its own type too, and narrowing a `chan (<-chan int)` keeps the inner direction.
+  <!-- golib _ᶜʰ (builtin.ChanAssertions.cs), channel.HasDirection(s) and GoEquals; behavioral row ChanDirectionAssert;
+       GolibTests ChanAssertionTests; converter TestChanTypeAssertForms. -->
 - SEAT claude/p2-foreign-unexported-promotion — **A type that implements another package's sealed interface by embedding
   converts.** etcd's client has one: `type retryOption struct{ grpc.EmptyCallOption; … }` meets grpc's `CallOption`
   through two unexported methods it promotes, and converting it stopped with `GO2CS2016`. It now converts, and grpc

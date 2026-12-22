@@ -343,9 +343,9 @@ two container types equal. Two things follow. A cure is planned for a later rele
   `chan (<-chan int)`, and `Call` of a `func(<-chan int)`. Go runs all five. The panic names the types, for example
   `reflect.Value.SetMapIndex: value of type chan int is not assignable to type chan int`.
 
-A struct field, and a variable set through a pointer to it, answer as in Go. A directional channel that is nil because
-nothing was stored into it (an element of `make([]<-chan int, 2)`, a map miss, a receive from a closed channel) also
-prints `chan int`. Workarounds: for reading, ask the value again,
+A struct field, and a variable set through a pointer to it, answer as in Go. A nil directional channel has nothing on it
+to ask: one that `reflect` reads from a slice or a map, or that a generic function receives as its `T` and converts to
+`any`, asserts and prints as `chan int`. Workarounds: for reading, ask the value again,
 `e = reflect.ValueOf(e.Interface())`, and its type and its answers are Go's. For writing, store the channel in Go code
 (`m[k] = recv`, `s = append(s, recv)`) or call the func directly.
 <!-- 2026-12-21 (C2, claude/c2-chan-direction-literals), replacing i9's 2026-12-20 entry "A channel converted to one direction is

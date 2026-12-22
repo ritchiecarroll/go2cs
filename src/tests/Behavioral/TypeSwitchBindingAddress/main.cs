@@ -109,7 +109,7 @@ internal static void pointerArm(any x) {
 
 internal static void chanFuncIfaceArms(any x) {
     switch (x.type()) {
-    case channel<nint> vᴛ4: {
+    case channel<nint> vᴛ4 when vᴛ4.HasDirection(GoChanDir.Both): {
         ref var v = ref heap(vᴛ4, out var Ꮡv);
         var p = Ꮡv;
         p.ValueSlot = new channel<nint>(3);

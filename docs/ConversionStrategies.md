@@ -466,6 +466,7 @@ code, and the section that explains it in full.
 | Glyph or pattern | Meaning | Example | Explained in |
 |---|---|---|---|
 | `ᶠ` suffix | A shared delegate, used when a function that has an `@string` twin is taken as a value. The function takes golib's `sstring`, a string view that allocates nothing, and the twin is a second overload that takes `@string` | `fmt.Sprintfᶠ` | [Strings](#strings-string-and-sstring) |
+| `_ᶜʰ` | A type assertion to an unnamed channel type, which also tests the direction the value carries | `x._ᶜʰ</*<-*/channel<nint>>(ᐧ, GoChanDir.Recv)` | [Channels and `select`](#channels-and-select) |
 | `ᐧᐧ` | A `true` that C# does not treat as a constant (a `static readonly` field). It marks a leading `case true:` in a tagless switch, so C# still accepts the cases after it | `case {} when ᐧᐧ:` | [Reference → Expression Switch](ConversionStrategies-Reference/expression-switch.md#a-leading-constant-true-case-stays-opaque-to-the-compiler) |
 | `ᴋ` | A temporary that keeps a pointer passed to a system call alive until the call returns | `var ᴋ0 = @unsafe.SliceData(p);` | [`unsafe.Pointer` and `uintptr`](#unsafepointer-and-uintptr) |
 | `ᴷ` suffix | Go's 32-byte stack buffer for a slice variable whose append does not escape, or whose one escape Go moves to the heap (`x = move2heap(xᴷ, x);` ahead of that statement). The function declares one per variable at its entry, and the variable's first qualifying append passes it | `var xᴷ = new stackAppend<int64>();`, then `x = append(xᴷ, x, (int64)i);` | [Reference → Slices and Arrays](ConversionStrategies-Reference/slices-and-arrays.md#a-non-escaping-append-can-take-gos-32-byte-stack-buffer) |
@@ -9188,6 +9189,16 @@ go sendOnly(mychanl)
 var mychanl = new channel<@string>(0);
 
 goǃ(sendOnly, mychanl.AsSendOnly());
+```
+
+**A type assertion tests that direction.** Go's `chan int` and `<-chan int` are two types and one C# type, so an
+assertion to a channel type passes the direction it wants, and `ok` is false when the value carries another one. A type
+switch arm tests it in a `when` guard
+([Reference → Maps and Channels](ConversionStrategies-Reference/maps-and-channels.md#a-channels-direction-decides-an-assertion-a-type-switch-and-interface-equality)):
+
+<!-- source: src/tests/Behavioral/ChanDirectionAssert/main.cs.target:71 -->
+```csharp
+var (_, isRecv) = ri._ᶜʰ</*<-*/channel<nint>>(ᐧ, GoChanDir.Recv);
 ```
 
 **`range` over a channel becomes `foreach`.** The loop receives each value and ends when the channel
