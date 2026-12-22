@@ -34,6 +34,7 @@ package main
 import (
 	"fmt"
 	"go/types"
+	"maps"
 	"slices"
 	"strings"
 )
@@ -77,8 +78,15 @@ func (v *Visitor) recordForeignPromotions(implementation string, source types.Ty
 	}
 }
 
-// warnForeignPromotionStub reports, once for each file, a method of source's the adapter cannot call. Called under
-// packageLock.
+// foreignPromotionWarning is a method the adapter cannot call: the first of the files, by name, that needs it, or "" when
+// no file was being converted, and the warning's text.
+type foreignPromotionWarning struct {
+	file, text string
+	reported   bool
+}
+
+// warnForeignPromotionStub keeps, once for each type and method, a method of source's the adapter cannot call. Called
+// under packageLock.
 func (v *Visitor) warnForeignPromotionStub(key string, source types.Type, promotion foreignUnexportedPromotion) {
 	fileName := ""
 
@@ -86,17 +94,35 @@ func (v *Visitor) warnForeignPromotionStub(key string, source types.Type, promot
 		fileName = v.file.Name()
 	}
 
-	warning := fileName + "|" + key + "|" + promotion.promoted.Name()
+	key += "|" + promotion.promoted.Name()
 
-	if foreignPromotionWarnings.Contains(warning) {
+	if warning, kept := foreignPromotionWarnings[key]; kept {
+		if warning.file == "" || fileName != "" && fileName < warning.file {
+			warning.file = fileName
+		}
+
 		return
 	}
 
-	foreignPromotionWarnings.Add(warning)
+	foreignPromotionWarnings[key] = &foreignPromotionWarning{
+		file: fileName,
+		text: fmt.Sprintf("%s is converted to an interface whose unexported method %s is package %s's, and the adapter for it cannot call that method: a call through this conversion does nothing and answers a zero value. %s. Convert the value inside package %s instead",
+			types.TypeString(source, types.RelativeTo(v.pkg)), promotion.promoted.Name(), promotion.promoted.Pkg().Path(), promotion.reason(v.pkg), promotion.promoted.Pkg().Path()),
+	}
+}
 
-	reportWarningDiagnostic(fileName, diagnosticForeignUnexportedPromotionRefused,
-		fmt.Sprintf("%s is converted to an interface whose unexported method %s is package %s's, and the adapter for it cannot call that method: a call through this conversion does nothing and answers a zero value. %s. Convert the value inside package %s instead",
-			types.TypeString(source, types.RelativeTo(v.pkg)), promotion.promoted.Name(), promotion.promoted.Pkg().Path(), promotion.reason(v.pkg), promotion.promoted.Pkg().Path()))
+// reportForeignPromotionStubs writes each warning warnForeignPromotionStub kept, once, when the package's records are
+// written.
+func reportForeignPromotionStubs() {
+	packageLock.Lock()
+	defer packageLock.Unlock()
+
+	for _, key := range slices.Sorted(maps.Keys(foreignPromotionWarnings)) {
+		if warning := foreignPromotionWarnings[key]; !warning.reported {
+			warning.reported = true
+			reportWarningDiagnostic(warning.file, diagnosticForeignPromotionStub, warning.text)
+		}
+	}
 }
 
 // foreignPromotionSource is the implementing type an implementation record names, without the pointer, and by its

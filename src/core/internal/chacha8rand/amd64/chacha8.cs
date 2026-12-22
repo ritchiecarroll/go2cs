@@ -171,7 +171,7 @@ public static error Unmarshal(ж<State> Ꮡs, slice<byte> data) {
     if (used > (uint64)((ctrMax / ctrInc) * chunk - reseed)) {
         return new errUnmarshalChaCha8жerror(@new<errUnmarshalChaCha8>());
     }
-    foreach (var i in range(len(s.seed))) {
+    foreach (var i in range(/* s.seed */ 4)) {
         s.seed[i] = byteorder.LEUint64(data.slice((2 + i) * 8));
     }
     s.c = (uint32)ctrInc * ((uint32)used / (uint32)chunk);

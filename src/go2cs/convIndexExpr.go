@@ -189,7 +189,9 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 			// proc.go) — is a real ж box and needs the `.Value` deref: the old root-ident test
 			// mistook the selector's parameter ROOT for the indexed pointer and skipped it
 			// (CS0021 on every named-array-wrapper box index).
-			if ident, isBare := indexExpr.X.(*ast.Ident); !isBare || !v.isDerefdPointerParamIdent(ident) {
+			if _, isRead := sliceArrayReadOf(indexExpr.X); isRead {
+				// The base renders as the array, not a pointer to it (sliceArrayRead.go).
+			} else if ident, isBare := indexExpr.X.(*ast.Ident); !isBare || !v.isDerefdPointerParamIdent(ident) {
 				// A named pointer type itself named Value declares the member as NamedWrapperValue (pointerWrapperMember).
 				ptrDeref = "." + v.pointerWrapperMember(typeAndVal.Type, "Value")
 
@@ -439,8 +441,12 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 	// `(ж<array<uint64>>)(uintptr)(x).Value[0]` — the `.Value` read the inner @unsafe.Pointer's
 	// uintptr, then indexed a nuint (CS0021). Wrap the cast before appending. Fifth instance of
 	// the cast-precedence family.
-	if call, ok := indexExpr.X.(*ast.CallExpr); ok && v.callExprIsTypeConversion(call) {
+	if call, ok := indexExpr.X.(*ast.CallExpr); ok && v.callExprIsTypeConversion(call) && packageSliceArrayReads[call] == sliceArrayNotRead {
 		baseExpr = "(" + baseExpr + ")"
+	}
+
+	if context.isAssignmentTarget && ptrDeref == "" && v.isMapElementMap(indexExpr.X) {
+		return fmt.Sprintf("builtin.MapRef(%s)[%s]", baseExpr, index)
 	}
 
 	if literalByteAt {
@@ -464,6 +470,32 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 	}
 
 	return fmt.Sprintf("%s%s[%s]", baseExpr, ptrDeref, index)
+}
+
+// isMapElementMap reports whether expr is a map that is itself another map's element, `m[a]` in `m[a][b]++`. A map is
+// a C# struct, and C# does not write through a struct an indexer returned (CS1612), so the write takes golib's MapRef.
+// It does write through a struct a call or a type assertion returned, because the map's setter is readonly, and a slice
+// or array element, a field and a dereferenced pointer are variables. The plain store `m[a][b] = v` never asks: it is
+// `m[a].Set(b, v)` (visitAssignStmt).
+func (v *Visitor) isMapElementMap(expr ast.Expr) bool {
+	index, isIndex := ast.Unparen(expr).(*ast.IndexExpr)
+
+	if !isIndex {
+		return false
+	}
+
+	isMap := func(e ast.Expr) bool {
+		exprType := v.info.TypeOf(e)
+
+		if exprType == nil {
+			return false
+		}
+
+		_, ok := exprType.Underlying().(*types.Map)
+		return ok
+	}
+
+	return isMap(index) && isMap(index.X)
 }
 
 // mapReadShapedZero renders the CALL-SITE zero factory a map READ must supply when the map's
@@ -628,7 +660,8 @@ func (v *Visitor) derefdPointerConversion(expr ast.Expr) *ast.CallExpr {
 
 	call, ok := ast.Unparen(star.X).(*ast.CallExpr)
 
-	if !ok || !v.callExprIsTypeConversion(call) {
+	// A slice's array that is only read renders as the array, with no pointer to select through (sliceArrayRead.go).
+	if !ok || !v.callExprIsTypeConversion(call) || packageSliceArrayReads[call] != sliceArrayNotRead {
 		return nil
 	}
 

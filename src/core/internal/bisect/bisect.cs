@@ -838,8 +838,8 @@ internal static bool seen⁔(/*this*/ ж<dedup> Ꮡd, uint64 h) {
 // If h does not appear in any of them, then it is inserted into a random slot,
 // overwriting whatever was there before.
 internal static bool seenLossy⁔(/*this*/ ref dedup d, uint64 h) {
-    var cache = Ꮡ(d.recent, (nuint)h % (nuint)len(d.recent));
-    for (nint i = 0; i < 4; i++) {
+    var cache = Ꮡ(d.recent, (nuint)h % (nuint)/* len(d.recent) */ 128);
+    for (nint i = 0; i < /* len(cache) */ 4; i++) {
         if (atomic.LoadUint64(cache.at<uint64>(i)) == h) {
             return true;
         }
@@ -850,7 +850,7 @@ internal static bool seenLossy⁔(/*this*/ ref dedup d, uint64 h) {
     foreach (var (_, x) in range(cache.Value)) {
         ch = fnvUint64(ch, x);
     }
-    atomic.StoreUint64(cache.at<uint64>((ulong)((nuint)ch % (nuint)4)), h);
+    atomic.StoreUint64(cache.at<uint64>((ulong)((nuint)ch % (nuint)/* len(cache) */ 4)), h);
     return false;
 }
 

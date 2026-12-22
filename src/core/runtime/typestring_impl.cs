@@ -14,6 +14,7 @@
 // PROVENANCE:
 // - rtype.string: DERIVED FROM src/runtime/type.go, Go 1.26.11, method rtype.string. Go's body, after one added arm
 //   that names a descriptor synthesized from a managed type.
+// - rtype.pkgpath: DERIVED FROM src/runtime/type.go, Go 1.26.12, method rtype.pkgpath. Go's body, after the same arm.
 
 // rtype.string (type.go) for descriptors synthesized from managed types.
 //
@@ -24,6 +25,10 @@
 // "interface conversion:  is , not ". A managed-backed descriptor answers with its Go spelling
 // (GoReflect.GoTypeName, the renderer golib's own panic texts and maps' typeString use), with the array lengths
 // and channel directions it carries, as reflect's own name reads them; every other descriptor keeps Go's body.
+//
+// rtype.pkgpath, for the same descriptors: Error() reads it when the two types of a failed assertion print alike, to say
+// whether they come from different packages or different scopes. A synthesized descriptor has no uncommon data, so Go's
+// body took a named struct for an unnamed one and viewed its descriptor as the linker's structtype, which panicked.
 [module: go.GoManualConversion]
 
 namespace go;
@@ -52,6 +57,31 @@ partial class runtime_package
             return s[1..];
 
         return s;
+    }
+
+    // pkgpath returns the path of the package where t was defined, if
+    // available. This is not the same as the reflect package's PkgPath
+    // method, in that it returns the package path for struct and interface
+    // types, not just named types.
+    internal static @string pkgpath(this rtype t)
+    {
+        if (t.Type.Value.sysType is { } managed)
+            return GoReflect.GoPackagePath(managed);
+
+        ж<@internal.abi_package.UncommonType> u = t.uncommon();
+
+        if (u != nil)
+            return t.nameOff(u.Value.PkgPath).Name();
+
+        nint kind = (nint)t.Type.Value.Kind();
+
+        if (kind == GoReflect.Struct)
+            return t.Type.Reinterpret<abi.Type, structtype>().Value.PkgPath.Name();
+
+        if (kind == GoReflect.Interface)
+            return t.Type.Reinterpret<abi.Type, interfacetype>().Value.PkgPath.Name();
+
+        return ""u8;
     }
 
 } partial class runtime_package {
