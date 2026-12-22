@@ -26,15 +26,14 @@ private static readonly @string testOverˢᵇ = "test over"u8;
 // Issue 15446: incorrect wrapping of errors when server closes an idle connection.
 public static partial void TestTransportPersistConnReadLoopEOF(ж<testing.T> t) { GoFrame ᒐ = default; try {
     var ln = newLocalListener(t);
-    var lnʗ1 = ln;
-    deferᶠ(lnʗ1.Close, ref ᒐ);
+    deferᶠ(ln.Close, ref ᒐ);
 
     var connc = new channel<net.Conn>(1);
     var conncʗ1 = connc;
-    var lnʗ2 = ln;
+    var lnʗ1 = ln;
     goǃ([GoFunc("TestTransportPersistConnReadLoopEOF.func1")] () => { GoFrame ᒐ = default; try {
         defer(ᴛ1 => close(ᴛ1), conncʗ1, ref ᒐ);
-        var (c, errΔ1) = lnʗ2.Accept();
+        var (c, errΔ1) = lnʗ1.Accept();
         if (errΔ1 != nil) {
             t.Error(errΔ1);
             return;
@@ -249,13 +248,12 @@ public static partial void TestTransportBodyAltRewind(ж<testing.T> t) { GoFrame
         t.Fatal(err);
     }
     var ln = newLocalListener(t);
-    var lnʗ1 = ln;
-    deferᶠ(lnʗ1.Close, ref ᒐ);
+    deferᶠ(ln.Close, ref ᒐ);
 
     var certʗ1 = cert;
-    var lnʗ2 = ln;
+    var lnʗ1 = ln;
     goǃ([GoFunc("TestTransportBodyAltRewind.func1")] () => {
-        var tln = tls.NewListener(lnʗ2, Ꮡ(new tls.Config(
+        var tln = tls.NewListener(lnʗ1, Ꮡ(new tls.Config(
             NextProtos: ["foo"],
             Certificates: [certʗ1]
         )));

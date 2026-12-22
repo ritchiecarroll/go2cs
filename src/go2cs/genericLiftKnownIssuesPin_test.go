@@ -11,8 +11,9 @@
 // later change that moves one of them has to move its pin, and with it the Known-issues entry (owner rule of
 // 2026-12-01: a shape that is only disclosed is pinned).
 //
-//  1. FOUND B: a generic type declared inside a function is lifted as `main_L<K>` while its instantiation is
-//     written from the Go name, `new L<nint>`.
+//  1. The rest of FOUND B: a generic type declared inside a generic function, naming one of the function's own type
+//     parameters. Its lift does not declare that parameter, and its instantiation is written from the Go name,
+//     `new L<nint>`. A local generic type that names only its own parameters builds (row LocalGenericTypes).
 //  2. A local ALIAS of an anonymous struct over a generic function's type parameters is emitted as a
 //     `global using`, which cannot bind the function's parameters.
 //  3. Retired: P3's NIT 2, a local type whose field is named like a type parameter it reaches only through ANOTHER
@@ -38,21 +39,14 @@ const genericLiftKnownIssuesFixture = `package main
 
 import "fmt"
 
-// 1. FOUND B.
+// 1. The rest of FOUND B.
 func runL[T any](v T) {
-	type L[K any] struct{ K K }
-	l := L[T]{v}
-	fmt.Println(l.K)
-}
-
-func mainL() {
 	type L[K any] struct {
-		K K
-		n int
+		k K
+		t T
 	}
-	l := L[int]{K: 4}
-	l.n++
-	fmt.Println(l.K, l.n)
+	l := L[int]{1, v}
+	fmt.Println(l.k, l.t)
 }
 
 // 2. A local alias of a generic anonymous struct.
@@ -115,7 +109,6 @@ func address(h *held[int]) *struct{ X int } { return &h.F }
 func main() {
 	fmt.Println(address(&held[int]{}).X)
 	runL("s")
-	mainL()
 	fmt.Println(swapped(map[string]int{"a": 1}), ga("a", 1)[0].K, gb("b", 2)[0].V)
 	r := pairs("a", 1)
 	fmt.Println(plain(r[0]))
@@ -164,7 +157,8 @@ func TestGenericLiftKnownIssuesArePinned(t *testing.T) {
 	mainCs := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "genericliftpins", "main.cs"))
 
 	for _, pin := range []struct{ shape, emitted string }{
-		{"1. FOUND B: the instantiation names the Go name, not the lift", "var l = new L<nint>(ΔK: 4);"},
+		{"1. a local generic type that names the function's parameter: the instantiation names the Go name", "var l = new L<nint>(1, v.ΔCopy());"},
+		{"1. ... and the lift does not declare the parameter", "partial struct runL_L<K> "},
 		// Pin 2 moved with the nested-path render (genericArgumentListStart): the path inside the alias is dotted now,
 		// and the alias still names the function's parameters, which a global using cannot bind.
 		{"2. a local alias of a generic anonymous struct is a global using", "global using swapped_pairᴛ1 = go.example.com.main_package.swapped_pair<go.K, go.V>;"},

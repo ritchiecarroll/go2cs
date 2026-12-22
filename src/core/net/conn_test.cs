@@ -44,8 +44,7 @@ public static void TestConnAndListener(ж<testing.T> t) {
             if (err != nil) {
                 tΔ1.Fatal(err);
             }
-            var cʗ1 = c;
-            deferᶠ(cʗ1.Close, ref ᒐ);
+            deferᶠ(c.Close, ref ᒐ);
             if (c.LocalAddr().Network() != network || c.RemoteAddr().Network() != network) {
                 tΔ1.Fatalf("got %s->%s; want %s->%s", c.LocalAddr().Network(), c.RemoteAddr().Network(), network, network);
             }

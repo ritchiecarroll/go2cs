@@ -417,8 +417,7 @@ public static void TestCrossOriginProtectionServer(ж<testing.T> t) { GoFrame �
             if (err != nil) {
                 tΔ1.Fatalf("Do: %v", err);
             }
-            var respʗ1 = resp;
-            deferᶠ(respʗ1.Body.Close, ref ᒐ);
+            deferᶠ(resp.Body.Close, ref ᒐ);
             if (resp.StatusCode != tcʗ1.expectedStatus) {
                 tΔ1.Errorf("got status %d, want %d", resp.StatusCode, tcʗ1.expectedStatus);
             }

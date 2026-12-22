@@ -22,6 +22,7 @@ using static global::go.net.smtp_test_package;
 [assembly: GoImplement<bufio_package.ReadWriter, io_package.ReadWriter>(Pointer = true)]
 [assembly: GoImplement<net_package.Conn, io_package.ReadWriteCloser>]
 [assembly: GoImplement<net_package.Conn, io_package.Reader>]
+[assembly: GoImplement<net_package.Conn, io_package.Writer>]
 [assembly: GoImplement<strings_package.Builder, io_package.Writer>(Pointer = true)]
 [assembly: GoImplement<strings_package.Reader, io_package.Reader>(Pointer = true)]
 [assembly: GoImplement<testing_package.T, testing_package.TB>(Pointer = true)]

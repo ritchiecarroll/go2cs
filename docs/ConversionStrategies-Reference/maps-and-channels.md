@@ -786,6 +786,17 @@ uses the assignment form `var np NodePtr = &Node{V: 9}`, so the conversion form 
 (CS0246); a probe converted at 3e3f18925a on linux/amd64 emits new main_NodePtr(Ꮡ(new Node(V: 9))) and
 (main_Tally)m. -->
 
+A local type may be GENERIC (`type LS[T any] []T` in function `main`). Its lift declares its own type parameters,
+`main_LS<T>`, and every use names the lift at the instantiation's arguments: `new main_LS<nint>(…)`,
+`ж<main_LP<@string>>`, `e._<main_LP<nint>>(ᐧ)`. The lift is registered under the declaration, so an instantiation,
+a type of its own to `go/types`, finds it through its origin. A local generic interface is declared with its
+parameters too, and two of them never share a lift by the text of their methods, because `Get() T` names a different
+`T` in each. The same holds inside a generic function, unless the local type names one of the function's own
+parameters: its lift does not declare that one, and the package does not compile (CS0246). (Guarded by the `LocalGenericTypes` behavioral test, output-compared vs `go run`, and
+`TestLocalGenericTypeNamesItsLift`.)
+<!-- history: 2026-12-21. Before, each use kept the Go name, `LS<nint>`, which nothing declares (CS0246), and the
+interface was declared without parameters. -->
+
 ## An embedded field's NAME is the UNQUALIFIED type name (dot-imported embeds)
 
 An embedded struct field's name is, per the Go spec, the *unqualified* type name. A cross-package
@@ -821,7 +832,7 @@ never closed, a receive or send on it blocks forever, and in a `select` with a `
 is simply not chosen — so every probe must *report* "not ready" rather than dereference the absent
 core: `IsClosed` is `false`, `Length` and `Capacity` are 0, and the non-blocking send and receive
 report not-ready.
-<!-- src/core/golib/channel.cs:1964 `public bool IsClosed => m_core is not null && m_core.Closed;`.
+<!-- src/core/golib/channel.cs:1899 `public bool IsClosed => m_core is not null && m_core.Closed;`.
 history: the pre-hchan channel null-checked its backing fields in SendIsReady / ReceiveIsReady / Receiving, but
 IsClosed did not, so asking whether a nil channel was closed threw a NullReferenceException; that crashed every
 child process os/exec launched through a background context and was the last blocker on math/rand's

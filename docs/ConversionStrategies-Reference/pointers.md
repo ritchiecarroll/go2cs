@@ -209,7 +209,7 @@ with zero bytes allocated, Go's aliasing and equality, the chunk cost, a type wi
 fresh boxes, and a dropped backing being collected.)
 <!-- The table: src/core/golib/ж.ElemRefBox.cs:168 (`internal static ж<T> OfArrayElement(array<T> array, int index)`),
      the chunk: src/core/golib/ж.ElemRefBox.cs:160 (`private const int ElementBoxChunk = 64;`), the first of the
-     three Ꮡ(array<T>, …) overloads: src/core/golib/builtin.cs:2860 (`return ElemRefBox<T>.OfArrayElement(target, index);`).
+     three Ꮡ(array<T>, …) overloads: src/core/golib/builtin.cs:2828 (`return ElemRefBox<T>.OfArrayElement(target, index);`).
      Commits 8a714cf6dd, edb753ebca, 29d469bc11. The slice<T> overloads keep a fresh box per expression. -->
 
 (Guarded by the `SlicePointerIdentity` behavioral output test — self identity, distinctness, re-slice and re-slice-of-re-slice aliasing, the in-capacity `append` result, array-vs-slice-over-that-array, struct elements, a write through an element pointer observed through both views, and `map[*int]` store/overwrite/lookup/miss including a lookup keyed through a *different* window — vs `go run`. Counter-proven: pre-fix **every** identity assertion printed `false`, both map lookups returned empty, and `len(m)` grew from 2 to 3 on the overwrite.)
@@ -2814,7 +2814,7 @@ mergeCancel := func(ctx, cancelCtx Context) (Context, CancelFunc) {
     return ctx, func() { stop(); cancel(Canceled) }
 }
 ```
-<!-- source: src/core/context/example_test.cs:293, 301-305 -->
+<!-- source: src/core/context/example_test.cs:290-302 -->
 ```csharp
 [GoFunc("ExampleAfterFunc_merge.func1")] (context.Context, context.CancelFunc) mergeCancel(context.Context ctx, context.Context cancelCtx) {
     …
@@ -5380,6 +5380,19 @@ not `pp.c`:
 ```csharp
     var p = (pp).Ꮡc;
 ```
+
+An element of a pointer to an array is the same: `(*p)[i]` is Go's long spelling of `p[i]`, so its address, and
+the receiver of its pointer method, are the pointer's element, at any depth:
+
+<!-- source: src/tests/Behavioral/ExplicitDerefElementAddress/main.go:148 -->
+```go
+	r := &(*p)[1][0]
+```
+<!-- source: src/tests/Behavioral/ExplicitDerefElementAddress/main.cs.target:179 -->
+```csharp
+    var r = p.at<array<nint>>(1).at<nint>(0);
+```
+A pointer to a slice keeps its dereference, since Go indexes a slice through a pointer only that way. <!-- 2026-12-22, the A reviewer's probe of ordinary code: `&(*p)[1][0]` was `Ꮡ(p.Value)[1].at<nint>(0)` (CS0021). The rewrite had covered an index only under a field. Found with it: `&(*p)[1]` was `Ꮡ(p.Value).at<nint>(1)`, a box over a copy of the array value, and a defined array type with no elements yet made them in that copy, so `type row [2]int; var r row; p := &r; *(&(*p)[0]) = 5` left r zero with no diagnostic; and a method that keeps its receiver, `(*p)[1].keep()`, kept the copy's. Guarded by the `ExplicitDerefElementAddress` behavioral output test and by `TestAddressOfFieldOffExplicitDerefIsTheImplicitForm`. -->
 
 **Why.** The address rules match the operand's shape rooted at a variable, and the explicit
 dereference matched none of them past its first field. On a pointer receiver even `&(*r).c` was
