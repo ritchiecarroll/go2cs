@@ -189,7 +189,7 @@ func main() {
 		"paren":      "new eface((t), (p))",
 		"keyed":      "new eface(typ: t, data: p)",
 		"mixed":      "new node(n, p)",
-		"none":       "new eface(nil, nil)",
+		"none":       "new eface(default, default)",
 	} {
 		if body := funcBody(t, mainCs, " "+name+"("); !strings.Contains(body, want) {
 			t.Errorf("%s does not emit %q:\n%s", name, want, body)
