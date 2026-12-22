@@ -914,3 +914,9 @@
   <!-- golib NativeStructMarshal: the linux keystone takes the deep form when an argument has a pointer field.
        GolibTests NativeStructMarshalTests, one arm on the real kernel. Found by the top 25 modules' own tests
        (gin's TestRunQUIC, x/net), 2026-12-22. -->
+- SEAT claude/p5-module-test-init — **Fixed: in a module's converted tests, a package that a test file imports only for
+  its side effects is initialized before the test file's variables, as in Go.** It was initialized after them. A test
+  variable that needed what the package registers ended the test run before its first test, as in protobuf's `proto`
+  package.
+  <!-- src/go2cs/testConversion.go testHostImportInits; converter tests TestTestHostInitializesTheTestFilesImportsFirst
+       and ...Runs. protobuf v1.36.12's own tests, 2026-12-22. -->
