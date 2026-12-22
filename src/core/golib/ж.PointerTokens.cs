@@ -525,8 +525,35 @@ namespace go;
         if (allocationBase == 0 || allocationBase == number)
             return false;
 
+        // The latest registrant may be a view that is garbage already, `(*state)(unsafe.Pointer(m))` in another goroutine,
+        // while the object's own box, registered before it, is alive: Resolve finds that one. Asking the latest alone said
+        // that m's field was no such number, and a read of it was a nil dereference (2026-12-22, protobuf's
+        // TestParallelMarshalMixed; TokenOwnerTests).
         return s_table.TryGetValue(allocationBase, out WeakReference<object>? weak) &&
-               weak.TryGetTarget(out _);
+               (weak.TryGetTarget(out _) || Resolve(allocationBase) is not null);
+    }
+
+    /// <summary>
+    /// The box a pointer CARRIES, for a number of its allocation, and the Go offset of <paramref name="number"/> in it; null
+    /// where the pointer carries none, or one of another allocation. The table holds boxes weakly and by their latest number:
+    /// what the pointer keeps alive is asked when the table has no answer.
+    /// </summary>
+    internal static object? CarriedAt(object? carried, nuint number, out nuint offset)
+    {
+        offset = 0;
+
+        if (!IsTaggedToken(number) || carried is not INilPointer { IsNilPointer: false } pointer)
+            return null;
+
+        // The whole object where it is a box; an element's is an array, and the element itself is asked.
+        object root = pointer.ReferentObject is IGoReflectBox whole ? whole : carried;
+        nuint token = CurrentToken(root);
+
+        if (token == 0 || token >> 32 != number >> 32 || number < token)
+            return null;
+
+        offset = number - token;
+        return root;
     }
 
     /// <summary>
@@ -855,6 +882,8 @@ namespace go;
 
             if (s_table.TryRemove(new System.Collections.Generic.KeyValuePair<nuint, WeakReference<object>>(token, weak)))
                 Interlocked.Decrement(ref s_count);
+            else if (s_table.TryGetValue(token, out WeakReference<object>? now) && !ReferenceEquals(now, weak))
+                return Resolve(token, out collected); // another thread promoted a live one meanwhile, or registered one
 
             collected = true;
             return null;

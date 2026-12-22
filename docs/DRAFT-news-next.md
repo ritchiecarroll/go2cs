@@ -758,3 +758,9 @@
   ([Known issues](KnownIssues.md#a-few-stores-through-a-pointer-field-read-as-another-pointer-type-are-lost)).
   <!-- golib PointerWordViews.cs, unsafe.cs OfWordValue; converter headerStore.go. Behavioral row PointerFieldWords; GolibTests
        PointerFieldWordTests; converter TestPointerWordStoresCommit. protobuf's own tests: P5's hosted run. -->
+- SEAT claude/g-lazy-load-once — **Fixed: a field read by its offset could panic with a nil dereference under load.**
+  Code that finds a struct's fields by offset, as protobuf does, could stop with "invalid memory address or nil pointer
+  dereference" when another goroutine had just dropped another pointer to the same struct and the garbage collector ran. It
+  showed when several goroutines marshalled one message.
+  <!-- golib ManagedPointerTokens.IsTokenArithmetic, Resolve, CarriedAt. GolibTests TokenOwnerTests; behavioral row
+       TokenOwnerUnderCollection. Found by P5's run of protobuf's TestParallelMarshalMixed. -->

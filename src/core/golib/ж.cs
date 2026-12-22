@@ -1390,8 +1390,15 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
             if (resolveElementSibling((nuint)value.Value) is { } sibling)
                 return sibling;
 
+            if (resolveCarried(carried, (nuint)value.Value) is { } own)
+                return own;
+
             throw RuntimeErrorPanic.UnsafePointerArithmeticWithoutAddress();
         }
+
+        // A number the table no longer answers, though the pointer keeps the object it names.
+        if (resolved is null && resolveCarried(carried, (nuint)value.Value) is { } kept)
+            return kept;
 
 
         // The same element-stride step for a number that resolved to nothing and is not arithmetic on a LIVE box:
@@ -1552,6 +1559,9 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     /// </summary>
     internal static ж<T>? TokenField(nuint token, nuint offset) =>
         ManagedPointerTokens.ResolveWhere(token, box => resolveInterior(box, offset, fromArm3: false)) as ж<T>;
+
+    private static ж<T>? resolveCarried(object? carried, nuint number) =>
+        ManagedPointerTokens.CarriedAt(carried, number, out nuint offset) is { } root ? root as ж<T> is { } itself && offset == 0 ? itself : resolveInterior(root, offset, fromArm3: true) : null;
 
     private static ж<T>? resolveInterior(object baseBox, nuint offset, bool fromArm3)
     {
