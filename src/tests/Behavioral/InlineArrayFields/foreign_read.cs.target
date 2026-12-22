@@ -93,12 +93,12 @@ internal static void foreignReads() { GoFrame ᒐ = default; try {
     l[0][0] = 66;
     var ch = new channel<array<byte>>(1, ChanCargo.Of(null, new nint[] { 4 }));
     ch.ᐸꟷ(o.req.Address.ΔCopy());
-    var evalᴛ1 = ᐸꟷ(ch);
-    var evalᴛ2 = evalᴛ1;
+    var evalᴛ1 = o.req.Address.ΔCopy();
+    var evalᴛ2 = ᐸꟷ(ch);
     var evalᴛ3 = box(o.req.Address.ΔCopy());
     var evalᴛ4 = result(ref o);
     var evalᴛ5 = box(evalᴛ4);
-    fmt.Println("elements", k.ΔClone(), k2.ΔClone(), m[o.req.Address.ΔCopy()], m.OrTypedNilKeyDims([4L]), l.OrTypedNil(4L), evalᴛ2, AreEqual(evalᴛ3, evalᴛ5));
+    fmt.Println("elements", k.ΔClone(), k2.ΔClone(), m[evalᴛ1], m.OrTypedNilKeyDims([4L]), l.OrTypedNil(4L), evalᴛ2, AreEqual(evalᴛ3, evalᴛ5));
 
     var (cells, row) = (o.rows.Cells.ΔSelect(static Δe1 => Δe1.ΔCopy()), o.rows.Cells[1].ΔCopy());
     (cells[1][1], row[0]) = (99, 11);
