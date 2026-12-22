@@ -747,6 +747,8 @@ show("g5", (int8)((int8)(4L)));
   unsigned target, and a float literal in a float slot (`float64(1 << 70 >> 68)` is `(float64)(4D)`).
 - **A unary root too.** `-(1 << 64) >> 60` and `var min int64 = -(1 << 63)` fold from the unary
   expression, where the operand alone has no rendering.
+  The sign stays written where both its operand and its result fit `int64`: `-(1<<63 - 1)` folds the
+  operand alone and reads `-(9223372036854775807L)`.
 
 Guarded by `TestConstantStepPastInt64FoldsToGoValue` and the `ConstStepPastInt64` behavioral project.
 <!-- overflowingConstLiteral (stepUnrenderable), floatContextConstLiteral and convUnaryExpr, all keyed on

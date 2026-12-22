@@ -469,7 +469,12 @@ func (v *Visitor) convUnaryExpr(unaryExpr *ast.UnaryExpr, context UnaryExprConte
 	// So does a narrow unsigned slot whose operand C# widens past it: `var b uint8 = -(-0x4000000000000000 >> 60)`
 	// emitted nint arithmetic, which converts to no narrower unsigned type (CS0266). The binary root folds
 	// that already, for the same reason (the narrow unsigned arm of overflowingConstLiteral).
-	if v.constExprHasUnrenderableLiteralStep(unaryExpr) || v.narrowUnsignedConstOperandExceeds(unaryExpr) {
+	//
+	// Only where the sign itself has nothing to work on, though. In `-(1<<63 - 1)` the operand is a constant
+	// C# holds (the binary root folds it to `9223372036854775807L`) and so is the result, so the sign stays
+	// written as Go has it: `-(9223372036854775807L)`. The whole expression folds when the operand or the
+	// result lies outside int64, which is where C# has no signed literal to negate or no signed result to hold.
+	if (v.constExprHasUnrenderableLiteralStep(unaryExpr) && v.unaryConstLeavesInt64(unaryExpr)) || v.narrowUnsignedConstOperandExceeds(unaryExpr) {
 		if lit := v.overflowingConstLiteral(unaryExpr); lit != "" {
 			return lit
 		}
@@ -494,6 +499,31 @@ func (v *Visitor) convUnaryExpr(unaryExpr *ast.UnaryExpr, context UnaryExprConte
 	// to Go's width, and a constant one that lands in an interface or type-parameter slot takes its
 	// Go type (see markNarrowArithmeticContexts)
 	return v.narrowArithmeticSelfCast(unaryExpr, core)
+}
+
+// unaryConstLeavesInt64 reports whether the operand or the result of a constant integer unary expression
+// lies outside int64, or either value is not known. A sign over an operand C# cannot hold as a signed
+// literal (`-(1 << 63)`), or one whose result C# cannot hold (`-(-1 << 63)`), has no operator form.
+func (v *Visitor) unaryConstLeavesInt64(unaryExpr *ast.UnaryExpr) bool {
+	for _, expr := range []ast.Expr{unaryExpr.X, unaryExpr} {
+		tv, ok := v.info.Types[expr]
+
+		if !ok || tv.Value == nil {
+			return true
+		}
+
+		val := constant.ToInt(tv.Value)
+
+		if val.Kind() != constant.Int {
+			return true
+		}
+
+		if _, exact := constant.Int64Val(val); !exact {
+			return true
+		}
+	}
+
+	return false
 }
 
 // unparenAddressChain returns expr with the parentheses removed from its chain of field selections and index

@@ -109,7 +109,8 @@ func pastInt64() {
 // CONTROL -- every step fits 64 bits: the operators stay.
 func within64() {
 	var keep int64 = -(1 << 40)
-	fmt.Println((1<<40)>>38, keep)
+	var top int64 = -(1<<63 - 1)
+	fmt.Println((1<<40)>>38, keep, top)
 }
 
 // POSITIVE -- literal arithmetic C# refuses, and a shift of a float literal.
@@ -299,10 +300,12 @@ func TestConstantStepPastInt64FoldsToGoValue(t *testing.T) {
 		t.Errorf("a shift past int64 is still evaluated in C#:\n%s", past)
 	}
 
-	// CONTROLS: a step that fits 64 bits is rendered as a 64-bit literal and keeps its operators.
+	// CONTROLS: a step that fits 64 bits is rendered as a 64-bit literal and keeps its operators. So does
+	// a sign over an operand that fits int64 although a step inside it does not, `-(1<<63 - 1)`: the
+	// operand folds and the sign stays written, as time.go's `t.ext = -(1<<63 - 1)` reads in the corpus.
 	within := funcBody(t, cs, "within64(")
 
-	for _, want := range []string{"(1099511627776L) >> 38", "-(1099511627776L)"} {
+	for _, want := range []string{"(1099511627776L) >> 38", "-(1099511627776L)", "top = -(9223372036854775807L);"} {
 		if !strings.Contains(within, want) {
 			t.Errorf("a constant whose steps fit 64 bits was folded, want %q:\n%s", want, within)
 		}
