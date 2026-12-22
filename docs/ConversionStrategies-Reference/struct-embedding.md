@@ -1375,6 +1375,9 @@ calling the method through the embed path Go's promotion walks:
   or deeper. The build of the second package cannot see b's method, since b is unexported, so go2cs-gen writes
   the tie on the struct (`[GoAmbiguousPromotion("Decode", 1)]`: the name, and how many embeds down it ties),
   and ranks it where another package embeds the struct. Two embedded interfaces tie the same way.
+  An embedded interface ranks against an embedded struct too: `struct{ C; Decoder }`, with a `Decode` on `C`, has no
+  `Decode`, and in `struct{ Mid; Decoder }`, with `C` inside `Mid`, the interface's is the one, for `reflect` as for a
+  call. The struct's forwarder is left out, and a comment in the generated file says why.
 - **The pointer to another package's struct takes the embed that struct ranked.** `type T struct{ lib2.Inner;
   lib2.U }` in lib promotes U's `Decode`, one level down, over the one Inner has two down. A third package's
   adapter for `*lib.T` took the first value embed that has the method. It now takes an embed only where the

@@ -712,3 +712,10 @@
        ConstSignOverSignTypeSlot, ConstFloatLiteralUnsignedOverflow, ConstComplementFloatContext,
        ConstDefinedNarrowWideStep, ConstDefinedUintBeyondUint32, GenericStringConstConcatArg. Found by the account A
        reviewer's generator, COORD 20261222T113650Z items 1 to 9. All present at the assembly tip f2016d7b96. -->
+- SEAT claude/r-embedded-interface-tie — **Fixed: a struct that embeds a struct and an interface with the same method
+  had the struct's.** With `type T struct{ C; Decoder }` and a `Decode` on `C`, Go promotes neither, since both are one
+  level down, so `any(T{}).(Decoder)` is false; it was true, and `fmt` could print through a `String` that Go does not
+  find. Where the interface is the shallower of the two, `reflect`'s `Method` called the struct's; it calls the
+  interface's now. Calls written in the program were always right.
+  <!-- go2cs-gen StructTypeTemplate, m_interfaceMethods; GenTests EmbeddedInterfaceTieTests, behavioral row
+       PromotedForeignDepth (ifacetie.go). R's random programs, COORD 20261222T141050Z. -->
