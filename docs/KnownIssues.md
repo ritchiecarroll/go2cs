@@ -2102,8 +2102,8 @@ defines the type.
 
 **Symptom.** The converted package fails to build (CS0246, CS1503, CS1061 or CS0029) at one of these Go shapes:
 
-- a generic type declared inside a function and instantiated there:
-  `func run[T any](v T) { type L[K any] struct{ K K }; l := L[T]{v} }`;
+- a generic type that is declared inside a generic function and names one of that function's type parameters:
+  `func run[T any](v T) { type L[K any] struct{ k K; t T }; l := L[int]{1, v} }`;
 - a local alias of an anonymous struct over the function's type parameters:
   `type pair = struct{ K K; V V }` inside `func f[K comparable, V any]`;
 - two generic functions that return the same anonymous struct with their type parameters in a different
@@ -2117,8 +2117,8 @@ defines the type.
 **Cause.** go2cs gives an anonymous or local type in a generic function a C# name of its own with the function's
 type parameters (`pairs_R0<K, V>`). Go treats the struct as one type whatever its spelling; in C# the lifted
 type and the same struct written with concrete types are two types, and a local alias cannot carry type
-parameters at all. The first shape and the shape with the parameters in a different order name the lift by the
-wrong spelling or parameter order.
+parameters at all. The first shape's lift does not declare the function's parameter, and the shape with the
+parameters in a different order names the lift with its arguments in the wrong order.
 
 **Workaround.** Declare the type at package level, as a named generic type (`type pair[K comparable, V any]
 struct{ K K; V V }`), and use it in every place the anonymous struct appeared.
@@ -2140,7 +2140,9 @@ Each shape fails at build time; none builds and then runs differently.
      2026-12-18 (P1, pair A fold 2 on claude/p1-pair-a): shape (3) is cured and its line retired. The field-rename
      walk (liftCapturedTypeParams, liftedTypeParams.go) now descends through a function-local named type, so outer's
      field K is renamed ΔK and the lift declares K once. CS0102 left the symptom list with it. Pin 3 is removed; the
-     row GenericLiftAndDeepEmbed carries the shape (fieldThroughLocal), output-compared against go run. -->
+     row GenericLiftAndDeepEmbed carries the shape (fieldThroughLocal), output-compared against go run.
+     2026-12-22 (P5, claude/p5-local-generic-type): shape (1) is cured for a local generic type that names only its own
+     parameters, in any function (row LocalGenericTypes); the entry and pin 1 now state the case left. -->
 
 ## A type declared in a generic function that leaves out a type parameter is shared by its instantiations {#a-type-declared-in-a-generic-function-that-leaves-out-a-type-parameter}
 

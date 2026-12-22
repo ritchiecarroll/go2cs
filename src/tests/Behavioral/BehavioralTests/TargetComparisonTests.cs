@@ -841,6 +841,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckDefinedOverForeignNamedSlice() => CheckTarget("DefinedOverForeignNamedSlice");
 
     [TestMethod]
+    public void CheckDefinedOverGenericContainer() => CheckTarget("DefinedOverGenericContainer");
+
+    [TestMethod]
     public void CheckDefinedOverNamedComposite() => CheckTarget("DefinedOverNamedComposite");
 
     [TestMethod]
@@ -1973,6 +1976,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckLocalFunctionEmission() => CheckTarget("LocalFunctionEmission");
+
+    [TestMethod]
+    public void CheckLocalGenericTypes() => CheckTarget("LocalGenericTypes");
 
     [TestMethod]
     public void CheckLocalNamedPointerConversion() => CheckTarget("LocalNamedPointerConversion");

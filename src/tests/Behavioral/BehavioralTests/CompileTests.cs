@@ -838,6 +838,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckDefinedOverForeignNamedSlice() => CheckTarget("DefinedOverForeignNamedSlice");
 
     [TestMethod]
+    public void CheckDefinedOverGenericContainer() => CheckTarget("DefinedOverGenericContainer");
+
+    [TestMethod]
     public void CheckDefinedOverNamedComposite() => CheckTarget("DefinedOverNamedComposite");
 
     [TestMethod]
@@ -1970,6 +1973,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckLocalFunctionEmission() => CheckTarget("LocalFunctionEmission");
+
+    [TestMethod]
+    public void CheckLocalGenericTypes() => CheckTarget("LocalGenericTypes");
 
     [TestMethod]
     public void CheckLocalNamedPointerConversion() => CheckTarget("LocalNamedPointerConversion");

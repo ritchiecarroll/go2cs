@@ -739,6 +739,8 @@
     <Project Path="tests/Behavioral/DefinedOverForeignNamedSlice/lib/DefinedOverForeignNamedSlice.lib.csproj" />
     <Project Path="tests/Behavioral/DefinedOverForeignNamedMap/DefinedOverForeignNamedMap.csproj" />
     <Project Path="tests/Behavioral/DefinedOverForeignNamedMap/lib/DefinedOverForeignNamedMap.lib.csproj" />
+    <Project Path="tests/Behavioral/DefinedOverGenericContainer/DefinedOverGenericContainer.csproj" />
+    <Project Path="tests/Behavioral/DefinedOverGenericContainer/lib/DefinedOverGenericContainer.lib.csproj" />
     <Project Path="tests/Behavioral/DefinedOverNamedComposite/DefinedOverNamedComposite.csproj" />
     <Project Path="tests/Behavioral/DefinedOverNamedComposite/fslike/DefinedOverNamedComposite.fslike.csproj" />
     <Project Path="tests/Behavioral/DefinedOverPointerTypeArg/DefinedOverPointerTypeArg.csproj" />
@@ -1179,6 +1181,7 @@
     <Project Path="tests/Behavioral/LocalNamedTypeDecls/LocalNamedTypeDecls.csproj" />
     <Project Path="tests/Behavioral/LocalFuncTypeDeclarations/LocalFuncTypeDeclarations.csproj" />
     <Project Path="tests/Behavioral/LocalFunctionEmission/LocalFunctionEmission.csproj" />
+    <Project Path="tests/Behavioral/LocalGenericTypes/LocalGenericTypes.csproj" />
     <Project Path="tests/Behavioral/LocalShadowsEmbedHopType/LocalShadowsEmbedHopType.csproj" />
     <Project Path="tests/Behavioral/LocalStringConstHoist/LocalStringConstHoist.csproj" />
     <Project Path="tests/Behavioral/LocalStructFieldAddr/LocalStructFieldAddr.csproj" />
