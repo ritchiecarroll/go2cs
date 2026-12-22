@@ -116,3 +116,87 @@ func main() {
 			"another parameter; a missing <%s, V> means pair's second argument was)", strings.Join(records, "\n  "), strings.Join(want, "\n  "), lifted)
 	}
 }
+
+// TestInterfaceConversionLooksAMethodUpInItsOwnPackage pins the lookup that pairs an interface's method with the converted
+// type's: an unexported name belongs to the package that writes it. `option` promotes lib's unexported `apply` from an
+// embed and has a FIELD `apply` of its own; the field was taken for the method, and its parameter recorded a conversion
+// to lib's unrelated type of the same name, GoImplicitConv<options, lib.options>, which go2cs-gen writes as a conversion
+// of a type to itself (CS0555, google.golang.org/grpc/xds). A field with fewer parameters stopped the file's conversion.
+func TestInterfaceConversionLooksAMethodUpInItsOwnPackage(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/ownpkg\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(appDir, "lib", "lib.go"), `package lib
+
+type options struct{ n int }
+
+type Option interface{ apply(*options) }
+
+type Empty struct{}
+
+func (Empty) apply(*options) {}
+
+func Count(opts ...Option) int { return len(opts) }
+`)
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+import "example.com/ownpkg/lib"
+
+type options struct{ name string }
+
+type option struct {
+	lib.Empty
+	apply func(*options)
+}
+
+type bare struct {
+	lib.Empty
+	apply func()
+}
+
+func main() {
+	o := &options{}
+	opt := &option{apply: func(o *options) { o.name = "set" }}
+	opt.apply(o)
+	println(o.name, lib.Count(opt, &bare{apply: func() {}}))
+}
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	packageInfo := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "ownpkg", "package_info.cs"))
+
+	for _, line := range strings.Split(packageInfo, "\n") {
+		if trimmed := strings.TrimSpace(line); strings.HasPrefix(trimmed, "[assembly: GoImplicitConv<") {
+			t.Errorf("a field was taken for the interface's method: %s", trimmed)
+		}
+	}
+
+	if mainCS := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "ownpkg", "main.cs")); !strings.Contains(mainCS, "lib.Count(") {
+		t.Errorf("main.go was not converted whole:\n%s", mainCS)
+	}
+}

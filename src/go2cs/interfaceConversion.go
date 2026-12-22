@@ -862,14 +862,17 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 					continue
 				}
 
-				// Lookup matching receiver method for target struct by name
-				methodInfo, _, _ := types.LookupFieldOrMethod(types.NewPointer(targetStructType), true, v.pkg, interfaceMethod.Name())
+				// Lookup matching receiver method for target struct by name, in the package that declares the method: an
+				// unexported name belongs to its package. Asked in this one, grpc.ServerOption's `apply`, which xds's
+				// serverOption promotes from an embed, found serverOption's own FIELD `apply` instead, and the pair recorded
+				// a conversion between two unrelated types (CS0555, google.golang.org/grpc/xds).
+				methodInfo, _, _ := types.LookupFieldOrMethod(types.NewPointer(targetStructType), true, interfaceMethod.Pkg(), interfaceMethod.Name())
 
 				if methodInfo == nil {
-					methodInfo, _, _ = types.LookupFieldOrMethod(targetStructType, true, v.pkg, interfaceMethod.Name())
+					methodInfo, _, _ = types.LookupFieldOrMethod(targetStructType, true, interfaceMethod.Pkg(), interfaceMethod.Name())
 				}
 
-				if methodInfo == nil {
+				if _, isMethod := methodInfo.(*types.Func); !isMethod {
 					continue
 				}
 
