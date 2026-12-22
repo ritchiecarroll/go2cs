@@ -142,6 +142,76 @@ public class HeaderWriteThroughTests
         CollectionAssert.AreEqual("ab"u8.ToArray(), alias.ToArray());
     }
 
+    private static byte[] Text(int i) => System.Text.Encoding.ASCII.GetBytes($"text {i}");
+
+    // `bh.Data, bh.Len, bh.Cap = data, n, n` into a new slice.
+    private static slice<byte> Store(uintptr data, nint n)
+    {
+        ref slice<byte> alias = ref heap(default(slice<byte>), out ж<slice<byte>> Ꮡalias);
+        ж<NumberHeader> bh = Ꮡalias.Reinterpret<slice<byte>, NumberHeader>();
+        bh.Value.Data = data;
+        bh.OnHeaderStore();
+        bh.Value.Len = n;
+        bh.OnHeaderStore();
+        bh.Value.Cap = n;
+        bh.OnHeaderStore();
+        return alias;
+    }
+
+    [TestMethod]
+    public void CopiesThatCompleteDoNotPushOutANumberThatWaits()
+    {
+        uintptr data = ReadNumber(Text(0));
+
+        for (int i = 1; i <= 8; i++)
+            Assert.AreEqual($"text {i}", ((@string)Store(ReadNumber(Text(i)), 6)).ToString());
+
+        Collect();
+        Assert.AreEqual("text 0", ((@string)Store(data, 6)).ToString());
+    }
+
+    [TestMethod]
+    public void ANumberWhoseBoxIsGoneIsRefusedByName()
+    {
+        // Five wait at once and four are held, so the first one's array may move.
+        uintptr[] waiting = new uintptr[5];
+
+        for (int i = 0; i < waiting.Length; i++)
+            waiting[i] = ReadNumber(Text(i));
+
+        Collect();
+
+        PanicException refusal = Assert.ThrowsException<PanicException>(() => Store(waiting[0], 6));
+        StringAssert.Contains(refusal.Message, "nothing kept the pointer it came from");
+
+        for (int i = 1; i < waiting.Length; i++)
+            Assert.AreEqual($"text {i}", ((@string)Store(waiting[i], 6)).ToString());
+
+        // So is one whose goroutine ended, once its box is collected.
+        uintptr ended = default;
+        System.Threading.Thread thread = new(() =>
+        {
+            ended = ReadNumber(Text(5));
+            GoroutineThreadState.ResetForReuse();
+        });
+        thread.Start();
+        thread.Join();
+        Collect();
+        Assert.ThrowsException<PanicException>(() => Store(ended, 6));
+    }
+
+    [TestMethod]
+    public void ANumberMovedInsideTheArrayOfAnotherHeaderNamesItsElement()
+    {
+        // `dst.Data = src.Data + 5`: the number itself was never a pointer's, and the array is found through src's.
+        uintptr data = ReadNumber("text 0"u8.ToArray());
+        Collect();
+        slice<byte> tail = Store((uintptr)(data.Value + 5), 1);
+        Collect();
+        Assert.AreEqual("0", ((@string)tail).ToString());
+        Assert.IsFalse(tail.IsNativeBacked, "it shares the array, and is not a view of an address");
+    }
+
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     private static uintptr ReadNumber(byte[] bytes)
     {

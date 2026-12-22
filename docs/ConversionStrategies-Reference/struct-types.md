@@ -983,6 +983,12 @@ package scope under a function-prefixed name. Two Go type-identity rules ride th
   every occurrence after the first was CS0305. A local ALIAS of such a struct (`type pair = struct{ K K; V V }`
   in a generic function) is still emitted as a `global using`, which cannot bind a method's type parameters:
   it does not build, a Known-issues candidate. -->
+- **A named type written in a generic function prints with its type arguments.** Go makes a type for each
+  instantiation, and `%T` of `type item struct{ V T }` in `one[T any]` is `main.item[int]`. The lift is
+  `one_item<T>`, stamped `[GoLocalName("item")]`, and golib writes the name from the stamp and the arguments from the
+  C# type. The lift binds only the parameters the type mentions, so a type that leaves one out cannot name it, and one
+  that mentions none is a single C# type ([KnownIssues.md](../KnownIssues.md#a-type-declared-in-a-generic-function-that-leaves-out-a-type-parameter)).
+  (Guarded by `GenericLocalTypeNames`.)
 - **A lifted local NAMED type carries its original Go name** via the golib `[GoLocalName]`
   attribute — a SEPARATE attribute, never a definition-comment token (the TypeGenerator
   matches that slot by exact string and throws on unknown forms). The reflection bridge's
@@ -2169,8 +2175,8 @@ nothing is boxed and the callee receives the slice itself rather than a copy, as
 does. `Value.Call` packs its loose arguments into a fresh array first (Go builds a new slice for them
 too); `Value.CallSlice` passes the caller's own slice through `GoReflect.InvokeVariadicSlice`, so a
 callee's element writes reach the caller's backing array, as Go's `CallSlice` does.
-<!-- variadicTail: src/core/golib/GoReflect.TypeLayout.cs:2360-2368#1a17bc (a slice<TArg>, a named ISlice<TArg>, a TArg[] or null);
-     InvokeVariadicSlice: GoReflect.TypeLayout.cs:2268#e355fe. Wall E, COORD 2026-11-20T12:12:30Z. --> Two consequences worth
+<!-- variadicTail: src/core/golib/GoReflect.TypeLayout.cs:2370-2378#1a17bc (a slice<TArg>, a named ISlice<TArg>, a TArg[] or null);
+     InvokeVariadicSlice: GoReflect.TypeLayout.cs:2278#e355fe. Wall E, COORD 2026-11-20T12:12:30Z. --> Two consequences worth
 stating: a panic inside the callee propagates natively (a direct call wraps nothing in a
 `TargetInvocationException`, unlike the fixed-arity `DynamicInvoke` path beside it), and a fixed
 prefix beyond the family's eight throws a named `NotImplementedException` rather than mis-indexing.

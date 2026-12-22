@@ -2299,7 +2299,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		}
 
 		// Determine if we need parentheses around the expression
-		if v.needsParentheses(arg) {
+		if v.needsParentheses(arg) || v.isMethodValueLambda(arg, expr) {
 			// A shift or bitwise operand renders parenthesized already (parityOperatorEmission.go).
 			operand := fmt.Sprintf("(%s)", expr)
 
@@ -4464,6 +4464,14 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			}
 		}
 
+		// A conversion to a func-type literal called at once, `(func() string)(c.Name)()`: a C# cast binds looser than
+		// the call, so the cast takes its own parentheses.
+		if conversion, isCall := ast.Unparen(callee).(*ast.CallExpr); isCall && !isFullyParenthesized(funcName) {
+			if _, isFuncType := ast.Unparen(conversion.Fun).(*ast.FuncType); isFuncType {
+				funcName = "(" + funcName + ")"
+			}
+		}
+
 		// A FUNCTION-LOCAL type constructed by name — `type sPtr *s; sPtr(ps)` (testify's
 		// assertions_test.go) — is emitted under its LIFTED name (`TestSame_sPtr`), but the ident
 		// renders the Go name and the constructor named a type that does not exist (CS0246). A
@@ -4669,37 +4677,14 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 	// A LOAD result stays `unsafe.Pointer`-typed to Go, so the caller's nil-compare still wraps it
 	// `(uintptr)… == nil`; the `ж<T> → uintptr` operator yields 0 for a nil box (see golib), so the
 	// comparison is correct without changing the surrounding emission.
-	if addrExpr, storeVal, isLoad, ok := v.managedAtomicPointerIdiom(callExpr); ok {
-		box := v.convExpr(addrExpr, nil)
-
-		// Under `defer` or `go` the operands fill the statement's eager-argument slots (slotCallEmission).
-		var slotElem types.Type
-
-		if slotPtr, isPtr := v.info.TypeOf(addrExpr).Underlying().(*types.Pointer); isPtr {
-			slotElem = slotPtr.Elem()
-		}
-
-		if isLoad {
-			return v.slotCallEmission(funcName, callExpr, []string{box}, slotElem, context)
-		}
-
-		// The stored value is a POINTER. A pointer PARAMETER's bare name is its deref'd value alias, and so is
-		// a direct-box pointer RECEIVER's, so render either in pointer context, its box (`mi`, protobuf's
-		// StoreMessageInfo): the alias binds neither overload (CS1503 x2), which is why the LoadPointer twin,
-		// with no value argument, compiled. Parentheses (`unsafe.Pointer((mi))`) do not change the operand.
-		if unparened := ast.Unparen(storeVal); v.exprHasReceiverBoxInScope(unparened) {
-			identContext := DefaultIdentContext()
-			identContext.isPointer = true
-
-			return v.slotCallEmission(funcName, callExpr, []string{box, v.convExpr(unparened, []ExprContext{identContext})}, slotElem, context)
-		}
-
-		return v.slotCallEmission(funcName, callExpr, []string{box, v.convExpr(storeVal, nil)}, slotElem, context)
+	if addrExpr, ok := v.managedAtomicPointerLoad(callExpr); ok {
+		// Under `defer` or `go` the operand fills the statement's eager-argument slot (slotCallEmission).
+		return v.slotCallEmission(funcName, callExpr, []string{v.convExpr(addrExpr, nil)}, nil, context)
 	}
 
-	// An atomic WRITE through `(*unsafe.Pointer)(unsafe.Pointer(p))` over a typed pointer slot that the idiom above does
-	// not take (SwapPointer, CompareAndSwapPointer, or p not spelled `&x.field`): rendered on p's box, the slot itself,
-	// where the conversion's carrying form would write a box over a copy (unsafeSlotWrite.go).
+	// An atomic WRITE through `(*unsafe.Pointer)(unsafe.Pointer(p))` over a typed pointer slot (StorePointer, SwapPointer,
+	// CompareAndSwapPointer): rendered on p's box, the slot itself, where the conversion's carrying form would write a
+	// box over a copy (unsafeSlotWrite.go).
 	if emission, ok := v.atomicSlotWriteEmission(callExpr, funcName, context); ok {
 		return emission
 	}
@@ -6366,9 +6351,9 @@ func (v *Visitor) reinterpretManagedEmission(callExpr *ast.CallExpr, arg ast.Exp
 	//     (runtime's nestedCall/callback pair).
 	// A channel, a map and plain-byte storage keep the box token: their consumers are the disclosed
 	// reflect pointer rows and code no live path reaches, and UnsafePointerWordRead pins the channel
-	// arm's contract (non-nil, stable). A STORE through this form still lands in the fresh Ꮡ(…) box --
-	// a box cannot observe a write through a ref it has handed out, so a store owes a statement-level
-	// emission of its own, named as a follow-up rather than approximated here.
+	// arm's contract (non-nil, stable). A STORE through this form would land in the fresh Ꮡ(…) box --
+	// a box cannot observe a write through a ref it has handed out -- so a store or an atomic write takes an
+	// emission of its own, or is refused (unsafeSlotWrite.go).
 	//
 	// A DEFINED type over unsafe.Pointer is the one source this arm must not take at ONE level. Its storage already
 	// holds an unsafe.Pointer, wrapped in the go2cs-gen struct, so the target names that storage itself:
@@ -6406,7 +6391,13 @@ func (v *Visitor) reinterpretManagedEmission(callExpr *ast.CallExpr, arg ast.Exp
 				case *types.Signature:
 					carried = fmt.Sprintf("@unsafe.Pointer.OfFunc(%s)", storedValue(false))
 				case *types.Pointer:
-					carried = fmt.Sprintf("@unsafe.Pointer.FromPinnedBox(%s)", storedValue(true))
+					// A DEFINED pointer type is a wrapper over its box: C# infers no type argument through its
+					// conversion, so the element type is named (CS0411 otherwise).
+					if _, unnamed := types.Unalias(srcElem).(*types.Pointer); unnamed {
+						carried = fmt.Sprintf("@unsafe.Pointer.FromPinnedBox(%s)", storedValue(true))
+					} else {
+						carried = fmt.Sprintf("@unsafe.Pointer.FromPinnedBox<%s>(%s)", v.getCSharpTypeName(srcUnder.Elem()), storedValue(true))
+					}
 				case *types.Basic:
 					if srcUnder.Kind() == types.UnsafePointer {
 						carried = storedValue(false)
@@ -7216,6 +7207,14 @@ func (v *Visitor) needsParentheses(expr ast.Expr) bool {
 		// For any other expression types, err on the side of caution
 		return true
 	}
+}
+
+// isMethodValueLambda reports whether a method value rendered as a lambda (`() => cʗ1.Get()`), which a C# cast takes
+// only in parentheses: `any(c.Get)` is `((any)(() => cʗ1.Get()))`.
+func (v *Visitor) isMethodValueLambda(expr ast.Expr, rendered string) bool {
+	sel, ok := expr.(*ast.SelectorExpr)
+
+	return ok && v.isMethodValue(sel, false) && strings.HasPrefix(rendered, "(") && strings.Contains(rendered, ") => ")
 }
 
 // funcTypeLiteralConversion renders `(func(…) …)(x)` where x is a value of a defined func type of that signature.
@@ -8469,67 +8468,24 @@ func unsafeOperandStructType(t types.Type) types.Type {
 	return t
 }
 
-// managedAtomicPointerIdiom recognizes Go's lock-free managed-pointer-field atomics —
+// managedAtomicPointerLoad recognizes Go's lock-free managed-pointer load,
 //
-//	atomic.LoadPointer((*unsafe.Pointer)(unsafe.Pointer(&x.field)))
-//	atomic.StorePointer((*unsafe.Pointer)(unsafe.Pointer(&x.field)), unsafe.Pointer(v))
+//	atomic.LoadPointer((*unsafe.Pointer)(unsafe.Pointer(&x)))
 //
-// where `x.field` has a pointer type `*T` and so, in the managed conversion, holds a `ж<T>`
-// reference. A managed reference cannot survive the `uintptr` round-trip the literal conversion
-// emits (the pinned address is transient and reinterpreting it loses GC identity), so the
-// converter routes these to the golib overloads that operate on the field BOX (`ж<ж<T>>`)
-// directly. Returns the `&x.field` address expression (which renders as that box), and, for a
-// store, the stored value expression `v` (unwrapped from its `unsafe.Pointer(...)` conversion so
-// it renders as the plain `ж<T>` the overload takes).
-func (v *Visitor) managedAtomicPointerIdiom(callExpr *ast.CallExpr) (addrExpr ast.Expr, storeVal ast.Expr, isLoad bool, ok bool) {
-	sel, isSel := callExpr.Fun.(*ast.SelectorExpr)
-
-	if !isSel {
-		return nil, nil, false, false
+// where x has an unnamed pointer type `*T` and so, in the managed conversion, holds a `ж<T>` reference. A managed
+// reference cannot survive the `uintptr` round-trip the literal conversion emits (the pinned address is transient and
+// reinterpreting it loses GC identity), so the converter routes the load to the golib overload that operates on x's BOX
+// (`ж<ж<T>>`) directly. Returns the `&x` address expression, which renders as that box. The writes through the same
+// conversion are unsafeSlotWrite.go's.
+func (v *Visitor) managedAtomicPointerLoad(callExpr *ast.CallExpr) (addrExpr ast.Expr, ok bool) {
+	if v.syncAtomicPointerFunc(callExpr) != "LoadPointer" || len(callExpr.Args) != 1 {
+		return nil, false
 	}
 
-	fn, isFn := v.info.ObjectOf(sel.Sel).(*types.Func)
-
-	if !isFn || fn.Pkg() == nil || fn.Pkg().Path() != "sync/atomic" {
-		return nil, nil, false, false
-	}
-
-	switch fn.Name() {
-	case "LoadPointer":
-		isLoad = true
-	case "StorePointer":
-		isLoad = false
-	default:
-		return nil, nil, false, false
-	}
-
-	// arg[0] must be `(*unsafe.Pointer)(unsafe.Pointer(&x.field))` whose `x.field` is `*T`.
-	if len(callExpr.Args) < 1 {
-		return nil, nil, false, false
-	}
-
+	// arg[0] must be `(*unsafe.Pointer)(unsafe.Pointer(&x))` whose `x` is `*T`.
 	addrExpr = v.unwrapManagedPtrFieldAddress(callExpr.Args[0])
 
-	if addrExpr == nil {
-		return nil, nil, false, false
-	}
-
-	if isLoad {
-		return addrExpr, nil, true, len(callExpr.Args) == 1
-	}
-
-	// StorePointer's value arg is `unsafe.Pointer(v)`; the overload takes the plain `ж<T>` value.
-	if len(callExpr.Args) != 2 {
-		return nil, nil, false, false
-	}
-
-	storeVal = v.unwrapUnsafePointerConversion(callExpr.Args[1])
-
-	if storeVal == nil {
-		return nil, nil, false, false
-	}
-
-	return addrExpr, storeVal, false, true
+	return addrExpr, addrExpr != nil
 }
 
 // unwrapManagedPtrFieldAddress returns the `&Z` expression inside
@@ -8557,14 +8513,16 @@ func (v *Visitor) unwrapManagedPtrFieldAddress(arg ast.Expr) ast.Expr {
 		return nil
 	}
 
-	// Z must have a pointer type — its address `&Z` is then `**T`, i.e. the box of a `ж<T>` field.
+	// Z must have an UNNAMED pointer type — its address `&Z` is then `**T`, i.e. the box of a `ж<T>` field. A named one
+	// (`type P *T`) is a C# struct over the box, which the ж<ж<T>> overloads do not take (CS1503); its load reads the word
+	// through the conversion's carrying form.
 	operandType := v.info.TypeOf(unary.X)
 
 	if operandType == nil {
 		return nil
 	}
 
-	if _, isPointer := operandType.Underlying().(*types.Pointer); !isPointer {
+	if _, isPointer := types.Unalias(operandType).(*types.Pointer); !isPointer {
 		return nil
 	}
 

@@ -630,7 +630,7 @@ internal static void callReflect(ж<makeFuncImpl> Ꮡctxt, @unsafe.Pointer frame
             @in = append(@in, Zero(new rtypeжType(toRType(typ))));
             continue;
         }
-        var v = new Value(typ, nil, (flag)(uintptr)typ.Kind());
+        var v = new Value(typ, default, (flag)(uintptr)typ.Kind());
         var steps = abid.call.stepsForValue(i);
         var st = steps[0]; if (st.kind == abiStepStack) {
             if (!typ.IsDirectIface()) {
@@ -1915,7 +1915,7 @@ internal static Value assignTo⁔(/*this*/ Value v, @string context, ж<abi.Type
             // A nil ReadWriter passed to nil Reader is OK,
             // but using ifaceE2I below will panic.
             // Avoid the panic by returning a nil dst (e.g., Reader) explicitly.
-            return new Value(Ꮡdst, nil, (flag)(uintptr)Interface);
+            return new Value(Ꮡdst, default, (flag)(uintptr)Interface);
         }
         var x = valueInterface(v, false);
         if (target == nil) {

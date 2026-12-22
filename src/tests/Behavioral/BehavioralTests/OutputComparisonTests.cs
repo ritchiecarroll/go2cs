@@ -1199,6 +1199,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckFuncLiteralDeclaredResultIface() => CheckTarget("FuncLiteralDeclaredResultIface");
 
     [TestMethod]
+    public void CheckFuncLiteralOperand() => CheckTarget("FuncLiteralOperand");
+
+    [TestMethod]
     public void CheckFuncMethodSameNameCollision() => CheckTarget("FuncMethodSameNameCollision");
 
     [TestMethod]
@@ -1323,6 +1326,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckGenericLiftedInterfaceField() => CheckTarget("GenericLiftedInterfaceField");
+
+    [TestMethod]
+    public void CheckGenericLocalTypeNames() => CheckTarget("GenericLocalTypeNames");
 
     [TestMethod]
     public void CheckGenericMapArgPointerImpl() => CheckTarget("GenericMapArgPointerImpl");
@@ -1514,7 +1520,13 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGoroutineWaitState() => CheckTarget("GoroutineWaitState");
 
     [TestMethod]
+    public void CheckGotoLoopVariables() => CheckTarget("GotoLoopVariables");
+
+    [TestMethod]
     public void CheckGuardedNilPointerParamDeref() => CheckTarget("GuardedNilPointerParamDeref");
+
+    [TestMethod]
+    public void CheckHeaderReadBack() => CheckTarget("HeaderReadBack");
 
     [TestMethod]
     public void CheckHeaderStoreCommits() => CheckTarget("HeaderStoreCommits");
@@ -4013,6 +4025,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckUnsafePointerCallResultLifetime() => CheckTarget("UnsafePointerCallResultLifetime");
 
     [TestMethod]
+    public void CheckUnsafePointerCastStore() => CheckTarget("UnsafePointerCastStore");
+
+    [TestMethod]
     public void CheckUnsafePointerInferredNoImport() => CheckTarget("UnsafePointerInferredNoImport");
 
     [TestMethod]
@@ -4293,6 +4308,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckWitnessKeptBody() => CheckTarget("WitnessKeptBody");
+
+    [TestMethod]
+    public void CheckWitnessMethodValue() => CheckTarget("WitnessMethodValue");
 
     [TestMethod]
     public void CheckWitnessNamedPointerMethod() => CheckTarget("WitnessNamedPointerMethod");

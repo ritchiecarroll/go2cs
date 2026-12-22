@@ -173,4 +173,35 @@ func syncMapKeys() {
 	fmt.Println("nan key:", ok, count(&m), inMap)
 	m.Store("v", nan)
 	fmt.Println("nan value:", m.CompareAndSwap("v", nan, 1))
+	keyTypes()
+}
+
+type amount int
+type label string
+type ratio float64
+
+// A key is its type and its value: 1 is an int, an amount and an int64 at once, three keys, whichever box a lookup brings.
+func keyTypes() {
+	one, zero, a := 1, 0.0, "a"
+	keys := func() []any {
+		return []any{one, amount(one), int64(one), int32(one), uint8(one), true, float64(one), float32(one), ratio(one), a, label(a),
+			zero, ratio(zero), 'a', complex(1, 0), [1]int{one}, [1]amount{amount(one)}, struct{ n int }{one}, struct{ n amount }{1}}
+	}
+	m, s := map[any]int{}, sync.Map{}
+	for i, k := range keys() {
+		m[k] = i
+		s.Store(k, i)
+	}
+	right := 0
+	for i, k := range keys() {
+		v, ok := m[k]
+		w, _ := s.Load(k)
+		if ok && v == i && w == any(i) {
+			right++
+		}
+	}
+	negative := math.Copysign(zero, -1)
+	_, two := m[one+1]
+	_, b := m[label("b")]
+	fmt.Println("key types:", len(m), count(&s), right, m[negative], m[ratio(negative)], two, b)
 }

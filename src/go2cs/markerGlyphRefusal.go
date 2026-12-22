@@ -108,6 +108,7 @@ var markerGlyphRunes = func() map[rune]string {
 var deltaMintedMemberNames = map[string]string{
 	ValueCloneMethod:          "the struct value-clone method",
 	RangeSnapshotMethod:       "the range-snapshot method",
+	ValueReceiverMethod:       "the method-value receiver method",
 	TypeT:                     "the interface type parameter",
 	"ΔAssign":                 "the array assign method (arrayCloneOperations.go)",
 	"ΔAssignFrom":             "the array assign-from method (arrayCloneOperations.go)",

@@ -83,9 +83,7 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
 * **A few generics forms.** `type Cell[T any] = struct{ Row, Col T }`, a generic alias of an anonymous
   struct or interface, gets a warning, and every use is a C# compile error. Name the struct instead. A generic
   function whose method-set constraint go2cs meets through a shape witness stops the run with `error GO2CS2013` at a
-  site the witness cannot reach yet: a value type argument from another package, or a method value taken
-  through the type parameter (`f := x.M`). Each site is named; calling the method instead of taking its value gets
-  past the second.
+  site the witness cannot reach yet, such as a value type argument from another package. Each site is named.
 * **An identifier spelled like a name go2cs generates.** A package that declares a name with a letter go2cs writes into
   generated names (`Ꮡ`, `ᴛ`, `ж` and others), or a `Δ` name equal to one go2cs generates in that package, stops the run
   with `error GO2CS2015`, naming the identifier. Rename it.
@@ -228,8 +226,9 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
 * **`unsafe` works over plain numbers and stops at anything .NET's garbage collector tracks**
   ([the rules](ConversionStrategies.md#unsafepointer-and-uintptr)). A pointer to anything holding a
   string, slice, map, interface, pointer or fixed-size array gets a stand-in number, not an address, so
-  the older tricks (the `*(*string)(unsafe.Pointer(&b))` pun, a hand-built slice header) don't convert
-  mechanically.
+  arithmetic on it, or a read of it as another type, panics by name unless go2cs knows the trick. It knows the
+  common ones: the `*(*string)(unsafe.Pointer(&b))` pun, and a string or slice read
+  [through its header](ConversionStrategies-Reference/pointers.md) or out of one the program built.
 * **A func variable takes a pointer word stored into it only when the word is another func value's word.**
   `*(*unsafe.Pointer)(unsafe.Pointer(&f)) = p` copies the func when `p` was read the same way from another func,
   and nil is the nil func. A hand-built `funcval` whose word is a code address panics by name: go2cs does not bind a
@@ -991,14 +990,19 @@ The [validated modules](ValidatedModules.md) page lists the modules validated so
        (readOnlySliceViewStore needs the conversion under the star) and the view's own check runs on its next access
        (golib ж.SliceStringViewBox.cs); the for-clause form stops the file, since a throw cannot stand in a C# for
        header. UnsafeHeaderViewRefusals has both variable arms; the "last access" arm prints the wrong 3 on purpose. -->
-* **A store through the address of a slice or string header's field is lost.** Go code can view a slice as its header,
+* **Some stores through a slice or string header are lost.** Go code can view a slice as its header,
   `h := (*reflect.SliceHeader)(unsafe.Pointer(&b))`, and change the slice by storing into the header. Stores to a
   field (`h.Len = n`) and of the whole header (`*h = other`) change `b`, as in Go. A store through a pointer to one of
-  the fields (`p := &h.Len; *p = n`) does not reach `b`: the next use of `h` panics and says so, and if there is none
-  the store is lost with no word at run time. The conversion warns where such an address is taken (`GO2CS2029`). Store
-  through `h` instead.
+  the fields (`p := &h.Len; *p = n`), and a few rarer forms, do not reach `b`.
+  [Known issues](KnownIssues.md#some-stores-through-a-slice-or-string-header-are-lost) lists them, says which ones the
+  conversion warns about (`GO2CS2029`), and gives the way around: `unsafe.Slice` and `unsafe.String`.
   <!-- P6, the whole-header-store seat (T39), COORD 20261221T211023Z: SliceHeaderBox and StringHeaderBox, limit L1. A
        ref to a field cannot be intercepted; HeaderStoreCommits holds the field and whole stores against go run. -->
+* **A slice stored through a pointer to a header the program built does not change the header.** A slice or a string read
+  out of such a header, `*(*[]byte)(unsafe.Pointer(&h))`, is the one Go reads. After `p := (*[]byte)(unsafe.Pointer(&h))`
+  the pointer follows `h`, but `*p = append(*p, x)` leaves `h.Len` as it was. Assign the slice to a variable and view that
+  variable's header instead.
+  <!-- P6, 2026-12-22, claude/p6-header-read-back: golib's HeaderValueBox; the rows are HeaderReadBack and HeaderValueTests. -->
 * **One bad dependency blocks everything above it.** A package that fails to convert, or that the
   converter refuses, is reported and skipped: the rest of the module still converts, and every project
   that imports it fails to build. The run ends with exit 1, and its summary names each such package

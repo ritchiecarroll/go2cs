@@ -604,7 +604,7 @@ run.
      src/gen/go2cs-gen/EscapeRegistryGenerator.cs:407 (`DeferredRegistration.Initializer("EscapeRegistry", "EscapingContainers")`),
      src/gen/go2cs-gen/NativeArrayOpenerGenerator.cs:221
      (`DeferredRegistration.Initializer("NativeArrayOpeners", "NativeArrayOpeners")`),
-     src/gen/go2cs-gen/FieldAccessGenerator.cs:309 (`DeferredRegistration.Initializer("SliceHeaderViews", "SliceHeaderViews")`).
+     src/gen/go2cs-gen/FieldAccessGenerator.cs:310 (`DeferredRegistration.Initializer("SliceHeaderViews", "SliceHeaderViews")`).
      The five queues: src/core/golib/GoDeferredRegistrations.cs:66 (`NativeArrayOpeners = new()`), :69
      (`ZeroFactories = new()`), :72 (`Adapters = new()`), :78 (`EscapeRegistry = new()`), :84
      (`SliceHeaderViews = new()`); Defer :135
@@ -613,11 +613,11 @@ run.
      consumer runs the registrations that can name its key on a miss, then looks again:
      src/core/golib/AdapterRegistry.cs:116 (`GoDeferredRegistrations.Adapters.RunFor(key.Item1, interfaceType)`),
      src/core/golib/builtin.cs:1750 (`GoDeferredRegistrations.ZeroFactories.RunFor(typeof(T))`),
-     src/core/golib/GoTypeOps.cs:256 (`GoDeferredRegistrations.EscapeRegistry.RunFor(type)`),
+     src/core/golib/GoTypeOps.cs:269 (`GoDeferredRegistrations.EscapeRegistry.RunFor(type)`),
      src/core/golib/GoReflect.VariadicRegistry.cs:51 (`GoDeferredRegistrations.EscapeRegistry.RunFor(familyType)`),
      src/core/golib/NativeArrayOpeners.cs:57 (`GoDeferredRegistrations.NativeArrayOpeners.RunFor(element)`), :67
      (`GoDeferredRegistrations.NativeArrayOpeners.RunFor(element)`),
-     src/core/golib/ж.SliceHeaderBox.cs:366 (`GoDeferredRegistrations.SliceHeaderViews.RunFor(target)`). The key rule (G, 2026-11-29, instrument 2 of
+     src/core/golib/ж.SliceHeaderBox.cs:489 (`GoDeferredRegistrations.SliceHeaderViews.RunFor(target)`). The key rule (G, 2026-11-29, instrument 2 of
      docs/phase4/DESIGN-type-registry-reach.md: checkdemo-min 3,712 -> 3,580 ms, A/A -0.5%, 20 rotated rounds) is
      in the comment of GoDeferredRegistrations.cs. Guard: src/tests/GolibTests/DeferredRegistrationTests.cs:212
      (`public void ARegistrationQueuedAfterARunIsRunByTheNextMiss()`). The startup measurement is in the comment of

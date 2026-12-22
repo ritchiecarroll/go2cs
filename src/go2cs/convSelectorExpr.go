@@ -2086,6 +2086,19 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 		xContexts = []ExprContext{assignContext}
 	}
 
+	// A method value through a WITNESSED type parameter calls the witness's static member (shapeWitnessMethodValue).
+	if v.isMethodValue(selectorExpr, context.isCallExpr) {
+		if value, ok := v.shapeWitnessMethodValue(selectorExpr); ok {
+			return value
+		}
+
+		// One through a type parameter that keeps its C# constraint is a method group over the value, which C# boxes
+		// here. The boxed struct shares its arrays with the variable it was read from, so it takes Go's receiver copy.
+		if recvType := v.getExprType(selectorExpr.X); recvType != nil && typeIsTypeParam(recvType) && v.exprReadsValueNeedingClone(selectorExpr.X) {
+			return fmt.Sprintf("%s.%s", appendValueClone(v.convExpr(selectorExpr.X, nil), recvType), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
+		}
+	}
+
 	// A method of an embedded INTERFACE promoted through a pointer, in any position: the method group binds over the
 	// interface value the walk reaches, which C# evaluates once, when the delegate is created (pointerPromotedInterfacePath).
 	if v.isMethodValue(selectorExpr, context.isCallExpr) {
@@ -2341,18 +2354,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 					// delegate creation is not). Interface receivers are excluded: an interface
 					// instance method delegate-binds directly. Same documented caveat as the
 					// assignment form: the receiver expression re-evaluates per call.
-					var paramDecls, paramUses strings.Builder
-
-					for i := 0; i < sig.Params().Len(); i++ {
-						if i > 0 {
-							paramDecls.WriteString(", ")
-							paramUses.WriteString(", ")
-						}
-
-						name := fmt.Sprintf("p%d", i+1)
-						paramDecls.WriteString(fmt.Sprintf("%s %s", convertToCSTypeName(v.getAliasQualifiedTypeName(sig.Params().At(i).Type(), false)), name))
-						paramUses.WriteString(name)
-					}
+					paramDecls, paramUses := v.methodValueLambdaParams(sig)
 
 					// The receiver expression is captured into the synthesized lambda, so render it in a
 					// lambda conversion context: a deref-aliased pointer receiver/param inside it (`kdf`
@@ -2499,8 +2501,8 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 						recvRender = v.crossPackagePromotedReceiver(selectorExpr, recvRender)
 					}
 
-					return fmt.Sprintf("(%s) => %s.%s(%s)", paramDecls.String(), recvRender,
-						v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)), paramUses.String())
+					return fmt.Sprintf("(%s) => %s.%s(%s)", paramDecls, recvRender,
+						v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)), paramUses)
 				}
 			}
 		}

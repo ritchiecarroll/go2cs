@@ -92,6 +92,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
 - **[Nil and Zero Values](nil-and-zero-values.md)**
   - [`nil` compared with an interface or a func reads `nil`; a typeless zero value reads `default`](nil-and-zero-values.md#nil-compared-with-an-interface-or-a-func-reads-nil-a-typeless-zero-value-reads-default)
   - [A slice, map or channel compared with `nil` reads `nil` too](nil-and-zero-values.md#a-slice-map-or-channel-compared-with-nil-reads-nil-too)
+  - [A func literal compared with nil takes parentheses](nil-and-zero-values.md#a-func-literal-compared-with-nil-takes-parentheses)
   - [A NARROW-UNSIGNED target folds a constant only when nothing else can make it compile](nil-and-zero-values.md#a-narrow-unsigned-target-folds-a-constant-only-when-nothing-else-can-make-it-compile)
   - [The THREE deref accessors of `ж<T>` — when each is needed, and how the converter picks](nil-and-zero-values.md#the-three-deref-accessors-of-жt--when-each-is-needed-and-how-the-converter-picks)
   - [Canonical typed-nil pointer boxing](nil-and-zero-values.md#canonical-typed-nil-pointer-boxing)
@@ -256,6 +257,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [A DISCARDED function value is cast, never declared](value-receiver-delegates.md#a-discarded-function-value-is-cast-never-declared)
   - [Two `unsafe.Pointer`s compare as BOXES, not as addresses](value-receiver-delegates.md#two-unsafepointers-compare-as-boxes-not-as-addresses)
   - [A method VALUE is named as Go's `-fm` wrapper; a method EXPRESSION by its receiver type](value-receiver-delegates.md#a-method-value-is-named-as-gos--fm-wrapper-a-method-expression-by-its-receiver-type)
+  - [A method value written where C# gives it no type takes its delegate's](value-receiver-delegates.md#a-method-value-written-where-c-gives-it-no-type-takes-its-delegates)
 - **[Defer / Panic / Recover](defer-panic-recover.md)**
   - [A function that defers or recovers emits its body INLINE, inside a frame](defer-panic-recover.md#a-function-that-defers-or-recovers-emits-its-body-inline-inside-a-frame)
   - [Why the body is not a lambda](defer-panic-recover.md#why-the-body-is-not-a-lambda)
@@ -498,6 +500,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [Reassigned or ref-bound range variable](labels-and-loop-variables.md#reassigned-or-ref-bound-range-variable)
   - [For-clause variables are per-iteration (Go 1.22 loop-variable semantics)](labels-and-loop-variables.md#for-clause-variables-are-per-iteration-go-122-loop-variable-semantics)
   - [A loop variable written after capture in the same iteration is shared](labels-and-loop-variables.md#a-loop-variable-written-after-capture-in-the-same-iteration-is-shared)
+  - [A variable that a backward `goto` declares again starts a C# block](labels-and-loop-variables.md#a-variable-that-a-backward-goto-declares-again-starts-a-c-block)
   - [A loop in a file before Go 1.22 has one variable per loop](labels-and-loop-variables.md#a-loop-in-a-file-before-go-122-has-one-variable-per-loop)
   - [A range-over-int index is `nint` (golib's `range` helper yields Go's `int`)](labels-and-loop-variables.md#a-range-over-int-index-is-nint-golibs-range-helper-yields-gos-int)
   - [Range-over-integer covers EVERY integer type, and the iteration variable keeps the operand's width](labels-and-loop-variables.md#range-over-integer-covers-every-integer-type-and-the-iteration-variable-keeps-the-operands-width)

@@ -116,13 +116,12 @@ func (v *Visitor) recordStructFieldInterfaceCasts(compositeLit *ast.CompositeLit
 							}
 						}
 					}
-				} else if ok := isPointer(fieldType) || v.typeIsErasedPointerCore(fieldType); ok {
-					// An erased type-parameter field (`slotOf[P, T]{p}`) is the pointer type itself. An unsafe.Pointer
-					// variable is passed as written: the pointer context renders `p.Value`, its number alone, so the
-					// struct's pointer carried neither what p points to nor a hold on it. `eface{typ, p}` was refused,
-					// and a header `{p, n, n}` named memory nothing kept. A nil keeps the context, which spells it `nil`.
-					ident, isIdent := ast.Unparen(compositeLit.Elts[i]).(*ast.Ident)
-					callContext.argTypeIsPtr[i] = !isUnsafePointer(fieldType) || !isIdent || v.identIsUniverseNil(ident)
+				} else if ok := (isPointer(fieldType) && !isUnsafePointer(fieldType)) || v.typeIsErasedPointerCore(fieldType); ok {
+					// An erased type-parameter field (`slotOf[P, T]{p}`) is the pointer type itself.
+					// An unsafe.Pointer field takes the Pointer itself, as its keyed form does: marking it a
+					// pointer argument rendered `cell{z}` as `new cell(z.Value)`, which reads the address the
+					// Pointer carries and panics on a nil one where Go stores nil.
+					callContext.argTypeIsPtr[i] = true
 				}
 			}
 		}

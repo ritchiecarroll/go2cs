@@ -153,6 +153,11 @@ type Visitor struct {
 	// (goImageCopyView.go).
 	goImageCopySlices map[*ast.SliceExpr]bool
 
+	// gotoBlockLabeled is the labeled statement whose own statement starts the C# block gotoBlockOfLabeled
+	// (gotoLoopBlocks.go).
+	gotoBlockLabeled   *ast.LabeledStmt
+	gotoBlockOfLabeled gotoBlock
+
 	// The selector of the deferred or spawned call whose own text visitDeferStmt/visitGoStmt are rendering, or nil.
 	// That text is split at its last dot into the receiver Go evaluates at the statement and the method, so a value
 	// method's receiver there must be the copied value, never the box a twin would copy from later (convSelectorExpr).

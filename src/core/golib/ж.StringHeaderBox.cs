@@ -58,7 +58,7 @@ namespace go;
 /// same two words with Len read and written as Go's uint (see <c>s_lenIsUnsigned</c>; C45).
 /// </para>
 /// </remarks>
-internal sealed class StringHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
+internal sealed class StringHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHeaderView
 {
     private static readonly FieldInfo[]? s_fields;      // [0] pointer, [1] len — declaration order
     private static readonly MethodInfo? s_fromBox;      // <pointer type>.FromBoxObject(object box) → pointer object
@@ -149,6 +149,8 @@ internal sealed class StringHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
     }
 
     private readonly ж<@string> m_source;
+
+    IGoReflectBox IHeaderView.Variable => m_source;
     private TDst m_value = default!;
     private TDst m_handedOut = default!;
     private bool m_materialized;
@@ -240,7 +242,7 @@ internal sealed class StringHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
             // Fix 2: the box the registry answered with is KEPT, so the pin behind the word lives with this header.
             kind = HeaderData.ResolveNumber(word, carried, out backing, out index, out address, out object? referent);
             keep = referent;
-            keepMint = referent is null ? 0 : word;
+            keepMint = HeaderData.MintNumber(referent, kind, word);
         }
         else
         {
@@ -274,6 +276,9 @@ internal sealed class StringHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
                     }
                 }
                 break;
+
+            case HeaderData.Kind.Lost:
+                throw Refusal(data!, HeaderData.LostReason);
 
             default:
                 throw Refusal(data!, "its Data names neither a byte of a managed backing nor native memory");

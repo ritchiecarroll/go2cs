@@ -469,7 +469,7 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>
                 // so the header and reflect stay one pointer family (COORD 2026-12-18, the reflect2 (i) seat).
                 value = first;
             }
-            else if (pointeeType is not null && (SliceHeaderViews.SliceBoxOf(carried, pointeeType) ?? GoReflect.MapBoxOfWordSlot(carried, pointeeType)) is { } made)
+            else if (pointeeType is not null && (HeaderValues.TryRead(pointeeType, carried) ?? GoReflect.MapBoxOfWordSlot(carried, pointeeType)) is { } made)
             {
                 // reflect2's MakeSlice packs the address of a header struct under *[]T, and its MakeMap the address of a
                 // variable that holds the map's word under *map[K]V.

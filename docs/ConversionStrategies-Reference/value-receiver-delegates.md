@@ -707,6 +707,26 @@ Two residuals, disclosed. A literal on the **same line** whose whole body is a c
 
 **A promoted method value is named by the method it promotes.** `(&w).Write`, with `Write` promoted from an embedded `bytes.Buffer`, binds to go2cs-gen's forwarder on a generated class (`mainᴛWᴛxpkg`), which is not converted Go; Go names the value `bytes.(*Buffer).Write-fm`. The runtime follows a go2cs-gen forwarder to the call of its own name, for function values only, so a forwarder's frame keeps its name. (Both guarded by the `StatementTableFuncNames` behavioral test — a seven-row table: two literals, three value-receiver method values, a pointer-receiver control and a promoted `Write`; 6 of its 7 names differ without the pairing rule.)
 
+## A method value written where C# gives it no type takes its delegate's
+A method value converts to a lambda or a method group, and C# types neither on its own. Where Go converts one
+(`any(x.M)`, `(func() string)(x.M)`), calls the converted value at once, or compares the method value with `nil`, the
+emission casts it to its delegate type, and the cast and the lambda each take their own parentheses:
+
+<!-- source: src/tests/Behavioral/WitnessMethodValue/main.go:150-150 -->
+```go
+fmt.Println((func() string)(r.Name)(), (func() string)(b.Name)(), (func() string)(s.Name)())
+```
+<!-- source: src/tests/Behavioral/WitnessMethodValue/main.cs:229-230 -->
+```csharp
+var rʗ4 = r.ΔClone();
+fmt.Println(((Func<@string>)(() => rʗ4.Name()))(), ((Func<@string>)(b.Name))(), ((Func<@string>)(s.Name))());
+```
+
+A method value is never nil in Go, so `x.M != nil` is always true, but Go still evaluates `x`, and so does the
+emission: `((Func<@string>)(() => rʗ5.Name())) != nil`. A variadic method's lambda declares its last parameter as
+`params`, as the golib delegate it converts to does. (Guarded by the `WitnessMethodValue` behavioral test, for a value,
+a pointer, an interface and a type parameter.)
+
 ---
 
 [← Type Aliasing](type-aliasing.md) · [Index](README.md) · [Defer / Panic / Recover →](defer-panic-recover.md)
