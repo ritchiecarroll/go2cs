@@ -6372,10 +6372,7 @@ func (v *Visitor) reinterpretManagedEmission(callExpr *ast.CallExpr, arg ast.Exp
 	//   - any other managed pointee's word is a REFERENCE, which no Pointer value can hold, so the
 	//     derived Pointer carries the source BOX's pin token (`(uintptr)Ꮡx` registers it with
 	//     ManagedPointerTokens) — non-nil, stable for the box's lifetime, and provenance-resolvable
-	//     back to the storage it names. One corner is knowingly inexact and harmless where the
-	//     stdlib uses the shape: a nil channel's word is 0 in Go, while the token of the box
-	//     HOLDING that nil channel is non-zero (syncTimer's consumer reads only the nil-bit and
-	//     recomputes it from the GODEBUG setting; no stdlib site passes a nil channel here).
+	//     back to the storage it names. At one level the kinds below state their own word instead.
 	// Both arms wrap in Ꮡ(…) so the expression stays a ж<unsafe.Pointer> for the deref/pointer
 	// contexts the four call sites serve. golib's Reinterpret keeps its own refusal for this shape
 	// as defense-in-depth for emissions that have not been reconverted yet.
@@ -6391,7 +6388,7 @@ func (v *Visitor) reinterpretManagedEmission(callExpr *ast.CallExpr, arg ast.Exp
 	// its case table EAGERLY, so that one element killed the whole test before any subtest ran: seven
 	// empty verdicts from one throw.
 	//
-	// THE WORD, READ FROM THE STORAGE, for the three source kinds whose word the managed model CAN
+	// THE WORD, READ FROM THE STORAGE, for the source kinds whose word the managed model CAN
 	// state (ruling 2026-09-28 15:03 (1), folded into the func cookie seat at 23:1x). The box token
 	// above is one level off for them: it is `&x`, where Go reads x's own stored bits. So at ONE level:
 	//   - a Go POINTER source's word is that pointer: `unsafe.Pointer(p)`'s own emission,
@@ -6400,9 +6397,9 @@ func (v *Visitor) reinterpretManagedEmission(callExpr *ast.CallExpr, arg ast.Exp
 	//   - a FUNC source's word is its GoFuncCookie (unsafe.Pointer.OfFunc) -- the number an OS can
 	//     carry through an lParam and golib's Reinterpret resolves back to the same delegate
 	//     (runtime's nestedCall/callback pair).
-	// A channel, a map and plain-byte storage keep the box token: their consumers are the disclosed
-	// reflect pointer rows and code no live path reaches, and UnsafePointerWordRead pins the channel
-	// arm's contract (non-nil, stable). A STORE through this form would land in the fresh Ꮡ(…) box --
+	//   - a CHANNEL's or a MAP's word is nil for a nil one, else its identity, the number reflect's Pointer answers
+	//     (unsafe.Pointer.OfWordValue; 2026-12-22, when the box token said that a nil map is not nil).
+	// Plain-byte storage keeps the box token. A STORE through this form would land in the fresh Ꮡ(…) box --
 	// a box cannot observe a write through a ref it has handed out -- so a store or an atomic write takes an
 	// emission of its own, or is refused (unsafeSlotWrite.go).
 	//
@@ -6469,6 +6466,8 @@ func (v *Visitor) reinterpretManagedEmission(callExpr *ast.CallExpr, arg ast.Exp
 					} else {
 						carried = fmt.Sprintf("@unsafe.Pointer.FromBox(@unsafe.SliceData(%s))", slice)
 					}
+				case *types.Map, *types.Chan:
+					carried = fmt.Sprintf("@unsafe.Pointer.OfWordValue(%s)", storedValue(false))
 				case *types.Interface:
 					// An INTERFACE's first word is its type word: nil for a nil interface. A type parameter's underlying
 					// type is an interface too, and its value is not one.
