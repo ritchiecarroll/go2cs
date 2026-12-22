@@ -725,12 +725,14 @@ a step folds to Go's value, in the type go/types gives it:
 <!-- source: src/tests/Behavioral/ConstStepPastInt64/main.go:15, 32-33 -->
 ```go
 fmt.Println("b1", (1<<100)>>98, (1<<64)>>60, (1<<64)%1000, (1<<65-1)&0xff)
+…
 show("g4", (1<<100)>>98)
 show("g5", int8((1<<100)>>98))
 ```
 <!-- source: src/tests/Behavioral/ConstStepPastInt64/main.cs.target:16, 33-34 -->
 ```csharp
 fmt.Println("b1", (nint)(4L), (nint)(16L), (nint)(616L), (nint)(255L));
+…
 show("g4", (nint)(4L));
 show("g5", (int8)((int8)(4L)));
 ```
@@ -817,12 +819,14 @@ under Go's `int`, through parentheses too, and `-(2147483648)` to an `int32` (CS
 <!-- source: src/tests/Behavioral/ConstSignLedOperand/main.go:58, 62-63 -->
 ```go
 show("m5", -0x8000000000000000>>63)
+…
 var m32 int32 = -(2147483648)
 var m64 int64 = -(9223372036854775808)
 ```
 <!-- source: src/tests/Behavioral/ConstSignLedOperand/main.cs.target:57, 61-62 -->
 ```csharp
 show("m5", (nint)(unchecked((nint)(-9223372036854775808L)) >> 63));
+…
 int32 m32 = -2147483648;
 int64 m64 = -9223372036854775808L;
 ```
@@ -844,13 +848,17 @@ and `var hi int16 = 0x12345678 >> 16` did not compile (CS0221). Where either app
 <!-- source: src/tests/Behavioral/ConstShiftAtOperandWidth/main.go:23, 39, 41 -->
 ```go
 var s8 int8 = 0x4000000000000000 >> 60
+…
 var a int = 300 >> 40
+…
 var h D = 0x7F00 >> 40
 ```
 <!-- source: src/tests/Behavioral/ConstShiftAtOperandWidth/main.cs.target:19, 35, 37 -->
 ```csharp
 int8 s8 = (int8)((unchecked((nint)0x4000000000000000L)).Rsh((uint64)60));
+…
 nint a = ((300).Rsh((uint64)40));
+…
 D h = (D)(int16)((0x7F00).Rsh((uint64)40));
 ```
 

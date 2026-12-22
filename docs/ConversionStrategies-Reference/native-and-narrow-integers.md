@@ -191,14 +191,18 @@ inferred as `int32`. Those slots cast the expression, and every other slot keeps
 ```go
 show("a1", any(uint8(3)+1))
 fmt.Println("a2", gen(uint16(1)+1))
+…
 show("a5", u8+1)
+…
 fmt.Println("f14", x8 == u8+1, any(x8) == any(u8+1), x8+(u8+1), x8<<(u8+1), []int{1, 2, 3, 4, 5}[u8+1])
 ```
 <!-- source: src/tests/Behavioral/ConstExprTypeSlots/main.cs.target:75-76, 81, 237 -->
 ```csharp
 show("a1", (any)((uint8)((uint8)3 + 1)));
 fmt.Println("a2", gen((uint16)((uint16)1 + 1)));
+…
 show("a5", (uint8)(u8 + 1));
+…
 fmt.Println("f14", x8 == u8 + 1, AreEqual(((any)x8), ((any)((uint8)(u8 + 1)))), (uint8)(x8 + (u8 + 1)), (uint8)(x8 << (int)(u8 + 1)), slice<nint>([1, 2, 3, 4, 5])[u8 + 1]);
 ```
 
