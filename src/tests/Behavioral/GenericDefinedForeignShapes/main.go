@@ -97,6 +97,7 @@ func main() {
 	fmt.Println(gdlib.ID[string](t), Top[string](gdlib.ID[string](6)))
 	mp := MP(4)
 	fmt.Println(gdlib.ID[user](mp), MP(gdlib.ID[user](9)), toID(MU[int](7)), toID(MU[user](8)).Next())
+	fmt.Println(MD[int](MU[int](3)), MD[string](MD[int](5)), MP(MD[int](6)))
 	type PF (float64)
 	fmt.Println(PID(3)+1, int(PID(3)), PG[user](4), int(PG[user](4))*2, PL(5)+PL(1), PF(1.5)*2)
 }
