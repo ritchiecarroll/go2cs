@@ -97,12 +97,14 @@ func (v *Visitor) visitFile(file *ast.File) {
 	// Bind each ambiguous import qualifier as this file imports it (ambiguousQualifiers.go)
 	v.fileAmbiguousReferents = v.ambiguousReferentsOf(file)
 
-	// The comma-ok map reads whose value a miss never shows, the warned array instantiations (arrayTypeArgZero.go), and
-	// the warned func values over an anonymous struct (nonSelfConstraintProxyFuncValue.go)
+	// The comma-ok map reads whose value a miss never shows, the warned array instantiations (arrayTypeArgZero.go), the
+	// warned func values over an anonymous struct (nonSelfConstraintProxyFuncValue.go), and the warned header stores that
+	// commit nothing (headerStore.go)
 	v.collectUnsizedZeroExemptReads(file)
 	v.collectUnsizedNewStores(file)
 	v.reportArrayTypeArgStructs(file)
 	v.reportFuncValueAnonymousStructTypeArgs(file)
+	v.reportLostHeaderStores(file)
 
 	v.commentGroups = file.Comments
 

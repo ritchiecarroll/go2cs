@@ -1658,11 +1658,10 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 	// A store TARGET on a field of an interface's header reached through a pointer the statement evaluated ahead of itself
 	// (see interfaceHeaderFieldCommits).
 	if box, ok := v.headerFieldStoreBoxes[selectorExpr]; ok {
-		_, pointer := headerFieldThroughPointer(selectorExpr, v.info)
-		pointee := v.info.TypeOf(pointer).Underlying().(*types.Pointer).Elem()
+		_, store := headerFieldThroughPointer(selectorExpr, v.info)
 
-		if v.fieldPropertyServesSelection(selectorExpr, pointee) {
-			v.recordFieldAccessType(pointee)
+		if len(store.embeds) == 0 && v.fieldPropertyServesSelection(selectorExpr, store.header) {
+			v.recordFieldAccessType(store.header)
 		} else {
 			box += ".Value"
 		}
@@ -1671,8 +1670,8 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 	}
 
 	// A store TARGET on a field of a slice's or string's header commits the header (see markHeaderFieldStores).
-	if pointer, ok := v.headerFieldStores[selectorExpr]; ok {
-		return v.headerFieldStoreTarget(selectorExpr, pointer)
+	if store, ok := v.headerFieldStores[selectorExpr]; ok {
+		return v.headerFieldStoreTarget(selectorExpr, store)
 	}
 
 	// A POINTER-receiver method selected on a readonly zero-size field (`v.baseAny.Size()`) takes its `ref` receiver

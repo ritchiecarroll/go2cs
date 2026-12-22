@@ -2066,8 +2066,15 @@ public class ImplementGenerator : ISourceGenerator
                 ? onlyValueHop
                 : null;
 
+            // Whether that embed is FOREIGN: spelled with its package qualifier, or spelled through an ALIAS, which names
+            // the member after the alias and spells no qualifier (`type IP = impl.Plain; struct{ IP }` emits `IP IP`).
+            // Only the embed's symbol shows the second; its package class must be out of this namespace's reach.
+            bool soleValueHopForeign = soleValueHop is { } foreignHop && (foreignHop.TypeName.Contains('.') ||
+                ResolveValueEmbedType(structType, foreignHop.Name)?.ContainingType is INamedTypeSymbol hopPackageClass &&
+                !HostNamespaceVisible(hopPackageClass.ContainingNamespace.ToDisplayString(), packageNamespace));
+
             // The promoted-method class of a single FOREIGN value embed's type, for the static form below.
-            INamedTypeSymbol? valueEmbedPromotedHost = soleValueHop is { } promotedHop && promotedHop.TypeName.Contains('.') &&
+            INamedTypeSymbol? valueEmbedPromotedHost = soleValueHop is { } promotedHop && soleValueHopForeign &&
                                                        ResolveValueEmbedType(structType, promotedHop.Name) is INamedTypeSymbol promotedHopType
                 ? GoMethodHosts.PromotedHost(promotedHopType)
                 : null;
@@ -2135,12 +2142,13 @@ public class ImplementGenerator : ISourceGenerator
                 // embed's SYMBOL: the spelled type name is already `global::go.…` in an internal test
                 // and `go.<module ns>.…` in an external one, and prefixing either again names nothing
                 // (`global::go.global::go.…` CS7000, `global::go.go.…` CS0234: golang-jwt's tests).
-                ValueEmbedHopStaticClass = soleValueHop is { } svh && svh.TypeName.Contains('.')
-                    ? ResolveValueEmbedPackageClass(structType, svh.Name) ?? "global::go." + svh.TypeName.Substring(0, svh.TypeName.LastIndexOf('.'))
+                ValueEmbedHopStaticClass = soleValueHop is { } svh && soleValueHopForeign
+                    ? ResolveValueEmbedPackageClass(structType, svh.Name) ??
+                      (svh.TypeName.Contains('.') ? "global::go." + svh.TypeName.Substring(0, svh.TypeName.LastIndexOf('.')) : null)
                     : null,
                 ValueEmbedHopPromotedClass = valueEmbedPromotedHost?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
                 ValueEmbedHopPromotedMethods = valueEmbedPromotedHost is null ? null : new(valueEmbedPromotedHost.MemberNames, StringComparer.Ordinal),
-                ValueEmbedHopHolderClasses = soleValueHop is { } holderHop && holderHop.TypeName.Contains('.') &&
+                ValueEmbedHopHolderClasses = soleValueHop is { } holderHop && soleValueHopForeign &&
                                              ResolveValueEmbedType(structType, holderHop.Name) is INamedTypeSymbol holderHopType
                     ? ValueEmbedHolderClasses(holderHopType)
                     : null,

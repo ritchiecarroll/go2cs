@@ -696,11 +696,11 @@ namespace go.golib;
         root = null;
         offset = 0;
 
-        if (NativeDerivation.HeldSource(carried) is { } held && held.TryHeldTarget(out object target, out nuint start, out nuint end) &&
+        if (NativeDerivation.HeldSource(carried) is { } held && held.TryHeldTarget(out object target, out nuint origin, out nuint start, out nuint end) &&
             target is Array heldArray && number >= start && number < end)
         {
             root = heldArray;
-            offset = (nint)(number - start);
+            offset = (nint)(number - origin);
             return true;
         }
 

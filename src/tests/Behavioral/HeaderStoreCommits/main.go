@@ -43,6 +43,16 @@ type second struct {
 
 type holder struct{ h *sliceHeader }
 
+// A defined pointer type, and one over a header-shaped struct that views nothing.
+type headerPointer *sliceHeader
+
+type numPointer *numHeader
+
+// The header's fields promoted through an embedded pointer.
+type embedded struct{ *sliceHeader }
+
+type nested struct{ embedded }
+
 var greeting = "good day"
 
 // The zero-copy conversion many packages carry: Data is stored first, while the header still says Len 0 and Cap 0.
@@ -98,6 +108,18 @@ func setInLiterals(h *sliceHeader, o sliceHeader) {
 func setDeferred(h *sliceHeader, o sliceHeader) { defer func() { *h = o }() }
 
 func readLen(h *sliceHeader) int { return h.Len }
+
+func setThrough(h **sliceHeader, n int) { (*h).Len = n }
+
+func setDefined(h headerPointer, n int) { h.Len = n }
+
+func setDefinedWhole(h headerPointer, o sliceHeader) { *h = o }
+
+func setEmbedded(e embedded, n int) { e.Len = n }
+
+func (e *embedded) trimEmbedded(n int) { e.Len = n }
+
+func copyNum(dst, src *reflect.SliceHeader) { *dst = *src }
 
 func (h *sliceHeader) set(o sliceHeader) { *h = o }
 
@@ -190,6 +212,48 @@ func wholeStores(data []byte) {
 	})
 	try("whole, zero", func() any { b := []byte("abc"); *header(&b) = sliceHeader{}; return b == nil })
 	try("whole, shared", func() any { var b []byte; c := []byte("xyz"); *header(&b) = *header(&c); b[0] = 'X'; return string(c) })
+	try("whole, defined pointer", func() any { var b []byte; h := headerPointer(header(&b)); *h = from; return string(b) })
+	try("whole, defined parameter", func() any { var b []byte; setDefinedWhole(header(&b), from); return string(b) })
+	try("whole, defined pair", func() any {
+		var b []byte
+		n := 0
+		h := headerPointer(header(&b))
+		*h, n = from, 1
+		return fmt.Sprint(string(b), n)
+	})
+	try("whole, embedded pointer", func() any { var b []byte; e := embedded{header(&b)}; *e.sliceHeader = from; return string(b) })
+	try("whole, unnamed literal", func() any {
+		var b []byte
+		*header(&b) = struct {
+			Data unsafe.Pointer
+			Len  int
+			Cap  int
+		}{unsafe.Pointer(&data[0]), 2, 2}
+		return string(b)
+	})
+	try("whole, unnamed pair", func() any {
+		var b, c []byte
+		*header(&b), *header(&c) = struct {
+			Data unsafe.Pointer
+			Len  int
+			Cap  int
+		}{unsafe.Pointer(&data[0]), 2, 2}, from
+		return string(b) + string(c)
+	})
+	try("whole, through an unnamed struct", func() any {
+		var b []byte
+		*(*struct {
+			Data unsafe.Pointer
+			Len  int
+			Cap  int
+		})(unsafe.Pointer(&b)) = from
+		return string(b)
+	})
+	try("whole, number parameters", func() any {
+		var b []byte
+		copyNum((*reflect.SliceHeader)(unsafe.Pointer(&b)), (*reflect.SliceHeader)(unsafe.Pointer(&data)))
+		return string(b)
+	})
 	try("whole, no view", func() any { h, g := new(sliceHeader), new(sliceHeader); *h = from; *g = *h; return g.Len })
 }
 
@@ -235,6 +299,53 @@ func fieldStores(data []byte) {
 	try("field, string to bytes", func() any { s := fmt.Sprint("abc", len(data)); return string(stringBytes(&s)) })
 	try("field, literal to bytes", func() any { s := "abc"; return string(stringBytes(&s)) })
 	try("field, package string to bytes", func() any { return string(stringBytes(&greeting)) })
+	try("field, pointer to pointer", func() any { b := []byte("abc"); h := header(&b); setThrough(&h, 2); return string(b) })
+	try("field, local pointer to pointer", func() any {
+		b := []byte("abc")
+		h := header(&b)
+		p := &h
+		(*p).Len = 2
+		(**p).Len--
+		return string(b)
+	})
+	try("field, defined pointer", func() any {
+		b := []byte("abc")
+		h := headerPointer(header(&b))
+		h.Len--
+		(*h).Cap = 2
+		return fmt.Sprint(string(b), cap(b))
+	})
+	try("field, defined cast", func() any { b := []byte("abc"); headerPointer(unsafe.Pointer(&b)).Len = 2; return string(b) })
+	try("field, defined parameter", func() any { b := []byte("abc"); setDefined(header(&b), 2); return string(b) })
+	try("field, defined no view", func() any { h := numPointer(&numHeader{}); h.Len = 2; h.Len++; return *h })
+	try("field, embedded pointer", func() any { b := []byte("abc"); e := embedded{header(&b)}; e.Len = 2; return string(b) })
+	try("field, pointer to embedded", func() any { b := []byte("abc"); e := &embedded{header(&b)}; e.Len--; return string(b) })
+	try("field, embedded twice", func() any {
+		b := []byte("abc")
+		e := nested{embedded{header(&b)}}
+		e.Len, e.Cap = 1, 2
+		return string(b)
+	})
+	try("field, embedded parameter", func() any { b := []byte("abc"); setEmbedded(embedded{header(&b)}, 2); return string(b) })
+	try("field, embedded receiver", func() any { b := []byte("abc"); e := embedded{header(&b)}; e.trimEmbedded(2); return string(b) })
+	try("field, unnamed struct", func() any {
+		b := []byte("abc")
+		(*struct {
+			p    unsafe.Pointer
+			n, c int
+		})(unsafe.Pointer(&b)).n = 2
+		return string(b)
+	})
+	try("field, data stored last", func() any {
+		var b []byte
+		sh, bh := (*reflect.StringHeader)(unsafe.Pointer(&greeting)), (*reflect.SliceHeader)(unsafe.Pointer(&b))
+		bh.Len = sh.Len
+		runtime.GC()
+		bh.Data = sh.Data
+		runtime.GC()
+		bh.Cap = len(greeting)
+		return string(b)
+	})
 	try("field, no view", func() any { h := &numHeader{}; p := &h.Len; *p = 4; h.Cap++; return *h })
 }
 

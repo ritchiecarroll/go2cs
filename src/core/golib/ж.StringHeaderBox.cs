@@ -284,6 +284,14 @@ internal sealed class StringHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
             m_held = true;
             m_heldOver = m_source.Value;
             m_handedOut = m_value;
+
+            // The held Data is a stored word too, so its box is kept until the store that completes the header.
+            if (s_dataIsNumber && keep is not null)
+            {
+                m_pointer = keep;
+                m_mintNumber = keepMint;
+            }
+
             return;
         }
 
@@ -295,6 +303,7 @@ internal sealed class StringHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
         // element box it was minted from when it is this header's own.
         if (s_dataIsNumber)
         {
+            HeaderNumberHold.Release(keep);
             m_number = word;
             m_pointer = keep;
             m_mintNumber = keepMint;
@@ -325,6 +334,7 @@ internal sealed class StringHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
 
         // The kept box carries an exact word, and a word inside the run it pins (fix 1).
         carried = number != 0 && m_pointer is not null && (number == m_mintNumber || HeaderData.TryInterior(m_pointer, m_mintNumber, number, out _, out _)) ? m_pointer : null;
+        HeaderNumberHold.Release(carried);
         return number;
     }
 
@@ -372,9 +382,21 @@ internal sealed class StringHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
     private PanicException Refusal(object data, string reason)
     {
         m_materialized = false;
-        m_held = false;
+        Unhold();
 
         return new PanicException($"string header not committed: a {typeof(TDst).Name} stored over a string names no string the managed runtime can build, because {reason} ({data.GetType().Name})");
+    }
+
+    // The variable's words win again. The box kept for a held number is not the variable's, so the next read mints one.
+    private void Unhold()
+    {
+        if (m_held && s_dataIsNumber)
+        {
+            m_pointer = null;
+            m_wordFromStore = false;
+        }
+
+        m_held = false;
     }
 
     private void Materialize()
@@ -389,7 +411,7 @@ internal sealed class StringHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
             if (SameWindow(source, m_heldOver))
                 return;
 
-            m_held = false;
+            Unhold();
         }
 
         object boxed = default(TDst)!;
@@ -428,6 +450,9 @@ internal sealed class StringHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier
         m_value = (TDst)boxed;
         m_handedOut = m_value;
         m_materialized = true;
+
+        if (s_dataIsNumber)
+            HeaderNumberHold.Hold(m_pointer);
     }
 
     // The same window over the same backing: Go's two words, compared as words rather than as bytes.

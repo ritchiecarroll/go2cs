@@ -81,6 +81,84 @@ public class HeaderWriteThroughTests
     }
 
     [TestMethod]
+    public void ANumberReadFromAHeaderThatIsGoneStillNamesItsBytesAtTheStore()
+    {
+        // `bh.Data = (*reflect.SliceHeader)(unsafe.Pointer(&in)).Data`: the source header is dead once its Data is read, and
+        // the number is all that reaches the setter. A collection there must not lose the bytes.
+        ref slice<byte> alias = ref heap(default(slice<byte>), out ж<slice<byte>> Ꮡalias);
+        ж<NumberHeader> bh = Ꮡalias.Reinterpret<slice<byte>, NumberHeader>();
+
+        uintptr data = ReadNumber("0123456789"u8.ToArray());
+        Collect();
+        bh.Value.Data = data;
+        bh.OnHeaderStore();
+        bh.Value.Len = 10;
+        bh.OnHeaderStore();
+        bh.Value.Cap = 10;
+        bh.OnHeaderStore();
+
+        CollectionAssert.AreEqual("0123456789"u8.ToArray(), alias.ToArray(), "Data, Len, Cap");
+    }
+
+    [TestMethod]
+    public void AHeldHeaderKeepsTheBytesItsStoredNumberNames()
+    {
+        // Len, Data, Cap: the header is inconsistent until the last store, and holds its words until then.
+        ref slice<byte> alias = ref heap(default(slice<byte>), out ж<slice<byte>> Ꮡalias);
+        ж<NumberHeader> bh = Ꮡalias.Reinterpret<slice<byte>, NumberHeader>();
+
+        bh.Value.Len = 10;
+        bh.OnHeaderStore();
+        bh.Value.Data = ReadNumber("0123456789"u8.ToArray());
+        bh.OnHeaderStore();
+
+        for (int i = 0; i < 8; i++)
+            ReadNumber([(byte)i, 1, 2]);
+
+        Collect();
+        bh.Value.Cap = 10;
+        bh.OnHeaderStore();
+
+        CollectionAssert.AreEqual("0123456789"u8.ToArray(), alias.ToArray(), "Len, Data, Cap");
+    }
+
+    [TestMethod]
+    public void AVariableAssignedUnderAHeldHeaderShowsItsOwnNumber()
+    {
+        ref slice<byte> alias = ref heap(new slice<byte>("abcdef"u8.ToArray()), out ж<slice<byte>> Ꮡalias);
+        ж<NumberHeader> bh = Ꮡalias.Reinterpret<slice<byte>, NumberHeader>();
+        uintptr own = bh.Value.Data;
+
+        // Held: Cap runs past the one byte Data now names.
+        bh.Value.Data = ReadNumber("x"u8.ToArray());
+        bh.OnHeaderStore();
+        Assert.AreNotEqual(own, bh.Value.Data, "the held word reads back");
+
+        alias = alias[..3];
+        Assert.AreEqual(own, bh.Value.Data, "a slice assignment overwrites the header");
+
+        bh.Value.Len = 2;
+        bh.OnHeaderStore();
+        CollectionAssert.AreEqual("ab"u8.ToArray(), alias.ToArray());
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static uintptr ReadNumber(byte[] bytes)
+    {
+        ref slice<byte> source = ref heap(new slice<byte>(bytes), out ж<slice<byte>> Ꮡsource);
+        return Ꮡsource.Reinterpret<slice<byte>, NumberHeader>().Value.Data;
+    }
+
+    private static void Collect()
+    {
+        for (int i = 0; i < 3; i++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+        }
+    }
+
+    [TestMethod]
     public void ANumberHeaderStoredDataFirstKeepsTheWordUntilTheSliceIsBuilt()
     {
         // The zero-copy string to []byte: `bh.Data = sh.Data; bh.Len = sh.Len; bh.Cap = sh.Len`. After the first store the

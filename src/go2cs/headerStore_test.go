@@ -14,8 +14,12 @@
 package main
 
 import (
+	"bytes"
 	"go/build"
+	"os"
+	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"testing"
@@ -54,6 +58,10 @@ type four struct {
 	Len, Cap, N int
 }
 
+type headerPointer *sliceHeader
+type embedded struct{ *sliceHeader }
+type valueEmbed struct{ sliceHeader }
+
 func castWhole(p unsafe.Pointer, o sliceHeader)  { *(*sliceHeader)(p) = o }
 func castCopy(p, q unsafe.Pointer)               { *(*sliceHeader)(p) = *(*sliceHeader)(q) }
 func paramWhole(h *sliceHeader, o sliceHeader)   { *h = o }
@@ -63,9 +71,18 @@ func paramStar(h *sliceHeader)                   { (*h).Len = 1 }
 func (h *sliceHeader) recvField()                { h.Len = 1 }
 func paramSwap(a, b *sliceHeader)                { *a, *b = *b, *a }
 func numberField(b *[]byte)                      { (*reflect.SliceHeader)(unsafe.Pointer(b)).Len = 1 }
+func throughPointer(h **sliceHeader)             { (*h).Len = 1 }
+func throughTwo(h **sliceHeader)                 { (**h).Len = 1 }
+func definedField(h headerPointer)               { h.Len = 1 }
+func definedWhole(h headerPointer, o sliceHeader) { *h = o }
+func embeddedField(e embedded)                   { e.Len = 1 }
+func (e *embedded) embeddedRecv()                { e.Len = 1 }
+func unnamedField(p unsafe.Pointer)              { (*struct { p unsafe.Pointer; n int })(p).n = 1 }
+func unnamedValue(h *sliceHeader)                { *h = struct { Data unsafe.Pointer; Len, Cap int }{} }
 func paramRead(h *sliceHeader) int               { return h.Len }
 
-func controls(r *reversed, ty *typed, f *four, v sliceHeader) int {
+func controls(r *reversed, ty *typed, f *four, v sliceHeader, w valueEmbed) int {
+	w.Len = 1
 	*r = reversed{}
 	r.Len = 1
 	*ty = typed{}
@@ -88,7 +105,15 @@ func main() {
 	h.recvField()
 	paramSwap(h, h)
 	numberField(&b)
-	println(paramRead(h), controls(&reversed{}, &typed{}, &four{}, *h))
+	throughPointer(&h)
+	throughTwo(&h)
+	definedField(h)
+	definedWhole(h, *h)
+	embeddedField(embedded{h})
+	(&embedded{h}).embeddedRecv()
+	unnamedField(unsafe.Pointer(&b))
+	unnamedValue(h)
+	println(paramRead(h), controls(&reversed{}, &typed{}, &four{}, *h, valueEmbed{}))
 }
 `)
 
@@ -104,10 +129,21 @@ func main() {
 		"paramStar":   "h.Len = 1",
 		"recvField":   "h.Len = 1",
 		"numberField": "SliceHeader>().Len = 1",
+
+		// The pointer is the box: *h of a **H, the box a defined pointer type wraps, the embedded pointer of a promoted
+		// field. An unnamed struct has the property too, and one stored into a named header converts at the call.
+		"throughPointer": "h.Len = 1",
+		"throughTwo":     "h.Len = 1",
+		"definedField":   "((ж<sliceHeader>)h).Len = 1",
+		"definedWhole":   store + "((ж<sliceHeader>)h), o)",
+		"embeddedField":  "e.sliceHeader.Len = 1",
+		"embeddedRecv":   "e.sliceHeader.Len = 1",
+		"unnamedField":   ").n = 1",
+		"unnamedValue":   headerStoreClass + ".Store<sliceHeader>(h, ",
 	} {
 		body := funcBody(t, mainCs, " "+name+"(")
 
-		if !strings.Contains(body, want) || strings.Contains(body, ".Value.Len") || strings.Contains(body, "DerefOrNull") {
+		if !strings.Contains(body, want) || strings.Contains(body, ".Value.Len") || strings.Contains(body, ".Value.n") || strings.Contains(body, "DerefOrNull") {
 			t.Errorf("%s does not store through the committing form %q:\n%s", name, want, body)
 		}
 	}
@@ -155,6 +191,13 @@ func cast(i interface{}, d unsafe.Pointer) { (*eface)(unsafe.Pointer(&i)).data =
 func whole(e *eface, o eface)              { *e = o }
 func star(e *eface, d unsafe.Pointer)      { (*e).data = d }
 func link(n *node, p unsafe.Pointer)       { n.prev = p; *n = node{} }
+func defined(e efacePtr, d unsafe.Pointer) { e.data = d; *e = eface{} }
+func star2(e **eface, d unsafe.Pointer)    { (*e).data = d }
+func embed(w holder, d unsafe.Pointer)     { w.data = d }
+
+type efacePtr *eface
+type holder struct{ *eface }
+
 func read(e *eface) unsafe.Pointer         { return e.data }
 
 func main() {
@@ -165,6 +208,9 @@ func main() {
 	whole(e, *e)
 	star(e, nil)
 	link(&node{}, nil)
+	defined(e, nil)
+	star2(&e, nil)
+	embed(holder{e}, nil)
 	println(pack(nil, nil) == nil, read(e) == nil)
 }
 `)
@@ -177,6 +223,10 @@ func main() {
 		"cast":  {"var headerᴛ1 = ", "headerᴛ1.data = d;", commit + "headerᴛ1);"},
 		"whole": {headerStoreClass + ".Store(e, o);"},
 		"star":  {"(e.Value).data = d;", commit + "e);"},
+
+		"defined": {"e.data = d;", commit + "((ж<eface>)e));", headerStoreClass + ".Store(((ж<eface>)e), "},
+		"star2":   {"var headerᴛ1 = ", "headerᴛ1.data = d;", commit + "headerᴛ1);"},
+		"embed":   {"var headerᴛ1 = w.eface;", "headerᴛ1.Value.data = d;", commit + "headerᴛ1);"},
 	} {
 		body := funcBody(t, mainCs, " "+name+"(")
 		rest := body
@@ -234,4 +284,108 @@ func convertHeaderStoreFixture(t *testing.T, source string) string {
 	}
 
 	return readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "headerstore", "main.cs"))
+}
+
+// A store the converted header cannot commit is warned at conversion (GO2CS2029), once per site: the address of a
+// field of a struct the package views a slice through, a whole header a range or a select's receive assigns, and a field
+// of an interface's header stored in a for clause. An address in a struct of the same shape that views nothing, and a store
+// the generated property or the statement after it commits, are not.
+func TestHeaderStoreThatCannotCommitIsWarned(t *testing.T) {
+	dir := t.TempDir()
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod": "module example/repro\n\ngo 1.24\n",
+		"repro.go": `package repro
+
+import (
+	"reflect"
+	"unsafe"
+)
+
+type sliceHeader struct {
+	Data     unsafe.Pointer
+	Len, Cap int
+}
+
+type buffer struct {
+	base unsafe.Pointer
+	n    int
+}
+
+type embedded struct{ *sliceHeader }
+
+func addressed(b *[]byte) {
+	h := (*sliceHeader)(unsafe.Pointer(b))
+	p := &h.Len
+	*p = 2
+	q := &(*reflect.SliceHeader)(unsafe.Pointer(b)).Cap
+	*q = 2
+	e := embedded{h}
+	r := &e.Len
+	*r = 2
+}
+
+func committed(b *[]byte) {
+	h := (*sliceHeader)(unsafe.Pointer(b))
+	h.Len = 2
+	h.Cap--
+	embedded{h}.Len = 1
+	*h = sliceHeader{}
+}
+
+func received(b *[]byte, ch chan sliceHeader) {
+	h := (*sliceHeader)(unsafe.Pointer(b))
+	for *h = range ch {
+	}
+	select {
+	case *h = <-ch:
+	default:
+	}
+	*h = <-ch
+}
+
+func plain(b *buffer) *int { b.n = 1; return &b.n }
+
+func value(h sliceHeader) *int { return &h.Len }
+
+type eface struct{ rtype, data unsafe.Pointer }
+
+func inInterface(i any, d unsafe.Pointer) {
+	e := (*eface)(unsafe.Pointer(&i))
+	e.data = d
+	p := &e.data
+	*p = d
+	for e.rtype = d; e.rtype != d; e.data = d {
+	}
+}
+`,
+	})
+
+	treeSrc, err := filepath.Abs("..")
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var stderr bytes.Buffer
+	cmd := exec.Command(driverBinary(t), "-go2cspath", treeSrc, dir, t.TempDir())
+	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=", "CGO_ENABLED=0")
+	cmd.Stdout, cmd.Stderr = &bytes.Buffer{}, &stderr
+
+	if err := cmd.Run(); err != nil {
+		t.Fatalf("conversion failed: %v\nstderr:\n%s", err, stderr.String())
+	}
+
+	warnings := regexp.MustCompile(`repro\.go\((\d+),\d+\): warning GO2CS2029: a store (?:through &|by range or select to |in a for clause to )([^\n]*?) does not reach`).FindAllStringSubmatch(stderr.String(), -1)
+	want := []string{"22 h.Len", "24 (*reflect.SliceHeader)(unsafe.Pointer(b)).Cap", "27 e.Len", "41 *h", "44 *h", "59 e.data", "61 e.rtype", "61 e.data"}
+
+	for i := range warnings {
+		if got := warnings[i][1] + " " + warnings[i][2]; i >= len(want) || got != want[i] {
+			t.Errorf("warning %d is %q, want one of %q in order", i, got, want)
+		}
+	}
+
+	if count := strings.Count(stderr.String(), diagnosticHeaderStoreLost); count != len(want) || len(warnings) != len(want) {
+		t.Errorf("want %d %s warnings, got %d:\n%s", len(want), diagnosticHeaderStoreLost, count, stderr.String())
+	}
 }

@@ -995,7 +995,8 @@ The [validated modules](ValidatedModules.md) page lists the modules validated so
   `h := (*reflect.SliceHeader)(unsafe.Pointer(&b))`, and change the slice by storing into the header. Stores to a
   field (`h.Len = n`) and of the whole header (`*h = other`) change `b`, as in Go. A store through a pointer to one of
   the fields (`p := &h.Len; *p = n`) does not reach `b`: the next use of `h` panics and says so, and if there is none
-  the store is lost with no word. Store through `h` instead.
+  the store is lost with no word at run time. The conversion warns where such an address is taken (`GO2CS2029`). Store
+  through `h` instead.
   <!-- P6, the whole-header-store seat (T39), COORD 20261221T211023Z: SliceHeaderBox and StringHeaderBox, limit L1. A
        ref to a field cannot be intercepted; HeaderStoreCommits holds the field and whole stores against go run. -->
 * **One bad dependency blocks everything above it.** A package that fails to convert, or that the

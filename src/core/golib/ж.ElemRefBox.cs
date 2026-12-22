@@ -573,8 +573,10 @@ namespace go;
             case INativeWordElements:
                 return (array, index);
 
+            // A DEFINED array type over a window (`(*A)(s[1:])`) hands back the whole backing too, so its element is
+            // at the window's own offset, as the array<T> arm above says.
             default:
-                return (array.Source ?? (object)array, index);
+                return array.Source is { } backing ? (backing, array.WindowLow + index) : (array, index);
         }
     }
 }

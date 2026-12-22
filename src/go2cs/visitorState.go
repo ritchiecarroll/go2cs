@@ -843,8 +843,8 @@ type Visitor struct {
 	zeroSizeFieldStores map[*ast.SelectorExpr]string
 
 	// headerFieldStores holds the store targets that select a field of a slice's or string's header through a pointer,
-	// each with that pointer (see markHeaderFieldStores).
-	headerFieldStores map[*ast.SelectorExpr]ast.Expr
+	// each with that store (see markHeaderFieldStores).
+	headerFieldStores map[*ast.SelectorExpr]*headerFieldStore
 
 	// headerFieldStoreBoxes holds the variable each store target of an interface's header reads its pointer from, where
 	// that pointer is an expression its statement evaluates once (see interfaceHeaderFieldCommits).

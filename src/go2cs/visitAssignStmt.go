@@ -1883,6 +1883,13 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			if tupleTemp == "" && lhsLen > 1 && tupleInPlaceOK && assignStmt.Tok == token.ASSIGN {
 				if box, isHeader := v.headerStoreBox(lhs); isHeader {
 					captured := v.getTempVarName(valueAssignTempRoot(lhs))
+					typeArg := ""
+
+					if lhsLen == rhsLen {
+						typeArg = v.headerStoreTypeArg(v.info.TypeOf(lhs), v.info.TypeOf(assignStmt.Rhs[i]))
+					} else if tuple, ok := v.info.TypeOf(assignStmt.Rhs[0]).(*types.Tuple); ok && i < tuple.Len() {
+						typeArg = v.headerStoreTypeArg(v.info.TypeOf(lhs), tuple.At(i).Type())
+					}
 
 					if v.hoistedDecls.Len() == 0 {
 						v.hoistedDecls.WriteString(v.newline)
@@ -1891,7 +1898,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					v.hoistedDecls.WriteString(fmt.Sprintf("%svar %s = %s;%s", v.indent(v.indentLevel), captured, box, v.newline))
 
 					tupleTemp = v.getTempVarName(valueAssignTempRoot(lhs))
-					tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("%s.Store(%s, %s)", headerStoreClass, captured, tupleTemp))
+					tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("%s.Store%s(%s, %s)", headerStoreClass, typeArg, captured, tupleTemp))
 
 					if tupleInForPost {
 						v.hoistedDecls.WriteString(fmt.Sprintf("%s%s %s;%s", v.indent(v.indentLevel), v.getCSharpTypeName(v.info.TypeOf(lhs)), tupleTemp, v.newline))

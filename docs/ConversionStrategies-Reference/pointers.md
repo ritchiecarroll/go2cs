@@ -3676,7 +3676,21 @@ collision-named field.
     read from lives. A whole store in a parallel assignment goes to a temporary and is stored after the statement,
     through the pointer read before it;
   - a parameter or receiver the function stores through is declared as a pointer-typed local, and a receiver as a
-    box receiver, because a `ref` alias to the struct writes the box's copy and commits nothing.
+    box receiver, because a `ref` alias to the struct writes the box's copy and commits nothing;
+  - the pointer is always the box. A defined pointer type (`type P *sliceHeader`) is a struct around it, so the store
+    casts it, `((ж<sliceHeader>)p).Len = n`; a field promoted through an embedded pointer names that pointer,
+    `w.sliceHeader.Len = n`; and `(*pp).Len`, `pp` a `**sliceHeader`, stores through `*pp`. An unnamed struct of the
+    shape has the property too, and an unnamed struct stored into a named header converts at the call,
+    `HeaderStore.Store<sliceHeader>(h, o)`.
+
+  A header whose `Data` is a number passes only that number to the next one (`bh.Data = (*reflect.SliceHeader)(p).Data`),
+  and the header it was read from is dead once it is read. golib's `HeaderNumberHold` keeps the element box behind the
+  last few numbers a thread read, until the store that takes the number commits, so a collection between the two finds
+  the bytes in place. `unsafe.Pointer(h.Data)` carries the box itself and releases the hold. A box neither settles stays,
+  with its pinned bytes, until its goroutine ends or reads four more such headers.
+
+  A field's ADDRESS is the one store left out (`p := &h.Len; *p = n`): nothing sees it. The conversion warns where the
+  address is taken, when the package views a slice or string through that struct (`GO2CS2029`, `reportLostHeaderStores`).
 
   A header struct declared over another named type of the program (`type H reflect.SliceHeader`) has no header view:
   golib panics by name where the pointer is first used. A header VALUE whose `Data` is a number, held or passed on after
@@ -3684,7 +3698,7 @@ collision-named field.
   memory it names in place: a garbage collection can move it. Go's rules for `unsafe.Pointer` forbid such values for the
   same reason (reflect's header types are only for pointers over a real slice or string). The commit and its three limits belong to golib: the header boxes in
   `ж.SliceHeaderBox.cs` and `ж.StringHeaderBox.cs`. Guarded by the behavioral row `HeaderStoreCommits`, the converter's
-  `TestSliceAndStringHeaderStoresCommit`, GenTests' three header arms and GolibTests' `HeaderWriteThroughTests`; internal/unsafeheader's `TestWriteThroughHeader` validates against Go.
+  `TestSliceAndStringHeaderStoresCommit` and `TestHeaderStoreThatCannotCommitIsWarned`, GenTests' three header arms and GolibTests' `HeaderWriteThroughTests`; internal/unsafeheader's `TestWriteThroughHeader` validates against Go.
   A slice reached by POINTER rather than by its variable's address takes the same view: a slice field at its byte
   offset in a struct, or the slice behind an interface's data word, which reflect2 reads as `(*sliceHeader)(ptr)`.
   The view reads the field or the boxed slice as it is now, and a header store through a field's view commits into
@@ -3813,6 +3827,12 @@ Guarded by: `tests/Behavioral/DefinedTypePointerFields` (each shape against Go, 
      naming a same-package defined type over a struct: src/core 2296 records, 0; src/tests 590, 0 (controls:
      1150 and 768 defined-type declarations, 4 of 4 found in a repro). Found by the protobuf scope: impl's
      MessageStateOf reads ms.atomicMessageInfo through (*messageState)(p), type messageState MessageState. -->
+
+## The address of an array window is its own element 0
+`p := (*[N]T)(s[k:])` is a window on the slice's whole backing, and `uintptr(unsafe.Pointer(p))` is the address of
+`s[k]`: the pin holds the backing, and the number is the window's element 0 in it (`PinnedBuffer.WindowPointer`). An
+offset into the pinned object is measured from its first byte, `PinnedBuffer.Pointer`, never from the window. A defined
+array type answers the same through its span (`IArray.WindowLow`). Guarded by `ArrayWindowAddress`.
 
 ## `unsafe.Slice` over MANAGED element storage ALIASES it
 

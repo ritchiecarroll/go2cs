@@ -2289,6 +2289,6 @@ if ($PSCmdlet.ShouldProcess("$($ordered.Count) package(s) at version $fullVersio
         throw "$($_.Exception.Message). To resume at this version: .\push-nuget.ps1 -Push -BumpBuild:`$false"
     }
 
-    Write-Step ("Done. Pushed $($result.Pushed) package(s) at version $fullVersion; $($result.AlreadyPublished) were already " +
-        "published; $($result.Waits) rate-limit wait(s).")
+    Write-Step "Done at version $fullVersion."
+    foreach ($line in Get-GoNuGetPushSummary $result $Source '.\push-nuget.ps1 -Push -BumpBuild:$false') { Write-Host "  $line" }
 }

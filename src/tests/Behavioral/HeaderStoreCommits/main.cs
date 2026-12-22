@@ -41,6 +41,18 @@ partial struct holder {
     internal ж<sliceHeader> h;
 }
 
+partial struct headerPointer /*ж<sliceHeader>*/;
+
+partial struct numPointer /*ж<numHeader>*/;
+
+partial struct embedded {
+    /*embed*/ internal ж<sliceHeader> sliceHeader;
+}
+
+partial struct nested {
+    /*embed*/ internal embedded embedded;
+}
+
 internal static readonly ж<@string> Ꮡgreeting = new StaticBox<@string>("good day");
 internal static ref @string greeting => ref ((StaticBox<@string>)Ꮡgreeting).ValueSlot;
 
@@ -140,6 +152,23 @@ internal static void setDeferred(ж<sliceHeader> hʗp, sliceHeader o) { GoFrame 
 
 internal static nint readLen(ref sliceHeader h) { return h.Len; }
 
+internal static void setThrough(ref ж<sliceHeader> h, nint n) { h.Len = n; }
+
+internal static void setDefined(headerPointer h, nint n) { ((ж<sliceHeader>)h).Len = n; }
+
+internal static void setDefinedWhole(headerPointer h, sliceHeader o) { global::go.golib.HeaderStore.Store(((ж<sliceHeader>)h), o); }
+
+internal static void setEmbedded(embedded e, nint n) { e.sliceHeader.Len = n; }
+
+internal static void trimEmbedded(this ref embedded e, nint n) { e.sliceHeader.Len = n; }
+
+internal static void copyNum(ж<reflect.SliceHeader> dstʗp, ж<reflect.SliceHeader> Ꮡsrc) {
+    ref var src = ref Ꮡsrc.DerefOrNull();
+    ref var dst = ref heap(dstʗp, out var Ꮡdst);
+
+    global::go.golib.HeaderStore.Store(dst, src);
+}
+
 internal static void set(this ж<sliceHeader> hʗp, sliceHeader o) {
     ref var h = ref heap(hʗp, out var Ꮡh);
 
@@ -156,6 +185,12 @@ internal static void set(this ж<stringHeader> hʗp, stringHeader o) {
     ref var h = ref heap(hʗp, out var Ꮡh);
 
     global::go.golib.HeaderStore.Store(h, o);
+}
+
+internal partial struct wholeStores_type /*dyn*/ {
+    public @unsafe.Pointer Data;
+    public nint Len;
+    public nint Cap;
 }
 
 internal static void wholeStores(slice<byte> dataʗp) {
@@ -345,12 +380,74 @@ internal static void wholeStores(slice<byte> dataʗp) {
         return (@string)c;
     });
     var fromʗ15 = from;
-    @try("whole, no view", [GoFunc("wholeStores.func28")] () => {
+    @try("whole, defined pointer", [GoFunc("wholeStores.func28")] () => {
+        ref var b = ref heap<slice<byte>>(out var Ꮡb);
+        var h = new headerPointer(header(Ꮡb));
+        global::go.golib.HeaderStore.Store(((ж<sliceHeader>)h), fromʗ15);
+        return (@string)b;
+    });
+    var fromʗ16 = from;
+    @try("whole, defined parameter", [GoFunc("wholeStores.func29")] () => {
+        ref var b = ref heap<slice<byte>>(out var Ꮡb);
+        setDefinedWhole(header(Ꮡb), fromʗ16);
+        return (@string)b;
+    });
+    var fromʗ17 = from;
+    @try("whole, defined pair", [GoFunc("wholeStores.func30")] () => {
+        ref var b = ref heap<slice<byte>>(out var Ꮡb);
+        nint n = 0;
+        var h = new headerPointer(header(Ꮡb));
+        var hᴛ1 = ((ж<sliceHeader>)h);
+        (var hᴛ2, n) = (fromʗ17, 1);
+        global::go.golib.HeaderStore.Store(hᴛ1, hᴛ2);
+        return fmt.Sprint((@string)b, n);
+    });
+    var fromʗ18 = from;
+    @try("whole, embedded pointer", [GoFunc("wholeStores.func31")] () => {
+        ref var b = ref heap<slice<byte>>(out var Ꮡb);
+        var e = new embedded(header(Ꮡb));
+        global::go.golib.HeaderStore.Store(e.sliceHeader, fromʗ18);
+        return (@string)b;
+    });
+    @try("whole, unnamed literal", [GoFunc("wholeStores.func32")] () => {
+        ref var b = ref heap<slice<byte>>(out var Ꮡb);
+        global::go.golib.HeaderStore.Store<sliceHeader>(header(Ꮡb), new wholeStores_type(@unsafe.Pointer.FromPinnedBox(Ꮡ(Ꮡdata.ValueSlot, 0)), 2, 2));
+        return (@string)b;
+    });
+    var fromʗ19 = from;
+    @try("whole, unnamed pair", [GoFunc("wholeStores.func33")] () => {
+        ref var b = ref heap<slice<byte>>(out var Ꮡb);
+        ref var c = ref heap<slice<byte>>(out var Ꮡc);
+        var valᴛ7 = header(Ꮡb);
+        var valᴛ9 = header(Ꮡc);
+        (var valᴛ8, var valᴛ10) = (new wholeStores_type(@unsafe.Pointer.FromPinnedBox(Ꮡ(Ꮡdata.ValueSlot, 0)), 2, 2), fromʗ19);
+        global::go.golib.HeaderStore.Store<sliceHeader>(valᴛ7, valᴛ8);
+        global::go.golib.HeaderStore.Store(valᴛ9, valᴛ10);
+        return ((sstring)b) + ((sstring)c);
+    });
+    var fromʗ20 = from;
+    @try("whole, through an unnamed struct", [GoFunc("wholeStores.func34")] () => {
+        ref var b = ref heap<slice<byte>>(out var Ꮡb);
+        global::go.golib.HeaderStore.Store<wholeStores_type>(Ꮡb.Reinterpret<slice<byte>, wholeStores_type>(), fromʗ20);
+        return (@string)b;
+    });
+    @try("whole, number parameters", [GoFunc("wholeStores.func35")] () => {
+        ref var b = ref heap<slice<byte>>(out var Ꮡb);
+        copyNum(Ꮡb.Reinterpret<slice<byte>, reflect.SliceHeader>(), Ꮡdata.Reinterpret<slice<byte>, reflect.SliceHeader>());
+        return (@string)b;
+    });
+    var fromʗ21 = from;
+    @try("whole, no view", [GoFunc("wholeStores.func36")] () => {
         var (h, g) = (@new<sliceHeader>(), @new<sliceHeader>());
-        global::go.golib.HeaderStore.Store(h, fromʗ15);
+        global::go.golib.HeaderStore.Store(h, fromʗ21);
         global::go.golib.HeaderStore.Copy(g, h);
         return (~g).Len;
     });
+}
+
+internal partial struct fieldStores_type /*dyn*/ {
+    internal @unsafe.Pointer p;
+    internal nint n, c;
 }
 
 internal static void fieldStores(slice<byte> dataʗp) {
@@ -446,7 +543,88 @@ internal static void fieldStores(slice<byte> dataʗp) {
         return (@string)stringBytes(Ꮡs);
     });
     @try("field, package string to bytes", [GoFunc("fieldStores.func16")] () => (@string)stringBytes(Ꮡgreeting));
-    @try("field, no view", [GoFunc("fieldStores.func17")] () => {
+    @try("field, pointer to pointer", [GoFunc("fieldStores.func17")] () => {
+        ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8), out var Ꮡb);
+        ref var h = ref heap<ж<sliceHeader>>(header(Ꮡb), out var Ꮡh);
+        setThrough(ref (Ꮡh).DerefOrNull(), 2);
+        return (@string)b;
+    });
+    @try("field, local pointer to pointer", [GoFunc("fieldStores.func18")] () => {
+        ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8), out var Ꮡb);
+        ref var h = ref heap<ж<sliceHeader>>(header(Ꮡb), out var Ꮡh);
+        var p = Ꮡh;
+        p.ValueSlot.Len = 2;
+        p.ValueSlot.Len--;
+        return (@string)b;
+    });
+    @try("field, defined pointer", [GoFunc("fieldStores.func19")] () => {
+        ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8), out var Ꮡb);
+        var h = new headerPointer(header(Ꮡb));
+        ((ж<sliceHeader>)h).Len--;
+        ((ж<sliceHeader>)h).Cap = 2;
+        return fmt.Sprint((@string)b, cap(b));
+    });
+    @try("field, defined cast", [GoFunc("fieldStores.func20")] () => {
+        ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8), out var Ꮡb);
+        ((ж<sliceHeader>)((headerPointer)@unsafe.Pointer.To<sliceHeader>(@unsafe.Pointer.FromPinnedBox(Ꮡb)))).Len = 2;
+        return (@string)b;
+    });
+    @try("field, defined parameter", [GoFunc("fieldStores.func21")] () => {
+        ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8), out var Ꮡb);
+        setDefined(header(Ꮡb), 2);
+        return (@string)b;
+    });
+    @try("field, defined no view", [GoFunc("fieldStores.func22")] () => {
+        var h = new numPointer(Ꮡ(new numHeader()));
+        ((ж<numHeader>)h).Len = 2;
+        ((ж<numHeader>)h).Len++;
+        return h.Value;
+    });
+    @try("field, embedded pointer", [GoFunc("fieldStores.func23")] () => {
+        ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8), out var Ꮡb);
+        var e = new embedded(header(Ꮡb));
+        e.sliceHeader.Len = 2;
+        return (@string)b;
+    });
+    @try("field, pointer to embedded", [GoFunc("fieldStores.func24")] () => {
+        ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8), out var Ꮡb);
+        var e = Ꮡ(new embedded(header(Ꮡb)));
+        e.Value.sliceHeader.Len--;
+        return (@string)b;
+    });
+    @try("field, embedded twice", [GoFunc("fieldStores.func25")] () => {
+        ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8), out var Ꮡb);
+        var e = new nested(new embedded(header(Ꮡb)));
+        (e.embedded.sliceHeader.Len, e.embedded.sliceHeader.Cap) = (1, 2);
+        return (@string)b;
+    });
+    @try("field, embedded parameter", [GoFunc("fieldStores.func26")] () => {
+        ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8), out var Ꮡb);
+        setEmbedded(new embedded(header(Ꮡb)), 2);
+        return (@string)b;
+    });
+    @try("field, embedded receiver", [GoFunc("fieldStores.func27")] () => {
+        ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8), out var Ꮡb);
+        var e = new embedded(header(Ꮡb));
+        e.trimEmbedded(2);
+        return (@string)b;
+    });
+    @try("field, unnamed struct", [GoFunc("fieldStores.func28")] () => {
+        ref var b = ref heap<slice<byte>>(slice<byte>("abc"u8), out var Ꮡb);
+        Ꮡb.Reinterpret<slice<byte>, fieldStores_type>().n = 2;
+        return (@string)b;
+    });
+    @try("field, data stored last", [GoFunc("fieldStores.func29")] () => {
+        ref var b = ref heap<slice<byte>>(out var Ꮡb);
+        var (sh, bh) = (Ꮡgreeting.Reinterpret<@string, reflect.StringHeader>(), Ꮡb.Reinterpret<slice<byte>, reflect.SliceHeader>());
+        bh.Len = sh.Len;
+        runtime.GC();
+        bh.Data = sh.Data;
+        runtime.GC();
+        bh.Cap = len(greeting);
+        return (@string)b;
+    });
+    @try("field, no view", [GoFunc("fieldStores.func30")] () => {
         var h = Ꮡ(new numHeader());
         var p = h.ᏑLen;
         p.Value = 4;
