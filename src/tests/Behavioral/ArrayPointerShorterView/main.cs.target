@@ -417,6 +417,26 @@ internal static void arrays() {
         var (p, q) = (@unsafe.Pointer.ToArray<byte>(up.FromPinnedBox(Ꮡ(slʗ2, 0)), 65536), @unsafe.Pointer.ToArray<byte>(up.FromPinnedBox(Ꮡk), 65536));
         fmt.Println("promiserow", p.slice(0, n, n), q.slice(0, n, n));
     });
+
+    samePlace();
+}
+
+internal static void samePlace() {
+    ref var k = ref heap<array<array<byte>>>(new array<byte>[]{array<byte>([1, 2, 3]), array<byte>([4, 5, 6])}.array(), out var Ꮡk);
+    var (a, b) = (@unsafe.Pointer.ToArrayOf<array<byte>>(up.FromPinnedBox(Ꮡk), 3, 2), @unsafe.Pointer.ToArrayOf<array<byte>>(up.FromPinnedBox(Ꮡk), 3, 2));
+    var (c, back) = (@unsafe.Pointer.ToArrayOf<array<byte>>(up.FromPinnedBox(Ꮡk), 2, 2), @unsafe.Pointer.ToArrayOf<array<byte>>(up.FromPinnedBox(a), 2, 3));
+    var (flat, flat2, row) = (@unsafe.Pointer.ToArray<byte>(up.FromPinnedBox(Ꮡk), 6), array<byte>.AliasPointer(Ꮡk.at<array<byte>>(0).at<byte>(0), 6, outer: 2), Ꮡk.at<array<byte>>(0));
+    fmt.Println("same type", a == b, back == Ꮡk, flat == flat2, AreEqual(((any)a.OrTypedNil(3L, 2L)), ((any)b.OrTypedNil(3L, 2L))), AreEqual(((any)back.OrTypedNil(2L, 3L)), ((any)(Ꮡk))), AreEqual(((any)flat.OrTypedNil(6L)), ((any)flat2.OrTypedNil(6L))));
+    fmt.Println("two types", AreEqual(((any)a.OrTypedNil(3L, 2L)), ((any)(Ꮡk))), AreEqual(((any)(Ꮡk)), ((any)a.OrTypedNil(3L, 2L))), AreEqual(((any)c.OrTypedNil(2L, 2L)), ((any)(Ꮡk))), AreEqual(((any)(Ꮡk)), ((any)c.OrTypedNil(2L, 2L))), AreEqual(((any)a.OrTypedNil(3L, 2L)), ((any)c.OrTypedNil(2L, 2L))), AreEqual(((any)flat.OrTypedNil(6L)), ((any)row.OrTypedNil(3L))), AreEqual(((any)row.OrTypedNil(3L)), ((any)flat2.OrTypedNil(6L))));
+    var m = new map<any, nint>{[a.OrTypedNil(3L, 2L)] = 1, [c.OrTypedNil(2L, 2L)] = 2, [Ꮡk] = 3, [flat.OrTypedNil(6L)] = 4, [row.OrTypedNil(3L)] = 5};
+    fmt.Println("keys", len(m), m[b.OrTypedNil(3L, 2L)], m[back.OrTypedNil(2L, 3L)], m[c.OrTypedNil(2L, 2L)], m[flat2.OrTypedNil(6L)], m[Ꮡk.at<array<byte>>(0)]);
+
+    ref var s = ref heap<array<byte>>(new byte[]{}.array(32), out var Ꮡs);
+    var (x, y) = (@unsafe.Pointer.ToArray<byte>(up.FromPinnedBox(Ꮡs), 16), Ꮡ(array<byte>.Alias(s[..], 16)));
+    fmt.Println("shorter", x == y, AreEqual(((any)x.OrTypedNil(16L)), ((any)y.OrTypedNil(16L))), AreEqual(((any)x.OrTypedNil(16L)), ((any)(Ꮡs))), AreEqual(((any)(Ꮡs)), ((any)x.OrTypedNil(16L))), AreEqual(((any)@unsafe.Pointer.ToArray<byte>(up.FromPinnedBox(x), 32).OrTypedNil(32L)), ((any)(Ꮡs))));
+    ref var w = ref heap<array<@string>>(array<@string>(["a", "b", "c", "d"]), out var Ꮡw);
+    var (p, q) = (@unsafe.Pointer.ToArrayOf<@string>(up.FromPinnedBox(Ꮡw), 2), Ꮡ(array<@string>.Alias(w[..], 2)));
+    fmt.Println("strings", p == q, AreEqual(((any)p.OrTypedNil(2L)), ((any)q.OrTypedNil(2L))), AreEqual(((any)p.OrTypedNil(2L)), ((any)(Ꮡw))), len(new map<any, bool>{[p.OrTypedNil(2L)] = true, [q.OrTypedNil(2L)] = true, [Ꮡw] = true}));
 }
 
 } // end main_package

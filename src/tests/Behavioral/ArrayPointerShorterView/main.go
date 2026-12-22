@@ -309,4 +309,27 @@ func arrays() {
 		p, q := (*[1 << 16]byte)(up(&sl[0])), (*[1 << 16]byte)(up(&k))
 		fmt.Println("promiserow", p[:n:n], q[:n:n])
 	})
+
+	samePlace()
+}
+
+// samePlace compares the pointers themselves: one Go type at one place is one pointer and one map key, however it was
+// made, and two lengths at one place are two types, unequal in an interface. None is read, so the views go2cs refuses to
+// read compare like the others.
+func samePlace() {
+	k := [2][3]byte{{1, 2, 3}, {4, 5, 6}}
+	a, b := (*[3][2]byte)(up(&k)), (*[3][2]byte)(up(&k))
+	c, back := (*[2][2]byte)(up(&k)), (*[2][3]byte)(up(a))
+	flat, flat2, row := (*[6]byte)(up(&k)), (*[6]byte)(up(&k[0][0])), &k[0]
+	fmt.Println("same type", a == b, back == &k, flat == flat2, any(a) == any(b), any(back) == any(&k), any(flat) == any(flat2))
+	fmt.Println("two types", any(a) == any(&k), any(&k) == any(a), any(c) == any(&k), any(&k) == any(c), any(a) == any(c), any(flat) == any(row), any(row) == any(flat2))
+	m := map[any]int{a: 1, c: 2, &k: 3, flat: 4, row: 5}
+	fmt.Println("keys", len(m), m[b], m[back], m[c], m[flat2], m[&k[0]])
+
+	s := [32]byte{}
+	x, y := (*[16]byte)(up(&s)), (*[16]byte)(s[:])
+	fmt.Println("shorter", x == y, any(x) == any(y), any(x) == any(&s), any(&s) == any(x), any((*[32]byte)(up(x))) == any(&s))
+	w := [4]string{"a", "b", "c", "d"}
+	p, q := (*[2]string)(up(&w)), (*[2]string)(w[:])
+	fmt.Println("strings", p == q, any(p) == any(q), any(p) == any(&w), len(map[any]bool{p: true, q: true, &w: true}))
 }
