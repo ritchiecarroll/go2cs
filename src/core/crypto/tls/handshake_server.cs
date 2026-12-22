@@ -194,7 +194,8 @@ internal static (ж<clientHelloMsg>, ж<echServerContext>, error) readClientHell
     if (len(clientHello.encryptedClientHello) != 0) {
         var echKeys = c.config.EncryptedClientHelloKeys;
         if (c.config.GetEncryptedClientHelloKeys != nil) {
-            (echKeys, err) = c.config.GetEncryptedClientHelloKeys(clientHelloInfo(ctx, ref (Ꮡc).DerefOrNull(), ref (clientHello).DerefOrNull()));
+            var evalᴛ1 = clientHelloInfo(ctx, ref (Ꮡc).DerefOrNull(), ref (clientHello).DerefOrNull());
+            (echKeys, err) = c.config.GetEncryptedClientHelloKeys(evalᴛ1);
             if (err != nil) {
                 Ꮡc.sendAlert(alertInternalError);
                 return (default, default, err);
@@ -322,7 +323,8 @@ internal static error processClientHello⁔(/*this*/ ref serverHandshakeState hs
     hs.hello.alpnProtocol = selectedProto;
     c.clientProtocol = selectedProto;
 
-    (hs.cert, err) = c.config.getCertificate(clientHelloInfo(hs.ctx, ref (c).DerefOrNull(), ref (hs.clientHello).DerefOrNull()));
+    var evalᴛ1 = clientHelloInfo(hs.ctx, ref (c).DerefOrNull(), ref (hs.clientHello).DerefOrNull());
+    (hs.cert, err) = c.config.getCertificate(evalᴛ1);
     if (err != nil) {
         if (AreEqual(err, errNoCertificates)) {
             c.sendAlert(alertUnrecognizedName);
@@ -540,7 +542,8 @@ internal static error checkForResumption⁔(/*this*/ ж<serverHandshakeState> �
 
     ж<SessionState> sessionState = default;
     if (c.config.UnwrapSession != nil) {
-        var (ss, err) = c.config.UnwrapSession(hs.clientHello.sessionTicket, c.connectionStateLocked());
+        var evalᴛ1 = c.connectionStateLocked();
+        var (ss, err) = c.config.UnwrapSession(hs.clientHello.sessionTicket, evalᴛ1);
         if (err != nil) {
             return err;
         }
@@ -586,9 +589,9 @@ internal static error checkForResumption⁔(/*this*/ ж<serverHandshakeState> �
     }
 
     // Check that we also support the ciphersuite from the session.
-    var evalᴛ1 = c.config.supportedCipherSuites();
+    var evalᴛ2 = c.config.supportedCipherSuites();
     var suite = selectCipherSuite([sessionState.cipherSuite],
-        evalᴛ1, Ꮡhs.cipherSuiteOk);
+        evalᴛ2, Ꮡhs.cipherSuiteOk);
     if (suite == nil) {
         return default;
     }
@@ -1010,7 +1013,8 @@ internal static error sendSessionTicket⁔(/*this*/ ж<serverHandshakeState> Ꮡ
     }
     if (c.config.WrapSession != nil) {
         error err = default;
-        (m.ticket, err) = c.config.WrapSession(c.connectionStateLocked(), state);
+        var evalᴛ1 = c.connectionStateLocked();
+        (m.ticket, err) = c.config.WrapSession(evalᴛ1, state);
         if (err != nil) {
             return err;
         }

@@ -3966,7 +3966,7 @@ internal static bool Delete⁔(/*this*/ ref connRequestSet s, connRequestDelHand
 
 internal static void deleteIndex⁔(/*this*/ ref connRequestSet s, nint idx) {
     // Mark item as deleted.
-    (s.s[idx].curIdx).Value = -1;
+    s.s[idx].curIdx.Value = -1;
     // Copy last element, updating its position
     // to its new home.
     if (idx < len(s.s) - 1) {

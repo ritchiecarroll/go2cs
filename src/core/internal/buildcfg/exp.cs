@@ -31,7 +31,8 @@ partial struct ExperimentFlags {
 public static readonly ж<ExperimentFlags> ᏑExperiment = new StaticBox<ExperimentFlags>(default(ExperimentFlags));
 public static ref ExperimentFlags Experiment => ref ((StaticBox<ExperimentFlags>)ᏑExperiment).ValueSlot;
 internal static void initᴛExperiment() { Experiment = func([GoFunc("init.func1")] ExperimentFlags () => {
-    var (flags, err) = ParseGOEXPERIMENT(GOOS, GOARCH, envOr("GOEXPERIMENT", defaultGOEXPERIMENT));
+    var evalᴛ1 = envOr("GOEXPERIMENT", defaultGOEXPERIMENT);
+    var (flags, err) = ParseGOEXPERIMENT(GOOS, GOARCH, evalᴛ1);
     if (err != nil) {
         Error = err;
         return new ExperimentFlags();

@@ -4395,7 +4395,7 @@ dereference that reads only the index runs `N` rounds the same way:
 ```go
 	fmt.Println("len, cap Go, 64 behind  :", len(*(*[4]byte)(g)), cap(*(*[4]byte)(g)), cap((*[4]byte)(g)))
 ```
-<!-- source: src/tests/Behavioral/ArrayPointerElementDoors/main.cs.target:244 -->
+<!-- source: src/tests/Behavioral/ArrayPointerElementDoors/main.cs.target:247 -->
 ```csharp
     fmt.Println("len, cap Go, 64 behind  :", /* len(*(*[4]byte)(g)) */ (nint)4, /* cap(*(*[4]byte)(g)) */ (nint)4, /* cap((*[4]byte)(g)) */ (nint)4);
 ```
@@ -4403,7 +4403,7 @@ dereference that reads only the index runs `N` rounds the same way:
 ```go
 	for i := range *(*[4]byte)(g) {
 ```
-<!-- source: src/tests/Behavioral/ArrayPointerElementDoors/main.cs.target:251 -->
+<!-- source: src/tests/Behavioral/ArrayPointerElementDoors/main.cs.target:254 -->
 ```csharp
     foreach (var i in range(/* *(*[4]byte)(g) */ 4)) {
 ```
@@ -4414,7 +4414,7 @@ array, and an operand with a call in it runs the call once.
 ```go
 	for _, b := range *(*[4]byte)(g) {
 ```
-<!-- source: src/tests/Behavioral/ArrayPointerElementDoors/main.cs.target:268 -->
+<!-- source: src/tests/Behavioral/ArrayPointerElementDoors/main.cs.target:271 -->
 ```csharp
     foreach (var (_, b) in range(@unsafe.Pointer.LoadArray<byte>(g, 4))) {
 ```
@@ -4422,7 +4422,7 @@ array, and an operand with a call in it runs the call once.
 ```go
 	fmt.Println("len with a call         :", len(*(*[4]byte)(ptr(p))))
 ```
-<!-- source: src/tests/Behavioral/ArrayPointerElementDoors/main.cs.target:246 -->
+<!-- source: src/tests/Behavioral/ArrayPointerElementDoors/main.cs.target:249 -->
 ```csharp
     fmt.Println("len with a call         :", len(@unsafe.Pointer.LoadArray<byte>(ptr(p), 4)));
 ```
@@ -4434,7 +4434,7 @@ the array's `N` elements:
 ```go
 	for i, b := range (*[4]byte)(g) {
 ```
-<!-- source: src/tests/Behavioral/ArrayPointerElementDoors/main.cs.target:287 -->
+<!-- source: src/tests/Behavioral/ArrayPointerElementDoors/main.cs.target:290 -->
 ```csharp
     foreach (var (i, b) in range(@unsafe.Pointer.View<byte>(g, 0, 4, 4))) {
 ```

@@ -354,13 +354,25 @@ public static partial class GoReflect
                 case UnsafePointer when nodeType.IsValueType && offset == 0 && target is not null:
                 {
                     // A defined unsafe.Pointer is a wrapper over the pointer, at the same address: `(*unsafe.Pointer)(p)`
-                    // with p a *P names the pointer it holds.
+                    // with p a *P names the pointer it holds. Its one field has no generated accessor (IGoFieldBoxSource
+                    // tables Go fields, and this is none), so FieldAliasBox would emit one, which ends a Native AOT program.
                     GoFieldInfo held = GoFields(nodeType)[0];
 
-                    node = FieldAliasBox(node, held);
+                    node = ((GoTypeOps.IStorageViews)GoTypeOps.Of(held.Type)).View(node)!;
                     nodeType = held.Type;
                     dims = null;
                     shape += $".{held.Name}";
+                    continue;
+                }
+
+                case Pointer when nodeType.IsValueType && offset == 0 && target is not null && TryNamedPointerWrapper(nodeType, out Type? held, out _) && held == target:
+                {
+                    // A defined pointer type (`type PT *int`) is a wrapper over its box the same way: `(**int)(p)` with p a
+                    // *PT names the box it holds. Only that box's own type: the walk goes no further into a pointer.
+                    node = ((GoTypeOps.IStorageViews)GoTypeOps.Of(held)).View(node)!;
+                    nodeType = held;
+                    dims = null;
+                    shape += ".*";
                     continue;
                 }
 

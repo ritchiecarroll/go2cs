@@ -94,9 +94,8 @@ internal static void main() {
     show("slice literal read");
 
     var evalᴛ14 = g > 0 && f("and") > 0;
-    var evalᴛ15 = evalᴛ14;
-    var evalᴛ16 = f("c");
-    fmt.Println(g, len("abc"), len(arr), /* unsafe.Sizeof(g) */ (uintptr)8, evalᴛ15, evalᴛ16);
+    var evalᴛ15 = f("c");
+    fmt.Println(g, len("abc"), len(arr), /* unsafe.Sizeof(g) */ (uintptr)8, evalᴛ14, evalᴛ15);
     show("constant calls");
 
     var t = Ꮡ(new T(x: f("only")));

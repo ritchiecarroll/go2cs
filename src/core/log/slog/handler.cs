@@ -465,7 +465,7 @@ internal static void closeGroup⁔(/*this*/ ref handleState s, @string name) {
     if (s.h.json) {
         s.buf.WriteByte((byte)'}');
     } else {
-        (s.prefix.ValueSlot) = (s.prefix.ValueSlot).slice(0, len(s.prefix.ValueSlot) - len(name) - 1);
+        s.prefix.ValueSlot = (s.prefix.ValueSlot).slice(0, len(s.prefix.ValueSlot) - len(name) - 1);
         /* for keyComponentSep */
     }
     s.sep = s.h.attrSep();

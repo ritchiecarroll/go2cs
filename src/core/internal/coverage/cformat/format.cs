@@ -354,8 +354,9 @@ internal static error EmitFuncs⁔(/*this*/ ж<Formatter> Ꮡfm, io.Writer w) { 
             // Don't emit entries for function literals (see discussion
             // in function header comment above).
             if (!flit) {
+                var evalᴛ1 = percʗ1(cstmts, tstmts);
                 var (_, err) = fmt.Fprintf(new tabwriter_WriterжWriter(tabberʗ2), "%s:%d:\t%s\t%.1f%%\n"u8,
-                    ffile, fline, fname, percʗ1(cstmts, tstmts)); if (err != nil) {
+                    ffile, fline, fname, evalᴛ1); if (err != nil) {
                     return err;
                 }
             }
@@ -390,8 +391,9 @@ internal static error EmitFuncs⁔(/*this*/ ж<Formatter> Ꮡfm, io.Writer w) { 
         }
     }
     {
+        var evalᴛ2 = perc(covStmts, allStmts);
         var (_, err) = fmt.Fprintf(new tabwriter_WriterжWriter(tabber), "%s\t%s\t%.1f%%\n"u8,
-            totalˢ, statementsˢ, perc(covStmts, allStmts)); if (err != nil) {
+            totalˢ, statementsˢ, evalᴛ2); if (err != nil) {
             return err;
         }
     }

@@ -84,7 +84,8 @@ internal static @string intControl(bool ok) {
 internal static partial @string takeSplit(Func<slice<byte>, bool, (nint, slice<byte>, error)> f, slice<byte> data, bool atEOF) {
     var (a, t, err) = f(data, atEOF);
     if (err != nil) {
-        return fmt.Sprintf("adv:%d tok:[%s] err:%s"u8, a, (@string)t, err.Error());
+        var evalᴛ1 = err.Error();
+        return fmt.Sprintf("adv:%d tok:[%s] err:%s"u8, a, (@string)t, evalᴛ1);
     }
     return fmt.Sprintf("adv:%d tok:[%s]"u8, a, (@string)t);
 }

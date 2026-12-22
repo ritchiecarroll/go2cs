@@ -1496,7 +1496,9 @@ internal static bool policiesValid(slice<ж<Certificate>> chain, VerifyOptions o
 internal static bool containsDistrustedSPKIHash(slice<ж<Certificate>> chain) {
     foreach (var (_, c) in range(chain)) {
         var h = sha256.Sum256(c.RawSubjectPublicKeyInfo);
-        var (_, ok) = distrustedSPKIHashes[hex.EncodeToString(h[..]), ꟷ]; if (ok) {
+        var evalᴛ1 = h[..];
+        var evalᴛ2 = hex.EncodeToString(evalᴛ1);
+        var (_, ok) = distrustedSPKIHashes[evalᴛ2, ꟷ]; if (ok) {
             return true;
         }
     }

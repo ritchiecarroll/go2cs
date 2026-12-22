@@ -601,7 +601,8 @@ internal static (@string @file, nint line, ж<Func> fn) PCToLine⁔(/*this*/ ref
         @file = t.go12line.go12PCToFile(pc);
         line = t.go12line.go12PCToLine(pc);
     } else {
-        (@file, line) = fn.Obj.lineFromAline(fn.LineTable.PCToLine(pc));
+        var evalᴛ1 = fn.LineTable.PCToLine(pc);
+        (@file, line) = fn.Obj.lineFromAline(evalᴛ1);
     }
     return (@file, line, fn);
 }

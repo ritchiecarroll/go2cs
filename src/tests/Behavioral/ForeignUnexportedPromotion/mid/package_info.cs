@@ -36,6 +36,24 @@ using static go.ForeignUnexportedPromotion.mid_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoForeignPromotion(typeof(Counted), "after", "CountingOption", PointerReceiver = true)]
+[assembly: GoForeignPromotion(typeof(Counted), "before", "CountingOption", PointerReceiver = true)]
+[assembly: GoForeignPromotion(typeof(Deep), "after", "Option.NamedOption")]
+[assembly: GoForeignPromotion(typeof(Deep), "before", "Option.NamedOption")]
+[assembly: GoForeignPromotion(typeof(Option), "after", "NamedOption")]
+[assembly: GoForeignPromotion(typeof(Option), "before", "NamedOption")]
+[assembly: GoImplement<Counted, go.ForeignUnexportedPromotion.lib_package.CallOption>(Pointer = true)]
+[assembly: GoImplement<Counted, go.ForeignUnexportedPromotion.lib_package.CallOption>]
+[assembly: GoImplement<Counted, go.ForeignUnexportedPromotion.lib_package.Preparer>(Pointer = true)]
+[assembly: GoImplement<Counted, go.ForeignUnexportedPromotion.lib_package.Preparer>]
+[assembly: GoImplement<Deep, go.ForeignUnexportedPromotion.lib_package.CallOption>(Pointer = true)]
+[assembly: GoImplement<Deep, go.ForeignUnexportedPromotion.lib_package.CallOption>]
+[assembly: GoImplement<Deep, go.ForeignUnexportedPromotion.lib_package.Preparer>(Pointer = true)]
+[assembly: GoImplement<Deep, go.ForeignUnexportedPromotion.lib_package.Preparer>]
+[assembly: GoImplement<Option, go.ForeignUnexportedPromotion.lib_package.CallOption>(Pointer = true)]
+[assembly: GoImplement<Option, go.ForeignUnexportedPromotion.lib_package.CallOption>]
+[assembly: GoImplement<Option, go.ForeignUnexportedPromotion.lib_package.Preparer>(Pointer = true)]
+[assembly: GoImplement<Option, go.ForeignUnexportedPromotion.lib_package.Preparer>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>

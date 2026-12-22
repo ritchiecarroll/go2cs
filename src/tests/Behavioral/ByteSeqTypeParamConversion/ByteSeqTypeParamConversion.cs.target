@@ -73,12 +73,21 @@ internal static void main() {
     fmt.Println(str, (@string)b);
 
     fmt.Println(fromString<Label>("label"), fromBytes<Label>(slice<byte>("bytes"u8)), constant<@string>(), (@string)constant<slice<byte>>());
-    fmt.Println(fromLabel<@string>(namedˢ), (@string)fromLabel<slice<byte>>(namedˢ), fromRaw<@string>((Raw)slice<byte>((@string)"raw"u8)), (@string)fromRaw<slice<byte>>((Raw)slice<byte>((@string)"raw"u8)));
+    var evalᴛ1 = fromLabel<@string>(namedˢ);
+    var evalᴛ2 = fromLabel<slice<byte>>(namedˢ);
+    var evalᴛ3 = ((Raw)slice<byte>((@string)"raw"u8));
+    var evalᴛ4 = fromRaw<@string>(evalᴛ3);
+    var evalᴛ5 = ((Raw)slice<byte>((@string)"raw"u8));
+    var evalᴛ6 = fromRaw<slice<byte>>(evalᴛ5);
+    fmt.Println(evalᴛ1, (@string)evalᴛ2, evalᴛ4, (@string)evalᴛ6);
 
     var rawSrc = slice<byte>("raw-b"u8);
     var rawSame = fromBytes<Raw>(rawSrc);
     rawSame[0] = (byte)'R';
-    fmt.Println((@string)(slice<byte>)fromString<Raw>("raw-s"), (@string)(slice<byte>)rawSame, (@string)rawSrc, (@string)(slice<byte>)constant<Raw>(), (@string)(slice<byte>)fromLabel<Raw>((@string)"lr"));
+    var evalᴛ7 = fromString<Raw>("raw-s");
+    var evalᴛ8 = constant<Raw>();
+    var evalᴛ9 = fromLabel<Raw>((@string)"lr");
+    fmt.Println((@string)(slice<byte>)evalᴛ7, (@string)(slice<byte>)rawSame, (@string)rawSrc, (@string)(slice<byte>)evalᴛ8, (@string)(slice<byte>)evalᴛ9);
 }
 
 } // end main_package

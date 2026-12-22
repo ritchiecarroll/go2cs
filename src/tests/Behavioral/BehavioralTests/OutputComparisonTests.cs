@@ -2837,7 +2837,13 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckOperandOrderCompositeLit() => CheckTarget("OperandOrderCompositeLit");
 
     [TestMethod]
+    public void CheckOperandOrderCopies() => CheckTarget("OperandOrderCopies");
+
+    [TestMethod]
     public void CheckOperandOrderEarly() => CheckTarget("OperandOrderEarly");
+
+    [TestMethod]
+    public void CheckOperandOrderEntries() => CheckTarget("OperandOrderEntries");
 
     [TestMethod]
     public void CheckOperandOrderIf() => CheckTarget("OperandOrderIf");
@@ -2852,10 +2858,16 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckOperandOrderMultiAssign() => CheckTarget("OperandOrderMultiAssign");
 
     [TestMethod]
+    public void CheckOperandOrderMultiValue() => CheckTarget("OperandOrderMultiValue");
+
+    [TestMethod]
     public void CheckOperandOrderReturn() => CheckTarget("OperandOrderReturn");
 
     [TestMethod]
     public void CheckOperandOrderSend() => CheckTarget("OperandOrderSend");
+
+    [TestMethod]
+    public void CheckOperandOrderSliceBound() => CheckTarget("OperandOrderSliceBound");
 
     [TestMethod]
     public void CheckOperandOrderStmtForms() => CheckTarget("OperandOrderStmtForms");
@@ -3021,6 +3033,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckParenthesizedConcatContext() => CheckTarget("ParenthesizedConcatContext");
+
+    [TestMethod]
+    public void CheckParenthesizedTargets() => CheckTarget("ParenthesizedTargets");
 
     [TestMethod]
     public void CheckParenthesizedTypeAssertion() => CheckTarget("ParenthesizedTypeAssertion");
@@ -3720,6 +3735,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckSealedInterfaceForeignValue() => CheckTarget("SealedInterfaceForeignValue");
+
+    [TestMethod]
+    public void CheckSealedInterfaceThroughEmbed() => CheckTarget("SealedInterfaceThroughEmbed");
 
     [TestMethod]
     public void CheckSelectEscapeBinding() => CheckTarget("SelectEscapeBinding");

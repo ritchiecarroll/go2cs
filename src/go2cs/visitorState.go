@@ -176,6 +176,14 @@ type Visitor struct {
 	// arm's (methodValueReceiverSources).
 	operandOrderAssigns bool
 
+	// The types the operands of the next beginOperandOrder are converted to, one for each, or nil: an assignment's left
+	// sides, a function's results, a channel's element (operandCopies.go). The plan takes and clears it.
+	operandOrderTargets []types.Type
+
+	// The multi-value call that is the whole right side of the next beginOperandOrder's statement: it never moves, and its
+	// arguments' calls do (tupleOperands).
+	operandOrderRoot ast.Expr
+
 	// The prelude of the defer or go statement whose call visitDeferStmt/visitGoStmt are converting, or nil. Its
 	// arguments convert with no statement sink, so a value-receiver method value among them would read its receiver
 	// when the deferred or spawned call runs; Go saves it at the statement. The method-value argument arm declares its

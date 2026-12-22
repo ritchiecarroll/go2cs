@@ -322,7 +322,8 @@ internal static (net.Conn rwc, ж<bufio.ReadWriter> buf, error err) hijackLocked
     rwc.SetDeadline(new time.Time());
 
     if (c.r.hasByte) {
-        var (_, errΔ1) = c.bufr.Peek(c.bufr.Buffered() + 1); if (errΔ1 != nil) {
+        var evalᴛ1 = c.bufr.Buffered();
+        var (_, errΔ1) = c.bufr.Peek(evalᴛ1 + 1); if (errΔ1 != nil) {
             return (default, default, fmt.Errorf("unexpected Peek failure reading buffered byte: %v"u8, errΔ1));
         }
     }

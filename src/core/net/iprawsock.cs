@@ -101,7 +101,8 @@ public static (ж<IPAddr>, error) ResolveIPAddr(@string network, @string address
     default: {
         return (default, ((UnknownNetworkError)network));
     }}
-    (var addrs, err) = DefaultResolver.internetAddrList(context.Background(), afnet, address);
+    var evalᴛ1 = context.Background();
+    (var addrs, err) = DefaultResolver.internetAddrList(evalᴛ1, afnet, address);
     if (err != nil) {
         return (default, err);
     }

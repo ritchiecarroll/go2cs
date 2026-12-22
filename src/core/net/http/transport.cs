@@ -1912,7 +1912,8 @@ internal static partial (ж<persistConn> pconn, error err) dialConn⁔(/*this*/ 
     }
     if (cm.scheme() == "https"u8 && t.hasCustomTLSDialer()) {
         error errΔ2 = default;
-        (pconn.conn, errΔ2) = t.customDialTLS(ctx, tcpˢ, cm.addr());
+        var evalᴛ2 = cm.addr();
+        (pconn.conn, errΔ2) = t.customDialTLS(ctx, tcpˢ, evalᴛ2);
         if (errΔ2 != nil) {
             (pconn, err) = (default, wrapErr(errΔ2)); goto ᒐdone;
         }
@@ -1940,7 +1941,8 @@ internal static partial (ж<persistConn> pconn, error err) dialConn⁔(/*this*/ 
             }
         }
     } else {
-        var (conn, errΔ4) = t.dial(ctx, tcpˢ, cm.addr());
+        var evalᴛ3 = cm.addr();
+        var (conn, errΔ4) = t.dial(ctx, tcpˢ, evalᴛ3);
         if (errΔ4 != nil) {
             (pconn, err) = (default, wrapErr(errΔ4)); goto ᒐdone;
         }
@@ -2048,8 +2050,8 @@ internal static partial (ж<persistConn> pconn, error err) dialConn⁔(/*this*/ 
             }
             // Okay to use and discard buffered reader here, because
             // TLS server will not speak until spoken to.
-            var evalᴛ2 = Ꮡt.Value.maxHeaderResponseSize();
-            var br = bufio.NewReader(new io.LimitedReaderжReader(Ꮡ(new io.LimitedReader(R: net_ConnᴠReader.ᐧFrom(connʗ1), N: evalᴛ2))));
+            var evalᴛ4 = Ꮡt.Value.maxHeaderResponseSize();
+            var br = bufio.NewReader(new io.LimitedReaderжReader(Ꮡ(new io.LimitedReader(R: net_ConnᴠReader.ᐧFrom(connʗ1), N: evalᴛ4))));
             (Ꮡresp.ValueSlot, ᏑerrΔ10.ValueSlot) = ReadResponse(br, connectReqʗ1);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         var selᴛ105 = connectCtx.Done();
@@ -2118,8 +2120,8 @@ internal static partial (ж<persistConn> pconn, error err) dialConn⁔(/*this*/ 
             if (!ok) {
                 (pconn, err) = (default, errors.New(httpTransportDoesNotˢ)); goto ᒐdone;
             }
-            var evalᴛ3 = unencryptedTLSConn(pconn.conn);
-            var alt = next(cm.targetAddr, evalᴛ3);
+            var evalᴛ5 = unencryptedTLSConn(pconn.conn);
+            var alt = next(cm.targetAddr, evalᴛ5);
             var (e, okΔ1) = alt._<erringRoundTripper>(ᐧ); if (okΔ1) {
                 // pconn.conn was closed by next (http2configureTransports.upgradeFn).
                 (pconn, err) = (default, e.RoundTripErr()); goto ᒐdone;

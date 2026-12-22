@@ -247,6 +247,10 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 			zeroNeeded[typeParamSlot{fn, index}] = true
 		}
 
+		for _, index := range elementSinkTypeParams(info, decl, fn) {
+			zeroNeeded[typeParamSlot{fn, index}] = true
+		}
+
 		for _, index := range assertSinkTypeParams(info, decl, fn) {
 			zeroNeeded[typeParamSlot{fn, index}] = true
 		}
@@ -556,17 +560,7 @@ func zeroSinkTypeParams(info *types.Info, decl *ast.FuncDecl, fn *types.Func) []
 
 	markNamedResults(decl.Type)
 
-	stores := map[ast.Expr]bool{}
-
-	ast.Inspect(decl.Body, func(node ast.Node) bool {
-		if assign, isAssign := node.(*ast.AssignStmt); isAssign && assign.Tok != token.DEFINE {
-			for _, lhs := range assign.Lhs {
-				stores[ast.Unparen(lhs)] = true
-			}
-		}
-
-		return true
-	})
+	stores := storeTargets(decl.Body)
 
 	ast.Inspect(decl.Body, func(node ast.Node) bool {
 		switch n := node.(type) {
@@ -586,6 +580,142 @@ func zeroSinkTypeParams(info *types.Info, decl *ast.FuncDecl, fn *types.Func) []
 			if ident, isIdent := ast.Unparen(n.Fun).(*ast.Ident); isIdent && len(n.Args) == 1 {
 				if builtin, isBuiltin := info.Uses[ident].(*types.Builtin); isBuiltin && builtin.Name() == "new" {
 					mark(info.TypeOf(n.Args[0]))
+				}
+			}
+		}
+
+		return true
+	})
+
+	indices := make([]int, 0, len(seen))
+
+	for index := range seen {
+		indices = append(indices, index)
+	}
+
+	sort.Ints(indices)
+
+	return indices
+}
+
+// storeTargets returns the expressions body assigns to, whose old value is not read: `m[k] = v` builds no map-miss zero.
+func storeTargets(body *ast.BlockStmt) map[ast.Expr]bool {
+	stores := map[ast.Expr]bool{}
+
+	ast.Inspect(body, func(node ast.Node) bool {
+		if assign, isAssign := node.(*ast.AssignStmt); isAssign && assign.Tok != token.DEFINE {
+			for _, lhs := range assign.Lhs {
+				stores[ast.Unparen(lhs)] = true
+			}
+		}
+
+		return true
+	})
+
+	return stores
+}
+
+// elementSinkTypeParams returns the indices of fn's own type parameters whose zero value decl builds as an ELEMENT:
+// `make([]T, n)`, the zero of an array of T (`var a [2]T`, `new([2]T)`, a named result), and an array or slice literal
+// that leaves an element out (`[3]T{x}`, `[]T{2: x}`), and a map read whose miss is an array of T (`map[K][2]T`), each
+// through any nesting of arrays (`make([][2]T, n)`). The element factory reads the companion (arrayElemFactory). Like
+// an assertion, and unlike the zeros above, a generic whose arity is public is not refused for one: `make([]T, n)` whose
+// elements are all assigned is right, and common.
+func elementSinkTypeParams(info *types.Info, decl *ast.FuncDecl, fn *types.Func) []int {
+	typeParams := fn.Type().(*types.Signature).TypeParams()
+	seen := map[int]bool{}
+
+	// The type parameter at the bottom of a nesting of unnamed arrays. A named array type sizes its own elements, except a
+	// generic one over T (`type pair[T any] [2]T`), whose elements no companion reaches (KnownIssues.md).
+	mark := func(elem types.Type) {
+		elem = types.Unalias(elem)
+
+		for {
+			array, isArray := elem.(*types.Array)
+
+			if !isArray {
+				break
+			}
+
+			elem = types.Unalias(array.Elem())
+		}
+
+		for i := range typeParams.Len() {
+			if typeParams.At(i) == elem {
+				seen[i] = true
+			}
+		}
+	}
+
+	stores := storeTargets(decl.Body)
+
+	markArray := func(t types.Type) {
+		if array, isArray := types.Unalias(t).(*types.Array); isArray {
+			mark(array.Elem())
+		}
+	}
+
+	markNamedResults := func(funcType *ast.FuncType) {
+		if funcType.Results == nil {
+			return
+		}
+
+		for _, field := range funcType.Results.List {
+			if len(field.Names) > 0 {
+				markArray(info.TypeOf(field.Type))
+			}
+		}
+	}
+
+	markNamedResults(decl.Type)
+
+	ast.Inspect(decl.Body, func(node ast.Node) bool {
+		switch n := node.(type) {
+		case *ast.FuncLit:
+			markNamedResults(n.Type)
+		case *ast.ValueSpec:
+			if n.Type != nil && len(n.Values) == 0 {
+				markArray(info.TypeOf(n.Type))
+			}
+		case *ast.CompositeLit:
+			switch literal := info.TypeOf(n).Underlying().(type) {
+			case *types.Array:
+				if int64(len(n.Elts)) < literal.Len() {
+					mark(literal.Elem())
+				}
+			case *types.Slice:
+				if slices.ContainsFunc(n.Elts, func(elt ast.Expr) bool {
+					_, isKeyed := elt.(*ast.KeyValueExpr)
+					return isKeyed
+				}) {
+					mark(literal.Elem())
+				}
+			}
+		case *ast.IndexExpr:
+			if indexed := info.TypeOf(n.X); indexed != nil && !stores[n] {
+				if mapType, isMap := indexed.Underlying().(*types.Map); isMap {
+					markArray(mapType.Elem())
+				}
+			}
+		case *ast.CallExpr:
+			ident, isIdent := ast.Unparen(n.Fun).(*ast.Ident)
+
+			if !isIdent || len(n.Args) == 0 {
+				break
+			}
+
+			builtin, isBuiltin := info.Uses[ident].(*types.Builtin)
+
+			if !isBuiltin {
+				break
+			}
+
+			switch builtin.Name() {
+			case "new":
+				markArray(info.TypeOf(n.Args[0]))
+			case "make":
+				if slice, isSlice := info.TypeOf(n.Args[0]).Underlying().(*types.Slice); isSlice {
+					mark(slice.Elem())
 				}
 			}
 		}

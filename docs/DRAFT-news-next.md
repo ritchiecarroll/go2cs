@@ -791,6 +791,14 @@
   a Go value needs, with and without Native AOT.
   <!-- golib ManagedPointerTokens.IsNeverRegistered (the span of registered addresses) and NativeBox.FieldRef (an accessor
        found to land at Go's offset is kept). GolibTests NativeMemoryFastPathTests. COORD, 2026-12-22. -->
+- SEAT claude/c4-sealed-through-embed — **Fixed: a type assertion finds another package's interface through an embed.**
+  For `type W struct{ lib.V }`, where `lib.V` has an unexported method that `lib.Sealed` asks for, `v.(lib.Sealed)` and
+  `case lib.Sealed:` read false in every package where Go reads true, with no message, unless the package that declares
+  `W` also converted one to `lib.Sealed`. `reflect.Type.Implements` read false for a pointer to such a type even then.
+  Some assertions still read false
+  ([known issue](KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused)).
+  <!-- src/go2cs/sealedThroughEmbed.go; golib GoImplements and TypeImplements ask AdapterRegistry. Behavioral row
+       SealedInterfaceThroughEmbed. Found by R's three-package generator. COORD, 2026-12-22. -->
 - SEAT claude/p3-constants-followup — **Fixed: a `case` label that is a logical or comparison expression.** In a
   switch with a tag, `case a && b:` was compared as `(tag == a) && b`: with `a, b := true, false` and a false tag the
   case missed where Go takes it, and `case b || a:` was taken where Go skips it, with no error. `case x == y:` and
@@ -824,8 +832,16 @@
        NilSliceArrayLength. Found by the account A reviewer on 8e69c097d8; the nested shapes by this seat's probe. -->
 - SEAT claude/p1-statement-known-issues — **A function literal in a `for` loop's condition or post uses the loop's
   variables, and `x++` reads its operand as `x += 1` does.** A loop over a struct whose condition or post holds a literal
-  that uses the loop variable did not build (CS0841) or never ended. `xs[store(o.Get)]++` saved a func value that saw
-  later writes to `o`. Both now follow Go.
+  that uses the loop variable did not build (CS0841) or never ended. Over an `int`, a literal that the condition or the
+  post saves read the variable's last value. `xs[store(o.Get)]++` saved a func value that saw
+  later writes to `o`. All now follow Go.
   <!-- variableAnalysisOperations.go capturedInClause, visitForStmt.go forClausePerIterVars, visitIncDecStmt.go; rows
        ClauseFuncLiterals and IncDecIndexOrder; two Known issues moved to the fixed entries. The type switch guard's
        came with claude/c2-shadow-literal-assign. -->
+- SEAT claude/p2-parenthesized-targets — **Fixed: a swap whose targets stand in parentheses lost a value.**
+  `(*p), y = y, (*p)`, and a swap function with the body `(*a), (*b) = (*b), (*a)`, left the same value in both; they
+  swap now. The same holds for a variable, a field, an element or a map entry in parentheses, and when the right side
+  panics nothing is stored, as in Go. go2cs 1.26.11.1 had it, and the program built without a report.
+  <!-- parenTargets.go; behavioral row ParenthesizedTargets, TestAParenthesizedTargetEmitsAsThePlainOne. Found by the
+       account A reviewer, COORD 20261222T185751Z and 190646Z. Also in this seat, text only: Known issues says that a
+       single assignment whose target panics does so before the call on its right. -->

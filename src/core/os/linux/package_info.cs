@@ -103,7 +103,7 @@ using static go.os_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("os/dir.go", "dir.cs", "ABpQABECgpSCuJQAAiQAEgKClIK4lAACIgAKAoKUgpSUAAIQ0oKClKSChgACKAARAoKCpoKClJSUpIKClKSCgpSCgoKUgoKmgoKUpA==", "122-124:1;146-189:1", "", "", "123:17")]
-[assembly: GoPositionMap("os/dir_unix.go", "dir_unix.cs", "AB5ApoLIgoKCuKSSgoKClIKCgriCkoIACxiCppSCgoKCgoKUlIKCyoKCgpSCgoKC7oKUgoKClIKCgoK4gpSClIKCgoKmlIKUlIKmlIKUuIKUqJKClIKUpoKUpKSkpMiClKSkpKQ=")]
+[assembly: GoPositionMap("os/dir_unix.go", "dir_unix.cs", "AB5ApoLIgoKCuKSSgoKClIKCgriCkoIACxiCppSCgoKCgoKUlIKCyoKCgpSCgoKC7oKUgoKClIKCgoK4gpSClIKCgpKmlIKUlIKmlIKUuIKUqJKClIKUpoKUpKSkpMiClKSkpKQ=")]
 [assembly: GoPositionMap("os/dirent_linux.go", "dirent_linux.cs", "AAsYgqaCpoKCgpSmgoKClIKUpKSkpKSklA==")]
 [assembly: GoPositionMap("os/eloop_other.go", "eloop_other.cs", "AAsekpSUlIKm")]
 [assembly: GoPositionMap("os/env.go", "env.cs", "AAwgwpSCgoKClIKCpqaUlIKmgpSssqqilJSokqyylIKmgoKClKaklpKUrLKCggACENKC6qKCgpSokqiSqqI=")]
@@ -117,7 +117,7 @@ using static go.os_package;
 [assembly: GoPositionMap("os/file.go", "file.cs", "AD5+oAAIEpKSAB5IgraCAAIkAA8C7OKClILuAAgCgqaCtoKCgoKUgoKU6MKClIKClAAHEqIAChaCrPKClIKClIKmlIKmpp4ACQKClIKmgraCgoKClIKClKjCgpSCgpQABxKiAAoWggAGEPKClIKClIKUqqKCrLKCgraCuIKUgoK4qJKCgpSqooKClIKCgoKUlJSCgoKmrsIAAhLiAAIU8oKCgpSUppqyggACEuIAAhDSqqKClAAGFLKClIKCgpQAAhgACQIAFiAADQKUpIKCyIKClLaCgpS2goKCgpSCgsgADiAADQKUpIKCyIKClLaCgpS2goKCgpSCgsgADhYACAKSpLSkgqakpJQAAioAEQCYkAABNAAYAq7CAAIS4uqigpQAAygAEQIAAigAEQIACRSCgoKUgsqClK7CgoKUgoKUlJSqooKClIKClJSUpoKCgpSClIKUpoKCgpSClIKUpoKCgpTokoKUgoKUgpSuwoKClKSmgoKUAAIQ0pqygpSUuIKmgoKCgoKClNyCggAEFNKCgpSCgpQ=", "329-331:1", "", "", "985:17")]
 [assembly: GoPositionMap("os/file_open_unix.go", "file_open_unix.cs", "AAwcgoI=")]
 [assembly: GoPositionMap("os/file_posix.go", "file_posix.cs", "ABAo4oKUqtKCgqzigoKq0oKCqtKCgqiygoKUgpSCpqiSgoKkgpTosoKUgpQAAhTyhoKUAAIS4oaClAAGEPKClIKU7NKClIKU7NKClIKUAAIU8oKClKaCgoKClKaCgqzSgIKkgpSCgoKm6JKClOiSgpTokoKUqqKClAACFPKCgoLMkoKCgg==", "79-81:1;107-109:1;123-125:1;190-196:1")]
-[assembly: GoPositionMap("os/file_unix.go", "file_unix.cs", "ABYskqaCggAIEoKClIKCpoaClAAQJLKCAAcQgqaokoKCpoKClIKCAAIaAAoCgqYAGDSyAAoUAAkUgqSChgAHEILugtqCuJSClIKClAAKFoKCuIKmutKCAAgUooKCgri8goKUgriCyoKmkoKmgqqCgpSCpoKmgoKmooKUgpSCgoKUuIKu8qaUgoKssoaClKrqhoKUhoIACxiClAAKBoKCgoKUpqqihoKUrsKGgpSmgoKCkraClIKUggALGIKClIKClKaCpqIABxCCpoKCpoKC", "46-48:1;169-171:1;260-263:1;290-293:1;346-348:1;362-364:1;368-370:2;405-407:1;419-421:1;431-433:1")]
+[assembly: GoPositionMap("os/file_unix.go", "file_unix.cs", "ABYskqaCggAIEoKClIKCpoaClAAQJLKCAAcQgqaokoKCpoKClIKCAAIaAAoCgqYAGDSyAAoUAAkUgqSChgAHEILugtqCuJSClIKClAAKFoKCuIKmutKCAAgUooKCgri8gpKUgriCyoKmkoKmgqqCgpSCpoKmgoKmooKUgpSCgoKUuIKu8qaUgoKssoaClKrqhoKUhoIACxiClAAKBoKCgoKUpqqihoKUrsKGgpSmgoKCkraClIKUggALGIKClIKClKaCpqIABxCCpoKCpoKC", "46-48:1;169-171:1;260-263:1;290-293:1;346-348:1;362-364:1;368-370:2;405-407:1;419-421:1;431-433:1")]
 [assembly: GoPositionMap("os/getwd.go", "getwd.cs", "ABg0AAsCyoKqooKCgoKUgoIABxCCyoLKgoKCuIKCgoKCgtyClJSC3IKCgpSCgqaCgoLKgpSUgoKCgsqCgoKClIKmuIKClA==")]
 [assembly: GoPositionMap("os/path.go", "path.cs", "AA0mAAgEgoKClAAHEIKClIKUgsqCgoLKgqaCgpSUAAIQ0qiSgpSClA==")]
 [assembly: GoPositionMap("os/path_unix.go", "path_unix.cs", "AAsekqikpoKmpoK4poKCgpSUgrg=")]
