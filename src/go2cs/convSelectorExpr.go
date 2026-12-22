@@ -2020,7 +2020,8 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 				if _, recvIsPtr := types.Unalias(sig.Recv().Type()).(*types.Pointer); recvIsPtr {
 					if indexExpr, ok := selectorExpr.X.(*ast.IndexExpr); ok {
 						if ptr, ok := types.Unalias(v.info.TypeOf(indexExpr.X)).(*types.Pointer); ok {
-							if arrayType, ok := ptr.Elem().Underlying().(*types.Array); ok {
+							// An element that is itself a pointer is the receiver, not an address to take.
+							if arrayType, ok := ptr.Elem().Underlying().(*types.Array); ok && !isPointerType(arrayType.Elem()) {
 								elemTypeName := convertToCSTypeName(v.getScopeCheckedTypeName(arrayType.Elem()))
 
 								// The pointer RECEIVER itself has no box to call `at` on: it renders as
@@ -2607,6 +2608,11 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 						v.recordFieldAccessType(ptr.Elem())
 
 						return fmt.Sprintf("(%s).%s", v.convExpr(renderedBase, nil), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
+					}
+
+					// A slice's array read by a method with a value receiver renders as the array itself (sliceArrayRead.go).
+					if packageSliceArrayReads[callExpr] != sliceArrayNotRead {
+						return fmt.Sprintf("%s.%s", v.convExpr(renderedBase, nil), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 					}
 
 					return fmt.Sprintf("(%s).Value.%s", v.convExpr(renderedBase, nil), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
@@ -3658,7 +3664,7 @@ func (v *Visitor) hoistReceiverTemp(recvExpr ast.Expr, deref bool, selectorExpr 
 		}
 
 		if deref {
-			initExpr = PointerDerefOp + initExpr
+			initExpr = derefReceiver(recvExpr, initExpr)
 
 			if ptr, ok := types.Unalias(recvType).Underlying().(*types.Pointer); ok {
 				recvType = ptr.Elem()
@@ -3698,7 +3704,7 @@ func (v *Visitor) hoistReceiverTemp(recvExpr ast.Expr, deref bool, selectorExpr 
 	}
 
 	if deref {
-		initExpr = PointerDerefOp + initExpr
+		initExpr = derefReceiver(recvExpr, initExpr)
 	}
 
 	v.declareReceiverCopy(tempName, initExpr, selectorExpr)
@@ -4266,7 +4272,7 @@ func (v *Visitor) declarePackageReceiverCopy(recvType types.Type, initExpr strin
 			v.globalDeclHoist.WriteString(v.newline)
 		}
 
-		v.globalDeclHoist.WriteString(fmt.Sprintf("%svar %s = %s;", v.indent(v.indentLevel), name, initExpr))
+		v.globalDeclHoist.WriteString(fmt.Sprintf("%svar %s = %s;", v.indent(v.packageSpillIndentLevel()), name, initExpr))
 
 		return name
 	}

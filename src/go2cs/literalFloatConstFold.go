@@ -85,7 +85,7 @@ func (v *Visitor) foldedNegatedZeroConst(expr *ast.UnaryExpr, core string) strin
 // (`0.1D + 0.2D` is 0.30000000000000004) and two literals that round to one double (both 5e-324) as equal. As with
 // foldedInexactLiteralFloatConst, an operand form whose C# value already gives Go's answer is kept, because it reads
 // like the Go; an operand whose emitted value cannot be modelled here (named-constant arithmetic) always folds, which
-// gives Go's answer in either case. Complex constants are not compared here.
+// gives Go's answer in either case. A complex operand goes to complexConstComparisonAgrees.
 func (v *Visitor) foldedFloatConstComparison(expr *ast.BinaryExpr) string {
 	if !isComparisonOp(expr.Op) {
 		return ""
@@ -99,11 +99,24 @@ func (v *Visitor) foldedFloatConstComparison(expr *ast.BinaryExpr) string {
 
 	left, right := v.info.Types[expr.X], v.info.Types[expr.Y]
 
-	if left.Value == nil || right.Value == nil || (left.Value.Kind() != constant.Float && right.Value.Kind() != constant.Float) {
+	if left.Value == nil || right.Value == nil {
 		return ""
 	}
 
 	goResult := constant.BoolVal(tv.Value)
+
+	if isComplexType(left.Type) || isComplexType(right.Type) {
+		if v.complexConstComparisonAgrees(expr, goResult) {
+			return ""
+		}
+
+		return fmt.Sprintf("/* %s */ %t", strings.TrimSpace(v.getPrintedNode(expr)), goResult)
+	}
+
+	if left.Value.Kind() != constant.Float && right.Value.Kind() != constant.Float {
+		return ""
+	}
+
 	isFloat32 := isFloat32Type(left.Type) || isFloat32Type(right.Type)
 	l, okL := v.emittedConstFloatValue(expr.X, isFloat32)
 	r, okR := v.emittedConstFloatValue(expr.Y, isFloat32)
@@ -113,6 +126,83 @@ func (v *Visitor) foldedFloatConstComparison(expr *ast.BinaryExpr) string {
 	}
 
 	return fmt.Sprintf("/* %s */ %t", strings.TrimSpace(v.getPrintedNode(expr)), goResult)
+}
+
+// complexConstComparisonAgrees reports whether the C# comparison of two constants, one of them complex, is known to give
+// goResult.
+//
+// Two untyped constants do only when each names an untyped COMPLEX constant (`xi == xc`), golib's UntypedComplex on
+// both sides, and their rounded parts compare as the exact ones do. That wrapper beside a literal has two `==`
+// candidates or none (CS9342, CS0019), and beside an UntypedInt it converts to an integer first: `2 == 0.3i` through
+// two named constants was true.
+//
+// With a typed constant on one side Go rounds both to its type, and a constant reference, a literal, a conversion of
+// either and an operator expression (complexConstLiteral folds it) each hold those parts. A call of complex and a
+// conversion of anything else do not: C# computes the arguments, and `complex(0, tenth*3)` is 0.30000000000000004i.
+func (v *Visitor) complexConstComparisonAgrees(expr *ast.BinaryExpr, goResult bool) bool {
+	if v.onlyUntypedConstants(expr.X) && v.onlyUntypedConstants(expr.Y) {
+		if !v.namesComplexConst(expr.X) || !v.namesComplexConst(expr.Y) {
+			return false
+		}
+
+		left, right := v.info.Types[expr.X].Value, v.info.Types[expr.Y].Value
+
+		equal := roundedConstFloat(constant.Real(left), false) == roundedConstFloat(constant.Real(right), false) &&
+			roundedConstFloat(constant.Imag(left), false) == roundedConstFloat(constant.Imag(right), false)
+
+		return equal == (goResult == (expr.Op == token.EQL))
+	}
+
+	for _, operand := range []ast.Expr{expr.X, expr.Y} {
+		if _, isCall := ast.Unparen(operand).(*ast.CallExpr); isCall && !v.convertsNameOrLiteral(operand) {
+			return false
+		}
+	}
+
+	return true
+}
+
+// namesComplexConst reports whether expr is a reference to a named constant of a complex type, the untyped one included.
+func (v *Visitor) namesComplexConst(expr ast.Expr) bool {
+	var name *ast.Ident
+
+	switch e := ast.Unparen(expr).(type) {
+	case *ast.Ident:
+		name = e
+	case *ast.SelectorExpr:
+		name = e.Sel
+	default:
+		return false
+	}
+
+	named, ok := v.info.Uses[name].(*types.Const)
+
+	return ok && isComplexType(named.Type())
+}
+
+// convertsNameOrLiteral reports whether expr is a constant reference or a literal, in any number of conversions.
+func (v *Visitor) convertsNameOrLiteral(expr ast.Expr) bool {
+	switch e := ast.Unparen(expr).(type) {
+	case *ast.Ident, *ast.SelectorExpr, *ast.BasicLit:
+		return true
+	case *ast.CallExpr:
+		isConversion, _ := v.isTypeConversion(e)
+
+		return isConversion && len(e.Args) == 1 && v.convertsNameOrLiteral(e.Args[0])
+	}
+
+	return false
+}
+
+// isComplexType reports whether t's underlying type is a complex type, the untyped one included.
+func isComplexType(t types.Type) bool {
+	if t == nil {
+		return false
+	}
+
+	basic, ok := t.Underlying().(*types.Basic)
+
+	return ok && basic.Info()&types.IsComplex != 0
 }
 
 // emittedConstFloatValue is the value C# computes for a constant comparison operand: a literal-only expression's

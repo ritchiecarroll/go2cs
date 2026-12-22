@@ -77,6 +77,11 @@ func usedInLastingLiteral(obj types.Object, stack []ast.Node) bool {
 			continue
 		}
 
+		// The body of a range over a function (rangeFuncLowering.go): its state refuses a call made after the loop.
+		if isRangeFuncLit(lit) {
+			continue
+		}
+
 		// The node that holds the literal, past any parentheses.
 		at := i - 1
 

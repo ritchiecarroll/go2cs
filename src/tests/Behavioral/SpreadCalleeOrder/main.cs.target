@@ -217,6 +217,7 @@ internal static partial void main() {
     printShortCircuit();
     printLeftCalls();
     printThunkSpreads();
+    varDeclarations(4);
 }
 
 } // end main_package

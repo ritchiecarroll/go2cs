@@ -45,7 +45,7 @@ internal static Uint8x64 /*y*/ Shuffle⁔(/*this*/ Uint8x64 x, Uint8x64 shuf) {
         // permutation instead of a full byte permutation.
 
         // Range check the shuffle
-        foreach (var (i, inp) in range(shuf.op.c._<array<uint8>>())) {
+        foreach (var (i, inp) in range(shuf.op.c._<array<uint8>>(64))) {
             // 0xff is a special "don't care" value
             if (!(inp == 0xff || inp < 64)) {
                 fatalf("shuffle[%d] = %d out of range [0, %d) or 0xff", i, inp, (nint)64);
