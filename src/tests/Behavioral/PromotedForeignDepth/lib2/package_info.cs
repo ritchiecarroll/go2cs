@@ -76,6 +76,8 @@ public static partial class lib2_package
     public partial struct Mid {}
     public partial struct MidFar {}
     public partial struct MidP {}
+    public partial struct Mixed {}
+    public partial struct Over {}
     public partial struct Z {}
     // </TypeAccessibility>
 

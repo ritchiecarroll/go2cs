@@ -191,6 +191,76 @@ partial struct NearOverMid {
     /*embed*/ public PromotedForeignDepth.lib_package.Near Near;
 }
 
+partial struct Tied {
+    /*embed*/ public PromotedForeignDepth.lib_package.Tie Tie;
+    /*embed*/ public WDirect WDirect;
+}
+partial struct TiedPointer {
+    /*embed*/ public ж<PromotedForeignDepth.lib_package.HiddenTie> HiddenTie;
+    /*embed*/ public WDirect WDirect;
+}
+partial struct WWDirect {
+    /*embed*/ public WDirect WDirect;
+}
+partial struct TiedShallower {
+    /*embed*/ public PromotedForeignDepth.lib_package.Tie Tie;
+    /*embed*/ public WWDirect WWDirect;
+}
+partial struct WTie {
+    /*embed*/ public PromotedForeignDepth.lib_package.HiddenTie HiddenTie;
+}
+partial struct TiedBelow {
+    /*embed*/ public WTie WTie;
+    /*embed*/ public WWDirect WWDirect;
+}
+partial struct TiedOverLocal {
+    /*embed*/ public PromotedForeignDepth.lib_package.HiddenTie HiddenTie;
+    /*embed*/ public LX LX;
+}
+partial struct TiedInterfaces {
+    /*embed*/ public WDirect WDirect;
+    /*embed*/ public PromotedForeignDepth.lib_package.IfaceTie IfaceTie;
+}
+partial struct TiedDeep {
+    /*embed*/ public PromotedForeignDepth.lib_package.DeepTie DeepTie;
+    /*embed*/ public WWWDirect WWWDirect;
+}
+partial struct WWWDirect {
+    /*embed*/ public WWDirect WWDirect;
+}
+partial struct TiedFurther {
+    /*embed*/ public PromotedForeignDepth.lib2_package.Over Over;
+    /*embed*/ public WWDirect WWDirect;
+}
+partial struct TiedMixed {
+    /*embed*/ public PromotedForeignDepth.lib2_package.Mixed Mixed;
+    /*embed*/ public LX LX;
+}
+
+partial struct OverTie {
+    /*embed*/ public PromotedForeignDepth.lib_package.DeepTie DeepTie;
+    /*embed*/ public WDirect WDirect;
+}
+partial struct DirectOverTie {
+    /*embed*/ public PromotedForeignDepth.lib_package.Tie Tie;
+    /*embed*/ public X X;
+}
+partial struct TieDeclared {
+    /*embed*/ public PromotedForeignDepth.lib_package.TieOver TieOver;
+    /*embed*/ public WDirect WDirect;
+}
+
+internal static partial void has(@string name, any v) {
+    var (d, ok) = v._<lib.Decoder>(ᐧ);
+
+    if (!ok) {
+        fmt.Println(name, "is no Decoder");
+        return;
+    }
+
+    fmt.Println(name, d.Decode());
+}
+
 internal static partial void show(@string name, lib.Decoder d, @string direct) {
     fmt.Println(name, d.Decode(), direct);
 }
@@ -268,6 +338,21 @@ internal static partial void main() {
     show("&MidPOverLocal", new MidPOverLocalжDecoder(Ꮡmp), mp.Decode());
     show("LocalOverMid", new LocalOverMid(), new LocalOverMid().Decode());
     show("NearOverMid", new NearOverMid(), new NearOverMid().Near.Decode());
+
+    has("Tied", new Tied());
+    has("&Tied", Ꮡ(new Tied()));
+    has("TiedPointer", new TiedPointer());
+    has("&TiedPointer", Ꮡ(new TiedPointer()));
+    has("TiedShallower", new TiedShallower());
+    has("&TiedBelow", Ꮡ(new TiedBelow()));
+    has("TiedOverLocal", new TiedOverLocal());
+    has("TiedInterfaces", new TiedInterfaces());
+    has("TiedDeep", new TiedDeep());
+    has("TiedFurther", new TiedFurther());
+    has("&TiedMixed", Ꮡ(new TiedMixed()));
+    show("OverTie", new OverTie(), new OverTie().WDirect.Direct.Decode());
+    show("DirectOverTie", new DirectOverTie(), new DirectOverTie().Decode());
+    show("TieDeclared", new TieDeclared(), new TieDeclared().TieOver.Decode());
 }
 
 } // end main_package

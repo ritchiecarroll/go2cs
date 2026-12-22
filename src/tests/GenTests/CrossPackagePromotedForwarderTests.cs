@@ -61,6 +61,8 @@ public class CrossPackagePromotedForwarderTests
                 public GoMemberRecordAttribute(string member, GoMemberFact fact) { }
             }
 
+            [System.AttributeUsage(System.AttributeTargets.Struct, AllowMultiple = true)]
+            public class GoAmbiguousPromotionAttribute(string name, int depth) : System.Attribute { }
             public class GoPromotedAttribute : System.Attribute
             {
                 public int Depth { get; init; }
@@ -144,6 +146,13 @@ public class CrossPackagePromotedForwarderTests
                 public partial struct Far { }
 
                 public partial struct BoxWrap { }
+
+                // Two embeds of Tie hold M, so Tie has none. An interface behind an unexported embed gives Masked its M.
+                [GoAmbiguousPromotion("M", 1)] public partial struct Tie { }
+
+                public partial struct Masked { [GoEmbedded] internal IM im; public int M() => im.M(); }
+
+                internal interface IM { int M(); }
 
                 // A struct with a FIELD named like Inner's method.
                 public partial struct HasName { public int Name; }
@@ -372,6 +381,33 @@ public class CrossPackagePromotedForwarderTests
                 {
                     public partial ref xa_package.Wrap Wrap { get; }
                     internal partial ref localDeeper localDeeper { get; }
+                }
+
+                // Tie's embeds hold M two levels below this struct, and so does localForeign.
+                [GoType] partial struct TieHides
+                {
+                    public partial ref xa_package.Tie Tie { get; }
+                    internal partial ref localForeign localForeign { get; }
+                }
+
+                [GoType] partial struct TieHidesLocal
+                {
+                    public partial ref xa_package.Tie Tie { get; }
+                    internal partial ref localDeeper localDeeper { get; }
+                }
+
+                // Foreign's M is shallower than the tie; its struct hides neither.
+                [GoType] partial struct TieLoses
+                {
+                    public partial ref xa_package.Tie Tie { get; }
+                    public partial ref xa_package.Foreign Foreign { get; }
+                }
+
+                // Masked's M is two levels down or more, localForeign's two.
+                [GoType] partial struct MaskedRival
+                {
+                    public partial ref xa_package.Masked Masked { get; }
+                    internal partial ref localForeign localForeign { get; }
                 }
 
                 // MidForeign promotes xa.Foreign's M: two levels below this struct, where deep's is three.
@@ -978,6 +1014,34 @@ public class CrossPackagePromotedForwarderTests
 
         string tied = GeneratedFor(run, "NestedTied");
         Assert.IsFalse(tied.Contains(" M("), $"NestedTied promotes no M\n{tied}");
+    }
+
+    // Tie's embeds tie for M, so Tie has none, and its mark says so: the tie hides an M as deep or deeper, another
+    // package's or this one's, and none shallower. Nothing said it, and the deeper M was promoted.
+    [TestMethod]
+    public void ATieInsideAForeignEmbedHidesADeeperMethod()
+    {
+        Run run = GenerateClean(Consumer);
+
+        foreach (string name in (string[])["TieHides", "TieHidesLocal"])
+        {
+            string hidden = GeneratedFor(run, name);
+            Assert.IsFalse(hidden.Contains(" M("), $"{name} promotes no M\n{hidden}");
+            StringAssert.Contains(hidden, "[global::go.GoAmbiguousPromotion(\"M\", 2)]", $"{name} says so to the packages that embed it\n{hidden}");
+        }
+
+        string loses = GeneratedFor(run, "TieLoses");
+        StringAssert.Contains(loses, " M(this global::go.main_package.TieLoses target) => target.Foreign.M();", loses);
+        Assert.IsFalse(loses.Contains("GoAmbiguousPromotion"), loses);
+    }
+
+    // MaskedRival {xa.Masked; localForeign}: Masked has M from an interface behind an unexported embed, at a depth
+    // its assembly does not say, two levels down or more. localForeign's, two down, may tie or win: it is not promoted.
+    [TestMethod]
+    public void AMethodOfAHiddenInterfaceKeepsARivalUnranked()
+    {
+        string generated = GeneratedFor(GenerateClean(Consumer), "MaskedRival");
+        Assert.IsFalse(generated.Contains(" M("), generated);
     }
 
     // A generic struct of this package has no cross-package forwarder of its own, so a forwarder of a struct that embeds

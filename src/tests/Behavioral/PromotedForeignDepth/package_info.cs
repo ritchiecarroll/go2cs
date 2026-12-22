@@ -46,6 +46,7 @@ using static go.main_package;
 [assembly: GoImplement<DeepIface, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<DeepLocal, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<Defined, go.PromotedForeignDepth.lib_package.Decoder>]
+[assembly: GoImplement<DirectOverTie, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<LocalOverBox, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
 [assembly: GoImplement<LocalOverMid, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<MidOverFar, go.PromotedForeignDepth.lib_package.Decoder>]
@@ -59,6 +60,7 @@ using static go.main_package;
 [assembly: GoImplement<OverDefined, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<OverGeneric, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<OverPointerGeneric, go.PromotedForeignDepth.lib_package.Decoder>]
+[assembly: GoImplement<OverTie, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<PointerFar, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
 [assembly: GoImplement<PointerFar, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<PointerNear, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
@@ -67,6 +69,7 @@ using static go.main_package;
 [assembly: GoImplement<PointersThroughPointer, go.PromotedForeignDepth.lib_package.Decoder>(Pointer = true)]
 [assembly: GoImplement<PointersThroughPointer, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<SecondPackage, go.PromotedForeignDepth.lib_package.Decoder>]
+[assembly: GoImplement<TieDeclared, go.PromotedForeignDepth.lib_package.Decoder>]
 [assembly: GoImplement<WIface, go.PromotedForeignDepth.lib_package.Decoder>(Promoted = true)]
 [assembly: GoImplement<WWIface, go.PromotedForeignDepth.lib_package.Decoder>(Promoted = true)]
 [assembly: GoImplement<impl, go.PromotedForeignDepth.lib_package.Decoder>]
@@ -85,7 +88,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AFCmAQAfLABQlAGCAAwGgoKSgoKylIKCkoKCkoKCgoKCgoKChIqIlIKCgpKUgoKCgoKSgoKCgoKCgoKUgoKCgoI=", "", "188=PromotedForeignDepth/lib.near0.Decode")]
+[assembly: GoPositionMap("main.go", "main.cs", "AFCsAQAfLACLAYICgpSCgqamggAMBoKCkoKCspSCgpKCgpKCgoKCgoKCgoSKiJSCgoKSlIKCgoKCkoKCgoKCgoKClIKCgoKClIKCgoKCgoKCgoKCgoI=", "", "257=PromotedForeignDepth/lib.near0.Decode")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -112,6 +115,7 @@ public static partial class main_package
     public partial struct DeepIface {}
     public partial struct DeepLocal {}
     public partial struct Defined {}
+    public partial struct DirectOverTie {}
     [GoValueClone("v")] public partial struct GNear<T> {}
     public partial struct L2 {}
     public partial struct L4 {}
@@ -130,18 +134,32 @@ public static partial class main_package
     public partial struct OverDefined {}
     public partial struct OverGeneric {}
     public partial struct OverPointerGeneric {}
+    public partial struct OverTie {}
     public partial struct PointerFar {}
     public partial struct PointerNear {}
     public partial struct Pointers {}
     public partial struct PointersThroughPointer {}
     public partial struct SecondPackage {}
+    public partial struct TieDeclared {}
+    public partial struct Tied {}
+    public partial struct TiedBelow {}
+    public partial struct TiedDeep {}
+    public partial struct TiedFurther {}
+    public partial struct TiedInterfaces {}
+    public partial struct TiedMixed {}
+    public partial struct TiedOverLocal {}
+    public partial struct TiedPointer {}
+    public partial struct TiedShallower {}
     public partial struct WBNear {}
     public partial struct WDirect {}
     public partial struct WIface {}
     public partial struct WMid {}
     public partial struct WNear {}
     public partial struct WPNear {}
+    public partial struct WTie {}
+    public partial struct WWDirect {}
     public partial struct WWIface {}
+    public partial struct WWWDirect {}
     public partial struct X {}
     // </TypeAccessibility>
 

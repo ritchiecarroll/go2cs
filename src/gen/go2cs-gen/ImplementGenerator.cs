@@ -3536,7 +3536,7 @@ public class ImplementGenerator : ISourceGenerator
             (field.DeclaredAccessibility == Accessibility.Public || AssemblyReachable(field.ContainingAssembly, current)));
 
     // The names of the public, ordinary instance methods a type declares, or null when it declares none.
-    private static HashSet<string>? PublicInstanceMethodNames(INamedTypeSymbol type)
+    internal static HashSet<string>? PublicInstanceMethodNames(INamedTypeSymbol type)
     {
         HashSet<string> names = new(type.GetMembers().OfType<IMethodSymbol>()
             .Where(method => method is { MethodKind: MethodKind.Ordinary, IsStatic: false, DeclaredAccessibility: Accessibility.Public })
@@ -3729,6 +3729,13 @@ public class ImplementGenerator : ISourceGenerator
 
                 if (!SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, current))
                 {
+                    // Two embeds of the other package's struct tie for the member: that is an occurrence, of no embed.
+                    foreach ((string name, int tied) in GoMethodHosts.AmbiguousPromotions(type))
+                    {
+                        if (name == member)
+                            occurrences.Add((depth + tied, ""));
+                    }
+
                     if (PublicInstanceMethodNames(type)?.Contains(member) is true)
                         return (false, null);
 

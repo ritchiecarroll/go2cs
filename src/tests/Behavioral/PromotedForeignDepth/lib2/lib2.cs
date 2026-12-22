@@ -35,4 +35,12 @@ partial struct MidP {
     /*embed*/ public go.PromotedForeignDepth.lib_package.PNear PNear;
 }
 
+partial struct Over {
+    /*embed*/ public go.PromotedForeignDepth.lib_package.HiddenTie HiddenTie;
+}
+partial struct Mixed {
+    /*embed*/ public go.PromotedForeignDepth.lib_package.Direct Direct;
+    /*embed*/ internal z0 z0;
+}
+
 } // end lib2_package

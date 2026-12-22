@@ -18,3 +18,10 @@ type Z struct{ z3 }
 type Mid struct{ lib.Direct }
 type MidFar struct{ lib.Far }
 type MidP struct{ lib.PNear }
+
+// Over has lib's tie one level further down, and Mixed ties lib's method with one of its own.
+type Over struct{ lib.HiddenTie }
+type Mixed struct {
+	lib.Direct
+	z0
+}

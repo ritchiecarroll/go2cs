@@ -1330,7 +1330,13 @@ calling the method through the embed path Go's promotion walks:
   now carries the mark), and one that the other package itself promotes from a third package. A generic
   struct of this package has no cross-package forwarder, so a forwarder reaches past it
   (`target.GNear.Near.Decode()`). A method behind an interface that another package embeds in an unexported
-  field has no mark, and is still refused (GO2CS0003) where its depth could decide.
+  field has no mark. A conversion to the interface is still refused (GO2CS0003) where its depth could decide,
+  and no other package's method is promoted over it.
+- **A tie inside another package's struct hides the name.** `type Tie struct{ A; b }` in lib, with `Decode` on
+  both, has no `Decode`, and neither has `struct{ lib.Tie; W }`, where W promotes one from as deep as the tie
+  or deeper. The build of the second package cannot see b's method, since b is unexported, so go2cs-gen writes
+  the tie on the struct (`[GoAmbiguousPromotion("Decode", 1)]`: the name, and how many embeds down it ties),
+  and ranks it where another package embeds the struct. Two embedded interfaces tie the same way.
 - **A field at any depth ranks against a method.** A field hid a promoted method only at the struct's
   own level or one below. `struct{ U; in2 }`, where `U` reaches `T.Elem()` two levels down and `in2` a
   field `Elem` two levels down, promoted `T.Elem` where Go promotes neither, and reflect listed it.
@@ -1358,7 +1364,8 @@ against a foreign struct's hidden depth. `PromotedShallowestSelection` guards th
 pointer embeds, through another package's promoting embed, and the ties and fields, at any depth,
 that promote nothing, each as a call, a conversion to the interface, a type assertion and reflect's
 method list. `PromotedForeignDepth` guards the ranking of another package's structs below this package's:
-value, pointer and box methods, generic and defined embeds, and a method promoted across two packages.
+value, pointer and box methods, generic and defined embeds, a method promoted across two packages, and
+the names a tie of another package hides.
 
 ---
 

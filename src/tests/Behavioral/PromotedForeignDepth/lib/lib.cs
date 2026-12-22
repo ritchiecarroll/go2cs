@@ -122,4 +122,50 @@ partial struct BNear {
     /*embed*/ internal bnear1 bnear1;
 }
 
+partial struct tied {
+    internal @string s;
+}
+
+internal static @string Decode⁔(/*this*/ tied _) { return "tied"; }
+
+partial struct ptied {
+    internal @string s;
+}
+
+internal static @string Decode⁔(/*this*/ ref ptied p) { return "ptied"u8 + p.s; }
+
+partial struct Tie {
+    /*embed*/ public Direct Direct;
+    /*embed*/ internal tied tied;
+}
+
+partial struct HiddenTie {
+    /*embed*/ internal tied tied;
+    /*embed*/ internal ptied ptied;
+}
+
+partial struct below {
+    /*embed*/ public HiddenTie HiddenTie;
+}
+
+partial struct DeepTie {
+    /*embed*/ internal below below;
+}
+
+partial interface Decoder2 {
+    @string Decode();
+}
+
+partial struct IfaceTie {
+    /*embed*/ public Decoder Decoder;
+    /*embed*/ public Decoder2 Decoder2;
+}
+
+partial struct TieOver {
+    /*embed*/ public Direct Direct;
+    /*embed*/ internal tied tied;
+}
+
+internal static @string Decode⁔(/*this*/ TieOver _) { return "tieover"; }
+
 } // end lib_package

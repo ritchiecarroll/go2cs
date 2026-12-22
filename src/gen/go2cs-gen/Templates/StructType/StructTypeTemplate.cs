@@ -1040,7 +1040,18 @@ internal class StructTypeTemplate : TemplateBase
         (string typeName, string memberName, bool isReferenceType, bool isPromotedStruct, bool isPublic)[] promotedStructs = StructMembers.Where(item => item.isPromotedStruct).ToArray();
 
         if (promotedStructs.Length == 0)
+        {
+            // Two embedded interfaces can tie for a method as two structs can (m_ambiguousPromotions).
+            CrossDeclaredWinners(promotedStructs, []);
+
+            if (m_ambiguousPromotions.Count > 0 && Context.GetStructDeclaration(FullyQualifiedStructType) is ({ } declaration, { } declaring))
+            {
+                HashSet<string> declared = [.. declaration.GetExtensionMethods(declaring)?.Select(method => method.Name) ?? [], .. declaration.GetBoxReceiverMethodNames(declaring)];
+                m_ambiguousPromotions.RemoveAll(tie => declared.Contains(tie.name));
+            }
+
             return "";
+        }
 
         StringBuilder result = new();
 
@@ -1191,6 +1202,7 @@ internal class StructTypeTemplate : TemplateBase
         }
 
         m_crossDeclaredWinners = CrossDeclaredWinners(promotedStructs, promotedMethodDepths);
+        m_ambiguousPromotions.RemoveAll(tie => structMethodNames.Contains(tie.name));
 
         int embedIndex = -1;
 
@@ -2152,6 +2164,12 @@ internal class StructTypeTemplate : TemplateBase
     // from neither embed (CrossDeclaredWinners).
     private readonly HashSet<string> m_crossTied = new(StringComparer.Ordinal);
 
+    // The exported method names Go promotes to this struct from no embed, since two of them hold it at the shallowest
+    // depth, each with that depth. Such a name is no method of the struct, and it still hides a deeper one where another
+    // struct embeds this one. Another assembly sees neither embed's method when both embeds are unexported, so the struct
+    // says it, in a [GoAmbiguousPromotion] mark (TemplateFooter; read by GoMethodHosts.AmbiguousPromotions).
+    private readonly List<(string name, int depth)> m_ambiguousPromotions = [];
+
     // By name, the shallowest depth of a FIELD of that name: 0 for the struct's own, 1 for a direct embed's, and one more
     // for each embed further down (FieldsBelow). A field hides every method of its name deeper than it, and ties one at
     // its depth (CrossDeclaredWinners, FieldOutranks).
@@ -2331,7 +2349,11 @@ internal class StructTypeTemplate : TemplateBase
 
         // By name, the shallowest depth of an embedded interface's method. The methods of an interface the struct embeds
         // sit at depth 1, and one more for each embed further down.
-        Dictionary<string, int> interfaceMethods = new(StringComparer.Ordinal);
+        Dictionary<string, (int depth, int count)> interfaceMethods = new(StringComparer.Ordinal);
+
+        // By name, the shallowest depth a method that another package's struct has from an interface may sit at: the
+        // interface is embedded behind that struct, at a depth its assembly does not say.
+        Dictionary<string, int> hiddenFloors = new(StringComparer.Ordinal);
 
         // Depth 0: the struct's own fields, its embeds' field names among them.
         foreach ((_, string memberName, _, _, _) in StructMembers)
@@ -2346,8 +2368,10 @@ internal class StructTypeTemplate : TemplateBase
         {
             // Depth 1 and below: every field under each direct embed, at the depth Go reaches it.
             FieldsBelow(typeName, 1, [], GetEmbedTypeArgumentMap(typeName));
-            ForeignMethodsBelow(typeName, typeName, 1, [], GetEmbedTypeArgumentMap(typeName), foreign, interfaceMethods);
+            ForeignMethodsBelow(typeName, typeName, 1, [], GetEmbedTypeArgumentMap(typeName), foreign, interfaceMethods, hiddenFloors);
         }
+
+        RecordAmbiguousPromotions(sameDepths, foreign, interfaceMethods);
 
         // Go's selector takes the shallowest occurrence of a name: a method, an embedded interface's method or a field.
         // Another package's method wins where it alone is shallowest, and ties where anything else is as shallow (its
@@ -2362,8 +2386,8 @@ internal class StructTypeTemplate : TemplateBase
             if (sameDepths.TryGetValue(entry.Key, out (int depth, int count) same))
                 rival = same.depth;
 
-            if (interfaceMethods.TryGetValue(entry.Key, out int interfaceDepth))
-                rival = Math.Min(rival, interfaceDepth);
+            if (interfaceMethods.TryGetValue(entry.Key, out (int depth, int count) fromInterface))
+                rival = Math.Min(rival, fromInterface.depth);
 
             if (m_fieldDepths.TryGetValue(FieldKey(entry.Key), out int fieldDepth))
                 rival = Math.Min(rival, fieldDepth);
@@ -2377,10 +2401,39 @@ internal class StructTypeTemplate : TemplateBase
                 continue;
             }
 
+            // An interface's method behind another package's struct may be the shallower one, or tie: not known here, so
+            // the name is minted only where it is the tree's one occurrence (TreeNameCounts).
+            if (hiddenFloors.TryGetValue(entry.Key, out int floor) && floor <= entry.Value.depth)
+                continue;
+
             winners[entry.Key] = entry.Value.typeName;
         }
 
         return winners;
+    }
+
+    // Records the names two or more occurrences tie for at the shallowest depth (m_ambiguousPromotions). A field as
+    // shallow hides the name too, and another assembly reads the field itself (FieldsBelow).
+    private void RecordAmbiguousPromotions(Dictionary<string, (int depth, int count)> sameDepths, Dictionary<string, (int depth, int count, string typeName)> foreign, Dictionary<string, (int depth, int count)> interfaceMethods)
+    {
+        // Only another package reads the mark: of a struct it can embed, for a name it can call.
+        if ((Scope ?? "public") != "public")
+            return;
+
+        IEnumerable<(string name, int depth, int count)> occurrences = sameDepths.Select(each => (each.Key, each.Value.depth, each.Value.count))
+            .Concat(foreign.Select(each => (each.Key, each.Value.depth, each.Value.count)))
+            .Concat(interfaceMethods.Select(each => (each.Key, each.Value.depth, each.Value.count)));
+
+        foreach (IGrouping<string, (string name, int depth, int count)> each in occurrences.GroupBy(occurrence => occurrence.name, StringComparer.Ordinal).OrderBy(group => group.Key, StringComparer.Ordinal))
+        {
+            int depth = each.Min(occurrence => occurrence.depth);
+
+            if (each.Where(occurrence => occurrence.depth == depth).Sum(occurrence => occurrence.count) < 2 || GetScope(GetSimpleName(each.Key)) != "public")
+                continue;
+
+            if (!m_fieldDepths.TryGetValue(FieldKey(each.Key), out int field) || field > depth)
+                m_ambiguousPromotions.Add((each.Key, depth));
+        }
     }
 
     // Ranks the methods of each struct of another Go package at or below an embed: typeName at depth, and each embed of
@@ -2388,7 +2441,7 @@ internal class StructTypeTemplate : TemplateBase
     // directEmbed is the embed of the enclosing struct the walk started at. Another package's struct is not walked into:
     // its forwarders say what it promotes, and how deep. Neither is a defined type's struct: the converter writes the
     // defined type's method set as entries on it, which the same-package ranking reads.
-    private void ForeignMethodsBelow(string directEmbed, string typeName, int depth, HashSet<string> path, Dictionary<string, string> substitution, Dictionary<string, (int depth, int count, string typeName)> foreign, Dictionary<string, int> interfaceMethods)
+    private void ForeignMethodsBelow(string directEmbed, string typeName, int depth, HashSet<string> path, Dictionary<string, string> substitution, Dictionary<string, (int depth, int count, string typeName)> foreign, Dictionary<string, (int depth, int count)> interfaceMethods, Dictionary<string, int> hiddenFloors)
     {
         if (depth > 32 || !path.Add(typeName))
             return;
@@ -2406,7 +2459,7 @@ internal class StructTypeTemplate : TemplateBase
 
                 string memberType = SubstituteTypeParameters(declaredMemberType, substitution);
 
-                ForeignMethodsBelow(directEmbed, memberType, depth + 1, [.. path], GetEmbedTypeArgumentMap(memberType), foreign, interfaceMethods);
+                ForeignMethodsBelow(directEmbed, memberType, depth + 1, [.. path], GetEmbedTypeArgumentMap(memberType), foreign, interfaceMethods, hiddenFloors);
             }
 
             return;
@@ -2430,17 +2483,33 @@ internal class StructTypeTemplate : TemplateBase
         }
 
         foreach (KeyValuePair<string, int> each in held)
+            record(each.Key, each.Value, 1);
+
+        // A name two of the struct's own embeds tie for is no method of it, and hides a deeper one: counted twice, so
+        // that it never wins. `struct{ lib.Tie; W }`, W over lib.One, has no Decode where lib.Tie's embeds tie for it as
+        // deep as One's or shallower.
+        foreach ((string name, int below) in GoMethodHosts.AmbiguousPromotions(embed))
+            record(name, depth + below, 2);
+
+        // A method the struct has from an embedded interface is an instance method of it, which says no depth.
+        foreach (string name in ImplementGenerator.PublicInstanceMethodNames(embed) ?? [])
         {
-            if (!foreign.TryGetValue(each.Key, out (int depth, int count, string typeName) kept) || each.Value < kept.depth)
-                foreign[each.Key] = (each.Value, 1, directEmbed);
-            else if (each.Value == kept.depth)
-                foreign[each.Key] = (kept.depth, kept.count + 1, kept.typeName);
+            if (!held.ContainsKey(name) && (!hiddenFloors.TryGetValue(name, out int floor) || depth + 1 < floor))
+                hiddenFloors[name] = depth + 1;
+        }
+
+        void record(string name, int at, int count)
+        {
+            if (!foreign.TryGetValue(name, out (int depth, int count, string typeName) kept) || at < kept.depth)
+                foreign[name] = (at, count, directEmbed);
+            else if (at == kept.depth)
+                foreign[name] = (kept.depth, kept.count + count, kept.typeName);
         }
     }
 
-    // Records the methods of the interfaces a struct embeds at depth, each at the shallowest depth met. A NAMED field of
-    // an interface type provides none (BuildTreeNameCounts' rule).
-    private static void RankEmbeddedInterfaces(StructDeclarationSyntax decl, Compilation comp, int depth, Dictionary<string, int> interfaceMethods)
+    // Records the methods of the interfaces a struct embeds at depth, each at the shallowest depth met, with how many
+    // interfaces have it there. A NAMED field of an interface type provides none (BuildTreeNameCounts' rule).
+    private static void RankEmbeddedInterfaces(StructDeclarationSyntax decl, Compilation comp, int depth, Dictionary<string, (int depth, int count)> interfaceMethods)
     {
         SemanticModel model = comp.GetSemanticModel(decl.SyntaxTree);
 
@@ -2449,10 +2518,12 @@ internal class StructTypeTemplate : TemplateBase
             if (model.GetDeclaredSymbol(variable) is not IFieldSymbol { Type: INamedTypeSymbol { TypeKind: TypeKind.Interface } iface } field || !MemberMarkers.IsGoEmbedded(field))
                 continue;
 
-            foreach (string name in iface.AllInterfaces.Prepend(iface).SelectMany(each => each.GetMembers().OfType<IMethodSymbol>()).Where(method => !method.IsStatic).Select(method => method.Name))
+            foreach (string name in iface.AllInterfaces.Prepend(iface).SelectMany(each => each.GetMembers().OfType<IMethodSymbol>()).Where(method => !method.IsStatic).Select(method => method.Name).Distinct(StringComparer.Ordinal))
             {
-                if (!interfaceMethods.TryGetValue(name, out int known) || depth < known)
-                    interfaceMethods[name] = depth;
+                if (!interfaceMethods.TryGetValue(name, out (int depth, int count) known) || depth < known.depth)
+                    interfaceMethods[name] = (depth, 1);
+                else if (depth == known.depth)
+                    interfaceMethods[name] = (depth, known.count + 1);
             }
         }
     }
@@ -2703,6 +2774,11 @@ internal class StructTypeTemplate : TemplateBase
             !SelectsAmongSeveral(method, promotedStructType))
             return;
 
+        // The tree's count does not see a tie between two unexported embeds of another package's struct, which that struct
+        // says itself (CrossDeclaredWinners).
+        if (m_crossTied.Contains(method.Name))
+            return;
+
         // The tree's count sees another package's fields only where that package declares them. A field it shows as an
         // accessor alone lies at a depth go2cs-gen cannot read: where that depth could reach the method's, the struct is
         // refused and nothing promoted (FieldOutranks).
@@ -2811,6 +2887,19 @@ internal class StructTypeTemplate : TemplateBase
                     [global::go.GoPromotedHost(typeof({{UnboundQualifiedStructName}})), {{GeneratedCodeAttribute}}, {{NonUserCodeAttribute}}, {{HiddenAttribute}}]
                     {{Scope ?? "public"}} static class {{DeclareExtensionHost(PromotedHostClassName)}}
                     {{{promoted}}
+                    }
+
+                    """;
+            }
+
+            if (m_ambiguousPromotions.Count > 0)
+            {
+                footer += $$"""
+
+                    partial class {{HostClassName ?? $"{PackageName}_package"}}
+                    {
+                        {{string.Join("\r\n    ", m_ambiguousPromotions.Select(tie => $"[global::go.GoAmbiguousPromotion({SymbolDisplay.FormatLiteral(tie.name, true)}, {tie.depth})]"))}}
+                        partial struct {{StructName}};
                     }
 
                     """;
