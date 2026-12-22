@@ -57,6 +57,7 @@ using static go.main_package;
 [assembly: GoImplement<go.DelegateNames.lib_package.Middle, Invoker>]
 [assembly: GoImplement<mixed, Invoker>(Pointer = true)]
 [assembly: GoImplement<mixed, Invoker>]
+[assembly: GoImplement<named, invoker>]
 [assembly: GoImplement<nearer, Invoker>]
 [assembly: GoImplement<renamed, Invoker>]
 // </InterfaceImplementations>
@@ -72,8 +73,9 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwYAAwWgoKCpoLKkqCigoKCgoKCgoKCgoKUoOSCgoLCgoKCooKClIKCgoKCgrKEkKKAkoKCgJKUgoKUooKClIKCgoKCgoKUgg==", "24-28:1;35-35:1;50-50:1;53-53:1;73-73:2;73-73:3;74-74:4;75-78:5;77-77:5.1;80-80:6;89-89:7", "55=main.Handler.Invoke;70=main.Handler.Invoke;84=main.bits.Target", "106=Invoke/1/1/3;115=EnumerateInvocationList/1/1/1,GetObjectData/1/1/1", "107:27,108:21", "27:48,28:9,103:40,104:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0aAAwWgoKCpoLKkqCigoKCgoKCgoKCgoKUoOSCgoLCgoKCooKClIKCgoKCgrKEkKKAkoKCgJKUgoKUooKClIKCgoKCgoKUgoKC", "25-29:1;36-36:1;51-51:1;54-54:1;74-74:2;74-74:3;75-75:4;76-79:5;78-78:5.1;81-81:6;90-90:7", "56=main.Handler.Invoke;71=main.Handler.Invoke;85=main.bits.Target", "107=Invoke/1/1/3;116=EnumerateInvocationList/1/1/1,GetObjectData/1/1/1", "108:27,109:21", "28:48,29:9,104:40,105:9")]
 [assembly: GoPositionMap("more.go", "more.cs", "AAsakoCA6pQADBSCABoy2gALEqKCgqKUgoKClIKCgoKCgoKUgoKClIKCgoKCgoKClIKCgoKCgoKCgoKCgpSCgoKUgpSCgpSCgpSUpIKUgoKCgoKClJSC", "72-72:1;77-77:2;106-106:3;130-130:4", "74=main.Pipe[...].Invoke")]
+[assembly: GoPositionMap("names.go", "names.cs", "AAcUgoLKgoKCgoCAktqW2IKCgg==", "21-21:1", "", "", "", "19:48,20:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -89,10 +91,12 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface invoker {}
     internal partial interface more_type {}
     internal partial interface transformer<T> {}
     internal partial struct @base {}
     internal partial struct boxed {}
+    internal partial struct caught {}
     internal partial struct deep {}
     internal partial struct foreign {}
     internal partial struct holder<T> {}
@@ -115,6 +119,8 @@ public static partial class main_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸerrors() => builtin.initPackage(typeof(errors_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸgo2csꓸDelegateNamesꓸalias() => builtin.initPackage(typeof(DelegateNames.alias_package));
     [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
+    [GoInit] internal static void initᴛᴛimportꓸruntime() => builtin.initPackage(typeof(runtime_package));
     // </ImportInitializers>
 }

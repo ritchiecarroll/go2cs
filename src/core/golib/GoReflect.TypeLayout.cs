@@ -1271,6 +1271,9 @@ public static partial class GoReflect
         if (box is IGoArrayDimsPointer { Dims.Length: > 0 } carrier)
             return toNintDims(carrier.Dims);
 
+        if (pointeeDims(box)?.Elem is { } recorded)
+            return recorded;
+
         // A nil pointer has nothing to measure, and an opaque managed handle has no pointee at all
         // (the descent rule’s value-side twin — see TryPointerBoxElement).
         if (box is null || box is INilPointer { IsNilPointer: true } || depth > MaxLayoutDepth ||
@@ -1313,6 +1316,9 @@ public static partial class GoReflect
 
         if (box is IGoArrayDimsPointer { KeyDims.Length: > 0 } carrier)
             return toNintDims(carrier.KeyDims!);
+
+        if (pointeeDims(box)?.Key is { } recorded)
+            return recorded;
 
         if (box is null || box is INilPointer { IsNilPointer: true } || depth > MaxLayoutDepth ||
             !TryPointerBoxElement(box.GetType(), out Type? pointee))

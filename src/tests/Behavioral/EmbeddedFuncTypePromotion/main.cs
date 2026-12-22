@@ -150,6 +150,8 @@ internal static void main() {
     fmt.Println(pp.Ping(), "|", pp.Process("x"), rc.Hooks());
     pingProcessor ppp = new redisClientжpingProcessor(Ꮡrc);
     fmt.Println(ppp.Ping(), "|", ppp.Process("y"));
+
+    generics();
 }
 
 } // end main_package

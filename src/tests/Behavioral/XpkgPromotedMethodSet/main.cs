@@ -279,6 +279,7 @@ internal static void main() {
 
         return fmt.Sprint(p.Ping());
     });
+    levels();
 }
 
 } // end main_package

@@ -1245,6 +1245,19 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         // twice could answer differently across a collection.
         object? resolved = ManagedPointerTokens.Resolve((nuint)value.Value);
 
+        // MEMORY NO GO VALUE OWNS, the usual case of a converted C library: a number that carries nothing, in user memory,
+        // that resolved to nothing. Every arm below that is not the fall-through asks for a resolved box, an order token
+        // (its tag is a bit no user address has) or an array pointee, so this is the fall-through, reached at once -- with
+        // ONE exception, where the arm below was wrong. IsTokenArithmetic asks whether the number's low 32 bits cleared are
+        // a registered number, not whether that is a token, so 0x6100_0000_0040 was refused as arithmetic on a token once
+        // anything was registered at 0x6100_0000_0000 (reflect's Pointer or %p over C memory there). It is an address, and
+        // Go reads it.
+        if (resolved is null && carried is null && value.Value != 0 && !ManagedPointerTokens.NamesNoUserMemory((nuint)value.Value) &&
+            arrayOpener is null && !s_isArrayShaped && !Q44RegistryCensus.Enabled)
+        {
+            return new NativeBox<T>((nuint)value.Value);
+        }
+
         // The program's own number (`bare`), not one golib took from a Go pointer: see IHeldStorage.NamedByNumber.
         if (bare && resolved is IHeldStorage named)
             named.NamedByNumber = true;
