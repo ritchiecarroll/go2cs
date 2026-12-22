@@ -29,7 +29,7 @@ partial struct wrap {
 internal static nint sum(this ref arr a) { return a.Value[0] + a.Value[1] + a.Value[2]; }
 
 internal static void scale(ref array<nint> dst, ref array<nint> src, nint by) {
-    foreach (var i in range(3)) {
+    foreach (var i in range(/* dst */ 3)) {
         dst[i] = src[i] * by;
     }
 }
@@ -59,7 +59,7 @@ internal static void main() { GoFrame ᒐ = default; try {
 
     ж<arr> np = ж<arr>.NilBoxOfDims(3L);
     ж<array<nint>> nu = ж<array<nint>>.NilBoxOfDims(3L);
-    fmt.Println("nil", np.Reinterpret<arr, array<nint>>() == nil, np.Reinterpret<arr, sib>() == nil, nu.Reinterpret<array<nint>, arr>() == nil, isNil(np.Reinterpret<arr, array<nint>>()), 3);
+    fmt.Println("nil", np.Reinterpret<arr, array<nint>>() == nil, np.Reinterpret<arr, sib>() == nil, nu.Reinterpret<array<nint>, arr>() == nil, isNil(np.Reinterpret<arr, array<nint>>()), /* len((*[3]int)(np)) */ (nint)3);
 
     p.Value[0] = 40;
     b[1] = 50;
@@ -169,7 +169,7 @@ internal static void main() { GoFrame ᒐ = default; try {
     }
     var s = Ꮡdst.Reinterpret<arr, array<nint>>().slice(1);
     s[0] = 1;
-    fmt.Println("ranged", total, dst, 3, cap(s));
+    fmt.Println("ranged", total, dst, /* len((*[3]int)(&dst)) */ (nint)3, cap(s));
     [GoFunc("main.func1")] ж<sib> f() => Ꮡdst.Reinterpret<arr, sib>();
     f().Value[0] = 100;
     defer([GoFunc("main.func2")] ([GoArrayDims(3)] ж<array<nint>> q) => {
