@@ -65,8 +65,8 @@ public class ChanAssertionTests
     {
         object recv = new channel<nint>(0).AsRecvOnly();
 
-        Assert.ThrowsExactly<PanicException>(() => recv._ᶜʰ<channel<nint>>(GoChanDir.Both));
-        Assert.ThrowsExactly<PanicException>(() => ((object)null!)._ᶜʰ<channel<nint>>(GoChanDir.Both));
+        Assert.ThrowsException<PanicException>(() => recv._ᶜʰ<channel<nint>>(GoChanDir.Both));
+        Assert.ThrowsException<PanicException>(() => ((object)null!)._ᶜʰ<channel<nint>>(GoChanDir.Both));
         Assert.IsFalse(((object)null!)._ᶜʰ<channel<nint>>(true, GoChanDir.Both).Item2);
         Assert.IsFalse(((object)(nint)1)._ᶜʰ<channel<nint>>(true, GoChanDir.Both).Item2);
     }
