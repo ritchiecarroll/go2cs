@@ -294,6 +294,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [Deferred pointer-receiver nullary calls bind the box method group](defer-panic-recover.md#deferred-pointer-receiver-nullary-calls-bind-the-box-method-group)
   - [A deferred VALUE-receiver method passes its receiver as the thunk's first eager argument](defer-panic-recover.md#a-deferred-value-receiver-method-passes-its-receiver-as-the-thunks-first-eager-argument)
   - [A deferred or spawned call evaluates an element or field receiver at the statement](defer-panic-recover.md#a-deferred-or-spawned-call-evaluates-an-element-or-field-receiver-at-the-statement)
+  - [A nil interface receiver panics at the defer or go statement](defer-panic-recover.md#a-nil-interface-receiver-panics-at-the-defer-or-go-statement)
   - [A deferred pointer-receiver method on an escaping value local captures by-box, not by-copy](defer-panic-recover.md#a-deferred-pointer-receiver-method-on-an-escaping-value-local-captures-by-box-not-by-copy)
 - **[Expression Switch Statements](expression-switch.md)**
   - [A string tag compares under the expressionless governor](expression-switch.md#a-string-tag-compares-under-the-expressionless-governor)
@@ -400,6 +401,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [An INITIALIZED var lifts its explicit anonymous declared type too — and a blank name lifts from the GO identifier](interfaces.md#an-initialized-var-lifts-its-explicit-anonymous-declared-type-too--and-a-blank-name-lifts-from-the-go-identifier)
   - [A collision-renamed type's pointer adapter composes on the package qualifier, never the whole-type alias](interfaces.md#a-collision-renamed-types-pointer-adapter-composes-on-the-package-qualifier-never-the-whole-type-alias)
   - [Every type-name render resolves a lifted anonymous struct cross-file](interfaces.md#every-type-name-render-resolves-a-lifted-anonymous-struct-cross-file)
+  - [An assertion to an anonymous struct matches the identical type, whichever function wrote it](interfaces.md#an-assertion-to-an-anonymous-struct-matches-the-identical-type-whichever-function-wrote-it)
   - [A lifted type name is unique across the PACKAGE, and the `-tests` variant inherits production's](interfaces.md#a-lifted-type-name-is-unique-across-the-package-and-the--tests-variant-inherits-productions)
   - [Function-literal parameters share the body scope](interfaces.md#function-literal-parameters-share-the-body-scope)
   - [System-colliding local type names are root-qualified in assembly attributes](interfaces.md#system-colliding-local-type-names-are-root-qualified-in-assembly-attributes)
@@ -496,6 +498,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [Reassigned or ref-bound range variable](labels-and-loop-variables.md#reassigned-or-ref-bound-range-variable)
   - [For-clause variables are per-iteration (Go 1.22 loop-variable semantics)](labels-and-loop-variables.md#for-clause-variables-are-per-iteration-go-122-loop-variable-semantics)
   - [A loop variable written after capture in the same iteration is shared](labels-and-loop-variables.md#a-loop-variable-written-after-capture-in-the-same-iteration-is-shared)
+  - [A variable that a backward `goto` declares again starts a C# block](labels-and-loop-variables.md#a-variable-that-a-backward-goto-declares-again-starts-a-c-block)
   - [A loop in a file before Go 1.22 has one variable per loop](labels-and-loop-variables.md#a-loop-in-a-file-before-go-122-has-one-variable-per-loop)
   - [A range-over-int index is `nint` (golib's `range` helper yields Go's `int`)](labels-and-loop-variables.md#a-range-over-int-index-is-nint-golibs-range-helper-yields-gos-int)
   - [Range-over-integer covers EVERY integer type, and the iteration variable keeps the operand's width](labels-and-loop-variables.md#range-over-integer-covers-every-integer-type-and-the-iteration-variable-keeps-the-operands-width)
