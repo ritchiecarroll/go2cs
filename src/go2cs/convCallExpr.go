@@ -5990,8 +5990,9 @@ func (v *Visitor) recordConversionPackageUsing(t types.Type) {
 				// (go-json-experiment's `internal`) declares `using @internal = …;`, where the bare
 				// keyword fails CS1041 and every following directive in the file cascades.
 				// A qualifier two files bind to different packages declares no using; the records spell it through
-				// its namespace instead (spellAmbiguousQualifiers).
-				if qualifier := v.packageInfoQualifier(pkg); !ambiguousPackageQualifiers[qualifier] {
+				// its namespace instead (spellAmbiguousQualifiers). Nor does a type this file reaches only through
+				// an alias, when the file imports another package by the same name.
+				if qualifier := v.packageInfoQualifier(pkg); !ambiguousPackageQualifiers[qualifier] && !v.fileBindsQualifierElsewhere(qualifier, pkg) {
 					packageLock.Lock()
 					conversionPackageUsings[qualifier] = convertImportPathToNamespace(pkg.Path(), PackageSuffix)
 					packageLock.Unlock()
