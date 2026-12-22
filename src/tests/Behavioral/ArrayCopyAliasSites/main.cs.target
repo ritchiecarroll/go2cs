@@ -345,8 +345,7 @@ internal static partial void goArgs() {
     }, a.Clone());
     a[0] = 9;
     close(start);
-    var evalᴛ1 = ᐸꟷ(done);
-    fmt.Println("go arg:", evalᴛ1);
+    fmt.Println("go arg:", ᐸꟷ(done));
 }
 
 partial struct Tick /*[1]nint*/;

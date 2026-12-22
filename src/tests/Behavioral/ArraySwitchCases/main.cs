@@ -96,7 +96,7 @@ internal static @string order(/*[2]*/ array<byte> b) {
     b = b.Clone();
 
     trace = default;
-    switch (b) {
+    switch (b.Clone()) {
     case var ᴛ when ᴛ == at(1, array<byte>([7, 7])) || ᴛ == at(2, array<byte>([8, 8])): {
         return fmt.Sprint("first ", trace);
     }

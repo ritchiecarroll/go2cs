@@ -1434,7 +1434,8 @@ internal static (@string name, nint offset) Zone⁔(/*this*/ Time t) {
     @string name = default;
     nint offset = default;
 
-    (name, offset, _, _, _) = t.loc.lookup(t.unixSec());
+    var evalᴛ1 = t.unixSec();
+    (name, offset, _, _, _) = t.loc.lookup(evalᴛ1);
     return (name, offset);
 }
 
@@ -1447,7 +1448,8 @@ internal static (Time start, Time end) ZoneBounds⁔(/*this*/ Time t) {
     Time start = default;
     Time end = default;
 
-    var (_, _, startSec, endSec, _) = t.loc.lookup(t.unixSec());
+    var evalᴛ1 = t.unixSec();
+    var (_, _, startSec, endSec, _) = t.loc.lookup(evalᴛ1);
     if (startSec != alpha) {
         start = unixTime(startSec, 0);
         start.setLoc(t.loc);
@@ -1606,10 +1608,13 @@ internal static error UnmarshalBinary⁔(/*this*/ ref Time t, slice<byte> data) 
 
     if (offset == -1 * 60) {
         t.setLoc(ᏑutcLoc);
-    } else if (Local.lookup(t.unixSec()) is var (_, localoff, _, _, _) && offset == localoff) {
-        t.setLoc(Local);
     } else {
-        t.setLoc(FixedZone(""u8, offset));
+        var evalᴛ1 = t.unixSec();
+        var (_, localoff, _, _, _) = Local.lookup(evalᴛ1); if (offset == localoff) {
+            t.setLoc(Local);
+        } else {
+            t.setLoc(FixedZone(""u8, offset));
+        }
     }
 
     return default;

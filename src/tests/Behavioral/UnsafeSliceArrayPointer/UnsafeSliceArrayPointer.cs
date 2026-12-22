@@ -123,8 +123,7 @@ internal static void otherElements() {
     fmt.Println("bytes of elements", us);
 
     @unsafe.Slice(@unsafe.Pointer.To<byte>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡeight), 2)), 6)[0] = 3;
-    var evalᴛ1 = @unsafe.Slice(Ꮡeight.Reinterpret<array<byte>, byte>(), 0);
-    fmt.Println("from the middle", eight.Clone(), len(evalᴛ1));
+    fmt.Println("from the middle", eight.Clone(), len(@unsafe.Slice(Ꮡeight.Reinterpret<array<byte>, byte>(), 0)));
 }
 
 partial struct Point {
@@ -362,9 +361,7 @@ internal static void fields() {
         s[0] = 42;
         churn();
         s[0]++;
-        var evalᴛ1 = Ꮡ(s, 0) == stʗ3.Ꮡn;
-        var evalᴛ2 = @unsafe.SliceData(s);
-        fmt.Println("one element", stʗ3.n, evalᴛ1, evalᴛ2 == stʗ3.Ꮡn);
+        fmt.Println("one element", stʗ3.n, Ꮡ(s, 0) == stʗ3.Ꮡn, @unsafe.SliceData(s) == stʗ3.Ꮡn);
     });
     var stʗ4 = st;
     attempt("a struct inside", [GoFunc("fields.func4")] () => {
@@ -373,8 +370,7 @@ internal static void fields() {
         var w = @unsafe.Slice(stʗ4.Ꮡin.Reinterpret<point, int32>(), 2);
         w[0] = 30;
         var b = @unsafe.Slice(stʗ4.Ꮡin.Reinterpret<point, byte>(), 8);
-        var evalᴛ3 = @unsafe.Slice(stʗ4.Ꮡin.Ꮡy.Reinterpret<int32, byte>(), 4);
-        fmt.Println("a struct inside", stʗ4.@in, w, b, evalᴛ3);
+        fmt.Println("a struct inside", stʗ4.@in, w, b, @unsafe.Slice(stʗ4.Ꮡin.Ꮡy.Reinterpret<int32, byte>(), 4));
     });
     attempt("elements", [GoFunc("fields.func5")] () => {
         var recs = slice<rec>([new(name: "a", n: 1), new(name: "b", n: 0x01020304), new(name: "c", n: 3)]);

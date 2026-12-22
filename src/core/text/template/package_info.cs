@@ -83,7 +83,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoPositionMap("text/template/funcs.go", "funcs.cs", "ACVOwgAaNIKCgoKokoKClIKClIKUvKKCuqSkpKSkupKClILGpKaosoKCgoKmgIKkqqKCgpSUgpSCgpSmgpSklKiSgpS0tKSUgpQAAhDygoKUooKCgpSUgoKUtIKClICClOi0pgACEgAIAoKClIKClIKUgpSClLS0poKCgoKUpoKUgqaClKyygoKUlJSqsqrCgoKUgoKmgIKkgoKCgpSUgqaCopSCgqaCgqaqooKCgpS4goKkqpKCqsKqwqiSAAQQggALHoKUpKSkpKSUqJKClJSUqqKCgoKmqLKCgpSCooKCgpSUtLSCyJS0tLS0tLSClIKUgpTIgqaopIKokoKCgpSCgoKUgpSUtLSmlKS0tLS0tqikgoKUqKSCgpSopIKClLyCgoKCgpiSgoKClLS0tLS0tKSCgpSopIKUgoKqwryClIKCgoKCgpiSgoKUlJSUppS0tLS0tLS0goKCyIKClJSUlKikgpSCgqaClJSqwqrCAAIU8oKUgpSCgoKCppQ=", "357-365:1", "", "", "", "403:44,404:9")]
 [assembly: GoPositionMap("text/template/helper.go", "helper.cs", "ABEw8oKUAAIYAAsCAAIcAA4CgqrSlJSCgoKUjuKClIKUlIKCpgACGAAJAgACFgAKAoKokoKClIKUruKu8oKmgoKCgoKUgpSUpsKCgqaCsoKC", "173-177:1")]
 [assembly: GoPositionMap("text/template/option.go", "option.cs", "ABZUABUCgoKUpoKCpoKUlIKkgqSCyA==")]
-[assembly: GoPositionMap("text/template/template.go", "template.cs", "ACVOkqaCqJIAAhTygtyokoKCgoKCAAMUAAgCgoKClIKCgoKCgqaClIKCgoKokgAIGuKCgoKCgqaClKiygqaCgoKClAACEPKCgoIAAhIACAKCgoKCgqrCgpSCggACGgAMAoKCgoKCpoKCpqzigpSmlII=")]
+[assembly: GoPositionMap("text/template/template.go", "template.cs", "ACVOkqaCqJIAAhTygtyokoKCgoKCAAMUAAgCgoKClIKCgoKCgqaClIKCgoKokgAIGuKCgoKCgqaClKiygqaCgoKClAACEPKCgoIAAhIACAKCgoKCgqrCgpSCggACGgAMAoKCkoKCpoKCpqzigpSmlII=")]
 // </GoSourcePositionMaps>
 
 namespace go.text;

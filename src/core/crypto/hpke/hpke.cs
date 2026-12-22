@@ -71,8 +71,11 @@ internal static (ж<context>, error) newContext(slice<byte> sharedSecret, uint16
         ksContextΔ1 = byteorder.BEAppendUint16(ksContextΔ1, (uint16)len(info));
         ksContextΔ1 = appendꓸꓸꓸ(ksContextΔ1, info);
 
+        var evalᴛ1 = aead.keySize();
+        var evalᴛ2 = aead.nonceSize();
+        var evalᴛ3 = kdf.size();
         var (secretΔ1, errΔ1) = kdf.labeledDerive(sid, secrets, secretˢ, ksContextΔ1,
-            (uint16)(aead.keySize() + aead.nonceSize() + kdf.size()));
+            (uint16)(evalᴛ1 + evalᴛ2 + evalᴛ3));
         if (errΔ1 != nil) {
             return (default, errΔ1);
         }
@@ -111,7 +114,8 @@ internal static (ж<context>, error) newContext(slice<byte> sharedSecret, uint16
     if (err != nil) {
         return (default, err);
     }
-    (var key, err) = kdf.labeledExpand(sid, secret, keyˢ, ksContext, (uint16)aead.keySize());
+    var evalᴛ4 = aead.keySize();
+    (var key, err) = kdf.labeledExpand(sid, secret, keyˢ, ksContext, (uint16)evalᴛ4);
     if (err != nil) {
         return (default, err);
     }
@@ -119,11 +123,13 @@ internal static (ж<context>, error) newContext(slice<byte> sharedSecret, uint16
     if (err != nil) {
         return (default, err);
     }
-    (var baseNonce, err) = kdf.labeledExpand(sid, secret, baseNonceˢ, ksContext, (uint16)aead.nonceSize());
+    var evalᴛ5 = aead.nonceSize();
+    (var baseNonce, err) = kdf.labeledExpand(sid, secret, baseNonceˢ, ksContext, (uint16)evalᴛ5);
     if (err != nil) {
         return (default, err);
     }
-    (var expSecret, err) = kdf.labeledExpand(sid, secret, expˢ, ksContext, (uint16)kdf.size());
+    var evalᴛ6 = kdf.size();
+    (var expSecret, err) = kdf.labeledExpand(sid, secret, expˢ, ksContext, (uint16)evalᴛ6);
     if (err != nil) {
         return (default, err);
     }
@@ -237,7 +243,8 @@ internal static (slice<byte>, error) Open⁔(/*this*/ ref Recipient r, slice<byt
     if (r.aead == nil) {
         return (default, errors.New(exportOnlyInstantiationˢ));
     }
-    var (plaintext, err) = r.aead.Open(default, r.nextNonce(), ciphertext, aad);
+    var evalᴛ1 = r.nextNonce();
+    var (plaintext, err) = r.aead.Open(default, evalᴛ1, ciphertext, aad);
     if (err != nil) {
         return (default, err);
     }

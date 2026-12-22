@@ -23,13 +23,12 @@ import (
 // such an operand, moves in lexical order into a statement prelude (`var evalᴛ1 = ᐸꟷ(kc);`) and the operands stay where
 // they are (`readWith(pp, evalᴛ1)`). docs/DESIGN-operand-order.md has the design and its limits.
 //
-// gc orders more than calls. These EARLY forms run at their lexical place among the calls, reading their operands
-// then: len, cap, append, min, max, make, real, imag, complex, copy, a conversion to []byte, to []rune or from a slice
-// to an array, a type assertion, a slice expression, a map index whose key is string(bytes), a map literal that reads
-// an operand a call can write, and a value boxed to an interface that is not addressable and is a bool, a one-byte
-// integer, a struct, an array or &T{...}. An early form never triggers a hoist; when a later call moves ahead of it,
-// it moves too, in order, as its own temp. An && or || that holds a call, and a map literal that holds one, are one
-// ordered call: the first so its short circuit stands, the second because gc evaluates its elements in place.
+// gc orders more than calls. Some EARLY forms run at their lexical place among the calls, reading their operands then:
+// the builtins from len to copy, a conversion from a string to a slice, a slice expression, an && or ||, a map literal,
+// most type assertions, and what gc copies because of how it lowers the expression around it (operandCopies.go). An early
+// form never triggers a hoist; when a later call moves ahead of it, it moves too, in order, as its own temp. An && or ||
+// that holds a call, and a map literal that holds one, are one ordered call: the first so its short circuit stands, the
+// second because gc evaluates its elements in place.
 //
 // &T{...} evaluates the literal's elements like any other operands; any other &x evaluates only what locates x (an
 // index, a pointer), as the left side of an assignment does.
@@ -150,11 +149,35 @@ func (w *operandOrderWalk) walkUnit(unit ast.Expr, kind operandOrderKind, target
 // when gc reads it at its place (operandBoxedEarly).
 func (w *operandOrderWalk) walkTo(expr ast.Expr, target types.Type) {
 	if target != nil && w.v.operandBoxedEarly(expr, target) {
-		w.walkUnit(expr, operandOrderEarly, nil, expr)
+		// `&x`, a function's name and a conversion of either move nothing unless they read an operand a call can write
+		// (`&s[i]`, a func variable).
+		switch types.Unalias(w.v.getExprType(expr)).Underlying().(type) {
+		case *types.Pointer, *types.Signature, *types.Map, *types.Chan:
+			if !isAddressOfLiteral(expr) {
+				w.walkCopied(expr)
+				return
+			}
+		}
+
+		first := len(w.events)
+		w.walk(expr)
+		w.enclose(ast.Unparen(expr), first)
 		return
 	}
 
 	w.walk(expr)
+}
+
+// isAddressOfLiteral reports whether expr is &T{...}.
+func isAddressOfLiteral(expr ast.Expr) bool {
+	address, isUnary := ast.Unparen(expr).(*ast.UnaryExpr)
+
+	if !isUnary || address.Op != token.AND {
+		return false
+	}
+
+	_, isLiteral := ast.Unparen(address.X).(*ast.CompositeLit)
+	return isLiteral
 }
 
 // walk visits expr in evaluation order.
@@ -188,7 +211,12 @@ func (w *operandOrderWalk) walk(expr ast.Expr) {
 			// reads an operand a call can write. Either way it moves whole.
 			if operandHoldsCall(v, e) {
 				if !w.holdsSpread(e) {
-					w.walkUnit(e, operandOrderCall, nil)
+					if v.mapEntryMisordered(e) {
+						w.walkMapEntries(e)
+					} else {
+						w.walkUnit(e, operandOrderCall, nil)
+					}
+
 					return
 				}
 
@@ -277,6 +305,14 @@ func (w *operandOrderWalk) walk(expr ast.Expr) {
 
 				return
 			}
+
+			w.walkLogical(e)
+			return
+		}
+
+		if isEqualityComparison(e.Op) {
+			w.walkComparison(e)
+			return
 		}
 
 		w.walk(e.X)
@@ -297,14 +333,29 @@ func (w *operandOrderWalk) walk(expr ast.Expr) {
 			w.walk(e.X)
 		}
 	case *ast.SliceExpr:
-		w.walkUnit(e, operandOrderEarly, nil, e.X, e.Low, e.High, e.Max)
+		w.stack = append(w.stack, e)
+		w.walk(e.X)
+		first := len(w.events)
+		w.walkBound(e.Low)
+		w.walkBound(e.High)
+		w.walkBound(e.Max)
+		w.dropSettledBounds(e, first)
+		w.stack = w.stack[:len(w.stack)-1]
+		w.record(e, operandOrderEarly)
 	case *ast.IndexExpr:
 		if v.operandMapIndexByBytes(e) {
 			w.walkUnit(e, operandOrderEarly, nil, e.X, e.Index)
 			return
 		}
 
-		if !operandHoldsCall(v, e) && !operandHoldsLiteral(e) {
+		if mapType, isMap := types.Unalias(v.getExprType(e.X)).Underlying().(*types.Map); isMap {
+			w.walk(e.X)
+			w.walkMapKey(mapType, e.Index)
+			w.read(e)
+			return
+		}
+
+		if !operandHoldsCall(v, e) && !operandHoldsParts(v, e) {
 			w.read(e)
 			return
 		}
@@ -351,7 +402,7 @@ func (w *operandOrderWalk) walk(expr ast.Expr) {
 		// A method value that binds its receiver without a copy, an interface or a pointer (`i.Get`, `p.Get`), reads
 		// that receiver as gc reads any other operand, after the statement's calls; the delegate binds it where C#
 		// evaluates it, so a later call that can write it moves ahead: `use3(0, i.Get, reset())` binds the new i.
-		if selector, isSelector := e.(*ast.SelectorExpr); isSelector && !operandHoldsCall(v, selector.X) && !operandHoldsLiteral(selector.X) {
+		if selector, isSelector := e.(*ast.SelectorExpr); isSelector && !operandHoldsCall(v, selector.X) && !operandHoldsParts(v, selector.X) {
 			if selection := v.info.Selections[selector]; selection != nil && selection.Kind() == types.MethodVal {
 				if recvType := v.info.TypeOf(selector.X); recvType != nil && (types.IsInterface(recvType) || isPointerUnderlying(recvType)) {
 					// A value method through a pointer (`e.Get`, e a *C) copies the pointee, which any call can write,
@@ -369,7 +420,7 @@ func (w *operandOrderWalk) walk(expr ast.Expr) {
 			}
 		}
 
-		if !operandHoldsCall(v, e) && !operandHoldsLiteral(e) {
+		if !operandHoldsCall(v, e) && !operandHoldsParts(v, e) {
 			w.read(e)
 			return
 		}
@@ -383,12 +434,27 @@ func (w *operandOrderWalk) walk(expr ast.Expr) {
 
 		w.read(e)
 	case *ast.TypeAssertExpr:
-		w.walkUnit(e, operandOrderEarly, nil, e.X)
+		if v.operandAssertEarly(e) {
+			w.walkUnit(e, operandOrderEarly, nil, e.X)
+		} else {
+			w.walk(e.X)
+		}
 	case *ast.CallExpr:
 		switch v.operandCallKind(e) {
 		case operandCallEarly:
 			w.walkUnit(e, operandOrderEarly, nil, e.Args...)
 		case operandCallTransparent:
+			if tv, ok := v.info.Types[e.Fun]; ok && tv.IsType() && len(e.Args) == 1 {
+				w.walkTo(e.Args[0], tv.Type)
+
+				// The elements are read with the conversion, and any call can write them, whatever holds the slice.
+				if v.conversionReadsElements(e) {
+					w.record(e, operandOrderRead)
+				}
+
+				return
+			}
+
 			for _, arg := range e.Args {
 				w.walk(arg)
 			}
@@ -478,50 +544,36 @@ func (v *Visitor) operandParamTypes(call *ast.CallExpr) []types.Type {
 }
 
 // operandBoxedEarly reports whether expr, assigned to target, is a value gc boxes to an interface at its place among
-// the calls (measured at go1.26.11): a value that is not addressable and is a bool, a one-byte integer, a struct, an
-// array, or &T{...}. Any other boxed value, an addressable one included, is read after the calls.
+// the calls: one that is not addressable and that it boxes by address, such as a bool, a byte, a complex, a pointer, a
+// struct or an array. An addressable value, and an int, a float or a string, is read after the calls.
 func (v *Visitor) operandBoxedEarly(expr ast.Expr, target types.Type) bool {
-	if !types.IsInterface(target) {
+	if _, isTypeParam := types.Unalias(target).(*types.TypeParam); isTypeParam || !types.IsInterface(target) {
 		return false
 	}
 
 	expr = ast.Unparen(expr)
 
-	if tv, ok := v.info.Types[expr]; ok && tv.Value != nil {
+	if tv, ok := v.info.Types[expr]; !ok || tv.Value != nil || tv.IsNil() || tv.Type == nil || !tv.IsValue() {
 		return false
 	}
 
 	switch e := expr.(type) {
-	case *ast.Ident, *ast.SelectorExpr, *ast.IndexExpr, *ast.StarExpr, *ast.FuncLit, *ast.BasicLit:
+	case *ast.FuncLit:
 		return false
-	case *ast.UnaryExpr:
-		if e.Op == token.AND {
-			_, isLiteral := ast.Unparen(e.X).(*ast.CompositeLit)
-			return isLiteral
-		}
-	case *ast.CallExpr:
-		if tv, ok := v.info.Types[e.Fun]; !ok || !tv.IsType() {
+	case *ast.SelectorExpr:
+		// A method value has its own order (walk).
+		if selection := v.info.Selections[e]; selection != nil && selection.Kind() != types.FieldVal {
 			return false
 		}
 	}
 
 	valueType := v.getExprType(expr)
 
-	if valueType == nil || types.IsInterface(valueType) {
+	if _, isTuple := valueType.(*types.Tuple); isTuple || valueType == nil || types.IsInterface(valueType) {
 		return false
 	}
 
-	switch underlying := types.Unalias(valueType).Underlying().(type) {
-	case *types.Basic:
-		switch underlying.Kind() {
-		case types.Bool, types.UntypedBool, types.Int8, types.Uint8:
-			return true
-		}
-	case *types.Struct, *types.Array:
-		return true
-	}
-
-	return false
+	return !v.operandIsAddressable(expr) && v.operandBoxesByAddress(valueType)
 }
 
 // operandMapIndexByBytes reports whether expr is a map index whose key is string(b) for a byte slice b, which gc reads
@@ -531,18 +583,7 @@ func (v *Visitor) operandMapIndexByBytes(expr *ast.IndexExpr) bool {
 		return false
 	}
 
-	conversion, ok := ast.Unparen(expr.Index).(*ast.CallExpr)
-
-	if !ok || len(conversion.Args) != 1 {
-		return false
-	}
-
-	if tv, ok := v.info.Types[conversion.Fun]; !ok || !tv.IsType() {
-		return false
-	}
-
-	_, fromSlice := types.Unalias(v.getExprType(conversion.Args[0])).Underlying().(*types.Slice)
-	return fromSlice
+	return v.operandKeyFromBytes(expr.Index)
 }
 
 // walkStore visits the left side of an assignment: what it evaluates to find the place it stores into.
@@ -557,7 +598,11 @@ func (w *operandOrderWalk) walkStore(expr ast.Expr) {
 			w.walk(e.X)
 		}
 
-		w.walk(e.Index)
+		if mapType, isMap := types.Unalias(w.v.getExprType(e.X)).Underlying().(*types.Map); isMap {
+			w.walkMapKey(mapType, e.Index)
+		} else {
+			w.walk(e.Index)
+		}
 	case *ast.StarExpr:
 		w.walk(e.X)
 	case *ast.SelectorExpr:
@@ -583,10 +628,6 @@ func (v *Visitor) operandCallKind(call *ast.CallExpr) operandCallClass {
 			from := types.Unalias(v.getExprType(call.Args[0])).Underlying()
 
 			switch types.Unalias(tv.Type).Underlying().(type) {
-			case *types.Array:
-				if _, fromSlice := from.(*types.Slice); fromSlice {
-					return operandCallEarly
-				}
 			case *types.Slice:
 				// []byte(s) and []rune(s) from a string copy it where they stand.
 				if basic, isBasic := from.(*types.Basic); isBasic && basic.Info()&types.IsString != 0 {
@@ -598,11 +639,20 @@ func (v *Visitor) operandCallKind(call *ast.CallExpr) operandCallClass {
 		return operandCallTransparent
 	}
 
+	if v.operandIsUnsafeBuiltin(call.Fun) {
+		return operandCallTransparent
+	}
+
 	if ident, ok := ast.Unparen(call.Fun).(*ast.Ident); ok {
 		if builtin, isBuiltin := v.info.Uses[ident].(*types.Builtin); isBuiltin {
 			switch builtin.Name() {
 			case "len", "cap", "append", "min", "max", "make", "real", "imag", "complex", "copy":
 				return operandCallEarly
+			case "new":
+				// new(x) of a value (Go 1.26) copies it where it stands.
+				if len(call.Args) == 1 && !v.info.Types[call.Args[0]].IsType() {
+					return operandCallEarly
+				}
 			}
 
 			return operandCallTransparent
@@ -639,8 +689,10 @@ func operandHoldsCall(v *Visitor, expr ast.Expr) bool {
 			found = n.Op == token.ARROW
 		case *ast.CallExpr:
 			found = v.operandCallKind(n) != operandCallTransparent
-		case *ast.SliceExpr, *ast.TypeAssertExpr:
+		case *ast.SliceExpr:
 			found = true
+		case *ast.TypeAssertExpr:
+			found = v.operandAssertEarly(n)
 		case *ast.IndexExpr:
 			found = v.operandMapIndexByBytes(n)
 		}
@@ -651,17 +703,22 @@ func operandHoldsCall(v *Visitor, expr ast.Expr) bool {
 	return found
 }
 
-// operandHoldsLiteral reports whether expr holds a composite literal, whose elements are operands of their own: an
-// element read of the literal (map[K]V{k: g}[k]) is walked through it rather than read whole.
-func operandHoldsLiteral(expr ast.Expr) bool {
+// operandHoldsParts reports whether expr holds a form with operands of its own, a composite literal or a map index whose
+// key gc may copy: an element or a field read through one (map[K]V{k: g}[k], m[g+1].f) is walked rather than read whole.
+func operandHoldsParts(v *Visitor, expr ast.Expr) bool {
 	found := false
 
 	ast.Inspect(expr, func(node ast.Node) bool {
-		switch node.(type) {
+		switch n := node.(type) {
 		case *ast.FuncLit:
 			return false
 		case *ast.CompositeLit:
 			found = true
+		case *ast.IndexExpr:
+			if baseType := v.getExprType(n.X); baseType != nil {
+				_, isMap := types.Unalias(baseType).Underlying().(*types.Map)
+				found = found || isMap
+			}
 		}
 
 		return !found
@@ -732,6 +789,8 @@ func (v *Visitor) operandIsMutable(expr ast.Expr) bool {
 	case *ast.SliceExpr:
 		return v.operandIsMutable(e.X) || v.operandIsMutable(e.Low) || v.operandIsMutable(e.High) ||
 			v.operandIsMutable(e.Max)
+	case *ast.CallExpr:
+		return v.conversionReadsElements(e)
 	}
 
 	return false
@@ -1002,8 +1061,8 @@ func (v *Visitor) assignmentReceiverIsCopied(sel *ast.SelectorExpr) bool {
 // package-level initializer move what runs before a spread, and nothing for a read, which needs a statement.
 func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []ast.Expr, readTriggers bool) []ast.Expr {
 	// Taken here, before any operand renders: a statement inside one of them plans its own order.
-	call := v.operandOrderCall
-	v.operandOrderCall = nil
+	call, targets, root := v.operandOrderCall, v.operandOrderTargets, v.operandOrderRoot
+	v.operandOrderCall, v.operandOrderTargets, v.operandOrderRoot = nil, nil, nil
 
 	walkAll := func(walk *operandOrderWalk) *operandOrderWalk {
 		if call != nil {
@@ -1018,8 +1077,12 @@ func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []a
 			}
 		}
 
-		for _, expr := range exprs {
-			walk.walk(expr)
+		for i, expr := range exprs {
+			if len(targets) == len(exprs) {
+				walk.walkTo(expr, targets[i])
+			} else {
+				walk.walk(expr)
+			}
 		}
 
 		return walk
@@ -1035,7 +1098,7 @@ func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []a
 	last := -1
 
 	for i, event := range walk.events {
-		if event.kind != operandOrderCall {
+		if event.kind != operandOrderCall || event.node == root {
 			continue
 		}
 
@@ -1250,8 +1313,12 @@ func operandOrderCovers(v *Visitor, events []operandOrderEvent, hoists []ast.Exp
 				if v.operandCallKind(n) != operandCallTransparent {
 					check(n)
 				}
-			case *ast.SliceExpr, *ast.TypeAssertExpr:
+			case *ast.SliceExpr:
 				check(n)
+			case *ast.TypeAssertExpr:
+				if v.operandAssertEarly(n) {
+					check(n)
+				}
 			case *ast.IndexExpr:
 				if v.operandMapIndexByBytes(n) {
 					check(n)
@@ -1291,6 +1358,7 @@ func operandAncestorsWithin(inner, outer map[ast.Expr]bool) bool {
 // prelude sink, or one holding a multi-value call among the hoists, keeps C#'s order.
 func (v *Visitor) beginOperandOrder(stores []ast.Expr, readStores bool, exprs ...ast.Expr) func() {
 	if v.hoistedDecls == nil {
+		v.operandOrderTargets, v.operandOrderRoot = nil, nil
 		return func() {}
 	}
 
@@ -1383,7 +1451,9 @@ func (v *Visitor) hoistOperand(sink *strings.Builder, hoist ast.Expr, trailingNe
 	} else {
 		sink.WriteString(v.indent(v.indentLevel))
 	}
-	sink.WriteString(fmt.Sprintf("var %s = %s;", name, rendered))
+
+	// An early form that is a place itself (an array boxed or stored) is copied: a later call can write its elements.
+	sink.WriteString(fmt.Sprintf("var %s = %s;", name, v.cloneValueCopy(nil, hoist, rendered)))
 
 	// Only a hoist that ends its own line is a place a capture declaration may follow without its leading newline
 	// (afterOperandHoist).
@@ -1721,6 +1791,7 @@ func (v *Visitor) beginCallOperandOrder(call *ast.CallExpr) func() {
 	v.operandOrderCall = call
 	defer func() { v.operandOrderCall = nil }()
 
+	v.operandOrderTargets = append([]types.Type{nil}, v.operandParamTypes(call)...)
 	return v.beginOperandOrder(nil, false, append([]ast.Expr{call.Fun}, call.Args...)...)
 }
 

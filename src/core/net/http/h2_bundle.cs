@@ -522,7 +522,8 @@ internal static (ж<http2ClientConn>, error) getClientConn⁔(/*this*/ ж<http2c
         // It gets its own connection.
         http2traceGetConn(Ꮡreq, addr);
         const bool singleUse = true;
-        var (cc, err) = p.t.dialClientConn(req.Context(), addr, singleUse);
+        var evalᴛ1 = req.Context();
+        var (cc, err) = p.t.dialClientConn(evalᴛ1, addr, singleUse);
         if (err != nil) {
             return (default, err);
         }
@@ -7694,12 +7695,14 @@ internal static void startPush⁔(/*this*/ ж<http2serverConn> Ꮡsc, ж<http2st
         // we start in "half closed (remote)" for simplicity.
         // See further comments at the definition of stateHalfClosedRemote.
         var promised = Ꮡsc.newStream(promisedID, Ꮡmsg.Value.parent.id, http2stateHalfClosedRemote);
+        var evalᴛ1 = Ꮡmsg.Value.url.RequestURI();
+        var evalᴛ2 = http2cloneHeader(Ꮡmsg.Value.header);
         var (rw, req, err) = Ꮡsc.newWriterAndRequestNoBody(promised, new httpcommon.ServerRequestParam(
             Method: Ꮡmsg.Value.method,
             Scheme: Ꮡmsg.Value.url.Scheme,
             Authority: Ꮡmsg.Value.url.Host,
-            Path: Ꮡmsg.Value.url.RequestURI(),
-            Header: http2cloneHeader(Ꮡmsg.Value.header) // clone since handler runs concurrently with writing the PUSH_PROMISE
+            Path: evalᴛ1,
+            Header: evalᴛ2 // clone since handler runs concurrently with writing the PUSH_PROMISE
         ));
         if (err != nil) {
             // Should not happen, since we've already validated msg.url.

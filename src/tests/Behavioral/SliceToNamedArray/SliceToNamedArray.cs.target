@@ -59,7 +59,10 @@ internal static void main() {
     fmt.Println("field:", tok, (@string)(tok[..]));
 
     var m = GoReflect.WithMapKeyDims(new map<token, nint>{[tok.Clone()] = 1}, 4);
-    fmt.Println("key:", m[((token)new array<byte>(slice<byte>("abcd"u8), 4))], ((token)new array<byte>(s, 4)).sum());
+    var evalᴛ1 = slice<byte>("abcd"u8);
+    var evalᴛ2 = ((token)new array<byte>(evalᴛ1, 4));
+    var evalᴛ3 = ((token)new array<byte>(s, 4)).sum();
+    fmt.Println("key:", m[evalᴛ2], evalᴛ3);
 
     fmt.Println("named source:", (token)new array<byte>(new bytesT(new byte[]{5, 6, 7, 8}.slice()), 4));
     fmt.Println("named elem:", (pair)new array<elem>(slice<elem>([10, 20, 30]), 2));

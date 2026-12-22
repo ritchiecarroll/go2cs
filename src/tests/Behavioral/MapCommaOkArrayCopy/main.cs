@@ -205,8 +205,7 @@ internal static partial void literals() {
         }
         doneʗ1.ᐸꟷ(v.Clone());
     });
-    var evalᴛ1 = ᐸꟷ(done);
-    fmt.Println("goroutine:", evalᴛ1, m.OrTypedNil(2L));
+    fmt.Println("goroutine:", ᐸꟷ(done), m.OrTypedNil(2L));
 
     var mʗ3 = m;
     func([GoFunc("literals.func3")] () => { GoFrame ᒐ = default; try {
