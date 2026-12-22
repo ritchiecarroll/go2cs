@@ -334,11 +334,11 @@ internal partial struct init_h /*dyn*/ {
     internal arr a;
 }
 
-internal static void init() {
-    @do("bytes to string", [GoFunc("init.0.func1")] () => {
+internal static void initΔ1() {
+    @do("bytes to string", [GoFunc("init.1.func1")] () => {
         var s = slice<byte>("abc"u8);
         var sʗ1 = s;
-        [GoFunc("init.0.func1.1")] nint fill() {
+        [GoFunc("init.1.func1.1")] nint fill() {
             var s2 = sʗ1;
             s2[0] = (byte)'X';
             return 1;
@@ -346,7 +346,7 @@ internal static void init() {
         var evalᴛ1 = fill();
         fmt.Println((@string)s, evalᴛ1);
         var l = slice<byte>("abc"u8);
-        [GoFunc("init.0.func1.2")] nint p(slice<byte> q) {
+        [GoFunc("init.1.func1.2")] nint p(slice<byte> q) {
             q[0] = (byte)'Y';
             return 1;
         }
@@ -354,24 +354,24 @@ internal static void init() {
         fmt.Println((@string)l, evalᴛ2);
         fmt.Println(len(((sstring)l) + "z"u8), ((sstring)l) == "Ybc"u8, p(l));
     });
-    @do("slice to array local", [GoFunc("init.0.func2")] () => {
+    @do("slice to array local", [GoFunc("init.1.func2")] () => {
         var l = slice<nint>([1, 2]);
-        [GoFunc("init.0.func2.1")] nint p(slice<nint> q) {
+        [GoFunc("init.1.func2.1")] nint p(slice<nint> q) {
             q[0] = 9;
             return 1;
         }
         var evalᴛ3 = p(l);
         fmt.Println((new array<nint>(l, 2))[0] + evalᴛ3, new array<nint>(l, 2));
     });
-    @do("nested map literal", [GoFunc("init.0.func3")] () => {
+    @do("nested map literal", [GoFunc("init.1.func3")] () => {
         var evalᴛ4 = b();
         fmt.Println(new map<nint, map<nint, nint>>{[x] = new map<nint, nint>{[x] = evalᴛ4}, [3] = new map<nint, nint>{[4] = x}});
     });
-    @do("literal in entry", [GoFunc("init.0.func4")] () => {
+    @do("literal in entry", [GoFunc("init.1.func4")] () => {
         var evalᴛ5 = b();
         fmt.Println(new map<nint, slice<nint>>{[x] = slice<nint>([x, evalᴛ5]), [5] = [x]});
     });
-    @do("array value in entry", [GoFunc("init.0.func5")] () => {
+    @do("array value in entry", [GoFunc("init.1.func5")] () => {
         var evalᴛ6 = ax.Clone();
         var evalᴛ7 = ba2();
         var evalᴛ8 = x;
@@ -379,18 +379,18 @@ internal static void init() {
         var evalᴛ10 = b();
         fmt.Println(GoReflect.WithMapElemDims(new map<nint, arr>{[1] = evalᴛ6.Clone(), [2] = evalᴛ7, [evalᴛ8] = evalᴛ9.Clone(), [7] = new nint[]{x, evalᴛ10}.array()}, 2));
     });
-    @do("array values two calls", [GoFunc("init.0.func6")] () => {
+    @do("array values two calls", [GoFunc("init.1.func6")] () => {
         var evalᴛ11 = ba2();
         fmt.Println(GoReflect.WithMapElemDims(new map<nint, arr>{[x] = evalᴛ11, [2] = ax.Clone(), [3] = new nint[]{b(), x}.array(), [4] = ax.Clone()}, 2));
     });
-    @do("entry after a call", [GoFunc("init.0.func7")] () => {
+    @do("entry after a call", [GoFunc("init.1.func7")] () => {
         var evalᴛ12 = b();
         var evalᴛ13 = b();
         fmt.Println(evalᴛ12, new map<nint, nint>{[x] = evalᴛ13, [2] = x}, x);
     });
-    @do("two misordered", [GoFunc("init.0.func8")] () => {
+    @do("two misordered", [GoFunc("init.1.func8")] () => {
         nint n = 0;
-        [GoFunc("init.0.func8.1")] nint f() {
+        [GoFunc("init.1.func8.1")] nint f() {
             n++;
             return n;
         }
@@ -400,49 +400,49 @@ internal static void init() {
         var m = new map<nint, nint>{[evalᴛ15] = evalᴛ14, [n + 10] = evalᴛ16, [n + 20] = n};
         fmt.Println(m, n);
     });
-    @do("assigned literal", [GoFunc("init.0.func9")] () => {
+    @do("assigned literal", [GoFunc("init.1.func9")] () => {
         var evalᴛ17 = b();
         var m = new map<nint, nint>{[x] = evalᴛ17};
         fmt.Println(m);
     });
-    @do("returned literal", [GoFunc("init.0.func10")] () => {
-        fmt.Println(func([GoFunc("init.0.func10.1")] map<nint, nint> () => {
+    @do("returned literal", [GoFunc("init.1.func10")] () => {
+        fmt.Println(func([GoFunc("init.1.func10.1")] map<nint, nint> () => {
             var evalᴛ18 = b();
             return new map<nint, nint>{[x] = evalᴛ18};
         })());
     });
-    @do("ranged literal", [GoFunc("init.0.func11")] () => {
+    @do("ranged literal", [GoFunc("init.1.func11")] () => {
         var evalᴛ19 = b();
         foreach (var (k, v) in new map<nint, nint>{[x] = evalᴛ19}) {
             fmt.Println(k, v);
         }
     });
-    @do("cond literal", [GoFunc("init.0.func12")] () => {
+    @do("cond literal", [GoFunc("init.1.func12")] () => {
         if (len(new map<nint, nint>{[x] = b()}) == 1 && x > 1) {
             fmt.Println("yes");
         }
     });
-    @do("var literal", [GoFunc("init.0.func13")] () => {
+    @do("var literal", [GoFunc("init.1.func13")] () => {
         var evalᴛ20 = b();
         map<nint, any> m = new map<nint, any>{[x] = evalᴛ20, [3] = x};
         fmt.Println(m);
     });
-    @do("defer literal", [GoFunc("init.0.func14")] () => { GoFrame ᒐ = default; try {
+    @do("defer literal", [GoFunc("init.1.func14")] () => { GoFrame ᒐ = default; try {
         var evalᴛ21 = b();
         defer(ᴛ1 => fmt.Println(ᴛ1), new map<nint, nint>{[x] = evalᴛ21}, ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
-    @do("literal spread", [GoFunc("init.0.func15")] () => {
+    @do("literal spread", [GoFunc("init.1.func15")] () => {
         var (ᴛ1, ᴛ2) = two();
         var evalᴛ22 = sum(ᴛ1, ᴛ2);
         fmt.Println(new map<nint, nint>{[x] = evalᴛ22});
     });
-    @do("pair conv", [GoFunc("init.0.func16")] () => {
+    @do("pair conv", [GoFunc("init.1.func16")] () => {
         var evalᴛ23 = b();
         fmt.Println(pair(new array<nint>(sx, 2), array<nint>(2, [evalᴛ23])));
     });
-    @do("switch struct with array", [GoFunc("init.0.func17")] () => {
+    @do("switch struct with array", [GoFunc("init.1.func17")] () => {
         ref var v = ref heap<init_h>(new init_h(new arr(new nint[]{1, 2}.array())), out var Ꮡv);
-        [GoFunc("init.0.func17.1")] init_h w() {
+        [GoFunc("init.1.func17.1")] init_h w() {
             Ꮡv.Value.a[0] = 7;
             return new init_h();
         }

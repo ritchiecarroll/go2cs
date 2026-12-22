@@ -177,10 +177,15 @@ func (w *operandOrderWalk) walkLogical(expr *ast.BinaryExpr) {
 	}
 }
 
-// walkComparison visits x == y or x != y.
+// walkComparison visits x == y or x != y. gc evaluates both sides, their calls included, and then copies each struct or
+// array that is not addressable: `m[k] == f()` reads m[k] after f, and before a call that follows the comparison.
 func (w *operandOrderWalk) walkComparison(expr *ast.BinaryExpr) {
 	v := w.v
 	left, right := v.getExprType(expr.X), v.getExprType(expr.Y)
+	first := len(w.events)
+	w.stack = append(w.stack, expr)
+
+	var copied []ast.Expr
 
 	operand := func(side ast.Expr, sideType, otherType types.Type) {
 		switch {
@@ -189,7 +194,15 @@ func (w *operandOrderWalk) walkComparison(expr *ast.BinaryExpr) {
 		case types.IsInterface(otherType) && !types.IsInterface(sideType):
 			w.walkTo(side, otherType)
 		case operandIsAggregate(sideType) && !v.operandIsAddressable(side):
-			w.walkCopied(side)
+			start := len(w.events)
+			w.walk(side)
+
+			for _, event := range w.events[start:] {
+				if event.kind == operandOrderRead && len(event.ancestors) == len(w.stack) {
+					copied = append(copied, ast.Unparen(side))
+					break
+				}
+			}
 		default:
 			w.walk(side)
 		}
@@ -197,6 +210,19 @@ func (w *operandOrderWalk) walkComparison(expr *ast.BinaryExpr) {
 
 	operand(expr.X, left, right)
 	operand(expr.Y, right, left)
+
+	for _, side := range copied {
+		w.record(side, operandOrderEarly)
+	}
+
+	w.stack = w.stack[:len(w.stack)-1]
+
+	// Only a comparison that copies a side ends its reads there. The others read their operands with the statement's.
+	if len(copied) == 0 {
+		for _, event := range w.events[first:] {
+			delete(event.ancestors, expr)
+		}
+	}
 }
 
 func operandIsAggregate(t types.Type) bool {

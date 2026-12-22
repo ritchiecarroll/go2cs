@@ -53,6 +53,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
+[assembly: GoPositionMap("comparisons.go", "comparisons.cs", "AAwcggAJDIKCgoKUgICAgICSkICSkICSgpCApJDSkKKQopCikKKQopCioLKQopCikKKQopCykpKSsOKgopKikMKCkoKAoqSCkoKSgpI=", "21-26:1;27-27:2;28-28:3;29-29:4;30-30:5;31-31:6;33-33:7;34-34:8;35-35:9;36-36:10;37-37:11;38-38:12;39-39:13;40-40:14;41-41:15;42-42:16;43-43:17;44-44:18;45-45:19;46-46:20;47-47:21;48-48:22;49-49:23;50-50:24;51-51:25;52-52:26;53-53:27")]
 [assembly: GoPositionMap("main.go", "main.cs", "AA0igoKCgoKCgqSogpKogoKCgoKCgoKCqJSAgKSwopKgooKUgoKCpoKAooCigKKAooCSgKKAkoCSgJKAkoCigJKAkoCSgJKAkoCSgJKAkoCAkoCSgJKAkoCSgJKAkoCigLKAkJKAkJKAkJKAoJKAgJCSgJCSgJCSgJCSgpKmgKKClLS0xoKUtLTGgpSCxoAADAKAsoCygPKAgLKAkoCSgJKAkoCigICAkoCAoPaCgoKQgICSkoKAgJKSlIKCgICSpICigKKA4oCigLKCgoCAkrKUgJCSgICygpKmgoKmgJCSgJCCgLKAooKEgICSlLS0tKSCpNqAgKKSsA==", "66-66:1;67-67:2;68-68:3;69-69:4;70-70:5;71-71:6;72-72:7;73-73:8;74-74:9;75-75:10;76-76:11;77-77:12;78-78:13;79-79:14;80-80:15;81-81:16;82-82:17;83-83:18;84-84:19;85-85:20;86-86:21;87-87:22;88-88:23;89-89:24;90-90:25;91-91:26;92-92:27;93-93:28;94-94:29;95-95:30;96-96:31;97-97:32;98-98:33;99-99:34;100-100:35;101-101:36;102-106:37;107-107:38;108-117:39;118-127:40;128-134:41;135-135:42;136-136:43;137-137:44;138-138:45;139-139:46;140-140:47;141-141:48;142-142:49;143-143:50;144-144:51;145-145:52;146-146:53;150-158:1;152-152:1.1;155-155:1.2;159-163:2;161-161:2.1;164-164:3;165-165:4;166-166:5;167-167:6;168-168:7;169-174:8;171-171:8.1;175-175:9;176-176:10;176-176:10.1;177-181:11;182-186:12;187-187:13;188-188:14;189-189:15;190-190:16;191-210:17;194-194:17.1", "", "", "432:21")]
 // </GoSourcePositionMaps>
 
@@ -70,6 +71,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct arr {}
+    [GoValueClone("@in")] internal partial struct box {}
     [GoLocalName("h")] [GoValueClone("a")] internal partial struct init_h {}
     internal partial struct pt {}
     // </TypeAccessibility>

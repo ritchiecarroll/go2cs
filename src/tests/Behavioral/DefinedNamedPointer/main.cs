@@ -103,8 +103,7 @@ internal static void main() {
     var ppʗ5 = pp;
     @try("8 %T through an interface", [GoFunc("main.func8")] () => {
         P2 n2 = default;
-        var evalᴛ1 = lib.New(1);
-        return fmt.Sprintf("%T %T %T %T %T"u8, (any)new P(ppʗ5), (any)new P2(ppʗ5), (any)new P3((ж<pair>)new P2(ppʗ5)), (any)n2, (any)new B((ж<lib.T>)evalᴛ1));
+        return fmt.Sprintf("%T %T %T %T %T"u8, (any)new P(ppʗ5), (any)new P2(ppʗ5), (any)new P3((ж<pair>)new P2(ppʗ5)), (any)n2, (any)new B((ж<lib.T>)lib.New(1)));
     });
     var ppʗ6 = pp;
     @try("9 depth 2 straight to and from P", [GoFunc("main.func9")] () => {
@@ -129,9 +128,10 @@ internal static void main() {
         @unsafe.Pointer word = unpackEFace(n2).rtype;
         var (q, ok) = packEFace(word, @unsafe.Pointer.FromPinnedBox(ppʗ7))._<P2>(ᐧ);
         q.A = 9;
-        var evalᴛ2 = (ж<pair>)(q) == ppʗ7;
-        var evalᴛ3 = unpackEFace(new P2(ppʗ7));
-        return fmt.Sprint(ok, " ", evalᴛ2, " ", Ꮡp.Value.A, " ", evalᴛ3.data == @unsafe.Pointer.FromPinnedBox(ppʗ7));
+        var evalᴛ1 = (ж<pair>)(q) == ppʗ7;
+        var evalᴛ2 = new P2(ppʗ7);
+        var evalᴛ3 = unpackEFace(evalᴛ2);
+        return fmt.Sprint(ok, " ", evalᴛ1, " ", Ꮡp.Value.A, " ", evalᴛ3.data == @unsafe.Pointer.FromPinnedBox(ppʗ7));
     });
     var ppʗ8 = pp;
     @try("12 X over an alias of *pair", [GoFunc("main.func12")] () => {
