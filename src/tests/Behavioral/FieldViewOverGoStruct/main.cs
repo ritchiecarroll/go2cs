@@ -39,7 +39,7 @@ internal static ж<byte> directAddr(ж<hdr> h) {
 }
 
 internal static nint directLen(ж<hdr> h) {
-    return 2;
+    return /* len((*[2]byte)(unsafe.Pointer(&h.port))) */ 2;
 }
 
 internal static slice<byte> directSlice(ж<hdr> h) {
@@ -228,9 +228,9 @@ internal static /*[2]*/ array<byte> loadSent(ж<hdr> h) {
 
 internal static nint derefUnread(ж<hdr> h) {
     var p = @unsafe.ArrayPointer<byte>.Of(h.Ꮡport, 2);
-    nint n = 2 * 10;
+    nint n = /* len(*p) */ 2 * 10;
 
-    foreach (var i in range(2)) {
+    foreach (var i in range(/* *p */ 2)) {
         n += i;
     }
 

@@ -127,6 +127,7 @@ internal sealed class SliceStringHeaderBox<T, TDst> : ж<TDst>, IHeaderDataCarri
 
         nuint number = ((uintptr)data!).Value;
         carried = number != 0 && number == m_number ? m_element : null;
+        HeaderNumberHold.Release(carried);
         return number;
     }
 
@@ -168,7 +169,10 @@ internal sealed class SliceStringHeaderBox<T, TDst> : ж<TDst>, IHeaderDataCarri
         }
 
         if (StringHeaderBox<TDst>.DataIsNumber)
+        {
             fields[0].SetValue(boxed, (uintptr)m_number);
+            HeaderNumberHold.Hold(m_element);
+        }
         else
             fields[0].SetValue(boxed, backing is null ? StringHeaderBox<TDst>.FromBoxMethod!.Invoke(null, [null]) : m_pointer);
 

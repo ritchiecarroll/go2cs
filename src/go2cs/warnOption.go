@@ -42,7 +42,7 @@ var warnRefusedCodes = map[string]string{
 	diagnosticInlineArrayMixedPair:              "its downgraded site is silent: one side's inline bytes would be read as the other's array<T> references",
 	diagnosticAsmForwardSignatureRefused:        "a whole-package refusal, so there is no per-site code to produce",
 	diagnosticShapeWitnessRefused:               "its downgraded sites have no witness to name, so they would not compile",
-	diagnosticForeignUnexportedPromotionRefused: "its downgraded site is silent: the adapter would call the type's own method of that name, or return a zero value for a method internal to another assembly",
+	diagnosticForeignUnexportedPromotionRefused: "its downgraded site is silent: the adapter would call the type's own method of that name, or return a zero value for one internal to another assembly",
 	diagnosticImportedLiftAmbiguous:             "its downgraded site has no lift to name, so it would be written as raw Go text that does not compile",
 	diagnosticGenericNamedPointerRefused:        "its downgraded declaration names a pointer struct with no type parameters, so it would not compile",
 }

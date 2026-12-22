@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"runtime"
+	"unsafe"
 )
 
 // Guards Go 1.26's runtime.AddCleanup refusal of a cleanup function that closes over ptr
@@ -42,6 +43,14 @@ type outer struct {
 type large struct {
 	p   *T
 	pad [16]int64
+}
+
+// A type defined as unsafe.Pointer is a pointer word too, captured or passed as the argument.
+type word unsafe.Pointer
+
+type tagged struct {
+	n int
+	w word
 }
 
 func try(name string, register func()) {
@@ -171,5 +180,41 @@ func main() {
 	try("arg is ptr", func() {
 		v := &T{f: 9}
 		runtime.AddCleanup(v, func(*T) {}, v)
+	})
+
+	try("captures ptr as a defined unsafe.Pointer", func() {
+		v := &T{f: 23}
+		w := word(unsafe.Pointer(v))
+		runtime.AddCleanup(v, func(int) { _ = w }, 0)
+	})
+
+	try("captures a field's address as a defined unsafe.Pointer", func() {
+		v := &T{f: 24}
+		w := word(unsafe.Pointer(&v.f))
+		runtime.AddCleanup(v, func(int) { _ = w }, 0)
+	})
+
+	try("struct capture holds ptr as a defined unsafe.Pointer", func() {
+		v := &T{f: 25}
+		g := tagged{w: word(unsafe.Pointer(v))}
+		runtime.AddCleanup(v, func(int) { _ = g }, 0)
+	})
+
+	try("captures another object as a defined unsafe.Pointer", func() {
+		v := &T{f: 26}
+		o := &T{f: 27}
+		w := word(unsafe.Pointer(o))
+		runtime.AddCleanup(v, func(int) { _ = w }, 0)
+		runtime.KeepAlive(o)
+	})
+
+	try("arg is ptr as a defined unsafe.Pointer", func() {
+		v := &T{f: 28}
+		runtime.AddCleanup(v, func(word) {}, word(unsafe.Pointer(v)))
+	})
+
+	try("arg is a field's address as a defined unsafe.Pointer", func() {
+		v := &T{f: 29}
+		runtime.AddCleanup(v, func(word) {}, word(unsafe.Pointer(&v.f)))
 	})
 }

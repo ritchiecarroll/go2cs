@@ -537,7 +537,7 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 								}
 
 								if len(arrayLenValue) > 0 && arrayLenValue != arrayLenExpr {
-									v.writeOutput("%s %s = new(%s); /* %s */", csTypeName, csIDName, v.arrayZeroValueArgs(arrayLenValue, def.Type()), arrayLenExpr)
+									v.writeOutput("%s %s = new(%s); /* %s */", csTypeName, csIDName, v.arrayZeroValueArgs(arrayLenValue, def.Type()), v.arrayLengthNote(arrayType.Len, arrayLenExpr))
 								} else {
 									v.writeOutput("%s %s = new(%s);", csTypeName, csIDName, v.arrayZeroValueArgs(arrayLenExpr, def.Type()))
 								}

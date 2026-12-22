@@ -16,11 +16,7 @@ import (
 
 // Handles function types in context of a TypeSpec
 func (v *Visitor) visitFuncType(funcType *ast.FuncType, identType types.Type, name string) {
-
-	var resultsSignature, parameterSignature string
-
-	resultsSignature, parameterSignature = v.convFuncType(funcType)
-	v.writeFuncTypeDelegate(resultsSignature, parameterSignature, identType, name)
+	v.writeFuncTypeDelegate(func() (string, string) { return v.convFuncType(funcType) }, identType, name)
 }
 
 // visitDefinedFuncType handles a DEFINED type over a named func type: btree's `type ItemIterator ItemIteratorG[Item]`,
@@ -29,14 +25,18 @@ func (v *Visitor) visitFuncType(funcType *ast.FuncType, identType types.Type, na
 // between it and its base explicitly and assigns a func literal to either, and a C# delegate does both; the wrapper
 // struct this shape used to take is neither callable nor a lambda target (CS0149, CS1660).
 func (v *Visitor) visitDefinedFuncType(signature *types.Signature, identType types.Type, name string) {
-	resultsSignature := v.generateResultSignature(signature)
-	parameterSignature, _ := v.generateParametersSignature(signature, false)
-	v.writeFuncTypeDelegate(resultsSignature, parameterSignature, identType, name)
+	v.writeFuncTypeDelegate(func() (string, string) {
+		resultsSignature := v.generateResultSignature(signature)
+		parameterSignature, _ := v.generateParametersSignature(signature, false)
+
+		return resultsSignature, parameterSignature
+	}, identType, name)
 }
 
-// writeFuncTypeDelegate writes the delegate declaration of the func type name, whose C# results and parameters are
-// given.
-func (v *Visitor) writeFuncTypeDelegate(resultsSignature, parameterSignature string, identType types.Type, name string) {
+// writeFuncTypeDelegate writes the delegate declaration of the func type name. renderSignature gives its C# results
+// and parameters; it runs once the name is lifted, so a local type that mentions itself, `type step func(int) step`,
+// finds its lifted name (CS0246 on `step` before), as a local struct does.
+func (v *Visitor) writeFuncTypeDelegate(renderSignature func() (string, string), identType types.Type, name string) {
 	// The type parameters of a generic defined function type — `type Seq[V any] func(yield
 	// func(V) bool)` (Go 1.23 iter) — live on the NAMED type, not the *ast.FuncType's signature,
 	// so the generic definition must come from identType (as the struct/array paths do). Deriving
@@ -50,12 +50,17 @@ func (v *Visitor) writeFuncTypeDelegate(resultsSignature, parameterSignature str
 	// prints `main.aFunc`, not the lifted `main.grouped_aFunc`. A package-level declaration is unchanged.
 	localName := v.localNameAttrFor(identType) + v.goTypeArgsAttr(identType)
 	name, target, finish := v.liftLocalTypeDecl(name, identType)
+	resultsSignature, parameterSignature := renderSignature()
 
 	// The delegate's access follows its Go name at package level (getGoAccess: a Δ-led name is exported), as its
-	// [GoName] stamp does (localNameAttrFor); a lifted local delegate keeps its emitted name's.
+	// [GoName] stamp does (localNameAttrFor). A lifted local delegate is internal, as every other lifted local type
+	// is: its own name, `Run_next`, starts with its function's, and a public one over a local or unexported type is
+	// CS0058/CS0059.
 	access := getAccess(name)
 
-	if named, ok := identType.(*types.Named); ok && !v.inFunction {
+	if v.inFunction {
+		access = "internal"
+	} else if named, ok := identType.(*types.Named); ok {
 		access = getGoAccess(named.Obj().Name())
 
 		// An unexported func type an exported declaration names is publicized, as every other type kind is
