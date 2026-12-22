@@ -44,6 +44,52 @@ func reached(x int, c chan int, p *int) {
 	use(a, b, d, e, f, g, int(uintptr(h)), x, u, t.n, arr[0])
 }
 
+type part struct {
+	t   tally
+	arr [2]byte
+}
+
+func throughPart(next func() part) {
+	n := part{}
+	p, q, view, inc := &n.t.n, &n.arr[0], n.arr[:], n.t.inc
+	n, a := part{arr: [2]byte{51}}, *p
+	n, b := part{arr: [2]byte{52}}, *q
+	n, c := part{arr: [2]byte{53}}, view[0]
+	n, d := part{arr: [2]byte{54}}, inc()
+	m := next()
+	s := m.arr[:]
+	m, e := part{arr: [2]byte{55}}, s[0]
+	r := &tally{}
+	out := &r.n
+	r, f := &tally{56}, *out
+	use(a, int(b), int(c), d, int(e), f, m.t.n, r.n)
+}
+
+func throughBuiltin(to []byte) {
+	arr := [2]byte{1, 2}
+	view := arr[:]
+	arr, a := [2]byte{61}, append([]byte(nil), view...)
+	arr, b := [2]byte{62}, append(view[:1], 9)
+	arr, c := [2]byte{63}, copy(to, view)
+	arr, d := [2]byte{64}, len(view)
+	arr, e := [2]byte{65}, append(view)
+	use(int(arr[0]), len(a), len(b), c, d, len(e))
+}
+
+func throughCore[S ~[]byte, P ~*[2]byte, B []byte | string, A ~[2]byte](cast func([]byte) (S, B), at func(*[2]byte) P, a A) {
+	arr := [2]byte{1, 2}
+	view, text := cast(arr[:])
+	whole := at(&arr)
+	arr, b := [2]byte{71}, view[1]
+	arr, c := [2]byte{72}, whole[1]
+	arr, d := [2]byte{73}, string(view)
+	arr, e := [2]byte{74}, string(text)
+	arr, f := [2]byte{75}, []byte(view)
+	own := a[:]
+	a, g := A{76}, own[1]
+	use(int(b), int(c), len(d), len(e), len(f), int(g), int(arr[0]), int(a[0]))
+}
+
 type holder struct{ tally }
 
 type raw []byte
@@ -147,6 +193,22 @@ func TestAssignStoreOrderForms(t *testing.T) {
 		"x = 50;",
 		"n = 49;\nnint j = p.Value;",
 		"n = 20;\nnint a = call();",
+		"(var nᴛ1, nint a) = (new part(arr: array<byte>(2, [51])), p.Value);",
+		"(var nᴛ2, var b) = (new part(arr: array<byte>(2, [52])), q.Value);",
+		"(var nᴛ3, var c) = (new part(arr: array<byte>(2, [53])), view[0]);",
+		"(var nᴛ4, nint d) = (new part(arr: array<byte>(2, [54])), inc());",
+		"(var mᴛ1, var e) = (new part(arr: array<byte>(2, [55])), s[0]);",
+		"nint f = @out.Value;",
+		"(var arrᴛ1, var a) = (array<byte>(2, [61]), append",
+		"(var arrᴛ2, var b) = (array<byte>(2, [62]), append(view[..1], (byte)9));",
+		"(var arrᴛ3, nint c) = (array<byte>(2, [63]), copy(to, view));",
+		"nint d = len(view);",
+		"var e = append(view);",
+		"(var arrᴛ1, var b) = (array<byte>(2, [71]), view[1]);",
+		"(var arrᴛ2, var c) = (array<byte>(2, [72]), whole.Value[1]);",
+		"(var arrᴛ3, @string d) = (array<byte>(2, [73]), ",
+		"(var arrᴛ4, @string e) = (array<byte>(2, [74]), ",
+		"(var aᴛ1, var g) = (new A{76}, own[1]);",
 		"x = 21;\nvar f = ",
 		"x = 22;\nvar b = (int64)z;",
 		"x = 23;\nnint l = len(s);",

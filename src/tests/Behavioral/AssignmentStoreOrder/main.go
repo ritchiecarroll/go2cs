@@ -274,6 +274,76 @@ func readBack() {
 	fmt.Println("blank", x)
 }
 
+func read(p *int) int { return *p }
+
+type inner struct {
+	n    int
+	tags [3]byte
+}
+
+func (i *inner) bump() int { i.n++; return i.n }
+
+type outer struct {
+	in  inner
+	all [2]inner
+}
+
+// The pointer or the slice leads to a field or an array element of the variable, not to the whole of it.
+func readBackPart() {
+	n := node{val: 1}
+	p := &n.val
+	n, a := node{val: 2}, *p
+	fmt.Println("field", n.val, a)
+	n, b := node{val: 3}, read(p)
+	fmt.Println("field through a call", n.val, b)
+	i := inner{4, [3]byte{'a', 'b', 'c'}}
+	tags, view := &i.tags, i.tags[:]
+	i, c := inner{5, [3]byte{'d', 'e', 'f'}}, tags[1]
+	i, d := inner{6, [3]byte{'g', 'h', 'i'}}, view[2]
+	i, s := inner{7, [3]byte{'j', 'k', 'l'}}, string(view)
+	fmt.Println("array field", i.n, string(c), string(d), s, string(i.tags[:]))
+	o := outer{in: inner{n: 8}, all: [2]inner{{n: 9}, {n: 10}}}
+	deep, elem, bump := &o.in.tags[0], &o.all[1].n, o.all[0].bump
+	o, e := outer{in: inner{n: 11, tags: [3]byte{'m'}}}, *deep
+	o, f := outer{all: [2]inner{{n: 12}, {n: 13}}}, *elem
+	o, g := outer{all: [2]inner{{n: 14}, {n: 15}}}, bump()
+	fmt.Println("deeper", o, e, f, g)
+}
+
+// An append and a copy read a slice's elements, and write into its array.
+func builtins() {
+	buf := [4]byte{'m', 'n', 'o', 'p'}
+	whole := buf[:]
+	buf, a := [4]byte{'q', 'r', 's', 't'}, append([]byte(nil), whole...)
+	fmt.Println("append", string(buf[:]), string(a))
+	buf, b := [4]byte{'u', 'v', 'w', 'x'}, append(whole[:1], '!')
+	fmt.Println("append in place", string(buf[:]), len(b))
+	buf, c := [4]byte{'a', 'b', 'c', 'd'}, copy(whole, "zz")
+	fmt.Println("copy to", string(buf[:]), c)
+	to := make([]byte, 4)
+	buf, d := [4]byte{'e', 'f', 'g', 'h'}, copy(to, whole)
+	fmt.Println("copy from", string(buf[:]), d, string(to))
+}
+
+func throughCore[S ~[]byte, P ~*[3]byte, B []byte | string, Q ~*int](q Q, cast func([]byte) (S, B), at func(*[3]byte) P) {
+	arr := [3]byte{'a', 'b', 'c'}
+	view, text := cast(arr[:])
+	whole := at(&arr)
+	arr, c := [3]byte{'d', 'e', 'f'}, view[1]
+	arr, d := [3]byte{'g', 'h', 'i'}, whole[2]
+	arr, s := [3]byte{'j', 'k', 'l'}, string(view)
+	arr, e := [3]byte{'m', 'n', 'o'}, text[0]
+	arr, t := [3]byte{'p', 'q', 'r'}, string(text)
+	fmt.Println("type parameters", string(arr[:]), string(c), string(d), s, string(e), t, *q)
+}
+
+func arrayCores[A ~[3]byte](arr, next A) {
+	view, p := arr[:], &arr[2]
+	arr, c := next, view[1]
+	arr, d := A{'d', 'e', 'f'}, *p
+	fmt.Println("array type parameter", string(arr[:]), string(c), string(d))
+}
+
 func main() {
 	reuseInt()
 	reuseAddress()
@@ -291,4 +361,9 @@ func main() {
 	variadicLiterals()
 	laterTargets()
 	readBack()
+	readBackPart()
+	builtins()
+	one := 1
+	throughCore(&one, func(b []byte) ([]byte, []byte) { return b, b }, func(p *[3]byte) *[3]byte { return p })
+	arrayCores([3]byte{'a', 'b', 'c'}, [3]byte{'g', 'h', 'i'})
 }

@@ -511,13 +511,15 @@ func importedGlobalIsBoxed(varObj *types.Var) bool {
 func (v *Visitor) importedBoxedGlobal(expr ast.Expr) bool {
 	selectorExpr, ok := expr.(*ast.SelectorExpr)
 
-	if !ok || v.selectorBasePackageObj(selectorExpr) == nil {
-		return false
-	}
+	return ok && v.selectorBasePackageObj(selectorExpr) != nil && v.isBoxedVarOfOtherPackage(v.info.ObjectOf(selectorExpr.Sel))
+}
 
-	varObj, ok := v.info.ObjectOf(selectorExpr.Sel).(*types.Var)
+// isBoxedVarOfOtherPackage reports whether obj is a package-level value var of ANOTHER package whose owner emission
+// declares its box, whether the importer names it `pkg.V` or, through a dot import, `V`.
+func (v *Visitor) isBoxedVarOfOtherPackage(obj types.Object) bool {
+	varObj, ok := obj.(*types.Var)
 
-	if !ok || varObj.Pkg() == nil || varObj.Parent() != varObj.Pkg().Scope() {
+	if !ok || varObj.Pkg() == nil || varObj.Pkg() == v.pkg || varObj.Parent() != varObj.Pkg().Scope() {
 		return false
 	}
 
@@ -616,7 +618,9 @@ func addressedGlobalDecl(access, csTypeName, csIDName, initExpr string, valueIsR
 }
 
 // isAddressedGlobal reports whether the identifier resolves to a package-level var
-// whose address is taken in the package (and so is backed by a heap box).
+// whose address is taken in the package (and so is backed by a heap box), or to a
+// dot-imported package's var that its owner boxed. `using static` brings that box's
+// name into scope with the var's, so both read alike (`ᏑCount`).
 func (v *Visitor) isAddressedGlobal(ident *ast.Ident) bool {
 	if ident == nil || packageAddressedGlobals == nil {
 		return false
@@ -628,5 +632,5 @@ func (v *Visitor) isAddressedGlobal(ident *ast.Ident) bool {
 		obj = v.info.Defs[ident]
 	}
 
-	return obj != nil && packageAddressedGlobals[obj]
+	return obj != nil && (packageAddressedGlobals[obj] || v.isBoxedVarOfOtherPackage(obj))
 }
