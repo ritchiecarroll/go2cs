@@ -337,8 +337,7 @@ func (v *Visitor) convSyscallFunnelCall(callExpr *ast.CallExpr) string {
 		}
 	}
 
-	// A position with no statement before it (a package-level initializer, a case label, an increment statement's
-	// operand) has nowhere to declare a pointer's keep-alive temp in: the temp would be undeclared (CS0103) and its
+	// A position with no statement before it (a package-level initializer, a case label) has nowhere to declare a pointer's keep-alive temp in: the temp would be undeclared (CS0103) and its
 	// KeepAlive drained after an unrelated statement. The door's own stops fire first, above. At package level no
 	// sink is ever set (every hoistedDecls setter is a function's statement or a statement prelude, and only a var
 	// declaration of several names in a function sets syscallKeepAliveDeclSink), so there the position is always
@@ -354,7 +353,7 @@ func (v *Visitor) convSyscallFunnelCall(callExpr *ast.CallExpr) string {
 			panic(fmt.Sprintf("go2cs: a %s call in a package-level initializer cannot pass a pointer (the temp that keeps it alive has no statement to be declared in); call it from a function. docs/Limitations.md, system calls", name))
 		}
 
-		panic(fmt.Sprintf("go2cs: a %s call here cannot pass a pointer (a case label, an increment statement or another position with no statement before it has nowhere to declare the temp that keeps it alive); assign its results first with := or =. docs/Limitations.md, system calls", name))
+		panic(fmt.Sprintf("go2cs: a %s call here cannot pass a pointer (a case label or another position with no statement before it has nowhere to declare the temp that keeps it alive); assign its results first with := or =. docs/Limitations.md, system calls", name))
 	}
 
 	// The hoisted-decls convention is a LEADING newline+indent per entry (see visitExprStmt's own
