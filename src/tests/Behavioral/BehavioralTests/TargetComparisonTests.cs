@@ -3202,6 +3202,12 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckPointerFieldSelectors() => CheckTarget("PointerFieldSelectors");
 
     [TestMethod]
+    public void CheckPointerFieldStores() => CheckTarget("PointerFieldStores");
+
+    [TestMethod]
+    public void CheckPointerFieldWords() => CheckTarget("PointerFieldWords");
+
+    [TestMethod]
     public void CheckPointerInterfaceStructField() => CheckTarget("PointerInterfaceStructField");
 
     [TestMethod]

@@ -6492,6 +6492,12 @@ func (v *Visitor) reinterpretManagedEmission(callExpr *ast.CallExpr, arg ast.Exp
 					} else {
 						carried = fmt.Sprintf("@unsafe.Pointer.FromBox(@unsafe.SliceData(%s))", slice)
 					}
+				case *types.Interface:
+					// An INTERFACE's first word is its type word: nil for a nil interface. A type parameter's underlying
+					// type is an interface too, and its value is not one.
+					if _, isTypeParam := srcElem.(*types.TypeParam); !isTypeParam {
+						carried = fmt.Sprintf("@unsafe.Pointer.OfInterface<%s>(%s)", v.getCSharpTypeName(srcElem), storedValue(false))
+					}
 				}
 			}
 		}

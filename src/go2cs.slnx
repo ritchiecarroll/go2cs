@@ -520,6 +520,8 @@
     <Project Path="tests/Behavioral/PlainTypeForeignGenericInterface/PlainTypeForeignGenericInterface.csproj" />
     <Project Path="tests/Behavioral/PlainTypeForeignGenericInterface/lib/PlainTypeForeignGenericInterface.lib.csproj" />
     <Project Path="tests/Behavioral/PlainTypeGenericInterface/PlainTypeGenericInterface.csproj" />
+    <Project Path="tests/Behavioral/PointerFieldStores/PointerFieldStores.csproj" />
+    <Project Path="tests/Behavioral/PointerFieldWords/PointerFieldWords.csproj" />
     <Project Path="tests/Behavioral/PromotedForeignDepth/PromotedForeignDepth.csproj" />
     <Project Path="tests/Behavioral/PromotedForeignDepth/lib/PromotedForeignDepth.lib.csproj" />
     <Project Path="tests/Behavioral/PromotedForeignDepth/lib2/PromotedForeignDepth.lib2.csproj" />

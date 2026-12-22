@@ -158,6 +158,28 @@ Go recommends them: `b = unsafe.Slice(p, n)` instead of a header store. The rule
      warning where the converted pointer or the header's address is passed on (headerValueStore.go), and the slice or string
      kept in native memory, measured with an mmap probe against go run. -->
 
+## A few stores through a pointer field read as another pointer type are lost {#a-few-stores-through-a-pointer-field-read-as-another-pointer-type-are-lost}
+
+Code that knows a field's offset can read a `*Enum` field, `type Enum int32`, through `vp := (**int32)(p)`, and a `[]*T`
+field through `sp := (*[]unsafe.Pointer)(p)`, or as a slice of `struct{ p unsafe.Pointer }`. protobuf does both. Loads, stores
+(`*vp = new(int32)`, `**vp = 3`, `*sp = append(*sp, q)`) and a nil test work as in Go. These stores do not reach the field:
+
+- `*vp` as the target of a `range` or of a `select`'s receive;
+- one made by a function of another package that is handed `vp`, unless that package converts to the same type itself, and by
+  reflection, `reflect.ValueOf(vp).Elem().Set(v)`;
+- one made by a generic function, `func set[T any](p *T, v T) { *p = v }`, also of the same package;
+- one to an element, `(*sp)[i] = q`, or by `copy` or a function of another package that is handed the slice.
+
+The conversion warns at each of them (`GO2CS2029`). The next use of the same pointer, or the next load of the slice, panics by
+name. If there is none, the store is lost. Store through the pointer in the package that converted it, or store the whole slice.
+
+The first word of a slice, a string or an interface, `*(*unsafe.Pointer)(p)`, can be read and tested for nil. Storing that word
+alone panics by name. So does reading through the word of an interface, Go's type pointer: it can only be compared. The
+second word of an interface field, at its offset plus 8, panics by name as well.
+<!-- 2026-12-22, claude/g-protobuf-words (P5's build of the top 25 modules, COORD's order). golib PointerWordViews.cs, unsafe.cs
+     OfWordValue and StoreVariable; converter headerStore.go isPointerWordPointee. Behavioral row PointerFieldWords; GolibTests
+     PointerFieldWordTests. A *Enum and a *int32 are objects of two classes here, so a store has to be converted back. -->
+
 ## `reflect.NewAt` over a pointer rebuilt from a `uintptr` reads another type as a zero value {#reflect-newat-over-a-pointer-rebuilt-from-a-uintptr-reads-another-type-as-a-zero-value}
 
 `reflect.NewAt(t, p)` reads the variable `p` was taken from as `t`, as in Go, when `p` is `unsafe.Pointer(&x)` or

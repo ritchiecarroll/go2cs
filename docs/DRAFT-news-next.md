@@ -861,3 +861,10 @@
   program with a `NotImplementedException`. They now reach the operating system.
   <!-- src/go2cs/visitFuncDecl.go linknameForwardBridges, syscall.getsockopt and syscall.setsockopt; behavioral test
        SocketOptionLinknamePull. -->
+- SEAT claude/g-protobuf-words — **google.golang.org/protobuf reads and writes its messages.** Marshalling, sizing or merging a
+  message with a repeated field or an optional enum panicked, and `reflect/protodesc` could not start. protobuf finds each
+  field by its offset and reads the first word of a slice as a pointer, a `*Enum` field as `**int32`, and a `[]*Msg` field as
+  a slice of pointers. These work now, and a store that cannot work is warned about at the conversion
+  ([Known issues](KnownIssues.md#a-few-stores-through-a-pointer-field-read-as-another-pointer-type-are-lost)).
+  <!-- golib PointerWordViews.cs, unsafe.cs OfWordValue; converter headerStore.go. Behavioral row PointerFieldWords; GolibTests
+       PointerFieldWordTests; converter TestPointerWordStoresCommit. protobuf's own tests: P5's hosted run. -->
