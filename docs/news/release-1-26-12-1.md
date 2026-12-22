@@ -321,9 +321,11 @@
          struct beneath". -->
   - A func type declared inside a function compiles whatever it mentions: another local type or an unexported one, in an
     exported function, or itself, `type step func(int) step`. So do a func type whose unnamed parameter is a struct
-    literal, and a conversion called on the spot, `(func(int) int)(f)(3)`.
+    literal, and a conversion called on the spot, `(func(int) int)(f)(3)`. A conversion to an interface literal,
+    `interface{ Sum() int }(x)`, compiles beside a type defined over the same literal.
     <!-- 2026-12-22 (C1): claude/c1-func-type-folds. CS0058, CS0059 and CS0246 before; Go source in the C#; CS0246 and
-         CS0149. Rows LocalFuncTypeDeclarations and FuncTypeNilConversion, output-compared with Go. The text:
+         CS0149; the literal reached the C# as Go source. Rows LocalFuncTypeDeclarations, FuncTypeNilConversion and
+         ConversionOnlyInterfaceLiteral, output-compared with Go. The text:
          ConversionStrategies-Reference/struct-types.md and nil-and-zero-values.md. -->
   - An interface read as Go's two words through `unsafe`, `(*eface)(unsafe.Pointer(&i))`, gives the type word
     reflect hands out and the data word, and a header written back whole rebuilds the interface, as protobuf and
