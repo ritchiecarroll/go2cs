@@ -367,6 +367,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckBlankReceiverTypeParam() => CheckTarget("BlankReceiverTypeParam");
 
     [TestMethod]
+    public void CheckBlankTypeDecl() => CheckTarget("BlankTypeDecl");
+
+    [TestMethod]
     public void CheckBlankTypeParam() => CheckTarget("BlankTypeParam");
 
     [TestMethod]

@@ -2731,4 +2731,21 @@ never stores apart. (Guarded by the
 ---
 
 [← Type Switch Statements](type-switch.md) · [Index](README.md) · [Struct Type Embedding →](struct-embedding.md)
+
+## A type named `_` is a comment
+
+Go checks a type declaration named `_` when the package compiles, and no code can name the type after that. The usual one
+holds the size of a struct: the array length is a constant that must not be negative. The converter runs Go's own checks,
+so the C# keeps only the text:
+
+<!-- source: src/tests/Behavioral/BlankTypeDecl/main.cs.target:13-14 -->
+```csharp
+// type _ [16 - unsafe.Sizeof(point{})]byte
+// type _ [unsafe.Sizeof(point{}) - 16]byte
+```
+
+A package may declare any number of them, and two C# types named `_` are one type declared twice. A type parameter named
+`_` is a different case: see
+[blank type parameters](generic-constraints.md#a-blank-type-parameter-is-named-_δtn). (Row `BlankTypeDecl`.)
+
 <!-- {% endraw %} -->
