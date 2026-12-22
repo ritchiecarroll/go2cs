@@ -4522,6 +4522,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckWitnessNamedPointerMethod() => CheckTarget("WitnessNamedPointerMethod");
 
     [TestMethod]
+    public void CheckWitnessOperatorClause() => CheckTarget("WitnessOperatorClause");
+
+    [TestMethod]
     public void CheckWitnessRetainedSlice() => CheckTarget("WitnessRetainedSlice");
 
     [TestMethod]

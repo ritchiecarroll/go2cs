@@ -4269,24 +4269,38 @@ func (v *Visitor) shapeWitnessExplicitTypeArgs(x ast.Expr) []string {
 }
 
 // shapeWitnessInterfaceClauses are the clauses a generic interface's own type parameters need in its generic witness,
-// which names the interface itself (`wrap[T Value]` needs ` where T : Value`), in package_info.cs's spelling. Only a
-// method-set constraint has a C# clause to carry; any other constraint the interface declaration emits none for here.
+// which names the interface itself (`wrap[T Value]` needs ` where T : Value`), in package_info.cs's spelling. A type set
+// (`Keyer[K cmp.Ordered]`) takes the clause the interface's declaration renders for it, its operators and `new()`; a
+// constraint that declaration renders no clause for, `any` or `comparable`, has none here.
 func (v *Visitor) shapeWitnessInterfaceClauses(named *types.Named) string {
 	if named.TypeParams() == nil {
 		return ""
 	}
 
 	var clauses []string
+	declaredClauses := map[string]string{}
+	_, declared := v.getGenericDefinition(named.Origin())
+
+	for _, line := range strings.Split(declared, v.newline) {
+		if name, _, ok := strings.Cut(strings.TrimPrefix(strings.TrimSpace(line), "where "), " : "); ok && strings.HasPrefix(strings.TrimSpace(line), "where ") {
+			declaredClauses[name] = strings.TrimSpace(line)
+		}
+	}
 
 	for i := range named.TypeParams().Len() {
 		tp := named.TypeParams().At(i)
-		constraint, ok := types.Unalias(tp.Constraint()).(*types.Named)
 
-		if !ok {
+		if iface, ok := tp.Constraint().Underlying().(*types.Interface); !ok || !iface.IsMethodSet() || iface.NumMethods() == 0 {
+			if clause := declaredClauses[getSanitizedIdentifier(tp.Obj().Name())]; clause != "" {
+				clauses = append(clauses, " "+clause)
+			}
+
 			continue
 		}
 
-		if iface, ok := constraint.Underlying().(*types.Interface); !ok || iface.NumMethods() == 0 || !iface.IsMethodSet() {
+		constraint, ok := types.Unalias(tp.Constraint()).(*types.Named)
+
+		if !ok {
 			continue
 		}
 

@@ -997,6 +997,7 @@
     <None Include="$(MSBuildThisFileDirectory)shadowedImportAlias_test.go" />
     <None Include="$(MSBuildThisFileDirectory)shapeWitness.go" />
     <None Include="$(MSBuildThisFileDirectory)shapeWitnessLayout_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)shapeWitnessOperatorClause_test.go" />
     <None Include="$(MSBuildThisFileDirectory)shapeWitness_test.go" />
     <None Include="$(MSBuildThisFileDirectory)siblingAddressedGlobals_test.go" />
     <None Include="$(MSBuildThisFileDirectory)methodValueAddressedGlobals_test.go" />
