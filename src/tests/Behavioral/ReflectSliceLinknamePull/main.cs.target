@@ -325,7 +325,7 @@ internal static void elements() {
     ref var arrays = ref heap<slice<array<nint>>>(GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2]), array<nint>([3, 4]), array<nint>([5, 6])}.slice(), 2), out var Ꮡarrays);
     var ta = typeOfSlice(arrays.OrTypedNil(2L));
     (_, v) = ta.both(@unsafe.Pointer.FromPinnedBox(Ꮡarrays), 1, arrays.OrTypedNil(2L), [GoFunc("elements.func6")] (any pΔ6) => {
-        pΔ6._<ж<array<nint>>>().Value[0] = 30;
+        pΔ6._<ж<array<nint>>>(2).Value[0] = 30;
     });
     @unsafe.Pointer last = ta.UnsafeGetIndex(@unsafe.Pointer.FromPinnedBox(Ꮡarrays), 2);
     @unsafe.Pointer back = @unsafe.Add(last, -2 * (nint)ta.elemSize);
@@ -340,7 +340,7 @@ internal static void elements() {
 
     ref var words = ref heap<slice<array<@string>>>(GoReflect.WithElemDims(new array<@string>[]{array<@string>(["a", "b"]), array<@string>(["c", "d"])}.slice(), 2), out var Ꮡwords);
     (_, v) = typeOfSlice(words.OrTypedNil(2L)).both(@unsafe.Pointer.FromPinnedBox(Ꮡwords), 1, words.OrTypedNil(2L), [GoFunc("elements.func7")] (any pΔ7) => {
-        pΔ7._<ж<array<@string>>>().Value[1] = "D";
+        pΔ7._<ж<array<@string>>>(2).Value[1] = "D";
     });
     fmt.Println("string array element:", words.OrTypedNil(2L), v);
 
