@@ -103,7 +103,7 @@ func collectLazyPackageVars(fset *token.FileSet, pkg *types.Package, info *types
 	}
 
 	scope := pkg.Scope()
-	mutated, addressed, aliased := packageVarMutations(fset, pkg, info, syntax)
+	mutated, addressed, aliased := collectChangedPackageVars(fset, pkg, info, syntax)
 	candidates := map[*types.Var]*lazyCandidate{}
 
 	for _, initializer := range info.InitOrder {
