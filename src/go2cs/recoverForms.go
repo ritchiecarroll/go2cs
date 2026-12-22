@@ -9,6 +9,7 @@
 package main
 
 import (
+	"fmt"
 	"go/ast"
 	"go/types"
 )
@@ -32,8 +33,10 @@ import (
 // A function literal that IS the deferred literal (`defer func() { ... recover() ... }()`) is direct by
 // construction and keeps `recover()`. A literal that is NOT (it reaches a defer through a func value) is checked
 // by its caller at run time, `recoverChecked()`, which reads the stack only while a panic is waiting to be
-// recovered. `defer recover()` defers recover itself, which is never "a function called by the deferred call",
-// so its recover reads `recover(calledByDefer: false)` and the panic continues.
+// recovered. `defer recover()` counts as a call by the function that writes it, and runs when that function's own
+// deferred calls do: golib's deferredRecover, called at the defer, takes the panic the function may recover, by the
+// function's own form, `defer(builtin.deferredRecover(calledByDefer), ref ᒐ)`. A literal called where it is written is
+// never the deferred function, so there the statement reads `defer(() => recover(calledByDefer: false), ref ᒐ)`.
 //
 // STATED LIMITS. An EXPORTED function that calls recover is kept as it was (`recover()`): another package can
 // defer it, and that defer site cannot know to set the mark, so the function cannot tell a deferred call from a
@@ -48,7 +51,7 @@ const (
 	recoverFormPlain         recoverForm = iota // `recover()`: the deferred literal itself, or an exported function
 	recoverFormFlagged                          // `recover(calledByDefer)`: a named function that took the mark
 	recoverFormChecked                          // `recoverChecked()`: a literal that is not the deferred literal
-	recoverFormNeverDeferred                    // `recover(calledByDefer: false)`: `defer recover()`
+	recoverFormNeverDeferred                    // `recover(calledByDefer: false)`: `defer recover()` in a literal called where it is written
 )
 
 // recoverCallSite is one recover() call's form, and for recoverFormFlagged the local its function took the mark into.
@@ -76,12 +79,18 @@ func collectRecoverForms(files []FileEntry, pkg *types.Package, info *types.Info
 
 	exportExempt := pkg != nil && pkg.Name() == "main"
 
-	// `defer recover()`: the deferred call IS recover, so no enclosing function calls it directly.
 	deferredRecovers := make(map[*ast.CallExpr]bool)
 	directLiterals := make(map[*ast.FuncLit]bool)
+	calledLiterals := make(map[*ast.FuncLit]bool)
 
 	for _, entry := range files {
 		ast.Inspect(entry.file, func(n ast.Node) bool {
+			if call, ok := n.(*ast.CallExpr); ok {
+				if funcLit, ok := ast.Unparen(call.Fun).(*ast.FuncLit); ok {
+					calledLiterals[funcLit] = true
+				}
+			}
+
 			deferStmt, ok := n.(*ast.DeferStmt)
 
 			if !ok {
@@ -90,7 +99,6 @@ func collectRecoverForms(files []FileEntry, pkg *types.Package, info *types.Info
 
 			if isBuiltinRecoverCall(deferStmt.Call, info) {
 				deferredRecovers[deferStmt.Call] = true
-				packageRecoverForms[deferStmt.Call] = recoverCallSite{form: recoverFormNeverDeferred}
 			} else if funcLit, ok := ast.Unparen(deferStmt.Call.Fun).(*ast.FuncLit); ok {
 				directLiterals[funcLit] = true
 			}
@@ -118,7 +126,7 @@ func collectRecoverForms(files []FileEntry, pkg *types.Package, info *types.Info
 				continue
 			}
 
-			calls := directRecoverCalls(funcDecl.Body, info, deferredRecovers)
+			calls := directRecoverCalls(funcDecl.Body, info)
 
 			if len(calls) == 0 || funcDecl.Name.IsExported() && !exportExempt {
 				continue
@@ -148,8 +156,12 @@ func collectRecoverForms(files []FileEntry, pkg *types.Package, info *types.Info
 				return true
 			}
 
-			for _, call := range directRecoverCalls(funcLit.Body, info, deferredRecovers) {
-				packageRecoverForms[call] = recoverCallSite{form: recoverFormChecked}
+			for _, call := range directRecoverCalls(funcLit.Body, info) {
+				if deferredRecovers[call] && calledLiterals[funcLit] {
+					packageRecoverForms[call] = recoverCallSite{form: recoverFormNeverDeferred}
+				} else {
+					packageRecoverForms[call] = recoverCallSite{form: recoverFormChecked}
+				}
 			}
 
 			return true
@@ -265,9 +277,9 @@ func isInterfaceMethod(method types.Object) bool {
 	return ok && signature.Recv() != nil && types.IsInterface(signature.Recv().Type())
 }
 
-// directRecoverCalls returns the builtin recover() calls a function body makes itself: not those of a nested
-// function literal, and not `defer recover()`, whose call the deferred-call machinery makes.
-func directRecoverCalls(body *ast.BlockStmt, info *types.Info, deferredRecovers map[*ast.CallExpr]bool) []*ast.CallExpr {
+// directRecoverCalls returns the builtin recover() calls a function body makes itself, a `defer recover()` included:
+// not those of a nested function literal.
+func directRecoverCalls(body *ast.BlockStmt, info *types.Info) []*ast.CallExpr {
 	var calls []*ast.CallExpr
 
 	ast.Inspect(body, func(n ast.Node) bool {
@@ -275,7 +287,7 @@ func directRecoverCalls(body *ast.BlockStmt, info *types.Info, deferredRecovers 
 		case *ast.FuncLit:
 			return false
 		case *ast.CallExpr:
-			if !deferredRecovers[node] && isBuiltinRecoverCall(node, info) {
+			if isBuiltinRecoverCall(node, info) {
 				calls = append(calls, node)
 			}
 		}
@@ -284,6 +296,25 @@ func directRecoverCalls(body *ast.BlockStmt, info *types.Info, deferredRecovers 
 	})
 
 	return calls
+}
+
+// deferredRecoverCall renders the call a `defer recover()` statement registers, or "" for any other statement and for
+// the form convCallExpr renders (recoverFormNeverDeferred).
+func deferredRecoverCall(deferStmt *ast.DeferStmt, info *types.Info) string {
+	if !isBuiltinRecoverCall(deferStmt.Call, info) {
+		return ""
+	}
+
+	switch site := packageRecoverForms[deferStmt.Call]; site.form {
+	case recoverFormFlagged:
+		return fmt.Sprintf("builtin.deferredRecover(%s)", site.local)
+	case recoverFormChecked:
+		return "builtin.deferredRecoverChecked()"
+	case recoverFormNeverDeferred:
+		return ""
+	default:
+		return "builtin.deferredRecover()"
+	}
 }
 
 func isBuiltinRecoverCall(call *ast.CallExpr, info *types.Info) bool {

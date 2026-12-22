@@ -59,6 +59,9 @@ namespace go;
 
     public static UntypedFloat operator -(UntypedFloat value) => -value.m_value;
 
+    // Without its own unary plus, `+c` bound an integer's through an implicit conversion and read 0 for 0.25.
+    public static UntypedFloat operator +(UntypedFloat value) => value;
+
     public static UntypedFloat operator *(UntypedFloat left, UntypedFloat right) => left.m_value * right.m_value;
 
     public static UntypedFloat operator /(UntypedFloat left, UntypedFloat right) => left.m_value / right.m_value;

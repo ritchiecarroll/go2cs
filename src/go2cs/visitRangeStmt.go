@@ -76,7 +76,7 @@ func (v *Visitor) exprHopIsPointer(expr ast.Expr) bool {
 // rangeVarNeedsMutableCopy reports whether the range key/value identifier must be copied into a
 // mutable local in the loop body. Three triggers, each rooted at the range var via
 // rangeVarRootIdent: (1) the var — or a field/element PATH rooted at it — is written (via `=`,
-// `+=`, `-=`, `++`, …); Go lets a range variable and its members be written (it is a per-iteration
+// `+=`, `-=`, `++`, as the target of an inner `for i = range …`); Go lets a range variable and its members be written (it is a per-iteration
 // copy), but a C# `foreach` iteration variable is read-only and so are its fields (CS1656/CS1654);
 // (2) a POINTER-RECEIVER method is called on the var or on a value path rooted at it — the emitted
 // `[GoRecv]` form takes `this ref T`, and neither a foreach iteration variable nor its fields can
@@ -126,6 +126,18 @@ func (v *Visitor) rangeVarNeedsMutableCopy(expr ast.Expr, body *ast.BlockStmt) b
 				found = true
 				return false
 			}
+		case *ast.RangeStmt:
+			// An inner range that ASSIGNS the var (`for i = range 3`) writes it once per iteration.
+			if s.Tok != token.ASSIGN {
+				return true
+			}
+
+			for _, target := range []ast.Expr{s.Key, s.Value} {
+				if root := v.rangeVarRootIdent(target); root != nil && v.info.ObjectOf(root) == obj {
+					found = true
+					return false
+				}
+			}
 		case *ast.UnaryExpr:
 			// Taking the address of the range var or of a value path rooted at it (`&test.x`)
 			// requires an addressable root (CS1655 on a foreach var's fields).
@@ -171,6 +183,9 @@ func (v *Visitor) rangeVarNeedsMutableCopy(expr ast.Expr, body *ast.BlockStmt) b
 }
 
 func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtContext) {
+	namesInScope := len(v.tempVarNamesInScope)
+	defer func() { v.tempVarNamesInScope = v.tempVarNamesInScope[:namesInScope] }()
+
 	v.markRangeIterationVars(rangeStmt)
 
 	// A file before go1.22 has one variable per loop: a loop whose variables outlive an iteration

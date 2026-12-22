@@ -72,7 +72,7 @@ the Go does.
   converted-test host's `Go2CsTestHost.Main(string[])`, or a program converted before this rule, which declares
   `main_package.Main` itself. A Go *method* named `Main` is a static extension method, which is not an
   entry-point candidate, so it does not suppress the entry point. A Go *function* named `Main` is still renamed
-  `ΔMain` so it cannot collide with the generated one.
+  `ΔMain`, at its declaration and every use, so it cannot collide with the generated one (`FuncNamedMain`).
 - The converted-test host runs `TestMain` and `M.Run` through `MainThread.Start`, on the same kind of thread,
   because Go runs them on the main goroutine. Each test body still gets its own 1 GiB thread.
 - Past the reservation, .NET ends the process with `Stack overflow.` where Go prints

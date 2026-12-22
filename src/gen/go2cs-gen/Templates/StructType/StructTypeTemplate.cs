@@ -1648,6 +1648,8 @@ internal class StructTypeTemplate : TemplateBase
 
                 if (method.IsBoxRecv && embedAccess.EndsWith(".Value", StringComparison.Ordinal))
                     embedAccess = embedAccess[..^".Value".Length];
+                else if (method.IsRefRecv && promotedMethodNames[method.Name] == 1)
+                    embedAccess = PointerReceiverHop(promotedStructType, promotedMemberName);
 
                 // Go's method-set rule for the `this ref` forwarder of a promoted POINTER-receiver
                 // method. Through VALUE embeds only, the method is in the enclosing type's pointer set
@@ -1728,6 +1730,14 @@ internal class StructTypeTemplate : TemplateBase
 
     private static string EmbedHop(string promotedStructType, string memberName) =>
         IsPointerHop(promotedStructType) ? $"{memberName}.Value" : memberName;
+
+    // The hop to a pointer-receiver method the embedded type itself declares. Go passes the embedded pointer to it as it
+    // is, nil or not, and a method that never reads its receiver runs (`service{ *Logger }` with no logger set). So a
+    // pointer embed binds a null ref there, as ReceiverMethodTemplate's bridge does, and the method's first read of the
+    // receiver panics. A method declared further down is reached through a field of the embedded struct, and a value
+    // receiver is a copy of it: Go reads the pointer for both, which is EmbedHop's `.Value`.
+    private static string PointerReceiverHop(string promotedStructType, string memberName) =>
+        IsPointerHop(promotedStructType) ? $"{memberName}.DerefOrNull()" : memberName;
 
     // Whether an embed is a POINTER embed, read off its declared type: the box form's simple name
     // carries the `.Value` deref. The ONE statement of that test — EmbedHop renders the hop from it
@@ -2840,6 +2850,10 @@ internal class StructTypeTemplate : TemplateBase
         // A value-receiver method is forwarded by value either way.
         bool pointerReceiver = !method.IsBoxRecv && (method.IsRefRecv || method.IsGoRecv);
         bool pointerSetOnly = pointerReceiver && !method.PathHasPointer;
+
+        if (pointerReceiver && method.IsRefRecv && method.GoDepth == 1)
+            embedAccess = PointerReceiverHop(promotedStructType, promotedMemberName);
+
         string recvMod = pointerSetOnly ? "ref " : "";
         string goRecv = pointerSetOnly ? "[global::go.GoRecv] " : "";
 
