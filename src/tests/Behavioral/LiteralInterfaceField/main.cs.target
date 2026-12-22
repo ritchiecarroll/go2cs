@@ -1,5 +1,6 @@
 namespace go;
 
+using errors = errors_package;
 using fmt = fmt_package;
 using Δio = io_package;
 using strings = strings_package;
@@ -100,6 +101,14 @@ internal partial struct main_typeᴛ1 /*dyn*/ {
     internal Obj o;
 }
 
+internal partial interface main_unnamed_I /*dyn*/ {
+    @string Error();
+}
+
+internal partial struct main_unnamed /*dyn*/ {
+    public main_unnamed_I I;
+}
+
 internal static partial void main() {
     var dp = dep("c");
     DepEmbeds de = new nodeжDepEmbeds(Ꮡ(new node("e")));
@@ -119,6 +128,8 @@ internal static partial void main() {
     fmt.Println("call:", new holder(DepᴠObj.ᐧFrom(dep("called"))).O.Name());
     fmt.Println("elided:", slice<holder>([new(DepᴠObj.ᐧFrom(dp))])[0].O.Name(), slice<ж<holder>>([Ꮡ(new holder(DepᴠObj.ᐧFrom(dp)))])[0].O.Name(), new map<@string, holder>{["a"] = new(DepᴠObj.ᐧFrom(dp))}["a"].O.Name());
     fmt.Println("anonymous:", new main_type(DepᴠObj.ᐧFrom(dp)).o.Name(), slice<main_typeᴛ1>([new("x", DepᴠObj.ᐧFrom(dp))])[0].o.Name());
+    var unnamed = new main_unnamed(errorᴠmain_unnamed_I.ᐧFrom(errors.New("x")));
+    fmt.Println("anonymous interface:", unnamed.I.Error());
     var rc = Δio.NopCloser(new strings_ReaderжReader(strings.NewReader("text")));
     var cl = new closers(io_ReadCloserᴠcloser.ᐧFrom(rc), rc);
     var (text, err) = Δio.ReadAll(cl.R);

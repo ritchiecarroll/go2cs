@@ -2911,7 +2911,7 @@ interface embeds the other. So in `holder{dp}`, with `dp` a `Dep` and the field 
 element converts through the pair's adapter, as the keyed `holder{O: dp}`, a slice, array or map element, an
 assignment, a send and a `return` do. The bare value was passed to a constructor that has no parameter for it (CS1503):
 
-<!-- source: src/tests/Behavioral/LiteralInterfaceField/main.cs:108 -->
+<!-- source: src/tests/Behavioral/LiteralInterfaceField/main.cs:117 -->
 ```csharp
 var h = new holder(DepᴠObj.ᐧFrom(dp));
 ```

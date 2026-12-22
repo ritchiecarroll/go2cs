@@ -5,6 +5,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -102,6 +103,8 @@ func main() {
 		s string
 		o Obj
 	}{{"x", dp}}[0].o.Name())
+	unnamed := struct{ I interface{ Error() string } }{errors.New("x")}
+	fmt.Println("anonymous interface:", unnamed.I.Error())
 	rc := io.NopCloser(strings.NewReader("text"))
 	cl := closers{rc, rc}
 	text, err := io.ReadAll(cl.R)

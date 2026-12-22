@@ -30,6 +30,7 @@ using System.Runtime.CompilerServices;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("696e746572666163657b4572726f72282920737472696e677d", "main_unnamed_I")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -44,6 +45,7 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<code, errorLike>]
 [assembly: GoImplement<embedded, Obj>(Promoted = true)]
 [assembly: GoImplement<embedded, Obj>]
+[assembly: GoImplement<error, main_unnamed_I>]
 [assembly: GoImplement<errorLike, error>]
 [assembly: GoImplement<io_package.ReadCloser, closer>]
 [assembly: GoImplement<node, Dep>(Pointer = true)]
@@ -67,7 +69,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AB88ggAvTIKUlJSUlAAKBIKCgpaCgoKCgoKCgoKCgoKCiIKCgpaCgoKWgoKCgoKCgoKCgoI=", "", "", "121=Name/2/2/3")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACA+ggAvTIKUlJSUlAASBIKCgpaCgoKCgoKCgoKCgoKCiIKCgoKCloKCgpaCgoKCgoKCgoKCgg==", "", "", "130=Name/2/2/3")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -87,6 +89,7 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial interface coded {}
     internal partial interface errorLike {}
+    internal partial interface main_unnamed_I {}
     internal partial struct closers {}
     internal partial struct code {}
     internal partial struct defined {}
@@ -95,6 +98,7 @@ public static partial class main_package
     [GoValueClone("V")] internal partial struct generic<T> {}
     internal partial struct main_type {}
     internal partial struct main_typeᴛ1 {}
+    internal partial struct main_unnamed {}
     internal partial struct mixed {}
     internal partial struct node {}
     internal partial struct outer {}
@@ -112,6 +116,7 @@ public static partial class main_package
     // item of the project guarantees.
 
     // <ImportInitializers>
+    [GoInit] internal static void initᴛᴛimportꓸerrors() => builtin.initPackage(typeof(errors_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸio() => builtin.initPackage(typeof(io_package));
     [GoInit] internal static void initᴛᴛimportꓸstrings() => builtin.initPackage(typeof(strings_package));
