@@ -2303,6 +2303,10 @@ httptrace compose shape, multi-return, canonical `Type()` identity, `Call` over 
 interface-typed parameter, a typed-nil pointer argument, and a `[4]byte` parameter whose `Len()`
 proves the dims cargo threads through.) <!-- banked consumer: net/http/httptrace 2|0. -->
 
+The compiled delegate's method is a `DynamicMethod`, which has no method handle, so golib's function-PC registry
+(`GoSyntheticPC`) answers one PC for all of them, as all of Go's share the entry of `makeFuncStub`. A goroutine started
+from such a function needs that PC the first time it blocks. (Guarded by behavioral `MakeFuncGoroutine`.)
+
 ## Major-version import directories
 **A major-version tail (`/vN`, or `name.vN` as in `gopkg.in/yaml.v3`) stays a namespace segment, and
 the class takes the package NAME beneath it.** math/rand/v2 declares `package rand`, so it is
