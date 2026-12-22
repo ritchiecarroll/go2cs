@@ -630,11 +630,13 @@ Two completions of the same rule, both demonstrated by `encoding/gob`'s test sui
   never renames, so its emission is untouched (`main_recursiveSlice /*[]main_recursiveSlice*/` in
   the `LocalNamedTypeDecls` golden).
 
-**In a generic function the lifted declaration binds the type parameters the local type names.** A lifted
-local type declares no type parameters of its own, so a `type ts []T` written in `func (b *bag[T])` or a
-`type ks map[K]vs` in `func localOneOfTwo[K comparable, V any]` takes the enclosing ones it names, in the
-function's order, exactly as a lifted local struct does, and every use names the constructed type. A local
-type naming one parameter of two binds that one alone, and one naming none lifts as before:
+**In a generic function the lifted declaration binds the function's type parameters.** Go gives each instantiation of
+the function a type of its own, so a defined local type takes all of the function's parameters (or its receiver's), in
+their order, whether or not it names them, and every use names the constructed type. `type ts []T` in
+`func (b *bag[T])` is `size_ts<T>`, and `type key struct{}` in `func keyOf[T any]() any` is `keyOf_key<T>`, so
+`keyOf[int]() == keyOf[string]()` is false and the two are two keys of a `map[any]int`. (A pointer type, and a type with
+type parameters of its own, do not: see
+[Known issues](../KnownIssues.md#a-local-pointer-or-generic-type-in-a-generic-function-is-one-type).)
 
 <!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/localtypes.go:14-15, 36-39 -->
 ```go
@@ -652,18 +654,20 @@ internal partial struct size_ts<T> /*[]T*/;
 …
     var s = (size_ts<T>)b.items;
 …
-internal partial struct localOneOfTwo_vs<V> /*[]V*/;
+internal partial struct localOneOfTwo_vs<K, V> /*[]V*/;
 …
-internal partial struct localOneOfTwo_ks<K, V> /*map[K, localOneOfTwo_vs<V>]*/;
+internal partial struct localOneOfTwo_ks<K, V> /*map[K, localOneOfTwo_vs<K, V>]*/;
 …
-    var m = new localOneOfTwo_ks<K, V>(new map<K, localOneOfTwo_vs<V>>{[k.ΔCopy()] = new localOneOfTwo_vs<V>(new V[]{v.ΔCopy(), v.ΔCopy()}.slice())});
+    var m = new localOneOfTwo_ks<K, V>(new map<K, localOneOfTwo_vs<K, V>>{[k.ΔCopy()] = new localOneOfTwo_vs<K, V>(new V[]{v.ΔCopy(), v.ΔCopy()}.slice())});
 ```
 
 The same holds for a local array, channel and func type and a type defined over an instantiation
 (`type ap atomic.Pointer[V]`). An erased pointer-core parameter is not in the emitted list, so a local type over
 it binds what its pointer type names: `type ps []P` under `[P *cell]` is `/*[]ж<cell>*/` with no parameters,
 under `[P *T, T any]` it binds `T`. (Guarded by `GenericLiftAndDeepEmbed` and `PointerCoreConstraints`,
-output-compared against `go run`, and by the converter test `TestLocalNonStructTypeBindsTheTypeParameters`.)
+output-compared against `go run`, and by the converter test
+`TestLocalNonStructTypeBindsTheTypeParameters`. That each instantiation has its own type is guarded by
+`GenericFuncLocalIdentity` and `TestAGenericFunctionsLocalTypesBindItsParameters`.)
 <!-- 2026-12-17, P1 pair A (COORD post-T38 queue item 1): liftLocalTypeDecl registered the bare name and the
      declaration sites wrote getGenericDefinition's list, empty for a local type, so each such lift named T out
      of scope: CS0246 in its generated part at the red commit (localKinds_arr, localKinds_ap, localBoundTypes_mp).

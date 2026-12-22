@@ -1447,6 +1447,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckGenericEmbedPromotion() => CheckTarget("GenericEmbedPromotion");
 
     [TestMethod]
+    public void CheckGenericEmptyInterface() => CheckTarget("GenericEmptyInterface");
+
+    [TestMethod]
     public void CheckGenericFieldNamedLikeTypeParam() => CheckTarget("GenericFieldNamedLikeTypeParam");
 
     [TestMethod]
@@ -1460,6 +1463,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckGenericFuncInstantiationArg() => CheckTarget("GenericFuncInstantiationArg");
+
+    [TestMethod]
+    public void CheckGenericFuncLocalIdentity() => CheckTarget("GenericFuncLocalIdentity");
 
     [TestMethod]
     public void CheckGenericFuncLocalNodes() => CheckTarget("GenericFuncLocalNodes");
@@ -1682,6 +1688,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckGoSyntaxIfaceFieldPointer() => CheckTarget("GoSyntaxIfaceFieldPointer");
+
+    [TestMethod]
+    public void CheckGoTestProgramShapes() => CheckTarget("GoTestProgramShapes");
 
     [TestMethod]
     public void CheckGoUntypedConstArg() => CheckTarget("GoUntypedConstArg");

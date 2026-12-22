@@ -51,5 +51,7 @@ func (v *Visitor) convStructType(structType *ast.StructType, context IdentContex
 		identType = t
 	}
 
-	return v.visitStructType(structType, identType, name, nil, true, nil)
+	// In a generic function the lift is declared over the type parameters the struct uses, and this use names them too:
+	// `case struct{ a, b T }:` is `f_type<T>`.
+	return v.liftedUseReference(v.visitStructType(structType, identType, name, nil, true, nil), t)
 }

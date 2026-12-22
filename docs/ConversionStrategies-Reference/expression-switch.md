@@ -340,7 +340,9 @@ A `(nint)` constant is still a C# constant, so a multi-value clause keeps its pa
 `case (nint)10 or (nint)11 or (nint)12:`. A float literal (`2.5D`) and a rune literal (`(rune)'a'`) already
 render at their default type and stay as written, and so do a typed constant, a conversion and a constant of a
 named type. A tagless switch whose case is `y == 2` with `y` an interface renders the comparison as a pattern,
-and its constant takes the same cast: `case {} when y is (nint)2:`.
+and its constant takes the same cast: `case {} when y is (nint)2:`. A tagless switch compares each label with
+`true`, so a label that is itself an interface (`switch i := any(true); { case i:`) is `case {} when AreEqual(i, true):`.
+(Guarded by `GoTestProgramShapes`.)
 
 A NAMED untyped complex constant (`case C:` with `const C = 2 + 3i`) is not covered: it renders as a wrapper
 the cast does not reach. It is the same gap as boxing that constant into any interface (`fmt.Println(C)`),

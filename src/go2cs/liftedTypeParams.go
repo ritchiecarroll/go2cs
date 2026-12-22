@@ -93,6 +93,11 @@ func liftCapturedTypeParams(t types.Type) []*types.TypeParam {
 				// (`type both interface{ getter; setter }`) lifted binding nothing (CS0246).
 				walk(typ.Underlying())
 
+				// Its lift binds the others too (localBoundTypeParams), and so must whatever names it.
+				for _, typeParam := range localBoundTypeParams(typ) {
+					found[typeParam] = true
+				}
+
 				// A generic one also mentions parameters it declares itself (`type LI[T any] interface{ String() T }`),
 				// which it captures from nothing.
 				for i := 0; i < typ.TypeParams().Len(); i++ {
@@ -128,6 +133,40 @@ func functionLocalNamed(named *types.Named) bool {
 	obj := named.Obj()
 
 	return obj != nil && obj.Pkg() != nil && obj.Parent() != nil && obj.Parent() != obj.Pkg().Scope()
+}
+
+// localBoundTypeParams returns the type parameters in scope where a FUNCTION-LOCAL defined type is declared: a generic
+// function's, or its receiver's. A defined type is a type of its own per instantiation of the function that declares
+// it, whether or not it names a parameter: with `type key struct{}` in `func keyOf[T any]() any`, keyOf[int]() and
+// keyOf[string]() are values of two types. Its lift binds them all (`keyOf_key<T>`); bound to those it names only, it was
+// one C# type, whose values compared equal, met in one map key and matched each other's type assertions.
+//
+// It returns nil for a type that lifts otherwise: one that declares parameters of its own binds those
+// (getGenericDefinition), a pointer type has no generic form (genericNamedPointerRefusal.go), and an interface, which is
+// no value's dynamic type, binds what it mentions (liftCapturedTypeParams).
+func localBoundTypeParams(named *types.Named) []*types.TypeParam {
+	if !functionLocalNamed(named) || named.TypeParams().Len() > 0 {
+		return nil
+	}
+
+	switch named.Underlying().(type) {
+	case *types.Pointer, *types.Interface:
+		return nil
+	}
+
+	var bound []*types.TypeParam
+
+	for scope := named.Obj().Parent(); scope != nil && scope != named.Obj().Pkg().Scope(); scope = scope.Parent() {
+		for _, name := range scope.Names() {
+			if typeName, ok := scope.Lookup(name).(*types.TypeName); ok {
+				if typeParam, isTypeParam := typeName.Type().(*types.TypeParam); isTypeParam {
+					bound = append(bound, typeParam)
+				}
+			}
+		}
+	}
+
+	return bound
 }
 
 // localTypeArgs returns, for a FUNCTION-LOCAL named type that closes over the enclosing function's type parameters

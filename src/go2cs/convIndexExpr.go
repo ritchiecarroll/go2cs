@@ -17,6 +17,10 @@ import (
 )
 
 func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprContext) string {
+	if name, ok := v.genericAliasUse(indexExpr); ok {
+		return name
+	}
+
 	// A generic func instantiation used as a value lifts its written type arguments' anonymous structs.
 	v.liftUncalledInstantiationAnonStructs(indexExpr.X, []ast.Expr{indexExpr.Index})
 

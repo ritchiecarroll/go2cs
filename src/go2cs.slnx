@@ -464,9 +464,13 @@
     <Project Path="tests/Behavioral/FuncLiteralAfterCallInSlice/FuncLiteralAfterCallInSlice.csproj" />
     <Project Path="tests/Behavioral/FuncNamedMain/FuncNamedMain.csproj" />
     <Project Path="tests/Behavioral/GeneratedSuffixGoFile/GeneratedSuffixGoFile.csproj" />
+    <Project Path="tests/Behavioral/GenericEmptyInterface/GenericEmptyInterface.csproj" />
+    <Project Path="tests/Behavioral/GenericEmptyInterface/lib/GenericEmptyInterface.lib.csproj" />
+    <Project Path="tests/Behavioral/GenericFuncLocalIdentity/GenericFuncLocalIdentity.csproj" />
     <Project Path="tests/Behavioral/GenericFuncLocalNodes/GenericFuncLocalNodes.csproj" />
     <Project Path="tests/Behavioral/GenericLocalTypeNames/GenericLocalTypeNames.csproj" />
     <Project Path="tests/Behavioral/GenericUnsafeLayout/GenericUnsafeLayout.csproj" />
+    <Project Path="tests/Behavioral/GoTestProgramShapes/GoTestProgramShapes.csproj" />
     <Project Path="tests/Behavioral/GenericStringConstConcatArg/GenericStringConstConcatArg.csproj" />
     <Project Path="tests/Behavioral/GotoLoopVariables/GotoLoopVariables.csproj" />
     <Project Path="tests/Behavioral/HexFloatComplex/HexFloatComplex.csproj" />

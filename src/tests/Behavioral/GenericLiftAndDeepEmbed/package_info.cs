@@ -92,12 +92,12 @@ public static partial class main_package
     [GoLocalName("outer")] [GoValueClone("@in")] internal partial struct fieldThroughLocal_outer<K> {}
     [GoValueClone("v")] internal partial struct gval<T> {}
     internal partial struct label {}
-    [GoLocalName("ap")] internal partial struct localKinds_ap<V> {}
-    [GoLocalName("arr")] internal partial struct localKinds_arr<V> {}
-    [GoLocalName("ch")] internal partial struct localKinds_ch<V> {}
-    [GoLocalName("nest")] internal partial struct localKinds_nest<V> {}
+    [GoLocalName("ap")] internal partial struct localKinds_ap<K, V> {}
+    [GoLocalName("arr")] internal partial struct localKinds_arr<K, V> {}
+    [GoLocalName("ch")] internal partial struct localKinds_ch<K, V> {}
+    [GoLocalName("nest")] internal partial struct localKinds_nest<K, V> {}
     [GoLocalName("ks")] internal partial struct localOneOfTwo_ks<K, V> {}
-    [GoLocalName("vs")] internal partial struct localOneOfTwo_vs<V> {}
+    [GoLocalName("vs")] internal partial struct localOneOfTwo_vs<K, V> {}
     [GoLocalName("tagged")] [GoValueClone("v")] internal partial struct localWrapped_tagged<T> {}
     [GoLocalName("wrap")] [GoValueClone("gval")] internal partial struct localWrapped_wrap<T> {}
     [GoLocalName("ts")] internal partial struct size_ts<T> {}

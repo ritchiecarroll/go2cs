@@ -756,3 +756,20 @@
        RecoverWithoutRuntime; GolibTests RuntimeErrorPanicValueTests, RuntimeErrorClassesTests, NilPanicHookTests,
        NestedUnhashableKeyTests. Go's test/recover2.go and maplinear.go match; interface/embed3.go also needs the
        promotion of an unexported method through an embed. -->
+- SEAT claude/c3-conformance-4 — **Fixed: a type declared in a generic function was one type for every instantiation.**
+  With `func key[T any]() any { type key struct{}; return key{} }`, `key[int]() == key[string]()` was true, the two were
+  one key of a map, and a type assertion in one instantiation matched a value of the other. Only a type that names the
+  type parameter was right. Each instantiation now has its own, and `%T` prints `main.key[int]` as Go does. This
+  shortens the Known issues entry of the same subject to pointer types and types with parameters of their own.
+  <!-- src/go2cs/liftedTypeParams.go localBoundTypeParams; behavioral row GenericFuncLocalIdentity. Go's
+       test/typeparam/nested.go; its types with parameters of their own stay a known issue. -->
+- SEAT claude/c3-conformance-4 — **More Go shapes convert.** A generic type over the empty interface
+  (`type E[T any] interface{}`), which did not build, or was refused when written `type A[T any] any`; a type switch case
+  on a struct over a type parameter (`case struct{ a, b T }:`); an alias, in a generic function, of a type that uses its
+  parameters; methods named `_`; `append(s)` with no values on a defined slice type; a switch without a tag whose case is
+  an interface; and `go f(p)` or `defer f(p)` where `p` is of a defined pointer, slice, map or channel type and the
+  parameter is of the type under it.
+  <!-- src/go2cs/typeNameResolution.go genericAliasTarget, convStructType.go, visitFuncDecl.go, visitSwitchStmt.go,
+       convCallExpr.go; behavioral rows GenericEmptyInterface, GoTestProgramShapes. Found by Go's own test programs
+       typeparam/issue50109b, issue47925b, typeswitch1, typeswitch2, blank, interface/fail, append, switch, chan/powser1
+       and chan/powser2, all ten the same as Go now. -->

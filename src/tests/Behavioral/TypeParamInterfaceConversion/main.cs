@@ -133,7 +133,7 @@ internal static partial @string arg<T>(T v)
     return take(((any)(v).OrTypedNilOf())?._<namer>());
 }
 
-internal partial struct elems_holder /*dyn*/ {
+internal partial struct elems_holder<T> /*dyn*/ {
     internal namer n;
 }
 
@@ -146,7 +146,7 @@ internal static partial @string elems<T>(T v)
     var m = new map<@string, namer>{["k"] = ((any)(v.ΔCopy()).OrTypedNilOf())?._<namer>()};
     var c = new channel<namer>(1);
     c.ᐸꟷ(((any)(v.ΔCopy()).OrTypedNilOf())?._<namer>());
-    var h = new elems_holder(n: ((any)(v.ΔCopy()).OrTypedNilOf())?._<namer>());
+    var h = new elems_holder<T>(n: ((any)(v.ΔCopy()).OrTypedNilOf())?._<namer>());
     return s[1].Name() + m["k"].Name() + (ᐸꟷ(c)).Name() + h.n.Name();
 }
 

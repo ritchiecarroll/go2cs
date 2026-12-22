@@ -1179,6 +1179,13 @@ so its method group neither infers nor converts to `Action<T>`; the temp-param l
 `defer`'s eager-argument evaluation: `defer(ᴛ1 => builtin.close(ᴛ1), returned, ref ᒐ);` (net
 `dial.cs`). (Guarded by `DeferCallOrder`'s stopFn + close(drained) shapes, output-compared vs Go.)
 
+## An argument of a defined type is cast to the parameter's unnamed type
+Go assigns a value of a defined pointer, slice, map, channel or array type to the unnamed type under it, and the reverse.
+A direct C# call converts it implicitly, but `goǃ(f, x)` and `defer(f, x, ref ᒐ)` infer their type arguments from `x`
+alone, and `Action<PS>` does not take the method group `f(ж<dch>)` (CS0123). The argument is cast, so `go split(U)` with
+`type PS *dch` and `func split(in *dch)` is `goǃ(split, (ж<dch>)(U))`. (Guarded by `GoTestProgramShapes`; found by Go's
+`test/chan/powser1.go`.)
+
 ## A value-returning goroutine callee is wrapped in a discarding lambda
 Go's `go f(…)` discards `f`'s result. Every `goǃ` runtime overload takes a **void** `Action<…>`
 delegate, so a value-returning callee passed as a bare method group binds no overload (CS0407 "no
