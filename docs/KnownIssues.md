@@ -332,9 +332,9 @@ two container types equal. Two things follow. A cure is planned for a later rele
   `chan (<-chan int)`, and `Call` of a `func(<-chan int)`. Go runs all five. The panic names the types, for example
   `reflect.Value.SetMapIndex: value of type chan int is not assignable to type chan int`.
 
-A struct field, and a variable set through a pointer to it, answer as in Go. A directional channel that is nil because
-nothing was stored into it (an element of `make([]<-chan int, 2)`, a map miss, a receive from a closed channel) also
-prints `chan int`. Workarounds: for reading, ask the value again,
+A struct field, and a variable set through a pointer to it, answer as in Go. A nil directional channel has nothing on it
+to ask: one that `reflect` reads from a slice or a map, or that a generic function receives as its `T` and converts to
+`any`, asserts and prints as `chan int`. Workarounds: for reading, ask the value again,
 `e = reflect.ValueOf(e.Interface())`, and its type and its answers are Go's. For writing, store the channel in Go code
 (`m[k] = recv`, `s = append(s, recv)`) or call the func directly.
 <!-- 2026-12-21 (C2, claude/c2-chan-direction-literals), replacing i9's 2026-12-20 entry "A channel converted to one direction is
@@ -379,6 +379,11 @@ Go array has no array<T> to dereference`. Go reads and writes `k`. Each is a pan
 
 **Cause.** go2cs keeps a Go array in a C# array of its element type, and the bytes of a `uint64` have none.
 
+An array pointer converted from the slice and only read where it stands works: `*(*[4]byte)(b)` used as a value,
+`(*[4]byte)(b)[i]` where `i` calls no function, and a method with a value receiver. A pointer that is kept,
+`a := (*[8]byte)(b)`, is refused even when the program only reads through it: write `a := b[:8:8]` to share the memory, or
+`a := [8]byte(b)` to copy it.
+
 **Workaround.** Use a slice, which shares the memory: `b[:4:4]` for `(*[4]byte)(b)`, and `p[:]` for `p`,
 as in `q := p[:]; q[0] = 1`. The value form
 `[4]byte(b)` copies the elements, as in Go. A slice whose elements are the array's own size, such as an `[8]byte` read as
@@ -387,7 +392,8 @@ as in `q := p[:]; q[0] = 1`. The value form
      (B now; array<T> over native memory is its own seat). At the base unsafe.Slice copied here, so these read right and
      lost their writes; sharing the memory made (*[4]byte)(b) throw a .NET IndexOutOfRangeException that ended the
      process. A slice over C memory did that before. Pinned by UnsafeSliceArrayPointerTests
-     .KnownIssueAnArrayPointerOverAViewIsRefusedByNamePinned; a cure turns it red and retires this entry. -->
+     .KnownIssueAnArrayPointerOverAViewIsRefusedByNamePinned; a cure turns it red and retires this entry. The reads:
+     claude/c1-array-copy-spelling, the row SliceToArrayPointerAlias ("view" lines). -->
 
 ## An array inside a struct or an array, and its own first element, are unequal as `unsafe.Pointer` {#an-array-inside-a-struct-or-an-array-and-its-own-first-element-are-unequal-as-unsafe-pointer}
 
@@ -2123,7 +2129,7 @@ defines the type.
 
 ## A few generic shapes declared inside a function do not build {#a-few-generic-shapes-declared-inside-a-function-do-not-build}
 
-**Symptom.** The converted package fails to build (CS0246, CS1503 or CS0029) at one of these Go shapes:
+**Symptom.** The converted package fails to build (CS0246, CS1503, CS1061 or CS0029) at one of these Go shapes:
 
 - a generic type declared inside a function and instantiated there:
   `func run[T any](v T) { type L[K any] struct{ K K }; l := L[T]{v} }`;
@@ -2132,7 +2138,10 @@ defines the type.
 - two generic functions that return the same anonymous struct with their type parameters in a different
   order: `func ga[K comparable, V any]` and `func gb[V any, K comparable]`, both returning `[]struct{ K K; V V }`;
 - a value of an anonymous struct returned by a generic function passed where the same struct is spelled with
-  concrete types: `plain(r[0])` with `r := pairs("a", 1)` and `func plain(e struct{ Key string; Val int })`.
+  concrete types: `plain(r[0])` with `r := pairs("a", 1)` and `func plain(e struct{ Key string; Val int })`;
+- a pointer to a generic struct's field of an unnamed struct type, or a slice, array or map of such structs, where the
+  struct is written with concrete types: `var p *struct{ X int } = &u.F` with `type U[T any] struct{ F struct{ X T } }`
+  and `var u U[int]`. The struct itself converts: `u.F = struct{ X int }{3}` builds.
 
 **Cause.** go2cs gives an anonymous or local type in a generic function a C# name of its own with the function's
 type parameters (`pairs_R0<K, V>`). Go treats the struct as one type whatever its spelling; in C# the lifted
@@ -3038,6 +3047,29 @@ or convert through a type of the converting package that forwards the methods th
      Pinned by KnownIssueTwoClosedConversionsBetweenTheSameTwoGenericInterfacesCollidePinned (src/tests/GenTests,
      GenericSourceInterfaceAdapterTests.cs), which asserts CS0102 on GetterᴠLister from the two closed records; a cure
      turns it red and retires this entry. Population: std 0, behavioral 0 interface-sourced sites with a generic source at the base. -->
+
+## Two instantiations of one generic type, converted to one instantiation of a generic interface, do not build {#two-instantiations-of-one-generic-type-converted-to-one-instantiation-of-a-generic-interface-do-not-build}
+
+**Symptom.** A package converts pointers to two instantiations of another package's generic type to one instantiation
+of a generic interface whose methods do not mention its type parameter (`type Tagged[U any] interface{ Name() string }`,
+then `var a lib.Tagged[string] = &lib.TBox[int]{V: 1}` and `var b lib.Tagged[string] = &lib.TBox[bool]{V: true}`), and
+the converted project fails to build with CS0102: the type already contains a definition for `lib_TBoxжTagged`. An
+internal test that converts two instantiations of its own package's generic type this way fails the same way.
+
+**Cause.** When the interface is generic and its type arguments are not the type's own, each conversion is recorded
+by its closed instantiation, and the C# pointer adapter for such a record is named from the type and the interface
+without their type arguments, so both conversions get one adapter name. A non-generic interface every instantiation
+satisfies, or a generic interface over the type's own parameters, is one generic adapter and does not collide.
+
+**Workaround.** Convert one of the two through a type of the converting package that forwards the methods the
+interface needs, as for the entries above.
+<!-- 2026-12-21, G g-wbf seat (white-box closed-instance follow-up: SF1 + NOTE 2 cured, COORD order: KnownIssues line
+     plus pin acceptable for NOTE 3 if not curable small). Measured with built probes (windows, -tests -test-action all)
+     at the seat base 16358a5f47 and at the cure: CS0102 on n3two_tboxжTagged (internal test) and n3two_TBoxжTagged
+     (a foreign consumer), with CS0111, CS8646 and CS0579 beside them, identical at both; go test passes both packages.
+     The single-instance case (A's NOTE 3) is cured by the seat: it keeps its closed record and the cast names the
+     closed class bare. Pinned by TestTwoInstancesToOneClosedGenericInterfacePinned (src/go2cs), which asserts both
+     closed records and both casts naming lib_TBoxжTagged; a cure changes the casts and retires this entry. -->
 
 ## A generic type converted to one generic interface by two choices of its type parameters does not build {#a-generic-type-converted-to-one-generic-interface-by-two-choices-of-its-type-parameters-does-not-build}
 
@@ -4071,6 +4103,15 @@ Workaround: write the implicit form, `f := p.Set` or `p.Keep(v)`, or wrap the me
      no field is selected off the dereference, so it is the same receiver-FORM choice as the method value, not a path
      rewrite. Measured at f1e5501526 (runs/dset/km): `p.nilcheck().Keep(v)` in a `this ref plain p` method, while
      `p.Keep(v)` takes the box. Pinned by the same test. -->
+
+## After a `//line` comment, `runtime.Caller` reports the real file with the comment's line number {#line-comment-names-another-file}
+
+Go's `//line gram.y:123` comment, which code generators such as goyacc write, renames the lines after it: a
+`runtime.Caller`, a stack trace or a panic there reads `gram.y:123`. The converted program takes the line number from the
+comment and keeps the name of the Go file it was converted from, `parser.go:123`. The program itself runs as in Go. Read
+the number against the file the comment names.
+<!-- 2026-12-22 (lane R; COORD 20261222T092610Z ruled it one line here): Go's test/fixedbugs/issue18149.go and
+     issue22662.go, at c166309560. The position map records one Go file per converted file. -->
 
 ## Taking an address through a nil embedded pointer panics at the first use {#address-through-a-nil-embedded-pointer}
 

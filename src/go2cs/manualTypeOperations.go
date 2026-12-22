@@ -810,6 +810,10 @@ var manualConversionFuncs = map[string]map[string]goosScope{
 		// conversion:  is , not ". typestring_impl.cs answers a managed-backed descriptor with its Go
 		// spelling (GoReflect.GoTypeName, the renderer maps' typeString uses) and keeps Go's body for the rest.
 		"rtype.string": goosAny,
+		// rtype.pkgpath, the same root: a synthesized descriptor has no uncommon data, so the converted body viewed a
+		// struct's descriptor as a structtype and panicked while TypeAssertionError.Error built the text of a failed
+		// assertion between two types of one name.
+		"rtype.pkgpath": goosAny,
 		// traceMap's node lives in Go-layout memory: newTraceMapNode reinterprets traceRegionAlloc
 		// bytes as a reference-bearing traceMapNode. It is allocated managed instead (tracemap_impl.cs).
 		"traceMap.newTraceMapNode": goosAny,

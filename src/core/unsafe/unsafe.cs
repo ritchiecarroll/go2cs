@@ -2080,6 +2080,18 @@ public static uintptr Sizeof<T>(T x) {
 public static uintptr Offsetof(Type structType, string fieldName) {
     // A field stored as a layout twin keeps its Go name on its [GoTwinField], not as its C# name; the twin has the
     // generic struct's layout, so its offset is the Go field's.
+    //
+    // Go's own offset, from the layout Sizeof and reflect use. The CLR's places a type argument that holds a reference
+    // first, so in a generic struct over a string the two differ, and Marshal refuses some generic structs outright.
+    if (GoReflect.GoFieldOffsets(structType) is { } offsets) {
+        GoReflect.GoFieldInfo[] fields = GoReflect.GoFields(structType);
+
+        for (int i = 0; i < fields.Length; i++) {
+            if (fields[i].Name == fieldName)
+                return (uintptr)(nuint)offsets[i];
+        }
+    }
+
     string storageName = GoReflect.GoFieldNamed(structType, fieldName)?.Name ?? fieldName;
     return (uintptr)Marshal.OffsetOf(structType, storageName);
 }

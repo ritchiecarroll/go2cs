@@ -202,6 +202,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [An INTERFACE map key compares by Go equality, never by adapter identity](maps-and-channels.md#an-interface-map-key-compares-by-go-equality-never-by-adapter-identity)
   - [Named map types and constrained map access](maps-and-channels.md#named-map-types-and-constrained-map-access)
   - [Named channel types](maps-and-channels.md#named-channel-types)
+  - [A channel's direction decides an assertion, a type switch and interface equality](maps-and-channels.md#a-channels-direction-decides-an-assertion-a-type-switch-and-interface-equality)
   - [A GENERIC defined map, channel, slice or basic type keeps its type parameters](maps-and-channels.md#a-generic-defined-map-channel-slice-or-basic-type-keeps-its-type-parameters)
   - [A function-LOCAL named type declaration hoists to member level (slice/map/channel/array/pointer)](maps-and-channels.md#a-function-local-named-type-declaration-hoists-to-member-level-slicemapchannelarraypointer)
   - [An embedded field's NAME is the UNQUALIFIED type name (dot-imported embeds)](maps-and-channels.md#an-embedded-fields-name-is-the-unqualified-type-name-dot-imported-embeds)
@@ -320,6 +321,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
 - **[Struct Types](struct-types.md)**
   - [Lifted anonymous structs embedding an interface](struct-types.md#lifted-anonymous-structs-embedding-an-interface)
   - [An anonymous struct lifts from ANY depth of its declared type](struct-types.md#an-anonymous-struct-lifts-from-any-depth-of-its-declared-type)
+  - [A generic struct's field of an unnamed struct lifts generic over the parameters it names](struct-types.md#a-generic-structs-field-of-an-unnamed-struct-lifts-generic-over-the-parameters-it-names)
   - [A defined map type lifts an anonymous key or value, as a defined array lifts its element](struct-types.md#a-defined-map-type-lifts-an-anonymous-key-or-value-as-a-defined-array-lifts-its-element)
   - [A global addressed only by the package's own `_test.go` is still heap-boxed](struct-types.md#a-global-addressed-only-by-the-packages-own-_testgo-is-still-heap-boxed)
   - [Astral rune literals](struct-types.md#astral-rune-literals)

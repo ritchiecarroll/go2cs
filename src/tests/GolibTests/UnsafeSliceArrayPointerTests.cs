@@ -241,6 +241,28 @@ public class UnsafeSliceArrayPointerTests
         Assert.AreEqual((byte)'R', b[3], "and so does the second's");
     }
 
+    // `(*[4]byte)(b)[i]`, read where it stands: the slice's own array where it has one, and a copy of a view's elements.
+    [TestMethod]
+    public void AnArrayOnlyReadSharesASliceAndCopiesAView()
+    {
+        slice<byte> s = new byte[] { 1, 2, 3, 4, 5, 6 }.slice();
+        array<byte> shared = go.array<byte>.Read(s[1..], 4);
+        s[2] = 30;
+        Assert.AreEqual((nint)4, shared.Length);
+        Assert.AreEqual((byte)30, shared[1], "a slice's array is shared, so a loop over i copies nothing");
+
+        ref ulong k = ref heap(0x4847464544434241UL, out ж<ulong> Ꮡk);
+        slice<byte> b = @unsafe.Slice(Ꮡk.Reinterpret<ulong, byte>(), 8);
+        array<byte> copied = go.array<byte>.Read(b, 8);
+        b[1] = (byte)'x';
+        Assert.AreEqual((byte)'H', copied[7]);
+        Assert.AreEqual((byte)'B', copied[1], "a view has no array to share");
+        Assert.AreEqual((nint)0, go.array<byte>.Read(default, 0).Length);
+
+        Refused(() => go.array<byte>.Read(s, 7), "cannot convert slice with length 6 to array or pointer to array with length 7");
+        Refused(() => go.array<byte>.Read(b, 9), "cannot convert slice with length 8 to array or pointer to array with length 9");
+    }
+
     // The array pointer over a view keeps the value the view is of.
     [TestMethod]
     public void AnArrayPointerOverAViewKeepsItsStorageAlive()

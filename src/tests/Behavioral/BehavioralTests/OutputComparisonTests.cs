@@ -263,6 +263,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckArrayPassByValue() => CheckTarget("ArrayPassByValue");
 
     [TestMethod]
+    public void CheckArrayPointerConversion() => CheckTarget("ArrayPointerConversion");
+
+    [TestMethod]
     public void CheckArrayPointerElementAlias() => CheckTarget("ArrayPointerElementAlias");
 
     [TestMethod]
@@ -443,6 +446,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckCgoPseudoPackageTypes() => CheckTarget("CgoPseudoPackageTypes");
 
     [TestMethod]
+    public void CheckChanDirectionAssert() => CheckTarget("ChanDirectionAssert");
+
+    [TestMethod]
     public void CheckChanDirectionChain() => CheckTarget("ChanDirectionChain");
 
     [TestMethod]
@@ -542,6 +548,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckComparableMethodPointerWitness() => CheckTarget("ComparableMethodPointerWitness");
 
     [TestMethod]
+    public void CheckComplexConstCompare() => CheckTarget("ComplexConstCompare");
+
+    [TestMethod]
     public void CheckComplexConstContext() => CheckTarget("ComplexConstContext");
 
     [TestMethod]
@@ -569,7 +578,25 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckCompositeLiteralElements() => CheckTarget("CompositeLiteralElements");
 
     [TestMethod]
+    public void CheckConstExprCSharpRefuses() => CheckTarget("ConstExprCSharpRefuses");
+
+    [TestMethod]
+    public void CheckConstExprTypeSlotKinds() => CheckTarget("ConstExprTypeSlotKinds");
+
+    [TestMethod]
+    public void CheckConstExprTypeSlots() => CheckTarget("ConstExprTypeSlots");
+
+    [TestMethod]
     public void CheckConstShadowsParam() => CheckTarget("ConstShadowsParam");
+
+    [TestMethod]
+    public void CheckConstShiftAtOperandWidth() => CheckTarget("ConstShiftAtOperandWidth");
+
+    [TestMethod]
+    public void CheckConstSignLedOperand() => CheckTarget("ConstSignLedOperand");
+
+    [TestMethod]
+    public void CheckConstStepPastInt64() => CheckTarget("ConstStepPastInt64");
 
     [TestMethod]
     public void CheckConstSubexprOverflow() => CheckTarget("ConstSubexprOverflow");
@@ -662,6 +689,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckDeferClosure() => CheckTarget("DeferClosure");
 
     [TestMethod]
+    public void CheckDeferDerefParam() => CheckTarget("DeferDerefParam");
+
+    [TestMethod]
     public void CheckDeferDiscardedMultiValue() => CheckTarget("DeferDiscardedMultiValue");
 
     [TestMethod]
@@ -744,6 +774,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckDefinedArrayConversion() => CheckTarget("DefinedArrayConversion");
+
+    [TestMethod]
+    public void CheckDefinedChainCompare() => CheckTarget("DefinedChainCompare");
 
     [TestMethod]
     public void CheckDefinedComplexConst() => CheckTarget("DefinedComplexConst");
@@ -1449,6 +1482,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckGenericTypeNameCompanion() => CheckTarget("GenericTypeNameCompanion");
+
+    [TestMethod]
+    public void CheckGenericUnnamedStructFields() => CheckTarget("GenericUnnamedStructFields");
 
     [TestMethod]
     public void CheckGenericUntypedConstInfer() => CheckTarget("GenericUntypedConstInfer");

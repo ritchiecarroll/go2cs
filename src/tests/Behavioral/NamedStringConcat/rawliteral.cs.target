@@ -64,10 +64,10 @@ z
 """u8.Raw()), n == ((descName)("""
 m
 n
-"""u8.Raw())), len(typed + """
+"""u8.Raw())), len(typed + ((descName)"""
 
 t
-""".Raw()), len(typed + ((descName)((@string)(new byte[]{0xff})))), len(takeName(typed + ((descName)"""
+"""u8.Raw())), len(typed + ((descName)((@string)(new byte[]{0xff})))), len(takeName(typed + ((descName)"""
 
 u
 

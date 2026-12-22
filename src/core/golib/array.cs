@@ -141,7 +141,7 @@ internal static class GoArrayElement<T>
 [Serializable]
 [System.Diagnostics.DebuggerDisplay("len = {Length}")]
 [System.Diagnostics.DebuggerTypeProxy(typeof(array<>.DebugView))]
-public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>, IEquatable<IArray>, IGoZeroShaped, IGoEquatable, IGoValueAssign<array<T>>, IUnsizedArray
+public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>, IEquatable<IArray>, IGoZeroShaped, IGoEquatable, IGoValueAssign<array<T>>, IUnsizedArray, IGoArrayStorage<array<T>, T>
 {
     // A default array (no constructor ran) has no backing at all, where every array the conversion builds has one,
     // even an empty [0]T. Reflection reads that as "no length was recorded" rather than as length 0.
@@ -243,6 +243,15 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         m_length = length;
     }
 
+    static array<T> IGoArrayStorage<array<T>, T>.ElementsOf(ref array<T> self) => self;
+
+    static array<T> IGoArrayStorage<array<T>, T>.FromElements(array<T> elements) => elements;
+
+    // This array's window with its element type hidden, and back (GoArrayShape).
+    internal SharedElements Share() => new(m_array, m_low, m_length);
+
+    internal static array<T> OverShared(in SharedElements shared) => new((T[])shared.Backing!, shared.Low, shared.Length);
+
     /// <summary>
     /// Go's slice-to-array-POINTER conversion, <c>(*[N]T)(s)</c> (Go 1.17): an array that ALIASES
     /// the slice's own backing storage rather than a snapshot of it.
@@ -278,6 +287,17 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
             ? new array<T>([], 0, 0)
             : new array<T>(source.m_array, (int)source.Low, (int)length);
     }
+
+    /// <summary>
+    /// The array of a conversion <c>(*[N]T)(s)</c> that is only read where it stands, as <c>(*[8]byte)(b)[i]</c> is.
+    /// </summary>
+    /// <param name="source">Slice whose first <paramref name="length"/> elements the array holds.</param>
+    /// <param name="length">Go array length <c>N</c>; the slice must be at least this long.</param>
+    /// <returns><see cref="Alias"/>'s window, which copies nothing, or a copy where the slice is a view of other memory and
+    /// has no array to share. A read cannot tell the two apart; a write could, so the converter emits
+    /// <see cref="Alias"/> for one.</returns>
+    public static array<T> Read(slice<T> source, nint length) =>
+        source.IsNativeBacked ? new array<T>(source, length) : Alias(source, length);
 
     /// <summary>
     /// Go's slice-to-array-POINTER conversion, <c>(*[N]T)(s)</c>, as a POINTER: the aliasing window of

@@ -115,6 +115,10 @@ internal static void lengths() {
     ref var k = ref heap<scalars>(new scalars(1, 2, 3), out var Ꮡk);
     compare("over a struct", @unsafe.Pointer.ToArray<uint64>(@unsafe.Pointer.FromPinnedBox(Ꮡk), 1).OrTypedNil(1L), @unsafe.Pointer.ToArray<uint64>(@unsafe.Pointer.FromPinnedBox(Ꮡk), 2).OrTypedNil(2L));
     compare("over a struct, one length", @unsafe.Pointer.ToArray<uint64>(@unsafe.Pointer.FromPinnedBox(Ꮡk), 2).OrTypedNil(2L), @unsafe.Pointer.ToArray<uint64>(@unsafe.Pointer.FromPinnedBox(Ꮡk), 2).OrTypedNil(2L));
+    ref var named = ref heap(new Buf(), out var Ꮡnamed);
+    compare("another array type", Ꮡnamed.Reinterpret<Buf, array<nint>>(), Ꮡ(array<nint>.Alias(named[..], 4)).OrTypedNil(4L));
+    compare("another array type, moved", Ꮡnamed.Reinterpret<Buf, array<nint>>(), @unsafe.Pointer.ToArray<nint>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡnamed.at<nint>(1)), -8), 4).OrTypedNil(4L));
+    compare("and back", (Ꮡnamed.Reinterpret<Buf, array<nint>>()).Reinterpret<array<nint>, Buf>(), Ꮡnamed);
     compare("nil", ж<array<nint>>.NilBoxOfDims(2L), ж<array<nint>>.NilBoxOfDims(4L));
     var (p, moved) = (Ꮡa, @unsafe.Pointer.ToArray<nint>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡa.at<nint>(1)), -8), 4));
     fmt.Println("a moved key", p == moved, GoReflect.WithMapKeyDims(new map<ж<array<nint>>, nint>{[p] = 1}, 4)[moved], GoReflect.WithMapKeyDims(new map<ж<array<nint>>, nint>{[moved] = 1}, 4)[p]);
@@ -144,9 +148,9 @@ internal static void typed() {
     fmt.Println("slice", p == q, p == w, same(p, q), p != q);
     fmt.Println("variable", Ꮡ(array<nint>.Alias(a[..], 4)) == Ꮡa, Ꮡa == Ꮡa, p == Ꮡa);
     var b = Ꮡ((Buf)array<nint>.Alias(s, 4));
-    fmt.Println("defined", b == Ꮡ((Buf)array<nint>.Alias(s, 4)), Ꮡ(b.Value.Value) == p, b == Ꮡ((Buf)array<nint>.Alias(s[1..], 4)));
+    fmt.Println("defined", b == Ꮡ((Buf)array<nint>.Alias(s, 4)), b.Reinterpret<Buf, array<nint>>() == p, b == Ꮡ((Buf)array<nint>.Alias(s[1..], 4)));
     ref var named = ref heap(new Buf(), out var Ꮡnamed);
-    fmt.Println("defined variable", Ꮡ((Buf)array<nint>.Alias(named[..], 4)) == Ꮡnamed, Ꮡ((Ꮡnamed).Value.Value) == Ꮡ(array<nint>.Alias(named[..], 4)));
+    fmt.Println("defined variable", Ꮡ((Buf)array<nint>.Alias(named[..], 4)) == Ꮡnamed, Ꮡnamed.Reinterpret<Buf, array<nint>>() == Ꮡ(array<nint>.Alias(named[..], 4)));
     ref var c = ref heap<array<nint>>(a.Clone(), out var Ꮡc);
     fmt.Println("copy", Ꮡc == Ꮡa, Ꮡ(array<nint>.Alias(c[..], 4)) == Ꮡa);
 

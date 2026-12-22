@@ -5,8 +5,11 @@
 // that can be found in the LICENSE file.
 
 using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Threading;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
 using go.golib;
@@ -41,6 +44,28 @@ public class PointerPlaceContractTests
         internal array<nint> arr;
 
         internal static ref array<nint> Ꮡarr(ref holder instance) => ref instance.arr;
+    }
+
+    // The go2cs-gen shape of `type arr [4]int`: one reference, published by the first use.
+    private struct Quad(array<nint> value) : IArray<nint>, IGoArrayStorage<Quad, nint>
+    {
+        private StrongBox<array<nint>>? m_value = new(value);
+
+        private array<nint> Value => m_value is { } held ? held.Value : (Interlocked.CompareExchange(ref m_value, new(new array<nint>(4)), null) ?? m_value).Value;
+
+        public nint[] Source => Value.Source;
+        Array? IArray.Source => Value.Source;
+        public nint Length => Value.Length;
+        public ref nint this[nint index] => ref Value[index];
+        object? IArray.this[nint index] { get => Value[index]; set => Value[index] = (nint)value!; }
+        public Span<nint> ꓸꓸꓸ => Value.ꓸꓸꓸ;
+        public Span<nint> ToSpan() => Value.ToSpan();
+        public object Clone() => new Quad(Value.Clone());
+        IEnumerator IEnumerable.GetEnumerator() => ((IEnumerable)Value).GetEnumerator();
+        IEnumerator<nint> IEnumerable<nint>.GetEnumerator() => ((IEnumerable<nint>)Value).GetEnumerator();
+
+        static array<nint> IGoArrayStorage<Quad, nint>.ElementsOf(ref Quad self) => self.Value;
+        static Quad IGoArrayStorage<Quad, nint>.FromElements(array<nint> elements) => new(elements);
     }
 
     private struct labeled
@@ -365,6 +390,38 @@ public class PointerPlaceContractTests
         Assert.IsTrue(go.ж<array<nint>>.NilBoxOfDims(2) == go.ж<array<nint>>.NilBox);
         Assert.IsTrue(go.ж<array<nint>>.NilBox == go.ж<array<nint>>.NilBoxOfDims(4));
         Assert.AreEqual((nint)0, v.a);
+    }
+
+    // A pointer to an array read as a pointer to another array type of the same elements, `(*[4]int)(&b)` with b a defined
+    // array type, beside the same place reached other ways.
+    [TestMethod]
+    public void PointersToArraysOfAnotherType()
+    {
+        ref Quad b = ref heap(new Quad(new array<nint>(4)), out ж<Quad> Ꮡb);
+        ref array<nint> a = ref heap(new array<nint>(4), out ж<array<nint>> Ꮡa);
+        slice<nint> elements = Ꮡb.Reinterpret<Quad, array<nint>>().Value[..];
+
+        Contract<array<nint>>(
+        [
+            ("b", "(*[4]int)(&b)", Ꮡb.Reinterpret<Quad, array<nint>>()),
+            ("b", "again", Ꮡb.Reinterpret<Quad, array<nint>>()),
+            ("b", "(*[4]int)(b[:])", Ꮡ(go.array<nint>.Alias(elements, 4))),
+            ("b", "moved from &b[1]", @unsafe.Pointer.ToArray<nint>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(elements, 1)), -8), 4)),
+            ("a", "&a", Ꮡa),
+            ("nil", "nil", go.ж<array<nint>>.NilBoxOfDims(4))
+        ]);
+
+        Contract<Quad>(
+        [
+            ("b", "&b", Ꮡb),
+            ("b", "(*Quad)((*[4]int)(&b))", Ꮡb.Reinterpret<Quad, array<nint>>().Reinterpret<array<nint>, Quad>()),
+            ("a", "(*Quad)(&a)", Ꮡa.Reinterpret<array<nint>, Quad>()),
+            ("a", "(*Quad)(a[:])", Ꮡ(new Quad(go.array<nint>.Alias(a[..], 4)))),
+            ("nil", "nil", go.ж<Quad>.NilBox)
+        ]);
+
+        elements[2] = 5;
+        Assert.AreEqual((nint)5, b[2] + a[2], "the elements are the variable's own");
     }
 
     // Arrays whose elements hold references, over words of a slice and over memory moved to.

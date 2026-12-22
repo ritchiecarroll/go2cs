@@ -155,6 +155,10 @@ func (v *Visitor) liftedNameFor(t types.Type) (string, bool) {
 		return name, true
 	}
 
+	if name := v.genericStructLiftName(t); name != "" {
+		return name, true
+	}
+
 	if len(productionAliasLiftedTypes) == 0 {
 		return "", false
 	}

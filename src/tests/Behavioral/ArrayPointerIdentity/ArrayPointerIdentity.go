@@ -113,6 +113,10 @@ func lengths() {
 	k := scalars{1, 2, 3}
 	compare("over a struct", (*[1]uint64)(unsafe.Pointer(&k)), (*[2]uint64)(unsafe.Pointer(&k)))
 	compare("over a struct, one length", (*[2]uint64)(unsafe.Pointer(&k)), (*[2]uint64)(unsafe.Pointer(&k)))
+	var named Buf
+	compare("another array type", (*[4]int)(&named), (*[4]int)(named[:]))
+	compare("another array type, moved", (*[4]int)(&named), (*[4]int)(unsafe.Add(unsafe.Pointer(&named[1]), -8)))
+	compare("and back", (*Buf)((*[4]int)(&named)), &named)
 	compare("nil", (*[2]int)(nil), (*[4]int)(nil))
 	p, moved := &a, (*[4]int)(unsafe.Add(unsafe.Pointer(&a[1]), -8))
 	fmt.Println("a moved key", p == moved, map[*[4]int]int{p: 1}[moved], map[*[4]int]int{moved: 1}[p])

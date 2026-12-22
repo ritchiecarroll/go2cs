@@ -2108,7 +2108,9 @@ if (h != ((Hash)(sum(default)))) { … }
 
 A defined channel or pointer type compared with the plain type below it (`type queue chan int`,
 `q == c`) takes the same cast, and so does a `switch` on either side of such a pair
-(`case var ᴛ when ᴛ == (grid)a`). Not covered: a public wrapper over a non-public element type, whose
+(`case var ᴛ when ᴛ == (grid)a`). A type over a named array of its own package, `type board grid`, takes it
+too. One over another package's named array, `type local dep.Grid`, has no conversion from the array and keeps
+the bare comparison, which binds golib's `IArray` operator (`DefinedChainCompare`). Not covered: a public wrapper over a non-public element type, whose
 conversion operators the generator omits (see `OmitUnderlyingConversionOperators`), so neither the
 bare comparison nor the cast compiles there; no instance is known. Guarded by the
 `NamedArrayVsUnnamedCompare` and `DefinedPlainCompare` behavioral tests.
