@@ -244,43 +244,43 @@ public class WiderInterfaceAdapterTests
     }
 
     // A type with NO type parameters behind generic interfaces, two of them named Option in two packages. The cast sites
-    // are the converter's: `return None{}` and `return &Count{}` in a function generic over T.
+    // are the converter's: `return None{}` and `return &Count{}` in a function generic over T. The records' package class
+    // comes first, since the generator writes into the first one of the file.
     private const string PlainPackageSource =
         """
-        namespace go
+        namespace go;
+
+        public static partial class probe_package
         {
-            public static partial class other_package
+            public partial struct None
             {
-                public partial interface Option<T>
-                {
-                    int Name();
-                }
+                public int why;
             }
 
-            public static partial class probe_package
+            public partial struct Count
             {
-                public partial struct None
-                {
-                    public int why;
-                }
+                public int n;
+            }
 
-                public partial struct Count
-                {
-                    public int n;
-                }
+            internal static int Name(this None n) => n.why;
 
-                internal static int Name(this None n) => n.why;
+            internal static int Name(this ж<Count> Ꮡc) => ++Ꮡc.Value.n;
 
-                internal static int Name(this ж<Count> Ꮡc) => ++Ꮡc.Value.n;
+            public partial interface Option<T>
+            {
+                int Name();
+            }
 
-                public partial interface Option<T>
-                {
-                    int Name();
-                }
+            internal static Option<T> Find<T>() => new NoneᴠOption<T>(new None());
 
-                internal static Option<T> Find<T>() => new NoneᴠOption<T>(new None());
+            internal static Option<T> Pointer<T>(ж<Count> c) => new CountжOption<T>(c);
+        }
 
-                internal static Option<T> Pointer<T>(ж<Count> c) => new CountжOption<T>(c);
+        public static partial class other_package
+        {
+            public partial interface Option<T>
+            {
+                int Name();
             }
         }
         """;
