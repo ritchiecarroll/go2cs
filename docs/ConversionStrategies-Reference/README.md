@@ -506,6 +506,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [A range-over-int index is `nint` (golib's `range` helper yields Go's `int`)](labels-and-loop-variables.md#a-range-over-int-index-is-nint-golibs-range-helper-yields-gos-int)
   - [Range-over-integer covers EVERY integer type, and the iteration variable keeps the operand's width](labels-and-loop-variables.md#range-over-integer-covers-every-integer-type-and-the-iteration-variable-keeps-the-operands-width)
   - [An index-only range over a slice or array reads no element](labels-and-loop-variables.md#an-index-only-range-over-a-slice-or-array-reads-no-element)
+  - [A range clause that assigns two targets stores the value first when its target reads the key](labels-and-loop-variables.md#a-range-clause-that-assigns-two-targets-stores-the-value-first-when-its-target-reads-the-key)
   - [A blank scalar range variable never emits as `_`](labels-and-loop-variables.md#a-blank-scalar-range-variable-never-emits-as-_)
   - [`for range` over a slice allocates NOTHING — `range(s)` and `GetEnumerator()` return structs](labels-and-loop-variables.md#for-range-over-a-slice-allocates-nothing--ranges-and-getenumerator-return-structs)
   - [`range` over an ARRAY VALUE iterates a COPY — the snapshot is the range EXPRESSION's `ΔRangeSnapshot()`](labels-and-loop-variables.md#range-over-an-array-value-iterates-a-copy--the-snapshot-is-the-range-expressions-δrangesnapshot)
