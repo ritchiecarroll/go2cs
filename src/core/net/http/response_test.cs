@@ -864,7 +864,7 @@ public static void TestResponseContentLengthShortBody(ж<testing.T> t) { GoFrame
         t.Fatal(err);
     }
     var resʗ1 = res;
-    defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+    deferᶠ(resʗ1.Body.Close, ref ᒐ);
     if (res.ContentLength != 123) {
         t.Fatalf("Content-Length = %d; want 123", res.ContentLength);
     }

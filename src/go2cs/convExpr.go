@@ -580,6 +580,12 @@ func getExprContext[TContext ExprContext](contexts []ExprContext) TContext {
 }
 
 func (v *Visitor) convExpr(expr ast.Expr, contexts []ExprContext) string {
+	// A bidirectional channel filling a directional literal slot or send operand takes the direction
+	// re-stamp (markChanDirNarrowSlots), around whatever renders it, a hoisted temp included.
+	if narrowed, marked := v.chanDirNarrowedSlot(expr, contexts); marked {
+		return narrowed
+	}
+
 	// A call or receive the statement hoisted into its prelude reads its temp here (operandOrder.go).
 	if name, hoisted := v.operandTemps[expr]; hoisted {
 		return name
@@ -612,8 +618,9 @@ func (v *Visitor) convExpr(expr ast.Expr, contexts []ExprContext) string {
 		// differ from the float32 rounding of its double: 1 + 2^-24 + 2^-60 rounds to the float32 tie 1 + 2^-24
 		// as a double, and then to 1, where Go's single rounding gives 1 + 2^-23. Only there does the call carry
 		// the float32 value too, for golib's two-value ConvertToType to hand a float32-kind T.
-		if f32, differs := float32OnceRounded(v.info.Types[expr].Value); differs && typeParamHoldsFloat32(tp) {
-			return fmt.Sprintf("builtin.ConvertToType<%s>(%s, %sF)", v.getCSharpTypeName(tp), text, strconv.FormatFloat(float64(f32), 'g', -1, 32))
+		// The two parts of a complex constant round the same way for a complex64 instance.
+		if f32Text, differs := float32OnceRoundedText(v.info.Types[expr].Value); differs && typeParamHoldsFloat32(tp) {
+			return fmt.Sprintf("builtin.ConvertToType<%s>(%s, %s)", v.getCSharpTypeName(tp), text, f32Text)
 		}
 
 		return fmt.Sprintf("builtin.ConvertToType<%s>(%s)", v.getCSharpTypeName(tp), text)
@@ -692,7 +699,7 @@ func (v *Visitor) typeParamConstType(expr ast.Expr) *types.TypeParam {
 		return nil
 	}
 
-	if tp, ok := types.Unalias(tv.Type).(*types.TypeParam); ok && (typeParamIsRealNumeric(tp) || typeParamIsString(tp)) {
+	if tp, ok := types.Unalias(tv.Type).(*types.TypeParam); ok && (typeParamIsNumeric(tp) || typeParamIsString(tp)) {
 		return tp
 	}
 
@@ -710,6 +717,12 @@ func (v *Visitor) typeParamConstType(expr ast.Expr) *types.TypeParam {
 // for a value that is not an integer or that fits no 64-bit integer,
 // and a fold that swallows a named constant keeps its source as a comment, as the other constant folds do
 // (floatContextConstLiteral).
+//
+// A constant with an imaginary part, which only a set of complex types holds, always goes in as its exact value
+// (`2D.i()`, `1D + 2D.i()`), whatever form it was written in: C# computes a mixed real and complex expression with
+// other signs of zero than Go's exact constant (complexConstLiteral), and a named one is an UntypedComplex, which
+// converts implicitly to long and would bind that overload. One written with a zero imaginary part (`1 + 0i`) is the
+// real number it equals.
 func (v *Visitor) typeParamConstText(expr ast.Expr, rendered string) string {
 	tv, ok := v.info.Types[expr]
 
@@ -721,6 +734,21 @@ func (v *Visitor) typeParamConstText(expr ast.Expr, rendered string) string {
 	fitsInt32 := false
 
 	value := tv.Value
+	complexForm := value.Kind() == constant.Complex
+
+	if complexForm {
+		if constant.Sign(constant.Imag(value)) != 0 {
+			complexText, representable := exactComplexConstString(value, false)
+
+			if !representable {
+				return rendered
+			}
+
+			return v.withFoldedConstSource(expr, complexText)
+		}
+
+		value = constant.Real(value)
+	}
 
 	// A float-kind value with no fraction (`1 << 40 * 1.5`, which a set holding an integer requires) renders
 	// as the integer it is. It is not exact in C# even inside int32: a double computes (0.1 + 0.2) * 10 as
@@ -737,7 +765,7 @@ func (v *Visitor) typeParamConstText(expr ast.Expr, rendered string) string {
 	case constant.Int:
 		if i, exact := constant.Int64Val(value); exact {
 			inInt32 := i >= math.MinInt32 && i <= math.MaxInt32
-			fitsInt32 = inInt32 && !floatForm
+			fitsInt32 = inInt32 && !floatForm && !complexForm
 
 			if inInt32 {
 				text = strconv.FormatInt(i, 10)
@@ -787,17 +815,44 @@ func (v *Visitor) typeParamConstText(expr ast.Expr, rendered string) string {
 		}
 	}
 
-	keepsForm := fitsInt32 || !beyond64 && (isBareNumericLiteral(expr) || v.isNamedConstRef(expr) && !namedUntypedMisbinds)
+	keepsForm := fitsInt32 || !beyond64 && !complexForm && (isBareNumericLiteral(expr) || v.isNamedConstRef(expr) && !namedUntypedMisbinds)
 
 	if text == "" || keepsForm {
 		return rendered
 	}
 
+	return v.withFoldedConstSource(expr, text)
+}
+
+// withFoldedConstSource is a folded constant's text, led by its Go source as a comment where the fold swallows the name
+// of a constant.
+func (v *Visitor) withFoldedConstSource(expr ast.Expr, text string) string {
 	if v.containsUntypedNamedConstRef(expr) {
 		return fmt.Sprintf("/* %s */ %s", strings.TrimSpace(v.getPrintedNode(expr)), text)
 	}
 
 	return text
+}
+
+// float32OnceRoundedText renders Go's float32 value of a constant, or its complex64 value where it has an imaginary
+// part, each part the exact value rounded once, and reports whether any part differs from the float32 rounding of its
+// float64 value.
+func float32OnceRoundedText(val constant.Value) (string, bool) {
+	if val != nil && val.Kind() == constant.Complex {
+		if constant.Sign(constant.Imag(val)) != 0 {
+			_, realDiffers := float32OnceRounded(constant.Real(val))
+			_, imagDiffers := float32OnceRounded(constant.Imag(val))
+			text, representable := exactComplexConstString(val, true)
+
+			return text, representable && (realDiffers || imagDiffers)
+		}
+
+		val = constant.Real(val)
+	}
+
+	f32, differs := float32OnceRounded(val)
+
+	return strconv.FormatFloat(float64(f32), 'g', -1, 32) + "F", differs
 }
 
 // float32OnceRounded returns Go's float32 value for a numeric constant, the exact value rounded once, and reports
@@ -813,8 +868,8 @@ func float32OnceRounded(val constant.Value) (float32, bool) {
 	return exact32, float32(f64) != exact32
 }
 
-// typeParamHoldsFloat32 reports whether a type parameter's type set holds a float32-kind type: float32 itself or a
-// type defined over it (`~float32`).
+// typeParamHoldsFloat32 reports whether a type parameter's type set holds a type that rounds to float32: float32 itself
+// or a type defined over it (`~float32`), or complex64, whose two parts are float32.
 func typeParamHoldsFloat32(tp *types.TypeParam) bool {
 	return typeSetHoldsFloat32(tp.Constraint(), map[types.Type]bool{})
 }
@@ -840,7 +895,7 @@ func typeSetHoldsFloat32(t types.Type, seen map[types.Type]bool) bool {
 			}
 		}
 	case *types.Basic:
-		return u.Kind() == types.Float32
+		return u.Kind() == types.Float32 || u.Kind() == types.Complex64
 	}
 
 	return false
@@ -1012,6 +1067,11 @@ func (v *Visitor) convExprCore(expr ast.Expr, contexts []ExprContext) string {
 
 		return rendered
 	case *ast.SliceExpr:
+		// A sliced string literal in a slot that takes no span (slicedLiteralStrings.go).
+		if v.slicedLiteralStrings[exprType] {
+			return "(@string)" + v.convSliceExpr(exprType)
+		}
+
 		// Slicing an ARRAY creates a slice, and `arr[:0]` creates one with nothing to observe: the
 		// record goes on the array's own backing store, which every later reslice shares and so
 		// inherits. Slicing a SLICE re-records the same dims against the same backing, which is a

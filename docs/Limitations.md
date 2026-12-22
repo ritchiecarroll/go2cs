@@ -83,15 +83,13 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
 * **A few generics forms.** `type Cell[T any] = struct{ Row, Col T }`, a generic alias of an anonymous
   struct or interface, gets a warning, and every use is a C# compile error. Name the struct instead. A generic
   function whose method-set constraint go2cs meets through a shape witness stops the run with `error GO2CS2013` at a
-  site the witness cannot reach yet: a value type argument from another package, or a method value taken
-  through the type parameter (`f := x.M`). Each site is named; calling the method instead of taking its value gets
-  past the second.
+  site the witness cannot reach yet, such as a value type argument from another package. Each site is named.
 * **An identifier spelled like a name go2cs generates.** A package that declares a name with a letter go2cs writes into
   generated names (`Ꮡ`, `ᴛ`, `ж` and others), or a `Δ` name equal to one go2cs generates in that package, stops the run
   with `error GO2CS2015`, naming the identifier. Rename it.
 * **Another package's unexported interface method, met through an embedded struct.** Converting `type U struct{ lib.T }`
-  to `lib.I`, where `I` declares an unexported `m()`, stops the run with `error GO2CS2016` when `U` declares an `m` of
-  its own or `m` returns a value ([known issue](KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused)).
+  to `lib.I`, where `I` declares an unexported `m()`, stops the run with `error GO2CS2016` when `T` itself has `m` only
+  through a field `lib` does not export, or when `T` is generic and `m`'s signature names its type parameters ([known issue](KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused)).
 * **Code that doesn't type-check for the target** still converts, with the literal text `invalid type`
   where a type is missing (`error GO2CS1003`), and the C# build stops there.
 
@@ -1002,7 +1000,7 @@ A package's own Go `Test` functions were converted, run, and compared with `go t
 verdict, by full test name. That's a real bar, and narrower than the word sounds:
 
 * **Tests only.** Examples, benchmarks and fuzz targets never run. No race detector either.
-  <!-- src/go2cs/testConversion.go:4473 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
+  <!-- src/go2cs/testConversion.go:4474 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
        Example- and Benchmark-only test files are left out of the compile set, :877
        `// Phase-4D file exclusion (option-a ruling): drop Example/Benchmark-only test files from the`. -->
 * **Matched is not passed.** A test that skips on both sides counts as a match and measures nothing.

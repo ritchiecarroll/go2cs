@@ -479,7 +479,7 @@ func recognizeInterfaceWordRead(funcDecl *ast.FuncDecl, info *types.Info) (*ast.
 // evaluation); any other func value is already a delegate.
 func (v *Visitor) funcWordValueEmission(shape *funcWordShape) string {
 	if shape.class == "m1" {
-		return fmt.Sprintf("(Delegate)%s", v.convExpr(shape.value, nil))
+		return fmt.Sprintf("(%s)%s", systemTypeName("Delegate", 0), v.convExpr(shape.value, nil))
 	}
 
 	value := v.convExpr(shape.value, nil)
@@ -489,7 +489,7 @@ func (v *Visitor) funcWordValueEmission(shape *funcWordShape) string {
 	}
 
 	if shape.viaParam {
-		return fmt.Sprintf("(Delegate?)(object?)%s", value)
+		return fmt.Sprintf("(%s?)(object?)%s", systemTypeName("Delegate", 0), value)
 	}
 
 	if shape.field != "" {

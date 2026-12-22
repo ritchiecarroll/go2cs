@@ -68,7 +68,7 @@ private static readonly @string someBodyˢᵇ = "Some body"u8;
 internal static ref readonly @string httpFooComˢ => ref httpFooComˢᵇ;
 private static readonly @string httpFooComˢᵇ = "http://foo.com/"u8;
 
-[GoLocalName("checkFunc")] public delegate error TestRecorder_checkFunc(ж<global::go.net.http.httptest_package.ResponseRecorder> _Δp0);
+[GoLocalName("checkFunc")] internal delegate error TestRecorder_checkFunc(ж<global::go.net.http.httptest_package.ResponseRecorder> _Δp0);
 
 internal partial struct TestRecorder_type /*dyn*/ {
     internal @string name;

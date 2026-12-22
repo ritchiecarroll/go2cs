@@ -15,6 +15,7 @@ using go.golib;
 [assembly:InternalsVisibleTo("go.unsafe")]
 [assembly:InternalsVisibleTo("GolibTests")]
 [assembly:InternalsVisibleTo("go.runtime")] // runtime.Gosched delegates to golib's GoschedBackoff escalation
+[assembly:InternalsVisibleTo("go.internal.sync")] // for one use: the hand-owned HashTrieMap (sync.Map) takes map's own key comparer, GoEqualityComparer.ForKeys
 
 namespace go;
 
@@ -673,9 +674,14 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     public abstract bool Equals(ж<T>? other);
 
     /// <inheritdoc/>
+    /// <remarks>
+    /// An interface adapter over this pointer answers equal to it, so the pointer answers equal to the adapter: a .NET
+    /// collection asks whichever of the two it holds. Their hash codes already agree (an adapter's is its box's).
+    /// </remarks>
     public override bool Equals(object? obj)
     {
-        return obj is ж<T> other && Equals(other);
+        return obj is ж<T> other ? Equals(other) :
+            obj is IInterfaceAdapter or IжAdapter && GoEqualityComparer.RootOf(obj) is ж<T> root && Equals(root);
     }
 
     /// <inheritdoc/>
@@ -805,12 +811,12 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
             return false;
 
         // A fixed-array buffer's provenance entry records the pinned DATA address
-        // (pinnedArrayData) — a different allocation than the value slot — so the pin answers
-        // for its own storage first. Without this arm those entries register but never resolve,
+        // (pinnedArrayData, a window's own element 0): another allocation than the value slot, so
+        // the pin answers for its own storage first. Without this arm those entries register but never resolve,
         // and the keystone tether is blind to exactly the buffer arguments (pipe2's `*[2]int32`,
         // readlinkat's `*[N]byte`) whose mid-syscall unpinning the record exists to prevent.
         // Pin-only holds are zero-length by construction and never take this arm.
-        if (pin.Length > 0 && pin.PinnedTarget is not null && (nuint)pin.Pointer == address)
+        if (pin.Length > 0 && pin.PinnedTarget is not null && (nuint)pin.WindowPointer == address)
             return true;
 
         fixed (void* ptr = &this.ValueSlot)
@@ -823,16 +829,26 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     nuint IHeldStorage.HeldBytesFrom(nuint address) =>
         IsPinnedAt(address) && heldExtent(out nuint start, out nuint end) && address >= start && address < end ? end - address : 0;
 
+    bool IHeldStorage.NamedByNumber
+    {
+        get => m_pin is { NamedByNumber: true };
+        set
+        {
+            if (m_pin is { } pin)
+                pin.NamedByNumber = value;
+        }
+    }
+
     bool IHeldStorage.TryHeldExtent(out nuint start, out nuint end) => heldExtent(out start, out end);
 
-    bool IHeldStorage.TryHeldTarget(out object target, out nuint start, out nuint end)
+    unsafe bool IHeldStorage.TryHeldTarget(out object target, out nuint origin, out nuint start, out nuint end)
     {
-        target = null!;
+        (target, origin) = (null!, 0);
 
-        if (!heldExtent(out start, out end) || m_pin?.PinnedTarget is not { } pinned)
+        if (!heldExtent(out start, out end) || m_pin is not { PinnedTarget: { } pinned } pin)
             return false;
 
-        target = pinned;
+        (target, origin) = (pinned, (nuint)pin.Pointer);
         return true;
     }
 
@@ -851,7 +867,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         if (pin is null || NativeAddress != 0 || pin.PinnedTarget is not Array target)
             return false;
 
-        nuint first = (nuint)pin.Pointer;
+        nuint first = (nuint)pin.WindowPointer; // the array's own start, inside the pinned object for a window
         int elements;
 
         // A Go array's box pins the array's elements and records the array's length; a pin-only hold records 0.
@@ -860,11 +876,11 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
             // The pin is made once (pinnedArrayData) and holds the elements the array had then. A whole
             // assignment gives the array new ones (`a = b` is emitted `a = b.Clone()`), and the pin still holds the
             // old: a window over them would read what the variable no longer is and lose every write (the review of
-            // 2026-11-15, fix 1). So the pinned elements must be the array's own now.
-            if (ValueSlot is not IArray current || !ReferenceEquals(current.Source, target))
+            // 2026-11-15, fix 1). So they must be the array's own now. (No Go shape moves a window: that half is for a new caller.)
+            if (ValueSlot is not IArray current || !ReferenceEquals(current.Source, target) || current.WindowLow != pin.WindowLow)
                 return false;
 
-            elements = (int)Math.Min(pin.Length, target.Length);
+            elements = (int)Math.Min(pin.WindowLow + pin.Length, target.Length);
             end = (nuint)(nint)System.Runtime.InteropServices.Marshal.UnsafeAddrOfPinnedArrayElement(target, elements);
         }
         else
@@ -913,9 +929,9 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         return NativeAddress == 0 && StorageKind is PointerStorage.None && PointerOrderToken == number;
     }
 
-    // Returns a stable native pointer to the first element of this box's Go fixed-array data,
-    // pinning the array's backing for the box's lifetime (idempotent; a concurrent first touch
-    // can at worst allocate one extra handle that the finalizer frees).
+    // Returns a stable native pointer to the first element of this box's Go fixed array, which for a window
+    // (`(*[N]T)(s[1:])`) is past the backing's first byte, pinning the backing for the box's lifetime (idempotent; a
+    // concurrent first touch can at worst allocate one extra handle that the finalizer frees).
     // Whether T is a Go fixed array (array<E>, or a defined `type A [N]E` wrapper) whose element E holds a
     // managed reference. Per T and static, so the pointer conversion pays one static read for it, the
     // PrefixChain gate's posture. A reference-type T (any) asks the array it holds instead.
@@ -948,10 +964,10 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
                     "the array was built as default rather than as its Go zero value");
             }
 
-            m_pin ??= PinnedBuffer.Of(arr.Source, arr.Length);
+            m_pin ??= PinnedBuffer.OfWindow(arr.Source, arr.WindowLow, arr.Length);
         }
 
-        return m_pin.Pointer;
+        return m_pin.WindowPointer;
     }
 
     // ---- untyped slot access (the bare-unsafe.Pointer store/load-through seam — I5) ----
@@ -1194,7 +1210,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     // box that keeps nothing, the box keeps what the pointer carried (NativeDerivation.Kept: nothing for C memory
     // alone). Every arm above the fall-through answers exactly as it does for a bare number, so the operator is
     // this method with nothing carried, and one conversion still mints one box.
-    internal static unsafe ж<T> FromNumber(uintptr value, object? carried) => FromNumber(value, carried, 0, null);
+    internal static unsafe ж<T> FromNumber(uintptr value, object? carried, bool bare = false) => FromNumber(value, carried, 0, null, bare);
 
     // DOOR C'S NATIVE ARM (docs/phase4/DESIGN-array-pointer-doors.md 20, D5). unsafe.Pointer.ToArray<E> passes the N of
     // `(*[N]E)(p)` and the opener that builds the window; every other caller passes none, and this is the method above.
@@ -1208,7 +1224,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     // conversion then runs on exactly as it does without a length. An address inside a Go value that nothing holds
     // still (a field of a struct that holds a reference, which cannot be pinned) is no window: the collector may move
     // the value, and a window over its old address would read and write whatever is there now.
-    internal static unsafe ж<T> FromNumber(uintptr value, object? carried, nint arrayLength, Func<nuint, nint, object?, object?, ж<T>?>? arrayOpener)
+    internal static unsafe ж<T> FromNumber(uintptr value, object? carried, nint arrayLength, Func<nuint, nint, object?, object?, ж<T>?>? arrayOpener, bool bare = false)
     {
         // A pointer to MANAGED storage has no address to have been converted from: what a
         // reflect projection handed out was an order token (see ManagedPointerTokens). Recover
@@ -1218,6 +1234,10 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         // distinguish "resolved to another pointee type" from "did not resolve", and calling Resolve
         // twice could answer differently across a collection.
         object? resolved = ManagedPointerTokens.Resolve((nuint)value.Value);
+
+        // The program's own number (`bare`), not one golib took from a Go pointer: see IHeldStorage.NamedByNumber.
+        if (bare && resolved is IHeldStorage named)
+            named.NamedByNumber = true;
 
         if (resolved is ж<T> aliased)
         {
@@ -1235,6 +1255,9 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         {
             if (Q44RegistryCensus.Enabled)
                 Q44RegistryCensus.Arm1();
+
+            if (bare)
+                ((IHeldStorage)shared).NamedByNumber = true;
 
             return shared;
         }

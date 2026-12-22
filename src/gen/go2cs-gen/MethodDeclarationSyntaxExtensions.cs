@@ -131,6 +131,11 @@ public record MethodInfo
     // answer is false: a stub that compiles where a forward exists answers a silent zero value.
     public bool? ForwardTargetReachable { get; init; }
 
+    // The call of a method the type has by promotion from another package under an unexported name, from the converter's
+    // GoForeignPromotion record (ForeignPromotions), or null. It is the whole implementation of the member: neither the
+    // stub of an inaccessible marker nor a method of that bare name the type declares of its own, which Go keeps apart.
+    internal ForeignPromotions.Call? ForeignPromotion { get; init; }
+
     // True when this method can be forwarded through a REFLECTIVE invoker — every parameter and the
     // return type round-trip through `object`. False for a ref-struct (a Go variadic tail lowers to
     // `params variadic<T>`, a ref struct that cannot be boxed), a by-ref parameter or return, a pointer type, or a

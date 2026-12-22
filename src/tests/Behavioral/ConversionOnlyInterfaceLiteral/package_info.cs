@@ -29,6 +29,7 @@ using static go.main_package;
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b466f6f282920696e747d", "main_d")]
 [assembly: GoDynamicTypeLift("696e746572666163657b537472696e67282920737472696e677d", "main_type")]
+[assembly: GoDynamicTypeLift("696e746572666163657b53756d282920696e747d", "besideDefined_type")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -38,7 +39,10 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<adder, besideDefined_type>]
 [assembly: GoImplement<p, main_type>(Pointer = true)]
+[assembly: GoImplement<total, adder>]
+[assembly: GoImplement<total, besideDefined_type>]
 [assembly: GoImplement<v, main_d>]
 [assembly: GoImplement<v, main_type>]
 // </InterfaceImplementations>
@@ -58,7 +62,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoWgtgACQSClIKWgoKWlLQ=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoWgtgACQSClIKWgoKWlLS2AAoQ1IKClJQ=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -74,9 +78,12 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface adder {}
+    internal partial interface besideDefined_type {}
     internal partial interface main_d {}
     internal partial interface main_type {}
     internal partial struct p {}
+    internal partial struct total {}
     internal partial struct v {}
     // </TypeAccessibility>
 

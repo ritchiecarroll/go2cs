@@ -360,11 +360,6 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 			}
 		}
 
-		// The namespaces whose classes host the methods the pair witnesses forward to (shapeWitnessMethodNamespaces).
-		for namespace := range shapeWitnessMethodNamespaces {
-			lines.Add(fmt.Sprintf("using %s;", namespace))
-		}
-
 		// Sort lines
 		sortedLines := lines.Keys()
 		sort.Strings(sortedLines)
@@ -494,6 +489,15 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 		inner := strings.TrimSuffix(strings.TrimPrefix(record, openGenericImplementRecordPrefix), ")")
 
 		return openGenericImplementRecordPrefix + qualifyLocalTypeRef(inner) + ")"
+	}
+
+	// recordTypeofRef is the typeof argument naming a record's type, whether the record names the type or its definition.
+	recordTypeofRef := func(record string) string {
+		if strings.HasPrefix(record, openGenericImplementRecordPrefix) {
+			return openGenericTypeofRef(record)
+		}
+
+		return openGenericImplementRecordPrefix + qualifyLocalTypeRef(record) + ")"
 	}
 
 	// Handle interface implementations
@@ -628,13 +632,19 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 				continue
 			}
 
-			for implementation := range implementations {
+			for recordedImplementation := range implementations {
 				// The implementation side takes the same resolution: a conversion FROM an anonymous interface reached
 				// before its own lift (a function declared later in the file returns it) records the marker.
-				implementation, okImpl := resolveImplicitConvTypeName(implementation)
+				implementation, okImpl := resolveImplicitConvTypeName(recordedImplementation)
 
 				if !okImpl {
 					continue
+				}
+
+				// Each unexported method the type meets by promotion from another package is recorded beside the pair
+				// (foreignPromotionRecord.go).
+				for _, record := range foreignPromotionRecords[foreignPromotionSource(recordedImplementation)] {
+					lines.Add(record.line(recordTypeofRef(foreignPromotionSource(implementation))))
 				}
 
 				// A closed-carrier pair (closedCarrier.go) is written with `Closed = true`, after `Pointer = true`
@@ -1077,6 +1087,14 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 	// The shape witness's per-pair witnesses, after the import hooks; absent for a package that has none (shapeWitness.go).
 	packageInfoLines = applyShapeWitnessSection(packageInfoLines, mergeExisting)
 
+	// The method-host usings an earlier write put below the namespace declaration, which a merging write keeps. Read here:
+	// the forwarder pass takes every directive there out before it writes its own (forwarderAliasDirectives).
+	var priorMethodUsings []string
+
+	if mergeExisting {
+		priorMethodUsings = shapeWitnessMethodUsingLines(packageInfoLines)
+	}
+
 	// Go source position maps. Same merge semantics as every other section: a whole-package
 	// conversion rebuilds the section from this run's records alone, while a merging write (the
 	// -tests flow, single-file conversions) keeps existing records for files this conversion did
@@ -1092,6 +1110,10 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 	packageInfoLines = applyCgoPseudoPackageStamp(packageInfoLines, mergeExisting)
 	packageInfoLines = applyMethodHolderSection(packageInfoLines, mergeExisting)
 	packageInfoLines = applyMethodForwarderSection(packageInfoLines, mergeExisting)
+
+	// The namespaces whose classes host the methods the pair witnesses forward to (shapeWitnessMethodNamespaces), inside
+	// the file-scoped namespace, after the forwarder pass has rewritten the directives there.
+	packageInfoLines = applyShapeWitnessMethodUsings(packageInfoLines, priorMethodUsings)
 	packageInfoLines = applyPackageInfoSystemUsings(packageInfoLines)
 
 	// Remove trailing empty lines

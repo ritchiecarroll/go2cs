@@ -438,15 +438,15 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 			return refusePackage(options, diagnosticSliceWideningRefused, refusal)
 		}
 
-		// ...and a conversion to an interface whose unexported method the value meets only through a concrete method
-		// promoted from another package (foreignUnexportedPromotionRefusal.go).
+		// ...and a conversion to an interface whose unexported method the value meets only through a method promoted from
+		// another package that its adapter cannot call (foreignUnexportedPromotionRefusal.go).
 		if refusal := refuseForeignUnexportedPromotions(pkg); refusal != nil {
 			refusal.report()
 			return refusePackage(options, diagnosticForeignUnexportedPromotionRefused, refusal)
 		}
 
-		// ...and an untyped constant compared with a type parameter whose set admits a complex type, which would
-		// answer false where Go answers true (complexConstantComparisonRefusal.go).
+		// ...and an untyped constant compared with a type parameter that admits a complex type and lists one that is
+		// not numeric, which would answer false where Go answers true (complexConstantComparisonRefusal.go).
 		if refusal := refuseComplexConstantComparisons(pkg); refusal != nil {
 			refusal.report()
 			return refusePackage(options, diagnosticComplexConstantComparisonRefused, refusal)
@@ -644,6 +644,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 				collectPendingPackageAnonStructLifts(files, info)
 				collectConversionOnlyInterfaceLiterals(files, info)
 				collectPublicizedTypes(packageTypes, fset)
+				collectSharedAnonTypes(files, info, packageTypes)
 
 				// ж-box A1: the ref-lowering classification runs in the hand-owned-sibling driver
 				// too (the three-driver rule, DESIGN-zh-box-reduction §3.5) — analysis only, no
@@ -789,6 +790,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		collectPendingPackageAnonStructLifts(files, info)
 		collectConversionOnlyInterfaceLiterals(files, info)
 		collectPublicizedTypes(packageTypes, fset)
+		collectSharedAnonTypes(files, info, packageTypes)
 
 		// Find this package's definition-side one-arg //go:linkname handles (Go 1.23's opt-in that
 		// authorizes cross-package linkname pulls) so the handled vars emit `public` — letting a

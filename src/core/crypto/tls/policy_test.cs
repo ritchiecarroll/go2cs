@@ -519,9 +519,9 @@ public static partial void TestPolicyLegacyClientCertificate(ж<testing.T> t) { 
     setPolicy(t, allˢ, no256eccˢ);
     var (c, s) = localPipe(new tls_test_package.testing_TжTB(t));
     var cʗ1 = c;
-    defer(() => cʗ1.Close(), ref ᒐ);
+    deferᶠ(cʗ1.Close, ref ᒐ);
     var sʗ1 = s;
-    defer(() => sʗ1.Close(), ref ᒐ);
+    deferᶠ(sʗ1.Close, ref ᒐ);
     var serverConfig = Ꮡ(new Config(Certificates: [testRSA2048Cert], Time: testTime,
         MinVersion: VersionTLS10, ClientAuth: RequireAnyClientCert));
     var clientConfig = Ꮡ(new Config(InsecureSkipVerify: true, Time: testTime,
@@ -1071,9 +1071,9 @@ public static void TestPolicyECH(ж<testing.T> t) {
         var (clientConfig, serverConfig) = testECHConfigs(x25519ʗ1);
         var (c, s) = localPipe(new tls_test_package.testing_TжTB(tΔ3));
         var cʗ1 = c;
-        defer(() => cʗ1.Close(), ref ᒐ);
+        deferᶠ(cʗ1.Close, ref ᒐ);
         var sʗ1 = s;
-        defer(() => sʗ1.Close(), ref ᒐ);
+        deferᶠ(sʗ1.Close, ref ᒐ);
         var done = new channel<EmptyStruct>(0);
         var cʗ2 = c;
         var clientConfigʗ1 = clientConfig;

@@ -110,6 +110,8 @@ func main() {
 	// The typed nil keeps its type in an interface.
 	var boxed any = func(int) int(nil)
 	fmt.Println("D10 typed nil in an interface:", boxed == nil, boxed.(func(int) int) == nil)
+
+	conversionsCalled()
 }
 
 type holder struct{ f func(int) int }
@@ -142,3 +144,31 @@ func sum(xs ...int) int {
 func countArgs(s string, args ...any) int { return len(args) }
 
 func countPtrs(args ...*Point) int { return len(args) }
+
+// A conversion CALLED where it stands: `(func(int) int)(double)(3)`. The C# cast binds looser than the second argument
+// list, so it cast what `(double)(3)` returned (CS0246), and a nil one had nothing to invoke (CS0149).
+func conversionsCalled() {
+	fmt.Println("E1 called where converted:", (func(int) int)(double)(3), func(int) int(double)(4))
+	fmt.Println("E2 variadic:", (func(...int) int)(sum)(1, 2, 3), func(...int) int(sum)([]int{4, 5}...))
+	fmt.Println((func(int) (string, error))(described)(5))
+
+	text, err := (func(int) (string, error))(described)(6)
+	fmt.Println("E3 two results:", text, err)
+	fmt.Println("E4 its result called:", (func(func(int) int) func(int) int)(same)(double)(8))
+
+	done := make(chan string)
+	go (func(chan string))(finish)(done)
+	fmt.Println("E5 go:", <-done)
+
+	defer func() { fmt.Println("E7 nil, called:", recover()) }()
+	defer (func(string))(report)("E6 deferred")
+	(func())(nil)()
+}
+
+func described(n int) (string, error) { return fmt.Sprint("n=", n), nil }
+
+func same(f func(int) int) func(int) int { return f }
+
+func finish(done chan string) { done <- "finished" }
+
+func report(what string) { fmt.Println(what) }

@@ -674,7 +674,7 @@ func TestNativeFieldArrayViewWholeArrayGoesThroughTheHelpers(t *testing.T) {
 			"@unsafe.ArrayPointer<uint32>.Store(@unsafe.ArrayPointer<uint32>.Of(h.Ꮡcheap, 2), v);",
 			"return @unsafe.ArrayPointer<uint32>.Load(@unsafe.ArrayPointer<uint32>.Of(h.Ꮡcheap, 2));",
 		}},
-		{"derefForms", []string{"nint n = 2;", "in range(2))", "p.slice(0, 1)"}},
+		{"derefForms", []string{"nint n = /* len(*p) */ 2;", "in range(/* *p */ 2))", "p.slice(0, 1)"}},
 		{"inLiteral", []string{"port: @unsafe.ArrayPointer<byte>.Load(@unsafe.ArrayPointer<byte>.Of(sa.ᏑPort, 2))"}},
 	} {
 		body := emittedFunctionBody(t, mainCs, arm.function)

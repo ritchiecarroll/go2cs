@@ -44,7 +44,8 @@ namespace go;
 //   constructor, and that made every type parameter flowing in here carry a DynamicallyAccessedMembers
 //   annotation the converter never writes: 37 of the 42 IL2091 warnings across 10 behavioral projects
 //   at 4a56f17a3a, one per converted generic call site, and a trimmed program could lose the members
-//   the reflection read.
+//   the reflection read. A defined complex type implements IGoComplexWrapper<T> instead: only a constant
+//   reaches it, since Go converts no integer or float VALUE to a complex type.
 //
 // SEMANTICS
 //   Signed kinds sign-extend and unsigned kinds zero-extend, matching Go integer conversion
@@ -87,6 +88,9 @@ public static partial class builtin
         if (typeof(T) == typeof(double)) return (T)(object)(signed ? (double)unchecked((long)value) : (double)value);
         if (typeof(T) == typeof(float)) return (T)(object)(signed ? (float)unchecked((long)value) : (float)value);
 
+        if (IsComplexKind<T>())
+            return ComplexToType<T>(signed ? (double)unchecked((long)value) : (double)value, signed ? (float)unchecked((long)value) : (float)value);
+
         IGoNumericWrapper<T> wrapper = NumericWrapper<T>("ConvertToType");
         return signed ? wrapper.FromInt64(unchecked((long)value)) : wrapper.FromUInt64(value);
     }
@@ -125,8 +129,25 @@ public static partial class builtin
         if (typeof(T) == typeof(double)) return (T)(object)value;
         if (typeof(T) == typeof(float)) return (T)(object)(float)value;
 
+        if (IsComplexKind<T>()) return ComplexToType<T>(value, (float)value);
+
         return NumericWrapper<T>("ConvertToType").FromFloat64(value);
     }
+
+    /// <summary>
+    /// Go's constant materialized as a type parameter whose type set holds only complex types (<c>v == 2i</c> with
+    /// <c>T ~complex64 | ~complex128</c>): <c>complex128</c> takes <paramref name="value"/>, <c>complex64</c> each part
+    /// rounded to float32, and a defined complex type the one its kind takes. A real constant goes through the integer
+    /// and float overloads, which build the same types with a zero imaginary part.
+    /// </summary>
+    public static T ConvertToType<T>(complex128 value) where T : new() => ComplexToType<T>(value, (complex64)value);
+
+    /// <summary>
+    /// The two-value form for a complex constant whose complex64 value, each exact part rounded once, differs from the
+    /// rounding of its complex128 value, as <see cref="ConvertToType{T}(double, float)"/> is for a real one.
+    /// </summary>
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    public static T ConvertToType<T>(complex128 value, complex64 complex64Value) where T : new() => ComplexToType<T>(value, complex64Value);
 
     /// <summary>
     /// Go's constant materialized as a type parameter whose type set holds a float32 kind, emitted only where the
@@ -137,7 +158,8 @@ public static partial class builtin
     /// </summary>
     [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     public static T ConvertToType<T>(double value, float float32Value) where T : new() =>
-        IsFloat32Kind<T>() ? Float32ToType<T>(float32Value) : ConvertToType<T>(value);
+        IsFloat32Kind<T>() ? Float32ToType<T>(float32Value) :
+        IsComplexKind<T>() ? ComplexToType<T>(value, float32Value) : ConvertToType<T>(value);
 
     /// <summary>
     /// The two-value form for an INTEGER constant (a type set mixing an integer kind with float32): a float32-kind
@@ -146,17 +168,40 @@ public static partial class builtin
     /// </summary>
     [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     public static T ConvertToType<T>(long value, float float32Value) where T : new() =>
-        IsFloat32Kind<T>() ? Float32ToType<T>(float32Value) : ConvertToType<T>(value);
+        IsFloat32Kind<T>() ? Float32ToType<T>(float32Value) :
+        IsComplexKind<T>() ? ComplexToType<T>((double)value, float32Value) : ConvertToType<T>(value);
 
     /// <summary>The unsigned twin of <see cref="ConvertToType{T}(long, float)"/>, as <see cref="ConvertToType{T}(ulong)"/>.</summary>
     [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     public static T ConvertToType<T>(ulong value, float float32Value) where T : new() =>
-        IsFloat32Kind<T>() ? Float32ToType<T>(float32Value) : ConvertToType<T>(value);
+        IsFloat32Kind<T>() ? Float32ToType<T>(float32Value) :
+        IsComplexKind<T>() ? ComplexToType<T>((double)value, float32Value) : ConvertToType<T>(value);
 
     private static bool IsFloat32Kind<T>() => typeof(T) == typeof(float) || Float32KindOf<T>.Value;
 
     private static T Float32ToType<T>(float value) where T : new() =>
         typeof(T) == typeof(float) ? (T)(object)value : NumericWrapper<T>("ConvertToType").FromFloat64(value);
+
+    private static bool IsComplexKind<T>() =>
+        typeof(T) == typeof(complex128) || typeof(T) == typeof(complex64) || ComplexWrapperOf<T>.Instance is not null;
+
+    // A complex value as T, given at both precisions: complex128 takes one and complex64 the other, so neither is
+    // rounded twice, and a defined complex type picks by its kind through its go2cs-gen wrapper (IGoComplexWrapper).
+    private static T ComplexToType<T>(complex128 value, complex64 complex64Value) where T : new()
+    {
+        if (typeof(T) == typeof(complex128)) return (T)(object)value;
+        if (typeof(T) == typeof(complex64)) return (T)(object)complex64Value;
+
+        IGoComplexWrapper<T> wrapper = ComplexWrapperOf<T>.Instance ??
+            throw new NotSupportedException($"ConvertToType: no complex wrapper surface on {typeof(T)}");
+
+        return wrapper.FromComplex(value, complex64Value);
+    }
+
+    private static class ComplexWrapperOf<T>
+    {
+        internal static readonly IGoComplexWrapper<T>? Instance = default(T) as IGoComplexWrapper<T>;
+    }
 
     // Whether T is a type defined over float32 (go2cs-gen's numeric wrapper), told by what its conversion keeps: a
     // float32 keeps 0.5 and drops the low bits of 1 + 2^-30, a float64 keeps both, and an integer drops 0.5.

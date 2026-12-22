@@ -32,7 +32,7 @@ internal static void main() { GoFrame ᒐ = default; try {
     fmt.Println(table["printf"]._ᶠ<Funcꓸꓸꓸ<@string, any, @string>>()("via table %d", (nint)4));
     fmt.Println(apply(fmt.Sprintfᶠ, "via argument %s"));
 
-    var p1 = reflect.ValueOf(fmt.Sprintfᶠ).Pointer();
+    var p1 = reflect.ValueOf(((Funcꓸꓸꓸ<@string, any, @string>)(fmt.Sprintfᶠ))).Pointer();
     var p2 = reflect.ValueOf((f).OrTypedNilFunc()).Pointer();
     fmt.Println("same pointer:", p1 == p2);
     fmt.Println("name:", runtime.FuncForPC(p1).Name());

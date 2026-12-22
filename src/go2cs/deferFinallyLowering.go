@@ -176,6 +176,12 @@ func (v *Visitor) planDeferFinallyLowering(funcDecl *ast.FuncDecl) {
 			return
 		}
 
+		// An INTERFACE field's method is read from the interface at the statement: a nil one panics there, and a field
+		// assigned afterwards does not change the call. The finally would read the field at exit.
+		if v.interfaceMethodValue(deferStmt.Call.Fun) {
+			return
+		}
+
 		if !prefixDereferencedBefore(deferStmt, funcDecl.Body, !field) {
 			return
 		}

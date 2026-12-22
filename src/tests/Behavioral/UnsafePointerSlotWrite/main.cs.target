@@ -30,7 +30,7 @@ internal static bool casP(ж<ж<nint>> p, ж<nint> old, ж<nint> v) {
 }
 
 internal static bool casNilP(ж<ж<nint>> p, ж<nint> v) {
-    return atomic.CompareAndSwapPointer(p, default, v);
+    return atomic.CompareAndSwapPointer(p, nil, v);
 }
 
 internal static void plainP(ж<ж<nint>> p, ж<nint> v) {
@@ -38,11 +38,11 @@ internal static void plainP(ж<ж<nint>> p, ж<nint> v) {
 }
 
 internal static void plainNilP(ж<ж<nint>> p) {
-    p.ValueSlot = default;
+    p.ValueSlot = nil;
 }
 
 internal static void storeNilP(ж<ж<nint>> p) {
-    atomic.StorePointer(p, default);
+    atomic.StorePointer(p, nil);
 }
 
 internal static ж<nint> /*ip*/ deferStore(ж<nint> v) { heap<ж<nint>>(out var Ꮡip); GoFrame ᒐ = default; try {
@@ -104,7 +104,7 @@ internal static partial void goCASP(ж<ж<nint>> p, ж<nint> v) {
 internal static ж<nint> forPost(ж<nint> v) {
     ref var ip = ref heap<ж<nint>>(out var Ꮡip);
 
-    for (nint i = 0; i < 1; Ꮡip.ValueSlot = v) {
+    for (nint i = 0; i < 1; ip = v) {
         i++;
     }
 
@@ -133,9 +133,9 @@ internal static void main() {
     fmt.Println("field CompareAndSwapPointer:", ok, n.next == Ꮡx);
     ok = atomic.CompareAndSwapPointer(n.Ꮡnext, Ꮡy, Ꮡy);
     fmt.Println("field CompareAndSwapPointer, stale old:", ok, n.next == Ꮡx);
-    n.Ꮡnext.ValueSlot = Ꮡy;
+    n.next = Ꮡy;
     fmt.Println("field plain store:", n.next == Ꮡy);
-    n.Ꮡnext.ValueSlot = default;
+    n.next = nil;
     fmt.Println("field plain store nil:", n.next == nil);
 
     var m = Ꮡ(new node(id: 2));
@@ -154,7 +154,7 @@ internal static void main() {
     fmt.Println("param CompareAndSwapPointer from nil, taken:", casNilP(m.Ꮡnext, Ꮡy), m.next == Ꮡx);
 
     ref var ip = ref heap<ж<nint>>(out var Ꮡip);
-    Ꮡip.ValueSlot = Ꮡx;
+    ip = Ꮡx;
     fmt.Println("local plain store:", ip == Ꮡx);
 
     ref var lp = ref heap<ж<nint>>(out var Ꮡlp);
