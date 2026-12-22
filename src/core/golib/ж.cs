@@ -829,6 +829,16 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     nuint IHeldStorage.HeldBytesFrom(nuint address) =>
         IsPinnedAt(address) && heldExtent(out nuint start, out nuint end) && address >= start && address < end ? end - address : 0;
 
+    bool IHeldStorage.NamedByNumber
+    {
+        get => m_pin is { NamedByNumber: true };
+        set
+        {
+            if (m_pin is { } pin)
+                pin.NamedByNumber = value;
+        }
+    }
+
     bool IHeldStorage.TryHeldExtent(out nuint start, out nuint end) => heldExtent(out start, out end);
 
     unsafe bool IHeldStorage.TryHeldTarget(out object target, out nuint origin, out nuint start, out nuint end)
@@ -1200,7 +1210,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     // box that keeps nothing, the box keeps what the pointer carried (NativeDerivation.Kept: nothing for C memory
     // alone). Every arm above the fall-through answers exactly as it does for a bare number, so the operator is
     // this method with nothing carried, and one conversion still mints one box.
-    internal static unsafe ж<T> FromNumber(uintptr value, object? carried) => FromNumber(value, carried, 0, null);
+    internal static unsafe ж<T> FromNumber(uintptr value, object? carried, bool bare = false) => FromNumber(value, carried, 0, null, bare);
 
     // DOOR C'S NATIVE ARM (docs/phase4/DESIGN-array-pointer-doors.md 20, D5). unsafe.Pointer.ToArray<E> passes the N of
     // `(*[N]E)(p)` and the opener that builds the window; every other caller passes none, and this is the method above.
@@ -1214,7 +1224,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     // conversion then runs on exactly as it does without a length. An address inside a Go value that nothing holds
     // still (a field of a struct that holds a reference, which cannot be pinned) is no window: the collector may move
     // the value, and a window over its old address would read and write whatever is there now.
-    internal static unsafe ж<T> FromNumber(uintptr value, object? carried, nint arrayLength, Func<nuint, nint, object?, object?, ж<T>?>? arrayOpener)
+    internal static unsafe ж<T> FromNumber(uintptr value, object? carried, nint arrayLength, Func<nuint, nint, object?, object?, ж<T>?>? arrayOpener, bool bare = false)
     {
         // A pointer to MANAGED storage has no address to have been converted from: what a
         // reflect projection handed out was an order token (see ManagedPointerTokens). Recover
@@ -1224,6 +1234,10 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         // distinguish "resolved to another pointee type" from "did not resolve", and calling Resolve
         // twice could answer differently across a collection.
         object? resolved = ManagedPointerTokens.Resolve((nuint)value.Value);
+
+        // The program's own number (`bare`), not one golib took from a Go pointer: see IHeldStorage.NamedByNumber.
+        if (bare && resolved is IHeldStorage named)
+            named.NamedByNumber = true;
 
         if (resolved is ж<T> aliased)
         {
@@ -1241,6 +1255,9 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         {
             if (Q44RegistryCensus.Enabled)
                 Q44RegistryCensus.Arm1();
+
+            if (bare)
+                ((IHeldStorage)shared).NamedByNumber = true;
 
             return shared;
         }
