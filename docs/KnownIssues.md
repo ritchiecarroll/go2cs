@@ -655,7 +655,7 @@ package is still converted.
 
 | Module | What is refused | Code |
 |:--|:--|:--|
-| `github.com/antlr4-go/antlr/v4` | the package itself, so also what imports it: `cel-go`'s parser, and `controller-runtime`'s `pkg/metrics/filters` | `GO2CS2013` |
+| `github.com/antlr4-go/antlr/v4` | the package itself, so also what imports it, directly or not: `cel-go`'s parser, `k8s.io/apiserver` from `pkg/server` to `pkg/admission`, and `controller-runtime`'s `pkg/metrics/filters` | `GO2CS2013` |
 | `github.com/onsi/ginkgo/v2` | the root package, `types` and `dsl/decorators` | `GO2CS2025` |
 | `entgo.io/ent` | `dialect/sql`, and `ariga.io/atlas/schemahcl`, which ent's migrations use | `GO2CS2025`, `GO2CS2013` |
 | `github.com/samber/lo` | the `it` package only | `GO2CS2025` |
@@ -687,7 +687,9 @@ does with what Go does before you rely on it.
      apimachinery v0.37.0, api v0.37.0, x/sync v0.22.0, godotenv v1.5.1, golang/protobuf v1.5.4, mux v1.8.1,
      x/sys v0.47.0, yaml.v2 v2.4.0, pq v1.12.3, websocket v1.5.3. client-go v0.37.0: P5 2026-12-22T21:09:16Z (386 of 386,
      run 51125141926). controller-runtime v0.24.1: P4 at f006e61039, 877 of 878 converted; of its own 73 packages only
-     pkg/metrics/filters reaches antlr (go list -deps). Need care: P5 2026-12-22T20:56:13Z, x/net and x/sys rows left
+     pkg/metrics/filters reaches antlr (go list -deps). apiserver v0.37.1: P4 at f006e61039, 1274 of 1275 converted,
+     antlr the one refusal; 72 of its own 249 packages reach it, pkg/server and pkg/admission among them.
+     Need care: P5 2026-12-22T20:56:13Z, x/net and x/sys rows left
      for the next release. Re-read at the closing commit before the release. -->
 
 ## <a id="converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger"></a>Converting modernc sqlite for Windows needs a seed for libc's `largeInteger` {#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger}
