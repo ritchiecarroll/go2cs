@@ -53,6 +53,16 @@ using static go.main_package;
 [assembly: GoForeignPromotion(typeof(deep), "seal", "own")]
 [assembly: GoForeignPromotion(typeof(deep), "seal", "own.Sealed")]
 [assembly: GoForeignPromotion(typeof(generic<>), "seal", "Sealed")]
+[assembly: GoForeignPromotion(typeof(genericBeside<,>), "seal", "Sealed")]
+[assembly: GoForeignPromotion(typeof(genericBeside<,>), "seal", "value")]
+[assembly: GoForeignPromotion(typeof(genericDeep<>), "seal", "generic")]
+[assembly: GoForeignPromotion(typeof(genericDeep<>), "seal", "generic.Sealed")]
+[assembly: GoForeignPromotion(typeof(genericInterfaces<>), "seal", "Sealed")]
+[assembly: GoForeignPromotion(typeof(genericInterfaces<>), "seal", "Sealer")]
+[assembly: GoForeignPromotion(typeof(genericOver<>), "seal", "own")]
+[assembly: GoForeignPromotion(typeof(genericOver<>), "seal", "own.Sealed")]
+[assembly: GoForeignPromotion(typeof(genericPointer<>), "seal", "own")]
+[assembly: GoForeignPromotion(typeof(genericPointer<>), "seal", "own.Sealed")]
 [assembly: GoForeignPromotion(typeof(go.UnexportedNameIdentity.mid_package.Plain), "seal", "Sealed")]
 [assembly: GoForeignPromotion(typeof(half), "seal", "inner.Sealed")]
 [assembly: GoForeignPromotion(typeof(interfaces), "seal", "Only")]
@@ -80,6 +90,42 @@ using static go.main_package;
 [assembly: GoImplement(typeof(generic<>), typeof(go.UnexportedNameIdentity.lib_package.Sealed))]
 [assembly: GoImplement(typeof(generic<>), typeof(go.UnexportedNameIdentity.lib_package.Sealed), Pointer = true)]
 [assembly: GoImplement(typeof(generic<>), typeof(go.UnexportedNameIdentity.lib_package.Sealed), Promoted = true)]
+[assembly: GoImplement(typeof(genericBeside<,>), typeof(go.UnexportedNameIdentity.lib_package.Only))]
+[assembly: GoImplement(typeof(genericBeside<,>), typeof(go.UnexportedNameIdentity.lib_package.Only), Pointer = true)]
+[assembly: GoImplement(typeof(genericBeside<,>), typeof(go.UnexportedNameIdentity.lib_package.Sealed))]
+[assembly: GoImplement(typeof(genericBeside<,>), typeof(go.UnexportedNameIdentity.lib_package.Sealed), Pointer = true)]
+[assembly: GoImplement(typeof(genericBeside<,>), typeof(go.UnexportedNameIdentity.lib_package.Sealed), Promoted = true)]
+[assembly: GoImplement(typeof(genericBeside<,>), typeof(sealer))]
+[assembly: GoImplement(typeof(genericBeside<,>), typeof(sealer), Pointer = true)]
+[assembly: GoImplement(typeof(genericDeep<>), typeof(go.UnexportedNameIdentity.lib_package.Only))]
+[assembly: GoImplement(typeof(genericDeep<>), typeof(go.UnexportedNameIdentity.lib_package.Only), Pointer = true)]
+[assembly: GoImplement(typeof(genericDeep<>), typeof(go.UnexportedNameIdentity.lib_package.Sealed))]
+[assembly: GoImplement(typeof(genericDeep<>), typeof(go.UnexportedNameIdentity.lib_package.Sealed), Pointer = true)]
+[assembly: GoImplement(typeof(genericDeep<>), typeof(go.UnexportedNameIdentity.lib_package.Sealed), Promoted = true)]
+[assembly: GoImplement(typeof(genericDeep<>), typeof(sealer))]
+[assembly: GoImplement(typeof(genericDeep<>), typeof(sealer), Pointer = true)]
+[assembly: GoImplement(typeof(genericInterfaces<>), typeof(go.UnexportedNameIdentity.lib_package.Only))]
+[assembly: GoImplement(typeof(genericInterfaces<>), typeof(go.UnexportedNameIdentity.lib_package.Only), Pointer = true)]
+[assembly: GoImplement(typeof(genericInterfaces<>), typeof(go.UnexportedNameIdentity.lib_package.Sealed))]
+[assembly: GoImplement(typeof(genericInterfaces<>), typeof(go.UnexportedNameIdentity.lib_package.Sealed), Pointer = true)]
+[assembly: GoImplement(typeof(genericInterfaces<>), typeof(go.UnexportedNameIdentity.lib_package.Sealed), Promoted = true)]
+[assembly: GoImplement(typeof(genericInterfaces<>), typeof(go.UnexportedNameIdentity.mid_package.Sealer))]
+[assembly: GoImplement(typeof(genericInterfaces<>), typeof(go.UnexportedNameIdentity.mid_package.Sealer), Pointer = true)]
+[assembly: GoImplement(typeof(genericInterfaces<>), typeof(go.UnexportedNameIdentity.mid_package.Sealer), Promoted = true)]
+[assembly: GoImplement(typeof(genericOver<>), typeof(go.UnexportedNameIdentity.lib_package.Only))]
+[assembly: GoImplement(typeof(genericOver<>), typeof(go.UnexportedNameIdentity.lib_package.Only), Pointer = true)]
+[assembly: GoImplement(typeof(genericOver<>), typeof(go.UnexportedNameIdentity.lib_package.Sealed))]
+[assembly: GoImplement(typeof(genericOver<>), typeof(go.UnexportedNameIdentity.lib_package.Sealed), Pointer = true)]
+[assembly: GoImplement(typeof(genericOver<>), typeof(go.UnexportedNameIdentity.lib_package.Sealed), Promoted = true)]
+[assembly: GoImplement(typeof(genericOver<>), typeof(sealer))]
+[assembly: GoImplement(typeof(genericOver<>), typeof(sealer), Pointer = true)]
+[assembly: GoImplement(typeof(genericPointer<>), typeof(go.UnexportedNameIdentity.lib_package.Only))]
+[assembly: GoImplement(typeof(genericPointer<>), typeof(go.UnexportedNameIdentity.lib_package.Only), Pointer = true)]
+[assembly: GoImplement(typeof(genericPointer<>), typeof(go.UnexportedNameIdentity.lib_package.Sealed))]
+[assembly: GoImplement(typeof(genericPointer<>), typeof(go.UnexportedNameIdentity.lib_package.Sealed), Pointer = true)]
+[assembly: GoImplement(typeof(genericPointer<>), typeof(go.UnexportedNameIdentity.lib_package.Sealed), Promoted = true)]
+[assembly: GoImplement(typeof(genericPointer<>), typeof(sealer))]
+[assembly: GoImplement(typeof(genericPointer<>), typeof(sealer), Pointer = true)]
 [assembly: GoImplement<asserted, go.UnexportedNameIdentity.lib_package.Only>(Pointer = true)]
 [assembly: GoImplement<asserted, go.UnexportedNameIdentity.lib_package.Only>]
 [assembly: GoImplement<asserted, go.UnexportedNameIdentity.lib_package.Sealed>(Promoted = true)]
@@ -132,8 +178,22 @@ using static go.main_package;
 [assembly: GoImplement<field, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
 [assembly: GoImplement<field, go.UnexportedNameIdentity.lib_package.Sealed>(Promoted = true)]
 [assembly: GoImplement<field, go.UnexportedNameIdentity.lib_package.Sealed>]
+[assembly: GoImplement<generic<@string>, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
 [assembly: GoImplement<generic<@string>, go.UnexportedNameIdentity.lib_package.Sealed>]
+[assembly: GoImplement<generic<nint>, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
 [assembly: GoImplement<generic<nint>, go.UnexportedNameIdentity.lib_package.Sealed>]
+[assembly: GoImplement<genericBeside<@string, nint>, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<genericBeside<@string, nint>, go.UnexportedNameIdentity.lib_package.Sealed>]
+[assembly: GoImplement<genericBeside<nint, bool>, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<genericDeep<@string>, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<genericDeep<@string>, go.UnexportedNameIdentity.lib_package.Sealed>]
+[assembly: GoImplement<genericInterfaces<nint>, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<genericInterfaces<nint>, go.UnexportedNameIdentity.lib_package.Sealed>]
+[assembly: GoImplement<genericOver<nint>, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<genericOver<nint>, go.UnexportedNameIdentity.lib_package.Sealed>]
+[assembly: GoImplement<genericOver<own>, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<genericPointer<nint>, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<genericPointer<nint>, go.UnexportedNameIdentity.lib_package.Sealed>]
 [assembly: GoImplement<go.UnexportedNameIdentity.lib_package.Sealed, go.UnexportedNameIdentity.lib_package.Only>]
 [assembly: GoImplement<go.UnexportedNameIdentity.mid_package.Plain, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
 [assembly: GoImplement<half, go.UnexportedNameIdentity.lib_package.Only>(Pointer = true)]
@@ -224,6 +284,11 @@ using static go.main_package;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(genericBeside<,>))]
+[assembly: GoFieldAccess(typeof(go.UnexportedNameIdentity.lib_package.Counter))]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -232,7 +297,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABIi2NjY2NjYAAkMAAsM2NoACRTYgIDoACE+ggAMCgATKoKClILCgoKCgoKCgoKCgoKCgoKClIKCgpSCgoKCgoKCgoKCgoKCgoKClIKCgoKUgpSCloKCgqiihLiCgpSmoA==", "", "143=main.own.seal")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABIi2NjY2NjYAAkMACAu2NoACRTYgIDoACE+ggAMCgATKoKClILCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgpSCgoKUgoKCgoKCgoKCgoKCgoKCgpSCgoKClIKUgpaCgoKoooS4goKUpqA=", "", "160=main.own.seal")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -258,6 +323,11 @@ public static partial class main_package
     internal partial struct deep {}
     internal partial struct field {}
     internal partial struct generic<T> {}
+    internal partial struct genericBeside<K, T> {}
+    internal partial struct genericDeep<T> {}
+    [GoValueClone("item")] internal partial struct genericInterfaces<T> {}
+    internal partial struct genericOver<T> {}
+    [GoValueClone("item")] internal partial struct genericPointer<T> {}
     internal partial struct half {}
     internal partial struct halfPlain {}
     internal partial struct inner {}

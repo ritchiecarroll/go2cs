@@ -64,6 +64,27 @@ partial struct generic<T> {
 
 internal static @string seal<T>(this generic<T> _) { return "own generic"; }
 
+partial struct genericOver<T> {
+    /*embed*/ internal own own;
+}
+partial struct genericPointer<T> {
+    /*embed*/ internal ж<own> own;
+    internal T item;
+}
+partial struct genericDeep<T> {
+    /*embed*/ internal generic<T> generic;
+}
+partial struct genericBeside<K, T> {
+    /*embed*/ internal value value;
+    /*embed*/ public UnexportedNameIdentity.lib_package.Sealed Sealed;
+    internal map<K, T> items;
+}
+partial struct genericInterfaces<T> {
+    /*embed*/ public UnexportedNameIdentity.mid_package.Sealer Sealer;
+    /*embed*/ public UnexportedNameIdentity.lib_package.Sealed Sealed;
+    internal T item;
+}
+
 partial struct renamed /*own*/;
 
 // Go method set entry for 'renamed.Dec()', which own promotes from an embedded field; renamed is defined over it.
@@ -198,7 +219,14 @@ internal static partial void main() {
     show("deep", new deep(o), new deepжSealed(Ꮡ(new deep(o))));
     fmt.Println(new deep(o).seal(), ((sealer)new deep(o)).seal());
     show("nested", new own(new own(o)), new own(new lib.CounterжSealed(Ꮡ(new lib.Counter()))));
-    show("generic", new generic<nint>(v), new generic<@string>(v));
+    show("generic", new generic<nint>(v), new generic<@string>(v), new genericжSealed<nint>(Ꮡ(new generic<nint>(v))), new genericжSealed<@string>(Ꮡ(new generic<@string>(v))));
+    show("genericOver", new genericOver<nint>(o), new genericOverжSealed<nint>(Ꮡ(new genericOver<nint>(o))), new genericOverжSealed<own>(Ꮡ(new genericOver<own>(o))));
+    show("genericPointer", new genericPointer<nint>(Ꮡo, 2), new genericPointerжSealed<nint>(Ꮡ(new genericPointer<nint>(Ꮡo, 2))));
+    show("genericDeep", new genericDeep<@string>(new generic<@string>(v)), new genericDeepжSealed<@string>(Ꮡ(new genericDeep<@string>(new generic<@string>(v)))));
+    show("genericBeside", new genericBeside<@string, nint>(Sealed: v), new genericBesideжSealed<@string, nint>(Ꮡ(new genericBeside<@string, nint>(Sealed: v))));
+    show("genericInterfaces", new genericInterfaces<nint>(new mid.Own(Sealed: v), v, 3), new genericInterfacesжSealed<nint>(Ꮡ(new genericInterfaces<nint>(new mid.Own(Sealed: v), v, 3))));
+    var shared = Ꮡ(new genericBeside<nint, bool>(Sealed: new lib.CounterжSealed(Ꮡ(new lib.Counter()))));
+    fmt.Println(AreEqual(((any)shared.OrTypedNil())._<lib.Sealed>(), ((lib.Sealed)new genericBesideжSealed<nint, bool>(shared))), lib.Ask(shared.OrTypedNil()), shared.Sealed._<lib.Sealed, ж<lib.Counter>>().N);
     show("renamed", (renamed)o, new renamedжSealed(pointer((renamed)o)));
     show("renamedOwn", (renamedOwn)o, new renamedOwnжSealed(pointer((renamedOwn)o)));
     show("overMid", new overMid(new mid.Own(Sealed: v)), new overMidжSealed(Ꮡ(new overMid(new mid.Own(Sealed: v)))));

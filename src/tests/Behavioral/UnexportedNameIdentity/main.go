@@ -46,6 +46,23 @@ type generic[T any] struct{ lib.Sealed }
 
 func (generic[T]) seal() string { return "own generic" }
 
+type genericOver[T any] struct{ own }
+type genericPointer[T any] struct {
+	*own
+	item T
+}
+type genericDeep[T any] struct{ generic[T] }
+type genericBeside[K comparable, T any] struct {
+	value
+	lib.Sealed
+	items map[K]T
+}
+type genericInterfaces[T any] struct {
+	mid.Sealer
+	lib.Sealed
+	item T
+}
+
 type renamed own
 
 type renamedOwn own
@@ -150,7 +167,14 @@ func main() {
 	show("deep", deep{o}, &deep{o})
 	fmt.Println(deep{o}.seal(), sealer(deep{o}).seal())
 	show("nested", own{own{o}}, own{&lib.Counter{}})
-	show("generic", generic[int]{v}, generic[string]{v})
+	show("generic", generic[int]{v}, generic[string]{v}, &generic[int]{v}, &generic[string]{v})
+	show("genericOver", genericOver[int]{o}, &genericOver[int]{o}, &genericOver[own]{o})
+	show("genericPointer", genericPointer[int]{&o, 2}, &genericPointer[int]{&o, 2})
+	show("genericDeep", genericDeep[string]{generic[string]{v}}, &genericDeep[string]{generic[string]{v}})
+	show("genericBeside", genericBeside[string, int]{Sealed: v}, &genericBeside[string, int]{Sealed: v})
+	show("genericInterfaces", genericInterfaces[int]{mid.Own{Sealed: v}, v, 3}, &genericInterfaces[int]{mid.Own{Sealed: v}, v, 3})
+	shared := &genericBeside[int, bool]{Sealed: &lib.Counter{}}
+	fmt.Println(any(shared).(lib.Sealed) == lib.Sealed(shared), lib.Ask(shared), shared.Sealed.(*lib.Counter).N)
 	show("renamed", renamed(o), pointer(renamed(o)))
 	show("renamedOwn", renamedOwn(o), pointer(renamedOwn(o)))
 	show("overMid", overMid{mid.Own{Sealed: v}}, &overMid{mid.Own{Sealed: v}})
