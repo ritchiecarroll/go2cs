@@ -2,8 +2,10 @@ namespace go;
 
 using bytes = bytes_package;
 using fmt = fmt_package;
+using crc32 = hash.crc32_package;
 using runtime = runtime_package;
 using @unsafe = unsafe_package;
+using hash;
 
 partial class main_package {
 
@@ -270,6 +272,168 @@ internal static void numbers() {
     });
 }
 
+partial struct point {
+    internal int32 x, y;
+}
+
+partial struct state {
+    internal uint32 seq;
+    internal slice<nint> items;
+    internal @string name;
+    internal int64 n;
+    internal point @in;
+    internal float64 f;
+    internal bool flag;
+    internal uint16 last;
+}
+
+partial struct outer {
+    internal @string label;
+    internal state st;
+    internal map<@string, nint> m;
+}
+
+partial struct embedded {
+    /*embed*/ internal ж<outer> outer;
+    /*embed*/ internal state state;
+    internal uint32 k;
+}
+
+partial struct rec {
+    internal @string name;
+    internal uint32 n;
+    internal ж<rec> next;
+    internal array<uint64> w = new(2);
+}
+
+internal static readonly ж<state> Ꮡglobal = new StaticBox<state>(new state(seq: 0x0a0b0c0d, items: [1], n: 5));
+internal static ref state global => ref ((StaticBox<state>)Ꮡglobal).ValueSlot;
+
+internal static slice<byte> bytes4(ж<uint32> p) { return @unsafe.Slice(p.Reinterpret<uint32, byte>(), 4); }
+
+internal static uint32 sum(ж<int64> p) {
+    return crc32.ChecksumIEEE(@unsafe.Slice(p.Reinterpret<int64, byte>(), /* unsafe.Sizeof(*p) */ (uintptr)8));
+}
+
+internal static void churn() {
+    slice<slice<byte>> keep = default;
+    for (nint i = 0; i < 2000; i++) {
+        var b = new slice<byte>(512);
+        if (i % 4 == 0) {
+            keep = append(keep, b);
+        }
+    }
+    runtime.GC();
+    runtime.KeepAlive(keep);
+}
+
+internal static void fields() {
+    var st = Ꮡ(new state(seq: 0x01020304, items: [7, 8], name: "st", n: -2, @in: new point(3, 4), f: 1.5D, flag: true, last: 9));
+    var stʗ1 = st;
+    attempt("first field", [GoFunc("fields.func1")] () => {
+        var b = @unsafe.Slice(stʗ1.Ꮡseq.Reinterpret<uint32, byte>(), 4);
+        fmt.Println("first field", b);
+        b[0] = 0xff;
+        stʗ1.seq += 0x100;
+        churn();
+        b[3] = 9;
+        fmt.Printf("both ways %x %v %v %v\n"u8, stʗ1.seq, b, stʗ1.items, stʗ1.name);
+    });
+    var stʗ2 = st;
+    attempt("later fields", [GoFunc("fields.func2")] () => {
+        fmt.Println("later fields", @unsafe.Slice(stʗ2.Ꮡn.Reinterpret<int64, byte>(), 8), @unsafe.Slice(stʗ2.Ꮡlast.Reinterpret<uint16, byte>(), 2),
+            @unsafe.Slice(stʗ2.Ꮡf.Reinterpret<float64, byte>(), 8), @unsafe.Slice(stʗ2.Ꮡflag.Reinterpret<bool, byte>(), 1));
+    });
+    var stʗ3 = st;
+    attempt("one element", [GoFunc("fields.func3")] () => {
+        var s = @unsafe.Slice(stʗ3.Ꮡn, 1);
+        s[0] = 42;
+        churn();
+        s[0]++;
+        var evalᴛ1 = Ꮡ(s, 0) == stʗ3.Ꮡn;
+        var evalᴛ2 = @unsafe.SliceData(s);
+        fmt.Println("one element", stʗ3.n, evalᴛ1, evalᴛ2 == stʗ3.Ꮡn);
+    });
+    var stʗ4 = st;
+    attempt("a struct inside", [GoFunc("fields.func4")] () => {
+        var s = @unsafe.Slice(stʗ4.Ꮡin, 1);
+        s[0].y = 40;
+        var w = @unsafe.Slice(stʗ4.Ꮡin.Reinterpret<point, int32>(), 2);
+        w[0] = 30;
+        var b = @unsafe.Slice(stʗ4.Ꮡin.Reinterpret<point, byte>(), 8);
+        var evalᴛ3 = @unsafe.Slice(stʗ4.Ꮡin.Ꮡy.Reinterpret<int32, byte>(), 4);
+        fmt.Println("a struct inside", stʗ4.@in, w, b, evalᴛ3);
+    });
+    attempt("elements", [GoFunc("fields.func5")] () => {
+        var recs = slice<rec>([new(name: "a", n: 1), new(name: "b", n: 0x01020304), new(name: "c", n: 3)]);
+        var one = @unsafe.Slice(Ꮡ(recs, 2).Ꮡn, 1);
+        var b = @unsafe.Slice(Ꮡ(recs, 1).Ꮡn.Reinterpret<uint32, byte>(), 4);
+        churn();
+        one[0] = 33;
+        b[0] = 0;
+        churn();
+        fmt.Printf("elements %v %x %v %v\n"u8, recs[2].n, recs[1].n, b, recs[1].name);
+        ref var arr = ref heap<array<rec>>(array<rec>([new(n: 5), new(n: 6)]), out var Ꮡarr);
+        var c = bytes4(Ꮡarr.at<rec>(1).Ꮡn);
+        c[1] = 1;
+        fmt.Println("array element", arr[1].n, c);
+    });
+    var stʗ5 = st;
+    attempt("nested and embedded", [GoFunc("fields.func6")] () => {
+        var o = Ꮡ(new outer(label: "o", st: stʗ5.Value, m: new map<@string, nint>{["k"] = 1}));
+        var b = bytes4(o.Ꮡst.Ꮡseq);
+        b[2] = 0;
+        var e = Ꮡ(new embedded(outer: o, state: new state(seq: 5), k: 6));
+        var (c, d) = (bytes4(e.Ꮡstate.Ꮡseq), bytes4(e.Ꮡk));
+        (c[0], d[0]) = (50, 60);
+        var f = bytes4(e.outer.Ꮡst.Ꮡseq);
+        churn();
+        fmt.Printf("nested and embedded %x %v %v %v %v\n"u8, o.st.seq, e.state.seq, e.k, f, o.m);
+    });
+    attempt("a variable", [GoFunc("fields.func7")] () => {
+        ref var local = ref heap<state>(new state(seq: 1, items: [1]), out var Ꮡlocal);
+        var b = bytes4(Ꮡlocal.Ꮡseq);
+        b[0] = 2;
+        global.seq++;
+        var g = bytes4(Ꮡglobal.Ꮡseq);
+        g[3] = 0;
+        fmt.Printf("a variable %v %x %v\n"u8, local.seq, global.seq, g);
+    });
+    var stʗ6 = st;
+    attempt("a hash", [GoFunc("fields.func8")] () => {
+        var h = sum(stʗ6.Ꮡn);
+        stʗ6.n++;
+        fmt.Println("a hash", h, sum(stʗ6.Ꮡn));
+    });
+    attempt("outlives its pointer", [GoFunc("fields.func9")] () => {
+        var b = func([GoFunc("fields.func9.1")] slice<byte> () => {
+            var q = Ꮡ(new state(seq: 0x11223344, items: [1, 2, 3], name: "gone"));
+            return bytes4(q.Ꮡseq);
+        })();
+        churn();
+        churn();
+        fmt.Println("outlives its pointer", b);
+    });
+    attempt("many", [GoFunc("fields.func10")] () => {
+        slice<slice<byte>> bs = default;
+        slice<ж<state>> all = default;
+        for (nint i = 0; i < 300; i++) {
+            var q = Ꮡ(new state(seq: (uint32)i, name: fmt.Sprint(i), items: new slice<nint>(i % 7)));
+            all = append(all, q);
+            bs = append(bs, bytes4(q.Ꮡseq));
+        }
+        churn();
+        nint bad = 0;
+        foreach (var (i, q) in range(all)) {
+            bs[i][1] = (byte)i;
+            if (q.seq != ((uint32)i & 0xff | (uint32)(i & 0xff) << 8 | (uint32)((uint32)i & ~0xffff)) || q.name != fmt.Sprint(i) || len(q.items) != i % 7) {
+                bad++;
+            }
+        }
+        fmt.Println("many", bad);
+    });
+}
+
 internal static void main() {
     elements();
     arrays();
@@ -277,6 +441,7 @@ internal static void main() {
     windows();
     otherElements();
     numbers();
+    fields();
 }
 
 } // end main_package

@@ -43,8 +43,13 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(embedded))]
 [assembly: GoFieldAccess(typeof(flat))]
 [assembly: GoFieldAccess(typeof(mixed))]
+[assembly: GoFieldAccess(typeof(outer))]
+[assembly: GoFieldAccess(typeof(point))]
+[assembly: GoFieldAccess(typeof(rec))]
+[assembly: GoFieldAccess(typeof(state))]
 [assembly: GoFieldAccess(typeof(Δrecord))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
@@ -55,7 +60,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("UnsafeSliceArrayPointer.go", "UnsafeSliceArrayPointer.cs", "ABUylIKCgoKCgoKUgoKUgoKUgoKUgoLsgoKCgoKCgoKUgoKCgoKCpoKCgoKEgpSCgoKCgoKCgqaCgoKClIKUgoKClIKClIKClIKCgpSCgpSC+oKCqIKCgoKCgoKCgoKClIKCgoKCgoKCgoKUgoKUgoKCggAKGIKCgoKCgpS4goKmlIKCgqaCloKCgpSCgoKCgoKCgoKCgoKUgoKCgoKCgpSCgoKClIKCgoKCgpSCgoKCgoKCgpSCgoKCgoKCgriCgoKCgoI=", "203-207:1;213-216:1;217-230:2;231-239:3;240-245:4;246-253:5;254-263:6;264-273:7", "", "", "", "201:43,202:9")]
+[assembly: GoPositionMap("UnsafeSliceArrayPointer.go", "UnsafeSliceArrayPointer.cs", "ABc0lIKCgoKCgoKUgoKUgoKUgoKUgoLsgoKCgoKCgoKUgoKCgoKCpoKCgoKEgpSCgoKCgoKCgqaCgoKClIKUgoKClIKClIKClIKCgpSCgpSC+oKCqIKCgoKCgoKCgoKClIKCgoKCgoKCgoKUgoKUgoKCggAKGIKCgoKCgpS4goKmlIKCgqaCloKCgpSCgoKCgoKCgoKCgoKUgoKCgoKCgpSCgoKClIKCgoKCgpSCgoKCgoKCgpSCgoKCgoKCggAlSKSUgqiCgoKCgqaCqIKCkoKCgoKCgpSSppKCgoKCtJKCgoKCgqSCgoKCgoKCgoKCgoKUkoKCgoKCgoKClIKCgoKCgoKUkoKClIKCgpSCgpSCgoKCgoKUgoKCgoKmuIKCgoKCgoI=", "204-208:1;214-217:1;218-231:2;232-240:3;241-246:4;247-254:5;255-264:6;265-274:7;333-341:1;342-345:2;346-352:3;353-360:4;361-374:5;375-385:6;386-394:7;395-399:8;400-408:9;401-404:9.1;409-426:10", "", "409=Invoke/1/1/3", "", "203:43,204:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -71,9 +76,14 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoBoxViews] internal partial struct embedded {}
     [GoBoxViews] internal partial struct flat {}
     [GoBoxViews] [GoValueClone("arr")] internal partial struct mixed {}
     internal partial struct named {}
+    [GoBoxViews] internal partial struct outer {}
+    [GoBoxViews] internal partial struct point {}
+    [GoBoxViews] [GoValueClone("w")] internal partial struct rec {}
+    [GoBoxViews] internal partial struct state {}
     [GoBoxViews] [GoValueClone("name")] internal partial struct Δrecord {}
     public partial struct Point {}
     public partial struct Words {}
@@ -88,6 +98,7 @@ public static partial class main_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸbytes() => builtin.initPackage(typeof(bytes_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸhashꓸcrc32() => builtin.initPackage(typeof(hash.crc32_package));
     [GoInit] internal static void initᴛᴛimportꓸruntime() => builtin.initPackage(typeof(runtime_package));
     // </ImportInitializers>
 }
