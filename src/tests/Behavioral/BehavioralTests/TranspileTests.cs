@@ -685,6 +685,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckCrossPackageExportedVarAddress() => CheckTarget("CrossPackageExportedVarAddress");
 
     [TestMethod]
+    public void CheckCrossPackageInterfaceDepth() => CheckTarget("CrossPackageInterfaceDepth");
+
+    [TestMethod]
     public void CheckCrossPackagePointerEmbedHop() => CheckTarget("CrossPackagePointerEmbedHop");
 
     [TestMethod]

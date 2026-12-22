@@ -3923,7 +3923,8 @@ public class ImplementGenerator : ISourceGenerator
 
     // Go's selection of member on structType, as the DIRECT embed it goes through. Known is false where the walk
     // cannot rank the member: another assembly's struct holds it by a forwarder that does not say its depth (a member
-    // promoted through fields that assembly does not export, ForeignInstanceMemberPath's case). Embed is the direct
+    // promoted through fields that assembly does not export, ForeignInstanceMemberPath's case), and no other occurrence
+    // is shallower than the first level that can be: one below that struct, which does not declare it. Embed is the direct
     // embed's field name, or null where Go selects no method through an embed: the struct declares it, a field of the
     // name is as shallow, or two occurrences tie at the shallowest depth.
     //
@@ -3940,6 +3941,9 @@ public class ImplementGenerator : ISourceGenerator
 
         List<(int Depth, string First)> occurrences = [];
         List<(string First, INamedTypeSymbol Type)> level = [];
+
+        // The first depth an occurrence with no depth of its own can lie at.
+        int unranked = int.MaxValue;
 
         foreach ((string fieldName, HashSet<string> members) in GetEmbeddedInterfaceFieldMembers(structType))
         {
@@ -3980,8 +3984,10 @@ public class ImplementGenerator : ISourceGenerator
                             occurrences.Add((depth + tied, ""));
                     }
 
+                    // `struct{ lib.M; lib.A }`, M a struct of lib's that embeds A: M's member lies below M, so A's is the
+                    // shallower one. The walk gave up here, and the pointer adapter called M's.
                     if (HoldsUnrankedForwarder(type, member) || PublicInstanceMethodNames(type)?.Contains(member) is true)
-                        return (false, null);
+                        unranked = Math.Min(unranked, depth + 1);
 
                     continue;
                 }
@@ -3999,6 +4005,9 @@ public class ImplementGenerator : ISourceGenerator
                 }
             }
 
+            if (depth >= unranked)
+                return (false, null);
+
             List<string> here = [.. occurrences.Where(each => each.Depth == depth).Select(each => each.First)];
 
             if (here.Count > 0)
@@ -4007,7 +4016,7 @@ public class ImplementGenerator : ISourceGenerator
             level = next;
         }
 
-        return (true, null);
+        return (unranked == int.MaxValue, null);
     }
 
     // Whether another assembly's struct, which GoMethodEntryDepth found no depth for, holds member all the same: by a

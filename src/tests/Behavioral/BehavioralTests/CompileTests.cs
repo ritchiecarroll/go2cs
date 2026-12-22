@@ -685,6 +685,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckCrossPackageExportedVarAddress() => CheckTarget("CrossPackageExportedVarAddress");
 
     [TestMethod]
+    public void CheckCrossPackageInterfaceDepth() => CheckTarget("CrossPackageInterfaceDepth");
+
+    [TestMethod]
     public void CheckCrossPackagePointerEmbedHop() => CheckTarget("CrossPackagePointerEmbedHop");
 
     [TestMethod]
