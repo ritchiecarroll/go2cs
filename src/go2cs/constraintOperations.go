@@ -1563,11 +1563,15 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 					// satisfy it (CS0315, the built-in string included). One that also lists methods carries
 					// it beside its lifted interface (the method arm below).
 					typeConstraint = fmt.Sprintf("IByteSeq<%s, byte>", typeParamNames[i])
-				} else if strings.HasPrefix(constraintExpr, "[]") {
+				} else if core := typeParamSliceCore(typeParam); core != nil && strings.HasPrefix(constraintExpr, "[]") {
 					// Handle slice via ISlice interface. ISliceWrap supplies the S-preserving factory:
 					// a sub-slice or append of a constrained S must yield S again (Go's named-slice
 					// semantics), which golib's subslice<S, T>/append<S, T> realize through S.Wrap.
-					elemType := convertToCSTypeName(constraintName[2:])
+					//
+					// The element comes from the type, never the constraint's text, which names one of this
+					// package's own types by its import path: `[S ~[]Shape]` in package main of module app was
+					// `ISlice<app_package.Shape>` (CS0246), where the package class is main_package.
+					elemType := convertToCSTypeName(v.getAliasQualifiedTypeName(core.Elem(), false))
 					typeConstraint = fmt.Sprintf("ISlice<%s>, ISupportMake<%s>, ISliceWrap<%s, %s>", elemType, typeParamNames[i], typeParamNames[i], elemType)
 				} else if arrayElem, isArrayCore := v.getArrayConstraintElem(iface); isArrayCore {
 					// Handle an array-core constraint `~[N]E` (ML-KEM's `~[256]fieldElement`) via the
@@ -1581,10 +1585,6 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 					elemType := convertToCSTypeName(v.getAliasQualifiedTypeName(arrayElem, false))
 					typeConstraint = fmt.Sprintf("IArray<%s>", elemType)
 					suppressLiftedConstraints = true
-				} else if strings.HasPrefix(constraintExpr, "map[") {
-					// Handle map via IMap interface
-					keyValue := strings.Split(constraintName[4:], "]")
-					typeConstraint = fmt.Sprintf("IMap<%s, %s>, ISupportMake<%s>", convertToCSTypeName(keyValue[0]), convertToCSTypeName(keyValue[1]), typeParamNames[i])
 				} else if strings.HasPrefix(constraintExpr, "chan ") {
 					// Handle channel via IChannel interface
 					typeConstraint = fmt.Sprintf("IChannel<%s>, ISupportMake<%s>", convertToCSTypeName(constraintName[5:]), typeParamNames[i])
