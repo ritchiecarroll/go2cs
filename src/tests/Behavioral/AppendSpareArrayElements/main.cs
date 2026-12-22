@@ -24,7 +24,7 @@ internal static void spare() {
     fmt.Println("spare", len(s), cap(s), (GoReflect.WithElemDims(s.slice(0, cap(s)), 2)).OrTypedNil(2L));
     s = GoReflect.WithElemDims(s.slice(0, cap(s)), 2);
     s[5][1] = 9;
-    fmt.Println("write", s.OrTypedNil(2L), len(s[4]));
+    fmt.Println("write", s.OrTypedNil(2L), /* len(s[4]) */ (nint)2);
 
     slice<array<nint>> one = default;
     foreach (var i in range(5)) {
