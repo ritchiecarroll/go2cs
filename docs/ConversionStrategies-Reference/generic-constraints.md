@@ -1830,8 +1830,11 @@ as a call does:
     var evalᴛ1 = ((ж<third_ranked>)(smaller<third_rankedжLesser>(a, b)));
 ```
 
-A self-referential type parameter reached through a slice or a func parameter is not wrapped, and its value still
-renders the method group over the box, which does not compile.
+A self-referential type parameter reached through a slice, a func parameter, a `*T` or a variadic `...T` is not
+wrapped: its value still renders the method group over the box, which does not compile (CS8917, and CS0311 for `...T`).
+With a `[]T` result the value is wrapped, and the wrapper does not compile (CS0029), because the result cast covers a
+`T` and not a slice of them. Some direct calls of these shapes fail too
+([Known issues](../KnownIssues.md#a-generic-function-under-a-self-referential-constraint-does-not-build-in-some-shapes)).
 
 Guarded by: `LocalTypeConstraintProxy`, output-compared against `go run`. Its local types sit in two functions under a
 non-self constraint and in a third under a self-referential one, and the embedded type is named `base`, a C# keyword.

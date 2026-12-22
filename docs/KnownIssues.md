@@ -2896,6 +2896,39 @@ constraint, as a caller of zap's `ObjectValues[T any, P ObjectMarshalerPtr[T]]` 
      The two plain-function arms are what train 29's function refusals name; the first of them is the ruled
      follow-up. The working shape, a function that hands P to a generic type whose methods use P as a value, is the
      behavioral row PointerCoreTypeDynamic, which lands with the seated branch. -->
+## A generic function under a self-referential constraint does not build in some shapes {#a-generic-function-under-a-self-referential-constraint-does-not-build-in-some-shapes}
+
+**Symptom.** With a constraint that names its own type parameter and a pointer type argument whose methods meet it:
+
+```go
+type Lesser[T any] interface{ Less(T) bool }
+
+func swap[T Lesser[T]](xs []T) { /* ... */ }
+
+swap(items)       // items is a []*item: CS1503
+f := swap[*item]  // CS8917
+```
+
+the converted package fails to build. No file is refused, and no diagnostic names the line. The shapes are:
+
+- a call that passes a `[]T` or a `*T` (CS1503), or a func literal that returns a `T` (CS8934);
+- reading a field of an element of a `[]T` result (CS1929);
+- the function taken as a value, `f := swap[*item]`, when `T` is reached through a `[]T`, a func or a `*T` parameter
+  (CS8917), a `...T` parameter (CS0311) or a `[]T` result (CS0029);
+- a type argument that has the method by promotion from an embedded pointer to another package's generic type, under
+  that package's constraint (CS1061 in generated code).
+
+A direct `T` parameter or result works, called or taken as a value, and so does a call with `...T`.
+
+**Cause.** The type argument is passed as a generated class that wraps the pointer and implements the constraint. A
+single pointer converts to it and back, and a slice, a pointer or a func that holds one does not.
+
+**Workaround.** Take the method as a parameter: `func swap[T any](xs []T, less func(a, b T) bool)`, called as
+`swap(items, (*item).Less)`. It builds as a call and as a value.
+<!-- 2026-12-22, claude/c1-n2-nits (the A reviewer's NIT 3 and LOUD notes on N2 at 8445db4272; COORD 20261220T133104Z).
+     Compiled on linux at cb4422509e plus this branch: one probe per shape, the codes above, and the workaround equal to
+     go run. The promotion shape (CS1061) is the reviewer's measurement at 8445db4272 and was not repeated. -->
+
 ## A pointer type argument's zero value, or an explicit pointer instantiation, through a method constraint {#pointer-type-argument-zero-value-through-a-method-constraint}
 **Symptom.** Two shapes of a generic function whose type parameter is constrained by methods and instantiated with
 a pointer type:
