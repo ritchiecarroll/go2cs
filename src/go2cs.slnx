@@ -402,6 +402,7 @@
     <Project Path="tests/Behavioral/BlankFieldValue/BlankFieldValue.csproj" />
     <Project Path="tests/Behavioral/CalleeValueOrder/CalleeValueOrder.csproj" />
     <Project Path="tests/Behavioral/CaseLabelFuncLiteral/CaseLabelFuncLiteral.csproj" />
+    <Project Path="tests/Behavioral/ClauseFuncLiterals/ClauseFuncLiterals.csproj" />
     <Project Path="tests/Behavioral/ClosedChannelArrayElem/ClosedChannelArrayElem.csproj" />
     <Project Path="tests/Behavioral/ComplexConstCompare/ComplexConstCompare.csproj" />
     <Project Path="tests/Behavioral/ComplexConstOperand/ComplexConstOperand.csproj" />
@@ -489,6 +490,7 @@
     <Project Path="tests/Behavioral/ImplSuffixGoFile/ImplSuffixGoFile.csproj" />
     <Project Path="tests/Behavioral/InferredInterfaceArgument/InferredInterfaceArgument.csproj" />
     <Project Path="tests/Behavioral/InferredInterfaceArgument/seq/InferredInterfaceArgument.seq.csproj" />
+    <Project Path="tests/Behavioral/IncDecIndexOrder/IncDecIndexOrder.csproj" />
     <Project Path="tests/Behavioral/IntegerTypeParamSizes/IntegerTypeParamSizes.csproj" />
     <Project Path="tests/Behavioral/InterfaceKeyAdapterHash/InterfaceKeyAdapterHash.csproj" />
     <Project Path="tests/Behavioral/GenericIntegerSliceBound/GenericIntegerSliceBound.csproj" />

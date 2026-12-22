@@ -822,3 +822,10 @@
   <!-- src/go2cs/typedNilInterfaceBoxing.go pointerBoundaryAccessor, fieldDimsCargo.go fieldCargoDims, golib
        GoReflect.PointeeDims.cs, reflect value_impl.cs SetLen, MakeSlice and MakeMapWithSize; behavioral row
        NilSliceArrayLength. Found by the account A reviewer on 8e69c097d8; the nested shapes by this seat's probe. -->
+- SEAT claude/p1-statement-known-issues — **A function literal in a `for` loop's condition or post uses the loop's
+  variables, and `x++` reads its operand as `x += 1` does.** A loop over a struct whose condition or post holds a literal
+  that uses the loop variable did not build (CS0841) or never ended. `xs[store(o.Get)]++` saved a func value that saw
+  later writes to `o`. Both now follow Go.
+  <!-- variableAnalysisOperations.go capturedInClause, visitForStmt.go forClausePerIterVars, visitIncDecStmt.go; rows
+       ClauseFuncLiterals and IncDecIndexOrder; two Known issues moved to the fixed entries. The type switch guard's
+       came with claude/c2-shadow-literal-assign. -->
