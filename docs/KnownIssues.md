@@ -145,6 +145,25 @@ Go recommends them: `b = unsafe.Slice(p, n)` instead of a header store. The rule
      2026-12-22, P6 (claude/p6-header-read-back, COORD 20261222T090154Z, P3 20261222T085739Z): the header that is a named
      field commits; it was lost with no word at fold 2 and refused by name before the seat. -->
 
+## A few stores through a pointer field read as another pointer type are lost {#a-few-stores-through-a-pointer-field-read-as-another-pointer-type-are-lost}
+
+Code that knows a field's offset can read a `*Enum` field, `type Enum int32`, through `vp := (**int32)(p)`, and a `[]*T`
+field through `sp := (*[]unsafe.Pointer)(p)`, or as a slice of `struct{ p unsafe.Pointer }`. protobuf does both. Loads, stores
+(`*vp = new(int32)`, `**vp = 3`, `*sp = append(*sp, q)`) and a nil test work as in Go. These stores do not reach the field:
+
+- `*vp` as the target of a `range` or of a `select`'s receive;
+- one made by a function of another package that is handed `vp`, unless that package converts to the same type itself;
+- one to an element, `(*sp)[i] = q`, or by `copy` or a function of another package that is handed the slice.
+
+The conversion warns at each of them (`GO2CS2029`), and the next use of the pointer, or the next load of the slice, panics by
+name. Store through the pointer in the package that converted it, or store the whole slice.
+
+Two related limits panic by name: the first word of a slice or a string, `*(*unsafe.Pointer)(p)`, can be read but not stored
+alone, and the first word of an interface field cannot be read this way.
+<!-- 2026-12-22, claude/g-protobuf-words (P5's build of the top 25 modules, COORD's order). golib PointerWordViews.cs, unsafe.cs
+     OfWordValue and StoreVariable; converter headerStore.go isPointerWordPointee. Behavioral row PointerFieldWords; GolibTests
+     PointerFieldWordTests. A *Enum and a *int32 are objects of two classes here, so a store has to be converted back. -->
+
 ## `reflect.NewAt` over a pointer rebuilt from a `uintptr` reads another type as a zero value {#reflect-newat-over-a-pointer-rebuilt-from-a-uintptr-reads-another-type-as-a-zero-value}
 
 `reflect.NewAt(t, p)` reads the variable `p` was taken from as `t`, as in Go, when `p` is `unsafe.Pointer(&x)` or

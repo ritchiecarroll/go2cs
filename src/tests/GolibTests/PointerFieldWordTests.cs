@@ -1,0 +1,169 @@
+// PointerFieldWordTests.cs - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
+//
+// Use of this source code is governed by an MIT-style license
+// that can be found in the LICENSE file.
+
+using System;
+using System.Threading.Tasks;
+using go;
+using go.golib;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using static go.builtin;
+using @unsafe = go.unsafe_package;
+
+namespace GolibTests;
+
+/// <summary>
+/// The word of a slice or a string, and a pointer variable read as a pointer of another type (PointerWordViews.cs): what the
+/// behavioral row PointerFieldWords cannot show, because Go does it and go2cs refuses it by name.
+/// </summary>
+[TestClass]
+public class PointerFieldWordTests
+{
+    private struct number { internal int value; }
+
+    private struct word { internal @unsafe.Pointer p; }
+
+    private struct wide { internal long value; }
+
+    // Go's layout: n at 0, e at 8, all at 16, text at 40, any at 56.
+    private struct message
+    {
+        internal long n;
+        internal ж<number> e;
+        internal slice<ж<number>> all;
+        internal @string text;
+        internal object any;
+    }
+
+    private static ж<message> New() => new StandardBox<message>(new message { text = "abc", any = 1 });
+
+    private static ж<T> Field<T>(ж<message> m, nint offset) => @unsafe.Pointer.To<T>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(m), offset));
+
+    private static void Refused(string text, Action access) => StringAssert.Contains(Assert.ThrowsException<PanicException>(access).Message, text);
+
+    [TestMethod]
+    public void AStoreIsWrittenBackWhenItSaysSo()
+    {
+        ж<message> m = New();
+        ж<ж<int>> field = Field<ж<int>>(m, 8);
+
+        Assert.IsTrue(field.ValueSlot is null);
+        HeaderStore.StoreSlot(field, new StandardBox<int>(5));
+        Assert.AreEqual(5, m.Value.e.Value.value);
+
+        m.Value.e = new StandardBox<number>(new number { value = 6 });
+        Assert.AreEqual(6, field.ValueSlot.Value);
+        field.ValueSlot.Value = 7;
+        Assert.AreEqual(7, m.Value.e.Value.value);
+
+        // One pointer, however it was made.
+        Assert.IsTrue(field == Field<ж<int>>(m, 8));
+        Assert.AreEqual(field.GetHashCode(), Field<ж<int>>(m, 8).GetHashCode());
+        Assert.IsTrue(field.ValueSlot == Field<ж<int>>(m, 8).ValueSlot);
+    }
+
+    [TestMethod]
+    public void AStoreThatDoesNotSaySoIsRefusedAtTheNextAccess()
+    {
+        ж<message> m = New();
+        ж<ж<int>> field = Field<ж<int>>(m, 8);
+
+        field.ValueSlot = new StandardBox<int>(5);
+        Refused("cannot reach the variable", () => _ = field.ValueSlot);
+        Assert.IsTrue(m.Value.e is null);
+
+        ж<slice<word>> all = Field<slice<word>>(m, 16);
+        all.ValueSlot = new word[1];
+        Refused("cannot reach the variable", () => _ = all.ValueSlot);
+    }
+
+    [TestMethod]
+    public void AnElementStoredThroughTheSliceIsRefusedAtTheNextLoad()
+    {
+        ж<message> m = New();
+        m.Value.all = new ж<number>[] { new StandardBox<number>(new number { value = 1 }), null! };
+
+        slice<word> read = Field<slice<word>>(m, 16).ValueSlot;
+        Assert.AreEqual(1, @unsafe.Pointer.To<number>(read[0].p).Value.value);
+        Assert.IsTrue(read[1].p is null || read[1].p.IsNull);
+
+        read[1] = read[0];
+        Refused("element 1 was stored through it", () => _ = Field<slice<word>>(m, 16).ValueSlot);
+        Assert.IsTrue(m.Value.all[1] is null);
+
+        // The variable's own store makes it right again.
+        m.Value.all[1] = m.Value.all[0];
+        Assert.AreEqual(1, @unsafe.Pointer.To<number>(Field<slice<word>>(m, 16).ValueSlot[1].p).Value.value);
+    }
+
+    // A word that names a value of another type cannot be put in the slice.
+    [TestMethod]
+    public void AnAppendedWordOfAnotherTypeIsRefused()
+    {
+        ж<message> m = New();
+        ж<slice<word>> all = Field<slice<word>>(m, 16);
+
+        Refused("is not a pointer to a", () => HeaderStore.StoreSlot(all, append(all.ValueSlot, new word { p = @unsafe.Pointer.FromPinnedBox(New()) })));
+        Assert.AreEqual((nint)0, m.Value.all.Length);
+    }
+
+    [TestMethod]
+    public void TypesOfAnotherSizeOrKindStayRefused()
+    {
+        ж<message> m = New();
+
+        Assert.ThrowsException<PanicException>(() => Field<ж<long>>(m, 8).ValueSlot);
+        Assert.ThrowsException<PanicException>(() => Field<ж<byte>>(m, 8).ValueSlot);
+        Assert.ThrowsException<PanicException>(() => Field<slice<long>>(m, 16).ValueSlot);
+        Assert.ThrowsException<PanicException>(() => Field<ж<wide>>(m, 8).ValueSlot);
+        Assert.ThrowsException<PanicException>(() => @unsafe.Pointer.LoadWord(Field<@unsafe.Pointer>(m, 56)));
+    }
+
+    [TestMethod]
+    public void TheWordOfASliceOrAStringIsReadAndNotStored()
+    {
+        ж<message> m = New();
+        ж<@unsafe.Pointer> all = Field<@unsafe.Pointer>(m, 16), text = Field<@unsafe.Pointer>(m, 40);
+
+        Assert.IsTrue(@unsafe.Pointer.LoadWord(all).IsNull);
+        Assert.AreEqual((byte)'a', @unsafe.Pointer.To<byte>(@unsafe.Pointer.LoadWord(text)).Value);
+
+        m.Value.all = new ж<number>[] { null!, null! };
+        @unsafe.Pointer first = @unsafe.Pointer.LoadWord(all);
+        Assert.IsFalse(first.IsNull);
+        Assert.IsTrue(first == @unsafe.Pointer.FromPinnedBox(Ꮡ(m.Value.all, 0)));
+
+        // The same word is no change; any other would leave the length behind.
+        @unsafe.Pointer.StoreWord(all, first);
+        Refused("cannot be stored alone", () => @unsafe.Pointer.StoreWord(all, null));
+        Refused("cannot be stored alone", () => @unsafe.Pointer.StoreWord(text, first));
+        Assert.AreEqual((nint)2, m.Value.all.Length);
+        Assert.AreEqual((@string)"abc", m.Value.text);
+    }
+
+    // Two goroutines that marshal one message read the same slice at once.
+    [TestMethod]
+    public void ReadersOfOneSliceDoNotDisturbEachOther()
+    {
+        for (int round = 0; round < 50; round++)
+        {
+            ж<message> m = New();
+            ж<number>[] items = new ж<number>[200];
+
+            for (int i = 0; i < items.Length; i++)
+                items[i] = new StandardBox<number>(new number { value = i });
+
+            m.Value.all = items;
+
+            Parallel.For(0, 8, _ =>
+            {
+                slice<word> read = Field<slice<word>>(m, 16).ValueSlot;
+
+                for (nint i = 0; i < read.Length; i++)
+                    Assert.AreEqual((int)i, @unsafe.Pointer.To<number>(read[i].p).Value.value);
+            });
+        }
+    }
+}
