@@ -19,41 +19,41 @@ internal static bool Less<T>(this ref node<T> a, ж<node<T>> Ꮡb) {
     return a.n < b.n;
 }
 
-internal static partial T least<T>(T a, T b)
-    where T : Lesser<T>
+internal static partial T least<T, TΔLesser>(T a, T b)
+    where TΔLesser : struct, LesserΔshape<T, T>
 {
     a = a.ΔCopy();
     b = b.ΔCopy();
 
-    if (b.Less(a)) {
+    if (TΔLesser.Less(b, a)) {
         return b;
     }
     return a;
 }
 
-partial struct tree<T>
-    where T : Lesser<T>
+partial struct tree<T, TΔLesser>
+    where TΔLesser : struct, LesserΔshape<T, T>
 {
     internal T root;
 }
 
-internal static partial T min⁔<T>(/*this*/ ref tree<T> t, T v)
-    where T : Lesser<T>
-{ return least(t.root, v); }
+internal static partial T min⁔<T, TΔLesser>(/*this*/ ref tree<T, TΔLesser> t, T v)
+    where TΔLesser : struct, LesserΔshape<T, T>
+{ return least<T, TΔLesser>(t.root, v); }
 
 internal static (V, V) @in<V>(V a, V b) {
     var (x, y) = (Ꮡ(new node<V>(2, a.ΔCopy())), Ꮡ(new node<V>(1, b.ΔCopy())));
-    var t = Ꮡ(new tree<nodeжLesser<V>>(x));
+    var t = Ꮡ(new tree<ж<node<V>>, nodeжLesserΔshape<V>>(x));
     ж<node<V>> m = t.min(y);
-    return (((ж<node<V>>)(least<nodeжLesser<V>>(x, y))).v.ΔCopy(), m.v.ΔCopy());
+    return (least<ж<node<V>>, nodeжLesserΔshape<V>>(x, y).v.ΔCopy(), m.v.ΔCopy());
 }
 
 internal static void selfNaming() {
     var (a, b) = (Ꮡ(new node<nint>(1, 5)), Ꮡ(new node<nint>(2, 6)));
-    fmt.Println(((ж<node<nint>>)(least<nodeжLesser<nint>>(a, b))).v);
+    fmt.Println(least<ж<node<nint>>, nodeжLesserΔshape<nint>>(a, b).v);
     var (c, d) = (Ꮡ(new node<@string>(3, "c")), Ꮡ(new node<@string>(2, "d")));
-    fmt.Println(((ж<node<@string>>)(least<nodeжLesser<@string>>(c, d))).v);
-    var t = Ꮡ(new tree<nodeжLesser<@string>>(c));
+    fmt.Println(least<ж<node<@string>>, nodeжLesserΔshape<@string>>(c, d).v);
+    var t = Ꮡ(new tree<ж<node<@string>>, nodeжLesserΔshape<@string>>(c));
     ж<node<@string>> m = t.min(d);
     fmt.Println(m.v);
     fmt.Printf("%T %T\n"u8, t.OrTypedNil(), m.OrTypedNil());

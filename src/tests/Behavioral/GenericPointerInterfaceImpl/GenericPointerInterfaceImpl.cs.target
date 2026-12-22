@@ -42,8 +42,8 @@ internal static (ж<p384>, error) restore(this ref p384 p, slice<byte> b) { retu
 
 internal static ж<p384> newP384() { return Ꮡ(new p384(v: 2)); }
 
-partial struct curve<Point>
-    where Point : point<Point>
+partial struct curve<Point, PointΔpoint>
+    where PointΔpoint : struct, pointΔshape<Point, Point>
 {
     internal @string name;
     internal Func<Point> newPoint;
@@ -57,26 +57,26 @@ partial interface Curve {
     @string Fresh();
 }
 
-internal static @string Name<Point>(this ref curve<Point> c)
-    where Point : point<Point>
+internal static @string Name<Point, PointΔpoint>(this ref curve<Point, PointΔpoint> c)
+    where PointΔpoint : struct, pointΔshape<Point, Point>
 { return c.name; }
 
-internal static partial @string BaseLabel<Point>(this ref curve<Point> c)
-    where Point : point<Point>
-{ return c.@base.label(); }
+internal static partial @string BaseLabel<Point, PointΔpoint>(this ref curve<Point, PointΔpoint> c)
+    where PointΔpoint : struct, pointΔshape<Point, Point>
+{ return PointΔpoint.label(c.@base); }
 
-internal static partial @string Combined<Point>(this ref curve<Point> c)
-    where Point : point<Point>
+internal static partial @string Combined<Point, PointΔpoint>(this ref curve<Point, PointΔpoint> c)
+    where PointΔpoint : struct, pointΔshape<Point, Point>
 {
-    return c.@base.combine(c.@base).label();
+    return PointΔpoint.label(PointΔpoint.combine(c.@base, c.@base));
 }
 
-internal static partial @string Fresh<Point>(this ref curve<Point> c)
-    where Point : point<Point>
+internal static partial @string Fresh<Point, PointΔpoint>(this ref curve<Point, PointΔpoint> c)
+    where PointΔpoint : struct, pointΔshape<Point, Point>
 {
     var p = c.newPoint();
-    var (r, _) = p.restore(slice<byte>([7]));
-    return r.label();
+    var (r, _) = PointΔpoint.restore(p, slice<byte>([7]));
+    return PointΔpoint.label(r);
 }
 
 internal static partial @string describe<P>(P p)
@@ -96,8 +96,8 @@ internal static partial @string build<P>(Func<P> newPoint, @string tag)
 }
 
 internal static void main() {
-    Curve c1 = new curveжCurve<p224жpoint>(Ꮡ(new curve<p224жpoint>(name: "c224", newPoint: () => newP224(), @base: Ꮡ(new p224(v: 3)))));
-    Curve c2 = new curveжCurve<p384жpoint>(Ꮡ(new curve<p384жpoint>(name: "c384", newPoint: () => newP384(), @base: Ꮡ(new p384(v: 5)))));
+    Curve c1 = new curveжCurve<ж<p224>, p224жpointΔshape>(Ꮡ(new curve<ж<p224>, p224жpointΔshape>(name: "c224", newPoint: newP224, @base: Ꮡ(new p224(v: 3)))));
+    Curve c2 = new curveжCurve<ж<p384>, p384жpointΔshape>(Ꮡ(new curve<ж<p384>, p384жpointΔshape>(name: "c384", newPoint: newP384, @base: Ꮡ(new p384(v: 5)))));
 
     fmt.Println(describe<p224жpoint>(Ꮡ(new p224(v: 4))), describe<p384жpoint>(Ꮡ(new p384(v: 6))));
     fmt.Println(build<p224жpoint>(() => newP224(), "b224"), build<p384жpoint>(() => newP384(), "b384"));
