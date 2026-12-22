@@ -26,7 +26,7 @@ public partial interface IArray<T>
         array<T> a => a[range],
         slice<T> s => s[range],
         ISlice<T> view => new slice<T>(view)[range],
-        _ => throw new InvalidOperationException($"IArray<T> slice: unsupported container {GetType()}")
+        _ => throw new PanicException($"go2cs: IArray<T> slice: unsupported container {GetType()}")
     };
 
     slice<T> slice(nint low) => this switch
@@ -34,7 +34,7 @@ public partial interface IArray<T>
         array<T> a => a.slice(low),
         slice<T> s => s.slice(low),
         ISlice<T> view => new slice<T>(view).slice(low),
-        _ => throw new InvalidOperationException($"IArray<T> slice: unsupported container {GetType()}")
+        _ => throw new PanicException($"go2cs: IArray<T> slice: unsupported container {GetType()}")
     };
 
     slice<T> slice(nint low, nint high) => this switch
@@ -42,7 +42,7 @@ public partial interface IArray<T>
         array<T> a => a.slice(low, high),
         slice<T> s => s.slice(low, high),
         ISlice<T> view => new slice<T>(view).slice(low, high),
-        _ => throw new InvalidOperationException($"IArray<T> slice: unsupported container {GetType()}")
+        _ => throw new PanicException($"go2cs: IArray<T> slice: unsupported container {GetType()}")
     };
 
     slice<T> slice(nint low, nint high, nint max) => this switch
@@ -50,6 +50,6 @@ public partial interface IArray<T>
         array<T> a => a.slice(low, high, max),
         slice<T> s => s.slice(low, high, max),
         ISlice<T> view => new slice<T>(view).slice(low, high, max),
-        _ => throw new InvalidOperationException($"IArray<T> slice: unsupported container {GetType()}")
+        _ => throw new PanicException($"go2cs: IArray<T> slice: unsupported container {GetType()}")
     };
 }

@@ -110,8 +110,8 @@ public class TrimStage3aTests
         slice<int> ints = new int[] { 1 }.slice();
         map<@string, nint> m = new();
 
-        Assert.ThrowsException<InvalidOperationException>(() => GoReflect.SliceWindow(ints, typeof(long), 0, 1));
-        Assert.ThrowsException<InvalidOperationException>(() => GoReflect.GrowSlice(ints, typeof(long), 4));
-        Assert.ThrowsException<InvalidOperationException>(() => GoReflect.SetMapEntry(m, typeof(int), typeof(nint), 1, (nint)1));
+        Assert.ThrowsException<PanicException>(() => GoReflect.SliceWindow(ints, typeof(long), 0, 1));
+        Assert.ThrowsException<PanicException>(() => GoReflect.GrowSlice(ints, typeof(long), 4));
+        Assert.ThrowsException<PanicException>(() => GoReflect.SetMapEntry(m, typeof(int), typeof(nint), 1, (nint)1));
     }
 }

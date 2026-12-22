@@ -41,8 +41,8 @@ public static partial class GoReflect
 
         if (fixedCount > MaxVariadicFixedParameters)
         {
-            throw new NotImplementedException(
-                $"reflect: MakeFunc of a variadic func with {fixedCount} fixed parameters is not implemented -- " +
+            throw new PanicException(
+                $"go2cs: reflect: MakeFunc of a variadic func with {fixedCount} fixed parameters is not implemented -- " +
                 $"golib's Actionꓸꓸꓸ/Funcꓸꓸꓸ families stop at {MaxVariadicFixedParameters} (no demonstrated consumer beyond that)");
         }
 

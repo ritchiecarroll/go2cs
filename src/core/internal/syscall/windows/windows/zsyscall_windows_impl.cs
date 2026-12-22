@@ -175,8 +175,8 @@ partial class windows_package
     {
         if (level != 2)
         {
-            throw new NotSupportedException(
-                $"internal/syscall/windows: NetShareAdd level {(uint)level} is not supported by the " +
+            throw new PanicException(
+                $"go2cs: internal/syscall/windows: NetShareAdd level {(uint)level} is not supported by the " +
                 "converted runtime — the buffer's SHAPE is the level, and only level 2 (SHARE_INFO_2) " +
                 "has a transcription here because it is the only level any caller in GOROOT passes. " +
                 "See docs/phase4/BOARD-next-validation-candidates.md, \"RETRACTED — os's REGRESSION " +
@@ -185,8 +185,8 @@ partial class windows_package
 
         if (ManagedPointerTokens.ReinterpretSource(Ꮡbuf) is not ж<SHARE_INFO_2> Ꮡinfo)
         {
-            throw new NotSupportedException(
-                "internal/syscall/windows: NetShareAdd was handed a level-2 buffer whose SHARE_INFO_2 " +
+            throw new PanicException(
+                "go2cs: internal/syscall/windows: NetShareAdd was handed a level-2 buffer whose SHARE_INFO_2 " +
                 "could not be recovered. A converted `(*byte)(unsafe.Pointer(&p))` records its source " +
                 "against the derived pointer (PointerExtensions.Reinterpret's unpinnable arm); a " +
                 "pointer with no such record is either genuinely native or came from a route this " +

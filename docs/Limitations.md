@@ -200,7 +200,9 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
        seat (BOARD). Guards: Behavioral MainDeepRecursion (2,000,000 levels in main; at the base it aborted after
        174,430 frames on linux), GolibTests MainThreadTests. -->
 * **`recover()` catches Go panics, not every .NET exception.** Nil dereference, divide by zero and index
-  out of range recover as in Go. Any other .NET exception, `NotImplementedException` included, runs your deferred
+  out of range recover as in Go. When .NET itself cannot do what the program asks (its `NotSupportedException`: Native
+  AOT has no code for a type made at run time, or the system lacks the operation), `recover()` returns a string that
+  begins with `go2cs:` and says why. Any other .NET exception, `NotImplementedException` included, runs your deferred
   calls and keeps unwinding, and `recover()` returns nil. As in Go, `recover()` stops a panic only when the deferred
   function calls it directly, with two exceptions ([how](ConversionStrategies.md#defer--panic--recover)): an
   exported function that calls `recover()` stops the panic even when a deferred function calls it, and an

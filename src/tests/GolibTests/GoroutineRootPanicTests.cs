@@ -109,6 +109,41 @@ public class GoroutineRootPanicTests
     }
 
     [TestMethod]
+    public void AHostRefusalIsContainedWithOrWithoutADeferringFrame()
+    {
+        // .NET's NotSupportedException is a panic for recover(), but Go raises none there: in a host it stays one
+        // test's failure. A frame that deferred re-raises it as the panic it made.
+        Goroutine.Run(static () => throw new NotSupportedException("no seek"));
+        Assert.IsInstanceOfType(s_contained, typeof(NotSupportedException));
+
+        s_contained = null;
+
+        Goroutine.Run(static () =>
+        {
+            GoFrame frame = default;
+
+            try
+            {
+                frame.Push(static () => { });
+                throw new NotSupportedException("no seek");
+            }
+            catch (Exception ex) when (GoFrame.IsPanic(ex, out PanicException panic))
+            {
+                GoFrame.Capture(panic);
+            }
+            finally
+            {
+                frame.Run();
+            }
+        });
+
+        Assert.IsInstanceOfType(s_contained, typeof(PanicException));
+        Assert.AreEqual("go2cs: .NET does not support this operation: no seek", s_contained.Message);
+        Assert.IsNull(s_observed);
+        GoFuncRoot.CapturedPanicValue = null;
+    }
+
+    [TestMethod]
     public void CrashNamesTheGoroutineThePanicEscapedAndOnlyForThatPanic()
     {
         // Go's crash report names the goroutine that panicked. The escape disposes the root's scope before golib's

@@ -32,8 +32,12 @@ namespace go;
 public class PanicException(object? state, Exception? innerException = null) :
     Exception(null, innerException)
 {
+    /// <summary>
+    /// The value <c>recover()</c> returns. A C# string is held as a Go string, whoever raised the panic: <c>any</c> shows
+    /// its dynamic type, so <c>r.(string)</c> and <c>r == "text"</c> on golib's own panics need Go's.
+    /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-    public object? State { get; } = state;
+    public object? State { get; } = state is string text ? (@string)text : state;
 
     /// <summary>
     /// Whether a <c>recover()</c> has stopped this panic — Go's <c>_panic.recovered</c>. Set by

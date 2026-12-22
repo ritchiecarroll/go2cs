@@ -3913,12 +3913,14 @@ returns (`len(f())`).
      array<T, N>. 2026-12-11, P2 (E2 restack onto T33): 3b lands second, so the type-argument and struct-field arms
      and the sentence above read func() [?]int; Go's func() [3]int there waits for the same cure. -->
 
-## Under Native AOT, `reflect.New`, `MakeSlice`, `MakeChan` and `MakeMap` can exit with status 2 for a type built at run time {#under-native-aot-reflect-new-makechan-and-makemap-can-exit-for-a-type-built-at-run-time}
+## Under Native AOT, `reflect.New`, `MakeSlice`, `MakeChan` and `MakeMap` can panic for a type built at run time {#under-native-aot-reflect-new-makechan-and-makemap-can-exit-for-a-type-built-at-run-time}
 
-**Symptom.** In a Native AOT executable (`PublishAot`), these calls can end the program with exit status 2 and a
-`System.NotSupportedException` ("... is missing native code or metadata"), where Go and the JIT run them. `recover`
-does not catch it. A "defined type" below is one declared over a number, string, pointer, slice, map or channel, such
-as `type Celsius int` or `type P *T`; a defined func type is not affected:
+**Symptom.** In a Native AOT executable (`PublishAot`), these calls can panic with "go2cs: this Native AOT program holds
+no compiled code for the types this operation needs: ...", where Go and the JIT run them. `recover` can catch it. With
+the go.* 1.26.11.1 packages or earlier, `recover` cannot, and the program ends with exit status 2 and a
+`System.NotSupportedException` ("... is missing native code or metadata"). A "defined type" below is one declared over a
+number, string, pointer, slice, map or channel, such as `type Celsius int` or `type P *T`; a defined func type is not
+affected:
 
 - `reflect.New` of an array type made with `reflect.ArrayOf`, for a struct or defined element type;
 - `reflect.MakeSlice(reflect.SliceOf(t), n, n)`, for a defined element type;
@@ -3941,7 +3943,10 @@ represents as a struct, and a defined type, which go2cs makes a struct over the 
 framework-dependent build run the same code under the JIT. Where Native AOT is required, use the type the call makes
 somewhere in the program (`make(chan T)`, `map[K]V{}`), so the compiler has the code. That does not reach
 `reflect.New` of an `ArrayOf` type: using `[N]T` in the program compiles the array but not the type operations
-`reflect.New` asks for, and the call still exits with status 2 (measured for a defined-pointer element).
+`reflect.New` asks for, and the call still fails (measured for a defined-pointer element).
+<!-- 2026-12-22, C1 (claude/c1-recoverable-refusals): a probe published Native AOT linux-x64 calls reflect.New of an
+     ArrayOf struct, MakeChan of a struct and of a string, and MakeMap of struct to struct, each under a deferred recover:
+     all four recover a Go string with the text above, and the program goes on. RuntimeErrorPanic.TryAsPanic. -->
 <!-- 2026-12-09, P5 (seat P5-AOT-DEEPEQUAL, COORD rulings 20261209T121551Z (b): a limitation line in this seat, pinned by
      the probe cases, Native AOT only). Measured at master 1053fcf9ce with a 21-case probe published Native AOT linux-x64
      (ILC from the .NET 10.0.400 SDK, partial trim), one case per process, every case equal to go run on the JIT. With
@@ -3997,9 +4002,9 @@ somewhere in the program (`make(chan T)`, `map[K]V{}`), so the compiler has the 
      four. The workaround, with map[int]T{} and make(chan T, 1) in compiled code: the map value and the channel passed for
      the defined chan, map and slice, and so did map[T]int{} for a defined chan key; not measured for a slice type. A
      defined bool, float or array type is by the cause, not measured. The row InterfaceWordNumbers reaches the entry at
-     MakeMap(MapOf(int, namedChan)); a copy of it with the two map types in compiled code prints Go's 109 lines. Why
-     recover misses it: golib's RuntimeErrorPanic.TryAsPanic turns only .NET exceptions it knows into Go panics, and
-     NotSupportedException is not one of them. -->
+     MakeMap(MapOf(int, namedChan)); a copy of it with the two map types in compiled code prints Go's 109 lines.
+     recover missed it at that commit because RuntimeErrorPanic.TryAsPanic did not know NotSupportedException; since
+     claude/c1-recoverable-refusals it does (the C1 note above). -->
 
 ## Under Native AOT, `reflect.MakeFunc` panics for a func type that only `reflect.FuncOf` built {#under-native-aot-reflectmakefunc-panics-for-a-func-type-that-only-reflectfuncof-built}
 

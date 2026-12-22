@@ -3499,6 +3499,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckReceiverShadowsImport() => CheckTarget("ReceiverShadowsImport");
 
     [TestMethod]
+    public void CheckRecoverHostRefusal() => CheckTarget("RecoverHostRefusal");
+
+    [TestMethod]
     public void CheckRecoverInHelper() => CheckTarget("RecoverInHelper");
 
     [TestMethod]

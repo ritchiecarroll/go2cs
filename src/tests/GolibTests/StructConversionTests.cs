@@ -75,9 +75,9 @@ public class StructConversionTests
     [TestMethod]
     public void APairWithOtherFieldsIsRefusedByName()
     {
-        NotSupportedException narrow = Assert.ThrowsException<NotSupportedException>(() => builtin.structcast<Narrow, A<nint>>(default));
+        PanicException narrow = Assert.ThrowsException<PanicException>(() => builtin.structcast<Narrow, A<nint>>(default));
         StringAssert.Contains(narrow.Message, "Narrow");
 
-        Assert.ThrowsException<NotSupportedException>(() => builtin.structcast<Other<nint>, A<nint>>(default));
+        Assert.ThrowsException<PanicException>(() => builtin.structcast<Other<nint>, A<nint>>(default));
     }
 }

@@ -123,23 +123,23 @@ public class NumericWrapperConversionTests
         Assert.AreEqual(new complex64(2F, 2F), builtin.ConvertToType<Wave>(new Complex(1, 1), new complex64(2F, 2F)).Value);
 
         // Go's checker lets no complex constant meet a real kind, so this overload has nothing to answer there.
-        NotSupportedException refused = Assert.ThrowsException<NotSupportedException>(() => builtin.ConvertToType<double>(new Complex(1, 2)));
-        Assert.AreEqual($"ConvertToType: no complex wrapper surface on {typeof(double)}", refused.Message);
+        PanicException refused = Assert.ThrowsException<PanicException>(() => builtin.ConvertToType<double>(new Complex(1, 2)));
+        Assert.AreEqual($"go2cs: ConvertToType: no complex wrapper surface on {typeof(double)}", refused.Message);
     }
 
     [TestMethod]
     public void ATypeThatIsNotAWrapperIsRefusedByName()
     {
-        NotSupportedException from = Assert.ThrowsException<NotSupportedException>(() => builtin.ConvertToType<Bare>(1UL));
-        Assert.AreEqual($"ConvertToType: no numeric wrapper surface on {typeof(Bare)}", from.Message);
+        PanicException from = Assert.ThrowsException<PanicException>(() => builtin.ConvertToType<Bare>(1UL));
+        Assert.AreEqual($"go2cs: ConvertToType: no numeric wrapper surface on {typeof(Bare)}", from.Message);
 
-        NotSupportedException to = Assert.ThrowsException<NotSupportedException>(() => builtin.ConvertToUInt64(new Bare(1)));
-        Assert.AreEqual($"ConvertToUInt64: no numeric wrapper surface on {typeof(Bare)}", to.Message);
+        PanicException to = Assert.ThrowsException<PanicException>(() => builtin.ConvertToUInt64(new Bare(1)));
+        Assert.AreEqual($"go2cs: ConvertToUInt64: no numeric wrapper surface on {typeof(Bare)}", to.Message);
 
-        Assert.AreEqual($"ConvertToFloat64: no numeric wrapper surface on {typeof(Bare)}",
-            Assert.ThrowsException<NotSupportedException>(() => builtin.ConvertToFloat64(new Bare(1))).Message);
-        Assert.AreEqual($"ConvertToFloat32: no numeric wrapper surface on {typeof(Bare)}",
-            Assert.ThrowsException<NotSupportedException>(() => builtin.ConvertToFloat32(new Bare(1))).Message);
+        Assert.AreEqual($"go2cs: ConvertToFloat64: no numeric wrapper surface on {typeof(Bare)}",
+            Assert.ThrowsException<PanicException>(() => builtin.ConvertToFloat64(new Bare(1))).Message);
+        Assert.AreEqual($"go2cs: ConvertToFloat32: no numeric wrapper surface on {typeof(Bare)}",
+            Assert.ThrowsException<PanicException>(() => builtin.ConvertToFloat32(new Bare(1))).Message);
     }
 
     // ConvertNumeric, U(x) between numeric type parameters, dispatches on the SOURCE kind: a float truncates toward
