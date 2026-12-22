@@ -145,6 +145,11 @@ type lambdaConversionState struct {
 }
 
 type Visitor struct {
+	// gotoBlockLabeled is the labeled statement whose own statement starts the C# block gotoBlockOfLabeled
+	// (gotoLoopBlocks.go).
+	gotoBlockLabeled   *ast.LabeledStmt
+	gotoBlockOfLabeled gotoBlock
+
 	// inlineArrayLiterals marks the array literals that initialize an inline array field (inlineArrayEmission.go),
 	// each with the array type the go.arrays member is named after.
 	inlineArrayLiterals map[*ast.CompositeLit]*types.Array

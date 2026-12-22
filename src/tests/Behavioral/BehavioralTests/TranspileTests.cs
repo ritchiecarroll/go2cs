@@ -1537,6 +1537,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckGoroutineWaitState() => CheckTarget("GoroutineWaitState");
 
     [TestMethod]
+    public void CheckGotoLoopVariables() => CheckTarget("GotoLoopVariables");
+
+    [TestMethod]
     public void CheckGuardedNilPointerParamDeref() => CheckTarget("GuardedNilPointerParamDeref");
 
     [TestMethod]
