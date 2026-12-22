@@ -839,6 +839,8 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         }
     }
 
+    NativeExtent? IHeldStorage.Extent => m_pin?.Extent;
+
     bool IHeldStorage.TryHeldExtent(out nuint start, out nuint end) => heldExtent(out start, out end);
 
     unsafe bool IHeldStorage.TryHeldTarget(out object target, out nuint origin, out nuint end)
@@ -1520,6 +1522,9 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         // What the pointer CARRIED is kept here and only here, and only where the resolve kept nothing: a number that
         // missed the registry (an interior address of Go memory: only a box's own address is registered) used to
         // mint a box with no source and no pin under a pointer still in use.
+        if (resolved is null && carried is NativeBox<byte> moved && moved.Onward<T>((nuint)value.Value) is { } onward)
+            return onward;
+
         return new NativeBox<T>((nuint)value.Value, retainedSource: NativeDerivation.KeptResolved(resolved, aliasesAnOrderToken) ?? NativeDerivation.Kept(carried), aliasesAnOrderToken: aliasesAnOrderToken);
     }
 
@@ -1557,8 +1562,12 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         // conversion builds, only where neither side holds a reference, the sizes are equal, and the direct form's rule
         // holds over the same root. `type MyInt int64` read through *int64 is the case; int32 asked as int64 (size) and
         // a pointer slot asked as int64 (references) keep the refusal.
-        if (alias is null && scalarTerminal is not null && !RuntimeHelpers.IsReferenceOrContainsReferences<T>() &&
-            ReinterpretAliasing.SizeEqualPunRoot(scalarTerminal, typeof(T), Unsafe.SizeOf<T>()) is { } root)
+        //
+        // SIDES THAT HOLD REFERENCES (2026-12-22, protobuf): the same, where the direct form's rule holds (`type Blob []byte`
+        // read through *[]byte, []Enum through *[]int32), and a pointer variable read as a pointer of another type, whose
+        // storage is a holder (PointerWordViews.cs).
+        if (alias is null && scalarTerminal is not null &&
+            PointerWordView.RootFor(scalarTerminal, typeof(T), Unsafe.SizeOf<T>(), RuntimeHelpers.IsReferenceOrContainsReferences<T>()) is { } root)
         {
             alias = root as ж<T> ?? new FieldRefBox<T>(root, RootReinterpretRef);
             shape += " (size-equal pun)";

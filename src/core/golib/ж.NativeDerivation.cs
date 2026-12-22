@@ -49,6 +49,10 @@ internal interface IHeldStorage
     // pointer: `&b[0]`'s own box may answer it too, once its number has come back as a pointer.
     bool NamedByNumber { get; set; }
 
+    // The memory a pointer DERIVED from this box may read and write (NativeExtent), or null where nothing here knows: the box
+    // holds nothing still, or the program named the storage by a number and does its own arithmetic (NamedByNumber).
+    NativeExtent? Extent { get; }
+
     // Whether `address` is inside the object this box holds still (TryHeldTarget).
     bool HoldsAddress(nuint address) => TryHeldTarget(out _, out nuint origin, out nuint end) && address >= origin && address < end;
 }
@@ -90,6 +94,11 @@ internal static class NativeDerivation
             _ => root
         };
     }
+
+    // The memory a pointer that keeps `source` may use. The source a derived box keeps is the box that holds the storage, but
+    // for a window or an element of a view, which is asked for what it was cut over.
+    internal static NativeExtent? ExtentOf(object? source) =>
+        source is not IHeldStorage held ? null : held.Extent ?? (source is INativeRooted or INativeViewAnchor ? HeldSource(source)?.Extent : null);
 
     // The number-to-pointer conversion's own case: its number RESOLVED to a live Go box of another pointee type, and
     // the native box it mints over that number is a view of that box's pinned storage. A flagged order token keeps its
@@ -172,6 +181,9 @@ internal static class NativeDerivation
             address = at;
             from = inner.NativeDerivedFrom;
         }
+
+        if (from is FieldHold { Pointer: INilPointer field } hold)
+            return unchecked(field.PointerOrderToken + (address - hold.Address) + moved);
 
         if (from is IGoReflectBox { NativeAddress: 0, IsNilPointer: false, NamesZeroBase: false } source && source is INilPointer tokened)
         {

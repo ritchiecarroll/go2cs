@@ -207,6 +207,15 @@ public static class HeaderStore
     }
 
     /// <summary>
+    /// <see cref="Store{T}"/> for a pointee that may hold nil, <c>*p = v</c> with p a <c>**T</c> or a <c>*[]T</c>.
+    /// </summary>
+    public static void StoreSlot<T>(ж<T> box, T value)
+    {
+        box.ValueSlot = value;
+        box.OnHeaderStore();
+    }
+
+    /// <summary>
     /// <c>*box = *source</c>: <see cref="Store{T}"/> of the header <paramref name="source"/> points at. A header whose Data
     /// is a NUMBER names memory only through the box it was minted from, which the token registry holds weakly, so the
     /// source must live until the commit has resolved the number.

@@ -237,6 +237,12 @@ internal static class InterfaceWordsRegistration {
     internal static void Register() => InterfaceWordsBox<array<Pointer>>.Register(static box => Pointer.FromInterfaceWord(box));
 }
 
+// The word of a pointer, for golib's view of a []*T as a slice of words (PointerWordViews.cs).
+internal static class PointerWordsRegistration {
+    [System.Runtime.CompilerServices.ModuleInitializer]
+    internal static void Register() => PointerWords.Register(static pointer => Pointer.FromInterfaceWord(pointer));
+}
+
 public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     // The ZERO address IS the nil pointer: Go's `unsafe.Pointer(uintptr(0)) == nil` holds, and
     // every uintptr round-trip of a nil pointer lands here (the converter bridges an
@@ -712,6 +718,10 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     {
         if (p is null || p.IsNull)
             return ж<T>.FromNumber(default, carried: null);
+
+        // A moved pointer names no managed box, which is all that the arms before the number ask.
+        if (p.m_retainedSource is NativeBox<byte> { NativeAddress: var at and not 0 } && at == (nuint)p.Value.Value)
+            return PointerVariableView<T>(at) ?? ж<T>.FromNumber(p.Value, p.m_retainedSource);
 
         bool atOffsetZero = NamesAManagedSourceAtOffsetZero(p, out IGoReflectBox? source);
 
@@ -1392,6 +1402,16 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (ptr is null || ptr.IsNull)
             return new Pointer((uintptr)offset);
 
+        // A pointer already moved, the step of a walk: it knows its source and the source's memory.
+        if (ptr.m_retainedSource is NativeBox<byte> before && before.NativeAddress == (nuint)ptr.Value.Value && before.Onward<byte>(before.NativeAddress + offset) is { } next)
+            return new Pointer((uintptr)next.NativeAddress, next);
+
+        // A number field of a struct that holds references, `unsafe.Add(unsafe.Pointer(&t.n), -8)`: no box can pin the struct,
+        // so the moved pointer named an address nothing held, and the bytes there were in the CLR's order and not Go's. The
+        // hold that unsafe.Slice takes on such a field (FieldHold.cs) keeps it still and knows where its bytes end.
+        if (HeldField(ptr) is { } hold)
+            return FromBox(new NativeBox<byte>(hold.Address + offset, retainedSource: hold));
+
         nuint value = (nuint)BaseOf(ptr).Value + offset;
 
         if (NativeDerivation.Moved(ptr.m_retainedSource, value) is { } moved)
@@ -1403,8 +1423,19 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         return new Pointer((uintptr)value);
     }
 
+    // The hold on the number field ptr points at, or null for every pointer whose own box can hold its storage.
+    private static FieldHold? HeldField(Pointer ptr) =>
+        ptr.m_retainedSource is IFieldHolder { FieldSource: not null } source && NamesAManagedSourceByAddress(ptr, out _) &&
+        ReinterpretAliasing.UltimateRoot(source) is IFieldHolder field
+            ? field.HoldField(source)
+            : null;
+
     // The number Moved measures a move from: P's own, where its storage is held.
     internal static nuint NumberOf(Pointer? ptr) => ptr is null || ptr.IsNull ? 0 : (nuint)BaseOf(ptr).Value;
+
+    // P itself, or, for a field that only a hold keeps still, the pointer to it that carries the hold: a number read from the
+    // one it answers stays the field's.
+    internal static Pointer Held(Pointer ptr) => ptr is not null && !ptr.IsNull && HeldField(ptr) is not null ? Moved(ptr, 0) : ptr!;
 
     // The word a Go FUNC value answers when it is read AS a word -- `*(*unsafe.Pointer)(unsafe.Pointer(&f))`,
     // emitted for a func-typed f. Go's func value is one pointer (to a funcval); a managed one is a
@@ -1619,6 +1650,8 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
     private const string VariableStoreText = "unsafe.Pointer store: the stored pointer names no live Go object the pointer-shaped variable can hold";
 
+    private const string HeaderWordStoreText = "unsafe.Pointer store: the data word of a slice or a string cannot be stored alone; store the slice or the string";
+
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, bool> s_pointerShaped = new();
 
     // Whether box is a live ж<X> with X a pointer, map, channel or func type: a variable whose Go value is one word.
@@ -1641,7 +1674,9 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
                 // map's does. A named POINTER type is not admitted: a load projects a pointer's word from the box it holds.
                 int kind = go.GoReflect.KindOf(x);
 
-                if (kind is go.GoReflect.Map or go.GoReflect.Chan)
+                // A slice's or a string's FIRST word is its data pointer (2026-12-22, protobuf's `p.Apply(f).Elem().IsNil()`,
+                // asked of every repeated field): it is read, and a store that would change it is refused (StoreVariable).
+                if (kind is go.GoReflect.Map or go.GoReflect.Chan or go.GoReflect.Slice or go.GoReflect.String)
                     return true;
 
                 if (!x.IsGenericType)
@@ -1730,6 +1765,16 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (go.GoReflect.IsNilGoValue(held))
             return Nil;
 
+        // The first word of a slice or a string: &s[0] (the zerobase where s has no capacity), and the first byte.
+        if (held is IGoReflectSlice elements)
+            return FromInterfaceWord(elements.ReflectElementZero());
+
+        if (IsGoString(held!))
+        {
+            @string text = held is @string plain ? plain : go.GoReflect.TryConvertTo(held, typeof(@string), out object? converted) ? (@string)converted! : default;
+            return text.Length == 0 ? Nil : FromInterfaceWord(StringData(text));
+        }
+
         // The fold's projection of `*(*unsafe.Pointer)(unsafe.Pointer(&pp))`: FromPinnedBox(pp).
         if (held is INilPointer pointer)
             return new Pointer((uintptr)pointer.StableAddress(), held);
@@ -1737,9 +1782,20 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         return new Pointer((uintptr)(ManagedPointerTokens.OneWordNumber(held) ?? ManagedPointerTokens.IdentityToken(held!)), held);
     }
 
+    private static bool IsGoString(object held) => held is @string || go.GoReflect.KindOf(held.GetType()) == go.GoReflect.String;
+
     private static void StoreVariable(IUntypedSlotAccess variable, Pointer? v)
     {
         nuint word = v is null || v.IsNull ? 0 : (nuint)BaseOf(v).Value;
+
+        // A slice's or a string's data word alone names no new slice or string: its length would stay.
+        if (variable.TryLoadThrough(out object? held) && (held is ISlice || held is not null && IsGoString(held)))
+        {
+            if ((nuint)BaseOf(OfWordValue(held)).Value == word)
+                return;
+
+            throw RuntimeErrorPanic.RuntimeRaised(HeaderWordStoreText);
+        }
 
         if (word != 0 && (v!.RetainedSource is { } referent && variable.TryStoreThrough(referent) ||
                           ManagedPointerTokens.ResolveWhere(word, box => variable.TryStoreThrough(box) ? box : null) is not null))
@@ -2171,6 +2227,7 @@ public static Pointer Add<TLen>(Pointer ptr, TLen len) where TLen : System.Numer
 // the buffer stays where it is for as long as the pointer lives.
 [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
 public static Pointer Number(Pointer ptr, out uintptr number) {
+    ptr = Pointer.Held(ptr);
     number = (uintptr)Pointer.NumberOf(ptr);
     return ptr;
 }

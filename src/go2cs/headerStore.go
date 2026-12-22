@@ -87,6 +87,55 @@ func isSliceOrStringHeaderStruct(t types.Type) bool {
 	return true
 }
 
+// isCommittedPointee reports whether a whole store through a pointer to t is written back by golib: t is a header struct,
+// or a pointer word this package views through an unsafe.Pointer (isPointerWordPointee).
+func isCommittedPointee(t types.Type) bool {
+	return isSliceOrStringHeaderStruct(t) || isPointerWordPointee(t) && isViewedType(t)
+}
+
+// isPointerWordPointee reports whether t is a type a pointer VARIABLE of another type is read as: protobuf's
+//
+//	vp := (**int32)(p)                          // over a field of type *Enum, `type Enum int32`
+//	*vp = new(int32)
+//	*(*[]pointer)(p) = append(*(*[]pointer)(p), v)   // over a field of type []*Msg, `type pointer struct{ p unsafe.Pointer }`
+//
+// The variable holds an object of its own type, so golib answers a view that is told of a store (PointerWordViews.cs). t is
+// a pointer to an unnamed type, which is what a variable of a defined type is read as, or a slice of unsafe.Pointer or of a
+// struct that is one.
+func isPointerWordPointee(t types.Type) bool {
+	switch t := types.Unalias(t).(type) {
+	case *types.Pointer:
+		switch elem := types.Unalias(t.Elem()).(type) {
+		case *types.Basic:
+			return elem.Kind() != types.UnsafePointer
+		case *types.Slice:
+			return true
+		}
+	case *types.Slice:
+		return isOneUnsafePointer(t.Elem())
+	}
+
+	return false
+}
+
+// isOneUnsafePointer reports whether t is unsafe.Pointer, or a struct of one field that is.
+func isOneUnsafePointer(t types.Type) bool {
+	for {
+		switch under := t.Underlying().(type) {
+		case *types.Basic:
+			return under.Kind() == types.UnsafePointer
+		case *types.Struct:
+			if under.NumFields() != 1 {
+				return false
+			}
+
+			t = under.Field(0).Type()
+		default:
+			return false
+		}
+	}
+}
+
 // sliceOrStringHeaderStore renders `*h = o`, h a pointer to a header struct, as golib's committing store. A header read
 // through another pointer, `*h = *g`, takes both pointers: a header whose Data is a NUMBER (reflect.SliceHeader) names
 // memory only while the box it was read from lives, so golib keeps that box alive across the commit. An o of another
@@ -99,6 +148,11 @@ func (v *Visitor) sliceOrStringHeaderStore(lhs ast.Expr, rhs ast.Expr) (string, 
 	}
 
 	typeArg := v.headerStoreTypeArg(v.info.TypeOf(lhs), v.info.TypeOf(rhs))
+
+	// A pointer or a slice may be nil, which the box's Value refuses to name (golib's HeaderStore.StoreSlot).
+	if isPointerWordPointee(v.info.TypeOf(lhs)) {
+		return fmt.Sprintf("%s.StoreSlot%s(%s, %s);", headerStoreClass, typeArg, box, v.convExpr(rhs, nil)), true
+	}
 
 	if star, isStar := ast.Unparen(rhs).(*ast.StarExpr); isStar && typeArg == "" && !v.exprIsReceiverOrDerefdPointerParam(ast.Unparen(star.X)) {
 		return fmt.Sprintf("%s.Copy(%s, %s);", headerStoreClass, box, v.headerPointer(ast.Unparen(star.X))), true
@@ -127,7 +181,7 @@ func (v *Visitor) sliceOrStringHeaderBox(lhs ast.Expr) (string, bool) {
 
 	star, isStar := ast.Unparen(lhs).(*ast.StarExpr)
 
-	if !isStar || !isSliceOrStringHeaderStruct(v.info.TypeOf(star)) {
+	if !isStar || !isCommittedPointee(v.info.TypeOf(star)) {
 		return "", false
 	}
 
@@ -752,7 +806,7 @@ func (v *Visitor) headerFieldStorePointer(store *headerFieldStore) string {
 func headerStoredThroughParam(body *ast.BlockStmt, obj types.Object, info *types.Info) bool {
 	pointer, isPointer := types.Unalias(obj.Type()).(*types.Pointer)
 
-	if !isPointer || !isSliceOrStringHeaderStruct(pointer.Elem()) {
+	if !isPointer || !isCommittedPointee(pointer.Elem()) {
 		return false
 	}
 
