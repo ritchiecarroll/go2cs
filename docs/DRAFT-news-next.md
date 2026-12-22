@@ -417,3 +417,11 @@
   <!-- golib ReinterpretWindow (ж.ElemRefBox.cs), reached from unsafe.Slice after ElementWindow; GolibTests
        UnsafeSliceReinterpretAliasTests, 9 cases, 7 red with the window neutered; PointerWordViewTests pins the PT
        refusal. COORD's ruling 2026-12-20 ("alias, not refuse") and its NEWS order: a refusal became an alias. -->
+- SEAT claude/p2-foreign-unexported-promotion — **A type that implements another package's sealed interface by embedding
+  converts.** etcd's client has one: `type retryOption struct{ grpc.EmptyCallOption; … }` meets grpc's `CallOption`
+  through two unexported methods it promotes, and converting it stopped with `GO2CS2016`. It now converts, and grpc
+  calls the embedded value's own methods, as in Go, also where the type declares a method of the same name. Two shapes
+  are still refused by name
+  ([Known issues](KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused)).
+  <!-- src/go2cs/foreignPromotionRecord.go, golib GoForeignPromotionAttribute, go2cs-gen ForeignPromotions.cs; behavioral
+       row ForeignUnexportedPromotion. COORD 20261222T003228Z. -->

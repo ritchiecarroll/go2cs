@@ -43221,6 +43221,15 @@ merges (trains 15 and 16). R did not re-read C-exec at `317b273e58`.
 
 — P4 (2026-11-27)
 
+**2026-12-22 — P2: the first item measured, still OPEN.** With `lib.Named` declaring `before() string` for `lib`'s
+`CallOption`, and `lib` itself never converting it, three conversions written in `main` answer `""` where Go calls lib's
+method, with no diagnostic: `lib.Invoke(lib.Named{…})`, `lib.Invoke(&lib.Named{…})`, and a `lib.Wrapped{Named}`. A type
+of main's own that embeds `lib.Named` was refused (GO2CS2016) and now calls lib's method, through the
+`GoForeignPromotion` record and an `UnsafeAccessor` (row ForeignUnexportedPromotion). The same record with an empty path
+would serve these three; it writes a new line for packages that convert today, so it was left out of that seat. A related
+one, also measured: `x.(CallOption)` inside `lib` answers false for main's `struct{ lib.Named }` that `main` never
+converts to the interface itself, where Go answers true.
+
 ## 2026-11-27 — P5 (proof pages, COORD 20261127T193850Z): proof pages name host-fatal tests in a generated section; two committed pages owe it
 
 **OPEN until the next windows re-validation of `runtime` and `runtime/pprof`.** A host-fatal test is withdrawn from

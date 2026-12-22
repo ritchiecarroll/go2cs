@@ -885,6 +885,60 @@ limit: see [Known issues](../KnownIssues.md#a-method-named-like-its-struct-throu
 Guarded by: `PromotedMethodNamedLikeStruct` (the three sdk structs, at depths one and two, reached through the trace
 package's interfaces, with a span asserted back to its interface from `any`; values vs Go).
 
+### Another package's unexported method is called on the embed that has it
+A package can seal an interface with unexported methods, and another package then implements it by embedding a type that
+has them. `google.golang.org/grpc` does this with `CallOption`, and every client library embeds `grpc.EmptyCallOption`:
+
+```go
+type retryOption struct {
+	grpc.EmptyCallOption       // before(*callInfo) error, after(*callInfo, *csAttempt)
+	tries int
+}
+
+opts := []grpc.CallOption{retryOption{tries: 3}}
+```
+
+grpc calls `before` on each option, and that is `EmptyCallOption`'s. In C# the method is `internal` to grpc's
+assembly, so the code generated for `retryOption` can neither see it nor call it. The converter can, so it records the
+method and the embedded fields that lead to it, once for the type:
+
+```csharp
+[assembly: GoForeignPromotion(typeof(retryOption), "after", "EmptyCallOption")]
+[assembly: GoForeignPromotion(typeof(retryOption), "before", "EmptyCallOption")]
+```
+
+go2cs-gen implements the interface member by following those fields to the embedded value and calling the method
+through .NET's `UnsafeAccessor`, which binds a method of another assembly by name and signature, under Native AOT too:
+
+```csharp
+error CallOption.before(ж<callInfo> c) => promotedᴛ.before(this.EmptyCallOption, c);
+```
+
+.NET looks the method up when the call first runs. A library built from another conversion than the one this package
+was built against may not have it, and the call then throws a `MissingMethodException` that names the Go method and
+the assembly: the two packages have to come from matching conversions.
+
+A pointer-receiver method is recorded with `PointerReceiver = true` and gets the field's own storage, never a copy, so
+what it writes is in the embedded value afterwards. A path of several embeds is joined by dots
+(`"Option.NamedOption"`). A type defined over a struct (`type renamed own`) has the struct's embeds and is recorded
+the same way.
+
+Go keeps lib's `before` and a `before` the type declares itself apart, since each belongs to its own package. The record says
+which one the interface means, so both work: lib calls lib's, and the type's own package calls its own. A method whose
+result nobody could tell from doing nothing, one with no result and no such rival, is not recorded, and its member stays the
+empty stand-in it has always been. That is the marker every generated gRPC server embeds
+(`mustEmbedUnimplementedGreeterServer()`). Two shapes the accessor cannot call are refused with `GO2CS2016`
+([known issue](../KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused)).
+<!-- P2, 2026-12-22, claude/p2-foreign-unexported-promotion (COORD 20261222T003228Z: cure the refusal that keeps etcd's
+     client out). The accessor calls lib's method and not the embedded value seen as lib's interface: a type may meet the
+     interface through two embeds, one method each, and lib need never convert its own type to it. UnsafeAccessorType
+     names the class of the method because a static class is no parameter type. A generic type's method needs its type
+     parameters on the accessor METHOD: on the class, .NET 10 throws MissingMethodException. The record does not name the
+     interface, so every conversion of the type shares it. foreignPromotionRecord.go; go2cs-gen ForeignPromotions.cs. -->
+Guarded by: `ForeignUnexportedPromotion` (value and pointer embeds, both receiver kinds, one and two levels, rivals, generic
+types, another package's outer types, type arguments and a nil embed; compared with Go), `ForeignEmbedSealedMarker` (the
+unrecorded marker), the converter's `TestForeignPromotionRecords` and GenTests' `ForeignPromotionTests`.
+
 ## Promoted pointer methods descend multi-hop value-embed chains
 A pointer-receiver method promoted through two or more embedded VALUE structs descends hop by hop. Reached through a pointer, the first hop goes through the `&`-machinery (box-vs-parameter distinction), then one `.of(<Owner>.<field-box>)` view per additional hop -- the `ж<T>` field views compose onto the method's receiver box (reflect's `sliceType` embeds `abi.SliceType` embeds `abi.Type`, whose `Common()` extension binds `ж<abi.Type>` -- CS1929): `Ꮡp.of(rig.ᏑDevice).of(CrossPkgLib.Device.ᏑSensor).Calibrate(…)`. An addressable value (the enclosing `ref` receiver, or a local) takes the bare field path instead, which binds the `ref` overload directly -- `CrossPkgUser`'s local `rg`:
 <!-- source: src/tests/Behavioral/CrossPkgUser/main.cs.target:197 -->
