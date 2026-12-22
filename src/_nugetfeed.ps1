@@ -14,10 +14,13 @@ if ($PSVersionTable.PSEdition -ne 'Core') {
 # The seconds between one request to the feed and the next while it does not answer.
 $script:GoNuGetFeedRetryPauses = @(2, 5, 15, 30)
 
+# How a pause is spent, unless a caller passes its own (the selftests record the seconds instead).
+$script:GoNuGetFeedSleep = { param([int]$Seconds) Start-Sleep -Seconds $Seconds }
+
 # The feed's answer for $Url: 200, or 404 for something never published. Any other status, and a request that does not
 # complete, is asked again after a pause. A repeat asks for an uncached answer. When the last try fails too, its response
 # is returned or its error thrown, and the caller names it. $Sleep is how a pause is spent.
-function Get-GoNuGetFeedResponse([System.Net.Http.HttpClient]$Client, [string]$Url, [scriptblock]$Sleep = { param([int]$Seconds) Start-Sleep -Seconds $Seconds }) {
+function Get-GoNuGetFeedResponse([System.Net.Http.HttpClient]$Client, [string]$Url, [scriptblock]$Sleep = $script:GoNuGetFeedSleep) {
     for ($try = 0; ; $try++) {
         $request = New-Object System.Net.Http.HttpRequestMessage ([System.Net.Http.HttpMethod]::Get), $Url
         if ($try) { $request.Headers.CacheControl = New-Object System.Net.Http.Headers.CacheControlHeaderValue -Property @{ NoCache = $true } }
