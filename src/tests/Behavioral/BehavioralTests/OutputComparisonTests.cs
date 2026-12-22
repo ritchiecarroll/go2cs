@@ -2723,6 +2723,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckPackageVarPanicInit() => CheckTarget("PackageVarPanicInit");
 
     [TestMethod]
+    public void CheckPackageVarReadsChangedVar() => CheckTarget("PackageVarReadsChangedVar");
+
+    [TestMethod]
     public void CheckPackageVarReadsLaterInit() => CheckTarget("PackageVarReadsLaterInit");
 
     [TestMethod]
