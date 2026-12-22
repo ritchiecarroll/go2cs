@@ -1,0 +1,261 @@
+// FieldHoldTests.cs - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
+//
+// Use of this source code is governed by an MIT-style license
+// that can be found in the LICENSE file.
+
+using System;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using go;
+using go.golib;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using static go.builtin;
+using @unsafe = go.unsafe_package;
+
+namespace GolibTests;
+
+/// <summary>
+/// <c>unsafe.Slice</c> over a number field of a struct that holds references, <c>unsafe.Slice((*byte)(unsafe.Pointer(&amp;st.seq)),
+/// 4)</c> with a string beside <c>seq</c>: the slice shares the field and holds its object still (FieldHold.cs).
+/// </summary>
+/// <remarks>
+/// GCHandle does not pin such an object, so the field was refused, and a field of a slice's element was viewed at an address
+/// nothing held: the collector moved the array and the slice read and wrote what was there next. The converted forms are the
+/// UnsafeSliceArrayPointer behavioral row.
+/// </remarks>
+[TestClass]
+public unsafe class FieldHoldTests
+{
+    private struct state
+    {
+        internal @string name;
+        internal uint seq;
+        internal uint after;
+
+        internal static ref uint Ꮡseq(ref state instance) => ref instance.seq;
+    }
+
+    private static nuint AddressOf(ж<uint> field) => (nuint)Unsafe.AsPointer(ref field.Value);
+
+    private static void Compact()
+    {
+        for (int i = 0; i < 4; i++)
+        {
+            GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
+            GC.WaitForPendingFinalizers();
+        }
+    }
+
+    // Garbage between the objects, so that a compacting collection has somewhere to move them.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static List<ж<uint>> Fields(int count, bool elements)
+    {
+        List<ж<uint>> fields = [];
+
+        for (int i = 0; i < count; i++)
+        {
+            _ = new byte[200 + i % 7 * 40];
+            state value = new() { name = "s" + i, seq = (uint)i, after = 77 };
+            ж<state> box = elements ? Ꮡ((slice<state>)new[] { default, value }, 1) : new StandardBox<state>(value);
+            fields.Add(box.of(state.Ꮡseq));
+        }
+
+        return fields;
+    }
+
+    private static void HeldAndUnheld(bool elements)
+    {
+        List<ж<uint>> fields = Fields(200, elements);
+        List<slice<byte>> slices = [];
+
+        // Every second one is sliced: the others are the control, and must move for the test to mean anything.
+        for (int i = 0; i < fields.Count; i += 2)
+            slices.Add(@unsafe.Slice(fields[i].Reinterpret<uint, byte>(), 4));
+
+        nuint[] before = fields.ConvertAll(AddressOf).ToArray();
+        Compact();
+        nuint[] after = fields.ConvertAll(AddressOf).ToArray();
+
+        int heldMoved = 0, unheldMoved = 0;
+
+        for (int i = 0; i < before.Length; i++)
+        {
+            if (before[i] == after[i])
+                continue;
+
+            if (i % 2 == 0)
+                heldMoved++;
+            else
+                unheldMoved++;
+        }
+
+        Assert.AreEqual(0, heldMoved, "a field a slice holds moved");
+        Assert.AreNotEqual(0, unheldMoved, "nothing moved, so the test shows nothing");
+
+        for (int i = 0; i < slices.Count; i++)
+        {
+            Assert.AreEqual((byte)(2 * i), slices[i][0]);
+            slices[i][3] = 1;
+            Assert.AreEqual((uint)(2 * i) | 0x01000000u, fields[2 * i].Value, "a write through the slice reaches the field");
+        }
+    }
+
+    [TestMethod]
+    public void AFieldOfAVariableIsHeldStill() => HeldAndUnheld(elements: false);
+
+    [TestMethod]
+    public void AFieldOfAnElementIsHeldStill() => HeldAndUnheld(elements: true);
+
+    [TestMethod]
+    public void TheHoldEndsWithTheSlice()
+    {
+        WeakReference dropped = Dropped();
+        Compact();
+        Compact();
+        Assert.IsFalse(dropped.IsAlive, "the pin outlived every slice, and keeps the object");
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference Dropped()
+    {
+        ж<state> box = new StandardBox<state>(new state { name = "dropped", seq = 5 });
+        slice<byte> s = @unsafe.Slice(box.of(state.Ꮡseq).Reinterpret<uint, byte>(), 4);
+        Assert.AreEqual((byte)5, s[0]);
+        return new WeakReference(box);
+    }
+
+    [TestMethod]
+    public void OneObjectIsPinnedOnce()
+    {
+        object target = new StandardBox<state>(new state { name = "once" });
+        ObjectPin pin = ObjectPin.Of(target);
+        Assert.AreSame(pin, ObjectPin.Of(target));
+        GC.KeepAlive(pin);
+    }
+
+    // The slices of one field share one hold, through whichever box each was made, and another field or type has its own.
+    [TestMethod]
+    public void TheSlicesOfOneFieldShareOneHold()
+    {
+        ж<state> box = new StandardBox<state>(new state { name = "one", seq = 1 });
+        slice<byte> first = @unsafe.Slice(box.of(state.Ꮡseq).Reinterpret<uint, byte>(), 4);
+        slice<byte> second = @unsafe.Slice(box.of(state.Ꮡseq).Reinterpret<uint, byte>(), 2);
+        slice<uint> whole = @unsafe.Slice(box.of(state.Ꮡseq), 1);
+
+        object hold = NativeSliceAnchors<byte>.Of(first)!;
+        Assert.IsInstanceOfType(hold, typeof(FieldHold));
+        Assert.AreSame(hold, NativeSliceAnchors<byte>.Of(second));
+        Assert.AreNotSame(hold, NativeSliceAnchors<uint>.Of(whole));
+        Assert.IsTrue(Ꮡ(second, 0) == Ꮡ(first, 0));
+        GC.KeepAlive(box);
+    }
+
+    // The CLR may put another field after this one than Go does, so the bytes end with the field, also for what is made from
+    // the slice's own elements.
+    [TestMethod]
+    public void TheBytesEndWithTheField()
+    {
+        ж<state> box = new StandardBox<state>(new state { name = "end", seq = 0x04030201, after = 9 });
+        ж<byte> bytes = box.of(state.Ꮡseq).Reinterpret<uint, byte>();
+
+        Refused(() => @unsafe.Slice(bytes, 5), "length 5 passes the end of the field ptr points into");
+        Refused(() => @unsafe.Slice(box.of(state.Ꮡseq), 2), "length 2 passes the end of the field ptr points into");
+
+        slice<byte> s = @unsafe.Slice(bytes, 4);
+        Assert.IsTrue(Ꮡ(s, 0) == bytes, "&s[0] is the pointer it was made from");
+        Assert.AreEqual((byte)4, @unsafe.Slice(Ꮡ(s, 2), 2)[1]);
+        Refused(() => @unsafe.Slice(Ꮡ(s, 2), 3), "passes the end");
+        Refused(() => @unsafe.Slice(Ꮡ(s, 0), 5), "passes the end");
+        Refused(() => @unsafe.Slice(@unsafe.Pointer.To<byte>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(s, 1)), 1)), 3), "passes the end");
+        Assert.AreEqual((byte)3, @unsafe.Slice(@unsafe.Pointer.To<byte>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(s, 1)), 1)), 2)[0]);
+        GC.KeepAlive(box);
+    }
+
+    // The same bound for a view over a value GCHandle pins, from an element of the view.
+    [TestMethod]
+    public void AViewsOwnElementIsBoundedToo()
+    {
+        ref ulong k = ref heap(0x0807060504030201UL, out ж<ulong> Ꮡk);
+        slice<byte> s = @unsafe.Slice(Ꮡk.Reinterpret<ulong, byte>(), 8);
+
+        Assert.AreEqual((byte)8, @unsafe.Slice(Ꮡ(s, 2), 6)[5]);
+        Refused(() => @unsafe.Slice(Ꮡ(s, 2), 7), "passes the end");
+
+        // An element of an array pointer over the same bytes, which is another kind of box.
+        ж<array<byte>> four = go.array<byte>.AliasPointer(Ꮡ(s, 4), 4);
+        Assert.AreEqual((byte)8, @unsafe.Slice(four.at<byte>(1), 3)[2]);
+        Refused(() => @unsafe.Slice(four.at<byte>(1), 4), "passes the end");
+        Assert.AreEqual(0x0807060504030201UL, k);
+    }
+
+    private struct numbers
+    {
+        internal uint a;
+        internal uint b;
+
+        internal static ref uint Ꮡa(ref numbers instance) => ref instance.a;
+        internal static ref uint Ꮡb(ref numbers instance) => ref instance.b;
+    }
+
+    private struct wrapped
+    {
+        internal @string name;
+        internal numbers @in;
+
+        internal static ref numbers Ꮡin(ref wrapped instance) => ref instance.@in;
+    }
+
+    // A struct of numbers inside one that holds references has Go's own layout, so a view may run through it, from any of its
+    // fields, and ends with it.
+    [TestMethod]
+    public void TheBytesOfAPlainStructInsideRunToItsEnd()
+    {
+        ж<wrapped> box = new StandardBox<wrapped>(new wrapped { name = "w", @in = new numbers { a = 1, b = 2 } });
+        ж<uint> a = box.of(wrapped.Ꮡin).of(numbers.Ꮡa), b = box.of(wrapped.Ꮡin).of(numbers.Ꮡb);
+
+        slice<uint> both = @unsafe.Slice(a, 2);
+        both[1] = 20;
+        Assert.AreEqual(20u, box.Value.@in.b);
+        Assert.IsTrue(Ꮡ(both, 0) == a);
+        Assert.AreEqual((byte)20, @unsafe.Slice(a.Reinterpret<uint, byte>(), 8)[4]);
+        Refused(() => @unsafe.Slice(a, 3), "length 3 passes the end of the field ptr points into");
+
+        Assert.AreEqual(20u, @unsafe.Slice(b, 1)[0]);
+        Assert.IsTrue(Ꮡ(@unsafe.Slice(b, 1), 0) == b, "an inner field's slice starts at that field");
+        Refused(() => @unsafe.Slice(b, 2), "length 2 passes the end of the field ptr points into");
+        GC.KeepAlive(box);
+    }
+
+    // The pinned object of an element's field is the whole backing array: a loop over it must not leave a hold for each
+    // element, nor look through them.
+    [TestMethod]
+    public void ALoopOverElementsKeepsAFewHolds()
+    {
+        state[] backing = new state[50_000];
+        slice<state> recs = backing;
+        nuint sum = 0;
+
+        for (int i = 0; i < backing.Length; i++)
+            sum += @unsafe.Slice(Ꮡ(recs, i).of(state.Ꮡseq).Reinterpret<uint, byte>(), 4)[0];
+
+        ObjectPin pin = ObjectPin.Of(backing);
+        slice<byte> last = @unsafe.Slice(Ꮡ(recs, 7).of(state.Ꮡseq).Reinterpret<uint, byte>(), 4);
+        Assert.IsTrue(pin.HoldCount is > 0 and <= ObjectPin.KeptHolds, $"{pin.HoldCount} holds are kept");
+        Assert.AreEqual((nuint)0, sum + last[0]);
+        GC.KeepAlive(pin);
+    }
+
+    // What holds a reference is still no memory to view.
+    [TestMethod]
+    public void AStructThatHoldsReferencesIsNotViewedWhole()
+    {
+        ж<state> box = new StandardBox<state>(new state { name = "whole" });
+
+        Assert.ThrowsException<PanicException>(() => @unsafe.Slice(box.Reinterpret<state, byte>(), 8));
+        Assert.ThrowsException<PanicException>(() => @unsafe.Slice(box, 1));
+    }
+
+    private static void Refused(Action view, string text) =>
+        StringAssert.Contains(Assert.ThrowsException<PanicException>(view).Message, text);
+}
