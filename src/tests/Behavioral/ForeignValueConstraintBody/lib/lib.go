@@ -133,3 +133,15 @@ func (p Point) String() string { return strings.Repeat("x", p.X) + strings.Repea
 type Namer func() string
 
 func (n Namer) String() string { return n() }
+
+type Marks []int
+
+func (m Marks) String() string { return strings.Repeat("m", len(m)) }
+
+type Pipe[T any] func(T) T
+
+func (p Pipe[T]) String() string {
+	var zero T
+	_ = p(zero)
+	return "pipe"
+}

@@ -466,6 +466,23 @@ func (v *Visitor) convForeignGenericValueCall(callExpr *ast.CallExpr, context La
 			continue
 		}
 
+		// `lib.Run[lib.HandlerFunc](func(v int) int { return v })`: the argument has the underlying type alone, so it
+		// converts to the value type first, `lib.HandlerFunc(func...)`, and the adapter holds that.
+		if typeParam, ok := types.Unalias(paramType).(*types.TypeParam); ok && positions[typeParam.Index()] != nil {
+			elem, named := types.Unalias(instance.TypeArgs.At(typeParam.Index())).(*types.Named)
+
+			if argType := v.info.TypeOf(callExpr.Args[i]); named && argType != nil && !types.Identical(argType, elem) {
+				conversion, restore := v.conversionTo(elem, callExpr.Args[i])
+				args := append([]ast.Expr(nil), callExpr.Args...)
+				args[i] = conversion
+				callExpr.Args = args
+
+				defer restore()
+			}
+
+			continue
+		}
+
 		slice, ok := types.Unalias(paramType).(*types.Slice)
 
 		if !ok {
@@ -505,6 +522,27 @@ func (v *Visitor) convForeignGenericValueCall(callExpr *ast.CallExpr, context La
 	}
 
 	return v.foreignValueResultCast(callExpr, rendered, signature, instance.TypeArgs, positions), true
+}
+
+// conversionTo is the conversion `T(arg)` to a defined type that the source leaves implicit, and what forgets it again.
+func (v *Visitor) conversionTo(target *types.Named, arg ast.Expr) (*ast.CallExpr, func()) {
+	name := ast.NewIdent(target.Obj().Name())
+	conversion := &ast.CallExpr{Fun: name, Lparen: arg.Pos(), Args: []ast.Expr{arg}, Rparen: arg.End()}
+
+	// Only go/types makes a TypeAndValue that is a type.
+	if typeName, err := types.Eval(token.NewFileSet(), nil, token.NoPos, "int"); err == nil {
+		typeName.Type = target
+		v.info.Types[name] = typeName
+	}
+
+	v.info.Uses[name] = target.Obj()
+	v.info.Types[conversion] = types.TypeAndValue{Type: target}
+
+	return conversion, func() {
+		delete(v.info.Uses, name)
+		delete(v.info.Types, name)
+		delete(v.info.Types, conversion)
+	}
 }
 
 // foreignValueResultCast asserts each result of a proxied type parameter back to the value's own type. A discarded call

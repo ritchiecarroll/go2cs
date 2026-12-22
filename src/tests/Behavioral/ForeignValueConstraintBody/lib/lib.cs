@@ -171,4 +171,16 @@ public delegate @string Namer();
 
 internal static partial @string String⁔(/*this*/ Namer n) { return n(); }
 
+partial struct Marks /*[]nint*/;
+
+internal static @string String⁔(/*this*/ Marks m) { return strings.Repeat("m", len(m)); }
+
+public delegate T Pipe<T>(T _);
+
+internal static partial @string String⁔<T>(/*this*/ Pipe<T> p) {
+    T zero = builtin.GoZero<T>();
+    _ = p(zero);
+    return "pipe";
+}
+
 } // end lib_package

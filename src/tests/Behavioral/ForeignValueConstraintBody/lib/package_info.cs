@@ -42,6 +42,8 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<ID, Equaler<ID>>]
 [assembly: GoImplement<ID, Stringer>(Pointer = true)]
 [assembly: GoImplement<ID, Stringer>]
+[assembly: GoImplement<Marks, Stringer>(Pointer = true)]
+[assembly: GoImplement<Marks, Stringer>]
 [assembly: GoImplement<Point, Stringer>(Pointer = true)]
 [assembly: GoImplement<Point, Stringer>]
 [assembly: GoImplement<Reading, Stringer>(Pointer = true)]
@@ -59,7 +61,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AA4cgoKClKaCgoKmpsKmoqKClJSCgpSmwoKCooKUlKaigoKigoKmAAcQooKigqaCgpSmwoKigqaoouzCgoKmypS42Lg=", "32-32:1;36-41:1")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AA4cgoKClKaCgoKmpsKmoqKClJSCgpSmwoKCooKUlKaigoKigoKmAAcQooKigqaCgpSmwoKigqaoouzCgoKmypS42Li4uIKCgg==", "32-32:1;36-41:1")]
 // </GoSourcePositionMaps>
 
 namespace go.ForeignValueConstraintBody;
@@ -81,6 +83,7 @@ public static partial class lib_package
     public partial interface Stringer {}
     public partial struct ID {}
     public partial struct K2 {}
+    public partial struct Marks {}
     public partial struct Point {}
     public partial struct Reading {}
     // </TypeAccessibility>
@@ -115,7 +118,9 @@ public static partial class lib_package
 
 // <MethodHolders>
 [GoMethodHost(typeof(lib_package.ID)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛID;
+[GoMethodHost(typeof(lib_package.Marks)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛMarks;
 [GoMethodHost(typeof(lib_package.Namer)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛNamer;
+[GoMethodHost(typeof(lib_package.Pipe<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛPipe;
 [GoMethodHost(typeof(lib_package.Point)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛPoint;
 [GoMethodHost(typeof(lib_package.Reading)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛReading;
 // </MethodHolders>
@@ -129,8 +134,14 @@ partial class libᴛID {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Equal(this ID i, ID o) => lib_package.Equal⁔(i, o);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this ID i) => lib_package.String⁔(i);
 }
+partial class libᴛMarks {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this Marks m) => lib_package.String⁔(m);
+}
 partial class libᴛNamer {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this Namer n) => lib_package.String⁔(n);
+}
+partial class libᴛPipe {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String<T>(this Pipe<T> p) => lib_package.String⁔<T>(p);
 }
 partial class libᴛPoint {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this Point p) => lib_package.String⁔(p);

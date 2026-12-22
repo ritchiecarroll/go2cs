@@ -12,6 +12,10 @@ partial struct own /*num:nint*/;
 
 internal static @string String(this own o) { return fmt.Sprint("own", (nint)o); }
 
+internal delegate @string label();
+
+internal static partial @string String(this label l) { return "label "u8 + l(); }
+
 internal static void main() {
     fmt.Println(lib.Strings<lib.Stringer>(new time_DurationᴠStringer(time.Second), new time_DurationᴠStringer((time.Duration)(120000000000L))), lib.Strings((lib.ID)1), lib.Strings((own)3));
     fmt.Println(lib.Strings<lib.Stringer>(new lib_NamerᴠStringer(new lib.Namer([GoFunc("main.func1")] () => "named"))), lib.Strings<lib.Stringer>());
@@ -32,6 +36,14 @@ internal static void main() {
 
     fmt.Println(lib.Spelled<lib.Stringer>(builtin.widen<time.Duration, lib.Stringer>(slice<time.Duration>([time.Second, 1500 * time.Millisecond]), elemᴛ0 => new time_DurationᴠStringer(elemᴛ0))), lib.Spelled(slice<own>([4])));
     fmt.Println(lib.IndexEqual<lib.ID, lib.EqualerΔshapeOf<lib.ID, lib.ID>>(slice<lib.ID>([1, 2]), (lib.ID)12), lib.IndexEqual<time.Time, lib.EqualerΔshapeDyn<time.Time, time.Time>>(slice<time.Time>([time.Unix(1, 0), time.Unix(2, 0).UTC()]), time.Unix(2, 0)));
+
+    @string name = "a";
+    var next = [GoFunc("main.func2")] @string () => {
+        name += "b"u8;
+        return name;
+    };
+    fmt.Println(lib.Strings<lib.Stringer>(new lib_NamerᴠStringer(new lib.Namer([GoFunc("main.func3")] () => name)), new lib_NamerᴠStringer((next is {} fnᴛ1 ? new lib.Namer(fnᴛ1) : null)), new lib_NamerᴠStringer((next is {} fnᴛ2 ? new lib.Namer(fnᴛ2) : null))), lib.Strings<lib.Stringer>(new labelᴠStringer((next is {} fnᴛ3 ? new label(fnᴛ3) : null))), name);
+    fmt.Println(lib.Strings<lib.Marks>(slice<nint>([1, 2]), (lib.Marks)(default)), lib.Strings<lib.Stringer>(new lib_PipeᴠStringer<@string>(new lib.Pipe<@string>([GoFunc("main.func4")] (@string s) => s))));
 }
 
 } // end main_package

@@ -14,6 +14,10 @@ type own int
 
 func (o own) String() string { return fmt.Sprint("own", int(o)) }
 
+type label func() string
+
+func (l label) String() string { return "label " + l() }
+
 func main() {
 	fmt.Println(lib.Strings(time.Second, 2*time.Minute), lib.Strings(lib.ID(1)), lib.Strings(own(3)))
 	fmt.Println(lib.Strings(lib.Namer(func() string { return "named" })), lib.Strings[time.Month]())
@@ -33,4 +37,10 @@ func main() {
 
 	fmt.Println(lib.Spelled([]time.Duration{time.Second, 1500 * time.Millisecond}), lib.Spelled([]own{4}))
 	fmt.Println(lib.IndexEqual([]lib.ID{1, 2}, 12), lib.IndexEqual([]time.Time{time.Unix(1, 0), time.Unix(2, 0).UTC()}, time.Unix(2, 0)))
+
+	// The argument has the type argument's underlying type, so the call converts it.
+	name := "a"
+	next := func() string { name += "b"; return name }
+	fmt.Println(lib.Strings[lib.Namer](func() string { return name }, next, lib.Namer(next)), lib.Strings[label](next), name)
+	fmt.Println(lib.Strings[lib.Marks]([]int{1, 2}, nil), lib.Strings[lib.Pipe[string]](func(s string) string { return s }))
 }
