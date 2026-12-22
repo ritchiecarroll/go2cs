@@ -787,6 +787,27 @@ at once end the program the same way (`PAL_SEHException`, then an abort); the sa
      runs (bounded reserve 16 MiB and 1 MiB, three each) aborted at 16,226-16,229 threads. The record is the dated O1
      amendment in docs/phase4/DESIGN-mn-scheduler.md. -->
 
+## On Linux, a message header that shares a struct with its buffer list is refused {#linux-message-header-beside-its-buffer-list}
+
+`recvmsg`, `sendmsg`, `recvmmsg`, `sendmmsg`, `readv` and `writev`, called through `golang.org/x/sys/unix` or `syscall.Syscall`,
+take a struct that names other structs. go2cs copies them to native memory for the call, and two arrangements that
+work in Go end the program with a panic:
+
+- **The header and the buffer list it names are fields of one struct**, as in `type reader struct { msg unix.Msghdr;
+  iov unix.Iovec }` with `r.msg.Iov = &r.iov`. The message ends "so the two cannot be copied to native memory
+  independently".
+- **Two headers name elements of one buffer list, and a later header names an earlier element**, as when message 0 uses
+  `&iov[2]` and message 1 uses `&iov[0]`. The message ends "an earlier element cannot join it".
+
+Do not rely on `recover` here: a program that recovers the panic can end at its next system call.
+
+**To avoid it**, allocate the header and the buffer list as separate variables, and give the messages of one call their
+buffer lists in ascending order. The standard library's own network calls, and those of `golang.org/x/net`, do neither. In
+1.26.11.2 and earlier, every header and buffer list was refused, with "whose field Name holds a managed reference".
+<!-- Source: R's review of claude/p5-linux-message-arguments (COORD 20261222T195412Z-R.md), eight programs on the real
+     kernel. golib NativeStructMarshal.Deep.cs: refuseViewAlias and addressInRun. The panic is raised after
+     runtime.entersyscall, so the recovered goroutine is still marked as in a system call ("status is 3"). -->
+
 ## <a id="goroutines-on-a-shared-pool-of-threads-mn-are-experimental-and-off-unless-you-build-and-run-for-them"></a>Goroutines on a shared pool of threads (M:N) are experimental, and off unless you build and run for them {#goroutines-on-a-shared-pool-of-threads-mn-are-experimental-and-off-unless-you-build-and-run-for-them}
 
 By default each goroutine is an operating-system thread, which is what the two sections above describe. go2cs also has
