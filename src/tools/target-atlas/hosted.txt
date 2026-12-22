@@ -1,2 +1,4 @@
-# the assembly 3103e696db, G's lazy-field cure 3607412bc0, NewAt, the message arguments and the import start-up
-test 6
+# the assembly 3103e696db, G's lazy-field cure 3607412bc0, NewAt, the message arguments, the import start-up, and the two
+# grpc cures 92e7c7aa0b and 5596e84ee9
+build 5
+test 5
