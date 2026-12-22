@@ -236,7 +236,7 @@ internal static (Trace, error) parse⁔(/*this*/ ж<parser> Ꮡp) { GoFrame ᒐ 
         }
     }
 
-    var errΔ2 = Ꮡp.postProcessTrace(events); if (errΔ2 != nil) {
+    var errΔ2 = p.postProcessTrace(events); if (errΔ2 != nil) {
         return (new Trace(), errΔ2);
     }
 
@@ -1083,9 +1083,7 @@ internal partial struct postProcessTrace_pdesc /*dyn*/ {
 // The resulting trace is guaranteed to be consistent
 // (for example, a P does not run two Gs at the same time, or a G is indeed
 // blocked before an unblock event).
-internal static error postProcessTrace⁔(/*this*/ ж<parser> Ꮡp, Events events) {
-    ref var p = ref Ꮡp.DerefOrNull();
-
+internal static error postProcessTrace⁔(/*this*/ ref parser p, Events events) {
     const nint gDead = iota;
     const nint gRunnable = 1;
     const nint gRunning = 2;

@@ -45,6 +45,11 @@ internal static partial void main() { GoFrame ᒐ = default; try {
     defer(lib.Describe<fmt.Stringer>, new time_DurationᴠStringer(x), ref ᒐ);
     goǃ(ᴛ1 => lib.Describe<fmt.Stringer>(ᴛ1), new time_DurationᴠStringer(x));
     fmt.Println(lib.Describe<DurationжStringerᴾ>(Ꮡx));
+    fmt.Println(lib.Zero<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(), lib.Zero<time.Month, lib.fmtꓸStringerΔshapeDyn<time.Month>>(), lib.Zero<own, lib.fmtꓸStringerΔshapeDyn<own>>());
+    fmt.Println(lib.Assert<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(x), lib.Assert<time.Month, lib.fmtꓸStringerΔshapeDyn<time.Month>>(x), lib.Named<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(x) > 1, lib.Load<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(Ꮡx));
+    var c = new channel<time.Duration>(1);
+    c.ᐸꟷ(x);
+    fmt.Println(lib.Receive<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(c), lib.Keys<time.Duration, lib.Keys_SΔshapeDyn<time.Duration>>(new map<time.Duration, nint>{[time.Second] = 2, [time.Hour] = 3}));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end main_package

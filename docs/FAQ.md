@@ -94,16 +94,17 @@ Read about the journey: [How AI is used in this project](AIAssistance.md).
   is the usual answer.
 - **Code that needs a newer Go than go2cs tracks.** The converter refuses it and names both releases.
 - **One form of generic type alias**, an alias of an anonymous struct or interface.
-- **A generic call over a pointer element whose constraint shares the element's storage.** `Walk[*Node]`
-  under `Walk[N Tree[N]]`, where `Children()` returns `[]N`, is refused with `GO2CS2002`, naming the site
+- **A generic call over a pointer element whose constraint shares the element's storage and names a type
+  constrained the same way.** `Walk[*Node]` under `Walk[N Tree[N]]`, where `Children()` returns `[]N` and
+  another method returns `*Forest[N]` for a `Forest[N Tree[N]]`, is refused with `GO2CS2002`, naming the site
   and the method. The same code over a value element converts. Two related shapes are refused as
   `GO2CS2005` and `GO2CS2006` ([diagnostic codes](DiagnosticCodes.md)).
 - **A few sites of generic code that go2cs's shape witness cannot reach yet**, such as a value type of
   another package as the type argument, refused with `GO2CS2013`, each site named.
 - **An identifier spelled like a name go2cs generates** (a `Ꮡ`, `ᴛ` or `ж` in it, or a `Δ` name go2cs also
   generates), refused with `GO2CS2015`.
-- **Another package's unexported interface method met only through a field that package does not export**, or through
-  a generic type whose parameters the method names, refused with `GO2CS2016`.
+- **Another package's unexported interface method met only through an interface in a field that package does not
+  export**, or through a generic type whose parameters the method names, refused with `GO2CS2016`.
 
 [What won't make the trip](Limitations.md#what-wont-make-the-trip) has the detail and the workarounds.
 

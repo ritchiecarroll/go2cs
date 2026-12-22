@@ -148,6 +148,7 @@ var nativeMints = map[string]interiorMintRow{
 	mintGolib + "ж.FieldRefBox.cs|NativeFieldAt":            {2, "carries: NativeDerivation.Kept of the struct it is a field of. The second site is a field of an ORDER-TOKEN view with no field of its type at that Go offset: it carries the same and aliasesAnOrderToken, so a read refuses by name (fold 2, COORD 005734Z NIT 3a)"},
 	mintGolib + "ж.FieldRefBox.cs|NativeArrayWindowAt":      {1, "carries: NativeDerivation.Kept of the struct it is a field of"},
 	mintGolib + "ж.HeaderSliceBox.cs|HeaderSliceBox":        {1, "carries: the root its caller resolved for the re-based header (design 4.5)"},
+	mintGolib + "ж.HeaderValueBox.cs|Build":                 {2, "carries: the box the header's Data word resolved to: NativeDerivation.Kept of it over native memory (nothing over C memory alone), and the element box itself where the array's bytes are viewed as another element type (design 4.5)"},
 	mintGolib + "ж.SliceHeaderBox.cs|OnHeaderStore":         {1, "carries: NativeDerivation.Kept of the root the header's Data word resolved to, for the re-based header (design 4.5); the box is minted per slice type, not per T, so the call sits in the commit itself"},
 	mintGolib + "ж.InlineSlice.cs|ΔInlineSlice":             {1, "carries: the anchor for NativeDerivation.Kept of the box itself, which holds the pin its uintptr conversion took (go-winio Part 2, ruling (a))"},
 	mintGolib + "ж.NativeArrayBox.cs|Over":                  {1, "carries: the anchor for retainedSource"},

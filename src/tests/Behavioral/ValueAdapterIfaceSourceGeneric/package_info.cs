@@ -49,7 +49,10 @@ using static go.main_package;
 [assembly: GoImplement<go.ValueAdapterIfaceSourceGeneric.ifc_package.Getter<nint>, IntGetter>]
 [assembly: GoImplement<go.ValueAdapterIfaceSourceGeneric.ifc_package.Plain, Nower<@string>>]
 [assembly: GoImplement<label, Str>]
+[assembly: GoImplement<tagged, LGetter<label>>]
 [assembly: GoImplement<tagged, Namer>]
+[assembly: GoImplement<tagged, Nower<label>>]
+[assembly: GoImplement<tagged, Stringed<label>>]
 [assembly: GoImplement<tagged, go.ValueAdapterIfaceSourceGeneric.ifc_package.Getter<label>>]
 // </InterfaceImplementations>
 

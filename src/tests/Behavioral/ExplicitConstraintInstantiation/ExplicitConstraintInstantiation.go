@@ -47,4 +47,7 @@ func main() {
 	fmt.Println(Rows()[0].R, Nested().In.N)
 	b, _ := lib.Both()
 	fmt.Println(lib.Pair().A, lib.Rows()[0].R, lib.Ptr().P, lib.Keyed()["k"].K, b.B, lib.Shared().Q, lib.Mentions().In)
+
+	widened()
+	zeroValues()
 }

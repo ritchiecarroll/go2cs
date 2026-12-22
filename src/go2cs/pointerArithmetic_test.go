@@ -9,8 +9,10 @@
 // Guards the two emissions of pointerArithmetic.go (docs/phase4/DESIGN-interior-pointer-root.md 4.2 and 4.3):
 //
 //   - THE ARITHMETIC FORM: `unsafe.Pointer(uintptr(P) + n)` emits `@unsafe.Add(P', n)`. Its controls are the
-//     forms the emission does not take, which stay numbers: the pointer on the right of the sum, a masked
-//     sum, and a sum over a number held in a variable.
+//     forms the emission does not take, which stay numbers: the pointer on the right of the sum, and a sum over
+//     a number held in a variable.
+//
+//   - THE ROUNDED FORM: `unsafe.Pointer((uintptr(P) + n) &^ m)`, and `& ^m`, emit a move of P to the number.
 //
 //   - THE RECEIVER FROM ITS BOX: `unsafe.Pointer(recv)` emits the receiver's box at every use: uncast as
 //     unsafe.Add's first argument, as the P of an arithmetic form, as a call argument, as a return and as a
@@ -72,9 +74,24 @@ func reversed(p unsafe.Pointer, n uintptr) unsafe.Pointer {
 	return unsafe.Pointer(n + uintptr(p))
 }
 
-// ARITHMETIC CONTROL 2 — a masked sum is not a sum.
+// ROUNDED 1 — a masked sum is a move to the number.
 func masked(p unsafe.Pointer, n uintptr) unsafe.Pointer {
 	return unsafe.Pointer((uintptr(p) + n) &^ 7)
+}
+
+// ROUNDED 2 — the same mask spelled out, over an address taken in place.
+func inverted(b []byte) unsafe.Pointer {
+	return unsafe.Pointer(uintptr(unsafe.Pointer(&b[1])) & ^uintptr(7))
+}
+
+// ROUNDED 3 — a mask below another operator, and a second one in the same function.
+func twice(p unsafe.Pointer, q unsafe.Pointer) (unsafe.Pointer, unsafe.Pointer) {
+	return unsafe.Pointer(uintptr(p)&^7 + 8), unsafe.Pointer(uintptr(q) &^ 3)
+}
+
+// ROUNDED CONTROL — the pointer is not the base.
+func tagged(p unsafe.Pointer) unsafe.Pointer {
+	return unsafe.Pointer(7 & uintptr(p))
 }
 
 // ARITHMETIC CONTROL 3 — a number held in a variable keeps nothing, in Go too.
@@ -123,6 +140,8 @@ func main() {
 	h := (*hdr)(p)
 	*h.level() = 5
 	fmt.Println(h.Level, sum(p, 8) != nil, chain(p, 1) != nil, back(p, 0) == p, reversed(p, 8) != nil, masked(p, 8) != nil, held(p, 8) != nil)
+	x, y := twice(p, p)
+	fmt.Println(x != nil, y != nil, inverted(make([]byte, 16)) != nil, tagged(p) == nil)
 	fmt.Println(h.data(0) != nil, h.number() != 0, h.handed() != 0, h.returned() != nil, h.stored().p != nil)
 }
 `)
@@ -180,7 +199,10 @@ func TestPointerArithmeticFormEmitsUnsafeAdd(t *testing.T) {
 		function, want string
 	}{
 		{"reversed", "return (@unsafe.Pointer)(n + (uintptr)p);"},
-		{"masked", "(@unsafe.Pointer)("},
+		{"masked", "return @unsafe.MoveTo(@unsafe.Number(p, out var atᴛ1), (uintptr)((atᴛ1 + n) & ~(uintptr)7));"},
+		{"inverted", "return @unsafe.MoveTo(@unsafe.Number(@unsafe.Pointer.FromPinnedBox(Ꮡ(b, 1)), out var atᴛ1), (uintptr)(atᴛ1 & (uintptr)~(uintptr)7));"},
+		{"twice", "@unsafe.MoveTo(@unsafe.Number(p, out var atᴛ1), (uintptr)(atᴛ1 & ~(uintptr)7) + 8), @unsafe.MoveTo(@unsafe.Number(q, out var atᴛ2), (uintptr)(atᴛ2 & ~(uintptr)3))"},
+		{"tagged", "(@unsafe.Pointer)("},
 		{"held", "return (@unsafe.Pointer)(u + n);"},
 	} {
 		body := emittedFunctionBody(t, mainCs, arm.function)

@@ -15,6 +15,13 @@
 //     number form it replaces, `(@unsafe.Pointer)((uintptr)P + n)`, made a pointer from a number, and a number
 //     carries nothing.
 //
+//   - THE ROUNDED FORM. `unsafe.Pointer((uintptr(P) + 63) &^ 63)`, how a program finds an aligned place in a buffer, is
+//     the same rule 3 ("it is also valid to use &^ to round pointers") and admitted by the same check. What it adds to P
+//     is read from P's own number, so it is emitted as a move of P to the number it computes:
+//     `@unsafe.MoveTo(@unsafe.Number(P', out var atᴛ1), (atᴛ1 + 63) & ~(uintptr)63)`. P is evaluated once, first, and the
+//     moved pointer keeps what P carried, as unsafe.Add's does. As a number it kept nothing: the buffer moved at the
+//     next compacting collection, and the program went on writing where it had been. `& ^mask` is the same rounding.
+//
 //   - THE RECEIVER FROM ITS BOX. `unsafe.Pointer(recv)` inside a method, with recv a pointer receiver or a
 //     pointer parameter that renders as its pointee, is minted from the receiver's BOX wherever the box is in
 //     scope: `@unsafe.Pointer.FromPinnedBox(Ꮡrecv)`, the pointer that keeps the receiver alive and names it for
@@ -40,24 +47,24 @@ import (
 const pointerArithmeticSentinel = "ᐧpointerArithmeticBaseᐧ"
 
 // pointerArithmeticLeaf returns the `uintptr(P)` conversion of an arithmetic form, when callExpr is one: a
-// conversion to unsafe.Pointer whose operand is a chain of `+` and `-` whose LEFTMOST operand is a conversion to
-// uintptr of an unsafe.Pointer value. The leftmost position is go vet's rule (unsafeptr's isSafeArith): in
-// `off + uintptr(p)` the pointer is not the base of the sum, and the form stays a number. So does a rounded
-// pointer (`uintptr(p) &^ m`), which vet admits: what it subtracts is read from p's own number, so it is not an
-// offset unsafe.Add can be handed.
-func (v *Visitor) pointerArithmeticLeaf(callExpr *ast.CallExpr) *ast.CallExpr {
+// conversion to unsafe.Pointer whose operand is a chain of `+`, `-`, `&^` and `&` whose LEFTMOST operand is a
+// conversion to uintptr of an unsafe.Pointer value. The leftmost position is go vet's rule (unsafeptr's isSafeArith):
+// in `off + uintptr(p)` the pointer is not the base of the sum, and the form stays a number. vet admits `+`, `-` and
+// `&^`; `&` is here for `& ^mask`, which is `&^ mask` spelled out, and any other `&` of a pointer,
+// `uintptr(p) & 0xfff`, takes the same way: as in Go it answers a small number, and reading there panics. rounded reports that a mask is in the chain.
+func (v *Visitor) pointerArithmeticLeaf(callExpr *ast.CallExpr) (leaf *ast.CallExpr, rounded bool) {
 	if len(callExpr.Args) != 1 || !v.callExprIsTypeConversion(callExpr) {
-		return nil
+		return nil, false
 	}
 
 	if !isUnsafePointerBasic(v.info.TypeOf(callExpr)) {
-		return nil
+		return nil, false
 	}
 
 	node := ast.Unparen(callExpr.Args[0])
 
 	if _, isBinary := node.(*ast.BinaryExpr); !isBinary {
-		return nil
+		return nil, false
 	}
 
 	for {
@@ -67,28 +74,32 @@ func (v *Visitor) pointerArithmeticLeaf(callExpr *ast.CallExpr) *ast.CallExpr {
 			break
 		}
 
-		if binary.Op != token.ADD && binary.Op != token.SUB {
-			return nil
+		switch binary.Op {
+		case token.ADD, token.SUB:
+		case token.AND_NOT, token.AND:
+			rounded = true
+		default:
+			return nil, false
 		}
 
-		node = binary.X
+		node = ast.Unparen(binary.X)
 	}
 
 	leaf, isCall := node.(*ast.CallExpr)
 
 	if !isCall || len(leaf.Args) != 1 || !v.callExprIsTypeConversion(leaf) {
-		return nil
+		return nil, false
 	}
 
 	if target, isBasic := types.Unalias(v.info.TypeOf(leaf)).(*types.Basic); !isBasic || target.Kind() != types.Uintptr {
-		return nil
+		return nil, false
 	}
 
 	if !isUnsafePointerBasic(v.info.TypeOf(leaf.Args[0])) {
-		return nil
+		return nil, false
 	}
 
-	return leaf
+	return leaf, rounded
 }
 
 // isUnsafePointerBasic reports whether t is unsafe.Pointer itself, or an alias of it. A DEFINED type over
@@ -105,9 +116,10 @@ func isUnsafePointerBasic(t types.Type) bool {
 
 // pointerArithmeticEmission renders an arithmetic form as `@unsafe.Add(P', n)`. A difference keeps Go's
 // wrapping arithmetic: `uintptr(P) - n` is `P + (0 - n)` modulo the word, so the offset is `(uintptr)0 - n`.
-// A sum whose rendering does not begin with the leaf is left to the number form, and the site is named.
+// A sum whose rendering does not begin with the leaf is left to the number form, and the site is named. A rounded form
+// (above) is a move to the number instead, with P's own number in the leaf's place.
 func (v *Visitor) pointerArithmeticEmission(callExpr *ast.CallExpr) (string, bool) {
-	leaf := v.pointerArithmeticLeaf(callExpr)
+	leaf, rounded := v.pointerArithmeticLeaf(callExpr)
 
 	if leaf == nil {
 		return "", false
@@ -117,6 +129,19 @@ func (v *Visitor) pointerArithmeticEmission(callExpr *ast.CallExpr) (string, boo
 	v.pointerArithmeticBase = leaf
 	sum := v.convExpr(ast.Unparen(callExpr.Args[0]), nil)
 	v.pointerArithmeticBase = saved
+
+	if rounded {
+		if strings.Count(sum, pointerArithmeticSentinel) != 1 {
+			v.showWarning("@pointerArithmeticEmission - line %d: `unsafe.Pointer(uintptr(P) &^ m)` did not render with P once (got %q); the pointer is made from the number and keeps nothing", v.fset.Position(callExpr.Pos()).Line, sum)
+			return "", false
+		}
+
+		base := leaf.Args[0]
+		v.markCarriedPointerConversion(base)
+		number := v.getTempVarName("at")
+
+		return fmt.Sprintf("@unsafe.MoveTo(@unsafe.Number(%s, out var %s), %s)", v.convExpr(base, nil), number, strings.Replace(sum, pointerArithmeticSentinel, number, 1)), true
+	}
 
 	var offset string
 

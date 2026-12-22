@@ -34,12 +34,12 @@ internal interface IHeldStorage
     // address the registry knows, so the box cannot be asked about that address alone (design 13.2).
     bool TryHeldExtent(out nuint start, out nuint end);
 
-    // TryHeldExtent's storage together with the OBJECT that holds it: the pinned array, which does not move while the pin
-    // is held. The key of the unsafe.Pointer word table (GoPointerWords): two views of one Go word reach one object and
-    // one byte offset from its first byte, whichever box each was derived from. `origin` is that first byte. It is not
-    // `start` for an array window (`(*[N]T)(s[1:])`), whose storage begins inside the object: an offset into the object is
-    // measured from `origin`, a bounds check from `start`.
-    bool TryHeldTarget(out object target, out nuint origin, out nuint start, out nuint end);
+    // The OBJECT that holds TryHeldExtent's storage, the pinned array, from its first byte `origin` to its end. It does
+    // not move while the pin is held. The key of the unsafe.Pointer word table (GoPointerWords): two views of one Go word
+    // reach one object and one byte offset from its first byte, whichever box each was derived from. The whole object, and
+    // not the box's own extent, for an array window (`(*[2]T)(s[1:])`): Go lets a slice made over the window's address
+    // reach on into s, and the pin holds that too (unsafe.Slice's HeldSlice).
+    bool TryHeldTarget(out object target, out nuint origin, out nuint end);
 
     // Whether the program converted a bare number, `(*T)(unsafe.Pointer(p))` with p a uintptr, to a pointer at this box's
     // address. Such a program does its own address arithmetic, as C does, and Go lets it name a length past the object:
@@ -49,8 +49,12 @@ internal interface IHeldStorage
     // pointer: `&b[0]`'s own box may answer it too, once its number has come back as a pointer.
     bool NamedByNumber { get; set; }
 
-    // Whether `address` is inside the storage this box holds still (TryHeldExtent).
-    bool HeldBytesFromExtent(nuint address) => TryHeldExtent(out nuint start, out nuint end) && address >= start && address < end;
+    // The memory a pointer DERIVED from this box may read and write (NativeExtent), or null where nothing here knows: the box
+    // holds nothing still, or the program named the storage by a number and does its own arithmetic (NamedByNumber).
+    NativeExtent? Extent { get; }
+
+    // Whether `address` is inside the object this box holds still (TryHeldTarget).
+    bool HoldsAddress(nuint address) => TryHeldTarget(out _, out nuint origin, out nuint end) && address >= origin && address < end;
 }
 
 // A view of memory that keeps a root: an element of a native-backed slice, or a window over a native array. The root
@@ -90,6 +94,11 @@ internal static class NativeDerivation
             _ => root
         };
     }
+
+    // The memory a pointer that keeps `source` may use. The source a derived box keeps is the box that holds the storage, but
+    // for a window or an element of a view, which is asked for what it was cut over.
+    internal static NativeExtent? ExtentOf(object? source) =>
+        source is not IHeldStorage held ? null : held.Extent ?? (source is INativeRooted or INativeViewAnchor ? HeldSource(source)?.Extent : null);
 
     // The number-to-pointer conversion's own case: its number RESOLVED to a live Go box of another pointee type, and
     // the native box it mints over that number is a view of that box's pinned storage. A flagged order token keeps its
@@ -172,6 +181,9 @@ internal static class NativeDerivation
             address = at;
             from = inner.NativeDerivedFrom;
         }
+
+        if (from is FieldHold { Pointer: INilPointer field } hold)
+            return unchecked(field.PointerOrderToken + (address - hold.Address) + moved);
 
         if (from is IGoReflectBox { NativeAddress: 0, IsNilPointer: false, NamesZeroBase: false } source && source is INilPointer tokened)
         {

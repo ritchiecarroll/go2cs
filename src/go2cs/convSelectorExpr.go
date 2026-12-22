@@ -846,6 +846,25 @@ func (v *Visitor) crossPackagePromotedReceiver(selectorExpr *ast.SelectorExpr, r
 	return crossPackagePromotionHop(rendered, xIsPtr && !v.exprIsDerefAliasedPointer(selectorExpr.X), xType, path)
 }
 
+// unaddressablePromotedReceiver renders the receiver of a call such as `open().Log("x")`, `m[k].Log("x")` or
+// `x.(service).Log("x")` over `type service struct{ *Logger }`. Log has a pointer receiver, and the embedded pointer puts
+// it in service's value set, so Go calls it on a value that is not a variable. The struct's own forwarder takes the
+// struct by `ref`, which C# refuses there (CS1510), so the call is made on the pointer: `open().Logger.Log("x")`. ""
+// for any other selection, and for a method that takes its receiver's box, whose forwarder takes the struct by value.
+func (v *Visitor) unaddressablePromotedReceiver(selectorExpr *ast.SelectorExpr) string {
+	sel := v.info.Selections[selectorExpr]
+
+	if sel == nil || len(sel.Index()) < 2 || !v.isPointerReceiverMethodCall(selectorExpr) || v.selectorTargetIsDirectBoxMethod(selectorExpr) {
+		return ""
+	}
+
+	if tv := v.info.Types[selectorExpr.X]; tv.Addressable() || v.exprHopIsPointer(selectorExpr.X) {
+		return ""
+	}
+
+	return v.pointerMethodFinalBox(selectorExpr, true)
+}
+
 // structFieldReachable reports whether a field named `name` is reachable on the struct — either
 // as a direct field or promoted through an embedded (anonymous) field, including an embedded
 // pointer. The deref decision for a pointer's field selector must consider promoted fields too:
@@ -1502,7 +1521,9 @@ func (v *Visitor) aliasResolvedSelector(selectorExpr *ast.SelectorExpr, rendered
 	}
 
 	if declared := pkgName.Imported().Name(); pkgName.Name() != declared {
-		if member, ok := strings.CutPrefix(rendered, pkgName.Name()+"."); ok {
+		// A Δ-renamed import qualifier (`plugin`, beside a sibling package's namespace of that name) renders its
+		// base as `Δplugin`: golang/protobuf's `&plugin.CodeGeneratorResponse_File{…}` over `package plugin_go`.
+		if member, ok := strings.CutPrefix(strings.TrimPrefix(rendered, ShadowVarMarker), pkgName.Name()+"."); ok {
 			key := getSanitizedIdentifier(declared) + "." + member
 
 			packageLock.Lock()
@@ -1706,6 +1727,14 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 		if sel, ok := v.info.Selections[selectorExpr]; ok && sel.Kind() == types.MethodVal && crossPackageValuePromotion(sel, v.pkg) != nil {
 			return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s",
 				v.crossPackagePromotedReceiver(selectorExpr, v.convExpr(selectorExpr.X, nil)), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
+		}
+	}
+
+	// A CALL of a pointer-receiver method promoted through a pointer, on a value that is not a variable: the bare call
+	// binds a `this ref` forwarder, which takes none (unaddressablePromotedReceiver).
+	if context.isCallExpr {
+		if receiver := v.unaddressablePromotedReceiver(selectorExpr); receiver != "" {
+			return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s", receiver, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
 		}
 	}
 
@@ -2892,9 +2921,8 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 						// embed promotes FIELDS only (the StructTypeTemplate metadata fallback) —
 						// `t.Uncommon()` on `Δrtype` (embeds `*abi.Type`, runtime type.go) is
 						// CS1929. Emit the explicit hop through the embed field's box —
-						// `t.Type.Value.Uncommon(…)` — the deref'd `.Value` is a ref return, so the
-						// `[GoRecv] ref` extension binds addressably. A same-package pointer embed
-						// keeps its generated forwarder (no churn).
+						// `t.Type.Uncommon(…)`, as Go's own `t.Type.Uncommon(…)` reads. A same-package
+						// pointer embed keeps its generated forwarder (no churn).
 						if named, ok := ptr.Elem().(*types.Named); ok {
 							// An UNEXPORTED pointer embed of a FOREIGN package whose embedded type is declared
 							// beside the outer struct: the hop below would name the field, which is `internal` to
@@ -2918,16 +2946,9 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 								// like a Δ-renamed package type (rtype's embedded `Type` vs the
 								// reflectlite `Type` interface) is DECLARED unrenamed, so the hop
 								// must not apply the package-level rename (`t.ΔType` is CS1061).
-								// A DIRECT-Ж target binds the embed field's box itself; only a
-								// [GoRecv] ref target binds the deref'd `.Value` ref-return
-								// (abi.Type.Uncommon promoted direct-ж by the pointer-arg
-								// detector - `t.Type.Value.Uncommon()` was CS1929).
-								deref := ".Value"
-
-								if funcObj, ok := v.info.ObjectOf(selectorExpr.Sel).(*types.Func); ok && packageDirectBoxReceiverMethods[funcObj.Origin()] {
-									deref = ""
-								}
-
+								// The method binds the embed field's box, a [GoRecv] ref method through
+								// its generated ж twin: Go passes the embedded pointer as it is, so a nil
+								// one reaches the method, which `.Value` would refuse.
 								xExpr := v.convExpr(selectorExpr.X, nil)
 
 								// X itself may be a POINTER rendering as a raw BOX (a ж local,
@@ -2938,8 +2959,8 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 									xExpr += ".Value"
 								}
 
-								return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s%s.%s", xExpr,
-									v.structFieldMemberName(&ast.Ident{Name: embedField.Name()}, selectorExpr.X), deref, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
+								return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s.%s", xExpr,
+									v.structFieldMemberName(&ast.Ident{Name: embedField.Name()}, selectorExpr.X), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
 							}
 						}
 

@@ -26,32 +26,32 @@ internal static (ж<p224>, error) restore(this ref p224 p, slice<byte> b) { retu
 
 internal static ж<p224> newP224() { return Ꮡ(new p224(v: 1)); }
 
-partial struct curve<Point>
-    where Point : point<Point>
+partial struct curve<Point, PointΔpoint>
+    where PointΔpoint : struct, pointΔshape<Point, Point>
 {
     internal @string name;
     internal Func<Point> newPoint;
     internal Point seed;
 }
 
-internal static @string Tag<Point>(this ref curve<Point> c)
-    where Point : point<Point>
+internal static @string Tag<Point, PointΔpoint>(this ref curve<Point, PointΔpoint> c)
+    where PointΔpoint : struct, pointΔshape<Point, Point>
 { return c.name; }
 
-internal static partial @string SeedLabel<Point>(this ref curve<Point> c)
-    where Point : point<Point>
-{ return c.seed.label(); }
+internal static partial @string SeedLabel<Point, PointΔpoint>(this ref curve<Point, PointΔpoint> c)
+    where PointΔpoint : struct, pointΔshape<Point, Point>
+{ return PointΔpoint.label(c.seed); }
 
-internal static partial @string LabelOf<Point>(this ref curve<Point> c, Point p)
-    where Point : point<Point>
-{ return p.label(); }
+internal static partial @string LabelOf<Point, PointΔpoint>(this ref curve<Point, PointΔpoint> c, Point p)
+    where PointΔpoint : struct, pointΔshape<Point, Point>
+{ return PointΔpoint.label(p); }
 
-internal static partial @string Fresh<Point>(this ref curve<Point> c)
-    where Point : point<Point>
+internal static partial @string Fresh<Point, PointΔpoint>(this ref curve<Point, PointΔpoint> c)
+    where PointΔpoint : struct, pointΔshape<Point, Point>
 {
     var p = c.newPoint();
-    var (r, _) = p.restore(slice<byte>([7]));
-    return r.label();
+    var (r, _) = PointΔpoint.restore(p, slice<byte>([7]));
+    return PointΔpoint.label(r);
 }
 
 partial interface Named {
@@ -61,11 +61,11 @@ partial interface Named {
 }
 
 partial struct p224Curve {
-    /*embed*/ internal curve<p224жpoint> curve;
+    /*embed*/ internal curve<ж<p224>, p224жpointΔshape> curve;
 }
 
 internal static partial void main() {
-    var pc = Ꮡ(new p224Curve(new curve<p224жpoint>(name: "p224c", newPoint: () => newP224(), seed: Ꮡ(new p224(v: 3)))));
+    var pc = Ꮡ(new p224Curve(new curve<ж<p224>, p224жpointΔshape>(name: "p224c", newPoint: newP224, seed: Ꮡ(new p224(v: 3)))));
 
     fmt.Println(pc.name);
     fmt.Println(pc.of(p224Curve.Ꮡcurve).LabelOf(pc.seed));

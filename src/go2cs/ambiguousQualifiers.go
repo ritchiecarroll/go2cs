@@ -174,6 +174,40 @@ func (v *Visitor) ambiguousReferentsOf(file *ast.File) map[string]string {
 	return referents
 }
 
+// qualifierPathsOf answers, for each qualifier file imports as the emitted C# spells it, the package path it binds.
+func (v *Visitor) qualifierPathsOf(file *ast.File) map[string]string {
+	if file == nil {
+		return nil
+	}
+
+	paths := map[string]string{}
+
+	for _, spec := range file.Imports {
+		pkgName := v.info.PkgNameOf(spec)
+
+		if pkgName == nil {
+			continue
+		}
+
+		if qualifier := importSpecQualifier(spec, pkgName.Imported()); qualifier != "" {
+			paths[qualifier] = pkgName.Imported().Path()
+		}
+	}
+
+	return paths
+}
+
+// fileBindsQualifierElsewhere reports whether this file imports a package other than pkg as qualifier. A record of this
+// file then never means pkg by it: pkg's type was reached through an alias, which the record spells by the alias's own
+// name. html/template declares `type FuncMap = template.FuncMap` over text/template, and gin's
+// `func (engine *Engine) SetFuncMap(funcMap template.FuncMap)` spells `templateꓸFuncMap`, while the walk to its target
+// bound `template` to text/template for every forwarder of the package (CS1503 at SetHTMLTemplate).
+func (v *Visitor) fileBindsQualifierElsewhere(qualifier string, pkg *types.Package) bool {
+	path, bound := v.fileQualifierPaths[qualifier]
+
+	return bound && path != pkg.Path()
+}
+
 // packageInfoQualifier answers the qualifier a record in package_info.cs spells pkg's types through, as this file
 // renders them: the file's explicit alias for the import, else the package name (Δ-renamed where an import is).
 func (v *Visitor) packageInfoQualifier(pkg *types.Package) string {

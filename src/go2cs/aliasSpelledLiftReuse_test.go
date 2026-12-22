@@ -140,6 +140,8 @@ func TestPublicLiftRecordPatternReadsAnAttributedRecord(t *testing.T) {
 		`    public partial struct largeIntegerᴛ1_Fu {}`:                                  "largeIntegerᴛ1_Fu",
 		`    [GoValueClone("Fu", "FQuadPart")] public partial struct largeIntegerᴛ1 {}`:   "largeIntegerᴛ1",
 		`    [GoMemberRecord("a")] [GoValueClone("b")] public partial struct Pairᴛ1 {}`:   "Pairᴛ1",
+		`    public partial interface Held_Src<T> {}`:                                     "Held_Src<T>",
+		`    public partial interface Pairs_Src<K, V> {}`:                                 "Pairs_Src<K, V>",
 		`    [GoValueClone("a]b", "c\"d]")] public partial struct Quoteᴛ1 {}`:             "Quoteᴛ1",
 		`    [GoValueClone("Fu", "FQuadPart")] internal partial struct largeIntegerᴛ1 {}`: "",
 		`    [GoValueClone("Fu")] public partial struct largeIntegerᴛ1 { public int x; }`: "",

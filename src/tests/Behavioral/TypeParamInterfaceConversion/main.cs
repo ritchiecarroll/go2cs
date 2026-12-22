@@ -73,8 +73,12 @@ internal static partial @string show<T>(T v)
     return s.String();
 }
 
+internal partial interface join_T /*dyn*/ {
+    @string String();
+}
+
 internal static @string join<T>(slice<T> vs)
-    where T : show_T
+    where T : join_T
 {
     ref var b = ref heap(new strings.Builder(), out var Ꮡb);
     foreach (var (_, vᴛ1) in range(vs)) {
@@ -86,8 +90,12 @@ internal static @string join<T>(slice<T> vs)
     return b.String();
 }
 
+internal partial interface many_T /*dyn*/ {
+    @string String();
+}
+
 internal static slice<fmt.Stringer> many<T>(params variadic<T> vsʗp)
-    where T : show_T
+    where T : many_T
 {
     var vs = vsʗp.sslice();
 
@@ -133,7 +141,7 @@ internal static partial @string arg<T>(T v)
     return take(((any)(v).OrTypedNilOf())?._<namer>());
 }
 
-internal partial struct elems_holder /*dyn*/ {
+internal partial struct elems_holder<T> /*dyn*/ {
     internal namer n;
 }
 
@@ -146,7 +154,7 @@ internal static partial @string elems<T>(T v)
     var m = new map<@string, namer>{["k"] = ((any)(v.ΔCopy()).OrTypedNilOf())?._<namer>()};
     var c = new channel<namer>(1);
     c.ᐸꟷ(((any)(v.ΔCopy()).OrTypedNilOf())?._<namer>());
-    var h = new elems_holder(n: ((any)(v.ΔCopy()).OrTypedNilOf())?._<namer>());
+    var h = new elems_holder<T>(n: ((any)(v.ΔCopy()).OrTypedNilOf())?._<namer>());
     return s[1].Name() + m["k"].Name() + (ᐸꟷ(c)).Name() + h.n.Name();
 }
 

@@ -96,16 +96,18 @@ internal sealed class FieldHold(object pointer, object target, ObjectPin pin, nu
 
     public nuint HeldBytesFrom(nuint address) => address >= Start && address < End ? End - address : 0;
 
+    public NativeExtent Extent { get; } = new(start, end);
+
     public bool TryHeldExtent(out nuint start, out nuint end)
     {
         (start, end) = (Start, End);
         return true;
     }
 
-    public unsafe bool TryHeldTarget(out object held, out nuint origin, out nuint start, out nuint end)
+    public unsafe bool TryHeldTarget(out object held, out nuint origin, out nuint end)
     {
         held = target;
-        (start, end) = (Start, End);
+        end = End;
 
         // The held object's own address: it does not move, so every view of one word in it measures one offset.
         object self = target;

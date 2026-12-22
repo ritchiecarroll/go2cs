@@ -231,8 +231,9 @@ func (v *Visitor) untypedConstDeclTypeName(ident *ast.Ident, rhs ast.Expr) strin
 		// A float or complex constant EXPRESSION that names an untyped constant renders as the wrapper too, since
 		// UntypedFloat's and UntypedComplex's operators return the wrapper: `tau := 2 * math.Pi` declared an
 		// UntypedFloat local, which boxed as the wrapper at `fmt.Println(tau)` and has no `++`. It takes the default
-		// type like a bare reference. An integer expression already does (it is folded to a typed literal).
-		if tv, ok := v.info.Types[rhs]; ok && tv.Value != nil && (tv.Value.Kind() == constant.Float || tv.Value.Kind() == constant.Complex) {
+		// type like a bare reference. An int expression is declared nint already, and a rune one,
+		// `next := first + 1` with `const first = 'a'`, takes it here.
+		if tv, ok := v.info.Types[rhs]; ok && tv.Value != nil && (tv.Value.Kind() == constant.Float || tv.Value.Kind() == constant.Complex || v.isUntypedRuneExpr(ident, rhs)) {
 			// go/types records the right side at the default type it took, so the gate is the constant kind, not an
 			// untyped type.
 			if v.exprRendersUntypedConstWrapper(rhs) {
@@ -262,6 +263,13 @@ func (v *Visitor) untypedConstDeclTypeName(ident *ast.Ident, rhs ast.Expr) strin
 	}
 
 	return convertToCSTypeName(v.getExpressionTypeName(ident, false))
+}
+
+// isUntypedRuneExpr reports whether a constant expression of untyped constants alone declares ident as a rune.
+func (v *Visitor) isUntypedRuneExpr(ident *ast.Ident, rhs ast.Expr) bool {
+	basic, ok := v.getType(ident, false).(*types.Basic)
+
+	return ok && basic.Kind() == types.Int32 && v.onlyUntypedConstants(rhs)
 }
 
 // materializeDefaultTypedConstDeclValue folds a computed untyped-float constant at the DEFAULT
@@ -903,7 +911,12 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 						// The map holds the VALUE, so an array read from existing storage is copied, as the single-index
 						// form copies it (cloneValueCopy): stored as it stands, a later write to it would change the map.
 						valExpr = v.cloneValueCopy(lhsExprs[0], rhsExprs[0], valExpr)
-						result.WriteString(fmt.Sprintf("%s.%s(%s, %s);", outerExpr, mapSetMethod(baseType), keyExpr, valExpr))
+						result.WriteString(fmt.Sprintf("%s.%s(%s, %s)", outerExpr, mapSetMethod(baseType), keyExpr, valExpr))
+
+						// A for statement's init clause writes its own semicolon.
+						if format.includeSemiColon {
+							result.WriteRune(';')
+						}
 
 						if hoistBuf != nil && hoistBuf.Len() > 0 {
 							v.outputBuilder.WriteString(hoistBuf.String())
@@ -1898,9 +1911,19 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			if tupleTemp == "" && lhsLen > 1 && rhsLen == 1 && tupleInPlaceOK {
 				if tuple, ok := v.info.TypeOf(assignStmt.Rhs[0]).(*types.Tuple); ok && i < tuple.Len() {
 					if lhsType := v.info.TypeOf(lhs); lhsType != nil {
-						if targetName, ok := v.funcConversion(lhs, lhsType, nil, tuple.At(i).Type()); ok {
+						targetName, isFunc := v.funcConversion(lhs, lhsType, nil, tuple.At(i).Type())
+
+						// A type parameter and its core type take the same route (typeParamTupleElement).
+						if isFunc || v.typeParamTupleElement(lhsType, tuple.At(i).Type(), "x") != "" {
 							tupleTemp = v.getTempVarName(valueAssignTempRoot(lhs))
-							tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("%s = %s", lhsExpr, v.nilSafeDelegateCopy(targetName, tupleTemp)))
+
+							converted := v.typeParamTupleElement(lhsType, tuple.At(i).Type(), tupleTemp)
+
+							if isFunc {
+								converted = v.nilSafeDelegateCopy(targetName, tupleTemp)
+							}
+
+							tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("%s = %s", lhsExpr, converted))
 
 							if tupleInForPost {
 								if v.hoistedDecls.Len() == 0 {

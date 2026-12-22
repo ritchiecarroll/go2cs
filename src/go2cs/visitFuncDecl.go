@@ -13,6 +13,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -503,6 +504,7 @@ func (v *Visitor) liftTypeParamConstraints(typeParams *ast.FieldList, owner stri
 			name = owner + "_" + name
 		}
 
+		v.pendingConstraintLift = true
 		liftName := v.visitInterfaceType(interfaceType, iface, name, nil, true, nil)
 		v.confirmShapeWitnessInlineLift(iface, liftName)
 
@@ -515,10 +517,8 @@ func (v *Visitor) liftTypeParamConstraints(typeParams *ast.FieldList, owner stri
 			}
 		}
 
-		if len(liftCapturedTypeParams(iface)) > 0 {
-			for i := first; i < index; i++ {
-				publishInlineConstraintLift(goOwner, i, liftName)
-			}
+		for i := first; i < index; i++ {
+			publishInlineConstraintLift(goOwner, i, liftName)
 		}
 	}
 }
@@ -617,6 +617,8 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 	v.inFunction = true
 	v.capturedVarCount = nil
 	v.tempVarCount = nil
+	v.bindingTempNames = nil
+	v.tempVarNamesInScope = nil
 	v.useUnsafeFunc = false
 	v.loopCopyBackStack = nil
 	v.continueTargetStack = nil
@@ -2626,11 +2628,35 @@ func (v *Visitor) getTempVarName(varPrefix string) string {
 		v.tempVarCount = make(map[string]int)
 	}
 
-	count := v.tempVarCount[varPrefix]
-	count++
-	v.tempVarCount[varPrefix] = count
+	for {
+		v.tempVarCount[varPrefix]++
 
-	return fmt.Sprintf("%s%s%d", varPrefix, TempVarMarker, count)
+		if name := fmt.Sprintf("%s%s%d", varPrefix, TempVarMarker, v.tempVarCount[varPrefix]); !v.bindingTempNames[name] {
+			v.tempVarNamesInScope = append(v.tempVarNamesInScope, name)
+			return name
+		}
+	}
+}
+
+// getBindingTempVarName names the C# binding of a type-switch clause or a select receive whose Go variable `name` is
+// then declared from it (`ref var v = ref heap(vᴛ3, …)`). The number is the package's (getGlobalTempVarName), while a
+// loop's temp takes the function's (getTempVarName), under the same spelling. A loop inside the clause, or around the
+// switch, is in the binding's scope (CS0136), so this skips the temps of the loops around it and getTempVarName skips
+// every binding of the function.
+func (v *Visitor) getBindingTempVarName(name string) string {
+	tempName := getGlobalTempVarName(name)
+
+	for slices.Contains(v.tempVarNamesInScope, tempName) {
+		tempName = getGlobalTempVarName(name)
+	}
+
+	if v.bindingTempNames == nil {
+		v.bindingTempNames = make(map[string]bool)
+	}
+
+	v.bindingTempNames[tempName] = true
+
+	return tempName
 }
 
 // linknameForwardTargets is the whitelist of cross-package //go:linkname PULL targets the converter
@@ -3335,7 +3361,7 @@ func (v *Visitor) linknameTargetAlias(pkgPath string) string {
 
 	alias, _ := packageUsingAlias(pkgPath)
 
-	return getSanitizedImport(importQualifier(alias))
+	return emittedUsingAlias(alias)
 }
 
 // funcLinknamePush recognizes the CONSUMING side of a `//go:linkname` PUSH: a bodyless function

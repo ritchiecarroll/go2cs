@@ -19,7 +19,7 @@ internal static partial void main() {
 
     var c = lib.NewConn(shapes.NewConn("127.0.0.1:2", "127.0.0.1:3"));
     shapes.Conn ci = new lib_ConnжConn(c);
-    fmt.Println("dual:", (~c).ΔConn.LocalAddr(), ci.RemoteAddr(), c.Value.Extra.Value.Tag(), ci.Close());
+    fmt.Println("dual:", (~c).ΔConn.LocalAddr(), ci.RemoteAddr(), c.Value.Extra.Tag(), ci.Close());
 
     var w = lib.NewWrapper(shapes.NewPacketConn("127.0.0.1:4"));
     shapes.PacketConn wi = new lib_WrapperжPacketConn(w);

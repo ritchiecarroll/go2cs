@@ -356,7 +356,7 @@ func TestArrayPointerElementDoorReplacesTheWholeArrayBox(t *testing.T) {
 			t.Errorf("%s: expected the door %q, got:\n%s", arm.function, arm.door, body)
 		}
 
-		if strings.Contains(body, "@unsafe.Pointer.To<array<") {
+		if strings.Contains(body, "@unsafe.Pointer.To<array<") || strings.Contains(body, "ToArrayOf<") {
 			t.Errorf("%s: an element door replaces the box of the whole array, got:\n%s", arm.function, body)
 		}
 	}

@@ -44,9 +44,9 @@ using static go.main_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(count_node<>))]
-[assembly: GoFieldAccess(typeof(last_tail<>))]
+[assembly: GoFieldAccess(typeof(last_tail<,>))]
 [assembly: GoFieldAccess(typeof(rev_cell<>))]
-[assembly: GoFieldAccess(typeof(tree_leaf<>))]
+[assembly: GoFieldAccess(typeof(tree_leaf<,>))]
 [assembly: GoFieldAccess(typeof(tree_node<,>))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
@@ -74,10 +74,10 @@ public static partial class main_package
 
     // <TypeAccessibility>
     [GoLocalName("node")] [GoValueClone("v")] internal partial struct count_node<T> {}
-    [GoLocalName("tail")] internal partial struct last_tail<V> {}
+    [GoLocalName("tail")] internal partial struct last_tail<K, V> {}
     [GoLocalName("cell")] [GoValueClone("v")] internal partial struct rev_cell<T> {}
     internal partial struct stack<T> {}
-    [GoLocalName("leaf")] [GoValueClone("v")] internal partial struct tree_leaf<V> {}
+    [GoLocalName("leaf")] [GoValueClone("v")] internal partial struct tree_leaf<K, V> {}
     [GoBoxViews] [GoLocalName("node")] internal partial struct tree_node<K, V> {}
     public partial interface Num<ΔT> {}
     // </TypeAccessibility>

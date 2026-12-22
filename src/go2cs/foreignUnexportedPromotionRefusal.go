@@ -49,7 +49,9 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"slices"
 	"sort"
+	"strings"
 
 	"golang.org/x/tools/go/packages"
 )
@@ -279,6 +281,8 @@ func refuseForeignUnexportedPromotions(pkg *packages.Package) *foreignUnexported
 		ast.Inspect(file, visit)
 	}
 
+	probe := newGenericRouteVisitor(pkg)
+
 	// A type argument meets its constraint by the same bare-name binding the adapter uses.
 	for ident, instance := range info.Instances {
 		var typeParams *types.TypeParamList
@@ -303,7 +307,29 @@ func refuseForeignUnexportedPromotions(pkg *packages.Package) *foreignUnexported
 				continue
 			}
 
-			if text := foreignUnexportedPromotionText(instance.TypeArgs.At(i), typeParams.At(i).Constraint(), pkg.Types, "is a type argument for a type parameter constrained by"); text != "" {
+			typeArg, constraint := instance.TypeArgs.At(i), typeParams.At(i).Constraint()
+			how := "is a type argument for a type parameter constrained by"
+			text := foreignUnexportedPromotionText(typeArg, constraint, pkg.Types, how)
+
+			// A constraint proxy calls every method, where the adapter answers a void one with a no-op. So does the shape
+			// witness of another package's declaration (shapeWitnessForeignArg).
+			if text == "" {
+				elemNamed, _, ok := probe.nonSelfConstraintProxyPair(ident, typeParams, instance.TypeArgs, i)
+
+				if object := info.Uses[ident]; !ok && object != nil && object.Pkg() != nil && object.Pkg() != pkg.Types && !types.IsInterface(typeArg) {
+					if decl := shapeWitnessDeclFor(object); decl != nil && decl.tps[i] != nil {
+						elemNamed = namedOrPointerNamed(typeArg)
+						ok = elemNamed != nil
+						text = shapeWitnessOpenConversion(object, i, typeArg, constraint, pkg.Types)
+					}
+				}
+
+				if ok && text == "" {
+					text = foreignUnexportedMethodText(proxyUnexportedMethods(elemNamed, constraint, pkg.Types), typeArg, constraint, pkg.Types, how)
+				}
+			}
+
+			if text != "" {
 				seen[key] = true
 				sites = append(sites, foreignUnexportedPromotionSite{position: pkg.Fset.Position(ident.Pos()), text: text})
 			}
@@ -488,17 +514,35 @@ func checkElements(elements []ast.Expr, key, elem types.Type, check func(ast.Exp
 // when it is not. target is an interface with an unexported method that source satisfies only through a method promoted
 // from another package, which the adapter cannot call. how says what the use is: "is converted to", or a type argument's.
 func foreignUnexportedPromotionText(source, target types.Type, current *types.Package, how string) string {
-	for _, promotion := range foreignUnexportedPromotions(source, target, current) {
-		var reason string
+	methods, answers := unexportedMethodsOfOthers(source, target, current)
 
-		switch {
-		case promotion.unreachable != nil:
-			reason = fmt.Sprintf("The adapter reaches that method through the embedded field %s, which is unexported in package %s and so cannot be reached from %s",
-				promotion.unreachable.Name(), promotion.unreachable.Pkg().Path(), current.Path())
-		case promotion.namesTypeParameter:
-			reason = "The adapter names that method by its signature, which is written over the type parameters of the generic type that declares it, where the interface's is written over their arguments"
-		default:
+	if !answers {
+		return ""
+	}
+
+	if named := namedOrPointerNamed(source); named != nil {
+		// The other package's own type, whose pair that package can implement itself; only the conversion knows
+		// (recordForeignPromotions).
+		methods = slices.DeleteFunc(methods, func(method foreignUnexportedPromotion) bool {
+			return named.Obj().Pkg() == method.promoted.Pkg() && !types.IsInterface(method.promoted.Signature().Recv().Type())
+		})
+	}
+
+	return foreignUnexportedMethodText(methods, source, target, current, how)
+}
+
+// foreignUnexportedMethodText is foreignUnexportedPromotionText for the methods of a pair that each need a record.
+func foreignUnexportedMethodText(methods []foreignUnexportedPromotion, source, target types.Type, current *types.Package, how string) string {
+	for _, promotion := range methods {
+		reason := promotion.reason(current)
+
+		if reason == "" {
 			continue
+		}
+
+		if len(promotion.path) == 0 {
+			return fmt.Sprintf("%s %s %s, whose unexported method %s is package %s's own. %s. go2cs refuses this conversion", types.TypeString(source, types.RelativeTo(current)), how,
+				types.TypeString(target, types.RelativeTo(current)), promotion.promoted.Name(), promotion.promoted.Pkg().Path(), reason)
 		}
 
 		receiverName := types.TypeString(promotion.promoted.Signature().Recv().Type(), types.RelativeTo(current))
@@ -512,29 +556,106 @@ func foreignUnexportedPromotionText(source, target types.Type, current *types.Pa
 	return ""
 }
 
-// foreignUnexportedPromotion is one unexported method of an interface that a type satisfies only through a method
-// promoted from another package.
+// foreignUnexportedPromotion is one unexported method of an interface that a type satisfies only through a method of
+// another package.
 type foreignUnexportedPromotion struct {
 	promoted           *types.Func
-	path               []int      // the embeds from the source type to the type whose method it is
-	unreachable        *types.Var // the first field on path the converting package cannot name, or nil
-	namesTypeParameter bool       // whether its signature names a type parameter of the generic type that declares it
+	path               []int      // the embeds from the source type to the type whose method the adapter calls
+	forwarded          bool       // whether that type has the method by promotion itself, through its package's forwarder
+	unreachable        *types.Var // the first field on the way the converting package cannot name, or nil
+	namesTypeParameter bool       // whether the called method's signature names a type parameter of its generic type
 }
 
-// foreignUnexportedPromotions is each unexported method of target that source meets by promotion from another package,
-// where the adapter go2cs-gen writes from the names alone would be wrong: it would bind a method of that name source has
-// of its own, or return a zero value for a method that returns one. It is nil when no method of the pair is of that
-// kind: a void method with no rival keeps the adapter's no-op, the sealed-marker idiom, and a pair that holds one method
-// of that kind carries its void methods too.
-func foreignUnexportedPromotions(source, target types.Type, current *types.Package) []foreignUnexportedPromotion {
-	targetInterface, ok := underlyingOf(target).(*types.Interface)
+// reason is why no adapter in current can call the method, or "" when one can.
+func (promotion foreignUnexportedPromotion) reason(current *types.Package) string {
+	switch {
+	case promotion.unreachable != nil:
+		return fmt.Sprintf("The adapter reaches that method through the embedded field %s, which is unexported in package %s and so cannot be reached from %s",
+			promotion.unreachable.Name(), promotion.unreachable.Pkg().Path(), current.Path())
+	case promotion.namesTypeParameter:
+		return "The adapter names that method by its signature, which is written over the type parameters of the generic type that declares it, where the interface's is written over their arguments"
+	}
 
-	if !ok || source == nil || types.IsInterface(source) {
+	return ""
+}
+
+// foreignUnexportedPromotions is each unexported method of target that source meets with a method of another package,
+// where the adapter go2cs-gen writes from the names alone would be wrong: it would bind a method of that name source has
+// of its own, return a zero value for a method that returns one, or do nothing for a method that does something. It is
+// nil when no method of the pair is of that kind: an empty method with no rival keeps the adapter's no-op, the
+// sealed-marker idiom, and a pair that holds one method of that kind carries its empty methods too.
+//
+// Source can be a type of the converting package that embeds the other package's, or the other package's own
+// (`lib.Use(lib.Named{})`), for a pair that package does not implement itself.
+func foreignUnexportedPromotions(source, target types.Type, current *types.Package) []foreignUnexportedPromotion {
+	promotions, answers := unexportedMethodsOfOthers(source, target, current)
+
+	if answers || slices.ContainsFunc(promotions, func(promotion foreignUnexportedPromotion) bool { return methodActs(promotion.promoted) }) {
+		return promotions
+	}
+
+	return nil
+}
+
+// methodActs reports whether the body of a loaded package's method holds a statement. One whose source is not loaded is
+// taken for the empty marker it was before.
+func methodActs(method *types.Func) bool {
+	decl := loadedMethodDecl(method.Origin())
+
+	return decl != nil && (decl.Body == nil || len(decl.Body.List) > 0)
+}
+
+// loadedMethodDecls holds the method declarations of each package loadedMethodDecl was asked about. Guarded by
+// packageLock.
+var loadedMethodDecls = map[*types.Package]map[*types.Func]*ast.FuncDecl{}
+
+// loadedMethodDecl is the declaration of method in the packages the current one imports, directly or not, or nil.
+func loadedMethodDecl(method *types.Func) *ast.FuncDecl {
+	if currentLoadedPackage == nil {
 		return nil
 	}
 
+	packageLock.Lock()
+	defer packageLock.Unlock()
+
+	decls, cached := loadedMethodDecls[method.Pkg()]
+
+	if !cached {
+		decls = map[*types.Func]*ast.FuncDecl{}
+
+		packages.Visit([]*packages.Package{currentLoadedPackage}, nil, func(loaded *packages.Package) {
+			if loaded.Types != method.Pkg() || loaded.TypesInfo == nil {
+				return
+			}
+
+			for _, file := range loaded.Syntax {
+				for _, decl := range file.Decls {
+					if funcDecl, ok := decl.(*ast.FuncDecl); ok && funcDecl.Recv != nil {
+						if object, ok := loaded.TypesInfo.Defs[funcDecl.Name].(*types.Func); ok {
+							decls[object] = funcDecl
+						}
+					}
+				}
+			}
+		})
+
+		loadedMethodDecls[method.Pkg()] = decls
+	}
+
+	return decls[method]
+}
+
+// unexportedMethodsOfOthers is each unexported method of target that source meets with a method of another package, and
+// whether one of them returns a value or has a rival: a method of its bare name that source has of its own.
+func unexportedMethodsOfOthers(source, target types.Type, current *types.Package) ([]foreignUnexportedPromotion, bool) {
+	targetInterface, ok := underlyingOf(target).(*types.Interface)
+
+	if !ok || source == nil || types.IsInterface(source) {
+		return nil, false
+	}
+
 	if _, isTypeParam := types.Unalias(source).(*types.TypeParam); isTypeParam {
-		return nil
+		return nil, false
 	}
 
 	ownPackage := current
@@ -544,7 +665,7 @@ func foreignUnexportedPromotions(source, target types.Type, current *types.Packa
 	}
 
 	var promotions []foreignUnexportedPromotion
-	needed := false
+	answers := false
 
 	for i := 0; i < targetInterface.NumMethods(); i++ {
 		method := targetInterface.Method(i)
@@ -556,7 +677,7 @@ func foreignUnexportedPromotions(source, target types.Type, current *types.Packa
 		object, index, _ := types.LookupFieldOrMethod(source, false, method.Pkg(), method.Name())
 		promoted, ok := object.(*types.Func)
 
-		if !ok || len(index) < 2 || promoted.Pkg() == nil {
+		if !ok || promoted.Pkg() == nil {
 			continue
 		}
 
@@ -574,38 +695,94 @@ func foreignUnexportedPromotions(source, target types.Type, current *types.Packa
 			// right only where it can reach every field on it.
 			if unreachable != nil {
 				promotions = append(promotions, foreignUnexportedPromotion{promoted: promoted, path: path, unreachable: unreachable})
-				needed = true
+				answers = true
 			}
 
 			continue
 		}
 
-		if promoted.Pkg() == ownPackage {
+		if promoted.Pkg() == ownPackage && sameAssembly(ownPackage, current) {
 			// A concrete method from the source's own package: one assembly, where the bare name agrees with Go's.
 			continue
 		}
 
-		promotions = append(promotions, foreignUnexportedPromotion{
-			promoted:           promoted,
-			path:               path,
-			unreachable:        unreachable,
-			namesTypeParameter: mentionsTypeParam(promoted.Origin().Type(), map[types.Type]bool{}),
-		})
+		promotion := foreignUnexportedPromotion{promoted: promoted, path: path, unreachable: unreachable}
+		called := promoted.Origin()
+
+		if unreachable != nil {
+			// The type that holds the field is of the method's own package, whose assembly has a forwarder on it.
+			if holder, reached := unreachableFieldHolder(source, path, current); holder != nil && holder.Obj().Pkg() == promoted.Pkg() {
+				if forwarded, ok := lookupMethod(types.NewPointer(holder.Origin()), promoted); ok {
+					promotion.path = path[:reached]
+					promotion.forwarded = true
+					promotion.unreachable = nil
+					called = forwarded
+				}
+			}
+		}
+
+		promotion.namesTypeParameter = mentionsTypeParam(called.Type(), map[types.Type]bool{})
+		promotions = append(promotions, promotion)
 
 		// A rival: a method of the same bare name in source's own package, which the adapter would bind instead.
-		rival, _, _ := types.LookupFieldOrMethod(source, true, ownPackage, method.Name())
-		rivalFunc, hasRival := rival.(*types.Func)
+		hasRival := false
 
-		if hasRival && rivalFunc.Pkg() == ownPackage || promoted.Signature().Results().Len() > 0 {
-			needed = true
+		if promoted.Pkg() != ownPackage {
+			rival, _, _ := types.LookupFieldOrMethod(source, true, ownPackage, method.Name())
+			rivalFunc, isFunc := rival.(*types.Func)
+			hasRival = isFunc && rivalFunc.Pkg() == ownPackage
+		}
+
+		if hasRival || promoted.Signature().Results().Len() > 0 {
+			answers = true
 		}
 	}
 
-	if !needed {
-		return nil
+	return promotions, answers
+}
+
+// sameAssembly reports whether the types of pkg are compiled into the assembly of current, or into one that opens its
+// internals to it: the package itself, or the package an external test package tests.
+func sameAssembly(pkg, current *types.Package) bool {
+	return pkg == current || strings.TrimSuffix(pkg.Path(), "_test") == strings.TrimSuffix(current.Path(), "_test")
+}
+
+// lookupMethod is the method t has for promoted's name in promoted's package.
+func lookupMethod(t types.Type, promoted *types.Func) (*types.Func, bool) {
+	object, _, _ := types.LookupFieldOrMethod(t, false, promoted.Pkg(), promoted.Name())
+	method, ok := object.(*types.Func)
+
+	return method, ok
+}
+
+// unreachableFieldHolder is the type that declares the first field on the embedding path index from source the converting
+// package cannot name, and how many fields lead to it; nil when that type has no name.
+func unreachableFieldHolder(source types.Type, index []int, current *types.Package) (*types.Named, int) {
+	t := source
+
+	for reached, i := range index {
+		if pointer, ok := underlyingOf(t).(*types.Pointer); ok {
+			t = pointer.Elem()
+		}
+
+		structType, ok := underlyingOf(t).(*types.Struct)
+
+		if !ok || i >= structType.NumFields() {
+			return nil, 0
+		}
+
+		field := structType.Field(i)
+
+		if !field.Exported() && field.Pkg() != current {
+			holder, _ := types.Unalias(t).(*types.Named)
+
+			return holder, reached
+		}
+
+		t = field.Type()
 	}
 
-	return promotions
+	return nil, 0
 }
 
 // unreachableEmbeddedField is the first field on the embedding path index from source that is unexported and declared in

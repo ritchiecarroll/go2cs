@@ -680,7 +680,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     /// </remarks>
     public override bool Equals(object? obj)
     {
-        return obj is ж<T> other ? Equals(other) :
+        return obj is ж<T> other ? Equals(other) && (!IsArrayPointee || SameArrayLength(other)) :
             obj is IInterfaceAdapter or IжAdapter && GoEqualityComparer.RootOf(obj) is ж<T> root && Equals(root);
     }
 
@@ -839,16 +839,19 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         }
     }
 
+    NativeExtent? IHeldStorage.Extent => m_pin?.Extent;
+
     bool IHeldStorage.TryHeldExtent(out nuint start, out nuint end) => heldExtent(out start, out end);
 
-    unsafe bool IHeldStorage.TryHeldTarget(out object target, out nuint origin, out nuint start, out nuint end)
+    unsafe bool IHeldStorage.TryHeldTarget(out object target, out nuint origin, out nuint end)
     {
-        (target, origin) = (null!, 0);
+        (target, origin, end) = (null!, 0, 0);
 
-        if (!heldExtent(out start, out end) || m_pin is not { PinnedTarget: { } pinned } pin)
+        if (!heldExtent(out _, out _) || m_pin is not { PinnedTarget: Array pinned } pin)
             return false;
 
         (target, origin) = (pinned, (nuint)pin.Pointer);
+        end = (nuint)(nint)System.Runtime.InteropServices.Marshal.UnsafeAddrOfPinnedArrayElement(pinned, pinned.Length);
         return true;
     }
 
@@ -985,7 +988,8 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         switch (value)
         {
             case T typed:
-                ValueSlot = typed;
+                // An array is stored INTO, as Go's whole assignment is: its backing is its identity (ж.ArrayIdentity.cs).
+                ValueSlot = s_assignsInPlace ? ((IGoValueAssign<T>)ValueSlot!).AssignedFrom(typed) : typed;
                 return true;
 
             // Storing the nil pointer form: a reference-typed slot (a *T location holding a
@@ -1115,7 +1119,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     }
 
     // Go's == through an interface (builtin.AreEqual): this type's own operator, explicitly, so no member is added.
-    bool IGoEquatable.GoEquals(object? other) => other is ж<T> value && this == value;
+    bool IGoEquatable.GoEquals(object? other) => other is ж<T> value && this == value && (!IsArrayPointee || SameArrayLength(value));
 
     public static bool operator ==(ж<T>? value1, ж<T>? value2)
     {
@@ -1518,6 +1522,9 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
         // What the pointer CARRIED is kept here and only here, and only where the resolve kept nothing: a number that
         // missed the registry (an interior address of Go memory: only a box's own address is registered) used to
         // mint a box with no source and no pin under a pointer still in use.
+        if (resolved is null && carried is NativeBox<byte> moved && moved.Onward<T>((nuint)value.Value) is { } onward)
+            return onward;
+
         return new NativeBox<T>((nuint)value.Value, retainedSource: NativeDerivation.KeptResolved(resolved, aliasesAnOrderToken) ?? NativeDerivation.Kept(carried), aliasesAnOrderToken: aliasesAnOrderToken);
     }
 
@@ -1743,11 +1750,21 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     // Equality's native arm, shared by every kind that can name native memory: one native address is one Go pointer,
     // whichever kinds minted the two boxes, and a native pointer never equals a managed one. Answers whether either
     // pointer is native; when neither is, the kind's own rule decides.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private protected bool TryNativeIdentityEquals(ж<T> other, out bool equal)
     {
         nuint address = NativeIdentity;
         nuint otherAddress = other.NativeIdentity;
-        equal = address == otherAddress;
-        return address != 0 || otherAddress != 0;
+        equal = false;
+
+        // Two managed pointers, the common pair, are settled here.
+        return (address | otherAddress) != 0 && nativeIdentityEquals(other, address, otherAddress, out equal);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private bool nativeIdentityEquals(ж<T> other, nuint address, nuint otherAddress, out bool equal)
+    {
+        equal = address == otherAddress || (address == 0 ? DerivedPlaces.IsPlaceOf(other, otherAddress, this) : otherAddress == 0 && DerivedPlaces.IsPlaceOf(this, address, other));
+        return true;
     }
 }

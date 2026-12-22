@@ -298,6 +298,10 @@ An **imaginary literal** is emitted in POSTFIX form — Go `3.5i` becomes `3.5D.
 
 **The mirror case: an IMAGINARY literal resolved to a REAL float type emits its real part, NOT `.i()`.**<!-- 2026-07-24 --> Go permits an untyped complex constant whose imaginary part is ZERO (`0i`, value 0) to convert to a `float` parameter: `complex(math.NaN(), 0i)` — internal/fmtsort's `sort_test.go` `complex128`-key map — where `complex()`'s second parameter is `float64`. go/types records the literal's type as that `float64` (the converted type), and its REAL part (0) is what must be emitted. `convBasicLit`'s `token.IMAG` arm formerly emitted `.i()` unconditionally, producing `0D.i()` — a `System.Numerics.Complex` where the golib `complex(double, double)` overload wants a `double`, so C# reported CS1503 on BOTH arguments (`double`→`float` on arg 1, `Complex`→`float` on arg 2, as it fell back to the `complex(float, float)` candidate). The arm now checks the RESOLVED type: when it is a float (`types.IsFloat`), the real part is rendered as a plain `D`/`F`-suffixed literal (`0D`) exactly as the float and int arms do; only a complex resolved type takes the `.i()` form. Only `0i` can reach this arm — a nonzero imaginary constant is not representable as a real float, so go/types never records one with a float type — but the emission is driven off the resolved type, not that fact. This was the sole compile blocker for internal/fmtsort. (Guarded by the `ComplexConstContext` behavioral test's `complex(_, 0i)` real-context line, values vs Go.)<!-- The earlier text also named "resolveBuildTags/convBasicLit converter unit coverage"; src/go2cs/resolveBuildTags_test.go has no imaginary-literal case at 3e3f18925a. -->
 
+**A sign, a rune expression and a constant past 64 bits.** golib's `UntypedFloat` and `UntypedComplex` have a unary plus of their own; without one, `+half` bound an integer's and read 0. A variable declared from a rune constant expression has type `rune`: `next := first + 1`, for `const first = 'a'`, is `rune next = first + 1;`, where `var` took golib's wrapper type. A constant past 64 bits keeps its cast, `(float64)huge`, where .NET's conversion of a BigInteger gives Go's value. .NET drops the bits past a double's 53 and Go rounds to the nearest, so where they differ the value goes in as a literal, and a negated reference always does: `/* -huge */ -1.1805916207174113e+21D`. The program is `SignedBigConstants`.
+
+**A constant whose kind is not its slot's kind.** A complex constant with no imaginary part in a real slot is written as its real value, with the Go text beside it where it names a constant: `var n int = 1i * 1i` is `nint n = -1;` and `var r level = plain`, for `const plain = 3 + 0i`, is `level r = /* plain */ 3;`. A named float constant in a `complex64` or `complex128` slot takes the cast its explicit conversion needs, `complex128 c = (complex128)frac;`. It goes in as a literal where the double in its `UntypedFloat` is not Go's value: a `complex64` part that would round twice, and the negation of zero, which is zero in a Go constant. See `constSlotKindText` in `constSlotKind.go`, and the program `ComplexSlotConstants`.
+
 **A DIRECTLY float-typed int literal takes the suffix too — and an overflowing one MUST.**<!-- 2026-07-20 --> The rule above keys off the *propagated* context (`untypedConstContexts`), which the propagation walk records only for the constant shapes it descends — parens, unary sign, arithmetic/shift operands, and the `complex`/`min`/`max`/`real`/`imag` builtin arguments. A great many int literals reach a float type by a route the walk never touches: go/types types them **directly** as a non-untyped float — a `float64`/`float32` **composite-literal element**, a typed **const**, a **function argument**, a **return** value, or an **assignment** RHS. For those, `info.Types[lit].Type` is already `float64`/`float32` (not `untyped int`), so no context mark exists and the int-literal arm formerly fell through to the ordinary integer emitter — a **bare** C# integer literal. For a small value that merely bound an int-typed overload where a float one was meant (the same latent hazard as the propagated case); for a **large** value it was a hard compile error. strconv's `ftoa_test.go` puts `123456789123456789123456789` in a `float float64` struct field; the bare 27-digit literal overflows **every** C# integral type — `error CS1021` "Integral constant is too large" — which stopped the whole `strconv` test conversion from compiling. `intLiteralFloatKind` (`convBasicLit.go`) now consults **both** routes: the literal's *directly-resolved* non-untyped float/complex type first (a named type over `float64` resolves through `Underlying` to its `float64` kind, matching the FLOAT arm), then the propagated context. Either way the int-literal arm emits the same `F`/`D`-suffixed literal. The Go **source digits are preserved verbatim** whenever they also form a valid C# real literal (the visually-similar goal) — `123456789123456789123456789D` is a valid C# `double` literal that rounds to the *same* float64 the bare form overflowed on, so the emitted digits still read like the source. A radix-prefixed or legacy-leading-zero form cannot survive a pasted suffix (`0x10D` is the C# *hex integer* 269), so those re-render as the folded constant's exact **decimal** digits — the reuse of `isValidCSharpRealLiteral` (which already rejects those forms for the FLOAT arm) gates the choice. This also makes the previously-inconsistent element pair consistent: `[]float64{74, -784}` now emits `74D, -784D` (the negated sibling already rendered `-784D` via the propagated route). Value-identical throughout; every changed behavioral line is an integer-form literal in a float/complex slot gaining a `D`/`F`. (Guarded by the `IntFormFloatConst` behavioral test — an overflowing `123456789123456789123456789` and a small `33909` in a `float64` field/var/return, a `float32` field, and a decimal-form control that stays byte-identical, output-compared vs `go run`; unfixed, the overflowing literal fails to compile with CS1021.)
 
 **Go-only float literal forms re-render as decimal.** The suffix decisions above choose *what type* a literal is; independently, its *text* must be a form C# can parse. Both literal arms emit the Go **source text verbatim** whenever C# shares the form — the same visually-similar goal that keeps `0x4000` from flattening to `16384`, so `1.5e-3` stays `1.5e-3D` — but two Go float forms have no C# spelling and must re-render as the shortest round-trip decimal (`strconv.FormatFloat 'g'/-1`) of the go/types-folded constant:
@@ -310,7 +314,7 @@ An **imaginary literal** is emitted in POSTFIX form — Go `3.5i` becomes `3.5D.
 
 The imaginary row is the dangerous one: `0x10D` is a *valid* C# hex integer literal, so the pasted-on suffix changed the value with no diagnostic rather than failing to compile. An imaginary literal's mantissa is matched against `constant.Imag` of its folded (complex) value, never the whole constant.
 
-The re-render rounds the **exact** constant straight to the literal's resolved width (`constant.Float32Val` for a `float32`/`complex64` context), never float64-then-narrow: `var j float32 = 0x1.0000010000000000001p0` is 1 + 2⁻²⁴ + a residue, so double rounding lands exactly halfway and ties-to-even *down* to `1`, while Go's single rounding sees the residue and rounds up to `1.0000001`. These forms are absent from the non-test stdlib corpus but routine in Go's own `_test.go` files (the math tests) and in user code. The shared predicate (`isValidCSharpRealLiteral`) is the same one the constant-declaration path above uses; it also rejects the Go-only *integer*-mantissa radix forms an imaginary literal can carry — octal `0o123i`, binary `0b101i`, and legacy leading-zero `0123i`/`0_123i` (octal-flavored source C# would re-read as decimal) — which re-render as their exact decimal value (`83D.i()`, `5D.i()`, `123D.i()`; guarded by the exotic-mantissa cases in `ComplexFormat`). (Guarded by the `GoOnlyFloatLiteralForms` behavioral test — hex floats, trailing-dot and `1.e2` forms in `float64`/`float32` contexts, hex-float/hex-integer/trailing-dot imaginary literals in `complex128`/`complex64` contexts, the double-rounding case above, and decimal controls proving verbatim round-trip; values verified vs Go.)
+The re-render rounds the **exact** constant straight to the literal's resolved width (`constant.Float32Val` for a `float32`/`complex64` context), never float64-then-narrow: `var j float32 = 0x1.0000010000000000001p0` is 1 + 2⁻²⁴ + a residue, so double rounding lands exactly halfway and ties-to-even *down* to `1`, while Go's single rounding sees the residue and rounds up to `1.0000001`. These forms are absent from the non-test stdlib corpus but routine in Go's own `_test.go` files (the math tests) and in user code. The shared predicate (`isValidCSharpRealLiteral`) is the same one the constant-declaration path above uses; it also rejects the Go-only *integer*-mantissa radix forms an imaginary literal can carry — octal `0o123i`, binary `0b101i`, and legacy leading-zero `0123i`/`0_123i` (octal-flavored source C# would re-read as decimal) — which re-render as their exact decimal value (`83D.i()`, `5D.i()`, `123D.i()`; guarded by the exotic-mantissa cases in `ComplexFormat`). (Guarded by the `GoOnlyFloatLiteralForms` behavioral test — hex floats, trailing-dot and `1.e2` forms in `float64`/`float32` contexts, hex-float/hex-integer/trailing-dot imaginary literals in `complex128`/`complex64` contexts, the double-rounding case above, and decimal controls proving verbatim round-trip; values verified vs Go.) A float literal in a complex slot (`var c complex128 = 0x1p-2`) is written as its real part, `0.25D` (`HexFloatComplex`).
 
 A native-sized integer constant (`nint`/`nuint`, and golib's `uintptr` struct) whose value does not fit a C# constant of that type — e.g. `const MaxUintptr = ^uintptr(0)` (= `0xFFFFFFFFFFFFFFFF`), a `ulong` literal that needs a *non-constant* `nuint` conversion — cannot be a C# `const` (CS0133/CS0266). It is emitted as a get-only property with an `unchecked` cast instead (small native-int consts like `const nint iota = 0` stay `const`):
 
@@ -925,6 +929,137 @@ project.
      convUnaryExpr.go narrowUnsignedConstOperandExceeds. Found by the seat's own probes, 2026-12-22. Silent at
      2fb0f65ac8, read in the emission: `int8 l = ((int8)unchecked((nint)0x4000000000000000L)).Rsh((uint64)60)`
      and `(nint)(300 >> 40)`. -->
+
+## A float literal that holds an integer is an integer in an integer context
+
+<!-- 2026-12-22, claude/p3-constants-followup, COORD 20261222T113650Z item 5. Before this,
+`var t uint64 = 123456789.0 * 1000` emitted `123456789 * 1000`, C# int arithmetic that overflows (CS0220). -->
+Go lets a float literal stand for an integer constant when its value is one: `123456789.0 * 1000` is the integer
+123456789000 in a `uint64` declaration. The literal renders as its integer in that context, so the product was
+C# `int` arithmetic, which the C# compiler refuses when it overflows. The rule that folds literal arithmetic past
+`int32` reads such a float literal as the integer it holds:
+
+<!-- source: src/tests/Behavioral/ConstFloatLiteralUnsignedOverflow/main.go:9-13 -->
+```go
+	var a uint64 = 123456789.0 * 1000
+	var b uint32 = 65536.0 * 65535
+	var c uint64 = 1e9 * 1000
+	var d uint = 123456789 * 1000.0
+	var e uintptr = 2e9 + 2e9
+```
+<!-- source: src/tests/Behavioral/ConstFloatLiteralUnsignedOverflow/main.cs.target:8-12 -->
+```csharp
+    uint64 a = 123456789000UL;
+    uint32 b = unchecked((uint32)(4294901760UL));
+    uint64 c = 1000000000000UL;
+    nuint d = unchecked((nuint)(123456789000UL));
+    uintptr e = (nuint)(4000000000UL);
+```
+
+A product that stays within `int32` keeps its operators (`var a uint64 = 3.0 + 4` is `uint64 a = 3 + 4;`), and a
+float context keeps the float literals (`float64 c = 123456789.0D * 1000D;`).
+
+(Guarded by `ConstFloatLiteralUnsignedOverflow`: declarations, conversions and arguments at `uint64`, `uint32`,
+`uint` and `uintptr`, the signed forms, and the in-range controls, output-compared vs Go.)
+<!-- src/go2cs/convBinaryExpr.go smallLiteralArithmeticOverflowsInt32; unit test
+TestConstantTakesTheIntegerItsContextNeeds. -->
+
+## `^` keeps an integer operand in a float context
+
+<!-- 2026-12-22, claude/p3-constants-followup, COORD 20261222T113650Z item 6. Before this, `var t float32 = ^0`
+emitted `~0F` (CS0023: `~` cannot be applied to a float). -->
+An untyped constant in a float context has its literals suffixed as floats. Go's `^` takes an integer constant
+whatever the context: `var t float32 = ^0` complements the integer 0 and converts -1. So the float context stops
+at a `^`, and its operand stays an integer that C# converts after the complement:
+
+<!-- source: src/tests/Behavioral/ConstComplementFloatContext/main.go:9-13 -->
+```go
+	var a float32 = ^0
+	var b float64 = ^0
+	var c float64 = ^5 + 1
+	var d float32 = -(^0)
+	var e float64 = ^0 * 2.5
+```
+<!-- source: src/tests/Behavioral/ConstComplementFloatContext/main.cs.target:8-12 -->
+```csharp
+    float32 a = ~0;
+    float64 b = ~0;
+    float64 c = ~5 + 1D;
+    float32 d = -(~0);
+    float64 e = ~0 * 2.5D;
+```
+
+An operand past `int32` keeps the integer rendering it has elsewhere (`^0xFFFFFFFF` is
+`~unchecked((nint)0xFFFFFFFFL)`), so the complement is the signed one Go computes.
+
+(Guarded by `ConstComplementFloatContext`: `float32`, `float64` and `complex128` declarations, conversions,
+arguments, operands past `int32`, and the integer contexts that were already right, output-compared vs Go.)
+<!-- src/go2cs/untypedConstOperations.go propagateUntypedConstContext, the unary case. -->
+
+## A defined narrow unsigned type folds a step that is past `uint32`
+
+<!-- 2026-12-22, claude/p3-constants-followup, COORD 20261222T113650Z item 7. Before this,
+`var t Kind = (1 << 40) >> 38` with `type Kind uint8` emitted a `long` shifted by a `ulong` (CS0019). -->
+The rule under "A constant expression whose SUBexpression overflows the target type" folds an expression of a
+defined `uint8`, `uint16` or `uint32` type when a small-literal step overflows. A step whose operand is itself
+past `uint32`, such as `1 << 40`, was left as operators, and its rendering mixed `long` and `ulong`. The whole
+expression now folds to Go's value under the type's cast:
+
+<!-- source: src/tests/Behavioral/ConstDefinedNarrowWideStep/main.go:15-19 -->
+```go
+	var a Kind = (1 << 40) >> 38
+	var b Kind = 1 << 40 >> 38
+	var c Port = (1 << 40) >> 30
+	var d Mode = (1 << 40) / 1024
+	var e Kind = (1<<40 - 1) & 0xF0
+```
+<!-- source: src/tests/Behavioral/ConstDefinedNarrowWideStep/main.cs.target:14-18 -->
+```csharp
+    Kind a = (Kind)(4UL);
+    Kind b = (Kind)(4UL);
+    Port c = (Port)(1024UL);
+    Mode d = (Mode)(1073741824UL);
+    Kind e = (Kind)(240UL);
+```
+
+An expression whose every step fits keeps its operators: `var a Kind = (1 << 4) >> 2` is
+`Kind a = ((1 << 4) >> 2);`.
+
+(Guarded by `ConstDefinedNarrowWideStep`: declarations, conversions and arguments at defined `uint8`, `uint16`
+and `uint32` types, the predeclared types beside them, and the small controls, output-compared vs Go.)
+<!-- src/go2cs/convBinaryExpr.go overflowingConstLiteral, the named narrow-unsigned arm
+(constExprOperandExceeds). -->
+
+## A constant of a defined type over `uint` or `uintptr` past `uint32` is spelled `UL`
+
+<!-- 2026-12-22, claude/p3-constants-followup, COORD 20261222T113650Z item 8. Before this,
+`const c = word * 5000000000` with `type Word uint` emitted `unchecked((Word)15000000000)` (CS0030: no
+conversion from `long`). -->
+A constant declaration of a defined type folds to its value under the type's cast. A defined type over Go `uint`
+or `uintptr` converts from C#'s `nuint`, and C# types a decimal literal past `uint32` that fits `int64` as
+`long`, which does not convert. With the `UL` suffix the literal is a `ulong`, which narrows to `nuint`, as a
+literal past `int64` already does:
+
+<!-- source: src/tests/Behavioral/ConstDefinedUintBeyondUint32/main.go:19, 35 -->
+```go
+const product = word * 5000000000
+…
+const addrProduct = addr * 5000000000
+```
+<!-- source: src/tests/Behavioral/ConstDefinedUintBeyondUint32/main.cs.target:19, 35 -->
+```csharp
+internal static Word product => /* word * 5000000000 */ unchecked((Word)15000000000UL);
+…
+internal static Addr addrProduct => /* addr * 5000000000 */ unchecked((Addr)15000000000UL);
+```
+
+A value within `uint32` keeps the bare literal (`small => /* word * 5 */ 15;`), and a defined type over
+`uint64` is unchanged, because it converts from `long`.
+
+(Guarded by `ConstDefinedUintBeyondUint32`: products, sums, shifts and conversions of defined `uint`, `uint64`
+and `uintptr` constants, with the small and the past-`int64` values beside them, output-compared vs Go.)
+<!-- src/go2cs/visitValueSpec.go definedUintConstNeedsULongLiteral; unit test
+TestDefinedUintConstantPastUint32IsUnsigned. -->
 
 <!-- Docs review 2026-10-22: point-in-time figures moved out of the prose (not re-measured by any guard).
      Named-const float fold (2026-07-18): math 68 -> 73 / 77 by folding 34 sites.
