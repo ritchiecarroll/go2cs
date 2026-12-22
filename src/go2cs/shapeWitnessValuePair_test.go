@@ -113,6 +113,10 @@ func Makes[S fmt.Stringer](s S) string { return append(make([]S, 0), s)[0].Strin
 
 func Hands[S fmt.Stringer](s S) string { return Makes(s) }
 
+func literal[S fmt.Stringer](s S) string { return []S{s}[0].String() }
+
+func Hides[S fmt.Stringer](s S) string { return literal(s) }
+
 func Gives[S fmt.Stringer](f func() S) string { return f().String() }
 
 func Keys[S interface {
@@ -168,11 +172,12 @@ func main() {
 }
 
 // TestForeignValueConstraintOpenShapes pins docs/KnownIssues.md, "A few calls that give another package's generic a
-// value type do not build". The callee's body makes a slice of its type parameter, itself or through another generic, or
-// its signature puts it inside a func type, so the interface would not answer as the value does: each call keeps the
-// source's type argument, which C# rejects (CS0315). A function value has no call to adapt. When one of these changes,
-// retire its line there. A callee that observes a zero value of its type parameter takes a shape witness, and so does one
-// whose signature puts it inside a map (shapeWitness.go): the call names that package's dynamic witness, which builds.
+// value type do not build". The callee's signature puts its type parameter inside a func type, so the interface would not
+// answer as the value does: the call keeps the source's type argument, which C# rejects (CS0315). When it changes, retire
+// its line there. A callee that observes a zero value of its type parameter takes a shape witness, and so does one whose
+// signature puts it inside a map, or whose body makes a slice of it, itself or through a function that no other package
+// can name (shapeWitness.go): the call names that package's dynamic witness, which builds. A func type has no method set
+// for that one, so a call gives it a pair of its own package. The generic as a value makes the call the interface takes.
 func TestForeignValueConstraintOpenShapes(t *testing.T) {
 	dir := convertKnownIssueModule(t, "fvo", map[string]string{
 		"lib/lib.go": strings.ReplaceAll(foreignValueConstraintLib, "example.com/fvc", "example.com/fvo"),
@@ -184,6 +189,10 @@ import (
 	"example.com/fvo/lib"
 )
 
+type name func() string
+
+func (n name) String() string { return n() }
+
 func main() {
 	println(lib.Zero[time.Duration]())
 	println(lib.Deep(time.Second))
@@ -191,6 +200,8 @@ func main() {
 	println(lib.Keys(map[time.Duration]int{}))
 	println(lib.Makes(time.Second))
 	println(lib.Hands(time.Second))
+	println(lib.Hides(time.Second))
+	println(lib.Hides(name(func() string { return "n" })))
 	println(lib.Gives(func() time.Duration { return 1 }))
 	f := lib.Describe[time.Duration]
 	println(f(1))
@@ -205,10 +216,12 @@ func main() {
 		"lib.Deep<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second)",
 		"lib.Named<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second) > 1",
 		"lib.Keys<time.Duration, lib.Keys_SΔshapeDyn<time.Duration>>(new map<time.Duration, nint>",
-		"lib.Makes(time.Second)",
-		"lib.Hands(time.Second)",
+		"lib.Makes<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second)",
+		"lib.Hands<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second)",
+		"lib.Hides<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>(time.Second)",
+		"lib.Hides<name, nameᴠlibꓸfmtꓸStringerΔshape>(",
 		"lib.Gives(",
-		"var f = lib.Describe<time.Duration>;",
+		"(time.Duration ᴛ0) => lib.Describe<fmt.Stringer>(new time_DurationᴠStringer(ᴛ0)));",
 	} {
 		if !strings.Contains(emitted, want) {
 			t.Errorf("the emission lacks %s; if this call now converts, retire its line in docs/KnownIssues.md:\n%s", want, emitted)

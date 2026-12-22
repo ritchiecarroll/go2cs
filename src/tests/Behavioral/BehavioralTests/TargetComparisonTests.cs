@@ -1285,6 +1285,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckForeignValueImplementSuppression() => CheckTarget("ForeignValueImplementSuppression");
 
     [TestMethod]
+    public void CheckForeignValueSlice() => CheckTarget("ForeignValueSlice");
+
+    [TestMethod]
     public void CheckForeignValueTypeConstraint() => CheckTarget("ForeignValueTypeConstraint");
 
     [TestMethod]

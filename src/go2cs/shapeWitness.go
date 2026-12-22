@@ -106,7 +106,8 @@ type shapeWitnessPair struct {
 	name    string     // the witness struct's C# name
 	elem    types.Type // the type argument the witness serves (the box's element for a pointer)
 	pointer bool
-	iface   *types.Named // the constraint interface, instantiated
+	iface   *types.Named   // the constraint interface, instantiated
+	home    *types.Package // the package that declares iface's witnesses, where it is neither this one nor iface's own
 }
 
 func resetShapeWitnessState() {
@@ -706,6 +707,26 @@ func shapeWitnessZeroObserved(decl *ast.FuncDecl, info *types.Info, tp *types.Ty
 	})) > 0
 }
 
+// shapeWitnessMakesSlice reports whether decl's body writes the type []T of its type parameter tp: `[]T{x}`,
+// `make([]T, n)`, `append([]T(nil), x)`. A caller in another package whose T cannot implement the constraint in C# passes
+// the constraint's interface instead (foreignGenericValueCall.go), and that slice would hold interfaces, which %T, a type
+// switch and a zero element all show; with a witness T stays the caller's own type.
+func shapeWitnessMakesSlice(decl *ast.FuncDecl, info *types.Info, tp *types.TypeParam) bool {
+	makes := false
+
+	ast.Inspect(decl.Body, func(n ast.Node) bool {
+		array, ok := n.(*ast.ArrayType)
+
+		if ok && array.Len == nil {
+			makes = makes || types.Unalias(info.TypeOf(array.Elt)) == types.Type(tp)
+		}
+
+		return !makes
+	})
+
+	return makes
+}
+
 // shapeWitnessWithinLength reports whether the end of a reslice of slice is the slice's own length, less than one, or
 // zero (`s[:len(s)-1]`), so that the reslice shows no value past the length.
 func shapeWitnessWithinLength(info *types.Info, slice, high ast.Expr) bool {
@@ -838,6 +859,9 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 	// another package's type does here, and where a witnessed declaration forwards into it or takes its T.
 	plain := map[types.Object]bool{}
 	library := pkg.Name != "main"
+
+	// makesSlice is each function of a library whose body makes a []T (shapeWitnessMakesSlice).
+	makesSlice := map[types.Object]bool{}
 	writes := newSliceWriteAnalysis(pkg)
 
 	// A value type argument no C# clause admits selects the generic it instantiates (shapeWitnessValuePair.go).
@@ -900,6 +924,11 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 
 					if decl.Body != nil && shapeWitnessZeroObserved(decl, pkg.TypesInfo, tp) {
 						tps[i] = tp
+					}
+
+					if library && decl.Body != nil && shapeWitnessMakesSlice(decl, pkg.TypesInfo, tp) {
+						tps[i] = tp
+						makesSlice[fn] = true
 					}
 
 					for j := range sig.Params().Len() {
@@ -1185,6 +1214,27 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 	// its pointer instantiations convert today. A pointer is also exactly what GO2CS2005 refuses for these shapes
 	// (ruling 1, section 5), so a GO2CS2013 refusal only ever stands where master already refuses by name.
 	kept := map[types.Object]bool{}
+
+	// An exported function that hands its T to one whose body makes a []T is such a function itself (`Outer[S](s S)`
+	// calling the unexported `pair[S](s S)`): no caller in another package can name the one it calls.
+	for changed := true; changed; {
+		changed = false
+
+		for object := range makesSlice {
+			for _, forwarder := range forwarders[object] {
+				if _, isFunc := forwarder.(*types.Func); !isFunc || makesSlice[forwarder] || selected[forwarder] == nil {
+					continue
+				}
+
+				makesSlice[forwarder] = true
+				changed = true
+
+				if forwarder.Exported() && shapeWitnessRefusedAcross(selected[forwarder].tps) {
+					intrinsic[forwarder] = true
+				}
+			}
+		}
+	}
 
 	for object := range intrinsic {
 		kept[object] = true
@@ -2207,7 +2257,7 @@ func (v *Visitor) shapeWitnessArg(arg types.Type, constraint types.Type, scope s
 			dynamic := v.shapeWitnessDynamicValue(x, iface, ifaceType)
 
 			if v.pkg.Name() == "main" || dynamic != "" {
-				if witness, reason := v.shapeWitnessValuePairArg(x, iface, ifaceType, render, form); witness != "" || dynamic != "" {
+				if witness, reason := v.shapeWitnessValuePairArg(x, iface, ifaceType, nil, render, form); witness != "" || dynamic != "" {
 					return witness, reason
 				}
 			}
@@ -2404,6 +2454,20 @@ func (v *Visitor) shapeWitnessForeignArg(arg types.Type, iface *types.Named, ifa
 	// assembly has to name a pair for it. A named func type is the exception: it converts to a C# delegate, which has no
 	// generated method set, so the witness would compile and fail when it binds.
 	if named, ok := types.Unalias(arg).(*types.Named); ok && !types.IsInterface(named) {
+		// A func type handed to a FUNCTION takes a pair this package declares, as its own generics' take: the type
+		// arguments of a function are part of no other type, so no other package need name the witness.
+		if _, isFunc := named.Underlying().(*types.Signature); isFunc && function {
+			pairHome := home
+
+			if !minted {
+				pairHome = nil
+			} else if shapeWitnessUnboundMethod(ifaceType) {
+				return "", fmt.Sprintf("the constraint %s has an unexported method, which the witness %s declares for it leaves out", iface.Obj().Name(), home.Path())
+			}
+
+			return v.shapeWitnessValuePairArg(named, iface, ifaceType, pairHome, render, form)
+		}
+
 		if reason := v.shapeWitnessDynamicValue(named, iface, ifaceType); reason != "" {
 			return "", reason
 		}
@@ -3474,7 +3538,15 @@ func (v *Visitor) shapeWitnessPairDecl(pair shapeWitnessPair) string {
 	}
 
 	params, clauses := v.shapeWitnessPairParams(pair.elem.(*types.Named))
-	decl := fmt.Sprintf("%s readonly partial struct %s%s : %s%s { %s }", access, pair.name, params, v.shapeWitnessInterfaceRefDecl(pair.iface, self), clauses, strings.Join(members, " "))
+	witness := v.shapeWitnessInterfaceRefDecl(pair.iface, self)
+
+	if pair.home != nil {
+		_, args, _ := strings.Cut(witness, ShapeWitnessSuffix)
+		namespace := globalQualifyForcingTarget(convertImportPathToNamespace(pair.home.Path(), PackageSuffix))
+		witness = namespace + "." + shapeWitnessElemName(pair.iface.Origin().Obj(), pair.home) + ShapeWitnessSuffix + args
+	}
+
+	decl := fmt.Sprintf("%s readonly partial struct %s%s : %s%s { %s }", access, pair.name, params, witness, clauses, strings.Join(members, " "))
 
 	// Another package's E is named from the global root wherever the pair spells it (COORD's ruling on P3's read):
 	// shapeWitnessDeclType already roots an ambiguous qualifier, and the pair's own element takes global:: always.

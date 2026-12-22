@@ -1398,11 +1398,31 @@ adapter, a `[]S` as a new slice of adapters, and a result of type `S` is asserte
 
 golib reads through a value adapter wherever a program asks for the value's own type, so the callee's body answers as in
 Go as long as it only passes its `S` values on. The converter reads that body, and leaves the call alone where the body
-names `S` itself (`make([]S, n)`, `[]S{s}`) or hands `S` to a generic that does: the interface would answer differently
-there. Such a call does not build. A body that observes a zero value of `S` (`var s S`, `any(x).(S)`, a named result)
-takes a witness from its own declaration, so its call builds
+names `S` itself or hands `S` to a generic that does: the interface would answer differently there. Such a call does not
+build. A body that observes a zero value of `S` (`var s S`, `any(x).(S)`, a named result) takes a witness from its own
+declaration, so its call builds, and so does an exported function whose body makes a `[]S` (`[]S{s}`, `make([]S, n)`), itself
+or through a function of its package that does
 ([Known issues](../KnownIssues.md#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build)).
-Guarded by the `ValueTypeMethodConstraint` and `ForeignValueTypeConstraint` behavioral tests (output-compared vs Go) and
+
+Such a function used as a VALUE is a func value that makes the same call. The key gives every use of one instantiation one
+func value, as in Go:
+
+<!-- source: src/tests/Behavioral/ForeignValueSlice/main.go:65 -->
+```go
+	do := lib.Do[time.Duration]
+```
+
+<!-- source: src/tests/Behavioral/ForeignValueSlice/main.cs.target:70 -->
+```csharp
+    var @do = global::go.golib.GoFuncValue.Of<Action<time.Duration>>("ForeignValueSlice/lib.Do[time.Duration]", [GoWrapper("Do[...]", "ForeignValueSlice/lib")] (time.Duration ᴛ0) => lib.Do<fmt.Stringer>(new time_DurationᴠStringer(ᴛ0)));
+```
+
+A value of a named func type has no method set a dynamic witness can bind, so a call of another package's function gives it
+a pair that the CALLER's package declares (`TextᴠlibꓸfmtꓸStringerΔshape`, for the witnesses `lib` declares for
+`fmt.Stringer`). A generic TYPE of another package over a func type is refused (`GO2CS2013`), since two packages would name
+two C# types for it.
+Guarded by the `ValueTypeMethodConstraint`, `ForeignValueTypeConstraint` and `ForeignValueSlice` behavioral tests
+(output-compared vs Go) and
 `shapeWitnessValuePair_test.go`.
 
 ### A generic type's pointer-core parameter that no witness carries is cast through `object`

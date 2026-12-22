@@ -2165,27 +2165,24 @@ defines the type.
 
 A generic function with a method constraint takes a func type, or a value type of another package, as its type
 argument (`lib.Describe(time.Second)` against `func Describe[S fmt.Stringer](s S) string`). Some calls still fail to
-build with CS0315 or CS0311. Where the generic function is in another package:
-
-- Its body makes a slice of its type parameter, or hands the type parameter to a generic function whose body does:
-  `make([]S, 0)`, `[]S{s}`.
-- It is used as a value: `f := lib.Describe[time.Duration]`.
-- Its signature puts the type parameter inside a func type: `func each[S fmt.Stringer](f func(S), s S)`.
+build with CS0315 or CS0311. One is where the generic function is in another package and its signature puts the type
+parameter inside a func type: `func each[S fmt.Stringer](f func(S), s S)`.
 
 In any package, a constraint with a type term beside its method (`interface{ ~int64; String() string }`) does not take
 another package's value type (CS0535).
 
 **Workaround.** Name the constraint as the type argument, `lib.Describe[fmt.Stringer](time.Second)`, where the function
-only calls the methods. For a function value, wrap the call in a func literal
-(`f := func(d time.Duration) string { return lib.Describe(d) }`). Otherwise, give the function a type of your own
-package: `type seconds time.Duration` with a `String` method satisfies the clause.
+only calls the methods. Otherwise, give the function a type of your own package: `type seconds time.Duration` with a
+`String` method satisfies the clause.
 <!-- 2026-12-22 (P2, seat claude/p2-value-constraint-proxy, COORD 20261222T003228Z finding 1). The rest of the family is
      fixed: see "With go2cs 1.26.11.1 or earlier, a func type or another package's value type under a method constraint
      does not build" below. The callee was compiled with `where S : fmt.Stringer`, so a caller cannot add a witness; the
      interface instantiation is used only where the body cannot tell S from the interface (foreignValueBodyAgrees,
      src/go2cs/foreignGenericValueCall.go). Pin: TestForeignValueConstraintOpenShapes.
      The same day (P1, seat claude/p1-generic-constraint-forms): a body that observes a zero value, an assertion to S or a
-     named result, and a signature with S in a map, a pointer or a channel, take a shape witness now, so they build. -->
+     named result, and a signature with S in a map, a pointer or a channel, take a shape witness now, so they build.
+     The same day (P1, claude/p1-value-slice): a body that makes a []S, itself or through an unexported function, takes the
+     witness too, and the generic as a value renders a func value that makes the call. Row ForeignValueSlice. -->
 
 ## A generic type that embeds another package's struct does not build in three forms {#a-generic-type-that-embeds-another-packages-struct-does-not-build-in-three-forms}
 
