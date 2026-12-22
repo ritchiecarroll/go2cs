@@ -43,6 +43,14 @@ public class PointerPlaceContractTests
         internal static ref array<nint> Ꮡarr(ref holder instance) => ref instance.arr;
     }
 
+    private struct labeled
+    {
+        internal @string name;
+        internal pair p;
+
+        internal static ref pair Ꮡp(ref labeled instance) => ref instance.p;
+    }
+
     private struct counted
     {
         internal @string name;
@@ -234,6 +242,31 @@ public class PointerPlaceContractTests
         Assert.AreEqual(0UL, x + words[0] + (ulong)v.a + (ulong)q.n);
         GC.KeepAlive(held);
         GC.KeepAlive(heldElement);
+    }
+
+    // The fields of a plain struct inside one that holds a reference, through a slice that starts at the first of them: each
+    // element is its field's own pointer (FieldHold.cs).
+    [TestMethod]
+    public void ElementsOfAHeldFieldsSliceAreItsFields()
+    {
+        ref labeled w = ref heap(new labeled { name = "w" }, out ж<labeled> Ꮡw);
+        ж<nint> a = Ꮡw.of(labeled.Ꮡp).of(pair.Ꮡa), b = Ꮡw.of(labeled.Ꮡp).of(pair.Ꮡb);
+        slice<nint> s = @unsafe.Slice(a, 2);
+
+        Contract<nint>(
+        [
+            ("w.p.a", "&w.p.a", a),
+            ("w.p.a", "&s[0]", Ꮡ(s, 0)),
+            ("w.p.a", "moved back from &w.p.b", Moved<nint, nint>(b, -8)),
+            ("w.p.b", "&w.p.b", b),
+            ("w.p.b", "&s[1]", Ꮡ(s, 1)),
+            ("w.p.b", "moved from &w.p.a", Moved<nint, nint>(a, 8)),
+            ("w.p.b", "moved from &s[0]", Moved<nint, nint>(Ꮡ(s, 0), 8)),
+            ("nil", "nil", go.ж<nint>.NilBox)
+        ]);
+
+        Assert.AreEqual((nint)0, w.p.a);
+        GC.KeepAlive(s);
     }
 
     // unsafe.Pointer has one number for a struct and its first field, so an array inside a struct is a place in the struct and
