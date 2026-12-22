@@ -54,4 +54,6 @@ func main() {
 	counts[box[string]{"k"}]++
 	counts[box[string]{"j"}]++
 	fmt.Println(counts[box[string]{"k"}], counts[box[string]{"j"}], len(counts))
+
+	blankFields()
 }

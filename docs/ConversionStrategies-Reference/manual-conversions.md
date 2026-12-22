@@ -214,7 +214,7 @@ is a golib slice-model capability rather than a per-GOOS hand-own (`src/core/gol
      Mprotect(b[:pagesize],
      PROT_NONE) and Munmap(b) answered `invalid argument` (the kernel was handed a managed element address); writes
      landed
-     in the copy. The native-backed arm that retires it: src/core/unsafe/unsafe.cs:2413
+     in the copy. The native-backed arm that retires it: src/core/unsafe/unsafe.cs:2414
      (`A pointer that ALIASES a GENUINELY NATIVE address yields a NATIVE-BACKED slice over that`); the door:
      src/core/golib/slice.cs:411 (`The single creation door for a native-backed slice`). -->
 
@@ -2355,12 +2355,10 @@ move with no managed form, and on the bridge's never-populated `ptr` slot it der
 through it, so this was `crypto/x509`'s `ParsePKCS8PrivateKey` and therefore the second half of
 `crypto/ecdsa`'s `TestEqual` — reached only once the tag fix above let the marshal succeed.
 
-The bridge copies element-wise through the same golib container interfaces every other bridged
-container method uses, which keeps the ALIASING exact rather than approximating it: a slice
-VALUE windows the backing store it shares with its parent, so an indexer write is a write the
-parent sees — precisely what `typedslicecopy` does to the same memory. Two windows of one backing
-may overlap, and Go's copy is a memmove, so a destination that starts after the source is filled
-from its end (guarded by the `ReflectSliceLinknamePull` behavioral test). Kind and element-type
+The bridge uses golib's own `copy` (`GoElementCopy.CopyInto`): a slice VALUE windows the backing store it shares with
+its parent, so the parent sees the copy, as after `typedslicecopy`. Each element is copied by value, so the two sides
+share no array element, and they may overlap, as in `reflect.Copy(s[1:], s)`. `reflect.AppendSlice` ends in the same
+copy. (Guarded by the `ReflectCopyArrayElements` behavioral test.) Kind and element-type
 validation mirror Go's, including the documented special case where `src` may be a `String`
 when `dst`'s element type is `byte`; a nil container on either side copies nothing, matching
 Go's zero-length header. (Guarded by the `ReflectStructTagCopy` behavioral test — slice←slice
@@ -3813,6 +3811,11 @@ store went through a box over address 0 and landed nowhere, for EVERY byte slice
 over with exactly this call, so every `[]byte` field decoded as empty and `TestLargeByteSlice`
 reported a 2000-byte round trip diverging at byte 0. It is hand-owned now and writes where every other
 setter writes, through the addressable Value's aliased box.
+
+A defined array type (`type hash [4]byte`) is a wrapper that makes its array on first use. `Bytes`, `Slice` and
+`Slice3` therefore go through `arrayStorage`, which makes the array in the VARIABLE and hands back the `array<T>`
+itself: made in the copy `Value.live` returns, it would be lost, and with it everything written through the slice.
+(Guarded by the `ReflectDefinedArraySlices` behavioral test.)
 
 ## `reflect` copies an array value when it moves it into another slot
 
@@ -5436,7 +5439,7 @@ exactly what the descriptor's **dims cargo** already carries for every declared 
 construction is the `(managed type, dims)` pair `abi.TypeOf` reaches from a live `[n]T` value. The hand-own
 `reflect/value_impl.cs` builds it, beside its sibling constructor `PointerTo`:
 
-<!-- source: src/core/reflect/value_impl.cs:4124-4146 -->
+<!-- source: src/core/reflect/value_impl.cs:4155-4177 -->
 ```csharp
 public static Type ArrayOf(nint length, Type elem) {
     if (length < 0) {
@@ -5577,7 +5580,7 @@ twice, in two contexts, the lift with the ordinal-least assembly-qualified name 
 result does not depend on load order; `==` between those two lifts already splits (the cross-context
 anonymous-lift identity split). Under trimming the index roots nothing: a lift the trimmer removed has no
 values and is not a candidate, so minting is the right answer for it.
-<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:4641 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
+<!-- 2026-12-09, R-STRUCTOF-EQ (P4). src/core/reflect/value_impl.cs:4667 `SynthesizeStructType(synth, pkgpath, programStructOfShape)`;
      the resolver overload in src/core/golib/GoStructSynthesis.cs. Until this seat the list below opened with
      "1. Interning is StructOf-local": the lift and the minted type were different CLR types, so == was false
      where Go answers true, while AssignableTo, ConvertibleTo, Convert and assignment already behaved. -->

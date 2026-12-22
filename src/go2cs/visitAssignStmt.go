@@ -923,6 +923,10 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 						// SINGLE-index form `m[k] = n` has always been right — because it passes this context
 						// and this branch did not. One rule, now all three callers (single-index, key, value).
 						valExpr := v.convExpr(rhsExprs[0], v.appendRhsPtrContext(nil, rhsExprs[0]))
+
+						// The map holds the VALUE, so an array read from existing storage is copied, as the single-index
+						// form copies it (cloneValueCopy): stored as it stands, a later write to it would change the map.
+						valExpr = v.cloneValueCopy(lhsExprs[0], rhsExprs[0], valExpr)
 						result.WriteString(fmt.Sprintf("%s.%s(%s, %s);", outerExpr, mapSetMethod(baseType), keyExpr, valExpr))
 
 						if hoistBuf != nil && hoistBuf.Len() > 0 {

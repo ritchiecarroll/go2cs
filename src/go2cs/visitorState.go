@@ -145,6 +145,10 @@ type lambdaConversionState struct {
 }
 
 type Visitor struct {
+	// funcParents holds the parent of each node in the function funcParentsOf (arrayLengthFold.go).
+	funcParents   map[ast.Node]ast.Node
+	funcParentsOf *ast.FuncDecl
+
 	// inlineArrayLiterals marks the array literals that initialize an inline array field (inlineArrayEmission.go),
 	// each with the array type the go.arrays member is named after.
 	inlineArrayLiterals map[*ast.CompositeLit]*types.Array

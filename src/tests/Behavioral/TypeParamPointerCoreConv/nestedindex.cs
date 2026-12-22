@@ -61,7 +61,7 @@ internal static (nint, nint) reachIndex(slice<ж<array<nint>>> ps, ref ж<array<
     (pp).Value[0]--;
     var r = ps[0].at<nint>(1);
     r.Value *= 10;
-    return (ps[0].Value[1] + (pp).Value[1] + (pp).Value[2], 3 + 3);
+    return (ps[0].Value[1] + (pp).Value[1] + (pp).Value[2], /* len(ps[0]) */ 3 + /* len(*pp) */ 3);
 }
 
 internal static ж<array<nint>> reachSame(ж<array<nint>> p)

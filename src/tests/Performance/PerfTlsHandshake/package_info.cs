@@ -50,7 +50,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("PerfTlsHandshake.go", "PerfTlsHandshake.cs", "AAxMABgwACA+moLK3IKClKSCsoKCgoKUgoaUlJSCgoKCgpSCgpSCgoKClIKmhIKCqJSCgpSC", "117-132:1", "", "", "97:21")]
+[assembly: GoPositionMap("PerfTlsHandshake.go", "PerfTlsHandshake.cs", "AAxMABgwACA+moLK3IKClJSCsoKCgoKUgoaUlJSCgoKCgpSCgpSCgoKClIKmhIKCqJSCgpSC", "117-132:1", "", "", "96:21")]
 // </GoSourcePositionMaps>
 
 namespace go;

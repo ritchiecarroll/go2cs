@@ -374,9 +374,9 @@ func TestArrayPointerElementDoorReplacesTheWholeArrayBox(t *testing.T) {
 		{"sibling", "a.Reinterpret<array<byte>, small>()", "two array types of one shape keep the reinterpret"},
 		{"fieldView", "@unsafe.ArrayPointer<byte>.Of(h.Ꮡn, 2)", "a field of another type keeps the native field view"},
 		{"managed", "", "an element that holds references takes no door"},
-		{"measured", "return 4 + 4;", "a measured dereference is the type's constant length"},
-		{"measuredPointer", "return 4 + 64;", "a measured conversion is the type's constant length"},
-		{"rangedIndex", "in range(4))", "a dereference ranged for its index alone ranges the type's constant length"},
+		{"measured", "return /* len(*(*[4]byte)(p)) */ 4 + /* cap(*(*[4]byte)(p)) */ 4;", "a measured dereference is the type's constant length"},
+		{"measuredPointer", "return /* len((*[4]byte)(p)) */ 4 + /* cap((*small)(p)) */ 64;", "a measured conversion is the type's constant length"},
+		{"rangedIndex", "in range(/* *(*[4]byte)(p) */ 4))", "a dereference ranged for its index alone ranges the type's constant length"},
 		{"rangedPointerIndex", "in range((@unsafe.Pointer.ToArray<byte>(p, 4)), 4))", "a conversion ranged for its index alone ranges the pointer (door C, section 20) and the type's length"},
 		{"identityWhole", "", "the identity conversion's whole-array store and load keep the box"},
 	} {

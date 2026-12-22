@@ -154,6 +154,25 @@ public unsafe class NamedUnsafePointerKindTests
         Assert.IsTrue(ManagedPointerTokens.IsTaggedToken(s_received), "a non-nil P has no native image, so the token stays, as for unsafe.Pointer");
     }
 
+    // The callee of a call whose pointer fields are followed: it answers WithP's word at its Go offset.
+    private static nuint ReadWord(int state, ReadOnlySpan<nuint> args) => Unsafe.ReadUnaligned<nuint>((byte*)args[0] + 8);
+
+    [TestMethod]
+    public void TheDeepFormCrossesANilOneAsZeroAndRefusesANonNilOneByName()
+    {
+        ref WithP record = ref heap(new WithP(), out ж<WithP> box);
+        record.N = 3;
+
+        nuint token = (nuint)(uintptr)box;
+        Assert.IsTrue(ManagedPointerTokens.IsTaggedToken(token), "the fixture must reach the funnel as a token");
+        Assert.AreEqual((nuint)0, NativeStructMarshal.CallDeep<int, nuint>([token], 0, &ReadWord), "a nil P holds no pointer to refuse");
+
+        record.Word = new P(@unsafe.Pointer.FromBox(Ꮡ(1)));
+
+        PanicException refusal = Assert.ThrowsException<PanicException>(() => NativeStructMarshal.CallDeep<int, nuint>([token], 0, &ReadWord));
+        StringAssert.Contains(refusal.Message, "unsafe.Pointer in field Word");
+    }
+
     [TestMethod]
     public void AWordOfACStructDecodesToOneOverTheSameAddress()
     {

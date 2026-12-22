@@ -340,7 +340,7 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 		// index type is left alone — its own conversion surface binds the indexer (a `(nint)` cast
 		// of a named-over-uintptr would chain two user conversions, CS0030 —
 		// SparseArrayNamedIntKey's errno keys).
-		switch baseType.Underlying().(type) {
+		switch indexedStorageType(baseType).(type) {
 		case *types.Slice, *types.Array:
 			idxType := types.Unalias(v.getType(indexExpr.Index, false))
 
@@ -637,4 +637,14 @@ func (v *Visitor) derefdPointerConversion(expr ast.Expr) *ast.CallExpr {
 	}
 
 	return call
+}
+
+// indexedStorageType is the underlying type an index expression reads from: an array behind a pointer for `p[i]`, which
+// Go dereferences itself.
+func indexedStorageType(baseType types.Type) types.Type {
+	if pointer, ok := baseType.Underlying().(*types.Pointer); ok {
+		return pointer.Elem().Underlying()
+	}
+
+	return baseType.Underlying()
 }

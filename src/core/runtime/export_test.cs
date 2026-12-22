@@ -890,7 +890,7 @@ internal static (nuint, nuint) FindScavengeCandidate⁔(/*this*/ ж<PallocData> 
 }
 internal static void AllocRange⁔(/*this*/ ж<PallocData> Ꮡd, nuint i, nuint n) { (Ꮡd.Reinterpret<PallocData, global::go.runtime_package.pallocData>()).allocRange(i, n); }
 internal static void ScavengedSetRange⁔(/*this*/ ж<PallocData> Ꮡd, nuint i, nuint n) {
-    (Ꮡd.Reinterpret<PallocData, global::go.runtime_package.pallocData>()).Value.scavenged.setRange(i, n);
+    (Ꮡd.Reinterpret<PallocData, global::go.runtime_package.pallocData>()).scavenged.setRange(i, n);
 }
 internal static ж<PallocBits> PallocBits⁔(/*this*/ ж<PallocData> Ꮡd) {
     return Ꮡd.Reinterpret<PallocData, global::go.runtime_package.pallocData>().ᏑpallocBits.Reinterpret<global::go.runtime_package.pallocBits, PallocBits>();
@@ -911,9 +911,9 @@ public static PageCache NewPageCache(uintptr @base, uint64 cache, uint64 scav) {
     return new PageCache(new pageCache(@base: @base, cache: cache, scav: scav));
 }
 internal static bool Empty⁔(/*this*/ ж<PageCache> Ꮡc) { return (Ꮡc.Reinterpret<PageCache, global::go.runtime_package.pageCache>()).empty(); }
-internal static uintptr Base⁔(/*this*/ ж<PageCache> Ꮡc) { return (Ꮡc.Reinterpret<PageCache, global::go.runtime_package.pageCache>()).Value.@base; }
-internal static uint64 Cache⁔(/*this*/ ж<PageCache> Ꮡc) { return (Ꮡc.Reinterpret<PageCache, global::go.runtime_package.pageCache>()).Value.cache; }
-internal static uint64 Scav⁔(/*this*/ ж<PageCache> Ꮡc) { return (Ꮡc.Reinterpret<PageCache, global::go.runtime_package.pageCache>()).Value.scav; }
+internal static uintptr Base⁔(/*this*/ ж<PageCache> Ꮡc) { return (Ꮡc.Reinterpret<PageCache, global::go.runtime_package.pageCache>()).@base; }
+internal static uint64 Cache⁔(/*this*/ ж<PageCache> Ꮡc) { return (Ꮡc.Reinterpret<PageCache, global::go.runtime_package.pageCache>()).cache; }
+internal static uint64 Scav⁔(/*this*/ ж<PageCache> Ꮡc) { return (Ꮡc.Reinterpret<PageCache, global::go.runtime_package.pageCache>()).scav; }
 internal static (uintptr, uintptr) Alloc⁔(/*this*/ ж<PageCache> Ꮡc, uintptr npages) {
     return (Ꮡc.Reinterpret<PageCache, global::go.runtime_package.pageCache>()).alloc(npages);
 }
@@ -980,7 +980,7 @@ internal static void Free⁔(/*this*/ ж<PageAlloc> Ꮡp, uintptr @base, uintptr
     });
 }
 internal static (ChunkIdx, ChunkIdx) Bounds⁔(/*this*/ ж<PageAlloc> Ꮡp) {
-    return ((ChunkIdx)(nuint)(Ꮡp.Reinterpret<PageAlloc, global::go.runtime_package.pageAlloc>()).Value.start, (ChunkIdx)(nuint)(Ꮡp.Reinterpret<PageAlloc, global::go.runtime_package.pageAlloc>()).Value.end);
+    return ((ChunkIdx)(nuint)(Ꮡp.Reinterpret<PageAlloc, global::go.runtime_package.pageAlloc>()).start, (ChunkIdx)(nuint)(Ꮡp.Reinterpret<PageAlloc, global::go.runtime_package.pageAlloc>()).end);
 }
 internal static uintptr /*r*/ Scavenge⁔(/*this*/ ж<PageAlloc> Ꮡp, uintptr nbytes) {
     uintptr r = default;

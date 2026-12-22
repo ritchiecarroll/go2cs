@@ -1,5 +1,6 @@
 namespace go;
 
+using bytes = bytes_package;
 using fmt = fmt_package;
 using runtime = runtime_package;
 using @unsafe = unsafe_package;
@@ -169,12 +170,113 @@ internal static void elements() {
     fmt.Println("after a collection", b[0], b[8], pts);
 }
 
+partial struct Δrecord {
+    internal int32 n;
+    internal array<byte> name = new(12);
+    internal int32 tail;
+}
+
+internal static readonly @string text = ((@string)(new byte[]{0x61, 0x20, 0x73, 0x74, 0x72, 0x69, 0x6e, 0x67, 0x20, 0x63, 0x6f, 0x6e, 0x73, 0x74, 0x61, 0x6e, 0x74, 0x00, 0x61, 0x6e, 0x64, 0x20, 0x6d, 0x6f, 0x72, 0x65, 0x00}));
+
+internal static uintptr strlen(uintptr s) {
+    var p = s;
+    for (;;) {
+        var chunk = 4096 - p % 4096;
+        var b = @unsafe.Slice(@unsafe.Pointer.To<byte>((@unsafe.Pointer)p), chunk);
+        nint i = bytes.IndexByte(b, 0); if (i >= 0) {
+            return p + (uintptr)i - s;
+        }
+        p += chunk;
+    }
+}
+
+internal static @string goString(uintptr s) {
+    var n = strlen(s);
+    return (@string)(@unsafe.Pointer.View<byte>((@unsafe.Pointer)s, 0, (nint)(n), (nint)(n), 1073741824));
+}
+
+internal static @string goString2(uintptr s) { return @unsafe.String(@unsafe.Pointer.To<byte>((@unsafe.Pointer)s), strlen(s)); }
+
+internal static void attempt(@string name, Action f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("attempt.func1")] () => {
+        var r = recover(); if (r != nil) {
+            fmt.Println(name, "PANIC");
+        }
+    }, ref ᒐ);
+    f();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void numbers() {
+    attempt("constant", [GoFunc("numbers.func1")] () => {
+        var p = (uintptr)@unsafe.StringData(text);
+        fmt.Println("constant", strlen(p), goString(p), goString2(p), strlen(p + 2), goString(p + 18));
+    });
+    attempt("bytes", [GoFunc("numbers.func2")] () => {
+        var b = slice<byte>("hello\x00world\x00"u8);
+        var p = (uintptr)Ꮡ(b, 0);
+        fmt.Println("bytes", strlen(p), goString(p), strlen(p + 6), goString2(p + 6));
+        var w = @unsafe.Slice(@unsafe.Pointer.To<byte>((@unsafe.Pointer)p), 4096 - p % 4096);
+        w[1] = (byte)'E';
+        b[2] = (byte)'L';
+        fmt.Println("shared", (@string)(b[..5]), (@string)(w[..5]));
+        var x = @unsafe.Pointer.To<int8>((@unsafe.Pointer)p);
+        var y = @unsafe.Slice(x.Reinterpret<int8, byte>(), 4096 - p % 4096);
+        y[0] = (byte)'H';
+        fmt.Println("through int8", (@string)(b[..5]));
+        runtime.KeepAlive(b);
+    });
+    attempt("field", [GoFunc("numbers.func3")] () => {
+        var r = Ꮡ(new Δrecord(n: 1, tail: 7));
+        copy(r.name[..], "field\x00"u8);
+        var p = (uintptr)r.at(main_package.Δrecord.Ꮡname, 0);
+        fmt.Println("field", strlen(p), goString(p));
+        var q = (uintptr)r.Ꮡname;
+        fmt.Println("field array", strlen(q), goString2(q));
+        runtime.KeepAlive(r.OrTypedNil());
+    });
+    attempt("words", [GoFunc("numbers.func4")] () => {
+        ref var k = ref heap<uint64>((uint64)0x0000000044434241, out var Ꮡk);
+        var p = (uintptr)Ꮡk;
+        fmt.Println("words", strlen(p), goString(p));
+        runtime.KeepAlive(Ꮡk);
+    });
+    attempt("kept array", [GoFunc("numbers.func5")] () => {
+        var b = slice<byte>("kept\x00"u8);
+        var p = (uintptr)Ꮡ(b, 0);
+        var x = @unsafe.Pointer.ToArray<byte>((@unsafe.Pointer)p, 1073741824);
+        fmt.Println("kept array", (@string)(x.slice(0, 4, 4)));
+        fmt.Println("kept array", x.ElementRef(1));
+        runtime.KeepAlive(b);
+    });
+    attempt("words over bytes", [GoFunc("numbers.func6")] () => {
+        var b = new slice<byte>(16);
+        var p = (uintptr)Ꮡ(b, 0);
+        var u = @unsafe.Slice(@unsafe.Pointer.To<uint32>((@unsafe.Pointer)p), 1024);
+        u[1] = 0x01020304;
+        var q = @unsafe.Pointer.To<uint32>((@unsafe.Pointer)p);
+        var z = @unsafe.Slice(q.Reinterpret<uint32, uint16>(), 1024);
+        fmt.Println("words over bytes", b, z[2]);
+        runtime.KeepAlive(b);
+    });
+    attempt("last bytes of a page", [GoFunc("numbers.func7")] () => {
+        var b = new slice<byte>(3 * 4096);
+        var p = (uintptr)Ꮡ(b, 0);
+        var end = (uintptr)((p + 4095) & ~(uintptr)4095) + 4096;
+        nint i = (nint)(end - p);
+        copy(b.slice(i - 3), "xyz-over\x00"u8);
+        var s = (uintptr)Ꮡ(b, i - 3);
+        fmt.Println("page", s % 4096, strlen(s), goString(s));
+        runtime.KeepAlive(b);
+    });
+}
+
 internal static void main() {
     elements();
     arrays();
     oneSize();
     windows();
     otherElements();
+    numbers();
 }
 
 } // end main_package

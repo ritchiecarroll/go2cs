@@ -857,7 +857,7 @@ public static partial void TestNewClientWithTLS(ж<testing.T> t) { GoFrame ᒐ =
             return;
         }
         var connʗ1 = connΔ1;
-        defer(() => connʗ1.Close(), ref ᒐ);
+        deferᶠ(connʗ1.Close, ref ᒐ);
 
         (_, errΔ1) = connΔ1.Write(slice<byte>("220 SIGNS\r\n"u8));
         if (errΔ1 != nil) {
@@ -1051,7 +1051,7 @@ public static partial void TestSendMail(ж<testing.T> t) { GoFrame ᒐ = default
         t.Fatalf("Unable to create listener: %v", err);
     }
     var lʗ1 = l;
-    defer(() => lʗ1.Close(), ref ᒐ);
+    deferᶠ(lʗ1.Close, ref ᒐ);
 
     // prevent data race on bcmdbuf
     channel<EmptyStruct> done = new channel<EmptyStruct>(0);
@@ -1067,7 +1067,7 @@ public static partial void TestSendMail(ж<testing.T> t) { GoFrame ᒐ = default
             return;
         }
         var connʗ1 = conn;
-        defer(() => connʗ1.Close(), ref ᒐ);
+        deferᶠ(connʗ1.Close, ref ᒐ);
 
         var tc = textproto.NewConn(smtp_test_package.net_ConnᴠReadWriteCloser.ᐧFrom(conn));
         for (nint i = 0; i < len(data) && data[i] != ""; i++) {
@@ -1159,7 +1159,7 @@ public static partial void TestSendMailWithAuth(ж<testing.T> t) { GoFrame ᒐ =
         t.Fatalf("Unable to create listener: %v", err);
     }
     var lʗ1 = l;
-    defer(() => lʗ1.Close(), ref ᒐ);
+    deferᶠ(lʗ1.Close, ref ᒐ);
 
     var errCh = new channel<error>(0);
     var errChʗ1 = errCh;
@@ -1173,7 +1173,7 @@ public static partial void TestSendMailWithAuth(ж<testing.T> t) { GoFrame ᒐ =
             return;
         }
         var connʗ1 = conn;
-        defer(() => connʗ1.Close(), ref ᒐ);
+        deferᶠ(connʗ1.Close, ref ᒐ);
 
         var tc = textproto.NewConn(smtp_test_package.net_ConnᴠReadWriteCloser.ᐧFrom(conn));
         tc.of(textproto.Conn.ᏑWriter).PrintfLine(helloWorldˢ);
@@ -1269,7 +1269,7 @@ public static partial void TestTLSClient(ж<testing.T> t) { GoFrame ᒐ = defaul
     }
     var ln = newLocalListener(t);
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
     var errc = new channel<error>(0);
     var errcʗ1 = errc;
     var lnʗ2 = ln;
@@ -1284,7 +1284,7 @@ public static partial void TestTLSClient(ж<testing.T> t) { GoFrame ᒐ = defaul
         t.Fatalf("failed to accept connection: %v", err);
     }
     var connʗ1 = conn;
-    defer(() => connʗ1.Close(), ref ᒐ);
+    deferᶠ(connʗ1.Close, ref ᒐ);
     var errΔ1 = serverHandle(conn, t); if (errΔ1 != nil) {
         t.Fatalf("failed to handle connection: %v", errΔ1);
     }
@@ -1296,7 +1296,7 @@ public static partial void TestTLSClient(ж<testing.T> t) { GoFrame ᒐ = defaul
 public static partial void TestTLSConnState(ж<testing.T> t) { GoFrame ᒐ = default; try {
     var ln = newLocalListener(t);
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
     var clientDone = new channel<bool>(0);
     var serverDone = new channel<bool>(0);
     var lnʗ2 = ln;
@@ -1309,7 +1309,7 @@ public static partial void TestTLSConnState(ж<testing.T> t) { GoFrame ᒐ = def
             return;
         }
         var cʗ1 = c;
-        defer(() => cʗ1.Close(), ref ᒐ);
+        deferᶠ(cʗ1.Close, ref ᒐ);
         var errΔ1 = serverHandle(c, t); if (errΔ1 != nil) {
             t.Errorf("server error: %v", errΔ1);
         }
@@ -1401,7 +1401,7 @@ internal static error serverHandle(net.Conn c, ж<testing.T> t) { GoFrame ᒐ = 
             }
             var config = Ꮡ(new tls.Config(Certificates: [keypair]));
             c = new tls.ConnжConn(tls.Server(c, config));
-            defer(ᴛ0 => ᴛ0.Close(), c, ref ᒐ);
+            deferᶠ(c.Close, ref ᒐ);
             return serverHandleTLS(c, t);
         }
         default: {

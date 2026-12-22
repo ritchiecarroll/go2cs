@@ -387,7 +387,7 @@ internal static (global::go.net_package.IP ip, error err) localIP() { global::go
         (ip, err) = (default, err); goto ᒐdone;
     }
     var connʗ1 = conn;
-    defer(() => connʗ1.Close(), ref ᒐ);
+    deferᶠ(connʗ1.Close, ref ᒐ);
 
     var localAddr = conn.LocalAddr()._<ж<global::go.net_package.UDPAddr>>();
 
