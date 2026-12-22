@@ -2737,7 +2737,7 @@ map, pointer, channel or func that is not nil, because a copy would no longer sh
 
 A type-switch label takes the assertion's guard form for the same reason, since a C# type pattern matches one lift only:
 
-<!-- source: src/tests/Behavioral/AnonStructAssertIdentity/main.cs.target:319-320 -->
+<!-- source: src/tests/Behavioral/AnonStructAssertIdentity/main.cs.target:315-316 -->
 ```csharp
         case {} Δv when Δv._<main_type>(out var v): {
             fmt.Println("case X, Y", v.X, v.Y);
