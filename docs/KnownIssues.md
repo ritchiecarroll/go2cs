@@ -2491,7 +2491,7 @@ function's `T` does not satisfy the inner one's. The constraint may have no type
 value rather than naming it in the constraint: `func inner[K comparable, T ~[2]int](v T, key func(T) K) K`, or
 `T any` where there is no type term, called as `inner(v, Pair.Key)`.
 
-Fixed on the master branch for the next release:
+Fixed in go2cs 1.26.12.1:
 
 - a named generic constraint given another type parameter nested inside a type (`[K any, T into[[]K]]`, called as
   `nested(Many{2}, []int{1})`), which did not compile (CS0315);
@@ -2500,7 +2500,7 @@ Fixed on the master branch for the next release:
 - a pointer type argument under an instantiated generic interface (`func tpRecv2[S TSink[any]](s S, item any)`,
   called as `tpRecv2(si, 1)` with `si` a `*sinkImpl`), which did not compile (CS0311).
 
-In go2cs 1.26.12.1 and earlier, take the method as a function value (`func nested[K, T any](v T, k K, into func(T, K) K) K`),
+In go2cs 1.26.11.1 and earlier, take the method as a function value (`func nested[K, T any](v T, k K, into func(T, K) K) K`),
 or for the last shape pass an interface value (`var ts TSink[any] = si`, then `tpRecv2(ts, 2)`). See
 [the reference](ConversionStrategies-Reference/generic-constraints.md#a-pointer-under-a-generic-in-place-or-another-packages-constraint-takes-the-proxy-too).
 
@@ -2792,18 +2792,17 @@ line that declares `t`. A loop variable of a basic type such as `int` in the sam
      "ref var t = ref heap<T>(out var Ꮡt);" (the clause-literal fallback keeps one box hoisted over the loop), and the
      build reads "error CS0841: Cannot use local variable 't' before it is declared". The int control emits no snapshot.
      The workaround form converted and ran as Go (0 10 20). Pin: TestClauseConditionLiteralStructSnapshotPin. -->
-## Three uses of the pointer-method constraint idiom are refused {#three-uses-of-the-pointer-method-constraint-idiom-are-refused}
+## Two uses of the pointer-method constraint idiom are refused {#three-uses-of-the-pointer-method-constraint-idiom-are-refused}
 The idiom `func F[T any, PT interface{ *T; M() }]`, in its inline spelling or through a named constraint such as
 `type Setter[T any] interface{ *T; Set(string) }`, converts and runs as in Go: `PT` becomes `ж<T>` and its methods
 are called through a shape witness (see
 [the reference](ConversionStrategies-Reference/generic-constraints.md#the-pointer-method-idiom-t-any-pt-interface-t-m--erases-pt-and-calls-its-methods-through-a-shape-witness)).
 That is go2cs 1.26.12.1; go2cs 1.26.11.1 has no shape witness and does not convert the idiom to working C#.
-Three uses are refused by name with [`GO2CS2013`](DiagnosticCodes.md), and the package is not converted (a `PT`
+Two uses are refused by name with [`GO2CS2013`](DiagnosticCodes.md), and the package is not converted (a `PT`
 converted to a non-empty interface converts, through its dynamic type):
-- a method value taken through `PT`: `f := p.Set`;
 - a type argument whose pointer is not to a named type the converted package can name (its own, or an exported one of
   a package it imports): another package's unexported type, reached by inference. A pointer to a generic named type
-  (`F[Pair[int]]`) is refused in go2cs 1.26.12.1 and earlier; on the master branch it converts for the next release;
+  (`F[Pair[int]]`) converts;
 - `PT` passed on to a generic function whose constraint is neither `PT`'s own constraint nor one that constraint
   embeds, where the two constraints are not both the converting package's own, or where a type argument of `PT`'s
   constraint is none of the callee constraint's: from `[T any, PT Labeled[T, string]]` to `[T any, PT Setter[T]]`.
@@ -2826,9 +2825,8 @@ witness; converting `PT` to the interface and calling the method on the interfac
 `var q Positioner = p; q.Pos()`. A method of a generic type that calls a method through its receiver's `PT`
 (`func (b Box[S, P]) Do() string { return P(&b.s).Name() }`) is refused the same way: the type's methods are not
 witnessed, so write the operation as a generic function under the same constraint. Its other methods convert.
-**Workaround**: call the method through a func literal, `f := func(s string) { p.Set(s) }`; or instantiate over a
-named type of the package that declares the method itself; or make the wider constraint embed the narrower one
-(`type SetGetter[T any] interface{ Setter[T]; Get() string }`).
+**Workaround**: instantiate over a named type of the package that declares the method itself; or make the wider
+constraint embed the narrower one (`type SetGetter[T any] interface{ Setter[T]; Get() string }`).
 A package that instantiates another package's generic at its own pointer type through a generic named pointer-method
 constraint, as a caller of zap's `ObjectValues[T any, P ObjectMarshalerPtr[T]]` does, is refused with
 [`GO2CS2005`](DiagnosticCodes.md); spelling the constraint inline in the declaring package

@@ -2087,6 +2087,8 @@
     <Project Path="tests/Behavioral/WitnessKeptBody/api/WitnessKeptBody.api.csproj" />
     <Project Path="tests/Behavioral/WitnessKeptBody/check/WitnessKeptBody.check.csproj" />
     <Project Path="tests/Behavioral/WitnessKeptBody/lib/WitnessKeptBody.lib.csproj" />
+    <Project Path="tests/Behavioral/WitnessMethodValue/WitnessMethodValue.csproj" />
+    <Project Path="tests/Behavioral/WitnessMethodValue/flow/WitnessMethodValue.flow.csproj" />
     <Project Path="tests/Behavioral/WitnessNamedPointerMethod/WitnessNamedPointerMethod.csproj" />
     <Project Path="tests/Behavioral/WitnessNamedPointerMethod/lib/WitnessNamedPointerMethod.lib.csproj" />
     <Project Path="tests/Behavioral/WitnessRetainedSlice/WitnessRetainedSlice.csproj" />

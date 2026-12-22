@@ -1,0 +1,226 @@
+namespace go;
+
+using fmt = fmt_package;
+using strings = strings_package;
+using flow = WitnessMethodValue.flow_package;
+using WitnessMethodValue;
+using ꓸꓸꓸnint = variadic<nint>;
+
+partial class main_package {
+
+partial struct highest {
+    internal nint bottom;
+}
+
+internal static nint Ident(this highest h) { return h.bottom; }
+internal static bool ΔEquals(this highest h, nint a, nint b) { return max(a, h.bottom) == max(b, h.bottom); }
+internal static nint Merge(this highest h, nint a, nint b) { return max(a, b, h.bottom); }
+
+partial struct row {
+    internal @string name;
+    internal array<nint> cells = new(2);
+}
+
+internal static @string Name(this row r) {
+    r = r.ΔClone();
+
+    return fmt.Sprint(r.name, r.cells);
+}
+
+internal static (@string, nint) Log(this row r, @string sep, params ꓸꓸꓸnint partsʗp) {
+    var parts = partsʗp.sslice();
+    r = r.ΔClone();
+
+    var @out = slice<@string>([r.name]);
+    foreach (var (_, part) in range(parts)) {
+        @out = append(@out, fmt.Sprint(part + r.cells[0]));
+    }
+    return (strings.Join(@out, sep), len(parts));
+}
+
+partial struct box {
+    internal @string label;
+}
+
+internal static @string Name(this ref box b) { return "box "u8 + b.label; }
+internal static (@string, nint) Log(this ref box b, @string sep, params ꓸꓸꓸnint partsʗp) {
+    var parts = partsʗp.slice();
+
+    var evalᴛ1 = fmt.Sprint(parts);
+    return (b.label + sep + evalᴛ1, len(parts));
+}
+
+partial interface slot {
+    @string Name();
+    (@string, nint) Log(@string sep, params ꓸꓸꓸnint partsʗp);
+}
+
+partial struct keep<T, TΔslot>
+    where TΔslot : struct, slotΔshape<T>
+{
+    internal T slot;
+    internal slice<T> all;
+    internal nint read;
+}
+
+internal static T next<T, TΔslot>(this ref keep<T, TΔslot> k)
+    where TΔslot : struct, slotΔshape<T>
+{
+    k.read++;
+    return k.all[k.read % len(k.all)].ΔCopy();
+}
+
+internal static partial @string twice(Func<@string> f) { return f() + "|"u8 + f(); }
+
+internal delegate @string namer();
+
+internal static void values<T, TΔslot>(this ж<keep<T, TΔslot>> Ꮡk, T other)
+    where TΔslot : struct, slotΔshape<T> { GoFrame ᒐ = default; try
+{
+    other = other.ΔCopy();
+    ref var k = ref Ꮡk.DerefOrNull();
+
+    var recvʗ1 = k.slot.ΔReceiver();
+    var f = () => TΔslot.Name(recvʗ1);
+    var otherʗ1 = other.ΔReceiver();
+    var g = () => TΔslot.Name(otherʗ1);
+
+    var otherʗ2 = other.ΔReceiver();
+    Funcꓸꓸꓸ<@string, nint, (@string, nint)> h = (@string p1, params ꓸꓸꓸnint p2) => TΔslot.Log(otherʗ2, p1, p2);
+    (k.slot, other) = (other, k.slot);
+    fmt.Println(f(), g(), TΔslot.Name(k.slot), TΔslot.Name(other));
+    var (ᴛ1, ᴛ2) = h("-", 1, 2);
+    fmt.Println(ᴛ1, ᴛ2);
+    var recvʗ2 = k.slot.ΔReceiver();
+    h = (@string p1, params ꓸꓸꓸnint p2) => TΔslot.Log(recvʗ2, p1, p2);
+    var (ᴛ3, ᴛ4) = h("+");
+    fmt.Println(ᴛ3, ᴛ4);
+
+    var recvʗ3 = k.next().ΔReceiver();
+    fmt.Println(twice(() => TΔslot.Name(recvʗ3)), k.read);
+    var recvʗ4 = k.next().ΔReceiver();
+    var once = () => TΔslot.Name(recvʗ4);
+    fmt.Println(once(), once(), k.read);
+
+    var otherʗ3 = other.ΔReceiver();
+    var named = new namer(() => TΔslot.Name(otherʗ3));
+    fmt.Println(named());
+
+    var otherʗ4 = other.ΔReceiver();
+    any boxed = () => TΔslot.Name(otherʗ4);
+    fmt.Println(boxed._ᶠ<Func<@string>>()());
+
+    var recvʗ5 = k.slot.ΔReceiver();
+    var recvʗ6 = k.all[0].ΔReceiver();
+    var otherʗ5 = other.ΔReceiver();
+    var list = slice<Func<@string>>([() => TΔslot.Name(recvʗ5), () => TΔslot.Name(recvʗ6), () => TΔslot.Name(otherʗ5)]);
+    k.all[0] = other.ΔCopy();
+    foreach (var (_, name) in range(list)) {
+        fmt.Print(name(), " ");
+    }
+    fmt.Println();
+
+    if (len(k.all) > 1 && (k.all[1].ΔReceiver() is var recvʗ7 && twice(() => TΔslot.Name(recvʗ7)) != ""u8)) {
+        fmt.Println("operand", TΔslot.Name(k.all[1]));
+    }
+
+    [GoFunc("(*keep[...]).values.func1")] Func<@string> nested(T t) {
+        t = t.ΔCopy();
+        var tʗ1 = t.ΔReceiver();
+        var late = () => TΔslot.Name(tʗ1);
+        t = Ꮡk.Value.all[1].ΔCopy();
+        var lateʗ1 = late;
+        return [GoFunc("(*keep[...]).values.func1.1")] () => lateʗ1() + "/"u8 + TΔslot.Name(t);
+    }
+    fmt.Println(nested(other)());
+
+    var otherʗ6 = other.ΔReceiver();
+    defer([GoFunc("(*keep[...]).values.func2")] (Func<@string> name) => {
+        fmt.Println("deferred", name());
+    }, () => TΔslot.Name(otherʗ6), ref ᒐ);
+    var recvʗ8 = k.slot.ΔReceiver();
+    defer(ᴛ1 => fmt.Println("argument", ᴛ1), twice(() => TΔslot.Name(recvʗ8)), ref ᒐ);
+    other = k.all[1].ΔCopy();
+
+    var expr = ((Func<T, @string>)((p0) => TΔslot.Name(p0)));
+    fmt.Println("expression", expr(other));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+partial interface setter<T> {
+    //  Type constraints: *T
+    // Derived operators: none
+    void Set(@string _);
+    @string Name();
+}
+
+internal static void Set(this ref box b, @string label) { b.label = label; }
+
+internal static slice<T> fill<T, PTΔsetter>(slice<@string> labels)
+    /* where PT : setter[T] (erased: PT renders as ж<T>) */
+    where PTΔsetter : struct, setterΔshape<ж<T>, T>
+{
+    var @out = new slice<T>(len(labels));
+    foreach (var (i, label) in range(labels)) {
+        var recvʗ1 = Ꮡ(@out, i);
+        var set = (@string p1) => PTΔsetter.Set(recvʗ1, p1);
+        set(label);
+        var p = Ꮡ(@out, i);
+        var pʗ1 = p;
+        var name = () => PTΔsetter.Name(pʗ1);
+        p = default;
+        fmt.Println(name(), p == nil);
+    }
+    return @out;
+}
+
+internal static void main() {
+    var ints = flow.Over<@string, nint, highest, flow.SemilatticeΔshapeDyn<highest, nint>>(new highest(3));
+    fmt.Println(ints.ΔEquals(new map<@string, nint>{["a"] = 1}, new map<@string, nint>{["a"] = 2}), ints.ΔEquals(new map<@string, nint>{["a"] = 1}, new map<@string, nint>{["a"] = 4}));
+    var merge = ints.Merge();
+    ints.Replace(new highest(9));
+    fmt.Println(merge(1, 2), ints.Merge()(1, 2));
+
+    var rows = slice<row>([new("a", array<nint>([1, 2])), new("b", array<nint>([3, 4]))]);
+    var (names, logs) = flow.Names(rows);
+    rows[0].cells[0] = 100;
+    rows[1].name = "changed";
+    rows[1].cells[0] = 200;
+    fmt.Println(names[0](), names[1]());
+    var (ᴛ5, ᴛ6) = logs[1](", ", 5, 6);
+    fmt.Println(ᴛ5, ᴛ6);
+
+    var kr = Ꮡ(new keep<row, slotΔshapeOf<row>>(slot: new row("slot", array<nint>([7, 8])), all: rows));
+    kr.values(new row("other", array<nint>([9, 10])));
+
+    var boxes = slice<ж<box>>([Ꮡ(new box("one")), Ꮡ(new box("two"))]);
+    var (bnames, _) = flow.Names(builtin.widen<ж<box>, flow.Slot>(boxes, elemᴛ0 => new boxжSlot(elemᴛ0)));
+    boxes[0].label = "renamed";
+    fmt.Println(bnames[0](), bnames[1]());
+    var kb = Ꮡ(new keep<ж<box>, boxжslotΔshape>(slot: Ꮡ(new box("slot")), all: boxes));
+    kb.values(Ꮡ(new box("other")));
+
+    var ks = Ꮡ(new keep<slot, slotΔshapeOf<slot>>(slot: rows[0].ΔClone(), all: [new boxжslot(boxes[0]), rows[1].ΔClone()]));
+    ks.values(new boxжslot(boxes[1]));
+
+    fmt.Println(len(fill<box, boxжsetterΔshape>(slice<@string>(["p", "q"]))));
+
+    func([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("main.func1.1")] () => {
+            fmt.Println("recovered", recover() != nil);
+        }, ref ᒐ);
+        flow.Slot none = default;
+        (_, _) = flow.Names(slice<flow.Slot>([none]));
+        fmt.Println("not reached");
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
+
+    func([GoFunc("main.func2")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("main.func2.1")] () => {
+            fmt.Println("recovered", recover());
+        }, ref ᒐ);
+        var empty = Ꮡ(new keep<slot, slotΔshapeOf<slot>>());
+        empty.values((slot)(default));
+        fmt.Println("not reached");
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
+}
+
+} // end main_package

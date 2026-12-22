@@ -99,8 +99,8 @@ Read about the journey: [How AI is used in this project](AIAssistance.md).
   another method returns `*Forest[N]` for a `Forest[N Tree[N]]`, is refused with `GO2CS2002`, naming the site
   and the method. The same code over a value element converts. Two related shapes are refused as
   `GO2CS2005` and `GO2CS2006` ([diagnostic codes](DiagnosticCodes.md)).
-- **A few sites of generic code that go2cs's shape witness cannot reach yet**, such as a method value taken through
-  a type parameter, refused with `GO2CS2013`, each site named.
+- **A few sites of generic code that go2cs's shape witness cannot reach yet**, such as a value type of
+  another package as the type argument, refused with `GO2CS2013`, each site named.
 - **An identifier spelled like a name go2cs generates** (a `Ꮡ`, `ᴛ` or `ж` in it, or a `Δ` name go2cs also
   generates), refused with `GO2CS2015`.
 - **Another package's unexported interface method met only through an embedded struct**, in the shapes a C#

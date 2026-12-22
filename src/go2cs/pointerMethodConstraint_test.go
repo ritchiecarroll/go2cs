@@ -51,7 +51,7 @@ func Inline[T any, PT interface {
 
 func MethodValue[T any, PT Setter[T]](s string) T {
 	var v T
-	f := PT(&v).Set // REFUSED method-value
+	f := PT(&v).Set // CONVERTS method-value
 	f(s)
 	return v
 }
@@ -207,15 +207,14 @@ func TestPointerMethodIdiomIsSelectedAndRefusedOnlyWhereStageOneStops(t *testing
 	sort.Strings(selected)
 
 	if fmt.Sprint(selected) != fmt.Sprint([]string{"Concrete", "Inline", "MethodValue", "Named", "Narrower", "Repeated", "ToInterface", "Unmapped", "convOne", "pairOne", "setOnly"}) {
-		t.Errorf("selected %v, want both spellings, the two refused bodies and the forwarding functions", selected)
+		t.Errorf("selected %v, want both spellings, the method-value and interface bodies and the forwarding functions", selected)
 	}
 
 	if refusal == nil {
-		t.Fatal("no site was refused; the fixture holds five refused shapes")
+		t.Fatal("no site was refused; the fixture holds three refused shapes")
 	}
 
 	reasons := map[string]string{
-		"REFUSED method-value":     "needs a witness delegate",
 		"REFUSED unmapped-forward": "forwards a witness for",
 		"REFUSED concrete-forward": "forwards a witness for",
 		"REFUSED repeated-forward": "forwards a witness for",
@@ -549,7 +548,7 @@ func PosValue[N interface {
 	*S
 	Node
 }, S any](n N) int {
-	f := n.Pos // REFUSED method-value
+	f := n.Pos // CONVERTS method-value
 	return f()
 }
 
@@ -687,7 +686,6 @@ func TestUnwitnessedPointerMethodConvertsToInterface(t *testing.T) {
 
 	// The CONVERTS lines are in no reason: a refusal there is reported as unexpected below.
 	reasons := map[string]string{
-		"REFUSED method-value":        "the method value n.Pos through the witnessed type parameter N needs a witness delegate",
 		"REFUSED self-referential":    "the method n.Next through the type parameter N of Next reaches nothing",
 		"REFUSED generic-type-method": "the method N(&b.s).Pos through the type parameter N of Box reaches nothing",
 	}
@@ -708,7 +706,7 @@ func TestUnwitnessedPointerMethodConvertsToInterface(t *testing.T) {
 		delete(got, line)
 	}
 
-	for _, marker := range []string{"CONVERTS unwitnessed-argument", "CONVERTS unwitnessed-return", "CONVERTS method-call through its own witness", "CONVERTS witnessed", "CONVERTS named-constraint type method"} {
+	for _, marker := range []string{"CONVERTS unwitnessed-argument", "CONVERTS unwitnessed-return", "CONVERTS method-call through its own witness", "CONVERTS method-value", "CONVERTS witnessed", "CONVERTS named-constraint type method"} {
 		if line := shapeWitnessFixtureLine(t, unwitnessedPointerMethodFixture, marker); got[line] != "" {
 			t.Errorf("line %d (%s): converts, but was refused: %s", line, marker, got[line])
 			delete(got, line)
