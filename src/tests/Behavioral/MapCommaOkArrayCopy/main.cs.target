@@ -276,25 +276,25 @@ internal static void received() {
 
 internal static void asserted() {
     any i = array<nint>([1, 2]);
-    var (a, ok) = i._<array<nint>>(ᐧ);
+    var (a, ok) = i._<array<nint>>(ᐧ, 2);
     a[0] = 9;
 
-    var (b, _) = i._<array<nint>>(ᐧ);
+    var (b, _) = i._<array<nint>>(ᐧ, 2);
     b[1] = 8;
     fmt.Println("assert:", i, a.Clone(), b.Clone(), ok);
 
     {
-        var (v, okΔ1) = i._<array<nint>>(ᐧ); if (okΔ1) {
+        var (v, okΔ1) = i._<array<nint>>(ᐧ, 2); if (okΔ1) {
             v[0] = 7;
         }
     }
-    for (var (v, okΔ2) = i._<array<nint>>(ᐧ); okΔ2; ) {
+    for (var (v, okΔ2) = i._<array<nint>>(ᐧ, 2); okΔ2; ) {
         v[0] = 6;
         array<nint> vᴛ1;
-        (vᴛ1, okΔ2) = ((any)default)._<array<nint>>(ᐧ); v.Assign(vᴛ1);
+        (vᴛ1, okΔ2) = ((any)default)._<array<nint>>(ᐧ, 2); v.Assign(vᴛ1);
     }
     array<nint> c = new(2);
-    (var cᴛ1, ok) = i._<array<nint>>(ᐧ);
+    (var cᴛ1, ok) = i._<array<nint>>(ᐧ, 2);
     c.Assign(cᴛ1);
     c[0] = 5;
     fmt.Println("assert in if, for and assign:", i, c.Clone(), ok);
@@ -306,7 +306,7 @@ internal static void asserted() {
     fmt.Println("assert a struct:", again.cells, h.cells);
 
     var m = new map<@string, any>{["k"] = array<nint>([1, 2])};
-    var (d, _) = m["k"]._<array<nint>>(ᐧ);
+    var (d, _) = m["k"]._<array<nint>>(ᐧ, 2);
     d[0] = 3;
     switch (m["k"].type()) {
     case array<nint> v when v.Length == 2: {
@@ -373,7 +373,7 @@ internal static void values() {
     fmt.Println("array pointer is shared:", pa["p"].Value, ok);
 
     var @in = new map<@string, any>{["i"] = array<nint>([1, 2])};
-    (var u, ok) = @in["i"]._<array<nint>>(ᐧ);
+    (var u, ok) = @in["i"]._<array<nint>>(ᐧ, 2);
     u[0] = 9;
     fmt.Println("in an interface:", @in, u.Clone(), ok);
 }
@@ -430,13 +430,13 @@ internal static void others() {
     ref var s = ref heap(new Δsync.Map(), out var Ꮡs);
     Ꮡs.Store("a", array<nint>([1, 2]));
     var (v, ok) = Ꮡs.Load("a");
-    var a = v._<array<nint>>();
+    var a = v._<array<nint>>(2);
     a[0] = 9;
     var (again, _) = Ꮡs.Load("a");
     fmt.Println("sync.Map:", again, a.Clone(), ok);
 
     var (first, loaded) = Ꮡs.LoadOrStore("a", array<nint>([5, 5]));
-    var b = first._<array<nint>>();
+    var b = first._<array<nint>>(2);
     b[1] = 9;
     (again, _) = Ꮡs.Load("a");
     fmt.Println("sync.Map LoadOrStore:", again, b.Clone(), loaded);
@@ -489,13 +489,13 @@ internal static void others() {
     fmt.Println("maps.Clone:", m.OrTypedNil(2L), c.OrTypedNil(2L), y, keys);
 
     var rv = reflect.ValueOf(m.OrTypedNil(2L));
-    var i = rv.MapIndex(reflect.ValueOf("a")).Interface()._<array<nint>>();
+    var i = rv.MapIndex(reflect.ValueOf("a")).Interface()._<array<nint>>(2);
     i[0] = 95;
     fmt.Println("reflect:", m.OrTypedNil(2L), i);
 
     var it = rv.MapRange();
     while (it.Next()) {
-        var z = it.Value().Interface()._<array<nint>>();
+        var z = it.Value().Interface()._<array<nint>>(2);
         z[0] = 94;
     }
     fmt.Println("reflect range:", m.OrTypedNil(2L));
