@@ -351,9 +351,11 @@ public static partial class builtin
         GoThreadState state = GoThreadState.Current;
         PanicException? panic = state.RecoverablePanic;
 
-        if (panic is null || panic.Recovered)
-            return null;
+        return panic is null || panic.Recovered ? null : recoverPanic(state, panic);
+    }
 
+    private static object? recoverPanic(GoThreadState state, PanicException panic)
+    {
         // Go's panicCheck1: a bounds or shift panic raised in package runtime is a fatal error that
         // recover() never sees. Decided here, from the frames the panic carries, never at the raise.
         RuntimePanicCheck.FatalIfRaisedInRuntime(panic);
@@ -398,12 +400,54 @@ public static partial class builtin
         if (panic is null || panic.Recovered)
             return null;
 
-        // The literal's caller is golib's when the defer machinery invoked it: GoFrame.Run, a registration rung's
-        // argument closure or RecoveringCall. Any Go function in that place makes the literal a helper.
-        System.Reflection.MethodBase? caller = new System.Diagnostics.StackFrame(2, false).GetMethod();
-
-        return caller is null || caller.DeclaringType?.Assembly == typeof(builtin).Assembly ? recover() : null;
+        return isDeferMachinery(new System.Diagnostics.StackFrame(2, false)) ? recover() : null;
     }
+
+    // Whether the caller of a function literal is golib's: GoFrame.Run, a registration rung's argument closure or
+    // RecoveringCall, when the defer machinery invoked it. Any Go function in that place makes the literal a helper.
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "See recoverChecked.")]
+    private static bool isDeferMachinery(System.Diagnostics.StackFrame frame)
+    {
+        System.Reflection.MethodBase? caller = frame.GetMethod();
+
+        return caller is null || caller.DeclaringType?.Assembly == typeof(builtin).Assembly;
+    }
+
+    /// <summary>
+    /// The call Go's <c>defer recover()</c> defers. It counts as a call by the function that writes the statement, so
+    /// it stops the panic that function was deferred by, and never a panic of the function's own.
+    /// </summary>
+    /// <param name="calledByDefer">
+    /// Whether the running call of that function is the deferred one: a named function's own
+    /// <c>GoFrame.TakeDeferredCall()</c>, and always so for the deferred literal.
+    /// </param>
+    /// <returns>The call to register.</returns>
+    /// <remarks>
+    /// The panic is read here, at the <c>defer</c>: once the function's own deferred calls run,
+    /// <see cref="GoFrame.Run"/> has put its own panic, or none, in that place.
+    /// </remarks>
+    public static Action deferredRecover(bool calledByDefer = true)
+    {
+        if (!calledByDefer || GoThreadState.Current.RecoverablePanic is not { Recovered: false } panic)
+            return static () => { };
+
+        return () =>
+        {
+            GoThreadState state = GoThreadState.Current;
+
+            if (!panic.Recovered && state.RecoverablePanic is null or { Recovered: true })
+                recoverPanic(state, panic);
+        };
+    }
+
+    /// <summary>
+    /// <see cref="deferredRecover"/> in a function literal that is not itself the deferred literal, whose caller is
+    /// read from the stack as <see cref="recoverChecked"/> reads it.
+    /// </summary>
+    /// <returns>The call to register.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    public static Action deferredRecoverChecked() =>
+        deferredRecover(GoThreadState.Current.RecoverablePanic is { Recovered: false } && isDeferMachinery(new System.Diagnostics.StackFrame(2, false)));
 
     /// <summary>
     /// Appends elements to the end of a slice. If it has sufficient capacity, the destination is

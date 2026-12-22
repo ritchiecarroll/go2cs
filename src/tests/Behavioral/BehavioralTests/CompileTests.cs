@@ -778,6 +778,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckDeferPrintNoArguments() => CheckTarget("DeferPrintNoArguments");
 
     [TestMethod]
+    public void CheckDeferRecoverInDeferred() => CheckTarget("DeferRecoverInDeferred");
+
+    [TestMethod]
     public void CheckDeferSimple() => CheckTarget("DeferSimple");
 
     [TestMethod]

@@ -3864,7 +3864,8 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 
 		// Go's direct-call rule for recover (recoverForms.go): a named function's recover passes the deferred-call
 		// mark it took on entry, a literal that is not the deferred literal is checked by its caller, and
-		// `defer recover()` is never called by a deferred function. Every other recover() is direct and stays as is.
+		// `defer recover()` in a literal called where it is written never recovers. Every other recover() is direct and
+		// stays as is. visitDeferStmt renders the rest of the `defer recover()` statements.
 		if ident.Name == "recover" {
 			if site, ok := packageRecoverForms[callExpr]; ok {
 				switch site.form {
