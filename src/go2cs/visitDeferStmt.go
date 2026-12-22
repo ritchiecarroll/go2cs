@@ -37,6 +37,13 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 		return
 	}
 
+	if call := deferredRecoverCall(deferStmt, v.info); call != "" {
+		v.outputBuilder.WriteString(v.newline)
+		v.writeOutput("defer(%s, ref %s);", call, v.goFrameName())
+
+		return
+	}
+
 	// Analyze captures specifically for this defer statement. The seeded enter keeps the
 	// enclosing lambda's capture renames visible while the EAGER call arguments render —
 	// they are evaluated in the enclosing scope at defer time (see enterDeferGoLambdaConversion).

@@ -1779,6 +1779,10 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 		return fmt.Sprintf("((%s)(!(bool)%s))", typeName, v.convExpr(unaryExpr.X, nil))
 	}
 
+	if lit := v.signedBigConstLiteral(unaryExpr); lit != "" {
+		return lit
+	}
+
 	op, operand := unaryExpr.Op.String(), v.convExpr(unaryExpr.X, nil)
 
 	if unaryExpr.Op == token.ADD && v.unaryPlusLosesType(unaryExpr.X) {
@@ -1795,6 +1799,36 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 	}
 
 	return op + operand
+}
+
+// signedBigConstLiteral is the value of a signed reference to a constant past 64 bits, `-huge` with
+// `const huge = 1 << 70`, in a float or complex slot, or "" for any other expression. The constant is a BigInteger in
+// C#, so its negation is one too, which converts to no numeric type implicitly (CS0266).
+func (v *Visitor) signedBigConstLiteral(unaryExpr *ast.UnaryExpr) string {
+	if unaryExpr.Op != token.SUB && unaryExpr.Op != token.ADD || !v.isBigIntegerBackedConstRef(ast.Unparen(unaryExpr.X)) {
+		return ""
+	}
+
+	tv := v.info.Types[unaryExpr]
+
+	if tv.Value == nil || tv.Type == nil {
+		return ""
+	}
+
+	basic, ok := tv.Type.Underlying().(*types.Basic)
+
+	if !ok || basic.Info()&types.IsUntyped != 0 || basic.Info()&(types.IsFloat|types.IsComplex) == 0 {
+		return ""
+	}
+
+	isFloat32 := basic.Kind() == types.Float32 || basic.Kind() == types.Complex64
+	suffix := "D"
+
+	if isFloat32 {
+		suffix = "F"
+	}
+
+	return v.withFoldedConstSource(unaryExpr, exactFloatText(constant.Real(tv.Value), "", isFloat32)+suffix)
 }
 
 // unaryPlusLosesType reports whether C# has no unary plus that yields the operand's own type. Go's `+x` is x, with x's

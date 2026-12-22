@@ -203,8 +203,8 @@ public class EmbedHopMixedKindsTests
         (string value, string[] errors) = ValuePart("redisClient", "pingProcessor");
 
         StringAssert.Contains(value, "pingProcessor.Ping() => this.Ping();", "Ping is promoted from the func-type embed, not through the hop:\n" + value);
-        Assert.IsFalse(value.Contains("this.baseClient.Value.Ping()"), "baseClient has no Ping (CS1929):\n" + value);
-        StringAssert.Contains(value, "pingProcessor.Process(global::go.@string cmd) => this.baseClient.Value.Process(cmd);",
+        Assert.IsFalse(value.Contains("this.baseClient.Value.Ping()") || value.Contains("this.baseClient.Ping()"), "baseClient has no Ping (CS1929):\n" + value);
+        StringAssert.Contains(value, "pingProcessor.Process(global::go.@string cmd) => this.baseClient.Process(cmd);",
             "Process still goes through the pointer embed that provides it:\n" + value);
         Assert.AreEqual(0, errors.Length, "the generated parts compile:\n" + string.Join("\n", errors));
     }
@@ -214,7 +214,7 @@ public class EmbedHopMixedKindsTests
     {
         (string value, string[] errors) = ValuePart("soloClient", "processor");
 
-        StringAssert.Contains(value, "processor.Process(global::go.@string cmd) => this.baseClient.Value.Process(cmd);",
+        StringAssert.Contains(value, "processor.Process(global::go.@string cmd) => this.baseClient.Process(cmd);",
             "with no other depth-1 embed every method goes through the hop:\n" + value);
         Assert.AreEqual(0, errors.Length, "the generated parts compile:\n" + string.Join("\n", errors));
     }

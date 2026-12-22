@@ -916,8 +916,12 @@ internal static void catchError(ж<error> Ꮡerr) { GoFrame ᒐ = default; try {
   `recover()`.
 - A literal that is NOT the deferred literal (it reaches a defer through a func value) calls `recoverChecked()`.
   That reads the calling frame from the stack, and only while a panic is waiting to be recovered.
-- `defer recover()` defers recover itself, which no deferred function calls, so it reads
-  `recover(calledByDefer: false)` and the panic continues, as in Go.
+- `defer recover()` counts as a call by the function that writes it. It stops the panic that function was deferred by,
+  and never a panic of the function's own, which is what the common `defer recover()` at the top of a function meets.
+  golib's `deferredRecover`, called at the defer, takes the panic the function may recover, by the function's own form:
+  `defer(builtin.deferredRecover(), ref ᒐ)` in the deferred literal, `deferredRecover(calledByDefer)` in a named
+  function, `deferredRecoverChecked()` in a literal reached through a func value. A literal called where it is written
+  is never the deferred one, so there it reads `recover(calledByDefer: false)` (`DeferRecoverInDeferred`).
 
 **Stated limits.**
 - **Exported functions keep `recover()`.** An EXPORTED function that calls `recover()` emits plain `recover()`. Another

@@ -3828,7 +3828,7 @@ top:
                 if (gpΔ11 == nil) {
                     @throw(globalRunqEmptyWithNonˢ);
                 }
-                runqputbatch(pp, Ꮡq); if (!q.empty()) {
+                runqputbatch(ppΔ1, Ꮡq); if (!q.empty()) {
                     @throw(couldnTPutGsIntoEmptyˢ);
                 }
                 acquirep(ppΔ1);

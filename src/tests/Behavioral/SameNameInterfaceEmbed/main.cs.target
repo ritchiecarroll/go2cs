@@ -98,7 +98,7 @@ internal static partial void main() {
 
     var r = new Reader(strings.NewReader("read-all"));
     (var all, err) = Δio.ReadAll(r);
-    fmt.Println((@string)all, err, r.ΔReader.Value.Len());
+    fmt.Println((@string)all, err, r.ΔReader.Len());
 }
 
 } // end main_package

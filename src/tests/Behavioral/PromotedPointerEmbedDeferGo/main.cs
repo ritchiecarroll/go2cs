@@ -159,7 +159,7 @@ internal static void rebound(outer o, ж<point> other) { GoFrame ᒐ = default; 
 internal static void foreign(counted c) { GoFrame ᒐ = default; try {
     var cʗ1 = c;
     defer(cʗ1.Counter.Add, (nint)9, ref ᒐ);
-    c.Counter.Value.Add(1);
+    c.Counter.Add(1);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void valueAfterPointer(ptrThenValue v) { GoFrame ᒐ = default; try {
@@ -189,7 +189,7 @@ internal static void reboundAlt(ж<alt> Ꮡa) { GoFrame ᒐ = default; try {
 internal static void chain(chained c) { GoFrame ᒐ = default; try {
     var cʗ1 = c;
     defer(cʗ1.Chain.Value.Tally.Plus, (nint)3, ref ᒐ);
-    c.Chain.Value.Swap();
+    c.Chain.Swap();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void resultViaPointer(ж<outer> Ꮡop, ж<point> other) { GoFrame ᒐ = default; try {
@@ -330,7 +330,7 @@ internal static partial void methodValueOfValueBelowPointer(ptrThenValue t, ж<m
 internal static void foreignTwoPointers(panelHolder ph) { GoFrame ᒐ = default; try {
     var phʗ1 = ph;
     defer(phʗ1.Panel.Value.Frame.Say, ref ᒐ);
-    ph.Panel.Value.Reframe(2);
+    ph.Panel.Reframe(2);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void foreignOnePointer(panelValue pv) { GoFrame ᒐ = default; try {
@@ -342,7 +342,7 @@ internal static void foreignOnePointer(panelValue pv) { GoFrame ᒐ = default; t
 internal static partial void foreignMethodValue(panelHolder ph) {
     var recvʗ1 = ph.Panel.Value.Frame;
     var f = recvʗ1.Say;
-    ph.Panel.Value.Reframe(2);
+    ph.Panel.Reframe(2);
     f();
 }
 

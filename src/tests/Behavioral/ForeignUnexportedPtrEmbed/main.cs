@@ -31,11 +31,11 @@ internal static partial void main() {
     fmt.Println(o.O(), c.O());
 
     var w = lib.NewWrap();
-    w.Obj.Value.IncN();
+    w.Obj.IncN();
 
     Ner n = new lib_WrapᴠNer(w);
     n.IncN();
-    fmt.Println(w.Obj.Value.N(), n.N());
+    fmt.Println(w.Obj.N(), n.N());
 }
 
 } // end main_package
