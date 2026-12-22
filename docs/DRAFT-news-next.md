@@ -393,6 +393,17 @@
   <!-- delegateArgWrap.go funcSlotDelegateName, convCallExpr.go named delegate arguments and convCompositeLit.go
        element and field slots take typeParamsDeclaredByCurrentFunc; elidedElemContext gains the func element
        conversion; behavioral row GenericFuncTypeAssign; NOTE 2 of the select-convert review and its A-review. -->
+- SEAT claude/p5-paren-base-decl — **A program that converts between a generic numeric defined type and another
+  numeric defined type builds.** `A[int](b)` with `type A[T any] int` and `type B[T any] int`, `P(a)` with
+  `type P int`, and the same between packages failed to build (CS0264, CS0556, CS0246). They now convert as Go does.
+  <!-- applyImplicitConversionOf records no operator over a generic operand (isGenericNamedInstance): the site already
+       hops through the underlying number. Row GenericDefinedForeignShapes, TestGenericNumericConversionRecordDeclined;
+       wording from P3's read of 704739aa7a. -->
+- SEAT claude/p5-paren-base-decl — **A type declared with its right-hand side in parentheses, such as
+  `type T (struct{ X int })` or `type Port (int)`, builds.** The parentheses reached the C# (CS8124); Go reads them
+  as grouping.
+  <!-- src/go2cs/parenTypeSpec.go, removed from the syntax once at load. Row GenericDefinedForeignShapes,
+       TestParenthesizedDefinedTypeBaseDeclares. -->
 - SEAT claude/p2-elided-struct-func-field — **A struct element written without its type converts a func field's
   value.** In `[]pbox{…}` with `type pbox struct{ f nf }`, an element `{f: h}` or `{h}` for a `func() int` value `h`
   did not build (CS1503), nor did the same element of a `[]*pbox` or of a generic struct; the explicit `pbox{f: h}`
