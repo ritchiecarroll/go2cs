@@ -345,6 +345,7 @@
     <None Include="$(MSBuildThisFileDirectory)definedTypePromotedForwarders.go" />
     <None Include="$(MSBuildThisFileDirectory)deferredClosureSites_test.go" />
     <None Include="$(MSBuildThisFileDirectory)deferredSyscallFunnel_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)definedChainCompare_test.go" />
     <None Include="$(MSBuildThisFileDirectory)dependencyGraph.go" />
     <None Include="$(MSBuildThisFileDirectory)dependencyGraph_test.go" />
     <None Include="$(MSBuildThisFileDirectory)derefInterfaceAssign_test.go" />

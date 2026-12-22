@@ -167,11 +167,11 @@ func (v *Visitor) namedUnnamedStructCase(tag, value ast.Expr) (namedName string,
 	case isUnnamedStruct(types.Unalias(tagType)) && isNamedStruct(valueType):
 		unnamed, namedType, tagIsUnnamed = tag, valueType, true
 	default:
-		if named, ok := namedOverUnnamed(tagType, valueType); ok {
+		if named, ok := v.namedOverUnnamed(tagType, valueType); ok {
 			return convertToCSTypeName(v.getAliasQualifiedTypeName(named, false)), false, true
 		}
 
-		if named, ok := namedOverUnnamed(valueType, tagType); ok {
+		if named, ok := v.namedOverUnnamed(valueType, tagType); ok {
 			return convertToCSTypeName(v.getAliasQualifiedTypeName(named, false)), true, true
 		}
 
