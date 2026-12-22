@@ -480,12 +480,16 @@
     <Project Path="tests/Behavioral/FuncLiteralAfterCallInSlice/FuncLiteralAfterCallInSlice.csproj" />
     <Project Path="tests/Behavioral/FuncNamedMain/FuncNamedMain.csproj" />
     <Project Path="tests/Behavioral/GeneratedSuffixGoFile/GeneratedSuffixGoFile.csproj" />
+    <Project Path="tests/Behavioral/GenericEmptyInterface/GenericEmptyInterface.csproj" />
+    <Project Path="tests/Behavioral/GenericEmptyInterface/lib/GenericEmptyInterface.lib.csproj" />
+    <Project Path="tests/Behavioral/GenericFuncLocalIdentity/GenericFuncLocalIdentity.csproj" />
     <Project Path="tests/Behavioral/GenericFuncLocalNodes/GenericFuncLocalNodes.csproj" />
     <Project Path="tests/Behavioral/GenericHomePairs/GenericHomePairs.csproj" />
     <Project Path="tests/Behavioral/GenericHomePairs/lib/GenericHomePairs.lib.csproj" />
     <Project Path="tests/Behavioral/GenericInterfaceBelowEmbeds/GenericInterfaceBelowEmbeds.csproj" />
     <Project Path="tests/Behavioral/GenericLocalTypeNames/GenericLocalTypeNames.csproj" />
     <Project Path="tests/Behavioral/GenericUnsafeLayout/GenericUnsafeLayout.csproj" />
+    <Project Path="tests/Behavioral/GoTestProgramShapes/GoTestProgramShapes.csproj" />
     <Project Path="tests/Behavioral/GenericStringConstConcatArg/GenericStringConstConcatArg.csproj" />
     <Project Path="tests/Behavioral/GotoLoopVariables/GotoLoopVariables.csproj" />
     <Project Path="tests/Behavioral/HexFloatComplex/HexFloatComplex.csproj" />
@@ -726,6 +730,7 @@
     <Project Path="tests/Behavioral/InlineConstraintLift/InlineConstraintLift.csproj" />
     <Project Path="tests/Behavioral/NewExpr/NewExpr.csproj" />
     <Project Path="tests/Behavioral/RawStringLineEndings/RawStringLineEndings.csproj" />
+    <Project Path="tests/Behavioral/RecoverWithoutRuntime/RecoverWithoutRuntime.csproj" />
     <Project Path="tests/Behavioral/ReflectCopyArrayElements/ReflectCopyArrayElements.csproj" />
     <Project Path="tests/Behavioral/ReflectDefinedArraySlices/ReflectDefinedArraySlices.csproj" />
     <Project Path="tests/Behavioral/RootPackageName/RootPackageName.csproj" />
@@ -1305,6 +1310,7 @@
     <Project Path="tests/Behavioral/MapSamePackageTypes/MapSamePackageTypes.csproj" />
     <Project Path="tests/Behavioral/MethodExprDotImport/MethodExprDotImport.csproj" />
     <Project Path="tests/Behavioral/MethodExprDotImport/mep/MethodExprDotImport.mep.csproj" />
+    <Project Path="tests/Behavioral/MethodExprInPlaceType/MethodExprInPlaceType.csproj" />
     <Project Path="tests/Behavioral/MethodExpression/MethodExpression.csproj" />
     <Project Path="tests/Behavioral/MethodHolderAlias/MethodHolderAlias.csproj" />
     <Project Path="tests/Behavioral/MethodHolderAlias/geom/MethodHolderAlias.geom.csproj" />

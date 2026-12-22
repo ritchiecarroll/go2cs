@@ -943,3 +943,30 @@
   <!-- golib NativeStructMarshal.marshalCall: a run reaches the end of its backing, and all of it was written back.
        GolibTests NativeStructMarshalTests.ARecordAnotherGoroutineFillsDuringTheCallKeepsItsValue. R's program m4,
        COORD 20261222T211412Z. -->
+- SEAT claude/c3-conformance-4 — **Fixed: a recovered run-time error was a string in a program that imports little.**
+  When a program imports nothing, or only packages such as `math`, `math/bits`, `unicode` or `unicode/utf8`,
+  `err, ok := recover().(error)` answered false for an index out of range, a nil dereference or any other run-time
+  error, and `case string:` was taken where Go takes `case error:`. `recover()` after `panic(nil)` gave nil. Such a
+  program now recovers an `error` with a `RuntimeError` method, as every Go program does. Programs that import `fmt`,
+  `errors` or `os` were always right.
+  **Fixed: storing many NaN keys in a map took time in n squared**, and **an unhashable map key is reported by its own
+  type** (`hash of unhashable type main.T`), not by the part of it that has no hash.
+  <!-- src/core/golib/runtime/RuntimeFallbackErrors.cs, RuntimeErrorPanic.cs, GoEqualityComparer.cs; behavioral row
+       RecoverWithoutRuntime; GolibTests RuntimeErrorPanicValueTests, RuntimeErrorClassesTests, NilPanicHookTests,
+       NestedUnhashableKeyTests. Go's test/recover2.go and maplinear.go match; interface/embed3.go also needs the
+       promotion of an unexported method through an embed. -->
+- SEAT claude/c3-conformance-4 — **More Go shapes convert.** A generic type over the empty interface
+  (`type E[T any] interface{}`), which did not build, or was refused when written `type A[T any] any`; a type switch case
+  on a struct over a type parameter (`case struct{ a, b T }:`); an alias, in a generic function, of a type that uses its
+  parameters; methods named `_`; `append(s)` with no values on a defined slice type; a switch without a tag whose case is
+  an interface; and `go f(p)` or `defer f(p)` where `p` is of a defined pointer, slice, map or channel type and the
+  parameter is of the type under it.
+  <!-- src/go2cs/typeNameResolution.go genericAliasTarget, convStructType.go, visitFuncDecl.go, visitSwitchStmt.go,
+       convCallExpr.go; behavioral rows GenericEmptyInterface, GoTestProgramShapes. Found by Go's own test programs
+       typeparam/issue50109b, issue47925b, typeswitch1, typeswitch2, blank, interface/fail, append, switch, chan/powser1
+       and chan/powser2, all ten the same as Go now. -->
+- SEAT claude/c3-iface-method-expr — **A method expression of a type written in place converts.**
+  `interface{ m(string) }.m` was refused with "unresolved dynamic type", and `struct{ T }.m`, where the method comes from
+  an embed, did not build (CS0123).
+  <!-- src/go2cs/convSelectorExpr.go; behavioral row MethodExprInPlaceType. Go's test/method4.go, method7.go and
+       typeparam/issue51521.go, all three the same as Go now. -->

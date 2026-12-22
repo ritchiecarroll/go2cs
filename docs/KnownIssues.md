@@ -2505,19 +2505,17 @@ Each shape fails at build time; none builds and then runs differently.
      shape is Go's test/typeparam/issue48306 (CS0246 on the unqualified package name in the record). The workarounds were
      converted and run against go run. -->
 
-## A type declared in a generic function that leaves out a type parameter is shared by its instantiations {#a-type-declared-in-a-generic-function-that-leaves-out-a-type-parameter}
+## A pointer type, or a type with parameters of its own, declared in a generic function is one type for every instantiation {#a-local-pointer-or-generic-type-in-a-generic-function-is-one-type}
 
-**Symptom.** In `func f[T any]() any { type fixed struct{ N int }; return fixed{1} }`, Go makes a `fixed` for each
-instantiation. The C# has one:
+**Symptom.** `func f[T any]() any { type box[K any] struct{ k K }; return box[int]{1} }`: Go says that `f[int]()` and
+`f[string]()` hold values of two types, so they are not equal; the converted program says they are equal, and `%T` prints
+`main.box[int]` where Go prints `main.box[int;int]`. A defined pointer type, `type ptr *int` in `f`, is one type in the
+same way. Every other type declared in a generic function is a type of its own for each instantiation.
 
-- `reflect.TypeOf(f[int]()) == reflect.TypeOf(f[string]())` is true, where Go says false, and inside `f[string]` an
-  assertion to `fixed` succeeds on a value that `f[int]` made;
-- `%T` prints `main.fixed`, where Go prints `main.fixed[int]`. A type that mentions one parameter of two prints only
-  that one: `main.half[string]` for Go's `main.half[int,string]`.
-
-**Cause.** go2cs moves the type out of the function and gives it the type parameters that its declaration mentions.
-
-**Workaround.** Mention every parameter in the type, in a blank field for example: `type fixed struct{ N int; _ [0]T }`.
+**Workaround.** Declare the type at package level with the function's type parameter as one of its own:
+`type box[T, K any] struct{ k K }`.
+<!-- 2026-12-22 (C3, claude/c3-conformance-4): src/go2cs/liftedTypeParams.go localBoundTypeParams. Go's
+     test/typeparam/nested.go. -->
 
 ## The zero value of a type parameter whose type argument is an array {#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array}
 
@@ -3591,14 +3589,15 @@ pointer type `*T` directly.
 **Symptom.** Converting a package stops with error `GO2CS2024` where it declares a generic defined type over a named
 interface, `type Gen[V any] Lookup[string, V]` or `type G[V any] fmt.Stringer`, or declares a type inside a generic
 function over an interface instantiated with that function's type parameters, `type L Lookup[string, T]`, directly
-or through a local type that carries one (`type A = []T; type L Lookup[string, A]`). The diagnostic names the
-declaration.
+or through a local alias that carries one (`type A = []T; type L Lookup[string, A]`), or with a type the function
+declares (`type E struct{ v int }; type L Lookup[string, E]`). The diagnostic names the declaration.
 
 **Cause.** go2cs declares a defined type over a named interface as a `using` alias of that interface, so the two are
 one C# type with one method set, as they are in Go. A `using` alias takes no type parameters, so these declarations
 have no C# form, and the package would not build. The conversion is refused rather than written to fail at the C#
 build. A defined type over a closed instantiation converts (`type Limiter TypedLimiter[any]`), in the same package or
-another, and so does a generic interface literal (`type G[V any] interface{ M(V) }`).
+another, and so does a generic interface literal (`type G[V any] interface{ M(V) }`) and a generic type over the empty
+interface (`type G[V any] any`).
 
 **Workaround.** Declare it as a generic alias, `type Gen[V any] = Lookup[string, V]`, which converts, or use the
 interface directly.
@@ -4472,24 +4471,6 @@ program cannot read a blank field, and `==` leaves it out.
 <!-- 2026-12-22 (lane R, claude/r-promoted-field-address; COORD 20261222T070525Z ruled it a line here): the converter
      declares such a variable as `default`, which runs no field initializer; the generator's constructors build the
      field. Behavioral row GenericStructEquality (blank.go) holds the constructed forms. -->
-
-## In a program that imports no package, a recovered run-time error is not an `error` {#recovered-run-time-error-without-an-import}
-
-`err, ok := recover().(error)` answers `ok == false` for a run-time panic (an index out of range, a failed type assertion,
-an unhashable map key) when the program has no `import` at all, and `recover().(error)` without `ok` panics again. Add
-`import _ "runtime"`, or import any package that uses it, such as `fmt`.
-<!-- 2026-12-22 (C3, claude/c3-conformance-3; COORD: one line here, the fix is for a later release): Go's
-     test/interface/embed3.go. Six run-time panics measured with no import, with `import _ "runtime"` and with
-     `import _ "errors"`: the first answers false for all six, the other two true as in Go. -->
-
-## An unhashable map key is reported by its inner type {#unhashable-map-key-names-the-inner-type}
-
-With `type T struct{ c []int }` and a `T` as the key of a `map[any]int`, Go panics with
-`hash of unhashable type main.T`; the converted program says `hash of unhashable type []int`, the part of the key that has
-no hash. The panic comes at the same point and is an `error` as in Go. Compare such a message by its
-`unhashable type` part.
-<!-- 2026-12-22 (C3, claude/c3-conformance-3; COORD: one line here, the fix is for a later release): Go's
-     test/recover2.go. -->
 
 ## Issues in older versions {#issues-in-older-versions}
 

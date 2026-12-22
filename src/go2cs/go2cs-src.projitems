@@ -455,6 +455,8 @@
     <None Include="$(MSBuildThisFileDirectory)genericElementProxy.go" />
     <None Include="$(MSBuildThisFileDirectory)genericElidedPointerElement_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericFuncInstantiationArg_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)genericFuncLocalType_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)methodExprInPlaceType_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericInstantiationRefusal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericInterfaceRecord_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericLiftKnownIssuesPin_test.go" />

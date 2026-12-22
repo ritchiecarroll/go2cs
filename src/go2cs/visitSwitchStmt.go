@@ -1139,6 +1139,10 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 
 					if caseIsFoldableTrue {
 						v.outputBuilder.WriteString(OpaqueTrueMarker)
+					} else if labelType := v.info.TypeOf(expr); tag == nil && labelType != nil && types.IsInterface(labelType) {
+						// A switch without a tag compares each label with true, which an interface equals when it
+						// holds that bool: `switch i := any(true); { case i:`.
+						v.outputBuilder.WriteString("AreEqual(" + v.caseLabelExpr(labelDecls, func() string { return v.convShortCircuitOperand(expr, nil) }) + ", true)")
 					} else if usePattenMatch && caseClauseCount > 1 {
 						v.outputBuilder.WriteString(v.caseLabelExpr(labelDecls, func() string { return v.convExpr(expr, []ExprContext{context}) }))
 					} else {

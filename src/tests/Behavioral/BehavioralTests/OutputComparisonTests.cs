@@ -1439,6 +1439,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGenericEmbedPromotion() => CheckTarget("GenericEmbedPromotion");
 
     [TestMethod]
+    public void CheckGenericEmptyInterface() => CheckTarget("GenericEmptyInterface");
+
+    [TestMethod]
     public void CheckGenericFieldNamedLikeTypeParam() => CheckTarget("GenericFieldNamedLikeTypeParam");
 
     [TestMethod]
@@ -1452,6 +1455,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckGenericFuncInstantiationArg() => CheckTarget("GenericFuncInstantiationArg");
+
+    [TestMethod]
+    public void CheckGenericFuncLocalIdentity() => CheckTarget("GenericFuncLocalIdentity");
 
     [TestMethod]
     public void CheckGenericFuncLocalNodes() => CheckTarget("GenericFuncLocalNodes");
@@ -1680,6 +1686,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckGoSyntaxIfaceFieldPointer() => CheckTarget("GoSyntaxIfaceFieldPointer");
+
+    [TestMethod]
+    public void CheckGoTestProgramShapes() => CheckTarget("GoTestProgramShapes");
 
     [TestMethod]
     public void CheckGoUntypedConstArg() => CheckTarget("GoUntypedConstArg");
@@ -2172,6 +2181,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckMethodExpression() => CheckTarget("MethodExpression");
+
+    [TestMethod]
+    public void CheckMethodExprInPlaceType() => CheckTarget("MethodExprInPlaceType");
 
     [TestMethod]
     public void CheckMethodGroupGenericArg() => CheckTarget("MethodGroupGenericArg");
@@ -3447,6 +3459,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckRecoverInHelper() => CheckTarget("RecoverInHelper");
+
+    [TestMethod]
+    public void CheckRecoverWithoutRuntime() => CheckTarget("RecoverWithoutRuntime");
 
     [TestMethod]
     public void CheckRecvArrayFieldElementAddress() => CheckTarget("RecvArrayFieldElementAddress");

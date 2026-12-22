@@ -61,18 +61,67 @@ import (
 // never reaches here, so it keeps its own name byte for byte, including a plain alias of an
 // instantiated generic (`type IntBox = Box[int]`).
 // Ruled in docs/phase4/DESIGN-generic-type-aliases.md.
+//
+// A generic DEFINED type over the empty interface (`type E[T any] interface{}`) renders the same way, as `any`. The
+// type without parameters, `type E interface{}`, is a `global using` alias of `any` (interfaceAliasRHS), because no
+// primitive or converted struct implements a nested C# interface; with parameters it has no `using` form either, and
+// its uses named an `E<T>` that nothing declares (CS0246).
 func genericAliasTarget(t types.Type) (types.Type, bool) {
+	if named, ok := t.(*types.Named); ok && named.TypeParams().Len() > 0 {
+		if iface, isInterface := named.Underlying().(*types.Interface); isInterface && iface.Empty() {
+			return types.Universe.Lookup("any").Type(), true
+		}
+
+		return nil, false
+	}
+
 	alias, ok := t.(*types.Alias)
 
 	if !ok {
 		return nil, false
 	}
 
-	if (alias.TypeArgs() == nil || alias.TypeArgs().Len() == 0) && (alias.TypeParams() == nil || alias.TypeParams().Len() == 0) {
+	if (alias.TypeArgs() == nil || alias.TypeArgs().Len() == 0) && (alias.TypeParams() == nil || alias.TypeParams().Len() == 0) && !localAliasCarriesTypeParam(alias) {
 		return nil, false
 	}
 
 	return types.Unalias(alias), true
+}
+
+// localAliasCarriesTypeParam reports whether alias is declared in a generic function and its target is built from the
+// function's type parameters: `type alias = key` or `type list = []T` in `func f[T any]()`. Its `global using` would name
+// a T that is out of scope there. An alias of an anonymous struct or interface keeps its own form: its target has a name
+// only through the lift the declaration makes.
+func localAliasCarriesTypeParam(alias *types.Alias) bool {
+	obj := alias.Obj()
+
+	if obj.Pkg() == nil || obj.Parent() == nil || obj.Parent() == obj.Pkg().Scope() {
+		return false
+	}
+
+	switch types.Unalias(alias).(type) {
+	case *types.Struct, *types.Interface:
+		return false
+	}
+
+	return localTypeCarriesTypeParam(alias.Rhs(), obj.Pkg().Scope(), 0)
+}
+
+// genericAliasUse is the C# name of an instantiation expression (`E[int]`, `Pair[K, V]`) that names a type which renders
+// as its target (genericAliasTarget). A type switch's case converts its type as an expression, and spelled the
+// alias's own name there, which nothing declares (CS0246).
+func (v *Visitor) genericAliasUse(expr ast.Expr) (string, bool) {
+	tv, ok := v.info.Types[expr]
+
+	if !ok || !tv.IsType() {
+		return "", false
+	}
+
+	if _, isAlias := genericAliasTarget(tv.Type); !isAlias {
+		return "", false
+	}
+
+	return v.getCSharpTypeName(tv.Type), true
 }
 
 // isForeignUnexportedAlias reports whether aliasObj is an unexported alias another package declares. Its package
