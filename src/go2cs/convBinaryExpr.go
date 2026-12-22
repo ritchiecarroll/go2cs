@@ -491,11 +491,23 @@ func (v *Visitor) lossyUntypedFloatComparand(constOperand ast.Expr, otherType ty
 	}
 
 	switch other.Kind() {
+	case types.Complex128:
+		return constObj.Type().(*types.Basic).Kind() == types.UntypedComplex // Complex and UntypedComplex both have an ==, and convert to each other
 	case types.Float32, types.Complex64, types.Int, types.Int64, types.Uint, types.Uint64, types.Uintptr:
 		return true
 	}
 
 	return false
+}
+
+// complexComparandType is the type one side of a comparison has in C#: t, except that an untyped complex constant that is
+// not a plain name (`2i`, `j*j`) is written as a complex128 value.
+func (v *Visitor) complexComparandType(operand ast.Expr, t types.Type) types.Type {
+	if basic, ok := t.(*types.Basic); ok && basic.Kind() == types.UntypedComplex && !v.isUntypedNamedConstRef(ast.Unparen(operand)) {
+		return types.Typ[types.Complex128]
+	}
+
+	return t
 }
 
 // isUntypedNamedIntegerConstRef is the integer-kind subset of isUntypedNamedConstRef.
@@ -1231,8 +1243,8 @@ func (v *Visitor) concreteNumericCSType(t types.Type) string {
 			// syscall Errno.Error). The named wrapper's UintptrBridgeOperators provide the
 			// one-step UntypedInt conversion (`(Errno)APPLICATION_ERROR`), and the named type's
 			// single predefined-type conversion (nuint) then binds unambiguously. Non-uintptr
-			// named types keep the underlying cast (`(Tag)c` would be CS0030 — see above).
-			if _, isNamed := t.(*types.Named); isNamed && basic.Kind() == types.Uintptr {
+			// named types keep the underlying cast (`(Tag)c` would be CS0030 — see above), but a complex one converts from UntypedComplex.
+			if _, isNamed := t.(*types.Named); isNamed && (basic.Kind() == types.Uintptr || basic.Info()&types.IsComplex != 0) {
 				return convertToCSTypeName(v.getAliasQualifiedTypeName(t, false))
 			}
 
@@ -2924,6 +2936,7 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 			// A BARE named const also takes the cast when it is an untyped float or complex beside an
 			// operand a double cannot hold exactly (lossyUntypedFloatComparand): the comparison then
 			// runs at the operand's type, as Go's does.
+			lhsType, rhsType = v.complexComparandType(binaryExpr.X, lhsType), v.complexComparandType(binaryExpr.Y, rhsType)
 			castLeft = computedUntypedConstOperand(binaryExpr.X) || v.lossyUntypedFloatComparand(binaryExpr.X, rhsType)
 			castRight = !castLeft && (computedUntypedConstOperand(binaryExpr.Y) || v.lossyUntypedFloatComparand(binaryExpr.Y, lhsType))
 		}

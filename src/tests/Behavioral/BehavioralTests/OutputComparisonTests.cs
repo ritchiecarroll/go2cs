@@ -2177,6 +2177,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckNamedCompositeGenericArg() => CheckTarget("NamedCompositeGenericArg");
 
     [TestMethod]
+    public void CheckNamedConstComparedType() => CheckTarget("NamedConstComparedType");
+
+    [TestMethod]
     public void CheckNamedConstConversionPrecedence() => CheckTarget("NamedConstConversionPrecedence");
 
     [TestMethod]
