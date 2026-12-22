@@ -198,12 +198,19 @@ namespace go;
         if (ReferenceEquals(this, other))
             return true;
 
-        // Two variables' boxes of one class are two variables, unless both are nil or both are the zerobase: the rule below
-        // for the pair nearly every `==` on pointers compares, with no virtual call. An array's box may hold a header over
-        // another's elements, so it takes the long way.
-        if (!IsArrayPointee && other.GetType() == GetType())
-            return m_isNull ? other.IsNilPointer : GoZeroSizeFacts<T>.IsZeroSize && !other.IsNilPointer && NamesZeroBase && other.NamesZeroBase;
+        // Two variables' boxes of one class are two variables, unless both are nil: the rule below for the pair nearly every
+        // `==` on pointers compares, with no virtual call, in a method small enough to be compiled into its caller's loop. An
+        // array's box may hold a header over another's elements, and a zero-size value's the zerobase, so they take the long
+        // way.
+        if (!IsArrayPointee && other.GetType() == GetType() && !GoZeroSizeFacts<T>.IsZeroSize)
+            return m_isNull && other.IsNilPointer;
 
+        return equalsAnyBox(other);
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private bool equalsAnyBox(ж<T> other)
+    {
         // A nil pointer compares equal only to another nil pointer — STRUCTURAL nil only: a real
         // heap box whose held reference-typed value is null is a NON-nil pointer holding a nil
         // value, and two such distinct boxes are distinct addresses in Go.
