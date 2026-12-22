@@ -778,15 +778,6 @@ func mapSetMethod(mapType types.Type) string {
 }
 
 func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingContext) {
-	// A store that panics keeps the stores before it, which one C# deconstruction cannot do (assignStoreOrder.go).
-	if v.storesTakeOwnStatements(assignStmt, format) {
-		for i := range assignStmt.Lhs {
-			v.visitAssignStmt(&ast.AssignStmt{Lhs: assignStmt.Lhs[i : i+1], TokPos: assignStmt.TokPos, Tok: assignStmt.Tok, Rhs: assignStmt.Rhs[i : i+1]}, format)
-		}
-
-		return
-	}
-
 	savedPermutation := v.assignIsPermutation
 	v.assignIsPermutation = assignStmt.Tok == token.ASSIGN && tupleIsPermutation(assignStmt.Lhs, assignStmt.Rhs)
 	defer func() { v.assignIsPermutation = savedPermutation }()
@@ -1881,8 +1872,9 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 			if mixedDeclare && lhsIsDirectIdent && ident != nil && ident.Name != "_" && !v.isReassignment(ident) && !escaping[i] {
 				// A parallel-hazard int/uint element takes its EXPLICIT type: `var` would infer C# 32-bit
-				// `int` from a literal/int32 RHS instead of the Go-int-target `nint`/`nuint`, so `(a, b, nint c) = (b, a, a + b)` types c correctly. Scoped
-				// to the hazard path so existing call-deconstruction mixed tuples keep their `var`.
+				// `int` from a literal/int32 RHS instead of the Go-int-target `nint`/`nuint`, so
+				// `(a, b, nint c) = (b, a, a + b)` types c correctly. Scoped to the hazard path so existing
+				// call-deconstruction mixed tuples keep their `var`.
 				if parallelHazard && (lhsTypeIsInt[i] || lhsTypeIsString[i] || lhsTypeIsUnsafePointer[i] || v.rhsIsFunctionValue(rhsExprs[i])) {
 					result.WriteString(convertToCSTypeName(v.getExpressionTypeName(ident, false)))
 					result.WriteRune(' ')

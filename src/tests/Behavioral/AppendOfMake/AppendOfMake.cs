@@ -36,11 +36,9 @@ internal static slice<array<nint>> arrays(slice<array<nint>> s, nint n) { return
 
 internal static void main() {
     var s = new slice<nint>(2, 4);
-    s[0] = 1;
-    s[1] = 2;
+    (s[0], s[1]) = (1, 2);
     var stale = s[..4];
-    stale[2] = 99;
-    stale[3] = 99;
+    (stale[2], stale[3]) = (99, 99);
 
     var e = extend(s, 2);
     fmt.Println("in place:", len(e), cap(e), e, Ꮡelem(e, 0) == Ꮡelem(s, 0));

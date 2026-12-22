@@ -29,9 +29,7 @@ internal static void main() {
     data[0] = 7;
     data[16] = 32;
     data[18] = 3;
-    data[21] = (byte)'a';
-    data[22] = (byte)'b';
-    data[23] = (byte)'c';
+    (data[21], data[22], data[23]) = ((byte)'a', (byte)'b', (byte)'c');
 
     ref var dirent = ref heap(new Dirent(), out var Ꮡdirent);
     nint n = copy(@unsafe.GoImage(Ꮡdirent).slice(), data);

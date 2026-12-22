@@ -48,11 +48,11 @@ The converter detects this read-after-write **hazard** (`lhsReusedInLaterRhs`: a
 
 A later right-hand side can also reach a written target without naming it. In `x, y := next(), next()`, where `next` is a closure over the reused `x`, storing `x` before the second call loses the first result: Go prints `1 2`, and one statement per target printed `2 2`. So the same deconstruction is written when a later right-hand side holds a call or a receive and other code can reach the target: a function literal captures it, its address is taken, or it is a named result (`defineStoresEarly`, `assignStoreOrder.go`). A blank target counts as a target here too (`n, _ = 5, get()`).
 
-<!-- source: src/tests/Behavioral/AssignmentStoreOrder/main.go:35 -->
+<!-- source: src/tests/Behavioral/AssignmentStoreOrder/main.go:22 -->
 ```go
 	x, y := next(), next()
 ```
-<!-- source: src/tests/Behavioral/AssignmentStoreOrder/main.cs.target:43 -->
+<!-- source: src/tests/Behavioral/AssignmentStoreOrder/main.cs.target:34 -->
 ```csharp
     (x, nint y) = (next(), next());
 ```
@@ -134,23 +134,6 @@ a type assertion, each with and without parentheses, a mixed define `st, okN := 
 that needs no conversion as the control.)
 <!-- 2026-12-10, P6 PAREN-COMMAOK-FOLLOWON (COORD 20261210T064928Z, P3's FOUND 5, probe p6sshq): visitAssignStmt's
      tuple-conversion arm passed only a lambda context, and named its temps from 1 each time (CS8129 and CS0128). -->
-
-## A store that panics keeps the stores before it
-
-Go carries out the stores of an assignment from left to right, so in `x[1], x[3] = 4, 5` with three elements, `x[1]` is 4 when the index of `x[3]` panics. A C# deconstruction finds the location of every target before it stores anything, so there `x[1]` kept its old value. Where a later store can panic, an earlier target can be read afterwards, and every value on the right is a plain variable or constant, each store is its own statement:
-
-<!-- source: src/tests/Behavioral/AssignmentStoreOrder/main.go:152 -->
-```go
-	fmt.Println(recovered(func() { q.x, q.y, p.y = 10, 20, 30 }), *q)
-```
-<!-- source: src/tests/Behavioral/AssignmentStoreOrder/main.cs.target:215-217 -->
-```csharp
-        qʗ1.x = 10;
-        qʗ1.y = 20;
-        pʗ2.y = 30;
-```
-
-Every other multiple assignment keeps the deconstruction: a swap reads both locations before it stores, so it panics before either store in both languages, and `p.x, p.y = 1, 2` goes through one pointer, so its first store is the one that panics. A right-hand side that calls something or reads an element keeps it too, and there the earlier store is still lost ([Known issues](../KnownIssues.md#a-store-that-panics-can-lose-the-stores-before-it)). (Guarded by the `AssignmentStoreOrder` behavioral test; the rule is `storesTakeOwnStatements` in `assignStoreOrder.go`.)
 
 ## Every statement temp is numbered past the pattern temps its function declares
 

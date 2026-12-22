@@ -104,10 +104,7 @@ internal static void main() {
     fmt.Println("outer:", o.Z, o.W, @in.Z, o.inner.Z);
 
     var (a, b, c) = (Ꮡ(new node(x: 1)), Ꮡ(new node(x: 2)), Ꮡ(new node(x: 3)));
-    a.next = b;
-    b.prev = a;
-    b.next = c;
-    c.prev = b;
+    (a.next, b.prev, b.next, c.prev) = (b, a, c, b);
     c.prev.prev.next.x = 20;
     fmt.Println("chain:", a.next.x, b.x, c.prev.x);
 

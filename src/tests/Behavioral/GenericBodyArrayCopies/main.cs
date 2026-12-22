@@ -792,8 +792,7 @@ internal static void main() {
 
     var zm = GoReflect.WithMapKeyDims(GoReflect.WithMapElemDims(new map<array<nint>, array<nint>>{[array<nint>([1, 2])] = array<nint>([3, 4])}, 2), 2);
     var (zk, zv) = mapPtrs(zm);
-    zk.Value[0] = 5;
-    zv.Value[0] = 7;
+    (zk.Value[0], zv.Value[0]) = (5, 7);
     fmt.Println("address of a range key and value:", zk.Value, zv.Value, zm.OrTypedNilKeyDims([2L], 2L));
 
     var zch = new channel<array<nint>>(2, ChanCargo.Of(null, new nint[] { 2 }));

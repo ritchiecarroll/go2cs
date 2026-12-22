@@ -16,50 +16,78 @@ import (
 
 const assignStoreOrderFixture = `package aso
 
-type point struct{ x, y int }
+import "unsafe"
+
+type tally struct{ n int }
+
+func (t *tally) inc() int { t.n++; return t.n }
 
 func call() int { return 1 }
 
-func pair() (int, int) { return 1, 2 }
+func total(s []int) int { return len(s) }
 
-func stores(s []int, m map[string]int, p, q *point, i int, a *[4]int) (r int) {
-	// One statement per target.
-	s[0], s[1] = 1, 2
-	r, s[2] = 3, 4
-	p.x, q.y = 5, 6
-
-	// The later store cannot panic, or nothing can read the earlier one.
-	s[9], s[8] = 7, 8
-	m["a"], m["b"] = 9, 10
-	p.x, p.y = 11, 12
-	a[0], a[1] = 13, 14
-	local := 0
-	local, s[3] = 15, 16
-
-	// Storing one by one would change what a later part reads.
-	s[4], s[5] = s[5], s[4]
-	i, s[i] = 17, 18
-
-	// docs/KnownIssues.md: the earlier store is lost when the later one panics.
-	s[0], s[6] = call(), 19
-	s[0], s[7] = p.x, 20
-	s[0], s[i] = pair()
-
-	return local + i
+func reached(x int, c chan int, p *int) {
+	read := func() int { return x }
+	x, a := 10, read()
+	x, b := 11, <-c
+	x, g := 16, x+1
+	x, h := 17, unsafe.Pointer(uintptr(call()))
+	u := 1
+	set(&u)
+	u, d := 12, call()
+	t := tally{}
+	inc := t.inc
+	t, e := tally{13}, inc()
+	arr := [2]int{1, 2}
+	view := arr[:]
+	arr, f := [2]int{3, 4}, total(view)
+	use(a, b, d, e, f, g, int(uintptr(h)), x, u, t.n, arr[0])
 }
 
-func defines(x int) int {
-	read := func() int { return x }
-	x, y := 21, read()
+func set(p *int) { *p = 2 }
+
+func use(...int) {}
+
+func named(n int) (res int) {
+	res, a := 14, call()
+	return a
+}
+
+var global int
+
+func blanks() { global, _ = 15, call() }
+
+func notReached(s []int, z int32) {
 	n := 1
-	n, z := 22, call()
-	return x + y + n + z
+	n, a := 20, call()
+	x := 1
+	read := func() int { return x }
+	x, f := 21, func() int { return call() }
+	x, b := 22, int64(z)
+	x, l := 23, len(s)
+	func() {
+		own := 1
+		own, g := 24, call()
+		use(own, g)
+	}()
+	use(n, a, x, f(), int(b), l, read())
+}
+
+func plainStores(s []int, p, q *tally) {
+	s[0], s[1] = 30, 31
+	p.n, q.n = 32, 33
+}
+
+func variadic(xs ...int) int {
+	read := func() int { return xs[0] }
+	xs, a := []int{1}, read()
+	return a + len(xs)
 }
 `
 
-// TestAssignStoreOrderForms holds which form each multiple assignment takes. The kept forms at the end are the ones the
-// Known issues entry "A multiple assignment that panics can lose the stores before the panic" names: when one of them
-// changes, compare the shape with go run and update the entry.
+// TestAssignStoreOrderForms holds which form each multiple assignment takes. One C# deconstruction is needed where a
+// later right-hand side can reach a reused variable (each guard of defineStoresEarly has a line in reached, named or
+// blanks), and a := in notReached keeps one statement per target.
 func TestAssignStoreOrderForms(t *testing.T) {
 	emitted := readGenerated(t, filepath.Join(convertKnownIssueModule(t, "aso", map[string]string{"aso.go": assignStoreOrderFixture}), "aso.cs"))
 	var lines []string
@@ -71,28 +99,27 @@ func TestAssignStoreOrderForms(t *testing.T) {
 	flat := strings.Join(lines, "\n")
 
 	for _, want := range []string{
-		"s[0] = 1;\ns[1] = 2;",
-		"r = 3;\ns[2] = 4;",
-		"p.x = 5;\nq.y = 6;",
-		"(s[9], s[8]) = (7, 8);",
-		"(p.x, p.y) = (11, 12);",
-		"(a[0], a[1]) = (13, 14);",
-		"(local, s[3]) = (15, 16);",
-		"(s[4], s[5]) = (s[5], s[4]);",
-		"(i, s[i]) = (17, 18);",
-		"(s[0], s[6]) = (call(), 19);",
-		"(s[0], s[7]) = (p.x, 20);",
-		"(s[0], s[i]) = pair();",
-		"(x, nint y) = (21, read());",
-		"n = 22;\nnint z = call();",
+		"(x, nint a) = (10, read());",
+		"(x, nint b) = (11, ᐸꟷ(c));",
+		"(x, nint g) = (16, x + 1);",
+		"(x, @unsafe.Pointer h) = (17, ",
+		"(u, nint d) = (12, call());",
+		"(t, nint e) = (new tally(13), inc());",
+		"(var arrᴛ1, nint f) = (array<nint>([3, 4]), total(view));\narr.Assign(arrᴛ1);",
+		"(res, nint a) = (14, call());",
+		"(global, _) = (15, call());",
+		"n = 20;\nnint a = call();",
+		"x = 21;\nvar f = ",
+		"x = 22;\nvar b = (int64)z;",
+		"x = 23;\nnint l = len(s);",
+		"own = 24;\nnint g = call();",
+		"(s[0], s[1]) = (30, 31);",
+		"(p.n, q.n) = (32, 33);",
+		"var xs = xsʗp.slice();\n\n[GoFunc(\"variadic.func1\")] nint read() => xs[0];\n(xs, nint a) = (slice<nint>([1]), read());",
 	} {
 		if !strings.Contains(flat, want) {
 			t.Errorf("missing %q", want)
 		}
-	}
-
-	if strings.Count(flat, "] = 9;") != 0 {
-		t.Error("two stores to one map were split, though the second cannot panic")
 	}
 
 	if t.Failed() {

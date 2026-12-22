@@ -1,6 +1,5 @@
-// The two phases of Go's assignment: every operand on the left and every expression on the right is evaluated first, and
-// then the stores happen from left to right. A := that reuses a variable must not let a later call see the new value, and
-// a store that panics must keep the stores before it.
+// Go evaluates every expression on the right of an assignment before it stores anything, so a := that reuses a variable
+// must not let a later call see the new value.
 package main
 
 import (
@@ -10,21 +9,9 @@ import (
 
 type point struct{ x, y int }
 
-type stack struct {
-	items []int
-	top   *point
-}
+type counter struct{ n int }
 
-func (s *stack) pop() (v int) {
-	v, s.items = s.items[len(s.items)-1], s.items[:len(s.items)-1]
-	return
-}
-
-func recovered(f func()) (msg string) {
-	defer func() { msg = fmt.Sprint(recover()) }()
-	f()
-	return "no panic"
-}
+func (c *counter) inc() int { c.n++; return c.n }
 
 func bump(p *int) int { *p += 10; return *p }
 
@@ -125,9 +112,9 @@ func blankTargets() {
 	fmt.Println("blank and element", n, seen, xs)
 }
 
-var counter int
+var calls int
 
-func count() int { counter++; return counter }
+func count() int { calls++; return calls }
 
 var atPackageLevel = func() string {
 	a := 1
@@ -136,47 +123,121 @@ var atPackageLevel = func() string {
 	return fmt.Sprint("package level ", a, b)
 }
 
-// The stores of an assignment happen left to right, so a store that panics keeps the ones before it.
-func storesInOrder() {
-	x := []int{1, 2, 3}
-	fmt.Println(recovered(func() { x[1], x[3] = 4, 5 }), x)
-	fmt.Println(recovered(func() { x[3], x[0] = 6, 7 }), x)
-	i := 0
-	fmt.Println(recovered(func() { i, x[5] = 9, 9 }), i)
-	var p *point
-	fmt.Println(recovered(func() { x[2], p.x = 8, 1 }), x)
-	var m map[string]int
-	ok := false
-	fmt.Println(recovered(func() { ok, m["k"] = true, 1 }), ok)
-	q := &point{1, 2}
-	fmt.Println(recovered(func() { q.x, q.y, p.y = 10, 20, 30 }), *q)
-	s := "old"
-	fmt.Println(recovered(func() { s, x[4] = "new", 0 }), s)
-	var arr [3]int
-	at := 3
-	fmt.Println(recovered(func() { arr[0], arr[at] = 1, 1 }), arr)
+func total(xs []int) (sum int) {
+	for _, x := range xs {
+		sum += x
+	}
+	return
 }
 
-func stillSimultaneous() {
-	a, b := 1, 2
-	a, b = b, a
-	xs := []int{1, 2, 3}
-	xs[0], xs[2] = xs[2], xs[0]
-	i := 0
-	i, xs[i] = 1, 20
-	st := &stack{items: []int{1, 2, 3}, top: &point{1, 2}}
-	fmt.Println(a, b, xs, i, st.pop(), st.pop(), st.items)
-	st.top.x, st.top.y = st.top.y, st.top.x
-	st.top, st.top.x = &point{7, 7}, 99
-	fmt.Println(*st.top)
-	fib := func(n int) int {
-		p, q := 0, 1
-		for ; n > 0; n-- {
-			p, q = q, p+q
-		}
-		return p
+// No function literal names the variable here: the method value and the slice hold its address.
+func reachedByAddress() {
+	c := counter{1}
+	inc := c.inc
+	c, n := counter{10}, inc()
+	fmt.Println("method value", c, n)
+	arr := [3]int{1, 2, 3}
+	window := arr[:]
+	arr, sum := [3]int{7, 8, 9}, total(window)
+	fmt.Println("array slice", arr, sum, window)
+}
+
+// The caller reads a named result after the panic, and nothing else in the function reaches it.
+func resultAfterPanic(n int) (res int, err error) {
+	fail := func() int { panic("late") }
+	defer func() { recover() }()
+	res = n
+	res, extra := n*2, fail()
+	return res, fmt.Errorf("%d", extra)
+}
+
+func first[T comparable](xs []T, want T, next func() T) (T, bool) {
+	cur := xs[0]
+	matches := func() bool { return cur == want }
+	cur, matched := next(), matches()
+	return cur, matched
+}
+
+func moreTypes() {
+	var small uint8 = 250
+	step := func() uint8 { small += 3; return small }
+	small, b, c, d, e, f, g, h, i := step(), step(), step(), step(), step(), step(), step(), step(), step()
+	fmt.Println("nine", small, b, c, d, e, f, g, h, i)
+	var err error = fmt.Errorf("start")
+	text := func() string { return err.Error() }
+	err, was := nil, text()
+	fmt.Println("nil error", err, was)
+	var v any = 1
+	get := func() any { return v }
+	v, old := "text", get()
+	fmt.Println("any", v, old)
+	m := map[string]int{"k": 1}
+	look := func() int { return m["k"] }
+	m, k := map[string]int{"k": 2}, look()
+	fmt.Println("map", m, k)
+	fmt.Println(first([]string{"q"}, "q", func() string { return "w" }))
+}
+
+func inLoops() {
+	for i := range 2 {
+		s := fmt.Sprint(i)
+		add := func() string { s += "-"; return s }
+		s, t := add(), add()
+		func() {
+			s, u := s+"in", add()
+			fmt.Println("shadowed", s, u)
+		}()
+		fmt.Println("loop", s, t)
 	}
-	fmt.Println(fib(20))
+	depth := 1
+	var down func(int) int
+	down = func(n int) int {
+		if n == 0 {
+			return depth
+		}
+		depth, below := n, down(n-1)
+		return depth*10 + below
+	}
+	depth, r := down(1), down(2)
+	fmt.Println("recursive", depth, r)
+}
+
+// A variadic parameter that a function literal captures and a := reuses.
+func variadic(xs ...int) {
+	see := func() int { return xs[0] }
+	xs, x := []int{5}, see()
+	fmt.Println("variadic", xs, x, see())
+}
+
+func variadicLiterals() {
+	lit := func(n int, xs ...string) {
+		add := func() { xs = append(xs, "x") }
+		add()
+		xs, size := xs[1:], len(xs)
+		add()
+		fmt.Println("variadic literal", n, xs, size)
+	}
+	lit(1, "p", "q")
+	func(xs ...int) {
+		see := func() int { return xs[0] }
+		xs, x := []int{5}, see()
+		fmt.Println("called in place", xs, x)
+	}(1, 2)
+}
+
+// An = reads every location on the left before it stores: a call in a later target sees the old values, and a panic
+// there comes before any store.
+func laterTargets() {
+	x := []int{1, 2, 3}
+	at := func() int { return x[0] }
+	x[0], x[at()] = 2, 50
+	fmt.Println("call in a later index", x)
+	func() {
+		defer func() { recover() }()
+		var none [][]int
+		x[0], none[len(x)][0] = 100, 200
+	}()
+	fmt.Println("panic in a later index", x)
 }
 
 func main() {
@@ -186,8 +247,13 @@ func main() {
 	reuseOther()
 	fmt.Println(reuseResult(3))
 	blankTargets()
-	counter, _ = count(), count()
-	fmt.Println(counter, atPackageLevel())
-	storesInOrder()
-	stillSimultaneous()
+	calls, _ = count(), count()
+	fmt.Println(calls, atPackageLevel())
+	reachedByAddress()
+	fmt.Println(resultAfterPanic(3))
+	moreTypes()
+	inLoops()
+	variadic(1, 2)
+	variadicLiterals()
+	laterTargets()
 }

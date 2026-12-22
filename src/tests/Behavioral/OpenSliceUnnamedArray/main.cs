@@ -76,8 +76,7 @@ internal static void main() {
     arm("G", [GoFunc("main.func7")] () => {
         ref var words = ref heap(new array<uint16>(2), out var Ꮡwords);
         var b = @unsafe.Pointer.View<byte>(@unsafe.Pointer.FromPinnedBox(Ꮡwords), 2, 4);
-        b[0] = 0x34;
-        b[1] = 0x12;
+        (b[0], b[1]) = (0x34, 0x12);
         fmt.Printf("G %d %#x\n"u8, len(b), words[1]);
     });
 }

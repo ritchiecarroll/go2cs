@@ -90,9 +90,7 @@ internal static void sliceValue() {
 
     foreach (var (i, v) in range(s)) {
         if (i == 0) {
-            s[1] = 91;
-            s[2] = 92;
-            s[3] = 93;
+            (s[1], s[2], s[3]) = (91, 92, 93);
         }
 
         fmt.Println("sliceValue", i, v);

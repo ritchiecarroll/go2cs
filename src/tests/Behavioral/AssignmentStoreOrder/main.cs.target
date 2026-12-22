@@ -2,6 +2,8 @@ namespace go;
 
 using fmt = fmt_package;
 using strings = strings_package;
+using ꓸꓸꓸnint = variadic<nint>;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class main_package {
 
@@ -9,25 +11,14 @@ partial struct point {
     internal nint x, y;
 }
 
-partial struct stack {
-    internal slice<nint> items;
-    internal ж<point> top;
+partial struct counter {
+    internal nint n;
 }
 
-internal static nint /*v*/ pop(this ref stack s) {
-    nint v = default;
-
-    (v, s.items) = (s.items[len(s.items) - 1], s.items.slice(0, len(s.items) - 1));
-    return v;
+internal static nint inc(this ref counter c) {
+    c.n++;
+    return c.n;
 }
-
-internal static @string /*msg*/ recovered(Action f) { @string msg = default; GoFrame ᒐ = default; try {
-    defer([GoFunc("recovered.func1")] () => {
-        msg = fmt.Sprint(recover());
-    }, ref ᒐ);
-    f();
-    msg = "no panic";
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return msg; }
 
 internal static nint bump(ref nint p) {
     p += 10;
@@ -160,11 +151,11 @@ internal static void blankTargets() {
     fmt.Println("blank and element", n, seen, xs);
 }
 
-internal static nint counter;
+internal static nint calls;
 
 internal static nint count() {
-    counter++;
-    return counter;
+    calls++;
+    return calls;
 }
 
 [GoLazy] partial class lazyᴛatPackageLevel { internal static Func<@string> atPackageLevel = [GoFunc("init.func1")] () => {
@@ -177,81 +168,154 @@ internal static nint count() {
     return fmt.Sprint("package level ", a, b);
 }; }
 
-internal static void storesInOrder() {
-    var x = slice<nint>([1, 2, 3]);
-    var xʗ1 = x;
-    fmt.Println(recovered([GoFunc("storesInOrder.func1")] () => {
-        xʗ1[1] = 4;
-        xʗ1[3] = 5;
-    }), x);
-    var xʗ2 = x;
-    fmt.Println(recovered([GoFunc("storesInOrder.func2")] () => {
-        (xʗ2[3], xʗ2[0]) = (6, 7);
-    }), x);
-    nint i = 0;
-    var xʗ3 = x;
-    fmt.Println(recovered([GoFunc("storesInOrder.func3")] () => {
-        i = 9;
-        xʗ3[5] = 9;
-    }), i);
-    ж<point> p = default;
-    var pʗ1 = p;
-    var xʗ4 = x;
-    fmt.Println(recovered([GoFunc("storesInOrder.func4")] () => {
-        xʗ4[2] = 8;
-        pʗ1.x = 1;
-    }), x);
-    map<@string, nint> m = default;
-    var ok = false;
-    var mʗ1 = m;
-    fmt.Println(recovered([GoFunc("storesInOrder.func5")] () => {
-        ok = true;
-        mʗ1["k"] = 1;
-    }), ok);
-    var q = Ꮡ(new point(1, 2));
-    var pʗ2 = p;
-    var qʗ1 = q;
-    fmt.Println(recovered([GoFunc("storesInOrder.func6")] () => {
-        qʗ1.x = 10;
-        qʗ1.y = 20;
-        pʗ2.y = 30;
-    }), q.Value);
-    @string s = "old";
-    var xʗ5 = x;
-    fmt.Println(recovered([GoFunc("storesInOrder.func7")] () => {
-        s = "new";
-        xʗ5[4] = 0;
-    }), s);
-    ref var arr = ref heap(new array<nint>(3), out var Ꮡarr);
-    nint at = 3;
-    fmt.Println(recovered([GoFunc("storesInOrder.func8")] () => {
-        Ꮡarr.Value[0] = 1;
-        Ꮡarr.Value[at] = 1;
-    }), arr.Clone());
+internal static nint /*sum*/ total(slice<nint> xs) {
+    nint sum = default;
+
+    foreach (var (_, x) in range(xs)) {
+        sum += x;
+    }
+    return sum;
 }
 
-internal static void stillSimultaneous() {
-    nint a = 1;
-    nint b = 2;
-    (a, b) = (b, a);
-    var xs = slice<nint>([1, 2, 3]);
-    (xs[0], xs[2]) = (xs[2], xs[0]);
-    nint i = 0;
-    (i, xs[i]) = (1, 20);
-    var st = Ꮡ(new stack(items: [1, 2, 3], top: Ꮡ(new point(1, 2))));
-    fmt.Println(a, b, xs, i, st.pop(), st.pop(), st.items);
-    (st.top.x, st.top.y) = (st.top.y, st.top.x);
-    (st.top, st.top.x) = (Ꮡ(new point(7, 7)), 99);
-    fmt.Println(st.top.Value);
-    [GoFunc("stillSimultaneous.func1")] nint fib(nint n) {
-        nint p = 0;
-        nint q = 1;
-        for (; n > 0; n--) {
-            (p, q) = (q, p + q);
-        }
-        return p;
+internal static partial void reachedByAddress() {
+    ref var c = ref heap<counter>(new counter(1), out var Ꮡc);
+    var inc = Ꮡc.inc;
+    (c, nint n) = (new counter(10), inc());
+    fmt.Println("method value", c, n);
+    var arr = array<nint>([1, 2, 3]);
+    var window = arr[..];
+    (var arrᴛ1, nint sum) = (array<nint>([7, 8, 9]), total(window));
+    arr.Assign(arrᴛ1);
+    fmt.Println("array slice", arr, sum, window);
+}
+
+internal static (nint res, error err) resultAfterPanic(nint n) { nint res = default; error err = default; GoFrame ᒐ = default; try {
+    [GoFunc("resultAfterPanic.func1")] nint fail() {
+        throw panic("late");
     }
-    fmt.Println(fib(20));
+    defer([GoFunc("resultAfterPanic.func2")] () => {
+        recover();
+    }, ref ᒐ);
+    res = n;
+    (res, nint extra) = (n * 2, fail());
+    (res, err) = (res, fmt.Errorf("%d"u8, extra));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (res, err); }
+
+internal static (T, bool) first<T>(slice<T> xs, T want, Func<T> next) {
+    want = want.ΔCopy();
+
+    ref var cur = ref heap<T>(xs[0].ΔCopy(), out var Ꮡcur);
+    [GoFunc("first[...].func1")] bool matches() => AreEqual(Ꮡcur.ValueSlot, want);
+    (cur, var matched) = (next(), matches());
+    return (cur.ΔCopy(), matched);
+}
+
+// Hoisted @string literals (single allocation; Go keeps these in RODATA)
+private static readonly object textˢ = (@string)"text"u8;
+
+internal static void moreTypes() {
+    uint8 small = 250;
+    [GoFunc("moreTypes.func1")] uint8 step() {
+        small += 3;
+        return small;
+    }
+    (small, var b, var c, var d, var e, var f, var g, var h, var i) = (step(), step(), step(), step(), step(), step(), step(), step(), step());
+    fmt.Println("nine", small, b, c, d, e, f, g, h, i);
+    ref var err = ref heap<error>(out var Ꮡerr);
+
+    err = fmt.Errorf("start"u8);
+    [GoFunc("moreTypes.func2")] @string text() => Ꮡerr.ValueSlot.Error();
+    (err, @string was) = (default, text());
+    fmt.Println("nil error", err, was);
+    ref var v = ref heap<any>(out var Ꮡv);
+    v = (nint)1;
+    [GoFunc("moreTypes.func3")] any get() => Ꮡv.ValueSlot;
+    (v, var old) = (textˢ, get());
+    fmt.Println("any", v, old);
+    ref var m = ref heap<map<@string, nint>>(new map<@string, nint>{["k"] = 1}, out var Ꮡm);
+    [GoFunc("moreTypes.func4")] nint look() => Ꮡm.ValueSlot["k"];
+    (m, nint k) = (new map<@string, nint>{["k"] = 2}, look());
+    fmt.Println("map", m, k);
+    var (ᴛ1, ᴛ2) = first(slice<@string>(["q"]), (@string)"q", [GoFunc("moreTypes.func5")] @string () => "w");
+    fmt.Println(ᴛ1, ᴛ2);
+}
+
+internal static void inLoops() {
+    foreach (var i in range(2)) {
+        @string s = fmt.Sprint(i);
+        [GoFunc("inLoops.func1")] @string add() {
+            s += "-"u8;
+            return s;
+        }
+        (s, @string t) = (add(), add());
+        var addʗ1 = add;
+        func([GoFunc("inLoops.func2")] () => {
+            var evalᴛ1 = addʗ1();
+            @string sΔ1 = s + "in"u8;
+            @string u = evalᴛ1;
+            fmt.Println("shadowed", sΔ1, u);
+        })();
+        fmt.Println("loop", s, t);
+    }
+    nint depth = 1;
+    ref var down = ref heap<Func<nint, nint>>(out var Ꮡdown);
+    down = [GoFunc("inLoops.func3")] (nint n) => {
+        if (n == 0) {
+            return depth;
+        }
+        nint depthΔ1 = n;
+        nint below = Ꮡdown.ValueSlot(n - 1);
+        return depthΔ1 * 10 + below;
+    };
+    (depth, nint r) = (down(1), down(2));
+    fmt.Println("recursive", depth, r);
+}
+
+internal static void variadic(params ꓸꓸꓸnint xsʗp) {
+    var xs = xsʗp.slice();
+
+    [GoFunc("variadic.func1")] nint see() => xs[0];
+    (xs, nint x) = (slice<nint>([5]), see());
+    var evalᴛ1 = see();
+    fmt.Println("variadic", xs, x, evalᴛ1);
+}
+
+internal static void variadicLiterals() {
+    [GoFunc("variadicLiterals.func1")] void lit(nint n, params ꓸꓸꓸstring xsʗp) {
+        var xs = xsʗp.slice();
+        [GoFunc("variadicLiterals.func1.1")] void add() {
+            xs = append(xs, (@string)"x");
+        }
+        add();
+        (xs, nint size) = (xs[1..], len(xs));
+        add();
+        fmt.Println("variadic literal", n, xs, size);
+    }
+    lit(1, "p", "q");
+    ((Actionꓸꓸꓸ<nint>)([GoFunc("variadicLiterals.func2")] (params ꓸꓸꓸnint xsʗp) => {
+        var xs = xsʗp.slice();
+        [GoFunc("variadicLiterals.func2.1")] nint see() => xs[0];
+        (xs, nint x) = (slice<nint>([5]), see());
+        fmt.Println("called in place", xs, x);
+    }))(1, 2);
+}
+
+internal static void laterTargets() {
+    var x = slice<nint>([1, 2, 3]);
+    var xʗ1 = x;
+    [GoFunc("laterTargets.func1")] nint at() => xʗ1[0];
+    var evalᴛ1 = at();
+    (x[0], x[evalᴛ1]) = (2, 50);
+    fmt.Println("call in a later index", x);
+    var xʗ2 = x;
+    func([GoFunc("laterTargets.func2")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("laterTargets.func2.1")] () => {
+            recover();
+        }, ref ᒐ);
+        slice<slice<nint>> none = default;
+        (xʗ2[0], none[len(xʗ2)][0]) = (100, 200);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
+    fmt.Println("panic in a later index", x);
 }
 
 internal static partial void main() {
@@ -259,14 +323,20 @@ internal static partial void main() {
     reuseAddress();
     reuseString();
     reuseOther();
-    var (ᴛ1, ᴛ2) = reuseResult(3);
-    fmt.Println(ᴛ1, ᴛ2);
+    var (ᴛ3, ᴛ4) = reuseResult(3);
+    fmt.Println(ᴛ3, ᴛ4);
     blankTargets();
-    (counter, _) = (count(), count());
+    (calls, _) = (count(), count());
     var evalᴛ1 = atPackageLevel();
-    fmt.Println(counter, evalᴛ1);
-    storesInOrder();
-    stillSimultaneous();
+    fmt.Println(calls, evalᴛ1);
+    reachedByAddress();
+    var (ᴛ5, ᴛ6) = resultAfterPanic(3);
+    fmt.Println(ᴛ5, ᴛ6);
+    moreTypes();
+    inLoops();
+    variadic(1, 2);
+    variadicLiterals();
+    laterTargets();
 }
 
 } // end main_package

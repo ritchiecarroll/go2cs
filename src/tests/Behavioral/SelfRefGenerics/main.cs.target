@@ -128,9 +128,7 @@ internal static void main() {
     var a = Ꮡ(new gnode(g: g, name: "a"));
     var b = Ꮡ(new gnode(g: g, name: "b"));
     var c = Ꮡ(new gnode(name: "c"));
-    a.next = b;
-    b.next = c;
-    c.next = a;
+    (a.next, b.next, c.next) = (b, c, a);
     g.head = a;
     fmt.Println(g.Labels());
 }
