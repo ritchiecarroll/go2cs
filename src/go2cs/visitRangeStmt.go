@@ -792,11 +792,7 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 		}
 
 		if rangeIsNamedType || v.exprIsMethodGroup(rangeStmt.X) {
-			// The method-group conversion binds golib's Action<Func<…>> overloads, but C#
-			// cannot infer T from a method group's PARAMETERS — spell the type arguments out
-			// from the yield signature: `range<nint>(countdown(5).Invoke)`. A function or method
-			// ranged by its name (`for x := range seq`) is a method group already: `range<nint>(seq)`.
-
+			// C# cannot infer T from a method group's PARAMETERS: `range<nint>(countdown(5).Invoke)`, `range<nint>(seq)`.
 			if sig, ok := rangeType.(*types.Signature); ok && sig.Params().Len() == 1 {
 				if yieldSig, ok := sig.Params().At(0).Type().Underlying().(*types.Signature); ok && yieldSig.Params().Len() > 0 {
 					var elems []string
