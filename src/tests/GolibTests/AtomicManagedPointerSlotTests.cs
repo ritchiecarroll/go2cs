@@ -36,7 +36,7 @@ public class AtomicManagedPointerSlotTests
         atomic.StorePointer(Ꮡslot, Ꮡx);
 
         Assert.AreSame(Ꮡx, Ꮡslot.ValueSlot, "the slot holds the stored pointer");
-        Assert.AreSame(Ꮡx, atomic.LoadPointer(Ꮡslot), "and LoadPointer reads it back");
+        Assert.AreSame(Ꮡx, @unsafe.Pointer.To<nint>(atomic.LoadPointer(Ꮡslot)), "and (*T)(LoadPointer) reads it back");
     }
 
     [TestMethod]
