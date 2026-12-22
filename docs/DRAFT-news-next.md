@@ -411,6 +411,10 @@
   of the length asked for. [Known issues](KnownIssues.md#some-assertions-to-a-type-that-holds-an-array-ignore-its-length)
   lists the forms that still ignore a length, such as an assertion to a type parameter in an exported generic function.
   <!-- golib's sized assertion overloads and _ᶠ; rows AssertExactType, GolibTests.SizedAssertionTests. -->
+- SEAT claude/p5-generic-anon-struct-field — **A generic struct may hold an unnamed struct over its type parameters.**
+  `type Cache[K comparable, V any] struct{ entries []struct{ k K; v V } }`, a common way to write a cache or a queue,
+  converted and did not build (CS0246). It builds now, and so does a method that writes the same struct again.
+  <!-- src/go2cs/genericStructLift.go; row GenericUnnamedStructFields, TestGenericStructUnnamedFieldLiftIsGeneric. -->
 - SEAT claude/p5-gen-struct-lookup — **A large converted package compiles in a fraction of the time.** The source
   generator searched the whole package again for every struct it filled in. It now reads the package once. The converted
   `runtime` package compiled in about 10 minutes and takes about 2 on the same machine; the generated code is the same.
@@ -575,6 +579,12 @@
   Go. The value a literal gives a blank field is evaluated and dropped, so printing `T{1, 7}` gives `{1 0}`.
   <!-- go2cs-gen StructTypeTemplate, ComparedMembers and GenerateConstructor; behavioral row GenericStructEquality
        (blank.go). C3's find, COORD 20261221T231603Z. -->
+- SEAT claude/g-defer-deref-param — **Fixed: `defer f(*p)` and `go f(*p)` with a pointer parameter `p` compile.** When a
+  function only dereferences a pointer parameter, a deferred or `go` call that took `*p`, `**pp` or `(*p)[i]` as an
+  operand named a variable the C# does not declare (CS0103). The operand now reads the value when the statement runs,
+  as in Go.
+  <!-- src/go2cs/convStarExpr.go, the parameter shortcut's lambda arm, which now has the ref-lowered guard convIdent's has;
+       behavioral row DeferDerefParam. Found as A's NOTE 2 on the L1 follow-ups (a ***int parameter); G, 2026-12-21. -->
 - SEAT claude/p2-value-constraint-proxy — **A func type, or another package's value type, satisfies a method
   constraint.** `func show[S fmt.Stringer](s S)` called with a `time.Duration`, or `func run[S Server](s S)` called with
   an `http.HandlerFunc`-style func type, stopped the C# build with CS0311 or CS0315. Both now build and answer as in Go,

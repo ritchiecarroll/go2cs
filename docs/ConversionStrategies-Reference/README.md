@@ -320,6 +320,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
 - **[Struct Types](struct-types.md)**
   - [Lifted anonymous structs embedding an interface](struct-types.md#lifted-anonymous-structs-embedding-an-interface)
   - [An anonymous struct lifts from ANY depth of its declared type](struct-types.md#an-anonymous-struct-lifts-from-any-depth-of-its-declared-type)
+  - [A generic struct's field of an unnamed struct lifts generic over the parameters it names](struct-types.md#a-generic-structs-field-of-an-unnamed-struct-lifts-generic-over-the-parameters-it-names)
   - [A defined map type lifts an anonymous key or value, as a defined array lifts its element](struct-types.md#a-defined-map-type-lifts-an-anonymous-key-or-value-as-a-defined-array-lifts-its-element)
   - [A global addressed only by the package's own `_test.go` is still heap-boxed](struct-types.md#a-global-addressed-only-by-the-packages-own-_testgo-is-still-heap-boxed)
   - [Astral rune literals](struct-types.md#astral-rune-literals)
