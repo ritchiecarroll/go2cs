@@ -4556,6 +4556,7 @@ parameter takes the prefix of any other rename:
 func tp2[int any](v int) int { return v }
 ```
 
+<!-- source: src/tests/Behavioral/PredeclaredNameShadows/typeparams.cs.target:14-18 -->
 ```csharp
 internal static Δint tp2<Δint>(Δint v) {
     v = v.ΔCopy();
