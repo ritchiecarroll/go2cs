@@ -741,8 +741,8 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
 
     // A length Go refuses is refused first, by the constructor this feeds (makeslice's order).
     private static nint WrittenCapacity(nint length, nint capacity) =>
-        capacity < 0 && length >= 0 && (length <= Array.MaxLength || GoZeroSizeFacts<T>.IsZeroSize)
-            ? throw RuntimeErrorPanic.MakeSliceCapOutOfRange()
+        capacity < 0 && length >= 0
+            ? throw RuntimeErrorPanic.MakeSliceRefused(length, nint.MinValue, GoZeroSizeFacts<T>.IsZeroSize ? 0 : Unsafe.SizeOf<T>())
             : capacity;
 
     public slice(nint length, nint capacity = -1, nint low = 0)
@@ -783,7 +783,7 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
         }
 
         if (length < 0 || length > Array.MaxLength)
-            throw RuntimeErrorPanic.MakeSliceLenOutOfRange();
+            throw RuntimeErrorPanic.MakeSliceRefused(length, capacity, Unsafe.SizeOf<T>());
 
         if (capacity > Array.MaxLength)
             throw RuntimeErrorPanic.MakeSliceCapOutOfRange();
@@ -2290,6 +2290,14 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
     public static slice<T> slice<T>(this IEnumerable<T> source, nint low, nint high, nint max)
     {
         return AllocationCounter.Materialize(source).slice(low, high, max);
+    }
+
+    // slice of an INDEX-KEYED slice literal whose element's zero value has to be constructed: `[][2]int{2: {1, 2}}` has
+    // `[2]int` zeros at 0 and 1. Enumerating a SparseArray yields `default!` for a gap, so the set positions are asked
+    // for directly, as the array form does (ArrayExtensions.array(SparseArray, int, Func)).
+    public static slice<T> slice<T>(this SparseArray<T> source, Func<T> elementFactory)
+    {
+        return source.array(source.Count, elementFactory).slice();
     }
 
     // slice of a Go array helper function — bounds are RELATIVE to the array's own WINDOW, and the

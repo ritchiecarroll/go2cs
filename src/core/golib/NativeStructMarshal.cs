@@ -501,7 +501,7 @@ namespace go;
             {
                 case GoReflect.Pointer:
                 case GoReflect.UnsafePointer:
-                    if (field.Read(structValue) is not (null or INilPointer { IsNilPointer: true }))
+                    if (!IsNilGoValue(field.Read(structValue)))
                         return false;
 
                     break;

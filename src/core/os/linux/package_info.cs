@@ -102,7 +102,7 @@ using static go.os_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("os/dir.go", "dir.cs", "ABpQABECgpSCuJQAAiQAEgKClIK4lAACIgAKAoKUgpSUAAIQ0oKClKSChgACKAARAoKCpoKClJSUpIKClKSCgpSSgoKUgoKmgoKUpA==", "122-124:1;146-189:1", "", "", "123:17,176:25")]
+[assembly: GoPositionMap("os/dir.go", "dir.cs", "ABpQABECgpSCuJQAAiQAEgKClIK4lAACIgAKAoKUgpSUAAIQ0oKClKSChgACKAARAoKCpoKClJSUpIKClKSCgpSSgoKUgoKmgoKUpA==", "122-124:1;146-189:1", "", "", "123:17")]
 [assembly: GoPositionMap("os/dir_unix.go", "dir_unix.cs", "AB5ApoLIgoKCuKSSgoKClIKCgriCkoIACxiCppSCgoKCgoKUlIKCyoKCgpSCgoKC7oKUgoKClIKCgoK4gpSClIKCgoKmlIKUlIKmlIKUuIKUqJKClIKUpoKUpKSkpMiClKSkpKQ=")]
 [assembly: GoPositionMap("os/dirent_linux.go", "dirent_linux.cs", "AAsYgqaCpoKCgpSmgoKClIKUpKSkpKSklA==")]
 [assembly: GoPositionMap("os/eloop_other.go", "eloop_other.cs", "AAsekpSUlIKm")]

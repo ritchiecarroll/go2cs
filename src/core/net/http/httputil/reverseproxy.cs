@@ -507,7 +507,7 @@ internal static partial void ServeHTTP⁔(/*this*/ ж<ReverseProxy> Ꮡp, http.R
         // any Read in flight after the handle returns, in practice it's safe to
         // read after closing it.
         var outreqʗ1 = outreq;
-        defer(ᴛ0 => ᴛ0.Close(), outreqʗ1.Body, ref ᒐ);
+        deferᶠ(outreqʗ1.Body.Close, ref ᒐ);
     }
     if (outreq.Header == nil) {
         outreq.Header = new http.Header(0); // Issue 33142: historical behavior was to always allocate
@@ -675,7 +675,7 @@ internal static partial void ServeHTTP⁔(/*this*/ ж<ReverseProxy> Ꮡp, http.R
     err = Ꮡp.copyResponse(rw, res.Body, evalᴛ7);
     if (err != nil) {
         var resʗ1 = res;
-        defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+        deferᶠ(resʗ1.Body.Close, ref ᒐ);
         // Since we're streaming the response, if we run into an error all we can do
         // is abort the request. Issue 23643: ReverseProxy should use ErrAbortHandler
         // on read error while copying body.
@@ -978,7 +978,7 @@ internal static partial void handleUpgradeResponse⁔(/*this*/ ж<ReverseProxy> 
         return;
     }
     var connʗ1 = conn;
-    defer(() => connʗ1.Close(), ref ᒐ);
+    deferᶠ(connʗ1.Close, ref ᒐ);
 
     copyHeader(rw.Header(), res.Header);
 

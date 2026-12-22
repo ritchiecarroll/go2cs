@@ -272,10 +272,10 @@ for (nint iᴛ1 = 0; iᴛ1 < 3; iᴛ1++) {
     var i = iᴛ1;                    // this iteration's own i
     c[i] = dial(i);
     var cʗ1 = c;                    // the capture snapshot of the array
-    defer(ᴛ0 => ᴛ0.Close(), cʗ1[i], ref ᒐ);  // the element is read at the defer statement
+    deferᶠ(cʗ1[i].Close, ref ᒐ);    // the element is read at the defer statement
 }
 ```
-<!-- shape: src/tests/Behavioral/DeferLoopCapture/main.cs.target:62 `defer(ᴛ0 => ᴛ0.Close(), cʗ1[i], ref ᒐ);`
+<!-- shape: src/tests/Behavioral/DeferLoopCapture/main.cs.target:62 `deferᶠ(cʗ1[i].Close, ref ᒐ);`
 (deferIndexedReceiverInLoop, :58 `for (nint iᴛ1 = 0; iᴛ1 < 3; iᴛ1++) {`), the fixture's conn construction written
 as dial(i). -->
 
@@ -412,6 +412,44 @@ carries the boxed form for a clause variable whose address is taken (`p := &i`).
      2026-12-01 (P3 CHANGES on 46c578bed2f, COORD 055959Z): a loop inside a func literal kept the snapshot, since the
      walk counted the declaring literal as a capture; at 46c578bed2f the five literal rows read 1 2 for 11 12,
      2 1 for 12 11, and 1 11 / 0 11 22 for the clause loops. -->
+
+## A variable that a backward `goto` declares again starts a C# block
+
+Go makes a new variable each time a declaration runs. In a loop written with a label and a `goto`, each function literal
+keeps the variables of its own pass:
+
+<!-- source: src/tests/Behavioral/GotoLoopVariables/main.go:26-32 -->
+```go
+again:
+	x := i
+	fs = append(fs, func() int { return x })
+	i++
+	if i < 3 {
+		goto again
+	}
+```
+
+C# makes the captured variables of a block once, when the block is entered, and a `goto` inside it does not enter it
+again, so every literal would see the last `x`. The declaration therefore starts a block, which runs to the end of the
+enclosing one, and the `goto` leaves it (`gotoLoopBlocks.go`):
+
+<!-- source: src/tests/Behavioral/GotoLoopVariables/main.cs.target:32-39 -->
+```csharp
+again:
+    {
+        nint x = i;
+        fs = append(fs, [GoFunc("simple.func1")] () => x);
+        i++;
+        if (i < 3) {
+            goto again;
+        }
+```
+
+No jump can enter the block, because Go refuses a `goto` that passes over a declaration. The block is written only where
+a function literal names the variable. A method value and the method of a `go` statement take their receiver in a C#
+local ahead of the statement, which needs the same; a statement that declares nothing gets a block of its own. A
+variable declared ahead of the label is one variable for all the passes, and the literals share it. (Guarded by
+`GotoLoopVariables`.)
 
 ## A loop in a file before Go 1.22 has one variable per loop
 

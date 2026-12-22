@@ -95,6 +95,10 @@ internal static class CgoPointerWords
             return UnsafePointerOfWord is { } make ? make(word) : throw RuntimeErrorPanic.RuntimeRaised($"cgo struct field load: {fieldType.Name} {NoWordImageText}");
         }
 
+        // A defined unsafe.Pointer field takes its wrapper over the same pointer.
+        if (GoReflect.TryUnsafePointerWrapper(fieldType, out System.Reflection.ConstructorInfo? wrap))
+            return wrap.Invoke([DecodeWord(wrap.GetParameters()[0].ParameterType, at, overGoMemory)]);
+
         if (fieldType.IsGenericType && fieldType.GetGenericTypeDefinition() == typeof(ж<>))
             return GoTypeOps.Of(fieldType.GetGenericArguments()[0]).NewNativeBox(word);
 

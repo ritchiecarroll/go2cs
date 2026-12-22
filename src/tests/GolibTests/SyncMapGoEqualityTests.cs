@@ -6,35 +6,15 @@
 
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using go;
 using go.@internal;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using static go.builtin;
 using static go.@internal.sync_package;
+using @unsafe = go.unsafe_package;
 
 namespace GolibTests;
-
-internal interface IGoEqualityProbe
-{
-    nint ID();
-}
-
-internal struct goEqualityTarget
-{
-    public nint Id;
-}
-
-// What go2cs-gen emits for a pointer held in an interface: the box, compared and hashed as the box.
-internal sealed class goEqualityTargetжIGoEqualityProbe(ж<goEqualityTarget> box) : IGoEqualityProbe, IжAdapter
-{
-    public object? Box => box;
-
-    public nint ID() => box.Value.Id;
-
-    public override bool Equals(object? obj) => box.Equals(obj is IжAdapter adapter ? adapter.Box : obj);
-
-    public override int GetHashCode() => box.GetHashCode();
-}
 
 /// <summary>
 /// sync.Map (internal/sync's HashTrieMap[any, any]) compares keys and values with Go's <c>==</c> on interface values: the
@@ -47,10 +27,13 @@ public class SyncMapGoEqualityTests
 {
     private static ж<HashTrieMap<object, object>> newMap() => new StandardBox<HashTrieMap<object, object>>(default(HashTrieMap<object, object>));
 
-    private static (ж<goEqualityTarget> box, object adapter) pointer()
+    // A pointer and an interface holding it, as converted code has them: strconv.Atoi's *NumError inside the adapter
+    // go2cs-gen emitted for it, which compares its box by reference (AdapterImplTemplate). A pointer of its own each time.
+    private static (ж<go.strconv_package.NumError> box, object adapter) pointer()
     {
-        ж<goEqualityTarget> box = new StandardBox<goEqualityTarget>(new goEqualityTarget { Id = 1 });
-        return (box, new goEqualityTargetжIGoEqualityProbe(box));
+        (_, error err) = go.strconv_package.Atoi("x"u8);
+        Assert.IsInstanceOfType(err, typeof(IжAdapter), "premise: the error is held in the emitted adapter");
+        return ((ж<go.strconv_package.NumError>)((IжAdapter)err).Box!, err);
     }
 
     private static void assertPanics(Action action, string message) =>
@@ -59,7 +42,7 @@ public class SyncMapGoEqualityTests
     [TestMethod]
     public void AnEntryStoredUnderAPointerIsFoundThroughAnInterfaceHoldingIt()
     {
-        (ж<goEqualityTarget> box, object adapter) = pointer();
+        (ж<go.strconv_package.NumError> box, object adapter) = pointer();
         ж<HashTrieMap<object, object>> map = newMap();
 
         map.Store(box, "alice");
@@ -76,7 +59,7 @@ public class SyncMapGoEqualityTests
     [TestMethod]
     public void ACompareAndSwapComparesTheDynamicValues()
     {
-        (ж<goEqualityTarget> box, object adapter) = pointer();
+        (ж<go.strconv_package.NumError> box, object adapter) = pointer();
         ж<HashTrieMap<object, object>> map = newMap();
 
         map.Store("k", box);
@@ -132,11 +115,67 @@ public class SyncMapGoEqualityTests
         Assert.IsTrue(floats.Load("k").ok);
     }
 
+    // GoEqualityComparer compares int, string and float64 keys itself and every other pair through AreEqual. The rule is
+    // one: Go's type and then Go's ==, whichever box a key is in.
+    [TestMethod]
+    public void AKeysTypeAndValueDecideWhicheverBoxItIsIn()
+    {
+        map<object, nint> keys = new map<object, nint>
+        {
+            [(nint)1] = 1, [1L] = 2, [(@string)"s"] = 3, [0.0] = 4, [1.0] = 5, [true] = 6, [(byte)1] = 7, [1.0f] = 8,
+            [go.time_package.January] = 9 // a named int, time.Month(1)
+        };
+
+        Assert.AreEqual((nint)9, len(keys));
+        Assert.AreEqual((nint)9, keys[go.time_package.January]);
+        Assert.AreEqual((nint)0, new map<object, nint> { [(nint)1] = 1 }[go.time_package.January], "a named int is another key");
+        Assert.AreEqual((nint)1, keys[(nint)1]);
+        Assert.AreEqual((nint)2, keys[1L]);
+        Assert.AreEqual((nint)3, keys[(@string)new string('s', 1)]);
+        Assert.AreEqual((nint)4, keys[-0.0]);
+        Assert.AreEqual((nint)5, keys[1.0]);
+        Assert.AreEqual((nint)6, keys[true]);
+        Assert.AreEqual((nint)7, keys[(byte)1]);
+        Assert.AreEqual((nint)8, keys[1.0f]);
+        Assert.AreEqual((nint)0, keys[(nint)2]);
+        Assert.AreEqual((nint)0, keys[1]);
+        Assert.AreEqual((nint)0, keys[(@string)"t"]);
+        Assert.AreEqual((nint)0, keys[2.0]);
+    }
+
+    // The comparer of a store with an installed hash (Go's whitebox tests replace keyHash) moves only the bucket: keys stay
+    // equal as an unhooked store has them, by K's own equality for a concrete K, as `map` compares for an interface K.
+    [TestMethod]
+    public void AnInstalledHashLeavesEqualityAlone()
+    {
+        IEqualityComparer<@string> strings = hooked<@string>();
+        Assert.IsTrue(strings.Equals("ab", (@string)new string(['a', 'b'])));
+        Assert.IsFalse(strings.Equals("ab", "ac"));
+        Assert.AreEqual(strings.GetHashCode("ab"), strings.GetHashCode("ac"), "premise: the installed hash collides");
+
+        (ж<go.strconv_package.NumError> box, object adapter) = pointer();
+        IEqualityComparer<object> interfaces = hooked<object>();
+        Assert.IsTrue(interfaces.Equals(box, adapter));
+        Assert.IsTrue(interfaces.Equals(adapter, box));
+        Assert.IsFalse(interfaces.Equals(box, pointer().adapter));
+        Assert.IsFalse(interfaces.Equals((nint)1, 1L));
+        object nan = double.NaN;
+        Assert.IsFalse(interfaces.Equals(nan, nan), "one boxed NaN is not equal to itself");
+
+        static IEqualityComparer<K> hooked<K>()
+        {
+            Type definition = typeof(go.@internal.sync_package).GetNestedType("hookedHash`1", BindingFlags.NonPublic)!;
+            Func<@unsafe.Pointer, uintptr, uintptr> hash = static (_, _) => (uintptr)7;
+            return (IEqualityComparer<K>)Activator.CreateInstance(definition.MakeGenericType(typeof(K)),
+                BindingFlags.Instance | BindingFlags.NonPublic, null, [hash, (uintptr)0], null)!;
+        }
+    }
+
     // object.Equals is symmetric: a .NET collection asks whichever of the two it holds.
     [TestMethod]
     public void APointerEqualsTheInterfaceAdapterOverIt()
     {
-        (ж<goEqualityTarget> box, object adapter) = pointer();
+        (ж<go.strconv_package.NumError> box, object adapter) = pointer();
 
         Assert.IsTrue(adapter.Equals(box));
         Assert.IsTrue(box.Equals(adapter));
@@ -159,6 +198,17 @@ public class SyncMapGoEqualityTests
         }
 
         assertPanics(() => new slice<nint>(-1, -1), "makeslice: len out of range");
+        assertPanics(() => new slice<nint>(0, -1), "makeslice: cap out of range");
+        assertPanics(() => new slice<EmptyStruct>(0, -1), "makeslice: cap out of range");
+
+        // makeslice's order past .NET's array limit: the capacity while Go could allocate the length, then the length.
+        nint big = (nint)1 << 33;
+        assertPanics(() => new slice<byte>(big, 2), "makeslice: cap out of range");
+        assertPanics(() => new slice<byte>(big, -1), "makeslice: cap out of range");
+        assertPanics(() => go.slice<nint>.Make(big, 2), "makeslice: cap out of range");
+        assertPanics(() => new slice<byte>((nint)1 << 49, 2), "makeslice: len out of range");
+        assertPanics(() => new slice<nint>((nint)1 << 46, 2), "makeslice: len out of range");
+        assertPanics(() => new slice<byte>(big), "makeslice: len out of range");
         Assert.AreEqual((nint)5, cap(new slice<nint>(5)));
         Assert.AreEqual((nint)5, cap(new slice<nint>(5, -1, 0)));
         Assert.AreEqual((nint)6, cap(new slice<nint>(5, 6)));
