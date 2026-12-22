@@ -100,8 +100,6 @@ import (
 // that reason. A loop kept for any other reason is counted as rangeFuncKeptOther and is not in the map.
 // rangeFuncDefs holds the defining identifier of every variable the pass made: names go2cs generated, which the
 // refusal of a SOURCE name spelled like one must not read as the package's own.
-// rangeFuncUses holds every reference to a variable that the pass wrote, which names its variable through the type
-// record alone: Go's scope where the reference stands can hold another variable of the same name.
 // rangeFuncResultDecls maps the declaration of a result temporary to its defining identifier. A function whose defers
 // run from a frame declares it ahead of the frame, where the frame's exits can read it.
 //
@@ -113,7 +111,6 @@ var (
 	rangeFuncLits     = map[*ast.FuncLit]bool{}
 	rangeFuncKept     = map[*ast.RangeStmt]string{}
 	rangeFuncDefs     = map[*ast.Ident]bool{}
-	rangeFuncUses     = map[*ast.Ident]bool{}
 
 	rangeFuncResultDecls = map[*ast.DeclStmt]*ast.Ident{}
 
@@ -140,14 +137,6 @@ func isRangeFuncDef(ident *ast.Ident) bool {
 	defer rangeFuncLock.RUnlock()
 
 	return rangeFuncDefs[ident]
-}
-
-// isRangeFuncUse reports whether ident is a reference the lowering wrote.
-func isRangeFuncUse(ident *ast.Ident) bool {
-	rangeFuncLock.RLock()
-	defer rangeFuncLock.RUnlock()
-
-	return rangeFuncUses[ident]
 }
 
 // rangeFuncResultDecl answers the defining identifier of the result temporary stmt declares, nil when stmt is any
@@ -917,7 +906,6 @@ func (r *rangeFuncRewriter) define(name string, pos token.Pos, typeOf rangeFuncT
 // use is a reference to the variable def defines.
 func (r *rangeFuncRewriter) use(def *ast.Ident, pos token.Pos) *ast.Ident {
 	ident := &ast.Ident{NamePos: pos, Name: def.Name}
-	rangeFuncUses[ident] = true
 
 	r.register(func(info *types.Info, _ *types.Package) {
 		if variable, ok := info.Defs[def].(*types.Var); ok {

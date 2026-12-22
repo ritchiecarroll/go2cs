@@ -262,6 +262,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckArrayNaNEquality() => CheckTarget("ArrayNaNEquality");
 
     [TestMethod]
+    public void CheckArrayPointerShorterView() => CheckTarget("ArrayPointerShorterView");
+
+    [TestMethod]
     public void CheckAssertExactType() => CheckTarget("AssertExactType");
 
     [TestMethod]
@@ -314,6 +317,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckArrayWideIndexAddress() => CheckTarget("ArrayWideIndexAddress");
+
+    [TestMethod]
+    public void CheckArrayPointerIdentity() => CheckTarget("ArrayPointerIdentity");
 
     [TestMethod]
     public void CheckArrayWindowAddress() => CheckTarget("ArrayWindowAddress");
@@ -1343,6 +1349,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckFuncMethodSameNameCollision() => CheckTarget("FuncMethodSameNameCollision");
+
+    [TestMethod]
+    public void CheckFuncPointerIdentity() => CheckTarget("FuncPointerIdentity");
 
     [TestMethod]
     public void CheckFuncPointerNamedConversion() => CheckTarget("FuncPointerNamedConversion");
@@ -3655,6 +3664,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckScmRightsSeam() => CheckTarget("ScmRightsSeam");
 
     [TestMethod]
+    public void CheckSealedInterfaceForeignValue() => CheckTarget("SealedInterfaceForeignValue");
+
+    [TestMethod]
     public void CheckSelectEscapeBinding() => CheckTarget("SelectEscapeBinding");
 
     [TestMethod]
@@ -3707,6 +3719,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckSetegidBroadcastSeam() => CheckTarget("SetegidBroadcastSeam");
+
+    [TestMethod]
+    public void CheckShadowInitializerAssign() => CheckTarget("ShadowInitializerAssign");
 
     [TestMethod]
     public void CheckShadowLocalOverRecvName() => CheckTarget("ShadowLocalOverRecvName");
@@ -3998,6 +4013,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckSystemCertVerify() => CheckTarget("SystemCertVerify");
+
+    [TestMethod]
+    public void CheckSystemCollidingGenericName() => CheckTarget("SystemCollidingGenericName");
 
     [TestMethod]
     public void CheckSystemCollidingTypeName() => CheckTarget("SystemCollidingTypeName");

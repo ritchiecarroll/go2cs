@@ -17,6 +17,8 @@ import (
 )
 
 func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprContext) string {
+	v.markBoundedArrayView(indexExpr.X)
+
 	// A generic func instantiation used as a value lifts its written type arguments' anonymous structs.
 	v.liftUncalledInstantiationAnonStructs(indexExpr.X, []ast.Expr{indexExpr.Index})
 

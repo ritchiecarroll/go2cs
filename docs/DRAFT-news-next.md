@@ -492,6 +492,13 @@
   <!-- golib ReinterpretWindow (ж.ElemRefBox.cs), reached from unsafe.Slice after ElementWindow; GolibTests
        UnsafeSliceReinterpretAliasTests, 9 cases, 7 red with the window neutered; PointerWordViewTests pins the PT
        refusal. COORD's ruling 2026-12-20 ("alias, not refuse") and its NEWS order: a refusal became an alias. -->
+- SEAT claude/c2-generic-system-name-collision — **Fixed: a generic Go type named like a generic .NET type did not
+  build.** `type Action[T any]`, `Func`, `Lazy`, `Predicate`, `Span`, `Tuple[A, B]` and the rest of `System` and
+  `System.Numerics` failed with CS0104 when a value of the type was converted to an interface inside a generic
+  function. A type that is not generic, or has another number of type parameters, already built.
+  <!-- src/go2cs/packageInfoWriter.go openGenericTypeofRef: the unbound argument list goes to
+       qualifySystemCollidingLocalTypeRefs with the name. Row SystemCollidingGenericName declares all 59 names, read
+       from the net10.0 reference pack. COORD's order of 2026-12-20. -->
 - SEAT claude/g-array-window-address — **Fixed: `unsafe.Pointer` of an array pointer into the middle of a slice named
   the slice's first element.** For `w := (*[2]int)(s[1:])`, reading or writing through `unsafe.Pointer(w)` or its
   `uintptr` reached `s[0]` where Go reaches `s[1]`, with no panic. A defined array type, a view of another element type
@@ -549,6 +556,14 @@
   goroutine. The C# reads closer to the Go as well: `deferᶠ(c.Close, ref ᒐ)`.
   <!-- Behavioral row DeferNilInterface; docs/ConversionStrategies-Reference/defer-panic-recover.md, "A nil interface
        receiver panics at the defer or go statement", which lists the three differences that remain. -->
+- SEAT claude/g-array-pointer-identity — **Fixed: two pointers to one array could compare unequal.** `(*[4]int)(s)` was
+  unequal to a second `(*[4]int)(s)`, `(*[4]int)(a[:])` to `&a`, and `unsafe.Pointer(&a)` to `unsafe.Pointer(&a[0])`, and
+  a map keyed by one pointer missed the other, with no panic. So did a pointer made with `unsafe.Add` and the ordinary
+  pointer to the same element. They are now equal and hash alike, as in Go. One pair of
+  `unsafe.Pointer` values stays unequal, an array inside a struct and its own first element
+  ([Known issues](https://github.com/ritchiecarroll/go2cs/blob/master/docs/KnownIssues.md)).
+  <!-- src/core/golib/ж.ArrayIdentity.cs; behavioral row ArrayPointerIdentity and GolibTests ArrayPointerIdentityTests.
+       COORD's finding and the owner's ruling, 2026-12-21. -->
 - SEAT claude/c2-defer-binds-at-statement — **A deferred call uses the receiver the method had when it deferred.** Inside
   a method, `defer s.p.Close(); s.p = other`, with `p` a pointer field, closed `other`, and `defer s.v.Show(); s.v.id =
   "new"`, with a value method, showed `new`. Go closes the first and shows the old value. The same held for a func, map
@@ -568,6 +583,13 @@
   error.
   <!-- P3's review of claude/c2-chan-direction-literals (F1, F2 and its variadic note); src/go2cs/chanDirectionCargo.go
        markChanDirNarrowSlots and chanDirNarrowedValue; behavioral row ChanDirectionLiterals (followups.go). -->
+- SEAT claude/c2-shadow-literal-assign — **An assignment inside a new variable's own initializer reaches the outer
+  variable.** With an outer `x`, `x := do(func() { x = 5 })` assigns the outer `x` in Go. The converted program assigned the
+  new one, so the write was lost, or did not build, as for `if err := run(func() { err = inner() }); err != nil`. Also:
+  `if s[i] = 5; …` and `if put(s); …`, in a block with its own `s`, used the outer one. The library had one such line, in
+  the converted `runtime` scheduler.
+  <!-- variableAnalysisOperations.go, reassignVar and visitInit; row ShadowInitializerAssign. Known issues,
+       "With go2cs 1.26.12.1 or earlier, an assignment inside a new variable's initializer is lost". -->
 - SEAT claude/c2-chan-direction-assert — **A type assertion tells `chan int`, `<-chan int` and `chan<- int` apart.** With
   `v` holding a `<-chan int`, `v.(chan int)` succeeded, so a program could send on a receive-only channel; now `ok` is
   false, or the assertion panics with Go's text. A `case chan int:` in a type switch, `==` between two interfaces and a
@@ -659,3 +681,18 @@
   ([the ones that remain](KnownIssues.md#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build)).
   <!-- src/go2cs/shapeWitnessValuePair.go and foreignGenericValueCall.go; behavioral rows ValueTypeMethodConstraint and
        ForeignValueTypeConstraint. COORD 20261222T003228Z finding 1. -->
+- SEAT claude/i9-aot-func-identity — **Fixed: under Native AOT, `reflect.ValueOf(f).Pointer()` answered a new number each
+  time.** Two reads for one function were unequal, so a table of handlers keyed on the number never found its entry, and
+  `fmt.Sprintf("%p", f)` changed from call to call. One function now has one number, as in Go. `runtime.FuncForPC` named
+  the function either way, and a program run without Native AOT was always right.
+  <!-- golib ManagedPointerTokens.MethodKey, read by reflect/value_impl.cs delegateMethodToken: Native AOT builds a new
+       MethodInfo per read of Delegate.Method. Behavioral row FuncPointerIdentity. Found by i9's AOT pass over the train's
+       new rows (ConstraintFuncValue). COORD, 2026-12-22. -->
+- SEAT claude/p2-sealed-interface-value — **Functional options and other values passed to a library's own sealed
+  interface reach the library.** `lib.New(lib.WithName{"x"})`, where `func New(options ...option)` takes an interface with
+  an unexported method, compiled and ran, but lib's call of that method did nothing, or got a zero value, with no
+  message. The same held for a function type, a generic type or a deeper embed passed to an exported interface. Each call
+  now runs lib's method. A method that lib promotes from an unexported struct field, refused with `GO2CS2016` until now,
+  is called too.
+  <!-- src/go2cs/foreignUnexportedPromotionRefusal.go and foreignPromotionRecord.go, go2cs-gen ForeignPromotions.cs;
+       behavioral row SealedInterfaceForeignValue. 20 of 27 conversions answered "" on a probe. COORD 20261222T030904Z. -->

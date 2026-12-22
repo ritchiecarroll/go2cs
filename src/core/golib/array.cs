@@ -373,11 +373,27 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
     /// That is the raw-metal fork, unchanged here.
     /// </para>
     /// </remarks>
-    public static ж<array<T>> AliasPointer(ж<T>? element, nint length)
+    public static ж<array<T>> AliasPointer(ж<T>? element, nint length) => AliasPointer(element, length, outer: 0);
+
+    /// <summary>
+    /// <see cref="AliasPointer(ж{T}, nint)"/> where the converter knows that <paramref name="element"/> is an element of an
+    /// array inside an array or a slice, <c>(*[6]float32)(unsafe.Pointer(&amp;m[0][0]))</c> with <c>m</c> a
+    /// <c>[2][3]float32</c>. Go's N then counts on into the next inner array, whose storage is another one here, so a window
+    /// clamped to this one would read as an array shorter than its type. That pointer refuses by name
+    /// (<see cref="RefusedArrayBox{T}"/>). An N larger than everything in <c>m</c> is the promise of a buffer above, and is
+    /// clamped as there.
+    /// </summary>
+    /// <param name="element">The element the pointer starts at.</param>
+    /// <param name="length">Go's N.</param>
+    /// <param name="outer">How many arrays the array or slice around the element's own array holds.</param>
+    [EditorBrowsable(EditorBrowsableState.Never)] public static ж<array<T>> AliasPointer(ж<T>? element, nint length, nint outer)
     {
         if (length >= 0 && element is not null && element.TryGetElementStorage(out T[]? backing, out nint index))
         {
             nint available = backing.Length - index;
+
+            if (length > available && length <= outer * backing.Length)
+                return new RefusedArrayBox<array<T>>(element, length);
 
             return new StandardBox<array<T>>(new array<T>(backing, (int)index, (int)(length < available ? length : available)));
         }
@@ -390,6 +406,64 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
             return builtin.NativeArrayPointer<T>(address, length, NativeDerivation.Kept(element));
 
         return (ж<array<T>>)(uintptr)element!;
+    }
+
+    /// <summary>
+    /// The pointer to <paramref name="length"/> elements where <paramref name="p"/>'s array starts: Go's
+    /// <c>(*[2]int)(unsafe.Pointer(&amp;a))</c>, <c>a</c> a <c>[4]int</c>.
+    /// </summary>
+    /// <param name="p">What the conversion to <c>array&lt;T&gt;</c> answered.</param>
+    /// <param name="length">Go's N.</param>
+    /// <param name="inner">The lengths of the arrays inside, outermost first; empty when T is no unnamed array.</param>
+    /// <param name="source">What Go's unsafe.Pointer carried, or null.</param>
+    /// <remarks>
+    /// The two pointer types are one C# type, so the conversion found <c>&amp;a</c> itself, with <c>a</c>'s length: <c>p[:]</c> had
+    /// 4 elements, and <c>*p = [2]int{5, 6}</c> zeroed the other two. A window over the same storage is the same place
+    /// (ж.ArrayIdentity.cs). It is clamped to the storage there is, as <see cref="AliasPointer(ж{T}, nint)"/>'s is, and a
+    /// pointer over memory that is no <c>T[]</c> has its own length already.
+    /// <para>
+    /// An array of arrays holds each inner array as storage of its own, so no pointer can be made whose inner arrays have
+    /// another length, nor one array of N past the end of an inner array. Those refuse every read and write by name
+    /// (<see cref="RefusedArrayBox{T}"/>).
+    /// </para>
+    /// </remarks>
+    internal static ж<array<T>> PointerOfLength(ж<array<T>> p, nint length, ReadOnlySpan<long> inner = default, object? source = null)
+    {
+        if (!p.TryArrayStart(out IArray array, out Array start, out nint low) || start is not T[] backing)
+            return p;
+
+        if (!ArrayLengths.InnerAre(new SharedElements(backing, (int)low, (int)array.Length), inner))
+            return new RefusedArrayBox<array<T>>(p, [length, .. inner]);
+
+        nint available = backing.Length - low;
+
+        // Go's memory goes on into the next inner array. An N past the end of the outer one too is no length but the promise
+        // of a buffer, and is clamped.
+        if (length > available)
+        {
+            if (source is not null and not ж<array<T>> && GoReflect.PointeeArrayDims(source) is { Length: > 1 } dims && length <= product(dims))
+                return new RefusedArrayBox<array<T>>(source, [length, .. inner]);
+
+            if (ReinterpretAliasing.UltimateRoot(p) is ElemRefBox<array<T>> row && row.TryGetElementStorage(out array<T>[]? rows, out nint first) &&
+                length <= (rows.Length - first) * available)
+            {
+                return new RefusedArrayBox<array<T>>(row, [length, .. inner]);
+            }
+        }
+
+        nint window = Math.Min(length, available);
+
+        return window == array.Length ? p : new StandardBox<array<T>>(new array<T>(backing, (int)low, (int)window));
+
+        static nint product(nint[] dims)
+        {
+            nint count = 1;
+
+            foreach (nint dim in dims)
+                count *= dim;
+
+            return count;
+        }
     }
 
     private static nuint nativeElementAddress(ж<T> element) =>

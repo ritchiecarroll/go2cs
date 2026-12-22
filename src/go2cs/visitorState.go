@@ -545,6 +545,10 @@ type Visitor struct {
 	// type, or nil where it fills another inline array (inlineArrayValueRead.go); nil until the first question.
 	inlineArrayValueReads map[ast.Expr]*types.Array
 
+	// boundedArrayViews marks each conversion that is indexed, or sliced up to a bound, where it is written
+	// (outerArrayArgument, keptArrayDoor.go).
+	boundedArrayViews map[*ast.CallExpr]bool
+
 	// fieldAccessLocalCache memoizes fieldAccessLocal per local (fieldAccess.go), on the same per-object
 	// reasoning: the pointee struct type of a local the provenance rule admits, or nil.
 	fieldAccessLocalCache map[types.Object]types.Type

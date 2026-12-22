@@ -1,0 +1,99 @@
+// reflect.ValueOf(f).Pointer() is one number per function: the same whenever and wherever it is asked, so a program can
+// compare two funcs by it and key a table on it. Under Native AOT each read gave a new number.
+package main
+
+import (
+	"fmt"
+	"reflect"
+	"runtime"
+	"strings"
+	"unsafe"
+
+	"FuncPointerIdentity/other"
+)
+
+type server struct{ name string }
+
+func (s *server) Open() string  { return s.name + " open" }
+func (s *server) Close() string { return s.name + " close" }
+func (s server) Name() string   { return s.name }
+
+type opener interface{ Open() string }
+
+type handler func() string
+
+func start() string { return "start" }
+func stop() string  { return "stop" }
+
+// begin has start's body: the two are one piece of machine code to a compiler that folds, and two functions to Go.
+func begin() string { return "start" }
+
+func same[T any](x T) T { return x }
+
+// counter and adder are not inlined: Go gives each inlined copy of a literal a function of its own.
+//
+//go:noinline
+func counter(n int) func() int { return func() int { n++; return n } }
+
+//go:noinline
+func adder() func(int) int { return func(x int) int { return x + 1 } }
+
+func pc(f any) uintptr { return reflect.ValueOf(f).Pointer() }
+
+func name(f any) string { return runtime.FuncForPC(pc(f)).Name() }
+
+// word is the func value's own machine word, the pointer to its closure.
+func word(f func() string) uintptr { return *(*uintptr)(unsafe.Pointer(&f)) }
+
+func main() {
+	f, g := start, start
+	fmt.Println("plain:", pc(f) == pc(g), pc(start) == pc(start), pc(start) != 0)
+	fmt.Println("different:", pc(start) == pc(stop), pc(start) == pc(begin), pc(stop) == pc(begin))
+
+	a, b := &server{"a"}, &server{"b"}
+	fmt.Println("method value:", pc(a.Open) == pc(a.Open), pc(a.Open) == pc(b.Open))
+	fmt.Println("methods differ:", pc(a.Open) == pc(a.Close), pc(a.Open) == pc((*server).Open))
+	fmt.Println("method expression:", pc((*server).Open) == pc((*server).Open), pc((*server).Open) == pc((*server).Close), pc(server.Name) == pc(server.Name))
+
+	var i, j opener = a, b
+	fmt.Println("through an interface:", pc(i.Open) == pc(j.Open))
+
+	open, inst := other.Taken()
+	fmt.Println("another package:", pc(open) == pc(other.Open), pc(strings.ToUpper) == pc(strings.ToUpper), pc(strings.ToUpper) == pc(strings.ToLower))
+	fmt.Println("instantiation:", pc(inst) == pc(other.Same[int]), pc(same[int]) == pc(same[int]), pc(same[string]) == pc(same[string]), pc(same[int]) == pc(same[string]))
+
+	c, d := counter(1), counter(10)
+	fmt.Println("closure:", pc(c) == pc(d), pc(adder()) == pc(adder()), c(), d(), c())
+
+	h := handler(start)
+	fmt.Println("defined func type:", pc(h) == pc(start), pc(handler(stop)) == pc(h))
+
+	table := map[uintptr]string{}
+	for _, f := range []func() string{start, stop, begin, other.Open, a.Open, a.Close} {
+		table[pc(f)] = name(f)
+	}
+	fmt.Println("table:", len(table), table[pc(start)], table[pc(stop)], table[pc(begin)], table[pc(other.Open)], table[pc(b.Open)], table[pc(b.Close)])
+
+	first := pc(start)
+	stable := true
+	for k := range 200 {
+		if k%50 == 0 {
+			runtime.GC()
+		}
+		stable = stable && pc(start) == first && pc(b.Close) == pc(a.Close)
+	}
+	fmt.Println("stable:", stable, runtime.FuncForPC(first).Name(), runtime.FuncForPC(first) == runtime.FuncForPC(pc(start)))
+
+	fmt.Println("names:", name(start), name(a.Open), name((*server).Open), name(server.Name), name(other.Open), name(strings.ToUpper))
+
+	v := reflect.ValueOf(start)
+	fmt.Println("printed:", fmt.Sprintf("%p", start) == fmt.Sprintf("%p", f), fmt.Sprintf("%p", start) == fmt.Sprintf("%#x", pc(start)), uintptr(v.UnsafePointer()) == v.Pointer())
+
+	m := reflect.ValueOf(a)
+	fmt.Println("reflect method:", m.Method(1).Pointer() == reflect.ValueOf(b).Method(1).Pointer(), m.MethodByName("Open").Pointer() == m.MethodByName("Open").Pointer())
+
+	fmt.Println("word:", word(start) == word(f), word(start) == word(stop), word(start) == word(begin))
+
+	var none func()
+	fmt.Println("nil:", pc(none))
+}
