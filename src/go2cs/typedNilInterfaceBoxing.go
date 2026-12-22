@@ -405,6 +405,21 @@ func (v *Visitor) applyVariadicFuncBoxCast(valueType types.Type, rendered string
 	return fmt.Sprintf("((%s)(%s))", castType, rendered)
 }
 
+// methodValueRendersAsLambda reports whether value is a method value, `t.M`, rendered as a lambda that nothing encloses:
+// `(nint p1) => t.M(p1)`. An interface's method value renders as a method group, and a variadic one already carries the
+// cast to its Go func type.
+func (v *Visitor) methodValueRendersAsLambda(value ast.Expr, rendered string) bool {
+	selector, ok := value.(*ast.SelectorExpr)
+
+	if !ok {
+		return false
+	}
+
+	selection, ok := v.info.Selections[selector]
+
+	return ok && selection.Kind() == types.MethodVal && strings.Contains(rendered, ") => ") && !wrappedWhole(rendered)
+}
+
 // variadicFuncBoxCastType names the delegate a value of valueType must be cast to when boxed into an
 // EMPTY-interface slot, or "" when the value is not a variadic func. It is the answer for callers
 // that carry a per-element CAST (composite literals' castArgToType) rather than a rendered string,

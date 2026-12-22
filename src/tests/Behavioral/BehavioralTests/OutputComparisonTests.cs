@@ -1973,6 +1973,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckMethodlessFuncTypeAssert() => CheckTarget("MethodlessFuncTypeAssert");
 
     [TestMethod]
+    public void CheckFuncValueTypes() => CheckTarget("FuncValueTypes");
+
+    [TestMethod]
     public void CheckMinIntDivide() => CheckTarget("MinIntDivide");
 
     [TestMethod]

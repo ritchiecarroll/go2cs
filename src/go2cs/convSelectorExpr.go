@@ -2322,18 +2322,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 					// delegate creation is not). Interface receivers are excluded: an interface
 					// instance method delegate-binds directly. Same documented caveat as the
 					// assignment form: the receiver expression re-evaluates per call.
-					var paramDecls, paramUses strings.Builder
-
-					for i := 0; i < sig.Params().Len(); i++ {
-						if i > 0 {
-							paramDecls.WriteString(", ")
-							paramUses.WriteString(", ")
-						}
-
-						name := fmt.Sprintf("p%d", i+1)
-						paramDecls.WriteString(fmt.Sprintf("%s %s", convertToCSTypeName(v.getAliasQualifiedTypeName(sig.Params().At(i).Type(), false)), name))
-						paramUses.WriteString(name)
-					}
+					paramDecls, paramUses := v.methodValueLambdaParams(sig)
 
 					// The receiver expression is captured into the synthesized lambda, so render it in a
 					// lambda conversion context: a deref-aliased pointer receiver/param inside it (`kdf`
@@ -2480,8 +2469,8 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 						recvRender = v.crossPackagePromotedReceiver(selectorExpr, recvRender)
 					}
 
-					return fmt.Sprintf("(%s) => %s.%s(%s)", paramDecls.String(), recvRender,
-						v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)), paramUses.String())
+					return fmt.Sprintf("(%s) => %s.%s(%s)", paramDecls, recvRender,
+						v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)), paramUses)
 				}
 			}
 		}

@@ -2023,6 +2023,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckMethodlessFuncTypeAssert() => CheckTarget("MethodlessFuncTypeAssert");
 
     [TestMethod]
+    public void CheckFuncValueTypes() => CheckTarget("FuncValueTypes");
+
+    [TestMethod]
     public void CheckMinIntDivide() => CheckTarget("MinIntDivide");
 
     [TestMethod]

@@ -61,7 +61,7 @@ internal static void main() {
     show("nested param In(0)", reflect.TypeOf(nested).In(0));
     show("nested result", reflect.TypeOf(nestedResult));
     show("nested result Out(0)", reflect.TypeOf(nestedResult).Out(0));
-    show("variadic tail", reflect.TypeOf(mixed));
+    show("variadic tail", reflect.TypeOf(((Funcꓸꓸꓸ<@string, array<nint>, nint, (array<nint>, error)>)(mixed))));
     show("func literal", reflect.TypeOf([GoFunc("main.func1")] [return: GoSigDims("func()([8])")] array<nint> ([GoArrayDims(7)] array<uint8> a) => {
         a = a.Clone();
         return new nint[]{}.array(8);
@@ -103,7 +103,7 @@ internal static void main() {
     lenOrRefusal("FuncOf map position Elem()", 2, [GoFunc("main.func8")] () => foʗ2.In(1).Elem().Len());
     var foʗ3 = fo;
     lenOrRefusal("FuncOf chan position Elem()", 2, [GoFunc("main.func9")] () => foʗ3.Out(0).Elem().Len());
-    lenOrRefusal("variadic element", 2, [GoFunc("main.func10")] () => reflect.TypeOf(varArr).In(0).Elem().Len());
+    lenOrRefusal("variadic element", 2, [GoFunc("main.func10")] () => reflect.TypeOf(((Actionꓸꓸꓸ<array<nint>>)(varArr))).In(0).Elem().Len());
     lenOrRefusal("map key position Key()", 2, [GoFunc("main.func11")] () => reflect.TypeOf(mapKey).In(0).Key().Len());
     Action<array<nint>> nf = default;
     var nfʗ1 = nf;
