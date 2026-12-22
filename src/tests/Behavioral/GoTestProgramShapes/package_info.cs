@@ -63,7 +63,7 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("calls.go", "calls.cs", "ABAagICigICioICAgKKggICioNigpKKCgoKCgoKCgoKCgpKAkpSCgoI=", "36-36:1", "", "", "63:21,70:17,71:23,74:27", "75:48,76:9")]
-[assembly: GoPositionMap("main.go", "main.cs", "AAoSgoKClIKCgpKC7pSCgoKCgoLKgpSUpKSmpoKkpAAMCIKktKaCAA4GgoKCgpQ=", "", "", "110=fields/4/5/1,fields/5/5/1")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoSgoKClIKCgpKC7pSCgoKCgoLKgpSUpKSmpoKkpAAMCIKktKaCyIKEgoIADgaCgoKCgpQ=", "", "", "120=fields/4/5/1,fields/5/5/1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -85,6 +85,7 @@ public static partial class main_package
     internal partial struct generic<T> {}
     internal partial struct holder {}
     internal partial struct ints {}
+    [GoLocalName("ptr")] internal partial struct localPointer_ptr {}
     internal partial struct main_x {}
     internal partial struct main_xᴛ1 {}
     [GoValueClone("f")] internal partial struct main_xᴛ2 {}

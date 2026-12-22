@@ -91,6 +91,15 @@ internal static @string fields<T>(any x) {
     return fmt.Sprint("other ", ok);
 }
 
+internal partial struct localPointer_ptr /*ж<nint>*/;
+
+internal static nint localPointer<T>(T v) {
+    ref var n = ref heap<nint>(3, out var Ꮡn);
+    localPointer_ptr p = Ꮡn;
+    p.Value++;
+    return n;
+}
+
 internal partial struct main_x /*dyn*/ {
     internal nint a, b;
 }
@@ -104,6 +113,7 @@ internal partial struct main_xᴛ2 /*dyn*/ {
 }
 
 internal static void main() {
+    fmt.Println(localPointer((@string)"a"));
     blank();
     appends();
     fmt.Println(labels(true, default), labels(false, default), labels((nint)1, default), labels((truth)true, default), initialized());
