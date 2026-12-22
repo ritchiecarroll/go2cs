@@ -206,7 +206,7 @@ internal sealed class ForeignPromotions(GeneratorExecutionContext context)
     {
         HashSet<ISymbol> receivers = new(context.Compilation.GetSymbolsWithName(name => name == member.Name || name == $"{ShadowVarMarker}{member.Name}", SymbolFilter.Member)
             .OfType<IMethodSymbol>()
-            .Where(method => method is { IsExtensionMethod: true, Parameters.Length: > 0 })
+            .Where(method => method is { IsExtensionMethod: true, Parameters.Length: > 0 } && !ForwardsFromPackageOf(method, member))
             .Select(method => Pointee(method.Parameters[0].Type).OriginalDefinition), SymbolEqualityComparer.Default);
 
         HashSet<ISymbol> seen = new(SymbolEqualityComparer.Default);
@@ -251,6 +251,11 @@ internal sealed class ForeignPromotions(GeneratorExecutionContext context)
 
         return false;
     }
+
+    // Whether method is the converter's forwarder of a method of an interface of member's own package.
+    private static bool ForwardsFromPackageOf(IMethodSymbol method, IMethodSymbol member) =>
+        method.GetAttributes().FirstOrDefault(attribute => attribute.AttributeClass?.Name == "GoPromotedFromAttribute") is { ConstructorArguments: [{ Value: INamedTypeSymbol from }] } &&
+        SymbolEqualityComparer.Default.Equals(PackageOf(from), PackageOf(member.ContainingType));
 
     // The type a pointer points to, and any other type itself.
     private static ITypeSymbol Pointee(ITypeSymbol type) =>

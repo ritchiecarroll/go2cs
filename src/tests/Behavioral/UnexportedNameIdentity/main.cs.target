@@ -170,6 +170,15 @@ partial struct asserted {
     /*embed*/ public UnexportedNameIdentity.lib_package.Sealed Sealed;
 }
 
+partial struct shelf {
+    /*embed*/ internal halfPlain halfPlain;
+    /*embed*/ public UnexportedNameIdentity.mid_package.Own Own;
+}
+partial struct overShelf {
+    /*embed*/ internal shelf shelf;
+    /*embed*/ public UnexportedNameIdentity.lib_package.Sealed Sealed;
+}
+
 internal static partial void main() {
     ref var v = ref heap<lib.V>(new lib.V(Name: "v"), out var Ꮡv);
     ref var o = ref heap<own>(new own(v), out var Ꮡo);
@@ -228,6 +237,9 @@ internal static partial void main() {
 
     ref var both = ref heap<asserted>(new asserted(new mid.Own(Sealed: new lib.V(Name: "other")), v), out var Ꮡboth);
     fmt.Println(lib.Ask(both), "|", mid.Ask(both), "|", ask(both), "|", lib.Ask(Ꮡboth), "|", mid.Ask(Ꮡboth), "|", ask(Ꮡboth));
+
+    ref var over = ref heap<overShelf>(new overShelf(new shelf(new halfPlain(new inner(new lib.V(Name: "deep"))), both.Own), v), out var Ꮡover);
+    fmt.Println(lib.Ask(over), "|", mid.Ask(over), "|", ask(over), "|", lib.Ask(Ꮡover), "|", mid.Ask(Ꮡover), "|", ask(Ꮡover));
 
     show("mid.Own", new mid.Own(Sealed: v), new mid.OwnжSealed(Ꮡ(new mid.Own(Sealed: v))));
     show("mid.Deep", new mid.Deep(Own: new mid.Own(Sealed: v)), new mid.DeepжSealed(Ꮡ(new mid.Deep(Own: new mid.Own(Sealed: v)))));

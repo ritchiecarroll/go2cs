@@ -125,6 +125,16 @@ type asserted struct {
 	lib.Sealed
 }
 
+// The same, with a deeper Sealed whose seal the converter forwards on halfPlain.
+type shelf struct {
+	halfPlain
+	mid.Own
+}
+type overShelf struct {
+	shelf
+	lib.Sealed
+}
+
 func main() {
 	v := lib.V{Name: "v"}
 	o := own{v}
@@ -179,6 +189,9 @@ func main() {
 
 	both := asserted{mid.Own{Sealed: lib.V{Name: "other"}}, v}
 	fmt.Println(lib.Ask(both), "|", mid.Ask(both), "|", ask(both), "|", lib.Ask(&both), "|", mid.Ask(&both), "|", ask(&both))
+
+	over := overShelf{shelf{halfPlain{inner{lib.V{Name: "deep"}}}, both.Own}, v}
+	fmt.Println(lib.Ask(over), "|", mid.Ask(over), "|", ask(over), "|", lib.Ask(&over), "|", mid.Ask(&over), "|", ask(&over))
 
 	// Mid's types, converted here.
 	show("mid.Own", mid.Own{Sealed: v}, &mid.Own{Sealed: v})

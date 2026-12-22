@@ -60,6 +60,8 @@ using static go.main_package;
 [assembly: GoForeignPromotion(typeof(otherSignature), "seal", "Sealed")]
 [assembly: GoForeignPromotion(typeof(overMid), "seal", "Own")]
 [assembly: GoForeignPromotion(typeof(overMid), "seal", "Own.Sealed")]
+[assembly: GoForeignPromotion(typeof(overShelf), "seal", "Sealed")]
+[assembly: GoForeignPromotion(typeof(overShelf), "seal", "shelf.Own")]
 [assembly: GoForeignPromotion(typeof(own), "seal", "Sealed")]
 [assembly: GoForeignPromotion(typeof(ownMark), "mark", "Marker")]
 [assembly: GoForeignPromotion(typeof(ownNumber), "number", "Numbered")]
@@ -69,6 +71,8 @@ using static go.main_package;
 [assembly: GoForeignPromotion(typeof(quarter), "seal", "half.inner.Sealed")]
 [assembly: GoForeignPromotion(typeof(renamed), "seal", "Sealed")]
 [assembly: GoForeignPromotion(typeof(renamedOwn), "seal", "Sealed")]
+[assembly: GoForeignPromotion(typeof(shelf), "seal", "Own")]
+[assembly: GoForeignPromotion(typeof(shelf), "seal", "Own.Sealed")]
 [assembly: GoForeignPromotion(typeof(throughHolder), "seal", "Holder.Sealed")]
 [assembly: GoForeignPromotion(typeof(throughPointer), "seal", "Holder.Sealed")]
 [assembly: GoImplement(typeof(generic<>), typeof(go.UnexportedNameIdentity.lib_package.Only))]
@@ -157,6 +161,11 @@ using static go.main_package;
 [assembly: GoImplement<overMid, go.UnexportedNameIdentity.lib_package.Sealed>]
 [assembly: GoImplement<overMid, go.UnexportedNameIdentity.mid_package.Sealer>(Pointer = true)]
 [assembly: GoImplement<overMid, go.UnexportedNameIdentity.mid_package.Sealer>]
+[assembly: GoImplement<overShelf, go.UnexportedNameIdentity.lib_package.Only>(Pointer = true)]
+[assembly: GoImplement<overShelf, go.UnexportedNameIdentity.lib_package.Only>]
+[assembly: GoImplement<overShelf, go.UnexportedNameIdentity.lib_package.Sealed>(Promoted = true)]
+[assembly: GoImplement<overShelf, go.UnexportedNameIdentity.mid_package.Sealer>(Pointer = true)]
+[assembly: GoImplement<overShelf, go.UnexportedNameIdentity.mid_package.Sealer>]
 [assembly: GoImplement<own, go.UnexportedNameIdentity.lib_package.Only>(Pointer = true)]
 [assembly: GoImplement<own, go.UnexportedNameIdentity.lib_package.Only>]
 [assembly: GoImplement<own, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
@@ -196,6 +205,10 @@ using static go.main_package;
 [assembly: GoImplement<renamedOwn, go.UnexportedNameIdentity.lib_package.Only>]
 [assembly: GoImplement<renamedOwn, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
 [assembly: GoImplement<renamedOwn, go.UnexportedNameIdentity.lib_package.Sealed>]
+[assembly: GoImplement<shelf, go.UnexportedNameIdentity.lib_package.Only>(Pointer = true)]
+[assembly: GoImplement<shelf, go.UnexportedNameIdentity.lib_package.Only>]
+[assembly: GoImplement<shelf, go.UnexportedNameIdentity.mid_package.Sealer>(Pointer = true)]
+[assembly: GoImplement<shelf, go.UnexportedNameIdentity.mid_package.Sealer>]
 [assembly: GoImplement<throughHolder, go.UnexportedNameIdentity.lib_package.Only>(Pointer = true)]
 [assembly: GoImplement<throughHolder, go.UnexportedNameIdentity.lib_package.Only>]
 [assembly: GoImplement<throughHolder, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
@@ -219,7 +232,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABIi2NjY2NjYAAkMAAsM2NoACRTYgIDoACE+ggAMCgAKFoKClILCgoKCgoKCgoKCgoKCgoKClIKCgpSCgoKCgoKCgoKCgoKCgoKClIKCgoKUgpaCgoKoooS4goKUpqA=", "", "133=main.own.seal")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABIi2NjY2NjYAAkMAAsM2NoACRTYgIDoACE+ggAMCgATKoKClILCgoKCgoKCgoKCgoKCgoKClIKCgpSCgoKCgoKCgoKCgoKCgoKClIKCgoKUgpSCloKCgqiihLiCgpSmoA==", "", "143=main.own.seal")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -252,6 +265,7 @@ public static partial class main_package
     [GoValueClone("held")] internal partial struct of<T> {}
     internal partial struct otherSignature {}
     internal partial struct overMid {}
+    internal partial struct overShelf {}
     internal partial struct own {}
     internal partial struct ownMark {}
     internal partial struct ownNumber {}
@@ -261,6 +275,7 @@ public static partial class main_package
     internal partial struct quarter {}
     internal partial struct renamed {}
     internal partial struct renamedOwn {}
+    internal partial struct shelf {}
     internal partial struct throughHolder {}
     internal partial struct throughPointer {}
     internal partial struct value {}
