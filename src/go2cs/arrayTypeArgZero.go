@@ -203,6 +203,71 @@ func (v *Visitor) unsizedStructNew(t types.Type) string {
 	return ""
 }
 
+// namedResultInitializer renders the initial value of the named result param: its zero, unless the zero is one an array
+// type argument would make panic and the body's first statement overwrites it unread, as a cache's
+//
+//	func (c *Cache[K, V]) Get(k K) (v V, ok bool) { v, ok = c.m[k]; return }
+//
+// does. Go never shows that zero, and the panic came even where the map had the value. body is nil where generated code
+// reads the results behind the source's back (deferred calls), and the zero then stays.
+func (v *Visitor) namedResultInitializer(param *types.Var, body *ast.BlockStmt) string {
+	if v.unsizedZeroTypeArgs(param.Type()) != "" && v.firstStatementOverwrites(body, param) {
+		return "default!"
+	}
+
+	return v.zeroValueInitializer(param.Type())
+}
+
+// firstStatementOverwrites reports whether body starts by assigning variable, without reading it, in a function that
+// defers nothing: a panic in the assignment then leaves with no result for anyone to read.
+func (v *Visitor) firstStatementOverwrites(body *ast.BlockStmt, variable *types.Var) bool {
+	if body == nil || len(body.List) == 0 {
+		return false
+	}
+
+	assign, isAssign := body.List[0].(*ast.AssignStmt)
+
+	if !isAssign || assign.Tok != token.ASSIGN {
+		return false
+	}
+
+	overwritten := false
+
+	for _, target := range assign.Lhs {
+		if ident, isIdent := ast.Unparen(target).(*ast.Ident); isIdent && v.info.Uses[ident] == variable {
+			overwritten = true
+		} else if nodeUsesObject(v.info, target, variable) {
+			return false
+		}
+	}
+
+	for _, value := range assign.Rhs {
+		if nodeUsesObject(v.info, value, variable) {
+			return false
+		}
+	}
+
+	return overwritten && !bodyDefers(body)
+}
+
+// bodyDefers reports whether body has a defer statement of its own, outside any function literal in it.
+func bodyDefers(body *ast.BlockStmt) bool {
+	defers := false
+
+	ast.Inspect(body, func(n ast.Node) bool {
+		switch n.(type) {
+		case *ast.FuncLit:
+			return false
+		case *ast.DeferStmt:
+			defers = true
+		}
+
+		return !defers
+	})
+
+	return defers
+}
+
 // unsizedMapReadZero renders the miss factory of a map read whose element's zero a type parameter can leave short, the
 // method group builtin.GoZero<...>, or "" when it cannot or when the read's value is never seen on a miss
 // (collectUnsizedZeroExemptReads).

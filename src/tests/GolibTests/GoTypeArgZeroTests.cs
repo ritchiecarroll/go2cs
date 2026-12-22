@@ -193,6 +193,57 @@ public class GoTypeArgZeroTests
         Assert.AreEqual((nint)2, new map<nint, array<nint>>(0)[1, () => new array<nint>(2)].Length, "a concrete site's own zero is asked");
     }
 
+    // `make(chan T, n)` in generic code: no element length.
+    private static channel<T> Chan<T>(nint n) => new(n);
+
+    [TestMethod]
+    public void AClosedChannelTakesTheLengthOfWhatWasSent()
+    {
+        channel<array<nint>> ch = Chan<array<nint>>(1);
+
+        ch.Send(new array<nint>(3));
+        ch.Close();
+        Assert.AreEqual((nint)3, ch.Receive().Length, "the value sent");
+
+        (array<nint> v, bool ok) = ch.Receive(true);
+
+        Assert.IsFalse(ok);
+        Assert.AreEqual((nint)3, v.Length, "v, ok := <-ch");
+        Assert.AreEqual((nint)3, ch.Receive().Length, "v := <-ch");
+        Assert.IsTrue(ch.Received(out v));
+        Assert.AreEqual((nint)3, v.Length, "a select's receive");
+        Assert.AreEqual((nint)3, ch.ReceiveAsync().Result.Length, "an awaited receive");
+    }
+
+    [TestMethod]
+    public void AClosedChannelNothingWasSentToRefusesByName()
+    {
+        channel<array<nint>> ch = Chan<array<nint>>(0);
+
+        ch.Close();
+        StringAssert.Contains(Assert.ThrowsException<PanicException>(() => ch.Receive()).Message, "has no length in C#");
+        Assert.ThrowsException<PanicException>(() => ch.Receive(true));
+        Assert.ThrowsException<PanicException>(() => ch.Received(out _));
+
+        System.Threading.Tasks.Task<array<nint>> awaited = ch.ReceiveAsync();
+
+        Assert.IsInstanceOfType(awaited.Exception?.InnerException, typeof(PanicException), "an awaited receive's failure is the task's");
+
+        foreach (array<nint> _ in ch)
+            Assert.Fail("a range over it ends");
+
+        Assert.IsFalse(ch.TryReceive(out _), "and so does a probe for a value");
+    }
+
+    [TestMethod]
+    public void AnOpenChannelThatIsNotReadyDoesNotRefuse()
+    {
+        channel<array<nint>> ch = Chan<array<nint>>(1);
+
+        Assert.IsFalse(ch.Received(out _), "a select's receive that is not ready");
+        Assert.IsFalse(ch.Received(out _, out _));
+    }
+
     [TestMethod]
     public void ABareArrayStaysAsItWas()
     {

@@ -2169,8 +2169,9 @@ methods hand back a zero value when they have nothing to return:
 | In a method of `Cache[K, V]`, with `V` an array such as `[3]int` | What happens |
 |---|---|
 | a cache miss, `v, ok := c.m[k]; return v, ok` or `return c.m[k]` | right once the map holds an entry; panics while a map that generic code made is empty |
-| `var zero V; return zero`, a named result `(v V, ok bool)`, `new(V)` | panics |
-| a receive from a closed channel, `v, ok := <-c.ch` with `ch chan V` made by generic code | an array of length 0, with no message |
+| `var zero V; return zero`, `new(V)` | panics |
+| a named result, `func (c *Cache[K, V]) Get(k K) (v V, ok bool)` | right when the first statement assigns it, `v, ok = c.m[k]`; panics otherwise |
+| a receive from a closed channel, `v, ok := <-c.ch` | right once a value was sent, or when the channel was made outside generic code; panics otherwise. `for v := range c.ch` is always right |
 | a failed type assertion, `v, ok := x.(V)` | an array of length 0, with no message |
 
 **Workaround.** Put the array in a struct and use the struct as the type argument:
@@ -2202,8 +2203,9 @@ and nowhere else:
   `ok && ...`, that does not read `v` in an `else`; `if v, ok := m[k]; !ok || ... { ... }` that does not read `v` in
   its body, as `maps.Equal` and `maps.EqualFunc` do) does not panic. Nor does a `new(T)` that the next statement overwrites (`p := new(T); *p = v`), which
   builds no zero at all. Any other zero panics where it is declared, even when Go never shows it: a stack's
-  `var zero T` returned only when the stack is empty panics on a non-empty `Pop` too, and named results that a map hit
-  overwrites (`func (c *Cache[K, V]) Get(k K) (v V, ok bool) { v, ok = c.m[k]; return }`) panic on the hit. Refusing
+  `var zero T` returned only when the stack is empty panics on a non-empty `Pop` too. A named result that the first
+  statement assigns before anything reads it (`func (c *Cache[K, V]) Get(k K) (v V, ok bool) { v, ok = c.m[k]; return }`,
+  in a function with no `defer`) builds no zero. Refusing
   only where the zero is read would put a test on every length read of every array, sized ones included. In the
   standard library, `iter.Pull` and `iter.Pull2` with an array element type panic when called: their state holds a
   zero of the element, and the closing `next()` returns it. `ArrayTypeArgZeroRefusals` pins both.
@@ -2216,8 +2218,7 @@ A named array type (`type A2 [2]int`) converts to a type that knows its length, 
 struct that holds an array (`type S struct{ id [3]int }`): its constructor knows the length, and golib runs it for the
 zero values of generic code too, the elements of `make([]T, n)` included.
 
-These forms are not covered yet and build a length-0 array silently: a receive from a closed channel that generic code
-made, a failed type assertion to the type parameter in a method or an exported function, a composite literal that leaves a type-parameter field out, an empty composite literal of the type
+These forms are not covered yet and build a length-0 array silently: a failed type assertion to the type parameter in a method or an exported function, a composite literal that leaves a type-parameter field out, an empty composite literal of the type
 parameter itself (`a := A{}` with `[A ~[2]T]`, whose first index then panics with `index out of range`), the elements of
 `make([]T, n)`, and the elements of an array of a type parameter (`var a [2]T`), in generic code; and the zero value of
 a generic struct that holds both its type parameter and an array field of its own. A slice or an array whose elements
@@ -2236,7 +2237,7 @@ A copy of such a struct value (`m["k"] = x`, `y := m["k"]`), with an unnamed or 
 not build: `CS1061`, `ΔClone` is not defined on `Cell<array<nint>>`. A pointer or a slice type argument builds.
 
 The panic and the warning are new in go2cs 1.26.12.1. go2cs 1.26.11.1 builds the length-0 array silently, so a zero
-that is never shown, as in the stack and the cache above, ran there and panics now.
+that is never shown, as in the stack above, ran there and panics now.
 <!-- 2026-12-01, P6, COORD 132432Z on P3 123531Z item 1: a refusal where the zero is READ was built and measured
      (golib array<E>.Unsized; every member of array<E> covered by GolibTests, red control named the dropped guard) and
      declined: on a sized array<nint> of 16, best of 7 ms, base vs cut, Length 16.8/34.7, ToSpan 36.9/86.8, a len loop

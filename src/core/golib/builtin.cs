@@ -1744,6 +1744,17 @@ public static partial class builtin
             "struct holding the parameter (see Known issues)");
     }
 
+    /// <summary>
+    /// Whether <typeparamref name="T"/> is an <see cref="array{T}"/>, whose length its C# type does not say. The first two
+    /// tests are intrinsics, so only a value type that holds references reads the static.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static bool IsUnnamedArray<T>() =>
+        typeof(T).IsValueType && RuntimeHelpers.IsReferenceOrContainsReferences<T>() && UnsizedZero<T>.IsArray;
+
+    /// <summary>The panic <see cref="GoZero{T}()"/> raises for a bare array <typeparamref name="T"/>.</summary>
+    internal static PanicException UnsizedZeroRefusal<T>() => UnsizedZero<T>.Refusal();
+
     // Whether zero is GoZero<T>() for a bare array T, so that calling it panics: a map that knows the length does not ask it.
     internal static bool UnsizedZeroRefuses<T>(Func<T> zero) => UnsizedZero<T>.IsArray && zero == RefusingZero<T>.Factory;
 

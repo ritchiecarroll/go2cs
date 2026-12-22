@@ -25,6 +25,7 @@ using System.ComponentModel;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using go.golib;
@@ -576,6 +577,13 @@ internal abstract class ChanCore
     #endregion
 }
 
+// Above zero while this thread receives for a caller that shows the program no zero value (ChanCore<T>.RecvUnseen).
+internal static class UnseenZero
+{
+    [ThreadStatic]
+    internal static int Depth;
+}
+
 /// <summary>
 /// Typed channel core implementing Go's chansend/chanrecv/closechan over a Monitor lock, a circular
 /// buffer (null when unbuffered) and intrusive parked-waiter queues.
@@ -589,7 +597,8 @@ internal sealed class ChanCore<T> : ChanCore
     // The lengths of the element when it is an unnamed array, outermost first, which `make` hands over in the cargo
     // (ChanCargo.ElemDims); null for any other element. They live here as well as on the value because a receive from
     // a closed channel needs them, and the value a receiver holds may have lost its cargo: `<-chan [2]int` and a
-    // generic function's `chan T` are the same core under another channel<T>. Set once, when the channel is made.
+    // generic function's `chan T` are the same core under another channel<T>. Set once: when the channel is made, or, for
+    // one that generic code made (`make(chan T)` cannot say the length), by the first value sent.
     private nint[]? m_elemDims;
 
     internal ChanCore(nint size, nint[]? elemDims = null) : base(size)
@@ -610,10 +619,50 @@ internal sealed class ChanCore<T> : ChanCore
 
     /// <summary>
     /// What a receive from this channel yields once it is closed and drained: the element type's Go ZERO value. An
-    /// array element takes its lengths from <c>make</c>, a needy struct is constructed (<see cref="builtin.GoZero{T}()"/>).
+    /// array element takes its lengths from <c>make</c> or from the first value sent, a needy struct is constructed
+    /// (<see cref="builtin.GoZero{T}()"/>). An array whose length nothing said (the channel was made in generic code,
+    /// closed, and never sent to) refuses by name, as GoZero does, unless the caller shows the program no value
+    /// (<see cref="RecvUnseen"/>).
     /// </summary>
+    /// <remarks>
+    /// The refusal is here, where only a closed channel comes, and not in the receives: a test there, folded away for every
+    /// other element type, still moved the inlined code of a comma-ok receive (about 2.7 ns of 38 on a chan any).
+    /// </remarks>
     internal T ClosedZero() =>
-        m_elemDims is null ? builtin.GoZeroUnchecked<T>() : (T)GoReflect.MakeSizedArray(typeof(T), m_elemDims, 0);
+        m_elemDims is not null ? (T)GoReflect.MakeSizedArray(typeof(T), m_elemDims, 0) :
+        builtin.IsUnnamedArray<T>() && UnseenZero.Depth == 0 ? throw builtin.UnsizedZeroRefusal<T>() :
+        builtin.GoZeroUnchecked<T>();
+
+    /// <summary>
+    /// <see cref="Recv"/> for a caller that shows the program no value when nothing was delivered: a range over the channel,
+    /// which ends there, a probe for a value, and reflect, which builds the zero of its own type. It never refuses.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal bool RecvUnseen(out T value, out bool ok, bool block) =>
+        builtin.IsUnnamedArray<T>() ? RecvUnseenArray(out value, out ok, block) : Recv(out value, out ok, block);
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private bool RecvUnseenArray(out T value, out bool ok, bool block)
+    {
+        UnseenZero.Depth++;
+
+        try
+        {
+            return Recv(out value, out ok, block);
+        }
+        finally
+        {
+            UnseenZero.Depth--;
+        }
+    }
+
+    // A per-T constant test, so a send of any other element type costs nothing here.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void learnElemDims(in T value)
+    {
+        if (builtin.IsUnnamedArray<T>() && m_elemDims is null)
+            SetElemDims(GoGrowthFacts<T>.ValueDims(value));
+    }
 
     /// <summary>
     /// Go's chansend. Blocking mode parks until the value is delivered (panicking on wake if the
@@ -623,6 +672,7 @@ internal sealed class ChanCore<T> : ChanCore
     internal bool Send(in T value, bool block)
     {
         RefuseOutsideBubble("send");
+        learnElemDims(value);
 
         Monitor.Enter(SyncRoot);
 
@@ -873,6 +923,9 @@ internal sealed class ChanCore<T> : ChanCore
 
     internal override bool TryCommitSendLocked(object? value)
     {
+        if (value is not null)
+            learnElemDims((T)value);
+
         Waiter? receiver = Recvq.DequeueForWake();
 
         if (receiver is not null)
@@ -973,8 +1026,8 @@ internal sealed class ChanCore<T> : ChanCore
             return Task.FromCanceled<(T, bool)>(token);
 
         // The typed non-blocking receive first: no boxing on the common ready path.
-        if (Recv(out T value, out bool ok, block: false))
-            return Task.FromResult((value, ok));
+        if (RecvUnseen(out T value, out bool ok, block: false))
+            return builtin.IsUnnamedArray<T>() && !ok ? ClosedZeroTask() : Task.FromResult((value, ok));
 
         Waiter parked;
 
@@ -984,8 +1037,7 @@ internal sealed class ChanCore<T> : ChanCore
             if (TryCommitRecvLocked(out object? committed, out bool committedOk))
             {
                 // As Recv: a closed, drained channel yields the element type's Go zero value.
-                T received = committedOk ? (committed is null ? default! : (T)committed) : ClosedZero();
-                return Task.FromResult((received, committedOk));
+                return committedOk ? Task.FromResult((committed is null ? default! : (T)committed, true)) : ClosedZeroTask();
             }
 
             parked = NewAwaitedWaiter(isSend: false);
@@ -993,6 +1045,19 @@ internal sealed class ChanCore<T> : ChanCore
         }
 
         return awaitRecv(parked, token);
+    }
+
+    // A receive that found the channel closed, whose refusal (ClosedZero) arrives through the task as every failure does.
+    private Task<(T value, bool ok)> ClosedZeroTask()
+    {
+        try
+        {
+            return Task.FromResult((ClosedZero(), false));
+        }
+        catch (PanicException refusal)
+        {
+            return Task.FromException<(T, bool)>(refusal);
+        }
     }
 
     private async Task<(T value, bool ok)> awaitRecv(Waiter parked, CancellationToken token)
@@ -2173,7 +2238,7 @@ public struct channel<T> : IChannel<T>, IEnumerable<T>, ISupportMake<channel<T>>
             return false;
         }
 
-        return m_core.Recv(out value, out bool ok, block: false) && ok;
+        return m_core.RecvUnseen(out value, out bool ok, block: false) && ok;
     }
 
     /// <summary>
@@ -2442,10 +2507,18 @@ public struct channel<T> : IChannel<T>, IEnumerable<T>, ISupportMake<channel<T>>
     // NON-blocking receive on one is simply never ready.
     bool IChannel.ChanRecv(out object value, out bool ok, bool block)
     {
+        // Not Receive: reflect knows the element's length from its own type, and sizes a closed channel's zero itself.
+        if (block && m_core is not null)
+        {
+            m_core.RecvUnseen(out T received, out ok, block: true);
+            value = received!;
+            return true;
+        }
+
         if (block)
         {
-            (T received, ok) = Receive(true);
-            value = received!;
+            (T never, ok) = Receive(true);
+            value = never!;
             return true;
         }
 
@@ -2456,7 +2529,7 @@ public struct channel<T> : IChannel<T>, IEnumerable<T>, ISupportMake<channel<T>>
             return false;
         }
 
-        bool selected = m_core.Recv(out T v, out ok, block: false);
+        bool selected = m_core.RecvUnseen(out T v, out ok, block: false);
         value = selected ? v! : null!;
         return selected;
     }
@@ -2487,7 +2560,7 @@ public struct channel<T> : IChannel<T>, IEnumerable<T>, ISupportMake<channel<T>>
             yield break;
         }
 
-        while (m_core.Recv(out T value, out bool ok, block: true) && ok)
+        while (m_core.RecvUnseen(out T value, out bool ok, block: true) && ok)
             yield return value;
     }
 

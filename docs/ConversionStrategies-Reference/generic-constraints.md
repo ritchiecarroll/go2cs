@@ -3897,9 +3897,10 @@ A named array type argument converts to a struct that knows its own length and i
 a pointer or slice type argument, nor a struct that holds the parameter only through a pointer.
 
 **Limits.** All of these are for a type argument that is itself an unnamed array. A zero that Go builds and never shows refuses too: a `var zero T` returned only on one branch (a stack's
-`Pop`, whose other branch returns an element) refuses on every call, and named results that a map hit overwrites
-refuse on the hit. Refusing where the zero is read instead was measured and declined: it puts a test on every length
-read of every array. Not covered: a receive from a closed channel made there (`make(chan T)`), a failed type
+`Pop`, whose other branch returns an element) refuses on every call. A named result that the first statement overwrites
+unread, in a function with no `defer`, builds none (`V v = default!;`), so a cache's `v, ok = c.m[k]; return` runs. Refusing where the zero is read instead was measured and declined: it puts a test on every length
+read of every array. A channel that generic code made (`make(chan T)`) takes the length from the
+first value sent to it, and a receive once it is closed refuses only if there was none. Not covered: a failed type
 assertion to the type parameter in a method or an exported function, a composite literal
 that leaves a type-parameter field out, and the elements of `make([]T, n)` and of an array of `T` (`var a [2]T`), in
 generic code (a slice or array whose elements are all assigned before they are read is right); and a generic struct holding both its type
@@ -3923,7 +3924,8 @@ array does not build (`ΔClone` is not defined on the generic struct). See
 
 Guarded by: `ArrayTypeArgZeroRefusals` (a method's `var` zero, map miss, struct-of-T map miss, named
 result, blank named result, `new(T)`, address-taken `var` zero, named result a deferred closure addresses, and a struct zero
-each panic by name, and so do a non-empty stack's pop and a cache hit, whose zeros Go never shows (pinned as a limit);
+each panic by name, and so does a non-empty stack's pop, whose zero Go never shows (pinned as a limit); a cache hit
+runs, and so do a closed channel something was sent to and one made with a length;
 a `new(T)` the next statement overwrites runs; an unexported generic function's address-taken `var` zero is sized by its companion;
 a hit, a blank miss, an ok-guarded miss, slice and int arguments run; the element length of `make([]T, n)` and of
 `[2]T` is pinned at 0 as a limit, and so are `iter.Pull` and `iter.Pull2` over an array element, which refuse;

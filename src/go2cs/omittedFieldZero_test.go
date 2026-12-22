@@ -63,10 +63,10 @@ func main() {
 `)
 
 	for _, want := range []string{
-		"new Pair<K, V>(k: k, v: golib.GoTypeArgZero.Of<V>())", // the type argument decides
-		"new Pair<K, V>(k: k, v: v)",                           // nothing left out
-		"new Num<T>(n: 1)",                                     // no struct is a ~int | ~float64
-		"new Sized<T>(n: 2)",                                   // its own constructor builds a and s, and p is nil
+		"new Pair<K, V>(k: k.ΔCopy(), v: golib.GoTypeArgZero.Of<V>())", // the type argument decides
+		"new Pair<K, V>(k: k.ΔCopy(), v: v.ΔCopy())",                   // nothing left out
+		"new Num<T>(n: 1)",   // no struct is a ~int | ~float64
+		"new Sized<T>(n: 2)", // its own constructor builds a and s, and p is nil
 		"new Pair<nint, S>(k: 3, v: new())",
 		"new Pair<nint, @string>(k: 4)",
 		"new Pair<S, S>()",

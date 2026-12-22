@@ -478,7 +478,7 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 
 					v.withValueCloneArgs(compositeLit.Elts, ptrElidedContext, compositeLit)
 
-					elements := v.convExprList(compositeLit.Elts, compositeLit.Lbrace, ptrElidedContext)
+					elements := v.convExprList(compositeLit.Elts, compositeLit.Lbrace, ptrElidedContext) + v.omittedFieldZeros(compositeLit, u.Elem())
 
 					// A defined type over a named struct wraps the underlying's keyed ctor, as above.
 					if named, ok := types.Unalias(u.Elem()).(*types.Named); ok && len(compositeLit.Elts) > 0 {
