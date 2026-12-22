@@ -40,7 +40,9 @@ internal static void main() {
 
     var q = Ꮡ(new pub(10));
     var (x, y, z) = viaParam(pp, q);
-    (x.Value, y.Value, z.Value) = (20, 21, 30);
+    x.Value = 20;
+    y.Value = 21;
+    z.Value = 30;
     fmt.Println("through parameters:", (pp.Value).I, q.I);
 
     var p = Ꮡ(new pub(1));

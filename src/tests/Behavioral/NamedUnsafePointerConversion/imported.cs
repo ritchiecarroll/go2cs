@@ -14,7 +14,8 @@ internal static void importedArm() {
     fmt.Println("imported", spl.ReadInt(new spl.Ptr(@unsafe.Pointer.FromPinnedBox(Ꮡn)), 0), spl.ReadInt(ptrTo(Ꮡn), 1));
 
     var (m, k) = (@new<nint>(), @new<nint>());
-    (m.Value, k.Value) = (7, 9);
+    m.Value = 7;
+    k.Value = 9;
     spl.Keep(0, new spl.Ptr(@unsafe.Pointer.FromPinnedBox(m)));
     spl.Keep(1, ptrTo(k));
     (m, k) = (default, default);

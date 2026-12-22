@@ -1275,6 +1275,23 @@ on the division; the converted program panics first, so `bump` never runs.
 **Workaround.** Make the call its own statement first, then read the variable: `b := bump()` and then
 `x := pick(g, b)` reads `g` after the call in both languages.
 
+## A multiple assignment that panics can lose the stores before the panic {#a-store-that-panics-can-lose-the-stores-before-it}
+
+**Symptom.** A program assigns several targets at once, a later target panics, and the program recovers. In Go the
+earlier targets already hold their new values. In the converted program they can still hold the old ones. For example,
+when `x` has three elements, `x[0], x[5] = f(), 1` leaves the result of `f` in `x[0]` under Go and the old `x[0]` in
+the converted program.
+
+**Cause.** Go stores the targets one by one, left to right. go2cs writes the assignment as one C# deconstruction, which
+finds every target's location first, so the panic comes before any store. When every value on the right is a plain
+variable or constant, as in `x[0], x[5] = 4, 1`, go2cs usually writes one statement per target and the result matches Go
+([Multi-Assignment and Evaluation Order](ConversionStrategies-Reference/multi-assignment.md#a-store-that-panics-keeps-the-stores-before-it)).
+These forms still lose the earlier stores: a right side that calls a function or reads a field or an element, an
+assignment from one call with several results (`v, x[5] = f()`), and one whose later targets read an earlier one.
+
+**Workaround.** Put the values in variables first, then store each target in its own statement: `v := f()`, then
+`x[0] = v` and `x[5] = 1`.
+
 ## Two goroutines writing one map are not always caught {#two-goroutines-writing-one-map-are-not-always-caught}
 
 **Symptom.** A program writes one map from two goroutines without a lock. Go usually stops it with `fatal error:

@@ -148,9 +148,11 @@ internal static void rangeUnderOverwrite() {
     for (nint trial = 0; trial < 400; trial++) {
         var m = new map<any, nint>{};
         if (trial % 2 == 0) {
-            (m[0.0D], m[oneˢ]) = (1, 2);
+            m[0.0D] = 1;
+            m[oneˢ] = 2;
         } else {
-            (m[oneˢ], m[0.0D]) = (2, 1);
+            m[oneˢ] = 2;
+            m[0.0D] = 1;
         }
         var overwritten = false;
         foreach (var (k, v) in m) {

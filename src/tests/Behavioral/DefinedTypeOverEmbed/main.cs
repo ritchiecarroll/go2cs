@@ -130,7 +130,8 @@ internal static partial void main() {
     var evalᴛ1 = p.get();
     fmt.Println((~p).n, (~p).hits, evalᴛ1);
     var (pn, ph) = (Ꮡd.of(D.Ꮡn), Ꮡd.of(D.Ꮡhits));
-    (pn.Value, ph.Value) = (40, 50);
+    pn.Value = 40;
+    ph.Value = 50;
     fmt.Println(d.n, d.hits);
 
     d.z = 13;
@@ -173,7 +174,8 @@ internal static partial void main() {
     var evalᴛ3 = q.Get();
     fmt.Println((~q).N, (~q).Hits, evalᴛ3);
     var (qn, qh) = (Ꮡx.of(X.ᏑN), Ꮡx.of(X.ᏑHits));
-    (qn.Value, qh.Value) = (60, 70);
+    qn.Value = 60;
+    qh.Value = 70;
     fmt.Println(x.N, x.Hits);
 }
 
