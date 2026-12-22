@@ -27,7 +27,7 @@ using static go.embed.@internal.embedtest_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("embed/internal/embedtest/embed_test.go", "embed_test.cs", "ABw0goKCgoKUgriCgoK4ooKCgoKUgoKCgpSUggAaEoKCgpSCpoIAHwyCgoKCgpSCgoIAIBaCgpSUppSmuIKCgoKClJKCgpSClAAUKpKCgoKUkoKCgsiCgoKCAAgGgoKCpqaCgoKUgpSCqJKCgpSCuIKCgpSCuIKCgoKUgpSCuIKCgoKClIKUgg==", "167-174:1", "", "", "204:17")]
+[assembly: GoPositionMap("embed/internal/embedtest/embed_test.go", "embed_test.cs", "ABw0goKCgoKUgriCgoK4ooKCgoKUgoKCgpSUggAaEoKCgpSCpoIAHwyCgoKCgpSCgoIAIBaCgpSUppSmuIKCgoKClJKCgpSClAAUKpKCgoKUkoKCgsiCgoKCAAgGgoKCpqaCgoKUgpSCqJKCgpSCuIKCgpSCuIKCgoKUgpSCuIKCgoKClIKUgg==", "167-174:1")]
 // </GoSourcePositionMaps>
 
 namespace go.embed.@internal;

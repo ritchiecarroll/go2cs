@@ -532,7 +532,7 @@ public static partial void TestDecoderIssue3577(ж<testing.T> t) {
     next.ᐸꟷ(new nextRead(0, wantErr));
     var d = NewDecoder(StdEncoding, new base64_internal_test_package.faultInjectReaderжReader(Ꮡ(new faultInjectReader(
         source: "VHdhcyBicmlsbGlnLCBhbmQgdGhlIHNsaXRoeSB0b3Zlcw==", // twas brillig...
-        nextc: next
+        nextc: next.AsRecvOnly()
     ))));
     var errc = new channel<error>(1);
     var dʗ1 = d;

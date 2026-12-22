@@ -124,9 +124,9 @@ public static void TestHTTPTransport100Continue(ж<testing.T> t) {
         // bubble from becoming idle.
         var (srvConn, cliConn) = net.Pipe();
         var cliConnʗ1 = cliConn;
-        defer(() => cliConnʗ1.Close(), ref ᒐ);
+        deferᶠ(cliConnʗ1.Close, ref ᒐ);
         var srvConnʗ1 = srvConn;
-        defer(() => srvConnʗ1.Close(), ref ᒐ);
+        deferᶠ(srvConnʗ1.Close, ref ᒐ);
 
             var cliConnʗ2 = cliConn;
         var tr = Ꮡ(new http.Transport(
