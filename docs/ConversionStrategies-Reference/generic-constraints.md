@@ -634,7 +634,7 @@ from `slice<E>` (CS0029, or CS0030 with a cast), so the converter writes one wit
 plain slice and every named slice type implement. It wraps the same window, so the two values share their elements and
 a nil slice stays nil:
 
-<!-- source: src/tests/Behavioral/SliceIntoTypeParameter/main.go:23-26 -->
+<!-- source: src/tests/Behavioral/SliceIntoTypeParameter/main.go:22-25 -->
 ```go
 func apply[T source[E], S ~[]E, E any](target T, destination *S) func() {
 	*destination = target.Get()
