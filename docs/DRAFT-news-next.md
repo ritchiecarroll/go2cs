@@ -380,8 +380,8 @@
   <!-- go2cs-gen TypeGenerator reads the base at the definition's arguments; row DefinedOverGenericContainer,
        GenericDefinedContainerWrapperTests. -->
 - SEAT claude/p5-local-generic-type — **A generic type declared inside a function builds.** With
-  `type LS[T any] []T` written in `main`, every use of `LS[int]` named a type nothing declared (CS0246). A generic type
-  declared inside a generic function still does not build.
+  `type LS[T any] []T` written in `main`, every use of `LS[int]` named a type nothing declared (CS0246). One
+  that names a type parameter of a generic function around it still does not build.
   <!-- converter genericDeclarationName / liftedGenericName; row LocalGenericTypes, TestLocalGenericTypeNamesItsLift. -->
 - SEAT claude/p2-foreign-adapter-same-name — **A package that has its own struct named like another package's
   struct can pass the other one as an interface.** client-go's `tools/events` declares an `EventSinkImpl` and passes

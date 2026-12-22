@@ -734,8 +734,8 @@ A local type may be GENERIC (`type LS[T any] []T` in function `main`). Its lift 
 `ж<main_LP<@string>>`, `e._<main_LP<nint>>(ᐧ)`. The lift is registered under the declaration, so an instantiation,
 a type of its own to `go/types`, finds it through its origin. A local generic interface is declared with its
 parameters too, and two of them never share a lift by the text of their methods, because `Get() T` names a different
-`T` in each. A generic type declared inside a GENERIC function does not yet bind the function's own parameters and
-does not compile (CS0246). (Guarded by the `LocalGenericTypes` behavioral test, output-compared vs `go run`, and
+`T` in each. The same holds inside a generic function, unless the local type names one of the function's own
+parameters: its lift does not declare that one, and the package does not compile (CS0246). (Guarded by the `LocalGenericTypes` behavioral test, output-compared vs `go run`, and
 `TestLocalGenericTypeNamesItsLift`.)
 <!-- history: 2026-12-21. Before, each use kept the Go name, `LS<nint>`, which nothing declares (CS0246), and the
 interface was declared without parameters. -->

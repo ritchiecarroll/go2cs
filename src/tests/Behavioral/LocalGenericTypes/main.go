@@ -93,8 +93,18 @@ func again() {
 	fmt.Println(s.First, s.Second[0], i.Get())
 }
 
+// within is generic itself; its local type names only its own parameter.
+func within[T any](v T) {
+	type L[K any] struct{ K K }
+	l := L[T]{v}
+	n := &L[int]{K: 4}
+	n.K++
+	fmt.Println(l.K, n.K)
+}
+
 func main() {
 	kinds()
 	structs()
 	again()
+	within("w")
 }

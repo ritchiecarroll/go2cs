@@ -111,10 +111,22 @@ internal static partial void again() {
     fmt.Println(s.First, s.Second[0], evalᴛ1);
 }
 
+internal partial struct within_L<K> /*dyn*/ {
+    public K ΔK;
+}
+
+internal static void within<T>(T v) {
+    var l = new within_L<T>(v.ΔCopy());
+    var n = Ꮡ(new within_L<nint>(ΔK: 4));
+    n.ΔK++;
+    fmt.Println((l.ΔK.ΔCopy()).OrTypedNilOf(), n.ΔK);
+}
+
 internal static void main() {
     kinds();
     structs();
     again();
+    within((@string)"w");
 }
 
 } // end main_package
