@@ -10,7 +10,6 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
-using gsclib = go.GenericStructConversions.gsclib_package;
 // </ImportedTypeAliases>
 
 using go;
@@ -43,21 +42,8 @@ using static go.main_package;
 
 // <ImplicitConversions>
 [assembly: GoImplicitConv<A<nint>, Plain>]
-[assembly: GoImplicitConv<A<nint>, Two<@string, nint>>]
 [assembly: GoImplicitConv<A<nint>, main_type>]
-[assembly: GoImplicitConv<B<@string>, A<@string>>]
-[assembly: GoImplicitConv<B<array<nint>>, A<array<nint>>>]
-[assembly: GoImplicitConv<B<nint>, A<nint>>]
-[assembly: GoImplicitConv<Left<nint>, Right<nint>>]
-[assembly: GoImplicitConv<Link<@string>, Node<@string>>]
-[assembly: GoImplicitConv<Loc<nint>, gsclib.Pt<nint>>]
-[assembly: GoImplicitConv<Loc<nint>, gsclib.Raw>]
-[assembly: GoImplicitConv<Node<@string>, Link<@string>>]
 [assembly: GoImplicitConv<Plain, A<nint>>]
-[assembly: GoImplicitConv<Two<@string, nint>, A<nint>>]
-[assembly: GoImplicitConv<Two<bool, nint>, A<nint>>]
-[assembly: GoImplicitConv<gsclib.Pt<nint>, Loc<nint>>]
-[assembly: GoImplicitConv<gsclib.Raw, Loc<nint>>]
 [assembly: GoImplicitConv<main_type, A<nint>>]
 // </ImplicitConversions>
 
