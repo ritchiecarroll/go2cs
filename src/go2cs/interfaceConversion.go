@@ -862,11 +862,12 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 					continue
 				}
 
-				// Lookup matching receiver method for target struct by name
-				methodInfo, _, _ := types.LookupFieldOrMethod(types.NewPointer(targetStructType), true, v.pkg, interfaceMethod.Name())
+				// Lookup matching receiver method for target struct by name, in the interface method's own package: an
+				// unexported name of another package is not the one this package's type declares
+				methodInfo, _, _ := types.LookupFieldOrMethod(types.NewPointer(targetStructType), true, interfaceMethod.Pkg(), interfaceMethod.Name())
 
 				if methodInfo == nil {
-					methodInfo, _, _ = types.LookupFieldOrMethod(targetStructType, true, v.pkg, interfaceMethod.Name())
+					methodInfo, _, _ = types.LookupFieldOrMethod(targetStructType, true, interfaceMethod.Pkg(), interfaceMethod.Name())
 				}
 
 				if methodInfo == nil {

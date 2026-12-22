@@ -1021,6 +1021,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckElidedStructInterfaceField() => CheckTarget("ElidedStructInterfaceField");
 
     [TestMethod]
+    public void CheckEmbedAtTwoDepths() => CheckTarget("EmbedAtTwoDepths");
+
+    [TestMethod]
     public void CheckEmbedDepthMethodPromotion() => CheckTarget("EmbedDepthMethodPromotion");
 
     [TestMethod]
@@ -3791,6 +3794,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckRuntimeCallerFrames() => CheckTarget("RuntimeCallerFrames");
+
+    [TestMethod]
+    public void CheckSealedRivalSignature() => CheckTarget("SealedRivalSignature");
 
     [TestMethod]
     public void CheckSelfConstraintCrossPackage() => CheckTarget("SelfConstraintCrossPackage");

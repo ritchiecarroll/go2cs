@@ -1019,6 +1019,13 @@ public class ImplementGenerator : ISourceGenerator
 
                             foreach (string boxMethod in boxMethods.Where(name => !provided.Contains(name)))
                             {
+                                // Go may select the name through another embed of the hop type, a pointer one this walk does
+                                // not enter: `top struct{ *leaf; mid }` over `mid struct{ leaf }` promotes *leaf's method.
+                                string first = (path.Length == 0 ? embedName : firstEmbed(path)).TrimStart('@');
+
+                                if (GoSelectedEmbed(hopSymbol, boxMethod, currentAssembly) is (true, var selected) && selected != first)
+                                    continue;
+
                                 levelNames.Add(boxMethod);
 
                                 if (visible)
@@ -1045,6 +1052,13 @@ public class ImplementGenerator : ISourceGenerator
 
                     provided.UnionWith(levelNames);
                     level = next;
+                }
+
+                // The first hop's field name in `.of(global::go.p_package.top.Ꮡmid).of(...)`.
+                static string firstEmbed(string path)
+                {
+                    int start = path.IndexOf(AddressPrefix, StringComparison.Ordinal) + AddressPrefix.Length;
+                    return path[start..path.IndexOf(')', start)];
                 }
             }
 

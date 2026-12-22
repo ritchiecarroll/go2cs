@@ -1672,6 +1672,12 @@ on the division; the converted program panics first, so `bump` never runs.
 **Workaround.** Make the call its own statement first, then read the variable: `b := bump()` and then
 `x := pick(g, b)` reads `g` after the call in both languages.
 
+## `recover` returns nil in a method deferred through `reflect.Type`'s method {#recover-returns-nil-in-a-method-deferred-through-reflect-types-method}
+
+A method taken as `reflect.TypeOf(x).Method(i).Func.Interface().(func(*T))` and deferred gets nil from its own `recover()`,
+so the panic goes on, where Go stops it. Defer the method of the value instead, which recovers as in Go:
+`reflect.ValueOf(x).Method(i).Interface().(func())`, or `x.M` itself.
+
 ## A multiple assignment that panics can leave other values than in Go {#a-multiple-assignment-that-panics-can-leave-other-values-than-in-go}
 
 **Symptom.** One statement assigns several targets and panics part way. The program then reads one of the targets, in a
@@ -1921,8 +1927,8 @@ as one taking the interface as a parameter that Go does not inline, prints the w
 <!-- P4, 2026-12-16, class N of the client-go unit-test scout (COORD 161940Z ruling 3, option c; revised COORD
      204548Z after the reviewer measured that a //go:noinline callee taking the interface prints panicwrap in Go 3 of 3,
      so the nil-pointer text needs the call devirtualized inside one function). All three routes follow the rule:
-     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:1119 (`ValueMethodRecvCall`), and
-     :1231 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
+     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:1133 (`ValueMethodRecvCall`), and
+     :1245 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
      route 2, InterfaceShellEmitter's typed shell; route 3, golib GoShellBinding.Invoke (the Native AOT tier); and
      golib error<T>. Measured with go1.26.12, 3 runs each: NilPointerValueReceiverCall's conversion and call in one
      closure prints the nil-pointer text under Go, so that arm prints only that the panic is a runtime.Error.

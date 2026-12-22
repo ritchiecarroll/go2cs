@@ -999,3 +999,11 @@
   ([Known issues](KnownIssues.md#with-go2cs-126111-or-earlier-a-store-to-a-dot-imported-variable-is-lost)).
   <!-- src/go2cs/globalAddressOperations.go isBoxedVarOfOtherPackage and C5's claude/c5-dot-import-assign; row
        DotImportVariableAssign. -->
+- SEAT claude/c3-embed-two — **Fixed: an interface call could reach the wrong one of two embedded values.** It needs a type
+  embedded twice at different depths, once by pointer: `type near struct { *leaf; mid }` over `type mid struct { leaf }`,
+  itself embedded as `*near`. A method of `leaf` that keeps its own pointer, called through an interface, then worked on
+  the leaf inside `mid`, with no message. A call written on the struct was right. Also fixed: go2cs stopped on a file
+  (GO2CS2008) in which a struct embeds another package's type and has a method with the name of that type's unexported
+  method and fewer parameters.
+  <!-- src/gen/go2cs-gen/ImplementGenerator.cs, src/go2cs/interfaceConversion.go. Behavioral rows EmbedAtTwoDepths,
+       SealedRivalSignature. Found by Go's own ken/embed.go and interface/embed3. -->

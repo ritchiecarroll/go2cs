@@ -423,6 +423,7 @@
     <Project Path="tests/Behavioral/DefinedPlainCompare/DefinedPlainCompare.csproj" />
     <Project Path="tests/Behavioral/DotImportVariableAssign/DotImportVariableAssign.csproj" />
     <Project Path="tests/Behavioral/DotImportVariableAssign/lib/DotImportVariableAssign.lib.csproj" />
+    <Project Path="tests/Behavioral/EmbedAtTwoDepths/EmbedAtTwoDepths.csproj" />
     <Project Path="tests/Behavioral/ForeignAdapterNameCollision/ForeignAdapterNameCollision.csproj" />
     <Project Path="tests/Behavioral/ForeignAdapterNameCollision/kinds/ForeignAdapterNameCollision.kinds.csproj" />
     <Project Path="tests/Behavioral/ForeignAdapterNameCollision/meta/ForeignAdapterNameCollision.meta.csproj" />
@@ -1857,6 +1858,8 @@
     <Project Path="tests/Behavioral/RootedUsingCapture/lib/RootedUsingCapture.lib.csproj" />
     <Project Path="tests/Behavioral/RuneLiteralContexts/RuneLiteralContexts.csproj" />
     <Project Path="tests/Behavioral/RuntimeCallerFrames/RuntimeCallerFrames.csproj" />
+    <Project Path="tests/Behavioral/SealedRivalSignature/SealedRivalSignature.csproj" />
+    <Project Path="tests/Behavioral/SealedRivalSignature/lib/SealedRivalSignature.lib.csproj" />
     <Project Path="tests/Behavioral/SelfConstraintCrossPackage/SelfConstraintCrossPackage.csproj" />
     <Project Path="tests/Behavioral/SelfConstraintCrossPackage/lib/SelfConstraintCrossPackage.lib.csproj" />
     <Project Path="tests/Behavioral/SelfConstraintStorage/SelfConstraintStorage.csproj" />
