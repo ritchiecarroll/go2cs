@@ -81,11 +81,11 @@ internal static F get(this ref H h) { return h.a.ΔClone(); }
 
 internal static void assertions() {
     any j = array<nint>([1, 2]);
-    var k = j._<array<nint>>();
+    var k = j._<array<nint>>(2);
     k[1] = 7;
     fmt.Println("assert:", j, k.Clone());
 
-    var (k2, ok) = j._<array<nint>>(ᐧ);
+    var (k2, ok) = j._<array<nint>>(ᐧ, 2);
     k2[0] = 8;
     fmt.Println("comma-ok:", j, k2.Clone(), ok);
 
@@ -117,18 +117,18 @@ internal static void assertions() {
         }}
     }
     foreach (var (_, x) in range(xs)) {
-        var (a, okΔ1) = x._<array<nint>>(ᐧ); if (okΔ1) {
+        var (a, okΔ1) = x._<array<nint>>(ᐧ, 2); if (okΔ1) {
             a[1] = 6;
         }
     }
     fmt.Println("range []any:", xs);
 
     var m = new map<@string, any>{["a"] = array<nint>([1, 2])};
-    var ma = m["a"]._<array<nint>>();
+    var ma = m["a"]._<array<nint>>(2);
     ma[0] = 4;
     fmt.Println("map value:", m, ma.Clone());
 
-    var fresh = ((any)array<nint>([1, 2]))._<array<nint>>();
+    var fresh = ((any)array<nint>([1, 2]))._<array<nint>>(2);
     fresh[0] = 3;
     fmt.Println("assert fresh:", fresh);
 }

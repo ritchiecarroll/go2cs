@@ -265,7 +265,9 @@ than an argument:
 - **Go binds the receiver at REGISTRATION; a `finally` binds it at unwind.** So the receiver name must
   not be reassigned or addressed anywhere in the body. `defer c.mu.Unlock(); c = other` unlocks the
   ORIGINAL `c`'s mutex in Go and would unlock the NEW one here — no compile error, no panic, just the
-  wrong object. Arguments are excluded for the same reason: capturing one is the box again.
+  wrong object. Arguments are excluded for the same reason: capturing one is the box again. And what the
+  call takes must be an address that cannot change, which
+  [the next section](#only-a-receiver-whose-address-is-fixed-is-lowered) sets out.
 - **A defer that was never REACHED never runs.** Each site carries a `bool` set at the defer's own
   source position, so the `finally` calls only what the body actually reached. The flag is emitted even
   for a defer that is the body's first statement, because the function preamble sits inside the `try`.
@@ -329,6 +331,43 @@ untaken branch if the reached-flag is removed.
      332 sites, 225 qualifying (10 conditional, 60 receiver-method); promoted-method lowerings were ten of sixty-five
      lowered calls on the windows corpus. -->
 
+## Only a receiver whose address is fixed is lowered
+
+The `finally` reads the receiver when the function returns, and Go reads it at the `defer`. The two agree only when the
+method takes the receiver's ADDRESS and nothing can move it: the method has a pointer receiver, and the path from the
+enclosing method's own receiver to the operand goes through struct fields and value embeds alone. `defer c.mu.Unlock()`
+with `mu sync.Mutex` is that shape. Every other deferred call is registered, which reads the receiver at the statement:
+
+- **A pointer field, or a method promoted through an embedded pointer.** In `defer s.p.Close(); s.p = other`, Go closes
+  the first connection.
+- **A value method.** Go copies the receiver at the `defer`, so `s.v.id = "new"` after `defer s.v.Show()` is not shown.
+  The same holds for a value method on the receiver itself, and for a field of a named map or slice type.
+- **A func field.** `defer s.fn()` calls the func the field held.
+- **An interface field, or a field of a type parameter's type.**
+
+<!-- source: src/tests/Behavioral/DeferBindsReceiver/main.cs:66 -->
+```csharp
+    defer(Ꮡs.Value.p.Close, ref ᒐ);
+```
+<!-- source: src/tests/Behavioral/DeferBindsReceiver/main.cs:82 -->
+```csharp
+    defer(ᴛ0 => ᴛ0.Show(), Ꮡs.Value.v, ref ᒐ);
+```
+
+A call on a type parameter's field goes through its witness, a static member, so the thunk takes the receiver as its
+first argument:
+
+<!-- source: src/tests/Behavioral/DeferBindsReceiver/main.cs:255 -->
+```csharp
+    defer(ᴛ0 => TΔcloser.Close(ᴛ0), Ꮡb.Value.c, ref ᒐ);
+```
+
+The receiver is compared as an object, not by name: `var s = other; defer s.Close()` in a block is a call on the local,
+which the `finally` cannot see. (Guarded by the `DeferBindsReceiver` behavioral test, output-compared with Go.)<!-- At
+the change, over the Go 1.26.12 standard library: 337 receiver and receiver-field sites on linux, 336 on windows, 333 on
+darwin; 23 of them on every target have a receiver that is not fixed, and 11 of those had been lowered, none of
+them with a wrong result. -->
+
 ## A VARIADIC deferred/spawned func literal is cast to its golib family delegate
 
 A deferred func LITERAL is normally handed to the arity rung directly — `defer((nint cnt) => { … },
@@ -386,9 +425,9 @@ A deferred or spawned call that **spreads** its last argument (`defer f(nums...)
 An empty variadic call is NOT such a wall: `f()` on `func f(parts ...int)` answers `parts == nil` as `true`, as in
 Go, because the empty pack's `.slice()` copies no elements and keeps Go's nil for a zero-argument call.
 <!-- src/core/golib/variadicPack.cs:118-119#b93221: a literal pack's .slice() is `pack.Elements.slice()`, the Span copy below. -->
-<!-- src/core/golib/slice.cs:2241 `if (IsNilSpan(source))`. history: this was listed here as a second wall (an
+<!-- src/core/golib/slice.cs:2281 `if (IsNilSpan(source))`. history: this was listed here as a second wall (an
      empty slice where Go passes nil); golib's Span-to-slice copy has since kept nil-ness,
-     slice.cs:2211 `NIL-NESS CROSSES THIS BOUNDARY`. -->
+     slice.cs:2251 `NIL-NESS CROSSES THIS BOUNDARY`. -->
 
 ## A SPREAD argument to a deferred or spawned call is passed as the slice and spread in the thunk
 
@@ -887,7 +926,8 @@ internal static void catchError(ж<error> Ꮡerr) { GoFrame ᒐ = default; try {
   nothing and is exempt.
 - **Dynamic callees are matched by signature.** A defer whose callee is a func value, a func-typed field or an
   interface method is marked only when its signature matches a recovering function of the package (for an
-  interface method, a recovering method of the same name). A matched callee that does not itself recover leaves
+  interface method, a recovering method of the same name). A method that a struct promotes from an embedded interface
+  is an interface method too. A matched callee that does not itself recover leaves
   the mark for the first recovering function it calls, which reads it only while a panic is waiting.
 - **Unexported recoverers that escape their package are not marked.** An unexported recovering function handed
   to another package as a func value and deferred there is not marked at that defer, so it reads nil.
@@ -1746,15 +1786,16 @@ element, output-compared with Go.)<!-- Before the change arms 3 and 5 printed th
 Go looks up the method of `defer c.Close()` in the interface when the statement runs. When `c` is nil the statement
 panics, and nothing after it runs; `go c.Close()` panics in the goroutine that spawns. C# makes the same check when it
 binds a method group to an interface value, so an interface method is passed as one. A method that returns a result
-takes golib's `deferᶠ`, which discards it (ᶠ marks a func value). The receiver is read once, at the statement:
+takes golib's `deferᶠ`, which discards it (ᶠ marks a func value). The method group reads the receiver once, at the
+statement, so the call needs no copy of `c`:
 
-<!-- source: src/tests/Behavioral/DeferNilInterface/main.cs:114 -->
+<!-- source: src/tests/Behavioral/DeferNilInterface/main.cs:113 -->
 ```csharp
-deferᶠ(cʗ1.Close, ref ᒐ);
+deferᶠ(c.Close, ref ᒐ);
 ```
-<!-- source: src/tests/Behavioral/DeferNilInterface/main.cs:146 -->
+<!-- source: src/tests/Behavioral/DeferNilInterface/main.cs:141 -->
 ```csharp
-deferᶠ(mʗ1["a"].Close, ref ᒐ);
+deferᶠ(m["a"].Close, ref ᒐ);
 ```
 
 `deferᶠ` is a name of its own, not an overload of `defer` for `Func<TResult>`. The compiler binds a lambda's body once
@@ -1766,9 +1807,9 @@ A call that needs a lambda (a variadic method, an argument C# has to convert, or
 a result) passes the interface as the lambda's first argument, through golib's `builtin.nonnil`, which panics when it is
 nil:
 
-<!-- source: src/tests/Behavioral/DeferNilInterface/main.cs:241 -->
+<!-- source: src/tests/Behavioral/DeferNilInterface/main.cs:228 -->
 ```csharp
-defer((ᴛ0, ᴛ1) => ᴛ0.Sum(ᴛ1.ꓸꓸꓸ), builtin.nonnil(cʗ8), xs, ref ᒐ);
+defer((ᴛ0, ᴛ1) => ᴛ0.Sum(ᴛ1.ꓸꓸꓸ), builtin.nonnil(cʗ4), xs, ref ᒐ);
 ```
 
 A method promoted from an interface through two or more embeds is bound over that interface, walked from the receiver,

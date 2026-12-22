@@ -451,8 +451,7 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   reads it every iteration. Inside the call's own argument list the order is the specification's to leave open: at
   the argument, an earlier argument that changes the pointer (`first(syscall.SyscallN(p.Addr(), set(&b),
   uintptr(unsafe.Pointer(b))))` after an operand) runs before the pointer is read, where gc 1.26.12 reads the pointer
-  first; assign the pointer before the call when the order matters. Unrelated to pointers, a call whose results go straight into a call that is itself an
-  argument (`var r, n = two(first(three()))`) does not compile (CS7036); assign the inner results first.
+  first; assign the pointer before the call when the order matters.
 * **On Windows x64, a system call to an address Control Flow Guard does not list as a call target ends the
   process.** Converted programs run with Control Flow Guard under the JIT, as measured on the apphost and on
   `dotnet.exe` (and under Native AOT when built with `<ControlFlowGuard>Guard</ControlFlowGuard>`), and `syscall`'s
@@ -512,8 +511,7 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
     does, stops the conversion with an error that names the post statement. One after `&&` or `||`, or in a
     `case` label, may not run at all, so if it needs bookkeeping after it, or its handle is a call, it stops the
     conversion with an error that names the call. So does one with an `OVERLAPPED` in a `case` label, in a
-    package-level initializer, in a `var` declaration of several names (`var r, _, _ = syscall.SyscallN(...)`),
-    or in another position with no statement before it to hold the `OVERLAPPED` in, such as the index of an
+    package-level initializer, or in another position with no statement before it to hold the `OVERLAPPED` in, such as the index of an
     increment statement (`a[first(syscall.SyscallN(...))]++`), or after an operand its statement evaluates first
     (`r := nextFd() + first(syscall.SyscallN(...))`), where the `OVERLAPPED` is read at the argument and the door
     would read it before. Assign its results first with `:=` or `=`, as Go programs usually do.
@@ -978,9 +976,10 @@ The [validated modules](ValidatedModules.md) page lists the modules validated so
   replaces the slice's data pointer and length in Go and keeps its capacity. The views go2cs reads these through are
   read-only. When the conversion is written in the assignment itself, as above, the converted statement panics with
   `go2cs: store through a read-only view`; in a `for` statement's init or post clause, the converter stops on the file
-  and names it (`GO2CS2008`). When the view is held in a variable first (`p := (*string)(unsafe.Pointer(&b)); *p = s`),
-  or passed to a function that stores through it, the store goes into the view, which panics by name on the next
-  access through `p`. If there is none, the store is lost with no word: `len(b)` still reads the old length.
+  and names it (`GO2CS2008`). When the string view is held in a variable first
+  (`p := (*string)(unsafe.Pointer(&b)); *p = s`), or passed to a function that stores through it, the store goes into
+  the view, which panics by name on the next access through `p`. If there is none, the store is lost with no word:
+  `len(b)` still reads the old length. A store through a header view held the same way panics by name at the store.
   <!-- C45, P3's read 2026-11-24 (finding 2): the store used to land in a temporary view box and be lost silently. The
        converter's readOnlySliceViewStore emits the panic; Behavioral UnsafeHeaderViewRefusals; matching Go's store is
        the BOARD row of 2026-11-24 "a store through a slice read as a string or string header" (OPEN, post-.5).
@@ -988,6 +987,14 @@ The [validated modules](ValidatedModules.md) page lists the modules validated so
        (readOnlySliceViewStore needs the conversion under the star) and the view's own check runs on its next access
        (golib ж.SliceStringViewBox.cs); the for-clause form stops the file, since a throw cannot stand in a C# for
        header. UnsafeHeaderViewRefusals has both variable arms; the "last access" arm prints the wrong 3 on purpose. -->
+* **Some stores through a slice or string header are lost.** Go code can view a slice as its header,
+  `h := (*reflect.SliceHeader)(unsafe.Pointer(&b))`, and change the slice by storing into the header. Stores to a
+  field (`h.Len = n`) and of the whole header (`*h = other`) change `b`, as in Go. A store through a pointer to one of
+  the fields (`p := &h.Len; *p = n`), and a few rarer forms, do not reach `b`.
+  [Known issues](KnownIssues.md#some-stores-through-a-slice-or-string-header-are-lost) lists them, says which ones the
+  conversion warns about (`GO2CS2029`), and gives the way around: `unsafe.Slice` and `unsafe.String`.
+  <!-- P6, the whole-header-store seat (T39), COORD 20261221T211023Z: SliceHeaderBox and StringHeaderBox, limit L1. A
+       ref to a field cannot be intercepted; HeaderStoreCommits holds the field and whole stores against go run. -->
 * **One bad dependency blocks everything above it.** A package that fails to convert, or that the
   converter refuses, is reported and skipped: the rest of the module still converts, and every project
   that imports it fails to build. The run ends with exit 1, and its summary names each such package

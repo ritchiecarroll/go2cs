@@ -481,6 +481,21 @@ fmt.Println(evalᴛ2.add(ᴛ3, ᴛ4));
 
 Go runs `pick`, then `g`, and `mk`, then `g`. Before the hoist the callee stayed inline, after the spread's temps, and ran second. A function name, a func variable, a plain receiver, a one-value argument and an ellipsis call (`f()(xs...)`) evaluate nothing to order and keep their form. A package-level initializer keeps the order too: `var x = pick()(g())` makes the callee a hidden static field written ahead of the hidden tuple field, `internal static Func<nint, nint, nint> evalᴛ1ʗ = ppick();` then `internal static (nint, nint) tupleᴛ1ʗ = pg();`, since static field initializers run in textual order, and a var whose initializer runs in its init method hoists the callee as a statement there.
 
+A declaration of several names takes the same hoists, so a spread inside its call goes ahead of it: temps in a function, hidden fields at package level, statements in the init method.
+
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/pkglevel.go:49 -->
+```go
+var pkgPair1, pkgPair2 = pswap(pswap(pg()))
+```
+<!-- source: src/tests/Behavioral/SpreadCalleeOrder/pkglevel.cs.target:50-54 -->
+```csharp
+internal static (nint, nint) tupleᴛ3ʗ = pg();
+internal static (nint, nint) tupleᴛ4ʗ = pswap(tupleᴛ3ʗ.Item1, tupleᴛ3ʗ.Item2);
+internal static (nint, nint) tupleᴛ5ʗ = pswap(tupleᴛ4ʗ.Item1, tupleᴛ4ʗ.Item2);
+internal static nint pkgPair1 = tupleᴛ5ʗ.Item1;
+internal static nint pkgPair2 = tupleᴛ5ʗ.Item2;
+```
+
 A `go` or `defer` statement whose own call is the spread evaluates its callee at the statement too. The thunk takes the tuple as its one argument and spreads it when it runs, so the callee goes into the statement's prelude, and the thunk reads it:
 
 <!-- source: src/tests/Behavioral/SpreadCalleeOrder/main.go:170 -->

@@ -219,7 +219,7 @@ internal static void main() {
     convRow("new(integer) -> *int", @new<integer>(), @new<nint>());
     convRow("*MyBuffer -> *bytes.Buffer", @new<main_MyBuffer>(), @new<bytes.Buffer>());
     var src = slice<byte>([1, 2, 3, 4]);
-    var ap = reflect.ValueOf(src).Convert(reflect.TypeOf(ж<array<byte>>.NilBoxOfDims(4L))).Interface()._<ж<array<byte>>>();
+    var ap = reflect.ValueOf(src).Convert(reflect.TypeOf(ж<array<byte>>.NilBoxOfDims(4L))).Interface()._<ж<array<byte>>>(4);
     ap.Value[2] = 99;
     fmt.Println("array pointer aliases the slice:", src[2] == 99);
     ref var sh = ref heap<reflect.Value>(reflect.ValueOf(slice<byte>([1, 2, 3, 4])), out var Ꮡsh);

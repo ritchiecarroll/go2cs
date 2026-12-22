@@ -314,7 +314,27 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 					mergeKey = funcKey
 				}
 
-				if v.isInterfaceCaseLabel(expr) || v.isTypeParamCaseLabel(expr) || v.isAnonymousStructCaseLabel(expr) || (isFuncCase && !collidingFuncCases[funcKey]) {
+				// The label type's array lengths. A plain one-dimension array keeps its type pattern, below; any
+				// other label that states lengths (`case [][3]int:`, `case *[2]int:`, a type parameter with a
+				// companion) asserts with them, as an assertion to it does: `slice<array<nint>>` is one C# type for
+				// every length, so [][2]int took the arm of [][3]int, and both in one switch were CS8120.
+				labelArgs := ""
+
+				if isFuncCase {
+					labelArgs = assertedSigArg(v.info.TypeOf(expr))
+				} else if !isPlainArrayLabel(v.info.TypeOf(expr)) && chanAssertArgs(v.info.TypeOf(expr)) == "" {
+					if labelArgs = v.assertedDimsArgs(v.info.TypeOf(expr)); labelArgs != "" {
+						mergeKey = resolveCaseType(caseExpr+" ") + "[" + labelArgs + "]"
+					}
+				}
+
+				assertsLengths := labelArgs != "" && !isFuncCase
+
+				if labelArgs != "" {
+					labelArgs = ", " + labelArgs
+				}
+
+				if v.isInterfaceCaseLabel(expr) || v.isTypeParamCaseLabel(expr) || assertsLengths || v.isAnonymousStructCaseLabel(expr) || (isFuncCase && !collidingFuncCases[funcKey]) {
 					// A func label asserts through golib's `_ᶠ`, whose delegate type argument carries no trim
 					// annotation (see funcAssertExpr).
 					assertName := "_"
@@ -326,25 +346,26 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 					if len(bindIdent) > 0 && bindIdent != "_" {
 						// case {} Δx when Δx._<caseType>(out var x):
 						tempTarget := fmt.Sprintf("%s%s", ShadowVarMarker, bindIdent)
-						caseExpr = fmt.Sprintf("{} %s when %s.%s<%s>(out var %s)", tempTarget, tempTarget, assertName, caseExpr, bindIdent)
+						caseExpr = fmt.Sprintf("{} %s when %s.%s<%s>(out var %s%s)", tempTarget, tempTarget, assertName, caseExpr, bindIdent, labelArgs)
 					} else {
 						// case {} t1 when t1._<caseType>(out _):
 						tempTarget := fmt.Sprintf("%s%d", TempVarMarker, v.typeSwitchTempBase+i)
-						caseExpr = fmt.Sprintf("{} %s when %s.%s<%s>(out var _)", tempTarget, tempTarget, assertName, caseExpr)
+						caseExpr = fmt.Sprintf("{} %s when %s.%s<%s>(out var _%s)", tempTarget, tempTarget, assertName, caseExpr, labelArgs)
 					}
-				} else if method, directions := chanAssertDirections(v.info.TypeOf(expr)); directions != "" && !isFuncCase {
+				} else if chanArgs := chanAssertArgs(v.info.TypeOf(expr)); chanArgs != "" {
 					// An UNNAMED CHANNEL label: chan T, <-chan T and chan<- T are three Go types and one channel<T>, so
 					// two of them in one switch were one pattern twice (CS8120) and any of them took every direction.
 					// The direction the value carries is tested in a guard, as an array's length is below, and it
-					// joins the merge key: `case channel<nint> ᴛ1 when ᴛ1.HasDirection(GoChanDir.Recv):`.
+					// joins the merge key: `case channel<nint> ᴛ1 when ᴛ1.HasDirection(GoChanDir.Recv):`. The lengths
+					// of an array element are tested with it.
 					caseBinding := bindIdent
 
 					if len(caseBinding) == 0 || caseBinding == "_" {
 						caseBinding = fmt.Sprintf("%s%d", TempVarMarker, v.typeSwitchTempBase+i)
 					}
 
-					mergeKey = fmt.Sprintf("%s[%s]", resolveCaseType(caseExpr+" "), directions)
-					caseExpr = fmt.Sprintf("%s %s when %s.%s(%s)", caseExpr, caseBinding, caseBinding, method, directions)
+					mergeKey = fmt.Sprintf("%s[%s]", resolveCaseType(caseExpr+" "), chanArgs)
+					caseExpr = fmt.Sprintf("%s %s when %s", caseExpr, caseBinding, chanCaseGuard(caseBinding, v.info.TypeOf(expr)))
 				} else if arrayType, isArray := types.Unalias(v.info.TypeOf(expr)).(*types.Array); isArray && !isFuncCase {
 					// An ARRAY-typed label: Go's array length is part of its type, so [2]T and [3]T are
 					// distinct labels, while C#'s array<T> carries no length and the two patterns are one
@@ -609,7 +630,8 @@ func (v *Visitor) isAnonymousStructCaseLabel(expr ast.Expr) bool {
 // funcCaseLabelKey reports whether a type-switch case label denotes a FUNC type - unnamed, or named
 // with or without methods - and names the C# delegate type such a label resolves to. A func label
 // takes the interface labels' guard form: a typed nil func held in an interface is its func type's
-// carrier, not a null and not a delegate, so no plain C# type pattern matches it.
+// carrier, not a null and not a delegate, so no plain C# type pattern matches it. Array lengths in the
+// signature join the key: `func([2]int)` and `func([3]int)` are one delegate type and two labels.
 func (v *Visitor) funcCaseLabelKey(expr ast.Expr) (string, bool) {
 	labelType := v.getType(expr, false)
 
@@ -623,7 +645,7 @@ func (v *Visitor) funcCaseLabelKey(expr ast.Expr) (string, bool) {
 		return "", false
 	}
 
-	return v.getCSharpTypeName(labelType), true
+	return v.getCSharpTypeName(labelType) + paramSigDims(labelType), true
 }
 
 // visitTypeSwitchClauseBody visits a type-switch clause's body with typeSwitchTempBase advanced past the clause's

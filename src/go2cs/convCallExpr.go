@@ -2161,6 +2161,8 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				namedIntegerHop(argType)
 			}
 
+			expr = v.unsignedStringOperand(arg, expr, hopped)
+
 			if namedStringTarget {
 				// A cast binds tighter than a binary operator: `literalErr(d+1)` converts the sum. A
 				// hopped operand is already a whole cast expression.
@@ -3076,15 +3078,29 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			// then fixes the type argument to exactly what Go declared. Only a RESULT-position
 			// type parameter qualifies — one appearing solely in the callee's parameter list
 			// (slices.SortFunc's `cmp func(a, b E) int`) is inferred from the lambda's own typed
-			// parameters, which are already correct.
+			// parameters, which are already correct. A parameter that IS the type parameter (`pass[T any](f T)`)
+			// takes the lambda's whole natural type, so it qualifies too, and so does each literal of a variadic one.
 			if paramHasArg {
-				if _, isFuncLit := callExpr.Args[i].(*ast.FuncLit); isFuncLit {
-					if paramSig, ok := types.Unalias(paramType).(*types.Signature); ok && signatureResultsContainTypeParams(paramSig) {
+				paramSig, isSignature := types.Unalias(paramType).(*types.Signature)
+				_, isTypeParam := types.Unalias(paramType).(*types.TypeParam)
+
+				if isTypeParam || isSignature && signatureResultsContainTypeParams(paramSig) {
+					lastArg := i
+
+					if funcSignature.Variadic() && i == params.Len()-1 && !callExpr.Ellipsis.IsValid() {
+						lastArg = len(callExpr.Args) - 1
+					}
+
+					for j := i; j <= lastArg; j++ {
+						if _, isFuncLit := callExpr.Args[j].(*ast.FuncLit); !isFuncLit {
+							continue
+						}
+
 						if callExprContext.genericResultInferredFuncArgs == nil {
 							callExprContext.genericResultInferredFuncArgs = make(map[int]bool)
 						}
 
-						callExprContext.genericResultInferredFuncArgs[i] = true
+						callExprContext.genericResultInferredFuncArgs[j] = true
 					}
 				}
 			}
@@ -3984,6 +4000,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			panicValueType := types.NewInterfaceType(nil, nil)
 			contexts := v.emptyInterfacePointerContexts(panicValueType, callExpr.Args[0], []ExprContext{context})
 			panicValue := v.boxPointerIntoEmptyInterface(panicValueType, callExpr.Args[0], v.convExpr(callExpr.Args[0], contexts))
+
+			// The panic value is a COPY, as any value boxed into an interface is: the recover may run after the
+			// array it was read from is written again.
+			panicValue = v.cloneValueCopy(nil, callExpr.Args[0], panicValue)
 
 			// ...and the UNTYPED-CONSTANT boundary is the same story one step on. `panic`'s
 			// parameter is `any`, so an untyped constant argument takes Go's DEFAULT type there —

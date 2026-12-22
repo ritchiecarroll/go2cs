@@ -40,13 +40,13 @@ internal static @string either(any v) {
 
 internal static @string arrays(any v) {
     switch (v.type()) {
-    case channel<array<nint>> ᴛ0 when ᴛ0.HasDirection(GoChanDir.Both): {
+    case channel<array<nint>> ᴛ0 when ᴛ0.HasDirections([GoChanDir.Both], dims: [2]): {
         return "bidi";
     }
-    case /*<-*/channel<array<nint>> ᴛ0 when ᴛ0.HasDirection(GoChanDir.Recv): {
+    case /*<-*/channel<array<nint>> ᴛ0 when ᴛ0.HasDirections([GoChanDir.Recv], dims: [2]): {
         return "recv";
     }
-    case channel/*<-*/<array<nint>> ᴛ0 when ᴛ0.HasDirection(GoChanDir.Send): {
+    case channel/*<-*/<array<nint>> ᴛ0 when ᴛ0.HasDirections([GoChanDir.Send], dims: [2]): {
         return "send";
     }}
 
@@ -96,8 +96,29 @@ internal static void main() {
 
     var ac = new channel<array<nint>>(1, ChanCargo.Of(null, new nint[] { 2 }));
     any ari = (ac.AsRecvOnly()).WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Recv }, new nint[] { 2 }));
-    var (_, isArr) = ari._ᶜʰ<channel<array<nint>>>(ᐧ, GoChanDir.Both);
+    var (_, isArr) = ari._ᶜʰ<channel<array<nint>>>(ᐧ, [GoChanDir.Both], dims: [2]);
     fmt.Println("array element:", arrays(ac), arrays(ari), arrays((ac.AsSendOnly()).WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Send }, new nint[] { 2 }))), isArr);
+
+    var (_, sameBoth) = ari._ᶜʰ</*<-*/channel<array<nint>>>(ᐧ, [GoChanDir.Recv], dims: [2]);
+    var (_, otherLen) = ari._ᶜʰ</*<-*/channel<array<nint>>>(ᐧ, [GoChanDir.Recv], dims: [3]);
+    fmt.Println("array lengths:", sameBoth, otherLen, arrays(new channel<array<nint>>(0, ChanCargo.Of(null, new nint[] { 3 }))));
+    var ariʗ1 = ari;
+    fmt.Println(assertPanic([GoFunc("main.func3")] () => {
+        _ = ariʗ1._ᶜʰ<channel<array<nint>>>([GoChanDir.Both], dims: [2]);
+    }));
+    var ariʗ2 = ari;
+    fmt.Println(assertPanic([GoFunc("main.func4")] () => {
+        _ = ariʗ2._ᶜʰ</*<-*/channel<array<nint>>>([GoChanDir.Recv], dims: [3]);
+    }));
+
+    any mk = (new channel<map<array<nint>, @string>>(0, ChanCargo.Of(null, null, new nint[] { 2 })).AsRecvOnly()).WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Recv }, null, new nint[] { 2 }));
+    var (_, keyBoth) = mk._ᶜʰ</*<-*/channel<map<array<nint>, @string>>>(ᐧ, [GoChanDir.Recv], keyDims: [2]);
+    var (_, keyDir) = mk._ᶜʰ<channel<map<array<nint>, @string>>>(ᐧ, [GoChanDir.Both], keyDims: [2]);
+    var (_, keyLen) = mk._ᶜʰ</*<-*/channel<map<array<nint>, @string>>>(ᐧ, [GoChanDir.Recv], keyDims: [3]);
+    any nest = new channel</*<-*/channel<array<nint>>>(0, ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Recv }, null));
+    var (_, nestBoth) = nest._ᶜʰ<channel</*<-*/channel<array<nint>>>>(ᐧ, [GoChanDir.Both, GoChanDir.Recv], dims: [2]);
+    var (_, nestDir) = nest._ᶜʰ<channel<channel<array<nint>>>>(ᐧ, [GoChanDir.Both, GoChanDir.Both], dims: [2]);
+    fmt.Println("key and chain:", keyBoth, keyDir, keyLen, nestBoth, nestDir);
 
     any di = ((C)c);
     var (_, defToBidi) = di._ᶜʰ<channel<nint>>(ᐧ, GoChanDir.Both);

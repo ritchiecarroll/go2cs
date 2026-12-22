@@ -1807,6 +1807,14 @@ public struct channel<T> : IChannel<T>, IEnumerable<T>, ISupportMake<channel<T>>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public bool HasDirections(params GoChanDir[] want) => ChanCargo.SameDirections(m_cargo?.DirChain, want);
 
+    /// <summary>
+    /// Whether this value's Go type has the direction chain <paramref name="want"/> and its element the array lengths
+    /// <paramref name="dims"/> and <paramref name="keyDims"/>: the test for a target such as <c>&lt;-chan [2]int</c>.
+    /// </summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public bool HasDirections(ReadOnlySpan<GoChanDir> want, ReadOnlySpan<nint> dims = default, ReadOnlySpan<nint> keyDims = default) =>
+        ChanCargo.SameDirections(m_cargo?.DirChain, want) && GoReflect.AssertedDimsAgree(this, dims, keyDims);
+
     /// <summary>The unified channel-value cargo (increment D), or <c>null</c> when unstamped.</summary>
     public ChanCargo? Cargo => m_cargo;
 

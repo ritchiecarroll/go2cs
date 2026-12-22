@@ -122,16 +122,19 @@ namespace go;
     /// Whether two direction chains name the same Go channel type's directions, outermost first: <c>chan (&lt;-chan int)</c>
     /// and <c>chan chan int</c> share one managed type and differ only here. Unstamped and absent entries are bidirectional.
     /// </summary>
-    public static bool SameDirections(GoChanDir[]? left, GoChanDir[]? right)
-    {
-        if (ReferenceEquals(left, right))
-            return true;
+    public static bool SameDirections(GoChanDir[]? left, GoChanDir[]? right) =>
+        ReferenceEquals(left, right) || SameDirections(left, right.AsSpan());
 
-        int length = Math.Max(left?.Length ?? 0, right?.Length ?? 0);
+    /// <summary><see cref="SameDirections(GoChanDir[], GoChanDir[])"/> against a chain on the caller's stack.</summary>
+    internal static bool SameDirections(GoChanDir[]? left, ReadOnlySpan<GoChanDir> right)
+    {
+        int length = Math.Max(left?.Length ?? 0, right.Length);
 
         for (int i = 0; i < length; i++)
         {
-            if (DirectionAt(left, i) != DirectionAt(right, i))
+            GoChanDir want = i < right.Length && right[i] != GoChanDir.Unstamped ? right[i] : GoChanDir.Both;
+
+            if (DirectionAt(left, i) != want)
                 return false;
         }
 

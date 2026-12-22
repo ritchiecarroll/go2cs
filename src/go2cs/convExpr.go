@@ -345,6 +345,9 @@ type LambdaContext struct {
 	isCallExpr    bool
 	renderParams  bool
 	isPointerCast bool
+	// inferredDelegate marks the right side of a `:=`: C# types the variable from the lambda, so the lambda states
+	// what its arms would hide (see funcLitHidesInterfaceResult).
+	inferredDelegate bool
 	// untypedInterfaceTarget marks a func literal converted into an `any` parameter slot: it is
 	// natural-typed by C# (no delegate target type), so convFuncLit states its Go result type
 	// explicitly (see CallExprContext.emptyInterfaceArgs).

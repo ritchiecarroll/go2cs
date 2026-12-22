@@ -111,7 +111,7 @@ internal static partial void main() {
         throw panic(new Exception(9));
     })));
 
-    fmt.Println(pick([GoFunc("main.func8")] nint () => 1, [GoFunc("main.func9")] () => 2));
+    fmt.Println(pick([GoFunc("main.func8")] nint () => 1, [GoFunc("main.func9")] nint () => 2));
 
     var ch = new channel<System.Action>(1);
     ch.ᐸꟷ([GoFunc("main.func10")] () => {

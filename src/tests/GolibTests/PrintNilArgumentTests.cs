@@ -47,6 +47,29 @@ public class PrintNilArgumentTests
         Assert.AreEqual("(0x0,0x0)", CaptureStdErr(() => builtin.print((object)null!)));
     }
 
+    // gc prints a pointer, a map, a channel and a func as an address, and a slice as its length, capacity and address.
+    [TestMethod]
+    public void NilPointersMapsChannelsFuncsAndSlicesPrintAsZeroAddresses()
+    {
+        ж<nint> pointer = default!;
+        map<@string, nint> table = default;
+        channel<nint> queue = default;
+        slice<nint> list = default;
+        Action call = default!;
+
+        Assert.AreEqual("0x0 0x0\n", CaptureStdErr(() => builtin.println(pointer.OrTypedNil(), unsafe_package.Pointer.OrTypedNil(null))));
+        Assert.AreEqual("0x0 0x0 0x0\n", CaptureStdErr(() => builtin.println(table, queue, call.OrTypedNilFunc())));
+        Assert.AreEqual("[0/0]0x0\n", CaptureStdErr(() => builtin.println(list)));
+    }
+
+    [TestMethod]
+    public void NonNilMapsAndChannelsAreNotZeroAddresses()
+    {
+        string printed = CaptureStdErr(() => builtin.println(new map<@string, nint>(), new channel<nint>(1)));
+
+        Assert.IsFalse(printed.Contains("0x0 ") || printed.EndsWith("0x0\n"), printed);
+    }
+
     [TestMethod]
     public void NonNilArgumentsKeepTheirRendering()
     {

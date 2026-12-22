@@ -72,6 +72,22 @@ public class ChanAssertionTests
     }
 
     [TestMethod]
+    public void AnArrayElementsLengthAndTheDirectionBothDecide()
+    {
+        channel<array<nint>> c = new(0, ChanCargo.Of(null, [2]));
+        object recv = c.AsRecvOnly();
+
+        Assert.IsTrue(recv._ᶜʰ<channel<array<nint>>>(true, [GoChanDir.Recv], dims: [2]).Item2);
+        Assert.IsFalse(recv._ᶜʰ<channel<array<nint>>>(true, [GoChanDir.Both], dims: [2]).Item2, "the length alone does not match");
+        Assert.IsFalse(recv._ᶜʰ<channel<array<nint>>>(true, [GoChanDir.Recv], dims: [3]).Item2, "the direction alone does not match");
+        Assert.IsTrue(c.HasDirections([GoChanDir.Both], dims: [2]));
+        Assert.IsFalse(c.HasDirections([GoChanDir.Both], dims: [3]));
+
+        PanicException wrong = Assert.ThrowsException<PanicException>(() => recv._ᶜʰ<channel<array<nint>>>([GoChanDir.Both], dims: [3]));
+        StringAssert.Contains(wrong.Message, "<-chan [2]int, not chan [3]int");
+    }
+
+    [TestMethod]
     public void InterfaceEqualityComparesTheDirectionAndTheTypedOperatorDoesNot()
     {
         channel<nint> c = new(0);

@@ -89,6 +89,24 @@ func main() {
 	_, isArr := ari.(chan [2]int)
 	fmt.Println("array element:", arrays(ac), arrays(ari), arrays((chan<- [2]int)(ac)), isArr)
 
+	// The element's length and the direction are both part of the type, and either alone refuses.
+	_, sameBoth := ari.(<-chan [2]int)
+	_, otherLen := ari.(<-chan [3]int)
+	fmt.Println("array lengths:", sameBoth, otherLen, arrays(make(chan [3]int)))
+	fmt.Println(assertPanic(func() { _ = ari.(chan [2]int) }))
+	fmt.Println(assertPanic(func() { _ = ari.(<-chan [3]int) }))
+
+	// The same for a map key's length, and for a chain of two directions. The length below a second channel is not
+	// asked here: `make` does not record it (KnownIssues, "Some assertions to a type that holds an array ignore its length").
+	var mk any = (<-chan map[[2]int]string)(make(chan map[[2]int]string))
+	_, keyBoth := mk.(<-chan map[[2]int]string)
+	_, keyDir := mk.(chan map[[2]int]string)
+	_, keyLen := mk.(<-chan map[[3]int]string)
+	var nest any = make(chan (<-chan [2]int))
+	_, nestBoth := nest.(chan (<-chan [2]int))
+	_, nestDir := nest.(chan chan [2]int)
+	fmt.Println("key and chain:", keyBoth, keyDir, keyLen, nestBoth, nestDir)
+
 	// A DEFINED channel type is its own dynamic type: neither assertion widens across it.
 	var di any = C(c)
 	_, defToBidi := di.(chan int)

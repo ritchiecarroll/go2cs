@@ -508,7 +508,9 @@ case /*<-*/channel<nint> ᴛ0 when ᴛ0.HasDirection(GoChanDir.Recv): {
 ```
 
 When the element is itself an unnamed channel, the direction of every level is compared, outermost first
-(`HasDirections(GoChanDir.Both, GoChanDir.Recv)` for `chan (<-chan int)`). A value with no direction on it is
+(`HasDirections(GoChanDir.Both, GoChanDir.Recv)` for `chan (<-chan int)`). When the element holds an array, its lengths
+are compared as well, `x._ᶜʰ<channel<array<nint>>>([GoChanDir.Recv], dims: [2])` for `x.(<-chan [2]int)`, by the rule
+the assertions to other array types follow. A value with no direction on it is
 bidirectional. A failed assertion names both directions, as Go does: `interface {} is <-chan int, not chan int`. An
 assertion to a defined channel type keeps the general `_<C>`, because it is a C# type of its own.
 

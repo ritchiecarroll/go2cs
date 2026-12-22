@@ -130,6 +130,15 @@
   ([Known issues](KnownIssues.md#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal)).
   <!-- golib SliceHeaderBox, reached from unsafe.To's three entrances (SliceHeaderViews); GolibTests
        SliceHeaderViewTests and the AtlasNamedRefusals row's slice line, now served. COORD 20261212T164831Z, T35. -->
+- T39 claude/p6-header-whole-store — **Fixed: a slice or string changed by storing its header through a pointer kept
+  its old value, with no error.** `*(*sliceHeader)(ptr) = *(*sliceHeader)(val)`, and a store through a header pointer a
+  function was passed or through `reflect.SliceHeader` or `reflect.StringHeader` (`h.Len = n`), now change the slice or
+  string, as in Go. json-iterator's `Unmarshal` stores a `[]byte` field this way.
+  A store through the address of a header field (`p := &h.Len; *p = n`) and a few rarer forms still do not
+  ([Known issues](KnownIssues.md#some-stores-through-a-slice-or-string-header-are-lost)), and the conversion now warns where
+  that address is taken (`GO2CS2029`).
+  <!-- headerStore.go, golib HeaderStore.Copy and SliceHeaderBox's kept word, go2cs-gen IsHeaderShaped's number word;
+       behavioral row HeaderStoreCommits. COORD 20261221T211023Z. -->
 - T34 claude/p5-c45-interior-reach — **go-toml's `Unmarshal` runs, and json-iterator reads `int` and
   defined-integer fields.** `github.com/pelletier/go-toml/v2` steps between the nodes of its parse tree by pointer
   arithmetic, and json-iterator reads a field at a byte offset from an interface's data word; over a struct that
@@ -396,6 +405,12 @@
   ([Tuning](Tuning.md#native-aot-concurrent-gc)). The JIT keeps the .NET default.
   <!-- golib buildTransitive/go.lib.aot.targets, pinned by TestRecurseLocalRefsImportTheAotFoldDefault; owner ruling
        relayed by COORD 2026-12-15; readings in Tuning.md's comment beside the section. -->
+- SEAT claude/p5-assert-exact-types — **A type assertion tells arrays of different lengths apart, and related func
+  types.** `v.([4]int)` succeeded for a `[3]int`, and `case func() any:` took a `func() error`. Each now answers as
+  Go does, for a slice, pointer or map of such an array too, and a failed assertion to an array leaves a zero value
+  of the length asked for. [Known issues](KnownIssues.md#some-assertions-to-a-type-that-holds-an-array-ignore-its-length)
+  lists the forms that still ignore a length, such as an assertion to a type parameter in an exported generic function.
+  <!-- golib's sized assertion overloads and _ᶠ; rows AssertExactType, GolibTests.SizedAssertionTests. -->
 - SEAT claude/p5-gen-struct-lookup — **A large converted package compiles in a fraction of the time.** The source
   generator searched the whole package again for every struct it filled in. It now reads the package once. The converted
   `runtime` package compiled in about 10 minutes and takes about 2 on the same machine; the generated code is the same.
@@ -469,6 +484,16 @@
   and `unsafe.Add` from such a pointer were wrong the same way. `w[0]` and `w[1]` were always right.
   <!-- src/core/golib: IArray.WindowLow, PinnedBuffer.OfWindow and WindowPointer, and the readers of the pin; behavioral
        row ArrayWindowAddress and GolibTests ArrayWindowAddressTests. COORD's finding, 2026-12-21. -->
+- SEAT claude/c2-var-spec-spread — **Fixed: a package variable set from a multi-line string literal could lose the
+  indentation of the literal's lines.** When the literal was an argument of a call that passes several results to
+  another call (`var help = join(split(prefix + "..."))`), and the initializer had to wait for another variable, the
+  spaces and tabs at the start of each line were dropped, with no error. The text is now the same as in Go.
+- SEAT claude/c2-var-spec-spread — **Fixed: `var a, b = f(g())` did not compile when `g` returns several values.** The
+  call `f(g())` passes all of them to `f`, which already worked with `:=`, `=` and one name. The declaration of several
+  names, at package level or in a function, failed with CS7036. In a function such a declaration now also copies a
+  method value's receiver as Go does (`var get, ok = any(c.Get).(func() int)`), where a later change to `c` showed.
+  <!-- src/go2cs/visitValueSpec.go (visitPackageTupleVarSpec, writeSpilledInitMethod, the in-function tuple branch);
+       row SpreadCalleeOrder (vardecl.go, pkglevel.go), output-compared with Go. COORD's queue item CS7036. -->
 - SEAT claude/i9-syncmap-go-equality — **Fixed: `sync.Map` missed an entry stored under a pointer when it was looked
   up through an interface.** After `conns.Store(c, v)` with `c` a pointer, `Load`, `LoadOrStore`, `Swap` and `Delete`
   through an interface holding `c` did not find it, so a registry cleaned up through its interface kept every entry.
@@ -510,6 +535,19 @@
   goroutine. The C# reads closer to the Go as well: `deferᶠ(c.Close, ref ᒐ)`.
   <!-- Behavioral row DeferNilInterface; docs/ConversionStrategies-Reference/defer-panic-recover.md, "A nil interface
        receiver panics at the defer or go statement", which lists the three differences that remain. -->
+- SEAT claude/c2-defer-binds-at-statement — **A deferred call uses the receiver the method had when it deferred.** Inside
+  a method, `defer s.p.Close(); s.p = other`, with `p` a pointer field, closed `other`, and `defer s.v.Show(); s.v.id =
+  "new"`, with a value method, showed `new`. Go closes the first and shows the old value. The same held for a func, map
+  or slice field and for a method promoted through an embedded pointer, and `defer s.pv.Show()` with `pv` nil ran the
+  rest of the body before it panicked.
+  <!-- The call was lowered into the method's finally, which reads at exit. deferFinallyLowering.go fixedReceiverAddress;
+       behavioral row DeferBindsReceiver; docs/ConversionStrategies-Reference/defer-panic-recover.md, "Only a receiver
+       whose address is fixed is lowered". Found by P3 closing claude/c2-defer-nil-interface. -->
+- SEAT claude/c2-defer-binds-at-statement — **A `Recover` promoted from an embedded interface recovers.** With
+  `type wrap struct{ recoverer }`, `defer w.Recover()` left the panic running. A deferred call on a field whose type is
+  a type parameter now compiles inside a method of that generic type (it was CS0103). And
+  `deferᶠ(c.Close, ref ᒐ)` allocates 88 bytes where it took 152.
+  <!-- recoverForms.go isInterfaceMethod; witnessReceiverSnapshot; golib GoFrame.DiscardingCall. -->
 - SEAT claude/c2-chan-direction-followups — **Three more places keep a channel's direction.** With `ch` a `chan int`,
   an inner literal in a `[]*T` (`T` has a `<-chan int` field), a value of `type RC <-chan int` stored in a `[]<-chan int` or a field, and every argument after
   the first of `append(s, a, b)` or of a variadic call now read `<-chan int`, as in Go. They read `chan int`, with no
@@ -531,3 +569,16 @@
   ([Known issues](KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused)).
   <!-- src/go2cs/foreignPromotionRecord.go, golib GoForeignPromotionAttribute, go2cs-gen ForeignPromotions.cs; behavioral
        row ForeignUnexportedPromotion. COORD 20261222T003228Z. -->
+- SEAT claude/r-promoted-field-address — **Fixed: the address of a field reached through an embedded struct that
+  itself embeds a pointer followed the pointer when it was replaced.** With `type Session struct{ *Conn }` and
+  `type Handler struct{ Session }`, `p := &h.n` followed by `h.Conn = &Conn{}` made `p` write the new `Conn`, where Go
+  keeps writing the one `p` was taken from, with no panic. A method bound or deferred on such a field, as in
+  `defer h.counter.Add(1)`, went to the wrong value the same way. Embedding the pointer directly was always right.
+  <!-- go2cs-gen StructTypeTemplate, GetPromotedStructMembers' crossesPointer; GenTests
+       PromotedFieldBelowValueEmbedTests, behavioral rows EmbeddedPointerFieldIdentity (valuehop.go) and
+       CrossPackagePointerEmbedHop. C3's find, COORD 20261221T231603Z. -->
+- SEAT claude/r-promoted-field-address — **Fixed: `==` and map keys compared a struct's blank fields.** For
+  `type T struct{ a int; _ int }`, `T{1, 7} == T{1, 8}` was false and the two were two map keys; both now read as in
+  Go. The value a literal gives a blank field is evaluated and dropped, so printing `T{1, 7}` gives `{1 0}`.
+  <!-- go2cs-gen StructTypeTemplate, ComparedMembers and GenerateConstructor; behavioral row GenericStructEquality
+       (blank.go). C3's find, COORD 20261221T231603Z. -->
