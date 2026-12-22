@@ -3068,6 +3068,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckRangeExprFuncLitCapture() => CheckTarget("RangeExprFuncLitCapture");
 
     [TestMethod]
+    public void CheckRangeFuncDeferByName() => CheckTarget("RangeFuncDeferByName");
+
+    [TestMethod]
     public void CheckRangeFuncFrameNames() => CheckTarget("RangeFuncFrameNames");
 
     [TestMethod]

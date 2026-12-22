@@ -1396,11 +1396,12 @@ begins `Range-over-func loops in <package>:`. It gives the number of loops conve
 counts the loops kept for a reason that gets no comment.
 
 The emitted form of a kept loop (`.Invoke`, the spelled-out type arguments) is in
-[Generic Constraints](generic-constraints.md). The loops kept for the other reasons listed under
+[Generic Constraints](generic-constraints.md). A function or method ranged by its name states the type arguments
+too, `foreach (var x in range<nint>(one))`, because C# infers none from a method group (CS0453 without them). The loops kept for the other reasons listed under
 [the first rule](#a-range-over-func-loop-converts-to-a-call-of-its-iterator) get no comment.
 
 Guarded by: `RangeFuncLoweredCaptures` (`keptDefer`, `keptPark`; output compared with Go), `RangeFuncOracle`
-(its loops with a `defer` in the body), and the converter unit tests `TestRangeOverFuncLoweringDecision`
+(its loops with a `defer` in the body), `RangeFuncDeferByName` (a function or method named in the range clause), and the converter unit tests `TestRangeOverFuncLoweringDecision`
 (one function per reason and per case that must not count),
 `TestRangeOverFuncCopiesAnAssignedYieldedVariable` and `TestRangeOverFuncBoxesItsYieldedVariablePerIteration`.
 

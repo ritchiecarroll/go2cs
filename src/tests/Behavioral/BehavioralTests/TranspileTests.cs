@@ -3124,6 +3124,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckRangeExprFuncLitCapture() => CheckTarget("RangeExprFuncLitCapture");
 
     [TestMethod]
+    public void CheckRangeFuncDeferByName() => CheckTarget("RangeFuncDeferByName");
+
+    [TestMethod]
     public void CheckRangeFuncFrameNames() => CheckTarget("RangeFuncFrameNames");
 
     [TestMethod]
