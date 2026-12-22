@@ -121,7 +121,7 @@ func main() {
 	a := [4]int{1, 2, 3, 4}
 	p := (*int)(unsafe.Pointer((uintptr(unsafe.Pointer(&a[0])) + 9) &^ 7))
 	q := (*int)(unsafe.Add(unsafe.Pointer(&a[0]), 8))
-	fmt.Println("equality", p == q, map[*int]int{q: 1}[p], map[any]int{p: 1}[q], *p)
+	fmt.Println("equality", p == q, p == &a[1], q == &a[1], map[*int]int{q: 1}[p], map[*int]int{&a[1]: 1}[p], map[*int]int{p: 1}[&a[1]], map[any]int{p: 1}[&a[1]], *p)
 
 	buf := make([]byte, 400)
 	ps := spellings(buf)

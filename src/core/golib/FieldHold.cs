@@ -102,10 +102,10 @@ internal sealed class FieldHold(object pointer, object target, ObjectPin pin, nu
         return true;
     }
 
-    public unsafe bool TryHeldTarget(out object held, out nuint origin, out nuint start, out nuint end)
+    public unsafe bool TryHeldTarget(out object held, out nuint origin, out nuint end)
     {
         held = target;
-        (start, end) = (Start, End);
+        end = End;
 
         // The held object's own address: it does not move, so every view of one word in it measures one offset.
         object self = target;

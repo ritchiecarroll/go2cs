@@ -856,8 +856,7 @@ public static partial void TestNewClientWithTLS(ж<testing.T> t) { GoFrame ᒐ =
             t.Errorf("server: accept: %v", errΔ1);
             return;
         }
-        var connʗ1 = connΔ1;
-        deferᶠ(connʗ1.Close, ref ᒐ);
+        deferᶠ(connΔ1.Close, ref ᒐ);
 
         (_, errΔ1) = connΔ1.Write(slice<byte>("220 SIGNS\r\n"u8));
         if (errΔ1 != nil) {
@@ -871,8 +870,8 @@ public static partial void TestNewClientWithTLS(ж<testing.T> t) { GoFrame ᒐ =
     if (err != nil) {
         t.Fatalf("client: dial: %v", err);
     }
-    var connʗ2 = conn;
-    defer(() => connʗ2.Close(), ref ᒐ);
+    var connʗ1 = conn;
+    defer(() => connʗ1.Close(), ref ᒐ);
 
     (var client, err) = NewClient(new tls.ConnжConn(conn), ln.Addr().String());
     if (err != nil) {
@@ -1050,24 +1049,22 @@ public static partial void TestSendMail(ж<testing.T> t) { GoFrame ᒐ = default
     if (err != nil) {
         t.Fatalf("Unable to create listener: %v", err);
     }
-    var lʗ1 = l;
-    deferᶠ(lʗ1.Close, ref ᒐ);
+    deferᶠ(l.Close, ref ᒐ);
 
     // prevent data race on bcmdbuf
     channel<EmptyStruct> done = new channel<EmptyStruct>(0);
     var bcmdbufʗ1 = bcmdbuf;
     var doneʗ1 = done;
-    var lʗ2 = l;
+    var lʗ1 = l;
     goǃ([GoFunc("TestSendMail.func1")] (slice<@string> data) => { GoFrame ᒐ = default; try {
         defer(ᴛ1 => close(ᴛ1), doneʗ1, ref ᒐ);
 
-        var (conn, errΔ1) = lʗ2.Accept();
+        var (conn, errΔ1) = lʗ1.Accept();
         if (errΔ1 != nil) {
             t.Errorf("Accept error: %v", errΔ1);
             return;
         }
-        var connʗ1 = conn;
-        deferᶠ(connʗ1.Close, ref ᒐ);
+        deferᶠ(conn.Close, ref ᒐ);
 
         var tc = textproto.NewConn(smtp_test_package.net_ConnᴠReadWriteCloser.ᐧFrom(conn));
         for (nint i = 0; i < len(data) && data[i] != ""; i++) {
@@ -1158,22 +1155,20 @@ public static partial void TestSendMailWithAuth(ж<testing.T> t) { GoFrame ᒐ =
     if (err != nil) {
         t.Fatalf("Unable to create listener: %v", err);
     }
-    var lʗ1 = l;
-    deferᶠ(lʗ1.Close, ref ᒐ);
+    deferᶠ(l.Close, ref ᒐ);
 
     var errCh = new channel<error>(0);
     var errChʗ1 = errCh;
-    var lʗ2 = l;
+    var lʗ1 = l;
     goǃ([GoFunc("TestSendMailWithAuth.func1")] () => { GoFrame ᒐ = default; try {
         defer(ᴛ1 => close(ᴛ1), errChʗ1, ref ᒐ);
-        var (conn, errΔ1) = lʗ2.Accept();
+        var (conn, errΔ1) = lʗ1.Accept();
         if (errΔ1 != nil) {
             var evalᴛ1 = fmt.Errorf("Accept: %v"u8, errΔ1);
             errChʗ1.ᐸꟷ(evalᴛ1);
             return;
         }
-        var connʗ1 = conn;
-        deferᶠ(connʗ1.Close, ref ᒐ);
+        deferᶠ(conn.Close, ref ᒐ);
 
         var tc = textproto.NewConn(smtp_test_package.net_ConnᴠReadWriteCloser.ᐧFrom(conn));
         tc.of(textproto.Conn.ᏑWriter).PrintfLine(helloWorldˢ);
@@ -1268,13 +1263,12 @@ public static partial void TestTLSClient(ж<testing.T> t) { GoFrame ᒐ = defaul
         testenv.SkipFlaky(new smtp_test_package.testing_TжTB(t), 19229);
     }
     var ln = newLocalListener(t);
-    var lnʗ1 = ln;
-    deferᶠ(lnʗ1.Close, ref ᒐ);
+    deferᶠ(ln.Close, ref ᒐ);
     var errc = new channel<error>(0);
     var errcʗ1 = errc;
-    var lnʗ2 = ln;
+    var lnʗ1 = ln;
     goǃ([GoFunc("TestTLSClient.func1")] () => {
-        var evalᴛ1 = lnʗ2.Addr();
+        var evalᴛ1 = lnʗ1.Addr();
         var evalᴛ2 = evalᴛ1.String();
         var evalᴛ3 = sendMail(evalᴛ2);
         errcʗ1.ᐸꟷ(evalᴛ3);
@@ -1283,8 +1277,7 @@ public static partial void TestTLSClient(ж<testing.T> t) { GoFrame ᒐ = defaul
     if (err != nil) {
         t.Fatalf("failed to accept connection: %v", err);
     }
-    var connʗ1 = conn;
-    deferᶠ(connʗ1.Close, ref ᒐ);
+    deferᶠ(conn.Close, ref ᒐ);
     var errΔ1 = serverHandle(conn, t); if (errΔ1 != nil) {
         t.Fatalf("failed to handle connection: %v", errΔ1);
     }
@@ -1295,36 +1288,34 @@ public static partial void TestTLSClient(ж<testing.T> t) { GoFrame ᒐ = defaul
 
 public static partial void TestTLSConnState(ж<testing.T> t) { GoFrame ᒐ = default; try {
     var ln = newLocalListener(t);
-    var lnʗ1 = ln;
-    deferᶠ(lnʗ1.Close, ref ᒐ);
+    deferᶠ(ln.Close, ref ᒐ);
     var clientDone = new channel<bool>(0);
     var serverDone = new channel<bool>(0);
-    var lnʗ2 = ln;
+    var lnʗ1 = ln;
     var serverDoneʗ1 = serverDone;
     goǃ([GoFunc("TestTLSConnState.func1")] () => { GoFrame ᒐ = default; try {
         defer(ᴛ1 => close(ᴛ1), serverDoneʗ1, ref ᒐ);
-        var (c, err) = lnʗ2.Accept();
+        var (c, err) = lnʗ1.Accept();
         if (err != nil) {
             t.Errorf("Server accept: %v", err);
             return;
         }
-        var cʗ1 = c;
-        deferᶠ(cʗ1.Close, ref ᒐ);
+        deferᶠ(c.Close, ref ᒐ);
         var errΔ1 = serverHandle(c, t); if (errΔ1 != nil) {
             t.Errorf("server error: %v", errΔ1);
         }
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     var clientDoneʗ1 = clientDone;
-    var lnʗ3 = ln;
+    var lnʗ2 = ln;
     goǃ([GoFunc("TestTLSConnState.func2")] () => { GoFrame ᒐ = default; try {
         defer(ᴛ1 => close(ᴛ1), clientDoneʗ1, ref ᒐ);
-        var (c, err) = Dial(lnʗ3.Addr().String());
+        var (c, err) = Dial(lnʗ2.Addr().String());
         if (err != nil) {
             t.Errorf("Client dial: %v", err);
             return;
         }
-        var cʗ2 = c;
-        defer(() => cʗ2.Quit(), ref ᒐ);
+        var cʗ1 = c;
+        defer(() => cʗ1.Quit(), ref ᒐ);
         var cfg = Ꮡ(new tls.Config(ServerName: "example.com"));
         testHookStartTLS(cfg); // set the RootCAs
         var errΔ1 = c.StartTLS(cfg); if (errΔ1 != nil) {
@@ -1380,7 +1371,7 @@ private static readonly @string goAheadˢᵇ = "220 Go ahead"u8;
 
 // smtp server, finely tailored to deal with our own client only!
 internal static error serverHandle(net.Conn c, ж<testing.T> t) { GoFrame ᒐ = default; try {
-    var recvʗ1 = new smtpSender(c);
+    var recvʗ1 = new smtpSender(smtp_test_package.net_ConnᴠWriter.ᐧFrom(c));
     var send = (@string p1) => recvʗ1.send(p1);
     send(esmtpServiceReadyˢ);
     var s = bufio.NewScanner(smtp_test_package.net_ConnᴠReader.ᐧFrom(c));
@@ -1419,7 +1410,7 @@ internal static ref readonly @string serviceClosingˢ => ref serviceClosingˢᵇ
 private static readonly @string serviceClosingˢᵇ = "221 127.0.0.1 Service closing transmission channel"u8;
 
 internal static error serverHandleTLS(net.Conn c, ж<testing.T> t) {
-    var recvʗ1 = new smtpSender(c);
+    var recvʗ1 = new smtpSender(smtp_test_package.net_ConnᴠWriter.ᐧFrom(c));
     var send = (@string p1) => recvʗ1.send(p1);
     var s = bufio.NewScanner(smtp_test_package.net_ConnᴠReader.ᐧFrom(c));
     while (s.Scan()) {

@@ -252,6 +252,7 @@
     <None Include="$(MSBuildThisFileDirectory)constExprTypeAndValue_test.go" />
     <None Include="$(MSBuildThisFileDirectory)constraintAlias_test.go" />
     <None Include="$(MSBuildThisFileDirectory)commandLineOptions.go" />
+    <None Include="$(MSBuildThisFileDirectory)commaOkMapCopy_test.go" />
     <None Include="$(MSBuildThisFileDirectory)commentParityUtf8_test.go" />
     <None Include="$(MSBuildThisFileDirectory)constraintOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)constraintElementType_test.go" />
@@ -730,6 +731,7 @@
     <None Include="$(MSBuildThisFileDirectory)loaderEnvironment.go" />
     <None Include="$(MSBuildThisFileDirectory)loaderEnvironment_test.go" />
     <None Include="$(MSBuildThisFileDirectory)localFuncTypeLift_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)localGenericTypeLift_test.go" />
     <None Include="$(MSBuildThisFileDirectory)localStringConstHoist_test.go" />
     <None Include="$(MSBuildThisFileDirectory)localTypeLift_test.go" />
     <None Include="$(MSBuildThisFileDirectory)localValueIfaceCallConversion_test.go" />
@@ -787,6 +789,7 @@
     <None Include="$(MSBuildThisFileDirectory)nameCollisionAnalysisOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)namedChanMethodModeSpelling_test.go" />
     <None Include="$(MSBuildThisFileDirectory)namedCompositeGenericArg_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)namedResultCopy.go" />
     <None Include="$(MSBuildThisFileDirectory)namedResultLiveness.go" />
     <None Include="$(MSBuildThisFileDirectory)namedResultLiveness_test.go" />
     <None Include="$(MSBuildThisFileDirectory)namedShiftCount_test.go" />
@@ -997,6 +1000,9 @@
     <None Include="$(MSBuildThisFileDirectory)section11AttributesGuard_test.go" />
     <None Include="$(MSBuildThisFileDirectory)shadowedImportAlias_test.go" />
     <None Include="$(MSBuildThisFileDirectory)shapeWitness.go" />
+    <None Include="$(MSBuildThisFileDirectory)shapeWitnessValuePair.go" />
+    <None Include="$(MSBuildThisFileDirectory)shapeWitnessValuePair_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)foreignGenericValueCall.go" />
     <None Include="$(MSBuildThisFileDirectory)shapeWitnessLayout_test.go" />
     <None Include="$(MSBuildThisFileDirectory)shapeWitness_test.go" />
     <None Include="$(MSBuildThisFileDirectory)siblingAddressedGlobals_test.go" />

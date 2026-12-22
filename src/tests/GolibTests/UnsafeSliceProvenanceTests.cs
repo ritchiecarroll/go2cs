@@ -87,6 +87,44 @@ public unsafe class UnsafeSliceProvenanceTests
         return (view, new WeakReference(box));
     }
 
+    // The two views that hold the variable for as long as they live, each with nothing else holding it: the slice over a
+    // direct cast (RootSlice), and an array pointer made from one of that slice's elements (array<T>.AliasPointer). Without
+    // the hold the variable's pin is released under the view, and it reads whatever the collector puts there, silently.
+    [TestMethod]
+    public void AViewOfAVariableHoldsTheVariable()
+    {
+        (slice<byte> bytes, WeakReference sliced) = SliceOverAVariableNothingElseHolds();
+        (ж<array<byte>> array, WeakReference pointed) = ArrayPointerOverAVariableNothingElseHolds();
+
+        for (int i = 0; i < 3; i++)
+        {
+            GC.Collect(2, GCCollectionMode.Forced, true, true);
+            GC.WaitForPendingFinalizers();
+            _ = new byte[1 << 16];
+        }
+
+        Assert.IsTrue(sliced.IsAlive, "the slice does not hold the variable");
+        Assert.IsTrue(pointed.IsAlive, "the array pointer does not hold the variable");
+        Assert.AreEqual((byte)0x88, bytes[0]);
+        Assert.AreEqual((byte)0x66, array.at<byte>(0).Value);
+        GC.KeepAlive(array);
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static (slice<byte>, WeakReference) SliceOverAVariableNothingElseHolds()
+    {
+        ж<ulong> k = new StandardBox<ulong>(0x1122334455667788UL);
+        return (@unsafe.Slice(k.Reinterpret<ulong, byte>(), 8), new WeakReference(k));
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static (ж<array<byte>>, WeakReference) ArrayPointerOverAVariableNothingElseHolds()
+    {
+        ж<ulong> k = new StandardBox<ulong>(0x1122334455667788UL);
+        slice<byte> bytes = @unsafe.Slice(k.Reinterpret<ulong, byte>(), 8);
+        return (go.array<byte>.AliasPointer(Ꮡ(bytes, 2), 4), new WeakReference(k));
+    }
+
     [TestMethod]
     public void GenuinelyNativeAddressStillTakesTheNativeArm()
     {

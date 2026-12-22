@@ -125,7 +125,7 @@ internal static void main() {
     ref var a = ref heap<array<nint>>(array<nint>([1, 2, 3, 4]), out var Ꮡa);
     var p = @unsafe.Pointer.To<nint>(@unsafe.MoveTo(@unsafe.Number(@unsafe.Pointer.FromPinnedBox(Ꮡa.at<nint>(0)), out var atᴛ1), (uintptr)((atᴛ1 + 9) & ~(uintptr)7)));
     var q = @unsafe.Pointer.To<nint>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡa.at<nint>(0)), 8));
-    fmt.Println("equality", p == q, new map<ж<nint>, nint>{[q] = 1}[p], new map<any, nint>{[p.OrTypedNil()] = 1}[q.OrTypedNil()], p.Value);
+    fmt.Println("equality", p == q, p == Ꮡa.at<nint>(1), q == Ꮡa.at<nint>(1), new map<ж<nint>, nint>{[q] = 1}[p], new map<ж<nint>, nint>{[Ꮡa.at<nint>(1)] = 1}[p], new map<ж<nint>, nint>{[p] = 1}[Ꮡa.at<nint>(1)], new map<any, nint>{[p.OrTypedNil()] = 1}[Ꮡa.at<nint>(1)], p.Value);
 
     var buf = new slice<byte>(400);
     var ps = spellings(buf);

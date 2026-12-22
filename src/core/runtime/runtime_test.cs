@@ -710,7 +710,7 @@ public static partial void BenchmarkMutexCapture(ж<testing.B> Ꮡb) {
     foreach (var _ᴛ2 in range(procs)) {
         var h = ᐸꟷ(histograms);
         foreach (var i in range(len(h))) {
-            foreach (var j in range(len(h[i]))) {
+            foreach (var j in range(/* h[i] */ 65)) {
                 histogram[i][j] += h[i][j];
             }
         }

@@ -2989,7 +2989,8 @@ public static partial class builtin
     // The same door for a window that keeps a root: an array field of a struct viewed over Go memory
     // (FieldRefBox.NativeArrayWindow). Only the bare-element kind keeps it; the shadow and pointer-word kinds are
     // unchanged, and keep nothing as before.
-    internal static ж<array<T>> NativeArrayPointer<T>(nuint address, nint length, object? retainedSource)
+    // heldStill: the caller found address inside an object that a pin holds still for this pointer (unsafe.Slice).
+    internal static ж<array<T>> NativeArrayPointer<T>(nuint address, nint length, object? retainedSource, bool heldStill = false)
     {
         if (ShadowArrayBox<T>.Needed)
         {
@@ -3003,7 +3004,15 @@ public static partial class builtin
             // word (G's ruling, 2026-10-19; see NativePointerArrayBox and GoOsMemory). Ownership is asked FIRST, so
             // the runtime's own arena never reaches the door, which is E's registered opener (NativeArrayOpeners).
             if (address != 0 && !GoOsMemory.Owns(address) && ForeignPointerElement<T>.Type is { } element)
+            {
+                // The number of a Go value that holds pointers (GoHeapNumbers.cs): those are .NET references, not C's words.
+                // The block it notes is large, and a Go byte buffer can lie in it. A view over such a buffer brings what holds
+                // it still, and .NET pins no object with references in it, so its bytes are read as before.
+                if (GoHeapNumbers.Has(address) && !heldStill && !(NativeDerivation.HeldSource(retainedSource) is { } held and not FieldHold && held.HoldsAddress(address)))
+                    throw new PanicException((@string)$"go2cs: a view of {GoReflect.GoTypeName(typeof(T))} elements at a number that names Go memory: a Go value that holds pointers has no fixed address here, so its uintptr cannot be converted back; keep the unsafe.Pointer, or use unsafe.Slice(&s[0], n)");
+
                 return (ж<array<T>>)NativeArrayOpeners.OpenPointerArray(element, address, length);
+            }
 
             // Any other reference-bearing element cannot alias native bytes: its elements live in a managed store
             // that SHADOWS the block, whose address stays the pointer's (A16; see ShadowArrayBox). Over foreign
@@ -4565,7 +4574,7 @@ public static partial class builtin
         // An int or a string against anything else is the common mismatch, and never such a pair: it skips the lookup.
         if (twoLifts && (left is nint or @string || right is nint or @string || !leftType.IsValueType || !rightType.IsValueType ||
             !GoReflect.AreIdenticalAnonymousStructs(leftType, rightType)))
-            return false;
+            return PointerBoxes.OnePointer(left, right); // one Go pointer type is held by boxes of several classes
 
         // Go's `==` on two interface values PANICS when their shared dynamic type has no equal
         // algorithm — "runtime error: comparing uncomparable type map[string]int" — and the C#

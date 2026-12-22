@@ -47,7 +47,7 @@ freshly `make`d slice's elements) runs no constructor, so a value embed whose ty
 null backing and a pointer embed holds a null reference rather than a nil box; golib cannot run a constructor
 generically there. (Guarded by the `NamedTypeOverStruct` behavioral test — `var s shadowed` with explicit
 `s.ctxt.fn` and promoted `s.fn` access, plus `new(shadowed)`, vs Go.)
-<!-- The declared embed fields: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.cs.target:40 `/*embed*/ public Padded Padded;`; src/tests/Behavioral/StructPointerPromotionWithInterface/StructPointerPromotionWithInterface.cs.target:20 `/*embed*/ public ж<MyError> MyError;`. The generator reads them: src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:72 `private HashSet<string> DeclaredEmbedFields => m_declaredEmbedFields ??=`, and builds each in both zero-value constructors: :3136 `result.Append($"{EmbedStorage(memberName)} = new {PointerConstructedTypeName(typeName)}(nil);\r\n");` (a pointer type maps to `new StandardBox<T>(nil)`, the nil box). The declaration: src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:94 `shadowed z = new(nil);`. Detection: src/go2cs/visitStructType.go:1417 `func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {`. -->
+<!-- The declared embed fields: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.cs.target:40 `/*embed*/ public Padded Padded;`; src/tests/Behavioral/StructPointerPromotionWithInterface/StructPointerPromotionWithInterface.cs.target:20 `/*embed*/ public ж<MyError> MyError;`. The generator reads them: src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:72 `private HashSet<string> DeclaredEmbedFields => m_declaredEmbedFields ??=`, and builds each in both zero-value constructors: :3264 `result.Append($"{EmbedStorage(memberName)} = new {PointerConstructedTypeName(typeName)}(nil);\r\n");` (a pointer type maps to `new StandardBox<T>(nil)`, the nil box). The declaration: src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:94 `shadowed z = new(nil);`. Detection: src/go2cs/visitStructType.go:1417 `func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {`. -->
 
 **A C#-keyword-named embed composes generated names from the unescaped member name.** A Go struct named for a C# keyword (`type base struct{…}`) is emitted with the `@` escape (`@base`), and embedding it makes `@base` the member name. Standalone identifier positions keep the escape (the declared embed field `/*embed*/ internal @base @base;`, the constructor parameter, member accesses like `instance.@base.id`), but every *composed* generated name must strip it, because `@` is only valid leading an identifier: the `Ꮡ`-prefixed field-reference statics, the converter's `structFieldBoxName`, and the generator-owned backing field of the property form that hand-owned files may still spell (`ʗbase`; `ʗ@base` is CS1002). <!-- src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:44 `/*embed*/ internal @base @base;` --> (Guarded by the `NamedTypeOverStruct` extension — a keyword-named embed with promoted field/method access, a keyword-keyed composite literal, and a write through `&p.id` promoted through the embed, all vs Go.)
 
@@ -926,10 +926,29 @@ what it writes is in the embedded value afterwards. A path of several embeds is 
 the same way.
 
 Go keeps lib's `before` and a `before` the type declares itself apart, since each belongs to its own package. The record says
-which one the interface means, so both work: lib calls lib's, and the type's own package calls its own. A method whose
-result nobody could tell from doing nothing, one with no result and no such rival, is not recorded, and its member stays the
-empty stand-in it has always been. That is the marker every generated gRPC server embeds
-(`mustEmbedUnimplementedGreeterServer()`). Two shapes the accessor cannot call are refused with `GO2CS2016`
+which one the interface means, so both work: lib calls lib's, and the type's own package calls its own. A method with an
+empty body and no such rival is not recorded, and its member is an empty stand-in, which is what Go calls. That is the
+marker every generated gRPC server embeds (`mustEmbedUnimplementedGreeterServer()`).
+
+**A type of the other package's own** is recorded the same way, with no path. `lib.New(lib.WithName{"x"})`, where
+`func New(options ...option)` takes an interface only lib can name, converts lib's value in the calling package, and lib has
+no adapter for that pair: it writes one for its exported interfaces, and for the conversions in its own code. A function
+type is the usual option, and its method is called on the function:
+
+<!-- source: src/tests/Behavioral/SealedInterfaceForeignValue/package_info.cs:46-46 -->
+```csharp
+[assembly: GoForeignPromotion(typeof(go.SealedInterfaceForeignValue.lib_package.OptionFunc), "apply")]
+```
+
+**A method that comes from a field the calling package cannot name** (`type Holder struct{ secret }` in lib) is called on
+`Holder`. lib's assembly has a forwarder for each method `Holder` promotes, and the record says that this is the one:
+
+<!-- source: src/tests/Behavioral/SealedInterfaceForeignValue/package_info.cs:56-56 -->
+```csharp
+[assembly: GoForeignPromotion(typeof(holder), "describe", "Holder", Forwarded = true)]
+```
+
+Two shapes the accessor cannot call are refused with `GO2CS2016`
 ([known issue](../KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused)).
 <!-- P2, 2026-12-22, claude/p2-foreign-unexported-promotion (COORD 20261222T003228Z: cure the refusal that keeps etcd's
      client out). The accessor calls lib's method and not the embedded value seen as lib's interface: a type may meet the
@@ -939,7 +958,7 @@ empty stand-in it has always been. That is the marker every generated gRPC serve
      interface, so every conversion of the type shares it. foreignPromotionRecord.go; go2cs-gen ForeignPromotions.cs. -->
 Guarded by: `ForeignUnexportedPromotion` (value and pointer embeds, both receiver kinds, one and two levels, rivals, generic
 types, another package's outer types, type arguments and a nil embed; compared with Go), `ForeignEmbedSealedMarker` (the
-unrecorded marker), the converter's `TestForeignPromotionRecords` and GenTests' `ForeignPromotionTests`.
+unrecorded marker), `SealedInterfaceForeignValue` (lib's own values, options, forwarders), the converter's `TestForeignPromotionRecords` and GenTests' `ForeignPromotionTests`.
 
 ## Promoted pointer methods descend multi-hop value-embed chains
 A pointer-receiver method promoted through two or more embedded VALUE structs descends hop by hop. Reached through a pointer, the first hop goes through the `&`-machinery (box-vs-parameter distinction), then one `.of(<Owner>.<field-box>)` view per additional hop -- the `ж<T>` field views compose onto the method's receiver box (reflect's `sliceType` embeds `abi.SliceType` embeds `abi.Type`, whose `Common()` extension binds `ж<abi.Type>` -- CS1929): `Ꮡp.of(rig.ᏑDevice).of(CrossPkgLib.Device.ᏑSensor).Calibrate(…)`. An addressable value (the enclosing `ref` receiver, or a local) takes the bare field path instead, which binds the `ref` overload directly -- `CrossPkgUser`'s local `rg`:
@@ -1319,6 +1338,28 @@ calling the method through the embed path Go's promotion walks:
   the shallowest depth (`struct{ lib.Wrap; M }`, `struct{ lib.Direct; X }`), or a field of the name is
   as shallow (`struct{ X; Decode int }`), Go promotes the name from no embed, and go2cs-gen writes no
   forwarder: the struct is no longer an interface Go says it is not.
+- **Another package's struct is ranked wherever it is embedded.** Only the struct's DIRECT embeds of another
+  package were ranked, and one below a struct of this package was not. `struct{ lib.Far; WNear }`, with
+  `WNear struct{ lib.Near }`, called Far's `Decode`, five levels down, where Go calls Near's, four down;
+  `struct{ LX; WDirect }` called this package's `X.Decode`, three down, where Go calls the one lib.Direct
+  declares, two down. Neither gave an error. go2cs-gen now walks every embed of this package's structs,
+  value or pointer, and ranks each of another package's structs, and each embedded interface, at the depth
+  Go reaches it. Two more methods were left out of the ranking, so that a deeper one took their name: one
+  whose body takes the address of its receiver's field, which is forwarded by a box form alone (that form
+  now carries the mark), and one that the other package itself promotes from a third package. A generic
+  struct of this package has no cross-package forwarder, so a forwarder reaches past it
+  (`target.GNear.Near.Decode()`). A method behind an interface that another package embeds in an unexported
+  field has no mark. A conversion to the interface is still refused (GO2CS0003) where its depth could decide,
+  and no other package's method is promoted over it.
+- **A tie inside another package's struct hides the name.** `type Tie struct{ A; b }` in lib, with `Decode` on
+  both, has no `Decode`, and neither has `struct{ lib.Tie; W }`, where W promotes one from as deep as the tie
+  or deeper. The build of the second package cannot see b's method, since b is unexported, so go2cs-gen writes
+  the tie on the struct (`[GoAmbiguousPromotion("Decode", 1)]`: the name, and how many embeds down it ties),
+  and ranks it where another package embeds the struct. Two embedded interfaces tie the same way.
+- **The pointer to another package's struct takes the embed that struct ranked.** `type T struct{ lib2.Inner;
+  lib2.U }` in lib promotes U's `Decode`, one level down, over the one Inner has two down. A third package's
+  adapter for `*lib.T` took the first value embed that has the method. It now takes an embed only where the
+  method lies as deep through it as T's own forwarder says, and otherwise calls that forwarder.
 - **A field at any depth ranks against a method.** A field hid a promoted method only at the struct's
   own level or one below. `struct{ U; in2 }`, where `U` reaches `T.Elem()` two levels down and `in2` a
   field `Elem` two levels down, promoted `T.Elem` where Go promotes neither, and reflect listed it.
@@ -1345,7 +1386,9 @@ declaring embed beside a deeper local one. GenTests `ForeignHiddenDepthRankTests
 against a foreign struct's hidden depth. `PromotedShallowestSelection` guards the selection through
 pointer embeds, through another package's promoting embed, and the ties and fields, at any depth,
 that promote nothing, each as a call, a conversion to the interface, a type assertion and reflect's
-method list.
+method list. `PromotedForeignDepth` guards the ranking of another package's structs below this package's:
+value, pointer and box methods, generic and defined embeds, a method promoted across two packages, and
+the names a tie of another package hides, and the pointer to a struct over a third package's embeds.
 
 ---
 
