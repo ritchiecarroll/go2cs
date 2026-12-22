@@ -325,6 +325,7 @@ make
 makeǃ
 makeꓸꓸꓸ
 mapclone
+MapToType
 max
 min
 move2heap
@@ -769,6 +770,7 @@ go.builtin :: method static T ByteSeqToType<T>(go.slice<System.Byte>)
 go.builtin :: method static T ByteSeqToType<T>(go.string)
 go.builtin :: method static T ConvertToType<T>(System.Double)
 go.builtin :: method static T ConvertToType<T>(System.Int64)
+go.builtin :: method static T ConvertToType<T>(System.Numerics.Complex)
 go.builtin :: method static T ConvertToType<T>(System.UInt64)
 go.builtin :: method static T StringToType<T>(go.string)
 go.builtin :: method static TTo ConvertNumeric<TTo, TFrom>(TFrom)
