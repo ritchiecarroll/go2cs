@@ -36,6 +36,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(Box<>), typeof(Getter))]
 [assembly: GoImplement<Box<Action>, Getter>]
 [assembly: GoImplement<Box<Func<go.main_package.Int32, go.main_package.Int32>>, Getter>]
 [assembly: GoImplement<Box<Func<nint, @string>>, Getter>]

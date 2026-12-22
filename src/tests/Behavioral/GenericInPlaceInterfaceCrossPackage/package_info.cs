@@ -52,6 +52,7 @@ using static go.main_package;
 [assembly: GoImplement<main_g, go.GenericInPlaceInterfaceCrossPackage.slots_package.Held_Src<nint>>]
 [assembly: GoImplement<main_g, go.GenericInPlaceInterfaceCrossPackage.slots_package.Read_s<nint>>]
 [assembly: GoImplement<names, go.GenericInPlaceInterfaceCrossPackage.slots_package.Table_Src<@string, nint>>]
+[assembly: GoImplement<word, Getter<@string>>]
 [assembly: GoImplement<word, go.GenericInPlaceInterfaceCrossPackage.slots_package.Read_s<@string>>]
 [assembly: GoImplement<word, go.GenericInPlaceInterfaceCrossPackage.slots_package.Wrap_s<@string>>]
 // </InterfaceImplementations>

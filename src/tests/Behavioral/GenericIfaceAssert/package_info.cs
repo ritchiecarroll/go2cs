@@ -37,12 +37,16 @@ using static go.main_package;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<direct, Namer>]
+[assembly: GoImplement<direct, Source<nint>>]
 [assembly: GoImplement<hidden, Namer>]
+[assembly: GoImplement<hidden, Source<nint>>]
 [assembly: GoImplement<nameOwn, Namer>]
 [assembly: GoImplement<pairImpl, Namer>]
-[assembly: GoImplement<pairImpl, Source<nint>>]
+[assembly: GoImplement<pairImpl, Pair<nint>>]
 [assembly: GoImplement<plainG, Namer>]
+[assembly: GoImplement<plainG, Source<nint>>]
 [assembly: GoImplement<wrongNext, Namer>]
+[assembly: GoImplement<wrongNext, Source<@string>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>

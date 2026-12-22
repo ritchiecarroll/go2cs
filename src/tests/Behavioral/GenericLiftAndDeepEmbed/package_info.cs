@@ -38,6 +38,10 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(Box<>), typeof(Getter<>))]
+[assembly: GoImplement(typeof(Mid<>), typeof(Getter<>))]
+[assembly: GoImplement(typeof(Pair<,>), typeof(Getter<>), InterfaceArguments = new[] { 1 })]
+[assembly: GoImplement(typeof(gval<>), typeof(Getter<>))]
 [assembly: GoImplement(typeof(gval<>), typeof(localEmbeds_both<>), Pointer = true)]
 [assembly: GoImplement(typeof(gval<>), typeof(localIfaceSecondValue_getter<,>), TargetArguments = new[] { 1 })]
 [assembly: GoImplement(typeof(gval<>), typeof(localIfaceSecond_setter<,>), Pointer = true, TargetArguments = new[] { 1 })]
@@ -47,6 +51,7 @@ using static go.main_package;
 [assembly: GoImplement(typeof(localWrapped_wrap<>), typeof(localWrapped_getter<>), Pointer = true)]
 [assembly: GoImplement(typeof(localWrapped_wrap<>), typeof(peeker<>))]
 [assembly: GoImplement<Named, Getter<slice<nint>>>]
+[assembly: GoImplement<go.main_package.Single, Getter<float64>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>

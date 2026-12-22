@@ -49,6 +49,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<age, Lesser<age>>]
 [assembly: GoImplement<age, Min_T<age>>]
 [assembly: GoImplement<age, Ord_T<age>>]
 [assembly: GoImplement<namer, Both_A>]

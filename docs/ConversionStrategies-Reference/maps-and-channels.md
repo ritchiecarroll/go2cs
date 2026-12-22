@@ -641,7 +641,7 @@ internal static partial (bool, T) localIface<T>(T v) {
     localIface_getter<T> g = default;
     var isNil = g == nil;
 ```
-<!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/package_info.cs:44 -->
+<!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/package_info.cs:48 -->
 ```csharp
 [assembly: GoImplement(typeof(gval<>), typeof(localIface_getter<>))]
 ```
@@ -665,7 +665,7 @@ func localIfaceSecond[K comparable, V any](k K, v V) V {
 internal static partial V localIfaceSecond<K, V>(K k, V v) {
     localIfaceSecond_setter<K, V> s = new gvalжlocalIfaceSecond_setter<K, V>(Ꮡ(new gval<V>()));
 ```
-<!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/package_info.cs:43 -->
+<!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/package_info.cs:47 -->
 ```csharp
 [assembly: GoImplement(typeof(gval<>), typeof(localIfaceSecond_setter<,>), Pointer = true, TargetArguments = new[] { 1 })]
 ```
@@ -704,7 +704,7 @@ func localWrapped[T any](v T) (T, T, T, string) {
 	return c.Get(), d.Get(), e.Get(), s.String()
 }
 ```
-<!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/package_info.cs:45-48 -->
+<!-- source: src/tests/Behavioral/GenericLiftAndDeepEmbed/package_info.cs:49-52 -->
 ```csharp
 [assembly: GoImplement(typeof(localWrapped_tagged<>), typeof(fmt_package.Stringer))]
 [assembly: GoImplement(typeof(localWrapped_wrap<>), typeof(localWrapped_getter<>))]

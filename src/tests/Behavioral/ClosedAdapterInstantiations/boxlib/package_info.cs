@@ -39,8 +39,10 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(Wrap<>), typeof(Named))]
 [assembly: GoImplement<Inner, Named>(Pointer = true)]
 [assembly: GoImplement<Inner, Named>]
+[assembly: GoImplement<Ints, Getter<slice<nint>>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
