@@ -335,9 +335,11 @@ func (w *operandOrderWalk) walk(expr ast.Expr) {
 	case *ast.SliceExpr:
 		w.stack = append(w.stack, e)
 		w.walk(e.X)
+		first := len(w.events)
 		w.walkBound(e.Low)
 		w.walkBound(e.High)
 		w.walkBound(e.Max)
+		w.dropSettledBounds(e, first)
 		w.stack = w.stack[:len(w.stack)-1]
 		w.record(e, operandOrderEarly)
 	case *ast.IndexExpr:

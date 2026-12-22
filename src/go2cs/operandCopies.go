@@ -69,6 +69,31 @@ func (w *operandOrderWalk) walkBound(bound ast.Expr) {
 	}
 }
 
+// dropSettledBounds removes the copies of slice's own bounds that no call of the slice expression follows: nothing can
+// change them before the slice is taken, `s.text[s.start:s.pos]`. first is the index of its bounds' first event.
+func (w *operandOrderWalk) dropSettledBounds(slice *ast.SliceExpr, first int) {
+	for i := len(w.events) - 1; i >= first && w.events[i].kind != operandOrderCall; i-- {
+		node := w.events[i].node
+
+		if w.events[i].kind != operandOrderEarly {
+			continue
+		}
+
+		for _, bound := range []ast.Expr{slice.Low, slice.High, slice.Max} {
+			if bound == nil || ast.Unparen(bound) != node || operandHoldsCall(w.v, node) {
+				continue
+			}
+
+			for _, event := range w.events[first:i] {
+				delete(event.ancestors, node)
+			}
+
+			w.events = append(w.events[:i], w.events[i+1:]...)
+			break
+		}
+	}
+}
+
 // walkMapEntries visits a map literal entry by entry. gc writes one that holds a call as the statements `m[k] = v`, in
 // order, so each entry reads its own operands after its own calls and before the next entry's: `map[int]int{g: f()}`
 // stores under the g that f left. What an entry reads last is copied there, in case a later entry's call moves too.
