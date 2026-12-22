@@ -492,6 +492,13 @@
   <!-- golib ReinterpretWindow (ж.ElemRefBox.cs), reached from unsafe.Slice after ElementWindow; GolibTests
        UnsafeSliceReinterpretAliasTests, 9 cases, 7 red with the window neutered; PointerWordViewTests pins the PT
        refusal. COORD's ruling 2026-12-20 ("alias, not refuse") and its NEWS order: a refusal became an alias. -->
+- SEAT claude/c2-generic-system-name-collision — **Fixed: a generic Go type named like a generic .NET type did not
+  build.** `type Action[T any]`, `Func`, `Lazy`, `Predicate`, `Span`, `Tuple[A, B]` and the rest of `System` and
+  `System.Numerics` failed with CS0104 when a value of the type was converted to an interface inside a generic
+  function. A type that is not generic, or has another number of type parameters, already built.
+  <!-- src/go2cs/packageInfoWriter.go openGenericTypeofRef: the unbound argument list goes to
+       qualifySystemCollidingLocalTypeRefs with the name. Row SystemCollidingGenericName declares all 59 names, read
+       from the net10.0 reference pack. COORD's order of 2026-12-20. -->
 - SEAT claude/g-array-window-address — **Fixed: `unsafe.Pointer` of an array pointer into the middle of a slice named
   the slice's first element.** For `w := (*[2]int)(s[1:])`, reading or writing through `unsafe.Pointer(w)` or its
   `uintptr` reached `s[0]` where Go reaches `s[1]`, with no panic. A defined array type, a view of another element type
