@@ -1849,6 +1849,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckLiteralFloatConstFold() => CheckTarget("LiteralFloatConstFold");
 
     [TestMethod]
+    public void CheckLiteralInterfaceField() => CheckTarget("LiteralInterfaceField");
+
+    [TestMethod]
     public void CheckLiteralFrameNames() => CheckTarget("LiteralFrameNames");
 
     [TestMethod]

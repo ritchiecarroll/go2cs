@@ -1799,6 +1799,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckLiteralFloatConstFold() => CheckTarget("LiteralFloatConstFold");
 
     [TestMethod]
+    public void CheckLiteralInterfaceField() => CheckTarget("LiteralInterfaceField");
+
+    [TestMethod]
     public void CheckLiteralFrameNames() => CheckTarget("LiteralFrameNames");
 
     [TestMethod]

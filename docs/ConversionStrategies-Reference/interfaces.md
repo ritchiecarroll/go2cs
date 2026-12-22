@@ -2903,7 +2903,23 @@ A composite struct literal whose field is an INTERFACE type, initialized with a 
 new handlerWriter(l.Handler(), new LevelVarжLeveler(ᏑlogLoggerLevel), capturePC)
 // [assembly: GoImplement<LevelVar, Leveler>(Pointer = true)]  -- in package_info.cs
 ```
-The record flows through the existing pointer-target arm of `convertToInterfaceType` (the `ж<T>`-wrapped name unwraps to `GoImplement<T, Iface>(Pointer = true)`, and the render wraps the box in the generated `TжIface` adapter), so a same-package local (`streamWriter`→`io.Closer` in net/http/fcgi) and a foreign pointee (`*ast.SelectorExpr`→`ast.Expr`, `*Basic`→`Type`, `*Func`→`Object` in go/types) route through their local or foreign adapters uniformly. Positional and keyed literals both resolve their field (a keyed element renders `d: new SettingжDescriber(Ꮡs)`); an already-interface element and a value element are unchanged. (Guarded by the `PointerInterfaceStructField` behavioral test — a pointer-receiver-only implementer placed in an interface-typed struct field, positional via an addressed global and keyed via an addressed local, output-compared vs Go.)
+The record flows through the existing pointer-target arm of `convertToInterfaceType` (the `ж<T>`-wrapped name unwraps to `GoImplement<T, Iface>(Pointer = true)`, and the render wraps the box in the generated `TжIface` adapter), so a same-package local (`streamWriter`→`io.Closer` in net/http/fcgi) and a foreign pointee (`*ast.SelectorExpr`→`ast.Expr`, `*Basic`→`Type`, `*Func`→`Object` in go/types) route through their local or foreign adapters uniformly. Positional and keyed literals both resolve their field (a keyed element renders `d: new SettingжDescriber(Ꮡs)`); a value element is unchanged, and an element that is already an interface is the next section. (Guarded by the `PointerInterfaceStructField` behavioral test — a pointer-receiver-only implementer placed in an interface-typed struct field, positional via an addressed global and keyed via an addressed local, output-compared vs Go.)
+
+## A struct-literal interface field takes an interface value of another type through its adapter
+C# relates two interface types only when one derives from the other, which the converted code declares when the Go
+interface embeds the other. So in `holder{dp}`, with `dp` a `Dep` and the field an `Obj` that `Dep` does not embed, the
+element converts through the pair's adapter, as the keyed `holder{O: dp}`, a slice, array or map element, an
+assignment, a send and a `return` do. The bare value was passed to a constructor that has no parameter for it (CS1503):
+
+<!-- source: src/tests/Behavioral/LiteralInterfaceField/main.cs:117 -->
+```csharp
+var h = new holder(DepᴠObj.ᐧFrom(dp));
+```
+`recordStructFieldInterfaceCasts` routes the element whenever its type is an interface that is not the field's own type,
+so the typed literal, the elided one (`[]holder{{dp}}`) and the elided pointer one (`[]*holder{{dp}}`) all convert.
+`convertToInterfaceType` then decides: an interface that embeds the field's type is passed as it is, and an `any` field
+takes any value as it is. A nil `dp` gives a nil field, because the site calls `ᐧFrom`. (Guarded by the
+`LiteralInterfaceField` behavioral test, output-compared with Go.)
 
 ## The struct-field interface routing also fires on an ELIDED element composite
 The routing above starts on the TYPED composite path (`checkStructFields`, reached from
