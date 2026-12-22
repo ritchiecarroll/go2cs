@@ -139,7 +139,7 @@ func main() {
 		{"a named array", "sink = na.slice(0, j);"},
 		{"a string", "sink = str.slice(i);"},
 		{"a named string", "sink = ns.slice(0, j);"},
-		{"a string literal", `sink = "abc"u8.slice(0, j);`},
+		{"a string literal", `sink = (@string)"abc"u8.slice(0, j);`},
 		{"a constant low beside a variable high", "sink = s.slice(1, j);"},
 		{"a uint64 bound takes (nint)", "sink = s.slice(0, (nint)(u));"},
 		{"an int64 bound takes (nint)", "sink = s.slice((nint)(w));"},
