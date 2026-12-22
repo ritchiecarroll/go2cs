@@ -1018,6 +1018,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckElidedStructInterfaceField() => CheckTarget("ElidedStructInterfaceField");
 
     [TestMethod]
+    public void CheckEmbedAtTwoDepths() => CheckTarget("EmbedAtTwoDepths");
+
+    [TestMethod]
     public void CheckEmbedDepthMethodPromotion() => CheckTarget("EmbedDepthMethodPromotion");
 
     [TestMethod]
@@ -3764,6 +3767,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckRuntimeCallerFrames() => CheckTarget("RuntimeCallerFrames");
+
+    [TestMethod]
+    public void CheckSealedRivalSignature() => CheckTarget("SealedRivalSignature");
 
     [TestMethod]
     public void CheckSelfConstraintCrossPackage() => CheckTarget("SelfConstraintCrossPackage");
