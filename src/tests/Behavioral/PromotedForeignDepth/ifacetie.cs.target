@@ -65,17 +65,13 @@ partial struct IfaceTiedString {
     /*embed*/ public fmt_package.Stringer Stringer;
 }
 
-internal partial interface ranked_type /*dyn*/ {
-    @string Decode();
-}
-
 internal static void ranked(@string name, any v) {
     var (d, ok) = v._<lib.Decoder>(ᐧ);
     var t = reflect.TypeOf(v);
     var (m, has) = t.MethodByName("Decode");
     @string kind = "other";
     switch (v.type()) {
-    case {} ᴛ0 when ᴛ0._<ranked_type>(out var _): {
+    case {} ᴛ0 when ᴛ0._<method_type>(out var _): {
         kind = "decoder";
         break;
     }}

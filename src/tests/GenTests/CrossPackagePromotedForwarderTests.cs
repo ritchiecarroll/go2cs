@@ -457,6 +457,17 @@ public class CrossPackagePromotedForwarderTests
                     internal partial ref localDeeper localDeeper { get; }
                 }
 
+                // BoxWrap's M, reached through two structs of this package and nothing beside it.
+                [GoType] partial struct BoxHeld
+                {
+                    public partial ref xa_package.BoxWrap BoxWrap { get; }
+                }
+
+                [GoType] partial struct BoxHeldTwice
+                {
+                    public partial ref BoxHeld BoxHeld { get; }
+                }
+
                 // Inner's Name method and HasName's Name field, both one level down: Go selects neither.
                 [GoType] partial struct FieldTie
                 {
@@ -1065,6 +1076,22 @@ public class CrossPackagePromotedForwarderTests
 
         StringAssert.Contains(sibling, "[global::go.GoPromoted(Depth = 2)] public static int M(this ж<global::go.main_package.BoxWins> Ꮡ", generated);
         Assert.IsFalse(generated.Contains("target.localDeeper.M()"), $"BoxWins writes no forwarder to deep's M\n{generated}");
+    }
+
+    // BoxHeldTwice {BoxHeld}, BoxHeld {xa.BoxWrap}: M is a box primary, so only the box shim forwards it, and the shim was
+    // written for a direct embed or where Go selects M among several. *BoxHeldTwice had no M for an assertion or reflect.
+    [TestMethod]
+    public void ABoxPrimaryIsForwardedThroughEveryValueEmbed()
+    {
+        Run run = GenerateClean(Consumer);
+
+        (_, string once) = Split(GeneratedFor(run, "BoxHeld"), "mainᴛBoxHeldᴛxpkg");
+        StringAssert.Contains(once, "[global::go.GoPromoted(Depth = 2)] public static int M(this ж<global::go.main_package.BoxHeld> Ꮡ");
+
+        (_, string twice) = Split(GeneratedFor(run, "BoxHeldTwice"), "mainᴛBoxHeldTwiceᴛxpkg");
+        StringAssert.Contains(twice, "[global::go.GoPromoted(Depth = 3)] public static int M(this ж<global::go.main_package.BoxHeldTwice> Ꮡ");
+        StringAssert.Contains(twice, ".of(global::go.main_package.BoxHeldTwice.ᏑBoxHeld).M(");
+        Assert.IsFalse(twice.Contains("M(this global::go.main_package.BoxHeldTwice "), "a pointer method is not in the value's method set");
     }
 
     // A field of another package's embed, as shallow as that of another's method, ties with it: Go promotes neither.

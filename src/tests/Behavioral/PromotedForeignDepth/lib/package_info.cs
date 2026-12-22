@@ -46,6 +46,8 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<Direct, Decoder2>]
 [assembly: GoImplement<Direct, Decoder>(Pointer = true)]
 [assembly: GoImplement<Direct, Decoder>]
+[assembly: GoImplement<Meter, Decoder2>(Pointer = true)]
+[assembly: GoImplement<Meter, Decoder>(Pointer = true)]
 [assembly: GoImplement<Mid, Decoder2>]
 [assembly: GoImplement<Mid, Decoder>]
 [assembly: GoImplement<MixedNear, Decoder2>]
@@ -72,6 +74,7 @@ using System.Runtime.CompilerServices;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(Meter))]
 [assembly: GoFieldAccess(typeof(bfar0))]
 [assembly: GoFieldAccess(typeof(bnear0))]
 
@@ -83,6 +86,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
+[assembly: GoPositionMap("boxlevels.go", "boxlevels.cs", "AAgMgICigICigIA=")]
 [assembly: GoPositionMap("lib.go", "lib.cs", "AAwQABMWAA0U2AATFgAPGICAABQYgIAADhLYACE+")]
 // </GoSourcePositionMaps>
 
@@ -129,8 +133,10 @@ public static partial class lib_package
     public partial struct DeepTie {}
     public partial struct Direct {}
     public partial struct Far {}
+    public partial struct Held {}
     public partial struct HiddenTie {}
     public partial struct IfaceTie {}
+    [GoBoxViews] public partial struct Meter {}
     public partial struct Mid {}
     public partial struct MixedNear {}
     public partial struct MixedTie {}
@@ -159,6 +165,7 @@ public static partial class lib_package
 
 // <MethodHolders>
 [GoMethodHost(typeof(lib_package.Direct)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛDirect;
+[GoMethodHost(typeof(lib_package.Meter)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛMeter;
 [GoMethodHost(typeof(lib_package.TieOver)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛTieOver;
 [GoMethodHost(typeof(lib_package.bfar0)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛbfar0;
 [GoMethodHost(typeof(lib_package.bnear0)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛbnear0;
@@ -177,6 +184,11 @@ public static partial class lib_package
 // <MethodForwarders>
 partial class libᴛDirect {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Decode(this Direct _) => lib_package.Decode⁔(_);
+}
+partial class libᴛMeter {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Decode(this ж<Meter> Ꮡm) => lib_package.Decode⁔(Ꮡm);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this ж<Meter> Ꮡm) => lib_package.String⁔(Ꮡm);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Set(this ж<Meter> Ꮡm, @string s) => lib_package.Set⁔(Ꮡm, s);
 }
 partial class libᴛTieOver {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Decode(this TieOver _) => lib_package.Decode⁔(_);

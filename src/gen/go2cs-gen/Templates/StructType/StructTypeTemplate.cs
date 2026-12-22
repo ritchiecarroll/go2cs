@@ -1315,8 +1315,9 @@ internal class StructTypeTemplate : TemplateBase
                     // each with the path's pointer state; its same-package ones take the arm below.
                     // A box primary promotes when a pointer lies on the path (the hop is a ж<T>), or
                     // through a DIRECT value embed by the box-field descent shim. Further down a path of value
-                    // embeds it takes the same shim, into the direct embed, where Go selects it over another
-                    // occurrence of the name (SelectsAmongSeveral).
+                    // embeds it takes the same shim, into the direct embed. Without it the method was missing from
+                    // *B2's method set for `B2 struct{ B1 }`, `B1 struct{ lib.Box }`: an assertion on a *B2 failed and
+                    // reflect counted no method, where a call written in the program worked.
                     (List<MethodInfo> allValueMethods, List<MethodInfo> allBoxMethods) = GetMetadataPromotedMethods(typeName);
                     bool crossValueEmbedBoxRecv = typeName == promotedStructType && directEmbedIsValue;
 
@@ -1325,7 +1326,7 @@ internal class StructTypeTemplate : TemplateBase
 
                     foreach (MethodInfo m in allBoxMethods.Where(m => m.IsCrossPackage))
                     {
-                        if (pathHasPointer || crossValueEmbedBoxRecv || pathIsPlainValue && SelectsAmongSeveral(m, promotedStructType))
+                        if (pathHasPointer || crossValueEmbedBoxRecv || pathIsPlainValue)
                             offerCrossMethod(m with { IsBoxRecv = true, IsValueEmbedBoxRecv = !pathHasPointer, PathHasPointer = pathHasPointer, Reach = reach, GoDepth = depth + m.EntryDepth });
                     }
                 }

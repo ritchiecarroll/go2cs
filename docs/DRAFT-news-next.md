@@ -744,3 +744,9 @@
   interface's now. Calls written in the program were always right.
   <!-- go2cs-gen StructTypeTemplate, m_interfaceMethods; GenTests EmbeddedInterfaceTieTests, behavioral row
        PromotedForeignDepth (ifacetie.go). R's random programs, COORD 20261222T141050Z. -->
+- SEAT claude/r-boxrecv-two-levels — **Fixed: a type assertion could miss a pointer method promoted from another package
+  through two structs.** With `type B1 struct{ lib.Meter }` and `type B2 struct{ B1 }`, where a method of `*lib.Meter`
+  takes the address of a field of its receiver, `any(&B2{}).(Decoder)` was false, `reflect` counted no methods and `fmt`
+  did not find a `String`. All three find it now, at any depth. A call written in the program was always right.
+  <!-- go2cs-gen StructTypeTemplate, collectPromotedMethods; GenTests CrossPackagePromotedForwarderTests, behavioral row
+       PromotedForeignDepth (boxlevels.go). R's random programs, COORD 20261222T181641Z. -->

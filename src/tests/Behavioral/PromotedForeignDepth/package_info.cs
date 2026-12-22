@@ -27,7 +27,8 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoDynamicTypeLift("696e746572666163657b4465636f6465282920737472696e677d", "ranked_type")]
+[assembly: GoDynamicTypeLift("696e746572666163657b4465636f6465282920737472696e677d", "method_type")]
+[assembly: GoDynamicTypeLift("696e746572666163657b53657428737472696e67297d", "boxLevels_type")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -94,6 +95,10 @@ using static go.main_package;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(dial))]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -102,8 +107,9 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("ifacetie.go", "ifacetie.cs", "ABcwgIAAIkYAChCCgoKCgpS0goKC5KaCgoKCgoKCgoKCgoKCgoKCgoKi")]
-[assembly: GoPositionMap("main.go", "main.cs", "AFCwAQAfLACLAYICgpSCgqamggAMBoKCkoKCspSCgpKCgpKCgoKCgoKCgoSKiJSCgoKSlIKCgoKCkoKCgoKCgoKClIKCgoKClIKCgoKCgoKCgoKCgoKUgpKCgoKCgoKCgoKCgoKCgoKCgoKU", "", "259=PromotedForeignDepth/lib.near0.Decode")]
+[assembly: GoPositionMap("boxlevels.go", "boxlevels.cs", "AC1AgICigIAAFhqCgoKCgoKUgpSCgoKU5oKCgoKCgoKCgoKCgoKCgoKCloKCgoI=")]
+[assembly: GoPositionMap("ifacetie.go", "ifacetie.cs", "ABcwgIAAIkYABhCCgoKCgpS0goKC5KaCgoKCgoKCgoKCgoKCgoKCgoKi")]
+[assembly: GoPositionMap("main.go", "main.cs", "AFCwAQAfLACLAYICgpSCgqamggAMBoKCkoKCspSCgpKCgpKCgoKCgoKCgoSKiJSCgoKSlIKCgoKCkoKCgoKCgoKClIKCgoKClIKCgoKCgoKCgoKCgoKUgpKCgoKCgoKCgoKCgoKCgoKCgoKUgg==", "", "259=PromotedForeignDepth/lib.near0.Decode")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -119,10 +125,13 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial interface ranked_type {}
+    internal partial interface boxLevels_type {}
+    internal partial interface method_type {}
+    [GoBoxViews] internal partial struct dial {}
     internal partial struct impl {}
     internal partial struct main_anon {}
     [GoLocalName("local")] internal partial struct main_local {}
+    public partial struct Beside {}
     public partial struct BoxOverLocal {}
     public partial struct BoxOverValue {}
     public partial struct Boxes {}
@@ -146,6 +155,9 @@ public static partial class main_package
     public partial struct L4 {}
     public partial struct L5 {}
     public partial struct LX {}
+    public partial struct Level1 {}
+    public partial struct Level2 {}
+    [GoBoxViews] public partial struct Level3 {}
     public partial struct LocalOverBox {}
     public partial struct LocalOverMid {}
     public partial struct MidOverFar {}
@@ -157,10 +169,19 @@ public static partial class main_package
     public partial struct OnlyGeneric {}
     public partial struct OtherOrder {}
     public partial struct Outer {}
+    public partial struct Over1 {}
+    public partial struct Over2 {}
     public partial struct OverDefined {}
     public partial struct OverGeneric {}
     public partial struct OverPointerGeneric {}
     public partial struct OverTie {}
+    public partial struct Own1 {}
+    public partial struct Own2 {}
+    public partial struct Own3 {}
+    public partial struct Pointer1 {}
+    public partial struct Pointer2 {}
+    public partial struct PointerAbove {}
+    public partial struct PointerBetween {}
     public partial struct PointerFar {}
     public partial struct PointerNear {}
     public partial struct Pointers {}

@@ -353,4 +353,5 @@ func main() {
 	show("&ThirdGeneric", &tg, tg.Decode())
 
 	interfaceTies()
+	boxLevels()
 }

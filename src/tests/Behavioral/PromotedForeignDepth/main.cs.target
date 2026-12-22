@@ -378,6 +378,7 @@ internal static partial void main() {
     show("&ThirdGeneric", new lib2_ThirdGenericжDecoder(Ꮡtg), tg.Direct.Decode());
 
     interfaceTies();
+    boxLevels();
 }
 
 } // end main_package
