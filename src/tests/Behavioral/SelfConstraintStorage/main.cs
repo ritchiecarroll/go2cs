@@ -7,6 +7,7 @@ internal static void main() {
     overSlices();
     trees();
     graph();
+    funcs();
 }
 
 } // end main_package

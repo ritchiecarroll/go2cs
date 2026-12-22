@@ -66,4 +66,26 @@ public static nint Sum<N, NΔTree>(N n)
     return total;
 }
 
+partial struct Counted<T> {
+    public nint Calls;
+}
+
+internal static bool Less⁔<T>(/*this*/ ref Counted<T> c, T _) {
+    c.Calls++;
+    return c.Calls > 1;
+}
+
+public static T Lowest<T, TΔLesser>(Func<T> next, Action<T> seen, nint n)
+    where TΔLesser : struct, LesserΔshape<T, T>
+{
+    var low = next();
+    seen(low);
+    foreach (var _ᴛ1 in range(n - 1)) {
+        var v = next();
+        seen(v);
+        low = Min<T, TΔLesser>(low, v);
+    }
+    return low;
+}
+
 } // end lib_package

@@ -417,13 +417,14 @@ func shapeWitnessForeignValueTypes(pkg *packages.Package, files []*ast.File) map
 	return valued
 }
 
-// shapeWitnessSelfPlain reports whether the function's parameters and results name the self-constrained tp only by itself or
-// behind a func (`smaller[T Lesser[T]](a, b T) T`), and no method of the constraint shares its storage. The call converts
-// such a T to and from the constraint proxy, so a pointer instantiation in the function's own package needs no witness.
+// shapeWitnessSelfPlain reports whether the function's parameters and results name the self-constrained tp only by itself
+// (`smaller[T Lesser[T]](a, b T) T`), and no method of the constraint shares its storage. The call converts such a T to and
+// from the constraint proxy, so a pointer instantiation in the function's own package needs no witness. A func over tp is
+// not plain: the call hands the caller's func on as it is, and a `func() *item` is no func that returns the proxy (CS8934).
 func shapeWitnessSelfPlain(sig *types.Signature, tp *types.TypeParam) bool {
 	held := func(vars *types.Tuple) bool {
 		for i := range vars.Len() {
-			if t := vars.At(i).Type(); types.Unalias(t) != types.Type(tp) && shapeWitnessSelfHeld(t, tp) {
+			if t := vars.At(i).Type(); types.Unalias(t) != types.Type(tp) && (shapeWitnessSelfHeld(t, tp) || shapeWitnessSelfInFunc(t, tp)) {
 				return true
 			}
 		}
@@ -432,6 +433,27 @@ func shapeWitnessSelfPlain(sig *types.Signature, tp *types.TypeParam) bool {
 	}
 
 	return !held(sig.Params()) && !held(sig.Results()) && !shapeWitnessSelfUnforwardable(tp)
+}
+
+// shapeWitnessSelfInFunc reports whether t is, points to or is a sequence of a func type over tp, written in place or
+// named (`type Less[T any] func(a, b T) bool`).
+func shapeWitnessSelfInFunc(t types.Type, tp *types.TypeParam) bool {
+	switch x := types.Unalias(t).(type) {
+	case *types.Pointer:
+		return shapeWitnessSelfInFunc(x.Elem(), tp)
+	case *types.Slice:
+		return shapeWitnessSelfInFunc(x.Elem(), tp)
+	case *types.Array:
+		return shapeWitnessSelfInFunc(x.Elem(), tp)
+	case *types.Chan:
+		return shapeWitnessSelfInFunc(x.Elem(), tp)
+	case *types.Map:
+		return shapeWitnessSelfInFunc(x.Elem(), tp)
+	}
+
+	_, isFunc := t.Underlying().(*types.Signature)
+
+	return isFunc && typeMentionsTypeParam(t, tp, map[types.Type]bool{})
 }
 
 // shapeWitnessNamesProxiedType reports whether the function decl names, in its signature or its body, a generic type over

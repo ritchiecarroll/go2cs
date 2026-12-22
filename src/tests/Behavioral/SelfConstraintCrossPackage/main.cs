@@ -56,6 +56,11 @@ internal static T /*m*/ biggest<T, TΔbiggest_T>(slice<T> s)
     return m;
 }
 
+public partial struct tallied {
+    /*embed*/ public ж<SelfConstraintCrossPackage.lib_package.Counted<ж<tallied>>> Counted;
+    internal @string name;
+}
+
 partial struct num /*num:nint*/;
 
 internal static bool Less(this num a, num b) { return a < b; }
@@ -89,6 +94,27 @@ internal static void main() {
     hn.Push((num)1);
     var evalᴛ7 = lib.MinOf<num, lib.LesserΔshapeDyn<num, num>>(3, 2);
     fmt.Println(hn.Items, evalᴛ7);
+
+    var (a, b) = (Ꮡ(new tallied(Ꮡ(new lib.Counted<ж<tallied>>()), "a")), Ꮡ(new tallied(Ꮡ(new lib.Counted<ж<tallied>>()), "b")));
+    var evalᴛ8 = lib.Min<ж<tallied>, lib.LesserΔshapeDyn<ж<tallied>, ж<tallied>>>(a, b);
+    var evalᴛ9 = lib.Min<ж<tallied>, lib.LesserΔshapeDyn<ж<tallied>, ж<tallied>>>(a, b);
+    var evalᴛ10 = lib.MinOf<ж<tallied>, lib.LesserΔshapeDyn<ж<tallied>, ж<tallied>>>(b, a);
+    fmt.Println(evalᴛ8.name, evalᴛ9.name, b.Calls, evalᴛ10.name);
+
+    ref var left = ref heap<nint>(out var Ꮡleft);
+    left = 4;
+    nint seen = 0;
+    var next = [GoFunc("main.func1")] () => {
+        Ꮡleft.Value--;
+        return Ꮡ(new item(Ꮡleft.Value));
+    };
+    fmt.Println(lib.Lowest<ж<item>, lib.LesserΔshapeDyn<ж<item>, ж<item>>>(next, [GoFunc("main.func2")] (ж<item> i) => {
+        seen += i.n;
+    }, 3).n, seen);
+    var lowest = lib.Lowest<ж<item>, lib.LesserΔshapeDyn<ж<item>, ж<item>>>;
+    fmt.Println(lowest(next, [GoFunc("main.func3")] (ж<item> i) => {
+        seen = i.n;
+    }, 1).n, seen);
 }
 
 } // end main_package

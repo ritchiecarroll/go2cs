@@ -2089,11 +2089,9 @@ as a call does:
     var evalᴛ1 = ((ж<third_ranked>)(smaller<third_rankedжLesser>(a, b)));
 ```
 
-A self-referential type parameter reached through a slice, a func parameter, a `*T` or a variadic `...T` is not
-wrapped: its value still renders the method group over the box, which does not compile (CS8917, and CS0311 for `...T`).
-With a `[]T` result the value is wrapped, and the wrapper does not compile (CS0029), because the result cast covers a
-`T` and not a slice of them. Some direct calls of these shapes fail too
-([Known issues](../KnownIssues.md#a-generic-function-under-a-self-referential-constraint-does-not-build-in-some-shapes)).
+A self-referential type parameter that the function also reaches through a slice, a func, a `*T` or a variadic `...T`
+[takes a shape witness](#a-self-referential-constraint-takes-a-shape-witness-where-a-t-is-held) instead of the proxy, so
+its value is a plain method group, `each<ж<node>, nodeжLesserΔshape>`.
 
 Guarded by: `LocalTypeConstraintProxy`, output-compared against `go run`. Its local types sit in two functions under a
 non-self constraint and in a third under a self-referential one, and the embedded type is named `base`, a C# keyword.
@@ -2460,10 +2458,11 @@ unnamed array argument prints its length as `?`, a known limit
 ### A self-referential constraint takes a shape witness where a T is held
 
 A proxy is a separate C# object around the caller's pointer, so it serves a `T` that the generic only takes and
-returns, and a `T` behind a func (`newPoint func() Point`). A `T` that is HELD needs the pointer itself: a value read
+returns, and a `T` behind a func in a type's field (`newPoint func() Point`), where every use is a call that converts. A `T` that is HELD needs the pointer itself: a value read
 back out of a field must be the pointer put in, a map keyed by it must find it, and a `[]*node` the caller passes must
-be the slice the function sorts. So a declaration whose fields, parameters or results put a self-referential `T` in a
-struct field, a slice, an array, a map, a channel, a pointer or another generic type takes a
+be the slice the function sorts. A func the caller passes (`func() *node`) is no func over the proxy either. So a
+declaration whose fields, parameters or results put a self-referential `T` in a struct field, a slice, an array, a map,
+a channel, a pointer or another generic type, and a function with a `T` in a func parameter or result, takes a
 [shape witness](#the-pointer-method-idiom-t-any-pt-interface-t-m--erases-pt-and-calls-its-methods-through-a-shape-witness),
 which leaves `T` the box and moves only the method call:
 

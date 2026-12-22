@@ -524,11 +524,13 @@
 - SEAT claude/p1-generic-constraint-forms — **More forms of generic constraint convert, and urfave/cli v2 builds.** An
   interface written in place over a type parameter (`struct{ s interface{ Get() T } }`) takes conversions, also across
   packages. A pointer type argument meets a constraint that is generic, written in place or declared in another
-  package. A constraint that names its own parameter (`N Tree[N]`) accepts a `T` held in a field, a slice or a map.
+  package. A constraint that names its own parameter (`N Tree[N]`) accepts a `T` held in a field, a slice or a map, or
+  taken or returned by a func parameter, and such a function can be used as a value.
   Two conversions that each need an adapter of their own, such as urfave/cli's int and string slice flags, no longer
   share one class name (CS0102). A `[]E` is assigned to a type parameter over it (`S ~[]E`, CS0029), and a pointer is
   passed where a generic function infers its type argument through a generic interface (CS0411). A small urfave/cli v2
   program prints what it prints in Go; its own tests were not run.
   <!-- rows GenericInPlaceInterface, GenericInPlaceInterfaceCrossPackage, GenericConstraintProxy, WitnessConstraintForms, SelfConstraintValues,
+       SelfConstraintStorage, SelfConstraintCrossPackage,
        ClosedAdapterInstantiations, SliceIntoTypeParameter, InferredInterfaceArgument; closedCarrier.go
        assignClosedAdapterOrdinals, coreTypeParamAssign.go. -->

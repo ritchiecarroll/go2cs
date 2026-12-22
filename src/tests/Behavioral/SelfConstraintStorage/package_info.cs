@@ -42,6 +42,7 @@ using System.Runtime.CompilerServices;
 // <InterfaceImplementations>
 [assembly: GoImplement<OrderedSet<ж<when>, whenжOrderedSet_EΔshape>, Set<ж<when>>>(Pointer = true)]
 [assembly: GoImplement<money, Comparer<money>>]
+[assembly: GoImplement<node, Lesser<node>>(ConstraintProxy = true)]
 [assembly: GoImplement<num, Lesser<num>>]
 // </InterfaceImplementations>
 
@@ -66,8 +67,9 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
+[assembly: GoPositionMap("funcs.go", "funcs.cs", "AAgOgpTApNKClKbSgpSmoKTSgoKmptKCuoKCgpSCgICSgoCSlLKClIKCgpSigoI=", "26-26:1;45-45:1;47-47:2;50-50:3;52-52:4;56-56:5;57-57:6")]
 [assembly: GoPositionMap("graph.go", "graph.cs", "ABQWsqbSgoKUAAcQ2JSCgoKCgpQ=")]
-[assembly: GoPositionMap("main.go", "main.cs", "AAQWgoKCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAQYgoKCgoI=")]
 [assembly: GoPositionMap("slices.go", "slices.cs", "6qKCooKmpqKCgsqUgoK60qKCpsqUgoKCgoKCgoCSgoKC", "52-52:1")]
 [assembly: GoPositionMap("storage.go", "storage.cs", "AA4SoAAJDsKClKaQ2JCUgoKCgoKCgoKygoKkgoKCgoKCgoKSgoI=")]
 [assembly: GoPositionMap("trees.go", "trees.cs", "ABom0oKUpLS0ppCUooC2wgAOFpCUwoKUgpSCppAABxCCgICAgoKQ6qDolIKCspSAgICAgoKCkIKCgoKClIKCgoCAgICCgpCC", "35-35:1;72-74:1;90-93:1;103-105:2")]

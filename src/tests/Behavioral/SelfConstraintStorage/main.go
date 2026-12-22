@@ -6,6 +6,7 @@
 //   - slices.go: slices and variadic lists, over a pointer and over a value.
 //   - trees.go: a tree and a set over an ordered element.
 //   - graph.go: a graph whose two constraints name each other.
+//   - funcs.go: a T behind a func parameter or result, and the generics taken as func values.
 package main
 
 func main() {
@@ -13,4 +14,5 @@ func main() {
 	overSlices()
 	trees()
 	graph()
+	funcs()
 }

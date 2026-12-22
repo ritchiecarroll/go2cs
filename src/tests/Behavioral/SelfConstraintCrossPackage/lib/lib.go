@@ -41,3 +41,22 @@ func Sum[N Tree[N]](n N) int {
 	}
 	return total
 }
+
+// Counted meets the constraint for a type that embeds a pointer to it.
+type Counted[T any] struct{ Calls int }
+
+func (c *Counted[T]) Less(T) bool {
+	c.Calls++
+	return c.Calls > 1
+}
+
+func Lowest[T Lesser[T]](next func() T, seen func(T), n int) T {
+	low := next()
+	seen(low)
+	for range n - 1 {
+		v := next()
+		seen(v)
+		low = Min(low, v)
+	}
+	return low
+}

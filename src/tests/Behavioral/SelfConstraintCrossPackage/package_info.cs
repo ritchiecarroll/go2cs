@@ -49,6 +49,7 @@ using static go.main_package;
 [assembly: GoFieldAccess(typeof(go.SelfConstraintCrossPackage.lib_package.Heap<,>))]
 [assembly: GoFieldAccess(typeof(item))]
 [assembly: GoFieldAccess(typeof(queue<,,>))]
+[assembly: GoFieldAccess(typeof(tallied))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -58,7 +59,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwcoP6CABEOwoKigqbKlIKCspSCsoKCgoKSgoKigoKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwcoP6CABEOwoKigqYACRaUgoKylIKygoKCgpKCgqKCgoKkgsSigICSgJKCgA==", "73-73:1;74-74:2;76-76:3")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -80,6 +81,7 @@ public static partial class main_package
     internal partial struct item {}
     internal partial struct num {}
     [GoBoxViews] [GoTypeArgs("T")] internal partial struct queue<T, TΔqueue_T, TΔlibꓸLesser> {}
+    [GoBoxViews] public partial struct tallied {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

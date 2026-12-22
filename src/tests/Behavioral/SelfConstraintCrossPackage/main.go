@@ -36,6 +36,12 @@ func biggest[T interface{ Less(T) bool }](s []T) (m T) {
 	return
 }
 
+// tallied has Less by promotion from lib's generic type, through the embedded pointer.
+type tallied struct {
+	*lib.Counted[*tallied]
+	name string
+}
+
 type num int
 
 func (a num) Less(b num) bool { return a < b }
@@ -59,4 +65,13 @@ func main() {
 	hn.Push(2)
 	hn.Push(1)
 	fmt.Println(hn.Items, lib.MinOf[num](3, 2))
+
+	a, b := &tallied{&lib.Counted[*tallied]{}, "a"}, &tallied{&lib.Counted[*tallied]{}, "b"}
+	fmt.Println(lib.Min(a, b).name, lib.Min(a, b).name, b.Calls, lib.MinOf(b, a).name)
+
+	left, seen := 4, 0
+	next := func() *item { left--; return &item{left} }
+	fmt.Println(lib.Lowest(next, func(i *item) { seen += i.n }, 3).n, seen)
+	lowest := lib.Lowest[*item]
+	fmt.Println(lowest(next, func(i *item) { seen = i.n }, 1).n, seen)
 }
