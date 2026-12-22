@@ -4318,6 +4318,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckWitnessForeignCarrierAlias() => CheckTarget("WitnessForeignCarrierAlias");
 
     [TestMethod]
+    public void CheckWitnessForeignConstraintAppend() => CheckTarget("WitnessForeignConstraintAppend");
+
+    [TestMethod]
     public void CheckWitnessForeignMethodHost() => CheckTarget("WitnessForeignMethodHost");
 
     [TestMethod]

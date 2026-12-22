@@ -4321,6 +4321,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckWitnessForeignCarrierAlias() => CheckTarget("WitnessForeignCarrierAlias");
 
     [TestMethod]
+    public void CheckWitnessForeignConstraintAppend() => CheckTarget("WitnessForeignConstraintAppend");
+
+    [TestMethod]
     public void CheckWitnessForeignMethodHost() => CheckTarget("WitnessForeignMethodHost");
 
     [TestMethod]
