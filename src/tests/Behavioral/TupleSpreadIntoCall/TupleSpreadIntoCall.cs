@@ -77,7 +77,7 @@ internal static partial @string sTwo(fmt.Stringer a, fmt.Stringer b) { return a.
 internal static (U, U) pairU<U>(U u) {
     u = u.ΔCopy();
 
-    return (u, u);
+    return (u.ΔCopy(), u);
 }
 
 internal static @string spreadU<U>(U u) {

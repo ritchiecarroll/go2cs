@@ -75,11 +75,17 @@ internal static void main() {
         p.Value = "q";
         return p.Value;
     });
-    @try("store through a variable, last access", [GoFunc("main.func9")] () => {
-        ref var cΔ6 = ref heap<slice<byte>>(slice<byte>("xyz"u8), out var ᏑcΔ6);
-        var p = ᏑcΔ6.Reinterpret<slice<byte>, @string>();
-        p.Value = "q";
+    @try("header store through a variable", [GoFunc("main.func9")] () => {
+        ref var cΔ6 = ref heap<slice<byte>>(slice<byte>("hello"u8), out var ᏑcΔ6);
+        var p = ᏑcΔ6.Reinterpret<slice<byte>, str>();
+        global::go.golib.HeaderStore.Store(p, new str());
         return fmt.Sprint(len(cΔ6));
+    });
+    @try("store through a variable, last access", [GoFunc("main.func10")] () => {
+        ref var cΔ7 = ref heap<slice<byte>>(slice<byte>("xyz"u8), out var ᏑcΔ7);
+        var p = ᏑcΔ7.Reinterpret<slice<byte>, @string>();
+        p.Value = "q";
+        return fmt.Sprint(len(cΔ7));
     });
 
     ref var c = ref heap<slice<byte>>(slice<byte>("end"u8), out var Ꮡc);

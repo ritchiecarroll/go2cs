@@ -76,7 +76,7 @@ internal static void main() {
     fmt.Println((uintptr)c == (uintptr)c, new stringptr(@unsafe.Pointer.FromPinnedBox(c)) == q);
     otherptr o = (otherptr)(@unsafe.Pointer)q;
     deepptr d = (deepptr)(@unsafe.Pointer)o;
-    fmt.Println((@unsafe.Pointer.To<cell>(o)).Value.n, (@unsafe.Pointer.To<cell>(d)).Value.n, ((stringptr)(@unsafe.Pointer)d) == q, ((stringptr)(@unsafe.Pointer)o) == q, (@unsafe.Pointer)o == @unsafe.Pointer.FromPinnedBox(c));
+    fmt.Println((@unsafe.Pointer.To<cell>(o)).n, (@unsafe.Pointer.To<cell>(d)).n, ((stringptr)(@unsafe.Pointer)d) == q, ((stringptr)(@unsafe.Pointer)o) == q, (@unsafe.Pointer)o == @unsafe.Pointer.FromPinnedBox(c));
 
     importedArm();
     foreignArm();
