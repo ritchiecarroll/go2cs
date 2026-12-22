@@ -44,6 +44,32 @@ func keep(p *arr) *[3]int { return (*[3]int)(p) }
 
 func view[E any](p *[3]E) *[3]E { return p }
 
+// lifetime: a finalizer, a cleanup and a weak pointer made from a converted pointer are the array's, and wait for it.
+func lifetime() {
+	x := new(arr)
+	x[1] = 5
+	c := (*[3]int)(x)
+	fmt.Println("printed", fmt.Sprintf("%p", c) == fmt.Sprintf("%p", x), fmt.Sprintf("%p", c) == fmt.Sprintf("%v", unsafe.Pointer(x)),
+		*(*[3]int)(unsafe.Pointer(c)), (*arr)(unsafe.Pointer(c)) == x)
+
+	ran := make(chan string, 4)
+	runtime.SetFinalizer(c, func(q *[3]int) { ran <- fmt.Sprint("finalizer ", *q) })
+	runtime.AddCleanup((*sib)(x), func(n int) { ran <- fmt.Sprint("cleanup ", n) }, 7)
+	w, again := weak.Make(c), weak.Make((*[3]int)(x))
+	c = nil
+	for range 3 {
+		runtime.GC()
+	}
+	select {
+	case r := <-ran:
+		fmt.Println("early", r)
+	default:
+		fmt.Println("held", w.Value() == (*[3]int)(x), w == again)
+	}
+	runtime.KeepAlive(x)
+	runtime.SetFinalizer(x, nil)
+}
+
 func main() {
 	b := arr{4, 5, 6}
 	p := (*[3]int)(&b)
@@ -71,6 +97,11 @@ func main() {
 	fmt.Println("write", b, *p, *(*sib)(p))
 	*p = [3]int{7, 8, 9}
 	fmt.Println("whole", b)
+	older, cut := (*sib)(&b), (*[3]int)(&b)[1:]
+	v3 := [3]int{70, 80, 90}
+	*(*[3]int)(&b) = v3
+	v3[0] = 0
+	fmt.Println("whole again", b, *older, *p, cut)
 	b = arr{1, 2, 3}
 	fmt.Println("assigned", *p, p[:2])
 	*(*sib)(&b), other = sib{5, 5, 5}, arr{6, 6, 6}
@@ -112,6 +143,8 @@ func main() {
 	fmt.Println("weak", held.Value() != nil, held.Value() == (*[3]int)(fresh))
 	runtime.KeepAlive(fresh)
 
+	lifetime()
+
 	// Passed straight to a function, in a struct literal, in an interface.
 	var dst arr
 	src := sib{1, 2, 3}
@@ -144,6 +177,8 @@ func main() {
 	fmt.Println("reflect", dst, v.Type(), v.Elem().Len(), v.Pointer() == reflect.ValueOf(&dst).Pointer())
 	v.Elem().Set(reflect.ValueOf([3]int{4, 4, 4}))
 	fmt.Println("set", dst, reflect.ValueOf(&dst).Convert(v.Type()).Interface() == i)
+	reflect.ValueOf(&dst).Convert(v.Type()).Elem().Set(reflect.ValueOf([3]int{5, 6, 7}))
+	fmt.Println("convert set", dst, *w.p, *w.q, v.Elem().Interface())
 	conv := v.Convert(reflect.TypeOf((*chain)(nil))).Interface().(*chain)
 	conv[2] = 6
 	fmt.Println("convert", dst, conv == (*chain)(&dst), v.Convert(reflect.TypeOf(&dst)).Interface() == any(&dst))

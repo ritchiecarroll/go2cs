@@ -42,6 +42,43 @@ internal static /*[3]*/ ж<array<nint>> keep(ж<arr> p) { return p.Reinterpret<a
 
 internal static /*[3]*/ ж<array<E>> view<E>(/*[3]*/ ж<array<E>> p) { return p; }
 
+internal static void lifetime() {
+    var x = @new<arr>();
+    x.Value[1] = 5;
+    var c = x.Reinterpret<arr, array<nint>>();
+    fmt.Println("printed", fmt.Sprintf("%p"u8, c.OrTypedNil(3L)) == fmt.Sprintf("%p"u8, x.OrTypedNil(3L)), fmt.Sprintf("%p"u8, c.OrTypedNil(3L)) == fmt.Sprintf("%v"u8, @unsafe.Pointer.FromPinnedBox(x)),
+        (~c).Clone(), c.Reinterpret<array<nint>, arr>() == x);
+
+    var ran = new channel<@string>(4);
+    var ranʗ1 = ran;
+    runtime.SetFinalizer(c.OrTypedNil(3L), [GoFunc("lifetime.func1")] ([GoArrayDims(3)] ж<array<nint>> q) => {
+        var evalᴛ1 = fmt.Sprint("finalizer ", q.Value);
+        ranʗ1.ᐸꟷ(evalᴛ1);
+    });
+    var ranʗ2 = ran;
+    runtime.AddCleanup(x.Reinterpret<arr, sib>(), [GoFunc("lifetime.func2")] (nint n) => {
+        var evalᴛ2 = fmt.Sprint("cleanup ", n);
+        ranʗ2.ᐸꟷ(evalᴛ2);
+    }, 7);
+    var (w, again) = (weak.Make<array<nint>>(c), weak.Make<array<nint>>(x.Reinterpret<arr, array<nint>>()));
+    c = ж<array<nint>>.NilBoxOfDims(3L);
+    foreach (var _ᴛ1 in range(3)) {
+        runtime.GC();
+    }
+    var ranᴛ1 = ran;
+    switch (builtin.trySelect(ᐸꟷ(ranᴛ1, ꓸꓸꓸ))) {
+    case 0 when ranᴛ1.ꟷᐳ(out var r): {
+        fmt.Println("early", r);
+        break;
+    }
+    default: {
+        fmt.Println("held", w.Value() == x.Reinterpret<arr, array<nint>>(), w == again);
+        break;
+    }}
+    runtime.KeepAlive(x.OrTypedNil(3L));
+    runtime.SetFinalizer(x.OrTypedNil(3L), default);
+}
+
 internal static void main() { GoFrame ᒐ = default; try {
     ref var b = ref heap<arr>(new arr(new nint[]{4, 5, 6}.array()), out var Ꮡb);
     var p = Ꮡb.Reinterpret<arr, array<nint>>();
@@ -67,6 +104,11 @@ internal static void main() { GoFrame ᒐ = default; try {
     fmt.Println("write", b, p.Value, ~p.Reinterpret<array<nint>, sib>());
     p.Assign(array<nint>([7, 8, 9]));
     fmt.Println("whole", b);
+    var (older, cut) = (Ꮡb.Reinterpret<arr, sib>(), Ꮡb.Reinterpret<arr, array<nint>>().slice(1));
+    var v3 = array<nint>([70, 80, 90]);
+    (Ꮡb.Reinterpret<arr, array<nint>>()).Assign(v3);
+    v3[0] = 0;
+    fmt.Println("whole again", b, older.Value, p.Value, cut);
     b.Assign(new arr(new nint[]{1, 2, 3}.array()));
     fmt.Println("assigned", p.Value, p.slice(0, 2));
     ref var valᴛ1 = ref (Ꮡb.Reinterpret<arr, sib>()).Value;
@@ -110,6 +152,8 @@ internal static void main() { GoFrame ᒐ = default; try {
     fmt.Println("weak", held.Value() != nil, held.Value() == fresh.Reinterpret<arr, array<nint>>());
     runtime.KeepAlive(fresh.OrTypedNil(3L));
 
+    lifetime();
+
     ref var dst = ref heap(new arr(), out var Ꮡdst);
     var src = new sib(new nint[]{1, 2, 3}.array());
     var ᴛ2 = dst.Value;
@@ -123,7 +167,7 @@ internal static void main() { GoFrame ᒐ = default; try {
     (w.p.Value[0], w.q.Value[1]) = (11, 22);
     fmt.Println("literal", dst, w == new wrap(Ꮡdst.Reinterpret<arr, array<nint>>(), Ꮡdst.Reinterpret<arr, sib>()));
     any i = Ꮡdst.Reinterpret<arr, array<nint>>();
-    var (back, ok) = i._<ж<array<nint>>>(ᐧ);
+    var (back, ok) = i._<ж<array<nint>>>(ᐧ, 3);
     var (_, isArr) = i._<ж<arr>>(ᐧ);
     fmt.Println("interface", ok, isArr, back == w.p, AreEqual(i, ((any)Ꮡdst.Reinterpret<arr, array<nint>>())));
     fmt.Printf("%T %T %T %v\n"u8, p.OrTypedNil(3L), p.Reinterpret<array<nint>, sib>().OrTypedNil(3L), d.OrTypedNil(3L), p.OrTypedNil(3L));
@@ -154,13 +198,17 @@ internal static void main() { GoFrame ᒐ = default; try {
     var evalᴛ13 = evalᴛ11.Convert(evalᴛ12);
     var evalᴛ14 = evalᴛ13.Interface();
     fmt.Println("set", dst.Clone(), AreEqual(evalᴛ14, i));
+    reflect.ValueOf(Ꮡdst).Convert(v.Type()).Elem().Set(reflect.ValueOf(array<nint>([5, 6, 7])));
+    var evalᴛ15 = v.Elem();
+    var evalᴛ16 = evalᴛ15.Interface();
+    fmt.Println("convert set", dst.Clone(), w.p.Value.Clone(), w.q.Value.Clone(), evalᴛ16);
     var conv = v.Convert(reflect.TypeOf(ж<chain>.NilBoxOfDims(3L))).Interface()._<ж<chain>>();
     conv.Value[2] = 6;
-    var evalᴛ15 = conv == Ꮡdst.Reinterpret<arr, chain>();
-    var evalᴛ16 = reflect.TypeOf(Ꮡdst);
-    var evalᴛ17 = v.Convert(evalᴛ16);
-    var evalᴛ18 = evalᴛ17.Interface();
-    fmt.Println("convert", dst.Clone(), evalᴛ15, AreEqual(evalᴛ18, ((any)(Ꮡdst))));
+    var evalᴛ17 = conv == Ꮡdst.Reinterpret<arr, chain>();
+    var evalᴛ18 = reflect.TypeOf(Ꮡdst);
+    var evalᴛ19 = v.Convert(evalᴛ18);
+    var evalᴛ20 = evalᴛ19.Interface();
+    fmt.Println("convert", dst.Clone(), evalᴛ17, AreEqual(evalᴛ20, ((any)(Ꮡdst))));
     fmt.Println("nil type", reflect.TypeOf(np.Reinterpret<arr, array<nint>>().OrTypedNil(3L)), reflect.TypeOf(np.Reinterpret<arr, array<nint>>().OrTypedNil(3L)).Elem().Len(), reflect.ValueOf(np.Reinterpret<arr, sib>().OrTypedNil(3L)).IsNil());
 
     nint total = 0;
