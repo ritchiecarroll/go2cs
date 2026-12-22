@@ -465,10 +465,11 @@ public class UnsafeSliceArrayPointerTests
     [TestMethod]
     public void AViewOfPointersOverBytesEndsWithThem()
     {
+        NativeArrayOpeners.RegisterPointerArray<int>(); // what go2cs-gen writes where a package spells []*int32 over an address
         slice<byte> b = new byte[32];
-        ж<ж<nint>> second = @unsafe.Pointer.To<ж<nint>>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(b, 0)), 8));
+        ж<ж<int>> second = @unsafe.Pointer.To<ж<int>>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(b, 0)), 8));
 
-        slice<ж<nint>> words = @unsafe.Slice(second, 3);
+        slice<ж<int>> words = @unsafe.Slice(second, 3);
         Assert.AreEqual((nint)3, words.Length);
         Assert.IsTrue(words[2] == nil, "a zero word is nil");
         Refused(() => @unsafe.Slice(second, 4), PastTheEnd);
@@ -480,7 +481,7 @@ public class UnsafeSliceArrayPointerTests
         {
             System.Runtime.InteropServices.Marshal.WriteIntPtr(block, 0);
             System.Runtime.InteropServices.Marshal.WriteIntPtr(block, 8, 0);
-            Assert.IsTrue(@unsafe.Slice(new NativeBox<ж<nint>>((nuint)block), 2)[1] == nil);
+            Assert.IsTrue(@unsafe.Slice(new NativeBox<ж<int>>((nuint)block), 2)[1] == nil);
         }
         finally
         {
