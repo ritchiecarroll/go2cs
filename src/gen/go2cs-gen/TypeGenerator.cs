@@ -433,6 +433,7 @@ public class TypeGenerator : ISourceGenerator
                         // another named type) resolve to null and keep the plain wrapper (no churn).
                         List<(string typeName, string memberName, bool isReferenceType, bool isProperty, bool isPublic)>? forwardedMembers = null;
                         string? underlyingArrayElem = null;
+                        bool convertsFromArray = false;
                         bool mutableValue = false;
                         Dictionary<string, (string door, string storage)>? forwardedTwins = null;
                         HashSet<string> embedMembers = new(StringComparer.Ordinal);
@@ -546,6 +547,11 @@ public class TypeGenerator : ISourceGenerator
                                     // allocated backing lands on THIS wrapper's own m_value (a
                                     // readonly field would force a defensive copy and lose writes).
                                     mutableValue = true;
+
+                                    // The loop above stopped at the wrapper of the array itself, so every wrapper of
+                                    // the chain is generated here and has the conversions the next one goes through.
+                                    convertsFromArray = underlyingCompilation == context.Compilation &&
+                                        GetGoTypeDefinition(underlyingStruct)?.StartsWith("[") == true;
                                 }
                             }
                         }
@@ -643,6 +649,7 @@ public class TypeGenerator : ISourceGenerator
                                 foreignUnderlyingSymbol is not null ? StructDeclarationSyntaxExtensions.GetGoNameMembers(foreignUnderlyingSymbol) : [],
                             StructEquality = forwardedMembers is { Count: > 0 },
                             UnderlyingArrayElementType = underlyingArrayElem,
+                            ConvertsFromUnderlyingArray = convertsFromArray,
                             ValueClone = valueCloneFields.Length > 0,
                             WrappedTypeIsPublic = wrappedTypeIsPublic,
                             // A type defined over a named array (IArrayViewTypeTemplate) reads the Go method set too: until

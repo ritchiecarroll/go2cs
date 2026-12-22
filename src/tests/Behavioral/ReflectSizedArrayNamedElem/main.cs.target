@@ -64,7 +64,7 @@ internal static void child(reflect.Type t, bool zero) {
         return;
     }
     v.Index(1).Index(3).SetInt(7);
-    var got = v.Interface()._<array<quad>>();
+    var got = v.Interface()._<array<quad>>(2);
     fmt.Printf("after write %v, [1][3] = %d\n"u8, got, got[1][3]);
 }
 

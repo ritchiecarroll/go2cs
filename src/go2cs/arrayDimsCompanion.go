@@ -36,7 +36,8 @@ import (
 // constrained to golib's IGoArrayDims. Every call site supplies a phantom type naming the dims
 // (`ᴀ16`, `ᴀ2_3`), golib's `ᴀnone` for a non-array type argument, or the CALLER's own companion when
 // it forwards a type parameter that carries one. In the body, `var x T` reads `GoArrayZero.Of<T, Tᴀ>()`
-// and `new(T)` reads `GoArrayZero.New<T, Tᴀ>()`. `unsafe.Sizeof` needs nothing: it reads dims from the
+// and `new(T)` reads `GoArrayZero.New<T, Tᴀ>()`. A body that asserts to T (`x.(T)`, `case T:`) needs the length too,
+// and passes `Tᴀ.Dims` to the assertion (assertSinkTypeParams). `unsafe.Sizeof` needs nothing: it reads dims from the
 // live value, which is now sized.
 //
 // SCOPE (COORD ruling 2026-10-17): an UNEXPORTED top-level generic function, with an own-package
@@ -243,6 +244,10 @@ func computeArrayDimsFacts(handle *packages.Package, inputs arrayDimsInputs) *ar
 		}
 
 		for _, index := range zeroSinkTypeParams(info, decl, fn) {
+			zeroNeeded[typeParamSlot{fn, index}] = true
+		}
+
+		for _, index := range assertSinkTypeParams(info, decl, fn) {
 			zeroNeeded[typeParamSlot{fn, index}] = true
 		}
 	}
@@ -581,6 +586,54 @@ func zeroSinkTypeParams(info *types.Info, decl *ast.FuncDecl, fn *types.Func) []
 			if ident, isIdent := ast.Unparen(n.Fun).(*ast.Ident); isIdent && len(n.Args) == 1 {
 				if builtin, isBuiltin := info.Uses[ident].(*types.Builtin); isBuiltin && builtin.Name() == "new" {
 					mark(info.TypeOf(n.Args[0]))
+				}
+			}
+		}
+
+		return true
+	})
+
+	indices := make([]int, 0, len(seen))
+
+	for index := range seen {
+		indices = append(indices, index)
+	}
+
+	sort.Ints(indices)
+
+	return indices
+}
+
+// assertSinkTypeParams returns the indices of fn's own type parameters decl asserts an interface value to, `x.(T)` or
+// a `case T:` label. C# spells every `[N]E` as one array<E>, so the assertion needs T's lengths to refuse another. An
+// EXPORTED generic gains none (its arity is public) and is not refused for it either, unlike a zero value: its answer
+// is wrong only for a value of the same element type and another length. KnownIssues.md records that.
+func assertSinkTypeParams(info *types.Info, decl *ast.FuncDecl, fn *types.Func) []int {
+	typeParams := fn.Type().(*types.Signature).TypeParams()
+	seen := map[int]bool{}
+
+	mark := func(expr ast.Expr) {
+		if expr == nil {
+			return
+		}
+
+		if typeParam, isTypeParam := types.Unalias(info.TypeOf(expr)).(*types.TypeParam); isTypeParam {
+			for i := range typeParams.Len() {
+				if typeParams.At(i) == typeParam {
+					seen[i] = true
+				}
+			}
+		}
+	}
+
+	ast.Inspect(decl.Body, func(node ast.Node) bool {
+		switch n := node.(type) {
+		case *ast.TypeAssertExpr:
+			mark(n.Type)
+		case *ast.TypeSwitchStmt:
+			for _, clause := range n.Body.List {
+				for _, label := range clause.(*ast.CaseClause).List {
+					mark(label)
 				}
 			}
 		}

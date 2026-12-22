@@ -262,6 +262,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckArrayNaNEquality() => CheckTarget("ArrayNaNEquality");
 
     [TestMethod]
+    public void CheckAssertExactType() => CheckTarget("AssertExactType");
+
+    [TestMethod]
     public void CheckArrayOfCrossPackageType() => CheckTarget("ArrayOfCrossPackageType");
 
     [TestMethod]
@@ -370,6 +373,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckBlankReceiverTypeParam() => CheckTarget("BlankReceiverTypeParam");
 
     [TestMethod]
+    public void CheckBlankTypeDecl() => CheckTarget("BlankTypeDecl");
+
+    [TestMethod]
     public void CheckBlankTypeParam() => CheckTarget("BlankTypeParam");
 
     [TestMethod]
@@ -434,6 +440,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckCaptureModeValueParamUser() => CheckTarget("CaptureModeValueParamUser");
+
+    [TestMethod]
+    public void CheckCaseLabelFuncLiteral() => CheckTarget("CaseLabelFuncLiteral");
 
     [TestMethod]
     public void CheckCastNegativeNamedType() => CheckTarget("CastNegativeNamedType");
@@ -548,6 +557,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckComplexConstContext() => CheckTarget("ComplexConstContext");
+
+    [TestMethod]
+    public void CheckComplexConstOperand() => CheckTarget("ComplexConstOperand");
 
     [TestMethod]
     public void CheckComplexConstantParts() => CheckTarget("ComplexConstantParts");
@@ -760,6 +772,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckDefinedArrayChainSlice() => CheckTarget("DefinedArrayChainSlice");
 
     [TestMethod]
+    public void CheckDefinedArrayConversion() => CheckTarget("DefinedArrayConversion");
+
+    [TestMethod]
     public void CheckDefinedComplexConst() => CheckTarget("DefinedComplexConst");
 
     [TestMethod]
@@ -799,6 +814,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckDefinedOverTwinField() => CheckTarget("DefinedOverTwinField");
 
     [TestMethod]
+    public void CheckDefinedPlainCompare() => CheckTarget("DefinedPlainCompare");
+
+    [TestMethod]
     public void CheckDefinedPointerStorageReinterpret() => CheckTarget("DefinedPointerStorageReinterpret");
 
     [TestMethod]
@@ -806,6 +824,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckDefinedStructConversionCopy() => CheckTarget("DefinedStructConversionCopy");
+
+    [TestMethod]
+    public void CheckDefinedTypeChain() => CheckTarget("DefinedTypeChain");
 
     [TestMethod]
     public void CheckDefinedTypeEmbedFields() => CheckTarget("DefinedTypeEmbedFields");
@@ -1217,6 +1238,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckForwarderDirectionalChannel() => CheckTarget("ForwarderDirectionalChannel");
+
+    [TestMethod]
+    public void CheckFractionalIntConst() => CheckTarget("FractionalIntConst");
 
     [TestMethod]
     public void CheckFrameFuncIdentity() => CheckTarget("FrameFuncIdentity");
@@ -3797,6 +3821,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckStringLiteralSliceConversion() => CheckTarget("StringLiteralSliceConversion");
+
+    [TestMethod]
+    public void CheckStringOfInteger() => CheckTarget("StringOfInteger");
 
     [TestMethod]
     public void CheckStringPassByValue() => CheckTarget("StringPassByValue");

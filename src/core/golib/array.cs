@@ -600,6 +600,11 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
 
     public array<T> Clone()
     {
+        // A copy of an array no site gave a length has none either (IUnsizedArray): an empty backing here would record
+        // length 0, and an assertion or reflection would answer from it.
+        if (m_array is null)
+            return this;
+
         // ToSpan().ToArray() rather than Backing.Clone(): a Go array copy is of the ARRAY, and an
         // Alias window's array is its window, not the slice storage behind it — so the copy is a
         // full, offset-free array again.

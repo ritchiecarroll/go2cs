@@ -451,8 +451,7 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   reads it every iteration. Inside the call's own argument list the order is the specification's to leave open: at
   the argument, an earlier argument that changes the pointer (`first(syscall.SyscallN(p.Addr(), set(&b),
   uintptr(unsafe.Pointer(b))))` after an operand) runs before the pointer is read, where gc 1.26.12 reads the pointer
-  first; assign the pointer before the call when the order matters. Unrelated to pointers, a call whose results go straight into a call that is itself an
-  argument (`var r, n = two(first(three()))`) does not compile (CS7036); assign the inner results first.
+  first; assign the pointer before the call when the order matters.
 * **On Windows x64, a system call to an address Control Flow Guard does not list as a call target ends the
   process.** Converted programs run with Control Flow Guard under the JIT, as measured on the apphost and on
   `dotnet.exe` (and under Native AOT when built with `<ControlFlowGuard>Guard</ControlFlowGuard>`), and `syscall`'s
@@ -512,8 +511,7 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
     does, stops the conversion with an error that names the post statement. One after `&&` or `||`, or in a
     `case` label, may not run at all, so if it needs bookkeeping after it, or its handle is a call, it stops the
     conversion with an error that names the call. So does one with an `OVERLAPPED` in a `case` label, in a
-    package-level initializer, in a `var` declaration of several names (`var r, _, _ = syscall.SyscallN(...)`),
-    or in another position with no statement before it to hold the `OVERLAPPED` in, such as the index of an
+    package-level initializer, or in another position with no statement before it to hold the `OVERLAPPED` in, such as the index of an
     increment statement (`a[first(syscall.SyscallN(...))]++`), or after an operand its statement evaluates first
     (`r := nextFd() + first(syscall.SyscallN(...))`), where the `OVERLAPPED` is read at the argument and the door
     would read it before. Assign its results first with `:=` or `=`, as Go programs usually do.

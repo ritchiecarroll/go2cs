@@ -2390,7 +2390,7 @@ Nine coupled rules, each first needed by one of those packages:
   `littleEndian` receiver, CS0029) — encoding/binary's bounds-check hints. Guarded by
   `TypeSwitch` (`marker.tag`).
 - **Defined-over-named-struct composites wrap the underlying** (`decoder{order: o}` →
-  `new decoder(new coder(order: o))`, CS1739). Guarded by `NamedPointerReinterpret` (`view{}`).
+  `new decoder(new coder(order: o))`, CS1739). Guarded by `NamedPointerReinterpret` (`view{}`). A longer chain names each wrapper but the last, `new label(new mark(new point(X: 1)))` for `type label mark`, `type mark spot`, `type spot point`: C# applies one implicit conversion by itself (row `DefinedTypeChain`). For a chain that ends at an array, `type board grid` with `type grid [2]int`, go2cs-gen also gives `board` the conversions to and from the array, `(board)a` and `(array<nint>)b` (row `DefinedArrayConversion`).
   The same wrap holds for a literal **outside the declaring package**, which reads the
   declaration from that package's loaded syntax (`foreignTypeSpecRHS`): go-winio's
   `guid.GUID{Data1: …}`, where pkg/guid declares `type GUID windows.GUID`, reads
@@ -2584,12 +2584,13 @@ reason that one does — those literals are target-typed by their delegate, so n
 (Guarded by the `FuncLitStringConcatReturn` extension: an all-`nil` literal in both `:=` and `var`
 form, plus a mixed-arm control that must KEEP inferring.)
 
-**A single VALUE arm states the return type too.** C# infers a `var` lambda's delegate from its one arm, and
-delegate covariance converts only a reference-type result: a pointer arm renders as an adapter class and an interface
-arm as the interface, so `Func<Handler, ptrOnlyжHandler>` passes as `Func<Handler, Handler>`. A struct, a generic
-struct or a named non-struct type renders as a C# value type, so `Func<Handler, canonical>` does not, and the local
-fails where it is passed on as the declared func type (CS0029). In assignment position, a literal whose one arm type
-is neither an interface nor a pointer states its declared result:
+**A single arm that hides the declared interface states the return type too.** C# infers a `var` lambda's delegate
+from its one arm. A struct, a generic struct or a named non-struct type renders as a C# value type, so
+`Func<Handler, canonical>` does not pass as `Func<Handler, Handler>`, and the local fails where it is passed on as the
+declared func type (CS0029). A pointer arm renders as an adapter class, which delegate covariance does convert, but the
+value stays a func type of its own (see
+[a return arm with a type of its own](struct-types.md#a--bound-func-literal-states-its-declared-result-type-when-its-body-cannot-supply-it)).
+On the right of `:=`, a literal whose arm type is not the declared interface states its declared result:
 
 <!-- source: src/tests/Behavioral/FuncLitValueInterfaceResult/FuncLitValueInterfaceResult.cs.target:48-52, 73-77 -->
 ```csharp
@@ -2600,7 +2601,7 @@ public static Func<Handler, Handler> Struct(@string host) {
 }
 …
 public static Func<Handler, Handler> Pointer(@string s) {
-    var fn = [GoFunc("Pointer.func1")] (Handler h) => new ptrOnlyжHandler(Ꮡ(new ptrOnly(s)));
+    var fn = [GoFunc("Pointer.func1")] Handler (Handler h) => new ptrOnlyжHandler(Ꮡ(new ptrOnly(s)));
 
     return fn;
 }
@@ -2609,7 +2610,7 @@ public static Func<Handler, Handler> Pointer(@string s) {
 A local that is only called is emitted as a C# local function, which states its result by construction, and Go's
 `var fn = func…` form declares the func type on the local, so neither is affected. (Guarded by the
 `FuncLitValueInterfaceResult` behavioral test: a struct, a generic struct and a named `int` returned through the
-interface, the pointer and interface controls, an only-called local and the `var` form, output-compared against
+interface, a pointer, the interface control, an only-called local and the `var` form, output-compared against
 `go run`; and by the converter test `TestFuncLitReturningAValueAsAnInterfaceStatesItsResult`.)
 <!-- 2026-12-05, i9 (claude/i9-funclit-value-result): gorilla/handlers v1.5.2 CanonicalHost, `fn := func(h
      http.Handler) http.Handler { return canonical{h, domain, code} }; return fn`, failed CS0029 at canonical.cs(19)
