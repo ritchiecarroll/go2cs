@@ -1357,6 +1357,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckFuncPointerIdentity() => CheckTarget("FuncPointerIdentity");
 
     [TestMethod]
+    public void CheckFuncNamedMain() => CheckTarget("FuncNamedMain");
+
+    [TestMethod]
     public void CheckFuncPointerNamedConversion() => CheckTarget("FuncPointerNamedConversion");
 
     [TestMethod]
