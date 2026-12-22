@@ -87,7 +87,7 @@ internal static partial (nint, uint16, uint16) handshakes(nint n, tls.Certificat
         throw panic(err);
     }
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    defer(lnʗ1.Close, ref ᒐ);
 
     var done = new channel<EmptyStruct>(0);
     var doneʗ1 = done;

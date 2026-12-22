@@ -37,7 +37,7 @@ internal static partial void roundTrip(@string label, @string network, @string a
         return;
     }
     var listenerʗ1 = listener;
-    defer(() => listenerʗ1.Close(), ref ᒐ);
+    defer(listenerʗ1.Close, ref ᒐ);
 
     var payload = makePayload();
     var want = checksum(payload);
@@ -56,7 +56,7 @@ internal static partial void roundTrip(@string label, @string network, @string a
         return;
     }
     var clientʗ1 = client;
-    defer(() => clientʗ1.Close(), ref ᒐ);
+    defer(clientʗ1.Close, ref ᒐ);
 
     var got = ᐸꟷ(accepts);
     if (got.err != nil) {
@@ -65,7 +65,7 @@ internal static partial void roundTrip(@string label, @string network, @string a
     }
     var server = got.conn;
     var serverʗ1 = server;
-    defer(() => serverʗ1.Close(), ref ᒐ);
+    defer(serverʗ1.Close, ref ᒐ);
 
     fmt.Printf("%s: serverSawClientAddr=%v\n"u8, label, server.RemoteAddr().String() == client.LocalAddr().String());
     fmt.Printf("%s: clientSawServerAddr=%v\n"u8, label, client.RemoteAddr().String() == listener.Addr().String());
@@ -115,7 +115,7 @@ internal static partial void closeBreaksBlockedRead() { GoFrame ᒐ = default; t
         return;
     }
     var listenerʗ1 = listener;
-    defer(() => listenerʗ1.Close(), ref ᒐ);
+    defer(listenerʗ1.Close, ref ᒐ);
 
     var accepts = new channel<Δnet.Conn>(1);
     var acceptsʗ1 = accepts;
@@ -140,7 +140,7 @@ internal static partial void closeBreaksBlockedRead() { GoFrame ᒐ = default; t
         return;
     }
     var serverʗ1 = server;
-    defer(() => serverʗ1.Close(), ref ᒐ);
+    defer(serverʗ1.Close, ref ᒐ);
 
     var done = new channel<error>(1);
     var clientʗ1 = client;
@@ -174,7 +174,7 @@ internal static partial void closeBreaksBlockedWrite() { GoFrame ᒐ = default; 
         return;
     }
     var listenerʗ1 = listener;
-    defer(() => listenerʗ1.Close(), ref ᒐ);
+    defer(listenerʗ1.Close, ref ᒐ);
 
     var accepts = new channel<Δnet.Conn>(1);
     var acceptsʗ1 = accepts;
@@ -199,7 +199,7 @@ internal static partial void closeBreaksBlockedWrite() { GoFrame ᒐ = default; 
         return;
     }
     var serverʗ1 = server;
-    defer(() => serverʗ1.Close(), ref ᒐ);
+    defer(serverʗ1.Close, ref ᒐ);
 
     var done = new channel<error>(1);
     var clientʗ1 = client;

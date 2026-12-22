@@ -21,7 +21,7 @@ internal static void unconnectedRoundTrip() { GoFrame ᒐ = default; try {
         return;
     }
     var serverʗ1 = server;
-    defer(() => serverʗ1.Close(), ref ᒐ);
+    defer(serverʗ1.Close, ref ᒐ);
 
     (var client, err) = Δnet.ListenPacket("udp4", "127.0.0.1:0");
     if (err != nil) {
@@ -29,7 +29,7 @@ internal static void unconnectedRoundTrip() { GoFrame ᒐ = default; try {
         return;
     }
     var clientʗ1 = client;
-    defer(() => clientʗ1.Close(), ref ᒐ);
+    defer(clientʗ1.Close, ref ᒐ);
 
     var payload = slice<byte>("datagram-payload"u8);
     (_, err) = client.WriteTo(payload, server.LocalAddr()); if (err != nil) {
@@ -69,7 +69,7 @@ internal static void zeroLengthDatagram() { GoFrame ᒐ = default; try {
         return;
     }
     var serverʗ1 = server;
-    defer(() => serverʗ1.Close(), ref ᒐ);
+    defer(serverʗ1.Close, ref ᒐ);
 
     (var client, err) = Δnet.ListenPacket("udp4", "127.0.0.1:0");
     if (err != nil) {
@@ -77,7 +77,7 @@ internal static void zeroLengthDatagram() { GoFrame ᒐ = default; try {
         return;
     }
     var clientʗ1 = client;
-    defer(() => clientʗ1.Close(), ref ᒐ);
+    defer(clientʗ1.Close, ref ᒐ);
 
     (_, err) = client.WriteTo([], server.LocalAddr()); if (err != nil) {
         fmt.Println("zerolen: WriteTo failed");
@@ -97,7 +97,7 @@ internal static void connectedRoundTrip() { GoFrame ᒐ = default; try {
         return;
     }
     var serverʗ1 = server;
-    defer(() => serverʗ1.Close(), ref ᒐ);
+    defer(serverʗ1.Close, ref ᒐ);
 
     (var conn, err) = Δnet.Dial("udp4", server.LocalAddr().String());
     if (err != nil) {
@@ -105,7 +105,7 @@ internal static void connectedRoundTrip() { GoFrame ᒐ = default; try {
         return;
     }
     var connʗ1 = conn;
-    defer(() => connʗ1.Close(), ref ᒐ);
+    defer(connʗ1.Close, ref ᒐ);
 
     (_, err) = conn.Write(slice<byte>("connected-payload"u8)); if (err != nil) {
         fmt.Println("connected: write failed");
@@ -137,7 +137,7 @@ internal static void ipv6RoundTrip() { GoFrame ᒐ = default; try {
         return;
     }
     var serverʗ1 = server;
-    defer(() => serverʗ1.Close(), ref ᒐ);
+    defer(serverʗ1.Close, ref ᒐ);
 
     (var client, err) = Δnet.ListenPacket("udp6", "[::1]:0");
     if (err != nil) {
@@ -145,7 +145,7 @@ internal static void ipv6RoundTrip() { GoFrame ᒐ = default; try {
         return;
     }
     var clientʗ1 = client;
-    defer(() => clientʗ1.Close(), ref ᒐ);
+    defer(clientʗ1.Close, ref ᒐ);
 
     fmt.Println("ipv6: available=true");
 

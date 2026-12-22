@@ -59,7 +59,7 @@ internal static void deferIndexedReceiverInLoop() { GoFrame ᒐ = default; try {
         var i = iᴛ1;
         c[i] = new connжcloser(Ꮡ(new conn(name: fmt.Sprint("conn", i))));
         var cʗ1 = c;
-        defer(ᴛ0 => ᴛ0.Close(), cʗ1[i], ref ᒐ);
+        defer(cʗ1[i].Close, ref ᒐ);
     }
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
@@ -71,7 +71,7 @@ internal static partial void goIndexedReceiverInLoop() {
         var i = iᴛ1;
         c[i] = new asyncConnжcloser(Ꮡ(new asyncConn(name: fmt.Sprint("g", i), @out: @out)));
         var cʗ1 = c;
-        goǃ(ᴛ0 => ᴛ0.Close(), cʗ1[i]);
+        goǃ(cʗ1[i].Close);
     }
     var got = new slice<@string>(0, 3);
     for (nint j = 0; j < 3; j++) {
@@ -98,7 +98,7 @@ internal static void deferElementReassigned() { GoFrame ᒐ = default; try {
     ref var c = ref heap(new array<closer>(2), out var Ꮡc);
     c[0] = new connжcloser(Ꮡ(new conn(name: "first")));
     var cʗ1 = c;
-    defer(ᴛ0 => ᴛ0.Close(), cʗ1[0], ref ᒐ);
+    defer(cʗ1[0].Close, ref ᒐ);
     ref var p = ref heap(new array<ж<conn>>(2), out var Ꮡp);
     p[0] = Ꮡ(new conn(name: "first ptr"));
     var pʗ1 = p;
@@ -122,7 +122,7 @@ internal static partial void goElementReassigned() {
     ref var c = ref heap(new array<closer>(1), out var Ꮡc);
     c[0] = new asyncConnжcloser(Ꮡ(new asyncConn(name: "first", @out: @out)));
     var cʗ1 = c;
-    goǃ(ᴛ0 => ᴛ0.Close(), cʗ1[0]);
+    goǃ(cʗ1[0].Close);
     c[0] = new asyncConnжcloser(Ꮡ(new asyncConn(name: "second", @out: @out)));
     ref var v = ref heap(new array<valueConn>(1), out var Ꮡv);
     v[0] = new valueConn(name: "first value", @out: @out);

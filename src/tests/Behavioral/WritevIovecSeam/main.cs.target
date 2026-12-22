@@ -13,7 +13,7 @@ internal static partial void main() { GoFrame ᒐ = default; try {
         return;
     }
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    defer(lnʗ1.Close, ref ᒐ);
 
     var done = new channel<slice<byte>>(1);
     var doneʗ1 = done;
@@ -25,7 +25,7 @@ internal static partial void main() { GoFrame ᒐ = default; try {
             return;
         }
         var cʗ1 = cΔ1;
-        defer(() => cʗ1.Close(), ref ᒐ);
+        defer(cʗ1.Close, ref ᒐ);
         var (gotΔ1, _) = Δio.ReadAll(net_ConnᴠReader.ᐧFrom(cΔ1));
         doneʗ1.ᐸꟷ(gotΔ1);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
