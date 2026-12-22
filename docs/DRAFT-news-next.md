@@ -130,6 +130,15 @@
   ([Known issues](KnownIssues.md#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal)).
   <!-- golib SliceHeaderBox, reached from unsafe.To's three entrances (SliceHeaderViews); GolibTests
        SliceHeaderViewTests and the AtlasNamedRefusals row's slice line, now served. COORD 20261212T164831Z, T35. -->
+- T39 claude/p6-header-whole-store — **Fixed: a slice or string changed by storing its header through a pointer kept
+  its old value, with no error.** `*(*sliceHeader)(ptr) = *(*sliceHeader)(val)`, and a store through a header pointer a
+  function was passed or through `reflect.SliceHeader` or `reflect.StringHeader` (`h.Len = n`), now change the slice or
+  string, as in Go. json-iterator's `Unmarshal` stores a `[]byte` field this way.
+  A store through the address of a header field (`p := &h.Len; *p = n`) and a few rarer forms still do not
+  ([Known issues](KnownIssues.md#some-stores-through-a-slice-or-string-header-are-lost)), and the conversion now warns where
+  that address is taken (`GO2CS2029`).
+  <!-- headerStore.go, golib HeaderStore.Copy and SliceHeaderBox's kept word, go2cs-gen IsHeaderShaped's number word;
+       behavioral row HeaderStoreCommits. COORD 20261221T211023Z. -->
 - T34 claude/p5-c45-interior-reach — **go-toml's `Unmarshal` runs, and json-iterator reads `int` and
   defined-integer fields.** `github.com/pelletier/go-toml/v2` steps between the nodes of its parse tree by pointer
   arithmetic, and json-iterator reads a field at a byte offset from an interface's data word; over a struct that

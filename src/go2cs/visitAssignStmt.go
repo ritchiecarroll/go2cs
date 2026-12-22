@@ -718,7 +718,7 @@ func (v *Visitor) interfaceHeaderStore(lhs ast.Expr, rhs ast.Expr) (string, bool
 		return "", false
 	}
 
-	return fmt.Sprintf("global::go.golib.HeaderStore.Store(%s, %s);", v.convExpr(star.X, nil), v.convExpr(rhs, nil)), true
+	return fmt.Sprintf("%s.Store(%s, %s);", headerStoreClass, v.convExpr(star.X, nil), v.convExpr(rhs, nil)), true
 }
 
 // isInterfaceHeaderStruct reports whether t is a struct laid out as Go's interface header: exactly two non-blank fields,
@@ -789,6 +789,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 	// A store to a readonly zero-size layout field is lowered through its accessor (A17).
 	v.markZeroSizeFieldStores(assignStmt)
+	v.markHeaderFieldStores(assignStmt.Lhs...)
 
 	// A func literal on the RHS (or inside a composite-literal element of it) emits its captured-
 	// variable snapshot declarations inline at the literal's position — invalid C# in an expression
@@ -965,9 +966,21 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 		}
 	}
 
-	// An interface's header stored whole through the interface variable commits to it (interfaceHeaderStore).
+	// An interface's header stored whole through the interface variable commits to it (interfaceHeaderStore), and so does
+	// a slice's or string's header stored whole through a pointer to it (sliceOrStringHeaderStore).
 	if lhsLen == 1 && rhsLen == 1 && assignStmt.Tok == token.ASSIGN {
-		if store, isStore := v.interfaceHeaderStore(lhsExprs[0], rhsExprs[0]); isStore {
+		store, isStore := v.interfaceHeaderStore(lhsExprs[0], rhsExprs[0])
+
+		if !isStore {
+			store, isStore = v.sliceOrStringHeaderStore(lhsExprs[0], rhsExprs[0])
+		}
+
+		if isStore {
+			// A for statement's init or post clause ends no statement.
+			if !format.includeSemiColon {
+				store = strings.TrimSuffix(store, ";")
+			}
+
 			result.WriteString(store)
 
 			if hoistBuf != nil && hoistBuf.Len() > 0 {
@@ -1842,6 +1855,34 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					}
 
 					v.hoistedDecls.WriteString(fmt.Sprintf("%s%s %s;%s", v.indent(v.indentLevel), v.getCSharpTypeName(lhsType), tupleTemp, v.newline))
+				}
+			}
+
+			// A slice's or string's header stored whole in a parallel assignment (`*a, *b = *b, *a`) takes the same steps
+			// for the same reasons: its box is evaluated ahead of the right side, and the committing store follows.
+			if tupleTemp == "" && lhsLen > 1 && tupleInPlaceOK && assignStmt.Tok == token.ASSIGN {
+				if box, isHeader := v.sliceOrStringHeaderBox(lhs); isHeader {
+					captured := v.getTempVarName(valueAssignTempRoot(lhs))
+					typeArg := ""
+
+					if lhsLen == rhsLen {
+						typeArg = v.headerStoreTypeArg(v.info.TypeOf(lhs), v.info.TypeOf(assignStmt.Rhs[i]))
+					} else if tuple, ok := v.info.TypeOf(assignStmt.Rhs[0]).(*types.Tuple); ok && i < tuple.Len() {
+						typeArg = v.headerStoreTypeArg(v.info.TypeOf(lhs), tuple.At(i).Type())
+					}
+
+					if v.hoistedDecls.Len() == 0 {
+						v.hoistedDecls.WriteString(v.newline)
+					}
+
+					v.hoistedDecls.WriteString(fmt.Sprintf("%svar %s = %s;%s", v.indent(v.indentLevel), captured, box, v.newline))
+
+					tupleTemp = v.getTempVarName(valueAssignTempRoot(lhs))
+					tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("%s.Store%s(%s, %s)", headerStoreClass, typeArg, captured, tupleTemp))
+
+					if tupleInForPost {
+						v.hoistedDecls.WriteString(fmt.Sprintf("%s%s %s;%s", v.indent(v.indentLevel), v.getCSharpTypeName(v.info.TypeOf(lhs)), tupleTemp, v.newline))
+					}
 				}
 			}
 

@@ -96,6 +96,41 @@ The rule and its guards are in
      2026-12-19, claude/i9-type-word: the word of a map, chan or func has one number (limits 2 and 3). Guards:
      GolibTests InterfaceWordNumberTests, behavioral InterfaceWordNumbers. -->
 
+## Some stores through a slice or string header are lost {#some-stores-through-a-slice-or-string-header-are-lost}
+
+Go code can view a slice as its header, `h := (*reflect.SliceHeader)(unsafe.Pointer(&b))`, and change the slice by
+storing into the header; a string has `reflect.StringHeader`, and a struct of the same shape works the same way. A store
+to a field (`h.Len = n`) and of the whole header (`*h = other`) change `b`, as in Go. These do not:
+
+- a store through a pointer to one of the fields, `p := &h.Len; *p = n`, or through an address computed from the header
+  with `unsafe.Add` and `unsafe.Offsetof`;
+- a store through a pointer whose type is a type parameter, `func set[P ~*H](p P, n int) { (*p).Len = n }`, and a store
+  or swap in a generic function that is handed header pointers, `func set[T any](p *T, v T) { *p = v }`;
+- a store by reflection, `reflect.ValueOf(h).Elem().Field(1).SetInt(n)` or `.Elem().Set(v)`;
+- a store to a header that is a field of a larger struct laid over another struct, `(*outer)(unsafe.Pointer(&v)).h.Len = n`.
+
+After one of these the next use of `h` panics and says so. If nothing uses `h` again the store is lost with no word, and a
+store of the last form always is. The conversion warns at `&h.Len` (`GO2CS2029`) when the package it is in, or the package
+that declares the header type, converts an `unsafe.Pointer` to that header. The other forms get no warning.
+
+A header built through a new cast at each store, `(*reflect.SliceHeader)(unsafe.Pointer(&b)).Data = d` and then the same
+for `Len` and `Cap`, has two more limits, and neither is reported. The goroutine that stored the first field must store the
+others: when it ends before that, its words are dropped, and `b` keeps its old value. And at most sixteen variables
+can be half built at once: a program that stores `Data` into twenty slices, then `Len` into all twenty, then `Cap`, has none
+of the twenty right. Keep the pointer in a variable, `h := (*reflect.SliceHeader)(unsafe.Pointer(&b))`, and store through it.
+
+A `Data` that is a number (`reflect.SliceHeader`, `reflect.StringHeader`) can be read into a `uintptr` and stored later.
+Four such numbers can wait in a goroutine. When a fifth is read, or the goroutine ends, the oldest no longer keeps
+its bytes in place, and a store of it panics by name if a garbage collection ran in between.
+
+`unsafe.Slice`, `unsafe.SliceData`, `unsafe.String` and `unsafe.StringData` do the same work with none of these limits, and
+Go recommends them: `b = unsafe.Slice(p, n)` instead of a header store. The rule is in
+[the conversion reference](ConversionStrategies-Reference/pointers.md#a-field-reached-through-a-pointer-reinterpreted-from-unsafepointer-reads-at-its-go-offset--the-field-property).
+<!-- 2026-12-22, P6 (claude/p6-header-whole-store-fold2, COORD 20261222T065043Z, P3's close-check 20261222T064211Z: H2, H3,
+     N2, N3). golib's SliceHeaderBox/StringHeaderBox commit on the generated property and on HeaderStore only; the words
+     of a header half built through several views are HeaderPending's sixteen, per goroutine. Measured with a probe of the
+     ten forms, each with and without a later use of h, against go run. -->
+
 ## `reflect.NewAt` over a pointer rebuilt from a `uintptr` reads another type as a zero value {#reflect-newat-over-a-pointer-rebuilt-from-a-uintptr-reads-another-type-as-a-zero-value}
 
 `reflect.NewAt(t, p)` reads the variable `p` was taken from as `t`, as in Go, when `p` is `unsafe.Pointer(&x)` or
