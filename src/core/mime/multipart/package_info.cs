@@ -83,7 +83,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("mime/multipart/formdata.go", "formdata.cs", "ABQoAAEYAAoCqIIACgaigpiCgoKmgoKCgqaUkoKCpoKCgriCgoIAESSClIKClIKClIKCgoKUgpSClJSCgpSasoKCpqaUlIKClIKClJKokoKCgoKUgpS4goKUgoKCgqaCgpSCloSClIKCgoKCgpSmgoKClKamooKCgoKCpgAMHJKCgoKCgoLKAA0gkoKClIKCgpSClAAVKIKClA==", "62-81:1", "", "", "", "71:54,72:9")]
+[assembly: GoPositionMap("mime/multipart/formdata.go", "formdata.cs", "ABQoAAEYAAoCqIIACgaigpiCgoKmgoKCgqaUkoKCpoKCgriCgoIAESSClIKClIKClIKCgoKUgpSClJSCgpSasoKCpqaUlIKClIKClJKokoKCgoKUgpS4goKUgoKCgqaCkpSCloSClIKCgoKCgpSmgoKClKamooKCgoKCpgAMHJKCgoKCgoLKAA0gkoKClIKCgpSClAAVKIKClA==", "62-81:1", "", "", "", "71:54,72:9")]
 [assembly: GoPositionMap("mime/multipart/multipart.go", "multipart.cs", "AEiWAcaClKyygpTmgoKCgoKUuIKUgpSmpoKUggADFOKCABImooKUggAKBoK4gpSmgoKCgqamgoKCgqaClKqiAAgSgoK4goKClIKC3IKUgoKUgoKCgpQAAhoACgKUgpSkpKaCyoKUpKSmgu6CgpQAAh4ADAKCgpSUlIK4goKUlJSCuKaCggAXNJSCgoKCpgACEuIAAhDSpqKClIKUgoKU3JSCpoKCgoKUgqaUpoKmlO6Cgqa+soKUgoKm7oKUgsqCgpSuwoKU", "", "", "137=NewReaderSize/1/1/1")]
 [assembly: GoPositionMap("mime/multipart/readmimeheader.go", "readmimeheader.cs", "AAse")]
 [assembly: GoPositionMap("mime/multipart/writer.go", "writer.cs", "ABs4ot6SAAoS4oKmgpSCgoKUlLSCtpSCqqKmgpSmgoKCgpSu4oKCpoKClKaCgqaCgoKUpoKmAAEcAAwCAAgKooKCgqqigpSqorqSgoKUgqqigoKUlIIACBKCguaygpSCgpQ=", "", "", "31=randomBoundary/1/1/2;180=escapeQuotes/1/1/1,Sprintf/1/1/1;188=escapeQuotes/1/2/1,escapeQuotes/2/2/1")]

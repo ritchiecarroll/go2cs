@@ -168,7 +168,8 @@ internal static error writeRecord⁔(/*this*/ ж<conn> Ꮡc, recType recType, ui
     var (_, errΔ3) = c.buf.Write(pad.slice(0, c.h.PaddingLength)); if (errΔ3 != nil) {
         return errΔ3;
     }
-    var (_, err) = c.rwc.Write(c.buf.Bytes());
+    var evalᴛ1 = c.buf.Bytes();
+    var (_, err) = c.rwc.Write(evalᴛ1);
     return err;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡc.DerefOrNull().mutex.Unlock(); ᒐ.Run(); } }
 

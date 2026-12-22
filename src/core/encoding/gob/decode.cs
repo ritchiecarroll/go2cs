@@ -442,14 +442,16 @@ internal static void decUint8Slice(ж<decInstr> i, ж<decoderState> Ꮡstate, re
             }
             value.SetLen(ln);
             var sub = value.Slice(iΔ1, ln);
-            var (_, err) = state.b.Read(sub.Bytes()); if (err != nil) {
+            var evalᴛ1 = sub.Bytes();
+            var (_, err) = state.b.Read(evalᴛ1); if (err != nil) {
                 errorf("error decoding []byte at %d: %s", iΔ1, err);
             }
             iΔ1 = ln;
         }
     } else {
         value.SetLen(n);
-        var (_, err) = state.b.Read(value.Bytes()); if (err != nil) {
+        var evalᴛ2 = value.Bytes();
+        var (_, err) = state.b.Read(evalᴛ2); if (err != nil) {
             errorf("error decoding []byte: %s", err);
         }
     }

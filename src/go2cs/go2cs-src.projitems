@@ -847,6 +847,7 @@
     <None Include="$(MSBuildThisFileDirectory)nugetMapSourceWording_test.go" />
     <None Include="$(MSBuildThisFileDirectory)omittedFieldZero.go" />
     <None Include="$(MSBuildThisFileDirectory)omittedFieldZero_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)operandCopies.go" />
     <None Include="$(MSBuildThisFileDirectory)operandOrder.go" />
     <None Include="$(MSBuildThisFileDirectory)operandOrderCovers_test.go" />
     <None Include="$(MSBuildThisFileDirectory)oracleBuildFailure_test.go" />

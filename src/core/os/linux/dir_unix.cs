@@ -141,7 +141,8 @@ internal static (slice<@string> names, slice<DirEntry> dirents, slice<FileInfo> 
         if (mode == readdirName) {
             names = append(names, (@string)name);
         } else if (mode == readdirDirEntry) {
-            var (de, errΔ1) = newUnixDirent(Ꮡf, (@string)name, direntType(rec));
+            var evalᴛ1 = direntType(rec);
+            var (de, errΔ1) = newUnixDirent(Ꮡf, (@string)name, evalᴛ1);
             if (IsNotExist(errΔ1)) {
                 // File disappeared between readdir and stat.
                 // Treat as if it didn't exist.

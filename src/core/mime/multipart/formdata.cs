@@ -189,7 +189,8 @@ internal static (ж<Form>, error err) readForm⁔(/*this*/ ж<Reader> Ꮡr, int6
                 }
             }
             numDiskFiles++;
-            var (_, errΔ4) = @file.Write(b.Bytes()); if (errΔ4 != nil) {
+            var evalᴛ2 = b.Bytes();
+            var (_, errΔ4) = @file.Write(evalᴛ2); if (errΔ4 != nil) {
                 (_ᴛ1, err) = (default, errΔ4); goto ᒐdone;
             }
             if (copyBuf == nil) {

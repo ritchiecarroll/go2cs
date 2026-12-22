@@ -140,7 +140,8 @@ internal static (slice<@string>, @string) lookupStaticHost(@string host) { GoFra
             lowerASCIIBytes(lowerHost);
             host = (@string)lowerHost;
         }
-        var (byName, ok) = hosts.byName[absDomainName(host), ꟷ]; if (ok) {
+        var evalᴛ1 = absDomainName(host);
+        var (byName, ok) = hosts.byName[evalᴛ1, ꟷ]; if (ok) {
             var ipsCp = new slice<@string>(len(byName.addrs));
             copy(ipsCp, byName.addrs);
             return (ipsCp, byName.canonicalName);

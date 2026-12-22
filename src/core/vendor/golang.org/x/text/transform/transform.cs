@@ -439,7 +439,9 @@ internal static (nint nDst, nint nSrc, error err) Transform⁔(/*this*/ ref chai
     // decrease i. We try to completely fill a buffer before converting it.
     for ((nint low, nint i, nint high) = (c.errStart, c.errStart, len(c.link) - 2); low <= i && i <= high; ) {
         var (@in, @out) = (Ꮡ(c.link, i), Ꮡ(c.link, i + 1));
-        var (nDstΔ1, nSrcΔ1, err0) = @in.t.Transform(@out.dst(), @in.src(), atEOF && low == i);
+        var evalᴛ1 = @out.dst();
+        var evalᴛ2 = @in.src();
+        var (nDstΔ1, nSrcΔ1, err0) = @in.t.Transform(evalᴛ1, evalᴛ2, atEOF && low == i);
         @out.n += nDstΔ1;
         @in.p += nSrcΔ1;
         if (i > 0 && @in.p == @in.n) {
@@ -484,8 +486,8 @@ internal static (nint nDst, nint nSrc, error err) Transform⁔(/*this*/ ref chai
                     break;
                 }
                 // in.b is an internal buffer and we can make progress.
-                var evalᴛ1 = @in.src();
-                (@in.p, @in.n) = (0, copy(@in.b, evalᴛ1));
+                var evalᴛ3 = @in.src();
+                (@in.p, @in.n) = (0, copy(@in.b, evalᴛ3));
                 fallthrough = true;
             } while (false);
         }

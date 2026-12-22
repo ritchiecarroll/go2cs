@@ -3329,7 +3329,8 @@ internal static (ж<ast.Ident>, ast.Expr) extractName(ast.Expr x, bool force) {
         }
         case var ᴛ when ᴛ == token.OR: {
             {
-                var (name, lhs) = extractName(xΔ1.X, force || isTypeElem(xΔ1.Y)); if (name != nil && lhs != nil) {
+                var evalᴛ1 = force || isTypeElem(xΔ1.Y);
+                var (name, lhs) = extractName(xΔ1.X, evalᴛ1); if (name != nil && lhs != nil) {
                     // x = name lhs|x.Y
                     ref var op = ref heap<ast.BinaryExpr>(xΔ1.Value, out var Ꮡop);
                     op.X = lhs;

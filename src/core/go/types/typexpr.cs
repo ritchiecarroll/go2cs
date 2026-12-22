@@ -553,7 +553,11 @@ internal static Type /*res*/ instantiatedType⁔(/*this*/ ж<Checker> Ꮡcheck, 
         var evalᴛ5 = Ꮡix.Value.Pos();
         if (Ꮡcheck.validateTArgLen(evalᴛ5, name, len(tparams), len(targsʗ1))) {
             // check type constraints
-            var (i, err) = Ꮡcheck.verify(Ꮡix.Value.Pos(), instʗ1.TypeParams().list(), targsʗ1, Ꮡcheck.Value.context()); if (err != nil) {
+            var evalᴛ6 = Ꮡix.Value.Pos();
+            var evalᴛ7 = instʗ1.TypeParams();
+            var evalᴛ8 = evalᴛ7.list();
+            var evalᴛ9 = Ꮡcheck.Value.context();
+            var (i, err) = Ꮡcheck.verify(evalᴛ6, evalᴛ8, targsʗ1, evalᴛ9); if (err != nil) {
                 // best position for error reporting
                 token.Pos pos = Ꮡix.Value.Pos();
                 if (i < len(Ꮡix.Value.indices)) {
@@ -561,8 +565,8 @@ internal static Type /*res*/ instantiatedType⁔(/*this*/ ж<Checker> Ꮡcheck, 
                 }
                 Ꮡcheck.softErrorf((atPos)(nint)pos, InvalidTypeArg, "%v", err);
             } else {
-                var evalᴛ6 = Ꮡix.Value.Pos();
-                Ꮡcheck.Ꮡmono.recordInstance(Ꮡcheck.Value.pkg, evalᴛ6, tparams, targsʗ1, Ꮡix.Value.indices);
+                var evalᴛ10 = Ꮡix.Value.Pos();
+                Ꮡcheck.Ꮡmono.recordInstance(Ꮡcheck.Value.pkg, evalᴛ10, tparams, targsʗ1, Ꮡix.Value.indices);
             }
         }
     }).describef(new indexedExprжpositioner(Ꮡix), "verify instantiation %s", inst);

@@ -625,9 +625,16 @@ internal static (PrecomputedValues, error) precompute⁔(/*this*/ ref PrivateKey
 
     // If the CRT values are already set, use them.
     if (priv.Precomputed.Dp != nil && priv.Precomputed.Dq != nil && priv.Precomputed.Qinv != nil) {
-        var (kΔ1, errΔ1) = rsa.NewPrivateKeyWithPrecomputation(priv.N.Bytes(), priv.E, priv.D.Bytes(),
-            priv.Primes[0].Bytes(), priv.Primes[1].Bytes(),
-            priv.Precomputed.Dp.Bytes(), priv.Precomputed.Dq.Bytes(), priv.Precomputed.Qinv.Bytes());
+        var evalᴛ1 = priv.N.Bytes();
+        var evalᴛ2 = priv.D.Bytes();
+        var evalᴛ3 = priv.Primes[0].Bytes();
+        var evalᴛ4 = priv.Primes[1].Bytes();
+        var evalᴛ5 = priv.Precomputed.Dp.Bytes();
+        var evalᴛ6 = priv.Precomputed.Dq.Bytes();
+        var evalᴛ7 = priv.Precomputed.Qinv.Bytes();
+        var (kΔ1, errΔ1) = rsa.NewPrivateKeyWithPrecomputation(evalᴛ1, priv.E, evalᴛ2,
+            evalᴛ3, evalᴛ4,
+            evalᴛ5, evalᴛ6, evalᴛ7);
         if (errΔ1 != nil) {
             return (precomputed, errΔ1);
         }
@@ -637,8 +644,12 @@ internal static (PrecomputedValues, error) precompute⁔(/*this*/ ref PrivateKey
         return (precomputed, default);
     }
 
-    var (k, err) = rsa.NewPrivateKey(priv.N.Bytes(), priv.E, priv.D.Bytes(),
-        priv.Primes[0].Bytes(), priv.Primes[1].Bytes());
+    var evalᴛ8 = priv.N.Bytes();
+    var evalᴛ9 = priv.D.Bytes();
+    var evalᴛ10 = priv.Primes[0].Bytes();
+    var evalᴛ11 = priv.Primes[1].Bytes();
+    var (k, err) = rsa.NewPrivateKey(evalᴛ8, priv.E, evalᴛ9,
+        evalᴛ10, evalᴛ11);
     if (err != nil) {
         return (precomputed, err);
     }
@@ -663,7 +674,9 @@ private static readonly @string cryptoRsaPrimeFactorsAreˢᵇ = "crypto/rsa: pri
 internal static (PrecomputedValues, error) precomputeLegacy⁔(/*this*/ ref PrivateKey priv) {
     PrecomputedValues precomputed = default;
 
-    var (k, err) = rsa.NewPrivateKeyWithoutCRT(priv.N.Bytes(), priv.E, priv.D.Bytes());
+    var evalᴛ1 = priv.N.Bytes();
+    var evalᴛ2 = priv.D.Bytes();
+    var (k, err) = rsa.NewPrivateKeyWithoutCRT(evalᴛ1, priv.E, evalᴛ2);
     if (err != nil) {
         return (precomputed, err);
     }
