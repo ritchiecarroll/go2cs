@@ -79,6 +79,7 @@ public class NoUncountedBackingAllocationsTests
     private static readonly (string Site, string Reason)[] Infrastructure =
     [
         ("GoReflect.TypeLayout.cs|nint[] lengths = new nint[dims.Length];", "reflection metadata: the lengths record of an interned nil slice or map box (P2-DIMS-FOLLOWON E2), made once per (type, lengths) inside the intern factory and kept for the process like a type descriptor; Go keeps the lengths in the static type and boxes a nil slice with no malloc (runtime.convTslice)"),
+        ("ChanCargo.cs|GoChanDir[] chain = cargo.DirChain is { Length: > 0 } ? (GoChanDir[])cargo.DirChain.Clone() : new GoChanDir[1];", "type cargo: the direction chain of a narrowed channel whose element is a channel or has array lengths; Go keeps a channel's directions in its static type, and the conversion to <-chan T allocates nothing (a channel of anything else shares one interned record)"),
         ("array.cs|public T[] Items => value.ToSpan().ToArray();", "debugger view: the array's elements, built only when a debugger expands one"),
         ("map.cs|m_items = items.ToArray();", "debugger view: at most 1,000 of a map's pairs, built only when a debugger expands one"),
         ("slice.cs|public T[] Items => value.ToSpan().ToArray();", "debugger view: the len window's elements, built only when a debugger expands a slice"),
