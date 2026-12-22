@@ -309,6 +309,26 @@ A struct field, and a variable set through a pointer to it, answer as in Go. Wor
      or a channel, and a normalized chain drops Both, so a descriptor cannot tell "bidirectional" from "unknown"; a
      reflect-only widening breaks e.Convert(e.Type()). Owner ruling 2026-12-21: documented now, cured later. -->
 
+## A pointer to an array over the bytes of another value is refused {#a-pointer-to-an-array-over-the-bytes-of-another-value-is-refused}
+
+**Symptom.** `b` is a slice over the bytes of a value of another element size, or over C memory: for `k` a `uint64`,
+`b := unsafe.Slice((*byte)(unsafe.Pointer(&k)), 8)`. Converting it to an array pointer, `(*[4]byte)(b)`, panics with
+`s is a view of memory that is not a Go slice or array of uint8, and no array can point into it here`, and so does a
+defined array type. `p := (*[4]byte)(unsafe.Pointer(&b[2]))` converts, and reading the array through it (`p[0]`, `*p`,
+`range p`) panics with `a *[N]Byte over native memory has no array<T> to dereference`. Go reads and writes `k`. Each is
+a panic that `recover` catches.
+
+**Cause.** go2cs keeps a Go array in a C# array of its element type, and the bytes of a `uint64` have none.
+
+**Workaround.** Use a slice, which shares the memory: `b[:4:4]` for `(*[4]byte)(b)`, and `p[:]` for `p`. The value form
+`[4]byte(b)` copies the elements, as in Go. A slice whose elements are the array's own size, such as an `[8]byte` read as
+`int8`, converts as in Go.
+<!-- 2026-12-22, claude/g-unsafe-slice-array-pointer, i9's close-check of 57755d7f1e (items 1 and 2) and COORD's ruling
+     (B now; array<T> over native memory is its own seat). At the base unsafe.Slice copied here, so these read right and
+     lost their writes; sharing the memory made (*[4]byte)(b) throw a .NET IndexOutOfRangeException that ended the
+     process. A slice over C memory did that before. Pinned by UnsafeSliceArrayPointerTests
+     .KnownIssueAnArrayPointerOverAViewIsRefusedByNamePinned; a cure turns it red and retires this entry. -->
+
 ## `unsafe.Slice` outside a slice or array of its element type is refused for some elements {#unsafe-slice-outside-a-slice-or-array-of-its-element-type-is-refused-for-some-elements}
 
 `unsafe.Slice(p, n)` with `n` above zero panics by name in four cases. Go returns a slice that shares the memory.

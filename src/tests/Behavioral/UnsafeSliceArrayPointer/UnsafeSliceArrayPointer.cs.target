@@ -46,6 +46,29 @@ internal static void arrays() {
     fmt.Println("strings", ss);
 }
 
+partial struct named {
+    public @string S;
+}
+
+internal static void oneSize() {
+    ref var a = ref heap(new array<byte>(8), out var Ꮡa);
+    var i = @unsafe.Slice(Ꮡa.Reinterpret<array<byte>, int8>(), 8);
+    var p = Ꮡ(array<int8>.Alias(i, 4));
+    (p.Value[0], i[7]) = ((int8)(-1), (int8)(-2));
+    fmt.Println("one size", a, p.Value);
+    ref var ss = ref heap<array<@string>>(array<@string>(["a", "b"]), out var Ꮡss);
+    @unsafe.Slice(Ꮡss.Reinterpret<array<@string>, named>(), 2)[1].S = "z";
+    fmt.Println("strings as structs", ss);
+
+    ref var k = ref heap<uint64>((uint64)0x4847464544434241UL, out var Ꮡk);
+    var b = @unsafe.Slice(Ꮡk.Reinterpret<uint64, byte>(), 8);
+    b.slice(0, 4, 4)[0] = (byte)'Q';
+    array<byte>.AliasPointer(Ꮡ(b, 2), 4).slice()[1] = (byte)'R';
+    var v = new array<byte>(b, 4);
+    v[1] = (byte)'x';
+    fmt.Println("array of a view", (@string)b, (@string)(v[..]));
+}
+
 internal static void windows() {
     var bs = slice<byte>([1, 2, 3, 4]);
     @unsafe.Slice((Ꮡ(array<byte>.Alias(bs, 2))).Reinterpret<array<byte>, byte>(), 2)[0] = 9;
@@ -149,6 +172,7 @@ internal static void elements() {
 internal static void main() {
     elements();
     arrays();
+    oneSize();
     windows();
     otherElements();
 }

@@ -34,6 +34,12 @@ public class UnsafeSliceArrayPointerTests
         internal uint b;
     }
 
+    // `type Named struct{ S string }`
+    private struct one
+    {
+        internal @string S;
+    }
+
     private static void Refused(Action action, string text)
     {
         PanicException panic = Assert.ThrowsException<PanicException>(action);
@@ -167,6 +173,94 @@ public class UnsafeSliceArrayPointerTests
         Refused(() => @unsafe.Slice(bw.Reinterpret<array<byte>, ushort>(), 4), PastTheEnd);
         Refused(() => @unsafe.Slice(bw.Reinterpret<array<byte>, byte>(), 7), PastTheEnd);
         Refused(() => @unsafe.Slice(@unsafe.Pointer.To<byte>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(bw), 3)), 4), PastTheEnd);
+    }
+
+    // An array read at one element size (`[8]byte` as int8, `[2]string` as a struct of one string) is a window on the
+    // array's own storage, as it is from `&a[0]`, so it converts to an array pointer in turn (i9's close-check).
+    [TestMethod]
+    public void AtOneElementSizeItIsAWindowOnTheArrayItself()
+    {
+        ref array<byte> a = ref heap(new array<byte>(8), out ж<array<byte>> Ꮡa);
+
+        slice<sbyte> s = @unsafe.Slice(Ꮡa.Reinterpret<array<byte>, sbyte>(), 8);
+        Assert.IsFalse(s.IsNativeBacked, "the array's own backing");
+        s[7] = -1;
+        Assert.AreEqual((byte)255, a[7]);
+        Ꮡ(go.array<sbyte>.Alias(s, 4)).Value[1] = 5;
+        Assert.AreEqual((byte)5, a[1], "through an array pointer over the view");
+
+        ref array<@string> strings = ref heap(new array<@string>(new @string[] { "a", "b" }), out ж<array<@string>> Ꮡstrings);
+        @unsafe.Slice(Ꮡstrings.Reinterpret<array<@string>, one>(), 2)[1] = new one { S = "z" };
+        Assert.AreEqual((@string)"z", strings[1], "elements that hold references");
+    }
+
+    // A cast to a wider element from a slice's element pins the slice's backing, which says where it ends, whether or not
+    // the element's address was ever taken as a number.
+    [TestMethod]
+    public void AWiderElementIsBoundedByTheSlicesStorage()
+    {
+        slice<byte> b = new byte[8];
+
+        @unsafe.Slice(Ꮡ(b, 0).Reinterpret<byte, ushort>(), 4)[3] = 0x0201;
+        Assert.AreEqual((byte)1, b[6]);
+        Refused(() => @unsafe.Slice(Ꮡ(b, 0).Reinterpret<byte, ushort>(), 5), PastTheEnd);
+        Refused(() => @unsafe.Slice(Ꮡ(b, 0).Reinterpret<byte, ulong>(), 9), PastTheEnd);
+        Refused(() => @unsafe.Slice(Ꮡ(b, 7).Reinterpret<byte, ushort>(), 1), PastTheEnd);
+
+        ж<byte> last = Ꮡ(b, 7);
+        _ = (uintptr)last;
+        Refused(() => @unsafe.Slice(last.Reinterpret<byte, ushort>(), 1), PastTheEnd);
+
+        ж<ushort> moved = @unsafe.Pointer.To<ushort>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(b, 0).Reinterpret<byte, ushort>()), 4));
+        @unsafe.Slice(moved, 2)[1] = 0x0403;
+        Assert.AreEqual((byte)3, b[6], "moved within the storage");
+        Refused(() => @unsafe.Slice(moved, 3), PastTheEnd);
+    }
+
+    // Known issue "A pointer to an array over a view of other memory is refused": the bytes of an int have no array. Each
+    // form panics by name, which recover catches, and the slice it names shares the memory.
+    [TestMethod]
+    public void KnownIssueAnArrayPointerOverAViewIsRefusedByNamePinned()
+    {
+        ref ulong k = ref heap(0x4847464544434241UL, out ж<ulong> Ꮡk);
+        slice<byte> b = @unsafe.Slice(Ꮡk.Reinterpret<ulong, byte>(), 8);
+
+        Refused(() => go.array<byte>.Alias(b, 4), "(*[4]uint8)(s): s is a view of memory that is not a Go slice or array of uint8");
+        Refused(() => go.array<byte>.Alias(b[4..], 4), "use s[:4:4], which shares the memory, or [4]uint8(s), which copies it");
+        Assert.AreEqual((nint)0, go.array<byte>.Alias(b, 0).Length, "no element to reach");
+        Assert.AreEqual((byte)'D', new array<byte>(b, 4)[3], "the value form copies");
+
+        b.slice(0, 4, 4)[0] = (byte)'Q';
+        Assert.AreEqual((byte)'Q', (byte)k, "the first rewrite shares");
+
+        ж<array<byte>> p = go.array<byte>.AliasPointer(Ꮡ(b, 2), 4);
+        Refused(() => _ = p.Value, "slice the pointer, p[:], and use the slice");
+        p.slice()[1] = (byte)'R';
+        Assert.AreEqual((byte)'R', b[3], "and so does the second's");
+    }
+
+    // The array pointer over a view keeps the value the view is of.
+    [TestMethod]
+    public void AnArrayPointerOverAViewKeepsItsStorageAlive()
+    {
+        slice<byte> s = SliceOfAnArrayPointerNothingElseHolds();
+
+        for (int i = 0; i < 3; i++)
+        {
+            GC.Collect(2, GCCollectionMode.Forced, true, true);
+            GC.WaitForPendingFinalizers();
+            _ = new byte[1 << 16];
+        }
+
+        Assert.AreEqual((byte)7, s[0]);
+        Assert.AreEqual((byte)7, s[3]);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static slice<byte> SliceOfAnArrayPointerNothingElseHolds()
+    {
+        slice<byte> b = @unsafe.Slice(Ꮡ(0x0707070707070707UL).Reinterpret<ulong, byte>(), 8);
+        return go.array<byte>.AliasPointer(Ꮡ(b, 2), 4).slice();
     }
 
     // `[][8]byte` read as uint64: each [8]byte is storage of its own, so one word is shared and two are refused.

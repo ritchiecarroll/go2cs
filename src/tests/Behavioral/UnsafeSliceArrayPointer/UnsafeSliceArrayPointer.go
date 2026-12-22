@@ -49,6 +49,28 @@ func arrays() {
 	fmt.Println("strings", ss)
 }
 
+type named struct{ S string }
+
+// oneSize: an array read at its own element size is the array's storage, so it converts to an array pointer in turn.
+func oneSize() {
+	var a [8]byte
+	i := unsafe.Slice((*int8)(unsafe.Pointer(&a)), 8)
+	p := (*[4]int8)(i)
+	p[0], i[7] = -1, -2
+	fmt.Println("one size", a, *p)
+	ss := [2]string{"a", "b"}
+	unsafe.Slice((*named)(unsafe.Pointer(&ss)), 2)[1].S = "z"
+	fmt.Println("strings as structs", ss)
+
+	k := uint64(0x4847464544434241)
+	b := unsafe.Slice((*byte)(unsafe.Pointer(&k)), 8)
+	b[:4:4][0] = 'Q'
+	(*[4]byte)(unsafe.Pointer(&b[2]))[:][1] = 'R'
+	v := [4]byte(b)
+	v[1] = 'x'
+	fmt.Println("array of a view", string(b), string(v[:]))
+}
+
 func windows() {
 	bs := []byte{1, 2, 3, 4}
 	unsafe.Slice((*byte)(unsafe.Pointer((*[2]byte)(bs))), 2)[0] = 9
@@ -151,6 +173,7 @@ func elements() {
 func main() {
 	elements()
 	arrays()
+	oneSize()
 	windows()
 	otherElements()
 }

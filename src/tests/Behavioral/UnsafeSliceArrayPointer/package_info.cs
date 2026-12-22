@@ -54,7 +54,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("UnsafeSliceArrayPointer.go", "UnsafeSliceArrayPointer.cs", "ABQwlIKCgoKCgoKUgoKUgoKUgoKUgoKmgoKCgoSClIKCgoKCgoKCpoKCgoKUgpSCgoKUgoKUgoKUgoKClIKClIL6goKogoKCgoKCgoKCgoKUgoKCgoKCgoKCgpSCgpSCgoKCpoKCgoI=")]
+[assembly: GoPositionMap("UnsafeSliceArrayPointer.go", "UnsafeSliceArrayPointer.cs", "ABQwlIKCgoKCgoKUgoKUgoKUgoKUgoLsgoKCgoKCgoKUgoKCgoKCpoKCgoKEgpSCgoKCgoKCgqaCgoKClIKUgoKClIKClIKClIKCgpSCgpSC+oKCqIKCgoKCgoKCgoKClIKCgoKCgoKCgoKUgoKUgoKCgqaCgoKCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -72,6 +72,7 @@ public static partial class main_package
     // <TypeAccessibility>
     [GoBoxViews] internal partial struct flat {}
     [GoBoxViews] [GoValueClone("arr")] internal partial struct mixed {}
+    internal partial struct named {}
     public partial struct Point {}
     public partial struct Words {}
     // </TypeAccessibility>

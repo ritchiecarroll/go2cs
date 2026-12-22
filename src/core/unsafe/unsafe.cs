@@ -2427,7 +2427,7 @@ public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.N
         // knows, so a slice past it would read and write whatever object lies next on the heap (HeldSlice).
         object? derivedFrom = NativeDerivation.Kept(ptr);
 
-        if (NativeDerivation.HeldSource(derivedFrom) is { } origin && HeldObject(origin, out nuint first, out nuint end) &&
+        if (HeldObjectOf(ptr, derivedFrom, out nuint first, out nuint end) &&
             (ptr.NativeAddress < first || ptr.NativeAddress > end || end - ptr.NativeAddress < (nuint)n * (nuint)System.Runtime.CompilerServices.Unsafe.SizeOf<T>()))
             throw PastTheEnd<T>(n);
 
@@ -2503,13 +2503,19 @@ public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.N
 private static bool ArrayWindow<T>(ж<T> ptr, int n, out slice<T> window) {
     window = default;
 
+    if (!ptr.IsNative)
+        return false;
+
     // The array's own pointer to its element 0, `&a[0]`, knows its storage and where the array starts in it, for an
     // array<T>, a defined type over one, a field and an element alike.
-    return ptr.IsNative &&
-        ManagedPointerTokens.ResolveWhere(ptr.NativeAddress, static box =>
-            box is IGoReflectBox { IsNilPointer: false, NativeAddress: 0 } pointer && pointer.ReadBoxSlot() is IArray<T> { Length: > 0 } and not ISlice ?
-                pointer.ReflectElementAt(0, typeof(T)) : null) is ж<T> first &&
-        ElementWindow.TryGet(first, n, out window);
+    object? first = ManagedPointerTokens.ResolveWhere(ptr.NativeAddress, static box =>
+        box is IGoReflectBox { IsNilPointer: false, NativeAddress: 0 } pointer && pointer.ReadBoxSlot() is IArray { Length: > 0 } array and not ISlice and IGoReflectSequence elements ?
+            pointer.ReflectElementAt(0, elements.ReflectElementType) : null);
+
+    // An array of T, or of a type T re-reads at one size (`[8]byte` as int8, `[2]string` as a struct of one string):
+    // the windows `&a[0]` itself would take.
+    return first is ж<T> same ? ElementWindow.TryGet(same, n, out window) :
+        first is IReinterpretSource other && ReinterpretWindow.TryGetFrom(other, n, out window);
 }
 
 // The slice over the n elements at a pointer that names Go storage by ADDRESS: the bytes of an int or of a [2]uint32, a
@@ -2563,6 +2569,25 @@ private static bool HeldObject(IHeldStorage storage, out nuint first, out nuint 
 
     end = (nuint)(nint)global::System.Runtime.InteropServices.Marshal.UnsafeAddrOfPinnedArrayElement(held, held.Length);
     return true;
+}
+
+// The object the memory at a derived native pointer is in. A cast over a slice's element pins the backing itself
+// (`(*uint16)(unsafe.Pointer(&b[0]))`, TryPinnedReinterpret), so the pin says where the backing ends though the element's
+// own box holds nothing still; any other pointer is asked through the Go value it was derived from.
+private static bool HeldObjectOf(object pointer, object? derivedFrom, out nuint first, out nuint end) {
+    if (pointer is IManagedPinHolder { ManagedPin: { PinnedTarget: System.Array { Length: > 0 } held } }) {
+        first = (nuint)(nint)global::System.Runtime.InteropServices.Marshal.UnsafeAddrOfPinnedArrayElement(held, 0);
+        end = (nuint)(nint)global::System.Runtime.InteropServices.Marshal.UnsafeAddrOfPinnedArrayElement(held, held.Length);
+        return true;
+    }
+
+    first = end = 0;
+
+    // A pointer moved from such a cast (`unsafe.Add`) keeps the cast's box, whose pin answers.
+    if (derivedFrom is INativeRooted && derivedFrom is IManagedPinHolder { ManagedPin: not null })
+        return HeldObjectOf(derivedFrom, null, out first, out end);
+
+    return NativeDerivation.HeldSource(derivedFrom) is { } origin && HeldObject(origin, out first, out end);
 }
 
 private static PanicException PastTheEnd<T>(int n) =>
