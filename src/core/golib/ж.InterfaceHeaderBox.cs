@@ -22,6 +22,7 @@
 //******************************************************************************************************
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
@@ -74,24 +75,45 @@ namespace go;
 /// own words, the interface keeps its last value, and the store of the other word commits the two. If that store leaves
 /// words that name no value, it is refused by name. A header never completed changes nothing in the interface, where Go
 /// would leave it corrupt. A store through a field's ADDRESS (<c>p := &amp;e.data; *p = d</c>) is still L1: the box
-/// refuses by name on its next access, and says nothing when it is never touched again.
+/// refuses by name on its next access, and says nothing when it is never touched again. A tuple assignment through two
+/// views, <c>(*eface)(p).rtype, (*eface)(p).data = r, d</c>, reads both headers before either store: the second commit
+/// takes the word it did not store from the first view, or from the interface that view has changed.
 /// </para>
 /// <para>
-/// SCOPE. <typeparamref name="T"/> is <c>any</c> or an interface type. <typeparamref name="TDst"/> is a value type with
-/// exactly two non-blank instance fields, both the <c>unsafe.Pointer</c> class, in declaration order Type then Data;
-/// a blank field is admitted only when it is an EMPTY array (protobuf's <c>_ [0]any</c>), so the two words sit at Go
+/// THE ITAB HEADER (2026-12-22, reflect2's IFaceToEFace, UnsafeIFaceType.UnsafeIsNil and assertType). A NON-EMPTY interface's first word in Go is an
+/// <c>*itab</c>, whose second word is the type. A header declared that way, <c>struct{ itab *itab; data unsafe.Pointer }</c>
+/// with <c>itab struct{ inter, rtype unsafe.Pointer }</c>, reads a pointer to an itab holding the same type word: nil for a
+/// nil interface, and one pointer per (interface type, dynamic type), as in Go. Its first field, Go's <c>*interfacetype</c>, reads nil: golib has no such descriptor. A store takes the type from
+/// the itab stored.
+/// </para>
+/// <para>
+/// SCOPE. The source is a variable of <c>any</c> or an interface type, known by its box and that type, so the header is
+/// compiled once per header type. <typeparamref name="TDst"/> is a value type with
+/// exactly two non-blank instance fields, in declaration order Type then Data: both the <c>unsafe.Pointer</c> class, or,
+/// over a non-empty interface only, a pointer to a struct of exactly two <c>unsafe.Pointer</c> fields and an <c>unsafe.Pointer</c>.
+/// A blank field is admitted only when it is an EMPTY array (protobuf's <c>_ [0]any</c>), so the two words sit at Go
 /// offsets 0 and 8. Go's own typed shapes (abi.EmptyInterface, runtime's eface: a <c>*abi.Type</c> first word) are not
 /// admitted, and nothing in the standard library reaches this box.
 /// </para>
 /// </remarks>
-internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
+internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>
 {
     private static readonly FieldInfo? s_typeField;
     private static readonly FieldInfo? s_dataField;
     private static readonly MethodInfo? s_fromBox;
 
-    /// <summary>Whether <typeparamref name="T"/> and <typeparamref name="TDst"/> are an interface and its header.</summary>
+    // The itab header: the struct the first word points at, its type word, and the one pointer per (interface type,
+    // descriptor) it reads as. Bounded by the program's types.
+    private static readonly Type? s_itab;
+    private static readonly FieldInfo[]? s_itabFields;
+    private static readonly ConcurrentDictionary<(Type face, object descriptor), object>? s_itabs;
+
+    /// <summary>Whether <typeparamref name="TDst"/> is shaped as an interface's header.</summary>
     internal static readonly bool Applies;
+
+    /// <summary>Whether a variable of the interface type <paramref name="face"/> reads as this header.</summary>
+    internal static bool AppliesTo(Type face) =>
+        Applies && (face == typeof(object) ? s_itab is null : face.IsInterface);
 
     [DynamicDependency("FromInterfaceWord", "go.unsafe_package.Pointer", "go.unsafe")]
     [UnconditionalSuppressMessage("Trimming", "IL2075",
@@ -100,10 +122,7 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
         Justification = "The header struct is referenced by the converted code that reinterprets to it.")]
     static InterfaceHeaderBox()
     {
-        Type source = typeof(T), header = typeof(TDst);
-
-        if (source != typeof(object) && !source.IsInterface)
-            return;
+        Type header = typeof(TDst);
 
         if (!header.IsValueType || header.IsPrimitive || header.IsEnum)
             return;
@@ -114,7 +133,7 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
 
         foreach (FieldInfo field in fields)
         {
-            if (typeof(IUnsafePointer).IsAssignableFrom(field.FieldType) && field.FieldType.IsClass)
+            if (typeof(IUnsafePointer).IsAssignableFrom(field.FieldType) && field.FieldType.IsClass || words.Count == 0 && ItabOf(field.FieldType) is not null)
                 words.Add(field);
             else if (field.Name.TrimStart('_').Length == 0 && typeof(IArray).IsAssignableFrom(field.FieldType))
                 blanks.Add(field);
@@ -122,7 +141,14 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
                 return;
         }
 
-        if (words.Count != 2 || words[0].FieldType != words[1].FieldType)
+        if (words.Count != 2)
+            return;
+
+        Type word = words[1].FieldType;
+        Type? itab = ItabOf(words[0].FieldType);
+        FieldInfo[]? itabWords = itab is null ? null : GoFieldMetadata.InstanceFields(itab);
+
+        if (itabWords is null ? words[0].FieldType != word : itabWords[0].FieldType != word || itabWords[1].FieldType != word)
             return;
 
         // A blank array takes Go storage unless it is empty; the converter initializes it with its length.
@@ -137,20 +163,39 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
             }
         }
 
-        MethodInfo? fromBox = words[0].FieldType.GetMethod("FromInterfaceWord", BindingFlags.Public | BindingFlags.Static, [typeof(object)]);
+        MethodInfo? fromBox = word.GetMethod("FromInterfaceWord", BindingFlags.Public | BindingFlags.Static, [typeof(object)]);
 
-        if (fromBox is null || !words[0].FieldType.IsAssignableFrom(fromBox.ReturnType))
+        if (fromBox is null || !word.IsAssignableFrom(fromBox.ReturnType))
             return;
 
         s_typeField = words[0];
         s_dataField = words[1];
         s_fromBox = fromBox;
+        s_itab = itab;
+        s_itabFields = itabWords;
+        s_itabs = itab is null ? null : new ConcurrentDictionary<(Type face, object descriptor), object>();
         Applies = true;
     }
 
-    internal static ж<TDst> Mint(ж<T> source) => new InterfaceHeaderBox<T, TDst>(source);
+    // The struct S of a ж<S> field that is Go's *itab as reflect2 declares it: exactly two unsafe.Pointer fields.
+    private static Type? ItabOf(Type field)
+    {
+        if (!field.IsGenericType || field.GetGenericTypeDefinition() != typeof(ж<>) ||
+            field.GetGenericArguments()[0] is not { IsValueType: true, IsPrimitive: false, IsEnum: false } itab)
+        {
+            return null;
+        }
 
-    private readonly ж<T> m_source;
+        FieldInfo[] words = GoFieldMetadata.InstanceFields(itab);
+
+        return words.Length == 2 && Array.TrueForAll(words, static word => word.FieldType.IsClass && typeof(IUnsafePointer).IsAssignableFrom(word.FieldType)) ? itab : null;
+    }
+
+    /// <summary>The header of the variable <paramref name="source"/> names, whose type is the interface <paramref name="face"/> (<see cref="AppliesTo"/>).</summary>
+    internal static ж<TDst> Mint(IGoReflectBox source, Type face) => new InterfaceHeaderBox<TDst>(source, face);
+
+    private readonly IGoReflectBox m_source;  // the interface variable's box, read and written through its untyped slot
+    private readonly Type m_face;             // that variable's type
     private TDst m_value = default!;
     private TDst m_handedOut = default!;
     private bool m_materialized;
@@ -158,10 +203,12 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
     private bool m_typeStored;   // the words field stores have written since a pair of them last named a value
     private bool m_dataStored;
     private object? m_storedOver; // the interface's value after the last field store
+    private object? m_read;       // the interface's value the header was last materialized from, or committed
 
-    private InterfaceHeaderBox(ж<T> source)
+    private InterfaceHeaderBox(IGoReflectBox source, Type face)
     {
         m_source = source;
+        m_face = face;
         AllocationCounter.Count();
     }
 
@@ -185,13 +232,16 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
     public override PointerStorage StorageKind => PointerStorage.None;
 
     /// <summary>The header is the interface variable seen through another type, so it orders and compares as that variable's box.</summary>
-    public override nuint PointerOrderToken => m_source.PointerOrderToken;
+    public override nuint PointerOrderToken => ((INilPointer)m_source).PointerOrderToken;
 
-    internal override ulong AllocationId => m_source.AllocationId;
+    internal override ulong AllocationId => ((IAllocationIdentity)m_source).AllocationId;
 
-    public override bool Equals(ж<TDst>? other) => other is InterfaceHeaderBox<T, TDst> header && header.m_source.Equals(m_source);
+    // One interface variable, one header pointer: by its box, or by the variable's order token, since the number conversion
+    // mints a new alias box for a field each time it reaches it.
+    public override bool Equals(ж<TDst>? other) =>
+        other is InterfaceHeaderBox<TDst> header && (ReferenceEquals(header.m_source, m_source) || header.PointerOrderToken == PointerOrderToken);
 
-    public override int GetHashCode() => m_source.GetHashCode();
+    public override int GetHashCode() => PointerOrderToken.GetHashCode();
 
     /// <summary>
     /// Commits the header's two words to the interface variable (see the remarks): nil for a nil Type; a pointer type's
@@ -202,10 +252,11 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
     {
         object boxed = m_value!;
 
-        if (Commit(s_typeField!.GetValue(boxed), s_dataField!.GetValue(boxed)) is { } reason)
+        if (Commit(TypeWordOf(s_typeField!.GetValue(boxed)), s_dataField!.GetValue(boxed)) is { } reason)
             throw Refusal(reason);
 
         Release();
+        m_read = m_source.ReadBoxSlot();
         m_handedOut = m_value;
     }
 
@@ -216,10 +267,35 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
     internal override void OnHeaderFieldStore()
     {
         object boxed = m_value!, handedOut = m_handedOut!;
-        object? typeWord = s_typeField!.GetValue(boxed), dataWord = s_dataField!.GetValue(boxed);
+        object? typeField = s_typeField!.GetValue(boxed), dataWord = s_dataField!.GetValue(boxed);
+        bool typeStored = !ReferenceEquals(typeField, s_typeField.GetValue(handedOut));
+        bool dataStored = !ReferenceEquals(dataWord, s_dataField.GetValue(handedOut));
 
-        m_typeStored |= !ReferenceEquals(typeWord, s_typeField.GetValue(handedOut));
-        m_dataStored |= !ReferenceEquals(dataWord, s_dataField.GetValue(handedOut));
+        // A tuple assignment through two views reads both before it stores through either, so the word this view did not
+        // store may be the other view's: it is read again, as the one header in Go's memory would give it.
+        if (typeStored != dataStored && (HeaderPending.HoldsOther(this) || !ReferenceEquals(m_source.ReadBoxSlot(), m_read)))
+        {
+            m_value = m_handedOut;
+            Materialize();
+            boxed = m_value!;
+
+            if (typeStored)
+            {
+                s_typeField.SetValue(boxed, typeField);
+                dataWord = s_dataField.GetValue(boxed);
+            }
+            else
+            {
+                s_dataField.SetValue(boxed, dataWord);
+                typeField = s_typeField.GetValue(boxed);
+            }
+
+            m_value = (TDst)boxed;
+        }
+
+        object? typeWord = TypeWordOf(typeField);
+        m_typeStored |= typeStored;
+        m_dataStored |= dataStored;
 
         // A Data stored ahead of its Type sits beside a nil Type, which names the nil interface and would drop the Data.
         bool dataFirst = !m_typeStored && IsNilWord(typeWord) && !IsNilWord(dataWord);
@@ -237,7 +313,7 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
 
         // Where the words name no value yet they stay in the header, and the interface keeps its last value.
         m_held = reason is not null;
-        m_storedOver = m_source.ValueSlot;
+        m_storedOver = m_read = m_source.ReadBoxSlot();
         m_handedOut = m_value;
 
         // The next view of the interface, `(*eface)(unsafe.Pointer(&i)).data = d`, takes the held words over.
@@ -257,10 +333,11 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
     }
 
     // The words another view of the same interface was given and the interface does not show (HeaderPending).
-    private void TakeOver(InterfaceHeaderBox<T, TDst> box)
+    private void TakeOver(InterfaceHeaderBox<TDst> box)
     {
         (m_value, m_handedOut, m_materialized) = (box.m_value, box.m_handedOut, box.m_materialized);
         (m_held, m_typeStored, m_dataStored, m_storedOver) = (box.m_held, box.m_typeStored, box.m_dataStored, box.m_storedOver);
+        m_read = box.m_read;
 
         // The other view starts again from the interface, or takes the words back.
         (box.m_materialized, box.m_held, box.m_typeStored, box.m_dataStored, box.m_storedOver) = (false, false, false, false, null);
@@ -270,6 +347,32 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
     {
         if (m_materialized && !EqualityComparer<TDst>.Default.Equals(m_value, m_handedOut))
             throw new PanicException($"interface header written through a reinterpretation: a {typeof(TDst).Name} built over an interface was assigned through a field's address, so the write landed on a detached copy and was never committed to the interface (store to the field itself, or write the header whole; see InterfaceHeaderBox, limit L1)");
+    }
+
+    // The type word of a header's first field: the field itself, or the type word of the itab it points at, null for a nil one.
+    private static object? TypeWordOf(object? field)
+    {
+        if (s_itab is null)
+            return field;
+
+        return field is IGoReflectBox { IsNilPointer: false } itab ? s_itabFields![1].GetValue(itab.ReadBoxSlot()) : null;
+    }
+
+    // The first field for a type word minted here: the word, or the pointer to the itab that holds it.
+    private object? TypeFieldOf(object? descriptor)
+    {
+        object? word = s_fromBox!.Invoke(null, [descriptor]);
+
+        if (s_itab is null)
+            return word;
+
+        return descriptor is null ? null : s_itabs!.GetOrAdd((m_face, descriptor), static (_, typeWord) =>
+        {
+            object itab = GoReflect.DefaultValueOf(s_itab)!;
+            s_itabFields![0].SetValue(itab, s_fromBox!.Invoke(null, [null]));
+            s_itabFields[1].SetValue(itab, typeWord);
+            return GoReflect.NewPointerBox(s_itab, itab);
+        }, word);
     }
 
     // Writes the value the two words name to the interface variable, or answers why they name none.
@@ -283,7 +386,7 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
         {
             if (IsNilWord(typeWord))
             {
-                m_source.ValueSlot = default!;
+                m_source.WriteBoxSlot(null);
                 return null;
             }
 
@@ -436,10 +539,10 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
         // emitted code's conversions do (reflect.Type holds a *rtype through its adapter).
         object? committed = value;
 
-        if (value is not null && typeof(T) != typeof(object) && !builtin.TryTypeAssert(value, typeof(T), out committed))
-            return $"the value's type {dynamic.Name} does not implement {GoReflect.GoTypeName(typeof(T))}";
+        if (value is not null && m_face != typeof(object) && !builtin.TryTypeAssert(value, m_face, out committed))
+            return $"the value's type {dynamic.Name} does not implement {GoReflect.GoTypeName(m_face)}";
 
-        m_source.ValueSlot = (T)committed!;
+        m_source.WriteBoxSlot(committed);
         return null;
     }
 
@@ -453,8 +556,8 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
             RefuseLostStore();
         }
 
-        // ValueSlot, not Value: an interface variable holding nil is a real slot, which Value refuses as a nil dereference.
-        object? value = m_source.ValueSlot;
+        // ReadBoxSlot reads the slot: an interface variable holding nil is a real slot, which Value refuses as a nil dereference.
+        object? value = m_read = m_source.ReadBoxSlot();
 
         // A held header shows its own words until the variable moves under it: then the variable's words win, as a direct
         // assignment to a Go interface overwrites its header.
@@ -469,15 +572,15 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
         if (value is not null)
         {
             // The Data word is the GO value the interface holds, not a carrier around it (InterfaceHeaders.WordSourcesOf).
-            (object descriptor, object? dataBox) = InterfaceHeaders.WordSourcesOf(value, typeof(TDst), typeof(T));
+            (object descriptor, object? dataBox) = InterfaceHeaders.WordSourcesOf(value, typeof(TDst), m_face);
 
-            s_typeField!.SetValue(boxed, s_fromBox!.Invoke(null, [descriptor]));
-            s_dataField!.SetValue(boxed, s_fromBox.Invoke(null, [dataBox]));
+            s_typeField!.SetValue(boxed, TypeFieldOf(descriptor));
+            s_dataField!.SetValue(boxed, s_fromBox!.Invoke(null, [dataBox]));
         }
         else
         {
-            s_typeField!.SetValue(boxed, s_fromBox!.Invoke(null, [null]));
-            s_dataField!.SetValue(boxed, s_fromBox.Invoke(null, [null]));
+            s_typeField!.SetValue(boxed, TypeFieldOf(null));
+            s_dataField!.SetValue(boxed, s_fromBox!.Invoke(null, [null]));
         }
 
         m_value = (TDst)boxed;
@@ -507,7 +610,7 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
         m_materialized = false;
         Release();
 
-        return new PanicException($"interface header not committed: a {typeof(TDst).Name} stored over a {GoReflect.GoTypeName(typeof(T))} names no interface value, because {reason}");
+        return new PanicException($"interface header not committed: a {typeof(TDst).Name} stored over a {GoReflect.GoTypeName(m_face)} names no interface value, because {reason}");
     }
 }
 

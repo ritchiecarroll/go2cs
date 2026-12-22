@@ -334,9 +334,10 @@ namespace go;
 
         // An INTERFACE's (Type, Data) header, `(*eface)(unsafe.Pointer(&i))` (protobuf's protoreflect, reflect2): one
         // object reference here, so the address route refused it. Materialized from the live interface, and a whole store
-        // commits back (InterfaceHeaderBox). Gated on the static pair, so the JIT folds it out of every other reinterpret.
-        if (InterfaceHeaderBox<T, TDst>.Applies)
-            return InterfaceHeaderBox<T, TDst>.Mint(box);
+        // commits back (InterfaceHeaderBox). Gated on the static source type, so the JIT folds it out of every value type's
+        // reinterpret.
+        if (!typeof(T).IsValueType && InterfaceHeaderBox<TDst>.AppliesTo(typeof(T)))
+            return InterfaceHeaderBox<TDst>.Mint(box, typeof(T));
 
         // A SLICE read through the string header's two words, `*(*str)(unsafe.Pointer(&b))` (zeebo/xxh3), and a []byte read AS
         // a string, `*(*string)(unsafe.Pointer(&b))`: Go's slice header begins with the string header, so both read the

@@ -2220,7 +2220,7 @@ pointer, a layout-only first field and a second field refused) and the behaviora
 protobuf's protoreflect (`typeOf`, `valueOfIface`, `getIface`) and reflect2 (`unpackEFace`, `packEFace`) view an
 interface variable as Go's two words. An interface here is one object reference, so the address route refused the
 first read. golib's `InterfaceHeaderBox` serves `Reinterpret<I, H>` when `I` is an interface and `H` has exactly two
-non-blank fields, both `unsafe.Pointer`, with any blank an EMPTY array (protoreflect's `_ [0]any`), so the words sit
+non-blank fields, both `unsafe.Pointer` (or a non-empty interface's own shape, below), with any blank an EMPTY array (protoreflect's `_ [0]any`), so the words sit
 at offsets 0 and 8. Go's own typed shapes (`abi.EmptyInterface`, runtime's `eface`) are not that shape and keep
 their emission. It materializes the header from the live interface on each access:
 
@@ -2270,6 +2270,8 @@ commit, are warned of (`GO2CS2029`). One word at a time passes through headers n
 or beside the old value's. The box holds such a header (`OnHeaderFieldStore`): the header reads back its own words, the
 interface keeps its last value, and the store of the other word commits the two. If both words have been stored and still
 name no value, the store is refused by name. A direct assignment to the interface in between wins over a held header.
+`(*eface)(p).rtype, (*eface)(p).data = r, d` reads two views before it stores through either, so the second commit takes the
+word it did not store from the first view, or from the interface as that view left it.
 
 ```go
 func packEFace(rtype unsafe.Pointer, data unsafe.Pointer) interface{} {
@@ -2306,6 +2308,20 @@ started from (`Pointer.Moved`), so each of these resolves the NUMBER, never that
   rest of the offset inside the sibling.
 - A step that reaches no element is refused by name where an interface header takes it.
 
+**A non-empty interface's own header.** Go's first word of a non-empty interface is an `*itab`, not the type. reflect2's
+`IFaceToEFace` reads it through `type iface struct { itab *itab; data unsafe.Pointer }`, with
+`type itab struct { ignore, rtype unsafe.Pointer }`. `InterfaceHeaderBox` serves that shape over a variable of an interface
+type with methods: `itab` is nil for a nil interface, and otherwise one pointer per interface type and dynamic type, to an
+itab whose `rtype` is the type word above. Its first field, Go's `*interfacetype`, reads nil. A store of the itab stores the
+type it holds, and a store of `data` alone keeps it (reflect2's `assertType`). An itab declared with other fields is not
+served.
+
+**An interface reached through a pointer value.** `(*iface)(ptr)` over a field's address, or a cast to a defined pointer type,
+`efacePtr(unsafe.Pointer(&v))`, is not `Reinterpret` but a number or pointer conversion. golib compiles the header view for
+the header types a compilation registers, as it does for slice headers: go2cs-gen registers each struct shaped as an
+interface header that a package reads fields of through a pointer (`FieldAccessGenerator.IsInterfaceHeaderShaped`), and
+`SliceHeaderViews.TryMint` answers the view where the pointer names an interface variable.
+
 **A pointer to a header is a pointer to what it heads.** MakeSlice packs `&sliceHeader{Data, Len, Cap}` under the type
 `*[]T`. The commit answers a new variable holding the slice those words name, sharing its elements
 (`SliceHeaderViews.SliceBoxOf`); a header VIEW of a slice variable answers that variable. MakeMap packs `&m`, where `m` is
@@ -2320,7 +2336,9 @@ listNode-like struct and a padded shape keep their emission), and the
 behavioral `InterfaceHeaderWords` (reflect agreement for int32, string, a struct, `*T`, a map and nil; typeOf;
 round trips; a pointer pack; against Go). The field stores: `TestInterfaceHeaderFieldStoresCommit` and the behavioral
 `ReflectSliceLinknamePull` (`packEFace` of a pointer, a string, a defined int and a nil pointer; Data before Type; a store over
-another type's value; both words in one statement; through a parameter; against Go). Stepped pointers, MakeSlice and MakeMap:
+another type's value; both words in one statement, through one view or two; through a parameter; against Go). A non-empty
+interface's header and an interface reached through a pointer value: `InterfaceHeaderBoxTests`, GenTests'
+`AnInterfaceHeaderShapedRecordIsRegisteredAsAHeaderView` and the same row's `faces`. Stepped pointers, MakeSlice and MakeMap:
 GolibTests' `SliceElementHeaderTests` and the same row's `elements` and `made`. A named pointer type: GolibTests' `InterfaceHeaderNamedPointerTests` and
 the behavioral `InterfaceHeaderNamedPointer` (`type P *pair`, `type Q *int` and `type PA *[4]int` packed with nil and live Data words,
 type assertions, a write through the result, reflect, and the unpacked Data word of P(p) and P(nil), against Go).

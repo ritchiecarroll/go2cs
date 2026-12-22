@@ -72,7 +72,8 @@ namespace go2cs;
 /// A recorded struct shaped as a SLICE header (<see cref="IsSliceHeaderShaped"/>) is also registered with golib's
 /// <c>SliceHeaderViewRegistrations</c>, from a module initializer deferred to the first miss: golib reads a slice through
 /// a pointer to such a struct, reached from a field's address or an interface's data word, only for a registered type,
-/// so that its view is compiled under Native AOT for those types alone (2026-12-13).
+/// so that its view is compiled under Native AOT for those types alone (2026-12-13). One shaped as an INTERFACE header
+/// (<see cref="IsInterfaceHeaderShaped"/>) is registered there too, for an interface variable reached the same way (2026-12-22).
 /// </para>
 /// </remarks>
 [Generator]
@@ -284,7 +285,7 @@ public class FieldAccessGenerator : ISourceGenerator
         return source.ToString();
     }
 
-    // The recorded types shaped as a Go slice header (IsSliceHeaderShaped), registered with golib's
+    // The recorded types shaped as a Go slice or interface header (IsSliceHeaderShaped, IsInterfaceHeaderShaped), registered with golib's
     // SliceHeaderViewRegistrations from a module initializer deferred to the first miss: the number conversion reads a
     // slice through a pointer to such a struct, and golib compiles that view only for the types a compilation registers
     // (under Native AOT it was compiled for every pointee type, 2026-12-13). Empty where there is none, or where golib
@@ -295,7 +296,7 @@ public class FieldAccessGenerator : ISourceGenerator
             return "";
 
         List<string> names = types
-            .Where(type => !type.IsGenericType && IsSliceHeaderShaped(type) && compilation.IsSymbolAccessibleWithin(type, compilation.Assembly))
+            .Where(type => !type.IsGenericType && (IsSliceHeaderShaped(type) || IsInterfaceHeaderShaped(type)) && compilation.IsSymbolAccessibleWithin(type, compilation.Assembly))
             .Select(type => type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat))
             .Distinct()
             .OrderBy(name => name, StringComparer.Ordinal)
@@ -326,9 +327,7 @@ public class FieldAccessGenerator : ISourceGenerator
     /// </summary>
     internal static bool IsSliceHeaderShaped(INamedTypeSymbol type)
     {
-        IFieldSymbol[] fields = type.GetMembers().OfType<IFieldSymbol>()
-            .Where(field => !field.IsStatic && !field.IsConst && !field.IsImplicitlyDeclared)
-            .ToArray();
+        IFieldSymbol[] fields = InstanceFields(type).ToArray();
 
         if (fields.Length != 3)
             return false;
@@ -336,6 +335,27 @@ public class FieldAccessGenerator : ISourceGenerator
         return (IsPointerWord(fields[0].Type) || IsNumberWord(fields[0].Type)) &&
                fields.Skip(1).All(field => field.Type.SpecialType is SpecialType.System_IntPtr);
     }
+
+    /// <summary>
+    /// Whether <paramref name="type"/> is shaped as a Go interface header, as golib's InterfaceHeaderBox requires: an
+    /// <c>unsafe.Pointer</c> Type word, or a pointer to an itab of exactly two <c>unsafe.Pointer</c> fields, then an
+    /// <c>unsafe.Pointer</c> Data word. A blank field is left to golib, which knows whether its array is empty.
+    /// </summary>
+    internal static bool IsInterfaceHeaderShaped(INamedTypeSymbol type)
+    {
+        IFieldSymbol[] fields = InstanceFields(type).Where(field => field.Name.Trim('_').Length > 0).ToArray();
+
+        return fields.Length == 2 && IsPointerWord(fields[1].Type) && (IsPointerWord(fields[0].Type) || IsItabPointer(fields[0].Type));
+    }
+
+    // A ж<S>, S a struct of exactly two unsafe.Pointer fields.
+    private static bool IsItabPointer(ITypeSymbol type) =>
+        type is INamedTypeSymbol { Name: PointerPrefix, TypeArguments.Length: 1 } pointer &&
+        pointer.TypeArguments[0] is INamedTypeSymbol { TypeKind: TypeKind.Struct } itab &&
+        InstanceFields(itab).ToArray() is { Length: 2 } words && words.All(word => IsPointerWord(word.Type));
+
+    private static IEnumerable<IFieldSymbol> InstanceFields(INamedTypeSymbol type) =>
+        type.GetMembers().OfType<IFieldSymbol>().Where(field => !field.IsStatic && !field.IsConst && !field.IsImplicitlyDeclared);
 
     // The unsafe.Pointer class, the one class implementing golib's IUnsafePointer.
     private static bool IsPointerWord(ITypeSymbol type) =>

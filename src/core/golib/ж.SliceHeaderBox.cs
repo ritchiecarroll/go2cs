@@ -333,24 +333,32 @@ internal static class SliceHeaderViews
     // H -> the header box's mint over a slice box and its slice<X> type, answering a ж<H>.
     private static readonly ConcurrentDictionary<Type, Func<IGoReflectBox, Type, bool, object>> s_mints = new();
 
+    // H -> the interface header box's mint over an interface variable's box and its type, answering a ж<H>, or null where
+    // that interface type does not read as H.
+    private static readonly ConcurrentDictionary<Type, Func<IGoReflectBox, Type, object?>> s_interfaceMints = new();
+
     /// <summary>
-    /// Registers the header view for <typeparamref name="H"/>. Idempotent; a type that is not a slice header's shape is
-    /// not registered.
+    /// Registers the header view for <typeparamref name="H"/>, a slice header's shape or an interface header's. Idempotent;
+    /// a type of any other shape is not registered.
     /// </summary>
     internal static void Register<H>()
     {
+        if (InterfaceHeaderBox<H>.Applies)
+            s_interfaceMints.TryAdd(typeof(H), static (box, face) => InterfaceHeaderBox<H>.AppliesTo(face) ? InterfaceHeaderBox<H>.Mint(box, face) : null);
+
         if (SliceHeaderBox<H>.Applies)
             s_mints.TryAdd(typeof(H), static (box, sliceType, readOnly) => SliceHeaderBox<H>.MintOver(box, sliceType, readOnly));
     }
 
     /// <summary>
-    /// The header view of the slice <paramref name="source"/> holds, as a pointer to <paramref name="target"/>; or null
-    /// where the source is not a live <c>ж&lt;slice&lt;X&gt;&gt;</c>, or no compilation registered the target as a header.
+    /// The header view of the slice or interface variable <paramref name="source"/> names, as a pointer to <paramref name="target"/>; or null
+    /// where the source is not a live box of a slice or an interface type, or no compilation registered the target as a header of it.
     /// </summary>
     /// <remarks>
     /// The source is tested by its POINTEE TYPE, the X of its <c>ж&lt;X&gt;</c>, never by the value its slot holds: a pointer
     /// to an interface variable holding a slice (<c>(*sliceHeader)(unsafe.Pointer(&amp;vs))</c> with <c>vs any</c>) is not a
-    /// pointer to a slice, and Go reads the interface's two words there, not the slice's three. Testing the type also reads
+    /// pointer to a slice, and Go reads the interface's two words there, not the slice's three: that source answers an interface
+    /// header (<see cref="InterfaceHeaderBox{TDst}"/>), and no slice header. Testing the type also reads
     /// nothing out of a box that is not a slice's. A source that is an interface's data word over a slice, a copy of the
     /// slice the interface holds (<see cref="InterfaceHeaders.IsSliceDataWordCopy"/>), gets a header whose stores are refused
     /// by name.
@@ -363,10 +371,21 @@ internal static class SliceHeaderViews
         // The source before the registry: a slice source is the rare case, and a registry miss runs the deferred
         // registrations that can name the target.
         if (source is not IGoReflectBox { IsNilPointer: false } box || source is not INilPointer || source is not IAllocationIdentity ||
-            PointeeOf(source.GetType()) is not { } sliceType || GoReflect.SliceTypeUnder(sliceType) is null)
+            PointeeOf(source.GetType()) is not { } sliceType)
         {
             return null;
         }
+
+        if (sliceType == typeof(object) || sliceType.IsInterface)
+        {
+            return s_interfaceMints.TryGetValue(target, out Func<IGoReflectBox, Type, object?>? face) ||
+                   GoDeferredRegistrations.SliceHeaderViews.RunFor(target) && s_interfaceMints.TryGetValue(target, out face)
+                ? face(box, sliceType)
+                : null;
+        }
+
+        if (GoReflect.SliceTypeUnder(sliceType) is null)
+            return null;
 
         return MintFor(target)?.Invoke(box, sliceType, InterfaceHeaders.IsSliceDataWordCopy(source));
     }
@@ -978,6 +997,10 @@ internal static class HeaderPending
 
         return null;
     }
+
+    /// <summary>Whether another view of the variable <paramref name="view"/> is a view of holds words the variable does not show.</summary>
+    internal static bool HoldsOther<TBox>(TBox view) where TBox : class =>
+        t_pending is { } ring && Array.Exists(ring.Boxes, held => held is TBox box && !ReferenceEquals(box, view) && box.Equals(view));
 
     // By reference: a box's own Equals answers for the variable, and two views of one variable are two boxes here.
     private static int IndexOf(Ring ring, object box)

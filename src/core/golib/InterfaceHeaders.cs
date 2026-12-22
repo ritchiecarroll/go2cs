@@ -29,7 +29,7 @@ using System.Runtime.CompilerServices;
 namespace go.golib;
 
 /// <summary>
-/// The type-descriptor provider for <see cref="InterfaceHeaderBox{T, TDst}"/>'s Type word. golib sits below
+/// The type-descriptor provider for <see cref="InterfaceHeaderBox{TDst}"/>'s Type word. golib sits below
 /// <c>internal/abi</c>, so abi registers the two directions when its package initializes, and golib starts that
 /// initialization on first use.
 /// </summary>

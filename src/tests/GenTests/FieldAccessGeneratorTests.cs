@@ -717,6 +717,37 @@ public class FieldAccessGeneratorTests
         Assert.IsFalse(generated.Contains($"{Register}global::go.unsafeheader_package.typedHeader>"), "a typed pointer is not a word");
     }
 
+    // reflect2's two interface headers, and two shapes that are neither.
+    private const string InterfaceHeaders = """
+        namespace go;
+
+        [GoFieldAccess(typeof(eface))]
+        [GoFieldAccess(typeof(iface))]
+        [GoFieldAccess(typeof(typedFirst))]
+        [GoFieldAccess(typeof(longIface))]
+        partial class iface_package
+        {
+            public partial struct eface { public unsafe_package.Pointer rtype; public unsafe_package.Pointer data; }
+            public partial struct itab { public unsafe_package.Pointer ignore; public unsafe_package.Pointer rtype; }
+            public partial struct iface { public ж<itab> itab; public unsafe_package.Pointer data; }
+            public partial struct typedFirst { public ж<int> typ; public unsafe_package.Pointer data; }
+            public partial struct longItab { public unsafe_package.Pointer ignore; public unsafe_package.Pointer rtype; public uint hash; }
+            public partial struct longIface { public ж<longItab> itab; public unsafe_package.Pointer data; }
+        }
+        """;
+
+    [TestMethod]
+    public void AnInterfaceHeaderShapedRecordIsRegisteredAsAHeaderView()
+    {
+        string generated = GenerateFiles([("", Headers), ("", InterfaceHeaders), ("", SliceHeaderRegistry)]);
+        const string Register = "global::go.golib.SliceHeaderViewRegistrations.Register<global::go.iface_package.";
+
+        StringAssert.Contains(generated, $"{Register}eface>();", "two unsafe.Pointer words");
+        StringAssert.Contains(generated, $"{Register}iface>();", "a pointer to an itab, then a word");
+        Assert.IsFalse(generated.Contains($"{Register}typedFirst>"), "a typed first word is not an itab");
+        Assert.IsFalse(generated.Contains($"{Register}longIface>"), "nor is a pointer to a longer struct");
+    }
+
     [TestMethod]
     public void NoHeaderViewIsRegisteredWhereGolibCarriesNoRegistry()
     {
