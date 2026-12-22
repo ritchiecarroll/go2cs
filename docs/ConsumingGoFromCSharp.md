@@ -345,7 +345,7 @@ shortest exact text.
 print a named value's underlying value and a pointer's address, as in Go, never its `String()`. That holds for a
 type-parameter value in generic code too.
 <!-- A pointer: src/core/golib/builtin.cs:3527 (`IPrintPointer pointer => GoPrintText.NilText(arg) ?? pointer.PrintPointer(),`).
-     Every other value: src/core/golib/builtin.cs:3528 (`_ => GoPrintText.NilText(arg) ?? GoPrintText.Text(arg) ?? arg.ToString()`).
+     Every other value: src/core/golib/builtin.cs:3572 (`_ => GoPrintText.NilText(arg) ?? GoPrintText.Text(arg) ?? arg.ToString()`).
      The run-time unwrap of a named basic type:
      src/core/golib/GoPrintText.cs:31 (`GoReflect.TryUnwrapWrapperValue(value, out object? underlying)`).
      Guard:
