@@ -37,6 +37,7 @@ public class MountedThreadStateTests
         ["panic on fault"] = (typeof(go.runtime.debug_package), ["t_panicOnFault"]),
         ["allocation tally"] = (typeof(AllocationCounter), ["t_count"]),
         ["Gosched streak"] = (typeof(GoschedBackoff), ["t_consecutiveInertYields"]),
+        ["pending header views"] = (typeof(HeaderPending), ["t_pending"]),
     };
 
     // A value that is not the field's default: true, 7, a one-element array, a real box for the abstract ж<T> (golib's

@@ -3636,6 +3636,12 @@ collision-named field.
   the bytes in place. `unsafe.Pointer(h.Data)` carries the box itself and releases the hold. A box neither settles stays,
   with its pinned bytes, until its goroutine ends or reads four more such headers.
 
+  Two views of one variable are two boxes, as in `(*reflect.StringHeader)(unsafe.Pointer(&s)).Data = d` followed by
+  `(*reflect.StringHeader)(unsafe.Pointer(&s)).Len = n`. While the variable does not show the stored words (an
+  incomplete header, or an empty slice or string, whose window does not say what `Data` was given), golib's
+  `HeaderPending` records the box, and the next view of the same variable through the same struct takes the words over.
+  A goroutine keeps the last sixteen.
+
   A field's ADDRESS is the one store left out (`p := &h.Len; *p = n`): nothing sees it. The conversion warns where the
   address is taken, when the package views a slice or string through that struct (`GO2CS2029`, `reportLostHeaderStores`).
 
