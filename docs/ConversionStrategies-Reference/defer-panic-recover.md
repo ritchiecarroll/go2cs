@@ -1774,7 +1774,7 @@ receiver is checked first, and `f` does not. And a method promoted through an un
 the struct's own member, which panics when the call runs, as does a method of a type parameter whose type argument is an
 interface. (Guarded by the `DeferNilInterface` behavioral test,
 output-compared with Go.)<!-- Before the change every nullary result-returning row, every lambda row and every `go`
-row of that test ran on past the statement. Standard library at the change: 27 sites in 18 files, the same on
+row of that test ran on past the statement. Standard library at the change: 30 sites in 19 files, the same on
 linux, windows and darwin. -->
 
 ## A deferred pointer-receiver method on an escaping value local captures by-box, not by-copy
