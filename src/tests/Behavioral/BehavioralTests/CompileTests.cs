@@ -262,6 +262,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckArrayPointerElementDoors() => CheckTarget("ArrayPointerElementDoors");
 
     [TestMethod]
+    public void CheckArrayPointerInt64Index() => CheckTarget("ArrayPointerInt64Index");
+
+    [TestMethod]
     public void CheckArrayPointerViewDoors() => CheckTarget("ArrayPointerViewDoors");
 
     [TestMethod]

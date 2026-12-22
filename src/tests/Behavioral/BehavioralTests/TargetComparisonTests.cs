@@ -265,6 +265,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckArrayPointerElementDoors() => CheckTarget("ArrayPointerElementDoors");
 
     [TestMethod]
+    public void CheckArrayPointerInt64Index() => CheckTarget("ArrayPointerInt64Index");
+
+    [TestMethod]
     public void CheckArrayPointerViewDoors() => CheckTarget("ArrayPointerViewDoors");
 
     [TestMethod]
