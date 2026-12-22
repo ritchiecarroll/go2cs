@@ -19,7 +19,7 @@
 
 <!-- owner ruling (A), 2026-10-16: the converter declares every embed; before it, go2cs-gen declared the embed's
      storage (a `ʗT` field) and a `partial ref` accessor.
-     src/go2cs/visitStructType.go:1206 `An embed that PROMOTES (a defined type, or a pointer to one) is a FIELD`. -->
+     src/go2cs/visitStructType.go:1207 `An embed that PROMOTES (a defined type, or a pointer to one) is a FIELD`. -->
 
 Go structs use "[type embedding](https://go101.org/article/type-embedding.html)" instead of inheritance. Since converted structs are C# `struct`s (no inheritance), the `TypeGenerator` manages the equivalent: it adds a field for the embedded type and promotes the embedded type's fields and methods (selection shorthand). Both field and method promotion are **transitive through every embedding level**: when `top` embeds `mid` which embeds `inner`, `top` gets an accessor for `inner`'s field `n` (`top.n => ref mid.n`) and a forwarding receiver for `inner`'s method `describe` (`top.describe() => target.mid.describe()`), each resolving through `mid`'s own one-level promotion. The generator collects an embedded struct's members and methods recursively (following each field whose name equals its type's simple name — Go's embedding marker), with the closest declaration of a name winning, matching Go's promotion rules. **Pointer embeds promote too.** Go also embeds by pointer (`*traceBuf`), whose C# field type is `ж<traceBuf>`; its methods and fields are promoted exactly like a value embed (the embed field is dereferenced — `target.traceBuf.Value.method()` — which binds the pointer-receiver method via the `this ref` `ж<T>` overload). The embedding-marker comparison dereferences the field type first, because a pointer field's simple name carries a `.Value` suffix (`traceBuf.Value`) that would never match the bare embed field name. This matters most *transitively*: `traceExpWriter` embeds `traceWriter` (value) which embeds `*traceBuf` (pointer), and `traceBuf`'s `varint`/`byte` must promote all the way up — without the deref-aware marker the nested pointer embed is skipped and the upper struct silently loses the method (CS1929). (Guarded by the `NestedEmbeddingPromotion` behavioral test for value embeds and the `PointerEmbeddingPromotion` test for one-level and two-level-transitive pointer embeds; runtime relies on the field case for `stackWorkBuf` → `stackWorkBufHdr` → `workbufhdr.nobj` and the pointer case for the trace writers.) Because the promotion is performed at conversion time by the generator, methods added later in hand-written C# are not automatically promoted; keeping the source in Go and re-converting (or using explicit interfaces) is the maintainable path.
 
@@ -955,6 +955,28 @@ is what Go calls. That is the marker every generated gRPC server embeds (`mustEm
 several embeds, or in a type defined over another struct, go2cs-gen cannot tell which embed the marker comes from, and it
 is recorded.
 
+**The method can come from an embedded interface.** `type own struct{ lib.Sealed }` has the `seal` of whatever value
+`lib.Sealed` holds, and with `func (own) seal() string` it has main's `seal` as well. C# calls an interface's member by the
+interface, so the record needs only the path, and go2cs-gen writes the call on the field:
+
+<!-- illustration: go2cs-gen output, shortened (generated files are not tracked) -->
+```csharp
+@string lib_package.Sealed.seal() => ((lib_package.Sealed)this.Sealed).seal();
+```
+
+Such a method is recorded when a method of another package on the same type has its name, whichever package that is, when
+the type is defined over the struct that embeds the interface, and when the type is another package's own. In any other type
+the names alone say the same. Where the rival is this package's own method from another embed (`struct{ value; lib.Sealed }`
+with `func (value) seal() string`), it is recorded too, and `this.value.seal()` is called. The struct's forwarder of that
+name is this package's method, so lib's gets none.
+
+The entry golib reads for an assertion that has no record (`seal(this own)`, in the class beside the implementation) has
+the bare name too. It is written unless another method of that name can come from this package or from another package's
+interface (`ForeignPromotions.NameHasRival`): golib calls a method by its name, so with both it could call the wrong one.
+<!-- C4, 2026-12-22, claude/c4-unexported-name-identity (COORD). embeddedInterfaceMethodNeedsRecord. The bare name took the
+     type's own method, so lib's a.seal() called main's, silently. Census (go/types): the standard library with its tests
+     has no such type on linux/amd64, linux/arm64, windows/amd64, darwin/amd64 or darwin/arm64, so no record there. -->
+
 A [constraint proxy](generic-constraints.md#a-pointer-under-a-generic-in-place-or-another-packages-constraint-takes-the-proxy-too)
 has no stand-in, so it records every such method, an empty one too.
 
@@ -1010,8 +1032,9 @@ Two shapes the accessor cannot call are refused with `GO2CS2016`
 Guarded by: `ForeignUnexportedPromotion` (value and pointer embeds, both receiver kinds, one and two levels, rivals, generic
 types, another package's outer types, type arguments and a nil embed; compared with Go), `ForeignEmbedSealedMarker` (the
 unrecorded marker), `GenericConstraintProxy` (constraint proxies), `SealedInterfaceForeignValue` (lib's own values, options, forwarders),
-`SealedInterfaceThroughEmbed` (assertions, type switches and reflection with no conversion), the converter's
-`TestSealedPairsThroughEmbed` and `TestForeignPromotionRecords`, and GenTests' `ForeignPromotionTests`.
+`SealedInterfaceThroughEmbed` (assertions, type switches and reflection with no conversion), `UnexportedNameIdentity` (a method
+of the same name in two or three packages, through embedded interfaces), the converter's `TestSealedPairsThroughEmbed`,
+`TestEmbeddedInterfaceMethodRecords` and `TestForeignPromotionRecords`, and GenTests' `ForeignPromotionTests`.
 
 ## Promoted pointer methods descend multi-hop value-embed chains
 A pointer-receiver method promoted through two or more embedded VALUE structs descends hop by hop. Reached through a pointer, the first hop goes through the `&`-machinery (box-vs-parameter distinction), then one `.of(<Owner>.<field-box>)` view per additional hop -- the `ж<T>` field views compose onto the method's receiver box (reflect's `sliceType` embeds `abi.SliceType` embeds `abi.Type`, whose `Common()` extension binds `ж<abi.Type>` -- CS1929): `Ꮡp.of(rig.ᏑDevice).of(CrossPkgLib.Device.ᏑSensor).Calibrate(…)`. An addressable value (the enclosing `ref` receiver, or a local) takes the bare field path instead, which binds the `ref` overload directly -- `CrossPkgUser`'s local `rg`:

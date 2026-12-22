@@ -1458,7 +1458,9 @@ internal class StructTypeTemplate : TemplateBase
                 // An embedded interface's method takes the name where it lies shallower, and ties for it at the same depth:
                 // `struct{ C; Decoder }`, C with a Decode, has none in Go. The forwarder was minted all the same, so an
                 // assertion, reflect and fmt found C's; beside a shallower interface, reflect called the deeper one.
-                if (m_interfaceMethods.TryGetValue(method.ProjectedGoName, out (int depth, int count) fromInterface) &&
+                // An unexported method of another package's interface ranks among that package's alone.
+                if (((method.IsPromotedFromInterface && m_foreignInterfaceMethods.TryGetValue(method.ProjectedGoName, out (int depth, int count) fromInterface)) ||
+                     m_interfaceMethods.TryGetValue(method.ProjectedGoName, out fromInterface)) &&
                     promotedMethodDepths.TryGetValue(method.Name, out (int depth, int count) fromStruct) && fromInterface.depth <= fromStruct.depth)
                 {
                     result.Append(fromInterface.depth < fromStruct.depth
@@ -2223,6 +2225,9 @@ internal class StructTypeTemplate : TemplateBase
     // of an interface the struct embeds sit at depth 1, and one more for each embed further down (CrossDeclaredWinners).
     private Dictionary<string, (int depth, int count)> m_interfaceMethods = new(StringComparer.Ordinal);
 
+    // The unexported ones of another package's interfaces, which are no rivals of this package's methods.
+    private readonly Dictionary<string, (int depth, int count)> m_foreignInterfaceMethods = new(StringComparer.Ordinal);
+
     // By name, the shallowest depth of a FIELD of that name: 0 for the struct's own, 1 for a direct embed's, and one more
     // for each embed further down (FieldsBelow). A field hides every method of its name deeper than it, and ties one at
     // its depth (CrossDeclaredWinners, FieldOutranks).
@@ -2587,7 +2592,7 @@ internal class StructTypeTemplate : TemplateBase
 
     // Records the methods of the interfaces a struct embeds at depth, each at the shallowest depth met, with how many
     // interfaces have it there. A NAMED field of an interface type provides none (BuildTreeNameCounts' rule).
-    private static void RankEmbeddedInterfaces(StructDeclarationSyntax decl, Compilation comp, int depth, Dictionary<string, (int depth, int count)> interfaceMethods)
+    private void RankEmbeddedInterfaces(StructDeclarationSyntax decl, Compilation comp, int depth, Dictionary<string, (int depth, int count)> interfaceMethods)
     {
         SemanticModel model = comp.GetSemanticModel(decl.SyntaxTree);
 
@@ -2602,7 +2607,7 @@ internal class StructTypeTemplate : TemplateBase
 
     // The same for another package's struct, and for each struct it embeds, by the embeds its assembly shows: an exported
     // interface it embeds is a field whose depth is known. One it does not show leaves only a floor (hiddenFloors).
-    private static void RankForeignInterfaces(INamedTypeSymbol type, int depth, HashSet<INamedTypeSymbol> path, Dictionary<string, (int depth, int count)> interfaceMethods)
+    private void RankForeignInterfaces(INamedTypeSymbol type, int depth, HashSet<INamedTypeSymbol> path, Dictionary<string, (int depth, int count)> interfaceMethods)
     {
         if (depth > 32 || !path.Add(type))
             return;
@@ -2625,17 +2630,26 @@ internal class StructTypeTemplate : TemplateBase
         }
     }
 
-    // Records the methods of one interface embedded at depth.
-    private static void RankInterface(INamedTypeSymbol iface, int depth, Dictionary<string, (int depth, int count)> interfaceMethods)
+    // Records the methods of one interface embedded at depth. Another package's unexported one is no rival of a method of
+    // this package's, which Go tells apart by its package: `struct{ Own; lib.A }` has the seal of both. It is one of the
+    // converter's forwarder of a deeper `lib.A`'s (m_foreignInterfaceMethods).
+    private void RankInterface(INamedTypeSymbol iface, int depth, Dictionary<string, (int depth, int count)> interfaceMethods)
     {
-        foreach (string name in iface.AllInterfaces.Prepend(iface).SelectMany(each => each.GetMembers().OfType<IMethodSymbol>()).Where(method => !method.IsStatic).Select(method => method.Name).Distinct(StringComparer.Ordinal))
+        foreach ((string name, bool elsewhere) in iface.AllInterfaces.Prepend(iface).SelectMany(each => each.GetMembers().OfType<IMethodSymbol>()).Where(method => !method.IsStatic).Select(method => (method.Name, UnexportedElsewhere(method))).Distinct())
         {
-            if (!interfaceMethods.TryGetValue(name, out (int depth, int count) known) || depth < known.depth)
-                interfaceMethods[name] = (depth, 1);
+            Dictionary<string, (int depth, int count)> ranked = elsewhere ? m_foreignInterfaceMethods : interfaceMethods;
+
+            if (!ranked.TryGetValue(name, out (int depth, int count) known) || depth < known.depth)
+                ranked[name] = (depth, 1);
             else if (depth == known.depth)
-                interfaceMethods[name] = (depth, known.count + 1);
+                ranked[name] = (depth, known.count + 1);
         }
     }
+
+    // Whether an interface's method is unexported in another Go package.
+    private bool UnexportedElsewhere(IMethodSymbol method) =>
+        GetStampedScope(method) == "internal" && method.ContainingType.ContainingType is INamedTypeSymbol packageClass &&
+        GetGoPackageIdentity(packageClass) is { } package && package != EnclosingGoPackageIdentity;
 
     // Whether the method's name occurs more than once in the struct's tree, and Go selects another package's method of
     // that name through the direct embed promotedStructType (CrossDeclaredWinners).

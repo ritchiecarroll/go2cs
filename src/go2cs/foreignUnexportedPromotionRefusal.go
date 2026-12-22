@@ -765,7 +765,7 @@ func unexportedMethodsOfOthers(source, target types.Type, current *types.Package
 		if types.IsInterface(receiver.Type()) {
 			// Promoted through an embedded interface field: the adapter forwards through the field path, which is
 			// right only where it can reach every field on it.
-			if unreachable != nil {
+			if unreachable != nil || embeddedInterfaceMethodNeedsRecord(source, promoted, current) {
 				promotions = append(promotions, foreignUnexportedPromotion{promoted: promoted, path: path, unreachable: unreachable})
 				answers = true
 			}
@@ -774,7 +774,13 @@ func unexportedMethodsOfOthers(source, target types.Type, current *types.Package
 		}
 
 		if promoted.Pkg() == ownPackage && sameAssembly(ownPackage, current) {
-			// A concrete method from the source's own package: one assembly, where the bare name agrees with Go's.
+			// A concrete method from the source's own package: one assembly, where the bare name agrees with Go's, unless
+			// another embed has another package's method of that name.
+			if len(path) > 0 && unreachable == nil && hasUnexportedRival(source, promoted) {
+				promotions = append(promotions, foreignUnexportedPromotion{promoted: promoted, path: path})
+				answers = true
+			}
+
 			continue
 		}
 
@@ -811,6 +817,39 @@ func unexportedMethodsOfOthers(source, target types.Type, current *types.Package
 	}
 
 	return promotions, answers
+}
+
+// embeddedInterfaceMethodNeedsRecord reports whether go2cs-gen would not call met, a method source has from an interface it
+// embeds, from the names alone: another package's method has the same bare name, source is defined over the struct that
+// embeds the interface, or source is another package's own type, whose adapter would answer a zero value.
+func embeddedInterfaceMethodNeedsRecord(source types.Type, met *types.Func, current *types.Package) bool {
+	named := namedOrPointerNamed(source)
+
+	if named == nil || named.Obj().Pkg() == nil {
+		return false
+	}
+
+	return hasUnexportedRival(source, met) || definedOverStruct(named) || !sameAssembly(named.Obj().Pkg(), current)
+}
+
+// hasUnexportedRival reports whether a pointer to source has another package's unexported method of met's bare name, its
+// own or promoted. Go tells the two apart by their packages, and C# does not.
+func hasUnexportedRival(source types.Type, met *types.Func) bool {
+	named := namedOrPointerNamed(source)
+
+	if named == nil {
+		return false
+	}
+
+	methods := types.NewMethodSet(types.NewPointer(named))
+
+	for i := range methods.Len() {
+		if method := methods.At(i).Obj(); method.Name() == met.Name() && method.Pkg() != met.Pkg() {
+			return true
+		}
+	}
+
+	return false
 }
 
 // sameAssembly reports whether the types of pkg are compiled into the assembly of current, or into one that opens its

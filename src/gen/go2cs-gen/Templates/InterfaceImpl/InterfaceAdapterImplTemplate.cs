@@ -91,6 +91,13 @@ internal class InterfaceAdapterImplTemplate : TemplateBase
                 if (result.Length > 0)
                     result.Append("\r\n\r\n        ");
 
+                // The wrapped interface has the method, and dispatches to the value's: the one Go calls.
+                if (method.ForeignPromotion is { } held)
+                {
+                    result.Append($"{method.ReturnType} {method.GetSignature()} => {held.Text("m_value", isBox: false, open: false, method.CallParameters)};");
+                    continue;
+                }
+
                 if (method.IsInaccessibleMarker && method.ForwardTargetReachable != true)
                 {
                     result.Append($"{method.ReturnType} {method.GetSignature()}{(method.ReturnType == "void" ? " { }" : " => default!;")}");

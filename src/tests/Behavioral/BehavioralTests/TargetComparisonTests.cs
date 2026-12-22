@@ -694,6 +694,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckCrossPackageExportedVarAddress() => CheckTarget("CrossPackageExportedVarAddress");
 
     [TestMethod]
+    public void CheckCrossPackageInterfaceDepth() => CheckTarget("CrossPackageInterfaceDepth");
+
+    [TestMethod]
     public void CheckCrossPackagePointerEmbedHop() => CheckTarget("CrossPackagePointerEmbedHop");
 
     [TestMethod]
@@ -4457,6 +4460,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckUnexportedIfaceDynamicAssert() => CheckTarget("UnexportedIfaceDynamicAssert");
+
+    [TestMethod]
+    public void CheckUnexportedNameIdentity() => CheckTarget("UnexportedNameIdentity");
 
     [TestMethod]
     public void CheckUnicodeConsoleOutput() => CheckTarget("UnicodeConsoleOutput");

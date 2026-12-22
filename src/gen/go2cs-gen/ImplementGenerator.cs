@@ -560,7 +560,8 @@ public class ImplementGenerator : ISourceGenerator
                         IsInaccessibleMarker = GetStampedScope(info.method) == "internal" &&
                             !SymbolEqualityComparer.Default.Equals(info.method.ContainingAssembly, context.Compilation.Assembly),
                         // The forward goes to the wrapped interface's own member.
-                        ForwardTargetReachable = AssemblyReachable(structType.ContainingAssembly, syntaxContext.SemanticModel.Compilation.Assembly)
+                        ForwardTargetReachable = AssemblyReachable(structType.ContainingAssembly, syntaxContext.SemanticModel.Compilation.Assembly),
+                        ForeignPromotion = foreignPromotions.Find(structType, info.method, packageNamespace, packageClassName)
                     })
                     .Distinct()
                     .ToList();
@@ -745,14 +746,15 @@ public class ImplementGenerator : ISourceGenerator
                     .OfType<IMethodSymbol>()
                     .Where(method => method.MethodKind == MethodKind.Ordinary)
                     .Where(method => !method.IsStatic && !IsTwinMember(method))
-                    .Select(method => (name: iface.ToDisplayString(), method)))
+                    .Select(method => (name: iface.ToDisplayString(), method, foreign: foreignPromotions.Find(structType, method, packageNamespace, packageClassName))))
                 .Select(info => new MethodInfo
                 {
                     // A keyword method name (gob's `string()`) read from the interface symbol is
                     // UNescaped; escape it so both the explicit-interface signature and the
                     // forwarding call emit `@string` (bare `string` is a parse error, CS1525/0539).
-                    // A member the struct SHADOWS with one of its own takes the explicit form (shadowingMemberNames).
-                    Name = promoted && !pointer && !overrides.Contains(GetSimpleName(EscapeCsKeyword(info.method.Name))) && !shadowingMemberNames.Contains(info.method.Name) ? EscapeCsKeyword(info.method.Name) : $"{GlobalQualify(info.name)}.{EscapeCsKeyword(info.method.Name)}",
+                    // A member the struct SHADOWS with one of its own takes the explicit form (shadowingMemberNames), as does
+                    // another package's unexported one that has a record: a public member would answer to its bare name.
+                    Name = promoted && !pointer && info.foreign is null && !overrides.Contains(GetSimpleName(EscapeCsKeyword(info.method.Name))) && !shadowingMemberNames.Contains(info.method.Name) ? EscapeCsKeyword(info.method.Name) : $"{GlobalQualify(info.name)}.{EscapeCsKeyword(info.method.Name)}",
                     // The DECLARED name to forward to, when the collision pass renamed it away from
                     // the interface member's own name — see the note above.
                     ForwardName = ResolveForwardMemberName(GetSimpleName(EscapeCsKeyword(info.method.Name)), localImplNames) ??
@@ -788,7 +790,8 @@ public class ImplementGenerator : ISourceGenerator
                     IsInaccessibleMarker = GetStampedScope(info.method) == "internal" &&
                         !SymbolEqualityComparer.Default.Equals(info.method.ContainingAssembly, context.Compilation.Assembly) &&
                         !localImplNames.Contains(GetSimpleName(EscapeCsKeyword(info.method.Name))),
-                    ForeignPromotion = foreignPromotions.Find(structType, info.method, packageNamespace, packageClassName)
+                    ForeignPromotion = info.foreign,
+                    NameHasRival = promoted && info.foreign is not null && foreignPromotions.NameHasRival(structType, info.method)
                 })
                 .Distinct()
                 .ToList();
@@ -2018,12 +2021,30 @@ public class ImplementGenerator : ISourceGenerator
 
                 string adapterSource = adapterTemplate.Generate();
 
-                if (adapterTemplate.Registers)
+                string? registration = adapterTemplate.Registers ? $"{adapterTemplate.AdapterName}.{TempVarMarker}RegisterAdapter();" : null;
+
+                // A pointer to a GENERIC struct is known to golib by the struct's method set entries. Where a member has none,
+                // because another method has its name too (MethodInfo.NameHasRival), the struct's one adapter class is registered
+                // open, and golib closes it over the box's type arguments. An interface that is itself generic has no one type.
+                if (!foreignStruct && structType is INamedTypeSymbol { TypeParameters: { Length: > 0 } structTypeParameters } &&
+                    adapterTypeParameters == $"<{string.Join(", ", structTypeParameters.Select(typeParameter => typeParameter.Name))}>" &&
+                    interfaceType is INamedTypeSymbol { IsGenericType: false } namedInterface &&
+                    namedInterface.GetAllBaseInterfaces(context.Compilation).Concat([namedInterface])
+                        .SelectMany(iface => iface.GetMembers().OfType<IMethodSymbol>())
+                        .Any(method => method is { MethodKind: MethodKind.Ordinary, IsStatic: false } && !IsTwinMember(method) &&
+                            foreignPromotions.Find(structType, method, packageNamespace, packageClassName) is not null &&
+                            foreignPromotions.NameHasRival(structType, method)))
+                {
+                    string open = $"<{new string(',', structTypeParameters.Length - 1)}>";
+                    registration = $"global::go.AdapterRegistry.RegisterOpen(typeof({EscapeCsRefusedTypeName(adapterBaseName)}{open}), typeof({interfaceName}), typeof({adapterTemplate.AdapterName}{open}));";
+                }
+
+                if (registration is not null)
                 {
                     if (!adapterRegistrations.TryGetValue((packageNamespace, packageName), out List<string>? adapters))
                         adapterRegistrations[(packageNamespace, packageName)] = adapters = [];
 
-                    adapters.Add(adapterTemplate.AdapterName);
+                    adapters.Add(registration);
                 }
 
                 context.AddGeneratedSource(GetUniqueHintName(emittedHintNames, GetValidFileName($"{packageNamespace}.{packageClassName}.{structName}-{interfaceName}-ptr.g.cs")), adapterSource);
@@ -2390,8 +2411,8 @@ public class ImplementGenerator : ISourceGenerator
         {
             (string packageNamespace, string packageName) = package.Key;
 
-            string registrations = string.Join("", package.Value.Distinct().OrderBy(name => name, StringComparer.Ordinal).Select(name =>
-                $"        {name}.{TempVarMarker}RegisterAdapter();\r\n"));
+            string registrations = string.Join("", package.Value.Distinct().OrderBy(registration => registration, StringComparer.Ordinal).Select(registration =>
+                $"        {registration}\r\n"));
 
             string source =
                 "// <auto-generated/>\r\n#nullable enable\r\n\r\n" +
@@ -3916,7 +3937,8 @@ public class ImplementGenerator : ISourceGenerator
 
     // Go's selection of member on structType, as the DIRECT embed it goes through. Known is false where the walk
     // cannot rank the member: another assembly's struct holds it by a forwarder that does not say its depth (a member
-    // promoted through fields that assembly does not export, ForeignInstanceMemberPath's case). Embed is the direct
+    // promoted through fields that assembly does not export, ForeignInstanceMemberPath's case), and no other occurrence
+    // is shallower than the first level that can be: one below that struct, which does not declare it. Embed is the direct
     // embed's field name, or null where Go selects no method through an embed: the struct declares it, a field of the
     // name is as shallow, or two occurrences tie at the shallowest depth.
     //
@@ -3933,6 +3955,9 @@ public class ImplementGenerator : ISourceGenerator
 
         List<(int Depth, string First)> occurrences = [];
         List<(string First, INamedTypeSymbol Type)> level = [];
+
+        // The first depth an occurrence with no depth of its own can lie at.
+        int unranked = int.MaxValue;
 
         foreach ((string fieldName, HashSet<string> members) in GetEmbeddedInterfaceFieldMembers(structType))
         {
@@ -3973,8 +3998,10 @@ public class ImplementGenerator : ISourceGenerator
                             occurrences.Add((depth + tied, ""));
                     }
 
+                    // `struct{ lib.M; lib.A }`, M a struct of lib's that embeds A: M's member lies below M, so A's is the
+                    // shallower one. The walk gave up here, and the pointer adapter called M's.
                     if (HoldsUnrankedForwarder(type, member) || PublicInstanceMethodNames(type)?.Contains(member) is true)
-                        return (false, null);
+                        unranked = Math.Min(unranked, depth + 1);
 
                     continue;
                 }
@@ -3992,6 +4019,9 @@ public class ImplementGenerator : ISourceGenerator
                 }
             }
 
+            if (depth >= unranked)
+                return (false, null);
+
             List<string> here = [.. occurrences.Where(each => each.Depth == depth).Select(each => each.First)];
 
             if (here.Count > 0)
@@ -4000,7 +4030,7 @@ public class ImplementGenerator : ISourceGenerator
             level = next;
         }
 
-        return (true, null);
+        return (unranked == int.MaxValue, null);
     }
 
     // Whether another assembly's struct, which GoMethodEntryDepth found no depth for, holds member all the same: by a

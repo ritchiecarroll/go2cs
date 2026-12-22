@@ -2102,7 +2102,7 @@ declares the method (`v.(lib.I)`) works from go2cs 1.26.12.1. These still read f
   loop. The bytes written are the same;
 - any such assertion of a struct with no name (`struct{ lib.T }{}`), or of a pointer to a generic type;
 - a type with several embeds where two of them have an exported method the interface asks for, or where one of the
-  interface's unexported methods comes from an embedded interface;
+  interface's unexported methods comes from an embedded interface and is the type's only method of that name;
 - one of the two refused shapes above.
 
 A conversion in the package that declares the type, `var _ lib.I = U{}`, makes the assertion to an exported interface work
@@ -2134,6 +2134,26 @@ the wrong method, or fails to build with CS1929.
      net.Buffers.WriteTo: its fallback loop writes each buffer in order (net.go). The false assertion is read from the
      emission (no adapter for the pair implements buffersWriter; the test package records only testMockTCPConn -> net.Conn),
      not from a run. -->
+
+## An interface that embeds two interfaces with unexported methods of one name, from two packages, does not build {#an-interface-with-unexported-methods-of-one-name-from-two-packages-does-not-build}
+
+`type Both interface { lib.A; Sealer }`, where `lib.A` and your package's `Sealer` each declare an unexported `seal`, has two
+methods in Go, since each belongs to its own package. The converted interface declares `seal` twice, and the build stops with
+CS0111. **Workaround:** give the method in your package another name. Declaring it in the interface itself
+(`interface { lib.A; seal() string }`) builds.
+<!-- 2026-12-22 (C4, claude/c4-unexported-name-identity): measured on linux/amd64, before that seat and with it. A STRUCT with
+     both methods is right (row UnexportedNameIdentity). -->
+
+## An assertion can miss a pointer to a struct with unexported methods of one name from two other packages {#pointer-to-a-struct-with-unexported-methods-of-one-name-from-two-packages}
+
+`type mixed struct { mid.Own; lib.Sealed }`, where the struct `mid.Own` declares an unexported `seal` and `lib.Sealed` is an
+interface with a `seal` of `lib`'s, has both methods in Go. With `*mixed` in an `any`, an assertion to `lib.Sealed` can report
+false: the run-time library sees two methods named `seal` and can take `mid`'s. The value `mixed` is found, and so is a pointer
+to a struct whose other `seal` your own package declares. **Workaround:** store the value, or pass the pointer as a
+`lib.Sealed` rather than as an `any`.
+<!-- 2026-12-22 (C4, claude/c4-unexported-name-identity): measured on linux/amd64 with a struct and a generic struct, by
+     pointer; both were missed before that seat too. Row UnexportedNameIdentity's `asserted` has the shape and is found. The
+     cure is a pointer record for lib.Sealed, which the converter writes only where it sees the conversion. -->
 
 ## A method value bound past another package's unexported embed is refused {#method-value-past-unexported-embed-refused}
 

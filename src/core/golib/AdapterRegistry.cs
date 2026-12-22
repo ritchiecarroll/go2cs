@@ -9,6 +9,8 @@ using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 
+#pragma warning disable IL2055 // MakeGenericType closes an adapter over the arguments its struct already has
+
 namespace go;
 
 /// <summary>
@@ -58,6 +60,60 @@ namespace go;
         // dictionary is first-wins, so a duplicate changes nothing an itab entry could have observed.
         if (s_factories.TryAdd((valueType, interfaceType), factory))
             Interlocked.Increment(ref s_epoch);
+    }
+
+    // The adapters of generic structs, registered open: (genOver<>, lib.Only) to genOverжOnly<>.
+    private static readonly ConcurrentDictionary<(Type, Type), OpenAdapter> s_openAdapters = new();
+
+    private sealed class OpenAdapter([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] Type definition)
+    {
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] public readonly Type Definition = definition;
+    }
+
+    /// <summary>
+    /// Registers the pointer adapter of a GENERIC struct, whose instantiations its package does not know.
+    /// </summary>
+    /// <param name="structDefinition">The struct's generic type definition, e.g., <c>typeof(genOver&lt;&gt;)</c>.</param>
+    /// <param name="interfaceType">Interface type the adapter implements.</param>
+    /// <param name="adapterDefinition">The adapter's generic type definition, of the struct's own type parameters.</param>
+    /// <remarks>
+    /// Only an adapter with a member that golib cannot find among the struct's methods is registered: an unexported method
+    /// of another package's interface, promoted beside a method of the same name. A lookup that misses closes it.
+    /// </remarks>
+    public static void RegisterOpen(Type structDefinition, Type interfaceType, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] Type adapterDefinition)
+    {
+        if (s_openAdapters.TryAdd((structDefinition, interfaceType), new OpenAdapter(adapterDefinition)))
+            Interlocked.Increment(ref s_epoch);
+    }
+
+    // Closes a registered open adapter over the type arguments of the struct a box points to, and registers the result.
+    // Under Native AOT an instantiation the program never compiled is a miss, as it is for the run-time shells.
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = GoTypeRegistry.AotGuardedJustification)]
+    private static bool TryCloseAdapter(Type boxType, Type interfaceType, [NotNullWhen(true)] out Func<object, object>? factory)
+    {
+        factory = null;
+
+        if (s_openAdapters.IsEmpty || !boxType.IsConstructedGenericType || boxType.GetGenericTypeDefinition() != typeof(ж<>))
+            return false;
+
+        Type structType = boxType.GenericTypeArguments[0];
+
+        if (!structType.IsConstructedGenericType || !s_openAdapters.TryGetValue((structType.GetGenericTypeDefinition(), interfaceType), out OpenAdapter? open))
+            return false;
+
+        try
+        {
+            if (open.Definition.MakeGenericType(structType.GenericTypeArguments).GetConstructor([boxType]) is not { } constructor)
+                return false;
+
+            Register(boxType, interfaceType, box => constructor.Invoke([box]));
+        }
+        catch (Exception ex) when (ex is NotSupportedException or ArgumentException or TypeLoadException)
+        {
+            return false;
+        }
+
+        return s_factories.TryGetValue((boxType, interfaceType), out factory);
     }
 
     /// <summary>
@@ -113,7 +169,8 @@ namespace go;
 
         // A miss runs the adapters loaded assemblies deferred (GoDeferredRegistrations.Adapters), then looks again.
         return s_factories.TryGetValue(key, out factory) ||
-               GoDeferredRegistrations.Adapters.RunFor(key.Item1, interfaceType) && s_factories.TryGetValue(key, out factory);
+               GoDeferredRegistrations.Adapters.RunFor(key.Item1, interfaceType) && s_factories.TryGetValue(key, out factory) ||
+               TryCloseAdapter(key.Item1, interfaceType, out factory);
     }
 
     // The registration key of a Go dynamic value's runtime type. A generated pointer adapter registers

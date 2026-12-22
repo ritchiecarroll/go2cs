@@ -44,6 +44,10 @@ public record MethodInfo
     // promotions by depth reads the entry there, not as a method the type declares (EntryDepthOf).
     public int EntryDepth { get; init; }
 
+    // Whether the converter wrote this method for one of another package's interface, embedded further down
+    // ([GoPromotedFrom(typeof(Iface))]): the method Go tells apart from this package's own of its name.
+    public bool IsPromotedFromInterface { get; init; }
+
     // How far below the enclosing struct Go reaches a method the struct promotes from another package: the embed's depth
     // plus the method's own EntryDepth. The cross-package forwarder writes it in its [GoPromoted(Depth = N)] mark.
     public int GoDepth { get; init; }
@@ -135,6 +139,9 @@ public record MethodInfo
     // GoForeignPromotion record (ForeignPromotions), or null. It is the whole implementation of the member: neither the
     // stub of an inaccessible marker nor a method of that bare name the type declares of its own, which Go keeps apart.
     internal ForeignPromotions.Call? ForeignPromotion { get; init; }
+
+    // Whether the implementing type can have another method of a recorded member's bare name (ForeignPromotions.NameHasRival).
+    internal bool NameHasRival { get; init; }
 
     // True when this method can be forwarded through a REFLECTIVE invoker — every parameter and the
     // return type round-trip through `object`. False for a ref-struct (a Go variadic tail lowers to
@@ -520,6 +527,7 @@ public static class MethodSyntaxExtensions
             TypeConstraints = typeConstraints,
             IsGoRecv = methodDeclaration.IsPointerSetMethod(semanticModel.Compilation.Assembly.IsHandOwnedPackage()),
             EntryDepth = methodDeclaration.EntryDepth(),
+            IsPromotedFromInterface = methodDeclaration.AttributeLists.SelectMany(list => list.Attributes).Any(attribute => GetSimpleName(attribute.Name.ToString()) is "GoPromotedFrom" or "GoPromotedFromAttribute"),
 
             Parameters = methodDeclaration.ParameterList.Parameters.Select(param =>
             {

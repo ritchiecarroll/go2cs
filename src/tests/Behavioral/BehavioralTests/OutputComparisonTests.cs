@@ -677,6 +677,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckCrossPackageExportedVarAddress() => CheckTarget("CrossPackageExportedVarAddress");
 
     [TestMethod]
+    public void CheckCrossPackageInterfaceDepth() => CheckTarget("CrossPackageInterfaceDepth");
+
+    [TestMethod]
     public void CheckCrossPackagePointerEmbedHop() => CheckTarget("CrossPackagePointerEmbedHop");
 
     [TestMethod]
@@ -4380,6 +4383,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckUnexportedIfaceDynamicAssert() => CheckTarget("UnexportedIfaceDynamicAssert");
+
+    [TestMethod]
+    public void CheckUnexportedNameIdentity() => CheckTarget("UnexportedNameIdentity");
 
     [TestMethod]
     public void CheckUnicodeConsoleOutput() => CheckTarget("UnicodeConsoleOutput");

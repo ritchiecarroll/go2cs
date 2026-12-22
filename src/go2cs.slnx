@@ -413,6 +413,8 @@
     <Project Path="tests/Behavioral/ConstDefinedUintBeyondUint32/ConstDefinedUintBeyondUint32.csproj" />
     <Project Path="tests/Behavioral/ConstFloatLiteralUnsignedOverflow/ConstFloatLiteralUnsignedOverflow.csproj" />
     <Project Path="tests/Behavioral/ConstSignOverSignTypeSlot/ConstSignOverSignTypeSlot.csproj" />
+    <Project Path="tests/Behavioral/CrossPackageInterfaceDepth/CrossPackageInterfaceDepth.csproj" />
+    <Project Path="tests/Behavioral/CrossPackageInterfaceDepth/lib/CrossPackageInterfaceDepth.lib.csproj" />
     <Project Path="tests/Behavioral/DeadlockAsleepShapes/DeadlockAsleepShapes.csproj" />
     <Project Path="tests/Behavioral/DeadlockNearMisses/DeadlockNearMisses.csproj" />
     <Project Path="tests/Behavioral/DeferPrintNoArguments/DeferPrintNoArguments.csproj" />
@@ -2123,6 +2125,9 @@
     <Project Path="tests/Behavioral/UnexportedAnonAliasField/lib/UnexportedAnonAliasField.lib.csproj" />
     <Project Path="tests/Behavioral/UnexportedEmbeddedMarker/UnexportedEmbeddedMarker.csproj" />
     <Project Path="tests/Behavioral/UnexportedIfaceDynamicAssert/UnexportedIfaceDynamicAssert.csproj" />
+    <Project Path="tests/Behavioral/UnexportedNameIdentity/UnexportedNameIdentity.csproj" />
+    <Project Path="tests/Behavioral/UnexportedNameIdentity/lib/UnexportedNameIdentity.lib.csproj" />
+    <Project Path="tests/Behavioral/UnexportedNameIdentity/mid/UnexportedNameIdentity.mid.csproj" />
     <Project Path="tests/Behavioral/UnicodeConsoleOutput/UnicodeConsoleOutput.csproj" />
     <Project Path="tests/Behavioral/UnionBoolConstraint/UnionBoolConstraint.csproj" />
     <Project Path="tests/Behavioral/UnionElementArrayDoor/UnionElementArrayDoor.csproj" />

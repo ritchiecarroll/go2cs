@@ -819,6 +819,21 @@
   ([known issue](KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused)).
   <!-- src/go2cs/sealedThroughEmbed.go; golib GoImplements and TypeImplements ask AdapterRegistry. Behavioral row
        SealedInterfaceThroughEmbed. Found by R's three-package generator. COORD, 2026-12-22. -->
+- SEAT claude/c4-unexported-name-identity — **Fixed: a type's own unexported method was called in place of another package's
+  of the same name.** With `type T struct{ lib.A }`, where `lib.A` is an interface with an unexported `seal`, and
+  `func (T) seal() string` in your package, `a.seal()` in `lib` called your method, where Go calls the method of the value in
+  `lib.A`. Nothing reported it. The same happened to a `seal` from another embed, and a direct call `t.seal()` in your package
+  could reach `lib`'s. An own `seal` with another signature did not build (CS0266), nor did one beside an own version of
+  another of the interface's methods, a level further down (CS0111). Two conversions answered a zero value with no
+  message, and are fixed too: one of `lib`'s interfaces converted to another in your package (`lib.CallOnly(a)`), and a pointer
+  to another package's struct that embeds such an interface.
+  <!-- embeddedInterfaceMethodNeedsRecord (foreignUnexportedPromotionRefusal.go); go2cs-gen ForeignPromotions.Find and
+       StructTypeTemplate.UnexportedElsewhere. Behavioral row UnexportedNameIdentity. COORD, 2026-12-22. -->
+- SEAT claude/c4-cross-embed-depth — **Fixed: a pointer in an interface called a method one embed too deep.** With
+  `type T struct{ lib.M; lib.A }`, where `lib.A` is an interface and `type M struct{ A }` a struct of `lib`'s, `*T` converted
+  to `lib.A` called the method of M's `A`, where Go calls the one of T's own `A`. Nothing reported it. The value `T` and direct
+  calls were right.
+  <!-- go2cs-gen ImplementGenerator.GoSelectedEmbed. Behavioral row CrossPackageInterfaceDepth. COORD, 2026-12-22. -->
 - SEAT claude/p3-constants-followup — **Fixed: a `case` label that is a logical or comparison expression.** In a
   switch with a tag, `case a && b:` was compared as `(tag == a) && b`: with `a, b := true, false` and a false tag the
   case missed where Go takes it, and `case b || a:` was taken where Go skips it, with no error. `case x == y:` and
