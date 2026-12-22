@@ -14,15 +14,17 @@
 //
 //	lib.Describe<fmt.Stringer>(new time_DurationᴠStringer(time.Second))
 //
-// golib reads through the value adapter wherever the value's own type is asked for (%T, a type switch, ==), so the body
-// answers as it does in Go while it only passes S values on. A body that names S itself can tell the two apart (a zero
-// value `var s S`, `make([]S, n)`, an assertion to S), so such a call is left as it was (foreignValueBodyAgrees).
+// golib reads through the value adapter wherever the value's own type is asked for (%T, a type switch, ==, a map key), so
+// the body answers as it does in Go while it only passes S values on. A body that can tell the two apart (a map[S]bool
+// it prints, a []S it clears) leaves such a call as it was (foreignValueBodyAgrees); one that makes a zero S or asserts to
+// S already takes a shape witness (shapeWitness.go).
 
 package main
 
 import (
 	"fmt"
 	"go/ast"
+	"go/constant"
 	"go/token"
 	"go/types"
 	"strings"
@@ -57,7 +59,7 @@ func (v *Visitor) foreignValuePositions(fn *types.Func, instance types.Instance)
 
 		iface, ok := constraint.Underlying().(*types.Interface)
 
-		if !ok || iface.NumMethods() == 0 || !iface.IsMethodSet() || !v.methodSetConstraintNeeded(fn.Origin(), i) {
+		if !ok || iface.NumMethods() == 0 || !isMethodSetBeyondComparable(iface) || !v.methodSetConstraintNeeded(fn.Origin(), i) {
 			continue
 		}
 
@@ -105,8 +107,9 @@ func foreignValuePositionConverts(signature *types.Signature, typeParam *types.T
 	return true
 }
 
-// foreignValueBodyAgrees reports whether fn's body answers the same for the interface as for the value: it never names
-// the type parameter itself, has no zero value of it (a named result), and hands it on only to generics that agree too.
+// foreignValueBodyAgrees reports whether fn's body answers the same for the interface as for the value: it names the type
+// parameter only where no zero value and no type identity of it comes from the name (foreignValueNameAgrees), converts no
+// container of it to an interface, and hands it on only to generics that agree too.
 func (v *Visitor) foreignValueBodyAgrees(fn *types.Func, index int, constraint *types.Named, seen map[methodSetNeedKey]bool) bool {
 	key := methodSetNeedKey{fn: fn, index: index}
 
@@ -123,60 +126,222 @@ func (v *Visitor) foreignValueBodyAgrees(fn *types.Func, index int, constraint *
 
 	typeParam := fn.Type().(*types.Signature).TypeParams().At(index)
 
-	if results := fn.Type().(*types.Signature).Results(); results.Len() > 0 && results.At(0).Name() != "" {
-		for i := range results.Len() {
-			if typeMentionsTypeParam(results.At(i).Type(), typeParam, map[types.Type]bool{}) {
-				return false
-			}
-		}
+	if foreignValueNamedResults(fn.Type().(*types.Signature), typeParam) {
+		return false
 	}
 
 	agrees := true
+	var parents []ast.Node
 
 	ast.Inspect(decl.Body, func(n ast.Node) bool {
-		ident, ok := n.(*ast.Ident)
-
-		if !ok || !agrees {
-			return agrees
-		}
-
-		if typeName, ok := info.Uses[ident].(*types.TypeName); ok && typeName.Type() == types.Type(typeParam) {
-			agrees = false
+		if n == nil {
+			parents = parents[:len(parents)-1]
 			return false
 		}
 
-		instance, ok := info.Instances[ident]
-
-		if !ok || instance.TypeArgs == nil {
-			return true
+		if !agrees {
+			return false
 		}
 
-		for i := range instance.TypeArgs.Len() {
-			arg := instance.TypeArgs.At(i)
-
-			if !typeMentionsTypeParam(arg, typeParam, map[types.Type]bool{}) {
-				continue
-			}
-
-			callee, isFunc := info.Uses[ident].(*types.Func)
-
-			if !isFunc || types.Unalias(arg) != types.Type(typeParam) || shapeWitnessed(callee.Origin(), i) || !v.foreignValueBodyAgrees(callee.Origin(), i, constraint, seen) {
-				agrees = false
-				return false
-			}
-
-			inner, ok := callee.Origin().Type().(*types.Signature).TypeParams().At(i).Constraint().Underlying().(*types.Interface)
-
-			if !ok || !types.Implements(constraint, inner) {
-				agrees = false
-				return false
+		switch node := n.(type) {
+		case *ast.FuncLit:
+			signature, ok := info.TypeOf(node).(*types.Signature)
+			agrees = ok && !foreignValueNamedResults(signature, typeParam)
+		case *ast.Ident:
+			if typeName, ok := info.Uses[node].(*types.TypeName); ok && typeName.Type() == types.Type(typeParam) {
+				agrees = foreignValueNameAgrees(info, node, parents)
+			} else if instance, ok := info.Instances[node]; ok && instance.TypeArgs != nil {
+				agrees = v.foreignValueInstanceAgrees(info, node, instance, typeParam, constraint, seen)
 			}
 		}
 
+		if expr, ok := n.(ast.Expr); ok && agrees {
+			agrees = foreignValueContainerAgrees(info, expr, typeParam, parents)
+		}
+
+		parents = append(parents, n)
 		return true
 	})
 
 	return agrees
+}
+
+// foreignValueNamedResults reports whether a signature names a result whose type holds the type parameter: such a result
+// starts as its zero value, which is nil for the interface.
+func foreignValueNamedResults(signature *types.Signature, typeParam *types.TypeParam) bool {
+	for i := range signature.Results().Len() {
+		if result := signature.Results().At(i); result.Name() != "" && typeMentionsTypeParam(result.Type(), typeParam, map[types.Type]bool{}) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// foreignValueInstanceAgrees reports whether a generic the body names at the type parameter answers the same for the
+// interface: a function whose own body agrees, and whose constraint the interface meets.
+func (v *Visitor) foreignValueInstanceAgrees(info *types.Info, ident *ast.Ident, instance types.Instance, typeParam *types.TypeParam, constraint *types.Named, seen map[methodSetNeedKey]bool) bool {
+	for i := range instance.TypeArgs.Len() {
+		arg := instance.TypeArgs.At(i)
+
+		if !typeMentionsTypeParam(arg, typeParam, map[types.Type]bool{}) {
+			continue
+		}
+
+		callee, isFunc := info.Uses[ident].(*types.Func)
+
+		if !isFunc || types.Unalias(arg) != types.Type(typeParam) || shapeWitnessed(callee.Origin(), i) || !v.foreignValueBodyAgrees(callee.Origin(), i, constraint, seen) {
+			return false
+		}
+
+		inner, ok := callee.Origin().Type().(*types.Signature).TypeParams().At(i).Constraint().Underlying().(*types.Interface)
+
+		if !ok || !types.Implements(constraint, inner) {
+			return false
+		}
+	}
+
+	return true
+}
+
+// foreignValueNameAgrees reports whether one place a body names the type parameter S reads the same with the interface
+// there. It is the type of a func literal's parameter or result (`func(v S) string`), the key of a map
+// (`map[S]bool{}`, which golib compares through the value adapter), the element of a slice that starts empty
+// (`make([]S, 0, n)`, `var out []S`), or a type argument. Every other place can make a zero S or ask for S's identity.
+func foreignValueNameAgrees(info *types.Info, ident *ast.Ident, parents []ast.Node) bool {
+	parent := func(depth int) ast.Node {
+		if len(parents) < depth {
+			return nil
+		}
+
+		return parents[len(parents)-depth]
+	}
+
+	var container ast.Expr
+
+	switch holder := parent(1).(type) {
+	case *ast.IndexExpr, *ast.IndexListExpr:
+		// `show[S](v)`, `f := show[S]`: foreignValueInstanceAgrees answers for the generic the list belongs to.
+		return true
+	case *ast.Field:
+		_, inFuncType := parent(3).(*ast.FuncType)
+		_, inFuncLit := parent(4).(*ast.FuncLit)
+
+		return inFuncType && inFuncLit
+	case *ast.MapType:
+		if holder.Key != ident || typeNamesTypeParam(info, holder.Value, info.Uses[ident]) {
+			return false
+		}
+
+		container = holder
+	case *ast.ArrayType:
+		if holder.Len != nil {
+			return false
+		}
+
+		container = holder
+	default:
+		return false
+	}
+
+	switch user := parent(2).(type) {
+	case *ast.CompositeLit:
+		return user.Type == container && len(user.Elts) == 0
+	case *ast.ValueSpec:
+		return user.Type == container
+	case *ast.CallExpr:
+		builtin, ok := info.Uses[getCallFunIdent(user.Fun)].(*types.Builtin)
+
+		if !ok || builtin.Name() != "make" || len(user.Args) == 0 || user.Args[0] != container {
+			return false
+		}
+
+		if _, isMap := container.(*ast.MapType); isMap {
+			return true
+		}
+
+		length := info.Types[user.Args[1]].Value
+
+		return length != nil && constant.Sign(length) == 0
+	}
+
+	return false
+}
+
+// typeNamesTypeParam reports whether a type expression names the type parameter object declares.
+func typeNamesTypeParam(info *types.Info, expr ast.Expr, object types.Object) bool {
+	named := false
+
+	ast.Inspect(expr, func(n ast.Node) bool {
+		if ident, ok := n.(*ast.Ident); ok && info.Uses[ident] == object {
+			named = true
+		}
+
+		return !named
+	})
+
+	return named
+}
+
+// foreignValueContainerAgrees reports whether an expression whose type holds the type parameter S without being S (a
+// []S, a map[S]bool, a func(S) string) stays that type where it is used. Converted to an interface, `any(xs)` or an
+// argument of Printf's, it shows S's name. cap reaches the zero elements behind a []S, and clear makes them.
+func foreignValueContainerAgrees(info *types.Info, expr ast.Expr, typeParam *types.TypeParam, parents []ast.Node) bool {
+	holds := func(expr ast.Expr) bool {
+		value, ok := info.Types[expr]
+		return ok && value.IsValue() && types.Unalias(value.Type) != types.Type(typeParam) && typeMentionsTypeParam(value.Type, typeParam, map[types.Type]bool{})
+	}
+
+	if len(parents) == 0 || !holds(expr) {
+		return true
+	}
+
+	stays := func(target types.Type) bool {
+		return target != nil && !types.IsInterface(target)
+	}
+
+	switch user := parents[len(parents)-1].(type) {
+	case *ast.CallExpr:
+		if user.Fun == expr {
+			return true
+		}
+
+		if info.Types[user.Fun].IsType() {
+			return stays(info.TypeOf(user.Fun))
+		}
+
+		if info.Types[user.Fun].IsBuiltin() {
+			ident := getCallFunIdent(user.Fun)
+
+			return ident != nil && ident.Name != "cap" && ident.Name != "clear" && ident.Name != "panic" && ident.Name != "print" && ident.Name != "println"
+		}
+
+		signature, ok := info.TypeOf(user.Fun).Underlying().(*types.Signature)
+
+		if !ok {
+			return false
+		}
+
+		for i, arg := range user.Args {
+			if arg == expr && !stays(argumentParameterType(signature, i, user.Ellipsis.IsValid())) {
+				return false
+			}
+		}
+	case *ast.AssignStmt:
+		for i, right := range user.Rhs {
+			if right == expr && len(user.Lhs) == len(user.Rhs) && info.TypeOf(user.Lhs[i]) != nil && !stays(info.TypeOf(user.Lhs[i])) {
+				return false
+			}
+		}
+	case *ast.ValueSpec:
+		return user.Type == nil || stays(info.TypeOf(user.Type))
+	case *ast.CompositeLit, *ast.KeyValueExpr, *ast.SendStmt, *ast.ReturnStmt, *ast.TypeAssertExpr:
+		return false
+	case *ast.BinaryExpr:
+		return stays(info.TypeOf(user.X)) && stays(info.TypeOf(user.Y))
+	}
+
+	return true
 }
 
 // convForeignGenericValueCall converts such a call with the interface as the type argument (see the file comment). A
