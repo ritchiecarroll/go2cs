@@ -301,6 +301,12 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		return v.convCgoCheckClosure(closure, context)
 	}
 
+	// A value no C# clause admits, handed to another package's generic, converts with the constraint as its type argument
+	// (foreignGenericValueCall.go).
+	if rendered, ok := v.convForeignGenericValueCall(callExpr, context); ok {
+		return rendered
+	}
+
 	// The call's `)` bounds the comments its argument list writes after its last argument (convExprList).
 	firstArg := token.NoPos
 
@@ -1324,6 +1330,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 					}
 				}
 			}
+		}
+
+		// A slice type parameter on either end, `T(s)` or `string(t)` with T ~[]byte (sliceTypeParamConversion.go).
+		if converted, ok := v.sliceTypeParamConversion(callExpr, arg, expr); ok {
+			return converted
 		}
 
 		if targetTypeName == "@string" {
@@ -3458,7 +3469,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				// `nuint`→`byte[]`, runtime/mbitmap `make([]byte, n/goarch.PtrSize)`); for a map/chan it is
 				// a direct `nuint`→`nint` CS1503. Cast such args to nint. A plain `int` (nint) or an untyped
 				// constant binds directly and is left alone.
-				if !isTypeParam && len(callExpr.Args) > 1 {
+				if len(callExpr.Args) > 1 {
 					switch typeParam.Underlying().(type) {
 					case *types.Slice, *types.Map, *types.Chan:
 						remainingArgs = v.makeLenArgs(callExpr.Args[1:])
@@ -4568,10 +4579,21 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		if funcName == "@unsafe.Offsetof" {
 			v.showWarning("Go code converted to C# using 'unsafe.Offsetof' may not produce same value as Go - verify usage: %s", v.getPrintedNode(callExpr))
 
-			if structType, fieldName, ok := v.unsafeFieldOperand(arg); ok {
+			if path, ok := v.unsafeFieldOperandPath(arg); ok {
 				// `unsafe.Offsetof(structValue.field)` to
-				// `@unsafe.Offsetof(typeof(StructType), "field")`
-				return fmt.Sprintf("%s(typeof(%s), \"%s\")", funcName, v.getCSharpTypeName(structType), fieldName)
+				// `@unsafe.Offsetof(typeof(StructType), "field")`, and a promoted field to the sum over its
+				// embedding chain
+				steps := make([]string, len(path))
+
+				for i, step := range path {
+					steps[i] = fmt.Sprintf("%s(typeof(%s), \"%s\")", funcName, v.getCSharpTypeName(step.structType), step.fieldName)
+				}
+
+				if len(steps) == 1 {
+					return steps[0]
+				}
+
+				return "(" + strings.Join(steps, " + ") + ")"
 			}
 
 			v.showWarning("Unexpected 'unsafe.Offsetof' argument format: %s", v.getPrintedNode(arg))
@@ -5963,7 +5985,12 @@ func (v *Visitor) makeLenArgs(args []ast.Expr) string {
 	for i, arg := range args {
 		argStr := v.convExpr(arg, nil)
 
-		if v.makeLenArgNeedsNintCast(arg) {
+		if tp, isTypeParam := types.Unalias(v.info.TypeOf(arg)).(*types.TypeParam); isTypeParam && typeParamIsInteger(tp) {
+			// An integer TYPE PARAMETER (`make([]T, n)` in `func iota[T constraints.Integer](n T) []T`) has no
+			// conversion to nint, so the call bound `slice<T>(T[])` and failed (CS1503). It takes the bridge an index
+			// of that type takes.
+			argStr = v.numericCastOperand(arg, argStr, "nint")
+		} else if v.makeLenArgNeedsNintCast(arg) {
 			// A NAMED numeric type (`type Hash uint`, crypto's maxHash in `make([]T, maxHash)`) renders
 			// as a [GoType] wrapper struct. Its `num:` wrapper converts to every basic numeric, so the
 			// cast is the plain `(nint)(maxHash)`. A wrapper without those operators (written over another
@@ -7457,6 +7484,13 @@ func (v *Visitor) getFunctionSignature(callExpr *ast.CallExpr) *types.Signature 
 		// Qualified identifiers and method calls
 		sel, ok := v.info.Selections[fun]
 		if ok {
+			// A METHOD EXPRESSION, `(*T).Sum(t, 1, 2)`, takes its receiver as the first argument, and
+			// the selection's own type is the signature that declares it.
+			if sel.Kind() == types.MethodExpr {
+				sig, _ := sel.Type().(*types.Signature)
+				return sig
+			}
+
 			// Method call
 			if fn, ok := sel.Obj().(*types.Func); ok {
 				return fn.Type().(*types.Signature)
@@ -8354,43 +8388,47 @@ func (v *Visitor) foldUnsafeConstBuiltin(callExpr *ast.CallExpr) (string, bool) 
 	return fmt.Sprintf("/* %s */ (%s)%d", strings.TrimSpace(v.getPrintedNode(callExpr)), csTypeName, value), true
 }
 
-// unsafeFieldOperand resolves an `unsafe.Offsetof` operand — Go requires the form
-// `structValue.field`, possibly reached through pointers and embedded fields — to the struct type
-// that DECLARES the field, plus the field's emitted C# name. Offsetof is relative to the
-// immediately enclosing struct, so a PROMOTED field is walked down its embedding chain and the
-// type returned is the one the field is actually declared in. The name is the emitted identifier
-// with any keyword escape removed, because reflection sees `@out` as `out`.
-func (v *Visitor) unsafeFieldOperand(arg ast.Expr) (types.Type, string, bool) {
-	selectorExpr, isSelector := arg.(*ast.SelectorExpr)
+// unsafeFieldStep is one field on the way to an `unsafe.Offsetof` operand: the struct type that declares it and its
+// emitted C# name, with any keyword escape removed, because reflection sees `@out` as `out`.
+type unsafeFieldStep struct {
+	structType types.Type
+	fieldName  string
+}
+
+// unsafeFieldOperandPath resolves an `unsafe.Offsetof` operand, which Go requires in the form `structValue.field`, to
+// the fields from structValue's own struct down to the field. The offset is relative to structValue, so for a PROMOTED
+// field it is the sum over the path: `Offsetof(d.B)` with B promoted from an embedded struct is that struct's offset in
+// d plus B's in the struct. Go refuses a path through an embedded pointer, so every step stays in one allocation.
+func (v *Visitor) unsafeFieldOperandPath(arg ast.Expr) ([]unsafeFieldStep, bool) {
+	selectorExpr, isSelector := ast.Unparen(arg).(*ast.SelectorExpr)
 
 	if !isSelector {
-		return nil, "", false
+		return nil, false
 	}
 
 	selection := v.info.Selections[selectorExpr]
 
 	if selection == nil || selection.Kind() != types.FieldVal {
-		return nil, "", false
+		return nil, false
 	}
+
+	var path []unsafeFieldStep
 
 	structType := unsafeOperandStructType(selection.Recv())
-	index := selection.Index()
 
-	for _, embedded := range index[:len(index)-1] {
+	for _, index := range selection.Index() {
 		structUnder, isStruct := structType.Underlying().(*types.Struct)
 
-		if !isStruct || embedded >= structUnder.NumFields() {
-			return nil, "", false
+		if !isStruct || index >= structUnder.NumFields() {
+			return nil, false
 		}
 
-		structType = unsafeOperandStructType(structUnder.Field(embedded).Type())
+		field := structUnder.Field(index)
+		path = append(path, unsafeFieldStep{structType, strings.TrimPrefix(getSanitizedIdentifier(field.Name()), "@")})
+		structType = field.Type()
 	}
 
-	if _, isStruct := structType.Underlying().(*types.Struct); !isStruct {
-		return nil, "", false
-	}
-
-	return structType, strings.TrimPrefix(getSanitizedIdentifier(selection.Obj().Name()), "@"), true
+	return path, true
 }
 
 // unsafeOperandStructType strips the implicit dereference a Go field selection performs through a

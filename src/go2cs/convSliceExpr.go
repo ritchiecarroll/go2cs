@@ -626,6 +626,11 @@ func (v *Visitor) fullValueIndexOperand(expr ast.Expr) string {
 
 			return fmt.Sprintf("(nint)(%s)", converted)
 		}
+
+		// An integer TYPE PARAMETER binds none of those overloads (CS1503) and takes the bridge a slice index takes.
+		if tp, ok := types.Unalias(exprType).(*types.TypeParam); ok && typeParamIsInteger(tp) {
+			return v.numericCastOperand(expr, converted, "nint")
+		}
 	}
 
 	return converted

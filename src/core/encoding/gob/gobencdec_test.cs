@@ -104,7 +104,7 @@ internal static ref readonly @string wrongLengthInArrayDecodeˢ => ref wrongLeng
 private static readonly @string wrongLengthInArrayDecodeˢᵇ = "wrong length in array decode"u8;
 
 internal static error GobDecode⁔(/*this*/ ref ArrayStruct a, slice<byte> data) {
-    if (len(data) != len(a.a)) {
+    if (len(data) != /* len(a.a) */ 8192) {
         return errors.New(wrongLengthInArrayDecodeˢ);
     }
     copy(a.a[..], data);
@@ -803,7 +803,7 @@ internal static (slice<byte> b, error e) GobEncode⁔(/*this*/ isZeroBugArray a)
 internal static error GobDecode⁔(/*this*/ ж<isZeroBugArray> Ꮡa, slice<byte> data) {
     ref var a = ref Ꮡa.DerefOrNull();
 
-    if (len(data) != 2) {
+    if (len(data) != /* len(a) */ 2) {
         return io.EOF;
     }
     a.Value[0] = data[0];

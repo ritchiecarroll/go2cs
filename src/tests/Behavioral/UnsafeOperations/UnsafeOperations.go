@@ -174,4 +174,6 @@ func main() {
 	f2 := Float64frombits(i2)
 	fmt.Println(i2)
 	fmt.Println(f2)
+
+	offsets()
 }

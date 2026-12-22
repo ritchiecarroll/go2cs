@@ -117,7 +117,7 @@ public static T /*v*/ Deferred<T, PTΔSetter>(@string s)
     ref var v = ref Ꮡv.ValueSlot;
 
     defer((ᴛ0, ᴛ1) => PTΔSetter.Set(ᴛ0, ᴛ1), Ꮡv, s, ref ᒐ);
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡv.ValueSlot; }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡv.ValueSlot.ΔCopy(); }
 
 public static partial T InGoroutine<T, PTΔSetter>(@string s)
     /* where PT : Setter[T] (erased: PT renders as ж<T>) */

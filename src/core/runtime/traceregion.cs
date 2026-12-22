@@ -62,7 +62,7 @@ internal static ж<notInHeap> alloc⁔(/*this*/ ж<traceRegionAlloc> Ꮡa, uintp
     ref var block = ref heap<ж<traceRegionAllocBlock>>(@unsafe.Pointer.To<traceRegionAllocBlock>(Ꮡa.Ꮡcurrent.Load()), out var Ꮡblock);
     if (block != nil) {
         var r = block.of(traceRegionAllocBlock.Ꮡoff).Add(n);
-        if (r <= (uintptr)len(block.data)) {
+        if (r <= (uintptr)/* len(block.data) */ 65520) {
             return block.at(traceRegionAllocBlock.Ꮡdata, (ulong)(r - n)).Reinterpret<byte, notInHeap>();
         }
     }
@@ -79,7 +79,7 @@ internal static ж<notInHeap> alloc⁔(/*this*/ ж<traceRegionAlloc> Ꮡa, uintp
         Ꮡblock.ValueSlot = @unsafe.Pointer.To<traceRegionAllocBlock>(Ꮡa.Ꮡcurrent.Load());
         if (Ꮡblock.ValueSlot != nil) {
             var r = Ꮡblock.ValueSlot.of(traceRegionAllocBlock.Ꮡoff).Add(n);
-            if (r <= (uintptr)len(Ꮡblock.ValueSlot.data)) {
+            if (r <= (uintptr)/* len(block.data) */ 65520) {
                 unlock(Ꮡa.Ꮡlock);
                 Ꮡx.ValueSlot = Ꮡblock.ValueSlot.at(traceRegionAllocBlock.Ꮡdata, (ulong)(r - n)).Reinterpret<byte, notInHeap>();
                 return;

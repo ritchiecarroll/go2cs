@@ -405,6 +405,16 @@
   ([Tuning](Tuning.md#native-aot-concurrent-gc)). The JIT keeps the .NET default.
   <!-- golib buildTransitive/go.lib.aot.targets, pinned by TestRecurseLocalRefsImportTheAotFoldDefault; owner ruling
        relayed by COORD 2026-12-15; readings in Tuning.md's comment beside the section. -->
+- SEAT claude/p5-generic-defined-container — **A type defined over an instantiated generic slice, map or array
+  builds.** With `type list[T any] []T`, `type ints list[int]` failed to build (CS0246), and over another package's
+  `type Dict[K comparable, V any] map[K]V`, `type scores lib.Dict[string, int]` had no index or `len` (CS0021,
+  CS0315). Each is now made, indexed, appended to and ranged as in Go.
+  <!-- go2cs-gen TypeGenerator reads the base at the definition's arguments; row DefinedOverGenericContainer,
+       GenericDefinedContainerWrapperTests. -->
+- SEAT claude/p5-local-generic-type — **A generic type declared inside a function builds.** With
+  `type LS[T any] []T` written in `main`, every use of `LS[int]` named a type nothing declared (CS0246). One
+  that names a type parameter of a generic function around it still does not build.
+  <!-- converter genericDeclarationName / liftedGenericName; row LocalGenericTypes, TestLocalGenericTypeNamesItsLift. -->
 - SEAT claude/p5-assert-exact-types — **A type assertion tells arrays of different lengths apart, and related func
   types.** `v.([4]int)` succeeded for a `[3]int`, and `case func() any:` took a `func() error`. Each now answers as
   Go does, for a slice, pointer or map of such an array too, and a failed assertion to an array leaves a zero value
@@ -558,6 +568,13 @@
   error.
   <!-- P3's review of claude/c2-chan-direction-literals (F1, F2 and its variadic note); src/go2cs/chanDirectionCargo.go
        markChanDirNarrowSlots and chanDirNarrowedValue; behavioral row ChanDirectionLiterals (followups.go). -->
+- SEAT claude/c2-chan-direction-assert — **A type assertion tells `chan int`, `<-chan int` and `chan<- int` apart.** With
+  `v` holding a `<-chan int`, `v.(chan int)` succeeded, so a program could send on a receive-only channel; now `ok` is
+  false, or the assertion panics with Go's text. A `case chan int:` in a type switch, `==` between two interfaces and a
+  `map[any]` key follow the direction as well. A nil directional channel that nothing was stored into
+  has its own type too, and narrowing a `chan (<-chan int)` keeps the inner direction.
+  <!-- golib _ᶜʰ (builtin.ChanAssertions.cs), channel.HasDirection(s) and GoEquals; behavioral row ChanDirectionAssert;
+       GolibTests ChanAssertionTests; converter TestChanTypeAssertForms. -->
 - SEAT claude/p2-foreign-unexported-promotion — **A type that implements another package's sealed interface by embedding
   converts.** etcd's client has one: `type retryOption struct{ grpc.EmptyCallOption; … }` meets grpc's `CallOption`
   through two unexported methods it promotes, and converting it stopped with `GO2CS2016`. It now converts, and grpc
@@ -585,3 +602,60 @@
   as in Go.
   <!-- src/go2cs/convStarExpr.go, the parameter shortcut's lambda arm, which now has the ref-lowered guard convIdent's has;
        behavioral row DeferDerefParam. Found as A's NOTE 2 on the L1 follow-ups (a ***int parameter); G, 2026-12-21. -->
+- SEAT claude/p3-constant-expressions — **A constant expression keeps Go's type and value where C# computed
+  another.** A computed constant of a small integer type passed to an interface or a type parameter
+  arrived as an `int32`: `any(uint8(3) + 1)`, `gen(uint16(1) + 1)`, `panic(bb + 1)` for a byte constant `bb`; and
+  with `const nm Name = "nm"`, `gen(nm + "y")` arrived as a `string`. Each now has its Go type. An untyped constant
+  that passes through a value past 64 bits printed the wrong number: `(1<<100)>>98` printed 0, and now prints 4.
+  And five forms did not build: `var min int64 = -(1 << 63)`, `var h uint64 = 0xffffffff * 0xffffffff`,
+  `var sum uint64 = 4000000000 + 4000000000` (CS0220), `var x uint32 = (1 << 64) >> 40` (CS0266) and `1.0 << 3`
+  (CS0019). Three more, of the same kind. `-0x8000000000000000 >> 63`, the int64 minimum as the operand of a
+  larger constant, did not build (CS0023). `min(u8c + 1, 9)` for a
+  `uint8` constant `u8c` was an `int32` in an interface. And a constant right shift was taken at the wrong width:
+  `300 >> 40` was 1 (Go: 0), `var s int8 = 0x4000000000000000 >> 60` was 0 (Go: 4), and
+  `var hi int16 = 0x12345678 >> 16` did not build (CS0221). A constant is folded to a literal only where C# has no
+  way to compute the step; elsewhere the Go expression stays, with a cast where the type was lost.
+  <!-- narrowArithmeticOperations.go narrowConstantProducer / narrowConstantReachesTypeSlot; convBinaryExpr.go
+       overflowingConstLiteral, constExprOperandExceeds, uintLiteralArithmeticOverflowsUint32,
+       floatLiteralShiftOperand, concatYieldsNamedString, constShiftOperandOutsideType, constRshMaskedReceiver;
+       convUnaryExpr.go. Unit tests constExprTypeAndValue_test.go; behavioral rows ConstExprTypeSlots,
+       ConstExprTypeSlotKinds, ConstStepPastInt64, ConstExprCSharpRefuses, ConstSignLedOperand,
+       ConstShiftAtOperandWidth. The first three and the int64 minimum found by C4 on the T39 tree, COORD
+       223407Z and 231243Z 2026-12-21; the shift width by the seat's own probes. The cast of a negative left
+       operand, `(nint)(-8) & 0xff`, is claude/c3-negative-operand-cast, row NegativeConstOperand;
+       ConstSignLedOperand adds forms. -->
+- SEAT claude/r-conformance-small — **Fixed: the error of a failed type assertion between two types of one name could
+  not be read.** With a `type T` declared in two functions, `x.(T)` on the other one's value panicked as it should, but
+  calling `Error()` on the recovered value panicked again. It now reads as in Go: `interface conversion: interface {} is
+  main.T, not main.T (types from different scopes)`.
+  <!-- runtime rtype.pkgpath, src/core/runtime/typestring_impl.cs; behavioral row ParenthesizedTypeAssertion
+       (samename.go). Found by Go's test/fixedbugs/issue26094.go. -->
+- SEAT claude/r-conformance-small — **Fixed: `unsafe.Offsetof` of a promoted field in a generic function.** For
+  `type S[K any] struct{ A K; Embedded }`, `unsafe.Offsetof(d.B)` with `B` in `Embedded` gave the offset inside
+  `Embedded`; it now counts from `d`, as in Go. Outside generic code the value was already right.
+  <!-- convCallExpr.go unsafeFieldOperandPath and unsafe.cs Offsetof; behavioral row UnsafeOperations (offsetof.go).
+       Found by Go's test/fixedbugs/issue53137.go. -->
+- SEAT claude/i9-map-comma-ok-copy — **Fixed: a write to `v` after `v, ok := m[k]` changed the map.** With `m` a
+  `map[string][2]int`, `if v, ok := m[k]; ok { v[0] = 9 }` wrote into `m[k]`, with no error, and in a loop
+  `for v, ok := m[k]; ok; v, ok = m[next]` the next read was stored over the first entry. It held for every value that is
+  an array or a struct with an array field, and in generic code, such as a cache's `Get`. `v` is now a copy, as in Go. A
+  map of anything else converts and runs as before.
+  <!-- src/go2cs/arrayCloneOperations.go commaOkValueCopy, golib ArrayExtensions.ΔCopy over the pair; behavioral row
+       MapCommaOkArrayCopy, converter TestACommaOkMapReadCopiesAnArrayValue, GolibTests MapCommaOkCopyTests. Found by i9
+       reviewing claude/h-array-storage. COORD, 2026-12-22. -->
+- SEAT claude/p3-masked-shift-width — **Fixed: `1 << (n & 63)` shifted in 32 bits.** A constant shifted by a count
+  that a mask or a modulo bounds, in a place where Go gives the shift type `int`, was computed in C#'s 32-bit `int`:
+  with `n := 40`, `x := 1 << (n & 63)` gave 256 where Go gives 1099511627776, 31 gave -2147483648 and 32 gave 1, with
+  no error. `mask := 1<<(n&63) - 1`, `x |= 1 << (n & 63)`, an argument, a result and `any(1 << (n & 63))` (which held
+  an int32) were wrong the same way. They now shift at `int`'s width. A typed left operand (`uint64(1) << …`), an
+  `int64`, `uint` or `uintptr` context and a count with no mask were already right.
+  <!-- src/go2cs/convBinaryExpr.go boundedShiftLeavesInt32; behavioral row ShiftBoundedCountWidth; unit test
+       TestBoundedShiftOfUntypedConstantRunsAtIntWidth. Found by the account A reviewer's generated probe, COORD
+       20261222T120902Z. Present at master too. -->
+- SEAT claude/p2-value-constraint-proxy — **A func type, or another package's value type, satisfies a method
+  constraint.** `func show[S fmt.Stringer](s S)` called with a `time.Duration`, or `func run[S Server](s S)` called with
+  an `http.HandlerFunc`-style func type, stopped the C# build with CS0311 or CS0315. Both now build and answer as in Go,
+  for a generic type as well (`set[time.Month]`), and for most calls of another package's generic function
+  ([the ones that remain](KnownIssues.md#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build)).
+  <!-- src/go2cs/shapeWitnessValuePair.go and foreignGenericValueCall.go; behavioral rows ValueTypeMethodConstraint and
+       ForeignValueTypeConstraint. COORD 20261222T003228Z finding 1. -->

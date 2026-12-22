@@ -125,7 +125,7 @@ public static void TestPallocBitsAllocRange(ж<testing.T> t) {
 internal static void invertPallocBits(ж<global::go.runtime_internal_test_package.PallocBits> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
-    foreach (var i in range(8)) {
+    foreach (var i in range(/* b */ 8)) {
         b[i] = ~b[i];
     }
 }
@@ -384,7 +384,7 @@ public static void BenchmarkPallocBitsSummarize(ж<testing.B> b) {
     ]);
     foreach (var (_, p) in range(patterns)) {
         var buf = @new<global::go.runtime_internal_test_package.PallocBits>();
-        for (nint i = 0; i < 8; i++) {
+        for (nint i = 0; i < /* len(buf) */ 8; i++) {
             buf.Value[i] = p;
         }
         var bufʗ1 = buf;

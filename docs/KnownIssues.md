@@ -343,9 +343,9 @@ two container types equal. Two things follow. A cure is planned for a later rele
   `chan (<-chan int)`, and `Call` of a `func(<-chan int)`. Go runs all five. The panic names the types, for example
   `reflect.Value.SetMapIndex: value of type chan int is not assignable to type chan int`.
 
-A struct field, and a variable set through a pointer to it, answer as in Go. A directional channel that is nil because
-nothing was stored into it (an element of `make([]<-chan int, 2)`, a map miss, a receive from a closed channel) also
-prints `chan int`. Workarounds: for reading, ask the value again,
+A struct field, and a variable set through a pointer to it, answer as in Go. A nil directional channel has nothing on it
+to ask: one that `reflect` reads from a slice or a map, or that a generic function receives as its `T` and converts to
+`any`, asserts and prints as `chan int`. Workarounds: for reading, ask the value again,
 `e = reflect.ValueOf(e.Interface())`, and its type and its answers are Go's. For writing, store the channel in Go code
 (`m[k] = recv`, `s = append(s, recv)`) or call the func directly.
 <!-- 2026-12-21 (C2, claude/c2-chan-direction-literals), replacing i9's 2026-12-20 entry "A channel converted to one direction is
@@ -1540,6 +1540,22 @@ its own, which must not run unless the left operand lets it, so the statement ke
      SpreadCalleeOrder/spreadleft.go (printed g,idx,f at 876b7ea5fc); the pin in
      TestSpreadInACommaOkFormOrdersItsOperand now holds the cured order. Only the later-spread shape remains. -->
 
+## A func variable called with arguments that replace it runs the old function {#a-func-value-replaced-by-its-own-arguments}
+
+**Symptom.** A call through a func variable, a func field or an element has an argument whose call assigns that same
+variable, as in `h.f(h.reset())` where `reset` sets `h.f`. Go calls the new function; the converted program calls the
+old one.
+
+**Cause.** gc reads a func value that runs no call itself after the arguments, and C# reads it before them. Moving the
+arguments ahead of every call through a func field would make common code harder to read for a shape that is very rare.
+A callee that runs a call, `runs()[0](one())`, keeps gc's order
+([A spread call's callee or receiver runs before the spread](ConversionStrategies-Reference/multi-assignment.md#a-spread-calls-callee-or-receiver-runs-before-the-spread)).
+
+**Workaround.** Evaluate the argument first: `n := h.reset()` and then `h.f(n)`.
+<!-- C3, 2026-12-22, found beside claude/c3-callee-value-order (Go's test/fixedbugs/issue50672.go). The Go specification
+     orders the calls and leaves the read of the variable open; go1.26.12 reads it last. docs/DESIGN-operand-order.md
+     already ruled that a func variable stays in place. Pinned by TestAFuncVariableStaysAheadOfItsArguments. -->
+
 ## A method value in the index of `x++` or `x--` sees later writes to its receiver {#a-method-value-in-the-index-of-an-increment-sees-later-writes}
 
 **Symptom.** An increment or decrement statement's index saves a method value whose receiver is a value, and a later
@@ -2082,12 +2098,36 @@ defines the type.
      already declared `type LP lib.PA` as `partial class LP /*ж<nint>*/` through visitIdent's definedOverNamedPointer,
      written through; it left the refusal, and the row's LP line pins it. -->
 
+## A few calls that give another package's generic a value type do not build {#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build}
+
+A generic function with a method constraint takes a func type, or a value type of another package, as its type
+argument (`lib.Describe(time.Second)` against `func Describe[S fmt.Stringer](s S) string`). Some calls still fail to
+build with CS0315 or CS0311. Where the generic function is in another package:
+
+- Its body names its type parameter, or hands it to a generic function whose body does: `var s S`, `make([]S, 0)`,
+  `any(x).(S)`, or a named result of type `S`.
+- It is used as a value: `f := lib.Describe[time.Duration]`.
+- Its signature puts the type parameter inside a map, a pointer, a channel or a func type.
+
+In any package, a constraint with a type term beside its method (`interface{ ~int64; String() string }`) does not take
+another package's value type.
+
+**Workaround.** Name the constraint as the type argument, `lib.Describe[fmt.Stringer](time.Second)`, where the function
+only calls the methods. For a function value, wrap the call in a func literal
+(`f := func(d time.Duration) string { return lib.Describe(d) }`). Otherwise, give the function a type of your own
+package: `type seconds time.Duration` with a `String` method satisfies the clause.
+<!-- 2026-12-22 (P2, seat claude/p2-value-constraint-proxy, COORD 20261222T003228Z finding 1). The rest of the family is
+     fixed: see "With go2cs 1.26.12.1 or earlier, a func type or another package's value type under a method constraint
+     does not build" below. The callee was compiled with `where S : fmt.Stringer`, so a caller cannot add a witness; the
+     interface instantiation is used only where the body cannot tell S from the interface (foreignValueBodyAgrees,
+     src/go2cs/foreignGenericValueCall.go). Pin: TestForeignValueConstraintOpenShapes. -->
+
 ## A few generic shapes declared inside a function do not build {#a-few-generic-shapes-declared-inside-a-function-do-not-build}
 
 **Symptom.** The converted package fails to build (CS0246, CS1503, CS1061 or CS0029) at one of these Go shapes:
 
-- a generic type declared inside a function and instantiated there:
-  `func run[T any](v T) { type L[K any] struct{ K K }; l := L[T]{v} }`;
+- a generic type that is declared inside a generic function and names one of that function's type parameters:
+  `func run[T any](v T) { type L[K any] struct{ k K; t T }; l := L[int]{1, v} }`;
 - a local alias of an anonymous struct over the function's type parameters:
   `type pair = struct{ K K; V V }` inside `func f[K comparable, V any]`;
 - two generic functions that return the same anonymous struct with their type parameters in a different
@@ -2101,8 +2141,8 @@ defines the type.
 **Cause.** go2cs gives an anonymous or local type in a generic function a C# name of its own with the function's
 type parameters (`pairs_R0<K, V>`). Go treats the struct as one type whatever its spelling; in C# the lifted
 type and the same struct written with concrete types are two types, and a local alias cannot carry type
-parameters at all. The first shape and the shape with the parameters in a different order name the lift by the
-wrong spelling or parameter order.
+parameters at all. The first shape's lift does not declare the function's parameter, and the shape with the
+parameters in a different order names the lift with its arguments in the wrong order.
 
 **Workaround.** Declare the type at package level, as a named generic type (`type pair[K comparable, V any]
 struct{ K K; V V }`), and use it in every place the anonymous struct appeared.
@@ -2124,7 +2164,9 @@ Each shape fails at build time; none builds and then runs differently.
      2026-12-18 (P1, pair A fold 2 on claude/p1-pair-a): shape (3) is cured and its line retired. The field-rename
      walk (liftCapturedTypeParams, liftedTypeParams.go) now descends through a function-local named type, so outer's
      field K is renamed ΔK and the lift declares K once. CS0102 left the symptom list with it. Pin 3 is removed; the
-     row GenericLiftAndDeepEmbed carries the shape (fieldThroughLocal), output-compared against go run. -->
+     row GenericLiftAndDeepEmbed carries the shape (fieldThroughLocal), output-compared against go run.
+     2026-12-22 (P5, claude/p5-local-generic-type): shape (1) is cured for a local generic type that names only its own
+     parameters, in any function (row LocalGenericTypes); the entry and pin 1 now state the case left. -->
 
 ## A type declared in a generic function that leaves out a type parameter is shared by its instantiations {#a-type-declared-in-a-generic-function-that-leaves-out-a-type-parameter}
 
@@ -3962,20 +4004,19 @@ another package takes it; a call is not warned.
      a struct inferred from a local variable, and the second package renders its own. The written form is pinned by
      TestFuncValueWarnsAnAnonymousStructTypeArgument. -->
 
-## The same anonymous struct written in two functions compares unequal in an interface {#the-same-anonymous-struct-written-in-two-functions-compares-unequal-in-an-interface}
+## The same anonymous struct written in two functions is two types to `reflect`, and behind a pointer, slice, map, channel or func {#the-same-anonymous-struct-written-in-two-functions-compares-unequal-in-an-interface}
 
 **Symptom.** Two functions each write the anonymous struct type `struct{ X, Y int }`, and values of it are kept in
-`any` (or in another interface). Go has one type there. The converted program treats the values as two types where it
-compares them as interface values, with no error:
+`any` (or in another interface). Go has one type there. The converted program treats the values as two types here, with
+no error:
 
-- `a() == b()` is false, where Go compares the fields;
-- a map with interface keys does not find an entry stored under the other function's value, and stores a second one;
 - `reflect.TypeOf` gives two types, and `reflect.DeepEqual` is false;
 - a type assertion or a type-switch case for a pointer, slice, map, channel or func over the struct, such as
   `*struct{ X int }`, `[]struct{ X int }` or `map[string]struct{ X int }`, does not match.
 
 A type assertion or a type-switch case for the struct itself, `v, ok := a().(struct{ X, Y int })`, compares the fields'
-names, order, types, tags and embedding, and matches a value from either function. Two cases differ from Go:
+names, order, types, tags and embedding, and matches a value from either function. So do `a() == b()` and a map with
+interface keys, which compare the fields of the two values. Two cases of the assertion differ from Go:
 
 - **It stops where a field refers to another anonymous struct.** `[]struct{ N int }` or `*struct{ N int }` has a C# type
   in each function too (`[]interface{ M() }`, in each package). A nil field is carried across, and so is an array, element
@@ -3990,9 +4031,9 @@ names, order, types, tags and embedding, and matches a value from either functio
     `chan chan int`;
   - a defined type over `any` inside another type: `[]T` with `type T any`, and `[]any`.
 
-**Cause.** go2cs writes a C# struct for an anonymous struct in each function that spells it, and .NET compares two boxed
-values of different structs as unequal. An assertion to the struct compares the two types field by field and copies the
-value across.
+**Cause.** go2cs writes a C# struct for an anonymous struct in each function that spells it. An assertion to the struct
+and an interface comparison compare the two types field by field; `reflect` and an assertion to a type built from the
+struct do not.
 
 **Workaround.** Name the struct type once (`type point struct{ X, Y int }`, or the alias `type point = struct{ X, Y int }`
 to keep it anonymous) at package level, and use that name in every function.
@@ -4000,7 +4041,8 @@ to keep it anonymous) at package level, and use that name in every function.
      functions; every line above is a line of it. The alias form is in the probe too and compares equal. The assertion
      and the case label are row AnonStructAssertIdentity. Fields that refer to another anonymous struct (C3, seat
      claude/c3-anon-struct-assert-fold, 2026-12-22): row AnonStructAssertFieldTypes for what is carried, GolibTests
-     AnonymousStructAssertTests for the panic. The four matches Go refuses were measured on linux/amd64 beside go run. -->
+     AnonymousStructAssertTests for the panic. `==` and interface map keys (C3, claude/c3-anon-struct-equality,
+     2026-12-22): row AnonStructEquality; both were listed here before. The four matches Go refuses were measured on linux/amd64 beside go run. -->
 
 ## A method value of a method a generic or function-local defined type promotes does not build {#a-method-value-of-a-method-a-generic-or-function-local-defined-type-promotes-does-not-build}
 
@@ -4060,6 +4102,15 @@ Workaround: write the implicit form, `f := p.Set` or `p.Keep(v)`, or wrap the me
      no field is selected off the dereference, so it is the same receiver-FORM choice as the method value, not a path
      rewrite. Measured at f1e5501526 (runs/dset/km): `p.nilcheck().Keep(v)` in a `this ref plain p` method, while
      `p.Keep(v)` takes the box. Pinned by the same test. -->
+
+## After a `//line` comment, `runtime.Caller` reports the real file with the comment's line number {#line-comment-names-another-file}
+
+Go's `//line gram.y:123` comment, which code generators such as goyacc write, renames the lines after it: a
+`runtime.Caller`, a stack trace or a panic there reads `gram.y:123`. The converted program takes the line number from the
+comment and keeps the name of the Go file it was converted from, `parser.go:123`. The program itself runs as in Go. Read
+the number against the file the comment names.
+<!-- 2026-12-22 (lane R; COORD 20261222T092610Z ruled it one line here): Go's test/fixedbugs/issue18149.go and
+     issue22662.go, at c166309560. The position map records one Go file per converted file. -->
 
 ## Taking an address through a nil embedded pointer panics at the first use {#address-through-a-nil-embedded-pointer}
 
@@ -4282,6 +4333,26 @@ package and convert that. For a pointer to an unexported type, export the type. 
      Workaround (convert at a concrete type, outside the generic function) built only on master after L4d; in
      1.26.12.1 the concrete form fails with CS0305, so the entry's workaround is now a different form, read and not
      built at that release. The anchor is unchanged. -->
+
+## With go2cs 1.26.12.1 or earlier, a func type or another package's value type under a method constraint does not build {#with-go2cs-126121-or-earlier-a-value-type-under-a-method-constraint-does-not-build}
+
+**Symptom.** A generic function or type whose type parameter has a method constraint is given a func type with
+methods (`run(HandlerFunc(f))` against `func run[S Server](s S)`) or a value type of another package
+(`show(time.Second)` against `func show[S fmt.Stringer](s S)`). The converted project fails to build with CS0311 or
+CS0315: there is no implicit reference or boxing conversion from the type to the interface.
+
+**Cause.** The constraint converted to a C# `where S : Server` clause, which only a type that names the interface
+satisfies. A func type converts to a delegate, which implements no interface, and another package's struct was compiled
+without knowing this one.
+
+**Fix.** Re-convert with a go2cs release after 1.26.12.1. The generic function takes a shape witness for such a call, as
+it does for a pointer ([the reference](ConversionStrategies-Reference/generic-constraints.md#a-value-whose-c-type-cannot-implement-the-constraint-takes-a-pair-witness)).
+Another package's generic function is called with the interface as its type argument, except in
+[a few shapes](#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build).
+
+**Workaround.** Name the constraint as the type argument: `show[fmt.Stringer](time.Second)`.
+<!-- 2026-12-22 (P2, seat claude/p2-value-constraint-proxy). Rows ValueTypeMethodConstraint and
+     ForeignValueTypeConstraint; the red reading at the seat base is in the seat's post. -->
 
 ## With go2cs 1.26.11.1 or earlier, a constraint written through an alias of comparable does not compile {#with-go2cs-126111-or-earlier-a-constraint-written-through-an-alias-of-comparable-does-not-compile}
 

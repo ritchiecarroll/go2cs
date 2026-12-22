@@ -42,8 +42,7 @@ internal static void testResponseControllerFlush(ж<testing.T> t, testMode mode)
     if (err != nil) {
         t.Fatalf("unexpected connection error: %v", err);
     }
-    var resʗ1 = res;
-    deferᶠ(resʗ1.Body.Close, ref ᒐ);
+    deferᶠ(res.Body.Close, ref ᒐ);
 
     var buf = new slice<byte>(16);
     (var n, err) = res.Body.Read(buf);
@@ -131,8 +130,7 @@ internal static void testResponseControllerSetPastWriteDeadline(ж<testing.T> t,
     if (err != nil) {
         t.Fatalf("unexpected connection error: %v", err);
     }
-    var resʗ1 = res;
-    deferᶠ(resʗ1.Body.Close, ref ᒐ);
+    deferᶠ(res.Body.Close, ref ᒐ);
     var (b, _) = io.ReadAll(res.Body);
     if (((sstring)b) != "one"u8) {
         t.Errorf("unexpected body: %q", (@string)b);
@@ -166,8 +164,7 @@ internal static void testResponseControllerSetFutureWriteDeadline(ж<testing.T> 
     if (err != nil) {
         t.Fatalf("unexpected connection error: %v", err);
     }
-    var resʗ1 = res;
-    deferᶠ(resʗ1.Body.Close, ref ᒐ);
+    deferᶠ(res.Body.Close, ref ᒐ);
     (_, err) = io.Copy(io.Discard, res.Body);
     if (err == nil) {
         t.Errorf("client reading from truncated request body: got nil error, want non-nil");
@@ -256,8 +253,7 @@ internal static partial void testResponseControllerSetPastReadDeadline(ж<testin
     defer(Ꮡwg.Wait, ref ᒐ);
     var (res, err) = cst.c.Post(cst.ts.URL, textFooˢ, new io.PipeReaderжReader(pr));
     if (err == nil) {
-        var resʗ1 = res;
-        deferᶠ(resʗ1.Body.Close, ref ᒐ);
+        deferᶠ(res.Body.Close, ref ᒐ);
     }
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
@@ -288,8 +284,7 @@ internal static void testResponseControllerSetFutureReadDeadline(ж<testing.T> t
     if (err != nil) {
         t.Fatal(err);
     }
-    var resʗ1 = res;
-    deferᶠ(resʗ1.Body.Close, ref ᒐ);
+    deferᶠ(res.Body.Close, ref ᒐ);
     (var got, err) = io.ReadAll(res.Body);
     if (((sstring)got) != respBody || err != nil) {
         t.Errorf("client read response body: %q, %v; want %q, nil", (@string)got, err, respBody);
@@ -325,8 +320,7 @@ internal static void testWrappedResponseController(ж<testing.T> t, testMode mod
         t.Fatalf("unexpected connection error: %v", err);
     }
     io.Copy(io.Discard, res.Body);
-    var resʗ1 = res;
-    deferᶠ(resʗ1.Body.Close, ref ᒐ);
+    deferᶠ(res.Body.Close, ref ᒐ);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestResponseControllerEnableFullDuplex(ж<testing.T> t) {
@@ -361,8 +355,7 @@ internal static void testResponseControllerEnableFullDuplex(ж<testing.T> t, tes
     if (err != nil) {
         t.Fatal(err);
     }
-    var resʗ1 = res;
-    deferᶠ(resʗ1.Body.Close, ref ᒐ);
+    deferᶠ(res.Body.Close, ref ᒐ);
     for (var i = (byte)0; i < 10; i++) {
         var (_, errΔ3) = pw.Write([i]); if (errΔ3 != nil) {
             t.Fatalf("Write: %v", errΔ3);

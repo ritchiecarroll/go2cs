@@ -63,8 +63,8 @@ public static void Drop<T>(this ref Bag<T> b, T item) {
 }
 
 public static (V, bool) Get<K, V>(this Index<K, V> ix, K key) {
-    var (value, ok) = ix[key, builtin.GoZero<V>, ꟷ];
-    return (value.ΔCopy(), ok);
+    var (value, ok) = ix[key, builtin.GoZero<V>, ꟷ].ΔCopy();
+    return (value, ok);
 }
 
 public static void Put<K, V>(this ref Index<K, V> ix, K key, V value) {

@@ -1,6 +1,7 @@
 namespace go;
 
 using fmt = fmt_package;
+using @unsafe = unsafe_package;
 
 partial class main_package {
 
@@ -56,6 +57,12 @@ partial struct underscored {
 
 partial struct underscoredEmbed {
     /*embed*/ internal underscored underscored;
+}
+
+partial struct bits {
+    internal int32 a;
+    internal int32 _;
+    internal int32 b;
 }
 
 internal static nint noted(nint n) {
@@ -119,6 +126,12 @@ internal static void blankFields() { GoFrame ᒐ = default; try {
     var r = Ꮡe.of(underscoredEmbed.Ꮡ__);
     r.Value++;
     fmt.Println(w1.__, e.__, e == new underscoredEmbed(w1));
+
+    ref var b1 = ref heap<bits>(out var Ꮡb1);
+    b1 = new bits(a: 1, b: 2);
+    var b2 = new bits(a: 1, b: 2);
+    (@unsafe.Pointer.To<int32>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡb1), 4))).Value = 9;
+    fmt.Println(@unsafe.Pointer.LoadArray<int32>(@unsafe.Pointer.FromPinnedBox(Ꮡb1), 3), b1 == b2, AreEqual(((any)b1), ((any)b2)), len(new map<bits, bool>{[b1] = true, [b2] = true}));
 
     defer([GoFunc("blankFields.func1")] () => {
         fmt.Println(recover());

@@ -182,8 +182,8 @@ internal static (E, bool) get⁔<EI, E>(/*this*/ ref dataTable<EI, E> d, EI id)
             return (d.dense[(nint)(builtin.ConvertToUInt64<EI>(id))].ΔCopy(), true);
         }
     } else if (d.sparse != nil) {
-        var (data, ok) = d.sparse[id, ꟷ]; if (ok) {
-            return (data.ΔCopy(), true);
+        var (data, ok) = d.sparse[id, ꟷ].ΔCopy(); if (ok) {
+            return (data, true);
         }
     }
     return (@new<E>().ValueSlot, false);

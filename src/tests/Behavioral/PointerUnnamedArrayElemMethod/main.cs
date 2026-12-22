@@ -20,17 +20,15 @@ internal static ж<local> set(this ж<local> Ꮡv, ж<local> Ꮡx) {
 
 internal static void bump(this ref local v, nint k) { v.n += k; }
 
-internal static void sameDirect(/*[3]*/ ж<array<local>> Ꮡe) {
-    ref var e = ref Ꮡe.DerefOrNull();
-
-    Ꮡe.at<local>(0).set(Ꮡ(new local(n: 10)));
-    Ꮡ(e).at<local>(1).set(Ꮡ(new local(n: 11)));
+internal static void sameDirect(/*[3]*/ ж<array<local>> e) {
+    e.at<local>(0).set(Ꮡ(new local(n: 10)));
+    e.at<local>(1).set(Ꮡ(new local(n: 11)));
     foreach (var i in range(/* e */ 3)) {
         if (i == 2) {
-            Ꮡe.at<local>(i).set(Ꮡ(new local(n: 12)));
+            e.at<local>(i).set(Ꮡ(new local(n: 12)));
         }
     }
-    var p = Ꮡe.at<local>(0).set(Ꮡ(new local(n: 20)));
+    var p = e.at<local>(0).set(Ꮡ(new local(n: 20)));
     p.bump(5);
 }
 
@@ -44,17 +42,15 @@ internal static void sameRef(/*[3]*/ ж<array<local>> Ꮡe) {
     }
 }
 
-internal static void crossDirect(/*[3]*/ ж<array<lib.Elem>> Ꮡe) {
-    ref var e = ref Ꮡe.DerefOrNull();
-
-    Ꮡe.at<lib.Elem>(0).Set(Ꮡ(new lib.Elem(N: 30)));
-    Ꮡ(e).at<lib.Elem>(1).Set(Ꮡ(new lib.Elem(N: 31)));
+internal static void crossDirect(/*[3]*/ ж<array<lib.Elem>> e) {
+    e.at<lib.Elem>(0).Set(Ꮡ(new lib.Elem(N: 30)));
+    e.at<lib.Elem>(1).Set(Ꮡ(new lib.Elem(N: 31)));
     foreach (var i in range(/* e */ 3)) {
         if (i == 2) {
-            Ꮡe.at<lib.Elem>(i).Set(Ꮡ(new lib.Elem(N: 32)));
+            e.at<lib.Elem>(i).Set(Ꮡ(new lib.Elem(N: 32)));
         }
     }
-    var p = Ꮡe.at<lib.Elem>(1).Set(Ꮡ(new lib.Elem(N: 40)));
+    var p = e.at<lib.Elem>(1).Set(Ꮡ(new lib.Elem(N: 40)));
     p.Bump(7);
 }
 

@@ -344,6 +344,7 @@ var golibBuiltinMembers = nameSet(
 	"Goschedꞏtwin",
 	"Implements",
 	"LiteralByteAt",
+	"MapRef",
 	"MapToType",
 	"NativeArrayPointer",
 	"NativeFieldArrayPointer",

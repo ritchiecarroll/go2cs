@@ -34,8 +34,8 @@ public static T Zero<K, T>(this ref Table<K, T> t) {
 }
 
 public static (T, bool) Get<K, T>(this ref Table<K, T> t, K k) {
-    var (v, ok) = t.m[k, builtin.GoZero<T>, ꟷ];
-    return (v.ΔCopy(), ok);
+    var (v, ok) = t.m[k, builtin.GoZero<T>, ꟷ].ΔCopy();
+    return (v, ok);
 }
 
 public static (T, bool) GetCell<K, T>(this ref Table<K, T> t, K k) {
@@ -79,7 +79,7 @@ public static T /*v*/ DeferNamed<K, T>(this ref Table<K, T> t) { heap(builtin.Go
     defer([GoFunc("(*Table[...]).DeferNamed.func1")] () => {
         _ = Ꮡv;
     }, ref ᒐ);
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡv.ValueSlot; }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡv.ValueSlot.ΔCopy(); }
 
 public static bool Has<K, T>(this ref Table<K, T> t, K k) {
     var (_, ok) = t.m[k, ꟷ];
@@ -87,8 +87,8 @@ public static bool Has<K, T>(this ref Table<K, T> t, K k) {
 }
 
 public static @string Lookup<K, T>(this ref Table<K, T> t, K k) {
-    var (v, ok) = t.m[k, ꟷ]; if (ok) {
-        return fmt.Sprint((v.ΔCopy()).OrTypedNilOf());
+    var (v, ok) = t.m[k, ꟷ].ΔCopy(); if (ok) {
+        return fmt.Sprint((v).OrTypedNilOf());
     }
 
     return "missing";
@@ -121,7 +121,7 @@ public static (V v, bool ok) Get<K, V>(this ref Cache<K, V> c, K k) {
     V v = builtin.GoZero<V>();
     bool ok = default;
 
-    (v, ok) = c.m[k, builtin.GoZero<V>, ꟷ];
+    (v, ok) = c.m[k, builtin.GoZero<V>, ꟷ].ΔCopy();
     return (v, ok);
 }
 
