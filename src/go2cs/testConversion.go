@@ -5238,9 +5238,9 @@ func writeTestHost(outputPath, namespace, importPath string, declarations []test
 	if len(importInits) > 0 {
 		b.WriteString("\r\n    // Go initializes these packages before the test files' own package-level variables. This runs first of the\r\n")
 		b.WriteString("    // assembly's module initializers, in a class that holds no Go variable.\r\n")
-		// One call: builtin.initPackages loads every module before it runs the first initialization.
-		b.WriteString(fmt.Sprintf("    [GoInit] internal static void init%simports() => global::go.builtin.initPackages(\r\n", TempVarMarker+TempVarMarker))
-		b.WriteString("        typeof(" + strings.Join(importInits, "),\r\n        typeof(") + "));\r\n")
+		// One call, given a function: a method that names another module's class runs that module's initializer as it compiles.
+		b.WriteString(fmt.Sprintf("    [GoInit] internal static void init%simports() => global::go.builtin.initPackages(static () => [\r\n", TempVarMarker+TempVarMarker))
+		b.WriteString("        typeof(" + strings.Join(importInits, "),\r\n        typeof(") + ")]);\r\n")
 	}
 
 	b.WriteString("}\r\n")
