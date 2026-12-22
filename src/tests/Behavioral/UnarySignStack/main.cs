@@ -25,11 +25,11 @@ internal static void main() {
 
     Celsius c = 36.5D;
     fmt.Println(- -c, c);
-    fmt.Println(+ +c, c);
+    fmt.Println(c, c);
 
     Level l = 3;
     fmt.Println(- -l, l);
-    fmt.Println(+ +l, l);
+    fmt.Println(l, l);
 
     fmt.Println(-(-a), +(+a), a);
     fmt.Println(- - -a, + + +a, a);
