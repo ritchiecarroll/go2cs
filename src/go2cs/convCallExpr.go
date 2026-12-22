@@ -2182,6 +2182,12 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			// The POINTER twin of the same hop — `any(p)` boxes the pointer, so it carries its Go
 			// type across even when nil (see typedNilInterfaceBoxing.go).
 			expr = v.boxPointerIntoEmptyInterface(v.info.TypeOf(callExpr), arg, expr)
+
+			// A method value renders as a lambda, `any(t.M)`: a cast in front of a bare one takes its parameter
+			// list for the operand (`(any)(nint p1) => t.M(p1)`, CS1002).
+			if v.methodValueRendersAsLambda(arg, expr) {
+				expr = fmt.Sprintf("(%s)", expr)
+			}
 		}
 
 		// A conversion between two DIFFERENT NAMED types that share a COMPOSITE underlying (net/mail
