@@ -154,6 +154,7 @@ var nativeMints = map[string]interiorMintRow{
 	mintGolib + "ж.NativeArrayBox.cs|Over":                  {1, "carries: the anchor for retainedSource"},
 	mintGolib + "ж.NativeArrayBox.cs|ReadBoxSlot":           {1, "carries: the box's own anchor; a native struct window over the box's own address, decoded by value at once (reflect's *p)"},
 	mintGolib + "ж.NativeArrayBox.cs|TryGetNativeArrayView": {2, "carries: the box's own anchor, on both arms (a native struct window, and the native span)"},
+	mintGolib + "ж.NativeBox.cs|Onward":                     {1, "carries: the source this box carries, with the extent of its memory; null for a box with a pin, a token or no source"},
 	mintGolib + "ж.NativeDerivation.cs|Moved":               {1, "carries: NativeDerivation.Kept of what the pointer carried"},
 	mintGolib + "ж.NativePointerArrayBox.cs|Over":           {1, "C memory: the foreign pointer-array box itself"},
 	mintGolib + "ж.NativePointerArrayBox.cs|mint":           {1, "C memory: a foreign pointer word, read from memory the Go runtime did not allocate"},
@@ -175,6 +176,7 @@ var nativeMints = map[string]interiorMintRow{
 	mintUnsafe + "unsafe.cs|StructWindow": {1, "carries: the anchor for NativeDerivation.Kept of p, which the arm requires to be C memory alone (HeldSource null, " +
 		"no Go memory named): the view and element doors' native struct window (array-pointer doors, 23.8)"},
 	mintUnsafe + "unsafe.cs|Aliased": {2, "one carries: the anchor for NativeDerivation.Kept of the typed pointer the view or element door resolved (array-pointer doors, 4.3 and section 16); one has nothing to carry: a pointer with no source, over an address no Go value was registered at"},
+	mintUnsafe + "unsafe.cs|Moved":   {1, "carries: the FieldHold on the number field the pointer points at, which keeps the field's bytes still and knows their end"},
 	mintUnsafe + "unsafe.cs|PointerVariableAt": {1, "token: the word view of a pointer-, map-, channel- or func-typed variable (G1, and P5 step 2 for a field " +
 		"or element): the number is the variable's own registered order token, or a live token plus the field's offset, never an address, and " +
 		"the box carries the live variable the interior walk lands on at that number as its retainedSource"},
@@ -242,7 +244,8 @@ var pointerMints = map[string]interiorMintRow{
 		"word inside the run that box pins (a stored `Data += k`), with that box carried; or an immortal native copy's address, which " +
 		"never moves (docs/phase4/DESIGN-sqlite-ccgo-ts.md, QW-8). Any other box: today's number pointer, exactly `(@unsafe.Pointer)p.Data`, " +
 		"carrying nothing"},
-	mintUnsafe + "unsafe.cs|Moved":        {1, "token: token arithmetic over a source that holds a reference and so has no address; the root is kept"},
+	mintUnsafe + "unsafe.cs|Moved": {2, "one is a step from a moved pointer: YES, the address of the native box it carries, which keeps the " +
+		"source (NativeBox.Onward); one is a token: token arithmetic over a source that holds a reference and so has no address; the root is kept"},
 	mintUnsafe + "unsafe.cs|FromReferent": {1, "token: the referent's registered order token"},
 	mintUnsafe + "unsafe.cs|FromWord": {1, "the LOADED word: the number is what StoreWord stored in the slot, the BaseOf projection of the " +
 		"stored pointer: a pinned address (YES, pinned by the slot's bag entry for as long as the word is stored) or an order token " +
