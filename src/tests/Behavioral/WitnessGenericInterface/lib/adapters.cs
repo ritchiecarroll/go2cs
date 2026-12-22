@@ -37,16 +37,16 @@ public static partial void Both<A, B, AΔObject, BΔObject>(Handler<A> a, Handle
     b.OnAdd(y);
 }
 
-partial struct seen<T>
-    where T : Object
+partial struct seen<T, TΔObject>
+    where TΔObject : struct, ObjectΔshape<T>
 {
     internal slice<@string> names;
 }
 
-internal static partial void OnAdd⁔<T>(/*this*/ ref seen<T> s, T o)
-    where T : Object
+internal static partial void OnAdd⁔<T, TΔObject>(/*this*/ ref seen<T, TΔObject> s, T o)
+    where TΔObject : struct, ObjectΔshape<T>
 {
-    var evalᴛ1 = o.Name();
+    var evalᴛ1 = TΔObject.Name(o);
     s.names = append(s.names, evalᴛ1);
 }
 
@@ -54,16 +54,16 @@ internal partial interface Locally_adder<T> /*dyn*/ {
     void OnAdd(T o);
 }
 
-public static partial @string Locally<T>(T o)
-    where T : Object
+public static partial @string Locally<T, TΔObject>(T o)
+    where TΔObject : struct, ObjectΔshape<T>
 {
     o = o.ΔCopy();
 
-    var s = Ꮡ(new seen<T>());
-    Locally_adder<T> a = new seenжLocally_adder<T>(s);
+    var s = Ꮡ(new seen<T, TΔObject>());
+    Locally_adder<T> a = new seenжLocally_adder<T, TΔObject>(s);
     a.OnAdd(o);
 
-    Handler<T> h = new seenжHandler<T>(s);
+    Handler<T> h = new seenжHandler<T, TΔObject>(s);
     h.OnAdd(o);
 
     if (!((any)h)._<Locally_adder<T>>(out _)) {
