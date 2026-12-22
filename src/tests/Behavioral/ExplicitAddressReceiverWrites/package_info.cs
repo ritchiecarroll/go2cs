@@ -57,7 +57,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA4clKKCzKKCqoKAgICCgpCogoKAgICCgpAALDSigoKCqLqCgLaEgoKCloKCgpaCgJKCgoKCmIKCgoKCkJCCgoKCgpaCmIKCgoKCgoKAkoCSgoKCmICAgJCCgpCCgoCAgJCCgpCCgoKSgoKSgoKAgICQgoKQgpiCgoKCgoKCgoKCgoKCgoKCloKCgoKCgoKC", "32-34:1;40-42:1;82-82:1;100-100:1;114-114:2;134-134:3;135-135:4;143-145:5;147-149:6;158-160:7")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA4clKKCzKKCqoKAgICCgpCogoKAgICCgpAAOzSigoKCqLqCgLaEgoKCloKCgpaCgJKCgoKCmIKCgoKCkJCCgoKCgpaCmIKCgoKCgoKAkoCSgoKCmICAgJCCgpCCgoCAgJCCgpCCgoKSgoKSgoKAgICQgoKQgpiCgoKCgoKCgoKCgoKCgoKCloKCgoKCgoKC", "32-34:1;40-42:1;82-82:1;100-100:1;114-114:2;134-134:3;135-135:4;143-145:5;147-149:6;158-160:7")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -75,7 +75,7 @@ public static partial class main_package
     // <TypeAccessibility>
     [GoBoxViews] internal partial struct @base {}
     [GoBoxViews] internal partial struct defined {}
-    [GoValueClone("t")] internal partial struct gbase<T> {}
+    [GoBoxViews] [GoValueClone("t")] internal partial struct gbase<T> {}
     [GoBoxViews] internal partial struct gdefined<T> {}
     internal partial struct inner {}
     [GoBoxViews] internal partial struct outer {}
