@@ -929,7 +929,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         {
             nuint number = (nuint)p.Value.Value;
 
-            if (ManagedPointerTokens.IsNeverRegistered(number) || !ManagedPointerTokens.NamesNoUserMemory(number) && ManagedPointerTokens.Resolve(number) is null)
+            if (!ManagedPointerTokens.NamesNoUserMemory(number) && ManagedPointerTokens.Resolve(number) is null)
                 return ref Unsafe.AsRef<E>((void*)(number + (nuint)i * (nuint)Unsafe.SizeOf<E>()));
         }
 
@@ -2416,7 +2416,7 @@ public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.N
     // native (every pin registers; the audit's five uintptr-shaped watch sites never do, so they
     // surface at first read, named, rather than as corruption), and the mapping arm proceeds
     // exactly as before for the audit's 13 native sites, mmap first among them.
-    if (ptr.IsNative && (ManagedPointerTokens.IsNeverRegistered(ptr.NativeAddress) || ManagedPointerTokens.Resolve(ptr.NativeAddress) is null))
+    if (ptr.IsNative && ManagedPointerTokens.Resolve(ptr.NativeAddress) is null)
     {
         // C memory alone, over plain numbers: nothing holds it and nothing knows its end, so no question below has an answer.
         if (ptr is NativeBox<T> { IsCMemoryAlone: true } && !System.Runtime.CompilerServices.RuntimeHelpers.IsReferenceOrContainsReferences<T>())

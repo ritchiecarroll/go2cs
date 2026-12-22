@@ -546,7 +546,7 @@ namespace go;
 
         nuint allocationBase = number & ~(nuint)0xFFFFFFFFu;
 
-        if (allocationBase == 0 || allocationBase == number)
+        if (allocationBase == 0 || allocationBase == number || IsNeverRegistered(allocationBase))
             return false;
 
         return s_table.TryGetValue(allocationBase, out WeakReference<object>? weak) &&
@@ -861,8 +861,8 @@ namespace go;
         // perturb what it measures.
 
         // The fast path every non-reflect program takes: nothing was ever registered, so no token
-        // can resolve and the conversion goes straight to its native-address route.
-        if (token == 0 || Volatile.Read(ref s_count) == 0)
+        // can resolve and the conversion goes straight to its native-address route. Nor can an address outside the span.
+        if (token == 0 || Volatile.Read(ref s_count) == 0 || IsNeverRegistered(token))
             return null;
 
         if (!s_table.TryGetValue(token, out WeakReference<object>? weak))
