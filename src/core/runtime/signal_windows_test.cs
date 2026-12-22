@@ -215,8 +215,7 @@ public static void TestCtrlHandler(ж<testing.T> t) { GoFrame ᒐ = default; try
         t.Fatalf("Failed to create stdin pipe: %v", err);
     }
     // keep inPipe alive until the end of the test
-    var inPipeʗ1 = inPipe;
-    deferᶠ(inPipeʗ1.Close, ref ᒐ);
+    deferᶠ(inPipe.Close, ref ᒐ);
 
     // in a new command window
     const uint32 _CREATE_NEW_CONSOLE = 0x00000010;

@@ -234,9 +234,33 @@ public class UnsafeSliceArrayPointerTests
         Assert.AreEqual((byte)'Q', (byte)k, "the first rewrite shares");
 
         ж<array<byte>> p = go.array<byte>.AliasPointer(Ꮡ(b, 2), 4);
+        Refused(() => _ = p.Value, "a *[4]uint8 over memory that is not a Go array has no array<T> to dereference");
         Refused(() => _ = p.Value, "slice the pointer, p[:], and use the slice");
+        Refused(() => p.Value[3]++, "p[i], *p and a range over p are refused");
         p.slice()[1] = (byte)'R';
         Assert.AreEqual((byte)'R', b[3], "and so does the second's");
+    }
+
+    // `(*[4]byte)(b)[i]`, read where it stands: the slice's own array where it has one, and a copy of a view's elements.
+    [TestMethod]
+    public void AnArrayOnlyReadSharesASliceAndCopiesAView()
+    {
+        slice<byte> s = new byte[] { 1, 2, 3, 4, 5, 6 }.slice();
+        array<byte> shared = go.array<byte>.Read(s[1..], 4);
+        s[2] = 30;
+        Assert.AreEqual((nint)4, shared.Length);
+        Assert.AreEqual((byte)30, shared[1], "a slice's array is shared, so a loop over i copies nothing");
+
+        ref ulong k = ref heap(0x4847464544434241UL, out ж<ulong> Ꮡk);
+        slice<byte> b = @unsafe.Slice(Ꮡk.Reinterpret<ulong, byte>(), 8);
+        array<byte> copied = go.array<byte>.Read(b, 8);
+        b[1] = (byte)'x';
+        Assert.AreEqual((byte)'H', copied[7]);
+        Assert.AreEqual((byte)'B', copied[1], "a view has no array to share");
+        Assert.AreEqual((nint)0, go.array<byte>.Read(default, 0).Length);
+
+        Refused(() => go.array<byte>.Read(s, 7), "cannot convert slice with length 6 to array or pointer to array with length 7");
+        Refused(() => go.array<byte>.Read(b, 9), "cannot convert slice with length 8 to array or pointer to array with length 9");
     }
 
     // The array pointer over a view keeps the value the view is of.
@@ -434,5 +458,26 @@ public class UnsafeSliceArrayPointerTests
         Refused(() => @unsafe.Slice(Ꮡk.Reinterpret<ulong, byte>(), 9), PastTheEnd);
         Refused(() => @unsafe.Slice(@unsafe.Pointer.To<byte>(@unsafe.Pointer.FromPinnedBox(Ꮡk)), 9), PastTheEnd);
         Assert.AreEqual(0UL, k);
+    }
+
+    // A []*int's elements are .NET references, and the number of one is an address nothing holds or records. A view of
+    // pointers at that number read them as C's words, and a store through it broke the heap: the next collection ended the
+    // process. The number is of Go memory, so the view is refused by name; the unsafe.Pointer itself still works.
+    [TestMethod]
+    public void AViewOfPointersAtAGoNumberIsRefused()
+    {
+        nint x = 1, y = 2;
+        slice<ж<nint>> ptrs = new[] { Ꮡ(x), Ꮡ(y), go.ж<nint>.NilBox };
+        @unsafe.Pointer pointer = @unsafe.Pointer.FromBox(Ꮡ(ptrs, 0));
+        uintptr number = (uintptr)pointer;
+        const string Refusal = "elements at a number that names Go memory";
+
+        Refused(() => @unsafe.Slice(@unsafe.Pointer.To<ж<nint>>((@unsafe.Pointer)number), 3), Refusal);
+        Refused(() => @unsafe.Slice(@unsafe.Pointer.To<ж<nint>>((@unsafe.Pointer)(uintptr)(number.Value + 8)), 1), Refusal);
+
+        slice<ж<nint>> same = @unsafe.Slice(@unsafe.Pointer.To<ж<nint>>(pointer), 3);
+        same[2] = ptrs[0];
+        Assert.AreEqual((nint)1, ptrs[2].Value, "the pointer that keeps its box is the slice's own element");
+        GC.KeepAlive(ptrs);
     }
 }

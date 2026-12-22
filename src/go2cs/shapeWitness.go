@@ -106,6 +106,7 @@ type shapeWitnessPair struct {
 	elem    types.Type // the type argument the witness serves (the box's element for a pointer)
 	pointer bool
 	iface   *types.Named // the constraint interface, instantiated
+	clauses string       // the clauses of a generic value pair's own type parameters, `where T : IComparable`
 }
 
 func resetShapeWitnessState() {
@@ -197,6 +198,12 @@ func (v *Visitor) registerShapeWitnessInlineConstraint(tp *types.TypeParam, pred
 		return
 	}
 
+	v.registerShapeWitnessInlineLift(tp, iface, predicted)
+}
+
+// registerShapeWitnessInlineLift records the generic view of an inline constraint whose lift is not named yet, under the
+// name the lift will take.
+func (v *Visitor) registerShapeWitnessInlineLift(tp *types.TypeParam, iface *types.Interface, predicted string) {
 	captured := liftCapturedTypeParams(iface)
 
 	if len(captured) == 0 || predicted == "" {
@@ -482,6 +489,9 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 	library := pkg.Name != "main"
 	writes := newSliceWriteAnalysis(pkg)
 
+	// A value type argument no C# clause admits selects the generic it instantiates (shapeWitnessValuePair.go).
+	valueDemand := shapeWitnessValueDemand(pkg, files)
+
 	// Declaration-level selection.
 	for _, file := range files {
 		for _, decl := range file.Decls {
@@ -506,6 +516,18 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 
 					if i < len(fieldNames) {
 						v.registerShapeWitnessInlineConstraint(tp, getSanitizedFunctionName(decl.Name.Name)+"_"+fieldNames[i])
+					}
+
+					// A value no C# clause admits selects the function wherever T stands, a direct parameter included.
+					if valueDemand[fn][i] {
+						if i < len(fieldNames) {
+							v.registerShapeWitnessValueConstraint(tp, getSanitizedFunctionName(decl.Name.Name)+"_"+fieldNames[i])
+						}
+
+						if shapeWitnessValueConstraint(tp) && v.methodSetConstraintNeeded(fn, i) {
+							tps[i] = tp
+							continue
+						}
 					}
 
 					if !shapeWitnessConstraint(tp) && !shapeWitnessForeignConstraint(tp) {
@@ -586,7 +608,11 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 							v.registerShapeWitnessInlineConstraint(named.TypeParams().At(i), getSanitizedIdentifier(typeSpec.Name.Name)+"_"+fieldNames[i])
 						}
 
-						if tp := named.TypeParams().At(i); shapeWitnessConstraint(tp) || (library && typeName.Exported() && shapeWitnessForeignConstraint(tp)) {
+						if valueDemand[typeName][i] && i < len(fieldNames) {
+							v.registerShapeWitnessValueConstraint(named.TypeParams().At(i), getSanitizedIdentifier(typeSpec.Name.Name)+"_"+fieldNames[i])
+						}
+
+						if tp := named.TypeParams().At(i); shapeWitnessConstraint(tp) || (library && typeName.Exported() && shapeWitnessForeignConstraint(tp)) || (valueDemand[typeName][i] && shapeWitnessValueConstraint(tp)) {
 							tps[i] = named.TypeParams().At(i)
 						}
 					}
@@ -827,7 +853,7 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 			}
 
 			for i := range decl.tps {
-				if i < instance.TypeArgs.Len() && shapeWitnessNonNominal(instance.TypeArgs.At(i)) {
+				if i < instance.TypeArgs.Len() && (shapeWitnessNonNominal(instance.TypeArgs.At(i)) || shapeWitnessTakesValuePair(pkg.Types, instance.TypeArgs.At(i), shapeWitnessInstantiatedConstraint(decl.tps[i], instance.TypeArgs))) {
 					kept[origin] = true
 				}
 			}
@@ -1805,29 +1831,10 @@ func (v *Visitor) shapeWitnessArg(arg types.Type, constraint types.Type, scope s
 			if !types.Identical(x, iface) && !shapeWitnessEmbeds(x, iface) {
 				return "", fmt.Sprintf("the interface %s satisfies %s only structurally, and a generic witness needs a nominal implementation", x.Obj().Name(), iface.Obj().Name())
 			}
-		} else if x.Obj().Pkg() == nil || x.Obj().Pkg().Path() != v.pkg.Path() {
-			// Another package's VALUE type takes a value pair witness this package mints, as another package's pointer
-			// does: the pair calls E's value methods as extensions, so no nominal C# implementation is needed.
-			if x.TypeArgs() != nil || x.Obj().Pkg() == nil || !shapeWitnessNameable(x.Obj(), v.pkg) || iface.TypeArgs() != nil && iface.TypeArgs().Len() > 0 {
-				return "", fmt.Sprintf("the value type %s is declared in another package, and only a pointer takes a witness across packages", x.Obj().Name())
-			}
-
-			if !types.Implements(x, ifaceType) {
-				return "", fmt.Sprintf("only *%s implements %s, so its value has no witness", x.Obj().Name(), iface.Obj().Name())
-			}
-
-			if !render {
-				return ValueAdapterInfix, ""
-			}
-
-			name := fmt.Sprintf("%s%s%s%s", shapeWitnessElemName(x.Obj(), v.pkg), ValueAdapterInfix, strings.TrimPrefix(v.shapeWitnessBaseName(iface), "Δ"), ShapeWitnessSuffix)
-			v.recordShapeWitnessInterface(iface)
-
-			if _, recorded := shapeWitnessPairs[name]; !recorded {
-				shapeWitnessPairs[name] = v.shapeWitnessPairDecl(shapeWitnessPair{name: name, elem: x, pointer: false, iface: iface})
-			}
-
-			return name, ""
+		} else if shapeWitnessTakesValuePair(v.pkg, x, nil) {
+			// A nil constraint: a generic already selected takes the pair for every foreign value, also for one whose own
+			// package implements the constraint, which alone selects nothing (shapeWitnessValueDemand).
+			return v.shapeWitnessValuePairArg(x, iface, ifaceType, render, form)
 		}
 
 		if !types.IsInterface(x) && !types.Implements(x, ifaceType) {
@@ -2715,7 +2722,13 @@ func (v *Visitor) shapeWitnessPairDecl(pair shapeWitnessPair) string {
 		members = append(members, fmt.Sprintf("public static %s %s(%s) => self.%s(%s);", resultType, getSanitizedFunctionName(method.Name()), shapeWitnessParams(self, params), forwardName, args))
 	}
 
-	decl := fmt.Sprintf("%s readonly partial struct %s : %s { %s }", access, pair.name, v.shapeWitnessInterfaceRefDecl(pair.iface, self), strings.Join(members, " "))
+	base := v.shapeWitnessInterfaceRefDecl(pair.iface, self)
+
+	if pair.clauses != "" {
+		base += " " + pair.clauses
+	}
+
+	decl := fmt.Sprintf("%s readonly partial struct %s : %s { %s }", access, pair.name, base, strings.Join(members, " "))
 
 	// Another package's E is named from the global root wherever the pair spells it (COORD's ruling on P3's read):
 	// shapeWitnessDeclType already roots an ambiguous qualifier, and the pair's own element takes global:: always.

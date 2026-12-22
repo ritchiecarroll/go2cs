@@ -41,6 +41,11 @@ using static go.main_package;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(list))]
+[assembly: GoFieldAccess(typeof(node))]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -49,7 +54,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAswgpaWgoKCloKWgpaCgoKYgoKYgoKCloKWgoKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABdQgoKCgqaCgpSCgoKCgpSCgoKogoKCkoKCgoK4goKCgpCAgJSCkoKClIKU1oKWloKCgpaCloKWgoKCmIKCmIKCgpaCloKCgpSC", "68-76:1;81-81:2", "", "28=CompareAndSwap/3/5/1,Load/2/3/1,CompareAndSwap/4/5/1,Load/3/3/1,CompareAndSwap/5/5/1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -65,6 +70,10 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoBoxViews] [GoValueClone("ids", "arr")] internal partial struct list {}
+    [GoBoxViews] internal partial struct node {}
+    internal partial struct number {}
+    internal partial struct triple {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -75,6 +84,7 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
-    [GoInit] internal static void initᴛᴛimportꓸsyncꓸatomic() => builtin.initPackage(typeof(sync.atomic_package));
+    [GoInit] internal static void initᴛᴛimportꓸsync() => builtin.initPackage(typeof(sync_package));
+    [GoInit] internal static void initᴛᴛimportꓸsyncꓸatomic() => builtin.initPackage(typeof(go.sync.atomic_package));
     // </ImportInitializers>
 }

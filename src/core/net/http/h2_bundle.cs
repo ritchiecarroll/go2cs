@@ -969,19 +969,19 @@ internal static ref array<sync.Pool> http2dataChunkPools => ref ((StaticBox<arra
 internal static slice<byte> http2getDataBufferChunk(int64 size) {
     switch (ᐧ) {
     case {} when size <= (int64)1 << 10: {
-        return Ꮡhttp2dataChunkPools.at<sync.Pool>(0).Get()._<ж<array<byte>>>().slice();
+        return Ꮡhttp2dataChunkPools.at<sync.Pool>(0).Get()._<ж<array<byte>>>(1024).slice();
     }
     case {} when size <= (int64)2 << 10: {
-        return Ꮡhttp2dataChunkPools.at<sync.Pool>(1).Get()._<ж<array<byte>>>().slice();
+        return Ꮡhttp2dataChunkPools.at<sync.Pool>(1).Get()._<ж<array<byte>>>(2048).slice();
     }
     case {} when size <= (int64)4 << 10: {
-        return Ꮡhttp2dataChunkPools.at<sync.Pool>(2).Get()._<ж<array<byte>>>().slice();
+        return Ꮡhttp2dataChunkPools.at<sync.Pool>(2).Get()._<ж<array<byte>>>(4096).slice();
     }
     case {} when size <= (int64)8 << 10: {
-        return Ꮡhttp2dataChunkPools.at<sync.Pool>(3).Get()._<ж<array<byte>>>().slice();
+        return Ꮡhttp2dataChunkPools.at<sync.Pool>(3).Get()._<ж<array<byte>>>(8192).slice();
     }
     default: {
-        return Ꮡhttp2dataChunkPools.at<sync.Pool>(4).Get()._<ж<array<byte>>>().slice();
+        return Ꮡhttp2dataChunkPools.at<sync.Pool>(4).Get()._<ж<array<byte>>>(16384).slice();
     }}
 }
 
@@ -4218,9 +4218,9 @@ internal static ref sync.Pool http2errChanPool => ref ((StaticBox<sync.Pool>)Ꮡ
 
 internal static channel<error> getErrChan⁔(/*this*/ ж<http2serverInternalState> Ꮡs) {
     if (Ꮡs == nil) {
-        return Ꮡhttp2errChanPool.Get()._<channel<error>>(); // Server used without calling ConfigureServer
+        return Ꮡhttp2errChanPool.Get()._ᶜʰ<channel<error>>(GoChanDir.Both); // Server used without calling ConfigureServer
     }
-    return Ꮡs.ᏑerrChanPool.Get()._<channel<error>>();
+    return Ꮡs.ᏑerrChanPool.Get()._ᶜʰ<channel<error>>(GoChanDir.Both);
 }
 
 internal static void putErrChan⁔(/*this*/ ж<http2serverInternalState> Ꮡs, channel<error> ch) {
@@ -11884,7 +11884,7 @@ internal static error writeFrame⁔(/*this*/ http2writePingAck w, http2writeCont
 }
 
 internal static bool staysWithinBuffer⁔(/*this*/ http2writePingAck w, nint max) {
-    return (nint)((nint)http2frameHeaderLen + len(w.pf.Data)) <= max;
+    return (nint)((nint)http2frameHeaderLen + /* len(w.pf.Data) */ 8) <= max;
 }
 
 partial struct http2writeSettingsAck {
@@ -13035,7 +13035,7 @@ internal static (http2FrameWriteRequest, bool) Pop⁔(/*this*/ ref http2priority
 
     // Always prioritize lowest u (i.e. highest urgency level).
     foreach (var u in range(len(ws.heads))) {
-        foreach (var iᴛ1 in range(len(ws.heads[u]))) {
+        foreach (var iᴛ1 in range(/* ws.heads[u] */ 2)) {
             var i = iᴛ1;
             // When we want to prioritize incremental, we try to pop i=true
             // first before i=false when u is the same.

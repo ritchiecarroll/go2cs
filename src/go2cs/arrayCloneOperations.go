@@ -464,7 +464,7 @@ func (v *Visitor) exprReadsValueNeedingClone(expr ast.Expr) bool {
 	}
 
 	// The array load door answers a new array, copied from the memory (arrayPointerElementDoor.go).
-	if v.arrayPointerLoadIsOwnCopy(expr) || v.nativeFieldArrayViewLoadIsOwnCopy(expr) {
+	if v.arrayPointerLoadIsOwnCopy(expr) || v.nativeFieldArrayViewLoadIsOwnCopy(expr) || sliceArrayReadIsOwnCopy(expr) {
 		return false
 	}
 
@@ -1085,6 +1085,11 @@ func (v *Visitor) genericLocalOwns(expr ast.Expr) bool {
 		return false
 	}
 
+	// A slice of the local (`s := t[:]`, under `T ~[2]int`) names its storage with no box to show for it.
+	if v.variableKept(obj) {
+		return false
+	}
+
 	captured := false
 
 	ast.Inspect(v.currentFuncDecl.Body, func(n ast.Node) bool {
@@ -1113,22 +1118,15 @@ func (v *Visitor) genericLocalOwns(expr ast.Expr) bool {
 }
 
 // genericLocalBoundShared reports whether a binding of obj takes no copy of its own and leaves it sharing the
-// source's array: a comma-ok map read (`v, ok := m[k]`) or a type assertion (`v := a.(T)`, `v, ok := a.(T)`). Concrete
-// code clones such a value where it is handed on (`return v.Clone()`). A type switch clause variable is copied where
-// the clause binds it (typeSwitchBindingCopy), as concrete code copies it, so it is owned.
+// source's array: a type assertion (`v := a.(T)`, `v, ok := a.(T)`). Concrete code clones such a value where it is
+// handed on (`return v.Clone()`). A type switch clause variable is copied where the clause binds it
+// (typeSwitchBindingCopy), as concrete code copies it, so it is owned, and so is a comma-ok map read (commaOkValueCopy).
 func (v *Visitor) genericLocalBoundShared(obj *types.Var, body *ast.BlockStmt) bool {
 	shared := false
 
-	sharesSource := func(rhs ast.Expr, commaOk bool) bool {
-		switch r := ast.Unparen(rhs).(type) {
-		case *ast.TypeAssertExpr:
-			return true
-		case *ast.IndexExpr:
-			_, isMap := v.getExprType(r.X).Underlying().(*types.Map)
-			return commaOk && isMap
-		}
-
-		return false
+	sharesSource := func(rhs ast.Expr) bool {
+		_, isAssert := ast.Unparen(rhs).(*ast.TypeAssertExpr)
+		return isAssert
 	}
 
 	binds := func(lhs []ast.Expr, rhs []ast.Expr) {
@@ -1139,9 +1137,9 @@ func (v *Visitor) genericLocalBoundShared(obj *types.Var, body *ast.BlockStmt) b
 				continue
 			}
 
-			if len(rhs) == 1 && len(lhs) == 2 && sharesSource(rhs[0], true) {
+			if len(rhs) == 1 && len(lhs) == 2 && sharesSource(rhs[0]) {
 				shared = true
-			} else if len(rhs) == len(lhs) && sharesSource(rhs[k], false) {
+			} else if len(rhs) == len(lhs) && sharesSource(rhs[k]) {
 				shared = true
 			}
 		}
@@ -1169,6 +1167,25 @@ func (v *Visitor) genericLocalBoundShared(obj *types.Var, body *ast.BlockStmt) b
 	})
 
 	return shared
+}
+
+// commaOkValueCopy gives a comma-ok map read, rendered as `m[k, ꟷ]`, a value of its own where the element type is an array,
+// a struct holding one, or a type parameter that may be either: `var (v, ok) = m[k, ꟷ].ΔCopy();`. The read is declared by a
+// C# deconstruction, which has no place for the `.Clone()` that `v := m[k]` takes on its right side, so v was the map's
+// own array, and a write to v changed the map. No copy where nothing receives the value (`_, ok := m[k]`), where the
+// statement copies it into existing storage itself (`v, ok = m[k]`), or where a generic body cannot observe it.
+func (v *Visitor) commaOkValueCopy(elem types.Type, context IndexExprContext, read string) string {
+	if context.commaOkInPlace || !typeMayNeedValueClone(elem) {
+		return read
+	}
+
+	if target := context.commaOkTarget; target != nil {
+		if ident, isIdent := ast.Unparen(target).(*ast.Ident); isIdent && ident.Name == "_" || v.genericBindUnobservable(target, token.NoPos) {
+			return read
+		}
+	}
+
+	return read + "." + ValueCopyMethod + "()"
 }
 
 func typeIsTypeParam(t types.Type) bool {

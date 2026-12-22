@@ -306,7 +306,7 @@ internal static void writeMarkerHeader⁔(/*this*/ ref encoder e, uint8 marker, 
 internal static void writeDQT⁔(/*this*/ ref encoder e) {
     const nint markerlen = /* 2 + int(nQuantIndex)*(1+blockSize) */ 132;
     e.writeMarkerHeader(dqtMarker, markerlen);
-    foreach (var i in range(len(e.quant))) {
+    foreach (var i in range(/* e.quant */ 2)) {
         e.writeByte((uint8)i);
         e.write(e.quant[i][..]);
     }
@@ -627,7 +627,7 @@ public static error Encode(io.Writer w, image.Image m, ж<Options> Ꮡo) {
     }
     // Initialize the quantization tables.
     foreach (var i in range(len(e.quant))) {
-        foreach (var j in range(len(e.quant[i]))) {
+        foreach (var j in range(/* e.quant[i] */ 64)) {
             nint x = (nint)unscaledQuant[i][j];
             x = (x * scale + 50) / 100;
             if (x < 1) {

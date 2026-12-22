@@ -179,6 +179,9 @@ internal sealed class ReinterpretedArrayBox<E> : ж<array<E>>, IGoReflectBox, IP
 
     object? IGoReflectBox.ReadBoxSlotPublished() => Load();
 
+    // There is no array<E> whose elements another pointer could share (see Value).
+    SharedElements? IGoReflectBox.ShareArrayElements() => null;
+
     void IGoReflectBox.WriteBoxSlot(object? value) => Store((array<E>)value!);
 
     // Go's `*p = v` reached through ArrayExtensions.Assign, which the converter emits for the tuple and range stores
@@ -224,6 +227,8 @@ internal sealed class ReinterpretedArrayBox<E> : ж<array<E>>, IGoReflectBox, IP
 
     /// <inheritdoc/>
     public override int GetHashCode() => m_field.GetHashCode();
+
+    private protected override nint PointeeArrayLength => m_length;
 }
 
 /// <summary>

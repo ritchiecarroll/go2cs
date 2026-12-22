@@ -228,9 +228,9 @@ func TestFuncLitReturningAValueAsAnInterfaceStatesItsResult(t *testing.T) {
 		`var fn = [GoFunc("Struct.func1")] Handler (Handler h) =>`,
 		`var fn = [GoFunc("Generic[...].func1")] Handler (Handler h) =>`,
 		`var fn = [GoFunc("Named.func1")] Handler (Handler h) =>`,
-		// CONTROLS: a pointer arm and an interface arm convert through delegate covariance, and an only-called
-		// local is a local function.
-		`var fn = [GoFunc("Pointer.func1")] (Handler h) =>`,
+		// A pointer arm would convert through delegate covariance, but as a func type of its own.
+		`var fn = [GoFunc("Pointer.func1")] Handler (Handler h) =>`,
+		// CONTROLS: an arm of the declared interface infers it, and an only-called local is a local function.
 		`var fn = [GoFunc("Same.func1")] (Handler h) => h;`,
 		`[GoFunc("Called.func1")] Handler fn(@string s) =>`,
 	}, nil)

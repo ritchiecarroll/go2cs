@@ -814,6 +814,7 @@ lst := []any{b}                        // interface boxing    → slice<any>([b.
 return h.arr                           // return              → return h.arr.Clone();
 ch <- a                                // channel send        → ch.ᐸꟷ(a.Clone())
 s = append(s, a)                       // append element      → s = append(s, a.Clone())
+v, ok := mv["x"]                       // comma-ok map read   → var (v, ok) = mv["x", …, ꟷ].ΔCopy();
 ```
 
 An array boxed into an interface PARAMETER clones at the call (`take(a)` with `take(f F)` emits `take(a.Clone())`),
@@ -853,9 +854,9 @@ channel operation, or a store into anything but the body's own locals keeps the 
 operand (its method receiver or an argument) that runs no code, with no later operand that does, ends the window:
 it copies at entry, so nothing after it, the store taking its result included, can reach the value again. The same window
 decides a local bound once and only read: nothing in it may write the local's source. Also not written: a generic
-swap, and an owned local moved for the last time into another local, a return or an interface. A local bound by a
-comma-ok map read or a type assertion shares its source's array, so it is not owned and its return copies
-(`return v.ΔCopy();`, as concrete code writes `return v.Clone();`). A type switch clause variable of type-parameter
+swap, and an owned local moved for the last time into another local, a return or an interface. A local bound by
+a type assertion shares its source's array, so it is not owned and its return copies (`return v.ΔCopy();`, as concrete
+code writes `return v.Clone();`), while a comma-ok map read takes its copy where it binds. A type switch clause variable of type-parameter
 type is copied where the clause binds it (`case T v: { v = v.ΔCopy();`), as a concrete one is, so a write through it
 or its address leaves the interface's array alone. A pointer method called on the
 value keeps the entry copy, and so does a deferred method call (`defer a.Put(out)`), which reads its receiver when
@@ -865,6 +866,23 @@ the loop (`for _, x := range a` stays `range(a)`).
 Hand-owned generic stores take the same copies (`sync.OnceValue`, `internal/sync`'s HashTrieMap,
 `runtime.AddCleanup`, `unique`'s clone). Guarded by `GenericBodyArrayCopies` and `ArrayCopyGenericSites`
 (output-compared).
+
+**A bare return copies a named result the function kept.** An explicit `return r, p` copies `r` by the rule above. A
+bare `return` names its results only in the emission, and it copies one when something can still reach the variable
+after the return (`variableKept`, `namedResultCopy.go`): the function took its address, or an element's or a field's,
+sliced it, called a pointer method on it, or captured it in a function literal that can outlive the return.
+
+```go
+func address(t [2]int) (r [2]int, p *[2]int) { r = t; p = &r; return }  // → return (r.Clone(), p);
+func plain(t [2]int) (r [2]int, ok bool)     { r = t; return }          // → return (r, ok);
+```
+<!-- illustration: the emission's return statements, from BareReturnResultCopy -->
+
+The same holds where deferred calls run first and the results are read after them (`return (Ꮡr.Value.Clone(), p);`),
+for an explicit return there too, since it assigns the results before the deferred calls. A use that is over before
+the caller has the value takes no copy: `copy(r[:], b)`, `len(r[:])`, `range r[:]`, `string(r[:])`,
+`append(b, r[:]...)`, and a function literal called where it is written or by `defer`. Any other call given `r[:]` or
+`&r` counts as keeping it, because the callee can. Guarded by `BareReturnResultCopy` (output-compared).
 
 The range emission routes an array-valued key/value through the same iterate-a-temp mechanism a
 reassigned range var uses (a C# foreach variable cannot be redeclared from itself); a map range KEY
@@ -2106,12 +2124,14 @@ if h != sum(nil) { … }           // func sum([]byte) [4]byte
 if (h != ((Hash)(sum(default)))) { … }
 ```
 
-Only a type written DIRECTLY over an unnamed array takes the cast (`writtenRHSIsUnnamedArray`): a
-type written over another named array converts to that type instead, and an unknown declaration
-keeps the bare emission. Not covered: a public wrapper over a non-public element type, whose
+A defined channel or pointer type compared with the plain type below it (`type queue chan int`,
+`q == c`) takes the same cast, and so does a `switch` on either side of such a pair
+(`case var ᴛ when ᴛ == (grid)a`). A type over a named array of its own package, `type board grid`, takes it
+too. One over another package's named array, `type local dep.Grid`, has no conversion from the array and keeps
+the bare comparison, which binds golib's `IArray` operator (`DefinedChainCompare`). Not covered: a public wrapper over a non-public element type, whose
 conversion operators the generator omits (see `OmitUnderlyingConversionOperators`), so neither the
 bare comparison nor the cast compiles there; no instance is known. Guarded by the
-`NamedArrayVsUnnamedCompare` behavioral test.
+`NamedArrayVsUnnamedCompare` and `DefinedPlainCompare` behavioral tests.
 
 ## A defined type over another DEFINED slice type is a slice wrapper too
 
@@ -2369,7 +2389,7 @@ v := nilMap[7]                        // quadMap is map[int][4]byte, nil — len
 ```csharp
 var x = entity2["notthere", () => new array<rune>(2)].Clone();
 …
-var (z, ok) = entity2["alsomissing", () => new array<rune>(2), ꟷ];
+var (z, ok) = entity2["alsomissing", () => new array<rune>(2), ꟷ].ΔCopy();
 …
 var n = nested["zzz", () => new array<array<nint>>(2, () => new(3))].Clone();
 …

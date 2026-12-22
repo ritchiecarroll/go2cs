@@ -1940,7 +1940,7 @@ public static void TestIsZero(ж<Δtesting.T> t) {
         // Chan
         new((channel<@string>)(default), true),
         new(new channel<@string>(0), false),
-        new(time.After(1), false),
+        new((time.After(1)).AsRecvOnly(), false),
         // Func
         new(((Action)(default)).OrTypedNilFunc(), true),
         new(New, false),
@@ -2189,7 +2189,7 @@ public static void TestChan(ж<Δtesting.T> t) {
         }
         case 0: {
             cvΔ1 = MakeChan(TypeOf(cΔ1), 1);
-            cΔ1 = cvΔ1.Interface()._<channel<nint>>();
+            cΔ1 = cvΔ1.Interface()._ᶜʰ<channel<nint>>(GoChanDir.Both);
             break;
         }}
 
@@ -2267,7 +2267,7 @@ public static void TestChan(ж<Δtesting.T> t) {
         // Closing a read-only channel
         shouldPanic(""u8, [GoFunc("TestChan.func1")] () => {
             var cΔ2 = new /*<-*/channel<nint>(1, GoChanDir.Recv);
-            var cvΔ2 = ValueOf(cΔ2);
+            var cvΔ2 = ValueOf(cΔ2.AsRecvOnly());
             cvΔ2.Close();
         });
     }
@@ -2275,7 +2275,7 @@ public static void TestChan(ж<Δtesting.T> t) {
     // check creation of unbuffered channel
     channel<nint> c = default;
     var cv = MakeChan(TypeOf(c), 0);
-    c = cv.Interface()._<channel<nint>>();
+    c = cv.Interface()._ᶜʰ<channel<nint>>(GoChanDir.Both);
     if (cv.TrySend(ValueOf((nint)7))) {
         t.Errorf("TrySend on sync chan succeeded");
     }
@@ -2287,7 +2287,7 @@ public static void TestChan(ж<Δtesting.T> t) {
 
     // len/cap
     cv = MakeChan(TypeOf(c), 10);
-    c = cv.Interface()._<channel<nint>>();
+    c = cv.Interface()._ᶜʰ<channel<nint>>(GoChanDir.Both);
     for (nint i = 0; i < 3; i++) {
         c.ᐸꟷ(i);
     }
@@ -2971,7 +2971,7 @@ public static void TestMakeFuncInvalidReturnAssignments(ж<Δtesting.T> t) {
         Func<channel<nint>> f = default;
         f = MakeFunc(TypeOf((f).OrTypedNilFunc()), [GoFunc("TestMakeFuncInvalidReturnAssignments.func3.1")] (slice<Δreflect.Value> _) => {
             /*<-*/channel<nint> c = new channel<nint>(0).AsRecvOnly();
-            return slice<Δreflect.Value>([ValueOf(c)]);
+            return slice<Δreflect.Value>([ValueOf(c.AsRecvOnly())]);
         }).Interface()._ᶠ<Func<channel<nint>>>();
         f();
     });
@@ -4456,13 +4456,13 @@ public static void TestVariadic(ж<Δtesting.T> t) {
     var V = ValueOf;
 
     b.Reset();
-    V(fmt.Fprintfᶠ).Call(slice<Δreflect.Value>([V(Ꮡb), V(sDWorldˢ), V(helloˢ), V((nint)42)]));
+    V(((Funcꓸꓸꓸ<Δio.Writer, @string, any, (nint, error)>)(fmt.Fprintfᶠ))).Call(slice<Δreflect.Value>([V(Ꮡb), V(sDWorldˢ), V(helloˢ), V((nint)42)]));
     if (b.String() != "hello, 42 world"u8) {
         t.Errorf("after Fprintf Call: %q != %q", b.String(), hello42Worldˢ);
     }
 
     b.Reset();
-    V(fmt.Fprintfᶠ).CallSlice(slice<Δreflect.Value>([V(Ꮡb), V(sDWorldˢ), V(slice<any>([helloˢ, (nint)42]))]));
+    V(((Funcꓸꓸꓸ<Δio.Writer, @string, any, (nint, error)>)(fmt.Fprintfᶠ))).CallSlice(slice<Δreflect.Value>([V(Ꮡb), V(sDWorldˢ), V(slice<any>([helloˢ, (nint)42]))]));
     if (b.String() != "hello, 42 world"u8) {
         t.Errorf("after Fprintf CallSlice: %q != %q", b.String(), hello42Worldˢ);
     }
@@ -7731,11 +7731,11 @@ public static void TestChanOf(ж<Δtesting.T> t) {
     channel</*<-*/channel<TestChanOf_T>> right = channel</*<-*/channel<TestChanOf_T>>.Nil(ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Recv }, null));
     var tLeft = ChanOf(SendDir, ChanOf(BothDir, TypeOf((TestChanOf_T)(@string)""u8)));
     var tRight = ChanOf(BothDir, ChanOf(RecvDir, TypeOf((TestChanOf_T)(@string)""u8)));
-    if (!AreEqual(tLeft, TypeOf(left))) {
-        t.Errorf("chan<-chan: have %s, want %T", tLeft, left);
+    if (!AreEqual(tLeft, TypeOf(left.AsSendOnly()))) {
+        t.Errorf("chan<-chan: have %s, want %T", tLeft, left.AsSendOnly());
     }
-    if (!AreEqual(tRight, TypeOf(right))) {
-        t.Errorf("chan<-chan: have %s, want %T", tRight, right);
+    if (!AreEqual(tRight, TypeOf(right.WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Recv }, null))))) {
+        t.Errorf("chan<-chan: have %s, want %T", tRight, right.WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Recv }, null)));
     }
 }
 
@@ -8274,7 +8274,7 @@ public static void TestSmallZero(ж<Δtesting.T> t) {
 public static void TestBigZero(ж<Δtesting.T> t) {
     UntypedInt size = /* 1 << 10 */ 1024;
     array<byte> v = new(1024); /* size */
-    var z = Zero(ValueOf(v.Clone()).Type()).Interface()._<array<byte>>();
+    var z = Zero(ValueOf(v.Clone()).Type()).Interface()._<array<byte>>(1024);
     for (nint i = 0; i < size; i++) {
         if (z[i] != 0) {
             t.Fatalf("Zero object not all zero, index %d", i);
@@ -9960,14 +9960,14 @@ private static readonly @string reflectCallOfReflectˢᵇ = "reflect: call of re
 public static void TestValue_Cap(ж<Δtesting.T> t) {
     var a = Ꮡ(array<nint>([1, 2, 3]));
     var v = ValueOf(a.OrTypedNil(3L));
-    if (v.Cap() != 3) {
-        t.Errorf("Cap = %d want %d", v.Cap(), 3);
+    if (v.Cap() != /* cap(a) */ 3) {
+        t.Errorf("Cap = %d want %d", v.Cap(), /* cap(a) */ (nint)3);
     }
 
     a = ж<array<nint>>.NilBoxOfDims(3L);
     v = ValueOf(a.OrTypedNil(3L));
-    if (v.Cap() != 3) {
-        t.Errorf("Cap = %d want %d", v.Cap(), 3);
+    if (v.Cap() != /* cap(a) */ 3) {
+        t.Errorf("Cap = %d want %d", v.Cap(), /* cap(a) */ (nint)3);
     }
 
     [GoFunc("TestValue_Cap.func1")] @string /*errorStr*/ getError(Action f) { @string errorStr = default; GoFrame ᒐ = default; try {
@@ -9997,14 +9997,14 @@ private static readonly @string reflectCallOfReflectˢ2ᵇ = "reflect: call of r
 public static void TestValue_Len(ж<Δtesting.T> t) {
     var a = Ꮡ(array<nint>([1, 2, 3]));
     var v = ValueOf(a.OrTypedNil(3L));
-    if (v.Len() != 3) {
-        t.Errorf("Len = %d want %d", v.Len(), 3);
+    if (v.Len() != /* len(a) */ 3) {
+        t.Errorf("Len = %d want %d", v.Len(), /* len(a) */ (nint)3);
     }
 
     a = ж<array<nint>>.NilBoxOfDims(3L);
     v = ValueOf(a.OrTypedNil(3L));
-    if (v.Len() != 3) {
-        t.Errorf("Len = %d want %d", v.Len(), 3);
+    if (v.Len() != /* len(a) */ 3) {
+        t.Errorf("Len = %d want %d", v.Len(), /* len(a) */ (nint)3);
     }
 
     [GoFunc("TestValue_Len.func1")] @string /*errorStr*/ getError(Action f) { @string errorStr = default; GoFrame ᒐ = default; try {
@@ -10715,48 +10715,50 @@ internal partial interface TestTypeAssert_type /*dyn*/ {
 }
 
 public static void TestTypeAssert(ж<Δtesting.T> t) {
-    testTypeAssert<nint, nint, nint>(t, (nint)123456789, (nint)123456789, true);
-    testTypeAssert<nint, nint, nint>(t, (nint)(-123456789), (nint)(-123456789), true);
-    testTypeAssert<int32, int32, int32>(t, (int32)123456789, (int32)123456789, true);
-    testTypeAssert<int8, int8, int8>(t, (int8)(-123), (int8)(-123), true);
-    testTypeAssert<array<nint>, array<nint>, array<nint>>(t, array<nint>([1234, -5678]), array<nint>([1234, -5678]), true);
-    testTypeAssert<@string, @string, @string>(t, testValueˢ, testValueˢ, true);
-    testTypeAssert<any, any, any>(t, (any)(@string)("test value"u8), (any)(@string)("test value"u8), true);
+    testTypeAssert<nint, nint, nint, ᴀnone>(t, (nint)123456789, (nint)123456789, true);
+    testTypeAssert<nint, nint, nint, ᴀnone>(t, (nint)(-123456789), (nint)(-123456789), true);
+    testTypeAssert<int32, int32, int32, ᴀnone>(t, (int32)123456789, (int32)123456789, true);
+    testTypeAssert<int8, int8, int8, ᴀnone>(t, (int8)(-123), (int8)(-123), true);
+    testTypeAssert<array<nint>, array<nint>, array<nint>, ᴀ2>(t, array<nint>([1234, -5678]), array<nint>([1234, -5678]), true);
+    testTypeAssert<@string, @string, @string, ᴀnone>(t, testValueˢ, testValueˢ, true);
+    testTypeAssert<any, any, any, ᴀnone>(t, (any)(@string)("test value"u8), (any)(@string)("test value"u8), true);
 
     ref var v = ref heap<nint>(123456789, out var Ꮡv);
-    testTypeAssert<ж<nint>, ж<nint>, ж<nint>>(t, Ꮡv, Ꮡv, true);
+    testTypeAssert<ж<nint>, ж<nint>, ж<nint>, ᴀnone>(t, Ꮡv, Ꮡv, true);
 
-    testTypeAssert<nuint, nint, nuint>(t, (nint)123, (nuint)0, false);
+    testTypeAssert<nuint, nint, nuint, ᴀnone>(t, (nint)123, (nuint)0, false);
 
-    testTypeAssert<any, nint, any>(t, 1, (nint)1, true);
-    testTypeAssert<fmt.Stringer, nint, fmt.Stringer>(t, 1, default, false);
+    testTypeAssert<any, nint, any, ᴀnone>(t, 1, (nint)1, true);
+    testTypeAssert<fmt.Stringer, nint, fmt.Stringer, ᴀnone>(t, 1, default, false);
 
     ref var vv = ref heap<testTypeWithMethod>(new testTypeWithMethod("test"), out var Ꮡvv);
-    testTypeAssert<any, testTypeWithMethod, any>(t, vv, vv, true);
-    testTypeAssert<any, ж<testTypeWithMethod>, any>(t, Ꮡvv, Ꮡvv, true);
-    testTypeAssert<fmt.Stringer, testTypeWithMethod, fmt.Stringer>(t, vv, vv, true);
-    testTypeAssert<fmt.Stringer, ж<testTypeWithMethod>, fmt.Stringer>(t, Ꮡvv, new reflect_test_package.testTypeWithMethodжStringer(Ꮡvv), true);
-    testTypeAssert<TestTypeAssert_type, testTypeWithMethod, TestTypeAssert_type>(t, vv, default, false);
-    testTypeAssert<TestTypeAssert_type, ж<testTypeWithMethod>, TestTypeAssert_type>(t, Ꮡvv, default, false);
-    testTypeAssert<any, any, any>(t, (any)vv, (any)vv, true);
-    testTypeAssert<fmt.Stringer, fmt.Stringer, fmt.Stringer>(t, (fmt.Stringer)vv, (fmt.Stringer)vv, true);
+    testTypeAssert<any, testTypeWithMethod, any, ᴀnone>(t, vv, vv, true);
+    testTypeAssert<any, ж<testTypeWithMethod>, any, ᴀnone>(t, Ꮡvv, Ꮡvv, true);
+    testTypeAssert<fmt.Stringer, testTypeWithMethod, fmt.Stringer, ᴀnone>(t, vv, vv, true);
+    testTypeAssert<fmt.Stringer, ж<testTypeWithMethod>, fmt.Stringer, ᴀnone>(t, Ꮡvv, new reflect_test_package.testTypeWithMethodжStringer(Ꮡvv), true);
+    testTypeAssert<TestTypeAssert_type, testTypeWithMethod, TestTypeAssert_type, ᴀnone>(t, vv, default, false);
+    testTypeAssert<TestTypeAssert_type, ж<testTypeWithMethod>, TestTypeAssert_type, ᴀnone>(t, Ꮡvv, default, false);
+    testTypeAssert<any, any, any, ᴀnone>(t, (any)vv, (any)vv, true);
+    testTypeAssert<fmt.Stringer, fmt.Stringer, fmt.Stringer, ᴀnone>(t, (fmt.Stringer)vv, (fmt.Stringer)vv, true);
 
-    testTypeAssert<any, fmt.Stringer, any>(t, (fmt.Stringer)vv, (any)vv, true);
-    testTypeAssert<fmt.Stringer, any, fmt.Stringer>(t, (any)vv, (fmt.Stringer)vv, true);
-    testTypeAssert<packIfaceValueIntoEmptyIface_type, fmt.Stringer, packIfaceValueIntoEmptyIface_type>(t, (fmt.Stringer)vv, (packIfaceValueIntoEmptyIface_type)(vv), true);
-    testTypeAssert<fmt.Stringer, packIfaceValueIntoEmptyIface_type, fmt.Stringer>(t, (packIfaceValueIntoEmptyIface_type)(vv), (fmt.Stringer)vv, true);
+    testTypeAssert<any, fmt.Stringer, any, ᴀnone>(t, (fmt.Stringer)vv, (any)vv, true);
+    testTypeAssert<fmt.Stringer, any, fmt.Stringer, ᴀnone>(t, (any)vv, (fmt.Stringer)vv, true);
+    testTypeAssert<packIfaceValueIntoEmptyIface_type, fmt.Stringer, packIfaceValueIntoEmptyIface_type, ᴀnone>(t, (fmt.Stringer)vv, (packIfaceValueIntoEmptyIface_type)(vv), true);
+    testTypeAssert<fmt.Stringer, packIfaceValueIntoEmptyIface_type, fmt.Stringer, ᴀnone>(t, (packIfaceValueIntoEmptyIface_type)(vv), (fmt.Stringer)vv, true);
 
-    testTypeAssert<nint, any, nint>(t, (any)(nint)1, (nint)1, true);
-    testTypeAssert<byte, any, byte>(t, (any)(nint)1, (byte)0, false);
-    testTypeAssert<testTypeWithMethod, fmt.Stringer, testTypeWithMethod>(t, (fmt.Stringer)vv, vv, true);
+    testTypeAssert<nint, any, nint, ᴀnone>(t, (any)(nint)1, (nint)1, true);
+    testTypeAssert<byte, any, byte, ᴀnone>(t, (any)(nint)1, (byte)0, false);
+    testTypeAssert<testTypeWithMethod, fmt.Stringer, testTypeWithMethod, ᴀnone>(t, (fmt.Stringer)vv, vv, true);
 
-    testTypeAssert<any, any, any>(t, (any)default, (any)default, false);
-    testTypeAssert<error, any, error>(t, (any)default, (error)default, false);
-    testTypeAssert<any, error, any>(t, (error)default, (any)default, false);
-    testTypeAssert<error, error, error>(t, (error)default, (error)default, false);
+    testTypeAssert<any, any, any, ᴀnone>(t, (any)default, (any)default, false);
+    testTypeAssert<error, any, error, ᴀnone>(t, (any)default, (error)default, false);
+    testTypeAssert<any, error, any, ᴀnone>(t, (error)default, (any)default, false);
+    testTypeAssert<error, error, error, ᴀnone>(t, (error)default, (error)default, false);
 }
 
-internal static void testTypeAssert<T, V, Tᴺ>(ж<Δtesting.T> t, V valʗp, T wantVal, bool wantOk) {
+internal static void testTypeAssert<T, V, Tᴺ, Tᴀ>(ж<Δtesting.T> t, V valʗp, T wantVal, bool wantOk)
+    where Tᴀ : IGoArrayDims
+{
     wantVal = wantVal.ΔCopy();
     ref var val = ref heap(valʗp.ΔCopy(), out var Ꮡval);
 
@@ -10768,12 +10770,14 @@ internal static void testTypeAssert<T, V, Tᴺ>(ж<Δtesting.T> t, V valʗp, T w
     }
 
     // Additionally make sure that TypeAssert[T](v) behaves in the same way as v.Interface().(T).
-    var (v2, ok2) = ValueOf(Ꮡval).Elem().Interface()._<T>(ᐧ);
+    var (v2, ok2) = ValueOf(Ꮡval).Elem().Interface()._<T>(ᐧ, Tᴀ.Dims);
     if (!AreEqual(v, v2) || ok != ok2) {
         var evalᴛ1 = TypeFor<Tᴺ>();
         t.Errorf("reflect.ValueOf(%#v).Interface().(%v) = (%#v, %v); want = (%#v, %v)", (val.ΔCopy()).OrTypedNilOf(), evalᴛ1, (v2.ΔCopy()).OrTypedNilOf(), ok2, (v).OrTypedNilOf(), ok);
     }
 }
+
+private sealed class ᴀ2 : IGoArrayDims { public static nint[] Dims { get; } = [2]; }
 
 partial struct testTypeWithMethod {
     internal @string val;

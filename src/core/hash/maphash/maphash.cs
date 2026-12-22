@@ -280,7 +280,7 @@ internal static slice<byte> Sum⁔(/*this*/ ref Hash h, slice<byte> b) {
 internal static nint Size⁔(/*this*/ ref Hash h) { return 8; }
 
 // BlockSize returns h's block size.
-internal static nint BlockSize⁔(/*this*/ ref Hash h) { return len(h.buf); }
+internal static nint BlockSize⁔(/*this*/ ref Hash h) { return /* len(h.buf) */ 128; }
 
 // Clone implements [hash.Cloner].
 internal static (hash.Cloner, error) Clone⁔(/*this*/ ref Hash h) {

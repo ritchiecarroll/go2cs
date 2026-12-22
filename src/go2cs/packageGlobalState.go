@@ -316,6 +316,10 @@ var genericInterfaceRecordArguments map[string][]int
 // it meets an interface with by promotion from another package (foreignPromotionRecord.go). Reset per package.
 var foreignPromotionRecords map[string][]foreignPromotionRecord
 
+// foreignPromotionWarnings holds the methods warnForeignPromotionStub was given, by "type|method", until
+// reportForeignPromotionStubs writes them. Guarded by packageLock.
+var foreignPromotionWarnings map[string]*foreignPromotionWarning
+
 // genericInterfaceRecordChoices is the positions each "iface|impl" definition pair was last recorded with, spelled
 // (`[]` when in order), and genericInterfaceRecordConflicts the pairs recorded with two different ones, which then carry
 // no record at all (recordGenericInterfaceImplementation). Guarded by packageLock.
@@ -522,6 +526,16 @@ var packageDynamicTypeNames map[string]string
 var (
 	packagePendingAnonStructLifts      map[string]*ast.StructType
 	packageDeclaredAnonStructLiftNames map[string]string
+)
+
+// packageGenericStructLifts holds the unnamed structs that name a type parameter in this conversion's package-level
+// generic struct declarations (collectGenericStructLifts), by the expression that declares each; Shapes, the first of
+// each shape, for a struct written elsewhere; and Fields, by the declared fields, for an instantiated copy, whose fields
+// keep them as their origins. All guarded by packageLock.
+var (
+	packageGenericStructLifts      map[*ast.StructType]*genericStructLift
+	packageGenericStructLiftShapes map[string]*genericStructLift
+	packageGenericStructLiftFields map[*types.Var]*genericStructLift
 )
 
 // packageConversionOnlyInterfaceLiterals holds the signature of every non-empty anonymous interface literal this

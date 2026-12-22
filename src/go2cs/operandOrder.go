@@ -78,6 +78,9 @@ type operandOrderWalk struct {
 	// spread can move ahead of it; an && or || keeps its right operand as one conditional unit, which never moves alone.
 	spreads     map[ast.Expr]bool
 	conditional map[ast.Expr]bool
+
+	// early holds the callees read at their place among the calls (earlyCallee), until the walk reaches them.
+	early map[ast.Expr]bool
 }
 
 // holdsSpread reports whether expr holds one of the walk's spreads, outside func literals.
@@ -157,6 +160,12 @@ func (w *operandOrderWalk) walkTo(expr ast.Expr, target types.Type) {
 // walk visits expr in evaluation order.
 func (w *operandOrderWalk) walk(expr ast.Expr) {
 	v := w.v
+
+	if w.early[expr] {
+		delete(w.early, expr)
+		w.walkUnit(expr, operandOrderEarly, nil, expr)
+		return
+	}
 
 	// A constant reads nothing and runs nothing: len("abc") and min(1, 2) stay where they are.
 	if tv, ok := v.info.Types[expr]; ok && tv.Value != nil {
@@ -387,7 +396,12 @@ func (w *operandOrderWalk) walk(expr ast.Expr) {
 			operands := append([]ast.Expr{}, e.Args...)
 			targets := v.operandParamTypes(e)
 
-			if selector, ok := ast.Unparen(e.Fun).(*ast.SelectorExpr); ok && !v.isPackageQualifier(selector.X) {
+			w.setEarlyCallee(e)
+
+			if w.early[e.Fun] {
+				operands = append([]ast.Expr{e.Fun}, operands...)
+				targets = append([]types.Type{nil}, targets...)
+			} else if selector, ok := ast.Unparen(e.Fun).(*ast.SelectorExpr); ok && !v.isPackageQualifier(selector.X) {
 				if v.operandReceiverAddressed(selector) {
 					// A pointer method called on a value takes the value's address, which reads nothing a call can
 					// change: only what locates the value (an index, a pointer) is evaluated, as for an assignment.
@@ -987,7 +1001,15 @@ func (v *Visitor) assignmentReceiverIsCopied(sel *ast.SelectorExpr) bool {
 // operandOrderPlan is operandOrderHoists. readTriggers false plans only for the spreads: a sequencing prefix and a
 // package-level initializer move what runs before a spread, and nothing for a read, which needs a statement.
 func (v *Visitor) operandOrderPlan(stores []ast.Expr, readStores bool, exprs []ast.Expr, readTriggers bool) []ast.Expr {
+	// Taken here, before any operand renders: a statement inside one of them plans its own order.
+	call := v.operandOrderCall
+	v.operandOrderCall = nil
+
 	walkAll := func(walk *operandOrderWalk) *operandOrderWalk {
+		if call != nil {
+			walk.setEarlyCallee(call)
+		}
+
 		for _, store := range stores {
 			if readStores {
 				walk.walk(store)
@@ -1356,7 +1378,11 @@ func (v *Visitor) hoistOperand(sink *strings.Builder, hoist ast.Expr, trailingNe
 		sink.WriteString(v.newline)
 	}
 
-	sink.WriteString(v.indent(v.indentLevel))
+	if sink == v.globalDeclHoist {
+		sink.WriteString(v.indent(v.packageSpillIndentLevel()))
+	} else {
+		sink.WriteString(v.indent(v.indentLevel))
+	}
 	sink.WriteString(fmt.Sprintf("var %s = %s;", name, rendered))
 
 	// Only a hoist that ends its own line is a place a capture declaration may follow without its leading newline
@@ -1396,9 +1422,138 @@ func (v *Visitor) spreadCalleeHoist(call *ast.CallExpr) ast.Expr {
 	return nil
 }
 
+// setEarlyCallee marks call's callee to be read whole where the walk meets it, when gc reads it there. A parenthesized
+// one is left alone: a temp never renders inside parentheses ahead of an argument list (spreadCalleeHoist). So is the
+// callee of a call whose arguments run nothing, since nothing comes between the two.
+func (w *operandOrderWalk) setEarlyCallee(call *ast.CallExpr) {
+	for _, arg := range call.Args {
+		if operandHoldsCall(w.v, arg) {
+			if callee := w.v.earlyCallee(call); callee != nil && callee == ast.Unparen(callee) {
+				w.early = map[ast.Expr]bool{callee: true}
+			}
+
+			return
+		}
+	}
+}
+
+// earlyCallee returns the func value call calls, or the interface receiver of its method, when a call runs inside it, as in
+// `fs()[0](g())` and `hp().i.Show(g())`, or nil. gc reads such a value whole at its place, before the arguments; one that
+// holds no call, `h.f(g())`, it reads after them, as any other operand. A call that is itself the callee is ordered alone.
+func (v *Visitor) earlyCallee(call *ast.CallExpr) ast.Expr {
+	callee := call.Fun
+
+	if selector, isSelector := ast.Unparen(callee).(*ast.SelectorExpr); isSelector {
+		selection := v.info.Selections[selector]
+
+		if selection == nil || selection.Kind() == types.MethodExpr {
+			return nil
+		}
+
+		if selection.Kind() == types.MethodVal {
+			receiver := v.info.TypeOf(selector.X)
+
+			if _, isTypeParam := types.Unalias(receiver).(*types.TypeParam); isTypeParam || !types.IsInterface(receiver) {
+				return nil
+			}
+
+			callee = selector.X
+		}
+	}
+
+	switch e := ast.Unparen(callee).(type) {
+	case *ast.IndexExpr, *ast.StarExpr, *ast.SelectorExpr:
+		// A slice expression or a type assertion is an early form of its own, and does not make the callee one.
+		if calleeHoldsCall(v, e) {
+			return callee
+		}
+	}
+
+	return nil
+}
+
+// calleeHoldsCall is operandHoldsCall without the slice expressions and type assertions.
+func calleeHoldsCall(v *Visitor, expr ast.Expr) bool {
+	found := false
+
+	ast.Inspect(expr, func(node ast.Node) bool {
+		switch n := node.(type) {
+		case *ast.FuncLit:
+			return false
+		case *ast.UnaryExpr:
+			found = found || n.Op == token.ARROW
+		case *ast.CallExpr:
+			found = found || v.operandCallKind(n) != operandCallTransparent
+		case *ast.IndexExpr:
+			found = found || v.operandMapIndexByBytes(n)
+		}
+
+		return !found
+	})
+
+	return found
+}
+
+// spreadCalleeHoists returns what Go evaluates of call's callee before call's arguments, in order: the func value or
+// interface receiver it reads whole (earlyCallee), the callee or receiver that is itself a call (spreadCalleeHoist), or
+// the calls and early forms inside any other receiver, `hp().p.Set(g())`, whose remaining reads gc makes after the
+// arguments. One that runs no call and reads nothing a call can write stays where it is.
+func (v *Visitor) spreadCalleeHoists(call *ast.CallExpr) []ast.Expr {
+	walk := &operandOrderWalk{v: v}
+
+	if callee := v.earlyCallee(call); callee != nil {
+		walk.walk(callee)
+
+		if len(walk.events) == 0 {
+			return nil
+		}
+
+		for _, event := range walk.events {
+			if event.kind != operandOrderEarly {
+				return []ast.Expr{callee}
+			}
+		}
+
+		return nil
+	}
+
+	if hoist := v.spreadCalleeHoist(call); hoist != nil {
+		return []ast.Expr{hoist}
+	}
+
+	selector, isSelector := ast.Unparen(call.Fun).(*ast.SelectorExpr)
+
+	if !isSelector || v.isPackageQualifier(selector.X) {
+		return nil
+	}
+
+	if v.operandReceiverAddressed(selector) {
+		walk.walkStore(selector.X)
+	} else {
+		walk.walk(selector.X)
+	}
+
+	var hoists []ast.Expr
+	ordered := false
+
+	for _, event := range walk.events {
+		ordered = ordered || event.kind == operandOrderCall || event.kind == operandOrderRead && len(event.ancestors) > 0
+
+		if event.kind != operandOrderRead && len(event.ancestors) == 0 {
+			hoists = append(hoists, event.node)
+		}
+	}
+
+	if !ordered {
+		return nil
+	}
+
+	return hoists
+}
+
 // hoistSpreadCallee keeps Go's order for a call whose one argument is a multi-value call spread into its parameters.
 // convExprList hoists the spread's results into tuple temps ahead of the statement, which ran g first, so a callee or
-// receiver that is itself a call (spreadCalleeHoist) is hoisted into the same sink ahead of them (hoistOperand), and
+// receiver that holds a call (spreadCalleeHoists) is hoisted into the same sink ahead of them (hoistOperand), and
 // the call reads its temp. The operand walk above leaves a multi-value call alone, so this is where the two meet. A
 // package-level initializer follows its spill (globalDeclHoist): a hidden static field ahead of the tuple field, or a
 // statement of a relocated var's init method. In the right operand of an && or || (convShortCircuitOperand) it leads
@@ -1420,12 +1575,27 @@ func (v *Visitor) hoistSpreadCallee(callExpr *ast.CallExpr, callExprContext *Cal
 		return nil
 	}
 
-	hoist := v.spreadCalleeHoist(callExpr)
+	var ends []func()
 
-	if hoist == nil {
+	for _, hoist := range v.spreadCalleeHoists(callExpr) {
+		if end := v.hoistSpreadCalleeOperand(hoist, callExprContext); end != nil {
+			ends = append(ends, end)
+		}
+	}
+
+	if ends == nil {
 		return nil
 	}
 
+	return func() {
+		for _, end := range ends {
+			end()
+		}
+	}
+}
+
+// hoistSpreadCalleeOperand moves one operand of hoistSpreadCallee's ahead of the spread, into the sink the spread goes to.
+func (v *Visitor) hoistSpreadCalleeOperand(hoist ast.Expr, callExprContext *CallExprContext) func() {
 	if _, hoisted := v.operandTemps[hoist]; hoisted {
 		return nil
 	}
@@ -1543,6 +1713,15 @@ func (v *Visitor) beginSpreadCalleeOrder(call *ast.CallExpr) func() {
 	return func() {
 		delete(v.operandTemps, hoist)
 	}
+}
+
+// beginCallOperandOrder is beginOperandOrder for a go or defer statement, which evaluates call's callee and arguments
+// where it stands and leaves the call itself for later.
+func (v *Visitor) beginCallOperandOrder(call *ast.CallExpr) func() {
+	v.operandOrderCall = call
+	defer func() { v.operandOrderCall = nil }()
+
+	return v.beginOperandOrder(nil, false, append([]ast.Expr{call.Fun}, call.Args...)...)
 }
 
 // beginOperandOrderPrelude hoists the calls of exprs (operandOrderHoists) and writes the prelude to the output at
@@ -1721,6 +1900,13 @@ func (v *Visitor) hoistPackageLevel(hoist ast.Expr) {
 	name := getGlobalTempVarName("eval") + CapturedVarMarker
 	v.globalDeclHoist.WriteString(fmt.Sprintf("internal static %s %s = %s;%s", v.getCSharpTypeName(v.getExprType(hoist)), name, rendered, v.newline))
 	v.operandTemps[hoist] = name
+}
+
+// packageSpillIndentLevel is the indentation of a statement a relocated package var's initializer spills: the body of
+// its init method, one level in, whether or not the initializer was rendered at that level (visitValueSpec raises it
+// for a spread alone, whose text can span lines).
+func (v *Visitor) packageSpillIndentLevel() int {
+	return max(v.indentLevel, 1)
 }
 
 // spilledTupleTemps counts the tuple temps written to a prelude: tupleTempIndex less those a short-circuit prefix took,

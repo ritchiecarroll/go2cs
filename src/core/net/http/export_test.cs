@@ -348,7 +348,7 @@ internal static map<global::go.net.http_package.ConnState, nint> ExportAllConnsB
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡs.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 internal static ж<global::go.net.http_package.Request> WithT⁔(/*this*/ ref global::go.net.http_package.Request r, ж<testing.T> t) {
-    return r.WithContext(context.WithValue(r.Context(), new tLogKey(), t.Logf));
+    return r.WithContext(context.WithValue(r.Context(), new tLogKey(), ((Actionꓸꓸꓸ<@string, any>)(t.Logf))));
 }
 
 public static Action /*restore*/ ExportSetH2GoawayTimeout(time.Duration d) {

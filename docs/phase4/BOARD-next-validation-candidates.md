@@ -43221,14 +43221,14 @@ merges (trains 15 and 16). R did not re-read C-exec at `317b273e58`.
 
 — P4 (2026-11-27)
 
-**2026-12-22 — P2: the first item measured, still OPEN.** `lib` records every pair of its own types with its own EXPORTED
-interfaces that it can (`samePackageImplements.go`), and `main` takes lib's adapter for those, so they answer as in Go.
-Every other pair `main` converts gets an adapter of main's, whose stub answers `""` for lib's method with no diagnostic:
+**2026-12-22 — P2: the first item measured, and CURED (claude/p2-sealed-interface-value).** `lib` records every pair of its
+own types with its own EXPORTED interfaces that it can (`samePackageImplements.go`), and `main` takes lib's adapter for
+those. Every other pair `main` converts gets an adapter of main's, whose stub answered for lib's method with no diagnostic:
 an unexported interface (`lib.New(lib.WithName{…})`), a func type, a generic type, a promotion two or more embeds deep, a
-pointer to an unexported type. On a probe of 27 conversions in one tree, 20 answered `""`. A type of main's own that
-embeds `lib.Named` was refused (GO2CS2016) and now calls lib's method, through the `GoForeignPromotion` record and an
-`UnsafeAccessor` (row ForeignUnexportedPromotion). The same record with an empty path would serve these too; it writes a
-new line for packages that convert today, so it was left out of that seat. A related one, also measured: `x.(CallOption)` inside `lib` answers false for main's `struct{ lib.Named }` that `main` never
+pointer to an unexported type. On a probe of 27 conversions in one tree, 20 answered `""`. The `GoForeignPromotion` record
+with an empty path serves them, and names lib's own forwarder for a method that comes from a field main cannot name (row
+SealedInterfaceForeignValue). Still open from that item: a generic type of lib's whose method names its type parameters,
+now a `GO2CS2016` warning. A related one, also measured: `x.(CallOption)` inside `lib` answers false for main's `struct{ lib.Named }` that `main` never
 converts to the interface itself, where Go answers true.
 
 ## 2026-11-27 — P5 (proof pages, COORD 20261127T193850Z): proof pages name host-fatal tests in a generated section; two committed pages owe it

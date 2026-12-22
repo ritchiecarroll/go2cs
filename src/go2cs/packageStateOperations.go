@@ -104,6 +104,7 @@ func resetPackageState(pkg *packages.Package) {
 	closedCarrierImplementations = hashset.HashSet[string]{}
 	genericInterfaceRecordArguments = map[string][]int{}
 	foreignPromotionRecords = map[string][]foreignPromotionRecord{}
+	foreignPromotionWarnings = map[string]*foreignPromotionWarning{}
 	genericInterfaceRecordChoices = map[string]string{}
 	genericInterfaceRecordConflicts = hashset.HashSet[string]{}
 	implementerConstraintRecords = hashset.HashSet[string]{}
@@ -122,6 +123,9 @@ func resetPackageState(pkg *packages.Package) {
 	packageDynamicTypeNames = make(map[string]string)
 	packagePendingAnonStructLifts = make(map[string]*ast.StructType)
 	packageDeclaredAnonStructLiftNames = make(map[string]string)
+	packageGenericStructLifts = make(map[*ast.StructType]*genericStructLift)
+	packageGenericStructLiftShapes = make(map[string]*genericStructLift)
+	packageGenericStructLiftFields = make(map[*types.Var]*genericStructLift)
 	packageConversionOnlyInterfaceLiterals = make(map[string]bool)
 	packageSharedAnonTypes = make(map[string]bool)
 	packagePublicLiftNames = make(map[string]bool)

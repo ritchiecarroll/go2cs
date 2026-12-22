@@ -313,7 +313,7 @@ internal static ж<indirect<T>> newIndirectNode<T>(ж<indirect<T>> parent) {
 }
 
 internal static bool empty⁔<T>(/*this*/ ref indirect<T> i) {
-    foreach (var j in range(len(i.children))) {
+    foreach (var j in range(/* i.children */ 16)) {
         if (Ꮡ(i.children, j).Load() != nil) {
             return false;
         }

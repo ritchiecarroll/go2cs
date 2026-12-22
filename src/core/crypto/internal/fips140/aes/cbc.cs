@@ -47,7 +47,7 @@ internal static void CryptBlocks⁔(/*this*/ ж<CBCEncrypter> Ꮡc, slice<byte> 
 }
 
 internal static void SetIV⁔(/*this*/ ref CBCEncrypter x, slice<byte> iv) {
-    if (len(iv) != len(x.iv)) {
+    if (len(iv) != /* len(x.iv) */ 16) {
         throw panic("cipher: incorrect length IV");
     }
     copy(x.iv[..], iv);
@@ -108,7 +108,7 @@ internal static void CryptBlocks⁔(/*this*/ ж<CBCDecrypter> Ꮡc, slice<byte> 
 }
 
 internal static void SetIV⁔(/*this*/ ref CBCDecrypter x, slice<byte> iv) {
-    if (len(iv) != len(x.iv)) {
+    if (len(iv) != /* len(x.iv) */ 16) {
         throw panic("cipher: incorrect length IV");
     }
     copy(x.iv[..], iv);

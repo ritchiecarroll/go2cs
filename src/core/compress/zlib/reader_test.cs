@@ -159,8 +159,7 @@ public static void TestDecompressor(ж<testing.T> t) { GoFrame ᒐ = default; tr
             }
             continue;
         }
-        var zrʗ1 = zr;
-        deferᶠ(zrʗ1.Close, ref ᒐ);
+        deferᶠ(zr.Close, ref ᒐ);
 
         // Read and verify correctness of data.
         b.Reset();

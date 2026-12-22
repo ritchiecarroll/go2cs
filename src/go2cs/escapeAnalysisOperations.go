@@ -59,6 +59,9 @@ func performEscapeAnalysis(files []FileEntry, fset *token.FileSet, pkg *types.Pa
 	// And where each dereference stands: one read for its value may be an array load door (arrayPointerElementDoor.go).
 	collectArrayPointerLoads(files, info)
 
+	// And each slice converted to an array pointer whose array is only read there (sliceArrayRead.go).
+	collectSliceArrayReads(files, info)
+
 	var concurrentTasks sync.WaitGroup
 
 	// A panic raised on THIS side of the `go` statement below cannot be recovered by the caller:

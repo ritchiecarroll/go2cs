@@ -478,8 +478,7 @@ internal static void testFileServerSortsNames(ж<testing.T> t, testMode mode) { 
     if (err != nil) {
         t.Fatalf("Get: %v", err);
     }
-    var resʗ1 = res;
-    deferᶠ(resʗ1.Body.Close, ref ᒐ);
+    deferᶠ(res.Body.Close, ref ᒐ);
 
     (var b, err) = io.ReadAll(res.Body);
     if (err != nil) {
@@ -575,8 +574,7 @@ public static void TestDirJoin(ж<testing.T> t) {
         if (errΔ1 != nil) {
             t.Fatalf("open of %s: %v", name, errΔ1);
         }
-        var fʗ1 = f;
-        deferᶠ(fʗ1.Close, ref ᒐ);
+        deferᶠ(f.Close, ref ᒐ);
         (var gfi, errΔ1) = f.Stat();
         if (errΔ1 != nil) {
             t.Fatalf("stat of %s: %v", name, errΔ1);
@@ -610,8 +608,7 @@ public static void TestEmptyDirOpenCWD(ж<testing.T> t) {
         if (err != nil) {
             t.Fatalf("open of %s: %v", name, err);
         }
-        var fʗ1 = f;
-        deferᶠ(fʗ1.Close, ref ᒐ);
+        deferᶠ(f.Close, ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
     test((Δhttp.Dir)(@string)""u8);
     test((Δhttp.Dir)(@string)".");
@@ -893,8 +890,7 @@ internal static void testFileServerZeroByte(ж<testing.T> t, testMode mode) { Go
     if (err != nil) {
         t.Fatal(err);
     }
-    var cʗ1 = c;
-    deferᶠ(cʗ1.Close, ref ᒐ);
+    deferᶠ(c.Close, ref ᒐ);
     (_, err) = fmt.Fprintf(http_test_package.net_ConnᴠWriter.ᐧFrom(c), "GET /..\x00 HTTP/1.0\r\n\r\n"u8);
     if (err != nil) {
         t.Fatal(err);
@@ -1569,8 +1565,7 @@ public static void TestLinuxSendfile(ж<testing.T> t) { GoFrame ᒐ = default; t
     if (err != nil) {
         t.Fatal(err);
     }
-    var lnʗ1 = ln;
-    deferᶠ(lnʗ1.Close, ref ᒐ);
+    deferᶠ(ln.Close, ref ᒐ);
 
     // Attempt to run strace, and skip on failure - this test requires SYS_PTRACE.
     var errΔ2 = testenv.Command(new http_test_package.testing_TжTB(t), straceˢ, "-f", "-q", os.Args[0], testRunˢ).Run(); if (errΔ2 != nil) {

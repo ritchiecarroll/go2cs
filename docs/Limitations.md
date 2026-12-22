@@ -83,13 +83,14 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
 * **A few generics forms.** `type Cell[T any] = struct{ Row, Col T }`, a generic alias of an anonymous
   struct or interface, gets a warning, and every use is a C# compile error. Name the struct instead. A generic
   function whose method-set constraint go2cs meets through a shape witness stops the run with `error GO2CS2013` at a
-  site the witness cannot reach yet, such as a value type argument from another package. Each site is named.
+  site the witness cannot reach yet, such as a func type handed to another package's generic function that takes a
+  witness. Each site is named.
 * **An identifier spelled like a name go2cs generates.** A package that declares a name with a letter go2cs writes into
   generated names (`Ꮡ`, `ᴛ`, `ж` and others), or a `Δ` name equal to one go2cs generates in that package, stops the run
   with `error GO2CS2015`, naming the identifier. Rename it.
 * **Another package's unexported interface method, met through an embedded struct.** Converting `type U struct{ lib.T }`
   to `lib.I`, where `I` declares an unexported `m()`, stops the run with `error GO2CS2016` when `T` itself has `m` only
-  through a field `lib` does not export, or when `T` is generic and `m`'s signature names its type parameters ([known issue](KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused)).
+  through an interface in a field `lib` does not export, or when `T` is generic and `m`'s signature names its type parameters ([known issue](KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused)).
 * **Code that doesn't type-check for the target** still converts, with the literal text `invalid type`
   where a type is missing (`error GO2CS1003`), and the C# build stops there.
 
@@ -391,8 +392,6 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   * Two pointers taken at different times to one live slice element or string (`&s[0]`, `unsafe.SliceData(s)`,
     `unsafe.StringData(str)`) can have different `uintptr` numbers when a garbage collection ran between them. Go never
     moves the heap, so there they are equal. A pointer you keep does not change its number.
-  * A pointer to a field made by arithmetic does not compare equal to the field's own address:
-    `(*int64)(unsafe.Add(unsafe.Pointer(&p), 8)) == &p.y` is false where Go says true.
   <!-- docs/phase4/DESIGN-interior-pointer-root.md (P5, 2026-11-14): the first item is its section 4.2 and the
        review's SHOULD of that date; the last is shape 9 of its section 1.1, measured false at master 314e1d8b60
        and at H's 83fbf28560, disclosed by COORD's ruling 2 (section 10.9) until increment I5 lands. Read again
@@ -400,7 +399,9 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
        heap value Go prints `true`, the conversion `false`, and both read the field's value.
        2026-12-19, claude/i9-type-word (COORD ruling): the second item. Measured at e1e1c70955 and at that branch: of
        34 kinds of pointer read twice across five runtime.GC() calls, Go changed none; &s[0] and &s[3] of an []int,
-       SliceData and StringData changed, and an unsafe.Pointer held from the first read did not. -->
+       SliceData and StringData changed, and an unsafe.Pointer held from the first read did not.
+       2026-12-22, claude/g-array-pointer-identity: the item on a field pointer made by arithmetic (shape 9) is retired;
+       it compares equal now (golib DerivedPlaces.cs), pinned by InteriorPointerRootTests. -->
   <!-- 2026-11-15 (P4, docs audit before 1.26.11.1): the bullet "A type switch's `case int:` also catches an
        `int32` or `rune`..." was removed: fixed in 1.26.10.2 (NEWS.md, November 2026 entry; converter
        visitTypeSwitchStmt.go, "an int32 (or rune) must NOT take the int arm"; Behavioral TypeSwitchIntWidthCases). -->
@@ -451,8 +452,7 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
   reads it every iteration. Inside the call's own argument list the order is the specification's to leave open: at
   the argument, an earlier argument that changes the pointer (`first(syscall.SyscallN(p.Addr(), set(&b),
   uintptr(unsafe.Pointer(b))))` after an operand) runs before the pointer is read, where gc 1.26.12 reads the pointer
-  first; assign the pointer before the call when the order matters. Unrelated to pointers, a call whose results go straight into a call that is itself an
-  argument (`var r, n = two(first(three()))`) does not compile (CS7036); assign the inner results first.
+  first; assign the pointer before the call when the order matters.
 * **On Windows x64, a system call to an address Control Flow Guard does not list as a call target ends the
   process.** Converted programs run with Control Flow Guard under the JIT, as measured on the apphost and on
   `dotnet.exe` (and under Native AOT when built with `<ControlFlowGuard>Guard</ControlFlowGuard>`), and `syscall`'s
@@ -512,8 +512,7 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
     does, stops the conversion with an error that names the post statement. One after `&&` or `||`, or in a
     `case` label, may not run at all, so if it needs bookkeeping after it, or its handle is a call, it stops the
     conversion with an error that names the call. So does one with an `OVERLAPPED` in a `case` label, in a
-    package-level initializer, in a `var` declaration of several names (`var r, _, _ = syscall.SyscallN(...)`),
-    or in another position with no statement before it to hold the `OVERLAPPED` in, such as the index of an
+    package-level initializer, or in another position with no statement before it to hold the `OVERLAPPED` in, such as the index of an
     increment statement (`a[first(syscall.SyscallN(...))]++`), or after an operand its statement evaluates first
     (`r := nextFd() + first(syscall.SyscallN(...))`), where the `OVERLAPPED` is read at the argument and the door
     would read it before. Assign its results first with `:=` or `=`, as Go programs usually do.

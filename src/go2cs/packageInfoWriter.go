@@ -230,6 +230,8 @@ func exportedTypeAliasRecord(alias, typeName, packageInfoFileName string) string
 // fails the package as it does for a source it could not write; the package's records would otherwise be an earlier
 // conversion's, or missing. A missing marker section stays fatal: that is a converter defect, not the disk.
 func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error {
+	reportForeignPromotionStubs()
+
 	var packageInfoLines []string
 
 	if _, err := os.Stat(packageInfoFileName); err == nil {
@@ -483,12 +485,12 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 	}
 
 	// openGenericTypeofRef qualifies the type name inside an open-generic record name (`typeof(sliceIter<>)`) the way
-	// every other local record type is qualified, keeping the unbound argument list as written.
+	// every other local record type is qualified. The unbound argument list goes with it: its commas are the arity that
+	// tells a declared `Action[T]` from the framework's delegates (qualifySystemCollidingLocalTypeRefs).
 	openGenericTypeofRef := func(record string) string {
 		inner := strings.TrimSuffix(strings.TrimPrefix(record, openGenericImplementRecordPrefix), ")")
-		base, args, _ := strings.Cut(inner, "<")
 
-		return openGenericImplementRecordPrefix + qualifyLocalTypeRef(base) + "<" + args + ")"
+		return openGenericImplementRecordPrefix + qualifyLocalTypeRef(inner) + ")"
 	}
 
 	// recordTypeofRef is the typeof argument naming a record's type, whether the record names the type or its definition.
