@@ -217,6 +217,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckAppendSlicedStringLiteral() => CheckTarget("AppendSlicedStringLiteral");
 
     [TestMethod]
+    public void CheckAppendSpareArrayElements() => CheckTarget("AppendSpareArrayElements");
+
+    [TestMethod]
     public void CheckAppendUntypedConst() => CheckTarget("AppendUntypedConst");
 
     [TestMethod]
@@ -3293,6 +3296,12 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckReflectConvertAssignable() => CheckTarget("ReflectConvertAssignable");
+
+    [TestMethod]
+    public void CheckReflectCopyArrayElements() => CheckTarget("ReflectCopyArrayElements");
+
+    [TestMethod]
+    public void CheckReflectDefinedArraySlices() => CheckTarget("ReflectDefinedArraySlices");
 
     [TestMethod]
     public void CheckReflectDefinedContainerDims() => CheckTarget("ReflectDefinedContainerDims");

@@ -2331,10 +2331,10 @@ move with no managed form, and on the bridge's never-populated `ptr` slot it der
 through it, so this was `crypto/x509`'s `ParsePKCS8PrivateKey` and therefore the second half of
 `crypto/ecdsa`'s `TestEqual` — reached only once the tag fix above let the marshal succeed.
 
-The bridge copies element-wise through the same golib container interfaces every other bridged
-container method uses, which keeps the ALIASING exact rather than approximating it: a slice
-VALUE windows the backing store it shares with its parent, so an indexer write is a write the
-parent sees — precisely what `typedslicecopy` does to the same memory. Kind and element-type
+The bridge uses golib's own `copy` (`GoElementCopy.CopyInto`): a slice VALUE windows the backing store it shares with
+its parent, so the parent sees the copy, as after `typedslicecopy`. Each element is copied by value, so the two sides
+share no array element, and they may overlap, as in `reflect.Copy(s[1:], s)`. `reflect.AppendSlice` ends in the same
+copy. (Guarded by the `ReflectCopyArrayElements` behavioral test.) Kind and element-type
 validation mirror Go's, including the documented special case where `src` may be a `String`
 when `dst`'s element type is `byte`; a nil container on either side copies nothing, matching
 Go's zero-length header. (Guarded by the `ReflectStructTagCopy` behavioral test — slice←slice
@@ -3787,6 +3787,11 @@ store went through a box over address 0 and landed nowhere, for EVERY byte slice
 over with exactly this call, so every `[]byte` field decoded as empty and `TestLargeByteSlice`
 reported a 2000-byte round trip diverging at byte 0. It is hand-owned now and writes where every other
 setter writes, through the addressable Value's aliased box.
+
+A defined array type (`type hash [4]byte`) is a wrapper that makes its array on first use. `Bytes`, `Slice` and
+`Slice3` therefore go through `arrayStorage`, which makes the array in the VARIABLE and hands back the `array<T>`
+itself: made in the copy `Value.live` returns, it would be lost, and with it everything written through the slice.
+(Guarded by the `ReflectDefinedArraySlices` behavioral test.)
 
 ## `reflect` copies an array value when it moves it into another slot
 

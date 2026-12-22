@@ -288,6 +288,7 @@
     <Project Path="tests/Behavioral/AnonStructAssertFieldTypes/other/AnonStructAssertFieldTypes.other.csproj" />
     <Project Path="tests/Behavioral/AnonStructAssertIdentity/AnonStructAssertIdentity.csproj" />
     <Project Path="tests/Behavioral/AnonTypeInsideAssertion/AnonTypeInsideAssertion.csproj" />
+    <Project Path="tests/Behavioral/AppendSpareArrayElements/AppendSpareArrayElements.csproj" />
     <Project Path="tests/Behavioral/ArrayElementBoxReceiverWrites/ArrayElementBoxReceiverWrites.csproj" />
     <Project Path="tests/Behavioral/ArrayLengthUnevaluated/ArrayLengthUnevaluated.csproj" />
     <Project Path="tests/Behavioral/ArrayNaNEquality/ArrayNaNEquality.csproj" />
@@ -645,6 +646,8 @@
     <Project Path="tests/Behavioral/InlineConstraintLift/InlineConstraintLift.csproj" />
     <Project Path="tests/Behavioral/NewExpr/NewExpr.csproj" />
     <Project Path="tests/Behavioral/RawStringLineEndings/RawStringLineEndings.csproj" />
+    <Project Path="tests/Behavioral/ReflectCopyArrayElements/ReflectCopyArrayElements.csproj" />
+    <Project Path="tests/Behavioral/ReflectDefinedArraySlices/ReflectDefinedArraySlices.csproj" />
     <Project Path="tests/Behavioral/RootPackageName/RootPackageName.csproj" />
     <Project Path="tests/Behavioral/RootPackageNameLib/RootPackageNameLib.csproj" />
     <Project Path="tests/Behavioral/SameNameImportAlias/SameNameImportAlias.csproj" />
