@@ -3151,13 +3151,7 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 			// constant-conversion implicitly fits it), and a named untyped-const ref is handled above.
 			if widthTypeName == "nuint" || widthTypeName == "nint" || widthTypeName == "uintptr" {
 				if v.isComputedConstOperand(binaryExpr.X) || v.isLargeIntLiteralOperand(binaryExpr.X) {
-					// A constant that leads with a sign is parenthesized, as the right operand below is:
-					// `(nint)-8 & 0xff` parses as `nint` MINUS 8 (CS0075), so `-8 & 0xff` did not compile
-					if strings.HasPrefix(leftOperand, "-") || strings.HasPrefix(leftOperand, "+") {
-						leftOperand = "(" + leftOperand + ")"
-					}
-
-					leftOperand = fmt.Sprintf("(%s)%s", binaryTypeName, leftOperand)
+					leftOperand = castOfSigned(binaryTypeName, leftOperand)
 				}
 
 				// The right operand of `&^` is complemented (the operator was rendered `& ~`); `~`

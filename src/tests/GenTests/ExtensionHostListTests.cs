@@ -406,6 +406,7 @@ public class ExtensionHostListTests
         ["TypeGenerator:EmitGoZeroFactories"] = (1, ListedByWriterOne),
         ["TypeGenerator:EmitAssertHostAttributes"] = (1, NoExtensionMethod + ": it carries the asserts class's hiding attribute, and the class is listed by " + nameof(TheInterfaceAssertsClassIsListed)),
         ["ImplementGenerator:EmitAdapterRegistrations"] = (1, ListedByWriterOne),
+        ["ForeignPromotions:Emit"] = (2, ListedByWriterOne + "; the private class nested in it for the accessors " + NoExtensionMethod),
         ["StructTypeTemplate:FieldReferences"] = (1, "a holder nested in the struct: not top-level, and " + NoExtensionMethod),
         ["BoundedGoroutineInterceptorGenerator:Emit"] = (1, NoExtensionMethod),
         ["RuntimeInitHookGenerator:Source"] = (1, NoExtensionMethod),
