@@ -647,6 +647,49 @@ slice, `xs := []*int{&n}` and `unsafe.Slice(&xs[0], 1)`, or convert the elements
      string and a pointer variable are refused; both rewrites equal Go. -->
 
 <a id="the-packages-do-not-ship-linux-arm64"></a>
+## Some widely used modules do not convert yet {#some-widely-used-modules-do-not-convert-yet}
+
+**Symptom.** Converting one of the modules below, or a program that imports a listed package, ends with exit code 1.
+The run names each refused package, and each converted package that imports one and so will not build. Every other
+package is still converted.
+
+| Module | What is refused | Code |
+|:--|:--|:--|
+| `github.com/antlr4-go/antlr/v4` | the package itself, so also what imports it: `cel-go`'s parser, and `controller-runtime`'s `pkg/metrics/filters` | `GO2CS2013` |
+| `github.com/onsi/ginkgo/v2` | the root package, `types` and `dsl/decorators` | `GO2CS2025` |
+| `entgo.io/ent` | `dialect/sql`, and `ariga.io/atlas/schemahcl`, which ent's migrations use | `GO2CS2025`, `GO2CS2013` |
+| `github.com/samber/lo` | the `it` package only | `GO2CS2025` |
+
+**Cause.** Each code is a shape of generic code that go2cs cannot write in C# yet ([diagnostic codes](DiagnosticCodes.md)).
+`GO2CS2025` is a type parameter whose constraint is a func type, such as `[I ~func(func(T) bool)]`. In these modules
+`GO2CS2013` is a method constraint met only by shape: by an interface or a pointer that has the methods, where C# needs
+the type to declare that it meets the constraint.
+
+**What to do.** There is no switch that turns these refusals into warnings. A program that imports none of these
+packages is not affected: a program that uses `ginkgo` only in its tests is one, because `-recurse` does not convert
+test files. For `lo`, the root package converts, so keep to it and do without `lo/it`.
+
+**Modules that convert and build.** These converted in full and built on Linux:
+`testify`, `google/uuid`, `cobra`, `golang.org/x/crypto`, `google.golang.org/protobuf`, `pkg/errors`, `logrus`,
+`golang.org/x/net`, `viper`, `gin`, `zap`, `yaml.v3`, `yaml.v2`, `client_golang`, `k8s.io/apimachinery`, `k8s.io/api`,
+`golang.org/x/sync`, `godotenv`, `golang/protobuf`, `gorilla/mux`, `golang.org/x/sys`, `lib/pq`,
+`gorilla/websocket` and `k8s.io/client-go`. Building is not the same as behaving like Go: the modules whose own tests are verified are in
+[Validated Modules](ValidatedModules.md).
+
+**Modules that need care.** `golang.org/x/net` and `golang.org/x/sys` build, but some of their own tests for socket
+addresses, socket control messages and BPF filters do not pass yet. If your program uses those on Linux, compare what it
+does with what Go does before you rely on it.
+<!-- 2026-12-22 (P4, COORD order 2026-12-22T17:00:39Z, T39 docs seat). Refusals: P4's linux/amd64 -recurse readings at
+     coord/t39-assembly f006e61039 (antlr v4.13.0, ginkgo v2.32.1, samber/lo and entgo.io/ent v0.14.6, the latest
+     releases that day). Converts and builds: P5's hosted linux/amd64 table (2026-12-22T20:10:21Z), 4ed7b24529 and
+     later, at testify v1.12.1, uuid v1.6.0, cobra v1.10.2, x/crypto v0.55.0, protobuf v1.36.12, errors v0.9.1,
+     logrus v1.10.2, x/net v0.58.0, viper v1.21.0, gin v1.12.0, zap v1.28.0, yaml.v3 v3.0.1, client_golang v1.24.1,
+     apimachinery v0.37.0, api v0.37.0, x/sync v0.22.0, godotenv v1.5.1, golang/protobuf v1.5.4, mux v1.8.1,
+     x/sys v0.47.0, yaml.v2 v2.4.0, pq v1.12.3, websocket v1.5.3. client-go v0.37.0: P5 2026-12-22T21:09:16Z (386 of 386,
+     run 51125141926). controller-runtime v0.24.1: P4 at f006e61039, 877 of 878 converted; of its own 73 packages only
+     pkg/metrics/filters reaches antlr (go list -deps). Need care: P5 2026-12-22T20:56:13Z, x/net and x/sys rows left
+     for the next release. Re-read at the closing commit before the release. -->
+
 ## <a id="converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger"></a>Converting modernc sqlite for Windows needs a seed for libc's `largeInteger` {#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger}
 
 A converted `modernc.org/sqlite` program on Windows panics the first time it opens a database in WAL mode when
