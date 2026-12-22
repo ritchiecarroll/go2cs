@@ -407,6 +407,13 @@
   <!-- convBinaryExpr.go castNamedUntypedStringConst casts a literal that renders as an @string,
        convBasicLit.go stringLiteralRendersAsGoString; behavioral row NamedStringConcat (rawliteral.go); COORD's
        order of 2026-12-21 18:30Z, item 4, from G's protobuf finding. -->
+- SEAT claude/p2-alias-pointer-embed — **A struct from another package embedded through an alias promotes its
+  methods to an interface.** With `type IB = impl.Box[int]`, `struct{ *IB }` assigned to an interface of Box's
+  pointer methods did not build (CS1929), nor did `struct{ IP }` with `type IP = impl.Plain` for a value method.
+  Both now build and call Box's and Plain's methods, as `struct{ *impl.Box[int] }` and `struct{ impl.Plain }` do.
+  An alias from a third package, `struct{ *mid.IP }`, works the same way.
+  <!-- go2cs-gen GetPointerEmbeds SpellsPointerTo and ImplementGenerator soleValueHopForeign; behavioral row
+       ForeignAliasPointerEmbed; GenTests ForeignAliasPointerEmbedTests; the A-reviewer's N2, COORD 190127Z. -->
 - SEAT claude/i9-unsafe-slice-alias — **`unsafe.Slice` over an element read as another type of the same size
   shares the array.** `unsafe.Slice((*int8)(unsafe.Pointer(&b[0])), len(b))` over a `[]byte`, and the same through
   `unsafe.SliceData`, a struct read as another of one layout, `int64` read as `uint64` and an array's elements, made
