@@ -1588,6 +1588,10 @@ internal static uintptr reflectPointerToken(Value v, bool asNumber = true) {
     if (cur is IValueAdapter valueAdapter) {
         cur = valueAdapter.Value;
     }
+    // A defined unsafe.Pointer (`type P unsafe.Pointer`) is a wrapper struct over the pointer whose address is asked for.
+    if (cur is not null && cur is not INilPointer && GoReflect.KindOf(cur.GetType()) == GoReflect.UnsafePointer) {
+        GoReflect.TryUnwrapWrapperValue(cur, out cur);
+    }
     // A nil CHANNEL (or any other golib container struct whose zero value is Go's nil — a boxed
     // struct is never a null REFERENCE, only its backing core is) needs the same zero-address
     // answer a nil pointer gets, or two independently-boxed copies of "the same" nil channel
@@ -2538,6 +2542,17 @@ public static void SetComplex(this Value v, complex128 x) {
 public static void SetString(this Value v, @string x) {
     v.mustBeAssignable(); v.mustBeKind("reflect.Value.SetString"u8, reflect_package.String);
     setKinded(v, x, "SetString"u8);
+}
+
+// SetPointer sets the unsafe.Pointer value v to x. Go's body stores the word through v.ptr, which names no storage here:
+// the slot is v's box, and a defined type's slot takes its wrapper over x.
+public static void SetPointer(this Value v, @unsafe.Pointer x) {
+    v.mustBeAssignable(); v.mustBeKind("reflect.Value.SetPointer"u8, reflect_package.UnsafePointer);
+    if (GoReflect.IsNilGoValue(x)) {
+        v.SetZero();
+        return;
+    }
+    setKinded(v, x, "SetPointer"u8);
 }
 
 // SetZero sets v to be the zero value of v's type — the same zero rule Zero/New use.

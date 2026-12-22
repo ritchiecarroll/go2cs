@@ -70,6 +70,12 @@
        Pointer object under its number where the registry needs what it points at. Held by the row
        InterfaceHeaderPointerFamily, "UnsafePointer of an unsafe.Pointer Value" and "unsafe.Pointer rebuilt after %p",
        both red without the fix. 1.26.11.1 has the same registration, by reading. -->
+- **A type defined as `unsafe.Pointer` reflects as one.** For `type P unsafe.Pointer`, `reflect` says
+  `Kind() == reflect.UnsafePointer`, where it said `reflect.Struct`, so `fmt` prints a `P` as the pointer and not in
+  braces, and `IsNil`, `Pointer`, `UnsafePointer` and `ConvertibleTo` answer as Go does. `reflect.Value.SetPointer`,
+  which panicked, stores the pointer, for a `P` and for an `unsafe.Pointer`.
+  <!-- 2026-12-22, claude/c1-unsafe-pointer-kind: GoReflect.KindOf and ZeroValueOf (golib), reflectPointerToken and a
+       hand-owned SetPointer (src/core/reflect/value_impl.cs). The row: NamedUnsafePointerReflect. -->
 - **`%p` prints the number `unsafe.Pointer(p)` carries.** `fmt`'s `%p`, `reflect.Value`'s
   `Pointer` and `UnsafePointer`, and the order `fmt` prints a map with pointer keys in, now read the same number as
   `unsafe.Pointer(p)`, so `fmt.Sprintf("%p", p) == fmt.Sprintf("%v", unsafe.Pointer(p))` holds as in Go. A pointer to
