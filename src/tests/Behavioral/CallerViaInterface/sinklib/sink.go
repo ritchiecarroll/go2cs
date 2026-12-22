@@ -39,3 +39,15 @@ type Core struct{ skip int }
 func (c *Core) check(msg string) string { return msg + " " + stacklib.Capture(c.skip+2) }
 
 func (c *Core) Info(msg string) string { return c.check(msg) }
+
+// Stack and StackSkip are zap's field constructors: the count is taken two calls down, in Capture, and
+// skips both of them.
+func Stack(key string) string {
+	key += ":"
+	return StackSkip(key, 1)
+}
+
+func StackSkip(key string, skip int) string {
+	key += " "
+	return key + stacklib.Take(skip+1)
+}

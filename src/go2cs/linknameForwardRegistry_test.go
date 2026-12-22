@@ -146,14 +146,14 @@ func TestLinknameForwardTargetsMatchGoSource(t *testing.T) {
 
 // verifyHandOwnedForwardTarget checks a forward row whose target lives in a HAND-OWNED package: the package's
 // hand-written C# (src/core/<pkgPath>) declares the symbol public static, so the forwarder emitted in another
-// assembly can call it. A hand-owned package with no .cs at that path fails loudly rather than passing empty.
+// assembly can call it. A hand-owned package with no .cs at that path fails loudly rather than passing empty. A bridge
+// for a unix-only pull (syscall.getsockopt) is in the per-GOOS folders instead, and then in each of linux and darwin.
 func verifyHandOwnedForwardTarget(t *testing.T, pkgPath, symbol string) {
 	t.Helper()
 
 	dir := filepath.Join(repoRootFromPackageDir(t), "src", "core", filepath.FromSlash(pkgPath))
-	files, err := filepath.Glob(filepath.Join(dir, "*.cs"))
 
-	if err != nil || len(files) == 0 {
+	if files, err := filepath.Glob(filepath.Join(dir, "*.cs")); err != nil || len(files) == 0 {
 		t.Errorf("forward row %s.%s: the hand-owned package has no .cs files at %s", pkgPath, symbol, dir)
 		return
 	}
@@ -161,15 +161,23 @@ func verifyHandOwnedForwardTarget(t *testing.T, pkgPath, symbol string) {
 	// The return type may be a C# tuple, the shape a Go function with two or more results takes (GoLinknameTypelinks).
 	declaration := regexp.MustCompile(`public static (?:\([^)\n]*\) )?[^(\n]*\b` + regexp.QuoteMeta(symbol) + `\(`)
 
-	for _, file := range files {
-		content, err := os.ReadFile(file)
+	declaredIn := func(folder string) bool {
+		files, _ := filepath.Glob(filepath.Join(folder, "*.cs"))
 
-		if err == nil && declaration.Match(content) {
-			return
+		for _, file := range files {
+			if content, err := os.ReadFile(file); err == nil && declaration.Match(content) {
+				return true
+			}
 		}
+
+		return false
 	}
 
-	t.Errorf("forward row %s.%s: no hand-owned file in %s declares `public static ... %s(`, so the forwarder emitted in the pulling package would not compile", pkgPath, symbol, dir, symbol)
+	if declaredIn(dir) || declaredIn(filepath.Join(dir, "linux")) && declaredIn(filepath.Join(dir, "darwin")) {
+		return
+	}
+
+	t.Errorf("forward row %s.%s: no hand-owned file in %s (or in both its linux and darwin folders) declares `public static ... %s(`, so the forwarder emitted in the pulling package would not compile", pkgPath, symbol, dir, symbol)
 }
 
 // verifyLinknameForwardBridge checks a forward row the managed model answers with a hand-owned bridge: the target is
@@ -426,6 +434,11 @@ func TestLinknameForwardTargetsExposeNoUnexportedTypes(t *testing.T) {
 	walked := 0
 
 	for target := range linknameForwardTargets {
+		// A bridged row's target is never widened: its forwarder calls the bridge (packageFuncAccess).
+		if _, isBridge := linknameForwardBridges[target]; isBridge {
+			continue
+		}
+
 		widened := target
 
 		if definition, isDefined := linknameForwardDefinitions[target]; isDefined {

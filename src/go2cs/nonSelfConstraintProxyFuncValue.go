@@ -70,6 +70,10 @@ const (
 	// passes the box, which converts to the proxy, and casts a result back; the value had no wrapper and rendered the
 	// method group over the box (`smaller<ж<ranked>>`, CS8917/CS0311).
 	funcValueSelfProxy
+
+	// funcValueForeignValue: another package's generic over a value whose C# type cannot implement the constraint, which
+	// a call instantiates with the interface (foreignGenericValueCall.go): `lib.Describe[time.Duration]`.
+	funcValueForeignValue
 )
 
 // funcValueRoute is the route at one type parameter position. A widening route carries the constraint it widens to,
@@ -108,10 +112,14 @@ func (v *Visitor) constrainedFuncValue(funIdent *ast.Ident) (*types.Func, types.
 	typeParams := signature.TypeParams()
 	routes := map[*types.TypeParam]funcValueRoute{}
 
+	for i, constraint := range v.foreignValuePositions(fn, instance) {
+		routes[typeParams.At(i)] = funcValueRoute{kind: funcValueForeignValue, constraint: constraint}
+	}
+
 	for i := range min(typeParams.Len(), instance.TypeArgs.Len()) {
 		typeParam := typeParams.At(i)
 
-		if shapeWitnessed(fn.Origin(), i) {
+		if _, foreignValue := routes[typeParam]; foreignValue || shapeWitnessed(fn.Origin(), i) {
 			continue
 		}
 
@@ -228,7 +236,7 @@ func (v *Visitor) constrainedFuncValueWrapper(valueExpr ast.Expr, funIdent *ast.
 			// typeArgs holds this proxy already: renderedTypeArgs asks constraintProxyFor the same question first.
 			route.typeArg = proxyName
 			routes[typeParam] = route
-		case funcValueFuncResult, funcValueSliceWidening:
+		case funcValueFuncResult, funcValueSliceWidening, funcValueForeignValue:
 			route.typeArg = v.getCSharpTypeName(route.constraint)
 			routes[typeParam] = route
 
@@ -275,6 +283,17 @@ func (v *Visitor) constrainedFuncValueWrapper(valueExpr ast.Expr, funIdent *ast.
 
 	// A result of a proxied type parameter casts back to the box, exactly as at a call.
 	call = v.proxiedResultCast(&ast.CallExpr{Fun: valueExpr}, call)
+
+	// A result of a type parameter that took the interface is asserted back to the value's own type, as at a call.
+	foreignValues := map[int]types.Type{}
+
+	for typeParam, route := range routes {
+		if route.kind == funcValueForeignValue {
+			foreignValues[typeParam.Index()] = route.constraint
+		}
+	}
+
+	call = v.foreignValueResultCast(&ast.CallExpr{}, call, origin, instance.TypeArgs, foreignValues)
 
 	lambda := fmt.Sprintf("%s(%s) => %s", v.funcValueWrapperAttribute(fn), strings.Join(declarations, ", "), call)
 
@@ -506,6 +525,12 @@ func (v *Visitor) constrainedFuncValueArgument(funIdent *ast.Ident, instance typ
 	route := routes[reached]
 
 	if typeParam, ok := types.Unalias(originType).(*types.TypeParam); ok && typeParam == reached {
+		if route.kind == funcValueForeignValue {
+			wrapped := v.convertToInterfaceType(route.constraint, instance.TypeArgs.At(reached.Index()), name)
+
+			return wrapped, isAdapterWrap(wrapped, name)
+		}
+
 		// A direct parameter: the box converts to the proxy as an argument. The widening routes never reach one.
 		return name, route.kind == funcValueProxy || route.kind == funcValueSelfProxy
 	}
@@ -523,17 +548,17 @@ func (v *Visitor) constrainedFuncValueArgument(funIdent *ast.Ident, instance typ
 			return "", false
 		}
 
-		pointer, ok := types.Unalias(slice.Elem()).(*types.Pointer)
+		elem := types.Unalias(slice.Elem())
 
-		if !ok {
+		if _, pointer := elem.(*types.Pointer); !pointer && route.kind != funcValueForeignValue {
 			return "", false
 		}
 
 		elemVar := fmt.Sprintf("elem%s%d", TempVarMarker, index)
 		wrapped := fmt.Sprintf("new %s(%s)", route.typeArg, elemVar)
 
-		if route.kind == funcValueSliceWidening {
-			wrapped = v.convertToInterfaceType(reached.Constraint(), pointer, elemVar)
+		if route.kind == funcValueSliceWidening || route.kind == funcValueForeignValue {
+			wrapped = v.convertToInterfaceType(route.constraint, elem, elemVar)
 
 			if !isAdapterWrap(wrapped, elemVar) {
 				return "", false
@@ -546,7 +571,7 @@ func (v *Visitor) constrainedFuncValueArgument(funIdent *ast.Ident, instance typ
 			source = name + ".slice()"
 		}
 
-		widened := fmt.Sprintf("builtin.widen<%s, %s>(%s, %s => %s)", v.getCSharpTypeName(pointer), route.typeArg, source, elemVar, wrapped)
+		widened := fmt.Sprintf("builtin.widen<%s, %s>(%s, %s => %s)", v.getCSharpTypeName(elem), route.typeArg, source, elemVar, wrapped)
 
 		if variadic {
 			return widened + ".ꓸꓸꓸ", true

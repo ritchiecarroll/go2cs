@@ -42,6 +42,10 @@ using static go.main_package;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(go.DefinedOverForeignNamedSlice.lib_package.Entry))]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -50,7 +54,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAskgoK6gpaCloKCgpSWgoKCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAskgoIABxSCloKWgoKClJaCgoKCtIKCgpSUgoKClIKCgoKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -68,6 +72,9 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct entrySort {}
     internal partial struct entryView {}
+    internal partial struct setFeed {}
+    internal partial struct setList {}
+    internal partial struct setPair {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

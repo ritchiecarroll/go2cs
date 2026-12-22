@@ -45,8 +45,8 @@ using System.Runtime.CompilerServices;
 // <InterfaceImplementations>
 [assembly: GoImplement(typeof(Mem<,>), typeof(Store<>), Pointer = true, InterfaceArguments = new[] { 0 })]
 [assembly: GoImplement(typeof(maker<,>), typeof(Maker<>), Pointer = true, InterfaceArguments = new[] { 0 })]
-[assembly: GoImplement(typeof(seen<>), typeof(Handler<>), Pointer = true)]
-[assembly: GoImplement(typeof(seen<>), typeof(Locally_adder<>), Pointer = true)]
+[assembly: GoImplement(typeof(seen<,>), typeof(Handler<>), Pointer = true, InterfaceArguments = new[] { 0 })]
+[assembly: GoImplement(typeof(seen<,>), typeof(Locally_adder<>), Pointer = true, InterfaceArguments = new[] { 0 })]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -54,7 +54,7 @@ using System.Runtime.CompilerServices;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
-[assembly: GoFieldAccess(typeof(seen<>))]
+[assembly: GoFieldAccess(typeof(seen<,>))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -86,7 +86,7 @@ public static partial class lib_package
     // <TypeAccessibility>
     [GoLocalName("adder")] internal partial interface Locally_adder<T> {}
     [GoTypeArgs("T", "*T")] internal partial struct maker<T, PΔSetter> {}
-    internal partial struct seen<T> {}
+    [GoTypeArgs("T")] internal partial struct seen<T, TΔObject> {}
     public partial interface Chain<T> {}
     public partial interface Handler<T> {}
     public partial interface Lister<T> {}
@@ -161,7 +161,7 @@ public static partial class lib_package
 [GoMethodHost(typeof(lib_package.Tin<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛTin;
 [GoMethodHost(typeof(lib_package.Walker<,,,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛWalker;
 [GoMethodHost(typeof(lib_package.maker<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛmaker;
-[GoMethodHost(typeof(lib_package.seen<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛseen;
+[GoMethodHost(typeof(lib_package.seen<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛseen;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -203,6 +203,6 @@ partial class libᴛmaker {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<T> Make<T, PΔSetter>(this ref maker<T, PΔSetter> m, @string s) /* where P : Setter[T] (erased: P renders as ж<T>) */ where PΔSetter : struct, SetterΔshape<ж<T>, T> => lib_package.Make⁔<T, PΔSetter>(ref m, s);
 }
 partial class libᴛseen {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void OnAdd<T>(this ref seen<T> s, T o) where T : Object => lib_package.OnAdd⁔<T>(ref s, o);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void OnAdd<T, TΔObject>(this ref seen<T, TΔObject> s, T o) where TΔObject : struct, ObjectΔshape<T> => lib_package.OnAdd⁔<T, TΔObject>(ref s, o);
 }
 // </MethodForwarders>

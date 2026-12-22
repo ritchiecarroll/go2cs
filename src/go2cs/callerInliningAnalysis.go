@@ -54,9 +54,9 @@ func computeNoInliningClosure(files []FileEntry, pkg *types.Package, info *types
 	// dynamicForwarders collects the moduleScope declarations whose own body makes a DYNAMIC call (see
 	// makesDynamicCall); they join before the fixed point -- THE DYNAMIC-CALL FORWARDER below.
 	var dynamicForwarders []types.Object
-	// skipCarriers caches, per imported function, whether its own body hands one of its parameters to
-	// runtime.Caller/Callers as the skip (see importedSkipCarrier) -- THE CROSS-PACKAGE SKIP CARRIER below.
-	skipCarriers := map[*types.Func]bool{}
+	// skipCarriers finds the functions, this package's and its imports', that hand one of their parameters to
+	// runtime.Caller/Callers as the skip -- THE CROSS-PACKAGE SKIP CARRIER below.
+	skipCarriers := newSkipCarriers(files, pkg, info, loaded)
 	// foreignForwards collects the moduleScope thin forwarders (and, keyed by the target alone, the func literals)
 	// whose target is declared in ANOTHER package -- THE CROSS-PACKAGE THIN FORWARDER below.
 	type foreignForward struct {
@@ -179,9 +179,14 @@ func computeNoInliningClosure(files []FileEntry, pkg *types.Package, info *types
 						dynamicForwarders = append(dynamicForwarders, obj)
 					}
 
-					if callsImportedSkipCarrier(info, pkg, loaded, fn.Body, skipCarriers) {
+					if skipCarriers.calledFromAnotherPackage(info, pkg, fn.Body) {
 						seed[obj] = true
 						fixedSkipUsers[obj] = true
+					}
+
+					// A carrier's own frame is one of those its skip counts (zap's Take passes Capture skip+1).
+					if carrier, ok := obj.(*types.Func); ok && len(skipCarriers.params(carrier)) > 0 {
+						seed[obj] = true
 					}
 
 					if target := thinForwarderTargetIn(info, pkg, fn.Body, true); target != nil && target.Pkg() != pkg {
@@ -1762,10 +1767,61 @@ func hasInlineBarrier(body *ast.BlockStmt) bool {
 // skip carrier is therefore a fixed-skip user of its own package: it keeps its frame, and the fixed-skip path
 // closure marks the small functions on the way up to it.
 //
-// callsImportedSkipCarrier reports whether body, as a frame of its own, calls a function of ANOTHER package that
-// is a skip carrier (importedSkipCarrier), deciding each callee once through cache.
-func callsImportedSkipCarrier(info *types.Info, pkg *types.Package, loaded *packages.Package, body *ast.BlockStmt, cache map[*types.Func]bool) bool {
-	if body == nil || info == nil || loaded == nil {
+// A carrier may hand its skip on: zap's Take(skip) calls Capture(skip+1, Full), in its own package, and Field's
+// StackSkip calls Take(skip+1). Stack, a one-line caller of StackSkip, was inlined into its caller, and the stack in
+// the field began one frame too far out (zap TestStackField). So a function that passes a parameter on to a carrier of
+// its package, as that carrier's skip, is a carrier too. Only an integer parameter is followed into such a call, which
+// keeps the walk off the bulk of a package's calls.
+type skipCarriers struct {
+	loaded   *packages.Package
+	declared map[*types.Package]map[*types.Func]*ast.FuncDecl
+	infos    map[*types.Package]*types.Info
+	found    map[*types.Func]map[int]bool
+}
+
+// newSkipCarriers starts the search for the package being converted, whose declarations are the files' own; an
+// imported package's come from the syntax the load carries for it (the root's direct imports; LoadAllSyntax).
+func newSkipCarriers(files []FileEntry, pkg *types.Package, info *types.Info, loaded *packages.Package) *skipCarriers {
+	c := &skipCarriers{
+		loaded:   loaded,
+		declared: map[*types.Package]map[*types.Func]*ast.FuncDecl{},
+		infos:    map[*types.Package]*types.Info{},
+		found:    map[*types.Func]map[int]bool{},
+	}
+
+	var syntax []*ast.File
+
+	for _, entry := range files {
+		if entry.file != nil {
+			syntax = append(syntax, entry.file)
+		}
+	}
+
+	c.declare(pkg, info, syntax)
+
+	return c
+}
+
+func (c *skipCarriers) declare(pkg *types.Package, info *types.Info, syntax []*ast.File) {
+	declared := map[*types.Func]*ast.FuncDecl{}
+
+	for _, file := range syntax {
+		for _, decl := range file.Decls {
+			if fn, ok := decl.(*ast.FuncDecl); ok && fn.Body != nil {
+				if obj, ok := info.Defs[fn.Name].(*types.Func); ok {
+					declared[obj] = fn
+				}
+			}
+		}
+	}
+
+	c.declared[pkg], c.infos[pkg] = declared, info
+}
+
+// calledFromAnotherPackage reports whether body, as a frame of its own (a nested *ast.FuncLit is another), calls a
+// carrier that a package other than pkg declares.
+func (c *skipCarriers) calledFromAnotherPackage(info *types.Info, pkg *types.Package, body *ast.BlockStmt) bool {
+	if body == nil || info == nil || c.loaded == nil {
 		return false
 	}
 
@@ -1792,15 +1848,7 @@ func callsImportedSkipCarrier(info *types.Info, pkg *types.Package, loaded *pack
 			return true
 		}
 
-		callee = callee.Origin()
-		carrier, known := cache[callee]
-
-		if !known {
-			carrier = importedSkipCarrier(loaded, callee)
-			cache[callee] = carrier
-		}
-
-		found = carrier
+		found = len(c.params(callee.Origin())) > 0
 
 		return !found
 	})
@@ -1808,54 +1856,67 @@ func callsImportedSkipCarrier(info *types.Info, pkg *types.Package, loaded *pack
 	return found
 }
 
-// importedSkipCarrier reports whether callee's declaration, in the syntax the load carries for its package (the
-// root's direct imports; LoadAllSyntax), calls runtime.Caller/Callers from its own body with a skip that is
-// computed from one of callee's parameters (zap's Capture: runtime.Callers(skip+2, ...)). False when the
-// declaration cannot be located, which keeps the previous emission.
-func importedSkipCarrier(loaded *packages.Package, callee *types.Func) bool {
-	source := loadedPackageSource(loaded, callee.Pkg())
-
-	if source == nil || source.TypesInfo == nil {
-		return false
+// params returns the indices of fn's parameters whose value reaches the skip of a runtime.Caller/Callers call: one
+// in fn's own body whose skip is computed from the parameter (zap's Capture: runtime.Callers(skip+2, ...)), or one in
+// a function of the same package that fn hands it to. Empty when the declaration cannot be located, which keeps the
+// previous emission, and while fn itself is being decided, so a cycle adds nothing.
+func (c *skipCarriers) params(fn *types.Func) map[int]bool {
+	if carried, known := c.found[fn]; known {
+		return carried
 	}
 
-	for _, file := range source.Syntax {
-		for _, decl := range file.Decls {
-			fn, ok := decl.(*ast.FuncDecl)
+	c.found[fn] = nil
 
-			if !ok || fn.Body == nil || source.TypesInfo.Defs[fn.Name] != callee {
-				continue
-			}
+	sig := fn.Type().(*types.Signature)
 
-			return passesParamSkipToRuntimeCaller(source.TypesInfo, fn)
-		}
+	if sig.Params().Len() == 0 || fn.Pkg() == nil {
+		return nil
 	}
 
-	return false
-}
-
-// passesParamSkipToRuntimeCaller reports whether fn's own body (a nested *ast.FuncLit is a frame of its own) calls
-// runtime.Caller or runtime.Callers with a skip argument that mentions one of fn's parameters.
-func passesParamSkipToRuntimeCaller(info *types.Info, fn *ast.FuncDecl) bool {
-	sig, ok := info.Defs[fn.Name].Type().(*types.Signature)
-
-	if !ok || sig.Params().Len() == 0 {
-		return false
-	}
-
-	params := map[types.Object]bool{}
+	parameters := map[types.Object]int{}
 
 	for i := 0; i < sig.Params().Len(); i++ {
-		params[sig.Params().At(i)] = true
+		parameters[sig.Params().At(i)] = i
 	}
 
-	found := false
+	if _, known := c.declared[fn.Pkg()]; !known {
+		c.declared[fn.Pkg()] = nil
 
-	ast.Inspect(fn.Body, func(n ast.Node) bool {
-		if found {
-			return false
+		if c.loaded != nil {
+			if source := loadedPackageSource(c.loaded, fn.Pkg()); source != nil && source.TypesInfo != nil {
+				c.declare(fn.Pkg(), source.TypesInfo, source.Syntax)
+			}
 		}
+	}
 
+	decl, info := c.declared[fn.Pkg()][fn], c.infos[fn.Pkg()]
+
+	if decl == nil {
+		return nil
+	}
+
+	carried := map[int]bool{}
+
+	// mentioned lists the parameters expr reads; into another call only the integer ones.
+	mentioned := func(expr ast.Expr, integersOnly bool) (indices []int) {
+		ast.Inspect(expr, func(n ast.Node) bool {
+			if ident, ok := n.(*ast.Ident); ok {
+				if index, isParam := parameters[info.Uses[ident]]; isParam {
+					basic, isBasic := sig.Params().At(index).Type().Underlying().(*types.Basic)
+
+					if !integersOnly || isBasic && basic.Info()&types.IsInteger != 0 {
+						indices = append(indices, index)
+					}
+				}
+			}
+
+			return true
+		})
+
+		return indices
+	}
+
+	ast.Inspect(decl.Body, func(n ast.Node) bool {
 		if _, isLit := n.(*ast.FuncLit); isLit {
 			return false
 		}
@@ -1866,24 +1927,41 @@ func passesParamSkipToRuntimeCaller(info *types.Info, fn *ast.FuncDecl) bool {
 			return true
 		}
 
-		used, ok := namedFunction(info, call.Fun).(*types.Func)
+		callee, ok := namedFunction(info, call.Fun).(*types.Func)
 
-		if !ok || used.Pkg() == nil || used.Pkg().Path() != "runtime" || (used.Name() != "Caller" && used.Name() != "Callers") {
+		if !ok || callee.Pkg() == nil {
 			return true
 		}
 
-		ast.Inspect(call.Args[0], func(m ast.Node) bool {
-			if ident, ok := m.(*ast.Ident); ok && params[info.Uses[ident]] {
-				found = true
+		if callee.Pkg().Path() == "runtime" && (callee.Name() == "Caller" || callee.Name() == "Callers") {
+			for _, index := range mentioned(call.Args[0], false) {
+				carried[index] = true
 			}
 
-			return !found
-		})
+			return true
+		}
 
-		return !found
+		// A method expression passes its receiver first, so its arguments are not the parameters by index.
+		called, ok := info.TypeOf(call.Fun).(*types.Signature)
+
+		if !ok || callee.Pkg() != fn.Pkg() || called.Params().Len() != callee.Type().(*types.Signature).Params().Len() {
+			return true
+		}
+
+		for i, arg := range call.Args {
+			if handed := mentioned(arg, true); len(handed) > 0 && c.params(callee.Origin())[i] {
+				for _, index := range handed {
+					carried[index] = true
+				}
+			}
+		}
+
+		return true
 	})
 
-	return found
+	c.found[fn] = carried
+
+	return carried
 }
 
 // importedNoInliningSets caches, per imported package of the current load, the set its own conversion marks.

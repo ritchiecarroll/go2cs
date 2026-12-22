@@ -49,7 +49,7 @@ using static go.WitnessTupleInterfaceSlot.lib_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AA4cooKCkoKUgpSooriigoKSqKKCkoKUAAYQooKCgoKUqKKCgoKUqKKqorKooraCgpSowoKCgoKUqqKCgpKSlIKUpoKCgpSUqA==", "115-118:1")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AA4cooKCkoKUgpSooriigoKSqKKCkoKUAAYQooKCgoKUqKKCgoKUqKK6orKooraCgpSowoKCgoKUqqKCgpKSlIKUpoKCgpSUqA==", "115-118:1")]
 // </GoSourcePositionMaps>
 
 namespace go.WitnessTupleInterfaceSlot;
@@ -86,7 +86,10 @@ public static partial class lib_package
 
     // <ShapeWitnesses>
     public interface ObjectΔshape<T> { static abstract @string Kind(T self); }
+    public interface ReacherΔshape<T> { static abstract @string Reach(T self); }
     public readonly partial struct ObjectΔshapeDyn<T> : ObjectΔshape<T> { static global::System.Func<T, @string> ᴛKind; public static @string Kind(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛKind, typeof(T), "Kind")(self); }
     public readonly partial struct ObjectΔshapeOf<T> : ObjectΔshape<T> where T : Object { public static @string Kind(T self) => self.Kind(); }
+    public readonly partial struct ReacherΔshapeDyn<T> : ReacherΔshape<T> { static global::System.Func<T, @string> ᴛReach; public static @string Reach(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛReach, typeof(T), "Reach")(self); }
+    public readonly partial struct ReacherΔshapeOf<T> : ReacherΔshape<T> where T : Reacher { public static @string Reach(T self) => self.Reach(); }
     // </ShapeWitnesses>
 }

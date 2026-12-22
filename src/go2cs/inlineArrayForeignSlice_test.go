@@ -644,6 +644,17 @@ func CopyChan(ch chan GUID) []byte {
 	return buf
 }
 
+// A slice of a named slice type, on either side of the copy: x/sys/unix's tests copy a net.IP into an address.
+type IP []byte
+
+func CopyNamed(src IP) (byte, byte) {
+	var g GUID
+	copy(g.Data4[:], src)
+	dst := make(IP, 8)
+	copy(dst, g.Data4[:])
+	return g.Data4[1], dst[1]
+}
+
 func next(ran *bool) []byte {
 	*ran = true
 	return []byte{1}
@@ -724,8 +735,26 @@ func main() {
 	close(ch)
 	fmt.Println("chan-copy", guid.CopyChan(ch))
 	fmt.Println(guid.Bounds(9))
+	fmt.Println(guid.CopyNamed(guid.IP{5, 6}))
 }
 `,
+}
+
+// A copy between an inline array and a slice of a named slice type hands golib's overload a slice<byte>: C# infers no
+// element type from a type that only converts to one (CS0411, golang.org/x/sys/unix's own tests).
+func TestInlineArrayCopyConvertsANamedSliceOperand(t *testing.T) {
+	out := convertInlineModule(t, "inlinereview", inlineSliceReviewModule)
+	guidCs := strings.ReplaceAll(readGenerated(t, filepath.Join(out, "guid", "guid.cs")), "\r\n", "\n")
+
+	for _, want := range []string{
+		"copy(ref g.Data4, 0, 8, (slice<byte>)(src));",
+		"copy((slice<byte>)(dst), ref g.Data4, 0, 8);",
+		"copy(b, ref g.Data4, 0, 8);",
+	} {
+		if !strings.Contains(guidCs, want) {
+			t.Errorf("want %q:\n%s", want, guidCs)
+		}
+	}
 }
 
 // The review module converts, builds and prints what go prints. GO2CS_INLINE_BUILD=1 runs it.

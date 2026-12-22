@@ -85,6 +85,11 @@ internal static /*[2]*/ array<V> missed<V, Vᴀ>()
     return m["x", () => new array<V>(2, () => GoArrayZero.Of<V, Vᴀ>())].Clone();
 }
 
+internal static /*[2]*/ array<V> missedVia<M, V, Vᴀ>(M m)
+    where M : /* ~map[string][2]V */ IMap<@string, array<V>>, ISupportMake<M>, new()
+    where Vᴀ : IGoArrayDims
+{ return m["x"u8, () => new array<V>(2, () => GoArrayZero.Of<V, Vᴀ>())].Clone(); }
+
 internal partial struct localStruct_s<V> /*dyn*/ {
     internal array<V> a = new(2);
     internal nint n;
@@ -164,7 +169,7 @@ internal static void rows<V, Vᴀ>(@string name, V one)
     var evalᴛ9 = forwarded<V, Vᴀ>();
     fmt.Println(name, (evalᴛ6.ValueSlot.ΔCopy()).OrTypedNilOf(), n, (last).OrTypedNilOf(), evalᴛ7, (evalᴛ8).OrTypedNilOf(), evalᴛ9);
     var (z, count) = localStruct<V, Vᴀ>();
-    fmt.Println(name, missed<V, Vᴀ>(), (z).OrTypedNilOf(), count);
+    fmt.Println(name, missed<V, Vᴀ>(), missedVia<map<@string, array<V>>, V, Vᴀ>(GoReflect.WithMapElemDims(new map<@string, array<V>>{}, 2)), (z).OrTypedNilOf(), count);
 }
 
 private sealed class ᴀ2 : IGoArrayDims { public static nint[] Dims { get; } = [2]; }

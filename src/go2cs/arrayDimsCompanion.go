@@ -692,10 +692,9 @@ func elementSinkTypeParams(info *types.Info, decl *ast.FuncDecl, fn *types.Func)
 				}
 			}
 		case *ast.IndexExpr:
-			if indexed := info.TypeOf(n.X); indexed != nil && !stores[n] {
-				if mapType, isMap := indexed.Underlying().(*types.Map); isMap {
-					markArray(mapType.Elem())
-				}
+			// The map may be a type parameter with a map core, `M ~map[K][2]T`.
+			if mapType := mapCoreOf(info.TypeOf(n.X)); mapType != nil && !stores[n] {
+				markArray(mapType.Elem())
 			}
 		case *ast.CallExpr:
 			ident, isIdent := ast.Unparen(n.Fun).(*ast.Ident)
