@@ -4462,7 +4462,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 
 		// A conversion to a func-type literal called at once, `(func() string)(c.Name)()`: a C# cast binds looser than
 		// the call, so the cast takes its own parentheses.
-		if conversion, isCall := ast.Unparen(callee).(*ast.CallExpr); isCall && !wrappedWhole(funcName) {
+		if conversion, isCall := ast.Unparen(callee).(*ast.CallExpr); isCall && !isFullyParenthesized(funcName) {
 			if _, isFuncType := ast.Unparen(conversion.Fun).(*ast.FuncType); isFuncType {
 				funcName = "(" + funcName + ")"
 			}
