@@ -284,6 +284,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckArrayWideIndexAddress() => CheckTarget("ArrayWideIndexAddress");
 
     [TestMethod]
+    public void CheckArrayWindowAddress() => CheckTarget("ArrayWindowAddress");
+
+    [TestMethod]
     public void CheckAssignThroughTypeAssert() => CheckTarget("AssignThroughTypeAssert");
 
     [TestMethod]
@@ -408,6 +411,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckChanDirectionLiveConversion() => CheckTarget("ChanDirectionLiveConversion");
+
+    [TestMethod]
+    public void CheckChanDirectionLiterals() => CheckTarget("ChanDirectionLiterals");
 
     [TestMethod]
     public void CheckChanElemDims() => CheckTarget("ChanElemDims");
@@ -672,6 +678,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckDeferPointerReceiver() => CheckTarget("DeferPointerReceiver");
+
+    [TestMethod]
+    public void CheckDeferPrintNoArguments() => CheckTarget("DeferPrintNoArguments");
 
     [TestMethod]
     public void CheckDeferSimple() => CheckTarget("DeferSimple");
@@ -1040,6 +1049,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckForeignAliasFieldAccess() => CheckTarget("ForeignAliasFieldAccess");
 
     [TestMethod]
+    public void CheckForeignAliasPointerEmbed() => CheckTarget("ForeignAliasPointerEmbed");
+
+    [TestMethod]
     public void CheckForeignAndUnnamedStructConversion() => CheckTarget("ForeignAndUnnamedStructConversion");
 
     [TestMethod]
@@ -1176,6 +1188,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckFuncLitValueResultTyping() => CheckTarget("FuncLitValueResultTyping");
+
+    [TestMethod]
+    public void CheckFuncLiteralAfterCallInSlice() => CheckTarget("FuncLiteralAfterCallInSlice");
 
     [TestMethod]
     public void CheckFuncLiteralCallerNames() => CheckTarget("FuncLiteralCallerNames");
@@ -3651,6 +3666,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckStructPromotionWithInterface() => CheckTarget("StructPromotionWithInterface");
+
+    [TestMethod]
+    public void CheckStructTypeSetConstraint() => CheckTarget("StructTypeSetConstraint");
 
     [TestMethod]
     public void CheckStructWithDelegate() => CheckTarget("StructWithDelegate");
