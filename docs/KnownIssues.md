@@ -137,10 +137,11 @@ error. The conversion warns (`GO2CS2029`) at the store, and where `p` goes on to
 `return p`, a field, an element, a channel, an interface, a package variable, or a method with a pointer receiver. When `&h` goes on as an
 `unsafe.Pointer` or as a pointer to the header, `store(unsafe.Pointer(&h), b)`, it warns when that function is in the same
 package and stores through it. The function can also be a literal, a method value (`f := h.set`), or the value of a
-variable of the same file. It gives no warning when the function is in another package, or is reached in another way (a
-parameter, a field, an interface's method, a variable of another file), or where the
-pointer is made from an address it does not see `h` in, such as an `unsafe.Pointer` that was a parameter. Reading the slice
-through `p`, and storing its elements, work. Set the header's own fields instead: `h.Data`, `h.Len`, `h.Cap`.
+variable of the same file. It gives no warning when the function is in another package, is reached in another way (a
+parameter, a field, an interface's method, a variable of another file), or takes the pointer as an element of a slice or of
+a variadic parameter, nor where the pointer is made from an address it does not see `h` in, such as an `unsafe.Pointer` that
+was a parameter. A variable that holds the header's address anywhere in the file is warned about at every store through it,
+also one made while it holds another address. Reading the slice through `p`, and storing its elements, work. Set the header's own fields instead: `h.Data`, `h.Len`, `h.Cap`.
 
 A slice or a string that is itself kept in native memory, `p := (*[]byte)(unsafe.Pointer(&mapped[0]))` over memory from
 `mmap` or from C, panics by name when it is read or stored (`cannot read native memory as ...: a managed reference where Go
