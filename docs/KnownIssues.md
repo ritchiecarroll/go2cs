@@ -377,10 +377,13 @@ field is a place in the struct, so that a first field equals its struct, and the
   its length).
 - `p` views the bytes of a value that holds a reference: `ptr names Go storage that no slice can share here`. A struct
   with a string, a slice or a pointer, and a pointer variable itself, are such values, and so is **a struct with an array
-  field**, a common shape for a hash key (`struct{ a uint64; b uint32; c uint16; d [2]byte }`), when the package slices
-  the array field, takes its address or passes it whole: go2cs then keeps the array outside the struct, and converting
-  the package warns with `GO2CS2009`, naming that use. A struct whose array field is only indexed keeps it inline, and its
-  bytes are read and written as in Go. Workaround: write the fields into a `[N]byte` or a slice, with `encoding/binary`'s
+  field**, a common shape for a hash key (`struct{ a uint64; b uint32; c uint16; d [2]byte }`), that go2cs does not hold
+  inline. It holds the array inline, and the bytes read and write as in Go, when both are true: the struct's own package
+  converts that struct type, by a cast such as `(*byte)(unsafe.Pointer(&k))` with `k` of the type, and nothing in the
+  package uses the array field but by index, `len` and `range`. A cast inside a generic function, `unsafe.Pointer(p)` with
+  `p` a `*T`, names no struct type and does not count. Passing the field whole (`f(k.d)`), slicing it (`k.d[:]`) or taking
+  its address keeps the array outside the struct, and the conversion then warns with `GO2CS2009`, naming the use.
+  Workaround: write the fields into a `[N]byte` or a slice, with `encoding/binary`'s
   `binary.LittleEndian.PutUint64` and its kin or `binary.Append` and `copy` for the array.
 - `p` is a field of a variable whose struct type holds a pointer, even a field that holds none: for
   `h := holds{&n, 1}`, `unsafe.Slice(&h.k, 1)` panics with `ptr points into a struct that holds references, whose

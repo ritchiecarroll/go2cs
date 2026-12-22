@@ -92,11 +92,13 @@ public unsafe class ArrayWindowAddressTests
         IHeldStorage held = w;
         nuint size = (nuint)sizeof(nint);
 
-        Assert.IsTrue(held.TryHeldTarget(out object target, out nuint origin, out nuint start, out nuint end));
+        Assert.IsTrue(held.TryHeldExtent(out nuint start, out nuint end));
+        Assert.IsTrue(held.TryHeldTarget(out object target, out nuint origin, out nuint last));
         Assert.AreSame(s.m_array, target);
         Assert.AreEqual(number, start, "the extent starts at the window");
         Assert.AreEqual(number + 2 * size, end, "and ends with it, though the backing goes on");
         Assert.AreEqual(number - 2 * size, origin, "an offset into the object is measured from its first byte");
+        Assert.AreEqual(number + 3 * size, last, "and the object ends where the backing does");
         Assert.AreEqual(2 * size, held.HeldBytesFrom(number));
         GC.KeepAlive(w);
     }
@@ -185,6 +187,39 @@ public unsafe class ArrayWindowAddressTests
         GC.KeepAlive(target);
     }
 
+    // Go lets a slice made over a window's address reach past the window into the slice it was cut from. A pointer word there
+    // is a word of the same object: the copy below dropped its referent, so nothing kept what it pointed at alive.
+    [TestMethod]
+    public void APointerWordPastAWindowIsAWordOfItsBacking()
+    {
+        slice<ulong> words = new ulong[4];
+        ж<array<ulong>> window = Ꮡ(go.array<ulong>.Alias(words, 1));
+        slice<ulong> wide = @unsafe.Slice(window.Reinterpret<array<ulong>, byte>().Reinterpret<byte, ulong>(), 4);
+        ж<uintptr> second = @unsafe.Pointer.To<uintptr>(@unsafe.Pointer.FromPinnedBox(Ꮡ(wide, 1)));
+        nuint number = Number(window);
+        nuint size = (nuint)sizeof(nuint);
+        NativeBox<uintptr> source = new(number + size, retainedSource: window);
+        NativeBox<uintptr> target = new(number + 3 * size, retainedSource: window);
+        object referent = new();
+
+        Assert.AreEqual(number + size, Number(second), "premise: &wide[1] is past the window");
+        Assert.AreEqual(GoPointerWords.SlotKind.GoMemory, GoPointerWords.Classify(source));
+
+        GoPointerWords.Store(source, 0x1234, referent);
+        *(nuint*)(number + 3 * size) = *(nuint*)(number + size);
+        GoPointerWords.CopyEntries(window, number + 3 * size, window, number + size, size);
+
+        Assert.AreEqual((nuint)0x1234, GoPointerWords.Load(target, out object? found));
+        Assert.AreSame(referent, found, "the copied word lost its referent");
+
+        GoPointerWords.ClearEntries(window, number + 3 * size, size);
+        GoPointerWords.Load(target, out found);
+        Assert.IsNull(found, "the cleared word kept its entry");
+
+        Assert.AreEqual(GoPointerWords.SlotKind.Unheld, GoPointerWords.Classify(new NativeBox<uintptr>(number + 4 * size, retainedSource: window)), "past the backing is no word of it");
+        GC.KeepAlive(window);
+    }
+
     // Go's zero-capacity re-slice keeps the operand's pointer, so `(*[0]int)(s[5:])` over five elements is &s[0].
     [TestMethod]
     public void AnEmptyWindowAtTheEndIsNotTheAddressPastIt()
@@ -193,6 +228,10 @@ public unsafe class ArrayWindowAddressTests
 
         Assert.AreEqual((nint)0, ((IArray)go.array<nint>.Alias(s[5..], 0)).WindowLow);
         Assert.AreEqual((nint)4, ((IArray)go.array<nint>.Alias(s[4..], 0)).WindowLow, "inside the backing it is its own");
+
+        // A defined array type names no window, so its start is measured from its span, by an arm of its own.
+        Assert.AreEqual((nint)0, ((IArray)new DefinedIntArray0(go.array<nint>.Alias(s[5..], 0))).WindowLow, "a defined type");
+        Assert.AreEqual((nint)4, ((IArray)new DefinedIntArray0(go.array<nint>.Alias(s[4..], 0))).WindowLow, "a defined type inside the backing");
     }
 
     // What C receives for a window's pointer: the pinned object and the window's byte offset in it.

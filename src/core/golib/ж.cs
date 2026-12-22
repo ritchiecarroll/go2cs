@@ -831,14 +831,15 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
 
     bool IHeldStorage.TryHeldExtent(out nuint start, out nuint end) => heldExtent(out start, out end);
 
-    unsafe bool IHeldStorage.TryHeldTarget(out object target, out nuint origin, out nuint start, out nuint end)
+    unsafe bool IHeldStorage.TryHeldTarget(out object target, out nuint origin, out nuint end)
     {
-        (target, origin) = (null!, 0);
+        (target, origin, end) = (null!, 0, 0);
 
-        if (!heldExtent(out start, out end) || m_pin is not { PinnedTarget: { } pinned } pin)
+        if (!heldExtent(out _, out _) || m_pin is not { PinnedTarget: Array pinned } pin)
             return false;
 
         (target, origin) = (pinned, (nuint)pin.Pointer);
+        end = (nuint)(nint)System.Runtime.InteropServices.Marshal.UnsafeAddrOfPinnedArrayElement(pinned, pinned.Length);
         return true;
     }
 

@@ -62,7 +62,7 @@ internal static class DerivedPlaces
     /// <summary>The hash of the pointer <paramref name="native"/> at <paramref name="address"/>: its managed equal's, or its address's.</summary>
     internal static int HashOf(object native, nuint address)
     {
-        if (!TrySource(native, out IHeldStorage held, out INilPointer source, out _) || !held.TryHeldTarget(out object target, out nuint origin, out _, out _) ||
+        if (!TrySource(native, out IHeldStorage held, out INilPointer source, out _) || !held.TryHeldTarget(out object target, out nuint origin, out _) ||
             target is not Array { Length: > 0 } storage || address < origin)
             return address.GetHashCode();
 

@@ -116,8 +116,8 @@ public static class GoPointerWords
         nuint address = slot.NativeAddress;
 
         if (NativeDerivation.HeldSource(slot.RetainedSource) is not { } held ||
-            !held.TryHeldTarget(out object target, out nuint origin, out nuint start, out nuint end) ||
-            address < start || address + (nuint)IntPtr.Size > end)
+            !held.TryHeldTarget(out object target, out nuint origin, out nuint end) ||
+            address < origin || address + (nuint)IntPtr.Size > end)
             return false;
 
         storage = target;
@@ -320,7 +320,7 @@ public static class GoPointerWords
         if (NativeDerivation.HeldSource(carried) is not { } held)
             return false;
 
-        if (!held.TryHeldTarget(out object target, out nuint origin, out nuint start, out nuint end))
+        if (!held.TryHeldTarget(out object target, out nuint origin, out nuint end))
         {
             // The destination of a copy that carries entries is pinned whether or not it has a table yet.
             if (!ReferenceEquals(held, carried) || held is not INilPointer { PinnableStorage: { } candidate } ||
@@ -329,17 +329,17 @@ public static class GoPointerWords
 
             address = box.NativeArgumentAddress();
 
-            if (!held.TryHeldTarget(out target, out origin, out start, out end))
+            if (!held.TryHeldTarget(out target, out origin, out end))
                 return false;
         }
-        else if ((address < start || address >= end) && ReferenceEquals(held, carried) && held is IGoReflectBox box &&
+        else if ((address < origin || address >= end) && ReferenceEquals(held, carried) && held is IGoReflectBox box &&
                  ((INilPointer)held).IsPinnedAt(box.NativeArgumentAddress()))
         {
             // A FromBox mint of a box that IS pinned: its carried number is transient, its own number is not.
             address = box.NativeArgumentAddress();
         }
 
-        if (address < start || address >= end)
+        if (address < origin || address >= end)
             return false;
 
         storage = target;
@@ -438,7 +438,7 @@ public static class GoPointerWords
         if (referent is IGoReflectBox { NativeAddress: not 0 })
             return true;
 
-        return NativeDerivation.HeldSource(referent) is { } held && held.HeldBytesFromExtent(word);
+        return NativeDerivation.HeldSource(referent) is { } held && held.HoldsAddress(word);
     }
 
     /// <summary>Whether a pointer's referent is a native box over C memory alone (no source, no pin, no token).</summary>
