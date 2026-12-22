@@ -2826,6 +2826,21 @@ constraint, as a caller of zap's `ObjectValues[T any, P ObjectMarshalerPtr[T]]` 
      The two plain-function arms are what train 29's function refusals name; the first of them is the ruled
      follow-up. The working shape, a function that hands P to a generic type whose methods use P as a value, is the
      behavioral row PointerCoreTypeDynamic, which lands with the seated branch. -->
+## A generic interface used only as a constraint, met at a pointer {#value-holder-of-a-generic-interface-at-a-pointer}
+**Symptom.** `func size[E key, D holder[E]](d D) int`, with `type holder[E key] interface{ Key() E }`, does not work in
+two cases where `E` is a pointer such as `*smallKey`:
+- `D` is a value type (`func (p pocket) Key() *smallKey`): the converted call does not compile
+  (CS0311: `ж<smallKey>` does not implement `key`).
+- The function also needs a shape witness for `E`, as an unexported `fill[E key, D holder[E]](dst map[string]E, d D)`
+  does: the package is refused with [`GO2CS2013`](DiagnosticCodes.md).
+
+Where `D` is a pointer too and the function needs no witness, the call converts and runs as in Go.
+**Cause.** A function that names `holder` only in its own type parameter list keeps its C# constraints and is called at
+the interface forms, `size<key, holder<key>>`. A value type has no such form, and a witnessed `E` does not meet
+`holder`'s own constraint.
+**Workaround.** Take the interface as the parameter's type: `func size[E key](h holder[E]) int`, called as
+`size[*smallKey](pocket{k})`. Both cases convert and run as in Go.
+<!-- 2026-12-22, P3 030952Z (P3I4, N4, N7) on the fold ea90f4d0be. Pin: TestShapeWitnessConstraintOnlyInterfaceKnownIssue. -->
 ## A pointer type argument's zero value, or an explicit pointer instantiation, through a method constraint {#pointer-type-argument-zero-value-through-a-method-constraint}
 **Symptom.** Two shapes of a generic function whose type parameter is constrained by methods and instantiated with
 a pointer type:

@@ -8,7 +8,8 @@ partial interface EncapKey {
     slice<byte> Bytes();
 }
 
-partial interface DecapKey<E> {
+partial interface DecapKey<E> 
+    /* where E : EncapKey (not a C# clause: a pointer does not implement EncapKey) */{
     slice<byte> Bytes();
     E EncapsulationKey();
 }
