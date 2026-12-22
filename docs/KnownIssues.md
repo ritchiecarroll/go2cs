@@ -2082,7 +2082,7 @@ defines the type.
 
 ## A few generic shapes declared inside a function do not build {#a-few-generic-shapes-declared-inside-a-function-do-not-build}
 
-**Symptom.** The converted package fails to build (CS0246, CS1503 or CS0029) at one of these Go shapes:
+**Symptom.** The converted package fails to build (CS0246, CS1503, CS1061 or CS0029) at one of these Go shapes:
 
 - a generic type declared inside a function and instantiated there:
   `func run[T any](v T) { type L[K any] struct{ K K }; l := L[T]{v} }`;
@@ -2091,7 +2091,10 @@ defines the type.
 - two generic functions that return the same anonymous struct with their type parameters in a different
   order: `func ga[K comparable, V any]` and `func gb[V any, K comparable]`, both returning `[]struct{ K K; V V }`;
 - a value of an anonymous struct returned by a generic function passed where the same struct is spelled with
-  concrete types: `plain(r[0])` with `r := pairs("a", 1)` and `func plain(e struct{ Key string; Val int })`.
+  concrete types: `plain(r[0])` with `r := pairs("a", 1)` and `func plain(e struct{ Key string; Val int })`;
+- a pointer to a generic struct's field of an unnamed struct type, or a slice, array or map of such structs, where the
+  struct is written with concrete types: `var p *struct{ X int } = &u.F` with `type U[T any] struct{ F struct{ X T } }`
+  and `var u U[int]`. The struct itself converts: `u.F = struct{ X int }{3}` builds.
 
 **Cause.** go2cs gives an anonymous or local type in a generic function a C# name of its own with the function's
 type parameters (`pairs_R0<K, V>`). Go treats the struct as one type whatever its spelling; in C# the lifted

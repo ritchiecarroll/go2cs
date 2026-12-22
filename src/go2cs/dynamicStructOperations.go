@@ -102,7 +102,10 @@ func (v *Visitor) checkForDynamicStructs(argType types.Type, targetType types.Ty
 
 			if argScope == "public" && targetScope == "internal" {
 				return v.dynamicCast(argType, targetType, targetTypeName)
-			} else {
+			} else if !mentionsTypeParam(argType, map[types.Type]bool{}) && !mentionsTypeParam(targetType, map[types.Type]bool{}) {
+				// A struct over a type parameter has a name only where that parameter is in scope, and the record
+				// written here is an assembly attribute, outside every such scope.
+
 				// Track implicit conversions
 				packageLock.Lock()
 

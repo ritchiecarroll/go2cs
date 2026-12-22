@@ -411,6 +411,10 @@
   of the length asked for. [Known issues](KnownIssues.md#some-assertions-to-a-type-that-holds-an-array-ignore-its-length)
   lists the forms that still ignore a length, such as an assertion to a type parameter in an exported generic function.
   <!-- golib's sized assertion overloads and _ᶠ; rows AssertExactType, GolibTests.SizedAssertionTests. -->
+- SEAT claude/p5-generic-anon-struct-field — **A generic struct may hold an unnamed struct over its type parameters.**
+  `type Cache[K comparable, V any] struct{ entries []struct{ k K; v V } }`, a common way to write a cache or a queue,
+  converted and did not build (CS0246). It builds now, and so does a method that writes the same struct again.
+  <!-- src/go2cs/genericStructLift.go; row GenericUnnamedStructFields, TestGenericStructUnnamedFieldLiftIsGeneric. -->
 - SEAT claude/p5-gen-struct-lookup — **A large converted package compiles in a fraction of the time.** The source
   generator searched the whole package again for every struct it filled in. It now reads the package once. The converted
   `runtime` package compiled in about 10 minutes and takes about 2 on the same machine; the generated code is the same.

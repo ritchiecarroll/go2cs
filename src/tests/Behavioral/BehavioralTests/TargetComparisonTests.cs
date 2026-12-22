@@ -1495,6 +1495,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckGenericTypeNameCompanion() => CheckTarget("GenericTypeNameCompanion");
 
     [TestMethod]
+    public void CheckGenericUnnamedStructFields() => CheckTarget("GenericUnnamedStructFields");
+
+    [TestMethod]
     public void CheckGenericUntypedConstInfer() => CheckTarget("GenericUntypedConstInfer");
 
     [TestMethod]

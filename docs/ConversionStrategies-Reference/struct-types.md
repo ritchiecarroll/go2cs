@@ -229,6 +229,64 @@ lifts a second, function-scoped name for the same Go type, and a container of it
 conversion to bridge the two. That is the recorded cross-context anonymous-lift identity split, which
 applies equally to the one-level shape and is not closed here.)
 
+## A generic struct's field of an unnamed struct lifts generic over the parameters it names
+In a generic declaration the field's struct may name the type parameters, and the struct lifted for it declares them:
+
+<!-- source: src/tests/Behavioral/GenericUnnamedStructFields/main.go:23-29, 35-36, 37 -->
+```go
+type Queue[T any] struct {
+	items []struct {
+		v  T
+		at int
+	}
+	last struct{ v T }
+}
+…
+	}{v, len(q.items) + 1})
+	q.last.v = v
+	q.last = struct{ v T }{v}
+```
+
+<!-- source: src/tests/Behavioral/GenericUnnamedStructFields/main.cs.target:16-28, 33-35 -->
+```csharp
+partial struct Queue_items<T> /*dyn*/ {
+    internal T v;
+    internal nint at;
+}
+
+partial struct Queue_last<T> /*dyn*/ {
+    internal T v;
+}
+
+partial struct Queue<T> {
+    internal slice<Queue_items<T>> items;
+    internal Queue_last<T> last;
+}
+…
+    q.items = append(q.items, new Queue_items<T>(v.ΔCopy(), len(q.items) + 1));
+    q.last.v = v.ΔCopy();
+    q.last.AssignFrom(new Queue_last<T>(v.ΔCopy()));
+```
+
+The lift binds only the parameters its fields name, in the order they appear, and carries no constraint clause: the
+declaration's own govern every use. Go writes the struct again wherever code fills the field, so each reference is
+resolved from the type, never from its text (`genericStructLift.go`):
+
+- a struct written in a type parameter matches the declaration of its shape, its text with each parameter numbered in
+  order of appearance. A receiver may rename the parameters (`func (p *Pair[A, B]) Put` writes `new Pair_E<A, B>`), and
+  another declaration of the same shape, its parameters in any order, names the first one's lift: the two are one Go type;
+- an instantiated copy, `Pair[string, int]`'s field, keeps the declaration's field objects, which name the lift, and
+  its arguments are read from the copy beside the declaration;
+- a function above the declaration, or in an earlier file, names the lift through a deferred marker.
+
+A struct written with the concrete types, `struct{ X int }{3}` for a field of `U[int]`, still lifts to a type of its
+own. The two convert to each other field by field, `u.F = new take_e(3)`, but a pointer to one, or a slice of them, does
+not ([Known issues](../KnownIssues.md#a-few-generic-shapes-declared-inside-a-function-do-not-build)). A type parameter
+has no name outside its declaration, so passing the field to a generic function writes no conversion record. (Guarded by
+the `GenericUnnamedStructFields` behavioral test, whose output is compared with Go's, and by
+`TestGenericStructUnnamedFieldLiftIsGeneric`. The interface form is in
+[Interfaces](interfaces.md#an-anonymous-interface-lifted-out-of-a-generic-declaration-binds-its-type-parameters-and-each-instantiations-concrete-lift-derives-it).)
+
 ## A defined map type lifts an anonymous key or value, as a defined array lifts its element
 
 A defined map type whose key or value is an anonymous struct or interface lifts that component to a
