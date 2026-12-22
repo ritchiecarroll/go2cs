@@ -357,13 +357,14 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 						// array, the type parameter's zero, `new()` for a struct that needs construction.
 						results.WriteString(v.zeroValueInitializer(param.Type()))
 					} else if param.Name() != "" {
-						ident := v.getVarIdent(param)
+						name := param.Name()
 
-						if ident != nil {
-							results.WriteString(getSanitizedIdentifier(v.getIdentName(ident)))
-						} else {
-							results.WriteString(getSanitizedIdentifier(param.Name()))
+						if ident := v.getVarIdent(param); ident != nil {
+							name = v.getIdentName(ident)
 						}
+
+						// The caller's value is a copy when the function kept the variable (namedResultCopy.go).
+						results.WriteString(v.namedResultCopy(param, getSanitizedIdentifier(name)))
 					}
 				}
 

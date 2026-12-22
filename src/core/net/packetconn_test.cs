@@ -135,8 +135,7 @@ public static void TestConnAndPacketConn(ж<testing.T> t) { GoFrame ᒐ = defaul
         if (err != nil) {
             t.Fatal(err);
         }
-        var c2ʗ1 = c2;
-        deferᶠ(c2ʗ1.Close, ref ᒐ);
+        deferᶠ(c2.Close, ref ᒐ);
         c2.LocalAddr();
         c2.RemoteAddr();
 

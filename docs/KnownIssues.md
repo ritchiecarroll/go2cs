@@ -2107,12 +2107,38 @@ defines the type.
      already declared `type LP lib.PA` as `partial class LP /*ж<nint>*/` through visitIdent's definedOverNamedPointer,
      written through; it left the refusal, and the row's LP line pins it. -->
 
+## A few calls that give another package's generic a value type do not build {#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build}
+
+A generic function with a method constraint takes a func type, or a value type of another package, as its type
+argument (`lib.Describe(time.Second)` against `func Describe[S fmt.Stringer](s S) string`). Some calls still fail to
+build with CS0315 or CS0311. Where the generic function is in another package:
+
+- Its body makes a slice of its type parameter, or hands the type parameter to a generic function whose body does:
+  `make([]S, 0)`, `[]S{s}`.
+- It is used as a value: `f := lib.Describe[time.Duration]`.
+- Its signature puts the type parameter inside a func type: `func each[S fmt.Stringer](f func(S), s S)`.
+
+In any package, a constraint with a type term beside its method (`interface{ ~int64; String() string }`) does not take
+another package's value type (CS0535).
+
+**Workaround.** Name the constraint as the type argument, `lib.Describe[fmt.Stringer](time.Second)`, where the function
+only calls the methods. For a function value, wrap the call in a func literal
+(`f := func(d time.Duration) string { return lib.Describe(d) }`). Otherwise, give the function a type of your own
+package: `type seconds time.Duration` with a `String` method satisfies the clause.
+<!-- 2026-12-22 (P2, seat claude/p2-value-constraint-proxy, COORD 20261222T003228Z finding 1). The rest of the family is
+     fixed: see "With go2cs 1.26.12.1 or earlier, a func type or another package's value type under a method constraint
+     does not build" below. The callee was compiled with `where S : fmt.Stringer`, so a caller cannot add a witness; the
+     interface instantiation is used only where the body cannot tell S from the interface (foreignValueBodyAgrees,
+     src/go2cs/foreignGenericValueCall.go). Pin: TestForeignValueConstraintOpenShapes.
+     The same day (P1, seat claude/p1-generic-constraint-forms): a body that observes a zero value, an assertion to S or a
+     named result, and a signature with S in a map, a pointer or a channel, take a shape witness now, so they build. -->
+
 ## A few generic shapes declared inside a function do not build {#a-few-generic-shapes-declared-inside-a-function-do-not-build}
 
 **Symptom.** The converted package fails to build (CS0246, CS1503, CS1061 or CS0029) at one of these Go shapes:
 
-- a generic type declared inside a function and instantiated there:
-  `func run[T any](v T) { type L[K any] struct{ K K }; l := L[T]{v} }`;
+- a generic type that is declared inside a generic function and names one of that function's type parameters:
+  `func run[T any](v T) { type L[K any] struct{ k K; t T }; l := L[int]{1, v} }`;
 - a local alias of an anonymous struct over the function's type parameters:
   `type pair = struct{ K K; V V }` inside `func f[K comparable, V any]`;
 - two generic functions that return the same anonymous struct with their type parameters in a different
@@ -2126,8 +2152,8 @@ defines the type.
 **Cause.** go2cs gives an anonymous or local type in a generic function a C# name of its own with the function's
 type parameters (`pairs_R0<K, V>`). Go treats the struct as one type whatever its spelling; in C# the lifted
 type and the same struct written with concrete types are two types, and a local alias cannot carry type
-parameters at all. The first shape and the shape with the parameters in a different order name the lift by the
-wrong spelling or parameter order.
+parameters at all. The first shape's lift does not declare the function's parameter, and the shape with the
+parameters in a different order names the lift with its arguments in the wrong order.
 
 **Workaround.** Declare the type at package level, as a named generic type (`type pair[K comparable, V any]
 struct{ K K; V V }`), and use it in every place the anonymous struct appeared.
@@ -2149,7 +2175,9 @@ Each shape fails at build time; none builds and then runs differently.
      2026-12-18 (P1, pair A fold 2 on claude/p1-pair-a): shape (3) is cured and its line retired. The field-rename
      walk (liftCapturedTypeParams, liftedTypeParams.go) now descends through a function-local named type, so outer's
      field K is renamed ΔK and the lift declares K once. CS0102 left the symptom list with it. Pin 3 is removed; the
-     row GenericLiftAndDeepEmbed carries the shape (fieldThroughLocal), output-compared against go run. -->
+     row GenericLiftAndDeepEmbed carries the shape (fieldThroughLocal), output-compared against go run.
+     2026-12-22 (P5, claude/p5-local-generic-type): shape (1) is cured for a local generic type that names only its own
+     parameters, in any function (row LocalGenericTypes); the entry and pin 1 now state the case left. -->
 
 ## A type declared in a generic function that leaves out a type parameter is shared by its instantiations {#a-type-declared-in-a-generic-function-that-leaves-out-a-type-parameter}
 
@@ -4279,6 +4307,26 @@ package and convert that. For a pointer to an unexported type, export the type. 
      Workaround (convert at a concrete type, outside the generic function) built only on master after L4d; in
      1.26.12.1 the concrete form fails with CS0305, so the entry's workaround is now a different form, read and not
      built at that release. The anchor is unchanged. -->
+
+## With go2cs 1.26.12.1 or earlier, a func type or another package's value type under a method constraint does not build {#with-go2cs-126121-or-earlier-a-value-type-under-a-method-constraint-does-not-build}
+
+**Symptom.** A generic function or type whose type parameter has a method constraint is given a func type with
+methods (`run(HandlerFunc(f))` against `func run[S Server](s S)`) or a value type of another package
+(`show(time.Second)` against `func show[S fmt.Stringer](s S)`). The converted project fails to build with CS0311 or
+CS0315: there is no implicit reference or boxing conversion from the type to the interface.
+
+**Cause.** The constraint converted to a C# `where S : Server` clause, which only a type that names the interface
+satisfies. A func type converts to a delegate, which implements no interface, and another package's struct was compiled
+without knowing this one.
+
+**Fix.** Re-convert with a go2cs release after 1.26.12.1. The generic function takes a shape witness for such a call, as
+it does for a pointer ([the reference](ConversionStrategies-Reference/generic-constraints.md#a-value-whose-c-type-cannot-implement-the-constraint-takes-a-pair-witness)).
+Another package's generic function is called with the interface as its type argument, except in
+[a few shapes](#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build).
+
+**Workaround.** Name the constraint as the type argument: `show[fmt.Stringer](time.Second)`.
+<!-- 2026-12-22 (P2, seat claude/p2-value-constraint-proxy). Rows ValueTypeMethodConstraint and
+     ForeignValueTypeConstraint; the red reading at the seat base is in the seat's post. -->
 
 ## With go2cs 1.26.11.1 or earlier, a constraint written through an alias of comparable does not compile {#with-go2cs-126111-or-earlier-a-constraint-written-through-an-alias-of-comparable-does-not-compile}
 

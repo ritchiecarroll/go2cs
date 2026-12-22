@@ -163,8 +163,7 @@ internal static error fetchGoogle(Func<@string, @string, (global::go.net_package
     if (err != nil) {
         return err;
     }
-    var cʗ1 = c;
-    deferᶠ(cʗ1.Close, ref ᒐ);
+    deferᶠ(c.Close, ref ᒐ);
     var req = slice<byte>("GET /robots.txt HTTP/1.0\r\nHost: www.google.com\r\n\r\n"u8);
     var (_, errΔ1) = c.Write(req); if (errΔ1 != nil) {
         return errΔ1;

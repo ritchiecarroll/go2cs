@@ -126,7 +126,7 @@ public static void TestWithCancel(ж<testing.T> t) {
 
     foreach (var (i, c) in range(contexts)) {
         var d = c.Done(); if (d == nil) {
-            t.Errorf("c[%d].Done() == %v want non-nil", i, d);
+            t.Errorf("c[%d].Done() == %v want non-nil", i, d.AsRecvOnly());
         }
         var e = c.Err(); if (e != nil) {
             t.Errorf("c[%d].Err() == %v want nil", i, e);
@@ -1142,7 +1142,7 @@ public static void TestWithoutCancel(ж<testing.T> t) {
         t.Errorf("ctx.Deadline() = %v, %v want zero, false", d, ok);
     }
     var done = ctx.Done(); if (done != nil) {
-        t.Errorf("ctx.Deadline() = %v want nil", done);
+        t.Errorf("ctx.Deadline() = %v want nil", done.AsRecvOnly());
     }
     var err = ctx.Err(); if (err != nil) {
         t.Errorf("ctx.Err() = %v want nil", err);

@@ -2195,6 +2195,8 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				// needs the tuple-result flag to emit the two-value indexer `m[key, ꟷ]`.
 				indexResultContext := DefaultIndexExprContext()
 				indexResultContext.isTupleResult = true
+				indexResultContext.commaOkTarget = lhsExprs[0]
+				indexResultContext.commaOkInPlace = len(tupleInPlaceAssigns) > 0
 				contexts = append(contexts, indexResultContext)
 			}
 

@@ -215,7 +215,8 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 		// own `-tests`, both false, 0 in the five reflect-importer canaries' `-tests`.)
 		// A lift that closes over type parameters is never reused or registered by signature: its
 		// signature text names `T`/`V`, which mean something different in every generic declaration.
-		if signatureType := v.getType(interfaceType, false); signatureType != nil && len(capturedTypeParams) == 0 && !witnessLift {
+		// The same holds for a generic interface declared in a function, whose parameters are its own.
+		if signatureType := v.getType(interfaceType, false); signatureType != nil && len(capturedTypeParams) == 0 && !declaresTypeParams(identType) && !witnessLift {
 			signature := signatureType.String()
 			existing := lookupDynamicTypeName(signature)
 			admissible := existing != "" && (v.inFunction || !liftNameNeedsPublicType(name) || liftDeclaredPublic(existing))
@@ -323,7 +324,7 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 		// attribute parse, CS1730 cascade). Mirrors the lifted anonymous-struct
 		// registration (visitStructType); see convertToInterfaceType for the resolution.
 		// A witness's own lift beside an earlier one of the same Go type leaves that one the type's name.
-		shared := len(capturedTypeParams) == 0 && !(witnessLift && identType != nil && lookupDynamicTypeName(identType.String()) != "")
+		shared := len(capturedTypeParams) == 0 && !declaresTypeParams(identType) && !(witnessLift && identType != nil && lookupDynamicTypeName(identType.String()) != "")
 
 		if identType != nil && shared {
 			registerDynamicTypeName(identType.String(), interfaceTypeName)
@@ -393,11 +394,12 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 	// arity mismatch (CS0308) — and every bare `T` in a member is undefined (CS0246). Go's
 	// OPERATOR constraint interfaces (`Ordered`) are arity-0 in Go, so getGenericDefinition
 	// yields nothing for them and the separate `<ΔT>` operator machinery below is untouched.
-	// Skipped for lifted/anonymous interfaces (reflection-implemented, never generic here).
+	// Skipped for lifted/anonymous interfaces (reflection-implemented, never generic here), except a GENERIC
+	// interface declared in a function: it is lifted, and its parameters are its own.
 	genericTypeParams := ""
 	genericConstraints := ""
 
-	if !lifted && identType != nil {
+	if identType != nil && (!lifted || declaresTypeParams(identType)) {
 		genericTypeParams, genericConstraints = v.getGenericDefinition(identType)
 	} else if len(capturedTypeParams) > 0 {
 		genericTypeParams = liftedTypeParamList(capturedTypeParamNames(capturedTypeParams))

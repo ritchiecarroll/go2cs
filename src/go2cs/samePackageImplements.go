@@ -255,6 +255,30 @@ func recordSamePackageImplements(fset *token.FileSet, packageTypes *types.Packag
 	}
 }
 
+// samePackageImplementsByValue reports whether named's package gives it a VALUE record for iface, which it declares too:
+// the pairs recordSamePackageImplements records, read from the types alone, so an importer finds the same answer whether
+// or not it has read that package's records.
+func samePackageImplementsByValue(named, iface *types.Named) bool {
+	pkg := named.Obj().Pkg()
+
+	if pkg == nil || iface.Obj().Pkg() == nil || pkg.Path() != iface.Obj().Pkg().Path() || !iface.Obj().Exported() {
+		return false
+	}
+
+	if named.TypeParams().Len() > 0 || iface.TypeParams().Len() > 0 || named.Obj().Parent() != pkg.Scope() {
+		return false
+	}
+
+	if _, isSignature := named.Underlying().(*types.Signature); isSignature {
+		return false
+	}
+
+	methods, ok := iface.Underlying().(*types.Interface)
+
+	return ok && methods.NumMethods() > 0 && methods.IsMethodSet() && types.Implements(named, methods) &&
+		generatorCanForwardMethodSet(named, methods, pkg)
+}
+
 // recordSamePackageGenericImplements records the VALUE pairs with a generic side. An importer that gives a value type of
 // this package as a type argument, under a constraint of this package, needs the C# struct to implement the interface,
 // and only this assembly can say so: `lib.Reduce[lib.M](1, 2)`, with `Reduce[L Merger[E], E any]` and M's

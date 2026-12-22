@@ -18,7 +18,7 @@ partial class slogtest_test_package {
 public static void TestRun(ж<testing.T> t) {
     ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
 
-    var newHandler = [GoFunc("TestRun.func1")] (ж<testing.T> _) => {
+    var newHandler = [GoFunc("TestRun.func1")] slog.Handler (ж<testing.T> _) => {
         Ꮡbuf.Value.Reset();
         return new slog.JSONHandlerжHandler(slog.NewJSONHandler(new bytes_BufferжWriter(Ꮡbuf), nil));
     };

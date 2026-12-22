@@ -278,12 +278,12 @@ internal static bool bindAssert<T>(slice<T> s, T want) {
 internal static T viaCommaOk<T, Tᴀ>(map<@string, T> m, @string k)
     where Tᴀ : IGoArrayDims
 {
-    var (v, ok) = m[k, () => GoArrayZero.Of<T, Tᴀ>(), ꟷ];
+    var (v, ok) = m[k, () => GoArrayZero.Of<T, Tᴀ>(), ꟷ].ΔCopy();
     if (!ok) {
         T z = GoArrayZero.Of<T, Tᴀ>();
         return z;
     }
-    return v.ΔCopy();
+    return v;
 }
 
 internal static T viaAssert<T, Tᴀ>(any a)
