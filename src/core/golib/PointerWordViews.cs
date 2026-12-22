@@ -78,6 +78,12 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
     /// <summary>Appends <paramref name="words"/> to the variable's slice.</summary>
     internal virtual void Append(ReadOnlySpan<object?> words) => throw Refusal("it is not a slice");
 
+    /// <summary>atomic.SwapPointer over the variable's own slot: the pointer it held, as this view reads it.</summary>
+    internal virtual object? Exchange(object? value) => throw Refusal("it is not a pointer");
+
+    /// <summary>atomic.CompareAndSwapPointer over the variable's own slot.</summary>
+    internal virtual bool CompareAndSwap(object? old, object? value) => throw Refusal("it is not a pointer");
+
     private protected abstract Type Read { get; }
 
     private protected PanicException Refusal(string why) =>
@@ -143,15 +149,19 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
         {
             get
             {
-                if (!ReferenceEquals(m_value, m_given))
-                    throw Uncommitted();
+                // Two goroutines may load through one pointer.
+                lock (this)
+                {
+                    if (!ReferenceEquals(m_value, m_given))
+                        throw Uncommitted();
 
-                object? now = Held;
+                    object? now = Held;
 
-                if (!ReferenceEquals(now, m_from))
-                    (m_from, m_given) = (now, m_value = ViewOf(now, PointeeOf(read)));
+                    if (!ReferenceEquals(now, m_from))
+                        (m_from, m_given) = (now, m_value = ViewOf(now, PointeeOf(read)));
 
-                return ref Unsafe.As<object?, byte>(ref m_value);
+                    return ref Unsafe.As<object?, byte>(ref m_value);
+                }
             }
         }
 
@@ -165,17 +175,42 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
             Held = stored;
             (m_from, m_given, m_value) = (stored, value, value);
         }
+
+        // The variable's own slot, for the atomic operations: a *A's box, which is what the views below put there.
+        private ref object? Slot => ref Unsafe.As<byte, object?>(ref ((IReinterpretSource)Variable).RawSlot);
+
+        internal override object? Exchange(object? value) =>
+            ViewOf(System.Threading.Interlocked.Exchange(ref Slot, ViewOf(value, PointeeOf(held))), PointeeOf(read));
+
+        internal override bool CompareAndSwap(object? old, object? value)
+        {
+            object? stored = ViewOf(value, PointeeOf(held));
+
+            while (true)
+            {
+                object? now = System.Threading.Volatile.Read(ref Slot);
+                object? seen = ViewOf(now, PointeeOf(read));
+
+                if (PointerWords.IsNil(old) ? seen is not null : !old!.Equals(seen))
+                    return false;
+
+                if (ReferenceEquals(System.Threading.Interlocked.CompareExchange(ref Slot, stored, now), now))
+                    return true;
+            }
+        }
     }
 
     /// <summary>
     /// A variable of type []*A read as a slice of unsafe.Pointer, or of a struct that is one unsafe.Pointer.
     /// </summary>
     // The two slices cannot share an array, so each array of *A has a mirror, an array of words, which lives as long as it
-    // does. `*sp = append(*sp, p)` needs none: the converter emits it as an append to the variable (HeaderStore.AppendSlot). A load
-    // brings the mirror up to date and answers the same slice of it; only elements that changed are made anew.
-    // An append kept in another variable first lands in the mirror where the capacity allows, and one that does not makes a new array of words; storing
-    // the slice back writes the array of *A behind it. So a loop of appends costs what Go's does, and one compare an element.
-    // An element stored through the loaded slice, `s[i] = p`, is refused by name at the next load.
+    // does. A load brings the mirror up to date and answers the same slice of it: it compares every element, a nanosecond or
+    // two each, because the program may have stored any of them through the variable, and makes only the changed ones anew.
+    //
+    // `*sp = append(*sp, p)` loads nothing: the converter emits it as an append to the variable (HeaderStore.AppendSlot), so a
+    // loop of them grows as Go's does, though each costs microseconds. An append kept in another variable lands in the mirror
+    // where the capacity allows, and otherwise makes a new array of words; storing the slice back writes the array of *A
+    // behind it. An element stored through the loaded slice, `s[i] = p`, is refused by name at the next load.
     private sealed class PointerSliceView(object variable, Type held, Type read) : PointerWordView(variable)
     {
         private sealed class Mirror(Array words)
@@ -217,21 +252,24 @@ internal abstract class PointerWordView(object variable) : INilPointer, IInterio
         {
             get
             {
-                if (m_value is not null && Describe(m_value) != m_given)
-                    throw Uncommitted();
+                lock (this)
+                {
+                    if (m_value is not null && Describe(m_value) != m_given)
+                        throw Uncommitted();
 
-                (object? backing, nint low, nint len, nint cap) = Describe(Held);
-                object zero = Zero(read);
+                    (object? backing, nint low, nint len, nint cap) = Describe(Held);
+                    object zero = Zero(read);
 
-                if (backing is null)
-                    m_value = zero;
-                else if (backing is Array pointers)
-                    m_value = ((IGoReflectSlice)zero).ReflectRebase(UpToDate(pointers, low, len).Words, low, low + len, low + cap) ?? throw Refusal("its elements are not words");
-                else
-                    throw Refusal("its elements are not in a Go array");
+                    if (backing is null)
+                        m_value = zero;
+                    else if (backing is Array pointers)
+                        m_value = ((IGoReflectSlice)zero).ReflectRebase(UpToDate(pointers, low, len).Words, low, low + len, low + cap) ?? throw Refusal("its elements are not words");
+                    else
+                        throw Refusal("its elements are not in a Go array");
 
-                m_given = Describe(m_value);
-                return ref Unsafe.As<RawData>(m_value!).First;
+                    m_given = Describe(m_value);
+                    return ref Unsafe.As<RawData>(m_value!).First;
+                }
             }
         }
 

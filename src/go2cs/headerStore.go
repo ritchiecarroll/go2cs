@@ -176,7 +176,11 @@ func (v *Visitor) sliceOrStringHeaderStore(lhs ast.Expr, rhs ast.Expr) (string, 
 		return fmt.Sprintf("%s.AppendSlot(%s, %s);", headerStoreClass, box, strings.Join(values, ", ")), true
 	}
 
-	return fmt.Sprintf("%s.%s%s(%s, %s);", headerStoreClass, method, typeArg, box, v.convExpr(rhs, nil)), true
+	// A pointer parameter that is read through a `ref` alias is stored as its box.
+	identContext := DefaultIdentContext()
+	_, identContext.isPointer = types.Unalias(v.info.TypeOf(rhs)).Underlying().(*types.Pointer)
+
+	return fmt.Sprintf("%s.%s%s(%s, %s);", headerStoreClass, method, typeArg, box, v.convExpr(rhs, []ExprContext{identContext})), true
 }
 
 // appendedInPlace renders the values of `*p = append(*p, values)`, p a pointer to a slice of unsafe.Pointer words that calls
@@ -584,6 +588,94 @@ func typesViewedIn(pkg *packages.Package) []types.Type {
 	return viewed
 }
 
+// hasTypeParamPointee reports whether parameter i of signature is a pointer to, or a slice of, a type parameter, or a type
+// parameter itself: `func set[T any](p *T, v T) { *p = v }` stores through p as through any pointer.
+func hasTypeParamPointee(signature *types.Signature, i int) bool {
+	params := signature.Params()
+
+	if params.Len() == 0 {
+		return false
+	}
+
+	param := params.At(min(i, params.Len()-1)).Type()
+
+	for {
+		switch t := types.Unalias(param).(type) {
+		case *types.TypeParam:
+			return true
+		case *types.Pointer:
+			param = t.Elem()
+		case *types.Slice:
+			param = t.Elem()
+		default:
+			return false
+		}
+	}
+}
+
+// isOwnFuncValue reports whether fun is a func literal, or a local variable that file gives nothing but func literals and
+// functions of this package.
+func (v *Visitor) isOwnFuncValue(file *ast.File, fun ast.Expr) bool {
+	isOwn := func(value ast.Expr) bool {
+		switch value := ast.Unparen(value).(type) {
+		case *ast.FuncLit:
+			return true
+		case *ast.Ident:
+			fn, isFunc := v.info.ObjectOf(value).(*types.Func)
+			return isFunc && fn.Pkg() == v.pkg
+		}
+
+		return false
+	}
+
+	ident, isIdent := ast.Unparen(fun).(*ast.Ident)
+
+	if !isIdent {
+		return isOwn(fun)
+	}
+
+	variable, isVar := v.info.ObjectOf(ident).(*types.Var)
+
+	if !isVar || variable.Parent() == nil || variable.Parent() == v.pkg.Scope() {
+		return false
+	}
+
+	given, allOwn := false, true
+
+	give := func(names []ast.Expr, values []ast.Expr) {
+		for i, name := range names {
+			if ident, isIdent := ast.Unparen(name).(*ast.Ident); isIdent && v.info.ObjectOf(ident) == variable && len(values) > 0 {
+				given = true
+				allOwn = allOwn && len(values) == len(names) && isOwn(values[i])
+			}
+		}
+	}
+
+	ast.Inspect(file, func(node ast.Node) bool {
+		switch node := node.(type) {
+		case *ast.AssignStmt:
+			give(node.Lhs, node.Rhs)
+		case *ast.ValueSpec:
+			names := make([]ast.Expr, len(node.Names))
+
+			for i := range node.Names {
+				names[i] = node.Names[i]
+			}
+
+			give(names, node.Values)
+		case *ast.UnaryExpr:
+			// Its address is taken: it may be given anything.
+			if ident, isIdent := ast.Unparen(node.X).(*ast.Ident); isIdent && node.Op == token.AND && v.info.ObjectOf(ident) == variable {
+				allOwn = false
+			}
+		}
+
+		return true
+	})
+
+	return given && allOwn
+}
+
 // reportLostHeaderStores warns (GO2CS2029) at each place in file where a field of a viewed header is written, or may be,
 // with no commit to follow: the field's address, a store no generated property serves, and a whole header a range or a
 // select's receive assigns.
@@ -644,19 +736,23 @@ func (v *Visitor) reportLostHeaderStores(file *ast.File) {
 			return
 		}
 
-		if callee := typeutil.StaticCallee(v.info, call); callee != nil && callee.Pkg() == v.pkg {
-			return
-		}
+		callee := typeutil.StaticCallee(v.info, call)
+		isOwn := callee != nil && callee.Pkg() == v.pkg || callee == nil && v.isOwnFuncValue(file, call.Fun)
 
-		for _, arg := range call.Args {
+		for i, arg := range call.Args {
+			// This package's own stores are told to golib, but for one a generic function makes through its type parameter.
+			if isOwn && (callee == nil || !hasTypeParamPointee(callee.Origin().Signature(), i)) {
+				continue
+			}
+
 			if unary, isUnary := ast.Unparen(arg).(*ast.UnaryExpr); isUnary && unary.Op == token.AND {
 				continue
 			}
 
 			if pointer, isPointer := types.Unalias(v.info.TypeOf(arg)).(*types.Pointer); isPointer && isViewedPointerWord(pointer.Elem()) {
-				warnWord(arg, "a store another package makes through %s is lost where the pointer")
+				warnWord(arg, "a store that another package or a generic function makes through %s is lost where the pointer")
 			} else if isViewedWordSlice(v.info.TypeOf(arg)) {
-				warnWord(arg, "an element another package stores into %s is lost where the slice")
+				warnWord(arg, "an element that another package or a generic function stores into %s is lost where the slice")
 			}
 		}
 	}

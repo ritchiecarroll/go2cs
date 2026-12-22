@@ -3080,6 +3080,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckPointerFieldSelectors() => CheckTarget("PointerFieldSelectors");
 
     [TestMethod]
+    public void CheckPointerFieldStores() => CheckTarget("PointerFieldStores");
+
+    [TestMethod]
     public void CheckPointerFieldWords() => CheckTarget("PointerFieldWords");
 
     [TestMethod]

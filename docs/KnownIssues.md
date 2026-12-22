@@ -152,14 +152,17 @@ field through `sp := (*[]unsafe.Pointer)(p)`, or as a slice of `struct{ p unsafe
 (`*vp = new(int32)`, `**vp = 3`, `*sp = append(*sp, q)`) and a nil test work as in Go. These stores do not reach the field:
 
 - `*vp` as the target of a `range` or of a `select`'s receive;
-- one made by a function of another package that is handed `vp`, unless that package converts to the same type itself;
+- one made by a function of another package that is handed `vp`, unless that package converts to the same type itself, and by
+  reflection, `reflect.ValueOf(vp).Elem().Set(v)`;
+- one made by a generic function, `func set[T any](p *T, v T) { *p = v }`, also of the same package;
 - one to an element, `(*sp)[i] = q`, or by `copy` or a function of another package that is handed the slice.
 
-The conversion warns at each of them (`GO2CS2029`), and the next use of the pointer, or the next load of the slice, panics by
-name. Store through the pointer in the package that converted it, or store the whole slice.
+The conversion warns at each of them (`GO2CS2029`). The next use of the same pointer, or the next load of the slice, panics by
+name. If there is none, the store is lost. Store through the pointer in the package that converted it, or store the whole slice.
 
 The first word of a slice, a string or an interface, `*(*unsafe.Pointer)(p)`, can be read and tested for nil. Storing that word
-alone panics by name. So does reading through the word of an interface, Go's type pointer: it can only be compared.
+alone panics by name. So does reading through the word of an interface, Go's type pointer: it can only be compared. The
+second word of an interface field, at its offset plus 8, panics by name as well.
 <!-- 2026-12-22, claude/g-protobuf-words (P5's build of the top 25 modules, COORD's order). golib PointerWordViews.cs, unsafe.cs
      OfWordValue and StoreVariable; converter headerStore.go isPointerWordPointee. Behavioral row PointerFieldWords; GolibTests
      PointerFieldWordTests. A *Enum and a *int32 are objects of two classes here, so a store has to be converted back. -->

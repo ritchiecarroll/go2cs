@@ -217,6 +217,25 @@ public static class HeaderStore
     }
 
     /// <summary>
+    /// atomic.SwapPointer through a <c>**T</c> that views a variable of another pointer type (PointerWordViews.cs): the
+    /// variable's own slot is exchanged. False for every other <paramref name="box"/>, whose slot is its own.
+    /// </summary>
+    public static bool TryExchange<T>(ж<ж<T>> box, ж<T>? value, out ж<T>? previous)
+    {
+        previous = null;
+
+        if (box is not IReinterpretView { ReinterpretRoot: PointerWordView view })
+            return false;
+
+        previous = (ж<T>?)view.Exchange(value);
+        return true;
+    }
+
+    /// <summary>atomic.CompareAndSwapPointer through such a view; null for every other <paramref name="box"/>.</summary>
+    public static bool? TryCompareAndSwap<T>(ж<ж<T>> box, ж<T>? old, ж<T>? value) =>
+        box is IReinterpretView { ReinterpretRoot: PointerWordView view } ? view.CompareAndSwap(old, value) : null;
+
+    /// <summary>
     /// <c>*p = append(*p, values...)</c> with p a <c>*[]T</c>. Where p views a []*A as a slice of words (PointerWordViews.cs),
     /// the values go to the variable's own slice, so that a loop of appends costs what Go's does.
     /// </summary>
