@@ -459,6 +459,8 @@
     <None Include="$(MSBuildThisFileDirectory)handPackageReadme_test.go" />
     <None Include="$(MSBuildThisFileDirectory)headerDataPointer_test.go" />
     <None Include="$(MSBuildThisFileDirectory)hiddenEmbedPromotion.go" />
+    <None Include="$(MSBuildThisFileDirectory)hiddenSystemNames.go" />
+    <None Include="$(MSBuildThisFileDirectory)hiddenSystemNames_test.go" />
     <None Include="$(MSBuildThisFileDirectory)hostFatalClass_test.go" />
     <None Include="$(MSBuildThisFileDirectory)hostFatalModuleEvidence_test.go" />
     <None Include="$(MSBuildThisFileDirectory)hostLaunchLoadTime_test.go" />

@@ -849,7 +849,7 @@ func (v *Visitor) whiteboxBridgeMember(ident *ast.Ident) string {
 	name := getSanitizedIdentifier(v.getIdentName(ident))
 	switch obj := v.info.ObjectOf(ident).(type) {
 	case *types.Func:
-		name = getSanitizedFunctionName(v.getIdentName(ident))
+		name = getMethodName(obj, v.getIdentName(ident))
 	case *types.TypeName:
 		// A TRUE ALIAS a `_test.go` file declares (`type G = g`, export_test.go) is emitted as its
 		// own `global using` — a COMPILATION-scoped construct, member of no class — so bridge-

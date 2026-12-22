@@ -2617,12 +2617,18 @@ func (v *Visitor) shapeWitnessPairDecl(pair shapeWitnessPair) string {
 	for i := range it.NumMethods() {
 		method := it.Method(i)
 		resultType, params, args := v.shapeWitnessSignature(method)
-		members = append(members, fmt.Sprintf("public static %s %s(%s) => self.%s(%s);", resultType, getSanitizedFunctionName(method.Name()), shapeWitnessParams(self, params),
-			getSanitizedFunctionName(method.Name()), args))
+		// The implementing method's own spelling, which a func type's method may not share with the interface's.
+		forwardName := getSanitizedFunctionName(method.Name())
 
 		if found, _, _ := types.LookupFieldOrMethod(receiver, true, elemObj.Pkg(), method.Name()); found != nil {
 			recordShapeWitnessMethodNamespace(found.Pkg())
+
+			if implementation, isMethod := found.(*types.Func); isMethod {
+				forwardName = getMethodName(implementation, method.Name())
+			}
 		}
+
+		members = append(members, fmt.Sprintf("public static %s %s(%s) => self.%s(%s);", resultType, getSanitizedFunctionName(method.Name()), shapeWitnessParams(self, params), forwardName, args))
 	}
 
 	decl := fmt.Sprintf("%s readonly partial struct %s : %s { %s }", access, pair.name, v.shapeWitnessInterfaceRefDecl(pair.iface, self), strings.Join(members, " "))
