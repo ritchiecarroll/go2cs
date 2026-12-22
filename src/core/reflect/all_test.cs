@@ -10571,8 +10571,8 @@ public static void TestValuePointerAndUnsafePointer(ж<Δtesting.T> t) {
     var evalᴛ9 = @unsafe.StringData(s);
     var tests = slice<TestValuePointerAndUnsafePointer_tests>([
         new("pointer", evalᴛ1, @unsafe.Pointer.FromPinnedBox(ptr)),
-        new("channel", evalᴛ2, ~Ꮡ(new @unsafe.Pointer((uintptr)Ꮡch))),
-        new("map", evalᴛ3, ~Ꮡ(new @unsafe.Pointer((uintptr)Ꮡm))),
+        new("channel", evalᴛ2, ~Ꮡ(@unsafe.Pointer.OfWordValue(ch))),
+        new("map", evalᴛ3, ~Ꮡ(@unsafe.Pointer.OfWordValue(m))),
         new("unsafe.Pointer", evalᴛ4, unsafePtr),
         new("function", evalᴛ5, (~Ꮡ(Ꮡ(new @unsafe.Pointer((uintptr)Ꮡfn)))).Value),
         new("slice", evalᴛ6, @unsafe.Pointer.FromPinnedBox(evalᴛ7)),
