@@ -12,7 +12,7 @@ partial struct state {
 }
 
 internal static void mix(/*[25]*/ ж<array<uint64>> a) {
-    foreach (var i in range(25)) {
+    foreach (var i in range(/* a */ 25)) {
         a.ElementRef(i) = a.ElementRef(i) * 31 + (uint64)i;
     }
 }
@@ -39,7 +39,7 @@ internal static void reset(/*[25]*/ ж<array<uint64>> a, /*[25]*/ array<uint64> 
 internal static uint64 copyRange(/*[25]*/ ж<array<uint64>> a) {
     uint64 s = default;
     foreach (var (i, x) in range(@unsafe.ArrayPointer<uint64>.Load(a))) {
-        if (i + 1 < 25) {
+        if (i + 1 < /* len(a) */ 25) {
             a.ElementRef(i + 1) += x;
         }
         s += x;
@@ -50,7 +50,7 @@ internal static uint64 copyRange(/*[25]*/ ж<array<uint64>> a) {
 internal static uint64 liveRange(/*[25]*/ ж<array<uint64>> a) {
     uint64 s = default;
     foreach (var (i, x) in @unsafe.ArrayPointer<uint64>.Elements(a, 25)) {
-        if (i + 1 < 25) {
+        if (i + 1 < /* len(a) */ 25) {
             a.ElementRef(i + 1) += x;
         }
         s += x;
@@ -206,7 +206,7 @@ internal static /*[25]*/ array<uint64> snapshot(this ref state d, /*[25]*/ ж<ar
 
 internal static void main() {
     var d = @new<state>();
-    foreach (var i in range(len(d.a))) {
+    foreach (var i in range(/* d.a */ 200)) {
         d.a[i] = (byte)i;
     }
     d.permute();
@@ -228,7 +228,7 @@ internal static void main() {
     fmt.Println(w, d.a[24], evalᴛ1, evalᴛ2);
 
     var r = Ꮡ(new rstate(name: "r"));
-    foreach (var i in range(len(r.a))) {
+    foreach (var i in range(/* r.a */ 200)) {
         r.a[i] = (byte)(i * 3);
     }
     r.run();

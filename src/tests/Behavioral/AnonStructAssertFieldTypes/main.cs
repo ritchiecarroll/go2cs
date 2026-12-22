@@ -60,13 +60,9 @@ internal static any grid() {
     return new grid_type(new array<grid_type_G>[]{array<grid_type_G>([new(1), new(2), new(3)]), array<grid_type_G>([new(4), new(5), new(6)])}.array(), array<names>([slice<@string>(["a"]), slice<@string>(["b"])]));
 }
 
-internal partial struct nilsInside_type_A_Next /*dyn*/ {
-    public nint N;
-}
-
 internal partial struct nilsInside_type_A /*dyn*/ {
     public nint N;
-    public ж<nilsInside_type_A_Next> Next;
+    public ж<grid_type_G> Next;
 }
 
 internal partial struct nilsInside_type /*dyn*/ {
@@ -78,12 +74,8 @@ internal static any nilsInside() {
     );
 }
 
-internal partial struct arrayOfSlices_type_A /*dyn*/ {
-    public nint N;
-}
-
 internal partial struct arrayOfSlices_type /*dyn*/ {
-    public array<slice<arrayOfSlices_type_A>> A = new(2);
+    public array<slice<grid_type_G>> A = new(2);
 }
 
 internal static any arrayOfSlices() { return new arrayOfSlices_type(); }
@@ -98,13 +90,9 @@ internal partial struct definedAny_type /*dyn*/ {
 
 internal static any definedAny() { return new definedAny_type((nint)5); }
 
-internal partial struct main_type_Next /*dyn*/ {
-    public nint Val;
-}
-
 internal partial struct main_type /*dyn*/ {
     public nint Val;
-    public ж<main_type_Next> Next;
+    public ж<leaf_type_Next> Next;
 }
 
 internal partial struct main_typeᴛ1_Next /*dyn*/ {
@@ -118,49 +106,36 @@ internal partial struct main_typeᴛ1 /*dyn*/ {
 
 internal partial struct main_typeᴛ2 /*dyn*/ {
     public nint Val;
-    public slice<main_type_Next> Next;
-}
-
-internal partial struct main_typeᴛ3_S /*dyn*/ {
-    public nint A;
+    public slice<leaf_type_Next> Next;
 }
 
 internal partial struct main_typeᴛ3 /*dyn*/ {
     public nint N;
-    public slice<main_typeᴛ3_S> S;
-    public map<@string, main_typeᴛ3_S> M;
-    public map<main_typeᴛ3_S, @string> K;
-    public channel<main_typeᴛ3_S> C;
-    public Func<main_typeᴛ3_S, nils_type_F> F;
-    public ж<ж<main_typeᴛ3_S>> P;
-    public /*[2]*/ slice<array<main_typeᴛ3_S>> D;
-}
-
-internal partial struct main_typeᴛ4_G /*dyn*/ {
-    public nint N;
+    public slice<nils_type_S> S;
+    public map<@string, nils_type_S> M;
+    public map<nils_type_S, @string> K;
+    public channel<nils_type_S> C;
+    public Func<nils_type_S, nils_type_F> F;
+    public ж<ж<nils_type_S>> P;
+    public /*[2]*/ slice<array<nils_type_S>> D;
 }
 
 internal partial struct main_typeᴛ4 /*dyn*/ {
-    public array<array<main_typeᴛ4_G>> G = new(2, () => new(3));
+    public array<array<grid_type_G>> G = new(2, () => new(3));
     public array<names> L = new(2);
 }
 
 internal partial struct main_typeᴛ5 /*dyn*/ {
-    public array<array<main_typeᴛ4_G>> G = new(3, () => new(2));
+    public array<array<grid_type_G>> G = new(3, () => new(2));
     public array<names> L = new(2);
 }
 
-internal partial struct main_typeᴛ6_A /*dyn*/ {
-    public nint N;
-    public ж<main_typeᴛ4_G> Next;
-}
-
 internal partial struct main_typeᴛ6 /*dyn*/ {
-    public array<main_typeᴛ6_A> A = new(2);
+    public array<nilsInside_type_A> A = new(2);
 }
 
 internal partial struct main_typeᴛ7 /*dyn*/ {
-    public array<slice<main_typeᴛ4_G>> A = new(2);
+    public array<slice<grid_type_G>> A = new(2);
 }
 
 internal partial struct main_typeᴛ8 /*dyn*/ {
@@ -219,7 +194,7 @@ internal static void main() {
 
     (var n, ok) = nils()._<main_typeᴛ3>(ᐧ);
     fmt.Println("nils", n.N, n.S == nil, n.M == nil, n.K == nil, n.C == nil, n.F == nil, n.P == nil, n.D == nil, ok);
-    n.S = append(n.S, new main_typeᴛ3_S(7));
+    n.S = append(n.S, new nils_type_S(7));
     fmt.Println("appended", n.S, len(n.D));
 
     var held = grid();

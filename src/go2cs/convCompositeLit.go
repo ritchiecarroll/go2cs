@@ -246,6 +246,10 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 	// existing sparse-array machinery renders it and nothing else here needs a mixed-literal case.
 	v.normalizeMixedKeyedComposite(compositeLit)
 
+	for _, typeArg := range declaredTypeArgs(compositeLit.Type) {
+		v.liftComposedAnonTypes(typeArg)
+	}
+
 	// A caller-supplied type means this literal has already been resolved and is being rendered
 	// THROUGH the typed path on purpose; the elided block would re-answer the same question with
 	// the smaller renderer and defeat the delegation.

@@ -44,6 +44,33 @@ internal static void main() {
         fmt.Println("*p", t.n);
         break;
     }}
+
+    besideDefined(new total(4, 5));
+}
+
+partial interface adder {
+    nint Sum();
+}
+
+partial struct total {
+    internal nint a, b;
+}
+
+internal static nint Sum(this total t) { return t.a + t.b; }
+
+internal partial interface besideDefined_type /*dyn*/ {
+    nint Sum();
+}
+
+internal static void besideDefined(total t) {
+    adder a = t;
+    fmt.Println(a.Sum(), ((besideDefined_type)(t)).Sum());
+
+    switch (((besideDefined_type)(adderᴠbesideDefined_type.ᐧFrom(a))).type()) {
+    case total y: {
+        fmt.Println("total", y.b);
+        break;
+    }}
 }
 
 } // end main_package
