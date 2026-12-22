@@ -6,7 +6,7 @@
 // version 3 only, which can be found in the LICENSE file.
 // Additional permission for emitted output: see LICENSE-EXCEPTION (AGPL section 7).
 
-// Pins the four generic-lift shapes docs/KnownIssues.md discloses ("A few generic shapes declared inside a function
+// Pins the five generic-lift shapes docs/KnownIssues.md discloses ("A few generic shapes declared inside a function
 // do not build"). None of them builds today, so none is a behavioral row; each is pinned on the EMISSION instead, so a
 // later change that moves one of them has to move its pin, and with it the Known-issues entry (owner rule of
 // 2026-12-01: a shape that is only disclosed is pinned).
@@ -21,6 +21,8 @@
 //  4. P3's NIT 3: a lift reused through the signature registry takes the READING function's parameter order.
 //  5. P3's FOUND of 2026-12-01: a struct lifted out of a generic function is a different C# type from the same
 //     struct spelled closed, so passing one where the other is declared does not build.
+//  6. The same two types behind a POINTER: a generic struct's field of an unnamed struct, addressed where the struct
+//     is spelled closed. The struct itself converts (row GenericUnnamedStructFields, closed).
 
 package main
 
@@ -105,7 +107,13 @@ func plain(e struct {
 	return fmt.Sprint(e.Key, e.Val)
 }
 
+// 6. A pointer to a generic struct's unnamed field.
+type held[T any] struct{ F struct{ X T } }
+
+func address(h *held[int]) *struct{ X int } { return &h.F }
+
 func main() {
+	fmt.Println(address(&held[int]{}).X)
 	runL("s")
 	mainL()
 	fmt.Println(swapped(map[string]int{"a": 1}), ga("a", 1)[0].K, gb("b", 2)[0].V)
@@ -165,6 +173,8 @@ func TestGenericLiftKnownIssuesArePinned(t *testing.T) {
 		{"5. the lifted struct passed where the closed struct is declared", "fmt.Println(plain(r[0]));"},
 		{"5. ... the lift is a type of its own", "internal static slice<pairs_R0<K, V>> pairs<K, V>(K k, V v)"},
 		{"5. ... and the closed struct another", "internal static @string plain(plain_e e)"},
+		{"6. a pointer to the generic lift returned as a pointer to the closed one", "internal static ж<address_R0> address(ж<held<nint>> h) { return h.ᏑF; }"},
+		{"6. ... whose field is of the generic lift", "public held_F<T> F;"},
 	} {
 		if !strings.Contains(mainCs, pin.emitted) {
 			t.Errorf("known-issue shape %s moved: the emission no longer carries %q.\nUpdate the pin and docs/KnownIssues.md together.\n%s", pin.shape, pin.emitted, mainCs)

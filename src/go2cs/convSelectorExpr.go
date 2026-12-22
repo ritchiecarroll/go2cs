@@ -2020,7 +2020,8 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 				if _, recvIsPtr := types.Unalias(sig.Recv().Type()).(*types.Pointer); recvIsPtr {
 					if indexExpr, ok := selectorExpr.X.(*ast.IndexExpr); ok {
 						if ptr, ok := types.Unalias(v.info.TypeOf(indexExpr.X)).(*types.Pointer); ok {
-							if arrayType, ok := ptr.Elem().Underlying().(*types.Array); ok {
+							// An element that is itself a pointer is the receiver, not an address to take.
+							if arrayType, ok := ptr.Elem().Underlying().(*types.Array); ok && !isPointerType(arrayType.Elem()) {
 								elemTypeName := convertToCSTypeName(v.getScopeCheckedTypeName(arrayType.Elem()))
 
 								// The pointer RECEIVER itself has no box to call `at` on: it renders as
