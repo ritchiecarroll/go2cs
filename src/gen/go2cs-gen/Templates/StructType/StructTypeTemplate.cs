@@ -1972,6 +1972,13 @@ internal class StructTypeTemplate : TemplateBase
 
                 bound = constructed;
             }
+            else if (!isCross && embedType is { TypeKind: TypeKind.Delegate, IsGenericType: true })
+            {
+                // A Go method names its receiver's type parameters itself (`func (p Pipe[E]) Run(v E) E` on
+                // `type Pipe[T any]`). Bound to the definition, its signature names the definition's, which the
+                // enclosing struct's substitution is keyed by (GetEmbedTypeArgumentMap).
+                bound = BindToInstantiation(method, isBoxReceiver ? ((INamedTypeSymbol)receiver.Type).TypeArguments[0] : receiver.Type, embedType.OriginalDefinition) ?? method;
+            }
 
             // IsRefRecv comes from the RECEIVER's ref kind here — the shared symbol-based
             // GetMethodInfo sets it from ReturnsByRef, which serves its interface-member callers
@@ -1979,7 +1986,7 @@ internal class StructTypeTemplate : TemplateBase
             // instantiation has no type parameters left to declare.
             MethodInfo info = bound.GetMethodInfo() with { IsRefRecv = receiver.RefKind == RefKind.Ref };
 
-            if (!ReferenceEquals(bound, method))
+            if (isCross && !ReferenceEquals(bound, method))
                 info = info with { GenericTypes = "", TypeConstraints = [] };
 
             // ToParameterInfos drops a `params` variadic modifier; restore it for the same
@@ -3053,15 +3060,20 @@ internal class StructTypeTemplate : TemplateBase
             return s_noTypeArgs;
 
         (StructDeclarationSyntax? decl, _) = Context.GetStructDeclaration(promotedStructType);
-        TypeParameterListSyntax? typeParameterList = decl?.TypeParameterList;
 
-        if (typeParameterList is null || typeParameterList.Parameters.Count != typeArguments.Count)
+        // An embedded generic FUNC type (`type second[K, V] struct{ Pipe[V]; key K }`) is a delegate, whose parameter
+        // names are read from its symbol: its methods come from there too (GetMetadataPromotedMethods).
+        string[]? typeParameters = decl is not null
+            ? decl.TypeParameterList?.Parameters.Select(parameter => parameter.Identifier.Text).ToArray()
+            : Context.FindEmbeddedDelegateSymbol(promotedStructType)?.TypeParameters.Select(parameter => parameter.Name).ToArray();
+
+        if (typeParameters is null || typeParameters.Length != typeArguments.Count)
             return s_noTypeArgs;
 
         Dictionary<string, string> map = new(StringComparer.Ordinal);
 
         for (int i = 0; i < typeArguments.Count; i++)
-            map[typeParameterList.Parameters[i].Identifier.Text] = typeArguments[i];
+            map[typeParameters[i]] = typeArguments[i];
 
         return map;
     }

@@ -2065,7 +2065,12 @@ forward a call that cannot bind (CS1929). go2cs-gen therefore RE-OPENS the inter
 own parameters (`wrap<E> : Lesser<wrap<E>>`), at any depth of nesting (`ReopenInterfaceOverTarget`),
 validated member by member against the target's Go methods, so every closed record of `wrap` shares
 one partial and an argument that only coincides with the target's (a `namer[E]` whose `Get` returns
-`string`) keeps the closed form. (GenTests `GenericValueInterfaceReopenTests`.)
+`string`) keeps the closed form. The methods it has from an embedded struct, interface or func type count
+(`holder[T]` over `struct{ Pipe[T] }`, with `type Pipe[T any] func(T) T`). A Go method names its receiver's type
+parameters itself, so `cell[T]` may have `func (c cell[E]) Once(v E) E`; the forwarder in a struct that embeds a `cell`
+is written in the embedding struct's names. (GenTests
+`GenericValueInterfaceReopenTests` and `GenericPointerInterfaceReopenValidationTests`; behavioral test
+`EmbeddedFuncTypePromotion`.)
 
 A same-package generic whose interface method names its OWN type parameter satisfies a NON-generic interface for
 one instantiation only (`Stack[T]`'s `Push(T)` against `Push(int)`). No re-open applies, so that pair takes a

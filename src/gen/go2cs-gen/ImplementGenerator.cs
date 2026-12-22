@@ -4515,7 +4515,7 @@ public class ImplementGenerator : ISourceGenerator
     /// Reports whether one of <paramref name="receiverType"/>'s embedded fields (<c>/*embed*/ public Atomic&lt;T&gt;
     /// Atomic;</c>) promotes a method satisfying <paramref name="member"/>. The struct generator writes the promoted
     /// methods in this same compilation, where this generator cannot see them, so the embedded type's own method set is
-    /// asked instead: an embedded struct's (its pointer method set when the field is a pointer, or when
+    /// asked instead: an embedded struct's or func type's (its pointer method set when the field is a pointer, or when
     /// <paramref name="pointerReceivers"/> asks for the outer pointer's), and an embedded interface's members.
     /// k8s.io/kube-openapi's <c>LastSuccess[T]</c> takes <c>Store</c> from its embedded <c>Atomic[T]</c>.
     /// </summary>
@@ -4546,7 +4546,7 @@ public class ImplementGenerator : ISourceGenerator
                 continue;
             }
 
-            if (fieldType.TypeKind == TypeKind.Struct && fieldType.OriginalDefinition.ContainingType is { } embeddedPackageClass &&
+            if (fieldType.TypeKind is TypeKind.Struct or TypeKind.Delegate && fieldType.OriginalDefinition.ContainingType is { } embeddedPackageClass &&
                 HasGoMethod(embeddedPackageClass, fieldType, member, embeddedPointers, depth + 1))
             {
                 return true;

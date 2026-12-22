@@ -189,6 +189,8 @@
     <ProjectReference Include="$(go2csPath)core/errors/errors.csproj" />
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
     <ProjectReference Include="$(go2csPath)core/reflect/reflect.csproj" />
+    <ProjectReference Include="$(go2csPath)core/runtime/runtime.csproj" />
+    <ProjectReference Include="alias/DelegateNames.alias.csproj" />
     <ProjectReference Include="lib/DelegateNames.lib.csproj" />
   </ItemGroup>
 
