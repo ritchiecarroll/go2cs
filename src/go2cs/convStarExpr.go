@@ -36,6 +36,11 @@ func (v *Visitor) convStarExpr(starExpr *ast.StarExpr, context StarExprContext) 
 		return load
 	}
 
+	// `*(*A)(s)` read for its value, s a slice, is `A(s)` (sliceArrayRead.go).
+	if read, ok := sliceArrayReadOf(starExpr.X); ok {
+		return v.convExpr(read, nil)
+	}
+
 	// A dereference of `(*A)(p)` read for its value, p an unsafe.Pointer and A an unnamed array, is the array
 	// load door (arrayPointerElementDoor.go).
 	if door, ok := v.arrayPointerLoadDoor(starExpr); ok {
@@ -120,7 +125,11 @@ func (v *Visitor) convStarExpr(starExpr *ast.StarExpr, context StarExprContext) 
 				return AddressPrefix + ident.Name + "." + NilDeferringDerefAccessor
 			}
 
-			if v.lambdaCapture != nil && v.lambdaCapture.conversionInLambda {
+			// A REF-LOWERED parameter has no box (`ref nint p`), as convIdent's own lambda arm records: a use inside
+			// a func literal declines the lowering, so what reaches here in lambda context is an operand of a defer
+			// or go statement, which Go evaluates at the statement and the emission renders outside the thunk. It
+			// reads the ref: `defer show(*p)` is `defer(show, p, ref ᒐ)`, where it named `Ꮡp.Value` (CS0103).
+			if v.lambdaCapture != nil && v.lambdaCapture.conversionInLambda && !v.paramIsRefLoweredObj(v.info.ObjectOf(ident)) {
 				return AddressPrefix + ident.Name + derefAccessor
 			}
 

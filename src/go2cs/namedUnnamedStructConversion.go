@@ -167,11 +167,11 @@ func (v *Visitor) namedUnnamedStructCase(tag, value ast.Expr) (namedName string,
 	case isUnnamedStruct(types.Unalias(tagType)) && isNamedStruct(valueType):
 		unnamed, namedType, tagIsUnnamed = tag, valueType, true
 	default:
-		if named, ok := namedOverUnnamed(tagType, valueType); ok {
+		if named, ok := v.namedOverUnnamed(tagType, valueType); ok {
 			return convertToCSTypeName(v.getAliasQualifiedTypeName(named, false)), false, true
 		}
 
-		if named, ok := namedOverUnnamed(valueType, tagType); ok {
+		if named, ok := v.namedOverUnnamed(valueType, tagType); ok {
 			return convertToCSTypeName(v.getAliasQualifiedTypeName(named, false)), true, true
 		}
 
@@ -457,7 +457,8 @@ func (v *Visitor) recordNamedUnnamedStructMove(target, source types.Type) {
 func (v *Visitor) recordStructLiftMove(target, source types.Type) {
 	target, source = types.Unalias(target), types.Unalias(source)
 
-	if target == source || !types.Identical(target, source) || typeContainsTypeParams(target) || typeContainsTypeParams(source) {
+	// Identical types mention the same parameters, and a record is outside the scope of any of them.
+	if target == source || !types.Identical(target, source) || mentionsTypeParam(target, map[types.Type]bool{}) {
 		return
 	}
 
