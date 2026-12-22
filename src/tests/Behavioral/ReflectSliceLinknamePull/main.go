@@ -405,7 +405,53 @@ func whole(rtype, data unsafe.Pointer) interface{} {
 	return i
 }
 
+type efacePointer *eface
+
+type viewer struct{ *eface }
+
+func storeThrough(pp **eface, data unsafe.Pointer) { (*pp).data = data }
+
+// inlineViews stores an interface's data word through each other spelling of the pointer to its header.
+func inlineViews() {
+	x, y := 41, 42
+	want := unsafe.Pointer(&y)
+	read := func(v interface{}) int { return *v.(*int) }
+
+	var inline interface{} = &x
+	(*eface)(unsafe.Pointer(&inline)).data = want
+
+	var value interface{} = 41
+	(*eface)(unsafe.Pointer(&value)).data = want
+
+	var defined interface{} = &x
+	p := efacePointer(unsafe.Pointer(&defined))
+	p.data = want
+
+	var through interface{} = &x
+	e := (*eface)(unsafe.Pointer(&through))
+	storeThrough(&e, want)
+
+	var embedded interface{} = &x
+	w := viewer{(*eface)(unsafe.Pointer(&embedded))}
+	w.data = want
+
+	var whole, from interface{} = &x, &y
+	w = viewer{(*eface)(unsafe.Pointer(&whole))}
+	*w.eface = *(*eface)(unsafe.Pointer(&from))
+
+	fmt.Println("views:", read(inline), value, read(defined), read(through), read(embedded), read(whole))
+
+	// Each word through a view of its own: the first names no value beside the old one.
+	var typeFirst, dataFirst interface{} = "s", nil
+	(*eface)(unsafe.Pointer(&typeFirst)).rtype = rtypeOf(reflect.TypeOf(&y))
+	(*eface)(unsafe.Pointer(&typeFirst)).data = want
+	(*eface)(unsafe.Pointer(&dataFirst)).data = want
+	(*eface)(unsafe.Pointer(&dataFirst)).rtype = rtypeOf(reflect.TypeOf(&y))
+	fmt.Println("one word a view:", read(typeFirst), read(dataFirst))
+}
+
 func main() {
+	inlineViews()
 	slices()
 	interfaces()
 	raws()

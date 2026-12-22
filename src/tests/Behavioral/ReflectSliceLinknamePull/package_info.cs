@@ -45,6 +45,7 @@ using static go.main_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(eface))]
+[assembly: GoFieldAccess(typeof(efacePointer))]
 [assembly: GoFieldAccess(typeof(pair))]
 [assembly: GoFieldAccess(typeof(sliceHeader))]
 [assembly: GoFieldAccess(typeof(sliceType))]
@@ -59,7 +60,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABM0oqaCqIKCgpKSqLa2tgAIEIKCpoKCpoKmgoKCgqaCgqaCgoKClIKClIKUgoKCgqaCgoIAFSyUgoKCgoKUloKCgoKClIKCspSCgoKUloKCgpaCgoKCgpSClIKCgoKClLKCgoKWgoKCgpSSgJKCpoKCgoKWgoKWgoKCgpaCgpKSlpKSlpKCgqKCgpaCgpKmoraCgoKCgoKCqIKCgoKCAAkUgoKCgJKUgoKAkpSCgJKUgoCSlIKCgJKUgoKAkoKCgoKCloKClIKAkpSCgoKWgoKSgoKCgoKSlpKSpoSCgoKCgoKCgoKCloKCgoKWgoKCAA4OgoKCgoKCgpS0goKWgqaUgoKCpoKCgoKCgg==", "200-203:1;201-201:1.1;285-285:1;290-290:2;294-294:3;298-298:4;303-303:5;308-308:6;322-322:7;333-333:8;339-339:9", "", "202=Invoke/1/1/3", "", "204:48,205:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABM0oqaCqIKCgpKSqLa2tgAIEIKCpoKCpoKmgoKCgqaCgqaCgoKClIKClIKUgoKCgqaCgoIAFSyUgoKCgoKUloKCgoKClIKCspSCgoKUloKCgpaCgoKCgpSClIKCgoKClLKCgoKWgoKCgpSSgJKCpoKCgoKWgoKWgoKCgpaCgpKSlpKSlpKCgqKCgpaCgpKmoraCgoKCgoKCqIKCgoKCAAkUgoKCgJKUgoKAkpSCgJKUgoCSlIKCgJKUgoKAkoKCgoKCloKClIKAkpSCgoKWgoKSgoKCgoKSlpKSpoSCgoKCgoKCgoKCloKCgoKWgoKCAA4OgoKCgoKCgpS0goKWgqaUgoKCAAgOgMaCsoKUorSStKKCpKKClKKCtNKClPaCgoKCgoKC", "200-203:1;201-201:1.1;285-285:1;290-290:2;294-294:3;298-298:4;303-303:5;308-308:6;322-322:7;333-333:8;339-339:9;418-418:1", "", "202=Invoke/1/1/3", "", "204:48,205:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -76,6 +77,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct eface {}
+    internal partial struct efacePointer {}
     internal partial struct named {}
     internal partial struct oneWord {}
     internal partial struct one_obj {}
@@ -85,6 +87,7 @@ public static partial class main_package
     internal partial struct sliceType {}
     internal partial struct stamp {}
     internal partial struct tags {}
+    internal partial struct viewer {}
     [GoBoxViews] internal partial struct Δrecord {}
     public partial struct pair {}
     public partial struct rawA {}
