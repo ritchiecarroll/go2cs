@@ -113,7 +113,7 @@ internal static void main() {
     back._<map<@string, nint>>()["b"] = 2;
     fmt.Println("round trip:", m["b"], len(m));
     global::go.golib.HeaderStore.Store(Ꮡback.Reinterpret<any, eface>(), words(@unsafe.Pointer.OrTypedNil(up)));
-    fmt.Println("round trip of an unsafe.Pointer:", back._<@unsafe.Pointer>() == up, (@unsafe.Pointer.To<Δrecord>(back._<@unsafe.Pointer>())).Value.Name);
+    fmt.Println("round trip of an unsafe.Pointer:", back._<@unsafe.Pointer>() == up, (@unsafe.Pointer.To<Δrecord>(back._<@unsafe.Pointer>())).Name);
 
     packed(p, m, nm, c, f);
     structs(up);
@@ -183,7 +183,7 @@ internal static partial void packed(ж<Δrecord> p, map<@string, nint> mʗp, nam
     var evalᴛ36 = words(v);
     var evalᴛ37 = pack(evalᴛ36.typ, nil);
     fmt.Println("named unsafe.Pointer:", evalᴛ30, evalᴛ32,
-        (@unsafe.Pointer.To<Δrecord>(evalᴛ35)).Value.Name, (@unsafe.Pointer)(evalᴛ37._<namedPointer>()) == nil);
+        (@unsafe.Pointer.To<Δrecord>(evalᴛ35)).Name, (@unsafe.Pointer)(evalᴛ37._<namedPointer>()) == nil);
 }
 
 partial struct wordHolder {
@@ -195,13 +195,13 @@ partial struct wordAndNumber {
 }
 
 internal static void structs(@unsafe.Pointer up) {
-    fmt.Println("struct of an unsafe.Pointer:", words(new wordHolder(up.Value)).data == nil, words(new wordHolder()).data == nil,
-        rebuilt(new wordHolder(up.Value))._<wordHolder>().p == up, rebuilt(new wordHolder())._<wordHolder>().p == nil);
-    var both = rebuilt(new wordAndNumber(up.Value, 2))._<wordAndNumber>();
-    fmt.Println("beside a number:", words(new wordAndNumber(up.Value, 2)).data == nil, both.p == up, both.n);
+    fmt.Println("struct of an unsafe.Pointer:", words(new wordHolder(up)).data == nil, words(new wordHolder()).data == nil,
+        rebuilt(new wordHolder(up))._<wordHolder>().p == up, rebuilt(new wordHolder())._<wordHolder>().p == nil);
+    var both = rebuilt(new wordAndNumber(up, 2))._<wordAndNumber>();
+    fmt.Println("beside a number:", words(new wordAndNumber(up, 2)).data == nil, both.p == up, both.n);
     ref var v = ref heap<any>(out var Ꮡv);
 
-    v = new wordHolder(up.Value);
+    v = new wordHolder(up);
     global::go.golib.HeaderStore.Store(Ꮡv.Reinterpret<any, eface>(), words(new wordHolder()));
     fmt.Println("nil over a live one:", v._<wordHolder>().p == nil);
 }
@@ -249,7 +249,7 @@ internal static void twoNames(namedMap nmʗp, namedChan ncʗp) {
 internal static void directions(channel<nint> c) {
     /*<-*/channel<nint> recv = c.AsRecvOnly();
     var (named, receive) = (reflect.TypeOf((namedChan)default), reflect.TypeOf((recvChan)default));
-    foreach (var (_, vᴛ1) in range(slice<reflect.Value>([reflect.ValueOf(c), reflect.ValueOf(recv), reflect.ValueOf(new recvField(c)).Field(0), reflect.ValueOf((recvChan)c), reflect.ValueOf((sendChan)c), reflect.ValueOf((recvChan)default)]))) {
+    foreach (var (_, vᴛ1) in range(slice<reflect.Value>([reflect.ValueOf(c), reflect.ValueOf(recv), reflect.ValueOf(new recvField(c.AsRecvOnly())).Field(0), reflect.ValueOf((recvChan)c), reflect.ValueOf((sendChan)c), reflect.ValueOf((recvChan)default)]))) {
         ref var v = ref heap(new reflect.Value(), out var Ꮡv);
         v = vᴛ1;
 
@@ -365,7 +365,7 @@ internal static void nilWords(ж<Δrecord> Ꮡp, map<@string, nint> mʗp, channe
     fmt.Println("nil word:", pack(words(m).typ, nil)._<map<@string, nint>>() == nil, pack(words(c).typ, nil)._<channel<nint>>() == nil,
         pack(words((f).OrTypedNilFunc()).typ, nil)._ᶠ<Func<nint>>() == nil, pack(words(new holder(Ꮡp)).typ, nil)._<holder>().p == nil, pack(words(Ꮡp.OrTypedNil()).typ, nil)._<ж<Δrecord>>() == nil);
     var Δarray = pack(words(array<ж<Δrecord>>([Ꮡp])).typ, nil);
-    fmt.Printf("nil word of an array: %T %d %v\n"u8, Δarray, len(Δarray._<array<ж<Δrecord>>>()), Δarray._<array<ж<Δrecord>>>()[0] == nil);
+    fmt.Printf("nil word of an array: %T %d %v\n"u8, Δarray, /* len(array.([1]*record)) */ (nint)1, Δarray._<array<ж<Δrecord>>>()[0] == nil);
     @unsafe.Pointer word = words(new holder()).data;
     fmt.Println("another value's nil word:", pack(words(m).typ, word)._<map<@string, nint>>() == nil, pack(words(new ж<Δrecord>[]{}.array(1)).typ, word)._<array<ж<Δrecord>>>()[0] == nil,
         pack(words(Ꮡ(new holder())).typ, word)._<ж<holder>>() == nil, pack(words(Ꮡm).typ, words((map<@string, nint>)default).data)._<ж<map<@string, nint>>>() == nil);

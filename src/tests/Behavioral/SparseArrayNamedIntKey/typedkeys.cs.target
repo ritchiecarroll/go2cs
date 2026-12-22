@@ -43,6 +43,26 @@ internal static void typedKeysArm() {
         }
     }
     fmt.Println(len(shapedKeys));
+    localKeysArm();
+}
+
+// Hoisted @string literals (single allocation; Go keeps these in RODATA)
+private static readonly object anyˢ = (@string)"any"u8;
+
+internal static void localKeysArm() {
+    const nint low = iota;
+    const nint mid = 1;
+    const nint high = 2;
+    var names = new golib.SparseArray<@string>{[(int)low] = "low", [(int)mid] = "mid", [(int)high] = "high"}.slice();
+    fmt.Println(names, len(names), names[mid]);
+
+    const nint first = 0;
+    const nint last = 3;
+    fmt.Println(new golib.SparseArray<nint>{[(int)first] = 5, [(int)last] = 7}.array(4), new golib.SparseArray<@string>{[(int)last] = "last"}.array(4), slice<slice<nint>>([new golib.SparseArray<nint>{[(int)first] = 1}.slice(), new golib.SparseArray<nint>{[(int)last] = 4}.slice()]), new map<nint, @string>{[last] = "m"});
+
+    const nint typed = 1;
+    UntypedInt shared = 2;
+    fmt.Println(new golib.SparseArray<any>{[(int)typed] = anyˢ, [shared] = 1.5D}.slice(), new golib.SparseArray<error>{[(int)typed] = default, [shared] = default}.slice(), new golib.SparseArray<nint>{[shared + 1] = 6}.slice(), (float64)((float64)shared / 4D));
 }
 
 } // end main_package

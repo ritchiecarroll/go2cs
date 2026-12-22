@@ -265,7 +265,7 @@ func (v *Visitor) valueAssignInPlace(assignStmt *ast.AssignStmt, lhs ast.Expr) b
 
 // valueAssignMethod is the in-place copy's member on t, or "" when t owns no array storage. An array (direct, aliased
 // or named) takes Assign: golib's ArrayExtensions.Assign for array<T>, the generated member for a named array. A
-// struct holding one ([GoValueClone], typeNeedsValueClone) takes go2cs-gen's AssignFrom. A Go type that declares its
+// struct holding one ([GoValueClone], typeMayNeedValueClone) takes go2cs-gen's AssignFrom. A Go type that declares its
 // OWN method of that name gets the Δ-prefixed member instead, which the generator names the same way so it cannot
 // shadow Go's method (the ValueCloneMethod precedent). A struct whose arrays are held inline is copied whole by a
 // plain C# assignment already, and is not one of these.
@@ -288,7 +288,11 @@ func valueAssignMethod(t types.Type) string {
 		return "Assign"
 	}
 
-	if _, isStruct := t.Underlying().(*types.Struct); isStruct && typeNeedsValueClone(t) {
+	// typeMayNeedValueClone, not typeNeedsValueClone: a generic struct holding a type parameter that may be an array
+	// (`holder[B]` with `B ~[3]int`, in a generic body) is stamped by the same predicate (structValueCloneFields), so it
+	// carries the generated AssignFrom, which copies that field in place through CopyInto. typeNeedsValueClone does not
+	// see the type parameter, so `h = k` was a plain C# struct copy that left h.row on k's storage.
+	if _, isStruct := t.Underlying().(*types.Struct); isStruct && typeMayNeedValueClone(t) {
 		if declaresGoMethod(t, "AssignFrom") {
 			return "ΔAssignFrom"
 		}
@@ -698,7 +702,25 @@ func (v *Visitor) methodValueReceiverCopyType(selectorExpr *ast.SelectorExpr) ty
 
 // methodValueReceiverCopy appends Go's receiver copy to a method value's saved-receiver initializer when
 // the receiver is clone-needing (methodValueReceiverCopyType); every other initializer is returned as is.
+//
+// Through a witnessed type parameter the receiver takes ValueReceiverMethod: the copy, for a type argument that holds an
+// array, and Go's nil check, for one that is an interface. A pointer-method parameter (`PT` erased to its box) is
+// neither.
 func (v *Visitor) methodValueReceiverCopy(selectorExpr *ast.SelectorExpr, saved string) string {
+	if v.shapeWitnessReceiverCall(selectorExpr.X) != "" {
+		if typeParam, ok := types.Unalias(v.getExprType(selectorExpr.X)).(*types.TypeParam); ok {
+			if _, erased := pointerMethodCore(typeParam); erased {
+				return saved
+			}
+		}
+
+		if strings.HasPrefix(saved, PointerDerefOp) || renderedIsCast(saved) {
+			saved = "(" + saved + ")"
+		}
+
+		return fmt.Sprintf("%s.%s()", saved, ValueReceiverMethod)
+	}
+
 	if copyType := v.methodValueReceiverCopyType(selectorExpr); copyType != nil {
 		return appendValueClone(saved, copyType)
 	}
@@ -1808,20 +1830,14 @@ func (v *Visitor) genericUseReadsAt(use ast.Node, stack []ast.Node, selected boo
 		return p.Value == child
 	case *ast.CompositeLit:
 		// An element copies into its slot, unless the slot is an interface (genericLocalOwnsValue boxes it as is).
-		target := compositeElementType(v.info.TypeOf(p), p, child, nil)
-		isIface, _ := isInterface(target)
-
-		return target != nil && (!isIface || typeIsTypeParam(target))
+		return literalSlotIsNotInterface(v.info.TypeOf(p), p, child, nil)
 	case *ast.KeyValueExpr:
 		if p.Value != child {
 			return false
 		}
 
 		if lit, isLit := grandparent.(*ast.CompositeLit); isLit {
-			target := compositeElementType(v.info.TypeOf(lit), lit, child, p)
-			isIface, _ := isInterface(target)
-
-			return target != nil && (!isIface || typeIsTypeParam(target))
+			return literalSlotIsNotInterface(v.info.TypeOf(lit), lit, child, p)
 		}
 
 		return false
@@ -2148,4 +2164,25 @@ func fmtArgTypeOffersMethodSeen(t types.Type, seen map[types.Type]bool) bool {
 	}
 
 	return false
+}
+
+// literalSlotIsNotInterface reports whether the slot expr fills in a composite literal is known and is not an interface.
+// An element literal written without its type where the element is a pointer, `[]*Box[T]{{V: x}}`, has the pointer as its
+// type, and the slot is the pointed-to struct's.
+func literalSlotIsNotInterface(literalType types.Type, literal *ast.CompositeLit, expr ast.Node, keyValue *ast.KeyValueExpr) bool {
+	if literalType != nil {
+		if pointer, ok := literalType.Underlying().(*types.Pointer); ok {
+			literalType = pointer.Elem()
+		}
+	}
+
+	target := compositeElementType(literalType, literal, expr, keyValue)
+
+	if target == nil {
+		return false
+	}
+
+	isIface, _ := isInterface(target)
+
+	return !isIface || typeIsTypeParam(target)
 }

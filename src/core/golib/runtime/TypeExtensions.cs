@@ -154,8 +154,8 @@ namespace go.golib;
     /// <param name="valueType">Type to check.</param>
     /// <returns><c>true</c> if <paramref name="valueType"/> is a dynamic type; otherwise, <c>false</c>.</returns>
     /// <remarks>
-    /// Memoized per type, like <see cref="GetStructFieldNames"/> beside it: the answer is an
-    /// immutable fact about the type, but reading it is a custom-attribute lookup that materializes
+    /// Memoized per type: the answer is an immutable fact
+    /// about the type, but reading it is a custom-attribute lookup that materializes
     /// a fresh attribute instance on every call — measured at ~780 ns and 368 bytes under the JIT.
     /// This sits on the type-assert miss path (<c>builtin.TryTypeAssert</c>), so an uncached lookup
     /// is paid by every <c>x.(SomeStruct)</c> that does not match.

@@ -41,7 +41,7 @@ internal partial struct dumpTest {
     public bool NoBody;    // if true, set DumpRequest{,Out} body to false
 }
 
-internal static slice<dumpTest> dumpTests = slice<dumpTest>([
+internal static slice<dumpTest> dumpTests = new dumpTest[]{
     // HTTP/1.1 => chunked coding; body; empty trailer
     new(
         Req: Ꮡ(new http.Request(
@@ -191,7 +191,7 @@ internal static slice<dumpTest> dumpTests = slice<dumpTest>([
         NoBody: true,
         WantDump: "GET / HTTP/1.1\r\n"u8 + "Host: example.com\r\n"u8 + "Connection: close\r\n\r\n"u8
     )
-]);
+}.slice();
 
 public static partial void TestDumpRequest(ж<testing.T> t) {
     // Make a copy of dumpTests and add 10 new cases with an empty URL

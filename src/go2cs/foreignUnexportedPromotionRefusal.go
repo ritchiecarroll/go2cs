@@ -6,31 +6,35 @@
 // version 3 only, which can be found in the LICENSE file.
 // Additional permission for emitted output: see LICENSE-EXCEPTION (AGPL section 7).
 
-// The refusal BY NAME of a conversion to an interface whose UNEXPORTED method the value satisfies only through a
-// CONCRETE method promoted from another package, where the converted adapter would call the wrong method or return a
-// silent zero, checked before any file is written (GO2CS2016).
+// The conversions to an interface whose UNEXPORTED method the value satisfies only through a method promoted from another
+// package: which of them travel in a record of their own (foreignPromotionRecord.go), and the refusal BY NAME of those
+// the converted adapter cannot follow, checked before any file is written (GO2CS2016).
 //
 // Go qualifies an unexported method name by its package. `type U struct{ lib.T }` with `func (U) m()` declares two
 // methods m: lib.T's (lib.m), promoted, and U's own (main.m). An interface of lib's that declares m is satisfied by
-// lib.m, so `lib.CallM(u)` calls lib.m. go2cs-gen's adapter maps an interface member by its bare name, so the same
-// call reaches main.m: the converted program prints main.m where Go prints lib.m. Without an own m the adapter cannot
-// call lib.T's m, which is internal to lib's assembly, and stubs it: a no-op for a method with no results, and a zero
-// value for a method that returns one.
+// lib.m, so `lib.CallM(u)` calls lib.m. go2cs-gen's adapter maps an interface member by its bare name, and lib.T's m is
+// internal to lib's assembly, so from the names alone the adapter would call main.m, or, where U has no m, stub it: a
+// no-op for a method with no results, and a zero value for a method that returns one.
 //
-// So the gate refuses exactly two cases: (a) the source type has a method of that bare name of its own (the wrong
-// method), and (b) the unexported method returns a value (the stub's silent zero). A method with no results and no
-// own-named rival converts as before, because its stub is a no-op: that is the sealed-marker idiom every generated
-// gRPC server uses (`type server struct{ pb.UnimplementedGreeterServer }`, whose mustEmbedUnimplementedGreeterServer()
-// is promoted from pb and does nothing). What that leaves silent is a void marker whose Go body has an effect
-// (docs/KnownIssues.md names it).
+// So the converter records the method and the embeds that lead to it in exactly two cases: (a) the source type has a
+// method of that bare name of its own, and (b) the unexported method returns a value. A pair where one method is of
+// either kind carries its other promoted methods too. A pair whose methods all return nothing and have no own-named rival
+// keeps the stub, which is a no-op: that is the sealed-marker idiom every generated gRPC server uses
+// (`type server struct{ pb.UnimplementedGreeterServer }`, whose mustEmbedUnimplementedGreeterServer() is promoted from pb
+// and does nothing). What that leaves silent is a void marker whose Go body has an effect (docs/KnownIssues.md names it).
 //
-// Promotion through an embedded INTERFACE field is not refused: the adapter forwards to the field's interface member,
-// which is public in C# and dispatches to the dynamic value's own method, the method Go calls
-// (crypto/internal/rand's reader embeds drbg.DefaultReader and is converted to it, which must keep converting). The
-// exception is a path through a field the converting package cannot reach, an unexported field of another package
-// (`type T struct{ impl }` in lib, converted from main): the forward would not compile, so that is refused too.
-// Promotion from a type of the SAME package is not refused either: both sides are in one assembly, and Go's name
-// qualification agrees with the bare name there.
+// Two shapes of (a) and (b) are refused, because the adapter cannot make the call:
+//   - The embeds cross a field the converting package cannot reach, an unexported field of another package
+//     (`type T struct{ impl }` in lib, embedded in main). A promotion through an embedded INTERFACE field crosses one the
+//     same way, and is refused with it. Where every field is reachable that promotion needs no record: the adapter forwards
+//     to the field's interface member, which is public in C# and dispatches to the dynamic value's own method, the method
+//     Go calls (crypto/internal/rand's reader embeds drbg.DefaultReader and is converted to it).
+//   - The method belongs to a generic type and its signature names that type's own parameters (`func (Of[T]) v() T`).
+//     The call names the method by its signature, which is written over the parameters where the interface's is written
+//     over the arguments.
+//
+// Promotion from a type of the SAME package is neither recorded nor refused: both sides are in one assembly, and Go's
+// name qualification agrees with the bare name there.
 //
 // The gate examines the conversions the source writes: assignment (a redeclared variable of := included), a typed var,
 // a call argument, a return value, each of them from a multi-value call too, a composite literal element, a channel
@@ -481,18 +485,56 @@ func checkElements(elements []ast.Expr, key, elem types.Type, check func(ast.Exp
 }
 
 // foreignUnexportedPromotionText is the diagnostic text when using a value of type source as target is refused, or ""
-// when it is not. target is an interface with an unexported method that source satisfies only through a CONCRETE method
-// promoted from a package other than source's own, and either source has a method of that bare name of its own or the
-// method returns a value. how says what the use is: "is converted to", or a type argument's.
+// when it is not. target is an interface with an unexported method that source satisfies only through a method promoted
+// from another package, which the adapter cannot call. how says what the use is: "is converted to", or a type argument's.
 func foreignUnexportedPromotionText(source, target types.Type, current *types.Package, how string) string {
-	targetInterface, ok := underlyingOf(target).(*types.Interface)
+	for _, promotion := range foreignUnexportedPromotions(source, target, current) {
+		var reason string
 
-	if !ok || types.IsInterface(source) {
-		return ""
+		switch {
+		case promotion.unreachable != nil:
+			reason = fmt.Sprintf("The adapter reaches that method through the embedded field %s, which is unexported in package %s and so cannot be reached from %s",
+				promotion.unreachable.Name(), promotion.unreachable.Pkg().Path(), current.Path())
+		case promotion.namesTypeParameter:
+			reason = "The adapter names that method by its signature, which is written over the type parameters of the generic type that declares it, where the interface's is written over their arguments"
+		default:
+			continue
+		}
+
+		receiverName := types.TypeString(promotion.promoted.Signature().Recv().Type(), types.RelativeTo(current))
+		name := promotion.promoted.Name()
+
+		return fmt.Sprintf("%s %s %s, whose unexported method %s it satisfies only through %s's %s, promoted from package %s. %s. go2cs refuses this conversion",
+			types.TypeString(source, types.RelativeTo(current)), how, types.TypeString(target, types.RelativeTo(current)), name, receiverName, name,
+			promotion.promoted.Pkg().Path(), reason)
 	}
 
-	if _, isTypeParam := source.(*types.TypeParam); isTypeParam {
-		return ""
+	return ""
+}
+
+// foreignUnexportedPromotion is one unexported method of an interface that a type satisfies only through a method
+// promoted from another package.
+type foreignUnexportedPromotion struct {
+	promoted           *types.Func
+	path               []int      // the embeds from the source type to the type whose method it is
+	unreachable        *types.Var // the first field on path the converting package cannot name, or nil
+	namesTypeParameter bool       // whether its signature names a type parameter of the generic type that declares it
+}
+
+// foreignUnexportedPromotions is each unexported method of target that source meets by promotion from another package,
+// where the adapter go2cs-gen writes from the names alone would be wrong: it would bind a method of that name source has
+// of its own, or return a zero value for a method that returns one. It is nil when no method of the pair is of that
+// kind: a void method with no rival keeps the adapter's no-op, the sealed-marker idiom, and a pair that holds one method
+// of that kind carries its void methods too.
+func foreignUnexportedPromotions(source, target types.Type, current *types.Package) []foreignUnexportedPromotion {
+	targetInterface, ok := underlyingOf(target).(*types.Interface)
+
+	if !ok || source == nil || types.IsInterface(source) {
+		return nil
+	}
+
+	if _, isTypeParam := types.Unalias(source).(*types.TypeParam); isTypeParam {
+		return nil
 	}
 
 	ownPackage := current
@@ -500,6 +542,9 @@ func foreignUnexportedPromotionText(source, target types.Type, current *types.Pa
 	if named := namedOrPointerNamed(source); named != nil && named.Obj().Pkg() != nil {
 		ownPackage = named.Obj().Pkg()
 	}
+
+	var promotions []foreignUnexportedPromotion
+	needed := false
 
 	for i := 0; i < targetInterface.NumMethods(); i++ {
 		method := targetInterface.Method(i)
@@ -521,19 +566,15 @@ func foreignUnexportedPromotionText(source, target types.Type, current *types.Pa
 			continue
 		}
 
-		sourceName := types.TypeString(source, types.RelativeTo(current))
-		receiverName := types.TypeString(receiver.Type(), types.RelativeTo(current))
-
-		lead := fmt.Sprintf("%s %s %s, whose unexported method %s it satisfies only through %s's %s, promoted from package %s",
-			sourceName, how, types.TypeString(target, types.RelativeTo(current)), method.Name(), receiverName, method.Name(),
-			promoted.Pkg().Path())
+		path := index[:len(index)-1]
+		unreachable := unreachableEmbeddedField(source, path, current)
 
 		if types.IsInterface(receiver.Type()) {
 			// Promoted through an embedded interface field: the adapter forwards through the field path, which is
 			// right only where it can reach every field on it.
-			if field := unreachableEmbeddedField(source, index[:len(index)-1], current); field != nil {
-				return fmt.Sprintf("%s. The adapter reaches that method through the embedded field %s, which is unexported in package %s and so cannot be reached from %s. go2cs refuses this conversion",
-					lead, field.Name(), field.Pkg().Path(), current.Path())
+			if unreachable != nil {
+				promotions = append(promotions, foreignUnexportedPromotion{promoted: promoted, path: path, unreachable: unreachable})
+				needed = true
 			}
 
 			continue
@@ -544,28 +585,27 @@ func foreignUnexportedPromotionText(source, target types.Type, current *types.Pa
 			continue
 		}
 
+		promotions = append(promotions, foreignUnexportedPromotion{
+			promoted:           promoted,
+			path:               path,
+			unreachable:        unreachable,
+			namesTypeParameter: mentionsTypeParam(promoted.Origin().Type(), map[types.Type]bool{}),
+		})
+
 		// A rival: a method of the same bare name in source's own package, which the adapter would bind instead.
 		rival, _, _ := types.LookupFieldOrMethod(source, true, ownPackage, method.Name())
 		rivalFunc, hasRival := rival.(*types.Func)
-		hasRival = hasRival && rivalFunc.Pkg() == ownPackage
 
-		returnsValue := promoted.Signature().Results().Len() > 0
-
-		if !hasRival && !returnsValue {
-			// A void method with no rival: the adapter's stub is a no-op, the sealed-marker idiom.
-			continue
+		if hasRival && rivalFunc.Pkg() == ownPackage || promoted.Signature().Results().Len() > 0 {
+			needed = true
 		}
-
-		if hasRival {
-			return fmt.Sprintf("%s. %s declares a method %s of its own, which Go keeps apart from %s's; go2cs maps an interface method by its bare name, so the converted call would reach %s's %s where Go calls %s's. go2cs refuses this conversion",
-				lead, sourceName, method.Name(), receiverName, sourceName, method.Name(), receiverName)
-		}
-
-		return fmt.Sprintf("%s. That method is internal to package %s, so the converted adapter cannot call it and would return a zero value where Go returns its result. go2cs refuses this conversion",
-			lead, promoted.Pkg().Path())
 	}
 
-	return ""
+	if !needed {
+		return nil
+	}
+
+	return promotions
 }
 
 // unreachableEmbeddedField is the first field on the embedding path index from source that is unexported and declared in

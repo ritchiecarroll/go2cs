@@ -545,7 +545,7 @@ build. The getter holds only the warm path, a null test and a load, and is marke
 touch, which allocates and publishes, is the out-of-line `materializeValue()`, so
 that an element loop over a named array inlines its reads as it does over `array<E>`.
 <!-- the warm/cold split landed 2026-10-22:
-     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:493 `get => m_value is { } value ? value.Value`
+     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:498 `get => m_value is { } value ? value.Value`
 --> The CAS publish
 is unchanged by the split: `materializeValue()` publishes into the same `m_value` of the same wrapper.
 
@@ -885,6 +885,62 @@ limit: see [Known issues](../KnownIssues.md#a-method-named-like-its-struct-throu
 Guarded by: `PromotedMethodNamedLikeStruct` (the three sdk structs, at depths one and two, reached through the trace
 package's interfaces, with a span asserted back to its interface from `any`; values vs Go).
 
+### Another package's unexported method is called on the embed that has it
+A package can seal an interface with unexported methods, and another package then implements it by embedding a type that
+has them. `google.golang.org/grpc` does this with `CallOption`, and every client library embeds `grpc.EmptyCallOption`:
+
+```go
+type retryOption struct {
+	grpc.EmptyCallOption       // before(*callInfo) error, after(*callInfo, *csAttempt)
+	tries int
+}
+
+opts := []grpc.CallOption{retryOption{tries: 3}}
+```
+
+grpc calls `before` on each option, and that is `EmptyCallOption`'s. In C# the method is `internal` to grpc's
+assembly, so the code generated for `retryOption` can neither see it nor call it. The converter can, so it records the
+method and the embedded fields that lead to it, once for the type:
+
+<!-- illustration: the record a conversion of etcd's client writes (not in the tree) -->
+```csharp
+[assembly: GoForeignPromotion(typeof(retryOption), "after", "EmptyCallOption")]
+[assembly: GoForeignPromotion(typeof(retryOption), "before", "EmptyCallOption")]
+```
+
+go2cs-gen implements the interface member by following those fields to the embedded value and calling the method
+through .NET's `UnsafeAccessor`, which binds a method of another assembly by name and signature, under Native AOT too:
+
+<!-- illustration: go2cs-gen output, shortened (generated files are not tracked) -->
+```csharp
+error CallOption.before(ж<callInfo> c) => promotedᴛ.before(this.EmptyCallOption, c);
+```
+
+.NET looks the method up when the call first runs. A library built from another conversion than the one this package
+was built against may not have it, and the call then throws a `MissingMethodException` that names the Go method and
+the assembly: the two packages have to come from matching conversions.
+
+A pointer-receiver method is recorded with `PointerReceiver = true` and gets the field's own storage, never a copy, so
+what it writes is in the embedded value afterwards. A path of several embeds is joined by dots
+(`"Option.NamedOption"`). A type defined over a struct (`type renamed own`) has the struct's embeds and is recorded
+the same way.
+
+Go keeps lib's `before` and a `before` the type declares itself apart, since each belongs to its own package. The record says
+which one the interface means, so both work: lib calls lib's, and the type's own package calls its own. A method whose
+result nobody could tell from doing nothing, one with no result and no such rival, is not recorded, and its member stays the
+empty stand-in it has always been. That is the marker every generated gRPC server embeds
+(`mustEmbedUnimplementedGreeterServer()`). Two shapes the accessor cannot call are refused with `GO2CS2016`
+([known issue](../KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused)).
+<!-- P2, 2026-12-22, claude/p2-foreign-unexported-promotion (COORD 20261222T003228Z: cure the refusal that keeps etcd's
+     client out). The accessor calls lib's method and not the embedded value seen as lib's interface: a type may meet the
+     interface through two embeds, one method each, and lib need never convert its own type to it. UnsafeAccessorType
+     names the class of the method because a static class is no parameter type. A generic type's method needs its type
+     parameters on the accessor METHOD: on the class, .NET 10 throws MissingMethodException. The record does not name the
+     interface, so every conversion of the type shares it. foreignPromotionRecord.go; go2cs-gen ForeignPromotions.cs. -->
+Guarded by: `ForeignUnexportedPromotion` (value and pointer embeds, both receiver kinds, one and two levels, rivals, generic
+types, another package's outer types, type arguments and a nil embed; compared with Go), `ForeignEmbedSealedMarker` (the
+unrecorded marker), the converter's `TestForeignPromotionRecords` and GenTests' `ForeignPromotionTests`.
+
 ## Promoted pointer methods descend multi-hop value-embed chains
 A pointer-receiver method promoted through two or more embedded VALUE structs descends hop by hop. Reached through a pointer, the first hop goes through the `&`-machinery (box-vs-parameter distinction), then one `.of(<Owner>.<field-box>)` view per additional hop -- the `ж<T>` field views compose onto the method's receiver box (reflect's `sliceType` embeds `abi.SliceType` embeds `abi.Type`, whose `Common()` extension binds `ж<abi.Type>` -- CS1929): `Ꮡp.of(rig.ᏑDevice).of(CrossPkgLib.Device.ᏑSensor).Calibrate(…)`. An addressable value (the enclosing `ref` receiver, or a local) takes the bare field path instead, which binds the `ref` overload directly -- `CrossPkgUser`'s local `rg`:
 <!-- source: src/tests/Behavioral/CrossPkgUser/main.cs.target:197 -->
@@ -915,6 +971,48 @@ instance in Go's syntax, `G[int]`; C# reads `G[int].ᏑBase` as an element acces
 (Guarded by the `PromotedMethodGenericElement` behavioral output test: G's witness through a pointer field,
 a package variable, and as near misses a local, a value field, a slice element, the instance's own pointer
 method, a value method and a field address.)
+
+## An embed spelled through an alias is named after the alias
+Go names an embedded field after its type as spelled, so an embed written through an alias takes the alias's
+name, and the C# member keeps it:
+
+<!-- source: src/tests/Behavioral/ForeignAliasPointerEmbed/main.go:22 -->
+```go
+type W struct{ *IB }
+```
+<!-- source: src/tests/Behavioral/ForeignAliasPointerEmbed/main.cs:25 -->
+```csharp
+    /*embed*/ public ж<IB> IB;
+```
+Here `IB` aliases `impl.Box[int]`, so the member's type resolves to `Box<nint>`, whose name is not the
+member's. go2cs-gen still finds the embed, by reading the member's declared type as written, and the
+interface forwarders it writes for a promoted method bind as they do for `struct{ *impl.Box[int] }`: a pointer
+method on the embedded box, a value method from another package through that package's class.
+
+An alias another package declares is spelled with that package's name, `midꓸIP` for `mid.IP`, and the member
+is named after its last part, as Go names the field:
+
+<!-- source: src/tests/Behavioral/ForeignAliasPointerEmbed/reexport.go:13 -->
+```go
+type WM struct{ *mid.IP }
+```
+<!-- source: src/tests/Behavioral/ForeignAliasPointerEmbed/reexport.cs:16 -->
+```csharp
+    /*embed*/ public ж<midꓸIP> IP;
+```
+
+**Why.** The generator matched an embed by its member name against its type's name, and took a value embed
+for one from another package only when its spelled type had a package qualifier. An alias defeats both: the
+names differ, and the spelling has no qualifier. The forwarders dereferenced the box first, or called the
+other package's method from a namespace that cannot see it (CS1929).
+<!-- 2026-12-21, the A-reviewer's N2 (12-18 read of P2's seat 5), COORD 190127Z. go2cs-gen
+     StructDeclarationSyntaxExtensions.GetPointerEmbeds admits SpellsPointerTo; ImplementGenerator
+     soleValueHopForeign reads the value embed's package class off its symbol. Std census at master: no pointer
+     embed spelled through a renaming alias, and no value one with an Implement record. The imported alias is
+     P3's F1 on 65df8bc1fe, 20261221T222150Z. -->
+(Guarded by the `ForeignAliasPointerEmbed` behavioral output test, generic and non-generic foreign structs by
+pointer and by value, aliases declared here, in another package and over one another, with the unaliased
+spellings and a named field spelled like the embed as controls, and by `ForeignAliasPointerEmbedTests`.)
 
 ## A promotion forwarder's receiver never shares a name with the method's parameters
 go2cs-gen writes a forwarder for every method promoted through an embedded field, and names its receiver `target` (its box form `Ꮡtarget`). A promoted method can have a parameter of that very name: testify's `suite.Suite` promotes `ErrorAs(err error, target any, ...)` from `assert.Assertions`. Sharing the name declares it twice (CS0100), and inside the forwarder it could bind the parameter where the receiver was meant. The receiver therefore takes the converter's `Δ` prefix whenever a parameter already uses the name:

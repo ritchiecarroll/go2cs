@@ -117,6 +117,7 @@ go.GoExtensionHostListAttribute
 go.GoExternalStubAttribute
 go.GoFieldAccessAttribute
 go.GoForeignMemory
+go.GoForeignPromotionAttribute
 go.GoFrame
 # go.GoFuncAttribute: a function literal's Go name, a decision of 2026-11-22 (commit 832b50c1e8).
 # A converter-emitted attribute on every function literal; it stays in namespace go, so emission does not move.
@@ -299,6 +300,7 @@ ConvertToType
 ConvertToUInt64
 copy
 defer
+deferᶠ
 delete
 ElementAddressUnchecked
 fallthrough
@@ -324,6 +326,7 @@ make
 makeǃ
 makeꓸꓸꓸ
 mapclone
+MapToType
 max
 min
 move2heap
@@ -768,6 +771,7 @@ go.builtin :: method static T ByteSeqToType<T>(go.slice<System.Byte>)
 go.builtin :: method static T ByteSeqToType<T>(go.string)
 go.builtin :: method static T ConvertToType<T>(System.Double)
 go.builtin :: method static T ConvertToType<T>(System.Int64)
+go.builtin :: method static T ConvertToType<T>(System.Numerics.Complex)
 go.builtin :: method static T ConvertToType<T>(System.UInt64)
 go.builtin :: method static T StringToType<T>(go.string)
 go.builtin :: method static TTo ConvertNumeric<TTo, TFrom>(TFrom)
@@ -1016,6 +1020,8 @@ go.map<TKey, TValue> :: property System.ValueTuple<TValue, System.Boolean> Item[
 go.map<TKey, TValue> :: property TValue Item[TKey, System.Func<TValue>] { get; }
 go.map<TKey, TValue> :: property TValue Item[TKey] { get; set; }
 go.slice<T> :: ctor ()
+# Ruled 2026-12-22 (COORD, claude/i9-syncmap-go-equality): the two constructors a written make capacity binds to,
+# (nint, nint) and (nint, Func<T>, nint), are emitted-code API: hidden, tier 2, so they have no line here.
 go.slice<T> :: ctor (System.IntPtr, System.Func<T>, System.IntPtr = -1, System.IntPtr = 0)
 go.slice<T> :: ctor (System.IntPtr, System.IntPtr = -1, System.IntPtr = 0)
 go.slice<T> :: ctor (System.Memory<T>)

@@ -228,7 +228,8 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 	// semantics.
 	hasResults := false
 	namedFuncType := false
-	variadicCallee := false
+	// go/types records the built-ins print and println without a variadic signature; golib's take a params array.
+	variadicCallee := v.callFunIsUniversePrint(deferStmt.Call)
 
 	if funType := v.getType(deferStmt.Call.Fun, false); funType != nil {
 		if sig, ok := funType.(*types.Signature); ok {
@@ -255,6 +256,14 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 				namedFuncType = true
 			}
 		}
+	}
+
+	// A nil INTERFACE receiver panics at the statement (interfaceCalleeForm).
+	interfaceCallee := v.interfaceMethodValue(deferStmt.Call.Fun)
+	interfaceGroup := false
+
+	if interfaceCallee {
+		interfaceGroup, recvSnapshot = interfaceCalleeForm(paramCount, renderLambdaParams, variadicCallee)
 	}
 
 	// A callee that is a function VALUE the thunk would read at unwind -- a call (`defer getf()("x", xs...)`), a field,
@@ -354,6 +363,10 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 			recvArg = v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: recvAddressOf}, DefaultUnaryExprContext())
 		} else if recvArg != "" {
 			recvArg = v.deferGoReceiverCopy(deferStmt.Call, recvArg)
+
+			if interfaceCallee {
+				recvArg = nonNilInterface(recvArg)
+			}
 		}
 
 		if recvArg != "" {
@@ -403,7 +416,11 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 	}
 
 	if paramCount == 0 {
-		result.WriteString("defer(")
+		if interfaceGroup && hasResults {
+			result.WriteString("defer" + FuncValueMarker + "(") // golib's form for a method group with a result
+		} else {
+			result.WriteString("defer(")
+		}
 
 		// A nullary deferred call on a POINTER-receiver method whose receiver is already a
 		// pointer binds the BOX method group — the plain-call trim leaves the deref-alias form
@@ -434,7 +451,7 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 			callExpr = "() => " + v.thunkBodySentinel() + callExpr
 		} else if boxGroup != "" {
 			callExpr = boxGroup
-		} else if !hasResults && !namedFuncType && !variadicLit && !variadicCallee && strings.HasSuffix(callExpr, "()") {
+		} else if (!hasResults || interfaceGroup) && !namedFuncType && !variadicLit && !variadicCallee && strings.HasSuffix(callExpr, "()") {
 			callExpr = strings.TrimSuffix(callExpr, "()")
 		} else {
 			callExpr = "() => " + v.thunkBodySentinel() + callExpr

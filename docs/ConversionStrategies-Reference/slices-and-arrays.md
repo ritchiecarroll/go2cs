@@ -87,6 +87,13 @@ collection-expression element spelled `with(…)` is the collection's constructi
 element, such as a call's argument, keeps its bare spelling. (Guarded by the converter test
 `TestCSharp15ReservedTypeNamesAreRenamedWhereTheyBite`.)
 
+A function literal carries its Go name as an attribute, `[GoFunc("main.func1")] (nint v) => v`. C# reads a `[` that
+could open an attributed lambda by parsing attributes from it, so some element lists ahead of such a literal turn the
+whole collection into a syntax error: a name or a call, with or without an indexed argument
+(`[times(ns[0]), [GoFunc("main.func1")] …]`). Those literals keep the `new Func<…>[]{…}.slice()` form
+(`attributedLiteralOpensCollection`), and the ones C# reads correctly keep the collection expression. (Guarded by the
+converter test `TestAttributedLiteralOpensCollectionReadsTheFirstBracket` and by `FuncLiteralAfterCallInSlice`.)
+
 An alias to an unnamed slice type is that type, so its literal converts too: with `type strs = []string`,
 `strs{"a", "b"}` → `slice<@string>(["a", "b"])`, and a generic alias `List[int]{4, 5}` → `slice<nint>([4, 5])`. So does an
 elided element of a named slice type, which takes no constructor and binds through the type's implicit conversion:
@@ -146,7 +153,7 @@ named-array receiver, and named-array parameter; runtime hits this in `select.go
 `mprof.go`'s `stk[:n:n]` (locals) and `mpallocbits.go`'s `pageBits` receiver methods (`clear(b[:])`).) An index-only
 `for i := range p` over a `*[N]T` reads no element: a box passes the type's length beside the pointer (`range(p, N)`),
 so a nil `p` ranges N times as in Go, and a deref-aliased pointer parameter or receiver ranges the count itself
-(`range(N)`) — see
+(`range(/* p */ N)`) — see
 [An index-only range over a slice or array reads no element](labels-and-loop-variables.md#an-index-only-range-over-a-slice-or-array-reads-no-element).
 
 **Named-slice pointer reinterpret (`(*[][]byte)(buf)` with `buf *Buffers`).** Go converts a pointer-to-named-slice to a pointer to its underlying slice type freely — net's `fd.pfd.Writev((*[][]byte)(buf))`, where poll's `Writev` *reslices the header through the pointer* (`consume` advances `*v`), and the caller must observe it. The C# boxes `ж<Buffers>` and `ж<slice<slice<byte>>>` are unrelated generic instantiations (CS0030), so the conversion emits a **field view over the wrapper's own backing slice**:
@@ -198,7 +205,7 @@ its limits and its guards are in [A slice taken through `(*[N]T)(p)` ALIASES the
 
 An **untyped (type-inferred) composite literal** — the inner `{…}` of a `[][]rank{ key: {…} }`, which has no explicit type node — is emitted as a target-typed `new(…)` when its inferred type is a struct (the struct constructor takes the field values). When the inferred type is a **slice or array**, that form is wrong (`slice<rank>`/`array<rank>` have no element-list constructor → CS1729); the converter emits the [slice-literal form](#a-slice-literal-is-a-collection-expression-where-c-knows-its-target) for a slice — `{rA, rB}` (inferred `[]rank`) → `slice<rank>([rA, rB])` — and the element-array projection for an array — an inferred `[2]int` → `new nint[]{…}.array()`. When the inferred type is a **pointer-to-struct** — the `[]*T{ {…} }` shorthand for `&T{…}` — it is emitted as the boxed struct constructor `Ꮡ(new T(field: val, …))` (a bare `new(…)` would target the box `ж<T>`, whose constructor lacks the struct's fields → CS1739). When such an untyped slice/array literal is **keyed** (`{joiningL: stateBefore, …}` — the inner `{…}` of x/net/idna's `joinStates = [][numJoinTypes]joinState{stateStart: {…}, …}`), the element-array projection above cannot take Go's `key: value` syntax — `new joinState[]{ joiningL: stateBefore }` is a C# array initializer, which has no keyed element form (CS1003 ×62). The keyed case is routed to a golib `golib.SparseArray<T>` collection initializer instead — `new golib.SparseArray<joinState>{ [joiningL] = stateBefore, … }.array()` (`.slice()` for a slice element) — the same form the *typed* keyed slice/array path emits (see below); the `.array()`/`.slice()` `IEnumerable<T>` extension materializes the dense backing, and a defined-integer key takes the `[(int)key]` cast exactly as in the typed path. (Guarded by `UntypedNestedSliceComposite`; runtime/lockrank.go's `lockPartialOrder` is a `[][]lockRank` and runtime1.go's `dbgvars` is a `[]*dbgVar` of the positional forms, and x/net/idna's `joinStates` is the keyed form.)
 
-An **indexed (keyed) slice/array literal** — `[]string{lockRankSysmon: "sysmon", …}` — is emitted as a golib `golib.SparseArray<T>` collection initializer (`[index] = value`). Its indexer takes a Go `int`. When an index key's Go type is a **defined integer type** whose underlying type does not implicitly widen to C# `int` (i.e. `int`/`int64`/`uint`/`uint32`/`uint64`/`uintptr`, as opposed to `int8`/`uint8`/`int16`/`uint16`/`int32`), the key is cast to `int` so it satisfies the indexer (CS1503 otherwise): `[lockRankSysmon]` (a `type lockRank int`) → `[(int)lockRankSysmon]`. A key that already widens (e.g. a `uint8`-backed `Kind`) is left uncast. A key of Go's own `int`/`int64`/`uint`/`uint32`/`uint64`/`uintptr` type takes the same cast when its value is TYPED — it reads a constant declared with that type (`const infoLog int = iota`, grpc grpclog's severity names, emitted `const nint`) or it is built by a call: `[infoLog]` → `[(int)infoLog]`, and a composite key is parenthesized whole, `[(int)(errorLog + 1)]`. An untyped key renders as an int literal or an `UntypedInt`, which the indexer takes, and is left as written. (Guarded by `SparseArrayNamedIntKey`'s `typedkeys.go`.)
+An **indexed (keyed) slice/array literal** — `[]string{lockRankSysmon: "sysmon", …}` — is emitted as a golib `golib.SparseArray<T>` collection initializer (`[index] = value`). Its indexer takes a Go `int`. When an index key's Go type is a **defined integer type** whose underlying type does not implicitly widen to C# `int` (i.e. `int`/`int64`/`uint`/`uint32`/`uint64`/`uintptr`, as opposed to `int8`/`uint8`/`int16`/`uint16`/`int32`), the key is cast to `int` so it satisfies the indexer (CS1503 otherwise): `[lockRankSysmon]` (a `type lockRank int`) → `[(int)lockRankSysmon]`. A key that already widens (e.g. a `uint8`-backed `Kind`) is left uncast. A key of Go's own `int`/`int64`/`uint`/`uint32`/`uint64`/`uintptr` type takes the same cast when its value is TYPED — it reads a constant declared with that type (`const infoLog int = iota`, grpc grpclog's severity names, emitted `const nint`) or it is built by a call: `[infoLog]` → `[(int)infoLog]`, and a composite key is parenthesized whole, `[(int)(errorLog + 1)]`. A function-local untyped constant whose every use takes one type is declared at that type (`const low = 0` → `const nint low = 0;`), so a key that reads it takes the cast too. Any other untyped key renders as an int literal or an `UntypedInt`, which the indexer takes, and is left as written. (Guarded by `SparseArrayNamedIntKey`'s `typedkeys.go`.)
 
 A keyed slice/array literal whose element type is a **non-empty INTERFACE** routes its elements
 through the interface-cast element loop (each value wraps via `convertToInterfaceType`) instead of
@@ -716,6 +723,42 @@ other element type takes a fresh box per expression. Equality is (backing, index
 <!-- landed 2026-10 for crypto/internal/fips140/nistec's p256Table.Select, which takes &table[i] sixteen times
 a lookup and then the x, y and z views of each (P-256 R3). -->
 
+## The length of an array Go does not evaluate is written as a constant
+
+An array's length is part of its Go type, so Go does not evaluate `x` in `len(x)`, `cap(x)` or `for i := range x` unless
+`x` calls a function or receives from a channel. For a nil `h`, `len(h.a)` is 4, where the C# `len(h.a)` reads `h.a`
+first and panics. The converter writes the constant where reading `x` could panic: through a pointer, a slice index or a
+type assertion. The Go text stands before the constant in a comment, and an index-only range over such an array names
+the array the same way:
+
+<!-- source: src/tests/Behavioral/ArrayLengthUnevaluated/main.cs.target:134, 138-140 -->
+```csharp
+        fmt.Println(/* len(h.a) */ (nint)4, /* cap(h.a) */ (nint)4, /* len((*h).a) */ (nint)4, /* len(h.in.b) */ (nint)5, /* len(h.m) */ (nint)2, /* len(h.m[0]) */ (nint)3, /* len(h.nam) */ (nint)6);
+…
+        foreach (var i in range(/* h.a */ 4)) {
+            fmt.Print(i, " ");
+        }
+```
+
+It keeps the Go text where the function has already read through the same pointer on every path, since a nil one has
+panicked by then. After `x.a[2] = 5`:
+
+<!-- source: src/tests/Behavioral/ArrayLengthUnevaluated/main.cs.target:227 -->
+```csharp
+    fmt.Println(len(x.a), x.a, len(x.@in.b), len(x.a[1..3]));
+```
+
+Go's `len` is an `int`, and a bare C# literal is Go's `int32`: `9.Lsh(40)` is 0, and `9` in an `any` prints `int32` for
+`%T`. So the constant takes an `nint` cast, except where its place already makes it one, such as a comparison with an
+`int` or an index:
+
+<!-- source: src/tests/Behavioral/ArrayLengthUnevaluated/main.cs.target:288 -->
+```csharp
+    fmt.Println(x, (/* len(p) */ (nint)9).Lsh(sh), /* len(p) */ 9 * big, -(/* len(p) */ (nint)9) * big, /* len(p) */ 9 * /* len(p) */ 9 * big);
+```
+
+(Guarded by `ArrayLengthUnevaluated`.)
+
 ## Array ASSIGNMENT copies the whole array (`.Clone()` on the RHS)
 
 Go array assignment copies the array — `data := ints` yields independent storage — but the emitted
@@ -745,6 +788,11 @@ extension — all seven assignment shapes above, written-through and read back a
 and `ArrayValueCopySites`' `namedAssignCopies` — named `:=`/`var`/`any`-boxed forms, values vs Go.)
 The other copy sites of the same defect class — range elements, composite-literal elements,
 returns, channel sends, append elements — are covered by the follow-up section below.
+
+An assignment into an EXISTING location whose type owns array storage copies in place instead of swapping in a
+clone (`valueAssignMethod`): a concrete array takes `a[1].Assign(z)`, a struct holding one `h.AssignFrom(k)`, and a type
+parameter's array takes golib's `GoValueAssign.CopyInto(ref a[1], z)`, a static call because a type argument declares no
+member to call on the location.
 
 ## Array VALUE-COPY at every transfer site (range, composite, return, send, append) — DEEP for nested arrays
 
@@ -1658,6 +1706,37 @@ element, a named-element counter-case, package-level, and both indexed forms.) <
 as `nested empty 2 0 0` against Go's `2 3 3`, followed by the panic, and `keyed nested 4 0 3 0 3` against
 Go's `4 3 3 3 3`. -->
 
+**A keyed SLICE literal's gaps take the same factory.** A slice literal never pads, but a keyed one leaves a zero
+element at every index it skips: `[][2]int{2: {1, 2}}` has a `[2]int` of length 2 at 0 and at 1. When the element's
+zero value must be constructed and the literal skips an index, both slice forms pass the factory, `slice<T>`'s
+constructor for literal keys and `.slice(Func<T>)` for the `SparseArray` projection:
+
+<!-- source: src/tests/Behavioral/KeyedSliceArrayGaps/main.go:48 -->
+```go
+	s := [][2]int{2: a}
+```
+<!-- source: src/tests/Behavioral/KeyedSliceArrayGaps/main.cs.target:43 -->
+```csharp
+    var s = GoReflect.WithElemDims(new slice<array<nint>>(3, () => new(2)){[2] = a.Clone()}, 2);
+```
+
+<!-- source: src/tests/Behavioral/KeyedSliceArrayGaps/main.go:61 -->
+```go
+	c := [][2]int{second: a, fourth: a}
+```
+<!-- source: src/tests/Behavioral/KeyedSliceArrayGaps/main.cs.target:54 -->
+```csharp
+    var c = GoReflect.WithElemDims(new golib.SparseArray<array<nint>>{[second] = a.Clone(), [fourth] = a.Clone()}.slice(() => new(2)), 2);
+```
+
+A defined slice type wraps the same inner literal: `grid{1: a}` is `new grid(… new slice<array<nint>>(2, () => new(2)){[1] = a.Clone()} …)`,
+and a constant key takes the `SparseArray` there too, in a defined array type as well as a slice.
+
+A literal that writes every index has no gap and keeps the plain form, as does an element whose `default(T)` is
+already its Go zero value. (Guarded by `KeyedSliceArrayGaps`: literal and constant keys, mixed positional and keyed
+elements, defined and aliased types, a pointer to one, nested arrays, structs holding an array, elided inner
+literals, package-level tables, and the array form as the control.)
+
 ## An ELIDED element carries the same construction as the spelling it elides
 
 Go lets a composite literal **elide** its element's own type, and in two directions: the element's
@@ -1754,7 +1833,7 @@ element to measure. `make` of such a slice takes it too, below.)
 The sharpest witness is `[2][2][3]int{{}}`, where both spellings meet in ONE expression: its outer
 literal is written and takes the typed padding `.array(2, () => new(2, () => new(3)))`, and its single
 elided element must take the same factory, or one Go value has two lengths in the same line. A full
-literal, a slice literal, and an element whose `default(T)` is already the
+literal, a slice literal that skips no index, and an element whose `default(T)` is already the
 Go zero value (every scalar, and every named array element) take no factory.
 
 (Both guarded by the `CompositeLiteralElements` behavioral test, output-compared against `go run`
@@ -2123,7 +2202,7 @@ golib carries the run-time form of `arrayElemFactory`, `GoReflect.ElementZeroFac
 - a converted struct that implements go2cs-gen's construction hook (`IGoZeroConstructed`) is built through that hook;
 - every other element returns null, so `default(T)` stands.
 
-<!-- source: src/core/golib/GoReflect.ValueMarshalling.cs:849-865 -->
+<!-- source: src/core/golib/GoReflect.ValueMarshalling.cs:852-868 -->
 ```csharp
 internal static Func<object>? ElementZeroFactory(Type elem, nint[]? elemDims)
 {
@@ -2149,7 +2228,7 @@ element dims from the slice descriptor, and records those dims on the new backin
 hand still reads them. It records the key dims of the first map the element chain reaches the same way, the record
 the converter's own slice creations make. `MakeSizedArray` applies the same factory at its innermost level:
 
-<!-- source: src/core/reflect/value_impl.cs:2234-2248 -->
+<!-- source: src/core/reflect/value_impl.cs:2256-2270 -->
 ```csharp
 object made = GoReflect.MakeContainer(st, len, cap);
 GoReflect.FillElementZeros(made, arrayDimsOfReflectType(typ.Elem()));

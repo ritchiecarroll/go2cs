@@ -35,8 +35,18 @@ internal interface IHeldStorage
 
     // TryHeldExtent's storage together with the OBJECT that holds it: the pinned array, which does not move while the pin
     // is held. The key of the unsafe.Pointer word table (GoPointerWords): two views of one Go word reach one object and
-    // one byte offset from its start, whichever box each was derived from.
-    bool TryHeldTarget(out object target, out nuint start, out nuint end);
+    // one byte offset from its first byte, whichever box each was derived from. `origin` is that first byte. It is not
+    // `start` for an array window (`(*[N]T)(s[1:])`), whose storage begins inside the object: an offset into the object is
+    // measured from `origin`, a bounds check from `start`.
+    bool TryHeldTarget(out object target, out nuint origin, out nuint start, out nuint end);
+
+    // Whether the program converted a bare number, `(*T)(unsafe.Pointer(p))` with p a uintptr, to a pointer at this box's
+    // address. Such a program does its own address arithmetic, as C does, and Go lets it name a length past the object:
+    // libc's strlen views memory to the end of the PAGE and reads up to the NUL. A length past the storage is refused only
+    // for a pointer made from a Go value (unsafe.Slice), whose program cannot know that go2cs keeps arrays apart that Go
+    // lays end to end. The registry answers one box for a number, so the mark is on the storage's hold and not on the
+    // pointer: `&b[0]`'s own box may answer it too, once its number has come back as a pointer.
+    bool NamedByNumber { get; set; }
 
     // Whether `address` is inside the storage this box holds still (TryHeldExtent).
     bool HeldBytesFromExtent(nuint address) => TryHeldExtent(out nuint start, out nuint end) && address >= start && address < end;

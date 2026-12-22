@@ -57,8 +57,13 @@ public static class GeneratorExecutionContextExtensions
 
     public static StructDeclarationSyntax? FindStructDeclaration(this Compilation compilation, string structTypeName)
     {
-        structTypeName = GetUnderlyingTypeName(structTypeName);
+        DeclarationIndex index = DeclarationIndex.Of(compilation);
 
+        return index.StructNamed(GetUnderlyingTypeName(structTypeName), name => FindStructDeclaration(index, name));
+    }
+
+    private static StructDeclarationSyntax? FindStructDeclaration(DeclarationIndex index, string structTypeName)
+    {
         Debug.WriteLine($"Finding struct '{structTypeName}'...");
 
         // A GENERIC INSTANTIATION request (`Foo<Concrete>`) can never string-match a generic
@@ -88,17 +93,11 @@ public static class GeneratorExecutionContextExtensions
                 genericQualifier = qualifier;
         }
 
-        StructDeclarationSyntax[] matches = compilation.SyntaxTrees
-            .SelectMany(tree => tree.GetRoot()
-                .DescendantNodes()
-                .OfType<StructDeclarationSyntax>())
-            .Where(structDecl =>
+        StructDeclarationSyntax[] matches = index.Structs
+            .Where(declared =>
             {
-                ISymbol? symbol = compilation
-                    .GetSemanticModel(structDecl.SyntaxTree)
-                    .GetDeclaredSymbol(structDecl);
-
-                string symbolName = symbol?.ToDisplayString() ?? "";
+                ISymbol? symbol = declared.Symbol;
+                string symbolName = declared.DisplayName;
 
                 if (!symbolName.StartsWith("global::") && structTypeName.StartsWith("global::"))
                     symbolName = "global::" + symbolName;
@@ -123,6 +122,7 @@ public static class GeneratorExecutionContextExtensions
                        namedSymbol.Name == genericBaseName &&
                        (genericQualifier is null || namedSymbol.ContainingSymbol is { } container && NormalizeQualifier(container.ToDisplayString()) == genericQualifier);
             })
+            .Select(declared => declared.Declaration)
             .ToArray();
 
         // A converted Go struct has TWO converter-written parts — the `[GoType]` declaration that

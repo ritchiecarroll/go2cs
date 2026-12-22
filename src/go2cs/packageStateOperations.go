@@ -61,6 +61,7 @@ func resetPackageState(pkg *packages.Package) {
 	invalidTypeCurrentPackage = pkg
 	packageInfoSystemClashes = systemUsingClashes(pkg.Types)
 	packageSystemCollidingTypeNames = declaredSystemCollidingTypeNames(pkg.Types)
+	packageHiddenSystemNames = hiddenSystemNames(pkg)
 	currentPackageGorootVendored = false
 	currentPackageOutsideGoroot = pkg.Dir != "" && !isPathUnder(pkg.Dir, filepath.Join(build.Default.GOROOT, "src"))
 	packageHoistsLiterals = false
@@ -102,6 +103,7 @@ func resetPackageState(pkg *packages.Package) {
 	adapterClassImplementations = hashset.HashSet[string]{}
 	closedCarrierImplementations = hashset.HashSet[string]{}
 	genericInterfaceRecordArguments = map[string][]int{}
+	foreignPromotionRecords = map[string][]foreignPromotionRecord{}
 	genericInterfaceRecordChoices = map[string]string{}
 	genericInterfaceRecordConflicts = hashset.HashSet[string]{}
 	implementerConstraintRecords = hashset.HashSet[string]{}
@@ -121,6 +123,7 @@ func resetPackageState(pkg *packages.Package) {
 	packagePendingAnonStructLifts = make(map[string]*ast.StructType)
 	packageDeclaredAnonStructLiftNames = make(map[string]string)
 	packageConversionOnlyInterfaceLiterals = make(map[string]bool)
+	packageSharedAnonTypes = make(map[string]bool)
 	packagePublicLiftNames = make(map[string]bool)
 	importedDynamicTypeNames = make(map[string]map[string]string)
 	importedPublicLiftNames = make(map[string]map[string]bool)

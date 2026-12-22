@@ -691,13 +691,7 @@ public static class StructDeclarationSyntaxExtensions
             structName += $"<{string.Join(", ", typeParameterList.Parameters.Select(parameter => parameter.Identifier.Text))}>";
 
         // Get all extension method declarations in the compilation
-        IEnumerable<MethodDeclarationSyntax> extensions = compilation.SyntaxTrees
-            .SelectMany(tree => tree.GetRoot()
-                .DescendantNodes()
-                .OfType<MethodDeclarationSyntax>()
-                .Where(method => 
-                    method.Modifiers.Any(m =>  m.IsKind(SyntaxKind.StaticKeyword)) &&
-                    method.ParameterList.Parameters.Count > 0))
+        IEnumerable<MethodDeclarationSyntax> extensions = DeclarationIndex.Of(compilation).StaticMethods
             .Where(method => method.IsExtensionMethodForStruct(structName));
 
         return extensions.Select(method => method.GetMethodInfo(compilation));
@@ -720,13 +714,7 @@ public static class StructDeclarationSyntaxExtensions
     {
         string boxType = WithoutWhitespace($"{PointerPrefix}<{DeclaredTypeText(structDeclaration)}>");
 
-        return compilation.SyntaxTrees
-            .SelectMany(tree => tree.GetRoot()
-                .DescendantNodes()
-                .OfType<MethodDeclarationSyntax>()
-                .Where(method =>
-                    method.Modifiers.Any(m => m.IsKind(SyntaxKind.StaticKeyword)) &&
-                    method.ParameterList.Parameters.Count > 0))
+        return DeclarationIndex.Of(compilation).StaticMethods
             .Where(method =>
             {
                 ParameterSyntax? firstParam = method.ParameterList.Parameters.FirstOrDefault();
@@ -889,13 +877,7 @@ public static class StructDeclarationSyntaxExtensions
     {
         string boxType = WithoutWhitespace($"ж<{typeName}>");
 
-        return new HashSet<string>(compilation.SyntaxTrees
-            .SelectMany(tree => tree.GetRoot()
-                .DescendantNodes()
-                .OfType<MethodDeclarationSyntax>()
-                .Where(method =>
-                    method.Modifiers.Any(m => m.IsKind(SyntaxKind.StaticKeyword)) &&
-                    method.ParameterList.Parameters.Count > 0))
+        return new HashSet<string>(DeclarationIndex.Of(compilation).StaticMethods
             .Where(method =>
             {
                 ParameterSyntax? firstParam = method.ParameterList.Parameters.FirstOrDefault();
@@ -933,28 +915,18 @@ public static class StructDeclarationSyntaxExtensions
         string boxType = $"ж<{typeName}>";
         Dictionary<string, string> returnTypes = new(StringComparer.Ordinal);
 
-        foreach (SyntaxTree tree in compilation.SyntaxTrees)
+        foreach (MethodDeclarationSyntax method in DeclarationIndex.Of(compilation).StaticMethods)
         {
-            SemanticModel? semanticModel = null;
+            ParameterSyntax? firstParam = method.ParameterList.Parameters.FirstOrDefault();
 
-            foreach (MethodDeclarationSyntax method in tree.GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>())
-            {
-                if (!method.Modifiers.Any(modifier => modifier.IsKind(SyntaxKind.StaticKeyword)) || method.ParameterList.Parameters.Count == 0)
-                    continue;
+            if (firstParam is null || !firstParam.Modifiers.Any(modifier => modifier.IsKind(SyntaxKind.ThisKeyword)) ||
+                (firstParam.Type?.ToString() ?? "") != boxType)
+                continue;
 
-                ParameterSyntax? firstParam = method.ParameterList.Parameters.FirstOrDefault();
+            ITypeSymbol? returnSymbol = compilation.GetSemanticModel(method.SyntaxTree).GetTypeInfo(method.ReturnType).Type;
 
-                if (firstParam is null || !firstParam.Modifiers.Any(modifier => modifier.IsKind(SyntaxKind.ThisKeyword)) ||
-                    (firstParam.Type?.ToString() ?? "") != boxType)
-                    continue;
-
-                semanticModel ??= compilation.GetSemanticModel(tree);
-
-                ITypeSymbol? returnSymbol = semanticModel.GetTypeInfo(method.ReturnType).Type;
-
-                if (returnSymbol is not null)
-                    returnTypes[method.Identifier.Text] = GlobalQualify(returnSymbol.ToDisplayString());
-            }
+            if (returnSymbol is not null)
+                returnTypes[method.Identifier.Text] = GlobalQualify(returnSymbol.ToDisplayString());
         }
 
         return returnTypes;
@@ -1032,13 +1004,7 @@ public static class StructDeclarationSyntaxExtensions
         string simpleTypeName = structType.Name;
         HashSet<string> globalAliases = GlobalUsingAliasNames(compilation);
 
-        return new HashSet<string>(compilation.SyntaxTrees
-            .SelectMany(tree => tree.GetRoot()
-                .DescendantNodes()
-                .OfType<MethodDeclarationSyntax>()
-                .Where(method =>
-                    method.Modifiers.Any(m => m.IsKind(SyntaxKind.StaticKeyword)) &&
-                    method.ParameterList.Parameters.Count > 0))
+        return new HashSet<string>(DeclarationIndex.Of(compilation).StaticMethods
             .Where(method =>
             {
                 ParameterSyntax? firstParam = method.ParameterList.Parameters.FirstOrDefault();
@@ -1086,13 +1052,7 @@ public static class StructDeclarationSyntaxExtensions
         string simpleTypeName = structType.Name;
         HashSet<string> globalAliases = GlobalUsingAliasNames(compilation);
 
-        return new HashSet<string>(compilation.SyntaxTrees
-            .SelectMany(tree => tree.GetRoot()
-                .DescendantNodes()
-                .OfType<MethodDeclarationSyntax>()
-                .Where(method =>
-                    method.Modifiers.Any(m => m.IsKind(SyntaxKind.StaticKeyword)) &&
-                    method.ParameterList.Parameters.Count > 0))
+        return new HashSet<string>(DeclarationIndex.Of(compilation).StaticMethods
             .Where(method =>
             {
                 ParameterSyntax? firstParam = method.ParameterList.Parameters.FirstOrDefault();
@@ -1308,7 +1268,11 @@ public static class StructDeclarationSyntaxExtensions
                  // marks the MEMBER (sqlx's Conn embeds *sql.Conn as ΔConn), exactly as GetForeignValueEmbeds admits
                  // for a value embed. Unresolved, the hop element's box methods and namespace were both lost: every
                  // forwarder deref'd to `.Value` or found no using, and bound a local same-named extension (CS1929).
-                 member.Name == ShadowVarMarker + elementType.Name && structType.Name == elementType.Name) &&
+                 member.Name == ShadowVarMarker + elementType.Name && structType.Name == elementType.Name ||
+                 // An embed spelled through an ALIAS is named after the alias (`type IB = impl.Box[int];
+                 // struct{ *IB }` emits `ж<IB> IB`), and the symbol resolves IB to Box<nint>, so the names no
+                 // longer agree. The member's declared type still spells the alias (SpellsPointerTo).
+                 SpellsPointerTo(member)) &&
                 // A FIELD spelled so is an embed only when marked one: the foreign pointer arm took a named
                 // `Writer *inner.Writer` for the only pointer embed declaring Write and forwarded a promoted Write
                 // to it (Go: `inner 3 named 0`). GetForeignValueEmbeds and FieldAccessGenerator gate the same way.
@@ -1319,6 +1283,51 @@ public static class StructDeclarationSyntaxExtensions
         }
 
         return embeds;
+    }
+
+    /// <summary>
+    /// Reports whether <paramref name="member"/>'s declared type, as written in source, is <c>ж&lt;N&gt;</c> with
+    /// <c>N</c>'s simple name equal to the member's name: Go names an embedded field after its type as SPELLED,
+    /// which an alias changes and the resolved symbol does not show. A metadata member has no syntax and answers
+    /// false.
+    /// </summary>
+    private static bool SpellsPointerTo(ISymbol member)
+    {
+        foreach (SyntaxReference reference in member.DeclaringSyntaxReferences)
+        {
+            TypeSyntax? type = reference.GetSyntax() switch
+            {
+                VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax declaration } => declaration.Type,
+                PropertyDeclarationSyntax property => property.Type,
+                _ => null
+            };
+
+            if (type is RefTypeSyntax refType)
+                type = refType.Type;
+
+            if (type is QualifiedNameSyntax qualified)
+                type = qualified.Right;
+
+            if (type is GenericNameSyntax { Identifier.Text: PointerPrefix, TypeArgumentList.Arguments: [TypeSyntax element] })
+            {
+                SimpleNameSyntax? elementName = element switch
+                {
+                    QualifiedNameSyntax qualifiedElement => qualifiedElement.Right,
+                    AliasQualifiedNameSyntax aliasQualified => aliasQualified.Name,
+                    SimpleNameSyntax simple => simple,
+                    _ => null
+                };
+
+                // An alias ANOTHER package declares is a `global using` named with the package's qualifier, `midꓸIP`
+                // for `mid.IP`, and Go names the field after the last part, `IP`.
+                string? spelled = elementName?.Identifier.Text;
+
+                if (spelled is not null && spelled.Substring(spelled.LastIndexOf(TypeAliasDot, StringComparison.Ordinal) + 1) == member.Name)
+                    return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

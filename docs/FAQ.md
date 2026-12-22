@@ -39,8 +39,8 @@ says what that proves.
 
 Some things do differ, and you should know them before you start. By default a goroutine is an
 operating-system thread, so thousands are fine and hundreds of thousands are not ([async twins](AsyncTwins.md) change that for a
-program that opts in). A deadlock usually hangs where Go would
-report it. A goroutine's stack does not grow.
+program that opts in). A program whose goroutines are all blocked stops with Go's deadlock error, but some deadlocks,
+such as those on a `sync.Mutex`, hang. A goroutine's stack does not grow.
 [What converts, but doesn't behave exactly like Go](Limitations.md#what-converts-but-doesnt-behave-exactly-like-go)
 lists them all.
 
@@ -98,12 +98,12 @@ Read about the journey: [How AI is used in this project](AIAssistance.md).
   under `Walk[N Tree[N]]`, where `Children()` returns `[]N`, is refused with `GO2CS2002`, naming the site
   and the method. The same code over a value element converts. Two related shapes are refused as
   `GO2CS2005` and `GO2CS2006` ([diagnostic codes](DiagnosticCodes.md)).
-- **A few sites of generic code that go2cs's shape witness cannot reach yet**, such as a method value taken through
-  a type parameter, refused with `GO2CS2013`, each site named.
+- **A few sites of generic code that go2cs's shape witness cannot reach yet**, such as a value type of
+  another package as the type argument, refused with `GO2CS2013`, each site named.
 - **An identifier spelled like a name go2cs generates** (a `Ꮡ`, `ᴛ` or `ж` in it, or a `Δ` name go2cs also
   generates), refused with `GO2CS2015`.
-- **Another package's unexported interface method met only through an embedded struct**, in the shapes a C#
-  adapter cannot keep apart, refused with `GO2CS2016`.
+- **Another package's unexported interface method met only through a field that package does not export**, or through
+  a generic type whose parameters the method names, refused with `GO2CS2016`.
 
 [What won't make the trip](Limitations.md#what-wont-make-the-trip) has the detail and the workarounds.
 

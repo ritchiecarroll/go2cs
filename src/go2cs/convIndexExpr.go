@@ -312,13 +312,14 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 	// ReadOnlySpan<byte> (`"…"u8`), whose int-only indexer throws a CLR IndexOutOfRangeException
 	// that recover() cannot see, so a NON-CONSTANT index reads through golib's LiteralByteAt, which
 	// checks the full value and panics as Go does. A CONSTANT index is in range by Go's own compile-time
-	// check and keeps the span indexer (no churn).
+	// check and keeps the span indexer (no churn). A SLICED literal (`"abc"[i:][k]`) is a span as well, and
+	// not a constant, so Go checks every index into it at run time.
 	literalByteAt := false
 
 	if baseType := v.getType(indexExpr.X, false); baseType != nil {
 		if basic, ok := baseType.Underlying().(*types.Basic); ok && basic.Info()&types.IsString != 0 {
-			if _, isLit := indexExpr.X.(*ast.BasicLit); isLit {
-				if tv, ok := v.info.Types[indexExpr.Index]; ok && tv.Value != nil {
+			if exprRendersAsStringSpan(indexExpr.X) {
+				if tv, ok := v.info.Types[indexExpr.Index]; ok && tv.Value != nil && !exprIsSlicedStringLiteral(indexExpr.X) {
 					index = v.convExpr(indexExpr.Index, nil)
 				} else {
 					index = v.fullValueIndexOperand(indexExpr.Index)
@@ -339,7 +340,7 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 		// index type is left alone — its own conversion surface binds the indexer (a `(nint)` cast
 		// of a named-over-uintptr would chain two user conversions, CS0030 —
 		// SparseArrayNamedIntKey's errno keys).
-		switch baseType.Underlying().(type) {
+		switch indexedStorageType(baseType).(type) {
 		case *types.Slice, *types.Array:
 			idxType := types.Unalias(v.getType(indexExpr.Index, false))
 
@@ -636,4 +637,14 @@ func (v *Visitor) derefdPointerConversion(expr ast.Expr) *ast.CallExpr {
 	}
 
 	return call
+}
+
+// indexedStorageType is the underlying type an index expression reads from: an array behind a pointer for `p[i]`, which
+// Go dereferences itself.
+func indexedStorageType(baseType types.Type) types.Type {
+	if pointer, ok := baseType.Underlying().(*types.Pointer); ok {
+		return pointer.Elem().Underlying()
+	}
+
+	return baseType.Underlying()
 }

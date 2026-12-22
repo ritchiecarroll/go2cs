@@ -82,16 +82,14 @@ internal static Timeval setTimeval(int64 sec, int64 usec) {
     return new Timeval(Sec: sec, Usec: usec);
 }
 
-internal static error /*err*/ futimesat(nint dirfd, @string path, /*[2]*/ ж<array<Timeval>> Ꮡtv) {
-    ref var tv = ref Ꮡtv.DerefOrNull();
-
-    if (Ꮡtv == nil) {
+internal static error /*err*/ futimesat(nint dirfd, @string path, /*[2]*/ ж<array<Timeval>> tv) {
+    if (tv == nil) {
         return utimensat(dirfd, path, ж<array<Timespec>>.NilBoxOfDims(2L), 0);
     }
 
     var ts = slice<Timespec>([
-        NsecToTimespec(TimevalToNsec(tv[0])),
-        NsecToTimespec(TimevalToNsec(tv[1]))
+        NsecToTimespec(TimevalToNsec(tv.ElementRef(0))),
+        NsecToTimespec(TimevalToNsec(tv.ElementRef(1)))
     ]);
     return utimensat(dirfd, path, array<Timespec>.AliasPointer(Ꮡ(ts, 0), 2), 0);
 }
@@ -120,16 +118,14 @@ public static error Utime(@string path, ж<Utimbuf> Ꮡbuf) {
     return Utimes(path, tv);
 }
 
-internal static error /*err*/ utimes(@string path, /*[2]*/ ж<array<Timeval>> Ꮡtv) {
-    ref var tv = ref Ꮡtv.DerefOrNull();
-
-    if (Ꮡtv == nil) {
+internal static error /*err*/ utimes(@string path, /*[2]*/ ж<array<Timeval>> tv) {
+    if (tv == nil) {
         return utimensat(_AT_FDCWD, path, ж<array<Timespec>>.NilBoxOfDims(2L), 0);
     }
 
     var ts = slice<Timespec>([
-        NsecToTimespec(TimevalToNsec(tv[0])),
-        NsecToTimespec(TimevalToNsec(tv[1]))
+        NsecToTimespec(TimevalToNsec(tv.ElementRef(0))),
+        NsecToTimespec(TimevalToNsec(tv.ElementRef(1)))
     ]);
     return utimensat(_AT_FDCWD, path, array<Timespec>.AliasPointer(Ꮡ(ts, 0), 2), 0);
 }

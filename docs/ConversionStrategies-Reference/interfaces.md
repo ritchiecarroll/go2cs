@@ -308,7 +308,7 @@ Measured on `PerfIfaceShell` (windows/amd64, .NET 9; 5M iterations, each two ass
 
 Guarded by three behavioral projects, each pairing a `main` package with a sibling library so the interface's package genuinely cannot see the concrete types (the io/fs shape): **`NamedInterfacePointerMethodSet`** (the negative — a value of a pointer-receiver-only type must MISS — plus the positives, a wrong-signature miss and the fail-soft generic-receiver miss), **`NamedInterfaceLateAssert`** (a value-typed defined string satisfying a THREE-DEEP embedded interface chain cross-assembly, an unexported interface, and a partial implementer that must not satisfy the derived interface), and **`NamedInterfaceAdapterIdentity`** (`%T`, re-assert, type switch and interface equality through a shell). Counter-proven: with shell emission disabled, all nine `NamedInterfaceLateAssert` assertions revert to MISS.
 
-**A CONCRETE-target miss reads no custom attribute.**<!-- fixed 2026-07-26; before the fix this miss was the whole of the PerfIface benchmark row: 158x Go on the JIT and 660x under AOT, a benchmark whose asserts miss on 4 of every 6 iterations --> Everything above tunes the INTERFACE-target tiers. The concrete-target tiers below them end in one that answers Go's rule that only dynamic (anonymous) struct types convert to each other, through `Type.IsDynamicType()`, whose answer is a `GetCustomAttribute<GoTypeAttribute>()` lookup that materializes a fresh attribute instance per uncached call. Measured against live golib on windows/amd64 (.NET 9), that call costs **785.92 ns and 368 bytes on the JIT, 3,826.27 ns and 2,017 bytes under Native AOT** (ILC parses the attribute blob out of the compiled image's metadata each time and has no equivalent of the JIT's attribute caching). Every `v, ok := x.(SomeStruct)` that does *not* match reaches that tier, so the ordinary named-struct assert, the most common assert in Go code, must not pay it. Two layers keep it off the path: `IsDynamicType` **memoizes per type**, beside `GetStructFieldNames`, which memoizes for exactly this reason (deliberately *not* added to `ClearTypeCaches` — like the field-name cache, an assembly load cannot change a type's own attributes); and `AssertFacts<T>` carries **`IsDynamic`**, beside the `IsInterface`/`IsValueType` per-closed-generic facts already hoisted there, so a named-struct miss short-circuits before `GetType()` is even called. Reordering pure predicates in the `&&` chain preserves semantics exactly, and `AnonymousStructs` pins both directions — an anonymous struct asserted against an identically-shaped anonymous struct must HIT, and against a named struct with the same fields must MISS.
+**A CONCRETE-target miss reads no custom attribute.**<!-- fixed 2026-07-26; before the fix this miss was the whole of the PerfIface benchmark row: 158x Go on the JIT and 660x under AOT, a benchmark whose asserts miss on 4 of every 6 iterations --> Everything above tunes the INTERFACE-target tiers. The concrete-target tiers below them end in one that answers Go's rule that only dynamic (anonymous) struct types convert to each other, through `Type.IsDynamicType()`, whose answer is a `GetCustomAttribute<GoTypeAttribute>()` lookup that materializes a fresh attribute instance per uncached call. Measured against live golib on windows/amd64 (.NET 9), that call costs **785.92 ns and 368 bytes on the JIT, 3,826.27 ns and 2,017 bytes under Native AOT** (ILC parses the attribute blob out of the compiled image's metadata each time and has no equivalent of the JIT's attribute caching). Every `v, ok := x.(SomeStruct)` that does *not* match reaches that tier, so the ordinary named-struct assert, the most common assert in Go code, must not pay it. Two layers keep it off the path: `IsDynamicType` **memoizes per type** (deliberately *not* added to `ClearTypeCaches` — an assembly load cannot change a type's own attributes); and `AssertFacts<T>` carries **`IsDynamic`**, beside the `IsInterface`/`IsValueType` per-closed-generic facts already hoisted there, so a named-struct miss short-circuits before `GetType()` is even called. Reordering pure predicates in the `&&` chain preserves semantics exactly, and `AnonymousStructs` pins both directions — an anonymous struct asserted against an identically-shaped anonymous struct must HIT, and against a named struct with the same fields must MISS.
 
 **One marker probe answers "is this a wrapper?" for both adapter tiers.** With the attribute lookup gone, what remained on the common path was **four failing interface type tests per type-switch-plus-assert iteration**: `builtin.type()` probes `IInterfaceAdapter` then `IжAdapter`, and `TryTypeAssert` probes the same two. That is not free, and the asymmetry is the runtime's, not the emission's — measured on windows/amd64 (.NET 9) on a boxed value implementing neither, **one failing interface test costs ~2.9 ns (JIT) where one failing sealed-CLASS test is below measurement noise**, because a failing interface `isinst` walks the type's interface map while a failing class test is a short parent-chain compare the JIT inlines. Both consumers ask the same question first — *is this object standing in for another value?* — and for an ordinary Go value the answer is no, so it is worth exactly one test. `IжAdapter`, `IInterfaceAdapter` and `IValueAdapter` share an empty base marker, **`IGoAdapter`**, and both call sites probe it once to gate their tiers. Generated adapters implement the base transitively, so no generated C# names it. Ordering is preserved where it is load-bearing: in `TryTypeAssert` the `IжAdapter` match leaves the `switch` but stays BELOW the `string` and `case T` arms (an adapter that is itself a `T` still resolves as that `T`), and the gate flag is re-read after each unwrap since what an adapter yields need not be one itself; in `builtin.type()` the `string` arm sits after the `IжAdapter` arm, which cannot change an answer because `string` is sealed and implements neither marker.
 
@@ -2427,7 +2427,7 @@ c := interface{ Foo() int }(v{3})
 var d interface{ Foo() int } = v{3}
 ```
 
-<!-- source: src/tests/Behavioral/ConversionOnlyInterfaceLiteral/main.cs.target:20-47 -->
+<!-- source: src/tests/Behavioral/ConversionOnlyInterfaceLiteral/main.cs.target:20-46, 49 -->
 ```csharp
 internal partial interface main_type /*dyn*/ {
     @string String();
@@ -2456,11 +2456,13 @@ internal static void main() {
         fmt.Println("*p", t.n);
         break;
     }}
+…
 }
 ```
 
 A conversion whose literal has no other site and no name of its own takes the function's `_type`
-name, as a lifted type assertion target does. An empty literal, `interface{}(x)`, is `any` and never
+name, as a lifted type assertion target does. A defined type declared over the same literal,
+`type adder interface{ Sum() int }`, is no such site: it declares `adder` and lifts nothing. An empty literal, `interface{}(x)`, is `any` and never
 lifts; a literal passed as a call argument was already lifted under the parameter's name. A literal
 that names a type parameter, `interface{ Get() T }(b)` in a generic function, does not lift: the lift
 would be a non-generic interface over an unbound `T`, so the conversion refuses the literal by name
@@ -2718,6 +2720,33 @@ forcing the marker path; `avars.go` declares `sizeTests` and sorts before it, ta
 registry hit — main.go ranges over both with `&tt`/`&st` forcing the heap box, output-compared vs
 Go).
 
+## An assertion to an anonymous struct matches the identical type, whichever function wrote it
+
+Go has one type for every `struct{ X, Y int }` in a program. The converter lifts it to a C# struct in each function that
+spells it, so a value made in one function and asserted in another is, to C#, a different type. `builtin.TryTypeAssert`
+answers it in its last tier: `GoReflect.AreIdenticalAnonymousStructs` compares the two lifts by Go's rule (the same
+fields in the same order, each with the same name, type, tag and embedding, and one declaring package when a field is
+unexported), and `CopyAnonymousStruct` copies the value into the asserted struct. The answer is cached for each pair of
+types. A type declared inside a function is lifted with the same marker but is a defined type, identical only to itself.
+
+A field that refers to another anonymous struct, such as `*struct{ Val int }`, has a C# type per function as well, so two
+field types are compared through their type arguments, and two packages' lifts of one anonymous interface by their methods.
+Copying such a field carries a nil across, and an array element by element, since both are values. It panics for a slice,
+map, pointer, channel or func that is not nil, because a copy would no longer share what the original refers to
+([Known issues](../KnownIssues.md#the-same-anonymous-struct-written-in-two-functions-compares-unequal-in-an-interface)).
+
+A type-switch label takes the assertion's guard form for the same reason, since a C# type pattern matches one lift only:
+
+<!-- source: src/tests/Behavioral/AnonStructAssertIdentity/main.cs.target:315-316 -->
+```csharp
+        case {} Δv when Δv._<main_type>(out var v): {
+            fmt.Println("case X, Y", v.X, v.Y);
+```
+
+`==`, a map key and `reflect` still see two types, and so does an assertion to a pointer, slice or map of the struct
+([Known issues](../KnownIssues.md#the-same-anonymous-struct-written-in-two-functions-compares-unequal-in-an-interface)).
+(Guarded by `AnonStructAssertIdentity`, `AnonStructAssertFieldTypes` and GolibTests `AnonymousStructAssertTests`.)
+
 ## A lifted type name is unique across the PACKAGE, and the `-tests` variant inherits production's
 
 Resolution (above) is one half; **naming** is the other. Every lifted type — an anonymous
@@ -2876,7 +2905,23 @@ A composite struct literal whose field is an INTERFACE type, initialized with a 
 new handlerWriter(l.Handler(), new LevelVarжLeveler(ᏑlogLoggerLevel), capturePC)
 // [assembly: GoImplement<LevelVar, Leveler>(Pointer = true)]  -- in package_info.cs
 ```
-The record flows through the existing pointer-target arm of `convertToInterfaceType` (the `ж<T>`-wrapped name unwraps to `GoImplement<T, Iface>(Pointer = true)`, and the render wraps the box in the generated `TжIface` adapter), so a same-package local (`streamWriter`→`io.Closer` in net/http/fcgi) and a foreign pointee (`*ast.SelectorExpr`→`ast.Expr`, `*Basic`→`Type`, `*Func`→`Object` in go/types) route through their local or foreign adapters uniformly. Positional and keyed literals both resolve their field (a keyed element renders `d: new SettingжDescriber(Ꮡs)`); an already-interface element and a value element are unchanged. (Guarded by the `PointerInterfaceStructField` behavioral test — a pointer-receiver-only implementer placed in an interface-typed struct field, positional via an addressed global and keyed via an addressed local, output-compared vs Go.)
+The record flows through the existing pointer-target arm of `convertToInterfaceType` (the `ж<T>`-wrapped name unwraps to `GoImplement<T, Iface>(Pointer = true)`, and the render wraps the box in the generated `TжIface` adapter), so a same-package local (`streamWriter`→`io.Closer` in net/http/fcgi) and a foreign pointee (`*ast.SelectorExpr`→`ast.Expr`, `*Basic`→`Type`, `*Func`→`Object` in go/types) route through their local or foreign adapters uniformly. Positional and keyed literals both resolve their field (a keyed element renders `d: new SettingжDescriber(Ꮡs)`); a value element is unchanged, and an element that is already an interface is the next section. (Guarded by the `PointerInterfaceStructField` behavioral test — a pointer-receiver-only implementer placed in an interface-typed struct field, positional via an addressed global and keyed via an addressed local, output-compared vs Go.)
+
+## A struct-literal interface field takes an interface value of another type through its adapter
+C# relates two interface types only when one derives from the other, which the converted code declares when the Go
+interface embeds the other. So in `holder{dp}`, with `dp` a `Dep` and the field an `Obj` that `Dep` does not embed, the
+element converts through the pair's adapter, as the keyed `holder{O: dp}`, a slice, array or map element, an
+assignment, a send and a `return` do. The bare value was passed to a constructor that has no parameter for it (CS1503):
+
+<!-- source: src/tests/Behavioral/LiteralInterfaceField/main.cs:117 -->
+```csharp
+var h = new holder(DepᴠObj.ᐧFrom(dp));
+```
+`recordStructFieldInterfaceCasts` routes the element whenever its type is an interface that is not the field's own type,
+so the typed literal, the elided one (`[]holder{{dp}}`) and the elided pointer one (`[]*holder{{dp}}`) all convert.
+`convertToInterfaceType` then decides: an interface that embeds the field's type is passed as it is, and an `any` field
+takes any value as it is. A nil `dp` gives a nil field, because the site calls `ᐧFrom`. (Guarded by the
+`LiteralInterfaceField` behavioral test, output-compared with Go.)
 
 ## The struct-field interface routing also fires on an ELIDED element composite
 The routing above starts on the TYPED composite path (`checkStructFields`, reached from
