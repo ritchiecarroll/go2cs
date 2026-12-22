@@ -6,6 +6,7 @@
 
 using System;
 using System.Runtime.CompilerServices;
+using go.golib;
 
 namespace go;
 
@@ -39,6 +40,14 @@ internal interface IHeldStorage
     // `start` for an array window (`(*[N]T)(s[1:])`), whose storage begins inside the object: an offset into the object is
     // measured from `origin`, a bounds check from `start`.
     bool TryHeldTarget(out object target, out nuint origin, out nuint start, out nuint end);
+
+    // Whether the program converted a bare number, `(*T)(unsafe.Pointer(p))` with p a uintptr, to a pointer at this box's
+    // address. Such a program does its own address arithmetic, as C does, and Go lets it name a length past the object:
+    // libc's strlen views memory to the end of the PAGE and reads up to the NUL. A length past the storage is refused only
+    // for a pointer made from a Go value (unsafe.Slice), whose program cannot know that go2cs keeps arrays apart that Go
+    // lays end to end. The registry answers one box for a number, so the mark is on the storage's hold and not on the
+    // pointer: `&b[0]`'s own box may answer it too, once its number has come back as a pointer.
+    bool NamedByNumber { get; set; }
 
     // Whether `address` is inside the storage this box holds still (TryHeldExtent).
     bool HeldBytesFromExtent(nuint address) => TryHeldExtent(out nuint start, out nuint end) && address >= start && address < end;
@@ -121,6 +130,10 @@ internal static class NativeDerivation
                 kept = root;
                 continue;
             }
+
+            // A slice over a field of a struct that holds references: the hold answers for the field's bytes.
+            if (kept is FieldHold field)
+                return field;
 
             return kept is IHeldStorage storage && kept is INativeIdentity { NativeIdentityOrZero: 0 } &&
                    kept is IGoReflectBox { IsNilPointer: false, NamesZeroBase: false }
@@ -222,6 +235,7 @@ internal static class NativeSliceAnchors<T>
     // `&s[0] == &k` and `unsafe.SliceData(s) == &k` read true, as Go's do, where an address box read them false: a
     // native box never equals a managed pointer (COORD 063714Z, NOTE 4). Only a slice with a root pays the compare.
     internal static unsafe ж<T>? SourceAt(object? root, nuint address) =>
+        root is FieldHold { Pointer: ж<T> field } hold ? (hold.Address == address ? field : null) :
         root is ж<T> source && source.StorageKind is PointerStorage.Pinnable &&
         (nuint)System.Runtime.CompilerServices.Unsafe.AsPointer(ref source.ValueSlot) == address
             ? source

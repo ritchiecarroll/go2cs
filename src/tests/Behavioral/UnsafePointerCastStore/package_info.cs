@@ -54,7 +54,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABgogoKCppKUgoKUqIKCgpCAkoKAgJKQgJKAgJKSgpSSgpSSggAHEIKCgsSCgoKCgoKCgoKCloKCgoKUgoKClIKCgpSSkoKUgoKUgoKCqIKCgICAtoKSkICSkpKmgoKCgpSCgoKUgoKUgoKClIKCpoKCgpSCgoKUgoKClJKClIKClIKCgpSCgoKClIKCgpSCgoKmgoKCgpSCgoKClIKCgpSCgoKCgpSCgoKClIKigpSCgoKUgoKCgoKUgoKClIKCgoKUgoKCgoKUgoKClJSCgoKUgoKCgg==", "21-25:1;39-39:1;40-40:2;41-41:3;42-42:4;43-43:5;44-44:6;45-48:7;49-52:8;53-56:9;82-82:1;83-86:2;87-87:3;88-91:4;92-92:5;93-96:6;97-97:7;98-101:8;102-105:9;107-110:10;114-114:11;115-115:12;119-119:13;120-120:14;121-121:15;122-122:16;123-123:17;127-127:18;128-131:19;133-136:20;137-140:21;142-145:22;146-149:23;151-155:24;156-160:25;161-165:26;166-169:27;170-173:28;174-178:29;179-184:30;185-189:31;190-194:32;196-201:33;202-207:34;208-212:35;213-219:36;220-225:37;226-230:38;231-235:39;236-242:40;243-247:41;244-244:41.1;248-253:42;254-260:43;261-267:44;268-272:45;273-278:46", "", "", "86:23", "26:39,27:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABgogoKCppKUgoKUqIKCgpCAkoKAgJKQgJKAgJKSgpSSgpSSggAMGoKCgsSCgoKCgoKCgoKCloKCgoKUgoKClIKCgpSSkoKUgoKUgoKCqIKCgICAtoKSkICSkpKmgoKCgpSCgoKUgoKUgoKClIKCpoKCgpSCgoKUgoKClJKClIKClIKCgpSCgoKClIKCgpSCgoKmgoKCgpSCgoKClIKCgpSCgoKCgpSCgoKClIKigpSCgoKUgoKCgoKUgoKClIKCgoKUgoKCgoKUgoKClJSCgoKUgoKCgpSCgoKC", "21-25:1;39-39:1;40-40:2;41-41:3;42-42:4;43-43:5;44-44:6;45-48:7;49-52:8;53-56:9;87-87:1;88-91:2;92-92:3;93-96:4;97-97:5;98-101:6;102-102:7;103-106:8;107-110:9;112-115:10;119-119:11;120-120:12;124-124:13;125-125:14;126-126:15;127-127:16;128-128:17;132-132:18;133-136:19;138-141:20;142-145:21;147-150:22;151-154:23;156-160:24;161-165:25;166-170:26;171-174:27;175-178:28;179-183:29;184-189:30;190-194:31;195-199:32;201-206:33;207-212:34;213-217:35;218-224:36;225-230:37;231-235:38;236-240:39;241-247:40;248-252:41;249-249:41.1;253-258:42;259-265:43;266-272:44;273-277:45;278-283:46;284-289:47", "", "", "91:23", "26:39,27:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -70,6 +70,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct cell {}
     [GoBoxViews] internal partial struct holder {}
     internal partial struct node {}
     internal partial struct nodePtr {}

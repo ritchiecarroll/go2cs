@@ -145,6 +145,10 @@ type lambdaConversionState struct {
 }
 
 type Visitor struct {
+	// funcParents holds the parent of each node in the function funcParentsOf (arrayLengthFold.go).
+	funcParents   map[ast.Node]ast.Node
+	funcParentsOf *ast.FuncDecl
+
 	// inlineArrayLiterals marks the array literals that initialize an inline array field (inlineArrayEmission.go),
 	// each with the array type the go.arrays member is named after.
 	inlineArrayLiterals map[*ast.CompositeLit]*types.Array
@@ -284,6 +288,11 @@ type Visitor struct {
 	// restore around nested statements so an inner statement's decls don't leak to the outer buffer.
 	hoistedDecls *strings.Builder
 
+	// caseLabelDecls collects the capture declarations of a func literal written in a case label (`case func() string {
+	// … }():`), which visitSwitchStmt puts ahead of the switch. Only convFuncLit writes here: anything a label EVALUATES
+	// ahead of itself must stay in its place among the labels.
+	caseLabelDecls *strings.Builder
+
 	// keptLiteralFloatConsts holds the literal-only float sub-expressions of an enclosing literal
 	// expression that foldedInexactLiteralFloatConst decided to keep in operator form; folding one of
 	// them on its own would change the value the enclosing expression computes (literalFloatConstFold.go).
@@ -296,6 +305,10 @@ type Visitor struct {
 	// `(uintptr)SwapPointer(nil, nil);` — CS0201. Held by NODE IDENTITY, not by a boolean, so a
 	// nested call inside the same statement (whose result IS consumed) keeps its conversion.
 	resultDiscardedExpr ast.Expr
+
+	// instantiationTypeArgs is the C# spelling of each type argument in the list convForeignGenericValueCall gives the
+	// call it is converting, by the expression that stands for it there.
+	instantiationTypeArgs map[ast.Expr]string
 
 	// globalDeclHoist, when non-nil, is the PACKAGE-LEVEL var-initializer spill sink: a
 	// multi-value inner call spread at a package-level initializer (`var debug = template.Must(
@@ -718,6 +731,10 @@ type Visitor struct {
 	// operandTemps maps each call or receive the current statement hoisted into its prelude to the temp that holds
 	// its result (operandOrder.go); convExpr renders the temp in its place.
 	operandTemps map[ast.Expr]string
+	// operandOrderCall is the call of the go or defer statement being ordered (beginCallOperandOrder), whose callee and
+	// arguments are the statement's operands.
+	operandOrderCall *ast.CallExpr
+
 	// operandHoistCount counts the hoists beginOperandOrder has written, so a loop header can tell that its condition
 	// spilled a prelude (visitForStmt), as it tells a tuple spread by tupleTempIndex.
 	operandHoistCount int
@@ -859,6 +876,10 @@ type Visitor struct {
 	// the generated accessor its store is lowered through (see markZeroSizeFieldStores).
 	// convSelectorExpr consults it.
 	zeroSizeFieldStores map[*ast.SelectorExpr]string
+
+	// headerFieldStores holds the store targets that select a field of a slice's or string's header through a pointer,
+	// each with that store (see markHeaderFieldStores).
+	headerFieldStores map[*ast.SelectorExpr]*headerFieldStore
 	// zeroSizeStorePlain is the zero-size store target whose PLAIN selector convSelectorExpr is rendering for
 	// zeroSizeFieldStoreTarget, which cuts the field off that rendering to reach its struct; the field property
 	// route (fieldPropertySelector) leaves it to the box form, whose base is that struct.

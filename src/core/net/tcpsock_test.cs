@@ -110,17 +110,16 @@ internal static partial void benchmarkTCP(ж<testing.B> Ꮡb, bool persistent, b
     if (err != nil) {
         Ꮡb.Fatal(err);
     }
-    var lnʗ1 = ln;
-    deferᶠ(lnʗ1.Close, ref ᒐ);
+    deferᶠ(ln.Close, ref ᒐ);
     var serverSem = new channel<bool>(numConcurrent);
     // Acceptor.
-    var lnʗ2 = ln;
+    var lnʗ1 = ln;
     var recvMsgʗ1 = recvMsg;
     var sendMsgʗ1 = sendMsg;
     var serverSemʗ1 = serverSem;
     goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("benchmarkTCP.func3")] () => {
         for (;;) {
-            var (c, errΔ3) = lnʗ2.Accept();
+            var (c, errΔ3) = lnʗ1.Accept();
             if (errΔ3 != nil) {
                 break;
             }
@@ -154,7 +153,7 @@ internal static partial void benchmarkTCP(ж<testing.B> Ꮡb, bool persistent, b
         clientSem.ᐸꟷ(true);
         // Client connection.
         var clientSemʗ1 = clientSem;
-        var lnʗ3 = ln;
+        var lnʗ2 = ln;
         var recvMsgʗ3 = recvMsg;
         var sendMsgʗ3 = sendMsg;
         goǃ([GoFunc("benchmarkTCP.func4")] () => { GoFrame ᒐ = default; try {
@@ -162,13 +161,12 @@ internal static partial void benchmarkTCP(ж<testing.B> Ꮡb, bool persistent, b
             defer([GoFunc("benchmarkTCP.func4.1")] () => {
                 ᐸꟷ(clientSemʗ2);
             }, ref ᒐ);
-            var (c, errΔ4) = Dial(tcpˢ, lnʗ3.Addr().String());
+            var (c, errΔ4) = Dial(tcpˢ, lnʗ2.Addr().String());
             if (errΔ4 != nil) {
                 Ꮡb.Log(errΔ4);
                 return;
             }
-            var cʗ1 = c;
-            deferᶠ(cʗ1.Close, ref ᒐ);
+            deferᶠ(c.Close, ref ᒐ);
             if (timeout) {
                 c.SetDeadline(time.Now().Add(time.Hour)); // Not intended to fire.
             }
@@ -220,15 +218,14 @@ internal static partial void benchmarkTCPConcurrentReadWrite(ж<testing.B> Ꮡb,
     if (err != nil) {
         Ꮡb.Fatal(err);
     }
-    var lnʗ1 = ln;
-    deferᶠ(lnʗ1.Close, ref ᒐ);
+    deferᶠ(ln.Close, ref ᒐ);
     var done = new channel<bool>(0);
     var doneʗ1 = done;
-    var lnʗ2 = ln;
+    var lnʗ1 = ln;
     var serversʗ1 = servers;
     goǃ([GoFunc("benchmarkTCPConcurrentReadWrite.func1")] () => {
         for (nint p = 0; p < P; p++) {
-            var (s, errΔ1) = lnʗ2.Accept();
+            var (s, errΔ1) = lnʗ1.Accept();
             if (errΔ1 != nil) {
                 Ꮡb.Error(errΔ1);
                 return;
@@ -448,8 +445,7 @@ public static void TestIPv6LinkLocalUnicastTCP(ж<testing.T> t) { GoFrame ᒐ = 
         if (err != nil) {
             t.Fatal(err);
         }
-        var cʗ1 = c;
-        deferᶠ(cʗ1.Close, ref ᒐ);
+        deferᶠ(c.Close, ref ᒐ);
         {
             var (la, ok) = c.LocalAddr()._<ж<global::go.net_package.TCPAddr>>(ᐧ); if (!ok || !tt.nameLookup && la.Zone == ""u8) {
                 t.Fatalf("got %v; expected a proper address with zone identifier", la.OrTypedNil());
@@ -537,23 +533,21 @@ public static partial void TestTCPReadWriteAllocs(ж<testing.T> t) { GoFrame ᒐ
     if (err != nil) {
         t.Fatal(err);
     }
-    var lnʗ1 = ln;
-    deferᶠ(lnʗ1.Close, ref ᒐ);
+    deferᶠ(ln.Close, ref ᒐ);
     ref var server = ref heap<global::go.net_package.Conn>(out var Ꮡserver);
     var errc = new channel<error>(1);
     var errcʗ1 = errc;
-    var lnʗ2 = ln;
+    var lnʗ1 = ln;
     goǃ([GoFunc("TestTCPReadWriteAllocs.func1")] () => {
         error errΔ1 = default;
-        (Ꮡserver.ValueSlot, errΔ1) = lnʗ2.Accept();
+        (Ꮡserver.ValueSlot, errΔ1) = lnʗ1.Accept();
         errcʗ1.ᐸꟷ(errΔ1);
     });
     (var client, err) = Dial(tcpˢ, ln.Addr().String());
     if (err != nil) {
         t.Fatal(err);
     }
-    var clientʗ1 = client;
-    deferᶠ(clientʗ1.Close, ref ᒐ);
+    deferᶠ(client.Close, ref ᒐ);
     var errΔ2 = ᐸꟷ(errc); if (errΔ2 != nil) {
         t.Fatal(errΔ2);
     }
@@ -561,13 +555,13 @@ public static partial void TestTCPReadWriteAllocs(ж<testing.T> t) { GoFrame ᒐ
 
     ref var buf = ref heap(new array<byte>(128), out var Ꮡbuf);
     var bufʗ1 = buf;
-    var clientʗ2 = client;
+    var clientʗ1 = client;
     var allocs = testing.AllocsPerRun(1000, [GoFunc("TestTCPReadWriteAllocs.func2")] () => {
         var (_, errΔ3) = Ꮡserver.ValueSlot.Write(bufʗ1[..]);
         if (errΔ3 != nil) {
             t.Fatal(errΔ3);
         }
-        (_, errΔ3) = Δio.ReadFull(net_test_package.net_ConnᴠReader.ᐧFrom(clientʗ2), bufʗ1[..]);
+        (_, errΔ3) = Δio.ReadFull(net_test_package.net_ConnᴠReader.ᐧFrom(clientʗ1), bufʗ1[..]);
         if (errΔ3 != nil) {
             t.Fatal(errΔ3);
         }
@@ -590,11 +584,11 @@ public static partial void TestTCPReadWriteAllocs(ж<testing.T> t) { GoFrame ᒐ
     });
     var bufʗ2 = buf;
     var chʗ2 = ch;
-    var clientʗ3 = client;
+    var clientʗ2 = client;
     var errcʗ3 = errc;
     allocs = testing.AllocsPerRun(1000, [GoFunc("TestTCPReadWriteAllocs.func4")] () => {
         chʗ2.ᐸꟷ(true);
-        (_, Ꮡerr.ValueSlot) = Δio.ReadFull(net_test_package.net_ConnᴠReader.ᐧFrom(clientʗ3), bufʗ2[..]); if (Ꮡerr.ValueSlot != nil) {
+        (_, Ꮡerr.ValueSlot) = Δio.ReadFull(net_test_package.net_ConnᴠReader.ᐧFrom(clientʗ2), bufʗ2[..]); if (Ꮡerr.ValueSlot != nil) {
             t.Fatal(Ꮡerr.ValueSlot);
         }
         var errΔ5 = ᐸꟷ(errcʗ3); if (errΔ5 != nil) {
@@ -684,8 +678,7 @@ public static partial void TestTCPStress(ж<testing.T> t) {
                 t.Log(errΔ4);
                 return;
             }
-            var cʗ1 = c;
-            deferᶠ(cʗ1.Close, ref ᒐ);
+            deferᶠ(c.Close, ref ᒐ);
             ref var buf = ref heap(new array<byte>(512), out var Ꮡbuf);
             for (nint m = 0; m < msgs; m++) {
                 if (!sendMsgʗ3(c, buf[..]) || !recvMsgʗ3(c, buf[..])) {
@@ -714,17 +707,16 @@ public static void TestTCPBig(ж<testing.T> t) {
     foreach (var (_, writev) in range(slice<bool>([false, true]))) {
         t.Run(fmt.Sprintf("writev=%v"u8, writev), [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestTCPBig.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
             var ln = newLocalListener(new net_test_package.testing_TжTB(tΔ1), tcpˢ);
-            var lnʗ1 = ln;
-            deferᶠ(lnʗ1.Close, ref ᒐ);
+            deferᶠ(ln.Close, ref ᒐ);
 
             nint x = (nint)(1 << 30);
             x = x * 5 + (1 << 20); // just over 5 GB on 64-bit, just over 1GB on 32-bit
             var done = new channel<nint>(0);
             var doneʗ1 = done;
-            var lnʗ2 = ln;
+            var lnʗ1 = ln;
             goǃ([GoFunc("TestTCPBig.func1.1")] () => { GoFrame ᒐ = default; try {
                 defer(ᴛ1 => close(ᴛ1), doneʗ1, ref ᒐ);
-                var (cΔ1, errΔ1) = lnʗ2.Accept();
+                var (cΔ1, errΔ1) = lnʗ1.Accept();
                 if (errΔ1 != nil) {
                     tΔ1.Error(errΔ1);
                     return;
@@ -768,8 +760,7 @@ public static partial void TestCopyPipeIntoTCP(ж<testing.T> t) { GoFrame ᒐ = 
     }}
 
     var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
-    var lnʗ1 = ln;
-    deferᶠ(lnʗ1.Close, ref ᒐ);
+    deferᶠ(ln.Close, ref ᒐ);
 
     var errc = new channel<error>(1);
     var errcʗ1 = errc;
@@ -779,15 +770,14 @@ public static partial void TestCopyPipeIntoTCP(ж<testing.T> t) { GoFrame ᒐ = 
         }
     }, ref ᒐ);
     var errcʗ2 = errc;
-    var lnʗ2 = ln;
+    var lnʗ1 = ln;
     goǃ([GoFunc("TestCopyPipeIntoTCP.func2")] () => { GoFrame ᒐ = default; try {
-        var (cΔ1, errΔ2) = lnʗ2.Accept();
+        var (cΔ1, errΔ2) = lnʗ1.Accept();
         if (errΔ2 != nil) {
             errcʗ2.ᐸꟷ(errΔ2);
             return;
         }
-        var cʗ1 = cΔ1;
-        deferᶠ(cʗ1.Close, ref ᒐ);
+        deferᶠ(cΔ1.Close, ref ᒐ);
 
         var buf = new slice<byte>(100);
         (var n, errΔ2) = Δio.ReadFull(net_test_package.net_ConnᴠReader.ᐧFrom(cΔ1), buf);
@@ -804,8 +794,7 @@ public static partial void TestCopyPipeIntoTCP(ж<testing.T> t) { GoFrame ᒐ = 
     if (err != nil) {
         t.Fatal(err);
     }
-    var cʗ2 = c;
-    deferᶠ(cʗ2.Close, ref ᒐ);
+    deferᶠ(c.Close, ref ᒐ);
 
     (var r, var w, err) = Δos.Pipe();
     if (err != nil) {
@@ -825,11 +814,11 @@ public static partial void TestCopyPipeIntoTCP(ж<testing.T> t) { GoFrame ᒐ = 
     var wʗ1 = w;
     defer(() => wʗ1.Close(), ref ᒐ);
 
-    var cʗ3 = c;
+    var cʗ1 = c;
     var errc2ʗ2 = errc2;
     var rʗ2 = r;
     goǃ([GoFunc("TestCopyPipeIntoTCP.func4")] () => {
-        var (_, errΔ4) = Δio.Copy(net_test_package.net_ConnᴠWriter.ᐧFrom(cʗ3), new net_test_package.os_FileжReader(rʗ2));
+        var (_, errΔ4) = Δio.Copy(net_test_package.net_ConnᴠWriter.ᐧFrom(cʗ1), new net_test_package.os_FileжReader(rʗ2));
         errc2ʗ2.ᐸꟷ(errΔ4);
     });
 
@@ -851,23 +840,21 @@ public static partial void BenchmarkSetReadDeadline(ж<testing.B> Ꮡb) { GoFram
     ref var b = ref Ꮡb.DerefOrNull();
 
     var ln = newLocalListener(new net_test_package.testing_BжTB(Ꮡb), tcpˢ);
-    var lnʗ1 = ln;
-    deferᶠ(lnʗ1.Close, ref ᒐ);
+    deferᶠ(ln.Close, ref ᒐ);
     ref var serv = ref heap<global::go.net_package.Conn>(out var Ꮡserv);
     var done = new channel<error>(0);
     var doneʗ1 = done;
-    var lnʗ2 = ln;
+    var lnʗ1 = ln;
     goǃ([GoFunc("BenchmarkSetReadDeadline.func1")] () => {
         error errΔ1 = default;
-        (Ꮡserv.ValueSlot, errΔ1) = lnʗ2.Accept();
+        (Ꮡserv.ValueSlot, errΔ1) = lnʗ1.Accept();
         doneʗ1.ᐸꟷ(errΔ1);
     });
     var (c, err) = Dial(tcpˢ, ln.Addr().String());
     if (err != nil) {
         Ꮡb.Fatal(err);
     }
-    var cʗ1 = c;
-    deferᶠ(cʗ1.Close, ref ᒐ);
+    deferᶠ(c.Close, ref ᒐ);
     var errΔ2 = ᐸꟷ(done); if (errΔ2 != nil) {
         Ꮡb.Fatal(errΔ2);
     }
@@ -883,8 +870,7 @@ public static partial void BenchmarkSetReadDeadline(ж<testing.B> Ꮡb) { GoFram
 
 public static void TestDialTCPDefaultKeepAlive(ж<testing.T> t) { GoFrame ᒐ = default; try {
     var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
-    var lnʗ1 = ln;
-    deferᶠ(lnʗ1.Close, ref ᒐ);
+    deferᶠ(ln.Close, ref ᒐ);
 
     var got = (time.Duration)(-1);
     testHookSetKeepAlive = [GoFunc("TestDialTCPDefaultKeepAlive.func1")] (global::go.net_package.KeepAliveConfig cfg) => {
@@ -913,8 +899,7 @@ public static partial void TestTCPListenAfterClose(ж<testing.T> t) { GoFrame �
     // erroneously Accept a connection dialed before the call to Close.
 
     var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
-    var lnʗ1 = ln;
-    deferᶠ(lnʗ1.Close, ref ᒐ);
+    deferᶠ(ln.Close, ref ᒐ);
 
     ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
     var (ctx, cancel) = context.WithCancel(context.Background());
@@ -924,11 +909,11 @@ public static partial void TestTCPListenAfterClose(ж<testing.T> t) { GoFrame �
         Ꮡwg.Add(1);
         var ctxʗ1 = ctx;
         var dʗ1 = d;
-        var lnʗ2 = ln;
+        var lnʗ1 = ln;
         goǃ([GoFunc("TestTCPListenAfterClose.func1")] () => { GoFrame ᒐ = default; try {
             defer(Ꮡwg.Done, ref ᒐ);
 
-            var (cΔ1, errΔ1) = dʗ1.DialContext(ctxʗ1, lnʗ2.Addr().Network(), lnʗ2.Addr().String());
+            var (cΔ1, errΔ1) = dʗ1.DialContext(ctxʗ1, lnʗ1.Addr().Network(), lnʗ1.Addr().String());
             if (errΔ1 == nil) {
                 ᐸꟷ(ctxʗ1.Done());
                 cΔ1.Close();

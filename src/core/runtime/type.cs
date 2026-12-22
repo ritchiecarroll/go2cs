@@ -65,25 +65,7 @@ internal static @string name⁔(/*this*/ rtype t) {
     return s.slice(i + 1);
 }
 
-// pkgpath returns the path of the package where t was defined, if
-// available. This is not the same as the reflect package's PkgPath
-// method, in that it returns the package path for struct and interface
-// types, not just named types.
-internal static @string pkgpath⁔(/*this*/ rtype t) {
-    var u = t.uncommon(); if (u != nil) {
-        return t.nameOff(u.PkgPath).Name();
-    }
-    switch (t.Type.Value.Kind()) {
-    case var ᴛ when ᴛ == abi.Struct: {
-        var st = t.Type.Reinterpret<abi.Type, structtype>();
-        return st.PkgPath.Name();
-    }
-    case var ᴛ when ᴛ == abi.Interface: {
-        var it = t.Type.Reinterpret<abi.Type, interfacetype>();
-        return it.PkgPath.Name();
-    }}
-    return ""u8;
-}
+// go2cs generated this placeholder — func pkgpath is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
 // getGCMask returns the pointer/nonpointer bitmask for type t.
 //

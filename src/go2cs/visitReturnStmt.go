@@ -357,13 +357,14 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 						// array, the type parameter's zero, `new()` for a struct that needs construction.
 						results.WriteString(v.zeroValueInitializer(param.Type()))
 					} else if param.Name() != "" {
-						ident := v.getVarIdent(param)
+						name := param.Name()
 
-						if ident != nil {
-							results.WriteString(getSanitizedIdentifier(v.getIdentName(ident)))
-						} else {
-							results.WriteString(getSanitizedIdentifier(param.Name()))
+						if ident := v.getVarIdent(param); ident != nil {
+							name = v.getIdentName(ident)
 						}
+
+						// The caller's value is a copy when the function kept the variable (namedResultCopy.go).
+						results.WriteString(v.namedResultCopy(param, getSanitizedIdentifier(name)))
 					}
 				}
 
@@ -585,7 +586,11 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 				// so a boxed array result (`func f() any { return arr }`) boxes the clone.
 				//
 				// The single in-place result takes none: `a.Assign(v)` copies the elements into a's own storage.
-				if !singleInPlace && v.exprReadsValueNeedingClone(expr) && !v.genericLocalOwnsValue(expr) {
+				//
+				// A generic body's own local moves out without one, but only into ONE result: `return t, t` copies it for
+				// each result a later one reads it again after.
+				if !singleInPlace && v.exprReadsValueNeedingClone(expr) &&
+					(!v.genericLocalOwnsValue(expr) || v.anyExprReadsLocal(returnStmt.Results[i+1:], expr)) {
 					resultExpr = appendValueClone(resultExpr, v.getExprType(expr))
 				}
 

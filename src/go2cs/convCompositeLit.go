@@ -185,6 +185,49 @@ func namedStructWrapBase(t *types.Named) *types.Named {
 	}
 }
 
+// definedTypeChainWraps returns the opening and closing text of the constructors between a literal of the defined type t
+// and the core value its declaration chain ends at: the innermost named struct (namedStructWrapBase), or an array. Each
+// type of the chain is a wrapper that takes the next one, `type D C`, `type C B`, `type B A`, and C# applies one implicit
+// conversion on the way in, so only the last step may be left to it: `new D(new C(new A(X: 1)))`. A chain of one or two
+// defined types needs no constructor between.
+func (v *Visitor) definedTypeChainWraps(t *types.Named) (string, string) {
+	var chain []*types.Named
+
+	for current := t; ; {
+		rhs, ok := writtenTypeSpecRHS(current.Obj())
+
+		if !ok || rhs == nil {
+			break
+		}
+
+		next, ok := types.Unalias(instantiatedTypeSpecRHS(current, rhs)).(*types.Named)
+
+		if !ok {
+			break
+		}
+
+		chain = append(chain, next)
+		current = next
+	}
+
+	// The innermost named struct is the literal itself; the innermost defined array type is a wrapper like the others.
+	if _, isStruct := t.Underlying().(*types.Struct); isStruct && len(chain) > 0 {
+		chain = chain[:len(chain)-1]
+	}
+
+	if len(chain) < 2 {
+		return "", ""
+	}
+
+	open := &strings.Builder{}
+
+	for _, wrapper := range chain[:len(chain)-1] {
+		fmt.Fprintf(open, "new %s(", convertToCSTypeName(v.getAliasQualifiedTypeName(wrapper, false)))
+	}
+
+	return open.String(), strings.Repeat(")", len(chain)-1)
+}
+
 // instantiatedTypeSpecRHS returns rhs, the written RHS of t's declaration, with t's type arguments in
 // place of the declaration's own type parameters: `pair[T]` read for `P[string]` is `pair[string]`. A
 // declaration without type parameters returns rhs unchanged.
@@ -245,6 +288,10 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 	// Normalizing the positional elements to their Go indices makes the literal all-keyed, so the
 	// existing sparse-array machinery renders it and nothing else here needs a mixed-literal case.
 	v.normalizeMixedKeyedComposite(compositeLit)
+
+	for _, typeArg := range declaredTypeArgs(compositeLit.Type) {
+		v.liftComposedAnonTypes(typeArg)
+	}
 
 	// A caller-supplied type means this literal has already been resolved and is being rendered
 	// THROUGH the typed path on purpose; the elided block would re-answer the same question with
@@ -436,7 +483,8 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 					// A defined type over a named struct wraps the underlying's keyed ctor, as above.
 					if named, ok := types.Unalias(u.Elem()).(*types.Named); ok && len(compositeLit.Elts) > 0 {
 						if base := namedStructWrapBase(named); base != nil {
-							elements = fmt.Sprintf("new %s(%s)", convertToCSTypeName(v.getAliasQualifiedTypeName(base, false)), elements)
+							chainOpen, chainClose := v.definedTypeChainWraps(named)
+							elements = fmt.Sprintf("%snew %s(%s)%s", chainOpen, convertToCSTypeName(v.getAliasQualifiedTypeName(base, false)), elements, chainClose)
 						}
 					}
 
@@ -508,7 +556,8 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 
 		if named, ok := types.Unalias(elidedContext.keyValueCompositeType).(*types.Named); ok && len(compositeLit.Elts) > 0 {
 			if base := namedStructWrapBase(named); base != nil {
-				wrapOpen, wrapClose = fmt.Sprintf("new %s(", convertToCSTypeName(v.getAliasQualifiedTypeName(base, false))), ")"
+				chainOpen, chainClose := v.definedTypeChainWraps(named)
+				wrapOpen, wrapClose = fmt.Sprintf("%snew %s(", chainOpen, convertToCSTypeName(v.getAliasQualifiedTypeName(base, false))), ")"+chainClose
 			}
 		}
 
@@ -598,6 +647,9 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 	var aliasArrayComposite bool
 	var namedStructWrapRender string
 
+	// The constructors between a named struct or array type and the value its chain ends at (definedTypeChainWraps).
+	var chainOpen, chainClose string
+
 	// Check composite lit elements against struct fields
 	checkStructFields := func(structType *types.Struct) {
 		// A POSITIONAL string-literal element in a plain `string` field slot renders as the `u8`
@@ -668,6 +720,7 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 
 			if base := namedStructWrapBase(t); base != nil && (len(compositeLit.Elts) > 0 || declaredHere) {
 				namedStructWrapRender = convertToCSTypeName(v.getAliasQualifiedTypeName(base, false))
+				chainOpen, chainClose = v.definedTypeChainWraps(t)
 			}
 		} else if arrayType, ok := t.Underlying().(*types.Array); ok {
 			// A named array type (e.g. `type d [3]rune`) lowers to a struct wrapping
@@ -680,6 +733,7 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 			compositeSuffix = ".array()"
 			definedLen = int(arrayType.Len())
 			namedArrayComposite = true
+			chainOpen, chainClose = v.definedTypeChainWraps(t)
 		} else if sliceType, ok := t.Underlying().(*types.Slice); ok {
 			// A named slice type (e.g. `type s []int`) lowers to a struct wrapping
 			// slice<T>; same treatment, with the slice constructor form.
@@ -1103,6 +1157,7 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 		// wrapper's constructor takes and shares (withSliceElemDims answers the named type unchanged).
 		// Empty for a named array and for any other element.
 		dimsOpen, dimsClose := sliceElemDimsWrap(types.Unalias(exprType).Underlying())
+		dimsOpen, dimsClose = chainOpen+dimsOpen, dimsClose+chainClose
 
 		// An EMPTY composite of a named-over-array/slice (`tmpBuf{}` where `type tmpBuf [32]byte`
 		// — runtime string.go's `*buf = tmpBuf{}` — or `pm{}` over a named slice) is the type's
@@ -1124,15 +1179,15 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 				// drift apart. This is the fourth caller `arrayLengthArgs` documents; until now the
 				// wrapper carried the factory only on its keyed path.
 				if factory := v.arrayElemFactory(elementType); factory != "" {
-					return fmt.Sprintf("new %s(new array<%s>(%s))", typeRender, csElementType,
-						arrayLengthArgs(strconv.Itoa(definedLen), factory))
+					return fmt.Sprintf("new %s(%snew array<%s>(%s)%s)", typeRender, chainOpen, csElementType,
+						arrayLengthArgs(strconv.Itoa(definedLen), factory), chainClose)
 				}
 
 				// `new T[N]` is ALREADY the zero-filled declared length, so this form keeps the
 				// plain projection rather than the padding suffix computed above — the length
 				// would merely be restated (`new byte[6].array(6)`). Unchanged for every element
 				// whose `default(T)` is already the Go zero value, which is nearly all of them.
-				return fmt.Sprintf("new %s(new %s[%d].array())", typeRender, csElementType, definedLen)
+				return fmt.Sprintf("new %s(%snew %s[%d].array()%s)", typeRender, chainOpen, csElementType, definedLen, chainClose)
 			}
 
 			return fmt.Sprintf("new %s(%snew %s[]{}%s%s)", typeRender, dimsOpen, csElementType, compositeSuffix, dimsClose)
@@ -1178,8 +1233,8 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 	if namedStructWrapRender != "" {
 		// Open the wrapper ctor around the underlying named struct's keyed ctor; the
 		// closing ')' follows the rbrace via compositeSuffix.
-		typeRender = fmt.Sprintf("%s(new %s", typeRender, namedStructWrapRender)
-		compositeSuffix += ")"
+		typeRender = fmt.Sprintf("%s(%snew %s", typeRender, chainOpen, namedStructWrapRender)
+		compositeSuffix += ")" + chainClose
 	}
 
 	// An unnamed `[]T{…}`, or an alias to one, renders through golib's builtin with a collection expression,

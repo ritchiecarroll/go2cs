@@ -53,7 +53,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("ParenthesizedTypeAssertion.go", "ParenthesizedTypeAssertion.cs", "ABAolIKUxKSklKaClKSkpoKWgqiCloKCloKCpoKmgg==")]
+[assembly: GoPositionMap("ParenthesizedTypeAssertion.go", "ParenthesizedTypeAssertion.cs", "ABAolIKUxKSklKaClKSkpoKWgqiCloKCloKCpoKmgqY=")]
+[assembly: GoPositionMap("samename.go", "samename.cs", "AA4OguiCrIKCgoKUgpSCkJKAkpCSgg==", "20-26:1;21-24:1.1;29-29:2;30-30:3;31-31:4", "", "", "", "29:51,30:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -69,7 +70,10 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct local {}
     internal partial struct named {}
+    [GoLocalName("local")] internal partial struct otherLocalPointer_local {}
+    [GoLocalName("local")] internal partial struct otherLocal_local {}
     internal partial struct point {}
     public partial struct Map {}
     // </TypeAccessibility>

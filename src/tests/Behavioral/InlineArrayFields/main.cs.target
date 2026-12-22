@@ -60,8 +60,8 @@ internal static void main() {
         raw[i] = (byte)(i + 1);
     }
     var h = view(@unsafe.Pointer.FromPinnedBox(Ꮡraw.at<byte>(0)));
-    nint n = 8 + 8;
-    foreach (var i in range(8)) {
+    nint n = /* len(h.Buf) */ 8 + /* cap(h.Buf) */ 8;
+    foreach (var i in range(/* h.Buf */ 8)) {
         h.Buf[i] += (byte)i;
     }
     foreach (var (i, bΔ1) in range(h.Buf.ΔRangeSnapshot())) {

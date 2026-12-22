@@ -43,8 +43,7 @@ public static void TestCloseRead(ж<testing.T> t) {
                 defer(Δos.Remove, ln.Addr().String(), ref ᒐ);
                 break;
             }}
-            var lnʗ1 = ln;
-            deferᶠ(lnʗ1.Close, ref ᒐ);
+            deferᶠ(ln.Close, ref ᒐ);
 
             var (c, err) = Dial(ln.Addr().Network(), ln.Addr().String());
             if (err != nil) {
@@ -56,8 +55,7 @@ public static void TestCloseRead(ж<testing.T> t) {
                 defer(Δos.Remove, c.LocalAddr().String(), ref ᒐ);
                 break;
             }}
-            var cʗ1 = c;
-            deferᶠ(cʗ1.Close, ref ᒐ);
+            deferᶠ(c.Close, ref ᒐ);
 
             switch (c.type()) {
             case ж<global::go.net_package.TCPConn> cΔ1: {
@@ -131,8 +129,7 @@ public static void TestCloseWrite(ж<testing.T> Ꮡt) {
                 if (!deadlineʗ2.IsZero()) {
                     cΔ1.SetDeadline(deadlineʗ2);
                 }
-                var cʗ1 = cΔ1;
-                deferᶠ(cʗ1.Close, ref ᒐ);
+                deferᶠ(cΔ1.Close, ref ᒐ);
 
                 array<byte> bΔ1 = new(1);
                 (var nΔ1, errΔ1) = cΔ1.Read(bΔ1[..]);
@@ -183,8 +180,7 @@ public static void TestCloseWrite(ж<testing.T> Ꮡt) {
                 defer(Δos.Remove, c.LocalAddr().String(), ref ᒐ);
                 break;
             }}
-            var cʗ2 = c;
-            deferᶠ(cʗ2.Close, ref ᒐ);
+            deferᶠ(c.Close, ref ᒐ);
 
             switch (c.type()) {
             case ж<global::go.net_package.TCPConn> cΔ1: {
@@ -230,8 +226,7 @@ public static void TestConnClose(ж<testing.T> t) {
                 defer(Δos.Remove, ln.Addr().String(), ref ᒐ);
                 break;
             }}
-            var lnʗ1 = ln;
-            deferᶠ(lnʗ1.Close, ref ᒐ);
+            deferᶠ(ln.Close, ref ᒐ);
 
             var (c, err) = Dial(ln.Addr().Network(), ln.Addr().String());
             if (err != nil) {
@@ -243,8 +238,7 @@ public static void TestConnClose(ж<testing.T> t) {
                 defer(Δos.Remove, c.LocalAddr().String(), ref ᒐ);
                 break;
             }}
-            var cʗ1 = c;
-            deferᶠ(cʗ1.Close, ref ᒐ);
+            deferᶠ(c.Close, ref ᒐ);
 
             var errΔ1 = c.Close(); if (errΔ1 != nil) {
                 var perr = parseCloseError(errΔ1, false); if (perr != nil) {
@@ -316,8 +310,7 @@ public static void TestPacketConnClose(ж<testing.T> t) {
                 defer(Δos.Remove, c.LocalAddr().String(), ref ᒐ);
                 break;
             }}
-            var cʗ1 = c;
-            deferᶠ(cʗ1.Close, ref ᒐ);
+            deferᶠ(c.Close, ref ᒐ);
 
             var errΔ1 = c.Close(); if (errΔ1 != nil) {
                 var perr = parseCloseError(errΔ1, false); if (perr != nil) {
@@ -427,14 +420,12 @@ public static void TestZeroByteRead(ж<testing.T> t) {
             if (err != nil) {
                 tΔ1.Fatal(err);
             }
-            var cʗ1 = c;
-            deferᶠ(cʗ1.Close, ref ᒐ);
+            deferᶠ(c.Close, ref ᒐ);
             var sc = ᐸꟷ(connc);
             if (sc == nil) {
                 return;
             }
-            var scʗ1 = sc;
-            deferᶠ(scʗ1.Close, ref ᒐ);
+            deferᶠ(sc.Close, ref ᒐ);
 
             if (Δruntime.GOOS == "windows"u8) {
                 // A zero byte read on Windows caused a wait for readability first.
@@ -466,13 +457,12 @@ public static void TestZeroByteRead(ж<testing.T> t) {
 internal static partial void withTCPConnPair(ж<testing.T> t, Func<ж<global::go.net_package.TCPConn>, error> peer1, Func<ж<global::go.net_package.TCPConn>, error> peer2) { GoFrame ᒐ = default; try {
     t.Helper();
     var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
-    var lnʗ1 = ln;
-    deferᶠ(lnʗ1.Close, ref ᒐ);
+    deferᶠ(ln.Close, ref ᒐ);
     var errc = new channel<error>(2);
     var errcʗ1 = errc;
-    var lnʗ2 = ln;
+    var lnʗ1 = ln;
     goǃ([GoFunc("withTCPConnPair.func1")] () => {
-        var (c1, err) = lnʗ2.Accept();
+        var (c1, err) = lnʗ1.Accept();
         if (err != nil) {
             errcʗ1.ᐸꟷ(err);
             return;
@@ -482,9 +472,9 @@ internal static partial void withTCPConnPair(ж<testing.T> t, Func<ж<global::go
         errcʗ1.ᐸꟷ(err);
     });
     var errcʗ2 = errc;
-    var lnʗ3 = ln;
+    var lnʗ2 = ln;
     goǃ([GoFunc("withTCPConnPair.func2")] () => {
-        var (c2, err) = Dial(tcpˢ, lnʗ3.Addr().String());
+        var (c2, err) = Dial(tcpˢ, lnʗ2.Addr().String());
         if (err != nil) {
             errcʗ2.ᐸꟷ(err);
             return;
@@ -654,8 +644,7 @@ public static partial void TestNotTemporaryRead(ж<testing.T> t) { GoFrame ᒐ =
     if (err != nil) {
         t.Fatal(err);
     }
-    var ssʗ1 = ss;
-    deferᶠ(ssʗ1.Close, ref ᒐ);
+    deferᶠ(ss.Close, ref ᒐ);
 
     (_, err) = ss.Read([0]);
     if (err == nil) {

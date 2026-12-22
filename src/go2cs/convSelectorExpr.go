@@ -1655,6 +1655,11 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 		return v.zeroSizeFieldStoreTarget(selectorExpr, accessor, plain)
 	}
 
+	// A store TARGET on a field of a slice's or string's header commits the header (see markHeaderFieldStores).
+	if store, ok := v.headerFieldStores[selectorExpr]; ok {
+		return v.headerFieldStoreTarget(selectorExpr, store)
+	}
+
 	// A POINTER-receiver method selected on a readonly zero-size field (`v.baseAny.Size()`) takes its `ref` receiver
 	// through the field's accessor, as a store target does (see markZeroSizeMethodReceiver).
 	v.markZeroSizeMethodReceiver(selectorExpr)
@@ -1730,7 +1735,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 	// (`I.M(nil)`) parses `(T)(x)(args)` as `(T)(x(args))` — invoking the uncast x first, CS0149 —
 	// unless the whole cast is `((T)(x))(args)`.
 	if sel, ok := v.info.Selections[selectorExpr]; ok && sel.Kind() == types.MethodExpr {
-		delegateType := convertToCSTypeName(v.getCSharpTypeName(v.info.TypeOf(selectorExpr)))
+		delegateType := v.getCSharpTypeName(v.info.TypeOf(selectorExpr))
 		methodName := v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))
 
 		// An INTERFACE method expression (`I.M`, runtime stack_test.go's `I.M(nil)` /
@@ -2015,7 +2020,8 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 				if _, recvIsPtr := types.Unalias(sig.Recv().Type()).(*types.Pointer); recvIsPtr {
 					if indexExpr, ok := selectorExpr.X.(*ast.IndexExpr); ok {
 						if ptr, ok := types.Unalias(v.info.TypeOf(indexExpr.X)).(*types.Pointer); ok {
-							if arrayType, ok := ptr.Elem().Underlying().(*types.Array); ok {
+							// An element that is itself a pointer is the receiver, not an address to take.
+							if arrayType, ok := ptr.Elem().Underlying().(*types.Array); ok && !isPointerType(arrayType.Elem()) {
 								elemTypeName := convertToCSTypeName(v.getScopeCheckedTypeName(arrayType.Elem()))
 
 								// The pointer RECEIVER itself has no box to call `at` on: it renders as
@@ -2604,6 +2610,11 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 						return fmt.Sprintf("(%s).%s", v.convExpr(renderedBase, nil), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 					}
 
+					// A slice's array read by a method with a value receiver renders as the array itself (sliceArrayRead.go).
+					if packageSliceArrayReads[callExpr] != sliceArrayNotRead {
+						return fmt.Sprintf("%s.%s", v.convExpr(renderedBase, nil), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
+					}
+
 					return fmt.Sprintf("(%s).Value.%s", v.convExpr(renderedBase, nil), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 				}
 			}
@@ -2640,7 +2651,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 						// Check if it's a receiver or parameter pointer variable
 						if selVar, ok := obj.(*types.Var); ok {
 							// If it's a receiver, skip dereferencing
-							if v.currentFuncSignature.Recv() == selVar {
+							if v.currentFuncSignature.Recv() == selVar && !v.pointerParamIsBoxedLocal(selVar) {
 								return fmt.Sprintf("%s.%s", v.convExpr(selectorExpr.X, nil), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 							}
 
@@ -3653,7 +3664,7 @@ func (v *Visitor) hoistReceiverTemp(recvExpr ast.Expr, deref bool, selectorExpr 
 		}
 
 		if deref {
-			initExpr = PointerDerefOp + initExpr
+			initExpr = derefReceiver(recvExpr, initExpr)
 
 			if ptr, ok := types.Unalias(recvType).Underlying().(*types.Pointer); ok {
 				recvType = ptr.Elem()
@@ -3693,7 +3704,7 @@ func (v *Visitor) hoistReceiverTemp(recvExpr ast.Expr, deref bool, selectorExpr 
 	}
 
 	if deref {
-		initExpr = PointerDerefOp + initExpr
+		initExpr = derefReceiver(recvExpr, initExpr)
 	}
 
 	v.declareReceiverCopy(tempName, initExpr, selectorExpr)
@@ -4261,7 +4272,7 @@ func (v *Visitor) declarePackageReceiverCopy(recvType types.Type, initExpr strin
 			v.globalDeclHoist.WriteString(v.newline)
 		}
 
-		v.globalDeclHoist.WriteString(fmt.Sprintf("%svar %s = %s;", v.indent(v.indentLevel), name, initExpr))
+		v.globalDeclHoist.WriteString(fmt.Sprintf("%svar %s = %s;", v.indent(v.packageSpillIndentLevel()), name, initExpr))
 
 		return name
 	}

@@ -78,14 +78,14 @@ Guarded by: `FuncLiteralOperand` (behavioral, Output compared with Go).
 same way inside a generic body, where the func's parameter is a type parameter, and in the unparenthesized
 spelling the compiler accepts and gofmt rewrites:
 
-<!-- source: src/tests/Behavioral/FuncTypeNilConversion/FuncTypeNilConversion.go:86, 123-124 -->
+<!-- source: src/tests/Behavioral/FuncTypeNilConversion/FuncTypeNilConversion.go:86, 125-126 -->
 ```go
 	d1 := func(int) int(nil)
 …
 func genericNil[T any]() func(T) T {
 	f := (func(T) T)(nil)
 ```
-<!-- source: src/tests/Behavioral/FuncTypeNilConversion/FuncTypeNilConversion.cs.target:46, 83-84 -->
+<!-- source: src/tests/Behavioral/FuncTypeNilConversion/FuncTypeNilConversion.cs.target:46, 85-86 -->
 ```csharp
     var d1 = (Func<nint, nint>)(default);
 …
@@ -97,7 +97,17 @@ A func-type literal is not a callee `isTypeConversion` classifies, so the conver
 call path. That path reads the target's parameters as the call's: it cast the nil to a type-parameter parameter,
 `(Func<T, T>)((T)(default))` (CS0030). The unparenthesized spelling put the type bare in front of the argument
 list, `Func<nint, nint>(default)`, which invokes a type (CS1955). A non-nil operand through the unparenthesized
-spelling, `func(int) int(f)`, takes the parenthesized spelling's cast too.
+spelling, `func(int) int(f)`, takes the parenthesized spelling's cast too. Where the conversion is called on the spot,
+the cast is grouped, because a C# cast binds looser than an argument list:
+
+<!-- source: src/tests/Behavioral/FuncTypeNilConversion/FuncTypeNilConversion.go:151 -->
+```go
+	fmt.Println("E1 called where converted:", (func(int) int)(double)(3), func(int) int(double)(4))
+```
+<!-- source: src/tests/Behavioral/FuncTypeNilConversion/FuncTypeNilConversion.cs.target:119 -->
+```csharp
+    fmt.Println("E1 called where converted:", ((Func<nint, nint>)(@double))(3), ((Func<nint, nint>)(@double))(4));
+```
 
 Guarded by: `FuncTypeNilConversion` (behavioral, Output compared with Go; its A arms cover the variadic targets).
 
@@ -279,6 +289,10 @@ and any `**T` slot (`atomic.Pointer[*T]`), all present in the corpus. (Guarded b
 `AtomicPointerToNil`: `Load`/`Store`/`Swap`/`CompareAndSwap` over a pointer to a nil `any`, two
 distinct `new(any)` sentinels, a pointer to a nil `*int`, and the genuinely-nil slot, output-compared
 vs `go run`. Before the fix the guard panics with a nil-pointer dereference on its second line.)
+
+`CompareAndSwap` compares Go pointers, not boxes: `&nodes[1]` written twice is one pointer and two `ж<T>` objects, and
+so is a pointer converted twice. The exchange itself compares references, so when it finds another box of the same
+pointer (`ж<T>`'s `==`) it is made again with the box it read. <!-- 2026-12-22, C1's probe of the converted array pointer for COORD: `p.Store(&nodes[1]); p.CompareAndSwap(&nodes[1], nil)` returned false and swapped nothing, so `for !p.CompareAndSwap(&nodes[1], x) {}` never ended. The same for `(*int)(n)`, `(*T2)(p)` and an array's converted pointer; a loop that passes the pointer it loaded was right. The CompareAndSwapPointer arms of doc_impl.cs compared pointers already. Guarded by the same row's "cas" lines and its free list. -->
 
 `(*T)(nil)` conversion **expressions** are where the canonical instance is *minted*, and pointer
 locals, parameters and fields keep plain `null` — their statically-typed world never needs the
@@ -679,9 +693,9 @@ A name whose declaration has a different head starts a new run, so the merge nev
 a package-level `StaticBox` pair) stands alone, and a name declared over several lines, such as a lifted
 anonymous struct or a func literal with a body, is left as written. The merge reads only the text the spec itself
 wrote: the post-pass first checks that the output ahead of the spec is unchanged, and declines otherwise.
-<!-- The merge: src/go2cs/visitValueSpec.go:2087
+<!-- The merge: src/go2cs/visitValueSpec.go:2138
      `func (v *Visitor) mergeMultiNameDeclarations(guard string, starts []int, names []string, commentAt int) {`;
-     the line it accepts: src/go2cs/visitValueSpec.go:2033
+     the line it accepts: src/go2cs/visitValueSpec.go:2084
      `func parseMultiNameDeclaration(segment, indent, name string, commentAt int) multiNameDeclaration {`.
      Guard: src/tests/Behavioral/MultiNameVarSpec (Tour visual-parity item 2). -->
 

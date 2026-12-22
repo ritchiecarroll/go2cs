@@ -148,7 +148,8 @@ func (v *Visitor) namedUnnamedStructComparison(binaryExpr *ast.BinaryExpr) (stri
 // namedUnnamedStructCase is namedUnnamedStructComparison for a switch, which writes its own
 // `tag == value` for each case: when one of the two is a named struct value and the other an unnamed
 // one it names the type the unnamed side is cast to, tells whether that side is the tag, and records
-// the pair for the cast.
+// the pair for the cast. A defined array, channel or pointer type beside the unnamed type below it
+// (namedOverUnnamed) takes the same cast, which its wrapper declares.
 func (v *Visitor) namedUnnamedStructCase(tag, value ast.Expr) (namedName string, tagIsUnnamed bool, ok bool) {
 	tagType := v.info.TypeOf(tag)
 	valueType := v.info.TypeOf(value)
@@ -166,6 +167,14 @@ func (v *Visitor) namedUnnamedStructCase(tag, value ast.Expr) (namedName string,
 	case isUnnamedStruct(types.Unalias(tagType)) && isNamedStruct(valueType):
 		unnamed, namedType, tagIsUnnamed = tag, valueType, true
 	default:
+		if named, ok := v.namedOverUnnamed(tagType, valueType); ok {
+			return convertToCSTypeName(v.getAliasQualifiedTypeName(named, false)), false, true
+		}
+
+		if named, ok := v.namedOverUnnamed(valueType, tagType); ok {
+			return convertToCSTypeName(v.getAliasQualifiedTypeName(named, false)), true, true
+		}
+
 		// Two lifts of one unnamed type: the cast names a lift, and the tag is the cast side when the
 		// value's lift is the one known here.
 		return v.structLiftComparisonCast(tag, value)
@@ -448,7 +457,8 @@ func (v *Visitor) recordNamedUnnamedStructMove(target, source types.Type) {
 func (v *Visitor) recordStructLiftMove(target, source types.Type) {
 	target, source = types.Unalias(target), types.Unalias(source)
 
-	if target == source || !types.Identical(target, source) || typeContainsTypeParams(target) || typeContainsTypeParams(source) {
+	// Identical types mention the same parameters, and a record is outside the scope of any of them.
+	if target == source || !types.Identical(target, source) || mentionsTypeParam(target, map[types.Type]bool{}) {
 		return
 	}
 

@@ -202,6 +202,42 @@ false, as in Go. Guarded by the `TypeParamCaseLabel` behavioral test (interface 
 pointer and anonymous-interface implementers; concrete arguments by identity, a named type included; a bound label
 beside `int`, `nil` and `default` cases; a multi-type clause; and the comma-ok form, output-compared vs Go).
 
+**A label that holds an unnamed array states its lengths.** `[2]int` and `[3]int` are two Go types and one C# type,
+`array<nint>`. A label of one array dimension keeps its type pattern and tests the length in the guard. Any other
+label that holds an unnamed array takes the `when`-guard form through `_<T>`, with the lengths an
+[assertion](empty-interface.md#an-assertion-states-the-array-lengths-of-its-type) to the type states:
+
+<!-- source: src/tests/Behavioral/AssertExactType/main.cs.target:184-205 -->
+```csharp
+    case array<nint> x when x.Length == 2: {
+        x = x.Clone();
+        return fmt.Sprint("[2]int ", x);
+    }
+    case array<nint> x when x.Length == 3: {
+        x = x.Clone();
+        return fmt.Sprint("[3]int ", x);
+    }
+    case {} Δx when Δx._<array<array<nint>>>(out var x, 2, 2): {
+        x = x.Clone();
+        return fmt.Sprint("[2][2]int ", x);
+    }
+    case {} Δx when Δx._<array<array<nint>>>(out var x, 2, 3): {
+        x = x.Clone();
+        return fmt.Sprint("[2][3]int ", x);
+    }
+    case {} Δx when Δx._<slice<array<nint>>>(out var x, 2): {
+        return fmt.Sprint("[][2]int ", len(x));
+    }
+    case {} Δx when Δx._<slice<array<nint>>>(out var x, 3): {
+        return fmt.Sprint("[][3]int ", len(x));
+    }
+```
+
+A func label states the lengths in its signature the same way (`out var f, "func([3])([2])"`), and a type-parameter
+label passes `Tᴀ.Dims` where the function carries an array-dims companion. Before, two labels that differ only in a
+length were one C# pattern twice (CS8120), and one such label alone took any length. Guarded by the `AssertExactType`
+behavioral test, output-compared vs Go.
+
 ---
 
 [← Expression Switch Statements](expression-switch.md) · [Index](README.md) · [Struct Types →](struct-types.md)

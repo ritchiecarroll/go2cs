@@ -69,13 +69,21 @@
   <!-- 2026-12-22, claude/c1-reflect-unsafe-pointer: reflectPointerToken (src/core/reflect/value_impl.cs) registered the
        Pointer object under its number where the registry needs what it points at. Held by the row
        InterfaceHeaderPointerFamily, "UnsafePointer of an unsafe.Pointer Value" and "unsafe.Pointer rebuilt after %p",
-       both red without the fix. 1.26.11.1 has the same registration, by reading. -->
+       both red without the fix. Published 1.26.11.1, run 2026-12-22: false on
+       every route. -->
 - **A type defined as `unsafe.Pointer` reflects as one.** For `type P unsafe.Pointer`, `reflect` says
   `Kind() == reflect.UnsafePointer`, where it said `reflect.Struct`, so `fmt` prints a `P` as the pointer and not in
   braces, and `IsNil`, `Pointer`, `UnsafePointer` and `ConvertibleTo` answer as Go does. `reflect.Value.SetPointer`,
   which panicked, stores the pointer, for a `P` and for an `unsafe.Pointer`.
   <!-- 2026-12-22, claude/c1-unsafe-pointer-kind: GoReflect.KindOf and ZeroValueOf (golib), reflectPointerToken and a
        hand-owned SetPointer (src/core/reflect/value_impl.cs). The row: NamedUnsafePointerReflect. -->
+- **A pointer to an array converted to a pointer to another array type is the same pointer.** With `type arr [3]int` and
+  `var b arr`, `(*[3]int)(&b)` reached `b`'s elements but was equal to no other pointer, `unsafe.Pointer` and `weak.Make`
+  of it did not name `b`, and a nil `*arr` converted this way panicked. `(*arr)(&a)` for `a` a `[3]int`, and
+  `*(*[3]int)(&h.s) = v` in a file that does not import `unsafe`, did not compile. All of them now do what Go does, and
+  so does the same conversion made with `reflect.Value.Convert`.
+  <!-- 2026-12-22, claude/c1-array-pointer-conversion-own: src/core/golib/ж.SharedArrayBox.cs, IGoArrayStorage.cs,
+       src/go2cs/arrayPointerConversion.go. The rows: ArrayPointerConversion; GolibTests SharedArrayPointerTests. -->
 - **`%p` prints the number `unsafe.Pointer(p)` carries.** `fmt`'s `%p`, `reflect.Value`'s
   `Pointer` and `UnsafePointer`, and the order `fmt` prints a map with pointer keys in, now read the same number as
   `unsafe.Pointer(p)`, so `fmt.Sprintf("%p", p) == fmt.Sprintf("%v", unsafe.Pointer(p))` holds as in Go. A pointer to
@@ -333,6 +341,14 @@
          961eca583c, 14 sites, CS1061/CS1929; behavioral DefinedTypePointerFields. The text:
          ConversionStrategies-Reference/pointers.md, "A DEFINED type over a struct takes the properties of the
          struct beneath". -->
+  - A func type declared inside a function compiles whatever it mentions: another local type or an unexported one, in an
+    exported function, or itself, `type step func(int) step`. So do a func type whose unnamed parameter is a struct
+    literal, and a conversion called on the spot, `(func(int) int)(f)(3)`. A conversion to an interface literal,
+    `interface{ Sum() int }(x)`, compiles beside a type defined over the same literal.
+    <!-- 2026-12-22 (C1): claude/c1-func-type-folds. CS0058, CS0059 and CS0246 before; Go source in the C#; CS0246 and
+         CS0149; the literal reached the C# as Go source. Rows LocalFuncTypeDeclarations, FuncTypeNilConversion and
+         ConversionOnlyInterfaceLiteral, output-compared with Go. The text:
+         ConversionStrategies-Reference/struct-types.md and nil-and-zero-values.md. -->
   - An interface read as Go's two words through `unsafe`, `(*eface)(unsafe.Pointer(&i))`, gives the type word
     reflect hands out and the data word, and a header written back whole rebuilds the interface, as protobuf and
     reflect2 do. A pointer cast to a defined type over its first field, `(*messageState)(unsafe.Pointer(m))`, views

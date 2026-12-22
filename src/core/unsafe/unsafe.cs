@@ -726,14 +726,14 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (PointerVariableView<T>((nuint)number.Value) is { } view)
             return view;
 
-        return ж<T>.FromNumber(number, p.m_retainedSource);
+        return ж<T>.FromNumber(number, p.m_retainedSource, bare: p.m_retainedSource is null);
     }
 
     // The same conversion for an operand that is already a number: the number conversion, unchanged.
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
     public static ж<T> To<T>(uintptr number)
     {
-        return PointerVariableView<T>((nuint)number.Value) ?? ж<T>.FromNumber(number, carried: null);
+        return PointerVariableView<T>((nuint)number.Value) ?? ж<T>.FromNumber(number, carried: null, bare: true);
     }
 
     // ---- Go's `(*A)(p)[lo:hi]`, A an array type and p an unsafe.Pointer: the VIEW doors (door A) ----
@@ -1002,7 +1002,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (p.m_retainedSource is ж<array<E>> itself && NamesAManagedSourceByAddress(p, out _))
             return itself;
 
-        return ж<array<E>>.FromNumber(BaseOf(p), p.m_retainedSource, (nint)length, KeptArrayOpener<E>.Open);
+        return ж<array<E>>.FromNumber(BaseOf(p), p.m_retainedSource, (nint)length, KeptArrayOpener<E>.Open, bare: p.m_retainedSource is null);
     }
 
     // The window door for E, or null for an E that holds a reference (whose window is not this door's to open).
@@ -1042,8 +1042,9 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
                 if (NativeDerivation.KeptResolved(resolved, aliasesAnOrderToken: false) is not { } holder)
                     return builtin.NativeArrayPointer<E>(address, length, NativeDerivation.Kept(carried));
 
-                // A Go value of another type: a window only over the bytes it holds still from this address.
-                return holder is IHeldStorage storage && storage.HeldBytesFrom(address) is var room and not 0 && room >= bytes
+                // A Go value of another type: a window only over the bytes it holds still from this address, or, for a
+                // number the program made, over as many as the program names, as unsafe.Slice does.
+                return holder is IHeldStorage storage && storage.HeldBytesFrom(address) is var room and not 0 && (room >= bytes || storage.NamedByNumber)
                     ? builtin.NativeArrayPointer<E>(address, length, holder)
                     : null;
             }
@@ -2076,6 +2077,18 @@ public static uintptr Sizeof<T>(T x) {
 public static uintptr Offsetof(Type structType, string fieldName) {
     // A field stored as a layout twin keeps its Go name on its [GoTwinField], not as its C# name; the twin has the
     // generic struct's layout, so its offset is the Go field's.
+    //
+    // Go's own offset, from the layout Sizeof and reflect use. The CLR's places a type argument that holds a reference
+    // first, so in a generic struct over a string the two differ, and Marshal refuses some generic structs outright.
+    if (GoReflect.GoFieldOffsets(structType) is { } offsets) {
+        GoReflect.GoFieldInfo[] fields = GoReflect.GoFields(structType);
+
+        for (int i = 0; i < fields.Length; i++) {
+            if (fields[i].Name == fieldName)
+                return (uintptr)(nuint)offsets[i];
+        }
+    }
+
     string storageName = GoReflect.GoFieldNamed(structType, fieldName)?.Name ?? fieldName;
     return (uintptr)Marshal.OffsetOf(structType, storageName);
 }
@@ -2427,7 +2440,7 @@ public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.N
         // knows, so a slice past it would read and write whatever object lies next on the heap (HeldSlice).
         object? derivedFrom = NativeDerivation.Kept(ptr);
 
-        if (HeldObjectOf(ptr, derivedFrom, out nuint first, out nuint end) &&
+        if (HeldObjectOf(ptr, derivedFrom, out nuint first, out nuint end) && NativeDerivation.HeldSource(derivedFrom) is not { NamedByNumber: true } &&
             (ptr.NativeAddress < first || ptr.NativeAddress > end || end - ptr.NativeAddress < (nuint)n * (nuint)System.Runtime.CompilerServices.Unsafe.SizeOf<T>()))
             throw PastTheEnd<T>(n);
 
@@ -2450,6 +2463,10 @@ public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.N
     // A pointer to an ARRAY of T, read as a pointer to its first element: `unsafe.Slice((*byte)(unsafe.Pointer(&a)), 4)`
     // with a a [4]byte, a defined array, or a window on a slice. The slice is a window on the array's own storage.
     if (ArrayWindow(ptr, n, out window))
+        return window;
+
+    // A number field of a struct that holds references, and its bytes: the object is held by a pin that does not refuse it.
+    if (FieldSlice(ptr, n, out window))
         return window;
 
     // The bytes of a variable or an element, `unsafe.Slice((*byte)(unsafe.Pointer(&k)), 8)`: asked of k's own box.
@@ -2522,6 +2539,25 @@ private static bool ArrayWindow<T>(ж<T> ptr, int n, out slice<T> window) {
         first is IReinterpretSource other && ReinterpretWindow.TryGetFrom(other, n, out window);
 }
 
+// The slice over the n elements at a field of a struct that holds references, `unsafe.Slice((*byte)(unsafe.Pointer(&st.seq)),
+// 4)` with a string beside seq, or a field of such an element, `&recs[1].n` (FieldHold.cs). No pointer kind can pin the
+// object, so the slice holds it, once however many slices there are. The bound is the outermost value around the field that
+// holds no reference, `&w.in.a` to the end of `w.in`: its layout is Go's. The CLR may lay out a struct that holds references
+// in another order than Go, and what follows that value is then not Go's next field.
+private static bool FieldSlice<T>(ж<T> ptr, int n, out slice<T> window) {
+    window = default;
+
+    if (n < 1 || System.Runtime.CompilerServices.RuntimeHelpers.IsReferenceOrContainsReferences<T>() || GoSliceLimit.IsZeroSize<T>() || ptr.IsNative ||
+        ReinterpretAliasing.UltimateRoot(ptr) is not IFieldHolder root || root.HoldField(ptr) is not { } hold)
+        return false;
+
+    if (hold.End - hold.Address < (nuint)n * (nuint)System.Runtime.CompilerServices.Unsafe.SizeOf<T>())
+        throw new PanicException((@string)$"go2cs: unsafe.Slice of {GoReflect.GoTypeName(typeof(T))}: length {n} passes the end of the field ptr points into (its struct holds references, and its other fields may lie in another order here than in Go)");
+
+    window = slice<T>.OverNativeMemory(hold.Address, n, n, NativeSliceAnchors<T>.For(hold));
+    return true;
+}
+
 // The slice over the n elements at a VIEW of a Go value, `(*byte)(unsafe.Pointer(&k))`, held by the value's own box. The cast
 // makes a new view at every evaluation, and a view held for its own sake pinned and registered k again at each one (1.1 us
 // a call where the copy took 0.2; i9's measurement, 2026-12-22). A view is its root's storage from the root's first byte
@@ -2569,16 +2605,26 @@ private static slice<T> HeldSlice<T>(ж<T> ptr, int n) {
         holder = ManagedPointerTokens.IsTaggedToken(address) ? null : ManagedPointerTokens.Resolve(address);
     }
     else if (ptr.NativeIdentity is var native and not 0) {
-        // An element or a field of a view of native memory: `&p[0]`, p a *[N]T over a C block.
-        return slice<T>.OverNativeMemory(native, n, n, NativeSliceAnchors<T>.For(NativeDerivation.Kept(ptr)));
+        // An element or a field of a view of native memory: `&p[0]`, p a *[N]T over a C block. A view cut over a Go value ends
+        // where the value does, for a slice made from the view's own element too.
+        object? kept = NativeDerivation.Kept(ptr);
+
+        if (NativeDerivation.HeldSource(kept) is { NamedByNumber: false } origin && HeldObject(origin, out nuint first, out nuint last) &&
+            (native < first || native > last || last - native < (nuint)n * (nuint)System.Runtime.CompilerServices.Unsafe.SizeOf<T>()))
+            throw PastTheEnd<T>(n);
+
+        return slice<T>.OverNativeMemory(native, n, n, NativeSliceAnchors<T>.For(kept));
     }
     else if (ptr.StorageKind is PointerStorage.Pinnable) {
         holder = ptr;
         address = (nuint)((uintptr)ptr).Value;
     }
 
+    // A length past the storage's end is the program's own claim when it made the pointer from a number: Go checks neither
+    // the object nor the page, so the slice is the memory from there on, whatever it is, and only a read past the end reads
+    // what is not the object's (IHeldStorage.NamedByNumber).
     if (holder is IHeldStorage storage && storage.HeldBytesFrom(address) != 0 && HeldObject(storage, out _, out nuint end)) {
-        if (end - address < (nuint)n * (nuint)System.Runtime.CompilerServices.Unsafe.SizeOf<T>())
+        if (end - address < (nuint)n * (nuint)System.Runtime.CompilerServices.Unsafe.SizeOf<T>() && !storage.NamedByNumber)
             throw PastTheEnd<T>(n);
 
         return slice<T>.OverNativeMemory(address, n, n, NativeSliceAnchors<T>.For(holder));
@@ -2591,6 +2637,9 @@ private static slice<T> HeldSlice<T>(ж<T> ptr, int n) {
 // `unsafe.Slice((*uint16)(unsafe.Pointer((*[2]byte)(bs))), 4)` reaches past the array and stays inside bs's storage, as Go
 // allows, where TryHeldExtent ends with the array.
 private static bool HeldObject(IHeldStorage storage, out nuint first, out nuint end) {
+    if (storage is FieldHold)
+        return storage.TryHeldExtent(out first, out end);
+
     end = 0;
 
     if (!storage.TryHeldTarget(out object target, out first, out _, out _) || target is not System.Array held)
@@ -2620,7 +2669,7 @@ private static bool HeldObjectOf(object pointer, object? derivedFrom, out nuint 
 }
 
 private static PanicException PastTheEnd<T>(int n) =>
-    new((@string)$"go2cs: unsafe.Slice of {GoReflect.GoTypeName(typeof(T))}: length {n} passes the end of the Go array or variable ptr points into (go2cs keeps each inner array of an array of arrays in storage of its own)");
+    new((@string)$"go2cs: unsafe.Slice of {GoReflect.GoTypeName(typeof(T))}: length {n} passes the end of the Go array or variable ptr points into (go2cs keeps an array inside another array or a struct in storage of its own)");
 
 // Whether T is a Go pointer, ж<E>: a pure type query, decided once per T.
 private static class NativePointerElement<T> {

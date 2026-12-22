@@ -1591,8 +1591,8 @@ public static partial class builtin
             return;
         }
 
-        for (int i = 0; i < span.Length; i++)
-            span[i] = GoZero(span[i]);
+        // Each in its own storage, as Go's clear writes the zeros: a view taken from an element beforehand still names it.
+        GoElementCopy.ZeroInPlace(span);
     }
 
     /// <summary>
@@ -3515,8 +3515,8 @@ public static partial class builtin
             null => "(0x0,0x0)",
             bool value => value ? "true" : "false",
             // A pointer prints its ADDRESS whatever its methods: gc's printpointer never calls String().
-            IPrintPointer pointer => pointer.PrintPointer(),
-            _ => GoPrintText.Text(arg) ?? arg.ToString()
+            IPrintPointer pointer => GoPrintText.NilText(arg) ?? pointer.PrintPointer(),
+            _ => GoPrintText.NilText(arg) ?? GoPrintText.Text(arg) ?? arg.ToString()
         };
     }
 
@@ -3615,7 +3615,7 @@ public static partial class builtin
     {
         if (!typeof(T).IsInterface)
         {
-            if (typeof(T) != typeof(object) && target is T typed)
+            if (typeof(T) != typeof(object) && target is T typed && IsExactFunc(typed))
             {
                 value = AssertedCopy(typed);
                 return true;
@@ -3690,7 +3690,7 @@ public static partial class builtin
             return true;
         }
 
-        if (target is T typedTarget)
+        if (target is T typedTarget && IsExactFunc(typedTarget))
         {
             value = AssertedCopy(typedTarget);
             return true;
@@ -3749,7 +3749,7 @@ public static partial class builtin
         // wrapping a copy; a type assert back to the struct type (`s.(T)`) unwraps to that copy,
         // which is the interface value's Go dynamic value. Same placement and reasoning as the
         // pointer tier above.
-        if (isAdapter && target is IValueAdapter { Value: T wrapped })
+        if (isAdapter && target is IValueAdapter { Value: T wrapped } && IsExactFunc(wrapped))
         {
             value = AssertedCopy(wrapped);
             return true;
@@ -4557,9 +4557,14 @@ public static partial class builtin
         // Check if both are the same type. A nil func is a typed value inside an interface that reaches here as a
         // carrier, not as its func type (equalityDynamicType), so it meets the same type match and the same
         // comparability gate as any other func value: Go panics comparing two of one func type, nil or not.
-        Type leftType = equalityDynamicType(left);
+        Type leftType = equalityDynamicType(left), rightType = equalityDynamicType(right);
 
-        if (leftType != equalityDynamicType(right))
+        // Two lifts of one anonymous struct type are one Go type (GoReflect.AnonymousStructs.cs), as the assertion has it.
+        bool twoLifts = leftType != rightType;
+
+        // An int or a string against anything else is the common mismatch, and never such a pair: it skips the lookup.
+        if (twoLifts && (left is nint or @string || right is nint or @string || !leftType.IsValueType || !rightType.IsValueType ||
+            !GoReflect.AreIdenticalAnonymousStructs(leftType, rightType)))
             return false;
 
         // Go's `==` on two interface values PANICS when their shared dynamic type has no equal
@@ -4577,6 +4582,9 @@ public static partial class builtin
         // admitted, so a panic raised here is a panic Go raises too.
         if (!isComparableType(leftType))
             throw RuntimeErrorPanic.ComparingUncomparableType(uncomparableTypeName(leftType, left));
+
+        if (twoLifts)
+            return GoReflect.AnonymousStructsEqual(left, right);
 
         // THE TYPED PATH. Both sides are one comparable type here, so the type's own `==` decides, called in
         // compiled code: a generated type (go2cs-gen's struct and inherited-type templates) and golib's own

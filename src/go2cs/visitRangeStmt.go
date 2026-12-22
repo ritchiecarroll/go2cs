@@ -403,7 +403,7 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 	context.format.useNewLine = false
 
 	if rangeStmt.Key != nil {
-		keyExpr = v.convExpr(rangeStmt.Key, nil)
+		keyExpr = v.convExpr(rangeStmt.Key, rangeTargetContexts(rangeStmt.Key))
 		assignVars = rangeStmt.Tok == token.ASSIGN || v.sharedVarRanges[rangeStmt]
 	}
 
@@ -412,7 +412,7 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 	}
 
 	if rangeStmt.Value != nil {
-		valExpr = v.convExpr(rangeStmt.Value, nil)
+		valExpr = v.convExpr(rangeStmt.Value, rangeTargetContexts(rangeStmt.Value))
 	}
 
 	// A range ASSIGNMENT into a pointer parameter repoints it (`for _, n = range n.kids`), so it
@@ -703,7 +703,7 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 					decl = "var "
 				}
 
-				innerPrefix += fmt.Sprintf("%s%s%s%s = %s;", v.newline, v.indent(v.indentLevel+1), decl, valExpr, tempValExpr)
+				innerPrefix = v.rangePairStores(rangeStmt, innerPrefix, fmt.Sprintf("%s%s%s%s = %s;", v.newline, v.indent(v.indentLevel+1), decl, valExpr, tempValExpr))
 			}
 
 			v.writeOutput("foreach (%s(%s%s, %s%s) in %s%s)", varInit, keyType, tempKeyExpr, valType, tempValExpr, rangeExpr, ptrDeref)
@@ -788,11 +788,11 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 		rangeTypeArgs := ""
 
 		if rangeIsNamedType {
-			// The method-group conversion binds golib's Action<Func<…>> overloads, but C#
-			// cannot infer T from a method group's PARAMETERS — spell the type arguments out
-			// from the yield signature: `range<nint>(countdown(5).Invoke)`.
 			invokeSuffix = ".Invoke"
+		}
 
+		if rangeIsNamedType || v.exprIsMethodGroup(rangeStmt.X) {
+			// C# cannot infer T from a method group's PARAMETERS: `range<nint>(countdown(5).Invoke)`, `range<nint>(seq)`.
 			if sig, ok := rangeType.(*types.Signature); ok && sig.Params().Len() == 1 {
 				if yieldSig, ok := sig.Params().At(0).Type().Underlying().(*types.Signature); ok && yieldSig.Params().Len() > 0 {
 					var elems []string
@@ -832,7 +832,7 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 
 				bodyIndent := v.indent(v.indentLevel + 1)
 				context.innerPrefix = fmt.Sprintf("%s%s%s%s", v.newline, bodyIndent, rangeBoxSeed(keyHeapDecl, keyExpr, iterExpr, v.newline+bodyIndent), v.newline)
-			} else if keyNeedsCopy {
+			} else if keyNeedsCopy || assignVars && keyExpr != "_" {
 				// A yielded variable the body WRITES (go/build/constraint's `lit = lit[len("!"):]`)
 				// takes the iterate-a-temp escape the slice/array/map arm applies: a foreach
 				// iteration variable is read-only (CS1656). No trailing newline: the copy is not in
@@ -847,7 +847,7 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 				}
 
 				bodyIndent := v.indent(v.indentLevel + 1)
-				context.innerPrefix = fmt.Sprintf("%s%s%s%s = %s;", v.newline, bodyIndent, decl, keyExpr, iterExpr)
+				context.innerPrefix = v.yieldedVarCopy(assignVars, rangeStmt.Key, bodyIndent+decl, keyExpr, iterExpr)
 			}
 
 			v.writeOutput("foreach (%s%s in range%s(%s%s%s))", keyType, iterExpr, rangeTypeArgs, rangeExpr, ptrDeref, invokeSuffix)
@@ -860,7 +860,7 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 			if keyHeapDecl != "" {
 				kExpr = v.getTempVarName("i")
 				innerPrefix += fmt.Sprintf("%s%s%s", v.newline, bodyIndent, rangeBoxSeed(keyHeapDecl, keyExpr, kExpr, v.newline+bodyIndent))
-			} else if keyNeedsCopy {
+			} else if keyNeedsCopy || assignVars && keyExpr != "_" {
 				// A written yielded variable iterates a temp, as in the single-value arm.
 				kExpr = v.getTempVarName("i")
 				decl := "var "
@@ -870,13 +870,13 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 					decl = ""
 				}
 
-				innerPrefix += fmt.Sprintf("%s%s%s%s = %s;", v.newline, bodyIndent, decl, keyExpr, kExpr)
+				innerPrefix += v.yieldedVarCopy(assignVars, rangeStmt.Key, bodyIndent+decl, keyExpr, kExpr)
 			}
 
 			if valHeapDecl != "" {
 				vExpr = v.getTempVarName("v")
 				innerPrefix += fmt.Sprintf("%s%s%s", v.newline, bodyIndent, rangeBoxSeed(valHeapDecl, valExpr, vExpr, v.newline+bodyIndent))
-			} else if valNeedsCopy {
+			} else if valNeedsCopy || assignVars && valExpr != "_" {
 				vExpr = v.getTempVarName("v")
 				decl := "var "
 
@@ -885,7 +885,7 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 					decl = ""
 				}
 
-				innerPrefix += fmt.Sprintf("%s%s%s%s = %s;", v.newline, bodyIndent, decl, valExpr, vExpr)
+				innerPrefix += v.yieldedVarCopy(assignVars, rangeStmt.Value, bodyIndent+decl, valExpr, vExpr)
 			}
 
 			// The blank line after the prologue stays only where a box opened it; a bare copy
@@ -954,19 +954,28 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 
 		arrayType, isArrayPointee := rangeType.Underlying().(*types.Array)
 
+		unevaluatedLength, isUnevaluated := int64(0), false
+
+		if !rangedThroughPointer && rangeStmt.Value == nil {
+			unevaluatedLength, isUnevaluated = v.unevaluatedArrayLength(rangeStmt.X)
+		}
+
 		switch {
+		case isUnevaluated:
+			// `for i := range h.a` through a pointer that may be nil: Go does not evaluate h.a (arrayLengthFold.go).
+			v.writeOutput("foreach (%s%s in range(%s%s))", decl, iterExpr, v.goTextComment(rangeStmt.X), csNintLiteral(unevaluatedLength))
 		case isArrayPointee && rangedThroughPointer && derefdValue:
-			v.writeOutput("foreach (%s%s in range(%d))", decl, iterExpr, arrayType.Len())
+			v.writeOutput("foreach (%s%s in range(%s%d))", decl, iterExpr, v.goTextComment(rangeStmt.X), arrayType.Len())
 		case isArrayPointee && v.isInlineArrayExpr(rangeStmt.X) && !v.exprHasCallOrReceive(rangeStmt.X):
 			// An inline array (a go.arrays member, inlineArrayEmission.go) ranges its constant length: golib's len
 			// cannot see the family, and Go does not evaluate this operand.
-			v.writeOutput("foreach (%s%s in range(%d))", decl, iterExpr, arrayType.Len())
+			v.writeOutput("foreach (%s%s in range(%s%d))", decl, iterExpr, v.goTextComment(rangeStmt.X), arrayType.Len())
 		case isArrayPointee && !rangedThroughPointer && v.arrayPointerConversionIsUnevaluated(rangeStmt.X):
 			// `for i := range *(*A)(p)`: the type's length, and no memory (arrayPointerElementDoor.go).
-			v.writeOutput("foreach (%s%s in range(%d))", decl, iterExpr, arrayType.Len())
+			v.writeOutput("foreach (%s%s in range(%s%d))", decl, iterExpr, v.goTextComment(rangeStmt.X), arrayType.Len())
 		case isArrayPointee && !rangedThroughPointer && v.nativeFieldArrayViewDerefIsUnevaluated(rangeStmt.X):
 			// `for i := range *p`, p a field view: the same (nativeFieldArrayView.go).
-			v.writeOutput("foreach (%s%s in range(%d))", decl, iterExpr, arrayType.Len())
+			v.writeOutput("foreach (%s%s in range(%s%d))", decl, iterExpr, v.goTextComment(rangeStmt.X), arrayType.Len())
 		case isArrayPointee && rangedThroughPointer && ptrDeref != "":
 			v.writeOutput("foreach (%s%s in range(%s, %d))", decl, iterExpr, rangeExpr, arrayType.Len())
 		default:
@@ -1006,7 +1015,7 @@ func (v *Visitor) visitRangeStmt(rangeStmt *ast.RangeStmt, target LabeledStmtCon
 					valType = v.getCSharpTypeName(v.getExprType(rangeStmt.Value)) + " "
 				}
 
-				innerPrefix += v.rangeAssignVar(rangeStmt.Value, valExpr, tempValExpr, valCloneSuffix)
+				innerPrefix = v.rangePairStores(rangeStmt, innerPrefix, v.rangeAssignVar(rangeStmt.Value, valExpr, tempValExpr, valCloneSuffix))
 			}
 
 			v.writeOutput("foreach (%s(%s%s, %s%s) in %s)", varInit, keyType, tempKeyExpr, valType, tempValExpr, pairExpr)
@@ -1243,7 +1252,7 @@ func isYieldFunc(t types.Type) int {
 // (valueAssignMethod; DESIGN-array-reassign-in-place.md §8 C5), so a slice or a pointer taken from it before the loop
 // sees each element, as in Go; any other variable is stored, with the clone suffix the caller computed.
 func (v *Visitor) rangeAssignVar(goExpr ast.Expr, rendered, temp, cloneSuffix string) string {
-	if method := valueAssignMethod(v.info.TypeOf(goExpr)); method != "" {
+	if method := valueAssignMethod(v.info.TypeOf(goExpr)); method != "" && !v.selectMapElementTarget(goExpr) {
 		return fmt.Sprintf("%s%s%s;", v.newline, v.indent(v.indentLevel+1), valueAssignCall(method, valueAssignTarget(goExpr, v.info.TypeOf(goExpr), rendered), temp))
 	}
 
@@ -1311,4 +1320,27 @@ func rangeBoxSeed(heapDecl, name, value, lineIndent string) string {
 		}
 	}
 	return heapDecl + lineIndent + name + " = " + value + ";"
+}
+
+// rangeTargetContexts marks an index expression in a range clause (`for m[string(b)] = range s`) as the assignment
+// target it is, so a map stores its own copy of the key (see IndexExprContext.isAssignmentTarget).
+func rangeTargetContexts(target ast.Expr) []ExprContext {
+	if _, isIndex := target.(*ast.IndexExpr); !isIndex {
+		return nil
+	}
+
+	indexContext := DefaultIndexExprContext()
+	indexContext.isAssignmentTarget = true
+
+	return []ExprContext{indexContext}
+}
+
+// yieldedVarCopy copies the temp a range over a function iterates into the clause's variable: an assignment where the
+// clause assigns one that exists (`for x = range seq`), else its declaration, which lead opens (indent and `var`).
+func (v *Visitor) yieldedVarCopy(assignVars bool, goExpr ast.Expr, lead, rendered, temp string) string {
+	if assignVars {
+		return v.rangeAssignVar(goExpr, rendered, temp, "")
+	}
+
+	return fmt.Sprintf("%s%s%s = %s;", v.newline, lead, rendered, temp)
 }

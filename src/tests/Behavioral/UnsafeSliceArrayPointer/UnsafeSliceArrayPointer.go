@@ -4,7 +4,9 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
+	"hash/crc32"
 	"runtime"
 	"unsafe"
 )
@@ -170,10 +172,302 @@ func elements() {
 	fmt.Println("after a collection", b[0], b[8], pts)
 }
 
+type record struct {
+	n    int32
+	name [12]byte
+	tail int32
+}
+
+const text = "a string constant\x00and more\x00"
+
+// strlen is modernc.org/libc's: a view to the end of the page, read up to the NUL.
+func strlen(s uintptr) uintptr {
+	p := s
+	for {
+		chunk := 4096 - p%4096
+		b := unsafe.Slice((*byte)(unsafe.Pointer(p)), chunk)
+		if i := bytes.IndexByte(b, 0); i >= 0 {
+			return p + uintptr(i) - s
+		}
+		p += chunk
+	}
+}
+
+func goString(s uintptr) string {
+	n := strlen(s)
+	return string((*[1 << 30]byte)(unsafe.Pointer(s))[:n:n])
+}
+
+func goString2(s uintptr) string { return unsafe.String((*byte)(unsafe.Pointer(s)), strlen(s)) }
+
+func attempt(name string, f func()) {
+	defer func() {
+		if r := recover(); r != nil {
+			fmt.Println(name, "PANIC")
+		}
+	}()
+	f()
+}
+
+// numbers: a pointer made from a number may name a length past its object, as C code does (modernc.org/libc).
+func numbers() {
+	attempt("constant", func() {
+		p := uintptr(unsafe.Pointer(unsafe.StringData(text)))
+		fmt.Println("constant", strlen(p), goString(p), goString2(p), strlen(p+2), goString(p+18))
+	})
+	attempt("bytes", func() {
+		b := []byte("hello\x00world\x00")
+		p := uintptr(unsafe.Pointer(&b[0]))
+		fmt.Println("bytes", strlen(p), goString(p), strlen(p+6), goString2(p+6))
+		w := unsafe.Slice((*byte)(unsafe.Pointer(p)), 4096-p%4096)
+		w[1] = 'E'
+		b[2] = 'L'
+		fmt.Println("shared", string(b[:5]), string(w[:5]))
+		x := (*int8)(unsafe.Pointer(p))
+		y := unsafe.Slice((*byte)(unsafe.Pointer(x)), 4096-p%4096)
+		y[0] = 'H'
+		fmt.Println("through int8", string(b[:5]))
+		runtime.KeepAlive(b)
+	})
+	attempt("field", func() {
+		r := &record{n: 1, tail: 7}
+		copy(r.name[:], "field\x00")
+		p := uintptr(unsafe.Pointer(&r.name[0]))
+		fmt.Println("field", strlen(p), goString(p))
+		q := uintptr(unsafe.Pointer(&r.name))
+		fmt.Println("field array", strlen(q), goString2(q))
+		runtime.KeepAlive(r)
+	})
+	attempt("words", func() {
+		k := uint64(0x0000000044434241)
+		p := uintptr(unsafe.Pointer(&k))
+		fmt.Println("words", strlen(p), goString(p))
+		runtime.KeepAlive(&k)
+	})
+	attempt("kept array", func() {
+		b := []byte("kept\x00")
+		p := uintptr(unsafe.Pointer(&b[0]))
+		x := (*[1 << 30]byte)(unsafe.Pointer(p))
+		fmt.Println("kept array", string(x[:4:4]))
+		fmt.Println("kept array", x[1])
+		runtime.KeepAlive(b)
+	})
+	attempt("words over bytes", func() {
+		b := make([]byte, 16)
+		p := uintptr(unsafe.Pointer(&b[0]))
+		u := unsafe.Slice((*uint32)(unsafe.Pointer(p)), 1024)
+		u[1] = 0x01020304
+		q := (*uint32)(unsafe.Pointer(p))
+		z := unsafe.Slice((*uint16)(unsafe.Pointer(q)), 1024)
+		fmt.Println("words over bytes", b, z[2])
+		runtime.KeepAlive(b)
+	})
+	attempt("last bytes of a page", func() {
+		b := make([]byte, 3*4096)
+		p := uintptr(unsafe.Pointer(&b[0]))
+		end := (p+4095)&^4095 + 4096
+		i := int(end - p)
+		copy(b[i-3:], "xyz-over\x00")
+		s := uintptr(unsafe.Pointer(&b[i-3]))
+		fmt.Println("page", s%4096, strlen(s), goString(s))
+		runtime.KeepAlive(b)
+	})
+}
+
+type point struct{ x, y int32 }
+
+type state struct {
+	seq   uint32
+	items []int
+	name  string
+	n     int64
+	in    point
+	f     float64
+	flag  bool
+	last  uint16
+}
+
+type outer struct {
+	label string
+	st    state
+	m     map[string]int
+}
+
+type inside struct {
+	a, b uint32
+	p    point
+}
+
+type wide struct {
+	n    int64
+	name string
+	m    int64
+	in   inside
+}
+
+type embedded struct {
+	*outer
+	state
+	k uint32
+}
+
+type rec struct {
+	name string
+	n    uint32
+	next *rec
+	w    [2]uint64
+}
+
+var global = state{seq: 0x0a0b0c0d, items: []int{1}, n: 5}
+
+func bytes4(p *uint32) []byte { return unsafe.Slice((*byte)(unsafe.Pointer(p)), 4) }
+
+func sum(p *int64) uint32 {
+	return crc32.ChecksumIEEE(unsafe.Slice((*byte)(unsafe.Pointer(p)), unsafe.Sizeof(*p)))
+}
+
+// churn moves what nothing holds still.
+func churn() {
+	var keep [][]byte
+	for i := 0; i < 2000; i++ {
+		b := make([]byte, 512)
+		if i%4 == 0 {
+			keep = append(keep, b)
+		}
+	}
+	runtime.GC()
+	runtime.KeepAlive(keep)
+}
+
+// fields: a number field of a struct that holds references, its bytes and its own slice, held still for as long as either lives.
+func fields() {
+	st := &state{seq: 0x01020304, items: []int{7, 8}, name: "st", n: -2, in: point{3, 4}, f: 1.5, flag: true, last: 9}
+	attempt("first field", func() {
+		b := unsafe.Slice((*byte)(unsafe.Pointer(&st.seq)), 4)
+		fmt.Println("first field", b)
+		b[0] = 0xff
+		st.seq += 0x100
+		churn()
+		b[3] = 9
+		fmt.Printf("both ways %x %v %v %v\n", st.seq, b, st.items, st.name)
+	})
+	attempt("later fields", func() {
+		fmt.Println("later fields", unsafe.Slice((*byte)(unsafe.Pointer(&st.n)), 8), unsafe.Slice((*byte)(unsafe.Pointer(&st.last)), 2),
+			unsafe.Slice((*byte)(unsafe.Pointer(&st.f)), 8), unsafe.Slice((*byte)(unsafe.Pointer(&st.flag)), 1))
+	})
+	attempt("one element", func() {
+		s := unsafe.Slice(&st.n, 1)
+		s[0] = 42
+		churn()
+		s[0]++
+		fmt.Println("one element", st.n, &s[0] == &st.n, unsafe.SliceData(s) == &st.n)
+	})
+	attempt("a struct inside", func() {
+		s := unsafe.Slice(&st.in, 1)
+		s[0].y = 40
+		w := unsafe.Slice((*int32)(unsafe.Pointer(&st.in)), 2)
+		w[0] = 30
+		b := unsafe.Slice((*byte)(unsafe.Pointer(&st.in)), 8)
+		fmt.Println("a struct inside", st.in, w, b, unsafe.Slice((*byte)(unsafe.Pointer(&st.in.y)), 4))
+	})
+	attempt("elements", func() {
+		recs := []rec{{name: "a", n: 1}, {name: "b", n: 0x01020304}, {name: "c", n: 3}}
+		one := unsafe.Slice(&recs[2].n, 1)
+		b := unsafe.Slice((*byte)(unsafe.Pointer(&recs[1].n)), 4)
+		churn()
+		one[0] = 33
+		b[0] = 0
+		churn()
+		fmt.Printf("elements %v %x %v %v\n", recs[2].n, recs[1].n, b, recs[1].name)
+		arr := [2]rec{{n: 5}, {n: 6}}
+		c := bytes4(&arr[1].n)
+		c[1] = 1
+		fmt.Println("array element", arr[1].n, c)
+	})
+	attempt("nested and embedded", func() {
+		o := &outer{label: "o", st: *st, m: map[string]int{"k": 1}}
+		b := bytes4(&o.st.seq)
+		b[2] = 0
+		e := &embedded{outer: o, state: state{seq: 5}, k: 6}
+		c, d := bytes4(&e.state.seq), bytes4(&e.k)
+		c[0], d[0] = 50, 60
+		f := bytes4(&e.outer.st.seq)
+		churn()
+		fmt.Printf("nested and embedded %x %v %v %v %v\n", o.st.seq, e.state.seq, e.k, f, o.m)
+	})
+	attempt("a variable", func() {
+		local := state{seq: 1, items: []int{1}}
+		b := bytes4(&local.seq)
+		b[0] = 2
+		global.seq++
+		g := bytes4(&global.seq)
+		g[3] = 0
+		fmt.Printf("a variable %v %x %v\n", local.seq, global.seq, g)
+	})
+	attempt("a hash", func() {
+		h := sum(&st.n)
+		st.n++
+		fmt.Println("a hash", h, sum(&st.n))
+	})
+	attempt("outlives its pointer", func() {
+		b := func() []byte {
+			q := &state{seq: 0x11223344, items: []int{1, 2, 3}, name: "gone"}
+			return bytes4(&q.seq)
+		}()
+		churn()
+		churn()
+		fmt.Println("outlives its pointer", b)
+	})
+	attempt("runs inside a plain struct", func() {
+		w := &wide{n: 1, name: "w", m: 2, in: inside{1, 2, point{3, 4}}}
+		s := unsafe.Slice(&w.in.a, 2)
+		s[1] = 20
+		b := unsafe.Slice((*byte)(unsafe.Pointer(&w.in.b)), 12)
+		b[4] = 30
+		p := unsafe.Slice(&w.in.p.x, 2)
+		churn()
+		p[1] = 40
+		fmt.Println("runs inside a plain struct", *w, s, b, p, &s[0] == &w.in.a, &p[0] == &w.in.p.x)
+		ws := []wide{{}, {in: inside{a: 5, b: 6}}}
+		fmt.Println("in an element", unsafe.Slice(&ws[1].in.a, 2), unsafe.Slice((*uint64)(unsafe.Pointer(&ws[1].in)), 2))
+	})
+	attempt("a loop over elements", func() {
+		rs := make([]rec, 5000)
+		for i := range rs {
+			rs[i].n = uint32(i)
+		}
+		var h uint32
+		for i := range rs {
+			h = h*31 + crc32.ChecksumIEEE(bytes4(&rs[i].n))
+		}
+		fmt.Println("a loop over elements", h)
+	})
+	attempt("many", func() {
+		var bs [][]byte
+		var all []*state
+		for i := 0; i < 300; i++ {
+			q := &state{seq: uint32(i), name: fmt.Sprint(i), items: make([]int, i%7)}
+			all = append(all, q)
+			bs = append(bs, bytes4(&q.seq))
+		}
+		churn()
+		bad := 0
+		for i, q := range all {
+			bs[i][1] = byte(i)
+			if q.seq != uint32(i)&0xff|uint32(i&0xff)<<8|uint32(i)&^0xffff || q.name != fmt.Sprint(i) || len(q.items) != i%7 {
+				bad++
+			}
+		}
+		fmt.Println("many", bad)
+	})
+}
+
 func main() {
 	elements()
 	arrays()
 	oneSize()
 	windows()
 	otherElements()
+	numbers()
+	fields()
 }

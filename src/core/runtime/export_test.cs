@@ -158,9 +158,9 @@ private static readonly @string runqIsNotEmptyAfterwardsˢᵇ = "runq is not emp
 
 public static void RunSchedLocalQueueTest() {
     var pp = @new<global::go.runtime_package.p>();
-    var gs = new slice<global::go.runtime_package.g>(len((~pp).runq), () => new());
+    var gs = new slice<global::go.runtime_package.g>(/* len(pp.runq) */ 256, () => new());
     Escape(gs); // Ensure gs doesn't move, since we use guintptrs
-    for (nint i = 0; i < len((~pp).runq); i++) {
+    for (nint i = 0; i < /* len(pp.runq) */ 256; i++) {
         {
             var (g, _) = runqget(pp); if (g != nil) {
                 @throw(runqIsNotEmptyInitiallyˢ);
@@ -190,9 +190,9 @@ private static readonly @string badStealˢᵇ = "bad steal"u8;
 public static void RunSchedLocalQueueStealTest() {
     var p1 = @new<global::go.runtime_package.p>();
     var p2 = @new<global::go.runtime_package.p>();
-    var gs = new slice<global::go.runtime_package.g>(len((~p1).runq), () => new());
+    var gs = new slice<global::go.runtime_package.g>(/* len(p1.runq) */ 256, () => new());
     Escape(gs); // Ensure gs doesn't move, since we use guintptrs
-    for (nint i = 0; i < len((~p1).runq); i++) {
+    for (nint i = 0; i < /* len(p1.runq) */ 256; i++) {
         for (nint j = 0; j < i; j++) {
             gs[j].sig = 0;
             runqput(p1, Ꮡ(gs, j), false);
@@ -812,7 +812,7 @@ public static slice<BitRange> DiffPallocBits(ж<PallocBits> a, ж<PallocBits> b)
     slice<BitRange> d = default;
     nuint @base = (nuint)0;
     nuint size = (nuint)0;
-    for (nuint i = (nuint)0; i < (nuint)8 * 64; i++) {
+    for (nuint i = (nuint)0; i < (nuint)/* len(ba) */ 8 * 64; i++) {
         if (ba.get(i) != bb.get(i)) {
             if (size == 0) {
                 @base = i;
@@ -1505,7 +1505,7 @@ internal static (uint64, bool) Count⁔(/*this*/ ж<TimeHistogram> Ꮡth, nint b
         return (t.Ꮡunderflow.Load(), false);
     }
     nint i = bucket * (nint)TimeHistNumSubBuckets + subBucket;
-    if (i >= len(t.counts)) {
+    if (i >= /* len(t.counts) */ 160) {
         return (t.Ꮡoverflow.Load(), false);
     }
     return (t.at(global::go.runtime_package.timeHistogram.Ꮡcounts, i).Load(), true);

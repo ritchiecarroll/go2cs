@@ -41,6 +41,51 @@ guard.
 R3 keeps only an unsigned `y % M` native. Go's `%` keeps the dividend's sign (`-3 % 8` is -3), so a signed
 count can still be negative; an unsigned `y % M` and any `y & M` with `M >= 0` stay native.
 
+**A bounded shift of an untyped constant still runs at the type its context gives it.**<!-- 2026-12-22. Before
+this, `x := 1 << (n & 63)` emitted `nint x = 1 << (int)(n & 63);`: 31 gave -2147483648, 32 gave 1 and 40 gave 256,
+where Go gives 2147483648, 4294967296 and 1099511627776, with no error. `any(1 << (n & 63))` boxed a
+System.Int32. Found by the account A reviewer's generated probe; COORD 20261222T120902Z. --> A count that a mask
+or a modulo keeps below the width needs no guard, so the shift is C#'s native operator. With a bare literal on the
+left, C# would run that operator in its 32-bit `int`, while Go gives the constant the shift's type, `int` unless
+the context says otherwise. So where the bounded shift can leave 32 bits, the constant takes the cast the unbounded
+form's receiver already has:
+
+<!-- source: src/tests/Behavioral/ShiftBoundedCountWidth/main.go:18, 28 -->
+```go
+	x := 1 << (n & 63)
+…
+	mask := 1<<(n&63) - 1
+```
+<!-- source: src/tests/Behavioral/ShiftBoundedCountWidth/main.cs.target:16, 26 -->
+```csharp
+    nint x = (nint)1 << (int)(n & 63);
+…
+    nint mask = ((nint)1 << (int)(n & 63)) - 1;
+```
+
+The same holds for a named untyped constant, a constant under a sign (`(nint)(-1) << (int)(n & 63)`), a compound
+assignment, an argument, a result, an interface value and a defined type over `int`
+(`(Level)((nint)1 << (int)(n & 63))`). A left shift takes the cast when the constant shifted by the largest count
+the bound allows leaves int32; a right shift when that count reaches 32, because C# masks an `int`'s count to five
+bits. A shift that cannot differ keeps the literal as written:
+
+<!-- source: src/tests/Behavioral/ShiftBoundedCountWidth/main.go:136-138 -->
+```go
+	a := 1 << (n & 7)
+	b := 1 << (n & 30)
+	c := 1 << (n & 31)
+```
+<!-- source: src/tests/Behavioral/ShiftBoundedCountWidth/main.cs.target:138-140 -->
+```csharp
+    nint a = 1 << (int)(n & 7);
+    nint b = 1 << (int)(n & 30);
+    nint c = (nint)1 << (int)(n & 31);
+```
+<!-- src/go2cs/convBinaryExpr.go boundedShiftLeavesInt32 and shiftCountUpperBound, called from the int/nint arm
+of the untyped-constant retype; unit test TestBoundedShiftOfUntypedConstantRunsAtIntWidth
+(namedShiftCount_test.go); behavioral row ShiftBoundedCountWidth, which differs from go run on 69 of 153 lines at
+the base converter. -->
+
 One shape keeps the unsigned widening, and it does not occur in the standard library's production code: a
 type-parameter count, whose sign is not known when converting.
 
@@ -178,6 +223,58 @@ parentheses, and `convBinaryExpr` / `convUnaryExpr` emit the cast on the express
   destination. Here every narrow result takes the cast,
   because a result that is only int-TYPED (`>>`, `%`, an unsigned `/`, a signed unary `^`, a unary `+`) still
   boxes, infers and binds as `int32`.
+
+**A constant expression takes the cast only where its type is handed over.** `u8 + 1` with
+`const u8 uint8 = 3` cannot wrap: Go rejects a constant that leaves its type, so the `int` C# computes holds
+Go's value, and a typed destination converts it without a cast. Its C# type is still `int`, and that shows
+where Go passes the value with its type: an interface slot (a conversion, an assignment, a result, an
+argument, a field, an element or a key, a channel send), a type-parameter argument, a `panic` value, a
+comparison with an interface, and a `switch` between an interface and a constant case. There it boxed and
+inferred as `int32`. Those slots cast the expression, and every other slot keeps the Go text:
+
+<!-- source: src/tests/Behavioral/ConstExprTypeSlots/main.go:58-59, 62, 189 -->
+```go
+show("a1", any(uint8(3)+1))
+fmt.Println("a2", gen(uint16(1)+1))
+…
+show("a5", u8+1)
+…
+fmt.Println("f14", x8 == u8+1, any(x8) == any(u8+1), x8+(u8+1), x8<<(u8+1), []int{1, 2, 3, 4, 5}[u8+1])
+```
+<!-- source: src/tests/Behavioral/ConstExprTypeSlots/main.cs.target:75-76, 81, 237 -->
+```csharp
+show("a1", (any)((uint8)((uint8)3 + 1)));
+fmt.Println("a2", gen((uint16)((uint16)1 + 1)));
+…
+show("a5", (uint8)(u8 + 1));
+…
+fmt.Println("f14", x8 == u8 + 1, AreEqual(((any)x8), ((any)((uint8)(u8 + 1)))), (uint8)(x8 + (u8 + 1)), (uint8)(x8 << (int)(u8 + 1)), slice<nint>([1, 2, 3, 4, 5])[u8 + 1]);
+```
+
+**Builtin `min` and `max` are such a slot.** golib's `min` and `max` are generic, so C# infers their type
+from the arguments as it does a type parameter's, and `min(u8 + 1, 9)` took `int` from its first argument
+where Go's call is a `uint8`. The constant expression is cast; an argument written in untyped constants
+alone already took the call's type:
+
+<!-- source: src/tests/Behavioral/ConstExprTypeSlotKinds/main.go:141-142 -->
+```go
+show("d54", min(u8+1, 9))
+show("d55", max(i8-1, -9))
+```
+<!-- source: src/tests/Behavioral/ConstExprTypeSlotKinds/main.cs.target:169-170 -->
+```csharp
+show("d54", min((uint8)(u8 + 1), (uint8)9));
+show("d55", max((int8)(i8 - 1), (int8)(-9)));
+```
+
+A constant of a named narrow type (`sm + 1` with `type Small uint8`) needs nothing: the generated type's
+own operators return it. Guarded by `TestNarrowConstantTakesItsGoTypeInATypeSlot`,
+`TestNarrowConstantArgumentOfMinMaxIsCast` and the behavioral
+projects `ConstExprTypeSlots` and `ConstExprTypeSlotKinds`, which name each slot kind and the typed slots
+beside them.
+<!-- narrowConstantProducer / narrowConstantReachesTypeSlot in narrowArithmeticOperations.go. Before the
+     cut, on the T39 tree: any(uint8(3) + 1) held an int32, gen(uint16(1) + 1) instantiated on int32, and
+     panic(bb + 1) with a byte constant was recovered as int32 (C4's measurement, COORD 223407Z 2026-12-21). -->
 
 **A guarded shift's receiver.** A shift whose count is not provably below the width renders as golib's
 `receiver.Rsh(n)` or `receiver.Lsh(n)`, and the receiver's C# type picks the overload. An int-promoted

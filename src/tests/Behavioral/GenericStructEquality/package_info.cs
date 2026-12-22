@@ -41,6 +41,10 @@ using static go.main_package;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(underscored))]
+
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
 // can name the GO file and line a frame was converted from rather than the emitted C# one.
@@ -49,7 +53,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("GenericStructEquality.go", "GenericStructEquality.cs", "ABxEgrKClIKClIKUgpSClIKCgoI=")]
+[assembly: GoPositionMap("GenericStructEquality.go", "GenericStructEquality.cs", "ABxEgrKClIKClIKUgpSClIKCgoKU")]
+[assembly: GoPositionMap("blank.go", "blank.cs", "AEOAAYKC9oKCgoKClIKUgoKCgpSCgoKUgpSCgpSCgpSCgoKCgpSigoKCgoKCgoKWooKUgJKCgg==", "124-124:1", "", "", "", "136:47,137:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -65,11 +70,23 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct bits {}
+    [GoValueClone("v")] internal partial struct blankBox<T> {}
+    internal partial struct blankFields_anon1 {}
+    internal partial struct blanks {}
     [GoValueClone("v")] internal partial struct box<T> {}
     internal partial struct handle<T> {}
     internal partial struct meta<T> {}
+    [GoValueClone("arr")] internal partial struct nested {}
+    internal partial struct noCompare {}
+    internal partial struct onlyBlank {}
     [GoValueClone("v")] internal partial struct optval<T> {}
     [GoValueClone("inner")] internal partial struct outer<T> {}
+    internal partial struct padded {}
+    [GoValueClone("v")] internal partial struct paddedBox<T> {}
+    [GoValueClone("a")] internal partial struct sized {}
+    [GoBoxViews] internal partial struct underscored {}
+    [GoBoxViews] internal partial struct underscoredEmbed {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

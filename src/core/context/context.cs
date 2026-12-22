@@ -424,7 +424,7 @@ internal static (ж<cancelCtx>, bool) parentCancelCtx(Context parent) {
     if (!ok) {
         return (default, false);
     }
-    var (pdone, _) = p.Ꮡdone.Load()._<channel<EmptyStruct>>(ᐧ);
+    var (pdone, _) = p.Ꮡdone.Load()._ᶜʰ<channel<EmptyStruct>>(ᐧ, GoChanDir.Both);
     if (pdone != done) {
         return (default, false);
     }
@@ -491,7 +491,7 @@ internal static /*<-*/channel<EmptyStruct> Done⁔(/*this*/ ж<cancelCtx> Ꮡc) 
 
     var d = Ꮡc.Ꮡdone.Load();
     if (d != nil) {
-        return d._<channel<EmptyStruct>>().AsRecvOnly();
+        return d._ᶜʰ<channel<EmptyStruct>>(GoChanDir.Both).AsRecvOnly();
     }
     c.mu.Lock();
     /* defer c.mu.Unlock() */ ᒐd1 = true;
@@ -500,7 +500,7 @@ internal static /*<-*/channel<EmptyStruct> Done⁔(/*this*/ ж<cancelCtx> Ꮡc) 
         d = new channel<EmptyStruct>(0);
         Ꮡc.Ꮡdone.Store(d);
     }
-    return d._<channel<EmptyStruct>>().AsRecvOnly();
+    return d._ᶜʰ<channel<EmptyStruct>>(GoChanDir.Both).AsRecvOnly();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡc.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 internal static error Err⁔(/*this*/ ж<cancelCtx> Ꮡc) {
@@ -625,7 +625,7 @@ internal static void cancel⁔(/*this*/ ж<cancelCtx> Ꮡc, bool removeFromParen
     }
     Ꮡc.Ꮡerr.Store(err);
     c.cause = cause;
-    var (d, _) = Ꮡc.Ꮡdone.Load()._<channel<EmptyStruct>>(ᐧ);
+    var (d, _) = Ꮡc.Ꮡdone.Load()._ᶜʰ<channel<EmptyStruct>>(ᐧ, GoChanDir.Both);
     if (d == nil) {
         Ꮡc.Ꮡdone.Store(closedchan);
     } else {

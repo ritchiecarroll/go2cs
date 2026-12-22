@@ -38,7 +38,7 @@ partial struct j {
 internal static void main() {
     var p = Ꮡ(new P(1, 2));
     var ar = @unsafe.ArrayPointer<nint>.Of(p.ᏑA, 2);
-    fmt.Println("1 first field as [2]int:", ar.ElementRef(0), ar.ElementRef(1), 2);
+    fmt.Println("1 first field as [2]int:", ar.ElementRef(0), ar.ElementRef(1), /* len(ar) */ (nint)2);
 
     ar.ElementRef(1) = 9;
     fmt.Println("2 write through to the next field:", p.B, @unsafe.ArrayPointer<nint>.Load(ar));

@@ -133,11 +133,28 @@ whose key type is the PREDECLARED `string` and whose key expression is a convers
 copying conversion stays: an assignment target (`m[string(b)] = v` stores the key — emitted
 `m[((@string)b)] = v`), `delete(m, string(b))`, the function's own `return string(a)` paths, a
 named-string key type, a named-over-byte element. Compound assignments and `++` mark the index an
-assignment target, so they keep the copy for both their read and write halves. (Guarded by the
+assignment target, so they keep the copy for both their read and write halves. So does a range clause that
+assigns the element, `for m[string(b)] = range s` (`RangeIntoMapElement`). (Guarded by the
 `MapStringBytesLookup` behavioral test — hit/miss/comma-ok probes through a mutating slice, a
 sub-slice operand, and the store-then-mutate case proving the STORED key copied — and by
 `GolibTests.AllocationCounterTests.TmpStringMapProbeChargesNothing`, which pins the zero charge in
 both units.)
+
+## An update of a map inside a map goes through `MapRef`
+
+golib's map is a C# struct over a shared backing store, and C# does not write through a struct that an indexer returned (CS1612), which is what another map's element is. The plain nested store `m[a][b] = v` is a method call, `m[a].Set(b, v)`. Every other write takes golib's `builtin.MapRef`, which returns a reference to the returned copy; the write reaches the backing store that every copy shares:
+
+```go
+m["a"]["x"]++
+m["a"]["y"] += 4
+```
+<!-- source: src/tests/Behavioral/NestedMapElementUpdate/main.cs.target:56-57 -->
+```csharp
+builtin.MapRef(m["a"])["x"]++;
+builtin.MapRef(m["a"])["y"] += 4;
+```
+
+The same form serves a store of two targets, a range clause's target and a for clause. A map that a call or a type assertion returns keeps the bare index, `h.names("a")["w"]++`: its setter is readonly, so C# runs it there. A slice or array element, a field and a dereferenced pointer are variables. (`isMapElementMap`, `convIndexExpr.go`; behavioral test `NestedMapElementUpdate`.)
 
 ## The NIL map key
 
@@ -488,6 +505,46 @@ no public surface is lost. (Guarded by `NamedChannelType` — the closeWaiter tr
 `type intQueue chan int` exercising make/send/len/cap/receive/comma-ok/close/range/select, output
 vs Go.)
 
+## A channel's direction decides an assertion, a type switch and interface equality
+
+`chan int`, `<-chan int` and `chan<- int` are three Go types and one C# type, `channel<nint>`, whose value carries the
+direction. Matching the C# type alone would answer true for all three, so an assertion to an unnamed channel type goes
+through golib's `_ᶜʰ`, which also tests the direction the value carries (ᶜʰ marks a channel, as ᶠ marks a func value):
+
+<!-- source: src/tests/Behavioral/ChanDirectionAssert/main.cs:71 -->
+```csharp
+var (_, isRecv) = ri._ᶜʰ</*<-*/channel<nint>>(ᐧ, GoChanDir.Recv);
+```
+
+A type switch arm carries the same test in its guard:
+
+<!-- source: src/tests/Behavioral/ChanDirectionAssert/main.cs:12 -->
+```csharp
+case /*<-*/channel<nint> ᴛ0 when ᴛ0.HasDirection(GoChanDir.Recv): {
+```
+
+When the element is itself an unnamed channel, the direction of every level is compared, outermost first
+(`HasDirections(GoChanDir.Both, GoChanDir.Recv)` for `chan (<-chan int)`). When the element holds an array, its lengths
+are compared as well, `x._ᶜʰ<channel<array<nint>>>([GoChanDir.Recv], dims: [2])` for `x.(<-chan [2]int)`, by the rule
+the assertions to other array types follow. A value with no direction on it is
+bidirectional. A failed assertion names both directions, as Go does: `interface {} is <-chan int, not chan int`. An
+assertion to a defined channel type keeps the general `_<C>`, because it is a C# type of its own.
+
+A channel that nothing stored into carries no direction: an element of `make([]<-chan int, 2)`, a map miss, a receive
+from a closed channel. So a directional channel takes its direction from its static type where it enters an empty
+interface, whatever produced the value:
+
+<!-- source: src/tests/Behavioral/ChanDirectionAssert/values.cs:40 -->
+```csharp
+fmt.Println("slice element:", @is((sl[0]).AsRecvOnly()));
+```
+
+Interface `==` and a `map[any]` key compare the direction too: one channel held as `chan int` and as `<-chan int` makes
+two different interface values. `==` between two channels compares identity alone, as in Go. (Guarded by the
+`ChanDirectionAssert` behavioral test, output-compared with Go, and by `TestChanTypeAssertForms`.)
+<!-- Census at the change: 7 assertions to an unnamed channel type in the standard library (context 4, net/http 2, time 1)
+and no switch arm, the same on linux, windows and darwin; 4 more in its tests. -->
+
 <a id="a-generic-defined-map-channel-or-slice-keeps-its-type-parameters"></a>
 ## A GENERIC defined map, channel, slice or basic type keeps its type parameters
 
@@ -729,6 +786,17 @@ uses the assignment form `var np NodePtr = &Node{V: 9}`, so the conversion form 
 (CS0246); a probe converted at 3e3f18925a on linux/amd64 emits new main_NodePtr(Ꮡ(new Node(V: 9))) and
 (main_Tally)m. -->
 
+A local type may be GENERIC (`type LS[T any] []T` in function `main`). Its lift declares its own type parameters,
+`main_LS<T>`, and every use names the lift at the instantiation's arguments: `new main_LS<nint>(…)`,
+`ж<main_LP<@string>>`, `e._<main_LP<nint>>(ᐧ)`. The lift is registered under the declaration, so an instantiation,
+a type of its own to `go/types`, finds it through its origin. A local generic interface is declared with its
+parameters too, and two of them never share a lift by the text of their methods, because `Get() T` names a different
+`T` in each. The same holds inside a generic function, unless the local type names one of the function's own
+parameters: its lift does not declare that one, and the package does not compile (CS0246). (Guarded by the `LocalGenericTypes` behavioral test, output-compared vs `go run`, and
+`TestLocalGenericTypeNamesItsLift`.)
+<!-- history: 2026-12-21. Before, each use kept the Go name, `LS<nint>`, which nothing declares (CS0246), and the
+interface was declared without parameters. -->
+
 ## An embedded field's NAME is the UNQUALIFIED type name (dot-imported embeds)
 
 An embedded struct field's name is, per the Go spec, the *unqualified* type name. A cross-package
@@ -764,7 +832,7 @@ never closed, a receive or send on it blocks forever, and in a `select` with a `
 is simply not chosen — so every probe must *report* "not ready" rather than dereference the absent
 core: `IsClosed` is `false`, `Length` and `Capacity` are 0, and the non-blocking send and receive
 report not-ready.
-<!-- src/core/golib/channel.cs:1879 `public bool IsClosed => m_core is not null && m_core.Closed;`.
+<!-- src/core/golib/channel.cs:1899 `public bool IsClosed => m_core is not null && m_core.Closed;`.
 history: the pre-hchan channel null-checked its backing fields in SendIsReady / ReceiveIsReady / Receiving, but
 IsClosed did not, so asking whether a nil channel was closed threw a NullReferenceException; that crashed every
 child process os/exec launched through a background context and was the last blocker on math/rand's

@@ -2427,7 +2427,7 @@ c := interface{ Foo() int }(v{3})
 var d interface{ Foo() int } = v{3}
 ```
 
-<!-- source: src/tests/Behavioral/ConversionOnlyInterfaceLiteral/main.cs.target:20-47 -->
+<!-- source: src/tests/Behavioral/ConversionOnlyInterfaceLiteral/main.cs.target:20-46, 49 -->
 ```csharp
 internal partial interface main_type /*dyn*/ {
     @string String();
@@ -2456,11 +2456,13 @@ internal static void main() {
         fmt.Println("*p", t.n);
         break;
     }}
+…
 }
 ```
 
 A conversion whose literal has no other site and no name of its own takes the function's `_type`
-name, as a lifted type assertion target does. An empty literal, `interface{}(x)`, is `any` and never
+name, as a lifted type assertion target does. A defined type declared over the same literal,
+`type adder interface{ Sum() int }`, is no such site: it declares `adder` and lifts nothing. An empty literal, `interface{}(x)`, is `any` and never
 lifts; a literal passed as a call argument was already lifted under the parameter's name. A literal
 that names a type parameter, `interface{ Get() T }(b)` in a generic function, does not lift: the lift
 would be a non-generic interface over an unbound `T`, so the conversion refuses the literal by name
@@ -2726,6 +2728,9 @@ answers it in its last tier: `GoReflect.AreIdenticalAnonymousStructs` compares t
 fields in the same order, each with the same name, type, tag and embedding, and one declaring package when a field is
 unexported), and `CopyAnonymousStruct` copies the value into the asserted struct. The answer is cached for each pair of
 types. A type declared inside a function is lifted with the same marker but is a defined type, identical only to itself.
+`builtin.AreEqual` asks the same question when two interface values hold different C# types, and then compares them field
+by field (`AnonymousStructsEqual`), so `==`, a switch case and the keys of a `map[any]V` or a `sync.Map` find the value the
+other function wrote (`AnonStructEquality`).
 
 A field that refers to another anonymous struct, such as `*struct{ Val int }`, has a C# type per function as well, so two
 field types are compared through their type arguments, and two packages' lifts of one anonymous interface by their methods.
@@ -2735,7 +2740,7 @@ map, pointer, channel or func that is not nil, because a copy would no longer sh
 
 A type-switch label takes the assertion's guard form for the same reason, since a C# type pattern matches one lift only:
 
-<!-- source: src/tests/Behavioral/AnonStructAssertIdentity/main.cs.target:319-320 -->
+<!-- source: src/tests/Behavioral/AnonStructAssertIdentity/main.cs.target:315-316 -->
 ```csharp
         case {} Δv when Δv._<main_type>(out var v): {
             fmt.Println("case X, Y", v.X, v.Y);

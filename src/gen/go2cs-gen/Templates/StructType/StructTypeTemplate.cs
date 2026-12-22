@@ -53,8 +53,8 @@ internal class StructTypeTemplate : TemplateBase
     // (docs/phase4/DESIGN-array-value-storage.md, 7.6.2).
     public HashSet<string> AlignmentCarrierMembers = [];
 
-    // The fields carrying a [GoName] stamp, by unescaped C# name: the Go name, which starts with the Δ rename marker
-    // (StructDeclarationSyntaxExtensions.GetGoNameMembers).
+    // The fields carrying a [GoName] stamp, by unescaped C# name: the Go name, which starts with the Δ rename marker or
+    // is all underscores without being blank (StructDeclarationSyntaxExtensions.GetGoNameMembers).
     public Dictionary<string, string> GoNameMembers = new(StringComparer.Ordinal);
 
     // A member's scope by its Go name: the [GoName] stamp where the field carries one (Δt and Δfoo are exported in Go),
@@ -205,7 +205,7 @@ internal class StructTypeTemplate : TemplateBase
 
                 public override string ToString() => global::go.GoMethodText.Of(this) ?? string.Concat("{", string.Join(" ",
                 [
-                    {{(ComparedMembers.Count > 0 ? string.Join(",\r\n            ", ComparedMembers.Select(GetToStringImplementation)) : "\"\"")}}
+                    {{(PrintedMembers.Count > 0 ? string.Join(",\r\n            ", PrintedMembers.Select(GetToStringImplementation)) : "\"\"")}}
                 ]), "}");
             }{{GoEquatablePart}}{{ManagedLayoutPart}}
         """;
@@ -315,7 +315,7 @@ internal class StructTypeTemplate : TemplateBase
             {
                 string csName = GetUnsanitizedIdentifier(memberName);
 
-                if (IsGoBlankMemberName(GetSimpleName(memberName)))
+                if (IsBlankMember(memberName))
                 {
                     if (!keys.Add(csName))
                         continue;
@@ -560,7 +560,7 @@ internal class StructTypeTemplate : TemplateBase
                 // promoted member TYPE (a generic embed's field carries `Point`, out of scope here).
                 Dictionary<string, string> typeArgMap = GetEmbedTypeArgumentMap(promotedStructType);
 
-                foreach ((string typeName, string memberName, int depth, string? goName) in GetPromotedStructMembers(promotedStructType))
+                foreach ((string typeName, string memberName, int depth, string? goName, _) in GetPromotedStructMembers(promotedStructType))
                 {
                     // A blank `_` field (padding / embedded unexported marker) is never promoted or
                     // selectable in Go; emitting an accessor for it collides with the enclosing
@@ -615,12 +615,12 @@ internal class StructTypeTemplate : TemplateBase
             {
                 Dictionary<string, string> typeArgMap = GetEmbedTypeArgumentMap(promotedStructType);
 
-                foreach ((string typeName, string memberName, int depth, string? goName) in GetPromotedStructMembers(promotedStructType))
+                foreach ((string typeName, string memberName, int depth, string? goName, bool crossesPointer) in GetPromotedStructMembers(promotedStructType))
                 {
                     // Blank `_` field — unaddressable in Go, and its `Ꮡ_` would collide with the
                     // enclosing struct's own `Ꮡ_` (CS0111). Every uniquified spelling counts; see
                     // IsGoBlankMemberName.
-                    if (IsGoBlankMemberName(GetSimpleName(memberName)))
+                    if (IsGoBlankMemberName(GetSimpleName(memberName), goName))
                         continue;
 
                     // Own-field shadowing — see the accessor loop above (CS0111 on Ꮡfn).
@@ -657,9 +657,16 @@ internal class StructTypeTemplate : TemplateBase
                     // overload for it, so no call site changes — and let the INNER type's own
                     // accessor build the reference, which composes for a multi-level embed
                     // (fileWithoutReadFrom → *File → *file) because that accessor may itself be
-                    // this shape. Value embeds keep the plain `ref` form: their promoted fields
-                    // live in the enclosing allocation, so the existing rooting is already right.
+                    // this shape. A value embed's promoted fields live in the enclosing allocation, so
+                    // it keeps the plain `ref` form, unless the path to the field crosses an embedded
+                    // pointer further down (`Handler{ Session }`, `Session{ *Conn }`, `&h.n`): the value
+                    // embed's own accessor is then the pointer-returning shape, and this one forwards it.
                     string? pointerEmbedInnerType = PointerEmbedInnerType(promotedStructType, promotedMemberName, accessorRef);
+
+                    string? fieldBox =
+                        pointerEmbedInnerType is not null ? $"instance.{promotedMemberName}.of({pointerEmbedInnerType}.{accessorRef})" :
+                        crossesPointer && !IsPointerHop(promotedStructType) ? $"{promotedStructType}.{accessorRef}(ref instance.{promotedMemberName})" :
+                        null;
 
                     // A depth-1 readonly zero-size member answers the shared slot, as the ref property above.
                     // Through a readonly zero-size embed of this struct too, as the accessor above.
@@ -667,10 +674,10 @@ internal class StructTypeTemplate : TemplateBase
                         ? ZeroSizeSlotRef(promotedFieldType)
                         : $"ref {TwinFields.RefTo($"instance.{EmbedHop(promotedStructType, promotedMemberName)}", memberName, depth == 1 ? TwinsOf(promotedStructType) : null)}";
 
-                    result.Append(pointerEmbedInnerType is null
+                    result.Append(fieldBox is null
                         ? $"\r\n{TypeElemIndent}{typeScope} static ref {promotedFieldType} {accessorRef}(ref {StructName} instance) => {promotedRefTarget};"
-                        : $"\r\n{TypeElemIndent}{typeScope} static {PointerPrefix}<{promotedFieldType}> {accessorRef}(ref {StructName} instance) => instance.{promotedMemberName}.of({pointerEmbedInnerType}.{accessorRef});");
-                    PromotedFieldReferences.Add((promotedFieldType, accessorRef, typeScope, pointerEmbedInnerType is not null));
+                        : $"\r\n{TypeElemIndent}{typeScope} static {PointerPrefix}<{promotedFieldType}> {accessorRef}(ref {StructName} instance) => {fieldBox};");
+                    PromotedFieldReferences.Add((promotedFieldType, accessorRef, typeScope, fieldBox is not null));
                 }
             }
 
@@ -698,7 +705,7 @@ internal class StructTypeTemplate : TemplateBase
 
             foreach ((string promotedStructType, _, _, _, _) in StructMembers.Where(item => item.isPromotedStruct))
             {
-                foreach ((_, string memberName, int memberDepth, _) in GetPromotedStructMembers(promotedStructType))
+                foreach ((_, string memberName, int memberDepth, _, _) in GetPromotedStructMembers(promotedStructType))
                 {
                     string name = GetSimpleName(memberName);
 
@@ -719,7 +726,7 @@ internal class StructTypeTemplate : TemplateBase
     {
         string simpleName = GetSimpleName(memberName);
 
-        if (IsGoBlankMemberName(simpleName) || StructMembers.Any(member => GetSimpleName(member.memberName) == simpleName))
+        if (simpleName == "_" || StructMembers.Any(member => GetSimpleName(member.memberName) == simpleName))
             return false;
 
         if (!PromotesField(simpleName, memberDepth))
@@ -752,7 +759,11 @@ internal class StructTypeTemplate : TemplateBase
             new Dictionary<string, (string door, string storage)>();
     }
 
-    private IEnumerable<(string typeName, string memberName, int depth, string? goName)> GetPromotedStructMembers(string structTypeName)
+    // crossesPointer says that structTypeName's own accessor reference for the member, `Ꮡ<member>`, returns the field's
+    // box rather than a ref: below structTypeName, the path to the member crosses an embedded pointer that accessor
+    // takes first (PointerEmbedInnerType). The first pointer on the path decides, since every value embed above it
+    // forwards the shape it finds.
+    private IEnumerable<(string typeName, string memberName, int depth, string? goName, bool crossesPointer)> GetPromotedStructMembers(string structTypeName)
     {
         // Collect the embedded struct's members TRANSITIVELY: a member promoted into the
         // enclosing struct may itself come from a NESTED embedded struct (Go promotes through
@@ -774,9 +785,9 @@ internal class StructTypeTemplate : TemplateBase
         // Feeding the counter every occurrence does not re-open the case it was written for
         // (macho's `FatArch`, Cpu at depth 1 and depth 2): minDepth 1 with count 1 still
         // emits the depth-1 accessor and skips the depth-2 one.
-        List<(string typeName, string memberName, int depth, string? goName)> collected = [];
+        List<(string typeName, string memberName, int depth, string? goName, bool crossesPointer)> collected = [];
 
-        collect(structTypeName, [], 1, s_noTypeArgs);
+        collect(structTypeName, [], 1, s_noTypeArgs, null);
 
         return collected;
 
@@ -809,7 +820,8 @@ internal class StructTypeTemplate : TemplateBase
         // `Box<V>`, so Box's members, written over Box's `T`, are collected over Pair's `V`, which the caller maps to
         // the instantiation's argument. Without it a depth-2 member kept Box's `T`, out of scope in the outer struct
         // (CS0246 in `ref T Val => ref Pair.Val`; `Named{ Pair[string, []int] }`).
-        void collect(string typeName, HashSet<string> seenTypes, int depth, Dictionary<string, string> substitution)
+        // pointerEmbed is the first pointer embed crossed below structTypeName, or null while there is none.
+        void collect(string typeName, HashSet<string> seenTypes, int depth, Dictionary<string, string> substitution, string? pointerEmbed)
         {
             // Go forbids embedding cycles, but guard anyway so a malformed input can't loop. A cycle
             // repeats a type ON THE PATH, so a path-scoped set still catches it.
@@ -831,7 +843,7 @@ internal class StructTypeTemplate : TemplateBase
                 // embeds need it); the emitted single-hop accessor resolves through the embedded
                 // type's own generated promotion when it exists.
                 foreach ((string fieldTypeName, string fieldName, string? fieldGoName) in getMetadataStructFields(typeName))
-                    collected.Add((SubstituteTypeParameters(fieldTypeName, substitution), fieldName, depth, fieldGoName));
+                    collected.Add((SubstituteTypeParameters(fieldTypeName, substitution), fieldName, depth, fieldGoName, pointerEmbed is null ? MetadataAccessorReturnsBox(typeName, fieldName) : crosses(fieldName)));
 
                 return;
             }
@@ -849,7 +861,7 @@ internal class StructTypeTemplate : TemplateBase
             {
                 string definedOver = SubstituteTypeParameters(definition, substitution);
 
-                collect(definedOver, seenTypes, depth, GetEmbedTypeArgumentMap(definedOver));
+                collect(definedOver, seenTypes, depth, GetEmbedTypeArgumentMap(definedOver), pointerEmbed);
 
                 return;
             }
@@ -860,7 +872,7 @@ internal class StructTypeTemplate : TemplateBase
             {
                 string memberType = SubstituteTypeParameters(declaredMemberType, substitution);
 
-                collected.Add((memberType, memberName, depth, goNames.TryGetValue(memberName.TrimStart('@'), out string? memberGoName) ? memberGoName : null));
+                collected.Add((memberType, memberName, depth, goNames.TryGetValue(memberName.TrimStart('@'), out string? memberGoName) ? memberGoName : null, crosses(memberName)));
 
                 // An embedded struct field contributes its own members transitively. The
                 // converter emits every embed - value or POINTER - as a `partial ref`
@@ -869,8 +881,13 @@ internal class StructTypeTemplate : TemplateBase
                 // name (`RCode RCode` in dnsmessage.Header) is a plain FIELD and must not
                 // contribute nested promotions.
                 if (isEmbedded)
-                    collect(memberType, [.. seenTypes], depth + 1, GetEmbedTypeArgumentMap(memberType));
+                    collect(memberType, [.. seenTypes], depth + 1, GetEmbedTypeArgumentMap(memberType), pointerEmbed ?? (IsPointerHop(memberType) ? memberType : null));
             }
+
+            return;
+
+            bool crosses(string memberName) =>
+                pointerEmbed is not null && PointerEmbedInnerType(pointerEmbed, memberName, $"{AddressPrefix}{GetUnsanitizedIdentifier(memberName)}") is not null;
         }
 
         IEnumerable<(string typeName, string fieldName, string? goName)> getMetadataStructFields(string typeName)
@@ -974,7 +991,9 @@ internal class StructTypeTemplate : TemplateBase
     // method (Depth): another package's struct that embeds this one ranks the forwarder there. Unsaid, the forwarder
     // read as a method this struct declares, one level up, and outranked a shallower method of the embedding package's
     // own (`struct{ lib.Wrap; M2 }` called M2's X.Decode, three levels down, where Go calls the Decode lib.Wrap promotes
-    // from two) or tied nothing it should have tied (CrossDeclaredWinners).
+    // from two) or tied nothing it should have tied (CrossDeclaredWinners). The box shim of a method that is a box
+    // primary (its body takes the address of the receiver's field) says it too, since it has no by-value or `this ref`
+    // forwarder beside it: unsaid, the ranking left the method out, and any deeper one took the name.
     private static string PromotedMark(int depth) => $"[global::go.GoPromoted(Depth = {depth})] ";
 
     // ---------------------------------------------------------------------------------------------
@@ -1021,7 +1040,18 @@ internal class StructTypeTemplate : TemplateBase
         (string typeName, string memberName, bool isReferenceType, bool isPromotedStruct, bool isPublic)[] promotedStructs = StructMembers.Where(item => item.isPromotedStruct).ToArray();
 
         if (promotedStructs.Length == 0)
+        {
+            // Two embedded interfaces can tie for a method as two structs can (m_ambiguousPromotions).
+            CrossDeclaredWinners(promotedStructs, []);
+
+            if (m_ambiguousPromotions.Count > 0 && Context.GetStructDeclaration(FullyQualifiedStructType) is ({ } declaration, { } declaring))
+            {
+                HashSet<string> declared = [.. declaration.GetExtensionMethods(declaring)?.Select(method => method.Name) ?? [], .. declaration.GetBoxReceiverMethodNames(declaring)];
+                m_ambiguousPromotions.RemoveAll(tie => declared.Contains(tie.name));
+            }
+
             return "";
+        }
 
         StringBuilder result = new();
 
@@ -1172,6 +1202,7 @@ internal class StructTypeTemplate : TemplateBase
         }
 
         m_crossDeclaredWinners = CrossDeclaredWinners(promotedStructs, promotedMethodDepths);
+        m_ambiguousPromotions.RemoveAll(tie => structMethodNames.Contains(tie.name));
 
         int embedIndex = -1;
 
@@ -1245,15 +1276,32 @@ internal class StructTypeTemplate : TemplateBase
             // so they never occupy a same-package name slot: the package class's forwarders stay
             // exactly what they were. EmitCrossPackage mints these into the sibling class.
             List<MethodInfo> crossMethods = [];
-            HashSet<string> crossMethodNames = new(StringComparer.Ordinal);
 
-            collectPromotedMethods(promotedStructType, promotedMemberName, [], 1, IsPointerHop(promotedStructType), directEmbedIsValue, s_noTypeArgs);
+            // Two structs of other packages below one direct embed can both hold the name: the shallower one gives the
+            // forwarder its signature, its receiver kind and the depth it is marked with, whatever order the walk
+            // meets them in (offerPromotedMethod's rule).
+            void offerCrossMethod(MethodInfo method)
+            {
+                int known = crossMethods.FindIndex(kept => kept.Name == method.Name);
+
+                if (known < 0)
+                    crossMethods.Add(method);
+                else if (method.GoDepth < crossMethods[known].GoDepth)
+                    crossMethods[known] = method;
+            }
+
+            string directHop = EmbedHop(promotedStructType, promotedMemberName);
+
+            collectPromotedMethods(promotedStructType, promotedMemberName, [], 1, IsPointerHop(promotedStructType), directEmbedIsValue, s_noTypeArgs, directHop, directHop);
 
             // PATH-scoped for the same reason as countPromotedMethods above (increment E2c).
             // pathHasPointer is carried down the same path and stamped on every method harvested
             // along it (MethodInfo.PathHasPointer): whether a POINTER embed lies between the
-            // enclosing struct and the type declaring the method.
-            void collectPromotedMethods(string typeName, string viaField, HashSet<string> seenTypes, int depth, bool pathHasPointer, bool pathIsPlainValue, Dictionary<string, string> substitution)
+            // enclosing struct and the type declaring the method. chain is the path as member accesses, and
+            // reach the part of it a cross-package forwarder calls the method on: the direct embed, whose own
+            // forwarder goes on from there, or the embed below the last GENERIC struct of this package on the
+            // path, which has no such forwarder (EmitCrossPackage).
+            void collectPromotedMethods(string typeName, string viaField, HashSet<string> seenTypes, int depth, bool pathHasPointer, bool pathIsPlainValue, Dictionary<string, string> substitution, string chain, string reach)
             {
                 // Go forbids embedding cycles, but guard anyway.
                 if (!seenTypes.Add(typeName))
@@ -1266,23 +1314,19 @@ internal class StructTypeTemplate : TemplateBase
                     // A METADATA embed's harvest splits: its cross-package methods go to crossMethods,
                     // each with the path's pointer state; its same-package ones take the arm below.
                     // A box primary promotes when a pointer lies on the path (the hop is a ж<T>), or
-                    // through a DIRECT value embed by the box-field descent shim.
+                    // through a DIRECT value embed by the box-field descent shim. Further down a path of value
+                    // embeds it takes the same shim, into the direct embed, where Go selects it over another
+                    // occurrence of the name (SelectsAmongSeveral).
                     (List<MethodInfo> allValueMethods, List<MethodInfo> allBoxMethods) = GetMetadataPromotedMethods(typeName);
                     bool crossValueEmbedBoxRecv = typeName == promotedStructType && directEmbedIsValue;
 
                     foreach (MethodInfo m in allValueMethods.Where(m => m.IsCrossPackage))
-                    {
-                        if (crossMethodNames.Add(m.Name))
-                            crossMethods.Add(m with { PathHasPointer = pathHasPointer, GoDepth = depth + m.EntryDepth });
-                    }
+                        offerCrossMethod(m with { PathHasPointer = pathHasPointer, Reach = reach, GoDepth = depth + m.EntryDepth });
 
-                    if (pathHasPointer || crossValueEmbedBoxRecv)
+                    foreach (MethodInfo m in allBoxMethods.Where(m => m.IsCrossPackage))
                     {
-                        foreach (MethodInfo m in allBoxMethods.Where(m => m.IsCrossPackage))
-                        {
-                            if (crossMethodNames.Add(m.Name))
-                                crossMethods.Add(m with { IsBoxRecv = true, IsValueEmbedBoxRecv = !pathHasPointer && crossValueEmbedBoxRecv, PathHasPointer = pathHasPointer, GoDepth = depth + m.EntryDepth });
-                        }
+                        if (pathHasPointer || crossValueEmbedBoxRecv || pathIsPlainValue && SelectsAmongSeveral(m, promotedStructType))
+                            offerCrossMethod(m with { IsBoxRecv = true, IsValueEmbedBoxRecv = !pathHasPointer, PathHasPointer = pathHasPointer, Reach = reach, GoDepth = depth + m.EntryDepth });
                     }
                 }
 
@@ -1358,8 +1402,12 @@ internal class StructTypeTemplate : TemplateBase
                 // forwarded as `target.Header.String()`, but Header has no String - CS1929).
                 foreach ((string memberType, string memberName, _, bool isEmbedded, _) in decl.GetStructMembers(comp!, true))
                 {
-                    if (isEmbedded)
-                        collectPromotedMethods(memberType, memberName, [.. seenTypes], depth + 1, pathHasPointer || IsPointerHop(memberType), pathIsPlainValue && IsPlainValueHop(memberType), GetEmbedTypeArgumentMap(SubstituteTypeParameters(memberType, substitution)));
+                    if (!isEmbedded)
+                        continue;
+
+                    string memberChain = $"{chain}.{EmbedHop(memberType, memberName)}";
+
+                    collectPromotedMethods(memberType, memberName, [.. seenTypes], depth + 1, pathHasPointer || IsPointerHop(memberType), pathIsPlainValue && IsPlainValueHop(memberType), GetEmbedTypeArgumentMap(SubstituteTypeParameters(memberType, substitution)), memberChain, UnboxedEmbedType(typeName).Contains('<') ? memberChain : reach);
                 }
             }
 
@@ -1377,7 +1425,7 @@ internal class StructTypeTemplate : TemplateBase
 
                 if (m_crossDeclaredWinners.TryGetValue(method.Name, out string? crossWinner))
                 {
-                    result.Append($"\r\n    // '{GetSimpleName(promotedStructType)}.{method.Name}' is SHADOWED by '{GetSimpleName(crossWinner)}.{method.Name}', which that embed of another package holds shallower (Go takes the shallowest) - not promoted");
+                    result.Append($"\r\n    // '{GetSimpleName(promotedStructType)}.{method.Name}' is SHADOWED by '{GetSimpleName(crossWinner)}.{method.Name}', which that embed holds shallower, from another package (Go takes the shallowest) - not promoted");
                     continue;
                 }
 
@@ -1576,7 +1624,7 @@ internal class StructTypeTemplate : TemplateBase
                     string shimReceiver = ReceiverName(method.Parameters);
 
                     m_promotedForwarders++;
-                    result.Append($"\r\n    {GoNameStamp(method)}{shimScope} static {returnType} {method.Name}{methodTypeParams}(this {PointerPrefix}<{QualifiedStructName}> {AddressPrefix}{shimReceiver}");
+                    result.Append($"\r\n    {GoNameStamp(method)}{PromotedMark(promotedMethodNames[method.Name])}{shimScope} static {returnType} {method.Name}{methodTypeParams}(this {PointerPrefix}<{QualifiedStructName}> {AddressPrefix}{shimReceiver}");
 
                     if (method.Parameters.Length > 1)
                     {
@@ -2109,12 +2157,18 @@ internal class StructTypeTemplate : TemplateBase
     // interface-embed provider ([GoEmbedded] interface fields, AllInterfaces), and every FIELD at any depth.
     private Dictionary<string, int> TreeNameCounts => m_treeNameCounts ??= BuildTreeNameCounts();
 
-    // By name, the direct embed of another Go package that declares a method Go selects through it (CrossDeclaredWinners).
+    // By name, the direct embed through which Go selects a method of another Go package's struct (CrossDeclaredWinners).
     private Dictionary<string, string> m_crossDeclaredWinners = new(StringComparer.Ordinal);
 
     // The names an embed of another Go package holds at the shallowest depth beside another occurrence: Go promotes them
     // from neither embed (CrossDeclaredWinners).
     private readonly HashSet<string> m_crossTied = new(StringComparer.Ordinal);
+
+    // The exported method names Go promotes to this struct from no embed, since two of them hold it at the shallowest
+    // depth, each with that depth. Such a name is no method of the struct, and it still hides a deeper one where another
+    // struct embeds this one. Another assembly sees neither embed's method when both embeds are unexported, so the struct
+    // says it, in a [GoAmbiguousPromotion] mark (TemplateFooter; read by GoMethodHosts.AmbiguousPromotions).
+    private readonly List<(string name, int depth)> m_ambiguousPromotions = [];
 
     // By name, the shallowest depth of a FIELD of that name: 0 for the struct's own, 1 for a direct embed's, and one more
     // for each embed further down (FieldsBelow). A field hides every method of its name deeper than it, and ties one at
@@ -2274,111 +2328,53 @@ internal class StructTypeTemplate : TemplateBase
         return held;
     }
 
-    // The methods Go selects from a DIRECT embed of another Go package that declares them itself, by name with that
-    // embed's type. Such a method sits at depth 1 exactly, where a method the embed only promotes sits at a depth this
-    // compilation cannot read. It is selected when it is the one occurrence of its name at depth 1 or less: no field of
-    // the struct or of a direct embed has the name, no embedded interface has it, no other direct embed of another
-    // package declares it, and every same-package method of that name is deeper (sameDepths, which ranks a defined
-    // type's method set entry at its own depth, MethodInfo.EntryDepth).
+    // The methods Go selects from another Go package's struct, by name with the DIRECT embed they are reached through:
+    // that struct itself, or a struct of this package that embeds it at any level (`WN` over `WN struct{ lib.Near }`).
+    // Such a method is selected when it is the one occurrence of its name at its depth and none is shallower: no field,
+    // no embedded interface's method, no other method of another package, and no same-package one (sameDepths, which
+    // ranks a defined type's method set entry at its own depth, MethodInfo.EntryDepth). A foreign method's depth is the
+    // depth of the struct that has it plus the depth its forwarder there is marked with.
     //
     // The same-package forwarders were ranked among themselves only, and a cross-package one was minted only when its
     // name occurred once in the whole tree. So in `struct{ lib.Direct; D }`, with D's entry for the Decode D's base
     // promotes, the entry was the only Decode ranked: it took the forwarder, and the interface adapter called it where
-    // Go calls Direct's (silent), whether D is defined over a generic instantiation (`type D Gn[int]`) or not.
+    // Go calls Direct's (silent), whether D is defined over a generic instantiation (`type D Gn[int]`) or not. Then the
+    // DIRECT embeds alone were ranked, and `struct{ lib.Far; WN }` called Far's Decode, five levels down, where Go calls
+    // the one WN has from lib.Near, four down (silent too).
     private Dictionary<string, string> CrossDeclaredWinners((string typeName, string memberName, bool isReferenceType, bool isPromotedStruct, bool isPublic)[] promotedStructs, Dictionary<string, (int depth, int count)> sameDepths)
     {
-        // By name, the shallowest depth another package's direct embed holds it at, how many hold it there, and the
-        // first of them.
+        // By name, the shallowest depth another package's struct holds it at, how many hold it there, and the direct
+        // embed the first of them is reached through.
         Dictionary<string, (int depth, int count, string typeName)> foreign = new(StringComparer.Ordinal);
-        HashSet<string> interfaceMethods = new(StringComparer.Ordinal);
 
-        // The struct's Go-embedded fields: an interface among them provides its methods (BuildTreeNameCounts' rule); a
-        // NAMED field of an interface type provides none.
-        HashSet<string> embedded = new(StringComparer.Ordinal);
+        // By name, the shallowest depth of an embedded interface's method. The methods of an interface the struct embeds
+        // sit at depth 1, and one more for each embed further down.
+        Dictionary<string, (int depth, int count)> interfaceMethods = new(StringComparer.Ordinal);
+
+        // By name, the shallowest depth a method that another package's struct has from an interface may sit at: the
+        // interface is embedded behind that struct, at a depth its assembly does not say.
+        Dictionary<string, int> hiddenFloors = new(StringComparer.Ordinal);
+
+        // Depth 0: the struct's own fields, its embeds' field names among them.
+        foreach ((_, string memberName, _, _, _) in StructMembers)
+            RecordField(memberName, 0);
+
         (StructDeclarationSyntax? root, Compilation? rootComp) = Context.GetStructDeclaration(FullyQualifiedStructType);
 
         if (root is not null && rootComp is not null)
-        {
-            SemanticModel model = rootComp.GetSemanticModel(root.SyntaxTree);
-
-            foreach (VariableDeclaratorSyntax variable in root.Members.OfType<FieldDeclarationSyntax>().SelectMany(each => each.Declaration.Variables))
-            {
-                if (model.GetDeclaredSymbol(variable) is IFieldSymbol fieldSymbol && MemberMarkers.IsGoEmbedded(fieldSymbol))
-                    embedded.Add(fieldSymbol.Name);
-            }
-        }
-
-        // Depth 0: the struct's own fields, its embeds' field names among them. The methods of an embedded interface
-        // sit at depth 1.
-        foreach ((string typeName, string memberName, _, bool isPromotedStruct, _) in StructMembers)
-        {
-            RecordField(memberName, 0);
-
-            if (!isPromotedStruct && embedded.Contains(memberName.TrimStart('@')) && Context.Compilation.FindTypeSymbol(typeName) is { TypeKind: TypeKind.Interface } iface)
-            {
-                foreach (INamedTypeSymbol each in iface.AllInterfaces.Prepend(iface))
-                    interfaceMethods.UnionWith(each.GetMembers().OfType<IMethodSymbol>().Where(method => !method.IsStatic).Select(method => method.Name));
-            }
-        }
+            RankEmbeddedInterfaces(root, rootComp, 1, interfaceMethods);
 
         foreach ((string typeName, _, _, _, _) in promotedStructs)
         {
             // Depth 1 and below: every field under each direct embed, at the depth Go reaches it.
             FieldsBelow(typeName, 1, [], GetEmbedTypeArgumentMap(typeName));
-
-            (StructDeclarationSyntax? decl, Compilation? comp) = Context.GetStructDeclaration(typeName);
-
-            if (decl is not null && comp is not null)
-                continue;
-
-            if (Context.FindUnderlyingStructSymbol(typeName) is not { ContainingType: INamedTypeSymbol packageClass } embed)
-                continue;
-
-            if (GetGoPackageIdentity(packageClass) is not { } embedPackage || embedPackage == EnclosingGoPackageIdentity)
-                continue;
-
-            // The methods the embed has, each at the depth Go reaches it below this struct: 1 for one it declares, 1 + N
-            // for one it promotes, whose forwarder says N ([GoPromoted(Depth = N)], the promoted-method class) or which
-            // is a defined type's entry (the same mark). A forwarder that does not say is not ranked.
-            Dictionary<string, int> held = new(StringComparer.Ordinal);
-
-            foreach (IMethodSymbol method in GoMethodHosts.PackageMethods(packageClass, embed))
-            {
-                if (method is not { IsStatic: true, IsExtensionMethod: true, Parameters.Length: > 0 })
-                    continue;
-
-                ITypeSymbol receiver = method.Parameters[0].Type;
-
-                if (receiver is INamedTypeSymbol { Name: PointerPrefix, TypeArguments.Length: 1 } box)
-                    receiver = box.TypeArguments[0];
-
-                if (!SymbolEqualityComparer.Default.Equals(receiver.OriginalDefinition, embed.OriginalDefinition))
-                    continue;
-
-                int below = MethodSyntaxExtensions.EntryDepthOf(method);
-
-                // Not ranked: a forwarder that does not say how deep, and a promoted-method class's unmarked box shim,
-                // whose marked twin says it.
-                if (below == 0 && (GoMethodHosts.IsPromotedMark(method) || GoMethodHosts.IsPromotedHostShim(method)))
-                    continue;
-
-                int depth = 1 + below;
-
-                if (!held.TryGetValue(method.Name, out int known) || depth < known)
-                    held[method.Name] = depth;
-            }
-
-            foreach (KeyValuePair<string, int> each in held)
-            {
-                if (!foreign.TryGetValue(each.Key, out (int depth, int count, string typeName) kept) || each.Value < kept.depth)
-                    foreign[each.Key] = (each.Value, 1, typeName);
-                else if (each.Value == kept.depth)
-                    foreign[each.Key] = (kept.depth, kept.count + 1, kept.typeName);
-            }
+            ForeignMethodsBelow(typeName, typeName, 1, [], GetEmbedTypeArgumentMap(typeName), foreign, interfaceMethods, hiddenFloors);
         }
 
+        RecordAmbiguousPromotions(sameDepths, foreign, interfaceMethods);
+
         // Go's selector takes the shallowest occurrence of a name: a method, an embedded interface's method or a field.
-        // Another package's embed wins where it alone is shallowest, and ties where anything else is as shallow (its
+        // Another package's method wins where it alone is shallowest, and ties where anything else is as shallow (its
         // own name twice included), and Go then promotes the name from no embed at all. Deeper, the same-package
         // ranking below decides, as before.
         Dictionary<string, string> winners = new(StringComparer.Ordinal);
@@ -2390,8 +2386,8 @@ internal class StructTypeTemplate : TemplateBase
             if (sameDepths.TryGetValue(entry.Key, out (int depth, int count) same))
                 rival = same.depth;
 
-            if (interfaceMethods.Contains(entry.Key))
-                rival = Math.Min(rival, 1);
+            if (interfaceMethods.TryGetValue(entry.Key, out (int depth, int count) fromInterface))
+                rival = Math.Min(rival, fromInterface.depth);
 
             if (m_fieldDepths.TryGetValue(FieldKey(entry.Key), out int fieldDepth))
                 rival = Math.Min(rival, fieldDepth);
@@ -2405,11 +2401,138 @@ internal class StructTypeTemplate : TemplateBase
                 continue;
             }
 
+            // An interface's method behind another package's struct may be the shallower one, or tie: not known here, so
+            // the name is minted only where it is the tree's one occurrence (TreeNameCounts).
+            if (hiddenFloors.TryGetValue(entry.Key, out int floor) && floor <= entry.Value.depth)
+                continue;
+
             winners[entry.Key] = entry.Value.typeName;
         }
 
         return winners;
     }
+
+    // Records the names two or more occurrences tie for at the shallowest depth (m_ambiguousPromotions). A field as
+    // shallow hides the name too, and another assembly reads the field itself (FieldsBelow).
+    private void RecordAmbiguousPromotions(Dictionary<string, (int depth, int count)> sameDepths, Dictionary<string, (int depth, int count, string typeName)> foreign, Dictionary<string, (int depth, int count)> interfaceMethods)
+    {
+        // Only another package reads the mark: of a struct it can embed, for a name it can call.
+        if ((Scope ?? "public") != "public")
+            return;
+
+        IEnumerable<(string name, int depth, int count)> occurrences = sameDepths.Select(each => (each.Key, each.Value.depth, each.Value.count))
+            .Concat(foreign.Select(each => (each.Key, each.Value.depth, each.Value.count)))
+            .Concat(interfaceMethods.Select(each => (each.Key, each.Value.depth, each.Value.count)));
+
+        foreach (IGrouping<string, (string name, int depth, int count)> each in occurrences.GroupBy(occurrence => occurrence.name, StringComparer.Ordinal).OrderBy(group => group.Key, StringComparer.Ordinal))
+        {
+            int depth = each.Min(occurrence => occurrence.depth);
+
+            if (each.Where(occurrence => occurrence.depth == depth).Sum(occurrence => occurrence.count) < 2 || GetScope(GetSimpleName(each.Key)) != "public")
+                continue;
+
+            if (!m_fieldDepths.TryGetValue(FieldKey(each.Key), out int field) || field > depth)
+                m_ambiguousPromotions.Add((each.Key, depth));
+        }
+    }
+
+    // Ranks the methods of each struct of another Go package at or below an embed: typeName at depth, and each embed of
+    // a struct of this package one level further down, through every embed, value or pointer, as FieldsBelow walks them.
+    // directEmbed is the embed of the enclosing struct the walk started at. Another package's struct is not walked into:
+    // its forwarders say what it promotes, and how deep. Neither is a defined type's struct: the converter writes the
+    // defined type's method set as entries on it, which the same-package ranking reads.
+    private void ForeignMethodsBelow(string directEmbed, string typeName, int depth, HashSet<string> path, Dictionary<string, string> substitution, Dictionary<string, (int depth, int count, string typeName)> foreign, Dictionary<string, (int depth, int count)> interfaceMethods, Dictionary<string, int> hiddenFloors)
+    {
+        if (depth > 32 || !path.Add(typeName))
+            return;
+
+        (StructDeclarationSyntax? decl, Compilation? comp) = Context.GetStructDeclaration(typeName);
+
+        if (decl is not null && comp is not null)
+        {
+            RankEmbeddedInterfaces(decl, comp, depth + 1, interfaceMethods);
+
+            foreach ((string declaredMemberType, _, _, bool isEmbedded, _) in decl.GetStructMembers(comp, true))
+            {
+                if (!isEmbedded)
+                    continue;
+
+                string memberType = SubstituteTypeParameters(declaredMemberType, substitution);
+
+                ForeignMethodsBelow(directEmbed, memberType, depth + 1, [.. path], GetEmbedTypeArgumentMap(memberType), foreign, interfaceMethods, hiddenFloors);
+            }
+
+            return;
+        }
+
+        if (Context.FindUnderlyingStructSymbol(typeName) is not { ContainingType: INamedTypeSymbol packageClass } embed)
+            return;
+
+        if (GetGoPackageIdentity(packageClass) is not { } embedPackage || embedPackage == EnclosingGoPackageIdentity)
+            return;
+
+        // The methods the struct has, each at the depth Go reaches it below the enclosing one: depth for one it declares,
+        // depth + N for one it promotes, whose forwarder says N ([GoPromoted(Depth = N)]) or which is a defined type's
+        // entry (the same mark). A forwarder that does not say is not ranked (GoMethodHosts.RankedMethods).
+        Dictionary<string, int> held = new(StringComparer.Ordinal);
+
+        foreach ((IMethodSymbol method, int below) in GoMethodHosts.RankedMethods(packageClass, embed))
+        {
+            if (method.IsExtensionMethod && (!held.TryGetValue(method.Name, out int known) || depth + below < known))
+                held[method.Name] = depth + below;
+        }
+
+        foreach (KeyValuePair<string, int> each in held)
+            record(each.Key, each.Value, 1);
+
+        // A name two of the struct's own embeds tie for is no method of it, and hides a deeper one: counted twice, so
+        // that it never wins. `struct{ lib.Tie; W }`, W over lib.One, has no Decode where lib.Tie's embeds tie for it as
+        // deep as One's or shallower.
+        foreach ((string name, int below) in GoMethodHosts.AmbiguousPromotions(embed))
+            record(name, depth + below, 2);
+
+        // A method the struct has from an embedded interface is an instance method of it, which says no depth.
+        foreach (string name in ImplementGenerator.PublicInstanceMethodNames(embed) ?? [])
+        {
+            if (!held.ContainsKey(name) && (!hiddenFloors.TryGetValue(name, out int floor) || depth + 1 < floor))
+                hiddenFloors[name] = depth + 1;
+        }
+
+        void record(string name, int at, int count)
+        {
+            if (!foreign.TryGetValue(name, out (int depth, int count, string typeName) kept) || at < kept.depth)
+                foreign[name] = (at, count, directEmbed);
+            else if (at == kept.depth)
+                foreign[name] = (kept.depth, kept.count + count, kept.typeName);
+        }
+    }
+
+    // Records the methods of the interfaces a struct embeds at depth, each at the shallowest depth met, with how many
+    // interfaces have it there. A NAMED field of an interface type provides none (BuildTreeNameCounts' rule).
+    private static void RankEmbeddedInterfaces(StructDeclarationSyntax decl, Compilation comp, int depth, Dictionary<string, (int depth, int count)> interfaceMethods)
+    {
+        SemanticModel model = comp.GetSemanticModel(decl.SyntaxTree);
+
+        foreach (VariableDeclaratorSyntax variable in decl.Members.OfType<FieldDeclarationSyntax>().SelectMany(each => each.Declaration.Variables))
+        {
+            if (model.GetDeclaredSymbol(variable) is not IFieldSymbol { Type: INamedTypeSymbol { TypeKind: TypeKind.Interface } iface } field || !MemberMarkers.IsGoEmbedded(field))
+                continue;
+
+            foreach (string name in iface.AllInterfaces.Prepend(iface).SelectMany(each => each.GetMembers().OfType<IMethodSymbol>()).Where(method => !method.IsStatic).Select(method => method.Name).Distinct(StringComparer.Ordinal))
+            {
+                if (!interfaceMethods.TryGetValue(name, out (int depth, int count) known) || depth < known.depth)
+                    interfaceMethods[name] = (depth, 1);
+                else if (depth == known.depth)
+                    interfaceMethods[name] = (depth, known.count + 1);
+            }
+        }
+    }
+
+    // Whether the method's name occurs more than once in the struct's tree, and Go selects another package's method of
+    // that name through the direct embed promotedStructType (CrossDeclaredWinners).
+    private bool SelectsAmongSeveral(MethodInfo method, string promotedStructType) =>
+        (!TreeNameCounts.TryGetValue(method.ProjectedGoName, out int occurrences) || occurrences != 1) &&
+        m_crossDeclaredWinners.TryGetValue(method.Name, out string? winner) && winner == promotedStructType;
 
     private Dictionary<string, int> BuildTreeNameCounts()
     {
@@ -2645,10 +2768,15 @@ internal class StructTypeTemplate : TemplateBase
         // whatever the depths are. A name that occurs twice or more is left exactly as it was —
         // not minted, and not counted against the same-package promotions either.
         //
-        // A method a direct embed of another package DECLARES is the exception (CrossDeclaredWinners): its depth is 1
-        // exactly, so where nothing else sits that shallow it is the one Go selects, however many deeper ones there are.
+        // A method another package's struct is known to hold shallowest is the exception (CrossDeclaredWinners): it is the
+        // one Go selects, however many deeper ones there are.
         if ((!TreeNameCounts.TryGetValue(method.ProjectedGoName, out int occurrences) || occurrences != 1) &&
-            !(m_crossDeclaredWinners.TryGetValue(method.Name, out string? winner) && winner == promotedStructType))
+            !SelectsAmongSeveral(method, promotedStructType))
+            return;
+
+        // The tree's count does not see a tie between two unexported embeds of another package's struct, which that struct
+        // says itself (CrossDeclaredWinners).
+        if (m_crossTied.Contains(method.Name))
             return;
 
         // The tree's count sees another package's fields only where that package declares them. A field it shows as an
@@ -2686,14 +2814,18 @@ internal class StructTypeTemplate : TemplateBase
 
         if (method.IsValueEmbedBoxRecv)
         {
-            // A box primary through a DIRECT value embed: the pointer-set shim alone, descending
-            // through the embed's box-field accessor exactly as the same-package path emits it.
+            // A box primary through value embeds: the pointer-set shim alone, descending through the direct
+            // embed's box-field accessor exactly as the same-package path emits it. Below a generic struct of
+            // this package there is no shim to descend to.
+            if (method.Reach != EmbedHop(promotedStructType, promotedMemberName))
+                return;
+
             string embedBox = GetUnsanitizedIdentifier(promotedMemberName);
-            m_xpkg.Append($"\r\n    {GoNameStamp(method)}{scope} static {method.ReturnType} {method.Name}(this {PointerPrefix}<{qualified}> {AddressPrefix}{receiver}{sep}{typedParams}) => {AddressPrefix}{receiver}.of({qualified}.{AddressPrefix}{embedBox}).{method.Name}({args});");
+            m_xpkg.Append($"\r\n    {GoNameStamp(method)}{PromotedMark(method.GoDepth)}{scope} static {method.ReturnType} {method.Name}(this {PointerPrefix}<{qualified}> {AddressPrefix}{receiver}{sep}{typedParams}) => {AddressPrefix}{receiver}.of({qualified}.{AddressPrefix}{embedBox}).{method.Name}({args});");
             return;
         }
 
-        string embedAccess = EmbedHop(promotedStructType, promotedMemberName);
+        string embedAccess = method.Reach;
 
         if (method.IsBoxRecv && embedAccess.EndsWith(".Value", StringComparison.Ordinal))
             embedAccess = embedAccess[..^".Value".Length];
@@ -2755,6 +2887,19 @@ internal class StructTypeTemplate : TemplateBase
                     [global::go.GoPromotedHost(typeof({{UnboundQualifiedStructName}})), {{GeneratedCodeAttribute}}, {{NonUserCodeAttribute}}, {{HiddenAttribute}}]
                     {{Scope ?? "public"}} static class {{DeclareExtensionHost(PromotedHostClassName)}}
                     {{{promoted}}
+                    }
+
+                    """;
+            }
+
+            if (m_ambiguousPromotions.Count > 0)
+            {
+                footer += $$"""
+
+                    partial class {{HostClassName ?? $"{PackageName}_package"}}
+                    {
+                        {{string.Join("\r\n    ", m_ambiguousPromotions.Select(tie => $"[global::go.GoAmbiguousPromotion({SymbolDisplay.FormatLiteral(tie.name, true)}, {tie.depth})]"))}}
+                        partial struct {{StructName}};
                     }
 
                     """;
@@ -2822,6 +2967,13 @@ internal class StructTypeTemplate : TemplateBase
 
         return declaresAccessor ? typeArguments[0] : null;
     }
+
+    // Whether another assembly's struct declares its accessor reference for a member in the pointer-returning shape, and
+    // where this assembly can call it. That struct's own compilation decided the shape; its metadata says which.
+    private bool MetadataAccessorReturnsBox(string structTypeName, string memberName) =>
+        Context.FindUnderlyingStructSymbol(structTypeName) is { } symbol &&
+        symbol.OriginalDefinition.GetMembers($"{AddressPrefix}{GetUnsanitizedIdentifier(memberName)}")
+            .Any(member => member is IMethodSymbol { IsStatic: true, ReturnsByRef: false } && Context.Compilation.IsSymbolAccessibleWithin(member, Context.Compilation.Assembly));
 
     private static readonly Dictionary<string, string> s_noTypeArgs = new(StringComparer.Ordinal);
 
@@ -2939,11 +3091,12 @@ internal class StructTypeTemplate : TemplateBase
     /// Whether a member name is the C# spelling of a Go BLANK field. Go allows a struct to repeat
     /// `_`, and the converter uniquifies the repeats by appending underscores (`_`, `__`, `___`, …),
     /// so the whole all-underscores family is one Go concept: a field with a name that names nothing
-    /// and, per the spec, no address to take.
+    /// and, per the spec, no address to take. A Go field that is itself spelled `__` is an ordinary one:
+    /// the converter stamps it <c>[GoName("__")]</c>, and a stamped name (<paramref name="goName"/>) is not blank.
     /// </summary>
-    private static bool IsGoBlankMemberName(string simpleName)
+    private static bool IsGoBlankMemberName(string simpleName, string? goName)
     {
-        if (simpleName.Length == 0)
+        if (simpleName.Length == 0 || goName is not null)
             return false;
 
         foreach (char c in simpleName)
@@ -2954,6 +3107,10 @@ internal class StructTypeTemplate : TemplateBase
 
         return true;
     }
+
+    // Whether one of this struct's own members is a Go blank field.
+    private bool IsBlankMember(string memberName) =>
+        IsGoBlankMemberName(GetSimpleName(memberName), GoNameMembers.TryGetValue(memberName.TrimStart('@'), out string? goName) ? goName : null);
 
     private string FieldReferences
     {
@@ -2977,7 +3134,7 @@ internal class StructTypeTemplate : TemplateBase
                 // made such a field `readonly` to stop it clobbering the field it overlaps, at which
                 // point the writable ref stopped compiling (CS8160). Skipping the whole blank class is
                 // what the rule above always meant.
-                if (IsGoBlankMemberName(GetSimpleName(memberName)))
+                if (IsBlankMember(memberName))
                     continue;
 
                 if (result.Length > 0)
@@ -3096,9 +3253,6 @@ internal class StructTypeTemplate : TemplateBase
     {
         foreach ((string typeName, string memberName, bool isReferenceType, bool isPromotedStruct, _) in structMembers)
         {
-            if (GetSimpleName(memberName) == "_")
-                continue;
-
             if (isPromotedStruct)
             {
                 if (IsDelegateEmbed(typeName))
@@ -3325,6 +3479,12 @@ internal class StructTypeTemplate : TemplateBase
 
         foreach ((string typeName, string memberName, bool isReferenceType, bool isPromotedStruct, _) in structMembers)
         {
+            // Go evaluates a composite literal's value for a blank field and never stores it: `T{1, 7, 2}` over
+            // `struct{ a int; _ int; b int }` prints `{1 0 2}`. The parameter stays, since the literal passes the value.
+            // The field keeps its Go zero, which the call after this loop builds for a type whose `default` is not one.
+            if (IsBlankMember(memberName))
+                continue;
+
             result.Append($"{TypeElemIndent}    ");
 
             // A POINTER embed (its member type is the reference type ж<T>) whose argument is
@@ -3379,6 +3539,8 @@ internal class StructTypeTemplate : TemplateBase
                             $"this.{memberName} = {memberName} ?? new {typeName}(nil);" :
                             $"this.{memberName} = {memberName};").Append("\r\n");
         }
+
+        AppendZeroValueInitializers(result, structMembers.Where(item => IsBlankMember(item.memberName)));
 
         // A MIXED-VISIBILITY struct's PUBLIC subset constructor names only the exported members, so
         // every unexported member is absent from the parameter list AND the body — left at
@@ -3441,9 +3603,14 @@ internal class StructTypeTemplate : TemplateBase
         return item.isReferenceType ? $"{item.memberName}?.ToString() ?? \"<nil>\"" : $"{item.memberName}.ToString()";
     }
 
-    // The members equality, hashing and ToString read: every member but an alignment carrier.
-    private List<(string typeName, string memberName, bool isReferenceType, bool isPromotedStruct, bool isPublic)> ComparedMembers =>
+    // The members ToString prints: every member but an alignment carrier.
+    private List<(string typeName, string memberName, bool isReferenceType, bool isPromotedStruct, bool isPublic)> PrintedMembers =>
         AlignmentCarrierMembers.Count == 0 ? StructMembers : StructMembers.Where(member => !AlignmentCarrierMembers.Contains(member.memberName)).ToList();
+
+    // The members equality and hashing read: the printed ones but the blank fields, since Go's == compares "corresponding
+    // non-blank field values". The two read one list, so values that compare equal are one map key.
+    private List<(string typeName, string memberName, bool isReferenceType, bool isPromotedStruct, bool isPublic)> ComparedMembers =>
+        PrintedMembers.Where(member => !IsBlankMember(member.memberName)).ToList();
 
     private string CompareFields => ComparedMembers.Count == 0 ? "true /* empty */" :
         HasEqualityOperators || EqualityFallbackMembers is not null ?

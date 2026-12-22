@@ -66,5 +66,10 @@ func (v *Visitor) convIndexListExpr(indexListExpr *ast.IndexListExpr) string {
 		return fmt.Sprintf("%s<%s>", v.convExpr(indexListExpr.X, xContexts), strings.Join(completed, ", "))
 	}
 
+	// A call that names its type arguments where Go infers them, or names others (convForeignGenericValueCall).
+	if typeArgs := v.convInstantiationTypeArgs(indices); typeArgs != "" {
+		return fmt.Sprintf("%s<%s>", v.convExpr(indexListExpr.X, xContexts), typeArgs)
+	}
+
 	return fmt.Sprintf("%s<%s>", v.convExpr(indexListExpr.X, xContexts), v.convExprList(indices, indexListExpr.Lbrack, callExprContext))
 }

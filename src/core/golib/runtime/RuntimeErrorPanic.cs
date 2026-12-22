@@ -789,6 +789,15 @@ namespace go.golib;
     public static Func<Type?, Type?, Type, string, object>? TypeAssertionErrorValue { get; set; }
 
     /// <summary>
+    /// <see cref="TypeAssertionErrorValue"/> with the array lengths a C# type does not carry, asked first: the static
+    /// interface type, the dynamic VALUE (null for a nil interface), whose descriptor knows its own lengths, the asserted
+    /// type, the missing method, and the asserted type's array lengths, map key lengths and func signature lengths (each
+    /// null where it has none). Registered by the runtime package.
+    /// </summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static Func<Type?, object?, Type, string, nint[]?, nint[]?, GoSigDims?, object>? SizedTypeAssertionErrorValue { get; set; }
+
+    /// <summary>
     /// A failed type assertion of <paramref name="target"/>, held as <paramref name="source"/>, to <paramref name="asserted"/>.
     /// </summary>
     /// <param name="source">The static interface type the assertion started from: <c>object</c> for an empty interface.</param>
@@ -798,7 +807,13 @@ namespace go.golib;
     /// An assertion to an interface carries no source type, as getitab's does not: the text names the dynamic type and
     /// the first method of the interface it lacks, and a nil source prints the bare word "interface".
     /// </remarks>
-    public static PanicException TypeAssertion(Type source, object? target, Type asserted)
+    public static PanicException TypeAssertion(Type source, object? target, Type asserted) =>
+        TypeAssertion(source, target, asserted, null, null, null);
+
+    /// <summary>
+    /// <see cref="TypeAssertion(Type, object, Type)"/> for an asserted type with array lengths: the text names them.
+    /// </summary>
+    internal static PanicException TypeAssertion(Type source, object? target, Type asserted, nint[]? dims, nint[]? keyDims, GoSigDims? sig = null)
     {
         // The dynamic type is what the adapters stand in for, as builtin.GetGoTypeName reads it. A typed nil func
         // (the carrier, or a shell or adapter over a null func) has a dynamic type and no value to read it from:
@@ -816,13 +831,14 @@ namespace go.golib;
         }
 
         Type? concrete = target is NilFuncValue nilFunc ? nilFunc.Type : target?.GetType();
-        string assertedName = GoReflect.GoTypeName(asserted);
+        string assertedName = GoReflect.GoTypeName(asserted, dims);
 
         if (asserted.IsInterface || asserted == typeof(object))
         {
             string missing = concrete is null || asserted == typeof(object) ? "" : concrete.FirstMissingMethod(asserted);
 
             return new PanicException(
+                SizedTypeAssertionErrorValue?.Invoke(null, target, asserted, missing, null, null, null) ??
                 TypeAssertionErrorValue?.Invoke(null, concrete, asserted, missing) ??
                 (concrete is null ? $"interface conversion: interface is nil, not {assertedName}" :
                     missing.Length > 0 ? $"interface conversion: {GoReflect.GoTypeName(concrete)} is not {assertedName}: missing method {missing}" :
@@ -832,8 +848,39 @@ namespace go.golib;
         string sourceName = source == typeof(object) ? "interface {}" : GoReflect.GoTypeName(source);
 
         return new PanicException(
+            SizedTypeAssertionErrorValue?.Invoke(source, target, asserted, "", dims, keyDims, sig) ??
             TypeAssertionErrorValue?.Invoke(source, concrete, asserted, "") ??
             $"interface conversion: {sourceName} is {builtin.GetGoTypeName(target)}, not {assertedName}");
+    }
+
+    /// <summary>
+    /// Supplies Go's <c>*runtime.TypeAssertionError</c> for a failed assertion to an UNNAMED channel type, whose
+    /// directions and array lengths a <see cref="Type"/> cannot carry: the static source type, the value (<c>null</c> for a
+    /// nil interface), and the asserted type, its direction chain, its array lengths and its map key's. Registered by the
+    /// runtime package.
+    /// </summary>
+    public static Func<Type, object?, Type, GoChanDir[], nint[]?, nint[]?, object>? ChannelTypeAssertionErrorValue { get; set; }
+
+    /// <summary>
+    /// A failed type assertion of <paramref name="target"/>, held as <paramref name="source"/>, to the unnamed channel type
+    /// <paramref name="asserted"/> of direction chain <paramref name="assertedChain"/>: Go names both directions,
+    /// <c>interface {} is &lt;-chan int, not chan int</c>.
+    /// </summary>
+    public static PanicException ChannelTypeAssertion(Type source, object? target, Type asserted, GoChanDir[] assertedChain, nint[]? dims = null, nint[]? keyDims = null)
+    {
+        while (target is IInterfaceAdapter interfaceAdapter)
+            target = interfaceAdapter.Value;
+
+        if (target is IValueAdapter { Value: not null } valueAdapter)
+            target = valueAdapter.Value;
+
+        if (ChannelTypeAssertionErrorValue?.Invoke(source, target, asserted, assertedChain, dims, keyDims) is { } value)
+            return new PanicException(value);
+
+        string sourceName = source == typeof(object) ? "interface {}" : GoReflect.GoTypeName(source);
+        string concreteName = target is IChannel { Cargo: { } cargo } ? GoReflect.GoTypeName(target.GetType(), cargo.ElemDims, cargo.DirChain, cargo.KeyDims) : builtin.GetGoTypeName(target);
+
+        return new PanicException($"interface conversion: {sourceName} is {concreteName}, not {GoReflect.GoTypeName(asserted, dims, assertedChain, keyDims)}");
     }
 
     private const string ReadOnlyStringDataText =

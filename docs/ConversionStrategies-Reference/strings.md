@@ -169,6 +169,17 @@ Some slots cannot take a span, and the literal changes form there:
 
 A sliced literal keeps its span everywhere else, a slot typed `string` included: `"abc"[i:]` passed to a `string` parameter is `"abc"u8.slice(i)`. A slice of a slice, or of a concatenation of literals, takes the same forms.
 
+A literal beside an operand of a named string type keeps the `u8` form in every slot, an interface or
+type-parameter slot included. The generated type's own `operator +` takes the span and returns the named
+type, so the sum is never a bare span. That holds for a variable operand (`"-" + v` with `v` a
+`json.Number`) and for a constant one: with `const nm Name = "nm"`, `gen(nm + "y")` is `gen(nm + "y"u8)`
+and `var ia any = nm + "i"` is `any ia = nm + "i"u8;`. With a plain C# string literal there, `@string`'s
+operator bound instead and the value arrived as a `string`. A concatenation of literals alone still takes
+the slot's form from the table. A raw literal that spans lines, or one holding a raw byte, is an `@string`
+there and takes the named type's cast, the CS9342 rule below: `any(nm + raw)` is
+`(any)(nm + ((Name)"""…"""u8.Raw()))`. `ConstExprTypeSlots` covers the constant operand, lines e14 to e17
+for these literals.
+
 Parentheses are transparent: `(x)` renders exactly as `x` would in the same slot. The behavioral tests `StringLiteralSliceConversion`, `NamedStringConversion`, `NamedStringZeroValue`, `CompositeElementStringConcat`, `AnyStringLitComposite` and `ParenthesizedConcatContext` cover these forms. `SlicedLiteralStringSlots` covers a sliced literal in every slot that takes no span, and `SwitchStringLiteralTag` the switch tags. `InterfaceSwitchConstCase` covers the two-literal comparison, including `"ab"[:1] == "a"`, which compared two spans' addresses before the cast and read false.
 <!-- R, claude/r-switch-literals: i9's C2 (inbox/COORD/20261130T213747Z-i9.md). One operand is cast, and golib's
 `operator <(@string, ReadOnlySpan<byte>)` and its siblings (string.cs) compare the bytes. -->
@@ -310,7 +321,14 @@ public static Character SequenceEntryCharacter => /* '-' */ 45;
 
 The step converts the whole operand. A sum is parenthesized before the cast, so it is computed in the named type and wraps there, as in Go: `string(hi+2)` with `hi` at 255 is `"\x01"`. A cast bound to `hi` alone would widen the sum to `int` and produce code point 257. A unary operand is parenthesized the same way: `string(-r)` for a named rune `r` is `(@string)((rune)(-r))`, where `(rune)-r` would not compile, since C# requires a negative operand of a cast to be parenthesized. A [named string target](#named-string-types) takes the same step, then `@string`, then its own cast.
 
-Guarded by: `StringConvNamedInt` (named byte, rune and int variables and typed constants, a constant sum, a variable sum that wraps, unary `-` and `^` operands, a struct field initializer, a named string target), `IntegerToNamedString`.
+An integer wider than a rune converts through golib's `int64` operator, which gives U+FFFD, Go's answer, for a value no rune holds. C# does not reach it from `uint64`, `uint` or `uintptr` without a cast, so the converter writes one (`unsignedStringOperand`); a value past the largest `int64` turns negative there, and is U+FFFD still:
+
+<!-- source: src/tests/Behavioral/StringOfInteger/main.cs.target:40 -->
+```csharp
+    fmt.Printf("%q %q %q %q %q\n"u8, (@string)i64, (@string)i, (@string)u32, (@string)(int64)u64, (@string)(int64)u);
+```
+
+Guarded by: `StringOfInteger`, `StringConvNamedInt` (named byte, rune and int variables and typed constants, a constant sum, a variable sum that wraps, unary `-` and `^` operands, a struct field initializer, a named string target), `IntegerToNamedString`.
 
 ## A value-materializing string literal is HOISTED to a `static readonly` field beside its first use
 

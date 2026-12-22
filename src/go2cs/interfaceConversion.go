@@ -343,6 +343,10 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 		recordSatisfiesIface = types.Implements(targetType, iface)
 	}
 
+	// The unexported methods the value meets by promotion from another package, whose calls the adapter cannot compose from
+	// the names alone: each travels in a record of its own (foreignPromotionRecord.go).
+	foreignPromotions := foreignUnexportedPromotions(targetType, checkType, v.pkg)
+
 	recordableBase := !targetIsIface && recordSatisfiesIface &&
 		interfaceTypeName != "" && interfaceTypeName != "nil" &&
 		interfaceTypeName != targetTypeName &&
@@ -502,6 +506,30 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 		}
 	}
 
+	// An internal test's cast of a CLOSED instance of a production GENERIC that production's records do not carry (a
+	// test-declared interface, a production interface production never converts the type to, or a generic interface).
+	// The test assembly records the pair, and go2cs-gen, for whom production's struct is foreign, gives a closed record
+	// one NON-generic class named without type arguments, `n2_boxжsizer`, while the cast named it as a local generic's
+	// adapter with the arguments trailing (CS0308), and two instances composed that one class twice
+	// (CS0102/CS0111/CS0579/CS8646). So the test treats the pair as the foreign route does (foreignGenericAdapterIsOpen):
+	// a pair every instantiation satisfies the same way records the DEFINITION, and its ONE generic adapter takes the
+	// arguments; any other keeps the closed record, and the cast names the closed class bare.
+	whiteboxGenericInstance, whiteboxGenericOpen, whiteboxGenericPkgName := false, false, ""
+
+	if recordable && pointerTarget && !productionPointerImplemented && !targetIsOpenGeneric {
+		namedTarget := targetType
+
+		if ptr, ok := types.Unalias(namedTarget).(*types.Pointer); ok {
+			namedTarget = ptr.Elem()
+		}
+
+		if named, ok := types.Unalias(namedTarget).(*types.Named); ok && named.TypeArgs().Len() > 0 && v.whiteboxProductionObject(named.Obj()) {
+			whiteboxGenericInstance = true
+			whiteboxGenericOpen = shapeWitnessArity(named.Origin().Obj()) == 0 && foreignGenericAdapterIsOpen(named, interfaceType)
+			whiteboxGenericPkgName = named.Obj().Pkg().Name()
+		}
+	}
+
 	// A LOCAL NAMED FUNC type's VALUE record also generates a per-interface adapter CLASS — a C#
 	// delegate cannot be a partial struct, so the generator takes the `<src>ᴠ<iface>` route (see the
 	// emission arm below, and flag's generated funcValue-...-Value-val.g.cs). It therefore needs the
@@ -649,6 +677,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 				interfaceImplementations[interfaceTypeName] = hashset.NewHashSet([]string{recordName})
 			}
 
+			recordForeignPromotions(recordName, targetType, foreignPromotions)
 			packageLock.Unlock()
 		}
 	}
@@ -673,6 +702,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 
 				packageLock.Lock()
 				recordGenericInterfaceImplementation(ifaceRecord, recordName, positions)
+				recordForeignPromotions(recordName, targetType, foreignPromotions)
 				packageLock.Unlock()
 			}
 		}
@@ -719,6 +749,7 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 			if recordName, ok := v.openGenericImplementRecordName(targetType, targetTypeName); ok {
 				packageLock.Lock()
 				recordGenericInterfaceImplementation(ifaceRecord, recordName, positions)
+				recordForeignPromotions(recordName, targetType, foreignPromotions)
 				packageLock.Unlock()
 			}
 		}
@@ -736,6 +767,14 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 			recordName = PointerPrefix + "<" + targetTypeName + ">"
 		}
 
+		if whiteboxGenericOpen {
+			if openRecord, ok := v.openGenericImplementRecordName(targetType, targetTypeName); ok {
+				recordName = PointerPrefix + "<" + openRecord + ">"
+			} else {
+				whiteboxGenericOpen = false
+			}
+		}
+
 		if openForeignGenericValue {
 			if openRecord, ok := v.openGenericImplementRecordName(targetType, targetTypeName); ok {
 				recordName = openRecord
@@ -751,6 +790,8 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 		} else {
 			interfaceImplementations[interfaceTypeName] = hashset.NewHashSet([]string{recordName})
 		}
+
+		recordForeignPromotions(recordName, targetType, foreignPromotions)
 
 		// A foreign-struct VALUE pair generates a distinct `<pkg>_<src>ᴠ<iface>` adapter class
 		// the cast site references — exempt it from the interface-inheritance prune (a local
@@ -1014,7 +1055,34 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 	}
 
 	if pointerTarget && recordable && exprResult != "" {
-		return fmt.Sprintf("new %s(%s)", adapterTypeRef(v.whiteboxVariantAdapterStructName(targetTypeName), interfaceTypeName), exprResult)
+		structName := targetTypeName
+
+		// A white-box closed record is a CLOSED class (see whiteboxGenericInstance): named bare, no arguments trailing.
+		if whiteboxGenericInstance && !whiteboxGenericOpen {
+			structName = closedCarrierBareName(targetTypeName)
+		}
+
+		// A white-box OPEN record is the foreign open route's generic adapter, which go2cs-gen nests in the test's own
+		// class, where this cast is written: named as that route names it, `n2_boxжsizer<nint>`. The record's typeof
+		// form is not one the deferred-name pass pairs (recordEmittedPointerAdapterPairs reads GoImplement<…> only), so a
+		// bare `box<nint>` resolved to production's class, which production never emitted (CS0426).
+		if whiteboxGenericOpen {
+			simpleTarget, typeArgs := closedCarrierBareName(targetTypeName), ""
+
+			if idx := strings.Index(targetTypeName, "<"); idx >= 0 {
+				typeArgs = targetTypeName[idx:]
+			}
+
+			if idx := strings.LastIndex(simpleTarget, "."); idx >= 0 {
+				simpleTarget = simpleTarget[idx+1:]
+			}
+
+			structName = getSanitizedIdentifier(whiteboxGenericPkgName) + "_" + simpleTarget + typeArgs
+
+			return fmt.Sprintf("new %s(%s)", adapterTypeRef(structName, interfaceTypeName, targetTypeName), exprResult)
+		}
+
+		return fmt.Sprintf("new %s(%s)", adapterTypeRef(v.whiteboxVariantAdapterStructName(structName), interfaceTypeName), exprResult)
 	}
 
 	// A POINTER-sourced cast to an interface implemented by a FOREIGN type routes through the
@@ -1126,12 +1194,17 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 					if openInterfacePair {
 						if openInterfaceRecordOK {
 							recordGenericInterfaceImplementation(ifaceRecord, PointerPrefix+"<"+openInterfaceRecord+">", positions)
+							recordForeignPromotions(PointerPrefix+"<"+openInterfaceRecord+">", targetType, foreignPromotions)
 							openForeignGeneric = true
 						}
 					} else if implementations, exists := interfaceImplementations[interfaceTypeName]; exists {
 						implementations.Add(recordName)
 					} else {
 						interfaceImplementations[interfaceTypeName] = hashset.NewHashSet([]string{recordName})
+					}
+
+					if !openInterfacePair {
+						recordForeignPromotions(recordName, targetType, foreignPromotions)
 					}
 
 					packageLock.Unlock()

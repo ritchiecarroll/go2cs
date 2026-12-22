@@ -153,7 +153,7 @@ named-array receiver, and named-array parameter; runtime hits this in `select.go
 `mprof.go`'s `stk[:n:n]` (locals) and `mpallocbits.go`'s `pageBits` receiver methods (`clear(b[:])`).) An index-only
 `for i := range p` over a `*[N]T` reads no element: a box passes the type's length beside the pointer (`range(p, N)`),
 so a nil `p` ranges N times as in Go, and a deref-aliased pointer parameter or receiver ranges the count itself
-(`range(N)`) — see
+(`range(/* p */ N)`) — see
 [An index-only range over a slice or array reads no element](labels-and-loop-variables.md#an-index-only-range-over-a-slice-or-array-reads-no-element).
 
 **Named-slice pointer reinterpret (`(*[][]byte)(buf)` with `buf *Buffers`).** Go converts a pointer-to-named-slice to a pointer to its underlying slice type freely — net's `fd.pfd.Writev((*[][]byte)(buf))`, where poll's `Writev` *reslices the header through the pointer* (`consume` advances `*v`), and the caller must observe it. The C# boxes `ж<Buffers>` and `ж<slice<slice<byte>>>` are unrelated generic instantiations (CS0030), so the conversion emits a **field view over the wrapper's own backing slice**:
@@ -723,6 +723,42 @@ other element type takes a fresh box per expression. Equality is (backing, index
 <!-- landed 2026-10 for crypto/internal/fips140/nistec's p256Table.Select, which takes &table[i] sixteen times
 a lookup and then the x, y and z views of each (P-256 R3). -->
 
+## The length of an array Go does not evaluate is written as a constant
+
+An array's length is part of its Go type, so Go does not evaluate `x` in `len(x)`, `cap(x)` or `for i := range x` unless
+`x` calls a function or receives from a channel. For a nil `h`, `len(h.a)` is 4, where the C# `len(h.a)` reads `h.a`
+first and panics. The converter writes the constant where reading `x` could panic: through a pointer, a slice index or a
+type assertion. The Go text stands before the constant in a comment, and an index-only range over such an array names
+the array the same way:
+
+<!-- source: src/tests/Behavioral/ArrayLengthUnevaluated/main.cs.target:134, 138-140 -->
+```csharp
+        fmt.Println(/* len(h.a) */ (nint)4, /* cap(h.a) */ (nint)4, /* len((*h).a) */ (nint)4, /* len(h.in.b) */ (nint)5, /* len(h.m) */ (nint)2, /* len(h.m[0]) */ (nint)3, /* len(h.nam) */ (nint)6);
+…
+        foreach (var i in range(/* h.a */ 4)) {
+            fmt.Print(i, " ");
+        }
+```
+
+It keeps the Go text where the function has already read through the same pointer on every path, since a nil one has
+panicked by then. After `x.a[2] = 5`:
+
+<!-- source: src/tests/Behavioral/ArrayLengthUnevaluated/main.cs.target:227 -->
+```csharp
+    fmt.Println(len(x.a), x.a, len(x.@in.b), len(x.a[1..3]));
+```
+
+Go's `len` is an `int`, and a bare C# literal is Go's `int32`: `9.Lsh(40)` is 0, and `9` in an `any` prints `int32` for
+`%T`. So the constant takes an `nint` cast, except where its place already makes it one, such as a comparison with an
+`int` or an index:
+
+<!-- source: src/tests/Behavioral/ArrayLengthUnevaluated/main.cs.target:288 -->
+```csharp
+    fmt.Println(x, (/* len(p) */ (nint)9).Lsh(sh), /* len(p) */ 9 * big, -(/* len(p) */ (nint)9) * big, /* len(p) */ 9 * /* len(p) */ 9 * big);
+```
+
+(Guarded by `ArrayLengthUnevaluated`.)
+
 ## Array ASSIGNMENT copies the whole array (`.Clone()` on the RHS)
 
 Go array assignment copies the array — `data := ints` yields independent storage — but the emitted
@@ -778,6 +814,7 @@ lst := []any{b}                        // interface boxing    → slice<any>([b.
 return h.arr                           // return              → return h.arr.Clone();
 ch <- a                                // channel send        → ch.ᐸꟷ(a.Clone())
 s = append(s, a)                       // append element      → s = append(s, a.Clone())
+v, ok := mv["x"]                       // comma-ok map read   → var (v, ok) = mv["x", …, ꟷ].ΔCopy();
 ```
 
 An array boxed into an interface PARAMETER clones at the call (`take(a)` with `take(f F)` emits `take(a.Clone())`),
@@ -817,9 +854,9 @@ channel operation, or a store into anything but the body's own locals keeps the 
 operand (its method receiver or an argument) that runs no code, with no later operand that does, ends the window:
 it copies at entry, so nothing after it, the store taking its result included, can reach the value again. The same window
 decides a local bound once and only read: nothing in it may write the local's source. Also not written: a generic
-swap, and an owned local moved for the last time into another local, a return or an interface. A local bound by a
-comma-ok map read or a type assertion shares its source's array, so it is not owned and its return copies
-(`return v.ΔCopy();`, as concrete code writes `return v.Clone();`). A type switch clause variable of type-parameter
+swap, and an owned local moved for the last time into another local, a return or an interface. A local bound by
+a type assertion shares its source's array, so it is not owned and its return copies (`return v.ΔCopy();`, as concrete
+code writes `return v.Clone();`), while a comma-ok map read takes its copy where it binds. A type switch clause variable of type-parameter
 type is copied where the clause binds it (`case T v: { v = v.ΔCopy();`), as a concrete one is, so a write through it
 or its address leaves the interface's array alone. A pointer method called on the
 value keeps the entry copy, and so does a deferred method call (`defer a.Put(out)`), which reads its receiver when
@@ -829,6 +866,23 @@ the loop (`for _, x := range a` stays `range(a)`).
 Hand-owned generic stores take the same copies (`sync.OnceValue`, `internal/sync`'s HashTrieMap,
 `runtime.AddCleanup`, `unique`'s clone). Guarded by `GenericBodyArrayCopies` and `ArrayCopyGenericSites`
 (output-compared).
+
+**A bare return copies a named result the function kept.** An explicit `return r, p` copies `r` by the rule above. A
+bare `return` names its results only in the emission, and it copies one when something can still reach the variable
+after the return (`variableKept`, `namedResultCopy.go`): the function took its address, or an element's or a field's,
+sliced it, called a pointer method on it, or captured it in a function literal that can outlive the return.
+
+```go
+func address(t [2]int) (r [2]int, p *[2]int) { r = t; p = &r; return }  // → return (r.Clone(), p);
+func plain(t [2]int) (r [2]int, ok bool)     { r = t; return }          // → return (r, ok);
+```
+<!-- illustration: the emission's return statements, from BareReturnResultCopy -->
+
+The same holds where deferred calls run first and the results are read after them (`return (Ꮡr.Value.Clone(), p);`),
+for an explicit return there too, since it assigns the results before the deferred calls. A use that is over before
+the caller has the value takes no copy: `copy(r[:], b)`, `len(r[:])`, `range r[:]`, `string(r[:])`,
+`append(b, r[:]...)`, and a function literal called where it is written or by `defer`. Any other call given `r[:]` or
+`&r` counts as keeping it, because the callee can. Guarded by `BareReturnResultCopy` (output-compared).
 
 The range emission routes an array-valued key/value through the same iterate-a-temp mechanism a
 reassigned range var uses (a C# foreach variable cannot be redeclared from itself); a map range KEY
@@ -2095,12 +2149,14 @@ if h != sum(nil) { … }           // func sum([]byte) [4]byte
 if (h != ((Hash)(sum(default)))) { … }
 ```
 
-Only a type written DIRECTLY over an unnamed array takes the cast (`writtenRHSIsUnnamedArray`): a
-type written over another named array converts to that type instead, and an unknown declaration
-keeps the bare emission. Not covered: a public wrapper over a non-public element type, whose
+A defined channel or pointer type compared with the plain type below it (`type queue chan int`,
+`q == c`) takes the same cast, and so does a `switch` on either side of such a pair
+(`case var ᴛ when ᴛ == (grid)a`). A type over a named array of its own package, `type board grid`, takes it
+too. One over another package's named array, `type local dep.Grid`, has no conversion from the array and keeps
+the bare comparison, which binds golib's `IArray` operator (`DefinedChainCompare`). Not covered: a public wrapper over a non-public element type, whose
 conversion operators the generator omits (see `OmitUnderlyingConversionOperators`), so neither the
 bare comparison nor the cast compiles there; no instance is known. Guarded by the
-`NamedArrayVsUnnamedCompare` behavioral test.
+`NamedArrayVsUnnamedCompare` and `DefinedPlainCompare` behavioral tests.
 
 ## A defined type over another DEFINED slice type is a slice wrapper too
 
@@ -2217,7 +2273,7 @@ element dims from the slice descriptor, and records those dims on the new backin
 hand still reads them. It records the key dims of the first map the element chain reaches the same way, the record
 the converter's own slice creations make. `MakeSizedArray` applies the same factory at its innermost level:
 
-<!-- source: src/core/reflect/value_impl.cs:2256-2270 -->
+<!-- source: src/core/reflect/value_impl.cs:2287-2301 -->
 ```csharp
 object made = GoReflect.MakeContainer(st, len, cap);
 GoReflect.FillElementZeros(made, arrayDimsOfReflectType(typ.Elem()));
@@ -2237,8 +2293,30 @@ return makeTypedValue(made, st, dims, default, GoChanDir.Unstamped, keyDims);
 Growth takes the same rule. When `Value.Grow`, or the `extendSlice` under `reflect.Append` and `AppendSlice`,
 reallocates, `FillElementZeros` fills the new storage from the old length to the new capacity. The elements below
 the old length were copied from the source and are kept. So the spare elements `Grow` then `SetLen` exposes are
-zero arrays, as Go's are. The converted `append()` is a separate path: its growth of an `[N]T` element is not
-covered here.
+zero arrays, as Go's are.
+
+**The spare capacity `append` allocates holds zero values too.** After `s = append(s, v)` grows a `[][2]int`,
+`s = s[:cap(s)]` shows whole `[2]int` zeros past the appended elements, as in Go. golib fills those slots when it
+allocates them (`GoElementCopy.ZeroSpare`), so every later way of reaching one finds an array there, and a later
+`append` writes into its storage. It covers an element whose zero value must be built: an array, a named array, and a
+struct that holds either. Each such slot costs one counted malloc, where Go's `memclr` has none. For every other
+element type the test is a per-`T` constant, and nothing is filled.
+
+An unnamed array's length is no part of its C# type, so the fill reads it from a value:
+
+- `append(s, v...)`: from the first appended element;
+- `append(s, make([]E, n)...)` in a generic body, which is how `slices.Grow` and `slices.Insert` allocate: from an
+  element of `s`, else from the dims `s` recorded when it was created;
+- the same call on a nil `s`: from nowhere, so its elements keep length 0
+  ([Known issues](../KnownIssues.md#slices-grow-on-a-nil-slice-of-an-unnamed-array-type-gives-elements-of-length-0)).
+
+The backings that stand for Go's 32-byte stack buffer, and the heap copy `move2heap` makes, are filled the same way.
+Guarded by the `AppendSpareArrayElements` behavioral test and GolibTests' `AppendSpareCapacityTests`.
+<!-- 2026-12-22 (claude/c3-append-spare-arrays, on claude/h-array-storage fcf23ca3e1). Red there: the fixture panicked
+     "index out of range" at its second line. Eager and not on the re-slice: a fill on re-slice would write shared storage
+     from a read, and every other way to reach the slots (a view, reflect, a window) would need it as well. ns per append
+     before/after, JIT, separate processes, median of 7, at n = 10, 1000, 100000: []int 25.8/26.1, 19.8/19.9, 34.1/35.0
+     (a second copy of the old golib read 26.2, 19.9, 35.0); [][2]int 123/155, 80/105, 351/438. -->
 
 If an array with no storage is still reached, taking its address panics by name ("go2cs: address of a fixed-size
 array with no storage") and does not throw. Before this, `GCHandle` threw an `InvalidOperationException` that Go's
@@ -2336,7 +2414,7 @@ v := nilMap[7]                        // quadMap is map[int][4]byte, nil — len
 ```csharp
 var x = entity2["notthere", () => new array<rune>(2)].Clone();
 …
-var (z, ok) = entity2["alsomissing", () => new array<rune>(2), ꟷ];
+var (z, ok) = entity2["alsomissing", () => new array<rune>(2), ꟷ].ΔCopy();
 …
 var n = nested["zzz", () => new array<array<nint>>(2, () => new(3))].Clone();
 …

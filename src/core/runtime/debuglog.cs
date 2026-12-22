@@ -416,7 +416,7 @@ internal static void ensure⁔(/*this*/ ref debugLogWriter l, uint64 n) {
 
 //go:nosplit
 internal static bool writeFrameAt⁔(/*this*/ ref debugLogWriter l, uint64 pos, uint64 size) {
-    l.data.b[pos % (uint64)len(l.data.b)] = (uint8)size;
+    l.data.b[pos % (uint64)/* len(l.data.b) */ 16384] = (uint8)size;
     l.data.b[(pos + 1) % (uint64)len(l.data.b)] = (uint8)(size >> 8);
     return size <= 0xFFFF;
 }
@@ -514,14 +514,14 @@ internal static uint64 skip⁔(/*this*/ ref debugLogReader r) {
 
 //go:nosplit
 internal static uint16 readUint16LEAt⁔(/*this*/ ref debugLogReader r, uint64 pos) {
-    return (uint16)((uint16)r.data.b[pos % (uint64)len(r.data.b)] | (uint16)((uint16)r.data.b[(pos + 1) % (uint64)len(r.data.b)] << 8));
+    return (uint16)((uint16)r.data.b[pos % (uint64)/* len(r.data.b) */ 16384] | (uint16)((uint16)r.data.b[(pos + 1) % (uint64)/* len(r.data.b) */ 16384] << 8));
 }
 
 //go:nosplit
 internal static uint64 readUint64LEAt⁔(/*this*/ ref debugLogReader r, uint64 pos) {
     array<byte> b = new(8);
     foreach (var i in range(len(b))) {
-        b[i] = r.data.b[pos % (uint64)len(r.data.b)];
+        b[i] = r.data.b[pos % (uint64)/* len(r.data.b) */ 16384];
         pos++;
     }
     return byteorder.LEUint64(b[..]);
@@ -554,7 +554,7 @@ internal static uint64 /*tick*/ peek⁔(/*this*/ ref debugLogReader r) {
     var pos = r.begin + (uint64)debugLogHeaderSize;
     uint64 u = default;
     for (nuint i = (nuint)0; ; i += 7) {
-        var b = r.data.b[pos % (uint64)len(r.data.b)];
+        var b = r.data.b[pos % (uint64)/* len(r.data.b) */ 16384];
         pos++;
         u |= (uint64)(((uint64)((byte)(b & ~0x80))).Lsh(i));
         if ((byte)(b & 0x80) == 0) {
@@ -590,7 +590,7 @@ internal static (uint64 end, uint64 tick, uint64 nano, nint p) header⁔(/*this*
 internal static uint64 uvarint⁔(/*this*/ ref debugLogReader r) {
     uint64 u = default;
     for (nuint i = (nuint)0; ; i += 7) {
-        var b = r.data.b[r.begin % (uint64)len(r.data.b)];
+        var b = r.data.b[r.begin % (uint64)/* len(r.data.b) */ 16384];
         r.begin++;
         u |= (uint64)(((uint64)((byte)(b & ~0x80))).Lsh(i));
         if ((byte)(b & 0x80) == 0) {

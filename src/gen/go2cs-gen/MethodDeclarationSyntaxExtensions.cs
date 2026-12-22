@@ -48,6 +48,10 @@ public record MethodInfo
     // plus the method's own EntryDepth. The cross-package forwarder writes it in its [GoPromoted(Depth = N)] mark.
     public int GoDepth { get; init; }
 
+    // The embeds a cross-package forwarder calls the method through, as member accesses from the enclosing struct (`WN`,
+    // or `WG.Near` below a generic struct of the enclosing package, which has no forwarder of its own).
+    public string Reach { get; init; } = "";
+
     // Each parameter's by-ref modifier as source spells it ("ref ", "out ", "in " or ""), parallel to Parameters, so a
     // forwarder that passes the parameters on keeps them by reference (RecvGenerator's box overload of a `this ref`
     // method with another `ref` parameter was CS1620). Filled by the syntax harvest; empty where a builder leaves it.
@@ -130,6 +134,11 @@ public record MethodInfo
     // false where it is not, null where no single type is known. A stub stands in for the member only where the
     // answer is false: a stub that compiles where a forward exists answers a silent zero value.
     public bool? ForwardTargetReachable { get; init; }
+
+    // The call of a method the type has by promotion from another package under an unexported name, from the converter's
+    // GoForeignPromotion record (ForeignPromotions), or null. It is the whole implementation of the member: neither the
+    // stub of an inaccessible marker nor a method of that bare name the type declares of its own, which Go keeps apart.
+    internal ForeignPromotions.Call? ForeignPromotion { get; init; }
 
     // True when this method can be forwarded through a REFLECTIVE invoker — every parameter and the
     // return type round-trip through `object`. False for a ref-struct (a Go variadic tail lowers to

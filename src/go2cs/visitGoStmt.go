@@ -38,7 +38,7 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 	// in them (operandOrder.go); the prelude joins the statement's other hoisted declarations.
 	savedOperandHoist := v.hoistedDecls
 	v.hoistedDecls = lambdaContext.deferredDecls
-	endOperandOrder := v.beginOperandOrder(nil, false, append([]ast.Expr{goStmt.Call.Fun}, goStmt.Call.Args...)...)
+	endOperandOrder := v.beginCallOperandOrder(goStmt.Call)
 	endSpreadCallee := v.beginSpreadCalleeOrder(goStmt.Call)
 	v.hoistedDecls = savedOperandHoist
 	defer endOperandOrder()
@@ -67,6 +67,7 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 		}
 	} else {
 		v.dropLateCalleeBoxCapture(goStmt, goStmt.Call)
+		v.dropInterfaceGroupCapture(goStmt, goStmt.Call)
 		v.prepareStmtCaptures(goStmt)
 
 		// If call expression parameter counts match those of target function signature,
@@ -306,6 +307,11 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 				recvArg = walk
 			}
 		}
+	}
+
+	// A call through a shape witness passes its receiver as the static member's first argument, which is snapshot there.
+	if recvArg == "" && paramCount < 16 {
+		recvArg, callExpr = v.witnessReceiverSnapshot(goStmt.Call, callExpr)
 	}
 
 	decls := v.generateCaptureDeclarations()

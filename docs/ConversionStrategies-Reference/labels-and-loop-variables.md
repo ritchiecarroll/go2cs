@@ -222,12 +222,12 @@ in the Go source**. A `defer`/`go` statement can capture one with no func litera
 method-group form cannot express -- a **result-returning** method, a named func type
 (`context.CancelFunc`), a variadic callee -- and that synthesis happens long after the analysis has
 run. Left SHARED, the clause variable would be read by the synthesized lambda at its post-loop value:
-the capture snapshot (`cʗ1`) hoists the ARRAY, but the SUBSCRIPT is read when the defer fires, `c[3]`.
+a capture snapshot (`cʗ1`) hoists the ARRAY, but the SUBSCRIPT is read when the defer fires, `c[3]`.
 `deferOrGoCalleeReferences` therefore joins the trigger, and the emission takes the ordinary
 per-iteration shape above. The receiver itself is evaluated at the defer statement, as Go evaluates it:
-the element `cʗ1[i]` is the thunk's first eager argument (`ᴛ0`), so a later `c[i] = other` does not change
-what is closed. An array copy shares its elements, so reading `cʗ1[i]` inside the thunk would see that
-write.
+the element `c[i]` is the receiver of a method group, or the thunk's first eager argument (`ᴛ0`), so a later
+`c[i] = other` does not change what is closed. An element of interface type is read there and then, so the array
+takes no capture snapshot; an element of another type keeps one.
 
 ```go
 var c [3]closer                     // Conn-shaped: Close() returns error
@@ -242,11 +242,10 @@ for i := 0; i < 3; i++ {
 for (nint iᴛ1 = 0; iᴛ1 < 3; iᴛ1++) {
     var i = iᴛ1;                    // this iteration's own i
     c[i] = dial(i);
-    var cʗ1 = c;                    // the capture snapshot of the array
-    deferᶠ(cʗ1[i].Close, ref ᒐ);    // the element is read at the defer statement
+    deferᶠ(c[i].Close, ref ᒐ);      // the element is read at the defer statement
 }
 ```
-<!-- shape: src/tests/Behavioral/DeferLoopCapture/main.cs.target:62 `deferᶠ(cʗ1[i].Close, ref ᒐ);`
+<!-- shape: src/tests/Behavioral/DeferLoopCapture/main.cs.target:61 `deferᶠ(c[i].Close, ref ᒐ);`
 (deferIndexedReceiverInLoop, :58 `for (nint iᴛ1 = 0; iᴛ1 < 3; iᴛ1++) {`), the fixture's conn construction written
 as dial(i). -->
 
@@ -638,7 +637,7 @@ at landing: 570 behavioral packages, and exactly one non-`int` range operand in 
 is re-measured by a guard. -->
 
 ## An index-only range over a slice or array reads no element
-<!-- src/go2cs/visitRangeStmt.go:901 `} else if (isSlice || isArray) && valExpr == "_" {` and :973
+<!-- src/go2cs/visitRangeStmt.go:901 `} else if (isSlice || isArray) && valExpr == "_" {` and :982
 `foreach (%s%s in range(%s(%s)))` (the length call spelled by `v.golibCall("len")`); src/core/golib/builtin.cs:2312 `public static nint len<T>(in slice<T> slice)`,
 :2322 `public static nint len<T>(in sslice<T> slice)`, :2272 `public static nint len<T>(in array<T> array)`. -->
 Go's index-only range (`for i := range s`, `for i, _ := range s`, or `for range s`) reads the length once and
@@ -685,10 +684,10 @@ evaluated once, as Go evaluates a range operand that holds a call.
 A pointer parameter is already the dereferenced array, either its ref-lowered form or its `DerefOrNull` entry alias.
 A pointer receiver is the value it addresses (`this ref T b`). Either would range a `ref`, which is null for a nil
 pointer and faults where Go ranges `N` times. Neither needs evaluating, because with at most one iteration variable and
-a constant length Go does not evaluate the range operand at all. So each ranges the count itself, `range(N)`, a
+a constant length Go does not evaluate the range operand at all. So each ranges the count itself, `range(/* p */ N)`, a
 pointer to a named array type included; the box overload, which cannot bind a `ref` (CS0411), is never asked to.
-<!-- src/go2cs/visitRangeStmt.go:958-959 `case isArrayPointee && rangedThroughPointer && derefdValue:` then
-`foreach (%s%s in range(%d))`, and :971 `foreach (%s%s in range(%s, %d))` for the box form; Go spec, For statements
+<!-- src/go2cs/visitRangeStmt.go:967-968 `case isArrayPointee && rangedThroughPointer && derefdValue:` then
+`foreach (%s%s in range(%s%d))`, and :980 `foreach (%s%s in range(%s, %d))` for the box form; Go spec, For statements
 with range clause: "if at most one iteration variable is present and len(x) is constant, the range expression is
 not evaluated". Ruled 2026-10-25 (COORD, H's diagnosis of C2's H12 finding): before it a nil pointer parameter or
 receiver faulted at `range(p)`; runtime's pageBits.setAll and image/jpeg's differ are the corpus sites. src/core/golib/RangePairs.cs:87
@@ -705,8 +704,8 @@ ranges a nil `*[3]int` and a nil `*grid` and prints Go's counts, and whose `fill
 `PointerArrayRange`, which ranges a nil lowered parameter, a nil aliased one and a nil receiver.
 <!-- src/go2cs/rangeIndexOnly_test.go:220 `func TestIndexOnlyRangeEmitsTheIndexEnumerator(t *testing.T) {`;
 :259 `expect("overArray", "foreach (var i in range(len(a)))", "foreach (var i in range(p, 3))")`;
-:261 `expect("overNilPointer", "foreach (var i in range(nilp, 4))")`; :267 `expect("overPointerParam", "foreach (var i in range(2))")`;
-:269 `expect("setAll", "foreach (var i in range(4))")`;
+:261 `expect("overNilPointer", "foreach (var i in range(nilp, 4))")`; :267 `expect("overPointerParam", "foreach (var i in range(/* p */ 2))")`;
+:269 `expect("setAll", "foreach (var i in range(/* b */ 4))")`;
 :281 `expect("overString", "foreach (var (i, _) in str)")`; :282 `expect("overMap", "foreach (var (k, _) in m)")`.
 src/go2cs/collectionExpressionTargets_test.go:220 `func TestAnIndexOnlyRangeInAMethodOfATypeWithALenMethodReadsTheBuiltinBare(t *testing.T) {`.
 src/go2cs/rangeNilPointerArray_test.go `func TestRangeOverPointerArrayValueIsCountRange(t *testing.T) {`.
@@ -715,6 +714,27 @@ src/tests/Behavioral/ArrayRangeSnapshot/ArrayRangeSnapshot.go:113 `for i := rang
 src/tests/Behavioral/SlicePointerIdentity/main.go:16 `for i := range s {` -> main.cs.target:13 `foreach (var i in range(len(s))) {`;
 src/tests/Behavioral/VariadicPackPassThrough/VariadicPackPassThrough.go:11 `for i := range xs {`
 -> .cs.target:12 `foreach (var i in range(len(xs))) {`. -->
+
+## A range clause that assigns two targets stores the value first when its target reads the key
+
+`for i, x[i] = range y` assigns two targets that already exist. Go assigns them as one statement, `i, x[i] = key, value`:
+it evaluates the index before it stores `i`, so each value goes to the index the previous iteration left. A C# `foreach`
+variable is read-only, so the loop iterates two temps and the body stores them, one statement each. Where the value's
+target reads the key's, or runs a call that may, the value is stored first:
+
+```go
+for i, a[i%3] = range []int{10, 20, 30} {
+```
+<!-- source: src/tests/Behavioral/RangeAssignPairOrder/main.cs:14-16 -->
+```csharp
+foreach (var (iᴛ1, vᴛ1) in range(slice<nint>([10, 20, 30]))) {
+    a[i % 3] = vᴛ1;
+    i = iᴛ1;
+```
+
+Every other pair keeps the written order, `for k, v = range m` among them. So does a range over a function, for which the
+Go compiler itself stores the key before it evaluates the value's target (`rangeValueStoredFirst`,
+`rangeAssignOrder.go`; behavioral test `RangeAssignPairOrder`).
 
 ## A blank scalar range variable never emits as `_`
 A `range` with no iteration variable (or an explicit blank) over a **scalar-yield** source — a channel, an integer (Go 1.22 `for range n`), a single-value yield function in the `foreach` form, or a slice or array (whose index-only range also lowers to `range(len(x))`) — needs a C# `foreach` iteration variable, and that variable must **not** be named `_`: in a scalar `foreach` position C# declares a genuine read-only variable *named* `_` (only tuple-deconstruction `_` is a discard), which shadows the discard idiom for the entire loop body. Any Go blank assignment inside the body (`_ = f(x)` — evaluate and discard) then resolves to that variable and becomes an illegal write to a `foreach` iteration variable (**CS1656**; first hit: `encoding/binary`'s `BenchmarkSize`, `for range b.N { _ = Size(data) }`). The converter emits a marked temp instead:
@@ -1396,11 +1416,21 @@ begins `Range-over-func loops in <package>:`. It gives the number of loops conve
 counts the loops kept for a reason that gets no comment.
 
 The emitted form of a kept loop (`.Invoke`, the spelled-out type arguments) is in
-[Generic Constraints](generic-constraints.md). The loops kept for the other reasons listed under
+[Generic Constraints](generic-constraints.md). A function or method ranged by its name states the type arguments
+too, `foreach (var x in range<nint>(one))`, because C# infers none from a method group (CS0453 without them). A loop
+that assigns variables that exist (`for last = range seq`) iterates a temp and copies it in, as a loop over a slice does:
+
+<!-- source: src/tests/Behavioral/RangeFuncAssignVars/main.cs.target:36-37 -->
+```csharp
+    foreach (var iᴛ1 in range<nint>(seq)) {
+        main_package.last = iᴛ1;
+```
+
+The loops kept for the other reasons listed under
 [the first rule](#a-range-over-func-loop-converts-to-a-call-of-its-iterator) get no comment.
 
 Guarded by: `RangeFuncLoweredCaptures` (`keptDefer`, `keptPark`; output compared with Go), `RangeFuncOracle`
-(its loops with a `defer` in the body), and the converter unit tests `TestRangeOverFuncLoweringDecision`
+(its loops with a `defer` in the body), `RangeFuncDeferByName` (a function or method named in the range clause), `RangeFuncAssignVars` (assigned variables), and the converter unit tests `TestRangeOverFuncLoweringDecision`
 (one function per reason and per case that must not count),
 `TestRangeOverFuncCopiesAnAssignedYieldedVariable` and `TestRangeOverFuncBoxesItsYieldedVariablePerIteration`.
 

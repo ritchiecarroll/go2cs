@@ -559,7 +559,7 @@ internal static void compute⁔(/*this*/ metricReader f, ж<statAggregate> _, ж
 internal static void godebug_registerMetric(@string name, Func<uint64> read) {
     metricsLock();
     initMetrics();
-    var (d, ok) = metrics[name, ꟷ];
+    var (d, ok) = metrics[name, ꟷ].ΔCopy();
     if (!ok) {
         @throw("runtime: unexpected metric registration for "u8 + name);
     }
@@ -674,7 +674,7 @@ internal static void compute⁔(/*this*/ ж<heapStatsAggregate> Ꮡa) {
     a.totalFrees = a.largeFreeCount;
     a.totalAllocated = a.largeAlloc;
     a.totalFreed = a.largeFree;
-    foreach (var i in range(len(a.smallAllocCount))) {
+    foreach (var i in range(/* a.smallAllocCount */ 68)) {
         var na = a.smallAllocCount[i];
         var nf = a.smallFreeCount[i];
         a.totalAllocs += na;

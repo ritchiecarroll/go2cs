@@ -33,8 +33,8 @@ internal static (nint n, error err) Write⁔(/*this*/ ж<recorder> Ꮡw, slice<b
     }, ref ᒐ);
 
     if (!w.headerReceived) {
-        if (len(b) < len(r.header)) {
-            (n, err) = (0, fmt.Errorf("expected at least %d bytes in the first write"u8, len(r.header))); goto ᒐdone;
+        if (len(b) < /* len(r.header) */ 16) {
+            (n, err) = (0, fmt.Errorf("expected at least %d bytes in the first write"u8, /* len(r.header) */ (nint)16)); goto ᒐdone;
         }
         r.header.Assign(new array<byte>(b[..16], 16));
         n += 16;

@@ -21,6 +21,7 @@
 // ReSharper disable StaticMemberInGenericType
 
 using System;
+using System.ComponentModel;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -1760,19 +1761,14 @@ public struct channel<T> : IChannel<T>, IEnumerable<T>, ISupportMake<channel<T>>
     // one the source was born with. The construction-shaped positions (make/zero/new/nil-cast)
     // stamp at birth through the other constructors; this is the one position where the value
     // already exists and only its TYPE narrows.
-    private channel(ChanCore<T>? core, GoChanDir direction)
-    {
-        m_core = core;
-        m_cargo = ChanCargo.Of(direction);
-    }
-
     /// <summary>
     /// Returns this channel value re-stamped with the given directional Go type — the same core,
-    /// a different <see cref="Direction"/>. The live-copy narrowing carrier.
+    /// a different <see cref="Direction"/>. The live-copy narrowing carrier. Only the head changes: a
+    /// <c>chan (&lt;-chan int)</c> narrows to <c>&lt;-chan (&lt;-chan int)</c>, and an array element keeps its length.
     /// </summary>
     public channel<T> WithDirection(GoChanDir direction)
     {
-        return new channel<T>(m_core, direction);
+        return new channel<T>(m_core, ChanCargo.WithHead(m_cargo, direction));
     }
 
     /// <summary>
@@ -1794,6 +1790,30 @@ public struct channel<T> : IChannel<T>, IEnumerable<T>, ISupportMake<channel<T>>
     /// when no source stamped one — which the reflection bridge reports as bidirectional.
     /// </summary>
     public GoChanDir Direction => m_cargo?.Head ?? GoChanDir.Unstamped;
+
+    /// <summary>
+    /// Whether this value's Go type has the direction <paramref name="want"/>: the test a type assertion or a type switch
+    /// arm to an unnamed channel type makes once the managed type has matched, since <c>chan T</c>, <c>&lt;-chan T</c> and
+    /// <c>chan&lt;- T</c> are one <c>channel&lt;T&gt;</c>. An unstamped value is bidirectional. For a target whose
+    /// element is itself a channel, see <see cref="HasDirections"/>.
+    /// </summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public bool HasDirection(GoChanDir want) => ChanCargo.HasHead(m_cargo, want);
+
+    /// <summary>
+    /// Whether this value's Go type has the direction chain <paramref name="want"/>, outermost first: the test for a
+    /// target whose element is a channel, <c>chan (&lt;-chan int)</c> against <c>chan chan int</c>.
+    /// </summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public bool HasDirections(params GoChanDir[] want) => ChanCargo.SameDirections(m_cargo?.DirChain, want);
+
+    /// <summary>
+    /// Whether this value's Go type has the direction chain <paramref name="want"/> and its element the array lengths
+    /// <paramref name="dims"/> and <paramref name="keyDims"/>: the test for a target such as <c>&lt;-chan [2]int</c>.
+    /// </summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public bool HasDirections(ReadOnlySpan<GoChanDir> want, ReadOnlySpan<nint> dims = default, ReadOnlySpan<nint> keyDims = default) =>
+        ChanCargo.SameDirections(m_cargo?.DirChain, want) && GoReflect.AssertedDimsAgree(this, dims, keyDims);
 
     /// <summary>The unified channel-value cargo (increment D), or <c>null</c> when unstamped.</summary>
     public ChanCargo? Cargo => m_cargo;
@@ -2486,8 +2506,12 @@ public struct channel<T> : IChannel<T>, IEnumerable<T>, ISupportMake<channel<T>>
     }
 
     // From Go spec: Two channel values are equal if they were created by the same call to make or if both have value nil.
-    // Go's == through an interface (builtin.AreEqual): this type's own operator, explicitly, so no member is added.
-    bool IGoEquatable.GoEquals(object? other) => other is channel<T> value && this == value;
+    // Go's == through an interface (builtin.AreEqual) compares the DYNAMIC TYPE first, and chan T, <-chan T and chan<- T
+    // are three types that emit as this one: so here, and only here, the carried directions must agree as well. The
+    // typed operator below stays identity alone, as Go's `r == c` over a <-chan int and a chan int is. The hash is left
+    // to the core: values this calls unequal may share one, which a map tolerates.
+    bool IGoEquatable.GoEquals(object? other) =>
+        other is channel<T> value && this == value && ChanCargo.SameDirections(m_cargo?.DirChain, value.m_cargo?.DirChain);
 
     public static bool operator ==(channel<T> left, channel<T> right)
     {

@@ -842,7 +842,7 @@ internal static readonly ж<sync.Pool> ᏑcopyBufPool = new StaticBox<sync.Pool>
 internal static ref sync.Pool copyBufPool => ref ((StaticBox<sync.Pool>)ᏑcopyBufPool).ValueSlot;
 
 internal static slice<byte> getCopyBuf() {
-    return ᏑcopyBufPool.Get()._<ж<array<byte>>>().slice();
+    return ᏑcopyBufPool.Get()._<ж<array<byte>>>(32768).slice();
 }
 
 internal static void putCopyBuf(slice<byte> b) {
@@ -3927,8 +3927,7 @@ internal static error ListenAndServeTLS⁔(/*this*/ ж<Server> Ꮡs, @string cer
         return err;
     }
 
-    var lnʗ1 = ln;
-    deferᶠ(lnʗ1.Close, ref ᒐ);
+    deferᶠ(ln.Close, ref ᒐ);
 
     return Ꮡs.ServeTLS(ln, certFile, keyFile);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }

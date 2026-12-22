@@ -301,6 +301,12 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		return v.convCgoCheckClosure(closure, context)
 	}
 
+	// A value no C# clause admits, handed to another package's generic, converts with the constraint as its type argument
+	// (foreignGenericValueCall.go).
+	if rendered, ok := v.convForeignGenericValueCall(callExpr, context); ok {
+		return rendered
+	}
+
 	// The call's `)` bounds the comments its argument list writes after its last argument (convExprList).
 	firstArg := token.NoPos
 
@@ -817,58 +823,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				structPair := !namedToNamed && resultIsStruct && argIsStruct && !types.Identical(resultElem, argElem) &&
 					types.IdenticalIgnoreTags(resultElem.Underlying(), argElem.Underlying())
 
-				// `(*[4]uint64)(&s.s)` / `(*fiatScalarNonMontgomeryDomainFieldElement)(&s.s)` — pointer
-				// reinterprets of an array-backed DEFINED type (crypto/internal/edwards25519 scalar.go):
-				// to its unnamed underlying array, or to a SIBLING defined type written over the SAME
-				// unnamed array. `ж<Def>` has no conversion to `ж<array<E>>`/`ж<Sibling>` (distinct
-				// generic instantiations — CS0030), and the sibling VALUE conversion the namedToNamed
-				// route emits does not exist either (each [GoType("[N]elem")] wrapper converts only
-				// to array<E>, and C# never chains two user-defined conversions). Unlike the copy-boxed
-				// atomic shapes below, these fiat sites WRITE through the reinterpreted pointer
-				// (fiatScalarFromBytes parses the scalar INTO &s.s on a virgin receiver), so the route
-				// must share element storage: the wrapper's `Value` property invoked THROUGH THE REF
-				// (ж<T>.Value is ref-returning) materializes the lazy array<E> backing on the ORIGINAL
-				// storage and returns an array<E> struct sharing its T[]; boxing that (Ꮡ) yields a
-				// pointer whose element reads AND writes flow through. Whole-value writes (`*p = q`)
-				// rebind only the boxed copy — acceptable, matching the documented array<T> model.
-				// The written-RHS gate keeps chain-defined types (`type pallocBits pageBits`, whose
-				// wrappers DO convert to each other) on the namedToNamed route below, byte-identical.
-				// types.Unalias: the target may be an ALIAS to the unnamed array — fiat's
-				// `(*p224UntypedFieldElement)(&x)` where `type p224UntypedFieldElement =
-				// [4]uint64` renders as `ж<array<ulong>>` via its global using, so the same
-				// storage-sharing route applies (CS0030 ×20, all four fiat curves).
-				_, resultIsArray := types.Unalias(resultElem).(*types.Array)
-				namedToArray := resultIsArray && okDefNamed &&
-					types.Identical(types.Unalias(resultElem), defNamed.Underlying()) &&
-					writtenRHSIsUnnamedArray(defNamed)
-
-				namedSiblingArrays := namedToNamed &&
-					writtenRHSIsUnnamedArray(defNamed) && writtenRHSIsUnnamedArray(baseNamed)
-
-				if namedToArray || namedSiblingArrays {
-					argExpr := v.convExpr(arg, nil)
-
-					if v.needsParentheses(arg) {
-						argExpr = fmt.Sprintf("(%s)", argExpr)
-					}
-
-					// A deref-aliased pointer param/receiver renders as the wrapper VALUE — a
-					// ref-local alias of the real storage, so its `Value` property already runs in
-					// place. A genuine box (field box `Ꮡs.of(…)`, heap box `Ꮡss`) derefs through the
-					// ref-returning ж<T>.Value first — NOT `~` (operator ~ returns a COPY, which would
-					// materialize a virgin backing on the temp and orphan every write — the
-					// SetCanonicalBytes-on-a-fresh-Scalar shape).
-					if !v.exprIsDerefAliasedPointer(arg) {
-						argExpr = fmt.Sprintf("%s.Value", argExpr)
-					}
-
-					if namedToArray {
-						return fmt.Sprintf("%s(%s.Value)", AddressPrefix, argExpr)
-					}
-
-					baseName := convertToCSTypeName(v.getAliasQualifiedTypeName(resultElem, false))
-
-					return fmt.Sprintf("%s((%s)(%s.Value))", AddressPrefix, baseName, argExpr)
+				// A pointer to one array type converted to a pointer to another, `(*[3]int)(&b)`, `(*sib)(&b)`,
+				// `(*arr)(&a)`: the converted pointer is the same pointer (arrayPointerConversionEmission).
+				if emission, ok := v.arrayPointerConversionEmission(arg, argElem, resultElem); ok {
+					return emission
 				}
 
 				if structPair {
@@ -948,19 +906,17 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		// slice's storage in both directions. It was a plain `(T)s` cast, CS0030, and the pointer form `(ж<T>)s`.
 		// A type-parameter target's underlying is its constraint, never an array, so it keeps its own path.
 		if _, argIsSlice := v.getType(arg, false).Underlying().(*types.Slice); argIsSlice {
-			if resultArr, ok := v.info.TypeOf(callExpr).Underlying().(*types.Array); ok {
-				elemName := convertToCSTypeName(v.getAliasQualifiedTypeName(resultArr.Elem(), false))
-				copied := fmt.Sprintf("new array<%s>(%s, %d)", elemName, v.convExpr(arg, nil), resultArr.Len())
-
-				if definedName, ok := v.definedArrayTargetName(v.info.TypeOf(callExpr)); ok {
-					return fmt.Sprintf("((%s)%s)", definedName, copied)
-				}
-
-				return copied
+			if typeIsArrayValue(v.info.TypeOf(callExpr)) {
+				return v.sliceToArray("new array<%s>", arg, v.info.TypeOf(callExpr))
 			}
 
 			if resultPtr, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Pointer); ok {
 				if resultArr, ok := resultPtr.Elem().Underlying().(*types.Array); ok {
+					// An array that is only read here needs no pointer (sliceArrayRead.go).
+					if read := packageSliceArrayReads[callExpr]; read != sliceArrayNotRead {
+						return v.sliceArrayReadEmission(read, arg, resultPtr.Elem())
+					}
+
 					elemName := convertToCSTypeName(v.getAliasQualifiedTypeName(resultArr.Elem(), false))
 
 					// A NIL slice converts to a NIL pointer ("if the slice is nil, the result is a nil pointer"), and
@@ -1376,6 +1332,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			}
 		}
 
+		// A slice type parameter on either end, `T(s)` or `string(t)` with T ~[]byte (sliceTypeParamConversion.go).
+		if converted, ok := v.sliceTypeParamConversion(callExpr, arg, expr); ok {
+			return converted
+		}
+
 		if targetTypeName == "@string" {
 			// Check if it is a generic type parameter - Go will have already
 			// validated constraint, so we can just cast to string directly
@@ -1786,64 +1747,6 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			}
 		}
 
-		// A conversion to a pointer-to-NAMED-ARRAY whose source is a FRESH allocation —
-		// reflect's `(*MyBytesArray0)(new([0]byte))` (all_test.go:4501). It emitted the bare
-		// `(ж<MyBytesArray0>)Ꮡ(new array<byte>(0))` cast, which is CS0030: ж<> is not variant, so
-		// ж<array<byte>> and ж<MyBytesArray0> are unrelated instantiations.
-		//
-		// CONSTRUCT the wrapper and take ITS address, which is exactly what the sibling
-		// composite-literal spelling `&MyBytesArray{1,2,3,4}` already emits one line below in the
-		// same reflect table. Restricted to a fresh allocation ON PURPOSE, because for a fresh one
-		// nothing else can reference the storage, so constructing over it is indistinguishable
-		// from aliasing it.
-		//
-		// The `(*Named)(&existing)` spelling deliberately KEEPS its CS0030 rather than taking this
-		// emission. That was measured, not assumed: a named-ARRAY wrapper's generated field is
-		// `array<T>?` — a Nullable, so it is BOTH larger than the `array<T>` it wraps and a
-		// different shape — and golib's alias gate refuses it on the size test alone. (The named
-		// SLICE wrapper's field is a bare `slice<T>`, identical in size and layout, which is why
-		// the reinterpret arm above is correct there and banked.) Widening that arm to arrays
-		// therefore compiles but hands back a raw-address box whose deref fabricates a managed
-		// reference: measured as an AccessViolationException inside `array<byte>.get_Item` on the
-		// FIRST indexed read. So for `&existing` there is no correct emission available yet, and a
-		// loud CS0030 is the honest answer — constructing there would silently write through a
-		// copy for whole-value assignment, which is the log/slog `WithAttrs` bug this file's
-		// history already paid for.
-		if targetPtr, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Pointer); ok {
-			if targetNamed, ok := types.Unalias(targetPtr.Elem()).(*types.Named); ok {
-				if targetArr, ok := targetNamed.Underlying().(*types.Array); ok {
-					if argCall, isCall := arg.(*ast.CallExpr); isCall && len(argCall.Args) == 1 {
-						if newIdent, isIdent := argCall.Fun.(*ast.Ident); isIdent && newIdent.Name == "new" && v.identIsUniverseBuiltin(newIdent) {
-							// Go only permits the conversion when the pointee underlyings are
-							// identical, but assert it rather than inherit it: this arm mints a
-							// wrapper over a zero value, so a mismatch would construct silently.
-							if argPtr, ok := types.Unalias(v.info.TypeOf(arg)).(*types.Pointer); ok && types.Identical(argPtr.Elem().Underlying(), targetArr) {
-								namedCS := convertToCSTypeName(v.getAliasQualifiedTypeName(targetNamed, false))
-
-								// Go 1.26's `new(expr)` carries a VALUE, and a wrapper over a zero value would drop
-								// it silently. Its box is a FRESH copy no other name reaches -- unlike the
-								// `&existing` case above, which has no correct emission -- so the wrapper is
-								// built over that copy: `(*row)(new(raw))` is `Ꮡ(new row(raw.Clone()))`.
-								if newArg := argCall.Args[0]; v.info.Types[newArg].IsValue() {
-									value := v.convExpr(newArg, nil)
-
-									if v.exprReadsValueNeedingClone(newArg) {
-										value = appendValueClone(value, argPtr.Elem())
-									}
-
-									return fmt.Sprintf("Ꮡ(new %s(%s))", namedCS, value)
-								}
-
-								elemName := convertToCSTypeName(v.getAliasQualifiedTypeName(targetArr.Elem(), false))
-
-								return fmt.Sprintf("Ꮡ(new %s(new array<%s>(%s)))", namedCS, elemName, csNintLiteral(targetArr.Len()))
-							}
-						}
-					}
-				}
-			}
-		}
-
 		// A conversion between two NAMED SLICE types sharing an identical underlying — tar's
 		// `sparseElem(s[i*24:])` where s is sparseArray (both `[]byte`): the named-slice
 		// slicing wrapper-return makes the arg the NAMED wrapper, and a direct
@@ -2153,13 +2056,15 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 
 			if tvArg, ok := v.info.Types[arg]; ok && tvArg.Value != nil {
 				if argBasic, ok := tvArg.Type.(*types.Basic); ok && argBasic.Info()&types.IsUntyped != 0 && !v.isCSharpConstantExpr(arg) {
-					expr = fmt.Sprintf("(%s)%s", v.getCSharpTypeName(types.Default(argBasic).(*types.Basic)), expr)
+					expr = castOfSigned(v.getCSharpTypeName(types.Default(argBasic).(*types.Basic)), expr)
 				} else {
 					namedIntegerHop(tvArg.Type)
 				}
 			} else if argType := v.info.TypeOf(arg); argType != nil {
 				namedIntegerHop(argType)
 			}
+
+			expr = v.unsignedStringOperand(arg, expr, hopped)
 
 			if namedStringTarget {
 				// A cast binds tighter than a binary operator: `literalErr(d+1)` converts the sum. A
@@ -3076,15 +2981,29 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			// then fixes the type argument to exactly what Go declared. Only a RESULT-position
 			// type parameter qualifies — one appearing solely in the callee's parameter list
 			// (slices.SortFunc's `cmp func(a, b E) int`) is inferred from the lambda's own typed
-			// parameters, which are already correct.
+			// parameters, which are already correct. A parameter that IS the type parameter (`pass[T any](f T)`)
+			// takes the lambda's whole natural type, so it qualifies too, and so does each literal of a variadic one.
 			if paramHasArg {
-				if _, isFuncLit := callExpr.Args[i].(*ast.FuncLit); isFuncLit {
-					if paramSig, ok := types.Unalias(paramType).(*types.Signature); ok && signatureResultsContainTypeParams(paramSig) {
+				paramSig, isSignature := types.Unalias(paramType).(*types.Signature)
+				_, isTypeParam := types.Unalias(paramType).(*types.TypeParam)
+
+				if isTypeParam || isSignature && signatureResultsContainTypeParams(paramSig) {
+					lastArg := i
+
+					if funcSignature.Variadic() && i == params.Len()-1 && !callExpr.Ellipsis.IsValid() {
+						lastArg = len(callExpr.Args) - 1
+					}
+
+					for j := i; j <= lastArg; j++ {
+						if _, isFuncLit := callExpr.Args[j].(*ast.FuncLit); !isFuncLit {
+							continue
+						}
+
 						if callExprContext.genericResultInferredFuncArgs == nil {
 							callExprContext.genericResultInferredFuncArgs = make(map[int]bool)
 						}
 
-						callExprContext.genericResultInferredFuncArgs[i] = true
+						callExprContext.genericResultInferredFuncArgs[j] = true
 					}
 				}
 			}
@@ -3365,28 +3284,33 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			// A pointer-to-array CONVERSION, dereferenced or not: the length is the type's, and a box of the whole
 			// array would answer the length of whatever Go array the address holds (arrayPointerElementDoor.go).
 			if length, ok := v.arrayPointerConversionLength(callExpr.Args[0]); ok {
-				return fmt.Sprintf("%d", length)
+				return v.foldedLength(callExpr, length)
 			}
 
 			// The dereference of a field view: the type's length. The view has no array<T> to ask
 			// (nativeFieldArrayView.go).
 			if v.nativeFieldArrayViewDerefIsUnevaluated(callExpr.Args[0]) {
 				if arr, isArray := types.Unalias(v.info.TypeOf(callExpr.Args[0])).Underlying().(*types.Array); isArray {
-					return fmt.Sprintf("%d", arr.Len())
+					return v.foldedLength(callExpr, arr.Len())
 				}
 			}
 
 			// An inline array (a go.arrays member, inlineArrayEmission.go) has its length in its type, and golib's len
 			// cannot see the family: the constant, unless the operand calls or receives.
 			if arr, isArray := types.Unalias(v.info.TypeOf(callExpr.Args[0])).Underlying().(*types.Array); isArray && v.isInlineArrayExpr(callExpr.Args[0]) && !v.exprHasCallOrReceive(callExpr.Args[0]) {
-				return fmt.Sprintf("%d", arr.Len())
+				return v.foldedLength(callExpr, arr.Len())
+			}
+
+			// `len(h.a)` through a pointer that may be nil: Go does not evaluate it (arrayLengthFold.go).
+			if length, ok := v.unevaluatedArrayLength(callExpr.Args[0]); ok {
+				return v.foldedLength(callExpr, length)
 			}
 
 			// A NAMED pointer to an array (`type Features *flagSet`) folds the same way.
 			if ptr, ok := types.Unalias(v.info.TypeOf(callExpr.Args[0])).Underlying().(*types.Pointer); ok {
 				if arr, isArray := ptr.Elem().Underlying().(*types.Array); isArray {
 					if !v.exprHasCallOrReceive(callExpr.Args[0]) {
-						return fmt.Sprintf("%d", arr.Len())
+						return v.foldedLength(callExpr, arr.Len())
 					}
 
 					// Go evaluates an operand that calls or receives, and the answer is still the type's: a nil pointer
@@ -3410,7 +3334,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			if erasedCore || unerasedCore {
 				if arr, isArray := corePointer.Elem().Underlying().(*types.Array); isArray {
 					if !v.exprHasCallOrReceive(callExpr.Args[0]) {
-						return fmt.Sprintf("%d", arr.Len())
+						return v.foldedLength(callExpr, arr.Len())
 					}
 
 					// The operand is evaluated, once, and a nil pointer still gives N, as for a *[N]T operand above.
@@ -3492,6 +3416,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			}
 		}
 
+		if converted, ok := v.constantComplexPart(ident.Name, callExpr); ok {
+			return converted
+		}
+
 		// Handle make call as a special case
 		if ident.Name == "make" {
 			typeExpr := callExpr.Args[0]
@@ -3541,7 +3469,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				// `nuint`→`byte[]`, runtime/mbitmap `make([]byte, n/goarch.PtrSize)`); for a map/chan it is
 				// a direct `nuint`→`nint` CS1503. Cast such args to nint. A plain `int` (nint) or an untyped
 				// constant binds directly and is left alone.
-				if !isTypeParam && len(callExpr.Args) > 1 {
+				if len(callExpr.Args) > 1 {
 					switch typeParam.Underlying().(type) {
 					case *types.Slice, *types.Map, *types.Chan:
 						remainingArgs = v.makeLenArgs(callExpr.Args[1:])
@@ -3975,6 +3903,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			panicValueType := types.NewInterfaceType(nil, nil)
 			contexts := v.emptyInterfacePointerContexts(panicValueType, callExpr.Args[0], []ExprContext{context})
 			panicValue := v.boxPointerIntoEmptyInterface(panicValueType, callExpr.Args[0], v.convExpr(callExpr.Args[0], contexts))
+
+			// The panic value is a COPY, as any value boxed into an interface is: the recover may run after the
+			// array it was read from is written again.
+			panicValue = v.cloneValueCopy(nil, callExpr.Args[0], panicValue)
 
 			// ...and the UNTYPED-CONSTANT boundary is the same story one step on. `panic`'s
 			// parameter is `any`, so an untyped constant argument takes Go's DEFAULT type there —
@@ -4471,12 +4403,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			}
 		}
 
-		// A conversion to a func-type literal called at once, `(func() string)(c.Name)()`: a C# cast binds looser than
-		// the call, so the cast takes its own parentheses.
-		if conversion, isCall := ast.Unparen(callee).(*ast.CallExpr); isCall && !isFullyParenthesized(funcName) {
-			if _, isFuncType := ast.Unparen(conversion.Fun).(*ast.FuncType); isFuncType {
-				funcName = "(" + funcName + ")"
-			}
+		// A callee that is itself a CONVERSION to a func type, `func(int) int(f)(5)` or `(func())(nil)()`: a C# cast
+		// binds looser than the call's argument list, so `(Func<nint, nint>)(f)(5)` cast the result of `(f)(5)`
+		// (CS0246, CS0149). The conversion is grouped, and the call invokes what it yields.
+		if conversion, isCall := ast.Unparen(callee).(*ast.CallExpr); isCall && v.callExprIsTypeConversion(conversion) {
+			funcName = postfixOperand(funcName)
 		}
 
 		// A FUNCTION-LOCAL type constructed by name — `type sPtr *s; sPtr(ps)` (testify's
@@ -4648,10 +4579,21 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		if funcName == "@unsafe.Offsetof" {
 			v.showWarning("Go code converted to C# using 'unsafe.Offsetof' may not produce same value as Go - verify usage: %s", v.getPrintedNode(callExpr))
 
-			if structType, fieldName, ok := v.unsafeFieldOperand(arg); ok {
+			if path, ok := v.unsafeFieldOperandPath(arg); ok {
 				// `unsafe.Offsetof(structValue.field)` to
-				// `@unsafe.Offsetof(typeof(StructType), "field")`
-				return fmt.Sprintf("%s(typeof(%s), \"%s\")", funcName, v.getCSharpTypeName(structType), fieldName)
+				// `@unsafe.Offsetof(typeof(StructType), "field")`, and a promoted field to the sum over its
+				// embedding chain
+				steps := make([]string, len(path))
+
+				for i, step := range path {
+					steps[i] = fmt.Sprintf("%s(typeof(%s), \"%s\")", funcName, v.getCSharpTypeName(step.structType), step.fieldName)
+				}
+
+				if len(steps) == 1 {
+					return steps[0]
+				}
+
+				return "(" + strings.Join(steps, " + ") + ")"
 			}
 
 			v.showWarning("Unexpected 'unsafe.Offsetof' argument format: %s", v.getPrintedNode(arg))
@@ -6043,7 +5985,12 @@ func (v *Visitor) makeLenArgs(args []ast.Expr) string {
 	for i, arg := range args {
 		argStr := v.convExpr(arg, nil)
 
-		if v.makeLenArgNeedsNintCast(arg) {
+		if tp, isTypeParam := types.Unalias(v.info.TypeOf(arg)).(*types.TypeParam); isTypeParam && typeParamIsInteger(tp) {
+			// An integer TYPE PARAMETER (`make([]T, n)` in `func iota[T constraints.Integer](n T) []T`) has no
+			// conversion to nint, so the call bound `slice<T>(T[])` and failed (CS1503). It takes the bridge an index
+			// of that type takes.
+			argStr = v.numericCastOperand(arg, argStr, "nint")
+		} else if v.makeLenArgNeedsNintCast(arg) {
 			// A NAMED numeric type (`type Hash uint`, crypto's maxHash in `make([]T, maxHash)`) renders
 			// as a [GoType] wrapper struct. Its `num:` wrapper converts to every basic numeric, so the
 			// cast is the plain `(nint)(maxHash)`. A wrapper without those operators (written over another
@@ -7527,6 +7474,13 @@ func (v *Visitor) getFunctionSignature(callExpr *ast.CallExpr) *types.Signature 
 		// Qualified identifiers and method calls
 		sel, ok := v.info.Selections[fun]
 		if ok {
+			// A METHOD EXPRESSION, `(*T).Sum(t, 1, 2)`, takes its receiver as the first argument, and
+			// the selection's own type is the signature that declares it.
+			if sel.Kind() == types.MethodExpr {
+				sig, _ := sel.Type().(*types.Signature)
+				return sig
+			}
+
 			// Method call
 			if fn, ok := sel.Obj().(*types.Func); ok {
 				return fn.Type().(*types.Signature)
@@ -8424,43 +8378,47 @@ func (v *Visitor) foldUnsafeConstBuiltin(callExpr *ast.CallExpr) (string, bool) 
 	return fmt.Sprintf("/* %s */ (%s)%d", strings.TrimSpace(v.getPrintedNode(callExpr)), csTypeName, value), true
 }
 
-// unsafeFieldOperand resolves an `unsafe.Offsetof` operand — Go requires the form
-// `structValue.field`, possibly reached through pointers and embedded fields — to the struct type
-// that DECLARES the field, plus the field's emitted C# name. Offsetof is relative to the
-// immediately enclosing struct, so a PROMOTED field is walked down its embedding chain and the
-// type returned is the one the field is actually declared in. The name is the emitted identifier
-// with any keyword escape removed, because reflection sees `@out` as `out`.
-func (v *Visitor) unsafeFieldOperand(arg ast.Expr) (types.Type, string, bool) {
-	selectorExpr, isSelector := arg.(*ast.SelectorExpr)
+// unsafeFieldStep is one field on the way to an `unsafe.Offsetof` operand: the struct type that declares it and its
+// emitted C# name, with any keyword escape removed, because reflection sees `@out` as `out`.
+type unsafeFieldStep struct {
+	structType types.Type
+	fieldName  string
+}
+
+// unsafeFieldOperandPath resolves an `unsafe.Offsetof` operand, which Go requires in the form `structValue.field`, to
+// the fields from structValue's own struct down to the field. The offset is relative to structValue, so for a PROMOTED
+// field it is the sum over the path: `Offsetof(d.B)` with B promoted from an embedded struct is that struct's offset in
+// d plus B's in the struct. Go refuses a path through an embedded pointer, so every step stays in one allocation.
+func (v *Visitor) unsafeFieldOperandPath(arg ast.Expr) ([]unsafeFieldStep, bool) {
+	selectorExpr, isSelector := ast.Unparen(arg).(*ast.SelectorExpr)
 
 	if !isSelector {
-		return nil, "", false
+		return nil, false
 	}
 
 	selection := v.info.Selections[selectorExpr]
 
 	if selection == nil || selection.Kind() != types.FieldVal {
-		return nil, "", false
+		return nil, false
 	}
+
+	var path []unsafeFieldStep
 
 	structType := unsafeOperandStructType(selection.Recv())
-	index := selection.Index()
 
-	for _, embedded := range index[:len(index)-1] {
+	for _, index := range selection.Index() {
 		structUnder, isStruct := structType.Underlying().(*types.Struct)
 
-		if !isStruct || embedded >= structUnder.NumFields() {
-			return nil, "", false
+		if !isStruct || index >= structUnder.NumFields() {
+			return nil, false
 		}
 
-		structType = unsafeOperandStructType(structUnder.Field(embedded).Type())
+		field := structUnder.Field(index)
+		path = append(path, unsafeFieldStep{structType, strings.TrimPrefix(getSanitizedIdentifier(field.Name()), "@")})
+		structType = field.Type()
 	}
 
-	if _, isStruct := structType.Underlying().(*types.Struct); !isStruct {
-		return nil, "", false
-	}
-
-	return structType, strings.TrimPrefix(getSanitizedIdentifier(selection.Obj().Name()), "@"), true
+	return path, true
 }
 
 // unsafeOperandStructType strips the implicit dereference a Go field selection performs through a
@@ -8934,13 +8892,19 @@ func (v *Visitor) exprHasCallOrReceive(expr ast.Expr) bool {
 		}
 
 		switch node := n.(type) {
+		case *ast.FuncLit:
+			// The body does not run here.
+			return false
 		case *ast.CallExpr:
 			// A CONVERSION is not a call — `len((*[4]byte)(p))` evaluates nothing. Only a call whose
 			// callee is a value (function or builtin) counts.
-			if ident, ok := node.Fun.(*ast.Ident); ok {
-				if _, isType := v.info.ObjectOf(ident).(*types.TypeName); isType {
-					return true
-				}
+			if v.info.Types[node.Fun].IsType() {
+				return true
+			}
+
+			// Nor is a constant one, `len(a)` in `len(m[len(a)-1])`.
+			if v.info.Types[node].Value != nil {
+				return false
 			}
 
 			found = true
