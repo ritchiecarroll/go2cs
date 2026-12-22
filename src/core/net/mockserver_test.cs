@@ -601,15 +601,14 @@ internal static partial (global::go.net_package.Conn client, global::go.net_pack
     }
 
     var ln = newLocalListener(t, net);
-    var lnʗ1 = ln;
-    deferᶠ(lnʗ1.Close, ref ᒐ);
+    deferᶠ(ln.Close, ref ᒐ);
     error cerr = default;
     ref var serr = ref heap<error>(out var Ꮡserr);
     var acceptDone = new channel<EmptyStruct>(0);
     var acceptDoneʗ1 = acceptDone;
-    var lnʗ2 = ln;
+    var lnʗ1 = ln;
     goǃ([GoFunc("spawnTestSocketPair.func1")] () => {
-        (server, Ꮡserr.ValueSlot) = lnʗ2.Accept();
+        (server, Ꮡserr.ValueSlot) = lnʗ1.Accept();
         acceptDoneʗ1.ᐸꟷ(new EmptyStruct());
     });
     (client, cerr) = Dial(ln.Addr().Network(), ln.Addr().String());
@@ -736,11 +735,10 @@ internal static partial (Action<testing.TB>, error) startTestSocketPeer(testing.
             break;
         }
         case {} when op == "w"u8: {
-            var connʗ2 = conn;
-            deferᶠ(connʗ2.Close, ref ᒐ);
+            deferᶠ(conn.Close, ref ᒐ);
 
-            var connʗ3 = conn;
-                        fn = connʗ3.Write;
+            var connʗ2 = conn;
+                        fn = connʗ2.Write;
             break;
         }
         default: {

@@ -876,8 +876,7 @@ public static partial void TestShutdown(ж<testing.T> t) {
     var chʗ1 = ch;
     var lʗ1 = l;
     goǃ([GoFunc("TestShutdown.func1")] () => { GoFrame ᒐ = default; try {
-        var lʗ2 = lʗ1;
-        deferᶠ(lʗ2.Close, ref ᒐ);
+        deferᶠ(lʗ1.Close, ref ᒐ);
         var (cΔ1, errΔ1) = lʗ1.Accept();
         if (errΔ1 != nil) {
             t.Error(errΔ1);

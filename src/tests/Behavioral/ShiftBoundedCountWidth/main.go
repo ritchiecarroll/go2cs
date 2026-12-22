@@ -1,0 +1,204 @@
+package main
+
+import "fmt"
+
+// An untyped constant shifted by a count that is not constant takes the type its context gives the
+// shift: int here, unless the context says otherwise. A count a mask or a modulo bounds below the
+// width needs no guard, and the shift still runs at that type's width.
+
+type Level int
+type Flags uint
+
+const one = 1
+const three = 3
+
+var counts = []int{0, 1, 7, 30, 31, 32, 40, 62, 63}
+
+func shortVar(n int) int {
+	x := 1 << (n & 63)
+	return x
+}
+
+func declared(n int) int {
+	var y int = 1 << (n & 63)
+	return y
+}
+
+func maskOf(n int) int {
+	mask := 1<<(n&63) - 1
+	return mask
+}
+
+func element(n int) int {
+	s := make([]int, 1)
+	s[0] = 1 << (n & 63)
+	return s[0]
+}
+
+func boxed(n int) any {
+	return any(1 << (n & 63))
+}
+
+func compared(n int, x int) bool {
+	if 1<<(n&63) == x {
+		return true
+	}
+
+	return false
+}
+
+func opAssign(n int) int {
+	x := 0
+	x |= 1 << (n & 63)
+	x += 1 << (n & 63)
+	return x
+}
+
+func take(v int) int { return v }
+
+func argument(n int) int {
+	return take(1 << (n & 63))
+}
+
+func returned(n int) int {
+	return 1 << (n & 63)
+}
+
+func id[T any](v T) T { return v }
+
+func generic(n int) any {
+	return id(1 << (n & 63))
+}
+
+func indexed(n int) int {
+	table := [16]int{0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150}
+	return table[1<<(n&3)]
+}
+
+func asUint(n int) uint {
+	var u uint = 1 << (n & 63)
+	return u
+}
+
+func asUintptr(n int) uintptr {
+	var p uintptr = 1 << (n & 63)
+	return p
+}
+
+func asLevel(n int) Level {
+	var l Level = 1 << (n & 63)
+	return l
+}
+
+func asFlags(n int) Flags {
+	var f Flags = 1 << (n & 63)
+	return f
+}
+
+func asInt64(n int) int64 {
+	var z int64 = 1 << (n & 63)
+	return z
+}
+
+func asInt32(n int) int32 {
+	var z int32 = 1 << (n & 31)
+	return z
+}
+
+func namedConstant(n int) (int, int) {
+	a := one << (n & 63)
+	b := three << (n & 62)
+	return a, b
+}
+
+func negative(n int) (int, int) {
+	a := -1 << (n & 63)
+	b := -3 << (n & 62)
+	return a, b
+}
+
+func otherLiterals(n int) (int, int, int) {
+	a := 3 << (n & 62)
+	b := 0x7fffffff << (n & 31)
+	c := 'a' << (n & 31)
+	return a, b, int(c)
+}
+
+func maskOnTheLeft(n int) int {
+	return 1 << (63 & n)
+}
+
+func modulo(u uint) int {
+	return 1 << (u % 64)
+}
+
+func smallMask(n int) (int, int, int) {
+	a := 1 << (n & 7)
+	b := 1 << (n & 30)
+	c := 1 << (n & 31)
+	return a, b, c
+}
+
+func rightShift(n int) (int, int, int) {
+	a := 1000 >> (n & 63)
+	b := -1000 >> (n & 63)
+	c := 1000 >> (n & 31)
+	return a, b, c
+}
+
+func literalArithmetic(n int) int {
+	return (4 - 1) << (n & 62)
+}
+
+func typedReceiver(n int) uint64 {
+	return uint64(1) << (n & 63)
+}
+
+func unmasked(n int) int {
+	return 1 << n
+}
+
+type pair struct {
+	low  int
+	high int
+}
+
+func inLiteral(n int) ([]int, pair) {
+	return []int{1 << (n & 63), 1 << (n & 3)}, pair{low: 1 << (n & 7), high: 1 << (n & 63)}
+}
+
+func besideTyped(n int, base int) int {
+	return base + 1<<(n&63)
+}
+
+func genericCount[N int | uint](n N) int {
+	return 1 << (n & 63)
+}
+
+func genericResult[T int | int64](n int) T {
+	return 1 << (n & 63)
+}
+
+func main() {
+	for _, n := range counts {
+		fmt.Println("count", n)
+		fmt.Println(shortVar(n), declared(n), maskOf(n), element(n))
+		b := boxed(n)
+		fmt.Printf("%v %T\n", b, b)
+		fmt.Println(compared(n, 1<<31), compared(n, 1<<40), compared(n, 1))
+		fmt.Println(opAssign(n), argument(n), returned(n))
+		g := generic(n)
+		fmt.Printf("%v %T\n", g, g)
+		fmt.Println(indexed(n))
+		fmt.Println(asUint(n), asUintptr(n), asLevel(n), asFlags(n), asInt64(n), asInt32(n))
+		fmt.Println(namedConstant(n))
+		fmt.Println(negative(n))
+		fmt.Println(otherLiterals(n))
+		fmt.Println(maskOnTheLeft(n), modulo(uint(n)), modulo(uint(n)+64))
+		fmt.Println(smallMask(n))
+		fmt.Println(rightShift(n))
+		fmt.Println(literalArithmetic(n), typedReceiver(n), unmasked(n))
+		fmt.Println(inLiteral(n))
+		fmt.Println(besideTyped(n, 5), genericCount(n), genericCount(uint(n)), genericResult[int](n), genericResult[int64](n))
+	}
+}

@@ -45,14 +45,12 @@ public static void BenchmarkUDP6LinkLocalUnicast(ж<testing.B> Ꮡb) { GoFrame �
     if (err != nil) {
         Ꮡb.Fatal(err);
     }
-    var c1ʗ1 = c1;
-    deferᶠ(c1ʗ1.Close, ref ᒐ);
+    deferᶠ(c1.Close, ref ᒐ);
     (var c2, err) = ListenPacket(udp6ˢ, JoinHostPort(lla + "%"u8 + ifi.Name, "0"));
     if (err != nil) {
         Ꮡb.Fatal(err);
     }
-    var c2ʗ1 = c2;
-    deferᶠ(c2ʗ1.Close, ref ᒐ);
+    deferᶠ(c2.Close, ref ᒐ);
 
     array<byte> buf = new(1);
     for (nint i = 0; i < b.N; i++) {
@@ -143,8 +141,7 @@ public static void TestWriteToUDP(ж<testing.T> t) {
             if (err != nil) {
                 tΔ1.Fatal(err);
             }
-            var cʗ1 = c;
-            deferᶠ(cʗ1.Close, ref ᒐ);
+            deferᶠ(c.Close, ref ᒐ);
 
             var evalᴛ1 = c.LocalAddr();
             var evalᴛ2 = evalᴛ1.String();
@@ -161,8 +158,7 @@ internal static void testWriteToConn(ж<testing.T> t, @string network, @string r
     if (err != nil) {
         t.Fatal(err);
     }
-    var cʗ1 = c;
-    deferᶠ(cʗ1.Close, ref ᒐ);
+    deferᶠ(c.Close, ref ᒐ);
 
     (var ra, err) = ResolveUDPAddr(network, raddr);
     if (err != nil) {
@@ -213,8 +209,7 @@ internal static void testWriteToPacketConn(ж<testing.T> t, @string network, @st
     if (err != nil) {
         t.Fatal(err);
     }
-    var cʗ1 = c;
-    deferᶠ(cʗ1.Close, ref ᒐ);
+    deferᶠ(c.Close, ref ᒐ);
 
     (var ra, err) = ResolveUDPAddr(network, raddr);
     if (err != nil) {
@@ -310,8 +305,7 @@ public static void TestUDPConnLocalAndRemoteNames(ж<testing.T> t) { GoFrame ᒐ
         if (err != nil) {
             t.Fatal(err);
         }
-        var c1ʗ1 = c1;
-        deferᶠ(c1ʗ1.Close, ref ᒐ);
+        deferᶠ(c1.Close, ref ᒐ);
 
         ж<global::go.net_package.UDPAddr> la = default;
         if (laddr != ""u8) {
@@ -377,8 +371,7 @@ public static void TestIPv6LinkLocalUnicastUDP(ж<testing.T> t) { GoFrame ᒐ = 
         if (err != nil) {
             t.Fatal(err);
         }
-        var c2ʗ1 = c2;
-        deferᶠ(c2ʗ1.Close, ref ᒐ);
+        deferᶠ(c2.Close, ref ᒐ);
         {
             var (la, ok) = c2.LocalAddr()._<ж<global::go.net_package.UDPAddr>>(ᐧ); if (!ok || !tt.nameLookup && la.Zone == ""u8) {
                 t.Fatalf("got %v; expected a proper address with zone identifier", la.OrTypedNil());
@@ -426,8 +419,7 @@ public static void TestUDPZeroBytePayload(ж<testing.T> t) { GoFrame ᒐ = defau
     }
 
     var c = newLocalPacketListener(new net_test_package.testing_TжTB(t), udpˢ);
-    var cʗ1 = c;
-    deferᶠ(cʗ1.Close, ref ᒐ);
+    deferᶠ(c.Close, ref ᒐ);
 
     foreach (var (_, genericRead) in range(slice<bool>([false, true]))) {
         var (n, err) = c.WriteTo(default, c.LocalAddr());
@@ -465,8 +457,7 @@ public static void TestUDPZeroByteBuffer(ж<testing.T> t) { GoFrame ᒐ = defaul
     }
 
     var c = newLocalPacketListener(new net_test_package.testing_TжTB(t), udpˢ);
-    var cʗ1 = c;
-    deferᶠ(cʗ1.Close, ref ᒐ);
+    deferᶠ(c.Close, ref ᒐ);
 
     var b = slice<byte>("UDP ZERO BYTE BUFFER TEST"u8);
     foreach (var (_, genericRead) in range(slice<bool>([false, true]))) {
@@ -508,15 +499,13 @@ public static void TestUDPReadSizeError(ж<testing.T> t) { GoFrame ᒐ = default
     }
 
     var c1 = newLocalPacketListener(new net_test_package.testing_TжTB(t), udpˢ);
-    var c1ʗ1 = c1;
-    deferᶠ(c1ʗ1.Close, ref ᒐ);
+    deferᶠ(c1.Close, ref ᒐ);
 
     var (c2, err) = Dial(udpˢ, c1.LocalAddr().String());
     if (err != nil) {
         t.Fatal(err);
     }
-    var c2ʗ1 = c2;
-    deferᶠ(c2ʗ1.Close, ref ᒐ);
+    deferᶠ(c2.Close, ref ᒐ);
 
     var b1 = slice<byte>("READ SIZE ERROR TEST"u8);
     foreach (var (_, genericRead) in range(slice<bool>([false, true]))) {

@@ -343,6 +343,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckAtomicValues() => CheckTarget("AtomicValues");
 
     [TestMethod]
+    public void CheckBareReturnResultCopy() => CheckTarget("BareReturnResultCopy");
+
+    [TestMethod]
     public void CheckBclTypeNameShadow() => CheckTarget("BclTypeNameShadow");
 
     [TestMethod]
@@ -838,6 +841,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckDefinedOverForeignNamedSlice() => CheckTarget("DefinedOverForeignNamedSlice");
 
     [TestMethod]
+    public void CheckDefinedOverGenericContainer() => CheckTarget("DefinedOverGenericContainer");
+
+    [TestMethod]
     public void CheckDefinedOverNamedComposite() => CheckTarget("DefinedOverNamedComposite");
 
     [TestMethod]
@@ -1054,6 +1060,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckExplicitDerefConversionStore() => CheckTarget("ExplicitDerefConversionStore");
 
     [TestMethod]
+    public void CheckExplicitDerefElementAddress() => CheckTarget("ExplicitDerefElementAddress");
+
+    [TestMethod]
     public void CheckExportedAliasUnexportedTarget() => CheckTarget("ExportedAliasUnexportedTarget");
 
     [TestMethod]
@@ -1256,6 +1265,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckForeignValueImplementSuppression() => CheckTarget("ForeignValueImplementSuppression");
+
+    [TestMethod]
+    public void CheckForeignValueTypeConstraint() => CheckTarget("ForeignValueTypeConstraint");
 
     [TestMethod]
     public void CheckForeverWaitWorkersMainReturns() => CheckTarget("ForeverWaitWorkersMainReturns");
@@ -1969,6 +1981,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckLocalFunctionEmission() => CheckTarget("LocalFunctionEmission");
 
     [TestMethod]
+    public void CheckLocalGenericTypes() => CheckTarget("LocalGenericTypes");
+
+    [TestMethod]
     public void CheckLocalNamedPointerConversion() => CheckTarget("LocalNamedPointerConversion");
 
     [TestMethod]
@@ -2060,6 +2075,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckMapCommaOk() => CheckTarget("MapCommaOk");
+
+    [TestMethod]
+    public void CheckMapCommaOkArrayCopy() => CheckTarget("MapCommaOkArrayCopy");
 
     [TestMethod]
     public void CheckMapIndexShiftCount() => CheckTarget("MapIndexShiftCount");
@@ -3169,6 +3187,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckPromotedFieldProperties() => CheckTarget("PromotedFieldProperties");
 
     [TestMethod]
+    public void CheckPromotedForeignDepth() => CheckTarget("PromotedForeignDepth");
+
+    [TestMethod]
     public void CheckPromotedForwarderTypeNameCollision() => CheckTarget("PromotedForwarderTypeNameCollision");
 
     [TestMethod]
@@ -3743,6 +3764,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckShellForwardArity() => CheckTarget("ShellForwardArity");
+
+    [TestMethod]
+    public void CheckShiftBoundedCountWidth() => CheckTarget("ShiftBoundedCountWidth");
 
     [TestMethod]
     public void CheckShiftNegativeWideConst() => CheckTarget("ShiftNegativeWideConst");
@@ -4409,6 +4433,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckValueReceiverPointerMethodCall() => CheckTarget("ValueReceiverPointerMethodCall");
+
+    [TestMethod]
+    public void CheckValueTypeMethodConstraint() => CheckTarget("ValueTypeMethodConstraint");
 
     [TestMethod]
     public void CheckVarInitAfterFuncScope() => CheckTarget("VarInitAfterFuncScope");

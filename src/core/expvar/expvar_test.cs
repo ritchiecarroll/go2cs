@@ -695,15 +695,14 @@ public static partial void BenchmarkRealworldExpvarUsage(ж<testing.B> Ꮡb) { G
     if (err != nil) {
         Ꮡb.Fatalf("Listen failed: %v", err);
     }
-    var lnʗ1 = ln;
-    deferᶠ(lnʗ1.Close, ref ᒐ);
+    deferᶠ(ln.Close, ref ᒐ);
     var done = new channel<bool>(1);
     var doneʗ1 = done;
-    var lnʗ2 = ln;
+    var lnʗ1 = ln;
     var serversʗ1 = servers;
     goǃ([GoFunc("BenchmarkRealworldExpvarUsage.func1")] () => {
         for (nint p = 0; p < P; p++) {
-            var (s, errΔ1) = lnʗ2.Accept();
+            var (s, errΔ1) = lnʗ1.Accept();
             if (errΔ1 != nil) {
                 Ꮡb.Errorf("Accept failed: %v", errΔ1);
                 doneʗ1.ᐸꟷ(false);

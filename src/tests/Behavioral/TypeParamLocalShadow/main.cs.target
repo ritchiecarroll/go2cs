@@ -90,8 +90,8 @@ public static @string Forms<K, V>(map<K, V> m, K k) {
     for (nint VΔ2 = 0; VΔ2 < 2; VΔ2++) {
         s += fmt.Sprint(VΔ2);
     }
-    var (VΔ3, ok) = m[k, ꟷ]; if (ok) {
-        s += fmt.Sprint(" ", (VΔ3.ΔCopy()).OrTypedNilOf());
+    var (VΔ3, ok) = m[k, ꟷ].ΔCopy(); if (ok) {
+        s += fmt.Sprint(" ", (VΔ3).OrTypedNilOf());
     }
     [GoFunc("Forms[...].func1")] @string /*V*/ g(nint KΔ2) {
         @string VΔ4 = default;

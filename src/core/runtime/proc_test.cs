@@ -240,8 +240,7 @@ internal static partial void testGoroutineParallelism2(ж<testing.T> t, bool loa
             }
             var (ln, err) = Δnet.Listen(tcpˢ, laddr);
             if (err == nil) {
-                var lnʗ1 = ln;
-                deferᶠ(lnʗ1.Close, ref ᒐ); // yup, defer in a loop
+                deferᶠ(ln.Close, ref ᒐ); // yup, defer in a loop
             }
         }
         var done = new channel<bool>(0);
@@ -709,11 +708,11 @@ internal static nint bigframe(channel<nint> stop) {
 internal static nint small(channel<nint> stop, /*[8192]*/ ж<array<byte>> Ꮡx) {
     ref var x = ref Ꮡx.DerefOrNull();
 
-    foreach (var i in range(8192)) {
+    foreach (var i in range(/* x */ 8192)) {
         x[i] = (byte)i;
     }
     nint sum = 0;
-    foreach (var i in range(8192)) {
+    foreach (var i in range(/* x */ 8192)) {
         sum += (nint)x[i];
     }
 

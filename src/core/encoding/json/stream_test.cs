@@ -618,8 +618,7 @@ public static void TestHTTPDecoding(ж<testing.T> t) { GoFrame ᒐ = default; tr
     if (err != nil) {
         log.Fatalf("http.Get error: %v", err);
     }
-    var resʗ1 = res;
-    deferᶠ(resʗ1.Body.Close, ref ᒐ);
+    deferᶠ(res.Body.Close, ref ᒐ);
 
     ref var foo = ref heap<TestHTTPDecoding_foo>(new TestHTTPDecoding_foo(), out var Ꮡfoo);
 

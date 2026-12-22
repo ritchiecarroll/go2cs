@@ -1239,6 +1239,22 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
     }
 
     /// <summary>
+    /// Go's comma-ok map read as a value of its own, <c>var (v, ok) = m[k, ꟷ].ΔCopy();</c>: written where the value is an
+    /// array, a struct holding one, or a type parameter's, so that a write to <c>v</c> stays out of the map. A miss is a new
+    /// zero already.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static (T, bool) ΔCopy<T>(this (T value, bool ok) read)
+    {
+        // The one-value ΔCopy's tests, asked before ok so that a pair they decide returns with no branch on it.
+        if (!RuntimeHelpers.IsReferenceOrContainsReferences<T>() || !typeof(T).IsValueType || typeof(T) == typeof(@string) ||
+            !global::go.array<T>.ElementNeedsDeepCopy || !read.ok)
+            return read;
+
+        return (golib.GoValueAssign.Copy(read.value), true);
+    }
+
+    /// <summary>
     /// The receiver Go saves when a method value is taken through a type parameter (<c>f := t.M</c>): the value's copy
     /// (<see cref="ΔCopy{T}"/>), after the nil dereference panic Go raises there when the type argument is an interface
     /// and the value holds none.
