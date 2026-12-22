@@ -45,8 +45,8 @@ func (v *Visitor) constantComplexPart(name string, callExpr *ast.CallExpr) (stri
 	return fmt.Sprintf("%s(%s)", name, castOf(complexName, operand)), true
 }
 
-// rendersAsComplex reports whether a constant operand is written with an imaginary literal or a typed complex constant,
-// either of which gives its C# rendering a complex type.
+// rendersAsComplex reports whether a constant operand is written with an imaginary literal, a typed complex constant or a
+// `complex(re, im)` call, each of which gives its C# rendering a complex type.
 func (v *Visitor) rendersAsComplex(operand ast.Expr) bool {
 	found := false
 
@@ -55,9 +55,12 @@ func (v *Visitor) rendersAsComplex(operand ast.Expr) bool {
 		case *ast.BasicLit:
 			found = found || node.Kind == token.IMAG
 		case *ast.Ident:
-			if constant, ok := v.info.Uses[node].(*types.Const); ok {
-				basic, isBasic := constant.Type().Underlying().(*types.Basic)
+			switch used := v.info.Uses[node].(type) {
+			case *types.Const:
+				basic, isBasic := used.Type().Underlying().(*types.Basic)
 				found = found || isBasic && basic.Info()&types.IsComplex != 0
+			case *types.Builtin:
+				found = found || used.Name() == "complex"
 			}
 		}
 
