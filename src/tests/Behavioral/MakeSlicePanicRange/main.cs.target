@@ -22,12 +22,78 @@ internal static partial any /*r*/ tryMake(nint length, nint capacity) { any r = 
     r = default;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return r; }
 
+partial struct ints /*[]nint*/;
+partial struct empty {
+}
+
+internal static void tryCap(@string name, Func<(nint, nint)> f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("tryCap.func1")] () => {
+        var r = recover(); if (r != nil) {
+            fmt.Println(name, r);
+        }
+    }, ref ᒐ);
+    var (l, c) = f();
+    fmt.Println(name, l, c);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void capacities() {
+    foreach (var (_, vᴛ1) in range(GoReflect.WithElemDims(new array<nint>[]{array<nint>([5, 3]), array<nint>([5, 0]), array<nint>([5, -1]), array<nint>([5, -7]), array<nint>([0, -1]), array<nint>([-1, -1]), array<nint>([-1, 2]), array<nint>([5, 5]), array<nint>([5, 6]), array<nint>([0, 0])}.slice(), 2))) {
+        var p = vᴛ1.Clone();
+
+        nint lΔ1 = p[0];
+        nint cΔ1 = p[1];
+        tryCap(fmt.Sprint("ints ", lΔ1, " ", cΔ1), [GoFunc("capacities.func1")] () => {
+            var s = new slice<nint>(lΔ1, cΔ1);
+            return (len(s), cap(s));
+        });
+        tryCap(fmt.Sprint("empty ", lΔ1, " ", cΔ1), [GoFunc("capacities.func2")] () => {
+            var s = new slice<empty>(lΔ1, cΔ1);
+            return (len(s), cap(s));
+        });
+        tryCap(fmt.Sprint("arrays ", lΔ1, " ", cΔ1), [GoFunc("capacities.func3")] () => {
+            var s = GoReflect.WithElemDims(new slice<array<nint>>(lΔ1, () => new(2), cΔ1), 2);
+            return (len(s), cap(s));
+        });
+        tryCap(fmt.Sprint("named ", lΔ1, " ", cΔ1), [GoFunc("capacities.func4")] () => {
+            var s = new ints(lΔ1, cΔ1);
+            return (len(s), cap(s));
+        });
+    }
+
+    nint l = 3;
+    nint c = 1;
+    tryCap("append", [GoFunc("capacities.func5")] () => {
+        var s = appendꓸꓸꓸ(slice<nint>([1]), new slice<nint>(l, c));
+        return (len(s), l);
+    });
+    tryCap("generic", [GoFunc("capacities.func6")] () => {
+        var s = makeOf<ints, nint>(l, c);
+        return (len(s), cap(s));
+    });
+    tryCap("generic in range", [GoFunc("capacities.func7")] () => {
+        var s = makeOf<slice<@string>, @string>(c, l);
+        return (len(s), cap(s));
+    });
+    tryCap("generic no cap", [GoFunc("capacities.func8")] () => {
+        var s = makeLen<ints, nint>(l);
+        return (len(s), cap(s));
+    });
+}
+
+internal static S makeOf<S, E>(nint l, nint c)
+    where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
+{ return make<S>(l, c); }
+internal static S makeLen<S, E>(nint l)
+    where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
+{ return make<S>(l); }
+
 internal static void main() {
     fmt.Println(tryMake(4, -1));
     fmt.Println(tryMake(0, -1));
     fmt.Println(tryMake(-1, -1));
     fmt.Println(tryMake(unchecked((nint)(4611686018427387904L)), -1));
     fmt.Println(tryMake(1, unchecked((nint)(4611686018427387904L))));
+    capacities();
 }
 
 } // end main_package

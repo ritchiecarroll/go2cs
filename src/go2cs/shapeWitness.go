@@ -561,9 +561,15 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 
 					named, ok := typeName.Type().(*types.Named)
 
-					if !ok || named.TypeParams() == nil || types.IsInterface(named) {
+					if !ok || named.TypeParams() == nil {
 						continue
 					}
+
+					// A generic INTERFACE over a method constraint is selected as a generic struct is, and is no carrier of
+					// its own (it has no bodies): only its C# clause drops, so it keeps its arity. A selected holder or
+					// function hands it the witnessed T, which no nominal clause admits (`Informer[T Object]` holding a
+					// `Handler[T]`, the shape 1.26.11.1 converted). One whose methods name a carrier becomes a carrier
+					// through the closure.
 
 					tps := map[int]*types.TypeParam{}
 
@@ -622,6 +628,17 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 						origin := shapeWitnessOrigin(pkg.TypesInfo, ident)
 						target := selected[origin]
 
+						// A FUNCTION whose own type parameter list names a selected interface, `[E Key, D Holder[E]]`, is not
+						// bound by it. D keeps its clause and is widened with E to the interface forms, as it was when the
+						// interface had a clause of its own; kept at the pointer, E would leave D's argument behind
+						// (crypto/mlkem's testRoundTrip, CS0311 at each call). An interface that carries a witness still binds
+						// the function, which must name it.
+						if target != nil && !target.carrier && !isType && shapeWitnessInTypeParams(decl, ident) {
+							if typeName, ok := origin.(*types.TypeName); ok && types.IsInterface(typeName.Type()) {
+								return true
+							}
+						}
+
 						// DOWNWARD: a selected body that hands its selected T (the box itself, with no C# clause) to a
 						// same-package generic whose clause would be kept (`nameOf[U Named](x U)` calling x.Name(), or
 						// gentype's Client handing its L to the unexported alsoLister[T, L runtime.Object] it embeds)
@@ -640,7 +657,7 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 									typeParams = sig.TypeParams()
 								}
 							} else if typeName, ok := origin.(*types.TypeName); ok && !typeName.IsAlias() {
-								if named, ok = typeName.Type().(*types.Named); ok && !types.IsInterface(named) {
+								if named, ok = typeName.Type().(*types.Named); ok {
 									typeParams = named.TypeParams()
 								}
 							}
@@ -1048,6 +1065,13 @@ type shapeWitnessScopeSpec struct {
 	own    []*types.TypeParam
 	node   ast.Node
 	isType bool
+}
+
+// shapeWitnessInTypeParams reports whether node is inside the type parameter list a function declares.
+func shapeWitnessInTypeParams(decl ast.Decl, node ast.Node) bool {
+	fn, ok := decl.(*ast.FuncDecl)
+
+	return ok && fn.Type.TypeParams != nil && fn.Type.TypeParams.Pos() <= node.Pos() && node.End() <= fn.Type.TypeParams.End()
 }
 
 // shapeWitnessClosureScopes are a declaration's closure scopes: a generic function (signature and body), a method of a
@@ -2017,7 +2041,9 @@ func (v *Visitor) shapeWitnessFormType(t types.Type, form shapeWitnessForm) stri
 // shapeWitnessForeignQualifier splits another package's interface, as a witness form spells it, into the qualifier its
 // witnesses take and its own C# name: (`decl.`, `Object`).
 func (v *Visitor) shapeWitnessForeignQualifier(iface *types.Named, form shapeWitnessForm) (string, string) {
-	rendered := v.shapeWitnessFormType(iface.Origin(), form)
+	// The instantiation, not the origin: an origin renders its parameter list, whose constraint is spelled with an import
+	// path (`Node[T example.com/lib.Object]`), and the cut below would answer the constraint's name.
+	rendered := v.shapeWitnessFormType(iface, form)
 
 	if i := strings.IndexAny(rendered, "<["); i >= 0 {
 		rendered = rendered[:i]
@@ -2617,12 +2643,18 @@ func (v *Visitor) shapeWitnessPairDecl(pair shapeWitnessPair) string {
 	for i := range it.NumMethods() {
 		method := it.Method(i)
 		resultType, params, args := v.shapeWitnessSignature(method)
-		members = append(members, fmt.Sprintf("public static %s %s(%s) => self.%s(%s);", resultType, getSanitizedFunctionName(method.Name()), shapeWitnessParams(self, params),
-			getSanitizedFunctionName(method.Name()), args))
+		// The implementing method's own spelling, which a func type's method may not share with the interface's.
+		forwardName := getSanitizedFunctionName(method.Name())
 
 		if found, _, _ := types.LookupFieldOrMethod(receiver, true, elemObj.Pkg(), method.Name()); found != nil {
 			recordShapeWitnessMethodNamespace(found.Pkg())
+
+			if implementation, isMethod := found.(*types.Func); isMethod {
+				forwardName = getMethodName(implementation, method.Name())
+			}
 		}
+
+		members = append(members, fmt.Sprintf("public static %s %s(%s) => self.%s(%s);", resultType, getSanitizedFunctionName(method.Name()), shapeWitnessParams(self, params), forwardName, args))
 	}
 
 	decl := fmt.Sprintf("%s readonly partial struct %s : %s { %s }", access, pair.name, v.shapeWitnessInterfaceRefDecl(pair.iface, self), strings.Join(members, " "))
@@ -3185,6 +3217,12 @@ func refuseShapeWitnessSites(pkg *packages.Package, selection map[types.Object]*
 					scope := shapeWitnessScope{}
 
 					if typeSpec, ok := spec.(*ast.TypeSpec); ok && typeSpec.TypeParams != nil {
+						// A generic alias has no C# declaration, only its uses do, each rendered as the target at its own
+						// type arguments and judged there: `type BoxAlias[T Object] = Box[T]` names no witness for T.
+						if typeSpec.Assign.IsValid() {
+							continue
+						}
+
 						single := &ast.GenDecl{Tok: decl.Tok, Specs: []ast.Spec{typeSpec}}
 						scope = shapeWitnessScopeOf(shapeWitnessClosureScopes(pkg, single), selection)
 					}
@@ -3781,6 +3819,20 @@ func shapeWitnessArityDelta(object types.Object) int {
 	return delta
 }
 
+// shapeWitnessKeptPosition is the position a declaration's Go type parameter i takes among its C# ones: the witnesses
+// follow the Go parameters, and each erased pointer-method parameter before i leaves no place.
+func shapeWitnessKeptPosition(object types.Object, i int) int {
+	position := i
+
+	for j := range i {
+		if shapeWitnessErasedPosition(object, j) {
+			position--
+		}
+	}
+
+	return position
+}
+
 // shapeWitnessSameLayout reports whether two generic declarations place their shape-witness parameters alike: neither
 // carries one, or both carry witnesses at the same Go positions, for the same constraint, forwarding into the same
 // families, so the C# type-parameter list of one corresponds to the other's position by position.
@@ -3984,6 +4036,11 @@ func (v *Visitor) shapeWitnessInterfaceClauses(named *types.Named) string {
 		}
 
 		if iface, ok := constraint.Underlying().(*types.Interface); !ok || iface.NumMethods() == 0 || !iface.IsMethodSet() {
+			continue
+		}
+
+		// A selected interface dropped the clause, and its own users hand it a T that meets none.
+		if shapeWitnessed(named.Origin().Obj(), i) {
 			continue
 		}
 

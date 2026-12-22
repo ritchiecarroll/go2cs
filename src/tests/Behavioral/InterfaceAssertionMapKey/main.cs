@@ -1,6 +1,8 @@
 namespace go;
 
 using fmt = fmt_package;
+using Δmath = math_package;
+using Δsync = sync_package;
 
 partial class main_package {
 
@@ -80,6 +82,91 @@ internal static void main() {
         }
     }
     fmt.Println("done");
+    syncMapKeys();
+}
+
+internal static nint /*n*/ count(ж<Δsync.Map> m) {
+    nint n = default;
+
+    m.Range([GoFunc("count.func1")] (any k, any v) => {
+        n++;
+        return true;
+    });
+    return n;
+}
+
+internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("try.func1")] () => {
+        var r = recover(); if (r != nil) {
+            fmt.Println(name, "panics:", r);
+        }
+    }, ref ᒐ);
+    f();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void syncMapKeys() {
+    var (c, d) = (Ꮡ(new myVar("c")), Ꮡ(new myVar("c")));
+    Object i = new myVarжObject(c);
+    dependency n = new myVarжdependency(c);
+
+    ref var m = ref heap(new Δsync.Map(), out var Ꮡm);
+    Ꮡm.Store(c.OrTypedNil(), "alice");
+    var (a, ok) = Ꮡm.Load(i);
+    var (_, other) = Ꮡm.Load(d.OrTypedNil());
+    fmt.Println("load:", a, ok, other);
+    (a, ok) = Ꮡm.LoadOrStore(n, "bob");
+    fmt.Println("load or store:", a, ok);
+    (a, ok) = Ꮡm.Swap(i, "carol");
+    fmt.Println("swap:", a, ok, count(Ꮡm));
+    Ꮡm.Delete(n);
+    fmt.Println("left after delete:", count(Ꮡm));
+
+    Ꮡm.Store(i, (nint)1);
+    (a, ok) = Ꮡm.LoadAndDelete(c.OrTypedNil());
+    fmt.Println("load and delete:", a, ok, count(Ꮡm));
+
+    for (nint j = 0; j < 5; j++) {
+        Ꮡm.Store(Ꮡ(new myVar(fmt.Sprint(j))), j);
+    }
+    Ꮡm.Range([GoFunc("syncMapKeys.func1")] (any k, any v) => {
+        Ꮡm.Delete(k._<Object>());
+        return true;
+    });
+    fmt.Println("left after range:", count(Ꮡm));
+
+    Ꮡm.Store("k", c.OrTypedNil());
+    fmt.Println("cas:", Ꮡm.CompareAndSwap("k", d.OrTypedNil(), (nint)0), Ꮡm.CompareAndSwap("k", i, c.OrTypedNil()), Ꮡm.CompareAndDelete("k", n));
+    Ꮡm.Store("k", (nint)1);
+    fmt.Println("cas other type:", Ꮡm.CompareAndSwap("k", slice<nint>([1]), (nint)2), Ꮡm.CompareAndDelete("k", slice<nint>([1])));
+    Ꮡm.Store("k", slice<nint>([1]));
+    @try("cas on a slice", [GoFunc("syncMapKeys.func2")] () => {
+        Ꮡm.CompareAndSwap("k", slice<nint>([1]), (nint)2);
+    });
+    Ꮡm.Delete("k");
+
+    Ꮡm.Store(default, i);
+    fmt.Println("nil key:", Ꮡm.CompareAndSwap(default, c.OrTypedNil(), (nint)1), Ꮡm.CompareAndDelete(default, (nint)1), count(Ꮡm));
+
+    @try("store a slice key", [GoFunc("syncMapKeys.func3")] () => {
+        Ꮡm.Store(slice<nint>([1]), (nint)1);
+    });
+    @try("load a map key", [GoFunc("syncMapKeys.func4")] () => {
+        Ꮡm.Load(new map<@string, nint>{});
+    });
+    @try("delete a func key", [GoFunc("syncMapKeys.func5")] () => {
+        Ꮡm.Delete([GoFunc("syncMapKeys.func5.1")] () => {
+        });
+    });
+
+    var nan = (any)Δmath.NaN();
+    Ꮡm.Store(nan, (nint)1);
+    Ꮡm.Store(nan, (nint)2);
+    (_, ok) = Ꮡm.Load(nan);
+    var plain = new map<any, nint>{[nan] = 1};
+    var (_, inMap) = plain[nan, ꟷ];
+    fmt.Println("nan key:", ok, count(Ꮡm), inMap);
+    Ꮡm.Store("v", nan);
+    fmt.Println("nan value:", Ꮡm.CompareAndSwap("v", nan, (nint)1));
 }
 
 } // end main_package

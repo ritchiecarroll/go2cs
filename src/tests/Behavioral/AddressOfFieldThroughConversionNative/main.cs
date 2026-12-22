@@ -56,18 +56,18 @@ internal static void main() { GoFrame ᒐ = default; try {
     atomic.StoreInt32(@unsafe.Pointer.To<rec>(p).Ꮡid, 7);
     var evalᴛ1 = page[4..];
     var evalᴛ2 = binary.LittleEndian.Uint32(evalᴛ1);
-    fmt.Println("atomic store:", (@unsafe.Pointer.To<rec>(p)).Value.id, evalᴛ2);
+    fmt.Println("atomic store:", (@unsafe.Pointer.To<rec>(p)).id, evalᴛ2);
 
     (@unsafe.Pointer.To<rec>(p).Ꮡcnt).Value = 11;
     var evalᴛ3 = page[0..];
     var evalᴛ4 = binary.LittleEndian.Uint32(evalᴛ3);
-    fmt.Println("union write:", (@unsafe.Pointer.To<rec>(p)).Value.cnt, evalᴛ4);
+    fmt.Println("union write:", (@unsafe.Pointer.To<rec>(p)).cnt, evalᴛ4);
 
     var q = @unsafe.Pointer.To<rec>(p).Ꮡid;
     q.Value = 9;
     var evalᴛ5 = page[4..];
     var evalᴛ6 = binary.LittleEndian.Uint32(evalᴛ5);
-    fmt.Println("kept address:", (@unsafe.Pointer.To<rec>(p)).Value.id, evalᴛ6, (uintptr)q - (uintptr)p);
+    fmt.Println("kept address:", (@unsafe.Pointer.To<rec>(p)).id, evalᴛ6, (uintptr)q - (uintptr)p);
 
     fmt.Println("parenthesized CAS:", atomic.CompareAndSwapInt32((@unsafe.Pointer.To<rec>(p)).Ꮡid, 9, 4), binary.LittleEndian.Uint32(page[4..]));
 
@@ -93,7 +93,7 @@ internal static void main() { GoFrame ᒐ = default; try {
     fmt.Println("union pointer member:", le.Uint64(e[8..]) == 0x1122334455UL);
 
     (@unsafe.Pointer.To<expr>((@unsafe.Pointer)b).Ꮡw.Reinterpret<expr_w, int32>()).Value = 41;
-    (@unsafe.Pointer.To<expr>((@unsafe.Pointer)b)).Value.n = 42;
+    (@unsafe.Pointer.To<expr>((@unsafe.Pointer)b)).n = 42;
     fmt.Println("second union:", le.Uint32(e[24..]), le.Uint32(e[28..]));
 
     (@unsafe.Pointer.To<expr>((@unsafe.Pointer)b).Ꮡflags.Reinterpret<uint32, uint16>()).Value = 0xBEEF;
