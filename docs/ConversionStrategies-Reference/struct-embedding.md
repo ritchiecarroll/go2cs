@@ -1054,6 +1054,22 @@ internal static class mainᴛouterᴛpkg
 Through 1.26.10.3 they were members of the package class. Two things follow from the move. A package class no longer grows with every struct that embeds a method-rich base: the .NET runtime loads at most 65,521 methods on a static class, and one converted package class held well over that many forwarders and threw `TypeLoadException` at its first use<!-- 107,835 forwarders, as measured when the limit was found; moved out of the text 2026-11-15 (seat 3b): an exact corpus figure. --> (`GO2CS0012` now fails the build for a type that would). And a forwarder is no longer a frame of the Go program: `runtime.Caller` inside a promoted method reads the caller, as Go does, where it read the forwarder's name before. A method expression that selects a promoted method (`outer.Val`, `(*outer).Ptr`) names the forwarder in the struct's class, `((Func<outer, @string>)(mainᴛouterᴛpkg.Val))`: it is the one function the struct's method table holds, as in Go, so `reflect` and `runtime.FuncForPC` read the expression and the table as the same func, named `main.outer.Val`. Where no forwarder takes the expression's receiver (a value method off the pointer type, or a pointer method off a value type that reaches it through a pointer embed), it is a lambda marked `[GoWrapper]`. A method an embedded INTERFACE promotes has no forwarder to name: it is the interface value's own method. The expression is then a lambda that walks the embed path to the interface field and calls the method there, as a call does: `S.Name` with `type S struct{ namer }` is `((Func<S, @string>)((p0) => p0.namer.Name()))`, and `(*S).Name` reads its receiver through the wrapper's nil fault first. The walk stops at the first unexported embed of another package and calls the member go2cs-gen gives the struct it stops at, as a call through that embed does. Guarded by the `PromotedInterfaceMethodExpr` behavioral test.<!-- atlas NOTE4 (P3, 2026-12-15): the bare group bound an unrelated extension of the same name (CS0123) and `(*S).Name` handed it the struct (CS1503); the row reads 20 errors at the base. --> Forwarders for an embed from another package have their own class, `<pkg>ᴛ<Struct>ᴛxpkg`, as before. Guarded by GenTests `PromotedHostClassTests` and the `PromotedMethodFrames` and `PromotedMethodExpr` behavioral tests.
 <!-- the design and its measurements: docs/phase4/DESIGN-promoted-forwarder-placement.md -->
 
+## A pointer method promoted through a pointer is callable on a value that is not a variable
+With `type one struct{ *node }`, `*node`'s methods are in `one`'s value set, so Go calls them on a call's result, a
+map element, a type assertion, a received value or a literal. The forwarder go2cs-gen gives `one` takes it by `ref`,
+which C# refuses for such a value, so the call is made on the embedded pointer:
+
+```go
+fmt.Println(m["a"].kind())
+```
+
+<!-- source: src/tests/Behavioral/PromotedPtrMethodOnTemporary/main.cs.target:50 -->
+```csharp
+fmt.Println(m["a"].node.kind());
+```
+
+A variable's call keeps the Go form, `o.kind()`. (Guarded by `PromotedPtrMethodOnTemporary`.)
+
 ## A nil embedded pointer is holdable and assignable — only its dereference panics
 
 Go permits an embedded pointer to *be* nil: constructing `&Setting{name: name}` with the embedded
@@ -1094,9 +1110,12 @@ internal Setting(@string tag = default!, ж<setting> setting = default!)
 }
 ```
 
-Go's nil-deref panic is preserved *downstream*, where the actual dereference happens: the promoted
-field/method accessors descend `setting.Value.name` / `target.setting.Value.bump()`, and that
-`.Value` — on the held nil `ж<T>` itself — still routes through the strict panic path. (Guarded by
+Go's nil-deref panic is preserved *downstream*, where the actual dereference happens. A promoted field and a
+promoted value-receiver method descend `setting.Value.name`, and that `.Value`, on the held nil `ж<T>` itself,
+routes through the strict panic path. A promoted pointer-receiver method gets the pointer as it is, nil or not,
+because Go passes it and only the method's own use of its receiver panics: go2cs-gen's forwarder calls it on
+`target.setting.DerefOrNull().bump()`, and a call through another package's embed is written on the field,
+`t.Type.Uncommon()`. (Guarded by `PromotedNilEmbedded`.) (Guarded by
 the `EmbeddedPointerNilAssign` behavioral test — compare-nil on a fresh instance, a recovered deref
 panic through the nil embed, assignment of a nil pointer variable, post-construction population, and
 aliasing through the populated embed, vs Go; each half discriminates independently — without (1) the

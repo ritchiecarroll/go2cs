@@ -350,6 +350,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckBigUntypedConstComparison() => CheckTarget("BigUntypedConstComparison");
 
     [TestMethod]
+    public void CheckBindingTempNames() => CheckTarget("BindingTempNames");
+
+    [TestMethod]
     public void CheckBitwiseUntypedConst() => CheckTarget("BitwiseUntypedConst");
 
     [TestMethod]
@@ -759,6 +762,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckDeferPrintNoArguments() => CheckTarget("DeferPrintNoArguments");
+
+    [TestMethod]
+    public void CheckDeferRecoverInDeferred() => CheckTarget("DeferRecoverInDeferred");
 
     [TestMethod]
     public void CheckDeferSimple() => CheckTarget("DeferSimple");
@@ -1515,6 +1521,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckGenericUnnamedStructFields() => CheckTarget("GenericUnnamedStructFields");
+
+    [TestMethod]
+    public void CheckGenericUnsafeLayout() => CheckTarget("GenericUnsafeLayout");
 
     [TestMethod]
     public void CheckGenericUntypedConstInfer() => CheckTarget("GenericUntypedConstInfer");
@@ -3182,6 +3191,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckPromotedMethodSignatureAccess() => CheckTarget("PromotedMethodSignatureAccess");
 
     [TestMethod]
+    public void CheckPromotedNilEmbedded() => CheckTarget("PromotedNilEmbedded");
+
+    [TestMethod]
     public void CheckPromotedPointerEmbedDeferGo() => CheckTarget("PromotedPointerEmbedDeferGo");
 
     [TestMethod]
@@ -3192,6 +3204,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckPromotedPtrMethodArrayElement() => CheckTarget("PromotedPtrMethodArrayElement");
+
+    [TestMethod]
+    public void CheckPromotedPtrMethodOnTemporary() => CheckTarget("PromotedPtrMethodOnTemporary");
 
     [TestMethod]
     public void CheckPromotedPtrMethodValueSet() => CheckTarget("PromotedPtrMethodValueSet");
@@ -3279,6 +3294,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckRangeShadowSelectorMethod() => CheckTarget("RangeShadowSelectorMethod");
+
+    [TestMethod]
+    public void CheckRangeTargetIsRangeVar() => CheckTarget("RangeTargetIsRangeVar");
 
     [TestMethod]
     public void CheckRangeVarHeapBox() => CheckTarget("RangeVarHeapBox");

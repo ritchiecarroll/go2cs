@@ -355,6 +355,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckBigUntypedConstComparison() => CheckTarget("BigUntypedConstComparison");
 
     [TestMethod]
+    public void CheckBindingTempNames() => CheckTarget("BindingTempNames");
+
+    [TestMethod]
     public void CheckBitwiseUntypedConst() => CheckTarget("BitwiseUntypedConst");
 
     [TestMethod]
@@ -785,6 +788,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckDeferPrintNoArguments() => CheckTarget("DeferPrintNoArguments");
+
+    [TestMethod]
+    public void CheckDeferRecoverInDeferred() => CheckTarget("DeferRecoverInDeferred");
 
     [TestMethod]
     public void CheckDeferSimple() => CheckTarget("DeferSimple");
@@ -1553,6 +1559,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckGenericUnnamedStructFields() => CheckTarget("GenericUnnamedStructFields");
+
+    [TestMethod]
+    public void CheckGenericUnsafeLayout() => CheckTarget("GenericUnsafeLayout");
 
     [TestMethod]
     public void CheckGenericUntypedConstInfer() => CheckTarget("GenericUntypedConstInfer");
@@ -3235,6 +3244,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckPromotedMethodSignatureAccess() => CheckTarget("PromotedMethodSignatureAccess");
 
     [TestMethod]
+    public void CheckPromotedNilEmbedded() => CheckTarget("PromotedNilEmbedded");
+
+    [TestMethod]
     public void CheckPromotedPointerEmbedDeferGo() => CheckTarget("PromotedPointerEmbedDeferGo");
 
     [TestMethod]
@@ -3245,6 +3257,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckPromotedPtrMethodArrayElement() => CheckTarget("PromotedPtrMethodArrayElement");
+
+    [TestMethod]
+    public void CheckPromotedPtrMethodOnTemporary() => CheckTarget("PromotedPtrMethodOnTemporary");
 
     [TestMethod]
     public void CheckPromotedPtrMethodValueSet() => CheckTarget("PromotedPtrMethodValueSet");
@@ -3338,6 +3353,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckRangeStatements() => CheckTarget("RangeStatements");
+
+    [TestMethod]
+    public void CheckRangeTargetIsRangeVar() => CheckTarget("RangeTargetIsRangeVar");
 
     [TestMethod]
     public void CheckRangeVarHeapBox() => CheckTarget("RangeVarHeapBox");
