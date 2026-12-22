@@ -758,3 +758,9 @@
   ([Known issues](KnownIssues.md#a-few-stores-through-a-pointer-field-read-as-another-pointer-type-are-lost)).
   <!-- golib PointerWordViews.cs, unsafe.cs OfWordValue; converter headerStore.go. Behavioral row PointerFieldWords; GolibTests
        PointerFieldWordTests; converter TestPointerWordStoresCommit. protobuf's own tests: P5's hosted run. -->
+- SEAT claude/g-nil-map-word — **Fixed: a nil map or channel variable was not nil as an `unsafe.Pointer`.**
+  `*(*unsafe.Pointer)(unsafe.Pointer(&m)) == nil` was false for a nil map `m`. The word is now nil for a nil map or channel,
+  and otherwise the pointer that `reflect.Value.Pointer` answers, as in Go. Two more subtests of `reflect`'s own suite pass,
+  so two of its disclosures are gone.
+  <!-- converter convCallExpr.go reinterpretManagedEmission; unsafe.Pointer.OfWordValue. Behavioral rows UnsafePointerWordRead,
+       AtlasNamedRefusals; reflect 451 + 15 on windows, linux-x64, linux-arm64, osx-x64 and osx-arm64. -->
