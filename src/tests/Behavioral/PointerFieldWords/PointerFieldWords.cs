@@ -245,14 +245,12 @@ internal static void main() {
     @try("data", [GoFunc("main.func3")] () => {
         var evalᴛ9 = off("ints");
         var d = qʗ3.Apply(evalᴛ9).Elem();
-        var evalᴛ10 = d.p == @unsafe.Pointer.FromPinnedBox(Ꮡ(yʗ1.ints, 0));
-        var evalᴛ11 = @unsafe.Add(d.p, 4);
-        fmt.Println("data", ~@unsafe.Pointer.To<int32>(d.p), evalᴛ10, ~@unsafe.Pointer.To<int32>(evalᴛ11));
+        fmt.Println("data", ~@unsafe.Pointer.To<int32>(d.p), d.p == @unsafe.Pointer.FromPinnedBox(Ꮡ(yʗ1.ints, 0)), ~@unsafe.Pointer.To<int32>(@unsafe.Add(d.p, 4)));
         (@unsafe.Pointer.To<int32>(d.p)).Value = 70;
-        var evalᴛ12 = off("str");
-        var evalᴛ13 = qʗ3.Apply(evalᴛ12);
-        var evalᴛ14 = evalᴛ13.Elem();
-        fmt.Println("data", yʗ1.ints, ~@unsafe.Pointer.To<byte>(evalᴛ14.p));
+        var evalᴛ10 = off("str");
+        var evalᴛ11 = qʗ3.Apply(evalᴛ10);
+        var evalᴛ12 = evalᴛ11.Elem();
+        fmt.Println("data", yʗ1.ints, ~@unsafe.Pointer.To<byte>(evalᴛ12.p));
     });
     @try("slice var", [GoFunc("main.func4")] () => {
         ref var s = ref heap<slice<nint>>(slice<nint>([1, 2]), out var Ꮡs);
@@ -260,10 +258,10 @@ internal static void main() {
         fmt.Println("slice var", ~@unsafe.Pointer.To<nint>(~Ꮡ(@unsafe.Pointer.FromBox(@unsafe.SliceData(s)))), ~Ꮡ(@unsafe.Pointer.FromBox(@unsafe.SliceData(z))) == nil);
         var h = new pointer(@unsafe.Pointer.FromPinnedBox(Ꮡs));
         var hz = new pointer(@unsafe.Pointer.FromPinnedBox(Ꮡz));
-        var evalᴛ15 = h.Elem();
-        var evalᴛ16 = hz.Elem();
-        var evalᴛ17 = evalᴛ16.IsNil();
-        fmt.Println("slice var", ~@unsafe.Pointer.To<nint>(evalᴛ15.p), evalᴛ17);
+        var evalᴛ13 = h.Elem();
+        var evalᴛ14 = hz.Elem();
+        var evalᴛ15 = evalᴛ14.IsNil();
+        fmt.Println("slice var", ~@unsafe.Pointer.To<nint>(evalᴛ13.p), evalᴛ15);
         ref var e = ref heap<slice<nint>>(s[..0], out var Ꮡe);
         var he = new pointer(@unsafe.Pointer.FromPinnedBox(Ꮡe));
         fmt.Println("slice var", he.Elem().p == @unsafe.Pointer.FromPinnedBox(Ꮡ(s, 0)));
@@ -272,8 +270,8 @@ internal static void main() {
     var pʗ3 = p;
     var xʗ1 = x;
     @try("enum", [GoFunc("main.func5")] () => {
-        var evalᴛ18 = off("e");
-        var vp = pʗ3.Apply(evalᴛ18).Int32Ptr();
+        var evalᴛ16 = off("e");
+        var vp = pʗ3.Apply(evalᴛ16).Int32Ptr();
         fmt.Println("enum", vp.ValueSlot == nil);
         global::go.golib.HeaderStore.StoreSlot(vp, @new<int32>());
         (vp.ValueSlot).Value = 5;
@@ -282,8 +280,8 @@ internal static void main() {
         fmt.Println("enum", (vp.ValueSlot).Value, vp.ValueSlot == xʗ1.e.Reinterpret<Enum, int32>());
         ref var e = ref heap<Enum>((Enum)9, out var Ꮡe);
         xʗ1.e = Ꮡe;
-        var evalᴛ19 = off("e");
-        fmt.Println("enum", (pʗ3.Apply(evalᴛ19).Int32Ptr().ValueSlot).Value);
+        var evalᴛ17 = off("e");
+        fmt.Println("enum", (pʗ3.Apply(evalᴛ17).Int32Ptr().ValueSlot).Value);
         (vp.ValueSlot).Value = 10;
         fmt.Println("enum", e);
         global::go.golib.HeaderStore.StoreSlot<ж<int32>>(vp, default);
@@ -292,8 +290,8 @@ internal static void main() {
     var pʗ4 = p;
     var xʗ2 = x;
     @try("int32", [GoFunc("main.func6")] () => {
-        var evalᴛ20 = off("pi");
-        var vp = pʗ4.Apply(evalᴛ20).Int32Ptr();
+        var evalᴛ18 = off("pi");
+        var vp = pʗ4.Apply(evalᴛ18).Int32Ptr();
         global::go.golib.HeaderStore.StoreSlot(vp, @new<int32>());
         (vp.ValueSlot).Value = 5;
         fmt.Println("int32", xʗ2.pi.Value);
@@ -301,8 +299,8 @@ internal static void main() {
     var pʗ5 = p;
     var xʗ3 = x;
     @try("small", [GoFunc("main.func7")] () => {
-        var evalᴛ21 = off("sm");
-        var vp = pʗ5.Apply(evalᴛ21).Uint8Ptr();
+        var evalᴛ19 = off("sm");
+        var vp = pʗ5.Apply(evalᴛ19).Uint8Ptr();
         global::go.golib.HeaderStore.StoreSlot(vp, @new<uint8>());
         (vp.ValueSlot).Value = 200;
         fmt.Println("small", xʗ3.sm.Value);
@@ -310,8 +308,8 @@ internal static void main() {
     var pʗ6 = p;
     var xʗ4 = x;
     @try("name", [GoFunc("main.func8")] () => {
-        var evalᴛ22 = off("pn");
-        var vp = pʗ6.Apply(evalᴛ22).StringPtr();
+        var evalᴛ20 = off("pn");
+        var vp = pʗ6.Apply(evalᴛ20).StringPtr();
         global::go.golib.HeaderStore.StoreSlot(vp, @new<@string>());
         (vp.ValueSlot).Value = "abc";
         fmt.Println("name", xʗ4.pn.Value);
@@ -319,8 +317,8 @@ internal static void main() {
     var pʗ7 = p;
     var xʗ5 = x;
     @try("nested enum", [GoFunc("main.func9")] () => {
-        var evalᴛ23 = off("in");
-        var vp = pʗ7.Apply(evalᴛ23 + /* unsafe.Offsetof(x.in.e) */ (uintptr)24).Int32Ptr();
+        var evalᴛ21 = off("in");
+        var vp = pʗ7.Apply(evalᴛ21 + /* unsafe.Offsetof(x.in.e) */ (uintptr)24).Int32Ptr();
         global::go.golib.HeaderStore.StoreSlot(vp, @new<int32>());
         (vp.ValueSlot).Value = 3;
         fmt.Println("nested enum", xʗ5.@in.e.Value);
@@ -328,8 +326,8 @@ internal static void main() {
     var pʗ8 = p;
     var xʗ6 = x;
     @try("array enum", [GoFunc("main.func10")] () => {
-        var evalᴛ24 = off("ae");
-        var vp = pʗ8.Apply(evalᴛ24 + 8).Int32Ptr();
+        var evalᴛ22 = off("ae");
+        var vp = pʗ8.Apply(evalᴛ22 + 8).Int32Ptr();
         global::go.golib.HeaderStore.StoreSlot(vp, @new<int32>());
         (vp.ValueSlot).Value = 4;
         fmt.Println("array enum", xʗ6.ae[1].Value, xʗ6.ae[0] == nil);
@@ -347,16 +345,16 @@ internal static void main() {
     var pʗ9 = p;
     var xʗ7 = x;
     @try("enum slice", [GoFunc("main.func12")] () => {
-        var evalᴛ25 = off("es");
-        var sp = pʗ9.Apply(evalᴛ25).Int32Slice();
+        var evalᴛ23 = off("es");
+        var sp = pʗ9.Apply(evalᴛ23).Int32Slice();
         sp.ValueSlot = append(sp.ValueSlot, (int32)1, (int32)2);
         fmt.Println("enum slice", xʗ7.es);
     });
     var pʗ10 = p;
     var xʗ8 = x;
     @try("blob", [GoFunc("main.func13")] () => {
-        var evalᴛ26 = off("blob");
-        var bp = pʗ10.Apply(evalᴛ26).Bytes();
+        var evalᴛ24 = off("blob");
+        var bp = pʗ10.Apply(evalᴛ24).Bytes();
         bp.ValueSlot = append(bp.ValueSlot, (byte)1, (byte)2);
         fmt.Println("blob", xʗ8.blob);
     });
@@ -364,22 +362,22 @@ internal static void main() {
     var qʗ4 = q;
     var xʗ9 = x;
     @try("messages", [GoFunc("main.func14")] () => {
-        var evalᴛ27 = off("msgs");
-        var s = qʗ4.Apply(evalᴛ27).PointerSlice();
+        var evalᴛ25 = off("msgs");
+        var s = qʗ4.Apply(evalᴛ25).PointerSlice();
         fmt.Println("messages", len(s), (@unsafe.Pointer.To<msg>(s[0].p)).n);
-        var evalᴛ28 = off("msgs");
-        pʗ11.Apply(evalᴛ28).AppendPointerSlice(new pointer(@unsafe.Pointer.FromPinnedBox(Ꮡ(new msg(n: 21)))));
+        var evalᴛ26 = off("msgs");
+        pʗ11.Apply(evalᴛ26).AppendPointerSlice(new pointer(@unsafe.Pointer.FromPinnedBox(Ꮡ(new msg(n: 21)))));
         fmt.Println("messages", len(xʗ9.msgs), xʗ9.msgs[0].n);
     });
     var pʗ12 = p;
     var xʗ10 = x;
     @try("set pointer", [GoFunc("main.func15")] () => {
         ref var e = ref heap<Enum>((Enum)33, out var Ꮡe);
-        var evalᴛ29 = off("e");
-        pʗ12.Apply(evalᴛ29).SetPointer(new pointer(@unsafe.Pointer.FromPinnedBox(Ꮡe)));
+        var evalᴛ27 = off("e");
+        pʗ12.Apply(evalᴛ27).SetPointer(new pointer(@unsafe.Pointer.FromPinnedBox(Ꮡe)));
         fmt.Println("set pointer", xʗ10.e.Value);
-        var evalᴛ30 = off("e");
-        pʗ12.Apply(evalᴛ30).SetPointer(new pointer());
+        var evalᴛ28 = off("e");
+        pʗ12.Apply(evalᴛ28).SetPointer(new pointer());
         fmt.Println("set pointer", xʗ10.e == nil);
     });
 }

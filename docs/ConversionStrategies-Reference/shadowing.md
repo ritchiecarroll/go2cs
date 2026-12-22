@@ -1545,6 +1545,10 @@ path uses (`dotImportedRenamedMember`), and emits the renamed member **bare**: a
 `using static <pkg>_package`, which exposes it under exactly that name. Only `const:`-marked entries are
 honored — a type entry resolves to a `pkgꓸName` global-using alias, which is the type layer's business.
 
+An assignment through a dot import (`Count = 5`, where `Count` is a variable of the imported package) stores in that
+package's variable. It is never a declaration, although the assigning package holds no name of its own for the variable.
+(Guarded by the `DotImportVariableAssign` behavioral test.)
+
 ## A module hosted under `go.` shadows the root namespace the way a `go/*` import does
 
 A package's C# namespace is its import path, so a module whose first host label is `go` — `go.yaml.in/yaml/v3`,

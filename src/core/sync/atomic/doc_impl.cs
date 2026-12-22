@@ -351,7 +351,8 @@ partial class atomic_package
 
     public static void StorePointer<T>(ж<ж<T>> addr, ж<T> val)
     {
-        Volatile.Write(ref pointerSlot(addr), val);
+        if (!go.golib.HeaderStore.TryExchange(addr, val, out _))
+            Volatile.Write(ref pointerSlot(addr), val);
     }
 
     // The same slot's swap and compare-and-swap, which the converter emits on p's box for
@@ -364,11 +365,14 @@ partial class atomic_package
     // races in between fails the exchange and the loop reads again (the managed unsafe.Pointer arm above does the same).
     public static @unsafe.Pointer SwapPointer<T>(ж<ж<T>> addr, ж<T> @new)
     {
-        return @unsafe.Pointer.FromPinnedBox(Interlocked.Exchange(ref pointerSlot(addr), @new));
+        return @unsafe.Pointer.FromPinnedBox(go.golib.HeaderStore.TryExchange(addr, @new, out ж<T>? previous) ? previous! : Interlocked.Exchange(ref pointerSlot(addr), @new));
     }
 
     public static bool CompareAndSwapPointer<T>(ж<ж<T>> addr, ж<T> old, ж<T> @new)
     {
+        if (go.golib.HeaderStore.TryCompareAndSwap(addr, old, @new) is { } swapped)
+            return swapped;
+
         ref ж<T> slot = ref pointerSlot(addr);
 
         while (true)

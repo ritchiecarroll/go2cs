@@ -29,9 +29,9 @@
   `any(&l).(sync.Locker)` was false. In both cases the program ran with no message; calls written in the code
   (`c.Lock()`) were right. Third, a method name that occurs at two depths: the struct now has the shallower one, as in
   Go, where one of them comes from another package. Assigning such a struct to a `sync.Locker` variable could stop the
-  build (CS0411, CS1929).
+  build (CS0411, CS1929), and `struct { time.Time; in }` over `type in struct { time.Time }` did (CS0111).
   <!-- src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs EmitCrossPackage; behavioral test
-       EmbeddedGenericPromotion (generic_struct.go) and XpkgPromotedMethodSet (levels.go); GenTests
+       EmbeddedGenericPromotion (generic_struct.go, repeated_embed.go) and XpkgPromotedMethodSet (levels.go); GenTests
        CrossPackagePromotedForwarderTests. COORD 20261222T052906Z. -->
 - SEAT claude/i9-pin-registry-scan — **Taking the address of one slice element many times no longer slows down as it
   goes.** Each `&b[0]` converted to `unsafe.Pointer` was checked against every earlier one at that address, so the
@@ -535,6 +535,10 @@
   <!-- golib ReinterpretWindow (ж.ElemRefBox.cs), reached from unsafe.Slice after ElementWindow; GolibTests
        UnsafeSliceReinterpretAliasTests, 9 cases, 7 red with the window neutered; PointerWordViewTests pins the PT
        refusal. COORD's ruling 2026-12-20 ("alias, not refuse") and its NEWS order: a refusal became an alias. -->
+- SEAT claude/c2-external-only-witness — **An external test package's own generic function builds.** In a package whose
+  only test files are `package chk_test`, a test function such as `func ExtCheck[T api.Object](list chk.ListFunc[T]) string`,
+  constrained by another package's interface, could fail to build (CS0246).
+  <!-- testConversion.go writeExternalVariantMetadata; TestShapeWitnessRecompiledExternalSuiteDeclaresItsFamilyInTheTestClass. -->
 - SEAT claude/c2-generic-system-name-collision — **Fixed: a generic Go type named like a generic .NET type did not
   build.** `type Action[T any]`, `Func`, `Lazy`, `Predicate`, `Span`, `Tuple[A, B]` and the rest of `System` and
   `System.Numerics` failed with CS0104 when a value of the type was converted to an interface inside a generic
@@ -770,6 +774,17 @@
   ([the ones that remain](KnownIssues.md#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build)).
   <!-- src/go2cs/shapeWitnessValuePair.go and foreignGenericValueCall.go; behavioral rows ValueTypeMethodConstraint and
        ForeignValueTypeConstraint. COORD 20261222T003228Z finding 1. -->
+- SEAT claude/p1-value-slice — **Another package's generic takes a value type where its body makes a slice, a map or a
+  channel of it, and as a func value.** `func Names[S fmt.Stringer](x S)` with `ss := []S{x}` in its body, called from
+  another package with a `time.Duration` or a func type, did not build (CS0315), and neither did
+  `f := lib.Describe[time.Duration]` or a package variable that holds it. Both build and answer as in Go.
+  <!-- src/go2cs/shapeWitness.go shapeWitnessMakesContainer, shapeWitnessValuePair.go, nonSelfConstraintProxyFuncValue.go
+       funcValueForeignValue; behavioral row ForeignValueSlice. COORD 20261222T172813Z. -->
+- SEAT claude/p2-xpkg-value-types — **More calls of another package's generic take a value type.** The generic function's
+  body may now use its type parameter in a func literal, as a map key, as a type argument and in a slice that starts
+  empty, and its constraint may hold `comparable` beside the method. `lib.Strings(time.Second)` and
+  `lib.Count(time.Second)` stopped the C# build with CS0315 before.
+  <!-- src/go2cs/foreignGenericValueCall.go; behavioral row ForeignValueConstraintBody. COORD 20261222T160347Z. -->
 - SEAT claude/i9-aot-func-identity — **Fixed: under Native AOT, `reflect.ValueOf(f).Pointer()` answered a new number each
   time.** Two reads for one function were unequal, so a table of handlers keyed on the number never found its entry, and
   `fmt.Sprintf("%p", f)` changed from call to call. One function now has one number, as in Go. `runtime.FuncForPC` named
@@ -822,14 +837,46 @@
   interface's now. Calls written in the program were always right.
   <!-- go2cs-gen StructTypeTemplate, m_interfaceMethods; GenTests EmbeddedInterfaceTieTests, behavioral row
        PromotedForeignDepth (ifacetie.go). R's random programs, COORD 20261222T141050Z. -->
-- SEAT claude/p5-linux-message-arguments — **Fixed: on Linux, a system call that takes a message header or a list of
-  buffers panicked.** `unix.Recvmsg`, `unix.Sendmsg`, `unix.Readv` and `unix.Writev` from `golang.org/x/sys`, and
-  `ReadFrom`, `WriteTo` and `ReadBatch` on `golang.org/x/net`'s `ipv4.PacketConn` and `ipv6.PacketConn`, ended with
-  "whose field Name holds a managed reference". An HTTP/3 server over `quic-go` ended the same way. The header now
-  crosses with the buffers it names. The standard library's own network calls were never affected.
-  <!-- golib NativeStructMarshal: the linux keystone takes the deep form when an argument has a pointer field.
-       GolibTests NativeStructMarshalTests, one arm on the real kernel. Found by the top 25 modules' own tests
-       (gin's TestRunQUIC, x/net), 2026-12-22. -->
+- SEAT claude/p5-foreign-alias-names, claude/p5-record-spelling — **More modules build in full: gin, golang/protobuf,
+  apimachinery and grpc.** Their C# did not compile where a package names a type of another package through an alias,
+  where a generic type of another package meets a generic interface, or where a struct embeds two interfaces of the same
+  name, or has a field with its own name (`type C struct { A; C string }`) that an embedded struct has too; and where a
+  defined type is a slice of maps that hold another package's type (`type list []map[string]json.RawMessage`). The converted
+  tests of protobuf's `proto` and `internal/impl`, `golang.org/x/sys/unix`, `golang.org/x/net/ipv6` and apimachinery's
+  `pkg/runtime` build too, and so does a `foo_test` package that declares a type under a name `foo` has.
+  <!-- behavioral tests ForeignAliasSpelling, ForeignGenericClosedAdapterPairs, SameNameInterfaceEmbed, FieldNamedAsType,
+       DefinedOverForeignNamedSlice; Go tests TestDefinedContainerOfAForeignTypedMapNamesTheMap,
+       TestForeignClosedInstantiationsShareTheOpenAdapter, TestInlineArrayRecordsAreInOneTestFile,
+       TestExternalVariantNonSelfProxyAnchorsAtTheTestClass, TestInlineArrayCopyConvertsANamedSliceOperand. Found by the hosted
+       builds of the 25 most used modules, 2026-12-22. -->
+- SEAT claude/p5-record-spelling — **Fixed: a helper that passes its `skip` on reported the wrong line in an optimized
+  build.** `zap.Stack` calls `StackSkip`, which adds one and calls on down to `runtime.Callers`; the stack began one
+  function too far out. Every function on such a chain now keeps its own frame.
+  <!-- src/go2cs/callerInliningAnalysis.go; behavioral test CallerViaInterface, TestCrossPackageSkipCarrierSelectsZapShape in
+       dynamicCallerClosure_test.go. zap v1.28.0 TestStackField. -->
+- SEAT claude/c3-nil-slice-array-length — **Fixed: decoding JSON into a nil slice of arrays lost the arrays, with no
+  error.** With `x := [][2]int(nil)`, `json.Unmarshal([]byte("[[1,2]]"), &x)` left `[[]]` where Go leaves `[[1 2]]`. The
+  same held for a nil that came from a parameter, a function's result, a later `x = nil`, a slice element or a map, and
+  for a struct field with the array under two containers, such as a GeoJSON polygon's `[][][2]float64`. All of them now
+  decode as in Go. Where the array's length still cannot be known, as in generic code, decoding panics and names the type.
+  <!-- src/go2cs/typedNilInterfaceBoxing.go pointerBoundaryAccessor, fieldDimsCargo.go fieldCargoDims, golib
+       GoReflect.PointeeDims.cs, reflect value_impl.cs SetLen, MakeSlice and MakeMapWithSize; behavioral row
+       NilSliceArrayLength. Found by the account A reviewer on 8e69c097d8; the nested shapes by this seat's probe. -->
+- SEAT claude/p1-statement-known-issues — **A function literal in a `for` loop's condition or post uses the loop's
+  variables, and `x++` reads its operand as `x += 1` does.** A loop over a struct whose condition or post holds a literal
+  that uses the loop variable did not build (CS0841) or never ended. Over an `int`, a literal that the condition or the
+  post saves read the variable's last value. `xs[store(o.Get)]++` saved a func value that saw
+  later writes to `o`. All now follow Go.
+  <!-- variableAnalysisOperations.go capturedInClause, visitForStmt.go forClausePerIterVars, visitIncDecStmt.go; rows
+       ClauseFuncLiterals and IncDecIndexOrder; two Known issues moved to the fixed entries. The type switch guard's
+       came with claude/c2-shadow-literal-assign. -->
+- SEAT claude/p2-parenthesized-targets — **Fixed: a swap whose targets stand in parentheses lost a value.**
+  `(*p), y = y, (*p)`, and a swap function with the body `(*a), (*b) = (*b), (*a)`, left the same value in both; they
+  swap now. The same holds for a variable, a field, an element or a map entry in parentheses, and when the right side
+  panics nothing is stored, as in Go. go2cs 1.26.11.1 had it, and the program built without a report.
+  <!-- parenTargets.go; behavioral row ParenthesizedTargets, TestAParenthesizedTargetEmitsAsThePlainOne. Found by the
+       account A reviewer, COORD 20261222T185751Z and 190646Z. Also in this seat, text only: Known issues says that a
+       single assignment whose target panics does so before the call on its right. -->
 - SEAT claude/p5-socket-options — **Socket options of `golang.org/x/net` work on Linux and macOS.** `SetTTL`,
   `SetMulticastInterface`, `SetControlMessage` and the other options of its `ipv4` and `ipv6` packages stopped the
   program with a `NotImplementedException`. They now reach the operating system.
@@ -842,3 +889,9 @@
   ([Known issues](KnownIssues.md#a-few-stores-through-a-pointer-field-read-as-another-pointer-type-are-lost)).
   <!-- golib PointerWordViews.cs, unsafe.cs OfWordValue; converter headerStore.go. Behavioral row PointerFieldWords; GolibTests
        PointerFieldWordTests; converter TestPointerWordStoresCommit. protobuf's own tests: P5's hosted run. -->
+- SEAT claude/g-nil-map-word — **Fixed: a nil map or channel variable was not nil as an `unsafe.Pointer`.**
+  `*(*unsafe.Pointer)(unsafe.Pointer(&m)) == nil` was false for a nil map `m`. The word is now nil for a nil map or channel,
+  and otherwise the pointer that `reflect.Value.Pointer` answers, as in Go. Two more subtests of `reflect`'s own suite pass,
+  so two of its disclosures are gone.
+  <!-- converter convCallExpr.go reinterpretManagedEmission; unsafe.Pointer.OfWordValue. Behavioral rows UnsafePointerWordRead,
+       AtlasNamedRefusals; reflect 451 + 15 on windows, linux-x64, linux-arm64, osx-x64 and osx-arm64. -->

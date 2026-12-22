@@ -41,6 +41,10 @@ using static go.main_package;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(node))]
+
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
 [assembly: GoBoundedGoroutine("main.cs", 113, 5, 0)]
@@ -53,7 +57,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABEcgICkgICmgoKAgJKCgoKCgoKSgoKmgoKCgoKCpoKCgICSgoKCgpKCgoKSgoKmgoKCgoKCgICSgoKCgICSgoKCgoKUlIKCgoKCkoKQkoKmgoCSgJKAkoKCtoKCgoKCgICSgoKCkoLKgICkgoKAgJKCpqKClKiCgoKCgoKCkqiCgJKAkoKCpqKCgoLWgoKAgJKCgqKCgoKSgoKCgoKCgraCgoKAgJKCkqKUlIKCgoKUkpSCqKKCgraCkoCSgoKClIKSgoK8goKSkoKSgJKCgoKmgoKCgoKSgoKSgpKCgoKC", "21-21:1;45-45:1;62-62:1;66-66:2;70-70:3;74-79:4;80-80:5;83-83:6;84-84:7;87-87:8;93-93:1;94-94:2;95-95:3;103-103:1;106-106:2;147-147:1;148-148:2;156-156:1;163-163:1;167-167:2;171-171:3;175-175:4;178-178:5;184-184:1;186-189:2;194-200:3;207-207:1;213-219:1;214-214:1.1;221-225:2;222-222:2.1;232-232:1;235-239:2;236-236:2.1", "", "251=Invoke/1/1/3;295=Invoke/1/1/4;310=Invoke/1/1/4", "", "121:47,122:9,127:47,128:9,196:52,197:9,312:54,313:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABEcgICkgICmgoKAgJKCgoKCgoKSgoKmgoKCgoKCpoKCgICSgoKCgpKCgoKSgoKmgoKCgoKCgICSgoKCgICSgoKCgoKUlIKCgoKCkoKQkoKmgoCSgJKAkoKCtoKCgoKCgICSgoKCkoLKgICkgoKAgJKCpqKClKiCgoKCgoKCkqiCgJKAkoKCpqKCgoLWgoKAgJKCgqKCgoKSgoKCgoKCgraCgoKAgJKCkqKUlIKCgoKUkpSCqKKCgraCkoCSgoKClIKSgoK8goKSkoKSgJKCgoIABxKCgoKCgoKCgoKCgpKSkpKCgoKCgoKCgoKCpoKCgoKCkoKCkoKSgoKCgoI=", "21-21:1;45-45:1;62-62:1;66-66:2;70-70:3;74-79:4;80-80:5;83-83:6;84-84:7;87-87:8;93-93:1;94-94:2;95-95:3;103-103:1;106-106:2;147-147:1;148-148:2;156-156:1;163-163:1;167-167:2;171-171:3;175-175:4;178-178:5;184-184:1;186-189:2;194-200:3;207-207:1;213-219:1;214-214:1.1;221-225:2;222-222:2.1;232-232:1;235-239:2;236-236:2.1", "", "251=Invoke/1/1/3;295=Invoke/1/1/4;310=Invoke/1/1/4", "", "121:47,122:9,127:47,128:9,196:52,197:9,312:54,313:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -70,6 +74,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct counter {}
+    internal partial struct node {}
     internal partial struct point {}
     // </TypeAccessibility>
 

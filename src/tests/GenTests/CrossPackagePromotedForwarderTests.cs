@@ -543,6 +543,19 @@ public class CrossPackagePromotedForwarderTests
                     internal partial ref localMid localMid { get; }
                 }
 
+                // Inner's methods one level down and, through localMid, two, whichever embed is written first.
+                [GoType] partial struct Repeated
+                {
+                    public partial ref xa_package.Inner Inner { get; }
+                    internal partial ref localMid localMid { get; }
+                }
+
+                [GoType] partial struct RepeatedLast<T>
+                {
+                    internal partial ref localMid localMid { get; }
+                    public partial ref xa_package.Inner Inner { get; }
+                }
+
                 [GoType] partial struct KeyedBox<K, V> where K : notnull
                 {
                     public partial ref xa_package.Box<V> Box { get; }
@@ -945,6 +958,25 @@ public class CrossPackagePromotedForwarderTests
 
         StringAssert.Contains(sibling, "Name(this global::go.main_package.Ranked target) => target.localMid.Name();");
         Assert.IsFalse(sibling.Contains("target.Mixed."), "Mixed holds Inner's methods one level deeper");
+    }
+
+    // One struct of another package embedded directly and again below another embed. The count of the tree walked it once
+    // where the direct embed came first, so each of its methods was the only one of its name, and both were minted (CS0111).
+    [TestMethod]
+    public void AStructReachedAtTwoDepthsIsPromotedFromTheShallowerAlone()
+    {
+        Run run = GenerateClean(Consumer);
+
+        foreach ((string name, string sibling) in (ReadOnlySpan<(string, string)>)[("Repeated", "mainᴛRepeatedᴛxpkg"), ("RepeatedLast<T>", "mainᴛRepeatedLastᴛxpkg")])
+        {
+            string generated = GeneratedFor(run, name.Replace('<', '_').Replace('>', '_'));
+            (_, string minted) = Split(generated, sibling);
+
+            StringAssert.Contains(minted, $"(this global::go.main_package.{name} target) => target.Inner.Name();", generated);
+            StringAssert.Contains(minted, " Reset", generated);
+            Assert.IsFalse(minted.Contains("localMid"), $"localMid holds Inner's methods one level deeper\n{generated}");
+            Assert.IsFalse(minted.Contains("Depth = 2"), $"nothing is promoted from depth 2\n{generated}");
+        }
     }
 
     [TestMethod]

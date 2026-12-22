@@ -47,7 +47,7 @@ freshly `make`d slice's elements) runs no constructor, so a value embed whose ty
 null backing and a pointer embed holds a null reference rather than a nil box; golib cannot run a constructor
 generically there. (Guarded by the `NamedTypeOverStruct` behavioral test — `var s shadowed` with explicit
 `s.ctxt.fn` and promoted `s.fn` access, plus `new(shadowed)`, vs Go.)
-<!-- The declared embed fields: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.cs.target:40 `/*embed*/ public Padded Padded;`; src/tests/Behavioral/StructPointerPromotionWithInterface/StructPointerPromotionWithInterface.cs.target:20 `/*embed*/ public ж<MyError> MyError;`. The generator reads them: src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:72 `private HashSet<string> DeclaredEmbedFields => m_declaredEmbedFields ??=`, and builds each in both zero-value constructors: :3352 `result.Append($"{EmbedStorage(memberName)} = new {PointerConstructedTypeName(typeName)}(nil);\r\n");` (a pointer type maps to `new StandardBox<T>(nil)`, the nil box). The declaration: src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:94 `shadowed z = new(nil);`. Detection: src/go2cs/visitStructType.go:1425 `func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {`. -->
+<!-- The declared embed fields: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.cs.target:40 `/*embed*/ public Padded Padded;`; src/tests/Behavioral/StructPointerPromotionWithInterface/StructPointerPromotionWithInterface.cs.target:20 `/*embed*/ public ж<MyError> MyError;`. The generator reads them: src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:72 `private HashSet<string> DeclaredEmbedFields => m_declaredEmbedFields ??=`, and builds each in both zero-value constructors: :3354 `result.Append($"{EmbedStorage(memberName)} = new {PointerConstructedTypeName(typeName)}(nil);\r\n");` (a pointer type maps to `new StandardBox<T>(nil)`, the nil box). The declaration: src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:94 `shadowed z = new(nil);`. Detection: src/go2cs/visitStructType.go:1432 `func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {`. -->
 
 **A C#-keyword-named embed composes generated names from the unescaped member name.** A Go struct named for a C# keyword (`type base struct{…}`) is emitted with the `@` escape (`@base`), and embedding it makes `@base` the member name. Standalone identifier positions keep the escape (the declared embed field `/*embed*/ internal @base @base;`, the constructor parameter, member accesses like `instance.@base.id`), but every *composed* generated name must strip it, because `@` is only valid leading an identifier: the `Ꮡ`-prefixed field-reference statics, the converter's `structFieldBoxName`, and the generator-owned backing field of the property form that hand-owned files may still spell (`ʗbase`; `ʗ@base` is CS1002). <!-- src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:44 `/*embed*/ internal @base @base;` --> (Guarded by the `NamedTypeOverStruct` extension — a keyword-named embed with promoted field/method access, a keyword-keyed composite literal, and a write through `&p.id` promoted through the embed, all vs Go.)
 
@@ -163,6 +163,10 @@ A method whose Go receiver is a pointer that another package declares, reached t
 the same way at any depth: `type layered struct{ cache }` over `type cache struct{ sync.RWMutex }` has a `Lock` whose
 body goes through `layered.Ꮡcache` to the forwarder of `cache`. (Guarded by `XpkgPromotedMethodSet`, `levels.go`, which
 compares the value and pointer method sets of twenty such types with Go.)
+
+A struct that reaches another package's type at two depths, `type direct struct{ lib.Box; in }` over
+`type in struct{ lib.Box }`, gets one forwarder for each method, through the shallower embed, whichever is written first.
+(Guarded by `EmbeddedGenericPromotion`, `repeated_embed.go`.)
 
 (Guarded by
 the `EmbeddedGenericPromotion` behavioral test: a pointer, a value and a constrained type argument from another
@@ -848,18 +852,18 @@ w := Writer{Writer: &sb} // type Writer struct{ io.Writer }
 n, err := w.Write([]byte("direct"))
 ```
 
-<!-- source: src/tests/Behavioral/SameNameInterfaceEmbed/main.cs.target:13-16 -->
+<!-- source: src/tests/Behavioral/SameNameInterfaceEmbed/main.cs.target:16-19 -->
 ```csharp
 partial struct Conn {
     /*embed*/ public SameNameInterfaceEmbed.shapes_package.Conn ΔConn;
     internal @string label;
 }
 ```
-<!-- source: src/tests/Behavioral/SameNameInterfaceEmbed/main.cs.target:71 -->
+<!-- source: src/tests/Behavioral/SameNameInterfaceEmbed/main.cs.target:83 -->
 ```csharp
     fmt.Println(pc.ΔConn.RemoteAddr(), (~pc).ΔConn.LocalAddr(), pc.RemoteAddr());
 ```
-<!-- source: src/tests/Behavioral/SameNameInterfaceEmbed/main.cs.target:77 -->
+<!-- source: src/tests/Behavioral/SameNameInterfaceEmbed/main.cs.target:89 -->
 ```csharp
     var (n, err) = w.ΔWriter.Write(slice<byte>("direct"u8));
 ```

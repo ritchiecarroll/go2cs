@@ -21,6 +21,7 @@ import (
 	"regexp"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -505,6 +506,7 @@ func tuple(p **int32) (n int)             { *p, n = nil, 1; return }
 func unviewed(p **int64)                  { *p = nil }
 func element(p **int32)                   { **p = 3 }
 func struct2(p *[]struct{ a, b unsafe.Pointer }) { *p = nil }
+func param(p **int32, v *int32) int32     { *p = (v); return *v }
 
 func main() {}
 `)
@@ -513,13 +515,118 @@ func main() {}
 		"HeaderStore.StoreSlot<ж<int32>>(p, default)",
 		"HeaderStore.AppendSlot(@unsafe.Pointer.To<slice<word>>(p), v)",
 		"(ж<int32> pᴛ2, n) = (default, 1)",
+		"HeaderStore.StoreSlot(p, Ꮡv)",
 	} {
 		if !strings.Contains(mainCs, want) {
 			t.Errorf("no %q in:\n%s", want, mainCs)
 		}
 	}
 
-	if count := strings.Count(mainCs, "StoreSlot"); count != 2 {
-		t.Errorf("%d committing stores, want 2 in:\n%s", count, mainCs)
+	if count := strings.Count(mainCs, "StoreSlot"); count != 3 {
+		t.Errorf("%d committing stores, want 3 in:\n%s", count, mainCs)
+	}
+}
+
+// The stores golib is not told of are warned about, and this package's own functions, whose stores are told, are not.
+func TestPointerWordStoreThatCannotCommitIsWarned(t *testing.T) {
+	dir := t.TempDir()
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod": "module example/repro\n\ngo 1.24\n",
+		"repro.go": `package repro
+
+import (
+	"reflect"
+	"unsafe"
+)
+
+type word struct{ p unsafe.Pointer }
+
+func own(p **int32)                 { *p = nil }
+func generic[T any](p *T, v T)      { *p = v }
+func grow[T any](p *[]T, v T)       { *p = append(*p, v) }
+func over[P ~**int32](p P)          { *p = nil }
+func set2(p **int32, v *int32)      { *p = v }
+
+type holder[T any] struct {
+	n int
+	p *T
+}
+type list[T any] []*T
+
+func plain(p **int64, q *[]string)  { generic(p, nil); grow(q, ""); reflect.ValueOf(p) }
+
+func stores(p, s unsafe.Pointer, other func(**int32)) {
+	vp, sp := (**int32)(p), (*[]word)(s)
+	generic(vp, nil) // want
+	grow(sp, word{}) // want
+	over(vp)         // want
+	other(vp)        // want
+	reflect.ValueOf(vp) // want
+	for _, *vp = range []*int32{nil} { // want
+	}
+	(*sp)[0] = word{} // want
+	copy(*sp, nil)    // want
+	h := holder[*int32]{1, vp}       // want
+	_ = holder[*int32]{n: 1, p: vp}  // want
+	_ = list[*int32]{vp}             // want
+	h.p = vp                         // want
+	var held func(**int32, *int32) = generic
+	held(vp, nil) // want
+	instance := generic[*int32]
+	instance(vp, nil) // want
+	var told func(**int32, *int32) = set2
+	told(vp, nil)
+	h.n = 2
+	own(vp)
+	closure := func(q **int32) { *q = nil }
+	closure(vp)
+	func(q **int32) { *q = nil }(vp)
+	mine := own
+	mine(vp)
+	generic(&vp, nil)
+	*vp = nil
+	*sp = append(*sp, word{})
+}
+`,
+	})
+
+	treeSrc, err := filepath.Abs("..")
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var stderr bytes.Buffer
+	cmd := exec.Command(driverBinary(t), "-go2cspath", treeSrc, dir, t.TempDir())
+	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=", "CGO_ENABLED=0")
+	cmd.Stdout, cmd.Stderr = &bytes.Buffer{}, &stderr
+
+	if err := cmd.Run(); err != nil {
+		t.Fatalf("conversion failed: %v\nstderr:\n%s", err, stderr.String())
+	}
+
+	source, err := os.ReadFile(filepath.Join(dir, "repro.go"))
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var want, got []string
+
+	for i, line := range strings.Split(string(source), "\n") {
+		if strings.Contains(line, "// want") {
+			want = append(want, strconv.Itoa(i+1))
+		}
+	}
+
+	for _, warning := range regexp.MustCompile(`repro\.go\((\d+),\d+\): warning GO2CS2029: `).FindAllStringSubmatch(stderr.String(), -1) {
+		got = append(got, warning[1])
+	}
+
+	slices.Sort(got)
+
+	if !slices.Equal(got, want) {
+		t.Errorf("warned at lines %v, want %v:\n%s", got, want, stderr.String())
 	}
 }
