@@ -209,9 +209,10 @@ security release.
   <!-- Train 2, merge 00b0dc37dd; train 22, merges 4b5dd225ec and 6c470216a4 (the draft's bullets, on the companion
        page). -->
 - **github.com/json-iterator/go converts with a copy of its reflect2 dependency that go2cs carries.**
-  github.com/modern-go/reflect2 reaches into Go's runtime through `//go:linkname`, which a converted program cannot
-  follow, so the first such call stops it. The repository now holds reflect2 v1.0.2 with those calls written over
-  package `reflect`, at `src/forks/github.com/modern-go/reflect2@v1.0.2`. A module that depends on reflect2 converts
+  github.com/modern-go/reflect2 reaches into Go's runtime through `//go:linkname`. go2cs connects some of those calls
+  to package `reflect`; any other, such as the one that allocates a slice's array, stops the program. The repository
+  now holds reflect2 v1.0.2 with those calls written over package `reflect`, at
+  `src/forks/github.com/modern-go/reflect2@v1.0.2`. A module that depends on reflect2 converts
   with `replace github.com/modern-go/reflect2 => <go2cs clone>/src/forks/github.com/modern-go/reflect2@v1.0.2` in its
   `go.mod`. Under Go, json-iterator's own tests give the same results with the copy as with the original. The copy's
   `LikePtr` answers false for maps, chans, funcs, and structs and arrays holding a single one of those or a pointer;
@@ -320,8 +321,8 @@ this section. Each change below is described in full on the
   takes no witness parameter and keeps its arity; one under a named method constraint loses its `where` clause
   (`Handler<T>`, not `Handler<T> where T : Object`). An exported generic
   under a named constraint whose body writes or keeps a `[]T` parameter, such as zap's `Objects`, takes one too
-  (`Objects<T, TΔObjectMarshaler>`), and passes the caller's slice as it is. No package of the standard
-  library has either.
+  (`Objects<T, TΔObjectMarshaler>`), and passes the caller's slice as it is. No public package of the standard
+  library changes arity, only `internal/runtime/gc/internal/gen`, which a program cannot import.
 - **New diagnostics:** `GO2CS2015` refuses a Go name spelled with a letter go2cs uses in generated names;
   `GO2CS2016` refuses another package's unexported interface method met through a struct embed; `GO2CS2019` warns
   where a type parameter's zero value is an unnamed array, which now panics by name; `GO2CS0022` warns when C# names a
