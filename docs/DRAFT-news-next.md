@@ -770,6 +770,12 @@
   ([the ones that remain](KnownIssues.md#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build)).
   <!-- src/go2cs/shapeWitnessValuePair.go and foreignGenericValueCall.go; behavioral rows ValueTypeMethodConstraint and
        ForeignValueTypeConstraint. COORD 20261222T003228Z finding 1. -->
+- SEAT claude/p1-value-slice — **Another package's generic takes a value type where its body makes a slice, a map or a
+  channel of it, and as a func value.** `func Names[S fmt.Stringer](x S)` with `ss := []S{x}` in its body, called from
+  another package with a `time.Duration` or a func type, did not build (CS0315), and neither did
+  `f := lib.Describe[time.Duration]` or a package variable that holds it. Both build and answer as in Go.
+  <!-- src/go2cs/shapeWitness.go shapeWitnessMakesContainer, shapeWitnessValuePair.go, nonSelfConstraintProxyFuncValue.go
+       funcValueForeignValue; behavioral row ForeignValueSlice. COORD 20261222T172813Z. -->
 - SEAT claude/p2-xpkg-value-types — **More calls of another package's generic take a value type.** The generic function's
   body may now use its type parameter in a func literal, as a map key, as a type argument and in a slice that starts
   empty, and its constraint may hold `comparable` beside the method. `lib.Strings(time.Second)` and

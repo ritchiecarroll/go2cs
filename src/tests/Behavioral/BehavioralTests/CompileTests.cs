@@ -1309,6 +1309,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckForeignValueImplementSuppression() => CheckTarget("ForeignValueImplementSuppression");
 
     [TestMethod]
+    public void CheckForeignValueSlice() => CheckTarget("ForeignValueSlice");
+
+    [TestMethod]
     public void CheckForeignValueTypeConstraint() => CheckTarget("ForeignValueTypeConstraint");
 
     [TestMethod]

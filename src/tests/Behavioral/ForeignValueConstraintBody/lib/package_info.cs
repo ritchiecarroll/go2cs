@@ -40,12 +40,15 @@ using System.Runtime.CompilerServices;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<ID, Equaler<ID>>]
+[assembly: GoImplement<ID, Keyed>]
 [assembly: GoImplement<ID, Stringer>(Pointer = true)]
 [assembly: GoImplement<ID, Stringer>]
 [assembly: GoImplement<Marks, Stringer>(Pointer = true)]
 [assembly: GoImplement<Marks, Stringer>]
+[assembly: GoImplement<Point, Keyed>]
 [assembly: GoImplement<Point, Stringer>(Pointer = true)]
 [assembly: GoImplement<Point, Stringer>]
+[assembly: GoImplement<Reading, Keyed>]
 [assembly: GoImplement<Reading, Stringer>(Pointer = true)]
 [assembly: GoImplement<Reading, Stringer>]
 // </InterfaceImplementations>
@@ -105,8 +108,11 @@ public static partial class lib_package
 
     // <ShapeWitnesses>
     public interface EqualerΔshape<TΔself, T> { static abstract bool Equal(TΔself self, T p0); }
+    public interface KeyedΔshape<T> { static abstract @string String(T self); }
     public readonly partial struct EqualerΔshapeDyn<TΔself, T> : EqualerΔshape<TΔself, T> { static global::System.Func<TΔself, T, bool> ᴛEqual; public static bool Equal(TΔself self, T p0) => global::go.golib.GoShapeWitness.Bind(ref ᴛEqual, typeof(TΔself), "Equal")(self, p0); }
     public readonly partial struct EqualerΔshapeOf<TΔself, T> : EqualerΔshape<TΔself, T> where TΔself : Equaler<T> { public static bool Equal(TΔself self, T p0) => self.Equal(p0); }
+    public readonly partial struct KeyedΔshapeDyn<T> : KeyedΔshape<T> { static global::System.Func<T, @string> ᴛString; public static @string String(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛString, typeof(T), "String")(self); }
+    public readonly partial struct KeyedΔshapeOf<T> : KeyedΔshape<T> where T : Keyed { public static @string String(T self) => self.String(); }
     // </ShapeWitnesses>
 }
 
