@@ -674,3 +674,11 @@
   <!-- golib ManagedPointerTokens.MethodKey, read by reflect/value_impl.cs delegateMethodToken: Native AOT builds a new
        MethodInfo per read of Delegate.Method. Behavioral row FuncPointerIdentity. Found by i9's AOT pass over the train's
        new rows (ConstraintFuncValue). COORD, 2026-12-22. -->
+- SEAT claude/p2-sealed-interface-value — **Functional options and other values passed to a library's own sealed
+  interface reach the library.** `lib.New(lib.WithName{"x"})`, where `func New(options ...option)` takes an interface with
+  an unexported method, compiled and ran, but lib's call of that method did nothing, or got a zero value, with no
+  message. The same held for a function type, a generic type or a deeper embed passed to an exported interface. Each call
+  now runs lib's method. A method that lib promotes from an unexported struct field, refused with `GO2CS2016` until now,
+  is called too.
+  <!-- src/go2cs/foreignUnexportedPromotionRefusal.go and foreignPromotionRecord.go, go2cs-gen ForeignPromotions.cs;
+       behavioral row SealedInterfaceForeignValue. 20 of 27 conversions answered "" on a probe. COORD 20261222T030904Z. -->
