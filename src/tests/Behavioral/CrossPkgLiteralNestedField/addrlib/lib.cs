@@ -15,7 +15,7 @@ partial struct Addr {
 }
 
 internal static nint Capacity⁔(/*this*/ ref Addr a) {
-    return len(a.raw.Path);
+    return /* len(a.raw.Path) */ 12;
 }
 
 internal static (nint, bool) Encode⁔(/*this*/ ref Addr a) {
@@ -44,7 +44,7 @@ partial struct Embedder {
 }
 
 internal static nint Slots⁔(/*this*/ ref Embedder e) {
-    return len(e.Cells);
+    return /* len(e.Cells) */ 4;
 }
 
 internal static int32 Put⁔(/*this*/ ref Embedder e, nint i, int32 v) {

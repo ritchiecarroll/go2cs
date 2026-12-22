@@ -115,7 +115,7 @@ public static void TestModeSocket(ж<testing.T> t) { GoFrame ᒐ = default; try 
         t.Fatal(err);
     }
     var lʗ1 = l;
-    defer(() => lʗ1.Close(), ref ᒐ);
+    deferᶠ(lʗ1.Close, ref ᒐ);
 
     (var stat, err) = Δos.Stat(addr);
     if (err != nil) {

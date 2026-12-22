@@ -246,7 +246,7 @@ func collectMovedInitVars(fset *token.FileSet, pkg *types.Package, info *types.I
 			}
 		}
 
-		observable := currentPackageOutsideGoroot && observableInitializer(info, scope, initializer.Rhs)
+		observable := currentPackageOutsideGoroot && initializerIsOrdered(info, scope, initializer.Rhs)
 
 		startsGoroutine := false
 

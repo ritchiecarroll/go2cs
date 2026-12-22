@@ -2,6 +2,7 @@ namespace go;
 
 using fmt = fmt_package;
 using runtime = runtime_package;
+using @unsafe = unsafe_package;
 
 partial class main_package {
 
@@ -22,6 +23,13 @@ partial struct outer {
 partial struct large {
     internal ж<T> p;
     internal array<int64> pad = new(16);
+}
+
+partial struct word /*global::go.unsafe_package.Pointer*/;
+
+partial struct tagged {
+    internal nint n;
+    internal word w;
 }
 
 internal static void @try(@string name, Action register) { GoFrame ᒐ = default; try {
@@ -195,6 +203,53 @@ internal static void main() {
         var v = Ꮡ(new T(f: 9));
         runtime.AddCleanup(v, [GoFunc("main.func18.1")] (ж<T> _Δp0) => {
         }, v);
+    });
+
+    @try("captures ptr as a defined unsafe.Pointer", [GoFunc("main.func19")] () => {
+        var v = Ꮡ(new T(f: 23));
+        word w = (word)@unsafe.Pointer.FromPinnedBox(v);
+        runtime.AddCleanup(v, [GoFunc("main.func19.1")] (nint _Δp0) => {
+            _ = w;
+        }, 0, new object?[] { w });
+    });
+
+    @try("captures a field's address as a defined unsafe.Pointer", [GoFunc("main.func20")] () => {
+        var v = Ꮡ(new T(f: 24));
+        word w = (word)@unsafe.Pointer.FromPinnedBox(v.Ꮡf);
+        runtime.AddCleanup(v, [GoFunc("main.func20.1")] (nint _Δp0) => {
+            _ = w;
+        }, 0, new object?[] { w });
+    });
+
+    @try("struct capture holds ptr as a defined unsafe.Pointer", [GoFunc("main.func21")] () => {
+        var v = Ꮡ(new T(f: 25));
+        ref var g = ref heap<tagged>(new tagged(w: ((word)@unsafe.Pointer.FromPinnedBox(v))), out var Ꮡg);
+        var gʗ1 = g;
+        runtime.AddCleanup(v, [GoFunc("main.func21.1")] (nint _Δp0) => {
+            _ = gʗ1;
+        }, 0, null, new object?[] { g });
+    });
+
+    @try("captures another object as a defined unsafe.Pointer", [GoFunc("main.func22")] () => {
+        var v = Ꮡ(new T(f: 26));
+        var o = Ꮡ(new T(f: 27));
+        word w = (word)@unsafe.Pointer.FromPinnedBox(o);
+        runtime.AddCleanup(v, [GoFunc("main.func22.1")] (nint _Δp0) => {
+            _ = w;
+        }, 0, new object?[] { w });
+        runtime.KeepAlive(o.OrTypedNil());
+    });
+
+    @try("arg is ptr as a defined unsafe.Pointer", [GoFunc("main.func23")] () => {
+        var v = Ꮡ(new T(f: 28));
+        runtime.AddCleanup(v, [GoFunc("main.func23.1")] (word _Δp0) => {
+        }, (word)@unsafe.Pointer.FromPinnedBox(v));
+    });
+
+    @try("arg is a field's address as a defined unsafe.Pointer", [GoFunc("main.func24")] () => {
+        var v = Ꮡ(new T(f: 29));
+        runtime.AddCleanup(v, [GoFunc("main.func24.1")] (word _Δp0) => {
+        }, (word)@unsafe.Pointer.FromPinnedBox(v.Ꮡf));
     });
 }
 

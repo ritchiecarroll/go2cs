@@ -94,6 +94,19 @@ namespace GolibTests
         }
 
         [TestMethod]
+        public void ACompiledDelegateSharesOnePc()
+        {
+            // The body of a reflect.MakeFunc function has no method handle; Go's all enter at reflect.makeFuncStub.
+            Action first = System.Linq.Expressions.Expression.Lambda<Action>(System.Linq.Expressions.Expression.Empty()).Compile();
+            Func<int> second = System.Linq.Expressions.Expression.Lambda<Func<int>>(System.Linq.Expressions.Expression.Constant(1)).Compile();
+            nuint pc = GoSyntheticPC.Of(first.Method);
+
+            Assert.AreEqual(pc, GoSyntheticPC.Of(second.Method));
+            Assert.AreNotEqual(pc, GoSyntheticPC.Of(DemoFn));
+            Assert.IsNotNull(GoSyntheticPC.Resolve(pc));
+        }
+
+        [TestMethod]
         public void ADelegateAndItsMethodAgree()
         {
             // A PC identifies the FUNCTION, not the func value: a bare method group and a delegate

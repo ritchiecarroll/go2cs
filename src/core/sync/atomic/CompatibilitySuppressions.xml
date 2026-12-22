@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  LoadPointer over the managed-referent idiom, `atomic.LoadPointer((*unsafe.Pointer)(unsafe.Pointer(&p)))`, answers Go's own result type, unsafe.Pointer, where 1.26.11.1 answered the box, go.ж<T>. The parameter is unchanged, so the entry is the return type alone. Announced in the release notes' Upgrading section (ruled 2026-12-21T13:08:30Z). Delete this file once the release that ships it is published: the release after it compares with that release, and this entry matches nothing.
+-->
+<Suppressions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:go.sync.atomic_package.LoadPointer``1(go.ж{go.ж{``0}})</Target>
+    <Left>lib/net10.0/go.sync.atomic.dll</Left>
+    <Right>lib/net10.0/go.sync.atomic.dll</Right>
+  </Suppression>
+</Suppressions>

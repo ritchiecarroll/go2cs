@@ -111,7 +111,7 @@ internal static partial void benchmarkTCP(ж<testing.B> Ꮡb, bool persistent, b
         Ꮡb.Fatal(err);
     }
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
     var serverSem = new channel<bool>(numConcurrent);
     // Acceptor.
     var lnʗ2 = ln;
@@ -168,7 +168,7 @@ internal static partial void benchmarkTCP(ж<testing.B> Ꮡb, bool persistent, b
                 return;
             }
             var cʗ1 = c;
-            defer(() => cʗ1.Close(), ref ᒐ);
+            deferᶠ(cʗ1.Close, ref ᒐ);
             if (timeout) {
                 c.SetDeadline(time.Now().Add(time.Hour)); // Not intended to fire.
             }
@@ -221,7 +221,7 @@ internal static partial void benchmarkTCPConcurrentReadWrite(ж<testing.B> Ꮡb,
         Ꮡb.Fatal(err);
     }
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
     var done = new channel<bool>(0);
     var doneʗ1 = done;
     var lnʗ2 = ln;
@@ -449,7 +449,7 @@ public static void TestIPv6LinkLocalUnicastTCP(ж<testing.T> t) { GoFrame ᒐ = 
             t.Fatal(err);
         }
         var cʗ1 = c;
-        defer(() => cʗ1.Close(), ref ᒐ);
+        deferᶠ(cʗ1.Close, ref ᒐ);
         {
             var (la, ok) = c.LocalAddr()._<ж<global::go.net_package.TCPAddr>>(ᐧ); if (!ok || !tt.nameLookup && la.Zone == ""u8) {
                 t.Fatalf("got %v; expected a proper address with zone identifier", la.OrTypedNil());
@@ -538,7 +538,7 @@ public static partial void TestTCPReadWriteAllocs(ж<testing.T> t) { GoFrame ᒐ
         t.Fatal(err);
     }
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
     ref var server = ref heap<global::go.net_package.Conn>(out var Ꮡserver);
     var errc = new channel<error>(1);
     var errcʗ1 = errc;
@@ -553,11 +553,11 @@ public static partial void TestTCPReadWriteAllocs(ж<testing.T> t) { GoFrame ᒐ
         t.Fatal(err);
     }
     var clientʗ1 = client;
-    defer(() => clientʗ1.Close(), ref ᒐ);
+    deferᶠ(clientʗ1.Close, ref ᒐ);
     var errΔ2 = ᐸꟷ(errc); if (errΔ2 != nil) {
         t.Fatal(errΔ2);
     }
-    defer(ᴛ0 => ᴛ0.Close(), Ꮡserver.ValueSlot, ref ᒐ);
+    deferᶠ(Ꮡserver.ValueSlot.Close, ref ᒐ);
 
     ref var buf = ref heap(new array<byte>(128), out var Ꮡbuf);
     var bufʗ1 = buf;
@@ -658,7 +658,7 @@ public static partial void TestTCPStress(ж<testing.T> t) {
             var recvMsgʗ2 = recvMsgʗ1;
             var sendMsgʗ2 = sendMsgʗ1;
             goǃ([GoFunc("TestTCPStress.func3.2")] (global::go.net_package.Conn cΔ1) => { GoFrame ᒐ = default; try {
-                defer(() => cΔ1.Close(), ref ᒐ);
+                deferᶠ(cΔ1.Close, ref ᒐ);
                 ref var buf = ref heap(new array<byte>(512), out var Ꮡbuf);
                 for (nint m = 0; m < msgs; m++) {
                     if (!recvMsgʗ2(cΔ1, buf[..]) || !sendMsgʗ2(cΔ1, buf[..])) {
@@ -685,7 +685,7 @@ public static partial void TestTCPStress(ж<testing.T> t) {
                 return;
             }
             var cʗ1 = c;
-            defer(() => cʗ1.Close(), ref ᒐ);
+            deferᶠ(cʗ1.Close, ref ᒐ);
             ref var buf = ref heap(new array<byte>(512), out var Ꮡbuf);
             for (nint m = 0; m < msgs; m++) {
                 if (!sendMsgʗ3(c, buf[..]) || !recvMsgʗ3(c, buf[..])) {
@@ -715,7 +715,7 @@ public static void TestTCPBig(ж<testing.T> t) {
         t.Run(fmt.Sprintf("writev=%v"u8, writev), [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestTCPBig.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
             var ln = newLocalListener(new net_test_package.testing_TжTB(tΔ1), tcpˢ);
             var lnʗ1 = ln;
-            defer(() => lnʗ1.Close(), ref ᒐ);
+            deferᶠ(lnʗ1.Close, ref ᒐ);
 
             nint x = (nint)(1 << 30);
             x = x * 5 + (1 << 20); // just over 5 GB on 64-bit, just over 1GB on 32-bit
@@ -769,7 +769,7 @@ public static partial void TestCopyPipeIntoTCP(ж<testing.T> t) { GoFrame ᒐ = 
 
     var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
 
     var errc = new channel<error>(1);
     var errcʗ1 = errc;
@@ -787,7 +787,7 @@ public static partial void TestCopyPipeIntoTCP(ж<testing.T> t) { GoFrame ᒐ = 
             return;
         }
         var cʗ1 = cΔ1;
-        defer(() => cʗ1.Close(), ref ᒐ);
+        deferᶠ(cʗ1.Close, ref ᒐ);
 
         var buf = new slice<byte>(100);
         (var n, errΔ2) = Δio.ReadFull(net_test_package.net_ConnᴠReader.ᐧFrom(cΔ1), buf);
@@ -805,7 +805,7 @@ public static partial void TestCopyPipeIntoTCP(ж<testing.T> t) { GoFrame ᒐ = 
         t.Fatal(err);
     }
     var cʗ2 = c;
-    defer(() => cʗ2.Close(), ref ᒐ);
+    deferᶠ(cʗ2.Close, ref ᒐ);
 
     (var r, var w, err) = Δos.Pipe();
     if (err != nil) {
@@ -852,7 +852,7 @@ public static partial void BenchmarkSetReadDeadline(ж<testing.B> Ꮡb) { GoFram
 
     var ln = newLocalListener(new net_test_package.testing_BжTB(Ꮡb), tcpˢ);
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
     ref var serv = ref heap<global::go.net_package.Conn>(out var Ꮡserv);
     var done = new channel<error>(0);
     var doneʗ1 = done;
@@ -867,11 +867,11 @@ public static partial void BenchmarkSetReadDeadline(ж<testing.B> Ꮡb) { GoFram
         Ꮡb.Fatal(err);
     }
     var cʗ1 = c;
-    defer(() => cʗ1.Close(), ref ᒐ);
+    deferᶠ(cʗ1.Close, ref ᒐ);
     var errΔ2 = ᐸꟷ(done); if (errΔ2 != nil) {
         Ꮡb.Fatal(errΔ2);
     }
-    defer(ᴛ0 => ᴛ0.Close(), Ꮡserv.ValueSlot, ref ᒐ);
+    deferᶠ(Ꮡserv.ValueSlot.Close, ref ᒐ);
     c.SetWriteDeadline(time.Now().Add((time.Duration)(7200000000000L)));
     var deadline = time.Now().Add(time.Hour);
     b.ResetTimer();
@@ -884,7 +884,7 @@ public static partial void BenchmarkSetReadDeadline(ж<testing.B> Ꮡb) { GoFram
 public static void TestDialTCPDefaultKeepAlive(ж<testing.T> t) { GoFrame ᒐ = default; try {
     var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
 
     var got = (time.Duration)(-1);
     testHookSetKeepAlive = [GoFunc("TestDialTCPDefaultKeepAlive.func1")] (global::go.net_package.KeepAliveConfig cfg) => {
@@ -914,7 +914,7 @@ public static partial void TestTCPListenAfterClose(ж<testing.T> t) { GoFrame �
 
     var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
 
     ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
     var (ctx, cancel) = context.WithCancel(context.Background());

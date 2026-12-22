@@ -195,13 +195,13 @@ partial struct wordAndNumber {
 }
 
 internal static void structs(@unsafe.Pointer up) {
-    fmt.Println("struct of an unsafe.Pointer:", words(new wordHolder(up.Value)).data == nil, words(new wordHolder()).data == nil,
-        rebuilt(new wordHolder(up.Value))._<wordHolder>().p == up, rebuilt(new wordHolder())._<wordHolder>().p == nil);
-    var both = rebuilt(new wordAndNumber(up.Value, 2))._<wordAndNumber>();
-    fmt.Println("beside a number:", words(new wordAndNumber(up.Value, 2)).data == nil, both.p == up, both.n);
+    fmt.Println("struct of an unsafe.Pointer:", words(new wordHolder(up)).data == nil, words(new wordHolder()).data == nil,
+        rebuilt(new wordHolder(up))._<wordHolder>().p == up, rebuilt(new wordHolder())._<wordHolder>().p == nil);
+    var both = rebuilt(new wordAndNumber(up, 2))._<wordAndNumber>();
+    fmt.Println("beside a number:", words(new wordAndNumber(up, 2)).data == nil, both.p == up, both.n);
     ref var v = ref heap<any>(out var Ꮡv);
 
-    v = new wordHolder(up.Value);
+    v = new wordHolder(up);
     global::go.golib.HeaderStore.Store(Ꮡv.Reinterpret<any, eface>(), words(new wordHolder()));
     fmt.Println("nil over a live one:", v._<wordHolder>().p == nil);
 }
@@ -365,7 +365,7 @@ internal static void nilWords(ж<Δrecord> Ꮡp, map<@string, nint> mʗp, channe
     fmt.Println("nil word:", pack(words(m).typ, nil)._<map<@string, nint>>() == nil, pack(words(c).typ, nil)._<channel<nint>>() == nil,
         pack(words((f).OrTypedNilFunc()).typ, nil)._ᶠ<Func<nint>>() == nil, pack(words(new holder(Ꮡp)).typ, nil)._<holder>().p == nil, pack(words(Ꮡp.OrTypedNil()).typ, nil)._<ж<Δrecord>>() == nil);
     var Δarray = pack(words(array<ж<Δrecord>>([Ꮡp])).typ, nil);
-    fmt.Printf("nil word of an array: %T %d %v\n"u8, Δarray, len(Δarray._<array<ж<Δrecord>>>()), Δarray._<array<ж<Δrecord>>>()[0] == nil);
+    fmt.Printf("nil word of an array: %T %d %v\n"u8, Δarray, /* len(array.([1]*record)) */ (nint)1, Δarray._<array<ж<Δrecord>>>()[0] == nil);
     @unsafe.Pointer word = words(new holder()).data;
     fmt.Println("another value's nil word:", pack(words(m).typ, word)._<map<@string, nint>>() == nil, pack(words(new ж<Δrecord>[]{}.array(1)).typ, word)._<array<ж<Δrecord>>>()[0] == nil,
         pack(words(Ꮡ(new holder())).typ, word)._<ж<holder>>() == nil, pack(words(Ꮡm).typ, words((map<@string, nint>)default).data)._<ж<map<@string, nint>>>() == nil);

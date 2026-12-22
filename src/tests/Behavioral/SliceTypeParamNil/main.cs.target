@@ -22,7 +22,7 @@ internal static S cloneOrNil<S, E>(S s)
     if (s.IsNil) {
         return default;
     }
-    return appendꓸꓸꓸ<S, E>(new S{}, s);
+    return appendꓸꓸꓸ<S, E>(S.Wrap(slice<E>([])), s);
 }
 
 partial struct Named /*[]nint*/;

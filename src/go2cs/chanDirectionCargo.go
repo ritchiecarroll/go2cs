@@ -281,19 +281,20 @@ func (v *Visitor) chanDirNarrowedValue(dst, src types.Type, rendered string) str
 		return ""
 	}
 
-	// The SOURCE must be a bidirectional channel: a source that already carries the destination's
+	// An unnamed SOURCE must be a bidirectional channel: one that already carries the destination's
 	// direction is not a narrowing (it was stamped at birth or narrowed upstream).
 	srcResolved := types.Unalias(src)
 	srcChan, isChan := srcResolved.Underlying().(*types.Chan)
+	_, isNamed := srcResolved.(*types.Named)
 
-	if !isChan || srcChan.Dir() != types.SendRecv {
+	if !isChan || (srcChan.Dir() != types.SendRecv && !isNamed) {
 		return ""
 	}
 
-	// A DEFINED source (`type C chan int`, then `(<-chan int)(dc)` or `var r <-chan int = dc`) is a
+	// A DEFINED source (`type C chan int` or `type RC <-chan int`, then `var r <-chan int = dc`) is a
 	// go2cs-gen wrapper with no cargo of its own, so it is first cast to its underlying channel<T>,
 	// whose copy then takes the re-stamp: `((channel<nint>)(dc)).AsRecvOnly()`.
-	if _, isNamed := srcResolved.(*types.Named); isNamed {
+	if isNamed {
 		rendered = fmt.Sprintf("((%s)(%s))", v.getCSharpTypeName(srcChan), rendered)
 	}
 
@@ -311,8 +312,8 @@ func (v *Visitor) chanDirNarrowedValue(dst, src types.Type, rendered string) str
 
 // markChanDirNarrowSlots records, for one file, every expression that lands a BIDIRECTIONAL channel
 // in a DIRECTIONAL slot with no statement of its own to hook: a struct literal's field (keyed or
-// positional), a map literal's key or value, a slice or array literal's element, and the operand of a
-// send on a channel whose element type is directional. Go makes a value of the directional type
+// positional), a map literal's key or value, a slice or array literal's element, the operand of a
+// send on a channel whose element type is directional, and a variadic argument after the first. Go makes a value of the directional type
 // there exactly as at an assignment, so the value takes the same live-copy re-stamp
 // (chanDirNarrowedValue). The assignment, argument, result, typed-var and conversion positions hook
 // their own statements and are not recorded here.
@@ -340,6 +341,12 @@ func (v *Visitor) markChanDirNarrowSlots(file *ast.File) {
 
 			if litType == nil {
 				return true
+			}
+
+			// An inner literal with its type elided under a pointer element (`[]*h{{R: ch}}`) types as the
+			// pointer; its slots are the pointee's.
+			if pointer, isPointer := litType.Underlying().(*types.Pointer); isPointer {
+				litType = pointer.Elem()
 			}
 
 			switch composite := litType.Underlying().(type) {
@@ -373,6 +380,20 @@ func (v *Visitor) markChanDirNarrowSlots(file *ast.File) {
 					}
 
 					mark(elemType, elt)
+				}
+			}
+		case *ast.CallExpr:
+			// convCallExpr re-stamps an argument by its parameter, so the last parameter covers the first variadic
+			// argument alone; the ones after it, append's included, take the element type here.
+			if fun, ok := v.info.Types[node.Fun]; ok && !fun.IsType() && fun.Type != nil && !node.Ellipsis.IsValid() {
+				if signature, isSignature := fun.Type.Underlying().(*types.Signature); isSignature && signature.Variadic() {
+					last := signature.Params().Len() - 1
+
+					if slice, isSlice := signature.Params().At(last).Type().Underlying().(*types.Slice); isSlice {
+						for i := last + 1; i < len(node.Args); i++ {
+							mark(slice.Elem(), node.Args[i])
+						}
+					}
 				}
 			}
 		case *ast.SendStmt:

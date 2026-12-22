@@ -146,7 +146,7 @@ private static readonly @string imagePixelsHexˢᵇ = "IMAGE {\n    pixels hex\n
 
 // An approximation of the sng command-line tool.
 internal static void sng(io.WriteCloser w, @string filename, image.Image png) { GoFrame ᒐ = default; try {
-    defer(() => w.Close(), ref ᒐ);
+    deferᶠ(w.Close, ref ᒐ);
     var bounds = png.Bounds();
     var cm = png.ColorModel();
     nint bitdepth = default;

@@ -384,6 +384,44 @@ carries the boxed form for a clause variable whose address is taken (`p := &i`).
      walk counted the declaring literal as a capture; at 46c578bed2f the five literal rows read 1 2 for 11 12,
      2 1 for 12 11, and 1 11 / 0 11 22 for the clause loops. -->
 
+## A variable that a backward `goto` declares again starts a C# block
+
+Go makes a new variable each time a declaration runs. In a loop written with a label and a `goto`, each function literal
+keeps the variables of its own pass:
+
+<!-- source: src/tests/Behavioral/GotoLoopVariables/main.go:26-32 -->
+```go
+again:
+	x := i
+	fs = append(fs, func() int { return x })
+	i++
+	if i < 3 {
+		goto again
+	}
+```
+
+C# makes the captured variables of a block once, when the block is entered, and a `goto` inside it does not enter it
+again, so every literal would see the last `x`. The declaration therefore starts a block, which runs to the end of the
+enclosing one, and the `goto` leaves it (`gotoLoopBlocks.go`):
+
+<!-- source: src/tests/Behavioral/GotoLoopVariables/main.cs.target:32-39 -->
+```csharp
+again:
+    {
+        nint x = i;
+        fs = append(fs, [GoFunc("simple.func1")] () => x);
+        i++;
+        if (i < 3) {
+            goto again;
+        }
+```
+
+No jump can enter the block, because Go refuses a `goto` that passes over a declaration. The block is written only where
+a function literal names the variable. A method value and the method of a `go` statement take their receiver in a C#
+local ahead of the statement, which needs the same; a statement that declares nothing gets a block of its own. A
+variable declared ahead of the label is one variable for all the passes, and the literals share it. (Guarded by
+`GotoLoopVariables`.)
+
 ## A loop in a file before Go 1.22 has one variable per loop
 
 Before Go 1.22 a `for` or `range` statement declares one variable for the whole loop, so a closure, a stored
@@ -600,7 +638,7 @@ at landing: 570 behavioral packages, and exactly one non-`int` range operand in 
 is re-measured by a guard. -->
 
 ## An index-only range over a slice or array reads no element
-<!-- src/go2cs/visitRangeStmt.go:901 `} else if (isSlice || isArray) && valExpr == "_" {` and :973
+<!-- src/go2cs/visitRangeStmt.go:901 `} else if (isSlice || isArray) && valExpr == "_" {` and :982
 `foreach (%s%s in range(%s(%s)))` (the length call spelled by `v.golibCall("len")`); src/core/golib/builtin.cs:2312 `public static nint len<T>(in slice<T> slice)`,
 :2322 `public static nint len<T>(in sslice<T> slice)`, :2272 `public static nint len<T>(in array<T> array)`. -->
 Go's index-only range (`for i := range s`, `for i, _ := range s`, or `for range s`) reads the length once and
@@ -647,10 +685,10 @@ evaluated once, as Go evaluates a range operand that holds a call.
 A pointer parameter is already the dereferenced array, either its ref-lowered form or its `DerefOrNull` entry alias.
 A pointer receiver is the value it addresses (`this ref T b`). Either would range a `ref`, which is null for a nil
 pointer and faults where Go ranges `N` times. Neither needs evaluating, because with at most one iteration variable and
-a constant length Go does not evaluate the range operand at all. So each ranges the count itself, `range(N)`, a
+a constant length Go does not evaluate the range operand at all. So each ranges the count itself, `range(/* p */ N)`, a
 pointer to a named array type included; the box overload, which cannot bind a `ref` (CS0411), is never asked to.
-<!-- src/go2cs/visitRangeStmt.go:958-959 `case isArrayPointee && rangedThroughPointer && derefdValue:` then
-`foreach (%s%s in range(%d))`, and :971 `foreach (%s%s in range(%s, %d))` for the box form; Go spec, For statements
+<!-- src/go2cs/visitRangeStmt.go:967-968 `case isArrayPointee && rangedThroughPointer && derefdValue:` then
+`foreach (%s%s in range(%s%d))`, and :980 `foreach (%s%s in range(%s, %d))` for the box form; Go spec, For statements
 with range clause: "if at most one iteration variable is present and len(x) is constant, the range expression is
 not evaluated". Ruled 2026-10-25 (COORD, H's diagnosis of C2's H12 finding): before it a nil pointer parameter or
 receiver faulted at `range(p)`; runtime's pageBits.setAll and image/jpeg's differ are the corpus sites. src/core/golib/RangePairs.cs:87
@@ -667,8 +705,8 @@ ranges a nil `*[3]int` and a nil `*grid` and prints Go's counts, and whose `fill
 `PointerArrayRange`, which ranges a nil lowered parameter, a nil aliased one and a nil receiver.
 <!-- src/go2cs/rangeIndexOnly_test.go:220 `func TestIndexOnlyRangeEmitsTheIndexEnumerator(t *testing.T) {`;
 :259 `expect("overArray", "foreach (var i in range(len(a)))", "foreach (var i in range(p, 3))")`;
-:261 `expect("overNilPointer", "foreach (var i in range(nilp, 4))")`; :267 `expect("overPointerParam", "foreach (var i in range(2))")`;
-:269 `expect("setAll", "foreach (var i in range(4))")`;
+:261 `expect("overNilPointer", "foreach (var i in range(nilp, 4))")`; :267 `expect("overPointerParam", "foreach (var i in range(/* p */ 2))")`;
+:269 `expect("setAll", "foreach (var i in range(/* b */ 4))")`;
 :281 `expect("overString", "foreach (var (i, _) in str)")`; :282 `expect("overMap", "foreach (var (k, _) in m)")`.
 src/go2cs/collectionExpressionTargets_test.go:220 `func TestAnIndexOnlyRangeInAMethodOfATypeWithALenMethodReadsTheBuiltinBare(t *testing.T) {`.
 src/go2cs/rangeNilPointerArray_test.go `func TestRangeOverPointerArrayValueIsCountRange(t *testing.T) {`.
@@ -1358,11 +1396,21 @@ begins `Range-over-func loops in <package>:`. It gives the number of loops conve
 counts the loops kept for a reason that gets no comment.
 
 The emitted form of a kept loop (`.Invoke`, the spelled-out type arguments) is in
-[Generic Constraints](generic-constraints.md). The loops kept for the other reasons listed under
+[Generic Constraints](generic-constraints.md). A function or method ranged by its name states the type arguments
+too, `foreach (var x in range<nint>(one))`, because C# infers none from a method group (CS0453 without them). A loop
+that assigns variables that exist (`for last = range seq`) iterates a temp and copies it in, as a loop over a slice does:
+
+<!-- source: src/tests/Behavioral/RangeFuncAssignVars/main.cs.target:36-37 -->
+```csharp
+    foreach (var iᴛ1 in range<nint>(seq)) {
+        main_package.last = iᴛ1;
+```
+
+The loops kept for the other reasons listed under
 [the first rule](#a-range-over-func-loop-converts-to-a-call-of-its-iterator) get no comment.
 
 Guarded by: `RangeFuncLoweredCaptures` (`keptDefer`, `keptPark`; output compared with Go), `RangeFuncOracle`
-(its loops with a `defer` in the body), and the converter unit tests `TestRangeOverFuncLoweringDecision`
+(its loops with a `defer` in the body), `RangeFuncDeferByName` (a function or method named in the range clause), `RangeFuncAssignVars` (assigned variables), and the converter unit tests `TestRangeOverFuncLoweringDecision`
 (one function per reason and per case that must not count),
 `TestRangeOverFuncCopiesAnAssignedYieldedVariable` and `TestRangeOverFuncBoxesItsYieldedVariablePerIteration`.
 

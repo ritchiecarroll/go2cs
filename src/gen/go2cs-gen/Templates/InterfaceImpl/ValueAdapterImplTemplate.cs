@@ -165,6 +165,12 @@ internal class ValueAdapterImplTemplate : TemplateBase
                 if (result.Length > 0)
                     result.Append("\r\n\r\n        ");
 
+                if (method.ForeignPromotion is { } promotion)
+                {
+                    result.Append($"{method.ReturnType} {method.GetSignature()} => {promotion.Text("m_value", isBox: false, open: TypeParameters.Length > 0, method.CallParameters)};");
+                    continue;
+                }
+
                 // Promoted through an embedded interface FIELD — the member is on the field's
                 // interface value, not on the struct, so no extension form can reach it. Ahead of the
                 // inaccessible-marker stub below: the field's member is public in C# and dispatches to the

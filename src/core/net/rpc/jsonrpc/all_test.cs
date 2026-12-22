@@ -101,7 +101,7 @@ internal static error Array⁔(/*this*/ BuiltinTypes _, nint i, /*[1]*/ ж<array
 public static partial void TestServerNoParams(ж<testing.T> t) { GoFrame ᒐ = default; try {
     var (cli, srv) = net.Pipe();
     var cliʗ1 = cli;
-    defer(() => cliʗ1.Close(), ref ᒐ);
+    deferᶠ(cliʗ1.Close, ref ᒐ);
     goǃ(ServeConn, jsonrpc_internal_test_package.net_ConnᴠReadWriteCloser.ᐧFrom(srv));
     var dec = json.NewDecoder(jsonrpc_internal_test_package.net_ConnᴠReader.ᐧFrom(cli));
 
@@ -118,7 +118,7 @@ public static partial void TestServerNoParams(ж<testing.T> t) { GoFrame ᒐ = d
 public static partial void TestServerEmptyMessage(ж<testing.T> t) { GoFrame ᒐ = default; try {
     var (cli, srv) = net.Pipe();
     var cliʗ1 = cli;
-    defer(() => cliʗ1.Close(), ref ᒐ);
+    deferᶠ(cliʗ1.Close, ref ᒐ);
     goǃ(ServeConn, jsonrpc_internal_test_package.net_ConnᴠReadWriteCloser.ᐧFrom(srv));
     var dec = json.NewDecoder(jsonrpc_internal_test_package.net_ConnᴠReader.ᐧFrom(cli));
 
@@ -135,7 +135,7 @@ public static partial void TestServerEmptyMessage(ж<testing.T> t) { GoFrame ᒐ
 public static partial void TestServer(ж<testing.T> t) { GoFrame ᒐ = default; try {
     var (cli, srv) = net.Pipe();
     var cliʗ1 = cli;
-    defer(() => cliʗ1.Close(), ref ᒐ);
+    deferᶠ(cliʗ1.Close, ref ᒐ);
     goǃ(ServeConn, jsonrpc_internal_test_package.net_ConnᴠReadWriteCloser.ᐧFrom(srv));
     var dec = json.NewDecoder(jsonrpc_internal_test_package.net_ConnᴠReader.ᐧFrom(cli));
 
@@ -290,8 +290,8 @@ public static partial void TestBuiltinTypes(ж<testing.T> t) { GoFrame ᒐ = def
 public static partial void TestMalformedInput(ж<testing.T> t) {
     var (cli, srv) = net.Pipe();
     var cliʗ1 = cli;
-    goǃ(ᴛ1 => cliʗ1.Write(ᴛ1), slice<byte>(@"{id:1}"u8));                         // invalid json
-    ServeConn(jsonrpc_internal_test_package.net_ConnᴠReadWriteCloser.ᐧFrom(srv)); // must return, not loop
+    goǃ((ᴛ0, ᴛ1) => ᴛ0.Write(ᴛ1), builtin.nonnil(cliʗ1), slice<byte>(@"{id:1}"u8)); // invalid json
+    ServeConn(jsonrpc_internal_test_package.net_ConnᴠReadWriteCloser.ᐧFrom(srv));   // must return, not loop
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -300,7 +300,7 @@ internal static readonly object expectedErrorˢ = (@string)"expected error"u8;
 public static partial void TestMalformedOutput(ж<testing.T> t) { GoFrame ᒐ = default; try {
     var (cli, srv) = net.Pipe();
     var srvʗ1 = srv;
-    goǃ(ᴛ1 => srvʗ1.Write(ᴛ1), slice<byte>(@"{""id"":0,""result"":null,""error"":null}"u8));
+    goǃ((ᴛ0, ᴛ1) => ᴛ0.Write(ᴛ1), builtin.nonnil(srvʗ1), slice<byte>(@"{""id"":0,""result"":null,""error"":null}"u8));
     goǃ(ᴛ1 => io.ReadAll(ᴛ1), jsonrpc_internal_test_package.net_ConnᴠReader.ᐧFrom(srv));
 
     var client = NewClient(jsonrpc_internal_test_package.net_ConnᴠReadWriteCloser.ᐧFrom(cli));
