@@ -943,7 +943,8 @@ internal static void scanSpan(objptr p, ж<gcWork> Ꮡgcw) {
         atomic.Or8(bytep, mask);
         gcw.bytesMarked += (uint64)elemsize;
         if (debug.gctrace > 1) {
-            gcw.stats[spanclass.sizeclass()].sparseObjsScanned++;
+            var evalᴛ2 = spanclass.sizeclass();
+            gcw.stats[evalᴛ2].sparseObjsScanned++;
         }
         var b = spanBase + (uintptr)objIndex * elemsize;
         scanObjectSmall(spanBase, b, elemsize, Ꮡgcw);
@@ -951,8 +952,8 @@ internal static void scanSpan(objptr p, ж<gcWork> Ꮡgcw) {
     }
 
     // Compute nelems.
-    var evalᴛ2 = spanclass.sizeclass();
-    var divMagic = (uint64)gc.SizeClassToDivMagic[evalᴛ2];
+    var evalᴛ3 = spanclass.sizeclass();
+    var divMagic = (uint64)gc.SizeClassToDivMagic[evalᴛ3];
     var usableSpanSize = (uint64)((uintptr)gc.PageSize - /* unsafe.Sizeof(spanInlineMarkBits{}) */ (uintptr)128);
     if (!spanclass.noscan()) {
         usableSpanSize -= gc.PageSize / goarch.PtrSize / 8;
@@ -972,9 +973,10 @@ internal static void scanSpan(objptr p, ж<gcWork> Ꮡgcw) {
     // localized to the span, using the dartboard.
     if (!scan.HasFastScanSpanPacked() || objsMarked < (nint)(nelems / 8)) {
         if (debug.gctrace > 1) {
-            gcw.stats[spanclass.sizeclass()].spansSparseScanned++;
-            var evalᴛ3 = spanclass.sizeclass();
-            gcw.stats[evalᴛ3].spanObjsSparseScanned += (uint64)objsMarked;
+            var evalᴛ4 = spanclass.sizeclass();
+            gcw.stats[evalᴛ4].spansSparseScanned++;
+            var evalᴛ5 = spanclass.sizeclass();
+            gcw.stats[evalᴛ5].spanObjsSparseScanned += (uint64)objsMarked;
         }
         scanObjectsSmall(spanBase, elemsize, nelems, Ꮡgcw, ref toScan);
         return;
@@ -985,21 +987,22 @@ internal static void scanSpan(objptr p, ж<gcWork> Ꮡgcw) {
     // N.B. Use gcw.ptrBuf as the output buffer. This is a bit different
     // from scanObjectsSmall, which puts addresses to dereference. ScanSpanPacked
     // on the other hand, fills gcw.ptrBuf with already dereferenced pointers.
-    var evalᴛ4 = spanclass.sizeclass();
-    var evalᴛ5 = spanPtrMaskUnsafe(spanBase);
+    var evalᴛ6 = spanclass.sizeclass();
+    var evalᴛ7 = spanPtrMaskUnsafe(spanBase);
     var nptrs = scan.ScanSpanPacked(
         (@unsafe.Pointer)spanBase,
         gcw.ptrBuf.at<uintptr>(0),
         ᏑtoScan,
-        (uintptr)evalᴛ4,
-        evalᴛ5);
+        (uintptr)evalᴛ6,
+        evalᴛ7);
     gcw.heapScanWork += (int64)objsMarked * (int64)elemsize;
 
     if (debug.gctrace > 1) {
         // Write down some statistics.
-        gcw.stats[spanclass.sizeclass()].spansDenseScanned++;
-        var evalᴛ6 = spanclass.sizeclass();
-        gcw.stats[evalᴛ6].spanObjsDenseScanned += (uint64)objsMarked;
+        var evalᴛ8 = spanclass.sizeclass();
+        gcw.stats[evalᴛ8].spansDenseScanned++;
+        var evalᴛ9 = spanclass.sizeclass();
+        gcw.stats[evalᴛ9].spanObjsDenseScanned += (uint64)objsMarked;
     }
 
     // Process all the pointers we just got.
@@ -1379,7 +1382,8 @@ internal static void scanObject(uintptr b, ж<gcWork> Ꮡgcw) {
     gcw.bytesMarked += (uint64)n;
     gcw.heapScanWork += (int64)scanSize;
     if (debug.gctrace > 1) {
-        gcw.stats[s.spanclass.sizeclass()].sparseObjsScanned++;
+        var evalᴛ1 = s.spanclass.sizeclass();
+        gcw.stats[evalᴛ1].sparseObjsScanned++;
     }
 }
 

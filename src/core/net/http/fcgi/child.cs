@@ -102,7 +102,7 @@ internal static (nint n, error err) Write⁔(/*this*/ ref response r, slice<byte
     if (!r.wroteCGIHeader) {
         r.writeCGIHeader(p);
     }
-    return r.w.Value.Writer.Value.Write(p);
+    return r.w.Value.Writer.Write(p);
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -151,15 +151,15 @@ internal static void writeCGIHeader⁔(/*this*/ ref response r, slice<byte> p) {
         r.header.Set(contentTypeˢ, evalᴛ2);
     }
     r.header.Write(new bufWriterжWriter(r.w));
-    r.w.Value.Writer.Value.WriteString("\r\n");
-    r.w.Value.Writer.Value.Flush();
+    r.w.Value.Writer.WriteString("\r\n");
+    r.w.Value.Writer.Flush();
 }
 
 internal static void Flush⁔(/*this*/ ref response r) {
     if (!r.wroteHeader) {
         r.WriteHeader(http.StatusOK);
     }
-    r.w.Value.Writer.Value.Flush();
+    r.w.Value.Writer.Flush();
 }
 
 internal static error Close⁔(/*this*/ ref response r) {
