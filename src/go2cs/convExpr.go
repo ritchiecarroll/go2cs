@@ -580,6 +580,12 @@ func getExprContext[TContext ExprContext](contexts []ExprContext) TContext {
 }
 
 func (v *Visitor) convExpr(expr ast.Expr, contexts []ExprContext) string {
+	// A bidirectional channel filling a directional literal slot or send operand takes the direction
+	// re-stamp (markChanDirNarrowSlots), around whatever renders it, a hoisted temp included.
+	if narrowed, marked := v.chanDirNarrowedSlot(expr, contexts); marked {
+		return narrowed
+	}
+
 	// A call or receive the statement hoisted into its prelude reads its temp here (operandOrder.go).
 	if name, hoisted := v.operandTemps[expr]; hoisted {
 		return name
