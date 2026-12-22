@@ -509,6 +509,7 @@
     <Project Path="tests/Behavioral/MethodExprArguments/MethodExprArguments.csproj" />
     <Project Path="tests/Behavioral/NamedConstComparedType/NamedConstComparedType.csproj" />
     <Project Path="tests/Behavioral/NamedFuncTupleResult/NamedFuncTupleResult.csproj" />
+    <Project Path="tests/Behavioral/NamedResultReadAfterReturn/NamedResultReadAfterReturn.csproj" />
     <Project Path="tests/Behavioral/NamedResultReadByDefer/NamedResultReadByDefer.csproj" />
     <Project Path="tests/Behavioral/NegativeConstOperand/NegativeConstOperand.csproj" />
     <Project Path="tests/Behavioral/NestedMapElementUpdate/NestedMapElementUpdate.csproj" />
@@ -532,6 +533,7 @@
     <Project Path="tests/Behavioral/PlainTypeGenericInterface/PlainTypeGenericInterface.csproj" />
     <Project Path="tests/Behavioral/PointerFieldStores/PointerFieldStores.csproj" />
     <Project Path="tests/Behavioral/PointerFieldWords/PointerFieldWords.csproj" />
+    <Project Path="tests/Behavioral/PointerParamDefinedAgain/PointerParamDefinedAgain.csproj" />
     <Project Path="tests/Behavioral/PromotedForeignDepth/PromotedForeignDepth.csproj" />
     <Project Path="tests/Behavioral/PromotedForeignDepth/lib/PromotedForeignDepth.lib.csproj" />
     <Project Path="tests/Behavioral/PromotedForeignDepth/lib2/PromotedForeignDepth.lib2.csproj" />

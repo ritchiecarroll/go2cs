@@ -2854,9 +2854,14 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			} else {
 				if v.isReassignment(ident) {
 					target := signedAssignTarget
+					reAlias := ""
 
 					if len(target) == 0 {
-						target = v.convExpr(lhs, lhsContexts)
+						if v.definesPointerParamAgain(ident, lhs) {
+							target, reAlias = v.pointerParamTarget(lhs, lambdaContext)
+						} else {
+							target = v.convExpr(lhs, lhsContexts)
+						}
 					}
 
 					inPlace := v.valueAssignInPlace(assignStmt, lhs)
@@ -2910,6 +2915,8 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					if format.includeSemiColon || i < lhsLen-1 {
 						result.WriteRune(';')
 					}
+
+					result.WriteString(reAlias)
 				} else {
 					// A blank-identifier LHS is a C# DISCARD, never a declaration, so no arm below may
 					// name a type for it: `stateFn _ = lexText;` declares a local literally named `_`,

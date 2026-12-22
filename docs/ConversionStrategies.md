@@ -4243,6 +4243,33 @@ The other names come from other sections. `slice<byte>` is Go's `[]byte`, and `b
 interface values, as in `err == EOF`, goes through golib's `AreEqual`, which follows Go's `==` rules
 ([Interfaces](#interfaces)).
 
+**A return stores a named result that something reads later.** In Go, `return x` assigns the named result
+before the function returns, so a function literal that is called later, or a pointer to the result, sees the
+value returned. The C# `return` stores the value too when the body has such a literal or pointer:
+
+<!-- source: src/tests/Behavioral/NamedResultReadAfterReturn/main.go:20-23 -->
+```go
+func open(name string) (c *Conn) {
+	cleanup(func() { c.Close() })
+	return &Conn{name}
+}
+```
+<!-- source: src/tests/Behavioral/NamedResultReadAfterReturn/main.cs.target:20-27 -->
+```csharp
+internal static ж<Conn> /*c*/ open(@string name) {
+    ж<Conn> c = default;
+
+    cleanup([GoFunc("open.func1")] () => {
+        c.Close();
+    });
+    return c = Ꮡ(new Conn(name));
+}
+```
+
+Several results are stored first and then returned: `(c, err) = dial(name); return (c, err);`. A function that
+defers calls stores its results in every case ([Defer / Panic / Recover](#defer--panic--recover)).
+<!-- source: src/go2cs/namedResultReturn.go:38 (lastingResults); src/tests/Behavioral/NamedResultReadAfterReturn/main.cs.target:29-40 -->
+
 **When `:=` declares only some of its names**, only the new names get `var`. Go's `:=` may reuse a
 variable that already exists, as long as at least one name is new
 ([Short Variable Redeclaration](#short-variable-redeclaration-shadowing)). C# allows a deconstruction to

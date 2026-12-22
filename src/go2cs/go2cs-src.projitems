@@ -61,6 +61,7 @@
     <None Include="$(MSBuildThisFileDirectory)complexConstOperand_test.go" />
     <None Include="$(MSBuildThisFileDirectory)corpusRelease.go" />
     <None Include="$(MSBuildThisFileDirectory)genericAllocCallerFrames_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)genericArrayStorePin_test.go" />
     <None Include="$(MSBuildThisFileDirectory)anonIfaceIdentity_test.go" />
     <None Include="$(MSBuildThisFileDirectory)anonInterfaceParamPublic_test.go" />
     <None Include="$(MSBuildThisFileDirectory)anonStructNamedConversion_test.go" />
@@ -168,6 +169,8 @@
     <None Include="$(MSBuildThisFileDirectory)nugetSubstitution.go" />
     <None Include="$(MSBuildThisFileDirectory)nugetSubstitution_test.go" />
     <None Include="$(MSBuildThisFileDirectory)openGenericImplementRecord_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)pointerParamDefine.go" />
+    <None Include="$(MSBuildThisFileDirectory)pointerParamDefine_test.go" />
     <None Include="$(MSBuildThisFileDirectory)promotedOneHop.go" />
     <None Include="$(MSBuildThisFileDirectory)promotedOneHop_test.go" />
     <None Include="$(MSBuildThisFileDirectory)rangeNamedIntType_test.go" />
@@ -811,7 +814,9 @@
     <None Include="$(MSBuildThisFileDirectory)namedCompositeGenericArg_test.go" />
     <None Include="$(MSBuildThisFileDirectory)namedResultCopy.go" />
     <None Include="$(MSBuildThisFileDirectory)namedResultLiveness.go" />
+    <None Include="$(MSBuildThisFileDirectory)namedResultReturn.go" />
     <None Include="$(MSBuildThisFileDirectory)namedResultLiveness_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)namedResultReturn_test.go" />
     <None Include="$(MSBuildThisFileDirectory)namedShiftCount_test.go" />
     <None Include="$(MSBuildThisFileDirectory)namedUnionBreadcrumb_test.go" />
     <None Include="$(MSBuildThisFileDirectory)namedUnnamedStructConversion.go" />

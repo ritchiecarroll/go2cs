@@ -845,7 +845,8 @@ func selectorRootsAtReceiverValueFieldChain(expr ast.Expr, recvName string, info
 // (database/sql's `fakedb_test.go`, `func (s *fakeStmt) QueryContext` walking `s = s.next`).
 //
 // Matched by OBJECT identity, not by name: an inner `:=` that shadows the receiver's name declares a
-// different variable, and assigning to THAT is not a repoint of the receiver.
+// different variable, and assigning to THAT is not a repoint of the receiver. One in the body's own
+// scope, `s, n := s.next, 1`, is.
 func bodyReassignsReceiver(body *ast.BlockStmt, recvName string, recv *types.Var, info *types.Info) bool {
 	if recv == nil || info == nil {
 		return false
@@ -860,10 +861,6 @@ func bodyReassignsReceiver(body *ast.BlockStmt, recvName string, recv *types.Var
 		// (`for _, s = range list`), and needs the same box.
 		switch stmt := node.(type) {
 		case *ast.AssignStmt:
-			if stmt.Tok == token.DEFINE {
-				return true
-			}
-
 			targets = stmt.Lhs
 		case *ast.RangeStmt:
 			if stmt.Tok != token.ASSIGN {
