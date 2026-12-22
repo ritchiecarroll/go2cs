@@ -685,11 +685,11 @@ explicit type arguments (`rec[T, PT](n-1, p)`), from a closure too. The same hol
 `[P *T]`. The pointer term may be spelled through a generic alias (`type Ptr[T any] = *T`, `interface{ Ptr[T]; M() }`
 or `[P Ptr[T]]`): it is the pointer, and converts exactly as `*T` does.
 
-Three uses need a witness go2cs cannot place, and each is refused by name with `GO2CS2013`: a method value taken
-through `PT` (`f := p.Set`), a pointer type argument that is not to a non-generic named type the package can name
-(`New[Pair[int]]`, whose pointer is `*Pair[int]`), and `PT` passed on to a generic function whose constraint no
-bridge below reaches. A `PT` converted to a non-empty interface converts at run time through its dynamic type, as in
-the unwitnessed function below.
+Two uses need a witness go2cs cannot place, and each is refused by name with `GO2CS2013`: a pointer type argument
+that is not to a non-generic named type the package can name (`New[Pair[int]]`, whose pointer is `*Pair[int]`), and
+`PT` passed on to a generic function whose constraint no bridge below reaches. A method value taken through `PT`
+(`f := p.Set`) binds the box, [as below](#a-method-value-taken-through-a-witnessed-type-parameter). A `PT` converted
+to a non-empty interface converts at run time through its dynamic type, as in the unwitnessed function below.
 
 `PT` passed on to a generic function whose constraint `PT`'s own satisfies without being it or embedding it passes a
 **bridge** witness: C# checks a witness interface by name, so the caller's witness cannot stand for the callee's, and
@@ -1032,9 +1032,37 @@ partial struct Client<T, TΔObject, TΔcheckꓸObject>
     check.Store<ж<api.Node>, check.apiꓸNodeжapiꓸObjectΔshape> s = c.Store();
 ```
 
-A method value taken through a witnessed type parameter (`f := x.M`) is refused with `GO2CS2013`; a closure that
-calls the method converts. So is a type parameter whose constraint is not a named interface
-(`T interface{ api.Object; comparable }`) forwarded into a carrier: it has no witness interface of its own to forward.
+A type parameter whose constraint is not a named interface (`T interface{ api.Object; comparable }`) forwarded into a
+carrier is refused with `GO2CS2013`: it has no witness interface of its own to forward.
+
+#### A method value taken through a witnessed type parameter
+
+`f := x.M` has no C# method group of the right shape: the witness's static member takes the receiver as its first
+argument. It converts to a lambda that passes the receiver on. Go evaluates and copies the receiver when the method
+value is taken, not when it is called, so the receiver goes into a temporary ahead of the statement:
+
+<!-- source: src/tests/Behavioral/WitnessMethodValue/flow/flow.go:23-23 -->
+```go
+func (m MapLattice[K, E, L]) Equals(a, b map[K]E) bool { return maps.EqualFunc(a, b, m.l.Equals) }
+```
+<!-- source: src/tests/Behavioral/WitnessMethodValue/flow/flow.cs:26-33 -->
+```csharp
+internal static bool ΔEquals⁔<K, E, L, LΔSemilattice>(/*this*/ MapLattice<K, E, L, LΔSemilattice> m, map<K, E> a, map<K, E> b)
+    where LΔSemilattice : struct, SemilatticeΔshape<L, E>
+{
+    m = m.ΔClone();
+
+    var recvʗ1 = m.l.ΔReceiver();
+    return maps.EqualFunc<map<K, E>, map<K, E>, K, E, E>(a, b, (E p1, E p2) => LΔSemilattice.ΔEquals(recvʗ1, p1, p2));
+}
+```
+
+`ΔReceiver` (golib) is that copy. It clones a type argument that holds an array, and it panics with Go's nil
+dereference where the type argument is an interface and the value holds none: Go panics there too, before any call.
+An erased `PT` is a pointer, which Go binds as it is, so the temporary holds the box with neither. A method expression
+(`T.M`) takes the same lambda with the receiver as its first parameter. Through a type parameter that keeps its C#
+constraint, the method value is a method group over the value (`slot.ΔCopy().Name`), which C# evaluates once. Guarded
+by `WitnessMethodValue`, output-compared against Go.
 
 A generic interface over a method constraint is selected with the generics around it, from its declaration where it is
 exported. It has no bodies that call `T`'s methods, so it takes no witness parameter and its C# arity stays Go's: only

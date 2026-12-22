@@ -4306,6 +4306,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckWitnessKeptBody() => CheckTarget("WitnessKeptBody");
 
     [TestMethod]
+    public void CheckWitnessMethodValue() => CheckTarget("WitnessMethodValue");
+
+    [TestMethod]
     public void CheckWitnessNamedPointerMethod() => CheckTarget("WitnessNamedPointerMethod");
 
     [TestMethod]

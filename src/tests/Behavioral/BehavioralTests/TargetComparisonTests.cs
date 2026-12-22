@@ -4309,6 +4309,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckWitnessKeptBody() => CheckTarget("WitnessKeptBody");
 
     [TestMethod]
+    public void CheckWitnessMethodValue() => CheckTarget("WitnessMethodValue");
+
+    [TestMethod]
     public void CheckWitnessNamedPointerMethod() => CheckTarget("WitnessNamedPointerMethod");
 
     [TestMethod]

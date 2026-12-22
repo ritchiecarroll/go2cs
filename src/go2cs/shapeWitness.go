@@ -3176,8 +3176,8 @@ func refuseShapeWitnessSites(pkg *packages.Package, selection map[types.Object]*
 				unwitnessed = shapeWitnessUnwitnessedPointerMethods(fn, scope)
 			}
 
-			if len(scope) > 0 || len(unwitnessed) > 0 {
-				shapeWitnessBodyRefusals(pkg, funcDecl.Body, scope, unwitnessed, funcDecl.Recv != nil, refuse)
+			if len(unwitnessed) > 0 {
+				shapeWitnessBodyRefusals(pkg, funcDecl.Body, unwitnessed, funcDecl.Recv != nil, refuse)
 			}
 		}
 	}
@@ -3530,47 +3530,15 @@ func shapeWitnessSubstituted(named *types.Named, typeArgs *types.TypeList) *type
 	return named
 }
 
-// shapeWitnessBodyRefusals refuses, inside a witnessed body, the one shape the witness does not emit: a method VALUE
-// through a witnessed type parameter (`f := x.M`), which would need a witness delegate. Function literals are read too.
-// A value of a witnessed type parameter converted to a non-empty interface is NOT refused: its C# clause is dropped, so
-// it implements nothing statically, and it takes the dynamic conversion at run time (convertToInterfaceTypeSlot), where
-// its dynamic type binds the methods (client-go's gentype returns its T as runtime.Object).
-//
-// The UNWITNESSED pointer-method parameters (shapeWitnessUnwitnessedPointerMethods) are read too: any method selected
-// through one, called or not, is refused by name, since the emission reads it off the dereferenced T, which has no
-// methods in C# (CS1929). A value of one converted to a non-empty interface takes the same dynamic conversion, where
-// the box's dynamic type binds *T's methods from its own assembly.
-func shapeWitnessBodyRefusals(pkg *packages.Package, body *ast.BlockStmt, scope shapeWitnessScope, unwitnessed shapeWitnessScope, method bool, refuse func(token.Pos, string, ...any)) {
+// shapeWitnessBodyRefusals refuses, inside a body, each method selected through an UNWITNESSED pointer-method parameter
+// (shapeWitnessUnwitnessedPointerMethods), called or not: the emission reads it off the dereferenced T, which has no
+// methods in C# (CS1929). Function literals are read too. A value of one converted to a non-empty interface is NOT
+// refused, and neither is a witnessed parameter's: its C# clause is dropped, so it implements nothing statically, and
+// it takes the dynamic conversion at run time (convertToInterfaceTypeSlot), where its dynamic type binds the methods
+// from its own assembly (client-go's gentype returns its T as runtime.Object). A method value through a witnessed
+// parameter calls its witness (shapeWitnessMethodValue).
+func shapeWitnessBodyRefusals(pkg *packages.Package, body *ast.BlockStmt, unwitnessed shapeWitnessScope, method bool, refuse func(token.Pos, string, ...any)) {
 	info := pkg.TypesInfo
-	called := map[*ast.SelectorExpr]bool{}
-
-	inScope := func(e ast.Expr, scope shapeWitnessScope) (*types.TypeParam, bool) {
-		tv, ok := info.Types[e]
-
-		if !ok {
-			return nil, false
-		}
-
-		tp, ok := types.Unalias(tv.Type).(*types.TypeParam)
-
-		if !ok {
-			return nil, false
-		}
-
-		_, in := scope[tp]
-
-		return tp, in
-	}
-
-	ast.Inspect(body, func(n ast.Node) bool {
-		if call, ok := n.(*ast.CallExpr); ok {
-			if sel, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr); ok {
-				called[sel] = true
-			}
-		}
-
-		return true
-	})
 
 	ast.Inspect(body, func(n ast.Node) bool {
 		x, ok := n.(*ast.SelectorExpr)
@@ -3589,18 +3557,6 @@ func shapeWitnessBodyRefusals(pkg *packages.Package, body *ast.BlockStmt, scope 
 			}
 
 			refuse(x.Pos(), "the method %s through the type parameter %s of %s reaches nothing: %s is erased to its pointer and no shape witness carries its methods, since nothing in this package instantiates %s with a pointer. Instantiating %s in this package with a pointer to one of its own named types witnesses it for calls from this package; a declaration under the pointer-method idiom is witnessed only where its own package instantiates it with a pointer", types.ExprString(x), tp.Obj().Name(), fn, tp.Obj().Name(), fn, fn)
-
-			return true
-		}
-
-		if called[x] {
-			return true
-		}
-
-		if tp, ok := inScope(x.X, scope); ok {
-			if selection, ok := info.Selections[x]; ok && selection.Kind() == types.MethodVal {
-				refuse(x.Pos(), "the method value %s through the witnessed type parameter %s needs a witness delegate, which go2cs does not emit (a closure that calls the method converts)", types.ExprString(x), tp.Obj().Name())
-			}
 		}
 
 		return true
@@ -3760,6 +3716,74 @@ func (v *Visitor) shapeWitnessCallParts(callExpr *ast.CallExpr) (string, string,
 	}
 
 	return witness + "." + getSanitizedFunctionName(sel.Sel.Name), v.convExpr(sel.X, nil), true
+}
+
+// shapeWitnessMethodValue renders a method value taken through a witnessed type parameter: `m.l.Equals` with l an L is
+// `(E p1, E p2) => LΔSemilattice.Equals(recvʗ1, p1, p2)`. A method group over the static member would still want the
+// receiver as its first argument. Go evaluates and copies the receiver when the method value is taken, not when it is
+// called, so the receiver goes into a temporary declared ahead of the statement.
+func (v *Visitor) shapeWitnessMethodValue(selectorExpr *ast.SelectorExpr) (string, bool) {
+	if len(shapeWitnessDecls) == 0 {
+		return "", false
+	}
+
+	selection, ok := v.info.Selections[selectorExpr]
+
+	if !ok || selection.Kind() != types.MethodVal {
+		return "", false
+	}
+
+	signature, ok := selection.Type().(*types.Signature)
+	witness := v.shapeWitnessReceiverCall(selectorExpr.X)
+
+	if !ok || witness == "" {
+		return "", false
+	}
+
+	// A defer or go argument has no statement prelude of its own: the statement's takes the temporary (convSelectorExpr).
+	if v.hoistedDecls == nil && v.deferGoArgSink != nil {
+		v.hoistedDecls = v.deferGoArgSink
+		defer func() { v.hoistedDecls = nil }()
+	}
+
+	receiver := v.shapeWitnessBoundReceiver(selectorExpr)
+	paramDecls, paramUses := v.methodValueLambdaParams(signature)
+
+	if paramUses != "" {
+		receiver += ", "
+	}
+
+	return fmt.Sprintf("(%s) => %s.%s(%s%s)", paramDecls, witness, getSanitizedFunctionName(selectorExpr.Sel.Name), receiver, paramUses), true
+}
+
+// shapeWitnessBoundReceiver is the receiver a method value through a witnessed type parameter saves: the box of a
+// pointer-convention parameter (`p PT`, erased), a copy of any other variable under its own name, or a temporary
+// holding what the expression evaluated to (methodValueReceiverCopy).
+func (v *Visitor) shapeWitnessBoundReceiver(selectorExpr *ast.SelectorExpr) string {
+	ident, isIdent := ast.Unparen(selectorExpr.X).(*ast.Ident)
+
+	if !v.receiverCopySinkExists() || v.lambdaCapture == nil {
+		if isIdent && v.isDerefdPointerParamIdent(ident) {
+			return v.identBoxExpr(ident)
+		}
+
+		return v.convExprInLambdaContext(selectorExpr.X)
+	}
+
+	if !isIdent {
+		return v.hoistReceiverTemp(selectorExpr.X, false, selectorExpr)
+	}
+
+	v.lambdaCapture.detectingCaptures = false
+	name := v.getCapturedVarName(ident.Name)
+
+	if v.isDerefdPointerParamIdent(ident) {
+		v.declareReceiverCopy(name, v.pointerIdentBox(ident), nil)
+	} else {
+		v.declareReceiverCopy(name, v.convExprAtHoistSite(ident), selectorExpr)
+	}
+
+	return name
 }
 
 // shapeWitnessArity is the number of witness parameters a declaration adds to its C# arity: one per selected position
