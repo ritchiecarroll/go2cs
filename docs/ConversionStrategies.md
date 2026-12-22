@@ -4730,7 +4730,7 @@ omitted low bound is written as the `0` it means, so `arr[:n:n]` starts at 0. `.
 (`nint`), so an `int` bound passes as is. Here `n` is a `uintptr`, so it is cast to `nint`:
 `arr.slice(0, (nint)(n), (nint)(n))`.
 <!-- source: src/tests/Behavioral/SliceAliasing/main.go:51 and src/tests/Behavioral/SliceAliasing/main.cs.target:40; src/tests/Behavioral/Slice3IndexWideBound/main.go:19 and src/tests/Behavioral/Slice3IndexWideBound/main.cs.target:13 -->
-<!-- A three-index bound is cast only when it is wide or unsigned (uint, uint32, uint64, uintptr, int64): src/go2cs/convSliceExpr.go:583 `func (v *Visitor) castWideIntegerToNint(expr ast.Expr) string {`. `arr[:n:n]` over a `uintptr` n: Slice3IndexWideBound/main.cs.target:12 `var a = arr.slice(0, (nint)(n), (nint)(n));`; a `nint` bound passes uncast, main.cs.target:20 `var e = arr.slice(0, k, k);`, and so does `len(anys)`, src/tests/Behavioral/AppendUntypedConst/main.cs.target:31 `anys = append(anys.slice(0, len(anys), len(anys)), (any)(data));`. The method: src/core/golib/slice.cs:2173 `public static slice<T> slice<T>(this in slice<T> slice, nint low, nint high, nint max)`. -->
+<!-- A three-index bound is cast only when it is wide or unsigned (uint, uint32, uint64, uintptr, int64): src/go2cs/convSliceExpr.go:583 `func (v *Visitor) castWideIntegerToNint(expr ast.Expr) string {`. `arr[:n:n]` over a `uintptr` n: Slice3IndexWideBound/main.cs.target:12 `var a = arr.slice(0, (nint)(n), (nint)(n));`; a `nint` bound passes uncast, main.cs.target:20 `var e = arr.slice(0, k, k);`, and so does `len(anys)`, src/tests/Behavioral/AppendUntypedConst/main.cs.target:31 `anys = append(anys.slice(0, len(anys), len(anys)), (any)(data));`. The method: src/core/golib/slice.cs:2213 `public static slice<T> slice<T>(this in slice<T> slice, nint low, nint high, nint max)`. -->
 
 **A nil slice is the default value.** `var zero []byte` becomes `slice<byte> zero = default;`, and
 `zero == nil` stays `zero == nil`, which binds `slice<T>`'s `operator ==(slice<T>, NilType)`. `default` is
@@ -10801,7 +10801,7 @@ declares an unnamed struct with the same fields, as Go does, and otherwise emits
 receives such a type treats it like a converted one. Emitting a type needs the JIT: a Native AOT program cannot
 generate code at run time ([FAQ: Native AOT](FAQ.md#does-it-work-with-native-aot)).
 <!-- StructOf: src/core/golib/GoStructSynthesis.cs:363#d2751c (module.DefineType ... typeof(ValueType)). The program's own type:
-     src/core/reflect/value_impl.cs:4582 `SynthesizeStructType(synth, pkgpath, programStructOfShape)` (2026-12-09, R-STRUCTOF-EQ). The AOT boundary for StructOf and FuncOf: docs/PLAN-golib-full-trim.md:183#a8550b, :407#f87543 (class E). -->
+     src/core/reflect/value_impl.cs:4613 `SynthesizeStructType(synth, pkgpath, programStructOfShape)` (2026-12-09, R-STRUCTOF-EQ). The AOT boundary for StructOf and FuncOf: docs/PLAN-golib-full-trim.md:183#a8550b, :407#f87543 (class E). -->
 
 **`Call` and `MakeFunc` on a variadic func also work under Native AOT.** A converted Go variadic takes its
 tail as a C# `Span<T>`, so `reflect` reaches it through a typed trampoline closed over the func's signature.
@@ -11603,7 +11603,7 @@ layout rules and writes the number into the C#. The Go expression stays beside i
 ([Struct Types](#struct-types)), and `default` is its zero value
 ([Nil and Zero Values](#nil-and-zero-values)). The operand is never evaluated, as in Go. The numbers are
 Go's for the target architecture, here amd64.
-<!-- the fold reads go/types' constant (src/go2cs/convCallExpr.go:4614-4635#015084); packages load with the target platform's GOARCH, src/go2cs/conversionDriver.go:151#c8dfe1, and the emitted layout uses the same sizes, src/go2cs/zeroSizeFieldLayout.go:70-83#03aa04 (types.SizesFor("gc", arch), amd64 by default). UnsafeOperations' golden is converted for amd64. -->
+<!-- the fold reads go/types' constant (src/go2cs/convCallExpr.go:4618-4639#015084); packages load with the target platform's GOARCH, src/go2cs/conversionDriver.go:151#c8dfe1, and the emitted layout uses the same sizes, src/go2cs/zeroSizeFieldLayout.go:70-83#03aa04 (types.SizesFor("gc", arch), amd64 by default). UnsafeOperations' golden is converted for amd64. -->
 
 `Alignof` and `Offsetof` fold the same way: `unsafe.Offsetof(x.c)` becomes
 `/* unsafe.Offsetof(x.c) */ (uintptr)16`.
