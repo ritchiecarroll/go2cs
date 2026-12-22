@@ -745,6 +745,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckDefinedArrayChainSlice() => CheckTarget("DefinedArrayChainSlice");
 
     [TestMethod]
+    public void CheckDefinedArrayConversion() => CheckTarget("DefinedArrayConversion");
+
+    [TestMethod]
     public void CheckDefinedComplexConst() => CheckTarget("DefinedComplexConst");
 
     [TestMethod]
@@ -794,6 +797,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckDefinedStructConversionCopy() => CheckTarget("DefinedStructConversionCopy");
+
+    [TestMethod]
+    public void CheckDefinedTypeChain() => CheckTarget("DefinedTypeChain");
 
     [TestMethod]
     public void CheckDefinedTypeEmbedFields() => CheckTarget("DefinedTypeEmbedFields");
