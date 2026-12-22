@@ -1723,6 +1723,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckIntegerToNamedString() => CheckTarget("IntegerToNamedString");
 
     [TestMethod]
+    public void CheckIntegerTypeParamSizes() => CheckTarget("IntegerTypeParamSizes");
+
+    [TestMethod]
     public void CheckInterfaceAdapterDefinedForeignSource() => CheckTarget("InterfaceAdapterDefinedForeignSource");
 
     [TestMethod]

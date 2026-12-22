@@ -454,6 +454,7 @@
     <Project Path="tests/Behavioral/GenericLocalTypeNames/GenericLocalTypeNames.csproj" />
     <Project Path="tests/Behavioral/GotoLoopVariables/GotoLoopVariables.csproj" />
     <Project Path="tests/Behavioral/ImplSuffixGoFile/ImplSuffixGoFile.csproj" />
+    <Project Path="tests/Behavioral/IntegerTypeParamSizes/IntegerTypeParamSizes.csproj" />
     <Project Path="tests/Behavioral/InterfaceKeyAdapterHash/InterfaceKeyAdapterHash.csproj" />
     <Project Path="tests/Behavioral/GenericIntegerSliceBound/GenericIntegerSliceBound.csproj" />
     <Project Path="tests/Behavioral/KeyedSliceArrayGaps/KeyedSliceArrayGaps.csproj" />
