@@ -72,6 +72,22 @@ namespace go;
     /// adapter is then generic over the interface's parameters and wraps the definition constructed from them.
     /// </summary>
     public int[]? TargetArguments { get; set; }
+
+    /// <summary>
+    /// Gets or sets flag indicating the record is a CONSTRAINT PROXY's, as on
+    /// <see cref="GoImplementAttribute{TStruct, TInterface}.ConstraintProxy"/>: a pointer to the generic type is a type
+    /// argument under a method constraint (<c>least[*node[T]]</c>), so the generated proxy is generic over the type
+    /// definition's parameters.
+    /// </summary>
+    public bool ConstraintProxy { get; set; }
+
+    /// <summary>
+    /// Gets or sets flag indicating a <see cref="ConstraintProxy"/> whose generic interface keeps the type arguments
+    /// the record writes, as on <see cref="GoImplementAttribute{TStruct, TInterface}.Closed"/>: a <c>GoTypeParameterN</c>
+    /// placeholder among them (<c>typeof(mover&lt;GoTypeParameter0&gt;)</c>) is the type definition's Nth parameter.
+    /// Unset, the proxy closes the interface over itself.
+    /// </summary>
+    public bool Closed { get; set; }
 }
 
 /// <summary>
