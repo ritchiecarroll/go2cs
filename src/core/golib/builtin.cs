@@ -1725,12 +1725,6 @@ public static partial class builtin
         ZeroFacts<T>.IsConstructed ? ConstructedZero<T>() :
         default!;
 
-    /// <summary>
-    /// Determines whether <typeparamref name="T"/> is an unnamed Go array, <see cref="array{T}"/> itself, whose length
-    /// its C# type does not name.
-    /// </summary>
-    internal static bool IsUnsizedArray<T>() => UnsizedZero<T>.IsArray;
-
     // The bare-array test behind GoZero's refusal, per closed T. A NAMED array type converts to a generated wrapper
     // that knows its own length, so only array<E> is short.
     private static class UnsizedZero<T>

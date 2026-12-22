@@ -2018,8 +2018,7 @@ and nowhere else:
 A named array type (`type A2 [2]int`) converts to a type that knows its length, and is not affected by either.
 
 These forms are not covered yet and build a length-0 array silently: a receive from a closed channel that generic code
-made (`make(chan T)`; one made with its element type written out is right wherever it is received from), a failed type
-assertion, a composite literal that leaves a type-parameter field out, an empty composite literal of the type
+made, a failed type assertion, a composite literal that leaves a type-parameter field out, an empty composite literal of the type
 parameter itself (`a := A{}` with `[A ~[2]T]`, whose first index then panics with `index out of range`), the elements of
 `make([]T, n)`, and the elements of an array of a type parameter (`var a [2]T`), in generic code; and the zero value of
 a generic struct that holds both its type parameter and an array field of its own. A slice or an array whose elements

@@ -603,7 +603,7 @@ internal sealed class ChanCore<T> : ChanCore
     /// <summary>Records the element array's lengths, when the element is an unnamed array and nothing has yet.</summary>
     internal void SetElemDims(nint[]? elemDims)
     {
-        if (elemDims is { Length: > 0 } && typeof(T).IsValueType && builtin.IsUnsizedArray<T>())
+        if (elemDims is { Length: > 0 } && typeof(T).IsGenericType && typeof(T).GetGenericTypeDefinition() == typeof(array<>))
             m_elemDims ??= elemDims;
     }
 
