@@ -499,3 +499,16 @@
   goroutine. The C# reads closer to the Go as well: `deferᶠ(c.Close, ref ᒐ)`.
   <!-- Behavioral row DeferNilInterface; docs/ConversionStrategies-Reference/defer-panic-recover.md, "A nil interface
        receiver panics at the defer or go statement", which lists the three differences that remain. -->
+- SEAT claude/c2-defer-binds-at-statement — **A deferred call uses the receiver the method had when it deferred.** Inside
+  a method, `defer s.p.Close(); s.p = other`, with `p` a pointer field, closed `other`, and `defer s.v.Show(); s.v.id =
+  "new"`, with a value method, showed `new`. Go closes the first and shows the old value. The same held for a func, map
+  or slice field and for a method promoted through an embedded pointer, and `defer s.pv.Show()` with `pv` nil ran the
+  rest of the body before it panicked.
+  <!-- The call was lowered into the method's finally, which reads at exit. deferFinallyLowering.go fixedReceiverAddress;
+       behavioral row DeferBindsReceiver; docs/ConversionStrategies-Reference/defer-panic-recover.md, "Only a receiver
+       whose address is fixed is lowered". Found by P3 closing claude/c2-defer-nil-interface. -->
+- SEAT claude/c2-defer-binds-at-statement — **A `Recover` promoted from an embedded interface recovers.** With
+  `type wrap struct{ recoverer }`, `defer w.Recover()` left the panic running. A deferred call on a field whose type is
+  a type parameter now compiles inside a method of that generic type (it was CS0103). And
+  `deferᶠ(c.Close, ref ᒐ)` allocates 88 bytes where it took 152.
+  <!-- recoverForms.go isInterfaceMethod; witnessReceiverSnapshot; golib GoFrame.DiscardingCall. -->
