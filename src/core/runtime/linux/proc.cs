@@ -3616,7 +3616,7 @@ top:
     if (!Ꮡsched.of(schedt.Ꮡrunq).empty()) {
         @lock(Ꮡsched.of(schedt.Ꮡlock));
         ref var q = ref heap<gQueue>(out var Ꮡq);
-        (var gpΔ6, q) = globrunqgetbatch((int32)len((~pp).runq) / 2);
+        (var gpΔ6, q) = globrunqgetbatch((int32)/* len(pp.runq) */ 256 / 2);
         unlock(Ꮡsched.of(schedt.Ꮡlock));
         if (gpΔ6 != nil) {
             runqputbatch(pp, Ꮡq); if (!q.empty()) {
@@ -3742,7 +3742,7 @@ top:
     }
     if (!Ꮡsched.of(schedt.Ꮡrunq).empty()) {
         ref var q = ref heap<gQueue>(out var Ꮡq);
-        (var gpΔ10, q) = globrunqgetbatch((int32)len((~pp).runq) / 2);
+        (var gpΔ10, q) = globrunqgetbatch((int32)/* len(pp.runq) */ 256 / 2);
         unlock(Ꮡsched.of(schedt.Ꮡlock));
         if (gpΔ10 == nil) {
             @throw(globalRunqEmptyWithNonˢ);
@@ -3823,7 +3823,7 @@ top:
             var (ppΔ1, _) = pidlegetSpinning(0);
             if (ppΔ1 != nil) {
                 ref var q = ref heap<gQueue>(out var Ꮡq);
-                (var gpΔ11, q) = globrunqgetbatch((int32)len((~ppΔ1).runq) / 2);
+                (var gpΔ11, q) = globrunqgetbatch((int32)/* len(pp.runq) */ 256 / 2);
                 unlock(Ꮡsched.of(schedt.Ꮡlock));
                 if (gpΔ11 == nil) {
                     @throw(globalRunqEmptyWithNonˢ);
@@ -5490,7 +5490,7 @@ internal static void sigprof(uintptr pc, uintptr sp, uintptr lr, ж<g> Ꮡgp, ж
         // with all signals blocked, so we don't have to worry
         // about any other code interrupting us.
         if (Ꮡmp.of(m.ᏑcgoCallersUse).Load() == 0 && mp.cgoCallers != nil && mp.cgoCallers.Value[0] != 0) {
-            while (cgoOff < 32 && mp.cgoCallers.Value[cgoOff] != 0) {
+            while (cgoOff < /* len(mp.cgoCallers) */ 32 && mp.cgoCallers.Value[cgoOff] != 0) {
                 cgoOff++;
             }
             n += copy(stk[..], mp.cgoCallers.Value.slice(0, cgoOff));
@@ -7268,8 +7268,8 @@ retryNext:
 retry:
     var h = atomic.LoadAcq(Ꮡpp.of(p.Ꮡrunqhead)); // load-acquire, synchronize with consumers
     var t = pp.runqtail;
-    if (t - h < (uint32)len(pp.runq)) {
-        pp.runq[t % (uint32)len(pp.runq)].set(Ꮡgp);
+    if (t - h < (uint32)/* len(pp.runq) */ 256) {
+        pp.runq[t % (uint32)/* len(pp.runq) */ 256].set(Ꮡgp);
         atomic.StoreRel(Ꮡpp.of(p.Ꮡrunqtail), t + 1); // store-release, makes the item available for consumption
         return;
     }
@@ -7289,16 +7289,16 @@ private static readonly @string runqputslowQueueIsNotˢᵇ = "runqputslow: queue
 internal static bool runqputslow(ж<p> Ꮡpp, ж<g> gp, uint32 h, uint32 t) {
     ref var pp = ref Ꮡpp.DerefOrNull();
 
-    array<ж<g>> batch = new(129); /* len(pp.runq) / 2 + 1 */
+    array<ж<g>> batch = new(129); /* len(pp.runq)/2 + 1 */
 
     // First, grab a batch from local queue.
     var n = t - h;
     n = n / 2;
-    if (n != (uint32)(len(pp.runq) / 2)) {
+    if (n != (uint32)(/* len(pp.runq) */ 256 / 2)) {
         @throw(runqputslowQueueIsNotˢ);
     }
     for (var i = (uint32)0; i < n; i++) {
-        batch[i] = pp.runq[(h + i) % (uint32)len(pp.runq)].ptr();
+        batch[i] = pp.runq[(h + i) % (uint32)/* len(pp.runq) */ 256].ptr();
     }
     if (!atomic.CasRel(Ꮡpp.of(p.Ꮡrunqhead), h, h + n)) { // cas-release, commits consume
         return false;
@@ -7410,7 +7410,7 @@ retry:
     if (qn == 0) {
         return drainQ;
     }
-    if (qn > (uint32)len(pp.runq)) { // read inconsistent h and t
+    if (qn > (uint32)/* len(pp.runq) */ 256) { // read inconsistent h and t
         goto retry;
     }
 
@@ -7426,7 +7426,7 @@ retry:
     // meanwhile, other P's can't access to all G's in local P's runnable queue and steal them.
     // See https://groups.google.com/g/golang-dev/c/0pTKxEKhHSc/m/6Q85QjdVBQAJ for more details.
     for (var i = (uint32)0; i < qn; i++) {
-        var gp = pp.runq[(h + i) % (uint32)len(pp.runq)].ptr();
+        var gp = pp.runq[(h + i) % (uint32)/* len(pp.runq) */ 256].ptr();
         drainQ.pushBack(gp);
     }
     return drainQ;
@@ -7485,18 +7485,18 @@ internal static uint32 runqgrab(ж<p> Ꮡpp, /*[256]*/ ж<array<guintptr>> Ꮡba
                     if (!Ꮡpp.of(p.Ꮡrunnext).cas(next, 0)) {
                         continue;
                     }
-                    batch[batchHead % (uint32)256] = next;
+                    batch[batchHead % (uint32)/* len(batch) */ 256] = next;
                     return 1;
                 }
             }
             return 0;
         }
-        if (n > (uint32)(len(pp.runq) / 2)) { // read inconsistent h and t
+        if (n > (uint32)(/* len(pp.runq) */ 256 / 2)) { // read inconsistent h and t
             continue;
         }
         for (var i = (uint32)0; i < n; i++) {
-            var g = pp.runq[(h + i) % (uint32)len(pp.runq)];
-            batch[(batchHead + i) % (uint32)256] = g;
+            var g = pp.runq[(h + i) % (uint32)/* len(pp.runq) */ 256];
+            batch[(batchHead + i) % (uint32)/* len(batch) */ 256] = g;
         }
         if (atomic.CasRel(Ꮡpp.of(p.Ꮡrunqhead), h, h + n)) { // cas-release, commits consume
             return n;

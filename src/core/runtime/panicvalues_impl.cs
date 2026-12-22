@@ -76,6 +76,15 @@ public static partial class runtime_package
             // Go's TypeAssertionError fields: the static source type (nil when asserting to an interface), the dynamic type (nil for a nil
             // interface), the asserted type and the first method of it the dynamic type lacks.
             Ꮡ(new TypeAssertionError(source is null ? nil : abi.synthType(source), concrete is null ? nil : abi.synthType(concrete), abi.synthType(asserted), missingMethod));
+        // An assertion to an unnamed channel type states the directions and lengths of its target, and the value's own
+        // descriptor (abi.TypeOf) names its own: "interface {} is <-chan [2]int, not chan [2]int".
+        RuntimeErrorPanic.ChannelTypeAssertionErrorValue = static (source, value, asserted, chain, dims, keyDims) =>
+            Ꮡ(new TypeAssertionError(abi.synthType(source), value is null ? nil : abi.TypeOf(value), abi.synthType(asserted, dims, null, chain, keyDims), ""));
+        // The value's own descriptor (abi.TypeOf) names its array lengths, "interface {} is [3]int", and the asserted
+        // type's are the assertion's.
+        RuntimeErrorPanic.SizedTypeAssertionErrorValue = static (source, value, asserted, missingMethod, dims, keyDims, sig) =>
+            Ꮡ(new TypeAssertionError(source is null ? nil : abi.synthType(source), value is null ? nil : abi.TypeOf(value),
+                abi.synthType(asserted, dims, sig?.Ins, null, keyDims, null, null, sig), missingMethod));
         RuntimeErrorPanic.BoundsErrorValue = static (x, y, signed, code) =>
             // Go 1.26 moved the code to internal/abi (abi.BoundsErrorCode, bounds.go); the numbering is runtime's
             // 1.24 boundsErrorCode verbatim, BoundsIndex .. BoundsConvert, so golib's code value carries over.

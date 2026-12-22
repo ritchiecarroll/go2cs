@@ -143,7 +143,7 @@ internal static (@string, error) readString⁔(/*this*/ ref Reader z) {
     error err = default;
     var needConv = false;
     for (nint i = 0; ; i++) {
-        if (i >= len(z.buf)) {
+        if (i >= /* len(z.buf) */ 512) {
             return ("", ErrHeader);
         }
         (z.buf[i], err) = z.r.ReadByte();

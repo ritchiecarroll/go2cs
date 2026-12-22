@@ -647,6 +647,48 @@ continue must keep binding inward, a labeled `continue outer` through a wrapper,
 per-iteration-capture loop whose wrapped continue must flow through the carrier copy-back — all
 output-compared vs Go.
 
+## A func literal called in a case label declares its captures ahead of the switch
+A case label may call a func literal, `case func() string { x[0] = 'b'; return "b" }():`. The copy a C# lambda makes of a
+captured variable is a statement, which a label has no room for, so it goes before the switch (`caseLabelExpr`). Only the
+captures move: the call itself still runs when its label is tested, in Go's order.
+
+<!-- source: src/tests/Behavioral/CaseLabelFuncLiteral/main.cs.target:18-24 -->
+```csharp
+    var xʗ1 = x;
+    var exprᴛ1 = ((@string)x);
+    switch (ᐧ) {
+    case {} when exprᴛ1 == func([GoFunc("main.func1")] @string () => {
+        xʗ1[0] = (byte)'b';
+        return "b";
+    })(): {
+```
+
+Guarded by: `CaseLabelFuncLiteral` (output compared with Go).
+
+## A named constant label is compared at the tag's type
+Go gives an untyped constant the type of the value it is compared with, so `tenth` (0.1) in `switch f { case tenth: }`
+is the `float32` 0.1 when `f` is one. The C# constant is an `UntypedFloat`, which holds a `double`, and `f == tenth`
+would compare at that width and find them different. The label is cast to the tag's type, as the operand of `==` is
+(`lossyUntypedFloatComparand`), wherever a `double` does not hold the tag's values exactly:
+
+<!-- source: src/tests/Behavioral/NamedConstComparedType/main.cs.target:19-27 -->
+```csharp
+    switch (f) {
+    case var ᴛ when ᴛ == (float32)half: {
+        return "half";
+    }
+    case var ᴛ when ᴛ == (float32)tenth: {
+        return "tenth";
+    }}
+
+    return "none";
+```
+
+A named complex constant is cast beside a `complex128` too, `x == (complex128)a`: `Complex` and `UntypedComplex` each
+declare an `==` and convert to each other, so C# cannot choose between the two (CS9342).
+
+Guarded by: `NamedConstComparedType` (output compared with Go).
+
 ---
 
 [← Defer / Panic / Recover](defer-panic-recover.md) · [Index](README.md) · [Type Switch Statements →](type-switch.md)

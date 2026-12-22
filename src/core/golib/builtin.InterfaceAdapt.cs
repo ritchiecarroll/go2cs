@@ -67,7 +67,8 @@ public static partial class builtin
     /// <param name="value">Interface value.</param>
     /// <returns><paramref name="value"/>.</returns>
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public static T nonnil<T>(T value) where T : class?
+    // No class constraint: the binary-compatibility guard pairs this overload with nonnil(ref T), which has none (CP0021).
+    public static T nonnil<T>(T value)
     {
         return value is null ? throw RuntimeErrorPanic.NilPointerDereference() : value;
     }

@@ -188,8 +188,20 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 					keepAliveSink := &strings.Builder{}
 					savedKeepAliveSink := v.syscallKeepAliveDeclSink
 					v.syscallKeepAliveDeclSink = keepAliveSink
+
+					// What the call needs ahead of the statement, a multi-value call spread into it included
+					// (`var r, n = two(first(three()))`, convExprList), goes before the declaration.
+					hoistBuf := &strings.Builder{}
+					savedHoist := v.hoistedDecls
+					v.hoistedDecls = hoistBuf
 					value := v.convExpr(ast.Unparen(valueSpec.Values[0]), contexts)
+					v.hoistedDecls = savedHoist
 					v.syscallKeepAliveDeclSink = savedKeepAliveSink
+
+					if hoistBuf.Len() > 0 {
+						v.outputBuilder.WriteString(strings.TrimRight(hoistBuf.String(), v.newline+" \t"))
+					}
+
 					prelude := v.newline
 
 					if keepAliveSink.Len() > 0 {
@@ -941,6 +953,12 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 						savedGlobalHoistStatements := v.globalDeclHoistStatements
 						v.globalDeclHoist = globalHoist
 						v.globalDeclHoistStatements = moved
+						savedIndentLevel := v.indentLevel
+
+						if moved && len(v.spreadSources(valueSpec.Values[i:i+1])) > 0 {
+							v.indentLevel++ // the spilled statements are lines of the init method's body
+						}
+
 						// What Go runs before a spread in the initializer spills ahead of the spread, in order.
 						endSpreadOrder := v.beginPackageSpreadOrder(valueSpec.Values[i])
 						valExpr := v.convInterfaceDeclValue(valueSpec.Values[i], ifaceDeclType, emptyIfaceDeclType, context)
@@ -949,6 +967,7 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 						// the in-function branch above converts it the same way (funcValueForSlot).
 						valExpr = v.funcValueForSlot(def.Type(), valueSpec.Values[i], valExpr)
 						endSpreadOrder()
+						v.indentLevel = savedIndentLevel
 						v.globalDeclHoist = savedGlobalHoist
 						v.globalDeclHoistStatements = savedGlobalHoistStatements
 
@@ -972,18 +991,7 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 							if globalHoist.Len() > 0 {
 								// The spilled tuple locals precede the assignment that reads them:
 								// `var (ᴛ1, ᴛ2) = build(B);` then `A = must(ᴛ1, ᴛ2);`.
-								bodyIndent := v.indent(v.indentLevel + 1)
-								v.writeOutput("internal static void %s() {", methodName)
-								v.outputBuilder.WriteString(v.newline)
-
-								for _, line := range splitLines(globalHoist.String()) {
-									if line = strings.TrimSpace(line); len(line) > 0 {
-										v.outputBuilder.WriteString(bodyIndent + line + v.newline)
-									}
-								}
-
-								v.outputBuilder.WriteString(fmt.Sprintf("%s%s = %s;%s", bodyIndent, csIDName, valExpr, v.newline))
-								v.writeOutput("}")
+								v.writeSpilledInitMethod(methodName, globalHoist.String(), fmt.Sprintf("%s = %s;", csIDName, valExpr))
 							} else {
 								v.writeOutput("internal static void %s() { %s = %s; }", methodName, csIDName, valExpr)
 							}
@@ -1739,15 +1747,38 @@ func (v *Visitor) visitPackageTupleVarSpec(valueSpec *ast.ValueSpec, tuple *type
 	context := DefaultBasicLitContext()
 	context.u8StringOK = true
 
+	// A multi-value call spread inside the initializer (`var r, n = two(first(three()))`) spills ahead of it: into a
+	// hidden tuple field, or into the init method when the spec is relocated (see the single-value path's note in
+	// visitValueSpec).
+	globalHoist := &strings.Builder{}
+	savedGlobalHoist := v.globalDeclHoist
+	savedGlobalHoistStatements := v.globalDeclHoistStatements
+	v.globalDeclHoist = globalHoist
+	v.globalDeclHoistStatements = moved
+	savedIndentLevel := v.indentLevel
+
+	if moved && len(v.spreadSources(valueSpec.Values)) > 0 {
+		v.indentLevel++ // the spilled statements are lines of the init method's body
+	}
+
+	endSpreadOrder := v.beginPackageSpreadOrder(valueSpec.Values[0])
 	callExpr := v.convExpr(ast.Unparen(valueSpec.Values[0]), append([]ExprContext{context}, tupleContexts...))
+	endSpreadOrder()
+	v.indentLevel = savedIndentLevel
+	v.globalDeclHoist = savedGlobalHoist
+	v.globalDeclHoistStatements = savedGlobalHoistStatements
 
 	if moved {
-		v.writeMovedPackageTupleVarSpec(valueSpec, tuple, callExpr, nonBlankCount, ordinal)
+		v.writeMovedPackageTupleVarSpec(valueSpec, tuple, callExpr, globalHoist.String(), nonBlankCount, ordinal)
 		return
 	}
 
 	componentSource := callExpr
 	firstLine := true
+
+	if globalHoist.Len() > 0 {
+		v.outputBuilder.WriteString(globalHoist.String())
+	}
 
 	// The call runs on the first emitted line (the hidden holder, else the first field), which gets the
 	// spec's position marker (see the single-value path's note in visitValueSpec).
@@ -1818,7 +1849,7 @@ func (v *Visitor) visitPackageTupleVarSpec(valueSpec *ast.ValueSpec, tuple *type
 // inline path's hidden static tuple holder is unnecessary here, because the method body itself
 // sequences the call before its reads. The local reuses the holder's minted `tupleᴛNʗ` name shape
 // so it cannot collide with anything the rendered call expression references.
-func (v *Visitor) writeMovedPackageTupleVarSpec(valueSpec *ast.ValueSpec, tuple *types.Tuple, callExpr string, nonBlankCount int, ordinal int) {
+func (v *Visitor) writeMovedPackageTupleVarSpec(valueSpec *ast.ValueSpec, tuple *types.Tuple, callExpr, hoisted string, nonBlankCount int, ordinal int) {
 	componentSource := callExpr
 
 	if nonBlankCount > 1 {
@@ -1869,9 +1900,13 @@ func (v *Visitor) writeMovedPackageTupleVarSpec(valueSpec *ast.ValueSpec, tuple 
 	v.writePositionSentinel(valueSpec.Pos())
 
 	if nonBlankCount > 1 {
-		v.writeOutput("internal static void %s() { var %s = %s; %s }", methodName, componentSource, callExpr, strings.Join(assignments, " "))
+		assignments = append([]string{fmt.Sprintf("var %s = %s;", componentSource, callExpr)}, assignments...)
+	}
+
+	if hoisted != "" {
+		v.writeSpilledInitMethod(methodName, hoisted, assignments...)
 	} else {
-		v.writeOutput("internal static void %s() { %s }", methodName, assignments[0])
+		v.writeOutput("internal static void %s() { %s }", methodName, strings.Join(assignments, " "))
 	}
 
 	recordMovedInitMethod(ordinal, methodName)
@@ -1990,6 +2025,22 @@ func (v *Visitor) packageTupleNameType(valueSpec *ast.ValueSpec, tuple *types.Tu
 	}
 
 	return tuple.At(i).Type()
+}
+
+// writeSpilledInitMethod emits an init method whose initializer spilled statements ahead of it: hoisted, rendered at the
+// body's indentation, then the statements that read what it declares. The hoisted text goes in as rendered, because
+// its lines can be those of a multi-line string literal.
+func (v *Visitor) writeSpilledInitMethod(methodName, hoisted string, statements ...string) {
+	bodyIndent := v.indent(v.indentLevel + 1)
+	v.writeOutput("internal static void %s() {", methodName)
+	v.outputBuilder.WriteString(v.newline + bodyIndent + strings.Trim(hoisted, v.newline+" "))
+
+	for _, statement := range statements {
+		v.outputBuilder.WriteString(v.newline + bodyIndent + statement)
+	}
+
+	v.outputBuilder.WriteString(v.newline)
+	v.writeOutput("}")
 }
 
 // packageTupleComponent renders the read of result i from componentSource (the call itself, or the hidden

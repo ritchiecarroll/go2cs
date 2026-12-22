@@ -97,12 +97,12 @@ public static slice<byte> TestingOnlyExpandedBytes768(ж<DecapsulationKey768> �
     var b = new slice<byte>(0, decapsulationKeySize768);
 
     // ByteEncode₁₂(s)
-    foreach (var i in range(len(dk.s))) {
+    foreach (var i in range(/* dk.s */ 3)) {
         b = polyByteEncode(b, dk.s[i]);
     }
 
     // ByteEncode₁₂(t) || ρ
-    foreach (var i in range(len(dk.t))) {
+    foreach (var i in range(/* dk.t */ 3)) {
         b = polyByteEncode(b, dk.t[i]);
     }
     b = appendꓸꓸꓸ(b, dk.ρ[..]);
@@ -140,7 +140,7 @@ internal static slice<byte> Bytes⁔(/*this*/ ref EncapsulationKey768 ek) {
 }
 
 internal static slice<byte> bytes⁔(/*this*/ ref EncapsulationKey768 ek, slice<byte> b) {
-    foreach (var i in range(len(ek.t))) {
+    foreach (var i in range(/* ek.t */ 3)) {
         b = polyByteEncode(b, ek.t[i]);
     }
     b = appendꓸꓸꓸ(b, ek.ρ[..]);
@@ -220,7 +220,7 @@ public static (ж<DecapsulationKey768>, error) TestingOnlyNewDecapsulationKey768
     }
 
     var dk = Ꮡ(new DecapsulationKey768());
-    foreach (var i in range(len(dk.s))) {
+    foreach (var i in range(/* dk.s */ 3)) {
         error errΔ1 = default;
         ref var dkᴛ1 = ref dk.s[i];
         (var dkᴛ2, errΔ1) = polyByteDecode<nttElement>(b[..(int)(encodingSize12)]);
@@ -401,7 +401,7 @@ internal static (ж<EncapsulationKey768>, error) parseEK(ж<EncapsulationKey768>
     h.Write(ekPKE);
     h.Sum(ek.h[..0]);
 
-    foreach (var i in range(len(ek.t))) {
+    foreach (var i in range(/* ek.t */ 3)) {
         error err = default;
         ref var ekᴛ1 = ref ek.t[i];
         (var ekᴛ2, err) = polyByteDecode<nttElement>(ekPKE[..(int)(encodingSize12)]);
@@ -455,7 +455,7 @@ internal static slice<byte> pkeEncrypt(/*[1088]*/ ж<array<byte>> Ꮡcc, ref enc
     var μ = ringDecodeAndDecompress1(ref (m).DerefOrNull());
 
     nttElement vNTT = default; // t⊺ ◦ r
-    foreach (var i in range(len(ex.t))) {
+    foreach (var i in range(/* ex.t */ 3)) {
         vNTT.Assign(polyAdd(vNTT, nttMul(ex.t[i], r[i])));
     }
     var v = polyAdd(polyAdd(inverseNTT(vNTT), e2), μ);
@@ -535,7 +535,7 @@ internal static slice<byte> pkeDecrypt(ref decryptionKey dx, /*[1088]*/ ж<array
     var v = ringDecodeAndDecompress4(ref (b).DerefOrNull());
 
     nttElement mask = default; // s⊺ ◦ NTT(u)
-    foreach (var i in range(len(dx.s))) {
+    foreach (var i in range(/* dx.s */ 3)) {
         var evalᴛ1 = ntt(u[i]);
         mask.Assign(polyAdd(mask, nttMul(dx.s[i], evalᴛ1)));
     }
