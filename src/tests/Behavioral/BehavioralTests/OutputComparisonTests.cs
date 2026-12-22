@@ -1346,6 +1346,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGenericFuncInstantiationArg() => CheckTarget("GenericFuncInstantiationArg");
 
     [TestMethod]
+    public void CheckGenericFuncLocalNodes() => CheckTarget("GenericFuncLocalNodes");
+
+    [TestMethod]
     public void CheckGenericFuncTypeArgImplement() => CheckTarget("GenericFuncTypeArgImplement");
 
     [TestMethod]
