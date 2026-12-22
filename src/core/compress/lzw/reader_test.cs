@@ -104,7 +104,7 @@ public static void TestReader(ж<testing.T> t) { GoFrame ᒐ = default; try {
         var (litWidth, _) = strconv.Atoi(d[2]);
         var rc = NewReader(new lzw_internal_test_package.strings_ReaderжReader(strings.NewReader(tt.compressed)), order, litWidth);
         var rcʗ1 = rc;
-        defer(() => rcʗ1.Close(), ref ᒐ);
+        deferᶠ(rcʗ1.Close, ref ᒐ);
         b.Reset();
         var (n, err) = io.Copy(new lzw_internal_test_package.bytes_BufferжWriter(Ꮡb), rc);
         @string s = Ꮡb.String();
@@ -149,7 +149,7 @@ public static void TestReaderReset(ж<testing.T> t) { GoFrame ᒐ = default; try
         var (litWidth, _) = strconv.Atoi(d[2]);
         var rc = NewReader(new lzw_internal_test_package.strings_ReaderжReader(strings.NewReader(tt.compressed)), order, litWidth);
         var rcʗ1 = rc;
-        defer(() => rcʗ1.Close(), ref ᒐ);
+        deferᶠ(rcʗ1.Close, ref ᒐ);
         b.Reset();
         var (n, err) = io.Copy(new lzw_internal_test_package.bytes_BufferжWriter(Ꮡb), rc);
         var b1 = b.Bytes();

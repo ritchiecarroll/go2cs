@@ -51,6 +51,27 @@ null-forgiving operator says nothing there. `default(T)!` stays where the type m
      14 D1 literals; guards NilCompareShapes (behavioral, Output compared with Go) and
      TestNilCompareRendersNilForInterfaceAndFuncOperands. -->
 
+## A func literal compared with nil takes parentheses
+
+<!-- source: src/tests/Behavioral/FuncLiteralOperand/main.go:16, 18 -->
+```go
+	a := func() int { return 1 } == nil
+…
+	var b bool = func(x int) int { return x } != nil
+```
+<!-- source: src/tests/Behavioral/FuncLiteralOperand/main.cs.target:17, 19 -->
+```csharp
+    var a = ([GoFunc("main.func1")] nint () => 1) == nil;
+…
+    bool b = ([GoFunc("main.func2")] nint (nint x) => x) != nil;
+```
+
+A C# lambda's body runs to the end of the expression, so `() => 1 == nil` is a function that returns a bool: `a`
+printed as a func value where Go prints `false`, and a literal with several statements did not parse. The literal
+states its result type because an operand has no delegate type to take it from.
+
+Guarded by: `FuncLiteralOperand` (behavioral, Output compared with Go).
+
 ## A nil converted to a func-type literal is that delegate's typed nil
 
 `(func(int) int)(nil)` renders `(Func<nint, nint>)(default)`, a cast of `default` to the delegate. It renders the

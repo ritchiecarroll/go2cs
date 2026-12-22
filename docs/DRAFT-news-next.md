@@ -474,7 +474,8 @@
   through an interface holding `c` did not find it, so a registry cleaned up through its interface kept every entry.
   `sync.Map` now compares keys and values as Go's `==` does: an unhashable key panics, a NaN is never found again, and
   `CompareAndSwap` with an old value of another type answers false instead of panicking. A plain `map[any]T` no longer
-  finds a NaN key either, when one boxed NaN is used twice.
+  finds a NaN key either, when one boxed NaN is used twice. A lookup of an `int`, `string` or `float64` key in a
+  `map[any]T` or a `sync.Map` is also two to five times faster.
   <!-- internal/sync/hashtriemap.cs takes golib's GoEqualityComparer.ForKeys and builtin.AreEqual; the identity leg of
        GoEqualityComparer.Equals is for pointers alone; ж<T>.Equals(object) answers for an adapter over the pointer.
        Row InterfaceAssertionMapKey, GolibTests SyncMapGoEqualityTests. Found by the hunter C4 at 691f8bb007. -->
@@ -483,6 +484,11 @@
   remains: a capacity of exactly `-1` in a generic function that makes its type parameter (Known issues).
   <!-- golib slice.cs, the constructors a written capacity binds to; go2cs-gen ISliceTypeTemplate for a named slice; row
        MakeSlicePanicRange. -->
+- SEAT claude/c2-literal-interface-field — **An interface value of one type builds in a struct literal's field of
+  another.** With `type holder struct{ O Obj }` and `dp` a `Dep`, another interface that has `Obj`'s methods without
+  embedding it, `holder{dp}` did not build (CS1503). `holder{O: dp}` and `holder{Obj(dp)}` did, and all three now do.
+  <!-- convCompositeLit.go recordStructFieldInterfaceCasts; behavioral row LiteralInterfaceField; the account-A reviewer's
+       finding, COORD 2026-12-22. -->
 - SEAT claude/g-unsafe-slice-array-pointer — **Fixed: a write through `unsafe.Slice` over an array or a
   variable's bytes was lost.** `unsafe.Slice((*byte)(unsafe.Pointer(&a)), len(a))` over a `[4]byte`, the bytes of a
   slice's elements, and the same over a `[2]uint32`, an

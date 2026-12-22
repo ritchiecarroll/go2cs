@@ -108,7 +108,6 @@ public static partial class syscall_package
     [GoBoxViews] [GoValueClone("PathBuffer")] internal partial struct symbolicLinkReparseBuffer {}
     internal partial struct sysLinger {}
     [GoValueClone("FileName", "AlternateFileName")] internal partial struct win32finddata1 {}
-    public partial struct Pointer {}
     public partial interface Conn {}
     public partial interface RawConn {}
     public partial interface Sockaddr {}
@@ -149,6 +148,7 @@ public static partial class syscall_package
     public partial struct Linger {}
     [GoValueClone("Name", "PhysAddr", "Descr")] public partial struct MibIfRow {}
     public partial struct Overlapped {}
+    public partial struct Pointer {}
     [GoValueClone("ExeFile")] public partial struct ProcessEntry32 {}
     public partial struct ProcessInformation {}
     public partial struct Protoent {}

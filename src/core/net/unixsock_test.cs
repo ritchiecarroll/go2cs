@@ -96,7 +96,7 @@ public static void TestUnixgramZeroBytePayload(ж<testing.T> t) { GoFrame ᒐ = 
     var c1 = newLocalPacketListener(new net_test_package.testing_TжTB(t), unixgramˢ);
     defer(Δos.Remove, c1.LocalAddr().String(), ref ᒐ);
     var c1ʗ1 = c1;
-    defer(() => c1ʗ1.Close(), ref ᒐ);
+    deferᶠ(c1ʗ1.Close, ref ᒐ);
 
     var (c2, err) = Dial(unixgramˢ, c1.LocalAddr().String());
     if (err != nil) {
@@ -104,7 +104,7 @@ public static void TestUnixgramZeroBytePayload(ж<testing.T> t) { GoFrame ᒐ = 
     }
     defer(Δos.Remove, c2.LocalAddr().String(), ref ᒐ);
     var c2ʗ1 = c2;
-    defer(() => c2ʗ1.Close(), ref ᒐ);
+    deferᶠ(c2ʗ1.Close, ref ᒐ);
 
     foreach (var (_, genericRead) in range(slice<bool>([false, true]))) {
         var (n, errΔ1) = c2.Write(default);
@@ -148,7 +148,7 @@ public static void TestUnixgramZeroByteBuffer(ж<testing.T> t) { GoFrame ᒐ = d
     var c1 = newLocalPacketListener(new net_test_package.testing_TжTB(t), unixgramˢ);
     defer(Δos.Remove, c1.LocalAddr().String(), ref ᒐ);
     var c1ʗ1 = c1;
-    defer(() => c1ʗ1.Close(), ref ᒐ);
+    deferᶠ(c1ʗ1.Close, ref ᒐ);
 
     var (c2, err) = Dial(unixgramˢ, c1.LocalAddr().String());
     if (err != nil) {
@@ -156,7 +156,7 @@ public static void TestUnixgramZeroByteBuffer(ж<testing.T> t) { GoFrame ᒐ = d
     }
     defer(Δos.Remove, c2.LocalAddr().String(), ref ᒐ);
     var c2ʗ1 = c2;
-    defer(() => c2ʗ1.Close(), ref ᒐ);
+    deferᶠ(c2ʗ1.Close, ref ᒐ);
 
     var b = slice<byte>("UNIXGRAM ZERO BYTE BUFFER TEST"u8);
     foreach (var (_, genericRead) in range(slice<bool>([false, true]))) {
@@ -206,7 +206,7 @@ public static void TestUnixgramWrite(ж<testing.T> t) { GoFrame ᒐ = default; t
     }
     defer(Δos.Remove, addr, ref ᒐ);
     var cʗ1 = c;
-    defer(() => cʗ1.Close(), ref ᒐ);
+    deferᶠ(cʗ1.Close, ref ᒐ);
 
     testUnixgramWriteConn(t, laddr);
     testUnixgramWritePacketConn(t, laddr);
@@ -218,7 +218,7 @@ internal static void testUnixgramWriteConn(ж<testing.T> t, ж<global::go.net_pa
         t.Fatal(err);
     }
     var cʗ1 = c;
-    defer(() => cʗ1.Close(), ref ᒐ);
+    deferᶠ(cʗ1.Close, ref ᒐ);
 
     var b = slice<byte>("CONNECTED-MODE SOCKET"u8);
     var (_, errΔ1) = c._<ж<global::go.net_package.UnixConn>>().WriteToUnix(b, raddr); if (errΔ1 == nil) {
@@ -249,7 +249,7 @@ internal static void testUnixgramWritePacketConn(ж<testing.T> t, ж<global::go.
     }
     defer(Δos.Remove, addr, ref ᒐ);
     var cʗ1 = c;
-    defer(() => cʗ1.Close(), ref ᒐ);
+    deferᶠ(cʗ1.Close, ref ᒐ);
 
     var b = slice<byte>("UNCONNECTED-MODE SOCKET"u8);
     var (_, errΔ1) = c._<ж<global::go.net_package.UnixConn>>().WriteToUnix(b, raddr); if (errΔ1 != nil) {
