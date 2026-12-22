@@ -691,6 +691,7 @@
     <Project Path="tests/Behavioral/ConstStepPastInt64/ConstStepPastInt64.csproj" />
     <Project Path="tests/Behavioral/ConstSubexprOverflow/ConstSubexprOverflow.csproj" />
     <Project Path="tests/Behavioral/ConstantFidelity/ConstantFidelity.csproj" />
+    <Project Path="tests/Behavioral/ConstantOperandKinds/ConstantOperandKinds.csproj" />
     <Project Path="tests/Behavioral/ConstrainedSliceParamInPlace/ConstrainedSliceParamInPlace.csproj" />
     <Project Path="tests/Behavioral/ConstraintAliases/ConstraintAliases.csproj" />
     <Project Path="tests/Behavioral/ConstraintAliases/cmplib/ConstraintAliases.cmplib.csproj" />

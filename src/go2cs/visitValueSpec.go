@@ -1538,7 +1538,7 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 				// rather than casting golib's nint.
 				if constVal == "0" && (csTypeName == "nint" || csTypeName == "UntypedInt") && len(valueSpec.Values) >= i+1 {
 					if iotaIdent, ok := valueSpec.Values[i].(*ast.Ident); ok && iotaIdent.Name == "iota" {
-						if obj := v.info.Uses[iotaIdent]; obj != nil && obj.Parent() == types.Universe {
+						if obj := v.info.Uses[iotaIdent]; obj != nil && obj.Parent() == types.Universe && !v.localIotaInScope(iotaIdent) {
 							constVal = "iota"
 						}
 					}
@@ -2296,4 +2296,17 @@ func castOperand(value string) string {
 	}
 
 	return value
+}
+
+// localIotaInScope reports whether a function declares its own `iota` in a block around ident. `const (a = iota; iota =
+// iota)` reads the predeclared one twice, but a C# local is in scope in its whole block, also before its declaration
+// (CS0841), so the value is written out.
+func (v *Visitor) localIotaInScope(ident *ast.Ident) bool {
+	for scope := v.pkg.Scope().Innermost(ident.Pos()); scope != nil && scope != v.pkg.Scope(); scope = scope.Parent() {
+		if scope.Lookup("iota") != nil {
+			return true
+		}
+	}
+
+	return false
 }

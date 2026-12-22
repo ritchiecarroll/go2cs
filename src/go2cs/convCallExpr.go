@@ -1469,6 +1469,14 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			}
 		}
 
+		// A complex VALUE converted to a complex type parameter, `T(complex(d, 0))` with T ~complex64 | ~complex128. The
+		// cast picks the overload: a complex64 operand widens to complex128 exactly.
+		if targetTP, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.TypeParam); ok && typeParamIsNumeric(targetTP) {
+			if basic, ok := v.info.TypeOf(arg).Underlying().(*types.Basic); ok && basic.Info()&types.IsComplex != 0 {
+				return fmt.Sprintf("builtin.ConvertToType<%s>((complex128)%s)", targetTypeName, expr)
+			}
+		}
+
 		if targetTP, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.TypeParam); ok && typeParamIsRealNumeric(targetTP) {
 			// A source that is ITSELF a numeric type parameter, `U(v)`: golib's ConvertNumeric reads the source by its
 			// kind at run time, since a float, a signed and an unsigned integer each convert differently.

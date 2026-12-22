@@ -908,7 +908,7 @@ type Visitor struct {
 	// cast already (see markUntypedConstContexts and realConstInComplexSlot).
 	constConversionArgs map[ast.Expr]bool
 
-	// complexShiftCounts holds the count of every constant shift by a complex constant, `1 << (2 + 0i)`.
+	// complexShiftCounts holds the count of every shift by a complex constant, `1 << (2 + 0i)` or `x << 0i`.
 	complexShiftCounts map[ast.Expr]bool
 
 	// zeroSizeFieldStores maps an assignment TARGET that selects a readonly zero-size layout field to

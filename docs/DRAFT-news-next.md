@@ -845,3 +845,10 @@
   <!-- parenTargets.go; behavioral row ParenthesizedTargets, TestAParenthesizedTargetEmitsAsThePlainOne. Found by the
        account A reviewer, COORD 20261222T185751Z and 190646Z. Also in this seat, text only: Known issues says that a
        single assignment whose target panics does so before the call on its right. -->
+- SEAT claude/c3-constant-operands — **Constants of different kinds in one expression build.** These did not: a constant past
+  64 bits beside a smaller named one (`huge + one`), a mask past int64 in an `int64` slot, a shift by a complex constant
+  (`x << (1 + 0i)`), a local constant named `iota`, `T(complex(re, im))` for a complex type parameter, and a deferred
+  `println` of more than 16 constants.
+  <!-- golib UntypedInt.cs; convBinaryExpr.go, untypedConstOperations.go, visitValueSpec.go, convCallExpr.go,
+       goDeferConstArgs.go; behavioral row ConstantOperandKinds. Go's test/const.go, const8.go, intcvt.go, shift3.go,
+       deferprint.go and typeparam/absdiff3.go, all six the same as Go now. -->

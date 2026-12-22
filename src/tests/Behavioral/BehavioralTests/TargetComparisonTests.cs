@@ -616,6 +616,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckCompositeLiteralElements() => CheckTarget("CompositeLiteralElements");
 
     [TestMethod]
+    public void CheckConstantOperandKinds() => CheckTarget("ConstantOperandKinds");
+
+    [TestMethod]
     public void CheckConstComplementFloatContext() => CheckTarget("ConstComplementFloatContext");
 
     [TestMethod]

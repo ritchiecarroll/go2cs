@@ -613,6 +613,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckCompositeLiteralElements() => CheckTarget("CompositeLiteralElements");
 
     [TestMethod]
+    public void CheckConstantOperandKinds() => CheckTarget("ConstantOperandKinds");
+
+    [TestMethod]
     public void CheckConstComplementFloatContext() => CheckTarget("ConstComplementFloatContext");
 
     [TestMethod]

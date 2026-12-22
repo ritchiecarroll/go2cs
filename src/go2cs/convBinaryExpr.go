@@ -315,6 +315,12 @@ func (v *Visitor) foldedMixedIntegerConstLiteral(expr ast.Expr) string {
 
 	mixed := v.containsUntypedNamedIntegerConstRef(expr) && (v.containsFloatConstOperand(expr) || v.untypedIntEvaluationDiffers(expr))
 
+	// A mask past int64 in a 64-bit signed slot, `chk(int64(c & 0xffffffffffffffff))`: its operands are a `long` and a
+	// `nuint`, which no C# operator takes together (CS0019).
+	if !mixed && (basic.Kind() == types.Int64 || basic.Kind() == types.Int) && v.containsUntypedNamedIntegerConstRef(expr) {
+		mixed = v.literalStepPastInt64(expr)
+	}
+
 	if !mixed && !v.hasFractionalConstStep(expr) {
 		return ""
 	}
@@ -368,6 +374,30 @@ func (v *Visitor) foldedMixedIntegerConstLiteral(expr ast.Expr) string {
 	default:
 		return "(" + csType + ")(" + lit + ")"
 	}
+}
+
+// literalStepPastInt64 reports whether a proper subexpression of the constant expression expr is written in literals alone
+// and has a value past int64. A named constant past int64 is an UntypedInt, whose operators carry it.
+func (v *Visitor) literalStepPastInt64(expr ast.Expr) bool {
+	found := false
+
+	ast.Inspect(expr, func(n ast.Node) bool {
+		step, ok := n.(ast.Expr)
+
+		if !ok || found || step == expr {
+			return !found
+		}
+
+		if value := v.info.Types[step].Value; value != nil && !v.containsUntypedNamedConstRef(step) {
+			value = constant.ToInt(value)
+			_, fitsInt64 := constant.Int64Val(value)
+			found = value.Kind() == constant.Int && !fitsInt64
+		}
+
+		return !found
+	})
+
+	return found
 }
 
 // typeFractionalShiftCount gives the count of a shift, `x << (0.29 * 100)`, the type Go converts it to: uint. go/types
