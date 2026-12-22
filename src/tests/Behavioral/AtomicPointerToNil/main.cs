@@ -40,9 +40,9 @@ internal static void equalPointers() {
     fmt.Println(Ꮡi.CompareAndSwap(n.Reinterpret<number, nint>(), Ꮡ(nodes, 0).Ꮡid), Ꮡi.CompareAndSwap(Ꮡ(nodes, 0).Ꮡid, nil), Ꮡi.Load() == nil);
 
     ref var a = ref heap(new atomic.Pointer<array<nint>>(), out var Ꮡa);
-    Ꮡa.Store(Ꮡ((l.Ꮡarr).Value.Value));
+    Ꮡa.Store(l.Ꮡarr.Reinterpret<triple, array<nint>>());
     Ꮡa.Load().Value[2] = 7;
-    fmt.Println("cas array:", Ꮡa.CompareAndSwap(Ꮡ((l.Ꮡarr).Value.Value), ж<array<nint>>.NilBoxOfDims(3L)), Ꮡa.Load() == nil, l.arr.Clone());
+    fmt.Println("cas array:", Ꮡa.CompareAndSwap(l.Ꮡarr.Reinterpret<triple, array<nint>>(), ж<array<nint>>.NilBoxOfDims(3L)), Ꮡa.Load() == nil, l.arr.Clone());
 }
 
 internal static partial void freeList() {
