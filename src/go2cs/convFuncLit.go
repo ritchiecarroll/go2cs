@@ -1520,6 +1520,10 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 			// ADAPTER class (`(os_FileжReadCloser, error)`), not the declared interface: the delegate
 			// is then rejected where the declared func type is expected (CS1503). Such an arm always
 			// needs the declared result type stated.
+			//
+			// So does a forward that C# converts by itself, an interface to `any` or a defined slice to its
+			// unnamed type: the call's own tuple is the lambda's natural type, `Func<(ClientStream, error)>`
+			// where Go's is `func() (any, error)`. grpc's health/producer.go passes such a literal on, CS1503.
 			hasConvertedForward := false
 
 			// A numeric literal whose natural C# type does not convert, as a TYPE, to its declared
@@ -1556,7 +1560,7 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 				}
 
 				if ret, ok := n.(*ast.ReturnStmt); ok && len(ret.Results) == 1 {
-					if _, needsConversion := v.forwardedReturnNeedsConversion(ret.Results[0], results); needsConversion {
+					if tuple, needsConversion := v.forwardedReturnNeedsConversion(ret.Results[0], results); needsConversion || forwardedTupleDiffers(tuple, results) {
 						hasReturn = true
 						hasConvertedForward = true
 					}
@@ -1884,4 +1888,20 @@ func (v *Visitor) afterOperandHoist(sink *strings.Builder, decls string) string 
 	}
 
 	return decls
+}
+
+// forwardedTupleDiffers reports whether a call's tuple, forwarded whole by a return statement, names a type that
+// is not the declared result's at some position. A nil tuple (no multi-value call) answers false.
+func forwardedTupleDiffers(tuple *types.Tuple, results *types.Tuple) bool {
+	if tuple == nil {
+		return false
+	}
+
+	for i := range tuple.Len() {
+		if !types.Identical(tuple.At(i).Type(), results.At(i).Type()) {
+			return true
+		}
+	}
+
+	return false
 }

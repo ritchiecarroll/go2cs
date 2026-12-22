@@ -877,11 +877,20 @@
   <!-- parenTargets.go; behavioral row ParenthesizedTargets, TestAParenthesizedTargetEmitsAsThePlainOne. Found by the
        account A reviewer, COORD 20261222T185751Z and 190646Z. Also in this seat, text only: Known issues says that a
        single assignment whose target panics does so before the call on its right. -->
+- SEAT claude/p5-same-name-type-alias — **Two imported packages with one name each keep their own type.** When one package
+  imported `google.golang.org/grpc/status` in one file and genproto's `status` in another, a field declared as genproto's
+  `*status.Status` got grpc's type, and the code that read the field did not compile (CS0029). It now has its own type.
+  <!-- src/go2cs/importOperations.go markAliasKeysOfUnpublishedTypes; TestTypeKeepsItsPackageBesideASameNamedAlias. Found
+       in go-control-plane's discovery service, which grpc's xds client reads. -->
 - SEAT claude/p5-socket-options — **Socket options of `golang.org/x/net` work on Linux and macOS.** `SetTTL`,
   `SetMulticastInterface`, `SetControlMessage` and the other options of its `ipv4` and `ipv6` packages stopped the
   program with a `NotImplementedException`. They now reach the operating system.
   <!-- src/go2cs/visitFuncDecl.go linknameForwardBridges, syscall.getsockopt and syscall.setsockopt; behavioral test
        SocketOptionLinknamePull. -->
+- SEAT claude/p5-forwarded-call-result — **A function literal that forwards a call keeps its own result types.** A literal
+  declared `func(…) (any, error)` whose body is `return open()`, where `open` returns another type first, did not compile
+  when it was passed on (CS1503). `google.golang.org/grpc/health` has one.
+  <!-- src/go2cs/convFuncLit.go forwardedTupleDiffers; behavioral test FuncLiteralDeclaredResultIface. -->
 - SEAT claude/g-protobuf-words — **google.golang.org/protobuf reads and writes its messages.** Marshalling, sizing or merging a
   message with a repeated field or an optional enum panicked, and `reflect/protodesc` could not start. protobuf finds each
   field by its offset and reads the first word of a slice as a pointer, a `*Enum` field as `**int32`, and a `[]*Msg` field as
