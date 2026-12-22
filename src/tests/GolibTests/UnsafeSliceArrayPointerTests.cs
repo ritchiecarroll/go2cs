@@ -234,7 +234,9 @@ public class UnsafeSliceArrayPointerTests
         Assert.AreEqual((byte)'Q', (byte)k, "the first rewrite shares");
 
         ж<array<byte>> p = go.array<byte>.AliasPointer(Ꮡ(b, 2), 4);
+        Refused(() => _ = p.Value, "a *[4]uint8 over memory that is not a Go array has no array<T> to dereference");
         Refused(() => _ = p.Value, "slice the pointer, p[:], and use the slice");
+        Refused(() => p.Value[3]++, "p[i], *p and a range over p are refused");
         p.slice()[1] = (byte)'R';
         Assert.AreEqual((byte)'R', b[3], "and so does the second's");
     }

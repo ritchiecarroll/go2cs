@@ -4565,7 +4565,7 @@ public static partial class builtin
         // An int or a string against anything else is the common mismatch, and never such a pair: it skips the lookup.
         if (twoLifts && (left is nint or @string || right is nint or @string || !leftType.IsValueType || !rightType.IsValueType ||
             !GoReflect.AreIdenticalAnonymousStructs(leftType, rightType)))
-            return false;
+            return PointerBoxes.OnePointer(left, right); // one Go pointer type is held by boxes of several classes
 
         // Go's `==` on two interface values PANICS when their shared dynamic type has no equal
         // algorithm — "runtime error: comparing uncomparable type map[string]int" — and the C#

@@ -162,7 +162,9 @@ internal sealed class NativePointerArrayBox<E> : ж<array<ж<E>>>, INativeWordAr
     internal override nuint NativeIdentity => m_nativeAddr;
 
     /// <inheritdoc/>
-    public override int GetHashCode() => m_nativeAddr.GetHashCode();
+    public override int GetHashCode() => DerivedPlaces.HashOf(this, m_nativeAddr);
+
+    private protected override nint PointeeArrayLength => m_words.Length;
 }
 
 /// <summary>

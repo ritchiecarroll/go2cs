@@ -212,10 +212,10 @@ public class CastOutwardContainerTests
     }
 
     [TestMethod]
-    public void AFirstFieldReadAsALargerTypeOfAnotherLayoutAliasesTheContainerButIsNotItsPointer()
+    public void AFirstFieldReadAsALargerTypeOfAnotherLayoutIsTheContainersPointer()
     {
-        // Disclosed (docs/KnownIssues.md): FPair does not start with an int, so this is not a prefix downcast and the cast
-        // keeps its address route. Reads and writes reach p as in Go; the pointer is not Go's, which equals both below.
+        // FPair does not start with an int, so this is not a prefix downcast and the cast keeps its address route. Reads and
+        // writes reach p as in Go, and so does the pointer: it is p's own place (DerivedPlaces.cs; unequal until 2026-12-22).
         heap(new Point { A = 3, B = 4 }, out ж<Point> p);
         ж<nint> a = p.of(Point.ᏑA);
 
@@ -228,8 +228,9 @@ public class CastOutwardContainerTests
 
         ж<FPair> whole = p.Reinterpret<Point, FPair>();
         reflect.Value newAt = reflect.NewAt(reflect.TypeOf(new FPair()), @unsafe.Pointer.FromPinnedBox(a));
-        Assert.IsFalse(cast == whole, "PINNED, Go answers true: (*FPair)(unsafe.Pointer(&p.A)) == (*FPair)(unsafe.Pointer(p))");
-        Assert.IsFalse(cast.Equals(newAt.Interface()), "PINNED, Go answers true: the cast == NewAt's pointer");
+        Assert.IsTrue(cast == whole && whole == cast, "(*FPair)(unsafe.Pointer(&p.A)) == (*FPair)(unsafe.Pointer(p))");
+        Assert.AreEqual(whole.GetHashCode(), cast.GetHashCode(), "one pointer hashes alike");
+        Assert.IsTrue(cast.Equals(newAt.Interface()), "the cast == NewAt's pointer");
         Assert.AreEqual(whole, newAt.Interface(), "the workaround: the struct's own pointer is NewAt's");
     }
 
