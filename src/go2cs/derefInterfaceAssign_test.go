@@ -72,7 +72,7 @@ func main() {
 	}
 
 	// Controls: an interface-typed value is not wrapped again; an empty-interface target is untouched.
-	if !strings.Contains(cs, "(p).ValueSlot = other;") {
+	if !strings.Contains(cs, "p.ValueSlot = other;") {
 		t.Errorf("an interface-typed value must not be wrapped:\n%s", cs)
 	}
 

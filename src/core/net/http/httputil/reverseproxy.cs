@@ -987,7 +987,7 @@ internal static partial void handleUpgradeResponse⁔(/*this*/ ж<ReverseProxy> 
         evalᴛ11(rw, Ꮡreq, evalᴛ12);
         return;
     }
-    var errΔ2 = brw.Value.Writer.Value.Flush(); if (errΔ2 != nil) {
+    var errΔ2 = brw.Value.Writer.Flush(); if (errΔ2 != nil) {
         var evalᴛ13 = Ꮡp.getErrorHandler();
         var evalᴛ14 = fmt.Errorf("response flush: %v"u8, errΔ2);
         evalᴛ13(rw, Ꮡreq, evalᴛ14);

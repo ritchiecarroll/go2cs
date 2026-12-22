@@ -721,10 +721,10 @@ func (v *Visitor) unaliasedSliceViewRefusal(sliceExpr *ast.SliceExpr, conversion
 	elemName := convertToCSTypeName(v.getAliasQualifiedTypeName(array.Elem(), false))
 	position := v.fset.Position(sliceExpr.Pos())
 
-	reason := fmt.Sprintf("go2cs: a slice view (*[N]%s)(p)[...] has no aliasing door for its operand (%s:%d)",
+	reason := fmt.Sprintf("go2cs: a slice view (*[N]%s)(p)[...] cannot share its operand's memory (%s:%d)",
 		types.TypeString(array.Elem(), types.RelativeTo(v.pkg)), filepath.Base(position.Filename), position.Line)
 
-	v.showWarning("a slice of a pointer-to-array conversion at line %d has no aliasing door for its operand: it is refused at run time", position.Line)
+	v.showWarning("a slice of a pointer-to-array conversion at line %d cannot share its operand's memory: it is refused at run time", position.Line)
 
 	return fmt.Sprintf("(false ? default(slice<%s>) : throw %s(%s))", elemName, v.golibCall("panic"), strconv.Quote(reason))
 }

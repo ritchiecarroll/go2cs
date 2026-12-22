@@ -201,7 +201,7 @@ namespace go;
 
     /// <summary>
     /// Runs <paramref name="invoke"/> with every token argument that resolves to a marshallable box
-    /// replaced by the address of a Go-layout native copy, and decodes each copy back afterwards.
+    /// replaced by the address of a Go-layout native copy, and decodes each record the callee changed back afterwards.
     /// </summary>
     private static TResult marshalCall<TState, TResult>(Span<nuint> args, bool nilPointersAsZero, TState state, delegate*<TState, ReadOnlySpan<nuint>, TResult> invoke)
     {
@@ -289,13 +289,14 @@ namespace go;
                         continue;
 
                     nuint runSize = shape.Size * (nuint)count;
-                    nint runBuffer = (nint)NativeMemory.AlignedAlloc(runSize, 16);
+                    nint runBuffer = (nint)NativeMemory.AlignedAlloc(2 * runSize, 16);
                     buffers[i] = runBuffer;
                     NativeMemory.Clear((void*)runBuffer, runSize);
 
                     for (int k = 0; k < count; k++)
                         encode(backing.GetValue(start + k)!, type, (byte*)runBuffer + (nuint)k * shape.Size);
 
+                    snapshot((byte*)runBuffer, runSize);
                     runs[i] = backing;
                     runStarts[i] = start;
                     runCounts[i] = count;
@@ -310,11 +311,12 @@ namespace go;
                 if (shape.HasPointerWords && !pointerWordsAreNil(value, type))
                     continue;
 
-                nint buffer = (nint)NativeMemory.AlignedAlloc(shape.Size, 16);
+                nint buffer = (nint)NativeMemory.AlignedAlloc(2 * shape.Size, 16);
                 buffers[i] = buffer;
                 NativeMemory.Clear((void*)buffer, shape.Size);
 
                 encode(value, type, (byte*)buffer);
+                snapshot((byte*)buffer, shape.Size);
 
                 boxes[i] = box;
                 types[i] = type;
@@ -325,15 +327,24 @@ namespace go;
 
             for (int i = 0; i < args.Length; i++)
             {
-                // A run comes back element by element, success or failure, as one record's copy does.
+                // A run comes back element by element, success or failure, as one record's copy does. A record the
+                // callee left alone is not written back: a run reaches the end of its backing, which is more than the
+                // callee was told of, and another goroutine can be writing there while the call blocks (a slice of
+                // RawSockaddrAny with an element for each reader).
                 if (runs[i] is Array backing)
                 {
                     nuint stride = shapeOf(types[i]!, nilPointersAsZero).Size;
+                    byte* given = (byte*)buffers[i] + stride * (nuint)runCounts[i];
 
                     for (int k = 0; k < runCounts[i]; k++)
                     {
+                        nuint offset = (nuint)k * stride;
+
+                        if (!changed((byte*)buffers[i] + offset, given + offset, stride))
+                            continue;
+
                         object element = backing.GetValue(runStarts[i] + k)!;
-                        decode(element, types[i]!, (byte*)buffers[i] + (nuint)k * stride);
+                        decode(element, types[i]!, (byte*)buffers[i] + offset);
                         backing.SetValue(element, runStarts[i] + k);
                     }
 
@@ -341,6 +352,11 @@ namespace go;
                 }
 
                 if (boxes[i] is not { } box)
+                    continue;
+
+                nuint size = shapeOf(types[i]!, nilPointersAsZero).Size;
+
+                if (!changed((byte*)buffers[i], (byte*)buffers[i] + size, size))
                     continue;
 
                 object value = ReadPointerSlot(box)!;
@@ -359,6 +375,10 @@ namespace go;
             }
         }
     }
+
+    // Keeps the bytes the callee is given in the second half of the allocation at `buffer`, so that the decode can tell
+    // what the callee changed.
+    private static void snapshot(byte* buffer, nuint size) => Buffer.MemoryCopy(buffer, buffer + size, size, size);
 
     // The earlier argument whose run is over this backing, or -1.
     private static int runOf(ArgumentBoxes runs, int before, Array backing)

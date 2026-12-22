@@ -199,6 +199,10 @@ func (v *Visitor) convIdent(ident *ast.Ident, context IdentContext) string {
 	// The base of an instantiation of a generic type declared in a function (`LS[int]{1}`) arrives here from an
 	// index expression, without isType.
 	if _, isTypeName := v.info.Uses[ident].(*types.TypeName); isTypeName {
+		if name, ok := v.genericAliasUse(ident); ok {
+			return name
+		}
+
 		if liftedName, ok := v.liftedGenericName(v.getIdentType(ident)); ok {
 			return liftedName
 		}

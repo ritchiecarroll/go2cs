@@ -108,12 +108,12 @@ public static partial class builtin
             // it travelled through — Task.Wait's AggregateException, reflection's
             // TargetInvocationException. A Go panic is a Go panic whatever wrapped it in transit,
             // and reporting the wrapper instead is what made an escaped panic print a CLR dump.
-            // Go's fatal "concurrent map writes", or "concurrent map read and map write" (runtime.fatal, exit 2, no
-            // recover): .NET's Dictionary noticed a go.map used by two goroutines at once, or the race corrupted the table
-            // and the next resize failed inside it. Ahead of the panic path, which adopts none of these and would print
-            // the .NET exception. Nothing on the map's hot path pays for this.
+            // Go's fatal errors (exit 2, no recover), ahead of the panic path, which would print the .NET exception: a map
+            // that two goroutines used at once (FatalReport.ConcurrentMapFault says how), and a Debug golib's deadlock.
             if (go.golib.FatalReport.ConcurrentMapFault(ex) is { } mapFault)
                 go.golib.FatalReport.Fatal(mapFault, userFault: true);
+            else if (ex is go.golib.GoFatalException fatal)
+                go.golib.FatalReport.ReportDeadlock(fatal.Text);
 
             if (CrashReport.TryUnwrapPanic(ex, out PanicException? panic, out Exception? thrown))
             {
@@ -311,9 +311,8 @@ public static partial class builtin
         // which keeps the nil and counts a non-default event. That rule is runtime.gopanic's, and golib
         // sits below the runtime and cannot name PanicNilError, so the runtime registers it here
         // (panicvalues_impl.cs -- the same inversion as RuntimeErrorPanic.IntegerDivideByZeroValue).
-        // With no runtime loaded the nil stays nil, the pre-1.21 behavior.
-        if (state is null && NilPanicValue is { } nilPanicValue)
-            state = nilPanicValue();
+        // With no runtime loaded golib's own PanicNilError stands in.
+        state ??= NilPanicValue is { } nilPanicValue ? nilPanicValue() : new golib.fallback.runtime_package.PanicNilError();
 
         // An explicit panic: runtime.Callers splices gopanic straight over its site (PanicFaultKind).
         return new PanicException(state is string s ? (@string)s : state) { FaultKind = PanicFaultKind.Explicit, StringSource = state as string };
@@ -321,7 +320,8 @@ public static partial class builtin
 
     /// <summary>
     /// The value <c>panic(nil)</c> carries -- registered by the runtime package, which owns Go's rule
-    /// (a <c>*PanicNilError</c>, or nil under GODEBUG=panicnil=1). Null until the runtime is loaded.
+    /// (a <c>*PanicNilError</c>, or nil under GODEBUG=panicnil=1). Null in a program that never loads the runtime, where golib's
+    /// own value stands in.
     /// </summary>
     public static Func<object?>? NilPanicValue { get; set; }
 
@@ -426,7 +426,7 @@ public static partial class builtin
     /// The panic is read here, at the <c>defer</c>: once the function's own deferred calls run,
     /// <see cref="GoFrame.Run"/> has put its own panic, or none, in that place.
     /// </remarks>
-    public static Action deferredRecover(bool calledByDefer = true)
+    [EditorBrowsable(EditorBrowsableState.Never)] public static Action deferredRecover(bool calledByDefer = true)
     {
         if (!calledByDefer || GoThreadState.Current.RecoverablePanic is not { Recovered: false } panic)
             return static () => { };
@@ -446,7 +446,7 @@ public static partial class builtin
     /// </summary>
     /// <returns>The call to register.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-    public static Action deferredRecoverChecked() =>
+    [EditorBrowsable(EditorBrowsableState.Never)] public static Action deferredRecoverChecked() =>
         deferredRecover(GoThreadState.Current.RecoverablePanic is { Recovered: false } && isDeferMachinery(new System.Diagnostics.StackFrame(2, false)));
 
     /// <summary>
@@ -3205,7 +3205,7 @@ public static partial class builtin
     /// (slice-array-addr-dims M2, ruled 2026-12-07T07:20Z). With no dims it is
     /// <see cref="heap{T}(out ж{T})"/>.
     /// </remarks>
-    public static ref T heap<T>(out ж<T> pointer, params long[] dims)
+    [EditorBrowsable(EditorBrowsableState.Never)] public static ref T heap<T>(out ж<T> pointer, params long[] dims)
     {
         pointer = dimsBoxOf(GoZeroUnchecked<T>(), dims);
         return ref pointer.ValueSlot;
@@ -3350,7 +3350,7 @@ public static partial class builtin
     /// distinct NAME rather than an overload, because <see cref="@new{T}(object[])"/> already takes a params list. With
     /// no dims it is <see cref="@new{T}()"/>.
     /// </remarks>
-    public static ж<T> @newOfDims<T>(params long[] dims)
+    [EditorBrowsable(EditorBrowsableState.Never)] public static ж<T> @newOfDims<T>(params long[] dims)
     {
         return dimsBoxOf(GoZero<T>(), dims);
     }
@@ -4080,7 +4080,7 @@ public static partial class builtin
             s_tryTypeAssertDefinition.MakeGenericMethod(assertedType));
 
         object?[] args = [target, null];
-        bool matched = (bool)closedAssert.Invoke(null, args)!;
+        bool matched = (bool)closedAssert.Invoke(null, BindingFlags.DoNotWrapExceptions, null, args, null)!;
 
         value = matched ? args[1] : null;
         return matched && value is not null;
@@ -4273,7 +4273,7 @@ public static partial class builtin
     /// <c>.array(length)</c> projection does, and only for an element whose <c>default(T)</c> is the Go zero value;
     /// an element whose zero value must be constructed keeps the projection that takes an element factory.
     /// </remarks>
-    public static array<T> array<T>(nint length, T[] source)
+    [EditorBrowsable(EditorBrowsableState.Never)] public static array<T> array<T>(nint length, T[] source)
     {
         return source.array((int)length);
     }

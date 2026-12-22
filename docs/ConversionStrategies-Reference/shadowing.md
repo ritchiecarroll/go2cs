@@ -1547,6 +1547,10 @@ honored — a type entry resolves to a `pkgꓸName` global-using alias, which is
 
 An assignment through a dot import (`Count = 5`, where `Count` is a variable of the imported package) stores in that
 package's variable. It is never a declaration, although the assigning package holds no name of its own for the variable.
+The address of such a variable, of a field or of an array element in it, and the receiver of a method call on it, go
+through the box that the imported package declares: `&Count` is `ᏑCount`, as `&lib.Count` is `lib.ᏑCount`. A variable of
+a pointer or an interface type has no such box, so its address is the address of a copy in both forms
+([Limitations](../Limitations.md#what-converts-but-doesnt-behave-exactly-like-go)).
 (Guarded by the `DotImportVariableAssign` behavioral test.)
 
 ## A module hosted under `go.` shadows the root namespace the way a `go/*` import does

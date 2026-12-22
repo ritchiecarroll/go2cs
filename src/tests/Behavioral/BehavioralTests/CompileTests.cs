@@ -391,6 +391,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckBlankTypeParam() => CheckTarget("BlankTypeParam");
 
     [TestMethod]
+    public void CheckBoolTypeParam() => CheckTarget("BoolTypeParam");
+
+    [TestMethod]
     public void CheckBoxedMapFieldWrite() => CheckTarget("BoxedMapFieldWrite");
 
     [TestMethod]
@@ -611,6 +614,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckCompositeLiteralElements() => CheckTarget("CompositeLiteralElements");
+
+    [TestMethod]
+    public void CheckConstantOperandKinds() => CheckTarget("ConstantOperandKinds");
 
     [TestMethod]
     public void CheckConstComplementFloatContext() => CheckTarget("ConstComplementFloatContext");
@@ -1258,6 +1264,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckForeignGenericEmbedField() => CheckTarget("ForeignGenericEmbedField");
 
     [TestMethod]
+    public void CheckForeignGenericInstantiations() => CheckTarget("ForeignGenericInstantiations");
+
+    [TestMethod]
     public void CheckForeignGenericOpenInterfaceCast() => CheckTarget("ForeignGenericOpenInterfaceCast");
 
     [TestMethod]
@@ -1471,6 +1480,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckGenericEmbedPromotion() => CheckTarget("GenericEmbedPromotion");
 
     [TestMethod]
+    public void CheckGenericEmptyInterface() => CheckTarget("GenericEmptyInterface");
+
+    [TestMethod]
     public void CheckGenericFieldNamedLikeTypeParam() => CheckTarget("GenericFieldNamedLikeTypeParam");
 
     [TestMethod]
@@ -1484,6 +1496,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckGenericFuncInstantiationArg() => CheckTarget("GenericFuncInstantiationArg");
+
+    [TestMethod]
+    public void CheckGenericFuncLocalIdentity() => CheckTarget("GenericFuncLocalIdentity");
 
     [TestMethod]
     public void CheckGenericFuncLocalNodes() => CheckTarget("GenericFuncLocalNodes");
@@ -1718,6 +1733,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckGoSyntaxIfaceFieldPointer() => CheckTarget("GoSyntaxIfaceFieldPointer");
+
+    [TestMethod]
+    public void CheckGoTestProgramShapes() => CheckTarget("GoTestProgramShapes");
 
     [TestMethod]
     public void CheckGoUntypedConstArg() => CheckTarget("GoUntypedConstArg");
@@ -2216,6 +2234,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckMethodExpression() => CheckTarget("MethodExpression");
+
+    [TestMethod]
+    public void CheckMethodExprInPlaceType() => CheckTarget("MethodExprInPlaceType");
 
     [TestMethod]
     public void CheckMethodGroupGenericArg() => CheckTarget("MethodGroupGenericArg");
@@ -3499,7 +3520,13 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckReceiverShadowsImport() => CheckTarget("ReceiverShadowsImport");
 
     [TestMethod]
+    public void CheckRecoverHostRefusal() => CheckTarget("RecoverHostRefusal");
+
+    [TestMethod]
     public void CheckRecoverInHelper() => CheckTarget("RecoverInHelper");
+
+    [TestMethod]
+    public void CheckRecoverWithoutRuntime() => CheckTarget("RecoverWithoutRuntime");
 
     [TestMethod]
     public void CheckRecvArrayFieldElementAddress() => CheckTarget("RecvArrayFieldElementAddress");

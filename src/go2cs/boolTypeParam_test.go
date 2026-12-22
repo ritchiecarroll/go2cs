@@ -1,4 +1,4 @@
-// boolTypeParamNotPin_test.go - Gbtc
+// boolTypeParam_test.go - Gbtc
 // Copyright © 2026 The go2cs Authors. All rights reserved.
 //
 // SPDX-License-Identifier: AGPL-3.0-only
@@ -16,12 +16,10 @@ import (
 	"testing"
 )
 
-// TestBoolTypeParamNotEmissionPinned pins what the converter writes today for `!` and `&&` on values of a type
-// parameter whose type set is bool (`[T ~bool]`). That emission does not compile (C# has no logical operator on a type
-// parameter, and no .NET interface states one), and docs/KnownIssues.md discloses it with the other bool forms. The
-// pin exists so a change to this emission, the fix included, fails here and points at the entry, which must then be
-// updated or retired. The equality beside it (`a == b`, through AreEqual) is the part that already converts and runs.
-func TestBoolTypeParamNotEmissionPinned(t *testing.T) {
+// TestBoolTypeParamConverts reads the emission of `[T ~bool]`: a bool that Go types as T goes through BoolToType<T>, a T that
+// C# needs as a bool through TypeToBool, and a value that is a bool on both sides through neither. The constant is the
+// silent one: AreEqual(v, true) built, and was false for every defined bool type.
+func TestBoolTypeParamConverts(t *testing.T) {
 	isolateConverterPathGlobals(t)
 
 	root := t.TempDir()
@@ -40,8 +38,19 @@ func and[T ~bool](a, b T) T { return a && b }
 
 func same[T ~bool](a, b T) bool { return a == b }
 
+func isTrue[T ~bool](v T) bool { return v == true }
+
+func pick[T ~bool](v T, on bool) (T, bool) {
+	if v {
+		return T(on), bool(v)
+	}
+
+	return on != false, !on
+}
+
 func main() {
-	fmt.Println(not(Flag(true)), and(Flag(true), Flag(false)), same(Flag(true), Flag(true)))
+	fmt.Println(not(Flag(true)), and(Flag(true), Flag(false)), same(Flag(true), Flag(true)), isTrue(Flag(true)))
+	fmt.Println(pick(Flag(true), false))
 }
 `)
 
@@ -72,15 +81,16 @@ func main() {
 	dir := filepath.Join(options.go2csPath, "src", "example.com", "boolnot")
 	main := readGenerated(t, filepath.Join(dir, "main.cs"))
 
-	const entry = "docs/KnownIssues.md#bool-operations-on-a-bool-type-parameter-do-not-compile"
-
 	for _, arm := range []struct {
 		name, want string
 	}{
-		{"the not is written as is", "{ return !a; }"},
-		{"the and is written as is", "{ return a && b; }"},
-		{"the bool set lifts no operator constraint", "where T : /* ~bool */ new()"},
-		{"the equality beside it routes through AreEqual", "{ return AreEqual(a, b); }"},
+		{"not", "{ return builtin.BoolToType<T>(!builtin.TypeToBool(a)); }"},
+		{"and", "{ return builtin.BoolToType<T>(builtin.TypeToBool(a) && builtin.TypeToBool(b)); }"},
+		{"two values", "{ return AreEqual(a, b); }"},
+		{"a constant", "{ return AreEqual(v, builtin.BoolToType<T>(true)); }"},
+		{"a condition", "if (builtin.TypeToBool(v)) {"},
+		{"conversions", "return (builtin.BoolToType<T>(on), builtin.TypeToBool(v));"},
+		{"a bool typed T, and one that is not", `return (builtin.BoolToType<T>(on != false), !on);`},
 	} {
 		if !strings.Contains(main, arm.want) {
 			t.Errorf("%s: missing %s", arm.name, arm.want)
@@ -88,7 +98,6 @@ func main() {
 	}
 
 	if t.Failed() {
-		t.Logf("this emission is disclosed at %s; if it changed, update or retire that entry with this test\nmain.cs:\n%s",
-			entry, main)
+		t.Logf("main.cs:\n%s", main)
 	}
 }

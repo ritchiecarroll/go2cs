@@ -1,25 +1,8 @@
-//******************************************************************************************************
-//  GoReflect.FinalizerBinding.cs - Gbtc
+// GoReflect.FinalizerBinding.cs - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
 //
-//  Copyright © 2026, Grid Protection Alliance.  All Rights Reserved.
-//
-//  Licensed to the Grid Protection Alliance (GPA) under one or more contributor license agreements. See
-//  the NOTICE file distributed with this work for additional information regarding copyright ownership.
-//  The GPA licenses this file to you under the MIT License (MIT), the "License"; you may not use this
-//  file except in compliance with the License. You may obtain a copy of the License at:
-//
-//      http://opensource.org/licenses/MIT
-//
-//  Unless agreed to in writing, the subject software distributed under the License is distributed on an
-//  "AS-IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. Refer to the
-//  License for the specific language governing permissions and limitations.
-//
-//  Code Modification History:
-//  ----------------------------------------------------------------------------------------------------
-//  09/08/2026 - runtime.SetFinalizer's argument rule (COORD ruling, mailbox 7ec93b2b5)
-//       Generated original version of source code.
-//
-//******************************************************************************************************
+// Use of this source code is governed by an MIT-style license
+// that can be found in the LICENSE file.
 
 // Parts of this file are derived from Go, whose notice they carry (license of record: LICENSES/BSD-3-Clause.txt):
 //

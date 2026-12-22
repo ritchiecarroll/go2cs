@@ -35,7 +35,10 @@ import (
 // member is a member of that closed type. Before, D had no entry, so a struct embedding D lost the method silently
 // (go2cs-gen ranked another embed's) or bound nothing (CS1929).
 //
-// Not covered: a generic defined type, and a type declared in a function body (no method holder).
+// A GENERIC defined type's entries (`type G[V any] cache[int, V]`) are generic methods over its own type parameters.
+// Before, G had none, and the adapter of an interface it satisfies bound no method (CS1929).
+//
+// Not covered: a type declared in a function body (no method holder).
 func (v *Visitor) emitDefinedTypePromotedForwarders(typeSpec *ast.TypeSpec, identType types.Type) {
 	named, base, ok := v.definedTypeEntryTypes(typeSpec, identType)
 
@@ -48,6 +51,9 @@ func (v *Visitor) emitDefinedTypePromotedForwarders(typeSpec *ast.TypeSpec, iden
 
 	var holder, typeName, baseName, access string
 
+	// A generic type's entries are generic methods over its own type parameters, as its declared methods are.
+	typeParams, constraints := v.getGenericDefinition(named)
+
 	for i := range pointerSet.Len() {
 		selection := pointerSet.At(i)
 		method, ok := v.definedTypeEntryCandidate(selection)
@@ -59,6 +65,13 @@ func (v *Visitor) emitDefinedTypePromotedForwarders(typeSpec *ast.TypeSpec, iden
 		if typeName == "" {
 			holder = v.suffixHolderOf(named)
 			typeName = convertToCSTypeName(v.getAliasQualifiedTypeName(named, false))
+
+			if typeParams != "" {
+				// The declaration's own name carries its parameters with their constraints (`gdefined[T comparable]`).
+				typeName, _, _ = strings.Cut(typeName, "<")
+				typeName += typeParams
+			}
+
 			baseName = convertToCSTypeName(v.getAliasQualifiedTypeName(base, false))
 			access = getGoAccess(named.Obj().Name())
 		}
@@ -124,18 +137,18 @@ func (v *Visitor) emitDefinedTypePromotedForwarders(typeSpec *ast.TypeSpec, iden
 		// Where the type's methods stay in the package class (methodsStayInPackageClass), the entry is the extension
 		// method itself, as such a type's declared methods are.
 		if holder == "" {
-			v.writeStringLn(v.outputBuilder, "%s%s%s static %s %s(this %s%s) => %s;", promoted, goNameAttr(method.Name(), methodName), methodAccess, resultType, methodName, receiverParameter, params, call)
+			v.writeStringLn(v.outputBuilder, "%s%s%s static %s %s%s(this %s%s)%s => %s;", promoted, goNameAttr(method.Name(), methodName), methodAccess, resultType, methodName, typeParams, receiverParameter, params, constraints, call)
 			continue
 		}
 
-		v.writeStringLn(v.outputBuilder, "internal static %s %s(/*this*/ %s%s) => %s;", resultType, suffixBodyName(methodName), receiverParameter, params, call)
-		v.recordForwarderAttributed(named.Obj().Pos(), holder, methodAccess, false, resultType, methodName, method.Name(), "", "this "+receiverParameter+params, "", signature, nil, promoted)
+		v.writeStringLn(v.outputBuilder, "internal static %s %s%s(/*this*/ %s%s)%s => %s;", resultType, suffixBodyName(methodName), typeParams, receiverParameter, params, constraints, call)
+		v.recordForwarderAttributed(named.Obj().Pos(), holder, methodAccess, false, resultType, methodName, method.Name(), typeParams, "this "+receiverParameter+params, constraints, signature, named.TypeParams(), promoted)
 	}
 }
 
 // definedTypeEntryTypes answers the defined type and the named struct it is defined over when typeSpec declares one that
-// takes Go method set entries (emitDefinedTypePromotedForwarders): a package-level, non-generic `type D Base` over a
-// named struct, non-generic or an instantiation of a generic one.
+// takes Go method set entries (emitDefinedTypePromotedForwarders): a package-level `type D Base` over a named struct,
+// non-generic or an instantiation of a generic one.
 func (v *Visitor) definedTypeEntryTypes(typeSpec *ast.TypeSpec, identType types.Type) (named, base *types.Named, ok bool) {
 	if v.inFunction || typeSpec.Assign.IsValid() {
 		return nil, nil, false
@@ -143,7 +156,7 @@ func (v *Visitor) definedTypeEntryTypes(typeSpec *ast.TypeSpec, identType types.
 
 	named, ok = identType.(*types.Named)
 
-	if !ok || named.TypeParams().Len() > 0 {
+	if !ok {
 		return nil, nil, false
 	}
 
@@ -210,9 +223,12 @@ func (v *Visitor) definedTypeEntryMethods(typeSpec *ast.TypeSpec, identType type
 // first field, the origin of the instantiation's (`type D Gn[int]`), since an instantiation's struct is its own
 // type; before, D's method expressions spelled no entry (CS0103 on the declaration's file class).
 func (v *Visitor) definedTypeHasPromotedEntry(named *types.Named, method *types.Func) bool {
-	if named == nil || method == nil || named.TypeParams().Len() > 0 || named.TypeArgs().Len() > 0 {
+	if named == nil || method == nil {
 		return false
 	}
+
+	// An instantiation has the entries of the generic type it instantiates.
+	named, method = named.Origin(), method.Origin()
 
 	if !method.Exported() && method.Pkg() != named.Obj().Pkg() {
 		return false

@@ -347,16 +347,15 @@ internal interface IErrorTarget
         DynamicallyAccessedMemberTypes.NonPublicFields
     )] T>(this error target, out T result)
     {
-        try
+        // The two routes of the panicking form above, each asked for its answer: a panic out of here is a refusal of
+        // golib's, never a failed assertion, and is not to be answered with false.
+        if (target is error<T> carrier)
         {
-            result = target._<T>();
+            result = builtin.AssertedCopy(carrier.Target);
             return true;
         }
-        catch (PanicException)
-        {
-            result = default!;
-            return false;
-        }
+
+        return builtin._<T>(target, out result!);
     }
 
     // Runtime-Type form of the assert above. It shares the same machinery for the same reason:
@@ -366,32 +365,34 @@ internal interface IErrorTarget
     // carrier.)
     public static object? _(this error target, Type type)
     {
-        if (target is IErrorTarget errorTarget &&
-            target.GetType() is { IsGenericType: true } carrierType &&
-            carrierType.GetGenericTypeDefinition() == typeof(error<>) &&
-            carrierType.GetGenericArguments()[0] == type)
-        {
-            return errorTarget.TargetObject;
-        }
-
-        if (TryTypeAssert(target, type, out object? value))
+        if (TryAssert(target, type, out object? value))
             return value;
 
         throw RuntimeErrorPanic.TypeAssertion(typeof(error), target, type);
     }
 
-    public static bool _(this error target, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)] Type type, out object? result)
+    // Both runtime-Type forms' answer: false is a failed assertion, and a refusal of golib's leaves as the panic it is.
+    private static bool TryAssert(error target, Type type, out object? value)
     {
-        try
+        if (target is IErrorTarget errorTarget &&
+            target.GetType() is { IsGenericType: true } carrierType &&
+            carrierType.GetGenericTypeDefinition() == typeof(error<>) &&
+            carrierType.GetGenericArguments()[0] == type)
         {
-            result = target._(type);
+            value = errorTarget.TargetObject;
             return true;
         }
-        catch (PanicException)
-        {
-            result = type.IsValueType ? Activator.CreateInstance(type) : null;
-            return false;
-        }
+
+        return TryTypeAssert(target, type, out value);
+    }
+
+    public static bool _(this error target, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)] Type type, out object? result)
+    {
+        if (TryAssert(target, type, out result))
+            return true;
+
+        result = type.IsValueType ? Activator.CreateInstance(type) : null;
+        return false;
     }
 }
 

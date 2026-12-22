@@ -69,7 +69,7 @@ internal static (inlineUnwinder, inlineFrame) newInlineUnwinder(funcInfo f, uint
     if (inldata == nil) {
         return (new inlineUnwinder(f: f), new inlineFrame(pc: pc, index: -1));
     }
-    var inlTree = @unsafe.Pointer.To<array<inlinedCall>>(inldata);
+    var inlTree = @unsafe.Pointer.ToArrayOf<inlinedCall>(inldata, 1048576);
     var u = new inlineUnwinder(f: f, inlTree: inlTree);
     var evalᴛ1 = u.resolveInternal(pc);
     return (u, evalᴛ1);

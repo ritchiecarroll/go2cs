@@ -56,7 +56,7 @@ public static class GoShapeWitness
                 string goInterface = GoReflect.GoTypeName(type);
                 throw RuntimeErrorPanic.PlainError(member is null ?
                     $"shape witness: {goInterface} has no method {method}" :
-                    $"shape witness: {goInterface}'s method {method} has no arm of the witness's signature");
+                    $"shape witness: {goInterface}'s method {method} has no overload with the witness's signature");
             }
 
             Interlocked.CompareExchange(ref slot, typedDispatch, null);
@@ -74,7 +74,7 @@ public static class GoShapeWitness
 
             throw RuntimeErrorPanic.PlainError(arm is null ?
                 $"shape witness: {goType} has no method {method} in its generated method set" :
-                $"shape witness: {goType}'s method {method} has no arm of the witness's signature");
+                $"shape witness: {goType}'s method {method} has no overload with the witness's signature");
         }
 
         Interlocked.CompareExchange(ref slot, typed, null);

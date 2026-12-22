@@ -480,12 +480,16 @@
     <Project Path="tests/Behavioral/FuncLiteralAfterCallInSlice/FuncLiteralAfterCallInSlice.csproj" />
     <Project Path="tests/Behavioral/FuncNamedMain/FuncNamedMain.csproj" />
     <Project Path="tests/Behavioral/GeneratedSuffixGoFile/GeneratedSuffixGoFile.csproj" />
+    <Project Path="tests/Behavioral/GenericEmptyInterface/GenericEmptyInterface.csproj" />
+    <Project Path="tests/Behavioral/GenericEmptyInterface/lib/GenericEmptyInterface.lib.csproj" />
+    <Project Path="tests/Behavioral/GenericFuncLocalIdentity/GenericFuncLocalIdentity.csproj" />
     <Project Path="tests/Behavioral/GenericFuncLocalNodes/GenericFuncLocalNodes.csproj" />
     <Project Path="tests/Behavioral/GenericHomePairs/GenericHomePairs.csproj" />
     <Project Path="tests/Behavioral/GenericHomePairs/lib/GenericHomePairs.lib.csproj" />
     <Project Path="tests/Behavioral/GenericInterfaceBelowEmbeds/GenericInterfaceBelowEmbeds.csproj" />
     <Project Path="tests/Behavioral/GenericLocalTypeNames/GenericLocalTypeNames.csproj" />
     <Project Path="tests/Behavioral/GenericUnsafeLayout/GenericUnsafeLayout.csproj" />
+    <Project Path="tests/Behavioral/GoTestProgramShapes/GoTestProgramShapes.csproj" />
     <Project Path="tests/Behavioral/GenericStringConstConcatArg/GenericStringConstConcatArg.csproj" />
     <Project Path="tests/Behavioral/GotoLoopVariables/GotoLoopVariables.csproj" />
     <Project Path="tests/Behavioral/HexFloatComplex/HexFloatComplex.csproj" />
@@ -586,6 +590,7 @@
     <Project Path="tests/Behavioral/BlankNamedReturn/BlankNamedReturn.csproj" />
     <Project Path="tests/Behavioral/BlankReceiverTypeParam/BlankReceiverTypeParam.csproj" />
     <Project Path="tests/Behavioral/BlankTypeParam/BlankTypeParam.csproj" />
+    <Project Path="tests/Behavioral/BoolTypeParam/BoolTypeParam.csproj" />
     <Project Path="tests/Behavioral/BoxedMapFieldWrite/BoxedMapFieldWrite.csproj" />
     <Project Path="tests/Behavioral/BuildInfoSettings/BuildInfoSettings.csproj" />
     <Project Path="tests/Behavioral/BuiltinShadowLocal/BuiltinShadowLocal.csproj" />
@@ -696,6 +701,7 @@
     <Project Path="tests/Behavioral/ConstStepPastInt64/ConstStepPastInt64.csproj" />
     <Project Path="tests/Behavioral/ConstSubexprOverflow/ConstSubexprOverflow.csproj" />
     <Project Path="tests/Behavioral/ConstantFidelity/ConstantFidelity.csproj" />
+    <Project Path="tests/Behavioral/ConstantOperandKinds/ConstantOperandKinds.csproj" />
     <Project Path="tests/Behavioral/ConstrainedSliceParamInPlace/ConstrainedSliceParamInPlace.csproj" />
     <Project Path="tests/Behavioral/ConstraintAliases/ConstraintAliases.csproj" />
     <Project Path="tests/Behavioral/ConstraintAliases/cmplib/ConstraintAliases.cmplib.csproj" />
@@ -726,6 +732,7 @@
     <Project Path="tests/Behavioral/InlineConstraintLift/InlineConstraintLift.csproj" />
     <Project Path="tests/Behavioral/NewExpr/NewExpr.csproj" />
     <Project Path="tests/Behavioral/RawStringLineEndings/RawStringLineEndings.csproj" />
+    <Project Path="tests/Behavioral/RecoverWithoutRuntime/RecoverWithoutRuntime.csproj" />
     <Project Path="tests/Behavioral/ReflectCopyArrayElements/ReflectCopyArrayElements.csproj" />
     <Project Path="tests/Behavioral/ReflectDefinedArraySlices/ReflectDefinedArraySlices.csproj" />
     <Project Path="tests/Behavioral/RootPackageName/RootPackageName.csproj" />
@@ -929,6 +936,8 @@
     <Project Path="tests/Behavioral/ForeignGenericClosedAdapterPairs/lib/ForeignGenericClosedAdapterPairs.lib.csproj" />
     <Project Path="tests/Behavioral/ForeignGenericEmbedField/ForeignGenericEmbedField.csproj" />
     <Project Path="tests/Behavioral/ForeignGenericEmbedField/boxlib/ForeignGenericEmbedField.boxlib.csproj" />
+    <Project Path="tests/Behavioral/ForeignGenericInstantiations/ForeignGenericInstantiations.csproj" />
+    <Project Path="tests/Behavioral/ForeignGenericInstantiations/lib/ForeignGenericInstantiations.lib.csproj" />
     <Project Path="tests/Behavioral/ForeignGenericOpenInterfaceCast/ForeignGenericOpenInterfaceCast.csproj" />
     <Project Path="tests/Behavioral/ForeignGenericOpenInterfaceCast/cache/ForeignGenericOpenInterfaceCast.cache.csproj" />
     <Project Path="tests/Behavioral/ForeignGenericOpenInterfaceCast/lib/ForeignGenericOpenInterfaceCast.lib.csproj" />
@@ -993,6 +1002,7 @@
     <Project Path="tests/Behavioral/ForeignValueSlice/mid/ForeignValueSlice.mid.csproj" />
     <Project Path="tests/Behavioral/ForeignValueTypeConstraint/ForeignValueTypeConstraint.csproj" />
     <Project Path="tests/Behavioral/ForeignValueTypeConstraint/lib/ForeignValueTypeConstraint.lib.csproj" />
+    <Project Path="tests/Behavioral/ForeignValueTypeConstraint/lib/util/ForeignValueTypeConstraint.lib.util.csproj" />
     <Project Path="tests/Behavioral/ForeverWaitWorkersMainReturns/ForeverWaitWorkersMainReturns.csproj" />
     <Project Path="tests/Behavioral/FuncFieldUnexportedType/FuncFieldUnexportedType.csproj" />
     <Project Path="tests/Behavioral/FuncLitArgCapture/FuncLitArgCapture.csproj" />
@@ -1302,6 +1312,7 @@
     <Project Path="tests/Behavioral/MapSamePackageTypes/MapSamePackageTypes.csproj" />
     <Project Path="tests/Behavioral/MethodExprDotImport/MethodExprDotImport.csproj" />
     <Project Path="tests/Behavioral/MethodExprDotImport/mep/MethodExprDotImport.mep.csproj" />
+    <Project Path="tests/Behavioral/MethodExprInPlaceType/MethodExprInPlaceType.csproj" />
     <Project Path="tests/Behavioral/MethodExpression/MethodExpression.csproj" />
     <Project Path="tests/Behavioral/MethodHolderAlias/MethodHolderAlias.csproj" />
     <Project Path="tests/Behavioral/MethodHolderAlias/geom/MethodHolderAlias.geom.csproj" />
@@ -1750,6 +1761,7 @@
     <Project Path="tests/Behavioral/ReceiverFieldMethodCall/ReceiverFieldMethodCall.csproj" />
     <Project Path="tests/Behavioral/ReceiverNestedFieldAddress/ReceiverNestedFieldAddress.csproj" />
     <Project Path="tests/Behavioral/ReceiverPointerValue/ReceiverPointerValue.csproj" />
+    <Project Path="tests/Behavioral/RecoverHostRefusal/RecoverHostRefusal.csproj" />
     <Project Path="tests/Behavioral/RecoverInHelper/RecoverInHelper.csproj" />
     <Project Path="tests/Behavioral/ReexecArgv0Token/ReexecArgv0Token.csproj" />
     <Project Path="tests/Behavioral/RefLoweredDeferChain/RefLoweredDeferChain.csproj" />

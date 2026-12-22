@@ -104,10 +104,10 @@ public class ByteSeqTypeParamConversionTests
     [TestMethod]
     public void ATypeWithNoWrapperIsRefusedByName()
     {
-        NotSupportedException fromString = Assert.ThrowsException<NotSupportedException>(() => builtin.ByteSeqToType<Bytes>((@string)"a"));
+        PanicException fromString = Assert.ThrowsException<PanicException>(() => builtin.ByteSeqToType<Bytes>((@string)"a"));
         StringAssert.Contains(fromString.Message, "ByteSeqToType");
         StringAssert.Contains(fromString.Message, nameof(Bytes));
 
-        Assert.ThrowsException<NotSupportedException>(() => builtin.ByteSeqToType<Bytes>(new byte[] { 1 }.slice()));
+        Assert.ThrowsException<PanicException>(() => builtin.ByteSeqToType<Bytes>(new byte[] { 1 }.slice()));
     }
 }

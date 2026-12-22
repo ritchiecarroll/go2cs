@@ -31,7 +31,7 @@ public static partial class builtin
     public static T structcast<TSource, T>(TSource value) where TSource : struct where T : struct
     {
         if (!PointerExtensions.ReinterpretAliasesStorage<TSource, T>.Value)
-            throw new NotSupportedException($"conversion of {GoReflect.GoTypeName(typeof(TSource))} to {GoReflect.GoTypeName(typeof(T))}: the two C# structs do not hold their fields alike");
+            throw new PanicException($"go2cs: conversion of {GoReflect.GoTypeName(typeof(TSource))} to {GoReflect.GoTypeName(typeof(T))}: the two C# structs do not hold their fields alike");
 
         return Unsafe.As<TSource, T>(ref value);
     }

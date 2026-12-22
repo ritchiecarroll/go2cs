@@ -60,7 +60,7 @@ namespace go;
         slice<T> s => s.slice(low, high),
         array<T> a => new slice<T>(a, low, high),
         ISlice<T> view => new slice<T>(view).slice(low, high),
-        _ => throw new InvalidOperationException($"SliceWindow: unsupported container {GetType()}")
+        _ => throw new PanicException($"go2cs: SliceWindow: unsupported container {GetType()}")
     };
 
     object IGoReflectSequence.ReflectWindow(nint low, nint high, nint max) => this switch
@@ -68,7 +68,7 @@ namespace go;
         slice<T> s => s.Reslice(low, high, max),
         array<T> a => new slice<T>((T[])a, low, high, max),
         ISlice<T> view => new slice<T>(view).Reslice(low, high, max),
-        _ => throw new InvalidOperationException($"SliceWindow: unsupported container {GetType()}")
+        _ => throw new PanicException($"go2cs: SliceWindow: unsupported container {GetType()}")
     };
 
     object IGoReflectSequence.ReflectElementAlias(int index) => new ElemRefBox<T>((IArray)this, index);
@@ -310,7 +310,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
     /// <returns><see cref="Alias"/>'s window, which copies nothing, or a copy where the slice is a view of other memory and
     /// has no array to share. A read cannot tell the two apart; a write could, so the converter emits
     /// <see cref="Alias"/> for one.</returns>
-    public static array<T> Read(slice<T> source, nint length) =>
+    [EditorBrowsable(EditorBrowsableState.Never)] public static array<T> Read(slice<T> source, nint length) =>
         source.IsNativeBacked ? new array<T>(source, length) : Alias(source, length);
 
     /// <summary>
@@ -327,7 +327,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
     /// <c>N == 0</c> pointer form only, so <paramref name="source"/> is evaluated once; every other length keeps
     /// <c>Ꮡ(array&lt;T&gt;.Alias(s, N))</c>. A non-nil empty slice still converts to a non-nil pointer.
     /// </remarks>
-    public static ж<array<T>> AliasPointer(slice<T> source, nint length)
+    [EditorBrowsable(EditorBrowsableState.Never)] public static ж<array<T>> AliasPointer(slice<T> source, nint length)
     {
         checkArrayConversionLength(source.Length, length);
 
@@ -344,7 +344,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
     /// <param name="length">Go array length <c>N</c>; the slice must be at least this long.</param>
     /// <param name="wrap">The defined type's conversion from <c>array&lt;T&gt;</c>.</param>
     /// <returns>A pointer to the wrapped window, or nil for a nil slice.</returns>
-    public static ж<TArray> AliasPointer<TArray>(slice<T> source, nint length, Func<array<T>, TArray> wrap)
+    [EditorBrowsable(EditorBrowsableState.Never)] public static ж<TArray> AliasPointer<TArray>(slice<T> source, nint length, Func<array<T>, TArray> wrap)
     {
         checkArrayConversionLength(source.Length, length);
 

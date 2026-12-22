@@ -197,7 +197,7 @@ internal static class GeneratorDiagnostics
     public static readonly DiagnosticDescriptor RefusedFuncValueCaller = new(
         id: "GO2CS0014",
         title: "A function refused a twin calls through a func value",
-        messageFormat: "'{0}' calls through a func value but gets no twin ({1}): a func value that can park runs plain here and blocks its carrier",
+        messageFormat: "'{0}' calls through a func value but gets no twin ({1}): a func value that can park runs plain here and blocks a scheduler thread",
         category: "go2cs-gen",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true);
@@ -243,7 +243,7 @@ internal static class GeneratorDiagnostics
     public static readonly DiagnosticDescriptor PartialTwinSet = new(
         id: "GO2CS0018",
         title: "A partial twin set is selected in a package built with twins",
-        messageFormat: "'{0}' changes the twin set; a package built with twins ships the whole set, built one way. Remove '{0}', or set GoTwinsArm=true for a measurement build that does not ship.",
+        messageFormat: "'{0}' changes the twin set; a package built with twins ships the whole set, built one way. Remove '{0}', or set GoTwinsArm=true to allow it in a build that you do not ship.",
         category: "go2cs-gen",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
@@ -255,7 +255,7 @@ internal static class GeneratorDiagnostics
     public static readonly DiagnosticDescriptor StaleParkEntry = new(
         id: "GO2CS0019",
         title: "A weak-member or cut-site entry does nothing",
-        messageFormat: "'{0}' ({1}) is a stale N1 entry: {2}",
+        messageFormat: "'{0}' ({1}) does nothing: {2}",
         category: "go2cs-gen",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true);
@@ -270,7 +270,7 @@ internal static class GeneratorDiagnostics
     public static readonly DiagnosticDescriptor UncoveredFuncValueCall = new(
         id: "GO2CS0020",
         title: "A call through a func value cannot be tested for a twin",
-        messageFormat: "'{0}' calls a func value the twin generator cannot test for a pair ({1}; {2} such call(s)): if the stored function parks, the call holds its carrier",
+        messageFormat: "'{0}' calls a func value the twin generator cannot test for a pair ({1}; {2} such call(s)): if the stored function parks, the call blocks a scheduler thread",
         category: "go2cs-gen",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true);

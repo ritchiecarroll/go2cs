@@ -266,7 +266,7 @@ internal static nint NumMethod⁔(/*this*/ rtype t) {
 // go2cs generated this placeholder — func PkgPath is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
 internal static @string Name⁔(/*this*/ rtype t) {
-    if (!t.Type.Value.HasName()) {
+    if (!t.Type.HasName()) {
         return ""u8;
     }
     @string s = t.String();

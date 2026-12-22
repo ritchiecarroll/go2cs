@@ -1400,7 +1400,9 @@ namespace go.golib;
     /// <para>
     /// A <c>PanicException</c> (or any exception that maps to a Go runtime panic) is NEVER offered to
     /// the policy: a panic crossing a goroutine root keeps its Go-faithful fatal path even under a
-    /// host, because that is what Go does and what the differential oracle must observe.
+    /// host, because that is what Go does and what the differential oracle must observe. The one
+    /// exception is a panic made from a .NET refusal (a <see cref="NotSupportedException"/>): Go raises
+    /// none there, so it is the host's failure and stays one test's.
     /// </para>
     /// </remarks>
     public static void ContainUnhandledExceptions(Action<Exception> policy)
@@ -1696,7 +1698,8 @@ namespace go.golib;
     }
 
     private static bool CanContain(Exception ex) =>
-        Volatile.Read(ref s_containment) is not null && !RuntimeErrorPanic.TryAsPanic(ex, out _);
+        Volatile.Read(ref s_containment) is not null &&
+        (!RuntimeErrorPanic.TryAsPanic(ex, out PanicException? panic) || panic.InnerException is NotSupportedException);
 
     // Hands an escaping panic to the host observer and ALWAYS declines it. Reached only after
     // CanContain has said no, which for a panic is unconditional.

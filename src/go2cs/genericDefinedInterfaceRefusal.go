@@ -94,6 +94,11 @@ func refuseGenericDefinedInterfaces(pkg *packages.Package) *genericDefinedInterf
 				return true
 			}
 
+			// Over the empty interface every use renders `any`, which needs no alias (genericAliasTarget).
+			if named.TypeParams().Len() > 0 && iface.Empty() {
+				return true
+			}
+
 			rhs := types.TypeString(info.TypeOf(typeSpec.Type), types.RelativeTo(pkg.Types))
 			var text string
 

@@ -63,7 +63,7 @@ public static Action OnceFunc(Action f) {
 public static Func<T> OnceValue<T>(Func<T> f) {
     // Use a struct so that there's a single heap allocation.
     ref var d = ref heap<OnceValue_d<T>>(new OnceValue_d<T>(
-        f: f
+        f: f, result: golib.GoTypeArgZero.Of<T>()
     ), out var Ꮡd);
     return [GoFunc("OnceValue[...].func1")] () => {
         Ꮡd.of(OnceValue_d<T>.Ꮡonce).Do([GoFunc("OnceValue[...].func1.1")] () => { GoFrame ᒐ = default; try {
@@ -100,7 +100,7 @@ public static Func<T> OnceValue<T>(Func<T> f) {
 public static Func<(T1, T2)> OnceValues<T1, T2>(Func<(T1, T2)> f) {
     // Use a struct so that there's a single heap allocation.
     ref var d = ref heap<OnceValues_d<T1, T2>>(new OnceValues_d<T1, T2>(
-        f: f
+        f: f, r1: golib.GoTypeArgZero.Of<T1>(), r2: golib.GoTypeArgZero.Of<T2>()
     ), out var Ꮡd);
     return [GoFunc("OnceValues[...].func1")] () => {
         Ꮡd.of(OnceValues_d<T1, T2>.Ꮡonce).Do([GoFunc("OnceValues[...].func1.1")] () => { GoFrame ᒐ = default; try {

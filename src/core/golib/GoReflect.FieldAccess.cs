@@ -203,7 +203,7 @@ public static partial class GoReflect
     private static (bool viaInterface, Type elemType) slotAccessorShape(Type boxType)
     {
         if (!tryPointerBoxShape(boxType, out bool viaInterface, out Type? elemType))
-            throw new InvalidOperationException($"Not a pointer box type: {boxType}");
+            throw new PanicException($"go2cs: reflect: Not a pointer box type: {boxType}");
 
         return (viaInterface, elemType);
     }
@@ -766,7 +766,7 @@ public static partial class GoReflect
         // The box's own element door (trim stage 3c-1): at<E>'s view, publish, bounds panic and element box, for an
         // element type known only at run time, compiled for every ж<T> the program has.
         if (containerBox is not IGoReflectBox box)
-            throw new InvalidOperationException($"ElementAliasBoxOfBox: {containerBox.GetType()} is not a pointer box");
+            throw new PanicException($"go2cs: reflect: ElementAliasBoxOfBox: {containerBox.GetType()} is not a pointer box");
 
         return box.ReflectElementAt(index, elemType);
     }
@@ -787,7 +787,7 @@ public static partial class GoReflect
     private static IGoReflectSequence sequenceOf(object container, Type elemType, string operation)
     {
         if (container is not IGoReflectSequence sequence || sequence.ReflectElementType != elemType)
-            throw new InvalidOperationException($"{operation}: unsupported container {container.GetType()} for element type {elemType}");
+            throw new PanicException($"go2cs: reflect: {operation}: unsupported container {container.GetType()} for element type {elemType}");
 
         return sequence;
     }
@@ -850,11 +850,11 @@ public static partial class GoReflect
             if (extra <= 0)
                 return null;
 
-            throw new InvalidOperationException($"GrowSlice: no slice value to grow for element type {elemType}");
+            throw new PanicException($"go2cs: reflect: GrowSlice: no slice value to grow for element type {elemType}");
         }
 
         if (container is not IGoReflectSlice slice || ((IGoReflectSequence)container).ReflectElementType != elemType)
-            throw new InvalidOperationException($"GrowSlice: unsupported container {container.GetType()} for element type {elemType}");
+            throw new PanicException($"go2cs: reflect: GrowSlice: unsupported container {container.GetType()} for element type {elemType}");
 
         return slice.ReflectGrow(extra);
     }
@@ -864,7 +864,7 @@ public static partial class GoReflect
     private static IGoReflectMap mapOf(object map, Type keyType, Type elemType, string operation)
     {
         if (map is not IGoReflectMap typed || typed.ReflectKeyType != keyType || typed.ReflectElemType != elemType)
-            throw new InvalidOperationException($"{operation}: unsupported map {map.GetType()} for map[{keyType}]{elemType}");
+            throw new PanicException($"go2cs: reflect: {operation}: unsupported map {map.GetType()} for map[{keyType}]{elemType}");
 
         return typed;
     }

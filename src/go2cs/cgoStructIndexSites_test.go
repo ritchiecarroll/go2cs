@@ -117,7 +117,6 @@ func TestCgoStructIndexSitesGoThroughTheElementBox(t *testing.T) {
 		"Ꮡ(nodes, 0).value++;",                                      // ++ on a field through the box
 		"var v = Ꮡ(nodes, 1).GoValue();",                            // a read by value: the box's decode
 		"Ꮡ(nodes, 1).Value = v;",                                    // a store of the whole element: the box's Value
-		"(Ꮡ(nodes, 1).Value) = v;",                                  // the same through parentheses
 		"var w = Ꮡ(vals, 1).GoValue();",                             // an array value's element read by value
 		"(nint)Ꮡ(nodes, 0).value",                                   // a field read through the box
 		".at<C.struct_go2cs_probe_node>(1).value",                   // a pointer to an array: its at<E>(i) box
@@ -141,6 +140,11 @@ func TestCgoStructIndexSitesGoThroughTheElementBox(t *testing.T) {
 		if !strings.Contains(body, want) {
 			t.Errorf("the emission does not hold %q", want)
 		}
+	}
+
+	// `(nodes[1]) = v` is the same store: a target's parentheses are grouping alone (parenTargets.go).
+	if got := strings.Count(body, "Ꮡ(nodes, 1).Value = v;"); got != 2 {
+		t.Errorf("want the store of the whole element twice, plain and through parentheses, got %d", got)
 	}
 
 	// A field read off the box is a generated field property, so the element type is recorded for go2cs-gen.

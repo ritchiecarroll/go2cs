@@ -109,7 +109,8 @@ func foreignValuePositionConverts(signature *types.Signature, typeParam *types.T
 
 // foreignValueBodyAgrees reports whether fn's body answers the same for the interface as for the value: it names the type
 // parameter only where no zero value and no type identity of it comes from the name (foreignValueNameAgrees), converts no
-// container of it to an interface, and hands it on only to generics that agree too.
+// container of it to an interface, does not read its memory through package unsafe, and hands it on only to generics that
+// agree too.
 func (v *Visitor) foreignValueBodyAgrees(fn *types.Func, index int, constraint *types.Named, seen map[methodSetNeedKey]bool) bool {
 	key := methodSetNeedKey{fn: fn, index: index}
 
@@ -147,6 +148,8 @@ func (v *Visitor) foreignValueBodyAgrees(fn *types.Func, index int, constraint *
 		case *ast.FuncLit:
 			signature, ok := info.TypeOf(node).(*types.Signature)
 			agrees = ok && !foreignValueNamedResults(signature, typeParam)
+		case *ast.CallExpr:
+			agrees = !foreignValueReadUnsafely(info, node, typeParam)
 		case *ast.Ident:
 			if typeName, ok := info.Uses[node].(*types.TypeName); ok && typeName.Type() == types.Type(typeParam) {
 				agrees = foreignValueNameAgrees(info, node, parents)
@@ -164,6 +167,32 @@ func (v *Visitor) foreignValueBodyAgrees(fn *types.Func, index int, constraint *
 	})
 
 	return agrees
+}
+
+// foreignValueReadUnsafely reports whether a call asks package unsafe about a value of the type parameter:
+// `unsafe.Sizeof(s)`, or `unsafe.Pointer(&s)` of any pointer to one. The interface has its own size and its own memory.
+func foreignValueReadUnsafely(info *types.Info, call *ast.CallExpr, typeParam *types.TypeParam) bool {
+	if len(call.Args) == 0 {
+		return false
+	}
+
+	arg := info.TypeOf(call.Args[0])
+
+	if info.Types[call.Fun].IsType() {
+		basic, ok := info.TypeOf(call.Fun).Underlying().(*types.Basic)
+		return ok && basic.Kind() == types.UnsafePointer && typeMentionsTypeParam(arg, typeParam, map[types.Type]bool{})
+	}
+
+	selector, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
+
+	if !ok || types.Unalias(arg) != types.Type(typeParam) {
+		return false
+	}
+
+	// Sizeof, Alignof, Offsetof: the rest of package unsafe takes a pointer, a slice or a string.
+	builtin, ok := info.Uses[selector.Sel].(*types.Builtin)
+
+	return ok && builtin.Pkg() == types.Unsafe
 }
 
 // foreignValueNamedResults reports whether a signature names a result whose type holds the type parameter: such a result

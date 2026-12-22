@@ -27,6 +27,7 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("696e746572666163657b526573657428297d", "resetAll_all")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -36,10 +37,16 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<go.DotImportVariableAssign.lib_package.Pt, resetAll_all>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
 // </ImplicitConversions>
+
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(go.DotImportVariableAssign.lib_package.Line))]
+[assembly: GoFieldAccess(typeof(go.DotImportVariableAssign.lib_package.Pt))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -49,7 +56,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAkYlIKCkoKCgoKCgoKCgpKCkoKCkqS0lJKCpICSgICigoLGkoKClIKCgqaigoKCgJKCpMSCgoKCgoKCgoKCpoKCgpKC", "25-25:1;42-42:2;43-43:3;64-64:1", "", "", "", "52:39,53:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAsYlIKCkoKCgoKCgoKCgpKCkoKCkqS0lJKCpICSgICigoLGkoKClIKCgqaigoKCgJKCpMSCgoKCgoKCgoKCppaCgoKigoKCgoKCgoKCgoKCgpKCgoKCgoKCgpKCgoKUgvaigriCgoKSgpI=", "25-25:1;42-42:2;43-43:3;64-64:1;108-111:1", "", "136=Invoke/1/1/3", "", "54:39,55:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -65,6 +72,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface resetAll_all {}
     // </TypeAccessibility>
 
     // Go initializes the packages of a program, then runs main. This program's packages initialize from

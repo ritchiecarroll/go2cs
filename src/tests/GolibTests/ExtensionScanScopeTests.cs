@@ -20,11 +20,22 @@ public class ExtensionScanScopeTests
 
         MethodInfo[] fromGolib = [.. TypeExtensions.GetExtensionMethods()
             .Select(static entry => entry.Item1)
-            .Where(method => method.DeclaringType?.Assembly == golib)];
+            .Where(method => method.DeclaringType?.Assembly == golib && method.DeclaringType != typeof(go.golib.fallback.runtime_package))];
 
         Assert.AreEqual(0, fromGolib.Length,
             $"golib's helpers are not Go methods, yet the scan holds {fromGolib.Length} of them, e.g. " +
             string.Join(", ", fromGolib.Take(3).Select(static method => $"{method.DeclaringType!.Name}.{method.Name}")));
+    }
+
+    // The one class of golib's whose extension methods ARE Go methods: the error values of a program that never loads the
+    // runtime package (RuntimeFallbackErrors.cs), each with Error and RuntimeError.
+    [TestMethod]
+    public void TheScanHoldsTheMethodsOfGolibsOwnRuntimeErrors()
+    {
+        int found = TypeExtensions.GetExtensionMethods()
+            .Count(static entry => entry.Item1.DeclaringType == typeof(go.golib.fallback.runtime_package));
+
+        Assert.AreEqual(10, found);
     }
 
     [TestMethod]

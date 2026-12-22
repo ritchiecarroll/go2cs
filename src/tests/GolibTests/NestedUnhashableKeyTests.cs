@@ -84,6 +84,49 @@ public class NestedUnhashableKeyTests
         StringAssert.Contains(Assert.ThrowsException<PanicException>(() => m[HoldingASlice()] = 1).Message, "hash of unhashable type []int");
     }
 
+    private struct HoldsASlice
+    {
+        public nint A;
+        public slice<nint> S;
+    }
+
+    // Go names the whole dynamic type of the key (alg.go: "we want to report the struct, not the slice").
+    [TestMethod]
+    public void AnUnhashableStructKeyIsNamedByItsOwnType()
+    {
+        map<object, nint> m = new();
+        string name = GoReflect.GoTypeName(typeof(HoldsASlice));
+        StringAssert.EndsWith(name, "HoldsASlice");
+        StringAssert.EndsWith(Assert.ThrowsException<PanicException>(() => _ = m[new HoldsASlice()]).Message, "hash of unhashable type: " + name, "empty");
+        StringAssert.EndsWith(Assert.ThrowsException<PanicException>(() => m[new HoldsASlice()] = 1).Message, "hash of unhashable type " + name, "store");
+        StringAssert.EndsWith(Assert.ThrowsException<PanicException>(() => m[new object[] { new HoldsASlice() }.array()] = 1).Message, "hash of unhashable type " + name, "in an array of interfaces");
+    }
+
+    // Every NaN is a key of its own. One hash for all of them made n stores take time in n squared: 200,000 did not finish
+    // in a minute, and take well under a second with a hash each.
+    [TestMethod, Timeout(30000)]
+    public void NaNKeysDoNotShareAHash()
+    {
+        const int Count = 200_000;
+        map<double, nint> f64 = new();
+        map<float, nint> f32 = new();
+        map<System.Numerics.Complex, nint> c128 = new();
+        map<complex64, nint> c64 = new();
+
+        for (int i = 0; i < Count; i++)
+        {
+            f64[double.NaN] = 1;
+            f32[float.NaN] = 1;
+            c128[new System.Numerics.Complex(1, double.NaN)] = 1;
+            c64[new complex64(float.NaN, 1)] = 1;
+        }
+
+        Assert.AreEqual(Count, f64.Count);
+        Assert.AreEqual(Count, f32.Count);
+        Assert.AreEqual(Count, c128.Count);
+        Assert.AreEqual(Count, c64.Count);
+    }
+
     [TestMethod]
     public void HashableAndComparablePartsAreUnchanged()
     {
