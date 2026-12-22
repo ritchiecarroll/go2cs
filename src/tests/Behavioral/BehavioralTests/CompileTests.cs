@@ -775,6 +775,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckDefinedArrayConversion() => CheckTarget("DefinedArrayConversion");
 
     [TestMethod]
+    public void CheckDefinedChainCompare() => CheckTarget("DefinedChainCompare");
+
+    [TestMethod]
     public void CheckDefinedComplexConst() => CheckTarget("DefinedComplexConst");
 
     [TestMethod]

@@ -775,6 +775,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckDefinedArrayConversion() => CheckTarget("DefinedArrayConversion");
 
     [TestMethod]
+    public void CheckDefinedChainCompare() => CheckTarget("DefinedChainCompare");
+
+    [TestMethod]
     public void CheckDefinedComplexConst() => CheckTarget("DefinedComplexConst");
 
     [TestMethod]
