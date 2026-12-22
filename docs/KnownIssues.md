@@ -158,9 +158,10 @@ field through `sp := (*[]unsafe.Pointer)(p)`, or as a slice of `struct{ p unsafe
   the same package;
 - one to an element, `(*sp)[i] = q`, or by `copy` or a function of another package that is handed the slice.
 
-The conversion warns at each of them (`GO2CS2029`), for the second and the third where `vp` is handed over. The next use of the
-same pointer, or the next load of the slice, panics by name. If there is none, the store is lost. Store through the pointer
-in the package that converted it, or store the whole slice.
+The conversion warns at each of them (`GO2CS2029`), for the second and the third where `vp` is handed over. It does not see a
+pointer that reaches generic code another way, through a channel of a type parameter or in a closure made there. The next use
+of the same pointer, or the next load of the slice, panics by name. If there is none, the store is lost. Store through the
+pointer in the package that converted it, or store the whole slice.
 
 The first word of a slice, a string or an interface, `*(*unsafe.Pointer)(p)`, can be read and tested for nil. Storing that word
 alone panics by name. So does reading through the word of an interface, Go's type pointer: it can only be compared. The
