@@ -286,14 +286,18 @@ func (v *Visitor) foldedTypedNamedConstLiteral(expr ast.Expr) string {
 // otherwise: Go's constant is exact
 // and, under an integer type, integral, so the fold renders that value in the float fold's comment form,
 // typed the way overflowingConstLiteral types its folds.
-// Pure-integer and pure-float expressions, and a float operand beside only integer LITERALS, keep
-// their emission: C# already evaluates those correctly.
+// A pure-integer expression keeps its emission, and so does one whose float parts are all whole numbers
+// (`1e3 * 60`): C# evaluates those correctly.
 //
 // The SECOND trigger is pure-integer arithmetic around a named untyped-int constant whose UntypedInt
 // (int64) evaluation reaches a different value than Go's exact constant: an intermediate that leaves
 // int64 (`maxUint64 / 5`) or a shift count of 64 or more (`(div1e8m*5^8) % (1<<64) - 1`, internal/strconv's
 // compile-time assert). See untypedIntEvaluationDiffers. Arithmetic whose int64 evaluation agrees with
 // Go keeps its operators.
+//
+// The THIRD trigger is a step that is not a whole number, `0.29 * 100` or `rate * 100` (see hasFractionalConstStep).
+// The emitted arithmetic runs in double, which has no implicit conversion to an integer (`time.Sleep(0.1 * 1e9)`), and
+// a conversion truncates what double rounded down: `int(0.29 * 100)` was 28 where Go's constant is exactly 29.
 func (v *Visitor) foldedMixedIntegerConstLiteral(expr ast.Expr) string {
 	tv, ok := v.info.Types[expr]
 
@@ -307,7 +311,9 @@ func (v *Visitor) foldedMixedIntegerConstLiteral(expr ast.Expr) string {
 		return ""
 	}
 
-	if !v.containsUntypedNamedIntegerConstRef(expr) || !v.containsFloatConstOperand(expr) && !v.untypedIntEvaluationDiffers(expr) {
+	mixed := v.containsUntypedNamedIntegerConstRef(expr) && (v.containsFloatConstOperand(expr) || v.untypedIntEvaluationDiffers(expr))
+
+	if !mixed && !v.hasFractionalConstStep(expr) {
 		return ""
 	}
 
@@ -360,6 +366,54 @@ func (v *Visitor) foldedMixedIntegerConstLiteral(expr ast.Expr) string {
 	default:
 		return "(" + csType + ")(" + lit + ")"
 	}
+}
+
+// typeFractionalShiftCount gives the count of a shift, `x << (0.29 * 100)`, the type Go converts it to: uint. go/types
+// checks that the constant fits uint and leaves its recorded type untyped float, which no integer fold reads.
+func (v *Visitor) typeFractionalShiftCount(count ast.Expr) {
+	tv, ok := v.info.Types[count]
+
+	if !ok || tv.Value == nil || !v.hasFractionalConstStep(count) {
+		return
+	}
+
+	if basic, ok := tv.Type.(*types.Basic); !ok || basic.Info()&types.IsUntyped == 0 {
+		return
+	}
+
+	tv.Type = types.Typ[types.Uint]
+	v.info.Types[count] = tv
+
+	if paren, ok := count.(*ast.ParenExpr); ok {
+		v.typeFractionalShiftCount(paren.X)
+	}
+}
+
+// hasFractionalConstStep reports whether any subexpression of the constant expression expr is a real number that is not
+// a whole one: a literal (`0.29`), a named constant (`rate`) or a quotient (`7.0 / 2`). It does not look inside a
+// conversion or a call, whose result has a type of its own.
+func (v *Visitor) hasFractionalConstStep(expr ast.Expr) bool {
+	found := false
+
+	ast.Inspect(expr, func(n ast.Node) bool {
+		if found {
+			return false
+		}
+
+		if _, isCall := n.(*ast.CallExpr); isCall {
+			return false
+		}
+
+		if step, ok := n.(ast.Expr); ok {
+			if tv, ok := v.info.Types[step]; ok && tv.Value != nil && tv.Value.Kind() == constant.Float {
+				found = constant.ToInt(tv.Value).Kind() != constant.Int
+			}
+		}
+
+		return !found
+	})
+
+	return found
 }
 
 // containsFloatConstOperand reports whether any subexpression is a FLOAT literal or a reference to a
@@ -1945,6 +1999,10 @@ func (v *Visitor) convBinaryExpr(binaryExpr *ast.BinaryExpr, context PatternMatc
 	// site that fold already renders exactly keeps its emission.
 	if lit := v.foldedMixedIntegerConstLiteral(binaryExpr); lit != "" {
 		return lit
+	}
+
+	if binaryExpr.Op == token.SHL || binaryExpr.Op == token.SHR {
+		v.typeFractionalShiftCount(binaryExpr.Y)
 	}
 
 	core := v.convBinaryExprCore(binaryExpr, context, litContext)
