@@ -355,7 +355,7 @@ One such read is silent. Elements that are arrays, read as a type that holds no 
      The silent sentence: `[][8]byte` read as uint64 and `[]Arr4` as uint32 lose the write, the same before that change. -->
 
 <a id="the-packages-do-not-ship-linux-arm64"></a>
-## Converting modernc sqlite for Windows needs a seed for libc's `largeInteger` {#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger}
+## <a id="converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger"></a>Converting modernc sqlite for Windows needs a seed for libc's `largeInteger` {#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger}
 
 A converted `modernc.org/sqlite` program on Windows panics the first time it opens a database in WAL mode when
 libc was converted without a seed for its `largeInteger` type. A `-recurse` conversion of the
@@ -501,7 +501,7 @@ at once end the program the same way (`PAL_SEHException`, then an abort); the sa
      runs (bounded reserve 16 MiB and 1 MiB, three each) aborted at 16,226-16,229 threads. The record is the dated O1
      amendment in docs/phase4/DESIGN-mn-scheduler.md. -->
 
-## Goroutines on a shared pool of threads (M:N) are experimental, and off unless you build and run for them {#goroutines-on-a-shared-pool-of-threads-mn-are-experimental-and-off-unless-you-build-and-run-for-them}
+## <a id="goroutines-on-a-shared-pool-of-threads-mn-are-experimental-and-off-unless-you-build-and-run-for-them"></a>Goroutines on a shared pool of threads (M:N) are experimental, and off unless you build and run for them {#goroutines-on-a-shared-pool-of-threads-mn-are-experimental-and-off-unless-you-build-and-run-for-them}
 
 By default each goroutine is an operating-system thread, which is what the two sections above describe. go2cs also has
 an experimental M:N scheduler, in which goroutines take turns on a small pool of threads as Go's do
@@ -1067,7 +1067,7 @@ the same space there, and it has neither `-probe-cache` nor `GO2CS_PROBE_CACHE`.
      never created (TestStackAppendOffRunsNoProbe, with the gate removed it reads 4 harvests and the cache created). -->
 
 
-## By default, `cap()` after appending to a slice that does not escape can differ from Go {#by-default-cap-after-appending-to-a-slice-that-does-not-escape-can-differ-from-go}
+## <a id="by-default-cap-after-appending-to-a-slice-that-does-not-escape-can-differ-from-go"></a>By default, `cap()` after appending to a slice that does not escape can differ from Go {#by-default-cap-after-appending-to-a-slice-that-does-not-escape-can-differ-from-go}
 
 **Symptom.** In a program converted without `-stdlib` or `-tests`, `cap()` of a slice built by `append` inside one
 function can read lower than Go's. Go 1.25 and later give the first `append` to an empty slice that does not escape a
@@ -1145,7 +1145,7 @@ Under Native AOT, `runtime.Caller` reports line 0 instead of the call's line, me
 name it reports matches Go. Neither route above applies to a Native AOT program, so for Go's lines run the program
 under the JIT with one of them.
 
-## A converted test that checks an object was collected can fail {#converted-tests-that-check-collection}
+## <a id="converted-tests-that-check-collection"></a>A converted test that checks an object was collected can fail {#converted-tests-that-check-collection}
 
 <!-- 2026-12-20, lane G, client-go v0.37.0 converted at 16358a5f47 and run on linux-x64 with the -tests driver's host
      environment (DOTNET_TieredCompilation=0). transport: 7 TLS-cache tests (TestCacheLeak and kin) fail as built and
@@ -2573,6 +2573,26 @@ at every instantiation, converting each named func argument to it. That is plann
      src/go2cs/funcTypeParamRefusal.go (GO2CS2025), pinned by TestFuncTypeParamRefused (8 refused shapes, 6 admitted).
      2026-12-20: the conversion-only shape (`conv[F ~func(int) int](f F) Wrapper`) found refused by A's read of
      claude/g-func-pointer-token 157db31efa; COORD ruled a KnownIssues line, cure post-.5 with the erasure above. -->
+
+## A struct literal or conversion of a type parameter does not build {#a-struct-literal-or-conversion-of-a-type-parameter-does-not-build}
+
+**Symptom.** A generic function whose type parameter is constrained to a struct type, `[T ~struct{ X, Y int }]`, does
+not build where its body
+
+- writes a literal of the parameter, `T{X: 5}` or `T{1, 2}` (CS1003);
+- converts between the parameter and a struct type, `point(v)`, `T(p)` or `struct{ X, Y int }(v)` (CS0030).
+
+Every other use of such a parameter builds, including the zero value `T{}`.
+
+**Cause.** go2cs writes `T` as a C# type parameter. C# constructs a type parameter only with no arguments, and has no
+conversion between one and a struct, whatever the `where` clause says.
+
+**Workaround.** Take the conversion as a function argument (`func scale[T ~struct{ X, Y int }](v T, get func(T) point,
+make func(point) T) T`), or write the function for the struct type itself and convert at the call:
+`celsiusPoint(double(point(v)))`.
+<!-- 2026-12-22 (C4, seat claude/c4-small-builds): measured on two probes at 6c373a4ac8 plus the seat, where the
+     declaration itself first builds (before, its `where` clause was a syntax error, CS1031). 0 struct-typed constraints
+     in std at Go 1.26.12 (grep, tests included). -->
 
 ## A nil compare on a type parameter of mixed nilable kinds does not compile {#a-nil-compare-on-a-type-parameter-of-mixed-nilable-kinds-does-not-compile}
 

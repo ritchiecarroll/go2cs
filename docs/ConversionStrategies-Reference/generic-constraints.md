@@ -100,6 +100,12 @@ internal static T firstOf<T>(slice<T> p)
 `Constraints` golden.)<!-- history: with the bare name the ratchet gated internal/trace/event.cs's two EventDetails
 clauses; with the import-path form it gated crypto/x509/constraints.cs. -->
 
+A constraint with ONE struct term, `[T ~struct{ X, Y int }]`, is the smallest such type set and takes the same clause.
+Go allows no field access through the parameter, so nothing in the body asks the constraint for more. The two uses
+that need the struct itself, a literal `T{X: 5}` and a conversion between `T` and a struct type, do not build
+([Known issues](../KnownIssues.md#a-struct-literal-or-conversion-of-a-type-parameter-does-not-build)). (Guarded by
+`StructTypeSetConstraint`, which uses such a parameter in the other ways Go allows.)
+
 ## A type set holding `bool` lifts no equality constraint
 
 The same rule covers `bool`. `System.Boolean` implements no `IEqualityOperators<T, T, bool>`, and neither does the

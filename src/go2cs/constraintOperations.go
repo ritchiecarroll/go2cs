@@ -1615,10 +1615,6 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 					// TODO: Handle function
 					v.showWarning("@getGenericDefinition - unhandled function constraint `%s` on `%s`", constraintName, srcType.String())
 					typeConstraint = originalConstraint
-				} else if strings.HasPrefix(constraintExpr, "struct") {
-					// TODO: Handle struct - will need to lift struct type defintion
-					v.showWarning("@getGenericDefinition - unhandled struct constraint `%s` on `%s`", constraintName, srcType.String())
-					typeConstraint = originalConstraint
 				} else {
 					// (A string-only type set takes IByteSeq above, decided from the type set; a lone `[]byte`
 					// takes the `[]` prefix arm.)

@@ -228,7 +228,8 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 	// semantics.
 	hasResults := false
 	namedFuncType := false
-	variadicCallee := false
+	// go/types records the built-ins print and println without a variadic signature; golib's take a params array.
+	variadicCallee := v.callFunIsUniversePrint(deferStmt.Call)
 
 	if funType := v.getType(deferStmt.Call.Fun, false); funType != nil {
 		if sig, ok := funType.(*types.Signature); ok {

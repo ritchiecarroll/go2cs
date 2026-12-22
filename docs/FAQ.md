@@ -39,8 +39,8 @@ says what that proves.
 
 Some things do differ, and you should know them before you start. By default a goroutine is an
 operating-system thread, so thousands are fine and hundreds of thousands are not ([async twins](AsyncTwins.md) change that for a
-program that opts in). A deadlock usually hangs where Go would
-report it. A goroutine's stack does not grow.
+program that opts in). A program whose goroutines are all blocked stops with Go's deadlock error, but some deadlocks,
+such as those on a `sync.Mutex`, hang. A goroutine's stack does not grow.
 [What converts, but doesn't behave exactly like Go](Limitations.md#what-converts-but-doesnt-behave-exactly-like-go)
 lists them all.
 
