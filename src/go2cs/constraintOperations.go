@@ -354,8 +354,8 @@ func (v *Visitor) getLiftedConstraints(typ types.Type, name string) string {
 			constraints = []string{}
 		}
 
-		if len(constraints) > 0 {
-			liftedConstraints = append(liftedConstraints, constraints...)
+		for _, constraint := range constraints {
+			liftedConstraints = append(liftedConstraints, numericsConstraint(constraint))
 		}
 	}
 
@@ -1619,10 +1619,6 @@ func (v *Visitor) getGenericDefinition(srcType types.Type) (string, string) {
 				} else if strings.HasPrefix(constraintExpr, "func") {
 					// TODO: Handle function
 					v.showWarning("@getGenericDefinition - unhandled function constraint `%s` on `%s`", constraintName, srcType.String())
-					typeConstraint = originalConstraint
-				} else if strings.HasPrefix(constraintExpr, "struct") {
-					// TODO: Handle struct - will need to lift struct type defintion
-					v.showWarning("@getGenericDefinition - unhandled struct constraint `%s` on `%s`", constraintName, srcType.String())
 					typeConstraint = originalConstraint
 				} else {
 					// (A string-only type set takes IByteSeq above, decided from the type set; a lone `[]byte`

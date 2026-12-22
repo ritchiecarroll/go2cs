@@ -386,9 +386,9 @@ A deferred or spawned call that **spreads** its last argument (`defer f(nums...)
 An empty variadic call is NOT such a wall: `f()` on `func f(parts ...int)` answers `parts == nil` as `true`, as in
 Go, because the empty pack's `.slice()` copies no elements and keeps Go's nil for a zero-argument call.
 <!-- src/core/golib/variadicPack.cs:118-119#b93221: a literal pack's .slice() is `pack.Elements.slice()`, the Span copy below. -->
-<!-- src/core/golib/slice.cs:2222 `if (IsNilSpan(source))`. history: this was listed here as a second wall (an
+<!-- src/core/golib/slice.cs:2241 `if (IsNilSpan(source))`. history: this was listed here as a second wall (an
      empty slice where Go passes nil); golib's Span-to-slice copy has since kept nil-ness,
-     slice.cs:2192 `NIL-NESS CROSSES THIS BOUNDARY`. -->
+     slice.cs:2211 `NIL-NESS CROSSES THIS BOUNDARY`. -->
 
 ## A SPREAD argument to a deferred or spawned call is passed as the slice and spread in the thunk
 
@@ -630,6 +630,11 @@ disturbs no defer-time evaluation — there are no operands to evaluate. Emissio
 construction: an existing zero-arg variadic defer/go site would have been a compile error, and the
 corpus compiles. Guarded by `DeferVariadicCallee` (both statements, both arities, plain func and
 pointer-receiver method, output-compared vs `go run`).
+
+The built-ins `print` and `println` are the same case with no signature to ask: go/types records them without a
+variadic one, and golib declares both with a `params` array. `callFunIsUniversePrint` recognizes them, so
+`defer println()` is `defer(() => println(), ref ᒐ)`. A function of the program's own named `println` takes the plain
+form. Guarded by `DeferPrintNoArguments`.
 
 ## `defer f(g())` spreads a MULTI-VALUE call: the tuple is the eager argument, the thunk expands it
 
@@ -1061,7 +1066,11 @@ recovered value's text is `runtime error: makeslice: len out of range` (or `cap`
 `recover()` cannot catch, so a deferred recover never ran and the process died. The constructor
 validates first and throws `RuntimeErrorPanic.MakeSliceLenOutOfRange()` /
 `MakeSliceCapOutOfRange()` (recoverable `PanicException`s carrying Go's message text), using
-`Array.MaxLength` as .NET's `maxAlloc` equivalent. The same validation class applies to the
+`Array.MaxLength` as .NET's `maxAlloc` equivalent. A capacity below the length, negative ones included,
+panics `cap out of range` too. A written capacity binds to the two-argument `slice<T>(nint length, nint capacity)`,
+because `-1` is the three-argument constructor's mark for "none given".<!-- 2026-12-21, i9
+claude/i9-syncmap-go-equality: any smaller capacity was taken, `make([]int, 5, 3)` giving cap 3 and
+`make([]int, 5, 0)` cap 5. --> The same validation class applies to the
 hand-owned `internal/bytealg.MakeNoZero` (`bytealg_impl.cs`) — Go's runtime implementation of it
 panics `len out of range` before allocating, and strings/bytes `TestRepeatCatchesOverflow`
 recovers that panic and matches on `"out of range"` (`strings.Repeat` of a
@@ -1069,8 +1078,8 @@ near-`maxInt` product reaches `MakeNoZero` after passing Repeat's own overflow p
 Like the established golib runtime-panic convention, the panic STATE is the message string, not
 an `error` value — a recovering type switch takes Go's `case error:` arm only in Go; both sides
 converge on the same `err.Error()` text through the `fmt.Errorf("%s", v)` default arm. (Guarded
-by the `MakeSlicePanicRange` behavioral test — in-range, negative, huge-length, and huge-capacity
-`make` under `recover()`, messages compared vs Go.)
+by the `MakeSlicePanicRange` behavioral test — in-range, negative, huge-length, huge-capacity and
+capacity-below-length `make` under `recover()`, messages compared vs Go.)
 
 ## A panicked C# `string` boxes as Go `string` at golib's boxing boundary
 Go's `panic` takes an `any`, so the panicked value's **dynamic type** is observable on the recover

@@ -1959,7 +1959,7 @@ internal static ж<bool> boolFieldAddr(ж<types.Config> conf, @string name) {
 }
 ```
 
-The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:729 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1188 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
+The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:729 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1194 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
 
 The information needed to do better is never actually lost. `reflect.Value.Addr` surfaces the **real aliasing box** — an addressable Value already carries `addrBox`, minted by `GoReflect.FieldAliasBox` — and only the projection to a scalar discards it. So golib's `ManagedPointerTokens` (`golib/ж.PointerTokens.cs`) remembers the association the projection drops: the token that was handed out, and the box it named. `reflectPointerToken` registers on the way out, and the `uintptr → ж<T>` operator consults the table **first**, so a token that came from there recovers its own box and aliases the original storage exactly as Go's pointer would. Everything else keeps the native-address route.
 
@@ -3746,6 +3746,12 @@ Guarded by: `tests/Behavioral/DefinedTypePointerFields` (each shape against Go, 
      1150 and 768 defined-type declarations, 4 of 4 found in a repro). Found by the protobuf scope: impl's
      MessageStateOf reads ms.atomicMessageInfo through (*messageState)(p), type messageState MessageState. -->
 
+## The address of an array window is its own element 0
+`p := (*[N]T)(s[k:])` is a window on the slice's whole backing, and `uintptr(unsafe.Pointer(p))` is the address of
+`s[k]`: the pin holds the backing, and the number is the window's element 0 in it (`PinnedBuffer.WindowPointer`). An
+offset into the pinned object is measured from its first byte, `PinnedBuffer.Pointer`, never from the window. A defined
+array type answers the same through its span (`IArray.WindowLow`). Guarded by `ArrayWindowAddress`.
+
 ## `unsafe.Slice` over MANAGED element storage ALIASES it
 
 `unsafe.Slice`'s last-resort arm *snapshots* the pointee — a `fixed` read copied into a fresh slice
@@ -3761,11 +3767,29 @@ against its untouched `0xdd` fill).
 (golib's `ElementWindow.TryGet`): the referent is reduced to the same canonical (storage, absolute
 index) pair pointer equality uses — so a pointer taken through a re-sliced view addresses the same absolute element Go's
 would — and the result is a `slice<T>` over that backing with `len == cap == n`, exactly Go's shape.
-A heap box, a struct-field ref, or a REINTERPRETING pointer (a `(*U)(unsafe.Pointer(&b[0]))` over a
-differently-typed array) has no such storage and keeps the snapshot; a `T[]` view over another
-element type does not exist in the managed model.
+A REINTERPRETING pointer to such an element (`(*U)(unsafe.Pointer(&s[i]))`, U another element type)
+aliases too. Where U is the element's size and the layout rule the cast itself is made under admits the
+pair and both are value types (every pair of reference-free elements that are not arrays, and a one-field struct over the element
+type), golib's
+`ReinterpretWindow.TryGet` reads the element's own array as a `U[]` at the same index, as
+`slice.AliasOfElement` does, so `unsafe.Slice((*int8)(unsafe.Pointer(&b[0])), len(b))` writes through to
+`b` and sees writes to it. Where U is another size the cast takes the pinned-address route, which already
+shared the bytes. A heap box or a struct-field ref has no element storage and keeps the snapshot, and a
+pair of reference-bearing elements the rule does not admit is refused by name, as is a pair where either
+side is a reference type (`(**int)(unsafe.Pointer(&s[0]))` over a `[]PT` with `type PT *int`, PT being a
+struct over its box): the CLR checks every element access of a reference-typed array against the array's
+own element type, so a value-type array cannot be read as one. Guarded by GolibTests'
+`UnsafeSliceReinterpretAliasTests`, each case written through the view and read through the source, and the
+reverse, with the values `go run` prints.
+<!-- 2026-12-21, i9 Note A seat (claude/i9-unsafe-slice-alias), ruled by COORD 2026-12-20 ("alias, not refuse").
+     Before it the same-size cast was a FieldRefBox view of one element, which ElementWindow does not take, so
+     unsafe.Slice copied: a probe of eight shapes printed `1 2 8 8` for Go's `255 -56 8 8` (byte read as int8),
+     `3 2` for `30 20` (struct P read as Q), `2 18446744073709551615` for `-9223372036854775808 5` (int64 as
+     uint64) and `0 0` for `65535 9` (array elements), and equals Go on all eight with the window. The guard reads
+     7 of 9 red with ReinterpretWindow neutered and 9 of 9 green with it. The emission does not change. -->
 
-That last exclusion is why `crypto/internal/fips140/subtle/xor_generic.cs` is **hand-owned**
+The snapshot this arm once took for every reinterpreting pointer is why
+`crypto/internal/fips140/subtle/xor_generic.cs` is **hand-owned**
 (`[module: GoManualConversion]`). Its word-at-a-time loop reinterprets the byte slices as
 `[]uintptr` —
 
@@ -3775,7 +3799,7 @@ func words(x []byte) []uintptr {
 }
 ```
 
-— which the converted form can only snapshot, so for every length that is a multiple of 8 the XOR
+— which the converted form then snapshotted, so for every length that is a multiple of 8 the XOR
 went to a detached buffer and `dst` stayed untouched, while other lengths landed only their trailing
 `n % 8` bytes. The hand-owned file does the same reinterpret the managed way,
 `MemoryMarshal.Cast<byte, ulong>` over the slices' own spans — a genuine aliasing view, so the word
@@ -4850,7 +4874,7 @@ capacity is the array's, `N - lo`, where the span it replaced gave `hi - lo`. (G
 `(*(*T)(p)).F = x` and `(*(*[N]T)(p))[i] = x` are the same stores as `(*T)(p).F = x` and
 `(*[N]T)(p)[i] = x`. The conversion's dereference used to render as a copy, `~cast`, so the
 store did not compile (CS0131, and CS1510 for a pointer-receiver method call on it). A selector
-or index whose base is such a dereference now renders the conversion and reads its `.Value`:
+or index whose base is such a dereference now renders the conversion and selects through its box, a field by its field property:
 
 <!-- source: src/tests/Behavioral/ExplicitDerefConversionStore/main.go:25-27 -->
 ```go
@@ -4860,8 +4884,8 @@ or index whose base is such a dereference now renders the conversion and reads i
 ```
 <!-- source: src/tests/Behavioral/ExplicitDerefConversionStore/main.cs.target:21-23 -->
 ```csharp
-    (@unsafe.Pointer.To<frame>(ptr(bp))).Value.Pgno = 7;
-    (@unsafe.Pointer.To<frame>(ptr(bp))).Value.Read += 3;
+    (@unsafe.Pointer.To<frame>(ptr(bp))).Pgno = 7;
+    (@unsafe.Pointer.To<frame>(ptr(bp))).Read += 3;
     (@unsafe.Pointer.To<frame>(ptr(bp))).bump();
 ```
 ccgo emits this shape for every store into a stack frame struct (`(*(*TWalSehFindFrame)(

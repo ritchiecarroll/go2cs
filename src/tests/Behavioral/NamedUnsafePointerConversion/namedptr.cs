@@ -43,7 +43,7 @@ internal static void namedPtrArm() {
     ref var c = ref heap<cell>(new cell(n: 9), out var Ꮡc);
     stringptr r = new stringptr(@unsafe.Pointer.FromPinnedBox<cell>(new cellptr(Ꮡc)));
     churn();
-    fmt.Println("named struct ptr after churn", (@unsafe.Pointer.To<cell>(r)).Value.n);
+    fmt.Println("named struct ptr after churn", (@unsafe.Pointer.To<cell>(r)).n);
 
     intptr nilp = default;
     fmt.Println("named nil", new stringptr(@unsafe.Pointer.FromPinnedBox<nint>(nilp)) == default);
@@ -64,7 +64,7 @@ internal static void namedPtrArm() {
     fmt.Println("named finalized", ᏑfinalizedBy.at<atomic.Int32>(0).Load(), ᏑfinalizedBy.at<atomic.Int32>(1).Load(), ᏑfinalizedBy.at<atomic.Int32>(2).Load(), ᏑfinalizedBy.at<atomic.Int32>(3).Load());
     nint sum = 0;
     foreach (var i in range(16)) {
-        sum += (@unsafe.Pointer.To<cell>(viaNamed[i])).Value.n + (@unsafe.Pointer.To<cell>(viaUnsafe[i])).Value.n + (@unsafe.Pointer.To<cell>(viaAlias[i])).Value.n + (@unsafe.Pointer.To<cell>((@unsafe.Pointer)viaBoth[i])).Value.n;
+        sum += (@unsafe.Pointer.To<cell>(viaNamed[i])).n + (@unsafe.Pointer.To<cell>(viaUnsafe[i])).n + (@unsafe.Pointer.To<cell>(viaAlias[i])).n + (@unsafe.Pointer.To<cell>((@unsafe.Pointer)viaBoth[i])).n;
     }
     fmt.Println("named retained", sum);
     runtime.KeepAlive(viaNamed);

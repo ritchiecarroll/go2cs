@@ -18,7 +18,7 @@ using go.golib;
 
 namespace go;
 
-[EditorBrowsable(EditorBrowsableState.Never)] public interface IArray : IEnumerable, ICloneable
+[EditorBrowsable(EditorBrowsableState.Never)] public partial interface IArray : IEnumerable, ICloneable
 {
     Array? Source { get; }
 

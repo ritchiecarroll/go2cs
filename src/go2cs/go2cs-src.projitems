@@ -425,6 +425,7 @@
     <None Include="$(MSBuildThisFileDirectory)genericLiftKnownIssuesPin_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericLiftedInterfaceField_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericNamedBasicBase_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)genericNumericConversionRecord_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericSourceAdapter_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericTypeAlias_test.go" />
     <None Include="$(MSBuildThisFileDirectory)globalAddressOperations.go" />
@@ -459,6 +460,8 @@
     <None Include="$(MSBuildThisFileDirectory)handPackageReadme_test.go" />
     <None Include="$(MSBuildThisFileDirectory)headerDataPointer_test.go" />
     <None Include="$(MSBuildThisFileDirectory)hiddenEmbedPromotion.go" />
+    <None Include="$(MSBuildThisFileDirectory)hiddenSystemNames.go" />
+    <None Include="$(MSBuildThisFileDirectory)hiddenSystemNames_test.go" />
     <None Include="$(MSBuildThisFileDirectory)hostFatalClass_test.go" />
     <None Include="$(MSBuildThisFileDirectory)hostFatalModuleEvidence_test.go" />
     <None Include="$(MSBuildThisFileDirectory)hostLaunchLoadTime_test.go" />
@@ -625,6 +628,7 @@
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\fieldRefCasts_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\fixturesCurrent_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\fleetIdentifierCensus_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)internal\repoguard\goHostFatal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\golibGrowSlice_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\golibInode64Renames_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\repoguard\handOwnedGoStatementPositions_test.go" />
@@ -825,6 +829,8 @@
     <None Include="$(MSBuildThisFileDirectory)parenFuncLitGoDeferCallee_test.go" />
     <None Include="$(MSBuildThisFileDirectory)parenMethodCalls.go" />
     <None Include="$(MSBuildThisFileDirectory)parenMethodCalls_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)parenTypeSpec.go" />
+    <None Include="$(MSBuildThisFileDirectory)parenTypeSpecBase_test.go" />
     <None Include="$(MSBuildThisFileDirectory)parityOperatorEmission.go" />
     <None Include="$(MSBuildThisFileDirectory)parityOperatorEmission_test.go" />
     <None Include="$(MSBuildThisFileDirectory)parityShiftCountCast_test.go" />
@@ -1119,6 +1125,7 @@
     <None Include="$(MSBuildThisFileDirectory)variadicGlobalAliasElement_test.go" />
     <None Include="$(MSBuildThisFileDirectory)variadicLiftedElement_test.go" />
     <None Include="$(MSBuildThisFileDirectory)variadicPackView_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)variadicParamAddress_test.go" />
     <None Include="$(MSBuildThisFileDirectory)vendoredRemapRace_test.go" />
     <None Include="$(MSBuildThisFileDirectory)versionReport.go" />
     <None Include="$(MSBuildThisFileDirectory)versionReport_test.go" />

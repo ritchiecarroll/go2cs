@@ -31,6 +31,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"regexp"
 	"slices"
 	"sort"
 	"strconv"
@@ -140,8 +141,10 @@ var shapeWitnessHomeUsings = map[string]string{}
 // C# finds that class only in an enclosing namespace or one a using directive imports. A source file calling the method
 // imports the host's namespace (addMethodPackageNamespaceUsing); package_info.cs declared only alias directives, which
 // import no extension methods, so a witness over another package's pointer in a namespace that does not enclose this
-// package's (client-go tools/cache's v1ꓸObjectMetaжObjectΔshape over metav1) found none (CS1929). Recorded as pairs
-// render, sequentially, so it takes no lock (shapeWitnessPairs).
+// package's (client-go tools/cache's v1ꓸObjectMetaжObjectΔshape over metav1) found none (CS1929). The usings go inside
+// the file-scoped namespace (applyShapeWitnessMethodUsings), never with the compilation-unit directives, where the
+// [assembly:] records name package classes bare. Recorded as pairs render, sequentially, so it takes no lock
+// (shapeWitnessPairs).
 var shapeWitnessMethodNamespaces = map[string]bool{}
 
 // recordShapeWitnessMethodNamespace records the namespace of pkg, whose class hosts a method a pair witness forwards to,
@@ -305,10 +308,13 @@ func shapeWitnessConstraint(tp *types.TypeParam) bool {
 	return !shapeWitnessSelfReferential(tp)
 }
 
-// shapeWitnessForeignConstraint is shapeWitnessConstraint for a NAMED constraint of another package: the same shapes,
-// which a declaration selects only when it is selected from its own source (DECLARATION-INTRINSIC). Stage 1 left such a
-// constraint to the proxy and GoImplement routes, which carry a pointer only when its element's package can implement the
-// interface nominally; an importer's element, written anywhere, need not.
+// shapeWitnessForeignConstraint is shapeWitnessConstraint for a NAMED constraint of another package: the same shapes.
+// Stage 1 left such a constraint to the proxy and GoImplement routes, which carry a pointer only when its element's
+// package can implement the interface nominally; an importer's element, written anywhere, need not. An exported generic
+// of a library selects it from its own source (DECLARATION-INTRINSIC); any other generic selects it as it selects a
+// local constraint: when its body needs the constraint's methods and a parameter or result reaches T by aliasing.
+// Without that, an unexported generic that appends to a []T it is handed and returns it was refused (GO2CS2006): the
+// widening copy the proxy route takes would lose the write the caller sees through its own backing array.
 func shapeWitnessForeignConstraint(tp *types.TypeParam) bool {
 	named, ok := types.Unalias(tp.Constraint()).(*types.Named)
 
@@ -502,7 +508,7 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 						v.registerShapeWitnessInlineConstraint(tp, getSanitizedFunctionName(decl.Name.Name)+"_"+fieldNames[i])
 					}
 
-					if !shapeWitnessConstraint(tp) && !(library && fn.Exported() && shapeWitnessForeignConstraint(tp)) {
+					if !shapeWitnessConstraint(tp) && !shapeWitnessForeignConstraint(tp) {
 						continue
 					}
 
@@ -1800,7 +1806,28 @@ func (v *Visitor) shapeWitnessArg(arg types.Type, constraint types.Type, scope s
 				return "", fmt.Sprintf("the interface %s satisfies %s only structurally, and a generic witness needs a nominal implementation", x.Obj().Name(), iface.Obj().Name())
 			}
 		} else if x.Obj().Pkg() == nil || x.Obj().Pkg().Path() != v.pkg.Path() {
-			return "", fmt.Sprintf("the value type %s is declared in another package, and only a pointer takes a witness across packages", x.Obj().Name())
+			// Another package's VALUE type takes a value pair witness this package mints, as another package's pointer
+			// does: the pair calls E's value methods as extensions, so no nominal C# implementation is needed.
+			if x.TypeArgs() != nil || x.Obj().Pkg() == nil || !shapeWitnessNameable(x.Obj(), v.pkg) || iface.TypeArgs() != nil && iface.TypeArgs().Len() > 0 {
+				return "", fmt.Sprintf("the value type %s is declared in another package, and only a pointer takes a witness across packages", x.Obj().Name())
+			}
+
+			if !types.Implements(x, ifaceType) {
+				return "", fmt.Sprintf("only *%s implements %s, so its value has no witness", x.Obj().Name(), iface.Obj().Name())
+			}
+
+			if !render {
+				return ValueAdapterInfix, ""
+			}
+
+			name := fmt.Sprintf("%s%s%s%s", shapeWitnessElemName(x.Obj(), v.pkg), ValueAdapterInfix, strings.TrimPrefix(v.shapeWitnessBaseName(iface), "Δ"), ShapeWitnessSuffix)
+			v.recordShapeWitnessInterface(iface)
+
+			if _, recorded := shapeWitnessPairs[name]; !recorded {
+				shapeWitnessPairs[name] = v.shapeWitnessPairDecl(shapeWitnessPair{name: name, elem: x, pointer: false, iface: iface})
+			}
+
+			return name, ""
 		}
 
 		if !types.IsInterface(x) && !types.Implements(x, ifaceType) {
@@ -2674,12 +2701,18 @@ func (v *Visitor) shapeWitnessPairDecl(pair shapeWitnessPair) string {
 	for i := range it.NumMethods() {
 		method := it.Method(i)
 		resultType, params, args := v.shapeWitnessSignature(method)
-		members = append(members, fmt.Sprintf("public static %s %s(%s) => self.%s(%s);", resultType, getSanitizedFunctionName(method.Name()), shapeWitnessParams(self, params),
-			getSanitizedFunctionName(method.Name()), args))
+		// The implementing method's own spelling, which a func type's method may not share with the interface's.
+		forwardName := getSanitizedFunctionName(method.Name())
 
 		if found, _, _ := types.LookupFieldOrMethod(receiver, true, elemObj.Pkg(), method.Name()); found != nil {
 			recordShapeWitnessMethodNamespace(found.Pkg())
+
+			if implementation, isMethod := found.(*types.Func); isMethod {
+				forwardName = getMethodName(implementation, method.Name())
+			}
 		}
+
+		members = append(members, fmt.Sprintf("public static %s %s(%s) => self.%s(%s);", resultType, getSanitizedFunctionName(method.Name()), shapeWitnessParams(self, params), forwardName, args))
 	}
 
 	decl := fmt.Sprintf("%s readonly partial struct %s : %s { %s }", access, pair.name, v.shapeWitnessInterfaceRefDecl(pair.iface, self), strings.Join(members, " "))
@@ -2940,6 +2973,175 @@ func typeListTypes(list *types.TypeList) []types.Type {
 	}
 
 	return result
+}
+
+// applyShapeWitnessMethodUsings writes a `using` for each namespace whose class hosts a method a pair witness forwards
+// to (shapeWitnessMethodNamespaces) directly below package_info.cs's file-scoped namespace declaration, so it applies
+// inside that namespace only. With the compilation-unit directives it also reached the [assembly:] records, which name
+// package classes bare (`GoImplement<named, fmt_package.Stringer>`): a host namespace that also holds a package of a
+// standard library package's name (`go.app.fmt_package` beside `go.fmt_package`) made the name ambiguous (CS0104).
+// Inside the namespace the usings are searched after its own members and BEFORE the enclosing namespaces, so in a
+// package outside the root namespace a bare root-level class name of the body (`typeof(flag_package)`) would bind to an
+// imported host namespace's class of the same name; rootCapturedPackageClasses roots those names. The usings themselves
+// are rooted when a go/* package shadows the root (globalQualifyRooted): inside the namespace `go` is `go.go` then.
+//
+// The lines it owns are the plain namespace usings below the declaration (`using go.app;`, never `using static` or an
+// alias, which the forwarder pass writes there). It writes this run's with prior, the ones a merging write read before
+// the forwarder pass (shapeWitnessMethodUsingLines); a whole-package write passes none, so a using no pair needs any
+// more goes. A file with none and none to write is returned unchanged.
+func applyShapeWitnessMethodUsings(packageInfoLines []string, prior []string) []string {
+	namespaceIndex := packageInfoNamespaceLine(packageInfoLines)
+
+	if namespaceIndex < 0 {
+		return packageInfoLines
+	}
+
+	usings := map[string]bool{}
+	kept := append([]string(nil), packageInfoLines[:namespaceIndex+1]...)
+	removed := false
+
+	for _, line := range packageInfoLines[namespaceIndex+1:] {
+		if isPlainNamespaceUsing(strings.TrimSpace(line)) {
+			removed = true
+			continue
+		}
+
+		kept = append(kept, line)
+	}
+
+	for _, line := range prior {
+		usings[line] = true
+	}
+
+	for namespace := range shapeWitnessMethodNamespaces {
+		usings[fmt.Sprintf("using %s;", globalQualifyRooted(namespace))] = true
+	}
+
+	if !removed && len(usings) == 0 {
+		return packageInfoLines
+	}
+
+	sorted := make([]string, 0, len(usings))
+
+	for line := range usings {
+		sorted = append(sorted, line)
+	}
+
+	sort.Strings(sorted)
+
+	// Below the declaration and its blank line; a blank line closes the block unless the file's own usings follow.
+	insertIndex := namespaceIndex + 1
+
+	if insertIndex < len(kept) && strings.TrimSpace(kept[insertIndex]) == "" {
+		insertIndex++
+	}
+
+	// A removed block left its closing blank line behind the declaration's.
+	for removed && insertIndex < len(kept) && strings.TrimSpace(kept[insertIndex]) == "" {
+		kept = append(kept[:insertIndex], kept[insertIndex+1:]...)
+	}
+
+	if len(sorted) == 0 {
+		return kept
+	}
+
+	rootCapturedPackageClasses(kept[insertIndex:], sorted)
+
+	block := sorted
+
+	if insertIndex >= len(kept) || !strings.HasPrefix(strings.TrimSpace(kept[insertIndex]), "using ") {
+		block = append(block, "")
+	}
+
+	return append(kept[:insertIndex:insertIndex], append(block, kept[insertIndex:]...)...)
+}
+
+// packageInfoBareClass matches a package class named without a qualifier: no `.`, `::` or letter comes before it.
+var packageInfoBareClass = regexp.MustCompile(`(^|[^\p{L}\p{N}_.:@])(@?[\p{L}_][\p{L}\p{N}_]*` + PackageSuffix + `)([^\p{L}\p{N}_]|$)`)
+
+// rootCapturedPackageClasses writes each bare package class name in the body of a package_info.cs that one of the method
+// usings would capture as its rooted name, `flag_package` as `global::go.flag_package`. A name is captured when an
+// imported host namespace holds a class of that name beside the root's own and the file's namespace does not: a member of
+// the file's namespace is found before any using. Every other name keeps its bare spelling. Comment and using lines are
+// left alone.
+func rootCapturedPackageClasses(body []string, usingLines []string) {
+	if packageNamespace == RootNamespace {
+		return
+	}
+
+	captured := func(class string) bool {
+		if packageQualifiedNamespaces[packageNamespace+"."+class] || !packageQualifiedNamespaces[RootNamespace+"."+class] {
+			return false
+		}
+
+		for _, line := range usingLines {
+			host := strings.TrimPrefix(strings.TrimSuffix(strings.TrimPrefix(line, "using "), ";"), "global::")
+
+			if packageQualifiedNamespaces[host+"."+class] {
+				return true
+			}
+		}
+
+		return false
+	}
+
+	for i, line := range body {
+		if trimmed := strings.TrimSpace(line); strings.HasPrefix(trimmed, "//") || strings.HasPrefix(trimmed, "using ") {
+			continue
+		}
+
+		// Two adjacent names share the separator the pattern consumes, so it runs until nothing changes.
+		for {
+			rooted := packageInfoBareClass.ReplaceAllStringFunc(line, func(match string) string {
+				parts := packageInfoBareClass.FindStringSubmatch(match)
+
+				if !captured(parts[2]) {
+					return match
+				}
+
+				return parts[1] + "global::" + RootNamespace + "." + parts[2] + parts[3]
+			})
+
+			if rooted == line {
+				break
+			}
+
+			line = rooted
+		}
+
+		body[i] = line
+	}
+}
+
+// shapeWitnessMethodUsingLines answers the method-host usings below package_info.cs's namespace declaration
+// (applyShapeWitnessMethodUsings).
+func shapeWitnessMethodUsingLines(packageInfoLines []string) []string {
+	namespaceIndex := packageInfoNamespaceLine(packageInfoLines)
+	var lines []string
+
+	if namespaceIndex < 0 {
+		return nil
+	}
+
+	for _, line := range packageInfoLines[namespaceIndex+1:] {
+		if trimmed := strings.TrimSpace(line); isPlainNamespaceUsing(trimmed) {
+			lines = append(lines, trimmed)
+		}
+	}
+
+	return lines
+}
+
+// isPlainNamespaceUsing reports whether a package_info.cs line is a using of a namespace, `using go.app;`, rather than a
+// `using static` of a class or an alias.
+func isPlainNamespaceUsing(trimmed string) bool {
+	if !strings.HasPrefix(trimmed, "using ") || !strings.HasSuffix(trimmed, ";") {
+		return false
+	}
+
+	name := strings.TrimSuffix(strings.TrimPrefix(trimmed, "using "), ";")
+
+	return name != "" && !strings.HasPrefix(name, "static ") && !strings.ContainsAny(name, " =")
 }
 
 // applyShapeWitnessSection writes the package's per-pair witnesses into package_info.cs, inside the package class after

@@ -136,6 +136,8 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [An Example/Benchmark-ONLY test file is dropped from the compile set](shadowing.md#an-examplebenchmark-only-test-file-is-dropped-from-the-compile-set)
   - [A package-qualifier `using` in a converted TEST SOURCE contributes a project reference](shadowing.md#a-package-qualifier-using-in-a-converted-test-source-contributes-a-project-reference)
   - [Shadowing the names go2cs itself spells (`nil`, golib names, emitter-spelled type names, C# keywords)](shadowing.md#shadowing-the-names-go2cs-itself-spells-nil-golib-names-emitter-spelled-type-names-c-keywords)
+  - [A Go type named like a framework type the converted code writes is told apart by qualification](shadowing.md#a-go-type-named-like-a-framework-type-the-converted-code-writes-is-told-apart-by-qualification)
+  - [A method of a func type named like a member of every delegate takes the `Δ`](shadowing.md#a-method-of-a-func-type-named-like-a-member-of-every-delegate-takes-the-δ)
   - [A Go type named `Value` yields its wrapper's `Value` property to the door `Value‿`](shadowing.md#a-go-type-named-value-yields-its-wrappers-value-property-to-the-door-value‿)
   - [A parameter that shadows an imported package is renamed at its declaration too](shadowing.md#a-parameter-that-shadows-an-imported-package-is-renamed-at-its-declaration-too)
   - [A declaration shadowing a BUILT-IN makes the call an ordinary call](shadowing.md#a-declaration-shadowing-a-built-in-makes-the-call-an-ordinary-call)
