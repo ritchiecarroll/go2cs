@@ -829,3 +829,13 @@
   <!-- variableAnalysisOperations.go capturedInClause, visitForStmt.go forClausePerIterVars, visitIncDecStmt.go; rows
        ClauseFuncLiterals and IncDecIndexOrder; two Known issues moved to the fixed entries. The type switch guard's
        came with claude/c2-shadow-literal-assign. -->
+- SEAT claude/p5-newat-nil — **Fixed: `reflect.NewAt` of a nil pointer is a nil pointer.** It answered a pointer to a new
+  zero value, so protobuf's `proto.Clone` of a nil message gave an empty one, and a file descriptor written back out
+  carried `options:{}` where Go writes nothing.
+  <!-- src/core/reflect/value_impl.cs NewAt; behavioral test ReflectNewAtField. protobuf v1.36.12's own protodesc TestNewFile,
+       2026-12-22. -->
+- SEAT claude/p5-newat-nil — **Fixed: a converted test's goroutine that logs after its test has ended no longer ends the
+  whole run.** Go drops the record while other tests still run. gin's TestH2c logs what `http.Serve` returned once its
+  listener is closed, and the 195 tests after it did not start.
+  <!-- src/core/testing/TestRunner.cs RootIsLive, TestExecution.cs Log; GolibTests LogAfterCompleteTests. gin v1.12.0's own
+       tests, 2026-12-22. -->

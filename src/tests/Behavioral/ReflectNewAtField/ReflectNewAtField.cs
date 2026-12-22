@@ -58,6 +58,11 @@ internal static void main() {
     var p = reflect.NewAt(reflect.TypeOf((nint)0), @unsafe.Pointer.FromPinnedBox(Ꮡn));
     p.Elem().SetInt(9);
     fmt.Println(n);
+
+    var none = reflect.NewAt(reflect.TypeOf(q), nil);
+    var (typed, ok) = none.Interface()._<ж<Q>>(ᐧ);
+    fmt.Println(none.IsNil(), none.Type(), typed == nil, ok);
+    fmt.Println(reflect.NewAt(reflect.TypeOf(new nint[]{}.array(2)), nil).Type(), reflect.NewAt(reflect.TypeOf(Ꮡq), nil).IsNil());
 }
 
 } // end main_package
