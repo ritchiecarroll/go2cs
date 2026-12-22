@@ -180,7 +180,7 @@ func (v *Visitor) sliceOrStringHeaderStore(lhs ast.Expr, rhs ast.Expr) (string, 
 	identContext := DefaultIdentContext()
 	_, identContext.isPointer = types.Unalias(v.info.TypeOf(rhs)).Underlying().(*types.Pointer)
 
-	return fmt.Sprintf("%s.%s%s(%s, %s);", headerStoreClass, method, typeArg, box, v.convExpr(rhs, []ExprContext{identContext})), true
+	return fmt.Sprintf("%s.%s%s(%s, %s);", headerStoreClass, method, typeArg, box, v.convExpr(ast.Unparen(rhs), []ExprContext{identContext})), true
 }
 
 // appendedInPlace renders the values of `*p = append(*p, values)`, p a pointer to a slice of unsafe.Pointer words that calls
@@ -592,29 +592,64 @@ func typesViewedIn(pkg *packages.Package) []types.Type {
 // parameter itself: `func set[T any](p *T, v T) { *p = v }` stores through p as through any pointer.
 func hasTypeParamPointee(signature *types.Signature, i int) bool {
 	params := signature.Params()
+	return params.Len() > 0 && reachesTypeParam(params.At(min(i, params.Len()-1)).Type())
+}
 
-	if params.Len() == 0 {
-		return false
-	}
-
-	param := params.At(min(i, params.Len()-1)).Type()
-
+// reachesTypeParam reports whether t is a type parameter, or a pointer to or a slice of one, at any depth.
+func reachesTypeParam(t types.Type) bool {
 	for {
-		switch t := types.Unalias(param).(type) {
+		switch elem := types.Unalias(t).(type) {
 		case *types.TypeParam:
 			return true
 		case *types.Pointer:
-			param = t.Elem()
+			t = elem.Elem()
 		case *types.Slice:
-			param = t.Elem()
+			t = elem.Elem()
 		default:
 			return false
 		}
 	}
 }
 
+// genericElements answers, for a composite literal of a generic type, the values whose place in the type is declared with a
+// type parameter: vp in holder[*int32]{vp}, `type holder[T any] struct{ p *T }`, whose methods store through p as a *T.
+func (v *Visitor) genericElements(literal *ast.CompositeLit) []ast.Expr {
+	named, isNamed := types.Unalias(v.info.TypeOf(literal)).(*types.Named)
+
+	if !isNamed || named.TypeArgs().Len() == 0 {
+		return nil
+	}
+
+	var values []ast.Expr
+
+	for i, element := range literal.Elts {
+		value, key := element, ast.Expr(nil)
+
+		if pair, isPair := element.(*ast.KeyValueExpr); isPair {
+			value, key = pair.Value, pair.Key
+		}
+
+		switch under := named.Origin().Underlying().(type) {
+		case *types.Struct:
+			for f := range under.NumFields() {
+				ident, isIdent := key.(*ast.Ident)
+
+				if (key == nil && f == i || isIdent && ident.Name == under.Field(f).Name()) && reachesTypeParam(under.Field(f).Type()) {
+					values = append(values, value)
+				}
+			}
+		case interface{ Elem() types.Type }:
+			if reachesTypeParam(under.Elem()) {
+				values = append(values, value)
+			}
+		}
+	}
+
+	return values
+}
+
 // isOwnFuncValue reports whether fun is a func literal, or a local variable that file gives nothing but func literals and
-// functions of this package.
+// functions of this package that are not generic.
 func (v *Visitor) isOwnFuncValue(file *ast.File, fun ast.Expr) bool {
 	isOwn := func(value ast.Expr) bool {
 		switch value := ast.Unparen(value).(type) {
@@ -622,7 +657,7 @@ func (v *Visitor) isOwnFuncValue(file *ast.File, fun ast.Expr) bool {
 			return true
 		case *ast.Ident:
 			fn, isFunc := v.info.ObjectOf(value).(*types.Func)
-			return isFunc && fn.Pkg() == v.pkg
+			return isFunc && fn.Pkg() == v.pkg && fn.Signature().TypeParams().Len() == 0
 		}
 
 		return false
@@ -725,6 +760,20 @@ func (v *Visitor) reportLostHeaderStores(file *ast.File) {
 		}
 	}
 
+	// A pointer or a slice that may be such a view, given to code whose stores through it golib is not told of. An address
+	// taken there and then, &x, is no view.
+	warnGiven := func(value ast.Expr) {
+		if unary, isUnary := ast.Unparen(value).(*ast.UnaryExpr); isUnary && unary.Op == token.AND {
+			return
+		}
+
+		if pointer, isPointer := types.Unalias(v.info.TypeOf(value)).(*types.Pointer); isPointer && isViewedPointerWord(pointer.Elem()) {
+			warnWord(value, "a store that another package or a generic function makes through %s is lost where the pointer")
+		} else if isViewedWordSlice(v.info.TypeOf(value)) {
+			warnWord(value, "an element that another package or a generic function stores into %s is lost where the slice")
+		}
+	}
+
 	// A call hands on a pointer that may be such a view: the callee's store through it is not told to golib, unless the
 	// callee is this package's own, whose stores are.
 	warnHandedOn := func(call *ast.CallExpr) {
@@ -745,14 +794,21 @@ func (v *Visitor) reportLostHeaderStores(file *ast.File) {
 				continue
 			}
 
-			if unary, isUnary := ast.Unparen(arg).(*ast.UnaryExpr); isUnary && unary.Op == token.AND {
+			warnGiven(arg)
+		}
+	}
+
+	// `h.p = vp`, p a field a generic struct declares with its type parameter.
+	warnGenericField := func(targets []ast.Expr, values []ast.Expr) {
+		for i, target := range targets {
+			selector, isSelector := ast.Unparen(target).(*ast.SelectorExpr)
+
+			if !isSelector || len(values) != len(targets) {
 				continue
 			}
 
-			if pointer, isPointer := types.Unalias(v.info.TypeOf(arg)).(*types.Pointer); isPointer && isViewedPointerWord(pointer.Elem()) {
-				warnWord(arg, "a store that another package or a generic function makes through %s is lost where the pointer")
-			} else if isViewedWordSlice(v.info.TypeOf(arg)) {
-				warnWord(arg, "an element that another package or a generic function stores into %s is lost where the slice")
+			if field, isVar := v.info.ObjectOf(selector.Sel).(*types.Var); isVar && field.IsField() && reachesTypeParam(field.Origin().Type()) {
+				warnGiven(values[i])
 			}
 		}
 	}
@@ -773,6 +829,12 @@ func (v *Visitor) reportLostHeaderStores(file *ast.File) {
 			for _, target := range node.Lhs {
 				warnField(target, false)
 				warnElement(target)
+			}
+
+			warnGenericField(node.Lhs, node.Rhs)
+		case *ast.CompositeLit:
+			for _, value := range v.genericElements(node) {
+				warnGiven(value)
 			}
 		case *ast.CallExpr:
 			warnHandedOn(node)

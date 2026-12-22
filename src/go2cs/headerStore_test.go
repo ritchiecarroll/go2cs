@@ -506,7 +506,7 @@ func tuple(p **int32) (n int)             { *p, n = nil, 1; return }
 func unviewed(p **int64)                  { *p = nil }
 func element(p **int32)                   { **p = 3 }
 func struct2(p *[]struct{ a, b unsafe.Pointer }) { *p = nil }
-func param(p **int32, v *int32) int32     { *p = v; return *v }
+func param(p **int32, v *int32) int32     { *p = (v); return *v }
 
 func main() {}
 `)
@@ -546,6 +546,14 @@ func own(p **int32)                 { *p = nil }
 func generic[T any](p *T, v T)      { *p = v }
 func grow[T any](p *[]T, v T)       { *p = append(*p, v) }
 func over[P ~**int32](p P)          { *p = nil }
+func set2(p **int32, v *int32)      { *p = v }
+
+type holder[T any] struct {
+	n int
+	p *T
+}
+type list[T any] []*T
+
 func plain(p **int64, q *[]string)  { generic(p, nil); grow(q, ""); reflect.ValueOf(p) }
 
 func stores(p, s unsafe.Pointer, other func(**int32)) {
@@ -559,6 +567,17 @@ func stores(p, s unsafe.Pointer, other func(**int32)) {
 	}
 	(*sp)[0] = word{} // want
 	copy(*sp, nil)    // want
+	h := holder[*int32]{1, vp}       // want
+	_ = holder[*int32]{n: 1, p: vp}  // want
+	_ = list[*int32]{vp}             // want
+	h.p = vp                         // want
+	var held func(**int32, *int32) = generic
+	held(vp, nil) // want
+	instance := generic[*int32]
+	instance(vp, nil) // want
+	var told func(**int32, *int32) = set2
+	told(vp, nil)
+	h.n = 2
 	own(vp)
 	closure := func(q **int32) { *q = nil }
 	closure(vp)
