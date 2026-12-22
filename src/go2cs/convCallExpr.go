@@ -610,6 +610,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 	}
 
 	// Check if the call is a type conversion
+	if converted := v.sliceTypeParamConversion(callExpr); converted != "" {
+		return converted
+	}
+
 	if ok, targetTypeName := v.isTypeConversion(callExpr); ok {
 		arg := callExpr.Args[0]
 
@@ -3219,8 +3223,19 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 					lastArg = len(callExpr.Args) - 1
 				}
 
+				// A generic interface parameter takes the interface as this call instantiates it, inferred type arguments
+				// included: `count(b)` for `count[E any](t src[E])` hands b to src[int]'s adapter, as `count[int](b)`
+				// does. The declared src[E] names a type parameter of the callee, for which no adapter exists.
+				boundaryType := paramType
+
+				if _, isTypeParam := types.Unalias(paramType).(*types.TypeParam); !isTypeParam && typeContainsTypeParams(paramType) {
+					if instantiated := v.instantiatedParamType(callExpr, i); instantiated != nil {
+						boundaryType = instantiated
+					}
+				}
+
 				for j := i; j <= lastArg; j++ {
-					v.markInterfaceParamArg(callExprContext, callExpr, paramType, isEmpty, j, fmtKeepsNoArgument)
+					v.markInterfaceParamArg(callExprContext, callExpr, boundaryType, isEmpty, j, fmtKeepsNoArgument)
 				}
 			} else if paramHasArg && refLoweredPositions[i] && callExprContext.callArgs == nil && !(callExprContext.hasSpreadOperator && i == params.Len()-1) {
 				// ж-box A2: a Phase-A ref-lowered position takes a `ref` argument (the §3.3
@@ -3789,6 +3804,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 								// A *T appended to a []P of a parameter with one core pointer type is already a P
 								// (`P.FromBox(Ꮡq)`, corePointerArgTargets).
 								if _, core := callExprContext.corePointerArgTarget(i); core {
+									continue
+								}
+
+								// So is a []E appended to a []S of a parameter S ~[]E (`S.Wrap(e)`, sliceIntoTypeParamSlot).
+								if sliceTypeParam(sliceUnder.Elem(), argType) != nil {
 									continue
 								}
 

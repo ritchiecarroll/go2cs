@@ -1615,6 +1615,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckInferredForeignTypeNoImport() => CheckTarget("InferredForeignTypeNoImport");
 
     [TestMethod]
+    public void CheckInferredInterfaceArgument() => CheckTarget("InferredInterfaceArgument");
+
+    [TestMethod]
     public void CheckInitFrameNames() => CheckTarget("InitFrameNames");
 
     [TestMethod]
@@ -3440,6 +3443,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckSelfConstraintValues() => CheckTarget("SelfConstraintValues");
+
+    [TestMethod]
+    public void CheckSliceIntoTypeParameter() => CheckTarget("SliceIntoTypeParameter");
 
     [TestMethod]
     public void CheckSStringElision() => CheckTarget("SStringElision");

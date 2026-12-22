@@ -81,6 +81,9 @@ func (v *Visitor) visitFile(file *ast.File) {
 	// a send (see markChanDirNarrowSlots)
 	v.markChanDirNarrowSlots(file)
 
+	// Record the slices that Go assigns to a type parameter over them (see markSliceIntoTypeParamSlots)
+	v.markSliceIntoTypeParamSlots(file)
+
 	// Mark the func literals whose destination is an empty interface, at every position (see
 	// markEmptyInterfaceFuncLits)
 	v.markEmptyInterfaceFuncLits(file)

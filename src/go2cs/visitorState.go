@@ -822,6 +822,10 @@ type Visitor struct {
 	// markChanDirNarrowSlots). convExpr re-stamps its rendering through chanDirNarrowedSlot.
 	chanDirNarrowSlots map[ast.Expr]types.Type
 
+	// sliceIntoTypeParamSlots maps an expression of an unnamed slice type to the type parameter that Go assigns it to
+	// (see markSliceIntoTypeParamSlots). convExpr wraps its rendering through sliceIntoTypeParamSlot.
+	sliceIntoTypeParamSlots map[ast.Expr]types.Type
+
 	// emptyInterfaceFuncLits marks the func literals whose Go destination is an empty interface, at
 	// any position (see markEmptyInterfaceFuncLits). convFuncLit then states the declared result type.
 	emptyInterfaceFuncLits map[*ast.FuncLit]bool
