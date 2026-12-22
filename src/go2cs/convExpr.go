@@ -637,6 +637,11 @@ func (v *Visitor) convExpr(expr ast.Expr, contexts []ExprContext) string {
 		return lit
 	}
 
+	// A complex constant in a real slot, and a named float constant in a complex one (constSlotKind.go).
+	if text := v.constSlotKindText(expr); text != "" {
+		return text
+	}
+
 	return v.convExprCore(expr, contexts)
 }
 

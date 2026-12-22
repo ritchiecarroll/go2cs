@@ -20,12 +20,12 @@ internal static partial void main() {
     var evalᴛ1 = s.Self();
     var evalᴛ2 = s.Self();
     var evalᴛ3 = evalᴛ2 == w.Box;
-    var evalᴛ4 = w.Box.Value.Get();
+    var evalᴛ4 = w.Box.Get();
     fmt.Println(evalᴛ1.V, evalᴛ3, evalᴛ4);
 
     ref var n = ref heap<nint>(5, out var Ꮡn);
     var h = impl.NewHolder(Ꮡn);
-    h.Box.Value.Get().Value = 6;
+    h.Box.Get().Value = 6;
     var evalᴛ5 = h.Box.Self();
     fmt.Println(n, evalᴛ5.V == Ꮡn);
 }

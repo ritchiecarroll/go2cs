@@ -1,0 +1,227 @@
+// constSlotKind.go - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
+//
+// SPDX-License-Identifier: AGPL-3.0-only
+// Use of this source code is governed by the GNU Affero General Public License
+// version 3 only, which can be found in the LICENSE file.
+// Additional permission for emitted output: see LICENSE-EXCEPTION (AGPL section 7).
+
+// A numeric constant whose KIND is not the kind of its slot. Go converts it exactly; the C# emission of the constant
+// has the constant's own kind, and C# has no implicit conversion between the two:
+//
+//   - a COMPLEX constant with no imaginary part in a real slot, `var n int = 1i * 1i`: the slot takes the real value,
+//     `nint n = -1`;
+//   - a named FLOAT constant in a complex slot, `var c complex128 = math.Pi`: golib's UntypedFloat converts to a
+//     complex type only explicitly, so the reference takes a cast, `(complex128)Δmath.Pi`.
+
+package main
+
+import (
+	"go/ast"
+	"go/constant"
+	"go/token"
+	"go/types"
+	"math"
+	"strconv"
+)
+
+// constSlotKindText renders a constant expression whose kind differs from its slot's as above, or answers "" for every
+// expression whose own rendering converts. Parentheses are kept by their inner expression, which has the same type.
+func (v *Visitor) constSlotKindText(expr ast.Expr) string {
+	tv, ok := v.info.Types[expr]
+
+	if !ok || tv.Value == nil || tv.Type == nil {
+		return ""
+	}
+
+	if _, isParen := expr.(*ast.ParenExpr); isParen {
+		return ""
+	}
+
+	basic, ok := tv.Type.Underlying().(*types.Basic)
+
+	if !ok {
+		return ""
+	}
+
+	if basic.Info()&types.IsUntyped != 0 {
+		// go/types leaves the count of a constant shift untyped, `1 << (2 + 0i)`; it is an integer slot.
+		if v.complexShiftCounts[expr] {
+			return v.complexConstInRealSlot(expr, types.TypeAndValue{Type: types.Typ[types.Uint], Value: tv.Value}, types.Typ[types.Uint])
+		}
+
+		return ""
+	}
+
+	if basic.Info()&types.IsComplex != 0 {
+		return v.realConstInComplexSlot(expr, tv, basic.Kind() == types.Complex64)
+	}
+
+	if basic.Info()&types.IsNumeric != 0 && v.isComplexKindConst(expr) {
+		return v.complexConstInRealSlot(expr, tv, basic)
+	}
+
+	return ""
+}
+
+// isComplexKindConst reports whether an untyped constant expression has complex kind by its own operands, whatever
+// type its slot gave it.
+func (v *Visitor) isComplexKindConst(expr ast.Expr) bool {
+	switch e := expr.(type) {
+	case *ast.BasicLit:
+		return e.Kind == token.IMAG
+	case *ast.Ident, *ast.SelectorExpr:
+		if !v.isUntypedNamedConstRef(e) {
+			return false
+		}
+
+		declared, ok := v.namedConstRefType(e).(*types.Basic)
+
+		return ok && declared.Kind() == types.UntypedComplex
+	case *ast.ParenExpr:
+		return v.isComplexKindConst(e.X)
+	case *ast.UnaryExpr:
+		return v.isComplexKindConst(e.X)
+	case *ast.BinaryExpr:
+		if e.Op == token.SHL || e.Op == token.SHR {
+			return v.isComplexKindConst(e.X)
+		}
+
+		return v.isComplexKindConst(e.X) || v.isComplexKindConst(e.Y)
+	case *ast.CallExpr:
+		ident, ok := ast.Unparen(e.Fun).(*ast.Ident)
+
+		if !ok || ident.Name != "complex" {
+			return false
+		}
+
+		_, isBuiltin := v.info.ObjectOf(ident).(*types.Builtin)
+
+		return isBuiltin
+	}
+
+	return false
+}
+
+// complexConstInRealSlot is the real value of a complex constant with no imaginary part, at the type of its slot. A
+// bare imaginary literal in a float slot (`0i`) has its own rendering, `0D`.
+func (v *Visitor) complexConstInRealSlot(expr ast.Expr, tv types.TypeAndValue, basic *types.Basic) string {
+	value := constant.Real(tv.Value)
+
+	if basic.Info()&types.IsFloat != 0 {
+		if _, isLiteral := expr.(*ast.BasicLit); isLiteral {
+			return ""
+		}
+
+		isFloat32 := basic.Kind() == types.Float32
+
+		return v.constSlotLiteral(expr, exactFloatText(value, "", isFloat32), realLiteralSuffix(isFloat32))
+	}
+
+	value = constant.ToInt(value)
+
+	if value.Kind() != constant.Int {
+		return ""
+	}
+
+	i, fitsInt64 := constant.Int64Val(value)
+
+	if fitsInt64 && i >= math.MinInt32 && i <= math.MaxInt32 {
+		return v.constSlotLiteral(expr, strconv.FormatInt(i, 10), "")
+	}
+
+	suffix := "L"
+
+	if !fitsInt64 {
+		suffix = "UL"
+	}
+
+	csType := convertToCSTypeName(v.getAliasQualifiedTypeName(tv.Type, false))
+
+	return uncheckedIfBeyond32Bit(csType, v.withFoldedConstSource(expr, value.ExactString()+suffix), true)
+}
+
+// realConstInComplexSlot casts a named float constant, or its negation, to the complex type of its slot. The value goes
+// in as a literal, which converts by itself, where the double the constant's wrapper holds would give another value: a
+// complex64 part that rounds twice, and the negation of zero, which is zero in a Go constant.
+func (v *Visitor) realConstInComplexSlot(expr ast.Expr, tv types.TypeAndValue, isComplex64 bool) string {
+	value := constant.Real(tv.Value)
+
+	// `min(frac, 1)`: golib orders its arguments, and a complex value has no order.
+	if v.containsMinMaxCall(expr) {
+		if constant.Sign(constant.Imag(tv.Value)) != 0 {
+			return ""
+		}
+
+		return v.constSlotLiteral(expr, exactFloatText(value, "", isComplex64), realLiteralSuffix(isComplex64))
+	}
+
+	operand := expr
+	unary, isUnary := expr.(*ast.UnaryExpr)
+
+	if isUnary {
+		operand = ast.Unparen(unary.X)
+	}
+
+	declared, ok := v.namedConstRefType(operand).(*types.Basic)
+
+	if !ok || !v.isUntypedNamedConstRef(operand) || declared.Kind() == types.UntypedComplex {
+		return ""
+	}
+
+	// The constant's own value: go/types has rounded the reference's to its slot already.
+	_, roundsTwice := float32OnceRounded(v.namedConstValue(operand))
+
+	if isComplex64 && roundsTwice || isUnary && constant.Sign(value) == 0 {
+		return v.constSlotLiteral(expr, exactFloatText(value, "", isComplex64), realLiteralSuffix(isComplex64))
+	}
+
+	// golib's UntypedInt converts to a complex type implicitly, a defined complex type converts from an UntypedFloat
+	// implicitly, and a conversion writes the cast itself.
+	_, isDefined := types.Unalias(tv.Type).(*types.Named)
+
+	if declared.Kind() != types.UntypedFloat || isDefined || v.constConversionArgs[expr] {
+		return ""
+	}
+
+	return castOfSigned(convertToCSTypeName(v.getAliasQualifiedTypeName(tv.Type, false)), v.convExprCore(expr, nil))
+}
+
+// containsMinMaxCall reports whether a constant expression calls the min or max builtin.
+func (v *Visitor) containsMinMaxCall(expr ast.Expr) bool {
+	found := false
+
+	ast.Inspect(expr, func(n ast.Node) bool {
+		if call, ok := n.(*ast.CallExpr); ok {
+			if ident, ok := ast.Unparen(call.Fun).(*ast.Ident); ok && (ident.Name == "min" || ident.Name == "max") {
+				_, isBuiltin := v.info.ObjectOf(ident).(*types.Builtin)
+				found = found || isBuiltin
+			}
+		}
+
+		return !found
+	})
+
+	return found
+}
+
+// constSlotLiteral is a constant's literal text, with its Go source beside it where it names a constant. A name is an
+// operand that takes no parentheses of its own, so a negative value in its place brings them: `(nint)(-1)`.
+func (v *Visitor) constSlotLiteral(expr ast.Expr, text, suffix string) string {
+	text += suffix
+
+	if text[0] == '-' && !v.needsParentheses(expr) {
+		text = "(" + text + ")"
+	}
+
+	return v.withFoldedConstSource(expr, text)
+}
+
+// realLiteralSuffix is the C# suffix of a float32 or float64 literal.
+func realLiteralSuffix(isFloat32 bool) string {
+	if isFloat32 {
+		return "F"
+	}
+
+	return "D"
+}

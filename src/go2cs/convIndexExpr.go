@@ -476,7 +476,8 @@ func (v *Visitor) convIndexExpr(indexExpr *ast.IndexExpr, context IndexExprConte
 // a C# struct, and C# does not write through a struct an indexer returned (CS1612), so the write takes golib's MapRef.
 // It does write through a struct a call or a type assertion returned, because the map's setter is readonly, and a slice
 // or array element, a field and a dereferenced pointer are variables. The plain store `m[a][b] = v` never asks: it is
-// `m[a].Set(b, v)` (visitAssignStmt).
+// `m[a].Set(b, v)` (visitAssignStmt). The outer map may be a type parameter with a map core. An inner map that is one
+// keeps the bare index, which C# accepts on a value of a type parameter.
 func (v *Visitor) isMapElementMap(expr ast.Expr) bool {
 	index, isIndex := ast.Unparen(expr).(*ast.IndexExpr)
 
@@ -484,18 +485,31 @@ func (v *Visitor) isMapElementMap(expr ast.Expr) bool {
 		return false
 	}
 
-	isMap := func(e ast.Expr) bool {
-		exprType := v.info.TypeOf(e)
+	innerType := v.info.TypeOf(index)
 
-		if exprType == nil {
-			return false
-		}
-
-		_, ok := exprType.Underlying().(*types.Map)
-		return ok
+	if innerType == nil {
+		return false
 	}
 
-	return isMap(index) && isMap(index.X)
+	_, isMap := innerType.Underlying().(*types.Map)
+
+	return isMap && mapCoreOf(v.info.TypeOf(index.X)) != nil
+}
+
+// mapCoreOf returns the map type t is, or is defined over, or has as its core type when it is a type parameter; nil when
+// t is no map.
+func mapCoreOf(t types.Type) *types.Map {
+	if t == nil {
+		return nil
+	}
+
+	if typeParam, isTypeParam := types.Unalias(t).(*types.TypeParam); isTypeParam {
+		return typeParamMapCore(typeParam)
+	}
+
+	mapType, _ := t.Underlying().(*types.Map)
+
+	return mapType
 }
 
 // mapReadShapedZero renders the CALL-SITE zero factory a map READ must supply when the map's
