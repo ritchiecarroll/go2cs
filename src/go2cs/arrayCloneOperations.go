@@ -702,7 +702,25 @@ func (v *Visitor) methodValueReceiverCopyType(selectorExpr *ast.SelectorExpr) ty
 
 // methodValueReceiverCopy appends Go's receiver copy to a method value's saved-receiver initializer when
 // the receiver is clone-needing (methodValueReceiverCopyType); every other initializer is returned as is.
+//
+// Through a witnessed type parameter the receiver takes ValueReceiverMethod: the copy, for a type argument that holds an
+// array, and Go's nil check, for one that is an interface. A pointer-method parameter (`PT` erased to its box) is
+// neither.
 func (v *Visitor) methodValueReceiverCopy(selectorExpr *ast.SelectorExpr, saved string) string {
+	if v.shapeWitnessReceiverCall(selectorExpr.X) != "" {
+		if typeParam, ok := types.Unalias(v.getExprType(selectorExpr.X)).(*types.TypeParam); ok {
+			if _, erased := pointerMethodCore(typeParam); erased {
+				return saved
+			}
+		}
+
+		if strings.HasPrefix(saved, PointerDerefOp) || renderedIsCast(saved) {
+			saved = "(" + saved + ")"
+		}
+
+		return fmt.Sprintf("%s.%s()", saved, ValueReceiverMethod)
+	}
+
 	if copyType := v.methodValueReceiverCopyType(selectorExpr); copyType != nil {
 		return appendValueClone(saved, copyType)
 	}

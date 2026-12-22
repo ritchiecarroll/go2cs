@@ -847,4 +847,20 @@ namespace go.golib;
     {
         return new PanicException(ErrorStringState(ReadOnlyStringDataText)) { FaultKind = PanicFaultKind.Memory };
     }
+    // The most bytes Go's allocator can address on a 64-bit target (runtime/malloc.go, maxAlloc: 48 address bits).
+    private const ulong GoMaxAlloc = 1UL << 48;
+
+    /// <summary>
+    /// Go's panic for a <c>make([]T, length, capacity)</c> golib refuses, by makeslice's rule (runtime/slice.go): the
+    /// length is named when it is negative or its elements alone pass what Go can allocate, and otherwise the capacity,
+    /// when it is the shorter of the two. A length between .NET's array limit and Go's is the case that needs the
+    /// rule: <c>make([]byte, 1&lt;&lt;33, 2)</c> is Go's "cap out of range". A <paramref name="capacity"/> of -1 is none given;
+    /// a written negative one is passed as <see cref="nint.MinValue"/>, below every length.
+    /// </summary>
+    internal static PanicException MakeSliceRefused(nint length, nint capacity, int elementSize)
+    {
+        bool lengthRefused = length < 0 || elementSize > 0 && (ulong)length > GoMaxAlloc / (ulong)elementSize;
+
+        return lengthRefused || capacity == -1 || capacity >= length ? MakeSliceLenOutOfRange() : MakeSliceCapOutOfRange();
+    }
 }

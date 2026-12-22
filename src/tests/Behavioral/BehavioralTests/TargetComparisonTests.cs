@@ -541,6 +541,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckComplexSwitchLabels() => CheckTarget("ComplexSwitchLabels");
 
     [TestMethod]
+    public void CheckComplexTypeParamConst() => CheckTarget("ComplexTypeParamConst");
+
+    [TestMethod]
     public void CheckCompositeElementStringConcat() => CheckTarget("CompositeElementStringConcat");
 
     [TestMethod]
@@ -967,6 +970,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckExplicitAddressReceiverWrites() => CheckTarget("ExplicitAddressReceiverWrites");
 
     [TestMethod]
+    public void CheckExplicitConstraintInstantiation() => CheckTarget("ExplicitConstraintInstantiation");
+
+    [TestMethod]
     public void CheckExplicitDerefConversionStore() => CheckTarget("ExplicitDerefConversionStore");
 
     [TestMethod]
@@ -1237,6 +1243,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckFuncLiteralDeclaredResultIface() => CheckTarget("FuncLiteralDeclaredResultIface");
 
     [TestMethod]
+    public void CheckFuncLiteralOperand() => CheckTarget("FuncLiteralOperand");
+
+    [TestMethod]
     public void CheckFuncMethodSameNameCollision() => CheckTarget("FuncMethodSameNameCollision");
 
     [TestMethod]
@@ -1364,6 +1373,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckGenericLiftedInterfaceField() => CheckTarget("GenericLiftedInterfaceField");
+
+    [TestMethod]
+    public void CheckGenericLocalTypeNames() => CheckTarget("GenericLocalTypeNames");
 
     [TestMethod]
     public void CheckGenericMapArgPointerImpl() => CheckTarget("GenericMapArgPointerImpl");
@@ -1559,6 +1571,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckGoroutineWaitState() => CheckTarget("GoroutineWaitState");
+
+    [TestMethod]
+    public void CheckGotoLoopVariables() => CheckTarget("GotoLoopVariables");
 
     [TestMethod]
     public void CheckGuardedNilPointerParamDeref() => CheckTarget("GuardedNilPointerParamDeref");
@@ -1843,6 +1858,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckLiteralFloatConstFold() => CheckTarget("LiteralFloatConstFold");
 
     [TestMethod]
+    public void CheckLiteralInterfaceField() => CheckTarget("LiteralInterfaceField");
+
+    [TestMethod]
     public void CheckLiteralFrameNames() => CheckTarget("LiteralFrameNames");
 
     [TestMethod]
@@ -2024,6 +2042,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckMethodlessFuncTypeAssert() => CheckTarget("MethodlessFuncTypeAssert");
+
+    [TestMethod]
+    public void CheckFuncValueTypes() => CheckTarget("FuncValueTypes");
 
     [TestMethod]
     public void CheckMinIntDivide() => CheckTarget("MinIntDivide");
@@ -2405,6 +2426,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckNamedUnsafePointerConversion() => CheckTarget("NamedUnsafePointerConversion");
+
+    [TestMethod]
+    public void CheckNamedUnsafePointerReflect() => CheckTarget("NamedUnsafePointerReflect");
 
     [TestMethod]
     public void CheckNamedUnsafePointerReverseAndNil() => CheckTarget("NamedUnsafePointerReverseAndNil");
@@ -3907,7 +3931,13 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckTypeParamCaseLabel() => CheckTarget("TypeParamCaseLabel");
 
     [TestMethod]
+    public void CheckTypeParamCompositeLit() => CheckTarget("TypeParamCompositeLit");
+
+    [TestMethod]
     public void CheckTypeParamCoreAssign() => CheckTarget("TypeParamCoreAssign");
+
+    [TestMethod]
+    public void CheckTypeParamLocalElement() => CheckTarget("TypeParamLocalElement");
 
     [TestMethod]
     public void CheckTypeParamFloatConversion() => CheckTarget("TypeParamFloatConversion");
@@ -4082,6 +4112,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckUnsafePointerCallResultLifetime() => CheckTarget("UnsafePointerCallResultLifetime");
+
+    [TestMethod]
+    public void CheckUnsafePointerCastStore() => CheckTarget("UnsafePointerCastStore");
 
     [TestMethod]
     public void CheckUnsafePointerInferredNoImport() => CheckTarget("UnsafePointerInferredNoImport");
@@ -4367,6 +4400,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckWitnessKeptBody() => CheckTarget("WitnessKeptBody");
+
+    [TestMethod]
+    public void CheckWitnessMethodValue() => CheckTarget("WitnessMethodValue");
 
     [TestMethod]
     public void CheckWitnessNamedPointerMethod() => CheckTarget("WitnessNamedPointerMethod");

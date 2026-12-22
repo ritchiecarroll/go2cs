@@ -123,6 +123,10 @@ func typeParamTakesProxyRoute(signature *types.Signature, typeParam *types.TypeP
 		return true
 	}
 
+	if typeParamUnreached(signature, typeParam) {
+		return true
+	}
+
 	sliceParameter, funcParameter := false, false
 
 	for i := range signature.Params().Len() {
@@ -139,6 +143,26 @@ func typeParamTakesProxyRoute(signature *types.Signature, typeParam *types.TypeP
 	}
 
 	return sliceParameter && funcParameter
+}
+
+// typeParamUnreached reports whether neither the signature nor another type parameter's constraint mentions the type
+// parameter: `viaGeneric[T Namer]() string`, which only a call that writes its type argument can instantiate. The proxy
+// is the one rendering that compiles and keeps T's identity inside the callee (a proxy reflects as the pointer it
+// stands for); the box fails the nominal clause (CS0311) and the constraint would make T an interface.
+func typeParamUnreached(signature *types.Signature, typeParam *types.TypeParam) bool {
+	if typeMentionsTypeParam(signature, typeParam, map[types.Type]bool{}) {
+		return false
+	}
+
+	typeParams := signature.TypeParams()
+
+	for i := range typeParams.Len() {
+		if other := typeParams.At(i); other != typeParam && typeMentionsTypeParam(other.Constraint(), typeParam, map[types.Type]bool{}) {
+			return false
+		}
+	}
+
+	return true
 }
 
 // typeParamReachedBesideSliceParameters reports whether the signature mentions the type parameter anywhere but in a
@@ -283,6 +307,47 @@ func (v *Visitor) nonSelfConstraintProxyPair(funIdent *ast.Ident, typeParams *ty
 	}
 
 	return elemNamed, constraintNamed, true
+}
+
+// sliceOnlyConstraintTypeArg is the constraint a written or spelled type argument renders as at position `i` of the
+// generic function `funIdent` names, when the pointer has the non-self proxy's shape and the callee reaches the type
+// parameter only inside []T parameters: the element-wise widening binds T to the constraint there
+// (sliceWideningRoute's wideningToConstraint), so the box would fail the emitted clause (CS0311). An elided clause,
+// a shape witness and a variadic ...T keep their own renderings.
+func (v *Visitor) sliceOnlyConstraintTypeArg(funIdent *ast.Ident, typeArgs *types.TypeList, i int) (*types.Named, bool) {
+	fn, ok := v.info.ObjectOf(funIdent).(*types.Func)
+
+	if !ok || typeArgs == nil || i >= typeArgs.Len() {
+		return nil, false
+	}
+
+	signature, ok := fn.Origin().Type().(*types.Signature)
+
+	if !ok || signature.Recv() != nil || signature.TypeParams() == nil || i >= signature.TypeParams().Len() {
+		return nil, false
+	}
+
+	typeParam := signature.TypeParams().At(i)
+	_, constraintNamed, ok := nonSelfConstraintShape(typeParam, typeArgs.At(i))
+
+	if !ok || shapeWitnessed(fn.Origin(), i) || typeParamIsVariadicParameter(signature, typeParam) || typeParamReachedBesideSliceParameters(signature, typeParam) {
+		return nil, false
+	}
+
+	sliceParameter := false
+
+	for p := range signature.Params().Len() {
+		if typeParamIsSliceParameter(signature.Params().At(p).Type(), typeParam) {
+			sliceParameter = true
+			break
+		}
+	}
+
+	if !sliceParameter || !v.methodSetConstraintNeeded(fn.Origin(), i) {
+		return nil, false
+	}
+
+	return constraintNamed, true
 }
 
 // nonSelfConstraintProxyFor is constraintProxySigArg's fallback when constraintProxyFor gives no (self-referential)

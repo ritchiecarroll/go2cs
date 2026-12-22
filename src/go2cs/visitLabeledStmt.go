@@ -28,6 +28,10 @@ func (v *Visitor) visitLabeledStmt(labeledStmt *ast.LabeledStmt) {
 		return
 	}
 
+	if v.gotoBlockLabeled == labeledStmt {
+		v.startGotoBlock(v.gotoBlockOfLabeled, labeledStmt.Stmt)
+	}
+
 	target := LabeledStmtContext{label: labelName}
 
 	v.visitStmt(labeledStmt.Stmt, []StmtContext{target})

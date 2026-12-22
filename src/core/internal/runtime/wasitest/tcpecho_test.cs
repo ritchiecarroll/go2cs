@@ -104,7 +104,7 @@ public static void TestTCPEcho(ж<testing.T> t) { GoFrame ᒐ = default; try {
         time.Sleep(500 * time.Millisecond);
     }
     var connʗ1 = conn;
-    defer(() => connʗ1.Close(), ref ᒐ);
+    deferᶠ(connʗ1.Close, ref ᒐ);
 
     var payload = slice<byte>("foobar"u8);
     var (_, errΔ4) = conn.Write(payload); if (errΔ4 != nil) {

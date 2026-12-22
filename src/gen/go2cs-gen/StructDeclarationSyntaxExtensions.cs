@@ -691,13 +691,7 @@ public static class StructDeclarationSyntaxExtensions
             structName += $"<{string.Join(", ", typeParameterList.Parameters.Select(parameter => parameter.Identifier.Text))}>";
 
         // Get all extension method declarations in the compilation
-        IEnumerable<MethodDeclarationSyntax> extensions = compilation.SyntaxTrees
-            .SelectMany(tree => tree.GetRoot()
-                .DescendantNodes()
-                .OfType<MethodDeclarationSyntax>()
-                .Where(method => 
-                    method.Modifiers.Any(m =>  m.IsKind(SyntaxKind.StaticKeyword)) &&
-                    method.ParameterList.Parameters.Count > 0))
+        IEnumerable<MethodDeclarationSyntax> extensions = DeclarationIndex.Of(compilation).StaticMethods
             .Where(method => method.IsExtensionMethodForStruct(structName));
 
         return extensions.Select(method => method.GetMethodInfo(compilation));
@@ -720,13 +714,7 @@ public static class StructDeclarationSyntaxExtensions
     {
         string boxType = WithoutWhitespace($"{PointerPrefix}<{DeclaredTypeText(structDeclaration)}>");
 
-        return compilation.SyntaxTrees
-            .SelectMany(tree => tree.GetRoot()
-                .DescendantNodes()
-                .OfType<MethodDeclarationSyntax>()
-                .Where(method =>
-                    method.Modifiers.Any(m => m.IsKind(SyntaxKind.StaticKeyword)) &&
-                    method.ParameterList.Parameters.Count > 0))
+        return DeclarationIndex.Of(compilation).StaticMethods
             .Where(method =>
             {
                 ParameterSyntax? firstParam = method.ParameterList.Parameters.FirstOrDefault();
@@ -889,13 +877,7 @@ public static class StructDeclarationSyntaxExtensions
     {
         string boxType = WithoutWhitespace($"ж<{typeName}>");
 
-        return new HashSet<string>(compilation.SyntaxTrees
-            .SelectMany(tree => tree.GetRoot()
-                .DescendantNodes()
-                .OfType<MethodDeclarationSyntax>()
-                .Where(method =>
-                    method.Modifiers.Any(m => m.IsKind(SyntaxKind.StaticKeyword)) &&
-                    method.ParameterList.Parameters.Count > 0))
+        return new HashSet<string>(DeclarationIndex.Of(compilation).StaticMethods
             .Where(method =>
             {
                 ParameterSyntax? firstParam = method.ParameterList.Parameters.FirstOrDefault();
@@ -933,28 +915,18 @@ public static class StructDeclarationSyntaxExtensions
         string boxType = $"ж<{typeName}>";
         Dictionary<string, string> returnTypes = new(StringComparer.Ordinal);
 
-        foreach (SyntaxTree tree in compilation.SyntaxTrees)
+        foreach (MethodDeclarationSyntax method in DeclarationIndex.Of(compilation).StaticMethods)
         {
-            SemanticModel? semanticModel = null;
+            ParameterSyntax? firstParam = method.ParameterList.Parameters.FirstOrDefault();
 
-            foreach (MethodDeclarationSyntax method in tree.GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>())
-            {
-                if (!method.Modifiers.Any(modifier => modifier.IsKind(SyntaxKind.StaticKeyword)) || method.ParameterList.Parameters.Count == 0)
-                    continue;
+            if (firstParam is null || !firstParam.Modifiers.Any(modifier => modifier.IsKind(SyntaxKind.ThisKeyword)) ||
+                (firstParam.Type?.ToString() ?? "") != boxType)
+                continue;
 
-                ParameterSyntax? firstParam = method.ParameterList.Parameters.FirstOrDefault();
+            ITypeSymbol? returnSymbol = compilation.GetSemanticModel(method.SyntaxTree).GetTypeInfo(method.ReturnType).Type;
 
-                if (firstParam is null || !firstParam.Modifiers.Any(modifier => modifier.IsKind(SyntaxKind.ThisKeyword)) ||
-                    (firstParam.Type?.ToString() ?? "") != boxType)
-                    continue;
-
-                semanticModel ??= compilation.GetSemanticModel(tree);
-
-                ITypeSymbol? returnSymbol = semanticModel.GetTypeInfo(method.ReturnType).Type;
-
-                if (returnSymbol is not null)
-                    returnTypes[method.Identifier.Text] = GlobalQualify(returnSymbol.ToDisplayString());
-            }
+            if (returnSymbol is not null)
+                returnTypes[method.Identifier.Text] = GlobalQualify(returnSymbol.ToDisplayString());
         }
 
         return returnTypes;
@@ -1032,13 +1004,7 @@ public static class StructDeclarationSyntaxExtensions
         string simpleTypeName = structType.Name;
         HashSet<string> globalAliases = GlobalUsingAliasNames(compilation);
 
-        return new HashSet<string>(compilation.SyntaxTrees
-            .SelectMany(tree => tree.GetRoot()
-                .DescendantNodes()
-                .OfType<MethodDeclarationSyntax>()
-                .Where(method =>
-                    method.Modifiers.Any(m => m.IsKind(SyntaxKind.StaticKeyword)) &&
-                    method.ParameterList.Parameters.Count > 0))
+        return new HashSet<string>(DeclarationIndex.Of(compilation).StaticMethods
             .Where(method =>
             {
                 ParameterSyntax? firstParam = method.ParameterList.Parameters.FirstOrDefault();
@@ -1086,13 +1052,7 @@ public static class StructDeclarationSyntaxExtensions
         string simpleTypeName = structType.Name;
         HashSet<string> globalAliases = GlobalUsingAliasNames(compilation);
 
-        return new HashSet<string>(compilation.SyntaxTrees
-            .SelectMany(tree => tree.GetRoot()
-                .DescendantNodes()
-                .OfType<MethodDeclarationSyntax>()
-                .Where(method =>
-                    method.Modifiers.Any(m => m.IsKind(SyntaxKind.StaticKeyword)) &&
-                    method.ParameterList.Parameters.Count > 0))
+        return new HashSet<string>(DeclarationIndex.Of(compilation).StaticMethods
             .Where(method =>
             {
                 ParameterSyntax? firstParam = method.ParameterList.Parameters.FirstOrDefault();

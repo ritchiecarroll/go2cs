@@ -243,9 +243,9 @@ func main() {
 		"return v / builtin.ConvertToType<T>(18446744073709551616D);",
 		"return v < builtin.ConvertToType<T>(1180591620717411303424D);",
 		"return v + builtin.ConvertToType<T>(3);",
-		// A complex set has no ConvertToType overload, so its constant stays as it was. A ~string set's constant
-		// takes golib's StringToType<T>, and its variable is a T, not an `any` (the ~string row, BOARD 2026-11-28).
-		"return v * 2;",
+		// A complex set's constant takes the same call. A ~string set's constant takes golib's StringToType<T>, and its
+		// variable is a T, not an `any` (the ~string row, BOARD 2026-11-28).
+		"return v * builtin.ConvertToType<T>(2);",
 		`T s = builtin.StringToType<T>("a"u8);`,
 	} {
 		if !strings.Contains(mainCs, want) {
