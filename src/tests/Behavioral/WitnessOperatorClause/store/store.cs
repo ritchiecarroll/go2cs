@@ -49,7 +49,7 @@ internal static (V old, bool ok) Delete⁔<K, V, VΔKeyer>(/*this*/ ref Store<K,
     V old = builtin.GoZero<V>();
     bool ok = default;
 
-    (old, ok) = s.items[k, ꟷ]; if (ok) {
+    (old, ok) = s.items[k, ꟷ].ΔCopy(); if (ok) {
         delete(s.items, k);
     }
     return (old, ok);
