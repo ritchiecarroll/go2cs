@@ -1046,6 +1046,9 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     object? IGoReflectBox.ReadBoxSlotPublished() =>
         s_publishArrayBacking && !IsNilPointer ? publishArrayBacking(new AnyElementArrayViewCheck(), ref ValueSlot) : ((IGoReflectBox)this).ReadBoxSlot();
 
+    SharedElements? IGoReflectBox.ShareArrayElements() =>
+        IsNilPointer || IsNative ? null : GoArrayShape<T>.Of?.Share(ref Value);
+
     bool IGoReflectBox.NamesZeroBase => NamesZeroBase;
 
     // unsafe.Pointer.FromBox's managed-box number (trim stage 3c-2a): the address of ValueSlot, pinned only for this call,

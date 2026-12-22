@@ -698,7 +698,7 @@ internal static (ж<heapArena> arena, uintptr pageIdx, uint8 pageMask) pageIndex
     var evalᴛ1 = ai.l1();
     var evalᴛ2 = ai.l2();
     arena = mheap_.arenas[evalᴛ1].Value[evalᴛ2];
-    pageIdx = ((p / (uintptr)pageSize) / 8) % (uintptr)len(arena.pageInUse);
+    pageIdx = ((p / (uintptr)pageSize) / 8) % (uintptr)/* len(arena.pageInUse) */ 64;
     pageMask = (byte)((byte)(1 << (int)((p / (uintptr)pageSize) % 8)));
     return (arena, pageIdx, pageMask);
 }
@@ -708,7 +708,7 @@ internal static ж<heapArena> heapArenaOf(uintptr p) {
     arenaIdx ri = arenaIndex(p);
     if (arenaL1Bits == 0) {
         // If there's no L1, then ri.l1() can't be out of bounds but ri.l2() can.
-        if (ri.l2() >= (nuint)1048576) {
+        if (ri.l2() >= (nuint)/* len(mheap_.arenas[0]) */ 1048576) {
             return default;
         }
     } else {
@@ -3006,12 +3006,12 @@ internal static ref gcBitsArenasᴛ1 gcBitsArenas => ref ((StaticBox<gcBitsArena
 internal static ж<gcBits> tryAlloc⁔(/*this*/ ж<gcBitsArena> Ꮡb, uintptr bytes) {
     ref var b = ref Ꮡb.DerefOrNull();
 
-    if (Ꮡb == nil || atomic.Loaduintptr(Ꮡb.Ꮡfree) + bytes > (uintptr)len(b.bits)) {
+    if (Ꮡb == nil || atomic.Loaduintptr(Ꮡb.Ꮡfree) + bytes > (uintptr)/* len(b.bits) */ 65520) {
         return default;
     }
     // Try to allocate from this block.
     var end = atomic.Xadduintptr(Ꮡb.Ꮡfree, bytes);
-    if (end > (uintptr)len(b.bits)) {
+    if (end > (uintptr)/* len(b.bits) */ 65520) {
         return default;
     }
     // There was enough room.

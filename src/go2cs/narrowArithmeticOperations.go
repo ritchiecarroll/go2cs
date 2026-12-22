@@ -53,8 +53,14 @@ const (
 //
 // A NAMED narrow type is excluded: its [GoType] wrapper operators already cast back. So are the
 // operators whose emission already narrows the whole result — `& | ^ &^`, `<<` and an unsigned
-// unary `^` — and a CONSTANT expression, which cannot overflow its type in Go (and whose cast would
-// be CS0221 in C#).
+// unary `^`.
+//
+// A CONSTANT expression cannot overflow its type in Go, so its value is never wrong, and a typed
+// destination takes the C# `int` constant by implicit constant conversion. Its C# TYPE is still
+// `int`, though, and that is observable wherever Go hands the value over with its type: an interface
+// boxes it and a type parameter is inferred from it, so `any(uint8(3) + 1)` held an int32 and
+// `panic(bb + 1)` recovered one. Those slots, and only those, cast the constant expression too
+// (narrowConstantReachesTypeSlot); the value fits the type, so the cast is a legal constant cast.
 func (v *Visitor) markNarrowArithmeticContexts(file *ast.File) {
 	var stack []ast.Node
 
@@ -77,6 +83,8 @@ func (v *Visitor) markNarrowArithmeticContexts(file *ast.File) {
 
 					v.markNarrowArithmetic(expr, castType)
 				}
+			} else if castType, ok := v.narrowConstantProducer(expr); ok && v.narrowConstantReachesTypeSlot(expr, stack) {
+				v.markNarrowArithmetic(expr, castType)
 			}
 		}
 
@@ -163,6 +171,199 @@ func (v *Visitor) narrowArithmeticProducer(expr ast.Expr) (castType string, wrap
 	}
 
 	return convertToCSTypeName(v.getAliasQualifiedTypeName(tv.Type, false)), wrapRisk, true
+}
+
+// narrowConstantProducer reports whether expr is a CONSTANT operator expression of a plain narrow
+// integer type (int8/uint8/int16/uint16), with the C# type that spells it. C# evaluates such an
+// expression as an `int` constant: `(uint8)3 + 1`, `u8 * 2`, `-(int16)5`, `(int8)1 << 3`. A NAMED
+// narrow type is excluded as it is for the non-constant case: its [GoType] wrapper operators return
+// the wrapper. A shift that takes golib's guard already returns the narrow type.
+func (v *Visitor) narrowConstantProducer(expr ast.Expr) (castType string, ok bool) {
+	switch e := expr.(type) {
+	case *ast.BinaryExpr:
+		switch e.Op {
+		case token.ADD, token.SUB, token.MUL, token.QUO, token.REM, token.AND, token.OR, token.XOR, token.AND_NOT:
+		case token.SHL, token.SHR:
+			if v.narrowShiftGuarded(e) {
+				return "", false
+			}
+		default:
+			return "", false
+		}
+	case *ast.UnaryExpr:
+		switch e.Op {
+		case token.SUB, token.XOR, token.ADD:
+		default:
+			return "", false
+		}
+	default:
+		return "", false
+	}
+
+	tv, found := v.info.Types[expr]
+
+	if !found || tv.Value == nil || tv.Type == nil {
+		return "", false
+	}
+
+	basic, isBasic := types.Unalias(tv.Type).(*types.Basic)
+
+	if !isBasic || !isNarrowIntegerKind(basic.Kind()) {
+		return "", false
+	}
+
+	return convertToCSTypeName(v.getAliasQualifiedTypeName(tv.Type, false)), true
+}
+
+// narrowConstantReachesTypeSlot reports whether a constant narrow-integer expression lands where Go
+// hands the value over together with its type, so the C# `int` it evaluates to would be observed: a
+// conversion to an interface, an interface destination (a variable, parameter, result, field,
+// element, map key or value, channel element), a parameter whose type is the called generic
+// function's own type parameter, a comparison with an interface operand, or a case value or tag of a
+// switch that compares through an interface. stack holds expr's ancestors, innermost last.
+//
+// Every other consumer keeps the bare expression: a typed destination converts the constant
+// implicitly, and arithmetic, an index or a shift count read only its value.
+func (v *Visitor) narrowConstantReachesTypeSlot(expr ast.Expr, stack []ast.Node) bool {
+	var child ast.Node = expr
+	i := len(stack) - 1
+
+	for ; i >= 0; i-- {
+		paren, isParen := stack[i].(*ast.ParenExpr)
+
+		if !isParen {
+			break
+		}
+
+		child = paren
+	}
+
+	if i < 0 {
+		return false
+	}
+
+	switch parent := stack[i].(type) {
+	case *ast.BinaryExpr:
+		if parent.Op != token.EQL && parent.Op != token.NEQ {
+			return false
+		}
+
+		other := parent.X
+
+		if child == parent.X {
+			other = parent.Y
+		}
+
+		return isInterfaceType(v.info.TypeOf(other))
+	case *ast.CallExpr:
+		if child == parent.Fun {
+			return false
+		}
+
+		if tv, ok := v.info.Types[parent.Fun]; ok && tv.IsType() {
+			// A type parameter's underlying type is its constraint interface, so this covers both
+			_, toInterface := tv.Type.Underlying().(*types.Interface)
+			return toInterface
+		}
+
+		if v.argumentBindsCalleeTypeParam(parent, child) {
+			return true
+		}
+
+		// golib's min and max are generic, so C# infers their type from the arguments as it does a type
+		// parameter's: `min(u8c + 1, 9)` took `int` from the first one where Go's call is a uint8. An
+		// argument written in untyped constants alone (the `9`, or a signed `-9`) is cast to the call's
+		// type where the call is converted, so it is left to that cast
+		if fun, ok := ast.Unparen(parent.Fun).(*ast.Ident); ok && (fun.Name == "min" || fun.Name == "max") && v.identIsUniverseBuiltin(fun) {
+			return !isUntypedConstArg(v.info, expr)
+		}
+	case *ast.CaseClause:
+		if i >= 2 {
+			if switchStmt, ok := stack[i-2].(*ast.SwitchStmt); ok && switchStmt.Tag != nil {
+				return isInterfaceType(v.info.TypeOf(switchStmt.Tag))
+			}
+		}
+
+		return false
+	case *ast.SwitchStmt:
+		return child == parent.Tag && v.switchHasInterfaceCase(parent)
+	}
+
+	return isInterfaceType(v.narrowDestinationType(expr, stack))
+}
+
+// argumentBindsCalleeTypeParam reports whether arg is passed to a parameter whose declared type is
+// one of the called generic function's own type parameters: `gen(uint16(1) + 1)` with
+// `func gen[T any](v T)`. C# infers the type argument from the argument's C# type, so an `int`
+// constant instantiates `gen<int>` where Go instantiates gen[uint16].
+func (v *Visitor) argumentBindsCalleeTypeParam(call *ast.CallExpr, arg ast.Node) bool {
+	fun := ast.Unparen(call.Fun)
+
+	switch instantiated := fun.(type) {
+	case *ast.IndexExpr:
+		fun = ast.Unparen(instantiated.X)
+	case *ast.IndexListExpr:
+		fun = ast.Unparen(instantiated.X)
+	}
+
+	var ident *ast.Ident
+
+	switch callee := fun.(type) {
+	case *ast.Ident:
+		ident = callee
+	case *ast.SelectorExpr:
+		ident = callee.Sel
+	default:
+		return false
+	}
+
+	fn, isFunc := v.info.Uses[ident].(*types.Func)
+
+	if !isFunc {
+		return false
+	}
+
+	signature, isSignature := fn.Origin().Type().(*types.Signature)
+
+	if !isSignature || signature.TypeParams().Len() == 0 {
+		return false
+	}
+
+	k := -1
+
+	for index, callArg := range call.Args {
+		if ast.Node(callArg) == arg {
+			k = index
+			break
+		}
+	}
+
+	params := signature.Params()
+
+	if k < 0 || params.Len() == 0 {
+		return false
+	}
+
+	var paramType types.Type
+
+	if signature.Variadic() && k >= params.Len()-1 {
+		if call.Ellipsis.IsValid() {
+			return false
+		}
+
+		if slice, isSlice := params.At(params.Len() - 1).Type().Underlying().(*types.Slice); isSlice {
+			paramType = slice.Elem()
+		}
+	} else if k < params.Len() {
+		paramType = params.At(k).Type()
+	}
+
+	if paramType == nil {
+		return false
+	}
+
+	_, isTypeParam := types.Unalias(paramType).(*types.TypeParam)
+	return isTypeParam
 }
 
 // narrowConsumerOf classifies the consumer of expr: its nearest ancestor that is not a ParenExpr.

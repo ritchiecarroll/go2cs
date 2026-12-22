@@ -304,6 +304,7 @@ var golibGenericNamespaceTypes = nameSet(
 	"ReinterpretedArrayBox",
 	"SequenceRange",
 	"ShadowArrayBox",
+	"SharedArrayBox",
 	"SliceAsStringBox",
 	"SliceHeaderBox",
 	"SliceStringHeaderBox",

@@ -70,7 +70,7 @@ internal static void main() {
     w[2] = 6;
     tp.set(3, 5);
     fmt.Println("pointer:", tp.Value, w);
-    fmt.Println("pointer named source:", ~Ꮡ((token)array<byte>.Alias(((bytesT)(w[1..])), 4)));
+    fmt.Println("pointer named source:", ((token)new array<byte>(((bytesT)(w[1..])), 4)));
 
     fmt.Println("unnamed:", new array<byte>(s, 4), new array<byte>(s, 4));
 

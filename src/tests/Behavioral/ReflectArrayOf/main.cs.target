@@ -70,7 +70,7 @@ internal static void main() {
     for (nint i = 0; i < v.Len(); i++) {
         v.Index(i).SetUint((uint64)(10 * (i + 1)));
     }
-    fmt.Printf("new+index: %v | type=%v | asserted=%v\n"u8, v.Interface(), v.Type(), v.Interface()._<array<uint8>>());
+    fmt.Printf("new+index: %v | type=%v | asserted=%v\n"u8, v.Interface(), v.Type(), v.Interface()._<array<uint8>>(3));
     fmt.Printf("zero: %v | %v\n"u8, reflect.Zero(made).Interface(), reflect.Zero(outer).Interface());
     fmt.Println("deepequal:", reflect.DeepEqual(reflect.Zero(made).Interface(), new uint8[]{}.array(3)));
 

@@ -869,7 +869,7 @@ internal static (int32, uintptr) pcvalue(funcInfo f, uint32 off, uintptr targetp
         // even if we get signaled in the middle of it.
         cache.inUse++;
         if (cache.inUse == 1) {
-            foreach (var i in range(len(cache.entries[ck]))) {
+            foreach (var i in range(/* cache.entries[ck] */ 8)) {
                 // We check off first because we're more
                 // likely to have multiple entries with
                 // different offsets for the same targetpc
@@ -933,7 +933,7 @@ internal static (int32, uintptr) pcvalue(funcInfo f, uint32 off, uintptr targetp
                 cache.inUse++;
                 if (cache.inUse == 1) {
                     var e = cache.at(pcvalueCache.Ꮡentries, (ulong)(ck));
-                    var ci = cheaprandn((uint32)len(cache.entries[ck]));
+                    var ci = cheaprandn((uint32)/* len(cache.entries[ck]) */ 8);
                     e.Value[ci] = e.Value[0];
                     e.Value[0] = new pcvalueCacheEnt(
                         targetpc: targetpc,

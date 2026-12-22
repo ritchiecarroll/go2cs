@@ -73,6 +73,8 @@ internal static void main() {
     foreach (var (_, x) in range(slice<any>([new point(1, 1), slice<nint>([1]), (@string)"s"]))) {
         fmt.Println("kind:", kind(x));
     }
+
+    sameNames();
 }
 
 } // end main_package

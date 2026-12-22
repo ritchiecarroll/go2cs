@@ -162,7 +162,7 @@ public static partial class GoReflect
             {
                 converted = aliased;
             }
-            else if (tryRetypeArrayPointer(src, srcPointee, dstPointee, out object? retyped))
+            else if (tryRetypeArrayPointer(src, srcPointee, dstPointee, dstBoxType, view, out object? retyped))
             {
                 converted = retyped!;
             }
@@ -195,7 +195,7 @@ public static partial class GoReflect
         {
             converted = reinterpreter(src);
         }
-        else if (tryRetypeArrayPointer(src, srcPointee, dstPointee, out object? retyped))
+        else if (tryRetypeArrayPointer(src, srcPointee, dstPointee, dstBoxType, view, out object? retyped))
         {
             converted = retyped!;
         }
@@ -209,22 +209,33 @@ public static partial class GoReflect
     }
 
     // An ARRAY pointee re-typed through its header: the array arm of both pointer doors.
-    private static bool tryRetypeArrayPointer(object src, Type srcPointee, Type dstPointee, out object? retyped)
+    private static bool tryRetypeArrayPointer(object src, Type srcPointee, Type dstPointee, Type dstBoxType, bool view, out object? retyped)
     {
         retyped = null;
 
-        if (KindOf(srcPointee) != Array || KindOf(dstPointee) != Array ||
-            (wrapperUnderlyingType(srcPointee) ?? srcPointee) != (wrapperUnderlyingType(dstPointee) ?? dstPointee))
+        if (KindOf(srcPointee) != Array || KindOf(dstPointee) != Array)
             return false;
 
-        // The same array under two Go names: re-type the HEADER (the elements stay shared through
-        // its backing) into the destination pointee and box it.
-        // A defined array pointee installs its holder on first use (a zero `new(MyBytesArray0)` starts
-        // with none): the box publishes it into its own storage before the header is read, so the box
-        // and every later copy share ONE holder -- the elements then alias through it. The publish is
-        // the element door's (ж<T>.publishArrayBacking), which stores the holder by compare-and-swap:
-        // a touch on a copy and a plain write-back, as this was, replaced the holder a goroutine's first
-        // use of the variable had just installed.
+        // The pointer converted code makes for the same conversion (PointerExtensions.Reinterpret): it shares the elements
+        // and has the source's identity. As there, the pointer converted is the one src was itself converted from, so a
+        // conversion back answers that pointer.
+        object root = ReinterpretAliasing.UltimateRoot(src);
+
+        if (!ReferenceEquals(root, src) && KindOf(boxPointeeType(root.GetType()) ?? typeof(object)) == Array &&
+            tryConvertPointer(root, dstBoxType, view, out retyped))
+            return true;
+
+        if (((IGoReflectBox)src).ShareArrayElements() is { } elements && GoTypeOps.Of(dstPointee) is GoTypeOps.ISharedArrayBoxes ops &&
+            ops.NewSharedArrayBox(root, elements) is { } shared)
+        {
+            retyped = shared;
+            return true;
+        }
+
+        // A box with no array value to share: its elements are read out and re-typed.
+        if ((wrapperUnderlyingType(srcPointee) ?? srcPointee) != (wrapperUnderlyingType(dstPointee) ?? dstPointee))
+            return false;
+
         object? header = ((IGoReflectBox)src).ReadBoxSlotPublished();
 
         if (header is null || !TryConvertTo(header, dstPointee, out object? retypedHeader) || retypedHeader is null)
