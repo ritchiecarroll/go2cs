@@ -5674,9 +5674,10 @@ the zero value ([Nil and Zero Values](#nil-and-zero-values)). A `range` loop bec
 An inline constraint with methods has no name for the clause to use, so the converter lifts it to a named
 interface, `<declaration>_<parameter>`: `func Show[T interface{ Name() string }]` declares
 `interface Show_T` and takes `where T : Show_T`. A constraint that names its own parameter,
-`type Ord[T interface{ Less(T) bool }]`, lifts to a generic interface, `where T : Ord_T<T>`
+`type Ord[T interface{ Less(T) bool }]`, lifts to a generic interface, `Ord_T<T>`, and `Ord` takes it as a second
+type parameter, the witness that carries `T`'s methods: `Ord<T, TΔOrd_T>`
 ([Reference → Generic Constraints](ConversionStrategies-Reference/generic-constraints.md#method-set-interface-constraints-bind-the-interface-directly-pointer-instantiations-project-through-the-adapter)).
-<!-- src/tests/Behavioral/InlineConstraintLift/main.go:22 `func Show[T interface{ Name() string }](t T) string` -> main.cs.target:21 `public partial interface Show_T /*dyn*/ {` and :30 `where T : Show_T`; ord.go:7 `type Ord[T interface{ Less(T) bool }] struct{ v T }` -> ord.cs.target:10 `where T : Ord_T<T>`. Naming: src/go2cs/visitFuncDecl.go:503 `name = owner + "_" + name`. -->
+<!-- src/tests/Behavioral/InlineConstraintLift/main.go:22 `func Show[T interface{ Name() string }](t T) string` -> main.cs.target:21 `public partial interface Show_T /*dyn*/ {` and :26 `where T : Show_T`; ord.go:7 `type Ord[T interface{ Less(T) bool }] struct{ v T }` -> ord.cs.target:10 `where TΔOrd_T : struct, Ord_TΔshape<T, T>`. Naming: src/go2cs/visitFuncDecl.go:503 `name = owner + "_" + name`. -->
 
 **A pointer type argument goes in through adapters.** In Go, `totalArea(circles)` with a `[]*Circle`
 simply infers `S = *Circle`. In C#, a Go pointer is golib's heap box `ж<Circle>` ([Pointers](#pointers)),
