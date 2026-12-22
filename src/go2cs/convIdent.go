@@ -397,7 +397,7 @@ func (v *Visitor) convIdent(ident *ast.Ident, context IdentContext) string {
 	// production class, which nothing declared in the bridge can shadow.
 	if obj := v.info.ObjectOf(ident); name == "" && v.whiteboxProductionNameShadowed(obj) {
 		name = globalQualifyRooted(packageNamespace+"."+getSanitizedImport(v.options.testProductionName+PackageSuffix)) +
-			"." + getSanitizedIdentifier(v.getIdentName(ident))
+			"." + v.functionOrValueName(ident)
 	}
 
 	// A production package-level value read from a TEST class, where a child namespace of its name is in view. The
@@ -422,7 +422,7 @@ func (v *Visitor) convIdent(ident *ast.Ident, context IdentContext) string {
 	}
 
 	if name == "" {
-		name = getSanitizedIdentifier(v.getIdentName(ident))
+		name = v.functionOrValueName(ident)
 	}
 
 	// A SAME-PACKAGE generic function referenced as a VALUE — the bare-ident method group
@@ -488,6 +488,18 @@ func (v *Visitor) convIdent(ident *ast.Ident, context IdentContext) string {
 				}
 			}
 		}
+	}
+
+	return name
+}
+
+// functionOrValueName is the name ident's object is declared under, where the source spells it without a package: a
+// function's own spelling (getSanitizedFunctionName, which reserves C#'s `Main`), or any other identifier's.
+func (v *Visitor) functionOrValueName(ident *ast.Ident) string {
+	name := getSanitizedIdentifier(v.getIdentName(ident))
+
+	if _, isFunc := v.info.ObjectOf(ident).(*types.Func); isFunc {
+		return getSanitizedFunctionName(name)
 	}
 
 	return name
