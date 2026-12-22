@@ -46,8 +46,15 @@ internal sealed class SharedArrayBox<T> : ж<T>, IReinterpretView, IPointerNumbe
     }
 
     /// <summary><paramref name="box"/>, not nil, as a pointer to <typeparamref name="T"/>, an array type of the same elements.</summary>
-    internal static ж<T>? TryOver<TSrc>(ж<TSrc> box) =>
-        TryOver(ReinterpretAliasing.UltimateRoot(box), GoArrayShape<TSrc>.Of!.Share(ref box.Value));
+    /// <remarks>The caller tested the pair (<see cref="SharedArrayPair{T, TDst}"/>), so only the length is left to compare.</remarks>
+    internal static ж<T>? TryOver<TSrc>(ж<TSrc> box)
+    {
+        SharedElements elements = GoArrayShape<TSrc>.Of!.Share(ref box.Value);
+
+        return DeclaresLength(GoArrayShape<T>.Of!, elements)
+            ? new SharedArrayBox<T>(ReinterpretAliasing.UltimateRoot(box), GoArrayShape<T>.Of!.FromElements(elements))
+            : null;
+    }
 
     /// <summary>
     /// The pointer <paramref name="root"/> as a pointer to <typeparamref name="T"/> over <paramref name="elements"/>, or null
@@ -56,9 +63,12 @@ internal sealed class SharedArrayBox<T> : ж<T>, IReinterpretView, IPointerNumbe
     /// </summary>
     internal static ж<T>? TryOver(object root, in SharedElements elements) =>
         GoArrayShape<T>.Of is { } shape && elements.Backing?.GetType().GetElementType() == shape.Element &&
-        (shape.DeclaredLength < 0 || shape.DeclaredLength == elements.Length)
+        DeclaresLength(shape, elements)
             ? new SharedArrayBox<T>(root, shape.FromElements(elements))
             : null;
+
+    private static bool DeclaresLength(GoArrayShape<T> shape, in SharedElements elements) =>
+        shape.DeclaredLength < 0 || shape.DeclaredLength == elements.Length;
 
     /// <inheritdoc/>
     public override ref T Value => ref m_view;

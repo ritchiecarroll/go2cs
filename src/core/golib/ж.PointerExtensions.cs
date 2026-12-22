@@ -287,6 +287,11 @@ namespace go;
             return new NativeBox<TDst>(box.NativeAddress, retainedSource: NativeDerivation.Kept(box));
         }
 
+        // A pointer to an array converted to a pointer to another array type, `(*[3]int)(&b)`, where no arm below comes first:
+        // one test of the pair in place of one for each arm. The arm further down has the rest.
+        if (SharedArrayPair<T, TDst>.ComesFirst && box is not IReinterpretView && SharedArrayBox<TDst>.TryOver(box) is { } first)
+            return first;
+
         // A FUNC read back out of a machine word -- `*(*func())(unsafe.Pointer(&lparam))`, the inbound
         // half of Go's closure-through-an-lParam idiom (runtime's `callback`). The word was minted by
         // GoFuncCookie when the func was read AS a word, so it resolves to that delegate; a zero word is

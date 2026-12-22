@@ -109,4 +109,8 @@ internal static class SharedArrayPair<T, TDst>
     internal static readonly bool Applies =
         typeof(T) != typeof(TDst) && GoArrayShape<T>.Of is { } source && GoArrayShape<TDst>.Of is { } destination &&
         source.Element == destination.Element;
+
+    // And no aliasing arm of the cast takes the pair, whichever box holds the array.
+    internal static readonly bool ComesFirst =
+        Applies && !PointerExtensions.ReinterpretAliasesStorage<T, TDst>.Value;
 }
