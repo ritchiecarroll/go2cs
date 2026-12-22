@@ -200,6 +200,16 @@
   `clock` value or pointer to an interface in another package of the module built with CS0246; it now builds.
   <!-- Lane H, ROOT-NAME RECORD (COORD's GO of 2026-12-12). Row RootPackageName, output-compared vs Go. -->
 
+**Upgrading from an earlier release.**
+
+- SEAT claude/i9-syncmap-go-equality — In C# that creates a slice with a capacity, `new slice<int>(5, 3)`, a capacity
+  below the length now panics, zero and negative ones included, as Go's `make` does. Leave the capacity out to mean
+  "the same as the length". Code compiled against an earlier release that passes exactly `-1` changes only when it is
+  recompiled.
+  <!-- golib slice.cs: a written capacity binds to a constructor of its own, hidden and tier 2 (COORD ruling,
+       2026-12-22). Older binaries call the three-parameter constructor, which refuses every capacity below the length
+       but -1, its default's value. -->
+
 **Known issues.**
 
 - T33 claude/i9-atlas-named-refusals-ki — **`github.com/json-iterator/go` needs go2cs's copy of reflect2 to decode
@@ -454,3 +464,17 @@
   and `unsafe.Add` from such a pointer were wrong the same way. `w[0]` and `w[1]` were always right.
   <!-- src/core/golib: IArray.WindowLow, PinnedBuffer.OfWindow and WindowPointer, and the readers of the pin; behavioral
        row ArrayWindowAddress and GolibTests ArrayWindowAddressTests. COORD's finding, 2026-12-21. -->
+- SEAT claude/i9-syncmap-go-equality — **Fixed: `sync.Map` missed an entry stored under a pointer when it was looked
+  up through an interface.** After `conns.Store(c, v)` with `c` a pointer, `Load`, `LoadOrStore`, `Swap` and `Delete`
+  through an interface holding `c` did not find it, so a registry cleaned up through its interface kept every entry.
+  `sync.Map` now compares keys and values as Go's `==` does: an unhashable key panics, a NaN is never found again, and
+  `CompareAndSwap` with an old value of another type answers false instead of panicking. A plain `map[any]T` no longer
+  finds a NaN key either, when one boxed NaN is used twice.
+  <!-- internal/sync/hashtriemap.cs takes golib's GoEqualityComparer.ForKeys and builtin.AreEqual; the identity leg of
+       GoEqualityComparer.Equals is for pointers alone; ж<T>.Equals(object) answers for an adapter over the pointer.
+       Row InterfaceAssertionMapKey, GolibTests SyncMapGoEqualityTests. Found by the hunter C4 at 691f8bb007. -->
+- SEAT claude/i9-syncmap-go-equality — **Fixed: `make` with a capacity below the length did not panic.**
+  `make([]int, 5, 3)`, and a zero or negative capacity, now panic with `makeslice: cap out of range`, as in Go. One case
+  remains: a capacity of exactly `-1` in a generic function that makes its type parameter (Known issues).
+  <!-- golib slice.cs, the constructors a written capacity binds to; go2cs-gen ISliceTypeTemplate for a named slice; row
+       MakeSlicePanicRange. -->
