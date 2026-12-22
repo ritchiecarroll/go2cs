@@ -2673,6 +2673,10 @@ a func term beside a method (`interface{ ~func() int; M() }`), a union of func t
 reads the constraint, not the body, so a generic function that only converts its argument to a named func type and
 never calls it, `func conv[F ~func(int) int](f F) Wrapper { return Wrapper(f) }`, is refused too.
 
+`github.com/samber/lo/it` is refused for this reason, as a whole package. Its functions that take an iterator and
+return one of the same type, such as `Filter`, `Uniq`, `Take` and `Concat`, declare `I ~func(func(T) bool)`. The
+packages `lo`, `lo/mutable` and `lo/parallel` convert.
+
 **Cause.** go2cs writes a Go type parameter as a C# type parameter, and no C# constraint makes a type parameter
 callable or names a set of delegate types. The `where` clause go2cs would write lists no constraint, and the body's
 calls of the parameter (`f()`) have nothing to bind, so the package would not build. The conversion is refused rather
@@ -2683,6 +2687,7 @@ parameter (`func apply[T any](f func(T) T, v T) T`).
 **Workaround.** Use the func type in place of the type parameter, `func poll(f func() (bool, error))`, or a named
 func type, `func poll(f ConditionFunc)`. A value of a named func type with the same signature passes to the unnamed
 parameter as it is, as Go assigns it.
+In place of `lo/it`, use the slice functions of `lo` on `slices.Collect(seq)`, or a `for range` loop over the iterator.
 
 **Cure.** go2cs could erase such a type parameter to the delegate type its constraint names, at the declaration and
 at every instantiation, converting each named func argument to it. That is planned for a later release.
