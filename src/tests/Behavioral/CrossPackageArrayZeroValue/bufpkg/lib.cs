@@ -14,16 +14,16 @@ partial struct Nested {
 }
 
 internal static void Fill⁔(/*this*/ ref State s) {
-    foreach (var i in range(len(s.Buf))) {
+    foreach (var i in range(/* s.Buf */ 4)) {
         s.Buf[i] = (uint64)i + 1;
     }
-    s.N = (uint32)len(s.Buf);
+    s.N = (uint32)/* len(s.Buf) */ 4;
 }
 
 public static void FillArray(/*[4]*/ ж<array<uint64>> Ꮡbuf) {
     ref var buf = ref Ꮡbuf.DerefOrNull();
 
-    foreach (var i in range(4)) {
+    foreach (var i in range(/* buf */ 4)) {
         buf[i] = (uint64)i * 3;
     }
 }

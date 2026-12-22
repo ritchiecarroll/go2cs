@@ -285,6 +285,7 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 					continue
 				}
 
+				v.liftComposedAnonTypes(expr)
 				caseExpr := v.convExpr(expr, []ExprContext{identContext})
 
 				// An INTERFACE-typed case label (named or anonymous) dispatches by Go METHOD-SET

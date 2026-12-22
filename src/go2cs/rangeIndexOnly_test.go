@@ -261,12 +261,12 @@ func TestIndexOnlyRangeEmitsTheIndexEnumerator(t *testing.T) {
 	expect("overNilPointer", "foreach (var i in range(nilp, 4))")
 	refuse("overNilPointer", ".Value", "(i, _)")
 	// A pointer PARAMETER is the dereferenced value, and a pointer RECEIVER is the value it addresses too
-	// (`this ref bits b`): each ranges its count, `range(N)`, since Go does not evaluate the operand of an index-only
+	// (`this ref bits b`): each ranges its count, `range(/* p */ N)`, since Go does not evaluate the operand of an index-only
 	// range over a constant-length array, and a ref is null for a nil pointer. The box overload range(ж<TArray>, nint)
 	// cannot bind a ref either (CS0411 at runtime's pageBits.setAll).
-	expect("overPointerParam", "foreach (var i in range(2))")
+	expect("overPointerParam", "foreach (var i in range(/* p */ 2))")
 	refuse("overPointerParam", "range(p)")
-	expect("setAll", "foreach (var i in range(4))")
+	expect("setAll", "foreach (var i in range(/* b */ 4))")
 	refuse("setAll", "range(b)")
 	refuse("setAll", "range(b, 4)")
 	expect("assigned", "foreach (var i"+marker+"1 in range(len(s)))", "i = i"+marker+"1;")

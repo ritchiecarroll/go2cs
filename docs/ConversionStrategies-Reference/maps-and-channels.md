@@ -133,7 +133,8 @@ whose key type is the PREDECLARED `string` and whose key expression is a convers
 copying conversion stays: an assignment target (`m[string(b)] = v` stores the key — emitted
 `m[((@string)b)] = v`), `delete(m, string(b))`, the function's own `return string(a)` paths, a
 named-string key type, a named-over-byte element. Compound assignments and `++` mark the index an
-assignment target, so they keep the copy for both their read and write halves. (Guarded by the
+assignment target, so they keep the copy for both their read and write halves. So does a range clause that
+assigns the element, `for m[string(b)] = range s` (`RangeIntoMapElement`). (Guarded by the
 `MapStringBytesLookup` behavioral test — hit/miss/comma-ok probes through a mutating slice, a
 sub-slice operand, and the store-then-mutate case proving the STORED key copied — and by
 `GolibTests.AllocationCounterTests.TmpStringMapProbeChargesNothing`, which pins the zero charge in
