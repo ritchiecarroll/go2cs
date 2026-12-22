@@ -37,7 +37,7 @@ internal static void tryCap(@string name, Func<(nint, nint)> f) { GoFrame ᒐ = 
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void capacities() {
-    foreach (var (_, vᴛ1) in range(GoReflect.WithElemDims(new array<nint>[]{array<nint>([5, 3]), array<nint>([5, 0]), array<nint>([5, -1]), array<nint>([5, -7]), array<nint>([0, -1]), array<nint>([-1, -1]), array<nint>([-1, 2]), array<nint>([5, 5]), array<nint>([5, 6]), array<nint>([0, 0])}.slice(), 2))) {
+    foreach (var (_, vᴛ1) in range(GoReflect.WithElemDims(new array<nint>[]{array<nint>([5, 3]), array<nint>([5, 0]), array<nint>([5, -1]), array<nint>([5, -7]), array<nint>([0, -1]), array<nint>([-1, -1]), array<nint>([-1, 2]), array<nint>([5, 5]), array<nint>([5, 6]), array<nint>([0, 0]), array<nint>([unchecked((nint)(8589934592L)), 2]), array<nint>([unchecked((nint)(8589934592L)), -1])}.slice(), 2))) {
         var p = vᴛ1.Clone();
 
         nint lΔ1 = p[0];
@@ -74,7 +74,11 @@ internal static void capacities() {
         var s = makeOf<slice<@string>, @string>(c, l);
         return (len(s), cap(s));
     });
-    tryCap("generic no cap", [GoFunc("capacities.func8")] () => {
+    tryCap("generic big", [GoFunc("capacities.func8")] () => {
+        var s = makeOf<ints, nint>(unchecked((nint)(8589934592L)), l);
+        return (len(s), cap(s));
+    });
+    tryCap("generic no cap", [GoFunc("capacities.func9")] () => {
         var s = makeLen<ints, nint>(l);
         return (len(s), cap(s));
     });

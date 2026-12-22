@@ -296,7 +296,8 @@ this section. Each change below is described in full on the
   so the build stops an assembly built against an earlier release with `GO2CS3002`, which names it.
 - **Signatures that changed:** `net/http/httptest`'s `ResponseRecorder.Result` loses its `ref` form;
   `text/template`'s `Template.ᏑName`, `ᏑParseName`, `ᏑRoot` and `ᏑMode` return `ж<T>`; the internal
-  `internal/syscall/windows/registry` package's `Key` wraps `uintptr`; `net/http/fcgi`'s `record` type is `Δrecord`.
+  `internal/syscall/windows/registry` package's `Key` wraps `uintptr`; `net/http/fcgi`'s `record` type is `Δrecord`;
+  `sync/atomic`'s `LoadPointer` over a typed pointer variable (`ж<ж<T>>`) returns `unsafe.Pointer`, as Go's does.
 - **A major-version package keeps its version in its namespace:** `math/rand/v2` is `rand_package` in
   `namespace go.math.rand.v2`, where it was `go.math.rand`, so two majors of one module can be referenced together.
   It affects C# written by hand that names `go.math.rand.rand_package` or one of its types, such as `ChaCha8`: write
@@ -1506,7 +1507,7 @@ reported it abandoned instead of its own result. `t.Deadline()` now reports the 
      time"; GolibTests ProfilerOwnAllocationTests, child-process bound; found as an 84-minute hang of GolibTests Debug in
      batch 283's battery; no platform named). GOARCH: merge 26186c1739 (28cfcf657e darwin, 030725e30e windows: Windows on
      Arm UNMEASURED, no package ships for it; osx-arm64 debug/buildinfo 211, net/http/pprof 15, go/build 57, gcimporter
-     634 validate per the merge subject); KnownIssues.md:4433-4437#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, and 2026-12-18 for the #43 move, where
+     634 validate per the merge subject); KnownIssues.md:4489-4493#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, and 2026-12-18 for the #43 move, where
      the entry, condensed, moved under Issues in older versions); NEWS 1.26.10.3 (line
      229) called it planned work. FuncForPC: merge 40b021f8c4 (b20b20c5db; rows read as master on linux, darwin both
      RIDs and windows). os.Args: merge 813f55b5e8 (6a87a161f4: GolibTests WindowsCommandLineTests, windows/amd64; the

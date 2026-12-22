@@ -219,8 +219,10 @@ public class PanicException(object? state, Exception? innerException = null) :
             GoReflect.Map or GoReflect.Array or GoReflect.Chan or GoReflect.Func or GoReflect.UnsafePointer)
         {
             string type = GoReflect.GoTypeName(root.GetType(), root is IArray ? GoReflect.ArrayDimsOfValue(root) : null);
-            // A nil pointer or nil map has a nil data word, which Go prints as 0x0.
-            bool nil = root is INilPointer { IsNilPointer: true } or IMap { IsNil: true };
+            // A nil pointer or nil map has a nil data word, which Go prints as 0x0. A defined unsafe.Pointer's is the pointer
+            // its wrapper holds.
+            bool nil = root is INilPointer { IsNilPointer: true } or IMap { IsNil: true } ||
+                       root is ValueType && GoReflect.KindOf(root.GetType()) == GoReflect.UnsafePointer && GoReflect.IsNilGoValue(root);
             return nil ? $"({type}) 0x0" : $"({type}) 0x{System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(root):x}";
         }
 
