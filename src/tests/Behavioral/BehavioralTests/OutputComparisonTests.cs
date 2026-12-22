@@ -1313,6 +1313,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckFuncMethodSameNameCollision() => CheckTarget("FuncMethodSameNameCollision");
 
     [TestMethod]
+    public void CheckFuncPointerIdentity() => CheckTarget("FuncPointerIdentity");
+
+    [TestMethod]
     public void CheckFuncPointerNamedConversion() => CheckTarget("FuncPointerNamedConversion");
 
     [TestMethod]

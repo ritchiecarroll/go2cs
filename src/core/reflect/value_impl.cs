@@ -1594,15 +1594,15 @@ private static uintptr delegateMethodToken(Delegate d) {
     // MethodHandle THROWS for a DynamicMethod (InvalidOperationException), and reflect's own
     // Method(i) builds its func values as dynamic methods -- which is the row's actual path, found
     // only by running it. So the identity comes from the MethodInfo OBJECT, which is defined for
-    // every method kind; whether that object is stable across two Method(i) calls is the question
-    // this measures.
+    // every method kind, and is one object per method on the JIT runtime. Native AOT builds a new one
+    // on every read, so there the first one read stands for the method (ManagedPointerTokens.MethodKey).
     //
     // A METHOD VALUE (receiver bound) tokens by a per-method key instead: Go runs every method value
     // of T.M through one `-fm` wrapper whose pc is not T.M's (ManagedPointerTokens.IsMethodValue).
     if (ManagedPointerTokens.IsMethodValue(d)) {
         return ((uintptr)ManagedPointerTokens.IdentityToken(ManagedPointerTokens.MethodValueKey(method)));
     }
-    return ((uintptr)ManagedPointerTokens.IdentityToken(method));
+    return ((uintptr)ManagedPointerTokens.IdentityToken(ManagedPointerTokens.MethodKey(method)));
 }
 
 // asNumber: whether a pointer answers its own number (ManagedPointerTokens.PointerNumber: what unsafe.Pointer(p) carries,
