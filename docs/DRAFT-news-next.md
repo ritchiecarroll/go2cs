@@ -856,3 +856,8 @@
   <!-- parenTargets.go; behavioral row ParenthesizedTargets, TestAParenthesizedTargetEmitsAsThePlainOne. Found by the
        account A reviewer, COORD 20261222T185751Z and 190646Z. Also in this seat, text only: Known issues says that a
        single assignment whose target panics does so before the call on its right. -->
+- SEAT claude/p5-socket-options — **Socket options of `golang.org/x/net` work on Linux and macOS.** `SetTTL`,
+  `SetMulticastInterface`, `SetControlMessage` and the other options of its `ipv4` and `ipv6` packages stopped the
+  program with a `NotImplementedException`. They now reach the operating system.
+  <!-- src/go2cs/visitFuncDecl.go linknameForwardBridges, syscall.getsockopt and syscall.setsockopt; behavioral test
+       SocketOptionLinknamePull. -->
