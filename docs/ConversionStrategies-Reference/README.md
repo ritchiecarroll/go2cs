@@ -254,6 +254,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [A DISCARDED function value is cast, never declared](value-receiver-delegates.md#a-discarded-function-value-is-cast-never-declared)
   - [Two `unsafe.Pointer`s compare as BOXES, not as addresses](value-receiver-delegates.md#two-unsafepointers-compare-as-boxes-not-as-addresses)
   - [A method VALUE is named as Go's `-fm` wrapper; a method EXPRESSION by its receiver type](value-receiver-delegates.md#a-method-value-is-named-as-gos--fm-wrapper-a-method-expression-by-its-receiver-type)
+  - [A method value written where C# gives it no type takes its delegate's](value-receiver-delegates.md#a-method-value-written-where-c-gives-it-no-type-takes-its-delegates)
 - **[Defer / Panic / Recover](defer-panic-recover.md)**
   - [A function that defers or recovers emits its body INLINE, inside a frame](defer-panic-recover.md#a-function-that-defers-or-recovers-emits-its-body-inline-inside-a-frame)
   - [Why the body is not a lambda](defer-panic-recover.md#why-the-body-is-not-a-lambda)

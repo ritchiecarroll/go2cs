@@ -1670,13 +1670,7 @@ func (v *Visitor) shapeWitnessArg(arg types.Type, constraint types.Type, scope s
 		open, close = "[", "]"
 	}
 
-	typeName := func(t types.Type) string {
-		if goForm {
-			return v.getAliasQualifiedTypeName(t, false)
-		}
-
-		return v.getCSharpTypeName(t)
-	}
+	typeName := func(t types.Type) string { return v.shapeWitnessFormType(t, form) }
 
 	// An OPEN type parameter forwards the enclosing declaration's own witness parameter, whichever package declares the
 	// constraint (holder's Cache[T decl.Object] naming decl.Store[T]).
@@ -1778,7 +1772,7 @@ func (v *Visitor) shapeWitnessArg(arg types.Type, constraint types.Type, scope s
 			shapeWitnessPairs[name] = v.shapeWitnessPairDecl(shapeWitnessPair{name: name, elem: elem, pointer: true, iface: iface})
 		}
 
-		return name, ""
+		return v.shapeWitnessOwnQualifier(name, form) + name, ""
 	case *types.Named:
 		// An INTERFACE that is the constraint, or embeds it, implements it in C# wherever it is declared, so its generic
 		// witness serves it (tools/cache instantiating its own checkWatchListDataConsistencyIfRequested with
@@ -1817,10 +1811,43 @@ func (v *Visitor) shapeWitnessArg(arg types.Type, constraint types.Type, scope s
 			}
 		}
 
-		return fmt.Sprintf("%s%s%s%s%s", v.shapeWitnessBaseName(iface), ShapeWitnessGenericSuffix, open, strings.Join(args, ", "), close), ""
+		generic := v.shapeWitnessBaseName(iface) + ShapeWitnessGenericSuffix
+
+		return fmt.Sprintf("%s%s%s%s%s", v.shapeWitnessOwnQualifier(generic, form), generic, open, strings.Join(args, ", "), close), ""
 	}
 
 	return "", fmt.Sprintf("the type argument %s has no witness form", arg)
+}
+
+// leaveUsingAliasTarget renders what follows as code of the package class, until the function it answers restores the
+// mode: a witness that a type alias's `global using` target is the first to name is still declared inside the class.
+func (v *Visitor) leaveUsingAliasTarget() func() {
+	saved := v.inUsingAliasTarget
+	v.inUsingAliasTarget = false
+
+	return func() { v.inUsingAliasTarget = saved }
+}
+
+// shapeWitnessOwnQualifier is the qualifier a witness this package declares takes in a type alias's `global using`
+// target (`cli_package/`), which resolves outside the package class that holds the witnesses, as a type of this package
+// takes there (usingAliasTypeQualifier), and "" everywhere else. A witness an internal test file adds is in the test
+// variant's class, and one it reads from production is in the package's own.
+func (v *Visitor) shapeWitnessOwnQualifier(name string, form shapeWitnessForm) string {
+	if !v.inUsingAliasTarget {
+		return ""
+	}
+
+	qualifier := samePackageTypeQualifier()
+
+	if _, recorded := shapeWitnessPairs[name]; recorded && v.options.testClassNameOverride != "" {
+		qualifier = samePackageTypeQualifierIn(v.options.testClassNameOverride)
+	}
+
+	if form == shapeWitnessCSharp {
+		return RootNamespace + "." + strings.TrimSuffix(qualifier, "/") + "."
+	}
+
+	return qualifier
 }
 
 // shapeWitnessForeignArg is the canonical witness for a pointer or a value argument under an interface ANOTHER package
@@ -2544,6 +2571,8 @@ func (v *Visitor) shapeWitnessPublishes(origin *types.Named) bool {
 // record declaration-driven for it: every named type of the package whose value method set implements the interface
 // gets GoImplement<E, I>, cast or no cast, so IΔshapeOf<E> binds (DESIGN 8.1).
 func (v *Visitor) recordShapeWitnessInterface(named *types.Named) {
+	defer v.leaveUsingAliasTarget()()
+
 	origin := named.Origin()
 
 	// Another package's interface has its witnesses declared there (shapeWitnessPublishedInterfaces), unless this
@@ -2596,6 +2625,8 @@ func shapeWitnessParams(selfType string, params string) string {
 //
 // `partial` for the reason shapeWitnessInterfaceDecl gives.
 func (v *Visitor) shapeWitnessPairDecl(pair shapeWitnessPair) string {
+	defer v.leaveUsingAliasTarget()()
+
 	access := "internal"
 
 	if shapeWitnessAccess(pair.elem.(*types.Named).Obj()) == "public" && shapeWitnessAccess(pair.iface.Origin().Obj()) == "public" {

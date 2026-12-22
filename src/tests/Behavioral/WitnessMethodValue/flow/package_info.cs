@@ -30,6 +30,7 @@ using System.Runtime.CompilerServices;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoTypeAlias("Scores", "go.WitnessMethodValue.flow_package.MapLattice<go.@string, nint, go.WitnessMethodValue.flow_package.Highest, go.WitnessMethodValue.flow_package.SemilatticeΔshapeOf<go.WitnessMethodValue.flow_package.Highest, nint>>")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -39,6 +40,7 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<Highest, Semilattice<nint>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -52,7 +54,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("flow.go", "flow.cs", "ABMkoqjAtqC2kAAGEqKClKKCtg==")]
+[assembly: GoPositionMap("flow.go", "flow.cs", "ABUkoqjAtqC2kMqCgpyCggAHFKKClKKCtg==")]
 // </GoSourcePositionMaps>
 
 namespace go.WitnessMethodValue;
@@ -71,6 +73,7 @@ public static partial class flow_package
     // <TypeAccessibility>
     public partial interface Semilattice<E> {}
     public partial interface Slot {}
+    public partial struct Highest {}
     [GoTypeArgs("K", "E", "L")] [GoValueClone("l")] public partial struct MapLattice<K, E, L, LΔSemilattice> {}
     // </TypeAccessibility>
 
@@ -103,6 +106,7 @@ public static partial class flow_package
 // in Go's declaration order.
 
 // <MethodHolders>
+[GoMethodHost(typeof(flow_package.Highest)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class flowᴛHighest;
 [GoMethodHost(typeof(flow_package.MapLattice<,,,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class flowᴛMapLattice;
 // </MethodHolders>
 
@@ -111,6 +115,11 @@ public static partial class flow_package
 // forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
 // the body's frame as the Go method.
 // <MethodForwarders>
+partial class flowᴛHighest {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Ident(this Highest _) => flow_package.Ident⁔(_);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool ΔEquals(this Highest _, nint a, nint b) => flow_package.ΔEquals⁔(_, a, b);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Merge(this Highest _, nint a, nint b) => flow_package.Merge⁔(_, a, b);
+}
 partial class flowᴛMapLattice {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool ΔEquals<K, E, L, LΔSemilattice>(this MapLattice<K, E, L, LΔSemilattice> m, map<K, E> a, map<K, E> b) where LΔSemilattice : struct, SemilatticeΔshape<L, E> => flow_package.ΔEquals⁔<K, E, L, LΔSemilattice>(m, a, b);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Func<E, E, E> Merge<K, E, L, LΔSemilattice>(this ref MapLattice<K, E, L, LΔSemilattice> m) where LΔSemilattice : struct, SemilatticeΔshape<L, E> => flow_package.Merge⁔<K, E, L, LΔSemilattice>(ref m);
