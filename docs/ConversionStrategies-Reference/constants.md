@@ -336,6 +336,15 @@ The same `unchecked` cast is emitted for a **named** constant declared over a *w
 | `[]uintptr{1<<40 + 1}` | `1099511627776L + 1` — CS0266 | `(uintptr)(1099511627776L + 1)` |
 | `bits & (1<<52 - 1)` (uint64) | `bits & (4503599627370496L - 1)` — CS0019 | `bits & ((uint64)(4503599627370496L - 1))` |
 
+A NEGATIVE constant operand cast to a native width is parenthesized on either side of the operator: C# reads `(nint)-2 | i` as a subtraction (CS0075).
+
+<!-- source: src/tests/Behavioral/NegativeConstOperand/main.cs.target:26 -->
+```csharp
+    nint x = (nint)(-2) | i;
+```
+
+Guarded by: `NegativeConstOperand` (output compared with Go).
+
 The narrowing applies to every integer target EXCEPT `int64`, whose C# `long` already *is* the widened width, and it fires at the emission itself — in the parenthesized `(type)(…)` form `wholeExprIsCastOfType` recognizes — so it reaches composite elements, arguments, and comparison operands, not only the assignment position the sibling `nativeIntConstCastType` covers (which keeps handling the out-of-int32-range values folded whole; the cast strings match, so neither re-wraps the other). Two scope restrictions carry over from that sibling: at least one OPERAND must itself fold to a `long` literal — a bare `1 << 40` (both operands small) emits as a 32-bit `1 << 40` whose count C# MASKS to 8, and casting *that* would convert a loud error into a silently wrong value — and the whole value must be int64-exact, so a `uintptr` past int64 range keeps its visible error rather than being masked. Requiring a folded operand also guarantees the *non*-folded operands compute exactly, since a shift is only left unfolded when its value fits int32, which bounds its count below 32. A subexpression that stays inside int32 therefore keeps its readable operator form (`1<<20 + 1` → `(1 << 20) + 1`), and a whole value already past int32 still folds outright (`1<<63 - 1` → `9223372036854775807L`).
 
 Corpus effect: this repaired latent `ulong`-versus-`long` mismatches across crypto/aes, crypto/cipher, database/sql/driver, math/big, net/http, runtime, strconv, sync, and vendored chacha20poly1305, and made math/rand's `Int31n` compute in `uint32` exactly as Go does (it previously computed the same value in `long`). The `1<<31 - 1` / `1<<63 - 1` idiom is pervasive in Go's own `_test.go` files, where the shape is a hard compile blocker. (Guarded by the `ConstSubexprOverflow` behavioral test — int32/int16/uint32/uint64/uintptr/int elements, the int64 no-cast case, in-range controls, and assignment/explicit-conversion/argument positions, values verified vs Go.)
@@ -653,6 +662,16 @@ literals or has a typed operand. Guarded by the extended `ComplexConstContext` (
 its float32-range question, a named-untyped-const pair in both a complex128 and an explicit
 complex64 context, and the mixed call that must stay unchanged; neuter-proven — with the arm removed
 the guard's `over` prints `(+Inf+Infi)` and `over-fits-float32 true` where Go says `false`).
+
+`real` and `imag` of an untyped constant have the same two overloads, so the operand is cast to the complex type of the
+call's own float type (`constantComplexPart`). Without the cast `fmt.Println(real(third))` printed a `float32`:
+
+<!-- source: src/tests/Behavioral/ComplexConstantParts/main.cs.target:18 -->
+```csharp
+    show(real((complex128)third));
+```
+
+Guarded by: `ComplexConstantParts` (output compared with Go).
 
 ## A named untyped integer constant beside a FLOAT operand compares and computes as a float
 Go converts an untyped constant to the other operand's type, so `f >= math.MaxUint64` compares two

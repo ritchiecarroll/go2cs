@@ -35,13 +35,13 @@ internal static void main() {
     fmt.Println("once:", p == nil, q == nil, calls);
 
     var r = ptrUnnamed(empty); if (r != nil) {
-        fmt.Println("empty deref:", len(r.Value), len(r.slice()));
+        fmt.Println("empty deref:", /* len(*r) */ (nint)0, len(r.slice()));
     }
 
     ж<z0> named = ptrNamed(nilS);
     fmt.Println("named var:", named == nil, named != nil);
 
-    fmt.Println("value:", len(new array<nint>(nilS, 0)), len((z0)new array<nint>(nilS, 0)), len(new array<nint>(empty, 0)));
+    fmt.Println("value:", /* len([0]int(nilS)) */ (nint)0, /* len(z0(nilS)) */ (nint)0, /* len([0]int(empty)) */ (nint)0);
 
     var buf = new slice<byte>(4);
     var w = Ꮡ(array<byte>.Alias(buf, 4));

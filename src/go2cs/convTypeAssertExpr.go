@@ -39,6 +39,8 @@ func (v *Visitor) convTypeAssertExpr(typeAssertExpr *ast.TypeAssertExpr) string 
 	// AdapterBinder resolves such an assert at run time from the concrete's OWN assembly instead.
 	exprType := v.getExprType(typeAssertExpr.X)
 
+	v.liftComposedAnonTypes(typeAssertExpr.Type)
+
 	if sourceIsInterface, sourceIsEmpty := isInterface(exprType); sourceIsInterface && sourceIsEmpty {
 		targetType := v.getExprType(typeAssertExpr.Type)
 

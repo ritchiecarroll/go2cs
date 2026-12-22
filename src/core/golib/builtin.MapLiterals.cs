@@ -16,8 +16,9 @@ public static partial class builtin
     /// </summary>
     /// <remarks>
     /// The literal is fresh and has no other name, so <see cref="map{TKey, TValue}"/> itself is returned as it is. A
-    /// defined map type takes the entries into a map of its own.
+    /// defined map type takes the entries into a map of its own. Converted code calls it; a program written in C# has no use for it.
     /// </remarks>
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     public static M MapToType<M, TKey, TValue>(map<TKey, TValue> literal) where M : IMap<TKey, TValue>, ISupportMake<M>, new() where TKey : notnull
     {
         if (typeof(M) == typeof(map<TKey, TValue>))

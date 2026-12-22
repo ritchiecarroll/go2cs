@@ -379,3 +379,13 @@ func (v *Visitor) unparenthesizedAssignedValue(assignStmt *ast.AssignStmt, rhs a
 
 	return v.unparenthesizedWholeExpression(rhs, rendered)
 }
+
+// castOfSigned casts a rendered operand to a native width type, and parenthesizes one that leads with a sign: C# reads
+// `(nint)-2` as `nint` MINUS 2 (CS0075), since the width types are using-aliases or contextual words, not keywords.
+func castOfSigned(csType, rendered string) string {
+	if strings.HasPrefix(rendered, "-") || strings.HasPrefix(rendered, "+") {
+		return castOf(csType, rendered)
+	}
+
+	return "(" + csType + ")" + rendered
+}

@@ -45,7 +45,25 @@ func (v *Visitor) convFuncType(funcType *ast.FuncType) (resultsSignature, parame
 
 	// Loop through function parameters to check if any are structs
 	if funcType.Params != nil {
-		for _, paramField := range funcType.Params.List {
+		for index, paramField := range funcType.Params.List {
+			// An unnamed parameter, `type measure func(struct{ X int }) int`, is lifted under its position, as an
+			// unnamed result is. Skipped, its struct reached the signature as Go source.
+			if len(paramField.Names) == 0 {
+				fieldName := fmt.Sprintf("func_P%d", index)
+
+				if structType, exprType := v.extractStructType(paramField.Type); structType != nil && !v.liftedTypeExists(structType) {
+					v.indentLevel++
+					v.visitStructType(structType, exprType, fieldName, paramField.Comment, true, nil)
+					v.indentLevel--
+				}
+
+				if interfaceType, exprType := v.extractInterfaceType(paramField.Type); interfaceType != nil && !v.liftedTypeExists(interfaceType) {
+					v.indentLevel++
+					v.visitInterfaceType(interfaceType, exprType, fieldName, paramField.Comment, true, nil)
+					v.indentLevel--
+				}
+			}
+
 			for _, paramName := range paramField.Names {
 				// Check if the parameter type is a struct or pointer to a struct
 				if structType, exprType := v.extractStructType(paramField.Type); structType != nil {

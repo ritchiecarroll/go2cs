@@ -2820,7 +2820,7 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 			// constant-conversion implicitly fits it), and a named untyped-const ref is handled above.
 			if widthTypeName == "nuint" || widthTypeName == "nint" || widthTypeName == "uintptr" {
 				if v.isComputedConstOperand(binaryExpr.X) || v.isLargeIntLiteralOperand(binaryExpr.X) {
-					leftOperand = fmt.Sprintf("(%s)%s", binaryTypeName, leftOperand)
+					leftOperand = castOfSigned(binaryTypeName, leftOperand)
 				}
 
 				// The right operand of `&^` is complemented (the operator was rendered `& ~`); `~`

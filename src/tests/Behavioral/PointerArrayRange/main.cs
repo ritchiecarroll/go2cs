@@ -13,7 +13,7 @@ internal static void swap(ref array<uint64> buf) {
 internal static nint /*n*/ lowered(ref array<nint> p) {
     nint n = default;
 
-    foreach (var i in range(3)) {
+    foreach (var i in range(/* p */ 3)) {
         n += i + 1;
     }
     return n;
@@ -23,7 +23,7 @@ internal static nint /*n*/ aliased(/*[6]*/ ж<array<nint>> p) {
     nint n = default;
 
     report(p);
-    foreach (var i in range(6)) {
+    foreach (var i in range(/* p */ 6)) {
         n += i;
     }
     return n;
@@ -36,7 +36,7 @@ partial struct words /*[5]uint64*/;
 internal static nint /*n*/ count(this ref words w) {
     nint n = default;
 
-    foreach (var _ᴛ1 in range(5)) {
+    foreach (var _ᴛ1 in range(/* w */ 5)) {
         n++;
     }
     return n;

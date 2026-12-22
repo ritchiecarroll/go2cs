@@ -47,17 +47,25 @@ func first() int {
 	return 3
 }
 
+func Shown() int {
+	type eFunc func(eFunc) eFunc
+
+	return 4
+}
+
 func main() {
-	println(grouped(), between(), first())
+	println(grouped(), between(), first(), Shown())
 }
 `
 
-// liftedDeclarations are the four lifted delegates the source declares, as emitted.
+// liftedDeclarations are the five lifted delegates the source declares, as emitted.
 var liftedDeclarations = []string{
 	`[GoLocalName("aFunc")] internal delegate void grouped_aFunc(nint x);`,
 	`[GoLocalName("bFunc")] internal delegate nint grouped_bFunc();`,
 	`[GoLocalName("cFunc")] internal delegate void between_cFunc();`,
 	`[GoLocalName("dFunc")] internal delegate void first_dFunc();`,
+	// Internal in an exported function too, and naming itself by its lifted name.
+	`[GoLocalName("eFunc")] internal delegate Shown_eFunc Shown_eFunc(Shown_eFunc _);`,
 }
 
 func checkLocalFuncTypesLifted(t *testing.T, lines []string) {
