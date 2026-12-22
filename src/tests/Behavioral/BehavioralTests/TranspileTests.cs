@@ -3793,6 +3793,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckStringLiteralSliceConversion() => CheckTarget("StringLiteralSliceConversion");
 
     [TestMethod]
+    public void CheckStringOfInteger() => CheckTarget("StringOfInteger");
+
+    [TestMethod]
     public void CheckStringPassByValue() => CheckTarget("StringPassByValue");
 
     [TestMethod]

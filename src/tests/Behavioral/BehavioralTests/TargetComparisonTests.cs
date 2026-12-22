@@ -3796,6 +3796,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckStringLiteralSliceConversion() => CheckTarget("StringLiteralSliceConversion");
 
     [TestMethod]
+    public void CheckStringOfInteger() => CheckTarget("StringOfInteger");
+
+    [TestMethod]
     public void CheckStringPassByValue() => CheckTarget("StringPassByValue");
 
     [TestMethod]

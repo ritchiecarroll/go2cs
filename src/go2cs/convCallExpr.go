@@ -2161,6 +2161,8 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				namedIntegerHop(argType)
 			}
 
+			expr = v.unsignedStringOperand(arg, expr, hopped)
+
 			if namedStringTarget {
 				// A cast binds tighter than a binary operator: `literalErr(d+1)` converts the sum. A
 				// hopped operand is already a whole cast expression.
