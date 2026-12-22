@@ -171,4 +171,10 @@ func main() {
 		m.SetMapIndex(reflect.ValueOf(UP(u)), reflect.ValueOf(9))
 		return fmt.Sprint(t, t.Size(), " ", m.Type(), m.Interface().(map[UP]int)[UP(u)])
 	})
+	try("a pointer variable's address, read back", func() string {
+		pk := &n
+		g := reflect.ValueOf(unsafe.Pointer(&pk)).UnsafePointer()
+		h := reflect.ValueOf(UP(&pk)).UnsafePointer()
+		return fmt.Sprint(**(**int)(g), **(**int)(h), g == h)
+	})
 }

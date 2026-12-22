@@ -198,6 +198,12 @@ internal static void main() {
         m.SetMapIndex(reflect.ValueOf((UP)u), reflect.ValueOf((nint)9));
         return fmt.Sprint(t, t.Size(), " ", m.Type(), m.Interface()._<map<UP, nint>>()[((UP)u)]);
     });
+    @try("a pointer variable's address, read back", [GoFunc("main.func37")] () => {
+        ref var pk = ref heap<ж<nint>>(Ꮡn, out var Ꮡpk);
+        @unsafe.Pointer g = reflect.ValueOf(@unsafe.Pointer.FromBox(Ꮡpk)).UnsafePointer();
+        @unsafe.Pointer h = reflect.ValueOf(new UP(@unsafe.Pointer.FromPinnedBox(Ꮡpk))).UnsafePointer();
+        return fmt.Sprint((~@unsafe.Pointer.To<ж<nint>>(g)).Value, (~@unsafe.Pointer.To<ж<nint>>(h)).Value, g == h);
+    });
 }
 
 } // end main_package
