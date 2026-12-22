@@ -351,4 +351,6 @@ func main() {
 	show("&ThirdDefined", &td, td.Decode())
 	var tg lib2.ThirdGeneric[int]
 	show("&ThirdGeneric", &tg, tg.Decode())
+
+	interfaceTies()
 }

@@ -1602,7 +1602,17 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 							}
 						}
 
-						constValExpr = fmt.Sprintf("unchecked((%s)%s%s)", csTypeName, baseHop, castOperand(constVal))
+						operand := castOperand(constVal)
+
+						// A defined type over Go `uint` converts from `nuint` alone. A literal past uint32
+						// that fits int64 is a C# `long`, which has no conversion to it (CS0030:
+						// `const c = word * 5000000000` with `type Word uint`); spelled `UL` it is a
+						// `ulong`, which narrows, as the literals past int64 already do.
+						if baseHop == "" && definedUintConstNeedsULongLiteral(c, constVal) {
+							operand += "UL"
+						}
+
+						constValExpr = fmt.Sprintf("unchecked((%s)%s%s)", csTypeName, baseHop, operand)
 					}
 				} else if nativeIntConst {
 					constExpr = "static readonly"
@@ -2246,6 +2256,24 @@ func (v *Visitor) mergeMultiNameDeclarations(guard string, starts []int, names [
 	v.outputBuilder.Reset()
 	v.outputBuilder.WriteString(text[:first])
 	v.outputBuilder.WriteString(merged.String())
+}
+
+// definedUintConstNeedsULongLiteral reports whether a constant of a defined type over Go `uint` or `uintptr` folds
+// to a decimal literal C# types `long`: a value past uint32 that fits int64. See its one caller.
+func definedUintConstNeedsULongLiteral(c *types.Const, constVal string) bool {
+	basic, ok := c.Type().Underlying().(*types.Basic)
+
+	if !ok || basic.Kind() != types.Uint && basic.Kind() != types.Uintptr || c.Val().Kind() != constant.Int {
+		return false
+	}
+
+	u, exact := constant.Uint64Val(c.Val())
+
+	if !exact || u <= 1<<32-1 || u > 1<<63-1 {
+		return false
+	}
+
+	return constVal == strconv.FormatUint(u, 10)
 }
 
 // castOperand parenthesizes a NEGATIVE folded constant that follows a C# cast. `(nint)-9223372036854775808` is

@@ -607,6 +607,15 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckCompositeLiteralElements() => CheckTarget("CompositeLiteralElements");
 
     [TestMethod]
+    public void CheckConstComplementFloatContext() => CheckTarget("ConstComplementFloatContext");
+
+    [TestMethod]
+    public void CheckConstDefinedNarrowWideStep() => CheckTarget("ConstDefinedNarrowWideStep");
+
+    [TestMethod]
+    public void CheckConstDefinedUintBeyondUint32() => CheckTarget("ConstDefinedUintBeyondUint32");
+
+    [TestMethod]
     public void CheckConstExprCSharpRefuses() => CheckTarget("ConstExprCSharpRefuses");
 
     [TestMethod]
@@ -616,6 +625,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckConstExprTypeSlots() => CheckTarget("ConstExprTypeSlots");
 
     [TestMethod]
+    public void CheckConstFloatLiteralUnsignedOverflow() => CheckTarget("ConstFloatLiteralUnsignedOverflow");
+
+    [TestMethod]
     public void CheckConstShadowsParam() => CheckTarget("ConstShadowsParam");
 
     [TestMethod]
@@ -623,6 +635,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckConstSignLedOperand() => CheckTarget("ConstSignLedOperand");
+
+    [TestMethod]
+    public void CheckConstSignOverSignTypeSlot() => CheckTarget("ConstSignOverSignTypeSlot");
 
     [TestMethod]
     public void CheckConstStepPastInt64() => CheckTarget("ConstStepPastInt64");
@@ -1528,7 +1543,13 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckGenericResultLambdaInfer() => CheckTarget("GenericResultLambdaInfer");
 
     [TestMethod]
+    public void CheckGenericStringConstConcatArg() => CheckTarget("GenericStringConstConcatArg");
+
+    [TestMethod]
     public void CheckGenericStringTypeArg() => CheckTarget("GenericStringTypeArg");
+
+    [TestMethod]
+    public void CheckGenericStructConversions() => CheckTarget("GenericStructConversions");
 
     [TestMethod]
     public void CheckGenericStructEquality() => CheckTarget("GenericStructEquality");
@@ -1706,6 +1727,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckGuardedNilPointerParamDeref() => CheckTarget("GuardedNilPointerParamDeref");
+
+    [TestMethod]
+    public void CheckHeaderReadBack() => CheckTarget("HeaderReadBack");
 
     [TestMethod]
     public void CheckHeaderStoreCommits() => CheckTarget("HeaderStoreCommits");
@@ -4024,6 +4048,15 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckSwitchFallthroughDefaultReturn() => CheckTarget("SwitchFallthroughDefaultReturn");
 
     [TestMethod]
+    public void CheckSwitchLabelBeyondCSharpConstant() => CheckTarget("SwitchLabelBeyondCSharpConstant");
+
+    [TestMethod]
+    public void CheckSwitchLabelComparison() => CheckTarget("SwitchLabelComparison");
+
+    [TestMethod]
+    public void CheckSwitchLabelOperatorPrecedence() => CheckTarget("SwitchLabelOperatorPrecedence");
+
+    [TestMethod]
     public void CheckSwitchLabelSideEffectOrder() => CheckTarget("SwitchLabelSideEffectOrder");
 
     [TestMethod]
@@ -4376,6 +4409,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckUnsafePointerWordRead() => CheckTarget("UnsafePointerWordRead");
+
+    [TestMethod]
+    public void CheckRoundedPointer() => CheckTarget("RoundedPointer");
 
     [TestMethod]
     public void CheckUnsafeSliceArrayPointer() => CheckTarget("UnsafeSliceArrayPointer");

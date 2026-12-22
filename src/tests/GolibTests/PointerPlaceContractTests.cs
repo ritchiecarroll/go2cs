@@ -152,6 +152,8 @@ public class PointerPlaceContractTests
                 ("t[1]", "a window", window.at<nint>(0)),
                 ("t[1]", "moved up from &t[0]", Moved<nint, nint>(Ꮡ(t, 0), 8)),
                 ("t[1]", "moved down from &t[3]", Moved<nint, nint>(Ꮡ(t, 3), -16)),
+                ("t[1]", "rounded up from &t[0]", @unsafe.Pointer.To<nint>(@unsafe.MoveTo(@unsafe.Number(@unsafe.Pointer.FromPinnedBox(Ꮡ(t, 0)), out uintptr up), (uintptr)((up.Value + 9) & ~(nuint)7)))),
+                ("t[1]", "rounded down from inside it", @unsafe.Pointer.To<nint>(@unsafe.MoveTo(@unsafe.Number(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡ(t, 1)), 5), out uintptr down), (uintptr)(down.Value & ~(nuint)7)))),
                 ("t[1]", "moved twice", Moved<nint, nint>(Moved<nint, nint>(Ꮡ(t, 0), 24), -16)),
                 ("t[1]", "moved in a window", Moved<array<nint>, nint>(window, 0)),
                 ("t[1]", "cast and back", Ꮡ(t, 1).Reinterpret<nint, ulong>().Reinterpret<ulong, nint>()),

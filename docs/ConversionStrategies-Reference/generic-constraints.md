@@ -3643,6 +3643,60 @@ Calls stay bare where C# already infers Go's type: a float (`2.5D`), rune, strin
 
 Guarded by `UntypedConstTypeArg` (`%T` of int, float, rune, complex, string, bool, named and shifted constants through generics, a variadic and a two-parameter callee, and typed-argument controls), output-compared vs `go run`.
 
+## A sign over a parenthesized sign is still an untyped integer constant
+The explicit type arguments above depend on recognising the argument as an untyped integer constant that C# would infer as `int`. That test (`genericInferenceArgCastType`) looked through one sign and through parentheses, but not through a sign whose operand is a parenthesized sign, so `viaGen(-(-5))` was emitted bare, C# instantiated `viaGen<int>`, and `%T` inside the callee printed `int32` where Go prints `int`. `any(-(-5))` was already right, because the conversion to `any` takes the `(nint)` cast by another route. The test now looks through any nesting of signs and parentheses, so the forms agree:
+
+<!-- source: src/tests/Behavioral/ConstSignOverSignTypeSlot/main.go:26-28, 48 -->
+```go
+	fmt.Println("gen -(-5):", viaGen(-(-5)))
+	fmt.Println("gen +(-5):", viaGen(+(-5)))
+	fmt.Println("gen ^(-5):", viaGen(^(-5)))
+…
+	fmt.Println("any -(-5):", viaAny(-(-5)))
+```
+
+<!-- source: src/tests/Behavioral/ConstSignOverSignTypeSlot/main.cs.target:31-33, 53 -->
+```csharp
+    fmt.Println("gen -(-5):", viaGen<nint>(-(-5)));
+    fmt.Println("gen +(-5):", viaGen<nint>(+(-5)));
+    fmt.Println("gen ^(-5):", viaGen<nint>(~(-5)));
+…
+    fmt.Println("any -(-5):", viaAny((nint)(-(-5))));
+```
+
+A constant outside the `int32` range keeps its own cast and the bare call, as before, and a float or rune constant keeps the type its literal carries.
+
+Guarded by `ConstSignOverSignTypeSlot` (`%T` of signs over signs, over parentheses, over named constants and over arithmetic, through a one-parameter and a two-parameter callee, with the `any` forms as controls), output-compared vs `go run`. <!-- P3 constants follow-up, 2026-12-22, item 2 of COORD 113650Z: silent, the same at the assembly tip f2016d7b96 (the row builds there and prints int32 on those lines). -->
+
+## A concatenation of string literals reaches a type parameter as a Go string
+`"a" + "b"` is one untyped string constant in Go, and a type parameter takes it as `string`. The converter emits the concatenation as written, and in C# it is a `System.String`: `same(v, "a" + "b")` with `same[T comparable](a, b T)` and a Go string `v` then has two candidates for `T` and fails to compile (CS0411), and `pick("a" + "b")` would instantiate `pick<string>`, not `pick<@string>`. A single literal in that position already takes the `(@string)` cast; a concatenation whose operands are all string literals (parentheses aside) now takes it too, around the whole expression, so the text of the concatenation stays as the Go has it:
+
+<!-- source: src/tests/Behavioral/GenericStringConstConcatArg/main.go:20 -->
+```go
+	fmt.Println(same(v, "a"+"b"), same("a"+"b", v), same(v, "a"+"c"), same(v, ("a"+"b")))
+```
+
+<!-- source: src/tests/Behavioral/GenericStringConstConcatArg/main.cs.target:33 -->
+```csharp
+    fmt.Println(same(v, (@string)("a" + "b")), same((@string)("a" + "b"), v), same(v, (@string)("a" + "c")), same(v, (@string)("a" + "b")));
+```
+
+Where the type parameter is fixed to a defined string type by another argument, the constant goes to that type through the Go string, since the defined type's wrapper converts from `@string` and not from a C# string:
+
+<!-- source: src/tests/Behavioral/GenericStringConstConcatArg/main.go:29 -->
+```go
+	fmt.Println(same(n, "a"+"b"), same("a"+"b", n), same(n, "a"+"c"), same(n, "ab"), same(n, ("a"+"b")+""))
+```
+
+<!-- source: src/tests/Behavioral/GenericStringConstConcatArg/main.cs.target:41 -->
+```csharp
+    fmt.Println(same(n, (Name)((@string)("a" + "b"))), same((Name)((@string)("a" + "b")), n), same(n, (Name)((@string)("a" + "c"))), same(n, (Name)((@string)"ab")), same(n, (Name)((@string)(("a" + "b") + ""))));
+```
+
+A concatenation with a non-constant operand (`"a" + v`) is already a Go string and is left alone.
+
+Guarded by `GenericStringConstConcatArg` (the concatenation at either position of a comparable pair, alone, in a variadic, as a key and as a value, `%T` of the results, and the same forms against a defined string type), output-compared vs `go run`. <!-- P3 constants follow-up, 2026-12-22, item 9 of COORD 113650Z: loud (CS0411) at the assembly tip f2016d7b96. -->
+
 ## Increment/decrement on a type parameter
 `i++` / `i--` on a constrained type parameter binds `IIncrementOperators<T>` / `IDecrementOperators<T>`, which the lifted **Arithmetic** operator set includes (reflect `rangeNum`'s loop; CS0023 without them). They live in the numeric-only Arithmetic set -- never the string-including Sum set, since `@string` implements neither. The list is emitted in two places that must stay in sync: the converter's `getLiftedConstraints` (`constraintOperations.go`) and the go2cs-gen `InterfaceTypeTemplate`.
 
