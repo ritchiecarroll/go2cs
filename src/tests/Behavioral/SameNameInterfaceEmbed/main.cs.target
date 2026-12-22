@@ -1,3 +1,5 @@
+global using wireConn = go.SameNameInterfaceEmbed.wire_package.Conn;
+
 namespace go;
 
 using context = context_package;
@@ -5,6 +7,7 @@ using fmt = fmt_package;
 using Δio = io_package;
 using strings = strings_package;
 using shapes = SameNameInterfaceEmbed.shapes_package;
+using wire = SameNameInterfaceEmbed.wire_package;
 using SameNameInterfaceEmbed;
 using time = time_package;
 
@@ -44,6 +47,15 @@ partial struct Builder {
 
 partial struct Reader {
     /*embed*/ public ж<strings_package.Reader> ΔReader;
+}
+
+partial struct bothConn {
+    /*embed*/ public SameNameInterfaceEmbed.shapes_package.Conn Conn;
+    /*embed*/ internal wireConn wireConn;
+}
+
+internal static shapes.Conn wrapBoth(wire.Conn raw, shapes.Conn c) {
+    return new bothConnжConn(Ꮡ(new bothConn(Conn: c, wireConn: raw)));
 }
 
 internal static partial void useConn(@string name, shapes.Conn c) {
@@ -90,6 +102,11 @@ internal static partial void main() {
     cancel();
     ᐸꟷ(cctx.Done());
     fmt.Println(cctx.Err(), pctx.Err());
+
+    var both = wrapBoth((wire.Fixed)7, new shapes.PipeжConn(shapes.NewPipe("both")));
+    useConn("both", both);
+    var (raw, isWire) = both._<wire.Conn>(ᐧ);
+    fmt.Println("wire", isWire, raw.Handle());
 
     ref var b = ref heap(new Builder(), out var Ꮡb);
     Ꮡb.of(Builder.ᏑΔBuilder).WriteString("built");

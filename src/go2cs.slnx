@@ -1820,6 +1820,7 @@
     <Project Path="tests/Behavioral/SameNameDeepInterfaceEmbed/shapes/SameNameDeepInterfaceEmbed.shapes.csproj" />
     <Project Path="tests/Behavioral/SameNameInterfaceEmbed/SameNameInterfaceEmbed.csproj" />
     <Project Path="tests/Behavioral/SameNameInterfaceEmbed/shapes/SameNameInterfaceEmbed.shapes.csproj" />
+    <Project Path="tests/Behavioral/SameNameInterfaceEmbed/wire/SameNameInterfaceEmbed.wire.csproj" />
     <Project Path="tests/Behavioral/SameNameOs/SameNameOs.csproj" />
     <Project Path="tests/Behavioral/SameNameOs/hooks/os/SameNameOs.hooks.os.csproj" />
     <Project Path="tests/Behavioral/SameNamePackagePromotion/SameNamePackagePromotion.csproj" />

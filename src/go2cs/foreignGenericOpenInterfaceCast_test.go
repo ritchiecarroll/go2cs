@@ -224,6 +224,10 @@ func main() {
 	var g lib.Aggregation = lib.Hist[float64]{Count: 2.5}
 	println(a.Get(), b.Get(), c.Get(), d.Get(), e.Get(), f != nil, g != nil)
 }
+
+func collect[N int64 | float64](dest *lib.Aggregation, n N) {
+	*dest = lib.Hist[N]{Count: n}
+}
 `)
 
 	goRoot := build.Default.GOROOT
@@ -283,6 +287,7 @@ func main() {
 		"new lib_BoxᴠIntGetter(new lib.Box<nint>(",
 		"new lib_HistᴠAggregation<int64>(new lib.Hist<int64>(",
 		"new lib_HistᴠAggregation<float64>(new lib.Hist<float64>(",
+		"new lib_HistᴠAggregation<N>(new lib.Hist<N>(",
 	} {
 		if !strings.Contains(mainCS, want) {
 			t.Errorf("main.cs is missing the cast\n  %s\n%s", want, mainCS)
