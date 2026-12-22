@@ -3817,6 +3817,28 @@ explicitly before the call, so that in Go too the write does not reach what the 
      tools/cache has none. The cure, a view in golib in place of the copy, is queued after T38 as a design-first
      seat. -->
 
+## After a generic function moves the elements of a slice of arrays, a pointer into one follows the array, not the slot {#a-pointer-into-an-array-element-follows-it-through-a-generic-sort}
+
+`slices.SortFunc`, `slices.SortStableFunc`, `slices.Reverse` and any other generic function that swaps or stores
+elements of a type parameter leave the right values in the slice. But a pointer or a slice taken INTO one element
+before the call, when the element is an array or a struct holding one, follows the array that was moved. In Go it stays
+with the slot:
+
+```go
+rows := [][2]int{0: {3, 1}, 1: {1, 2}}
+first := rows[0][:]
+slices.SortFunc(rows, func(a, b [2]int) int { return a[0] - b[0] })
+fmt.Println(rows, first) // Go: [[1 2] [3 1]] [1 2]; here: [[1 2] [3 1]] [3 1]
+```
+
+**Workaround.** Take the pointer or the slice after the call. `sort.Slice` and `sort.SliceStable` keep it on the slot
+too, except in 1.26.12.1 and earlier, where they do the same as the functions above.
+
+<!-- 2026-12-21 (H, claude/h-array-storage-swap; COORD ruling 20261221T230940Z item 3(b)): the emission keeps Go's own
+     tuple swap, `(data[a], data[b]) = (data[b], data[a])`, which exchanges the two arrays' storages. An in-place swap
+     behind golib is what sort.Slice and reflect.Swapper take (IGoReflectSlice.ReflectSwap); in slices it would change
+     about 25 emitted lines and cost one malloc per swap of an array element. -->
+
 ## A generic function value over an anonymous struct is two functions across packages {#a-generic-function-value-over-an-anonymous-struct-is-two-functions-across-packages}
 
 **Symptom.** A function value of a generic function instantiated with a type argument that mentions an anonymous
