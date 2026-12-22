@@ -931,6 +931,71 @@ try {
     $repackText = [System.IO.File]::ReadAllText((Join-Path $repoRoot 'src/tools/nugetgo/Invoke-NugetgoRepack.ps1'))
     Check 'Invoke-NugetgoRepack.ps1 passes -ApiCompatSuppressions to the pack' ($repackText -match "packArgs \+= @\('-ApiCompatSuppressions', \`$ApiCompatSuppressions\)") 'no pass-through'
 
+    Write-Host 'the feed is asked again before the guard gives up on it'
+    # PowerShell 7 references the whole framework by default; Windows PowerShell has to be given the HTTP client.
+    $references = @{}
+    if ($PSVersionTable.PSVersion.Major -lt 6) { $references.ReferencedAssemblies = 'System.Net.Http' }
+    Add-Type @references -TypeDefinition @'
+using System.Collections.Generic;
+using System.Net;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
+
+// Answers each request with the next scripted status: 0 is a request that fails, 200 carries Body.
+public sealed class ScriptedFeed : HttpMessageHandler
+{
+    public readonly Queue<int> Statuses = new Queue<int>();
+    public readonly List<string> Requests = new List<string>();
+    public byte[] Body = new byte[0];
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel)
+    {
+        bool uncached = request.Headers.CacheControl != null && request.Headers.CacheControl.NoCache;
+        Requests.Add(request.RequestUri.AbsolutePath + (uncached ? " no-cache" : ""));
+        int status = Statuses.Dequeue();
+        if (status == 0) throw new HttpRequestException("the connection was reset");
+        return Task.FromResult(new HttpResponseMessage((HttpStatusCode)status) { Content = new ByteArrayContent(status == 200 ? Body : new byte[0]) });
+    }
+}
+'@
+    $guardModule = Get-Module GoApiCompat
+    $pauses = @(& $guardModule { $script:GoNuGetFeedRetryPauses })
+    Check 'the guard asks five times, with a pause before each repeat' ($pauses.Count -eq 4 -and -not ($pauses | Where-Object { $_ -le 0 })) "pauses: $($pauses -join ', ')"
+    & $guardModule { $script:GoNuGetFeedRetryPauses = @(0, 0, 0, 0) }
+    try {
+        # Runs $Ask against a feed that answers $Statuses in turn; returns what it answered or threw, and the feed.
+        function Ask-Feed([int[]]$Statuses, [scriptblock]$Ask) {
+            $feed = New-Object ScriptedFeed
+            foreach ($status in $Statuses) { $feed.Statuses.Enqueue($status) }
+            $feed.Body = [System.Text.Encoding]::UTF8.GetBytes('{"versions":["1.26.11.1","1.26.12.2"]}')
+            $client = New-Object System.Net.Http.HttpClient $feed
+            $answer = $null; $threw = ''
+            try { $answer = @(& $Ask $client) } catch { $threw = "$_" }
+            finally { $client.Dispose() }
+            [pscustomobject]@{ Answer = $answer; Threw = $threw; Feed = $feed }
+        }
+        $list = { param($client) Get-GoApiCompatPublishedVersions $client 'https://feed.test/' 'go.Fmt' 3>$null }
+
+        $r = Ask-Feed @(200) $list
+        Check 'a version list that answers is asked for once' (($r.Answer -join ' ') -ceq '1.26.11.1 1.26.12.2' -and ($r.Feed.Requests -join ', ') -ceq '/go.fmt/index.json') "answered '$($r.Answer -join ' ')' $($r.Threw); requests: $($r.Feed.Requests -join ', ')"
+        $r = Ask-Feed @(304, 200) $list
+        Check 'a 304 is asked again, uncached, and the list is read' (($r.Answer -join ' ') -ceq '1.26.11.1 1.26.12.2' -and ($r.Feed.Requests -join ', ') -ceq '/go.fmt/index.json, /go.fmt/index.json no-cache') "answered '$($r.Answer -join ' ')' $($r.Threw); requests: $($r.Feed.Requests -join ', ')"
+        $r = Ask-Feed @(0, 503, 429, 0, 200) $list
+        Check 'so are a dropped connection, a 503 and a 429, to the fifth try' (($r.Answer -join ' ') -ceq '1.26.11.1 1.26.12.2' -and $r.Feed.Requests.Count -eq 5) "answered '$($r.Answer -join ' ')' $($r.Threw); $($r.Feed.Requests.Count) requests"
+        $r = Ask-Feed @(404) $list
+        Check 'a 404 is an answer: an id never published lists nothing, on the first try' ($r.Threw -ceq '' -and $r.Answer.Count -eq 0 -and $r.Feed.Requests.Count -eq 1) "answered '$($r.Answer -join ' ')' $($r.Threw); $($r.Feed.Requests.Count) requests"
+        $r = Ask-Feed @(304, 304, 304, 304, 304) $list
+        Check 'a feed that never answers still stops the pack, naming the id and the status' ($r.Threw.Contains('go.Fmt') -and $r.Threw.EndsWith('answered 304') -and $r.Feed.Requests.Count -eq 5) "$($r.Threw); $($r.Feed.Requests.Count) requests"
+        $r = Ask-Feed @(0, 0, 0, 0, 0) $list
+        Check 'and so does one that never connects' ($r.Threw.Contains('the connection was reset') -and $r.Feed.Requests.Count -eq 5) "$($r.Threw); $($r.Feed.Requests.Count) requests"
+
+        $cache = Join-Path $work 'retry-baselines'
+        $r = Ask-Feed @(304, 200) { param($client) Save-GoApiCompatBaseline $client 'https://feed.test/' 'go.Fmt' '1.26.12.2' $cache 3>$null }
+        Check 'a baseline package is downloaded again the same way' ($r.Threw -ceq '' -and (Test-Path -LiteralPath (Join-Path $cache 'go.fmt.1.26.12.2.nupkg')) -and $r.Feed.Requests.Count -eq 2) "$($r.Threw); $($r.Feed.Requests.Count) requests"
+    }
+    finally { & $guardModule { param($pauses) $script:GoNuGetFeedRetryPauses = $pauses } $pauses }
+
     Write-Host 'the release path runs it'
     $push = [System.IO.File]::ReadAllText((Join-Path $repoRoot 'src/push-nuget.ps1'))
     Check 'push-nuget.ps1 restores the pinned tool' ($push.Contains('Initialize-GoApiCompatTool')) 'no restore call'

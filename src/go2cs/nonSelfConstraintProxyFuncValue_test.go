@@ -182,14 +182,16 @@ func TestFuncValueWarnsAnAnonymousStructTypeArgument(t *testing.T) {
 	}
 
 	// A warning, not a refusal: every constrained site still takes the shared delegate, and the two anonymous sites
-	// share one key. The plain sites (id) take the method group, one lifted type per function (id<anonA_type>).
+	// share one key. The plain sites (id) take the method group. A struct WRITTEN as a type argument is one C# type for
+	// the package (liftWrittenTypeArgAnonStructs publishes it), so anonA and anonB return one function, as in Go; the
+	// INFERRED one is its function's own (id<use_v>).
 	if n := len(regexp.MustCompile(`GoFuncValue\.Of<`).FindAll(emitted, -1)); n != 4 {
 		t.Errorf("want 4 shared func values, got %d in\n%s", n, emitted)
 	}
 
-	for _, lifted := range []string{"id<anonA_type>", "id<anonB_type>"} {
-		if !bytes.Contains(emitted, []byte(lifted)) {
-			t.Errorf("want %s, each function lifting its own struct type, in\n%s", lifted, emitted)
+	for _, function := range []string{"anonA() { return id<anonA_type>; }", "anonB() { return id<anonA_type>; }", "apply<use_v>(id<use_v>, "} {
+		if !bytes.Contains(emitted, []byte(function)) {
+			t.Errorf("want %s in\n%s", function, emitted)
 		}
 	}
 

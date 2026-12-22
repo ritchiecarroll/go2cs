@@ -1016,7 +1016,9 @@ go.map<TKey, TValue> :: property System.ValueTuple<TValue, System.Boolean> Item[
 go.map<TKey, TValue> :: property TValue Item[TKey, System.Func<TValue>] { get; }
 go.map<TKey, TValue> :: property TValue Item[TKey] { get; set; }
 go.slice<T> :: ctor ()
+go.slice<T> :: ctor (System.IntPtr, System.Func<T>, System.IntPtr)
 go.slice<T> :: ctor (System.IntPtr, System.Func<T>, System.IntPtr = -1, System.IntPtr = 0)
+go.slice<T> :: ctor (System.IntPtr, System.IntPtr)
 go.slice<T> :: ctor (System.IntPtr, System.IntPtr = -1, System.IntPtr = 0)
 go.slice<T> :: ctor (System.Memory<T>)
 go.slice<T> :: ctor (System.ReadOnlyMemory<T>)

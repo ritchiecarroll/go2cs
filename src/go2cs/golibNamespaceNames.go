@@ -218,6 +218,7 @@ var golibFriendNamespaceTypes = nameSet(
 	"IReinterpretView",
 	"ISelectableChannel",
 	"ISliceBacking",
+	"IUnsizedArray",
 	"IUntypedSlotAccess",
 	"KeptArrayDoorCensus",
 	"MainGoexitMarker",
@@ -227,6 +228,7 @@ var golibFriendNamespaceTypes = nameSet(
 	"Q44RegistryCensus",
 	"ReadOnlyStringBacking",
 	"ReinterpretAliasing",
+	"ReinterpretWindow",
 	"RuntimeArrayViewCheck",
 	"SelectPending",
 	"SelectRuntime",
@@ -243,6 +245,7 @@ var golibFriendNamespaceTypes = nameSet(
 // golibFriendAssemblies holds the assemblies golib names in InternalsVisibleTo.
 var golibFriendAssemblies = nameSet(
 	"GolibTests",
+	"go.internal.sync",
 	"go.runtime",
 	"go.unsafe",
 )

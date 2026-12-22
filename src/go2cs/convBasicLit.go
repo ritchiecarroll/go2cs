@@ -137,6 +137,27 @@ func emitByteArrayString(token string) (string, bool) {
 	return byteArrayStringLiteral(decoded), true
 }
 
+// stringLiteralRendersAsGoString reports whether operand, the emission of the Go string literal token, is an
+// @string value rather than a bare u8 span or a plain C# string: a raw string that spans lines renders
+// `"""…"""u8.Raw()` (convBasicLit), and an interpreted string holding a raw byte renders a byte-array @string
+// (emitByteArrayString). Beside a defined string type, either meets the defined type's span operator and
+// @string's own as equally good candidates (CS9342), so castNamedUntypedStringConst casts it as it casts a named
+// untyped constant. Where u8 is off (a constant concatenation, `typed + raw`), the raw string renders
+// `"""…""".Raw()`, a plain C# string: it reaches only @string's operator, and has no conversion to the defined type.
+func stringLiteralRendersAsGoString(token, operand string) bool {
+	if strings.HasPrefix(token, "`") {
+		return strings.HasSuffix(strings.TrimRight(operand, ")"), "u8.Raw(")
+	}
+
+	if !stringLiteralNeedsByteArray(token) {
+		return false
+	}
+
+	_, ok := emitByteArrayString(token)
+
+	return ok
+}
+
 // byteArrayStringLiteral emits a byte-array-backed C# @string holding the EXACT bytes of `decoded` —
 // `((@string)(new byte[]{ 0xNN, ... }))`. Used for a Go string holding raw bytes a C# string/u8
 // literal would mangle (byte tables, blobs); the @string's byte indexing (`s[i]`) then matches Go.
