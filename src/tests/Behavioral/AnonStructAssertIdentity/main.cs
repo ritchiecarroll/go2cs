@@ -91,7 +91,7 @@ internal partial struct sendOnly_type /*dyn*/ {
     public channel/*<-*/<nint> C = channel/*<-*/<nint>.SendOnly;
 }
 
-internal static any sendOnly() { return new sendOnly_type(new channel<nint>(3)); }
+internal static any sendOnly() { return new sendOnly_type(new channel<nint>(3).AsSendOnly()); }
 internal partial struct containers_type /*dyn*/ {
     public slice<nint> S;
     public map<@string, nint> M;
