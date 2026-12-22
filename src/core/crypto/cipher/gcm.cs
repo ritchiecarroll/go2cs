@@ -381,7 +381,7 @@ internal static void gcmCounterCryptGeneric(Block b, slice<byte> @out, slice<byt
 internal static void gcmInc32(/*[16]*/ ж<array<byte>> ᏑcounterBlock) {
     ref var counterBlock = ref ᏑcounterBlock.DerefOrNull();
 
-    var ctr = counterBlock[(int)(16 - 4)..];
+    var ctr = counterBlock[(int)(/* len(counterBlock) */ 16 - 4)..];
     byteorder.BEPutUint32(ctr, byteorder.BEUint32(ctr) + 1);
 }
 

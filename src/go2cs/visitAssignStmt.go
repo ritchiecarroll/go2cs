@@ -791,6 +791,10 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 	v.markZeroSizeFieldStores(assignStmt)
 	v.markHeaderFieldStores(assignStmt.Lhs...)
 
+	if assignStmt.Tok == token.SHL_ASSIGN || assignStmt.Tok == token.SHR_ASSIGN {
+		v.typeFractionalShiftCount(assignStmt.Rhs[0])
+	}
+
 	// A func literal on the RHS (or inside a composite-literal element of it) emits its captured-
 	// variable snapshot declarations inline at the literal's position — invalid C# in an expression
 	// slot. For a standalone statement, collect them in a buffer and write them before the statement.
@@ -1671,6 +1675,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 		lambdaContext := DefaultLambdaContext()
 		lambdaContext.isAssignment = true
+		lambdaContext.inferredDelegate = assignStmt.Tok == token.DEFINE
 
 		for i, lhs := range lhsExprs {
 			if i > 0 {
@@ -2482,6 +2487,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 		// `(nint i, var e) = (other.Len(), other.Front())`.
 		lambdaContext := DefaultLambdaContext()
 		lambdaContext.isAssignment = true
+		lambdaContext.inferredDelegate = assignStmt.Tok == token.DEFINE
 
 		result.WriteRune('(')
 
@@ -2583,6 +2589,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 			lambdaContext := DefaultLambdaContext()
 			lambdaContext.isAssignment = true
+			lambdaContext.inferredDelegate = assignStmt.Tok == token.DEFINE
 
 			// Same tuple-spread hoist as the single-declare block above: a `:=` whose RHS is a call
 			// wrapping a MULTI-VALUE call (`r := t.newRange(t.parseControl("range"))`) reaches THIS

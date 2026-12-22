@@ -269,7 +269,7 @@ internal static bool bindAssert<T>(slice<T> s, T want) {
     want = want.ΔCopy();
 
     var v = s[0].ΔCopy();
-    var (p, ok) = ((any)(Ꮡ(s, 0)))._<ж<array<nint>>>(ᐧ); if (ok) {
+    var (p, ok) = ((any)(Ꮡ(s, 0)))._<ж<array<nint>>>(ᐧ, 2); if (ok) {
         p.Value[0] = 9;
     }
     return AreEqual(v, want);
@@ -286,13 +286,17 @@ internal static T viaCommaOk<T, Tᴀ>(map<@string, T> m, @string k)
     return v;
 }
 
-internal static T viaAssert<T>(any a) {
-    var v = a._<T>();
+internal static T viaAssert<T, Tᴀ>(any a)
+    where Tᴀ : IGoArrayDims
+{
+    var v = a._<T>(Tᴀ.Dims);
     return v.ΔCopy();
 }
 
-internal static T viaAssertOk<T>(any a) {
-    var (v, _) = a._<T>(ᐧ);
+internal static T viaAssertOk<T, Tᴀ>(any a)
+    where Tᴀ : IGoArrayDims
+{
+    var (v, _) = a._<T>(ᐧ, Tᴀ.Dims);
     return v.ΔCopy();
 }
 
@@ -300,7 +304,7 @@ internal static T viaSwitch<T, Tᴀ>(any a)
     where Tᴀ : IGoArrayDims
 {
     switch (a.type()) {
-    case {} Δv when Δv._<T>(out var v): {
+    case {} Δv when Δv._<T>(out var v, Tᴀ.Dims): {
         v = v.ΔCopy();
         return v;
     }}
@@ -313,7 +317,7 @@ internal static T switchWrite<T, Tᴀ>(any x)
     where Tᴀ : IGoArrayDims
 {
     switch (x.type()) {
-    case {} Δv when Δv._<T>(out var v): {
+    case {} Δv when Δv._<T>(out var v, Tᴀ.Dims): {
         v = v.ΔCopy();
         v[0] = 9;
         return v;
@@ -322,11 +326,12 @@ internal static T switchWrite<T, Tᴀ>(any x)
     return zero;
 }
 
-internal static ж<T> switchAddress<T>(any x)
+internal static ж<T> switchAddress<T, Tᴀ>(any x)
     where T : /* ~[2]int */ IArray<nint>, new()
+    where Tᴀ : IGoArrayDims
 {
     switch (x.type()) {
-    case {} Δvᴛ1 when Δvᴛ1._<T>(out var vᴛ1): {
+    case {} Δvᴛ1 when Δvᴛ1._<T>(out var vᴛ1, Tᴀ.Dims): {
         ref var v = ref heap(vᴛ1.ΔCopy(), out var Ꮡv);
         var p = Ꮡv;
         (p.ValueSlot)[0] = 8;
@@ -669,7 +674,7 @@ internal static void main() {
     ref var sm = ref heap(new Δsync.Map(), out var Ꮡsm);
     Ꮡsm.Store("a", array<nint>([1, 2]));
     var (l1, _) = Ꮡsm.Load("a");
-    var a1 = l1._<array<nint>>();
+    var a1 = l1._<array<nint>>(2);
     a1[0] = 9;
     var (l2, _) = Ꮡsm.Load("a");
     fmt.Println("sync.Map:", l2, a1.Clone());
@@ -717,7 +722,7 @@ internal static void main() {
     ref var sr = ref heap(new Δsync.Map(), out var Ꮡsr);
     Ꮡsr.Store("a", array<nint>([1, 2]));
     Ꮡsr.Range([GoFunc("main.func4")] (any k, any v) => {
-        var a = v._<array<nint>>();
+        var a = v._<array<nint>>(2);
         a[0] = 9;
         return true;
     });
@@ -760,9 +765,9 @@ internal static void main() {
     var r1 = viaCommaOk<array<nint>, ᴀ2>(vm, "a");
     r1[0] = 9;
     any ia = array<nint>([1, 2]);
-    var r2 = viaAssert<array<nint>>(ia);
+    var r2 = viaAssert<array<nint>, ᴀ2>(ia);
     r2[0] = 9;
-    var r3 = viaAssertOk<array<nint>>(ia);
+    var r3 = viaAssertOk<array<nint>, ᴀ2>(ia);
     r3[0] = 9;
     var r4 = viaSwitch<array<nint>, ᴀ2>(ia);
     r4[0] = 9;
@@ -770,7 +775,7 @@ internal static void main() {
 
     any swa = array<nint>([1, 2]);
     var sw = switchWrite<array<nint>, ᴀ2>(swa);
-    var sp = switchAddress<array<nint>>(swa);
+    var sp = switchAddress<array<nint>, ᴀ2>(swa);
     fmt.Println("type switch write, address:", sw.Clone(), sp.Value.Clone(), swa);
     fmt.Println("for clause captured, element write:", (clauseCapture(array<nint>([0, 5]))).OrTypedNil(2L));
     fmt.Println("for clause captured, address write:", (clauseAddressWrite(array<nint>([0, 5]))).OrTypedNil(2L));

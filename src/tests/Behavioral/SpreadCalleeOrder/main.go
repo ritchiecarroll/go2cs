@@ -175,4 +175,5 @@ func main() {
 	printShortCircuit()
 	printLeftCalls()
 	printThunkSpreads()
+	varDeclarations(4)
 }

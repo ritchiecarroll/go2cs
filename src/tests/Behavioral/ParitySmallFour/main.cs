@@ -92,7 +92,7 @@ internal static void main() {
     fmt.Println("argument:", recvOnly(ch.AsRecvOnly()));
     ch.ᐸꟷ(11);
     fmt.Println("return:", ᐸꟷ(narrowed(ch)));
-    fmt.Printf("%T %T\n"u8, r, snd);
+    fmt.Printf("%T %T\n"u8, r.AsRecvOnly(), snd.AsSendOnly());
 
     var h = Ꮡ(new holder(bits: 1));
     var (ᴛ1, ᴛ2, ᴛ3) = shifts(1, 1, 1, ref (h).DerefOrNull());

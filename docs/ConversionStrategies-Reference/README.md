@@ -71,6 +71,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [A `:=` from a named untyped constant materializes the default type](constants.md#a--from-a-named-untyped-constant-materializes-the-default-type)
   - [A rune literal is a bare C# char where its slot takes one](constants.md#a-rune-literal-is-a-bare-c-char-where-its-slot-takes-one)
   - [A computed untyped float constant materializes at its destination's float width](constants.md#a-computed-untyped-float-constant-materializes-at-its-destinations-float-width)
+  - [An untyped constant beside a complex value is cast to that value's type](constants.md#an-untyped-constant-beside-a-complex-value-is-cast-to-that-values-type)
   - [`complex()` over a NAMED untyped constant pins the element width](constants.md#complex-over-a-named-untyped-constant-pins-the-element-width)
   - [A named untyped integer constant beside a FLOAT operand compares and computes as a float](constants.md#a-named-untyped-integer-constant-beside-a-float-operand-compares-and-computes-as-a-float)
   - [Arithmetic around a named untyped integer constant that leaves int64 folds to Go's value](constants.md#arithmetic-around-a-named-untyped-integer-constant-that-leaves-int64-folds-to-gos-value)
@@ -201,6 +202,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [An INTERFACE map key compares by Go equality, never by adapter identity](maps-and-channels.md#an-interface-map-key-compares-by-go-equality-never-by-adapter-identity)
   - [Named map types and constrained map access](maps-and-channels.md#named-map-types-and-constrained-map-access)
   - [Named channel types](maps-and-channels.md#named-channel-types)
+  - [A channel's direction decides an assertion, a type switch and interface equality](maps-and-channels.md#a-channels-direction-decides-an-assertion-a-type-switch-and-interface-equality)
   - [A GENERIC defined map, channel, slice or basic type keeps its type parameters](maps-and-channels.md#a-generic-defined-map-channel-slice-or-basic-type-keeps-its-type-parameters)
   - [A function-LOCAL named type declaration hoists to member level (slice/map/channel/array/pointer)](maps-and-channels.md#a-function-local-named-type-declaration-hoists-to-member-level-slicemapchannelarraypointer)
   - [An embedded field's NAME is the UNQUALIFIED type name (dot-imported embeds)](maps-and-channels.md#an-embedded-fields-name-is-the-unqualified-type-name-dot-imported-embeds)
@@ -314,10 +316,12 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [A clause's `else` may only be dropped when EVERY preceding clause terminates](expression-switch.md#a-clauses-else-may-only-be-dropped-when-every-preceding-clause-terminates)
   - [A `break` in a case that also `fallthrough`s must skip the fallthrough](expression-switch.md#a-break-in-a-case-that-also-fallthroughs-must-skip-the-fallthrough)
   - [A `continue` in a break-wrapped case targets the LOOP, not the wrapper](expression-switch.md#a-continue-in-a-break-wrapped-case-targets-the-loop-not-the-wrapper)
+  - [A func literal called in a case label declares its captures ahead of the switch](expression-switch.md#a-func-literal-called-in-a-case-label-declares-its-captures-ahead-of-the-switch)
 - **[Type Switch Statements](type-switch.md)**
 - **[Struct Types](struct-types.md)**
   - [Lifted anonymous structs embedding an interface](struct-types.md#lifted-anonymous-structs-embedding-an-interface)
   - [An anonymous struct lifts from ANY depth of its declared type](struct-types.md#an-anonymous-struct-lifts-from-any-depth-of-its-declared-type)
+  - [A generic struct's field of an unnamed struct lifts generic over the parameters it names](struct-types.md#a-generic-structs-field-of-an-unnamed-struct-lifts-generic-over-the-parameters-it-names)
   - [A defined map type lifts an anonymous key or value, as a defined array lifts its element](struct-types.md#a-defined-map-type-lifts-an-anonymous-key-or-value-as-a-defined-array-lifts-its-element)
   - [A global addressed only by the package's own `_test.go` is still heap-boxed](struct-types.md#a-global-addressed-only-by-the-packages-own-_testgo-is-still-heap-boxed)
   - [Astral rune literals](struct-types.md#astral-rune-literals)
@@ -349,6 +353,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [An empty struct literal `T{}` reads `new T()`](struct-types.md#an-empty-struct-literal-t-reads-new-t)
   - [A ONE-FIELD struct's positional `nil` literal names its field constructor](struct-types.md#a-one-field-structs-positional-nil-literal-names-its-field-constructor)
   - [A field that closes a struct cycle .NET cannot load is stored as its layout twin](struct-types.md#a-field-that-closes-a-struct-cycle-net-cannot-load-is-stored-as-its-layout-twin)
+  - [A type named `_` is a comment](struct-types.md#a-type-named-_-is-a-comment)
 - **[Struct Type Embedding](struct-embedding.md)**
   - [An embedded struct is an INLINE field, so a value copy copies it](struct-embedding.md#an-embedded-struct-is-an-inline-field-so-a-value-copy-copies-it)
   - [The address of a FIELD of a slice or array element aliases the element](struct-embedding.md#the-address-of-a-field-of-a-slice-or-array-element-aliases-the-element)

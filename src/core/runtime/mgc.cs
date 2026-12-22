@@ -1008,98 +1008,100 @@ top:
     var now = nanotime();
     work.tMarkTerm = now;
     getg().Value.m.Value.preemptoff = gcingˢ;
-    ref var stw = ref heap(new worldStop(), out var Ꮡstw);
-    systemstack([GoFunc("gcMarkDone.func2")] () => {
-        Ꮡstw.Value = stopTheWorldWithSema(stwGCMarkTerm);
-    });
-    // The gcphase is _GCmark, it will transition to _GCmarktermination
-    // below. The important thing is that the wb remains active until
-    // all marking is complete. This includes writes made by the GC.
-
-    // Accumulate fine-grained stopping time.
-    Ꮡwork.ᏑcpuStats.accumulateGCPauseTime(stw.stoppingCPUTime, 1);
-
-    // There is sometimes work left over when we enter mark termination due
-    // to write barriers performed after the completion barrier above.
-    // Detect this and resume concurrent mark. This is obviously
-    // unfortunate.
-    //
-    // See issue #27993 for details.
-    //
-    // Switch to the system stack to call wbBufFlush1, though in this case
-    // it doesn't matter because we're non-preemptible anyway.
-    var restart = false;
-    systemstack([GoFunc("gcMarkDone.func3")] () => {
-        foreach (var (_, p) in range(allp)) {
-            wbBufFlush1(p);
-            if (!p.of(runtime_package.p.Ꮡgcw).empty()) {
-                restart = true;
-                break;
-            }
-        }
-    });
-
-    // Check whether we need to resume the marking phase because of issue #27993
-    // or because of goroutine leak detection.
-    if (restart || (work.goroutineLeak.enabled && !work.goroutineLeak.done)) {
-        if (restart) {
-            // Restart because of issue #27993.
-            gcDebugMarkDone.restartedDueTo27993 = true;
-        } else {
-            // Marking has reached a fixed-point. Attempt to detect goroutine leaks.
-            //
-            // If the returned value is true, then detection already concluded for this cycle.
-            // Otherwise, more runnable goroutines were discovered, requiring additional mark work.
-            work.goroutineLeak.done = findGoroutineLeaks();
-        }
-
-        getg().Value.m.Value.preemptoff = ""u8;
-        systemstack([GoFunc("gcMarkDone.func4")] () => {
-            // Accumulate the time we were stopped before we had to start again.
-            Ꮡwork.ᏑcpuStats.accumulateGCPauseTime(nanotime() - Ꮡstw.Value.finishedStopping, work.maxprocs);
-
-            // Start the world again.
-            var nowΔ1 = startTheWorldWithSema(0, Ꮡstw.Value);
-            work.pauseNS += nowΔ1 - Ꮡstw.Value.startedStopping;
+    {
+        ref var stw = ref heap(new worldStop(), out var Ꮡstw);
+        systemstack([GoFunc("gcMarkDone.func2")] () => {
+            Ꮡstw.Value = stopTheWorldWithSema(stwGCMarkTerm);
         });
-        semrelease(Ꮡworldsema);
-        goto top;
+        // The gcphase is _GCmark, it will transition to _GCmarktermination
+        // below. The important thing is that the wb remains active until
+        // all marking is complete. This includes writes made by the GC.
+
+        // Accumulate fine-grained stopping time.
+        Ꮡwork.ᏑcpuStats.accumulateGCPauseTime(stw.stoppingCPUTime, 1);
+
+        // There is sometimes work left over when we enter mark termination due
+        // to write barriers performed after the completion barrier above.
+        // Detect this and resume concurrent mark. This is obviously
+        // unfortunate.
+        //
+        // See issue #27993 for details.
+        //
+        // Switch to the system stack to call wbBufFlush1, though in this case
+        // it doesn't matter because we're non-preemptible anyway.
+        var restart = false;
+        systemstack([GoFunc("gcMarkDone.func3")] () => {
+            foreach (var (_, p) in range(allp)) {
+                wbBufFlush1(p);
+                if (!p.of(runtime_package.p.Ꮡgcw).empty()) {
+                    restart = true;
+                    break;
+                }
+            }
+        });
+
+        // Check whether we need to resume the marking phase because of issue #27993
+        // or because of goroutine leak detection.
+        if (restart || (work.goroutineLeak.enabled && !work.goroutineLeak.done)) {
+            if (restart) {
+                // Restart because of issue #27993.
+                gcDebugMarkDone.restartedDueTo27993 = true;
+            } else {
+                // Marking has reached a fixed-point. Attempt to detect goroutine leaks.
+                //
+                // If the returned value is true, then detection already concluded for this cycle.
+                // Otherwise, more runnable goroutines were discovered, requiring additional mark work.
+                work.goroutineLeak.done = findGoroutineLeaks();
+            }
+
+            getg().Value.m.Value.preemptoff = ""u8;
+            systemstack([GoFunc("gcMarkDone.func4")] () => {
+                // Accumulate the time we were stopped before we had to start again.
+                Ꮡwork.ᏑcpuStats.accumulateGCPauseTime(nanotime() - Ꮡstw.Value.finishedStopping, work.maxprocs);
+
+                // Start the world again.
+                var nowΔ1 = startTheWorldWithSema(0, Ꮡstw.Value);
+                work.pauseNS += nowΔ1 - Ꮡstw.Value.startedStopping;
+            });
+            semrelease(Ꮡworldsema);
+            goto top;
+        }
+
+        gcComputeStartingStackSize();
+
+        // Disable assists and background workers. We must do
+        // this before waking blocked assists.
+        atomic.Store(ᏑgcBlackenEnabled, 0);
+
+        // Notify the CPU limiter that GC assists will now cease.
+        ᏑgcCPULimiter.startGCTransition(false, now);
+
+        // Wake all blocked assists. These will run when we
+        // start the world again.
+        gcWakeAllAssists();
+
+        // Wake all blocked weak->strong conversions. These will run
+        // when we start the world again.
+        work.strongFromWeak.block = false;
+        gcWakeAllStrongFromWeak();
+
+        // Likewise, release the transition lock. Blocked
+        // workers and assists will run when we start the
+        // world again.
+        semrelease(Ꮡwork.ᏑmarkDoneSema);
+
+        // In STW mode, re-enable user goroutines. These will be
+        // queued to run after we start the world.
+        schedEnableUser(true);
+
+        // endCycle depends on all gcWork cache stats being flushed.
+        // The termination algorithm above ensured that up to
+        // allocations since the ragged barrier.
+        ᏑgcController.endCycle(now, (nint)gomaxprocs, work.userForced);
+
+        // Perform mark termination. This will restart the world.
+        gcMarkTermination(stw);
     }
-
-    gcComputeStartingStackSize();
-
-    // Disable assists and background workers. We must do
-    // this before waking blocked assists.
-    atomic.Store(ᏑgcBlackenEnabled, 0);
-
-    // Notify the CPU limiter that GC assists will now cease.
-    ᏑgcCPULimiter.startGCTransition(false, now);
-
-    // Wake all blocked assists. These will run when we
-    // start the world again.
-    gcWakeAllAssists();
-
-    // Wake all blocked weak->strong conversions. These will run
-    // when we start the world again.
-    work.strongFromWeak.block = false;
-    gcWakeAllStrongFromWeak();
-
-    // Likewise, release the transition lock. Blocked
-    // workers and assists will run when we start the
-    // world again.
-    semrelease(Ꮡwork.ᏑmarkDoneSema);
-
-    // In STW mode, re-enable user goroutines. These will be
-    // queued to run after we start the world.
-    schedEnableUser(true);
-
-    // endCycle depends on all gcWork cache stats being flushed.
-    // The termination algorithm above ensured that up to
-    // allocations since the ragged barrier.
-    ᏑgcController.endCycle(now, (nint)gomaxprocs, work.userForced);
-
-    // Perform mark termination. This will restart the world.
-    gcMarkTermination(stw);
 }
 
 // isMaybeRunnable checks whether a goroutine may still be semantically runnable.

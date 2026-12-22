@@ -934,20 +934,25 @@ func cancelInCase(h syscall.Handle, ov *syscall.Overlapped) int {
 	return 0
 }
 `, "cannot declare the OVERLAPPED of a CancelIoEx call", nil, ""},
-	// Nor does a var declaration of several names, in a function.
+	// A var declaration of several names, in a function, declares it ahead of itself as the := form does.
 	{"varread.go", `
 func varRead(h syscall.Handle, ov *syscall.Overlapped) uintptr {
 	var r, _, _ = syscall.SyscallN(procReadFile.Addr(), uintptr(h), 0, 0, 0, uintptr(unsafe.Pointer(ov)))
 	return r
 }
-`, "cannot declare the OVERLAPPED of a ReadFile call here (a case label, a package-level initializer, a var declaration of several names or another position with no statement before it)", nil, ""},
-	// Nor does the index of an increment statement: the stop names it as another such position.
+`, "", []string{
+		"var ᴋ0 = ov;",
+		"var (r, _, _) = syscall.SyscallN(procReadFile.Addr(), (uintptr)h, 0, 0, 0, global::go.golib.GoOverlappedDoor.Submit(ᴋ0, (uintptr)h, default));",
+		"System.GC.KeepAlive(ᴋ0);",
+		"global::go.golib.GoOverlappedDoor.Submitted(ᴋ0);",
+	}, ""},
+	// The index of an increment statement does not: the stop names it as another such position.
 	{"incread.go", `
 func incRead(h syscall.Handle, ov *syscall.Overlapped, a []int) int {
 	a[first(syscall.SyscallN(procReadFile.Addr(), uintptr(h), 0, 0, 0, uintptr(unsafe.Pointer(ov))))]++
 	return a[0]
 }
-`, "cannot declare the OVERLAPPED of a ReadFile call here (a case label, a package-level initializer, a var declaration of several names or another position with no statement before it)", nil, ""},
+`, "cannot declare the OVERLAPPED of a ReadFile call here (a case label, a package-level initializer or another position with no statement before it)", nil, ""},
 	// A for INIT clause has no statement after it either; the stop renders the note it would have run.
 	{"forinit.go", `
 func forInit(h syscall.Handle) int {
