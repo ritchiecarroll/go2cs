@@ -27,8 +27,7 @@ public static (FileInfo, error) Stat(FS fsys, @string name) { GoFrame ᒐ = defa
     if (err != nil) {
         return (default, err);
     }
-    var fileʗ1 = @file;
-    deferᶠ(fileʗ1.Close, ref ᒐ);
+    deferᶠ(@file.Close, ref ᒐ);
     return @file.Stat();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 

@@ -96,6 +96,41 @@ The rule and its guards are in
      2026-12-19, claude/i9-type-word: the word of a map, chan or func has one number (limits 2 and 3). Guards:
      GolibTests InterfaceWordNumberTests, behavioral InterfaceWordNumbers. -->
 
+## Some stores through a slice or string header are lost {#some-stores-through-a-slice-or-string-header-are-lost}
+
+Go code can view a slice as its header, `h := (*reflect.SliceHeader)(unsafe.Pointer(&b))`, and change the slice by
+storing into the header; a string has `reflect.StringHeader`, and a struct of the same shape works the same way. A store
+to a field (`h.Len = n`) and of the whole header (`*h = other`) change `b`, as in Go. These do not:
+
+- a store through a pointer to one of the fields, `p := &h.Len; *p = n`, or through an address computed from the header
+  with `unsafe.Add` and `unsafe.Offsetof`;
+- a store through a pointer whose type is a type parameter, `func set[P ~*H](p P, n int) { (*p).Len = n }`, and a store
+  or swap in a generic function that is handed header pointers, `func set[T any](p *T, v T) { *p = v }`;
+- a store by reflection, `reflect.ValueOf(h).Elem().Field(1).SetInt(n)` or `.Elem().Set(v)`;
+- a store to a header that is a field of a larger struct laid over another struct, `(*outer)(unsafe.Pointer(&v)).h.Len = n`.
+
+After one of these the next use of `h` panics and says so. If nothing uses `h` again the store is lost with no word, and a
+store of the last form always is. The conversion warns at `&h.Len` (`GO2CS2029`) when the package it is in, or the package
+that declares the header type, converts an `unsafe.Pointer` to that header. The other forms get no warning.
+
+A header built through a new cast at each store, `(*reflect.SliceHeader)(unsafe.Pointer(&b)).Data = d` and then the same
+for `Len` and `Cap`, has two more limits, and neither is reported. The goroutine that stored the first field must store the
+others: when it ends before that, its words are dropped, and `b` keeps its old value. And at most sixteen variables
+can be half built at once: a program that stores `Data` into twenty slices, then `Len` into all twenty, then `Cap`, has none
+of the twenty right. Keep the pointer in a variable, `h := (*reflect.SliceHeader)(unsafe.Pointer(&b))`, and store through it.
+
+A `Data` that is a number (`reflect.SliceHeader`, `reflect.StringHeader`) can be read into a `uintptr` and stored later.
+Four such numbers can wait in a goroutine. When a fifth is read, or the goroutine ends, the oldest no longer keeps
+its bytes in place, and a store of it panics by name if a garbage collection ran in between.
+
+`unsafe.Slice`, `unsafe.SliceData`, `unsafe.String` and `unsafe.StringData` do the same work with none of these limits, and
+Go recommends them: `b = unsafe.Slice(p, n)` instead of a header store. The rule is in
+[the conversion reference](ConversionStrategies-Reference/pointers.md#a-field-reached-through-a-pointer-reinterpreted-from-unsafepointer-reads-at-its-go-offset--the-field-property).
+<!-- 2026-12-22, P6 (claude/p6-header-whole-store-fold2, COORD 20261222T065043Z, P3's close-check 20261222T064211Z: H2, H3,
+     N2, N3). golib's SliceHeaderBox/StringHeaderBox commit on the generated property and on HeaderStore only; the words
+     of a header half built through several views are HeaderPending's sixteen, per goroutine. Measured with a probe of the
+     ten forms, each with and without a later use of h, against go run. -->
+
 ## `reflect.NewAt` over a pointer rebuilt from a `uintptr` reads another type as a zero value {#reflect-newat-over-a-pointer-rebuilt-from-a-uintptr-reads-another-type-as-a-zero-value}
 
 `reflect.NewAt(t, p)` reads the variable `p` was taken from as `t`, as in Go, when `p` is `unsafe.Pointer(&x)` or
@@ -684,7 +719,7 @@ it**, work in chunks, or stream through an `io.Reader` and `io.Writer`.
      READING). Read at master 4e3850f0b8. make:
      src/core/golib/slice.cs:785 `if (length < 0 || length > Array.MaxLength)`
      and :788 `if (capacity > Array.MaxLength)`, after the zero-size exemption at
-     :762 `if (GoZeroSizeFacts<T>.IsZeroSize)`. append: :2099 `if (neededLength > Array.MaxLength)`.
+     :762 `if (GoZeroSizeFacts<T>.IsZeroSize)`. append: :2139 `if (neededLength > Array.MaxLength)`.
      A zero-size slice read as a span: :1212 `if (m_length > Array.MaxLength)`. String concatenation:
      src/core/golib/string.cs:857 `byte[] bytes = AllocationCounter.NewArray<byte>(sa.Length + sb.Length);`
      with no length check, and RuntimeErrorPanic.TryAsPanic adopts neither OutOfMemoryException nor
@@ -2215,6 +2250,24 @@ Go's values for a named or an unnamed array type argument.
      (var w wrap[A], unnamed): the zero-value refusal panic, Go 3; p11e: both right with named type arguments; p11f:
      the var-then-assign workaround matches Go for both literal shapes and for A{}. The zero-value entry above gains the
      wrap[A] form (p11d) in its first item and A{} (p11a) in its list of silent length-0 forms. -->
+
+## `slices.Grow` on a nil slice of an unnamed array type gives elements of length 0 {#slices-grow-on-a-nil-slice-of-an-unnamed-array-type-gives-elements-of-length-0}
+
+**Symptom.** After `var s [][2]int`, `s = slices.Grow(s, 4)[:2]` holds two arrays of length 0, and the first index
+into one (`s[0][1] = 5`) panics with `index out of range [1] with length 0`. The elements that a later `append` stores
+are right; only the slots reached by re-slicing past them are not. Your own generic function that runs
+`append(s, make([]E, n)...)` on a nil slice does the same.
+
+**Cause.** C# spells every Go `[N]int` as one `array<nint>`, so the length travels with a value. Inside a generic
+function, a nil slice has no element and no record of its element's length to read it from.
+
+**Workaround.** Start from a slice that is not nil: `s := [][2]int{}`, `make([][2]int, 0)`, or
+`make([][2]int, 0, 4)` in place of the `Grow`. A named array type (`type Pair [2]int`) or a struct element that holds
+the array is right from a nil slice too.
+<!-- 2026-12-22, C3 (claude/c3-append-spare-arrays). Measured with go run against the converted program: nil then
+     Grow then re-slice panics, and nil, Grow, append, re-slice past the element panics; Go prints the zeros. The three
+     non-nil forms, the named array and the struct element match Go. Growth of a slice that is not nil is covered by
+     AppendSpareArrayElements. -->
 
 ## Reflection refuses the length of an unnamed array type built without a value {#reflection-refuses-the-length-of-an-unnamed-array-type-built-without-a-value}
 
@@ -3817,6 +3870,28 @@ explicitly before the call, so that in Go too the write does not reach what the 
      tools/cache has none. The cure, a view in golib in place of the copy, is queued after T38 as a design-first
      seat. -->
 
+## After a generic function moves the elements of a slice of arrays, a pointer into one follows the array, not the slot {#a-pointer-into-an-array-element-follows-it-through-a-generic-sort}
+
+`slices.SortFunc`, `slices.SortStableFunc`, `slices.Reverse` and any other generic function that swaps or stores
+elements of a type parameter leave the right values in the slice. But a pointer or a slice taken INTO one element
+before the call, when the element is an array or a struct holding one, follows the array that was moved. In Go it stays
+with the slot:
+
+```go
+rows := [][2]int{0: {3, 1}, 1: {1, 2}}
+first := rows[0][:]
+slices.SortFunc(rows, func(a, b [2]int) int { return a[0] - b[0] })
+fmt.Println(rows, first) // Go: [[1 2] [3 1]] [1 2]; here: [[1 2] [3 1]] [3 1]
+```
+
+**Workaround.** Take the pointer or the slice after the call. `sort.Slice` and `sort.SliceStable` keep it on the slot
+too, except in 1.26.12.1 and earlier, where they do the same as the functions above.
+
+<!-- 2026-12-21 (H, claude/h-array-storage-swap; COORD ruling 20261221T230940Z item 3(b)): the emission keeps Go's own
+     tuple swap, `(data[a], data[b]) = (data[b], data[a])`, which exchanges the two arrays' storages. An in-place swap
+     behind golib is what sort.Slice and reflect.Swapper take (IGoReflectSlice.ReflectSwap); in slices it would change
+     about 25 emitted lines and cost one malloc per swap of an array element. -->
+
 ## A generic function value over an anonymous struct is two functions across packages {#a-generic-function-value-over-an-anonymous-struct-is-two-functions-across-packages}
 
 **Symptom.** A function value of a generic function instantiated with a type argument that mentions an anonymous
@@ -3946,6 +4021,25 @@ Workaround: write the implicit form, `f := p.Set` or `p.Keep(v)`, or wrap the me
      no field is selected off the dereference, so it is the same receiver-FORM choice as the method value, not a path
      rewrite. Measured at f1e5501526 (runs/dset/km): `p.nilcheck().Keep(v)` in a `this ref plain p` method, while
      `p.Keep(v)` takes the box. Pinned by the same test. -->
+
+## Taking an address through a nil embedded pointer panics at the first use {#address-through-a-nil-embedded-pointer}
+
+For `type handler struct{ session }` with `type session struct{ *conn }`, and `h` a variable whose `conn` is nil, Go
+panics where the address of a promoted field is taken: at `p := &h.n`, or at the method value `f := h.hits.Add`. The
+converted program goes on, and panics with the same text when `p` or `f` is first used. If it is never used, nothing
+happens. Through a pointer, `h := &handler{}`, it panics where Go does. Check the embedded pointer for nil before
+taking the address.
+<!-- 2026-12-22 (lane R, from the account A reviewer's read of claude/r-promoted-field-address, COORD 20261222T072516Z):
+     older than that seat. A variable's box binds the accessor lazily, `Ꮡ(h).of(handler.Ꮡn)`. -->
+
+## A blank field that holds an array prints empty in a `var` declaration {#blank-array-field-prints-empty}
+
+`var x T` for `type T struct{ a int; _ [2]int }` prints `{0 []}` where Go prints `{0 [0 0]}`, when every field of `T`
+that holds an array is blank. `T{}`, `new(T)` and a literal with fields print as in Go. Only printing and `reflect` show it: a
+program cannot read a blank field, and `==` leaves it out.
+<!-- 2026-12-22 (lane R, claude/r-promoted-field-address; COORD 20261222T070525Z ruled it a line here): the converter
+     declares such a variable as `default`, which runs no field initializer; the generator's constructors build the
+     field. Behavioral row GenericStructEquality (blank.go) holds the constructed forms. -->
 
 ## Issues in older versions {#issues-in-older-versions}
 
