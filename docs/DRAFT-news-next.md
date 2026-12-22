@@ -35,6 +35,17 @@
        client-go's TestWebSocketClient_MultipleWriteChannels, whose package ran 235 s before and 46 s after on G's
        box. The race: 8 threads x 200 pins of one address lost 4219-4791 of 80000 live boxes at e1e1c70955 and
        26582-29844 at 0806a9835e, 0 with the fix; A found it not observable from Go programs. -->
+- SEAT claude/p2-delegate-names — **Fixed: a Go type named `Action`, `Exception` or `Func` broke the C# beside it.** The
+  converted code writes those .NET names itself, for a func type and for a function that defers, and C# found the Go
+  type instead. In a package with such a type the .NET one is now written in full (`System.Action`); every other package
+  is unchanged.
+  <!-- src/go2cs/hiddenSystemNames.go; behavioral test SystemTypeNameShadows; go2cs-gen's `ICloneable` is rooted too. -->
+- SEAT claude/p2-delegate-names — **Fixed: a method named `Invoke` on a func type was never called.** With
+  `type Handler func(string)` and a method `Invoke`, `h.Invoke("a")` ran the func `h` itself, with no error. The methods
+  `Clone`, `Method`, `Target` and any other named like a member of every C# delegate had the same problem or did not
+  compile. They now run as in Go.
+  <!-- src/go2cs/identifierNaming.go getMethodName; go2cs-gen Common.IsDelegateMemberName; behavioral test DelegateNames;
+       GenTests SystemDelegateMemberNamesTests and DelegateMethodForwardTests. -->
 - SEAT claude/h-deterministic-prune — **Fixed: converting the same package twice could produce different interface
   records.** A value type that implements a chain of embedded interfaces (`WithTicker` embeds `Clock`, which embeds
   `PassiveClock`) sometimes kept a redundant `GoImplement` record for the innermost interface, depending on map order.
@@ -435,6 +446,12 @@
   <!-- golib ReinterpretWindow (ж.ElemRefBox.cs), reached from unsafe.Slice after ElementWindow; GolibTests
        UnsafeSliceReinterpretAliasTests, 9 cases, 7 red with the window neutered; PointerWordViewTests pins the PT
        refusal. COORD's ruling 2026-12-20 ("alias, not refuse") and its NEWS order: a refusal became an alias. -->
+- SEAT claude/g-array-window-address — **Fixed: `unsafe.Pointer` of an array pointer into the middle of a slice named
+  the slice's first element.** For `w := (*[2]int)(s[1:])`, reading or writing through `unsafe.Pointer(w)` or its
+  `uintptr` reached `s[0]` where Go reaches `s[1]`, with no panic. A defined array type, a view of another element type
+  and `unsafe.Add` from such a pointer were wrong the same way. `w[0]` and `w[1]` were always right.
+  <!-- src/core/golib: IArray.WindowLow, PinnedBuffer.OfWindow and WindowPointer, and the readers of the pin; behavioral
+       row ArrayWindowAddress and GolibTests ArrayWindowAddressTests. COORD's finding, 2026-12-21. -->
 - SEAT claude/c2-var-spec-spread — **Fixed: a package variable set from a multi-line string literal could lose the
   indentation of the literal's lines.** When the literal was an argument of a call that passes several results to
   another call (`var help = join(split(prefix + "..."))`), and the initializer had to wait for another variable, the

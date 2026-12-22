@@ -176,7 +176,8 @@ security release.
        page). The break is in Upgrading. -->
 - **More of the runtime is Go's.** `sync.RWMutex` is Go's own code; `sync.Pool` ages its caches at every garbage
   collection; `atomic.CompareAndSwapPointer` compares addresses; `%p` prints the number `unsafe.Pointer(p)` carries;
-  and `GOMAXPROCS` follows Go's rule, the cgroup's CPU limit on Linux included.
+  an `unsafe.Pointer` read through `reflect` or printed is still the same pointer; and `GOMAXPROCS` follows Go's rule,
+  the cgroup's CPU limit on Linux included.
   <!-- Trains 1, 2 and 6 (the draft's bullets, on the companion page): bfdb234ea5, cfab663076, bf262dff62,
        a61eec7463, ebbb1c850f, 0f96e28773. -->
 - **Windows, macOS and Native AOT.** On Apple silicon the packages carry the `arm64` standard library, and
@@ -316,7 +317,8 @@ this section. Each change below is described in full on the
 - **Generic arity that changed:** an exported generic under a named pointer-method constraint, such as zap's
   `ObjectValues[T any, P ObjectMarshalerPtr[T]]`, takes a shape-witness type parameter for `P`
   (`ObjectValues<T, PΔObjectMarshalerPtr>`), so a program can instantiate it at a pointer. A generic interface
-  under such a constraint is not witnessed, and `GO2CS2013` refuses a generic that hands it `P`. An exported generic
+  takes no witness parameter and keeps its arity; one under a named method constraint loses its `where` clause
+  (`Handler<T>`, not `Handler<T> where T : Object`). An exported generic
   under a named constraint whose body writes or keeps a `[]T` parameter, such as zap's `Objects`, takes one too
   (`Objects<T, TΔObjectMarshaler>`), and passes the caller's slice as it is. No package of the standard
   library has either.
@@ -1503,7 +1505,7 @@ reported it abandoned instead of its own result. `t.Deadline()` now reports the 
      time"; GolibTests ProfilerOwnAllocationTests, child-process bound; found as an 84-minute hang of GolibTests Debug in
      batch 283's battery; no platform named). GOARCH: merge 26186c1739 (28cfcf657e darwin, 030725e30e windows: Windows on
      Arm UNMEASURED, no package ships for it; osx-arm64 debug/buildinfo 211, net/http/pprof 15, go/build 57, gcimporter
-     634 validate per the merge subject); KnownIssues.md:4227-4231#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, and 2026-12-18 for the #43 move, where
+     634 validate per the merge subject); KnownIssues.md:4312-4316#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, and 2026-12-18 for the #43 move, where
      the entry, condensed, moved under Issues in older versions); NEWS 1.26.10.3 (line
      229) called it planned work. FuncForPC: merge 40b021f8c4 (b20b20c5db; rows read as master on linux, darwin both
      RIDs and windows). os.Args: merge 813f55b5e8 (6a87a161f4: GolibTests WindowsCommandLineTests, windows/amd64; the

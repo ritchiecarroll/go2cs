@@ -1319,7 +1319,7 @@ internal static void goroutineheader(ж<g> Ꮡgp) {
         }
     }
     if (gp.labels != nil && Ꮡdebug.of(debugᴛ1.Ꮡtracebacklabels).Load() == 1) {
-        var labels = (@unsafe.Pointer.To<label.Set>(gp.labels)).Value.List;
+        var labels = (@unsafe.Pointer.To<label.Set>(gp.labels)).List;
         if (len(labels) > 0) {
             print((@string)" labels:{");
             foreach (var (i, kv) in range(labels)) {

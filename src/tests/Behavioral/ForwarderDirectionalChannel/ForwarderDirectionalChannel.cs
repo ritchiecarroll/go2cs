@@ -54,7 +54,7 @@ internal static void main() {
     fmt.Println(ᐸꟷ(notes));
 
     var (a, b) = (new channel<nint>(1), new channel<nint>(1));
-    fmt.Println(p.Merge(new map<@string, channel/*<-*/<nint>>{["a"] = a, ["b"] = b}, 5), ᐸꟷ(a), ᐸꟷ(b));
+    fmt.Println(p.Merge(new map<@string, channel/*<-*/<nint>>{["a"] = a.AsSendOnly(), ["b"] = b.AsSendOnly()}, 5), ᐸꟷ(a), ᐸꟷ(b));
 
     var last = new channel<nint>(1);
     fmt.Println(p.Last(4, last.AsSendOnly()), ᐸꟷ(last));

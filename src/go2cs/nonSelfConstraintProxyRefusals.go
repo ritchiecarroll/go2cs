@@ -75,6 +75,15 @@ func refuseNonSelfConstraintProxies(pkg *packages.Package) *nonSelfProxyRefusal 
 
 	for ident, instance := range pkg.TypesInfo.Instances {
 		object := pkg.TypesInfo.Uses[ident]
+
+		// A generic alias renders as its target, so a generic type it names is judged at the target's own positions,
+		// where the target may take the shape witness: `BoxAlias[*pod]` is `Box[*pod]`.
+		if typeName, ok := object.(*types.TypeName); ok && typeName.IsAlias() {
+			if target, ok := types.Unalias(instance.Type).(*types.Named); ok && target.TypeArgs() != nil {
+				object, instance.Type, instance.TypeArgs = target.Origin().Obj(), target, target.TypeArgs()
+			}
+		}
+
 		typeParams := genericTypeParams(object, instance.Type)
 
 		if typeParams == nil || instance.TypeArgs == nil {

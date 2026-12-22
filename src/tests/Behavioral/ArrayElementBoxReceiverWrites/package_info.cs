@@ -48,6 +48,8 @@ using static go.main_package;
 [assembly: GoFieldAccess(typeof(inner))]
 [assembly: GoFieldAccess(typeof(outer))]
 [assembly: GoFieldAccess(typeof(shard))]
+[assembly: GoFieldAccess(typeof(tholder<>))]
+[assembly: GoFieldAccess(typeof(towner<>))]
 [assembly: GoFieldAccess(typeof(wshard))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
@@ -58,7 +60,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAsYlLiiggAoLJSUkJSQlJCUkJSigqaygoKCgoKCgsaigpaygoKCprKCgoKmsoKCgqaygoKClKbSgoKosoKCgoKCqMKCgqzAgKTCgqbCgqbCgqbCgpSm0oKmooKQgJKCpsKCgqbCgoKCxrKCgICCptKAgIKmsoKCgqaygoKUprKCgJKCgqrSgoKCgoLGwoKCgoKmwoKCgsKCptKCgoKCgqbSgoKCgoKCprKSgoKCpoKCgoKCggAHEIKCgoKCgoKCgoKCgoKCgoKCgoKUgoKCgoKCgoKCgoKCgoKCgoKCgpSCgoKCgoKCgoKCgoKCgoKCgoKCgoKSgoKCgoKCgoKCgoKSgoKCgoKCkpKCgoKWgoKCgoKCgoKCgg==", "162-162:1;182-182:1;187-187:1;208-208:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAsYlLiiggAoLJSUkJSQlJCUkJSigqaygoKCgoKCgsaigpaygoKCprKCgoKmsoKCgqaygoKClKbSgoKosoKCgoKCqMKCgqzAgKTCgqbCgqbCgqbCgpSm0oKmooKQgJKCpsKCgqbCgoKCxrKCgICCptKAgIKmsoKCgqaygoKUprKCgJKCgqrSgoKCgoLGwoKCgoKmwoKCgsKCptKCgoKCgqbSgoKCgoKCprKSgoKCpoKCgoKCgqzSgoKCgoKmsoKCkoKmwoKCgrKUgqbigpCSpuKCkJKmsoKC1oIACRLSgoKCqsKCgqaigqaigoKmooKCqNKCooLqsqKoooIACAqigqaggO6CgoKCgoKCgoKCgoKCgoKCgoKClIKCgoKCgoKCgoKCgoKCgoKCgoKUgoKCgoKCgoKCgoKCgoKCgoKCgoKCkoKCgoKCgoKCgoKCkoKCgoKCgpKSgoKCgoKCkoKCkoKCgoKCgoKCgoKCgoKCgoKCgpaCgoKCgoKCgoKC", "162-162:1;182-182:1;187-187:1;208-208:1;311-311:1;317-317:1", "", "", "", "485:49,486:9,500:49,501:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -82,6 +84,9 @@ public static partial class main_package
     internal partial struct row3 {}
     internal partial struct rows2 {}
     [GoBoxViews] internal partial struct shard {}
+    [GoValueClone("v")] internal partial struct tbox<T> {}
+    [GoBoxViews] [GoValueClone("row")] internal partial struct tholder<B> {}
+    [GoBoxViews] [GoValueClone("arr")] internal partial struct towner<A> {}
     [GoBoxViews] internal partial struct wshard {}
     public partial struct NP {}
     [GoBoxViews] public partial struct outer {}

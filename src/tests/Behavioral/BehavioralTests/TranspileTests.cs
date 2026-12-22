@@ -289,6 +289,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckArrayWideIndexAddress() => CheckTarget("ArrayWideIndexAddress");
 
     [TestMethod]
+    public void CheckArrayWindowAddress() => CheckTarget("ArrayWindowAddress");
+
+    [TestMethod]
     public void CheckAssignThroughTypeAssert() => CheckTarget("AssignThroughTypeAssert");
 
     [TestMethod]
@@ -416,6 +419,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckChanDirectionLiveConversion() => CheckTarget("ChanDirectionLiveConversion");
+
+    [TestMethod]
+    public void CheckChanDirectionLiterals() => CheckTarget("ChanDirectionLiterals");
 
     [TestMethod]
     public void CheckChanElemDims() => CheckTarget("ChanElemDims");
@@ -682,6 +688,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckDeferPointerReceiver() => CheckTarget("DeferPointerReceiver");
 
     [TestMethod]
+    public void CheckDeferPrintNoArguments() => CheckTarget("DeferPrintNoArguments");
+
+    [TestMethod]
     public void CheckDeferSimple() => CheckTarget("DeferSimple");
 
     [TestMethod]
@@ -791,6 +800,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckDefinedTypePromotedShadow() => CheckTarget("DefinedTypePromotedShadow");
+
+    [TestMethod]
+    public void CheckDelegateNames() => CheckTarget("DelegateNames");
 
     [TestMethod]
     public void CheckDeltaNameEdgeCases() => CheckTarget("DeltaNameEdgeCases");
@@ -1196,6 +1208,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckFuncLitValueResultTyping() => CheckTarget("FuncLitValueResultTyping");
+
+    [TestMethod]
+    public void CheckFuncLiteralAfterCallInSlice() => CheckTarget("FuncLiteralAfterCallInSlice");
 
     [TestMethod]
     public void CheckFuncLiteralCallerNames() => CheckTarget("FuncLiteralCallerNames");
@@ -3706,6 +3721,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckStructPromotionWithInterface() => CheckTarget("StructPromotionWithInterface");
 
     [TestMethod]
+    public void CheckStructTypeSetConstraint() => CheckTarget("StructTypeSetConstraint");
+
+    [TestMethod]
     public void CheckStructWithDelegate() => CheckTarget("StructWithDelegate");
 
     [TestMethod]
@@ -3767,6 +3785,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckSystemNumericsTypeNames() => CheckTarget("SystemNumericsTypeNames");
+
+    [TestMethod]
+    public void CheckSystemTypeNameShadows() => CheckTarget("SystemTypeNameShadows");
 
     [TestMethod]
     public void CheckTcpLoopbackRoundTrip() => CheckTarget("TcpLoopbackRoundTrip");
@@ -4301,6 +4322,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckWitnessFuncArgPosition() => CheckTarget("WitnessFuncArgPosition");
+
+    [TestMethod]
+    public void CheckWitnessGenericInterface() => CheckTarget("WitnessGenericInterface");
 
     [TestMethod]
     public void CheckWitnessKeptBody() => CheckTarget("WitnessKeptBody");

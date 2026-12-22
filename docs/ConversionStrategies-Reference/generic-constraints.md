@@ -100,6 +100,12 @@ internal static T firstOf<T>(slice<T> p)
 `Constraints` golden.)<!-- history: with the bare name the ratchet gated internal/trace/event.cs's two EventDetails
 clauses; with the import-path form it gated crypto/x509/constraints.cs. -->
 
+A constraint with ONE struct term, `[T ~struct{ X, Y int }]`, is the smallest such type set and takes the same clause.
+Go allows no field access through the parameter, so nothing in the body asks the constraint for more. The two uses
+that need the struct itself, a literal `T{X: 5}` and a conversion between `T` and a struct type, do not build
+([Known issues](../KnownIssues.md#a-struct-literal-or-conversion-of-a-type-parameter-does-not-build)). (Guarded by
+`StructTypeSetConstraint`, which uses such a parameter in the other ways Go allows.)
+
 ## A type set holding `bool` lifts no equality constraint
 
 The same rule covers `bool`. `System.Boolean` implements no `IEqualityOperators<T, T, bool>`, and neither does the
@@ -398,7 +404,7 @@ func wrap[T ~*node](q *node) T { return T(q) }
 ```csharp
 internal static nint value<T>(T p)
     where T : /* ~*go2cs/TypeParamPointerCoreConv.node */ ICorePointer<T, node>
-{ return (p?.Box).Value.v; }
+{ return (p?.Box).v; }
 
 internal static T wrap<T>(ж<node> q)
     where T : /* ~*go2cs/TypeParamPointerCoreConv.node */ ICorePointer<T, node>
@@ -411,7 +417,7 @@ factory, the identity for `ж<node>` and the constructor for a named pointer. A 
 `new NodePtr(p?.Box)`, one between two such parameters `U.FromBox(p?.Box)`, and `*p` reads the interface's `Value`. A
 `*node` assigned to a `T`, used to initialize one or returned as one is `T.FromBox(q)` as well. The
 constraint carries no `new()`, which the abstract `ж<node>` cannot meet. An ERASED `[T *node]` converted to `*node` is
-the parameter's box itself, `(p).Value.v`. (Guarded by `TypeParamPointerCoreConv`: both directions, a named pointer
+the parameter's box itself, `(p).v`. (Guarded by `TypeParamPointerCoreConv`: both directions, a named pointer
 on either side, two parameters, a dereference read and written, an exact union, a generic type's field at its zero
 value, a `*node` assigned, initialized and returned as `T`, and the erased case, values vs Go.)<!-- 2026-12-16 (P1, COORD 221622Z, design ruled 234420Z): at 2fee9c02ae the
 row failed CS0030 x10 and CS1061 x5; the erased conversion fell past isTypeConversion and cast the dereferenced alias.
@@ -1035,8 +1041,55 @@ partial struct Client<T, TΔObject, TΔcheckꓸObject>
 A method value taken through a witnessed type parameter (`f := x.M`) is refused with `GO2CS2013`; a closure that
 calls the method converts. So is a type parameter whose constraint is not a named interface
 (`T interface{ api.Object; comparable }`) forwarded into a carrier: it has no witness interface of its own to forward.
-A generic interface is not witnessed, so an exported generic that hands its witnessed `P` to one
-(`NewGetter[T any, P MarkerPtr[T]](v T) Getter[T, P]`) is refused there too.
+
+A generic interface over a method constraint is selected with the generics around it, from its declaration where it is
+exported. It has no bodies that call `T`'s methods, so it takes no witness parameter and its C# arity stays Go's: only
+its `where` clause drops, since the holder or function that hands it a witnessed `T` meets none. A comment keeps Go's
+constraint in the declaration. A program can so instantiate it with a value or a pointer:
+
+<!-- source: src/tests/Behavioral/WitnessGenericInterface/lib/lib.go:9-20 -->
+```go
+// Handler uses T only as a plain parameter.
+type Handler[T Object] interface{ OnAdd(o T) }
+
+// Informer holds the interface.
+type Informer[T Object] struct{ h Handler[T] }
+
+func (i *Informer[T]) SetHandler(h Handler[T]) { i.h = h }
+
+func (i *Informer[T]) Add(o T) {
+	fmt.Println("adding", o.Name())
+	i.h.OnAdd(o)
+}
+```
+
+<!-- source: src/tests/Behavioral/WitnessGenericInterface/lib/lib.cs:11-24 -->
+```csharp
+partial interface Handler<T> 
+    /* where T : Object (not a C# clause: a pointer does not implement Object) */{
+    void OnAdd(T o);
+}
+
+partial struct Informer<T, TΔObject>
+    where TΔObject : struct, ObjectΔshape<T>
+{
+    internal Handler<T> h;
+}
+
+internal static void SetHandler⁔<T, TΔObject>(/*this*/ ref Informer<T, TΔObject> i, Handler<T> h)
+    where TΔObject : struct, ObjectΔshape<T>
+{ i.h = h; }
+```
+
+An interface under a named pointer-method constraint drops `P` as a type under it does
+(`Maker[T any, P Setter[T]] interface{ Make(s string) P }` is `Maker<T>`, whose `Make` answers `ж<T>`). An interface
+one of whose methods names a generic that carries a witness takes that witness parameter, as client-go's
+`TypedResourceEventHandler[T]` does. A function that names the interface only as another parameter's constraint is not
+witnessed for it: `testRoundTrip[E encapsulationKey, D decapsulationKey[E]]` (crypto/mlkem's tests) keeps both clauses
+and is called at the interface forms, `testRoundTrip<encapsulationKey, decapsulationKey<encapsulationKey>>`, where the
+type argument for `D` is a pointer. Where it is a value type, the call does not compile
+([Known issues](../KnownIssues.md#value-holder-of-a-generic-interface-at-a-pointer)). Guarded by the
+`WitnessGenericInterface` behavioral test, a library and its consumers output-compared against `go run`.
 
 A pointer-method idiom generic whose constraint is spelled inline keeps the predicate of its own package: it is
 witnessed where its package instantiates it with a pointer, since its pointer instantiations convert without a witness

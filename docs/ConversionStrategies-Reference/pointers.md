@@ -3746,6 +3746,12 @@ Guarded by: `tests/Behavioral/DefinedTypePointerFields` (each shape against Go, 
      1150 and 768 defined-type declarations, 4 of 4 found in a repro). Found by the protobuf scope: impl's
      MessageStateOf reads ms.atomicMessageInfo through (*messageState)(p), type messageState MessageState. -->
 
+## The address of an array window is its own element 0
+`p := (*[N]T)(s[k:])` is a window on the slice's whole backing, and `uintptr(unsafe.Pointer(p))` is the address of
+`s[k]`: the pin holds the backing, and the number is the window's element 0 in it (`PinnedBuffer.WindowPointer`). An
+offset into the pinned object is measured from its first byte, `PinnedBuffer.Pointer`, never from the window. A defined
+array type answers the same through its span (`IArray.WindowLow`). Guarded by `ArrayWindowAddress`.
+
 ## `unsafe.Slice` over MANAGED element storage ALIASES it
 
 `unsafe.Slice`'s last-resort arm *snapshots* the pointee — a `fixed` read copied into a fresh slice
@@ -4868,7 +4874,7 @@ capacity is the array's, `N - lo`, where the span it replaced gave `hi - lo`. (G
 `(*(*T)(p)).F = x` and `(*(*[N]T)(p))[i] = x` are the same stores as `(*T)(p).F = x` and
 `(*[N]T)(p)[i] = x`. The conversion's dereference used to render as a copy, `~cast`, so the
 store did not compile (CS0131, and CS1510 for a pointer-receiver method call on it). A selector
-or index whose base is such a dereference now renders the conversion and reads its `.Value`:
+or index whose base is such a dereference now renders the conversion and selects through its box, a field by its field property:
 
 <!-- source: src/tests/Behavioral/ExplicitDerefConversionStore/main.go:25-27 -->
 ```go
@@ -4878,8 +4884,8 @@ or index whose base is such a dereference now renders the conversion and reads i
 ```
 <!-- source: src/tests/Behavioral/ExplicitDerefConversionStore/main.cs.target:21-23 -->
 ```csharp
-    (@unsafe.Pointer.To<frame>(ptr(bp))).Value.Pgno = 7;
-    (@unsafe.Pointer.To<frame>(ptr(bp))).Value.Read += 3;
+    (@unsafe.Pointer.To<frame>(ptr(bp))).Pgno = 7;
+    (@unsafe.Pointer.To<frame>(ptr(bp))).Read += 3;
     (@unsafe.Pointer.To<frame>(ptr(bp))).bump();
 ```
 ccgo emits this shape for every store into a stack frame struct (`(*(*TWalSehFindFrame)(

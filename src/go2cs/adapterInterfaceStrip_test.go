@@ -11,16 +11,11 @@ package main
 import "testing"
 
 // The interface-side twin of the struct-side collision-key rule: a CLOSED generic argument list is
-// dropped BEFORE any last-dot scan, at the sites that compose a NAME, and NOWHERE else.
+// dropped BEFORE any last-dot scan, at the sites that compose a NAME and in the collision KEYS.
 //
 // Four of these arms are the stopped i7 sub-agent's, adopted rather than re-derived (COORD
 // 938bb886f relays the shapes; its file was deleted). The fifth is this lane's own: the PAIRING
 // lookup, which is what actually gates the anchored branch and which no arm covered.
-//
-// ⚠ THE PARITY ARM IS THE ONE THAT MATTERS MOST TO A LATER READER: the collision KEYS garble a
-// generic interface reference on purpose, because the generator's keys garble identically. An arm
-// that asserts the garbled value is what stops the asymmetry being tidied away by someone who reads
-// the strip above it and assumes it was simply missed here.
 
 const (
 	stripStructRef   = "probe_package.digest"
@@ -76,20 +71,40 @@ func TestAdapterInterfaceStripQualifierComesFromTheInterface(t *testing.T) {
 	}
 }
 
-// TestAdapterInterfaceKeysStillGarbleOnPurpose is the sub-agent's arm (4), the PARITY CONTROL.
-//
-// ⚠ IT ASSERTS THE WRONG-LOOKING VALUE DELIBERATELY. The collision KEYS reduce a generic interface
-// reference by the last dot alone, which for a QUALIFIED argument leaves the argument's tail — and
-// the generator's keys do exactly the same. The two halves must garble ALIKE: stripping here and not
-// there would manufacture the divergence the struct-side rule removes. If this arm ever fails
-// because someone "fixed" the helper, the generator's matching key has to move in the same commit.
-func TestAdapterInterfaceKeysStillGarbleOnPurpose(t *testing.T) {
-	if got := adapterInterfaceSimpleName(stripIfaceQual); got != "named>" {
-		t.Errorf("adapterInterfaceSimpleName(%s) = %s, want named> — the KEYS garble on purpose, in step with the generator", stripIfaceQual, got)
+// TestAdapterInterfaceKeysDropTheArgumentList checks the collision KEYS against the generator's
+// PointerAdapterGroupKey, which reads the interface symbol's name. Reduced by the last dot alone, two
+// interfaces of one struct at one argument (`Handler<…pod>`, `Lister<…pod>`) both keyed as `pod>`, so
+// each took a prefix no cast site asked for.
+func TestAdapterInterfaceKeysDropTheArgumentList(t *testing.T) {
+	want := "probe_digest" + PointerPrefix + "keyedLike"
+
+	for _, interfaceRef := range []string{stripIfaceLocal, stripIfaceQual, "lib_package." + stripIfaceQual} {
+		if got := adapterGroupKey(stripStructRef, interfaceRef); got != want {
+			t.Errorf("adapterGroupKey(%s) = %s, want %s", interfaceRef, got, want)
+		}
 	}
 
-	if got := adapterInterfaceSimpleName(stripIfaceLocal); got != stripIfaceLocal {
-		t.Errorf("adapterInterfaceSimpleName(%s) = %s, want it unchanged — a DOTLESS argument leaves the last-dot scan a no-op", stripIfaceLocal, got)
+	pair := func(interfaceRef string) [2]string { return [2]string{stripStructRef, interfaceRef} }
+
+	for _, arm := range []struct {
+		name  string
+		pairs [][2]string
+		want  int
+	}{
+		{"two interfaces at one argument", [][2]string{pair("lib_package.Handler<other_package.pod>"), pair("lib_package.Lister<other_package.pod>")}, 0},
+		{"one interface at two arguments", [][2]string{pair("lib_package.Handler<nint>"), pair("lib_package.Handler<other_package.pod>")}, 0},
+		{"one simple name in two packages", [][2]string{pair("lib_package.Handler<nint>"), pair("Handler<other_package.pod>")}, 1},
+	} {
+		if got := adapterNameCollisionSet(arm.pairs); len(got) != arm.want {
+			t.Errorf("%s: colliding groups = %v, want %d", arm.name, got, arm.want)
+		}
+	}
+
+	// The cast site's marker arrives stripped and still meets the group its closed records made.
+	colliding := adapterNameCollisionSet([][2]string{pair("lib_package.Handler<nint>"), pair("Handler<other_package.pod>")})
+
+	if got := adapterResolvedName("probe_digest", "lib_package.Handler", colliding, false); got != "probe_digest"+PointerPrefix+"lib_Handler" {
+		t.Errorf("adapterResolvedName under collision = %s, want probe_digest%slib_Handler", got, PointerPrefix)
 	}
 }
 
