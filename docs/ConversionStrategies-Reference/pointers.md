@@ -3754,9 +3754,8 @@ array type answers the same through its span (`IArray.WindowLow`). Guarded by `A
 
 ## `unsafe.Slice` over MANAGED element storage ALIASES it
 
-`unsafe.Slice`'s last-resort arm *snapshots* the pointee — a `fixed` read copied into a fresh slice
-— and that is the wrong answer for the far commoner shape: `unsafe.Slice(&s[i], n)`, where the pointer
-addresses an element of a managed slice or array.
+A copy of the elements is the wrong answer for `unsafe.Slice(&s[i], n)`, where the pointer addresses an element of a
+managed slice or array.
 Go's result shares that storage, so writes through the rebuilt slice must land in the original
 backing — a snapshot would silently swallow every one of them. crypto/subtle is the case: `XORBytes`
 hands `xorBytes` bare pointers, which rebuilds its three slices and writes the whole result through
@@ -3773,9 +3772,8 @@ pair and both are value types (every pair of reference-free elements that are no
 type), golib's
 `ReinterpretWindow.TryGet` reads the element's own array as a `U[]` at the same index, as
 `slice.AliasOfElement` does, so `unsafe.Slice((*int8)(unsafe.Pointer(&b[0])), len(b))` writes through to
-`b` and sees writes to it. Where U is another size the cast takes the pinned-address route, which already
-shared the bytes. A heap box or a struct-field ref has no element storage and keeps the snapshot, and a
-pair of reference-bearing elements the rule does not admit is refused by name, as is a pair where either
+`b` and sees writes to it. Where U is another size (`[]Point` as bytes) the slice is the native window below.
+A pair of reference-bearing elements the rule does not admit is refused by name, as is a pair where either
 side is a reference type (`(**int)(unsafe.Pointer(&s[0]))` over a `[]PT` with `type PT *int`, PT being a
 struct over its box): the CLR checks every element access of a reference-typed array against the array's
 own element type, so a value-type array cannot be read as one. Guarded by GolibTests'
@@ -3787,6 +3785,16 @@ reverse, with the values `go run` prints.
      `3 2` for `30 20` (struct P read as Q), `2 18446744073709551615` for `-9223372036854775808 5` (int64 as
      uint64) and `0 0` for `65535 9` (array elements), and equals Go on all eight with the window. The guard reads
      7 of 9 red with ReinterpretWindow neutered and 9 of 9 green with it. The emission does not change. -->
+
+A pointer to an ARRAY of the element type, `unsafe.Slice((*byte)(unsafe.Pointer(&a)), 4)`, answers the same window,
+through the array's own pointer to its element 0.
+
+Every other pointer names its storage by address: a heap box, a struct field, or a REINTERPRETING pointer that neither
+window takes. The box that holds the storage still says how many bytes follow the address
+(`IHeldStorage.HeldBytesFrom`), and the slice is a native window over them, anchored on that box, as the array-pointer
+view doors' is. A length past the storage, and a pointer whose storage cannot be held still, are refused by name. There
+is no copy: it lost every write through the slice, and past the storage's end it read whatever object came next.
+Guarded by `UnsafeSliceArrayPointer` and GolibTests `UnsafeSliceArrayPointerTests`.
 
 The snapshot this arm once took for every reinterpreting pointer is why
 `crypto/internal/fips140/subtle/xor_generic.cs` is **hand-owned**
