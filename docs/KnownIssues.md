@@ -1575,24 +1575,6 @@ itself. An assignment, including `xs[store(o.Get)] += 1`, copies as it should.
      stands, has none to open. Pinned by TestMethodValueInAnIncDecIndexTakesNoCopy (refRootedMethodValueHoist_test.go),
      made to fail once by inverting its copy check. -->
 
-## A func literal called in a type switch guard loses its writes to a captured variable {#a-func-literal-in-a-type-switch-guard-loses-its-writes}
-
-**Symptom.** A type switch's guard calls a func literal that assigns a variable of the enclosing function, as in
-`switch v := func() any { i = 2; return C{i} }().(type)`. After the switch starts, the converted program still sees
-the old value of `i`: printing `v.n, i` in the case prints `2 1` where Go prints `2 2`.
-
-**Cause.** go2cs emits the assignment inside the func literal as a new declaration (`nint i = 2;`), so the write goes
-to a local of the lambda instead of the captured variable. A func literal outside a type switch guard converts as it
-should.
-
-**Workaround.** Call the func literal in its own statement first: `x := func() any { i = 2; return C{i} }()` and then
-`switch v := x.(type)`.
-<!-- P1, 2026-12-01: found while writing the type switch guard rows on claude/p1-method-value-binding (COORD
-     065120Z MUST-FIX 1), present at base ca02500c74. COORD 065120Z: new finds in this area go to Known issues unless
-     they regress master. Measured: the converted probe prints 2 1, go run 2 2. Pinned by
-     TestClosureInATypeSwitchGuardDeclaresItsAssignment (refRootedMethodValueHoist_test.go), made to fail once by
-     changing its wanted line. -->
-
 ## A method named like its own struct cannot be called from another package through an unexported embedded interface {#a-method-named-like-its-struct-through-a-hidden-embed}
 
 **Symptom.** A package declares an unexported interface and an exported struct named like one of its methods, which
@@ -4031,6 +4013,54 @@ These issues are fixed and affect only the releases each entry names.
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## With go2cs 1.26.12.1 or earlier, a func literal called in a type switch guard loses its writes to a captured variable {#a-func-literal-in-a-type-switch-guard-loses-its-writes}
+
+**Symptom.** A type switch's guard calls a func literal that assigns a variable of the enclosing function, as in
+`switch v := func() any { i = 2; return C{i} }().(type)`. After the switch starts, the converted program still sees
+the old value of `i`: printing `v.n, i` in the case prints `2 1` where Go prints `2 2`.
+
+**Cause.** go2cs emits the assignment inside the func literal as a new declaration (`nint i = 2;`), so the write goes
+to a local of the lambda instead of the captured variable. A func literal outside a type switch guard converts as it
+should.
+
+**Fix.** Move to a release after 1.26.12.1. The same loss in the init of an `if`, `switch` or type switch that is a call
+(`if use(func() { i = 2 }); i == 2`), and in a type switch's `:=` init, is fixed with it.
+
+**Workaround on 1.26.12.1.** Call the func literal in its own statement first: `x := func() any { i = 2; return C{i} }()` and then
+`switch v := x.(type)`.
+<!-- P1, 2026-12-01: found while writing the type switch guard rows on claude/p1-method-value-binding (COORD
+     065120Z MUST-FIX 1), present at base ca02500c74. COORD 065120Z: new finds in this area go to Known issues unless
+     they regress master. Measured: the converted probe prints 2 1, go run 2 2. Pinned by
+     TestClosureInATypeSwitchGuardDeclaresItsAssignment (refRootedMethodValueHoist_test.go), made to fail once by
+     changing its wanted line. -->
+<!-- 2026-12-22: cured, moved here from the open issues with its id; the entry's text is P1's
+     (claude/p1-statement-known-issues), the walk (visitInit) came with claude/c2-shadow-literal-assign. Held by
+     TestClosureInATypeSwitchGuardAssignsTheCapturedVariable and the ShadowInitializerAssign row. -->
+
+## With go2cs 1.26.12.1 or earlier, an assignment inside a new variable's initializer is lost {#with-go2cs-126121-or-earlier-an-assignment-inside-a-new-variables-initializer-is-lost}
+
+**Symptom.** A function literal in the statement that declares a new variable assigns an outer variable of the same
+name, and the outer variable keeps its old value. **Nothing reports it**:
+
+```go
+x := 1
+if x := do(func() { x = 5 }); x > 0 {
+	// ...
+}
+fmt.Println(x) // Go prints 5, the converted program 1
+```
+
+The same happens in a plain `x := do(…)` in a nested block, in `var x = …`, and in the header of a `for` or a `switch`.
+Where the outer variable is boxed, as an `err` whose address is taken is, the project does not build instead. `x++` and
+reads are right.
+
+A header statement that declares nothing used the outer variable too: `if s[i] = 5; …` and `if put(s); …`, where the block
+has an `s` or `i` of its own.
+
+**Workaround.** Give the new variable another name, or move the assignment in the header to a line before the
+statement.
+<!-- 2026-12-22, C2 (claude/c2-shadow-literal-assign, found by the A reviewer's random statement programs). -->
 
 ## With go2cs 1.26.12.1 or earlier, a type assertion accepts an array of another length, or a related func type {#with-go2cs-126121-or-earlier-a-type-assertion-accepts-an-array-of-another-length}
 
