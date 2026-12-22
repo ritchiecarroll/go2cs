@@ -24,7 +24,6 @@
 // - the other runtime error factories: original go2cs code.
 
 using System;
-using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 
 namespace go.golib;

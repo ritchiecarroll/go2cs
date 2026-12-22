@@ -6,6 +6,7 @@
 
 using System;
 using System.ComponentModel;
+using System.Runtime.CompilerServices;
 using go.golib;
 
 namespace go;
@@ -198,4 +199,11 @@ public static partial class builtin
         value = null;
         return false;
     }
+
+    // A Go func type matches no other func type, and a C# delegate converts to one of a wider result or a narrower
+    // parameter: `any(func() error {...})` asserted to a type parameter instantiated as `func() any` was a Func<error>
+    // that `is` a Func<any>. Only a delegate pays the comparison. An assertion that names its func type is `_ᶠ`.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool IsExactFunc<T>(T typed) =>
+        typed is not Delegate || typeof(T) == typeof(object) || typed.GetType() == typeof(T);
 }
