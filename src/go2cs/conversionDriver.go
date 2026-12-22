@@ -438,8 +438,8 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 			return refusePackage(options, diagnosticSliceWideningRefused, refusal)
 		}
 
-		// ...and a conversion to an interface whose unexported method the value meets only through a concrete method
-		// promoted from another package (foreignUnexportedPromotionRefusal.go).
+		// ...and a conversion to an interface whose unexported method the value meets only through a method promoted from
+		// another package that its adapter cannot call (foreignUnexportedPromotionRefusal.go).
 		if refusal := refuseForeignUnexportedPromotions(pkg); refusal != nil {
 			refusal.report()
 			return refusePackage(options, diagnosticForeignUnexportedPromotionRefused, refusal)

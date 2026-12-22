@@ -117,6 +117,7 @@ go.GoExtensionHostListAttribute
 go.GoExternalStubAttribute
 go.GoFieldAccessAttribute
 go.GoForeignMemory
+go.GoForeignPromotionAttribute
 go.GoFrame
 # go.GoFuncAttribute: a function literal's Go name, a decision of 2026-11-22 (commit 832b50c1e8).
 # A converter-emitted attribute on every function literal; it stays in namespace go, so emission does not move.

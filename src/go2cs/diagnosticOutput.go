@@ -194,9 +194,9 @@ const (
 	diagnosticMarkerGlyphIdentifierRefused = "GO2CS2015"
 
 	// diagnosticForeignUnexportedPromotionRefused: a value converted to an interface whose unexported method it
-	// satisfies only through a CONCRETE method promoted from another package. go2cs-gen maps an interface member by its
-	// bare name, so the adapter would call the type's own method of that name, or one internal to another assembly
-	// (foreignUnexportedPromotionRefusal.go).
+	// satisfies only through a method promoted from another package, where the adapter cannot call that method: an embed
+	// on the way to it is unexported in another package, or its signature names the type parameters of the generic type
+	// that declares it (foreignUnexportedPromotionRefusal.go).
 	diagnosticForeignUnexportedPromotionRefused = "GO2CS2016"
 
 	// diagnosticCgoOwnFileUnlinked: a WARNING. A source file of the package's own that go's build links is not in the

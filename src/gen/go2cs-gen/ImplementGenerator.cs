@@ -110,6 +110,9 @@ public class ImplementGenerator : ISourceGenerator
 
         HashSet<string> emittedInterfaceAdapters = new(StringComparer.Ordinal);
 
+        // The unexported methods of other packages this assembly's types have by promotion, and the accessors that call them.
+        ForeignPromotions foreignPromotions = new(context);
+
         foreach ((AttributeSyntax attributeSyntax, GeneratorSyntaxContext syntaxContext, _, _) in attributeFinder.TargetAttributes)
         {
             (string name, string value)[] arguments = attributeSyntax.GetArgumentValues();
@@ -567,9 +570,9 @@ public class ImplementGenerator : ISourceGenerator
             {
                 if (SymbolEqualityComparer.Default.Equals(interfaceType.ContainingAssembly, context.Compilation.Assembly) ||
                     ((INamedTypeSymbol)interfaceType).OriginalDefinition.TypeParameters.Length == 0)
-                    EmitConstraintProxy(context, structType, (INamedTypeSymbol)interfaceType, packageNamespace, packageName, packageClassName, usingStatements, emittedHintNames, emittedGenericPointerAdapters);
+                    EmitConstraintProxy(context, structType, (INamedTypeSymbol)interfaceType, packageNamespace, packageName, packageClassName, usingStatements, emittedHintNames, emittedGenericPointerAdapters, foreignPromotions);
                 else
-                    EmitConstraintProxyBind(context, attributeSyntax, structType, (INamedTypeSymbol)interfaceType, packageNamespace, packageName, usingStatements, emittedHintNames, emittedGenericPointerAdapters);
+                    EmitConstraintProxyBind(context, attributeSyntax, structType, (INamedTypeSymbol)interfaceType, packageNamespace, packageName, packageClassName, usingStatements, emittedHintNames, emittedGenericPointerAdapters, foreignPromotions);
 
                 continue;
             }
@@ -726,7 +729,8 @@ public class ImplementGenerator : ISourceGenerator
                     // FOREIGN struct never declares the sealing method) stubbed exactly as before.
                     IsInaccessibleMarker = GetStampedScope(info.method) == "internal" &&
                         !SymbolEqualityComparer.Default.Equals(info.method.ContainingAssembly, context.Compilation.Assembly) &&
-                        !localImplNames.Contains(GetSimpleName(EscapeCsKeyword(info.method.Name)))
+                        !localImplNames.Contains(GetSimpleName(EscapeCsKeyword(info.method.Name))),
+                    ForeignPromotion = foreignPromotions.Find(structType, info.method, packageNamespace, packageClassName)
                 })
                 .Distinct()
                 .ToList();
@@ -2159,6 +2163,7 @@ public class ImplementGenerator : ISourceGenerator
         }
 
         EmitAdapterRegistrations(context, emittedHintNames, adapterRegistrations);
+        foreignPromotions.Emit();
     }
 
     // The registrations of a package class's pointer adapters (each adapter's own ᴛRegisterAdapter), called from ONE
@@ -2717,7 +2722,7 @@ public class ImplementGenerator : ISourceGenerator
     // conversions and one forwarder per interface method (the body forwards to the box's like-named
     // extension; the implicit conversions marshal every self-typed T argument/result). See
     // ConstraintProxyImplTemplate for the rationale.
-    private static void EmitConstraintProxy(GeneratorExecutionContext context, ITypeSymbol elementType, INamedTypeSymbol interfaceType, string packageNamespace, string packageName, string packageClassName, string[] usingStatements, HashSet<string> emittedHintNames, HashSet<string> emittedProxies)
+    private static void EmitConstraintProxy(GeneratorExecutionContext context, ITypeSymbol elementType, INamedTypeSymbol interfaceType, string packageNamespace, string packageName, string packageClassName, string[] usingStatements, HashSet<string> emittedHintNames, HashSet<string> emittedProxies, ForeignPromotions foreignPromotions)
     {
         INamedTypeSymbol interfaceDef = interfaceType.OriginalDefinition;
 
@@ -2798,7 +2803,9 @@ public class ImplementGenerator : ISourceGenerator
                 }
 
                 string arguments = string.Join(", ", method.Parameters.Select((parameter, index) => MarshalAcrossProxy(SafeParameterName(parameter.Name, index), parameter.Type, forms, false, true, 0)));
-                string call = $"m_box.{methodName}({arguments})";
+
+                string call = foreignPromotions.Find(elementType, MemberOverBox(context.Compilation, elementType, interfaceDef, method), packageNamespace, packageClassName)
+                    ?.Text("m_box", isBox: true, open: false, arguments) ?? $"m_box.{methodName}({arguments})";
 
                 methods.Append($"{returnType} {declaringRef}.{methodName}({parameters}) => {(method.ReturnsVoid ? call : MarshalAcrossProxy(call, method.ReturnType, forms, true, true, 0))};");
             }
@@ -2917,6 +2924,21 @@ public class ImplementGenerator : ISourceGenerator
     // it: the implementer's own twin may not exist (refused, a by-ref receiver), and `m_box.Readꞏtwin(p)` then binds
     // nothing (CS1929). The twin generator adds a twin forwarder where the implementer has one (its forwarders pass).
     private static bool IsTwinMember(IMethodSymbol method) => method.Name.EndsWith(TwinGenerator.Suffix, StringComparison.Ordinal);
+
+    // A constraint interface's member as the element's own method declares it: a self-referential constraint names the
+    // element's box where the interface names its type parameter (`less(T)` over `*Node` is `less(ж<Node>)`).
+    private static IMethodSymbol MemberOverBox(Compilation compilation, ITypeSymbol elementType, INamedTypeSymbol interfaceDef, IMethodSymbol member)
+    {
+        if (interfaceDef.TypeParameters.Length != 1 || compilation.GetTypeByMetadataName($"{Namespace}.{PointerPrefix}`1") is not { } box)
+            return member;
+
+        INamedTypeSymbol overBox = interfaceDef.Construct(box.Construct(elementType));
+
+        return overBox.AllInterfaces.Prepend(overBox)
+            .SelectMany(methodSet => methodSet.GetMembers(member.Name))
+            .OfType<IMethodSymbol>()
+            .FirstOrDefault(method => SymbolEqualityComparer.Default.Equals(method.OriginalDefinition, member.OriginalDefinition)) ?? member;
+    }
 
     private static List<(string DeclaringRef, IMethodSymbol Method)> ConstraintMethodSet(INamedTypeSymbol interfaceDef, string interfaceRef, string proxyRef)
     {
@@ -3048,7 +3070,7 @@ public class ImplementGenerator : ISourceGenerator
     /// a binder can only bind what that proxy forwards. A package that published none is refused by name: the
     /// converter names the proxy at the instantiation, which could not compile.
     /// </remarks>
-    private static void EmitConstraintProxyBind(GeneratorExecutionContext context, AttributeSyntax attributeSyntax, ITypeSymbol elementType, INamedTypeSymbol interfaceType, string packageNamespace, string packageName, string[] usingStatements, HashSet<string> emittedHintNames, HashSet<string> emittedProxies)
+    private static void EmitConstraintProxyBind(GeneratorExecutionContext context, AttributeSyntax attributeSyntax, ITypeSymbol elementType, INamedTypeSymbol interfaceType, string packageNamespace, string packageName, string packageClassName, string[] usingStatements, HashSet<string> emittedHintNames, HashSet<string> emittedProxies, ForeignPromotions foreignPromotions)
     {
         INamedTypeSymbol interfaceDef = interfaceType.OriginalDefinition;
 
@@ -3086,7 +3108,18 @@ public class ImplementGenerator : ISourceGenerator
             if (bindings.Length > 0)
                 bindings.Append("\r\n        ");
 
-            bindings.Append($"{proxyRef}.{slot.Name} = static ({parameters}) => recv.{EscapeCsKeyword(slot.Name[TempVarMarker.Length..])}({arguments});");
+            // The interface's member the slot stands for, one of the interface's own or of one it embeds.
+            string memberName = slot.Name[TempVarMarker.Length..];
+
+            IMethodSymbol? member = interfaceDef.AllInterfaces.Prepend(interfaceDef)
+                .SelectMany(methodSet => methodSet.GetMembers(memberName))
+                .OfType<IMethodSymbol>()
+                .FirstOrDefault();
+
+            string? call = member is null ? null : foreignPromotions.Find(elementType, MemberOverBox(context.Compilation, elementType, interfaceDef, member), packageNamespace, packageClassName)
+                ?.Text("recv", isBox: true, open: false, arguments);
+
+            bindings.Append($"{proxyRef}.{slot.Name} = static ({parameters}) => {call ?? $"recv.{EscapeCsKeyword(memberName)}({arguments})"};");
         }
 
         // Each lambda calls the element's box extension methods, declared in the element's package class: bring that

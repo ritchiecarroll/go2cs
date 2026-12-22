@@ -49,6 +49,7 @@ var golibNamespaceTypes = nameSet(
 	"GoExternalStubAttribute",
 	"GoFieldAccessAttribute",
 	"GoForeignMemory",
+	"GoForeignPromotionAttribute",
 	"GoFrame",
 	"GoFuncAttribute",
 	"GoFuncCookie",

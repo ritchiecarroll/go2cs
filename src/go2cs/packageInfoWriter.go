@@ -496,6 +496,15 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 		return openGenericImplementRecordPrefix + qualifyLocalTypeRef(base) + "<" + args + ")"
 	}
 
+	// recordTypeofRef is the typeof argument naming a record's type, whether the record names the type or its definition.
+	recordTypeofRef := func(record string) string {
+		if strings.HasPrefix(record, openGenericImplementRecordPrefix) {
+			return openGenericTypeofRef(record)
+		}
+
+		return openGenericImplementRecordPrefix + qualifyLocalTypeRef(record) + ")"
+	}
+
 	// Handle interface implementations
 	startLineIndex = -1
 	endLineIndex = -1
@@ -628,13 +637,19 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 				continue
 			}
 
-			for implementation := range implementations {
+			for recordedImplementation := range implementations {
 				// The implementation side takes the same resolution: a conversion FROM an anonymous interface reached
 				// before its own lift (a function declared later in the file returns it) records the marker.
-				implementation, okImpl := resolveImplicitConvTypeName(implementation)
+				implementation, okImpl := resolveImplicitConvTypeName(recordedImplementation)
 
 				if !okImpl {
 					continue
+				}
+
+				// Each unexported method the type meets by promotion from another package is recorded beside the pair
+				// (foreignPromotionRecord.go).
+				for _, record := range foreignPromotionRecords[foreignPromotionSource(recordedImplementation)] {
+					lines.Add(record.line(recordTypeofRef(foreignPromotionSource(implementation))))
 				}
 
 				// A closed-carrier pair (closedCarrier.go) is written with `Closed = true`, after `Pointer = true`
