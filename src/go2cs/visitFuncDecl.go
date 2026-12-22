@@ -3362,7 +3362,7 @@ func (v *Visitor) linknameTargetAlias(pkgPath string) string {
 
 	alias, _ := packageUsingAlias(pkgPath)
 
-	return getSanitizedImport(importQualifier(alias))
+	return emittedUsingAlias(alias)
 }
 
 // funcLinknamePush recognizes the CONSUMING side of a `//go:linkname` PUSH: a bodyless function

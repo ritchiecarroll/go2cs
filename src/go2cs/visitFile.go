@@ -103,6 +103,7 @@ func (v *Visitor) visitFile(file *ast.File) {
 
 	// Bind each ambiguous import qualifier as this file imports it (ambiguousQualifiers.go)
 	v.fileAmbiguousReferents = v.ambiguousReferentsOf(file)
+	v.fileQualifierPaths = v.qualifierPathsOf(file)
 
 	// The comma-ok map reads whose value a miss never shows, the warned array instantiations (arrayTypeArgZero.go), the
 	// warned func values over an anonymous struct (nonSelfConstraintProxyFuncValue.go), and the warned header stores that
@@ -355,7 +356,7 @@ func (v *Visitor) visitFile(file *ast.File) {
 		// external variant that DOT-imports the package under test (unicode's letter_test) yet still
 		// references its types qualified; importQualifier is a no-op for any package that isn't renamed, so
 		// a non-colliding supplied alias is byte-identical.
-		alias = getSanitizedImport(importQualifier(alias))
+		alias = emittedUsingAlias(alias)
 
 		// Skip when the canonical alias collides with one a real import already bound to a DIFFERENT
 		// namespace: cryptobyte's asn1.go imports `encoding_asn1 "encoding/asn1"` (referenced by type,
