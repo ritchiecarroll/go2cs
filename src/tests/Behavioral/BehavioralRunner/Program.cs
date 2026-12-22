@@ -152,6 +152,10 @@ namespace BehavioralRunner
         private static readonly HashSet<string> s_goBuildBroken = new(StringComparer.OrdinalIgnoreCase);
         private static readonly HashSet<string> s_goBuildTimedOut = new(StringComparer.OrdinalIgnoreCase);
 
+        // Rows whose Go program died of the windows host fatal (GoHostFatal.cs), and what was done about each. Kept out
+        // of the row's Messages: .github/bf-verdict.ps1 names a shard's known host fatal by a failing row's exact text.
+        private static readonly List<string> s_goHostFatals = new();
+
         // Newest shared-dependency output (golib, the analyzer, core/* and any redirected package) as of
         // the pre-build. A target assembly older than this predates its own dependencies, so it cannot be
         // treated as evidence that the target still compiles -- see SuspectProjects.
@@ -1258,7 +1262,7 @@ namespace BehavioralRunner
                 }
 
                 ProcResult cs = Exec(csExe, null, workDir, s_runTimeoutMs);
-                ProcResult go = Exec(goExe, null, workDir, s_runTimeoutMs);
+                ProcResult go = RunGoReference(p, projPath, goExe, workDir);
 
                 // Check for an expired budget BEFORE comparing, because Exec's timeout path returns
                 // exit code -1 -- which the comparison below would otherwise report as
@@ -1340,7 +1344,26 @@ namespace BehavioralRunner
                 }
             }
 
-            Console.WriteLine($"{compared} compared, {failed} failed{(timeouts > 0 ? $", {timeouts} NOT MEASURED (timed out)" : "")}{(notCompared > 0 ? $", {notCompared} NOT COMPARED" : "")}");
+            Console.WriteLine($"{compared} compared, {failed} failed{(timeouts > 0 ? $", {timeouts} NOT MEASURED (timed out)" : "")}{(notCompared > 0 ? $", {notCompared} NOT COMPARED" : "")}{(s_goHostFatals.Count > 0 ? $", {s_goHostFatals.Count} Go program(s) hit {GoHostFatal.Issue}" : "")}");
+        }
+
+        // The Go program's run that the C# program is compared with. On the windows host fatal that is the run of a
+        // rebuild with a larger stack reserve; every other run is the first and only one (GoHostFatal.cs).
+        private static ProcResult RunGoReference(string project, string projPath, string goExe, string workDir)
+        {
+            string rebuildDir = Path.Combine(projPath, "bin", Config, "GoRebuilt");
+
+            GoHostFatal.Run run = GoHostFatal.Reference(goExe, rebuildDir, OperatingSystem.IsWindows(),
+                exe => ToRun(Exec(exe, null, workDir, s_runTimeoutMs)),
+                arguments => ToRun(Exec("go", arguments, projPath, s_buildOneTimeoutMs)),
+                out string? note);
+
+            if (note is not null)
+                s_goHostFatals.Add($"{project}: {note}");
+
+            return new ProcResult(run.ExitCode, run.StdOut, run.StdErr, run.TimedOut);
+
+            static GoHostFatal.Run ToRun(ProcResult r) => new(r.ExitCode, r.StdOut, r.StdErr, r.TimedOut);
         }
 
         // Copies each project's freshly transpiled .cs over its .cs.target golden. Only projects whose
@@ -1709,6 +1732,15 @@ namespace BehavioralRunner
                     Console.WriteLine($"  {m}");
             }
 
+            // Printed on a green run too: a row compared with a rebuilt Go program passed on a host that breaks Go.
+            if (s_goHostFatals.Count > 0)
+            {
+                Console.WriteLine();
+                Console.WriteLine($"---- {s_goHostFatals.Count} Go program(s) hit the windows host fatal ({GoHostFatal.Issue}) ----");
+                foreach (string m in s_goHostFatals)
+                    Console.WriteLine($"  {m}");
+            }
+
             // Main programs whose output was never compared (ProjectResult.NotCompared). A project that broke
             // or went unmeasured elsewhere is already in a roster above, where that is the actionable fact.
             List<ProjectResult> notCompared = all.Where(r => r.NotCompared && !r.HasFail && !r.HasUnmeasured).ToList();
@@ -1736,6 +1768,15 @@ namespace BehavioralRunner
             bool anyOutputMeasured = all.Any(r => r.Phases.TryGetValue(Phase.Output, out Status s) && s != Status.Skip);
             bool vacuous = ok && notCompared.Count > 0 && !anyOutputMeasured;
 
+            // What a green run did not measure in the ordinary way. .github/bf-verdict.ps1 repeats both on the shard's line.
+            List<string> passNotes = new();
+
+            if (notCompared.Count > 0)
+                passNotes.Add($"{notCompared.Count} NOT COMPARED");
+
+            if (s_goHostFatals.Count > 0)
+                passNotes.Add($"{s_goHostFatals.Count} COMPARED WITH A REBUILT GO PROGRAM");
+
             // The headline distinguishes the two, because they call for opposite responses: a real
             // failure is investigated, an unmeasured run is re-run with a bigger budget. The arms key
             // off `failures` and `notMeasured` ONLY -- an earlier version also required
@@ -1743,7 +1784,7 @@ namespace BehavioralRunner
             // only problem was expired `go build` budgets fell through to the mixed arm and announced
             // the self-contradictory "FAIL (0 failing, N not measured)".
             string verdict = vacuous ? $"FAIL (NOT COMPARED: {notCompared.Count}, no program's output was compared)"
-                : ok && notCompared.Count > 0 ? $"PASS ({notCompared.Count} NOT COMPARED)"
+                : ok && passNotes.Count > 0 ? $"PASS ({string.Join(", ", passNotes)})"
                 : ok ? "PASS"
                 : failures.Count == 0 && notMeasured.Count > 0 ? $"FAIL (NOT MEASURED: {notMeasured.Count})"
                 : notMeasured.Count > 0 ? $"FAIL ({failures.Count} failing, {notMeasured.Count} not measured)"
@@ -1841,6 +1882,10 @@ namespace BehavioralRunner
                 A main program without [GoTestMatchingConsoleOutput] is named NOT COMPARED: its output is not
                 compared with Go's. A run that compared some output and left such programs uncompared reads
                 "PASS (N NOT COMPARED)"; a run in which no output was compared at all reads FAIL.
+
+                A Go program that dies of the windows host fatal (golang/go#81238) is built again with a larger
+                stack reserve and compared with that build. The summary names each one, and a run that needed it
+                reads "PASS (N COMPARED WITH A REBUILT GO PROGRAM)".
 
                 Exit code 0 = all matched projects pass; 1 = at least one failure or unmeasured project, or a run
                 whose Output phase compared nothing because every program reached was NOT COMPARED;

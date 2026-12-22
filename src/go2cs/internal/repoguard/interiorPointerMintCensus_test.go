@@ -164,7 +164,7 @@ var nativeMints = map[string]interiorMintRow{
 	mintGolib + "ж.ShadowArrayBox.cs|Over": {1, "C memory or the runtime's own OS memory: the shadow box itself; see builtin.NativeArrayPointer"},
 	mintGolib + "ж.cs|FromNumber":          {1, "carries: the box an exact address resolved to, else NativeDerivation.Kept of what the pointer carried (design 4.1)"},
 	mintUnsafe + "unsafe.cs|Add":           {1, "carries: NativeDerivation.Kept of the typed pointer it moves"},
-	mintUnsafe + "unsafe.cs|Slice":         {2, "carries: the anchor for NativeDerivation.Kept of the pointer, on both arms (a marked C struct's native struct window over C memory, and the native span)"},
+	mintUnsafe + "unsafe.cs|Slice":         {3, "carries: the anchor for NativeDerivation.Kept of the pointer, on both arms (a marked C struct's native struct window over C memory, and the native span). The third site is ONE element no slice or array holds, a variable or a field held still by the uintptr conversion's pin: its anchor is the pointer itself, so the slice keeps it and its element is it (NativeSliceAnchors.SourceAt; COORD 063714Z SF1, NOTE 4)"},
 	mintUnsafe + "unsafe.cs|HeldWindow": {1, "carries: the anchor for the box that owns the pin over the Go value the view door views; the box answered " +
 		"IHeldStorage.HeldBytesFrom for these bytes (array-pointer doors, 4.2 V2 and section 12)"},
 	mintUnsafe + "unsafe.cs|StructWindow": {1, "carries: the anchor for NativeDerivation.Kept of p, which the arm requires to be C memory alone (HeldSource null, " +
@@ -228,6 +228,10 @@ var pointerMints = map[string]interiorMintRow{
 		"move; the pointer names the view as its source, the view answers every address question from its field's box, and every " +
 		"derivation asks the source"},
 	mintUnsafe + "unsafe.cs|FromBoxObject": {3, "the three answers of FromBox, through the box's untyped face"},
+	mintUnsafe + "unsafe.cs|FromInterfaceWord": {2, "a word of an interface value: the type descriptor's or a held pointer's StableAddress, YES (FromPinnedBox's " +
+		"answer, with the box carried); a held map's, channel's or func's one word, token (MapOrChanNumber's identity token, or the " +
+		"GoFuncCookie), with the box that holds the value carried. An unsafe.Pointer is its own word, and no mint. Any other " +
+		"value's copy goes to FromBoxObject"},
 	mintUnsafe + "unsafe.cs|FromPinnedBox": {1, "YES: the box's own number conversion, which is the pin moment"},
 	mintUnsafe + "unsafe.cs|FromHeaderData": {2, "a header box: YES, the element box's own pinned, registered number (StableAddress, the pin moment), or a " +
 		"word inside the run that box pins (a stored `Data += k`), with that box carried; or an immortal native copy's address, which " +
@@ -242,7 +246,7 @@ var pointerMints = map[string]interiorMintRow{
 	mintUnsafe + "unsafe.cs|OfWordValue": {2, "the word a pointer-shaped variable holding a value answers, the fold's projection of the held value: the " +
 		"LOADED word of such a variable (LoadVariable, G1), and the word of a map reflect made (reflect.GoLinknameMakemap, the word a load from a " +
 		"map variable answers): a held pointer's StableAddress, YES (FromPinnedBox's answer: its own number conversion, the pin moment), with the " +
-		"held pointer carried; a held map, channel or func, token (its identity token, the held value carried as the referent)"},
+		"held pointer carried; a held map, channel or func, token (OneWordNumber: a map's store's, a channel's core's or a func's cookie; the held value carried as the referent)"},
 }
 
 // ---- arm 3: hand-owned casts

@@ -292,6 +292,10 @@ func identIsUntypedConst(info *types.Info, ident *ast.Ident) bool {
 }
 
 func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) string {
+	// A struct inside a func type the call WRITES as a type -- `make(chan func(struct{ I int }) int, 1)`, `new(…)`,
+	// or a conversion's target -- lifts before any arm renders it (see liftCallTypeOperandAnonStructs).
+	v.liftCallTypeOperandAnonStructs(callExpr)
+
 	// A call through cmd/cgo's pointer-check closure converts as the call it makes (cgoRoute.go).
 	if closure, found := cgoCheckClosures[callExpr]; found {
 		return v.convCgoCheckClosure(closure, context)
@@ -322,6 +326,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 	// classify, so it would otherwise render as the cast `(Func<…>)(f)`: no cast exists between two delegate
 	// types, and followed by a call, `(Func<…>)(f)(x)` does not parse as one.
 	if converted, ok := v.funcTypeLiteralConversion(callExpr); ok {
+		return converted
+	}
+
+	// The untyped nil converted to a func-type literal, `(func(int) int)(nil)`, is the typed nil of that delegate.
+	if converted, ok := v.funcTypeNilConversion(callExpr); ok {
 		return converted
 	}
 
@@ -2634,42 +2643,12 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			if paramHasArg && (replacementArgs == nil || len(replacementArgs[i]) == 0) {
 				if funIdent := getCallFunIdent(callExpr.Fun); funIdent != nil {
 					if instance, ok := v.info.Instances[funIdent]; ok && instance.TypeArgs != nil {
-						if ptr, constraint, checkConstraint, ok := v.funcResultProjectionArgChecked(funIdent, instance.TypeArgs, i); ok {
-							elemVar := fmt.Sprintf("elem%s%d", TempVarMarker, i)
-							wrapped := v.convertToProjectedInterfaceType(constraint, checkConstraint, ptr, elemVar)
-
-							if isAdapterWrap(wrapped, elemVar) {
-								if replacementArgs == nil {
-									replacementArgs = make([]string, params.Len())
-								}
-
-								// The Go CONSTRUCTOR idiom — `func(A) (T, error)` — takes golib's
-								// three-argument widen, so the first result is projected and the error
-								// passes through untouched. The niladic `Func<T>` overload cannot
-								// express that delegate position, and emitting it anyway is what
-								// produced crypto/mlkem's CS1526: the lambda matched no overload and
-								// the `new` expression was left without an argument list.
-								paramSig, isFunc := params.At(i).Type().Underlying().(*types.Signature)
-
-								if isFunc && paramSig.Params().Len() == 1 && paramSig.Results().Len() == 2 {
-									replacementArgs[i] = fmt.Sprintf("builtin.widen<%s, %s, %s>(%s, %s => %s)",
-										v.getCSharpTypeName(paramSig.Params().At(0).Type()),
-										v.getCSharpTypeName(ptr), v.getCSharpTypeName(constraint),
-										DynamicCastArgMarker, elemVar, wrapped)
-								} else if isFunc && paramSig.Params().Len() == 0 && paramSig.Results().Len() == 2 {
-									// The NILADIC constructor: `func() (T, error)`. It takes its own
-									// helper rather than an overload of `widen`, because `Func<T>` with
-									// `T=(X, error)` and `Func<(T, error)>` with `T=X` are the same
-									// closed type — mlkem reaches this position through
-									// `generateKey func() (D, error)` and it was CS0407 ×8 while only
-									// the one-argument form existed.
-									replacementArgs[i] = fmt.Sprintf("builtin.widenResult<%s, %s>(%s, %s => %s)",
-										v.getCSharpTypeName(ptr), v.getCSharpTypeName(constraint), DynamicCastArgMarker, elemVar, wrapped)
-								} else {
-									replacementArgs[i] = fmt.Sprintf("builtin.widen<%s, %s>(%s, %s => %s)",
-										v.getCSharpTypeName(ptr), v.getCSharpTypeName(constraint), DynamicCastArgMarker, elemVar, wrapped)
-								}
+						if widened, ok := v.funcResultWidening(funIdent, instance.TypeArgs, i, params.At(i).Type(), DynamicCastArgMarker); ok {
+							if replacementArgs == nil {
+								replacementArgs = make([]string, params.Len())
 							}
+
+							replacementArgs[i] = widened
 						}
 					}
 				}
@@ -2771,6 +2750,20 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 
 						callExprContext.castArgToType[j] = convertToCSTypeName(v.getAliasQualifiedTypeName(paramType, false))
 					}
+				}
+			}
+
+			// An untyped nil passed where the callee's parameter is a type parameter whose type
+			// argument renders as a constraint proxy (`lib.One[*item](nil)`): the box converts to
+			// the proxy, but golib's `nil` reaches the box only by a conversion of its own, and C#
+			// chains no two (CS1503). Cast it to the box, as the type argument spells it.
+			if i < len(callExpr.Args) && argIsUntypedNil(callExpr.Args[i], v.info) {
+				if box, ok := v.proxiedParameterBox(callExpr, i); ok {
+					if callExprContext.castArgToType == nil {
+						callExprContext.castArgToType = make(map[int]string)
+					}
+
+					callExprContext.castArgToType[i] = box
 				}
 			}
 
@@ -4442,9 +4435,34 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			if funcLit, isLit := ast.Unparen(paren.X).(*ast.FuncLit); isLit {
 				callee = funcLit
 			}
+
+			// A parenthesized GENERIC FUNCTION callee (`(lib.One[*item])(y)`, `(lib.One)(y)`) is the
+			// same callee as the bare one. Rendered parenthesized, it carried the instantiation's own
+			// type arguments inside the parentheses and phase 8 appended the call's after them:
+			// `(lib.One<ж<item>>)<itemжNamerᴾ>(y)`, CS0119.
+			if funIdent := getCallFunIdent(ast.Unparen(paren.X)); funIdent != nil {
+				if _, isInstance := v.info.Instances[funIdent]; isInstance {
+					if _, isFunc := v.info.ObjectOf(funIdent).(*types.Func); isFunc {
+						callee = ast.Unparen(paren.X)
+					}
+				}
+			}
 		}
 
+		previousCallee := v.calleeExpr
+		v.calleeExpr = ast.Unparen(callee)
 		funcName = v.convExpr(callee, []ExprContext{lambdaContext, calleeIdentContext})
+		v.calleeExpr = previousCallee
+
+		// A func-type literal converting a value, written without the parentheses gofmt adds, `func(int) int(f)`,
+		// takes the parenthesized spelling's cast: the bare `Func<nint, nint>(f)` invokes a type, CS1955.
+		if _, isParen := callee.(*ast.ParenExpr); !isParen {
+			if _, isFuncType := callee.(*ast.FuncType); isFuncType {
+				if tv, isTyped := v.info.Types[callee]; isTyped && tv.IsType() {
+					funcName = "(" + funcName + ")"
+				}
+			}
+		}
 
 		// A FUNCTION-LOCAL type constructed by name — `type sPtr *s; sPtr(ps)` (testify's
 		// assertions_test.go) — is emitted under its LIFTED name (`TestSame_sPtr`), but the ident
@@ -4654,8 +4672,15 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 	if addrExpr, storeVal, isLoad, ok := v.managedAtomicPointerIdiom(callExpr); ok {
 		box := v.convExpr(addrExpr, nil)
 
+		// Under `defer` or `go` the operands fill the statement's eager-argument slots (slotCallEmission).
+		var slotElem types.Type
+
+		if slotPtr, isPtr := v.info.TypeOf(addrExpr).Underlying().(*types.Pointer); isPtr {
+			slotElem = slotPtr.Elem()
+		}
+
 		if isLoad {
-			return fmt.Sprintf("%s(%s)", funcName, box)
+			return v.slotCallEmission(funcName, callExpr, []string{box}, slotElem, context)
 		}
 
 		// The stored value is a POINTER. A pointer PARAMETER's bare name is its deref'd value alias, and so is
@@ -4666,10 +4691,17 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			identContext := DefaultIdentContext()
 			identContext.isPointer = true
 
-			return fmt.Sprintf("%s(%s, %s)", funcName, box, v.convExpr(unparened, []ExprContext{identContext}))
+			return v.slotCallEmission(funcName, callExpr, []string{box, v.convExpr(unparened, []ExprContext{identContext})}, slotElem, context)
 		}
 
-		return fmt.Sprintf("%s(%s, %s)", funcName, box, v.convExpr(storeVal, nil))
+		return v.slotCallEmission(funcName, callExpr, []string{box, v.convExpr(storeVal, nil)}, slotElem, context)
+	}
+
+	// An atomic WRITE through `(*unsafe.Pointer)(unsafe.Pointer(p))` over a typed pointer slot that the idiom above does
+	// not take (SwapPointer, CompareAndSwapPointer, or p not spelled `&x.field`): rendered on p's box, the slot itself,
+	// where the conversion's carrying form would write a box over a copy (unsafeSlotWrite.go).
+	if emission, ok := v.atomicSlotWriteEmission(callExpr, funcName, context); ok {
+		return emission
 	}
 
 	// ---- Phase 8: generic instantiation type arguments ----
@@ -7214,6 +7246,29 @@ func (v *Visitor) funcTypeLiteralConversion(callExpr *ast.CallExpr) (string, boo
 	return converted, true
 }
 
+// funcTypeNilConversion renders `(func(…) …)(nil)` as `(Func<…>)(default)`. A func-type literal is not a callee that
+// isTypeConversion classifies, so the conversion would otherwise take the CALL path, which reads the target's
+// parameters as the call's and casts the nil to one of them: to the element of a variadic one (FuncTypeNilConversion's
+// A arms) or to a type-parameter one, `(Func<T, T>)((T)(default))`, CS0030. The parentheses are the conversion's own,
+// so the unparenthesized spelling gofmt rewrites, `func(int) int(nil)`, converts alike rather than invoking a type.
+func (v *Visitor) funcTypeNilConversion(callExpr *ast.CallExpr) (string, bool) {
+	if len(callExpr.Args) != 1 || callExpr.Ellipsis.IsValid() || !argIsUntypedNil(callExpr.Args[0], v.info) {
+		return "", false
+	}
+
+	funcType, isFuncType := ast.Unparen(callExpr.Fun).(*ast.FuncType)
+
+	if !isFuncType {
+		return "", false
+	}
+
+	if calleeTV, ok := v.info.Types[callExpr.Fun]; !ok || !calleeTV.IsType() {
+		return "", false
+	}
+
+	return fmt.Sprintf("(%s)(default)", v.convExpr(funcType, nil)), true
+}
+
 func (v *Visitor) isConstructorCall(callExpr *ast.CallExpr) bool {
 	// Get the object associated with the function being called.
 	//
@@ -9456,4 +9511,44 @@ func (v *Visitor) corePointerConversion(callExpr *ast.CallExpr, arg ast.Expr) (s
 	default:
 		return fmt.Sprintf("new %s(%s)", v.getCSharpTypeName(targetType), box), true
 	}
+}
+
+// proxiedParameterBox is the box type of parameter i of a generic function call when the parameter is a type parameter
+// whose type argument renders as a constraint proxy: what an argument there converts from.
+func (v *Visitor) proxiedParameterBox(callExpr *ast.CallExpr, i int) (string, bool) {
+	funIdent := getCallFunIdent(callExpr.Fun)
+
+	if funIdent == nil {
+		return "", false
+	}
+
+	instance, ok := v.info.Instances[funIdent]
+
+	if !ok || instance.TypeArgs == nil {
+		return "", false
+	}
+
+	fn, ok := v.info.ObjectOf(funIdent).(*types.Func)
+
+	if !ok {
+		return "", false
+	}
+
+	signature, ok := fn.Origin().Type().(*types.Signature)
+
+	if !ok || signature.Variadic() && i >= signature.Params().Len()-1 || i >= signature.Params().Len() {
+		return "", false
+	}
+
+	typeParam, ok := signature.Params().At(i).Type().(*types.TypeParam)
+
+	if !ok || typeParam.Index() >= instance.TypeArgs.Len() {
+		return "", false
+	}
+
+	if _, proxied := v.constraintProxySigArg(funIdent, instance.TypeArgs, typeParam.Index()); !proxied {
+		return "", false
+	}
+
+	return v.getCSharpTypeName(instance.TypeArgs.At(typeParam.Index())), true
 }

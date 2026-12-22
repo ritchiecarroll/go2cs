@@ -356,6 +356,16 @@ internal static nint size(this gauge g, words w) { return cap(w) + bits.Len64((u
 ```
 <!-- Before the ⁔ form (2026-11-11 to the regen of 2026-11-21) a holder held the method bodies, and in an expression position the holder's method group bound first, so inside the holder that declared a method of the name the converter qualified a package member: a Go built-in as `builtin.<name>(…)`, an import named like the method through the import's package class (`math.bits_package.Len64`), a package function or value through the package's own alias (`main.Sort(w)`) or `<pkg>_package`, and a box accessor's owner type through the package class. MethodHolderNames/others.cs.target read `internal static nint cap(this words w) { return builtin.cap(w) + 1; }` in `} partial class mainᴛwords {` at 14a291591f~1. -->
 
+A defined type's Go method set entries count as its methods. `type elemDefined elemBase` takes an entry for each method `elemBase` promotes ([A defined type over a struct takes the methods the struct PROMOTES](struct-embedding.md#a-defined-type-over-a-struct-takes-the-methods-the-struct-promotes)), and the converter writes it beside the type as it writes a declared method, so an entry named like something the package reads bare gives the type a holder: the entry's body takes the suffix form, and its Go-named forwarder stands in the holder, where go2cs-gen writes its receiver overload too. Here the package declares a type `Elem`, and `elemBase`'s embed promotes a method `Elem`:
+
+<!-- source: src/tests/Behavioral/DefinedTypePromotedShadow/elem.cs.target:24-25 -->
+```csharp
+// Go method set entry for 'elemDefined.Elem()', which elemBase promotes from an embedded field; elemDefined is defined over it.
+internal static Elem Elem⁔(/*this*/ elemDefined recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<elemDefined, elemBase>(ref recvᴛ).elemInner.Elem();
+```
+
+Before, a type of `main` with no clashing method of its own kept its entries in the package class, and the entry `Elem` stood beside the type `Elem`: CS0102 in the converted file and in go2cs-gen's receiver overload. (Guarded by `DefinedTypePromotedShadow`'s `elem.go`, which calls the entry directly, as a method value, through an interface and as a method expression, all compared with Go.)
+
 (Guarded by the `MethodHolderNames` behavioral test, output-compared against `go run`, and by the `GO2CS0013` analyzer, which reports a name in a holder that binds another member than the package's ([Diagnostic Codes](../DiagnosticCodes.md)).)
 
 A forwarder passes its body one argument per parameter, each under its declared name with the `ref`, `in` or `out`

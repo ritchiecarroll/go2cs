@@ -94,13 +94,19 @@ func (v *Visitor) visitFile(file *ast.File) {
 	// Index the file's function declarations for methodSetConstraintNeeded
 	v.collectFileFuncDecls(file)
 
+	// The calls that are the whole value of their statement, where a system call's keep-alive temp takes its box
+	// ahead of the statement (collectSyscallFunnelRoots)
+	v.collectSyscallFunnelRoots(file)
+
 	// Bind each ambiguous import qualifier as this file imports it (ambiguousQualifiers.go)
 	v.fileAmbiguousReferents = v.ambiguousReferentsOf(file)
 
-	// The comma-ok map reads whose value a miss never shows, and the warned array instantiations (arrayTypeArgZero.go)
+	// The comma-ok map reads whose value a miss never shows, the warned array instantiations (arrayTypeArgZero.go), and
+	// the warned func values over an anonymous struct (nonSelfConstraintProxyFuncValue.go)
 	v.collectUnsizedZeroExemptReads(file)
 	v.collectUnsizedNewStores(file)
 	v.reportArrayTypeArgStructs(file)
+	v.reportFuncValueAnonymousStructTypeArgs(file)
 
 	v.commentGroups = file.Comments
 

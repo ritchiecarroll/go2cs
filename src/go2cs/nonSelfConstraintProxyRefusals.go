@@ -178,7 +178,7 @@ func refuseNonSelfConstraintProxies(pkg *packages.Package) *nonSelfProxyRefusal 
 func newGenericRouteVisitor(pkg *packages.Package) *Visitor {
 	currentLoadedPackage = pkg
 
-	v := &Visitor{info: pkg.TypesInfo, fileFuncDecls: map[*types.Func]*ast.FuncDecl{}}
+	v := &Visitor{info: pkg.TypesInfo, fileFuncDecls: map[*types.Func]*ast.FuncDecl{}, routeProbe: true}
 
 	for _, file := range pkg.Syntax {
 		for _, decl := range file.Decls {

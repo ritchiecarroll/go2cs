@@ -21,6 +21,20 @@
   also admits a linker input, search directory or `-Wl,--just-symbols` file it matches, and embedded LLVM bitcode
   sections in an object file are no longer refused, as in `go build`.
   <!-- src/go2cs/cgoFlagSecurity.go, the port of src/cmd/go/internal/work/security.go at go1.26.12 (b36498573c). -->
+- SEAT claude/i9-pin-registry-scan — **Taking the address of one slice element many times no longer slows down as it
+  goes.** Each `&b[0]` converted to `unsafe.Pointer` was checked against every earlier one at that address, so the
+  k-th cost k, and gorilla/websocket's mask loop, which does this once per 8-byte word, slowed down as a message grew.
+  Each one now costs the same, and the mask loop is much faster. Several threads doing this at one address at once
+  could also lose track of an earlier pointer; they no longer can.
+  <!-- golib ManagedPointerTokens KeepIn, Registrants.Compact and StoreKeeping; GolibTests
+       ManagedPointerTokenRunningCountTests (PinningOneAddressCostsTheSameHoweverManyBoxesItHas,
+       TwoBoxesTakingTurnsAtOneAddressKeepAShortList, CompactingTheListChangesNoReadersAnswer,
+       APromotionKeepsTheOrderReadersAreOffered) and PinRegistryRaceTests. Measured by i9 on a probe of the mask
+       loop's shape, win-x64, 4 of 24 CPUs, 2026-12-20: a 256 KiB message took 1.36-1.40 s before and 13.2-15.6 ms
+       after, about 0.4 us per pin (57651 ns per pin with 20000 boxes pinned before). The root is G's profile of
+       client-go's TestWebSocketClient_MultipleWriteChannels, whose package ran 235 s before and 46 s after on G's
+       box. The race: 8 threads x 200 pins of one address lost 4219-4791 of 80000 live boxes at e1e1c70955 and
+       26582-29844 at 0806a9835e, 0 with the fix; A found it not observable from Go programs. -->
 - SEAT claude/h-deterministic-prune — **Fixed: converting the same package twice could produce different interface
   records.** A value type that implements a chain of embedded interfaces (`WithTicker` embeds `Clock`, which embeds
   `PassiveClock`) sometimes kept a redundant `GoImplement` record for the innermost interface, depending on map order.
@@ -385,3 +399,13 @@
   already did. Each now converts as the explicit literal does.
   <!-- convCompositeLit.go recordStructFieldFuncWraps, called by the typed and both elided struct arms; behavioral
        row GenericFuncTypeAssign; the A close-check of the NOTE 2 fold. -->
+- SEAT claude/i9-unsafe-slice-alias — **`unsafe.Slice` over an element read as another type of the same size
+  shares the array.** `unsafe.Slice((*int8)(unsafe.Pointer(&b[0])), len(b))` over a `[]byte`, and the same through
+  `unsafe.SliceData`, a struct read as another of one layout, `int64` read as `uint64` and an array's elements, made
+  a copy: writes through the result did not reach `b`, and writes to `b` were not seen through it. Each now shares
+  the array, as in Go. One shape that panicked by name now runs: a `[]Named` over a `[]string`, with
+  `type Named struct{ S string }`. A pair whose elements hold references in different layouts, and `**int` over a
+  `[]PT` with `type PT *int`, are still refused by name.
+  <!-- golib ReinterpretWindow (ж.ElemRefBox.cs), reached from unsafe.Slice after ElementWindow; GolibTests
+       UnsafeSliceReinterpretAliasTests, 9 cases, 7 red with the window neutered; PointerWordViewTests pins the PT
+       refusal. COORD's ruling 2026-12-20 ("alias, not refuse") and its NEWS order: a refusal became an alias. -->

@@ -602,6 +602,15 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 					structPrefix.WriteString(v.newline)
 				}
 			}
+
+			// A struct inside a FUNC type of the field's type, `f func(struct{…})` (see liftFuncTypeAnonStructs).
+			v.indentLevel += indentOffset
+			liftedUnderFunc := v.liftFuncTypeAnonStructs(field.Type, fmt.Sprintf("%s_%s", structTypeName, field.Names[0].Name), structPrefix)
+			v.indentLevel -= indentOffset
+
+			if liftedUnderFunc && structPrefix != nil {
+				structPrefix.WriteString(v.newline)
+			}
 		}
 
 		fieldType := v.getType(field.Type, false)
