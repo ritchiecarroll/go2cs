@@ -382,9 +382,36 @@ An array pointer converted from the slice and only read where it stands works: `
      .KnownIssueAnArrayPointerOverAViewIsRefusedByNamePinned; a cure turns it red and retires this entry. The reads:
      claude/c1-array-copy-spelling, the row SliceToArrayPointerAlias ("view" lines). -->
 
+## A large array pointer over a slice of another type, kept in a variable, cannot be sliced {#a-large-array-pointer-over-a-slice-of-another-type-kept-in-a-variable-cannot-be-sliced}
+
+**Symptom.** For `data` a `[]byte`, `p := (*[1 << 29]uint16)(unsafe.Pointer(&data[0]))` converts, and `p[:n]` then panics
+with `slice bounds out of range [:4] with length 0`. `p[i]` and a store panic too. Go runs them. The same conversion sliced
+in one expression works as in Go, `(*[1 << 29]uint16)(unsafe.Pointer(&data[0]))[:n:n]`, and so does a kept pointer to
+elements of the slice's own type.
+
+**Cause.** The array is longer than the memory `data` holds, and a kept pointer has no way to say how much of it is there.
+
+**Workaround.** Slice at once, or use `unsafe.Slice((*uint16)(unsafe.Pointer(&data[0])), n)`.
+<!-- 2026-12-22, P4's census of the shape in golang.org/x/sys/windows/registry and go-winio (x/sys v0.51.0 slices at once).
+     Measured with a converted probe at cb4422509e and 4b93b6807c: the same at both, never silent. A window clamped to what is
+     there would make p[:] short in silence; arrays over other memory (the next release) can say it. -->
+
+## A struct with an array field that is addressed cannot be read over a byte slice {#a-struct-with-an-array-field-that-is-addressed-cannot-be-read-over-a-byte-slice}
+
+**Symptom.** `tp := (*windows.Tokenprivileges)(unsafe.Pointer(&b[0]))` over a buffer the system filled converts, and
+`tp.PrivilegeCount` or `tp.AllPrivileges()` panics with `cannot read native memory as windows.Tokenprivileges: its CLR layout
+is not its Go layout`. Go reads the buffer. The converter warns with `GO2CS2009` when it converts the package.
+
+**Cause.** The package takes the address of an element of the struct's array field, `&p.Privileges[0]`, so go2cs keeps the
+array outside the struct, and the struct no longer has the layout of the bytes.
+
+**Workaround.** Read the fields from the bytes: `binary.LittleEndian.Uint32(b)` for the count, and
+`unsafe.Slice((*windows.LUIDAndAttributes)(unsafe.Pointer(&b[4])), n)` for the elements.
+<!-- 2026-12-22, P4's census; measured with a copy of the x/sys types at cb4422509e and 4b93b6807c, the same at both. -->
+
 ## `unsafe.Slice` outside a slice or array of its element type is refused for some elements {#unsafe-slice-outside-a-slice-or-array-of-its-element-type-is-refused-for-some-elements}
 
-`unsafe.Slice(p, n)` with `n` above zero panics by name in four cases. Go returns a slice that shares the memory.
+`unsafe.Slice(p, n)` with `n` above zero panics by name in six cases. Go returns a slice that shares the memory.
 - `n` passes the end of the array or variable `p` points into: `length 6 passes the end of the Go array or variable
   ptr points into`. The case Go allows is an array of arrays, `var m [3][2]int32; unsafe.Slice(&m[0][0], 6)`: Go lays
   the rows end to end, and go2cs keeps each inner array in storage of its own. A `[][8]byte` read as `uint64` elements is
@@ -403,6 +430,9 @@ An array pointer converted from the slice and only read where it stands works: `
   read as `struct{ P *int }` elements), when the view's element type is an array, when one named interface type is read
   as another, or when the two do not hold the same fields in the same places (a `[]string` read as
   `struct{ p unsafe.Pointer; n int }`, or a struct that nests another read as the flat struct with the same fields).
+- The element holds a pointer, and `p` was made from a number: for `ptrs` a `[]*int`, `p := uintptr(unsafe.Pointer(&ptrs[0]))`
+  and then `unsafe.Slice((**int)(unsafe.Pointer(p)), 3)` panics with `a Go value that holds pointers has no fixed address
+  here, so its uintptr cannot be converted back`. Workaround: keep the `unsafe.Pointer`, or `unsafe.Slice(&ptrs[0], 3)`.
 - The element is an array, even one that holds no pointer: `var a [2]int; unsafe.Slice(&a, 1)` panics with
   `elements that are arrays are viewed only in a Go slice or array of [?]int here` (go2cs names an array type without
   its length).
@@ -410,6 +440,8 @@ An array pointer converted from the slice and only read where it stands works: `
   **one field**: `length 8 passes the end of the field ptr points into`. The field's own bytes are shared as in Go,
   `unsafe.Slice((*byte)(unsafe.Pointer(&st.seq)), 4)` with `seq` a `uint32`. A run over two fields is refused, because .NET
   may lay out such a struct in another order. A struct of numbers inside it, `w.in`, is viewed whole, from any of its fields.
+  Through an embedded struct that is so when its name is written out: `unsafe.Slice(&e.inner.A, 2)` works, and
+  `unsafe.Slice(&e.A, 2)` ends with `A`.
   Workaround: one slice for each field.
 A slice or array of the element's own type works as in Go: `unsafe.Slice(&s[0], len(s))` over a `[]*int` shares the
 elements. So do elements of another type of the same size outside the cases above, a `[]Named` over a `[]string` with
