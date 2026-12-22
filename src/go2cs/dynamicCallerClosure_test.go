@@ -195,6 +195,24 @@ func Capture(skip int) int {
 
 // Plain takes a parameter but never hands it to runtime.Callers.
 func Plain(skip int) int { return skip + 1 }
+
+// Take hands its skip on to Capture, as zap's does; Label hands Capture another value.
+func Take(skip int, name string) string {
+	if Capture(skip+1) == 0 {
+		return ""
+	}
+	return name
+}
+
+func Label(size int) int { return Capture(1) + size }
+
+// Loop hands its skip to itself only.
+func Loop(skip int) int {
+	if skip > 9 {
+		return skip
+	}
+	return Loop(skip + 1)
+}
 `,
 		"zapshape/logger.go": `package zapshape
 
@@ -227,6 +245,22 @@ func (l *Logger) Info(msg string) {
 
 // SMALL -- off the path: calls a parameter-taking function that is no carrier.
 func (l *Logger) Count() int { return stack.Plain(l.skip) }
+
+// zap's Stack and StackSkip: the carrier two calls down is stack.Take. StackSkip is no thin forwarder.
+func StackSkip(key string, skip int) string {
+	key += "="
+	return key + stack.Take(skip+1, key)
+}
+
+func Stack(key string) string {
+	key += ":"
+	return StackSkip(key, 1)
+}
+
+func Sized(key string) int {
+	key += ":"
+	return stack.Label(len(key)) + stack.Loop(len(key))
+}
 `,
 	}
 }
@@ -240,9 +274,21 @@ func TestCrossPackageSkipCarrierSelectsZapShape(t *testing.T) {
 	marked := markedPackage(t, dir, "./zapshape", filepath.Join(root, "goroot"))
 
 	assertMarked(t, marked, map[string]bool{
-		"check": true,  // calls the imported carrier
-		"Info":  true,  // small, on the path up to check
-		"Count": false, // Plain is no carrier
+		"check":     true,  // calls the imported carrier
+		"Info":      true,  // small, on the path up to check
+		"Count":     false, // Plain is no carrier
+		"StackSkip": true,  // calls Take, which hands its skip to the carrier
+		"Stack":     true,  // small, on the path up to StackSkip
+		"Sized":     false, // neither Label nor Loop hands a parameter to runtime.Callers
+	})
+
+	marked = markedPackage(t, dir, "./stack", filepath.Join(root, "goroot"))
+
+	assertMarked(t, marked, map[string]bool{
+		"Capture": true, // calls runtime.Callers
+		"Take":    true, // hands its skip on, so its own frame is counted
+		"Plain":   false,
+		"Loop":    false,
 	})
 }
 
@@ -256,9 +302,11 @@ func TestCrossPackageSkipCarrierIgnoresNonParameterSkip(t *testing.T) {
 	marked := markedPackage(t, dir, "./zapshape", filepath.Join(root, "goroot"))
 
 	assertMarked(t, marked, map[string]bool{
-		"check": false,
-		"Info":  false,
-		"Count": false,
+		"check":     false,
+		"Info":      false,
+		"Count":     false,
+		"StackSkip": false,
+		"Stack":     false,
 	})
 }
 
@@ -273,7 +321,9 @@ func TestCrossPackageSkipCarrierExcludesStandardLibrary(t *testing.T) {
 	marked := markedPackage(t, dir, "./zapshape", goRoot)
 
 	assertMarked(t, marked, map[string]bool{
-		"check": false,
-		"Info":  false,
+		"check":     false,
+		"Info":      false,
+		"StackSkip": false,
+		"Stack":     false,
 	})
 }
