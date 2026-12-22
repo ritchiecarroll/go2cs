@@ -3026,6 +3026,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckParenthesizedConcatContext() => CheckTarget("ParenthesizedConcatContext");
 
     [TestMethod]
+    public void CheckParenthesizedTargets() => CheckTarget("ParenthesizedTargets");
+
+    [TestMethod]
     public void CheckParenthesizedTypeAssertion() => CheckTarget("ParenthesizedTypeAssertion");
 
     [TestMethod]

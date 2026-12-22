@@ -608,6 +608,21 @@ inst.Value.Arg = inst.Value.Out;
 
 Note the tell in the "before": the very next statement of the same Go function swaps two plain *locals* (`matchOut, matchArg = matchArg, matchOut`) and was already emitted correctly as `(matchOut, matchArg) = (matchArg, matchOut);` — the divergence was purely the target *shape*. The consequence was silent: every `InstAlt` whose empty-match leg needed swapping got a corrupted dispatch, so `regexp` quietly lost its one-pass engine for `^[a-c]*$`, `^(?:a*)$`, `^.bc(d|e)*$` and friends, and `^[a-c]+$` stopped matching `"abc"` at all. A field write is a write to existing storage exactly as the index and star-deref forms are, so it is counted as reassigned like them — which also aligns single-selector assignments (`h.flags &= ^writing`) with the narrowing-cast rendering a plain-ident target already got. (Guarded by the `ParallelAssignmentHazard` extension — a pointer-receiver field swap, a cross-struct rotate reading pre-assignment values, and a package-var swap; and by the `RangeVarReassign` / `AndNotAssignNarrow` goldens, whose re-baselines are this routing change.)
 
+## A target in PARENTHESES is the target inside them
+
+Go reads the parentheses of `(*p), y = y, (*p)` as grouping alone. The converter decides from a target's syntax whether it is a variable, an element, a field or a dereference, and with that whether the statement is one deconstruction, so `parenTargets.go` removes a target's parentheses from the loaded syntax before any function body is read. That holds for the targets of `=`, `:=`, `op=`, `++` and `--`, of a range clause and of a select case's receive, and for a plain name, field or element that the target reaches through (`(a)[i]`, `(s).f`). `(*p).f` keeps its parentheses, which bind the dereference, and an operand on the right keeps its own.
+
+<!-- source: src/tests/Behavioral/ParenthesizedTargets/main.go:36 -->
+```go
+	(*p), y = y, (*p)
+```
+<!-- source: src/tests/Behavioral/ParenthesizedTargets/main.cs.target:36 -->
+```csharp
+    (p.Value, y) = (y, (p.Value));
+```
+
+Before that, each decision saw the parentheses and none matched, so the statement was written as `(p.Value) = y; y = (p.Value);`, which loses a value, and a right side that panics left the first target stored. (Guarded by the `ParenthesizedTargets` behavioral test, and by `TestAParenthesizedTargetEmitsAsThePlainOne`, which converts one program with and without the parentheses and compares the text.)
+
 ## A STAR-DEREF of a CALL result counts as a reassignment — the last shape of the classification gap
 
 The paren-deref *index* form and the *selector* form above each closed one hole in the target

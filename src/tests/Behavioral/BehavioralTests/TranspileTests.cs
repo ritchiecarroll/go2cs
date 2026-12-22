@@ -3076,6 +3076,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckParenthesizedConcatContext() => CheckTarget("ParenthesizedConcatContext");
 
     [TestMethod]
+    public void CheckParenthesizedTargets() => CheckTarget("ParenthesizedTargets");
+
+    [TestMethod]
     public void CheckParenthesizedTypeAssertion() => CheckTarget("ParenthesizedTypeAssertion");
 
     [TestMethod]
