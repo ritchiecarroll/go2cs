@@ -1989,6 +1989,17 @@ CS0111. **Workaround:** give the method in your package another name. Declaring 
 <!-- 2026-12-22 (C4, claude/c4-unexported-name-identity): measured on linux/amd64, before that seat and with it. A STRUCT with
      both methods is right (row UnexportedNameIdentity). -->
 
+## An assertion can miss a pointer to a struct with unexported methods of one name from two other packages {#pointer-to-a-struct-with-unexported-methods-of-one-name-from-two-packages}
+
+`type mixed struct { mid.Own; lib.Sealed }`, where the struct `mid.Own` declares an unexported `seal` and `lib.Sealed` is an
+interface with a `seal` of `lib`'s, has both methods in Go. With `*mixed` in an `any`, an assertion to `lib.Sealed` can report
+false: the run-time library sees two methods named `seal` and can take `mid`'s. The value `mixed` is found, and so is a pointer
+to a struct whose other `seal` your own package declares. **Workaround:** store the value, or pass the pointer as a
+`lib.Sealed` rather than as an `any`.
+<!-- 2026-12-22 (C4, claude/c4-unexported-name-identity): measured on linux/amd64 with a struct and a generic struct, by
+     pointer; both were missed before that seat too. Row UnexportedNameIdentity's `asserted` has the shape and is found. The
+     cure is a pointer record for lib.Sealed, which the converter writes only where it sees the conversion. -->
+
 ## A method value bound past another package's unexported embed is refused {#method-value-past-unexported-embed-refused}
 
 **Symptom.** Converting a package stops with error `GO2CS2026` at a method value such as `read := p.Read`, a deferred
