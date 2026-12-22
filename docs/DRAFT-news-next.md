@@ -533,6 +533,8 @@
   taken or returned by a func parameter, and such a function can be used as a value. The zero value of a type parameter
   that is a pointer is a nil pointer with its type, so `var z T; return z` as an interface is not `nil`: go2cs refused it
   (`GO2CS2005`), or answered `nil` where the function takes a `[]T`.
+  A function that writes a `[]T` of pointers and calls no method on `T`, such as one that reverses it, is no longer
+  refused (`GO2CS2006`): it writes the caller's slice.
   Two conversions that each need an adapter of their own, such as urfave/cli's int and string slice flags, no longer
   share one class name (CS0102). A `[]E` is assigned to a type parameter over it (`S ~[]E`, CS0029), and a pointer is
   passed where a generic function infers its type argument through a generic interface (CS0411). A small urfave/cli v2

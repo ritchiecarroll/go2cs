@@ -3607,7 +3607,7 @@ lists its differences. Where a `replace` is not possible, use the standard libra
 
 ## A generic callee can miss a write made to a widened `[]*T` during the call {#a-generic-callee-can-miss-a-write-made-to-a-widened-slice-during-the-call}
 
-**Symptom.** A generic function declares a `[]N` or `...N` parameter, `N` constrained by a method-set interface, and
+**Symptom.** A generic function that calls a method on `N` declares a `[]N` or `...N` parameter, `N` constrained, and
 is called with a `[]*T`. During the call something writes an element of the caller's slice, and the callee then reads
 that element: Go reads the new element, the converted program the old one, so its output differs from Go's, with no
 diagnostic. go2cs refuses the call by name ([`GO2CS2006`](DiagnosticCodes.md)) where the callee keeps the slice past

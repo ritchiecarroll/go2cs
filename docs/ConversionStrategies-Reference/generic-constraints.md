@@ -1733,7 +1733,9 @@ golib's `widen<T, TWide>(slice<T>, Func<T, TWide>)` copies the slice element by 
 backing array. Each element is an adapter over the original box, so method calls through the
 projected slice act on the real objects. The new slice does not share the caller's backing array, so
 the callee's writes to the slice itself — an element assignment, an `append` into its capacity, a sort
-— would land on the copy. go2cs therefore converts the call only when the callee is proven to read the
+— would land on the copy. (A callee whose body does not need the constraint, such as
+`func reverse[N Namer](xs []N) { slices.Reverse(xs) }`, has its clause elided: `N` binds the pointer type itself and
+the caller's slice is passed as it is, so nothing below applies to it.) go2cs therefore converts the call only when the callee is proven to read the
 slice and nothing more: ranging over it, `len`, `cap`, a `nil` comparison, reading an element, using it
 as `copy`'s source or `append`'s spread source, or handing it to a declared function that is itself
 proven to read it. Any other use refuses the package before a file is written, with
