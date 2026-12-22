@@ -1537,6 +1537,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckGenericUnnamedStructFields() => CheckTarget("GenericUnnamedStructFields");
 
     [TestMethod]
+    public void CheckGenericUnsafeLayout() => CheckTarget("GenericUnsafeLayout");
+
+    [TestMethod]
     public void CheckGenericUntypedConstInfer() => CheckTarget("GenericUntypedConstInfer");
 
     [TestMethod]

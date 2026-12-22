@@ -838,8 +838,8 @@ two-argument overload resolves to anyway. **`unsafe.Offsetof(s.f)` emits `@unsaf
 "f")`**, where `S` comes from `types.Selection.Recv()` with any implicit pointer dereference stripped,
 and a *promoted* field becomes the sum over its embedding chain, since Go measures it against the operand's
 own struct: `unsafe.Offsetof(d.B)` with `B` in the embedded `Embedded` emits
-`(@unsafe.Offsetof(typeof(S<K>), "Embedded") + @unsafe.Offsetof(typeof(Embedded), "B"))`. golib answers each step from
-the Go layout `Sizeof` and `reflect` use. The field name is the emitted identifier with any keyword escape removed,
+`(@unsafe.Offsetof(typeof(S<K>), "Embedded") + @unsafe.Offsetof(typeof(Embedded), "B"))`. golib answers each step, and `Alignof`, from
+the Go layout `Sizeof` and `reflect` use (guarded by `GenericUnsafeLayout`, over the type arguments of a generic type). The field name is the emitted identifier with any keyword escape removed,
 since reflection sees `@out` as `out`.
 <!-- 2026-12-22 (lane R, Go's test/fixedbugs/issue53137.go): the promoted form had measured against the declaring struct,
      and each step read the CLR's layout through Marshal.OffsetOf. Guarded by UnsafeOperations (offsetof.go). -->

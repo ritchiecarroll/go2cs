@@ -1534,6 +1534,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckGenericUnnamedStructFields() => CheckTarget("GenericUnnamedStructFields");
 
     [TestMethod]
+    public void CheckGenericUnsafeLayout() => CheckTarget("GenericUnsafeLayout");
+
+    [TestMethod]
     public void CheckGenericUntypedConstInfer() => CheckTarget("GenericUntypedConstInfer");
 
     [TestMethod]
