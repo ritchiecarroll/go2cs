@@ -492,13 +492,14 @@ func enclosingResults(node ast.Node, parents map[ast.Node]ast.Node, info *types.
 	return outer.Results()
 }
 
-// compositeElementType is the declared type of the element a composite literal holds at expr.
+// compositeElementType is the declared type of the element a composite literal holds at expr. A literal of a type
+// parameter's own type, `S{e}` with S ~[]E, holds what the parameter's core type does (compositeCoreType).
 func compositeElementType(literalType types.Type, literal *ast.CompositeLit, expr ast.Node, keyValue *ast.KeyValueExpr) types.Type {
 	if literalType == nil {
 		return nil
 	}
 
-	switch underlying := literalType.Underlying().(type) {
+	switch underlying := compositeCoreType(literalType).(type) {
 	case *types.Slice:
 		return underlying.Elem()
 	case *types.Array:

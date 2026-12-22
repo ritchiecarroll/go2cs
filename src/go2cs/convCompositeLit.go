@@ -226,6 +226,10 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 
 	v.markInlineArrayLiterals(compositeLit)
 
+	if rendered, ok := v.typeParamCompositeLit(compositeLit, elidedType, context); ok {
+		return rendered
+	}
+
 	result := &strings.Builder{}
 
 	// Go's all-or-nothing keying rule is a STRUCT-literal rule. An ARRAY or SLICE literal may MIX
