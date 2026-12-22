@@ -119,6 +119,22 @@ public static partial class GoReflect
     }
 
     /// <summary>
+    /// reflect.NewAt's resolution of a pointer MOVED from the variable it carries: the box over the field or element the
+    /// number names in the carried variable's own allocation, or <c>null</c> where the pointer carries none, or one of
+    /// another allocation, or the offset does not land exactly on a <paramref name="target"/>.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="ResolveNewAtPointee"/> finds an allocation by the box registered at its base. A pointer to a FIELD
+    /// registers the field's own number only, so where nothing had converted a pointer to the whole struct,
+    /// <c>unsafe.Pointer(uintptr(unsafe.Pointer(&amp;h.Embedded)) + f.Offset)</c> named no allocation and NewAt answered a zero:
+    /// protobuf's reflection read every message and list field of a message held BY VALUE in a struct as absent
+    /// (client_golang's constNativeHistogram, 2026-12-22). The conversion <c>(*T)(p)</c> already asks what the pointer
+    /// carries (<see cref="ManagedPointerTokens.CarriedAt"/>); this is the same question for NewAt.
+    /// </remarks>
+    public static object? ResolveNewAtCarried(object? source, nuint number, Type target) =>
+        ManagedPointerTokens.CarriedAt(source, number, out nuint offset) is { } root ? ResolveInteriorAlias(root, offset, target, out _) : null;
+
+    /// <summary>
     /// reflect.NewAt over a pointer that carries a box of ANOTHER pointee type: the box viewed as a <paramref name="target"/>
     /// through <see cref="TryConvertPointer"/>, the door Go's <c>(*T2)(p)</c> takes, so the result aliases the source's
     /// storage; <c>null</c> when the pointer does not name its source at offset 0. Where the two pointees have no one
