@@ -58,6 +58,20 @@
   compile. They now run as in Go.
   <!-- src/go2cs/identifierNaming.go getMethodName; go2cs-gen Common.IsDelegateMemberName; behavioral test DelegateNames;
        GenTests SystemDelegateMemberNamesTests and DelegateMethodForwardTests. -->
+- SEAT claude/p2-delegate-names-followups — **Fixed: three more names met C#'s.** An import given the name of a .NET
+  type (`import Exception "errors"`) hid it as a Go type did, and the project did not build. A function named `Main`
+  could not be called from its own package. And `runtime.Caller`, `runtime.FuncForPC` and a traceback printed go2cs's
+  rename mark (`main.Handler.ΔInvoke`, `main.str.ΔToString`) where Go prints `main.Handler.Invoke`.
+  <!-- src/go2cs/hiddenSystemNames.go, convIdent.go functionOrValueName; src/core/runtime/managed_impl.cs goFunctionName
+       and goTypeName, golib GoSyntheticPC.GoNameOf; behavioral test DelegateNames (alias/, names.go). COORD
+       20261222T032806Z, from i9's read of the delegate names seat. -->
+- SEAT claude/p2-delegate-names-followups — **Fixed: a generic struct that embeds a generic func type did not build
+  as a generic interface.** `struct{ Pipe[T] }`, with `type Pipe[T any] func(T) T`, converted to `runner[int]` stopped
+  the C# build with CS1929. So did embedding a generic struct whose method names the type parameter its own way
+  (`func (c cell[E]) Once(v E) E` on `type cell[T any]`).
+  <!-- src/gen/go2cs-gen/ImplementGenerator.cs PromotesGoMethod, StructDeclarationSyntaxExtensions.cs
+       ReceiverParameterNames; behavioral test EmbeddedFuncTypePromotion (generic.go);
+       GenTests GenericPointerInterfaceReopenValidationTests. COORD 20261222T030904Z. -->
 - SEAT claude/h-deterministic-prune — **Fixed: converting the same package twice could produce different interface
   records.** A value type that implements a chain of embedded interfaces (`WithTicker` embeds `Clock`, which embeds
   `PassiveClock`) sometimes kept a redundant `GoImplement` record for the innermost interface, depending on map order.
