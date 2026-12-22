@@ -6,6 +6,7 @@
 
 using System;
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Threading;
 
@@ -79,6 +80,25 @@ public static class GoShapeWitness
         Interlocked.CompareExchange(ref slot, typed, null);
 
         return typed;
+    }
+
+    /// <summary>
+    /// <paramref name="self"/> as <typeparamref name="I"/>, the constraint a dynamic witness serves. The witness of a
+    /// constraint with an UNEXPORTED method calls its methods through this conversion: a generated method set holds the
+    /// exported ones only. The package that names the witness records the conversion, whose adapter reaches the method.
+    /// </summary>
+    public static I As<T, [DynamicallyAccessedMembers(
+        DynamicallyAccessedMemberTypes.PublicMethods |
+        DynamicallyAccessedMemberTypes.PublicConstructors |
+        DynamicallyAccessedMemberTypes.PublicFields |
+        DynamicallyAccessedMemberTypes.NonPublicFields
+    )] I>(T self) where I : class
+    {
+        if (self is I implementation)
+            return implementation;
+
+        // A nil interface argument has no method to call.
+        return self.OrTypedNilOf() is { } value ? value._<I>() : throw RuntimeErrorPanic.NilPointerDereference();
     }
 
     // InterfaceMethod is the method an interface declares or inherits from an embedded interface, by its Go name. Every

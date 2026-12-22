@@ -11,6 +11,7 @@ package main
 import (
 	"encoding/hex"
 	"fmt"
+	"go/types"
 	"os"
 	"strings"
 )
@@ -160,6 +161,10 @@ func recordEmittedPointerAdapterPairs(lines []string) {
 	valuePairs := [][2]string{}
 
 	for _, line := range lines {
+		// A closed adapter's number is no part of the pair, nor of its collision group: every member of a numbered set
+		// is one interface of one struct.
+		line, _ = splitClosedAdapterOrdinal(definitionRecordAsClosed(line))
+
 		if structRef, interfaceRef, ok := valueRecordTypes(line); ok {
 			valuePairs = append(valuePairs, [2]string{structRef, interfaceRef})
 			continue
@@ -206,6 +211,35 @@ func recordEmittedPointerAdapterPairs(lines []string) {
 	productionFacetedAdapterPairs = faceted
 	emittedValueAdapterPairs = valuePairs
 	packageLock.Unlock()
+}
+
+// definitionRecordAsClosed spells the DEFINITION record of a type with no type parameters, `GoImplement(typeof(None),
+// typeof(Option<>), Pointer = true)`, the way a closed one is written, `GoImplement<None, Option<>>(Pointer = true)`, so
+// one parse reads both: its adapter is named by the same rule and falls into the same collision groups, where go2cs-gen
+// counts it. Any other line comes back trimmed, the definition record of a generic type among them.
+func definitionRecordAsClosed(line string) string {
+	line = strings.TrimSpace(line)
+	inner, isDefinition := strings.CutPrefix(line, "[assembly: GoImplement("+openGenericImplementRecordPrefix)
+	inner, isRecord := strings.CutSuffix(inner, ")]")
+
+	if !isDefinition || !isRecord {
+		return line
+	}
+
+	structRef, rest, isPair := strings.Cut(inner, "), "+openGenericImplementRecordPrefix)
+	interfaceRef, arguments, hasArguments := strings.Cut(rest, ")")
+
+	if !isPair || !hasArguments || strings.Contains(structRef, "<") {
+		return line
+	}
+
+	closed := "[assembly: GoImplement<" + structRef + ", " + interfaceRef + ">"
+
+	if arguments = strings.TrimPrefix(arguments, ", "); arguments != "" {
+		closed += "(" + arguments + ")"
+	}
+
+	return closed + "]"
 }
 
 // splitImplementRecordTypes splits a GoImplement record's type-argument text ("S, I") on its
@@ -329,6 +363,27 @@ func adapterNameMarker(structBase string, interfaceTypeName string, identity ...
 
 	payload := hex.EncodeToString([]byte(text))
 	return adapterNameMarkerPrefix + payload + adapterNameMarkerSuffix
+}
+
+// rootAdapterMarkers names the adapters text calls through declaring's package class instead of a converted file's import
+// alias (`lib.BaseжNode`), which a package info file does not have.
+func rootAdapterMarkers(text string, declaring *types.Package) string {
+	before, rest, found := strings.Cut(text, adapterNameMarkerPrefix)
+
+	if !found {
+		return text
+	}
+
+	payload, after, _ := strings.Cut(rest, adapterNameMarkerSuffix)
+
+	if structBase, interfaceTypeName, ok := adapterNameMarkerPair(payload); ok {
+		if i := strings.LastIndex(structBase, "."); i >= 0 && declaring != nil {
+			class := globalQualifyForcingTarget(convertImportPathToNamespace(declaring.Path(), PackageSuffix))
+			payload = strings.TrimSuffix(strings.TrimPrefix(adapterNameMarker(class+structBase[i:], interfaceTypeName, adapterNameMarkerIdentity(payload)), adapterNameMarkerPrefix), adapterNameMarkerSuffix)
+		}
+	}
+
+	return before + adapterNameMarkerPrefix + payload + adapterNameMarkerSuffix + rootAdapterMarkers(after, declaring)
 }
 
 // adapterNameMarkerPair decodes a marker payload back to its (structBase, interfaceTypeName) pair.
@@ -918,6 +973,9 @@ func resolveAdapterNameMarkers(outputFileNames []string, metadataAnchor ...strin
 
 			return valueAdapterResolvedName(composed, structSimple, interfaceTypeName, valueColliding), true
 		})
+
+	// The number a closed adapter takes after its name (closedCarrier.go).
+	resolveClosedAdapterMarkers(outputFileNames)
 }
 
 // THE VALUE FORM. A value adapter class (go2cs-gen's value route: a struct from another assembly,
@@ -1044,7 +1102,7 @@ func valueAdapterNameMarkerIdentity(payload string) string {
 // `lib_RealᴠI`, ONE class name: they group, and the foreign one is qualified. An arity in the key
 // would split them into two groups and leave both bare (CS0102). One struct converted to two
 // instantiations of ONE generic interface counts as one interface in its group, so it is not
-// qualified and composes one name twice: CS0102, the pointer adapter's ruled behaviour. go2cs-gen's
+// qualified, and the second record's number separates the names (closedCarrier.go). go2cs-gen's
 // ValueAdapterGroupKey (ImplementGenerator.cs) keys the same way.
 func valueAdapterGroupKey(structBase string, interfaceTypeName string) string {
 	return adapterStructKey(structBase) + ValueAdapterInfix + adapterInterfaceSimpleName(stripAdapterInterfaceTypeArgs(interfaceTypeName))

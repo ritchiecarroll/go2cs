@@ -123,7 +123,7 @@ internal static void nested() {
     (_, b) = s._<slice<array<nint>>>(ᐧ, 2);
     report("nil [][3]int", a, b);
 
-    s = slice<slice<array<nint>>>([GoReflect.WithElemDims(new array<nint>[]{array<nint>(3, [1])}.slice(), 3)]);
+    s = (slice<slice<array<nint>>>([GoReflect.WithElemDims(new array<nint>[]{array<nint>(3, [1])}.slice(), 3)])).OrTypedNil(3L);
     (_, a) = s._<slice<slice<array<nint>>>>(ᐧ, 3);
     (_, b) = s._<slice<slice<array<nint>>>>(ᐧ, 2);
     report("[][][3]int", a, b);
@@ -319,7 +319,7 @@ internal static bool kind<T, Tᴀ>(any v)
 private sealed class ᴀ2_2 : IGoArrayDims { public static nint[] Dims { get; } = [2, 2]; }
 
 internal static void deep() {
-    box b = GoReflect.WithElemKeyDims(slice<slice<map<array<nint>, ж<array<nint>>>>>([default, GoReflect.WithElemKeyDims([default, GoReflect.WithMapKeyDims(GoReflect.WithMapElemDims(new map<array<nint>, ж<array<nint>>>{[array<nint>(2, [1])] = Ꮡ(array<nint>([4, 5, 6]))}, 3), 2)], 2)]), 2);
+    box b = (GoReflect.WithElemKeyDims(slice<slice<map<array<nint>, ж<array<nint>>>>>([default, GoReflect.WithElemKeyDims([default, GoReflect.WithMapKeyDims(GoReflect.WithMapElemDims(new map<array<nint>, ж<array<nint>>>{[array<nint>(2, [1])] = Ꮡ(array<nint>([4, 5, 6]))}, 3), 2)], 2)]), 2)).OrTypedNil(3L);
     var (_, a) = b._<slice<slice<map<array<nint>, ж<array<nint>>>>>>(ᐧ, keyDims: [2], 3);
     var (_, c) = b._<slice<slice<map<array<nint>, ж<array<nint>>>>>>(ᐧ, keyDims: [2], 4);
     var (_, d) = b._<slice<slice<map<array<nint>, ж<array<nint>>>>>>(ᐧ, keyDims: [1], 3);

@@ -88,18 +88,18 @@ internal static void attach⁔(/*this*/ ж<Func> Ꮡfn, ж<op> Ꮡx) {
     fn.ops = append(fn.ops, Ꮡx);
 }
 
-public static T Arg<W, T>(ж<Func> Ꮡfn)
-    where W : wrap<T>
+public static T Arg<W, T, WΔwrap>(ж<Func> Ꮡfn)
     where T : Word
+    where WΔwrap : struct, wrapΔshape<W, T>
 {
     ref var fn = ref Ꮡfn.DerefOrNull();
 
     ref var loc = ref heap<locReg>(new locReg(cls: regClassGP, reg: fn.nArgs), out var Ꮡloc);
     fn.nArgs++;
     W x = builtin.GoZero<W>();
-    var o = Ꮡ(new op(Δop: "arg", kind: x.kind(), c: loc));
+    var o = Ꮡ(new op(Δop: "arg", kind: WΔwrap.kind(x), c: loc));
     Ꮡfn.attach(o);
-    return x.wrap(o);
+    return WΔwrap.wrap(x, o);
 }
 
 public static void Return(params ꓸꓸꓸValue resultsʗp) {

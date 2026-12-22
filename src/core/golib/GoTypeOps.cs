@@ -103,6 +103,8 @@ public sealed class GoTypeOps<T> : IGoTypeOps, GoTypeOps.IDimsBox, GoTypeOps.ISh
     object GoTypeOps.IDimsBox.NewBoxOfDims(object? value, long[] dims, long[]? keyDims) =>
         BoxShape<T>.Slotted ? NewBox(value) : new ArrayDimsBox<T>(value is null ? default(T)! : (T)value, dims, keyDims);
 
+    bool GoTypeOps.IDimsBox.ZeroIsBuilt => builtin.ZeroIsConstructed<T>();
+
     object? GoTypeOps.ISharedArrayBoxes.NewSharedArrayBox(object root, in SharedElements elements) => SharedArrayBox<T>.TryOver(root, elements);
 
     /// <inheritdoc/>
@@ -211,6 +213,12 @@ public interface IGoMethodSet
     {
         /// <summary>A fresh heap box holding <paramref name="value"/> that carries <paramref name="dims"/> and <paramref name="keyDims"/>.</summary>
         object NewBoxOfDims(object? value, long[] dims, long[]? keyDims);
+
+        /// <summary>
+        /// Whether the type's Go zero must be built (<see cref="builtin.ZeroIsConstructed{T}"/>). A struct may carry the
+        /// construction hook and not need it: <c>Box[int]</c> carries it because <c>Box[T]</c> does.
+        /// </summary>
+        bool ZeroIsBuilt { get; }
     }
 
     /// <summary>

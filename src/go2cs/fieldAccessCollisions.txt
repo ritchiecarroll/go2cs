@@ -38,6 +38,7 @@ PrintPointer
 ReadPointerWord
 ReferentObject
 Reinterpret
+ReinterpretOtherLengths
 ReinterpretUnaliased
 slice
 StorageKind

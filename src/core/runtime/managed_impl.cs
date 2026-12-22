@@ -2577,12 +2577,13 @@ partial class runtime_package
     // A converted function's Go name. The converter emits Go's `main` as C#'s entry point `Main` (in any
     // package, receiver-less functions only) and shadows a Go function that is itself named `Main` to
     // `ΔMain`, so a static, parameterless, non-extension `Main` is Go's `main`, which every frame,
-    // FuncForPC and function-literal name in package main spells.
+    // FuncForPC and function-literal name in package main spells. Any other name is read without the converter's
+    // Δ rename marker (`ΔInvoke`, `ΔMain`), or from the [GoName] stamp of a function Go itself names with one.
     private static string goFunctionName(System.Reflection.MethodBase method) =>
         method.Name == "Main" && method.IsStatic && method.GetParameters().Length == 0 &&
         !method.IsDefined(typeof(System.Runtime.CompilerServices.ExtensionAttribute), inherit: false)
             ? "main"
-            : glyphMethodGoName(method) ?? method.Name;
+            : GoNameAttribute.GoNameOf(method, glyphMethodGoName(method));
 
     // A Go method in the suffix form (the converter's GlyphMethodSuffix, owner ruling 2026-11-21) has its BODY as a plain
     // static `<name>⁔` in the package class, its receiver the first parameter, and the Go-named extension method in its
@@ -3270,15 +3271,18 @@ partial class runtime_package
             receiver = referent;
         }
 
-        string name = receiver.Name;
-
-        // A generic type's CLR name carries its arity after a backtick (G`1); Go writes G[...].
-        int arity = name.IndexOf('`');
-
-        if (arity >= 0)
-            name = string.Concat(name.AsSpan(0, arity), "[...]");
+        string name = goTypeName(receiver);
 
         return pointer ? $"(*{name})" : name;
+    }
+
+    // A converted type's Go name as a frame spells it: without the converter's Δ rename marker, and a generic
+    // type's CLR arity, after a backtick (G`1), as Go's G[...].
+    private static string goTypeName(Type type)
+    {
+        int arity = type.Name.IndexOf('`');
+
+        return arity < 0 ? GoNameAttribute.GoNameOf(type) : GoNameAttribute.GoNameOf(type, type.Name[..arity]) + "[...]";
     }
 
     // The T of an IPointer<T>, or null when the type is not a pointer box.
@@ -6386,13 +6390,7 @@ partial class runtime_package
                 if (map.TargetMethods[i] != implementation)
                     continue;
 
-                string name = contract.Name;
-                int arity = name.IndexOf('`');
-
-                if (arity >= 0)
-                    name = string.Concat(name.AsSpan(0, arity), "[...]");
-
-                return $"{importPath}.{name}.{map.InterfaceMethods[i].Name}";
+                return $"{importPath}.{goTypeName(contract)}.{GoNameAttribute.GoNameOf(map.InterfaceMethods[i])}";
             }
         }
 

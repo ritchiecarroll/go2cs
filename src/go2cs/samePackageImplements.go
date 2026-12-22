@@ -70,8 +70,8 @@ import (
 //     cannot be a partial struct, so ImplementGenerator emits an adapter CLASS for it instead; a
 //     consumer trusting THAT record hands a bare delegate to an interface slot (CS0029 — net/http's
 //     HandlerFunc → ΔHandler). This is the declaring-side half of valueRecordRealizesAsPartialStruct.
-//   - Neither side is GENERIC. A type argument cannot appear in an assembly-attribute type argument
-//     (CS0246), the same exclusion convertToInterfaceType's targetIsOpenGeneric makes.
+//   - A pair with a GENERIC side takes the VALUE form alone, and only where one record can state it for every
+//     instantiation: see recordSamePackageGenericImplements.
 //   - Both sides are declared in a file this run actually CONVERTS. go/packages and the converter's
 //     own build-constraint evaluator agree on nearly every file, but a record naming a type no
 //     emitted file declares is CS0246, and a package scope holds every file's declarations.
@@ -119,6 +119,7 @@ func recordSamePackageImplements(fset *token.FileSet, packageTypes *types.Packag
 	}
 
 	var targets, interfaces, constraints []*types.Named
+	var genericTargets, genericInterfaces []*types.Named
 
 	// Scope names arrive sorted, so the record order — and therefore any state a record claims — is
 	// deterministic across runs.
@@ -133,7 +134,21 @@ func recordSamePackageImplements(fset *token.FileSet, packageTypes *types.Packag
 
 		named, ok := typeName.Type().(*types.Named)
 
-		if !ok || (named.TypeParams() != nil && named.TypeParams().Len() > 0) {
+		if !ok {
+			continue
+		}
+
+		if named.TypeParams().Len() > 0 {
+			switch underlying := named.Underlying().(type) {
+			case *types.Interface:
+				if typeName.Exported() && underlying.NumMethods() > 0 && underlying.IsMethodSet() {
+					genericInterfaces = append(genericInterfaces, named)
+				}
+			case *types.Signature:
+			default:
+				genericTargets = append(genericTargets, named)
+			}
+
 			continue
 		}
 
@@ -162,7 +177,7 @@ func recordSamePackageImplements(fset *token.FileSet, packageTypes *types.Packag
 		targets = append(targets, named)
 	}
 
-	if len(targets) == 0 || len(interfaces) == 0 && len(constraints) == 0 {
+	if len(targets)+len(genericTargets) == 0 || len(interfaces)+len(genericInterfaces)+len(constraints) == 0 {
 		return
 	}
 
@@ -170,6 +185,7 @@ func recordSamePackageImplements(fset *token.FileSet, packageTypes *types.Packag
 	// file's emission state. It never visits a file and its output builders stay empty.
 	visitor := newFileVisitor(fset, packageTypes, info, options, globalIdentNames, globalScope, map[types.Object]bool{}, newFileEntry(nil, "", false))
 	recordSamePackageImplementerConstraints(visitor, targets, constraints, packageTypes)
+	recordSamePackageGenericImplements(visitor, targets, genericTargets, interfaces, genericInterfaces, packageTypes)
 
 	for _, target := range targets {
 		// One pointer instance per target: types.Implements and getFullyQualifiedTypeName both read
@@ -240,8 +256,8 @@ func recordSamePackageImplements(fset *token.FileSet, packageTypes *types.Packag
 }
 
 // samePackageImplementsByValue reports whether named's package gives it a VALUE record for iface, which it declares too:
-// the pairs recordSamePackageImplements records, read from the types alone, so an importer finds the same answer whether
-// or not it has read that package's records.
+// the pairs recordSamePackageImplements and recordSamePackageGenericImplements record, read from the types alone, so an
+// importer finds the same answer whether or not it has read that package's records.
 func samePackageImplementsByValue(named, iface *types.Named) bool {
 	pkg := named.Obj().Pkg()
 
@@ -249,7 +265,7 @@ func samePackageImplementsByValue(named, iface *types.Named) bool {
 		return false
 	}
 
-	if named.TypeParams().Len() > 0 || iface.TypeParams().Len() > 0 || named.Obj().Parent() != pkg.Scope() {
+	if named.Obj().Parent() != pkg.Scope() {
 		return false
 	}
 
@@ -259,8 +275,197 @@ func samePackageImplementsByValue(named, iface *types.Named) bool {
 
 	methods, ok := iface.Underlying().(*types.Interface)
 
-	return ok && methods.NumMethods() > 0 && methods.IsMethodSet() && types.Implements(named, methods) &&
-		generatorCanForwardMethodSet(named, methods, pkg)
+	if !ok || methods.NumMethods() == 0 || !methods.IsMethodSet() || !types.Implements(named, methods) ||
+		!generatorCanForwardMethodSet(named, methods, pkg) {
+		return false
+	}
+
+	// A generic side is recorded over the definition, for every instance at once.
+	definition := overOwnTypeParams(named)
+
+	if iface.TypeParams().Len() > 0 {
+		return samePackageGenericRecord(iface.Origin(), definition, pkg) != nil
+	}
+
+	return types.Implements(definition, methods)
+}
+
+// samePackageGenericRecord is the instance of a generic interface one record of pkg can state for definition, a type over
+// its own type parameters, or nil: see recordSamePackageGenericImplements.
+func samePackageGenericRecord(iface, definition *types.Named, pkg *types.Package) *types.Named {
+	instance := interfaceInstanceOf(iface, definition, pkg)
+
+	if instance == nil || definition.TypeParams().Len() == 0 {
+		return instance
+	}
+
+	for i := range instance.TypeArgs().Len() {
+		if _, isParam := instance.TypeArgs().At(i).(*types.TypeParam); !isParam {
+			return nil
+		}
+	}
+
+	return instance
+}
+
+// recordSamePackageGenericImplements records the VALUE pairs with a generic side. An importer that gives a value type of
+// this package as a type argument, under a constraint of this package, needs the C# struct to implement the interface,
+// and only this assembly can say so: `lib.Reduce[lib.M](1, 2)`, with `Reduce[L Merger[E], E any]` and M's
+// `Merge(a, b int) int`, was CS0315.
+//
+// The interface's type arguments are the ones the type's own methods fix (interfaceInstanceOf). One record must then
+// state the pair for every instantiation, which leaves three shapes: a plain type at a closed instance
+// (`GoImplement<M, Merger<nint>>`), a generic type at a plain interface (`GoImplement(typeof(G<>), typeof(Plain))`), and
+// a generic type at an interface over its own parameters (`GoImplement(typeof(GG<>), typeof(Merger<>))`). An argument
+// built from the parameters (`Merger[map[K]V]`) has no definition record and stays out, and so does an interface that
+// carries a shape witness, whose pairs the witness selection decides.
+//
+// The pointer form stays out as well: a pointer to a generic type is converted through an adapter the importer mints.
+func recordSamePackageGenericImplements(visitor *Visitor, targets, genericTargets, interfaces, genericInterfaces []*types.Named, packageTypes *types.Package) {
+	record := func(target, iface *types.Named) {
+		methods, ok := iface.Underlying().(*types.Interface)
+
+		if ok && types.Implements(target, methods) && generatorCanForwardMethodSet(target, methods, packageTypes) {
+			visitor.convertToInterfaceType(iface, target, "")
+		}
+	}
+
+	for _, target := range targets {
+		for _, iface := range genericInterfaces {
+			if instance := samePackageGenericRecord(iface, target, packageTypes); instance != nil {
+				record(target, instance)
+			}
+		}
+	}
+
+	for _, definition := range genericTargets {
+		target := overOwnTypeParams(definition)
+
+		// The record names the type's own witness parameters too (`Flip<,,>`), which are in scope as in its declaration.
+		visitor.shapeWitnessTypeOwner = definition
+
+		for _, iface := range interfaces {
+			record(target, iface)
+		}
+
+		for _, iface := range genericInterfaces {
+			if instance := samePackageGenericRecord(iface, target, packageTypes); instance != nil {
+				record(target, instance)
+			}
+		}
+	}
+
+	visitor.shapeWitnessTypeOwner = nil
+}
+
+// interfaceInstanceOf returns the generic interface at the type arguments target's own methods fix, or nil where a
+// method is missing, two methods fix different arguments, a parameter is fixed by none, or an argument does not meet
+// its constraint. It is Go's inference of a type argument from a method set.
+func interfaceInstanceOf(iface, target *types.Named, pkg *types.Package) *types.Named {
+	if shapeWitnessArity(iface.Obj()) != 0 {
+		return nil
+	}
+
+	methods, ok := iface.Underlying().(*types.Interface)
+
+	if !ok {
+		return nil
+	}
+
+	bound := make([]types.Type, iface.TypeParams().Len())
+
+	for i := range methods.NumMethods() {
+		method := methods.Method(i)
+		found, _, _ := types.LookupFieldOrMethod(target, false, pkg, method.Name())
+		implementation, ok := found.(*types.Func)
+
+		if !ok || !unifyTypeParams(method.Type(), implementation.Type(), iface.TypeParams(), bound) {
+			return nil
+		}
+	}
+
+	for _, arg := range bound {
+		if arg == nil {
+			return nil
+		}
+	}
+
+	instance, err := types.Instantiate(nil, iface, bound, true)
+
+	if err != nil {
+		return nil
+	}
+
+	return instance.(*types.Named)
+}
+
+// unifyTypeParams matches pattern, a type over params, against actual and stores what each parameter stands for in
+// bound. It reports false where the two shapes differ or a parameter would stand for two types. A shape it does not
+// take apart must be identical, so a parameter inside one leaves the pair unmatched rather than guessed.
+func unifyTypeParams(pattern, actual types.Type, params *types.TypeParamList, bound []types.Type) bool {
+	pattern, actual = types.Unalias(pattern), types.Unalias(actual)
+
+	if param, ok := pattern.(*types.TypeParam); ok {
+		for i := range params.Len() {
+			if params.At(i) != param {
+				continue
+			}
+
+			if bound[i] == nil {
+				bound[i] = actual
+			}
+
+			return types.Identical(bound[i], actual)
+		}
+	}
+
+	each := func(count, actualCount int, at, actualAt func(int) types.Type) bool {
+		if count != actualCount {
+			return false
+		}
+
+		for i := range count {
+			if !unifyTypeParams(at(i), actualAt(i), params, bound) {
+				return false
+			}
+		}
+
+		return true
+	}
+
+	switch p := pattern.(type) {
+	case *types.Pointer:
+		a, ok := actual.(*types.Pointer)
+		return ok && unifyTypeParams(p.Elem(), a.Elem(), params, bound)
+	case *types.Slice:
+		a, ok := actual.(*types.Slice)
+		return ok && unifyTypeParams(p.Elem(), a.Elem(), params, bound)
+	case *types.Array:
+		a, ok := actual.(*types.Array)
+		return ok && p.Len() == a.Len() && unifyTypeParams(p.Elem(), a.Elem(), params, bound)
+	case *types.Chan:
+		a, ok := actual.(*types.Chan)
+		return ok && p.Dir() == a.Dir() && unifyTypeParams(p.Elem(), a.Elem(), params, bound)
+	case *types.Map:
+		a, ok := actual.(*types.Map)
+		return ok && unifyTypeParams(p.Key(), a.Key(), params, bound) && unifyTypeParams(p.Elem(), a.Elem(), params, bound)
+	case *types.Tuple:
+		a, ok := actual.(*types.Tuple)
+		return ok && each(p.Len(), a.Len(), func(i int) types.Type { return p.At(i).Type() },
+			func(i int) types.Type { return a.At(i).Type() })
+	case *types.Signature:
+		a, ok := actual.(*types.Signature)
+		return ok && p.Variadic() == a.Variadic() && unifyTypeParams(p.Params(), a.Params(), params, bound) &&
+			unifyTypeParams(p.Results(), a.Results(), params, bound)
+	case *types.Named:
+		a, ok := actual.(*types.Named)
+
+		if ok && p.TypeArgs().Len() > 0 && p.Origin() == a.Origin() {
+			return each(p.TypeArgs().Len(), a.TypeArgs().Len(), p.TypeArgs().At, a.TypeArgs().At)
+		}
+	}
+
+	return types.Identical(pattern, actual)
 }
 
 // pointerRecordIsPubliclyRealizable reports whether a speculative POINTER record would name an

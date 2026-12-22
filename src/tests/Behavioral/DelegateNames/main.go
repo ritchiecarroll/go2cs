@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 
+	"go2cs/DelegateNames/alias"
 	"go2cs/DelegateNames/lib"
 )
 
@@ -96,4 +97,6 @@ func main() {
 	fmt.Println(lm.Invoke("d"), lm.Target())
 
 	more(h)
+	alias.Run()
+	names()
 }

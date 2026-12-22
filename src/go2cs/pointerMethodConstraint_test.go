@@ -134,7 +134,7 @@ func Use() {
 	_ = Inline[Ref]("b")
 	_ = MethodValue[Ref]("c")
 	_ = ToInterface[Ref]("d")
-	_ = Named[Pair[int]]("e") // REFUSED generic-pointer
+	_ = Named[Pair[int]]("e") // ALLOWED generic-pointer
 	var r Ref
 	Narrower[Ref](&r)
 	Unmapped[Ref](&r)
@@ -207,15 +207,14 @@ func TestPointerMethodIdiomIsSelectedAndRefusedOnlyWhereStageOneStops(t *testing
 	sort.Strings(selected)
 
 	if fmt.Sprint(selected) != fmt.Sprint([]string{"Concrete", "Inline", "MethodValue", "Named", "Narrower", "Repeated", "ToInterface", "Unmapped", "convOne", "pairOne", "setOnly"}) {
-		t.Errorf("selected %v, want both spellings, the two refused bodies and the forwarding functions", selected)
+		t.Errorf("selected %v, want both spellings, the method-value and interface bodies and the forwarding functions", selected)
 	}
 
 	if refusal == nil {
-		t.Fatal("no site was refused; the fixture holds four refused shapes")
+		t.Fatal("no site was refused; the fixture holds three refused shapes")
 	}
 
 	reasons := map[string]string{
-		"REFUSED generic-pointer":  "is not to a non-generic named type this package can name",
 		"REFUSED unmapped-forward": "forwards a witness for",
 		"REFUSED concrete-forward": "forwards a witness for",
 		"REFUSED repeated-forward": "forwards a witness for",

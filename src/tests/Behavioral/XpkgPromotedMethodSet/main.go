@@ -12,6 +12,7 @@
 //   - Shadow, OuterFS: a field hides a deeper method of its name.
 //   - HideC: an embedded interface's method collides with an embedded struct's.
 //   - Mixed: a same-package hop first, then a cross-package one, beside a package var `Name`.
+//   - levels.go: value embeds and generic structs above the embed of another package.
 //   - TT: the hand-written testing.T methods, promoted through a pointer embed.
 package main
 
@@ -243,4 +244,5 @@ func main() {
 
 		return fmt.Sprint(p.Ping())
 	})
+	levels()
 }

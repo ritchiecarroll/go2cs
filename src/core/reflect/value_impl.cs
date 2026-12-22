@@ -641,7 +641,7 @@ public static Value Index(this Value v, nint i) {
     if (k == reflect_package.Slice && elemType is not null) {
         object? liveSlice = v.live;
         if (liveSlice is not IArray sliceArr || (nuint)i >= (nuint)sliceArr.Length) {
-            throw panic("reflect: array index out of range");
+            throw panic("reflect: slice index out of range");
         }
         // A slice has no length of its own, so its carried dims ARE its element's and pass down
         // unshifted (abi.Elem's rule): `[][4]bool`'s element reads `[4]bool`, not the erased `[]bool`.
@@ -960,6 +960,8 @@ public static void SetLen(this Value v, nint n) {
         throw panic("reflect: slice length out of range in SetLen");
     }
     object window = GoReflect.SliceWindow(live, elemType, 0, n);
+    // Elements Grow made while their array length was not known (json's array decoder grows, then sets the length).
+    GoReflect.RefuseUnsizedElements(window, s.Length, n);
     if (!GoReflect.TryConvertTo(window, slotType, out object? converted)) {
         throw panic("reflect: SetLen window is not assignable to the slice slot");
     }
@@ -2286,6 +2288,7 @@ public static Value MakeSlice(Type typ, nint len, nint cap) {
     // result carries the descriptor's dims as Zero's does, so an element reads `[4]bool`, not `[]bool`.
     object made = GoReflect.MakeContainer(st, len, cap);
     GoReflect.FillElementZeros(made, arrayDimsOfReflectType(typ.Elem()));
+    GoReflect.RefuseUnsizedElements(made, 0, len);
     // The slice also RECORDS its element dims on the new backing, for a TypeOf with no element in hand -- what the
     // converter's `make([][4]int32, n)` emission does with GoReflect.WithElemDims (slice-array-addr-dims M3, 2026-12-07;
     // train 32 union: G4's fill above is kept, M3's own fill is dropped as its duplicate).
@@ -2441,11 +2444,14 @@ public static Value MakeMapWithSize(Type typ, nint n) {
     if (st is null || GoReflect.KindOf(st) != GoReflect.Map) {
         throw panic("reflect.MakeMapWithSize of non-map type");
     }
-    // The made map records its key dims as the converter's map creations do, so the value names its type's descriptor.
+    // The made map records its key and element dims as the converter's map creations do, so the value names its type's
+    // descriptor.
     object made = GoReflect.MakeContainer(st, n);
     nint[]? keyDims = keyDimsOfReflectType(typ);
+    nint[]? elemDims = arrayDimsOfReflectType(typ);
     GoReflect.RecordMapKeyDims(made, keyDims);
-    return makeTypedValue(made, st, null, default, GoChanDir.Unstamped, keyDims);
+    GoReflect.RecordMapElemDims(made, elemDims);
+    return makeTypedValue(made, st, elemDims, default, GoChanDir.Unstamped, keyDims);
 }
 
 } partial class reflectᴛValue {

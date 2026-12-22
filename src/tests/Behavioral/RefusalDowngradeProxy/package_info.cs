@@ -14,6 +14,9 @@
 
 using go;
 using static go.main_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // For encountered type alias declarations, e.g., `type Table = map[string]int`,
 // go2cs code converter will generate a `global using` statement for the alias in
@@ -36,8 +39,9 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement<Node, Tree<Node>>(ConstraintProxy = true)]
-[assembly: GoRefusalDowngraded("GO2CS2002", "main.go:33", "Walk[*Node] needs a C# constraint proxy for Tree, and the proxy cannot forward Tree.Children (returns []N): in Go those values share the element's own storage, while each proxy is a separate C# object, so a forwarded copy would break that sharing. go2cs refuses this instantiation; a value element (not a pointer) converts")]
+[assembly: GoImplement<Node, Tree<NodeжTree>>(ConstraintProxy = true)]
+[assembly: GoRefusalDowngraded("GO2CS2002", "main.go:25", "Forest[*Node] needs a C# constraint proxy for Tree, and the proxy cannot forward Tree.Children (returns []N): in Go those values share the element's own storage, while each proxy is a separate C# object, so a forwarded copy would break that sharing. go2cs refuses this instantiation; a value element (not a pointer) converts")]
+[assembly: GoRefusalDowngraded("GO2CS2002", "main.go:38", "Walk[*Node] needs a C# constraint proxy for Tree, and the proxy cannot forward Tree.Children (returns []N): in Go those values share the element's own storage, while each proxy is a separate C# object, so a forwarded copy would break that sharing. go2cs refuses this instantiation; a value element (not a pointer) converts")]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -51,10 +55,12 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABAmgpbCgoK4goKCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABgugoKWwoKCuIKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
+
+using static go.main_package;
 
 [GoPackage("main")]
 public static partial class main_package
@@ -67,6 +73,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     public partial interface Tree<N> {}
+    public partial struct Forest<N> {}
     public partial struct Node {}
     // </TypeAccessibility>
 
@@ -88,4 +95,17 @@ public static partial class main_package
 // in Go's declaration order.
 
 // <MethodHolders>
+[GoMethodHost(typeof(main_package.Node)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛNode;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class mainᴛNode {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this ref Node n) => main_package.Name⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<ж<Node>> Children(this ref Node n) => main_package.Children⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Forest<NodeжTree>> Forest(this ref Node n) => main_package.Forest⁔(ref n);
+}
+// </MethodForwarders>

@@ -11,6 +11,7 @@ package main
 import (
 	"fmt"
 	"go/ast"
+	"go/constant"
 	"go/token"
 	"go/types"
 	"strings"
@@ -27,10 +28,10 @@ import (
 //	(*[N]E)(p)      @unsafe.Pointer.ToArray<E>(p, N)
 //	f[i], (*f)[i]   f.ElementRef(i)        f a local bound by the door and never re-pointed
 //
-// Over Go memory ToArray answers what To answers, so only the refusal over C memory changes. The door takes an
-// UNNAMED array whose element holds no reference in go2cs's model; a named array (4.5's sibling box kind), an
-// element that holds a reference, a FromRef operand (4.6) and every conversion another route renders whole keep the
-// pointer conversion. The whole-array forms through a kept local (`*f` read for its value, a range over it) are not
+// Over Go memory ToArray answers what To answers, at N elements: a `*[16]byte` over a [32]byte is a window of 16. The
+// door takes an UNNAMED array whose element holds no reference in go2cs's model. An element that holds one takes the
+// second door, keptArrayOfReferencesEmission. A named array (4.5's sibling box kind), a FromRef operand (4.6) and
+// every conversion another route renders whole keep the pointer conversion. The whole-array forms through a kept local (`*f` read for its value, a range over it) are not
 // taken; `*f = v` already stores through the native box (array<T>.Assign).
 
 // keptArrayDoor is golib's door for the kept conversion.
@@ -60,6 +61,41 @@ func (v *Visitor) keptArrayDoorEmission(callExpr *ast.CallExpr, arg ast.Expr, po
 	elem := pointee[len(arrayPrefix) : len(pointee)-1]
 
 	return fmt.Sprintf("%s<%s>(%s, %s)", keptArrayDoor, elem, expr, csNintLiteral(length)), true
+}
+
+// keptArrayOfReferencesDoor is golib's door for the conversion whose element holds a reference.
+const keptArrayOfReferencesDoor = "@unsafe.Pointer.ToArrayOf"
+
+// keptArrayOfReferencesEmission renders `(*[N]E)(p)`, p an unsafe.Pointer and E an element that holds a reference in
+// go2cs's model, with the lengths of the Go type: `ToArrayOf<E>(p, N)`, and `ToArrayOf<array<byte>>(p, 2, 4)` for a
+// `*[2][4]byte`. array<E> is one C# type for every length, so the pointer conversion `To<array<E>>(p)` answered a
+// pointer to a [3]string as the `*[2]string` it was converted to, 3 long. No native window is opened for such an
+// element, so an index through the local keeps `f.Value[i]` (isKeptArrayDoorLocal).
+func (v *Visitor) keptArrayOfReferencesEmission(callExpr *ast.CallExpr, arg ast.Expr, pointee, expr string) (string, bool) {
+	const arrayPrefix = "array<"
+
+	if strings.Contains(expr, "FromRef(") || !strings.HasPrefix(pointee, arrayPrefix) || !strings.HasSuffix(pointee, ">") {
+		return "", false
+	}
+
+	ptr, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Pointer)
+
+	if !ok || v.arrayPointerConversionKeepsItsRoute(callExpr) {
+		return "", false
+	}
+
+	var lengths strings.Builder
+
+	for arr, ok := types.Unalias(ptr.Elem()).(*types.Array); ok; arr, ok = types.Unalias(arr.Elem()).(*types.Array) {
+		lengths.WriteString(", ")
+		lengths.WriteString(csNintLiteral(arr.Len()))
+	}
+
+	if lengths.Len() == 0 {
+		return "", false
+	}
+
+	return fmt.Sprintf("%s<%s>(%s%s)", keptArrayOfReferencesDoor, pointee[len(arrayPrefix):len(pointee)-1], expr, lengths.String()), true
 }
 
 // keptArrayDoorLength answers N for a conversion the door may take: the target is a pointer to an UNNAMED array
@@ -183,4 +219,117 @@ func (v *Visitor) localBoundBy(obj types.Object, accepts func(ast.Expr) bool) bo
 	})
 
 	return binds
+}
+
+// slicesOfOtherArrayLengths reports a conversion between pointers to two slice types whose elements are unnamed
+// arrays that differ in a length: one C# type, two Go types.
+func (v *Visitor) slicesOfOtherArrayLengths(arg, conversion ast.Expr) bool {
+	src, _, target := v.pointerConversionSource(conversion.(*ast.CallExpr), arg)
+
+	if src == nil {
+		return false
+	}
+
+	srcPtr, ok := types.Unalias(v.info.TypeOf(src)).(*types.Pointer)
+
+	if !ok || target == nil {
+		return false
+	}
+
+	srcSlice, srcOk := types.Unalias(srcPtr.Elem()).(*types.Slice)
+	targetSlice, targetOk := types.Unalias(target.Elem()).(*types.Slice)
+
+	return srcOk && targetOk && arrayLengthsDiffer(srcSlice.Elem(), targetSlice.Elem())
+}
+
+// arrayLengthsDiffer reports whether two types that are arrays level by level differ in a length.
+func arrayLengthsDiffer(a, b types.Type) bool {
+	aArr, aOk := types.Unalias(a).(*types.Array)
+	bArr, bOk := types.Unalias(b).(*types.Array)
+
+	return aOk && bOk && (aArr.Len() != bArr.Len() || arrayLengthsDiffer(aArr.Elem(), bArr.Elem()))
+}
+
+// outerArrayArgument renders the last argument of `array<T>.AliasPointer(p, N, outer: n)` where p is `&m[i][j]`, m[i] an
+// array inside an array or a slice of n arrays, and N elements from j on pass the end of m[i]; "" otherwise. Go's array
+// goes on into m[i+1], whose storage is another one here, so golib refuses such a view by name. An N larger than all of
+// m is the promise `(*[1 << 16]T)(unsafe.Pointer(&m[i][0]))[:n:n]` makes, and keeps the elements there are: with m an
+// array the converter knows, and with m a slice golib asks its length. A slice that is no plain variable is not
+// evaluated a second time, and keeps the clamped view. So does a conversion that is indexed, or sliced up to a bound,
+// where it is written: an index or a bound past the clamped view panics there, and one inside it is right.
+func (v *Visitor) outerArrayArgument(conversion *ast.CallExpr, p ast.Expr, length int64) string {
+	if v.boundedArrayViews[conversion] {
+		return ""
+	}
+
+	address, ok := ast.Unparen(p).(*ast.UnaryExpr)
+
+	if !ok || address.Op != token.AND {
+		return ""
+	}
+
+	element, ok := ast.Unparen(address.X).(*ast.IndexExpr)
+
+	if !ok {
+		return ""
+	}
+
+	row, ok := ast.Unparen(element.X).(*ast.IndexExpr)
+
+	if !ok {
+		return ""
+	}
+
+	inner, ok := v.info.TypeOf(row).Underlying().(*types.Array)
+
+	if !ok {
+		return ""
+	}
+
+	// An index that is no constant may be the last one.
+	index := inner.Len() - 1
+
+	if tv := v.info.Types[element.Index]; tv.Value != nil {
+		index, _ = constant.Int64Val(constant.ToInt(tv.Value))
+	}
+
+	if index+length <= inner.Len() {
+		return ""
+	}
+
+	outer := v.info.TypeOf(row.X).Underlying()
+
+	if pointer, ok := types.Unalias(outer).(*types.Pointer); ok {
+		outer = pointer.Elem().Underlying()
+	}
+
+	switch outer := outer.(type) {
+	case *types.Array:
+		if length <= outer.Len()*inner.Len() {
+			return ", outer: " + csNintLiteral(outer.Len())
+		}
+	case *types.Slice:
+		if ident, ok := ast.Unparen(row.X).(*ast.Ident); ok {
+			return fmt.Sprintf(", outer: len(%s)", v.convExpr(ident, nil))
+		}
+	}
+
+	return ""
+}
+
+// markBoundedArrayView records the conversion operand is, or dereferences, as one used up to a bound (outerArrayArgument).
+func (v *Visitor) markBoundedArrayView(operand ast.Expr) {
+	operand = ast.Unparen(operand)
+
+	if star, ok := operand.(*ast.StarExpr); ok {
+		operand = ast.Unparen(star.X)
+	}
+
+	if call, ok := operand.(*ast.CallExpr); ok && len(call.Args) == 1 && v.info.Types[call.Fun].IsType() {
+		if v.boundedArrayViews == nil {
+			v.boundedArrayViews = make(map[*ast.CallExpr]bool)
+		}
+
+		v.boundedArrayViews[call] = true
+	}
 }
