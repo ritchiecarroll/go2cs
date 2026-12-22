@@ -1675,6 +1675,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 		lambdaContext := DefaultLambdaContext()
 		lambdaContext.isAssignment = true
+		lambdaContext.inferredDelegate = assignStmt.Tok == token.DEFINE
 
 		for i, lhs := range lhsExprs {
 			if i > 0 {
@@ -2484,6 +2485,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 		// `(nint i, var e) = (other.Len(), other.Front())`.
 		lambdaContext := DefaultLambdaContext()
 		lambdaContext.isAssignment = true
+		lambdaContext.inferredDelegate = assignStmt.Tok == token.DEFINE
 
 		result.WriteRune('(')
 
@@ -2585,6 +2587,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 			lambdaContext := DefaultLambdaContext()
 			lambdaContext.isAssignment = true
+			lambdaContext.inferredDelegate = assignStmt.Tok == token.DEFINE
 
 			// Same tuple-spread hoist as the single-declare block above: a `:=` whose RHS is a call
 			// wrapping a MULTI-VALUE call (`r := t.newRange(t.parseControl("range"))`) reaches THIS

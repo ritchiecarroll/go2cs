@@ -254,6 +254,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckArrayNaNEquality() => CheckTarget("ArrayNaNEquality");
 
     [TestMethod]
+    public void CheckAssertExactType() => CheckTarget("AssertExactType");
+
+    [TestMethod]
     public void CheckArrayOfCrossPackageType() => CheckTarget("ArrayOfCrossPackageType");
 
     [TestMethod]

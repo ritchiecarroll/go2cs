@@ -76,6 +76,8 @@
     <None Include="$(MSBuildThisFileDirectory)arrayCloneShadow_test.go" />
     <None Include="$(MSBuildThisFileDirectory)arrayDimsNilCargo.go" />
     <None Include="$(MSBuildThisFileDirectory)arrayDimsNilCargo_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)assertedArrayDims.go" />
+    <None Include="$(MSBuildThisFileDirectory)assertedArrayDims_test.go" />
     <None Include="$(MSBuildThisFileDirectory)arrayElementBoxReceiver_test.go" />
     <None Include="$(MSBuildThisFileDirectory)arrayLengthFold.go" />
     <None Include="$(MSBuildThisFileDirectory)arrayPointerDoorAnonStructElement_test.go" />

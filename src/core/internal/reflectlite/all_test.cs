@@ -1298,7 +1298,7 @@ partial struct S {
 public static void TestBigZero(ж<testing.T> t) {
     UntypedInt size = /* 1 << 10 */ 1024;
     array<byte> v = new(1024); /* size */
-    var z = reflectlite_internal_test_package.ToInterface(reflectlite_internal_test_package.Zero(ValueOf(v.Clone()).Type()))._<array<byte>>();
+    var z = reflectlite_internal_test_package.ToInterface(reflectlite_internal_test_package.Zero(ValueOf(v.Clone()).Type()))._<array<byte>>(1024);
     for (nint i = 0; i < size; i++) {
         if (z[i] != 0) {
             t.Fatalf("Zero object not all zero, index %d", i);

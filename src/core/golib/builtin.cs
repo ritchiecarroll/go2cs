@@ -3615,7 +3615,7 @@ public static partial class builtin
     {
         if (!typeof(T).IsInterface)
         {
-            if (typeof(T) != typeof(object) && target is T typed)
+            if (typeof(T) != typeof(object) && target is T typed && IsExactFunc(typed))
             {
                 value = AssertedCopy(typed);
                 return true;
@@ -3690,7 +3690,7 @@ public static partial class builtin
             return true;
         }
 
-        if (target is T typedTarget)
+        if (target is T typedTarget && IsExactFunc(typedTarget))
         {
             value = AssertedCopy(typedTarget);
             return true;
@@ -3749,7 +3749,7 @@ public static partial class builtin
         // wrapping a copy; a type assert back to the struct type (`s.(T)`) unwraps to that copy,
         // which is the interface value's Go dynamic value. Same placement and reasoning as the
         // pointer tier above.
-        if (isAdapter && target is IValueAdapter { Value: T wrapped })
+        if (isAdapter && target is IValueAdapter { Value: T wrapped } && IsExactFunc(wrapped))
         {
             value = AssertedCopy(wrapped);
             return true;
