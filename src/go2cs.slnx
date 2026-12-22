@@ -480,6 +480,7 @@
     <Project Path="tests/Behavioral/MethodExprArguments/MethodExprArguments.csproj" />
     <Project Path="tests/Behavioral/NamedConstComparedType/NamedConstComparedType.csproj" />
     <Project Path="tests/Behavioral/NamedFuncTupleResult/NamedFuncTupleResult.csproj" />
+    <Project Path="tests/Behavioral/NamedResultReadByDefer/NamedResultReadByDefer.csproj" />
     <Project Path="tests/Behavioral/NegativeConstOperand/NegativeConstOperand.csproj" />
     <Project Path="tests/Behavioral/NestedMapElementUpdate/NestedMapElementUpdate.csproj" />
     <Project Path="tests/Behavioral/NestedMapStore/NestedMapStore.csproj" />
