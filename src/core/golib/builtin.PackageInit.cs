@@ -110,7 +110,11 @@ public static partial class builtin
     /// Initializes converted Go packages in the given order, the packages they import first, before anything else of
     /// the caller runs: the converted-test host's counterpart of a Go program's entry point.
     /// </summary>
-    /// <param name="packageTypes">The packages' <c>&lt;name&gt;_package</c> classes, in Go's initialization order.</param>
+    /// <param name="packageTypes">
+    /// Answers the packages' <c>&lt;name&gt;_package</c> classes, in Go's initialization order. It is a function
+    /// because compiling a method that names a class of another module already runs that module's initializer: the
+    /// one that names them must not be compiled before the initializations are held back here.
+    /// </param>
     /// <remarks>
     /// Loading a package's module runs its module initializer, and .NET holds a lock on the module until that
     /// returns: a goroutine that an <c>init</c> function starts, and waits for, would stop at its first call into the
@@ -119,7 +123,8 @@ public static partial class builtin
     /// leave: it initializes as its module loads.
     /// </remarks>
     [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
-    public static void initPackages(params Type[] packageTypes)
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public static void initPackages(Func<Type[]> packageTypes)
     {
         ConcurrentQueue<Action> deferred = new();
 
@@ -127,7 +132,7 @@ public static partial class builtin
 
         try
         {
-            foreach (Type packageType in packageTypes)
+            foreach (Type packageType in packageTypes())
                 initPackage(packageType);
         }
         finally
