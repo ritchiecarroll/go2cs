@@ -134,7 +134,7 @@ func Use() {
 	_ = Inline[Ref]("b")
 	_ = MethodValue[Ref]("c")
 	_ = ToInterface[Ref]("d")
-	_ = Named[Pair[int]]("e") // REFUSED generic-pointer
+	_ = Named[Pair[int]]("e") // ALLOWED generic-pointer
 	var r Ref
 	Narrower[Ref](&r)
 	Unmapped[Ref](&r)
@@ -216,7 +216,6 @@ func TestPointerMethodIdiomIsSelectedAndRefusedOnlyWhereStageOneStops(t *testing
 
 	reasons := map[string]string{
 		"REFUSED method-value":     "needs a witness delegate",
-		"REFUSED generic-pointer":  "is not to a non-generic named type this package can name",
 		"REFUSED unmapped-forward": "forwards a witness for",
 		"REFUSED concrete-forward": "forwards a witness for",
 		"REFUSED repeated-forward": "forwards a witness for",

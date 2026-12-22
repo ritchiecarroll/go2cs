@@ -260,7 +260,8 @@ func refuseUnforwardableConstraintProxies(pkg *packages.Package) *constraintProx
 
 			interfaceName, iface, self, ok := selfReferentialConstraint(typeParams.At(i))
 
-			if !ok {
+			// A shape-witness position binds the box itself and needs no proxy (shapeWitness.go).
+			if !ok || shapeWitnessed(shapeWitnessOrigin(pkg.TypesInfo, ident), i) {
 				continue
 			}
 

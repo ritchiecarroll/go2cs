@@ -1,0 +1,94 @@
+namespace go;
+
+using fmt = fmt_package;
+using lib = SelfConstraintCrossPackage.lib_package;
+using SelfConstraintCrossPackage;
+
+partial class main_package {
+
+partial struct item {
+    internal nint n;
+}
+
+internal static bool Less(this ref item a, ж<item> Ꮡb) {
+    ref var b = ref Ꮡb.DerefOrNull();
+
+    return a.n < b.n;
+}
+
+partial struct dir {
+    internal nint size;
+    internal slice<ж<dir>> sub;
+}
+
+internal static slice<ж<dir>> Children(this ref dir d) { return d.sub; }
+internal static nint Weight(this ref dir d) { return d.size; }
+
+partial interface queue_T<T> /*dyn*/ {
+    bool Less(T _);
+}
+
+partial struct queue<T, TΔqueue_T, TΔlibꓸLesser>
+    where TΔqueue_T : struct, queue_TΔshape<T, T>
+    where TΔlibꓸLesser : struct, lib.LesserΔshape<T, T>
+{
+    /*embed*/ public SelfConstraintCrossPackage.lib_package.Heap<T, TΔlibꓸLesser> Heap;
+    internal map<@string, T> last;
+}
+
+internal partial interface biggest_T<T> /*dyn*/ {
+    bool Less(T _);
+}
+
+internal static T /*m*/ biggest<T, TΔbiggest_T>(slice<T> s)
+    where TΔbiggest_T : struct, biggest_TΔshape<T, T>
+{
+    T m = builtin.GoZero<T>();
+
+    m = s[0].ΔCopy();
+    foreach (var (_, vᴛ1) in range(s)) {
+        var v = vᴛ1.ΔCopy();
+
+        if (TΔbiggest_T.Less(m, v)) {
+            m = v;
+        }
+    }
+    return m;
+}
+
+partial struct num /*num:nint*/;
+
+internal static bool Less(this num a, num b) { return a < b; }
+
+internal static void main() {
+    var h = Ꮡ(new lib.Heap<ж<item>, lib.LesserΔshapeDyn<ж<item>, ж<item>>>());
+    foreach (var (_, vᴛ1) in range(slice<nint>([5, 3, 4]))) {
+        ref var n = ref heap(new nint(), out var Ꮡn);
+        n = vᴛ1;
+
+        h.Push(Ꮡ(new item(n)));
+    }
+    fmt.Println(h.Top().n, h.Items[1].n, len(h.Items));
+    var evalᴛ1 = lib.MinOf<ж<item>, lib.LesserΔshapeDyn<ж<item>, ж<item>>>(h.Items.ꓸꓸꓸ);
+    var evalᴛ2 = lib.MinOf<ж<item>, lib.LesserΔshapeDyn<ж<item>, ж<item>>>(Ꮡ(new item(9)), Ꮡ(new item(8)));
+    var evalᴛ3 = lib.Min<ж<item>, lib.LesserΔshapeDyn<ж<item>, ж<item>>>(h.Items[1], h.Items[2]);
+    fmt.Println(evalᴛ1.n, evalᴛ2.n, evalᴛ3.n);
+    var d = Ꮡ(new dir(1, [Ꮡ(new dir(2, default)), Ꮡ(new dir(3, slice<ж<dir>>([Ꮡ(new dir(4, default))])))]));
+    fmt.Println(lib.Sum<ж<dir>, lib.TreeΔshapeDyn<ж<dir>, ж<dir>>>(d));
+    var q = Ꮡ(new queue<ж<item>, itemжqueue_TΔshape, lib.LesserΔshapeDyn<ж<item>, ж<item>>>(last: new map<@string, ж<item>>{}));
+    q.of(queue<ж<item>, itemжqueue_TΔshape, lib.LesserΔshapeDyn<ж<item>, ж<item>>>.ᏑHeap).Push(Ꮡ(new item(2)));
+    var evalᴛ4 = q.of(queue<ж<item>, itemжqueue_TΔshape, lib.LesserΔshapeDyn<ж<item>, ж<item>>>.ᏑHeap).Top();
+    q.last["a"] = evalᴛ4;
+    q.last["a"].n++;
+    fmt.Println(q.of(queue<ж<item>, itemжqueue_TΔshape, lib.LesserΔshapeDyn<ж<item>, ж<item>>>.ᏑHeap).Top().n, q.Items[0] == q.last["a"]);
+    var evalᴛ5 = biggest<ж<item>, itemжbiggest_TΔshape>(h.Items);
+    var evalᴛ6 = biggest<num, biggest_TΔshapeOf<num, num>>(slice<num>([1, 4, 2]));
+    fmt.Println(evalᴛ5.n, evalᴛ6);
+    lib.Heap<num, lib.LesserΔshapeDyn<num, num>> hn = default;
+    hn.Push((num)2);
+    hn.Push((num)1);
+    var evalᴛ7 = lib.MinOf<num, lib.LesserΔshapeDyn<num, num>>(3, 2);
+    fmt.Println(hn.Items, evalᴛ7);
+}
+
+} // end main_package

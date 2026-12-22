@@ -42,15 +42,19 @@ func TestWarnFlagAllowsOnlyLoudCodes(t *testing.T) {
 	}
 }
 
-// The self-route GO2CS2002 shape: Tree.Children returns []N, which the constraint proxy cannot forward.
+// The self-route GO2CS2002 shape: Tree.Children returns []N, which the constraint proxy cannot forward. Forest names a type
+// whose own parameter is constrained by Tree, which keeps the constraint on the proxy instead of a shape witness.
 const warnSelfRouteFixture = `package main
 
 import "fmt"
 
-type Tree[N any] interface {
+type Tree[N Tree[N]] interface {
 	Name() string
 	Children() []N
+	Forest() *Forest[N]
 }
+
+type Forest[N Tree[N]] struct{ size int }
 
 type Node struct {
 	name string
@@ -59,6 +63,7 @@ type Node struct {
 
 func (n *Node) Name() string      { return n.name }
 func (n *Node) Children() []*Node { return n.kids }
+func (n *Node) Forest() *Forest[*Node] { return nil }
 
 func Walk[N Tree[N]](n N) {
 	fmt.Println("visit", n.Name())
@@ -76,7 +81,7 @@ func writeWarnFixture(t *testing.T, source string) string {
 	t.Helper()
 
 	dir := t.TempDir()
-	writeModuleFiles(t, dir, map[string]string{"go.mod": "module example/warn\n\ngo 1.23\n", "main.go": source})
+	writeModuleFiles(t, dir, map[string]string{"go.mod": "module example/warn\n\ngo 1.26\n", "main.go": source})
 
 	return dir
 }

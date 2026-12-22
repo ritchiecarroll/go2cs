@@ -2621,6 +2621,25 @@ func (v *Visitor) signatureTypeParams(funIdent *ast.Ident) *types.TypeParamList 
 	return sig.TypeParams()
 }
 
+// bindsBoxAt reports whether position i of the generic FUNCTION funIdent names takes a pointer type argument as its box,
+// with no proxy: a shape-witness position (shapeWitness.go), and one whose clause is elided (`keep[T Lesser[T]](a, b T)
+// []T`, which calls no method of T), where the function's []T is then the caller's own slice type.
+func (v *Visitor) bindsBoxAt(funIdent *ast.Ident, i int, typeArg types.Type) bool {
+	object := v.info.ObjectOf(funIdent)
+
+	if shapeWitnessed(object, i) {
+		return true
+	}
+
+	if _, isPointer := types.Unalias(typeArg).(*types.Pointer); !isPointer {
+		return false
+	}
+
+	fn, ok := object.(*types.Func)
+
+	return ok && !v.methodSetConstraintNeeded(fn.Origin(), i)
+}
+
 // constraintProxySigArg is constraintProxyArg for a generic FUNCTION instantiation: the same
 // self-referential-constraint test against the CALLEE's declared type parameters and the resolved
 // type arguments go/types recorded in info.Instances.
@@ -2641,6 +2660,10 @@ func (v *Visitor) constraintProxySigArg(funIdent *ast.Ident, typeArgs *types.Typ
 	}
 
 	v.recordInstantiatedConstraint(typeParams, typeArgs, i)
+
+	if v.bindsBoxAt(funIdent, i, typeArgs.At(i)) {
+		return "", false
+	}
 
 	if proxyName, ok := v.constraintProxyFor(typeParams.At(i), typeArgs.At(i)); ok {
 		return proxyName, true
@@ -3283,6 +3306,10 @@ func (v *Visitor) constraintProxyLambdaParams(funIdent *ast.Ident, typeArgs *typ
 // self-referential proxy, or the non-self one (nonSelfConstraintProxy.go). A func-typed parameter that mentions either
 // renders its delegate over the proxy, so both take the lambda re-wrap below and the literal's proxy parameters.
 func (v *Visitor) callTypeArgProxy(funIdent *ast.Ident, typeParams *types.TypeParamList, typeArgs *types.TypeList, p int) (string, bool) {
+	if v.bindsBoxAt(funIdent, p, typeArgs.At(p)) {
+		return "", false
+	}
+
 	if proxyName, ok := v.constraintProxyFor(typeParams.At(p), typeArgs.At(p)); ok {
 		return proxyName, true
 	}

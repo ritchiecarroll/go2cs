@@ -1694,6 +1694,9 @@
     <Project Path="tests/Behavioral/RootedUsingCapture/lib/RootedUsingCapture.lib.csproj" />
     <Project Path="tests/Behavioral/RuneLiteralContexts/RuneLiteralContexts.csproj" />
     <Project Path="tests/Behavioral/RuntimeCallerFrames/RuntimeCallerFrames.csproj" />
+    <Project Path="tests/Behavioral/SelfConstraintCrossPackage/SelfConstraintCrossPackage.csproj" />
+    <Project Path="tests/Behavioral/SelfConstraintCrossPackage/lib/SelfConstraintCrossPackage.lib.csproj" />
+    <Project Path="tests/Behavioral/SelfConstraintStorage/SelfConstraintStorage.csproj" />
     <Project Path="tests/Behavioral/SelfRefGenerics/SelfRefGenerics.csproj" />
     <Project Path="tests/Behavioral/SStringElision/SStringElision.csproj" />
     <Project Path="tests/Behavioral/SStringTwinPilot/SStringTwinPilot.csproj" />

@@ -3415,6 +3415,12 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckRuntimeCallerFrames() => CheckTarget("RuntimeCallerFrames");
 
     [TestMethod]
+    public void CheckSelfConstraintCrossPackage() => CheckTarget("SelfConstraintCrossPackage");
+
+    [TestMethod]
+    public void CheckSelfConstraintStorage() => CheckTarget("SelfConstraintStorage");
+
+    [TestMethod]
     public void CheckSStringElision() => CheckTarget("SStringElision");
 
     [TestMethod]

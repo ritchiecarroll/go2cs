@@ -36,6 +36,12 @@ type Script interface {
 
 type lesser[T any] interface{ Less(T) bool }
 
+type treeLike[T any] interface{ Children() []T }
+
+type owned[T owned[T]] interface{ Owner() *owner[T] }
+
+type owner[T owned[T]] struct{ size int }
+
 type file struct{ name string }
 
 func (f *file) FileName() string { return f.name }
@@ -73,11 +79,21 @@ func Reversed[T Script](xs []T) { xs[0], xs[1] = xs[1], xs[0]; xs[0].Text() } //
 
 func ReadSlice[T Script](xs []T) string { return xs[0].Text() } // NOT read-only []T parameter
 
-func Sorted[T lesser[T]](xs []T) []T { xs[0].Less(xs[0]); return xs } // NOT self-referential
+func Sorted[T lesser[T]](xs []T) []T { xs[0].Less(xs[0]); return xs } // SELECTED self-referential, []T handed back
+
+func SelfPlain[T lesser[T]](x, y T) T { if x.Less(y) { return x }; return y } // NOT self-referential, T by itself
+
+type SelfFunc[T lesser[T]] struct{ make func() T } // NOT self-referential, T only behind a func
+
+type SelfField[T lesser[T]] struct{ v T } // SELECTED self-referential, a field holds T
+
+func SelfChildren[T treeLike[T]](x T) int { return len(x.Children()) } // SELECTED self-referential, a method hands out []T
+
+func SelfOwner[T owned[T]](xs []T) []T { return xs } // NOT a method names a type constrained the same way
 
 func ViaInline[T interface{ Text() string }](s T) []T { s.Text(); return nil } // SELECTED constraint written in place
 
-func ViaInlineSelf[T interface{ Less(T) bool }](s T) []T { s.Less(s); return nil } // NOT self-referential, in place
+func ViaInlineSelf[T interface{ Less(T) bool }](s T) []T { s.Less(s); return nil } // SELECTED self-referential, in place
 
 type cell[T any] struct{ v T }
 
@@ -214,7 +230,7 @@ func loadShapeWitnessFixture(t *testing.T, module, fixture string) *packages.Pac
 	dir := t.TempDir()
 
 	writeModuleFiles(t, dir, map[string]string{
-		"go.mod":       "module example/" + module + "\n\ngo 1.23\n",
+		"go.mod":       "module example/" + module + "\n\ngo 1.26\n",
 		module + ".go": fixture,
 	})
 
@@ -239,11 +255,12 @@ func shapeWitnessFixtureLine(t *testing.T, fixture, marker string) int {
 
 // TestShapeWitnessSelection: the narrow selection takes exactly the SELECTED declarations -- an aliasing result, a
 // generic named type, the closure's forwarder, an unexported declaration a pointer instantiates, a helper a selected body
-// hands its T to (DOWNWARD), an EXPORTED declaration selected from its own source whatever instantiates it (COORD's
+// hands its T to (DOWNWARD), a self-referential constraint, named or in place, where a value of T is held in storage the
+// proxy would replace, an EXPORTED declaration selected from its own source whatever instantiates it (COORD's
 // ruling (b)), a foreign constraint and one written in place included, and a []T parameter the body may write or keep --
 // and none of the NOT ones: a plain parameter, a []T parameter the body only reads (class B's copy serves it), a
-// self-referential constraint, named or in place (each EXPORTED, so the declaration-intrinsic keep holds it and only its
-// own rule can exclude it), a function whose T sits inside a pointer that has a witness of its own (`Index[*cell[T]]`),
+// self-referential constraint over a T that is only passed and returned, or whose method names a type constrained the
+// same way (each EXPORTED, so the declaration-intrinsic keep holds it and only its own rule can exclude it), a function whose T sits inside a pointer that has a witness of its own (`Index[*cell[T]]`),
 // an unexported declaration of either constraint instantiated only nominally, a helper whose clause is
 // elided (its T binds the box as it is). Each NOT line is a red arm of its own (safety floor 13): loosen its rule and its name joins the set.
 func TestShapeWitnessSelection(t *testing.T) {
@@ -258,8 +275,8 @@ func TestShapeWitnessSelection(t *testing.T) {
 
 	sort.Strings(got)
 
-	want := []string{"ExportedNominal carrier=true", "GHolder carrier=false", "GIndex carrier=false", "Index carrier=true", "Outer carrier=true", "Reversed carrier=true", "Span carrier=false", "Spans carrier=true",
-		"ViaForeign carrier=true", "ViaInline carrier=true", "forward carrier=true", "helperText carrier=true", "keptByPointer carrier=true", "stringerHolder carrier=true", "viaForeignPointer carrier=true"}
+	want := []string{"ExportedNominal carrier=true", "GHolder carrier=false", "GIndex carrier=false", "Index carrier=true", "Outer carrier=true", "Reversed carrier=true", "SelfChildren carrier=true", "SelfField carrier=false", "Sorted carrier=true", "Span carrier=false", "Spans carrier=true",
+		"ViaForeign carrier=true", "ViaInline carrier=true", "ViaInlineSelf carrier=true", "forward carrier=true", "helperText carrier=true", "keptByPointer carrier=true", "stringerHolder carrier=true", "viaForeignPointer carrier=true"}
 
 	if fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Fatalf("selected %v\nwant     %v", got, want)
@@ -802,7 +819,8 @@ func TestShapeWitnessCrossFamilyForward(t *testing.T) {
 }
 
 // TestShapeWitnessUnnamedConstraintForward: a type whose T has an UNNAMED constraint and forwards T into another
-// package's carrier has no witness interface to forward, so the site is refused by name; a carrier of the same package
+// package's carrier has no witness interface to forward, so the site is refused by name (a type set beside the methods;
+// a method set in place has one, comparable included); a carrier of the same package
 // whose constraint is named (Own, which makes lib declare witnesses for api.Object) does not change that. Before the
 // refusal covered it, Own's presence let the site through and the conversion panicked emitting Narrow's witness slot.
 func TestShapeWitnessUnnamedConstraintForward(t *testing.T) {
@@ -824,7 +842,7 @@ import (
 
 type Narrow[T interface {
 	api.Object
-	comparable
+	~int | ~string
 }] struct{ S check.Store[T] }
 ` + tc.own,
 				"api/api.go":     shapeWitnessCrossFamilyAPI,

@@ -45,7 +45,6 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement(typeof(box<>), typeof(aller<slice<go.golib.GoTypeParameter0>>), Closed = true, ConstraintProxy = true)]
 [assembly: GoImplement(typeof(box<>), typeof(lener), ConstraintProxy = true)]
 [assembly: GoImplement(typeof(box<>), typeof(mover<go.golib.GoTypeParameter0>), Closed = true, ConstraintProxy = true)]
-[assembly: GoImplement(typeof(node<>), typeof(Lesser<>), ConstraintProxy = true)]
 [assembly: GoImplement<crate, into<nint>>(Closed = true, ConstraintProxy = true)]
 [assembly: GoImplement<crate, listed<slice<@string>>>(Closed = true, ConstraintProxy = true)]
 [assembly: GoImplement<ints, listed<slice<nint>>>]
@@ -116,7 +115,7 @@ public static partial class main_package
     internal partial struct sized {}
     internal partial struct steps {}
     internal partial struct tally {}
-    [GoValueClone("root")] internal partial struct tree<T> {}
+    [GoTypeArgs("T")] [GoValueClone("root")] internal partial struct tree<T, TΔLesser> {}
     internal partial struct word {}
     public partial interface Lesser<T> {}
     // </TypeAccessibility>
@@ -140,6 +139,9 @@ public static partial class main_package
     internal interface listedΔshape<T, E> { static abstract slice<E> Each(T self); }
     internal readonly partial struct crateжlistedΔshape : listedΔshape<ж<crate>, slice<@string>> { public static slice<slice<@string>> Each(ж<crate> self) => self.Each(); }
     internal readonly partial struct listedΔshapeOf<T, E> : listedΔshape<T, E> where T : listed<E> { public static slice<E> Each(T self) => self.Each(); }
+    internal readonly partial struct nodeжLesserΔshape<T> : LesserΔshape<ж<node<T>>, ж<node<T>>> { public static bool Less(ж<node<T>> self, ж<node<T>> p0) => self.Less(p0); }
+    public interface LesserΔshape<TΔself, T> { static abstract bool Less(TΔself self, T p0); }
+    public readonly partial struct LesserΔshapeOf<TΔself, T> : LesserΔshape<TΔself, T> where TΔself : Lesser<T> { public static bool Less(TΔself self, T p0) => self.Less(p0); }
     // </ShapeWitnesses>
 }
 
@@ -150,7 +152,7 @@ public static partial class main_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(main_package.tree<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛtree;
+[GoMethodHost(typeof(main_package.tree<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class mainᴛtree;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -159,6 +161,6 @@ public static partial class main_package
 // the body's frame as the Go method.
 // <MethodForwarders>
 partial class mainᴛtree {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static T min<T>(this ref tree<T> t, T v) where T : Lesser<T> => main_package.min⁔<T>(ref t, v);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static T min<T, TΔLesser>(this ref tree<T, TΔLesser> t, T v) where TΔLesser : struct, LesserΔshape<T, T> => main_package.min⁔<T, TΔLesser>(ref t, v);
 }
 // </MethodForwarders>

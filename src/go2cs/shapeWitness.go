@@ -187,7 +187,7 @@ func (v *Visitor) registerShapeWitnessInlineConstraint(tp *types.TypeParam, pred
 		return
 	}
 
-	if _, ok := pointerMethodCore(tp); !ok && (iface.NumMethods() == 0 || !iface.IsMethodSet()) {
+	if _, ok := pointerMethodCore(tp); !ok && (iface.NumMethods() == 0 || !isMethodSetBeyondComparable(iface)) {
 		return
 	}
 
@@ -326,6 +326,114 @@ func shapeWitnessSelfReferential(tp *types.TypeParam) bool {
 	return false
 }
 
+// shapeWitnessSelfHeld reports whether a value of type t HOLDS a value of the self-referential type parameter tp, or
+// shares storage that does: tp itself, a pointer, slice, array, map or channel of it, a struct field of either, or
+// another generic type over it. The self-referential proxy is a C# object of its own around the caller's box, so a
+// value read out of such a position is the proxy where Go's is the pointer, and a slice of boxes is not a slice of
+// proxies; the witness keeps T as the box itself. A func type holds none: its parameters and results convert at the
+// call (crypto/internal/fips140/ecdsa's `newPoint func() (P, error)`), and a type argument whose own parameter is
+// self-constrained (`*Graph[N]`) is that type's to answer.
+func shapeWitnessSelfHeld(t types.Type, tp *types.TypeParam) bool {
+	switch x := types.Unalias(t).(type) {
+	case *types.TypeParam:
+		return x == tp
+	case *types.Pointer:
+		return shapeWitnessSelfHeld(x.Elem(), tp)
+	case *types.Slice:
+		return shapeWitnessSelfHeld(x.Elem(), tp)
+	case *types.Array:
+		return shapeWitnessSelfHeld(x.Elem(), tp)
+	case *types.Chan:
+		return shapeWitnessSelfHeld(x.Elem(), tp)
+	case *types.Map:
+		return shapeWitnessSelfHeld(x.Key(), tp) || shapeWitnessSelfHeld(x.Elem(), tp)
+	case *types.Struct:
+		for i := range x.NumFields() {
+			if shapeWitnessSelfHeld(x.Field(i).Type(), tp) {
+				return true
+			}
+		}
+	case *types.Named:
+		if _, isFunc := x.Underlying().(*types.Signature); isFunc {
+			return false
+		}
+
+		for i := range x.TypeArgs().Len() {
+			if !shapeWitnessSelfReferential(x.Origin().TypeParams().At(i)) && shapeWitnessSelfHeld(x.TypeArgs().At(i), tp) {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
+// shapeWitnessSelfHeldBySignature is shapeWitnessSelfHeld over a function's parameters and results. tp by itself there
+// is a value the call converts to and from the proxy, so it does not count.
+func shapeWitnessSelfHeldBySignature(sig *types.Signature, tp *types.TypeParam) bool {
+	held := func(vars *types.Tuple) bool {
+		for i := range vars.Len() {
+			if t := vars.At(i).Type(); types.Unalias(t) != types.Type(tp) && shapeWitnessSelfHeld(t, tp) {
+				return true
+			}
+		}
+
+		return false
+	}
+
+	return held(sig.Params()) || held(sig.Results())
+}
+
+// shapeWitnessNamesOwnCarrier reports whether a method of tp's constraint names a generic type over tp whose own
+// parameter is self-constrained (Go 1.26's `GraphNode[N GraphNode[N]]` with `Owner() *Graph[N]`). That type would carry
+// the witness being declared, so the witness interface would need itself as a type argument, and a value's witness would
+// be a type with no finite name. Such a constraint keeps the proxy, which passes the type as written on both sides.
+func shapeWitnessNamesOwnCarrier(tp *types.TypeParam) bool {
+	named := shapeWitnessNamedConstraint(tp)
+
+	if named == nil || !shapeWitnessSelfReferential(tp) {
+		return false
+	}
+
+	iface, ok := named.Underlying().(*types.Interface)
+
+	if !ok {
+		return false
+	}
+
+	names := func(t types.Type) bool {
+		instance, ok := t.(*types.Named)
+
+		if !ok {
+			return false
+		}
+
+		for i := range instance.TypeArgs().Len() {
+			if instance.TypeArgs().At(i) == types.Type(tp) && shapeWitnessSelfReferential(instance.Origin().TypeParams().At(i)) {
+				return true
+			}
+		}
+
+		return false
+	}
+
+	for i := range iface.NumMethods() {
+		if typeMentions(iface.Method(i).Type(), map[types.Type]bool{}, names) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// shapeWitnessSelfUnforwardable reports whether a method of tp's self-referential constraint passes a value that shares
+// the element's own storage (`Children() []N`), which the proxy cannot forward (GO2CS2002) and a witness hands on as it is.
+func shapeWitnessSelfUnforwardable(tp *types.TypeParam) bool {
+	interfaceName, iface, self, ok := selfReferentialConstraint(tp)
+
+	return ok && len(unforwardableConstraintMethods(interfaceName, iface, self)) > 0
+}
+
 // shapeWitnessConstraint reports whether the type parameter's constraint is one a witness can carry: a NON-self method
 // set, NAMED, and declared in the type parameter's own package. An inline constraint (lifted by the converter) keeps
 // today's routes -- the proxy where it applies, GO2CS2005/2006 where it does not; another package's interface is
@@ -347,11 +455,7 @@ func shapeWitnessConstraint(tp *types.TypeParam) bool {
 	// comparable beside methods (`interface{ comparable; GetName() string }`, client-go's cache.Object) is admitted
 	// with the predicate the declaration's own clause uses: the witness keeps T as the box or the value itself, so ==
 	// stays Go's (pointer identity for a box), which is what keeps comparable off the constraint proxy.
-	if !ok || iface.NumMethods() == 0 || !(isMethodSetBeyondComparable(iface) || isMethodSetWithPointerNamedUnion(iface)) {
-		return false
-	}
-
-	return !shapeWitnessSelfReferential(tp)
+	return ok && iface.NumMethods() > 0 && (isMethodSetBeyondComparable(iface) || isMethodSetWithPointerNamedUnion(iface)) && !shapeWitnessNamesOwnCarrier(tp)
 }
 
 // shapeWitnessForeignConstraint is shapeWitnessConstraint for a NAMED constraint of another package: the same shapes. An
@@ -366,11 +470,7 @@ func shapeWitnessForeignConstraint(tp *types.TypeParam) bool {
 
 	iface, ok := named.Underlying().(*types.Interface)
 
-	if !ok || iface.NumMethods() == 0 || !(isMethodSetBeyondComparable(iface) || isMethodSetWithPointerNamedUnion(iface)) {
-		return false
-	}
-
-	return !shapeWitnessSelfReferential(tp)
+	return ok && iface.NumMethods() > 0 && (isMethodSetBeyondComparable(iface) || isMethodSetWithPointerNamedUnion(iface)) && !shapeWitnessNamesOwnCarrier(tp)
 }
 
 // shapeWitnessRefusedAcross reports whether a declaration's selected positions include one today's routes refuse for
@@ -565,6 +665,14 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 						continue
 					}
 
+					if shapeWitnessSelfReferential(tp) {
+						if shapeWitnessSelfHeldBySignature(sig, tp) || shapeWitnessSelfUnforwardable(tp) {
+							tps[i] = tp
+						}
+
+						continue
+					}
+
 					for j := range sig.Params().Len() {
 						if shapeWitnessAliasingReach(sig.Params().At(j).Type(), tp, true) || shapeWitnessSliceKept(writes, fn, j, tp) {
 							tps[i] = tp
@@ -629,7 +737,9 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 						}
 
 						if tp := named.TypeParams().At(i); shapeWitnessConstraint(tp) || shapeWitnessForeignConstraint(tp) {
-							tps[i] = named.TypeParams().At(i)
+							if !shapeWitnessSelfReferential(tp) || shapeWitnessSelfHeld(named.Underlying(), tp) || shapeWitnessSelfUnforwardable(tp) {
+								tps[i] = tp
+							}
 						}
 					}
 
@@ -1345,7 +1455,7 @@ func shapeWitnessEmittedPairs(pkg *packages.Package, selection map[types.Object]
 
 			elem, ok := types.Unalias(pointer.Elem()).(*types.Named)
 
-			if !ok || elem.TypeArgs() != nil || !shapeWitnessNameable(elem.Obj(), pkg.Types) {
+			if !ok || !shapeWitnessNameable(elem.Obj(), pkg.Types) {
 				continue
 			}
 
@@ -1604,6 +1714,19 @@ type shapeWitnessExtraKey struct {
 	family string
 }
 
+// keyIn is the extra's family key with its constraint spelled in list, the declaration's type parameters as the syntax at
+// hand names them: a method's receiver may name its type's T another way (`func (q *queue[U]) …`), and a
+// self-referential constraint names T itself.
+func (extra *shapeWitnessExtra) keyIn(list *types.TypeParamList) string {
+	args := make([]types.Type, list.Len())
+
+	for i := range args {
+		args[i] = list.At(i)
+	}
+
+	return shapeWitnessFamilyKey(extra.home, shapeWitnessSubstitutedArgs(extra.constraint, args))
+}
+
 // currentShapeWitnessExtras is the extra witness parameters of the carrier being emitted (shapeWitnessDecl.extras), by
 // type parameter and family: what a forward of its T into another family's carrier passes.
 func (v *Visitor) currentShapeWitnessExtras() map[shapeWitnessExtraKey]string {
@@ -1628,7 +1751,7 @@ func (v *Visitor) currentShapeWitnessExtras() map[shapeWitnessExtraKey]string {
 			names := v.shapeWitnessExtraNames(list.At(i), families)
 
 			for k, family := range families {
-				extras[shapeWitnessExtraKey{tp: list.At(i), family: family.key}] = names[k]
+				extras[shapeWitnessExtraKey{tp: list.At(i), family: family.keyIn(list)}] = names[k]
 			}
 		}
 	})
@@ -1746,10 +1869,18 @@ func (v *Visitor) shapeWitnessArg(arg types.Type, constraint types.Type, scope s
 
 			// Another family's carrier takes the enclosing carrier's EXTRA witness parameter for that family
 			// (shapeWitnessComputeFamilies): lib's Client[T] passes its TΔcheckꓸObject to check.Store[T].
-			if render && carrier != nil && carrier.Pkg() != nil {
-				family := shapeWitnessFamilyKey(shapeWitnessHome(carrier.Pkg(), iface), iface)
+			if carrier != nil && carrier.Pkg() != nil {
+				var extras map[shapeWitnessExtraKey]string
 
-				if extra, ok := v.currentShapeWitnessExtras()[shapeWitnessExtraKey{tp: x, family: family}]; ok {
+				// The refusal pass counts an extra for another package's carrier alone: a forward within this package that
+				// neither an embedding nor a bridge serves stays refused by name.
+				if render {
+					extras = v.currentShapeWitnessExtras()
+				} else if carrier.Pkg().Path() != v.pkg.Path() {
+					extras = v.shapeWitnessRefusalExtras
+				}
+
+				if extra, ok := extras[shapeWitnessExtraKey{tp: x, family: shapeWitnessFamilyKey(shapeWitnessHome(carrier.Pkg(), iface), iface)}]; ok {
 					return extra, ""
 				}
 			}
@@ -1855,7 +1986,9 @@ func (v *Visitor) shapeWitnessArg(arg types.Type, constraint types.Type, scope s
 
 		if _, recorded := shapeWitnessPairs[name]; !recorded {
 			// Files convert sequentially (processConversion), and this may run inside a type rendering a caller does
-			// under packageLock, so the record takes no lock of its own.
+			// under packageLock, so the record takes no lock of its own. The name is taken before its declaration renders: a
+			// constraint whose method names a carrier over itself (`Owner() *Graph[N]`) names this pair in its own signature.
+			shapeWitnessPairs[name] = ""
 			shapeWitnessPairs[name] = v.shapeWitnessPairDecl(shapeWitnessPair{name: name, elem: overOwnTypeParams(elem), pointer: true, iface: pairIface})
 		}
 
@@ -2019,14 +2152,12 @@ func (v *Visitor) shapeWitnessForeignArg(arg types.Type, iface *types.Named, ifa
 
 	elem, ok := types.Unalias(pointer.Elem()).(*types.Named)
 
-	if !ok || elem.TypeArgs() != nil || elem.Obj().Pkg() == nil || !shapeWitnessNameable(elem.Obj(), v.pkg) {
-		return "", fmt.Sprintf("the pointer %s is not to a non-generic named type this package can name", pointer)
+	if !ok || elem.Obj().Pkg() == nil || !shapeWitnessNameable(elem.Obj(), v.pkg) {
+		return "", fmt.Sprintf("the pointer %s is not to a named type this package can name", pointer)
 	}
 
-	if iface.TypeArgs() != nil && iface.TypeArgs().Len() > 0 {
-		if term, ok := interfacePointerTermBesideMethods(ifaceType, 0); !ok || !types.Identical(term, pointer) {
-			return "", fmt.Sprintf("a pointer witness for %s, a generic constraint of another package, has no canonical form", iface.Obj().Name())
-		}
+	if elem.TypeArgs().Len() > 0 && shapeWitnessDeclFor(elem.Origin().Obj()) != nil {
+		return "", fmt.Sprintf("the pointer %s is to a generic type that takes shape witnesses itself, which a pair witness cannot supply", pointer)
 	}
 
 	if !render {
@@ -2040,7 +2171,7 @@ func (v *Visitor) shapeWitnessForeignArg(arg types.Type, iface *types.Named, ifa
 			qualifier, base = v.shapeWitnessPackageQualifier(home, form), shapeWitnessElemName(obj, home)
 		}
 
-		return qualifier + shapeWitnessElemName(elem.Obj(), home) + PointerPrefix + strings.TrimPrefix(base, "Δ") + ShapeWitnessSuffix, ""
+		return qualifier + shapeWitnessElemName(elem.Obj(), home) + PointerPrefix + strings.TrimPrefix(base, "Δ") + ShapeWitnessSuffix + v.shapeWitnessPairArgs(elem, form), ""
 	}
 
 	return witness(ShapeWitnessDynSuffix), ""
@@ -3333,11 +3464,14 @@ func refuseShapeWitnessSites(pkg *packages.Package, selection map[types.Object]*
 		for _, decl := range file.Decls {
 			switch decl := decl.(type) {
 			case *ast.FuncDecl:
-				inspect(decl, shapeWitnessScopeOf(shapeWitnessClosureScopes(pkg, decl), selection))
+				scopes := shapeWitnessClosureScopes(pkg, decl)
+				v.shapeWitnessRefusalExtras = shapeWitnessExtrasOf(scopes, selection)
+				inspect(decl, shapeWitnessScopeOf(scopes, selection))
 			case *ast.GenDecl:
 				// One scope per spec (finding 2): a generic type spec sees its own type parameters; any other spec none.
 				for _, spec := range decl.Specs {
 					scope := shapeWitnessScope{}
+					v.shapeWitnessRefusalExtras = nil
 
 					if typeSpec, ok := spec.(*ast.TypeSpec); ok && typeSpec.TypeParams != nil {
 						// A generic alias has no C# declaration, only its uses do, each rendered as the target at its own
@@ -3347,7 +3481,9 @@ func refuseShapeWitnessSites(pkg *packages.Package, selection map[types.Object]*
 						}
 
 						single := &ast.GenDecl{Tok: decl.Tok, Specs: []ast.Spec{typeSpec}}
-						scope = shapeWitnessScopeOf(shapeWitnessClosureScopes(pkg, single), selection)
+						scopes := shapeWitnessClosureScopes(pkg, single)
+						v.shapeWitnessRefusalExtras = shapeWitnessExtrasOf(scopes, selection)
+						scope = shapeWitnessScopeOf(scopes, selection)
 					}
 
 					inspect(spec, scope)
@@ -3499,6 +3635,39 @@ func shapeWitnessScopeOf(scopes []shapeWitnessScopeSpec, selection map[types.Obj
 	}
 
 	return scope
+}
+
+// shapeWitnessExtrasOf is the extra witness parameters the scopes' declarations carry, as currentShapeWitnessExtras reads
+// them at emission: what the refusal pass asks whether a forward into another family's carrier has.
+func shapeWitnessExtrasOf(scopes []shapeWitnessScopeSpec, selection map[types.Object]*shapeWitnessDecl) map[shapeWitnessExtraKey]string {
+	extras := map[shapeWitnessExtraKey]string{}
+
+	for _, sc := range scopes {
+		target := selection[sc.owner]
+
+		if target == nil || !target.carrier {
+			continue
+		}
+
+		args := make([]types.Type, len(sc.own))
+
+		for i, tp := range sc.own {
+			args[i] = tp
+		}
+
+		for i, families := range target.extras {
+			if i >= len(sc.own) {
+				continue
+			}
+
+			for _, family := range families {
+				key := shapeWitnessFamilyKey(family.home, shapeWitnessSubstitutedArgs(family.constraint, args))
+				extras[shapeWitnessExtraKey{tp: sc.own[i], family: key}] = sc.own[i].Obj().Name()
+			}
+		}
+	}
+
+	return extras
 }
 
 // refuseForeignCarrierFlows refuses a value of another package's shape-witness CARRIER that reaches this package with no
@@ -3654,7 +3823,12 @@ func shapeWitnessInstantiatedConstraint(tp *types.TypeParam, typeArgs *types.Typ
 // shapeWitnessSubstituted is a constraint of a declaration's type parameters with an instance's type arguments put in
 // their places, by index: itself where it takes no type arguments.
 func shapeWitnessSubstituted(named *types.Named, typeArgs *types.TypeList) *types.Named {
-	if named.TypeArgs() == nil || named.TypeArgs().Len() == 0 || typeArgs == nil {
+	return shapeWitnessSubstitutedArgs(named, typeListTypes(typeArgs))
+}
+
+// shapeWitnessSubstitutedArgs is shapeWitnessSubstituted over a plain list of type arguments.
+func shapeWitnessSubstitutedArgs(named *types.Named, typeArgs []types.Type) *types.Named {
+	if named.TypeArgs() == nil || named.TypeArgs().Len() == 0 || len(typeArgs) == 0 {
 		return named
 	}
 
@@ -3665,8 +3839,8 @@ func shapeWitnessSubstituted(named *types.Named, typeArgs *types.TypeList) *type
 
 		// The argument is a parameter or a type naming some (`into[K]`, `listed[[]E]`).
 		for _, inner := range liftCapturedTypeParams(named.TypeArgs().At(i)) {
-			if inner.Index() < typeArgs.Len() {
-				mapping[inner] = typeArgs.At(inner.Index())
+			if inner.Index() < len(typeArgs) {
+				mapping[inner] = typeArgs[inner.Index()]
 			}
 		}
 

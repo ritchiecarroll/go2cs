@@ -3353,6 +3353,12 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckRuntimeCallerFrames() => CheckTarget("RuntimeCallerFrames");
 
     [TestMethod]
+    public void CheckSelfConstraintCrossPackage() => CheckTarget("SelfConstraintCrossPackage");
+
+    [TestMethod]
+    public void CheckSelfConstraintStorage() => CheckTarget("SelfConstraintStorage");
+
+    [TestMethod]
     public void CheckSStringElision() => CheckTarget("SStringElision");
 
     [TestMethod]
