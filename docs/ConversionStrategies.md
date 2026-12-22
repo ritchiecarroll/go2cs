@@ -7336,7 +7336,7 @@ foreach (var (iᴛ1, vᴛ1) in range(nums)) {
 `slice<nint>([…])` builds a golib [slice](#slices-and-arrays), Go's `int` becomes `nint`, and
 `default` is Go's zero value ([Nil and Zero Values](#nil-and-zero-values)).
 
-<!-- A defer or go call that references i also selects the per-iteration form (src/go2cs/visitForStmt.go:472#c54fd4);
+<!-- A defer or go call that references i also selects the per-iteration form (src/go2cs/visitForStmt.go:474#c54fd4);
 the copy-back fires when the body writes i or the variable is heap-boxed (visitForStmt.go:488#8ec6f5; golden
 src/tests/Behavioral/ForLoopPerIterationVars/main.cs.target:51-54#d6f362, where the body only takes &i). -->
 **Loop variables are per-iteration.** Go gives each iteration of `for i := …` its own `i`. A C# `for`
