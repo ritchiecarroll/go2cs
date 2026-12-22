@@ -318,6 +318,43 @@ internal static void laterTargets() {
     fmt.Println("panic in a later index", x);
 }
 
+partial struct node {
+    internal nint val;
+    internal ж<node> next;
+}
+
+internal static void readBack() {
+    ref var x = ref heap<nint>(1, out var Ꮡx);
+    ref var p = ref heap<ж<nint>>(Ꮡx, out var Ꮡp);
+    (x, nint a) = (2, p.Value);
+    fmt.Println("dereference", x, a, p.Value);
+    ref var n = ref heap<node>(new node(val: 1), out var Ꮡn);
+    var q = Ꮡn;
+    (n, nint b) = (new node(val: 5), q.val);
+    fmt.Println("field", n.val, b, q.val);
+    ref var arr = ref heap<array<byte>>(array<byte>([(byte)'a', (byte)'b', (byte)'c']), out var Ꮡarr);
+    var (view, whole) = (arr[..], Ꮡarr);
+    (var arrᴛ1, var c) = (array<byte>([(byte)'d', (byte)'e', (byte)'f']), view[1]);
+    arr.Assign(arrᴛ1);
+    (var arrᴛ2, var d) = (array<byte>([(byte)'g', (byte)'h', (byte)'i']), whole.Value[2]);
+    arr.Assign(arrᴛ2);
+    (var arrᴛ3, @string s) = (array<byte>([(byte)'j', (byte)'k', (byte)'l']), (@string)view);
+    arr.Assign(arrᴛ3);
+    (var arrᴛ4, var copied) = (array<byte>([(byte)'m', (byte)'n', (byte)'o']), new array<byte>(view, 3));
+    arr.Assign(arrᴛ4);
+    fmt.Println("elements", (@string)(arr[..]), (@string)c, (@string)d, s, (@string)(copied[..]));
+    ref var list = ref heap<ж<node>>(Ꮡ(new node(1, nil)), out var Ꮡlist);
+    var head = Ꮡlist;
+    (list, nint v) = (Ꮡ(new node(2, list)), (head.ValueSlot).val);
+    fmt.Println("list", list.val, list.next.val, v);
+    var pp = Ꮡp;
+    ref var y = ref heap<nint>(9, out var Ꮡy);
+    (p, nint e) = (Ꮡy, (pp.ValueSlot).Value);
+    fmt.Println("pointer", p.Value, e);
+    (x, _) = (7, head.ValueSlot);
+    fmt.Println("blank", x);
+}
+
 internal static partial void main() {
     reuseInt();
     reuseAddress();
@@ -337,6 +374,7 @@ internal static partial void main() {
     variadic(1, 2);
     variadicLiterals();
     laterTargets();
+    readBack();
 }
 
 } // end main_package

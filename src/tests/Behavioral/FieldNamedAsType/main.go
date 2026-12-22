@@ -7,6 +7,10 @@
 // package-level named types — a function-local/lifted type is emitted under a qualified name and
 // does not collide, so its same-named field is NOT renamed (covered by the StdLibInternalAbi
 // test, whose abi source has a function-local `type u struct { u … }`).
+//
+// The renamed field still shadows by its Go name: a field `Leaf` promoted from an embedded struct is not
+// promoted past the struct's own `Leaf`, and its accessor was a second `ΔLeaf` (CS0102, apimachinery's
+// runtime tests, `type C struct { A; B; C string }`).
 package main
 
 import "fmt"
@@ -40,6 +44,20 @@ func buildList() []*Node {
 	}
 }
 
+// Bark has a field `Leaf` too, one level below Leaf's own.
+type Bark struct {
+	Leaf  bool
+	Rings int
+}
+
+type Leaf struct {
+	Bark
+	Name string
+	Leaf string
+}
+
+func (l *Leaf) rename(to string) { l.Leaf = to }
+
 func main() {
 	root := Node{value: 1}
 	a := Node{value: 2}
@@ -58,4 +76,11 @@ func main() {
 
 	list := buildList()                                 // elided []*Node with a keyed `Node:` field
 	fmt.Println(len(list), list[0].value, list[1].value) // 2 10 20
+
+	leaf := Leaf{Bark: Bark{Leaf: true, Rings: 3}, Name: "oak", Leaf: "own"}
+	p := &leaf.Leaf
+	*p += "!"
+	leaf.rename(leaf.Leaf + "?")
+	fmt.Println(leaf.Leaf, leaf.Bark.Leaf, leaf.Rings) // own!? true 3
+	fmt.Printf("%+v\n", leaf)
 }

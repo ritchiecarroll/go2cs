@@ -78,7 +78,8 @@ func useFatalf() {
 	}
 }
 
-// NEGATIVE 1 -- a NON-CONSTANT argument (log.Output's calldepth+1) sizes nothing.
+// POSITIVE 4 -- hands its own skip on (log.Output's calldepth+1): the window cannot size it, but its frame is one the
+// skip counts, so it is marked as a skip carrier (skipCarriers). Outside the standard library only.
 func outputAt(d int, s string) {
 	for i := 0; i < 1; i++ {
 		s += ","
@@ -93,14 +94,14 @@ func shifted(calldepth int) {
 	sink = file
 }
 
-// NEGATIVE 2 -- passes a constant to SITE 2's reassigned parameter: not marked.
+// NEGATIVE 1 -- passes a constant to SITE 2's reassigned parameter: not marked.
 func viaShifted() {
 	for i := 0; i < 1; i++ {
 		shifted(2)
 	}
 }
 
-// NEGATIVE 3 -- passes 1: runtime.Caller(1) reports depth 1, this frame, so nothing above output is skipped.
+// NEGATIVE 2 -- passes 1: runtime.Caller(1) reports depth 1, this frame, so nothing above output is skipped.
 func reportsItself(s string) {
 	for i := 0; i < 1; i++ {
 		s += ";"
@@ -149,14 +150,14 @@ func TestParamSkipWindowFramesAreNotInlined(t *testing.T) {
 	mainCs := convertParamSkipWindowFixture(t)
 
 	// output and shifted call runtime.Caller directly and were marked before the window existed; the window
-	// adds fatalf, logDeep and deepCaller.
-	for _, name := range []string{"output", "shifted", "fatalf", "logDeep", "deepCaller"} {
+	// adds fatalf, logDeep and deepCaller, and the carrier rule outputAt.
+	for _, name := range []string{"output", "shifted", "fatalf", "logDeep", "deepCaller", "outputAt"} {
 		if line := declarationLine(t, mainCs, name); !keepsOwnFrame(line) {
 			t.Errorf("%s is a frame the skip counts, but it is not marked: %s", name, line)
 		}
 	}
 
-	for _, name := range []string{"useFatalf", "outputAt", "viaShifted", "reportsItself"} {
+	for _, name := range []string{"useFatalf", "viaShifted", "reportsItself"} {
 		if line := declarationLine(t, mainCs, name); keepsOwnFrame(line) {
 			t.Errorf("%s is marked, but no skip counts its frame: %s", name, line)
 		}

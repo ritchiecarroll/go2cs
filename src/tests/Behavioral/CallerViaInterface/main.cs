@@ -65,6 +65,7 @@ internal static void main() {
     run([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func7")] () => sinklib.Emit([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func7.1")] (@string msg) => where(2, msg), "func value"));
     var coreʗ1 = core;
     run([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func8")] () => coreʗ1.Info("cross-package callers"));
+    run([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func9")] () => sinklib.Stack("skip handed on"));
 }
 
 } // end main_package

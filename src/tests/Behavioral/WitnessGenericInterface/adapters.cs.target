@@ -40,7 +40,7 @@ internal static void adapters() {
     c.With(new lib_HandlerFuncᴠHandler<ж<pod>>(mark)).With(new lib_HandlerFuncᴠHandler<ж<pod>>(mark)).OnAdd(p);
     fmt.Println(p.name);
 
-    fmt.Println(lib.Locally<podжObjectᴾ>(p), lib.Locally(new item("i")));
+    fmt.Println(lib.Locally<ж<pod>, lib.ObjectΔshapeDyn<ж<pod>>>(p), lib.Locally<item, lib.ObjectΔshapeDyn<item>>(new item("i")));
 
     lib.Handler<ж<pod>> h = c;
     h.OnAdd(p);

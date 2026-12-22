@@ -43,7 +43,6 @@ using static go.main_package;
 [assembly: GoImplement<item, named>]
 [assembly: GoImplement<largeHolder, keyHolder<key>>(Pointer = true)]
 [assembly: GoImplement<largeKey, key>(Pointer = true)]
-[assembly: GoImplement<pod, go.WitnessGenericInterface.lib_package.Object>(ConstraintProxy = true)]
 [assembly: GoImplement<printing, go.WitnessGenericInterface.ctrl_package.Reconciler<item>>]
 [assembly: GoImplement<printing, go.WitnessGenericInterface.lib_package.Handler<item>>]
 [assembly: GoImplement<printing, go.WitnessGenericInterface.lib_package.Lister<item>>(Pointer = true)]

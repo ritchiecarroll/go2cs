@@ -21,6 +21,7 @@ import (
 	"strings"
 
 	"SameNameInterfaceEmbed/shapes"
+	"SameNameInterfaceEmbed/wire"
 )
 
 // Conn wraps a net.Conn-shaped interface and overrides RemoteAddr; the other members promote.
@@ -61,6 +62,20 @@ type Builder struct {
 
 type Reader struct {
 	*strings.Reader
+}
+
+// wireConn is an alias, because the embed's field name `Conn` is taken: grpc's syscallConn embeds net.Conn and
+// syscall.Conn this way. The generator names the class of each embed's promoted methods from the interface's simple
+// name, so the two were one class twice (CS0101).
+type wireConn = wire.Conn
+
+type bothConn struct {
+	shapes.Conn
+	wireConn
+}
+
+func wrapBoth(raw wire.Conn, c shapes.Conn) shapes.Conn {
+	return &bothConn{Conn: c, wireConn: raw}
 }
 
 func useConn(name string, c shapes.Conn) {
@@ -108,6 +123,12 @@ func main() {
 	cancel()
 	<-cctx.Done()
 	fmt.Println(cctx.Err(), pctx.Err())
+
+	// Two interfaces of one simple name in one struct, each promoting its own methods.
+	both := wrapBoth(wire.Fixed(7), shapes.NewPipe("both"))
+	useConn("both", both)
+	raw, isWire := both.(wire.Conn)
+	fmt.Println("wire", isWire, raw.Handle())
 
 	// Controls: same-name STRUCT embeds, by pointer (Builder) and by value over a pointer embed (Reader).
 	var b Builder

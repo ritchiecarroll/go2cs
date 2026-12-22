@@ -556,7 +556,11 @@ internal class StructTypeTemplate : TemplateBase
             // member, so promotion must skip it — reflect's makeFuncImpl declares `fn` while
             // embedding makeFuncCtxt, whose `fn` would otherwise emit a duplicate accessor
             // (CS0102) and a duplicate Ꮡfn reference (CS0111).
+            // An own field that has the enclosing TYPE's name is declared Δ-led (CS0542), and shadows by its Go name.
             HashSet<string> declaredMemberNames = new(StructMembers.Select(m => GetSimpleName(m.memberName)));
+
+            if (DeclaresOwnTypeNameField)
+                declaredMemberNames.Add(NonGenericStructName);
 
             // Go's depth-aware AMBIGUITY rule for promoted fields: see PromotesField.
             bool promotes(string simpleName, int depth) => PromotesField(simpleName, depth);
@@ -692,6 +696,20 @@ internal class StructTypeTemplate : TemplateBase
         }
     }
 
+    // Whether this struct declares a field that has the struct's own name, `type C struct { A; C string }`: the converter
+    // declares it `ΔC`, since a member cannot share its type's name (CS0542). In Go it shadows a `C` promoted from A, whose
+    // accessor would be a second `ΔC` (CS0102, the tests of k8s.io/apimachinery/pkg/runtime). A Go field spelled `ΔC`
+    // carries a [GoName] stamp and shadows nothing here.
+    private bool DeclaresOwnTypeNameField
+    {
+        get
+        {
+            string renamed = $"{ShadowVarMarker}{NonGenericStructName}";
+
+            return !GoNameMembers.ContainsKey(renamed) && StructMembers.Any(member => GetSimpleName(member.memberName) == renamed);
+        }
+    }
+
     // Go's AMBIGUITY rule for a PROMOTED FIELD, shared by the field accessors (PromotedStructDeclarations) and the
     // one-hop descent of a promoted box-receiver method (PromotedStructReceivers), which names the outer type's
     // promoted accessor reference and so may name it only where this rule emitted it.
@@ -734,6 +752,9 @@ internal class StructTypeTemplate : TemplateBase
         string simpleName = GetSimpleName(memberName);
 
         if (simpleName == "_" || StructMembers.Any(member => GetSimpleName(member.memberName) == simpleName))
+            return false;
+
+        if (simpleName == NonGenericStructName && DeclaresOwnTypeNameField)
             return false;
 
         if (!PromotesField(simpleName, memberDepth))
@@ -2684,8 +2705,10 @@ internal class StructTypeTemplate : TemplateBase
             {
                 add(memberName);
 
+                // Each embed walks with the types above it alone (seen breaks a cycle of pointer embeds). One shared set
+                // hid `in`'s lib.Box in `struct{ lib.Box; in }`: Box's methods counted once, and both were minted.
                 if (isEmbedded)
-                    walk(memberType, seen);
+                    walk(memberType, [.. seen]);
             }
         }
 
@@ -2698,7 +2721,7 @@ internal class StructTypeTemplate : TemplateBase
 
             if (decl is not null && comp is not null)
             {
-                walkSource(decl, comp, false, [.. seen]);
+                walkSource(decl, comp, false, seen);
                 return;
             }
 

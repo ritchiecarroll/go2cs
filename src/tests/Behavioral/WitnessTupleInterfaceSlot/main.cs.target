@@ -40,12 +40,14 @@ internal static void main() {
     var reach = [GoFunc("main.func4")] (ж<pod>, error) () => (Ꮡ(new pod("r")), default);
     fmt.Println(lib.ReachAssign(builtin.widenResult<ж<pod>, lib.Reacher>(reach, elemᴛ0 => new podжReacher(elemᴛ0))));
     fmt.Println(lib.ReachDefine(builtin.widenResult<ж<pod>, lib.Reacher>(reach, elemᴛ0 => new podжReacher(elemᴛ0))));
-    (var r, err) = lib.ReachReturn(builtin.widenResult<ж<pod>, lib.Reacher>(reach, elemᴛ0 => new podжReacher(elemᴛ0)));
+    (var r, err) = lib.ReachReturn<ж<pod>, lib.ReacherΔshapeDyn<ж<pod>>>(reach);
     fmt.Println(r.Reach(), err);
     ж<pod> none = default;
     var noneʗ1 = none;
-    fmt.Println(lib.ReachVar([GoFunc("main.func5")] (lib.Reacher, lib.Reacher) () => (new podжReacher(Ꮡ(new pod("x"))), new podжReacher(noneʗ1))));
-    fmt.Println(lib.ReachArg(builtin.widenResult<ж<pod>, lib.Reacher>(reach, elemᴛ0 => new podжReacher(elemᴛ0))));
+    fmt.Println(lib.ReachVar<lib.Reacher, lib.ReacherΔshapeOf<lib.Reacher>>([GoFunc("main.func5")] (lib.Reacher, lib.Reacher) () => (new podжReacher(Ꮡ(new pod("x"))), new podжReacher(noneʗ1))));
+    var noneʗ2 = none;
+    fmt.Println(lib.ReachVar<ж<pod>, lib.ReacherΔshapeDyn<ж<pod>>>([GoFunc("main.func6")] (ж<pod>, ж<pod>) () => (Ꮡ(new pod("y")), noneʗ2)));
+    fmt.Println(lib.ReachArg<ж<pod>, lib.ReacherΔshapeDyn<ж<pod>>>(reach));
     fmt.Println(lib.ReachKept<podжReacherᴾ>(() => reach(), Ꮡ(new pod("k"))));
 }
 

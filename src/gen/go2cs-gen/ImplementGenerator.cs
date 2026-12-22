@@ -73,6 +73,11 @@ public class ImplementGenerator : ISourceGenerator
         // the pointer-adapter emission needs to know the pair is promoted, so pre-index.
         HashSet<string> promotedPairs = new(StringComparer.Ordinal);
 
+        // The interfaces of one simple name that one struct promotes, by struct and simple name. The class of promoted
+        // methods is named from the interface's simple name, so a struct that embeds two of one name takes a qualified
+        // name for each: grpc's `syscallConn` embeds net.Conn and, through an alias, syscall.Conn (CS0101).
+        Dictionary<string, HashSet<string>> promotedSimpleNames = new(StringComparer.Ordinal);
+
         // Emit ONE value-form implementation per (struct, interface) pair: the converter can
         // record the same pair both plain AND Promoted (archive/tar's lifted anon struct got
         // a promotion record from its interface embed and a plain record from the conversion
@@ -123,7 +128,16 @@ public class ImplementGenerator : ISourceGenerator
             (ITypeSymbol? structType, ITypeSymbol? interfaceType) = attributeSyntax.GetImplementTypeArguments(syntaxContext);
 
             if (structType is not null && interfaceType is not null)
+            {
                 promotedPairs.Add($"{structType.ToDisplayString()}|{interfaceType.ToDisplayString()}");
+
+                string simpleNameKey = $"{structType.ToDisplayString()}|{interfaceType.Name}";
+
+                if (!promotedSimpleNames.TryGetValue(simpleNameKey, out HashSet<string>? sameName))
+                    promotedSimpleNames[simpleNameKey] = sameName = new HashSet<string>(StringComparer.Ordinal);
+
+                sameName.Add(interfaceType.ToDisplayString());
+            }
         }
 
         // A pointer adapter is named "[<pkg>_]<structSimple>ж<ifaceSimple>". The STRUCT side is
@@ -754,6 +768,7 @@ public class ImplementGenerator : ISourceGenerator
                     // are `@`-escaped for the same reason the method name above is — see
                     // ToParameterInfos (sync.Map's `CompareAndSwap(key, old, new any)`).
                     Parameters = info.method.Parameters.ToParameterInfos(withRefKind: true),
+                    IsVariadic = info.method.Parameters is [.., { IsParams: true }],
                     GenericTypes = string.Join(", ", info.method.TypeParameters.Select(type => type.ToDisplayString())),
                     TypeConstraints = info.method.TypeParameters.ToDictionary(type => type.Name, type => type.ConstraintTypes.Select(constraint => constraint.ToDisplayString()).ToArray()),
                     // A Go-UNEXPORTED interface method (lowercase name → its C# extension impl is
@@ -2276,6 +2291,8 @@ public class ImplementGenerator : ISourceGenerator
                 // the type out from under it.
                 EmbedFieldName = ResolveEmbedFieldName(structType, interfaceType),
                 Promoted = promoted || promotedPairs.Contains($"{structType.ToDisplayString()}|{interfaceType.ToDisplayString()}"),
+                PromotedNameQualifier = promotedSimpleNames.TryGetValue($"{structType.ToDisplayString()}|{interfaceType.Name}", out HashSet<string>? sameSimpleName) && sameSimpleName.Count > 1 ?
+                    interfaceType.ToDisplayString() : "",
                 // No field of the struct's own holds the interface: Go promotes it from below a struct embed, and a
                 // call through a pointer to the struct needs the twins' `ж<S>` forms (see PointerFormMethods).
                 PromotedThroughStructEmbed = !structType.GetMembers().OfType<IFieldSymbol>()

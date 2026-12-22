@@ -1397,13 +1397,52 @@ adapter, a `[]S` as a new slice of adapters, and a result of type `S` is asserte
 ```
 
 golib reads through a value adapter wherever a program asks for the value's own type, so the callee's body answers as in
-Go as long as it only passes its `S` values on. The converter reads that body, and leaves the call alone where the body
-names `S` itself (`make([]S, n)`, `[]S{s}`) or hands `S` to a generic that does: the interface would answer differently
-there. Such a call does not build. A body that observes a zero value of `S` (`var s S`, `any(x).(S)`, a named result)
-takes a witness from its own declaration, so its call builds
+Go as long as it only passes its `S` values on. The body may name `S` in a func literal's signature and as a type
+argument, and the constraint may hold `comparable` beside its methods.
+
+A body that can tell the interface from the value takes a witness from its own declaration instead, so `S` stays the
+caller's type. It observes a zero value of `S` (`var s S`, `any(x).(S)`, a named result); it makes a `[]S`, a map or a
+channel of `S`; it declares a type that names `S`; or it converts something that holds an `S` to an interface
+(`fmt.Printf("%T", &s)`). A body that does one of these through another generic function takes it too:
+
+<!-- source: src/tests/Behavioral/ForeignValueConstraintBody/lib/lib.go:49-50 -->
+```go
+func Count[K Keyed](xs ...K) int {
+	seen := map[K]bool{}
+```
+
+<!-- source: src/tests/Behavioral/ForeignValueConstraintBody/main.go:26 -->
+```go
+	fmt.Println(lib.Count(lib.ID(1), lib.ID(1), lib.ID(2)), lib.Count(time.Second, time.Second, time.Minute), lib.Count(own(1), 1))
+```
+
+<!-- source: src/tests/Behavioral/ForeignValueConstraintBody/main.cs.target:24 -->
+```csharp
+    fmt.Println(lib.Count<lib.ID, lib.KeyedΔshapeOf<lib.ID>>((lib.ID)1, (lib.ID)1, (lib.ID)2), lib.Count<time.Duration, lib.KeyedΔshapeDyn<time.Duration>>(time.Second, time.Second, time.Minute), lib.Count<own, lib.KeyedΔshapeDyn<own>>((own)1, (own)1));
+```
+
+A signature that puts `S` inside a func type does not build yet
 ([Known issues](../KnownIssues.md#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build)).
-Guarded by the `ValueTypeMethodConstraint` and `ForeignValueTypeConstraint` behavioral tests (output-compared vs Go) and
-`shapeWitnessValuePair_test.go`.
+
+Such a function used as a VALUE is a func value that makes the same call. The key gives every use of one instantiation one
+func value, as in Go:
+
+<!-- source: src/tests/Behavioral/ForeignValueSlice/main.go:65 -->
+```go
+	do := lib.Do[time.Duration]
+```
+
+<!-- source: src/tests/Behavioral/ForeignValueSlice/main.cs.target:70 -->
+```csharp
+    var @do = global::go.golib.GoFuncValue.Of<Action<time.Duration>>("ForeignValueSlice/lib.Do[time.Duration]", [GoWrapper("Do[...]", "ForeignValueSlice/lib")] (time.Duration ᴛ0) => lib.Do<fmt.Stringer>(new time_DurationᴠStringer(ᴛ0)));
+```
+
+A value of a named func type has no method set a dynamic witness can bind, so a call of another package's function gives it
+a pair that the CALLER's package declares (`TextᴠlibꓸfmtꓸStringerΔshape`, for the witnesses `lib` declares for
+`fmt.Stringer`). A generic TYPE of another package over a func type is refused (`GO2CS2013`), since two packages would name
+two C# types for it.
+Guarded by the `ValueTypeMethodConstraint`, `ForeignValueTypeConstraint`, `ForeignValueConstraintBody` and
+`ForeignValueSlice` behavioral tests (output-compared vs Go) and `shapeWitnessValuePair_test.go`.
 
 ### A generic type's pointer-core parameter that no witness carries is cast through `object`
 
@@ -3591,6 +3630,9 @@ arguments. Guarded by the `ForeignGenericClosedAdapterPairs` behavioral test (re
 CS0111, CS0579 and CS8646 by value and CS1503 by pointer, output-compared against `go run`) and by
 `TestForeignClosedInstantiationsShareTheOpenAdapter` in the converter, whose `IntGetter` arm is the
 argument-dependent control.
+
+A conversion inside a generic function, at the function's own type parameter, names the same adapter at that
+parameter: `*dest = lib.Hist[N]{Count: n}` is `new lib_HistᴠAggregation<N>(new lib.Hist<N>(Count: n))`.
 <!-- 2026-12-16, P5 F2 cure (COORD 20261216T002756Z ruled (a)). The F2 census at master (atlas ranks 1-70) found 11
      collision groups, all in grpc's closure: 6 of GenericClientStream/GenericServerStream as the generic streaming
      interfaces and 5 of otel metricdata types as the non-generic Aggregation marker, by value. The row's two halves

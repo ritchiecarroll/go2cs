@@ -5,6 +5,7 @@
 // that can be found in the LICENSE file.
 
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using static go2cs.Common;
 using static go2cs.Symbols;
@@ -39,6 +40,10 @@ internal class InterfaceImplTemplate : TemplateBase
     private string OpenInterfaceName => StripGenericTypeArguments(InterfaceName);
 
     public required bool Promoted;
+
+    // The interface's full name when the struct promotes ANOTHER interface of the same simple name, which would name
+    // the class of promoted methods alike (PromotedTwinsClass); otherwise empty.
+    public string PromotedNameQualifier = "";
 
     // The promoted interface is embedded BELOW a struct embed (`Wrapper{inner}` over `inner{Addrer}`), not as a field of
     // the struct itself. The converter writes a call through a pointer to such a struct as a method call on the box,
@@ -216,9 +221,15 @@ internal class InterfaceImplTemplate : TemplateBase
             // source-level call ever binds a twin (the struct MEMBER always wins) and the method-set
             // registry discovers these by scanning every non-nested static class, never by name. The
             // rename is therefore invisible everywhere except in this declaration.
+            //
+            // The interface half is the simple name unless the struct promotes two interfaces of that name, net.Conn and
+            // syscall.Conn (PromotedNameQualifier): then each half is the interface's full name. Only that case, which
+            // could not compile before, so no published class of a public struct changes its name.
             string packagePart = PackageName.Replace("@", "");
             string structPart = StructName.Split('<')[0].Replace("@", "");
-            string interfacePart = GetSimpleName(OpenInterfaceName).Replace("@", "");
+            string interfacePart = PromotedNameQualifier.Length == 0 ?
+                GetSimpleName(OpenInterfaceName).Replace("@", "") :
+                new string([.. PromotedNameQualifier.Select(c => char.IsLetterOrDigit(c) ? c : '_')]);
 
             string className = DeclareExtensionHost($"{packagePart}{TempVarMarker}{structPart}{TempVarMarker}{interfacePart}{TempVarMarker}promoted");
 
@@ -285,7 +296,7 @@ internal class InterfaceImplTemplate : TemplateBase
                 // nested in the package class — must be named through it.
                 string qualifiedStruct = $"{PackageName}_package.{StructName}";
 
-                string typedParameters = method.GetTypedParameters(false);
+                string typedParameters = method.GetTypedParameters(false, callable: true);
                 string parameterList = string.IsNullOrEmpty(typedParameters) ?
                     $"this {qualifiedStruct} {receiver}" :
                     $"this {qualifiedStruct} {receiver}, {typedParameters}";
@@ -330,7 +341,7 @@ internal class InterfaceImplTemplate : TemplateBase
 
                 string receiver = $"{AddressPrefix}recv";
                 string qualifiedStruct = $"{PackageName}_package.{StructName}";
-                string typedParameters = method.GetTypedParameters(false);
+                string typedParameters = method.GetTypedParameters(false, callable: true);
                 string parameterList = string.IsNullOrEmpty(typedParameters) ?
                     $"this global::go.ж<{qualifiedStruct}> {receiver}" :
                     $"this global::go.ж<{qualifiedStruct}> {receiver}, {typedParameters}";
@@ -392,7 +403,7 @@ internal class InterfaceImplTemplate : TemplateBase
                     bool shadowed = ShadowedMemberNames.Contains(simpleMethodName.TrimStart('@'));
 
                     result.Append($"// '{simpleInterfaceName}.{simpleMethodName}()' {(shadowed ? "explicit" : "implicit")} implementation mapped to promoted interface receiver method{(shadowed ? ", the struct's own member of that name shadows it" : "")}:\r\n        ");
-                    result.Append($"[{ForwarderAttributes}] {(shadowed ? "" : "public ")}{method.ReturnType} {method.GetSignature()} => {EmbedField}.{simpleMethodName}{method.GetGenericSignature()}({method.CallParameters});");
+                    result.Append($"[{ForwarderAttributes}] {(shadowed ? "" : "public ")}{method.ReturnType} {method.GetSignature(callable: !shadowed)} => {EmbedField}.{simpleMethodName}{method.GetGenericSignature()}({method.CallParameters});");
                 }
                 else if (!methodOverriden && method.IsInaccessibleMarker && method.ForwardTargetReachable == false)
                 {

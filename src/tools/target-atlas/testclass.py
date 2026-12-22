@@ -19,9 +19,11 @@ A module's class is the first that applies:
   tests-close       90% or more of the rows match (rows where Go itself failed are set aside and counted)
   tests-fail        fewer than 90% match, or a package's test host did not run while others did
 
-usage: python3 -I testclass.py <module> <out-root> <run-log> [--roots]
+usage: python3 -I testclass.py <module> <out-root> <run-log> [--roots] [--vet-on <out-root> <run-log>]
   prints one TSV row: module class matched total go-fail not-built-pkgs detail
   --roots also prints the failing rows grouped by their first line of C# output (the LoE root census)
+  --vet-on names the run before a -test-oracle-vet-off one: a package go2cs refuses that option for, since its vet
+  passes, has its verdict there
 """
 import collections, glob, json, os, re, sys
 
@@ -160,9 +162,28 @@ def unfinished(text):
     return why
 
 
-def classify(module, out, log):
+VET_PASSES = "-test-oracle-vet-off: go test's vet checks pass"
+
+
+def merge_vet_on(module, recs, failed, vet_on):
+    """Give each package the vet-off run refused the record and the reason of the run before it, in place."""
+    _, before = records(module, vet_on[0])
+    reasons = failed_packages(read(vet_on[1]), module)
+    for rel in [r for r, why in failed.items() if VET_PASSES in why]:
+        del failed[rel]
+        recs.pop(rel, None)
+        if rel in before:
+            recs[rel] = before[rel]
+        if rel in reasons:
+            failed[rel] = reasons[rel]
+
+
+def classify(module, out, log, vet_on=None):
     text = read(log)
     root, recs = records(module, out)
+    failed = failed_packages(text, module)
+    if vet_on:
+        merge_vet_on(module, recs, failed, vet_on)
     why = unfinished(text)
     if why:
         return 'unfinished', 0, 0, 0, [], why, []
@@ -195,7 +216,6 @@ def classify(module, out, log):
             else:
                 fails.append((rel, name, verdict, cs.get(name, ''), csout.get(name, '')))
 
-    failed = failed_packages(text, module)
     applicable = {r for r in recs if (load(recs[r]) or {}).get('status') != 'not-applicable'}
     for rel in sorted(failed):
         applicable.add(rel)
@@ -246,10 +266,13 @@ def roots(fails):
 
 def main(argv):
     module, out, log = argv[1], argv[2], argv[3]
-    cls, m, t, gf, nb, detail, fails = classify(module, out, log)
+    vet_on = argv[argv.index('--vet-on') + 1:][:2] if '--vet-on' in argv else None
+    cls, m, t, gf, nb, detail, fails = classify(module, out, log, vet_on)
     print('\t'.join([module, cls, str(m), str(t), str(gf), str(len(nb)), detail]))
     if '--roots' in argv:
         why = failed_packages(read(log), module)
+        if vet_on:
+            merge_vet_on(module, {}, why, vet_on)
         for rel in nb:
             print('  pkg  test host did not run: %s   e.g. %s' % (re.sub(r'0x[0-9a-f]+|\b\d+\b', 'N', why.get(rel, '?')), rel))
         for key, tests in roots(fails):

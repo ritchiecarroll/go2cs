@@ -44,6 +44,33 @@ func reached(x int, c chan int, p *int) {
 	use(a, b, d, e, f, g, int(uintptr(h)), x, u, t.n, arr[0])
 }
 
+type holder struct{ tally }
+
+type raw []byte
+
+func throughPointer(m map[string]int) {
+	x := 1
+	p := &x
+	x, a := 40, *p
+	t := holder{}
+	q := &t
+	t, b := holder{tally{41}}, q.n
+	arr := [2]byte{1, 2}
+	view, whole := arr[:], &arr
+	arr, c := [2]byte{42}, view[1]
+	arr, d := [2]byte{43}, whole[1]
+	arr, e := [2]byte{44}, string(view)
+	x, f := 45, m["a"]
+	x, g := 46, func() int { return *p }
+	x, h := 47, view
+	x, i := 48, (*int)(nil)
+	x, k := 50, raw(view)
+	n := 1
+	n, j := 49, *p
+	use(x, a, t.n, b, int(c), int(d), len(e), f, g(), len(h), len(k), n, j)
+	_ = i
+}
+
 func set(p *int) { *p = 2 }
 
 func use(...int) {}
@@ -108,6 +135,17 @@ func TestAssignStoreOrderForms(t *testing.T) {
 		"(var arrᴛ1, nint f) = (array<nint>([3, 4]), total(view));\narr.Assign(arrᴛ1);",
 		"(res, nint a) = (14, call());",
 		"(global, _) = (15, call());",
+		"(x, nint a) = (40, p.Value);",
+		"(t, nint b) = (new holder(new tally(41)), ",
+		"(var arrᴛ1, var c) = (array<byte>(2, [42]), view[1]);",
+		"(var arrᴛ2, var d) = (array<byte>(2, [43]), whole.Value[1]);",
+		"(var arrᴛ3, @string e) = (array<byte>(2, [44]), (@string)view);",
+		"x = 45;\nnint f = m[",
+		"x = 46;",
+		"x = 47;",
+		"x = 48;",
+		"x = 50;",
+		"n = 49;\nnint j = p.Value;",
 		"n = 20;\nnint a = call();",
 		"x = 21;\nvar f = ",
 		"x = 22;\nvar b = (int64)z;",
