@@ -233,7 +233,8 @@ namespace go;
     }
 
     /// <inheritdoc/>
-    public override int GetHashCode() => IsNilPointer ? 0 : NamesZeroBase ? GoZeroBase.HashCode : IsArrayPointee && TryArrayHash(out int hash) ? hash : RuntimeHelpers.GetHashCode(this);
+    // Whether T has a size is asked first: it saves nearly every pointer the virtual NamesZeroBase.
+    public override int GetHashCode() => IsNilPointer ? 0 : GoZeroSizeFacts<T>.IsZeroSize && NamesZeroBase ? GoZeroBase.HashCode : IsArrayPointee && TryArrayHash(out int hash) ? hash : RuntimeHelpers.GetHashCode(this);
 
     /// <inheritdoc/>
     // The pinnable value slot, when T admits one — what EnsureStableAddress pins on address-take.

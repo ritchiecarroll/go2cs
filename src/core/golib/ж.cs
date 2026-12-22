@@ -1742,18 +1742,20 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     // Equality's native arm, shared by every kind that can name native memory: one native address is one Go pointer,
     // whichever kinds minted the two boxes, and a native pointer never equals a managed one. Answers whether either
     // pointer is native; when neither is, the kind's own rule decides.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private protected bool TryNativeIdentityEquals(ж<T> other, out bool equal)
     {
         nuint address = NativeIdentity;
         nuint otherAddress = other.NativeIdentity;
+        equal = false;
 
-        // Two managed pointers, the common pair.
-        if ((address | otherAddress) == 0)
-        {
-            equal = false;
-            return false;
-        }
+        // Two managed pointers, the common pair, are settled here.
+        return (address | otherAddress) != 0 && nativeIdentityEquals(other, address, otherAddress, out equal);
+    }
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private bool nativeIdentityEquals(ж<T> other, nuint address, nuint otherAddress, out bool equal)
+    {
         equal = address == otherAddress || (address == 0 ? DerivedPlaces.IsPlaceOf(other, otherAddress, this) : otherAddress == 0 && DerivedPlaces.IsPlaceOf(this, address, other));
         return true;
     }

@@ -259,7 +259,7 @@ internal interface IFirstFieldView
         if (IsManagedExact)
         {
             if (other is not FieldRefBox<T> view)
-                return TryNativeIdentityEquals(other, out bool place) && place;
+                return equalsAMovedPointer(other);
 
             if (view.IsManagedExact)
                 return PointerOrderToken == view.PointerOrderToken && ReferenceEquals(ReferentObject, view.ReferentObject);
@@ -309,6 +309,10 @@ internal interface IFirstFieldView
         // answer either way, and the address it compares answers equal (SameGoAddress).
         return SameGoAddress(fr);
     }
+
+    // Apart, so that the compare of two views does not carry it.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private bool equalsAMovedPointer(ж<T> other) => TryNativeIdentityEquals(other, out bool place) && place;
 
     /// <inheritdoc/>
     // Consistent with Equals on both arms: a native-rooted reference hashes by the address it compares
