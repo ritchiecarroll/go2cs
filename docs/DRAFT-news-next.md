@@ -744,3 +744,8 @@
   interface's now. Calls written in the program were always right.
   <!-- go2cs-gen StructTypeTemplate, m_interfaceMethods; GenTests EmbeddedInterfaceTieTests, behavioral row
        PromotedForeignDepth (ifacetie.go). R's random programs, COORD 20261222T141050Z. -->
+- SEAT claude/p5-socket-options — **Socket options of `golang.org/x/net` work on Linux and macOS.** `SetTTL`,
+  `SetMulticastInterface`, `SetControlMessage` and the other options of its `ipv4` and `ipv6` packages stopped the
+  program with a `NotImplementedException`. They now reach the operating system.
+  <!-- src/go2cs/visitFuncDecl.go linknameForwardBridges, syscall.getsockopt and syscall.setsockopt; behavioral test
+       SocketOptionLinknamePull. -->
