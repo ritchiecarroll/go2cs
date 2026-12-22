@@ -166,7 +166,7 @@ internal sealed class ShadowArrayBox<T> : ж<array<T>>
     internal override nuint NativeIdentity => m_nativeAddr;
 
     /// <inheritdoc/>
-    public override int GetHashCode() => m_nativeAddr.GetHashCode();
+    public override int GetHashCode() => golib.DerivedPlaces.HashOf(this, m_nativeAddr);
 
     /// <summary>Whether a native array pointer over <typeparamref name="T"/> needs this kind (a reference-bearing element).</summary>
     internal static bool Needed => RuntimeHelpers.IsReferenceOrContainsReferences<T>();

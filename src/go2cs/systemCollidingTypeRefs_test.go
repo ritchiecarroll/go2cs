@@ -67,6 +67,7 @@ type Func = func() int
 		{"Box<Action<@string>>", "Box<Action<@string>>"},
 		{"Box<Action<Int32, Int32>>", "Box<Action<P.Int32, P.Int32>>"},
 		{"Box<Vector<nint>>", "Box<P.Vector<nint>>"},
+		{"Vector<>", "P.Vector<>"}, // the definition an open-generic record names
 		{"Vector", "Vector"},
 		{"Box<Func<nint>>", "Box<Func<nint>>"},
 		{"Box<Func>", "Box<Func>"},

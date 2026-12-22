@@ -158,31 +158,20 @@ the `unsafe.Pointer` rather than going through a `uintptr`.
      which the interface header's store takes too, and it reaches every pair go2cs's own cast aliases (a struct read as
      its first field's defined type, a narrow view read at its root's type, a first-field view read as its container). -->
 
-## A pointer to a struct's first field, read as a larger type of another layout, is not the struct's pointer {#a-pointer-to-a-structs-first-field-read-as-a-larger-type-of-another-layout-is-not-the-structs-pointer}
+## A map's type descriptor, read from its first field's address, panics {#a-maps-type-descriptor-read-from-its-first-fields-address-panics}
 
-`(*T)(unsafe.Pointer(&s.f))`, where `f` is the first field of `s` and `T` is larger than `f` but does not start with
-`f`'s type, reads and writes `s` as in Go. For `p` a `Point{A, B int}` and `FPair` two `float64` fields,
-`(*FPair)(unsafe.Pointer(&p.A))` reads `A` and `B` as the floats' bits, and a write to its `Y` lands in `p.B`. The
-pointer differs from Go's: it compares unequal to `(*FPair)(unsafe.Pointer(p))` and to `reflect.NewAt` over `&p.A`,
-where Go compares all three equal. When `T` starts with `f`'s type, such as a `Vec{X, Y int}`, the three are one
-pointer, as in Go. Where code compares the result, convert from the struct's own pointer,
-`(*FPair)(unsafe.Pointer(p))`, which is equal to NewAt's. One such read panics where Go works:
-`(*abi.MapType)(unsafe.Pointer(&t.Size_))`, for an `internal/abi` type descriptor `t` of a map, panics with
-`invalid prefix downcast`, where Go and `reflect.NewAt` over `&t.Size_` give `t`'s map descriptor; no Go source takes
-this address.
-<!-- 2026-12-09, claude/i9-cast-outward-container (I9-CAST-OUTWARD-CONTAINER, COORD's ask on the seat's scope note): the
-     cast walks a first-field view's containers outward only on its PREFIX-DOWNCAST miss; a pair that is not a prefix
-     downcast keeps the cast's address route, which aliases the box's memory, while NewAt and the header store view the
-     container. Measured against go run (go1.26.11) with a converted probe: Go prints equal for both comparisons, the
-     converted program prints false for both, the bits and the write agree; the same at c89cb8d786 with the seat's golib
-     change reverted, so it predates the seat. Pinned by CastOutwardContainerTests
-     .AFirstFieldReadAsALargerTypeOfAnotherLayoutAliasesTheContainerButIsNotItsPointer, whose equality line reds at a cure.
-     The abi.MapType sentence: G's review of a465e253b9 (NIT 1, COORD ruling 2026-12-09) found the projection arm reachable
-     from a descriptor's first-field address; the cast's walk takes only the chain-root re-view and the storage alias, and
-     the package's projection is keyed on abi.Type, which NewAt reaches by stepping out first. Predicted and measured at
-     a465e253b9 (GolibTests filtered, Release and Debug 8/8): the cast panics, NewAt answers t.MapType(). Pinned by
+For `t` an `internal/abi` type descriptor of a map, `(*abi.MapType)(unsafe.Pointer(&t.Size_))` panics with `invalid prefix
+downcast`, where Go and `reflect.NewAt` over `&t.Size_` give `t`'s map descriptor. No Go source takes this address.
+Workaround: convert `t` itself, `(*abi.MapType)(unsafe.Pointer(t))`.
+<!-- G's review of a465e253b9 (NIT 1, COORD ruling 2026-12-09): the projection arm is reachable from a descriptor's
+     first-field address; the cast's walk takes only the chain-root re-view and the storage alias, and the package's
+     projection is keyed on abi.Type, which NewAt reaches by stepping out first. Predicted and measured at a465e253b9
+     (GolibTests filtered, Release and Debug 8/8): the cast panics, NewAt answers t.MapType(). Pinned by
      CastOutwardContainerTests.ADescriptorsFirstFieldReadAsItsMapTypePanicsWhereNewAtAnswers, whose panic assertion reds
-     at a cure. -->
+     at a cure.
+     2026-12-22, claude/g-array-pointer-identity: this entry also said that `(*FPair)(unsafe.Pointer(&p.A))`, FPair not
+     starting with A's type, compares unequal to `(*FPair)(unsafe.Pointer(p))` and to NewAt's pointer. All three compare
+     equal now (golib DerivedPlaces.cs); its test asserts that. -->
 
 ## A struct viewed as another struct of another field order reads only its scalars {#a-struct-viewed-as-another-struct-of-another-field-order-reads-only-its-scalars}
 
@@ -356,14 +345,37 @@ to ask: one that `reflect` reads from a slice or a map, or that a generic functi
      or a channel, and a normalized chain drops Both, so a descriptor cannot tell "bidirectional" from "unknown"; a
      reflect-only widening breaks e.Convert(e.Type()). Owner ruling 2026-12-21: documented now, cured later. -->
 
+## Two array pointers of different lengths can be equal in an interface {#two-array-pointers-of-different-lengths-can-be-equal-in-an-interface}
+
+**Symptom.** Go never calls a `*[2]T` and a `*[4]T` equal in an interface, since they are two types. go2cs does, for two
+pointers to one place made through `unsafe.Pointer`, in three cases. **It is silent**, and a `map[any]` takes the two for
+one key. In the first and the last, the converted pointer also has the other array's length, so `p[:]` is as long as that,
+and `*p = v` sets the elements past `v`'s to zero.
+- The array's elements hold pointers, or are arrays: for `s` a `[3]string`, `(*[2]string)(unsafe.Pointer(&s))`, and for `g`
+  a `[2][4]int`, `(*[2][2]int)(unsafe.Pointer(&g))` or `(*[1][4]int)(unsafe.Pointer(&g))`.
+- The length passes the end of the slice: for `s` a slice of capacity 4, `(*[1 << 10]int)(unsafe.Pointer(&s[0]))` has the 4
+  elements there are, and equals `(*[4]int)(s)`.
+- The conversion is in a generic function, `(*T)(p)` with `T` a `[2]int`.
+
+**Cause.** An array's length is not part of its .NET type, so a pointer has the length of the storage it names.
+
+**Workaround.** Compare the pointers in their own types, or key the map by a struct that holds the length too. For the
+shorter array, slice the longer one: `(*[2]string)(s[:2])`.
+<!-- 2026-12-22, claude/g-array-pointer-identity-fold. The account-A reviewer found the one-level form, which the seat had made
+     true and this fold makes false again (ж<T>.PointeeArrayLength). Measured on windows/amd64 with a converted probe of 21
+     pairs against go run, and with i9's 158 pairs (154 equal; the 4 left are the generic case). The first and third were so
+     before the seat too: the conversion answers the same box. An array of numbers had it as well, `(*[2]int)(unsafe.Pointer(
+     &a))` with a [4]int a, where `*p = v` zeroed two elements of a in silence; the fold cures it. The second is the seat's:
+     before it, two boxes were unequal whatever they named. -->
+
 ## A pointer to an array over the bytes of another value is refused {#a-pointer-to-an-array-over-the-bytes-of-another-value-is-refused}
 
 **Symptom.** `b` is a slice over the bytes of a value of another element size, or over C memory: for `k` a `uint64`,
 `b := unsafe.Slice((*byte)(unsafe.Pointer(&k)), 8)`. Converting it to an array pointer, `(*[4]byte)(b)`, panics with
 `s is a view of memory that is not a Go slice or array of uint8, and no array can point into it here`, and so does a
-defined array type. `p := (*[4]byte)(unsafe.Pointer(&b[2]))` converts, and reading the array through it (`p[0]`, `*p`,
-`range p`) panics with `a *[N]Byte over native memory has no array<T> to dereference`. Go reads and writes `k`. Each is
-a panic that `recover` catches.
+defined array type. `p := (*[4]byte)(unsafe.Pointer(&b[2]))` converts, but **no element can be reached through `p`**:
+`p[0]`, `p[3]++`, `*p`, and a range over it, by index or by value, each panic with `a *[4]uint8 over memory that is not a
+Go array has no array<T> to dereference`. Go reads and writes `k`. Each is a panic that `recover` catches.
 
 **Cause.** go2cs keeps a Go array in a C# array of its element type, and the bytes of a `uint64` have none.
 
@@ -372,7 +384,8 @@ An array pointer converted from the slice and only read where it stands works: `
 `a := (*[8]byte)(b)`, is refused even when the program only reads through it: write `a := b[:8:8]` to share the memory, or
 `a := [8]byte(b)` to copy it.
 
-**Workaround.** Use a slice, which shares the memory: `b[:4:4]` for `(*[4]byte)(b)`, and `p[:]` for `p`. The value form
+**Workaround.** Use a slice, which shares the memory: `b[:4:4]` for `(*[4]byte)(b)`, and `p[:]` for `p`,
+as in `q := p[:]; q[0] = 1`. The value form
 `[4]byte(b)` copies the elements, as in Go. A slice whose elements are the array's own size, such as an `[8]byte` read as
 `int8`, converts as in Go.
 <!-- 2026-12-22, claude/g-unsafe-slice-array-pointer, i9's close-check of 57755d7f1e (items 1 and 2) and COORD's ruling
@@ -382,9 +395,54 @@ An array pointer converted from the slice and only read where it stands works: `
      .KnownIssueAnArrayPointerOverAViewIsRefusedByNamePinned; a cure turns it red and retires this entry. The reads:
      claude/c1-array-copy-spelling, the row SliceToArrayPointerAlias ("view" lines). -->
 
+## An array inside a struct or an array, and its own first element, are unequal as `unsafe.Pointer` {#an-array-inside-a-struct-or-an-array-and-its-own-first-element-are-unequal-as-unsafe-pointer}
+
+**Symptom.** For `x` a struct with a `[4]int` field `arr`, `unsafe.Pointer(&x.arr) == unsafe.Pointer(&x.arr[0])` is
+false where Go says true, and so is the same comparison for an element `g[1]` of an array of arrays, or with
+`unsafe.Pointer((*[4]int)(x.arr[:]))` in place of the second. **It is silent.** A map keyed by `unsafe.Pointer` misses
+in the same way. Both pointers reach the right memory. Pointers of the array's own type are equal as in Go,
+`(*[4]int)(x.arr[:]) == &x.arr`, and so are `unsafe.Pointer(&a)` and `unsafe.Pointer(&a[0])` for an array variable.
+
+**Cause.** go2cs keeps such an array's elements in storage of their own, outside the struct. As an `unsafe.Pointer` the
+field is a place in the struct, so that a first field equals its struct, and the element is a place in the elements.
+
+**Workaround.** Take both sides from the element, `unsafe.Pointer(&x.arr[0])`, or compare the typed pointers.
+<!-- 2026-12-21, G seat claude/g-array-pointer-identity (COORD ruling 23:06Z: cure the array pointers that compare
+     unequal). The seat keys typed equality and hash on where the array starts, for every box kind, and gives an array
+     variable's or a window's box its element 0's order token. A field's box keeps the struct's token plus the field's
+     offset: giving it the element's would break `unsafe.Pointer(&x) == unsafe.Pointer(&x.arr)`, arr the first field,
+     which is right. Census (P4): 0 sites in the standard library, the atlas top 25 and client-go. -->
+
+## A large array pointer over a slice of another type, kept in a variable, cannot be sliced {#a-large-array-pointer-over-a-slice-of-another-type-kept-in-a-variable-cannot-be-sliced}
+
+**Symptom.** For `data` a `[]byte`, `p := (*[1 << 29]uint16)(unsafe.Pointer(&data[0]))` converts, and `p[:n]` then panics
+with `slice bounds out of range [:4] with length 0`. `p[i]` and a store panic too. Go runs them. The same conversion sliced
+in one expression works as in Go, `(*[1 << 29]uint16)(unsafe.Pointer(&data[0]))[:n:n]`, and so does a kept pointer to
+elements of the slice's own type.
+
+**Cause.** The array is longer than the memory `data` holds, and a kept pointer has no way to say how much of it is there.
+
+**Workaround.** Slice at once, or use `unsafe.Slice((*uint16)(unsafe.Pointer(&data[0])), n)`.
+<!-- 2026-12-22, P4's census of the shape in golang.org/x/sys/windows/registry and go-winio (x/sys v0.51.0 slices at once).
+     Measured with a converted probe at cb4422509e and 4b93b6807c: the same at both, never silent. A window clamped to what is
+     there would make p[:] short in silence; arrays over other memory (the next release) can say it. -->
+
+## A struct with an array field that is addressed cannot be read over a byte slice {#a-struct-with-an-array-field-that-is-addressed-cannot-be-read-over-a-byte-slice}
+
+**Symptom.** `tp := (*windows.Tokenprivileges)(unsafe.Pointer(&b[0]))` over a buffer the system filled converts, and
+`tp.PrivilegeCount` or `tp.AllPrivileges()` panics with `cannot read native memory as windows.Tokenprivileges: its CLR layout
+is not its Go layout`. Go reads the buffer. The converter warns with `GO2CS2009` when it converts the package.
+
+**Cause.** The package takes the address of an element of the struct's array field, `&p.Privileges[0]`, so go2cs keeps the
+array outside the struct, and the struct no longer has the layout of the bytes.
+
+**Workaround.** Read the fields from the bytes: `binary.LittleEndian.Uint32(b)` for the count, and
+`unsafe.Slice((*windows.LUIDAndAttributes)(unsafe.Pointer(&b[4])), n)` for the elements.
+<!-- 2026-12-22, P4's census; measured with a copy of the x/sys types at cb4422509e and 4b93b6807c, the same at both. -->
+
 ## `unsafe.Slice` outside a slice or array of its element type is refused for some elements {#unsafe-slice-outside-a-slice-or-array-of-its-element-type-is-refused-for-some-elements}
 
-`unsafe.Slice(p, n)` with `n` above zero panics by name in four cases. Go returns a slice that shares the memory.
+`unsafe.Slice(p, n)` with `n` above zero panics by name in six cases. Go returns a slice that shares the memory.
 - `n` passes the end of the array or variable `p` points into: `length 6 passes the end of the Go array or variable
   ptr points into`. The case Go allows is an array of arrays, `var m [3][2]int32; unsafe.Slice(&m[0][0], 6)`: Go lays
   the rows end to end, and go2cs keeps each inner array in storage of its own. A `[][8]byte` read as `uint64` elements is
@@ -403,13 +461,28 @@ An array pointer converted from the slice and only read where it stands works: `
   read as `struct{ P *int }` elements), when the view's element type is an array, when one named interface type is read
   as another, or when the two do not hold the same fields in the same places (a `[]string` read as
   `struct{ p unsafe.Pointer; n int }`, or a struct that nests another read as the flat struct with the same fields).
+- The element holds a pointer, and `p` was made from a number: for `ptrs` a `[]*int`, `p := uintptr(unsafe.Pointer(&ptrs[0]))`
+  and then `unsafe.Slice((**int)(unsafe.Pointer(p)), 3)` panics with `a Go value that holds pointers has no fixed address
+  here, so its uintptr cannot be converted back`. Workaround: keep the `unsafe.Pointer`, or `unsafe.Slice(&ptrs[0], 3)`.
 - The element is an array, even one that holds no pointer: `var a [2]int; unsafe.Slice(&a, 1)` panics with
   `elements that are arrays are viewed only in a Go slice or array of [?]int here` (go2cs names an array type without
   its length).
+- `p` views the bytes of a value that holds a reference: `ptr names Go storage that no slice can share here`. A struct
+  with a string, a slice or a pointer, and a pointer variable itself, are such values, and so is **a struct with an array
+  field**, a common shape for a hash key (`struct{ a uint64; b uint32; c uint16; d [2]byte }`), that go2cs does not hold
+  inline. It holds the array inline, and the bytes read and write as in Go, when both are true: the struct's own package
+  converts that struct type, by a cast such as `(*byte)(unsafe.Pointer(&k))` with `k` of the type, and nothing in the
+  package uses the array field but by index, `len` and `range`. A cast inside a generic function, `unsafe.Pointer(p)` with
+  `p` a `*T`, names no struct type and does not count. Passing the field whole (`f(k.d)`), slicing it (`k.d[:]`) or taking
+  its address keeps the array outside the struct, and the conversion then warns with `GO2CS2009`, naming the use.
+  Workaround: write the fields into a `[N]byte` or a slice, with `encoding/binary`'s
+  `binary.LittleEndian.PutUint64` and its kin or `binary.Append` and `copy` for the array.
 - `p` is a number field of a struct that also holds a pointer, a string, a slice or a map, and `n` passes the end of that
   **one field**: `length 8 passes the end of the field ptr points into`. The field's own bytes are shared as in Go,
   `unsafe.Slice((*byte)(unsafe.Pointer(&st.seq)), 4)` with `seq` a `uint32`. A run over two fields is refused, because .NET
   may lay out such a struct in another order. A struct of numbers inside it, `w.in`, is viewed whole, from any of its fields.
+  Through an embedded struct that is so when its name is written out: `unsafe.Slice(&e.inner.A, 2)` works, and
+  `unsafe.Slice(&e.A, 2)` ends with `A`.
   Workaround: one slice for each field.
 A slice or array of the element's own type works as in Go: `unsafe.Slice(&s[0], len(s))` over a `[]*int` shares the
 elements. So do elements of another type of the same size outside the cases above, a `[]Named` over a `[]string` with
@@ -417,7 +490,7 @@ elements. So do elements of another type of the same size outside the cases abov
 that holds none: `unsafe.Slice(&k, 1)` for an `int k` and `unsafe.Slice(&st.b, 1)` for `st := pair{1, 2}` share it, and
 `&s[0]` and `unsafe.SliceData(s)` are `&k` and `&st.b`. So do the elements of an array reached by a cast,
 `unsafe.Slice((*byte)(unsafe.Pointer(&a)), len(a))`, and the bytes of a slice's elements, an array or a variable that
-holds no pointer. Any `unsafe.Slice(p, 0)` is Go's empty slice. Workaround for the other three: keep such values in a
+holds no pointer. Any `unsafe.Slice(p, 0)` is Go's empty slice. Workaround for the last three: keep such values in a
 slice, `xs := []*int{&n}` and `unsafe.Slice(&xs[0], 1)`, or convert the elements one at a time,
 `(*int)(s[i])`.
 <!-- 2026-12-17/18, claude/r-defined-ptr-struct (COORD 165611Z / 173441Z / 005734Z, the A-reviewer's RD6 "slice view" and
@@ -453,7 +526,11 @@ slice, `xs := []*int{&n}` and `unsafe.Slice(&xs[0], 1)`, or convert the elements
      The silent sentence: `[][8]byte` read as uint64 and `[]Arr4` as uint32 lose the write, the same before that change.
      2026-12-22, claude/g-unsafe-slice-array-pointer: that sentence is retired. The copy is gone; one element shares the
      array's storage and more are refused, as is any length past the storage (`unsafe.Slice(&m[0][0], 6)` over a
-     [3][2]int32 read other objects). Pinned by GolibTests UnsafeSliceArrayPointerTests. -->
+     [3][2]int32 read other objects). Pinned by GolibTests UnsafeSliceArrayPointerTests.
+     2026-12-22, claude/g-array-pointer-identity (the account-A reviewer's shape, COORD's ask): the bytes of a value that
+     holds a reference. Measured with two converted probes on windows/amd64 at 684516f25b: the struct above is refused when
+     the package slices `k.d`, with GO2CS2009 at the conversion, and reads as go run does when nothing does; a struct with a
+     string and a pointer variable are refused; both rewrites equal Go. -->
 
 <a id="the-packages-do-not-ship-linux-arm64"></a>
 ## <a id="converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger"></a>Converting modernc sqlite for Windows needs a seed for libc's `largeInteger` {#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger}
@@ -2573,16 +2650,13 @@ to `any` itself rather than through a type parameter. To send a nil slice of arr
      declares a defined type over a named pointer-to-array, so it is disclosed rather than cured. Pin:
      TestDefinedTypeOverNamedPointerToArrayCarriesNoDims (a planted stamp in visitIdent turns it red). -->
 
-## A same-type array view of a struct field has three limits {#a-same-type-array-view-of-a-struct-field-has-three-limits}
+## A same-type array view of a struct field has two limits {#a-same-type-array-view-of-a-struct-field-has-three-limits}
 
 Reading struct fields as an array of their own type, `(*[2]int)(unsafe.Pointer(&p.A))` for a
 `p *struct{ A, B int }`, works as in Go when the element type is a number: the view reads `A` and `B`, a write
 through `ar[1]` lands in `B`, it equals `(*[2]int)(unsafe.Pointer(p))`, a range and a whole-array read or write
-work, and a view that would pass the end of the struct panics by name. Three things differ:
+work, `&ar[1] == &p.B` is true, and a view that would pass the end of the struct panics by name. Two things differ:
 
-- **An element's address is not the field's.** `&ar[1] == &p.B` is false, and so is the same comparison through
-  `unsafe.Pointer`, where Go answers true. The two pointers name the same word: a write through either reads back
-  through the other.
 - **A struct that holds a reference ends the view at the field.** For `struct{ A, B int; Name string }`,
   `(*[2]int)(unsafe.Pointer(&s.A))` panics ("the view is 16 bytes and the field holds 8"), where Go reads `A` and
   `B`. A one-element view of the field can be indexed, and read or written whole; a slice of it, a range over its
@@ -2605,8 +2679,9 @@ The rule and its guards are in
      windows/amd64, linux/amd64, darwin/amd64 and linux/arm64, golang.org/x/sys 1 (linux), the rest of the atlas 0,
      behavioral goldens 0. Guards: behavioral ArrayAliasScalarField (10 lines output-compared, red at 919b6afe6a);
      converter TestNativeFieldArrayViewTakesASameTypeField (its controls are the third bullet's shapes); GolibTests
-     FieldArrayViewOverGoStructTests ASameTypeViewPastTheStructsEndIsRefusedByName and the two pins
-     PinAnElementOfTheViewIsNotTheFieldsPointer and PinASameTypeViewOfAStructThatHoldsAReferenceEndsWithTheField.
+     FieldArrayViewOverGoStructTests ASameTypeViewPastTheStructsEndIsRefusedByName and the pin
+     PinASameTypeViewOfAStructThatHoldsAReferenceEndsWithTheField. A third limit, `&ar[1] == &p.B` false, was retired by
+     claude/g-array-pointer-identity on 2026-12-22; AnElementOfTheViewIsTheFieldsPointer asserts Go's answer.
      P3 072507Z (CLEAR WITH NITS) folded: the named array target and an array element's field joined the third bullet
      (measured with the cut converter: the named target refuses by name, the array element's field panics on index),
      and the one-element view's served forms are named. -->
@@ -2621,7 +2696,7 @@ functions by following the calls a package makes to its own functions and method
 not followed:
 
 - **A call from another package.** An exported `func F(a *[N]E)` that only another package calls with such a view
-  panics on entry ("native-backed array ... has no array<T> to dereference"), where Go reads the array.
+  panics on entry ("... over memory that is not a Go array has no array<T> to dereference"), where Go reads the array.
 - **An indirect call, or a view stored first.** A call through a function value, a method value or an interface,
   and a view that reaches the function through a struct field or a variable a closure assigns, panic the same way.
 - **A view returned by a function, a copy the function makes, or an element's address through the dereference.**

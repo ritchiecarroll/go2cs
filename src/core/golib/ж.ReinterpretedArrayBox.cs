@@ -227,6 +227,8 @@ internal sealed class ReinterpretedArrayBox<E> : ж<array<E>>, IGoReflectBox, IP
 
     /// <inheritdoc/>
     public override int GetHashCode() => m_field.GetHashCode();
+
+    private protected override nint PointeeArrayLength => m_length;
 }
 
 /// <summary>

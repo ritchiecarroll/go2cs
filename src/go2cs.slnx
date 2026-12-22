@@ -571,6 +571,7 @@
     <Project Path="tests/Behavioral/ArrayViewParameter/ArrayViewParameter.csproj" />
     <Project Path="tests/Behavioral/ArrayViewWholeAssign/ArrayViewWholeAssign.csproj" />
     <Project Path="tests/Behavioral/ArrayWideIndexAddress/ArrayWideIndexAddress.csproj" />
+    <Project Path="tests/Behavioral/ArrayPointerIdentity/ArrayPointerIdentity.csproj" />
     <Project Path="tests/Behavioral/ArrayWindowAddress/ArrayWindowAddress.csproj" />
     <Project Path="tests/Behavioral/AssignmentStoreOrder/AssignmentStoreOrder.csproj" />
     <Project Path="tests/Behavioral/AtlasNamedRefusals/AtlasNamedRefusals.csproj" />
@@ -912,6 +913,8 @@
     <Project Path="tests/Behavioral/FuncForPCName/FuncForPCName.csproj" />
     <Project Path="tests/Behavioral/FuncMethodSameNameCollision/FuncMethodSameNameCollision.csproj" />
     <Project Path="tests/Behavioral/FuncMethodSameNameCollision/shapes/FuncMethodSameNameCollision.shapes.csproj" />
+    <Project Path="tests/Behavioral/FuncPointerIdentity/FuncPointerIdentity.csproj" />
+    <Project Path="tests/Behavioral/FuncPointerIdentity/other/FuncPointerIdentity.other.csproj" />
     <Project Path="tests/Behavioral/FuncPointerNamedConversion/FuncPointerNamedConversion.csproj" />
     <Project Path="tests/Behavioral/FuncResultSpreadConversion/FuncResultSpreadConversion.csproj" />
     <Project Path="tests/Behavioral/FuncTypeNilConversion/FuncTypeNilConversion.csproj" />
@@ -1945,6 +1948,7 @@
     <Project Path="tests/Behavioral/SwitchPointerSentinelCase/SwitchPointerSentinelCase.csproj" />
     <Project Path="tests/Behavioral/SyscallKeystonePulls/SyscallKeystonePulls.csproj" />
     <Project Path="tests/Behavioral/SystemCertVerify/SystemCertVerify.csproj" />
+    <Project Path="tests/Behavioral/SystemCollidingGenericName/SystemCollidingGenericName.csproj" />
     <Project Path="tests/Behavioral/SystemCollidingTypeName/SystemCollidingTypeName.csproj" />
     <Project Path="tests/Behavioral/SystemNumericsTypeNames/SystemNumericsTypeNames.csproj" />
     <Project Path="tests/Behavioral/SystemTypeNameShadows/SystemTypeNameShadows.csproj" />

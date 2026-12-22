@@ -943,7 +943,7 @@ So the run-time form answers through **`GoReflect.TryGoSizeOf`** — the same Go
 reflection bridge already stamps into a descriptor's `Size_`, and the same one `reflect.Type.Size()`
 reads:
 
-<!-- source: src/core/unsafe/unsafe.cs:2056-2064 -->
+<!-- source: src/core/unsafe/unsafe.cs:2065-2073 -->
 ```csharp
 public static uintptr Sizeof<T>(T x) {
     // TryGoSizeOf answers derivability separately from the size, which matters here: the old
@@ -2012,7 +2012,7 @@ internal static ж<bool> boolFieldAddr(ж<types.Config> conf, @string name) {
 }
 ```
 
-The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:729 `return ж<T>.FromNumber(number, p.m_retainedSource, bare: p.m_retainedSource is null);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1207 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
+The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:736 `return ж<T>.FromNumber(number, p.m_retainedSource, bare: p.m_retainedSource is null);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1209 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
 
 The information needed to do better is never actually lost. `reflect.Value.Addr` surfaces the **real aliasing box** — an addressable Value already carries `addrBox`, minted by `GoReflect.FieldAliasBox` — and only the projection to a scalar discards it. So golib's `ManagedPointerTokens` (`golib/ж.PointerTokens.cs`) remembers the association the projection drops: the token that was handed out, and the box it named. `reflectPointerToken` registers on the way out, and the `uintptr → ж<T>` operator consults the table **first**, so a token that came from there recovers its own box and aliases the original storage exactly as Go's pointer would. Everything else keeps the native-address route.
 
@@ -3877,6 +3877,16 @@ Guarded by: `tests/Behavioral/DefinedTypePointerFields` (each shape against Go, 
 offset into the pinned object is measured from its first byte, `PinnedBuffer.Pointer`, never from the window. A defined
 array type answers the same through its span (`IArray.WindowLow`). Guarded by `ArrayWindowAddress`.
 
+## A pointer to an array is identified by where the array starts
+A Go array is its elements, and `(*[N]T)(s)`, `&a` and `(*[N]T)(a[:])` are their address. An `array<T>` is a header over
+a `T[]`, and each conversion makes a box of its own around one, so two pointers to an array are compared, and hashed as
+map keys, by the backing and the index of element 0 in it (`ж.ArrayIdentity.cs`), whichever kind of box holds the
+header. The backing does not change under a key: a whole assignment copies into it, and a defined array that nothing has
+used yet publishes its backing at the first question. As an `unsafe.Pointer`, an array variable and a window answer the
+order token of their element 0, so `unsafe.Pointer(&a) == unsafe.Pointer(&a[0])`; an array inside a struct keeps the
+struct's (see [Known issues](../KnownIssues.md)). A pointer moved with `unsafe.Add` keeps the value it was moved in, and is
+compared and hashed as the managed pointer to that place (`DerivedPlaces.cs`). Guarded by `ArrayPointerIdentity`.
+
 ## `unsafe.Slice` over MANAGED element storage ALIASES it
 
 A copy of the elements is the wrong answer for `unsafe.Slice(&s[i], n)`, where the pointer addresses an element of a
@@ -4918,10 +4928,10 @@ storage, so it fell to the raw route, whose array has no elements: the first ind
 `index out of range [0] with length 0`. The alias route declines a field address through the field view's own
 predicate, so the two cannot both claim one conversion. An element address, `&xs[i]`, keeps the alias.
 
-**Limits.** An element's address is not the field's pointer (`&ar[1] == &p.B` is false where Go answers true,
-though both name one word); over a struct that holds a reference the view ends at the field, as for every field
-view; and a non-numeric element, a promoted field, a field of a slice or array element or of a call's result, or
-a named array type keeps its old route, which does not read the fields after it. All three are in [Known issues](../KnownIssues.md#a-same-type-array-view-of-a-struct-field-has-three-limits).
+**Limits.** An element's address is the field's pointer, `&ar[1] == &p.B`, as in Go. But over a struct that holds a
+reference the view ends at the field, as for every field view; and a non-numeric element, a promoted field, a field of
+a slice or array element or of a call's result, or
+a named array type keeps its old route, which does not read the fields after it. Both are in [Known issues](../KnownIssues.md#a-same-type-array-view-of-a-struct-field-has-three-limits).
 <!-- 2026-12-09, P5 ARRAY-ALIAS-SCALAR-FIELD (COORD 012941Z, from i9's probe): the field view's predicate dropped its
      "element type differs" exclusion and array<T>.AliasPointer's source predicate declines a shape the field view
      admits. Census before the cut: std 0 on four flavours, golang.org/x/sys 1, behavioral goldens 0. Scope probe with
