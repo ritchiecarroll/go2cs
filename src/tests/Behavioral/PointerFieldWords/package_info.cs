@@ -36,6 +36,8 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<oneof, part>(Pointer = true)]
+[assembly: GoImplement<other, part>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -43,6 +45,7 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(holder))]
 [assembly: GoFieldAccess(typeof(msg))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
@@ -53,7 +56,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("PointerFieldWords.go", "PointerFieldWords.cs", "AAwWgoKUgoKCgoKCgoKCACNIgoKCpoKUgoKmsKSCgoK4goKCgoKCgoKiooLCgoKCwoKUpoKCgoKUgoKUgoKCgoKygoKCgoKCgoKCgoKmgoKCgoKCgoKCwqAACwSigpSikqKCxIKCgoKCgrKCgqaikoKCgoKCgoKCkoKCgpSikoKClKKSgoKUopKCgpSikoKClKKSgoKUgoKCgoKCgoKUopKClKKSgpSykoKSlKKCkoKS", "61-65:1;145-145:1;147-150:2;151-156:3;157-167:4;169-184:5;185-190:6;191-196:7;197-202:8;203-208:9;209-214:10;215-224:11;225-229:12;230-234:13;235-240:14;241-247:15", "", "", "", "63:39,64:9")]
+[assembly: GoPositionMap("PointerFieldWords.go", "PointerFieldWords.cs", "AAwWgoKUgoKCgoKCgoKCACNIgoKCpoKUgoKmsKSCgoK4goKCgoKCgoKiooLCgoKCwoKUpoKCgoKUgoKUgoKCgoKygoKCgoKCgoKCgoIACg6CAAgSgoKCpoKCgoKClIKCgoKCgoKCgqKSgoKmgoKCgoKCgoKCgsKgAAsEooKUopKigsSCgoKCgoKygoKmopKCgoKCgoKCgpKCgoKUopKCgpSikoKClKKSgoKUopKCgpSikoKClIKCgoKCgoKClKKSgpSikoKUspKCkpSigpKCkg==", "61-65:1;189-189:1;191-194:2;195-200:3;201-211:4;213-228:5;229-234:6;235-240:7;241-246:8;247-252:9;253-258:10;259-268:11;269-273:12;274-278:13;279-284:14;285-291:15", "", "", "", "63:39,64:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -69,9 +72,13 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface part {}
+    internal partial struct holder {}
     internal partial struct inner {}
     [GoValueClone("arr", "ae")] internal partial struct msg {}
     internal partial struct msgs {}
+    internal partial struct oneof {}
+    internal partial struct other {}
     internal partial struct pointer {}
     public partial struct Blob {}
     public partial struct Enum {}

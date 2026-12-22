@@ -127,7 +127,6 @@ public class PointerFieldWordTests
         Assert.ThrowsException<PanicException>(() => Field<ж<byte>>(m, 8).ValueSlot);
         Assert.ThrowsException<PanicException>(() => Field<slice<long>>(m, 16).ValueSlot);
         Assert.ThrowsException<PanicException>(() => Field<ж<wide>>(m, 8).ValueSlot);
-        Assert.ThrowsException<PanicException>(() => @unsafe.Pointer.LoadWord(Field<@unsafe.Pointer>(m, 56)));
     }
 
     [TestMethod]
@@ -150,6 +149,30 @@ public class PointerFieldWordTests
         Refused("cannot be stored alone", () => @unsafe.Pointer.StoreWord(text, first));
         Assert.AreEqual((nint)2, m.Value.all.Length);
         Assert.AreEqual((@string)"abc", m.Value.text);
+    }
+
+    // The type word of an interface: Go's *itab or *_type, of which go2cs answers the nil test and equality.
+    [TestMethod]
+    public void TheTypeWordOfAnInterfaceIsComparedAndNotReadOrStored()
+    {
+        ж<message> m = New();
+        ж<@unsafe.Pointer> any = Field<@unsafe.Pointer>(m, 56);
+        @unsafe.Pointer number = @unsafe.Pointer.LoadWord(any);
+
+        Assert.IsFalse(number.IsNull);
+        m.Value.any = 2;
+        Assert.IsTrue(number == @unsafe.Pointer.LoadWord(any));
+
+        Refused("can be compared and not read", () => @unsafe.Pointer.To<byte>(number));
+        Refused("cannot be stored alone", () => @unsafe.Pointer.StoreWord(any, null));
+        Refused("cannot be stored alone", () => @unsafe.Pointer.StoreWord(any, @unsafe.Pointer.FromPinnedBox(m)));
+        Assert.AreEqual(2, m.Value.any);
+        @unsafe.Pointer.StoreWord(any, number);
+
+        m.Value.any = "x";
+        Assert.IsFalse(number == @unsafe.Pointer.LoadWord(any));
+        m.Value.any = null!;
+        Assert.IsTrue(@unsafe.Pointer.LoadWord(any).IsNull);
     }
 
     // Two goroutines that marshal one message read the same slice at once.
