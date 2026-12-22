@@ -3463,11 +3463,11 @@ internal static error errNoRows = errors.New("sql: no Rows available");
 
 // Columns returns the column names.
 // Columns returns an error if the rows are closed.
-internal static (slice<@string>, error) Columns⁔(/*this*/ ж<Rows> Ꮡrs) { GoFrame ᒐ = default; bool ᒐd1 = false; bool ᒐd2 = false; try {
+internal static (slice<@string>, error) Columns⁔(/*this*/ ж<Rows> Ꮡrs) { GoFrame ᒐ = default; try {
     ref var rs = ref Ꮡrs.DerefOrNull();
 
     Ꮡrs.Ꮡclosemu.RLock();
-    /* defer rs.closemu.RUnlock() */ ᒐd1 = true;
+    defer(Ꮡrs.Ꮡclosemu.RUnlock, ref ᒐ);
     if (rs.closed) {
         return (default, rs.lasterrOrErrLocked(errRowsClosed));
     }
@@ -3475,18 +3475,18 @@ internal static (slice<@string>, error) Columns⁔(/*this*/ ж<Rows> Ꮡrs) { Go
         return (default, rs.lasterrOrErrLocked(errNoRows));
     }
     rs.dc.of(driverConn.ᏑMutex).Lock();
-    /* defer rs.dc.Unlock() */ ᒐd2 = true;
+    defer(Ꮡrs.Value.dc.of(driverConn.ᏑMutex).Unlock, ref ᒐ);
 
     return (rs.rowsi.Columns(), default);
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd2) Ꮡrs.DerefOrNull().dc.of(driverConn.ᏑMutex).Unlock(); if (ᒐd1) Ꮡrs.Ꮡclosemu.RUnlock(); ᒐ.Run(); } }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // ColumnTypes returns column information such as column type, length,
 // and nullable. Some information may not be available from some drivers.
-internal static (slice<ж<ColumnType>>, error) ColumnTypes⁔(/*this*/ ж<Rows> Ꮡrs) { GoFrame ᒐ = default; bool ᒐd1 = false; bool ᒐd2 = false; try {
+internal static (slice<ж<ColumnType>>, error) ColumnTypes⁔(/*this*/ ж<Rows> Ꮡrs) { GoFrame ᒐ = default; try {
     ref var rs = ref Ꮡrs.DerefOrNull();
 
     Ꮡrs.Ꮡclosemu.RLock();
-    /* defer rs.closemu.RUnlock() */ ᒐd1 = true;
+    defer(Ꮡrs.Ꮡclosemu.RUnlock, ref ᒐ);
     if (rs.closed) {
         return (default, rs.lasterrOrErrLocked(errRowsClosed));
     }
@@ -3494,10 +3494,10 @@ internal static (slice<ж<ColumnType>>, error) ColumnTypes⁔(/*this*/ ж<Rows> 
         return (default, rs.lasterrOrErrLocked(errNoRows));
     }
     rs.dc.of(driverConn.ᏑMutex).Lock();
-    /* defer rs.dc.Unlock() */ ᒐd2 = true;
+    defer(Ꮡrs.Value.dc.of(driverConn.ᏑMutex).Unlock, ref ᒐ);
 
     return (rowsColumnInfoSetupConnLocked(rs.rowsi), default);
-} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd2) Ꮡrs.DerefOrNull().dc.of(driverConn.ᏑMutex).Unlock(); if (ᒐd1) Ꮡrs.Ꮡclosemu.RUnlock(); ᒐ.Run(); } }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // ColumnType contains the name and type of a column.
 partial struct ColumnType {
@@ -3867,15 +3867,13 @@ partial struct driverResult {
 
 internal static (int64, error) LastInsertId⁔(/*this*/ driverResult dr) { GoFrame ᒐ = default; try {
     dr.Locker.Lock();
-    var drʗ1 = dr;
-    defer(drʗ1.Locker.Unlock, ref ᒐ);
+    defer(dr.Locker.Unlock, ref ᒐ);
     return dr.resi.LastInsertId();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static (int64, error) RowsAffected⁔(/*this*/ driverResult dr) { GoFrame ᒐ = default; try {
     dr.Locker.Lock();
-    var drʗ1 = dr;
-    defer(drʗ1.Locker.Unlock, ref ᒐ);
+    defer(dr.Locker.Unlock, ref ᒐ);
     return dr.resi.RowsAffected();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 

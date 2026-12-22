@@ -32,8 +32,12 @@ type graph struct {
 	strata []map[string]*node
 	plain  []map[string]int
 	byNode []map[*node]int
+	rows   []map[int][2]int
+	holders []map[int]holder
 	depth  int
 }
+
+type holder struct{ a [2]int }
 
 // insert is the shape: a nested map whose VALUE type is a pointer, written from a pointer PARAMETER.
 func (g *graph) insert(n *node) {
@@ -53,6 +57,23 @@ func (g *graph) insertValue(n *node) {
 func (g *graph) index(n *node) {
 	g.byNode[g.depth][n] = n.v
 }
+
+// insertRow stores an ARRAY read from existing storage: the map holds a copy of it, as every store in Go does.
+func (g *graph) insertRow(row [2]int) {
+	g.rows[g.depth][1] = row
+}
+
+// insertHolder is the same for a struct that holds an array.
+func (g *graph) insertHolder(h holder) {
+	g.holders[g.depth][1] = h
+}
+
+// insertFresh is the NEGATIVE: a call result is storage of its own already.
+func (g *graph) insertFresh() {
+	g.rows[g.depth][1] = g.newRow()
+}
+
+func (g *graph) newRow() (row [2]int) { return }
 
 func (n *node) name() string { return "" }
 `
@@ -210,5 +231,26 @@ func TestNestedMapValueSlotStaysBare(t *testing.T) {
 
 	if strings.Contains(got, AddressPrefix) {
 		t.Fatalf("a non-pointer value slot took an address prefix: %q", got)
+	}
+}
+
+// A nested map store copies an array VALUE, as the single-index form does (`m[k] = row` emits `row.Clone()`). It stored
+// the array's own storage: a write to `row` after `ms[i][k] = row` changed the map's element too.
+func TestNestedMapArrayValueIsCopied(t *testing.T) {
+	visitor, assigns, decls := loadNestedMapFixture(t)
+
+	arms := map[string]string{
+		"insertRow":    "g.rows[g.depth].Set(1, row.Clone());",
+		"insertHolder": "g.holders[g.depth].Set(1, h." + ValueCloneMethod + "());",
+	}
+
+	for name, want := range arms {
+		if got := emitNestedMapAssign(t, visitor, assigns[name], decls[name]); got != want {
+			t.Errorf("%s: a nested map's array value slot must take a copy:\n got %q\nwant %q", name, got, want)
+		}
+	}
+
+	if got := emitNestedMapAssign(t, visitor, assigns["insertFresh"], decls["insertFresh"]); strings.Contains(got, "Clone()") {
+		t.Errorf("insertFresh: a call result needs no copy: %q", got)
 	}
 }

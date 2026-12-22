@@ -689,6 +689,18 @@ public class FieldAccessGeneratorTests
         """;
 
     [TestMethod]
+    public void AHeaderWhoseDataIsANumberGetsTheCommittingSetter()
+    {
+        // `h := (*reflect.SliceHeader)(unsafe.Pointer(&b)); h.Len = n`: with a ref property the store never reached b.
+        string generated = Generate(NumberHeader);
+        const string SliceHeader = "global::go.reflect_package.SliceHeader";
+
+        StringAssert.Contains(generated, Header("global::go.uintptr", "Data", SliceHeader));
+        StringAssert.Contains(generated, Header("nint", "Len", SliceHeader));
+        StringAssert.Contains(generated, Header("nint", "Cap", SliceHeader));
+    }
+
+    [TestMethod]
     public void ASliceHeaderShapedRecordIsRegisteredAsAHeaderView()
     {
         // The number conversion reads a slice through a pointer to a header struct only for a registered header type:
