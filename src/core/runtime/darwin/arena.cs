@@ -899,7 +899,7 @@ internal static void freeUserArenaChunk(ж<mspan> Ꮡs, @unsafe.Pointer x) {
     } else {
         // Put the user arena on the fault list.
         @lock(ᏑuserArenaState.of(userArenaStateᴛ1.Ꮡlock));
-        userArenaState.fault = append(userArenaState.fault, new liveUserArenaChunk(Ꮡs, x.Value));
+        userArenaState.fault = append(userArenaState.fault, new liveUserArenaChunk(Ꮡs, x));
         unlock(ᏑuserArenaState.of(userArenaStateᴛ1.Ꮡlock));
     }
     releasem(ref (mp).DerefOrNull());

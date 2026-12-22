@@ -570,7 +570,7 @@ break_stepsLoop:;
                     break;
                 }}
             }
-            ret[i] = new Value(tv, s.Value, (flag)(flagIndir | ((flag)(uintptr)tv.Kind())));
+            ret[i] = new Value(tv, s, (flag)(flagIndir | ((flag)(uintptr)tv.Kind())));
         }
     }
 
@@ -630,7 +630,7 @@ internal static void callReflect(ж<makeFuncImpl> Ꮡctxt, @unsafe.Pointer frame
             @in = append(@in, Zero(new rtypeжType(toRType(typ))));
             continue;
         }
-        var v = new Value(typ, nil, (flag)(uintptr)typ.Kind());
+        var v = new Value(typ, default, (flag)(uintptr)typ.Kind());
         var steps = abid.call.stepsForValue(i);
         var st = steps[0]; if (st.kind == abiStepStack) {
             if (!typ.IsDirectIface()) {
@@ -1400,7 +1400,7 @@ internal static Value copyVal(ж<abi.Type> Ꮡtyp, flag fl, @unsafe.Pointer ptr)
         // won't change the underlying value.
         @unsafe.Pointer c = unsafe_New(Ꮡtyp);
         typedmemmove(Ꮡtyp, c, ptr);
-        return new Value(Ꮡtyp, c.Value, (flag)(fl | flagIndir));
+        return new Value(Ꮡtyp, c, (flag)(fl | flagIndir));
     }
     return new Value(Ꮡtyp, @unsafe.Pointer.LoadWord(@unsafe.Pointer.To<@unsafe.Pointer>(ptr)), fl);
 }
@@ -1922,7 +1922,7 @@ internal static Value assignTo⁔(/*this*/ Value v, @string context, ж<abi.Type
             // A nil ReadWriter passed to nil Reader is OK,
             // but using ifaceE2I below will panic.
             // Avoid the panic by returning a nil dst (e.g., Reader) explicitly.
-            return new Value(Ꮡdst, nil, (flag)(uintptr)Interface);
+            return new Value(Ꮡdst, default, (flag)(uintptr)Interface);
         }
         var x = valueInterface(v, false);
         if (target == nil) {
@@ -1933,7 +1933,7 @@ internal static Value assignTo⁔(/*this*/ Value v, @string context, ж<abi.Type
         } else {
             ifaceE2I(Ꮡdst, x, target);
         }
-        return new Value(Ꮡdst, target.Value, (flag)(flagIndir | ((flag)(uintptr)Interface)));
+        return new Value(Ꮡdst, target, (flag)(flagIndir | ((flag)(uintptr)Interface)));
     }}
 
     // Failed.
@@ -2241,7 +2241,7 @@ internal static Value makeInt(flag f, uint64 bits, Type t) {
         (@unsafe.Pointer.To<uint64>(ptr)).Value = bits;
         break;
     }}
-    return new Value(typ, ptr.Value, (flag)((flag)(f | flagIndir) | ((flag)(uintptr)typ.Kind())));
+    return new Value(typ, ptr, (flag)((flag)(f | flagIndir) | ((flag)(uintptr)typ.Kind())));
 }
 
 // makeFloat returns a Value of type t equal to v (possibly truncated to float32),
@@ -2258,7 +2258,7 @@ internal static Value makeFloat(flag f, float64 v, Type t) {
         (@unsafe.Pointer.To<float64>(ptr)).Value = v;
         break;
     }}
-    return new Value(typ, ptr.Value, (flag)((flag)(f | flagIndir) | ((flag)(uintptr)typ.Kind())));
+    return new Value(typ, ptr, (flag)((flag)(f | flagIndir) | ((flag)(uintptr)typ.Kind())));
 }
 
 // makeFloat32 returns a Value of type t equal to v, where t is a float32 type.
@@ -2266,7 +2266,7 @@ internal static Value makeFloat32(flag f, float32 v, Type t) {
     var typ = t.common();
     @unsafe.Pointer ptr = unsafe_New(typ);
     (@unsafe.Pointer.To<float32>(ptr)).Value = v;
-    return new Value(typ, ptr.Value, (flag)((flag)(f | flagIndir) | ((flag)(uintptr)typ.Kind())));
+    return new Value(typ, ptr, (flag)((flag)(f | flagIndir) | ((flag)(uintptr)typ.Kind())));
 }
 
 // makeComplex returns a Value of type t equal to v (possibly truncated to complex64),
@@ -2283,7 +2283,7 @@ internal static Value makeComplex(flag f, complex128 v, Type t) {
         (@unsafe.Pointer.To<complex128>(ptr)).Value = v;
         break;
     }}
-    return new Value(typ, ptr.Value, (flag)((flag)(f | flagIndir) | ((flag)(uintptr)typ.Kind())));
+    return new Value(typ, ptr, (flag)((flag)(f | flagIndir) | ((flag)(uintptr)typ.Kind())));
 }
 
 internal static Value makeString(flag f, @string v, Type t) {
@@ -2419,7 +2419,7 @@ internal static Value cvtSliceArray(Value v, Type t) {
     typedmemmove(typ, c, ptr);
     ptr = c;
 
-    return new Value(typ, ptr.Value, (flag)((flag)(v.flag & ~((flag)(flagAddr | flagKindMask))) | ((flag)(uintptr)Array)));
+    return new Value(typ, ptr, (flag)((flag)(v.flag & ~((flag)(flagAddr | flagKindMask))) | ((flag)(uintptr)Array)));
 }
 
 // convertOp: direct copy
@@ -2434,7 +2434,7 @@ internal static Value cvtDirect(Value v, Type typ) {
         ptr = c;
         f &= unchecked((flag)~(flag)(flagAddr));
     }
-    return new Value(t, ptr.Value, (flag)(v.flag.ro() | f)); // v.flag.ro()|f == f?
+    return new Value(t, ptr, (flag)(v.flag.ro() | f)); // v.flag.ro()|f == f?
 }
 
 // convertOp: concrete -> interface
@@ -2446,7 +2446,7 @@ internal static Value cvtT2I(Value v, Type typ) {
     } else {
         ifaceE2I(typ.common(), x, target);
     }
-    return new Value(typ.common(), target.Value, (flag)((flag)(v.flag.ro() | flagIndir) | ((flag)(uintptr)Interface)));
+    return new Value(typ.common(), target, (flag)((flag)(v.flag.ro() | flagIndir) | ((flag)(uintptr)Interface)));
 }
 
 // convertOp: interface -> interface

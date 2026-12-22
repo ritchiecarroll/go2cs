@@ -10573,7 +10573,7 @@ public static void TestValuePointerAndUnsafePointer(ж<Δtesting.T> t) {
         new("pointer", evalᴛ1, @unsafe.Pointer.FromPinnedBox(ptr)),
         new("channel", evalᴛ2, ~Ꮡ(new @unsafe.Pointer((uintptr)Ꮡch))),
         new("map", evalᴛ3, ~Ꮡ(new @unsafe.Pointer((uintptr)Ꮡm))),
-        new("unsafe.Pointer", evalᴛ4, unsafePtr.Value),
+        new("unsafe.Pointer", evalᴛ4, unsafePtr),
         new("function", evalᴛ5, (~Ꮡ(Ꮡ(new @unsafe.Pointer((uintptr)Ꮡfn)))).Value),
         new("slice", evalᴛ6, @unsafe.Pointer.FromPinnedBox(evalᴛ7)),
         new("string", evalᴛ8, @unsafe.Pointer.FromPinnedBox(evalᴛ9))
