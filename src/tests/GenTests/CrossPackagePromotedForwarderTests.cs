@@ -775,7 +775,7 @@ public class CrossPackagePromotedForwarderTests
         // shape: `struct{ *sync.Mutex }` has Lock/Unlock by value). The forwarder takes its
         // receiver by value — the call goes through the pointer a copy shares — and carries no
         // [GoRecv].
-        StringAssert.Contains(sibling, "public static void Set(this global::go.main_package.PtrDirect target, int n) => target.Inner.Value.Set(n);");
+        StringAssert.Contains(sibling, "public static void Set(this global::go.main_package.PtrDirect target, int n) => target.Inner.DerefOrNull().Set(n);");
         StringAssert.Contains(sibling, "public static void Reset(this global::go.main_package.PtrDirect target) => target.Inner.Reset();");
         Assert.IsFalse(sibling.Contains("this ref "), "no forwarder through a pointer hop is by-ref");
         Assert.IsFalse(sibling.Contains("GoRecv"), "no forwarder through a pointer hop is pointer-set-only");

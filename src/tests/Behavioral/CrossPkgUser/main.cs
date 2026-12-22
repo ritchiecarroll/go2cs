@@ -164,7 +164,7 @@ internal static void main() { GoFrame ᒐ = default; try {
     var evalᴛ1 = s2.Hot();
     fmt.Println((float64)s2.Temp, evalᴛ1);
 
-    p.Sensor.Value.Calibrate(5D);
+    p.Sensor.Calibrate(5D);
     fmt.Println((float64)s2.Temp);
 
     var g = new tagged(Sensor: new CrossPkgLib.Sensor(Name: "cellar", Temp: 5D), n: 3);
@@ -176,10 +176,10 @@ internal static void main() { GoFrame ᒐ = default; try {
     fmt.Println("promoted label:", lb2.Label());
 
     var c = new counter(Meter: CrossPkgLib.NewMeter());
-    fmt.Println(c.Meter.Value.Bump());
+    fmt.Println(c.Meter.Bump());
     Meter m = c;
     fmt.Println(m.Bump());
-    fmt.Println(c.Meter.Value.Bump());
+    fmt.Println(c.Meter.Bump());
     fmt.Println(g.Meter());
 
     var rd = (reading)(float64)CrossPkgLib.Boiling();
@@ -276,7 +276,7 @@ internal static void main() { GoFrame ᒐ = default; try {
     fmt.Println(sam.Sample(), sam.Sample(), pr.Hits);
 
     var h = Ꮡ(new holder<nint>(Cache: Ꮡ(new CrossPkgLib.Cache<nint>()), name: "h"));
-    fmt.Println(h.Value.Cache.Value.Bump(), h.Value.Cache.Value.Bump(), h.name);
+    fmt.Println(h.Value.Cache.Bump(), h.Value.Cache.Bump(), h.name);
 
     var mk = CrossPkgLib.MakeMarker("tag");
     fmt.Println(mk.ΔMarker);
