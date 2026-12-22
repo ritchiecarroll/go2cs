@@ -207,7 +207,12 @@ func (w *operandOrderWalk) walk(expr ast.Expr) {
 			// reads an operand a call can write. Either way it moves whole.
 			if operandHoldsCall(v, e) {
 				if !w.holdsSpread(e) {
-					w.walkUnit(e, operandOrderCall, nil)
+					if v.mapEntryMisordered(e) {
+						w.walkMapEntries(e)
+					} else {
+						w.walkUnit(e, operandOrderCall, nil)
+					}
+
 					return
 				}
 
@@ -435,6 +440,12 @@ func (w *operandOrderWalk) walk(expr ast.Expr) {
 		case operandCallTransparent:
 			if tv, ok := v.info.Types[e.Fun]; ok && tv.IsType() && len(e.Args) == 1 {
 				w.walkTo(e.Args[0], tv.Type)
+
+				// The elements are read with the conversion, and any call can write them, whatever holds the slice.
+				if v.conversionReadsElements(e) {
+					w.record(e, operandOrderRead)
+				}
+
 				return
 			}
 
@@ -772,6 +783,8 @@ func (v *Visitor) operandIsMutable(expr ast.Expr) bool {
 	case *ast.SliceExpr:
 		return v.operandIsMutable(e.X) || v.operandIsMutable(e.Low) || v.operandIsMutable(e.High) ||
 			v.operandIsMutable(e.Max)
+	case *ast.CallExpr:
+		return v.conversionReadsElements(e)
 	}
 
 	return false
@@ -1432,7 +1445,9 @@ func (v *Visitor) hoistOperand(sink *strings.Builder, hoist ast.Expr, trailingNe
 	} else {
 		sink.WriteString(v.indent(v.indentLevel))
 	}
-	sink.WriteString(fmt.Sprintf("var %s = %s;", name, rendered))
+
+	// An early form that is a place itself (an array boxed or stored) is copied: a later call can write its elements.
+	sink.WriteString(fmt.Sprintf("var %s = %s;", name, v.cloneValueCopy(nil, hoist, rendered)))
 
 	// Only a hoist that ends its own line is a place a capture declaration may follow without its leading newline
 	// (afterOperandHoist).

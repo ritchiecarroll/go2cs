@@ -69,6 +69,78 @@ func (w *operandOrderWalk) walkBound(bound ast.Expr) {
 	}
 }
 
+// walkMapEntries visits a map literal entry by entry. gc writes one that holds a call as the statements `m[k] = v`, in
+// order, so each entry reads its own operands after its own calls and before the next entry's: `map[int]int{g: f()}`
+// stores under the g that f left. What an entry reads last is copied there, in case a later entry's call moves too.
+func (w *operandOrderWalk) walkMapEntries(literal *ast.CompositeLit) {
+	mapType := types.Unalias(w.v.getExprType(literal)).Underlying().(*types.Map)
+
+	for _, elt := range literal.Elts {
+		entry, isKeyValue := elt.(*ast.KeyValueExpr)
+
+		if !isKeyValue {
+			w.walk(elt)
+			continue
+		}
+
+		first := len(w.events)
+		w.stack = append(w.stack, entry)
+		w.walkMapKey(mapType, entry.Key)
+		w.walkTo(entry.Value, mapType.Elem())
+
+		for _, event := range w.events[first:] {
+			if event.kind == operandOrderRead && !event.receiverRead && len(event.ancestors) == len(w.stack) {
+				w.record(event.node, operandOrderEarly)
+			}
+		}
+
+		w.stack = w.stack[:len(w.stack)-1]
+	}
+}
+
+// mapEntryMisordered reports whether an entry of a map literal reads an operand that a later call of the same entry can
+// write, which C#'s left to right order would read first.
+func (v *Visitor) mapEntryMisordered(literal *ast.CompositeLit) bool {
+	entries := &operandOrderWalk{v: v}
+	entries.walkMapEntries(literal)
+
+	for i, event := range entries.events {
+		if event.kind != operandOrderCall {
+			continue
+		}
+
+		for _, earlier := range entries.events[:i] {
+			if earlier.kind == operandOrderRead && operandAncestorsWithin(earlier.ancestors, event.ancestors) {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
+// conversionReadsElements reports whether call converts a slice to an array or to a string, which copies its elements.
+func (v *Visitor) conversionReadsElements(call *ast.CallExpr) bool {
+	tv, ok := v.info.Types[call.Fun]
+
+	if !ok || !tv.IsType() || len(call.Args) != 1 {
+		return false
+	}
+
+	if _, fromSlice := types.Unalias(v.getExprType(call.Args[0])).Underlying().(*types.Slice); !fromSlice {
+		return false
+	}
+
+	switch to := types.Unalias(tv.Type).Underlying().(type) {
+	case *types.Array:
+		return true
+	case *types.Basic:
+		return to.Info()&types.IsString != 0
+	}
+
+	return false
+}
+
 // walkLogical visits an && or || that holds no call: one unit, because its right operand runs only after its left.
 func (w *operandOrderWalk) walkLogical(expr *ast.BinaryExpr) {
 	operands := &operandOrderWalk{v: w.v}

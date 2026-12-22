@@ -722,7 +722,7 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 
 		if patternSwitch {
 			if stringTag && !tagInPlace {
-				v.writeSwitchTagTemp(tag, exprVarName)
+				v.writeSwitchTagTemp(tag, caseClauses, exprVarName)
 			}
 
 			v.writePatternSwitch(tag, caseClauses, caseConds, caseUsesPattern, exprVarName, stringTag)
@@ -736,7 +736,7 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 		}
 
 		if tag != nil && !tagInPlace {
-			v.writeSwitchTagTemp(tag, exprVarName)
+			v.writeSwitchTagTemp(tag, caseClauses, exprVarName)
 		}
 
 		if hasFallthroughs && matchFlagRead {
@@ -1324,7 +1324,7 @@ func (v *Visitor) exprCallsOrReceives(expr ast.Expr) bool {
 }
 
 // writeSwitchTagTemp declares the temp a switch evaluates its tag into once (`var exprᴛ1 = tag;`).
-func (v *Visitor) writeSwitchTagTemp(tag ast.Expr, name string) {
+func (v *Visitor) writeSwitchTagTemp(tag ast.Expr, caseClauses []*ast.CaseClause, name string) {
 	if v.options.preferVarDecl {
 		v.writeOutput("var ")
 	} else {
@@ -1335,8 +1335,24 @@ func (v *Visitor) writeSwitchTagTemp(tag ast.Expr, name string) {
 
 	v.outputBuilder.WriteString(name)
 	v.outputBuilder.WriteString(" = ")
-	v.outputBuilder.WriteString(v.switchTagString(tag, v.convExpr(tag, v.switchTagExprContexts(tag))))
+	v.outputBuilder.WriteString(v.switchTagString(tag, v.switchTagValue(tag, caseClauses)))
 	v.outputBuilder.WriteString(";" + v.newline)
+}
+
+// switchTagValue renders the tag as the value the cases compare with. Go copies the tag before the first label runs, so an
+// array, or a struct that holds one, is copied when a label holds a call, which can write the tag's elements.
+func (v *Visitor) switchTagValue(tag ast.Expr, caseClauses []*ast.CaseClause) string {
+	rendered := v.convExpr(tag, v.switchTagExprContexts(tag))
+
+	for _, caseClause := range caseClauses {
+		for _, label := range caseClause.List {
+			if operandHoldsCall(v, label) {
+				return v.cloneValueCopy(nil, tag, rendered)
+			}
+		}
+	}
+
+	return rendered
 }
 
 // switchTagString casts a tag that renders as a span (`switch "abc"[:n]`, `switch "abc"`) to @string. The cases compare
@@ -1364,7 +1380,7 @@ func (v *Visitor) writePatternSwitch(tag ast.Expr, caseClauses []*ast.CaseClause
 		v.writeOutput("switch (%s) {", TrueMarker)
 	} else {
 		v.writeOutput("switch (")
-		v.outputBuilder.WriteString(v.convExpr(tag, v.switchTagExprContexts(tag)))
+		v.outputBuilder.WriteString(v.switchTagValue(tag, caseClauses))
 		v.outputBuilder.WriteString(") {")
 	}
 
