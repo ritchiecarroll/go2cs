@@ -83,6 +83,7 @@ internal static partial void main() {
     fmt.Println((gdlib.ID<@string>)(nint)t, (Top<@string>)(nint)((gdlib.ID<@string>)6));
     MP mp = (MP)4;
     fmt.Println((gdlib.ID<user>)(nint)mp, (MP)(nint)((gdlib.ID<user>)9), toID<nint>((MU<nint>)7), toID<user>((MU<user>)8).Next());
+    fmt.Println((MD<nint>)(nint)((MU<nint>)3), (MD<@string>)(nint)((MD<nint>)5), (MP)(nint)((MD<nint>)6));
     fmt.Println(((PID)3) + 1, (nint)((PID)3), (PG<user>)4, (nint)((nint)((PG<user>)4) * 2), ((PL)5) + ((PL)1), ((main_PF)1.5D) * 2D);
 }
 

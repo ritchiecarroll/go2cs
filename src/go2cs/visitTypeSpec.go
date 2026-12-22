@@ -139,6 +139,19 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 			}
 		}
 
+		// A struct inside a FUNC type of the aliased type, `type A = func(struct{…})` (see liftFuncTypeAnonStructs).
+		// It precedes the constraint-only return below, because an alias of an instantiated constraint can carry one in
+		// its type argument, `type CA = Cons[func(struct{ X int }) int]`, and a constraint written through CA names it.
+		if v.inFunction {
+			v.indentLevel++
+		}
+
+		v.liftFuncTypeAnonStructs(typeSpec.Type, name, nil)
+
+		if v.inFunction {
+			v.indentLevel--
+		}
+
 		// An alias of an interface only a constraint can name (`type CmpAlias = comparable`, `type NumAlias = Number`,
 		// `type Num = interface{ ~int | ~float64 }`), or a defined type over one, has no C# form either: C# declares
 		// such an interface generic in its implementer or not at all, so `global using CmpAlias = go.comparable;` was
@@ -149,17 +162,6 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 		if isConstraintOnlyInterface(typeSpecType) {
 			v.writeDeclarationComment(oneLineDeclaration(v.getPrintedNode(typeSpec)))
 			return
-		}
-
-		// A struct inside a FUNC type of the aliased type, `type A = func(struct{…})` (see liftFuncTypeAnonStructs).
-		if v.inFunction {
-			v.indentLevel++
-		}
-
-		v.liftFuncTypeAnonStructs(typeSpec.Type, name, nil)
-
-		if v.inFunction {
-			v.indentLevel--
 		}
 
 		// A `global using` RHS is the one rendering that lands at COMPILATION scope, so — unlike
