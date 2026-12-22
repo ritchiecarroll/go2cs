@@ -40,7 +40,7 @@ func main() {
 	b := boxes(arr)
 	b[0].V[0] = 10
 	b[1].V[1] = 20
-	fmt.Println(arr, b[0].V, b[1].V, b[2].V, b[0].n, b[1].n, b[2].n)
+	fmt.Println(arr, b[0].V, b[1].V, b[0].n, b[1].n, b[2].n)
 
 	t := table("k", arr)
 	t["k"].Val[0] = 30
