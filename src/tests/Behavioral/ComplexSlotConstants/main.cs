@@ -123,7 +123,7 @@ internal static void main() {
         fmt.Println("two");
         break;
     }
-    case var ᴛ when ᴛ == /* plain */ 3: {
+    case var ᴛ when ᴛ == (nint)/* plain */ 3: {
         fmt.Println("three");
         break;
     }}

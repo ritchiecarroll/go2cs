@@ -839,3 +839,43 @@ func TestVarCommaOkDeclarationCopiesAMethodValuesReceiver(t *testing.T) {
 		}
 	}
 }
+
+// A func value whose callee runs a call is read at its place, ahead of the arguments, and one that runs none stays where
+// Go wrote it, though gc reads it after them: KnownIssues.md "A func variable called with arguments that replace it".
+func TestAFuncVariableStaysAheadOfItsArguments(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	cs := convertSpreadCalleeOrderFixture(t, `package main
+
+import "fmt"
+
+type holder struct{ f func(int) }
+
+func (h *holder) reset() int {
+	h.f = func(a int) { fmt.Println("new", a) }
+	return 1
+}
+
+func two() (int, int) { return 1, 2 }
+
+func runs() []func(int, int) { return []func(int, int){func(a, b int) { fmt.Println(a, b) }} }
+
+func main() {
+	h := &holder{}
+	h.reset()
+	h.f(h.reset())
+	runs()[0](two())
+}
+`)
+
+	for _, want := range []string{
+		"\nh.reset();\nh.f(h.reset());\n",
+		"\nvar evalᴛ1 = runs()[0];\nvar (ᴛ1, ᴛ2) = two();\nevalᴛ1(ᴛ1, ᴛ2);\n",
+	} {
+		if !strings.Contains(cs, want) {
+			t.Errorf("missing %q in:\n%s", want, cs)
+		}
+	}
+}
