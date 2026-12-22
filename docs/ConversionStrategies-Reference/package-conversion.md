@@ -1783,6 +1783,29 @@ before `package_test_info.cs` has its own `init` run before this hook. That is t
 converter already declines to make *across* files of one package, and it does not touch the property
 the hook exists for: every module initializer runs before `Main`, hence before the first test.
 
+**Outside the standard library the test files' imports come first of all, from the host class.** Go initializes the
+packages a test file imports before the test file's own package-level variables. The hooks in `package_test_info.cs`
+are methods of the test class, so the first of them to run starts that class's type initializer, and every test
+variable is assigned before the hook's own package is initialized. That matters for a package reached by a blank
+import alone: nothing else touches it. So a module package's `go2cs_test_host.cs` carries one more module
+initializer, in the host class, which holds no Go variable, and the test project compiles that file first:
+
+```csharp
+    [GoInit] internal static void initᴛᴛimports()
+    {
+        global::go.builtin.initPackage(typeof(global::go.testing_package));
+        global::go.builtin.initPackage(typeof(global::go.example.test.blank.tail_package));
+        global::go.builtin.initPackage(typeof(global::go.example.test.blank.side_package));
+    }
+```
+
+The standard library's packages come first, then the module's and its dependencies' in Go's order. A
+standard-library test project is unchanged. <!-- testHostImportInits (testConversion.go); found 2026-12-22 on
+google.golang.org/protobuf v1.36.12: the variables of proto's messageset_test.go look up extensions that only
+`import _ ".../msetextpb"` registers, so the host ended before its first test. --> Guarded by
+`TestTestHostInitializesTheTestFilesImportsFirst` and, built and run,
+`TestTestHostInitializesTheTestFilesImportsFirstRuns`.
+
 **A deferred `init` can mask a capability gap.** An ordering defect that hides a stub reads as a
 *skip*, the least alarming verdict there is; forcing the `init` changes the shape of such a divergence,
 never its existence.

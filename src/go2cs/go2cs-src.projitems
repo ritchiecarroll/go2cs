@@ -1100,6 +1100,7 @@
     <None Include="$(MSBuildThisFileDirectory)testEntryNoOptimization_integration_test.go" />
     <None Include="$(MSBuildThisFileDirectory)testBuildMaxCPU_test.go" />
     <None Include="$(MSBuildThisFileDirectory)testHostGoTargetOS_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)testHostImportInits_test.go" />
     <None Include="$(MSBuildThisFileDirectory)testHostLaunchDir_test.go" />
     <None Include="$(MSBuildThisFileDirectory)testLocalAliasClass_test.go" />
     <None Include="$(MSBuildThisFileDirectory)testsHostBuildFiles.go" />
