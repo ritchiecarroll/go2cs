@@ -435,3 +435,12 @@
   <!-- golib ReinterpretWindow (ж.ElemRefBox.cs), reached from unsafe.Slice after ElementWindow; GolibTests
        UnsafeSliceReinterpretAliasTests, 9 cases, 7 red with the window neutered; PointerWordViewTests pins the PT
        refusal. COORD's ruling 2026-12-20 ("alias, not refuse") and its NEWS order: a refusal became an alias. -->
+- SEAT claude/c2-var-spec-spread — **Fixed: a package variable set from a multi-line string literal could lose the
+  indentation of the literal's lines.** When the literal was an argument of a call that passes several results to
+  another call (`var help = join(split(prefix + "..."))`), and the initializer had to wait for another variable, the
+  spaces and tabs at the start of each line were dropped, with no error. The text is now the same as in Go.
+- SEAT claude/c2-var-spec-spread — **Fixed: `var a, b = f(g())` did not compile when `g` returns several values.** The
+  call `f(g())` passes all of them to `f`, which already worked with `:=`, `=` and one name. The declaration of several
+  names, at package level or in a function, failed with CS7036.
+  <!-- src/go2cs/visitValueSpec.go (visitPackageTupleVarSpec, writeSpilledInitMethod, the in-function tuple branch);
+       row SpreadCalleeOrder (vardecl.go, pkglevel.go), output-compared with Go. COORD's queue item CS7036. -->
