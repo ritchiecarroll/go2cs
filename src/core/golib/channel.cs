@@ -21,6 +21,7 @@
 // ReSharper disable StaticMemberInGenericType
 
 using System;
+using System.ComponentModel;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -1781,12 +1782,14 @@ public struct channel<T> : IChannel<T>, IEnumerable<T>, ISupportMake<channel<T>>
     /// <c>chan&lt;- T</c> are one <c>channel&lt;T&gt;</c>. An unstamped value is bidirectional. For a target whose
     /// element is itself a channel, see <see cref="HasDirections"/>.
     /// </summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public bool HasDirection(GoChanDir want) => ChanCargo.HasHead(m_cargo, want);
 
     /// <summary>
     /// Whether this value's Go type has the direction chain <paramref name="want"/>, outermost first: the test for a
     /// target whose element is a channel, <c>chan (&lt;-chan int)</c> against <c>chan chan int</c>.
     /// </summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public bool HasDirections(params GoChanDir[] want) => ChanCargo.SameDirections(m_cargo?.DirChain, want);
 
     /// <summary>The unified channel-value cargo (increment D), or <c>null</c> when unstamped.</summary>

@@ -488,6 +488,35 @@ no public surface is lost. (Guarded by `NamedChannelType` — the closeWaiter tr
 `type intQueue chan int` exercising make/send/len/cap/receive/comma-ok/close/range/select, output
 vs Go.)
 
+## A channel's direction decides an assertion, a type switch and interface equality
+
+`chan int`, `<-chan int` and `chan<- int` are three Go types and one C# type, `channel<nint>`, whose value carries the
+direction. Matching the C# type alone would answer true for all three, so an assertion to an unnamed channel type goes
+through golib's `_ᶜʰ`, which also tests the direction the value carries (ᶜʰ marks a channel, as ᶠ marks a func value):
+
+<!-- source: src/tests/Behavioral/ChanDirectionAssert/main.cs:56 -->
+```csharp
+var (_, isRecv) = ri._ᶜʰ</*<-*/channel<nint>>(ᐧ, GoChanDir.Recv);
+```
+
+A type switch arm carries the same test in its guard:
+
+<!-- source: src/tests/Behavioral/ChanDirectionAssert/main.cs:12 -->
+```csharp
+case /*<-*/channel<nint> ᴛ0 when ᴛ0.HasDirection(GoChanDir.Recv): {
+```
+
+When the element is itself an unnamed channel, the direction of every level is compared, outermost first
+(`HasDirections(GoChanDir.Both, GoChanDir.Recv)` for `chan (<-chan int)`). A value with no direction on it is
+bidirectional. A failed assertion names both directions, as Go does: `interface {} is <-chan int, not chan int`. An
+assertion to a defined channel type keeps the general `_<C>`, because it is a C# type of its own.
+
+Interface `==` and a `map[any]` key compare the direction too: one channel held as `chan int` and as `<-chan int` makes
+two different interface values. `==` between two channels compares identity alone, as in Go. (Guarded by the
+`ChanDirectionAssert` behavioral test, output-compared with Go, and by `TestChanTypeAssertForms`.)
+<!-- Census at the change: 7 assertions to an unnamed channel type in the standard library (context 4, net/http 2, time 1)
+and no switch arm, the same on linux, windows and darwin; 4 more in its tests. -->
+
 <a id="a-generic-defined-map-channel-or-slice-keeps-its-type-parameters"></a>
 ## A GENERIC defined map, channel, slice or basic type keeps its type parameters
 

@@ -9,19 +9,19 @@ partial struct C /*chan nint*/;
 
 internal static @string kind(any v) {
     switch (v.type()) {
-    case /*<-*/channel<nint>: {
+    case /*<-*/channel<nint> ᴛ0 when ᴛ0.HasDirection(GoChanDir.Recv): {
         return "recv";
     }
-    case channel/*<-*/<nint>: {
+    case channel/*<-*/<nint> ᴛ0 when ᴛ0.HasDirection(GoChanDir.Send): {
         return "send";
     }
-    case channel<nint>: {
+    case channel<nint> ᴛ0 when ᴛ0.HasDirection(GoChanDir.Both): {
         return "bidi";
     }
-    case channel</*<-*/channel<nint>>: {
+    case channel</*<-*/channel<nint>> ᴛ0 when ᴛ0.HasDirections(GoChanDir.Both, GoChanDir.Recv): {
         return "bidi of recv";
     }
-    case channel<channel<nint>>: {
+    case channel<channel<nint>> ᴛ0 when ᴛ0.HasDirections(GoChanDir.Both, GoChanDir.Both): {
         return "bidi of bidi";
     }}
 
@@ -30,8 +30,8 @@ internal static @string kind(any v) {
 
 internal static @string either(any v) {
     switch (v.type()) {
-    case channel<nint> _:
-    case /*<-*/channel<nint> _: {
+    case channel<nint> ᴛ0 when ᴛ0.HasDirection(GoChanDir.Both):
+    case /*<-*/channel<nint> ᴛ1 when ᴛ1.HasDirection(GoChanDir.Recv): {
         var x = v;
         return fmt.Sprintf("bidi or recv: %T"u8, x);
     }}
@@ -52,35 +52,35 @@ internal static void main() {
     any si = c.AsSendOnly();
     any bi = c;
 
-    var (_, isBidi) = ri._<channel<nint>>(ᐧ);
-    var (_, isRecv) = ri._</*<-*/channel<nint>>(ᐧ);
-    var (_, isSend) = ri._<channel/*<-*/<nint>>(ᐧ);
+    var (_, isBidi) = ri._ᶜʰ<channel<nint>>(ᐧ, GoChanDir.Both);
+    var (_, isRecv) = ri._ᶜʰ</*<-*/channel<nint>>(ᐧ, GoChanDir.Recv);
+    var (_, isSend) = ri._ᶜʰ<channel/*<-*/<nint>>(ᐧ, GoChanDir.Send);
     fmt.Println("recv value:", isBidi, isRecv, isSend);
 
-    (_, isBidi) = bi._<channel<nint>>(ᐧ);
-    (_, isRecv) = bi._</*<-*/channel<nint>>(ᐧ);
-    (_, isSend) = bi._<channel/*<-*/<nint>>(ᐧ);
+    (_, isBidi) = bi._ᶜʰ<channel<nint>>(ᐧ, GoChanDir.Both);
+    (_, isRecv) = bi._ᶜʰ</*<-*/channel<nint>>(ᐧ, GoChanDir.Recv);
+    (_, isSend) = bi._ᶜʰ<channel/*<-*/<nint>>(ᐧ, GoChanDir.Send);
     fmt.Println("bidi value:", isBidi, isRecv, isSend);
 
-    var r = ri._</*<-*/channel<nint>>();
-    var s = si._<channel/*<-*/<nint>>();
+    var r = ri._ᶜʰ</*<-*/channel<nint>>(GoChanDir.Recv);
+    var s = si._ᶜʰ<channel/*<-*/<nint>>(GoChanDir.Send);
     s.ᐸꟷ(7);
     fmt.Println("asserted:", cap(r), ᐸꟷ(r));
 
     var riʗ1 = ri;
     fmt.Println(assertPanic([GoFunc("main.func1")] () => {
-        _ = riʗ1._<channel<nint>>();
+        _ = riʗ1._ᶜʰ<channel<nint>>(GoChanDir.Both);
     }));
     var biʗ1 = bi;
     fmt.Println(assertPanic([GoFunc("main.func2")] () => {
-        _ = biʗ1._<channel/*<-*/<nint>>();
+        _ = biʗ1._ᶜʰ<channel/*<-*/<nint>>(GoChanDir.Send);
     }));
 
     fmt.Println(kind(c), kind(ri), kind(si), kind(new channel</*<-*/channel<nint>>(0, ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Recv }, null))), kind(new channel<channel<nint>>(0)), kind((C)c));
     fmt.Println(either(c), "|", either(ri), "|", either(si));
 
     any di = ((C)c);
-    var (_, defToBidi) = di._<channel<nint>>(ᐧ);
+    var (_, defToBidi) = di._ᶜʰ<channel<nint>>(ᐧ, GoChanDir.Both);
     var (_, bidiToDef) = bi._<C>(ᐧ);
     fmt.Println("defined:", defToBidi, bidiToDef);
 

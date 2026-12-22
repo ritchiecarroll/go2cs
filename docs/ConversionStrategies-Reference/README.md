@@ -197,6 +197,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [An INTERFACE map key compares by Go equality, never by adapter identity](maps-and-channels.md#an-interface-map-key-compares-by-go-equality-never-by-adapter-identity)
   - [Named map types and constrained map access](maps-and-channels.md#named-map-types-and-constrained-map-access)
   - [Named channel types](maps-and-channels.md#named-channel-types)
+  - [A channel's direction decides an assertion, a type switch and interface equality](maps-and-channels.md#a-channels-direction-decides-an-assertion-a-type-switch-and-interface-equality)
   - [A GENERIC defined map, channel, slice or basic type keeps its type parameters](maps-and-channels.md#a-generic-defined-map-channel-slice-or-basic-type-keeps-its-type-parameters)
   - [A function-LOCAL named type declaration hoists to member level (slice/map/channel/array/pointer)](maps-and-channels.md#a-function-local-named-type-declaration-hoists-to-member-level-slicemapchannelarraypointer)
   - [An embedded field's NAME is the UNQUALIFIED type name (dot-imported embeds)](maps-and-channels.md#an-embedded-fields-name-is-the-unqualified-type-name-dot-imported-embeds)

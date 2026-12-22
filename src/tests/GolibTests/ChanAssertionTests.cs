@@ -1,0 +1,68 @@
+using System;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using go;
+using static go.builtin;
+
+namespace GolibTests;
+
+/// <summary>
+/// A channel's direction in a type assertion and in interface equality: Go's <c>chan T</c>, <c>&lt;-chan T</c> and
+/// <c>chan&lt;- T</c> are one <see cref="channel{T}"/>, so golib has to test the direction the value carries.
+/// </summary>
+[TestClass]
+public class ChanAssertionTests
+{
+    [TestMethod]
+    public void AnAssertionMatchesOnlyTheDirectionTheValueCarries()
+    {
+        channel<nint> c = new(1);
+        GoChanDir[] directions = [GoChanDir.Both, GoChanDir.Recv, GoChanDir.Send];
+        object[] values = [c, c.AsRecvOnly(), c.AsSendOnly()];
+
+        for (int i = 0; i < values.Length; i++)
+        {
+            for (int j = 0; j < directions.Length; j++)
+            {
+                (channel<nint> got, bool ok) = values[i]._ᶜʰ<channel<nint>>(true, directions[j]);
+
+                Assert.AreEqual(i == j, ok, $"a {directions[i]} value asserted to {directions[j]}");
+                Assert.AreEqual(ok, got == c, "a match yields the channel, a miss the nil channel");
+            }
+        }
+    }
+
+    [TestMethod]
+    public void ANestedChannelComparesTheWholeChain()
+    {
+        channel<channel<nint>> plain = new(0);
+        channel<channel<nint>> ofRecv = new(0, ChanCargo.Of([GoChanDir.Both, GoChanDir.Recv], null));
+
+        Assert.IsTrue(((object)plain)._ᶜʰ<channel<channel<nint>>>(true, GoChanDir.Both, GoChanDir.Both).Item2);
+        Assert.IsFalse(((object)plain)._ᶜʰ<channel<channel<nint>>>(true, GoChanDir.Both, GoChanDir.Recv).Item2);
+        Assert.IsTrue(((object)ofRecv)._ᶜʰ<channel<channel<nint>>>(true, GoChanDir.Both, GoChanDir.Recv).Item2);
+        Assert.IsFalse(((object)ofRecv)._ᶜʰ<channel<channel<nint>>>(true, GoChanDir.Both, GoChanDir.Both).Item2);
+    }
+
+    [TestMethod]
+    public void AFailedAssertionPanicsAndANilInterfaceMatchesNothing()
+    {
+        object recv = new channel<nint>(0).AsRecvOnly();
+
+        Assert.ThrowsExactly<PanicException>(() => recv._ᶜʰ<channel<nint>>(GoChanDir.Both));
+        Assert.ThrowsExactly<PanicException>(() => ((object)null!)._ᶜʰ<channel<nint>>(GoChanDir.Both));
+        Assert.IsFalse(((object)null!)._ᶜʰ<channel<nint>>(true, GoChanDir.Both).Item2);
+        Assert.IsFalse(((object)(nint)1)._ᶜʰ<channel<nint>>(true, GoChanDir.Both).Item2);
+    }
+
+    [TestMethod]
+    public void InterfaceEqualityComparesTheDirectionAndTheTypedOperatorDoesNot()
+    {
+        channel<nint> c = new(0);
+
+        Assert.IsTrue(AreEqual(c, c));
+        Assert.IsTrue(AreEqual(c.AsRecvOnly(), c.AsRecvOnly()));
+        Assert.IsFalse(AreEqual(c, c.AsRecvOnly()));
+        Assert.IsFalse(AreEqual(c.AsSendOnly(), c.AsRecvOnly()));
+        Assert.IsTrue(c == c.AsRecvOnly(), "Go's typed comparison is identity alone");
+    }
+}

@@ -4,6 +4,7 @@
 // Use of this source code is governed by an MIT-style license
 // that can be found in the LICENSE file.
 
+using System.ComponentModel;
 using go.golib;
 
 namespace go;
@@ -19,6 +20,7 @@ namespace go;
 public static partial class builtin
 {
     /// <summary>Type asserts <paramref name="target"/> as the unnamed channel type <typeparamref name="T"/> of direction <paramref name="direction"/>.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public static T _ᶜʰ<T>(this object target, GoChanDir direction) where T : struct, IChannel
     {
         if (TryChanAssert(target, out T value) && ChanCargo.HasHead(value.Cargo, direction))
@@ -28,6 +30,7 @@ public static partial class builtin
     }
 
     /// <summary>Type asserts <paramref name="target"/> as the unnamed channel type <typeparamref name="T"/> of direction chain <paramref name="directions"/>.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public static T _ᶜʰ<T>(this object target, params GoChanDir[] directions) where T : struct, IChannel
     {
         if (TryChanAssert(target, out T value) && ChanCargo.SameDirections(value.Cargo?.DirChain, directions))
@@ -40,6 +43,7 @@ public static partial class builtin
     /// Type asserts <paramref name="target"/>, whose Go static type is the interface <typeparamref name="TSource"/>, as the
     /// unnamed channel type <typeparamref name="T"/> of direction <paramref name="direction"/>; a failure names the source.
     /// </summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public static T _ᶜʰ<TSource, T>(this TSource target, GoChanDir direction) where T : struct, IChannel
     {
         if (TryChanAssert(target, out T value) && ChanCargo.HasHead(value.Cargo, direction))
@@ -52,6 +56,7 @@ public static partial class builtin
     /// Type asserts <paramref name="target"/>, whose Go static type is the interface <typeparamref name="TSource"/>, as the
     /// unnamed channel type <typeparamref name="T"/> of direction chain <paramref name="directions"/>; a failure names the source.
     /// </summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public static T _ᶜʰ<TSource, T>(this TSource target, params GoChanDir[] directions) where T : struct, IChannel
     {
         if (TryChanAssert(target, out T value) && ChanCargo.SameDirections(value.Cargo?.DirChain, directions))
@@ -64,6 +69,7 @@ public static partial class builtin
     /// <param name="target">Source value to type assert.</param>
     /// <param name="_">Overload discriminator for the tuple result, <see cref="ꟷ"/>.</param>
     /// <param name="direction">The asserted type's direction.</param>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public static (T, bool) _ᶜʰ<T>(this object target, bool _, GoChanDir direction) where T : struct, IChannel =>
         TryChanAssert(target, out T value) && ChanCargo.HasHead(value.Cargo, direction) ? (value, true) : (default, false);
 
@@ -71,6 +77,7 @@ public static partial class builtin
     /// <param name="target">Source value to type assert.</param>
     /// <param name="_">Overload discriminator for the tuple result, <see cref="ꟷ"/>.</param>
     /// <param name="directions">The asserted type's direction chain, outermost first.</param>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public static (T, bool) _ᶜʰ<T>(this object target, bool _, params GoChanDir[] directions) where T : struct, IChannel =>
         TryChanAssert(target, out T value) && ChanCargo.SameDirections(value.Cargo?.DirChain, directions) ? (value, true) : (default, false);
 
