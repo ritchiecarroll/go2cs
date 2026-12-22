@@ -362,15 +362,14 @@ public static partial void TestDeadlineOnWrite(ж<testing.T> t) { GoFrame ᒐ = 
     }
 
     var ln = newLocalListener(new tls_test_package.testing_TжTB(t));
-    var lnʗ1 = ln;
-    deferᶠ(lnʗ1.Close, ref ᒐ);
+    deferᶠ(ln.Close, ref ᒐ);
 
     var srvCh = new channel<ж<global::go.crypto.tls_package.Conn>>(1);
 
-    var lnʗ2 = ln;
+    var lnʗ1 = ln;
     var srvChʗ1 = srvCh;
     goǃ([GoFunc("TestDeadlineOnWrite.func1")] () => {
-        var (sconn, errΔ1) = lnʗ2.Accept();
+        var (sconn, errΔ1) = lnʗ1.Accept();
         if (errΔ1 != nil) {
             srvChʗ1.ᐸꟷ(default);
             return;
@@ -440,20 +439,18 @@ internal static (nint, error) Read⁔(/*this*/ readerFunc f, slice<byte> b) { re
 // all also flow through the same code shared code paths)
 public static partial void TestDialer(ж<testing.T> t) { GoFrame ᒐ = default; try {
     var ln = newLocalListener(new tls_test_package.testing_TжTB(t));
-    var lnʗ1 = ln;
-    deferᶠ(lnʗ1.Close, ref ᒐ);
+    deferᶠ(ln.Close, ref ᒐ);
 
     var unblockServer = new channel<EmptyStruct>(0); // close-only
     defer(ᴛ1 => close(ᴛ1), unblockServer, ref ᒐ);
-    var lnʗ2 = ln;
+    var lnʗ1 = ln;
     var unblockServerʗ1 = unblockServer;
     goǃ([GoFunc("TestDialer.func1")] () => { GoFrame ᒐ = default; try {
-        var (conn, errΔ1) = lnʗ2.Accept();
+        var (conn, errΔ1) = lnʗ1.Accept();
         if (errΔ1 != nil) {
             return;
         }
-        var connʗ1 = conn;
-        deferᶠ(connʗ1.Close, ref ᒐ);
+        deferᶠ(conn.Close, ref ᒐ);
         ᐸꟷ(unblockServerʗ1);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
@@ -509,15 +506,14 @@ public static void TestConnReadNonzeroAndEOF(ж<testing.T> t) {
 
 internal static partial error testConnReadNonzeroAndEOF(ж<testing.T> t, time.Duration delay) { GoFrame ᒐ = default; try {
     var ln = newLocalListener(new tls_test_package.testing_TжTB(t));
-    var lnʗ1 = ln;
-    deferᶠ(lnʗ1.Close, ref ᒐ);
+    deferᶠ(ln.Close, ref ᒐ);
 
     var srvCh = new channel<ж<global::go.crypto.tls_package.Conn>>(1);
     ref var serr = ref heap<error>(out var Ꮡserr);
-    var lnʗ2 = ln;
+    var lnʗ1 = ln;
     var srvChʗ1 = srvCh;
     goǃ([GoFunc("testConnReadNonzeroAndEOF.func1")] () => {
-        var (sconn, errΔ1) = lnʗ2.Accept();
+        var (sconn, errΔ1) = lnʗ1.Accept();
         if (errΔ1 != nil) {
             Ꮡserr.ValueSlot = errΔ1;
             srvChʗ1.ᐸꟷ(default);
@@ -579,21 +575,20 @@ internal static readonly object resumptionTlsUniqueIsˢ = (@string)"resumption t
 
 public static partial void TestTLSUniqueMatches(ж<testing.T> t) { GoFrame ᒐ = default; try {
     var ln = newLocalListener(new tls_test_package.testing_TжTB(t));
-    var lnʗ1 = ln;
-    deferᶠ(lnʗ1.Close, ref ᒐ);
+    deferᶠ(ln.Close, ref ᒐ);
 
     var serverTLSUniques = new channel<slice<byte>>(0);
     var parentDone = new channel<EmptyStruct>(0);
     var childDone = new channel<EmptyStruct>(0);
     defer(ᴛ1 => close(ᴛ1), parentDone, ref ᒐ);
     var childDoneʗ1 = childDone;
-    var lnʗ2 = ln;
+    var lnʗ1 = ln;
     var parentDoneʗ1 = parentDone;
     var serverTLSUniquesʗ1 = serverTLSUniques;
     goǃ([GoFunc("TestTLSUniqueMatches.func1")] () => { GoFrame ᒐ = default; try {
         defer(ᴛ1 => close(ᴛ1), childDoneʗ1, ref ᒐ);
         for (nint i = 0; i < 2; i++) {
-            var (sconn, errΔ1) = lnʗ2.Accept();
+            var (sconn, errΔ1) = lnʗ1.Accept();
             if (errΔ1 != nil) {
                 t.Error(errΔ1);
                 return;
@@ -751,17 +746,16 @@ private static readonly @string connClosedForTestˢᵇ = "conn closed for test"u
 
 public static partial void TestConnCloseBreakingWrite(ж<testing.T> t) { GoFrame ᒐ = default; try {
     var ln = newLocalListener(new tls_test_package.testing_TжTB(t));
-    var lnʗ1 = ln;
-    deferᶠ(lnʗ1.Close, ref ᒐ);
+    deferᶠ(ln.Close, ref ᒐ);
 
     var srvCh = new channel<ж<global::go.crypto.tls_package.Conn>>(1);
     ref var serr = ref heap<error>(out var Ꮡserr);
     ref var sconn = ref heap<net.Conn>(out var Ꮡsconn);
-    var lnʗ2 = ln;
+    var lnʗ1 = ln;
     var srvChʗ1 = srvCh;
     goǃ([GoFunc("TestConnCloseBreakingWrite.func1")] () => {
         error errΔ1 = default;
-        (Ꮡsconn.ValueSlot, errΔ1) = lnʗ2.Accept();
+        (Ꮡsconn.ValueSlot, errΔ1) = lnʗ1.Accept();
         if (errΔ1 != nil) {
             Ꮡserr.ValueSlot = errΔ1;
             srvChʗ1.ᐸꟷ(default);
@@ -781,8 +775,7 @@ public static partial void TestConnCloseBreakingWrite(ж<testing.T> t) { GoFrame
     if (err != nil) {
         t.Fatal(err);
     }
-    var cconnʗ1 = cconn;
-    deferᶠ(cconnʗ1.Close, ref ᒐ);
+    deferᶠ(cconn.Close, ref ᒐ);
 
     var conn = Ꮡ(new changeImplConn(
         Conn: cconn
@@ -844,20 +837,18 @@ internal static readonly object deadlockˢ = (@string)"deadlock"u8;
 
 public static partial void TestConnCloseWrite(ж<testing.T> t) { GoFrame ᒐ = default; try {
     var ln = newLocalListener(new tls_test_package.testing_TжTB(t));
-    var lnʗ1 = ln;
-    deferᶠ(lnʗ1.Close, ref ᒐ);
+    deferᶠ(ln.Close, ref ᒐ);
 
     var clientDoneChan = new channel<EmptyStruct>(0);
 
     var clientDoneChanʗ1 = clientDoneChan;
-    var lnʗ2 = ln;
+    var lnʗ1 = ln;
     [GoFunc("TestConnCloseWrite.func1")] error serverCloseWrite() { GoFrame ᒐ = default; try {
-        var (sconn, err) = lnʗ2.Accept();
+        var (sconn, err) = lnʗ1.Accept();
         if (err != nil) {
             return fmt.Errorf("accept: %v"u8, err);
         }
-        var sconnʗ1 = sconn;
-        deferᶠ(sconnʗ1.Close, ref ᒐ);
+        deferᶠ(sconn.Close, ref ᒐ);
 
         var serverConfig = testConfig.Clone();
         var srv = Server(sconn, serverConfig);
@@ -888,12 +879,12 @@ public static partial void TestConnCloseWrite(ж<testing.T> t) { GoFrame ᒐ = d
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
     var clientDoneChanʗ2 = clientDoneChan;
-    var lnʗ3 = ln;
+    var lnʗ2 = ln;
     [GoFunc("TestConnCloseWrite.func2")] error clientCloseWrite() { GoFrame ᒐ = default; try {
         defer(ᴛ1 => close(ᴛ1), clientDoneChanʗ2, ref ᒐ);
 
         var clientConfig = testConfig.Clone();
-        var (conn, err) = Dial(tcpˢ, lnʗ3.Addr().String(), clientConfig);
+        var (conn, err) = Dial(tcpˢ, lnʗ2.Addr().String(), clientConfig);
         if (err != nil) {
             return err;
         }
@@ -956,15 +947,13 @@ public static partial void TestConnCloseWrite(ж<testing.T> t) { GoFrame ᒐ = d
     // finished:
     {
         var ln2 = newLocalListener(new tls_test_package.testing_TжTB(t));
-        var ln2ʗ1 = ln2;
-        deferᶠ(ln2ʗ1.Close, ref ᒐ);
+        deferᶠ(ln2.Close, ref ᒐ);
 
         var (netConn, err) = net.Dial(tcpˢ, ln2.Addr().String());
         if (err != nil) {
             t.Fatal(err);
         }
-        var netConnʗ1 = netConn;
-        deferᶠ(netConnʗ1.Close, ref ᒐ);
+        deferᶠ(netConn.Close, ref ᒐ);
         var conn = Client(netConn, testConfig.Clone());
 
         var errΔ1 = conn.CloseWrite(); if (!AreEqual(errΔ1, errEarlyCloseWrite)) {
@@ -983,17 +972,15 @@ private static readonly @string expectedᶜᵇ = "too many ignored"u8;
 
 public static partial void TestWarningAlertFlood(ж<testing.T> t) { GoFrame ᒐ = default; try {
     var ln = newLocalListener(new tls_test_package.testing_TжTB(t));
-    var lnʗ1 = ln;
-    deferᶠ(lnʗ1.Close, ref ᒐ);
+    deferᶠ(ln.Close, ref ᒐ);
 
-    var lnʗ2 = ln;
+    var lnʗ1 = ln;
     [GoFunc("TestWarningAlertFlood.func1")] error server() { GoFrame ᒐ = default; try {
-        var (sconn, errΔ1) = lnʗ2.Accept();
+        var (sconn, errΔ1) = lnʗ1.Accept();
         if (errΔ1 != nil) {
             return fmt.Errorf("accept: %v"u8, errΔ1);
         }
-        var sconnʗ1 = sconn;
-        deferᶠ(sconnʗ1.Close, ref ᒐ);
+        deferᶠ(sconn.Close, ref ᒐ);
 
         var serverConfig = testConfig.Clone();
         var srv = Server(sconn, serverConfig);
@@ -1275,8 +1262,7 @@ internal static partial void throughput(ж<testing.B> Ꮡb, uint16 version, int6
     ref var b = ref Ꮡb.DerefOrNull();
 
     var ln = newLocalListener(new tls_test_package.testing_BжTB(Ꮡb));
-    var lnʗ1 = ln;
-    deferᶠ(lnʗ1.Close, ref ᒐ);
+    deferᶠ(ln.Close, ref ᒐ);
 
     nint N = b.N;
 
@@ -1284,11 +1270,11 @@ internal static partial void throughput(ж<testing.B> Ꮡb, uint16 version, int6
     // See Issue #15899.
     const nint bufsize = /* 32 << 10 */ 32768;
 
-    var lnʗ2 = ln;
+    var lnʗ1 = ln;
     goǃ([GoFunc("throughput.func1")] () => {
         var bufΔ1 = new slice<byte>(bufsize);
         for (nint i = 0; i < N; i++) {
-            var (sconn, err) = lnʗ2.Accept();
+            var (sconn, err) = lnʗ1.Accept();
             if (err != nil) {
                 // panic rather than synchronize to avoid benchmark overhead
                 // (cannot call b.Fatal in goroutine)
@@ -1411,15 +1397,14 @@ internal static partial void latency(ж<testing.B> Ꮡb, uint16 version, nint bp
     ref var b = ref Ꮡb.DerefOrNull();
 
     var ln = newLocalListener(new tls_test_package.testing_BжTB(Ꮡb));
-    var lnʗ1 = ln;
-    deferᶠ(lnʗ1.Close, ref ᒐ);
+    deferᶠ(ln.Close, ref ᒐ);
 
     nint N = b.N;
 
-    var lnʗ2 = ln;
+    var lnʗ1 = ln;
     goǃ([GoFunc("latency.func1")] () => {
         for (nint i = 0; i < N; i++) {
-            var (sconn, err) = lnʗ2.Accept();
+            var (sconn, err) = lnʗ1.Accept();
             if (err != nil) {
                 // panic rather than synchronize to avoid benchmark overhead
                 // (cannot call b.Fatal in goroutine)

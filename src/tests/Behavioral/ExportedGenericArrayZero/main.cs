@@ -51,8 +51,8 @@ public static V Get<K, V, Vᴀ>(map<K, V> m, K k)
 internal static (V, bool) lookup<K, V, Vᴀ>(map<K, V> m, K k)
     where Vᴀ : IGoArrayDims
 {
-    var (v, ok) = m[k, () => GoArrayZero.Of<V, Vᴀ>(), ꟷ];
-    return (v.ΔCopy(), ok);
+    var (v, ok) = m[k, () => GoArrayZero.Of<V, Vᴀ>(), ꟷ].ΔCopy();
+    return (v, ok);
 }
 
 public static void Put<K, V>(map<K, V> m, K k, V v) {

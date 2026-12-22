@@ -417,6 +417,16 @@
   ([Tuning](Tuning.md#native-aot-concurrent-gc)). The JIT keeps the .NET default.
   <!-- golib buildTransitive/go.lib.aot.targets, pinned by TestRecurseLocalRefsImportTheAotFoldDefault; owner ruling
        relayed by COORD 2026-12-15; readings in Tuning.md's comment beside the section. -->
+- SEAT claude/p5-generic-defined-container — **A type defined over an instantiated generic slice, map or array
+  builds.** With `type list[T any] []T`, `type ints list[int]` failed to build (CS0246), and over another package's
+  `type Dict[K comparable, V any] map[K]V`, `type scores lib.Dict[string, int]` had no index or `len` (CS0021,
+  CS0315). Each is now made, indexed, appended to and ranged as in Go.
+  <!-- go2cs-gen TypeGenerator reads the base at the definition's arguments; row DefinedOverGenericContainer,
+       GenericDefinedContainerWrapperTests. -->
+- SEAT claude/p5-local-generic-type — **A generic type declared inside a function builds.** With
+  `type LS[T any] []T` written in `main`, every use of `LS[int]` named a type nothing declared (CS0246). One
+  that names a type parameter of a generic function around it still does not build.
+  <!-- converter genericDeclarationName / liftedGenericName; row LocalGenericTypes, TestLocalGenericTypeNamesItsLift. -->
 - SEAT claude/p5-assert-exact-types — **A type assertion tells arrays of different lengths apart, and related func
   types.** `v.([4]int)` succeeded for a `[3]int`, and `case func() any:` took a `func() error`. Each now answers as
   Go does, for a slice, pointer or map of such an array too, and a failed assertion to an array leaves a zero value
@@ -637,6 +647,23 @@
   `Embedded`; it now counts from `d`, as in Go. Outside generic code the value was already right.
   <!-- convCallExpr.go unsafeFieldOperandPath and unsafe.cs Offsetof; behavioral row UnsafeOperations (offsetof.go).
        Found by Go's test/fixedbugs/issue53137.go. -->
+- SEAT claude/i9-map-comma-ok-copy — **Fixed: a write to `v` after `v, ok := m[k]` changed the map.** With `m` a
+  `map[string][2]int`, `if v, ok := m[k]; ok { v[0] = 9 }` wrote into `m[k]`, with no error, and in a loop
+  `for v, ok := m[k]; ok; v, ok = m[next]` the next read was stored over the first entry. It held for every value that is
+  an array or a struct with an array field, and in generic code, such as a cache's `Get`. `v` is now a copy, as in Go. A
+  map of anything else converts and runs as before.
+  <!-- src/go2cs/arrayCloneOperations.go commaOkValueCopy, golib ArrayExtensions.ΔCopy over the pair; behavioral row
+       MapCommaOkArrayCopy, converter TestACommaOkMapReadCopiesAnArrayValue, GolibTests MapCommaOkCopyTests. Found by i9
+       reviewing claude/h-array-storage. COORD, 2026-12-22. -->
+- SEAT claude/p3-masked-shift-width — **Fixed: `1 << (n & 63)` shifted in 32 bits.** A constant shifted by a count
+  that a mask or a modulo bounds, in a place where Go gives the shift type `int`, was computed in C#'s 32-bit `int`:
+  with `n := 40`, `x := 1 << (n & 63)` gave 256 where Go gives 1099511627776, 31 gave -2147483648 and 32 gave 1, with
+  no error. `mask := 1<<(n&63) - 1`, `x |= 1 << (n & 63)`, an argument, a result and `any(1 << (n & 63))` (which held
+  an int32) were wrong the same way. They now shift at `int`'s width. A typed left operand (`uint64(1) << …`), an
+  `int64`, `uint` or `uintptr` context and a count with no mask were already right.
+  <!-- src/go2cs/convBinaryExpr.go boundedShiftLeavesInt32; behavioral row ShiftBoundedCountWidth; unit test
+       TestBoundedShiftOfUntypedConstantRunsAtIntWidth. Found by the account A reviewer's generated probe, COORD
+       20261222T120902Z. Present at master too. -->
 - SEAT claude/p2-value-constraint-proxy — **A func type, or another package's value type, satisfies a method
   constraint.** `func show[S fmt.Stringer](s S)` called with a `time.Duration`, or `func run[S Server](s S)` called with
   an `http.HandlerFunc`-style func type, stopped the C# build with CS0311 or CS0315. Both now build and answer as in Go,

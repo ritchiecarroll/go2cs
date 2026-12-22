@@ -409,8 +409,7 @@ internal static void bogoShim() { GoFrame ᒐ = default; try {
         if (err != nil) {
             log.Fatalf("dial err: %s", err);
         }
-        var connʗ1 = conn;
-        deferᶠ(connʗ1.Close, ref ᒐ);
+        deferᶠ(conn.Close, ref ᒐ);
 
         // Write the shim ID we were passed as a little endian uint64
         var shimIDBytes = new slice<byte>(8);

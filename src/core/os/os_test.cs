@@ -4533,14 +4533,12 @@ internal static error verifyCopyFS(ж<Δtesting.T> t, fs.FS originFS, fs.FS copi
         if (errΔ2 != nil) {
             return errΔ2;
         }
-        var fInfoʗ1 = fInfo;
-        deferᶠ(fInfoʗ1.Close, ref ᒐ);
+        deferᶠ(fInfo.Close, ref ᒐ);
         (var copiedInfo, errΔ2) = copiedFS.Open(path);
         if (errΔ2 != nil) {
             return errΔ2;
         }
-        var copiedInfoʗ1 = copiedInfo;
-        deferᶠ(copiedInfoʗ1.Close, ref ᒐ);
+        deferᶠ(copiedInfo.Close, ref ᒐ);
 
         // verify the file contents are the same
         (var data, errΔ2) = Δio.ReadAll(os_test_package.fs_FileᴠReader.ᐧFrom(fInfo));

@@ -1940,7 +1940,7 @@ public static void TestIsZero(ж<Δtesting.T> t) {
         // Chan
         new((channel<@string>)(default), true),
         new(new channel<@string>(0), false),
-        new(time.After(1), false),
+        new((time.After(1)).AsRecvOnly(), false),
         // Func
         new(((Action)(default)).OrTypedNilFunc(), true),
         new(New, false),
@@ -2189,7 +2189,7 @@ public static void TestChan(ж<Δtesting.T> t) {
         }
         case 0: {
             cvΔ1 = MakeChan(TypeOf(cΔ1), 1);
-            cΔ1 = cvΔ1.Interface()._<channel<nint>>();
+            cΔ1 = cvΔ1.Interface()._ᶜʰ<channel<nint>>(GoChanDir.Both);
             break;
         }}
 
@@ -2267,7 +2267,7 @@ public static void TestChan(ж<Δtesting.T> t) {
         // Closing a read-only channel
         shouldPanic(""u8, [GoFunc("TestChan.func1")] () => {
             var cΔ2 = new /*<-*/channel<nint>(1, GoChanDir.Recv);
-            var cvΔ2 = ValueOf(cΔ2);
+            var cvΔ2 = ValueOf(cΔ2.AsRecvOnly());
             cvΔ2.Close();
         });
     }
@@ -2275,7 +2275,7 @@ public static void TestChan(ж<Δtesting.T> t) {
     // check creation of unbuffered channel
     channel<nint> c = default;
     var cv = MakeChan(TypeOf(c), 0);
-    c = cv.Interface()._<channel<nint>>();
+    c = cv.Interface()._ᶜʰ<channel<nint>>(GoChanDir.Both);
     if (cv.TrySend(ValueOf((nint)7))) {
         t.Errorf("TrySend on sync chan succeeded");
     }
@@ -2287,7 +2287,7 @@ public static void TestChan(ж<Δtesting.T> t) {
 
     // len/cap
     cv = MakeChan(TypeOf(c), 10);
-    c = cv.Interface()._<channel<nint>>();
+    c = cv.Interface()._ᶜʰ<channel<nint>>(GoChanDir.Both);
     for (nint i = 0; i < 3; i++) {
         c.ᐸꟷ(i);
     }
@@ -2971,7 +2971,7 @@ public static void TestMakeFuncInvalidReturnAssignments(ж<Δtesting.T> t) {
         Func<channel<nint>> f = default;
         f = MakeFunc(TypeOf((f).OrTypedNilFunc()), [GoFunc("TestMakeFuncInvalidReturnAssignments.func3.1")] (slice<Δreflect.Value> _) => {
             /*<-*/channel<nint> c = new channel<nint>(0).AsRecvOnly();
-            return slice<Δreflect.Value>([ValueOf(c)]);
+            return slice<Δreflect.Value>([ValueOf(c.AsRecvOnly())]);
         }).Interface()._ᶠ<Func<channel<nint>>>();
         f();
     });
@@ -4456,13 +4456,13 @@ public static void TestVariadic(ж<Δtesting.T> t) {
     var V = ValueOf;
 
     b.Reset();
-    V(fmt.Fprintfᶠ).Call(slice<Δreflect.Value>([V(Ꮡb), V(sDWorldˢ), V(helloˢ), V((nint)42)]));
+    V(((Funcꓸꓸꓸ<Δio.Writer, @string, any, (nint, error)>)(fmt.Fprintfᶠ))).Call(slice<Δreflect.Value>([V(Ꮡb), V(sDWorldˢ), V(helloˢ), V((nint)42)]));
     if (b.String() != "hello, 42 world"u8) {
         t.Errorf("after Fprintf Call: %q != %q", b.String(), hello42Worldˢ);
     }
 
     b.Reset();
-    V(fmt.Fprintfᶠ).CallSlice(slice<Δreflect.Value>([V(Ꮡb), V(sDWorldˢ), V(slice<any>([helloˢ, (nint)42]))]));
+    V(((Funcꓸꓸꓸ<Δio.Writer, @string, any, (nint, error)>)(fmt.Fprintfᶠ))).CallSlice(slice<Δreflect.Value>([V(Ꮡb), V(sDWorldˢ), V(slice<any>([helloˢ, (nint)42]))]));
     if (b.String() != "hello, 42 world"u8) {
         t.Errorf("after Fprintf CallSlice: %q != %q", b.String(), hello42Worldˢ);
     }
@@ -7731,11 +7731,11 @@ public static void TestChanOf(ж<Δtesting.T> t) {
     channel</*<-*/channel<TestChanOf_T>> right = channel</*<-*/channel<TestChanOf_T>>.Nil(ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Recv }, null));
     var tLeft = ChanOf(SendDir, ChanOf(BothDir, TypeOf((TestChanOf_T)(@string)""u8)));
     var tRight = ChanOf(BothDir, ChanOf(RecvDir, TypeOf((TestChanOf_T)(@string)""u8)));
-    if (!AreEqual(tLeft, TypeOf(left))) {
-        t.Errorf("chan<-chan: have %s, want %T", tLeft, left);
+    if (!AreEqual(tLeft, TypeOf(left.AsSendOnly()))) {
+        t.Errorf("chan<-chan: have %s, want %T", tLeft, left.AsSendOnly());
     }
-    if (!AreEqual(tRight, TypeOf(right))) {
-        t.Errorf("chan<-chan: have %s, want %T", tRight, right);
+    if (!AreEqual(tRight, TypeOf(right.WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Recv }, null))))) {
+        t.Errorf("chan<-chan: have %s, want %T", tRight, right.WithCargo(ChanCargo.Of(new GoChanDir[] { GoChanDir.Both, GoChanDir.Recv }, null)));
     }
 }
 
@@ -9960,14 +9960,14 @@ private static readonly @string reflectCallOfReflectˢᵇ = "reflect: call of re
 public static void TestValue_Cap(ж<Δtesting.T> t) {
     var a = Ꮡ(array<nint>([1, 2, 3]));
     var v = ValueOf(a.OrTypedNil(3L));
-    if (v.Cap() != 3) {
-        t.Errorf("Cap = %d want %d", v.Cap(), 3);
+    if (v.Cap() != /* cap(a) */ 3) {
+        t.Errorf("Cap = %d want %d", v.Cap(), /* cap(a) */ (nint)3);
     }
 
     a = ж<array<nint>>.NilBoxOfDims(3L);
     v = ValueOf(a.OrTypedNil(3L));
-    if (v.Cap() != 3) {
-        t.Errorf("Cap = %d want %d", v.Cap(), 3);
+    if (v.Cap() != /* cap(a) */ 3) {
+        t.Errorf("Cap = %d want %d", v.Cap(), /* cap(a) */ (nint)3);
     }
 
     [GoFunc("TestValue_Cap.func1")] @string /*errorStr*/ getError(Action f) { @string errorStr = default; GoFrame ᒐ = default; try {
@@ -9997,14 +9997,14 @@ private static readonly @string reflectCallOfReflectˢ2ᵇ = "reflect: call of r
 public static void TestValue_Len(ж<Δtesting.T> t) {
     var a = Ꮡ(array<nint>([1, 2, 3]));
     var v = ValueOf(a.OrTypedNil(3L));
-    if (v.Len() != 3) {
-        t.Errorf("Len = %d want %d", v.Len(), 3);
+    if (v.Len() != /* len(a) */ 3) {
+        t.Errorf("Len = %d want %d", v.Len(), /* len(a) */ (nint)3);
     }
 
     a = ж<array<nint>>.NilBoxOfDims(3L);
     v = ValueOf(a.OrTypedNil(3L));
-    if (v.Len() != 3) {
-        t.Errorf("Len = %d want %d", v.Len(), 3);
+    if (v.Len() != /* len(a) */ 3) {
+        t.Errorf("Len = %d want %d", v.Len(), /* len(a) */ (nint)3);
     }
 
     [GoFunc("TestValue_Len.func1")] @string /*errorStr*/ getError(Action f) { @string errorStr = default; GoFrame ᒐ = default; try {
