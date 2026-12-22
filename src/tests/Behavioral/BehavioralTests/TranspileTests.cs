@@ -3298,6 +3298,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckRangeStatements() => CheckTarget("RangeStatements");
 
     [TestMethod]
+    public void CheckRangeTargetIsRangeVar() => CheckTarget("RangeTargetIsRangeVar");
+
+    [TestMethod]
     public void CheckRangeVarHeapBox() => CheckTarget("RangeVarHeapBox");
 
     [TestMethod]

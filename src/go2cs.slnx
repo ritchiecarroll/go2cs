@@ -522,6 +522,7 @@
     <Project Path="tests/Behavioral/RangeFuncAssignVars/RangeFuncAssignVars.csproj" />
     <Project Path="tests/Behavioral/RangeFuncDeferByName/RangeFuncDeferByName.csproj" />
     <Project Path="tests/Behavioral/RangeIntoMapElement/RangeIntoMapElement.csproj" />
+    <Project Path="tests/Behavioral/RangeTargetIsRangeVar/RangeTargetIsRangeVar.csproj" />
     <Project Path="tests/Behavioral/ReceiverShadowsImport/ReceiverShadowsImport.csproj" />
     <Project Path="tests/Behavioral/BigUntypedConstComparison/BigUntypedConstComparison.csproj" />
     <Project Path="tests/Behavioral/BitwiseUntypedConst/BitwiseUntypedConst.csproj" />

@@ -3239,6 +3239,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckRangeShadowSelectorMethod() => CheckTarget("RangeShadowSelectorMethod");
 
     [TestMethod]
+    public void CheckRangeTargetIsRangeVar() => CheckTarget("RangeTargetIsRangeVar");
+
+    [TestMethod]
     public void CheckRangeVarHeapBox() => CheckTarget("RangeVarHeapBox");
 
     [TestMethod]
