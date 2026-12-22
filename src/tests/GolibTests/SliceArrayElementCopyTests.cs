@@ -164,6 +164,115 @@ public class SliceArrayElementCopyTests
         Assert.AreEqual((nint)2, implicitly[0][1], "the implicit slice-to-array conversion");
     }
 
+    // An append within capacity writes INTO the slot (Go stores the elements into the shared backing), so storage taken
+    // from the slot's old element beforehand sees the new one, and still sees every write after it.
+    [TestMethod]
+    public void AppendWithinCapacityWritesIntoTheSlotsOwnStorage()
+    {
+        slice<array<nint>> rows = Pairs();
+        slice<nint> view = rows[1][..];
+
+        rows = append(rows[..1], new nint[] { 5, 6 }.array());
+        Assert.AreEqual((nint)5, view[0], "a slice of the slot's element, taken before the append");
+        Assert.AreEqual((nint)6, view[1], "a slice of the slot's element, taken before the append");
+
+        view[0] = 9;
+        Assert.AreEqual((nint)9, rows[1][0], "a write through that slice reaches the element");
+    }
+
+    [TestMethod]
+    public void AppendOfSeveralWithinCapacityWritesIntoEachSlotsOwnStorage()
+    {
+        slice<array<nint>> rows = Pairs();
+        slice<nint> first = rows[0][..], second = rows[1][..];
+
+        rows = append(rows[..0], new nint[] { 5, 6 }.array(), new nint[] { 7, 8 }.array());
+        Assert.AreEqual((nint)6, first[1], "slot 0");
+        Assert.AreEqual((nint)7, second[0], "slot 1");
+
+        first[0] = 9;
+        Assert.AreEqual((nint)9, rows[0][0], "a write through the slice reaches the element");
+    }
+
+    // The buffered append's within-capacity arms end in the same core.
+    [TestMethod]
+    public void AppendThroughAStackBufferWritesIntoTheSlotsOwnStorage()
+    {
+        var bufᴷ = new stackAppend<array<nint>>(moves: true, capacityUsed: true);
+        slice<array<nint>> rows = append(bufᴷ, default(slice<array<nint>>), new nint[] { 1, 2 }.array());
+        slice<nint> view = rows[0][..];
+
+        rows = append(bufᴷ, rows[..0], new nint[] { 5, 6 }.array());
+        Assert.AreEqual((nint)5, view[0], "a slice of the buffer's element, taken before the append");
+    }
+
+    // The appended element is a value of its own already, so a slot that holds no storage takes it as it is: one
+    // element that owns an array costs nothing more within capacity than it did.
+    [TestMethod]
+    public void AppendIntoASlotWithNoStorageCopiesNothing()
+    {
+        slice<array<nint>> rows = new(0, 4);
+        array<nint> extra = new nint[] { 5, 6 }.array();
+
+        Assert.AreEqual(0L, Charge(() => append(rows, extra)), "append into spare capacity that was never filled");
+    }
+
+    [TestMethod]
+    public void ClearWritesIntoTheElementsOwnStorage()
+    {
+        slice<array<nint>> rows = Pairs();
+        slice<nint> view = rows[1][..];
+
+        clear(rows);
+        Assert.AreEqual((nint)0, view[0], "a slice of an element, taken before the clear");
+        Assert.AreEqual((nint)0, view[1], "a slice of an element, taken before the clear");
+
+        view[0] = 7;
+        Assert.AreEqual((nint)7, rows[1][0], "a write through that slice reaches the element");
+        Assert.AreEqual((nint)0, rows[0][0], "and no other element");
+        Assert.AreEqual((nint)2, rows[0].Length, "a cleared element keeps its length");
+    }
+
+    // sort.Slice's and reflect.Swapper's swap: Go exchanges the two elements' bytes, so storage taken from one
+    // beforehand names what the swap put there.
+    [TestMethod]
+    public void ReflectSwapExchangesTheElementsInTheirOwnStorage()
+    {
+        slice<array<nint>> rows = Pairs();
+        slice<nint> v0 = rows[0][..], v1 = rows[1][..];
+
+        Assert.IsTrue(((IGoReflectSlice)rows).ReflectSwap(0, 1), "the slice swaps its own elements");
+        Assert.AreEqual((nint)3, rows[0][0], "element 0 after the swap");
+        Assert.AreEqual((nint)2, rows[1][1], "element 1 after the swap");
+        Assert.AreEqual((nint)3, v0[0], "a slice of element 0, taken before the swap");
+        Assert.AreEqual((nint)2, v1[1], "a slice of element 1, taken before the swap");
+
+        v0[0] = 9;
+        Assert.AreEqual((nint)9, rows[0][0], "a write through that slice reaches element 0");
+        Assert.AreEqual((nint)1, rows[1][0], "and not element 1");
+
+        Assert.IsTrue(((IGoReflectSlice)rows).ReflectSwap(1, 1));
+        Assert.AreEqual((nint)1, rows[1][0], "an element swapped with itself");
+
+        slice<nint> ints = new nint[] { 1, 2 }.slice();
+        Assert.IsTrue(((IGoReflectSlice)ints).ReflectSwap(0, 1));
+        Assert.AreEqual((nint)2, ints[0], "any other element type exchanges its values");
+    }
+
+    [TestMethod]
+    public void ReflectClearZeroesEachElementInItsOwnStorage()
+    {
+        slice<array<nint>> rows = Pairs();
+        slice<nint> v1 = rows[1][..];
+
+        Assert.IsTrue(((IGoReflectSlice)rows).ReflectClear(), "the slice clears its own elements");
+        Assert.AreEqual((nint)2, rows[0].Length, "a cleared element keeps its length");
+
+        v1[0] = 7;
+        Assert.AreEqual((nint)7, rows[1][0], "a write through a slice taken before the clear reaches the element");
+        Assert.AreEqual((nint)0, rows[0][0], "and no other: the elements share no zero value");
+    }
+
     // The cost, stated: a growth copies each moved element that owns an array (one counted malloc each, where Go's
     // memmove has none); copy into existing elements and every other element type cost what they did.
     [TestMethod]
