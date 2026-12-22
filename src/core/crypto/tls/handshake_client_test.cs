@@ -2810,7 +2810,7 @@ internal static partial void testGetClientCertificate(ж<testing.T> t, uint16 ve
         var serverConfigʗ1 = serverConfig;
         goǃ([GoFunc("testGetClientCertificate.func1")] () => { GoFrame ᒐ = default; try {
             var sʗ2 = sʗ1;
-            defer(() => sʗ2.Close(), ref ᒐ);
+            deferᶠ(sʗ2.Close, ref ᒐ);
             var server = Server(sʗ1, serverConfigʗ1);
             var errΔ1 = server.Handshake();
 

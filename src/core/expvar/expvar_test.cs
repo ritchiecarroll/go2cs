@@ -696,7 +696,7 @@ public static partial void BenchmarkRealworldExpvarUsage(ж<testing.B> Ꮡb) { G
         Ꮡb.Fatalf("Listen failed: %v", err);
     }
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
     var done = new channel<bool>(1);
     var doneʗ1 = done;
     var lnʗ2 = ln;

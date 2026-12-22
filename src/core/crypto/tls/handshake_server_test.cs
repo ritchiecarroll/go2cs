@@ -470,7 +470,7 @@ public static partial void TestAlertForwarding(ж<testing.T> t) {
 public static partial void TestClose(ж<testing.T> t) {
     var (c, s) = localPipe(new tls_test_package.testing_TжTB(t));
     var cʗ1 = c;
-    goǃ(() => cʗ1.Close());
+    goǃ(ᴛ0 => ᴛ0.Close(), builtin.nonnil(cʗ1));
 
     var err = Server(s, testConfig).Handshake();
     s.Close();
@@ -1732,7 +1732,7 @@ public static partial void TestSNIGivenOnFailure(ж<testing.T> t) { GoFrame ᒐ 
         err = Ꮡhs.pickCipherSuite();
     }
     var sʗ1 = s;
-    defer(() => sʗ1.Close(), ref ᒐ);
+    deferᶠ(sʗ1.Close, ref ᒐ);
 
     if (err == nil) {
         t.Error(noErrorReportedFromˢ);
@@ -1853,7 +1853,7 @@ public static partial void TestGetConfigForClient(ж<testing.T> t) {
         var serverConfigʗ1 = serverConfig;
         goǃ([GoFunc("TestGetConfigForClient.func2")] () => { GoFrame ᒐ = default; try {
             var sʗ2 = sʗ1;
-            defer(() => sʗ2.Close(), ref ᒐ);
+            deferᶠ(sʗ2.Close, ref ᒐ);
             var evalᴛ1 = Server(sʗ1, serverConfigʗ1);
             var evalᴛ2 = evalᴛ1.Handshake();
             doneʗ1.ᐸꟷ(evalᴛ2);
@@ -2332,7 +2332,7 @@ public static partial void TestHandshakeContextHierarchy(ж<testing.T> t) { GoFr
     goǃ([GoFunc("TestHandshakeContextHierarchy.func1")] () => { GoFrame ᒐ = default; try {
         defer(ᴛ1 => close(ᴛ1), clientErrʗ1, ref ᒐ);
         var cʗ2 = cʗ1;
-        defer(() => cʗ2.Close(), ref ᒐ);
+        deferᶠ(cʗ2.Close, ref ᒐ);
         ref var innerCtxΔ1 = ref heap<context.Context>(out var ᏑinnerCtxΔ1);
         clientConfigʗ1.Certificates = default;
         var keyʗ2 = keyʗ1;
