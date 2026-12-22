@@ -111,6 +111,61 @@ func savedInCond() {
 	}
 }
 
+// A variable of a basic type has a copy for each iteration too, boxed or not.
+func savedBasic() {
+	var fs []func() int
+	keep := func(f func() int, lim int) bool { fs = append(fs, f); return f() < lim }
+	show := func(name string) {
+		fmt.Print("saved ", name)
+		for _, f := range fs {
+			fmt.Print(" ", f())
+		}
+		fmt.Println()
+		fs = nil
+	}
+	for i := 0; keep(func() int { return i }, 2); i++ {
+	}
+	show("int")
+	for i := 0; keep(func() int { return i }, 2); i++ {
+		if i == 1 {
+			i += 5
+		}
+	}
+	show("int written")
+	for i := 0; i < 3; keep(func() int { return i }, 0) {
+		i++
+	}
+	show("post")
+	for s := "a"; keep(func() int { return len(s) }, 3); s += "b" {
+		fs = append(fs, func() int { return 10 * len(s) })
+	}
+	show("string")
+	for i, j := 0, 10; keep(func() int { return i + j }, 13); i, j = i+2, j-1 {
+		q := &j
+		_ = q
+	}
+	show("pair")
+	for i := 0; i < 5; func() { i++; fs = append(fs, func() int { return i }) }() {
+		if i%2 == 0 {
+			continue
+		}
+		fs = append(fs, func() int { return 100 + i })
+	}
+	show("post write")
+outer:
+	for i := 0; keep(func() int { return i }, 3); i++ {
+		for j := 0; keep(func() int { return 10*i + j }, 100); j++ {
+			if j == i {
+				continue outer
+			}
+			if i == 2 {
+				break outer
+			}
+		}
+	}
+	show("nested")
+}
+
 func forClauses() {
 	structCond()
 	structCondCaptured()
@@ -123,4 +178,5 @@ func forClauses() {
 	nested()
 	sliceCond()
 	savedInCond()
+	savedBasic()
 }
