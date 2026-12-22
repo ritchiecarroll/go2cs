@@ -2966,26 +2966,26 @@ constraint, as a caller of zap's `ObjectValues[T any, P ObjectMarshalerPtr[T]]` 
 
 **Symptom.** A call that gives a generic function of another package a generic value type of that package as a type
 argument does not compile (CS0315: no boxing conversion from the type to the interface), when the type satisfies the
-constraint at an argument built from its own parameters. With `func Reduce[L Merger[E], E any](es ...E) E` and
-`type Maps[K comparable, V any] struct{}`, whose method is `Merge(a, b map[K]V) map[K]V`,
-`lib.Reduce[lib.Maps[string, int]](…)` fails. In golang.org/x/tools,
-`flow.Forward[flow.MapLattice[string, int, L]]` has this form. A type that satisfies the interface at one of its own
-parameters (`Merge(a, b V) V`) or at a fixed type converts.
+constraint at an argument built from its own parameters and the function takes no shape witness. With
+`func Join[L Merger[E], E any](l L, a, b E) E { return l.Merge(a, b) }` and `type Maps[K comparable, V any] struct{}`,
+whose method is `Merge(a, b map[K]V) map[K]V`, `lib.Join(lib.Maps[string, int]{}, m, n)` fails. A type that satisfies
+the interface at one of its own parameters (`Merge(a, b V) V`) or at a fixed type converts, and so does a call of a
+function that takes a witness, such as one that uses the zero value of `L`.
 
 **Cause.** A C# struct implements an interface only in its own assembly. A package records which of its types
 implement which of its interfaces for its importers, and the record can name a parameter as the interface's argument
 but not a type built from one.
 
 **Workaround.** Embed the type in one of your own and pass that: `type merged struct{ lib.Maps[string, int] }`, then
-`lib.Reduce[merged](…)`. If you convert the declaring package yourself, a conversion there of the value to the
+`lib.Join(merged{}, m, n)`. If you convert the declaring package yourself, a conversion there of the value to the
 interface at the same type arguments (`var _ Merger[map[string]int] = Maps[string, int]{}`) makes the package record
 the pair.
 
 <!-- 2026-12-22 (P1). First written on claude/p1-generic-constraint-forms for every pair with a generic side, narrowed on
      claude/p1-generic-home-pairs, which records the others. Scratch probes, linux: CS0315 at the open form; both
-     workarounds build and print Go's output. A cure needs a record form for a constructed argument in go2cs-gen, and
-     MapLattice also carries a shape witness. Pin: TestGenericSamePackageImplements
-     (src/go2cs/sliceTypeParamAssign_test.go). -->
+     workarounds build and print Go's output. A cure needs a record form for a constructed argument in go2cs-gen.
+     Narrowed again the same day: a function that takes a witness is handed the dynamic one (row GenericHomePairs).
+     Pin: TestGenericSamePackageImplements (src/go2cs/sliceTypeParamAssign_test.go). -->
 
 ## A generic interface used only as a constraint, met at a pointer {#value-holder-of-a-generic-interface-at-a-pointer}
 **Symptom.** `func size[E key, D holder[E]](d D) int`, with `type holder[E key] interface{ Key() E }`, does not work in

@@ -79,6 +79,21 @@ internal static partial E Merge⁔<E, L, LΔMerger>(/*this*/ Flip<E, L, LΔMerge
     where LΔMerger : struct, MergerΔshape<L, E>
 { return LΔMerger.Merge(f.l, b, a); }
 
+partial struct Maps<K, V> {
+}
+
+internal static map<K, V> Merge⁔<K, V>(/*this*/ Maps<K, V> _, map<K, V> a, map<K, V> b) {
+    var @out = new map<K, V>{};
+    foreach (var (_, m) in range(slice<map<K, V>>([a, b]))) {
+        foreach (var (kᴛ1, v) in m) {
+            var k = kᴛ1.ΔCopy();
+
+            @out[k] = v.ΔCopy();
+        }
+    }
+    return @out;
+}
+
 partial struct Pair<V, K> {
     public V ΔV;
     public K ΔK;
@@ -111,15 +126,15 @@ partial struct Counter {
 
 internal static @string Name⁔(/*this*/ ref Counter c) { return fmt.Sprint("counter ", c.N); }
 
-public static E /*e*/ Reduce<L, E>(params variadic<E> esʗp)
-    where L : Merger<E>
+public static E /*e*/ Reduce<L, E, LΔMerger>(params variadic<E> esʗp)
+    where LΔMerger : struct, MergerΔshape<L, E>
 {
     E e = builtin.GoZero<E>();
     var es = esʗp.sslice();
 
     L l = builtin.GoZero<L>();
     foreach (var (_, x) in range(es)) {
-        e = l.Merge(e, x);
+        e = LΔMerger.Merge(l, e, x);
     }
     return e;
 }

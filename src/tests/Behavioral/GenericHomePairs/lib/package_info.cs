@@ -66,7 +66,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "ACVAyrKClOyg2qAACAqQAAYQupSUuJQAChaU0oKClKaQlNKClKbApMKCgoKUgrKUgg==")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "ACVAyrKClOyg2qAACAqQyoKCgqKmAAcSupSUuJQAChaU0oKClKaQlNKClKbApMKCgoKUgrKUgg==")]
 // </GoSourcePositionMaps>
 
 namespace go.GenericHomePairs;
@@ -92,6 +92,7 @@ public static partial class lib_package
     public partial struct Counter {}
     [GoTypeArgs("E", "L")] [GoValueClone("l")] public partial struct Flip<E, L, LΔMerger> {}
     public partial struct Last<E> {}
+    public partial struct Maps<K, V> {}
     public partial struct Named<T> {}
     public partial struct Node {}
     [GoValueClone("ΔV", "ΔK")] public partial struct Pair<V, K> {}
@@ -135,6 +136,7 @@ public static partial class lib_package
 [GoMethodHost(typeof(lib_package.Counter)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛCounter;
 [GoMethodHost(typeof(lib_package.Flip<,,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛFlip;
 [GoMethodHost(typeof(lib_package.Last<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛLast;
+[GoMethodHost(typeof(lib_package.Maps<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛMaps;
 [GoMethodHost(typeof(lib_package.Pair<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛPair;
 [GoMethodHost(typeof(lib_package.Pick)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛPick;
 [GoMethodHost(typeof(lib_package.Seq<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛSeq;
@@ -158,6 +160,9 @@ partial class libᴛFlip {
 }
 partial class libᴛLast {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static E Merge<E>(this Last<E> _, E a, E b) => lib_package.Merge⁔<E>(_, a, b);
+}
+partial class libᴛMaps {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static map<K, V> Merge<K, V>(this Maps<K, V> _, map<K, V> a, map<K, V> b) => lib_package.Merge⁔<K, V>(_, a, b);
 }
 partial class libᴛPair {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (K, V) Entry<V, K>(this Pair<V, K> p) => lib_package.Entry⁔<V, K>(p);

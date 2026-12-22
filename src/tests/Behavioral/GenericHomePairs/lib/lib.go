@@ -56,6 +56,19 @@ type Flip[E any, L Merger[E]] struct{ l L }
 
 func (f Flip[E, L]) Merge(a, b E) E { return f.l.Merge(b, a) }
 
+// Maps merges maps built from its parameters, the form no one record of this package states.
+type Maps[K comparable, V any] struct{}
+
+func (Maps[K, V]) Merge(a, b map[K]V) map[K]V {
+	out := map[K]V{}
+	for _, m := range []map[K]V{a, b} {
+		for k, v := range m {
+			out[k] = v
+		}
+	}
+	return out
+}
+
 // Pair takes its parameters in the other order from Keyed's.
 type Pair[V any, K comparable] struct {
 	V V

@@ -300,6 +300,9 @@ func recordSamePackageGenericImplements(visitor *Visitor, targets, genericTarget
 
 		target := instance.(*types.Named)
 
+		// The record names the type's own witness parameters too (`Flip<,,>`), which are in scope as in its declaration.
+		visitor.shapeWitnessTypeOwner = definition
+
 		for _, iface := range interfaces {
 			record(target, iface)
 		}
@@ -324,6 +327,8 @@ func recordSamePackageGenericImplements(visitor *Visitor, targets, genericTarget
 			}
 		}
 	}
+
+	visitor.shapeWitnessTypeOwner = nil
 }
 
 // interfaceInstanceOf returns the generic interface at the type arguments target's own methods fix, or nil where a

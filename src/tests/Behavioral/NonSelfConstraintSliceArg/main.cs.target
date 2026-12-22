@@ -55,13 +55,13 @@ internal static slice<@string> sortedNames<T>(slice<T> xs, Func<T, T, nint> cmp)
     return names;
 }
 
-internal static (T, bool) find<T>(slice<T> xs, @string name)
-    where T : Named
+internal static (T, bool) find<T, TΔNamed>(slice<T> xs, @string name)
+    where TΔNamed : struct, NamedΔshape<T>
 {
     foreach (var (_, vᴛ1) in range(xs)) {
         var x = vᴛ1.ΔCopy();
 
-        if (x.Name() == name) {
+        if (TΔNamed.Name(x) == name) {
             return (x, true);
         }
     }
@@ -101,11 +101,11 @@ internal static void main() {
         return strings.Compare(b.n, a.n);
     }));
 
-    var (got, ok) = (find<itemжNamedᴾ>(builtin.widen<ж<item>, itemжNamedᴾ>(items, elemᴛ0 => new itemжNamedᴾ(elemᴛ0)), "a") switch { var ᴛr => ((ж<item>)ᴛr.Item1, ᴛr.Item2) });
+    var (got, ok) = find<ж<item>, itemжNamedΔshape>(items, "a");
     fmt.Println("find:", ok, got == items[1]);
     got.n = "a2";
     fmt.Println("write-through:", items[1].n);
-    (var missing, ok) = (find<itemжNamedᴾ>(builtin.widen<ж<item>, itemжNamedᴾ>(items, elemᴛ0 => new itemжNamedᴾ(elemᴛ0)), "zz") switch { var ᴛr => ((ж<item>)ᴛr.Item1, ᴛr.Item2) });
+    (var missing, ok) = find<ж<item>, itemжNamedΔshape>(items, "zz");
     fmt.Println("missing:", ok, missing == nil);
 
     var spare = Ꮡ(new item("spare"));

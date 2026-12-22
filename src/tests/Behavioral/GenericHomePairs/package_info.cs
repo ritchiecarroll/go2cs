@@ -36,16 +36,12 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement(typeof(go.GenericHomePairs.lib_package.Flip<,,>), typeof(go.GenericHomePairs.lib_package.Merger<>), InterfaceArguments = new[] { 0 })]
-[assembly: GoImplement(typeof(go.GenericHomePairs.lib_package.Last<>), typeof(go.GenericHomePairs.lib_package.Merger<>))]
 [assembly: GoImplement(typeof(go.GenericHomePairs.lib_package.Pair<,>), typeof(go.GenericHomePairs.lib_package.Keyed<,>), InterfaceArguments = new[] { 1, 0 })]
 [assembly: GoImplement(typeof(go.GenericHomePairs.lib_package.Seq<>), typeof(go.GenericHomePairs.lib_package.Both<>))]
 [assembly: GoImplement(typeof(go.GenericHomePairs.lib_package.Seq<>), typeof(go.GenericHomePairs.lib_package.Lister<>))]
 [assembly: GoImplement(typeof(go.GenericHomePairs.lib_package.Tag<>), typeof(go.GenericHomePairs.lib_package.Plain))]
 [assembly: GoImplement<go.GenericHomePairs.lib_package.Counter, go.GenericHomePairs.lib_package.Plain>(ConstraintProxy = true)]
 [assembly: GoImplement<go.GenericHomePairs.lib_package.Named<bool>, go.GenericHomePairs.lib_package.Lister<bool>>]
-[assembly: GoImplement<go.GenericHomePairs.lib_package.Pick, go.GenericHomePairs.lib_package.Merger<ж<go.GenericHomePairs.lib_package.Node>>>]
-[assembly: GoImplement<mul, go.GenericHomePairs.lib_package.Merger<nint>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -63,7 +59,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAsclKCkgoKCgoKCgoKCloKCgoKCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAsc+qKClIKUpqDUgoKCgoKCgoKCgoKWgoKCgoKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -79,6 +75,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct longer<S> {}
     internal partial struct mul {}
     // </TypeAccessibility>
 

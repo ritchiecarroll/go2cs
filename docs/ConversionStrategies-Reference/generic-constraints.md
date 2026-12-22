@@ -1789,10 +1789,13 @@ binds the value's own methods, under a generic constraint too, whose type argume
 (`shape.GetterΔshapeDyn<elem.Num, nint>`). A value declared in the package that holds the witnesses takes that package's
 generic witness instead (`shape.NamedΔshapeOf<shape.OwnVal>`), the one its own conversion names, so both assemblies name
 one C# type and `==` across them holds as in Go. Under a generic constraint that package records the one instantiation the
-value's own methods settle (`lib.ComparerΔshapeOf<lib.Cents, lib.Cents>` for a `Cents` with `Compare(Cents) int`), and a
-value whose methods settle none is refused (`GO2CS2013`). A package that declares the constraint itself names its own
-dynamic witness for another package's value in the same way. (Guarded by `ShapeWitnessForeignElement` and
-`SelfConstraintValues`, values vs Go.) A callee proven to read the slice keeps the copy above, which nothing can tell apart
+value's own methods settle (`lib.ComparerΔshapeOf<lib.Cents, lib.Cents>` for a `Cents` with `Compare(Cents) int`), a
+generic type by its definition (`lib.MergerΔshapeOf<lib.Last<E>, E>` for a `Last[E]` with `Merge(a, b E) E`). Where the
+methods settle none that one record can state (`Maps[K, V]` with `Merge(a, b map[K]V) map[K]V`), a call of a generic
+function takes the dynamic witness, since a function's type arguments are part of no other type, and a generic type is
+refused (`GO2CS2013`). A package that declares the constraint itself names its own dynamic witness for another package's
+value in the same way. (Guarded by `ShapeWitnessForeignElement`, `SelfConstraintValues` and `GenericHomePairs`, values
+vs Go.) A callee proven to read the slice keeps the copy above, which nothing can tell apart
 from the caller's slice. (Guarded by `WitnessRetainedSlice` — a kept slice of pointers and of values from another
 package, and a kept slice in one package, each written after the call, values vs Go.)
 

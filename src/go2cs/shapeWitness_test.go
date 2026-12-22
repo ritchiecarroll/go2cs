@@ -460,6 +460,17 @@ type Marker[U any] interface{ Name() string }
 
 type Marked[T Marker[U], U any] struct{ v T }
 
+// Box's method settles Getter at its own parameter, and Listed's at a slice of it, which no one record states.
+type Box[U any] struct{ v U }
+
+func (b Box[U]) Get() U { return b.v }
+
+type Listed[U any] struct{ v []U }
+
+func (l Listed[U]) Get() []U { return l.v }
+
+func Zero[T Getter[U], U any]() U { var z T; return z.Get() }
+
 func (m Marked[T, U]) Got() string { return m.v.Name() }
 `
 
@@ -485,7 +496,7 @@ type gval[T any] struct{}
 
 func (gval[T]) Name() string { return "" }
 
-var _ a.Set[gval[int]] // REFUSED foreign-generic-value
+var _ a.Set[gval[int]] // ALLOWED foreign-generic-value
 
 type fn func() string
 
@@ -498,6 +509,12 @@ var _ a.Set[a.Tag] // ALLOWED home-value
 var _ a.Hold[a.Num, int] // ALLOWED home-value-generic
 
 var _ a.Marked[a.Tag, int] // REFUSED home-value-unsettled
+
+var _ a.Hold[a.Box[int], int] // ALLOWED home-generic-value
+
+var _ a.Hold[a.Listed[int], []int] // REFUSED home-generic-unsettled
+
+var _ = a.Zero[a.Listed[int]]() // ALLOWED home-generic-unsettled-call
 
 type num int
 
@@ -517,8 +534,8 @@ var _ Cache[val] // ALLOWED open-t-value
 // package's own source names for the pair (COORD's ruling (b)): its pair witness where its instantiations emit one, its
 // dynamic witness otherwise, and a declaration of this package forwarding its own T into it carries a witness of its
 // own. A value argument takes that package's dynamic witness too, which binds the value's own methods, under a generic
-// constraint as well; a generic value type, which no one pair names, and a func type, which C# declares as a delegate
-// with no generated method set for the witness to bind, stay refused. A value declared in the witness home takes the
+// constraint as well, a generic value type included; a func type, which C# declares as a delegate with no generated
+// method set for the witness to bind, stays refused. A value declared in the witness home takes the
 // home's generic witness, the one the home names for it; under a generic constraint the home records the one
 // instantiation the value's methods settle, and a value whose methods settle none is refused.
 func TestShapeWitnessForeignInstantiations(t *testing.T) {
@@ -544,16 +561,16 @@ func TestShapeWitnessForeignInstantiations(t *testing.T) {
 	}
 
 	for marker, reason := range map[string]string{
-		"REFUSED foreign-generic-value": "is not a non-generic named type",
-		"REFUSED foreign-func-value":    "is a func type",
-		"REFUSED home-value-unsettled":  "the value type Tag is declared in example/swf/a, the home of Marker's witnesses",
+		"REFUSED foreign-func-value":     "is a func type",
+		"REFUSED home-value-unsettled":   "the value type Tag is declared in example/swf/a, the home of Marker's witnesses",
+		"REFUSED home-generic-unsettled": "the value type Listed is declared in example/swf/a, the home of Getter's witnesses",
 	} {
 		if line := shapeWitnessFixtureLine(t, shapeWitnessForeignRoot, marker); !strings.Contains(got[line], reason) {
 			t.Errorf("line %d (%s): want a refusal naming %q, got %q", line, marker, reason, got[line])
 		}
 	}
 
-	for _, marker := range []string{"ALLOWED foreign-dyn", "ALLOWED foreign-pair", "ALLOWED foreign-value", "ALLOWED open-t", "ALLOWED open-t-value", "ALLOWED home-value", "ALLOWED home-value-generic", "ALLOWED generic-foreign-value"} {
+	for _, marker := range []string{"ALLOWED foreign-dyn", "ALLOWED foreign-pair", "ALLOWED foreign-value", "ALLOWED foreign-generic-value", "ALLOWED home-generic-value", "ALLOWED home-generic-unsettled-call", "ALLOWED open-t", "ALLOWED open-t-value", "ALLOWED home-value", "ALLOWED home-value-generic", "ALLOWED generic-foreign-value"} {
 		if line := shapeWitnessFixtureLine(t, shapeWitnessForeignRoot, marker); got[line] != "" {
 			t.Errorf("line %d (%s): want no refusal, got %q", line, marker, got[line])
 		}

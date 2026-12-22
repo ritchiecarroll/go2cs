@@ -13,6 +13,19 @@ type mul struct{}
 
 func (mul) Merge(a, b int) int { return a*10 + b }
 
+// longer is a generic type of this package, whose method the other package's generic reaches at run time.
+type longer[S ~string] struct{ calls *int }
+
+func (l longer[S]) Merge(a, b S) S {
+	if l.calls != nil {
+		*l.calls++
+	}
+	if len(b) > len(a) {
+		return b
+	}
+	return a
+}
+
 func reduceWith[E any](es ...E) E { return lib.Reduce[lib.Last[E]](es...) }
 
 func main() {
@@ -21,6 +34,8 @@ func main() {
 	fmt.Println(lib.Call(lib.Tag[int]{K: 7}), lib.Call(lib.Tag[string]{K: "s"}), lib.Call(&lib.Counter{N: 3}))
 	fmt.Println(lib.Reduce[lib.Last[string]]("a", "b"), reduceWith(1.5, 2.5))
 	fmt.Println(lib.Reduce[lib.Flip[int, mul]](1, 2, 3))
+	fmt.Println(lib.Reduce[longer[string]]("ab", "c", "def"), lib.Reduce[lib.Flip[string, longer[string]]]("ab", "cd"))
+	fmt.Println(lib.Reduce[lib.Maps[string, int]](map[string]int{"a": 1}, map[string]int{"a": 2, "b": 3}))
 	fmt.Println(lib.Index[lib.Pair[int, string]](lib.Pair[int, string]{V: 1, K: "a"}, lib.Pair[int, string]{V: 2, K: "b"}))
 	fmt.Println(lib.All[lib.Seq[int]]([]int{3, 4}), lib.All[lib.Words]([]string{"x", "y"}))
 	fmt.Println(lib.All[lib.Named[bool]](lib.Named[bool]{Seq: lib.Seq[bool]{true}}))

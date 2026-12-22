@@ -2417,10 +2417,14 @@ func (v *Visitor) shapeWitnessForeignArg(arg types.Type, iface *types.Named, ifa
 		// A value declared IN the witness home takes the home's generic witness, the one the home's own conversion names
 		// for it (shapeWitnessArg's local arm), so both assemblies name one C# type: `shape.NamedΔshapeOf<shape.OwnVal>`.
 		// Under a generic constraint the home records the one instantiation the value's own methods settle
-		// (recordShapeWitnessImplementations); where they settle none, only the home's own use sites make a record, and an
-		// importer cannot know which.
-		if named.Obj().Pkg().Path() == home.Path() {
-			if generic && shapeWitnessSettledConstraint(named, iface) == nil {
+		// (recordShapeWitnessImplementations); where they settle none (`Merge(a, b map[K]V) map[K]V`), only the home's own
+		// use sites make a record, and an importer cannot know which. A FUNCTION's type arguments are part of no other
+		// type, so an importer's call takes the dynamic witness there, whatever the home's own calls name.
+		_, function := carrier.(*types.Func)
+		unsettled := generic && named.Obj().Pkg().Path() == home.Path() && shapeWitnessSettledConstraint(named, iface) == nil
+
+		if named.Obj().Pkg().Path() == home.Path() && !(unsettled && function) {
+			if unsettled {
 				return "", fmt.Sprintf("the value type %s is declared in %s, the home of %s's witnesses, which names its witness per instantiation of the generic constraint, so another package's instantiation has no canonical form", named.Obj().Name(), home.Path(), iface.Obj().Name())
 			}
 
@@ -2474,8 +2478,8 @@ func (v *Visitor) shapeWitnessForeignArg(arg types.Type, iface *types.Named, ifa
 // shapeWitnessDynamicValue says why the dynamic witness cannot serve a value of the named type under iface, or "" where
 // it can: it binds the type's value-receiver methods from its generated method set at the first call.
 func (v *Visitor) shapeWitnessDynamicValue(named, iface *types.Named, ifaceType *types.Interface) string {
-	if named.TypeArgs() != nil || named.Obj().Pkg() == nil || !shapeWitnessNameable(named.Obj(), v.pkg) {
-		return fmt.Sprintf("the value type %s is not a non-generic named type this package can name", types.Type(named))
+	if named.Obj().Pkg() == nil || !shapeWitnessTypeNameable(named, v.pkg) {
+		return fmt.Sprintf("the value type %s is not a named type this package can name", types.Type(named))
 	}
 
 	if _, ok := named.Underlying().(*types.Signature); ok {
@@ -2490,15 +2494,26 @@ func (v *Visitor) shapeWitnessDynamicValue(named, iface *types.Named, ifaceType 
 }
 
 // shapeWitnessSettledConstraint is the one instantiation of the generic constraint iface that the value type named
-// implements, read from the type's own methods (openProxyConstraint), or nil where they settle none.
+// implements, read from the type's own methods (openProxyConstraint), or nil where they settle none. A generic type's is
+// over its own type parameters (`Merger[E]` for `Last[string]`), and only where each argument is one of them alone, the
+// form one record states for every instantiation (`GoImplement(typeof(Last<>), typeof(Merger<>))`).
 func shapeWitnessSettledConstraint(named, iface *types.Named) *types.Named {
-	settled, _ := openProxyConstraint(named, overOwnTypeParams(iface))
+	own := overOwnTypeParams(named)
+	settled, _ := openProxyConstraint(own, overOwnTypeParams(iface))
 
 	if settled == nil {
 		return nil
 	}
 
-	if ifaceType, ok := settled.Underlying().(*types.Interface); !ok || !types.Implements(named, ifaceType) {
+	if own.TypeArgs().Len() > 0 {
+		for i := range settled.TypeArgs().Len() {
+			if _, isParam := settled.TypeArgs().At(i).(*types.TypeParam); !isParam {
+				return nil
+			}
+		}
+	}
+
+	if ifaceType, ok := settled.Underlying().(*types.Interface); !ok || !types.Implements(own, ifaceType) {
 		return nil
 	}
 
@@ -3896,11 +3911,18 @@ func (v *Visitor) recordShapeWitnessImplementations(iface *types.Named) {
 		}
 
 		// A GENERIC constraint is recorded at the instantiation the type's own methods settle (`Comparer[Money]` for a
-		// Money with `Compare(Money) int`), which is what an importer names. A generic type's is left to its use sites.
+		// Money with `Compare(Money) int`), which is what an importer names, a generic type's by its definition.
 		if generic {
-			if named.TypeParams() == nil && v.shapeWitnessPublishes(iface.Origin()) {
+			if v.shapeWitnessPublishes(iface.Origin()) {
 				if settled := shapeWitnessSettledConstraint(named, iface); settled != nil {
-					v.convertToInterfaceType(settled, named, "")
+					savedOwner := v.shapeWitnessTypeOwner
+
+					if named.TypeParams().Len() > 0 {
+						v.shapeWitnessTypeOwner = named
+					}
+
+					v.convertToInterfaceType(settled, overOwnTypeParams(named), "")
+					v.shapeWitnessTypeOwner = savedOwner
 				}
 			}
 
@@ -4872,6 +4894,35 @@ func shapeWitnessNameable(obj types.Object, pkg *types.Package) bool {
 	}
 
 	return obj.Pkg().Path() == pkg.Path() || obj.Exported()
+}
+
+// shapeWitnessTypeNameable reports whether pkg can name every defined type t is written with, its type arguments at any
+// depth included (`lib.Last[string]`, but not `lib.Last[lib.hidden]`, which only inference reaches).
+func shapeWitnessTypeNameable(t types.Type, pkg *types.Package) bool {
+	switch x := types.Unalias(t).(type) {
+	case *types.Named:
+		if x.Obj().Pkg() != nil && !shapeWitnessNameable(x.Obj(), pkg) {
+			return false
+		}
+
+		for i := range x.TypeArgs().Len() {
+			if !shapeWitnessTypeNameable(x.TypeArgs().At(i), pkg) {
+				return false
+			}
+		}
+	case *types.Pointer:
+		return shapeWitnessTypeNameable(x.Elem(), pkg)
+	case *types.Slice:
+		return shapeWitnessTypeNameable(x.Elem(), pkg)
+	case *types.Array:
+		return shapeWitnessTypeNameable(x.Elem(), pkg)
+	case *types.Chan:
+		return shapeWitnessTypeNameable(x.Elem(), pkg)
+	case *types.Map:
+		return shapeWitnessTypeNameable(x.Key(), pkg) && shapeWitnessTypeNameable(x.Elem(), pkg)
+	}
+
+	return true
 }
 
 // shapeWitnessNamesOwnType reports whether a type argument is a defined type or a pointer to one, whose witness is that
