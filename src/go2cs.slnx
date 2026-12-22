@@ -1544,6 +1544,7 @@
     <Project Path="tests/Behavioral/ExplicitConstraintInstantiation/ExplicitConstraintInstantiation.csproj" />
     <Project Path="tests/Behavioral/ExplicitConstraintInstantiation/lib/ExplicitConstraintInstantiation.lib.csproj" />
     <Project Path="tests/Behavioral/ExplicitDerefConversionStore/ExplicitDerefConversionStore.csproj" />
+    <Project Path="tests/Behavioral/ExplicitDerefElementAddress/ExplicitDerefElementAddress.csproj" />
     <Project Path="tests/Behavioral/NestedPointerConversionReinterpret/NestedPointerConversionReinterpret.csproj" />
     <Project Path="tests/Behavioral/PointerConversionAliasing/PointerConversionAliasing.csproj" />
     <Project Path="tests/Behavioral/PointerConversionAnonymousTarget/PointerConversionAnonymousTarget.csproj" />

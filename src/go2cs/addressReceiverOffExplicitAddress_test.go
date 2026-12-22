@@ -810,8 +810,8 @@ func twinDefIndexAddress(np mids) {
 	p.v = 3
 }
 
-// Controls that keep their form: a by-reference void statement, a method on the element itself, the element's own
-// address, and a pointer to a slice, which indexes only through its dereference.
+// Controls: a by-reference void statement and a pointer to a slice, which indexes only through its dereference, keep
+// their form; a method on the element itself and the element's own address take the pointer's element, `ap.at<mid>(1)`.
 func ctlIndexSet(ap *[2]mid) {
 	(*ap)[1].base.inner.Set(5)
 }
@@ -1052,7 +1052,8 @@ func main() {
 		}
 	}
 
-	// Each control's body is byte-identical to its emission at e1e1c70955.
+	// Each control's body is byte-identical to its emission at e1e1c70955, but for the two ctlIndexElem ones, which took
+	// the element's address off a copy of the array value until 2026-12-22.
 	controls := []struct {
 		function string
 		want     []string
@@ -1070,8 +1071,8 @@ func main() {
 		{"ctlBoxBufferReset", []string{"(w).st.buf.Reset();"}},
 		{"ctlParenSet", []string{"(m).@base.inner.ParenSet(5);"}},
 		{"ctlIndexSet", []string{"(ap)[1].@base.inner.Set(5);"}},
-		{"ctlIndexElemKeep", []string{"Ꮡ(ap).at<mid>(1).of(mid.Ꮡinner).Keep(7);"}},
-		{"ctlIndexElemAddress", []string{"return Ꮡ(ap).at<mid>(1);"}},
+		{"ctlIndexElemKeep", []string{"ap.at<mid>(1).Keep(7);"}},
+		{"ctlIndexElemAddress", []string{"return ap.at<mid>(1);"}},
 		{"ctlIndexSlice", []string{"Ꮡ((sp), 1).Ꮡbase.Ꮡinner.Add(1);", "var g = Ꮡ((sp), 0).Ꮡbase.Ꮡinner.Set;",
 			"Ꮡ((sp), 1).Ꮡbase.Ꮡinner.Keep(6);"}},
 	}

@@ -5369,6 +5369,19 @@ not `pp.c`:
     var p = (pp).Ꮡc;
 ```
 
+An element of a pointer to an array is the same: `(*p)[i]` is Go's long spelling of `p[i]`, so its address, and
+the receiver of its pointer method, are the pointer's element, at any depth:
+
+<!-- source: src/tests/Behavioral/ExplicitDerefElementAddress/main.go:148 -->
+```go
+	r := &(*p)[1][0]
+```
+<!-- source: src/tests/Behavioral/ExplicitDerefElementAddress/main.cs.target:179 -->
+```csharp
+    var r = p.at<array<nint>>(1).at<nint>(0);
+```
+A pointer to a slice keeps its dereference, since Go indexes a slice through a pointer only that way. <!-- 2026-12-22, the A reviewer's probe of ordinary code: `&(*p)[1][0]` was `Ꮡ(p.Value)[1].at<nint>(0)` (CS0021). The rewrite had covered an index only under a field. Found with it: `&(*p)[1]` was `Ꮡ(p.Value).at<nint>(1)`, a box over a copy of the array value, and a defined array type with no elements yet made them in that copy, so `type row [2]int; var r row; p := &r; *(&(*p)[0]) = 5` left r zero with no diagnostic; and a method that keeps its receiver, `(*p)[1].keep()`, kept the copy's. Guarded by the `ExplicitDerefElementAddress` behavioral output test and by `TestAddressOfFieldOffExplicitDerefIsTheImplicitForm`. -->
+
 **Why.** The address rules match the operand's shape rooted at a variable, and the explicit
 dereference matched none of them past its first field. On a pointer receiver even `&(*r).c` was
 `r.Ꮡc` over the `this ref` value (CS8917), because the scan that gives a method its receiver box
