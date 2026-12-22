@@ -401,3 +401,44 @@ func (v *Visitor) chanDirNarrowedSlot(expr ast.Expr, contexts []ExprContext) (st
 
 	return v.chanDirNarrowedValue(dst, v.info.TypeOf(expr), memberOperand(expr, rendered)), true
 }
+
+// chanAssertDirections returns the golib direction test for a type assertion or type switch arm whose target is
+// the UNNAMED channel type t, or "" for any other target. chan T, <-chan T and chan<- T are one channel<T>, so
+// matching the managed type is not Go's match: the value's carried direction must agree too. The method is
+// HasDirection with one GoChanDir when t's element is not itself an unnamed channel (the value's chain is then no
+// longer than one), and HasDirections with the whole chain, outermost first, when it is: `chan (<-chan int)`
+// and `chan chan int` share channel<channel<nint>> and differ only below the head. A DEFINED channel type is its
+// own managed type, so the plain type match already answers it.
+func chanAssertDirections(t types.Type) (method string, args string) {
+	if t == nil {
+		return "", ""
+	}
+
+	var chain []string
+
+	for cur := t; ; {
+		resolved := types.Unalias(cur)
+
+		if _, isNamed := resolved.(*types.Named); isNamed {
+			break
+		}
+
+		chanType, isChan := resolved.(*types.Chan)
+
+		if !isChan {
+			break
+		}
+
+		chain = append(chain, goChanDirMember(chanType.Dir()))
+		cur = chanType.Elem()
+	}
+
+	switch len(chain) {
+	case 0:
+		return "", ""
+	case 1:
+		return "HasDirection", chain[0]
+	}
+
+	return "HasDirections", strings.Join(chain, ", ")
+}

@@ -836,6 +836,38 @@ namespace go.golib;
             $"interface conversion: {sourceName} is {builtin.GetGoTypeName(target)}, not {assertedName}");
     }
 
+    /// <summary>
+    /// Supplies Go's <c>*runtime.TypeAssertionError</c> for a failed assertion to an UNNAMED channel type, whose
+    /// direction a <see cref="Type"/> cannot carry: the static source type, the dynamic type and its direction chain
+    /// (<c>null</c> types for a nil interface), and the asserted type and its chain. Registered by the runtime package.
+    /// </summary>
+    public static Func<Type, Type?, GoChanDir[]?, Type, GoChanDir[], object>? ChannelTypeAssertionErrorValue { get; set; }
+
+    /// <summary>
+    /// A failed type assertion of <paramref name="target"/>, held as <paramref name="source"/>, to the unnamed channel type
+    /// <paramref name="asserted"/> of direction chain <paramref name="assertedChain"/>: Go names both directions,
+    /// <c>interface {} is &lt;-chan int, not chan int</c>.
+    /// </summary>
+    public static PanicException ChannelTypeAssertion(Type source, object? target, Type asserted, GoChanDir[] assertedChain)
+    {
+        while (target is IInterfaceAdapter interfaceAdapter)
+            target = interfaceAdapter.Value;
+
+        if (target is IValueAdapter { Value: not null } valueAdapter)
+            target = valueAdapter.Value;
+
+        Type? concrete = target?.GetType();
+        GoChanDir[]? concreteChain = (target as IChannel)?.Cargo?.DirChain;
+
+        if (ChannelTypeAssertionErrorValue?.Invoke(source, concrete, concreteChain, asserted, assertedChain) is { } value)
+            return new PanicException(value);
+
+        string sourceName = source == typeof(object) ? "interface {}" : GoReflect.GoTypeName(source);
+        string concreteName = target is IChannel ? GoReflect.GoTypeName(concrete, null, concreteChain, null) : builtin.GetGoTypeName(target);
+
+        return new PanicException($"interface conversion: {sourceName} is {concreteName}, not {GoReflect.GoTypeName(asserted, null, assertedChain, null)}");
+    }
+
     private const string ReadOnlyStringDataText =
         "write through a string's data pointer: the bytes of a string literal or of a one-byte string are read-only "
         + "data (Go faults at the write; go2cs gave unsafe.StringData a private copy and reports the write at its next access)";

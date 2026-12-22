@@ -212,6 +212,13 @@
       "note": "U+1DA0 - sstring twin canonical value delegate suffix, and golib's func-type assertion `_\u1da0`, in the family of HoistedLiteralMarker (U+02E2) and HoistedConstMarker (U+1D9C). Shared with go2cs-gen, which emits the twin field, and golib."
     },
     {
+      "name": "ChanValueMarker",
+      "value": "\u1d9c\u02b0",
+      "goEscape": true,
+      "goTrailing": "Marks a channel: golib's assertion to an unnamed channel type, which also tests the direction (x._\u1d9c\u02b0<channel<T>>(GoChanDir.Recv)). Variants: \u1d9c\u02b0",
+      "note": "U+1D9C U+02B0 (a small c and a small h) - golib's channel-type assertion `_\u1d9c\u02b0`, beside the func-type assertion `_\u1da0` (FuncValueMarker). Two letters, because U+1D9C alone is HoistedConstMarker. golib spells the name itself; no C# constant is needed."
+    },
+    {
       "name": "TrueMarker",
       "value": "\u1427",
       "goEscape": true,

@@ -328,6 +328,19 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 						tempTarget := fmt.Sprintf("%s%d", TempVarMarker, v.typeSwitchTempBase+i)
 						caseExpr = fmt.Sprintf("{} %s when %s.%s<%s>(out var _)", tempTarget, tempTarget, assertName, caseExpr)
 					}
+				} else if method, directions := chanAssertDirections(v.info.TypeOf(expr)); directions != "" && !isFuncCase {
+					// An UNNAMED CHANNEL label: chan T, <-chan T and chan<- T are three Go types and one channel<T>, so
+					// two of them in one switch were one pattern twice (CS8120) and any of them took every direction.
+					// The direction the value carries is tested in a guard, as an array's length is below, and it
+					// joins the merge key: `case channel<nint> ᴛ1 when ᴛ1.HasDirection(GoChanDir.Recv):`.
+					caseBinding := bindIdent
+
+					if len(caseBinding) == 0 || caseBinding == "_" {
+						caseBinding = fmt.Sprintf("%s%d", TempVarMarker, v.typeSwitchTempBase+i)
+					}
+
+					mergeKey = fmt.Sprintf("%s[%s]", resolveCaseType(caseExpr+" "), directions)
+					caseExpr = fmt.Sprintf("%s %s when %s.%s(%s)", caseExpr, caseBinding, caseBinding, method, directions)
 				} else if arrayType, isArray := types.Unalias(v.info.TypeOf(expr)).(*types.Array); isArray && !isFuncCase {
 					// An ARRAY-typed label: Go's array length is part of its type, so [2]T and [3]T are
 					// distinct labels, while C#'s array<T> carries no length and the two patterns are one

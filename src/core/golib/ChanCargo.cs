@@ -82,4 +82,44 @@ namespace go;
 
     /// <summary>This channel's OWN direction: the chain's head, or unstamped.</summary>
     public GoChanDir Head => DirChain is { Length: > 0 } ? DirChain[0] : GoChanDir.Unstamped;
+
+    /// <summary>
+    /// The Go direction at <paramref name="index"/> of a direction chain, outermost first. An unstamped or absent entry is
+    /// the bidirectional channel, which is what an unstamped value is by construction.
+    /// </summary>
+    public static GoChanDir DirectionAt(GoChanDir[]? chain, int index) =>
+        chain is not null && index < chain.Length && chain[index] != GoChanDir.Unstamped ? chain[index] : GoChanDir.Both;
+
+    /// <summary>
+    /// Whether a value carrying <paramref name="cargo"/> has the Go channel direction <paramref name="want"/>, read off its
+    /// head alone: the target's element is not a channel, so the value's chain is no longer than one. The bidirectional
+    /// test on an unstamped value is a single null check, the path every <c>ctx.Done().(chan struct{})</c> takes.
+    /// </summary>
+    public static bool HasHead(ChanCargo? cargo, GoChanDir want)
+    {
+        if (cargo is null)
+            return want is GoChanDir.Both or GoChanDir.Unstamped;
+
+        return DirectionAt(cargo.DirChain, 0) == (want == GoChanDir.Unstamped ? GoChanDir.Both : want);
+    }
+
+    /// <summary>
+    /// Whether two direction chains name the same Go channel type's directions, outermost first: <c>chan (&lt;-chan int)</c>
+    /// and <c>chan chan int</c> share one managed type and differ only here. Unstamped and absent entries are bidirectional.
+    /// </summary>
+    public static bool SameDirections(GoChanDir[]? left, GoChanDir[]? right)
+    {
+        if (ReferenceEquals(left, right))
+            return true;
+
+        int length = Math.Max(left?.Length ?? 0, right?.Length ?? 0);
+
+        for (int i = 0; i < length; i++)
+        {
+            if (DirectionAt(left, i) != DirectionAt(right, i))
+                return false;
+        }
+
+        return true;
+    }
 }
