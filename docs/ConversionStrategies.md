@@ -334,8 +334,8 @@ Overload discriminators: the comma-ok overloads take a `bool _` whose value is u
 Lookalike code points (python unicodedata): ꓸ U+A4F8 LISU LETTER TONE MYA TI; ᐧ U+1427 CANADIAN SYLLABICS FINAL MIDDLE DOT; ꟷ U+A7F7 LATIN EPIGRAPHIC LETTER SIDEWAYS I; ᴛ U+1D1B LATIN LETTER SMALL CAPITAL T. All are letter categories (Lm/Lo/Ll), so C# reads them as identifier characters.
 ᴷ is StackBufferMarker (src/core/go2cs/symbols.json); its declaration and site: src/tests/Behavioral/StackAppendBackingStore/main.cs.target:8 `var xᴷ = new stackAppend<int64>();` and :12 `x = append(xᴷ, x, (int64)i);`, for Go main.go:16 `x = append(x, int64(i))`.
 ᶠ is FuncValueMarker (symbols.json:200-213#eff1f3): it marks a func value. Among function values only an sstring-twinned function has it, because a twinned function has no single method group; an ordinary function value stays a plain method group (GoCallVariations.cs.target:13#ee6601). golib's func-type assertion carries it too, `x._ᶠ<F>()` (docs/ConversionStrategies-Reference/empty-interface.md, "An assertion to a func type takes golib's `_ᶠ`"). So does golib's `deferᶠ(c.Close, ref ᒐ)`, a deferred interface method that returns a result (docs/ConversionStrategies-Reference/defer-panic-recover.md, "A nil interface receiver panics at the defer or go statement").
-_ΔpN: src/go2cs/visitFuncDecl.go:1554-1568#03b3c7 and :3462-3470#701c82; :61-69#c625cd and :2253#dbca80 (a lone blank parameter stays `_` unless the body uses a `_ =` discard or a select receive-and-discard, `case <-ch:`, because a parameter named `_` captures C#'s discards); in a function declaration, UnnamedParams/main.cs.target:17 `internal static void discard(nint _) {` (Go UnnamedParams/main.go:14 `func discard(int)`) and UnnamedParams/main.cs.target:22 `internal static void bothUnnamed(nint _Δp0, params ꓸꓸꓸstring ʗp) {`; a body-less signature (a function type, or an interface method) converted outside a function declaration reads no function's body and keeps a lone `_`, src/go2cs/visitFuncDecl.go:2254 `dupBlankParams := hasDuplicateBlankParams(parameters) || bodyUsesBlankDiscard(v.currentFuncDecl)`, because visitFuncDecl clears the field when it returns (set at src/go2cs/visitFuncDecl.go:648 `v.currentFuncDecl = funcDecl`, cleared by src/go2cs/visitFuncDecl.go:659 `defer v.leaveFuncDecl()`); until 2026-12-09 nothing cleared it, so such a signature took its discard test from the LAST function converted, and the same declaration rendered `_` or `_Δp0` by source order; a lone `_` whatever precedes it: CaptureHoistThroughConversion/main.cs.target:7 `public delegate void Handler(nint _);` (Go CaptureHoistThroughConversion/main.go:23 `type Handler func(int)`, converted before any function), BlankIdentifierCollision/main.cs.target:36 `internal delegate stateFn stateFn(nint _);` (converted after BlankIdentifierCollision/main.go:40 `_, _, _, _ = a, b, c, d`, where it was `_Δp0`) and AnonymousInterfaces.cs.target:55 `(nint, error) Read(slice<byte> _);` (the field interface of AnonymousInterfaces.go:44 `R interface{ Read([]byte) (int, error) }`, where it was `_Δp0`); one lifted while a function declaration converts still takes that function's test: AnonymousInterfaces.cs.target:38 `(nint, error) Read(slice<byte> _Δp0);` (lifted from AnonymousInterfaces.go:28 `func takesReader(r interface{ Read([]byte) (int, error) }) {`, whose body has AnonymousInterfaces.go:30 `n, _ := r.Read(buf)`); several: GenericTypeInstantiation.cs.target:45#f1c413.
-Δio: the import alias `io` collides with the child namespace `go.io` (from io/fs) inside `namespace go`: src/go2cs/conversionDriver.go:781#df2c73, src/go2cs/perUnitAliasRenames_test.go:57#b26865.
+_ΔpN: src/go2cs/visitFuncDecl.go:1553-1567#03b3c7 and :3461-3469#701c82; :61-69#c625cd and :2252#dbca80 (a lone blank parameter stays `_` unless the body uses a `_ =` discard or a select receive-and-discard, `case <-ch:`, because a parameter named `_` captures C#'s discards); in a function declaration, UnnamedParams/main.cs.target:17 `internal static void discard(nint _) {` (Go UnnamedParams/main.go:14 `func discard(int)`) and UnnamedParams/main.cs.target:22 `internal static void bothUnnamed(nint _Δp0, params ꓸꓸꓸstring ʗp) {`; a body-less signature (a function type, or an interface method) converted outside a function declaration reads no function's body and keeps a lone `_`, src/go2cs/visitFuncDecl.go:2253 `dupBlankParams := hasDuplicateBlankParams(parameters) || bodyUsesBlankDiscard(v.currentFuncDecl)`, because visitFuncDecl clears the field when it returns (set at src/go2cs/visitFuncDecl.go:647 `v.currentFuncDecl = funcDecl`, cleared by src/go2cs/visitFuncDecl.go:658 `defer v.leaveFuncDecl()`); until 2026-12-09 nothing cleared it, so such a signature took its discard test from the LAST function converted, and the same declaration rendered `_` or `_Δp0` by source order; a lone `_` whatever precedes it: CaptureHoistThroughConversion/main.cs.target:7 `public delegate void Handler(nint _);` (Go CaptureHoistThroughConversion/main.go:23 `type Handler func(int)`, converted before any function), BlankIdentifierCollision/main.cs.target:36 `internal delegate stateFn stateFn(nint _);` (converted after BlankIdentifierCollision/main.go:40 `_, _, _, _ = a, b, c, d`, where it was `_Δp0`) and AnonymousInterfaces.cs.target:55 `(nint, error) Read(slice<byte> _);` (the field interface of AnonymousInterfaces.go:44 `R interface{ Read([]byte) (int, error) }`, where it was `_Δp0`); one lifted while a function declaration converts still takes that function's test: AnonymousInterfaces.cs.target:38 `(nint, error) Read(slice<byte> _Δp0);` (lifted from AnonymousInterfaces.go:28 `func takesReader(r interface{ Read([]byte) (int, error) }) {`, whose body has AnonymousInterfaces.go:30 `n, _ := r.Read(buf)`); several: GenericTypeInstantiation.cs.target:45#f1c413.
+Δio: the import alias `io` collides with the child namespace `go.io` (from io/fs) inside `namespace go`: src/go2cs/conversionDriver.go:784#df2c73, src/go2cs/perUnitAliasRenames_test.go:57#b26865.
 `main` -> `Main` until C46 (2026-11-11); since then `main` keeps its name and go2cs-gen's MainEntryGenerator writes `Main`. A Go function named `Main` becomes `ΔMain` (src/go2cs/identifierNaming.go:402-410#95eaaa).
 A member golib adds itself: src/core/golib/array.cs:730 `public array<T> ΔClone()`.
 The ʗp box-forwarder: the [GoRecv] generator's ж-forwarder, src/gen/go2cs-gen/Templates/ReceiverMethod/ReceiverMethodTemplate.cs:93-97#b0ed6c and :151#d96a98.
@@ -546,7 +546,7 @@ exported type, or an unexported type that an exported signature exposes
 struct such as `accum` shows no modifier, because the [source generator](#source-generators) adds it on the
 generated half of the `partial` type.
 
-<!-- receiver clamp: src/go2cs/visitFuncDecl.go:988-996#d781c1 (receiverAccess from :2253-2270#b773d4; getAccess at src/go2cs/identifierNaming.go:463#c6c426); example src/core/errors/package_info.cs:129 `internal static @string Error(this ref joinError e)`, the forwarder of the body src/core/errors/join.cs:47 `internal static @string Error⁔(/*this*/ ref joinError e) {` -->
+<!-- receiver clamp: src/go2cs/visitFuncDecl.go:987-995#d781c1 (receiverAccess from :2252-2269#b773d4; getAccess at src/go2cs/identifierNaming.go:463#c6c426); example src/core/errors/package_info.cs:129 `internal static @string Error(this ref joinError e)`, the forwarder of the body src/core/errors/join.cs:47 `internal static @string Error⁔(/*this*/ ref joinError e) {` -->
 <!-- generator adds the modifier: src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:176 (`{{Scope}} partial struct`), Templates/InterfaceType/InterfaceTypeTemplate.cs:55 (`{{Scope}} partial interface`). "usually": lifted local types carry `internal` (LiftedLocalTypes/main.cs.target:38#24371b) and an unexported type an exported field exposes carries `public` (PublicizedFieldType/main.cs.target:9#6ba0fc); package-level declarations otherwise emit `partial` bare (src/tests/Behavioral/PackageVarInitOrder/registry.cs.target:5 `partial struct reg {`). A named function type becomes a delegate that carries its own modifier: src/tests/Behavioral/CaptureHoistThroughConversion/main.cs.target:7 `public delegate void Handler(nint _);` (Go main.go:23 `type Handler func(int)`); GenericTypeInstantiation.cs.target:45 `public delegate bool Seq2Like<K, V>(K _Δp0, V _Δp1);` -->
 <!-- new accum(): the generated parameterless constructor, src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:3268#065f38, whose body is the NilType constructor's (:3254#a988bf); "an empty struct literal reads new T()" is the Struct Types section's rule (parity seat #21). Section length (about 200 lines) exceeds the 120-line guide because the owner's review asks each section to stand alone: the worked example defines every glyph it uses before the tables, and the glyph index is split into common and less-common tables so a first read can stop at the first. -->
 
@@ -3206,7 +3206,7 @@ value embed by its own `new T(nil)`, and a pointer embed as a nil `ж<T>` box ra
 promoted access through it panics as Go does. `new(nil)` calls it. Here `Padded` is a struct of plain fields, so
 it stays `default`, and `Embedded` embeds it:
 <!-- src/go2cs/visitValueSpec.go:563-568 `structHasPromotedEmbeds … a value embed by its own … new(nil);`; the
-     embed is declared as a field: src/go2cs/visitStructType.go:1205#2216e1 (commit 814ff707c7). -->
+     embed is declared as a field: src/go2cs/visitStructType.go:1207#2216e1 (commit 814ff707c7). -->
 
 <!-- source: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.go:33-40,44-48,140-141 -->
 ```go
@@ -5675,9 +5675,10 @@ the zero value ([Nil and Zero Values](#nil-and-zero-values)). A `range` loop bec
 An inline constraint with methods has no name for the clause to use, so the converter lifts it to a named
 interface, `<declaration>_<parameter>`: `func Show[T interface{ Name() string }]` declares
 `interface Show_T` and takes `where T : Show_T`. A constraint that names its own parameter,
-`type Ord[T interface{ Less(T) bool }]`, lifts to a generic interface, `where T : Ord_T<T>`
+`type Ord[T interface{ Less(T) bool }]`, lifts to a generic interface, `Ord_T<T>`, and `Ord` takes it as a second
+type parameter, the witness that carries `T`'s methods: `Ord<T, TΔOrd_T>`
 ([Reference → Generic Constraints](ConversionStrategies-Reference/generic-constraints.md#method-set-interface-constraints-bind-the-interface-directly-pointer-instantiations-project-through-the-adapter)).
-<!-- src/tests/Behavioral/InlineConstraintLift/main.go:22 `func Show[T interface{ Name() string }](t T) string` -> main.cs.target:21 `public partial interface Show_T /*dyn*/ {` and :30 `where T : Show_T`; ord.go:7 `type Ord[T interface{ Less(T) bool }] struct{ v T }` -> ord.cs.target:10 `where T : Ord_T<T>`. Naming: src/go2cs/visitFuncDecl.go:504 `name = owner + "_" + name`. -->
+<!-- src/tests/Behavioral/InlineConstraintLift/main.go:22 `func Show[T interface{ Name() string }](t T) string` -> main.cs.target:21 `public partial interface Show_T /*dyn*/ {` and :26 `where T : Show_T`; ord.go:7 `type Ord[T interface{ Less(T) bool }] struct{ v T }` -> ord.cs.target:10 `where TΔOrd_T : struct, Ord_TΔshape<T, T>`. Naming: src/go2cs/visitFuncDecl.go:504 `name = owner + "_" + name`. -->
 
 **A pointer type argument goes in through adapters.** In Go, `totalArea(circles)` with a `[]*Circle`
 simply infers `S = *Circle`. In C#, a Go pointer is golib's heap box `ж<Circle>` ([Pointers](#pointers)),
@@ -6517,7 +6518,7 @@ public static (nint, nint) ReadOnlyRecv(this Box bʗp) {
     return (p.R.Min, p.Tag);
 }
 ```
-<!-- receiver reversion: commit 468ee62c6; censusFuncLocals origin "recv", src/go2cs/captureModeOperations.go:2068-2083 `A receiver ж-box A2 reverted (every address use feeds a ref-lowered position) has no box reason`; pinned by src/go2cs/recvRefLowering_test.go -->
+<!-- receiver reversion: commit 468ee62c6; censusFuncLocals origin "recv", src/go2cs/captureModeOperations.go:2074-2089 `A receiver ж-box A2 reverted (every address use feeds a ref-lowered position) has no box reason`; pinned by src/go2cs/recvRefLowering_test.go -->
 
 Either way the caller's value is untouched: `rb.BumpedRecv()` returns 16 and `rb.Tag` stays 6.
 
@@ -9566,8 +9567,8 @@ of its own package, is built with `new(nil)`. That generated constructor builds 
 embedded type that itself needs construction (one with an array field) is usable, and an embedded pointer
 holds a nil `ж<T>` box rather than a C# `null`.
 <!-- embedded: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.go:44-48,141 `var e Embedded` -> UnsafeOperations.cs.target:38-42,120 `Embedded e = new(nil);` -->
-<!-- the predicate: src/go2cs/visitStructType.go:1417 `func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {`,
-     which skips :1463 `// A same-package interface embed renders as a plain interface field — no box.` and a
+<!-- the predicate: src/go2cs/visitStructType.go:1415 `func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {`,
+     which skips :1461 `// A same-package interface embed renders as a plain interface field — no box.` and a
      builtin or unnamed embed; a cross-package embed always counts. The zero-value emission:
      src/go2cs/visitValueSpec.go:563 `} else if v.structHasPromotedEmbeds(def.Type()) {`. -->
 
@@ -9737,7 +9738,7 @@ assigned, have its address taken, or receive a method call. Because every field 
 struct whose fields are all plain values is laid out exactly as Go lays it, and a pointer that views raw
 memory as the struct (`(*T)(unsafe.Pointer(p))`) reads Go's bytes.
 <!-- Owner ruling (A), 2026-10-16, uniform over value and pointer embeds: the emission is
-src/go2cs/visitStructType.go:1205#2216e1; the generator reads such a field as the embed
+src/go2cs/visitStructType.go:1207#2216e1; the generator reads such a field as the embed
 (src/gen/go2cs-gen/StructDeclarationSyntaxExtensions.cs:27#95fa84, IsPromotingEmbedType) and declares no storage or
 accessor for it (src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:501#0e4b57, :539#0e4b57). Before (A) the
 converter emitted `partial ref T T { get; }` and the generator stored the value in a private `ʗT` field in a
@@ -12471,8 +12472,8 @@ targets are themselves assembly. So it forwards only to targets on a list, kept 
 functions known to have one. Any other pull keeps the throwing stub described at the end of this section.
 A target on the list can be converted Go, as here, or hand-written C#: `testing/cryptotest` pulls
 `testing.checkParallel`, which the hand-written `testing` package provides, and its forwarder calls that.
-<!-- linknameForwardTargets: src/go2cs/visitFuncDecl.go:2692 (`"time.registerLoadFromEmbeddedTZData": true`),
-     :2700 (`"testing.checkParallel": true`); the forwarder src/core/testing/cryptotest/rand.cs:27-30
+<!-- linknameForwardTargets: src/go2cs/visitFuncDecl.go:2691 (`"time.registerLoadFromEmbeddedTZData": true`),
+     :2699 (`"testing.checkParallel": true`); the forwarder src/core/testing/cryptotest/rand.cs:27-30
      (`testing.checkParallel(t);`); the hand-owned target src/core/testing/testing.cs:1051
      (`public static void checkParallel(ж<T> t)`). -->
 
@@ -13362,7 +13363,7 @@ func healthy() {
 The converter prints one warning for the package, then converts every function in it. This is the
 line that prints the warning:
 
-<!-- source: src/go2cs/conversionDriver.go:268 -->
+<!-- source: src/go2cs/conversionDriver.go:269 -->
 ```go
 log.Print(remapCopiedPaths(fmt.Sprintf("WARNING: %s did not fully type-check; converting best-effort — code depending on the following is emitted untyped: %v", pkg.PkgPath, pkg.Errors)))
 ```
@@ -13375,7 +13376,7 @@ module cache.
 "Emitted untyped" means Go recorded no type for that code, so the converter writes it without one.
 Each error is then printed again on a line of its own, in the error format compilers and IDEs read, with
 the code `GO2CS1003` for a type error ([diagnostic codes](DiagnosticCodes.md)).
-<!-- src/go2cs/conversionDriver.go:269-271 (`reportDiagnostic(loadError.Pos, loadErrorCode(loadError.Kind)`);
+<!-- src/go2cs/conversionDriver.go:270-272 (`reportDiagnostic(loadError.Pos, loadErrorCode(loadError.Kind)`);
      src/go2cs/diagnosticOutput.go:129 (`diagnosticTypeError = "GO2CS1003"`). -->
 
 **Healthy code converts in full.** `healthy` becomes an ordinary static method of the package class,

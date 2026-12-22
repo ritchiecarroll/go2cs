@@ -164,24 +164,28 @@ public partial interface Sink_T /*dyn*/ {
 }
 
 partial interface Sink<T> 
-    where T : Sink_T{
+    /* where T : Sink_T (not a C# clause: a pointer does not implement Sink_T) */{
     nint Put(T o);
 }
 
-partial struct Sinks<T>
-    where T : Sink_T
+public partial interface Sinks_T /*dyn*/ {
+    @string Name();
+}
+
+partial struct Sinks<T, TΔSinks_T>
+    where TΔSinks_T : struct, Sinks_TΔshape<T>
 {
     public slice<Sink<T>> All;
 }
 
-internal static nint /*sum*/ Put⁔<T>(/*this*/ ref Sinks<T> s, T o)
-    where T : Sink_T
+internal static nint /*sum*/ Put⁔<T, TΔSinks_T>(/*this*/ ref Sinks<T, TΔSinks_T> s, T o)
+    where TΔSinks_T : struct, Sinks_TΔshape<T>
 {
     nint sum = default;
     o = o.ΔCopy();
 
     foreach (var (_, one) in range(s.All)) {
-        sum += one.Put(o) + len(o.Name());
+        sum += one.Put(o) + len(TΔSinks_T.Name(o));
     }
     return sum;
 }

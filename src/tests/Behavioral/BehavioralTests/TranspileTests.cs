@@ -508,6 +508,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckCloseWakesBlocked() => CheckTarget("CloseWakesBlocked");
 
     [TestMethod]
+    public void CheckClosedAdapterInstantiations() => CheckTarget("ClosedAdapterInstantiations");
+
+    [TestMethod]
     public void CheckClosedChannelArrayElem() => CheckTarget("ClosedChannelArrayElem");
 
     [TestMethod]
@@ -1429,6 +1432,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckGenericCompositeType() => CheckTarget("GenericCompositeType");
 
     [TestMethod]
+    public void CheckGenericConstraintProxy() => CheckTarget("GenericConstraintProxy");
+
+    [TestMethod]
     public void CheckGenericConstraintRecord() => CheckTarget("GenericConstraintRecord");
 
     [TestMethod]
@@ -1477,6 +1483,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckGenericHolderForeignConstraint() => CheckTarget("GenericHolderForeignConstraint");
 
     [TestMethod]
+    public void CheckGenericHomePairs() => CheckTarget("GenericHomePairs");
+
+    [TestMethod]
     public void CheckGenericIfaceAssert() => CheckTarget("GenericIfaceAssert");
 
     [TestMethod]
@@ -1484,6 +1493,12 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckGenericImplCarrierShapes() => CheckTarget("GenericImplCarrierShapes");
+
+    [TestMethod]
+    public void CheckGenericInPlaceInterface() => CheckTarget("GenericInPlaceInterface");
+
+    [TestMethod]
+    public void CheckGenericInPlaceInterfaceCrossPackage() => CheckTarget("GenericInPlaceInterfaceCrossPackage");
 
     [TestMethod]
     public void CheckGenericInstClosedIface() => CheckTarget("GenericInstClosedIface");
@@ -1798,6 +1813,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckInferredForeignTypeNoImport() => CheckTarget("InferredForeignTypeNoImport");
 
     [TestMethod]
+    public void CheckInferredInterfaceArgument() => CheckTarget("InferredInterfaceArgument");
+
+    [TestMethod]
     public void CheckInitFrameNames() => CheckTarget("InitFrameNames");
 
     [TestMethod]
@@ -2057,6 +2075,12 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckLocalTypeConstraintProxy() => CheckTarget("LocalTypeConstraintProxy");
+
+    [TestMethod]
+    public void CheckLocalTypeFullTypeArgs() => CheckTarget("LocalTypeFullTypeArgs");
+
+    [TestMethod]
+    public void CheckLocalTypeOpenForms() => CheckTarget("LocalTypeOpenForms");
 
     [TestMethod]
     public void CheckLocalTypeSliceElement() => CheckTarget("LocalTypeSliceElement");
@@ -3169,6 +3193,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckPointerReceiverIndexedElement() => CheckTarget("PointerReceiverIndexedElement");
 
     [TestMethod]
+    public void CheckPointerReceiverMapKey() => CheckTarget("PointerReceiverMapKey");
+
+    [TestMethod]
     public void CheckPointerReceiverNilCompare() => CheckTarget("PointerReceiverNilCompare");
 
     [TestMethod]
@@ -3682,7 +3709,19 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckRuntimeCallerFrames() => CheckTarget("RuntimeCallerFrames");
 
     [TestMethod]
+    public void CheckSelfConstraintCrossPackage() => CheckTarget("SelfConstraintCrossPackage");
+
+    [TestMethod]
+    public void CheckSelfConstraintStorage() => CheckTarget("SelfConstraintStorage");
+
+    [TestMethod]
+    public void CheckSelfConstraintValues() => CheckTarget("SelfConstraintValues");
+
+    [TestMethod]
     public void CheckSignedBigConstants() => CheckTarget("SignedBigConstants");
+
+    [TestMethod]
+    public void CheckSliceIntoTypeParameter() => CheckTarget("SliceIntoTypeParameter");
 
     [TestMethod]
     public void CheckSStringElision() => CheckTarget("SStringElision");
@@ -4628,6 +4667,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckWindowsSyscallKeepAliveOrder() => CheckTarget("WindowsSyscallKeepAliveOrder");
+
+    [TestMethod]
+    public void CheckWitnessConstraintForms() => CheckTarget("WitnessConstraintForms");
 
     [TestMethod]
     public void CheckWitnessCrossFamily() => CheckTarget("WitnessCrossFamily");

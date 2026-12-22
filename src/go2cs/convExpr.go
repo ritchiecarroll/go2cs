@@ -592,6 +592,11 @@ func (v *Visitor) convExpr(expr ast.Expr, contexts []ExprContext) string {
 		return narrowed
 	}
 
+	// A slice filling a slot of a type parameter with that core type is wrapped in it (markSliceIntoTypeParamSlots).
+	if wrapped, marked := v.sliceIntoTypeParamSlot(expr, contexts); marked {
+		return wrapped
+	}
+
 	// A call or receive the statement hoisted into its prelude reads its temp here (operandOrder.go).
 	if name, hoisted := v.operandTemps[expr]; hoisted {
 		return name

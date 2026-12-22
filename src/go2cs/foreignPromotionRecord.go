@@ -78,6 +78,21 @@ func (v *Visitor) recordForeignPromotions(implementation string, source types.Ty
 	}
 }
 
+// recordProxyPromotions keeps the unexported methods a pointer to element meets constraint with, for the constraint proxy
+// whose record names element. Called under packageLock.
+func (v *Visitor) recordProxyPromotions(element string, elemNamed, constraint *types.Named) {
+	v.recordForeignPromotions(element, types.NewPointer(elemNamed), proxyUnexportedMethods(elemNamed, constraint, v.pkg))
+}
+
+// proxyUnexportedMethods is each unexported method of constraint that a pointer to elemNamed meets with a method of a
+// package other than current, which writes the constraint proxy. A proxy takes them all: it has no adapter's no-op for
+// one whose body is empty.
+func proxyUnexportedMethods(elemNamed *types.Named, constraint types.Type, current *types.Package) []foreignUnexportedPromotion {
+	methods, _ := unexportedMethodsOfOthers(types.NewPointer(elemNamed), constraint, current)
+
+	return methods
+}
+
 // foreignPromotionWarning is a method the adapter cannot call: the first of the files, by name, that needs it, or "" when
 // no file was being converted, and the warning's text.
 type foreignPromotionWarning struct {

@@ -1561,8 +1561,9 @@ func loadImportedDynamicTypeLiftLines(lines []string, sourceDir string) {
 // value clone writes `[GoValueClone("Fu", "FQuadPart")] public partial struct largeIntegerᴛ1 {}` (libc's ccgo union),
 // and a bare-only pattern left such a lift never public, so no importer could reuse it (W18). Each attribute is one
 // bracket whose quoted strings may hold ']' or an escaped quote. A lifted anonymous INTERFACE's record reads
-// `    public partial interface WithWriter_R0 {}` and is matched too, so importedInterfaceLift can reuse it (board ii).
-var publicLiftRecordPattern = regexp.MustCompile(`^\s*(?:\[(?:[^\]"]|"(?:[^"\\]|\\.)*")*\]\s*)*public partial (?:struct|interface) (\S+) \{\}\s*$`)
+// `    public partial interface WithWriter_R0 {}` and is matched too, so importedInterfaceLift can reuse it (board ii). A generic record is read with its parameter list,
+// `Held_Src<K, V>`: its bare name stays absent, so nothing takes the lift for a type of its own without the arguments.
+var publicLiftRecordPattern = regexp.MustCompile(`^\s*(?:\[(?:[^\]"]|"(?:[^"\\]|\\.)*")*\]\s*)*public partial (?:struct|interface) ([^\s<]+(?:<[^{}]*>)?) \{\}\s*$`)
 
 // preloadImportedTypeAliases loads the exported type aliases of EVERY package imported by ANY file in
 // the current package, BEFORE file conversion begins. importedTypeAliases is package-global but was

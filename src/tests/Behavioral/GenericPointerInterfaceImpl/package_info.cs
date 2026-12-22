@@ -36,8 +36,8 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
-[assembly: GoImplement<curve<p224жpoint>, Curve>(Pointer = true)]
-[assembly: GoImplement<curve<p384жpoint>, Curve>(Pointer = true)]
+[assembly: GoImplement<curve<ж<p224>, p224жpointΔshape>, Curve>(Pointer = true)]
+[assembly: GoImplement<curve<ж<p384>, p384жpointΔshape>, Curve>(Pointer = true)]
 [assembly: GoImplement<p224, point<p224>>(ConstraintProxy = true)]
 [assembly: GoImplement<p384, point<p384>>(ConstraintProxy = true)]
 // </InterfaceImplementations>
@@ -70,7 +70,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface point<T> {}
-    [GoValueClone("@base")] internal partial struct curve<Point> {}
+    [GoTypeArgs("Point")] [GoValueClone("@base")] internal partial struct curve<Point, PointΔpoint> {}
     internal partial struct p224 {}
     internal partial struct p384 {}
     public partial interface Curve {}
@@ -85,6 +85,18 @@ public static partial class main_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>
+
+    // A generic declaration under a non-self method-set constraint can take a SHAPE WITNESS: its type
+    // parameter stays the Go type itself, and a method call through it goes through a witness struct.
+    // Each constraint's witness interface, its generic witness for a type that implements it in C#, and
+    // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
+
+    // <ShapeWitnesses>
+    internal interface pointΔshape<TΔself, T> { static abstract T combine(TΔself self, T p0); static abstract @string label(TΔself self); static abstract (T, error) restore(TΔself self, slice<byte> p0); }
+    internal readonly partial struct p224жpointΔshape : pointΔshape<ж<p224>, ж<p224>> { public static ж<p224> combine(ж<p224> self, ж<p224> p0) => self.combine(p0); public static @string label(ж<p224> self) => self.label(); public static (ж<p224>, error) restore(ж<p224> self, slice<byte> p0) => self.restore(p0); }
+    internal readonly partial struct p384жpointΔshape : pointΔshape<ж<p384>, ж<p384>> { public static ж<p384> combine(ж<p384> self, ж<p384> p0) => self.combine(p0); public static @string label(ж<p384> self) => self.label(); public static (ж<p384>, error) restore(ж<p384> self, slice<byte> p0) => self.restore(p0); }
+    internal readonly partial struct pointΔshapeOf<TΔself, T> : pointΔshape<TΔself, T> where TΔself : point<T> { public static T combine(TΔself self, T p0) => self.combine(p0); public static @string label(TΔself self) => self.label(); public static (T, error) restore(TΔself self, slice<byte> p0) => self.restore(p0); }
+    // </ShapeWitnesses>
 }
 
 // A Go method is an extension method on its receiver type. The methods of one type are

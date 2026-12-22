@@ -28,6 +28,7 @@ using static go.main_package;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b53686f77282920737472696e673b20436f6e73747261696e74416c69617365732e4e756d416c6961737d", "inlM_T")]
+[assembly: GoInlineConstraintLift("inlM", 0, "inlM_T")]
 [assembly: GoTypeAlias("AnyAlias", "object")]
 [assembly: GoTypeAlias("IntGetter", "go.main_package.Getter<nint>")]
 [assembly: GoTypeAlias("ShowAlias", "go.main_package.Shower")]

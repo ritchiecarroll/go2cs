@@ -81,6 +81,9 @@ func (v *Visitor) visitFile(file *ast.File) {
 	// a send (see markChanDirNarrowSlots)
 	v.markChanDirNarrowSlots(file)
 
+	// Record the slices that Go assigns to a type parameter over them (see markSliceIntoTypeParamSlots)
+	v.markSliceIntoTypeParamSlots(file)
+
 	// Mark the func literals whose destination is an empty interface, at every position (see
 	// markEmptyInterfaceFuncLits)
 	v.markEmptyInterfaceFuncLits(file)
@@ -273,6 +276,7 @@ func (v *Visitor) visitFile(file *ast.File) {
 
 	v.outputBuilder, v.emittedClassName, cgoEmittingPseudoPackage = packageBuilder, packageClassName, false
 	v.recordImplementerConstraintInstances(file)
+	v.recordShapeWitnessConversions()
 
 	// Every unnamed struct type the file writes has its C# name by now (see recordNamedUnnamedStructMoves)
 	v.recordNamedUnnamedStructMoves(file, nil)

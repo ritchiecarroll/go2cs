@@ -70,6 +70,8 @@
     <None Include="$(MSBuildThisFileDirectory)constSlotKind_test.go" />
     <None Include="$(MSBuildThisFileDirectory)anonStructTypeArgLift.go" />
     <None Include="$(MSBuildThisFileDirectory)anonStructTypeArgLift_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)anonymousInterfaceInstance.go" />
+    <None Include="$(MSBuildThisFileDirectory)anonymousInterfaceInstance_test.go" />
     <None Include="$(MSBuildThisFileDirectory)appendOfMake_test.go" />
     <None Include="$(MSBuildThisFileDirectory)approxPointerConstraintDeref_test.go" />
     <None Include="$(MSBuildThisFileDirectory)approxStringMethodConstraintPin_test.go" />
@@ -235,7 +237,7 @@
     <None Include="$(MSBuildThisFileDirectory)cliPaths_test.go" />
     <None Include="$(MSBuildThisFileDirectory)closedCarrier.go" />
     <None Include="$(MSBuildThisFileDirectory)closedCarrier_test.go" />
-    <None Include="$(MSBuildThisFileDirectory)closedGenericConstraintPointerPin_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)closedGenericConstraintPointer_test.go" />
     <None Include="$(MSBuildThisFileDirectory)closureRepointedParams.go" />
     <None Include="$(MSBuildThisFileDirectory)closureRepointedParams_test.go" />
     <None Include="$(MSBuildThisFileDirectory)collapsedLambdaTrailingComment_test.go" />
@@ -449,6 +451,7 @@
     <None Include="$(MSBuildThisFileDirectory)genericDefinedBasicDeclaration_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericDefinedMapChan_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericDefinedMethodValuePin_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)genericElementProxy.go" />
     <None Include="$(MSBuildThisFileDirectory)genericElidedPointerElement_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericFuncInstantiationArg_test.go" />
     <None Include="$(MSBuildThisFileDirectory)genericInstantiationRefusal_test.go" />
@@ -966,6 +969,7 @@
     <None Include="$(MSBuildThisFileDirectory)readmePackageDoc_test.go" />
     <None Include="$(MSBuildThisFileDirectory)readmeValidationBadge.go" />
     <None Include="$(MSBuildThisFileDirectory)readmeValidationBadge_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)receiverPointerValue_test.go" />
     <None Include="$(MSBuildThisFileDirectory)reconvertDeletionsSkipList_test.go" />
     <None Include="$(MSBuildThisFileDirectory)recoverForms.go" />
     <None Include="$(MSBuildThisFileDirectory)recurseDefaultTags_test.go" />
@@ -1025,6 +1029,7 @@
     <None Include="$(MSBuildThisFileDirectory)sliceTypeParamConversion.go" />
     <None Include="$(MSBuildThisFileDirectory)sliceBoundsMethodEmission_test.go" />
     <None Include="$(MSBuildThisFileDirectory)sliceToNamedArray_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)sliceTypeParamAssign_test.go" />
     <None Include="$(MSBuildThisFileDirectory)slicedLiteralStrings.go" />
     <None Include="$(MSBuildThisFileDirectory)sliceWideningWriteRefusals.go" />
     <None Include="$(MSBuildThisFileDirectory)sliceWideningWriteRefusals_test.go" />

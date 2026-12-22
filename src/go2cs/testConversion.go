@@ -1800,12 +1800,15 @@ func convertTestVariants(model testProjectModel, production, internal, external 
 	// goes through writeExternalVariantMetadata instead) and only the file on disk is what
 	// go2cs-gen will actually read. The test closure is where collisions surface at all: its
 	// extra casts are what let one struct reach two same-simple-named interfaces.
+	testAdapterResolveNames = append(testAdapterResolveNames, testInfoPath)
+
 	if model == testProjectWhiteboxReference {
 		// TWO anchor files can exist under white-box; capture both so the pair set is the
 		// assembly's full record set and each pair remembers which class its adapter lives in.
 		unitPath := filepath.Join(outputPath, internalTestPackageInfoFileName)
 		if _, err := os.Stat(unitPath); err == nil {
 			captureAdapterPairsFromInfoFile(unitPath, internalBridgeName)
+			testAdapterResolveNames = append(testAdapterResolveNames, unitPath)
 		}
 		captureAdapterPairsFromInfoFile(testInfoPath, testClassName)
 		resolveAdapterNameMarkers(testAdapterResolveNames, options.testMetadataAnchorName)
@@ -3169,6 +3172,7 @@ func convertTestVariant(pkg *packages.Package, testEntries []FileEntry, outputPa
 	// The load-scoped caches empty first, before that pre-pass can fill them, and not again in this variant, so the
 	// pre-pass and the emission share their first answers (resetLoadScopedCaches).
 	resetLoadScopedCaches()
+	routeProbeOptions = options
 
 	if refusal := prepareShapeWitness(pkg); refusal != nil {
 		refusal.report()

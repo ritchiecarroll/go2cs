@@ -522,6 +522,10 @@ type Visitor struct {
 	// shapeWitnessTypeOwner is the generic named type whose declaration is being emitted, so a field naming a witness
 	// carrier (`Index[T]`) passes the declaring type's own witness parameter (shapeWitness.go).
 	shapeWitnessTypeOwner *types.Named
+
+	// shapeWitnessRefusalExtras is, in the refusal pass, the extra witness parameters the declaration being checked carries
+	// (shapeWitnessExtrasOf); emission reads its own (currentShapeWitnessExtras).
+	shapeWitnessRefusalExtras map[shapeWitnessExtraKey]string
 	// closedConstraintsRecorded holds the (type argument, closed constraint) pairs
 	// recordClosedConstraintImplementation has recorded, so each records once. It is also what
 	// ends the recursion of a SELF-referential constraint, whose recording renders the closed
@@ -603,6 +607,10 @@ type Visitor struct {
 	// must be publicized (used as an exported struct field; see packagePublicizedTypes), and
 	// consumed (read and cleared) by the type-kind emitter (visitArrayType/visitStructType/…).
 	pendingTypeAccess string
+
+	// pendingConstraintLift says the next visitInterfaceType lifts a type parameter's constraint written in place
+	// (liftTypeParamConstraints). Read and cleared on entry, as pendingTypeAccess is.
+	pendingConstraintLift bool
 
 	// pendingTypeDoc carries the doc comment of the type spec being declared to the forward-declaration
 	// type-kind emitters (named ident, array/slice, map, chan, func, pointer and cross-package types),
@@ -851,6 +859,10 @@ type Visitor struct {
 	// literal, or a send operand, with a bidirectional channel to that slot type (see
 	// markChanDirNarrowSlots). convExpr re-stamps its rendering through chanDirNarrowedSlot.
 	chanDirNarrowSlots map[ast.Expr]types.Type
+
+	// sliceIntoTypeParamSlots maps an expression of an unnamed slice type to the type parameter that Go assigns it to
+	// (see markSliceIntoTypeParamSlots). convExpr wraps its rendering through sliceIntoTypeParamSlot.
+	sliceIntoTypeParamSlots map[ast.Expr]types.Type
 
 	// emptyInterfaceFuncLits marks the func literals whose Go destination is an empty interface, at
 	// any position (see markEmptyInterfaceFuncLits). convFuncLit then states the declared result type.

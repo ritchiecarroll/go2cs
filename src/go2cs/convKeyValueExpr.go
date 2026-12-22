@@ -493,7 +493,15 @@ func (v *Visitor) mapSourceKey(key ast.Expr, context KeyValueContext) string {
 			// interface by method set only, so C# needs the generated adapter: golang.org/x/net/icmp's
 			// `map[Type]func(…){ipv4.ICMPTypeEcho: parseEcho, …}` left every key bare (CS1503 ×30), while
 			// the same value in a map VALUE, slice element, field, index or argument was already wrapped.
+			// A POINTER key wraps its box, as the value beside it does: a receiver or parameter read as its
+			// value alias (`map[incr]string{c: "key"}` in a method of *ctr) is CS1503 there.
 			if needsInterfaceCast, isEmpty := isInterface(mapType.Key()); needsInterfaceCast && !isEmpty {
+				if _, exprIsPtr := v.paramPointerType(v.getExprType(key)); exprIsPtr {
+					keyIdentContext := DefaultIdentContext()
+					keyIdentContext.isPointer = true
+					keyExpr = v.convExpr(key, []ExprContext{keyIdentContext})
+				}
+
 				keyExpr = v.convertToInterfaceType(mapType.Key(), v.getExprType(key), keyExpr)
 			}
 		}

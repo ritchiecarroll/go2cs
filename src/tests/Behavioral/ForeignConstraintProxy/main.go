@@ -1,5 +1,5 @@
 // Self-referential constraints instantiated at a POINTER from a package other than the interface's: the
-// constraint proxy that satisfies them must be ONE C# type for every importer, as the Go type is.
+// constraint proxy or the shape witness that satisfies them must be ONE C# type for every importer, as the Go type is.
 //
 //   - TWO packages: main's own element (*mnode) under lib's constraints.
 //   - THREE packages: lib's constraints, elem's element, instantiated here.
@@ -7,7 +7,8 @@
 //     b1's value, boxes it, type-asserts it and compares %T and reflect.TypeOf.
 //   - REFLECT ONLY: a zero value of b1's type made by reflect.New, filled through reflect, then called.
 //
-// Each for the named constraint (Ord2) and the inline one (Ord).
+// Each for the named constraint (Ord2) and the inline one (Ord), whose types hold a T and take a shape witness, and the
+// first three for Make2 and Make, which hold a T only behind a func and stay on the proxy.
 package main
 
 import (
@@ -60,4 +61,20 @@ func main() {
 	zi := reflect.New(reflect.TypeOf(vi)).Elem()
 	zi.Field(0).Set(reflect.ValueOf(&elem.Node{K: 0}))
 	fmt.Println(zi.Interface().(lib.Ord[*elem.Node]).Below(&elem.Node{K: 1}), zi.Field(0).Type(), zi.Field(0).Elem().Field(0).Int())
+
+	// The same arms on the constraint proxy.
+	one := func() *mnode { return &mnode{1} }
+	fmt.Println(lib.Make2[*mnode]{New: one}.Below(&mnode{0}), lib.Make[*mnode]{New: one}.Below(&mnode{4}))
+	node := func() *elem.Node { return &elem.Node{K: 1} }
+	fmt.Println(lib.Make2[*elem.Node]{New: node}.Below(&elem.Node{K: 0}), lib.Make[*elem.Node]{New: node}.Below(&elem.Node{K: 4}))
+
+	m := b1.Maker(2)
+	var am any = m
+	xm, okm := am.(lib.Make2[*elem.Node])
+	fmt.Println(okm, xm.Below(&elem.Node{K: 1}), reflect.TypeOf(m) == reflect.TypeOf(lib.Make2[*elem.Node]{}))
+	fmt.Printf("%T\n", m)
+	mi := b1.MakerInline(2)
+	var ami any = mi
+	xmi, okmi := ami.(lib.Make[*elem.Node])
+	fmt.Println(okmi, xmi.Below(&elem.Node{K: 1}), reflect.TypeOf(mi) == reflect.TypeOf(lib.Make[*elem.Node]{}))
 }

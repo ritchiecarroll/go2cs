@@ -2373,5 +2373,13 @@ func resolveImplicitConvTypeName(name string) (string, bool) {
 		return "", false
 	}
 
+	// A generic lift's name carries the marker with type arguments after it, in an interface's name (`«…»<nint>`) or a
+	// definition's (`typeof(«…»<>)`).
+	if strings.Contains(name, dynamicTypeMarkerPrefix) {
+		resolved, unresolved := resolvedDynamicTypeText(name)
+
+		return resolved, len(unresolved) == 0
+	}
+
 	return name, true
 }

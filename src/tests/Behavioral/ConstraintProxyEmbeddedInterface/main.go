@@ -94,12 +94,12 @@ func second[T Constrained[T]](v T) string {
 
 // callback exercises the T-boundary at a LAMBDA PARAMETER — the position net/http's
 // `run[T TBRun[T]](t T, f func(t T, mode testMode), opts ...any)` uses everywhere. At
-// T = ImplжConstrained the C# delegate is `Action<ImplжConstrained, nint>`, and a lambda PARAMETER
-// declaration must match the delegate exactly (C# applies no user-defined conversion there), so
-// rendering the natural box `ж<Impl>` is CS1678 + CS1661 — one pair per call site, 48 of net/http's
-// 81. The callback BODY then calls constraint members on that parameter, which is the second half
-// of the same boundary: the parameter is a concrete proxy there, not a type parameter, so the
-// members have to be reachable by ordinary lookup.
+// T = ImplжConstrained the C# delegate would be `Action<ImplжConstrained, nint>`, and a lambda PARAMETER
+// declaration must match the delegate exactly (C# applies no user-defined conversion there), so the
+// natural box `ж<Impl>` would be CS1678 + CS1661. A function with its T in a func parameter therefore
+// takes the shape witness: T is the box itself, and the callback's parameter is Go's. The callback BODY
+// then calls constraint members on that parameter, by ordinary lookup on the pointer (the row
+// NonSelfConstraintSliceArg holds the literal that is declared at a proxy).
 func callback[T Constrained[T]](v T, f func(t T, mode int)) {
 	f(v, 7)
 	f(v.Clone(), 8)
