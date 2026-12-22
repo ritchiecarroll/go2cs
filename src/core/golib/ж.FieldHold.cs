@@ -55,6 +55,6 @@ public sealed partial class FieldRefBox<T>
             _ => false
         };
 
-        return inside ? new FieldHold(pointer, target, pin, address, bytes) : null;
+        return inside ? pin.HoldOn(pointer, target, address, bytes) : null;
     }
 }

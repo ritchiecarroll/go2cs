@@ -134,6 +134,23 @@ public unsafe class FieldHoldTests
         GC.KeepAlive(pin);
     }
 
+    // The slices of one field share one hold, through whichever box each was made, and another field or type has its own.
+    [TestMethod]
+    public void TheSlicesOfOneFieldShareOneHold()
+    {
+        ж<state> box = new StandardBox<state>(new state { name = "one", seq = 1 });
+        slice<byte> first = @unsafe.Slice(box.of(state.Ꮡseq).Reinterpret<uint, byte>(), 4);
+        slice<byte> second = @unsafe.Slice(box.of(state.Ꮡseq).Reinterpret<uint, byte>(), 2);
+        slice<uint> whole = @unsafe.Slice(box.of(state.Ꮡseq), 1);
+
+        object hold = NativeSliceAnchors<byte>.Of(first)!;
+        Assert.IsInstanceOfType(hold, typeof(FieldHold));
+        Assert.AreSame(hold, NativeSliceAnchors<byte>.Of(second));
+        Assert.AreNotSame(hold, NativeSliceAnchors<uint>.Of(whole));
+        Assert.IsTrue(Ꮡ(second, 0) == Ꮡ(first, 0));
+        GC.KeepAlive(box);
+    }
+
     // The CLR may put another field after this one than Go does, so the bytes end with the field, also for what is made from
     // the slice's own elements.
     [TestMethod]
@@ -164,6 +181,11 @@ public unsafe class FieldHoldTests
 
         Assert.AreEqual((byte)8, @unsafe.Slice(Ꮡ(s, 2), 6)[5]);
         Refused(() => @unsafe.Slice(Ꮡ(s, 2), 7), "passes the end");
+
+        // An element of an array pointer over the same bytes, which is another kind of box.
+        ж<array<byte>> four = go.array<byte>.AliasPointer(Ꮡ(s, 4), 4);
+        Assert.AreEqual((byte)8, @unsafe.Slice(four.at<byte>(1), 3)[2]);
+        Refused(() => @unsafe.Slice(four.at<byte>(1), 4), "passes the end");
         Assert.AreEqual(0x0807060504030201UL, k);
     }
 

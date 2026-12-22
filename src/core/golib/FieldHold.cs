@@ -38,15 +38,37 @@ internal sealed class ObjectPin
         s_pins.AddOrUpdate(target, new WeakReference<ObjectPin>(fresh));
         return fresh;
     }
+
+    private FieldHold? m_holds;
+
+    // The hold on the field at `start`, for a pointer of `pointer`'s own class: one for every slice of that field, since a new
+    // root for each costs the collector several times what the rest of unsafe.Slice does. The list has an entry for each
+    // field, and each type it is viewed as, that the program slices in this one object. A hold that two threads both add is
+    // there twice.
+    internal FieldHold HoldOn(object pointer, object target, nuint start, nuint bytes)
+    {
+        FieldHold? first = System.Threading.Volatile.Read(ref m_holds);
+
+        for (FieldHold? hold = first; hold is not null; hold = hold.Next)
+        {
+            if (hold.Start == start && hold.End == start + bytes && hold.Pointer.GetType() == pointer.GetType())
+                return hold;
+        }
+
+        FieldHold added = new(pointer, target, this, start, bytes) { Next = first };
+        System.Threading.Volatile.Write(ref m_holds, added);
+        return added;
+    }
 }
 
-// What a slice over such a field keeps (NativeSliceAnchors): the pointer it was made from, and the hold. It answers for the
+// What the slices over such a field keep (NativeSliceAnchors): a pointer to it, which `&s[0]` is, and the hold. It answers for the
 // field's own bytes and no more, since the CLR may put another field after it than Go does.
 internal sealed class FieldHold(object pointer, object target, ObjectPin pin, nuint start, nuint bytes) : IHeldStorage
 {
     internal readonly object Pointer = pointer;
     internal readonly nuint Start = start;
     internal readonly nuint End = start + bytes;
+    internal FieldHold? Next;
 
     private readonly ObjectPin m_pin = pin;
 
