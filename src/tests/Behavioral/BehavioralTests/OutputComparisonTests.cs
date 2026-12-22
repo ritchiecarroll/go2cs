@@ -3515,6 +3515,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckScmRightsSeam() => CheckTarget("ScmRightsSeam");
 
     [TestMethod]
+    public void CheckSealedInterfaceForeignValue() => CheckTarget("SealedInterfaceForeignValue");
+
+    [TestMethod]
     public void CheckSelectEscapeBinding() => CheckTarget("SelectEscapeBinding");
 
     [TestMethod]
