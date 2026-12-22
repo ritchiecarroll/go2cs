@@ -3681,6 +3681,26 @@ literal (`type RateLimiter interface{ TypedRateLimiter[any] }`), which is a real
      both in reflect's own tests (myiface, structFieldType); behavioral 3, all in this row; client-go 0.
      The pointer sentence is by reading (P3 NIT 2, 2026-12-14 21:29Z): `ж<X>` over the alias is `ж<I>`; not run. -->
 
+## A `recover` in a function literal passed to a deferred literal can stop the panic {#a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic}
+
+**Symptom.** In `defer func(g func()) { g() }(f)`, where `f` is a function literal that calls `recover`, that `recover`
+stops the panic once the code is optimized: after the function has run some dozens of times, or in a program published
+with ReadyToRun or Native AOT. In Go it returns nil and the panic goes on, because `f` is not the deferred function. In
+a Native AOT program published with `StackTraceSupport` set to `false`, the same holds for every function literal that
+calls `recover` and is called by a deferred function.
+
+**Cause.** go2cs reads from the stack which function called the literal. When the call is the last thing the deferred
+literal does, optimized code leaves no frame for that literal. go2cs then compares the literal with the function that was
+deferred, and it does not know that function when it was deferred with arguments. Without stack-trace data it has no name
+to compare.
+
+**Workaround.** Call `recover` in the deferred function itself. To let the panic go on, do not call `recover` in `f`.
+<!-- 2026-12-22 (i9), claude/i9-aot-recover-frame. Found by the Native AOT pass at a9131cf867: row DeferRecoverInDeferred,
+     its valueCalled case. A probe of 31 cases, each also on a goroutine, against go1.26.12 on win-x64 at 3103e696db: before,
+     8 of 62 wrong on the JIT as it starts (a literal in a func value of a defined type, or with a result, lost its
+     recover) and 28 of 62 with DOTNET_TieredCompilation=0; after, 0 and 2, the two being this entry's case. Pinned by the
+     row RecoverThroughFuncValue, which runs each case 160 times so that the JIT optimizes it. -->
+
 ## Two method values of one method can report different code pointers {#method-value-code-pointers-differ}
 
 <!-- 2026-12-20: A's read of claude/g-func-pointer-token 157db31efa (COORD 2026-12-20, NOTE A, older than that

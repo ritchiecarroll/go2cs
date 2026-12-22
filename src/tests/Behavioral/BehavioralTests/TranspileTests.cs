@@ -3538,6 +3538,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckRecoverWithoutRuntime() => CheckTarget("RecoverWithoutRuntime");
 
     [TestMethod]
+    public void CheckRecoverThroughFuncValue() => CheckTarget("RecoverThroughFuncValue");
+
+    [TestMethod]
     public void CheckRecvArrayFieldElementAddress() => CheckTarget("RecvArrayFieldElementAddress");
 
     [TestMethod]
