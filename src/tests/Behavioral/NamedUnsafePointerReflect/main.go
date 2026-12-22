@@ -203,4 +203,6 @@ func main() {
 		runtime.AddCleanup(big, func(holder) {}, holder{P: UP(big)})
 		return "added"
 	})
+
+	runTimePairs()
 }
