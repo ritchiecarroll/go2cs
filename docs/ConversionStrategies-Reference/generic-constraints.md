@@ -1406,12 +1406,12 @@ func Count[K Keyed](xs ...K) int {
 	seen := map[K]bool{}
 ```
 
-<!-- source: src/tests/Behavioral/ForeignValueConstraintBody/main.go:22 -->
+<!-- source: src/tests/Behavioral/ForeignValueConstraintBody/main.go:26 -->
 ```go
 	fmt.Println(lib.Count(lib.ID(1), lib.ID(1), lib.ID(2)), lib.Count(time.Second, time.Second, time.Minute), lib.Count(own(1), 1))
 ```
 
-<!-- source: src/tests/Behavioral/ForeignValueConstraintBody/main.cs.target:20 -->
+<!-- source: src/tests/Behavioral/ForeignValueConstraintBody/main.cs.target:24 -->
 ```csharp
     fmt.Println(lib.Count<lib.Keyed>(new lib_IDᴠKeyed(((lib.ID)1)), new lib_IDᴠKeyed(((lib.ID)1)), new lib_IDᴠKeyed(((lib.ID)2))), lib.Count<lib.Keyed>(new time_DurationᴠKeyed(time.Second), new time_DurationᴠKeyed(time.Second), new time_DurationᴠKeyed(time.Minute)), lib.Count((own)1, (own)1));
 ```
