@@ -541,6 +541,9 @@ type Visitor struct {
 	// keptArrayDoorLocalCache memoizes isKeptArrayDoorLocal per local (keptArrayDoor.go), on the same reasoning.
 	keptArrayDoorConversions map[*ast.CallExpr]bool
 	keptArrayDoorLocalCache  map[types.Object]bool
+	// inlineArrayValueReads holds each expression of the file that reads an inline array as a value, with the array's
+	// type, or nil where it fills another inline array (inlineArrayValueRead.go); nil until the first question.
+	inlineArrayValueReads map[ast.Expr]*types.Array
 
 	// boundedArrayViews marks each conversion that is indexed, or sliced up to a bound, where it is written
 	// (outerArrayArgument, keptArrayDoor.go).
