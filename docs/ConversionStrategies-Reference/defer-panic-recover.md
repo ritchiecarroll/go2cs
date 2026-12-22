@@ -915,7 +915,9 @@ internal static void catchError(ж<error> Ꮡerr) { GoFrame ᒐ = default; try {
 - The deferred literal itself (`defer func() { … recover() … }()`) is direct by construction and keeps
   `recover()`.
 - A literal that is NOT the deferred literal (it reaches a defer through a func value) calls `recoverChecked()`.
-  That reads the calling frame from the stack, and only while a panic is waiting to be recovered.
+  That compares the literal with the deferred call golib is running, and reads the stack for its own name and its
+  caller's, only while a panic is waiting to be recovered. The caller alone does not say: in `defer func() { f() }()` the
+  call of `f` ends the deferred literal, so optimized code leaves no frame for it (`RecoverThroughFuncValue`).
 - `defer recover()` counts as a call by the function that writes it. It stops the panic that function was deferred by,
   and never a panic of the function's own, which is what the common `defer recover()` at the top of a function meets.
   golib's `deferredRecover`, called at the defer, takes the panic the function may recover, by the function's own form:
@@ -924,6 +926,9 @@ internal static void catchError(ж<error> Ꮡerr) { GoFrame ᒐ = default; try {
   is never the deferred one, so there it reads `recover(calledByDefer: false)` (`DeferRecoverInDeferred`).
 
 **Stated limits.**
+- **A deferred literal with arguments is not known by name.** golib registers `defer func(g func()) { g() }(f)` through a
+  closure of its own, so in optimized code a literal `f` called as its last act recovers, where Go would read nil
+  ([Known issues](../KnownIssues.md#a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic)).
 - **Exported functions keep `recover()`.** An EXPORTED function that calls `recover()` emits plain `recover()`. Another
   package may defer it, and that defer site cannot know to set the mark, so the function cannot tell a deferred
   call from a helper call. It recovers in both, a false true where Go would read nil. Package `main` exports

@@ -3502,6 +3502,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckRecoverInHelper() => CheckTarget("RecoverInHelper");
 
     [TestMethod]
+    public void CheckRecoverThroughFuncValue() => CheckTarget("RecoverThroughFuncValue");
+
+    [TestMethod]
     public void CheckRecvArrayFieldElementAddress() => CheckTarget("RecvArrayFieldElementAddress");
 
     [TestMethod]

@@ -380,7 +380,7 @@ public static partial class builtin
 
     /// <summary>
     /// Go's <c>recover</c> in a function literal that is not itself the deferred literal (it reaches its deferred
-    /// call through a func value): recovers only when the literal's caller is the deferred-call machinery.
+    /// call through a func value): recovers only when the literal is the deferred call.
     /// </summary>
     /// <returns>Recovered panic state, or <c>null</c>.</returns>
     /// <remarks>
@@ -390,9 +390,6 @@ public static partial class builtin
     /// so the caller and the caller's caller are frames 1 and 2.
     /// </remarks>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2026",
-        Justification = "A frame whose method cannot be read (trimmed or Native AOT metadata) recovers, as every recover " +
-                        "did before the direct-call rule: the answer degrades to the old one, never to a lost recover.")]
     public static object? recoverChecked()
     {
         PanicException? panic = GoThreadState.Current.RecoverablePanic;
@@ -400,17 +397,7 @@ public static partial class builtin
         if (panic is null || panic.Recovered)
             return null;
 
-        return isDeferMachinery(new System.Diagnostics.StackFrame(2, false)) ? recover() : null;
-    }
-
-    // Whether the caller of a function literal is golib's: GoFrame.Run, a registration rung's argument closure or
-    // RecoveringCall, when the defer machinery invoked it. Any Go function in that place makes the literal a helper.
-    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "See recoverChecked.")]
-    private static bool isDeferMachinery(System.Diagnostics.StackFrame frame)
-    {
-        System.Reflection.MethodBase? caller = frame.GetMethod();
-
-        return caller is null || caller.DeclaringType?.Assembly == typeof(builtin).Assembly;
+        return GoFrame.IsTheDeferredCall(panic, new System.Diagnostics.StackFrame(1, false), new System.Diagnostics.StackFrame(2, false)) ? recover() : null;
     }
 
     /// <summary>
@@ -447,7 +434,8 @@ public static partial class builtin
     /// <returns>The call to register.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     public static Action deferredRecoverChecked() =>
-        deferredRecover(GoThreadState.Current.RecoverablePanic is { Recovered: false } && isDeferMachinery(new System.Diagnostics.StackFrame(2, false)));
+        deferredRecover(GoThreadState.Current.RecoverablePanic is { Recovered: false } panic &&
+                        GoFrame.IsTheDeferredCall(panic, new System.Diagnostics.StackFrame(1, false), new System.Diagnostics.StackFrame(2, false)));
 
     /// <summary>
     /// Appends elements to the end of a slice. If it has sufficient capacity, the destination is

@@ -84,8 +84,6 @@ internal static class RuntimePanicCheck
         if (site is null)
             return false;
 
-        string? golib = typeof(RuntimePanicCheck).Assembly.FullName;
-
         // Names only, through DiagnosticMethodInfo rather than StackFrame.GetMethod(): a frame's method name, its
         // declaring type's name and its assembly's are what a trimmed or Native AOT program keeps for its stack
         // traces, where a MethodBase needs the method's full reflection metadata (IL2026).
@@ -93,7 +91,7 @@ internal static class RuntimePanicCheck
         {
             if (site.GetFrame(i) is not { } frame ||
                 DiagnosticMethodInfo.Create(frame) is not { DeclaringTypeName: { } typeName } method ||
-                method.DeclaringAssemblyName == golib)
+                GoFrame.IsGolib(method))
                 continue;
 
             frameName = $"{typeName}.{method.Name}";

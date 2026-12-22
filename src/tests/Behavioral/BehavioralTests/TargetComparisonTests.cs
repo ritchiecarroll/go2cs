@@ -3505,6 +3505,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckRecoverInHelper() => CheckTarget("RecoverInHelper");
 
     [TestMethod]
+    public void CheckRecoverThroughFuncValue() => CheckTarget("RecoverThroughFuncValue");
+
+    [TestMethod]
     public void CheckRecvArrayFieldElementAddress() => CheckTarget("RecvArrayFieldElementAddress");
 
     [TestMethod]

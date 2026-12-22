@@ -480,6 +480,12 @@ public class PanicException(object? state, Exception? innerException = null) :
     internal bool SiteIsTheDeferredCall { get; set; }
 
     /// <summary>
+    /// The deferred call <see cref="GoFrame.Run"/> last invoked while running this panic: the one function that may
+    /// recover it (see <see cref="GoFrame.IsTheDeferredCall"/>).
+    /// </summary>
+    internal object? DeferredCall { get; set; }
+
+    /// <summary>
     /// Gets whether a converter-emitted method-expression WRAPPER raised this panic itself, on a nil
     /// receiver (builtin.wrapperRecv / builtin.panicwrapRecv). It is the emitter's marker that the
     /// wrapper's frame is the panic site: runtime's captureCallers keeps a wrapper frame only then,
