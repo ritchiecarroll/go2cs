@@ -1234,6 +1234,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckFuncLiteralDeclaredResultIface() => CheckTarget("FuncLiteralDeclaredResultIface");
 
     [TestMethod]
+    public void CheckFuncLiteralOperand() => CheckTarget("FuncLiteralOperand");
+
+    [TestMethod]
     public void CheckFuncMethodSameNameCollision() => CheckTarget("FuncMethodSameNameCollision");
 
     [TestMethod]
@@ -1358,6 +1361,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckGenericLiftedInterfaceField() => CheckTarget("GenericLiftedInterfaceField");
+
+    [TestMethod]
+    public void CheckGenericLocalTypeNames() => CheckTarget("GenericLocalTypeNames");
 
     [TestMethod]
     public void CheckGenericMapArgPointerImpl() => CheckTarget("GenericMapArgPointerImpl");
@@ -1553,6 +1559,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckGoroutineWaitState() => CheckTarget("GoroutineWaitState");
+
+    [TestMethod]
+    public void CheckGotoLoopVariables() => CheckTarget("GotoLoopVariables");
 
     [TestMethod]
     public void CheckGuardedNilPointerParamDeref() => CheckTarget("GuardedNilPointerParamDeref");
@@ -2402,6 +2411,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckNamedUnsafePointerConversion() => CheckTarget("NamedUnsafePointerConversion");
+
+    [TestMethod]
+    public void CheckNamedUnsafePointerReflect() => CheckTarget("NamedUnsafePointerReflect");
 
     [TestMethod]
     public void CheckNamedUnsafePointerReverseAndNil() => CheckTarget("NamedUnsafePointerReverseAndNil");
@@ -4081,6 +4093,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckUnsafePointerCallResultLifetime() => CheckTarget("UnsafePointerCallResultLifetime");
 
     [TestMethod]
+    public void CheckUnsafePointerCastStore() => CheckTarget("UnsafePointerCastStore");
+
+    [TestMethod]
     public void CheckUnsafePointerInferredNoImport() => CheckTarget("UnsafePointerInferredNoImport");
 
     [TestMethod]
@@ -4364,6 +4379,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckWitnessKeptBody() => CheckTarget("WitnessKeptBody");
+
+    [TestMethod]
+    public void CheckWitnessMethodValue() => CheckTarget("WitnessMethodValue");
 
     [TestMethod]
     public void CheckWitnessNamedPointerMethod() => CheckTarget("WitnessNamedPointerMethod");

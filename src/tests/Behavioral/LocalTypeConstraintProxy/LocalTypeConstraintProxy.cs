@@ -78,10 +78,20 @@ internal static @string third() {
     return evalᴛ1.label + " "u8 + evalᴛ2.label;
 }
 
+partial struct val /*num:nint*/;
+
+internal static bool Less(this val v, val other) { return v < other; }
+
+internal static partial @string fourth() {
+    var pick = smaller<val>;
+    return fmt.Sprint(pick(9, 4), smaller<val>(3, 8));
+}
+
 internal static void main() {
     fmt.Println(first());
     fmt.Println(second());
     fmt.Println(third());
+    fmt.Println(fourth());
 }
 
 } // end main_package

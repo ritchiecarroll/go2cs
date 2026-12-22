@@ -731,6 +731,26 @@ try {
         if (-not ($text.Contains('defined-pointer storage reinterpret') -and $text.Contains('generate-suppression-file option'))) { $definedPtrOver.Add("$id does not cite the defined-pointer struct and how it was generated") }
     }
     Check 'each defined-pointer file holds exactly its generated CP0007/CP0009 entries, on syscall.Pointer on lib/ and win-x64, and cites the change' ($definedPtrOver.Count -eq 0) ($definedPtrOver -join '; ')
+    # LoadPointer's result (COORD's ruling, 2026-12-21T13:08:30Z): atomic.LoadPointer over a *T variable's address answers
+    # unsafe.Pointer, Go's own result type, where 1.26.11.1 answered the box, go.zhe<T>. The parameter is unchanged, so the
+    # break is one CP0002 on the one method. go.sync.atomic packs one asset, lib/, in 1.26.11.1 and here: it has no
+    # platform flavour, so there is no runtimes/ asset to compare. It is reachable, so the break rides the .5 break floor.
+    Write-Host 'the tree carries at most LoadPointer''s result-type entry'
+    $loadPointerOver = New-Object System.Collections.Generic.List[string]
+    $atomicId = 'go.sync.atomic'
+    $known += @($atomicId | Where-Object { $known -cnotcontains $_ })
+    if (-not $real.Contains($atomicId)) { $loadPointerOver.Add("$atomicId carries no suppression file") }
+    else {
+        $zheAtomic = [string][char]0x0436
+        $loadPointerTarget = 'M:go.sync.atomic_package.LoadPointer``1(go.' + $zheAtomic + '{go.' + $zheAtomic + '{``0}})'
+        $read = @(Read-GoApiCompatSuppressions $real[$atomicId])
+        if ($read.Count -ne 1) { $loadPointerOver.Add("$atomicId has $($read.Count) entries, not its 1") }
+        $stray = @($read | Where-Object { $_.DiagnosticId -cne 'CP0002' -or $_.Target -cne $loadPointerTarget -or $_.Asset -cne "lib/net10.0/$atomicId.dll" })
+        if ($stray.Count) { $loadPointerOver.Add("$atomicId names $(@($stray | ForEach-Object { "$($_.DiagnosticId) $($_.Target) on $($_.Asset)" }) -join ', '), not CP0002 on LoadPointer<T> on lib/") }
+        $text = [System.IO.File]::ReadAllText($real[$atomicId])
+        if (-not ($text.Contains('2026-12-21T13:08:30Z') -and $text.Contains('LoadPointer'))) { $loadPointerOver.Add("$atomicId does not cite LoadPointer's result type and its ruling") }
+    }
+    Check 'go.sync.atomic holds exactly its one CP0002, on LoadPointer<T> on lib/, and cites the ruling' ($loadPointerOver.Count -eq 0) ($loadPointerOver -join '; ')
     $other = @($real.Keys | Where-Object { $known -cnotcontains $_ } | Sort-Object)
     Check 'no other package carries a suppression file' ($other.Count -eq 0) ($other -join ', ')
     $kinds = @('CP0002', 'CP0006')
