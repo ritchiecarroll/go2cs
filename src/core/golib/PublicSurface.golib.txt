@@ -353,6 +353,7 @@ slice
 StackAllocThreshold
 str
 StringToType
+structcast
 subslice
 subslice3
 tmpstring

@@ -592,6 +592,12 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		return converted
 	}
 
+	// A conversion between two struct types where a generic one leaves no operator, `A[int](b)` with b a `B[int]`:
+	// golib's structcast (genericStructConversion.go).
+	if converted, ok := v.genericStructConversion(callExpr); ok {
+		return converted
+	}
+
 	// A conversion of a LIVE bidirectional channel to a directional type — `(<-chan int)(c)`,
 	// `(chan<- int)(c)` — makes a value of a new TYPE, and the direction is carried on the value
 	// (chanDirectionCargo.go). The plain cast kept none, so %T, ChanDir, AssignableTo, reflect Set
