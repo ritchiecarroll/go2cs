@@ -4218,9 +4218,9 @@ internal static ref sync.Pool http2errChanPool => ref ((StaticBox<sync.Pool>)Ꮡ
 
 internal static channel<error> getErrChan⁔(/*this*/ ж<http2serverInternalState> Ꮡs) {
     if (Ꮡs == nil) {
-        return Ꮡhttp2errChanPool.Get()._<channel<error>>(); // Server used without calling ConfigureServer
+        return Ꮡhttp2errChanPool.Get()._ᶜʰ<channel<error>>(GoChanDir.Both); // Server used without calling ConfigureServer
     }
-    return Ꮡs.ᏑerrChanPool.Get()._<channel<error>>();
+    return Ꮡs.ᏑerrChanPool.Get()._ᶜʰ<channel<error>>(GoChanDir.Both);
 }
 
 internal static void putErrChan⁔(/*this*/ ж<http2serverInternalState> Ꮡs, channel<error> ch) {
