@@ -15,10 +15,10 @@ internal static void mapMiss() {
     var y = entity2["NotEqualTilde;", () => new array<rune>(2)].Clone();
     fmt.Println("hit:", len(y), y[0], y[1]);
 
-    var (z, ok) = entity2["alsomissing", () => new array<rune>(2), ꟷ];
+    var (z, ok) = entity2["alsomissing", () => new array<rune>(2), ꟷ].ΔCopy();
     fmt.Println("commaok:", ok, len(z), z[0], z[1]);
 
-    var (w, ok2) = entity2["NotEqualTilde;", () => new array<rune>(2), ꟷ];
+    var (w, ok2) = entity2["NotEqualTilde;", () => new array<rune>(2), ꟷ].ΔCopy();
     fmt.Println("commaok hit:", ok2, len(w), w[0], w[1]);
 }
 
@@ -44,7 +44,7 @@ internal static void namedMap() {
     fmt.Println("empty named:", len(e), e[0], e[3]);
 
     empty[9] = array<byte>([(byte)'a', (byte)'b', (byte)'c', (byte)'d']);
-    var (got, ok) = empty[9, () => new array<byte>(4), ꟷ];
+    var (got, ok) = empty[9, () => new array<byte>(4), ꟷ].ΔCopy();
     fmt.Println("named hit:", ok, len(got), got[0], got[3]);
 }
 
