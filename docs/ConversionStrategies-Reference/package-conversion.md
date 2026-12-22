@@ -2131,7 +2131,7 @@ An importer can give a value type of this package as a type argument under a con
 the struct itself to implement the interface, and only the declaring assembly can say so. No adapter replaces it there,
 so a missing record is an error in the importer (CS0315) rather than a second identity:
 
-<!-- source: src/tests/Behavioral/GenericHomePairs/main.go:19-23 -->
+<!-- source: src/tests/Behavioral/GenericHomePairs/main.go:32-36 -->
 ```go
 	fmt.Println(lib.Reduce[lib.Add](1, 2, 3), lib.Reduce[mul](1, 2, 3))
 	fmt.Println(lib.Reduce[lib.Pick](&lib.Node{ID: 4}, &lib.Node{ID: 9}, &lib.Node{ID: 2}).ID)
