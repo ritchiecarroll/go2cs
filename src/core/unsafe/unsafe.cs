@@ -713,6 +713,14 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (p is null || p.IsNull)
             return ж<T>.FromNumber(default, carried: null);
 
+        // A pointer that carries nothing is its number.
+        if (p.m_retainedSource is null)
+            return To<T>(p.Value);
+
+        // A moved pointer names no managed box, which is all that the arms before the number ask.
+        if (p.m_retainedSource is NativeBox<byte> { NativeAddress: var at and not 0 } && at == (nuint)p.Value.Value)
+            return PointerVariableView<T>(at) ?? ж<T>.FromNumber(p.Value, p.m_retainedSource);
+
         bool atOffsetZero = NamesAManagedSourceAtOffsetZero(p, out IGoReflectBox? source);
 
         if (p.m_retainedSource is ж<T> itself && (atOffsetZero || NamesAManagedSourceByAddress(p, out _)))
@@ -721,6 +729,10 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (atOffsetZero && PointerExtensions.FirstFieldDefinitionOf<T>(source!) is { } definitionView)
             return definitionView;
 
+        // The pointer to the slice or string a header names (HeaderValueBox, below), converted back, is the pointer to the header.
+        if (atOffsetZero && source is IPointerNumberForwarder and IReinterpretView { ReinterpretRoot: ж<T> header })
+            return header;
+
         // A pointer to a slice read as a pointer to a slice header, the pointer carried across rather than converted from
         // the slice variable's address: reflect2's `(*sliceHeader)(ptr)` over an interface's data word, which names the
         // slice's box by address. The header box the direct conversion builds answers it (SliceHeaderViews), where the
@@ -728,12 +740,16 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (atOffsetZero && SliceHeaderViews.TryMint(typeof(T), source) is ж<T> sliceHeader)
             return sliceHeader;
 
+        // The other way: a pointer to a header read as a pointer to the slice or string its words name (HeaderValues).
+        if (typeof(T).IsValueType && atOffsetZero && HeaderValueBox<T>.IsTarget && HeaderValueBox<T>.TryMint(source, SliceHeaderViews.PointeeOf(source!.GetType())) is { } headerValue)
+            return headerValue;
+
         uintptr number = BaseOf(p);
 
         if (PointerVariableView<T>((nuint)number.Value) is { } view)
             return view;
 
-        return ж<T>.FromNumber(number, p.m_retainedSource, bare: p.m_retainedSource is null);
+        return ж<T>.FromNumber(number, p.m_retainedSource);
     }
 
     // The same conversion for an operand that is already a number: the number conversion, unchanged.
@@ -1179,6 +1195,10 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (GoSliceLimit.LongerThanAnySpan(count))
             throw RuntimeErrorPanic.RuntimeRaised($"go2cs: {ViewForm<E>(lo, count, length, use)}: length {count} exceeds the maximum slice length of this runtime");
 
+        // V3 at once, and with no box: a number that carries nothing and that no Go value was ever registered at.
+        if (p.m_retainedSource is null && ManagedPointerTokens.IsNeverRegistered((nuint)p.Value.Value) && !Q44RegistryCensus.Enabled)
+            return slice<E>.OverNativeMemory((nuint)p.Value.Value + (nuint)lo * (nuint)Unsafe.SizeOf<E>(), (nint)count, (nint)capacity, null);
+
         ж<E> ptr = To<E>(p);
 
         // V1, an element of managed E storage: the pointer's own box, or the box a number resolved to.
@@ -1384,6 +1404,16 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (ptr is null || ptr.IsNull)
             return new Pointer((uintptr)offset);
 
+        // A pointer already moved, the step of a walk: it knows its source and the source's memory.
+        if (ptr.m_retainedSource is NativeBox<byte> before && before.NativeAddress == (nuint)ptr.Value.Value && before.Onward<byte>(before.NativeAddress + offset) is { } next)
+            return new Pointer((uintptr)next.NativeAddress, next);
+
+        // A number field of a struct that holds references, `unsafe.Add(unsafe.Pointer(&t.n), -8)`: no box can pin the struct,
+        // so the moved pointer named an address nothing held, and the bytes there were in the CLR's order and not Go's. The
+        // hold that unsafe.Slice takes on such a field (FieldHold.cs) keeps it still and knows where its bytes end.
+        if (HeldField(ptr) is { } hold)
+            return FromBox(new NativeBox<byte>(hold.Address + offset, retainedSource: hold));
+
         nuint value = (nuint)BaseOf(ptr).Value + offset;
 
         if (NativeDerivation.Moved(ptr.m_retainedSource, value) is { } moved)
@@ -1394,6 +1424,20 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
 
         return new Pointer((uintptr)value);
     }
+
+    // The hold on the number field ptr points at, or null for every pointer whose own box can hold its storage.
+    private static FieldHold? HeldField(Pointer ptr) =>
+        ptr.m_retainedSource is IFieldHolder { FieldSource: not null } source && NamesAManagedSourceByAddress(ptr, out _) &&
+        ReinterpretAliasing.UltimateRoot(source) is IFieldHolder field
+            ? field.HoldField(source)
+            : null;
+
+    // The number Moved measures a move from: P's own, where its storage is held.
+    internal static nuint NumberOf(Pointer? ptr) => ptr is null || ptr.IsNull ? 0 : (nuint)BaseOf(ptr).Value;
+
+    // P itself, or, for a field that only a hold keeps still, the pointer to it that carries the hold: a number read from the
+    // one it answers stays the field's.
+    internal static Pointer Held(Pointer ptr) => ptr is not null && !ptr.IsNull && HeldField(ptr) is not null ? Moved(ptr, 0) : ptr!;
 
     // The word a Go FUNC value answers when it is read AS a word -- `*(*unsafe.Pointer)(unsafe.Pointer(&f))`,
     // emitted for a func-typed f. Go's func value is one pointer (to a funcval); a managed one is a
@@ -2154,6 +2198,21 @@ public static Pointer Add<TLen>(Pointer ptr, TLen len) where TLen : System.Numer
     return Pointer.Moved(ptr, (nuint)nint.CreateTruncating(len));
 }
 
+// Go's `unsafe.Pointer((uintptr(P) + 63) &^ 63)`, a pointer rounded to a boundary, in two doors the converter writes as one
+// expression (pointerArithmetic.go): `@unsafe.MoveTo(@unsafe.Number(P, out var n), (n + 63) & ~63)`. Number gives P's number
+// and P itself, evaluated once, and MoveTo answers unsafe.Add of the distance, so the rounded pointer keeps what P carried:
+// the buffer stays where it is for as long as the pointer lives.
+[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+public static Pointer Number(Pointer ptr, out uintptr number) {
+    ptr = Pointer.Held(ptr);
+    number = (uintptr)Pointer.NumberOf(ptr);
+    return ptr;
+}
+
+[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
+public static Pointer MoveTo(Pointer ptr, uintptr number) =>
+    Pointer.Moved(ptr, unchecked((nuint)number.Value - Pointer.NumberOf(ptr)));
+
 // A typed element box addresses its target through an Int32 element index, so an offset outside
 // Int32 cannot be represented. Truncating it would step a wrong number of elements silently (a
 // 4 GiB + 8 offset landing 8 on), so it is refused by name, like Slice and String's length.
@@ -2276,6 +2335,10 @@ public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.N
     // exactly as before for the audit's 13 native sites, mmap first among them.
     if (ptr.IsNative && ManagedPointerTokens.Resolve(ptr.NativeAddress) is null)
     {
+        // C memory alone, over plain numbers: nothing holds it and nothing knows its end, so no question below has an answer.
+        if (ptr is NativeBox<T> { IsCMemoryAlone: true } && !System.Runtime.CompilerServices.RuntimeHelpers.IsReferenceOrContainsReferences<T>())
+            return slice<T>.OverNativeMemory(ptr.NativeAddress, n, n, null);
+
         // A POINTER element cannot alias native memory: its words are read through the pointer-array kinds, which
         // read memory the Go runtime did not allocate as the foreign addresses its words are (G's ruling,
         // 2026-10-19: crypto/x509's windows chain reads, unsafe.Slice(chainCtx.Chains, n)) and keep the runtime's
@@ -2283,8 +2346,16 @@ public static slice<T> Slice<T, TLen>(ж<T> ptr, TLen len) where TLen : System.N
         if (NativePointerElement<T>.Is)
         {
             object? keptRoot = NativeDerivation.Kept(ptr);
-            bool heldStill = HeldObjectOf(ptr, keptRoot, out nuint start, out nuint last) && NativeDerivation.HeldSource(keptRoot) is not FieldHold &&
-                ptr.NativeAddress >= start && ptr.NativeAddress < last;
+            bool isHeld = HeldObjectOf(ptr, keptRoot, out nuint start, out nuint last);
+
+            // Words past the end of the Go value ptr is in would be taken for pointers. A pointer the program made from a
+            // number is bound too, unlike below: a run to the end of a page is read for a string's NUL, never for pointers.
+            if (isHeld && (ptr.NativeAddress < start || ptr.NativeAddress > last || last - ptr.NativeAddress < (nuint)n * (nuint)nint.Size))
+                throw PastTheEnd<T>(n);
+
+            // What an ordinary pin holds has no reference in it (.NET refuses the pin), so its bytes are words to read. That
+            // is so for as long as FieldHold is the only hold made with PinnedGCHandle.
+            bool heldStill = isHeld && NativeDerivation.HeldSource(keptRoot) is not FieldHold;
 
             slice<T> words = builtin.NativeArrayPointer<T>(ptr.NativeAddress, n, keptRoot, heldStill).slice(0, n, n);
             NativeSliceAnchors<T>.Keep(words, keptRoot);
