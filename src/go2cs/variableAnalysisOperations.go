@@ -2885,6 +2885,13 @@ func (v *Visitor) computeCaptureShareFacts(varObj types.Object) captureShareFact
 				anytimeWrite = true
 			}
 
+		case *ast.SliceExpr:
+			// A slice of an array another package holds inline is cut from the array's address (inlineArraySliceBase), so
+			// it is `&t.f` in all but spelling: a snapshot has no box to cut it from.
+			if v.inlineArraySliceRootsAt(node, varObj) {
+				anytimeWrite = true
+			}
+
 		case *ast.CallExpr:
 			// Note the selector is marked BEFORE the walk descends into it, so the SelectorExpr
 			// arm below sees the mark when it is reached and does not mistake this invocation for

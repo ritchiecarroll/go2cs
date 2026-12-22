@@ -72,8 +72,8 @@ func (t *tick) Value() int { return t.N }
 // Count keeps tick live WITHOUT converting it to Metric.
 func Count(n int) int { return (&tick{N: n}).Value() }
 
-// Box is the GENERIC NEGATIVE. A type parameter cannot appear in an assembly-attribute type
-// argument (CS0246), so neither side of a recorded pair may be generic.
+// Box is GENERIC, and is recorded by its definition, typeof(Box<>), in the value form alone: an
+// attribute's type argument cannot name a type parameter. Row GenericHomePairs has the other forms.
 type Box[T any] struct {
 	V T
 }

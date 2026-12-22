@@ -189,7 +189,7 @@ Nower<@string> j = ifc_GetterᴠNower<@string>.ᐧFrom(s);
 Nower<clock.ID> k = ifc_GetterᴠNower<clock.ID>.ᐧFrom(d);
 ```
 
-A CLOSED conversion, one only the instantiation satisfies (`ifc.Getter[int]` to `interface{ Get() int }`), keeps one non-generic class per conversion, named without the source's argument list (`ifc_GetterᴠIntGetter`), as the value adapter of a closed generic interface is named; two closed conversions between instantiations of the same two interfaces therefore compose one name and fail with `CS0102` (see [Known issues](../KnownIssues.md#two-instantiations-of-one-generic-interface-converted-to-one-interface-through-a-closed-adapter-do-not-build)). (Guarded by `ValueAdapterIfaceSourceGeneric`, red at its base with `CS1002`: a foreign and a local generic source, a generic and a non-generic target, the closed arm, a generic function, the assertion back to the source and a target that constrains its parameter where the source does not (red with `CS0314` before the target's constraints reached the clause), run-verified vs Go; by `TestGenericSourceAdapterOpenness`; and by GenTests' `GenericSourceInterfaceAdapterTests`, whose open arms compile and run the generic adapter, the constrained one with the target's constraint on it, and whose closed arm pins the `CS0102`.) <!-- P4 seat VALUE-ADAPTER-IFACE-SOURCE-CLOSED-GENERIC, 2026-12-11 (COORD 20261211T023400Z, GO 032235Z), on P1's
+A CLOSED conversion, one only the instantiation satisfies (`ifc.Getter[int]` to `interface{ Get() int }`), keeps one non-generic class per conversion, named without the source's argument list (`ifc_GetterᴠIntGetter`), as the value adapter of a closed generic interface is named; where two closed conversions between instantiations of the same two interfaces meet in one package, the second class takes a number (`ifc_GetterᴠListerᴛ2`; see [the adapters of one instantiation](generic-constraints.md#a-pair-only-its-own-type-arguments-satisfy-takes-an-adapter-of-its-own)). (Guarded by `ValueAdapterIfaceSourceGeneric`, red at its base with `CS1002`: a foreign and a local generic source, a generic and a non-generic target, the closed arm, a generic function, the assertion back to the source and a target that constrains its parameter where the source does not (red with `CS0314` before the target's constraints reached the clause), run-verified vs Go; by `TestGenericSourceAdapterOpenness`; and by GenTests' `GenericSourceInterfaceAdapterTests`, whose open arms compile and run the generic adapter, the constrained one with the target's constraint on it, and whose closed arm compiles two numbered classes.) <!-- P4 seat VALUE-ADAPTER-IFACE-SOURCE-CLOSED-GENERIC, 2026-12-11 (COORD 20261211T023400Z, GO 032235Z), on P1's
 VALUE-ADAPTER-CLOSED-GENERIC. Before it the cast spelled the source with its list inside the name
 (`ifc_Getter<nint>ᴠNower`, CS1002), or wrote no record inside a generic function (CS0266). Population at the base:
 std 0 of 514 interface-sourced sites, behavioral 0 of 65; std aliases to generic interface instantiations 0. -->
@@ -424,9 +424,11 @@ instantiated spelling once landed inside the identifier itself (`anyFieldC<bool>
   `GoImplement(typeof(go.GenericDelegateAdapter.fnlib_package.Handler<>), typeof(handler))`, written when every
   method the interface requires is declared without the type parameters (the rule the pointer arm's open foreign
   generic uses). The class is package-qualified like every foreign adapter, `new fnlib_Handlerᴠhandler<nint>(…)`.
-- A pair whose interface names the type parameter keeps a class for its one instantiation, since Go lets only one
-  instantiation satisfy it: a local one is a closed carrier (`new counterᴠmain_next(…)`, recorded `Closed = true`),
-  a foreign one keeps its closed record (`new fnlib_Getterᴠmain_get(…)`).
+- A pair whose interface names the type parameter keeps a class for its one instantiation: a local one is a closed
+  carrier (`new counterᴠmain_next(…)`, recorded `Closed = true`), a foreign one keeps its closed record
+  (`new fnlib_Getterᴠmain_get(…)`). Where a package converts two such instantiations to one interface, the second
+  class's name takes a number (see
+  [one adapter for one instantiation](generic-constraints.md#a-pair-only-its-own-type-arguments-satisfy-takes-an-adapter-of-its-own)).
 
 Guarded by `GenericDelegateAdapter`, output-compared against Go: the zap shape with an unqualified, a qualified and a
 composite type argument, a named interface, two constrained delegates, a conversion inside a generic function, a
@@ -2598,10 +2600,41 @@ internal partial interface newDNS_R0 /*dyn*/ {
 }
 ```
 
-One direction is NOT covered: assigning the generic field back to the concrete lift (`var q
-interface{ query(string) (string, bool) } = c.permitted`) is a base-to-derived conversion C# does not
-make implicitly. crypto/x509 never does it. It closes when a Go type identity becomes ONE C# type (the
-generic lift as the dyn name for every structurally identical shape), which retires these partial parts.
+Every other value takes the route a declared generic interface's conversions take. A conversion reads the slot's
+type where the type arguments are already substituted (`held[int]{src: c}` converts `c` to `interface{ Get() int }`),
+so the converter finds the declaration by its method's position, reads the arguments from the method signatures, and
+names the lift at them: `new intsжheld_src(Ꮡ(new ints(8)))` with its record `GoImplement<ints, held_src<nint>>`, and
+inside generic code the open pair, `GoImplement(typeof(counter<>), typeof(held_src<>), Pointer = true)`:
+
+<!-- source: src/tests/Behavioral/GenericInPlaceInterface/GenericInPlaceInterface.go:96 -->
+```go
+func (c *counter[T]) hold() held[T]  { return held[T]{src: c} }
+```
+<!-- source: src/tests/Behavioral/GenericInPlaceInterface/GenericInPlaceInterface.cs.target:105 -->
+```csharp
+internal static held<T> hold<T>(this ж<counter<T>> Ꮡc) { return new held<T>(src: new counterжheld_src<T>(Ꮡc)); }
+```
+The generic field's value read back into the closed shape (`var q interface{ Get() int } = h.src`), or passed to
+another declaration's parameter, takes the interface-to-interface adapter (`held_srcᴠread_s<nint>.ᐧFrom(h.src)`).
+
+Another package converts to the lift by the same route. The package that writes the interface records the lift's name
+under the place of the interface's first method, `GoDynamicTypeLift(hex("generic interface at slots.go:5:17"), "Held_Src")`,
+since the type parameter in the interface's Go text means something else in every declaration. The importer reads
+the record and names the lift at its own arguments:
+
+<!-- source: src/tests/Behavioral/GenericInPlaceInterfaceCrossPackage/main.go:39 -->
+```go
+	h := slots.Held[int]{Src: &ints{1}}
+```
+<!-- source: src/tests/Behavioral/GenericInPlaceInterfaceCrossPackage/main.cs.target:53 -->
+```csharp
+    var h = new slots.Held<nint>(Src: new intsжHeld_Src(Ꮡ(new ints(1))));
+```
+A package converted before these records existed has none, and a conversion to its lift stops with the
+unresolved-type message. (Guarded by `GenericInPlaceInterface` and `GenericInPlaceInterfaceCrossPackage`,
+output-compared to Go, and by `TestInPlaceInterfaceReadsItsArguments`.)<!-- 2026-12-21, P1 pair E item 5: the slot's instantiated type carried no
+name, so each such conversion wrote the Go text and the run was refused; the read back into the closed shape was
+CS0266 and stood here as not covered. -->
 (Guarded by `GenericLiftedInterfaceField`: two instantiations, value and pointer receivers, a value
 called through both its concrete interface and the generic field, and Go's structural assertion on the
 field, output-compared to Go; and by `TestLiftedInterfaceFieldOfAGenericStructCarriesItsTypeParameters`.)
@@ -2832,7 +2865,7 @@ package class named a type that does not exist there (CS0426). The rooter consul
 declares as package-scope types, with those of the package an external test package tests, so a delegate stays
 bare beside a declared `Int32` that is rooted:
 
-<!-- source: src/tests/Behavioral/GenericFuncTypeArgImplement/package_info.cs:39-43 -->
+<!-- source: src/tests/Behavioral/GenericFuncTypeArgImplement/package_info.cs:40-44 -->
 ```csharp
 [assembly: GoImplement<Box<Action>, Getter>]
 [assembly: GoImplement<Box<Func<go.main_package.Int32, go.main_package.Int32>>, Getter>]

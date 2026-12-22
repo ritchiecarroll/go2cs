@@ -339,6 +339,12 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 				allConst = false
 				break
 			}
+
+			// A compound label C# does not fold (compoundLabelHasNoCSharpConstant) is no case label either.
+			if v.compoundLabelHasNoCSharpConstant(expr) {
+				allConst = false
+				break
+			}
 		}
 
 		// Check if any case clause has a fallthrough statement
@@ -697,6 +703,12 @@ func (v *Visitor) visitSwitchStmtCore(switchStmt *ast.SwitchStmt, label string) 
 				// as the tag (`switch xi`) is emitted as golib's UntypedComplex, which the label already matches.
 				if tag != nil && !needAreEqualClose && !v.isUntypedConstant(tag) {
 					labelExpr, _ = v.complexConstOperand(expr, labelExpr, v.info.TypeOf(tag))
+				}
+
+				// The label is the right operand of the tag's `==`, so one that would let the `==` bind into it is
+				// parenthesized (caseLabelAsEqualityOperand).
+				if tag != nil && !usePattenMatch && !needAreEqualClose {
+					labelExpr = caseLabelAsEqualityOperand(labelExpr)
 				}
 
 				cond.WriteString(labelExpr)
@@ -1533,6 +1545,60 @@ func labelBeyondCSharpConstant(tv types.TypeAndValue) bool {
 	return false
 }
 
+// compoundLabelHasNoCSharpConstant reports whether a constant case label built from operators holds a step C# does
+// not evaluate at compile time, so the label is neither a `case` label nor a constant pattern (CS9135) and takes the
+// `==` form. Two steps are known: a conversion of a Go constant that C# declares `static readonly` rather than
+// `const` (`case uint64(math.MaxUint64) - 1:`, an untyped or defined-type constant; isCSharpConstObject), which the
+// untyped screen does not reach because the conversion gives the operand a type; and a bitwise complement at Go type
+// int or uint (`case ^int(0):`), which C# leaves to run time for nint and nuint. A label that is a single name or
+// literal is screened by its own rules and is not a compound label.
+func (v *Visitor) compoundLabelHasNoCSharpConstant(label ast.Expr) bool {
+	var hasStep func(expr ast.Expr, underConversion bool) bool
+
+	hasStep = func(expr ast.Expr, underConversion bool) bool {
+		switch e := expr.(type) {
+		case *ast.ParenExpr:
+			return hasStep(e.X, underConversion)
+		case *ast.BinaryExpr:
+			return hasStep(e.X, underConversion) || hasStep(e.Y, underConversion)
+		case *ast.UnaryExpr:
+			// A complement over integer literals alone (`case ^0:`) renders as int32 arithmetic, which C# folds.
+			if e.Op == token.XOR && !constExprIsIntLiteralArithmetic(e.X) {
+				if basic, ok := v.getType(e, true).(*types.Basic); ok && (basic.Kind() == types.Int || basic.Kind() == types.Uint) {
+					return true
+				}
+			}
+
+			return hasStep(e.X, underConversion)
+		case *ast.CallExpr:
+			if tv, ok := v.info.Types[e.Fun]; ok && tv.IsType() && len(e.Args) == 1 {
+				return hasStep(e.Args[0], true)
+			}
+		case *ast.Ident:
+			return underConversion && v.isStaticReadonlyConstObject(v.info.ObjectOf(e))
+		case *ast.SelectorExpr:
+			return underConversion && v.isStaticReadonlyConstObject(v.info.ObjectOf(e.Sel))
+		}
+
+		return false
+	}
+
+	switch label.(type) {
+	case *ast.ParenExpr, *ast.BinaryExpr, *ast.UnaryExpr:
+		return hasStep(label, false)
+	}
+
+	return false
+}
+
+// isStaticReadonlyConstObject reports whether obj is a declared Go constant that C# holds as `static readonly`
+// (isCSharpConstObject is false for it). The predeclared `true`, `false` and `iota` are C# literals, not declarations.
+func (v *Visitor) isStaticReadonlyConstObject(obj types.Object) bool {
+	constObj, ok := obj.(*types.Const)
+
+	return ok && constObj.Parent() != types.Universe && !v.isCSharpConstObject(obj)
+}
+
 func (v *Visitor) canUsePatternMatch(caseClauseCount int, caseClause *ast.CaseClause, inferExprTarget bool) bool {
 	usePattenMatch := true
 
@@ -1614,6 +1680,11 @@ func (v *Visitor) canUsePatternMatch(caseClauseCount int, caseClause *ast.CaseCl
 				if labelBeyondCSharpConstant(tv) {
 					usePattenMatch = false
 				}
+			}
+
+			// A compound label C# does not fold is no constant pattern (compoundLabelHasNoCSharpConstant).
+			if v.compoundLabelHasNoCSharpConstant(expr) {
+				usePattenMatch = false
 			}
 
 			if !usePattenMatch {
@@ -1799,6 +1870,19 @@ func (v *Visitor) takeCaseLabelDecls(decls string) string {
 	v.caseLabelDecls.WriteString(strings.TrimRight(decls, " \r\n"))
 
 	return ""
+}
+
+// caseLabelAsEqualityOperand is a tagged switch's rendered case label as the right operand of `tag == label`. Go
+// compares the tag with the whole label, so a label that is itself a comparison, a logical expression or a bitwise
+// one (`case a && b:`, `case x == y:`, `case m | n:`) is one operand; in C# each of those operators binds as loosely
+// as `==` or more loosely, and `ᴛ == a && b` would read as `(ᴛ == a) && b`. Such a label is parenthesized. A label
+// with no such operator outside its own brackets stays as written (the emitter spaces every binary operator).
+func caseLabelAsEqualityOperand(label string) string {
+	if hasTopLevelToken(label, " == ", " != ", " & ", " ^ ", " | ", " && ", " || ", " ?? ", " ? ") {
+		return "(" + label + ")"
+	}
+
+	return label
 }
 
 // isUntypedConstant reports whether expr is a constant written with untyped constants alone, `switch magic`: it is emitted

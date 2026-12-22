@@ -1023,7 +1023,7 @@ internal static void profilem(ж<m> mp, uintptr thread) {
     // Align Context to 16 bytes.
     ж<windows.Context> c = default;
     ref var cbuf = ref heap(new array<byte>(1247), out var Ꮡcbuf);
-    c = @unsafe.Pointer.To<windows.Context>((@unsafe.Pointer)((uintptr)(((uintptr)Ꮡcbuf.at<byte>(15)) & ~(uintptr)15)));
+    c = @unsafe.Pointer.To<windows.Context>(@unsafe.MoveTo(@unsafe.Number(@unsafe.Pointer.FromPinnedBox(Ꮡcbuf.at<byte>(15)), out var atᴛ1), (uintptr)((atᴛ1) & ~(uintptr)15)));
 
     c.ContextFlags = windows.CONTEXT_CONTROL;
     stdcall(_GetThreadContext, thread, (uintptr)c);
@@ -1172,7 +1172,7 @@ internal static void preemptM(ж<m> Ꮡmp) {
     // Prepare thread context buffer. This must be aligned to 16 bytes.
     ж<windows.Context> c = default;
     ref var cbuf = ref heap(new array<byte>(1247), out var Ꮡcbuf);
-    c = @unsafe.Pointer.To<windows.Context>((@unsafe.Pointer)((uintptr)(((uintptr)Ꮡcbuf.at<byte>(15)) & ~(uintptr)15)));
+    c = @unsafe.Pointer.To<windows.Context>(@unsafe.MoveTo(@unsafe.Number(@unsafe.Pointer.FromPinnedBox(Ꮡcbuf.at<byte>(15)), out var atᴛ1), (uintptr)((atᴛ1) & ~(uintptr)15)));
     c.ContextFlags = windows.CONTEXT_CONTROL;
 
     // Serialize thread suspension. SuspendThread is asynchronous,

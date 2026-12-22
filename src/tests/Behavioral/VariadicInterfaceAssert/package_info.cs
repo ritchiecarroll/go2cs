@@ -43,6 +43,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(G<>), typeof(Errorer))]
 [assembly: GoImplement<L, Errorer>(Pointer = true)]
 [assembly: GoImplement<LL, Errorer>]
 [assembly: GoImplement<V, Errorer>(Pointer = true)]

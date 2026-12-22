@@ -23,7 +23,10 @@ import (
 // parameter index, lift), and main reads it, finding the declaration by the type parameter itself: the value records
 // its implementation of the lift and the pointer takes the lift's generic proxy (foreignConstraintProxy).
 //
-// Control: lib.Show's inline constraint does not capture its parameter, so nothing is published for it.
+// Ord holds its parameter behind a func, which keeps it on the proxy; Held holds it in a field, and Min is exported, so
+// both take a shape witness, which names the published lift too.
+//
+// lib.Show's inline constraint captures no parameter; it is published the same way, for an importer's constraint proxy.
 
 func TestForeignInlineConstraintTakesThePublishedLift(t *testing.T) {
 	isolateConverterPathGlobals(t)
@@ -34,9 +37,13 @@ func TestForeignInlineConstraintTakesThePublishedLift(t *testing.T) {
 	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/fic\n\ngo 1.24\n")
 	writeModuleFile(t, filepath.Join(appDir, "lib", "lib.go"), `package lib
 
-type Ord[T interface{ Less(T) bool }] struct{ V T }
+type Ord[T interface{ Less(T) bool }] struct{ New func() T }
 
-func (o Ord[T]) Below(t T) bool { return o.V.Less(t) }
+func (o Ord[T]) Below(t T) bool { return o.New().Less(t) }
+
+type Held[T interface{ Less(T) bool }] struct{ V T }
+
+func (h Held[T]) Below(t T) bool { return h.V.Less(t) }
 
 func Min[T interface{ Less(T) bool }](a, b T) T {
 	if b.Less(a) {
@@ -65,7 +72,10 @@ type node struct{ k int }
 func (n *node) Less(o *node) bool { return n.k < o.k }
 
 func main() {
-	fmt.Println(lib.Ord[age]{V: 3}.Below(5), lib.Ord[*node]{V: &node{1}}.Below(&node{0}), lib.Min(age(2), age(1)))
+	three := func() age { return 3 }
+	one := func() *node { return &node{1} }
+	fmt.Println(lib.Ord[age]{New: three}.Below(5), lib.Ord[*node]{New: one}.Below(&node{0}), lib.Min(age(2), age(1)))
+	fmt.Println(lib.Held[age]{V: 3}.Below(5), lib.Held[*node]{V: &node{1}}.Below(&node{0}))
 }
 `)
 
@@ -104,8 +114,9 @@ func main() {
 		{"lib publishes the type's lift", libInfo, `[assembly: GoInlineConstraintLift("Ord", 0, "Ord_T")]`},
 		{"lib publishes the function's lift", libInfo, `[assembly: GoInlineConstraintLift("Min", 0, "Min_T")]`},
 		{"a value records its implementation of the lift", mainInfo, "[assembly: GoImplement<age, go.example.com.fic.lib_package.Ord_T<age>>]"},
-		{"a function's value argument records it too", mainInfo, "[assembly: GoImplement<age, go.example.com.fic.lib_package.Min_T<age>>]"},
+		{"an exported function's value argument takes lib's dynamic witness", mainCS, "lib.Min<age, lib.Min_TΔshapeDyn<age, age>>("},
 		{"a pointer takes the lift's generic proxy", mainCS, "new lib.Ord<lib.жOrd_T<node>>("},
+		{"a type that holds its parameter keeps the box", mainCS, "new lib.Held<ж<node>, lib.Held_TΔshapeDyn<ж<node>, ж<node>>>("},
 		{"and binds it", mainInfo, "[assembly: GoImplement<node, go.example.com.fic.lib_package.Ord_T<node>>(ConstraintProxy = true)]"},
 	} {
 		if !strings.Contains(arm.text, arm.want) {
@@ -113,7 +124,12 @@ func main() {
 		}
 	}
 
-	if strings.Contains(libInfo, `GoInlineConstraintLift("Show"`) {
-		t.Errorf("control: a lift that captures no parameter is not published by declaration")
+	// One that captures no parameter is published too: an importer's constraint proxy names it (`lib.Show_T`).
+	if !strings.Contains(libInfo, `GoInlineConstraintLift("Show", 0, "Show_T")`) {
+		t.Errorf("a lift that captures no parameter is not published by declaration")
+	}
+
+	if t.Failed() {
+		t.Logf("main.cs:\n%s", mainCS)
 	}
 }

@@ -61,7 +61,7 @@ internal static void assertArm() {
         return fmt.Sprint(q.Value, ok, isPtr, kind);
     });
     arm("header", [GoFunc("assertArm.func2")] () => {
-        var words = @unsafe.Pointer.To<array<@unsafe.Pointer>>(@unsafe.Pointer.FromPinnedBox(Ꮡi));
+        var words = @unsafe.Pointer.ToArrayOf<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(Ꮡi), 2);
         return fmt.Sprint(words.Value[1] == @unsafe.Pointer.FromPinnedBox(Ꮡx));
     });
 }

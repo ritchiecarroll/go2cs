@@ -17,8 +17,10 @@ import (
 	"testing"
 )
 
-// The defect's own program (docs/phase4/DESIGN-slice-widening-write-refusal.md, section 1): Go prints cba, and the
-// element-wise widening hands reverse a copy, so the converted program printed abc with no diagnostic.
+// The defect's own program (docs/phase4/DESIGN-slice-widening-write-refusal.md, section 1): Go prints cba. reverse calls
+// no method on N, so its clause is elided, N binds the box, and the caller's slice is passed as it is. While the
+// element-wise widening handed reverse a copy, the converted program printed abc with no diagnostic, and then the write
+// was refused.
 const sliceWideningReverseRepro = `package main
 
 import "fmt"
@@ -45,9 +47,8 @@ func main() {
 }
 `
 
-// TestSliceWideningWriteRefusedThroughTheCommandLine: the repro is refused by name, with a canonical GO2CS2006 line
-// at the widened argument naming the write, and the run exits non-zero.
-func TestSliceWideningWriteRefusedThroughTheCommandLine(t *testing.T) {
+// TestSliceWideningWriteWithoutTheConstraintConverts: the defect's program converts, and its call copies nothing.
+func TestSliceWideningWriteWithoutTheConstraintConverts(t *testing.T) {
 	dir := t.TempDir()
 
 	writeModuleFiles(t, dir, map[string]string{
@@ -55,17 +56,59 @@ func TestSliceWideningWriteRefusedThroughTheCommandLine(t *testing.T) {
 		"repro.go": sliceWideningReverseRepro,
 	})
 
+	if sites := sliceWideningSites(loadProductionForDir(t, dir)); len(sites) != 0 {
+		t.Errorf("%d widened argument(s), want none: reverse needs no constraint, so the slice is passed as it is", len(sites))
+	}
+
+	if stderr, err := runConverterOnFixture(t, dir, "CGO_ENABLED=0"); err != nil {
+		t.Fatalf("a callee that needs no constraint must convert, got %v\nstderr:\n%s", err, stderr)
+	}
+}
+
+// sliceWideningCallbackRepro is a callee the copy cannot serve: then reads the slice after it calls a func the caller
+// supplies. Go prints b, and the copy would print a.
+const sliceWideningCallbackRepro = `package main
+
+import "fmt"
+
+type Named interface{ Name() string }
+
+type item struct{ n string }
+
+func (i *item) Name() string { return i.n }
+
+func then[N Named](ns []N, f func()) string {
+	f()
+	return ns[0].Name()
+}
+
+func main() {
+	all := []*item{{"a"}}
+	fmt.Println(then(all, func() { all[0] = &item{"b"} }))
+}
+`
+
+// TestSliceWideningWriteRefusedThroughTheCommandLine: the callback repro is refused by name, with a canonical GO2CS2006
+// line at the widened argument naming the call, and the run exits non-zero.
+func TestSliceWideningWriteRefusedThroughTheCommandLine(t *testing.T) {
+	dir := t.TempDir()
+
+	writeModuleFiles(t, dir, map[string]string{
+		"go.mod":   "module example/repro\n\ngo 1.24\n",
+		"repro.go": sliceWideningCallbackRepro,
+	})
+
 	stderr, err := runConverterOnFixture(t, dir, "CGO_ENABLED=0")
 
 	if err == nil {
-		t.Fatalf("reverse writes the widened slice; the conversion must be refused with a non-zero exit\nstderr:\n%s", stderr)
+		t.Fatalf("then reads the widened slice after a call its caller supplies; the conversion must be refused with a non-zero exit\nstderr:\n%s", stderr)
 	}
 
 	if !strings.Contains(stderr, "Refusing to convert: package example/repro") {
 		t.Errorf("the human-readable refusal line is missing\nstderr:\n%s", stderr)
 	}
 
-	requireStderrLine(t, stderr, dir, "repro.go", "(19,10): error GO2CS2006: reverse(...) receives all as []N; reverse may write it or keep it past the call: an element is assigned at repro.go:13")
+	requireStderrLine(t, stderr, dir, "repro.go", "(18,19): error GO2CS2006: then(...) receives all as []N; then runs code its caller supplies and then reads the copy, which a write that code makes to all does not reach: it calls f at repro.go:12 before it reads the slice at repro.go:13")
 }
 
 // TestSliceWideningReadOnlyCalleeStillConverts: the same program with a callee that only ranges over the slice
@@ -88,8 +131,7 @@ func TestSliceWideningReadOnlyCalleeStillConverts(t *testing.T) {
 }
 
 // sliceWideningFuncValueRepro is the repro's reverse used as a FUNC VALUE (nonSelfConstraintProxyFuncValue.go): the
-// value converts to a lambda that widens its argument exactly as a call does, so every call through it hands reverse
-// a copy, and the refusal names the value as it names a call.
+// value converts to a lambda that converts its argument exactly as a call does.
 const sliceWideningFuncValueRepro = `package main
 
 import "fmt"
@@ -117,24 +159,24 @@ func main() {
 }
 `
 
-// TestSliceWideningFuncValueWriteRefused: a func value of a callee that writes its widened slice is refused by name, at
-// the value, and the run exits non-zero. Before the func-value wrapper it emitted reverse<ж<item>> (CS0311) with no
-// diagnostic.
+// TestSliceWideningFuncValueWriteRefused: a func value of a callee the copy cannot serve is refused by name, at the
+// value, and the run exits non-zero: every call through the value hands the callee a copy. Before the func-value wrapper
+// it emitted then<ж<item>> (CS0311) with no diagnostic.
 func TestSliceWideningFuncValueWriteRefused(t *testing.T) {
 	dir := t.TempDir()
 
 	writeModuleFiles(t, dir, map[string]string{
 		"go.mod":   "module example/repro\n\ngo 1.24\n",
-		"repro.go": sliceWideningFuncValueRepro,
+		"repro.go": strings.Replace(sliceWideningCallbackRepro, "fmt.Println(then(", "f := then[*item]\n\tfmt.Println(f(", 1),
 	})
 
 	stderr, err := runConverterOnFixture(t, dir, "CGO_ENABLED=0")
 
 	if err == nil {
-		t.Fatalf("reverse writes the widened slice; a func value of it must be refused with a non-zero exit\nstderr:\n%s", stderr)
+		t.Fatalf("then reads the widened slice after a call its caller supplies; a func value of it must be refused with a non-zero exit\nstderr:\n%s", stderr)
 	}
 
-	requireStderrLine(t, stderr, dir, "repro.go", "(19,7): error GO2CS2006: reverse used as a func value receives its ns argument as []N at every call through it; reverse may write it or keep it past the call: an element is assigned at repro.go:13")
+	requireStderrLine(t, stderr, dir, "repro.go", "(18,7): error GO2CS2006: then used as a func value receives its ns argument as []N at every call through it; then runs code its caller supplies and then reads the copy, which a write that code makes to the caller's slice does not reach: it calls f at repro.go:12 before it reads the slice at repro.go:13")
 }
 
 // The same write under a SELF-referential constraint. The type argument there is the proxy, not the constraint, so no
@@ -218,9 +260,8 @@ func TestSliceWideningFuncValueReadOnlyConverts(t *testing.T) {
 	}
 }
 
-// A callee that reaches N beside its []N parameter (a direct N, or a []N or *N result) calls a method on N, so its
-// clause is kept and the call still copies the slice (class B: with the clause elided, N binds the box and nothing is
-// copied; boxWrite is that row).
+// Every callee calls a method on N, so its clause is kept and the call copies the slice. A callee that calls none has
+// its clause elided: N binds the box and nothing is copied (boxWrite and boxReverse are those rows).
 // The prototype's 17 shapes (DESIGN-slice-widening-write-refusal.md, section 3), then one shape for each rule of that
 // section the 17 leave uncovered. Every call site is on its own line, marked `shape:<name>`; copyIn's two arguments
 // are two sites, one per parameter.
@@ -247,6 +288,7 @@ func walk[N Named](ns []N) {
 func reverse[N Named](ns []N) {
 	for i, j := 0, len(ns)-1; i < j; i, j = i+1, j-1 {
 		ns[i], ns[j] = ns[j], ns[i]
+		_ = ns[i].Name()
 	}
 }
 
@@ -260,9 +302,9 @@ func first[N Named](ns []N) string {
 func viaHelperRead[N Named](ns []N)  { walk(ns) }
 func viaHelperWrite[N Named](ns []N) { reverse(ns) }
 func appends[N Named](ns []N, x N)   { _ = x.Name(); ns = append(ns, x); _ = ns }
-func copyIn[N Named](ns, src []N)    { copy(ns, src) }
-func copyOut[N Named](ns []N)        { dst := make([]N, len(ns)); copy(dst, ns) }
-func slicesReverse[N Named](ns []N)  { slices.Reverse(ns) }
+func copyIn[N Named](ns, src []N)    { _ = src[0].Name(); copy(ns, src) }
+func copyOut[N Named](ns []N)        { _ = ns[0].Name(); dst := make([]N, len(ns)); copy(dst, ns) }
+func slicesReverse[N Named](ns []N)  { _ = ns[0].Name(); slices.Reverse(ns) }
 func sortSlice[N Named](ns []N) {
 	sort.Slice(ns, func(i, j int) bool { return ns[i].Name() < ns[j].Name() })
 }
@@ -272,20 +314,21 @@ func returns[N Named](ns []N) []N       { _ = ns[0].Name(); return ns }
 func addr[N Named](ns []N) *N           { _ = ns[0].Name(); return &ns[0] }
 func recursive[N Named](ns []N, d int) {
 	if d > 0 {
+		_ = ns[0].Name()
 		recursive(ns, d-1)
 	}
 }
 func rangeSub[N Named](ns []N) {
 	for _, x := range ns[1:] {
-		_ = x
+		_ = x.Name()
 	}
 }
 
-func capNil[N Named](ns []N) bool    { return cap(ns) > 0 && nil != ns }
+func capNil[N Named](ns []N) bool    { _ = ns[0].Name(); return cap(ns) > 0 && nil != ns }
 func zeroView[N Named](ns []N) []N   { _ = ns[0].Name(); return append(ns[:0:0], ns...) }
 func spread[N Named](ns []N) []N     { _ = ns[0].Name(); var out []N; return append(out, ns...) }
 func cloned[N Named](ns []N) []N     { _ = ns[0].Name(); return slices.Clone(ns) }
-func lenOfReslice[N Named](ns []N) int { return len(ns[1:]) }
+func lenOfReslice[N Named](ns []N) int { _ = ns[0].Name(); return len(ns[1:]) }
 func selfReslice[N Named](ns []N) {
 	for len(ns) > 0 {
 		_ = ns[0].Name()
@@ -293,15 +336,15 @@ func selfReslice[N Named](ns []N) {
 	}
 }
 func rebind[N Named](ns []N, x N) int { _ = x.Name(); ns = []N{x}; return len(ns) }
-func clears[N Named](ns []N)      { clear(ns) }
-func printed[N Named](ns []N)     { fmt.Println(ns) }
+func clears[N Named](ns []N)      { _ = ns[0].Name(); clear(ns) }
+func printed[N Named](ns []N)     { _ = ns[0].Name(); fmt.Println(ns) }
 func funcValue[N Named](ns []N)   { g := walk[N]; g(ns) }
-func sent[N Named](ns []N)        { ch := make(chan []N, 1); ch <- ns }
+func sent[N Named](ns []N)        { _ = ns[0].Name(); ch := make(chan []N, 1); ch <- ns }
 func keptReslice[N Named](ns []N) []N { _ = ns[0].Name(); return ns[1:] }
 
-// Class B: N is reached beside the []N parameter. sortedBy keeps its clause, so N takes the non-self proxy and the
-// slice projects to it, a copy the gate examines. boxWrite elides its clause, so N binds the box and the caller's
-// slice is passed as it is, with nothing to refuse.
+// sortedBy keeps its clause, so N takes the non-self proxy and the slice projects to it, a copy the gate examines.
+// boxWrite and boxReverse elide theirs, so N binds the box and the caller's slice is passed as it is, with nothing to
+// refuse.
 func sortedBy[N Named](ns []N, less func(a, b N) bool) {
 	if less(ns[1], ns[0]) {
 		ns[0], ns[1] = ns[1], ns[0]
@@ -309,6 +352,7 @@ func sortedBy[N Named](ns []N, less func(a, b N) bool) {
 	_ = ns[0].Name()
 }
 func boxWrite[N Named](ns []N, x N) { ns[0] = x }
+func boxReverse[N Named](ns []N)    { slices.Reverse(ns) }
 
 func kept[N Named](ns []N) func() string      { return func() string { return ns[0].Name() } }
 func keptSpread[N Named](ns ...N) func() string { return func() string { return ns[0].Name() } }
@@ -326,6 +370,7 @@ type visitor interface{ Visit() }
 
 func callbackRead[N Named](ns []N, f func()) string { f(); return ns[0].Name() }
 func callbackLoop[N Named](ns []N, v visitor) {
+	_ = ns[0].Name()
 	for range ns {
 		v.Visit()
 	}
@@ -447,6 +492,7 @@ func sites(all, other []*item, one *item) {
 	_ = keptReslice(all) // shape:keptReslice
 	sortedBy(all, func(a, b *item) bool { return a.n < b.n }) // shape:sortedBy
 	boxWrite(all, one) // shape:boxWrite
+	boxReverse(all) // shape:boxReverse
 	_ = kept(all) // shape:kept
 	_ = keptSpread(all...) // shape:keptSpread
 	spawns(all) // shape:spawns
@@ -567,10 +613,11 @@ var sliceWideningShapes = []struct{ shape, arg, write string }{
 	{"elementTyped", "all", ""},
 }
 
-// sliceWideningUnexamined is each site the gate must NOT examine: the call copies nothing there (class B's elided
-// clause, where N binds the box and the caller's slice is passed as it is).
+// sliceWideningUnexamined is each site the gate must NOT examine: the call copies nothing there (the clause is
+// elided, so N binds the box and the caller's slice is passed as it is).
 var sliceWideningUnexamined = []struct{ shape, arg string }{
 	{"boxWrite", "all"},
+	{"boxReverse", "all"},
 }
 
 // TestSliceWideningVerdictPerShape: every shape's site is examined, each verdict is the expected one, and a refused
@@ -735,7 +782,7 @@ func TestRecurseSkipsASliceWideningRefusal(t *testing.T) {
 	writeModuleFiles(t, module, map[string]string{
 		"go.mod":             "module example.com/rw\n\ngo 1.24\n",
 		"main.go":            "package main\n\nimport (\n\t\"example.com/rw/other\"\n\t\"example.com/rw/refused\"\n)\n\nfunc main() {\n\tother.Hello()\n\trefused.Run()\n}\n",
-		"refused/refused.go": strings.Replace(strings.Replace(sliceWideningReverseRepro, "package main", "package refused", 1), "func main() {", "func Run() {", 1),
+		"refused/refused.go": strings.Replace(strings.Replace(sliceWideningCallbackRepro, "package main", "package refused", 1), "func main() {", "func Run() {", 1),
 		"other/other.go":     "package other\n\nimport \"fmt\"\n\nfunc Hello() { fmt.Println(\"hello\") }\n",
 	})
 

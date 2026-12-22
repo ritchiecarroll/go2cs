@@ -64,6 +64,9 @@ using static go.main_package;
 [assembly: GoFieldAccess(typeof(Holder))]
 [assembly: GoFieldAccess(typeof(PairHolder))]
 [assembly: GoFieldAccess(typeof(S22))]
+[assembly: GoFieldAccess(typeof(go.InlineArrayFields.mreqn_package.Mreqn))]
+[assembly: GoFieldAccess(typeof(go.InlineArrayFields.mreqn_package.Prop))]
+[assembly: GoFieldAccess(typeof(owner))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -73,7 +76,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ACdglJSUlAAGEJSCgoKUgoKClIKUgoKClIKClIKClIKCgoK0xKSC0oKUgoKUgoKCgoKCgoKUtLQ=")]
+[assembly: GoPositionMap("foreign_read.go", "foreign_read.cs", "ABMskqCAgKKSgICQoqCAoqCioKLSgpSmgoKClIKCgoKCgoKCgpKUgoKCgoKCgoLkgoKUgoKUtLSUuIKClIKCgpSCkICSgoKCgICAkpSQkoI=", "25-25:1;91-91:1;95-95:2;98-98:3", "", "", "", "33:44,34:9,150:78,151:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACdglJSUlAAGEJSCgoKUgoKClIKUgoKClIKClIKClIKCgoK0xKSC0oKUgoKUgoKCgoKCgoKUtLS2")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -89,6 +93,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoValueClone("a")] internal partial struct keyed {}
+    [GoBoxViews] internal partial struct owner {}
     public partial struct Grid {}
     public partial struct Holder {}
     public partial struct Named {}

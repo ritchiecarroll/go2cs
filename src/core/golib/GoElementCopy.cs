@@ -158,7 +158,7 @@ internal static class GoElementCopy
     }
 
     // Whether a slot is all zero bits, as spare capacity nothing was stored into is: it then holds no storage.
-    private static bool IsUnwritten<T>(ref T slot) =>
+    internal static bool IsUnwritten<T>(ref T slot) =>
         !MemoryMarshal.CreateReadOnlySpan(ref Unsafe.As<T, byte>(ref slot), Unsafe.SizeOf<T>()).ContainsAnyExcept((byte)0);
 
     /// <summary>

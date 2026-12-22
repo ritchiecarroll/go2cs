@@ -176,7 +176,7 @@ public static any Tree() {
     return fmt.Sprintf("%T %T %T %v %v"u8, (f).OrTypedNilFunc(), (w).OrTypedNilFunc(), (default(Tree_both)!).OrTypedNilFunc(), f(new Tree_func_P0(4)), w(1, w)(0, w) == nil);
 }
 
-[GoLocalName("step")] internal delegate List_step List_step(nint _Δp0);
+[GoLocalName("step")] internal delegate List_step<T> List_step<T>(nint _Δp0);
 
 [GoLocalName("node")] internal delegate (T, List_node<T>) List_node<T>();
 
@@ -199,7 +199,7 @@ public static nint List<T>(params variadic<T> vsʗp) {
     for (var at = build(0); at != nil; n++) {
         (_, at) = at();
     }
-    ref var s = ref heap<List_step>(out var Ꮡs);
+    ref var s = ref heap<List_step<T>>(out var Ꮡs);
     s = [GoFunc("List[...].func2")] (nint k) => {
         n += k;
         return Ꮡs.ValueSlot;

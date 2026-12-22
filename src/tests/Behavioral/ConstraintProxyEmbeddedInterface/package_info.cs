@@ -52,7 +52,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AB1ygoKUgoKmlsKElpKmlAACEsKCAAIWwoKmgoKUlJIAAhSUkqY=", "75-77:1;79-79:2;114-116:1;127-129:2")]
+[assembly: GoPositionMap("main.go", "main.cs", "AB1ygoKUgoKmlsKElpKmlAACEsKCAAIWwoKmgoKUlIIAAhSUgqY=", "75-77:1;79-79:2;114-116:1;127-129:2")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -83,6 +83,21 @@ public static partial class main_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     // </ImportInitializers>
+
+    // A generic declaration under a non-self method-set constraint can take a SHAPE WITNESS: its type
+    // parameter stays the Go type itself, and a method call through it goes through a witness struct.
+    // Each constraint's witness interface, its generic witness for a type that implements it in C#, and
+    // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
+
+    // <ShapeWitnesses>
+    public interface BaseΔshape<T> { static abstract @string Name(T self); }
+    public interface ConstrainedΔshape<TΔself, T> : MiddleΔshape<TΔself> { static abstract T Clone(TΔself self); static abstract bool Each(TΔself self, @string label, Action<T> f); static abstract T Pick(TΔself self, Func<T> gen); }
+    public interface MiddleΔshape<T> : BaseΔshape<T> { static abstract nint Size(T self); }
+    public readonly partial struct BaseΔshapeOf<T> : BaseΔshape<T> where T : Base { public static @string Name(T self) => self.Name(); }
+    public readonly partial struct ConstrainedΔshapeOf<TΔself, T> : ConstrainedΔshape<TΔself, T> where TΔself : Constrained<T> { public static T Clone(TΔself self) => self.Clone(); public static bool Each(TΔself self, @string label, Action<T> f) => self.Each(label, f); public static @string Name(TΔself self) => self.Name(); public static T Pick(TΔself self, Func<T> gen) => self.Pick(gen); public static nint Size(TΔself self) => self.Size(); }
+    public readonly partial struct ImplжConstrainedΔshape : ConstrainedΔshape<ж<Impl>, ж<Impl>> { public static ж<Impl> Clone(ж<Impl> self) => self.Clone(); public static bool Each(ж<Impl> self, @string label, Action<ж<Impl>> f) => self.Each(label, f); public static @string Name(ж<Impl> self) => self.Name(); public static ж<Impl> Pick(ж<Impl> self, Func<ж<Impl>> gen) => self.Pick(gen); public static nint Size(ж<Impl> self) => self.Size(); }
+    public readonly partial struct MiddleΔshapeOf<T> : MiddleΔshape<T> where T : Middle { public static @string Name(T self) => self.Name(); public static nint Size(T self) => self.Size(); }
+    // </ShapeWitnesses>
 }
 
 // A Go method is an extension method on its receiver type. The methods of one type are

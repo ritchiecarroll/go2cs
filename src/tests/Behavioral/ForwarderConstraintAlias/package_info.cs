@@ -36,6 +36,8 @@ using System.Runtime.CompilerServices;
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b4a6f696e287362202a737472696e67732e4275696c646572297d", "joiner_T")]
 [assembly: GoDynamicTypeLift("696e746572666163657b666d742e537472696e6765723b20636f6d70617261626c657d", "keyed_T")]
+[assembly: GoInlineConstraintLift("joiner", 0, "joiner_T")]
+[assembly: GoInlineConstraintLift("keyed", 0, "keyed_T")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter

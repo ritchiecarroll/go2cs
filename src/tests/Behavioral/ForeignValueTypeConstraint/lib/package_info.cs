@@ -31,6 +31,8 @@ using System.Runtime.CompilerServices;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("696e746572666163657b636f6d70617261626c653b20666d742e537472696e6765727d", "Keys_S")]
+[assembly: GoInlineConstraintLift("Keys", 0, "Keys_S")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -53,7 +55,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAcSkJSygpSmooKClKbApNCkwIDokLiWoIAACArCgpS2kA==")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AAcSkJSygpSmooKClKbApNCkwIDokLiWoICmooKUptKClKbApJDkqIKClAAIDMKClLaQ")]
 // </GoSourcePositionMaps>
 
 namespace go.ForeignValueTypeConstraint;
@@ -71,6 +73,7 @@ public static partial class lib_package
     // via declarations below.
 
     // <TypeAccessibility>
+    public partial interface Keys_S {}
     public partial interface Server {}
     [GoTypeArgs("S")] public partial struct Set<S, SΔStringer> {}
     // </TypeAccessibility>
@@ -92,7 +95,10 @@ public static partial class lib_package
     // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
 
     // <ShapeWitnesses>
+    public interface Keys_SΔshape<T> { static abstract @string String(T self); }
     public interface fmtꓸStringerΔshape<T> { static abstract @string String(T self); }
+    public readonly partial struct Keys_SΔshapeDyn<T> : Keys_SΔshape<T> { static global::System.Func<T, @string> ᴛString; public static @string String(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛString, typeof(T), "String")(self); }
+    public readonly partial struct Keys_SΔshapeOf<T> : Keys_SΔshape<T> where T : Keys_S { public static @string String(T self) => self.String(); }
     public readonly partial struct fmtꓸStringerΔshapeDyn<T> : fmtꓸStringerΔshape<T> { static global::System.Func<T, @string> ᴛString; public static @string String(T self) => global::go.golib.GoShapeWitness.Bind(ref ᴛString, typeof(T), "String")(self); }
     public readonly partial struct fmtꓸStringerΔshapeOf<T> : fmtꓸStringerΔshape<T> where T : fmt_package.Stringer { public static @string String(T self) => self.String(); }
     // </ShapeWitnesses>

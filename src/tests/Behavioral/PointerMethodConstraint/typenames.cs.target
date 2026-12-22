@@ -76,7 +76,6 @@ public static @string String(this Tag t) { return (@string)t; }
 
 partial struct Mixed<T, U>
     /* where PT : Setter[T] (erased: PT renders as ж<T>) */
-    where U : fmt.Stringer
 {
     internal T v;
     internal U u;

@@ -354,7 +354,14 @@ internal class StructTypeTemplate : TemplateBase
     // new(T) and `var z T` of a struct whose only constructed member is such a field lost its cargo
     // (ChanDirectionChain's zero rows; P3's review of new<T>). GolibTests' GoZeroConstructionGuardTests holds every
     // converted struct whose constructed value differs from `default` to carrying the hook.
-    private bool NeedsZeroConstruction => IsNeedy || HasBlankArrayMember || HasInstanceFieldInitializer;
+    //
+    // A member whose type names a type parameter (TypeArgMayNeedConstruction) is a fourth: whether its zero must be built is
+    // the type argument's question, so such a struct carries the hook for every type argument and golib asks, once per
+    // closed type, whether the zero it builds differs from `default` (builtin.ZeroFacts). The constructor that takes the
+    // fields stores its arguments as they are: a literal that leaves such a field out names its zero (the converter's
+    // omittedFieldZero.go), since a test there cost every literal of a generic struct a copy (GoTypeArgZero).
+    private bool NeedsZeroConstruction => IsNeedy || HasBlankArrayMember || HasInstanceFieldInitializer || StructMembers.Any(member =>
+        GetSimpleName(member.memberName) != "_" && !member.isPromotedStruct && TypeArgMayNeedConstruction(member.typeName, member.isReferenceType));
 
     private bool HasBlankArrayMember => StructMembers.Any(member =>
         GetSimpleName(member.memberName) == "_" && !member.isReferenceType && member.typeName.Contains("go.array<"));
@@ -1435,6 +1442,18 @@ internal class StructTypeTemplate : TemplateBase
                     continue;
                 }
 
+                // An embedded interface's method takes the name where it lies shallower, and ties for it at the same depth:
+                // `struct{ C; Decoder }`, C with a Decode, has none in Go. The forwarder was minted all the same, so an
+                // assertion, reflect and fmt found C's; beside a shallower interface, reflect called the deeper one.
+                if (m_interfaceMethods.TryGetValue(method.ProjectedGoName, out (int depth, int count) fromInterface) &&
+                    promotedMethodDepths.TryGetValue(method.Name, out (int depth, int count) fromStruct) && fromInterface.depth <= fromStruct.depth)
+                {
+                    result.Append(fromInterface.depth < fromStruct.depth
+                        ? $"\r\n    // '{GetSimpleName(promotedStructType)}.{method.Name}' is SHADOWED by an embedded interface's '{method.Name}' at depth {fromInterface.depth} (Go takes the shallowest) - not promoted"
+                        : $"\r\n    // '{GetSimpleName(promotedStructType)}.{method.Name}' promotion is AMBIGUOUS with an embedded interface's '{method.Name}' at the same depth (Go promotes it from neither) - not promoted");
+                    continue;
+                }
+
                 if (promotedMethodDepths.TryGetValue(method.Name, out (int depth, int count) methodDepth) && FieldOutranks(method.Name, methodDepth.depth) is not false)
                 {
                     result.Append(m_fieldDepths.TryGetValue(FieldKey(method.Name), out int hidingField) && hidingField <= methodDepth.depth
@@ -2180,6 +2199,10 @@ internal class StructTypeTemplate : TemplateBase
     // says it, in a [GoAmbiguousPromotion] mark (TemplateFooter; read by GoMethodHosts.AmbiguousPromotions).
     private readonly List<(string name, int depth)> m_ambiguousPromotions = [];
 
+    // By name, the shallowest depth of an embedded interface's method, and how many interfaces hold it there. The methods
+    // of an interface the struct embeds sit at depth 1, and one more for each embed further down (CrossDeclaredWinners).
+    private Dictionary<string, (int depth, int count)> m_interfaceMethods = new(StringComparer.Ordinal);
+
     // By name, the shallowest depth of a FIELD of that name: 0 for the struct's own, 1 for a direct embed's, and one more
     // for each embed further down (FieldsBelow). A field hides every method of its name deeper than it, and ties one at
     // its depth (CrossDeclaredWinners, FieldOutranks).
@@ -2357,9 +2380,7 @@ internal class StructTypeTemplate : TemplateBase
         // embed the first of them is reached through.
         Dictionary<string, (int depth, int count, string typeName)> foreign = new(StringComparer.Ordinal);
 
-        // By name, the shallowest depth of an embedded interface's method. The methods of an interface the struct embeds
-        // sit at depth 1, and one more for each embed further down.
-        Dictionary<string, (int depth, int count)> interfaceMethods = new(StringComparer.Ordinal);
+        Dictionary<string, (int depth, int count)> interfaceMethods = m_interfaceMethods = new(StringComparer.Ordinal);
 
         // By name, the shallowest depth a method that another package's struct has from an interface may sit at: the
         // interface is embedded behind that struct, at a depth its assembly does not say.
@@ -2501,6 +2522,8 @@ internal class StructTypeTemplate : TemplateBase
         foreach ((string name, int below) in GoMethodHosts.AmbiguousPromotions(embed))
             record(name, depth + below, 2);
 
+        RankForeignInterfaces(embed, depth + 1, new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default), interfaceMethods);
+
         // A method the struct has from an embedded interface is an instance method of it, which says no depth.
         foreach (string name in ImplementGenerator.PublicInstanceMethodNames(embed) ?? [])
         {
@@ -2528,13 +2551,44 @@ internal class StructTypeTemplate : TemplateBase
             if (model.GetDeclaredSymbol(variable) is not IFieldSymbol { Type: INamedTypeSymbol { TypeKind: TypeKind.Interface } iface } field || !MemberMarkers.IsGoEmbedded(field))
                 continue;
 
-            foreach (string name in iface.AllInterfaces.Prepend(iface).SelectMany(each => each.GetMembers().OfType<IMethodSymbol>()).Where(method => !method.IsStatic).Select(method => method.Name).Distinct(StringComparer.Ordinal))
+            RankInterface(iface, depth, interfaceMethods);
+        }
+    }
+
+    // The same for another package's struct, and for each struct it embeds, by the embeds its assembly shows: an exported
+    // interface it embeds is a field whose depth is known. One it does not show leaves only a floor (hiddenFloors).
+    private static void RankForeignInterfaces(INamedTypeSymbol type, int depth, HashSet<INamedTypeSymbol> path, Dictionary<string, (int depth, int count)> interfaceMethods)
+    {
+        if (depth > 32 || !path.Add(type))
+            return;
+
+        foreach (IFieldSymbol field in type.GetMembers().OfType<IFieldSymbol>())
+        {
+            if (field.IsStatic || field.Type is not INamedTypeSymbol fieldType || !MemberMarkers.IsGoEmbedded(field))
+                continue;
+
+            if (fieldType.TypeKind == TypeKind.Interface)
             {
-                if (!interfaceMethods.TryGetValue(name, out (int depth, int count) known) || depth < known.depth)
-                    interfaceMethods[name] = (depth, 1);
-                else if (depth == known.depth)
-                    interfaceMethods[name] = (depth, known.count + 1);
+                RankInterface(fieldType, depth, interfaceMethods);
+                continue;
             }
+
+            if (fieldType is { Name: PointerPrefix, TypeArguments: [INamedTypeSymbol element] })
+                fieldType = element;
+
+            RankForeignInterfaces(fieldType, depth + 1, new HashSet<INamedTypeSymbol>(path, SymbolEqualityComparer.Default), interfaceMethods);
+        }
+    }
+
+    // Records the methods of one interface embedded at depth.
+    private static void RankInterface(INamedTypeSymbol iface, int depth, Dictionary<string, (int depth, int count)> interfaceMethods)
+    {
+        foreach (string name in iface.AllInterfaces.Prepend(iface).SelectMany(each => each.GetMembers().OfType<IMethodSymbol>()).Where(method => !method.IsStatic).Select(method => method.Name).Distinct(StringComparer.Ordinal))
+        {
+            if (!interfaceMethods.TryGetValue(name, out (int depth, int count) known) || depth < known.depth)
+                interfaceMethods[name] = (depth, 1);
+            else if (depth == known.depth)
+                interfaceMethods[name] = (depth, known.count + 1);
         }
     }
 
@@ -3279,12 +3333,78 @@ internal class StructTypeTemplate : TemplateBase
                 continue;
             }
 
+            // `v T` of `Box[T]`, or `b Box[S]`: `default` unless the type argument holds an array (golib's GoTypeArgZero).
+            if (!IsBlankMember(memberName) && TypeArgMayNeedConstruction(typeName, isReferenceType))
+            {
+                result.Append($"{TypeElemIndent}    this.{memberName} = global::go.golib.GoTypeArgZero.Of<{typeName}>();\r\n");
+                continue;
+            }
+
             if (isReferenceType || !StructTypeNeedsConstruction(typeName))
                 continue;
 
             result.Append($"{TypeElemIndent}    ");
             result.Append($"this.{memberName} = new {typeName}(nil);\r\n");
         }
+    }
+
+    private readonly Dictionary<string, bool> m_typeArgCache = new(StringComparer.Ordinal);
+
+    // Reports whether the zero value of a member of type typeName must be built for SOME type argument: the type is one of
+    // this struct's type parameters, or a converted struct that holds one of its own by value, at any depth (`Box[T]`,
+    // and `Box[S]` in a struct that is not generic). The type argument decides, and only golib can ask it, so the
+    // constructors read such a member through golib's GoTypeArgZero. A type whose zero is built whatever the argument is
+    // answers false here: StructTypeNeedsConstruction constructs it, and its own constructor fills its type parameters.
+    // A bare type parameter reports as a reference type, so it is asked first; any other reference's zero is nil.
+    private bool TypeArgMayNeedConstruction(string typeName, bool isReferenceType)
+    {
+        if (m_typeArgCache.TryGetValue(typeName, out bool cached))
+            return cached;
+
+        bool result = TypeArgumentSubstitution.TypeArguments(StructName).Contains(typeName) ||
+            !isReferenceType && !StructTypeNeedsConstruction(typeName) && HoldsTypeParameter(Context, typeName, []);
+
+        m_typeArgCache[typeName] = result;
+        return result;
+    }
+
+    // The walk of NeedsConstruction above, with one question changed: does the struct typeName names hold a type parameter
+    // by value? Read from the declaration, or from the symbol of a struct that is metadata here.
+    private static bool HoldsTypeParameter(GeneratorExecutionContext context, string typeName, HashSet<string> seen)
+    {
+        if (!seen.Add(typeName))
+            return false;
+
+        (StructDeclarationSyntax? structDecl, Compilation? compilation) = context.GetStructDeclaration(typeName);
+
+        if (structDecl is null)
+            return context.Compilation.FindTypeSymbol(typeName) is { TypeKind: TypeKind.Struct } typeSymbol && HoldsTypeParameter(typeSymbol, []);
+
+        if (InheritedStructDefinition(structDecl) is { } definition)
+            return HoldsTypeParameter(context, definition, seen);
+
+        string[] typeParameters = TypeArgumentSubstitution.TypeParameters(structDecl);
+
+        // A type parameter's member reports as a reference type (IsReferenceTypeOrUnconstrainedGeneric), so it is asked first.
+        return structDecl.GetStructMembers(compilation!, true).Any(member =>
+            GetSimpleName(member.memberName) != "_" &&
+            (typeParameters.Contains(member.typeName) || !member.isReferenceType && HoldsTypeParameter(context, member.typeName, seen)));
+    }
+
+    private static bool HoldsTypeParameter(INamedTypeSymbol structType, HashSet<INamedTypeSymbol> seen)
+    {
+        INamedTypeSymbol definition = structType.OriginalDefinition;
+
+        // Only a converted struct's constructor builds its members (see NeedsConstruction's symbol walk).
+        if (!seen.Add(definition) || !definition.InstanceConstructors.Any(constructor =>
+                constructor.DeclaredAccessibility == Accessibility.Public &&
+                constructor.Parameters.Length == 1 &&
+                constructor.Parameters[0].Type.Name == "NilType"))
+            return false;
+
+        return definition.GetMembers().OfType<IFieldSymbol>().Any(field =>
+            !field.IsStatic && !field.IsImplicitlyDeclared && GetSimpleName(field.Name) != "_" &&
+            (field.Type.TypeKind == TypeKind.TypeParameter || field.Type is INamedTypeSymbol { TypeKind: TypeKind.Struct } nested && HoldsTypeParameter(nested, seen)));
     }
 
     // The TYPE a pointer member declares (`ж<T>`) is abstract under the B1 per-kind split, so a

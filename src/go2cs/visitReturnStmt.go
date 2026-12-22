@@ -442,7 +442,10 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 					declared := resultParams.At(i).Type()
 					actual := tuple.At(i).Type()
 
-					if declaredIsIface, declaredIfaceEmpty := isInterface(declared); declaredIsIface && !types.Identical(declared, actual) {
+					// A type parameter reads as its constraint interface below, so its core type comes first.
+					if converted := v.typeParamTupleElement(declared, actual, tempNames[i]); converted != "" {
+						result.WriteString(converted)
+					} else if declaredIsIface, declaredIfaceEmpty := isInterface(declared); declaredIsIface && !types.Identical(declared, actual) {
 						if declaredIfaceEmpty {
 							// The EMPTY interface takes the boundary treatment directly, NOT
 							// the adapter route: `any` has no adapter to hold a pointer box, so
@@ -841,7 +844,8 @@ func (v *Visitor) crossBaseConstCastFor(targetType types.Type, expr ast.Expr) st
 // forwardedReturnNeedsConversion reports whether `result`, the ONE expression of a return statement, is a
 // multi-value call forwarded as the whole result list whose elements must be converted to the declared
 // results: a declared interface result the call returns as a concrete, non-interface type, or a func
-// result the call returns as a func type that renders as a different delegate. Such a return is
+// result the call returns as a func type that renders as a different delegate, or a type parameter the
+// call returns as its core type. Such a return is
 // deconstructed into temps and each element converted (see visitReturnStmt), and a function literal
 // with such an arm cannot take its delegate type from its body (see convFuncLit). The call's tuple is
 // returned with the answer.
@@ -871,6 +875,11 @@ func (v *Visitor) forwardedReturnNeedsConversion(result ast.Expr, resultParams *
 		// have none, CS0029. x/sync v0.11.0's errgroup returns context.WithCancelCause's (Context, CancelCauseFunc)
 		// as (context.Context, func(error)).
 		if _, ok := v.funcConversion(nil, declared, nil, actual); ok {
+			return tuple, true
+		}
+
+		// A type parameter and its core type, either way round (typeParamTupleElement).
+		if v.typeParamTupleElement(declared, actual, "x") != "" {
 			return tuple, true
 		}
 	}

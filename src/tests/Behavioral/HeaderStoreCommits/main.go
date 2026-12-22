@@ -53,6 +53,19 @@ type embedded struct{ *sliceHeader }
 
 type nested struct{ embedded }
 
+// A header that is a field of a struct laid over another struct.
+type record struct {
+	id int
+	b  []byte
+	n  int
+}
+
+type recordView struct {
+	id int
+	h  sliceHeader
+	n  int
+}
+
 var greeting = "good day"
 
 // The zero-copy conversion many packages carry: Data is stored first, while the header still says Len 0 and Cap 0.
@@ -442,6 +455,34 @@ func fieldStores(data []byte) {
 		runtime.GC()
 		bh.Cap = len(greeting)
 		return string(b)
+	})
+	try("field of a viewed struct", func() any {
+		r := record{7, []byte("hello"), 9}
+		(*recordView)(unsafe.Pointer(&r)).h.Len = 4
+		v := (*recordView)(unsafe.Pointer(&r))
+		v.h.Len--
+		v.h.Cap = 3
+		v.id++
+		v.n--
+		return fmt.Sprint(r.id, string(r.b), cap(r.b), r.n, v.h.Len)
+	})
+	try("field of a viewed struct, whole", func() any {
+		r := record{7, []byte("hello"), 9}
+		v := (*recordView)(unsafe.Pointer(&r))
+		v.h = sliceHeader{unsafe.Pointer(&r.b[1]), 3, 4}
+		runtime.GC()
+		return fmt.Sprint(r.id, string(r.b), cap(r.b), r.n)
+	})
+	try("field of a viewed struct, append", func() any {
+		var r record
+		v := (*recordView)(unsafe.Pointer(&r))
+		for i := range 3 {
+			next := make([]byte, i+1)
+			copy(next, r.b)
+			next[i] = byte('a' + i)
+			v.h = *header(&next)
+		}
+		return string(r.b)
 	})
 	try("field, no view", func() any { h := &numHeader{}; p := &h.Len; *p = 4; h.Cap++; return *h })
 }

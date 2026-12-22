@@ -25,10 +25,9 @@ namespace go2cs.Tests;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The second test is the Known issues pin for "Two instantiations of one generic interface, converted to one
-/// interface through a closed adapter, do not build": two closed records between instantiations of the same two
-/// interfaces compose one class name, and the compilation fails with CS0102 on that name. It asserts the failure;
-/// when a cure makes the pair compile, it turns red, and the cure retires the pin and the entry together.
+/// Two closed records between instantiations of the same two interfaces compose one class name, so the converter
+/// numbers the second one (<c>Ordinal = 2</c>) and its class is <c>GetterᴠListerᴛ2</c>. Until 2026-12-22 the pair was a
+/// known issue: CS0102 on that name, which the last test still reads from the records without the number.
 /// </para>
 /// <para>
 /// The behavioral row ValueAdapterIfaceSourceGeneric compiles the open shapes end to end through the converter;
@@ -113,13 +112,13 @@ public class GenericSourceInterfaceAdapterTests
         """;
 
     // Getter[[]int] to Lister[int] and Getter[[]string] to Lister[string]: the target's argument is not the
-    // source's, so each conversion is closed and both compose GetterᴠLister.
+    // source's, so each conversion is closed, both compose GetterᴠLister, and the second one carries a number.
     private const string ClosedPairPackageInfo =
         """
         using go;
 
         [assembly: GoImplement<global::go.gsrc_package.Getter<global::go.slice<nint>>, global::go.gsrc_package.Lister<nint>>]
-        [assembly: GoImplement<global::go.gsrc_package.Getter<global::go.slice<global::go.@string>>, global::go.gsrc_package.Lister<global::go.@string>>]
+        [assembly: GoImplement<global::go.gsrc_package.Getter<global::go.slice<global::go.@string>>, global::go.gsrc_package.Lister<global::go.@string>>(Ordinal = 2)]
 
         namespace go;
 
@@ -219,18 +218,36 @@ public class GenericSourceInterfaceAdapterTests
     }
 
     [TestMethod]
-    public void KnownIssueTwoClosedConversionsBetweenTheSameTwoGenericInterfacesCollidePinned()
+    public void EachClosedConversionBetweenTheSameTwoGenericInterfacesHasAnAdapterOfItsOwn()
     {
         (Compilation output, string generated) = Generate(ClosedPairPackageInfo);
 
-        Diagnostic[] collisions = output.GetDiagnostics()
-            .Where(diagnostic => diagnostic.Id == "CS0102" && diagnostic.GetMessage().Contains("GetterᴠLister"))
-            .ToArray();
+        using MemoryStream image = new();
+        EmitResult emitted = output.Emit(image);
 
-        Assert.IsTrue(collisions.Length > 0,
-            "expected CS0102 on GetterᴠLister: the two closed records compose one adapter name (if the pair now " +
-            "compiles, retire this pin and its Known issue):\n" +
-            string.Join("\n", output.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)) +
-            "\n" + generated);
+        Assert.IsTrue(emitted.Success, string.Join("\n", emitted.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)) + "\n" + generated);
+
+        Type package = Assembly.Load(image.ToArray()).GetType("go.gsrc_package")!;
+        Type lister = package.GetNestedType("Lister`1", BindingFlags.Public | BindingFlags.NonPublic)!;
+
+        foreach ((string name, string element) in new[] { ("GetterᴠLister", "IntPtr"), ("GetterᴠListerᴛ2", "string") })
+        {
+            Type? adapter = package.GetNestedType(name, BindingFlags.Public | BindingFlags.NonPublic);
+
+            Assert.IsNotNull(adapter, $"{name} is missing:\n{generated}");
+
+            Type implemented = adapter!.GetInterfaces().Single(type => type.IsGenericType && type.GetGenericTypeDefinition() == lister);
+            Assert.AreEqual(element, implemented.GetGenericArguments()[0].Name, $"{name} implements {implemented}");
+        }
+    }
+
+    // The converter writes the number. Without it the two records compose one class name.
+    [TestMethod]
+    public void WithoutItsNumberTheSecondClosedConversionRepeatsTheClassName()
+    {
+        (Compilation output, _) = Generate(ClosedPairPackageInfo.Replace("(Ordinal = 2)", ""));
+
+        Assert.IsTrue(output.GetDiagnostics().Any(diagnostic => diagnostic.Id == "CS0102" && diagnostic.GetMessage().Contains("GetterᴠLister")),
+            "expected CS0102 on GetterᴠLister");
     }
 }

@@ -101,7 +101,7 @@ internal static spanScanOwnership or⁔(/*this*/ ж<spanScanOwnership> Ꮡo, spa
     // would be implemented exactly as it is here, and since Or8 is
     // exclusively used in the runtime and a hot function, we want to keep
     // using its no-result version elsewhere for performance.
-    var o32 = @unsafe.Pointer.To<uint32>((@unsafe.Pointer)((uintptr)((uintptr)Ꮡo & ~(uintptr)0b11)));
+    var o32 = @unsafe.Pointer.To<uint32>(@unsafe.MoveTo(@unsafe.Number(@unsafe.Pointer.FromPinnedBox(Ꮡo), out var atᴛ1), (uintptr)(atᴛ1 & ~(uintptr)0b11)));
     var off = ((uintptr)((uintptr)Ꮡo & 0b11)) * 8;
     if (goarch.BigEndian) {
         off = 32 - off - 8;

@@ -4,10 +4,10 @@
 // list stayed in the name on both halves: a dotless argument declared `class clock_RealᴠNower<nint>`, making
 // `nint` a type PARAMETER, and a dotted one was cut inside the list (`clock_StampᴠID>`).
 //
-// Refuse-or-equal: one struct converted to TWO instantiations of one generic interface whose methods do not
-// mention T composes one class name twice and fails loudly at CS0102 (see docs/KnownIssues.md), the pointer
-// adapter's ruled behaviour. No arm here takes that shape, nor an interface VALUE of a closed generic source
-// interface converted to another interface (`var i Nower[int] = getter`), which is a separate known issue.
+// Not here: one struct converted to TWO instantiations of one generic interface whose methods do not mention T.
+// Its second adapter class takes a number, and the ClosedAdapterInstantiations row holds it. An interface VALUE of
+// a generic source interface converted to another interface (`var i Nower[int] = getter`) is held by the
+// ValueAdapterIfaceSourceGeneric row.
 package main
 
 import (

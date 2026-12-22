@@ -60,7 +60,7 @@ public unsafe class NativeBoxDereferenceCensusControlTests
         {
             // A value kind (B2a's population behind the reference floor) and a B2b struct: the two classes that still count.
             // This arm read Func<long, long> before the reference floor (NativeBoxReferenceFloorTests), which now refuses it.
-            _ = new NativeBox<@string>(memory).Value;
+            _ = new NativeBox<array<short>>(memory).Value;
             _ = new NativeBox<Unsized>(memory).Value;
 
             Assert.AreEqual((0L, 0L, 0L, 0L), NativeBoxDereferenceCensus.Snapshot());
@@ -97,8 +97,8 @@ public unsafe class NativeBoxDereferenceCensusControlTests
         }
     }
 
-    // B2a behind the reference floor: a pointee that is a value kind whose CLR form holds a reference (a string, an
-    // array value). A pointee that is ITSELF a reference (a func, a Go pointer) was B2a before the floor and is now
+    // B2a behind the reference floor: a pointee that is a value kind whose CLR form holds a reference, an array value. A
+    // string or a slice is one too, and the floor refuses it since 2026-12-22. A pointee that is ITSELF a reference (a func, a Go pointer) was B2a before the floor and is now
     // refused before the census, by APointeeThatIsItselfAReferenceIsRefusedAndNotCounted below.
     [TestMethod]
     public void AValueKindPointeeThatHoldsAReferenceIsB2a()
@@ -110,16 +110,12 @@ public unsafe class NativeBoxDereferenceCensusControlTests
         try
         {
             long counter = NativeBoxDereferenceCensus.Snapshot().b2a;
-            long text = NativeBoxDereferenceCensus.Rows("B2a", "kind=String", "T=go.string", "source=none");
             long array = NativeBoxDereferenceCensus.Rows("B2a", "kind=Array", "T=go.array<System.Int16>", "source=none");
-
-            _ = new NativeBox<@string>(memory).Value;
 
             // An array VALUE: Go has its elements inline, the CLR form holds them by reference. Counted here by kind.
             _ = new NativeBox<array<short>>(memory).Value;
 
-            Assert.AreEqual(counter + 2, NativeBoxDereferenceCensus.Snapshot().b2a);
-            Assert.AreEqual(text + 1, NativeBoxDereferenceCensus.Rows("B2a", "kind=String", "T=go.string", "source=none"));
+            Assert.AreEqual(counter + 1, NativeBoxDereferenceCensus.Snapshot().b2a);
             Assert.AreEqual(array + 1, NativeBoxDereferenceCensus.Rows("B2a", "kind=Array", "T=go.array<System.Int16>", "source=none"));
         }
         finally
@@ -146,6 +142,10 @@ public unsafe class NativeBoxDereferenceCensusControlTests
 
             PanicException refusedFunc = Assert.ThrowsException<PanicException>(() => _ = new NativeBox<Func<long, long>>(memory).Value);
             PanicException refusedPointer = Assert.ThrowsException<PanicException>(() => _ = new NativeBox<ж<long>>(memory).Value);
+
+            // A string or a slice holds one: the words there are its header's, and golib's struct is not a header.
+            Assert.ThrowsException<PanicException>(() => _ = new NativeBox<@string>(memory).Value);
+            Assert.ThrowsException<PanicException>(() => _ = new NativeBox<go.slice<long>>(memory).Value);
 
             // unsafe.Pointer over C memory (no source): the cgo void* field, refused like every other reference.
             PanicException refusedWord = Assert.ThrowsException<PanicException>(() => _ = new NativeBox<@unsafe.Pointer>(memory).Value);
@@ -236,13 +236,13 @@ public unsafe class NativeBoxDereferenceCensusControlTests
         {
             // A value kind: this arm read Func<int> before the reference floor, which now refuses it.
             object source = new StandardBox<long>(1);
-            long retained = NativeBoxDereferenceCensus.Rows("B2a", "kind=String", "T=go.string", "source=retained");
-            long none = NativeBoxDereferenceCensus.Rows("B2a", "kind=String", "T=go.string", "source=none");
+            long retained = NativeBoxDereferenceCensus.Rows("B2a", "kind=Array", "T=go.array<System.Int16>", "source=retained");
+            long none = NativeBoxDereferenceCensus.Rows("B2a", "kind=Array", "T=go.array<System.Int16>", "source=none");
 
-            _ = new NativeBox<@string>(memory, retainedSource: source).Value;
+            _ = new NativeBox<array<short>>(memory, retainedSource: source).Value;
 
-            Assert.AreEqual(retained + 1, NativeBoxDereferenceCensus.Rows("B2a", "kind=String", "T=go.string", "source=retained"));
-            Assert.AreEqual(none, NativeBoxDereferenceCensus.Rows("B2a", "kind=String", "T=go.string", "source=none"));
+            Assert.AreEqual(retained + 1, NativeBoxDereferenceCensus.Rows("B2a", "kind=Array", "T=go.array<System.Int16>", "source=retained"));
+            Assert.AreEqual(none, NativeBoxDereferenceCensus.Rows("B2a", "kind=Array", "T=go.array<System.Int16>", "source=none"));
         }
         finally
         {
