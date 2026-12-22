@@ -3763,6 +3763,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckSystemCertVerify() => CheckTarget("SystemCertVerify");
 
     [TestMethod]
+    public void CheckSystemCollidingGenericName() => CheckTarget("SystemCollidingGenericName");
+
+    [TestMethod]
     public void CheckSystemCollidingTypeName() => CheckTarget("SystemCollidingTypeName");
 
     [TestMethod]

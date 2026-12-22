@@ -3692,6 +3692,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckSystemCertVerify() => CheckTarget("SystemCertVerify");
 
     [TestMethod]
+    public void CheckSystemCollidingGenericName() => CheckTarget("SystemCollidingGenericName");
+
+    [TestMethod]
     public void CheckSystemCollidingTypeName() => CheckTarget("SystemCollidingTypeName");
 
     [TestMethod]

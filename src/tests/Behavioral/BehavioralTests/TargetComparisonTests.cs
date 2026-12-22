@@ -3766,6 +3766,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckSystemCertVerify() => CheckTarget("SystemCertVerify");
 
     [TestMethod]
+    public void CheckSystemCollidingGenericName() => CheckTarget("SystemCollidingGenericName");
+
+    [TestMethod]
     public void CheckSystemCollidingTypeName() => CheckTarget("SystemCollidingTypeName");
 
     [TestMethod]

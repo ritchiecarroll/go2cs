@@ -488,12 +488,12 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 	}
 
 	// openGenericTypeofRef qualifies the type name inside an open-generic record name (`typeof(sliceIter<>)`) the way
-	// every other local record type is qualified, keeping the unbound argument list as written.
+	// every other local record type is qualified. The unbound argument list goes with it: its commas are the arity that
+	// tells a declared `Action[T]` from the framework's delegates (qualifySystemCollidingLocalTypeRefs).
 	openGenericTypeofRef := func(record string) string {
 		inner := strings.TrimSuffix(strings.TrimPrefix(record, openGenericImplementRecordPrefix), ")")
-		base, args, _ := strings.Cut(inner, "<")
 
-		return openGenericImplementRecordPrefix + qualifyLocalTypeRef(base) + "<" + args + ")"
+		return openGenericImplementRecordPrefix + qualifyLocalTypeRef(inner) + ")"
 	}
 
 	// Handle interface implementations
