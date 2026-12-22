@@ -39,7 +39,10 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(Hist<>), typeof(Aggregation))]
+[assembly: GoImplement(typeof(Labeled<>), typeof(Named))]
 [assembly: GoImplement(typeof(Labeled<>), typeof(Named), Promoted = true)]
+[assembly: GoImplement(typeof(Pipe<,>), typeof(Closer))]
 [assembly: GoImplement(typeof(Pipe<,>), typeof(Closer), Promoted = true)]
 // </InterfaceImplementations>
 

@@ -204,7 +204,7 @@ internal static void main() {
     boxlib.Tagged<bool> tb = new boxlib_SameᴠTagged(new boxlib.Same<@string, bool>(S: "t2"));
     fmt.Println(ti.Tag(), tb.Tag());
 
-    boxlib.Getter<slice<nint>> gi = new boxlib_IntsᴠGetter(new boxlib.Ints(V: [1, 2]));
+    boxlib.Getter<slice<nint>> gi = new boxlib.Ints(V: [1, 2]);
     boxlib.Getter<slice<@string>> gs = new boxlib_StringsжGetter(Ꮡ(new boxlib.Strings(V: ["x"])));
     lister<nint> li = boxlib_Getterᴠlisterᴛ2.ᐧFrom(gi);
     lister<@string> ls = boxlib_Getterᴠlister.ᐧFrom(gs);

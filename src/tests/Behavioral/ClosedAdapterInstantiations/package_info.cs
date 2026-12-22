@@ -48,7 +48,6 @@ using static go.main_package;
 [assembly: GoImplement<go.ClosedAdapterInstantiations.boxlib_package.Fixed<nint>, go.ClosedAdapterInstantiations.boxlib_package.Conv<nint, nint>>(Pointer = true, Ordinal = 2)]
 [assembly: GoImplement<go.ClosedAdapterInstantiations.boxlib_package.Getter<slice<@string>>, lister<@string>>]
 [assembly: GoImplement<go.ClosedAdapterInstantiations.boxlib_package.Getter<slice<nint>>, lister<nint>>(Ordinal = 2)]
-[assembly: GoImplement<go.ClosedAdapterInstantiations.boxlib_package.Ints, go.ClosedAdapterInstantiations.boxlib_package.Getter<slice<nint>>>]
 [assembly: GoImplement<go.ClosedAdapterInstantiations.boxlib_package.Plain, go.ClosedAdapterInstantiations.boxlib_package.Tagged<bool>>]
 [assembly: GoImplement<go.ClosedAdapterInstantiations.boxlib_package.Plain, go.ClosedAdapterInstantiations.boxlib_package.Tagged<nint>>(Ordinal = 2)]
 [assembly: GoImplement<go.ClosedAdapterInstantiations.boxlib_package.Same<@string, bool>, go.ClosedAdapterInstantiations.boxlib_package.Tagged<bool>>]
