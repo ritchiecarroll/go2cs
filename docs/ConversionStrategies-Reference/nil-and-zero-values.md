@@ -290,6 +290,10 @@ and any `**T` slot (`atomic.Pointer[*T]`), all present in the corpus. (Guarded b
 distinct `new(any)` sentinels, a pointer to a nil `*int`, and the genuinely-nil slot, output-compared
 vs `go run`. Before the fix the guard panics with a nil-pointer dereference on its second line.)
 
+`CompareAndSwap` compares Go pointers, not boxes: `&nodes[1]` written twice is one pointer and two `ж<T>` objects, and
+so is a pointer converted twice. The exchange itself compares references, so when it finds another box of the same
+pointer (`ж<T>`'s `==`) it is made again with the box it read. <!-- 2026-12-22, C1's probe of the converted array pointer for COORD: `p.Store(&nodes[1]); p.CompareAndSwap(&nodes[1], nil)` returned false and swapped nothing, so `for !p.CompareAndSwap(&nodes[1], x) {}` never ended. The same for `(*int)(n)`, `(*T2)(p)` and an array's converted pointer; a loop that passes the pointer it loaded was right. The CompareAndSwapPointer arms of doc_impl.cs compared pointers already. Guarded by the same row's "cas" lines and its free list. -->
+
 `(*T)(nil)` conversion **expressions** are where the canonical instance is *minted*, and pointer
 locals, parameters and fields keep plain `null` — their statically-typed world never needs the
 type carried. The type is carried where it becomes observable instead: at the **boundary into

@@ -1196,6 +1196,90 @@ build does. Guarded by the `WitnessDynCrossAssembly`, `WitnessDeclIntrinsic`, `W
 `TestShapeWitnessUnnamedConstraintForward`, `TestShapeWitnessNamedPointerMethodIsIntrinsic` and
 `TestShapeWitnessTestVariantPairsNameProductionsWitness` in `shapeWitness_test.go`.
 
+### A value whose C# type cannot implement the constraint takes a pair witness
+
+Go checks a method constraint against the type argument's method set alone. A C# `where S : fmt.Stringer` clause needs
+the type argument to name the interface, and two kinds of value cannot: a func type, which converts to a delegate, and
+a value type of another package, whose assembly was compiled without knowing the constraint. A generic of the package
+being converted is therefore witnessed wherever some call or type in the package gives it such a value, whatever its
+signature:
+
+<!-- source: src/tests/Behavioral/ValueTypeMethodConstraint/main.go:100-105 -->
+```go
+func total[S Server](v int, ss ...S) (sum int) {
+	for _, s := range ss {
+		sum += s.Serve(v)
+	}
+	return
+}
+```
+
+<!-- source: src/tests/Behavioral/ValueTypeMethodConstraint/main.cs.target:179-190 -->
+```csharp
+internal static nint /*sum*/ total<S, SΔServer>(nint v, params variadic<S> ssʗp)
+    where SΔServer : struct, ServerΔshape<S>
+{
+    nint sum = default;
+    var ss = ssʗp.sslice();
+
+    foreach (var (_, s) in range(ss)) {
+        sum += SΔServer.Serve(s, v);
+    }
+    return sum;
+}
+```
+
+`S` stays the value's own C# type, so `%T`, a type switch on `any(s)`, a map key and a `[]S` are Go's. The pair is a
+value pair, named `E`, `ᴠ` and the interface, and its members call the type's own methods:
+
+<!-- source: src/tests/Behavioral/ValueTypeMethodConstraint/main.cs.target:233 -->
+```csharp
+    fmt.Println(same(h)(2), total<HandlerFunc, HandlerFuncᴠServerΔshape>(3, h, h), total<HandlerFunc, HandlerFuncᴠServerΔshape>(1));
+```
+
+<!-- source: src/tests/Behavioral/ValueTypeMethodConstraint/package_info.cs:140 -->
+```csharp
+    public readonly partial struct HandlerFuncᴠServerΔshape : ServerΔshape<HandlerFunc> { public static nint Serve(HandlerFunc self, nint p0) => self.Serve(p0); }
+```
+
+A type argument whose C# type does implement the interface takes the open witness of the same call
+(`EqualerΔshapeOf<own, own>`), and a pointer its pointer pair. A generic func type has one generic pair for all its
+instances (`PipeᴠdoesΔshape<nint>`). A generic that no call gives such a value keeps its nominal clause and its text.
+
+A generic of ANOTHER package that carries a witness already takes that package's dynamic witness
+(`lib.Set<time.Duration, lib.fmtꓸStringerΔshapeDyn<time.Duration>>`). One that does not was compiled with a nominal
+clause, and no caller can add a witness parameter to it. An interface satisfies its own constraint, in Go and in C#, so
+the call is converted as the Go call `lib.Describe[fmt.Stringer](time.Second)` is. The value goes in through its value
+adapter, a `[]S` as a new slice of adapters, and a result of type `S` is asserted back:
+
+<!-- source: src/tests/Behavioral/ForeignValueTypeConstraint/main.go:26 -->
+```go
+	fmt.Println(lib.Describe(time.Second), lib.Describe(own(2)), lib.Describe(time.Monday))
+```
+
+<!-- source: src/tests/Behavioral/ForeignValueTypeConstraint/main.cs.target:23 -->
+```csharp
+    fmt.Println(lib.Describe<fmt.Stringer>(new time_DurationᴠStringer(time.Second)), lib.Describe((own)2), lib.Describe<fmt.Stringer>(new time_WeekdayᴠStringer(time.Monday)));
+```
+
+<!-- source: src/tests/Behavioral/ForeignValueTypeConstraint/main.go:30 -->
+```go
+	a, b, s := lib.Both(time.Second, time.Hour)
+```
+
+<!-- source: src/tests/Behavioral/ForeignValueTypeConstraint/main.cs.target:27 -->
+```csharp
+    var (a, b, s) = (lib.Both<fmt.Stringer>(new time_DurationᴠStringer(time.Second), new time_DurationᴠStringer(time.Hour)) switch { var ᴛr => (ᴛr.Item1._<time.Duration>(), ᴛr.Item2._<time.Duration>(), ᴛr.Item3) });
+```
+
+golib reads through a value adapter wherever a program asks for the value's own type, so the callee's body answers as in
+Go as long as it only passes its `S` values on. The converter reads that body, and leaves the call alone where the body
+names `S` itself (`var s S`, `make([]S, n)`, `any(x).(S)`) or hands `S` to a generic that does: the interface would
+answer differently there. Such a call does not build
+([Known issues](../KnownIssues.md#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build)).
+Guarded by the `ValueTypeMethodConstraint` and `ForeignValueTypeConstraint` behavioral tests (output-compared vs Go) and
+`shapeWitnessValuePair_test.go`.
+
 ### A generic type's pointer-core parameter that no witness carries is cast through `object`
 
 A generic NAMED type erases its pointer-core parameter only where a shape witness is placed. Under an inline
@@ -3866,8 +3950,8 @@ public static T Zero<K, T>(this ref Table<K, T> t) {
 }
 …
 public static (T, bool) Get<K, T>(this ref Table<K, T> t, K k) {
-    var (v, ok) = t.m[k, builtin.GoZero<T>, ꟷ];
-    return (v.ΔCopy(), ok);
+    var (v, ok) = t.m[k, builtin.GoZero<T>, ꟷ].ΔCopy();
+    return (v, ok);
 }
 …
 public static (T, bool) GetCell<K, T>(this ref Table<K, T> t, K k) {

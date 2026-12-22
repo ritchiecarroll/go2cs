@@ -643,8 +643,7 @@ internal static void testClientRedirectUseResponse(ж<testing.T> t, testMode mod
     if (res.StatusCode != StatusFound) {
         t.Errorf("status = %d; want %d", res.StatusCode, (nint)(StatusFound));
     }
-    var resʗ1 = res;
-    deferᶠ(resʗ1.Body.Close, ref ᒐ);
+    deferᶠ(res.Body.Close, ref ᒐ);
     (var slurp, err) = io.ReadAll(res.Body);
     if (err != nil) {
         t.Fatal(err);
@@ -1250,8 +1249,7 @@ internal static void testResponseSetsTLSConnectionState(ж<testing.T> t, testMod
     if (err != nil) {
         t.Fatal(err);
     }
-    var resʗ1 = res;
-    deferᶠ(resʗ1.Body.Close, ref ᒐ);
+    deferᶠ(res.Body.Close, ref ᒐ);
     if (res.TLS == nil) {
         t.Fatal(responseDidnTSetTlsˢ);
     }
@@ -1363,8 +1361,7 @@ internal static void testEmptyPasswordAuth(ж<testing.T> t, testMode mode) { GoF
     if (err != nil) {
         t.Fatal(err);
     }
-    var respʗ1 = resp;
-    deferᶠ(respʗ1.Body.Close, ref ᒐ);
+    deferᶠ(resp.Body.Close, ref ᒐ);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -1934,8 +1931,7 @@ internal static void testClientCopyHeadersOnRedirect(ж<testing.T> t, testMode m
     if (err != nil) {
         t.Fatal(err);
     }
-    var resʗ1 = res;
-    deferᶠ(resʗ1.Body.Close, ref ᒐ);
+    deferᶠ(res.Body.Close, ref ᒐ);
     if (res.StatusCode != 200) {
         t.Fatal(res.Status);
     }
@@ -2009,8 +2005,7 @@ internal static void testClientStripHeadersOnRepeatedRedirect(ж<testing.T> t, t
     if (err != nil) {
         t.Fatal(err);
     }
-    var resʗ1 = res;
-    deferᶠ(resʗ1.Body.Close, ref ᒐ);
+    deferᶠ(res.Body.Close, ref ᒐ);
     if (res.Header.Get(xDoneˢ) != "true"u8) {
         t.Fatalf("response missing expected header: X-Done=true");
     }
@@ -2058,8 +2053,7 @@ internal static void testClientStripHeadersOnPostToGetRedirect(ж<testing.T> t, 
     if (err != nil) {
         t.Fatal(err);
     }
-    var resʗ1 = res;
-    deferᶠ(resʗ1.Body.Close, ref ᒐ);
+    deferᶠ(res.Body.Close, ref ᒐ);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Issue 22233: copy host when Client follows a relative redirect.
@@ -2148,8 +2142,7 @@ internal static void testClientCopyHostOnRedirect(ж<testing.T> t, testMode mode
     if (err != nil) {
         t.Fatal(err);
     }
-    var respʗ1 = resp;
-    deferᶠ(respʗ1.Body.Close, ref ᒐ);
+    deferᶠ(resp.Body.Close, ref ᒐ);
     if (resp.StatusCode != 200) {
         t.Fatal(resp.Status);
     }
@@ -2257,8 +2250,7 @@ internal static void testClientAltersCookiesOnRedirect(ж<testing.T> t, testMode
     if (err != nil) {
         t.Fatal(err);
     }
-    var resʗ1 = res;
-    deferᶠ(resʗ1.Body.Close, ref ᒐ);
+    deferᶠ(res.Body.Close, ref ᒐ);
     if (res.StatusCode != 200) {
         t.Fatal(res.Status);
     }

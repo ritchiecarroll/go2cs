@@ -1052,7 +1052,7 @@ internal static StructField /*f*/ Field⁔(/*this*/ ref structType t, nint i) {
     // which do not appear to support read-only data.
     if (i < 256 && runtime.GOOS != "js"u8 && runtime.GOOS != "wasip1"u8) {
         var staticuint64s = getStaticuint64s();
-        @unsafe.Pointer pΔ1 = @unsafe.Pointer.FromPinnedBox(Ꮡ(staticuint64s.Value).at<uint64>(i));
+        @unsafe.Pointer pΔ1 = @unsafe.Pointer.FromPinnedBox(staticuint64s.at<uint64>(i));
         if (/* unsafe.Sizeof(int(0)) */ (uintptr)8 == 4 && goarch.BigEndian) {
             pΔ1 = @unsafe.Add(pΔ1, 4);
         }

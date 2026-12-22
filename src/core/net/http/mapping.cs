@@ -52,18 +52,18 @@ internal static (V v, bool found) find⁔<K, V>(/*this*/ ж<mapping<K, V>> Ꮡh,
     ref var h = ref Ꮡh.DerefOrNull();
 
     if (Ꮡh == nil) {
-        return (v.ΔCopy(), false);
+        return (v, false);
     }
     if (h.m != nil) {
-        (v, found) = h.m[k, builtin.GoZero<V>, ꟷ];
-        return (v.ΔCopy(), found);
+        (v, found) = h.m[k, builtin.GoZero<V>, ꟷ].ΔCopy();
+        return (v, found);
     }
     foreach (var (_, e) in range(h.s)) {
         if (AreEqual(e.key, k)) {
             return (e.value.ΔCopy(), true);
         }
     }
-    return (v.ΔCopy(), false);
+    return (v, false);
 }
 
 // eachPair calls f for each pair in the mapping.

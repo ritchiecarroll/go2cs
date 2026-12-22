@@ -184,11 +184,10 @@ func rewriteDerefFieldAddressOperands(file *ast.File, fset *token.FileSet, pkg *
 
 // rewriteDerefFieldAddressPath rewrites the explicit dereferences and addresses on one address operand's path, records
 // each rewritten selector in info and returns them; addressesOnly leaves a dereference as it is. An index of a
-// dereferenced pointer to an array under a field, `(*ap)[1].base.inner`, is the pointer's index, `ap[1].base.inner`
-// (derefArrayIndexBase).
+// dereferenced pointer to an array, `(*ap)[1][0]` or `(*ap)[1].base.inner`, is the pointer's index, `ap[1][0]` and
+// `ap[1].base.inner` (derefArrayIndexBase).
 func rewriteDerefFieldAddressPath(operand ast.Expr, addressesOnly bool, fset *token.FileSet, pkg *types.Package, info *types.Info) []derefFieldAddressSite {
 	var sites []derefFieldAddressSite
-	underField := false
 
 	for operand != nil {
 		switch path := operand.(type) {
@@ -215,10 +214,9 @@ func rewriteDerefFieldAddressPath(operand ast.Expr, addressesOnly bool, fset *to
 				}
 			}
 
-			underField = fieldSelection(path, info)
 			operand = ast.Unparen(path.X)
 		case *ast.IndexExpr:
-			if base, ok := derefArrayIndexBase(path, info); ok && underField && !addressesOnly {
+			if base, ok := derefArrayIndexBase(path, info); ok && !addressesOnly {
 				path.X = base
 			}
 
@@ -234,9 +232,11 @@ func rewriteDerefFieldAddressPath(operand ast.Expr, addressesOnly bool, fset *to
 }
 
 // derefArrayIndexBase answers the pointer an index dereferences explicitly, `ap` of `(*ap)[1]`, when it points to an
-// array: Go indexes the pointer itself, `ap[1]`, to the same element. Under a field the explicit form broke the ref
-// chain at the dereference, `Ꮡ((ap.Value)[1].@base).Ꮡinner`, a box over a COPY of the element's field, so a write
-// through the path was lost; `ap[1]` reaches the element in place. The array may be a type parameter's core array, `p *A`
+// array: Go indexes the pointer itself, `ap[1]`, to the same element. The explicit form took the element's address off
+// the dereferenced value: `&(*ap)[1][0]` was `Ꮡ(ap.Value)[1].at<nint>(0)`, an index of a box (CS0021); `&(*ap)[1]` was
+// `Ꮡ(ap.Value).at<nint>(1)`, a box over a COPY of the array, whose elements a defined array type makes in that copy when
+// it has none yet, so a write through the address was lost; and under a field it was `Ꮡ((ap.Value)[1].@base).Ꮡinner`, a
+// box over a copy of the element's field. `ap[1]` reaches the element in place. The array may be a type parameter's core array, `p *A`
 // with `[A ~[2]T]`, and the pointer a type parameter's core pointer, `[P ~*[2]T]`. A pointer to a slice indexes only
 // through the dereference, and keeps its form.
 func derefArrayIndexBase(index *ast.IndexExpr, info *types.Info) (ast.Expr, bool) {
@@ -275,17 +275,9 @@ func derefArrayIndexBase(index *ast.IndexExpr, info *types.Info) (ast.Expr, bool
 	return star.X, true
 }
 
-// fieldSelection reports whether selector selects a field.
-func fieldSelection(selector *ast.SelectorExpr, info *types.Info) bool {
-	selection, ok := info.Selections[selector]
-
-	return ok && selection.Kind() == types.FieldVal
-}
-
 // derefOnFieldPath reports whether an address operand's path holds a field selected off an explicit dereference, or an
-// index of a dereferenced pointer to an array under a field, that rewriteDerefFieldAddressPath would rewrite.
+// index of a dereferenced pointer to an array, that rewriteDerefFieldAddressPath would rewrite.
 func derefOnFieldPath(operand ast.Expr, info *types.Info) bool {
-	underField := false
 
 	for operand != nil {
 		switch path := operand.(type) {
@@ -296,10 +288,9 @@ func derefOnFieldPath(operand ast.Expr, info *types.Info) bool {
 				}
 			}
 
-			underField = fieldSelection(path, info)
 			operand = ast.Unparen(path.X)
 		case *ast.IndexExpr:
-			if _, ok := derefArrayIndexBase(path, info); ok && underField {
+			if _, ok := derefArrayIndexBase(path, info); ok {
 				return true
 			}
 

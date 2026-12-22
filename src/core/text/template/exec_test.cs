@@ -156,70 +156,70 @@ internal static void initᴛtVal() {
     var evalᴛ7 = newString("a string");
     var evalᴛ8 = newIntSlice(21, 22, 23);
     var evalᴛ9 = newUnsafePointer(23);
-    var (ᴛ1, ᴛ2) = New("x").Parse("test template");
+        var (ᴛ1, ᴛ2) = New("x").Parse("test template");
     tVal = Ꮡ(new T(
-    True: true,
-    I: 17,
-    U16: 16,
-    X: "x",
-    S: "xyz",
-    U: Ꮡ(new U("v")),
-    V0: new V(6666),
-    V1: Ꮡ(new V(7777)), // leave V2 as nil
-    W0: new W(888),
-    W1: Ꮡ(new W(999)), // leave W2 as nil
-    SI: [3, 4, 5],
-    SICap: evalᴛ1,
-    AI: array<nint>([3, 4, 5]),
-    PAI: Ꮡ(array<nint>([3, 4, 5])),
-    SB: [true, false],
-    MSI: new map<@string, nint>{["one"] = 1, ["two"] = 2, ["three"] = 3},
-    MSIone: new map<@string, nint>{["one"] = 1},
-    MXI: new map<any, nint>{[(@string)"one"] = 1},
-    MII: new map<nint, nint>{[1] = 1},
-    MI32S: new map<int32, @string>{[1] = "one", [2] = "two"},
-    MI64S: new map<int64, @string>{[2] = "i642", [3] = "i643"},
-    MUI32S: new map<uint32, @string>{[2] = "u322", [3] = "u323"},
-    MUI64S: new map<uint64, @string>{[2] = "ui642", [3] = "ui643"},
-    MI8S: new map<int8, @string>{[2] = "i82", [3] = "i83"},
-    MUI8S: new map<uint8, @string>{[2] = "u82", [3] = "u83"},
-    SMSI: [
-        new map<@string, nint>{["one"] = 1, ["two"] = 2},
-        new map<@string, nint>{["eleven"] = 11, ["twelve"] = 12}
-    ],
-    Empty1: (nint)3,
-    Empty2: (@string)"empty2",
-    Empty3: slice<nint>([7, 8]),
-    Empty4: evalᴛ2,
-    NonEmptyInterface: new template_internal_test_package.TжI(evalᴛ3),
-    NonEmptyInterfacePtS: ᏑsiVal,
-    NonEmptyInterfaceTypedNil: new template_internal_test_package.TжI(((ж<T>)nil)),
-    Str: new template_test_package.bytes_BufferжStringer(evalᴛ4),
-    Err: evalᴛ5,
-    PI: evalᴛ6,
-    PS: evalᴛ7,
-    PSI: evalᴛ8,
-    UPI: evalᴛ9,
-    BinaryFunc: [GoFunc("init.func2")] (@string a, @string b) => fmt.Sprintf("[%s=%s]"u8, a, b),
-    VariadicFunc: [GoFunc("init.func3")] (params ꓸꓸꓸstring sʗp) => {
-        var s = sʗp.slice();
-        return fmt.Sprint("<", strings.Join(s, "+"), ">");
-    },
-    VariadicFuncInt: [GoFunc("init.func4")] (nint a, params ꓸꓸꓸstring sʗp) => {
-        var s = sʗp.slice();
-        return fmt.Sprint(a, "=<", strings.Join(s, "+"), ">");
-    },
-    NilOKFunc: [GoFunc("init.func5")] (ж<nint> s) => s == nil,
-    ErrFunc: [GoFunc("init.func6")] () => ("bla", default),
-    PanicFunc: [GoFunc("init.func7")] () => {
-        throw panic("test panic");
-    },
-    TooFewReturnCountFunc: [GoFunc("init.func8")] () => {
-    },
-    TooManyReturnCountFunc: [GoFunc("init.func9")] () => ("", default, 0),
-    InvalidReturnTypeFunc: [GoFunc("init.func10")] () => ("", false),
-    Tmpl: Must(ᴛ1, ᴛ2) // "x" is the value of .X
-));
+        True: true,
+        I: 17,
+        U16: 16,
+        X: "x",
+        S: "xyz",
+        U: Ꮡ(new U("v")),
+        V0: new V(6666),
+        V1: Ꮡ(new V(7777)), // leave V2 as nil
+        W0: new W(888),
+        W1: Ꮡ(new W(999)), // leave W2 as nil
+        SI: [3, 4, 5],
+        SICap: evalᴛ1,
+        AI: array<nint>([3, 4, 5]),
+        PAI: Ꮡ(array<nint>([3, 4, 5])),
+        SB: [true, false],
+        MSI: new map<@string, nint>{["one"] = 1, ["two"] = 2, ["three"] = 3},
+        MSIone: new map<@string, nint>{["one"] = 1},
+        MXI: new map<any, nint>{[(@string)"one"] = 1},
+        MII: new map<nint, nint>{[1] = 1},
+        MI32S: new map<int32, @string>{[1] = "one", [2] = "two"},
+        MI64S: new map<int64, @string>{[2] = "i642", [3] = "i643"},
+        MUI32S: new map<uint32, @string>{[2] = "u322", [3] = "u323"},
+        MUI64S: new map<uint64, @string>{[2] = "ui642", [3] = "ui643"},
+        MI8S: new map<int8, @string>{[2] = "i82", [3] = "i83"},
+        MUI8S: new map<uint8, @string>{[2] = "u82", [3] = "u83"},
+        SMSI: [
+            new map<@string, nint>{["one"] = 1, ["two"] = 2},
+            new map<@string, nint>{["eleven"] = 11, ["twelve"] = 12}
+        ],
+        Empty1: (nint)3,
+        Empty2: (@string)"empty2",
+        Empty3: slice<nint>([7, 8]),
+        Empty4: evalᴛ2,
+        NonEmptyInterface: new template_internal_test_package.TжI(evalᴛ3),
+        NonEmptyInterfacePtS: ᏑsiVal,
+        NonEmptyInterfaceTypedNil: new template_internal_test_package.TжI(((ж<T>)nil)),
+        Str: new template_test_package.bytes_BufferжStringer(evalᴛ4),
+        Err: evalᴛ5,
+        PI: evalᴛ6,
+        PS: evalᴛ7,
+        PSI: evalᴛ8,
+        UPI: evalᴛ9,
+        BinaryFunc: [GoFunc("init.func2")] (@string a, @string b) => fmt.Sprintf("[%s=%s]"u8, a, b),
+        VariadicFunc: [GoFunc("init.func3")] (params ꓸꓸꓸstring sʗp) => {
+            var s = sʗp.slice();
+            return fmt.Sprint("<", strings.Join(s, "+"), ">");
+        },
+        VariadicFuncInt: [GoFunc("init.func4")] (nint a, params ꓸꓸꓸstring sʗp) => {
+            var s = sʗp.slice();
+            return fmt.Sprint(a, "=<", strings.Join(s, "+"), ">");
+        },
+        NilOKFunc: [GoFunc("init.func5")] (ж<nint> s) => s == nil,
+        ErrFunc: [GoFunc("init.func6")] () => ("bla", default),
+        PanicFunc: [GoFunc("init.func7")] () => {
+            throw panic("test panic");
+        },
+        TooFewReturnCountFunc: [GoFunc("init.func8")] () => {
+        },
+        TooManyReturnCountFunc: [GoFunc("init.func9")] () => ("", default, 0),
+        InvalidReturnTypeFunc: [GoFunc("init.func10")] () => ("", false),
+        Tmpl: Must(ᴛ1, ᴛ2) // "x" is the value of .X
+    ));
 }
 
 internal static slice<ж<T>> tSliceOfNil = [default];
@@ -2219,7 +2219,7 @@ public static void TestIssue43065(ж<testing.T> t) {
     var (ᴛ15, ᴛ16) = New(""u8).Parse(rangeEndˢ);
     var tmp = Must(ᴛ15, ᴛ16);
     var ch = new channel/*<-*/<nint>(0, GoChanDir.Send);
-    var err = tmp.Execute(new template_test_package.bytes_BufferжWriter(Ꮡb), ch);
+    var err = tmp.Execute(new template_test_package.bytes_BufferжWriter(Ꮡb), ch.AsSendOnly());
     if (err == nil) {
         t.Error(expectedErrGotNilˢ);
     } else if (!strings.Contains(err.Error(), rangeOverSendOnlyChannelˢ)) {
