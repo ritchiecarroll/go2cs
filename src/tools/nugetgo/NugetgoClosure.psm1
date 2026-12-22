@@ -20,19 +20,28 @@ function Get-NugetgoRestoredClosure([string]$PackagesFolder) {
     return $restored
 }
 
+. (Join-Path $PSScriptRoot '../../_nugetfeed.ps1')
+
 <#
 .SYNOPSIS
     nuget.org's published versions of a package (its flat container), or an empty list when it publishes none.
+    -Client is the HTTP client to ask with; the tests pass one that answers from a script.
 #>
-function Get-NugetgoPublishedVersions([string]$Id) {
+function Get-NugetgoPublishedVersions([string]$Id, [System.Net.Http.HttpClient]$Client) {
+    $own = $null
+    if (-not $Client) { $Client = $own = New-Object System.Net.Http.HttpClient -Property @{ Timeout = [TimeSpan]::FromSeconds(60) } }
     try {
-        $index = Invoke-RestMethod -Uri "https://api.nuget.org/v3-flatcontainer/$($Id.ToLowerInvariant())/index.json" -TimeoutSec 60
-        return @($index.versions)
+        $response = Get-GoNuGetFeedResponse $Client "https://api.nuget.org/v3-flatcontainer/$($Id.ToLowerInvariant())/index.json"
+        try {
+            $status = [int]$response.StatusCode
+            if ($status -eq 404) { return @() }
+            if ($status -ne 200) { throw "it answered $status" }
+            return @(($response.Content.ReadAsStringAsync().GetAwaiter().GetResult() | ConvertFrom-Json).versions)
+        }
+        finally { $response.Dispose() }
     }
-    catch {
-        if ($_.Exception.Response -and [int]$_.Exception.Response.StatusCode -eq 404) { return @() }
-        throw "could not read nuget.org's published versions of ${Id}: $($_.Exception.Message)"
-    }
+    catch { throw "could not read nuget.org's published versions of ${Id}: $($_.Exception.Message)" }
+    finally { if ($own) { $own.Dispose() } }
 }
 
 <#

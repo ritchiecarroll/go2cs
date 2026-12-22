@@ -39,7 +39,13 @@ a genuine dependency graph:
 mkdir colordemo
 cd colordemo
 go mod init example.com/colordemo
+go mod edit -go=1.26
 ```
+
+`go mod init` can write the version of the Go you have installed into `go.mod`, and go2cs refuses a module whose `go`
+line names a newer Go than the one it converts with. The last command sets that line to Go 1.26.
+<!-- C5, 2026-12-21, linux-x64, Go 1.27.5: `go mod init` wrote `go 1.27.5` and the conversion was refused; with
+     `go mod edit -go=1.26` steps 1-4 passed (5 of 5 packages, build 0 warnings, run output as expected). -->
 
 Create `main.go` with this content (`go mod tidy` needs a real source file — with none present it
 reports `warning: "all" matched no packages`):
@@ -146,6 +152,9 @@ Where Go's own semantics draw a C# warning in one file (a local whose every use 
 package variable nothing writes), an `.editorconfig` beside that `.csproj` turns it off for that file only
 ([Conversion Strategies](ConversionStrategies.md#package-conversion)).
 
+A `Package license is unspecified` warning matters only if you publish that converted module as a NuGet package. The
+converted code builds and runs without a license setting.
+
 On Linux, converting `golang.org/x/sys/unix` prints a run of `warning GO2CS2009` lines and one `unsafe.Sizeof`
 warning; on Windows, `golang.org/x/sys/windows` prints a run of `warning GO2CS2009` lines and three `unsafe.Sizeof`
 warnings. They are expected: the program still builds and runs as Go's does
@@ -216,13 +225,15 @@ dotnet run -c Debug
      is go.lib's buildTransitive/go.lib.rollforward.targets (c6a1b0761e, split out 2026-11-25), not yet published.
      docs/phase4/DATA-net11-sdk-usability.md. -->
 
-The build output lands under `csharp/.artifacts/bin/`, where a native launcher is built beside the
+The build output lands under `csharp/.artifacts/bin/`, each project in a folder of its own (`<hash>/Debug/net10.0/`),
+where a native launcher is built beside the
 assembly — `colordemo.exe` on Windows, `./colordemo` on Linux — and runs the same program.
 
 To ship the app, `dotnet publish -c Release -r <runtime>` produces a self-contained, ReadyToRun-compiled
 program ([Tuning converted code](Tuning.md#choosing-a-deployment) compares it with the JIT and Native AOT). A converted project trims in partial mode: the .NET framework is trimmed, while golib, the
 converted packages and the app itself are kept whole, so the members they reach by reflection survive the
-publish. A project may set its own `TrimMode`.
+publish. A project may set its own `TrimMode`. The publish prints IL2104 trim warnings, and the program still runs
+([Limitations](Limitations.md#what-works-but-costs-you-something) says what they mean).
 
 _Expected output:_
 
@@ -233,6 +244,33 @@ _Expected output:_
 
 <!-- measured 2026-11-09 on linux-x64 with the go2cs dotnet tool 1.26.10.3, steps 1-4 end to end (bash forms):
      5 projects, build 0 warnings 0 errors, prints "hello from fatih/color" (user-facing docs audit). -->
+
+## Use a converted library from C#
+
+A library has no program to run. To use one, reference its converted project from a C# project. This makes a console
+project beside `csharp` that references the `fatih/color` converted above:
+
+```shell
+cd path/to/colordemo
+dotnet new console -o usecolor
+cd usecolor
+dotnet add reference ../csharp/pkg/github.com/fatih/color/github.com.fatih.color.csproj
+```
+
+Replace the content of `Program.cs` with this, and run it with `dotnet run`:
+
+<!-- illustration: a console project the reader writes, not a file in the repository -->
+```csharp
+using go.github.com.fatih;                          // the methods of github.com/fatih/color
+using color = go.github.com.fatih.color_package;    // its functions, types and constants
+
+color.New(color.FgGreen, color.Bold).Println("hello from C#");
+```
+
+When the module you convert is itself a library, its projects are under `csharp/src/<import-path>`.
+[Imports](ConsumingGoFromCSharp.md#imports) says how a package's C# name follows from its import path, and the rest of
+that page how to pass strings, slices, errors and pointers.
+<!-- C5, 2026-12-21, linux-x64: run as written; build 0 warnings, prints "hello from C#". -->
 
 ## Build tags for a module
 
@@ -269,8 +307,11 @@ go2cs -tests -recurse -test-action all -go2cspath path/to/go2cs/src path/to/modu
 ```
 
 - **Plain `-recurse` only.** `-tests` refuses `-recurse=nuget` and `-recurse=module`.
-- **It needs a go2cs clone.** The generated projects reference the converted standard library on disk, so
-  `-go2cspath` names the `src` folder of a go2cs clone, as an absolute path (or set `GO2CSPATH`).
+- **It needs a go2cs clone of the converter's own release.** The generated projects reference the converted standard
+  library on disk, so `-go2cspath` names the `src` folder of a go2cs clone, as an absolute path (or set `GO2CSPATH`).
+  A clone of another release is refused. `go2cs -version` prints the release, and its tag is `nuget-` and that
+  version: `git clone --branch nuget-1.26.12.1 https://github.com/ritchiecarroll/go2cs.git`.
+- **The first run takes several minutes**, because it builds the part of the standard library the module uses.
 - **The output root sits outside the module's own source tree.**
 - **The Go release must match.** A module that needs a newer Go than the converted standard library is refused,
   as it is for a conversion.
@@ -330,6 +371,10 @@ the "deploy root" a converted project resolves through `$(go2csPath)`, where `<g
 cd path/to/go2cs/src
 ./deploy-core.ps1
 ```
+
+On Linux and macOS, `dotnet tool install -g PowerShell --version "7.6.*"` installs `pwsh`. The first run of the script
+takes several minutes.
+<!-- C5, 2026-12-21, linux-x64, .NET 10 SDK: without `--version` the install failed; with it, `pwsh` ran the script. -->
 
 If Windows PowerShell reports that running scripts is disabled, start it with the execution policy bypassed for that
 one run: `powershell -ExecutionPolicy Bypass -File ./deploy-core.ps1`.

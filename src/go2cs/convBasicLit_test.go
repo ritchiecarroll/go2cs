@@ -51,6 +51,29 @@ func TestStringLiteralNeedsByteArray(t *testing.T) {
 	}
 }
 
+// TestStringLiteralRendersAsGoString pins which literal operands castNamedUntypedStringConst casts to the defined
+// string type beside them: the two forms that emit as an @string, and neither the u8 span nor the plain C# string.
+func TestStringLiteralRendersAsGoString(t *testing.T) {
+	cases := []struct {
+		token, operand string
+		want           bool
+	}{
+		{"`a\nb`", "\"\"\"\na\nb\n\"\"\"u8.Raw()", true},
+		{"`a\nb`", "(\"\"\"\na\nb\n\"\"\"u8.Raw())", true}, // parenthesized in the Go source
+		{"`a\nb`", "\"\"\"\na\nb\n\"\"\".Raw()", false},    // u8 off: a plain C# string
+		{"`ab`", "@\"ab\"u8", false},                       // one line: a u8 span
+		{`"\xff"`, "((@string)(new byte[]{0xff}))", true},  // a raw byte: a byte-array @string
+		{`"ab"`, `"ab"u8`, false},
+		{`"a\nb"`, `"a\nb"u8`, false}, // an interpreted newline is an escape, not a line break
+	}
+
+	for _, c := range cases {
+		if got := stringLiteralRendersAsGoString(c.token, c.operand); got != c.want {
+			t.Errorf("stringLiteralRendersAsGoString(%q, %q) = %v, want %v", c.token, c.operand, got, c.want)
+		}
+	}
+}
+
 // TestReplaceOctalChars locks the octal rewrite's backslash PARITY - the same rule
 // stringLiteralNeedsByteArray applies. An octal escape is `\NNN` after an ODD run of backslashes;
 // after an EVEN run the backslash is itself escaped and the digits are ordinary text, so the Go
