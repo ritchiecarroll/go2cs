@@ -75,6 +75,11 @@ well-known modules.
   receive from a closed channel of arrays, and the spare capacity of a slice of arrays held an array of length 0; each
   now holds a zero array of Go's length.
   <!-- Train 39, merges 93d824d4db (row 83) and f5203888e9 (row 115). -->
+- **An array inside a struct keeps its length in generic code.** For `type block struct { n int; sum [4]int }`, the
+  elements of `make([]T, n)` and `[2]T` in a generic function, and a field of type `T` that a literal leaves out, held
+  a `block` whose `sum` had length 0.
+  <!-- claude/h-generic-zero-with-array, merge d6087fa41a (row 177); row ZeroValueNeedyStructPaths. The published 1.26.11.1
+       prints the wrong lengths (probe z1zero, linux, 2026-12-22). -->
 - **A constant expression has Go's type and value.** `any(uint8(3) + 1)` and `gen(uint16(1) + 1)` arrived as an
   `int32`, and `gen(nm + "y")`, for `const nm Name = "nm"`, as a `string`; each now has its Go type. `(1<<100)>>98`
   printed 0 and `300 >> 40` printed 1, where Go prints 4 and 0. `int(0.29 * 100)` was 28 and is 29. With `n := 40`,
@@ -123,7 +128,7 @@ well-known modules.
   lost, or it did not build, as for `if err := run(func() { err = inner() }); err != nil`. `if s[i] = 5; …` and
   `if put(s); …`, in a block with its own `s`, used the outer one.
   <!-- variableAnalysisOperations.go, reassignVar and visitInit; row ShadowInitializerAssign. Known issues,
-       "With go2cs 1.26.12.1 or earlier, an assignment inside a new variable's initializer is lost". -->
+       "With go2cs 1.26.11.1 or earlier, an assignment inside a new variable's initializer is lost". -->
 - **Each pass of a backward `goto` has its own variables.** A variable declared inside the loop such a `goto` makes
   was one variable for every pass, so closures that kept it all read the last value.
   <!-- Train 39, merge a6414e67b6 (row 90); row GotoLoopVariables. -->
@@ -423,6 +428,18 @@ These are for code that uses `reflect` or `unsafe`. Most of them gave another an
   the program's own works too.
   <!-- golib HeaderValues (ж.HeaderValueBox.cs); behavioral row HeaderReadBack. COORD 20261222T061427Z.
        The field of a struct laid over another: headerStore.go; behavioral row HeaderStoreCommits. COORD 20261222T090154Z. -->
+- **A pointer to an array converted to a pointer to a shorter one has the shorter length.** With `var k [32]byte`,
+  `v := (*[16]byte)(unsafe.Pointer(&k))` had 32 elements, so `v[:]` and `range v` ran too far and `*v = [16]byte{}`
+  cleared all of `k`. A view that cannot share the array's memory now stops at its first read or write with a message
+  that names it.
+  <!-- claude/c4-array-view-length, merge 349bf03114 (row 172); row ArrayPointerShorterView, GolibTests
+       ArrayPointerLengthTests. The published 1.26.11.1 is wrong (probe z2short, linux, 2026-12-22). -->
+- **A pointer moved out of its array stops the program instead of touching other memory.** With
+  `type T struct { arr [4]int; n int }`, `(*int)(unsafe.Add(unsafe.Pointer(&t.arr[3]), 8))` is `&t.n` in Go. go2cs
+  keeps the array apart from the struct, so a read gave a wrong value and a write went into another object, with no
+  error. Both now panic by name; start from the struct and `unsafe.Offsetof(t.n)`, which works as in Go
+  ([Known issues](../KnownIssues.md#a-pointer-moved-from-an-array-to-the-field-beside-it-cannot-be-read-or-written)).
+  <!-- golib NativeExtent, NativeBox; GolibTests OutsideItsArrayTests; behavioral row RoundedPointer (moves). -->
 - **`unsafe.Slice` shares the memory it is given.** `unsafe.Slice((*int8)(unsafe.Pointer(&b[0])), len(b))` over a
   `[]byte`, `unsafe.Slice((*byte)(unsafe.Pointer(&a)), len(a))` over an array, a number or a struct, and the same
   through `unsafe.SliceData` made a copy: writes on either side did not reach the other. Each now shares the storage.
@@ -545,6 +562,24 @@ group, which go2cs refuses by name.
        method constraint (37408f995d, row 73), a constraint met by a method another package hosts (8eb084e70f, row 78),
        type arguments written at the call (082f08ecce, row 100), and an operator beside a method
        (claude/c5-witness-operator-clause, row 164). -->
+- **Generic constraints meet pointers in more forms, and urfave/cli v2 builds.**
+  `type Ciphertext[K Key] interface{ … }` can be used as `Ciphertext[*privateKey]`. A pointer type argument meets a
+  constraint that is generic, written in place or declared in another package; a constraint that names its own
+  parameter, `N Tree[N]`, takes a value held in a field, a slice or a map; and `var z T; return z` for a pointer type
+  argument is a nil pointer with its type. A generic function that reverses a `[]T` of pointers writes the caller's
+  slice, where go2cs refused the call (`GO2CS2006`). A generic type of another package can be the type argument under
+  that package's own interface, `lib.Reduce[lib.Last[string]]("a", "b")`.
+  <!-- shapeWitness.go shapeWitnessInTypeParams; rows WitnessGenericInterface, WitnessMethodValue; claude/p1-generic-constraint-forms holds both. -->
+  <!-- rows GenericInPlaceInterface, GenericInPlaceInterfaceCrossPackage, GenericConstraintProxy, WitnessConstraintForms, SelfConstraintValues,
+       SelfConstraintStorage, SelfConstraintCrossPackage,
+       ClosedAdapterInstantiations, SliceIntoTypeParameter, InferredInterfaceArgument; closedCarrier.go
+       assignClosedAdapterOrdinals, coreTypeParamAssign.go. -->
+  <!-- samePackageImplements.go recordSamePackageGenericImplements; row GenericHomePairs, TestGenericSamePackageImplements. -->
+- **A type declared in a generic function has the name and identity Go gives it.** Two instantiations of the function
+  make two types, and `%T` prints `main.box[int]` where it printed `main.box`. Such a type converts to an interface
+  declared in the same function
+  ([one form is still shared](../KnownIssues.md#a-type-declared-in-a-generic-function-that-leaves-out-a-type-parameter)).
+  <!-- rows LocalTypeOpenForms, PointerReceiverMapKey and the generic function's local type rows; pair D. -->
 - **A type parameter constrained by a slice, a map, a pointer or a number converts in more places.** `[S ~[]Shape]` with
   the package's own `Shape`, a composite literal of a type parameter's type, `m["x"]["n"]++` on a type parameter over a
   nested map, and a constant given to a type parameter that admits complex numbers, as in samber/lo's `Sum`, all
@@ -640,10 +675,17 @@ group, which go2cs refuses by name.
   <!-- claude/c5-promoted-variadic; row VariadicPromotedInterface. -->
 - **A type that implements another package's sealed interface by embedding converts.** etcd's client has one:
   `type retryOption struct{ grpc.EmptyCallOption; … }` meets grpc's `CallOption` through two unexported methods it
-  promotes. grpc calls the embedded value's own methods, as in Go. Two shapes are still refused by name, `GO2CS2016`
+  promotes. grpc calls the embedded value's own methods, as in Go. A few shapes are still refused by name, `GO2CS2016`
   ([Known issues](../KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused)).
   <!-- src/go2cs/foreignPromotionRecord.go, golib GoForeignPromotionAttribute, go2cs-gen ForeignPromotions.cs; behavioral
        row ForeignUnexportedPromotion. COORD 20261222T003228Z. -->
+- **Another package's inline array reads as a value**, as in `d := p.ID.Data4` where another package declares the GUID
+  type.
+  <!-- claude/c4-foreign-inline-array-read, merge 588cd39061 (row 173); row InlineArrayFields (foreign_read.go). -->
+- **Names of other packages' types resolve in four more places**: an unexported alias read as a result type, an alias
+  through a renamed import, two imported packages of one name such as `html/template` and `text/template`, and a
+  package named with a C# keyword. gin, golang/protobuf and Kubernetes' apimachinery build.
+  <!-- claude/p5-foreign-alias-names, merge a6556cb723 (row 176); row ForeignAliasSpelling. -->
 - **An interface value of one type fills a field of another.** With `type holder struct{ O Obj }` and `dp` another
   interface that has `Obj`'s methods, `holder{dp}` builds as `holder{O: dp}` did.
   <!-- convCompositeLit.go recordStructFieldInterfaceCasts; behavioral row LiteralInterfaceField; the account-A reviewer's
@@ -1811,6 +1853,7 @@ changes the announcement names.
 | a4a7427bb0, 3bbab48c3f, c290093882, 632af3f913 | An array element, and an array whose type is a type parameter, is copied, stored and addressed in place. |
 | 93d824d4db | The gaps of a keyed slice literal of arrays, and a receive from a closed channel of arrays, hold arrays of Go's length. |
 | *claude/c5-assign-deref-order* | An assignment with `:=` that reuses a variable stores after it has read through pointers and calls on its right. |
+| d6087fa41a | A struct that holds an array has Go's array lengths in every zero value that generic code makes. |
 | 0801a06b92 | A `case` label that is a logical or comparison expression is compared as a whole; seven more constant forms build. |
 | 54daf0aa24, 35366ff621, ebc7e6148a, 803d137db9 | A constant expression reaches an interface or a type parameter at its Go type, shifts at its own width, and folds to Go's exact value: `int(0.29 * 100)` is 29. |
 | 0dcfbc9163 | A constant with a unary plus, an untyped rune or complex constant in a declaration, and a hexadecimal floating-point literal have Go's value and type. |
@@ -1849,6 +1892,8 @@ changes the announcement names.
 | 96c5832405, dbf1f3555b, bd3935aa2d | The address of an array window is its own first element; `*(*[N]T)(s)` and `(*p)[i]` read and write in place. |
 | 08e05cdc72, d427512174, c95e42b923 | A slice or string header stored whole through a pointer changes the slice or string; a store the converted program cannot make is refused by name. |
 | 624dbf4319 | A slice or string read out of a header the program built has the program's data. |
+| 349bf03114 | A pointer to an array converted to a pointer to a shorter one is as long as its type. |
+| 1c52bee54b | A pointer moved outside the array it came from panics by name when it is read or written. |
 | e2abdacc20 | A pointer rounded to a boundary with `&^` keeps its buffer in place. |
 | 83be1fd7ec, b422aa2e20 | A field read through a pointer conversion written in place reads the struct, as through a variable. |
 | 7d442281b4, d460790460, cfb2e1abda, 3f5fe39909, 33acc71578 | An interface read as Go's two words gives the type word and the data word, for numbers, one-pointer arrays and structs too. |
@@ -1887,6 +1932,7 @@ changes the announcement names.
 | f22961960c | The zero value of a type parameter whose type argument is an unnamed array panics by name where it built a length-0 array, and `GO2CS2019` warns at the instantiation site; named array results and `maps.Equal` over arrays work. |
 | e9cad4647a, 2183bd9392, 0680af45b6, 354ce40c3f, c34bf7ae9f, 5635e9eb20 | A named constraint over another type parameter, a generic pointer type implementing a generic interface twice, a generic struct embedding an interface it satisfies, generic structs embedded two levels down, a slice bound of an integer type parameter, and a local reusing a type parameter's name compile. |
 | b087c7ef4d, c0255fbd8b, 1aac862b9a, e34b244253, 64664645a2, 22fb26a6a3, a223633873, eb7f695fe0, 2112006baf, 8eb084e70f, f809f3e3fc | A constraint with methods converts in more places: beside `comparable` or a type term, across packages, with a pointer type argument, and through a method value. |
+| f531436780 | Method constraints take pointers and other packages' types in more forms, and types declared in a generic function have Go's names. |
 | af6e24fd92, d605729462 | A func type or another package's value type meets a method constraint, and a constraint may hold both an operator's types and a method. |
 | 4f8ead52d6, 32a5059d90, d413f567ee, 171100f60d, b68315fb87, 854c452b95, cb351cf2ce, 58ab254124, 648a4b4cc1, 796b58bd5b, ae429999a1 | A type parameter whose types are pointers converts to and from the pointer, compares with `nil`, is dereferenced and indexed, and is stored as an interface. |
 | 06841ac614, 9931fb811c, 5b2426038e, 1adaa8f485 | A constraint on a slice or map of the package's own type, a literal of a type parameter's type, a constant for a parameter that admits complex numbers, and a write into a nested map of a type parameter build. |
@@ -1914,6 +1960,8 @@ changes the announcement names.
 | b0bd159e8f, 95d1f4b605 | `break L` out of a labeled `select`, and `f(nil...)`, compile. |
 | 3f127a36b7, 8625f3cd13, 6d0ca4a2c7, 08438e2244, f3fd95b5fa | Type switches: a binding whose address is taken, a lone `case nil:` arm, array labels of different lengths, constant labels under an interface tag, and a method value beside a named func type convert as Go reads them. |
 | f8b40575c3 | Converted code no longer raises C# warnings CS0649, CS8778 or CS0108. |
+| 588cd39061 | An array that another package's struct holds inline reads as a value. |
+| a6556cb723 | An unexported alias, an alias through a renamed import, two packages of one name and a package named with a C# keyword resolve. |
 | 7984884321, ac830bada0, 6d18bc2d49, 531ef25021, 54dd3aeb31, e60cd97174, 986a7f8f84 | A method promoted through several embeds, another package's or a generic struct among them, is found where Go finds it. |
 | a1e78e2371, 7910b1b70c, e24b347b52, a2cf14d2c0, 1e88c09b99, fac938cdba | A type defined over a struct has the promoted fields and methods of that struct's embeds, and their addresses. |
 | ee73d36717, fe0c6a7064, fcef38855e, bf1eaecabd, ac82ac44ee | Structs, interfaces and packages that share a name work together: an embed named like its struct, and two packages' types of one name converted to one interface. |
