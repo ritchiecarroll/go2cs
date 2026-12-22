@@ -2576,6 +2576,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckNestedMapElementUpdate() => CheckTarget("NestedMapElementUpdate");
 
     [TestMethod]
+    public void CheckNestedMapStore() => CheckTarget("NestedMapStore");
+
+    [TestMethod]
     public void CheckNestedNamespaceForwarder() => CheckTarget("NestedNamespaceForwarder");
 
     [TestMethod]
