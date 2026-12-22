@@ -1746,7 +1746,7 @@ call instead; for an interface it has none. And the generated code does not yet 
 parameters of a generic type in another assembly. The refusal cannot be downgraded with `-warn`.
 
 A `lib.Box[int]` that your package itself converts to such an interface of `lib`'s is not refused, since `lib` may supply the
-adapter. When it does not, the conversion reports `GO2CS2016` as a warning, and a call of `m` answers a zero value.
+adapter. When it does not, the conversion warns (`GO2CS2030`), and a call of `m` answers a zero value.
 
 .NET looks the method up when the call first runs, so `lib` and the package that embeds its type have to come from matching
 conversions. With a `lib` built from another one, which may have renamed or dropped the method, the call throws a

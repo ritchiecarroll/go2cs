@@ -94,7 +94,7 @@ func (v *Visitor) warnForeignPromotionStub(key string, source types.Type, promot
 
 	foreignPromotionWarnings.Add(warning)
 
-	reportWarningDiagnostic(fileName, diagnosticForeignUnexportedPromotionRefused,
+	reportWarningDiagnostic(fileName, diagnosticForeignPromotionStub,
 		fmt.Sprintf("%s is converted to an interface whose unexported method %s is package %s's, and the adapter for it cannot call that method: a call through this conversion does nothing and answers a zero value. %s. Convert the value inside package %s instead",
 			types.TypeString(source, types.RelativeTo(v.pkg)), promotion.promoted.Name(), promotion.promoted.Pkg().Path(), promotion.reason(v.pkg), promotion.promoted.Pkg().Path()))
 }
