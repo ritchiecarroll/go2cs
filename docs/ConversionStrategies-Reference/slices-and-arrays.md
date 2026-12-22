@@ -2161,7 +2161,7 @@ element dims from the slice descriptor, and records those dims on the new backin
 hand still reads them. It records the key dims of the first map the element chain reaches the same way, the record
 the converter's own slice creations make. `MakeSizedArray` applies the same factory at its innermost level:
 
-<!-- source: src/core/reflect/value_impl.cs:2234-2248 -->
+<!-- source: src/core/reflect/value_impl.cs:2241-2255 -->
 ```csharp
 object made = GoReflect.MakeContainer(st, len, cap);
 GoReflect.FillElementZeros(made, arrayDimsOfReflectType(typ.Elem()));
