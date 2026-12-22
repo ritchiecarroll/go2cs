@@ -4451,8 +4451,9 @@ itself. An assignment, including `xs[store(o.Get)] += 1`, copies as it should.
 at a three-clause `for` loop whose variable is a struct and whose condition reads that variable inside a function
 literal, such as `for t := (T{0}); ok(func() int { return t.n }, 30); t.n += 10 { ... }`.
 **Cause.** The converter writes the literal's copy of the variable (`var tʗ1 = t;`) ahead of the loop, before the
-line that declares `t`. A loop variable of a basic type such as `int` in the same place converts and runs as in Go.
-**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it. A post clause whose literal writes the variable
+line that declares `t`. With a loop variable of a basic type such as `int` the loop builds, but a literal that the
+condition or the post saves reads the variable's last value, not its own iteration's.
+**Fix.** Fixed in go2cs 1.26.12.1, both forms; re-convert with it. A post clause whose literal writes the variable
 (`for t := (T{0}); t.n < 30; do(func() { t.n += 10 })`), which built and never ended, is fixed with it.
 **Workaround on 1.26.11.1.** Move the test into the loop's body, where the literal reads the variable as Go does:
 `for t := (T{0}); ; t.n += 10 { if !ok(func() int { return t.n }, 30) { break }; ... }`.
@@ -4463,7 +4464,8 @@ line that declares `t`. A loop variable of a basic type such as `int` in the sam
      The workaround form converted and ran as Go (0 10 20). Pin: TestClauseConditionLiteralStructSnapshotPin. -->
 <!-- 2026-12-22, P1 (claude/p1-statement-known-issues): cured, moved here from the open issues with its id. Both clauses
      move into the body, below the iteration's box (forClausePerIterVars). Held by
-     TestClauseConditionLiteralReadsTheIterationsVariable and the ClauseFuncLiterals row (loops.go). 2026-12-22: this
+     TestClauseConditionLiteralReadsTheIterationsVariable and the ClauseFuncLiterals row (loops.go). The basic-type form
+     is P3's find on this seat (20261222T184517Z), silent at 1.26.11.1 too; its row function is savedBasic. 2026-12-22: this
      entry and the one above name 1.26.11.1, the last release without the cures; read in the emission of tag
      nuget-1.26.11.1's converter for one program with all three shapes. -->
 

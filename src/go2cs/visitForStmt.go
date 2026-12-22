@@ -433,11 +433,11 @@ type forPerIterVar struct {
 }
 
 // forClausePerIterVars decides which `for init; cond; post` clause-declared variables need
-// Go 1.22+ per-iteration emission: any that a body func literal captures (the shared C# clause
+// Go 1.22+ per-iteration emission: any that a func literal of the loop captures (the shared C# clause
 // variable would leak the post-mutated final value into every closure), or that is heap-boxed
 // (a stored `&i` must point to a DISTINCT box each pass — mirrors visitRangeStmt's deferred
 // range-var box). Untouched loops emit exactly as before. clausesInBody reports that a func literal
-// of the condition or the post references a boxed variable, whose box is in scope only in the body:
+// of the condition or the post references a variable, whose own copy is in scope only in the body:
 // both clauses then move there (visitForStmt), and every variable is copied back to its carrier,
 // since the post writes it in the body.
 func (v *Visitor) forClausePerIterVars(forStmt *ast.ForStmt) (perIterVars []*forPerIterVar, clausesInBody bool) {
@@ -469,13 +469,13 @@ func (v *Visitor) forClausePerIterVars(forStmt *ast.ForStmt) (perIterVars []*for
 		// Probe the box decl BEFORE the object joins forPerIterVars (which suppresses it).
 		boxDecl := v.convertToHeapTypeDecl(ident, false)
 
-		if boxDecl == "" && !v.funcLitReferences(forStmt.Body, obj) && !v.deferOrGoCalleeReferences(forStmt.Body, obj) {
+		clauseCaptured := v.funcLitReferences(forStmt.Cond, obj) || v.funcLitReferences(forStmt.Post, obj)
+
+		if boxDecl == "" && !clauseCaptured && !v.funcLitReferences(forStmt.Body, obj) && !v.deferOrGoCalleeReferences(forStmt.Body, obj) {
 			continue
 		}
 
-		if boxDecl != "" && (v.funcLitReferences(forStmt.Cond, obj) || v.funcLitReferences(forStmt.Post, obj)) {
-			clausesInBody = true
-		}
+		clausesInBody = clausesInBody || clauseCaptured
 
 		name := v.getIdentName(ident)
 
