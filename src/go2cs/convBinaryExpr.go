@@ -2731,7 +2731,8 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 	// constant through @string's implicit span conversion) and @string's own `operator ==(@string, @string)`
 	// (the operand through M's implicit @string conversion) — CS9342. Go types the constant AS the defined
 	// type, so the emission says so: `m == ((M)p.X)` binds M's own operator. A string LITERAL is not
-	// affected (it emits as a `u8` span, which binds the span operator directly).
+	// affected (it emits as a `u8` span, which binds the span operator directly), except a multi-line raw
+	// one or one holding a raw byte, which emit as an @string (stringLiteralRendersAsGoString).
 	if isComparisonOperator(binaryExpr.Op) && !context.usePattenMatch {
 		leftOperand = v.castNamedUntypedStringConst(binaryExpr.X, leftOperand)
 		rightOperand = v.castNamedUntypedStringConst(binaryExpr.Y, rightOperand)
@@ -3690,12 +3691,16 @@ func (v *Visitor) nilComparandRendersNil(t types.Type) bool {
 // castNamedUntypedStringConst wraps operand, the emission of expr, in a cast to the defined string type Go
 // typed it as, when expr is an untyped string constant other than a bare literal (a named constant, or an
 // expression over them, isUntypedStringConstExpr) and that type is a defined (named) type whose underlying type
-// is string. Anything else is returned unchanged. A comparison operand takes it (convBinaryExpr), as does a
+// is string. A bare literal is cast too when it renders as an @string (stringLiteralRendersAsGoString). Anything
+// else is returned unchanged. A comparison operand takes it (convBinaryExpr), as does a
 // concatenation operand beside a non-constant one, the right operand of `+=` (compoundConcatOperand) and an
 // expression switch's case label (visitSwitchStmt), which builds its own `tag == label`.
 func (v *Visitor) castNamedUntypedStringConst(expr ast.Expr, operand string) string {
-	// A bare string LITERAL emits as a u8 span, which binds the defined type's span operator directly.
-	if _, isLiteral := ast.Unparen(expr).(*ast.BasicLit); isLiteral || !v.isUntypedStringConstExpr(expr) {
+	// A bare string LITERAL emits as a u8 span, which binds the defined type's span operator directly. Two literal
+	// forms emit as an @string instead and meet the same tie: a raw string that spans lines and an interpreted one
+	// holding a raw byte.
+	if literal, isLiteral := ast.Unparen(expr).(*ast.BasicLit); isLiteral && !stringLiteralRendersAsGoString(literal.Value, operand) ||
+		!v.isUntypedStringConstExpr(expr) {
 		return operand
 	}
 
@@ -3710,7 +3715,7 @@ func (v *Visitor) castNamedUntypedStringConst(expr ast.Expr, operand string) str
 	}
 
 	switch ast.Unparen(expr).(type) {
-	case *ast.Ident, *ast.SelectorExpr:
+	case *ast.Ident, *ast.SelectorExpr, *ast.BasicLit:
 		return fmt.Sprintf("((%s)%s)", v.getCSharpTypeName(named), operand)
 	}
 

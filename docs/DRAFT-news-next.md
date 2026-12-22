@@ -399,6 +399,14 @@
   already did. Each now converts as the explicit literal does.
   <!-- convCompositeLit.go recordStructFieldFuncWraps, called by the typed and both elided struct arms; behavioral
        row GenericFuncTypeAssign; the A close-check of the NOTE 2 fold. -->
+- SEAT claude/p2-raw-literal-named-string — **A multi-line raw string beside a defined string type builds.** With
+  `type Name string` and `n Name`, comparing `n` with a raw string that spans lines, or joining the two with `+` or
+  `+=`, did not build (CS9342); neither did an interpreted string holding a raw byte, such as `n + "\xff"`. Both now
+  convert, as single-line strings already did. This stopped the test suite of protobuf's `internal/impl` from
+  building.
+  <!-- convBinaryExpr.go castNamedUntypedStringConst casts a literal that renders as an @string,
+       convBasicLit.go stringLiteralRendersAsGoString; behavioral row NamedStringConcat (rawliteral.go); COORD's
+       order of 2026-12-21 18:30Z, item 4, from G's protobuf finding. -->
 - SEAT claude/i9-unsafe-slice-alias — **`unsafe.Slice` over an element read as another type of the same size
   shares the array.** `unsafe.Slice((*int8)(unsafe.Pointer(&b[0])), len(b))` over a `[]byte`, and the same through
   `unsafe.SliceData`, a struct read as another of one layout, `int64` read as `uint64` and an array's elements, made
