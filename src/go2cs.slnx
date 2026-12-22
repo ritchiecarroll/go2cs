@@ -480,6 +480,7 @@
     <Project Path="tests/Behavioral/GenericFuncLocalNodes/GenericFuncLocalNodes.csproj" />
     <Project Path="tests/Behavioral/GenericHomePairs/GenericHomePairs.csproj" />
     <Project Path="tests/Behavioral/GenericHomePairs/lib/GenericHomePairs.lib.csproj" />
+    <Project Path="tests/Behavioral/GenericInterfaceBelowEmbeds/GenericInterfaceBelowEmbeds.csproj" />
     <Project Path="tests/Behavioral/GenericLocalTypeNames/GenericLocalTypeNames.csproj" />
     <Project Path="tests/Behavioral/GenericUnsafeLayout/GenericUnsafeLayout.csproj" />
     <Project Path="tests/Behavioral/GenericStringConstConcatArg/GenericStringConstConcatArg.csproj" />
@@ -514,6 +515,9 @@
     <Project Path="tests/Behavioral/PackageVarReadsChangedVar/PackageVarReadsChangedVar.csproj" />
     <Project Path="tests/Behavioral/PanicWhilePrintingPanic/PanicWhilePrintingPanic.csproj" />
     <Project Path="tests/Behavioral/PerLoopAnonStructRangeLift/PerLoopAnonStructRangeLift.csproj" />
+    <Project Path="tests/Behavioral/PlainTypeForeignGenericInterface/PlainTypeForeignGenericInterface.csproj" />
+    <Project Path="tests/Behavioral/PlainTypeForeignGenericInterface/lib/PlainTypeForeignGenericInterface.lib.csproj" />
+    <Project Path="tests/Behavioral/PlainTypeGenericInterface/PlainTypeGenericInterface.csproj" />
     <Project Path="tests/Behavioral/PromotedForeignDepth/PromotedForeignDepth.csproj" />
     <Project Path="tests/Behavioral/PromotedForeignDepth/lib/PromotedForeignDepth.lib.csproj" />
     <Project Path="tests/Behavioral/PromotedForeignDepth/lib2/PromotedForeignDepth.lib2.csproj" />

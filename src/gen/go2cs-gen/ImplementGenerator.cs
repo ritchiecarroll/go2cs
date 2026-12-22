@@ -200,8 +200,10 @@ public class ImplementGenerator : ISourceGenerator
         // flowcontrol converts clock.RealClock{} to its own Clock AND to the foreign clock.Clock,
         // and both records composed `clock_RealClockᴠClock` (CS0102 + CS0111 + CS8646). The rule is
         // the pointer rule: a colliding group qualifies its FOREIGN interfaces and leaves the LOCAL
-        // one bare, so a package with no collision is byte-identical. Grouped over the records that
-        // take a value adapter at all (ValueAdapterRoute), and an interface is counted by its OPEN
+        // one bare, so a package with no collision is byte-identical. Every value record is grouped,
+        // as the converter groups them: a local struct whose records all take a partial names no
+        // adapter, and one that also has a record of an adapter (`GoImplement(typeof(None),
+        // typeof(Option<>))`) is named alike on both sides. An interface is counted by its OPEN
         // definition, so the closed records a generic delegate folds into one class (zap's
         // `anyFieldC[T]`) never read as a collision. Keep in sync with the converter's
         // valueAdapterNameCollisionSet in adapterNameCollisions.go.
@@ -220,12 +222,6 @@ public class ImplementGenerator : ISourceGenerator
             (ITypeSymbol? structType, ITypeSymbol? interfaceType) = attributeSyntax.GetImplementTypeArguments(syntaxContext);
 
             if (structType is null || interfaceType is null || interfaceType.TypeKind != TypeKind.Interface)
-                continue;
-
-            bool closed = bool.Parse(arguments.FirstOrDefault(arg => arg.name.Equals("Closed")).value?.Trim() ?? "false") &&
-                structType is INamedTypeSymbol { IsGenericType: true };
-
-            if (!ValueAdapterRoute(structType, closed, context.Compilation))
                 continue;
 
             string groupKey = ValueAdapterGroupKey(structType, interfaceType, context.Compilation);
@@ -473,6 +469,18 @@ public class ImplementGenerator : ISourceGenerator
             {
                 structType = narrowerDefinition.Construct(targetPositions.Select(position => (ITypeSymbol)widerDefinition.TypeParameters[position]).ToArray());
                 widerInterfaceDefinition = widerDefinition;
+            }
+
+            // A type with NO type parameters against a generic interface's definition, `GoImplement(typeof(None),
+            // typeof(Option<>))`: the converter writes it for `return None{}` in `func find[T any]() Option[T]`. None
+            // implements Option<T> for every T, which no partial of None can declare, so it takes the same adapters,
+            // generic over the interface's parameters: `NoneᴠOption<T>` by value, `NoneжOption<T>` by pointer. Such an
+            // interface argument is a definition in this record alone; any other record of the type closes it.
+            if (structType is INamedTypeSymbol { IsGenericType: false, TypeKind: not TypeKind.Interface } &&
+                interfaceType is INamedTypeSymbol { IsGenericType: true } openInterfaceDefinition &&
+                SymbolEqualityComparer.Default.Equals(openInterfaceDefinition, openInterfaceDefinition.OriginalDefinition))
+            {
+                widerInterfaceDefinition = openInterfaceDefinition;
             }
 
             if (structType.TypeKind == TypeKind.Interface)
@@ -1807,6 +1815,16 @@ public class ImplementGenerator : ISourceGenerator
                         adapterConstraintClause = GetGenericConstraintClause(genericStructType.TypeParameters);
                     }
                 }
+                else if (widerInterfaceDefinition is not null)
+                {
+                    // A type with no type parameters behind a generic interface: one adapter over the interface's own.
+                    if (!emittedGenericPointerAdapters.Add($"wider|{structType.ToDisplayString()}|{interfaceName}"))
+                        continue;
+
+                    localClosedStructName = structType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+                    adapterTypeParameters = $"<{string.Join(", ", widerInterfaceDefinition.TypeParameters.Select(typeParameter => typeParameter.Name))}>";
+                    adapterConstraintClause = GetGenericConstraintClause(widerInterfaceDefinition.TypeParameters);
+                }
 
                 // A FOREIGN generic's CLOSED instantiation whose type ARGUMENTS name a type this assembly
                 // keeps internal cannot be wrapped by a public adapter: the constructor takes
@@ -2021,9 +2039,9 @@ public class ImplementGenerator : ISourceGenerator
                 // definition-record arm above constructs (`cache_HandlerFuncsᴠHandler<T, TΔObject> : Handler<T, TΔObject>`).
                 // A WIDER record (TargetArguments, see widerInterfaceDefinition) takes ONE class over the interface's
                 // parameters, holding the type constructed from them.
-                if (widerInterfaceDefinition is not null && genericValueTarget is not null)
+                if (widerInterfaceDefinition is not null)
                 {
-                    if (!emittedGenericValueImpls.Add($"wider|{genericValueTarget.ToDisplayString()}|{interfaceName}"))
+                    if (!emittedGenericValueImpls.Add($"wider|{structType.ToDisplayString()}|{interfaceName}"))
                         continue;
 
                     valueTypeParameters = $"<{string.Join(", ", widerInterfaceDefinition.TypeParameters.Select(typeParameter => typeParameter.Name))}>";
@@ -2115,6 +2133,7 @@ public class ImplementGenerator : ISourceGenerator
                 // is a VALUE-set method with a `[GoCopyBound] this ref T` forwarder (lib's `Outer{*obj}` promoting
                 // `(*obj).IncO`). The wrapped copy is a readonly field, which cannot pass as `ref` (CS1620).
                 HashSet<string> valueByRefReceivers = new(StringComparer.Ordinal);
+                HashSet<string> valueLocalPromotions = new(StringComparer.Ordinal);
 
                 if (structType is INamedTypeSymbol { TypeKind: TypeKind.Struct } byRefStructType)
                 {
@@ -2126,6 +2145,12 @@ public class ImplementGenerator : ISourceGenerator
 
                         if (receiverKinds.TryGetValue(valueMethod.ForwardMemberName(valueSimpleName).TrimStart('@'), out RefKind receiverKind) && receiverKind == RefKind.Ref)
                             valueByRefReceivers.Add(valueSimpleName);
+
+                        // A struct of this assembly takes a value adapter only behind an interface over parameters it does
+                        // not have (widerInterfaceDefinition), and it may promote the method: `type Empty struct{ None }`.
+                        if (widerInterfaceDefinition is not null && structDecl is not null &&
+                            !receiverKinds.ContainsKey(valueMethod.ForwardMemberName(valueSimpleName).TrimStart('@')))
+                            valueLocalPromotions.Add(valueSimpleName);
                     }
                 }
 
@@ -2134,6 +2159,7 @@ public class ImplementGenerator : ISourceGenerator
                     PromotedFieldForwards = valuePromotedFieldForwards,
                     MethodClasses = valueMethodClasses,
                     ByRefReceivers = valueByRefReceivers,
+                    LocalPromotions = valueLocalPromotions,
                     PackageNamespace = packageNamespace,
                     PackageName = packageName,
                     // FULLY-qualified: the bare name resolves to the LOCAL same-named type
@@ -2479,23 +2505,6 @@ public class ImplementGenerator : ISourceGenerator
     private static bool KeepsProductionAdapterName(string groupKey, bool production, Dictionary<string, int> productionFacetCounts)
     {
         return production && productionFacetCounts.TryGetValue(groupKey, out int facetedMembers) && facetedMembers == 1;
-    }
-
-    /// <summary>
-    /// Decides whether a value-form record takes a VALUE ADAPTER class (and so a
-    /// "<struct>ᴠ<iface>" name): an interface source, a named func type (a delegate), a closed
-    /// carrier, or a struct declared in another assembly. Mirrors the main loop's two routes; a
-    /// local struct takes a partial declaration instead and names no adapter.
-    /// </summary>
-    private static bool ValueAdapterRoute(ITypeSymbol structType, bool closed, Compilation compilation)
-    {
-        if (structType.TypeKind is TypeKind.Interface or TypeKind.Delegate)
-            return true;
-
-        if (structType.TypeKind != TypeKind.Struct)
-            return false;
-
-        return closed || !SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, compilation.Assembly);
     }
 
     /// <summary>

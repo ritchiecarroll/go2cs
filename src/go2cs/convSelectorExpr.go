@@ -3926,7 +3926,11 @@ func valuePromotedValuePath(sel *types.Selection) bool {
 
 // pointerPromotedInterfacePath is pointerPromotedValuePath's twin for a method of an embedded INTERFACE: Go evaluates
 // `psi.Get` with `psi *SI` and `SI struct{ I }` as `(*psi).I.Get`, so it saves the interface value. A method group
-// over the box read the field when the func value ran (`psi.I = C{2}` reached the call). Nil for any other selection.
+// over the box read the field when the func value ran (`psi.I = C{2}` reached the call).
+//
+// An interface over its struct's own type parameters (`wrap[T]{ Getter[T] }`) is walked to from a value as well: the
+// struct cannot implement `Getter<T>` by a record, so it has the promoted method as an extension (visitStructType's
+// ownTypeParamEmbed), and an extension of a value type makes no method group (CS1113). Nil for any other selection.
 func pointerPromotedInterfacePath(sel *types.Selection) []*types.Var {
 	sig := methodValueSignature(sel)
 
@@ -3934,7 +3938,13 @@ func pointerPromotedInterfacePath(sel *types.Selection) []*types.Var {
 		return nil
 	}
 
-	return promotedPathCrossingPointer(sel)
+	path, crossesPointer := promotedPath(sel)
+
+	if crossesPointer || len(path) > 0 && typeContainsTypeParams(path[len(path)-1].Origin().Type()) {
+		return path
+	}
+
+	return nil
 }
 
 // methodValueSignature returns the signature of a promoted method value's method (selection depth 2 or more), or nil.

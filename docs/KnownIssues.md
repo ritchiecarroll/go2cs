@@ -1779,8 +1779,8 @@ as one taking the interface as a parameter that Go does not inline, prints the w
 <!-- P4, 2026-12-16, class N of the client-go unit-test scout (COORD 161940Z ruling 3, option c; revised COORD
      204548Z after the reviewer measured that a //go:noinline callee taking the interface prints panicwrap in Go 3 of 3,
      so the nil-pointer text needs the call devirtualized inside one function). All three routes follow the rule:
-     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:1018 (`ValueMethodRecvCall`), and
-     :1130 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
+     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:1026 (`ValueMethodRecvCall`), and
+     :1138 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
      route 2, InterfaceShellEmitter's typed shell; route 3, golib GoShellBinding.Invoke (the Native AOT tier); and
      golib error<T>. Measured with go1.26.12, 3 runs each: NilPointerValueReceiverCall's conversion and call in one
      closure prints the nil-pointer text under Go, so that arm prints only that the panic is a runtime.Error.
@@ -2343,6 +2343,35 @@ Each shape fails at build time; none builds and then runs differently.
      row GenericLiftAndDeepEmbed carries the shape (fieldThroughLocal), output-compared against go run.
      2026-12-22 (P5, claude/p5-local-generic-type): shape (1) is cured for a local generic type that names only its own
      parameters, in any function (row LocalGenericTypes); the entry and pin 1 now state the case left. -->
+
+## A few values returned as a generic interface in a generic function do not build {#a-few-values-returned-as-a-generic-interface-in-a-generic-function-do-not-build}
+
+**Symptom.** With `type Option[T any] interface{ Name() string }`, a function generic over `T` can return a value whose
+type does not mention `T` as an `Option[T]`. The converted package fails to build (CS0246 or CS0266) when that value is:
+
+- one instantiation of a generic type: `func f[T any]() Option[T] { return Some[int]{3} }`;
+- an interface value: `func f[T any](n Namer) Option[T] { return n }`;
+- a value of a type that implements the interface for some type arguments only: `return One{}` as a `Getter[K, int]`,
+  where `Getter[K, V]` has `Get() V` and `One` has `Get() int`.
+
+It also fails for an interface whose type parameter is constrained by the interface itself, `type I[T I[T]] interface`,
+from another package: `var _ a.I[*S] = &S{}`.
+
+A type with no type parameters that implements the interface for every `T`, such as `None{}`, converts and runs as in Go.
+
+**Cause.** The C# class that carries the value behind the interface is generic over the interface's type parameters. In
+these shapes it would need the parameters of the value's own type, or a fixed argument, as well.
+
+**Workaround.** For the first two, embed the value in a struct type of your own and return that:
+`type someInt struct{ Some[int] }` and `return someInt{Some[int]{3}}`; `type named struct{ Namer }` and
+`return named{n}`. For the third, make the type generic over the argument it fixes, `type One[V any] struct{ v V }`, and
+return `One[V]{v}` as a `Getter[K, V]`.
+
+Each shape fails at build time; none builds and then runs differently.
+<!-- 2026-12-22 (C3, claude/c3-generic-interface-return). Measured on linux/amd64, Release: CS0246 on the record
+     `GoImplement<Some<nint>, Option<T>>`, CS0266 at the interface source, CS0246 on `Getter<K, nint>`; the self-constrained
+     shape is Go's test/typeparam/issue48306 (CS0246 on the unqualified package name in the record). The workarounds were
+     converted and run against go run. -->
 
 ## A type declared in a generic function that leaves out a type parameter is shared by its instantiations {#a-type-declared-in-a-generic-function-that-leaves-out-a-type-parameter}
 
