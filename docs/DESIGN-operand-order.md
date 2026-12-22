@@ -48,7 +48,9 @@ place among the calls, reading their own operands then:
 - an `&&` or `||`, as one unit, whether it holds a call or not;
 - a map literal: gc evaluates its elements in place, at the literal's own position among the calls, so the literal
   is one unit. One that holds a call is an ordered call, as an `&&` that holds one is; one that reads a mutable operand
-  is an early form. `fmt.Println(g, map[string]int{"k": g}["k"], mut())` prints the new `g`, then the old one;
+  is an early form. `fmt.Println(g, map[string]int{"k": g}["k"], mut())` prints the new `g`, then the old one. Inside
+  a literal that holds a call each entry is the statement `m[k] = v`, in order: `map[int]int{g: mut()}` stores under the
+  new `g`. Where an entry reads an operand ahead of its own call, the walk opens the literal (`walkMapEntries`);
 - the key of a map index, read or stored, by the map's type and the key's form: `m[pt{g, g}]`, `m[g+1]` with an `any` or
   float key or an element over 128 bytes, and any one-word struct or array key are copied; `m[s]` and `m[g]` with a
   string or integer key are not. The map itself is read after the calls. A map index whose key is `string(b)` for a
@@ -95,9 +97,9 @@ untouched.
 - An operand of `&&` or `||` on its own: the right one runs only after the left one. An `&&` or `||` that holds a
   call moves whole or not at all, so its short circuit stands.
 - A func literal's body, which is another function.
-- An element of a map literal on its own: it moves with its literal.
-- A multi-value call, and a statement whose right side is one (`a, b = f()`) or a comma-ok form. A statement with
-  such a call among its hoists keeps C#'s order.
+- A multi-value call. The calls in its arguments move (`a, b = f(x, g())` runs `g`, then reads `x`), and so do those in
+  a comma-ok form's operands (`v, ok := m[k+g()]`); the call that is the whole right side stays (`operandOrderRoot`). A
+  statement with a multi-value call among its hoists keeps C#'s order.
 
 One shape meets the multi-value spread instead: a call whose one argument is a multi-value call, `pick()(g())` or
 `mk().add(g())`. The spread hoists `g()`'s results into tuple temps ahead of the statement, so a callee or a receiver
@@ -250,7 +252,10 @@ of an earlier one.
 - `case` expressions: Go evaluates them lazily, top to bottom, so none can move ahead of the switch (a multi-value
   spread in one sequences inside its comparison instead);
 - package-level initializers, which have no statement prelude to write into;
-- a statement with a multi-value call or a comma-ok form among its hoists, such as `x := g + sum(two())`.
+- a statement with a multi-value call among its hoists, such as `x := g + sum(two())`.
+- the left side of an assignment from a multi-value call: `p.a, p.b = f()` finds `p` before `f` runs, and Go after it.
+- a boxed value in a map literal beside a call that gc inlines: `map[string]any{"x": x, "b": b()}` holds the `x` from
+  before `b` in the converted program, as it does in Go with inlining off (`-gcflags=-l`) or when `b` is not inlined.
 - a division or other operation that can panic: gc runs the statement's calls before it, and C# panics at its place.
 
 A `defer` that the converter lowers into the function's `finally` is not a limit: lowering admits only calls with no
@@ -287,7 +292,8 @@ With the change, all nine match. A tenth project, OperandOrderStmtForms, covers 
 design review: a local `var` declaration, `defer` and `go` arguments, and a switch tag. OperandOrderEarly has one row
 per early form; at the base it reads 22 lines away from Go, and at the cut before the early forms were added it read
 23 lines away (it moved calls past early forms and the `&&` unit). OperandOrderSliceBound has one row per kind of bound; it was added when gojq's lexer lost every
-field name, and its first line already differed from Go. OperandOrderCopies holds the forms above and their neighbours; 40 of its first
+field name, and its first line already differed from Go. OperandOrderEntries holds map literals' entries, slice conversions and a switch over an array, OperandOrderMultiValue
+the operands of multi-value calls and comma-ok forms. OperandOrderCopies holds the forms above and their neighbours; 40 of its first
 137 lines differed from Go when the list was compared with `order.go`. OperandOrderLabels covers a `goto` to a labeled
 prelude, a labeled range with `continue`, a labeled `if`, an `else if` with an init, a func literal's prelude and a loop condition whose call moves into the body. OperandOrderAddrMap covers calls and reads under `&` and inside map and slice literals: at the cut before the walk reached them it read seven rows away from Go, four of them with two calls run in the opposite order, and its two controls and its slice-literal row matched. MnLaterArg (`src/tools/mnspike2`) reads 1405 under all four arms: the plain and
 twinned builds, each with M:N on and off.

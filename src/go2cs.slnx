@@ -1505,10 +1505,12 @@
     <Project Path="tests/Behavioral/OperandOrderCompositeLit/OperandOrderCompositeLit.csproj" />
     <Project Path="tests/Behavioral/OperandOrderCopies/OperandOrderCopies.csproj" />
     <Project Path="tests/Behavioral/OperandOrderEarly/OperandOrderEarly.csproj" />
+    <Project Path="tests/Behavioral/OperandOrderEntries/OperandOrderEntries.csproj" />
     <Project Path="tests/Behavioral/OperandOrderIf/OperandOrderIf.csproj" />
     <Project Path="tests/Behavioral/OperandOrderInPlace/OperandOrderInPlace.csproj" />
     <Project Path="tests/Behavioral/OperandOrderLabels/OperandOrderLabels.csproj" />
     <Project Path="tests/Behavioral/OperandOrderMultiAssign/OperandOrderMultiAssign.csproj" />
+    <Project Path="tests/Behavioral/OperandOrderMultiValue/OperandOrderMultiValue.csproj" />
     <Project Path="tests/Behavioral/OperandOrderReturn/OperandOrderReturn.csproj" />
     <Project Path="tests/Behavioral/OperandOrderSend/OperandOrderSend.csproj" />
     <Project Path="tests/Behavioral/OperandOrderSliceBound/OperandOrderSliceBound.csproj" />

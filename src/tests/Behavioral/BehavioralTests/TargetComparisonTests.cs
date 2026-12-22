@@ -2830,6 +2830,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckOperandOrderEarly() => CheckTarget("OperandOrderEarly");
 
     [TestMethod]
+    public void CheckOperandOrderEntries() => CheckTarget("OperandOrderEntries");
+
+    [TestMethod]
     public void CheckOperandOrderIf() => CheckTarget("OperandOrderIf");
 
     [TestMethod]
@@ -2840,6 +2843,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckOperandOrderMultiAssign() => CheckTarget("OperandOrderMultiAssign");
+
+    [TestMethod]
+    public void CheckOperandOrderMultiValue() => CheckTarget("OperandOrderMultiValue");
 
     [TestMethod]
     public void CheckOperandOrderReturn() => CheckTarget("OperandOrderReturn");

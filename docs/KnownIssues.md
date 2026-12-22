@@ -1449,6 +1449,9 @@ something an earlier operand reads, so most statements match Go
 These forms keep C#'s left-to-right order:
 - a `case` expression of a `switch` (the switch's own tag is covered);
 - a package-level variable's initializer;
+- the left side of an assignment from a call with several results: `p.a, p.b = f()` finds `p` before `f` runs, so where
+  `f` replaces `p` the values go to the old one. Take the results into variables first: `a, b := f()`, then
+  `p.a, p.b = a, b`;
 <!-- 2026-12-02 (P5, the pin census, COORD 20261201T235612Z MUST-FIX 1): retired the bullet "a statement in which a
      call whose several results pass straight into another call, such as `sum(two())`, would have to move, as in
      `x := g + sum(two())`." C2's spread chain (769bb7ecd3, which this branch carries through its merge of H 244f35da59) moves

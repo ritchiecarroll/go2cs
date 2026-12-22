@@ -2827,6 +2827,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckOperandOrderEarly() => CheckTarget("OperandOrderEarly");
 
     [TestMethod]
+    public void CheckOperandOrderEntries() => CheckTarget("OperandOrderEntries");
+
+    [TestMethod]
     public void CheckOperandOrderIf() => CheckTarget("OperandOrderIf");
 
     [TestMethod]
@@ -2837,6 +2840,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckOperandOrderMultiAssign() => CheckTarget("OperandOrderMultiAssign");
+
+    [TestMethod]
+    public void CheckOperandOrderMultiValue() => CheckTarget("OperandOrderMultiValue");
 
     [TestMethod]
     public void CheckOperandOrderReturn() => CheckTarget("OperandOrderReturn");
