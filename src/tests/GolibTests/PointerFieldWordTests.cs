@@ -106,7 +106,16 @@ public class PointerFieldWordTests
         ж<slice<word>> all = Field<slice<word>>(m, 16);
 
         Refused("is not a pointer to a", () => HeaderStore.StoreSlot(all, append(all.ValueSlot, new word { p = @unsafe.Pointer.FromPinnedBox(New()) })));
+        Refused("is not a pointer to a", () => HeaderStore.AppendSlot(all, new word(), new word { p = @unsafe.Pointer.FromPinnedBox(New()) }));
         Assert.AreEqual((nint)0, m.Value.all.Length);
+
+        HeaderStore.AppendSlot(all, new word(), new word { p = @unsafe.Pointer.FromPinnedBox(new StandardBox<number>(new number { value = 3 })) });
+        Assert.AreEqual(3, m.Value.all[1].Value.value);
+
+        // Over a plain slice it is the append.
+        ж<slice<word>> plain = new StandardBox<slice<word>>(default);
+        HeaderStore.AppendSlot(plain, new word(), new word());
+        Assert.AreEqual((nint)2, plain.Value.Length);
     }
 
     [TestMethod]

@@ -23,13 +23,15 @@ internal static ж<slice<int32>> Int32Slice(this pointer p) { return @unsafe.Poi
 internal static ж<slice<byte>> Bytes(this pointer p) { return @unsafe.Pointer.To<slice<byte>>(p.p); }
 internal static slice<pointer> PointerSlice(this pointer p) { return ~@unsafe.Pointer.To<slice<pointer>>(p.p); }
 internal static void AppendPointerSlice(this pointer p, pointer v) {
-    global::go.golib.HeaderStore.StoreSlot(@unsafe.Pointer.To<slice<pointer>>(p.p), append(~@unsafe.Pointer.To<slice<pointer>>(p.p), v));
+    global::go.golib.HeaderStore.AppendSlot(@unsafe.Pointer.To<slice<pointer>>(p.p), v);
 }
 
 partial struct Enum /*num:int32*/;
 partial struct Small /*num:uint8*/;
 partial struct Name /*@string*/;
 partial struct Blob /*[]byte*/;
+
+partial struct msgs /*[]ж<msg>*/;
 
 partial struct inner {
     internal slice<int64> s;
@@ -54,6 +56,7 @@ partial struct msg {
     internal array<ж<Enum>> ae = new(2);
     internal map<@string, nint> m;
     internal any i;
+    internal msgs nm;
 }
 
 internal static void @try(@string name, Action f) { GoFrame ᒐ = default; try {
@@ -144,6 +147,11 @@ internal static void messages() {
     fmt.Println("messages", x.msgs == nil, f.PointerSlice() == nil);
     global::go.golib.HeaderStore.StoreSlot(@unsafe.Pointer.To<slice<pointer>>(f.p), [new(@unsafe.Pointer.FromPinnedBox(Ꮡ(new msg(n: 8))))]);
     fmt.Println("messages", len(x.msgs), x.msgs[0].n);
+    var sp = @unsafe.Pointer.To<slice<pointer>>(new pointer(@unsafe.Pointer.FromPinnedBox(x)).Apply(off("nm")).p);
+    global::go.golib.HeaderStore.AppendSlot(sp, new pointer(@unsafe.Pointer.FromPinnedBox(Ꮡ(new msg(n: 4)))), new pointer());
+    var more = append(sp.ValueSlot, (sp.ValueSlot)[0]);
+    global::go.golib.HeaderStore.StoreSlot(sp, more);
+    fmt.Println("a defined slice", len(x.nm), x.nm[1] == nil, x.nm[2] == x.nm[0], len(sp.ValueSlot), cap(x.nm) >= 3);
 }
 
 internal static void main() {

@@ -25,6 +25,7 @@ using System;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace go.golib;
 
@@ -213,6 +214,26 @@ public static class HeaderStore
     {
         box.ValueSlot = value;
         box.OnHeaderStore();
+    }
+
+    /// <summary>
+    /// <c>*p = append(*p, values...)</c> with p a <c>*[]T</c>. Where p views a []*A as a slice of words (PointerWordViews.cs),
+    /// the values go to the variable's own slice, so that a loop of appends costs what Go's does.
+    /// </summary>
+    public static void AppendSlot<T>(ж<slice<T>> box, params ReadOnlySpan<T> values)
+    {
+        if (box is IReinterpretView { ReinterpretRoot: PointerWordView view })
+        {
+            view.Append(MemoryMarshal.CreateReadOnlySpan(ref Unsafe.As<T, object?>(ref MemoryMarshal.GetReference(values)), values.Length));
+            return;
+        }
+
+        slice<T> slice = box.ValueSlot;
+
+        foreach (T value in values)
+            slice = builtin.append(slice, value);
+
+        StoreSlot(box, slice);
     }
 
     /// <summary>

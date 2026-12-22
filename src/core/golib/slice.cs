@@ -185,7 +185,7 @@ internal interface ISliceBacking
     // (null for a nil slice), low, len, cap, without allocating.
     (object? backing, nint low, nint len, nint cap) IGoReflectSlice.ReflectDescribe()
     {
-        slice<T> source = (slice<T>)this;
+        slice<T> source = this is slice<T> raw ? raw : new slice<T>(this);
         return (source.m_array, source.Low, source.Length, source.Capacity);
     }
 

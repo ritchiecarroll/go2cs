@@ -14,6 +14,7 @@ import (
 	"go/token"
 	"go/types"
 	"slices"
+	"strings"
 
 	"golang.org/x/tools/go/packages"
 	"golang.org/x/tools/go/types/typeutil"
@@ -171,7 +172,50 @@ func (v *Visitor) sliceOrStringHeaderStore(lhs ast.Expr, rhs ast.Expr) (string, 
 		return fmt.Sprintf("%s.Copy(%s, %s);", headerStoreClass, box, v.headerPointer(ast.Unparen(star.X))), true
 	}
 
+	if values := v.appendedInPlace(lhs, rhs); len(values) > 0 {
+		return fmt.Sprintf("%s.AppendSlot(%s, %s);", headerStoreClass, box, strings.Join(values, ", ")), true
+	}
+
 	return fmt.Sprintf("%s.%s%s(%s, %s);", headerStoreClass, method, typeArg, box, v.convExpr(rhs, nil)), true
+}
+
+// appendedInPlace renders the values of `*p = append(*p, values)`, p a pointer to a slice of unsafe.Pointer words that calls
+// nothing, so that golib appends to the variable p views instead of reading and storing all of it: protobuf appends each
+// message it decodes so. It answers nothing for any other store.
+func (v *Visitor) appendedInPlace(lhs ast.Expr, rhs ast.Expr) []string {
+	call, isCall := ast.Unparen(rhs).(*ast.CallExpr)
+
+	if !isCall || call.Ellipsis.IsValid() || len(call.Args) < 2 || !v.info.Types[call.Fun].IsBuiltin() || types.ExprString(call.Fun) != "append" ||
+		!isViewedWordSlice(v.info.TypeOf(lhs)) || types.ExprString(ast.Unparen(call.Args[0])) != types.ExprString(ast.Unparen(lhs)) {
+		return nil
+	}
+
+	callsOther := false
+
+	ast.Inspect(lhs, func(node ast.Node) bool {
+		if inner, isCall := node.(*ast.CallExpr); isCall && !v.info.Types[inner.Fun].IsType() {
+			callsOther = true
+		}
+
+		return !callsOther
+	})
+
+	if callsOther {
+		return nil
+	}
+
+	element := types.Unalias(v.info.TypeOf(lhs)).(*types.Slice).Elem()
+	var values []string
+
+	for _, arg := range call.Args[1:] {
+		if !types.Identical(v.info.TypeOf(arg), element) {
+			return nil
+		}
+
+		values = append(values, v.convExpr(arg, nil))
+	}
+
+	return values
 }
 
 // headerStoreMethod names golib's committing store for a value of type t: a pointer or a slice may be nil, which the box's

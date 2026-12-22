@@ -29,6 +29,8 @@ type Small uint8
 type Name string
 type Blob []byte
 
+type msgs []*msg
+
 type inner struct {
 	s []int64
 	e *Enum
@@ -52,6 +54,7 @@ type msg struct {
 	ae   [2]*Enum
 	m    map[string]int
 	i    any
+	nm   msgs
 }
 
 func try(name string, f func()) {
@@ -122,6 +125,11 @@ func messages() {
 	fmt.Println("messages", x.msgs == nil, f.PointerSlice() == nil)
 	*(*[]pointer)(f.p) = []pointer{{unsafe.Pointer(&msg{n: 8})}}
 	fmt.Println("messages", len(x.msgs), x.msgs[0].n)
+	sp := (*[]pointer)(pointer{unsafe.Pointer(x)}.Apply(off("nm")).p)
+	*sp = append(*sp, pointer{unsafe.Pointer(&msg{n: 4})}, pointer{})
+	more := append(*sp, (*sp)[0])
+	*sp = more
+	fmt.Println("a defined slice", len(x.nm), x.nm[1] == nil, x.nm[2] == x.nm[0], len(*sp), cap(x.nm) >= 3)
 }
 
 func main() {

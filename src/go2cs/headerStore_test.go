@@ -511,7 +511,7 @@ func main() {}
 
 	for _, want := range []string{
 		"HeaderStore.StoreSlot<ж<int32>>(p, default)",
-		"HeaderStore.StoreSlot(@unsafe.Pointer.To<slice<word>>(p), append(",
+		"HeaderStore.AppendSlot(@unsafe.Pointer.To<slice<word>>(p), v)",
 		"(ж<int32> pᴛ2, n) = (default, 1)",
 	} {
 		if !strings.Contains(mainCs, want) {
@@ -519,7 +519,7 @@ func main() {}
 		}
 	}
 
-	if count := strings.Count(mainCs, "StoreSlot"); count != 3 {
-		t.Errorf("%d committing stores, want 3 in:\n%s", count, mainCs)
+	if count := strings.Count(mainCs, "StoreSlot"); count != 2 {
+		t.Errorf("%d committing stores, want 2 in:\n%s", count, mainCs)
 	}
 }

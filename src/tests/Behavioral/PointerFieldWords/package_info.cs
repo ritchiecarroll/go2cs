@@ -53,7 +53,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("PointerFieldWords.go", "PointerFieldWords.cs", "AAwWgoKUgoKCgoKCgoKCACBCgoKCpoKUgoKmsKSCgoK4goKCgoKCgoKiooLCgoKCwoKUpoKCgoKUgoKUgoKCgoKygoKCgoKCpoKCgoKCgoKCgsKgAAsEooKUopKigsSCgoKCgoKygoKmopKCgoKCgoKCgpKCgoKUopKCgpSikoKClKKSgoKUopKCgpSikoKClIKCgoKCgoKClKKSgpSikoKUspKCkpSigpKCkg==", "58-62:1;137-137:1;139-142:2;143-148:3;149-159:4;161-176:5;177-182:6;183-188:7;189-194:8;195-200:9;201-206:10;207-216:11;217-221:12;222-226:13;227-232:14;233-239:15", "", "", "", "60:39,61:9")]
+[assembly: GoPositionMap("PointerFieldWords.go", "PointerFieldWords.cs", "AAwWgoKUgoKCgoKCgoKCACNIgoKCpoKUgoKmsKSCgoK4goKCgoKCgoKiooLCgoKCwoKUpoKCgoKUgoKUgoKCgoKygoKCgoKCgoKCgoKmgoKCgoKCgoKCwqAACwSigpSikqKCxIKCgoKCgrKCgqaikoKCgoKCgoKCkoKCgpSikoKClKKSgoKUopKCgpSikoKClKKSgoKUgoKCgoKCgoKUopKClKKSgpSykoKSlKKCkoKS", "61-65:1;145-145:1;147-150:2;151-156:3;157-167:4;169-184:5;185-190:6;191-196:7;197-202:8;203-208:9;209-214:10;215-224:11;225-229:12;230-234:13;235-240:14;241-247:15", "", "", "", "63:39,64:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -71,6 +71,7 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct inner {}
     [GoValueClone("arr", "ae")] internal partial struct msg {}
+    internal partial struct msgs {}
     internal partial struct pointer {}
     public partial struct Blob {}
     public partial struct Enum {}
