@@ -974,6 +974,8 @@ package scope under a function-prefixed name. Two Go type-identity rules ride th
   `collectSharedAnonTypes` therefore records every such type before the first file is visited, and a function-local
   lift of a recorded struct is published to the package: whichever function comes first declares it and the others
   name it. It is declared `public` when an exported function or variable names the type as well.
+  An assertion to a struct literal itself, `v.(struct{ Cases []struct{ In, Out int } })`, records the types inside its
+  fields the same way.
 
   <!-- source: src/tests/Behavioral/AnonTypeInsideAssertion/main.cs.target:113-114 -->
   ```csharp

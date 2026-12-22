@@ -206,6 +206,15 @@ func composedAnonTypes(typeExpr ast.Expr) (literals []ast.Expr) {
 	return literals
 }
 
+// unpointed answers typeExpr, or what it points to.
+func unpointed(typeExpr ast.Expr) ast.Expr {
+	if pointer, isPointer := ast.Unparen(typeExpr).(*ast.StarExpr); isPointer {
+		typeExpr = pointer.X
+	}
+
+	return ast.Unparen(typeExpr)
+}
+
 // liftComposedAnonTypes lifts the literals composedAnonTypes finds in the type of an assertion, a type-switch case or a
 // type argument, `x.(map[string]struct{ N int })`. Those types render from their Go text, which names a literal only
 // through its lift, so one nothing had lifted was refused as an unresolved dynamic type.
@@ -249,7 +258,17 @@ func collectSharedAnonTypes(files []FileEntry, info *types.Info, pkg *types.Pack
 			return
 		}
 
-		for _, literal := range composedAnonTypes(typeExpr) {
+		literals := composedAnonTypes(typeExpr)
+
+		// An assertion to a struct literal itself carries its fields across (GoReflect.CopyAnonymousStruct), which it
+		// cannot do for a slice or a pointer over a type that has another lift: the types inside the fields are shared.
+		if whole, isStruct := unpointed(typeExpr).(*ast.StructType); isStruct {
+			for _, field := range whole.Fields.List {
+				literals = append(literals, field.Type)
+			}
+		}
+
+		for _, literal := range literals {
 			ast.Inspect(literal, func(node ast.Node) bool {
 				switch node := node.(type) {
 				case *ast.StructType:

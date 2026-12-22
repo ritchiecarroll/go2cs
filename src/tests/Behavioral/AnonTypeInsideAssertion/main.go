@@ -112,6 +112,23 @@ func main() {
 	var zero box[map[string]interface{ Name() string }]
 	fmt.Println(lit.v[0].Name(), zero.v == nil)
 
+	// The types inside the fields of a struct literal that is asserted itself.
+	cases, ok := makeTable().(struct {
+		Name  string
+		Cases []struct{ In, Out int }
+	})
+	fmt.Println(cases, ok, cases.Cases[1].Out)
+	node, ok := makeNode().(struct {
+		N    int
+		Next *struct{ P int }
+	})
+	fmt.Println(node.N, node.Next.P, ok)
+	both, ok := any(MakeTable()).(struct {
+		Name  string
+		Cases []struct{ In, Out int }
+	})
+	fmt.Println(both, ok, Table.Cases[0].In)
+
 	// The failure names both types.
 	func() {
 		defer func() { fmt.Println(recover()) }()

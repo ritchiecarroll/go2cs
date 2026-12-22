@@ -31,6 +31,7 @@ using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b4e616d65282920737472696e677d", "ask_typeᴛ4")]
+[assembly: GoDynamicTypeLift("7374727563747b496e20696e743b204f757420696e747d", "main_typeᴛ1_Cases")]
 [assembly: GoDynamicTypeLift("7374727563747b4b20737472696e677d", "ask_typeᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b4c205b5d7374727563747b5120696e747d7d", "ask_typeᴛ3")]
 [assembly: GoDynamicTypeLift("7374727563747b4d20696e747d", "main_a")]
@@ -38,6 +39,8 @@ using System.Runtime.CompilerServices;
 [assembly: GoDynamicTypeLift("7374727563747b4e20696e7420226a736f6e3a5c226e5c22227d", "ask_typeᴛ5")]
 [assembly: GoDynamicTypeLift("7374727563747b4e20696e7436347d", "ask_typeᴛ6")]
 [assembly: GoDynamicTypeLift("7374727563747b4e20696e747d", "ask_type")]
+[assembly: GoDynamicTypeLift("7374727563747b4e616d6520737472696e673b204361736573205b5d7374727563747b496e20696e743b204f757420696e747d7d", "MakeTable_R0")]
+[assembly: GoDynamicTypeLift("7374727563747b5020696e747d", "main_typeᴛ2_Next")]
 [assembly: GoDynamicTypeLift("7374727563747b5120696e747d", "ask_typeᴛ3_L")]
 // </ExportedTypeAliases>
 
@@ -62,8 +65,8 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoYoKSCggAiBoKClICCpICCpICCpICCpIKUgpSClIKUgpSCloCGpICCyIKUpMSkgqSkpJQACwaC7AAYDIKogoKCgoKCgoKCgpaCgJKCloKCgoI=", "92-92:1;116-119:2;117-117:2.1", "", "195=Invoke/1/1/3", "", "196:46,197:13")]
-[assembly: GoPositionMap("zmakers.go", "zmakers.cs", "6siUgoKClIKUgoKClKaCgoKClIKCgqaCppSCpoKClJSCqtg=", "40-40:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoYoKSCggAiBoKClICCpICCpICCpICCpIKUgpSClIKUgpSCloCGpICCyIKUpMSkgqSkpJQAHQaC7AAYDIKogoKCgoKCgoKCgpaIgoiCiJaCgJKCloKCgoI=", "92-92:1;133-136:2;134-134:2.1", "", "220=Invoke/1/1/3", "", "221:46,222:13")]
+[assembly: GoPositionMap("zmakers.go", "zmakers.cs", "6siUgoKClIKUgoKClKaCgoKClIKCgqaCppSCpoKClJSCqtjkgvyC/Iis", "40-40:1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -91,11 +94,26 @@ public static partial class main_package
     internal partial struct label {}
     internal partial struct main_a {}
     internal partial struct main_type {}
+    internal partial struct main_typeᴛ1 {}
+    internal partial struct main_typeᴛ2 {}
+    internal partial struct main_typeᴛ2_Next {}
+    internal partial struct makeNode_type {}
+    internal partial struct makeTable_type {}
     internal partial struct maker {}
     internal partial struct row {}
     public partial interface ask_typeᴛ4 {}
+    public partial struct MakeTable_R0 {}
     public partial struct ask_type {}
+    public partial struct main_typeᴛ1_Cases {}
     // </TypeAccessibility>
+
+    // Go initializes the packages of a program, then runs main. This program's packages initialize from
+    // ᴛᴛinit (package_init.cs), which the entry point runs before main, outside every
+    // module initializer. Registering it here, first, tells the imported packages that it will.
+
+    // <PackageInitializers>
+    [GoInit] internal static void initᴛᴛprogram() => builtin.initProgram(ᴛᴛinit);
+    // </PackageInitializers>
 
     // Go initializes an imported package before the importing package, for every import
     // form - not only the blank one. .NET would never load an assembly nothing has touched

@@ -67,4 +67,33 @@ partial struct row {
 
 internal static any makeNamed() { return slice<row>([new(17)]); }
 
+internal partial struct makeTable_type /*dyn*/ {
+    public @string Name;
+    public slice<main_typeᴛ1_Cases> Cases;
+}
+
+internal static any makeTable() {
+    return new makeTable_type("t", [new(1, 2), new(3, 4)]);
+}
+
+internal partial struct makeNode_type /*dyn*/ {
+    public nint N;
+    public ж<main_typeᴛ2_Next> Next;
+}
+
+internal static any makeNode() {
+    return new makeNode_type(1, Ꮡ(new main_typeᴛ2_Next(2)));
+}
+
+public partial struct MakeTable_R0 /*dyn*/ {
+    public @string Name;
+    public slice<main_typeᴛ1_Cases> Cases;
+}
+
+public static MakeTable_R0 MakeTable() {
+    return makeTable()._<MakeTable_R0>();
+}
+
+public static MakeTable_R0 Table = MakeTable();
+
 } // end main_package

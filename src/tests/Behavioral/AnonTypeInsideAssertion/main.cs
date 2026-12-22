@@ -139,6 +139,24 @@ internal partial struct main_type /*dyn*/ {
     internal any v;
 }
 
+public partial struct main_typeᴛ1_Cases /*dyn*/ {
+    public nint In, Out;
+}
+
+internal partial struct main_typeᴛ1 /*dyn*/ {
+    public @string Name;
+    public slice<main_typeᴛ1_Cases> Cases;
+}
+
+internal partial struct main_typeᴛ2_Next /*dyn*/ {
+    public nint P;
+}
+
+internal partial struct main_typeᴛ2 /*dyn*/ {
+    public nint N;
+    public ж<main_typeᴛ2_Next> Next;
+}
+
 internal partial struct main_a /*dyn*/ {
     public nint M;
 }
@@ -191,6 +209,13 @@ internal static void main() {
     var lit = new box<slice<ask_typeᴛ4>>([((label)(@string)"z")]);
     box<map<@string, ask_typeᴛ4>> zero = default;
     fmt.Println(lit.v[0].Name(), zero.v == nil);
+
+    (var cases, ok) = makeTable()._<main_typeᴛ1>(ᐧ);
+    fmt.Println(cases, ok, cases.Cases[1].Out);
+    (var node, ok) = makeNode()._<main_typeᴛ2>(ᐧ);
+    fmt.Println(node.N, (~node.Next).P, ok);
+    (var both, ok) = ((any)MakeTable())._<main_typeᴛ1>(ᐧ);
+    fmt.Println(both, ok, Table.Cases[0].In);
 
     func([GoFunc("main.func2")] () => { GoFrame ᒐ = default; try {
         defer([GoFunc("main.func2.1")] () => {

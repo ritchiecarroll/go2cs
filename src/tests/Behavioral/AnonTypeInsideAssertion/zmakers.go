@@ -63,3 +63,29 @@ func makeInt64() any { return []struct{ N int64 }{{16}} }
 type row struct{ N int }
 
 func makeNamed() any { return []row{{17}} }
+
+func makeTable() any {
+	return struct {
+		Name  string
+		Cases []struct{ In, Out int }
+	}{"t", []struct{ In, Out int }{{1, 2}, {3, 4}}}
+}
+
+func makeNode() any {
+	return struct {
+		N    int
+		Next *struct{ P int }
+	}{1, &struct{ P int }{2}}
+}
+
+func MakeTable() struct {
+	Name  string
+	Cases []struct{ In, Out int }
+} {
+	return makeTable().(struct {
+		Name  string
+		Cases []struct{ In, Out int }
+	})
+}
+
+var Table = MakeTable()
