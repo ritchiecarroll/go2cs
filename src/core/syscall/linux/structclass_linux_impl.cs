@@ -881,7 +881,7 @@ partial class syscall_package
     // two handles in badlinkname_unix.go. Each calls the generated wrapper. The length is the one difference: the puller
     // has a *uint32 where syscall declares a *_Socklen, so it goes in and comes back by value, also when the call fails,
     // because Go's kernel writes through the caller's own pointer.
-    public static error GoLinknameGetsockopt(nint s, nint level, nint name, @unsafe.Pointer val, ж<uint32> vallen) {
+    public static error GoLinknameGetsockopt(nint s, nint level, nint name, unsafe_package.Pointer val, ж<uint32> vallen) {
         if (vallen is null || vallen.IsNilPointer) {
             return getsockopt(s, level, name, val, default!);
         }
@@ -892,7 +892,7 @@ partial class syscall_package
         return err;
     }
 
-    public static error GoLinknameSetsockopt(nint s, nint level, nint name, @unsafe.Pointer val, uintptr vallen) {
+    public static error GoLinknameSetsockopt(nint s, nint level, nint name, unsafe_package.Pointer val, uintptr vallen) {
         return setsockopt(s, level, name, val, vallen);
     }
 }

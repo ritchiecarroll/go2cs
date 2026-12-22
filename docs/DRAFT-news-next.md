@@ -759,3 +759,8 @@
   <!-- golib NativeStructMarshal: the linux keystone takes the deep form when an argument has a pointer field.
        GolibTests NativeStructMarshalTests, one arm on the real kernel. Found by the top 25 modules' own tests
        (gin's TestRunQUIC, x/net), 2026-12-22. -->
+- SEAT claude/p5-socket-options — **Socket options of `golang.org/x/net` work on Linux and macOS.** `SetTTL`,
+  `SetMulticastInterface`, `SetControlMessage` and the other options of its `ipv4` and `ipv6` packages stopped the
+  program with a `NotImplementedException`. They now reach the operating system.
+  <!-- src/go2cs/visitFuncDecl.go linknameForwardBridges, syscall.getsockopt and syscall.setsockopt; behavioral test
+       SocketOptionLinknamePull. -->
