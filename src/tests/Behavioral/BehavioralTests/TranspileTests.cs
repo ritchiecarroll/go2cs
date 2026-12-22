@@ -688,6 +688,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckDeferClosure() => CheckTarget("DeferClosure");
 
     [TestMethod]
+    public void CheckDeferDerefParam() => CheckTarget("DeferDerefParam");
+
+    [TestMethod]
     public void CheckDeferDiscardedMultiValue() => CheckTarget("DeferDiscardedMultiValue");
 
     [TestMethod]
