@@ -111,6 +111,8 @@ jobs:
           ATLAS_MODULE_CAP_S: '19800'
           ATLAS_LONG_CAP_S: '19800'
           ATLAS_TEST_CAP_S: '19800'
+          # A hosted runner is slow, and k8s.io/api's compatibility test runs longer than the converter's own 2 minutes.
+          ATLAS_TEST_TIMEOUT: '20m'
         run: |
           here=src/tools/target-atlas
           (cd src/go2cs && go build -o "$WORK/go2cs" .)

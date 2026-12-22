@@ -14,6 +14,7 @@
 # test hosts are built unoptimized so caller lines match Go, and the list names the packages whose tests assert that
 # the collector took an object, which an unoptimized frame can keep alive. go2cs refuses an entry whose package reads
 # caller lines in its tests, or does not have the test the entry names.
+# ATLAS_TEST_TIMEOUT is the deadline of one package's test run (default 2m, the converter's own default).
 # usage: testrun.sh <module@version> <go2cs> <go2cs-src-root> <out-root> [cap-seconds]
 # writes <out-root>.log; prints the classify row (testclass.py) when the run ends.
 set -u
@@ -34,7 +35,7 @@ optimize=$(awk -F'\t' -v m="${mv%@*}" '$1 == m { printf "%s%s=%s", n++ ? "," : "
 optflag=(); [ -n "$optimize" ] && optflag=(-test-optimize "$optimize")
 run() {  # run <log> [extra converter flags...]; returns the run's exit, or 200 when the disk watch killed it
   local l=$1; shift
-  local cmd=("$conv" -recurse -tests -test-action all "${optflag[@]}" "$@" -platforms linux/amd64 -go2cspath "$root" "$dir" "$out")
+  local cmd=("$conv" -recurse -tests -test-action all -test-timeout "${ATLAS_TEST_TIMEOUT:-2m}" "${optflag[@]}" "$@" -platforms linux/amd64 -go2cspath "$root" "$dir" "$out")
   rm -f "$diskout"
   # setsid: the run leads its own process group, so the watch kills go2cs, its go and dotnet children and nothing else
   if [ "$(id -u)" = 0 ] && command -v capsh >/dev/null; then  # only root holds the capability to drop
