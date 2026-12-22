@@ -285,7 +285,7 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
        :407 (`func linknameForwardVars(pkg *types.Package, files []*ast.File) map[string]bool {`) and
        :442 (`var externalStorageVars = map[string]string{`). An importer runs the same predicate over the owner's
        syntax, :479 (`func importedGlobalIsBoxed(varObj *types.Var) bool {`), and roots a field or element address on
-       the owner's box, :535 (`func (v *Visitor) rootsAtImportedBoxedGlobal(expr ast.Expr) bool {`).
+       the owner's box, :537 (`func (v *Visitor) rootsAtImportedBoxedGlobal(expr ast.Expr) bool {`).
        Behavioral guard: src/tests/Behavioral/CrossPackageExportedVarAddress (every shape above, against Go's output).
        Before 1.26.10.2 every non-pointer exported var bound a copy unless its own package addressed it (diagnosed by
        lane R on windows/amd64 and linux/amd64 at 9b0269c2e8, 2026-10-25). -->
