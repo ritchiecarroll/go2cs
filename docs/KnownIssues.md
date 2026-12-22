@@ -2069,6 +2069,20 @@ Each shape fails at build time; none builds and then runs differently.
      field K is renamed ΔK and the lift declares K once. CS0102 left the symptom list with it. Pin 3 is removed; the
      row GenericLiftAndDeepEmbed carries the shape (fieldThroughLocal), output-compared against go run. -->
 
+## A type declared in a generic function that leaves out a type parameter is shared by its instantiations {#a-type-declared-in-a-generic-function-that-leaves-out-a-type-parameter}
+
+**Symptom.** In `func f[T any]() any { type fixed struct{ N int }; return fixed{1} }`, Go makes a `fixed` for each
+instantiation. The C# has one:
+
+- `reflect.TypeOf(f[int]()) == reflect.TypeOf(f[string]())` is true, where Go says false, and inside `f[string]` an
+  assertion to `fixed` succeeds on a value that `f[int]` made;
+- `%T` prints `main.fixed`, where Go prints `main.fixed[int]`. A type that mentions one parameter of two prints only
+  that one: `main.half[string]` for Go's `main.half[int,string]`.
+
+**Cause.** go2cs moves the type out of the function and gives it the type parameters that its declaration mentions.
+
+**Workaround.** Mention every parameter in the type, in a blank field for example: `type fixed struct{ N int; _ [0]T }`.
+
 ## The zero value of a type parameter whose type argument is an array {#the-zero-value-of-a-type-parameter-whose-type-argument-is-an-array}
 
 **Symptom.** A program panics with `go2cs: the zero value of a type parameter whose type argument is an array has no
