@@ -775,7 +775,8 @@ public class ImplementGenerator : ISourceGenerator
                     IsInaccessibleMarker = GetStampedScope(info.method) == "internal" &&
                         !SymbolEqualityComparer.Default.Equals(info.method.ContainingAssembly, context.Compilation.Assembly) &&
                         !localImplNames.Contains(GetSimpleName(EscapeCsKeyword(info.method.Name))),
-                    ForeignPromotion = info.foreign
+                    ForeignPromotion = info.foreign,
+                    NameHasRival = promoted && info.foreign is not null && foreignPromotions.NameHasRival(structType, info.method)
                 })
                 .Distinct()
                 .ToList();

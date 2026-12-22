@@ -275,8 +275,8 @@ internal class InterfaceImplTemplate : TemplateBase
             {
                 string simpleMethodName = GetSimpleName(method.Name);
 
-                // One with a record is another package's method beside this package's own of that name.
-                if (method.ForeignPromotion is not null || Overrides.Contains(method.ForwardMemberName(simpleMethodName)))
+                // One with a record is another package's method. Beside another of that name it gets no entry.
+                if (method.NameHasRival || Overrides.Contains(method.ForwardMemberName(simpleMethodName)))
                     continue;
 
                 string receiver = $"recv{TempVarMarker}";

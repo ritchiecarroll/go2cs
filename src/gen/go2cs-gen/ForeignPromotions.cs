@@ -193,6 +193,69 @@ internal sealed class ForeignPromotions(GeneratorExecutionContext context)
         return null;
     }
 
+    /// <summary>
+    /// Whether <paramref name="type"/>, or anything it embeds, can supply another method of <paramref name="member"/>'s bare
+    /// name: one this package declares, or one of an interface of a package other than the member's. golib reads a type's
+    /// methods by that name, so the type's entry for the member is written only when no other can answer to it.
+    /// </summary>
+    /// <remarks>
+    /// Every field is followed, embedded or not: an entry left out costs an assertion to an interface that has no record,
+    /// and one too many calls the wrong method.
+    /// </remarks>
+    public bool NameHasRival(ITypeSymbol type, IMethodSymbol member)
+    {
+        HashSet<ISymbol> receivers = new(context.Compilation.GetSymbolsWithName(name => name == member.Name || name == $"{ShadowVarMarker}{member.Name}", SymbolFilter.Member)
+            .OfType<IMethodSymbol>()
+            .Where(method => method is { IsExtensionMethod: true, Parameters.Length: > 0 })
+            .Select(method => Pointee(method.Parameters[0].Type).OriginalDefinition), SymbolEqualityComparer.Default);
+
+        HashSet<ISymbol> seen = new(SymbolEqualityComparer.Default);
+        Stack<ITypeSymbol> pending = new([type]);
+
+        while (pending.Count > 0)
+        {
+            ITypeSymbol current = Pointee(pending.Pop());
+
+            if (!seen.Add(current.OriginalDefinition))
+                continue;
+
+            if (receivers.Contains(current.OriginalDefinition))
+                return true;
+
+            if (current is not INamedTypeSymbol { IsTupleType: false } named)
+                continue;
+
+            if (named.TypeKind == TypeKind.Interface)
+            {
+                if (named.GetAllBaseInterfaces(context.Compilation).Concat([named]).OfType<INamedTypeSymbol>().Any(iface =>
+                        !SymbolEqualityComparer.Default.Equals(PackageOf(iface), PackageOf(member.ContainingType)) &&
+                        iface.GetMembers(member.Name).OfType<IMethodSymbol>().Any(method => !method.IsStatic)))
+                {
+                    return true;
+                }
+
+                continue;
+            }
+
+            if (UnderlyingStruct(named) is { } underlying)
+                pending.Push(underlying);
+
+            foreach (ISymbol held in named.GetMembers())
+            {
+                if (held is IFieldSymbol { IsStatic: false } field)
+                    pending.Push(field.Type);
+                else if (held is IPropertySymbol { IsStatic: false, RefKind: not RefKind.None } property)
+                    pending.Push(property.Type);
+            }
+        }
+
+        return false;
+    }
+
+    // The type a pointer points to, and any other type itself.
+    private static ITypeSymbol Pointee(ITypeSymbol type) =>
+        type is INamedTypeSymbol { Name: PointerPrefix, TypeArguments.Length: 1 } pointer ? pointer.TypeArguments[0] : type;
+
     // The interface, held or one it embeds, that declares member's method: the method of that name of member's package.
     private INamedTypeSymbol? InterfaceMember(INamedTypeSymbol held, IMethodSymbol member) =>
         held.GetAllBaseInterfaces(context.Compilation).Concat([held]).OfType<INamedTypeSymbol>().FirstOrDefault(iface =>

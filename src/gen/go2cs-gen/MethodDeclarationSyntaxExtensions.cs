@@ -136,6 +136,9 @@ public record MethodInfo
     // stub of an inaccessible marker nor a method of that bare name the type declares of its own, which Go keeps apart.
     internal ForeignPromotions.Call? ForeignPromotion { get; init; }
 
+    // Whether the implementing type can have another method of a recorded member's bare name (ForeignPromotions.NameHasRival).
+    internal bool NameHasRival { get; init; }
+
     // True when this method can be forwarded through a REFLECTIVE invoker — every parameter and the
     // return type round-trip through `object`. False for a ref-struct (a Go variadic tail lowers to
     // `params variadic<T>`, a ref struct that cannot be boxed), a by-ref parameter or return, a pointer type, or a

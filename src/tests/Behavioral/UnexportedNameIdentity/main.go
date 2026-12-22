@@ -119,6 +119,12 @@ func (halfPlain) Dec() string { return "half plain dec" }
 // These have lib's alone.
 type plain struct{ lib.Sealed }
 
+// Only an assertion meets lib.Sealed: mid.Own has a seal of mid's, and a Dec one level further down.
+type asserted struct {
+	mid.Own
+	lib.Sealed
+}
+
 func main() {
 	v := lib.V{Name: "v"}
 	o := own{v}
@@ -170,6 +176,9 @@ func main() {
 	show("quarter", quarter{h}, &quarter{h})
 	show("halfPlain", halfPlain{inner{v}}, &halfPlain{inner{v}})
 	fmt.Println(h.seal(), quarter{h}.seal(), sealer(quarter{h}).seal(), lib.Sealed(quarter{h}).Dec())
+
+	both := asserted{mid.Own{Sealed: lib.V{Name: "other"}}, v}
+	fmt.Println(lib.Ask(both), "|", mid.Ask(both), "|", ask(both), "|", lib.Ask(&both), "|", mid.Ask(&both), "|", ask(&both))
 
 	// Mid's types, converted here.
 	show("mid.Own", mid.Own{Sealed: v}, &mid.Own{Sealed: v})

@@ -36,6 +36,8 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoForeignPromotion(typeof(asserted), "seal", "Own")]
+[assembly: GoForeignPromotion(typeof(asserted), "seal", "Sealed")]
 [assembly: GoForeignPromotion(typeof(beside), "seal", "Sealed")]
 [assembly: GoForeignPromotion(typeof(beside), "seal", "value")]
 [assembly: GoForeignPromotion(typeof(besideBox), "seal", "Sealed")]
@@ -74,6 +76,11 @@ using static go.main_package;
 [assembly: GoImplement(typeof(generic<>), typeof(go.UnexportedNameIdentity.lib_package.Sealed))]
 [assembly: GoImplement(typeof(generic<>), typeof(go.UnexportedNameIdentity.lib_package.Sealed), Pointer = true)]
 [assembly: GoImplement(typeof(generic<>), typeof(go.UnexportedNameIdentity.lib_package.Sealed), Promoted = true)]
+[assembly: GoImplement<asserted, go.UnexportedNameIdentity.lib_package.Only>(Pointer = true)]
+[assembly: GoImplement<asserted, go.UnexportedNameIdentity.lib_package.Only>]
+[assembly: GoImplement<asserted, go.UnexportedNameIdentity.lib_package.Sealed>(Promoted = true)]
+[assembly: GoImplement<asserted, go.UnexportedNameIdentity.mid_package.Sealer>(Pointer = true)]
+[assembly: GoImplement<asserted, go.UnexportedNameIdentity.mid_package.Sealer>]
 [assembly: GoImplement<beside, go.UnexportedNameIdentity.lib_package.Only>(Pointer = true)]
 [assembly: GoImplement<beside, go.UnexportedNameIdentity.lib_package.Only>]
 [assembly: GoImplement<beside, go.UnexportedNameIdentity.lib_package.Sealed>(Pointer = true)]
@@ -212,7 +219,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABIi2NjY2NjYAAkMAAsM2NoACRTYgIDoACE+ggAMCtqCgpSCwoKCgoKCgoKCgoKCgoKCgpSCgoKUgoKCgoKCgoKCgoKCgoKCgpSCgoKCloKCgqiihLiCgpSmoA==", "", "127=main.own.seal")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABIi2NjY2NjYAAkMAAsM2NoACRTYgIDoACE+ggAMCgAKFoKClILCgoKCgoKCgoKCgoKCgoKClIKCgpSCgoKCgoKCgoKCgoKCgoKClIKCgoKUgpaCgoKoooS4goKUpqA=", "", "133=main.own.seal")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -228,6 +235,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface sealer {}
+    internal partial struct asserted {}
     internal partial struct beside {}
     internal partial struct besideBox {}
     [GoBoxViews] internal partial struct besideCounter {}

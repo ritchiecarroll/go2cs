@@ -959,6 +959,10 @@ the type is defined over the struct that embeds the interface, and when the type
 the names alone say the same. Where the rival is this package's own method from another embed (`struct{ value; lib.Sealed }`
 with `func (value) seal() string`), it is recorded too, and `this.value.seal()` is called. The struct's forwarder of that
 name is this package's method, so lib's gets none.
+
+The entry golib reads for an assertion that has no record (`seal(this own)`, in the class beside the implementation) has
+the bare name too. It is written unless another method of that name can come from this package or from another package's
+interface (`ForeignPromotions.NameHasRival`): golib calls a method by its name, so with both it could call the wrong one.
 <!-- C4, 2026-12-22, claude/c4-unexported-name-identity (COORD). embeddedInterfaceMethodNeedsRecord. The bare name took the
      type's own method, so lib's a.seal() called main's, silently. Census (go/types): the standard library with its tests
      has no such type on linux/amd64, linux/arm64, windows/amd64, darwin/amd64 or darwin/arm64, so no record there. -->
