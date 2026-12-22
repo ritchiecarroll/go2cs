@@ -16,8 +16,8 @@ internal static void main() {
     b.Name = "a";
 
     fmt.Println(reflect.DeepEqual(a, b.Value));
-    fmt.Printf("%T\n"u8, a.Done);
-    fmt.Printf("%T\n"u8, b.Done);
+    fmt.Printf("%T\n"u8, a.Done.AsRecvOnly());
+    fmt.Printf("%T\n"u8, b.Done.AsRecvOnly());
 }
 
 } // end main_package

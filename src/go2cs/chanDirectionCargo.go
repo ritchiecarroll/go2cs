@@ -427,3 +427,71 @@ func (v *Visitor) chanDirNarrowedSlot(expr ast.Expr, contexts []ExprContext) (st
 
 	return v.chanDirNarrowedValue(dst, v.info.TypeOf(expr), memberOperand(expr, rendered)), true
 }
+
+// chanAssertDirections returns the members of golib's GoChanDir that state the directions of an UNNAMED channel type,
+// outermost first through its unnamed channel elements, or nil for any other type. `chan T`, `<-chan T` and `chan<- T`
+// emit as one channel<T>, so a type assertion or a type switch arm to one has to state which it means. A defined channel
+// type is a C# type of its own and states nothing.
+func chanAssertDirections(t types.Type) []string {
+	var chain []string
+
+	for t != nil {
+		chanType, isChan := types.Unalias(t).(*types.Chan)
+
+		if !isChan {
+			break
+		}
+
+		chain = append(chain, goChanDirMember(chanType.Dir()))
+		t = chanType.Elem()
+	}
+
+	return chain
+}
+
+// chanAssertArgs renders the arguments of golib's `_ᶜʰ` for an assertion to t: `GoChanDir.Recv`, the whole chain
+// (`GoChanDir.Both, GoChanDir.Recv`) when the element is itself an unnamed channel, and, when the element holds an
+// unnamed array, both the directions and its lengths (`[GoChanDir.Recv], dims: [2]`, assertedDims), since `chan [2]int`
+// and `chan [3]int` are one C# type too. "" for a type that is not an unnamed channel.
+func chanAssertArgs(t types.Type) string {
+	chain := chanAssertDirections(t)
+
+	if len(chain) == 0 {
+		return ""
+	}
+
+	directions := strings.Join(chain, ", ")
+	dims, keyDims := assertedDims(t)
+
+	if len(dims) == 0 && len(keyDims) == 0 {
+		return directions
+	}
+
+	args := "[" + directions + "]"
+
+	if len(dims) > 0 {
+		args += ", dims: [" + renderDimsList(dims) + "]"
+	}
+
+	if len(keyDims) > 0 {
+		args += ", keyDims: [" + renderDimsList(keyDims) + "]"
+	}
+
+	return args
+}
+
+// chanCaseGuard renders the test of a type switch arm whose label is the unnamed channel type t, on the value bound as
+// binding: `ᴛ0.HasDirection(GoChanDir.Recv)`, or HasDirections with the arguments chanAssertArgs states. "" for any
+// other label.
+func chanCaseGuard(binding string, t types.Type) string {
+	args := chanAssertArgs(t)
+
+	switch {
+	case args == "":
+		return ""
+	case strings.ContainsAny(args, ",["):
+		return fmt.Sprintf("%s.HasDirections(%s)", binding, args)
+	}
+
+	return fmt.Sprintf("%s.HasDirection(%s)", binding, args)
+}

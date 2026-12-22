@@ -343,9 +343,9 @@ two container types equal. Two things follow. A cure is planned for a later rele
   `chan (<-chan int)`, and `Call` of a `func(<-chan int)`. Go runs all five. The panic names the types, for example
   `reflect.Value.SetMapIndex: value of type chan int is not assignable to type chan int`.
 
-A struct field, and a variable set through a pointer to it, answer as in Go. A directional channel that is nil because
-nothing was stored into it (an element of `make([]<-chan int, 2)`, a map miss, a receive from a closed channel) also
-prints `chan int`. Workarounds: for reading, ask the value again,
+A struct field, and a variable set through a pointer to it, answer as in Go. A nil directional channel has nothing on it
+to ask: one that `reflect` reads from a slice or a map, or that a generic function receives as its `T` and converts to
+`any`, asserts and prints as `chan int`. Workarounds: for reading, ask the value again,
 `e = reflect.ValueOf(e.Interface())`, and its type and its answers are Go's. For writing, store the channel in Go code
 (`m[k] = recv`, `s = append(s, recv)`) or call the func directly.
 <!-- 2026-12-21 (C2, claude/c2-chan-direction-literals), replacing i9's 2026-12-20 entry "A channel converted to one direction is
@@ -3948,6 +3948,15 @@ Workaround: write the implicit form, `f := p.Set` or `p.Keep(v)`, or wrap the me
      no field is selected off the dereference, so it is the same receiver-FORM choice as the method value, not a path
      rewrite. Measured at f1e5501526 (runs/dset/km): `p.nilcheck().Keep(v)` in a `this ref plain p` method, while
      `p.Keep(v)` takes the box. Pinned by the same test. -->
+
+## After a `//line` comment, `runtime.Caller` reports the real file with the comment's line number {#line-comment-names-another-file}
+
+Go's `//line gram.y:123` comment, which code generators such as goyacc write, renames the lines after it: a
+`runtime.Caller`, a stack trace or a panic there reads `gram.y:123`. The converted program takes the line number from the
+comment and keeps the name of the Go file it was converted from, `parser.go:123`. The program itself runs as in Go. Read
+the number against the file the comment names.
+<!-- 2026-12-22 (lane R; COORD 20261222T092610Z ruled it one line here): Go's test/fixedbugs/issue18149.go and
+     issue22662.go, at c166309560. The position map records one Go file per converted file. -->
 
 ## Taking an address through a nil embedded pointer panics at the first use {#address-through-a-nil-embedded-pointer}
 

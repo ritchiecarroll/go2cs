@@ -821,58 +821,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				structPair := !namedToNamed && resultIsStruct && argIsStruct && !types.Identical(resultElem, argElem) &&
 					types.IdenticalIgnoreTags(resultElem.Underlying(), argElem.Underlying())
 
-				// `(*[4]uint64)(&s.s)` / `(*fiatScalarNonMontgomeryDomainFieldElement)(&s.s)` — pointer
-				// reinterprets of an array-backed DEFINED type (crypto/internal/edwards25519 scalar.go):
-				// to its unnamed underlying array, or to a SIBLING defined type written over the SAME
-				// unnamed array. `ж<Def>` has no conversion to `ж<array<E>>`/`ж<Sibling>` (distinct
-				// generic instantiations — CS0030), and the sibling VALUE conversion the namedToNamed
-				// route emits does not exist either (each [GoType("[N]elem")] wrapper converts only
-				// to array<E>, and C# never chains two user-defined conversions). Unlike the copy-boxed
-				// atomic shapes below, these fiat sites WRITE through the reinterpreted pointer
-				// (fiatScalarFromBytes parses the scalar INTO &s.s on a virgin receiver), so the route
-				// must share element storage: the wrapper's `Value` property invoked THROUGH THE REF
-				// (ж<T>.Value is ref-returning) materializes the lazy array<E> backing on the ORIGINAL
-				// storage and returns an array<E> struct sharing its T[]; boxing that (Ꮡ) yields a
-				// pointer whose element reads AND writes flow through. Whole-value writes (`*p = q`)
-				// rebind only the boxed copy — acceptable, matching the documented array<T> model.
-				// The written-RHS gate keeps chain-defined types (`type pallocBits pageBits`, whose
-				// wrappers DO convert to each other) on the namedToNamed route below, byte-identical.
-				// types.Unalias: the target may be an ALIAS to the unnamed array — fiat's
-				// `(*p224UntypedFieldElement)(&x)` where `type p224UntypedFieldElement =
-				// [4]uint64` renders as `ж<array<ulong>>` via its global using, so the same
-				// storage-sharing route applies (CS0030 ×20, all four fiat curves).
-				_, resultIsArray := types.Unalias(resultElem).(*types.Array)
-				namedToArray := resultIsArray && okDefNamed &&
-					types.Identical(types.Unalias(resultElem), defNamed.Underlying()) &&
-					writtenRHSIsUnnamedArray(defNamed)
-
-				namedSiblingArrays := namedToNamed &&
-					writtenRHSIsUnnamedArray(defNamed) && writtenRHSIsUnnamedArray(baseNamed)
-
-				if namedToArray || namedSiblingArrays {
-					argExpr := v.convExpr(arg, nil)
-
-					if v.needsParentheses(arg) {
-						argExpr = fmt.Sprintf("(%s)", argExpr)
-					}
-
-					// A deref-aliased pointer param/receiver renders as the wrapper VALUE — a
-					// ref-local alias of the real storage, so its `Value` property already runs in
-					// place. A genuine box (field box `Ꮡs.of(…)`, heap box `Ꮡss`) derefs through the
-					// ref-returning ж<T>.Value first — NOT `~` (operator ~ returns a COPY, which would
-					// materialize a virgin backing on the temp and orphan every write — the
-					// SetCanonicalBytes-on-a-fresh-Scalar shape).
-					if !v.exprIsDerefAliasedPointer(arg) {
-						argExpr = fmt.Sprintf("%s.Value", argExpr)
-					}
-
-					if namedToArray {
-						return fmt.Sprintf("%s(%s.Value)", AddressPrefix, argExpr)
-					}
-
-					baseName := convertToCSTypeName(v.getAliasQualifiedTypeName(resultElem, false))
-
-					return fmt.Sprintf("%s((%s)(%s.Value))", AddressPrefix, baseName, argExpr)
+				// A pointer to one array type converted to a pointer to another, `(*[3]int)(&b)`, `(*sib)(&b)`,
+				// `(*arr)(&a)`: the converted pointer is the same pointer (arrayPointerConversionEmission).
+				if emission, ok := v.arrayPointerConversionEmission(arg, argElem, resultElem); ok {
+					return emission
 				}
 
 				if structPair {
@@ -1781,64 +1733,6 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 								if emission, ok := v.reinterpretManagedEmission(callExpr, arg); ok {
 									return emission
 								}
-							}
-						}
-					}
-				}
-			}
-		}
-
-		// A conversion to a pointer-to-NAMED-ARRAY whose source is a FRESH allocation —
-		// reflect's `(*MyBytesArray0)(new([0]byte))` (all_test.go:4501). It emitted the bare
-		// `(ж<MyBytesArray0>)Ꮡ(new array<byte>(0))` cast, which is CS0030: ж<> is not variant, so
-		// ж<array<byte>> and ж<MyBytesArray0> are unrelated instantiations.
-		//
-		// CONSTRUCT the wrapper and take ITS address, which is exactly what the sibling
-		// composite-literal spelling `&MyBytesArray{1,2,3,4}` already emits one line below in the
-		// same reflect table. Restricted to a fresh allocation ON PURPOSE, because for a fresh one
-		// nothing else can reference the storage, so constructing over it is indistinguishable
-		// from aliasing it.
-		//
-		// The `(*Named)(&existing)` spelling deliberately KEEPS its CS0030 rather than taking this
-		// emission. That was measured, not assumed: a named-ARRAY wrapper's generated field is
-		// `array<T>?` — a Nullable, so it is BOTH larger than the `array<T>` it wraps and a
-		// different shape — and golib's alias gate refuses it on the size test alone. (The named
-		// SLICE wrapper's field is a bare `slice<T>`, identical in size and layout, which is why
-		// the reinterpret arm above is correct there and banked.) Widening that arm to arrays
-		// therefore compiles but hands back a raw-address box whose deref fabricates a managed
-		// reference: measured as an AccessViolationException inside `array<byte>.get_Item` on the
-		// FIRST indexed read. So for `&existing` there is no correct emission available yet, and a
-		// loud CS0030 is the honest answer — constructing there would silently write through a
-		// copy for whole-value assignment, which is the log/slog `WithAttrs` bug this file's
-		// history already paid for.
-		if targetPtr, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Pointer); ok {
-			if targetNamed, ok := types.Unalias(targetPtr.Elem()).(*types.Named); ok {
-				if targetArr, ok := targetNamed.Underlying().(*types.Array); ok {
-					if argCall, isCall := arg.(*ast.CallExpr); isCall && len(argCall.Args) == 1 {
-						if newIdent, isIdent := argCall.Fun.(*ast.Ident); isIdent && newIdent.Name == "new" && v.identIsUniverseBuiltin(newIdent) {
-							// Go only permits the conversion when the pointee underlyings are
-							// identical, but assert it rather than inherit it: this arm mints a
-							// wrapper over a zero value, so a mismatch would construct silently.
-							if argPtr, ok := types.Unalias(v.info.TypeOf(arg)).(*types.Pointer); ok && types.Identical(argPtr.Elem().Underlying(), targetArr) {
-								namedCS := convertToCSTypeName(v.getAliasQualifiedTypeName(targetNamed, false))
-
-								// Go 1.26's `new(expr)` carries a VALUE, and a wrapper over a zero value would drop
-								// it silently. Its box is a FRESH copy no other name reaches -- unlike the
-								// `&existing` case above, which has no correct emission -- so the wrapper is
-								// built over that copy: `(*row)(new(raw))` is `Ꮡ(new row(raw.Clone()))`.
-								if newArg := argCall.Args[0]; v.info.Types[newArg].IsValue() {
-									value := v.convExpr(newArg, nil)
-
-									if v.exprReadsValueNeedingClone(newArg) {
-										value = appendValueClone(value, argPtr.Elem())
-									}
-
-									return fmt.Sprintf("Ꮡ(new %s(%s))", namedCS, value)
-								}
-
-								elemName := convertToCSTypeName(v.getAliasQualifiedTypeName(targetArr.Elem(), false))
-
-								return fmt.Sprintf("Ꮡ(new %s(new array<%s>(%s)))", namedCS, elemName, csNintLiteral(targetArr.Len()))
 							}
 						}
 					}
@@ -4696,10 +4590,21 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		if funcName == "@unsafe.Offsetof" {
 			v.showWarning("Go code converted to C# using 'unsafe.Offsetof' may not produce same value as Go - verify usage: %s", v.getPrintedNode(callExpr))
 
-			if structType, fieldName, ok := v.unsafeFieldOperand(arg); ok {
+			if path, ok := v.unsafeFieldOperandPath(arg); ok {
 				// `unsafe.Offsetof(structValue.field)` to
-				// `@unsafe.Offsetof(typeof(StructType), "field")`
-				return fmt.Sprintf("%s(typeof(%s), \"%s\")", funcName, v.getCSharpTypeName(structType), fieldName)
+				// `@unsafe.Offsetof(typeof(StructType), "field")`, and a promoted field to the sum over its
+				// embedding chain
+				steps := make([]string, len(path))
+
+				for i, step := range path {
+					steps[i] = fmt.Sprintf("%s(typeof(%s), \"%s\")", funcName, v.getCSharpTypeName(step.structType), step.fieldName)
+				}
+
+				if len(steps) == 1 {
+					return steps[0]
+				}
+
+				return "(" + strings.Join(steps, " + ") + ")"
 			}
 
 			v.showWarning("Unexpected 'unsafe.Offsetof' argument format: %s", v.getPrintedNode(arg))
@@ -8472,43 +8377,47 @@ func (v *Visitor) foldUnsafeConstBuiltin(callExpr *ast.CallExpr) (string, bool) 
 	return fmt.Sprintf("/* %s */ (%s)%d", strings.TrimSpace(v.getPrintedNode(callExpr)), csTypeName, value), true
 }
 
-// unsafeFieldOperand resolves an `unsafe.Offsetof` operand — Go requires the form
-// `structValue.field`, possibly reached through pointers and embedded fields — to the struct type
-// that DECLARES the field, plus the field's emitted C# name. Offsetof is relative to the
-// immediately enclosing struct, so a PROMOTED field is walked down its embedding chain and the
-// type returned is the one the field is actually declared in. The name is the emitted identifier
-// with any keyword escape removed, because reflection sees `@out` as `out`.
-func (v *Visitor) unsafeFieldOperand(arg ast.Expr) (types.Type, string, bool) {
-	selectorExpr, isSelector := arg.(*ast.SelectorExpr)
+// unsafeFieldStep is one field on the way to an `unsafe.Offsetof` operand: the struct type that declares it and its
+// emitted C# name, with any keyword escape removed, because reflection sees `@out` as `out`.
+type unsafeFieldStep struct {
+	structType types.Type
+	fieldName  string
+}
+
+// unsafeFieldOperandPath resolves an `unsafe.Offsetof` operand, which Go requires in the form `structValue.field`, to
+// the fields from structValue's own struct down to the field. The offset is relative to structValue, so for a PROMOTED
+// field it is the sum over the path: `Offsetof(d.B)` with B promoted from an embedded struct is that struct's offset in
+// d plus B's in the struct. Go refuses a path through an embedded pointer, so every step stays in one allocation.
+func (v *Visitor) unsafeFieldOperandPath(arg ast.Expr) ([]unsafeFieldStep, bool) {
+	selectorExpr, isSelector := ast.Unparen(arg).(*ast.SelectorExpr)
 
 	if !isSelector {
-		return nil, "", false
+		return nil, false
 	}
 
 	selection := v.info.Selections[selectorExpr]
 
 	if selection == nil || selection.Kind() != types.FieldVal {
-		return nil, "", false
+		return nil, false
 	}
+
+	var path []unsafeFieldStep
 
 	structType := unsafeOperandStructType(selection.Recv())
-	index := selection.Index()
 
-	for _, embedded := range index[:len(index)-1] {
+	for _, index := range selection.Index() {
 		structUnder, isStruct := structType.Underlying().(*types.Struct)
 
-		if !isStruct || embedded >= structUnder.NumFields() {
-			return nil, "", false
+		if !isStruct || index >= structUnder.NumFields() {
+			return nil, false
 		}
 
-		structType = unsafeOperandStructType(structUnder.Field(embedded).Type())
+		field := structUnder.Field(index)
+		path = append(path, unsafeFieldStep{structType, strings.TrimPrefix(getSanitizedIdentifier(field.Name()), "@")})
+		structType = field.Type()
 	}
 
-	if _, isStruct := structType.Underlying().(*types.Struct); !isStruct {
-		return nil, "", false
-	}
-
-	return structType, strings.TrimPrefix(getSanitizedIdentifier(selection.Obj().Name()), "@"), true
+	return path, true
 }
 
 // unsafeOperandStructType strips the implicit dereference a Go field selection performs through a

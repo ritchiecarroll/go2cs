@@ -49,7 +49,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("UnsafeOperations.go", "UnsafeOperations.cs", "ADFygqaCAAgGgpSCpoKUgpSCloKUgpaClIKCgoKUipKUgoKUgoIAARKCloKCmJiagoKWloKClpaCgpaCnJaUgoKC")]
+[assembly: GoPositionMap("UnsafeOperations.go", "UnsafeOperations.cs", "ADFygqaCAAgGgpSCpoKUgpSCloKUgpaClIKCgoKUipKUgoKUgoIAARKCloKCmJiagoKWloKClpaCgpaCnJaUgoKClA==")]
+[assembly: GoPositionMap("offsetof.go", "offsetof.cs", "AB5CgoKmoqaCkpKSgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -66,6 +67,10 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct main_x {}
+    internal partial struct offBase {}
+    [GoValueClone("k")] internal partial struct offBox<K> {}
+    internal partial struct offMid {}
+    [GoValueClone("a", "b")] internal partial struct offPair<A, B> {}
     [GoValueClone("cells")] public partial struct Arrays {}
     public partial struct Embedded {}
     public partial struct Inner {}
