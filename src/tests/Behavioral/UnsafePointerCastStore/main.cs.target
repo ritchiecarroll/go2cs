@@ -36,7 +36,7 @@ internal static nint at(@unsafe.Pointer p) {
     if (p == nil) {
         return -1;
     }
-    return (@unsafe.Pointer.To<node>(p)).Value.n;
+    return (@unsafe.Pointer.To<node>(p)).n;
 }
 
 internal static void each(@string name, ж<@unsafe.Pointer> p) {
