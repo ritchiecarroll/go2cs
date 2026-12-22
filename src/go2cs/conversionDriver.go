@@ -286,9 +286,8 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		return fmt.Errorf("failed to parse files in directory %q: %w", inputFilePath, err)
 	}
 
-	// `&(*r).c` becomes `&r.c`, range-over-func loops direct calls and a parenthesized method call `(o.Read)()` is
-	// `o.Read()`, on the syntax itself, before anything below reads a function body or a declaration
-	// (normalizeLoadSyntax).
+	// `&(*r).c` becomes `&r.c`, range-over-func loops direct calls, `(o.Read)()` is `o.Read()` and `type T (B)` is
+	// `type T B`, on the syntax itself, before anything below reads a body or a declaration (normalizeLoadSyntax).
 	rangeFuncLoad := normalizeLoadSyntax(pkgs, pkgs)
 
 	for _, pkg := range pkgs {
