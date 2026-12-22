@@ -1378,6 +1378,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckGenericFuncInstantiationArg() => CheckTarget("GenericFuncInstantiationArg");
 
     [TestMethod]
+    public void CheckGenericFuncLocalNodes() => CheckTarget("GenericFuncLocalNodes");
+
+    [TestMethod]
     public void CheckGenericFuncTypeArgImplement() => CheckTarget("GenericFuncTypeArgImplement");
 
     [TestMethod]
