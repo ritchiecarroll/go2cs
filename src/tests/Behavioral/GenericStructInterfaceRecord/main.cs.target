@@ -36,7 +36,7 @@ internal static partial (T, @string, error) Get<T>(this ref once<T> c) {
 }
 
 public static Value<T> Once<T>(Value<T> d) {
-    return new onceжValue<T>(Ꮡ(new once<T>(data: d)));
+    return new onceжValue<T>(Ꮡ(new once<T>(data: d, result: golib.GoTypeArgZero.Of<Result<T>>())));
 }
 
 partial struct listMerger<T, V> {

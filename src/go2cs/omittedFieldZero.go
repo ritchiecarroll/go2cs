@@ -34,7 +34,7 @@ func (v *Visitor) omittedFieldZeros(compositeLit *ast.CompositeLit, litType type
 
 	litType = types.Unalias(litType)
 
-	if pointer, isPointer := litType.(*types.Pointer); isPointer {
+	if pointer, isPointer := types.Unalias(litType).(*types.Pointer); isPointer {
 		litType = types.Unalias(pointer.Elem())
 	}
 

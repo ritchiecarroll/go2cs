@@ -15,7 +15,7 @@ partial struct Pair<K, V> {
 }
 
 internal static slice<ж<Box<T>>> boxes<T>(T x) {
-    return [Ꮡ(new Box<T>(V: x.ΔCopy())), Ꮡ(new Box<T>(x.ΔCopy(), 2)), Ꮡ(new Box<T>(n: 3))];
+    return [Ꮡ(new Box<T>(V: x.ΔCopy())), Ꮡ(new Box<T>(x.ΔCopy(), 2)), Ꮡ(new Box<T>(n: 3, V: golib.GoTypeArgZero.Of<T>()))];
 }
 
 internal static map<K, ж<Pair<K, V>>> table<K, V>(K k, V v) {

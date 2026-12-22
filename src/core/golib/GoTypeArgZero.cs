@@ -40,7 +40,7 @@ public static class GoTypeArgZero
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool IsBuilt<T>() =>
-        RuntimeHelpers.IsReferenceOrContainsReferences<T>() && typeof(T).IsValueType && typeof(T) != typeof(@string) &&
+        typeof(T).IsValueType && RuntimeHelpers.IsReferenceOrContainsReferences<T>() && typeof(T) != typeof(@string) &&
         builtin.ZeroIsConstructed<T>();
 
     /// <summary>The zero value of a struct's field whose type names a type parameter.</summary>

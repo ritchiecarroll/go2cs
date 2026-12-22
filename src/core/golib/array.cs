@@ -171,6 +171,9 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
         m_length = 0;
     }
 
+    // Inlined by order, all three length constructors: Native AOT sizes an inlinee on its IL before the element test below
+    // folds, so left to itself it made each `new array<T>(n)` a call (0.3 to 0.5 ns; G, 2026-12-22). See slice<T>'s getters.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public array(int length)
     {
         m_array = AllocationCounter.NewArray<T>(length);
@@ -180,6 +183,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
             GoTypeArgZero.Fill<T>(m_array);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public array(nint length)
     {
         m_array = AllocationCounter.NewArray<T>(length);
@@ -189,6 +193,7 @@ public readonly partial struct array<T> : IArray<T>, IList<T>, IReadOnlyList<T>,
             GoTypeArgZero.Fill<T>(m_array);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public array(ulong length)
     {
         m_array = AllocationCounter.NewArray<T>(length);
