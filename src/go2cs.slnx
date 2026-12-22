@@ -1297,6 +1297,7 @@
     <Project Path="tests/Behavioral/MapSamePackageTypes/MapSamePackageTypes.csproj" />
     <Project Path="tests/Behavioral/MethodExprDotImport/MethodExprDotImport.csproj" />
     <Project Path="tests/Behavioral/MethodExprDotImport/mep/MethodExprDotImport.mep.csproj" />
+    <Project Path="tests/Behavioral/MethodExprInPlaceType/MethodExprInPlaceType.csproj" />
     <Project Path="tests/Behavioral/MethodExpression/MethodExpression.csproj" />
     <Project Path="tests/Behavioral/MethodHolderAlias/MethodHolderAlias.csproj" />
     <Project Path="tests/Behavioral/MethodHolderAlias/geom/MethodHolderAlias.geom.csproj" />

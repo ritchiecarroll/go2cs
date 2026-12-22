@@ -851,3 +851,8 @@
        convCallExpr.go; behavioral rows GenericEmptyInterface, GoTestProgramShapes. Found by Go's own test programs
        typeparam/issue50109b, issue47925b, typeswitch1, typeswitch2, blank, interface/fail, append, switch, chan/powser1
        and chan/powser2, all ten the same as Go now. -->
+- SEAT claude/c3-iface-method-expr — **A method expression of a type written in place converts.**
+  `interface{ m(string) }.m` was refused with "unresolved dynamic type", and `struct{ T }.m`, where the method comes from
+  an embed, did not build (CS0123).
+  <!-- src/go2cs/convSelectorExpr.go; behavioral row MethodExprInPlaceType. Go's test/method4.go, method7.go and
+       typeparam/issue51521.go, all three the same as Go now. -->

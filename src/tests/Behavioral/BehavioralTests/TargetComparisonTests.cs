@@ -2221,6 +2221,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckMethodExpression() => CheckTarget("MethodExpression");
 
     [TestMethod]
+    public void CheckMethodExprInPlaceType() => CheckTarget("MethodExprInPlaceType");
+
+    [TestMethod]
     public void CheckMethodGroupGenericArg() => CheckTarget("MethodGroupGenericArg");
 
     [TestMethod]
