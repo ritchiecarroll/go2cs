@@ -78,8 +78,7 @@ internal static partial void testLevelDict(ж<testing.T> t, @string fn, slice<by
         t.Errorf("%s (level=%d, dict=%q): %v", fn, level, d, err);
         return;
     }
-    var zlibrʗ1 = zlibr;
-    deferᶠ(zlibrʗ1.Close, ref ᒐ);
+    deferᶠ(zlibr.Close, ref ᒐ);
 
     // Compare the decompressed data.
     var (b1, err1) = io.ReadAll(zlibr);

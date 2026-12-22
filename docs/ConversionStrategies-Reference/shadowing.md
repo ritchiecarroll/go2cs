@@ -68,6 +68,50 @@ For a **function-literal parameter** that shadows an enclosing local, the rename
 
 Conversely, a **local that shadows a *pointer parameter*** must not inherit the parameter's special emission. A deref-aliased pointer parameter is `ж<T> Ꮡp` with `ref var p = ref Ꮡp.DerefOrNull()`, so passing it whole to a `*T`-expecting function emits its box `Ꮡp`. But a *local* `t` shadowing a `t *T` parameter (`func mapKeyError2(t *_type, …){ … var t *_type; … }`) is a plain pointer local — passing it should stay `use(tΔ2)`, not `use(ᏑtΔ2)` (the spurious `&` references an undefined `ᏑtΔ2` box → CS0103). The "is this a parameter?" check therefore verifies the resolved object is genuinely one of the function's parameter objects; a match by *name* would misclassify the shadowing local. (Guarded by the `ShadowedPointerParam` behavioral test; runtime has the shape in `mapKeyError2`/`interhash`'s inner `var t *_type`.)
 
+## An assignment names the variable Go assigns, in the initializer of a shadow too
+
+In Go a new variable is in scope only after the statement that declares it. A function literal inside that statement
+still sees the outer variable, so an assignment there writes the outer one:
+
+<!-- source: src/tests/Behavioral/ShadowInitializerAssign/main.go:19-24 -->
+```go
+	x := 1
+	{
+		x := func() int { x = 5; return 7 }()
+		fmt.Println("call:", x)
+	}
+	fmt.Println("call, outer:", x)
+```
+
+converts to:
+
+<!-- source: src/tests/Behavioral/ShadowInitializerAssign/main.cs.target:17-25 -->
+```csharp
+    nint x = 1;
+    {
+        nint xΔ1 = func([GoFunc("forms.func1")] nint () => {
+            x = 5;
+            return 7;
+        })();
+        fmt.Println("call:", xΔ1);
+    }
+    fmt.Println("call, outer:", x);
+```
+
+C# lets a lambda assign the local it initializes, so `xΔ1 = 5` in the literal would build and lose the write to `x`. The
+converter therefore takes the name of an assignment target from the variable `go/types` resolved, as it does for a read,
+and never from the variables declared so far. The same rule covers a `select` clause that assigns an outer variable a
+sibling clause shadows (`case s := <-ch: … default: s = "v"`).
+
+Every part of a statement's header is walked for it: the init of an `if`, `for`, `switch` or type switch, whatever
+statement it is, with the target of an assignment there (`if s[i] = 5; …`), and the operand of a type switch.
+
+(Guarded by the `ShadowInitializerAssign` behavioral test: each form with an outer variable that is boxed and with one
+that is not.)
+<!-- 2026-12-22, C2 (claude/c2-shadow-literal-assign; the A reviewer's random statement programs, COORD). The lookup by
+     spelling was reassignVar's, in variableAnalysisOperations.go. Its one exception, for the references that the
+     range-over-func lowering writes, was this rule for one caller and is gone with it. -->
+
 ## An init statement keeps its block only where moving its names could change what they mean
 
 Go scopes an `if`, `switch` or type-switch init statement to its statement. C# has no init clause, so the

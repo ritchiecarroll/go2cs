@@ -469,8 +469,7 @@ public static partial void TestAlertForwarding(ж<testing.T> t) {
 
 public static partial void TestClose(ж<testing.T> t) {
     var (c, s) = localPipe(new tls_test_package.testing_TжTB(t));
-    var cʗ1 = c;
-    goǃ(ᴛ0 => ᴛ0.Close(), builtin.nonnil(cʗ1));
+    goǃ(ᴛ0 => ᴛ0.Close(), builtin.nonnil(c));
 
     var err = Server(s, testConfig).Handshake();
     s.Close();
@@ -1731,8 +1730,7 @@ public static partial void TestSNIGivenOnFailure(ж<testing.T> t) { GoFrame ᒐ 
     if (err == nil) {
         err = Ꮡhs.pickCipherSuite();
     }
-    var sʗ1 = s;
-    deferᶠ(sʗ1.Close, ref ᒐ);
+    deferᶠ(s.Close, ref ᒐ);
 
     if (err == nil) {
         t.Error(noErrorReportedFromˢ);
@@ -1782,7 +1780,7 @@ internal static void initᴛgetConfigForClientTests() { getConfigForClientTests 
     ),
     new(
         [GoFunc("init.func6")] (ж<global::go.crypto.tls_package.Config> config) => {
-            foreach (var i in range(len(config.SessionTicketKey))) {
+            foreach (var i in range(/* config.SessionTicketKey */ 32)) {
                 config.SessionTicketKey[i] = (byte)i;
             }
             config.sessionTicketKeys = default;
@@ -1852,8 +1850,7 @@ public static partial void TestGetConfigForClient(ж<testing.T> t) {
         var sʗ1 = s;
         var serverConfigʗ1 = serverConfig;
         goǃ([GoFunc("TestGetConfigForClient.func2")] () => { GoFrame ᒐ = default; try {
-            var sʗ2 = sʗ1;
-            deferᶠ(sʗ2.Close, ref ᒐ);
+            deferᶠ(sʗ1.Close, ref ᒐ);
             var evalᴛ1 = Server(sʗ1, serverConfigʗ1);
             var evalᴛ2 = evalᴛ1.Handshake();
             doneʗ1.ᐸꟷ(evalᴛ2);
@@ -2331,8 +2328,7 @@ public static partial void TestHandshakeContextHierarchy(ж<testing.T> t) { GoFr
     var keyʗ1 = key;
     goǃ([GoFunc("TestHandshakeContextHierarchy.func1")] () => { GoFrame ᒐ = default; try {
         defer(ᴛ1 => close(ᴛ1), clientErrʗ1, ref ᒐ);
-        var cʗ2 = cʗ1;
-        deferᶠ(cʗ2.Close, ref ᒐ);
+        deferᶠ(cʗ1.Close, ref ᒐ);
         ref var innerCtxΔ1 = ref heap<context.Context>(out var ᏑinnerCtxΔ1);
         clientConfigʗ1.Certificates = default;
         var keyʗ2 = keyʗ1;

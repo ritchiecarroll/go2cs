@@ -165,8 +165,7 @@ internal static partial void runDynamicRecordSizingTest(ж<testing.T> t, ж<glob
         // then reads TLS records until EOF. It writes a slice that
         // contains all the record sizes to recordSizesChan.
         defer(ᴛ1 => close(ᴛ1), recordSizesChanʗ2, ref ᒐ);
-        var clientConnʗ2 = clientConnʗ1;
-        deferᶠ(clientConnʗ2.Close, ref ᒐ);
+        deferᶠ(clientConnʗ1.Close, ref ᒐ);
 
         var tlsConnΔ1 = Client(clientConnʗ1, config);
         {
@@ -337,10 +336,8 @@ public static void TestHairpinInClose(ж<testing.T> t) { GoFrame ᒐ = default; 
     // This tests that the underlying net.Conn can call back into the
     // tls.Conn when being closed without deadlocking.
     var (client, server) = localPipe(new tls_test_package.testing_TжTB(t));
-    var serverʗ1 = server;
-    deferᶠ(serverʗ1.Close, ref ᒐ);
-    var clientʗ1 = client;
-    deferᶠ(clientʗ1.Close, ref ᒐ);
+    deferᶠ(server.Close, ref ᒐ);
+    deferᶠ(client.Close, ref ᒐ);
 
     var conn = Ꮡ(new hairpinConn(client, nil));
     var tlsConn = Server(new tls_internal_test_package.hairpinConnжConn(conn), Ꮡ(new Config(
@@ -360,18 +357,16 @@ private static readonly @string tlsReceivedRecordWithˢᵇ = "tls: received reco
 
 public static partial void TestRecordBadVersionTLS13(ж<testing.T> t) { GoFrame ᒐ = default; try {
     var (client, server) = localPipe(new tls_test_package.testing_TжTB(t));
-    var serverʗ1 = server;
-    deferᶠ(serverʗ1.Close, ref ᒐ);
-    var clientʗ1 = client;
-    deferᶠ(clientʗ1.Close, ref ᒐ);
+    deferᶠ(server.Close, ref ᒐ);
+    deferᶠ(client.Close, ref ᒐ);
 
     var config = testConfig.Clone();
     (config.MinVersion, config.MaxVersion) = (VersionTLS13, VersionTLS13);
 
-    var clientʗ2 = client;
+    var clientʗ1 = client;
     var configʗ1 = config;
     goǃ([GoFunc("TestRecordBadVersionTLS13.func1")] () => {
-        var tlsConnΔ1 = Client(clientʗ2, configʗ1);
+        var tlsConnΔ1 = Client(clientʗ1, configʗ1);
         var errΔ1 = tlsConnΔ1.Handshake(); if (errΔ1 != nil) {
             t.Errorf("Error from client handshake: %v", errΔ1);
             return;
@@ -398,15 +393,13 @@ public static partial void TestRecordBadVersionTLS13(ж<testing.T> t) { GoFrame 
 // not count as a state-advancing message after a handshake has been completed.
 public static partial void TestKeyUpdateSpamPostHandshakeTLS13(ж<testing.T> t) { GoFrame ᒐ = default; try {
     var (client, server) = localPipe(new tls_test_package.testing_TжTB(t));
-    var serverʗ1 = server;
-    deferᶠ(serverʗ1.Close, ref ᒐ);
-    var clientʗ1 = client;
-    deferᶠ(clientʗ1.Close, ref ᒐ);
+    deferᶠ(server.Close, ref ᒐ);
+    deferᶠ(client.Close, ref ᒐ);
 
-    var clientʗ2 = client;
+    var clientʗ1 = client;
     goǃ([GoFunc("TestKeyUpdateSpamPostHandshakeTLS13.func1")] () => {
         var evalᴛ1 = testConfig.Clone();
-        var c = Client(clientʗ2, evalᴛ1);
+        var c = Client(clientʗ1, evalᴛ1);
         var errΔ1 = c.Handshake(); if (errΔ1 != nil) {
             t.Error(errΔ1);
             return;

@@ -3901,8 +3901,8 @@ public static T Zero<K, T>(this ref Table<K, T> t) {
 }
 …
 public static (T, bool) Get<K, T>(this ref Table<K, T> t, K k) {
-    var (v, ok) = t.m[k, builtin.GoZero<T>, ꟷ];
-    return (v.ΔCopy(), ok);
+    var (v, ok) = t.m[k, builtin.GoZero<T>, ꟷ].ΔCopy();
+    return (v, ok);
 }
 …
 public static (T, bool) GetCell<K, T>(this ref Table<K, T> t, K k) {

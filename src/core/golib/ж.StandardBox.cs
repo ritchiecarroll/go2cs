@@ -35,7 +35,7 @@ namespace go;
 /// <c>heap()</c> hands out a <c>ref</c> alias to it before any address is taken.
 /// </para>
 /// </remarks>
-[EditorBrowsable(EditorBrowsableState.Never)] public class StandardBox<T> : ж<T>, IPlainHeapRoot
+[EditorBrowsable(EditorBrowsableState.Never)] public class StandardBox<T> : ж<T>, IPlainHeapRoot, IElementStorageAnchor
 {
     // A managed T lives here (reference-containing layouts cannot be pinned, and no syscall can
     // meaningfully take their address, so no slot exists for them).
@@ -151,7 +151,15 @@ namespace go;
     // `&s.firstField` token alike — as Go's addresses do.
     public override nuint PointerOrderToken =>
         IsNilPointer ? 0 : NamesZeroBase ? GoZeroBase.Token :
+        IsArrayPointee && ArrayStartToken is var start and not 0 ? start :
         AllocationBase(AllocationId);
+
+    // An array of strings answers its element 0's token, so a number stepped from it by Go's element size names a sibling.
+    void IElementStorageAnchor.RememberStorage(nuint token)
+    {
+        if (IsArrayPointee && !NamesZeroBase && TryArrayStart(out IArray array, out Array backing, out _))
+            array.RememberElements(token, backing);
+    }
 
     internal override ulong AllocationId
     {
@@ -190,6 +198,19 @@ namespace go;
         if (ReferenceEquals(this, other))
             return true;
 
+        // Two variables' boxes of one class are two variables, unless both are nil: the rule below for the pair nearly every
+        // `==` on pointers compares, with no virtual call, in a method small enough to be compiled into its caller's loop. An
+        // array's box may hold a header over another's elements, and a zero-size value's the zerobase, so they take the long
+        // way.
+        if (!IsArrayPointee && other.GetType() == GetType() && !GoZeroSizeFacts<T>.IsZeroSize)
+            return m_isNull && other.IsNilPointer;
+
+        return equalsAnyBox(other);
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private bool equalsAnyBox(ж<T> other)
+    {
         // A nil pointer compares equal only to another nil pointer — STRUCTURAL nil only: a real
         // heap box whose held reference-typed value is null is a NON-nil pointer holding a nil
         // value, and two such distinct boxes are distinct addresses in Go.
@@ -202,12 +223,18 @@ namespace go;
 
         // Go pointer comparison is by identity — the same storage location — never by the
         // pointed-to value (which would be wrong, and unsound: self-referential structs recurse).
-        // Reference equality already answered false above; a standard box equals no other kind.
-        return false;
+        // Reference equality already answered false above; a standard box equals no other box, with two exceptions. A pointer
+        // moved within a Go value may have come back to its start (DerivedPlaces.cs), and a pointer to an array is the
+        // array's elements, and any box may hold a header over them (ж.ArrayIdentity.cs).
+        if (TryNativeIdentityEquals(other, out bool place))
+            return place;
+
+        return IsArrayPointee && TryArrayEquals(other, out bool sameArray) && sameArray;
     }
 
     /// <inheritdoc/>
-    public override int GetHashCode() => IsNilPointer ? 0 : NamesZeroBase ? GoZeroBase.HashCode : RuntimeHelpers.GetHashCode(this);
+    // Whether T has a size is asked first: it saves nearly every pointer the virtual NamesZeroBase.
+    public override int GetHashCode() => IsNilPointer ? 0 : GoZeroSizeFacts<T>.IsZeroSize && NamesZeroBase ? GoZeroBase.HashCode : IsArrayPointee && TryArrayHash(out int hash) ? hash : RuntimeHelpers.GetHashCode(this);
 
     /// <inheritdoc/>
     // The pinnable value slot, when T admits one — what EnsureStableAddress pins on address-take.

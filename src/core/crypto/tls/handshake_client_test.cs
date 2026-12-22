@@ -1482,7 +1482,7 @@ public static partial void TestServerSelectingUnconfiguredApplicationProtocol(ж
 
     s.Write(slice<byte>([
         (byte)recordTypeHandshake,
-        (byte)(((byte)VersionTLS12).Rsh((uint64)8)),
+        (byte)((byte)(((int64)(VersionTLS12)).Rsh((uint64)8))),
         (byte)((byte)((byte)VersionTLS12 & 0xff)),
         (byte)(len(serverHelloBytes) >> 8),
         (byte)len(serverHelloBytes)
@@ -1759,7 +1759,7 @@ public static partial void TestServerSelectingUnconfiguredCipherSuite(ж<testing
 
     s.Write(slice<byte>([
         (byte)recordTypeHandshake,
-        (byte)(((byte)VersionTLS12).Rsh((uint64)8)),
+        (byte)((byte)(((int64)(VersionTLS12)).Rsh((uint64)8))),
         (byte)((byte)((byte)VersionTLS12 & 0xff)),
         (byte)(len(serverHelloBytes) >> 8),
         (byte)len(serverHelloBytes)
@@ -2809,8 +2809,7 @@ internal static partial void testGetClientCertificate(ж<testing.T> t, uint16 ve
         var sʗ1 = s;
         var serverConfigʗ1 = serverConfig;
         goǃ([GoFunc("testGetClientCertificate.func1")] () => { GoFrame ᒐ = default; try {
-            var sʗ2 = sʗ1;
-            deferᶠ(sʗ2.Close, ref ᒐ);
+            deferᶠ(sʗ1.Close, ref ᒐ);
             var server = Server(sʗ1, serverConfigʗ1);
             var errΔ1 = server.Handshake();
 

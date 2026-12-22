@@ -199,9 +199,9 @@ public static void TestIntegrityCheckInfo(ж<testing.T> t) {
     no(checktestDataˢ, @unsafe.Pointer.FromPinnedBox(checktest.ᏑDATA), 0, 1, 2);
 
     // Check that non-FIPS symbols are not in any of the sections.
-    no(fmtPrintfˢ, (@unsafe.Pointer)abi.FuncPCABIInternal(fmt.Printfᶠ), 0, 1, 2, 3);            // TEXT
-    no(unicodeCategoriesˢ, @unsafe.Pointer.FromPinnedBox(unicode.ᏑCategories), 0, 1, 2, 3);     // BSS
-    no(unicodeAsciiHexDigitˢ, @unsafe.Pointer.FromBox(Ꮡ(unicode.ASCII_Hex_Digit)), 0, 1, 2, 3); // DATA
+    no(fmtPrintfˢ, (@unsafe.Pointer)abi.FuncPCABIInternal(((Funcꓸꓸꓸ<@string, any, (nint, error)>)(fmt.Printfᶠ))), 0, 1, 2, 3); // TEXT
+    no(unicodeCategoriesˢ, @unsafe.Pointer.FromPinnedBox(unicode.ᏑCategories), 0, 1, 2, 3);                                    // BSS
+    no(unicodeAsciiHexDigitˢ, @unsafe.Pointer.FromBox(Ꮡ(unicode.ASCII_Hex_Digit)), 0, 1, 2, 3);                                // DATA
 
     // Check that we have enough data in total.
     // On arm64 the fips sections in this test currently total 23 kB.

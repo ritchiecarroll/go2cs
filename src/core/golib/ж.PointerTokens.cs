@@ -158,6 +158,16 @@ namespace go;
     public static object MethodValueKey(System.Reflection.MethodInfo method) =>
         s_methodValueKeys.GetOrAdd(method, static _ => new object());
 
+    // Native AOT builds a new MethodInfo on every read of Delegate.Method, equal to the last one and a different object, so
+    // a token of the object was a new number each time. The first one seen stands for the method there. The JIT runtime
+    // answers one object per method, which is its own key, with no lookup. No DynamicMethod reaches the table: they need
+    // dynamic code, and one must not be held (s_delegateMethods).
+    private static readonly ConcurrentDictionary<System.Reflection.MethodInfo, System.Reflection.MethodInfo> s_methodKeys = new();
+
+    /// <summary>The identity a func value of <paramref name="method"/> tokens by: one object per method.</summary>
+    public static object MethodKey(System.Reflection.MethodInfo method) =>
+        System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported ? method : s_methodKeys.GetOrAdd(method, method);
+
     /// <summary>True when <paramref name="token"/> was minted for a Go method value (its name takes `-fm`).</summary>
     public static bool IsMethodValueToken(nuint token) =>
         token != 0 && s_methodValueTokens.ContainsKey(token);
