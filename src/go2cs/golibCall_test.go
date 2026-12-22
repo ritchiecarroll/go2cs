@@ -29,7 +29,8 @@ import (
 func golibCallGuardedNames() []string {
 	return []string{
 		"ConvertToFloat32", "ConvertToFloat64", "ConvertToType", "ConvertToUInt64", "GoZero", "LiteralByteAt",
-		"NativeArrayPointer", "NilSafeDelegateConversion", "bitcast", "mapclone", "move2heap", "nonnil",
+		"NativeArrayPointer", "NilSafeDelegateConversion", "bitcast", "deferredRecover",
+		"deferredRecoverChecked", "mapclone", "move2heap", "nonnil",
 		"panicwrapRecv", "recoverChecked", "subslice", "subslice3", "tmpstring", "trySelect", "widen",
 		"widenResult", "wrapperRecv",
 	}

@@ -1790,6 +1790,11 @@ func (v *Visitor) objectIsWritten(root types.Object, body *ast.BlockStmt) bool {
 					written = true
 				}
 			}
+		case *ast.RangeStmt:
+			// `for _, b = range bufs` and `for _, b[0] = range data` write on every iteration.
+			if node.Tok == token.ASSIGN && (rootIdentObject(node.Key, v.info) == root || rootIdentObject(node.Value, v.info) == root) {
+				written = true
+			}
 		case *ast.IncDecStmt:
 			if rootIdentObject(node.X, v.info) == root {
 				written = true

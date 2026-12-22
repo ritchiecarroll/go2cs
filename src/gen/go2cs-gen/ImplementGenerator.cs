@@ -932,6 +932,10 @@ public class ImplementGenerator : ISourceGenerator
 
                     embedHopValueMethods.UnionWith(hopDecl.GetExtensionMethods(hopCompilation).Select(method => GetSimpleName(method.Name)));
 
+                    // A pointer-receiver method the hop type declares takes the embedded pointer as it is, nil or not,
+                    // through its ж twin; the deref'd value would refuse a nil one before the method ran.
+                    embedHopBoxMethods.UnionWith(PointerReceiverMethodNames(hopDecl, hopCompilation));
+
                     foreach ((string fieldName, string fieldTypeName) in hopDecl.GetEmbeddedValueHopNames(hopCompilation!))
                     {
                         foreach (string deepMethod in StructDeclarationSyntaxExtensions.GetBoxReceiverMethodNames(fieldTypeName, hopCompilation))
@@ -2257,6 +2261,10 @@ public class ImplementGenerator : ISourceGenerator
         }
     }
 
+    // The `this ref` methods a struct declares itself: a pointer receiver, whose ж twin RecvGenerator writes.
+    private static IEnumerable<string> PointerReceiverMethodNames(StructDeclarationSyntax decl, Compilation compilation) =>
+        decl.GetExtensionMethods(compilation).Where(method => method is { IsRefRecv: true, EntryDepth: 0 }).Select(method => GetSimpleName(method.Name));
+
     /// <summary>
     /// Indexes, for a struct with SEVERAL embedded POINTER fields, the hop path each promoted method
     /// name forwards through — the embed's ж field itself (<c>PipeReader</c>) for a direct-ж primary,
@@ -2290,7 +2298,10 @@ public class ImplementGenerator : ISourceGenerator
             (StructDeclarationSyntax? hopDecl, Compilation? hopCompilation) = context.GetStructDeclaration(hopTypeName);
 
             if (hopDecl is not null && hopCompilation is not null)
+            {
                 valueMethods.UnionWith(hopDecl.GetExtensionMethods(hopCompilation).Select(method => GetSimpleName(method.Name)));
+                boxMethods.UnionWith(PointerReceiverMethodNames(hopDecl, hopCompilation));
+            }
 
             INamedTypeSymbol? hopElement = pointerEmbeds.FirstOrDefault(embed => embed.Name == hopName).Type;
 

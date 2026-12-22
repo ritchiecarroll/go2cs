@@ -154,7 +154,7 @@ builtin.MapRef(m["a"])["x"]++;
 builtin.MapRef(m["a"])["y"] += 4;
 ```
 
-The same form serves a store of two targets, a range clause's target and a for clause. A map that a call or a type assertion returns keeps the bare index, `h.names("a")["w"]++`: its setter is readonly, so C# runs it there. A slice or array element, a field and a dereferenced pointer are variables. (`isMapElementMap`, `convIndexExpr.go`; behavioral test `NestedMapElementUpdate`.)
+The same form serves a store of two targets, a range clause's target and a for clause. The outer map may be a type parameter whose core type is a map. An inner map of a type parameter's type keeps the bare index, which C# accepts there. A map that a call or a type assertion returns keeps the bare index, `h.names("a")["w"]++`: its setter is readonly, so C# runs it there. A slice or array element, a field and a dereferenced pointer are variables. (`isMapElementMap`, `convIndexExpr.go`; behavioral tests `NestedMapElementUpdate` and `NestedMapStore`.)
 
 ## The NIL map key
 
