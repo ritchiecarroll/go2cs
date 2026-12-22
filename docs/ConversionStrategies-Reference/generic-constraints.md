@@ -1357,7 +1357,7 @@ gives a value type its dynamic witness instead, the one its importers name, so b
     fmt.Println(same(h)(2), total<HandlerFunc, HandlerFuncᴠServerΔshape>(3, h, h), total<HandlerFunc, HandlerFuncᴠServerΔshape>(1));
 ```
 
-<!-- source: src/tests/Behavioral/ValueTypeMethodConstraint/package_info.cs:140 -->
+<!-- source: src/tests/Behavioral/ValueTypeMethodConstraint/package_info.cs:141 -->
 ```csharp
     public readonly partial struct HandlerFuncᴠServerΔshape : ServerΔshape<HandlerFunc> { public static nint Serve(HandlerFunc self, nint p0) => self.Serve(p0); }
 ```
