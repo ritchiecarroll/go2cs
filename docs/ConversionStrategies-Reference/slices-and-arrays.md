@@ -2222,7 +2222,7 @@ golib carries the run-time form of `arrayElemFactory`, `GoReflect.ElementZeroFac
   unless the zero it builds is `default` (`Box[int]`, which carries the hook because `Box[T]` does);
 - every other element returns null, so `default(T)` stands.
 
-<!-- source: src/core/golib/GoReflect.ValueMarshalling.cs:852-868 -->
+<!-- source: src/core/golib/GoReflect.ValueMarshalling.cs:852-871 -->
 ```csharp
 internal static Func<object>? ElementZeroFactory(Type elem, nint[]? elemDims)
 {
