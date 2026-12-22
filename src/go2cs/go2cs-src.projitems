@@ -852,6 +852,7 @@
     <None Include="$(MSBuildThisFileDirectory)omittedFieldZero_test.go" />
     <None Include="$(MSBuildThisFileDirectory)operandCopies.go" />
     <None Include="$(MSBuildThisFileDirectory)operandOrder.go" />
+    <None Include="$(MSBuildThisFileDirectory)operandOrderCaptured_test.go" />
     <None Include="$(MSBuildThisFileDirectory)operandOrderCovers_test.go" />
     <None Include="$(MSBuildThisFileDirectory)oracleBuildFailure_test.go" />
     <None Include="$(MSBuildThisFileDirectory)oracleLinknamePull_test.go" />
