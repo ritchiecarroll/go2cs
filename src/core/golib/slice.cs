@@ -737,7 +737,7 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
     // `make([]T, len, cap)` with the capacity written: Go panics for a negative one, and -1 is the constructor below's
     // mark for "none given". That mark is the default VALUE a caller's assembly carries, so it stays for packages already
     // compiled against it, and an explicit capacity binds here (C# prefers the overload with no default to fill in).
-    public slice(nint length, nint capacity) : this(length, WrittenCapacity(length, capacity), 0) { }
+    [EditorBrowsable(EditorBrowsableState.Never)] public slice(nint length, nint capacity) : this(length, WrittenCapacity(length, capacity), 0) { }
 
     // A length Go refuses is refused first, by the constructor this feeds (makeslice's order).
     private static nint WrittenCapacity(nint length, nint capacity) =>
@@ -815,7 +815,7 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
     // The WHOLE backing is filled, not just the first 'length' elements: Go zeroes the full
     // allocation, so the capacity beyond the length is already valid storage once a re-slice or
     // append exposes it.
-    public slice(nint length, Func<T> elementFactory, nint capacity)
+    [EditorBrowsable(EditorBrowsableState.Never)] public slice(nint length, Func<T> elementFactory, nint capacity)
         : this(length, elementFactory, WrittenCapacity(length, capacity), 0) { }
 
     public slice(nint length, Func<T> elementFactory, nint capacity = -1, nint low = 0)

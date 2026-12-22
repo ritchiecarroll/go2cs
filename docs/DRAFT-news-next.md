@@ -189,6 +189,16 @@
   `clock` value or pointer to an interface in another package of the module built with CS0246; it now builds.
   <!-- Lane H, ROOT-NAME RECORD (COORD's GO of 2026-12-12). Row RootPackageName, output-compared vs Go. -->
 
+**Upgrading from an earlier release.**
+
+- SEAT claude/i9-syncmap-go-equality — In C# that creates a slice with a capacity, `new slice<int>(5, 3)`, a capacity
+  below the length now panics, zero and negative ones included, as Go's `make` does. Leave the capacity out to mean
+  "the same as the length". Code compiled against an earlier release that passes exactly `-1` changes only when it is
+  recompiled.
+  <!-- golib slice.cs: a written capacity binds to a constructor of its own, hidden and tier 2 (COORD ruling,
+       2026-12-22). Older binaries call the three-parameter constructor, which refuses every capacity below the length
+       but -1, its default's value. -->
+
 **Known issues.**
 
 - T33 claude/i9-atlas-named-refusals-ki — **`github.com/json-iterator/go` stops with a named refusal on pointer
