@@ -297,7 +297,7 @@ internal static Value assignTo⁔(/*this*/ Value v, @string context, ж<abi.Type
         } else {
             ifaceE2I(Ꮡdst, x, target);
         }
-        return new Value(Ꮡdst, target.Value, (flag)(flagIndir | ((flag)(uintptr)abi.Interface)));
+        return new Value(Ꮡdst, target, (flag)(flagIndir | ((flag)(uintptr)abi.Interface)));
     }}
 
     // Failed.
