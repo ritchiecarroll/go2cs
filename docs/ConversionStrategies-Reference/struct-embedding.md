@@ -1319,6 +1319,18 @@ calling the method through the embed path Go's promotion walks:
   the shallowest depth (`struct{ lib.Wrap; M }`, `struct{ lib.Direct; X }`), or a field of the name is
   as shallow (`struct{ X; Decode int }`), Go promotes the name from no embed, and go2cs-gen writes no
   forwarder: the struct is no longer an interface Go says it is not.
+- **Another package's struct is ranked wherever it is embedded.** Only the struct's DIRECT embeds of another
+  package were ranked, and one below a struct of this package was not. `struct{ lib.Far; WNear }`, with
+  `WNear struct{ lib.Near }`, called Far's `Decode`, five levels down, where Go calls Near's, four down;
+  `struct{ LX; WDirect }` called this package's `X.Decode`, three down, where Go calls the one lib.Direct
+  declares, two down. Neither gave an error. go2cs-gen now walks every embed of this package's structs,
+  value or pointer, and ranks each of another package's structs, and each embedded interface, at the depth
+  Go reaches it. Two more methods were left out of the ranking, so that a deeper one took their name: one
+  whose body takes the address of its receiver's field, which is forwarded by a box form alone (that form
+  now carries the mark), and one that the other package itself promotes from a third package. A generic
+  struct of this package has no cross-package forwarder, so a forwarder reaches past it
+  (`target.GNear.Near.Decode()`). A method behind an interface that another package embeds in an unexported
+  field has no mark, and is still refused (GO2CS0003) where its depth could decide.
 - **A field at any depth ranks against a method.** A field hid a promoted method only at the struct's
   own level or one below. `struct{ U; in2 }`, where `U` reaches `T.Elem()` two levels down and `in2` a
   field `Elem` two levels down, promoted `T.Elem` where Go promotes neither, and reflect listed it.
@@ -1345,7 +1357,8 @@ declaring embed beside a deeper local one. GenTests `ForeignHiddenDepthRankTests
 against a foreign struct's hidden depth. `PromotedShallowestSelection` guards the selection through
 pointer embeds, through another package's promoting embed, and the ties and fields, at any depth,
 that promote nothing, each as a call, a conversion to the interface, a type assertion and reflect's
-method list.
+method list. `PromotedForeignDepth` guards the ranking of another package's structs below this package's:
+value, pointer and box methods, generic and defined embeds, and a method promoted across two packages.
 
 ---
 
