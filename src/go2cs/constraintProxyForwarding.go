@@ -249,6 +249,12 @@ func refuseUnforwardableConstraintProxies(pkg *packages.Package) *constraintProx
 			ptr, ok := types.Unalias(instance.TypeArgs.At(i)).(*types.Pointer)
 
 			if !ok {
+				// A VALUE under the constraint needs its own assembly to implement the interface, which an assembly that
+				// cannot name the interface never does (`lib.Source[time.Time]`).
+				if text := unimplementableConstraintValue(pkg.Types, typeParams.At(i), instance.TypeArgs.At(i)); text != "" && !shapeWitnessed(shapeWitnessOrigin(pkg.TypesInfo, ident), i) {
+					refuse(ident, "%s[%s] %s", ident.Name, types.TypeString(instance.TypeArgs.At(i), types.RelativeTo(pkg.Types)), text)
+				}
+
 				continue
 			}
 
@@ -314,6 +320,33 @@ func refuseUnforwardableConstraintProxies(pkg *packages.Package) *constraintProx
 	})
 
 	return refusal
+}
+
+// unimplementableConstraintValue says why a value type argument of a self-referential constraint has no C# implementation
+// of it, or "" where it may have one: the type is another package's, and that package neither declares the constraint nor
+// imports the package that does, so no conversion of it can record the implementation.
+func unimplementableConstraintValue(pkg *types.Package, typeParam *types.TypeParam, arg types.Type) string {
+	named, ok := types.Unalias(arg).(*types.Named)
+
+	if !ok || types.IsInterface(named) || named.Obj().Pkg() == nil || named.Obj().Pkg().Path() == pkg.Path() {
+		return ""
+	}
+
+	interfaceName, _, _, ok := selfReferentialConstraint(typeParam)
+	owner := constraintOwnerPackage(typeParam)
+
+	if !ok || owner == nil || owner.Path() == named.Obj().Pkg().Path() {
+		return ""
+	}
+
+	for _, imported := range named.Obj().Pkg().Imports() {
+		if imported.Path() == owner.Path() {
+			return ""
+		}
+	}
+
+	return fmt.Sprintf("needs %s to implement %s in C#, and package %s, which declares it, does not import package %s, which declares the constraint. go2cs refuses this instantiation; a type this package declares with the constraint's methods converts",
+		types.TypeString(named, types.RelativeTo(pkg)), interfaceName, named.Obj().Pkg().Path(), owner.Path())
 }
 
 // constraintOwnerPackage is the package whose assembly declares a type parameter's constraint interface: the named

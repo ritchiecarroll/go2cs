@@ -1697,6 +1697,10 @@
     <Project Path="tests/Behavioral/SelfConstraintCrossPackage/SelfConstraintCrossPackage.csproj" />
     <Project Path="tests/Behavioral/SelfConstraintCrossPackage/lib/SelfConstraintCrossPackage.lib.csproj" />
     <Project Path="tests/Behavioral/SelfConstraintStorage/SelfConstraintStorage.csproj" />
+    <Project Path="tests/Behavioral/SelfConstraintValues/SelfConstraintValues.csproj" />
+    <Project Path="tests/Behavioral/SelfConstraintValues/elem/SelfConstraintValues.elem.csproj" />
+    <Project Path="tests/Behavioral/SelfConstraintValues/lib/SelfConstraintValues.lib.csproj" />
+    <Project Path="tests/Behavioral/SelfConstraintValues/meet/SelfConstraintValues.meet.csproj" />
     <Project Path="tests/Behavioral/SelfRefGenerics/SelfRefGenerics.csproj" />
     <Project Path="tests/Behavioral/SStringElision/SStringElision.csproj" />
     <Project Path="tests/Behavioral/SStringTwinPilot/SStringTwinPilot.csproj" />

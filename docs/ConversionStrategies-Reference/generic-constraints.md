@@ -1630,8 +1630,11 @@ A value type argument of another package takes the dynamic witness as well (`lib
 binds the value's own methods, under a generic constraint too, whose type arguments follow it
 (`shape.GetterΔshapeDyn<elem.Num, nint>`). A value declared in the package that holds the witnesses takes that package's
 generic witness instead (`shape.NamedΔshapeOf<shape.OwnVal>`), the one its own conversion names, so both assemblies name
-one C# type and `==` across them holds as in Go; under a generic constraint that package names it per instantiation, so
-it is refused (`GO2CS2013`). (Guarded by `ShapeWitnessForeignElement`, values vs Go.) A callee proven to read the slice keeps the copy above, which nothing can tell apart
+one C# type and `==` across them holds as in Go. Under a generic constraint that package records the one instantiation the
+value's own methods settle (`lib.ComparerΔshapeOf<lib.Cents, lib.Cents>` for a `Cents` with `Compare(Cents) int`), and a
+value whose methods settle none is refused (`GO2CS2013`). A package that declares the constraint itself names its own
+dynamic witness for another package's value in the same way. (Guarded by `ShapeWitnessForeignElement` and
+`SelfConstraintValues`, values vs Go.) A callee proven to read the slice keeps the copy above, which nothing can tell apart
 from the caller's slice. (Guarded by `WitnessRetainedSlice` — a kept slice of pointers and of values from another
 package, and a kept slice in one package, each written after the call, values vs Go.)
 
@@ -1907,8 +1910,9 @@ as a call does:
     var evalᴛ1 = ((ж<third_ranked>)(smaller<third_rankedжLesser>(a, b)));
 ```
 
-A self-referential type parameter reached through a slice or a func parameter is not wrapped, and its value still
-renders the method group over the box, which does not compile.
+A self-referential type parameter reached through a func parameter is not wrapped, and its value still
+renders the method group over the box, which does not compile. One reached through a slice
+[takes a shape witness](#a-self-referential-constraint-takes-a-shape-witness-where-a-t-is-held) instead of the proxy.
 
 Guarded by: `LocalTypeConstraintProxy`, output-compared against `go run`. Its local types sit in two functions under a
 non-self constraint and in a third under a self-referential one, and the embedded type is named `base`, a C# keyword.
@@ -2272,9 +2276,82 @@ unnamed array argument prints its length as `?`, a known limit
 <!-- 2026-12-18, C1 NOTE 3: before this, an unnamed (composite) type argument fell back to GoTypeName,
      which qualified by package NAME; measured red at 354c485e9d (2 of 4 GolibTests). -->
 
+### A self-referential constraint takes a shape witness where a T is held
+
+A proxy is a separate C# object around the caller's pointer, so it serves a `T` that the generic only takes and
+returns, and a `T` behind a func (`newPoint func() Point`). A `T` that is HELD needs the pointer itself: a value read
+back out of a field must be the pointer put in, a map keyed by it must find it, and a `[]*node` the caller passes must
+be the slice the function sorts. So a declaration whose fields, parameters or results put a self-referential `T` in a
+struct field, a slice, an array, a map, a channel, a pointer or another generic type takes a
+[shape witness](#the-pointer-method-idiom-t-any-pt-interface-t-m--erases-pt-and-calls-its-methods-through-a-shape-witness),
+which leaves `T` the box and moves only the method call:
+
+<!-- source: src/tests/Behavioral/SelfConstraintStorage/storage.go:11-21 -->
+```go
+type tree[T Lesser[T]] struct {
+	root T
+	kids []T
+}
+
+func (t *tree[T]) min(v T) T {
+	if v.Less(t.root) {
+		return v
+	}
+	return t.root
+}
+```
+<!-- source: src/tests/Behavioral/SelfConstraintStorage/storage.cs.target:21-37 -->
+```csharp
+partial struct tree<T, TΔLesser>
+    where TΔLesser : struct, LesserΔshape<T, T>
+{
+    internal T root;
+    internal slice<T> kids;
+}
+
+internal static partial T min⁔<T, TΔLesser>(/*this*/ ref tree<T, TΔLesser> t, T v)
+    where TΔLesser : struct, LesserΔshape<T, T>
+{
+    v = v.ΔCopy();
+
+    if (TΔLesser.Less(v, t.root)) {
+        return v;
+    }
+    return t.root.ΔCopy();
+}
+```
+
+`tree[*node]` is then `tree<ж<node>, nodeжLesserΔshape>`, and `t.root == a` compares the two pointers. The rule reads
+the declaration, not its uses, so every package spells the same type. More cases follow it:
+
+* **A method that hands out storage of `T`** (`Children() []N`) takes the witness even where the generic holds no `N`:
+  the witness returns the element's own slice, which the proxy cannot.
+* **`comparable` beside the methods** (`interface{ comparable; Comparer[E] }`, a set's element) takes it too, since `==`
+  on the box is Go's pointer comparison.
+* **An exported function of a package other than `main`** (`func Max[E Comparer[E]](a, b E) E`) takes it even where it
+  only passes `T` along, because its importers may instantiate it with a value type whose own package cannot name the
+  constraint. An unexported one keeps the proxy for its own package's pointers, and takes the witness where such a value
+  instantiates it (`set[time.Time]`, `later(t1, t2)` over two times).
+* **A function over a type that keeps the proxy** (`func sign[P Point[P]](c *Curve[P])`, where `Curve` reaches its `P`
+  only through `newPoint func() (P, error)`) keeps it too.
+* **A constraint whose method names a type constrained the same way** (`Owner() *Graph[N]` with
+  `Graph[N GraphNode[N]]`) keeps the proxy: `Graph` would carry the witness, and the witness would need itself as a type
+  argument.
+
+An importer names the declaring package's witness: `lib.Heap[*item]` is
+`lib.Heap<ж<item>, lib.LesserΔshapeDyn<ж<item>, ж<item>>>`, and a value type that `lib` does not declare takes the same
+one, `lib.Tree<time.Time, lib.ComparerΔshapeDyn<time.Time, time.Time>>`. A value type `lib` declares takes the generic
+witness, `lib.Tree<lib.Cents, lib.ComparerΔshapeOf<lib.Cents, lib.Cents>>`: `lib` records that `Cents` implements
+`Comparer<Cents>`, the one instantiation its methods settle, whether or not its own source instantiates it.
+
+Guarded by `SelfConstraintStorage` (fields, slices, a variadic list, a tree, a set with a map key, and a graph whose two
+constraints name each other), `SelfConstraintCrossPackage` (another package's heap, minimum and tree, and a type here
+that embeds the heap) and `SelfConstraintValues` (values of the constraint's package, of a third package and of the
+standard library, and a constraint a third package declares), each output-compared against Go, and by `TestShapeWitnessSelection`.
+
 ### What a proxy forwards, and the instantiations go2cs refuses
 
-A proxy is a separate C# object per pointer, wrapping the element's box. So each forwarder marshals every
+Where a constraint keeps the proxy, it is a separate C# object per pointer, wrapping the element's box. So each forwarder marshals every
 position of a constraint method that mentions the self parameter `N`, in both proxy kinds
 (`MarshalAcrossProxy` in go2cs-gen):
 
@@ -2289,27 +2366,26 @@ position of a constraint method that mentions the self parameter `N`, in both pr
 Every other position SHARES the element's storage in Go: a `[]N`, `map[K]N`, `chan N` or `*N`, or a generic
 type carrying `N` through a parameter that is not self-constrained (`List[N]`). A slice of proxies is a
 different array from the slice of boxes the element holds, so a forwarded copy would compile and silently
-break Go's aliasing. The converter therefore refuses, before any file is written, every instantiation that
-would name such a proxy (`refuseUnforwardableConstraintProxies`, `error GO2CS2002`, naming the site, the
-interface and each method). It refuses, with the same code, another package's self-referential constraint over an element that is still
-open over the enclosing function's type parameters (`lib.Ord2[*node[T]]` inside a function of `T`), because a module
-initializer cannot bind the slots of an open type. An instantiation over a VALUE element needs no proxy and converts, and its
+break Go's aliasing. Most such constraints take the shape witness above. The converter refuses, before any file is written, every instantiation
+that would still name such a proxy, because a method of the constraint names a type constrained the same way (`refuseUnforwardableConstraintProxies`, `error GO2CS2002`, naming the site, the
+interface and each method). It refuses, with the same code, two instantiations of a generic that keeps the proxy: another
+package's self-referential constraint over an element that is still open over the enclosing function's type parameters
+(`lib.Source[*node[T]]` inside a function of `T`), because a module initializer cannot bind the slots of an open type;
+and a VALUE type whose own package does not import the constraint's (`lib.Source[time.Time]`), because no C# assembly can
+then make the type implement the constraint. An instantiation over a VALUE element needs no proxy and converts, and its
 `Children()` slice aliases the element's backing array exactly as in Go. Because go2cs-gen publishes the
 generic proxy for every self-referential constraint, it also gives such a method no slot and makes its
 forwarder throw the same refusal. The interface's own package still compiles: without the slot rule, a single
 `Children() []N` would break that package's build (CS0029), even when only value elements used it. By
 default the refusal is fatal to the conversion; `-warn GO2CS2002` downgrades it to a warning, and each refused site
-then panics with the refusal text when it is reached. The converted standard library reaches no refused shape, and
-no behavioral fixture does either.
+then panics with the refusal text when it is reached. The converted standard library reaches no refused shape.
 <!-- census of 2026-10-19 (Go 1.24 corpus): 6 self-referential interfaces in std, 12 in the behavioral tree, 0 sharing
 shapes. src/go2cs/conversionDriver.go:419 `return refusePackage(options, diagnosticProxyRefused, refusal)`, fatal outside -recurse: src/go2cs/recurseRefusal.go:44 `log.Fatalf("Refusing to convert: %s\n", err)`. -->
 
-Two exact designs remain open, and nothing in the corpus needs them: a per-element copy of the generic function
-in which `N` is the box itself (monomorphization), or static-abstract witness types in place of the proxy.
-Both are larger and read less like the Go source. (Guarded by the converter's `constraintProxyForwarding_test.go`,
+(Guarded by the converter's `constraintProxyForwarding_test.go`,
 GenTests `ProxyContainerForwardingTests`, which executes both proxy kinds, and behavioral
 `ProxyContainerForwarding`, where a value element's shared `Children()` slice and a pointer element's func
-and array results are output-compared with Go.)
+and array results are output-compared with Go; `RefusalDowngradeProxy` holds the refused shape under `-warn`.)
 
 ### A func LITERAL at a proxied delegate position declares its parameters AT the proxy
 

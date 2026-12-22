@@ -60,10 +60,11 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
 * **The parts of cgo go2cs does not bind yet**, such as unions, a package's own C++, Objective-C or Fortran files, and
   a callback on a thread C made. In go2cs 1.26.11.1, that is everything beyond calls of shared-library C functions:
   see [cgo](#cgo).
-* **A self-referential constraint over a pointer, when a method shares the element's storage.**
-  `Walk[*Node]` under `Walk[N Tree[N]]` with `Children() []N` stops the run with `error GO2CS2002`,
-  naming the site and the method. Two related shapes over a pointer element are refused the same way, as
-  `GO2CS2005` and `GO2CS2006` ([diagnostic codes](DiagnosticCodes.md)). A pointer element reaches the generic code through a proxy object, and
+* **A self-referential constraint over a pointer, when one method shares the element's storage and another names a type
+  constrained the same way.** `Walk[*Node]` under `Walk[N Tree[N]]` with `Children() []N` and `Forest() *Forest[N]`,
+  where `Forest[N Tree[N]]`, stops the run with `error GO2CS2002`, naming the site and the method. Without `Forest`,
+  it converts. Two related shapes over a pointer element are refused the same way, as
+  `GO2CS2005` and `GO2CS2006` ([diagnostic codes](DiagnosticCodes.md)). Under this constraint a pointer element reaches the generic code through a proxy object, and
   a `[]N`, `map[K]N`, `chan N` or `*N` the proxy passed along would be a copy, not Go's shared value.
   The same function over a value element converts, and so does a constraint whose methods pass only
   `N`, funcs and arrays ([how](ConversionStrategies-Reference/generic-constraints.md#what-a-proxy-forwards-and-the-instantiations-go2cs-refuses)).
@@ -83,9 +84,9 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
 * **A few generics forms.** `type Cell[T any] = struct{ Row, Col T }`, a generic alias of an anonymous
   struct or interface, gets a warning, and every use is a C# compile error. Name the struct instead. A generic
   function whose method-set constraint go2cs meets through a shape witness stops the run with `error GO2CS2013` at a
-  site the witness cannot reach yet: a value type argument from another package, or a method value taken
-  through the type parameter (`f := x.M`). Each site is named; calling the method instead of taking its value gets
-  past the second.
+  site the witness cannot reach yet: a method value taken through the type parameter (`f := x.M`), or a type argument
+  that is a value of another package's generic type or func type. Each site is named; calling the method instead of
+  taking its value gets past the first.
 * **An identifier spelled like a name go2cs generates.** A package that declares a name with a letter go2cs writes into
   generated names (`Ꮡ`, `ᴛ`, `ж` and others), or a `Δ` name equal to one go2cs generates in that package, stops the run
   with `error GO2CS2015`, naming the identifier. Rename it.

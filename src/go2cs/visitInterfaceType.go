@@ -640,11 +640,6 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 		goTypeAttr = strings.TrimSuffix(goTypeAttr, " ")
 	}
 
-	// Inject the publicized access modifier (if any) into the slot ahead of `partial interface`:
-	// after the attribute and its separator (" ", or a newline when operator sets are present) when
-	// one is written, else at the start of the declaration. Empty when not publicized — no churn.
-	postAttrs += access
-
 	// The declaration's type-parameter list for the package_info.cs accessibility section: a
 	// GENERIC interface carries its own `<T…>`, while an arity-0 CONSTRAINT interface carries the
 	// CRTP `<ΔT>` marker the inheritance slot supplies above (the two are mutually exclusive by the
@@ -655,6 +650,20 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 	if len(typeConstraints) > 0 && genericTypeParams == "" {
 		declaredTypeParams = fmt.Sprintf("<%s>", TypeT)
 	}
+
+	// The internal white-box test bridge writes no accessibility record, so a package-level lift there stayed bare: a
+	// private nested type until go2cs-gen's own part joins it, which the generator cannot see. An assembly-level record
+	// naming an instantiation of a private generic interface (`GoImplement<ints, own_src<nint>>`) then reads as its
+	// DEFINITION, and the implementation was written over the interface's own T (CS0246). The declaration carries the
+	// scope the generator would give it.
+	if access == "" && v.options.testInlineTypeAccess && declaredTypeParams != "" {
+		access = generatedTypeScope(getSanitizedIdentifier(interfaceTypeName)) + " "
+	}
+
+	// Inject the publicized access modifier (if any) into the slot ahead of `partial interface`:
+	// after the attribute and its separator (" ", or a newline when operator sets are present) when
+	// one is written, else at the start of the declaration. Empty when not publicized — no churn.
+	postAttrs += access
 
 	// A lifted function-local NAMED interface carries its original Go name, exactly as
 	// visitStructType stamps a lifted function-local struct. Without it the pair is asymmetric —

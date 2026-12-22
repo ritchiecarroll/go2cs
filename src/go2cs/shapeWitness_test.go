@@ -81,7 +81,15 @@ func ReadSlice[T Script](xs []T) string { return xs[0].Text() } // NOT read-only
 
 func Sorted[T lesser[T]](xs []T) []T { xs[0].Less(xs[0]); return xs } // SELECTED self-referential, []T handed back
 
-func SelfPlain[T lesser[T]](x, y T) T { if x.Less(y) { return x }; return y } // NOT self-referential, T by itself
+func SelfPlain[T lesser[T]](x, y T) T { if x.Less(y) { return x }; return y } // SELECTED self-referential, exported
+
+func selfPlain[T lesser[T]](x, y T) T { if x.Less(y) { return x }; return y } // NOT self-referential, unexported, T by itself
+
+type rank struct{ n int }
+
+func (r *rank) Less(o *rank) bool { return r.n < o.n }
+
+var _ = selfPlain(&rank{}, &rank{})
 
 type SelfFunc[T lesser[T]] struct{ make func() T } // NOT self-referential, T only behind a func
 
@@ -275,7 +283,7 @@ func TestShapeWitnessSelection(t *testing.T) {
 
 	sort.Strings(got)
 
-	want := []string{"ExportedNominal carrier=true", "GHolder carrier=false", "GIndex carrier=false", "Index carrier=true", "Outer carrier=true", "Reversed carrier=true", "SelfChildren carrier=true", "SelfField carrier=false", "Sorted carrier=true", "Span carrier=false", "Spans carrier=true",
+	want := []string{"ExportedNominal carrier=true", "GHolder carrier=false", "GIndex carrier=false", "Index carrier=true", "Outer carrier=true", "Reversed carrier=true", "SelfChildren carrier=true", "SelfField carrier=false", "SelfPlain carrier=true", "Sorted carrier=true", "Span carrier=false", "Spans carrier=true",
 		"ViaForeign carrier=true", "ViaInline carrier=true", "ViaInlineSelf carrier=true", "forward carrier=true", "helperText carrier=true", "keptByPointer carrier=true", "stringerHolder carrier=true", "viaForeignPointer carrier=true"}
 
 	if fmt.Sprint(got) != fmt.Sprint(want) {
@@ -447,6 +455,13 @@ func (h Hold[T, U]) Got() U { return h.v.Get() }
 type Num int
 
 func (n Num) Get() int { return int(n) }
+
+// Marked's constraint names its own parameter in no method, so a value's methods settle no instantiation of it.
+type Marker[U any] interface{ Name() string }
+
+type Marked[T Marker[U], U any] struct{ v T }
+
+func (m Marked[T, U]) Got() string { return m.v.Name() }
 `
 
 const shapeWitnessForeignRoot = `package swf
@@ -481,7 +496,9 @@ var _ a.Set[fn] // REFUSED foreign-func-value
 
 var _ a.Set[a.Tag] // ALLOWED home-value
 
-var _ a.Hold[a.Num, int] // REFUSED home-value-generic
+var _ a.Hold[a.Num, int] // ALLOWED home-value-generic
+
+var _ a.Marked[a.Tag, int] // REFUSED home-value-unsettled
 
 type num int
 
@@ -503,8 +520,8 @@ var _ Cache[val] // ALLOWED open-t-value
 // own. A value argument takes that package's dynamic witness too, which binds the value's own methods, under a generic
 // constraint as well; a generic value type, which no one pair names, and a func type, which C# declares as a delegate
 // with no generated method set for the witness to bind, stay refused. A value declared in the witness home takes the
-// home's generic witness, the one the home names for it; under a generic constraint the home names that record per
-// instantiation, so it is refused.
+// home's generic witness, the one the home names for it; under a generic constraint the home records the one
+// instantiation the value's methods settle, and a value whose methods settle none is refused.
 func TestShapeWitnessForeignInstantiations(t *testing.T) {
 	dir := t.TempDir()
 
@@ -530,14 +547,14 @@ func TestShapeWitnessForeignInstantiations(t *testing.T) {
 	for marker, reason := range map[string]string{
 		"REFUSED foreign-generic-value": "is not a non-generic named type",
 		"REFUSED foreign-func-value":    "is a func type",
-		"REFUSED home-value-generic":    "the value type Num is declared in example/swf/a, the home of Getter's witnesses",
+		"REFUSED home-value-unsettled":  "the value type Tag is declared in example/swf/a, the home of Marker's witnesses",
 	} {
 		if line := shapeWitnessFixtureLine(t, shapeWitnessForeignRoot, marker); !strings.Contains(got[line], reason) {
 			t.Errorf("line %d (%s): want a refusal naming %q, got %q", line, marker, reason, got[line])
 		}
 	}
 
-	for _, marker := range []string{"ALLOWED foreign-dyn", "ALLOWED foreign-pair", "ALLOWED foreign-value", "ALLOWED open-t", "ALLOWED open-t-value", "ALLOWED home-value", "ALLOWED generic-foreign-value"} {
+	for _, marker := range []string{"ALLOWED foreign-dyn", "ALLOWED foreign-pair", "ALLOWED foreign-value", "ALLOWED open-t", "ALLOWED open-t-value", "ALLOWED home-value", "ALLOWED home-value-generic", "ALLOWED generic-foreign-value"} {
 		if line := shapeWitnessFixtureLine(t, shapeWitnessForeignRoot, marker); got[line] != "" {
 			t.Errorf("line %d (%s): want no refusal, got %q", line, marker, got[line])
 		}

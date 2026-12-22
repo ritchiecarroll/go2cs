@@ -3359,6 +3359,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckSelfConstraintStorage() => CheckTarget("SelfConstraintStorage");
 
     [TestMethod]
+    public void CheckSelfConstraintValues() => CheckTarget("SelfConstraintValues");
+
+    [TestMethod]
     public void CheckSStringElision() => CheckTarget("SStringElision");
 
     [TestMethod]

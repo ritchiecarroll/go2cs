@@ -368,9 +368,57 @@ func shapeWitnessSelfHeld(t types.Type, tp *types.TypeParam) bool {
 	return false
 }
 
-// shapeWitnessSelfHeldBySignature is shapeWitnessSelfHeld over a function's parameters and results. tp by itself there
-// is a value the call converts to and from the proxy, so it does not count.
-func shapeWitnessSelfHeldBySignature(sig *types.Signature, tp *types.TypeParam) bool {
+// shapeWitnessKeepsProxy reports whether parameter i of the generic type named, self-constrained, stays on the constraint
+// proxy: its values are reached only behind a func (fips140/ecdsa's `Curve[P Point[P]]` with `newPoint func() (P, error)`),
+// where every use converts at a call, and no method of the constraint shares the element's storage. A type that holds a
+// T takes a shape witness.
+func shapeWitnessKeepsProxy(named *types.Named, i int) bool {
+	named = named.Origin()
+	tp := named.TypeParams().At(i)
+
+	return shapeWitnessNamesOwnCarrier(tp) || !shapeWitnessSelfHeld(named.Underlying(), tp) && !shapeWitnessSelfUnforwardable(tp)
+}
+
+// shapeWitnessForeignValueTypes is every generic type of the package that the files instantiate with a value type of
+// another package at a self-constrained parameter (`source[time.Time]`): nothing implements the constraint for that type
+// in C#, so such a type takes the witness even where shapeWitnessKeepsProxy leaves it on the proxy.
+func shapeWitnessForeignValueTypes(pkg *packages.Package, files []*ast.File) map[*types.TypeName]bool {
+	valued := map[*types.TypeName]bool{}
+
+	for _, file := range files {
+		ast.Inspect(file, func(n ast.Node) bool {
+			ident, ok := n.(*ast.Ident)
+
+			if !ok {
+				return true
+			}
+
+			typeName, ok := shapeWitnessOrigin(pkg.TypesInfo, ident).(*types.TypeName)
+			instance := pkg.TypesInfo.Instances[ident]
+
+			if !ok || instance.TypeArgs == nil || typeName.Pkg() == nil || typeName.Pkg().Path() != pkg.Types.Path() {
+				return true
+			}
+
+			if named, ok := types.Unalias(typeName.Type()).(*types.Named); ok {
+				for i := range min(named.TypeParams().Len(), instance.TypeArgs.Len()) {
+					if shapeWitnessForeignSelfValue(instance.TypeArgs.At(i), named.TypeParams().At(i), pkg.Types) {
+						valued[typeName] = true
+					}
+				}
+			}
+
+			return true
+		})
+	}
+
+	return valued
+}
+
+// shapeWitnessSelfPlain reports whether the function's parameters and results name the self-constrained tp only by itself or
+// behind a func (`smaller[T Lesser[T]](a, b T) T`), and no method of the constraint shares its storage. The call converts
+// such a T to and from the constraint proxy, so a pointer instantiation in the function's own package needs no witness.
+func shapeWitnessSelfPlain(sig *types.Signature, tp *types.TypeParam) bool {
 	held := func(vars *types.Tuple) bool {
 		for i := range vars.Len() {
 			if t := vars.At(i).Type(); types.Unalias(t) != types.Type(tp) && shapeWitnessSelfHeld(t, tp) {
@@ -381,7 +429,45 @@ func shapeWitnessSelfHeldBySignature(sig *types.Signature, tp *types.TypeParam) 
 		return false
 	}
 
-	return held(sig.Params()) || held(sig.Results())
+	return !held(sig.Params()) && !held(sig.Results()) && !shapeWitnessSelfUnforwardable(tp)
+}
+
+// shapeWitnessNamesProxiedType reports whether the function decl names, in its signature or its body, a generic type over
+// its self-constrained tp that stays on the constraint proxy (shapeWitnessKeepsProxy): the type's clause then needs tp to
+// be the proxy, so the function stays on it too (fips140/ecdsa's `sign[P Point[P]](c *Curve[P], …)`).
+func shapeWitnessNamesProxiedType(info *types.Info, decl *ast.FuncDecl, tp *types.TypeParam) bool {
+	names := false
+
+	ast.Inspect(decl, func(n ast.Node) bool {
+		ident, ok := n.(*ast.Ident)
+
+		if !ok || names {
+			return !names
+		}
+
+		typeName, ok := info.Uses[ident].(*types.TypeName)
+
+		if !ok {
+			return true
+		}
+
+		named, ok := types.Unalias(typeName.Type()).(*types.Named)
+		instance := info.Instances[ident]
+
+		if !ok || instance.TypeArgs == nil {
+			return true
+		}
+
+		for i := range min(named.TypeParams().Len(), instance.TypeArgs.Len()) {
+			if typeMentionsTypeParam(instance.TypeArgs.At(i), tp, map[types.Type]bool{}) && shapeWitnessSelfReferential(named.TypeParams().At(i)) && shapeWitnessKeepsProxy(named, i) {
+				names = true
+			}
+		}
+
+		return !names
+	})
+
+	return names
 }
 
 // shapeWitnessNamesOwnCarrier reports whether a method of tp's constraint names a generic type over tp whose own
@@ -621,6 +707,12 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 	// C# arity never depends on which importers share the run. Its constraint may then be another package's interface
 	// too, whose witness interface this package declares when that package does not (shapeWitnessMintsInterface).
 	intrinsic := map[types.Object]bool{}
+
+	// A function that only passes a self-constrained T along (shapeWitnessSelfPlain) keeps the constraint proxy for its
+	// own package's pointers. It takes the witness where another package may instantiate it (intrinsic), where a value of
+	// another package's type does here, and where a witnessed declaration forwards into it or takes its T.
+	plain := map[types.Object]bool{}
+	valued := shapeWitnessForeignValueTypes(pkg, files)
 	library := pkg.Name != "main"
 	writes := newSliceWriteAnalysis(pkg)
 
@@ -666,7 +758,7 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 					}
 
 					if shapeWitnessSelfReferential(tp) {
-						if shapeWitnessSelfHeldBySignature(sig, tp) || shapeWitnessSelfUnforwardable(tp) {
+						if !shapeWitnessNamesProxiedType(pkg.TypesInfo, decl, tp) {
 							tps[i] = tp
 						}
 
@@ -688,6 +780,13 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 
 				if len(tps) > 0 {
 					selected[fn] = &shapeWitnessDecl{obj: fn, tps: tps, carrier: true}
+					plain[fn] = true
+
+					for _, tp := range tps {
+						if !shapeWitnessSelfReferential(tp) || !shapeWitnessSelfPlain(sig, tp) {
+							delete(plain, fn)
+						}
+					}
 
 					if library && fn.Exported() && shapeWitnessRefusedAcross(tps) {
 						intrinsic[fn] = true
@@ -737,7 +836,7 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 						}
 
 						if tp := named.TypeParams().At(i); shapeWitnessConstraint(tp) || shapeWitnessForeignConstraint(tp) {
-							if !shapeWitnessSelfReferential(tp) || shapeWitnessSelfHeld(named.Underlying(), tp) || shapeWitnessSelfUnforwardable(tp) {
+							if !shapeWitnessSelfReferential(tp) || !shapeWitnessKeepsProxy(named, i) || valued[typeName] && !shapeWitnessNamesOwnCarrier(tp) {
 								tps[i] = tp
 							}
 						}
@@ -916,6 +1015,21 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 		}
 	}
 
+	// A plain function that hands its T to a declaration that is not one (`mk[T Lesser[T]](a, b T) pair[T]`) is not plain:
+	// that declaration needs the box.
+	for changed := true; changed; {
+		changed = false
+
+		for object, owners := range forwarders {
+			for _, owner := range owners {
+				if plain[owner] && !plain[object] {
+					delete(plain, owner)
+					changed = true
+				}
+			}
+		}
+	}
+
 	// THE PREDICATE (from review, under the stage-1 decision of 2026-11-19 on finding 3): a declaration is kept where
 	// an instantiation in the files read binds a selected position to a POINTER, or a kept declaration forwards into
 	// it. An exported declaration of a library is kept from the declaration alone when the routes would refuse a
@@ -972,7 +1086,11 @@ func computeShapeWitnessSelectionFiles(pkg *packages.Package, include func(*ast.
 			}
 
 			for i := range decl.tps {
-				if i < instance.TypeArgs.Len() && shapeWitnessNonNominal(instance.TypeArgs.At(i)) {
+				if i >= instance.TypeArgs.Len() {
+					continue
+				}
+
+				if arg := instance.TypeArgs.At(i); shapeWitnessNonNominal(arg) && !plain[origin] || shapeWitnessForeignSelfValue(arg, decl.tps[i], pkg.Types) {
 					kept[origin] = true
 				}
 			}
@@ -1316,6 +1434,15 @@ func shapeWitnessNonNominal(arg types.Type) bool {
 	_, isPointer := types.Unalias(arg).(*types.Pointer)
 
 	return isPointer
+}
+
+// shapeWitnessForeignSelfValue reports whether arg is a value type of another package at the self-referential parameter
+// tp (`MethodTree[time.Time]`): its own assembly cannot name the constraint, so nothing implements it for the type in C#,
+// and no interface can stand in for a T that its own methods take and return.
+func shapeWitnessForeignSelfValue(arg types.Type, tp *types.TypeParam, pkg *types.Package) bool {
+	named, ok := types.Unalias(arg).(*types.Named)
+
+	return ok && !types.IsInterface(named) && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() != pkg.Path() && shapeWitnessSelfReferential(tp)
 }
 
 // shapeWitnessForeignSelected reports whether an object of ANOTHER package is a selected declaration there, computed
@@ -2002,7 +2129,20 @@ func (v *Visitor) shapeWitnessArg(arg types.Type, constraint types.Type, scope s
 				return "", fmt.Sprintf("the interface %s satisfies %s only structurally, and a generic witness needs a nominal implementation", x.Obj().Name(), iface.Obj().Name())
 			}
 		} else if x.Obj().Pkg() == nil || x.Obj().Pkg().Path() != v.pkg.Path() {
-			return "", fmt.Sprintf("the value type %s is declared in another package, and only a pointer takes a witness across packages", x.Obj().Name())
+			// A value of another package's type takes the dynamic witness, the one an importer names for it too
+			// (shapeWitnessForeignArg): its own assembly cannot name the constraint, so no record makes it nominal.
+			if reason := v.shapeWitnessDynamicValue(x, iface, ifaceType); reason != "" {
+				return "", reason
+			}
+
+			if !render {
+				return ShapeWitnessDynSuffix, ""
+			}
+
+			v.recordShapeWitnessInterface(iface)
+			v.recordShapeWitnessDynamic(iface)
+
+			return v.shapeWitnessOver(v.shapeWitnessBaseName(iface)+ShapeWitnessDynSuffix, x, iface, form), ""
 		}
 
 		if !types.IsInterface(x) && !types.Implements(x, ifaceType) {
@@ -2065,21 +2205,7 @@ func (v *Visitor) shapeWitnessForeignArg(arg types.Type, iface *types.Named, ifa
 	// witness spells one of the home's witnesses: its dynamic one (ShapeWitnessDynSuffix) or its generic one
 	// (ShapeWitnessGenericSuffix), over the argument and the constraint's own type arguments.
 	witness := func(suffix string) string {
-		open, close := "<", ">"
-
-		if form != shapeWitnessCSharp {
-			open, close = "[", "]"
-		}
-
-		args := []string{v.shapeWitnessFormType(arg, form)}
-
-		if iface.TypeArgs() != nil {
-			for i := range iface.TypeArgs().Len() {
-				args = append(args, v.shapeWitnessFormType(iface.TypeArgs().At(i), form))
-			}
-		}
-
-		return fmt.Sprintf("%s%s%s%s%s", v.shapeWitnessHomeName(iface, home, form), suffix, open, strings.Join(args, ", "), close)
+		return v.shapeWitnessOver(v.shapeWitnessHomeName(iface, home, form)+suffix, arg, iface, form)
 	}
 
 	switch x := types.Unalias(arg).(type) {
@@ -2107,26 +2233,19 @@ func (v *Visitor) shapeWitnessForeignArg(arg types.Type, iface *types.Named, ifa
 	// assembly has to name a pair for it. A named func type is the exception: it converts to a C# delegate, which has no
 	// generated method set, so the witness would compile and fail when it binds.
 	if named, ok := types.Unalias(arg).(*types.Named); ok && !types.IsInterface(named) {
-		if named.TypeArgs() != nil || named.Obj().Pkg() == nil || !shapeWitnessNameable(named.Obj(), v.pkg) {
-			return "", fmt.Sprintf("the value type %s is not a non-generic named type this package can name", arg)
-		}
-
-		if _, ok := named.Underlying().(*types.Signature); ok {
-			return "", fmt.Sprintf("the value type %s is a func type, which has no generated method set for a witness to bind", arg)
-		}
-
-		if !types.Implements(named, ifaceType) {
-			return "", fmt.Sprintf("only *%s implements %s, so its value has no witness", named.Obj().Name(), iface.Obj().Name())
+		if reason := v.shapeWitnessDynamicValue(named, iface, ifaceType); reason != "" {
+			return "", reason
 		}
 
 		generic := iface.TypeArgs() != nil && iface.TypeArgs().Len() > 0
 
 		// A value declared IN the witness home takes the home's generic witness, the one the home's own conversion names
 		// for it (shapeWitnessArg's local arm), so both assemblies name one C# type: `shape.NamedΔshapeOf<shape.OwnVal>`.
-		// Under a generic constraint the home makes that record per instantiation at its own use sites, so an importer's
-		// instantiation has no record to bind unless the home happened to make the same one.
+		// Under a generic constraint the home records the one instantiation the value's own methods settle
+		// (recordShapeWitnessImplementations); where they settle none, only the home's own use sites make a record, and an
+		// importer cannot know which.
 		if named.Obj().Pkg().Path() == home.Path() {
-			if generic {
+			if generic && shapeWitnessSettledConstraint(named, iface) == nil {
 				return "", fmt.Sprintf("the value type %s is declared in %s, the home of %s's witnesses, which names its witness per instantiation of the generic constraint, so another package's instantiation has no canonical form", named.Obj().Name(), home.Path(), iface.Obj().Name())
 			}
 
@@ -2175,6 +2294,59 @@ func (v *Visitor) shapeWitnessForeignArg(arg types.Type, iface *types.Named, ifa
 	}
 
 	return witness(ShapeWitnessDynSuffix), ""
+}
+
+// shapeWitnessDynamicValue says why the dynamic witness cannot serve a value of the named type under iface, or "" where
+// it can: it binds the type's value-receiver methods from its generated method set at the first call.
+func (v *Visitor) shapeWitnessDynamicValue(named, iface *types.Named, ifaceType *types.Interface) string {
+	if named.TypeArgs() != nil || named.Obj().Pkg() == nil || !shapeWitnessNameable(named.Obj(), v.pkg) {
+		return fmt.Sprintf("the value type %s is not a non-generic named type this package can name", types.Type(named))
+	}
+
+	if _, ok := named.Underlying().(*types.Signature); ok {
+		return fmt.Sprintf("the value type %s is a func type, which has no generated method set for a witness to bind", types.Type(named))
+	}
+
+	if !types.Implements(named, ifaceType) {
+		return fmt.Sprintf("only *%s implements %s, so its value has no witness", named.Obj().Name(), iface.Obj().Name())
+	}
+
+	return ""
+}
+
+// shapeWitnessSettledConstraint is the one instantiation of the generic constraint iface that the value type named
+// implements, read from the type's own methods (openProxyConstraint), or nil where they settle none.
+func shapeWitnessSettledConstraint(named, iface *types.Named) *types.Named {
+	settled, _ := openProxyConstraint(named, overOwnTypeParams(iface))
+
+	if settled == nil {
+		return nil
+	}
+
+	if ifaceType, ok := settled.Underlying().(*types.Interface); !ok || !types.Implements(named, ifaceType) {
+		return nil
+	}
+
+	return settled
+}
+
+// shapeWitnessOver spells the witness name over a type argument and its constraint's own type arguments.
+func (v *Visitor) shapeWitnessOver(name string, arg types.Type, iface *types.Named, form shapeWitnessForm) string {
+	open, close := "<", ">"
+
+	if form != shapeWitnessCSharp {
+		open, close = "[", "]"
+	}
+
+	args := []string{v.shapeWitnessFormType(arg, form)}
+
+	if iface.TypeArgs() != nil {
+		for i := range iface.TypeArgs().Len() {
+			args = append(args, v.shapeWitnessFormType(iface.TypeArgs().At(i), form))
+		}
+	}
+
+	return name + open + strings.Join(args, ", ") + close
 }
 
 // shapeWitnessHomeName is the qualified name a home gives its witnesses for iface, before any suffix: `check.apiꓸObject`
@@ -2587,13 +2759,14 @@ func (v *Visitor) shapeWitnessInterfaceDecl(named *types.Named) (string, string)
 	paramList := strings.Join(allParams, ", ")
 	constraintRef := base
 
-	// A witness interface declared for another package's interface constrains its generic witness by that interface.
-	if v.shapeWitnessMintsInterface(named) {
-		constraintRef = v.shapeWitnessDeclType(named)
-	}
-
 	if len(typeParams) > 0 {
 		constraintRef = fmt.Sprintf("%s<%s>", base, strings.Join(typeParams, ", "))
+	}
+
+	// A witness interface declared for another package's interface constrains its generic witness by that interface, over
+	// the witness's own type parameters when the interface is generic. The base name is this package's, and names no type.
+	if v.shapeWitnessMintsInterface(named) {
+		constraintRef = v.shapeWitnessDeclType(overOwnTypeParams(named))
 	}
 
 	own, bases := v.shapeWitnessMethods(named)
@@ -2791,6 +2964,20 @@ func (v *Visitor) recordShapeWitnessInterface(named *types.Named) {
 	}
 
 	v.recordShapeWitnessImplementations(origin)
+}
+
+// recordShapeWitnessDynamic records the dynamic witness of an interface whose witnesses this package keeps to itself,
+// where one of its own instantiations names it.
+func (v *Visitor) recordShapeWitnessDynamic(named *types.Named) {
+	origin := named.Origin()
+
+	if shapeWitnessProductionInterfaces[origin.Obj()] && v.shapeWitnessPublishes(origin) {
+		return
+	}
+
+	if name := v.shapeWitnessBaseName(origin) + ShapeWitnessDynSuffix; shapeWitnessPairs[name] == "" {
+		shapeWitnessPairs[name] = v.shapeWitnessDynDecl(origin)
+	}
 }
 
 func shapeWitnessParams(selfType string, params string) string {
@@ -3273,15 +3460,16 @@ func applyShapeWitnessSection(packageInfoLines []string, mergeExisting bool) []s
 
 // recordShapeWitnessImplementations makes the nominal record DECLARATION-driven for a selected interface: every named
 // type of the package whose VALUE method set implements it gets GoImplement<E, I> (an open record for a generic E), cast
-// or no cast, so the generic witness IΔshapeOf<E> binds (DESIGN 8.1). A generic constraint's record is closed over its
-// instantiation, which the use site makes, so it records nothing here.
+// or no cast, so the generic witness IΔshapeOf<E> binds (DESIGN 8.1). A generic constraint this package publishes is
+// recorded at the instantiation a type's own methods settle; its other records are made at the use sites.
 func (v *Visitor) recordShapeWitnessImplementations(iface *types.Named) {
-	if v.pkg == nil || iface.TypeParams() != nil {
+	if v.pkg == nil {
 		return
 	}
 
 	ifaceType := iface.Underlying().(*types.Interface)
 	scope := v.pkg.Scope()
+	generic := iface.TypeParams().Len() > 0
 
 	for _, name := range scope.Names() {
 		typeName, ok := scope.Lookup(name).(*types.TypeName)
@@ -3292,12 +3480,28 @@ func (v *Visitor) recordShapeWitnessImplementations(iface *types.Named) {
 
 		named, ok := typeName.Type().(*types.Named)
 
-		if !ok || types.IsInterface(named) || !types.Implements(named, ifaceType) {
+		if !ok || types.IsInterface(named) {
 			continue
 		}
 
 		// Production's own types are recorded by production's package_info.cs.
 		if shapeWitnessProductionInterfaces[iface.Origin().Obj()] && !isTestFileObject(v.fset, typeName) {
+			continue
+		}
+
+		// A GENERIC constraint is recorded at the instantiation the type's own methods settle (`Comparer[Money]` for a
+		// Money with `Compare(Money) int`), which is what an importer names. A generic type's is left to its use sites.
+		if generic {
+			if named.TypeParams() == nil && v.shapeWitnessPublishes(iface.Origin()) {
+				if settled := shapeWitnessSettledConstraint(named, iface); settled != nil {
+					v.convertToInterfaceType(settled, named, "")
+				}
+			}
+
+			continue
+		}
+
+		if !types.Implements(named, ifaceType) {
 			continue
 		}
 

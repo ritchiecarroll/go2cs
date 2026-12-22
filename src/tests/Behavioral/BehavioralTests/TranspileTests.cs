@@ -3421,6 +3421,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckSelfConstraintStorage() => CheckTarget("SelfConstraintStorage");
 
     [TestMethod]
+    public void CheckSelfConstraintValues() => CheckTarget("SelfConstraintValues");
+
+    [TestMethod]
     public void CheckSStringElision() => CheckTarget("SStringElision");
 
     [TestMethod]

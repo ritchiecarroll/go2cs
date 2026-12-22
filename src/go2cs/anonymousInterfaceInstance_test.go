@@ -152,6 +152,12 @@ func TestInPlaceInterfaceReachesTheTestVariants(t *testing.T) {
 		}
 	}
 
+	// The bridge writes no accessibility record. Declared bare, the lift is private to the generator reading the records
+	// above, which then sees its definition instead of the instantiation.
+	if bridge := readGenerated(t, filepath.Join(outputPath, "slots_test.cs")); !strings.Contains(bridge, "\npublic partial interface Own_Src<T>") {
+		t.Errorf("the bridge declares its in-place interface without its scope:\n%s", bridge)
+	}
+
 	for _, want := range []string{"slots_package.Held_Src<@string>>", "slots_internal_test_package.Own_Src<@string>>"} {
 		if !strings.Contains(external, want) {
 			t.Errorf("the external variant's records lack %q:\n%s", want, external)

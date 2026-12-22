@@ -3424,6 +3424,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckSelfConstraintStorage() => CheckTarget("SelfConstraintStorage");
 
     [TestMethod]
+    public void CheckSelfConstraintValues() => CheckTarget("SelfConstraintValues");
+
+    [TestMethod]
     public void CheckSStringElision() => CheckTarget("SStringElision");
 
     [TestMethod]

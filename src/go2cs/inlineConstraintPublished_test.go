@@ -23,8 +23,8 @@ import (
 // parameter index, lift), and main reads it, finding the declaration by the type parameter itself: the value records
 // its implementation of the lift and the pointer takes the lift's generic proxy (foreignConstraintProxy).
 //
-// Ord holds its parameter behind a func, which keeps it on the proxy; Held holds it in a field, so it takes a shape
-// witness, which names the published lift too.
+// Ord holds its parameter behind a func, which keeps it on the proxy; Held holds it in a field, and Min is exported, so
+// both take a shape witness, which names the published lift too.
 //
 // lib.Show's inline constraint captures no parameter; it is published the same way, for an importer's constraint proxy.
 
@@ -114,7 +114,7 @@ func main() {
 		{"lib publishes the type's lift", libInfo, `[assembly: GoInlineConstraintLift("Ord", 0, "Ord_T")]`},
 		{"lib publishes the function's lift", libInfo, `[assembly: GoInlineConstraintLift("Min", 0, "Min_T")]`},
 		{"a value records its implementation of the lift", mainInfo, "[assembly: GoImplement<age, go.example.com.fic.lib_package.Ord_T<age>>]"},
-		{"a function's value argument records it too", mainInfo, "[assembly: GoImplement<age, go.example.com.fic.lib_package.Min_T<age>>]"},
+		{"an exported function's value argument takes lib's dynamic witness", mainCS, "lib.Min<age, lib.Min_TΔshapeDyn<age, age>>("},
 		{"a pointer takes the lift's generic proxy", mainCS, "new lib.Ord<lib.жOrd_T<node>>("},
 		{"a type that holds its parameter keeps the box", mainCS, "new lib.Held<ж<node>, lib.Held_TΔshapeDyn<ж<node>, ж<node>>>("},
 		{"and binds it", mainInfo, "[assembly: GoImplement<node, go.example.com.fic.lib_package.Ord_T<node>>(ConstraintProxy = true)]"},
