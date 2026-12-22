@@ -24,7 +24,10 @@ internal static class IChannelTypeTemplate
     // operator mode the converter spells every channel operation with a glyph no Go identifier can spell (ChannelLeftOp,
     // ChannelRightOp); in its named-method mode (-uco=false) it falls back to those glyphs for a channel whose Go type
     // claims the name it would spell (chanOperatorSpelling, visitChanType.go).
-    public static string Generate(string structName, string constructorName, string typeName, string targetTypeName, ICollection<string> goMethods)
+    //
+    // elemDims are the lengths of an unnamed array element (`type feed chan [2]int`), from the declaration's dims record.
+    // The channel the wrapper makes carries them, as a converted `make(chan [2]int)` does.
+    public static string Generate(string structName, string constructorName, string typeName, string targetTypeName, ICollection<string> goMethods, long[]? elemDims = null)
     {
         string Claimed(string name, string own, string claimed) => goMethods.Contains(name) ? claimed : own;
 
@@ -35,6 +38,10 @@ internal static class IChannelTypeTemplate
             goMethods.Contains(name) ?
                 $"{returnType} IChannel<{targetTypeName}>.{name}(in {targetTypeName} value) => {body};" :
                 $"public {returnType} {name}(in {targetTypeName} value) => {body};";
+
+        string cargo = elemDims is { Length: > 0 } ?
+            $", global::go.ChanCargo.Of(null, new nint[] {{ {MemberMarkers.DimsArguments(elemDims)} }})" :
+            "";
 
         string enumerable = $"global::System.Collections.Generic.IEnumerable<{targetTypeName}>";
 
@@ -104,7 +111,7 @@ internal static class IChannelTypeTemplate
                     $"public static {structName} Make(nint p1 = 0, nint p2 = -1) => new {structName}(p1);",
                     $"static {structName} ISupportMake<{structName}>.Make(nint p1, nint p2) => new {structName}(p1);")}}
 
-                public {{constructorName}}(nint size) => m_value = new {{typeName}}(size);
+                public {{constructorName}}(nint size) => m_value = new {{typeName}}(size{{cargo}});
         """;
     }
 }
