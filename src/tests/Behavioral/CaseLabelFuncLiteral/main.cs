@@ -1,0 +1,155 @@
+namespace go;
+
+using fmt = fmt_package;
+
+partial class main_package {
+
+partial struct pair {
+    internal nint a, b;
+}
+
+internal static nint note(@string s, nint v) {
+    fmt.Print(s, " ");
+    return v;
+}
+
+internal static void main() {
+    var x = slice<byte>([(byte)'a']);
+    var xʗ1 = x;
+    var exprᴛ1 = ((@string)x);
+    switch (ᐧ) {
+    case {} when exprᴛ1 == func([GoFunc("main.func1")] @string () => {
+        xʗ1[0] = (byte)'b';
+        return "b";
+    })(): {
+        fmt.Println("b");
+        break;
+    }
+    default: {
+        fmt.Println("default", (@string)x);
+        break;
+    }}
+
+    nint n = 3;
+    var m = new map<@string, nint>{["k"] = 3};
+    var mʗ1 = m;
+    var mʗ2 = m;
+    switch (n) {
+    case var ᴛ when ᴛ == func([GoFunc("main.func2")] nint () => {
+        mʗ1["k"]++;
+        return mʗ1["k"];
+    })() || ᴛ == 9: {
+        fmt.Println("four");
+        break;
+    }
+    case var ᴛ when ᴛ == func([GoFunc("main.func3")] nint () => {
+        mʗ2["k"]--;
+        return mʗ2["k"];
+    })(): {
+        fmt.Println("three", m);
+        break;
+    }}
+
+    var xʗ2 = x;
+    var xʗ3 = x;
+    switch (ᐧ) {
+    case {} when (func([GoFunc("main.func4")] bool () => {
+        xʗ2[0]++;
+        return false;
+    })()) || (func([GoFunc("main.func5")] bool () => {
+        xʗ3[0]++;
+        return xʗ3[0] == 'd';
+    })()): {
+        fmt.Println((@string)x);
+        break;
+    }}
+
+    var xʗ4 = x;
+    var xʗ5 = x;
+    var matchᴛ1 = false;
+    if (x[0] is (byte)'q') { matchᴛ1 = true;
+        fmt.Println("no");
+    }
+    else if (func([GoFunc("main.func6")] bool () => {
+        xʗ4[0]++;
+        return true;
+    })()) {
+        fmt.Println((@string)x);
+        fallthrough = true;
+    }
+    if (fallthrough || !matchᴛ1 && (func([GoFunc("main.func7")] bool () => {
+        xʗ5[0] = (byte)'!';
+        return true;
+    })())) { matchᴛ1 = true;
+        fmt.Println((@string)x);
+    }
+
+    var mʗ3 = m;
+    var mʗ4 = m;
+    switch (note("tag", n)) {
+    case var ᴛ when ᴛ == note("one", 1) || ᴛ == func([GoFunc("main.func8")] nint () => {
+        return note("two", mʗ3["k"] + 1);
+    })(): {
+        fmt.Println("no");
+        break;
+    }
+    case var ᴛ when ᴛ == func([GoFunc("main.func9")] nint () => {
+        return note("three", mʗ4["k"]);
+    })() || ᴛ == note("never", 3): {
+        fmt.Println("matched");
+        break;
+    }}
+
+    foreach (var i in range(3)) {
+        ref var p = ref heap<pair>(new pair(i, i * i), out var Ꮡp);
+        switch (p.b) {
+        case var ᴛ when ᴛ == func([GoFunc("main.func10")] nint () => {
+            var q = Ꮡp;
+            return q.a * 2;
+        })(): {
+            fmt.Println("double", i);
+            break;
+        }
+        case var ᴛ when ᴛ == func([GoFunc("main.func11")] nint () => {
+            return func([GoFunc("main.func11.1")] nint () => {
+                return Ꮡp.Value.a;
+            })();
+        })(): {
+            fmt.Println("same", i);
+            break;
+        }}
+
+    }
+
+    any e = new pair(1, 2);
+    var xʗ6 = x;
+    switch (e) {
+    case var ᴛ when AreEqual(ᴛ, func([GoFunc("main.func12")] any () => {
+        return new pair(len(xʗ6), 2);
+    })()): {
+        fmt.Println("pair");
+        break;
+    }}
+
+outer:
+    for (;;) {
+        {
+            var s = x;
+            var sʗ1 = s;
+            switch (ᐧ) {
+            case {} when func([GoFunc("main.func13")] bool () => {
+                sʗ1[0] = (byte)'#';
+                return len(sʗ1) == 1;
+            })(): {
+                goto break_outer;
+                break;
+            }}
+        }
+
+continue_outer:;
+    }
+break_outer:;
+    fmt.Println((@string)x);
+}
+
+} // end main_package

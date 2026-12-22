@@ -288,6 +288,11 @@ type Visitor struct {
 	// restore around nested statements so an inner statement's decls don't leak to the outer buffer.
 	hoistedDecls *strings.Builder
 
+	// caseLabelDecls collects the capture declarations of a func literal written in a case label (`case func() string {
+	// … }():`), which visitSwitchStmt puts ahead of the switch. Only convFuncLit writes here: anything a label EVALUATES
+	// ahead of itself must stay in its place among the labels.
+	caseLabelDecls *strings.Builder
+
 	// keptLiteralFloatConsts holds the literal-only float sub-expressions of an enclosing literal
 	// expression that foldedInexactLiteralFloatConst decided to keep in operator form; folding one of
 	// them on its own would change the value the enclosing expression computes (literalFloatConstFold.go).

@@ -744,7 +744,7 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 			// hoists these decls to a valid position before the statement.
 			v.hoistedDecls.WriteString(strings.TrimRight(v.afterOperandHoist(v.hoistedDecls, decls), " "))
 		default:
-			result.WriteString(decls)
+			result.WriteString(v.takeCaseLabelDecls(decls))
 		}
 	}
 
@@ -831,8 +831,8 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 	// the OUTER literal's `b.Run(…)` ExprStmt buffer: `var statsʗ1 = stats;` two blocks above the
 	// declaration of `stats` (CS0103 ×3). Detach for the body so a nested hoist can only reach a
 	// position inside it, and restore afterward so the enclosing statement keeps its own sink.
-	savedHoist := v.hoistedDecls
-	v.hoistedDecls = nil
+	savedHoist, savedLabelDecls := v.hoistedDecls, v.caseLabelDecls
+	v.hoistedDecls, v.caseLabelDecls = nil, nil
 	savedArgSink := v.deferGoArgSink
 	v.deferGoArgSink = nil
 	savedKeepAliveSink := v.syscallKeepAliveDeclSink
@@ -866,7 +866,7 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 	v.pendingSyscallKeepAlive = savedPendingKeepAlive
 	v.syscallKeepAliveAheadDecls = savedAheadDecls
 
-	v.hoistedDecls = savedHoist
+	v.hoistedDecls, v.caseLabelDecls = savedHoist, savedLabelDecls
 	v.deferGoArgSink = savedArgSink
 	v.syscallKeepAliveDeclSink = savedKeepAliveSink
 
