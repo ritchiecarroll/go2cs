@@ -1585,6 +1585,22 @@ its own, which must not run unless the left operand lets it, so the statement ke
      SpreadCalleeOrder/spreadleft.go (printed g,idx,f at 876b7ea5fc); the pin in
      TestSpreadInACommaOkFormOrdersItsOperand now holds the cured order. Only the later-spread shape remains. -->
 
+## A func variable called with arguments that replace it runs the old function {#a-func-value-replaced-by-its-own-arguments}
+
+**Symptom.** A call through a func variable, a func field or an element has an argument whose call assigns that same
+variable, as in `h.f(h.reset())` where `reset` sets `h.f`. Go calls the new function; the converted program calls the
+old one.
+
+**Cause.** gc reads a func value that runs no call itself after the arguments, and C# reads it before them. Moving the
+arguments ahead of every call through a func field would make common code harder to read for a shape that is very rare.
+A callee that runs a call, `runs()[0](one())`, keeps gc's order
+([A spread call's callee or receiver runs before the spread](ConversionStrategies-Reference/multi-assignment.md#a-spread-calls-callee-or-receiver-runs-before-the-spread)).
+
+**Workaround.** Evaluate the argument first: `n := h.reset()` and then `h.f(n)`.
+<!-- C3, 2026-12-22, found beside claude/c3-callee-value-order (Go's test/fixedbugs/issue50672.go). The Go specification
+     orders the calls and leaves the read of the variable open; go1.26.12 reads it last. docs/DESIGN-operand-order.md
+     already ruled that a func variable stays in place. Pinned by TestAFuncVariableStaysAheadOfItsArguments. -->
+
 ## A method value in the index of `x++` or `x--` sees later writes to its receiver {#a-method-value-in-the-index-of-an-increment-sees-later-writes}
 
 **Symptom.** An increment or decrement statement's index saves a method value whose receiver is a value, and a later
@@ -4005,20 +4021,19 @@ another package takes it; a call is not warned.
      a struct inferred from a local variable, and the second package renders its own. The written form is pinned by
      TestFuncValueWarnsAnAnonymousStructTypeArgument. -->
 
-## The same anonymous struct written in two functions compares unequal in an interface {#the-same-anonymous-struct-written-in-two-functions-compares-unequal-in-an-interface}
+## The same anonymous struct written in two functions is two types to `reflect`, and behind a pointer, slice, map, channel or func {#the-same-anonymous-struct-written-in-two-functions-compares-unequal-in-an-interface}
 
 **Symptom.** Two functions each write the anonymous struct type `struct{ X, Y int }`, and values of it are kept in
-`any` (or in another interface). Go has one type there. The converted program treats the values as two types where it
-compares them as interface values, with no error:
+`any` (or in another interface). Go has one type there. The converted program treats the values as two types here, with
+no error:
 
-- `a() == b()` is false, where Go compares the fields;
-- a map with interface keys does not find an entry stored under the other function's value, and stores a second one;
 - `reflect.TypeOf` gives two types, and `reflect.DeepEqual` is false;
 - a type assertion or a type-switch case for a pointer, slice, map, channel or func over the struct, such as
   `*struct{ X int }`, `[]struct{ X int }` or `map[string]struct{ X int }`, does not match.
 
 A type assertion or a type-switch case for the struct itself, `v, ok := a().(struct{ X, Y int })`, compares the fields'
-names, order, types, tags and embedding, and matches a value from either function. Two cases differ from Go:
+names, order, types, tags and embedding, and matches a value from either function. So do `a() == b()` and a map with
+interface keys, which compare the fields of the two values. Two cases of the assertion differ from Go:
 
 - **It stops where a field refers to another anonymous struct.** `[]struct{ N int }` or `*struct{ N int }` has a C# type
   in each function too (`[]interface{ M() }`, in each package). A nil field is carried across, and so is an array, element
@@ -4033,9 +4048,9 @@ names, order, types, tags and embedding, and matches a value from either functio
     `chan chan int`;
   - a defined type over `any` inside another type: `[]T` with `type T any`, and `[]any`.
 
-**Cause.** go2cs writes a C# struct for an anonymous struct in each function that spells it, and .NET compares two boxed
-values of different structs as unequal. An assertion to the struct compares the two types field by field and copies the
-value across.
+**Cause.** go2cs writes a C# struct for an anonymous struct in each function that spells it. An assertion to the struct
+and an interface comparison compare the two types field by field; `reflect` and an assertion to a type built from the
+struct do not.
 
 **Workaround.** Name the struct type once (`type point struct{ X, Y int }`, or the alias `type point = struct{ X, Y int }`
 to keep it anonymous) at package level, and use that name in every function.
@@ -4043,7 +4058,8 @@ to keep it anonymous) at package level, and use that name in every function.
      functions; every line above is a line of it. The alias form is in the probe too and compares equal. The assertion
      and the case label are row AnonStructAssertIdentity. Fields that refer to another anonymous struct (C3, seat
      claude/c3-anon-struct-assert-fold, 2026-12-22): row AnonStructAssertFieldTypes for what is carried, GolibTests
-     AnonymousStructAssertTests for the panic. The four matches Go refuses were measured on linux/amd64 beside go run. -->
+     AnonymousStructAssertTests for the panic. `==` and interface map keys (C3, claude/c3-anon-struct-equality,
+     2026-12-22): row AnonStructEquality; both were listed here before. The four matches Go refuses were measured on linux/amd64 beside go run. -->
 
 ## A method value of a method a generic or function-local defined type promotes does not build {#a-method-value-of-a-method-a-generic-or-function-local-defined-type-promotes-does-not-build}
 
