@@ -41,7 +41,7 @@ public static Nested_R0 Nested() {
     return v;
 }
 
-internal static void main() {
+internal static partial void main() {
     var xs = slice<ж<item>>([Ꮡ(new item("a")), Ꮡ(new item("b"))]);
 
     fmt.Println(lib.Walk<lib.Namer>(default));

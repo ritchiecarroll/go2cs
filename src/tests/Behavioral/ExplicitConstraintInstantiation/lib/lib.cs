@@ -16,7 +16,7 @@ public static @string Walk<N>(slice<N> ns)
     return s;
 }
 
-public static @string One<T>(T x)
+public static partial @string One<T>(T x)
     where T : Namer
 { return "one:"u8 + x.Name(); }
 
