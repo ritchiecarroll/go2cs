@@ -2220,8 +2220,8 @@ pointer, a layout-only first field and a second field refused) and the behaviora
 protobuf's protoreflect (`typeOf`, `valueOfIface`, `getIface`) and reflect2 (`unpackEFace`, `packEFace`) view an
 interface variable as Go's two words. An interface here is one object reference, so the address route refused the
 first read. golib's `InterfaceHeaderBox` serves `Reinterpret<I, H>` when `I` is an interface and `H` has exactly two
-non-blank fields, both `unsafe.Pointer` (or a non-empty interface's own shape, below), with any blank an EMPTY array (protoreflect's `_ [0]any`), so the words sit
-at offsets 0 and 8. Go's own typed shapes (`abi.EmptyInterface`, runtime's `eface`) are not that shape and keep
+non-blank fields, both `unsafe.Pointer` (or a non-empty interface's own shape, below), with any blank an EMPTY array
+(protoreflect's `_ [0]any`), so the words sit at offsets 0 and 8. Go's own typed shapes (`abi.EmptyInterface`, runtime's `eface`) are not that shape and keep
 their emission. It materializes the header from the live interface on each access:
 
 - **Type** is an `unsafe.Pointer` to the canonical `*abi.Type` of the dynamic type, the descriptor `reflect.TypeOf`
@@ -2313,8 +2313,8 @@ started from (`Pointer.Moved`), so each of these resolves the NUMBER, never that
 `type itab struct { ignore, rtype unsafe.Pointer }`. `InterfaceHeaderBox` serves that shape over a variable of an interface
 type with methods: `itab` is nil for a nil interface, and otherwise one pointer per interface type and dynamic type, to an
 itab whose `rtype` is the type word above. Its first field, Go's `*interfacetype`, reads nil. A store of the itab stores the
-type it holds, and a store of `data` alone keeps it (reflect2's `assertType`). An itab declared with other fields is not
-served.
+type it holds, and a store of `data` alone keeps it (reflect2's `assertType`). The converter gives a store to either field
+the same `HeaderStore.Commit` (`isInterfaceHeaderStruct`). An itab declared with other fields is not served.
 
 **An interface reached through a pointer value.** `(*iface)(ptr)` over a field's address, or a cast to a defined pointer type,
 `efacePtr(unsafe.Pointer(&v))`, is not `Reinterpret` but a number or pointer conversion. golib compiles the header view for

@@ -93,20 +93,18 @@ func isSliceOrStringHeaderStruct(t types.Type) bool {
 // The struct types the package being converted views an interface variable through, built once per loaded package.
 var (
 	interfaceHeaderViewsOf *packages.Package
-	interfaceHeaderViews   map[*types.TypeName]bool
+	interfaceHeaderViews   []types.Type
 )
 
-// isInterfaceHeaderView reports whether t is a named struct laid out as an interface's header (isInterfaceHeaderStruct)
-// that the package being converted reinterprets an interface variable as somewhere, `(*eface)(unsafe.Pointer(&i))` with i
-// an interface.
+// isInterfaceHeaderView reports whether t is a struct laid out as an interface's header (isInterfaceHeaderStruct), named
+// or not, that the package being converted reinterprets an interface variable as somewhere,
+// `(*eface)(unsafe.Pointer(&i))` with i an interface.
 func isInterfaceHeaderView(t types.Type) bool {
 	if t == nil {
 		return false
 	}
 
-	named, isNamed := types.Unalias(t).(*types.Named)
-
-	if !isNamed || !isInterfaceHeaderStruct(named) {
+	if !isInterfaceHeaderStruct(t) {
 		return false
 	}
 
@@ -121,13 +119,13 @@ func isInterfaceHeaderView(t types.Type) bool {
 
 	if interfaceHeaderViewsOf != loaded {
 		interfaceHeaderViewsOf = loaded
-		interfaceHeaderViews = map[*types.TypeName]bool{}
+		interfaceHeaderViews = nil
 
 		for _, file := range loaded.Syntax {
 			ast.Inspect(file, func(node ast.Node) bool {
 				if call, isCall := node.(*ast.CallExpr); isCall {
 					if view := interfaceViewTarget(call, loaded.TypesInfo); view != nil {
-						interfaceHeaderViews[view] = true
+						interfaceHeaderViews = append(interfaceHeaderViews, view)
 					}
 				}
 
@@ -136,11 +134,22 @@ func isInterfaceHeaderView(t types.Type) bool {
 		}
 	}
 
-	return interfaceHeaderViews[named.Origin().Obj()]
+	return slices.ContainsFunc(interfaceHeaderViews, func(view types.Type) bool {
+		return types.Identical(view, genericOrigin(t))
+	})
+}
+
+// genericOrigin answers the generic type t instantiates, or t itself.
+func genericOrigin(t types.Type) types.Type {
+	if named, isNamed := types.Unalias(t).(*types.Named); isNamed {
+		return named.Origin()
+	}
+
+	return t
 }
 
 // interfaceViewTarget answers H of a conversion `(*H)(unsafe.Pointer(&x))`, x an interface; nil for any other call.
-func interfaceViewTarget(call *ast.CallExpr, info *types.Info) *types.TypeName {
+func interfaceViewTarget(call *ast.CallExpr, info *types.Info) types.Type {
 	isConversion := func(call *ast.CallExpr) bool {
 		target, hasType := info.Types[call.Fun]
 		return hasType && target.IsType() && len(call.Args) == 1
@@ -156,12 +165,6 @@ func interfaceViewTarget(call *ast.CallExpr, info *types.Info) *types.TypeName {
 		return nil
 	}
 
-	named, isNamed := types.Unalias(pointer.Elem()).(*types.Named)
-
-	if !isNamed {
-		return nil
-	}
-
 	word, isCall := ast.Unparen(call.Args[0]).(*ast.CallExpr)
 
 	if !isCall || !isConversion(word) || !isBasicKind(info.TypeOf(word.Fun), types.UnsafePointer) {
@@ -174,7 +177,7 @@ func interfaceViewTarget(call *ast.CallExpr, info *types.Info) *types.TypeName {
 		return nil
 	}
 
-	return named.Origin().Obj()
+	return genericOrigin(pointer.Elem())
 }
 
 // isCommittedHeaderStruct reports whether a store through a pointer to t must commit: t is a slice's or string's header,

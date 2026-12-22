@@ -194,6 +194,12 @@ func face(e error, d unsafe.Pointer) { (*iface)(unsafe.Pointer(&e)).data = d }
 func faces(h *iface, o iface)        { h.itab, h.data = o.itab, o.data; *h = o }
 func pairs(p *pair, d unsafe.Pointer) { p.next = d; *p = pair{} }
 
+func unnamed(i interface{}, r, d unsafe.Pointer) {
+	(*struct{ typ, word unsafe.Pointer })(unsafe.Pointer(&i)).word = d
+	h := (*struct{ typ, word unsafe.Pointer })(unsafe.Pointer(&i))
+	h.typ = r
+}
+
 func pack(r, d unsafe.Pointer) interface{} {
 	var i interface{}
 	e := (*eface)(unsafe.Pointer(&i))
@@ -228,6 +234,7 @@ func main() {
 	embed(holder{e}, nil)
 	var f error
 	face(f, nil)
+	unnamed(f, nil, nil)
 	faces((*iface)(unsafe.Pointer(&f)), iface{})
 	pairs(&pair{}, nil)
 	println(pack(nil, nil) == nil, read(e) == nil)
@@ -246,6 +253,7 @@ func main() {
 		"defined": {"e.data = d;", commit + "((ж<eface>)e));", headerStoreClass + ".Store(((ж<eface>)e), "},
 		"star2":   {"var headerᴛ1 = ", "headerᴛ1.data = d;", commit + "headerᴛ1);"},
 		"face":    {"var headerᴛ1 = ", "headerᴛ1.data = d;", commit + "headerᴛ1);"},
+		"unnamed": {"var headerᴛ1 = ", "headerᴛ1.Value.word = d;", commit + "headerᴛ1);", "h.typ = r;", commit + "h);"},
 		"faces":   {"(h.itab, h.data) = ", commit + "h);", headerStoreClass + ".Store(h, o);"},
 		"embed":   {"var headerᴛ1 = w.eface;", "headerᴛ1.Value.data = d;", commit + "headerᴛ1);"},
 	} {

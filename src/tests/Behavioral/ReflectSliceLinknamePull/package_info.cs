@@ -28,6 +28,7 @@ using static go.main_package;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b4d206d61705b737472696e675d696e747d", "one_obj")]
+[assembly: GoDynamicTypeLift("7374727563747b74797020756e736166652e506f696e7465723b206461746120756e736166652e506f696e7465727d", "inlineViews_type")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -37,6 +38,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<named, fmt_package.Stringer>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -46,6 +48,10 @@ using static go.main_package;
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(eface))]
 [assembly: GoFieldAccess(typeof(efacePointer))]
+[assembly: GoFieldAccess(typeof(holder))]
+[assembly: GoFieldAccess(typeof(iface))]
+[assembly: GoFieldAccess(typeof(inlineViews_type))]
+[assembly: GoFieldAccess(typeof(itab))]
 [assembly: GoFieldAccess(typeof(pair))]
 [assembly: GoFieldAccess(typeof(sliceHeader))]
 [assembly: GoFieldAccess(typeof(sliceType))]
@@ -60,7 +66,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABM0oqaCqIKCgpKSqLa2tgAIEIKCpoKCpoKmgoKCgqaCgqaCgoKClIKClIKUgoKCgqaCgoIAFSyUgoKCgoKUloKCgoKClIKCspSCgoKUloKCgpaCgoKCgpSClIKCgoKClLKCgoKWgoKCgpSSgJKCpoKCgoKWgoKWgoKCgpaCgpKSlpKSlpKCgqKCgpaCgpKmoraCgoKCgoKCqIKCgoKCAAkUgoKCgJKUgoKAkpSCgJKUgoCSlIKCgJKUgoKAkoKCgoKCloKClIKAkpSCgoKWgoKSgoKCgoKSlpKSpoSCgoKCgoKCgoKCloKCgoKWgoKCAA4OgoKCgoKCgpS0goKWgqaUgoKCAAgOgMaCsoKUorSStKKCpKKClKKCtNKClPaCgoKCgoKC", "200-203:1;201-201:1.1;285-285:1;290-290:2;294-294:3;298-298:4;303-303:5;308-308:6;322-322:7;333-333:8;339-339:9;418-418:1", "", "202=Invoke/1/1/3", "", "204:48,205:13")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABM2oqaCqIKCgpKSqLa2tgAIEIKCpoKCpoKmgoKCgqaCgqaCgoKClIKClIKUgoKCgqaCgoIAFSyUgoKCgoKUloKCgoKClIKCspSCgoKUloKCgpaCgoKCgpSClIKCgoKClLKCgoKWgoKCgpSSgJKCpoKCgoKWgoKWgoKCgpaCgpKSlpKSlpKCgqKCgpaCgpKmoraCgoKCgoKCqIKCgoKCAAkUgoKCgJKUgoKAkpSCgJKUgoCSlIKCgJKUgoKAkoKCgoKCloKClIKAkpSCgoKWgoKSgoKCgoKSlpKSpoSCgoKCgoKCgoKCloKCgoKWgoKCAA4OgoKCgoKCgpS0goKWgqaUgoKCAAgOgAAIBoKygpSitJK0ooKkooKUooK00oKU5sKioqKiloLygsLCwpbiooKSkoIADB6CgoKUAAkWgpKClIKCgtSilJKWgqKmgoKCgoKCgoI=", "201-204:1;202-202:1.1;286-286:1;291-291:2;295-295:3;299-299:4;304-304:5;309-309:6;323-323:7;334-334:8;340-340:9;419-419:1", "", "202=Invoke/1/1/3", "", "204:48,205:13")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -78,6 +84,10 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct eface {}
     internal partial struct efacePointer {}
+    [GoBoxViews] internal partial struct holder {}
+    internal partial struct iface {}
+    internal partial struct inlineViews_type {}
+    internal partial struct itab {}
     internal partial struct named {}
     internal partial struct oneWord {}
     internal partial struct one_obj {}

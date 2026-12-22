@@ -1,7 +1,8 @@
 // Guards what github.com/modern-go/reflect2, as published, needs to build slices and interfaces, which json-iterator
 // reaches for every slice it decodes: the pulls of reflect.unsafe_NewArray and reflect.typedslicecopy (unsafe_link.go),
 // whose bodies Go's runtime pushes, must forward to managed bridges, not throwing stubs; and packEFace writes an
-// interface's header one word at a time, so each field store must reach the interface. The slice code is reflect2's
+// interface's header one word at a time, so each field store must reach the interface. A non-empty interface is read
+// through its own header, whose first word points at an itab. The slice code is reflect2's
 // (unsafe_slice.go), over its own sliceHeader. The last part reads a field of one defined slice type as another, as
 // json-iterator reads its RawMessage as encoding/json's.
 package main
@@ -448,10 +449,79 @@ func inlineViews() {
 	(*eface)(unsafe.Pointer(&dataFirst)).data = want
 	(*eface)(unsafe.Pointer(&dataFirst)).rtype = rtypeOf(reflect.TypeOf(&y))
 	fmt.Println("one word a view:", read(typeFirst), read(dataFirst))
+
+	// Both words in one statement, through two views: each view is read before either word is stored.
+	text := "t"
+	var pair, swapped, fresh interface{} = 41, &text, nil
+	r := rtypeOf(reflect.TypeOf(&y))
+	(*eface)(unsafe.Pointer(&pair)).rtype, (*eface)(unsafe.Pointer(&pair)).data = r, want
+	(*eface)(unsafe.Pointer(&swapped)).data, (*eface)(unsafe.Pointer(&swapped)).rtype = want, r
+	(*eface)(unsafe.Pointer(&fresh)).rtype, (*eface)(unsafe.Pointer(&fresh)).data = r, want
+	fmt.Println("one statement:", read(pair), read(swapped), read(fresh))
+
+	// The same through a header struct with no name.
+	var word, both, all interface{} = &x, 41, 41
+	(*struct{ typ, data unsafe.Pointer })(unsafe.Pointer(&word)).data = want
+	view := (*struct{ typ, data unsafe.Pointer })(unsafe.Pointer(&both))
+	view.typ = r
+	view.data = want
+	*(*struct{ typ, data unsafe.Pointer })(unsafe.Pointer(&all)) = struct{ typ, data unsafe.Pointer }{r, want}
+	fmt.Println("no name:", read(word), read(both), read(all))
+}
+
+// iface and itab are reflect2's: a non-empty interface's first word points at an itab, which holds the type.
+type iface struct {
+	itab *itab
+	data unsafe.Pointer
+}
+
+type itab struct {
+	ignore unsafe.Pointer
+	rtype  unsafe.Pointer
+}
+
+// ifaceToEFace is reflect2's IFaceToEFace, word for word.
+func ifaceToEFace(ptr unsafe.Pointer) interface{} {
+	iface := (*iface)(ptr)
+	if iface.itab == nil {
+		return nil
+	}
+	return packEFace(iface.itab.rtype, iface.data)
+}
+
+type holder struct {
+	n   int
+	err error
+	str fmt.Stringer
+	any interface{}
+}
+
+// faces reads and writes a non-empty interface through its own header, as reflect2 does for a struct field of one.
+func faces() {
+	var none, err error
+	err = fmt.Errorf("e1")
+	fmt.Println("iface:", ifaceToEFace(unsafe.Pointer(&none)) == nil, ifaceToEFace(unsafe.Pointer(&err)))
+
+	h := holder{1, err, named(5), "a"}
+	p := unsafe.Pointer(&h)
+	str := (*iface)(unsafe.Pointer(uintptr(p) + unsafe.Offsetof(h.str)))
+	fmt.Println("fields:", ifaceToEFace(unsafe.Pointer(uintptr(p)+unsafe.Offsetof(h.err))), ifaceToEFace(unsafe.Pointer(str)), str.itab.rtype == rtypeOf(reflect.TypeOf(named(0))))
+
+	(*eface)(unsafe.Pointer(uintptr(p) + unsafe.Offsetof(h.any))).data = unpackEFace("b").data
+	fmt.Println("stored:", h.any)
+
+	var other fmt.Stringer = named(6)
+	fmt.Println("itab:", (*iface)(unsafe.Pointer(&other)).itab == str.itab, (*iface)(unsafe.Pointer(&h.str)) == str)
+
+	// reflect2's assertType makes a reflect.Type of a type word by storing the data word of another.
+	t := reflect.TypeOf(0)
+	(*iface)(unsafe.Pointer(&t)).data = rtypeOf(reflect.TypeOf(h))
+	fmt.Println("type:", t)
 }
 
 func main() {
 	inlineViews()
+	faces()
 	slices()
 	interfaces()
 	raws()

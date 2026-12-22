@@ -447,6 +447,10 @@ internal static void storeThrough(ref ж<eface> pp, @unsafe.Pointer data) {
     global::go.golib.HeaderStore.Commit(headerᴛ1);
 }
 
+internal partial struct inlineViews_type /*dyn*/ {
+    internal @unsafe.Pointer typ, data;
+}
+
 internal static void inlineViews() {
     ref var x = ref heap<nint>(out var Ꮡx);
     x = 41;
@@ -504,10 +508,131 @@ internal static void inlineViews() {
     var evalᴛ4 = read(embedded);
     var evalᴛ5 = read(whole);
     fmt.Println("views:", evalᴛ1, value, evalᴛ2, evalᴛ3, evalᴛ4, evalᴛ5);
+
+    ref var typeFirst = ref heap<any>(out var ᏑtypeFirst);
+    typeFirst = (@string)"s";
+    ref var dataFirst = ref heap<any>(out var ᏑdataFirst);
+
+    dataFirst = default;
+    var headerᴛ4 = ᏑtypeFirst.Reinterpret<any, eface>();
+    headerᴛ4.rtype = rtypeOf(reflect.TypeOf(Ꮡy));
+    global::go.golib.HeaderStore.Commit(headerᴛ4);
+    var headerᴛ5 = ᏑtypeFirst.Reinterpret<any, eface>();
+    headerᴛ5.data = want;
+    global::go.golib.HeaderStore.Commit(headerᴛ5);
+    var headerᴛ6 = ᏑdataFirst.Reinterpret<any, eface>();
+    headerᴛ6.data = want;
+    global::go.golib.HeaderStore.Commit(headerᴛ6);
+    var headerᴛ7 = ᏑdataFirst.Reinterpret<any, eface>();
+    headerᴛ7.rtype = rtypeOf(reflect.TypeOf(Ꮡy));
+    global::go.golib.HeaderStore.Commit(headerᴛ7);
+    fmt.Println("one word a view:", read(typeFirst), read(dataFirst));
+
+    ref var text = ref heap<@string>("t", out var Ꮡtext);
+    ref var pair = ref heap<any>(out var Ꮡpair);
+    pair = (nint)41;
+    ref var swapped = ref heap<any>(out var Ꮡswapped);
+
+    swapped = Ꮡtext;
+    ref var fresh = ref heap<any>(out var Ꮡfresh);
+
+    fresh = default;
+    @unsafe.Pointer r = rtypeOf(reflect.TypeOf(Ꮡy));
+    var headerᴛ8 = Ꮡpair.Reinterpret<any, eface>();
+    var headerᴛ9 = Ꮡpair.Reinterpret<any, eface>();
+    (headerᴛ8.rtype, headerᴛ9.data) = (r, want);
+    global::go.golib.HeaderStore.Commit(headerᴛ8);
+    global::go.golib.HeaderStore.Commit(headerᴛ9);
+    var headerᴛ10 = Ꮡswapped.Reinterpret<any, eface>();
+    var headerᴛ11 = Ꮡswapped.Reinterpret<any, eface>();
+    (headerᴛ10.data, headerᴛ11.rtype) = (want, r);
+    global::go.golib.HeaderStore.Commit(headerᴛ10);
+    global::go.golib.HeaderStore.Commit(headerᴛ11);
+    var headerᴛ12 = Ꮡfresh.Reinterpret<any, eface>();
+    var headerᴛ13 = Ꮡfresh.Reinterpret<any, eface>();
+    (headerᴛ12.rtype, headerᴛ13.data) = (r, want);
+    global::go.golib.HeaderStore.Commit(headerᴛ12);
+    global::go.golib.HeaderStore.Commit(headerᴛ13);
+    fmt.Println("one statement:", read(pair), read(swapped), read(fresh));
+
+    ref var word = ref heap<any>(out var Ꮡword);
+
+    word = Ꮡx;
+    ref var both = ref heap<any>(out var Ꮡboth);
+    both = (nint)41;
+    ref var all = ref heap<any>(out var Ꮡall);
+    all = (nint)41;
+    var headerᴛ14 = Ꮡword.Reinterpret<any, inlineViews_type>();
+    headerᴛ14.Value.data = want;
+    global::go.golib.HeaderStore.Commit(headerᴛ14);
+    var view = Ꮡboth.Reinterpret<any, inlineViews_type>();
+    view.typ = r;
+    global::go.golib.HeaderStore.Commit(view);
+    view.data = want;
+    global::go.golib.HeaderStore.Commit(view);
+    global::go.golib.HeaderStore.Store(Ꮡall.Reinterpret<any, inlineViews_type>(), new inlineViews_type(r, want));
+    fmt.Println("no name:", read(word), read(both), read(all));
+}
+
+partial struct iface {
+    internal ж<itab> itab;
+    internal @unsafe.Pointer data;
+}
+
+partial struct itab {
+    internal @unsafe.Pointer ignore;
+    internal @unsafe.Pointer rtype;
+}
+
+internal static any ifaceToEFace(@unsafe.Pointer ptr) {
+    var iface = @unsafe.Pointer.To<iface>(ptr);
+    if (iface.itab == nil) {
+        return default;
+    }
+    return packEFace(iface.itab.rtype, iface.data);
+}
+
+partial struct holder {
+    internal nint n;
+    internal error err;
+    internal fmt.Stringer str;
+    internal any any;
+}
+
+internal static void faces() {
+    ref var none = ref heap<error>(out var Ꮡnone);
+    ref var err = ref heap<error>(out var Ꮡerr);
+    err = fmt.Errorf("e1"u8);
+    fmt.Println("iface:", ifaceToEFace(@unsafe.Pointer.FromPinnedBox(Ꮡnone)) == nil, ifaceToEFace(@unsafe.Pointer.FromPinnedBox(Ꮡerr)));
+
+    ref var h = ref heap<holder>(new holder(1, err, (named)5, (@string)"a"), out var Ꮡh);
+    @unsafe.Pointer p = @unsafe.Pointer.FromPinnedBox(Ꮡh);
+    var str = @unsafe.Pointer.To<iface>(@unsafe.Add(p, /* unsafe.Offsetof(h.str) */ (uintptr)24));
+    var evalᴛ1 = ifaceToEFace(@unsafe.Add(p, /* unsafe.Offsetof(h.err) */ (uintptr)8));
+    var evalᴛ2 = ifaceToEFace(@unsafe.Pointer.FromPinnedBox(str));
+    var evalᴛ3 = reflect.TypeOf((named)0);
+    var evalᴛ4 = rtypeOf(evalᴛ3);
+    fmt.Println("fields:", evalᴛ1, evalᴛ2, str.itab.rtype == evalᴛ4);
+
+    var headerᴛ1 = @unsafe.Pointer.To<eface>(@unsafe.Add(p, /* unsafe.Offsetof(h.any) */ (uintptr)40));
+    headerᴛ1.data = unpackEFace("b").data;
+    global::go.golib.HeaderStore.Commit(headerᴛ1);
+    fmt.Println("stored:", h.any);
+
+    ref var other = ref heap<fmt.Stringer>(out var Ꮡother);
+    other = ((named)6);
+    fmt.Println("itab:", (Ꮡother.Reinterpret<fmt.Stringer, iface>()).itab == str.itab, Ꮡh.Ꮡstr.Reinterpret<fmt.Stringer, iface>() == str);
+
+    ref var t = ref heap<reflect.Type>(reflect.TypeOf((nint)0), out var Ꮡt);
+    var headerᴛ2 = Ꮡt.Reinterpret<reflect.Type, iface>();
+    headerᴛ2.data = rtypeOf(reflect.TypeOf(h));
+    global::go.golib.HeaderStore.Commit(headerᴛ2);
+    fmt.Println("type:", t);
 }
 
 internal static void main() {
     inlineViews();
+    faces();
     slices();
     interfaces();
     raws();
