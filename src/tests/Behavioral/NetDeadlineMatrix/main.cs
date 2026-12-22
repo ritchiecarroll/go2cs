@@ -14,8 +14,8 @@ internal static partial (Δnet.Conn client, Δnet.Conn server, Action cleanup, b
 
     var (listener, err) = Δnet.Listen("tcp", "127.0.0.1:0");
     if (err != nil) {
-        return (default, default, [GoFunc("pair.func1")] () => {
-        }, false);
+        (client, server, Action ᴛ1, bool ᴛ2) = (default, default, [GoFunc("pair.func1")] () => {
+        }, false); return (client, server, ᴛ1, ᴛ2);
     }
 
     var accepts = new channel<Δnet.Conn>(1);
@@ -33,16 +33,16 @@ internal static partial (Δnet.Conn client, Δnet.Conn server, Action cleanup, b
     (client, err) = Δnet.Dial("tcp", listener.Addr().String());
     if (err != nil) {
         listener.Close();
-        return (default, default, [GoFunc("pair.func3")] () => {
-        }, false);
+        (client, server, Action ᴛ3, bool ᴛ4) = (default, default, [GoFunc("pair.func3")] () => {
+        }, false); return (client, server, ᴛ3, ᴛ4);
     }
 
     server = ᐸꟷ(accepts);
     if (server == nil) {
         client.Close();
         listener.Close();
-        return (default, default, [GoFunc("pair.func4")] () => {
-        }, false);
+        (client, server, Action ᴛ5, bool ᴛ6) = (default, default, [GoFunc("pair.func4")] () => {
+        }, false); return (client, server, ᴛ5, ᴛ6);
     }
 
     var listenerʗ2 = listener;

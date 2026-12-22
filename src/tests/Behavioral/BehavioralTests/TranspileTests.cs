@@ -2557,6 +2557,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckNamedResultLambdaInfer() => CheckTarget("NamedResultLambdaInfer");
 
     [TestMethod]
+    public void CheckNamedResultReadAfterReturn() => CheckTarget("NamedResultReadAfterReturn");
+
+    [TestMethod]
     public void CheckNamedResultReadByDefer() => CheckTarget("NamedResultReadByDefer");
 
     [TestMethod]

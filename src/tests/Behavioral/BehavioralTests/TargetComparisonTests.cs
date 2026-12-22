@@ -2560,6 +2560,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckNamedResultLambdaInfer() => CheckTarget("NamedResultLambdaInfer");
 
     [TestMethod]
+    public void CheckNamedResultReadAfterReturn() => CheckTarget("NamedResultReadAfterReturn");
+
+    [TestMethod]
     public void CheckNamedResultReadByDefer() => CheckTarget("NamedResultReadByDefer");
 
     [TestMethod]

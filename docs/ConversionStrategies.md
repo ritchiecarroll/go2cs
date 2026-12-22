@@ -4243,6 +4243,33 @@ The other names come from other sections. `slice<byte>` is Go's `[]byte`, and `b
 interface values, as in `err == EOF`, goes through golib's `AreEqual`, which follows Go's `==` rules
 ([Interfaces](#interfaces)).
 
+**A return stores a named result that something reads later.** In Go, `return x` assigns the named result
+before the function returns, so a function literal that is called later, or a pointer to the result, sees the
+value returned. The C# `return` stores the value too when the body has such a literal or pointer:
+
+<!-- source: src/tests/Behavioral/NamedResultReadAfterReturn/main.go:20-23 -->
+```go
+func open(name string) (c *Conn) {
+	cleanup(func() { c.Close() })
+	return &Conn{name}
+}
+```
+<!-- source: src/tests/Behavioral/NamedResultReadAfterReturn/main.cs.target:20-27 -->
+```csharp
+internal static ж<Conn> /*c*/ open(@string name) {
+    ж<Conn> c = default;
+
+    cleanup([GoFunc("open.func1")] () => {
+        c.Close();
+    });
+    return c = Ꮡ(new Conn(name));
+}
+```
+
+Several results are stored first and then returned: `(c, err) = dial(name); return (c, err);`. A function that
+defers calls stores its results in every case ([Defer / Panic / Recover](#defer--panic--recover)).
+<!-- source: src/go2cs/namedResultReturn.go:38 (lastingResults); src/tests/Behavioral/NamedResultReadAfterReturn/main.cs.target:29-40 -->
+
 **When `:=` declares only some of its names**, only the new names get `var`. Go's `:=` may reuse a
 variable that already exists, as long as at least one name is new
 ([Short Variable Redeclaration](#short-variable-redeclaration-shadowing)). C# allows a deconstruction to
@@ -10901,7 +10928,7 @@ to a pointer is a box that holds a box. Go's `int` is `nint`
 
 A local that a closure, a `go` statement or a `defer` statement shares with the function that declares
 the local can also get this form, so both sides see one variable. [Function Values and Closures](#function-values-and-closures)
-covers captures. <!-- other routes to the box: `&a`, a method that keeps its receiver's address, a pointer-method value: src/go2cs/escapeAnalysisOperations.go:1356, 1363#e568f1. rule: src/go2cs/escapeAnalysisOperations.go:1340-1342 (`escapes = (closureContainsIdent && !isValueType(...)) || takesAddress || usedAsRef`; isValueType is true only for basic types, variableAnalysisOperations.go:3203-3212#4ff829); go/defer arms: escapeAnalysisOperations.go:1195, 1239#49f594; written-after-capture picks box versus snapshot routing: variableAnalysisOperations.go:2268-2275#08bf74. reference-shaped types: escapeAnalysisOperations.go:2518-2526, 2201-2221#a1be01; probeI1 src/tests/Behavioral/ClosureWriteVisibility/main.go:152#ddb363 -> main.cs.target:144#25037b. Examples in src/tests/Behavioral/ClosureWriteVisibility: probeA1 boxed and written through the box, main.cs.target:18-21 (`ref var t = ref heap<Tally>(new Tally(5, "s"), out var Ꮡt);` … `Ꮡt.Value.total += 100;`); probeA3 boxed but read-only after all writes, so the closure takes a snapshot, main.cs.target:37-41 (`var tʗ1 = t;`); probeN1 captured int stays plain, main.go:193-197#2efa30 -> main.cs.target:188-193 (`nint n = 0; [GoFunc("probeN1.func1")] void inc() { n++; }`). Reference: pointers.md:478#ca6b44. heap overloads: src/core/golib/builtin.cs:3179#f029f1 (zero value) and :3258#1853dd (starting value). -->
+covers captures. <!-- other routes to the box: `&a`, a method that keeps its receiver's address, a pointer-method value: src/go2cs/escapeAnalysisOperations.go:1356, 1363#e568f1. rule: src/go2cs/escapeAnalysisOperations.go:1340-1342 (`escapes = (closureContainsIdent && !isValueType(...)) || takesAddress || usedAsRef`; isValueType is true only for basic types, variableAnalysisOperations.go:3244-3253#4ff829); go/defer arms: escapeAnalysisOperations.go:1195, 1239#49f594; written-after-capture picks box versus snapshot routing: variableAnalysisOperations.go:2268-2275#08bf74. reference-shaped types: escapeAnalysisOperations.go:2518-2526, 2201-2221#a1be01; probeI1 src/tests/Behavioral/ClosureWriteVisibility/main.go:152#ddb363 -> main.cs.target:144#25037b. Examples in src/tests/Behavioral/ClosureWriteVisibility: probeA1 boxed and written through the box, main.cs.target:18-21 (`ref var t = ref heap<Tally>(new Tally(5, "s"), out var Ꮡt);` … `Ꮡt.Value.total += 100;`); probeA3 boxed but read-only after all writes, so the closure takes a snapshot, main.cs.target:37-41 (`var tʗ1 = t;`); probeN1 captured int stays plain, main.go:193-197#2efa30 -> main.cs.target:188-193 (`nint n = 0; [GoFunc("probeN1.func1")] void inc() { n++; }`). Reference: pointers.md:478#ca6b44. heap overloads: src/core/golib/builtin.cs:3179#f029f1 (zero value) and :3258#1853dd (starting value). -->
 
 A package-level variable whose address is taken is declared the same way, as a static box `ᏑX` and a `ref`
 property `X => ref ((StaticBox<T>)ᏑX).ValueSlot` that reads and writes through it, so `&X` is `ᏑX`. Every exported
