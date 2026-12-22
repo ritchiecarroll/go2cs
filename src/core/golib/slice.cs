@@ -1883,7 +1883,7 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
             nint firstCapacity = GrowCapacity(slice, elems.Length, AppendedElemDims(elems));
             newArray = AllocationCounter.NewArray<T>(firstCapacity);
             GoMemProfile.Charge<T>(newArray, firstCapacity, GoAllocEntry.GrowSlice);
-            MoveIn(elems, newArray.AsSpan(0, elems.Length), elemsAreCopies);
+            MoveIn(elems, newArray, elemsAreCopies);
             return new slice<T>(newArray, 0, elems.Length);
         }
 
@@ -1931,14 +1931,18 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
 
         // A native struct window's old elements move into the Go memory by value.
         GoElementCopy.CloneInto<T>(slice.IsNativeStructWindow ? slice.NativeStructValues() : slice.ToSpan(), newArray.AsSpan(0, (int)slice.Length));
-        MoveIn(elems, newArray.AsSpan((int)slice.Length, elems.Length), elemsAreCopies);
+        MoveIn(elems, newArray.AsSpan((int)slice.Length), elemsAreCopies);
 
         return new slice<T>(newArray, 0, slice.Length + elems.Length);
     }
 
-    // Appended elements into new storage: as they are when they are copies already, else each copied on its own.
+    // Appended elements into new storage: as they are when they are copies already, else each copied on its own. What the
+    // storage holds past them is spare capacity, zero as Go's is.
     private static void MoveIn(ReadOnlySpan<T> elems, Span<T> destination, bool elemsAreCopies)
     {
+        if (GoElementCopy.ZeroIsBuilt<T>())
+            GoElementCopy.ZeroSpare(destination[elems.Length..], elems[0]);
+
         if (elemsAreCopies)
             elems.CopyTo(destination);
         else
@@ -2020,6 +2024,10 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
     // SHARED backing -- to zero, as Go clears them (the region beyond len may hold stale values from an
     // earlier, longer window) -- and the growing arm takes GrowCapacity and detaches, as the span core
     // does. The one thing that differs is the make's own backing, which no longer exists.
+    //
+    // An element whose zero value must be built gets one in every new slot. A generic body (slices.Grow, slices.Insert)
+    // names no array length, so an unnamed array's comes from the slice: from an element, else from its record. A nil
+    // slice has neither, and its elements stay default(array<E>), of length 0.
     internal static slice<T> AppendZeroed(in slice<T> slice, nint count)
     {
         if (count == 0)
@@ -2042,6 +2050,10 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
             nint firstCapacity = GrowCapacity(slice, count);
             newArray = AllocationCounter.NewArray<T>(firstCapacity);
             GoMemProfile.Charge<T>(newArray, firstCapacity, GoAllocEntry.GrowSlice);
+
+            if (GoElementCopy.ZeroIsBuilt<T>())
+                GoElementCopy.ZeroSpare<T>(newArray, default!);
+
             return new slice<T>(newArray, 0, count);
         }
 
@@ -2063,19 +2075,47 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
                 return new slice<T>(slice.m_nativeBase, slice.m_low, slice.High + count, slice.m_low + slice.m_capacity, slice.m_array);
             }
 
-            Array.Clear(slice.m_array, (int)slice.High, (int)count);
+            Span<T> cleared = new(slice.m_array, (int)slice.High, (int)count);
+
+            if (GoElementCopy.ZeroIsBuilt<T>())
+                GoElementCopy.ZeroSpare(cleared, ElementLike(slice, out _));
+
+            builtin.clear(cleared);
 
             return new slice<T>(slice.m_array, slice.m_low, slice.High + count, slice.m_low + slice.m_capacity);
         }
 
-        nint newCapacity = GrowCapacity(slice, slice.Length + count);
+        T like = ElementLike(slice, out nint[]? elemDims);
+        nint newCapacity = GrowCapacity(slice, slice.Length + count, elemDims);
         newArray = AllocationCounter.NewArray<T>(newCapacity);
         GoMemProfile.Charge<T>(newArray, newCapacity, GoAllocEntry.GrowSlice);
 
         // A struct window's elements are decoded out of C memory (NativeStructValues), never spanned.
         GoElementCopy.CloneInto<T>(slice.IsNativeStructWindow ? slice.NativeStructValues() : slice.ToSpan(), newArray.AsSpan(0, (int)slice.Length));
 
+        if (GoElementCopy.ZeroIsBuilt<T>())
+            GoElementCopy.ZeroSpare(newArray.AsSpan((int)slice.Length), like);
+
         return new slice<T>(newArray, 0, slice.Length + count);
+    }
+
+    // An element of the slice's shape, and its array dims: an unnamed array's length is no part of T. Default, and null
+    // dims, for any other element type and for a slice that does not know the length.
+    private static T ElementLike(in slice<T> slice, out nint[]? dims)
+    {
+        dims = null;
+
+        if (!GoGrowthFacts<T>.SizedByValue)
+            return default!;
+
+        if (slice.Length > 0)
+        {
+            dims = GoGrowthFacts<T>.ValueDims(slice[0]);
+            return slice[0];
+        }
+
+        dims = GoReflect.SliceElemArrayDims(slice);
+        return dims is { Length: > 0 } ? (T)GoReflect.MakeSizedArray(typeof(T), dims, 0) : default!;
     }
 
     public static slice<T> Append(in slice<T> slice, params T[] elems)
@@ -2092,8 +2132,8 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
     //
     // elemDims is the array dims of an appended element when T is an unnamed array (GoGrowthFacts<T>.SizedByValue):
     // array<E> is one C# type for every [N]E, so the Go size comes from the value, never from T. Growth appends
-    // at least one element, and every array<E> value carries its length. AppendZeroed passes none: the converter
-    // never emits `append(x, make(...)...)` for an element whose zero value must be constructed.
+    // at least one element, and every array<E> value carries its length. AppendZeroed has none to read and takes the
+    // slice's own (ElementLike).
     internal static nint GrowCapacity(in slice<T> slice, nint neededLength, nint[]? elemDims)
     {
         if (neededLength > Array.MaxLength)

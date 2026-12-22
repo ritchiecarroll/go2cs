@@ -214,6 +214,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckAppendSlicedStringLiteral() => CheckTarget("AppendSlicedStringLiteral");
 
     [TestMethod]
+    public void CheckAppendSpareArrayElements() => CheckTarget("AppendSpareArrayElements");
+
+    [TestMethod]
     public void CheckAppendUntypedConst() => CheckTarget("AppendUntypedConst");
 
     [TestMethod]
@@ -341,6 +344,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckBitwiseUntypedConst() => CheckTarget("BitwiseUntypedConst");
+
+    [TestMethod]
+    public void CheckBlankFieldValue() => CheckTarget("BlankFieldValue");
 
     [TestMethod]
     public void CheckBlankGenericFuncDiscard() => CheckTarget("BlankGenericFuncDiscard");
@@ -656,6 +662,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckDeferArgEnclosingCapture() => CheckTarget("DeferArgEnclosingCapture");
+
+    [TestMethod]
+    public void CheckDeferBindsReceiver() => CheckTarget("DeferBindsReceiver");
 
     [TestMethod]
     public void CheckDeferCallFuncLitArgCapture() => CheckTarget("DeferCallFuncLitArgCapture");
@@ -1592,6 +1601,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckGuardedNilPointerParamDeref() => CheckTarget("GuardedNilPointerParamDeref");
+
+    [TestMethod]
+    public void CheckHeaderStoreCommits() => CheckTarget("HeaderStoreCommits");
 
     [TestMethod]
     public void CheckHeapFoldShapes() => CheckTarget("HeapFoldShapes");
@@ -3293,6 +3305,12 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckReflectConvertAssignable() => CheckTarget("ReflectConvertAssignable");
+
+    [TestMethod]
+    public void CheckReflectCopyArrayElements() => CheckTarget("ReflectCopyArrayElements");
+
+    [TestMethod]
+    public void CheckReflectDefinedArraySlices() => CheckTarget("ReflectDefinedArraySlices");
 
     [TestMethod]
     public void CheckReflectDefinedContainerDims() => CheckTarget("ReflectDefinedContainerDims");
