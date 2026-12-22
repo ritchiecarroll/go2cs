@@ -15,6 +15,10 @@ internal static bool Less(this entrySort fe, nint i, nint j) { return fe[i].N < 
 
 partial struct entryView /*entrySort*/;
 
+partial struct setList /*[]map<@string, global::go.DefinedOverForeignNamedSlice.lib_package.Set>*/;
+partial struct setPair /*[2]map<global::go.DefinedOverForeignNamedSlice.lib_package.Name, ж<global::go.DefinedOverForeignNamedSlice.lib_package.Entry>>*/;
+partial struct setFeed /*chan map<@string, slice<lib.Set>>*/;
+
 internal static void main() {
     var s = new lib.Set(new lib.Entry[]{new(K: "c", N: 3), new(K: "a", N: 1), new(K: "b", N: 2)}.slice());
 
@@ -35,6 +39,25 @@ internal static void main() {
     var evalᴛ1 = len(v);
     var evalᴛ2 = ((lib.Set)((entrySort)v)).Total();
     fmt.Println(evalᴛ1, v[0].K, v[1].K, evalᴛ2);
+
+    var list = new setList(new map<@string, lib.Set>[]{new map<@string, lib.Set>{["a"] = s}, default}.slice());
+    foreach (var (i, sets) in range<map<@string, lib.Set>>(list)) {
+        foreach (var (k, set) in sets) {
+            fmt.Println(i, k, set.Total());
+        }
+        fmt.Println(i, len(sets), sets == nil);
+    }
+    setPair pair = default;
+    pair[1] = new map<lib.Name, ж<lib.Entry>>{[(@string)"e"] = Ꮡ(s, 0)};
+    foreach (var (i, entries) in range(pair.ΔRangeSnapshot())) {
+        fmt.Println(i, len(entries));
+    }
+    pair[1][(@string)"e"].N++;
+    fmt.Println(s[0].N);
+    var feed = new setFeed(1);
+    feed.ᐸꟷ(new map<@string, slice<lib.Set>>{["b"] = [s, default]});
+    fmt.Println(len((ᐸꟷ<map<@string, slice<lib.Set>>>(feed))["b"]));
+    fmt.Printf("%T %T %T\n"u8, list, pair, feed);
 }
 
 } // end main_package

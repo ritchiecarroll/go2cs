@@ -115,6 +115,40 @@ public unsafe class NamedUnsafePointerKindTests
         Assert.AreNotEqual($"({name}) 0x0", text);
     }
 
+    // Go's (*unsafe.Pointer)(unsafe.Pointer(uintptr(unsafe.Pointer(box)) + offset)).
+    private static ж<@unsafe.Pointer> PointerAt<T>(ж<T> box, nuint offset) => (ж<@unsafe.Pointer>)(uintptr)((nuint)(uintptr)box + offset);
+
+    // Native AOT cannot build a field accessor at run time: reading the pointer inside a P that way ended the program.
+    [TestMethod]
+    public void ThePointerInsideIsReadThroughTheCompiledView()
+    {
+        ж<int> one = Ꮡ(1), two = Ꮡ(2);
+        ж<P> box = new StandardBox<P>(new P(@unsafe.Pointer.FromBox(one)));
+
+        ж<@unsafe.Pointer> inside = PointerAt(box, 0);
+
+        Assert.AreSame(box, ((IReinterpretView)inside).ReinterpretRoot, "the view the conversion of a known *P builds, not an emitted accessor's");
+        Assert.IsTrue(inside.Value == @unsafe.Pointer.FromBox(one));
+
+        inside.Value = @unsafe.Pointer.FromBox(two);
+        Assert.IsTrue(box.Value.Value == @unsafe.Pointer.FromBox(two), "a store through it is a store in the P");
+        Assert.AreEqual((nuint)(uintptr)box, (nuint)(uintptr)inside, "one Go address, one number");
+    }
+
+    [TestMethod]
+    public void ThePointerInsideAFieldIsReadThroughTheCompiledView()
+    {
+        ж<WithP> box = new StandardBox<WithP>(new WithP());
+        ж<@unsafe.Pointer> inside = PointerAt(box, 8);
+
+        Assert.IsNotNull(((IReinterpretView)inside).ReinterpretRoot, "a view over the field's box");
+
+        inside.Value = @unsafe.Pointer.FromBox(Ꮡ(3));
+        Assert.IsTrue(box.Value.Word.Value == inside.Value);
+        Assert.IsTrue(inside == PointerAt(box, 8), "the same field, the same pointer");
+        Assert.ThrowsException<PanicException>(() => PointerAt(box, 12).Value, "an offset inside the pointer names no pointer");
+    }
+
     private static nuint s_received;
 
     // Reads WithP's word at its Go offset (8) and answers it, so 0 says the nil P crossed as 0.

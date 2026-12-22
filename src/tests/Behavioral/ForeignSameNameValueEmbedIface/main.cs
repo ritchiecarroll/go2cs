@@ -21,7 +21,9 @@ internal static partial void main() {
     Δio.Reader r = new snvlib_BufferжReader(b);
     var p = new slice<byte>(5);
     var (n, err) = r.Read(p);
-    fmt.Println(n, err, (@string)(p.slice(0, n)), b.of(snvlib.Buffer.ᏑΔBuffer).Len());
+    var evalᴛ1 = p.slice(0, n);
+    var evalᴛ2 = b.of(snvlib.Buffer.ᏑΔBuffer).Len();
+    fmt.Println(n, err, (@string)(evalᴛ1), evalᴛ2);
 
     var c = @new<snvlib.Buf>();
     emit(new snvlib_BufжWriter(c), "control");

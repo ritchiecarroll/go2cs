@@ -185,10 +185,11 @@ func TestUntypedShiftInANamedContextTakesTheGuard(t *testing.T) {
 }
 
 // docs/KnownIssues.md, "Another package's unexported interface method, met through an embedded struct, is refused":
-// one shape in that entry converts and runs with a different answer, and the refusal does not cover it. A type
-// assertion that another package's unexported method is met through an embedded struct reads false, because the
-// converter records nothing for the pair (U against lib.I below: the assertion is in lib, against an any). Measured at
-// master 4e3850f0b8 on linux/amd64: go run prints "assertion: true", the converted program "assertion: false".
+// one shape in that entry converts and runs with a different answer, and the refusal does not cover it. A type assertion
+// to an interface that another package does not export, met through an embedded struct, reads false: no record can name the
+// interface (lib.hidden below, asserted in lib against an any). go run prints "hidden: true", the converted program
+// "hidden: false". The assertion to the exported lib.I read false too until 2026-12-22 (claude/c4-sealed-through-embed),
+// and U is now recorded against it where U is declared.
 //
 // The module holds a second shape of that entry, cured on 2026-12-22 (claude/p2-sealed-interface-value): a sealed marker
 // whose Go body has an effect was skipped (0 marks where Go counts 1), and is now recorded with the method it calls.
@@ -203,6 +204,13 @@ func (T) m() {}
 
 func Is(x any) bool {
 	_, ok := x.(I)
+	return ok
+}
+
+type hidden interface{ m() }
+
+func IsHidden(x any) bool {
+	_, ok := x.(hidden)
 	return ok
 }
 
@@ -226,15 +234,15 @@ type S struct{ lib.Marker }
 
 func main() {
 	println("assertion:", lib.Is(U{}))
+	println("hidden:", lib.IsHidden(U{}))
 	lib.Use(S{})
 	println("marker count:", lib.Count)
 }
 `,
 }
 
-// The emission half: S is recorded against lib.Sealed with the mark it promotes, and U is recorded against nothing (so
-// the assertion has no adapter to find).
-func TestKnownIssueForeignUnexportedMethodRecordsOnlyTheMarker(t *testing.T) {
+// The emission half: S is recorded against lib.Sealed with the mark it promotes, and U against lib.I and not lib.hidden.
+func TestKnownIssueForeignUnexportedMethodRecordsNoUnexportedInterface(t *testing.T) {
 	out := convertKnownIssueModule(t, "kipmark", knownIssueForeignMarkerModule)
 	info := readGenerated(t, filepath.Join(out, "package_info.cs"))
 
@@ -246,8 +254,12 @@ func TestKnownIssueForeignUnexportedMethodRecordsOnlyTheMarker(t *testing.T) {
 		t.Errorf("the mark S promotes is not recorded, and its body has an effect, so the adapter's stand-in skips it:\n%s", info)
 	}
 
-	if strings.Contains(info, "GoImplement<U,") {
-		t.Errorf("U is now recorded against an interface: re-measure the type assertion against go run and, if it reads true, retire the assertion paragraph of the KnownIssues entry and this arm:\n%s", info)
+	if !regexp.MustCompile(`(?m)^\[assembly: GoImplement<U, [\w.]*\blib_package\.I>\]\r?$`).MatchString(info) {
+		t.Errorf("U is not recorded against lib.I, so an assertion does not find it:\n%s", info)
+	}
+
+	if strings.Contains(info, "lib_package.hidden") {
+		t.Errorf("a record names lib's unexported interface: re-measure the assertion to it against go run and, if it reads true, retire that line of the KnownIssues entry and this arm:\n%s", info)
 	}
 }
 
@@ -277,7 +289,7 @@ func TestKnownIssueForeignUnexportedMethodRunsWithTheDisclosedAnswers(t *testing
 		t.Fatalf("the converted program failed: %v\n%s", err, ran)
 	}
 
-	if got, want := strings.ReplaceAll(string(ran), "\r\n", "\n"), "assertion: false\nmarker count: 1\n"; got != want {
-		t.Errorf("the converted program now prints %q where it printed %q (Go prints \"assertion: true\" and \"marker count: 1\"): if the assertion now matches Go, retire that part of the KnownIssues entry and turn this arm into Go's answer", got, want)
+	if got, want := strings.ReplaceAll(string(ran), "\r\n", "\n"), "assertion: true\nhidden: false\nmarker count: 1\n"; got != want {
+		t.Errorf("the converted program now prints %q where it printed %q (Go prints \"hidden: true\"): if that assertion now matches Go, retire that part of the KnownIssues entry and turn this arm into Go's answer", got, want)
 	}
 }

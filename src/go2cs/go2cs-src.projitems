@@ -142,6 +142,7 @@
     <None Include="$(MSBuildThisFileDirectory)foreignUnexportedPromotionRefusal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)markedSubPackageReference_test.go" />
     <None Include="$(MSBuildThisFileDirectory)markerGlyphRefusal_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)namedResultCapture_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nugetgoCgoPackSuite_test.go" />
     <None Include="$(MSBuildThisFileDirectory)outputFileNames.go" />
     <None Include="$(MSBuildThisFileDirectory)outputFileNames_test.go" />
@@ -506,6 +507,8 @@
     <None Include="$(MSBuildThisFileDirectory)hostLaunchLoadTime_test.go" />
     <None Include="$(MSBuildThisFileDirectory)headerStore.go" />
     <None Include="$(MSBuildThisFileDirectory)headerStore_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)headerValueStore.go" />
+    <None Include="$(MSBuildThisFileDirectory)headerValueStore_test.go" />
     <None Include="$(MSBuildThisFileDirectory)hoistedLiteralOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)hoistedLiteralsStamp_test.go" />
     <None Include="$(MSBuildThisFileDirectory)identifierNaming.go" />
@@ -847,6 +850,7 @@
     <None Include="$(MSBuildThisFileDirectory)nugetMapSourceWording_test.go" />
     <None Include="$(MSBuildThisFileDirectory)omittedFieldZero.go" />
     <None Include="$(MSBuildThisFileDirectory)omittedFieldZero_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)operandCopies.go" />
     <None Include="$(MSBuildThisFileDirectory)operandOrder.go" />
     <None Include="$(MSBuildThisFileDirectory)operandOrderCovers_test.go" />
     <None Include="$(MSBuildThisFileDirectory)oracleBuildFailure_test.go" />
@@ -881,6 +885,8 @@
     <None Include="$(MSBuildThisFileDirectory)parenFuncLitGoDeferCallee_test.go" />
     <None Include="$(MSBuildThisFileDirectory)parenMethodCalls.go" />
     <None Include="$(MSBuildThisFileDirectory)parenMethodCalls_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)parenTargets.go" />
+    <None Include="$(MSBuildThisFileDirectory)parenTargets_test.go" />
     <None Include="$(MSBuildThisFileDirectory)parenTypeSpec.go" />
     <None Include="$(MSBuildThisFileDirectory)parenTypeSpecBase_test.go" />
     <None Include="$(MSBuildThisFileDirectory)parityOperatorEmission.go" />
@@ -1014,6 +1020,8 @@
     <None Include="$(MSBuildThisFileDirectory)samePackageImplements.go" />
     <None Include="$(MSBuildThisFileDirectory)samePackageImplements_test.go" />
     <None Include="$(MSBuildThisFileDirectory)sanitization_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)sealedThroughEmbed.go" />
+    <None Include="$(MSBuildThisFileDirectory)sealedThroughEmbed_test.go" />
     <None Include="$(MSBuildThisFileDirectory)section11AttributesGuard_test.go" />
     <None Include="$(MSBuildThisFileDirectory)shadowedImportAlias_test.go" />
     <None Include="$(MSBuildThisFileDirectory)shapeWitness.go" />
@@ -1078,6 +1086,7 @@
     <None Include="$(MSBuildThisFileDirectory)genericDefinedInterfaceRefusal.go" />
     <None Include="$(MSBuildThisFileDirectory)genericDefinedInterfaceRefusal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)definedNamedPointerDims_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)dotImportAssign_test.go" />
     <None Include="$(MSBuildThisFileDirectory)subtreeLoadGoRoot_test.go" />
     <None Include="$(MSBuildThisFileDirectory)suppressionCompanion_test.go" />
     <None Include="$(MSBuildThisFileDirectory)symbols.go" />

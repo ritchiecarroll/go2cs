@@ -213,13 +213,7 @@ internal static void main() { GoFrame ᒐ = default; try {
     delete(m, (any)new main_type(1, 2));
     fmt.Println(len(m));
     var seen = new map<holder, bool>{[new(a())] = true};
-    var evalᴛ1 = b();
-    var evalᴛ2 = a();
-    var evalᴛ3 = b();
-    var evalᴛ4 = new holder(evalᴛ2) == new holder(evalᴛ3);
-    var evalᴛ5 = a();
-    var evalᴛ6 = b();
-    fmt.Println(seen[new holder(evalᴛ1)], evalᴛ4, array<any>([evalᴛ5]) == array<any>([evalᴛ6]));
+    fmt.Println(seen[new holder(b())], new holder(a()) == new holder(b()), array<any>([a()]) == array<any>([b()]));
     store("go", "tools", 7);
     var (ᴛ1, ᴛ2) = load("go", "tools");
     fmt.Println(ᴛ1, ᴛ2);

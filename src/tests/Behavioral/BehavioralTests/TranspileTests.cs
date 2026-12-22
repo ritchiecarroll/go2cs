@@ -982,6 +982,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckDotImportRenamedType() => CheckTarget("DotImportRenamedType");
 
     [TestMethod]
+    public void CheckDotImportVariableAssign() => CheckTarget("DotImportVariableAssign");
+
+    [TestMethod]
     public void CheckDottedModulePath() => CheckTarget("DottedModulePath");
 
     [TestMethod]
@@ -1300,10 +1303,16 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckForeignUnexportedPtrEmbed() => CheckTarget("ForeignUnexportedPtrEmbed");
 
     [TestMethod]
+    public void CheckForeignValueConstraintBody() => CheckTarget("ForeignValueConstraintBody");
+
+    [TestMethod]
     public void CheckForeignValueEmbedBoxReceiver() => CheckTarget("ForeignValueEmbedBoxReceiver");
 
     [TestMethod]
     public void CheckForeignValueImplementSuppression() => CheckTarget("ForeignValueImplementSuppression");
+
+    [TestMethod]
+    public void CheckForeignValueSlice() => CheckTarget("ForeignValueSlice");
 
     [TestMethod]
     public void CheckForeignValueTypeConstraint() => CheckTarget("ForeignValueTypeConstraint");
@@ -2557,6 +2566,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckNamedResultLambdaInfer() => CheckTarget("NamedResultLambdaInfer");
 
     [TestMethod]
+    public void CheckNamedResultReadByDefer() => CheckTarget("NamedResultReadByDefer");
+
+    [TestMethod]
     public void CheckNamedReturnDefer() => CheckTarget("NamedReturnDefer");
 
     [TestMethod]
@@ -2887,7 +2899,13 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckOperandOrderCompositeLit() => CheckTarget("OperandOrderCompositeLit");
 
     [TestMethod]
+    public void CheckOperandOrderCopies() => CheckTarget("OperandOrderCopies");
+
+    [TestMethod]
     public void CheckOperandOrderEarly() => CheckTarget("OperandOrderEarly");
+
+    [TestMethod]
+    public void CheckOperandOrderEntries() => CheckTarget("OperandOrderEntries");
 
     [TestMethod]
     public void CheckOperandOrderIf() => CheckTarget("OperandOrderIf");
@@ -2902,10 +2920,16 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckOperandOrderMultiAssign() => CheckTarget("OperandOrderMultiAssign");
 
     [TestMethod]
+    public void CheckOperandOrderMultiValue() => CheckTarget("OperandOrderMultiValue");
+
+    [TestMethod]
     public void CheckOperandOrderReturn() => CheckTarget("OperandOrderReturn");
 
     [TestMethod]
     public void CheckOperandOrderSend() => CheckTarget("OperandOrderSend");
+
+    [TestMethod]
+    public void CheckOperandOrderSliceBound() => CheckTarget("OperandOrderSliceBound");
 
     [TestMethod]
     public void CheckOperandOrderStmtForms() => CheckTarget("OperandOrderStmtForms");
@@ -3073,6 +3097,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckParenthesizedConcatContext() => CheckTarget("ParenthesizedConcatContext");
 
     [TestMethod]
+    public void CheckParenthesizedTargets() => CheckTarget("ParenthesizedTargets");
+
+    [TestMethod]
     public void CheckParenthesizedTypeAssertion() => CheckTarget("ParenthesizedTypeAssertion");
 
     [TestMethod]
@@ -3176,6 +3203,12 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckPointerFieldSelectors() => CheckTarget("PointerFieldSelectors");
+
+    [TestMethod]
+    public void CheckPointerFieldStores() => CheckTarget("PointerFieldStores");
+
+    [TestMethod]
+    public void CheckPointerFieldWords() => CheckTarget("PointerFieldWords");
 
     [TestMethod]
     public void CheckPointerInterfaceStructField() => CheckTarget("PointerInterfaceStructField");
@@ -3784,6 +3817,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckSealedInterfaceForeignValue() => CheckTarget("SealedInterfaceForeignValue");
 
     [TestMethod]
+    public void CheckSealedInterfaceThroughEmbed() => CheckTarget("SealedInterfaceThroughEmbed");
+
+    [TestMethod]
     public void CheckSelectEscapeBinding() => CheckTarget("SelectEscapeBinding");
 
     [TestMethod]
@@ -3971,6 +4007,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckSockaddrRoundTrip() => CheckTarget("SockaddrRoundTrip");
+
+    [TestMethod]
+    public void CheckSocketOptionLinknamePull() => CheckTarget("SocketOptionLinknamePull");
 
     [TestMethod]
     public void CheckSolitaire() => CheckTarget("Solitaire");
@@ -4583,6 +4622,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckValueTypeMethodConstraint() => CheckTarget("ValueTypeMethodConstraint");
+
+    [TestMethod]
+    public void CheckVariadicPromotedInterface() => CheckTarget("VariadicPromotedInterface");
 
     [TestMethod]
     public void CheckVarInitAfterFuncScope() => CheckTarget("VarInitAfterFuncScope");

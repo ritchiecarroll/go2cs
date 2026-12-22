@@ -45,7 +45,9 @@ internal static partial @string viaLocal(Reader r) {
     if (err != nil) {
         return "err";
     }
-    return fmt.Sprintf("%d|%s|%d"u8, before, (@string)(buf.slice(0, n)), r.Remaining());
+    var evalᴛ1 = buf.slice(0, n);
+    var evalᴛ2 = r.Remaining();
+    return fmt.Sprintf("%d|%s|%d"u8, before, (@string)(evalᴛ1), evalᴛ2);
 }
 
 internal static void main() {

@@ -179,8 +179,8 @@ internal static void varDeclarations(nint k) {
 
     var (ᴛ45, ᴛ46) = vfirst(ᴛ42, ᴛ43, ᴛ44);
     var (a, b) = vtwo(ᴛ45, ᴛ46);
-
     var evalᴛ1 = vmake("n");
+
     var (ᴛ47, ᴛ48, ᴛ49) = vthree();
 
     var (ᴛ50, ᴛ51) = vfirst(ᴛ47, ᴛ48, ᴛ49);
@@ -210,8 +210,9 @@ internal static void varDeclarations(nint k) {
     }
 
     [GoFunc("varDeclarations.func2")] @string lit() {
+        var evalᴛ2 = fmt.Errorf("h"u8);
 
-        var (ᴛ62, ᴛ63) = vfirst(k, "lit", fmt.Errorf("h"u8));
+        var (ᴛ62, ᴛ63) = vfirst(k, "lit", evalᴛ2);
         var (aΔ2, _) = vtwo(ᴛ62, ᴛ63);
         return aΔ2;
     }

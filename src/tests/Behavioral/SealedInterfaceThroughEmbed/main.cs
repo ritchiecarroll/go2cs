@@ -1,0 +1,149 @@
+global using alias = go.main_package.byValue;
+
+namespace go;
+
+using errors = errors_package;
+using fmt = fmt_package;
+using reflect = reflect_package;
+using lib = SealedInterfaceThroughEmbed.lib_package;
+using mid = SealedInterfaceThroughEmbed.mid_package;
+using SealedInterfaceThroughEmbed;
+
+partial class main_package {
+
+partial struct byValue {
+    /*embed*/ public SealedInterfaceThroughEmbed.lib_package.V V;
+}
+partial struct byPointer {
+    /*embed*/ public ж<SealedInterfaceThroughEmbed.lib_package.V> V;
+}
+partial struct counting {
+    /*embed*/ public SealedInterfaceThroughEmbed.lib_package.Counter Counter;
+}
+partial struct sharing {
+    /*embed*/ public ж<SealedInterfaceThroughEmbed.lib_package.Counter> Counter;
+}
+partial struct deep {
+    /*embed*/ internal byValue byValue;
+}
+partial struct throughMid {
+    /*embed*/ public SealedInterfaceThroughEmbed.mid_package.Mid Mid;
+}
+partial struct throughHidden {
+    /*embed*/ public SealedInterfaceThroughEmbed.lib_package.Holder Holder;
+}
+partial struct renamed /*byValue*/;
+
+// Go method set entry for 'renamed.Decode()', which byValue promotes from an embedded field; renamed is defined over it.
+[global::go.GoPromoted(Depth = 1)] internal static @string Decode(this renamed recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<renamed, byValue>(ref recvᴛ).V.Decode();
+
+partial struct Exported {
+    /*embed*/ public SealedInterfaceThroughEmbed.lib_package.V V;
+}
+
+public static @string Decode(this Exported _) { return "own decode"; }
+internal static @string seal(this Exported _) { return "own seal"; }
+
+partial struct wrongDecode {
+    /*embed*/ public SealedInterfaceThroughEmbed.lib_package.V V;
+}
+
+internal static nint Decode(this wrongDecode _) { return 1; }
+
+partial struct server {
+    /*embed*/ public SealedInterfaceThroughEmbed.lib_package.M M;
+    /*embed*/ public SealedInterfaceThroughEmbed.lib_package.V V;
+    /*embed*/ internal error error;
+}
+
+partial struct marked {
+    /*embed*/ public SealedInterfaceThroughEmbed.lib_package.M M;
+}
+partial struct markedAgain /*marked*/;
+
+partial struct box<T> {
+    /*embed*/ public SealedInterfaceThroughEmbed.lib_package.V V;
+    internal T value;
+}
+
+partial interface Mine :
+    lib.Sealed
+{
+    nint Extra();
+}
+
+partial struct extra {
+    /*embed*/ public SealedInterfaceThroughEmbed.lib_package.V V;
+}
+
+internal static nint Extra(this ref extra _) { return 7; }
+
+partial struct plain {
+    public @string Name;
+}
+
+internal static void show(@string name, any value) {
+    var (_, here) = value._<lib.Sealed>(ᐧ);
+    var (_, mine) = value._<Mine>(ᐧ);
+    fmt.Printf("%s: %s | %s | %t %t %t\n"u8, name, lib.IsSealed(value), lib.Kind(value), mid.IsSealed(value), here, mine);
+}
+
+internal partial struct main_local /*dyn*/ {
+    /*embed*/ public SealedInterfaceThroughEmbed.lib_package.V V;
+}
+
+internal static partial void main() {
+    ref var v = ref heap<lib.V>(new lib.V(Name: "v"), out var Ꮡv);
+
+    show("V", v);
+    show("byValue", new byValue(v));
+    show("*byValue", Ꮡ(new byValue(v)));
+    show("byPointer", new byPointer(Ꮡv));
+    show("*byPointer", Ꮡ(new byPointer(Ꮡv)));
+    show("counting", new counting());
+
+    var counted = Ꮡ(new counting());
+    show("*counting", counted.OrTypedNil());
+    fmt.Println(counted.Count);
+
+    var shared = Ꮡ(new lib.Counter());
+    show("sharing", new sharing(shared));
+    show("*sharing", Ꮡ(new sharing(shared)));
+    fmt.Println(shared.Count);
+
+    show("deep", new deep(new byValue(v)));
+    show("throughMid", new throughMid(new mid.Mid(V: v)));
+    show("*throughMid", Ꮡ(new throughMid(new mid.Mid(V: v))));
+    show("throughHidden", new throughHidden(lib.NewHolder("hidden")));
+    show("renamed", new renamed(new byValue(v)));
+    show("alias", new alias(v));
+
+    ref var own = ref heap<Exported>(new Exported(v), out var Ꮡown);
+    show("Exported", own);
+    show("*Exported", Ꮡown);
+    fmt.Println(own.seal());
+
+    show("wrongDecode", new wrongDecode(v));
+    var evalᴛ1 = errors.New("e");
+    show("server", new server(V: v, error: evalᴛ1));
+    show("*server", Ꮡ(new server(V: v)));
+    show("marked", new marked());
+    show("*marked", Ꮡ(new marked()));
+    show("markedAgain", new markedAgain(new marked()));
+    show("box", new box<nint>(V: v, value: 1));
+    show("extra", new extra(v));
+    show("*extra", Ꮡ(new extra(v)));
+    show("plain", new plain("p"));
+    show("nil", default);
+    show("local", new main_local(v));
+    show("*local", Ꮡ(new main_local(v)));
+
+    var @sealed = reflect.TypeFor<lib.Sealed>();
+    fmt.Println(reflect.TypeFor<byValue>().Implements(@sealed), reflect.TypeFor<counting>().Implements(@sealed), reflect.TypeFor<ж<counting>>().Implements(@sealed), reflect.TypeFor<plain>().Implements(@sealed));
+
+    var (_, isSealed) = reflect.TypeAssert<lib.Sealed>(reflect.ValueOf(Ꮡ(new counting())));
+    var (_, isOther) = reflect.TypeAssert<lib.Other>(reflect.ValueOf(Ꮡ(new counting())));
+    fmt.Println(isSealed, isOther);
+}
+
+} // end main_package

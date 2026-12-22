@@ -1003,8 +1003,8 @@ The [validated modules](ValidatedModules.md) page lists the modules validated so
        ref to a field cannot be intercepted; HeaderStoreCommits holds the field and whole stores against go run. -->
 * **A slice stored through a pointer to a header the program built does not change the header.** A slice or a string read
   out of such a header, `*(*[]byte)(unsafe.Pointer(&h))`, is the one Go reads. After `p := (*[]byte)(unsafe.Pointer(&h))`
-  the pointer follows `h`, but `*p = append(*p, x)` leaves `h.Len` as it was, and the conversion warns at such a store
-  (`GO2CS2029`). Assign the slice to a variable and view that variable's header instead. A header whose capacity runs past the
+  the pointer follows `h`, but `*p = append(*p, x)` leaves `h.Len` as it was. The conversion warns at such a store, and where
+  `p` is passed on, returned or kept (`GO2CS2029`). Assign the slice to a variable and view that variable's header instead. A header whose capacity runs past the
   array its `Data` points into panics by name when it is read, where Go builds the slice.
   <!-- P6, 2026-12-22, claude/p6-header-read-back: golib's HeaderValueBox; the rows are HeaderReadBack and HeaderValueTests. -->
 * **One bad dependency blocks everything above it.** A package that fails to convert, or that the
@@ -1019,7 +1019,7 @@ A package's own Go `Test` functions were converted, run, and compared with `go t
 verdict, by full test name. That's a real bar, and narrower than the word sounds:
 
 * **Tests only.** Examples, benchmarks and fuzz targets never run. No race detector either.
-  <!-- src/go2cs/testConversion.go:4478 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
+  <!-- src/go2cs/testConversion.go:4540 `entry.Kind, entry.Status, entry.Reason = "fuzz", "unsupported", "fuzz execution is deferred to Phase 4D"`;
        Example- and Benchmark-only test files are left out of the compile set, :877
        `// Phase-4D file exclusion (option-a ruling): drop Example/Benchmark-only test files from the`. -->
 * **Matched is not passed.** A test that skips on both sides counts as a match and measures nothing.

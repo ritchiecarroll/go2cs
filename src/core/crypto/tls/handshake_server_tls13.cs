@@ -300,7 +300,8 @@ internal static error processClientHello⁔(/*this*/ ж<serverHandshakeStateTLS1
         c.sendAlert(alertInternalError);
         return errors.New(tlsCurvePreferencesˢ);
     }
-    (hs.sharedKey, hs.hello.serverShare, err) = ke.serverSharedSecret(c.config.rand(), clientKeyShare.data);
+    var evalᴛ4 = c.config.rand();
+    (hs.sharedKey, hs.hello.serverShare, err) = ke.serverSharedSecret(evalᴛ4, clientKeyShare.data);
     if (err != nil) {
         c.sendAlert(alertIllegalParameter);
         return errors.New(tlsInvalidClientKeyShareˢ);
@@ -380,7 +381,8 @@ internal static error checkForResumption⁔(/*this*/ ref serverHandshakeStateTLS
         ж<SessionState> sessionState = default;
         if (c.config.UnwrapSession != nil) {
             error errΔ1 = default;
-            (sessionState, errΔ1) = c.config.UnwrapSession(identity.label, c.connectionStateLocked());
+            var evalᴛ1 = c.connectionStateLocked();
+            (sessionState, errΔ1) = c.config.UnwrapSession(identity.label, evalᴛ1);
             if (errΔ1 != nil) {
                 return errΔ1;
             }
@@ -544,7 +546,8 @@ internal static error pickCertificate⁔(/*this*/ ref serverHandshakeStateTLS13 
         return c.sendAlert(alertMissingExtension);
     }
 
-    var (certificate, err) = c.config.getCertificate(clientHelloInfo(hs.ctx, ref (c).DerefOrNull(), ref (hs.clientHello).DerefOrNull()));
+    var evalᴛ1 = clientHelloInfo(hs.ctx, ref (c).DerefOrNull(), ref (hs.clientHello).DerefOrNull());
+    var (certificate, err) = c.config.getCertificate(evalᴛ1);
     if (err != nil) {
         if (AreEqual(err, errNoCertificates)) {
             c.sendAlert(alertUnrecognizedName);
@@ -861,7 +864,8 @@ internal static error sendServerParameters⁔(/*this*/ ref serverHandshakeStateT
     // send retry configs, if available.
     var echKeys = hs.c.config.EncryptedClientHelloKeys;
     if (hs.c.config.GetEncryptedClientHelloKeys != nil) {
-        (echKeys, err) = hs.c.config.GetEncryptedClientHelloKeys(clientHelloInfo(hs.ctx, ref (c).DerefOrNull(), ref (hs.clientHello).DerefOrNull()));
+        var evalᴛ1 = clientHelloInfo(hs.ctx, ref (c).DerefOrNull(), ref (hs.clientHello).DerefOrNull());
+        (echKeys, err) = hs.c.config.GetEncryptedClientHelloKeys(evalᴛ1);
         if (err != nil) {
             c.sendAlert(alertInternalError);
             return err;
@@ -1061,7 +1065,8 @@ internal static error sendSessionTicket⁔(/*this*/ ж<Conn> Ꮡc, bool earlyDat
     state.Extra = extra;
     if (c.config.WrapSession != nil) {
         error err = default;
-        (m.label, err) = c.config.WrapSession(Ꮡc.connectionStateLocked(), state);
+        var evalᴛ2 = Ꮡc.connectionStateLocked();
+        (m.label, err) = c.config.WrapSession(evalᴛ2, state);
         if (err != nil) {
             return err;
         }

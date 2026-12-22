@@ -39,6 +39,12 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoForeignPromotion(typeof(Plain), "describe", "Named")]
+[assembly: GoForeignPromotion(typeof(Rival), "describe", "Named")]
+[assembly: GoImplement<Plain, go.SealedInterfaceForeignValue.lib_package.Describer>(Pointer = true)]
+[assembly: GoImplement<Plain, go.SealedInterfaceForeignValue.lib_package.Describer>]
+[assembly: GoImplement<Rival, go.SealedInterfaceForeignValue.lib_package.Describer>(Pointer = true)]
+[assembly: GoImplement<Rival, go.SealedInterfaceForeignValue.lib_package.Describer>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>

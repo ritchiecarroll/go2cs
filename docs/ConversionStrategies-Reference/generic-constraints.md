@@ -1397,13 +1397,52 @@ adapter, a `[]S` as a new slice of adapters, and a result of type `S` is asserte
 ```
 
 golib reads through a value adapter wherever a program asks for the value's own type, so the callee's body answers as in
-Go as long as it only passes its `S` values on. The converter reads that body, and leaves the call alone where the body
-names `S` itself (`make([]S, n)`, `[]S{s}`) or hands `S` to a generic that does: the interface would answer differently
-there. Such a call does not build. A body that observes a zero value of `S` (`var s S`, `any(x).(S)`, a named result)
-takes a witness from its own declaration, so its call builds
+Go as long as it only passes its `S` values on. The body may name `S` in a func literal's signature and as a type
+argument, and the constraint may hold `comparable` beside its methods.
+
+A body that can tell the interface from the value takes a witness from its own declaration instead, so `S` stays the
+caller's type. It observes a zero value of `S` (`var s S`, `any(x).(S)`, a named result); it makes a `[]S`, a map or a
+channel of `S`; it declares a type that names `S`; or it converts something that holds an `S` to an interface
+(`fmt.Printf("%T", &s)`). A body that does one of these through another generic function takes it too:
+
+<!-- source: src/tests/Behavioral/ForeignValueConstraintBody/lib/lib.go:49-50 -->
+```go
+func Count[K Keyed](xs ...K) int {
+	seen := map[K]bool{}
+```
+
+<!-- source: src/tests/Behavioral/ForeignValueConstraintBody/main.go:26 -->
+```go
+	fmt.Println(lib.Count(lib.ID(1), lib.ID(1), lib.ID(2)), lib.Count(time.Second, time.Second, time.Minute), lib.Count(own(1), 1))
+```
+
+<!-- source: src/tests/Behavioral/ForeignValueConstraintBody/main.cs.target:24 -->
+```csharp
+    fmt.Println(lib.Count<lib.ID, lib.KeyedΔshapeOf<lib.ID>>((lib.ID)1, (lib.ID)1, (lib.ID)2), lib.Count<time.Duration, lib.KeyedΔshapeDyn<time.Duration>>(time.Second, time.Second, time.Minute), lib.Count<own, lib.KeyedΔshapeDyn<own>>((own)1, (own)1));
+```
+
+A signature that puts `S` inside a func type does not build yet
 ([Known issues](../KnownIssues.md#a-few-calls-that-give-another-packages-generic-a-value-type-do-not-build)).
-Guarded by the `ValueTypeMethodConstraint` and `ForeignValueTypeConstraint` behavioral tests (output-compared vs Go) and
-`shapeWitnessValuePair_test.go`.
+
+Such a function used as a VALUE is a func value that makes the same call. The key gives every use of one instantiation one
+func value, as in Go:
+
+<!-- source: src/tests/Behavioral/ForeignValueSlice/main.go:65 -->
+```go
+	do := lib.Do[time.Duration]
+```
+
+<!-- source: src/tests/Behavioral/ForeignValueSlice/main.cs.target:70 -->
+```csharp
+    var @do = global::go.golib.GoFuncValue.Of<Action<time.Duration>>("ForeignValueSlice/lib.Do[time.Duration]", [GoWrapper("Do[...]", "ForeignValueSlice/lib")] (time.Duration ᴛ0) => lib.Do<fmt.Stringer>(new time_DurationᴠStringer(ᴛ0)));
+```
+
+A value of a named func type has no method set a dynamic witness can bind, so a call of another package's function gives it
+a pair that the CALLER's package declares (`TextᴠlibꓸfmtꓸStringerΔshape`, for the witnesses `lib` declares for
+`fmt.Stringer`). A generic TYPE of another package over a func type is refused (`GO2CS2013`), since two packages would name
+two C# types for it.
+Guarded by the `ValueTypeMethodConstraint`, `ForeignValueTypeConstraint`, `ForeignValueConstraintBody` and
+`ForeignValueSlice` behavioral tests (output-compared vs Go) and `shapeWitnessValuePair_test.go`.
 
 ### A generic type's pointer-core parameter that no witness carries is cast through `object`
 
@@ -3591,6 +3630,9 @@ arguments. Guarded by the `ForeignGenericClosedAdapterPairs` behavioral test (re
 CS0111, CS0579 and CS8646 by value and CS1503 by pointer, output-compared against `go run`) and by
 `TestForeignClosedInstantiationsShareTheOpenAdapter` in the converter, whose `IntGetter` arm is the
 argument-dependent control.
+
+A conversion inside a generic function, at the function's own type parameter, names the same adapter at that
+parameter: `*dest = lib.Hist[N]{Count: n}` is `new lib_HistᴠAggregation<N>(new lib.Hist<N>(Count: n))`.
 <!-- 2026-12-16, P5 F2 cure (COORD 20261216T002756Z ruled (a)). The F2 census at master (atlas ranks 1-70) found 11
      collision groups, all in grpc's closure: 6 of GenericClientStream/GenericServerStream as the generic streaming
      interfaces and 5 of otel metricdata types as the non-generic Aggregation marker, by value. The row's two halves
@@ -4422,8 +4464,10 @@ sizes it.
 
 In an unexported generic FUNCTION the companion sizes these zeros instead, and nothing is tested: `var z T`,
 `new(T)`, a map read of `T`, and a result named in the signature (a blank `_` included), which Go declares at its zero before the body runs
-whether or not the body assigns it, each give the function the companion and read `GoArrayZero.Of<T, Tᴀ>()`:
-<!-- source: src/tests/Behavioral/GenericArrayTypeArgZero/main.cs.target:34-40 -->
+whether or not the body assigns it, each give the function the companion and read `GoArrayZero.Of<T, Tᴀ>()`. So does
+an element built at its zero, which the companion reaches through the element factory: of `make([]T, n)`
+(`new slice<T>(n, () => GoArrayZero.Of<T, Tᴀ>())`), of an array of `T` at any depth, and of a literal that leaves one out:
+<!-- source: src/tests/Behavioral/GenericArrayTypeArgZero/main.cs.target:32-38 -->
 ```csharp
 internal static T /*r*/ named<T, Tᴀ>()
     where Tᴀ : IGoArrayDims
@@ -4475,8 +4519,8 @@ unread, in a function with no `defer`, builds none (`V v = default!;`), so a cac
 read of every array. A channel that generic code made (`make(chan T)`) takes the length from the
 first value sent to it, and a receive once it is closed refuses only if there was none. Not covered: a failed type
 assertion to the type parameter in a method or an exported function, a composite literal
-that leaves a type-parameter field out, and the elements of `make([]T, n)` and of an array of `T` (`var a [2]T`), in
-generic code (a slice or array whose elements are all assigned before they are read is right); and a generic struct holding both its type
+that leaves a type-parameter field out, and the elements of `make([]T, n)` and of an array of `T` (`var a [2]T`), in a
+method or an exported function of an importable package (a slice or array whose elements are all assigned before they are read is right); and a generic struct holding both its type
 parameter and an array field of its own (it is built through its constructor before the zero check is
 reached). A `[0]E` type argument panics too, where Go's empty array is right: `[0]E` and `[2]E` are one
 C# type argument, `array<E>`, so no zero site can tell them apart. A copy of a concrete instantiation holding an
@@ -4500,7 +4544,7 @@ result, blank named result, `new(T)`, address-taken `var` zero, named result a d
 each panic by name, and so does a non-empty stack's pop, whose zero Go never shows (pinned as a limit); a cache hit
 runs, and so do a closed channel something was sent to and one made with a length;
 a `new(T)` the next statement overwrites runs; an unexported generic function's address-taken `var` zero is sized by its companion;
-a hit, a blank miss, an ok-guarded miss, slice and int arguments run; the element length of `make([]T, n)` and of
+a hit, a blank miss, an ok-guarded miss, slice and int arguments run; the element length of a method's `make([]T, n)` and
 `[2]T` is pinned at 0 as a limit, and so are `iter.Pull` and `iter.Pull2` over an array element, which refuse;
 `maps.Equal` over array values runs; exit and stdout compared against an expected output); the converter unit test
 `TestArrayTypeArgZero` (the emitted forms, the two exempt reads, exactly two `GO2CS2019` warnings at the
@@ -4508,7 +4552,8 @@ two unnamed-array sites) and `TestUnsizedNewStore` (the paired box, and the shap
 `GolibTests.GoZeroArrayRefusalTests` (every overload, array and non-array, and the unchecked
 zero golib's map reads); `ZeroValueNeedyStructPaths` (every zero above with a struct that holds an array, output-compared
 against `go run`), `GolibTests.GoTypeArgZeroTests` and `GenTests.GoZeroConstructionHookTests`; `GenericArrayTypeArgZero` (an unexported generic function's named result, read unassigned and
-assigned, and its blank named result, sized by its companion; non-generic blank results of an array and of a struct
+assigned, and its blank named result, sized by its companion; every element form above, over plain, nested and
+struct-holding arrays with ordinary types beside them; non-generic blank results of an array and of a struct
 holding one; `maps.Equal` over array values on a miss and a hit; output-compared against `go run`).
 
 

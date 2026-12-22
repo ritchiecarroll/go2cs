@@ -16,3 +16,12 @@ func Capture(skip int) string {
 	frame, _ := runtime.CallersFrames(pcs[:n]).Next()
 	return fmt.Sprintf("%s:%d", filepath.Base(frame.File), frame.Line)
 }
+
+// Take is zap's internal/stacktrace.Take shape: it hands its skip on, counting its own frame.
+func Take(skip int) string {
+	frame := Capture(skip + 1)
+	if frame == "???" {
+		return "no frame"
+	}
+	return frame
+}

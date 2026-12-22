@@ -649,3 +649,69 @@ func TestArrayDimsPhantomOwnerIsTheFirstInSourceOrder(t *testing.T) {
 		})
 	}
 }
+
+// TestElementsTakeTheArrayDimsCompanion guards elementSinkTypeParams: an unexported generic that builds its type
+// parameter's zero as an element takes the companion and hands it to the element factory; one whose elements are all
+// written, one no array reaches, and a method do not.
+func TestElementsTakeTheArrayDimsCompanion(t *testing.T) {
+	mainCs := convertTypeParamArrayProbe(t, "elementdims", `package main
+
+func made[V any](n int) []V        { return make([]V, n) }
+func varArray[V any]() [2]V        { var a [2]V; return a }
+func shortLit[V any](one V) [3]V   { return [3]V{one} }
+func keyedLit[V any](one V) []V    { return []V{2: one} }
+func nested[V any]() [][2]V        { return make([][2]V, 1) }
+func full[V any](one V) [2]V       { return [2]V{one, one} }
+func plain[V any](n int) []V       { return make([]V, n) }
+func miss[V any]() [2]V            { m := map[string][2]V{}; return m["x"] }
+func stored[V any](one [2]V)       { m := map[string][2]V{}; m["x"] = one }
+
+func local[V any]() (V, int) {
+	var z V
+	var s struct{ a [2]V }
+	return z, len(s.a)
+}
+
+type table[V any] struct{ n int }
+
+func (t *table[V]) rows() []V { return make([]V, t.n) }
+
+func main() {
+	one := [3]int{1}
+	_ = made[[3]int](2)
+	_ = varArray[[3]int]()
+	_ = shortLit(one)
+	_ = keyedLit(one)
+	_ = nested[[3]int]()
+	_ = full(one)
+	_ = plain[int](2)
+	_ = miss[[3]int]()
+	stored([2][3]int{})
+	_, _ = local[[3]int]()
+	_ = (&table[[3]int]{n: 2}).rows()
+}
+`)
+
+	for _, want := range []string{
+		"new slice<V>(n, () => GoArrayZero.Of<V, Vᴀ>())",
+		"array<V> a = new(2, () => GoArrayZero.Of<V, Vᴀ>());",
+		".array(3, () => GoArrayZero.Of<V, Vᴀ>())",
+		"new slice<array<V>>(1, () => new(2, () => GoArrayZero.Of<V, Vᴀ>()))",
+		"made<array<nint>, ᴀ3>(2)",
+		"full<V>(V one)",
+		"plain<V>(nint n) { return new slice<V>(n); }",
+		"miss<array<nint>, ᴀ3>()",
+		"stored<V>(",
+		"local<array<nint>, ᴀ3>()",
+		"internal array<V> a = new(2);", // the struct is declared outside local, where Vᴀ does not exist
+		"rows<V>(this ref table<V> t) { return new slice<V>(t.n); }",
+	} {
+		if !strings.Contains(mainCs, want) {
+			t.Errorf("missing %s", want)
+		}
+	}
+
+	if t.Failed() {
+		t.Log(mainCs)
+	}
+}

@@ -478,9 +478,12 @@ side of a call the converter cannot follow:
   `LogSink.Info` this way; with the JIT inlining `Info` into its caller, klog's `runtime.Caller(depth)` named the
   caller's caller. Built-in calls, conversions and instantiations of a declared generic function are not dynamic.
 * **A caller of a cross-package skip carrier**: a function that calls an imported function which passes its own
-  skip parameter to `runtime.Caller`/`runtime.Callers` (`callsImportedSkipCarrier`). zap's `Logger.check` calls
+  skip parameter to `runtime.Caller`/`runtime.Callers` (`skipCarriers`). zap's `Logger.check` calls
   `stacktrace.Capture(skip)`; the zap package has no `runtime.Caller` user of its own, so nothing
-  in it was marked before.
+  in it was marked before. A function that hands its skip on to a carrier of its own package is a carrier too, and
+  keeps its own frame: zap's `StackSkip` calls `stacktrace.Take(skip+1)`, which calls `Capture(skip+1, Full)`.
+  <!-- 2026-12-22, P5: top-25 module tests, hosted run 51120409637. zap TestStackField read a stack that began at
+  testing.tRunner: `Stack`, one line over `StackSkip`, was inlined into the test. -->
 * **A cross-package thin forwarder**: a thin forwarder (a declared function or a function literal) whose one call is
   to a marked function of ANOTHER package. The imported package's marks come from the same analysis run over its
   syntax (`importedNoInliningSet`, cached per package). Without it, a literal calling a marked function in another
@@ -533,7 +536,8 @@ frame walk already skips. Without it a `runtime.Caller` inside `Info` named the 
 
 **Guards.** Behavioral `CallerViaInterface` (with nested `sinklib` and `stacklib`) runs each case once and then 200
 more times after a pause, so tier-1 code is measured, and compares every line with `go run`: value sink, pointer sink,
-call depth, local value and pointer sinks, a function value and a cross-package `runtime.Callers`. At the base commit
+call depth, local value and pointer sinks, a function value, a cross-package `runtime.Callers` and one two calls down
+(`sinklib.Stack`). At the base commit
 the value-sink lines named the forwarder and the pointer-sink lines named the wrong frame. Converter unit tests
 `dynamicCallerClosure_test.go` pin the selection (and the standard library's exclusion) for the dynamic-call and
 skip-carrier shapes; GenTests `ValueEmbedBesideInterfaceFieldTests.ForwardingMembersAreHiddenFromTheFrameWalk` pins
@@ -599,7 +603,7 @@ both, a foreign value's adapter registered by a third assembly runs, and a regis
 run.
 <!-- The queueing initializer: src/gen/go2cs-gen/DeferredRegistration.cs:22
      (`public static string Initializer(string registry, string name)`). Its callers:
-     src/gen/go2cs-gen/ImplementGenerator.cs:2370 (`DeferredRegistration.Initializer("Adapters", "Adapters")`),
+     src/gen/go2cs-gen/ImplementGenerator.cs:2387 (`DeferredRegistration.Initializer("Adapters", "Adapters")`),
      src/gen/go2cs-gen/TypeGenerator.cs:848 (`DeferredRegistration.Initializer("ZeroFactories", "GoZeroFactories")`),
      src/gen/go2cs-gen/EscapeRegistryGenerator.cs:407 (`DeferredRegistration.Initializer("EscapeRegistry", "EscapingContainers")`),
      src/gen/go2cs-gen/NativeArrayOpenerGenerator.cs:221
@@ -613,11 +617,11 @@ run.
      consumer runs the registrations that can name its key on a miss, then looks again:
      src/core/golib/AdapterRegistry.cs:116 (`GoDeferredRegistrations.Adapters.RunFor(key.Item1, interfaceType)`),
      src/core/golib/builtin.cs:1814 (`GoDeferredRegistrations.ZeroFactories.RunFor(typeof(T))`),
-     src/core/golib/GoTypeOps.cs:280 (`GoDeferredRegistrations.EscapeRegistry.RunFor(type)`),
+     src/core/golib/GoTypeOps.cs:329 (`GoDeferredRegistrations.EscapeRegistry.RunFor(type)`),
      src/core/golib/GoReflect.VariadicRegistry.cs:51 (`GoDeferredRegistrations.EscapeRegistry.RunFor(familyType)`),
      src/core/golib/NativeArrayOpeners.cs:57 (`GoDeferredRegistrations.NativeArrayOpeners.RunFor(element)`), :67
      (`GoDeferredRegistrations.NativeArrayOpeners.RunFor(element)`),
-     src/core/golib/ж.SliceHeaderBox.cs:501 (`GoDeferredRegistrations.SliceHeaderViews.RunFor(target)`). The key rule (G, 2026-11-29, instrument 2 of
+     src/core/golib/ж.SliceHeaderBox.cs:498 (`GoDeferredRegistrations.SliceHeaderViews.RunFor(target)`). The key rule (G, 2026-11-29, instrument 2 of
      docs/phase4/DESIGN-type-registry-reach.md: checkdemo-min 3,712 -> 3,580 ms, A/A -0.5%, 20 rotated rounds) is
      in the comment of GoDeferredRegistrations.cs. Guard: src/tests/GolibTests/DeferredRegistrationTests.cs:212
      (`public void ARegistrationQueuedAfterARunIsRunByTheNextMiss()`). The startup measurement is in the comment of

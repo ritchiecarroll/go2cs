@@ -823,8 +823,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 	lhsLen := len(lhsExprs)
 	rhsLen := len(rhsExprs)
 
-	// Go reads the statement's operands, its left side's included, after its calls (operandOrder.go). A multi-value
-	// right side (a, b = f()) and a comma-ok form keep C#'s order.
+	// Go reads the statement's operands, its left side's included, after its calls (operandOrder.go).
 	if lhsLen == rhsLen {
 		var stores []ast.Expr
 
@@ -833,22 +832,22 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 		}
 
 		v.operandOrderAssigns = true
+		v.operandOrderTargets = v.operandStoreTargets(lhsExprs)
 		endOperandOrder := v.beginOperandOrder(stores, assignStmt.Tok != token.ASSIGN && assignStmt.Tok != token.DEFINE, rhsExprs...)
 		v.operandOrderAssigns = false
 		defer endOperandOrder()
-	} else if operands := commaOkOperands(lhsLen, rhsExprs); len(v.spreadSources(operands)) > 0 ||
-		len(v.methodValueCopies(operands, false)) > 0 {
-		// A comma-ok form whose operand holds a multi-value spread (`v, ok := m[idx()+f(g())]`) orders the calls of
-		// its operands as a single-value read does: what Go runs before the spread moves ahead of it. An assignment's
-		// left side is ordered with them, as the arm above orders it (`arr[li()], ok = m[f(g())]` runs li first). A
-		// method value whose receiver is copied there reads it after the operand's calls the same way.
+	} else {
+		// A comma-ok form orders the calls of its operands as a single-value read does, and a multi-value call
+		// (`a, b = f(x, g())`) its arguments. An assignment's left side is ordered with them, as the arm above orders it
+		// (`arr[li()], ok = m[f(g())]` runs li first), but it is still evaluated before the multi-value call itself (a
+		// named limit).
 		var stores []ast.Expr
 
 		if assignStmt.Tok != token.DEFINE {
 			stores = lhsExprs
 		}
 
-		endOperandOrder := v.beginOperandOrder(stores, false, operands...)
+		endOperandOrder := v.beginOperandOrder(stores, false, v.tupleOperands(lhsLen, rhsExprs)...)
 		defer endOperandOrder()
 	}
 
@@ -1839,7 +1838,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			// Assign follows the statement, left to right. Go evaluates the left side's index and pointer operands before
 			// any assignment, so a location that is not a plain identifier is taken first, as a `ref` local (or, for a
 			// box's own Assign, the box), ahead of the right side.
-			tupleTemp := ""
+			tupleTemp, tupleTempType := "", "var"
 
 			if lhsLen > 1 && tupleInPlaceOK && v.valueAssignInPlace(assignStmt, lhs) {
 				lhsType := v.info.TypeOf(lhs)
@@ -1896,7 +1895,12 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 					v.hoistedDecls.WriteString(fmt.Sprintf("%svar %s = %s;%s", v.indent(v.indentLevel), captured, box, v.newline))
 
 					tupleTemp = v.getTempVarName(valueAssignTempRoot(lhs))
-					tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("%s.Store%s(%s, %s)", headerStoreClass, typeArg, captured, tupleTemp))
+					tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("%s.%s%s(%s, %s)", headerStoreClass, headerStoreMethod(v.info.TypeOf(lhs)), typeArg, captured, tupleTemp))
+
+					// A pointer or a slice may be given a bare nil, from which C# infers no type.
+					if isPointerWordPointee(v.info.TypeOf(lhs)) {
+						tupleTempType = v.getCSharpTypeName(v.info.TypeOf(lhs))
+					}
 
 					if tupleInForPost {
 						v.hoistedDecls.WriteString(fmt.Sprintf("%s%s %s;%s", v.indent(v.indentLevel), v.getCSharpTypeName(v.info.TypeOf(lhs)), tupleTemp, v.newline))
@@ -1959,7 +1963,7 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			if tupleTemp != "" && tupleInForPost {
 				result.WriteString(tupleTemp)
 			} else if tupleTemp != "" {
-				result.WriteString("var " + tupleTemp)
+				result.WriteString(tupleTempType + " " + tupleTemp)
 			} else {
 				result.WriteString(lhsExpr)
 			}

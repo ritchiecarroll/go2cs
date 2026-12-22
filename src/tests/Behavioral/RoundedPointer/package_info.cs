@@ -69,7 +69,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("RoundedPointer.go", "RoundedPointer.cs", "AA0agoKCgoKmgoIAESSUgqiCABIipO6UloKCgpSCgoKCgpSUloCCpIKClIKCgoKCgpS0lKIAEB6CgoKCgpSCgqKCgoKCkoKCgoKCgoKCgoKmgoKCgpSCgpKCgqaCgoKCgqaUgoKCgoKCgoKUgoKCgoKmgoKmlIKCgpSUgoKClJSCgoKCgoKUlIKCgoKCgpSWgoKCgoKClIKCgoKUlIKCgoKCgg==", "94-96:1;209-215:1", "", "49=roundUp/1/1/12;222=Invoke/1/1/6", "108:17")]
+[assembly: GoPositionMap("RoundedPointer.go", "RoundedPointer.cs", "AA0agoKCgoKmgoIAESSUgqiCABEipO6UloKCgpSCgoKCgpSUloCCpIKClIKCgoKCgpS0lKIAEB6CgoKCgpSCgoKCgoKCgoKCgoKCgoKCgoKmgoKCgpSCgpKCgqaCgoKCgqaUgoKCgoKCgoKUgoKCgoKmgoKmlIKCgpSUgoKClJSCgoKCgoKUlIKCgoKCgpSWgoKCgoKClIKCgoKUlIKCgoKCgg==", "94-96:1;209-215:1", "", "49=roundUp/1/1/12;218=Invoke/1/1/6", "107:17")]
 // </GoSourcePositionMaps>
 
 namespace go;

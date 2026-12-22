@@ -218,7 +218,8 @@ internal static (slice<@string> addrs, error err) LookupHost⁔(/*this*/ ж<Reso
 // LookupIP looks up host using the local resolver.
 // It returns a slice of that host's IPv4 and IPv6 addresses.
 public static (slice<IP>, error) LookupIP(@string host) {
-    var (addrs, err) = DefaultResolver.LookupIPAddr(context.Background(), host);
+    var evalᴛ1 = context.Background();
+    var (addrs, err) = DefaultResolver.LookupIPAddr(evalᴛ1, host);
     if (err != nil) {
         return (default, err);
     }

@@ -227,8 +227,7 @@ internal static void pairs() {
     }
     var arr = q.arr.ΔClone();
     arr.a[1] = 7;
-    var evalᴛ1 = q.fn.f(0);
-    fmt.Println(q.S.s["b"], evalᴛ1, q.arr.a.Clone(), arr.a.Clone());
+    fmt.Println(q.S.s["b"], q.fn.f(0), q.arr.a.Clone(), arr.a.Clone());
     Swapped<nint, @string> s = default;
     s.Set((@string)"k", 3);
     s.E.ΔV++;

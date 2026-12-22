@@ -438,7 +438,7 @@ internal static nint assignParen<A, B, Aᴀ, Bᴀ>(nint v)
     ref var a = ref heap(GoArrayZero.Of<A, Aᴀ>(), out var Ꮡa);
     B z = GoArrayZero.Of<B, Bᴀ>();
     var p = Ꮡa.at<B>(1).at<nint>(2);
-    global::go.golib.GoValueAssign.CopyInto(ref (a[1]), z);
+    global::go.golib.GoValueAssign.CopyInto(ref a[1], z);
     p.Value = v;
     return a[1][2];
 }

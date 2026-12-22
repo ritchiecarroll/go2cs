@@ -115,6 +115,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [A multi-value RETURN reads its plain operands AFTER its calls](multi-assignment.md#a-multi-value-return-reads-its-plain-operands-after-its-calls)
   - [A call runs before the plain operands of its statement](multi-assignment.md#a-call-runs-before-the-plain-operands-of-its-statement)
   - [A SELECTOR left-hand side counts as a reassignment — a field swap must stay simultaneous](multi-assignment.md#a-selector-left-hand-side-counts-as-a-reassignment--a-field-swap-must-stay-simultaneous)
+  - [A target in PARENTHESES is the target inside them](multi-assignment.md#a-target-in-parentheses-is-the-target-inside-them)
   - [A STAR-DEREF of a CALL result counts as a reassignment — the last shape of the classification gap](multi-assignment.md#a-star-deref-of-a-call-result-counts-as-a-reassignment--the-last-shape-of-the-classification-gap)
   - [A dereferenced pointer CONVERSION as a tuple target writes through `.Value`](multi-assignment.md#a-dereferenced-pointer-conversion-as-a-tuple-target-writes-through-value)
   - [An address-taken reference-typed local heap-boxes too — `Ꮡ(value)` copies are only for reads](multi-assignment.md#an-address-taken-reference-typed-local-heap-boxes-too--ꮡvalue-copies-are-only-for-reads)

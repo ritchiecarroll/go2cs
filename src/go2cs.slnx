@@ -421,6 +421,8 @@
     <Project Path="tests/Behavioral/DefinedArrayConversion/DefinedArrayConversion.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeChain/DefinedTypeChain.csproj" />
     <Project Path="tests/Behavioral/DefinedPlainCompare/DefinedPlainCompare.csproj" />
+    <Project Path="tests/Behavioral/DotImportVariableAssign/DotImportVariableAssign.csproj" />
+    <Project Path="tests/Behavioral/DotImportVariableAssign/lib/DotImportVariableAssign.lib.csproj" />
     <Project Path="tests/Behavioral/ForeignAdapterNameCollision/ForeignAdapterNameCollision.csproj" />
     <Project Path="tests/Behavioral/ForeignAdapterNameCollision/kinds/ForeignAdapterNameCollision.kinds.csproj" />
     <Project Path="tests/Behavioral/ForeignAdapterNameCollision/meta/ForeignAdapterNameCollision.meta.csproj" />
@@ -500,6 +502,7 @@
     <Project Path="tests/Behavioral/MethodExprArguments/MethodExprArguments.csproj" />
     <Project Path="tests/Behavioral/NamedConstComparedType/NamedConstComparedType.csproj" />
     <Project Path="tests/Behavioral/NamedFuncTupleResult/NamedFuncTupleResult.csproj" />
+    <Project Path="tests/Behavioral/NamedResultReadByDefer/NamedResultReadByDefer.csproj" />
     <Project Path="tests/Behavioral/NegativeConstOperand/NegativeConstOperand.csproj" />
     <Project Path="tests/Behavioral/NestedMapElementUpdate/NestedMapElementUpdate.csproj" />
     <Project Path="tests/Behavioral/NestedMapStore/NestedMapStore.csproj" />
@@ -520,6 +523,8 @@
     <Project Path="tests/Behavioral/PlainTypeForeignGenericInterface/PlainTypeForeignGenericInterface.csproj" />
     <Project Path="tests/Behavioral/PlainTypeForeignGenericInterface/lib/PlainTypeForeignGenericInterface.lib.csproj" />
     <Project Path="tests/Behavioral/PlainTypeGenericInterface/PlainTypeGenericInterface.csproj" />
+    <Project Path="tests/Behavioral/PointerFieldStores/PointerFieldStores.csproj" />
+    <Project Path="tests/Behavioral/PointerFieldWords/PointerFieldWords.csproj" />
     <Project Path="tests/Behavioral/PromotedForeignDepth/PromotedForeignDepth.csproj" />
     <Project Path="tests/Behavioral/PromotedForeignDepth/lib/PromotedForeignDepth.lib.csproj" />
     <Project Path="tests/Behavioral/PromotedForeignDepth/lib2/PromotedForeignDepth.lib2.csproj" />
@@ -976,11 +981,16 @@
     <Project Path="tests/Behavioral/ForeignUnexportedPromotion/mid/ForeignUnexportedPromotion.mid.csproj" />
     <Project Path="tests/Behavioral/ForeignUnexportedPtrEmbed/ForeignUnexportedPtrEmbed.csproj" />
     <Project Path="tests/Behavioral/ForeignUnexportedPtrEmbed/lib/ForeignUnexportedPtrEmbed.lib.csproj" />
+    <Project Path="tests/Behavioral/ForeignValueConstraintBody/ForeignValueConstraintBody.csproj" />
+    <Project Path="tests/Behavioral/ForeignValueConstraintBody/lib/ForeignValueConstraintBody.lib.csproj" />
     <Project Path="tests/Behavioral/ForeignValueEmbedBoxReceiver/ForeignValueEmbedBoxReceiver.csproj" />
     <Project Path="tests/Behavioral/ForeignValueEmbedBoxReceiver/api/ForeignValueEmbedBoxReceiver.api.csproj" />
     <Project Path="tests/Behavioral/ForeignValueEmbedBoxReceiver/meta/ForeignValueEmbedBoxReceiver.meta.csproj" />
     <Project Path="tests/Behavioral/ForeignValueImplementSuppression/ForeignValueImplementSuppression.csproj" />
     <Project Path="tests/Behavioral/ForeignValueImplementSuppression/hue/ForeignValueImplementSuppression.hue.csproj" />
+    <Project Path="tests/Behavioral/ForeignValueSlice/ForeignValueSlice.csproj" />
+    <Project Path="tests/Behavioral/ForeignValueSlice/lib/ForeignValueSlice.lib.csproj" />
+    <Project Path="tests/Behavioral/ForeignValueSlice/mid/ForeignValueSlice.mid.csproj" />
     <Project Path="tests/Behavioral/ForeignValueTypeConstraint/ForeignValueTypeConstraint.csproj" />
     <Project Path="tests/Behavioral/ForeignValueTypeConstraint/lib/ForeignValueTypeConstraint.lib.csproj" />
     <Project Path="tests/Behavioral/ForeverWaitWorkersMainReturns/ForeverWaitWorkersMainReturns.csproj" />
@@ -1545,13 +1555,17 @@
     <Project Path="tests/Behavioral/OperandOrderBinary/OperandOrderBinary.csproj" />
     <Project Path="tests/Behavioral/OperandOrderCallArgs/OperandOrderCallArgs.csproj" />
     <Project Path="tests/Behavioral/OperandOrderCompositeLit/OperandOrderCompositeLit.csproj" />
+    <Project Path="tests/Behavioral/OperandOrderCopies/OperandOrderCopies.csproj" />
     <Project Path="tests/Behavioral/OperandOrderEarly/OperandOrderEarly.csproj" />
+    <Project Path="tests/Behavioral/OperandOrderEntries/OperandOrderEntries.csproj" />
     <Project Path="tests/Behavioral/OperandOrderIf/OperandOrderIf.csproj" />
     <Project Path="tests/Behavioral/OperandOrderInPlace/OperandOrderInPlace.csproj" />
     <Project Path="tests/Behavioral/OperandOrderLabels/OperandOrderLabels.csproj" />
     <Project Path="tests/Behavioral/OperandOrderMultiAssign/OperandOrderMultiAssign.csproj" />
+    <Project Path="tests/Behavioral/OperandOrderMultiValue/OperandOrderMultiValue.csproj" />
     <Project Path="tests/Behavioral/OperandOrderReturn/OperandOrderReturn.csproj" />
     <Project Path="tests/Behavioral/OperandOrderSend/OperandOrderSend.csproj" />
+    <Project Path="tests/Behavioral/OperandOrderSliceBound/OperandOrderSliceBound.csproj" />
     <Project Path="tests/Behavioral/OperandOrderStmtForms/OperandOrderStmtForms.csproj" />
     <Project Path="tests/Behavioral/OptionalInterfaceStructuralAssertion/OptionalInterfaceStructuralAssertion.csproj" />
     <Project Path="tests/Behavioral/OsExecutablePath/OsExecutablePath.csproj" />
@@ -1594,6 +1608,7 @@
     <Project Path="tests/Behavioral/ParenPointerMethodOperand/ParenPointerMethodOperand.csproj" />
     <Project Path="tests/Behavioral/ParenSelectRecvIfaceCommaOk/ParenSelectRecvIfaceCommaOk.csproj" />
     <Project Path="tests/Behavioral/ParenthesizedConcatContext/ParenthesizedConcatContext.csproj" />
+    <Project Path="tests/Behavioral/ParenthesizedTargets/ParenthesizedTargets.csproj" />
     <Project Path="tests/Behavioral/ParenthesizedTypeAssertion/ParenthesizedTypeAssertion.csproj" />
     <Project Path="tests/Behavioral/ParenTypeConversionCall/ParenTypeConversionCall.csproj" />
     <Project Path="tests/Behavioral/ParityOperatorPrecedence/ParityOperatorPrecedence.csproj" />
@@ -1850,6 +1865,7 @@
     <Project Path="tests/Behavioral/SameNameDeepInterfaceEmbed/shapes/SameNameDeepInterfaceEmbed.shapes.csproj" />
     <Project Path="tests/Behavioral/SameNameInterfaceEmbed/SameNameInterfaceEmbed.csproj" />
     <Project Path="tests/Behavioral/SameNameInterfaceEmbed/shapes/SameNameInterfaceEmbed.shapes.csproj" />
+    <Project Path="tests/Behavioral/SameNameInterfaceEmbed/wire/SameNameInterfaceEmbed.wire.csproj" />
     <Project Path="tests/Behavioral/SameNameOs/SameNameOs.csproj" />
     <Project Path="tests/Behavioral/SameNameOs/hooks/os/SameNameOs.hooks.os.csproj" />
     <Project Path="tests/Behavioral/SameNamePackagePromotion/SameNamePackagePromotion.csproj" />
@@ -1866,6 +1882,9 @@
     <Project Path="tests/Behavioral/SealedInterfaceForeignValue/SealedInterfaceForeignValue.csproj" />
     <Project Path="tests/Behavioral/SealedInterfaceForeignValue/lib/SealedInterfaceForeignValue.lib.csproj" />
     <Project Path="tests/Behavioral/SealedInterfaceForeignValue/mid/SealedInterfaceForeignValue.mid.csproj" />
+    <Project Path="tests/Behavioral/SealedInterfaceThroughEmbed/SealedInterfaceThroughEmbed.csproj" />
+    <Project Path="tests/Behavioral/SealedInterfaceThroughEmbed/lib/SealedInterfaceThroughEmbed.lib.csproj" />
+    <Project Path="tests/Behavioral/SealedInterfaceThroughEmbed/mid/SealedInterfaceThroughEmbed.mid.csproj" />
     <Project Path="tests/Behavioral/SelectEscapeBinding/SelectEscapeBinding.csproj" />
     <Project Path="tests/Behavioral/SelectOperandOnceEval/SelectOperandOnceEval.csproj" />
     <Project Path="tests/Behavioral/SelectOperandSourceOrder/SelectOperandSourceOrder.csproj" />
@@ -2196,6 +2215,8 @@
     <Project Path="tests/Behavioral/VariadicPointerParam/VariadicPointerParam.csproj" />
     <Project Path="tests/Behavioral/VariadicPromotedForwarder/VariadicPromotedForwarder.csproj" />
     <Project Path="tests/Behavioral/VariadicPromotedForwarder/varhostlib/go.varhost.csproj" />
+    <Project Path="tests/Behavioral/VariadicPromotedInterface/VariadicPromotedInterface.csproj" />
+    <Project Path="tests/Behavioral/VariadicPromotedInterface/logs/VariadicPromotedInterface.logs.csproj" />
     <Project Path="tests/Behavioral/VariadicSlotInterfaces/VariadicSlotInterfaces.csproj" />
     <Project Path="tests/Behavioral/VariadicSpreadHeapAlias/VariadicSpreadHeapAlias.csproj" />
     <Project Path="tests/Behavioral/VariadicSpreadShares/VariadicSpreadShares.csproj" />

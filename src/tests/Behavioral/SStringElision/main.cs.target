@@ -95,7 +95,8 @@ internal static @string concatTwo(slice<byte> a, slice<byte> b) {
 }
 
 internal static partial @string concatCall(slice<byte> b, Func<@string> f) {
-    return ((@string)b) + f();
+    var evalᴛ1 = f();
+    return ((@string)b) + evalᴛ1;
 }
 
 internal static nint switchTag(slice<byte> b) {
@@ -171,7 +172,8 @@ internal static bool matchTwoConversions(slice<byte> a, slice<byte> b) {
 }
 
 internal static partial bool staysHeapCallOperand(slice<byte> a, Func<@string> next) {
-    return ((@string)a) == next();
+    var evalᴛ1 = next();
+    return ((@string)a) == evalᴛ1;
 }
 
 internal static @string returnedString() {

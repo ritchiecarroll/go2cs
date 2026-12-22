@@ -132,8 +132,18 @@ a fifth header is read before the number is stored, or the goroutine ends, the o
 panics by name if a garbage collection ran in between.
 
 A slice stored through a pointer to a header the program built, `h := reflect.SliceHeader{...}`, then
-`p := (*[]byte)(unsafe.Pointer(&h)); *p = b`, stays with `p`: `h` keeps its words. The conversion warns at the store
-(`GO2CS2029`) when `h`'s address is taken in the same file. Reading the slice through `p`, and storing its elements, work.
+`p := (*[]byte)(unsafe.Pointer(&h)); *p = b`, stays with `p`: `h` keeps its words, and `h.Len` reads the old length with no
+error. The conversion warns (`GO2CS2029`) at the store, and where `p` goes on to code that may store through it: `set(p, b)`,
+`return p`, a field, an element, a channel, an interface, a package variable, or a method with a pointer receiver. When `&h` goes on as an
+`unsafe.Pointer` or as a pointer to the header, `store(unsafe.Pointer(&h), b)`, it warns when that function is in the same
+package and stores through it, and not when the function is in another package. It gives no warning where the
+pointer is made from an address it does not see `h` in, such as an `unsafe.Pointer` that was a parameter. Reading the slice
+through `p`, and storing its elements, work. Set the header's own fields instead: `h.Data`, `h.Len`, `h.Cap`.
+
+A slice or a string that is itself kept in native memory, `p := (*[]byte)(unsafe.Pointer(&mapped[0]))` over memory from
+`mmap` or from C, panics by name when it is read or stored (`cannot read native memory as ...: a managed reference where Go
+stores words`), and one that is all zeros too. The .NET garbage collector cannot see a reference kept there. Keep a header with
+a `uintptr` `Data` there, or an offset and a length.
 
 `unsafe.Slice`, `unsafe.SliceData`, `unsafe.String` and `unsafe.StringData` do the same work with none of these limits, and
 Go recommends them: `b = unsafe.Slice(p, n)` instead of a header store. The rule is in
@@ -143,7 +153,35 @@ Go recommends them: `b = unsafe.Slice(p, n)` instead of a header store. The rule
      of a header half built through several views are HeaderPending's sixteen, per goroutine. Measured with a probe of the
      ten forms, each with and without a later use of h, against go run.
      2026-12-22, P6 (claude/p6-header-read-back, COORD 20261222T090154Z, P3 20261222T085739Z): the header that is a named
-     field commits; it was lost with no word at fold 2 and refused by name before the seat. -->
+     field commits; it was lost with no word at fold 2 and refused by name before the seat.
+     2026-12-22, P6 (claude/p6-header-read-back-fold, COORD 20261222T175432Z, P3 20261222T174949Z, findings 1 and 4): the
+     warning where the converted pointer or the header's address is passed on (headerValueStore.go), and the slice or string
+     kept in native memory, measured with an mmap probe against go run. -->
+
+## A few stores through a pointer field read as another pointer type are lost {#a-few-stores-through-a-pointer-field-read-as-another-pointer-type-are-lost}
+
+Code that knows a field's offset can read a `*Enum` field, `type Enum int32`, through `vp := (**int32)(p)`, and a `[]*T`
+field through `sp := (*[]unsafe.Pointer)(p)`, or as a slice of `struct{ p unsafe.Pointer }`. protobuf does both. Loads, stores
+(`*vp = new(int32)`, `**vp = 3`, `*sp = append(*sp, q)`) and a nil test work as in Go. These stores do not reach the field:
+
+- `*vp` as the target of a `range` or of a `select`'s receive;
+- one made by a function of another package that is handed `vp`, unless that package converts to the same type itself, and by
+  reflection, `reflect.ValueOf(vp).Elem().Set(v)`;
+- one made by generic code, `func set[T any](p *T, v T) { *p = v }` or a method of `type holder[T any] struct{ p *T }`, also of
+  the same package;
+- one to an element, `(*sp)[i] = q`, or by `copy` or a function of another package that is handed the slice.
+
+The conversion warns at each of them (`GO2CS2029`), for the second and the third where `vp` is handed over. It does not see a
+pointer that reaches generic code another way, through a channel of a type parameter or in a closure made there. The next use
+of the same pointer, or the next load of the slice, panics by name. If there is none, the store is lost. Store through the
+pointer in the package that converted it, or store the whole slice.
+
+The first word of a slice, a string or an interface, `*(*unsafe.Pointer)(p)`, can be read and tested for nil. Storing that word
+alone panics by name. So does reading through the word of an interface, Go's type pointer: it can only be compared. The
+second word of an interface field, at its offset plus 8, panics by name as well.
+<!-- 2026-12-22, claude/g-protobuf-words (P5's build of the top 25 modules, COORD's order). golib PointerWordViews.cs, unsafe.cs
+     OfWordValue and StoreVariable; converter headerStore.go isPointerWordPointee. Behavioral row PointerFieldWords; GolibTests
+     PointerFieldWordTests. A *Enum and a *int32 are objects of two classes here, so a store has to be converted back. -->
 
 ## `reflect.NewAt` over a pointer rebuilt from a `uintptr` reads another type as a zero value {#reflect-newat-over-a-pointer-rebuilt-from-a-uintptr-reads-another-type-as-a-zero-value}
 
@@ -465,6 +503,29 @@ one array, `[3 * 4]int`. Keep the pointer to the struct rather than finding it f
      ruling: by name, and never the memory). Before, the read answered whatever lay there and the write damaged another object,
      in silence; GO2CS2009 warned at the conversion. golib NativeExtent; GolibTests OutsideItsArrayTests. Measured with a
      converted probe of 13 shapes against go run. -->
+
+## The distance between two addresses in a struct that holds a pointer can be wrong {#the-distance-between-two-addresses-in-a-struct-that-holds-a-pointer-can-be-wrong}
+
+**Symptom.** For `type T struct { a int32; b int64; p *int }` and `t` a `T`, Go's
+`uintptr(unsafe.Pointer(&t.b)) - uintptr(unsafe.Pointer(&t))` is 8. Here it is a very large number, with no panic and no
+warning. The same holds for the distance from an array of pointers to one of its elements. The distance between two fields of
+such a struct can also be another number than in Go, even a negative one, and the address of the first field, as a number,
+is not the address of the struct. A string, slice, map, channel, func, interface or array in the struct has the same effect
+as a pointer.
+
+**Cause.** .NET may move a value that holds references and lays out its fields in its own order; a Go array here holds one,
+to storage of its own. The address of such a value is a number go2cs makes for it, while the address of a field without
+references is the place where the field is at that moment.
+
+**Workaround.** Use `unsafe.Offsetof(t.b)` for the distance; it is Go's number for every struct. A pointer made with it,
+`(*int64)(unsafe.Add(unsafe.Pointer(&t), unsafe.Offsetof(t.b)))`, works as in Go. In a struct of
+numbers alone, and between two elements of one array or slice, the distances are Go's.
+<!-- 2026-12-22, C1, COORD's ruling: an entry and no cure in this release. Measured on master 69fd4a1f5f, linux-x64 JIT, with
+     a converted probe against go run (go1.26.12): field minus struct 9223512648745812424 for 8, second field minus first -8
+     for 8, first field minus struct not 0, &a[2] minus &a over a [3]*int 9223512640156042200 for 16; right: a struct with no
+     reference, &a[2] minus &a[0], &x[1] minus &x[0] over a slice of such structs, and Add or uintptr arithmetic with
+     Offsetof. A second probe: two reference fields, a string and two pointers, 8 for 32 and a huge number for 16; each kind
+     named above, field minus struct, huge for 8. The struct answers an order token (bit 63 set, ManagedPointerTokens). -->
 
 ## A large array pointer over a slice of another type, kept in a variable, cannot be sliced {#a-large-array-pointer-over-a-slice-of-another-type-kept-in-a-variable-cannot-be-sliced}
 
@@ -1502,6 +1563,9 @@ something an earlier operand reads, so most statements match Go
 These forms keep C#'s left-to-right order:
 - a `case` expression of a `switch` (the switch's own tag is covered);
 - a package-level variable's initializer;
+- the left side of an assignment from a call with several results: `p.a, p.b = f()` finds `p` before `f` runs, so where
+  `f` replaces `p` the values go to the old one. Take the results into variables first: `a, b := f()`, then
+  `p.a, p.b = a, b`;
 <!-- 2026-12-02 (P5, the pin census, COORD 20261201T235612Z MUST-FIX 1): retired the bullet "a statement in which a
      call whose several results pass straight into another call, such as `sum(two())`, would have to move, as in
      `x := g + sum(two())`." C2's spread chain (769bb7ecd3, which this branch carries through its merge of H 244f35da59) moves
@@ -1760,8 +1824,8 @@ as one taking the interface as a parameter that Go does not inline, prints the w
 <!-- P4, 2026-12-16, class N of the client-go unit-test scout (COORD 161940Z ruling 3, option c; revised COORD
      204548Z after the reviewer measured that a //go:noinline callee taking the interface prints panicwrap in Go 3 of 3,
      so the nil-pointer text needs the call devirtualized inside one function). All three routes follow the rule:
-     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:1104 (`ValueMethodRecvCall`), and
-     :1216 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
+     route 1, go2cs-gen ImplementGenerator's pointer adapter (ImplementGenerator.cs:1119 (`ValueMethodRecvCall`), and
+     :1231 (`ValueMethodRecvCall`) for a struct of another package, fold 2 after the reviewer's MUST-FIX 235126Z);
      route 2, InterfaceShellEmitter's typed shell; route 3, golib GoShellBinding.Invoke (the Native AOT tier); and
      golib error<T>. Measured with go1.26.12, 3 runs each: NilPointerValueReceiverCall's conversion and call in one
      closure prints the nil-pointer text under Go, so that arm prints only that the panic is a runtime.Error.
@@ -1873,10 +1937,21 @@ conversions. With a `lib` built from another one, which may have renamed or drop
 **Workaround.** Where you can change `lib`, let it convert the value: a function `func AsI(t T) I { return t }` in `lib`,
 called as `lib.CallM(lib.AsI(u.T))`.
 
-The same mix-up reaches a type assertion, which the refusal cannot see because it is decided when the program runs:
-a value that meets another package's unexported method only through an embedded struct reads false where Go reads
-true. `net.Buffers.WriteTo`'s `w.(buffersWriter)` is one: for a type that embeds `*net.TCPConn`, Go uses the
-connection's vectored write and the converted program takes the plain write loop. The bytes written are the same.
+A type assertion or type switch can miss such a type, with no message, because it is decided when the program runs. For a
+struct declared as a type that embeds another package's struct, the assertion to an exported interface of the package that
+declares the method (`v.(lib.I)`) works from go2cs 1.26.12.1. These still read false where Go reads true:
+
+- an assertion to an unexported interface, an interface literal (`v.(interface{ m() string })`) or a generic interface of
+  `lib`'s, or to an interface of a third package over `lib.I`. `net.Buffers.WriteTo`'s `w.(buffersWriter)` is one: for a
+  type that embeds `*net.TCPConn`, Go uses the connection's vectored write and the converted program takes the plain write
+  loop. The bytes written are the same;
+- any such assertion of a struct with no name (`struct{ lib.T }{}`), or of a pointer to a generic type;
+- a type with several embeds where two of them have an exported method the interface asks for, or where one of the
+  interface's unexported methods comes from an embedded interface;
+- one of the two refused shapes above.
+
+A conversion in the package that declares the type, `var _ lib.I = U{}`, makes the assertion to an exported interface work
+for a type with several embeds, where that conversion compiles.
 
 The refusal came with go2cs 1.26.12.1, which refused every method `m` that returned a value or had a rival on `U`: etcd's
 client, whose `retryOption` embeds `grpc.EmptyCallOption`, was one. go2cs 1.26.11.1 converts such a conversion and calls
@@ -2199,27 +2274,39 @@ defines the type.
 
 A generic function with a method constraint takes a func type, or a value type of another package, as its type
 argument (`lib.Describe(time.Second)` against `func Describe[S fmt.Stringer](s S) string`). Some calls still fail to
-build with CS0315 or CS0311. Where the generic function is in another package:
+build with CS0315 or CS0311, where the generic function is in another package. These are the known forms:
 
-- Its body makes a slice of its type parameter, or hands the type parameter to a generic function whose body does:
-  `make([]S, 0)`, `[]S{s}`.
-- It is used as a value: `f := lib.Describe[time.Duration]`.
 - Its signature puts the type parameter inside a func type: `func each[S fmt.Stringer](f func(S), s S)`.
+- Its body gives another generic a type built from the type parameter: `slices.Contains(ks, k)` or `slices.Index(ks, k)`
+  with `ks` a `[]K`.
+- Its body takes a method expression from the type parameter: `f := K.String`.
+- Its body has a type switch with the type parameter as a case: `switch v.(type) { case K: }`.
+- Its body calls a helper of a third package that declares a zero value of the type parameter: `util.Zero[K]()`.
 
-In any package, a constraint with a type term beside its method (`interface{ ~int64; String() string }`) does not take
-another package's value type (CS0535).
+In any package, a constraint with a type term beside its method does not take another package's value type. With
+`type StringerInt interface{ ~int64; String() string }` and `func Tag[T StringerInt](x T) string` in `lib`,
+`lib.Tag(time.Duration(3))` fails to build with CS0535 in generated code.
 
 **Workaround.** Name the constraint as the type argument, `lib.Describe[fmt.Stringer](time.Second)`, where the function
-only calls the methods. For a function value, wrap the call in a func literal
-(`f := func(d time.Duration) string { return lib.Describe(d) }`). Otherwise, give the function a type of your own
-package: `type seconds time.Duration` with a `String` method satisfies the clause.
+only calls the methods. Otherwise, give the function a type of your own package: `type seconds time.Duration` with a
+`String` method satisfies the clause.
 <!-- 2026-12-22 (P2, seat claude/p2-value-constraint-proxy, COORD 20261222T003228Z finding 1). The rest of the family is
      fixed: see "With go2cs 1.26.11.1 or earlier, a func type or another package's value type under a method constraint
      does not build" below. The callee was compiled with `where S : fmt.Stringer`, so a caller cannot add a witness; the
      interface instantiation is used only where the body cannot tell S from the interface (foreignValueBodyAgrees,
      src/go2cs/foreignGenericValueCall.go). Pin: TestForeignValueConstraintOpenShapes.
      The same day (P1, seat claude/p1-generic-constraint-forms): a body that observes a zero value, an assertion to S or a
-     named result, and a signature with S in a map, a pointer or a channel, take a shape witness now, so they build. -->
+     named result, and a signature with S in a map, a pointer or a channel, take a shape witness now, so they build.
+     The same day (P2, seat claude/p2-xpkg-value-types, COORD 20261222T160347Z): a type parameter named in a func literal,
+     as a map key, in a slice that starts empty or as a type argument, and comparable beside a method, build (row
+     ForeignValueConstraintBody). The Tag program is COORD's B4; `type wait time.Duration` with a `String` method was
+     built for it and compared with Go.
+     The same day (P1, claude/p1-value-slice): a body that makes a []S, a map or a channel of S, or converts what holds S to
+     an interface, itself or through another generic, takes the witness too, and the generic as a value renders a func value
+     that makes the call. Row ForeignValueSlice.
+     The same day (P1, the A reviewer's NIT 3 at 29d2c7bb15): the four body forms are named here. Each was built alone on
+     linux, `type Keyed interface { comparable; String() string }` against time.Duration: CS0315 at the call. With
+     `type seconds time.Duration` and a `String` method in the program all four build and equal Go. Pin: the same test. -->
 
 ## A generic type that embeds another package's struct does not build in three forms {#a-generic-type-that-embeds-another-packages-struct-does-not-build-in-three-forms}
 
@@ -2408,7 +2495,8 @@ and nowhere else:
   that returns a value), or of a struct that holds one by value (`var c Cell[T]`, a miss of `map[K]Cell[T]`), panics
   with the message above when the type argument is an unnamed array. It is right for every other type argument. In a
   generic function, the zero value of a generic struct that holds the function's type parameter by value panics the
-  same way (`var w wrap[A]` with `type wrap[A ~[2]T] struct{ arr A }`), though the function's own `var a A` is right. A
+  same way (`var w wrap[A]` with `type wrap[A ~[2]T] struct{ arr A }`), though the function's own `var a A` is right. As
+  an element (`make([]Cell[T], n)`, `var a [2]Cell[T]`) such a struct is not refused: its array has length 0. A
   miss of `map[K]T` itself (a cache's `v, ok := c.m[k]; return v, ok`) is right when the map knows the length: it holds
   an entry, or it was made outside generic code. A miss of an empty map that generic code made panics. A
   comma-ok map read whose value a miss never shows (`_, ok := m[k]`; `if v, ok := m[k]; ok { ... }`, or
@@ -2431,17 +2519,28 @@ struct that holds an array (`type S struct{ id [3]int }`): its constructor knows
 zero values of generic code too, the elements of `make([]T, n)` included.
 
 These forms are not covered yet and build a length-0 array silently: a failed type assertion to the type parameter in a method or an exported function, a composite literal that leaves a type-parameter field out, an empty composite literal of the type
-parameter itself (`a := A{}` with `[A ~[2]T]`, whose first index then panics with `index out of range`), and, in generic
-code, an element that nothing assigned:
+parameter itself (`a := A{}` with `[A ~[2]T]`, whose first index then panics with `index out of range`), and, in a
+method of a generic type or an exported generic function of a package another imports, an element that nothing assigned:
 
 - of `make([]T, n)`, and of `make([]T, n, c)` past its length, which a re-slice shows;
 - of an array of a type parameter, `var a [2]T`, `[2]T{}` or `new([2]T)`, and of a slice of those, `make([][2]T, n)`;
+- of the array a miss of `map[K][2]T` returns;
 - that a literal leaves out, `[...]T{1: x}`, `[3]T{x}` or `[]T{2: x}`;
 
 whether it is read by index, through its address (`&xs[1]`) or by a range. So is the zero value of
 a generic struct that holds both its type parameter and an array field of its own. A slice or an array whose elements
-are all assigned before they are read is right. `ArrayTypeArgZeroRefusals` pins the two element forms: each element of
-`make([]T, n)` and of `[2]T` has length 0 there, where Go's has 2.
+are all assigned before they are read is right, and so is every one of the listed element forms in any other generic
+function, which the length reaches, unless an exported function of an importable package calls it with its own type
+parameter: that caller has no length to hand on.
+
+In every generic function, that one included, these elements have length 0:
+
+- of an array of a type parameter in a struct declared in the function, `var s struct{ a [2]T }`;
+- of an array of a type parameter received from a closed channel, `chan [2]T`;
+- of a generic named array, `var p pair[T]` with `type pair[T any] [2]T`;
+- the array inside an element of a generic struct, `make([]Cell[T], n)`, as above.
+
+`ArrayTypeArgZeroRefusals` pins `make([]T, n)` and `[2]T` in methods, and these four in a function.
 
 A `[0]E` type argument panics too, where Go's zero value (an empty array) would be right. It cannot be told from
 any other length when the program runs: `Table[string, [0]int]` and `Table[string, [2]int]` are one C# type,
@@ -2470,6 +2569,40 @@ that is never shown, as in the stack above, ran there and panics now.
      COORD 042025Z: std + cmd 3095 packages, behavioral and performance 1151 module dirs, module cache 30 roots, 0
      (control: probe g27z reads 1; the same walk counts 59 non-zero array type arguments). Guards: ArrayTypeArgZeroRefusals, TestArrayTypeArgZero,
      GolibTests.GoZeroArrayRefusalTests. -->
+
+## Generic functions constrained by two interfaces of one name, from two packages of one name, do not build {#generic-functions-constrained-by-two-interfaces-of-one-name-do-not-build}
+
+**Symptom.** One package has two generic functions, one constrained by `Object` of `example/a/api` and one by `Object`
+of `example/b/api`, and each takes a generic func type of the same constraint, as in
+`func kindOf[T aapi.Object](list la.ListFunc[T]) string`. Go builds it. The converted project does not build: the
+compiler reports, for the second function, that a type `itemжapiꓸObjectΔshape` or `apiꓸObjectΔshape` lacks a method.
+
+**Cause.** The helper types that stand for a constraint of another package are named from that package's name and the
+interface's name, not from its import path, so the two constraints share one name and only the first is declared.
+
+**Workaround.** Declare the second constraint in the converting package, `type bObject interface{ bapi.Object }`, and
+constrain the function with it, or move one of the two functions to a package of its own.
+<!-- 2026-12-22 (C2, COORD 20261220T193306Z item 4: loud, older, a KnownIssues line now and the cure post-.5). A measured
+     CS0535 x4 with both carriers in one test package. The recursive conversion reproduces it with the carriers in a
+     main package: package_info.cs declares apiꓸObjectΔshape once, with a/api's method alone. -->
+
+## A `_test` package that converts one of the package's structs to its own struct may not build {#a-test-package-that-converts-the-packages-struct-to-its-own-may-not-build}
+
+**Symptom.** With `-tests`, the test project of a package does not build: error `CS0246` in a generated file, naming a
+struct of the package under test. The package's tests are in a `_test` package that converts between that struct and a
+struct of its own, such as `m := mine(chk.Named{N: "x"})` or `chk.Named(m)`.
+
+**Cause.** go2cs writes a C# conversion operator for the two structs. For some suites the test project compiles the
+package's own source files too, and then the operator names the package's struct without its package, which does not
+resolve in the test package's class. When the test project references the package's assembly instead, the operator has
+the full name and builds.
+
+**Workaround.** Copy the fields: `m := mine{N: v.N}`.
+<!-- 2026-12-22 (C2), present at f2016d7b96. src/gen/go2cs-gen/ImplicitConvGenerator.cs qualifies an operand by comparing
+     ContainingAssembly (the foreign-source and foreign-target arms); a recompiled external suite holds chk_package and
+     chk_test_package in one assembly. Measured: one probe module of three tests, CS0246 x2 with the base converter and with
+     claude/c2-external-only-witness; the conversion alone in the suite, without the recompile, builds and passes. The
+     cure's place is the CgoName step, which already names a C type through its class. -->
 
 ## Some assertions to a type that holds an array ignore its length {#some-assertions-to-a-type-that-holds-an-array-ignore-its-length}
 
@@ -3634,10 +3767,20 @@ converted program `x[1]` keeps its old value. The same holds for a store through
 leaves 9 in `total`; a store to a nil map is right. The panic and its message are Go's, and an assignment that does not
 panic is right. Only a program that recovers and then reads one of those variables can tell. **Workaround:** write the
 assignments as separate statements, `x[1] = 4` and then `x[k] = 5`.
+
+A single assignment can panic too early. In `a[idx(9)] = bump()`, `p.x = bump()` through a nil pointer and `*p = bump()`
+through a nil `*int`, Go calls `bump` first and then panics on the target; the converted program panics before the call,
+so what `bump` does is missing after a recover. Where the right side panics as well, `a[k] = 7 / zero`, the program
+recovers the target's panic instead of the division's. A store to a nil map is right. **Workaround:** `r := bump()` and
+then `a[idx(9)] = r`.
 <!-- 2026-12-22 (C4 finding 13, COORD's ruling: a documented difference). C# evaluates every target of a deconstruction,
      `(x[1], x[k]) = (4, 5)`, before it stores the first value, and the targets are refs. The form stays because
      `a[i], a[j] = a[j], a[i]` has to read as it does in Go. Measured on linux/amd64 against go run at 1.26.12: the slice
-     index and the nil pointer differ, the nil map and the separate statements match. -->
+     index and the nil pointer differ, the nil map and the separate statements match.
+     The single assignment: 2026-12-22, COORD 20261222T185751Z. 41 forms run beside go1.26.12 at 7ccae01acc. Late there:
+     an array or slice element whose index is a call, a nil pointer to an array, and a field or a dereference through a
+     nil pointer that is a local variable; also `a[idx(k)] += bump()` on an array and `a[k], b = two()`. As Go: an index
+     that is a plain variable, a package-level pointer, a nil map, and the two-statement form. -->
 
 ## A defined container's inner array reports length 0 through `reflect` when a type parameter, a func or another map holds it {#a-defined-containers-inner-array-reports-length-0-through-reflect-when-a-type-parameter-a-func-or-another-map-holds-it}
 
@@ -4525,7 +4668,7 @@ the interface needs.
   the conversion fails with CS0246, by value and by pointer. So does a
   conversion at a composite of the type parameter (`lib.Box[[]T]{...}` as `lib.Getter[[]T]`), at a func type over it
   (`&lib.Box[func() T]{...}` as `lib.Getter[func() T]`) or at one parameter
-  repeated (`lib.Pair[T, T]{...}` as `lib.Valuer[T]`).
+  repeated (`lib.Pair[T, T]{...}` as `lib.Valuer[T]`), or by value to an interface with no type parameters (otel's `Aggregation`).
 - A pointer conversion at a type the program keeps unexported (`&lib.Box[*pod]{...}` as `lib.Getter[*pod]`) fails with
   CS0051.
 
@@ -4612,8 +4755,9 @@ itself. An assignment, including `xs[store(o.Get)] += 1`, copies as it should.
 at a three-clause `for` loop whose variable is a struct and whose condition reads that variable inside a function
 literal, such as `for t := (T{0}); ok(func() int { return t.n }, 30); t.n += 10 { ... }`.
 **Cause.** The converter writes the literal's copy of the variable (`var tʗ1 = t;`) ahead of the loop, before the
-line that declares `t`. A loop variable of a basic type such as `int` in the same place converts and runs as in Go.
-**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it. A post clause whose literal writes the variable
+line that declares `t`. With a loop variable of a basic type such as `int` the loop builds, but a literal that the
+condition or the post saves reads the variable's last value, not its own iteration's.
+**Fix.** Fixed in go2cs 1.26.12.1, both forms; re-convert with it. A post clause whose literal writes the variable
 (`for t := (T{0}); t.n < 30; do(func() { t.n += 10 })`), which built and never ended, is fixed with it.
 **Workaround on 1.26.11.1.** Move the test into the loop's body, where the literal reads the variable as Go does:
 `for t := (T{0}); ; t.n += 10 { if !ok(func() int { return t.n }, 30) { break }; ... }`.
@@ -4624,7 +4768,8 @@ line that declares `t`. A loop variable of a basic type such as `int` in the sam
      The workaround form converted and ran as Go (0 10 20). Pin: TestClauseConditionLiteralStructSnapshotPin. -->
 <!-- 2026-12-22, P1 (claude/p1-statement-known-issues): cured, moved here from the open issues with its id. Both clauses
      move into the body, below the iteration's box (forClausePerIterVars). Held by
-     TestClauseConditionLiteralReadsTheIterationsVariable and the ClauseFuncLiterals row (loops.go). 2026-12-22: this
+     TestClauseConditionLiteralReadsTheIterationsVariable and the ClauseFuncLiterals row (loops.go). The basic-type form
+     is P3's find on this seat (20261222T184517Z), silent at 1.26.11.1 too; its row function is savedBasic. 2026-12-22: this
      entry and the one above name 1.26.11.1, the last release without the cures; read in the emission of tag
      nuget-1.26.11.1's converter for one program with all three shapes. -->
 
@@ -5247,6 +5392,26 @@ outside the loop, and reuse the converted value.
      nuget-1.24.13.1), and the fix 8af9691a5a measured PerfFuncConv on the i9 at Go 58.2 ms, base JIT 7,633.3 ms and
      base AOT 204,506.1 ms, copy JIT 277.7 ms and copy AOT 397.3 ms. The emitted form is master's
      src/core/go/ast/walk.cs:439 (`Walk(new inspectorᴠVisitor((f is {} fnᴛ1 ? new inspector(fnᴛ1) : null)), node);`). -->
+
+## With go2cs 1.26.11.1 or earlier, a parallel assignment whose first targets stand in parentheses loses a value {#with-go2cs-126111-or-earlier-a-parallel-assignment-with-a-parenthesized-target-loses-a-value}
+
+**Symptom.** `(*p), y = y, (*p)` leaves the same value in both variables, and `func swap(a, b *int)` with the body
+`(*a), (*b) = (*b), (*a)` does not swap. The program builds and nothing reports it. The same holds for a variable, a
+field, an element and a map entry in parentheses, `(x), (y) = (y), (x)`. When the right side panics, as in
+`(*p), y = 5, a[9]`, `*p` is already 5 after a recover, where Go stores nothing.
+
+**Cause.** The converter did not recognize a target in parentheses as a place that already exists, so it wrote one
+assignment after another, and the second read what the first had stored.
+
+**Fix.** Re-convert with a go2cs release after 1.26.11.1. A target reads through its parentheses, and the statement is
+one C# assignment, `(p.Value, y) = (y, (p.Value));`.
+
+**Workaround.** Remove the parentheses around the targets: `*p, y = y, *p` was always right.
+
+<!-- 2026-12-22 (P2, claude/p2-parenthesized-targets; COORD 20261222T185751Z and 190646Z, found by the account A reviewer
+     on 3f7dca663b: nine of thirteen lines wrong). The nuget-1.26.11.1 converter writes the same two statements. Cured in
+     parenTargets.go. Held by the row ParenthesizedTargets (values and panics beside go run) and by
+     TestAParenthesizedTargetEmitsAsThePlainOne. -->
 
 ## With go2cs 1.26.11.1 or earlier, an untyped constant shifted into a named integer type wraps its count {#with-go2cs-126111-or-earlier-an-untyped-constant-shifted-into-a-named-integer-type-wraps-its-count}
 
