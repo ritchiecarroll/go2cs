@@ -2577,6 +2577,26 @@ at every instantiation, converting each named func argument to it. That is plann
      2026-12-20: the conversion-only shape (`conv[F ~func(int) int](f F) Wrapper`) found refused by A's read of
      claude/g-func-pointer-token 157db31efa; COORD ruled a KnownIssues line, cure post-.5 with the erasure above. -->
 
+## A struct literal or conversion of a type parameter does not build {#a-struct-literal-or-conversion-of-a-type-parameter-does-not-build}
+
+**Symptom.** A generic function whose type parameter is constrained to a struct type, `[T ~struct{ X, Y int }]`, does
+not build where its body
+
+- writes a literal of the parameter, `T{X: 5}` or `T{1, 2}` (CS1003);
+- converts between the parameter and a struct type, `point(v)`, `T(p)` or `struct{ X, Y int }(v)` (CS0030).
+
+Every other use of such a parameter builds, including the zero value `T{}`.
+
+**Cause.** go2cs writes `T` as a C# type parameter. C# constructs a type parameter only with no arguments, and has no
+conversion between one and a struct, whatever the `where` clause says.
+
+**Workaround.** Take the conversion as a function argument (`func scale[T ~struct{ X, Y int }](v T, get func(T) point,
+make func(point) T) T`), or write the function for the struct type itself and convert at the call:
+`celsiusPoint(double(point(v)))`.
+<!-- 2026-12-22 (C4, seat claude/c4-small-builds): measured on two probes at 6c373a4ac8 plus the seat, where the
+     declaration itself first builds (before, its `where` clause was a syntax error, CS1031). 0 struct-typed constraints
+     in std at Go 1.26.12 (grep, tests included). -->
+
 ## A nil compare on a type parameter of mixed nilable kinds does not compile {#a-nil-compare-on-a-type-parameter-of-mixed-nilable-kinds-does-not-compile}
 
 **Symptom.** A converted package fails to build with CS8761 (`Operator '==' cannot be applied to 'default' and
