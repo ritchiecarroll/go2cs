@@ -486,7 +486,12 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 	// every other local record type is qualified, keeping the unbound argument list as written.
 	openGenericTypeofRef := func(record string) string {
 		inner := strings.TrimSuffix(strings.TrimPrefix(record, openGenericImplementRecordPrefix), ")")
-		base, args, _ := strings.Cut(inner, "<")
+		base, args, generic := strings.Cut(inner, "<")
+
+		// A type with no type parameters, recorded against a generic interface's definition, is named as it is.
+		if !generic {
+			return openGenericImplementRecordPrefix + qualifyLocalTypeRef(base) + ")"
+		}
 
 		return openGenericImplementRecordPrefix + qualifyLocalTypeRef(base) + "<" + args + ")"
 	}
