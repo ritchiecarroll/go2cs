@@ -541,6 +541,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckComplexSwitchLabels() => CheckTarget("ComplexSwitchLabels");
 
     [TestMethod]
+    public void CheckComplexTypeParamConst() => CheckTarget("ComplexTypeParamConst");
+
+    [TestMethod]
     public void CheckCompositeElementStringConcat() => CheckTarget("CompositeElementStringConcat");
 
     [TestMethod]
@@ -965,6 +968,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckExplicitAddressReceiverWrites() => CheckTarget("ExplicitAddressReceiverWrites");
+
+    [TestMethod]
+    public void CheckExplicitConstraintInstantiation() => CheckTarget("ExplicitConstraintInstantiation");
 
     [TestMethod]
     public void CheckExplicitDerefConversionStore() => CheckTarget("ExplicitDerefConversionStore");
@@ -1861,6 +1867,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckLiteralFloatConstFold() => CheckTarget("LiteralFloatConstFold");
 
     [TestMethod]
+    public void CheckLiteralInterfaceField() => CheckTarget("LiteralInterfaceField");
+
+    [TestMethod]
     public void CheckLiteralFrameNames() => CheckTarget("LiteralFrameNames");
 
     [TestMethod]
@@ -2048,6 +2057,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckMethodlessFuncTypeAssert() => CheckTarget("MethodlessFuncTypeAssert");
+
+    [TestMethod]
+    public void CheckFuncValueTypes() => CheckTarget("FuncValueTypes");
 
     [TestMethod]
     public void CheckMinIntDivide() => CheckTarget("MinIntDivide");
@@ -3949,7 +3961,13 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckTypeParamCaseLabel() => CheckTarget("TypeParamCaseLabel");
 
     [TestMethod]
+    public void CheckTypeParamCompositeLit() => CheckTarget("TypeParamCompositeLit");
+
+    [TestMethod]
     public void CheckTypeParamCoreAssign() => CheckTarget("TypeParamCoreAssign");
+
+    [TestMethod]
+    public void CheckTypeParamLocalElement() => CheckTarget("TypeParamLocalElement");
 
     [TestMethod]
     public void CheckTypeParamFloatConversion() => CheckTarget("TypeParamFloatConversion");

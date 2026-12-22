@@ -63,7 +63,7 @@ public static partial void TestAcceptIgnoreSomeErrors(ж<testing.T> t) { GoFrame
             return ("", fmt.Errorf("%v (windows errno=%d)"u8, errΔ1, errnoΔ1));
         }
         var cʗ1 = c;
-        defer(() => cʗ1.Close(), ref ᒐ);
+        deferᶠ(cʗ1.Close, ref ᒐ);
 
         var b = new slice<byte>(100);
         (var n, errΔ1) = c.Read(b);
@@ -83,7 +83,7 @@ public static partial void TestAcceptIgnoreSomeErrors(ж<testing.T> t) { GoFrame
             return errΔ2;
         }
         var cʗ2 = c;
-        defer(() => cʗ2.Close(), ref ᒐ);
+        deferᶠ(cʗ2.Close, ref ᒐ);
 
         var b = slice<byte>(data);
         (var n, errΔ2) = c.Write(b);
@@ -112,7 +112,7 @@ public static partial void TestAcceptIgnoreSomeErrors(ж<testing.T> t) { GoFrame
         t.Fatal(err);
     }
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
 
     // Start child process that connects to our listener.
     var cmd = exec.Command(testenv.Executable(new net_test_package.testing_TжTB(t)), testRunˢ);
