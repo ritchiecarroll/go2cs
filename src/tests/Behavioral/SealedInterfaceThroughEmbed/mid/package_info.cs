@@ -36,6 +36,9 @@ using static go.SealedInterfaceThroughEmbed.mid_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoForeignPromotion(typeof(Mid), "seal", "V")]
+[assembly: GoImplement<Mid, go.SealedInterfaceThroughEmbed.lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<Mid, go.SealedInterfaceThroughEmbed.lib_package.Sealed>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>

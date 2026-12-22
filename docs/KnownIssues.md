@@ -1887,10 +1887,21 @@ conversions. With a `lib` built from another one, which may have renamed or drop
 **Workaround.** Where you can change `lib`, let it convert the value: a function `func AsI(t T) I { return t }` in `lib`,
 called as `lib.CallM(lib.AsI(u.T))`.
 
-The same mix-up reaches a type assertion, which the refusal cannot see because it is decided when the program runs:
-a value that meets another package's unexported method only through an embedded struct reads false where Go reads
-true. `net.Buffers.WriteTo`'s `w.(buffersWriter)` is one: for a type that embeds `*net.TCPConn`, Go uses the
-connection's vectored write and the converted program takes the plain write loop. The bytes written are the same.
+A type assertion or type switch can miss such a type, with no message, because it is decided when the program runs. For a
+struct declared as a type that embeds another package's struct, the assertion to an exported interface of the package that
+declares the method (`v.(lib.I)`) works from go2cs 1.26.12.1. These still read false where Go reads true:
+
+- an assertion to an unexported interface, an interface literal (`v.(interface{ m() string })`) or a generic interface of
+  `lib`'s, or to an interface of a third package over `lib.I`. `net.Buffers.WriteTo`'s `w.(buffersWriter)` is one: for a
+  type that embeds `*net.TCPConn`, Go uses the connection's vectored write and the converted program takes the plain write
+  loop. The bytes written are the same;
+- any such assertion of a struct with no name (`struct{ lib.T }{}`), or of a pointer to a generic type;
+- a type with several embeds where two of them have an exported method the interface asks for, or where one of the
+  interface's unexported methods comes from an embedded interface;
+- one of the two refused shapes above.
+
+A conversion in the package that declares the type, `var _ lib.I = U{}`, makes the assertion to an exported interface work
+for a type with several embeds, where that conversion compiles.
 
 The refusal came with go2cs 1.26.12.1, which refused every method `m` that returned a value or had a rival on `U`: etcd's
 client, whose `retryOption` embeds `grpc.EmptyCallOption`, was one. go2cs 1.26.11.1 converts such a conversion and calls

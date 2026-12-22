@@ -760,6 +760,14 @@
   is called too.
   <!-- src/go2cs/foreignUnexportedPromotionRefusal.go and foreignPromotionRecord.go, go2cs-gen ForeignPromotions.cs;
        behavioral row SealedInterfaceForeignValue. 20 of 27 conversions answered "" on a probe. COORD 20261222T030904Z. -->
+- SEAT claude/c4-sealed-through-embed — **Fixed: a type assertion finds another package's interface through an embed.**
+  For `type W struct{ lib.V }`, where `lib.V` has an unexported method that `lib.Sealed` asks for, `v.(lib.Sealed)` and
+  `case lib.Sealed:` read false in every package where Go reads true, with no message, unless the package that declares
+  `W` also converted one to `lib.Sealed`. `reflect.Type.Implements` read false for a pointer to such a type even then.
+  Some assertions still read false
+  ([known issue](KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused)).
+  <!-- src/go2cs/sealedThroughEmbed.go; golib GoImplements and TypeImplements ask AdapterRegistry. Behavioral row
+       SealedInterfaceThroughEmbed. Found by R's three-package generator. COORD, 2026-12-22. -->
 - SEAT claude/p3-constants-followup — **Fixed: a `case` label that is a logical or comparison expression.** In a
   switch with a tag, `case a && b:` was compared as `(tag == a) && b`: with `a, b := true, false` and a false tag the
   case missed where Go takes it, and `case b || a:` was taken where Go skips it, with no error. `case x == y:` and

@@ -927,8 +927,10 @@ the same way.
 
 Go keeps lib's `before` and a `before` the type declares itself apart, since each belongs to its own package. The record says
 which one the interface means, so both work: lib calls lib's, and the type's own package calls its own. A method with an
-empty body and no such rival is not recorded, and its member is an empty stand-in, which is what Go calls. That is the
-marker every generated gRPC server embeds (`mustEmbedUnimplementedGreeterServer()`).
+empty body and no such rival is not recorded when the type has a single embed, and its member is an empty stand-in, which
+is what Go calls. That is the marker every generated gRPC server embeds (`mustEmbedUnimplementedGreeterServer()`). With
+several embeds, or in a type defined over another struct, go2cs-gen cannot tell which embed the marker comes from, and it
+is recorded.
 
 A [constraint proxy](generic-constraints.md#a-pointer-under-a-generic-in-place-or-another-packages-constraint-takes-the-proxy-too)
 has no stand-in, so it records every such method, an empty one too.
@@ -951,6 +953,29 @@ type is the usual option, and its method is called on the function:
 [assembly: GoForeignPromotion(typeof(holder), "describe", "Holder", Forwarded = true)]
 ```
 
+**A type assertion finds the type too.** `lib.IsSealed(w)`, where `func IsSealed(v any) bool { _, ok := v.(Sealed); return ok }`,
+is true in Go for `type W struct{ lib.V }`, though no conversion in either package says so. The run-time search for `W`'s
+methods cannot find lib's `seal`, which is internal to lib's assembly. So the converter records the pair where `W` is
+declared, by value and by pointer, for each exported interface of the package that declares the method, and for each
+interface of the package being converted:
+
+<!-- illustration: the records a declaration of W writes (not in the tree) -->
+```csharp
+[assembly: GoForeignPromotion(typeof(W), "seal", "V")]
+[assembly: GoImplement<W, lib_package.Sealed>(Pointer = true)]
+[assembly: GoImplement<W, lib_package.Sealed>]
+```
+
+Such a record is written before any conversion asks for it, so it must not break a build: a pair whose adapter go2cs-gen
+could write wrongly is left out, and the assertion reads false
+([known issue](../KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused)).
+`reflect.Type.Implements` and `reflect.TypeAssert` ask for the same adapters as the assertion.
+<!-- C4, 2026-12-22, claude/c4-sealed-through-embed (COORD; found by R's three-package generator). sealedThroughEmbed.go,
+     from visitTypeSpec, so a function's own types are covered. Census (go/types, sealedPairsThroughEmbed): the standard
+     library, 0 types on linux/amd64 (with its tests), linux/arm64, windows/amd64, darwin/amd64 and darwin/arm64;
+     client-go, apimachinery and api 0; x/tools and staticcheck 0; grpc, otel and protobuf 9 types, 23 records; etcd
+     2 types, 5 records. -->
+
 Two shapes the accessor cannot call are refused with `GO2CS2016`
 ([known issue](../KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused)).
 <!-- P2, 2026-12-22, claude/p2-foreign-unexported-promotion (COORD 20261222T003228Z: cure the refusal that keeps etcd's
@@ -961,7 +986,9 @@ Two shapes the accessor cannot call are refused with `GO2CS2016`
      interface, so every conversion of the type shares it. foreignPromotionRecord.go; go2cs-gen ForeignPromotions.cs. -->
 Guarded by: `ForeignUnexportedPromotion` (value and pointer embeds, both receiver kinds, one and two levels, rivals, generic
 types, another package's outer types, type arguments and a nil embed; compared with Go), `ForeignEmbedSealedMarker` (the
-unrecorded marker), `GenericConstraintProxy` (constraint proxies), `SealedInterfaceForeignValue` (lib's own values, options, forwarders), the converter's `TestForeignPromotionRecords` and GenTests' `ForeignPromotionTests`.
+unrecorded marker), `GenericConstraintProxy` (constraint proxies), `SealedInterfaceForeignValue` (lib's own values, options, forwarders),
+`SealedInterfaceThroughEmbed` (assertions, type switches and reflection with no conversion), the converter's
+`TestSealedPairsThroughEmbed` and `TestForeignPromotionRecords`, and GenTests' `ForeignPromotionTests`.
 
 ## Promoted pointer methods descend multi-hop value-embed chains
 A pointer-receiver method promoted through two or more embedded VALUE structs descends hop by hop. Reached through a pointer, the first hop goes through the `&`-machinery (box-vs-parameter distinction), then one `.of(<Owner>.<field-box>)` view per additional hop -- the `ж<T>` field views compose onto the method's receiver box (reflect's `sliceType` embeds `abi.SliceType` embeds `abi.Type`, whose `Common()` extension binds `ж<abi.Type>` -- CS1929): `Ꮡp.of(rig.ᏑDevice).of(CrossPkgLib.Device.ᏑSensor).Calibrate(…)`. An addressable value (the enclosing `ref` receiver, or a local) takes the bare field path instead, which binds the `ref` overload directly -- `CrossPkgUser`'s local `rg`:

@@ -78,8 +78,12 @@ using static go.main_package;
 [assembly: GoImplement<go.SealedInterfaceForeignValue.lib_package.hits, go.SealedInterfaceForeignValue.lib_package.describer>(Pointer = true)]
 [assembly: GoImplement<go.SealedInterfaceForeignValue.mid_package.Plain, go.SealedInterfaceForeignValue.lib_package.describer>]
 [assembly: GoImplement<go.SealedInterfaceForeignValue.mid_package.Rival, go.SealedInterfaceForeignValue.lib_package.describer>]
+[assembly: GoImplement<holder, go.SealedInterfaceForeignValue.lib_package.Describer>(Pointer = true)]
+[assembly: GoImplement<holder, go.SealedInterfaceForeignValue.lib_package.Describer>]
 [assembly: GoImplement<holder, go.SealedInterfaceForeignValue.lib_package.describer>(Pointer = true)]
 [assembly: GoImplement<holder, go.SealedInterfaceForeignValue.lib_package.describer>]
+[assembly: GoImplement<shared, go.SealedInterfaceForeignValue.lib_package.Describer>(Pointer = true)]
+[assembly: GoImplement<shared, go.SealedInterfaceForeignValue.lib_package.Describer>]
 [assembly: GoImplement<shared, go.SealedInterfaceForeignValue.lib_package.describer>]
 // </InterfaceImplementations>
 
