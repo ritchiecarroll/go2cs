@@ -205,8 +205,7 @@ public static partial void ExampleAfterFunc_cond() {
             defer(() => cancelʗ1(), ref ᒐ);
 
             condʗ1.L.Lock();
-            var condʗ2 = condʗ1;
-            defer(condʗ2.L.Unlock, ref ᒐ);
+            defer(condʗ1.L.Unlock, ref ᒐ);
 
             var err = waitOnCondʗ1(ctx, condʗ1, [GoFunc("ExampleAfterFunc_cond.func2.1")] () => false);
             fmt.Println(err);
@@ -256,16 +255,14 @@ public static void ExampleAfterFunc_connection() { GoFrame ᒐ = default; try {
         fmt.Println(err);
         return;
     }
-    var listenerʗ1 = listener;
-    deferᶠ(listenerʗ1.Close, ref ᒐ);
+    deferᶠ(listener.Close, ref ᒐ);
 
     (var conn, err) = Δnet.Dial(listener.Addr().Network(), listener.Addr().String());
     if (err != nil) {
         fmt.Println(err);
         return;
     }
-    var connʗ1 = conn;
-    deferᶠ(connʗ1.Close, ref ᒐ);
+    deferᶠ(conn.Close, ref ᒐ);
 
     var (ctx, cancel) = context.WithTimeout(context.Background(), 1 * time.Millisecond);
     var cancelʗ1 = cancel;

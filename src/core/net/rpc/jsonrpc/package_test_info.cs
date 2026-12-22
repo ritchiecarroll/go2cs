@@ -58,7 +58,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("net/rpc/jsonrpc/all_test.go", "all_test.cs", "ACRGsoKmsoLmsoKUgqaC2qKCpqKCpqKCpoKCpoKCkoKUgoKClIKUlIKCkoKUgoKClIKUlIKCkoKmgoKCgoKUgpSClIKmAAsEpoKUgraCgoKClIKmgoKCgpSCuIKCgoKUgoKUgqaCgpSCuIKClIKCgpQACQSCgpSCtoKCgoKUgriCgoKUgILIgoKClICCpJSCgpLWgoKSlIKkgoKCgpQAEwSCggAEEoKClIKCyoKUgpSC+IKCoqiSgpQADRSCpoKmgoKCgpSmgqaC5oKmgqaC", "", "", "338=NewReader/1/1/5,NopCloser/1/1/7", "180:17,252:17,293:21,303:21,304:15,308:17,373:21")]
+[assembly: GoPositionMap("net/rpc/jsonrpc/all_test.go", "all_test.cs", "ACRGsoKmsoLmsoKUgqaC2qKCpqKCpqKCpoKCpoKCgoKUgoKClIKUlIKCgoKUgoKClIKUlIKCgoKmgoKCgoKUgpSClIKmAAsEpoKUgraCgoKClIKmgoKCgpSCuIKCgoKUgoKUgqaCgpSCuIKClIKCgpQACQSCgpSCtoKCgoKUgriCgoKUgILIgoKClICCpJSCgpLWgoKSlIKkgoKCgpQAEwSCggAEEoKClIKCyoKUgpSC+IKCoqiSgpQADRSCpoKmgoKCgpSmgqaC5oKmgqaC", "", "", "335=NewReader/1/1/5,NopCloser/1/1/7", "177:17,249:17,290:21,300:21,301:15,305:17,370:21")]
 // </GoSourcePositionMaps>
 
 namespace go.net.rpc;

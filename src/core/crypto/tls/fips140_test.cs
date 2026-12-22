@@ -453,10 +453,8 @@ internal static partial void testFIPSClientHello(ж<testing.T> t) { GoFrame ᒐ 
     // the client does not offer non-FIPS configurations.
 
     var (c, s) = net.Pipe();
-    var cʗ1 = c;
-    deferᶠ(cʗ1.Close, ref ᒐ);
-    var sʗ1 = s;
-    deferᶠ(sʗ1.Close, ref ᒐ);
+    deferᶠ(c.Close, ref ᒐ);
+    deferᶠ(s.Close, ref ᒐ);
 
     var clientConfig = testConfigFIPS140.Clone();
     // All sorts of traps for the client to avoid.
@@ -465,9 +463,9 @@ internal static partial void testFIPSClientHello(ж<testing.T> t) { GoFrame ᒐ 
     clientConfig.CipherSuites = allCipherSuites();
     clientConfig.CurvePreferences = defaultCurvePreferences();
 
-    var cʗ2 = c;
+    var cʗ1 = c;
     var clientConfigʗ1 = clientConfig;
-    goǃ(ᴛ0 => ᴛ0.Handshake(), Client(cʗ2, clientConfigʗ1));
+    goǃ(ᴛ0 => ᴛ0.Handshake(), Client(cʗ1, clientConfigʗ1));
     var srv = Server(s, testConfigFIPS140);
     var (msg, err) = srv.readHandshake(default);
     if (err != nil) {

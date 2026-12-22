@@ -518,10 +518,8 @@ public static partial void TestPolicyLegacyClientCertificate(ж<testing.T> t) { 
     }
     setPolicy(t, allˢ, no256eccˢ);
     var (c, s) = localPipe(new tls_test_package.testing_TжTB(t));
-    var cʗ1 = c;
-    deferᶠ(cʗ1.Close, ref ᒐ);
-    var sʗ1 = s;
-    deferᶠ(sʗ1.Close, ref ᒐ);
+    deferᶠ(c.Close, ref ᒐ);
+    deferᶠ(s.Close, ref ᒐ);
     var serverConfig = Ꮡ(new Config(Certificates: [testRSA2048Cert], Time: testTime,
         MinVersion: VersionTLS10, ClientAuth: RequireAnyClientCert));
     var clientConfig = Ꮡ(new Config(InsecureSkipVerify: true, Time: testTime,
@@ -530,11 +528,11 @@ public static partial void TestPolicyLegacyClientCertificate(ж<testing.T> t) { 
     ));
     var done = new channel<EmptyStruct>(0);
     var doneʗ1 = done;
-    var sʗ2 = s;
+    var sʗ1 = s;
     var serverConfigʗ1 = serverConfig;
     goǃ([GoFunc("TestPolicyLegacyClientCertificate.func2")] () => { GoFrame ᒐ = default; try {
         defer(ᴛ1 => close(ᴛ1), doneʗ1, ref ᒐ);
-        Server(sʗ2, serverConfigʗ1).Handshake();
+        Server(sʗ1, serverConfigʗ1).Handshake();
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     var err = Client(c, clientConfig).Handshake();
     c.Close();
@@ -1070,17 +1068,15 @@ public static void TestPolicyECH(ж<testing.T> t) {
         setPolicy(tΔ3, allˢ, allˢ);
         var (clientConfig, serverConfig) = testECHConfigs(x25519ʗ1);
         var (c, s) = localPipe(new tls_test_package.testing_TжTB(tΔ3));
-        var cʗ1 = c;
-        deferᶠ(cʗ1.Close, ref ᒐ);
-        var sʗ1 = s;
-        deferᶠ(sʗ1.Close, ref ᒐ);
+        deferᶠ(c.Close, ref ᒐ);
+        deferᶠ(s.Close, ref ᒐ);
         var done = new channel<EmptyStruct>(0);
-        var cʗ2 = c;
+        var cʗ1 = c;
         var clientConfigʗ1 = clientConfig;
         var doneʗ1 = done;
         goǃ([GoFunc("TestPolicyECH.func3.1")] () => { GoFrame ᒐ = default; try {
             defer(ᴛ1 => close(ᴛ1), doneʗ1, ref ᒐ);
-            Client(cʗ2, clientConfigʗ1).Handshake();
+            Client(cʗ1, clientConfigʗ1).Handshake();
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         var header = new slice<byte>(recordHeaderLen);
         var (_, errΔ1) = io.ReadFull(tls_test_package.net_ConnᴠReader.ᐧFrom(s), header); if (errΔ1 != nil) {
