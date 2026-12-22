@@ -459,4 +459,25 @@ public class UnsafeSliceArrayPointerTests
         Refused(() => @unsafe.Slice(@unsafe.Pointer.To<byte>(@unsafe.Pointer.FromPinnedBox(Ꮡk)), 9), PastTheEnd);
         Assert.AreEqual(0UL, k);
     }
+
+    // A []*int's elements are .NET references, and the number of one is an address nothing holds or records. A view of
+    // pointers at that number read them as C's words, and a store through it broke the heap: the next collection ended the
+    // process. The number is of Go memory, so the view is refused by name; the unsafe.Pointer itself still works.
+    [TestMethod]
+    public void AViewOfPointersAtAGoNumberIsRefused()
+    {
+        nint x = 1, y = 2;
+        slice<ж<nint>> ptrs = new[] { Ꮡ(x), Ꮡ(y), go.ж<nint>.NilBox };
+        @unsafe.Pointer pointer = @unsafe.Pointer.FromBox(Ꮡ(ptrs, 0));
+        uintptr number = (uintptr)pointer;
+        const string Refusal = "elements at a number that names Go memory";
+
+        Refused(() => @unsafe.Slice(@unsafe.Pointer.To<ж<nint>>((@unsafe.Pointer)number), 3), Refusal);
+        Refused(() => @unsafe.Slice(@unsafe.Pointer.To<ж<nint>>((@unsafe.Pointer)(uintptr)(number.Value + 8)), 1), Refusal);
+
+        slice<ж<nint>> same = @unsafe.Slice(@unsafe.Pointer.To<ж<nint>>(pointer), 3);
+        same[2] = ptrs[0];
+        Assert.AreEqual((nint)1, ptrs[2].Value, "the pointer that keeps its box is the slice's own element");
+        GC.KeepAlive(ptrs);
+    }
 }

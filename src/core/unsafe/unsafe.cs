@@ -576,7 +576,13 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
             return new Pointer((uintptr)((IGoReflectBox)box).TransientSlotAddress(), box);
 
         fixed (T* ptr = &box.ValueSlot)
+        {
+            // The number may be taken out of the pointer and converted back, when nothing says any more what it was.
+            if (RuntimeHelpers.IsReferenceOrContainsReferences<T>())
+                GoHeapNumbers.Note((nuint)ptr);
+
             return new Pointer((uintptr)ptr, box);
+        }
     }
 
     // FromBox for a box known only as an object (trim stage 3c-2a): golib's slice-header box mints the pointer of a header
