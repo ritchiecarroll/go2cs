@@ -58,10 +58,18 @@ works as in Go, as protobuf and reflect2 use it. Four things differ:
   `p := &e.data`, the store `*p = d` writes a copy of the header. The next access through `e` panics by name
   ("interface header written through a reinterpretation"), and if nothing touches it again the write is lost; the
   conversion warns where such an address is taken (`GO2CS2029`). A field store in the init or post clause of a `for`
-  is lost in the same way, with the same warning. Also lost, with no warning, is a field store in a package that is
-  handed the header's pointer and never converts an interface to that header itself.
+  is lost in the same way, with the same warning, and so may be one in a statement that also assigns what may be the
+  interface itself, `i, e.rtype = other, r`: store to the field in a statement of its own.
   Store to the field where the pointer is made, or write the header whole:
   `*(*eface)(unsafe.Pointer(&i)) = eface{rtype: r, data: d}`.
+
+  Also lost, with no warning, is a store in a package that is only handed the header's pointer, or that makes it only
+  from a pointer to an interface, `func viewOf(i *any) *eface { return (*eface)(unsafe.Pointer(i)) }`. There the whole
+  store `*viewOf(&k) = *viewOf(&src)` is lost too, and leaves `k` as it was. One conversion of the address of an
+  interface variable anywhere in the package, `(*eface)(unsafe.Pointer(&k))`, makes all its stores commit.
+
+  A Type word stored alone over a value changes nothing: after `var i any = 7; e.rtype = typeWord(myint(0))`, Go's `i`
+  is a `main.myint` 7 and here it stays the `int` 7. Store the Data word of a `myint` with it.
 - **A value's Data word is new on each read.** For any dynamic type other than a pointer, `unsafe.Pointer`, map,
   chan or func, Data points to a fresh copy of the value, so two reads of one interface give two different words, where
   Go gives one.

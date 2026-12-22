@@ -459,6 +459,24 @@ func inlineViews() {
 	(*eface)(unsafe.Pointer(&fresh)).rtype, (*eface)(unsafe.Pointer(&fresh)).data = r, want
 	fmt.Println("one statement:", read(pair), read(swapped), read(fresh))
 
+	// A pointer that a call finds is found once, in Go's order among the statement's other calls.
+	found := 0
+	next := func() int { found++; return found - 1 }
+	var first, second interface{} = &x, &x
+	headers := []*eface{(*eface)(unsafe.Pointer(&first)), (*eface)(unsafe.Pointer(&second))}
+	headers[next()].data, headers[next()].data = want, want
+	places := make([]int, 6)
+	places[next()], headers[next()-3].data, places[next()] = next(), unsafe.Pointer(&x), next()
+	fmt.Println("found once:", read(first), read(second), found, places)
+
+	// The interface itself, assigned after its header's field, keeps that value; another interface takes nothing away.
+	var itself, beside, other interface{} = 7, &x, nil
+	e = (*eface)(unsafe.Pointer(&itself))
+	e.rtype, itself = nil, text
+	e = (*eface)(unsafe.Pointer(&beside))
+	e.data, other = want, text
+	fmt.Println("beside an interface:", itself, read(beside), other)
+
 	// The same through a header struct with no name.
 	var word, both, all interface{} = &x, 41, 41
 	(*struct{ typ, data unsafe.Pointer })(unsafe.Pointer(&word)).data = want

@@ -835,20 +835,17 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 	// A store to a field of an interface's header, `e.rtype = r`, is committed by a statement of its own after this one
 	// (interfaceHeaderFieldCommits). A for statement's init or post clause has no room for it, and keeps the store alone:
 	// golib's header box panics by name at its next access.
+	var headers []interfaceHeaderTarget
+
 	if assignStmt.Tok == token.ASSIGN && format.useNewLine && format.includeSemiColon {
-		commits := v.interfaceHeaderFieldCommits(lhsExprs, func(name string, value string) {
-			if hoistBuf.Len() == 0 {
-				hoistBuf.WriteString(v.newline)
-			}
+		headers = v.interfaceHeaderTargets(lhsExprs)
 
-			hoistBuf.WriteString(fmt.Sprintf("%svar %s = %s;%s", v.indent(v.indentLevel), name, value, v.newline))
-		})
-
-		defer func() {
-			for _, commit := range commits {
-				v.outputBuilder.WriteString(fmt.Sprintf("%s%s%s", v.newline, v.indent(v.indentLevel), commit))
+		// Go runs what stands before a pointer in a list of targets before it.
+		for _, header := range headers {
+			if header.ahead && lhsLen > 1 {
+				v.operandOrderAhead = header.store.pointer.End()
 			}
-		}()
+		}
 	}
 
 	// Go reads the statement's operands, its left side's included, after its calls (operandOrder.go).
@@ -877,6 +874,23 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 		endOperandOrder := v.beginOperandOrder(stores, false, v.tupleOperands(lhsLen, rhsExprs)...)
 		defer endOperandOrder()
+	}
+
+	// A header's pointer that is evaluated ahead of the statement reads the calls that moved ahead of it.
+	if len(headers) > 0 {
+		commits := v.interfaceHeaderFieldCommits(headers, func(name string, value string) {
+			if hoistBuf.Len() == 0 {
+				hoistBuf.WriteString(v.newline)
+			}
+
+			hoistBuf.WriteString(fmt.Sprintf("%svar %s = %s;%s", v.indent(v.indentLevel), name, value, v.newline))
+		})
+
+		defer func() {
+			for _, commit := range commits {
+				v.outputBuilder.WriteString(fmt.Sprintf("%s%s%s", v.newline, v.indent(v.indentLevel), commit))
+			}
+		}()
 	}
 
 	// A store through a read-only slice view panics by name, in place of the store (readOnlySliceViewStore). A for

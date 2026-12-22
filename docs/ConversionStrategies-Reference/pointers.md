@@ -2317,9 +2317,10 @@ implement the interface are refused by name. The limits are in
 A FIELD store, `e.rtype = r; e.data = d` (reflect2's `packEFace`), commits too. The converter follows the assignment with
 `global::go.golib.HeaderStore.Commit(e);` (`headerStore.go`) when the pointer's struct is an interface header the package
 being converted views an interface through somewhere; a pointer that is no variable, `(*eface)(unsafe.Pointer(&i)).data = d`,
-is read once into a temporary. A pointer of a defined type, `(*pp).data` and a field promoted through an embedded header
-pointer commit the same way. The store through a field's address, and one in a `for` clause, which has no room for the
-commit, are warned of (`GO2CS2029`). One word at a time passes through headers no interface value has: a Type beside a nil Data,
+is read once into a temporary, after the calls that Go runs before it. A pointer of a defined type, `(*pp).data` and a field promoted through an embedded header
+pointer commit the same way. The store through a field's address, one in a `for` clause, which has no room for the
+commit, and one beside a target that may be the interface itself, which the commit would overwrite
+(`overwritesInterface`), are warned of (`GO2CS2029`). One word at a time passes through headers no interface value has: a Type beside a nil Data,
 or beside the old value's. The box holds such a header (`OnHeaderFieldStore`): the header reads back its own words, the
 interface keeps its last value, and the store of the other word commits the two. If both words have been stored and still
 name no value, the store is refused by name. A direct assignment to the interface in between wins over a held header.

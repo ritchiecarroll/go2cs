@@ -265,6 +265,13 @@ func defined(e efacePtr, d unsafe.Pointer) { e.data = d; *e = eface{} }
 func star2(e **eface, d unsafe.Pointer)    { (*e).data = d }
 func embed(w holder, d unsafe.Pointer)     { w.data = d }
 
+func next() int                                  { return 0 }
+func called(es []*eface, r unsafe.Pointer)       { es[next()].rtype, es[next()].rtype = r, r }
+func order(es []*eface, a []int)                 { a[next()], es[0].rtype = next(), nil }
+func moved(e, o *eface, d unsafe.Pointer)        { e.data, e = d, o }
+func beside(e *eface, d unsafe.Pointer) (r error) { e.data, r = d, nil; return r }
+func itself(e *eface, i *interface{}, o interface{}) { e.rtype, *i = nil, o }
+
 type efacePtr *eface
 type holder struct{ *eface }
 
@@ -281,6 +288,11 @@ func main() {
 	defined(e, nil)
 	star2(&e, nil)
 	embed(holder{e}, nil)
+	called([]*eface{e, e}, nil)
+	order([]*eface{e}, []int{0})
+	moved(e, e, nil)
+	beside(e, nil)
+	itself(e, &i, nil)
 	var f error
 	face(f, nil)
 	unnamed(f, nil, nil)
@@ -304,6 +316,10 @@ func main() {
 		"face":    {"var headerᴛ1 = ", "headerᴛ1.data = d;", commit + "headerᴛ1);"},
 		"unnamed": {"var headerᴛ1 = ", "headerᴛ1.Value.word = d;", commit + "headerᴛ1);", "h.typ = r;", commit + "h);"},
 		"faces":   {"(h.itab, h.data) = ", commit + "h);", headerStoreClass + ".Store(h, o);"},
+		"called":  {"var evalᴛ1 = next();", "var evalᴛ2 = next();", "var headerᴛ1 = es[evalᴛ1];", "var headerᴛ2 = es[evalᴛ2];", "(headerᴛ1.rtype, headerᴛ2.rtype) = (r, r);", commit + "headerᴛ1);", commit + "headerᴛ2);"},
+		"order":   {"var evalᴛ1 = next();", "var evalᴛ2 = next();", "var headerᴛ1 = es[0];", "(a[evalᴛ1], headerᴛ1.rtype) = (evalᴛ2, default", commit + "headerᴛ1);"},
+		"moved":   {"var headerᴛ1 = e;", "(headerᴛ1.data, e) = (d, o);", commit + "headerᴛ1);"},
+		"beside":  {"(e.data, r) = (d, ", commit + "e);"},
 		"embed":   {"var headerᴛ1 = w.eface;", "headerᴛ1.Value.data = d;", commit + "headerᴛ1);"},
 	} {
 		body := funcBody(t, mainCs, " "+name+"(")
@@ -319,6 +335,11 @@ func main() {
 
 			rest = after
 		}
+	}
+
+	// The commit would write the header over the interface that the same statement assigns.
+	if body := funcBody(t, mainCs, " itself("); strings.Contains(body, headerStoreClass) {
+		t.Errorf("itself assigns the interface beside its header's field, and took the committing store:\n%s", body)
 	}
 
 	for _, name := range []string{"link", "read", "pairs"} {
@@ -366,7 +387,8 @@ func convertHeaderStoreFixture(t *testing.T, source string) string {
 
 // A store the converted header cannot commit is warned at conversion (GO2CS2029), once per site: the address of a
 // field of a struct this package or the one that declares it views a slice through, a whole header a range or a select's
-// receive assigns, and a field of an interface's header stored in a for clause. An address in a struct of the same shape
+// receive assigns, a field of an interface's header stored in a for clause, and one stored beside an assignment to what may
+// be the interface. An address in a struct of the same shape
 // that views nothing, and a store the generated property or the statement after it commits, are not.
 func TestHeaderStoreThatCannotCommitIsWarned(t *testing.T) {
 	dir := t.TempDir()
@@ -470,6 +492,19 @@ func inViewed(p unsafe.Pointer, ch chan sliceHeader) {
 	w.id = 1
 	w.Len = 2
 }
+
+type boxed struct{ v interface{} }
+
+func besideInterface(e, o *eface, i *interface{}, b *boxed, d unsafe.Pointer) (err error) {
+	e.data, *i = d, nil
+	*b, e.rtype = boxed{}, d
+	e.data, *o = d, eface{}
+	var local interface{}
+	e.data, local, err = d, 1, nil
+	e.data, o.data, _ = d, d, local
+	e.data, map[int]interface{}{}[1] = d, 1
+	return err
+}
 `,
 		"lib/lib.go": `package lib
 
@@ -512,8 +547,8 @@ func Wrap(b *[]byte) Wrapper { return Wrapper{(*hidden)(unsafe.Pointer(b))} }
 		t.Fatalf("conversion failed: %v\nstderr:\n%s", err, stderr.String())
 	}
 
-	warnings := regexp.MustCompile(`repro\.go\((\d+),\d+\): warning GO2CS2029: a store (?:through &|by range or select to |to |in a for clause to )([^\n]*?) does not reach`).FindAllStringSubmatch(stderr.String(), -1)
-	want := []string{"24 h.Len", "26 (*reflect.SliceHeader)(unsafe.Pointer(b)).Cap", "29 e.Len", "43 *h", "46 *h", "61 e.data", "63 e.rtype", "63 e.data", "69 h.Len", "72 w.Len", "90 v.h.Len", "92 v.h", "96 w.Len"}
+	warnings := regexp.MustCompile(`repro\.go\((\d+),\d+\): warning GO2CS2029: a store (?:through &|by range or select to |to |in a for clause to )([^\n]*?) (?:does not reach|may be lost)`).FindAllStringSubmatch(stderr.String(), -1)
+	want := []string{"24 h.Len", "26 (*reflect.SliceHeader)(unsafe.Pointer(b)).Cap", "29 e.Len", "43 *h", "46 *h", "61 e.data", "63 e.rtype", "63 e.data", "69 h.Len", "72 w.Len", "90 v.h.Len", "92 v.h", "96 w.Len", "102 e.data", "103 e.rtype", "104 e.data"}
 
 	for i := range warnings {
 		if got := warnings[i][1] + " " + warnings[i][2]; i >= len(want) || got != want[i] {

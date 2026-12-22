@@ -180,6 +180,10 @@ type Visitor struct {
 	// sides, a function's results, a channel's element (operandCopies.go). The plan takes and clears it.
 	operandOrderTargets []types.Type
 
+	// operandOrderAhead is where the last header pointer that the statement about to be ordered evaluates ahead of itself
+	// ends (interfaceHeaderFieldCommits): the calls before it move. operandOrderPlan takes it and clears it.
+	operandOrderAhead token.Pos
+
 	// The multi-value call that is the whole right side of the next beginOperandOrder's statement: it never moves, and its
 	// arguments' calls do (tupleOperands).
 	operandOrderRoot ast.Expr

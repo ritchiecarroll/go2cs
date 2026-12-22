@@ -555,6 +555,50 @@ internal static void inlineViews() {
     global::go.golib.HeaderStore.Commit(headerᴛ13);
     fmt.Println("one statement:", read(pair), read(swapped), read(fresh));
 
+    nint found = 0;
+    [GoFunc("inlineViews.func2")] nint next() {
+        found++;
+        return found - 1;
+    }
+    ref var first = ref heap<any>(out var Ꮡfirst);
+
+    first = Ꮡx;
+    ref var second = ref heap<any>(out var Ꮡsecond);
+
+    second = Ꮡx;
+    var headers = slice<ж<eface>>([Ꮡfirst.Reinterpret<any, eface>(), Ꮡsecond.Reinterpret<any, eface>()]);
+    var evalᴛ6 = next();
+    var evalᴛ7 = next();
+    var headerᴛ14 = headers[evalᴛ6];
+    var headerᴛ15 = headers[evalᴛ7];
+    (headerᴛ14.data, headerᴛ15.data) = (want, want);
+    global::go.golib.HeaderStore.Commit(headerᴛ14);
+    global::go.golib.HeaderStore.Commit(headerᴛ15);
+    var places = new slice<nint>(6);
+    var evalᴛ8 = next();
+    var evalᴛ9 = next();
+    var evalᴛ10 = next();
+    var evalᴛ11 = next();
+    var evalᴛ12 = next();
+    var headerᴛ16 = headers[evalᴛ9 - 3];
+    (places[evalᴛ8], headerᴛ16.data, places[evalᴛ10]) = (evalᴛ11, @unsafe.Pointer.FromPinnedBox(Ꮡx), evalᴛ12);
+    global::go.golib.HeaderStore.Commit(headerᴛ16);
+    fmt.Println("found once:", read(first), read(second), found, places);
+
+    ref var itself = ref heap<any>(out var Ꮡitself);
+    itself = (nint)7;
+    ref var beside = ref heap<any>(out var Ꮡbeside);
+
+    beside = Ꮡx;
+    any other = default;
+    e = Ꮡitself.Reinterpret<any, eface>();
+    (e.rtype, itself) = (default, text);
+    e = Ꮡbeside.Reinterpret<any, eface>();
+    (e.data, other) = (want, text);
+    global::go.golib.HeaderStore.Commit(e);
+    var evalᴛ13 = read(beside);
+    fmt.Println("beside an interface:", itself, evalᴛ13, other);
+
     ref var word = ref heap<any>(out var Ꮡword);
 
     word = Ꮡx;
@@ -562,9 +606,9 @@ internal static void inlineViews() {
     both = (nint)41;
     ref var all = ref heap<any>(out var Ꮡall);
     all = (nint)41;
-    var headerᴛ14 = Ꮡword.Reinterpret<any, inlineViews_type>();
-    headerᴛ14.Value.data = want;
-    global::go.golib.HeaderStore.Commit(headerᴛ14);
+    var headerᴛ17 = Ꮡword.Reinterpret<any, inlineViews_type>();
+    headerᴛ17.Value.data = want;
+    global::go.golib.HeaderStore.Commit(headerᴛ17);
     var view = Ꮡboth.Reinterpret<any, inlineViews_type>();
     view.typ = r;
     global::go.golib.HeaderStore.Commit(view);

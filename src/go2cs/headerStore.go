@@ -192,13 +192,22 @@ func isCommittedHeaderStruct(t types.Type) bool {
 	return isSliceOrStringHeaderStruct(t) || isInterfaceHeaderView(t)
 }
 
-// interfaceHeaderFieldCommits answers the statements that commit an assignment's stores to fields of an interface's
-// header, `e.rtype = r`, one per header pointer: they follow the assignment, whose own emission is unchanged. Each
-// target's pointer must be a plain variable, since the commit names it again; a pointer that is any other expression
-// (`(*eface)(unsafe.Pointer(&i)).data = d`) is evaluated once into a variable ahead of the statement, which the target's
-// selector then reads (headerFieldStoreTarget). hoist is that place, or nil where a statement cannot come first.
-func (v *Visitor) interfaceHeaderFieldCommits(targets []ast.Expr, hoist func(name string, value string)) []string {
-	var commits []string
+// interfaceHeaderTarget is a store target of an assignment that is a field of an interface's header.
+type interfaceHeaderTarget struct {
+	selector *ast.SelectorExpr
+	store    *headerFieldStore
+
+	// ahead says that the header's pointer is evaluated into a variable ahead of the statement: the commit names the
+	// pointer again, so it must be a plain variable, and one that the statement does not assign.
+	ahead bool
+}
+
+// interfaceHeaderTargets answers the targets among an assignment's that are fields of an interface's header and are
+// committed after it. It answers none where another target may be the interface itself (overwritesInterface).
+func (v *Visitor) interfaceHeaderTargets(targets []ast.Expr) (headers []interfaceHeaderTarget) {
+	if v.overwritesInterface(targets) {
+		return nil
+	}
 
 	for _, target := range targets {
 		selector, store := headerFieldThroughPointer(target, v.info)
@@ -207,23 +216,88 @@ func (v *Visitor) interfaceHeaderFieldCommits(targets []ast.Expr, hoist func(nam
 			continue
 		}
 
-		var box string
+		ident, isIdent := store.pointer.(*ast.Ident)
+		assigned := isIdent && slices.ContainsFunc(targets, func(other ast.Expr) bool {
+			name, isName := ast.Unparen(other).(*ast.Ident)
+			return isName && v.info.ObjectOf(name) == v.info.ObjectOf(ident)
+		})
 
-		if _, isIdent := store.pointer.(*ast.Ident); isIdent && len(store.embeds) == 0 {
-			box = v.headerPointer(store.pointer)
-		} else {
-			if hoist == nil {
-				continue
+		headers = append(headers, interfaceHeaderTarget{selector, store, !isIdent || assigned || len(store.embeds) > 0})
+	}
+
+	return headers
+}
+
+// overwritesInterface reports whether an assignment with a field of an interface's header among its targets has another
+// target that may be that interface, `e.rtype, i = t, other`, or its whole header. The commit after the statement would
+// write the header over it, so such a statement is not committed, and warned about (reportLostHeaderStores). A local whose
+// address nothing takes is no such target: no header is a view of it.
+func (v *Visitor) overwritesInterface(targets []ast.Expr) bool {
+	isHeaderField := func(target ast.Expr) bool {
+		selector, store := headerFieldThroughPointer(target, v.info)
+		return selector != nil && isInterfaceHeaderView(store.header)
+	}
+
+	return slices.ContainsFunc(targets, isHeaderField) && slices.ContainsFunc(targets, func(target ast.Expr) bool {
+		if isHeaderField(target) || types.ExprString(target) == "_" {
+			return false
+		}
+
+		if ident, isIdent := ast.Unparen(target).(*ast.Ident); isIdent && !v.varAddressTaken(v.info.ObjectOf(ident)) {
+			return false
+		}
+
+		// A map's element has no address.
+		if index, isIndex := ast.Unparen(target).(*ast.IndexExpr); isIndex {
+			if _, isMap := underlyingOf(v.info.TypeOf(index.X)).(*types.Map); isMap {
+				return false
 			}
+		}
 
+		targetType := v.info.TypeOf(target)
+		return targetType != nil && (isInterfaceHeaderView(targetType) || holdsInterface(targetType))
+	})
+}
+
+// holdsInterface reports whether t is an interface, or an array or a struct with one in it.
+func holdsInterface(t types.Type) bool {
+	switch under := t.Underlying().(type) {
+	case *types.Interface:
+		return true
+	case *types.Array:
+		return holdsInterface(under.Elem())
+	case *types.Struct:
+		for i := range under.NumFields() {
+			if holdsInterface(under.Field(i).Type()) {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
+// interfaceHeaderFieldCommits answers the statements that commit an assignment's stores to fields of an interface's
+// header, `e.rtype = r`, one per header pointer: they follow the assignment, whose own emission is unchanged. A pointer
+// that the commit cannot name again (`(*eface)(unsafe.Pointer(&i)).data = d`) is given to hoist, which evaluates it into a
+// variable ahead of the statement, and the target's selector then reads that (convSelectorExpr).
+func (v *Visitor) interfaceHeaderFieldCommits(headers []interfaceHeaderTarget, hoist func(name string, value string)) []string {
+	var commits []string
+
+	for _, header := range headers {
+		box := ""
+
+		if !header.ahead {
+			box = v.headerPointer(header.store.pointer)
+		} else {
 			box = v.getTempVarName("header")
-			hoist(box, v.headerFieldStorePointer(store))
+			hoist(box, v.headerFieldStorePointer(header.store))
 
 			if v.headerFieldStoreBoxes == nil {
 				v.headerFieldStoreBoxes = map[*ast.SelectorExpr]string{}
 			}
 
-			v.headerFieldStoreBoxes[selector] = box
+			v.headerFieldStoreBoxes[header.selector] = box
 		}
 
 		if commit := fmt.Sprintf("%s.Commit(%s);", headerStoreClass, box); !slices.Contains(commits, commit) {
@@ -234,9 +308,9 @@ func (v *Visitor) interfaceHeaderFieldCommits(targets []ast.Expr, hoist func(nam
 	return commits
 }
 
-// isCommittedPointee reports whether a whole store through a pointer to t is written back by golib: t is a slice's or string's header, a struct this
-// package views an interface through (isInterfaceHeaderView),
-// or a pointer word this package views through an unsafe.Pointer (isPointerWordPointee).
+// isCommittedPointee reports whether a whole store through a pointer to t is written back by golib: t is a slice's or
+// string's header, a struct this package views an interface through (isInterfaceHeaderView), or a pointer word this
+// package views through an unsafe.Pointer (isPointerWordPointee).
 func isCommittedPointee(t types.Type) bool {
 	return isCommittedHeaderStruct(t) || isViewedPointerWord(t)
 }
@@ -985,6 +1059,30 @@ func (v *Visitor) reportLostHeaderStores(file *ast.File) {
 		}
 	}
 
+	warnOverwritten := func(assign *ast.AssignStmt) {
+		defer func(decl *ast.FuncDecl) { v.currentFuncDecl = decl }(v.currentFuncDecl)
+		v.currentFuncDecl = nil
+
+		for _, decl := range file.Decls {
+			if function, isFunc := decl.(*ast.FuncDecl); isFunc && function.Pos() <= assign.Pos() && assign.End() <= function.End() {
+				v.currentFuncDecl = function
+			}
+		}
+
+		if !v.overwritesInterface(assign.Lhs) {
+			return
+		}
+
+		for _, target := range assign.Lhs {
+			if selector, store := headerFieldThroughPointer(target, v.info); selector != nil && isInterfaceHeaderView(store.header) {
+				reportWarningDiagnostic(v.fset.Position(selector.Pos()).String(), diagnosticHeaderStoreLost, fmt.Sprintf(
+					"a store to %s may be lost: the same statement assigns what may be the interface its header is a view of, and "+
+						"writing the header back afterwards would undo that; store to the field in a statement of its own",
+					types.ExprString(selector)))
+			}
+		}
+	}
+
 	ast.Inspect(file, func(node ast.Node) bool {
 		switch node := node.(type) {
 		case *ast.UnaryExpr:
@@ -998,6 +1096,7 @@ func (v *Visitor) reportLostHeaderStores(file *ast.File) {
 			}
 
 			warnGenericField(node.Lhs, node.Rhs)
+			warnOverwritten(node)
 		case *ast.ForStmt:
 			// An init or post clause has no room for the statement that commits an interface's header.
 			for _, clause := range []ast.Stmt{node.Init, node.Post} {

@@ -346,7 +346,7 @@ internal sealed class InterfaceHeaderBox<TDst> : ж<TDst>
     private void RefuseLostStore()
     {
         if (m_materialized && !EqualityComparer<TDst>.Default.Equals(m_value, m_handedOut))
-            throw new PanicException($"interface header written through a reinterpretation: a {typeof(TDst).Name} built over an interface was assigned through a field's address, so the write landed on a detached copy and was never committed to the interface (store to the field itself, or write the header whole; see InterfaceHeaderBox, limit L1)");
+            throw new PanicException($"interface header written through a reinterpretation: a {typeof(TDst).Name} built over an interface had a word stored where nothing commits it, so the interface keeps its old value: through a field's address, in a for clause, beside an assignment to the interface, or in a package that is only handed the header's pointer (store to the field in a statement of its own where that pointer is made, or write the header whole there)");
     }
 
     // The type word of a header's first field: the field itself, or the type word of the itab it points at, null for a nil one.
