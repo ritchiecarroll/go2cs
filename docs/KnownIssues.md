@@ -4126,8 +4126,10 @@ fmt.Println(x) // Go prints 5, the converted program 1
 
 The same happens in a plain `x := do(…)` in a nested block, in `var x = …`, and in the header of a `for` or a `switch`.
 Where the outer variable is boxed, as an `err` whose address is taken is, the project does not build instead. `x++` and
-reads are right. An assignment to an element in a header, `if s[i] = 5; …`, goes to the outer `s[i]` when `s` or `i` is
-shadowed.
+reads are right.
+
+A header statement that declares nothing used the outer variable too: `if s[i] = 5; …` and `if put(s); …`, where the block
+has an `s` or `i` of its own.
 
 **Workaround.** Give the new variable another name, or move the assignment in the header to a line before the
 statement.
