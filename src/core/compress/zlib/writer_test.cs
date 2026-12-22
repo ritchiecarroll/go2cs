@@ -79,7 +79,7 @@ internal static partial void testLevelDict(ж<testing.T> t, @string fn, slice<by
         return;
     }
     var zlibrʗ1 = zlibr;
-    defer(() => zlibrʗ1.Close(), ref ᒐ);
+    deferᶠ(zlibrʗ1.Close, ref ᒐ);
 
     // Compare the decompressed data.
     var (b1, err1) = io.ReadAll(zlibr);

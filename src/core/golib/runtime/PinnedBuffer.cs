@@ -36,6 +36,9 @@ internal class PinnedBuffer : IArray<byte>, IDisposable
     // 32-byte buffer it did before the index existed (R6 holds that number).
     private byte m_state;
 
+    // Whether the program made a pointer to this storage from a bare number (IHeldStorage.NamedByNumber).
+    internal bool NamedByNumber;
+
     private const byte Open = 0, Backfilling = 1, Closed = 2;
 
     // TEST SEAM (see Dispose). Set only by the pin-extent child test.

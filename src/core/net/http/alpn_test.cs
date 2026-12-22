@@ -91,7 +91,7 @@ public static void TestNextProtoUpgrade(ж<testing.T> t) { GoFrame ᒐ = default
         var (res, err) = c.Get(ts.URL);
         if (err == nil) {
             var resʗ1 = res;
-            defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+            deferᶠ(resʗ1.Body.Close, ref ᒐ);
             ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
             res.Write(new http_test_package.bytes_BufferжWriter(Ꮡbuf));
             var evalᴛ1 = buf.Bytes();

@@ -53,7 +53,7 @@ internal static partial void testFile(ж<testing.T> t, @string fn, global::go.co
         defer(() => pipewʗ2.Close(), ref ᒐ);
         var lzww = NewWriter(new io.PipeWriterжWriter(pipewʗ1), order, litWidth);
         var lzwwʗ1 = lzww;
-        defer(() => lzwwʗ1.Close(), ref ᒐ);
+        deferᶠ(lzwwʗ1.Close, ref ᒐ);
         ref var b = ref heap(new array<byte>(4096), out var Ꮡb);
         for (;;) {
             var (n, err0Δ1) = rawʗ1.Read(b[..]);
@@ -73,7 +73,7 @@ internal static partial void testFile(ж<testing.T> t, @string fn, global::go.co
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     var lzwr = NewReader(new io.PipeReaderжReader(piper), order, litWidth);
     var lzwrʗ1 = lzwr;
-    defer(() => lzwrʗ1.Close(), ref ᒐ);
+    deferᶠ(lzwrʗ1.Close, ref ᒐ);
 
     // Compare the two.
     var (b0, err0) = io.ReadAll(new lzw_internal_test_package.os_FileжReader(golden));

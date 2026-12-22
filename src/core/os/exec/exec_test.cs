@@ -876,7 +876,7 @@ public static void TestExtraFiles(ж<testing.T> Ꮡt) { GoFrame ᒐ = default; t
         Ꮡt.Fatal(err);
     }
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
 
     // Make sure duplicated fds don't leak to the child.
     (var f, err) = ln._<ж<net.TCPListener>>().File();
@@ -890,7 +890,7 @@ public static void TestExtraFiles(ж<testing.T> Ꮡt) { GoFrame ᒐ = default; t
         Ꮡt.Fatal(err);
     }
     var ln2ʗ1 = ln2;
-    defer(() => ln2ʗ1.Close(), ref ᒐ);
+    deferᶠ(ln2ʗ1.Close, ref ᒐ);
 
     // Force TLS root certs to be loaded (which might involve
     // cgo), to make sure none of that potential C code leaks fds.
@@ -1196,7 +1196,7 @@ public static void TestContextCancel(ж<testing.T> t) { GoFrame ᒐ = default; t
         t.Fatal(err);
     }
     var stdinʗ1 = stdin;
-    defer(() => stdinʗ1.Close(), ref ᒐ);
+    deferᶠ(stdinʗ1.Close, ref ᒐ);
 
     var errΔ1 = c.Start(); if (errΔ1 != nil) {
         t.Fatal(errΔ1);
@@ -1918,7 +1918,7 @@ public static void TestCancelErrors(ж<testing.T> t) {
             tΔ3.Fatal(err);
         }
         var stdinʗ2 = stdin;
-        defer(() => stdinʗ2.Close(), ref ᒐ);
+        deferᶠ(stdinʗ2.Close, ref ᒐ);
 
         var errArbitrary = errors.New(arbitraryErrorˢ);
         ref var interruptCalled = ref heap(new atomic.Bool(), out var ᏑinterruptCalled);
@@ -1967,7 +1967,7 @@ public static void TestCancelErrors(ж<testing.T> t) {
             tΔ4.Fatal(err);
         }
         var stdinʗ3 = stdin;
-        defer(() => stdinʗ3.Close(), ref ᒐ);
+        deferᶠ(stdinʗ3.Close, ref ᒐ);
 
         ref var interruptCalled = ref heap(new atomic.Bool(), out var ᏑinterruptCalled);
         cmd.Cancel = [GoFunc("TestCancelErrors.func4.1")] () => {

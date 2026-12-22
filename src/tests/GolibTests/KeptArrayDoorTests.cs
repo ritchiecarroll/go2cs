@@ -322,9 +322,10 @@ public class KeptArrayDoorTests
     }
 
     /// <summary>
-    /// The bound on arm 2b: a resolved Go box opens a window only over the bytes it holds still. Eight uint32 fit the
-    /// four-ulong value exactly; nine do not, and the conversion answers To's own box rather than a window whose last
-    /// element would lie past the pinned array.
+    /// The bound on arm 2b: a pointer made from a Go value opens a window only over the bytes the value holds still. Eight
+    /// uint32 fit the four-ulong value exactly; nine do not, and the conversion answers To's own box rather than a window
+    /// whose last element would lie past the pinned array. A pointer the program made from a NUMBER may name any length, as
+    /// in Go: <c>(*[1 &lt;&lt; 30]byte)(unsafe.Pointer(p))</c>, p a uintptr, is how C code's memory is viewed.
     /// </summary>
     [TestMethod]
     public void AWindowLargerThanThePinnedValueIsNoWindow()
@@ -333,13 +334,17 @@ public class KeptArrayDoorTests
         ж<array<ulong>> pinned = new StandardBox<array<ulong>>(buffer);
         uintptr address = (uintptr)pinned;
 
-        Assert.IsInstanceOfType(@unsafe.Pointer.ToArray<uint>((@unsafe.Pointer)address, 8), typeof(NativeArrayBox<uint>), "eight elements fit the value");
+        @unsafe.Pointer pointer = @unsafe.Pointer.FromPinnedBox(pinned);
 
-        ж<array<uint>> viaTo = @unsafe.Pointer.To<array<uint>>((@unsafe.Pointer)address);
-        ж<array<uint>> viaDoor = @unsafe.Pointer.ToArray<uint>((@unsafe.Pointer)address, 9);
+        Assert.IsInstanceOfType(@unsafe.Pointer.ToArray<uint>(pointer, 8), typeof(NativeArrayBox<uint>), "eight elements fit the value");
+
+        ж<array<uint>> viaTo = @unsafe.Pointer.To<array<uint>>(pointer);
+        ж<array<uint>> viaDoor = @unsafe.Pointer.ToArray<uint>(pointer, 9);
 
         Assert.AreEqual(viaTo.GetType(), viaDoor.GetType(), "the same box kind as To");
         Assert.IsNotInstanceOfType(viaDoor, typeof(NativeArrayBox<uint>), "no window past the pinned value");
+
+        Assert.IsInstanceOfType(@unsafe.Pointer.ToArray<uint>((@unsafe.Pointer)address, 9), typeof(NativeArrayBox<uint>), "a number names any length");
         GC.KeepAlive(pinned);
     }
 }

@@ -472,7 +472,7 @@ public static void TestCopyError(ж<testing.T> t) { GoFrame ᒐ = default; try {
         t.Fatalf("ReadResponse: %v", err);
     }
     var resʗ1 = res;
-    defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+    deferᶠ(resʗ1.Body.Close, ref ᒐ);
     array<byte> buf = new(5000);
     (var n, err) = io.ReadFull(res.Body, buf[..]);
     if (err != nil) {

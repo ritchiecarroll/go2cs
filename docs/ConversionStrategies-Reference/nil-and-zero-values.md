@@ -78,14 +78,14 @@ Guarded by: `FuncLiteralOperand` (behavioral, Output compared with Go).
 same way inside a generic body, where the func's parameter is a type parameter, and in the unparenthesized
 spelling the compiler accepts and gofmt rewrites:
 
-<!-- source: src/tests/Behavioral/FuncTypeNilConversion/FuncTypeNilConversion.go:86, 123-124 -->
+<!-- source: src/tests/Behavioral/FuncTypeNilConversion/FuncTypeNilConversion.go:86, 125-126 -->
 ```go
 	d1 := func(int) int(nil)
 …
 func genericNil[T any]() func(T) T {
 	f := (func(T) T)(nil)
 ```
-<!-- source: src/tests/Behavioral/FuncTypeNilConversion/FuncTypeNilConversion.cs.target:46, 83-84 -->
+<!-- source: src/tests/Behavioral/FuncTypeNilConversion/FuncTypeNilConversion.cs.target:46, 85-86 -->
 ```csharp
     var d1 = (Func<nint, nint>)(default);
 …
@@ -97,7 +97,17 @@ A func-type literal is not a callee `isTypeConversion` classifies, so the conver
 call path. That path reads the target's parameters as the call's: it cast the nil to a type-parameter parameter,
 `(Func<T, T>)((T)(default))` (CS0030). The unparenthesized spelling put the type bare in front of the argument
 list, `Func<nint, nint>(default)`, which invokes a type (CS1955). A non-nil operand through the unparenthesized
-spelling, `func(int) int(f)`, takes the parenthesized spelling's cast too.
+spelling, `func(int) int(f)`, takes the parenthesized spelling's cast too. Where the conversion is called on the spot,
+the cast is grouped, because a C# cast binds looser than an argument list:
+
+<!-- source: src/tests/Behavioral/FuncTypeNilConversion/FuncTypeNilConversion.go:151 -->
+```go
+	fmt.Println("E1 called where converted:", (func(int) int)(double)(3), func(int) int(double)(4))
+```
+<!-- source: src/tests/Behavioral/FuncTypeNilConversion/FuncTypeNilConversion.cs.target:119 -->
+```csharp
+    fmt.Println("E1 called where converted:", ((Func<nint, nint>)(@double))(3), ((Func<nint, nint>)(@double))(4));
+```
 
 Guarded by: `FuncTypeNilConversion` (behavioral, Output compared with Go; its A arms cover the variadic targets).
 

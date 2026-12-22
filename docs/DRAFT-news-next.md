@@ -347,7 +347,7 @@
   Past another package's unexported embed it builds where Go
   promotes an exported pointer embed through it, and is otherwise refused by name (GO2CS2026).
   A parenthesized instantiated generic, `(gen[int])(9)`, is now the plain call too; it was CS0119, or CS1002
-  with two type arguments. A conversion to a func type literal called at once still does not build (see Known issues).
+  with two type arguments. A conversion to a func type literal called at once builds too, `(func(int) int)(f)(3)`.
   <!-- visitDeferStmt.go pointerPromotedBoxGroup; behavioral row PromotedPointerEmbedDeferGo; census std 0 on
        three targets. P3 NOTE 2 at 105805Z, COORD 111855Z. Fold 3 NITs 1-2 and NOTE 3 (P3 131932Z) ride here,
        COORD 132648Z: parenMethodCalls.go also takes an index callee; the type guard stays, pinned (it
@@ -494,6 +494,11 @@
   remains: a capacity of exactly `-1` in a generic function that makes its type parameter (Known issues).
   <!-- golib slice.cs, the constructors a written capacity binds to; go2cs-gen ISliceTypeTemplate for a named slice; row
        MakeSlicePanicRange. -->
+- SEAT claude/c2-literal-interface-field — **An interface value of one type builds in a struct literal's field of
+  another.** With `type holder struct{ O Obj }` and `dp` a `Dep`, another interface that has `Obj`'s methods without
+  embedding it, `holder{dp}` did not build (CS1503). `holder{O: dp}` and `holder{Obj(dp)}` did, and all three now do.
+  <!-- convCompositeLit.go recordStructFieldInterfaceCasts; behavioral row LiteralInterfaceField; the account-A reviewer's
+       finding, COORD 2026-12-22. -->
 - SEAT claude/g-unsafe-slice-array-pointer — **Fixed: a write through `unsafe.Slice` over an array or a
   variable's bytes was lost.** `unsafe.Slice((*byte)(unsafe.Pointer(&a)), len(a))` over a `[4]byte`, the bytes of a
   slice's elements, and the same over a `[2]uint32`, an
@@ -521,3 +526,11 @@
   error.
   <!-- P3's review of claude/c2-chan-direction-literals (F1, F2 and its variadic note); src/go2cs/chanDirectionCargo.go
        markChanDirNarrowSlots and chanDirNarrowedValue; behavioral row ChanDirectionLiterals (followups.go). -->
+- SEAT claude/p2-foreign-unexported-promotion — **A type that implements another package's sealed interface by embedding
+  converts.** etcd's client has one: `type retryOption struct{ grpc.EmptyCallOption; … }` meets grpc's `CallOption`
+  through two unexported methods it promotes, and converting it stopped with `GO2CS2016`. It now converts, and grpc
+  calls the embedded value's own methods, as in Go, also where the type declares a method of the same name. Two shapes
+  are still refused by name
+  ([Known issues](KnownIssues.md#another-packages-unexported-interface-method-met-through-an-embedded-struct-is-refused)).
+  <!-- src/go2cs/foreignPromotionRecord.go, golib GoForeignPromotionAttribute, go2cs-gen ForeignPromotions.cs; behavioral
+       row ForeignUnexportedPromotion. COORD 20261222T003228Z. -->

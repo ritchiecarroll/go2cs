@@ -521,7 +521,7 @@ internal static partial nint runMain(ж<testing.M> m) { GoFrame ᒐ = default; t
     localListener.ch = new channel<net.Conn>(0);
     localListener.addr = l.Addr();
     var lʗ1 = l;
-    defer(() => lʗ1.Close(), ref ᒐ);
+    deferᶠ(lʗ1.Close, ref ᒐ);
     goǃ(localServer, l);
 
     var errΔ1 = checkOpenSSLVersion(); if (errΔ1 != nil) {

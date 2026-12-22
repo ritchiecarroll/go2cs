@@ -133,7 +133,7 @@ internal static readonly object retrievedDataHashDidNotˢ = (@string)"retrieved 
 internal static partial void testSendfile(ж<testing.T> t, @string filePath, @string fileHash, int64 size, int64 limit) { GoFrame ᒐ = default; try {
     var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
 
     var errc = new channel<error>(1);
     var errcʗ1 = errc;
@@ -151,7 +151,7 @@ internal static partial void testSendfile(ж<testing.T> t, @string filePath, @st
         goǃ([GoFunc("testSendfile.func1.1")] () => { GoFrame ᒐ = default; try {
             defer(ᴛ1 => close(ᴛ1), errcʗ2, ref ᒐ);
             var connʗ2 = connʗ1;
-            defer(() => connʗ2.Close(), ref ᒐ);
+            deferᶠ(connʗ2.Close, ref ᒐ);
 
             ref var errΔ2 = ref heap<error>(out var ᏑerrΔ2);
             (var f, ᏑerrΔ2.ValueSlot) = Δos.Open(filePath);
@@ -197,7 +197,7 @@ internal static partial void testSendfile(ж<testing.T> t, @string filePath, @st
         t.Fatal(err);
     }
     var cʗ1 = c;
-    defer(() => cʗ1.Close(), ref ᒐ);
+    deferᶠ(cʗ1.Close, ref ᒐ);
 
     var h = sha256.New();
     (var rbytes, err) = Δio.Copy(h, net_test_package.net_ConnᴠReader.ᐧFrom(c));
@@ -225,7 +225,7 @@ private static readonly @string producedˢᵇ = "Produced "u8;
 public static partial void TestSendfileParts(ж<testing.T> t) { GoFrame ᒐ = default; try {
     var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
 
     var errc = new channel<error>(1);
     var errcʗ1 = errc;
@@ -243,7 +243,7 @@ public static partial void TestSendfileParts(ж<testing.T> t) { GoFrame ᒐ = de
         goǃ([GoFunc("TestSendfileParts.func1.1")] () => { GoFrame ᒐ = default; try {
             defer(ᴛ1 => close(ᴛ1), errcʗ2, ref ᒐ);
             var connʗ2 = connʗ1;
-            defer(() => connʗ2.Close(), ref ᒐ);
+            deferᶠ(connʗ2.Close, ref ᒐ);
 
             ref var errΔ2 = ref heap<error>(out var ᏑerrΔ2);
             (var f, ᏑerrΔ2.ValueSlot) = Δos.Open(newton);
@@ -275,7 +275,7 @@ public static partial void TestSendfileParts(ж<testing.T> t) { GoFrame ᒐ = de
         t.Fatal(err);
     }
     var cʗ1 = c;
-    defer(() => cʗ1.Close(), ref ᒐ);
+    deferᶠ(cʗ1.Close, ref ᒐ);
 
     var buf = @new<bytes.Buffer>();
     buf.ReadFrom(net_test_package.net_ConnᴠReader.ᐧFrom(c));
@@ -293,7 +293,7 @@ public static partial void TestSendfileParts(ж<testing.T> t) { GoFrame ᒐ = de
 public static partial void TestSendfileSeeked(ж<testing.T> t) { GoFrame ᒐ = default; try {
     var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
 
     const int64 seekTo = /* 65 << 10 */ 66560;
     UntypedInt sendSize = /* 10 << 10 */ 10240;
@@ -314,7 +314,7 @@ public static partial void TestSendfileSeeked(ж<testing.T> t) { GoFrame ᒐ = d
         goǃ([GoFunc("TestSendfileSeeked.func1.1")] () => { GoFrame ᒐ = default; try {
             defer(ᴛ1 => close(ᴛ1), errcʗ2, ref ᒐ);
             var connʗ2 = connʗ1;
-            defer(() => connʗ2.Close(), ref ᒐ);
+            deferᶠ(connʗ2.Close, ref ᒐ);
 
             ref var errΔ2 = ref heap<error>(out var ᏑerrΔ2);
             (var f, ᏑerrΔ2.ValueSlot) = Δos.Open(newton);
@@ -346,7 +346,7 @@ public static partial void TestSendfileSeeked(ж<testing.T> t) { GoFrame ᒐ = d
         t.Fatal(err);
     }
     var cʗ1 = c;
-    defer(() => cʗ1.Close(), ref ᒐ);
+    deferᶠ(cʗ1.Close, ref ᒐ);
 
     var buf = @new<bytes.Buffer>();
     buf.ReadFrom(net_test_package.net_ConnᴠReader.ᐧFrom(c));
@@ -378,7 +378,7 @@ public static partial void TestSendfilePipe(ж<testing.T> t) { GoFrame ᒐ = def
 
     var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
 
     var (r, w, err) = Δos.Pipe();
     if (err != nil) {
@@ -406,7 +406,7 @@ public static partial void TestSendfilePipe(ж<testing.T> t) { GoFrame ᒐ = def
             return;
         }
         var connʗ1 = conn;
-        defer(() => connʗ1.Close(), ref ᒐ);
+        deferᶠ(connʗ1.Close, ref ᒐ);
         // The comment above states that this should call into sendfile,
         // but empirically it doesn't seem to do so at this time.
         // If it does, or does on some platforms, this CopyN should be wrapped
@@ -443,7 +443,7 @@ public static partial void TestSendfilePipe(ж<testing.T> t) { GoFrame ᒐ = def
             return;
         }
         var connʗ2 = conn;
-        defer(() => connʗ2.Close(), ref ᒐ);
+        deferᶠ(connʗ2.Close, ref ᒐ);
         Δio.Copy(Δio.Discard, net_test_package.net_ConnᴠReader.ᐧFrom(conn));
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
@@ -484,7 +484,7 @@ public static partial void TestSendfilePipe(ж<testing.T> t) { GoFrame ᒐ = def
 public static partial void TestSendfileOnWriteTimeoutExceeded(ж<testing.T> t) { GoFrame ᒐ = default; try {
     var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
 
     var errc = new channel<error>(1);
     var errcʗ1 = errc;
@@ -500,7 +500,7 @@ public static partial void TestSendfileOnWriteTimeoutExceeded(ж<testing.T> t) {
             retErr = errΔ1; goto ᒐdone1;
         }
         var connʗ1 = connΔ1;
-        defer(() => connʗ1.Close(), ref ᒐ);
+        deferᶠ(connʗ1.Close, ref ᒐ);
 
         // Set the write deadline in the past(1h ago). It makes
         // sure that it is always write timeout.
@@ -535,7 +535,7 @@ public static partial void TestSendfileOnWriteTimeoutExceeded(ж<testing.T> t) {
         t.Fatal(err);
     }
     var connʗ2 = conn;
-    defer(() => connʗ2.Close(), ref ᒐ);
+    deferᶠ(connʗ2.Close, ref ᒐ);
 
     (var n, err) = Δio.Copy(Δio.Discard, net_test_package.net_ConnᴠReader.ᐧFrom(conn));
     if (err != nil) {
@@ -565,7 +565,7 @@ public static partial void BenchmarkSendfileZeroBytes(ж<testing.B> Ꮡb) { GoFr
 
     var ln = newLocalListener(new net_test_package.testing_BжTB(Ꮡb), tcpˢ);
     var lnʗ1 = ln;
-    defer(() => lnʗ1.Close(), ref ᒐ);
+    deferᶠ(lnʗ1.Close, ref ᒐ);
 
     var (tempFile, err) = Δos.CreateTemp(Ꮡb.TempDir(), testTxtˢ);
     if (err != nil) {
@@ -606,7 +606,7 @@ public static partial void BenchmarkSendfileZeroBytes(ж<testing.B> Ꮡb) { GoFr
             return;
         }
         var connʗ1 = connΔ1;
-        defer(() => connʗ1.Close(), ref ᒐ);
+        deferᶠ(connʗ1.Close, ref ᒐ);
 
         (var f, errΔ2) = Δos.OpenFile(fileNameΔ1, Δos.O_RDONLY, 432);
         if (errΔ2 != nil) {
@@ -633,7 +633,7 @@ public static partial void BenchmarkSendfileZeroBytes(ж<testing.B> Ꮡb) { GoFr
         Ꮡb.Fatalf("failed to dial: %v", err);
     }
     var connʗ2 = conn;
-    defer(() => connʗ2.Close(), ref ᒐ);
+    deferᶠ(connʗ2.Close, ref ᒐ);
 
     (var n, err) = Δio.CopyN(Δio.Discard, net_test_package.net_ConnᴠReader.ᐧFrom(conn), (int64)dataSize);
     if (err != nil) {
@@ -693,7 +693,7 @@ internal static void benchSendFile⁔(/*this*/ sendFileBench bench, ж<testing.B
 
     var (client, server) = spawnTestSocketPair(new net_test_package.testing_BжTB(Ꮡb), bench.proto);
     var serverʗ1 = server;
-    defer(() => serverʗ1.Close(), ref ᒐ);
+    deferᶠ(serverʗ1.Close, ref ᒐ);
 
     var (cleanUp, err) = startTestSocketPeer(new net_test_package.testing_BжTB(Ꮡb), client, "r", bench.chunkSize, fileSize);
     if (err != nil) {

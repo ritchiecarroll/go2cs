@@ -159,6 +159,12 @@ internal class AdapterImplTemplate : TemplateBase
                 if (result.Length > 0)
                     result.Append("\r\n\r\n        ");
 
+                if (method.ForeignPromotion is { } promotion)
+                {
+                    result.Append($"{method.ReturnType} {method.GetSignature()} => {promotion.Text("m_box", isBox: true, open: TypeParameters.Length > 0, method.CallParameters)};");
+                    continue;
+                }
+
                 // A cross-assembly unexported interface marker (Go's package-sealing exprNode()/tree()
                 // etc.) has no accessible implementation to forward to (CS1061) and is never callable
                 // from outside its package — satisfy the required member with a no-op / default stub.
