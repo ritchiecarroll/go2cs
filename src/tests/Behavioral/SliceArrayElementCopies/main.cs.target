@@ -239,13 +239,13 @@ internal static void nestedMapArms() {
     am[0].Set(5, pr.ΔClone());
     row[0] = 9;
     pr.a[1] = 9;
-    fmt.Println("map elements, then writes to the sources:", ms, mm.OrTypedNil(2L), am, row, pr);
+    fmt.Println("map elements, then writes to the sources:", ms.OrTypedNil(2L), mm.OrTypedNil(2L), am, row, pr);
 
     ms[0].Set(1, ms[1][0, () => new array<nint>(2)].Clone());
     var from = ms[1][0, () => new array<nint>(2)].Clone();
     from[0] = 5;
     ms[1].Set(0, from.Clone());
-    fmt.Println("one map element stored into another:", ms, from);
+    fmt.Println("one map element stored into another:", ms.OrTypedNil(2L), from);
 }
 
 internal static (T, T) twice<T>(T t) {

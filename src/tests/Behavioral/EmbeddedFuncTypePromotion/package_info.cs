@@ -39,8 +39,22 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(holder<>), typeof(runner<>))]
 [assembly: GoImplement<Client, Pinger>(Pointer = true)]
 [assembly: GoImplement<Client, Pinger>]
+[assembly: GoImplement<byPointer<nint>, runner<nint>>]
+[assembly: GoImplement<cellHolder<@string, nint>, oncer<nint>>]
+[assembly: GoImplement<cellHolder<@string, nint>, putter<nint>>(Pointer = true)]
+[assembly: GoImplement<cellPointer<@string>, putter<@string>>]
+[assembly: GoImplement<deep<nint>, runner<nint>>(Pointer = true)]
+[assembly: GoImplement<deep<nint>, runner<nint>>]
+[assembly: GoImplement<holder<@string>, runner<@string>>]
+[assembly: GoImplement<holder<nint>, runner<nint>>]
+[assembly: GoImplement<holder<nint>, setter<nint>>(Pointer = true)]
+[assembly: GoImplement<keyed<@string, @string>, runner<@string>>]
+[assembly: GoImplement<keyed<@string, nint>, runner<nint>>]
+[assembly: GoImplement<keyed<nint, @string>, oncer<@string>>(Pointer = true)]
+[assembly: GoImplement<pairHolder<nint, @string>, flipper<nint, @string>>]
 [assembly: GoImplement<redisClient, Pinger>]
 [assembly: GoImplement<redisClient, pingProcessor>(Pointer = true)]
 [assembly: GoImplement<redisClient, pingProcessor>]
@@ -55,6 +69,8 @@ using static go.main_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(Client))]
+[assembly: GoFieldAccess(typeof(cell<>))]
+[assembly: GoFieldAccess(typeof(cellHolder<,>))]
 [assembly: GoFieldAccess(typeof(typeDecoder))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
@@ -65,7 +81,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoYlJagAA0clO6CgpKmAAkS2gAdLIKClIKUgpSCloKClIKUgpSClIKUgpSClIKWgoKClIKCgoKCgoKWgpKCgoI=", "83-83:1;109-109:2")]
+[assembly: GoPositionMap("generic.go", "generic.cs", "AAgQlKCmACU8lKKCAAcQABgklJSCgpSCgoKClIKUgoKClIKCgpSCgoK0goKUgg==", "78-78:1;79-79:2;85-85:3;85-85:4;92-92:5")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAoYlJagAA0clO6CgpKmAAkS2gAdLIKClIKUgpSCloKClIKUgpSClIKUgpSClIKWgoKClIKCgoKCgoKWgpKCgoKU", "83-83:1;109-109:2")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -81,12 +98,26 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface flipper<A, B> {}
     internal partial interface main_type {}
     internal partial interface main_typeᴛ1 {}
     internal partial interface main_typeᴛ2 {}
+    internal partial interface oncer<T> {}
     internal partial interface pingProcessor {}
+    internal partial interface putter<T> {}
+    internal partial interface runner<T> {}
+    internal partial interface setter<T> {}
     internal partial struct baseClient {}
+    internal partial struct byPointer<T> {}
+    [GoBoxViews] [GoValueClone("v")] internal partial struct cell<T> {}
+    [GoBoxViews] [GoValueClone("cell", "key")] internal partial struct cellHolder<K, V> {}
+    internal partial struct cellPointer<T> {}
+    internal partial struct deep<T> {}
+    internal partial struct holder<T> {}
     internal partial struct hooks {}
+    [GoValueClone("key")] internal partial struct keyed<K, V> {}
+    [GoValueClone("key", "val")] internal partial struct pair<K, V> {}
+    [GoValueClone("pair")] internal partial struct pairHolder<X, Y> {}
     internal partial struct redisClient {}
     internal partial struct server {}
     [GoBoxViews] internal partial struct typeDecoder {}

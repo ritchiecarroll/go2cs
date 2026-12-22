@@ -10,6 +10,7 @@ using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using go2cs.Templates.StructType;
 using static go2cs.Common;
 using static go2cs.Symbols;
 
@@ -692,9 +693,9 @@ public static class StructDeclarationSyntaxExtensions
 
         // Get all extension method declarations in the compilation
         IEnumerable<MethodDeclarationSyntax> extensions = DeclarationIndex.Of(compilation).StaticMethods
-            .Where(method => method.IsExtensionMethodForStruct(structName));
+            .Where(method => method.IsExtensionMethodForStruct(structName) || RenamedReceiverParameters(method, structDeclaration, isBox: false) is not null);
 
-        return extensions.Select(method => method.GetMethodInfo(compilation));
+        return extensions.Select(method => GetReceiverMethodInfo(method, structDeclaration, compilation, isBox: false));
     }
 
     /// <summary>
@@ -721,9 +722,66 @@ public static class StructDeclarationSyntaxExtensions
 
                 return firstParam is not null &&
                        firstParam.Modifiers.Any(m => m.IsKind(SyntaxKind.ThisKeyword)) &&
-                       WithoutWhitespace(firstParam.Type?.ToString() ?? "") == boxType;
+                       WithoutWhitespace(firstParam.Type?.ToString() ?? "") == boxType ||
+                       RenamedReceiverParameters(method, structDeclaration, isBox: true) is not null;
             })
-            .Select(method => method.GetMethodInfo(compilation));
+            .Select(method => GetReceiverMethodInfo(method, structDeclaration, compilation, isBox: true));
+    }
+
+    // Go lets each method name its receiver's type parameters itself: `func (p plain[E]) Alt(v E) E` is a method of
+    // `type plain[T any] struct`. The names a method gives them, in the type's order, or null where its receiver is not
+    // the generic type of this name.
+    private static string[]? ReceiverParameterNames(MethodDeclarationSyntax method, string typeName, int arity, bool isBox)
+    {
+        if (method.TypeParameterList is not { } own || method.ParameterList.Parameters.FirstOrDefault() is not { } receiver || !receiver.Modifiers.Any(SyntaxKind.ThisKeyword))
+            return null;
+
+        TypeSyntax? type = receiver.Type;
+
+        if (isBox)
+            type = type is GenericNameSyntax { Arity: 1 } box && box.Identifier.Text == PointerPrefix ? box.TypeArgumentList.Arguments[0] : null;
+
+        if (type is not GenericNameSyntax generic || generic.Identifier.Text != typeName || generic.Arity != arity)
+            return null;
+
+        string[] names = generic.TypeArgumentList.Arguments.Select(argument => (argument as IdentifierNameSyntax)?.Identifier.Text ?? "").ToArray();
+
+        return names.All(name => own.Parameters.Any(parameter => parameter.Identifier.Text == name)) ? names : null;
+    }
+
+    // The same where the names differ from the struct's own, else null.
+    private static string[]? RenamedReceiverParameters(MethodDeclarationSyntax method, StructDeclarationSyntax structDeclaration, bool isBox)
+    {
+        if (structDeclaration.TypeParameterList is not { Parameters.Count: > 0 } declared)
+            return null;
+
+        string[]? names = ReceiverParameterNames(method, structDeclaration.Identifier.Text, declared.Parameters.Count, isBox);
+
+        return names is null || names.SequenceEqual(declared.Parameters.Select(parameter => parameter.Identifier.Text)) ? null : names;
+    }
+
+    // A method of the struct in the struct's own type parameter names, which a promotion through an embed substitutes.
+    private static MethodInfo GetReceiverMethodInfo(MethodDeclarationSyntax method, StructDeclarationSyntax structDeclaration, Compilation compilation, bool isBox)
+    {
+        MethodInfo info = method.GetMethodInfo(compilation);
+
+        if (RenamedReceiverParameters(method, structDeclaration, isBox) is not { } names)
+            return info;
+
+        Dictionary<string, string> declaredNames = new(StringComparer.Ordinal);
+
+        for (int i = 0; i < names.Length; i++)
+            declaredNames[names[i]] = structDeclaration.TypeParameterList!.Parameters[i].Identifier.Text;
+
+        return info with
+        {
+            ReturnType = rename(info.ReturnType),
+            Parameters = info.Parameters.Select(parameter => (rename(parameter.type), parameter.name)).ToArray(),
+            GenericTypes = rename(info.GenericTypes),
+            TypeConstraints = info.TypeConstraints.ToDictionary(constraint => rename(constraint.Key), constraint => constraint.Value.Select(rename).ToArray())
+        };
+
+        string rename(string typeText) => StructTypeTemplate.SubstituteTypeParameters(typeText, declaredNames);
     }
 
     // A struct's type as its own methods spell it in a receiver: the name with its type PARAMETERS
@@ -876,6 +934,7 @@ public static class StructDeclarationSyntaxExtensions
     public static HashSet<string> GetBoxReceiverMethodNames(string typeName, Compilation compilation)
     {
         string boxType = WithoutWhitespace($"ж<{typeName}>");
+        GenericNameSyntax? genericType = SyntaxFactory.ParseTypeName(typeName) as GenericNameSyntax;
 
         return new HashSet<string>(DeclarationIndex.Of(compilation).StaticMethods
             .Where(method =>
@@ -884,7 +943,8 @@ public static class StructDeclarationSyntaxExtensions
 
                 return firstParam is not null &&
                        firstParam.Modifiers.Any(m => m.IsKind(SyntaxKind.ThisKeyword)) &&
-                       WithoutWhitespace(firstParam.Type?.ToString() ?? "") == boxType;
+                       WithoutWhitespace(firstParam.Type?.ToString() ?? "") == boxType ||
+                       genericType is not null && ReceiverParameterNames(method, genericType.Identifier.Text, genericType.Arity, isBox: true) is not null;
             })
             .Select(method => method.Identifier.Text), StringComparer.Ordinal);
     }

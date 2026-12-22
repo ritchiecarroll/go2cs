@@ -28,6 +28,7 @@ using static go.main_package;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b4572726f72282e2e2e616e79297d", "main_typeᴛ1")]
+[assembly: GoDynamicTypeLift("696e746572666163657b4c6f636b28297d", "levels_type")]
 [assembly: GoDynamicTypeLift("696e746572666163657b50696e67282920696e747d", "main_typeᴛ4")]
 [assembly: GoDynamicTypeLift("696e746572666163657b53657428696e74297d", "main_typeᴛ3")]
 [assembly: GoDynamicTypeLift("696e746572666163657b546f6b28292058706b6750726f6d6f746564496e6e65724c69622e546f6b656e7d", "main_type")]
@@ -42,6 +43,21 @@ using static go.main_package;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<Broken, io_package.Reader>(Promoted = true)]
+[assembly: GoImplement<foreignAbove, sync_package.Locker>(Pointer = true)]
+[assembly: GoImplement<foreignWins, sync_package.Locker>(Pointer = true)]
+[assembly: GoImplement<gclosed, sync_package.Locker>(Pointer = true)]
+[assembly: GoImplement<gown<@string>, sync_package.Locker>(Pointer = true)]
+[assembly: GoImplement<gptr<nint>, sync_package.Locker>(Pointer = true)]
+[assembly: GoImplement<gptrLayer<nint>, sync_package.Locker>]
+[assembly: GoImplement<gthree<nint>, sync_package.Locker>(Pointer = true)]
+[assembly: GoImplement<gtwo<nint>, sync_package.Locker>(Pointer = true)]
+[assembly: GoImplement<mixed, sync_package.Locker>(Pointer = true)]
+[assembly: GoImplement<own, sync_package.Locker>(Pointer = true)]
+[assembly: GoImplement<ownBelow, sync_package.Locker>(Pointer = true)]
+[assembly: GoImplement<three, sync_package.Locker>(Pointer = true)]
+[assembly: GoImplement<two, sync_package.Locker>(Pointer = true)]
+[assembly: GoImplement<viaLayer, sync_package.Locker>(Pointer = true)]
+[assembly: GoImplement<viaLayer, sync_package.Locker>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -50,6 +66,10 @@ using static go.main_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(Direct))]
+[assembly: GoFieldAccess(typeof(foreignAbove))]
+[assembly: GoFieldAccess(typeof(foreignWins))]
+[assembly: GoFieldAccess(typeof(gtwo<>))]
+[assembly: GoFieldAccess(typeof(two))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -59,7 +79,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ACVUAEJqABsugpSCppSmgoKCqIKCgriSABUEgoKCgoKCgoKCgoKCgoKCgoKClIKAgKSUlICCtpSAgraCgoKCgoKCgoKUgoKCmIKCloKClIKCloKCgoKGgpSCppSClJSClIKm", "138-142:1;167-167:1;168-168:2;202-202:3;203-203:4;204-204:5;216-216:6;217-217:7;218-218:8;219-219:9;220-222:10;223-231:11;232-236:12;237-245:13", "", "", "", "152:41,153:9")]
+[assembly: GoPositionMap("levels.go", "levels.cs", "ACZAAEdsABIagoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKEgpSUgoKUgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACVWAEJqABsugpSCppSmgoKCqIKCgriSABUEgoKCgoKCgoKCgoKCgoKCgoKClIKAgKSUlICCtpSAgraCgoKCgoKCgoKUgoKCmIKCloKClIKCloKCgoKGgpSCppSClJSClIKmlA==", "139-143:1;168-168:1;169-169:2;203-203:3;204-204:4;205-205:5;217-217:6;218-218:7;219-219:8;220-220:9;221-223:10;224-232:11;233-237:12;238-246:13", "", "", "", "152:41,153:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -75,18 +96,47 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface levels_type {}
     internal partial interface main_type {}
     internal partial interface main_typeᴛ1 {}
     internal partial interface main_typeᴛ2 {}
     internal partial interface main_typeᴛ3 {}
     internal partial interface main_typeᴛ4 {}
     internal partial struct brokenState {}
+    internal partial struct cache {}
     internal partial struct deepTok {}
+    internal partial struct field {}
+    [GoBoxViews] internal partial struct foreignAbove {}
+    [GoBoxViews] internal partial struct foreignWins {}
+    internal partial struct gcache<K, V> {}
+    internal partial struct gclosed {}
+    [GoBoxViews] internal partial struct glayer<V, K> {}
+    internal partial struct gown<T> {}
+    internal partial struct gptr<T> {}
+    internal partial struct gptrLayer<T> {}
+    internal partial struct gthree<T> {}
+    [GoValueClone("gtime")] internal partial struct gtime2<T> {}
+    [GoValueClone("v")] internal partial struct gtime<T> {}
+    [GoBoxViews] internal partial struct gtwo<T> {}
+    [GoBoxViews] internal partial struct layered {}
     internal partial struct loc {}
     internal partial struct local {}
     internal partial struct local2 {}
     internal partial struct localMid {}
     internal partial struct localTok {}
+    internal partial struct mixed {}
+    internal partial struct own {}
+    internal partial struct ownBelow {}
+    internal partial struct ownWins {}
+    internal partial struct page {}
+    [GoBoxViews] internal partial struct plain {}
+    internal partial struct three {}
+    internal partial struct tie {}
+    internal partial struct tieBelow {}
+    [GoBoxViews] internal partial struct two {}
+    [GoBoxViews] internal partial struct up {}
+    internal partial struct viaLayer {}
+    internal partial struct words {}
     public partial struct Broken {}
     public partial struct BufP {}
     [GoBoxViews] public partial struct Direct {}
