@@ -895,3 +895,9 @@
   so two of its disclosures are gone.
   <!-- converter convCallExpr.go reinterpretManagedEmission; unsafe.Pointer.OfWordValue. Behavioral rows UnsafePointerWordRead,
        AtlasNamedRefusals; reflect 451 + 15 on windows, linux-x64, linux-arm64, osx-x64 and osx-arm64. -->
+- SEAT claude/g-lazy-load-once — **Fixed: a field read by its offset could panic with a nil dereference under load.**
+  Code that finds a struct's fields by offset, as protobuf does, could stop with "invalid memory address or nil pointer
+  dereference" when another goroutine had just dropped another pointer to the same struct and the garbage collector ran. It
+  showed when several goroutines marshalled one message.
+  <!-- golib ManagedPointerTokens.IsTokenArithmetic, Resolve, CarriedAt. GolibTests TokenOwnerTests; behavioral row
+       TokenOwnerUnderCollection. Found by P5's run of protobuf's TestParallelMarshalMixed. -->

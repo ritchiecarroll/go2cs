@@ -4216,6 +4216,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckTlsClientSuiteOrder() => CheckTarget("TlsClientSuiteOrder");
 
     [TestMethod]
+    public void CheckTokenOwnerUnderCollection() => CheckTarget("TokenOwnerUnderCollection");
+
+    [TestMethod]
     public void CheckTraceUserAnnotations() => CheckTarget("TraceUserAnnotations");
 
     [TestMethod]
