@@ -463,6 +463,11 @@ func (v *Visitor) exprReadsValueNeedingClone(expr ast.Expr) bool {
 		}
 	}
 
+	// An inline array read as a value is a new array<T>, copied out of the struct (inlineArrayValueRead.go).
+	if v.inlineArrayReadIsOwnCopy(expr) {
+		return false
+	}
+
 	// The array load door answers a new array, copied from the memory (arrayPointerElementDoor.go).
 	if v.arrayPointerLoadIsOwnCopy(expr) || v.nativeFieldArrayViewLoadIsOwnCopy(expr) || sliceArrayReadIsOwnCopy(expr) {
 		return false

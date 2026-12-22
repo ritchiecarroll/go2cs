@@ -39,6 +39,7 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(Gen<>), typeof(Decoder))]
 [assembly: GoImplement(typeof(Gen<>), typeof(decoderI), Promoted = true)]
 [assembly: GoImplement<Direct, Decoder>(Pointer = true)]
 [assembly: GoImplement<Direct, Decoder>]

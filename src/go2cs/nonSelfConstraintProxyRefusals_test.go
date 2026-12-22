@@ -392,6 +392,54 @@ func TestNonSelfProxyRefusalsNameTheirReason(t *testing.T) {
 	}
 }
 
+// TestNonSelfProxyRefusalsSayWhatToWrite: each refusal ends with what to write instead, and none cites a design record,
+// which a user cannot look up. Each piece of advice was converted, built and compared with Go.
+func TestNonSelfProxyRefusalsSayWhatToWrite(t *testing.T) {
+	refusal := loadNonSelfRefusal(t)
+
+	if refusal == nil {
+		t.Fatal("no site was refused")
+	}
+
+	const (
+		itself = "Use example/nsr.parser itself as the type argument, or write the declaration for the pointer type itself"
+		holder = "Use a struct type that holds the pointer and has the constraint's methods as the type argument, or write the declaration for the pointer type itself"
+		same   = "Declare O and the type parameter of inner with the same constraint, or write the declaration for the pointer type itself"
+	)
+
+	want := map[int]string{}
+
+	for marker, advice := range map[string]string{
+		"REFUSED named":           itself,
+		"REFUSED aliasing":        itself,
+		"REFUSED aliasing-result": itself,
+		"REFUSED sibling":         itself,
+		"REFUSED onward-any":      itself,
+		"REFUSED comparable-ptr":  holder,
+	} {
+		want[nonSelfFixtureLine(t, marker)] = advice
+	}
+
+	// "REFUSED onward" is a prefix of "REFUSED onward-any", and its line is the first.
+	want[nonSelfFixtureLine(t, "REFUSED onward")] = same
+
+	for _, site := range refusal.sites {
+		advice := want[site.position.Line]
+
+		if advice == "" {
+			advice = refusalAdviceOwnType
+		}
+
+		if !strings.HasSuffix(site.text, ". "+advice) {
+			t.Errorf("%d: want the advice %q at the end of: %s", site.position.Line, advice, site.text)
+		}
+
+		if strings.Contains(site.text, "DESIGN-") || strings.Contains(site.text, "ruling") {
+			t.Errorf("%d: the refusal cites an internal record: %s", site.position.Line, site.text)
+		}
+	}
+}
+
 func refusalTexts(refusal *nonSelfProxyRefusal) string {
 	var lines []string
 

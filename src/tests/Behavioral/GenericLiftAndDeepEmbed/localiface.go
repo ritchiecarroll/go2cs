@@ -26,8 +26,16 @@ func localIfaceSecond[K comparable, V any](k K, v V) V {
 	return s.(*gval[V]).Get()
 }
 
+func localIfaceSecondValue[K comparable, V any](k K, v V) (V, V, bool) {
+	type getter interface{ Get() V }
+	var g getter = gval[V]{v}
+	held, ok := g.(gval[V])
+	return g.Get(), held.v, ok
+}
+
 func localIfaces() {
 	n, a := localIface(5)
 	s, b := localIface("s")
 	fmt.Println("local interfaces", n, a, s, b, localIfaceSecond(1, "x"))
+	fmt.Println(localIfaceSecondValue(true, 2.5))
 }

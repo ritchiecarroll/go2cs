@@ -117,9 +117,12 @@ func TestFieldDimsCargo(t *testing.T) {
 		// map's key has no second slot.
 		{"map of maps with an array key", types.NewMap(stringType, types.NewMap(array2, intType)), ""},
 
-		// The same shape one kind over: the outer slice's single elemDims slot would have to hold
-		// the INNER slice's element dims.
-		{"slice of slices of arrays", types.NewSlice(types.NewSlice(array3)), ""},
+		// The element dims are a flat list, so an array under a second container is on it: each Elem() hands the list
+		// down unshifted until the array consumes it (a GeoJSON polygon is `[][][2]float64`).
+		{"slice of slices of arrays", types.NewSlice(types.NewSlice(array3)), "[GoArrayDims(3)]"},
+		{"map of slices of arrays", types.NewMap(stringType, types.NewSlice(array3)), "[GoArrayDims(3)]"},
+		{"map of maps of nested arrays", types.NewMap(stringType, types.NewMap(stringType, nested)), "[GoArrayDims(2, 3)]"},
+		{"slice of slices of a defined array type", types.NewSlice(types.NewSlice(named)), ""},
 
 		// Everything else is untouched, which is what keeps the corpus footprint to the shapes above.
 		{"scalar", intType, ""},

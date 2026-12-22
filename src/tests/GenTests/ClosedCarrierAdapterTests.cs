@@ -77,6 +77,7 @@ public class ClosedCarrierAdapterTests
                 public bool Pointer { get; set; }
                 public bool ConstraintProxy { get; set; }
                 public bool Closed { get; set; }
+                public int Ordinal { get; set; }
             }
         }
         """;
@@ -131,6 +132,42 @@ public class ClosedCarrierAdapterTests
         }
         """;
 
+    // Two instantiations for each of two pairs, one by value and one by pointer: the later record is numbered.
+    private const string TwoInstantiations =
+        """
+        using go;
+
+        [assembly: GoImplement<global::go.probe_package.pair<global::go.probe_package.point, int>, global::go.probe_package.valuer>(Closed = true)]
+        [assembly: GoImplement<global::go.probe_package.pair<global::go.probe_package.point, string>, global::go.probe_package.valuer>(Closed = true, Ordinal = 2)]
+        [assembly: GoImplement<global::go.probe_package.cell<global::go.probe_package.point, int>, global::go.probe_package.getter>(Pointer = true, Closed = true)]
+        [assembly: GoImplement<global::go.probe_package.cell<global::go.probe_package.point, string>, global::go.probe_package.getter>(Pointer = true, Closed = true, Ordinal = 2)]
+
+        namespace go;
+
+        public static partial class probe_package
+        {
+            public partial struct point { public int x; }
+
+            public partial struct pair<T, U> { public T a; public U b; public static bool operator ==(pair<T, U> x, pair<T, U> y) => Equals(x.a, y.a); public static bool operator !=(pair<T, U> x, pair<T, U> y) => !(x == y); public override bool Equals(object? o) => o is pair<T, U> other && this == other; public override int GetHashCode() => 0; }
+
+            public static T val<T, U>(this pair<T, U> p) => p.a;
+
+            internal partial interface valuer
+            {
+                point val();
+            }
+
+            public partial struct cell<T, U> { public T v; public U u; }
+
+            public static T get<T, U>(this ж<cell<T, U>> Ꮡc) => Ꮡc.Value.v;
+
+            internal partial interface getter
+            {
+                point get();
+            }
+        }
+        """;
+
     private static IEnumerable<MetadataReference> CoreReferences()
     {
         string coreDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
@@ -140,6 +177,19 @@ public class ClosedCarrierAdapterTests
     }
 
     private static (List<string> Lines, List<Diagnostic> Errors) Run(bool marked)
+    {
+        string source = Source;
+
+        if (!marked)
+        {
+            Assert.IsTrue(source.Contains(ValueMarker) && source.Contains(PointerMarker), "the fixture carries both markers");
+            source = source.Replace(PointerMarker, "(Pointer = true)").Replace(ValueMarker, "");
+        }
+
+        return RunSource(source);
+    }
+
+    private static (List<string> Lines, List<Diagnostic> Errors) RunSource(string source)
     {
         CSharpParseOptions parseOptions = new(LanguageVersion.Latest);
         CSharpCompilationOptions libraryOptions = new(OutputKind.DynamicallyLinkedLibrary);
@@ -153,14 +203,6 @@ public class ClosedCarrierAdapterTests
         using MemoryStream image = new();
         EmitResult emitted = shims.Emit(image);
         Assert.IsTrue(emitted.Success, $"shim compilation must emit clean: {string.Join("; ", emitted.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error))}");
-
-        string source = Source;
-
-        if (!marked)
-        {
-            Assert.IsTrue(source.Contains(ValueMarker) && source.Contains(PointerMarker), "the fixture carries both markers");
-            source = source.Replace(PointerMarker, "(Pointer = true)").Replace(ValueMarker, "");
-        }
 
         CSharpCompilation compilation = CSharpCompilation.Create(
             "closed-carrier",
@@ -239,5 +281,28 @@ public class ClosedCarrierAdapterTests
         Assert.IsFalse(lines.Any(line => line.Contains("class boxᴠvaluer")), "no carrier without the marker");
         Assert.IsTrue(lines.Any(line => line.Contains("class cellжgetter<")), "an unmarked pointer record takes the generic adapter");
         Assert.IsTrue(errors.Any(error => error.Id is "CS0029" or "CS0266"), $"the open forms return a T for a point; saw: {string.Join(" | ", errors.Select(error => error.Id).Distinct())}");
+    }
+
+    /// <summary>A second instantiation of one pair takes a class of its own, named with its record's number.</summary>
+    [TestMethod]
+    public void ASecondInstantiationTakesANumberedAdapter()
+    {
+        (List<string> lines, List<Diagnostic> errors) = RunSource(TwoInstantiations);
+
+        Assert.AreEqual(0, errors.Count, $"the four carriers must compile; saw: {string.Join(" | ", errors.Select(error => error.ToString()))}");
+
+        foreach (string name in new[] { "pairᴠvaluer", "pairᴠvaluerᴛ2", "cellжgetter", "cellжgetterᴛ2" })
+            Assert.AreEqual(1, lines.Count(line => line.Contains($"class {name} ")), $"one class is named {name}; saw: {string.Join(" | ", lines.Where(line => line.Contains("class ")))}");
+    }
+
+    /// <summary>Without the numbers the two instantiations of a pair name one class, which is the defect.</summary>
+    [TestMethod]
+    public void WithoutTheNumberTwoInstantiationsNameOneClass()
+    {
+        Assert.AreEqual(2, TwoInstantiations.Split(", Ordinal = 2").Length - 1, "the fixture numbers one record of each pair");
+
+        (List<string> _, List<Diagnostic> errors) = RunSource(TwoInstantiations.Replace(", Ordinal = 2", ""));
+
+        Assert.IsTrue(errors.Any(error => error.Id is "CS0102" or "CS0111"), $"two classes of one name are declared; saw: {string.Join(" | ", errors.Select(error => error.Id).Distinct())}");
     }
 }

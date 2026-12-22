@@ -28,6 +28,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 
@@ -400,6 +401,8 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 
 		// The narrow shape witness (shapeWitness.go): select its declarations into package state FIRST, so every proxy
 		// route and refusal below declines a witnessed position, and refuse what the current stage cannot place.
+		routeProbeOptions = options
+
 		if refusal := prepareShapeWitness(pkg); refusal != nil {
 			refusal.report()
 			return refusePackage(options, diagnosticShapeWitnessRefused, refusal)
@@ -700,7 +703,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 				// records, and until 2026-11-19 never ran this pass: internal/godebug's sibling kept the marker for
 				// `v.bisect.Stack(&stderr)` (runtimeStderr through bisect.Writer, pointer receiver). Then both marker
 				// passes have run, so an unchanged sibling gets its previous time back (incrementalWrites.go).
-				resolveAdapterNameMarkers(autoFileNames)
+				resolveAdapterNameMarkers(append(slices.Clone(autoFileNames), packageInfoPath(packageOutputPath, isDir, options)))
 				restoreUnchangedMarkedSources(autoFileNames)
 			} else {
 				showMessage("Skipping conversion: no target Go source files found for conversion in input path \"%s\"", packageInputPath)
@@ -1055,8 +1058,9 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// Resolve the deferred pointer-adapter names now that the GoImplement records are FINAL —
 		// after the interface-inheritance prune and the alias-covered skip, both of which decide
 		// which pairs survive to own an adapter class. Must follow writePackageInfoFile, unlike
-		// the dynamic-type barrier above, which only needs the file-visit registry.
-		resolveAdapterNameMarkers(outputFileNames)
+		// the dynamic-type barrier above, which only needs the file-visit registry. The info file
+		// itself names an adapter where a pair witness calls through one (shapeWitnessPairDecl).
+		resolveAdapterNameMarkers(append(slices.Clone(outputFileNames), packageInfoFileName))
 
 		// The per-file warning entries beside the project file (warningEntries.go). The CS0649
 		// fact needs the writes of every file this target selected, so it resolves here.

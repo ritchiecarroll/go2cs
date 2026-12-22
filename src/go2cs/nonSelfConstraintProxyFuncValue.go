@@ -144,8 +144,8 @@ func (v *Visitor) constrainedFuncValue(funIdent *ast.Ident) (*types.Func, types.
 
 // sliceWideningOnly reports whether a call widens every argument of the type parameter to its constraint, as
 // sliceWideningRoute decides for a call: the type parameter is reached only in []N parameters, at least one of them,
-// under a method-set constraint the pointer type argument implements. A variadic ...N whose clause is elided binds the
-// box, and one the non-self proxy carries is that route, not this one.
+// under a method-set constraint the pointer type argument implements. An elided clause binds the box, and a variadic
+// ...N the non-self proxy carries is that route, not this one.
 func (v *Visitor) sliceWideningOnly(signature *types.Signature, fn *types.Func, typeParam *types.TypeParam, typeArg types.Type) bool {
 	if typeParamReachedBesideSliceParameters(signature, typeParam) {
 		return false
@@ -163,7 +163,7 @@ func (v *Visitor) sliceWideningOnly(signature *types.Signature, fn *types.Func, 
 		return false
 	}
 
-	if typeParamIsVariadicParameter(signature, typeParam) && !v.methodSetConstraintNeeded(fn, typeParam.Index()) {
+	if !v.methodSetConstraintNeeded(fn, typeParam.Index()) {
 		return false
 	}
 

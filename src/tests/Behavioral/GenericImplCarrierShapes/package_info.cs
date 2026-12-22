@@ -38,6 +38,9 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement(typeof(Pair<,>), typeof(Getter<>), InterfaceArguments = new[] { 1 })]
+[assembly: GoImplement(typeof(Wrapper<>), typeof(Getter<>))]
+[assembly: GoImplement(typeof(box<>), typeof(Getter<>))]
 [assembly: GoImplement<Pair<@string, float64>, Getter<float64>>]
 [assembly: GoImplement<Ptr<nint>, Getter<nint>>(Pointer = true)]
 [assembly: GoImplement<Stack<nint>, main_p>(Pointer = true, Closed = true)]

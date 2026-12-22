@@ -67,11 +67,59 @@ public delegate nint HandlerFunc(nint _);
 
 internal static partial nint Serve⁔(/*this*/ HandlerFunc h, nint v) { return h(v); }
 
-public static partial @string Zero<S>()
-    where S : fmt.Stringer
+public static partial @string Zero<S, SΔStringer>()
+    where SΔStringer : struct, fmtꓸStringerΔshape<S>
 {
     S s = builtin.GoZero<S>();
-    return s.String();
+    return SΔStringer.String(s);
+}
+
+public static partial @string Assert<S, SΔStringer>(any x)
+    where SΔStringer : struct, fmtꓸStringerΔshape<S>
+{
+    var (s, ok) = x._<S>(ᐧ); if (ok) {
+        return SΔStringer.String(s);
+    }
+    return "no";
+}
+
+public static partial S /*r*/ Named<S, SΔStringer>(S s)
+    where SΔStringer : struct, fmtꓸStringerΔshape<S>
+{
+    S r = builtin.GoZero<S>();
+    s = s.ΔCopy();
+
+    if (SΔStringer.String(s) != ""u8) {
+        r = s;
+    }
+    return r;
+}
+
+public static partial @string Load<S, SΔStringer>(ж<S> Ꮡs)
+    where SΔStringer : struct, fmtꓸStringerΔshape<S>
+{
+    ref var s = ref Ꮡs.DerefOrNull();
+
+    return SΔStringer.String((s));
+}
+
+public static partial @string Receive<S, SΔStringer>(channel<S> c)
+    where SΔStringer : struct, fmtꓸStringerΔshape<S>
+{ return SΔStringer.String((ᐸꟷ(c))); }
+
+public partial interface Keys_S /*dyn*/ :
+    fmt.Stringer
+{
+}
+
+public static nint Keys<S, SΔKeys_S>(map<S, nint> m)
+    where SΔKeys_S : struct, Keys_SΔshape<S>
+{
+    nint n = 0;
+    foreach (var (k, v) in m) {
+        n += v * len(SΔKeys_S.String(k));
+    }
+    return n;
 }
 
 partial struct Set<S, SΔStringer>

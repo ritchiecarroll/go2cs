@@ -77,6 +77,30 @@ func namedArray(p unsafe.Pointer) {
 	f[0] = 1
 }
 
+func nestedLengths(p unsafe.Pointer) *[2][3]int32 {
+	return (*[2][3]int32)(p)
+}
+
+func innerPassed(m *[2][3]byte, j int) (*[6]byte, *[2]byte, *[2]byte) {
+	return (*[6]byte)(unsafe.Pointer(&m[0][0])), (*[2]byte)(unsafe.Pointer(&m[0][j])), (*[2]byte)(unsafe.Pointer(&m[1][1]))
+}
+
+func promised(m *[2][3]byte, s [][3]byte, i int) ([]byte, *[4]byte) {
+	return (*[1 << 16]byte)(unsafe.Pointer(&m[i][0]))[:2:2], (*[4]byte)(unsafe.Pointer(&s[i][0]))
+}
+
+func bounded(m *[2][3]byte, i int) (byte, []byte) {
+	return (*[6]byte)(unsafe.Pointer(&m[0][0]))[i], (*[6]byte)(unsafe.Pointer(&m[0][0]))[:i]
+}
+
+func flat(b []byte) *[6]byte {
+	return (*[6]byte)(unsafe.Pointer(&b[0]))
+}
+
+func slicesOfArrays(s [][3]byte) ([][2]byte, [][3]byte) {
+	return *(*[][2]byte)(unsafe.Pointer(&s)), *(*[][3]byte)(unsafe.Pointer(&s))
+}
+
 func main() {
 	var buf [4]uint32
 	sqliteShape(0, 1, 2)
@@ -85,6 +109,12 @@ func main() {
 	_ = addressTaken
 	_ = referenceElem
 	_ = namedArray
+	_ = nestedLengths
+	_ = innerPassed
+	_ = promised
+	_ = bounded
+	_ = flat
+	_ = slicesOfArrays
 }
 `)
 
@@ -151,7 +181,7 @@ func TestKeptArrayDoorIndexesThroughElementRef(t *testing.T) {
 	}{
 		{"repointed", "f.Value[0] = 1;", "a local re-pointed after its binding keeps .Value[i]"},
 		{"addressTaken", "f.Value[3] = 2;", "a local whose address is taken keeps .Value[i]"},
-		{"referenceElem", "@unsafe.Pointer.To<array<", "an element that holds a reference keeps the pointer conversion"},
+		{"referenceElem", "@unsafe.Pointer.ToArrayOf<ж<nint>>(p, 2);", "an element that holds a reference takes the pointer conversion with N"},
 		{"namedArray", ".Value[0] = 1;", "a named array keeps its own box"},
 	} {
 		body := emittedFunctionBody(t, mainCs, arm.function)
@@ -168,6 +198,37 @@ func TestKeptArrayDoorIndexesThroughElementRef(t *testing.T) {
 			if strings.Contains(body, "ToArray<") {
 				t.Errorf("%s: %s, and it took the door, got:\n%s", arm.function, arm.why, body)
 			}
+		}
+	}
+
+	// array<E> is one C# type for every length, so the lengths the C# types do not say are arguments: those of the arrays
+	// inside, how many arrays m holds where N may pass the inner array &m[i][j] lies in, and that two slices of arrays differ in a length.
+	for _, arm := range []struct {
+		function string
+		wants    []string
+		never    string
+	}{
+		{"nestedLengths", []string{"@unsafe.Pointer.ToArrayOf<array<int32>>(p, 2, 3)"}, "To<array<"},
+		{"innerPassed", []string{", 6, outer: 2)", "(j), 2, outer: 2)", "(1), 2)"}, ""},
+		{"promised", []string{", 65536)", ", 4, outer: len(s))"}, ""},
+		{"bounded", []string{", 6)"}, "outer:"},
+		{"flat", []string{", 6)"}, "outer:"},
+		{"slicesOfArrays", []string{".ReinterpretOtherLengths()"}, ""},
+	} {
+		body := emittedFunctionBody(t, mainCs, arm.function)
+
+		for _, want := range arm.wants {
+			if !strings.Contains(body, want) {
+				t.Errorf("%s: expected %q, got:\n%s", arm.function, want, body)
+			}
+		}
+
+		if arm.never != "" && strings.Contains(body, arm.never) {
+			t.Errorf("%s: unexpected %q, got:\n%s", arm.function, arm.never, body)
+		}
+
+		if strings.Count(body, "ReinterpretOtherLengths") > 1 {
+			t.Errorf("%s: slices of one length keep their conversion, got:\n%s", arm.function, body)
 		}
 	}
 }

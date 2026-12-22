@@ -52,7 +52,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAwcoqiWloKClIIADBTApqKCgpQ=")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AA0ioqiWloKClIIADBTApqKCgpQ=")]
 // </GoSourcePositionMaps>
 
 namespace go.EmbeddedGenericPromotion;
@@ -70,6 +70,7 @@ public static partial class lib_package
 
     // <TypeAccessibility>
     public partial interface Object {}
+    public partial struct Guard {}
     public partial struct Indexer<T> {}
     [GoTypeArgs("T")] public partial struct Kinds<T, TΔObject> {}
     // </TypeAccessibility>
@@ -82,6 +83,7 @@ public static partial class lib_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸsync() => builtin.initPackage(typeof(sync_package));
     // </ImportInitializers>
 
     // A generic declaration under a non-self method-set constraint can take a SHAPE WITNESS: its type

@@ -14,3 +14,13 @@ func (o Ord2[T]) Below(t T) bool { return o.V.Less(t) }
 type Ord[T interface{ Less(T) bool }] struct{ V T }
 
 func (o Ord[T]) Below(t T) bool { return o.V.Less(t) }
+
+// Make2 and Make hold their parameter only behind a func, so their instantiations at a pointer stay on the constraint
+// proxy, where Ord2 and Ord, which hold a T, take a shape witness.
+type Make2[T Lesser[T]] struct{ New func() T }
+
+func (m Make2[T]) Below(t T) bool { return m.New().Less(t) }
+
+type Make[T interface{ Less(T) bool }] struct{ New func() T }
+
+func (m Make[T]) Below(t T) bool { return m.New().Less(t) }

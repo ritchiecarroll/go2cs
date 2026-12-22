@@ -17,19 +17,23 @@ import (
 	"testing"
 )
 
-// The -recurse fixture: refused/ holds the GO2CS2002 shape (Tree.Children returns []N), user/ imports it, other/ is
-// independent, and the main package imports user and other. Only refused/ is refused.
+// The -recurse fixture: refused/ holds the GO2CS2002 shape (Tree.Children returns []N, and Forest names a type whose own
+// parameter is constrained by Tree, which keeps the constraint on the proxy), user/ imports it, other/ is independent,
+// and the main package imports user and other. Only refused/ is refused.
 var recurseRefusalFixture = map[string]string{
-	"go.mod":  "module example.com/rr\n\ngo 1.23\n",
+	"go.mod":  "module example.com/rr\n\ngo 1.26\n",
 	"main.go": "package main\n\nimport (\n\t\"example.com/rr/other\"\n\t\"example.com/rr/user\"\n)\n\nfunc main() {\n\tother.Hello()\n\tuser.Use()\n}\n",
 	"refused/refused.go": `package refused
 
 import "fmt"
 
-type Tree[N any] interface {
+type Tree[N Tree[N]] interface {
 	Name() string
 	Children() []N
+	Forest() *Forest[N]
 }
+
+type Forest[N Tree[N]] struct{ size int }
 
 type Node struct {
 	name string
@@ -38,6 +42,7 @@ type Node struct {
 
 func (n *Node) Name() string      { return n.name }
 func (n *Node) Children() []*Node { return n.kids }
+func (n *Node) Forest() *Forest[*Node] { return nil }
 
 func Walk[N Tree[N]](n N) {
 	fmt.Println("visit", n.Name())

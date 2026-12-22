@@ -97,6 +97,13 @@ namespace go;
         return box ?? ж<T>.NilBox;
     }
 
+    // Whether a value of T can hold an array whose length no value shows: T is a slice or map, or a pointer to
+    // one. Read once per T, so a pointer to a plain array (pool.Put(&buf) in net/http) crosses for one flag read.
+    private static class PointeeHidesArrayDims<T>
+    {
+        public static readonly bool Value = GoReflect.HidesArrayDims(typeof(T));
+    }
+
     /// <summary>
     /// <see cref="OrTypedNil{T}(ж{T}?)"/> for a pointer whose pointee chain holds an ARRAY: a nil one
     /// crosses as the typed nil that carries the array lengths (<see cref="ж{T}.NilBoxOfDims"/>).
@@ -110,8 +117,9 @@ namespace go;
     /// map miss, a channel receive) it is <c>default</c>, which carries nothing, so the converter passes the
     /// lengths here, at the boundary every such nil reaches: <c>var h struct{ p *[2]int8 }; any(h.p)</c>
     /// reads <c>*[2]int8</c>, as Go does, not <c>*[]int8</c>. The plain <see cref="ж{T}.NilBox"/> is replaced
-    /// too, as the same dims-less nil. A real box is returned as it is: its pointee measures itself, and a
-    /// box that already carries dims keeps them. One and two lengths, every site in the standard library, take
+    /// too, as the same dims-less nil. A real box is returned as it is. Its pointee measures itself, unless that is
+    /// a slice or map, which may be nil or empty: such a box has the lengths recorded against it
+    /// (<see cref="GoReflect.RecordPointeeArrayDims"/>), and a box that already carries dims keeps them. One and two lengths, every site in the standard library, take
     /// the fixed-arity overloads; more lengths ride a span the call builds on the stack. Either way a live
     /// pointer, the common case (<c>pool.Put(&amp;buf)</c> in <c>net/http</c>), crosses without allocating;
     /// only a nil copies the lengths out to find its typed nil (P2-E2-ALLOC).
@@ -120,6 +128,9 @@ namespace go;
     {
         if (box is null || ReferenceEquals(box, ж<T>.NilBox))
             return ж<T>.NilBoxOfDims(dims.ToArray());
+
+        if (PointeeHidesArrayDims<T>.Value)
+            GoReflect.RecordPointeeArrayDims(box, dims, default);
 
         return box;
     }
@@ -130,6 +141,9 @@ namespace go;
         if (box is null || ReferenceEquals(box, ж<T>.NilBox))
             return ж<T>.NilBoxOfDims(dim0);
 
+        if (PointeeHidesArrayDims<T>.Value)
+            GoReflect.RecordPointeeArrayDims(box, [dim0], default);
+
         return box;
     }
 
@@ -138,6 +152,9 @@ namespace go;
     {
         if (box is null || ReferenceEquals(box, ж<T>.NilBox))
             return ж<T>.NilBoxOfDims(dim0, dim1);
+
+        if (PointeeHidesArrayDims<T>.Value)
+            GoReflect.RecordPointeeArrayDims(box, [dim0, dim1], default);
 
         return box;
     }
@@ -158,6 +175,9 @@ namespace go;
     {
         if (box is null || ReferenceEquals(box, ж<T>.NilBox))
             return ж<T>.NilBoxOfKeyDims(keyDims.ToArray(), dims.ToArray());
+
+        if (PointeeHidesArrayDims<T>.Value)
+            GoReflect.RecordPointeeArrayDims(box, dims, keyDims);
 
         return box;
     }
@@ -546,6 +566,19 @@ namespace go;
             return same;
 
         return new FieldRefBox<TDst>(box, ж<T>.UnaliasedRef<TDst>);
+    }
+
+    /// <summary>
+    /// Go's <c>(*[][M]E)(unsafe.Pointer(&amp;s))</c> where s is a <c>[][N]E</c>: one C# type, two Go types. The elements
+    /// are arrays of N with storage of their own and no view of them at M exists, so the pointer refuses every read
+    /// and write by name. A nil pointer converts to nil, and a slice with no elements has none to misread.
+    /// </summary>
+    public static ж<T> ReinterpretOtherLengths<T>(this ж<T>? box) where T : ISlice
+    {
+        if (box is null || box.IsNilPointer)
+            return ж<T>.NilBox;
+
+        return box.Value is { Capacity: > 0 } ? new RefusedArrayBox<T>(box) : box;
     }
 
     internal static class FuncCookieReinterpret<T, TDst>
