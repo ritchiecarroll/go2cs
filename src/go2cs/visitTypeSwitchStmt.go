@@ -249,7 +249,7 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 			if !multiTypeCase && !isNilCaseLabel(caseClause) && guardIdent != nil && len(bindIdent) > 0 && bindIdent != "_" {
 				if implicitVar, ok := v.info.Implicits[caseClause].(*types.Var); ok && v.identHasHeapBox(implicitVar, implicitVar.Type()) {
 					rawName := v.getIdentName(guardIdent)
-					tempName := getGlobalTempVarName(rawName)
+					tempName := v.getBindingTempVarName(rawName)
 					bindIdent = tempName
 					boxBindingDecl = fmt.Sprintf("ref var %s = ref %s(%s, out var %s%s);", getSanitizedIdentifier(rawName), v.heapIntrinsicName(), v.typeSwitchBindingCopy(caseClause, tempName), AddressPrefix, rawName)
 				}

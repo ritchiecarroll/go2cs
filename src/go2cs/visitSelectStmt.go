@@ -550,7 +550,7 @@ func (v *Visitor) selectCommBinding(lhs ast.Expr, isDefine bool, received types.
 		if ident, ok := lhs.(*ast.Ident); ok && ident.Name != "_" {
 			if obj := v.info.Defs[ident]; obj != nil && v.identHasHeapBox(obj, v.getIdentType(ident)) {
 				csIDName := v.getIdentName(ident)
-				tempName := getGlobalTempVarName(csIDName)
+				tempName := v.getBindingTempVarName(csIDName)
 
 				return tempName, fmt.Sprintf("ref var %s = ref %s(%s, out var %s%s);", getSanitizedIdentifier(csIDName), v.heapIntrinsicName(), tempName, AddressPrefix, csIDName)
 			}
