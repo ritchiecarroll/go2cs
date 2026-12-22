@@ -1,2 +1,1 @@
-build 5
-test 12 20 8 9
+test 6 11 18
