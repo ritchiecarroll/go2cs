@@ -2547,7 +2547,7 @@ func (v *Visitor) recordShapeWitnessConversions() {
 
 		// A pointer adapter of a type that is not generic registers itself for golib's run-time conversion. The others,
 		// a generic type's and another package's value type's, are registered here, at the type argument the source names.
-		_, pointer := conversion.arg.(*types.Pointer)
+		_, pointer := types.Unalias(conversion.arg).(*types.Pointer)
 
 		if adapted == value || pointer && conversion.elem.TypeArgs().Len() == 0 {
 			continue
