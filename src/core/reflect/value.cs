@@ -1558,14 +1558,7 @@ internal static void Send⁔(/*this*/ Value v, Value x) {
 
 // go2cs generated this placeholder — func SetUint is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
-// SetPointer sets the [unsafe.Pointer] value v to x.
-// It panics if v's Kind is not [UnsafePointer]
-// or if [Value.CanSet] returns false.
-internal static void SetPointer⁔(/*this*/ Value v, @unsafe.Pointer x) {
-    v.mustBeAssignable();
-    v.mustBe(UnsafePointer);
-    @unsafe.Pointer.StoreWord(@unsafe.Pointer.To<@unsafe.Pointer>(v.ptr), x);
-}
+// go2cs generated this placeholder — func SetPointer is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
 // go2cs generated this placeholder — func SetString is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 

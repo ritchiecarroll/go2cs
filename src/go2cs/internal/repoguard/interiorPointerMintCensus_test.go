@@ -165,6 +165,9 @@ var nativeMints = map[string]interiorMintRow{
 	mintGolib + "ж.cs|FromNumber":          {1, "carries: the box an exact address resolved to, else NativeDerivation.Kept of what the pointer carried (design 4.1)"},
 	mintUnsafe + "unsafe.cs|Add":           {1, "carries: NativeDerivation.Kept of the typed pointer it moves"},
 	mintUnsafe + "unsafe.cs|Slice":         {3, "carries: the anchor for NativeDerivation.Kept of the pointer, on both arms (a marked C struct's native struct window over C memory, and the native span). The third site is ONE element no slice or array holds, a variable or a field held still by the uintptr conversion's pin: its anchor is the pointer itself, so the slice keeps it and its element is it (NativeSliceAnchors.SourceAt; COORD 063714Z SF1, NOTE 4)"},
+	mintUnsafe + "unsafe.cs|RootSlice":     {1, "carries: a slice over a view of a Go value anchors the value's own box, the view's chain root, which owns the pin"},
+	mintUnsafe + "unsafe.cs|HeldSlice": {2, "carries: a slice over the bytes of a Go value named by address anchors the box that owns the pin over the value, " +
+		"the one the number resolved to or the pointer itself; an element or field of a view of native memory anchors NativeDerivation.Kept of its pointer"},
 	mintUnsafe + "unsafe.cs|HeldWindow": {1, "carries: the anchor for the box that owns the pin over the Go value the view door views; the box answered " +
 		"IHeldStorage.HeldBytesFrom for these bytes (array-pointer doors, 4.2 V2 and section 12)"},
 	mintUnsafe + "unsafe.cs|StructWindow": {1, "carries: the anchor for NativeDerivation.Kept of p, which the arm requires to be C memory alone (HeldSource null, " +

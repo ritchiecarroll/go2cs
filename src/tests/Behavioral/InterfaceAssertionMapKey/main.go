@@ -8,9 +8,18 @@
 // M[dependency] by asserting the keys of objMap[Object], then indexes objMap
 // with the asserted value. A missed lookup there returns a nil *declInfo and the
 // very next field access nil-panics inside the type checker.
+//
+// sync.Map is the same rule (syncMapKeys): its keys and the values its
+// compare-and-swap compares are interface values, so an entry stored under a
+// pointer is found through any interface holding that pointer, an unhashable key
+// panics, and a NaN is never found again.
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"math"
+	"sync"
+)
 
 type Object interface {
 	Name() string
@@ -90,4 +99,78 @@ func main() {
 		}
 	}
 	fmt.Println("done")
+	syncMapKeys()
+}
+
+func count(m *sync.Map) (n int) {
+	m.Range(func(k, v any) bool { n++; return true })
+	return
+}
+
+func try(name string, f func()) {
+	defer func() {
+		if r := recover(); r != nil {
+			fmt.Println(name, "panics:", r)
+		}
+	}()
+	f()
+}
+
+func syncMapKeys() {
+	c, d := &myVar{"c"}, &myVar{"c"}
+	var i Object = c
+	var n dependency = c
+
+	// Stored under the pointer, found through either interface, and not under another pointer.
+	var m sync.Map
+	m.Store(c, "alice")
+	a, ok := m.Load(i)
+	_, other := m.Load(d)
+	fmt.Println("load:", a, ok, other)
+	a, ok = m.LoadOrStore(n, "bob")
+	fmt.Println("load or store:", a, ok)
+	a, ok = m.Swap(i, "carol")
+	fmt.Println("swap:", a, ok, count(&m))
+	m.Delete(n)
+	fmt.Println("left after delete:", count(&m))
+
+	// Stored through an interface, found under the pointer.
+	m.Store(i, 1)
+	a, ok = m.LoadAndDelete(c)
+	fmt.Println("load and delete:", a, ok, count(&m))
+
+	// The everyday registry: every entry deleted through the interface the ranging code asserts.
+	for j := 0; j < 5; j++ {
+		m.Store(&myVar{fmt.Sprint(j)}, j)
+	}
+	m.Range(func(k, v any) bool { m.Delete(k.(Object)); return true })
+	fmt.Println("left after range:", count(&m))
+
+	// The value compare: one pointer through two interfaces, and an old value of another type is false, no panic.
+	m.Store("k", c)
+	fmt.Println("cas:", m.CompareAndSwap("k", d, 0), m.CompareAndSwap("k", i, c), m.CompareAndDelete("k", n))
+	m.Store("k", 1)
+	fmt.Println("cas other type:", m.CompareAndSwap("k", []int{1}, 2), m.CompareAndDelete("k", []int{1}))
+	m.Store("k", []int{1})
+	try("cas on a slice", func() { m.CompareAndSwap("k", []int{1}, 2) })
+	m.Delete("k")
+
+	// The nil key's own slot compares the same way.
+	m.Store(nil, i)
+	fmt.Println("nil key:", m.CompareAndSwap(nil, c, 1), m.CompareAndDelete(nil, 1), count(&m))
+
+	try("store a slice key", func() { m.Store([]int{1}, 1) })
+	try("load a map key", func() { m.Load(map[string]int{}) })
+	try("delete a func key", func() { m.Delete(func() {}) })
+
+	// A NaN is not equal to itself, boxed once or twice, in sync.Map and in a map.
+	nan := any(math.NaN())
+	m.Store(nan, 1)
+	m.Store(nan, 2)
+	_, ok = m.Load(nan)
+	plain := map[any]int{nan: 1}
+	_, inMap := plain[nan]
+	fmt.Println("nan key:", ok, count(&m), inMap)
+	m.Store("v", nan)
+	fmt.Println("nan value:", m.CompareAndSwap("v", nan, 1))
 }
