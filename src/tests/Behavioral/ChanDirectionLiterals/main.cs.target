@@ -69,6 +69,8 @@ internal static void main() {
     }}
 
     fmt.Println(cap(v.R), cap(got), v.R == got, m["a"] == got);
+
+    followups();
 }
 
 } // end main_package
