@@ -829,3 +829,9 @@
   <!-- variableAnalysisOperations.go capturedInClause, visitForStmt.go forClausePerIterVars, visitIncDecStmt.go; rows
        ClauseFuncLiterals and IncDecIndexOrder; two Known issues moved to the fixed entries. The type switch guard's
        came with claude/c2-shadow-literal-assign. -->
+- SEAT claude/p5-module-test-init — **Fixed: in a module's converted tests, a package that a test file imports only for
+  its side effects is initialized before the test file's variables, as in Go.** It was initialized after them. A test
+  variable that needed what the package registers ended the test run before its first test, as in protobuf's `proto`
+  package.
+  <!-- src/go2cs/testConversion.go testHostImportInits; converter tests TestTestHostInitializesTheTestFilesImportsFirst
+       and ...Runs. protobuf v1.36.12's own tests, 2026-12-22. -->
