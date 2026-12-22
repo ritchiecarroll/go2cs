@@ -60,3 +60,25 @@ func Lowest[T Lesser[T]](next func() T, seen func(T), n int) T {
 	}
 	return low
 }
+
+// Report is closed: its unexported method only this package's types have.
+type Report interface {
+	Say(string)
+	sealed()
+}
+
+type Node struct {
+	name string
+	Said []string
+}
+
+func NewNode(name string) *Node { return &Node{name: name} }
+
+func (n *Node) Say(s string) { n.Said = append(n.Said, n.name+":"+s) }
+func (n *Node) sealed()      {}
+func (n *Node) Run(name string, f func(*Node)) bool {
+	c := NewNode(n.name + "/" + name)
+	f(c)
+	n.Said = append(n.Said, c.Said...)
+	return len(c.Said) > 0
+}

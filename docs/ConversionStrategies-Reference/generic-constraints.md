@@ -2577,6 +2577,8 @@ the declaration, not its uses, so every package spells the same type. More cases
   only passes `T` along, because its importers may instantiate it with a value type whose own package cannot name the
   constraint. An unexported one keeps the proxy for its own package's pointers, and takes the witness where such a value
   instantiates it (`set[time.Time]`, `later(t1, t2)` over two times).
+* **A constraint that embeds another package's closed interface** (`interface{ testing.TB; Run(string, func(T)) bool }`)
+  gives a witness without that interface's unexported method, which no code of this package can call.
 * **A function over a type that keeps the proxy** (`func sign[P Point[P]](c *Curve[P])`, where `Curve` reaches its `P`
   only through `newPoint func() (P, error)`) keeps it too.
 * **A constraint whose method names a type constrained the same way** (`Owner() *Graph[N]` with
@@ -2637,21 +2639,30 @@ and array results are output-compared with Go; `RefusalDowngradeProxy` holds the
 Item 4 above moves a METHOD GROUP's T-boundary into a lambda body, because a method-group conversion
 will not apply the user-defined conversion. A func literal meets the same wall one position further
 in and cannot take that remedy — it already *is* the lambda, and it renders its own parameter list
-from the Go signature. At `T = ImplжConstrained` a `func(t T, mode int)` argument emits
-`(ж<Impl> t, nint mode) => …` against a delegate requiring `Action<ImplжConstrained, nint>`, and
+from the Go signature. At `T = itemжNamedᴾ`, the proxy a constraint that does not name `T` takes
+(`join[T Named](xs []T, cmp func(a, b T) int)`), a `func(a, b *item) int` argument would emit
+`(ж<item> a, ж<item> b) => …` against a delegate requiring `Func<itemжNamedᴾ, itemжNamedᴾ, nint>`, and
 **C# applies no user-defined conversion at a parameter DECLARATION**: CS1678 + CS1661, one pair per
-call site. net/http's suite is written on this shape throughout —
-`run[T TBRun[T]](t T, f func(t T, mode testMode), opts ...any)`.<!-- at the fix: 48 of its 81 body diagnostics. -->
+call site. A function whose own constraint names `T` takes a
+[shape witness](#a-self-referential-constraint-takes-a-shape-witness-where-a-t-is-held) for such a parameter instead,
+and its literal is the plain one.<!-- net/http's `run[T TBRun[T]](t T, f func(t T, mode testMode), opts ...any)` was
+the first case, 48 of its 81 body diagnostics; it takes the witness since 2026-12-22. -->
 
 The remedy is the same principle: **move the conversion to a position C# performs it.** The parameter
-is declared at the proxy under a synthesized name and the body opens with the natural-typed alias:
+is declared at the proxy under a synthesized name and the body opens with the natural-typed alias, through the proxy's
+own implicit operator:
 
-<!-- illustration: not converter output -->
+<!-- source: src/tests/Behavioral/NonSelfConstraintSliceArg/main.go:81 -->
+```go
+fmt.Println("literal:", join(items, func(a, b *item) int { return strings.Compare(b.n, a.n) }))
+```
+<!-- source: src/tests/Behavioral/NonSelfConstraintSliceArg/main.cs.target:98-102 -->
 ```csharp
-run<TжTBRun>(Ꮡt, (TжTBRun tΔ1Δp, testMode mode) => {
-    var tΔ1 = (ж<testing.T>)tΔ1Δp;      // the proxy's own implicit operator
-    …                                    // body unchanged, byte for byte
-});
+fmt.Println("literal:", join<itemжNamedᴾ>(builtin.widen<ж<item>, itemжNamedᴾ>(items, elemᴛ0 => new itemжNamedᴾ(elemᴛ0)), [GoFunc("main.func1")] (itemжNamedᴾ aΔp, itemжNamedᴾ bΔp) => {
+    var a = (ж<item>)aΔp;
+    var b = (ж<item>)bΔp;
+    return strings.Compare(b.n, a.n);
+}));
 ```
 
 Everything after that line is the body exactly as it would have been emitted, so no member access,
@@ -2669,9 +2680,8 @@ could stand in the prologue, and guessing would trade a clear diagnostic for a w
 carrying the shadow-renamed name, so keying the proxy map on the Go name misses every renamed
 parameter — and misses it *asymmetrically*, because the body prologue reads the same map from the
 AST, where the Go name is present: the prologue would be emitted while the declaration stayed at its
-natural type, producing a local with the same name as the parameter beside it. net/http is entirely
-the renamed case (its inner `t` shadows the outer), so the guard
-carries both spellings and the un-renamed one alone would have passed over the real defect.
+natural type, producing a local with the same name as the parameter beside it. A literal whose `t` shadows an outer
+`t` is the renamed case.
 
 ### The anchored adapter REFERENCE keeps the shadow marker
 

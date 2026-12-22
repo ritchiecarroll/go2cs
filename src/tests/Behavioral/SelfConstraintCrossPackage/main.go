@@ -42,6 +42,24 @@ type tallied struct {
 	name string
 }
 
+// runner embeds lib's closed interface, whose unexported method no call here can name.
+type runner[T any] interface {
+	lib.Report
+	Run(string, func(T)) bool
+}
+
+func each[T runner[T]](t T, f func(T, int), names ...string) (ran int) {
+	t.Say("start")
+	for i, name := range names {
+		if t.Run(name, func(t T) { f(t, i) }) {
+			ran++
+		}
+	}
+	return
+}
+
+func report(n *lib.Node, i int) { n.Say(fmt.Sprint(i)) }
+
 type num int
 
 func (a num) Less(b num) bool { return a < b }
@@ -74,4 +92,12 @@ func main() {
 	fmt.Println(lib.Lowest(next, func(i *item) { seen += i.n }, 3).n, seen)
 	lowest := lib.Lowest[*item]
 	fmt.Println(lowest(next, func(i *item) { seen = i.n }, 1).n, seen)
+
+	root := lib.NewNode("root")
+	fmt.Println(each(root, report, "a", "b"), root.Said)
+	fmt.Println(each(root, func(n *lib.Node, i int) {
+		if i > 0 {
+			n.Say("lit")
+		}
+	}, "c", "d"), root.Said)
 }

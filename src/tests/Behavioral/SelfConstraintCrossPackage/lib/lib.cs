@@ -88,4 +88,25 @@ public static T Lowest<T, TΔLesser>(Func<T> next, Action<T> seen, nint n)
     return low;
 }
 
+partial interface Report {
+    void Say(@string _);
+    void @sealed();
+}
+
+partial struct Node {
+    internal @string name;
+    public slice<@string> Said;
+}
+
+public static ж<Node> NewNode(@string name) { return Ꮡ(new Node(name: name)); }
+
+internal static void Say⁔(/*this*/ ref Node n, @string s) { n.Said = append(n.Said, n.name + ":"u8 + s); }
+internal static void sealed⁔(/*this*/ ref Node n) { }
+internal static partial bool Run⁔(/*this*/ ref Node n, @string name, Action<ж<Node>> f) {
+    var c = NewNode(n.name + "/"u8 + name);
+    f(c);
+    n.Said = appendꓸꓸꓸ(n.Said, c.Said);
+    return len(c.Said) > 0;
+}
+
 } // end lib_package

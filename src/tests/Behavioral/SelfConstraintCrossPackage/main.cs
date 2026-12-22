@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using lib = SelfConstraintCrossPackage.lib_package;
 using SelfConstraintCrossPackage;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class main_package {
 
@@ -61,6 +62,36 @@ public partial struct tallied {
     internal @string name;
 }
 
+partial interface runner<T> :
+    lib.Report
+{
+    bool Run(@string _Δp0, Action<T> _Δp1);
+}
+
+internal static nint /*ran*/ each<T, TΔrunner>(T t, Action<T, nint> f, params ꓸꓸꓸstring namesʗp)
+    where TΔrunner : struct, runnerΔshape<T, T>
+{
+    nint ran = default;
+    var names = namesʗp.sslice();
+    t = t.ΔCopy();
+
+    TΔrunner.Say(t, "start");
+    foreach (var (i, name) in range(names)) {
+        if (TΔrunner.Run(t, name, [GoFunc("each[...].func1")] (T tΔ1) => {
+            f(tΔ1, i);
+        })) {
+            ran++;
+        }
+    }
+    return ran;
+}
+
+internal static void report(ж<lib.Node> Ꮡn, nint i) {
+    ref var n = ref Ꮡn.DerefOrNull();
+
+    n.Say(fmt.Sprint(i));
+}
+
 partial struct num /*num:nint*/;
 
 internal static bool Less(this num a, num b) { return a < b; }
@@ -115,6 +146,14 @@ internal static void main() {
     fmt.Println(lowest(next, [GoFunc("main.func3")] (ж<item> i) => {
         seen = i.n;
     }, 1).n, seen);
+
+    var root = lib.NewNode("root");
+    fmt.Println(each<ж<lib.Node>, libꓸNodeжrunnerΔshape>(root, report, "a", "b"), root.Said);
+    fmt.Println(each<ж<lib.Node>, libꓸNodeжrunnerΔshape>(root, [GoFunc("main.func4")] (ж<lib.Node> n, nint i) => {
+        if (i > 0) {
+            n.Say("lit");
+        }
+    }, "c", "d"), root.Said);
 }
 
 } // end main_package

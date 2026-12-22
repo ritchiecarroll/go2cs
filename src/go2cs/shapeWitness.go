@@ -2644,13 +2644,40 @@ func (v *Visitor) shapeWitnessMethods(named *types.Named) ([]*types.Func, []*typ
 
 	own := []*types.Func{}
 
-	for i := range it.NumMethods() {
-		if !inherited[it.Method(i).Name()] {
-			own = append(own, it.Method(i))
+	for _, method := range v.shapeWitnessMethodSet(named) {
+		if !inherited[method.Name()] {
+			own = append(own, method)
 		}
 	}
 
 	return own, bases
+}
+
+// shapeWitnessMethodSet is the methods the witnesses of interface I declare: its method set, less an unexported method of
+// a package other than the one that declares the witnesses. An embedded foreign interface brings one (`TBRun[T]` embeds
+// testing.TB, whose `private` closes it): no carrier of that package can call it, and a forwarder could not name it.
+func (v *Visitor) shapeWitnessMethodSet(named *types.Named) []*types.Func {
+	it, ok := named.Underlying().(*types.Interface)
+
+	if !ok {
+		return nil
+	}
+
+	home := named.Origin().Obj().Pkg()
+
+	if v.shapeWitnessMintsInterface(named) {
+		home = v.pkg
+	}
+
+	methods := []*types.Func{}
+
+	for i := range it.NumMethods() {
+		if method := it.Method(i); method.Exported() || method.Pkg() == nil || home == nil || method.Pkg().Path() == home.Path() {
+			methods = append(methods, method)
+		}
+	}
+
+	return methods
 }
 
 // shapeWitnessSignature renders a method's witness form: its result type, and the parameter list and forwarded
@@ -2889,10 +2916,8 @@ func (v *Visitor) shapeWitnessInterfaceDecl(named *types.Named) (string, string)
 	}
 
 	forwarders := []string{}
-	it := named.Underlying().(*types.Interface)
 
-	for i := range it.NumMethods() {
-		method := it.Method(i)
+	for _, method := range v.shapeWitnessMethodSet(named) {
 		resultType, params, args := v.shapeWitnessSignature(method)
 		forwarders = append(forwarders, fmt.Sprintf("public static %s %s(%s) => self.%s(%s);", resultType, getSanitizedFunctionName(method.Name()), shapeWitnessParams(selfName, params),
 			getSanitizedFunctionName(method.Name()), args))
@@ -2944,10 +2969,8 @@ func (v *Visitor) shapeWitnessDynDecl(named *types.Named) string {
 
 	paramList := strings.Join(append([]string{selfName}, typeParams...), ", ")
 	members := []string{}
-	it := named.Underlying().(*types.Interface)
 
-	for i := range it.NumMethods() {
-		method := it.Method(i)
+	for _, method := range v.shapeWitnessMethodSet(named) {
 		name := getSanitizedFunctionName(method.Name())
 		slot := "ᴛ" + strings.TrimPrefix(name, "@")
 		resultType, params, args := v.shapeWitnessSignature(method)
@@ -3116,7 +3139,6 @@ func (v *Visitor) shapeWitnessPairDecl(pair shapeWitnessPair) string {
 	}
 
 	members := []string{}
-	it := pair.iface.Underlying().(*types.Interface)
 
 	// The forwarders' hosts: the element's own package, which declares its methods and the promotions go2cs-gen writes,
 	// and the package declaring each method a promotion reaches.
@@ -3129,8 +3151,7 @@ func (v *Visitor) shapeWitnessPairDecl(pair shapeWitnessPair) string {
 		receiver = types.NewPointer(pair.elem)
 	}
 
-	for i := range it.NumMethods() {
-		method := it.Method(i)
+	for _, method := range v.shapeWitnessMethodSet(pair.iface) {
 		resultType, params, args := v.shapeWitnessSignature(method)
 		// The implementing method's own spelling, which a func type's method may not share with the interface's.
 		forwardName := getSanitizedFunctionName(method.Name())
@@ -3432,10 +3453,8 @@ func (v *Visitor) shapeWitnessViaDecl(name string, callee, caller *types.Named) 
 	self := unused("T", "TΔself")
 	witness := unused("W", "WΔvia")
 	members := []string{}
-	it := callee.Underlying().(*types.Interface)
 
-	for i := range it.NumMethods() {
-		method := it.Method(i)
+	for _, method := range v.shapeWitnessMethodSet(callee) {
 		resultType, methodParams, methodArgs := v.shapeWitnessSignature(method)
 		forwarded := "self"
 

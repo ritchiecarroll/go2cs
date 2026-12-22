@@ -39,10 +39,15 @@ using System.Runtime.CompilerServices;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<Node, Report>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
 // </ImplicitConversions>
+
+// The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
+// go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(Node))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -52,7 +57,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "ABMaooKCuJCU0oKUpsKCgpSmwoKClOyCgqaigoKCgoKU")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "ABMaooKCuJCU0oKUpsKCgpSmwoKClOyCgqaigoKCgoKUAAwclIKCgoKCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go.SelfConstraintCrossPackage;
@@ -70,9 +75,11 @@ public static partial class lib_package
 
     // <TypeAccessibility>
     public partial interface Lesser<T> {}
+    public partial interface Report {}
     public partial interface Tree<N> {}
     public partial struct Counted<T> {}
     [GoTypeArgs("T")] public partial struct Heap<T, TΔLesser> {}
+    public partial struct Node {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import
@@ -108,6 +115,7 @@ public static partial class lib_package
 // <MethodHolders>
 [GoMethodHost(typeof(lib_package.Counted<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛCounted;
 [GoMethodHost(typeof(lib_package.Heap<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛHeap;
+[GoMethodHost(typeof(lib_package.Node)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class libᴛNode;
 // </MethodHolders>
 
 // A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
@@ -121,5 +129,10 @@ partial class libᴛCounted {
 partial class libᴛHeap {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Push<T, TΔLesser>(this ref Heap<T, TΔLesser> h, T v) where TΔLesser : struct, LesserΔshape<T, T> => lib_package.Push⁔<T, TΔLesser>(ref h, v);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static T Top<T, TΔLesser>(this ref Heap<T, TΔLesser> h) where TΔLesser : struct, LesserΔshape<T, T> => lib_package.Top⁔<T, TΔLesser>(ref h);
+}
+partial class libᴛNode {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Say(this ref Node n, @string s) => lib_package.Say⁔(ref n, s);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void @sealed(this ref Node n) => lib_package.sealed⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Run(this ref Node n, @string name, Action<ж<Node>> f) => lib_package.Run⁔(ref n, name, f);
 }
 // </MethodForwarders>
