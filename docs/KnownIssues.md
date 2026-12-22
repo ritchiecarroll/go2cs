@@ -345,7 +345,10 @@ a panic that `recover` catches.
   ptr points into`. The case Go allows is an array of arrays, `var m [3][2]int32; unsafe.Slice(&m[0][0], 6)`: Go lays
   the rows end to end, and go2cs keeps each inner array in storage of its own. A `[][8]byte` read as `uint64` elements is
   the same: one element shares the storage, and two are refused. Workaround: declare the storage flat, `var m [6]int32`,
-  or take one slice for each row, `m[i][:]`.
+  or take one slice for each row, `m[i][:]`. A pointer made from a number, `(*byte)(unsafe.Pointer(p))` with `p` a
+  `uintptr`, is not refused: Go checks no length, and C code converted to Go views memory to the end of a page to find a
+  string's end. The slice is then the memory from there on, so with `p` the number of `&m[0][0]` the elements past the
+  first row are **not** `m`'s, and a write to them damages other memory without a panic.
 - The element holds a pointer (a pointer, a string, a struct with a pointer field): `elements that hold references
   are viewed only in a Go slice or array of T here, and ptr points into none`. It is reached from a variable or a
   field, `x := &n; s := unsafe.Slice(&x, 1)` or `unsafe.Slice(&st.p, 1)`, and from elements of another type: when
