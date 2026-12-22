@@ -2779,6 +2779,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckNilReceiverNormalization() => CheckTarget("NilReceiverNormalization");
 
     [TestMethod]
+    public void CheckNilSliceArrayLength() => CheckTarget("NilSliceArrayLength");
+
+    [TestMethod]
     public void CheckNilSliceConversion() => CheckTarget("NilSliceConversion");
 
     [TestMethod]
