@@ -16,7 +16,7 @@
 //   comments verbatim.
 // - addCleanup: INSPIRED BY src/runtime/mheap.go, Go 1.26.11, func addCleanup. The same registration, against a
 //   managed referent.
-// - holdsPointerInto, pointerFacts, inTinySpan, valueHoldsPointerInto, canHoldPointerSlot, ReattachCleanups and the
+// - holdsPointerInto, pointerValueOf, pointerFacts, inTinySpan, valueHoldsPointerInto, canHoldPointerSlot, ReattachCleanups and the
 //   registry's Add, Register, Reattach, Cancel, Prune and flush: original go2cs code. The managed registry.
 
 // go2cs HAND-OWNED (native replacement; the auto conversion is kept beside it as mcleanup.cs.auto).
@@ -194,10 +194,11 @@ private static Cleanup addCleanup<T, S>(ж<T> Ꮡptr, Action<S> cleanup, S argʗ
     object referent = ReferentOf(Ꮡptr);
     // Check that arg is not equal to ptr. Go tests this only for a pointer-kinded arg, which is
     // `arg is INilPointer` here -- @unsafe.Pointer is a ж<uintptr> and so answers it too, covering
-    // Go's abi.Pointer and abi.UnsafePointer arms in one predicate. Equal ADDRESSES, as Go compares:
+    // Go's abi.Pointer and abi.UnsafePointer arms in one predicate (a type defined as unsafe.Pointer
+    // through the pointer it holds). Equal ADDRESSES, as Go compares:
     // equal pointers always have equal order tokens (see pointerFacts).
     object? argAllocation = null;
-    if (argʗp is INilPointer argPointer && !argPointer.IsNilPointer) {
+    if (pointerValueOf(argʗp) is INilPointer argPointer && !argPointer.IsNilPointer) {
         (nuint argAddress, argAllocation) = pointerFacts(argPointer);
         if (argAddress == Ꮡptr.PointerOrderToken) {
             throw panic("runtime.AddCleanup: ptr is equal to arg, cleanup will never run");
@@ -276,14 +277,17 @@ private static Cleanup addCleanup<T, S>(ж<T> Ꮡptr, Action<S> cleanup, S argʗ
 // Whether a captured pointer or interface value addresses ptr's allocation: a non-nil pointer whose
 // referent is ptr's, or the referent object itself. An interface whose dynamic value is a struct is
 // NOT taken apart: Go's slot scan sees the interface's data word, which addresses a copy.
-private static bool holdsPointerInto(object? value, object referent) => value switch {
+private static bool holdsPointerInto(object? value, object referent) => pointerValueOf(value) switch {
     null => false,
     INilPointer pointer => !pointer.IsNilPointer && ReferenceEquals(pointerFacts(pointer).allocation, referent),
-    // A defined unsafe.Pointer (`type P unsafe.Pointer`) is a wrapper struct over the pointer it holds.
-    ValueType when GoReflect.KindOf(value.GetType()) == GoReflect.UnsafePointer &&
-        GoReflect.TryUnwrapWrapperValue(value, out object? held) => holdsPointerInto(held, referent),
     _ => ReferenceEquals(value, referent)
 };
+
+// A defined unsafe.Pointer (`type P unsafe.Pointer`) is a wrapper struct over the pointer it holds: that pointer. Any
+// other value is itself.
+private static object? pointerValueOf(object? value) =>
+    value is ValueType and not INilPointer && GoReflect.KindOf(value.GetType()) == GoReflect.UnsafePointer &&
+    GoReflect.TryUnwrapWrapperValue(value, out object? held) ? held : value;
 
 // A non-nil pointer-kinded value's Go address (its order token) and the allocation it points into.
 // An unsafe.Pointer answers through the box it names, since its own token is the number it was
