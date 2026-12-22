@@ -213,10 +213,10 @@ namespace go;
         // Reference equality already answered false above; a standard box equals no other box, with two exceptions. A pointer
         // moved within a Go value may have come back to its start (DerivedPlaces.cs), and a pointer to an array is the
         // array's elements, and any box may hold a header over them (ж.ArrayIdentity.cs).
-        if (TryNativeIdentityEquals(other, out bool place))
-            return place;
+        if (other.NativeIdentity is var at and not 0)
+            return DerivedPlaces.IsPlaceOf(other, at, this);
 
-        return TryArrayEquals(other, out bool sameArray) && sameArray;
+        return ArrayPointee.Is && TryArrayEquals(other, out bool sameArray) && sameArray;
     }
 
     /// <inheritdoc/>

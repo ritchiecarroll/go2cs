@@ -680,8 +680,8 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     /// </remarks>
     public override bool Equals(object? obj)
     {
-        return obj is ж<T> other ? Equals(other) :
-            obj is IInterfaceAdapter or IжAdapter && GoEqualityComparer.RootOf(obj) is ж<T> root && Equals(root);
+        return obj is ж<T> other ? Equals(other) && SameArrayType(other) :
+            obj is IInterfaceAdapter or IжAdapter && GoEqualityComparer.RootOf(obj) is ж<T> root && Equals(root) && SameArrayType(root);
     }
 
     /// <inheritdoc/>
@@ -1104,7 +1104,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     }
 
     // Go's == through an interface (builtin.AreEqual): this type's own operator, explicitly, so no member is added.
-    bool IGoEquatable.GoEquals(object? other) => other is ж<T> value && this == value;
+    bool IGoEquatable.GoEquals(object? other) => other is ж<T> value && this == value && SameArrayType(value);
 
     public static bool operator ==(ж<T>? value1, ж<T>? value2)
     {

@@ -28,7 +28,10 @@ public abstract partial class ж<T>
     // static read, which the JIT folds away.
     private protected static class ArrayPointee
     {
-        internal static readonly bool Is = typeof(T).IsValueType && default(T) is IArray and not ISlice;
+        internal static bool Is
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)] get => typeof(T).IsValueType && default(T) is IArray and not ISlice;
+        }
     }
 
     /// <summary>
@@ -70,6 +73,11 @@ public abstract partial class ж<T>
         equal = ReferenceEquals(mine, theirs) && myLow == theirLow;
         return true;
     }
+
+    // An array's length is part of its Go type, and array<E> does not name it: two pointers inside interfaces are of one
+    // type only when the lengths agree. Typed compares never mix lengths, so only Equals(object) asks.
+    private protected bool SameArrayType(ж<T> other) =>
+        !ArrayPointee.Is || !TryArrayStart(out IArray one, out _, out _) || !other.TryArrayStart(out IArray two, out _, out _) || one.Length == two.Length;
 
     // The hash that agrees with it.
     private protected bool TryArrayHash(out int hash)
