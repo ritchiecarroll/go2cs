@@ -128,16 +128,16 @@ public static (Conn, Conn) Pipe() {
     var done2 = new channel<EmptyStruct>(0);
 
     var p1 = Ꮡ(new pipe(
-        rdRx: cb1, rdTx: cn1,
-        wrTx: cb2, wrRx: cn2,
-        localDone: done1, remoteDone: done2,
+        rdRx: cb1.AsRecvOnly(), rdTx: cn1.AsSendOnly(),
+        wrTx: cb2.AsSendOnly(), wrRx: cn2.AsRecvOnly(),
+        localDone: done1, remoteDone: done2.AsRecvOnly(),
         readDeadline: makePipeDeadline(),
         writeDeadline: makePipeDeadline()
     ));
     var p2 = Ꮡ(new pipe(
-        rdRx: cb2, rdTx: cn2,
-        wrTx: cb1, wrRx: cn1,
-        localDone: done2, remoteDone: done1,
+        rdRx: cb2.AsRecvOnly(), rdTx: cn2.AsSendOnly(),
+        wrTx: cb1.AsSendOnly(), wrRx: cn1.AsRecvOnly(),
+        localDone: done2, remoteDone: done1.AsRecvOnly(),
         readDeadline: makePipeDeadline(),
         writeDeadline: makePipeDeadline()
     ));

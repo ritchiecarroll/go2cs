@@ -429,6 +429,202 @@ internal static nint assignConcrete(nint v) {
     return a[1][2];
 }
 
+internal static nint assignParen<A, B, Aᴀ, Bᴀ>(nint v)
+    where A : /* ~[2]B */ IArray<B>, new()
+    where B : /* ~[3]int */ IArray<nint>, new()
+    where Aᴀ : IGoArrayDims
+    where Bᴀ : IGoArrayDims
+{
+    ref var a = ref heap(GoArrayZero.Of<A, Aᴀ>(), out var Ꮡa);
+    B z = GoArrayZero.Of<B, Bᴀ>();
+    var p = Ꮡa.at<B>(1).at<nint>(2);
+    global::go.golib.GoValueAssign.CopyInto(ref (a[1]), z);
+    p.Value = v;
+    return a[1][2];
+}
+
+internal static (nint, nint) assignRedeclare<B, Bᴀ>(B z, nint v)
+    where B : /* ~[3]int */ IArray<nint>, new()
+    where Bᴀ : IGoArrayDims
+{
+    ref var row = ref heap(GoArrayZero.Of<B, Bᴀ>(), out var Ꮡrow);
+    var p = Ꮡrow.at<nint>(2);
+    global::go.golib.GoValueAssign.CopyInto(ref row, z);
+    nint n = 1;
+    p.Value = v;
+    return (row[2], n);
+}
+
+internal static nint assignRange<A, B, Bᴀ>(A a, nint v)
+    where A : /* ~[2]B */ IArray<B>, new()
+    where B : /* ~[3]int */ IArray<nint>, new()
+    where Bᴀ : IGoArrayDims
+{
+    ref var row = ref heap(GoArrayZero.Of<B, Bᴀ>(), out var Ꮡrow);
+    var p = Ꮡrow.at<nint>(2);
+    nint i = default;
+    foreach (var (iᴛ1, vᴛ1) in range(a)) {
+        i = iᴛ1;
+        global::go.golib.GoValueAssign.CopyInto(ref row, vᴛ1);
+
+        _ = i;
+    }
+    p.Value = v;
+    return row[2];
+}
+
+internal static B /*r*/ namedOne<B, Bᴀ>(B z, nint v)
+    where B : /* ~[3]int */ IArray<nint>, new()
+    where Bᴀ : IGoArrayDims { heap(GoArrayZero.Of<B, Bᴀ>(), out var Ꮡr); GoFrame ᒐ = default; try
+{
+    z = z.ΔCopy();
+    ref var r = ref Ꮡr.ValueSlot;
+
+    var p = Ꮡr.at<nint>(2);
+    var pʗ1 = p;
+    defer([GoFunc("namedOne[...].func1")] () => {
+        pʗ1.Value = v;
+    }, ref ᒐ);
+    global::go.golib.GoValueAssign.CopyInto(ref r, z);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡr.ValueSlot; }
+
+internal static (B r, nint n) namedTwo<B, Bᴀ>(B z, nint v)
+    where B : /* ~[3]int */ IArray<nint>, new()
+    where Bᴀ : IGoArrayDims { heap(GoArrayZero.Of<B, Bᴀ>(), out var Ꮡr); nint n = default; GoFrame ᒐ = default; try
+{
+    z = z.ΔCopy();
+    ref var r = ref Ꮡr.ValueSlot;
+
+    var p = Ꮡr.at<nint>(2);
+    var pʗ1 = p;
+    defer([GoFunc("namedTwo[...].func1")] () => {
+        pʗ1.Value = v;
+    }, ref ᒐ);
+    (var rᴛ1, n) = (z, 2); global::go.golib.GoValueAssign.CopyInto(ref r, rᴛ1);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (Ꮡr.ValueSlot, n); }
+
+internal static nint assignSelect<B, Bᴀ>(channel<B> ch, nint v)
+    where B : /* ~[3]int */ IArray<nint>, new()
+    where Bᴀ : IGoArrayDims
+{
+    ref var row = ref heap(GoArrayZero.Of<B, Bᴀ>(), out var Ꮡrow);
+    var p = Ꮡrow.at<nint>(2);
+    var chᴛ1 = ch;
+    switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
+    case 0 when chᴛ1.ꟷᐳ(out var rowᴛ1): {
+        global::go.golib.GoValueAssign.CopyInto(ref row, rowᴛ1);
+        break;
+    }}
+    p.Value = v;
+    return row[2];
+}
+
+partial struct tholder<B>
+    where B : /* ~[3]int */ IArray<nint>, new()
+{
+    internal nint n;
+    internal B row;
+}
+
+internal static @string holderWhole<B>(tholder<B> h, tholder<B> k, nint v)
+    where B : /* ~[3]int */ IArray<nint>, new()
+{
+    h = h.ΔClone();
+    k = k.ΔClone();
+
+    var s = h.row[..];
+    h.AssignFrom(k);
+    s[2] = v;
+    return fmt.Sprint(h);
+}
+
+internal static @string addrField<B>(tholder<B> hʗp, nint v)
+    where B : /* ~[3]int */ IArray<nint>, new()
+{
+    ref var h = ref heap(hʗp.ΔClone(), out var Ꮡh);
+
+    var q = Ꮡh.Ꮡrow.at<nint>(2);
+    q.Value = v;
+    return fmt.Sprint(h.ΔClone());
+}
+
+internal static void addrFieldPtr<B>(ж<tholder<B>> h, nint v)
+    where B : /* ~[3]int */ IArray<nint>, new()
+{
+    var q = h.Ꮡrow.at<nint>(2);
+    q.Value = v;
+}
+
+internal static @string addrSliceElem<B>(slice<B> ss, nint v)
+    where B : /* ~[3]int */ IArray<nint>, new()
+{
+    var q = Ꮡ(ss, 1).at<nint>(2);
+    q.Value = v;
+    return fmt.Sprint(ss);
+}
+
+internal static @string addrFieldOfElem<B>(slice<tholder<B>> hs, nint v)
+    where B : /* ~[3]int */ IArray<nint>, new()
+{
+    var q = Ꮡ(hs, 1).Ꮡrow.at<nint>(2);
+    q.Value = v;
+    return fmt.Sprint(hs);
+}
+
+internal static @string holderSwap<B>(tholder<B> h, tholder<B> k, nint v)
+    where B : /* ~[3]int */ IArray<nint>, new()
+{
+    h = h.ΔClone();
+    k = k.ΔClone();
+
+    var s = h.row[..];
+    (var hᴛ1, var kᴛ1) = (k.ΔClone(), h.ΔClone());
+    h.AssignFrom(hᴛ1);
+    k.AssignFrom(kᴛ1);
+    s[2] = v;
+    return fmt.Sprint(h, k);
+}
+
+partial struct tbox<T> {
+    internal T v;
+}
+
+internal static @string boxSwap<T>(tbox<T> a, tbox<T> b) {
+    a = a.ΔClone();
+    b = b.ΔClone();
+
+    (var aᴛ1, var bᴛ1) = (b.ΔClone(), a.ΔClone());
+    a.AssignFrom(aᴛ1);
+    b.AssignFrom(bᴛ1);
+    return fmt.Sprint(a, b);
+}
+
+internal static void setAt<B>(this ж<tholder<B>> Ꮡh, nint i, nint v)
+    where B : /* ~[3]int */ IArray<nint>, new()
+{
+    var q = Ꮡh.Ꮡrow.at<nint>(i);
+    q.Value = v;
+}
+
+partial struct towner<A>
+    where A : /* ~[2]go2cs/ArrayElementBoxReceiverWrites.outer */ IArray<outer>, new()
+{
+    internal A arr;
+}
+
+internal static void leafAt<A>(this ж<towner<A>> Ꮡo, nint i, nint v)
+    where A : /* ~[2]go2cs/ArrayElementBoxReceiverWrites.outer */ IArray<outer>, new()
+{
+    var q = Ꮡo.Ꮡarr.at<outer>(i).of(outer.Ꮡv);
+    q.Value = v;
+}
+
+internal static void deferred<A>(this ж<towner<A>> Ꮡo, nint i, nint v)
+    where A : /* ~[2]go2cs/ArrayElementBoxReceiverWrites.outer */ IArray<outer>, new() { GoFrame ᒐ = default; try
+{
+    defer(Ꮡo.Ꮡarr.at<outer>(i).of(outer.Ꮡinner).Set, v, ref ᒐ);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
 partial struct row3 /*[3]nint*/;
 partial struct rows2 /*[2]row3*/;
 
@@ -526,6 +722,33 @@ internal static partial void main() {
     fmt.Println("assign add:", assignAdd<array<array<nint>>, array<nint>, ᴀ2_3, ᴀ3>(407));
     fmt.Println("assign whole:", assignWhole<array<outer>, ᴀ2>(8));
     fmt.Println("assign concrete:", assignConcrete(9));
+    var z3 = array<nint>([1, 2, 3]);
+    fmt.Println("assign paren:", assignParen<array<array<nint>>, array<nint>, ᴀ2_3, ᴀ3>(10));
+    var (ᴛ10, ᴛ11) = assignRedeclare<array<nint>, ᴀ3>(z3, 11);
+    fmt.Println(ᴛ10, ᴛ11);
+    fmt.Println("assign range:", assignRange<array<array<nint>>, array<nint>, ᴀ3>(new array<nint>[]{z3.Clone(), z3.Clone()}.array(), 12));
+    fmt.Println("named one:", namedOne<array<nint>, ᴀ3>(z3, 13));
+    var (ᴛ12, ᴛ13) = namedTwo<array<nint>, ᴀ3>(z3, 14);
+    fmt.Println(ᴛ12, ᴛ13);
+    var ch3 = new channel<array<nint>>(1, ChanCargo.Of(null, new nint[] { 3 }));
+    ch3.ᐸꟷ(z3.Clone());
+    fmt.Println("assign select:", assignSelect<array<nint>, ᴀ3>(ch3, 15));
+    fmt.Println("holder whole:", holderWhole(new tholder<array<nint>>(n: 1, row: array<nint>([3, 0, 0])), new tholder<array<nint>>(n: 5, row: array<nint>([3, 0, 0])), 16));
+    fmt.Println("addr field:", addrField(new tholder<array<nint>>(row: array<nint>([0, 0, 0])), 17));
+    var hp3 = Ꮡ(new tholder<array<nint>>(row: array<nint>([0, 0, 0])));
+    addrFieldPtr(hp3, 18);
+    fmt.Println("addr field ptr:", hp3.Value);
+    hp3.setAt(1, 21);
+    fmt.Println("addr receiver:", hp3.Value);
+    var to = Ꮡ(new towner<array<outer>>(arr: array<outer>([new(), new()])));
+    to.leafAt(0, 22);
+    to.deferred(1, 23);
+    fmt.Println("addr receiver leaf:", to.arr[0].v, to.arr[1].v);
+    fmt.Println("holder swap:", holderSwap(new tholder<array<nint>>(n: 1, row: array<nint>([1, 1, 1])), new tholder<array<nint>>(n: 2, row: array<nint>([2, 2, 2])), 24));
+    fmt.Println("holder swap named:", holderSwap(new tholder<row3>(n: 1, row: new row3(new nint[]{1, 1, 1}.array())), new tholder<row3>(n: 2, row: new row3(new nint[]{2, 2, 2}.array())), 25));
+    fmt.Println("box swap:", boxSwap(new tbox<array<nint>>(array<nint>([1, 2])), new tbox<array<nint>>(array<nint>([3, 4]))), boxSwap(new tbox<@string>("a"), new tbox<@string>("b")));
+    fmt.Println("addr slice elem:", addrSliceElem(GoReflect.WithElemDims(new array<nint>[]{new nint[]{}.array(3), new nint[]{}.array(3)}.slice(), 3), 19));
+    fmt.Println("addr field of elem:", addrFieldOfElem(slice<tholder<array<nint>>>([new(row: array<nint>([0, 0, 0])), new(row: array<nint>([0, 0, 0]))]), 20));
 
     ah.at(arrs.Ꮡsh, 1).Ꮡmu.Lock();
     fmt.Println("one field:", !ah.at(arrs.Ꮡsh, 1).Ꮡmu.TryLock());

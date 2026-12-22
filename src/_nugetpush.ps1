@@ -13,22 +13,25 @@
 #   2. PUSH IT, as the NuGet client does: a PUT of the .nupkg as multipart form data to the PackagePublish endpoint
 #      the feed's service index names, with the trailing slash the client appends (measured: `dotnet nuget push`
 #      PUTs <@id>/). Pushing directly, rather than through `dotnet nuget push`, is what makes the Retry-After header
-#      readable: the client reports the status line and nothing else.
-#   3. ON A REFUSAL THAT NAMES A RETRY-AFTER (403 Quota Exceeded, 429, 503), WAIT IT OUT, printing the time the push
-#      resumes, then push the same package again. A 403 WITHOUT one (a bad or scoped-out API key) is final.
-#   4. A 409 means the version exists: pushed by an earlier run and not yet in the flat container (nuget.org indexes
-#      asynchronously). It counts as published, the same as --skip-duplicate.
+#      readable: the client reports the status line and nothing else. Only 201 and 202 mean the package was taken
+#      (https://learn.microsoft.com/nuget/api/package-publish-resource). The PUT follows no redirect, which would send
+#      the API key to another address.
+#   3. ON AN ANSWER THAT SAYS NOTHING ABOUT THE PACKAGE (a dropped connection, a 408, a 5xx, a 3xx, or a 2xx other than
+#      201 and 202), PUSH IT AGAIN, up to four more times with the pauses _nugetfeed.ps1 names. The first push may have
+#      been taken; then the repeat answers 409. The checks of step 1 are asked again by the same rule.
+#   4. WHERE A RETRY-AFTER COMES WITH ONE OF THOSE, OR WITH A 403 (Quota Exceeded) OR A 429, WAIT IT OUT instead,
+#      printing the time the push resumes, then push the same package again. A 403 WITHOUT one (a bad or scoped-out API
+#      key) is final.
+#   5. A 409 means the version exists: pushed by an earlier run, or by a PUT whose answer was lost, and not yet in the
+#      flat container (nuget.org indexes asynchronously). The push goes on, as with --skip-duplicate, but this is the
+#      feed's word and not a published package anyone has read, so it is counted apart from the ones step 1 found. The
+#      same push run again after the feed has indexed finds every package in step 1.
 # A source that is not http(s) is a folder feed, which has no index, no quota and no flat container; it keeps the
 # plain `dotnet nuget push --skip-duplicate`.
 
-Add-Type -AssemblyName System.Net.Http
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-
-# Windows PowerShell's .NET Framework may not offer TLS 1.2 by default, and nuget.org accepts nothing older.
-if ($PSVersionTable.PSEdition -ne 'Core') {
-    [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor [System.Net.SecurityProtocolType]::Tls12
-}
+. (Join-Path $PSScriptRoot '_nugetfeed.ps1')
 
 # go.lib and go.gen first: every other package depends on them. Last, the go2cs dotnet tool's go2cs package
 # (go2cs.<version>.nupkg), after the go2cs.<rid> packages it names. nuget.org indexes asynchronously, so the order is
@@ -128,8 +131,16 @@ function ConvertTo-GoNuGetNormalizedVersion([string]$Version) {
 }
 
 # The two endpoints a push needs, from the feed's v3 service index.
-function Get-GoNuGetServiceEndpoints([System.Net.Http.HttpClient]$Client, [string]$Source) {
-    $index = $Client.GetStringAsync($Source).GetAwaiter().GetResult() | ConvertFrom-Json
+function Get-GoNuGetServiceEndpoints([System.Net.Http.HttpClient]$Client, [string]$Source, [scriptblock]$Sleep = $script:GoNuGetFeedSleep) {
+    $response = Get-GoNuGetFeedResponse $Client $Source $Sleep
+
+    try {
+        if ([int]$response.StatusCode -ne 200) { throw "Cannot read the service index: $Source answered $([int]$response.StatusCode)" }
+        $index = $response.Content.ReadAsStringAsync().GetAwaiter().GetResult() | ConvertFrom-Json
+    }
+    finally {
+        $response.Dispose()
+    }
 
     $publish = @($index.resources | Where-Object { "$($_.'@type')" -like 'PackagePublish/*' }) | Select-Object -First 1
     $base = @($index.resources | Where-Object { "$($_.'@type')" -eq 'PackageBaseAddress/3.0.0' }) | Select-Object -First 1
@@ -141,11 +152,11 @@ function Get-GoNuGetServiceEndpoints([System.Net.Http.HttpClient]$Client, [strin
 }
 
 # Whether this exact id and version is on the feed: the flat container's .nuspec answers 200 or 404, and anything
-# else is not an answer.
-function Test-GoNuGetPackagePublished([System.Net.Http.HttpClient]$Client, [string]$FlatContainer, [string]$Id, [string]$Version) {
+# else is not an answer, so it is asked again (Get-GoNuGetFeedResponse).
+function Test-GoNuGetPackagePublished([System.Net.Http.HttpClient]$Client, [string]$FlatContainer, [string]$Id, [string]$Version, [scriptblock]$Sleep = $script:GoNuGetFeedSleep) {
     $id = $Id.ToLowerInvariant()
     $url = "$FlatContainer$id/$(ConvertTo-GoNuGetNormalizedVersion $Version)/$id.nuspec"
-    $response = $Client.GetAsync($url).GetAwaiter().GetResult()
+    $response = Get-GoNuGetFeedResponse $Client $url $Sleep
 
     try {
         $status = [int]$response.StatusCode
@@ -161,7 +172,8 @@ function Test-GoNuGetPackagePublished([System.Net.Http.HttpClient]$Client, [stri
 }
 
 # One PUT of one package. Returns the status, the reason phrase, the body, and the Retry-After in seconds when the
-# response carried one (as a header, or failing that as a "retry after N" in the body).
+# response carried one (as a header, or failing that as a "retry after N" in the body). A request that gets no answer is
+# status 0. Anything that fails before the request is sent throws.
 function Send-GoNuGetPackage([System.Net.Http.HttpClient]$Client, [string]$PublishUrl, [string]$ApiKey, [string]$Path) {
     $stream = [System.IO.File]::OpenRead($Path)
     $content = New-Object System.Net.Http.MultipartFormDataContent
@@ -176,7 +188,8 @@ function Send-GoNuGetPackage([System.Net.Http.HttpClient]$Client, [string]$Publi
         $request.Headers.Add('X-NuGet-Protocol-Version', '4.1.0')
         $request.Content = $content
 
-        $response = $Client.SendAsync($request).GetAwaiter().GetResult()
+        try { $response = $Client.SendAsync($request).GetAwaiter().GetResult() }
+        catch { return [pscustomobject]@{ Status = 0; Reason = "no answer: $($_.Exception.GetBaseException().Message)"; Body = ''; RetryAfterSeconds = $null } }
 
         try {
             $body = $response.Content.ReadAsStringAsync().GetAwaiter().GetResult()
@@ -210,19 +223,21 @@ function Send-GoNuGetPackage([System.Net.Http.HttpClient]$Client, [string]$Publi
 #   $result = Invoke-GoNuGetPush -Packages <FileInfo[]> -Source <v3 index URL or folder> -ApiKey <key> [-StopOnRateLimit]
 #
 # It pushes $Packages in the order given (Get-GoNuGetPushOrder puts go.lib and go.gen first) and returns
-# [pscustomobject]@{ Pushed; AlreadyPublished; Waits }. THE RESUME ENTRY POINT IS THE SAME CALL: a re-run skips every
-# package the feed already has, so it carries on where the last run stopped.
+# [pscustomobject]@{ Pushed; AlreadyPublished; ExistsNotListed; Waits }: AlreadyPublished counts the packages the flat
+# container has, ExistsNotListed the ones only a 409 vouches for. Get-GoNuGetPushSummary puts it into words. THE RESUME
+# ENTRY POINT IS THE SAME CALL: a re-run skips every package the feed already has, so it carries on where the last run
+# stopped.
 #
 # A refusal with a Retry-After is waited out by default. With -StopOnRateLimit it is not: the call throws at once,
 # naming the package, the counts so far and the UTC time to re-run, for a caller that would rather stop than block.
-# Every other refusal throws the same way, naming the package and how many were pushed before it.
+# Any other refusal throws the same way, naming the package and how many were pushed before it.
 # $Sleep is how a wait is spent; the selftest passes one that records instead of sleeping.
 function Invoke-GoNuGetPush {
     param(
         [Parameter(Mandatory)] [System.IO.FileInfo[]] $Packages,
         [Parameter(Mandatory)] [string] $Source,
         [Parameter(Mandatory)] [string] $ApiKey,
-        [scriptblock] $Sleep = { param([int]$Seconds) Start-Sleep -Seconds $Seconds },
+        [scriptblock] $Sleep = $script:GoNuGetFeedSleep,
         [int] $MaxWaitsPerPackage = 6,
         [switch] $StopOnRateLimit
     )
@@ -240,8 +255,12 @@ function Invoke-GoNuGetPush {
     $cgoPacks = @($Packages | Where-Object { (Test-GoNuGetCgoPackage $_.FullName) -and -not (Test-GoNuGetCgoA6Note $_.FullName) } | ForEach-Object { $_.Name })
     if ($cgoPacks.Count) { throw "REFUSED: $($cgoPacks -join ', ') $(if ($cgoPacks.Count -eq 1) { 'is a -Cgo pack' } else { 'are -Cgo packs' }) (its build/<id>.targets carries NUGETGOCGO001, or its lib/ holds reference assemblies beside runtimes/) whose go2cs/source-metadata.txt does not record the run-time target check (A6: no `"# a6: `" line), so its go.lib floor may not refuse its bindings at load; nothing was pushed" }
 
+    # HttpClient refuses such a key only as the request is sent, where it would read as a feed that does not answer.
+    if ($ApiKey -match '[^\x20-\x7e]') { throw 'REFUSED: the API key holds a character a request header cannot carry (a line break, a tab or a non-ASCII character); nothing was pushed' }
+
     $pushed = 0
     $published = 0
+    $exists = 0
     $waits = 0
     $total = $Packages.Count
 
@@ -252,14 +271,20 @@ function Invoke-GoNuGetPush {
             $pushed++
         }
 
-        return [pscustomobject]@{ Pushed = $pushed; AlreadyPublished = 0; Waits = 0 }
+        return [pscustomobject]@{ Pushed = $pushed; AlreadyPublished = 0; ExistsNotListed = 0; Waits = 0 }
     }
 
     $client = New-Object System.Net.Http.HttpClient
     $client.Timeout = [TimeSpan]::FromMinutes(10)
 
+    # A followed redirect repeats the PUT, API key included, at whatever address the answer names.
+    $putHandler = New-Object System.Net.Http.HttpClientHandler
+    $putHandler.AllowAutoRedirect = $false
+    $putClient = New-Object System.Net.Http.HttpClient($putHandler)
+    $putClient.Timeout = $client.Timeout
+
     try {
-        $endpoints = Get-GoNuGetServiceEndpoints $client $Source
+        $endpoints = Get-GoNuGetServiceEndpoints $client $Source $Sleep
         $n = 0
 
         foreach ($package in $Packages) {
@@ -267,36 +292,55 @@ function Invoke-GoNuGetPush {
             $identity = Get-GoNuGetPackageIdentity $package.FullName
             $label = "[$n/$total] $($identity.Id) $($identity.Version)"
 
-            if (Test-GoNuGetPackagePublished $client $endpoints.FlatContainer $identity.Id $identity.Version) {
+            if (Test-GoNuGetPackagePublished $client $endpoints.FlatContainer $identity.Id $identity.Version $Sleep) {
                 Write-Host "  $label  already published -- skipped"
                 $published++
                 continue
             }
 
             $waited = 0
+            $repeated = 0
 
             while ($true) {
-                $result = Send-GoNuGetPackage $client $endpoints.Publish $ApiKey $package.FullName
+                $canRepeat = $repeated -lt $script:GoNuGetFeedRetryPauses.Count
 
-                if ($result.Status -ge 200 -and $result.Status -lt 300) {
+                try {
+                    $result = Send-GoNuGetPackage $putClient $endpoints.Publish $ApiKey $package.FullName
+                }
+                catch {
+                    throw "push of $($identity.Id) $($identity.Version) could not be sent ($($_.Exception.GetBaseException().Message)) after $pushed pushed, $published already on the feed and $exists existing but not listed, of $total; re-run to resume (published packages are skipped)"
+                }
+
+                # Neither taken nor refused: the answer does not judge the package, so ask again.
+                $unjudged = $result.Status -eq 408 -or $result.Status -ge 500 -or ($result.Status -lt 400 -and $result.Status -notin 201, 202)
+
+                if ($unjudged -and $canRepeat -and $null -eq $result.RetryAfterSeconds) {
+                    $pause = $script:GoNuGetFeedRetryPauses[$repeated]
+                    Write-Host "  $label  $($result.Status) $($result.Reason); pushing it again in $pause s" -ForegroundColor Yellow
+                    & $Sleep $pause
+                    $repeated++
+                    continue
+                }
+
+                if ($result.Status -in 201, 202) {
                     Write-Host "  $label  pushed"
                     $pushed++
                     break
                 }
 
                 if ($result.Status -eq 409) {
-                    Write-Host "  $label  already on the feed (409) -- skipped"
-                    $published++
+                    Write-Host "  $label  exists, not listed yet (409) -- skipped"
+                    $exists++
                     break
                 }
 
-                if (($result.Status -in @(403, 429, 503)) -and ($null -ne $result.RetryAfterSeconds) -and ($waited -lt $MaxWaitsPerPackage)) {
+                if (($unjudged -or $result.Status -in 403, 429) -and ($null -ne $result.RetryAfterSeconds) -and ($waited -lt $MaxWaitsPerPackage)) {
                     $seconds = [int][math]::Max(1, $result.RetryAfterSeconds)
                     $resume = [DateTime]::UtcNow.AddSeconds($seconds).ToString('yyyy-MM-dd HH:mm:ss')
 
                     if ($StopOnRateLimit) {
                         throw ("push of $($identity.Id) $($identity.Version) rate-limited ($($result.Status) $($result.Reason), Retry-After $seconds s) " +
-                            "after $pushed pushed and $published already published of $total; stopped. Resume at $resume UTC by re-running " +
+                            "after $pushed pushed, $published already on the feed and $exists existing but not listed, of $total; stopped. Resume at $resume UTC by re-running " +
                             "the same push (published packages are skipped)")
                     }
 
@@ -312,13 +356,30 @@ function Invoke-GoNuGetPush {
                 if ($null -ne $result.RetryAfterSeconds) { $detail += ", Retry-After $($result.RetryAfterSeconds) s after $waited wait(s) on this package" }
                 if ($result.Body) { $detail += ": $($result.Body.Trim())" }
 
-                throw "push of $($identity.Id) $($identity.Version) refused ($detail) after $pushed pushed and $published already published of $total; re-run to resume (published packages are skipped)"
+                throw "push of $($identity.Id) $($identity.Version) refused ($detail) after $pushed pushed, $published already on the feed and $exists existing but not listed, of $total; re-run to resume (published packages are skipped)"
             }
         }
     }
     finally {
         $client.Dispose()
+        $putClient.Dispose()
     }
 
-    [pscustomobject]@{ Pushed = $pushed; AlreadyPublished = $published; Waits = $waits }
+    [pscustomobject]@{ Pushed = $pushed; AlreadyPublished = $published; ExistsNotListed = $exists; Waits = $waits }
+}
+
+# The result of Invoke-GoNuGetPush in words, for the caller's last lines: the counts, and the run that proves them. $Again
+# is the caller's own command for pushing the same packages again. A folder feed is asked nothing, so it proves nothing.
+function Get-GoNuGetPushSummary([pscustomobject]$Result, [string]$Source, [string]$Again) {
+    "pushed: $($Result.Pushed); already on the feed: $($Result.AlreadyPublished); exists, not listed yet (409): $($Result.ExistsNotListed); rate-limit waits: $($Result.Waits)"
+
+    if ($Source -notmatch '^(?i)https?://') { return }
+
+    if ($Result.Pushed + $Result.ExistsNotListed) {
+        "The feed has taken these and not yet shown them. Once it has indexed them, run $Again once more:"
+        "it should read 'pushed: 0' and 'exists, not listed yet (409): 0'."
+    }
+    else {
+        'Every package is on the feed.'
+    }
 }
