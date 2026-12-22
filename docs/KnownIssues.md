@@ -2308,64 +2308,6 @@ only calls the methods. Otherwise, give the function a type of your own package:
      linux, `type Keyed interface { comparable; String() string }` against time.Duration: CS0315 at the call. With
      `type seconds time.Duration` and a `String` method in the program all four build and equal Go. Pin: the same test. -->
 
-## A generic type that embeds another package's struct does not build in three forms {#a-generic-type-that-embeds-another-packages-struct-does-not-build-in-three-forms}
-
-**Symptom.** A generic type gets the methods an interface needs from an embedded struct of another package, and the
-converted project fails to build. The three forms below use this package:
-
-```go
-package lib
-
-type Marked interface{ Open() int }
-type Base struct{ Sum int }
-
-func (b *Base) Open() int { return b.Sum }
-
-func Use(m Marked) int       { return m.Open() }
-func Walk[T Marked](v T) int { return v.Open() }
-```
-
-- **The struct is embedded by value** and the pointer is converted to the interface (CS0411):
-
-  ```go
-  type box[E any] struct {
-  	lib.Base
-  	item E
-  }
-
-  func main() { fmt.Println(lib.Use(&box[string]{})) }
-  ```
-
-- **The generic type is in a third package**, embeds a pointer, and its value is converted to the interface (CS1929):
-
-  ```go
-  // package mid
-  type Crate[E any] struct {
-  	*lib.Base
-  	Item E
-  }
-
-  // package main
-  func main() { fmt.Println(lib.Use(mid.Crate[int]{Base: &lib.Base{}})) }
-  ```
-
-- **The type embeds a pointer** and its pointer is the type argument of a generic function (CS7036):
-
-  ```go
-  type box[E any] struct {
-  	*lib.Base
-  	item E
-  }
-
-  func main() { fmt.Println(lib.Walk(&box[string]{Base: &lib.Base{}})) }
-  ```
-
-**Workaround.** Embed `*lib.Base` in a type that is not generic: `type box struct { *lib.Base; item string }`. It
-converts to the interface and serves as the type argument, by value and by pointer.
-<!-- 2026-12-22 (P1, COORD 20261222T155053Z: one entry, the cure after the release). Built on linux at the
-     claude/p1-generic-constraint-forms tip: CS0411, CS1929 and CS7036, one error each, and the workaround program equals
-     go run. -->
-
 ## A few generic shapes declared inside a function do not build {#a-few-generic-shapes-declared-inside-a-function-do-not-build}
 
 **Symptom.** The converted package fails to build (CS0246, CS1503, CS1061 or CS0029) at one of these Go shapes:
@@ -4626,6 +4568,34 @@ needs, one type for each instantiation: `type realTag struct{ r clock.Real }` wi
      CS0548, CS0708): the by-value half was cured by VALUE-ADAPTER-CLOSED-GENERIC below, the numbering came after it. The
      workaround program equals go run there. -->
 
+## With go2cs 1.26.11.1 or earlier, a generic type does not have the methods of another package's struct that it embeds {#a-generic-type-that-embeds-another-packages-struct-does-not-build-in-three-forms}
+
+**Symptom.** With `type box[E any] struct { lib.Base; item E }`, where `lib.Base` has a `String` method, the program runs
+with no message and differs from Go: `fmt.Println(b)` prints the fields, `any(b).(fmt.Stringer)` is false, and `reflect`
+finds no methods. An embedded `time.Time` or `sync.Mutex` behaves the same way. A direct call, `b.String()`, is right.
+Where the program needs the methods to build, the converted project fails to build:
+
+- a pointer to the type is converted to an interface that the embedded struct's methods satisfy,
+  `lib.Use(&box[string]{})` (CS0411);
+- the generic type is in a third package, embeds a pointer (`*lib.Base`), and its value is converted to the interface
+  (CS1929);
+- the type embeds a pointer, and its pointer is the type argument of a generic function, `lib.Walk(&box[string]{…})`
+  with `func Walk[T Marked](v T) int` (CS7036).
+
+**Cause.** A struct gets the methods it promotes from another package from the C# source generator, which left them out
+for a generic struct.
+
+**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it.
+
+**Workaround on 1.26.11.1.** Embed the struct in a type that is not generic, `type box struct { *lib.Base; item string }`,
+or declare the methods the program needs on the generic type: `func (b box[E]) String() string { return b.Base.String() }`.
+<!-- 2026-12-22 (P1, COORD 20261222T155053Z, then 20261222T210705Z): the three build forms were an open entry here, measured
+     at the claude/p1-generic-constraint-forms tip (CS0411, CS1929, CS7036). Cured by P2's
+     claude/p2-generic-struct-foreign-methods 0168131984 (EmitCrossPackage in StructTypeTemplate.cs), and moved here with
+     its id. Measured at a9131cf867, linux: the three forms, and a probe of String, Error, time.Time, sync.Locker through an
+     embedded sync.Mutex and NumMethod, equal go run; at 602fe9e55f, without that seat, each of them differs. Held by the
+     behavioral row XpkgPromotedMethodSet (levels.go) and GenTests CrossPackagePromotedForwarderTests. -->
+
 ## With go2cs 1.26.11.1 or earlier, two instantiations of one generic type, converted to one instantiation of a generic interface, do not build {#two-instantiations-of-one-generic-type-converted-to-one-instantiation-of-a-generic-interface-do-not-build}
 
 **Symptom.** A package converts pointers to two instantiations of another package's generic type to one instantiation
@@ -5412,6 +5382,45 @@ one C# assignment, `(p.Value, y) = (y, (p.Value));`.
      on 3f7dca663b: nine of thirteen lines wrong). The nuget-1.26.11.1 converter writes the same two statements. Cured in
      parenTargets.go. Held by the row ParenthesizedTargets (values and panics beside go run) and by
      TestAParenthesizedTargetEmitsAsThePlainOne. -->
+
+## With go2cs 1.26.11.1 or earlier, a `:=` that reuses a variable can give a later expression its new value {#with-go2cs-126111-or-earlier-a-define-that-reuses-a-variable-stores-too-early}
+
+**Symptom.** In `x, y := next(), next()`, where `x` already exists and `next` is a func literal that counts `x` up, Go
+gives `1 2` and the converted program gives `2 2`. In `x, a := 40, *p`, where `p` is `&x`, `a` is 40 and not the old
+value. The program builds and nothing reports it. It takes a `:=` that declares at least one new variable and reuses
+another, and a later expression on its right that reaches the reused variable without naming it: through a call, a receive,
+a pointer to the variable or to a field of it, or a slice of its array (`view[1]`, `string(view)`,
+`append([]byte(nil), view...)`).
+
+**Cause.** The converter wrote one C# statement for each variable, so the first was stored before the later expression
+was evaluated. A later expression that names the reused variable was always right.
+
+**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it. Such a `:=` is one C# assignment, `(x, nint y) = (next(), next());`,
+which evaluates the whole right side first.
+
+**Workaround on 1.26.11.1.** Give the results new names, then assign: `a, b := next(), next()`, then `x = a`.
+<!-- 2026-12-22 (P1). Found by C5 and P3; cured by claude/c5-assign-deref-order and its first part, and by
+     claude/p1-order-and-address (fields, append and copy, type parameters): src/go2cs/assignStoreOrder.go, row
+     AssignmentStoreOrder, TestAssignStoreOrderForms. The nuget-1.26.11.1 converter writes one statement per variable for
+     each form above (read from its emission), and the workaround in Go's order. -->
+
+## With go2cs 1.26.11.1 or earlier, a store to a variable of a dot-imported package is lost {#with-go2cs-126111-or-earlier-a-store-to-a-dot-imported-variable-is-lost}
+
+**Symptom.** With `import . "example.com/app/lib"` and a variable `Count` of that package, `Count = 5` leaves `lib`'s
+variable unchanged, and so does a write through its address, `p := &Count; *p = 5`. The program builds and nothing
+reports it. `Count += 2`, or an assignment beside a second use of the name, stops the build (CS0841 or CS1002).
+
+**Cause.** The converter took the name for a new variable and declared one, and the address was that of a copy.
+
+**Fix.** Fixed in go2cs 1.26.12.1; re-convert with it. The address of a variable whose type is a pointer or an interface
+[is still a copy](#writes-through-the-address-of-another-packages-pointer-or-interface-variable-are-lost), as it is for
+`lib.Count`.
+
+**Workaround on 1.26.11.1.** Import the package by its name and write `lib.Count = 5` and `&lib.Count`.
+<!-- 2026-12-22 (P1). Cured by claude/c5-dot-import-assign (the assignment) and claude/p1-order-and-address (the address):
+     isBoxedVarOfOtherPackage in src/go2cs/globalAddressOperations.go, row DotImportVariableAssign. The nuget-1.26.11.1
+     converter writes `nint Count = 5;` and `var p = Ꮡ(Count);` for the two programs, and `lib.Count = 6;` and
+     `lib.ᏑCount` for the workaround (read from its emission). -->
 
 ## With go2cs 1.26.11.1 or earlier, an untyped constant shifted into a named integer type wraps its count {#with-go2cs-126111-or-earlier-an-untyped-constant-shifted-into-a-named-integer-type-wraps-its-count}
 

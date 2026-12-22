@@ -895,3 +895,16 @@
   so two of its disclosures are gone.
   <!-- converter convCallExpr.go reinterpretManagedEmission; unsafe.Pointer.OfWordValue. Behavioral rows UnsafePointerWordRead,
        AtlasNamedRefusals; reflect 451 + 15 on windows, linux-x64, linux-arm64, osx-x64 and osx-arm64. -->
+- SEAT claude/p1-order-and-address — **Fixed: a `:=` that reuses a variable could give a later expression its new
+  value.** `x, y := next(), next()`, where `next` counts the reused `x` up, gave `2 2` for Go's `1 2`, and `x, a := 40, *p`
+  with `p := &x` gave `a` the 40. The same holds for a pointer to a field of the variable, a slice of its array, `append`
+  and `copy`, and inside a generic function. Such a statement now evaluates its whole right side before it stores
+  ([Known issues](KnownIssues.md#with-go2cs-126111-or-earlier-a-define-that-reuses-a-variable-stores-too-early)).
+  <!-- src/go2cs/assignStoreOrder.go; row AssignmentStoreOrder, TestAssignStoreOrderForms. C5's seats
+       claude/c5-assign-deref-order and the one before it hold the first half. -->
+- SEAT claude/p1-order-and-address — **Fixed: a store to a variable of a dot-imported package was lost.** `Count = 5`
+  declared a new variable, and `p := &Count` pointed to a copy. Both reach the imported package's variable now, as
+  `lib.Count` always did
+  ([Known issues](KnownIssues.md#with-go2cs-126111-or-earlier-a-store-to-a-dot-imported-variable-is-lost)).
+  <!-- src/go2cs/globalAddressOperations.go isBoxedVarOfOtherPackage and C5's claude/c5-dot-import-assign; row
+       DotImportVariableAssign. -->
