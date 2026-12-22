@@ -3310,16 +3310,17 @@ Limits:
 - **A map under a slice, an array, a channel or another map's value** keeps the old answer
   (`reflect.TypeFor[[]map[[2]int]bool]().Elem().Key()` refuses by name): those descriptors carry no key cargo,
   and giving them one would make `TypeFor` and `TypeOf` of the same slice type two descriptors.
-- **A nil map behind a pointer the program made** has no store to record on: the address of a nil map (`&m` for
-  `var m map[[2]int]bool`) and `new(map[[2]int]bool)` refuse by name. A box `reflect.New` made carries the key's
-  lengths itself, as above.
+- **A nil map behind a pointer the program made** has no store to record on, so the pointer carries the lengths
+  where it enters `any`: `Ꮡm.OrTypedNilKeyDims([2L])` for the address of a nil map and `q.OrTypedNilKeyDims([2L])`
+  for a variable `q := new(map[[2]int]bool)`. The call written in place, `reflect.TypeOf(new(map[[2]int]bool))`,
+  is passed bare and refuses by name. A box `reflect.New` made carries the key's lengths itself, as above.
 - **A defined map type** (`type M map[[2]int32]bool`) carries no key lengths on its declaration, so
   `reflect.TypeFor[*M]().Elem().Key()`, and even `reflect.TypeOf(M{}).Key()`, refuse by name.
 
 Guarded by: `ReflectArrayDimsCarriers` (output-compared with `go run`: TypeFor, a conversion, a declared nil, a
 nil and a live field, `TypeOf(&m)`, identity against `TypeOf(make(…))` and `MapOf`, and guard sections for a
 non-empty interface over an array, a defined pointer type `type P *[4]int` and pointers to arrays converted from
-`unsafe.Pointer`), the GolibTests `MapKeyDimsCarrierTests` (with pinned arms for the nil-map limits), and the unit
+`unsafe.Pointer`), the GolibTests `MapKeyDimsCarrierTests` (with the nil map behind an address and behind `new`), and the unit
 tests `TestNilArrayPtrKeyDimsReachesTheFirstMapThroughPointers` and `TestTypeForCarriesArrayDimsPredicate`.
 <!-- Seat claude/p2-dims-followon (P2-DIMS-FOLLOWON step 1), on b53e211ee3 + i9 G2 d3cd00b55d. COORD ruling
      2026-12-08T05:45Z (plan) and 06:32Z (design approved). Red control: the row converted at 6983c808c9 reads 13

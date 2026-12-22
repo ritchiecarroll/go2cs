@@ -2407,7 +2407,9 @@ rather than answer 0. These types carry no length:
 - the key or element of a nil map of arrays taken from its value by the same routes, `reflect.TypeOf(v).Elem()`
   for a nil `map[string][4]int` passed as `v T`;
 - the key of a map with an array key reached through a slice, an array, a channel or another map's value,
-  `reflect.TypeFor[[]map[[2]int]bool]().Elem().Key()`, and the key of the nil map `new(map[[2]int]bool)` makes;
+  `reflect.TypeFor[[]map[[2]int]bool]().Elem().Key()`, and the key of
+  the nil map `new(map[[2]int]bool)` makes, read in the same expression, `reflect.TypeOf(new(map[[2]int]bool))`
+  (through a variable, `q := new(map[[2]int]bool)`, `reflect.TypeOf(q)` answers);
 - the inner array of an array whose elements are slices or maps, taken from a value or an address,
   `reflect.TypeOf(&a).Elem().Elem().Elem()` for `var a [2][][3]int`;
 - the key under a nil defined pointer to a map with an array key, `reflect.TypeOf(pm).Elem().Key()` for `var pm PM`
@@ -2606,7 +2608,10 @@ to `any` itself rather than through a type parameter. To send a nil slice of arr
      TypeFor[M], a6 TypeOf(&dm) and a7 TypeOf(M{}) read 2 at the restack. Three lines still refuse, each under a
      bullet: a1 `&m` of a nil unnamed map and a2 `new(map[[2]int32]bool)` under the NIL-map-behind-a-pointer bullet,
      and a5 the nil PM under the narrowed bullet. The pin, renamed TestDefinedPointerToMapCarriesNoKeyLengthsYet,
-     keeps PM's declaration and takes M's stamp as its control. -->
+     keeps PM's declaration and takes M's stamp as its control.
+     2026-12-22 (C3, claude/c3-nil-slice-array-length): the address of a nil map and a variable holding
+     `new(map[[2]int]bool)` answer, since the pointer names the lengths where it enters any; the two GolibTests arms
+     flipped. Measured with a probe against go run: only `reflect.TypeOf(new(map[[2]int]bool))` still refuses. -->
 <!-- P2-DIMS-FOLLOWON E1, 2026-12-08 (COORD rulings 2026-12-08T08:55Z and 09:42Z, i9's reflect2 probe table relayed
      08:38Z): reflect.New of a type whose zero value cannot say its array lengths -- a nil slice, map, pointer or
      channel -- mints a box that carries them (GoReflect.NewPointerBox with dims, an ArrayDimsBox with key dims), and the
