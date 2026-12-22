@@ -11,6 +11,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
 using static go.builtin;
 using @unsafe = go.unsafe_package;
+using P = GolibTests.NamedUnsafePointerKindTests.kind_package.P;
 
 namespace GolibTests;
 
@@ -22,21 +23,25 @@ namespace GolibTests;
 [TestClass]
 public unsafe class NamedUnsafePointerKindTests
 {
-    // go2cs-gen's shape for `type P unsafe.Pointer`.
-    [GoType("global::go.unsafe_package.Pointer")]
-    public readonly struct P(@unsafe.Pointer value)
+    // Inside a package class, where a converted type is: a panic reads such a type as Go's.
+    public static class kind_package
     {
-        private readonly @unsafe.Pointer m_value = value;
+        // go2cs-gen's shape for `type P unsafe.Pointer`.
+        [GoType("global::go.unsafe_package.Pointer")]
+        public readonly struct P(@unsafe.Pointer value)
+        {
+            private readonly @unsafe.Pointer m_value = value;
 
-        public @unsafe.Pointer Value => m_value;
+            public @unsafe.Pointer Value => m_value;
 
-        public static bool operator ==(P value, NilType _) => value.m_value == nil;
+            public static bool operator ==(P value, NilType _) => value.m_value == nil;
 
-        public static bool operator !=(P value, NilType nilValue) => !(value == nilValue);
+            public static bool operator !=(P value, NilType nilValue) => !(value == nilValue);
 
-        public override bool Equals(object? obj) => obj is P other && other.m_value == m_value;
+            public override bool Equals(object? obj) => obj is P other && other.m_value == m_value;
 
-        public override int GetHashCode() => m_value is null ? 0 : m_value.GetHashCode();
+            public override int GetHashCode() => m_value is null ? 0 : m_value.GetHashCode();
+        }
     }
 
     // The same storage under a struct type: `type S struct{ U unsafe.Pointer }`.
@@ -66,16 +71,29 @@ public unsafe class NamedUnsafePointerKindTests
     }
 
     [TestMethod]
-    public void AReadOfOneOutOfNativeMemoryIsRefusedByName()
+    public void OneReadWholeOverGoStorageOfAnotherTypeIsRefusedByName()
     {
-        // The word is 0, so that a missing floor reads null and not a made-up reference.
+        // The words are 0, so that a missing floor reads nil and not a made-up reference.
+        ж<array<uint32>> source = builtin.Ꮡ(new array<uint32>(16));
+        ж<P> view = source.Reinterpret<array<uint32>, P>();
+
+        Assert.IsInstanceOfType(view, typeof(NativeBox<P>), "precondition: the address route, or this arm measures another route");
+
+        PanicException read = Assert.ThrowsException<PanicException>(() => { P value = view.Value; GC.KeepAlive(value.Value); });
+        StringAssert.Contains(read.Message, "holds managed references");
+
+        Assert.ThrowsException<PanicException>(() => view.Value = new P(@unsafe.Pointer.FromBox(Ꮡ(1))));
+        GC.KeepAlive(source);
+    }
+
+    [TestMethod]
+    public void OneReadByValueOutOfNativeMemoryIsRefused()
+    {
         nuint memory = (nuint)NativeMemory.AllocZeroed(64);
 
         try
         {
-            PanicException panic = Assert.ThrowsException<PanicException>(() => { P read = new NativeBox<P>(memory).Value; GC.KeepAlive(read.Value); });
-
-            StringAssert.Contains(panic.Message, "a managed reference where Go stores words");
+            Assert.ThrowsException<PanicException>(() => { P value = ~new NativeBox<P>(memory); GC.KeepAlive(value.Value); });
         }
         finally
         {
@@ -139,14 +157,18 @@ public unsafe class NamedUnsafePointerKindTests
     [TestMethod]
     public void AWordOfACStructDecodesToOneOverTheSameAddress()
     {
-        nuint word = 0x10000;
+        System.Reflection.MethodInfo decode = typeof(ManagedPointerTokens).Assembly.GetType("go.golib.CgoPointerWords", throwOnError: true)!
+            .GetMethod("DecodeWord", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
 
-        object? decoded = CgoPointerWords.DecodeWord(typeof(P), (byte*)&word, overGoMemory: false);
+        nuint word = 0x10000;
+        object at = System.Reflection.Pointer.Box(&word, typeof(byte*));
+
+        object? decoded = decode.Invoke(null, [typeof(P), at, false]);
 
         Assert.IsInstanceOfType(decoded, typeof(P));
         Assert.AreEqual(word, (nuint)(uintptr)((P)decoded!).Value);
 
         word = 0;
-        Assert.IsNull(CgoPointerWords.DecodeWord(typeof(P), (byte*)&word, overGoMemory: false), "0 is nil");
+        Assert.IsNull(decode.Invoke(null, [typeof(P), at, false]), "0 is nil");
     }
 }
