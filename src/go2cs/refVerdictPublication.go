@@ -402,7 +402,13 @@ func applyRefVerdictSection(packageInfoLines []string, records []string, mergeEx
 func applyRecordSection(packageInfoLines []string, records []string, mergeExisting bool, spec recordSection) []string {
 	merged := hashset.HashSet[string]{}
 
+	// A record can be rendered before the conversion knows which spelling the file takes, so the new records are
+	// respelled here as the kept ones are.
 	for _, record := range records {
+		if spec.respell != nil {
+			record = spec.respell(record)
+		}
+
 		merged.Add(record)
 	}
 

@@ -136,22 +136,33 @@ func TestInlineArrayStampSectionMergesSpellings(t *testing.T) {
 		return "[assembly: " + rootAttributeName("golib."+name, false) + "(" + arguments + ")]"
 	}
 
-	write := func(lines []string, merge bool) []string {
-		return applyRecordSection(lines, []string{record("GoInlineArrayKeys", `2, "0123456789abcdef"`), record("GoInlineArrayType", `"A"`)}, merge, inlineArraysSection)
+	records := func() []string {
+		return []string{record("GoInlineArrayKeys", `2, "0123456789abcdef"`), record("GoInlineArrayType", `"A"`)}
 	}
+
+	write := func(lines []string, merge bool) []string { return applyRecordSection(lines, records(), merge, inlineArraysSection) }
 
 	closure := func(shadowed bool) { packageChildNamespaces = map[string]bool{"go.go": shadowed} }
 	base := []string{"// <ImplicitConversions>", "// </ImplicitConversions>", "", "namespace go;"}
 
-	for _, testsShadowed := range []bool{true, false} {
+	// early: the tests variant renders its records before its import closure is known, so in production's spelling.
+	for _, arm := range []struct{ testsShadowed, early bool }{{true, false}, {false, false}, {true, true}, {false, true}} {
+		testsShadowed := arm.testsShadowed
 		closure(!testsShadowed)
 		lines := write(slices.Clone(base), false)
+		rendered := records()
+
+		if !arm.early {
+			closure(testsShadowed)
+			rendered = records()
+		}
+
 		closure(testsShadowed)
-		text := strings.Join(write(lines, true), "\n")
+		text := strings.Join(applyRecordSection(lines, rendered, true, inlineArraysSection), "\n")
 
 		for _, name := range []string{"GoInlineArrayKeys(", "GoInlineArrayType("} {
 			if count := strings.Count(text, "[assembly: "+rootAttributeName("golib."+name, false)); count != 1 || strings.Count(text, "."+name) != 1 {
-				t.Errorf("tests shadowed %v: %s is not written once, in this conversion's spelling:\n%s", testsShadowed, name, text)
+				t.Errorf("tests shadowed %v, rendered early %v: %s is not written once, in this conversion's spelling:\n%s", testsShadowed, arm.early, name, text)
 			}
 		}
 	}
