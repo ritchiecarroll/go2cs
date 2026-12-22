@@ -70,8 +70,8 @@ internal static partial void main() {
     var recv = new /*<-*/channel<nint>(2, GoChanDir.Recv);
     var both = new channel<nint>(0);
 
-    describe("make chan<-", reflect.TypeOf(send));
-    describe("make <-chan", reflect.TypeOf(recv));
+    describe("make chan<-", reflect.TypeOf(send.AsSendOnly()));
+    describe("make <-chan", reflect.TypeOf(recv.AsRecvOnly()));
     describe("make chan", reflect.TypeOf(both));
 
     var ps = Ꮡ(channel/*<-*/<@string>.SendOnly);
@@ -87,8 +87,8 @@ internal static partial void main() {
         fmt.Printf("field %s: %v | dir=%v\n"u8, f.Name, f.Type, f.Type.ChanDir());
     }
 
-    var st = reflect.TypeOf(send);
-    var rt = reflect.TypeOf(recv);
+    var st = reflect.TypeOf(send.AsSendOnly());
+    var rt = reflect.TypeOf(recv.AsRecvOnly());
     fmt.Printf("zero: %T | %T\n"u8, reflect.Zero(st).Interface(), reflect.Zero(rt).Interface());
     fmt.Printf("new elem: %T | %v\n"u8, reflect.New(st).Elem().Interface(), reflect.New(rt).Type());
 
@@ -145,11 +145,11 @@ internal static partial void main() {
 
     var sendʗ1 = send;
     fmt.Println("recv on send-only:", recovered([GoFunc("main.func2")] () => {
-        reflect.ValueOf(sendʗ1).Recv();
+        reflect.ValueOf(sendʗ1.AsSendOnly()).Recv();
     }));
     var recvʗ1 = recv;
     fmt.Println("send on recv-only:", recovered([GoFunc("main.func3")] () => {
-        reflect.ValueOf(recvʗ1).Send(reflect.ValueOf((nint)1));
+        reflect.ValueOf(recvʗ1.AsRecvOnly()).Send(reflect.ValueOf((nint)1));
     }));
 }
 

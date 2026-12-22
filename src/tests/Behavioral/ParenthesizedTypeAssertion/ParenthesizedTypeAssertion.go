@@ -73,4 +73,6 @@ func main() {
 	for _, x := range []interface{}{point{1, 1}, []int{1}, "s"} {
 		fmt.Println("kind:", kind(x))
 	}
+
+	sameNames()
 }

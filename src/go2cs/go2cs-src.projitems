@@ -85,6 +85,7 @@
     <None Include="$(MSBuildThisFileDirectory)arrayPointerDoorUnionElement_test.go" />
     <None Include="$(MSBuildThisFileDirectory)arrayPointerElementDoor.go" />
     <None Include="$(MSBuildThisFileDirectory)arrayPointerElementDoor_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)arrayPointerConversion.go" />
     <None Include="$(MSBuildThisFileDirectory)arrayPointerViewDoor.go" />
     <None Include="$(MSBuildThisFileDirectory)arrayPointerViewDoor_test.go" />
     <None Include="$(MSBuildThisFileDirectory)asmForwardBodies.go" />
@@ -224,6 +225,7 @@
     <None Include="$(MSBuildThisFileDirectory)chainedCallScaling_test.go" />
     <None Include="$(MSBuildThisFileDirectory)chanDirComment_test.go" />
     <None Include="$(MSBuildThisFileDirectory)chanDirectionCargo.go" />
+    <None Include="$(MSBuildThisFileDirectory)chanTypeAssert_test.go" />
     <None Include="$(MSBuildThisFileDirectory)chanTypeParamGapsPin_test.go" />
     <None Include="$(MSBuildThisFileDirectory)childEnvGo2CSPath_test.go" />
     <None Include="$(MSBuildThisFileDirectory)classicPartialFlavours_test.go" />
@@ -247,6 +249,7 @@
     <None Include="$(MSBuildThisFileDirectory)compositeLitBlankLines_test.go" />
     <None Include="$(MSBuildThisFileDirectory)compositeLitComments_test.go" />
     <None Include="$(MSBuildThisFileDirectory)compoundShiftGuard_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)constExprTypeAndValue_test.go" />
     <None Include="$(MSBuildThisFileDirectory)constraintAlias_test.go" />
     <None Include="$(MSBuildThisFileDirectory)commandLineOptions.go" />
     <None Include="$(MSBuildThisFileDirectory)commentParityUtf8_test.go" />
