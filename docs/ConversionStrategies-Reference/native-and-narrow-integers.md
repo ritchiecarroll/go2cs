@@ -187,14 +187,14 @@ argument, a field, an element or a key, a channel send), a type-parameter argume
 comparison with an interface, and a `switch` between an interface and a constant case. There it boxed and
 inferred as `int32`. Those slots cast the expression, and every other slot keeps the Go text:
 
-<!-- source: src/tests/Behavioral/ConstExprTypeSlots/main.go:58-59, 62, 161 -->
+<!-- source: src/tests/Behavioral/ConstExprTypeSlots/main.go:58-59, 62, 189 -->
 ```go
 show("a1", any(uint8(3)+1))
 fmt.Println("a2", gen(uint16(1)+1))
 show("a5", u8+1)
 fmt.Println("f14", x8 == u8+1, any(x8) == any(u8+1), x8+(u8+1), x8<<(u8+1), []int{1, 2, 3, 4, 5}[u8+1])
 ```
-<!-- source: src/tests/Behavioral/ConstExprTypeSlots/main.cs.target:75-76, 81, 188 -->
+<!-- source: src/tests/Behavioral/ConstExprTypeSlots/main.cs.target:75-76, 81, 237 -->
 ```csharp
 show("a1", (any)((uint8)((uint8)3 + 1)));
 fmt.Println("a2", gen((uint16)((uint16)1 + 1)));

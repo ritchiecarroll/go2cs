@@ -170,7 +170,10 @@ type, so the sum is never a bare span. That holds for a variable operand (`"-" +
 `json.Number`) and for a constant one: with `const nm Name = "nm"`, `gen(nm + "y")` is `gen(nm + "y"u8)`
 and `var ia any = nm + "i"` is `any ia = nm + "i"u8;`. With a plain C# string literal there, `@string`'s
 operator bound instead and the value arrived as a `string`. A concatenation of literals alone still takes
-the slot's form from the table. `ConstExprTypeSlots` covers the constant operand.
+the slot's form from the table. A raw literal that spans lines, or one holding a raw byte, is an `@string`
+there and takes the named type's cast, the CS9342 rule below: `any(nm + raw)` is
+`(any)(nm + ((Name)"""…"""u8.Raw()))`. `ConstExprTypeSlots` covers the constant operand, lines e14 to e17
+for these literals.
 
 Parentheses are transparent: `(x)` renders exactly as `x` would in the same slot. The behavioral tests `StringLiteralSliceConversion`, `NamedStringConversion`, `NamedStringZeroValue`, `CompositeElementStringConcat`, `AnyStringLitComposite` and `ParenthesizedConcatContext` cover these forms. `InterfaceSwitchConstCase` covers the two-literal comparison, including `"ab"[:1] == "a"`, which compared two spans' addresses before the cast and read false.
 <!-- R, claude/r-switch-literals: i9's C2 (inbox/COORD/20261130T213747Z-i9.md). One operand is cast, and golib's
