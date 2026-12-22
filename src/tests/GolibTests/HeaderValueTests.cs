@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
@@ -166,6 +167,51 @@ public class HeaderValueTests
         Assert.AreEqual(9, v[0]);
         StringAssert.Contains(Refusal(() => _ = At(new NumberSlice(data, 13, 13)).Reinterpret<NumberSlice, slice<byte>>().Value), "passes the end");
         GC.KeepAlive(first);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static nuint DataOf<E>(E[] elements)
+    {
+        heap(new slice<E>(elements), out ж<slice<E>> Ꮡsource);
+        return Ꮡsource.Reinterpret<slice<E>, NumberSlice>().Value.Data.Value;
+    }
+
+    private static void Collect()
+    {
+        GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: true);
+        GC.WaitForPendingFinalizers();
+    }
+
+    [TestMethod]
+    public void ANumberMovedInsideTheArrayOfAnotherHeaderNamesItsElement()
+    {
+        // `Data: h.Data + 6`, h the header of a slice nothing else keeps.
+        ж<NumberSlice> header = At(new NumberSlice(DataOf("hello world"u8.ToArray()) + 6, 5, 5));
+        ж<slice<byte>> bytes = header.Reinterpret<NumberSlice, slice<byte>>();
+        Collect();
+        Assert.AreEqual("world", ((@string)bytes.Value).ToString());
+
+        header.Value.Len = 3;
+        Collect();
+        Assert.AreEqual("wor", ((@string)bytes.Value).ToString(), "the same number still names the same element");
+        Assert.AreEqual("lo", At(new NumberString(DataOf("hello"u8.ToArray()) + 3, 2)).Reinterpret<NumberString, @string>().Value.ToString());
+
+        // Between two elements: the array's memory.
+        slice<byte> middle = At(new NumberSlice(DataOf(new int[] { 1, 2, 258 }) + 7, 5, 5)).Reinterpret<NumberSlice, slice<byte>>().Value;
+        Collect();
+        CollectionAssert.AreEqual(new byte[] { 0, 2, 1, 0, 0 }, middle.ToSpan().ToArray());
+    }
+
+    [TestMethod]
+    public void ANumberNothingKeptIsRefusedByName()
+    {
+        nuint lost = DataOf("hello"u8.ToArray());
+
+        for (int i = 0; i < 4; i++)
+            DataOf("other"u8.ToArray());
+
+        Collect();
+        StringAssert.Contains(Refusal(() => _ = At(new NumberString(lost, 5)).Reinterpret<NumberString, @string>().Value), "nothing kept the pointer");
     }
 
     [TestMethod]

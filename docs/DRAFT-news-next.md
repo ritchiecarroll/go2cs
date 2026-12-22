@@ -134,8 +134,9 @@
   its old value, with no error.** `*(*sliceHeader)(ptr) = *(*sliceHeader)(val)`, and a store through a header pointer a
   function was passed or through `reflect.SliceHeader` or `reflect.StringHeader` (`h.Len = n`), now change the slice or
   string, as in Go. json-iterator's `Unmarshal` stores a `[]byte` field this way.
-  A store through the address of a header field (`p := &h.Len; *p = n`) still does not, and the conversion now warns
-  where that address is taken (`GO2CS2029`).
+  A store through the address of a header field (`p := &h.Len; *p = n`) and a few rarer forms still do not
+  ([Known issues](KnownIssues.md#some-stores-through-a-slice-or-string-header-are-lost)), and the conversion now warns where
+  that address is taken (`GO2CS2029`).
   <!-- headerStore.go, golib HeaderStore.Copy and SliceHeaderBox's kept word, go2cs-gen IsHeaderShaped's number word;
        behavioral row HeaderStoreCommits. COORD 20261221T211023Z. -->
 - T34 claude/p5-c45-interior-reach — **go-toml's `Unmarshal` runs, and json-iterator reads `int` and
@@ -482,7 +483,8 @@
   through an interface holding `c` did not find it, so a registry cleaned up through its interface kept every entry.
   `sync.Map` now compares keys and values as Go's `==` does: an unhashable key panics, a NaN is never found again, and
   `CompareAndSwap` with an old value of another type answers false instead of panicking. A plain `map[any]T` no longer
-  finds a NaN key either, when one boxed NaN is used twice.
+  finds a NaN key either, when one boxed NaN is used twice. A lookup of an `int`, `string` or `float64` key in a
+  `map[any]T` or a `sync.Map` is also two to five times faster.
   <!-- internal/sync/hashtriemap.cs takes golib's GoEqualityComparer.ForKeys and builtin.AreEqual; the identity leg of
        GoEqualityComparer.Equals is for pointers alone; ж<T>.Equals(object) answers for an adapter over the pointer.
        Row InterfaceAssertionMapKey, GolibTests SyncMapGoEqualityTests. Found by the hunter C4 at 691f8bb007. -->

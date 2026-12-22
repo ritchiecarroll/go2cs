@@ -242,7 +242,7 @@ internal sealed class StringHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHea
             // Fix 2: the box the registry answered with is KEPT, so the pin behind the word lives with this header.
             kind = HeaderData.ResolveNumber(word, carried, out backing, out index, out address, out object? referent);
             keep = referent;
-            keepMint = referent is null ? 0 : word;
+            keepMint = HeaderData.MintNumber(referent, kind, word);
         }
         else
         {
@@ -276,6 +276,9 @@ internal sealed class StringHeaderBox<TDst> : ж<TDst>, IHeaderDataCarrier, IHea
                     }
                 }
                 break;
+
+            case HeaderData.Kind.Lost:
+                throw Refusal(data!, HeaderData.LostReason);
 
             default:
                 throw Refusal(data!, "its Data names neither a byte of a managed backing nor native memory");

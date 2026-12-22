@@ -96,6 +96,41 @@ The rule and its guards are in
      2026-12-19, claude/i9-type-word: the word of a map, chan or func has one number (limits 2 and 3). Guards:
      GolibTests InterfaceWordNumberTests, behavioral InterfaceWordNumbers. -->
 
+## Some stores through a slice or string header are lost {#some-stores-through-a-slice-or-string-header-are-lost}
+
+Go code can view a slice as its header, `h := (*reflect.SliceHeader)(unsafe.Pointer(&b))`, and change the slice by
+storing into the header; a string has `reflect.StringHeader`, and a struct of the same shape works the same way. A store
+to a field (`h.Len = n`) and of the whole header (`*h = other`) change `b`, as in Go. These do not:
+
+- a store through a pointer to one of the fields, `p := &h.Len; *p = n`, or through an address computed from the header
+  with `unsafe.Add` and `unsafe.Offsetof`;
+- a store through a pointer whose type is a type parameter, `func set[P ~*H](p P, n int) { (*p).Len = n }`, and a store
+  or swap in a generic function that is handed header pointers, `func set[T any](p *T, v T) { *p = v }`;
+- a store by reflection, `reflect.ValueOf(h).Elem().Field(1).SetInt(n)` or `.Elem().Set(v)`;
+- a store to a header that is a field of a larger struct laid over another struct, `(*outer)(unsafe.Pointer(&v)).h.Len = n`.
+
+After one of these the next use of `h` panics and says so. If nothing uses `h` again the store is lost with no word, and a
+store of the last form always is. The conversion warns at `&h.Len` (`GO2CS2029`) when the package it is in, or the package
+that declares the header type, converts an `unsafe.Pointer` to that header. The other forms get no warning.
+
+A header built through a new cast at each store, `(*reflect.SliceHeader)(unsafe.Pointer(&b)).Data = d` and then the same
+for `Len` and `Cap`, has two more limits, and neither is reported. The goroutine that stored the first field must store the
+others: when it ends before that, its words are dropped, and `b` keeps its old value. And at most sixteen variables
+can be half built at once: a program that stores `Data` into twenty slices, then `Len` into all twenty, then `Cap`, has none
+of the twenty right. Keep the pointer in a variable, `h := (*reflect.SliceHeader)(unsafe.Pointer(&b))`, and store through it.
+
+A `Data` that is a number (`reflect.SliceHeader`, `reflect.StringHeader`) can be read into a `uintptr` and stored later.
+Four such numbers can wait in a goroutine. When a fifth is read, or the goroutine ends, the oldest no longer keeps
+its bytes in place, and a store of it panics by name if a garbage collection ran in between.
+
+`unsafe.Slice`, `unsafe.SliceData`, `unsafe.String` and `unsafe.StringData` do the same work with none of these limits, and
+Go recommends them: `b = unsafe.Slice(p, n)` instead of a header store. The rule is in
+[the conversion reference](ConversionStrategies-Reference/pointers.md#a-field-reached-through-a-pointer-reinterpreted-from-unsafepointer-reads-at-its-go-offset--the-field-property).
+<!-- 2026-12-22, P6 (claude/p6-header-whole-store-fold2, COORD 20261222T065043Z, P3's close-check 20261222T064211Z: H2, H3,
+     N2, N3). golib's SliceHeaderBox/StringHeaderBox commit on the generated property and on HeaderStore only; the words
+     of a header half built through several views are HeaderPending's sixteen, per goroutine. Measured with a probe of the
+     ten forms, each with and without a later use of h, against go run. -->
+
 ## `reflect.NewAt` over a pointer rebuilt from a `uintptr` reads another type as a zero value {#reflect-newat-over-a-pointer-rebuilt-from-a-uintptr-reads-another-type-as-a-zero-value}
 
 `reflect.NewAt(t, p)` reads the variable `p` was taken from as `t`, as in Go, when `p` is `unsafe.Pointer(&x)` or
@@ -179,24 +214,27 @@ receiver or to a `func(*withIP)`, the view panics with the same text.
      DefinedPointerStorageReinterpret's "struct view" arms (each prints "ok" for Go's reading or the refusal and reds when
      the offset test is lost) and its "struct view scalar" arm (= Go, red with TokenField disabled). -->
 
-## A write through `(*unsafe.Pointer)(unsafe.Pointer(&p))` reaches `p` only when `p` is a typed pointer {#unsafe-pointer-slot-write}
+## A write through `(*unsafe.Pointer)(unsafe.Pointer(&p))` does not reach every `p` {#unsafe-pointer-slot-write}
 
 `(*unsafe.Pointer)(unsafe.Pointer(&p))`, where `p` is a variable of another type than `unsafe.Pointer`, reads `p` as
 in Go when `p` is itself one pointer, a `*T`. Over a struct it does not read the struct's first pointer field: for
 `v := struct{ p, q *int }{p: &x}`, `(*int)(atomic.LoadPointer((*unsafe.Pointer)(unsafe.Pointer(&v)))) == &x` is
-false, where Go says true. A write through it reaches `p` when `p` is a `*T` and the value is `nil`,
-`unsafe.Pointer(nil)` or `unsafe.Pointer(e)` with `e` a `*T`, written as one assignment,
-`*(*unsafe.Pointer)(unsafe.Pointer(&p)) = v`, or as `atomic.StorePointer`, `atomic.SwapPointer` or
-`atomic.CompareAndSwapPointer` on it, also under `defer` and `go` and in a `for` loop's post statement. `&p` can be
-any `**T`, such as a parameter. Any other write in those places stops the conversion with `GO2CS2027`, naming it: one
-into a struct, a `uintptr` or a named pointer type, one of another value, or one inside a tuple assignment. One
-spelling fails to build instead: `atomic.StorePointer` on a struct field's address, `&x.f`, into a field of a named
-pointer type, or with a value of another pointer type, is a C# error (CS1503). Three writes are not caught, and are
-lost: one through the converted pointer held in a variable first,
-`a := (*unsafe.Pointer)(unsafe.Pointer(&p)); *a = v`, one through it handed to a function that writes `*a`, and
-`atomic.StorePointer` called through a func value,
-`f := atomic.StorePointer; f((*unsafe.Pointer)(unsafe.Pointer(&p)), v)`. Workaround: write `p` through its own
-type, `p = (*T)(v)`, or keep it in an `atomic.Pointer[T]`; read a struct's field by name.
+false, where Go says true. A write through it reaches `p` as in Go in these forms:
+
+- `p` a `*T`, any `unsafe.Pointer` value: one assignment, `*(*unsafe.Pointer)(unsafe.Pointer(&p)) = v`, or
+  `atomic.StorePointer`, `atomic.SwapPointer` or `atomic.CompareAndSwapPointer` on it, also under `defer` and `go`.
+- `p` a `uintptr`, any `unsafe.Pointer` value: one assignment.
+- `p` a map or a channel, the value `nil` or the word of another variable of `p`'s type,
+  `*(*unsafe.Pointer)(unsafe.Pointer(&p2))`: one assignment.
+
+The assignment can be a `for` loop's post statement, and `&p` can be any pointer to such a variable, such as a
+parameter. Any other write in those places stops the conversion with `GO2CS2027`, naming it: one into a struct, a
+number such as `int64`, a string, a slice or a named pointer type, another value into a map or a channel, an atomic
+write into anything but a `*T`, or an assignment inside a tuple. Three writes are not caught, and are lost: one through
+the converted pointer held in a variable first, `a := (*unsafe.Pointer)(unsafe.Pointer(&p)); *a = v`, one through it
+handed to a function that writes `*a`, and `atomic.StorePointer` called through a func value,
+`f := atomic.StorePointer; f((*unsafe.Pointer)(unsafe.Pointer(&p)), v)`. Workaround: write `p` through its own type,
+`p = (*T)(v)`, or keep it in an `atomic.Pointer[T]`; read a struct's field by name.
 <!-- 2026-12-21, claude/g-unsafe-slot-write (COORD's L1 seat, ruled a cure 2026-12-20): the conversion's carrying form
      (convCallExpr.go reinterpretManagedEmission) is a fresh box over the slot's word, so every write landed in that box;
      the cure writes the slot's own box (unsafeSlotWrite.go, golib sync/atomic doc_impl.cs's ж<ж<T>> overloads), and
@@ -212,6 +250,12 @@ type, `p = (*T)(v)`, or keep it in an `atomic.Pointer[T]`; read a struct's field
      was refused there). Red at e6c152e290 in the row UnsafePointerSlotWrite and unsafeSlotWrite_test.go. The struct
      read, the func-value store and the CS1503 pair were probed with go run (go1.26.12) against the converted program
      at the follow-up tip, each beside a control that equals Go. -->
+<!-- 2026-12-22, C1 claude/c1-unsafe-cast-store, composed with the two seats above under one table (COORD's ruling of
+     2026-12-21: the cure writes every form it can and GO2CS2027 refuses only what is left). Any unsafe.Pointer value
+     into a *T, the uintptr, map and chan stores are new; a write into a named pointer type through `&x.f`, CS1503 before,
+     is refused by name. Pinned by the row UnsafePointerCastStore and unsafeSlotWrite_test.go. The std member of the
+     saved-variable gap is runtime/stack.go's ppu, dormant raw-metal: a cure would carry the slot through the saved
+     variable's lifetime, sized out of the seat. -->
 
 ## A pointer to an array's first element compares unequal to the array's pointer converted to it {#a-pointer-to-an-arrays-first-element-compares-unequal-to-the-arrays-pointer}
 
@@ -2928,15 +2972,14 @@ line that declares `t`. A loop variable of a basic type such as `int` in the sam
      "ref var t = ref heap<T>(out var Ꮡt);" (the clause-literal fallback keeps one box hoisted over the loop), and the
      build reads "error CS0841: Cannot use local variable 't' before it is declared". The int control emits no snapshot.
      The workaround form converted and ran as Go (0 10 20). Pin: TestClauseConditionLiteralStructSnapshotPin. -->
-## Three uses of the pointer-method constraint idiom are refused {#three-uses-of-the-pointer-method-constraint-idiom-are-refused}
+## Two uses of the pointer-method constraint idiom are refused {#three-uses-of-the-pointer-method-constraint-idiom-are-refused}
 The idiom `func F[T any, PT interface{ *T; M() }]`, in its inline spelling or through a named constraint such as
 `type Setter[T any] interface{ *T; Set(string) }`, converts and runs as in Go: `PT` becomes `ж<T>` and its methods
 are called through a shape witness (see
 [the reference](ConversionStrategies-Reference/generic-constraints.md#the-pointer-method-idiom-t-any-pt-interface-t-m--erases-pt-and-calls-its-methods-through-a-shape-witness)).
 That is go2cs 1.26.12.1; go2cs 1.26.11.1 has no shape witness and does not convert the idiom to working C#.
-Three uses are refused by name with [`GO2CS2013`](DiagnosticCodes.md), and the package is not converted (a `PT`
+Two uses are refused by name with [`GO2CS2013`](DiagnosticCodes.md), and the package is not converted (a `PT`
 converted to a non-empty interface converts, through its dynamic type):
-- a method value taken through `PT`: `f := p.Set`;
 - a type argument whose pointer is not to a non-generic named type the converted package can name (its own, or an
   exported one of a package it imports): `F[Pair[int]]`, or another package's unexported type reached by inference;
 - `PT` passed on to a generic function whose constraint is neither `PT`'s own constraint nor one that constraint
@@ -2961,9 +3004,8 @@ witness; converting `PT` to the interface and calling the method on the interfac
 `var q Positioner = p; q.Pos()`. A method of a generic type that calls a method through its receiver's `PT`
 (`func (b Box[S, P]) Do() string { return P(&b.s).Name() }`) is refused the same way: the type's methods are not
 witnessed, so write the operation as a generic function under the same constraint. Its other methods convert.
-**Workaround**: call the method through a func literal, `f := func(s string) { p.Set(s) }`; or instantiate over a
-non-generic named type of the package that declares the method itself; or make the wider constraint embed the narrower one
-(`type SetGetter[T any] interface{ Setter[T]; Get() string }`).
+**Workaround**: instantiate over a non-generic named type of the package that declares the method itself; or make the
+wider constraint embed the narrower one (`type SetGetter[T any] interface{ Setter[T]; Get() string }`).
 A package that instantiates another package's generic at its own pointer type through a generic named pointer-method
 constraint, as a caller of zap's `ObjectValues[T any, P ObjectMarshalerPtr[T]]` does, is refused with
 [`GO2CS2005`](DiagnosticCodes.md); spelling the constraint inline in the declaring package

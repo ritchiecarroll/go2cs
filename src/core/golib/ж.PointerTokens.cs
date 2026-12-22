@@ -789,8 +789,16 @@ namespace go;
     /// Recovers the box <paramref name="token"/> was handed out for, or <c>null</c> when the token
     /// did not come from a reflect pointer projection, or its box has since been collected.
     /// </summary>
-    public static object? Resolve(nuint token)
+    public static object? Resolve(nuint token) => Resolve(token, out _);
+
+    /// <summary>
+    /// As above; <paramref name="collected"/> reports a miss on a number that was a Go value's and whose last pointer is
+    /// collected, so the value may have moved from it. A header refuses such a number by name.
+    /// </summary>
+    internal static object? Resolve(nuint token, out bool collected)
     {
+        collected = false;
+
         // ⚠ A CENSUS COUNTER STOOD HERE AND IS DELIBERATELY GONE (2026-09-08). It counted Resolve
         // ENTRIES so a unit guard could assert "one resolve per conversion" -- the property COORD
         // ruled on. It was the wrong place to prove it: an Interlocked increment on this path runs a
@@ -820,6 +828,7 @@ namespace go;
             if (s_table.TryRemove(new System.Collections.Generic.KeyValuePair<nuint, WeakReference<object>>(token, weak)))
                 Interlocked.Decrement(ref s_count);
 
+            collected = true;
             return null;
         }
 
@@ -837,14 +846,6 @@ namespace go;
         // The latest registrant is alive and no longer pinned here: an earlier one may still be.
         return Volatile.Read(ref s_displacedCount) != 0 ? Promote(token, weak) : null;
     }
-
-    /// <summary>
-    /// Whether <paramref name="number"/> was a Go value's and the last pointer that took it is collected, so the value may
-    /// have moved from it. False once the entry is swept, and for a number no pointer took. Ask before
-    /// <see cref="Resolve(nuint)"/>, which drops the entry when nothing else answers.
-    /// </summary>
-    internal static bool NamesCollected(nuint number) =>
-        Volatile.Read(ref s_count) != 0 && s_table.TryGetValue(number, out WeakReference<object>? weak) && !weak.TryGetTarget(out _);
 
     // EVERY LIVE REGISTRANT OF A PINNED ADDRESS (cgo Phase 3 increment 3.1, the review's finding 6;
     // docs/phase4/DESIGN-cgo-phase3-marshaling.md 16.11). The table above names ONE registrant per address, the

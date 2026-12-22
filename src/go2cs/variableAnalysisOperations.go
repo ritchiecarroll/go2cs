@@ -3126,10 +3126,15 @@ func (v *Visitor) methodValueBindsReceiverAddress(sel *ast.SelectorExpr) bool {
 // methodValueTakesNoReceiverSnapshot reports a method value whose receiver the assignment path must not snapshot: one
 // that binds the receiver's address (methodValueBindsReceiverAddress), or a method promoted through a pointer, whose
 // emission copies the embed itself (pointerPromotedValuePath) or binds over the embedded interface
-// (pointerPromotedInterfacePath), or a receiver the assignment arm copies into its own temp. A snapshot of the outer
-// receiver would be declared and never read.
+// (pointerPromotedInterfacePath), or one through a witnessed type parameter, or a receiver the assignment arm copies
+// into its own temp. A snapshot of the outer receiver would be declared and never read.
 func (v *Visitor) methodValueTakesNoReceiverSnapshot(sel *ast.SelectorExpr) bool {
 	if v.methodValueBindsReceiverAddress(sel) {
+		return true
+	}
+
+	// A method value through a witnessed type parameter saves its own receiver (shapeWitnessBoundReceiver).
+	if v.shapeWitnessReceiverCall(sel.X) != "" {
 		return true
 	}
 

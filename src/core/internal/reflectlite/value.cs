@@ -289,7 +289,7 @@ internal static Value assignTo⁔(/*this*/ Value v, @string context, ж<abi.Type
             // A nil ReadWriter passed to nil Reader is OK,
             // but using ifaceE2I below will panic.
             // Avoid the panic by returning a nil dst (e.g., Reader) explicitly.
-            return new Value(Ꮡdst, nil, (flag)(uintptr)abi.Interface);
+            return new Value(Ꮡdst, default, (flag)(uintptr)abi.Interface);
         }
         var x = valueInterface(v);
         if (Ꮡdst.NumMethod() == 0) {
@@ -297,7 +297,7 @@ internal static Value assignTo⁔(/*this*/ Value v, @string context, ж<abi.Type
         } else {
             ifaceE2I(Ꮡdst, x, target);
         }
-        return new Value(Ꮡdst, target.Value, (flag)(flagIndir | ((flag)(uintptr)abi.Interface)));
+        return new Value(Ꮡdst, target, (flag)(flagIndir | ((flag)(uintptr)abi.Interface)));
     }}
 
     // Failed.

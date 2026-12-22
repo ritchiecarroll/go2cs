@@ -83,9 +83,7 @@ standard library, and runs on Windows, Linux or macOS. **A longer evening:** lot
 * **A few generics forms.** `type Cell[T any] = struct{ Row, Col T }`, a generic alias of an anonymous
   struct or interface, gets a warning, and every use is a C# compile error. Name the struct instead. A generic
   function whose method-set constraint go2cs meets through a shape witness stops the run with `error GO2CS2013` at a
-  site the witness cannot reach yet: a value type argument from another package, or a method value taken
-  through the type parameter (`f := x.M`). Each site is named; calling the method instead of taking its value gets
-  past the second.
+  site the witness cannot reach yet, such as a value type argument from another package. Each site is named.
 * **An identifier spelled like a name go2cs generates.** A package that declares a name with a letter go2cs writes into
   generated names (`Ꮡ`, `ᴛ`, `ж` and others), or a `Δ` name equal to one go2cs generates in that package, stops the run
   with `error GO2CS2015`, naming the identifier. Rename it.
@@ -992,12 +990,12 @@ The [validated modules](ValidatedModules.md) page lists the modules validated so
        (readOnlySliceViewStore needs the conversion under the star) and the view's own check runs on its next access
        (golib ж.SliceStringViewBox.cs); the for-clause form stops the file, since a throw cannot stand in a C# for
        header. UnsafeHeaderViewRefusals has both variable arms; the "last access" arm prints the wrong 3 on purpose. -->
-* **A store through the address of a slice or string header's field is lost.** Go code can view a slice as its header,
+* **Some stores through a slice or string header are lost.** Go code can view a slice as its header,
   `h := (*reflect.SliceHeader)(unsafe.Pointer(&b))`, and change the slice by storing into the header. Stores to a
   field (`h.Len = n`) and of the whole header (`*h = other`) change `b`, as in Go. A store through a pointer to one of
-  the fields (`p := &h.Len; *p = n`) does not reach `b`: the next use of `h` panics and says so, and if there is none
-  the store is lost with no word at run time. The conversion warns where such an address is taken (`GO2CS2029`). Store
-  through `h` instead.
+  the fields (`p := &h.Len; *p = n`), and a few rarer forms, do not reach `b`.
+  [Known issues](KnownIssues.md#some-stores-through-a-slice-or-string-header-are-lost) lists them, says which ones the
+  conversion warns about (`GO2CS2029`), and gives the way around: `unsafe.Slice` and `unsafe.String`.
   <!-- P6, the whole-header-store seat (T39), COORD 20261221T211023Z: SliceHeaderBox and StringHeaderBox, limit L1. A
        ref to a field cannot be intercepted; HeaderStoreCommits holds the field and whole stores against go run. -->
 * **A slice stored through a pointer to a header the program built does not change the header.** A slice or a string read

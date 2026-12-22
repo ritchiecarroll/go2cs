@@ -175,7 +175,6 @@ internal static class HeaderValues
         Type? sliceType = GoReflect.SliceTypeUnder(target);
         nint len = words.Len;
         nuint number = words.Number;
-        nint offset = 0;
 
         switch (dataWord)
         {
@@ -196,23 +195,24 @@ internal static class HeaderValues
                 kept = words.Data is IGoReflectBox { IsNilPointer: false } box ? box : null;
                 number = kept is null ? 0u : 1u;
                 break;
-
-            // `h.Data + n`, h another number header: inside the array whose element box that header's read left held.
-            default:
-                if (kept is null && number != 0)
-                {
-                    bool collected = ManagedPointerTokens.NamesCollected(number);
-                    kept = ManagedPointerTokens.Resolve(number) ?? HeaderNumberHold.Around(number, out offset);
-
-                    if (kept is null && collected)
-                        throw refusal("its Data is the address of a Go value that nothing has kept, and the value may have moved");
-                }
-
-                break;
         }
 
-        HeaderData.Kind kind = HeaderData.ResolveNumber(number, kept, out Array? backing, out nint index, out nuint address, out object? referent);
-        kept = referent;
+        HeaderData.Kind kind;
+        Array? backing;
+        nint index;
+        nuint address = 0;
+
+        // `h.Data + n`: the number lies some elements from the box known to stand behind it.
+        if (dataWord == DataWord.Number && kept is IElementRun && ((INilPointer)kept).StableAddress() is var held && held != number &&
+            (HeaderData.TryInterior(kept, held, number, out backing, out index, out bool misaligned) || misaligned))
+        {
+            kind = misaligned ? HeaderData.Kind.Other : HeaderData.Kind.Run;
+        }
+        else
+        {
+            kind = HeaderData.ResolveNumber(number, kept, out backing, out index, out address, out kept);
+        }
+
         HeaderNumberHold.Release(kept);
 
         if (len < 0)
@@ -228,8 +228,6 @@ internal static class HeaderValues
                     return default(@string);
 
                 case HeaderData.Kind.Run when backing is byte[] bytes:
-                    index += offset;
-
                     if (len > bytes.Length - index)
                         throw refusal($"its length, {len}, passes the end of the array its Data points into");
 
@@ -268,26 +266,23 @@ internal static class HeaderValues
                 case HeaderData.Kind.Native:
                     return nil.ReflectOverNativeMemory(address, len, cap, NativeDerivation.Kept(kept));
 
-                case HeaderData.Kind.Run:
-                    int stride = RuntimeHelpers.SizeOf(backing!.GetType().GetElementType()!.TypeHandle);
-                    int size = RuntimeHelpers.SizeOf(sliceType.GetGenericArguments()[0].TypeHandle);
-                    nint first = index + offset / stride;
-                    bool same = nil.ReflectRebase(backing, 0, 0, 0) is not null;
-
-                    if (cap > ((backing.Length - index) * (long)stride - offset) / (same ? stride : size))
+                case HeaderData.Kind.Run when nil.ReflectRebase(backing!, 0, 0, 0) is not null:
+                    if (cap > backing!.Length - index)
                         throw refusal($"its capacity, {cap}, passes the end of the array its Data points into");
 
-                    if (same && offset % stride == 0)
-                        return nil.ReflectRebase(backing, first, first + len, first + cap)!;
+                    return nil.ReflectRebase(backing, index, index + len, index + cap)!;
 
-                    // Another element type, `h.Len *= 4` over an []int32 read as a []byte: the array's memory, viewed in place
-                    // and held still by the element box the slice keeps. An array of references has no such memory.
-                    nuint start = ((INilPointer)kept!).StableAddress();
+                // Another element type, `h.Len *= 4` over an []int32 read as a []byte, or a number between two elements: the
+                // array's memory, viewed in place and held still by the element box the slice keeps. An array of references has
+                // no such memory.
+                case HeaderData.Kind.Run or HeaderData.Kind.Other when kept is IElementRun { RunBacking: { } run } element && ((INilPointer)kept).StableAddress() is var start && !ManagedPointerTokens.IsTaggedToken(start):
+                    long stride = RuntimeHelpers.SizeOf(run.GetType().GetElementType()!.TypeHandle);
+                    nuint at = dataWord == DataWord.Number ? number : start;
 
-                    if (ManagedPointerTokens.IsTaggedToken(start))
-                        goto default;
+                    if (cap > ((long)start + (run.Length - element.RunIndex) * stride - (long)at) / RuntimeHelpers.SizeOf(sliceType.GetGenericArguments()[0].TypeHandle))
+                        throw refusal($"its capacity, {cap}, passes the end of the array its Data points into");
 
-                    return nil.ReflectOverNativeMemory(start + (nuint)offset, len, cap, kept);
+                    return nil.ReflectOverNativeMemory(at, len, cap, kept);
 
                 default:
                     throw refusal(unreadable());
@@ -306,6 +301,7 @@ internal static class HeaderValues
         {
             HeaderData.Kind.Nil => "its Data is nil",
             HeaderData.Kind.ZeroBase => "its Data points at no elements",
+            HeaderData.Kind.Lost => HeaderData.LostReason,
             HeaderData.Kind.Run => $"its Data points into an array of {GoReflect.GoTypeName(backing!.GetType().GetElementType()!)}",
             _ => "its Data points neither into a Go array nor at native memory"
         };

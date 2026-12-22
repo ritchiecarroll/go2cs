@@ -937,8 +937,8 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 		}
 	}
 
-	// A store through `(*unsafe.Pointer)(unsafe.Pointer(p))` over a typed pointer slot writes the slot, p's box, where the
-	// conversion's carrying form would write a box over a copy (unsafeSlotWrite.go).
+	// A store through `(*unsafe.Pointer)(unsafe.Pointer(p))` writes the variable p points at, where the conversion's carrying
+	// form would write a box over a copy (unsafeSlotWrite.go).
 	if lhsLen == 1 && rhsLen == 1 && assignStmt.Tok == token.ASSIGN {
 		if store, isStore := v.unsafeSlotPlainStore(lhsExprs[0], rhsExprs[0]); isStore {
 			result.WriteString(store)
