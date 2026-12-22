@@ -1318,6 +1318,11 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 					incomingName += valueCloneSuffix(param.Type())
 				}
 
+				// A variadic parameter arrives as a pack; its box holds the slice the prologue makes of it.
+				if i == parameters.Len()-1 && signature.Variadic() {
+					incomingName += ".slice()"
+				}
+
 				if v.options.preferVarDecl {
 					v.writeString(paramHeapBoxes, "%s%sref var %s = ref %s(%s, out var %s%s);", v.newline, v.indent(v.indentLevel+1), getSanitizedIdentifier(analyzedName), v.heapIntrinsicName(), incomingName, AddressPrefix, analyzedName)
 				} else {
@@ -1331,6 +1336,11 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 				// An unnamed or blank variadic parameter is unreferenceable by Go law, so its
 				// unpacked local is dead — and emitting it is broken, not merely redundant.
 				if variadicParamIsUnreferenceable(param) {
+					continue
+				}
+
+				// The box above already declares the name, over the same slice.
+				if v.paramNeedsHeapBox(param) {
 					continue
 				}
 
@@ -2477,8 +2487,8 @@ func variadicParamIsUnreferenceable(param *types.Var) bool {
 
 // getHeapBoxParamName returns the incoming-parameter name for a heap-boxed value parameter
 // (see paramNeedsHeapBox) — the same `ʗp` rename convention as a variadic parameter: both
-// re-declare the Go parameter name in the function prologue. A parameter is never both
-// (a variadic parameter's unnamed []T type carries no capture-mode methods).
+// re-declare the Go parameter name in the function prologue. A variadic parameter whose address is
+// taken is both: one line declares it, the box over the pack's slice.
 func getHeapBoxParamName(param *types.Var) string {
 	return getVariadicParamName(param)
 }

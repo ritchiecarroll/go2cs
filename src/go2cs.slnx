@@ -2020,6 +2020,7 @@
     <Project Path="tests/Behavioral/VariadicNamedEmptyIface/VariadicNamedEmptyIface.csproj" />
     <Project Path="tests/Behavioral/VariadicNilSpread/VariadicNilSpread.csproj" />
     <Project Path="tests/Behavioral/VariadicPackPassThrough/VariadicPackPassThrough.csproj" />
+    <Project Path="tests/Behavioral/VariadicParamAddress/VariadicParamAddress.csproj" />
     <Project Path="tests/Behavioral/VariadicPointerParam/VariadicPointerParam.csproj" />
     <Project Path="tests/Behavioral/VariadicPromotedForwarder/VariadicPromotedForwarder.csproj" />
     <Project Path="tests/Behavioral/VariadicPromotedForwarder/varhostlib/go.varhost.csproj" />

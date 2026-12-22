@@ -4249,6 +4249,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckVariadicPackPassThrough() => CheckTarget("VariadicPackPassThrough");
 
     [TestMethod]
+    public void CheckVariadicParamAddress() => CheckTarget("VariadicParamAddress");
+
+    [TestMethod]
     public void CheckVariadicPointerParam() => CheckTarget("VariadicPointerParam");
 
     [TestMethod]
