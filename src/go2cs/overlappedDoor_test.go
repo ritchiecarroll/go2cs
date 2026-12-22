@@ -877,13 +877,27 @@ func fnCaseBuf(h uintptr, b *byte) int {
 	return 0
 }
 `, "WriteFile call here cannot pass a pointer", nil, ""},
-	// Nor does the index of an increment statement.
+	// The index of an increment statement has the statement's own prelude, as that of `+= 1` has.
 	{"fnincbuf.go", `
 func fnIncBuf(h uintptr, b *byte, a []int) int {
 	a[first(syscall.SyscallN(procWriteFile.Addr(), h, uintptr(unsafe.Pointer(b)), 1, 0, 0))]++
 	return a[0]
 }
-`, "WriteFile call here cannot pass a pointer", nil, ""},
+`, "", []string{
+		"var ᴋ0 = false ? b : default;",
+		"= syscall.SyscallN(procWriteFile.Addr(), h, (uintptr)(ᴋ0 = b), 1, 0, 0);",
+		")]++;",
+		"System.GC.KeepAlive(ᴋ0);",
+	}, ""},
+	// In a for statement's post clause it has none after it to hold the pointer alive.
+	{"fnpostbuf.go", `
+func fnPostBuf(h uintptr, b *byte, a []int) int {
+	for i := 0; i < 2; a[first(syscall.SyscallN(procWriteFile.Addr(), h, uintptr(unsafe.Pointer(b)), 1, 0, 0))]++ {
+		i++
+	}
+	return a[0]
+}
+`, "which has no statement to follow it", nil, ""},
 	// The sink is the declaration's own: a function literal in its initializer does not reach it, so a case label
 	// inside the literal still stops.
 	{"fnvarlit.go", `
@@ -946,13 +960,14 @@ func varRead(h syscall.Handle, ov *syscall.Overlapped) uintptr {
 		"System.GC.KeepAlive(ᴋ0);",
 		"global::go.golib.GoOverlappedDoor.Submitted(ᴋ0);",
 	}, ""},
-	// The index of an increment statement does not: the stop names it as another such position.
+	// The index of an increment statement reads the pointer at the argument, as that of `+= 1` does, where the door would
+	// read it before the call.
 	{"incread.go", `
 func incRead(h syscall.Handle, ov *syscall.Overlapped, a []int) int {
 	a[first(syscall.SyscallN(procReadFile.Addr(), uintptr(h), 0, 0, 0, uintptr(unsafe.Pointer(ov))))]++
 	return a[0]
 }
-`, "cannot declare the OVERLAPPED of a ReadFile call here (a case label, a package-level initializer or another position with no statement before it)", nil, ""},
+`, "cannot take the OVERLAPPED of a ReadFile call here (after && or ||, in a loop condition or inside another expression", nil, ""},
 	// A for INIT clause has no statement after it either; the stop renders the note it would have run.
 	{"forinit.go", `
 func forInit(h syscall.Handle) int {

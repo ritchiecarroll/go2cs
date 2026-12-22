@@ -163,7 +163,7 @@ func recordEmittedPointerAdapterPairs(lines []string) {
 	for _, line := range lines {
 		// A closed adapter's number is no part of the pair, nor of its collision group: every member of a numbered set
 		// is one interface of one struct.
-		line, _ = splitClosedAdapterOrdinal(strings.TrimSpace(line))
+		line, _ = splitClosedAdapterOrdinal(definitionRecordAsClosed(line))
 
 		if structRef, interfaceRef, ok := valueRecordTypes(line); ok {
 			valuePairs = append(valuePairs, [2]string{structRef, interfaceRef})
@@ -211,6 +211,35 @@ func recordEmittedPointerAdapterPairs(lines []string) {
 	productionFacetedAdapterPairs = faceted
 	emittedValueAdapterPairs = valuePairs
 	packageLock.Unlock()
+}
+
+// definitionRecordAsClosed spells the DEFINITION record of a type with no type parameters, `GoImplement(typeof(None),
+// typeof(Option<>), Pointer = true)`, the way a closed one is written, `GoImplement<None, Option<>>(Pointer = true)`, so
+// one parse reads both: its adapter is named by the same rule and falls into the same collision groups, where go2cs-gen
+// counts it. Any other line comes back trimmed, the definition record of a generic type among them.
+func definitionRecordAsClosed(line string) string {
+	line = strings.TrimSpace(line)
+	inner, isDefinition := strings.CutPrefix(line, "[assembly: GoImplement("+openGenericImplementRecordPrefix)
+	inner, isRecord := strings.CutSuffix(inner, ")]")
+
+	if !isDefinition || !isRecord {
+		return line
+	}
+
+	structRef, rest, isPair := strings.Cut(inner, "), "+openGenericImplementRecordPrefix)
+	interfaceRef, arguments, hasArguments := strings.Cut(rest, ")")
+
+	if !isPair || !hasArguments || strings.Contains(structRef, "<") {
+		return line
+	}
+
+	closed := "[assembly: GoImplement<" + structRef + ", " + interfaceRef + ">"
+
+	if arguments = strings.TrimPrefix(arguments, ", "); arguments != "" {
+		closed += "(" + arguments + ")"
+	}
+
+	return closed + "]"
 }
 
 // splitImplementRecordTypes splits a GoImplement record's type-argument text ("S, I") on its

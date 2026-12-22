@@ -256,8 +256,7 @@ func TestLocalRootedReceiverChainIsHoisted(t *testing.T) {
 }
 
 // incDecIndexMethodValueFixture saves a value method value in the index of an increment, then writes the receiver.
-// Go binds the receiver at the index (`kept()` reads 1); the converted statement has no prelude for the copy, so the
-// func value reads the variable (9). A named limit (docs/KnownIssues.md, method value in the index of x++ or x--).
+// Go binds the receiver at the index, so `kept()` reads 1. The IncDecIndexOrder behavioral row runs the shape.
 const incDecIndexMethodValueFixture = `package main
 
 import "fmt"
@@ -279,21 +278,19 @@ func main() {
 }
 `
 
-// TestMethodValueInAnIncDecIndexTakesNoCopy pins the limit's emitted shape: no receiver copy, the func value over o.
-// When the limit is cured this pin fails, and its Known issues entry goes with it.
-func TestMethodValueInAnIncDecIndexTakesNoCopy(t *testing.T) {
+// TestMethodValueInAnIncDecIndexCopiesItsReceiver pins the receiver's copy ahead of the increment (visitIncDecStmt). Until
+// 2026-12-22 the statement had no prelude for it, and the func value read the later write.
+func TestMethodValueInAnIncDecIndexCopiesItsReceiver(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test: runs the real converter over a module fixture")
 	}
 
 	cs := convertSpreadCalleeOrderFixture(t, incDecIndexMethodValueFixture)
 
-	if want := "xs[store(() => o.Get())]++;"; !strings.Contains(cs, want) {
-		t.Errorf("want\n%s\nin:\n%s", want, cs)
-	}
+	copied := strings.Index(cs, "var oʗ1 = o;")
 
-	if strings.Contains(cs, "oʗ1") {
-		t.Errorf("the increment's index took a receiver copy; the limit is cured, retire this pin and its Known issues entry:\n%s", cs)
+	if at := strings.Index(cs, "xs[store(() => oʗ1.Get())]++;"); copied < 0 || at < copied {
+		t.Errorf("want the receiver's copy, then the increment over it, in:\n%s", cs)
 	}
 }
 
@@ -315,7 +312,7 @@ func main() {
 
 // TestClosureInATypeSwitchGuardAssignsTheCapturedVariable pins the walk of a type switch's guard: the func literal in it
 // assigns the enclosing function's variable. Until 2026-12-22 the assignment was emitted as a declaration, so the write
-// stayed inside the lambda. The ShadowInitializerAssign behavioral row runs the shape.
+// stayed inside the lambda. The ShadowInitializerAssign and ClauseFuncLiterals behavioral rows run the shape.
 func TestClosureInATypeSwitchGuardAssignsTheCapturedVariable(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test: runs the real converter over a module fixture")

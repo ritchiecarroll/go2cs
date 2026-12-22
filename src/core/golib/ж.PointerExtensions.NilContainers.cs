@@ -31,7 +31,7 @@ public static partial class PointerExtensions
     /// <param name="dim0">The element's outermost array length.</param>
     public static object OrTypedNil<T>(this slice<T> value, long dim0)
     {
-        return value.IsNil ? GoReflect.NilContainerBoxOfDims<slice<T>>([dim0], default) : value;
+        return value.IsNil ? GoReflect.NilContainerBoxOfDims<slice<T>>([dim0], default) : boxLiveSlice(value, [dim0]);
     }
 
     /// <summary>Boxes a slice for an EMPTY-interface slot, carrying its element's two array lengths when it is nil.</summary>
@@ -40,7 +40,7 @@ public static partial class PointerExtensions
     /// <param name="dim1">The next array length.</param>
     public static object OrTypedNil<T>(this slice<T> value, long dim0, long dim1)
     {
-        return value.IsNil ? GoReflect.NilContainerBoxOfDims<slice<T>>([dim0, dim1], default) : value;
+        return value.IsNil ? GoReflect.NilContainerBoxOfDims<slice<T>>([dim0, dim1], default) : boxLiveSlice(value, [dim0, dim1]);
     }
 
     /// <summary>Boxes a slice for an EMPTY-interface slot, carrying its element's array lengths when it is nil.</summary>
@@ -48,7 +48,14 @@ public static partial class PointerExtensions
     /// <param name="dims">The element's array lengths, outermost first.</param>
     public static object OrTypedNil<T>(this slice<T> value, params ReadOnlySpan<long> dims)
     {
-        return value.IsNil ? GoReflect.NilContainerBoxOfDims<slice<T>>(dims, default) : value;
+        return value.IsNil ? GoReflect.NilContainerBoxOfDims<slice<T>>(dims, default) : boxLiveSlice(value, dims);
+    }
+
+    // A live slice of arrays already has its record or shows an element. One whose array lies under a second container
+    // ([][][2]int) has neither, so its lengths are recorded here, where its static type names them.
+    private static object boxLiveSlice<T>(slice<T> value, ReadOnlySpan<long> dims)
+    {
+        return PointeeHidesArrayDims<T>.Value ? GoReflect.RecordNestedElemDims(value, dims) : value;
     }
 
     /// <summary>Boxes a map for an EMPTY-interface slot, carrying its value's array length when it is nil.</summary>
