@@ -30,18 +30,30 @@ using System.Runtime.CompilerServices;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoDynamicTypeLift("696e746572666163657b4c6162656c282920737472696e677d", "declared_typeᴛ1")]
 [assembly: GoDynamicTypeLift("696e746572666163657b4e616d65282920737472696e677d", "ask_typeᴛ4")]
+[assembly: GoDynamicTypeLift("7374727563747b41726720696e747d", "declared_typeᴛ5")]
+[assembly: GoDynamicTypeLift("7374727563747b4465657020696e747d", "declared_typeᴛ2")]
+[assembly: GoDynamicTypeLift("7374727563747b446565706572205b5d7374727563747b4465657020696e747d7d", "Gen_In")]
 [assembly: GoDynamicTypeLift("7374727563747b496e20696e743b204f757420696e747d", "main_typeᴛ1_Cases")]
 [assembly: GoDynamicTypeLift("7374727563747b4b20737472696e677d", "ask_typeᴛ1")]
 [assembly: GoDynamicTypeLift("7374727563747b4c205b5d7374727563747b5120696e747d7d", "ask_typeᴛ3")]
+[assembly: GoDynamicTypeLift("7374727563747b4c697374656420696e747d", "declared_typeᴛ4")]
+[assembly: GoDynamicTypeLift("7374727563747b4c6f7720696e747d", "declared_typeᴛ3")]
 [assembly: GoDynamicTypeLift("7374727563747b4d20696e747d", "main_a")]
 [assembly: GoDynamicTypeLift("7374727563747b4d20737472696e677d", "ask_typeᴛ2")]
+[assembly: GoDynamicTypeLift("7374727563747b4d6574686f6420696e747d", "declared_typeᴛ7")]
 [assembly: GoDynamicTypeLift("7374727563747b4e20696e7420226a736f6e3a5c226e5c22227d", "ask_typeᴛ5")]
 [assembly: GoDynamicTypeLift("7374727563747b4e20696e7436347d", "ask_typeᴛ6")]
 [assembly: GoDynamicTypeLift("7374727563747b4e20696e747d", "ask_type")]
 [assembly: GoDynamicTypeLift("7374727563747b4e616d6520737472696e673b204361736573205b5d7374727563747b496e20696e743b204f757420696e747d7d", "MakeTable_R0")]
 [assembly: GoDynamicTypeLift("7374727563747b5020696e747d", "main_typeᴛ2_Next")]
+[assembly: GoDynamicTypeLift("7374727563747b506c61696e20676f3263732f416e6f6e54797065496e73696465417373657274696f6e2e68696464656e7d", "Holder_Plain")]
 [assembly: GoDynamicTypeLift("7374727563747b5120696e747d", "ask_typeᴛ3_L")]
+[assembly: GoDynamicTypeLift("7374727563747b526573756c7420696e747d", "declared_typeᴛ6")]
+[assembly: GoDynamicTypeLift("7374727563747b526f7720696e747d", "declared_type")]
+[assembly: GoDynamicTypeLift("7374727563747b56617220696e747d", "declared_typeᴛ8")]
+[assembly: GoDynamicTypeLift("7374727563747b6e616d6520737472696e673b20696e20676f3263732f416e6f6e54797065496e73696465417373657274696f6e2e617267737d", "packageArgs_type")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -52,6 +64,8 @@ using System.Runtime.CompilerServices;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<label, ask_typeᴛ4>]
+[assembly: GoImplement<label, declared_typeᴛ1>]
+[assembly: GoImplement<maker, rower<nint>>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -65,8 +79,8 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAoYoKSCggAiBoKClICCpICCpICCpICCpIKUgpSClIKUgpSCloCGpICCyIKUpMSkgqSkpJQAHQaC7AAYDIKogoKCgoKCgoKCgpaIgoiCiJaCgJKCloKCgoI=", "92-92:1;133-136:2;134-134:2.1", "", "220=Invoke/1/1/3", "", "221:46,222:13")]
-[assembly: GoPositionMap("zmakers.go", "zmakers.cs", "6siUgoKClIKUgoKClKaCgoKClIKCgqaCppSCpoKClJSCqtjkgvyC/Iis", "40-40:1")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAogoKSCggAiBoKClICCpICCpICCpICCpIKUgpSClIKUgpSCloCGpICCyIKUpMSkgqSkpJQAFwyCioyMgoKCAAsGgoqIgoj2goiUACYGgpSkpKSkpKSkpKSUAB0GguwAGAyCqIKCgoKCgoKCgoKWiIKIgoiWgoCSgpaCgoKClIKCgoI=", "177-177:1;218-221:2;219-219:2.1", "", "351=Invoke/1/1/3", "", "352:46,353:13")]
+[assembly: GoPositionMap("zmakers.go", "zmakers.cs", "6siUgoKClIKUgoKClKaCgoKClIKCgqaCppSCpoKClJSCqtjkgvyC/IislIIAK0KUlJSCgoKCgoKC", "40-40:1;138-138:1", "", "157=Invoke/1/2/2,Rows/1/1/2,Invoke/2/2/2")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -84,6 +98,8 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface rower<E> {}
+    internal partial struct args {}
     internal partial struct ask_typeᴛ1 {}
     internal partial struct ask_typeᴛ2 {}
     internal partial struct ask_typeᴛ3 {}
@@ -91,6 +107,7 @@ public static partial class main_package
     internal partial struct ask_typeᴛ5 {}
     internal partial struct ask_typeᴛ6 {}
     [GoValueClone("v")] internal partial struct box<T> {}
+    [GoValueClone("V")] internal partial struct gen<E> {}
     internal partial struct label {}
     internal partial struct main_a {}
     internal partial struct main_type {}
@@ -100,10 +117,32 @@ public static partial class main_package
     internal partial struct makeNode_type {}
     internal partial struct makeTable_type {}
     internal partial struct maker {}
+    internal partial struct packageArgs_type {}
     internal partial struct row {}
+    [GoLocalName("args")] internal partial struct tableOne_args {}
+    internal partial struct tableOne_tests {}
+    internal partial struct tableOne_type {}
+    internal partial struct tableOne_typeᴛ1 {}
+    [GoLocalName("args")] internal partial struct tableTwo_args {}
+    internal partial struct tableTwo_tests {}
     public partial interface ask_typeᴛ4 {}
+    public partial interface declared_typeᴛ1 {}
+    [GoValueClone("V")] public partial struct Gen<E> {}
+    public partial struct Gen_In {}
+    public partial struct Holder {}
+    public partial struct Holder_Plain {}
+    public partial struct List<E> {}
     public partial struct MakeTable_R0 {}
     public partial struct ask_type {}
+    public partial struct declared_type {}
+    public partial struct declared_typeᴛ2 {}
+    public partial struct declared_typeᴛ3 {}
+    public partial struct declared_typeᴛ4 {}
+    public partial struct declared_typeᴛ5 {}
+    public partial struct declared_typeᴛ6 {}
+    public partial struct declared_typeᴛ7 {}
+    public partial struct declared_typeᴛ8 {}
+    public partial struct hidden {}
     public partial struct main_typeᴛ1_Cases {}
     // </TypeAccessibility>
 
@@ -143,5 +182,6 @@ public static partial class main_package
 // <MethodForwarders>
 partial class mainᴛmaker {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static any rows(this maker _) => main_package.rows⁔(_);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slice<declared_typeᴛ7> Rows(this maker _, nint n) => main_package.Rows⁔(_, n);
 }
 // </MethodForwarders>

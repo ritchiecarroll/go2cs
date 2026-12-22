@@ -96,4 +96,68 @@ public static MakeTable_R0 MakeTable() {
 
 public static MakeTable_R0 Table = MakeTable();
 
+internal static any makeArgs() {
+    return slice<packageArgs_type>([new("p", new args(9))]);
+}
+
+public partial struct hidden {
+    internal nint n;
+}
+
+
+
+
+partial struct Gen_In /*dyn*/ {
+    public slice<declared_typeᴛ2> Deeper;
+}
+
+partial struct Gen<E> {
+    public E V;
+    public slice<declared_type> Rows;
+    public slice<declared_typeᴛ1> Faces;
+    public Gen_In In;
+}
+
+
+partial struct gen<E> {
+    public E V;
+    public slice<declared_typeᴛ3> Rows;
+}
+
+partial struct List<E> /*[]declared_typeᴛ4*/;
+
+public delegate slice<declared_typeᴛ6> FuncOf<E>(E _);
+
+partial interface rower<E> {
+    slice<declared_typeᴛ7> Rows(E _);
+}
+
+partial struct Holder_Plain /*dyn*/ {
+    public hidden Plain;
+}
+
+partial struct Holder {
+    public Gen<slice<declared_typeᴛ5>> Of;
+    public map<@string, Holder_Plain> Plain;
+}
+
+[GoLazy] partial class lazyᴛOfFunc { public static Func<slice<declared_typeᴛ8>> OfFunc = [GoFunc("init.func1")] () => slice<declared_typeᴛ8>([new(10)]); }
+
+internal static @string Label(this label l) { return "label "u8 + ((@string)l); }
+
+internal static slice<declared_typeᴛ7> Rows⁔(/*this*/ maker _, nint n) { return [new(n)]; }
+
+internal static slice<any> makeDeclared() {
+    var g = new Gen<nint>(Rows: [new(1)], Faces: [((label)(@string)"k")]);
+    g.In.Deeper = append(g.In.Deeper, new declared_typeᴛ2(3));
+    var h = new Holder(Plain: new map<@string, Holder_Plain>{["a"] = new(new hidden(9))});
+    h.Of.V = [new(6)];
+    FuncOf<nint> f = [GoFunc("makeDeclared.func1")] (nint n) => slice<declared_typeᴛ6>([new(n)]);
+    rower<nint> r = new maker();
+    return slice<any>([
+        g.Rows, g.Faces, g.In.Deeper, new gen<@string>(Rows: [new(4)]).Rows,
+        (slice<declared_typeᴛ4>)new List<@string>(new declared_typeᴛ4[]{new(5)}.slice()), h.Of.V, f(7), r.Rows(8), h.Plain, OfFunc()
+    ]);
+}
+
 } // end main_package

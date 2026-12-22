@@ -3164,6 +3164,18 @@ function's result type spells the struct (`func Rows() []struct{ N int }`).
      slice of a struct, the slice of an interface, the exported result type, the alias and a defined type. Before the
      seat the converter refused every such assertion by name. -->
 
+## A parallel assignment that panics leaves the variables before the panic unassigned {#a-parallel-assignment-that-panics-leaves-the-variables-before-the-panic-unassigned}
+
+Go assigns `x[1], x[k] = 4, 5` from left to right, so with `k` out of range `x[1]` is 4 when the panic starts. In the
+converted program `x[1]` keeps its old value. The same holds for a store through a nil pointer, `total, p.x = 9, 1`, where Go
+leaves 9 in `total`; a store to a nil map is right. The panic and its message are Go's, and an assignment that does not
+panic is right. Only a program that recovers and then reads one of those variables can tell. **Workaround:** write the
+assignments as separate statements, `x[1] = 4` and then `x[k] = 5`.
+<!-- 2026-12-22 (C4 finding 13, COORD's ruling: a documented difference). C# evaluates every target of a deconstruction,
+     `(x[1], x[k]) = (4, 5)`, before it stores the first value, and the targets are refs. The form stays because
+     `a[i], a[j] = a[j], a[i]` has to read as it does in Go. Measured on linux/amd64 against go run at 1.26.12: the slice
+     index and the nil pointer differ, the nil map and the separate statements match. -->
+
 ## A defined container's inner array reports length 0 through `reflect` when a type parameter, a func or another map holds it {#a-defined-containers-inner-array-reports-length-0-through-reflect-when-a-type-parameter-a-func-or-another-map-holds-it}
 
 **Symptom.** A defined slice, map or channel type reports the length of an array inside it as 0 in three shapes:

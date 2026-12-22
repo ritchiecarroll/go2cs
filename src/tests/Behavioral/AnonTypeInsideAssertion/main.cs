@@ -134,6 +134,137 @@ internal static @string classify(any v) {
     return "other";
 }
 
+partial struct args {
+    internal nint pkg;
+}
+
+internal partial struct tableOne_args /*dyn*/ {
+    internal nint a, b;
+}
+
+internal partial struct tableOne_tests /*dyn*/ {
+    internal @string name;
+    internal tableOne_args @in;
+}
+
+internal partial struct tableOne_type /*dyn*/ {
+    public slice<tableOne_tests> T;
+}
+
+internal partial struct tableOne_typeᴛ1 /*dyn*/ {
+    internal tableOne_args @in;
+}
+
+internal static any tableOne() {
+    var tests = slice<tableOne_tests>([new("one", new tableOne_args(1, 2))]);
+    var held = (any)new tableOne_type(tests);
+    var got = held._<tableOne_type>();
+    fmt.Println(got.T[0].name, got.T[0].@in.a + got.T[0].@in.b);
+    var (_, ok) = ((any)new map<@string, tableOne_typeᴛ1>{})._<map<@string, tableOne_typeᴛ1>>(ᐧ);
+    fmt.Println(ok);
+    return tests;
+}
+
+internal partial struct tableTwo_args /*dyn*/ {
+    internal @string s;
+}
+
+internal partial struct tableTwo_tests /*dyn*/ {
+    internal @string name;
+    internal tableTwo_args @in;
+}
+
+internal static void tableTwo(any other) {
+    var tests = slice<tableTwo_tests>([new("two", new tableTwo_args("s"))]);
+    var (got, ok) = ((any)tests)._<slice<tableTwo_tests>>(ᐧ);
+    fmt.Println(got[0].@in.s, ok);
+    (_, ok) = other._<slice<tableTwo_tests>>(ᐧ);
+    fmt.Println(ok);
+}
+
+internal partial struct packageArgs_type /*dyn*/ {
+    internal @string name;
+    internal args @in;
+}
+
+internal static @string packageArgs(any v) {
+    var (t, ok) = v._<slice<packageArgs_type>>(ᐧ); if (ok) {
+        return fmt.Sprint("package args ", t[0].@in.pkg);
+    }
+    return "other args";
+}
+
+public partial struct declared_type /*dyn*/ {
+    public nint Row;
+}
+
+public partial interface declared_typeᴛ1 /*dyn*/ {
+    @string Label();
+}
+
+public partial struct declared_typeᴛ2 /*dyn*/ {
+    public nint Deep;
+}
+
+public partial struct declared_typeᴛ3 /*dyn*/ {
+    public nint Low;
+}
+
+public partial struct declared_typeᴛ4 /*dyn*/ {
+    public nint Listed;
+}
+
+public partial struct declared_typeᴛ5 /*dyn*/ {
+    public nint Arg;
+}
+
+public partial struct declared_typeᴛ6 /*dyn*/ {
+    public nint Result;
+}
+
+public partial struct declared_typeᴛ7 /*dyn*/ {
+    public nint Method;
+}
+
+public partial struct declared_typeᴛ8 /*dyn*/ {
+    public nint Var;
+}
+
+internal static @string declared(any v) {
+    switch (v.type()) {
+    case slice<declared_type> x: {
+        return fmt.Sprint("generic field ", x[0].Row);
+    }
+    case slice<declared_typeᴛ1> x: {
+        return "generic interface field "u8 + x[0].Label();
+    }
+    case slice<declared_typeᴛ2> x: {
+        return fmt.Sprint("nested field ", x[0].Deep);
+    }
+    case slice<declared_typeᴛ3> x: {
+        return fmt.Sprint("unexported generic's field ", x[0].Low);
+    }
+    case slice<declared_typeᴛ4> x: {
+        return fmt.Sprint("generic slice ", x[0].Listed);
+    }
+    case slice<declared_typeᴛ5> x: {
+        return fmt.Sprint("type argument ", x[0].Arg);
+    }
+    case slice<declared_typeᴛ6> x: {
+        return fmt.Sprint("func result ", x[0].Result);
+    }
+    case slice<declared_typeᴛ7> x: {
+        return fmt.Sprint("method result ", x[0].Method);
+    }
+    case map<@string, Holder_Plain> x: {
+        return fmt.Sprint("plain field ", x["a"].Plain.n);
+    }
+    case slice<declared_typeᴛ8> x: {
+        return fmt.Sprint("func variable ", x[0].Var);
+    }}
+    return "other";
+}
+
 internal partial struct main_type /*dyn*/ {
     internal @string name;
     internal any v;
@@ -229,6 +360,13 @@ internal static void main() {
     t[0].N = 100;
     t = append(t, new ask_type(8));
     fmt.Println(rows, t);
+
+    var one = tableOne();
+    tableTwo(one);
+    fmt.Println(packageArgs(one), packageArgs(makeArgs()));
+    foreach (var (_, v) in range(makeDeclared())) {
+        fmt.Println(declared(v));
+    }
 }
 
 } // end main_package

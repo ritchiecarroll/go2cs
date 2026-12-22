@@ -3,6 +3,10 @@
 // literal to a C# type, so the converter refused the program. The lift must also be the one the value was made with, or
 // the assertion would answer false: the functions that make the values are in zmakers.go, visited after this file, and
 // some are exported or are variables, which need a public C# type.
+//
+// A type that names a function's own type keeps that function's lift: `type args` of two functions, or of a function and
+// its package, print one text for two types. An exported field, method or type argument of a declaration in zmakers.go
+// takes the lift this file declared first, generic or not.
 package main
 
 import "fmt"
@@ -82,6 +86,87 @@ func classify(v any) string {
 	return "other"
 }
 
+// args is the package's; tableOne and tableTwo each declare their own.
+type args struct{ pkg int }
+
+func tableOne() any {
+	type args struct{ a, b int }
+	tests := []struct {
+		name string
+		in   args
+	}{{"one", args{1, 2}}}
+	held := any(struct {
+		T []struct {
+			name string
+			in   args
+		}
+	}{tests})
+	got := held.(struct {
+		T []struct {
+			name string
+			in   args
+		}
+	})
+	fmt.Println(got.T[0].name, got.T[0].in.a+got.T[0].in.b)
+	_, ok := any(map[string]struct{ in args }{}).(map[string]struct{ in args })
+	fmt.Println(ok)
+	return tests
+}
+
+func tableTwo(other any) {
+	type args struct{ s string }
+	tests := []struct {
+		name string
+		in   args
+	}{{"two", args{"s"}}}
+	got, ok := any(tests).([]struct {
+		name string
+		in   args
+	})
+	fmt.Println(got[0].in.s, ok)
+	_, ok = other.([]struct {
+		name string
+		in   args
+	})
+	fmt.Println(ok)
+}
+
+func packageArgs(v any) string {
+	if t, ok := v.([]struct {
+		name string
+		in   args
+	}); ok {
+		return fmt.Sprint("package args ", t[0].in.pkg)
+	}
+	return "other args"
+}
+
+func declared(v any) string {
+	switch x := v.(type) {
+	case []struct{ Row int }:
+		return fmt.Sprint("generic field ", x[0].Row)
+	case []interface{ Label() string }:
+		return "generic interface field " + x[0].Label()
+	case []struct{ Deep int }:
+		return fmt.Sprint("nested field ", x[0].Deep)
+	case []struct{ Low int }:
+		return fmt.Sprint("unexported generic's field ", x[0].Low)
+	case []struct{ Listed int }:
+		return fmt.Sprint("generic slice ", x[0].Listed)
+	case []struct{ Arg int }:
+		return fmt.Sprint("type argument ", x[0].Arg)
+	case []struct{ Result int }:
+		return fmt.Sprint("func result ", x[0].Result)
+	case []struct{ Method int }:
+		return fmt.Sprint("method result ", x[0].Method)
+	case map[string]struct{ Plain hidden }:
+		return fmt.Sprint("plain field ", x["a"].Plain.n)
+	case []struct{ Var int }:
+		return fmt.Sprint("func variable ", x[0].Var)
+	}
+	return "other"
+}
+
 func main() {
 	for _, x := range []struct {
 		name string
@@ -141,4 +226,11 @@ func main() {
 	t[0].N = 100
 	t = append(t, struct{ N int }{8})
 	fmt.Println(rows, t)
+
+	one := tableOne()
+	tableTwo(one)
+	fmt.Println(packageArgs(one), packageArgs(makeArgs()))
+	for _, v := range makeDeclared() {
+		fmt.Println(declared(v))
+	}
 }

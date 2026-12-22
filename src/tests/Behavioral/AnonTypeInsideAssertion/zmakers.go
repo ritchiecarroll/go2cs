@@ -89,3 +89,56 @@ func MakeTable() struct {
 }
 
 var Table = MakeTable()
+
+func makeArgs() any {
+	return []struct {
+		name string
+		in   args
+	}{{"p", args{9}}}
+}
+
+type hidden struct{ n int }
+
+type Gen[E any] struct {
+	V     E
+	Rows  []struct{ Row int }
+	Faces []interface{ Label() string }
+	In    struct{ Deeper []struct{ Deep int } }
+}
+
+type gen[E any] struct {
+	V    E
+	Rows []struct{ Low int }
+}
+
+type List[E any] []struct{ Listed int }
+
+type FuncOf[E any] func(E) []struct{ Result int }
+
+type rower[E any] interface {
+	Rows(E) []struct{ Method int }
+}
+
+type Holder struct {
+	Of    Gen[[]struct{ Arg int }]
+	Plain map[string]struct{ Plain hidden }
+}
+
+var OfFunc = func() []struct{ Var int } { return []struct{ Var int }{{10}} }
+
+func (l label) Label() string { return "label " + string(l) }
+
+func (maker) Rows(n int) []struct{ Method int } { return []struct{ Method int }{{n}} }
+
+func makeDeclared() []any {
+	g := Gen[int]{Rows: []struct{ Row int }{{1}}, Faces: []interface{ Label() string }{label("k")}}
+	g.In.Deeper = append(g.In.Deeper, struct{ Deep int }{3})
+	h := Holder{Plain: map[string]struct{ Plain hidden }{"a": {hidden{9}}}}
+	h.Of.V = []struct{ Arg int }{{6}}
+	var f FuncOf[int] = func(n int) []struct{ Result int } { return []struct{ Result int }{{n}} }
+	var r rower[int] = maker{}
+	return []any{
+		g.Rows, g.Faces, g.In.Deeper, gen[string]{Rows: []struct{ Low int }{{4}}}.Rows,
+		[]struct{ Listed int }(List[string]{{5}}), h.Of.V, f(7), r.Rows(8), h.Plain, OfFunc(),
+	}
+}
