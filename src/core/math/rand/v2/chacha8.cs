@@ -95,7 +95,7 @@ internal static error UnmarshalBinary⁔(/*this*/ ж<ChaCha8> Ꮡc, slice<byte> 
         if (!ok) {
             return errors.New(invalidChaCha8ReadBufferˢ);
         }
-        c.readLen = copy(c.readBuf.slice(len(c.readBuf) - len(buf)), buf);
+        c.readLen = copy(c.readBuf.slice(/* len(c.readBuf) */ 8 - len(buf)), buf);
     }
     return chacha8rand.Unmarshal(Ꮡc.Ꮡstate, data);
 }

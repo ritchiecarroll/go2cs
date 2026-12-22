@@ -470,7 +470,7 @@ internal static (ж<P384Point>, error) ScalarBaseMult⁔(/*this*/ ж<P384Point> 
     // doublings between iterations.
     var t = NewP384Point();
     Ꮡp.Set(NewP384Point());
-    nint tableIndex = 96 - 1;
+    nint tableIndex = /* len(tables) */ 96 - 1;
     foreach (var (_, @byte) in range(scalar)) {
         var windowValue = (byte)((@byte >> 4));
         tables.at<p384Table>(tableIndex).Select(t, windowValue);

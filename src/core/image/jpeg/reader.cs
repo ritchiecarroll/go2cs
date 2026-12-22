@@ -488,7 +488,7 @@ loop:
             var errΔ3 = d.readFull(d.tmp[..(int)(blockSize)]); if (errΔ3 != nil) {
                 return errΔ3;
             }
-            foreach (var i in range(len(d.quant[tq]))) {
+            foreach (var i in range(/* d.quant[tq] */ 64)) {
                 d.quant[tq][i] = (int32)d.tmp[i];
             }
             break;
@@ -501,7 +501,7 @@ loop:
             var errΔ4 = d.readFull(d.tmp[..(int)(2 * blockSize)]); if (errΔ4 != nil) {
                 return errΔ4;
             }
-            foreach (var i in range(len(d.quant[tq]))) {
+            foreach (var i in range(/* d.quant[tq] */ 64)) {
                 d.quant[tq][i] = (int32)d.tmp[2 * i] << 8 | (int32)d.tmp[2 * i + 1];
             }
             break;

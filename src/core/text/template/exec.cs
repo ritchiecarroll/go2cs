@@ -1013,7 +1013,7 @@ internal static reflect.Value evalCall⁔(/*this*/ ref state s, reflect.Value do
             calleeName = args[0].String();
         }
         argv = appendꓸꓸꓸ(slice<reflect.Value>([reflect.ValueOf(calleeName)]), argv);
-        fun = reflect.ValueOf(call);
+        fun = reflect.ValueOf(((Funcꓸꓸꓸ<@string, reflect.Value, reflect.Value, (reflect.Value, error)>)(call)));
     }
 
     var (v, err) = safeCall(fun, argv);

@@ -54,10 +54,10 @@ internal static void randinit() {
         // cleared by any libc initialization.
         !allZero(startupRand[..8]) && !allZero(startupRand[8..16])) {
         foreach (var (i, c) in range(startupRand)) {
-            seed.Value[i % 32] ^= (byte)(c);
+            seed.Value[i % /* len(seed) */ 32] ^= (byte)(c);
         }
     } else {
-        if (readRandom(seed.slice()) != 32 || allZero(seed.slice())) {
+        if (readRandom(seed.slice()) != /* len(seed) */ 32 || allZero(seed.slice())) {
             // readRandom should never fail, but if it does we'd rather
             // not make Go binaries completely unusable, so make up
             // some random data based on the current time.
