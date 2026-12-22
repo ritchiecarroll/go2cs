@@ -371,7 +371,7 @@ internal static void sigtrampgo(uint32 sig, ж<siginfo> info, @unsafe.Pointer ct
     if (sigfwdgo(sig, info, ctx)) {
         return;
     }
-    var c = Ꮡ(new sigctxt(info, ctx.Value));
+    var c = Ꮡ(new sigctxt(info, ctx));
     var gp = sigFetchG(c);
     setg(gp);
     if (gp == nil || ((~gp).m != nil && (~(~gp).m).isExtraInC)) {
@@ -460,7 +460,7 @@ internal static ref uint32 sigprofCallersUse => ref ((StaticBox<uint32>)Ꮡsigpr
 //go:nowritebarrierrec
 internal static void sigprofNonGo(uint32 sig, ж<siginfo> info, @unsafe.Pointer ctx) {
     if (Ꮡprof.of(profᴛ1.Ꮡhz).Load() != 0) {
-        var c = Ꮡ(new sigctxt(info, ctx.Value));
+        var c = Ꮡ(new sigctxt(info, ctx));
         // Some platforms (Linux) have per-thread timers, which we use in
         // combination with the process-wide timer. Avoid double-counting.
         if (validSIGPROF(ref ((ж<m>)default).DerefOrNull(), ref (c).DerefOrNull())) {
@@ -596,7 +596,7 @@ internal static void sighandler(uint32 sig, ж<siginfo> info, @unsafe.Pointer ct
     // mp.gsignal. See delayedSignal for an exception.
     var gsignal = getg();
     var mp = gsignal.Value.m;
-    var c = Ꮡ(new sigctxt(info, ctxt.Value));
+    var c = Ꮡ(new sigctxt(info, ctxt));
 
     // Cgo TSAN (not the Go race detector) intercepts signals and calls the
     // signal handler at a later time. When the signal handler is called, the
@@ -1194,7 +1194,7 @@ internal static bool sigfwdgo(uint32 sig, ж<siginfo> info, @unsafe.Pointer ctx)
         return false;
     }
 
-    var c = Ꮡ(new sigctxt(info, ctx.Value));
+    var c = Ꮡ(new sigctxt(info, ctx));
     // Only forward synchronous signals and SIGPIPE.
     // Unfortunately, user generated SIGPIPEs will also be forwarded, because si_code
     // is set to _SI_USER even for a SIGPIPE raised from a write to a closed socket

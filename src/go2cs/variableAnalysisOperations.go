@@ -2735,6 +2735,9 @@ func (v *Visitor) computeCaptureShareFacts(varObj types.Object) captureShareFact
 	// durable alias to the receiver and therefore counts as a write at any time.
 	calledSelectors := make(map[*ast.SelectorExpr]bool)
 
+	// gotoLoops holds the extent of each loop a backward goto makes, from its label to the goto.
+	var gotoLoops []site
+
 	snapshotLoops := func() []ast.Node {
 		return append([]ast.Node(nil), loopStack...)
 	}
@@ -2858,6 +2861,14 @@ func (v *Visitor) computeCaptureShareFacts(varObj types.Object) captureShareFact
 				recordWrite(node)
 			}
 
+		case *ast.BranchStmt:
+			// A goto back over the variable's own declaration makes a new variable, so it is no loop for this one.
+			if node.Tok == token.GOTO {
+				if label := v.info.Uses[node.Label]; label != nil && declPos < label.Pos() && label.Pos() < node.Pos() {
+					gotoLoops = append(gotoLoops, site{label.Pos(), node.End(), nil})
+				}
+			}
+
 		case *ast.UnaryExpr:
 			// `&t` hands out a pointer. Every write through that pointer from here on is
 			// syntactically invisible to this walk, so the address-taking itself is treated as a
@@ -2935,7 +2946,7 @@ func (v *Visitor) computeCaptureShareFacts(varObj types.Object) captureShareFact
 	//	lit.pos inside [w.pos, w.end)      the literal is created BY the write, evaluated as part
 	//	                                   of its right-hand side, so the write lands afterwards
 	//	they share a loop                  a later iteration's write follows an earlier
-	//	                                   iteration's capture
+	//	                                   iteration's capture; a backward goto makes a loop too
 	//
 	// writtenInIteration asks the same with the defining loop left out of the third test.
 	for _, w := range bodyWrites {
@@ -2945,6 +2956,10 @@ func (v *Visitor) computeCaptureShareFacts(varObj types.Object) captureShareFact
 			// still-nil delegate and every recursive call NREd (regexp's makeOnePass, which made
 			// `^.$` and most of the package's patterns uncompilable).
 			ordered := w.pos > lit.pos || (lit.pos > w.pos && lit.pos < w.end)
+
+			for _, loop := range gotoLoops {
+				ordered = ordered || loop.pos < w.pos && lit.pos < loop.end
+			}
 
 			if ordered || sharesLoop(w.loops, lit.loops, nil) {
 				facts.writtenAfterCapture = true

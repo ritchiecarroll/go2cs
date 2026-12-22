@@ -474,7 +474,8 @@
   through an interface holding `c` did not find it, so a registry cleaned up through its interface kept every entry.
   `sync.Map` now compares keys and values as Go's `==` does: an unhashable key panics, a NaN is never found again, and
   `CompareAndSwap` with an old value of another type answers false instead of panicking. A plain `map[any]T` no longer
-  finds a NaN key either, when one boxed NaN is used twice.
+  finds a NaN key either, when one boxed NaN is used twice. A lookup of an `int`, `string` or `float64` key in a
+  `map[any]T` or a `sync.Map` is also two to five times faster.
   <!-- internal/sync/hashtriemap.cs takes golib's GoEqualityComparer.ForKeys and builtin.AreEqual; the identity leg of
        GoEqualityComparer.Equals is for pointers alone; ж<T>.Equals(object) answers for an adapter over the pointer.
        Row InterfaceAssertionMapKey, GolibTests SyncMapGoEqualityTests. Found by the hunter C4 at 691f8bb007. -->
@@ -504,6 +505,12 @@
   goroutine. The C# reads closer to the Go as well: `deferᶠ(c.Close, ref ᒐ)`.
   <!-- Behavioral row DeferNilInterface; docs/ConversionStrategies-Reference/defer-panic-recover.md, "A nil interface
        receiver panics at the defer or go statement", which lists the three differences that remain. -->
+- SEAT claude/c2-chan-direction-followups — **Three more places keep a channel's direction.** With `ch` a `chan int`,
+  an inner literal in a `[]*T` (`T` has a `<-chan int` field), a value of `type RC <-chan int` stored in a `[]<-chan int` or a field, and every argument after
+  the first of `append(s, a, b)` or of a variadic call now read `<-chan int`, as in Go. They read `chan int`, with no
+  error.
+  <!-- P3's review of claude/c2-chan-direction-literals (F1, F2 and its variadic note); src/go2cs/chanDirectionCargo.go
+       markChanDirNarrowSlots and chanDirNarrowedValue; behavioral row ChanDirectionLiterals (followups.go). -->
 - SEAT claude/r-promoted-field-address — **Fixed: the address of a field reached through an embedded struct that
   itself embeds a pointer followed the pointer when it was replaced.** With `type Session struct{ *Conn }` and
   `type Handler struct{ Session }`, `p := &h.n` followed by `h.Conn = &Conn{}` made `p` write the new `Conn`, where Go

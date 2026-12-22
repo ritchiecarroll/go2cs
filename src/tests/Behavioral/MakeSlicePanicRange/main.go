@@ -44,7 +44,7 @@ func tryCap(name string, f func() (int, int)) {
 }
 
 func capacities() {
-	for _, p := range [][2]int{{5, 3}, {5, 0}, {5, -1}, {5, -7}, {0, -1}, {-1, -1}, {-1, 2}, {5, 5}, {5, 6}, {0, 0}} {
+	for _, p := range [][2]int{{5, 3}, {5, 0}, {5, -1}, {5, -7}, {0, -1}, {-1, -1}, {-1, 2}, {5, 5}, {5, 6}, {0, 0}, {1 << 33, 2}, {1 << 33, -1}} {
 		l, c := p[0], p[1]
 		tryCap(fmt.Sprint("ints ", l, " ", c), func() (int, int) { s := make([]int, l, c); return len(s), cap(s) })
 		tryCap(fmt.Sprint("empty ", l, " ", c), func() (int, int) { s := make([]empty, l, c); return len(s), cap(s) })
@@ -56,6 +56,7 @@ func capacities() {
 	tryCap("append", func() (int, int) { s := append([]int{1}, make([]int, l, c)...); return len(s), l })
 	tryCap("generic", func() (int, int) { s := makeOf[ints](l, c); return len(s), cap(s) })
 	tryCap("generic in range", func() (int, int) { s := makeOf[[]string](c, l); return len(s), cap(s) })
+	tryCap("generic big", func() (int, int) { s := makeOf[ints](1<<33, l); return len(s), cap(s) })
 	tryCap("generic no cap", func() (int, int) { s := makeLen[ints](l); return len(s), cap(s) })
 }
 
