@@ -145,6 +145,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckAnonStructArrayPointerDoor() => CheckTarget("AnonStructArrayPointerDoor");
 
     [TestMethod]
+    public void CheckAnonStructAssertFieldTypes() => CheckTarget("AnonStructAssertFieldTypes");
+
+    [TestMethod]
     public void CheckAnonStructAssertIdentity() => CheckTarget("AnonStructAssertIdentity");
 
     [TestMethod]
