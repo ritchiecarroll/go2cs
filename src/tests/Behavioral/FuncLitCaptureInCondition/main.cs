@@ -30,9 +30,16 @@ internal static void main() {
         }
     }
 
-    var lookupʗ3 = lookup;
-    for (nint i = 0; i < 2 && anyMatch(vals, [GoFunc("main.func3")] (nint u) => lookupʗ3[u + i]); i++) {
+    bool againᴛ1 = false;
+    for (nint iᴛ1 = 0; ; againᴛ1 = true) {
+        var i = iᴛ1;
+        if (againᴛ1) {
+            i++;
+        }
+        var lookupʗ3 = lookup;
+        if (!(i < 2 && anyMatch(vals, [GoFunc("main.func3")] (nint u) => lookupʗ3[u + i]))) break;
         fmt.Println("for:", i);
+        iᴛ1 = i;
     }
 
     nint n = 0;

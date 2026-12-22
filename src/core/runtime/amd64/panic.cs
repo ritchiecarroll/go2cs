@@ -1213,7 +1213,8 @@ internal static any gorecover() {
         nint nonWrapperFrames = 0;
 loop:
         for (; u.valid(); Ꮡu.next()) {
-            for (var (iu, f) = newInlineUnwinder(u.frame.fn, u.symPC()); f.valid(); f = iu.next(f)) {
+            var evalᴛ1 = u.symPC();
+            for (var (iu, f) = newInlineUnwinder(u.frame.fn, evalᴛ1); f.valid(); f = iu.next(f)) {
                 var sf = iu.srcFunc(f);
                 switch (sf.funcID) {
                 case var ᴛ when ᴛ == abi.FuncIDWrapper: {

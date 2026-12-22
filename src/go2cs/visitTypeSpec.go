@@ -31,6 +31,12 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 	name := v.getIdentName(typeSpec.Name)
 	identType := v.getIdentType(typeSpec.Name)
 
+	// The interfaces the type meets only through an unexported method another package's embed promotes to it are
+	// recorded once the declaration is written (sealedThroughEmbed.go).
+	if !typeSpec.Assign.IsValid() {
+		defer v.recordSealedThroughEmbed(identType)
+	}
+
 	// A generic type's own witness parameters are in scope while its declaration emits (shapeWitness.go).
 	if named, ok := identType.(*types.Named); ok && named.TypeParams() != nil && shapeWitnessDeclFor(named.Obj()) != nil {
 		savedOwner := v.shapeWitnessTypeOwner

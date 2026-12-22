@@ -107,7 +107,12 @@ internal static partial void use(PipeConn c) {
     _ = c.SetWriteDeadline(when);
     _ = c.SetDeadline(when);
     _ = c.Flush();
-    fmt.Println(n, (@string)(b.slice(0, n)), c.LocalAddr().String(), c.RemoteAddr().Network());
+    var evalᴛ1 = b.slice(0, n);
+    var evalᴛ2 = c.LocalAddr();
+    var evalᴛ3 = evalᴛ2.String();
+    var evalᴛ4 = c.RemoteAddr();
+    var evalᴛ5 = evalᴛ4.Network();
+    fmt.Println(n, (@string)(evalᴛ1), evalᴛ3, evalᴛ5);
     _ = c.Close();
 }
 

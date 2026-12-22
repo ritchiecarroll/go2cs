@@ -348,7 +348,8 @@ internal static void writeImageBlock⁔(/*this*/ ж<encoder> Ꮡe, ж<image.Pale
     bw.setup();
     var lzww = lzw.NewWriter(bw, lzw.LSB, litWidth);
     nint dx = b.Dx(); if (dx == pm.Stride) {
-        (_, e.err) = lzww.Write(pm.Pix.slice(0, dx * b.Dy()));
+        var evalᴛ1 = b.Dy();
+        (_, e.err) = lzww.Write(pm.Pix.slice(0, dx * evalᴛ1));
         if (e.err != nil) {
             lzww.Close();
             return;

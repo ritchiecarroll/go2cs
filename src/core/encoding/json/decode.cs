@@ -1127,7 +1127,9 @@ internal static error literalStore⁔(/*this*/ ref decodeState d, slice<byte> it
         case var ᴛ when ᴛ == reflect.Int || ᴛ == reflect.Int8 || ᴛ == reflect.Int16 || ᴛ == reflect.Int32 || ᴛ == reflect.Int64: {
             var (n, err) = strconv.ParseInt((@string)item, 10, 64);
             if (err != nil || v.OverflowInt(n)) {
-                d.saveError(new UnmarshalTypeErrorжerror(Ꮡ(new UnmarshalTypeError(Value: "number "u8 + ((sstring)item), Type: v.Type(), Offset: (int64)d.readIndex()))));
+                var evalᴛ1 = v.Type();
+                var evalᴛ2 = d.readIndex();
+                d.saveError(new UnmarshalTypeErrorжerror(Ꮡ(new UnmarshalTypeError(Value: "number "u8 + ((sstring)item), Type: evalᴛ1, Offset: (int64)evalᴛ2))));
                 break;
             }
             v.SetInt(n);
@@ -1136,16 +1138,22 @@ internal static error literalStore⁔(/*this*/ ref decodeState d, slice<byte> it
         case var ᴛ when ᴛ == reflect.Uint || ᴛ == reflect.Uint8 || ᴛ == reflect.Uint16 || ᴛ == reflect.Uint32 || ᴛ == reflect.Uint64 || ᴛ == reflect.Uintptr: {
             var (n, err) = strconv.ParseUint((@string)item, 10, 64);
             if (err != nil || v.OverflowUint(n)) {
-                d.saveError(new UnmarshalTypeErrorжerror(Ꮡ(new UnmarshalTypeError(Value: "number "u8 + ((sstring)item), Type: v.Type(), Offset: (int64)d.readIndex()))));
+                var evalᴛ3 = v.Type();
+                var evalᴛ4 = d.readIndex();
+                d.saveError(new UnmarshalTypeErrorжerror(Ꮡ(new UnmarshalTypeError(Value: "number "u8 + ((sstring)item), Type: evalᴛ3, Offset: (int64)evalᴛ4))));
                 break;
             }
             v.SetUint(n);
             break;
         }
         case var ᴛ when ᴛ == reflect.Float32 || ᴛ == reflect.Float64: {
-            var (n, err) = strconv.ParseFloat((@string)item, v.Type().Bits());
+            var evalᴛ5 = v.Type();
+            var evalᴛ6 = evalᴛ5.Bits();
+            var (n, err) = strconv.ParseFloat((@string)item, evalᴛ6);
             if (err != nil || v.OverflowFloat(n)) {
-                d.saveError(new UnmarshalTypeErrorжerror(Ꮡ(new UnmarshalTypeError(Value: "number "u8 + ((sstring)item), Type: v.Type(), Offset: (int64)d.readIndex()))));
+                var evalᴛ7 = v.Type();
+                var evalᴛ8 = d.readIndex();
+                d.saveError(new UnmarshalTypeErrorжerror(Ꮡ(new UnmarshalTypeError(Value: "number "u8 + ((sstring)item), Type: evalᴛ7, Offset: (int64)evalᴛ8))));
                 break;
             }
             v.SetFloat(n);

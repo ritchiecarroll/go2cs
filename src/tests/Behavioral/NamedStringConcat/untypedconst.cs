@@ -41,8 +41,8 @@ internal static void untypedConstArm() {
 
     [GoFunc("untypedConstArm.func1")] ж<partialName> @ref() => Ꮡesc;
     @ref().Value += ((partialName)unknownPrefix);
-    (acc) += ((partialName)unknownPrefix);
-    (escaped.Value) += ((partialName)unknownPrefix);
+    acc += ((partialName)unknownPrefix);
+    escaped.Value += ((partialName)unknownPrefix);
     fmt.Println(esc, acc);
 
     partialName folded = unknownPrefix + "q";

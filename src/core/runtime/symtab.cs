@@ -911,7 +911,8 @@ internal static (int32, uintptr) pcvalue(funcInfo f, uint32 off, uintptr targetp
     var val = (int32)(-1);
     for (;;) {
         bool ok = default;
-        (p, ok) = step(p, ref pc, ref val, pc == f.entry());
+        var evalᴛ1 = f.entry();
+        (p, ok) = step(p, ref pc, ref val, pc == evalᴛ1);
         if (!ok) {
             break;
         }
@@ -964,7 +965,8 @@ internal static (int32, uintptr) pcvalue(funcInfo f, uint32 off, uintptr targetp
     val = -1;
     for (;;) {
         bool ok = default;
-        (p, ok) = step(p, ref pc, ref val, pc == f.entry());
+        var evalᴛ2 = f.entry();
+        (p, ok) = step(p, ref pc, ref val, pc == evalᴛ2);
         if (!ok) {
             break;
         }
@@ -1064,7 +1066,8 @@ internal static int32 funcMaxSPDelta(funcInfo f) {
     var most = (int32)0;
     for (;;) {
         bool ok = default;
-        (p, ok) = step(p, ref pc, ref val, pc == f.entry());
+        var evalᴛ1 = f.entry();
+        (p, ok) = step(p, ref pc, ref val, pc == evalᴛ1);
         if (!ok) {
             return most;
         }

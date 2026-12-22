@@ -86,7 +86,7 @@ public interface IGoTypeOps
 /// self-nesting a face over a generic container would cause (trim stage 3c, section 9's hazard rule).
 /// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)]
-public sealed class GoTypeOps<T> : IGoTypeOps, GoTypeOps.IDimsBox, GoTypeOps.INativeView, GoTypeOps.ISharedArrayBoxes
+public sealed class GoTypeOps<T> : IGoTypeOps, GoTypeOps.IDimsBox, GoTypeOps.INativeView, GoTypeOps.ISharedArrayBoxes, GoTypeOps.IStorageViews
 {
     /// <summary>The one instance.</summary>
     public static readonly GoTypeOps<T> Instance = new();
@@ -106,6 +106,36 @@ public sealed class GoTypeOps<T> : IGoTypeOps, GoTypeOps.IDimsBox, GoTypeOps.INa
     bool GoTypeOps.IDimsBox.ZeroIsBuilt => builtin.ZeroIsConstructed<T>();
 
     object? GoTypeOps.ISharedArrayBoxes.NewSharedArrayBox(object root, in SharedElements elements) => SharedArrayBox<T>.TryOver(root, elements);
+
+    bool GoTypeOps.IStorageViews.Aliases(object box) => box is IReinterpretSource source && AliasesStorage(source);
+
+    object? GoTypeOps.IStorageViews.View(object box)
+    {
+        if (box is IGoReflectBox { NativeAddress: not 0 and var address })
+            return box is IReinterpretSource native && AliasesStorage(native) ? NativeView(box, address) : null;
+
+        object root = ReinterpretAliasing.UltimateRoot(box);
+
+        if (root is ж<T> same)
+            return same;
+
+        if (root is IReinterpretSource rootSource && AliasesStorage(rootSource))
+            return new FieldRefBox<T>(root, ж<T>.RootReinterpretRef);
+
+        if (!ReferenceEquals(root, box) && box is IReinterpretSource source && AliasesStorage(source))
+            return new FieldRefBox<T>(box, ж<T>.RootReinterpretRef);
+
+        return PointerExtensions.FirstFieldDefinitionOf<T>(box);
+    }
+
+    // PointerExtensions.Reinterpret's native arm: the address is the pointer, and an order token names the box it was made for.
+    private static ж<T> NativeView(object box, nuint address) =>
+        ManagedPointerTokens.IsTaggedToken(address)
+            ? ж<T>.FromNumber(new uintptr(address), NativeDerivation.Kept(box))
+            : new NativeBox<T>(address, retainedSource: NativeDerivation.Kept(box));
+
+    private static bool AliasesStorage(IReinterpretSource source) =>
+        ReinterpretAliasing.HoldsForRoot(source, typeof(T), Unsafe.SizeOf<T>(), RuntimeHelpers.IsReferenceOrContainsReferences<T>());
 
     /// <inheritdoc/>
     public object NilBox() => ж<T>.NilBox;
@@ -245,6 +275,25 @@ public interface IGoMethodSet
         /// when this type is not an array of those elements.
         /// </summary>
         object? NewSharedArrayBox(object root, in SharedElements elements);
+    }
+
+    /// <summary>
+    /// Go's <c>(*T)(unsafe.Pointer(p))</c> for a T and a <c>p</c> known only at run time: the arms
+    /// <see cref="PointerExtensions.Reinterpret{T,TDst}"/> takes for a pair whose storage aliases, as code compiled for T
+    /// alone. Closing that method over the pair at run time ends a Native AOT program, and so does a generated field
+    /// accessor. Internal, as <see cref="IDimsBox"/> is.
+    /// </summary>
+    internal interface IStorageViews
+    {
+        /// <summary>Whether the pointee of <paramref name="box"/> and this type have one representation, so that a view aliases it.</summary>
+        bool Aliases(object box);
+
+        /// <summary>
+        /// <paramref name="box"/>, a pointer that is not nil, as a pointer to this type over the same storage: the pointer a
+        /// chain of conversions started from where that is one to this type, a view with that pointer's identity, a native
+        /// pointer at the same address, or the first field a definition names. <c>null</c> where the storage does not alias.
+        /// </summary>
+        object? View(object box);
     }
 
     private static readonly ConcurrentDictionary<Type, IGoTypeOps> s_ops = new();

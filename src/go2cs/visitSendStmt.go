@@ -50,6 +50,7 @@ func (v *Visitor) visitSendStmt(sendStmt *ast.SendStmt, format FormattingContext
 	}
 
 	// Go reads the channel and the value after the calls in them (operandOrder.go).
+	v.operandOrderTargets = v.operandSendTargets(sendStmt)
 	endOperandOrder := v.beginOperandOrder(nil, false, sendStmt.Chan, sendStmt.Value)
 	defer endOperandOrder()
 

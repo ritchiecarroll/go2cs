@@ -330,14 +330,15 @@ internal static types.Type /*res*/ doTyp⁔(/*this*/ ж<reader> Ꮡr) {
         var (obj, targs) = Ꮡr.obj();
         var name = obj._<ж<types.TypeName>>();
         if (len(targs) != 0) {
-            var (t, _) = types.Instantiate(r.p.ctxt, name.Type(), targs, false);
+            var evalᴛ2 = name.Type();
+            var (t, _) = types.Instantiate(r.p.ctxt, evalᴛ2, targs, false);
             return t;
         }
         return name.Type();
     }
     case var ᴛ when ᴛ == pkgbits.TypeTypeParam: {
-        var evalᴛ2 = Ꮡr.of(reader.ᏑDecoder).Len();
-        return new types.TypeParamжType(r.dict.tparams[evalᴛ2]);
+        var evalᴛ3 = Ꮡr.of(reader.ᏑDecoder).Len();
+        return new types.TypeParamжType(r.dict.tparams[evalᴛ3]);
     }
     case var ᴛ when ᴛ == pkgbits.TypeArray: {
         var lenΔ2 = (int64)Ꮡr.of(reader.ᏑDecoder).Uint64();
@@ -477,7 +478,8 @@ internal static (types.Object, slice<types.Type>) obj⁔(/*this*/ ж<reader> Ꮡ
         assert(!Ꮡr.of(reader.ᏑDecoder).Bool());
     }
 
-    var (pkg, name) = r.p.objIdx(Ꮡr.of(reader.ᏑDecoder).Reloc(pkgbits.SectionObj));
+    var evalᴛ1 = Ꮡr.of(reader.ᏑDecoder).Reloc(pkgbits.SectionObj);
+    var (pkg, name) = r.p.objIdx(evalᴛ1);
     var obj = pkgScope(pkg).Lookup(name);
 
     var targs = new slice<types.Type>(Ꮡr.of(reader.ᏑDecoder).Len());

@@ -86,10 +86,9 @@ internal static unsafeBuf<T> newUnsafeBuf<T>(ж<T> @base) {
 internal static void addIf⁔<T>(/*this*/ ref unsafeBuf<T> b, T val, bool pred) {
     val = val.ΔCopy();
 
-    var evalᴛ1 = @unsafe.Sizeof(val);
-    (@unsafe.Pointer.To<T>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(b.@base), b.n * (nint)evalᴛ1))).ValueSlot = val.ΔCopy();
-    var evalᴛ2 = bool2int(pred);
-    b.n += evalᴛ2;
+    (@unsafe.Pointer.To<T>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(b.@base), b.n * (nint)@unsafe.Sizeof(val)))).ValueSlot = val.ΔCopy();
+    var evalᴛ1 = bool2int(pred);
+    b.n += evalᴛ1;
 }
 
 // check performs a bounds check on speculative writes into the buffer.

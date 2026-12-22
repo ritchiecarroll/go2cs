@@ -214,18 +214,10 @@ internal static void main() {
     served("named channel field nil test at its offset", [GoFunc("main.func16")] () => (@unsafe.Pointer.LoadWord(fieldWordʗ8("C")) != nil, true));
     var fieldWordʗ9 = fieldWord;
     var rpʗ3 = rp;
-    pin("string field read as unsafe.Pointer", arithmetic, [GoFunc("main.func17")] () => {
-        var evalᴛ5 = fieldWordʗ9("S");
-        var evalᴛ6 = @unsafe.StringData(rpʗ3.S);
-        return (@unsafe.Pointer.LoadWord(evalᴛ5) == @unsafe.Pointer.FromPinnedBox(evalᴛ6), true);
-    });
+    pin("string field read as unsafe.Pointer", arithmetic, [GoFunc("main.func17")] () => (@unsafe.Pointer.LoadWord(fieldWordʗ9("S")) == @unsafe.Pointer.FromPinnedBox(@unsafe.StringData(rpʗ3.S)), true));
     var fieldWordʗ10 = fieldWord;
     var rpʗ4 = rp;
-    pin("slice field read as unsafe.Pointer", arithmetic, [GoFunc("main.func18")] () => {
-        var evalᴛ7 = fieldWordʗ10("B");
-        var evalᴛ8 = @unsafe.SliceData(rpʗ4.B);
-        return (@unsafe.Pointer.LoadWord(evalᴛ7) == @unsafe.Pointer.FromPinnedBox(evalᴛ8), true);
-    });
+    pin("slice field read as unsafe.Pointer", arithmetic, [GoFunc("main.func18")] () => (@unsafe.Pointer.LoadWord(fieldWordʗ10("B")) == @unsafe.Pointer.FromPinnedBox(@unsafe.SliceData(rpʗ4.B)), true));
     var fieldWordʗ11 = fieldWord;
     var rpʗ5 = rp;
     served("pointer embed read as unsafe.Pointer", [GoFunc("main.func19")] () => (@unsafe.Pointer.LoadWord(fieldWordʗ11("Inner")) == @unsafe.Pointer.FromPinnedBox(rpʗ5.Inner), true));
@@ -276,8 +268,8 @@ internal static void main() {
     var qʗ3 = q;
     served("slice field through unsafe.Add and Offsetof", [GoFunc("main.func26")] () => {
         var h = @unsafe.Pointer.To<sliceHeader>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(qʗ3), /* unsafe.Offsetof(q.b) */ (uintptr)8));
-        var evalᴛ9 = add(h.Data, 1 * /* unsafe.Sizeof(int(0)) */ (uintptr)8, "i < len");
-        return (fmt.Sprint(h.Len, h.Cap, ~@unsafe.Pointer.To<nint>(evalᴛ9)), (@string)"2 3 8");
+        var evalᴛ5 = add(h.Data, 1 * /* unsafe.Sizeof(int(0)) */ (uintptr)8, "i < len");
+        return (fmt.Sprint(h.Len, h.Cap, ~@unsafe.Pointer.To<nint>(evalᴛ5)), (@string)"2 3 8");
     });
 
     var q0 = Ꮡ(new pairFirst(b: [4, 5], a: 6));

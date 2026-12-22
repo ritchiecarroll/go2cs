@@ -142,6 +142,7 @@ func (v *Visitor) visitSelectStmtCore(selectStmt *ast.SelectStmt, label string) 
 
 		if sendStmt, ok := comClause.Comm.(*ast.SendStmt); ok {
 			// Go reads the case's channel and value after the calls in them (operandOrder.go).
+			v.operandOrderTargets = v.operandSendTargets(sendStmt)
 			endOperandOrder := v.beginOperandOrder(nil, false, sendStmt.Chan, sendStmt.Value)
 
 			chanOperand := v.convExpr(sendStmt.Chan, nil)

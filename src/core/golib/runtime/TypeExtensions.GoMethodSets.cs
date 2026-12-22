@@ -230,7 +230,9 @@ public static partial class TypeExtensions
     // hand-written golib interface has no Go package identity and keeps the pure structural
     // answer. The stated residual: a PROMOTED method's candidate is the generator's wrapper in
     // the EMBEDDING package, so a cross-package embed satisfying a foreign marker interface
-    // answers false — the conservative direction, with no measured consumer.
+    // answers false. The converter records the pair at the struct's declaration where it can name the
+    // interface (sealedThroughEmbed.go), and the assertion then never asks here; docs/KnownIssues.md
+    // lists what is left.
     //
     // A SAME-package promoted method's wrapper is in the struct's promoted-method class from 1.26.11.1
     // (`<pkg>ᴛ<Struct>ᴛpkg`, marked [GoPromotedHost(typeof(Struct))]) and no longer in the package class.
