@@ -98,6 +98,10 @@ jobs:
           work=$HOME/atlas
           if [ "$(df -Pm /mnt | awk 'NR==2{print $4}')" -gt "$(df -Pm / | awk 'NR==2{print $4}')" ]; then work=/mnt/atlas; fi
           sudo mkdir -p "$work"; sudo chown "$USER" "$work"; echo "WORK=$work" >> "$GITHUB_ENV"
+          # The compilers of k8s.io/api's closure together need more than the runner's 16 GB, and a runner out of memory is
+          # lost with its log (run 51111756464). Swap keeps it, and two of the largest build two projects at a time.
+          sudo fallocate -l 20G "$work/swap" && sudo chmod 600 "$work/swap" && sudo mkswap "$work/swap" > /dev/null && sudo swapon "$work/swap"
+          case "${{ matrix.rank }}" in 5|21|25) echo "DOTNET_PROCESSOR_COUNT=2" >> "$GITHUB_ENV" ;; esac
           df -h /  "$work"; nproc; free -m; go version; dotnet --version
 
       - name: Convert and build, or convert and test
