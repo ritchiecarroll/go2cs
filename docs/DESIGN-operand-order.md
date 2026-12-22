@@ -43,6 +43,9 @@ place among the calls, reading their own operands then:
 - the builtins `len`, `cap`, `append`, `min`, `max`, `make`, `real`, `imag`, `complex` and `copy`;
 - a conversion from a string to `[]byte` or `[]rune`, and from a slice to an array;
 - a type assertion `x.(T)`, a slice expression `s[i:j]`, and a map index whose key is `string(b)` for a byte slice;
+- each bound of a slice expression except a bare variable, which is read after the calls like any other operand: in
+  `s.text[s.pos-1 : s.scan()]` Go reads `s.pos` before the scan and `s.text` after it (gc's `walk/order.go` copies every
+  bound that is not a variable or a constant);
 - an `&&` or `||` that holds a call, as one unit;
 - a map literal: gc evaluates its elements in place, at the literal's own position among the calls, so the literal
   is one unit. One that holds a call is an ordered call, like `&&` and `||`; one that reads a mutable operand is an
@@ -274,6 +277,7 @@ base converter, eight of them differ from Go on 31 lines. The in-place control m
 With the change, all nine match. A tenth project, OperandOrderStmtForms, covers the forms added after the
 design review: a local `var` declaration, `defer` and `go` arguments, and a switch tag. OperandOrderEarly has one row
 per early form; at the base it reads 22 lines away from Go, and at the cut before the early forms were added it read
-23 lines away (it moved calls past early forms and the `&&` unit). OperandOrderLabels covers a `goto` to a labeled
+23 lines away (it moved calls past early forms and the `&&` unit). OperandOrderSliceBound has one row per kind of bound; it was added when gojq's lexer lost every
+field name, and its first line already differed from Go. OperandOrderLabels covers a `goto` to a labeled
 prelude, a labeled range with `continue`, a labeled `if`, an `else if` with an init, a func literal's prelude and a loop condition whose call moves into the body. OperandOrderAddrMap covers calls and reads under `&` and inside map and slice literals: at the cut before the walk reached them it read seven rows away from Go, four of them with two calls run in the opposite order, and its two controls and its slice-literal row matched. MnLaterArg (`src/tools/mnspike2`) reads 1405 under all four arms: the plain and
 twinned builds, each with M:N on and off.

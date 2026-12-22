@@ -2821,6 +2821,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckOperandOrderSend() => CheckTarget("OperandOrderSend");
 
     [TestMethod]
+    public void CheckOperandOrderSliceBound() => CheckTarget("OperandOrderSliceBound");
+
+    [TestMethod]
     public void CheckOperandOrderStmtForms() => CheckTarget("OperandOrderStmtForms");
 
     [TestMethod]

@@ -1499,6 +1499,7 @@
     <Project Path="tests/Behavioral/OperandOrderMultiAssign/OperandOrderMultiAssign.csproj" />
     <Project Path="tests/Behavioral/OperandOrderReturn/OperandOrderReturn.csproj" />
     <Project Path="tests/Behavioral/OperandOrderSend/OperandOrderSend.csproj" />
+    <Project Path="tests/Behavioral/OperandOrderSliceBound/OperandOrderSliceBound.csproj" />
     <Project Path="tests/Behavioral/OperandOrderStmtForms/OperandOrderStmtForms.csproj" />
     <Project Path="tests/Behavioral/OptionalInterfaceStructuralAssertion/OptionalInterfaceStructuralAssertion.csproj" />
     <Project Path="tests/Behavioral/OsExecutablePath/OsExecutablePath.csproj" />

@@ -2771,6 +2771,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckOperandOrderSend() => CheckTarget("OperandOrderSend");
 
     [TestMethod]
+    public void CheckOperandOrderSliceBound() => CheckTarget("OperandOrderSliceBound");
+
+    [TestMethod]
     public void CheckOperandOrderStmtForms() => CheckTarget("OperandOrderStmtForms");
 
     [TestMethod]

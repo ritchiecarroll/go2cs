@@ -25,11 +25,12 @@ import (
 //
 // gc orders more than calls. These EARLY forms run at their lexical place among the calls, reading their operands
 // then: len, cap, append, min, max, make, real, imag, complex, copy, a conversion to []byte, to []rune or from a slice
-// to an array, a type assertion, a slice expression, a map index whose key is string(bytes), a map literal that reads
-// an operand a call can write, and a value boxed to an interface that is not addressable and is a bool, a one-byte
-// integer, a struct, an array or &T{...}. An early form never triggers a hoist; when a later call moves ahead of it,
-// it moves too, in order, as its own temp. An && or || that holds a call, and a map literal that holds one, are one
-// ordered call: the first so its short circuit stands, the second because gc evaluates its elements in place.
+// to an array, a type assertion, a slice expression and each of its bounds but a bare variable, a map index whose key is
+// string(bytes), a map literal that reads an operand a call can write, and a value boxed to an interface that is not
+// addressable and is a bool, a one-byte integer, a struct, an array or &T{...}. An early form never triggers a hoist;
+// when a later call moves ahead of it, it moves too, in order, as its own temp. An && or || that holds a call, and a
+// map literal that holds one, are one ordered call: the first so its short circuit stands, the second because gc
+// evaluates its elements in place.
 //
 // &T{...} evaluates the literal's elements like any other operands; any other &x evaluates only what locates x (an
 // index, a pointer), as the left side of an assignment does.
@@ -155,6 +156,27 @@ func (w *operandOrderWalk) walkTo(expr ast.Expr, target types.Type) {
 	}
 
 	w.walk(expr)
+}
+
+// walkBound visits a bound of a slice expression. gc copies a bound at its place among the calls unless it is a variable
+// or a constant (walk/order.go, OSLICE: cheapExpr), so `s.text[s.pos-1 : s.scan()]` reads s.pos before the scan and s.text
+// after it: a bound that reads an operand a call can write is an early form of its own.
+func (w *operandOrderWalk) walkBound(bound ast.Expr) {
+	bound = ast.Unparen(bound)
+	first := len(w.events)
+	w.walk(bound)
+
+	if _, isVariable := bound.(*ast.Ident); isVariable || len(w.events) == first {
+		return
+	}
+
+	// A call, a receive or an early form already runs at its place.
+	if last := w.events[len(w.events)-1]; last.node == bound && last.kind != operandOrderRead {
+		return
+	}
+
+	w.events = w.events[:first]
+	w.walkUnit(bound, operandOrderEarly, nil, bound)
 }
 
 // walk visits expr in evaluation order.
@@ -297,7 +319,13 @@ func (w *operandOrderWalk) walk(expr ast.Expr) {
 			w.walk(e.X)
 		}
 	case *ast.SliceExpr:
-		w.walkUnit(e, operandOrderEarly, nil, e.X, e.Low, e.High, e.Max)
+		w.stack = append(w.stack, e)
+		w.walk(e.X)
+		w.walkBound(e.Low)
+		w.walkBound(e.High)
+		w.walkBound(e.Max)
+		w.stack = w.stack[:len(w.stack)-1]
+		w.record(e, operandOrderEarly)
 	case *ast.IndexExpr:
 		if v.operandMapIndexByBytes(e) {
 			w.walkUnit(e, operandOrderEarly, nil, e.X, e.Index)
