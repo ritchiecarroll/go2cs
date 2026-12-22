@@ -263,6 +263,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckArrayPointerElementDoors() => CheckTarget("ArrayPointerElementDoors");
 
     [TestMethod]
+    public void CheckArrayPointerInt64Index() => CheckTarget("ArrayPointerInt64Index");
+
+    [TestMethod]
     public void CheckArrayPointerViewDoors() => CheckTarget("ArrayPointerViewDoors");
 
     [TestMethod]
