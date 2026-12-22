@@ -499,3 +499,8 @@
   <!-- rows GenericInPlaceInterface, GenericInPlaceInterfaceCrossPackage, GenericConstraintProxy, WitnessConstraintForms, SelfConstraintValues,
        ClosedAdapterInstantiations, SliceIntoTypeParameter, InferredInterfaceArgument; closedCarrier.go
        assignClosedAdapterOrdinals, coreTypeParamAssign.go. -->
+- SEAT claude/p1-generic-home-pairs — **A generic type of another package can be a type argument under that package's
+  interface.** `lib.Reduce[lib.Last[string]]("a", "b")` and `lib.Call(lib.Tag[int]{})` did not build in the importing
+  project (CS0315). The declaring package now states these pairs for its importers. One form remains: an interface
+  whose argument is built from the type's parameters, `Merger[map[K]V]` (Known issues).
+  <!-- samePackageImplements.go recordSamePackageGenericImplements; row GenericHomePairs, TestGenericSamePackageImplements. -->
