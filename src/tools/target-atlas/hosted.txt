@@ -1,2 +1,2 @@
-# the assembly a9131cf867, G's cure, record spelling, socket options, NewAt, the message arguments and the import start-up
-test 6 9 11 20
+# the assembly 3103e696db, G's lazy-field cure 3607412bc0, NewAt, the message arguments and the import start-up
+test 6
