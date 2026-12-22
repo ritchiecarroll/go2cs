@@ -42,6 +42,8 @@ using static go.main_package;
 [assembly: GoImplement<item, go.WitnessGenericInterface.lib_package.Object>]
 [assembly: GoImplement<item, go.WitnessGenericInterface.lib_package.Sink_T>]
 [assembly: GoImplement<item, named>]
+[assembly: GoImplement<largeHolder, keyHolder<key>>(Pointer = true)]
+[assembly: GoImplement<largeKey, key>(Pointer = true)]
 [assembly: GoImplement<pod, go.WitnessGenericInterface.lib_package.Object>(ConstraintProxy = true)]
 [assembly: GoImplement<printing, go.WitnessGenericInterface.ctrl_package.Reconciler<item>>]
 [assembly: GoImplement<printing, go.WitnessGenericInterface.lib_package.Handler<item>>]
@@ -55,6 +57,8 @@ using static go.main_package;
 [assembly: GoImplement<renaming, go.WitnessGenericInterface.lib_package.Printer<ж<pod>>>(Pointer = true)]
 [assembly: GoImplement<renaming, local<ж<pod>>>(Pointer = true)]
 [assembly: GoImplement<shouting, go.WitnessGenericInterface.lib_package.Maker<cfg>>]
+[assembly: GoImplement<smallHolder, keyHolder<key>>(Pointer = true)]
+[assembly: GoImplement<smallKey, key>(Pointer = true)]
 [assembly: GoImplement<steps, go.WitnessGenericInterface.lib_package.Node<item>>]
 // </InterfaceImplementations>
 
@@ -64,8 +68,10 @@ using static go.main_package;
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(cfg))]
+[assembly: GoFieldAccess(typeof(largeHolder))]
 [assembly: GoFieldAccess(typeof(pod))]
 [assembly: GoFieldAccess(typeof(renaming))]
+[assembly: GoFieldAccess(typeof(smallHolder))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -76,9 +82,10 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("adapters.go", "adapters.cs", "AA0YgoK4ooKmgoKAkoCkgpSCgpSUgoKClIKCgpSCgoI=", "25-25:1;26-26:2")]
-[assembly: GoPositionMap("main.go", "main.cs", "AA0YgtiCgpSUgoLqkoCA6IKUgoKClIKUgpSCgpSCgoKUgpSUgpSCgg==")]
-[assembly: GoPositionMap("pointers.go", "pointers.cs", "AA0agtiigpSSoKKggAAQEsKCpoKClIKCgoKkgoKkgoKClIKCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0YgtiCgpSUgoLqkoCA6IKUgoKClIKUgpSCgpSCgoKUgpSUgpSCgoI=")]
+[assembly: GoPositionMap("pointers.go", "pointers.cs", "AA0agtiigpSSoKKggAAREsKCpoKClIKCgoKkgoKkgoKClIKCgg==")]
 [assembly: GoPositionMap("setters.go", "setters.cs", "AAwYgsiUgoKCkg==")]
+[assembly: GoPositionMap("siblings.go", "siblings.cs", "ABEisoKCgpSCgoKU6oLYgtiC2IKUgoKClIKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -94,17 +101,23 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial interface key {}
+    internal partial interface keyHolder<E> {}
     internal partial interface local<T> {}
     internal partial interface named {}
     internal partial struct @fixed {}
     internal partial struct cfg {}
     internal partial struct chained {}
     internal partial struct item {}
+    [GoBoxViews] internal partial struct largeHolder {}
+    internal partial struct largeKey {}
     [GoTypeArgs("T")] internal partial struct localHolder<T, TΔnamed> {}
     internal partial struct pod {}
     internal partial struct printing {}
     internal partial struct renaming {}
     internal partial struct shouting {}
+    [GoBoxViews] internal partial struct smallHolder {}
+    internal partial struct smallKey {}
     internal partial struct steps {}
     // </TypeAccessibility>
 
