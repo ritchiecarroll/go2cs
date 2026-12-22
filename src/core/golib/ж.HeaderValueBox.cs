@@ -45,14 +45,16 @@ namespace go;
 /// </para>
 /// <para>
 /// SHAPES. The first field is a <c>uintptr</c>, an <c>unsafe.Pointer</c> or a <c>*T</c>, then an int for the length, then,
-/// for a slice, one for the capacity; or the first field is a string and the second the capacity. A string header has no
-/// capacity, so a slice read out of one is refused: Go reads whatever follows it.
+/// for a slice, one for the capacity; or, for a slice only, the first field is a string and the second the capacity. An array
+/// of <c>uintptr</c>, <c>[3]uintptr{data, len, cap}</c>, is the same words. A string header has no capacity, so a slice read
+/// out of one is refused: Go reads whatever follows it. Memory of any other type is refused by <see cref="NativeBox{T}"/>.
 /// </para>
 /// </remarks>
 internal static class HeaderValues
 {
     private enum DataWord
     {
+        Words,
         Number,
         Pointer,
         Box,
@@ -61,28 +63,32 @@ internal static class HeaderValues
 
     private sealed record Shape(Type Struct, FieldInfo[] Fields, DataWord Data, bool HasCapacity);
 
-    /// <summary>A header's words, as read: its Data, or the backing and offset of its string, then Len and Cap.</summary>
-    internal readonly record struct Words(object? Data, nuint Number, nint Len, nint Cap);
+    /// <summary>A header's words, as read: its Data, or the backing and offset of its string, then Len and Cap, and for an array how many it has.</summary>
+    internal readonly record struct Words(object? Data, nuint Number, nint Len, nint Cap, nint Count = 3);
 
     private static readonly ConcurrentDictionary<Type, Shape?> s_shapes = new();
-    private static readonly ConcurrentDictionary<Type, bool> s_targets = new();
-
     // A slice or a string, defined types included: what a header can be read as.
-    private static bool IsTarget(Type type) => s_targets.GetOrAdd(type, static type =>
-        type.IsValueType && !type.IsPrimitive && !type.IsEnum && (type == typeof(@string) || GoReflect.SliceTypeUnder(type) is not null || GoReflect.KindOf(type) == GoReflect.String));
+    internal static bool IsTarget(Type type) =>
+        type.IsValueType && !type.IsPrimitive && !type.IsEnum && (type == typeof(@string) || GoReflect.SliceTypeUnder(type) is not null || GoReflect.KindOf(type) == GoReflect.String);
 
     private static Shape? ShapeOf(Type header) => s_shapes.GetOrAdd(header, static header =>
     {
-        if (!header.IsValueType || header.IsPrimitive || header.IsEnum || header.IsGenericType && header.Namespace == "go" || typeof(IArray).IsAssignableFrom(header))
+        if (header == typeof(array<uintptr>))
+            return new Shape(header, [], DataWord.Words, HasCapacity: true);
+
+        if (!header.IsValueType || header.IsPrimitive || header.IsEnum || header.IsGenericType && header.Namespace == "go")
+            return null;
+
+        // `type H reflect.SliceHeader` is a struct around the other, and `type H [3]uintptr` one around the array.
+        if (GoReflect.DefaultValueOf(header) is { } zero && GoReflect.TryUnwrapWrapperValue(zero, out object? under))
+            return ShapeOf(under.GetType());
+
+        if (typeof(IArray).IsAssignableFrom(header))
             return null;
 
         FieldInfo[] fields = GoFieldMetadata.InstanceFields(header);
 
-        // `type H reflect.SliceHeader` is a struct around the other.
-        if (fields.Length == 1)
-            return GoReflect.DefaultValueOf(header) is { } zero && GoReflect.TryUnwrapWrapperValue(zero, out object? under) ? ShapeOf(under.GetType()) : null;
-
-        if (fields.Length is not (2 or 3) || Array.Exists(fields[1..], static field => field.FieldType != typeof(nint) && field.FieldType != typeof(nuint)))
+        if (fields.Length is not (2 or 3) || Array.Exists(fields[1..], static field => !IsWord(field.FieldType)))
             return null;
 
         Type first = fields[0].FieldType;
@@ -104,19 +110,18 @@ internal static class HeaderValues
         return new Shape(header, fields, data, HasCapacity: fields.Length == 3);
     });
 
+    private static bool IsWord(Type type) =>
+        type == typeof(nint) || type == typeof(nuint) || type == typeof(uintptr) || type == typeof(long) || type == typeof(ulong);
+
     /// <summary>Whether a <paramref name="header"/> read as a <paramref name="target"/> is a header read as its slice or string.</summary>
-    internal static bool Reads(Type header, Type target) => IsTarget(target) && ShapeOf(header) is not null;
+    internal static bool Reads(Type header, Type target) => IsTarget(target) && ShapeFor(header, target) is not null;
 
     /// <summary>
-    /// The pointer to a <paramref name="target"/> that <paramref name="source"/>, a pointer to a header carried through an
-    /// <c>unsafe.Pointer</c>, is; null where the pair is not a header read as its slice or string.
+    /// A pointer to the <paramref name="target"/> the header <paramref name="source"/> points at names, or null where it points
+    /// at no such header: what an interface whose words are <c>*[]T</c> and <c>&amp;h</c> holds. It does not follow the header,
+    /// as <see cref="HeaderValueBox{TDst}"/> does: the type is known only at run time here.
     /// </summary>
-    /// <remarks>
-    /// A header VIEW answers the variable it views. A header struct of the program's own answers a new variable holding the
-    /// slice or string its words name now. The two are one variable in Go, so a later store of the slice through one, or of a
-    /// word through the other, is not seen by the other here.
-    /// </remarks>
-    internal static object? TryRead(Type target, object? source)
+    internal static object? BoxOf(Type target, object source)
     {
         if (!IsTarget(target) || source is not IGoReflectBox { IsNilPointer: false, NativeAddress: 0 } box)
             return null;
@@ -124,14 +129,19 @@ internal static class HeaderValues
         if (source is IHeaderView { Variable: var variable } && SliceHeaderViews.PointeeOf(variable.GetType()) == target)
             return variable;
 
-        if (SliceHeaderViews.PointeeOf(source.GetType()) is not { } header || ShapeOf(header) is null)
+        if (SliceHeaderViews.PointeeOf(source.GetType()) is not { } header || !Reads(header, target))
             return null;
 
-        object? carried = null;
-        (source as IHeaderDataCarrier)?.HeaderDataWord(out carried);
+        object? kept = null;
+        (source as IHeaderDataCarrier)?.HeaderDataWord(out kept);
 
-        return GoReflect.NewPointerBox(target, Build(header, WordsOf(box.ReadBoxSlot()!), target, ref carried));
+        return GoReflect.NewPointerBox(target, Build(header, WordsOf(box.ReadBoxSlot()!), target, ref kept));
     }
+
+    // A string and one int is a header only of a slice. Read as a string, `*(*string)(unsafe.Pointer(&v))` with v an ordinary
+    // `struct{ S string; K int }`, the pointer is to the struct's first field, and a store through it reaches v.
+    private static Shape? ShapeFor(Type header, Type target) =>
+        ShapeOf(header) is { } shape && (shape.Data is not DataWord.String || GoReflect.SliceTypeUnder(target) is not null) ? shape : null;
 
     internal static Words WordsOf(object header)
     {
@@ -139,6 +149,12 @@ internal static class HeaderValues
 
         while (header.GetType() != shape.Struct && GoReflect.TryUnwrapWrapperValue(header, out object? under))
             header = under;
+
+        if (header is array<uintptr> words)
+        {
+            slice<uintptr> all = words[..];
+            return new Words(null, all.Length > 0 ? all[0].Value : 0, all.Length > 1 ? unchecked((nint)all[1].Value) : -1, all.Length > 2 ? unchecked((nint)all[2].Value) : -1, all.Length);
+        }
 
         object? data = shape.Fields[0].GetValue(header);
         nint len = word(shape.Fields[1]);
@@ -161,6 +177,9 @@ internal static class HeaderValues
         {
             nint signed => signed,
             nuint unsigned => unchecked((nint)unsigned),
+            uintptr number => unchecked((nint)number.Value),
+            long signed => (nint)signed,
+            ulong unsigned => unchecked((nint)unsigned),
             _ => -1
         };
     }
@@ -175,6 +194,9 @@ internal static class HeaderValues
         Type? sliceType = GoReflect.SliceTypeUnder(target);
         nint len = words.Len;
         nuint number = words.Number;
+
+        if (words.Count < (sliceType is null ? 2 : 3))
+            throw refusal($"it has {words.Count} words");
 
         switch (dataWord)
         {
@@ -203,7 +225,7 @@ internal static class HeaderValues
         nuint address = 0;
 
         // `h.Data + n`: the number lies some elements from the box known to stand behind it.
-        if (dataWord == DataWord.Number && kept is IElementRun && ((INilPointer)kept).StableAddress() is var held && held != number &&
+        if (dataWord is DataWord.Number or DataWord.Words && kept is IElementRun && ((INilPointer)kept).StableAddress() is var held && held != number &&
             (HeaderData.TryInterior(kept, held, number, out backing, out index, out bool misaligned) || misaligned))
         {
             kind = misaligned ? HeaderData.Kind.Other : HeaderData.Kind.Run;
@@ -277,7 +299,7 @@ internal static class HeaderValues
                 // no such memory.
                 case HeaderData.Kind.Run or HeaderData.Kind.Other when kept is IElementRun { RunBacking: { } run } element && ((INilPointer)kept).StableAddress() is var start && !ManagedPointerTokens.IsTaggedToken(start):
                     long stride = RuntimeHelpers.SizeOf(run.GetType().GetElementType()!.TypeHandle);
-                    nuint at = dataWord == DataWord.Number ? number : start;
+                    nuint at = dataWord is DataWord.Number or DataWord.Words || kept is PinnedRuns.HeldRun ? number : start;
 
                     if (cap > ((long)start + (run.Length - element.RunIndex) * stride - (long)at) / RuntimeHelpers.SizeOf(sliceType.GetGenericArguments()[0].TypeHandle))
                         throw refusal($"its capacity, {cap}, passes the end of the array its Data points into");
@@ -319,27 +341,39 @@ internal interface IHeaderView
 }
 
 /// <summary>
-/// <c>(*string)(unsafe.Pointer(&amp;h))</c>, the pointer <see cref="HeaderValues"/> answers for a header variable: it follows the
-/// header, so a word stored in it later is seen in the next read. A slice or string stored through this pointer stays with the
-/// pointer, and the header does not show it.
+/// <c>(*string)(unsafe.Pointer(&amp;h))</c>, the pointer <see cref="HeaderValues"/> answers for a header variable, whether it is
+/// converted at once or carried as an <c>unsafe.Pointer</c> first: it follows the header, so a word stored in it later is seen
+/// in the next read. A slice or string stored through this pointer stays with the pointer, and the header does not show it.
 /// </summary>
-internal sealed class HeaderValueBox<T, TDst> : ж<TDst>
+internal sealed class HeaderValueBox<TDst> : ж<TDst>, IGoReflectBox, IPointerNumberForwarder, IReinterpretView
 {
-    /// <summary>Whether the pair (<typeparamref name="T"/>, <typeparamref name="TDst"/>) is a header read as its slice or string.</summary>
-    internal static readonly bool Applies = HeaderValues.Reads(typeof(T), typeof(TDst));
+    /// <summary>Whether <typeparamref name="TDst"/> is a slice or a string.</summary>
+    internal static readonly bool IsTarget = HeaderValues.IsTarget(typeof(TDst));
 
-    internal static ж<TDst> Mint(ж<T> source) =>
-        source is IHeaderView { Variable: ж<TDst> variable } ? variable : new HeaderValueBox<T, TDst>(source);
+    /// <summary>
+    /// The pointer that <paramref name="source"/>, a pointer to a <paramref name="header"/>, is: the variable a header view
+    /// views, or one that follows the header struct. Null where the pair is not a header read as its slice or string.
+    /// </summary>
+    internal static ж<TDst>? TryMint(object? source, Type? header)
+    {
+        if (source is IHeaderView { Variable: ж<TDst> variable })
+            return variable;
 
-    private readonly ж<T> m_source;
+        return header is not null && source is IGoReflectBox { IsNilPointer: false, NativeAddress: 0 } box && HeaderValues.Reads(header, typeof(TDst))
+            ? new HeaderValueBox<TDst>(box, header)
+            : null;
+    }
+
+    private readonly IGoReflectBox m_source;
+    private readonly Type m_header;
     private TDst m_value = default!;
     private HeaderValues.Words m_words;   // the words m_value was built from
     private object? m_kept;               // the box behind their Data
     private bool m_built;
 
-    private HeaderValueBox(ж<T> source)
+    private HeaderValueBox(IGoReflectBox source, Type header)
     {
-        m_source = source;
+        (m_source, m_header) = (source, header);
         AllocationCounter.Count();
     }
 
@@ -347,7 +381,7 @@ internal sealed class HeaderValueBox<T, TDst> : ж<TDst>
     {
         get
         {
-            HeaderValues.Words words = HeaderValues.WordsOf(m_source.Value!);
+            HeaderValues.Words words = HeaderValues.WordsOf(m_source.ReadBoxSlot()!);
 
             if (!m_built || words != m_words)
             {
@@ -357,7 +391,7 @@ internal sealed class HeaderValueBox<T, TDst> : ж<TDst>
                 if (kept is null)
                     (m_source as IHeaderDataCarrier)?.HeaderDataWord(out kept);
 
-                m_value = (TDst)HeaderValues.Build(typeof(T), words, typeof(TDst), ref kept);
+                m_value = (TDst)HeaderValues.Build(m_header, words, typeof(TDst), ref kept);
                 (m_words, m_kept, m_built) = (words, kept, true);
             }
 
@@ -376,11 +410,23 @@ internal sealed class HeaderValueBox<T, TDst> : ж<TDst>
     public override PointerStorage StorageKind => PointerStorage.None;
 
     /// <summary>The header variable seen through another type, so it orders and compares as that variable's box.</summary>
-    public override nuint PointerOrderToken => m_source.PointerOrderToken;
+    public override nuint PointerOrderToken => ((INilPointer)m_source).PointerOrderToken;
 
-    internal override ulong AllocationId => m_source.AllocationId;
+    internal override ulong AllocationId => ((IAllocationIdentity)m_source).AllocationId;
 
-    public override bool Equals(ж<TDst>? other) => other is HeaderValueBox<T, TDst> view && view.m_source.Equals(m_source);
+    public override object ReferentObject => ((INilPointer)m_source).ReferentObject;
+
+    // `unsafe.Pointer(p)` is the header's address, and reads nothing out of the header.
+    nuint IGoReflectBox.TransientSlotAddress() => m_source.TransientSlotAddress();
+
+    nuint IGoReflectBox.NativeArgumentAddress() => m_source.NativeArgumentAddress();
+
+    // Converted back to a pointer to the header, it is the header's own.
+    object? IReinterpretView.ReinterpretRoot => m_source;
+
+    nuint IPointerNumberForwarder.ForwardedNumber() => ((INilPointer)m_source).StableAddress();
+
+    public override bool Equals(ж<TDst>? other) => other is HeaderValueBox<TDst> view && view.m_source.Equals(m_source);
 
     public override int GetHashCode() => m_source.GetHashCode();
 }

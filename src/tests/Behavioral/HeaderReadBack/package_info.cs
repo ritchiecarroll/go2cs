@@ -54,7 +54,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ACVUgqSCgoKmkpaigoKCgqaigoKCgqaigoKCpoKCgoKCqKKCgoKC+IKsoqiygoKCgoL2gq6igoKCgoKogqiCgoKCgoKCgqaClIKCgoKClIKCuMqCgoKClICAkoKCgoKAgJKCgICSgoaCgoKSlJSCgpSCgoKUgoKUgoKClIKCgoKUgoKClIKCqJKCgoKClJKCgoKCgpSCgoKCgoKClJKCgpSSgoKClIKCgqiCgoKCgqaCkoKClA==", "46-50:1;178-178:1;179-179:2;180-180:3;181-181:4;182-182:5;183-183:6;184-184:7;185-185:8;186-186:9;187-189:10;190-195:11;196-196:12;198-201:13;202-206:14;207-210:15;211-215:16;216-221:17;222-226:18;227-230:19;233-239:20;240-247:21;248-256:22;257-261:23;262-267:24;268-272:25;275-281:26;283-283:27;284-284:28;285-288:29", "", "", "", "43:40,44:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACVUgqSCgoKmkpaigoKCgqaigoKCgqaigoKCpoKCgoKCqKKCgoKC+IKsoqiygoKCgoL2gq6igoKCgoKogqiCgoKCgoKCgqaClIKCgoKClIKCuMqCgoKClICAkoKCgoKAgJKCgICSgoaCgoKSlJSCgpSCgoKUgoKUgoKClIKCgoKUgoKClIKCqJKCgoKClJKCgoKCgpSCgoKCgoKClJKCgpSSgoKClIKCgqiCgoKCgqaCkoKClJaCgoKUgoKCgoKCqIKCgoKClIKCgoKCgoKClKiCgoKCgpSCgoKCggAMFg==", "46-50:1;178-178:1;179-179:2;180-180:3;181-181:4;182-182:5;183-183:6;184-184:7;185-185:8;186-186:9;187-189:10;190-195:11;196-196:12;198-201:13;202-206:14;207-210:15;211-215:16;216-221:17;222-226:18;227-230:19;233-239:20;240-247:21;248-256:22;257-261:23;262-267:24;268-272:25;275-281:26;283-283:27;284-284:28;285-288:29;292-296:30;297-304:31;307-313:32;314-325:33;328-334:34;335-341:35", "", "", "", "43:40,44:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -74,8 +74,10 @@ public static partial class main_package
     internal partial struct byteString {}
     internal partial struct embeddedStringToBytes_type {}
     internal partial struct fieldStringToBytes_type {}
+    internal partial struct inner {}
     internal partial struct sliceHeader {}
     internal partial struct stringHeader {}
+    internal partial struct threeWords {}
     public partial struct Header {}
     public partial struct Name {}
     public partial struct Tags {}

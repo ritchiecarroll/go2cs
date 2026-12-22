@@ -714,6 +714,10 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (atOffsetZero && PointerExtensions.FirstFieldDefinitionOf<T>(source!) is { } definitionView)
             return definitionView;
 
+        // The pointer to the slice or string a header names (HeaderValueBox, below), converted back, is the pointer to the header.
+        if (atOffsetZero && source is IPointerNumberForwarder and IReinterpretView { ReinterpretRoot: ж<T> header })
+            return header;
+
         // A pointer to a slice read as a pointer to a slice header, the pointer carried across rather than converted from
         // the slice variable's address: reflect2's `(*sliceHeader)(ptr)` over an interface's data word, which names the
         // slice's box by address. The header box the direct conversion builds answers it (SliceHeaderViews), where the
@@ -723,7 +727,7 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
             return sliceHeader;
 
         // The other way: a pointer to a header read as a pointer to the slice or string its words name (HeaderValues).
-        if (atOffsetZero && HeaderValues.TryRead(typeof(T), source) is ж<T> headerValue)
+        if (typeof(T).IsValueType && atOffsetZero && HeaderValueBox<T>.IsTarget && HeaderValueBox<T>.TryMint(source, SliceHeaderViews.PointeeOf(source!.GetType())) is { } headerValue)
             return headerValue;
 
         uintptr number = BaseOf(p);

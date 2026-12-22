@@ -84,6 +84,9 @@ A struct that holds such a header as a field, laid over a struct that holds an i
 `(*outer)(unsafe.Pointer(&v)).e`, panics by name when the header is read or written. Point at the interface itself,
 `(*eface)(unsafe.Pointer(&v.i))`.
 
+An interface packed as a `*[]T` or a `*string` whose Data is the address of a header the program built, as reflect2's
+`MakeSlice` packs one, points at the slice or string the header named then. A later store to the header does not change it.
+
 The rule and its guards are in
 [the conversion reference](ConversionStrategies-Reference/pointers.md#an-interfaces-type-data-header-read-through-unsafe--efaceunsafepointeri).
 <!-- 2026-12-06, claude/g-iface-header-box: the four limits of golib's InterfaceHeaderBox (COORD ruling, protobuf
@@ -142,6 +145,10 @@ A `Data` that is a number (`reflect.SliceHeader`, `reflect.StringHeader`) can be
 The bytes stay in place for the last four such headers a goroutine read, and a read of any field counts, `h.Len` too. When
 a fifth header is read before the number is stored, or the goroutine ends, the oldest is let go, and a store of its number
 panics by name if a garbage collection ran in between.
+
+A slice stored through a pointer to a header the program built, `h := reflect.SliceHeader{...}`, then
+`p := (*[]byte)(unsafe.Pointer(&h)); *p = b`, stays with `p`: `h` keeps its words. The conversion warns at the store
+(`GO2CS2029`) when `h`'s address is taken in the same file. Reading the slice through `p`, and storing its elements, work.
 
 `unsafe.Slice`, `unsafe.SliceData`, `unsafe.String` and `unsafe.StringData` do the same work with none of these limits, and
 Go recommends them: `b = unsafe.Slice(p, n)` instead of a header store. The rule is in

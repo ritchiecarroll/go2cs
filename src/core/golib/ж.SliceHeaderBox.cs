@@ -281,7 +281,7 @@ internal static class HeaderData
         /// <summary>Native memory at <c>address</c>.</summary>
         Native,
 
-        /// <summary>An address a Go value had, whose pointer is gone: the collector may have moved the value.</summary>
+        /// <summary>An address in Go's memory that no pointer keeps: the collector may have moved the value it named.</summary>
         Lost,
 
         /// <summary>Anything else: a heap box, a field, an element the box cannot place, an order token.</summary>
@@ -331,8 +331,23 @@ internal static class HeaderData
             if (referent is not null)
                 return misaligned ? Kind.Other : Kind.Run;
 
-            if (HeaderNumberHold.Lost(number, collected))
+            if (HeaderNumberHold.Lost(number, collected: false))
                 return Kind.Lost;
+
+            // One the program took itself, whose pointer is gone, or computed from one, `uintptr(unsafe.Pointer(&b[0])) + 8`:
+            // the array it lies in answers, held still from now on, or nothing does. It is no address of native memory.
+            if (collected || PinnedRuns.InHeap(number))
+            {
+                if ((referent = PinnedRuns.Around(number)) is null)
+                {
+                    HeaderNumberHold.Lost(number, collected: true);
+                    return Kind.Lost;
+                }
+
+                backing = ((IElementRun)referent).RunBacking;
+                index = ((IElementRun)referent).RunIndex;
+                return ((INilPointer)referent).StableAddress() == number ? Kind.Run : Kind.Other;
+            }
         }
 
         if (referent is IElementRun { RunBacking: { } run } element)
