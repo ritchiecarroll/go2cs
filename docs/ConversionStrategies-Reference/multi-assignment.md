@@ -481,6 +481,27 @@ fmt.Println(evalᴛ2.add(ᴛ3, ᴛ4));
 
 Go runs `pick`, then `g`, and `mk`, then `g`. Before the hoist the callee stayed inline, after the spread's temps, and ran second. A function name, a func variable, a plain receiver, a one-value argument and an ellipsis call (`f()(xs...)`) evaluate nothing to order and keep their form. A package-level initializer keeps the order too: `var x = pick()(g())` makes the callee a hidden static field written ahead of the hidden tuple field, `internal static Func<nint, nint, nint> evalᴛ1ʗ = ppick();` then `internal static (nint, nint) tupleᴛ1ʗ = pg();`, since static field initializers run in textual order, and a var whose initializer runs in its init method hoists the callee as a statement there.
 
+A callee that only contains a call follows gc in two ways. A func value or an interface receiver is read whole at its place, before the arguments, so a call among the arguments that replaces it changes nothing. For any other receiver only the calls in it run first, and the rest is read after the arguments:
+
+<!-- source: src/tests/Behavioral/CalleeValueOrder/main.go:66-75 -->
+```go
+func() { get().run(two()) },
+…
+func() { get().ptr.show(two()) },
+```
+<!-- source: src/tests/Behavioral/CalleeValueOrder/main.cs.target:140-180 -->
+```csharp
+var evalᴛ7 = get().run;
+var (ᴛ9, ᴛ10) = two();
+evalᴛ7(ᴛ9, ᴛ10);
+…
+var evalᴛ13 = get();
+var (ᴛ19, ᴛ20) = two();
+evalᴛ13.ptr.show(ᴛ19, ᴛ20);
+```
+
+The same rule orders a call with no spread, `runs()[0](one(), 2)`: the callee keeps its place among the calls the statement orders (`earlyCallee`). (Guarded by `CalleeValueOrder`, output compared with Go. Known issue: [A func variable called with arguments that replace it](../KnownIssues.md#a-func-value-replaced-by-its-own-arguments).)
+
 A declaration of several names takes the same hoists, so a spread inside its call goes ahead of it: temps in a function, hidden fields at package level, statements in the init method.
 
 <!-- source: src/tests/Behavioral/SpreadCalleeOrder/pkglevel.go:49 -->
