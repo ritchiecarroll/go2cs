@@ -6385,7 +6385,7 @@ func (v *Visitor) reinterpretManagedEmission(callExpr *ast.CallExpr, arg ast.Exp
 				case *types.Pointer:
 					// A DEFINED pointer type is a wrapper over its box: C# infers no type argument through its
 					// conversion, so the element type is named (CS0411 otherwise).
-					if _, unnamed := srcElem.(*types.Pointer); unnamed {
+					if _, unnamed := types.Unalias(srcElem).(*types.Pointer); unnamed {
 						carried = fmt.Sprintf("@unsafe.Pointer.FromPinnedBox(%s)", storedValue(true))
 					} else {
 						carried = fmt.Sprintf("@unsafe.Pointer.FromPinnedBox<%s>(%s)", v.getCSharpTypeName(srcUnder.Elem()), storedValue(true))
