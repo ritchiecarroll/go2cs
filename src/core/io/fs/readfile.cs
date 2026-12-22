@@ -40,7 +40,7 @@ public static (slice<byte>, error) ReadFile(FS fsys, @string name) { GoFrame ᒐ
         return (default, err);
     }
     var fileʗ1 = @file;
-    defer(() => fileʗ1.Close(), ref ᒐ);
+    deferᶠ(fileʗ1.Close, ref ᒐ);
 
     nint size = default;
     var (info, errΔ1) = @file.Stat(); if (errΔ1 == nil) {

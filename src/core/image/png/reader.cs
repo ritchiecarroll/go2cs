@@ -444,7 +444,7 @@ internal static (image.Image, error) decode⁔(/*this*/ ж<decoder> Ꮡd) { GoFr
         return (default, err);
     }
     var rʗ1 = r;
-    defer(() => rʗ1.Close(), ref ᒐ);
+    deferᶠ(rʗ1.Close, ref ᒐ);
     image.Image img = default;
     if (d.interlace == itNone) {
         (img, err) = d.readImagePass(r, 0, false);

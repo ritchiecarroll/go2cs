@@ -4970,7 +4970,7 @@ internal static partial void serve⁔(/*this*/ ж<http2serverConn> Ꮡsc, http2h
 
     sc.serveG.check();
     defer(Ꮡsc.notePanic, ref ᒐ, recovers: true);
-    defer(ᴛ0 => ᴛ0.Close(), Ꮡsc.Value.conn, ref ᒐ);
+    deferᶠ(Ꮡsc.Value.conn.Close, ref ᒐ);
     defer(Ꮡsc.closeAllStreamsOnConnClose, ref ᒐ);
     defer(Ꮡsc.stopShutdownTimer, ref ᒐ);
     defer(ᴛ1 => close(ᴛ1), Ꮡsc.Value.doneServing, ref ᒐ); // unblocks handlers trying to send
@@ -8039,14 +8039,14 @@ internal static (ж<http2Transport>, error) http2configureTransports(ж<Transpor
         @string addr = http2authorityAddr(scheme, authority);
         {
             var (used, err) = connPoolʗ1.addConnIfNeeded(addr, t2ʗ1, c); if (err != nil) {
-                goǃ(() => c.Close());
+                goǃ(ᴛ0 => ᴛ0.Close(), builtin.nonnil(c));
                 return new http2erringRoundTripper(err);
             } else if (!used) {
                 // Turns out we don't need this c.
                 // For example, two goroutines made requests to the same host
                 // at the same time, both kicking off TCP dials. (since protocol
                 // was unknown)
-                goǃ(() => c.Close());
+                goǃ(ᴛ0 => ᴛ0.Close(), builtin.nonnil(c));
             }
         }
         if (scheme == "http"u8) {

@@ -243,10 +243,10 @@ for (nint iᴛ1 = 0; iᴛ1 < 3; iᴛ1++) {
     var i = iᴛ1;                    // this iteration's own i
     c[i] = dial(i);
     var cʗ1 = c;                    // the capture snapshot of the array
-    defer(ᴛ0 => ᴛ0.Close(), cʗ1[i], ref ᒐ);  // the element is read at the defer statement
+    deferᶠ(cʗ1[i].Close, ref ᒐ);    // the element is read at the defer statement
 }
 ```
-<!-- shape: src/tests/Behavioral/DeferLoopCapture/main.cs.target:62 `defer(ᴛ0 => ᴛ0.Close(), cʗ1[i], ref ᒐ);`
+<!-- shape: src/tests/Behavioral/DeferLoopCapture/main.cs.target:62 `deferᶠ(cʗ1[i].Close, ref ᒐ);`
 (deferIndexedReceiverInLoop, :58 `for (nint iᴛ1 = 0; iᴛ1 < 3; iᴛ1++) {`), the fixture's conn construction written
 as dial(i). -->
 
