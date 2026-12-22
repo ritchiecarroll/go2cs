@@ -148,14 +148,4 @@ public static partial class GoReflect
         if (dims is { Length: > 0 } && unwrapAdapters(map) is IGoReflectMapFirstEntry { ReflectStore: { } store })
             s_mapKeyDims.AddOrUpdate(store, dims);
     }
-
-    /// <summary>
-    /// Records a map's VALUE lengths on such a map, the non-generic <see cref="WithMapElemDims"/>: a map made empty has
-    /// no entry to measure them from, so its type read <c>map[string][]int</c> for a <c>map[string][2]int</c>.
-    /// </summary>
-    public static void RecordMapElemDims(object? map, nint[]? dims)
-    {
-        if (dims is { Length: > 0 } && unwrapAdapters(map) is IGoReflectMapFirstEntry { ReflectStore: { } store })
-            s_mapElemDims.AddOrUpdate(store, dims);
-    }
 }
