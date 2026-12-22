@@ -811,7 +811,7 @@ func twinDefIndexAddress(np mids) {
 }
 
 // Controls: a by-reference void statement and a pointer to a slice, which indexes only through its dereference, keep
-// their form; a method on the element itself and the element's own address take the pointer's element, `ap.at<mid>(1)`.
+// their form; a method on the element itself and the element's own address take the pointer's element, ap.at<mid>(1).
 func ctlIndexSet(ap *[2]mid) {
 	(*ap)[1].base.inner.Set(5)
 }
