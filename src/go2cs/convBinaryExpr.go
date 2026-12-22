@@ -2362,6 +2362,14 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 		rightOperand = v.convExpr(binaryExpr.Y, []ExprContext{identContext, basicLitContext})
 	}
 
+	// A method value compared with nil (`c.Get != nil`): a lambda or a method group has no type of its own for `==`, and
+	// a bare lambda takes the comparison into its body.
+	if isEqualityComparison && v.exprIsUniverseNil(binaryExpr.Y) {
+		leftOperand = v.methodValueComparand(binaryExpr.X, leftOperand)
+	} else if isEqualityComparison && v.exprIsUniverseNil(binaryExpr.X) {
+		rightOperand = v.methodValueComparand(binaryExpr.Y, rightOperand)
+	}
+
 	// A binary op between a numeric-constrained TYPE PARAMETER and an untyped CONSTANT —
 	// `n <= 0` in rand.N[Int intType] — leaves the constant as C# `int`, which the lifted
 	// IComparisonOperators<Int, Int, bool> does not accept (CS0019). Go types the constant AS
@@ -3403,4 +3411,21 @@ func boolCastOperand(operand ast.Expr, rendered string) string {
 	}
 
 	return rendered
+}
+
+// methodValueComparand gives a method value compared with nil its delegate type: `((Func<nint>)(() => cʗ1.Get()))`.
+func (v *Visitor) methodValueComparand(operand ast.Expr, rendered string) string {
+	sel, ok := ast.Unparen(operand).(*ast.SelectorExpr)
+
+	if !ok || !v.isMethodValue(sel, false) {
+		return rendered
+	}
+
+	sig, ok := v.getExprType(sel).(*types.Signature)
+
+	if !ok {
+		return rendered
+	}
+
+	return fmt.Sprintf("((%s)(%s))", v.iifeDelegateType(sig), rendered)
 }
