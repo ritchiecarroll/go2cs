@@ -741,8 +741,8 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
 
     // A length Go refuses is refused first, by the constructor this feeds (makeslice's order).
     private static nint WrittenCapacity(nint length, nint capacity) =>
-        capacity < 0 && length >= 0 && (length <= Array.MaxLength || GoZeroSizeFacts<T>.IsZeroSize)
-            ? throw RuntimeErrorPanic.MakeSliceCapOutOfRange()
+        capacity < 0 && length >= 0
+            ? throw RuntimeErrorPanic.MakeSliceRefused(length, nint.MinValue, GoZeroSizeFacts<T>.IsZeroSize ? 0 : Unsafe.SizeOf<T>())
             : capacity;
 
     public slice(nint length, nint capacity = -1, nint low = 0)
@@ -783,7 +783,7 @@ public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>,
         }
 
         if (length < 0 || length > Array.MaxLength)
-            throw RuntimeErrorPanic.MakeSliceLenOutOfRange();
+            throw RuntimeErrorPanic.MakeSliceRefused(length, capacity, Unsafe.SizeOf<T>());
 
         if (capacity > Array.MaxLength)
             throw RuntimeErrorPanic.MakeSliceCapOutOfRange();
