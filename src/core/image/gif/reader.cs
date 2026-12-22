@@ -429,8 +429,7 @@ internal static error readImageDescriptor⁔(/*this*/ ж<decoder> Ꮡd, bool kee
     // A wonderfully Go-like piece of magic.
     var br = Ꮡ(new blockReader(d: Ꮡd));
     var lzwr = lzw.NewReader(new blockReaderжReader(br), lzw.LSB, (nint)litWidth);
-    var lzwrʗ1 = lzwr;
-    deferᶠ(lzwrʗ1.Close, ref ᒐ);
+    deferᶠ(lzwr.Close, ref ᒐ);
     err = readFull(lzwr, m.Pix); if (err != nil) {
         if (!AreEqual(err, io.ErrUnexpectedEOF)) {
             return fmt.Errorf("gif: reading image data: %v"u8, err);

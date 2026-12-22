@@ -43,6 +43,7 @@ using static go.main_package;
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
+[assembly: GoFieldAccess(typeof(Handler))]
 [assembly: GoFieldAccess(typeof(Outer))]
 [assembly: GoFieldAccess(typeof(go.CrossPackagePointerEmbedHop.hoplib_package.EI))]
 [assembly: GoFieldAccess(typeof(go.CrossPackagePointerEmbedHop.hoplib_package.Emb))]
@@ -55,7 +56,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA4klIKSgpSCgoKCgoKClIKCgpSCgoKCgoI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABIqlIKSgpSCgoKCgoKClIKCgpSCgoKCgoKUgoKCgoKCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -71,6 +72,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoBoxViews] public partial struct Handler {}
     [GoBoxViews] public partial struct Outer {}
     // </TypeAccessibility>
 

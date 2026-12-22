@@ -12,20 +12,18 @@ internal static partial void main() { GoFrame ᒐ = default; try {
         fmt.Println("listen:", err);
         return;
     }
-    var lnʗ1 = ln;
-    deferᶠ(lnʗ1.Close, ref ᒐ);
+    deferᶠ(ln.Close, ref ᒐ);
 
     var done = new channel<slice<byte>>(1);
     var doneʗ1 = done;
-    var lnʗ2 = ln;
+    var lnʗ1 = ln;
     goǃ([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
-        var (cΔ1, errΔ1) = lnʗ2.Accept();
+        var (cΔ1, errΔ1) = lnʗ1.Accept();
         if (errΔ1 != nil) {
             doneʗ1.ᐸꟷ(default);
             return;
         }
-        var cʗ1 = cΔ1;
-        deferᶠ(cʗ1.Close, ref ᒐ);
+        deferᶠ(cΔ1.Close, ref ᒐ);
         var (gotΔ1, _) = Δio.ReadAll(net_ConnᴠReader.ᐧFrom(cΔ1));
         doneʗ1.ᐸꟷ(gotΔ1);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
