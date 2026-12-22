@@ -120,8 +120,8 @@ namespace go.golib;
 //   s_goInterfaceMethodEntries are emptied by `ClearTypeCaches` in
 //   TypeExtensions.ExtensionMethodRegistry.cs on every assembly load, because their contents are
 //   derived from the extension-method scan and a late-loading package assembly changes the answer.
-//   s_structFieldNames and s_goMethodSources are NOT cleared, and correctly so — a type's own
-//   fields, and its generated method source, are fixed when the type is loaded. A new cache here belongs on that clear list only if the scan feeds it.
+//   s_goMethodSources is NOT cleared, and correctly so — a type's generated method source is
+//   fixed when the type is loaded. A new cache here belongs on that clear list only if the scan feeds it.
 // ---------------------------------------------------------------------------------------------
 /// <summary>
 /// One method of a Go method set: the projected GO method name, and the emitted receiver method
@@ -136,7 +136,6 @@ public static partial class TypeExtensions
     private static readonly ConcurrentDictionary<Assembly, bool> s_handOwnedPackages = [];
     private static readonly ConcurrentDictionary<(Type element, bool isPointer), GoMethodSetEntry[]> s_goMethodSetEntries = [];
     private static readonly ConcurrentDictionary<Type, GoMethodSetEntry[]> s_goInterfaceMethodEntries = [];
-    private static readonly ConcurrentDictionary<Type, ImmutableHashSet<string>> s_structFieldNames = [];
     private static readonly ConcurrentDictionary<Type, IGoMethodSource?> s_goMethodSources = [];
 
     /// <summary>
@@ -1005,25 +1004,6 @@ public static partial class TypeExtensions
         }
 
         return allMethods;
-    }
-
-    /// <summary>
-    /// Gets the names of all fields in a struct type.
-    /// </summary>
-    /// <param name="valueType">Struct type to search.</param>
-    /// <returns>Names of all fields in the struct type.</returns>
-    /// <exception cref="ArgumentException">Thrown when the provided type is not a value type.</exception>
-    public static ImmutableHashSet<string> GetStructFieldNames(this Type valueType)
-    {
-        return s_structFieldNames.GetOrAdd(valueType, _ =>
-        {
-            if (!valueType.IsValueType)
-                throw new ArgumentException($"Type '{valueType.FullName}' is not a value type.", nameof(valueType));
-
-            FieldInfo[] fields = valueType.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly);
-
-            return [..fields.Select(field => field.Name)];
-        });
     }
 
     /// <summary>

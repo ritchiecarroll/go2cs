@@ -1925,7 +1925,7 @@ internal static partial (ж<persistConn> pconn, error err) dialConn⁔(/*this*/ 
                 }
                 {
                     var errΔ3 = tc.HandshakeContext(ctx); if (errΔ3 != nil) {
-                        goǃ(ᴛ0 => ᴛ0.Close(), pconn.conn);
+                        goǃ(ᴛ0 => ᴛ0.Close(), builtin.nonnil(pconn.conn));
                         if (trace != nil && trace.TLSHandshakeDone != nil) {
                             trace.TLSHandshakeDone(new tls.ConnectionState(), errΔ3);
                         }

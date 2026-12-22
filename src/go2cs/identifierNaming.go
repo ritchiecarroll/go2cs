@@ -28,6 +28,7 @@ import (
 	"fmt"
 	"go/ast"
 	"go/token"
+	"go/types"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -187,7 +188,7 @@ var reserved = hashset.NewHashSet([]string{
 	"GoName", "GoNameAttribute", "GoTestMatchingConsoleOutput", "GoTestMatchingConsoleOutputAttribute", "GoTag", "GoTagAttribute",
 	"GoTypeAlias", "GoTypeAliasAttribute", "GoType", "GoTypeAttribute", "GoBigConst", "go\u01C3",
 	"IArray", "IChannel", "IMap", "ISlice", "ISupportMake", "make\u01C3", "ManagedPointerTokens", "MemberwiseClone", "NilType",
-	"PanicException", "PrintPointer", "slice", "sstring", "ToString", "ToUTF8Bytes", "TryCastAsInteger", "type",
+	"PanicException", "PrintPointer", "ReferenceEquals", "slice", "sstring", "ToString", "ToUTF8Bytes", "TryCastAsInteger", "type",
 	"UntypedInt", "UntypedFloat", "UntypedComplex",
 	PointerPrefix, TrueMarker, OverloadDiscriminator, EllipsisOperator,
 })
@@ -409,6 +410,54 @@ func getSanitizedFunctionName(funcName string) string {
 	}
 
 	return funcName
+}
+
+// delegateMemberNames are the public members every C# delegate has: System.MulticastDelegate's and
+// System.Delegate's own, and the three the compiler writes for each delegate type (Invoke, BeginInvoke and
+// EndInvoke). The members System.Object declares are in `reserved`, which renames them for every receiver.
+// SystemDelegateMemberNamesTests (GenTests) derives this set from the framework and fails when it differs.
+var delegateMemberNames = hashset.NewHashSet([]string{
+	"BeginInvoke", "Clone", "Combine", "CreateDelegate", "DynamicInvoke", "EndInvoke", "EnumerateInvocationList",
+	"GetInvocationList", "GetObjectData", "HasSingleTarget", "Invoke", "Method", "Remove", "RemoveAll", "Target",
+})
+
+// getMethodName is getSanitizedFunctionName for a name whose object is known: funcName, the spelling fn is
+// being emitted under, takes the Δ marker when fn is a method of a FUNC type and its Go name is a member C#
+// gives every delegate. A Go func type is a C# delegate and its methods are extension methods, and C# finds a
+// type's own member before any extension method. So `h.Invoke("a")` ran the func itself and never the method
+// Go calls, without a diagnostic. The declaration and every use agree on the renamed form, as they do for
+// ToString; an interface keeps the Go name for its own method, and go2cs-gen and golib match the two as they
+// already match any Δ-renamed implementation.
+func getMethodName(fn *types.Func, funcName string) string {
+	if fn != nil && delegateMemberNames.Contains(funcName) && isFuncTypeMethod(fn) {
+		return ShadowVarMarker + funcName
+	}
+
+	return getSanitizedFunctionName(funcName)
+}
+
+// isFuncTypeMethod reports whether fn is a method declared on a named func type (`type Handler func(string)`),
+// by value or by pointer.
+func isFuncTypeMethod(fn *types.Func) bool {
+	signature, ok := fn.Type().(*types.Signature)
+
+	if !ok || signature.Recv() == nil {
+		return false
+	}
+
+	receiver := types.Unalias(signature.Recv().Type())
+
+	if pointer, isPointer := receiver.(*types.Pointer); isPointer {
+		receiver = types.Unalias(pointer.Elem())
+	}
+
+	if _, isTypeParam := receiver.(*types.TypeParam); isTypeParam {
+		return false
+	}
+
+	_, isFunc := receiver.Underlying().(*types.Signature)
+
+	return isFunc
 }
 
 func getAccess(name string) string {

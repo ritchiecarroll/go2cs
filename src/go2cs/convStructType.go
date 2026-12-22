@@ -45,5 +45,11 @@ func (v *Visitor) convStructType(structType *ast.StructType, context IdentContex
 		identType = v.getIdentType(context.ident)
 	}
 
+	// A type assertion's or a case label's struct has no ident to ask. Its fields still decide what the lift needs: a copy
+	// for an array field, a member for an embedded one.
+	if identType == nil {
+		identType = t
+	}
+
 	return v.visitStructType(structType, identType, name, nil, true, nil)
 }

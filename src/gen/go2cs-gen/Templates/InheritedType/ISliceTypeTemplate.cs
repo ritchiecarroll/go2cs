@@ -180,9 +180,11 @@ internal static class ISliceTypeTemplate
                 {{CloneMember(goMethods)}}{{ByteSeqMembers(structName, targetTypeName, goMethods)}}
 
                 {{Claimable(goMethods, "Make",
-                    $"public static {structName} Make(nint p1 = 0, nint p2 = -1) => new {structName}(p1, p2);",
-                    $"static {structName} ISupportMake<{structName}>.Make(nint p1, nint p2) => new {structName}(p1, p2);")}}
+                    $"public static {structName} Make(nint p1 = 0, nint p2 = -1) => new {structName}(p1, p2, 0);",
+                    $"static {structName} ISupportMake<{structName}>.Make(nint p1, nint p2) => new {structName}(p1, p2, 0);")}}
         
+                public {{constructorName}}(nint length, nint capacity) => m_value = new {{typeName}}(length, capacity);
+
                 public {{constructorName}}(nint length, nint capacity = -1, nint low = 0) => m_value = new {{typeName}}(length, capacity, low);
         """;
 }

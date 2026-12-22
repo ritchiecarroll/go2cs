@@ -145,6 +145,12 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckAnonStructArrayPointerDoor() => CheckTarget("AnonStructArrayPointerDoor");
 
     [TestMethod]
+    public void CheckAnonStructAssertFieldTypes() => CheckTarget("AnonStructAssertFieldTypes");
+
+    [TestMethod]
+    public void CheckAnonStructAssertIdentity() => CheckTarget("AnonStructAssertIdentity");
+
+    [TestMethod]
     public void CheckAnonStructAssertLiftDedupe() => CheckTarget("AnonStructAssertLiftDedupe");
 
     [TestMethod]
@@ -293,6 +299,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckAssignThroughTypeAssert() => CheckTarget("AssignThroughTypeAssert");
+
+    [TestMethod]
+    public void CheckAssignmentStoreOrder() => CheckTarget("AssignmentStoreOrder");
 
     [TestMethod]
     public void CheckAtlasNamedRefusals() => CheckTarget("AtlasNamedRefusals");
@@ -449,6 +458,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckCloseWakesBlocked() => CheckTarget("CloseWakesBlocked");
+
+    [TestMethod]
+    public void CheckClosedChannelArrayElem() => CheckTarget("ClosedChannelArrayElem");
 
     [TestMethod]
     public void CheckClosureBareReturnNamedResults() => CheckTarget("ClosureBareReturnNamedResults");
@@ -697,6 +709,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckDeferMultiValueSpread() => CheckTarget("DeferMultiValueSpread");
 
     [TestMethod]
+    public void CheckDeferNilInterface() => CheckTarget("DeferNilInterface");
+
+    [TestMethod]
     public void CheckDeferPanicArg() => CheckTarget("DeferPanicArg");
 
     [TestMethod]
@@ -818,6 +833,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckDefinedTypePromotedShadow() => CheckTarget("DefinedTypePromotedShadow");
+
+    [TestMethod]
+    public void CheckDelegateNames() => CheckTarget("DelegateNames");
 
     [TestMethod]
     public void CheckDeltaNameEdgeCases() => CheckTarget("DeltaNameEdgeCases");
@@ -1769,6 +1787,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckKeyedLiteralOmittedEmbed() => CheckTarget("KeyedLiteralOmittedEmbed");
+
+    [TestMethod]
+    public void CheckKeyedSliceArrayGaps() => CheckTarget("KeyedSliceArrayGaps");
 
     [TestMethod]
     public void CheckKeywordDirectorySegment() => CheckTarget("KeywordDirectorySegment");
@@ -3640,6 +3661,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckSliceTypeParamNil() => CheckTarget("SliceTypeParamNil");
 
     [TestMethod]
+    public void CheckSlicedLiteralStringSlots() => CheckTarget("SlicedLiteralStringSlots");
+
+    [TestMethod]
     public void CheckSockaddrRoundTrip() => CheckTarget("SockaddrRoundTrip");
 
     [TestMethod]
@@ -3781,6 +3805,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckSwitchPointerSentinelCase() => CheckTarget("SwitchPointerSentinelCase");
 
     [TestMethod]
+    public void CheckSwitchStringLiteralTag() => CheckTarget("SwitchStringLiteralTag");
+
+    [TestMethod]
     public void CheckSyncTimerChannel() => CheckTarget("SyncTimerChannel");
 
     [TestMethod]
@@ -3800,6 +3827,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckSystemNumericsTypeNames() => CheckTarget("SystemNumericsTypeNames");
+
+    [TestMethod]
+    public void CheckSystemTypeNameShadows() => CheckTarget("SystemTypeNameShadows");
 
     [TestMethod]
     public void CheckTcpLoopbackRoundTrip() => CheckTarget("TcpLoopbackRoundTrip");
@@ -4105,6 +4135,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckUnsafePointerWordRead() => CheckTarget("UnsafePointerWordRead");
 
     [TestMethod]
+    public void CheckUnsafeSliceArrayPointer() => CheckTarget("UnsafeSliceArrayPointer");
+
+    [TestMethod]
     public void CheckUnsafeSliceDataAliasing() => CheckTarget("UnsafeSliceDataAliasing");
 
     [TestMethod]
@@ -4267,6 +4300,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckVariadicPackPassThrough() => CheckTarget("VariadicPackPassThrough");
 
     [TestMethod]
+    public void CheckVariadicParamAddress() => CheckTarget("VariadicParamAddress");
+
+    [TestMethod]
     public void CheckVariadicPointerParam() => CheckTarget("VariadicPointerParam");
 
     [TestMethod]
@@ -4327,6 +4363,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckWitnessForeignCarrierAlias() => CheckTarget("WitnessForeignCarrierAlias");
 
     [TestMethod]
+    public void CheckWitnessForeignConstraintAppend() => CheckTarget("WitnessForeignConstraintAppend");
+
+    [TestMethod]
     public void CheckWitnessForeignMethodHost() => CheckTarget("WitnessForeignMethodHost");
 
     [TestMethod]
@@ -4334,6 +4373,9 @@ public class A1_TranspileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckWitnessFuncArgPosition() => CheckTarget("WitnessFuncArgPosition");
+
+    [TestMethod]
+    public void CheckWitnessGenericInterface() => CheckTarget("WitnessGenericInterface");
 
     [TestMethod]
     public void CheckWitnessKeptBody() => CheckTarget("WitnessKeptBody");

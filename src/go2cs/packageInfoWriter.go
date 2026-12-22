@@ -360,11 +360,6 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 			}
 		}
 
-		// The namespaces whose classes host the methods the pair witnesses forward to (shapeWitnessMethodNamespaces).
-		for namespace := range shapeWitnessMethodNamespaces {
-			lines.Add(fmt.Sprintf("using %s;", namespace))
-		}
-
 		// Sort lines
 		sortedLines := lines.Keys()
 		sort.Strings(sortedLines)
@@ -1077,6 +1072,14 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 	// The shape witness's per-pair witnesses, after the import hooks; absent for a package that has none (shapeWitness.go).
 	packageInfoLines = applyShapeWitnessSection(packageInfoLines, mergeExisting)
 
+	// The method-host usings an earlier write put below the namespace declaration, which a merging write keeps. Read here:
+	// the forwarder pass takes every directive there out before it writes its own (forwarderAliasDirectives).
+	var priorMethodUsings []string
+
+	if mergeExisting {
+		priorMethodUsings = shapeWitnessMethodUsingLines(packageInfoLines)
+	}
+
 	// Go source position maps. Same merge semantics as every other section: a whole-package
 	// conversion rebuilds the section from this run's records alone, while a merging write (the
 	// -tests flow, single-file conversions) keeps existing records for files this conversion did
@@ -1092,6 +1095,10 @@ func writePackageInfoFile(packageInfoFileName string, mergeExisting bool) error 
 	packageInfoLines = applyCgoPseudoPackageStamp(packageInfoLines, mergeExisting)
 	packageInfoLines = applyMethodHolderSection(packageInfoLines, mergeExisting)
 	packageInfoLines = applyMethodForwarderSection(packageInfoLines, mergeExisting)
+
+	// The namespaces whose classes host the methods the pair witnesses forward to (shapeWitnessMethodNamespaces), inside
+	// the file-scoped namespace, after the forwarder pass has rewritten the directives there.
+	packageInfoLines = applyShapeWitnessMethodUsings(packageInfoLines, priorMethodUsings)
 	packageInfoLines = applyPackageInfoSystemUsings(packageInfoLines)
 
 	// Remove trailing empty lines

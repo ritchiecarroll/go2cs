@@ -2134,53 +2134,20 @@ func (v *Visitor) floatContextConstLiteral(expr ast.Expr) string {
 }
 
 // exprRendersAsStringSpan reports whether a string operand renders as a bare `ReadOnlySpan<byte>`: a string
-// literal, a sliced string literal, or a `+` of such operands (C#'s UTF-8 literal concatenation).
+// literal, a `+` of string literals (C#'s UTF-8 literal concatenation), or a slice of either. A `+` with a sliced
+// operand is an @string already: that operand is cast, since C# folds only whole literals.
 func exprRendersAsStringSpan(expr ast.Expr) bool {
-	switch e := ast.Unparen(expr).(type) {
-	case *ast.BasicLit:
-		return e.Kind == token.STRING
-	case *ast.BinaryExpr:
-		return e.Op == token.ADD && exprRendersAsStringSpan(e.X) && exprRendersAsStringSpan(e.Y)
-	}
-
-	return exprIsSlicedStringLiteral(expr)
+	return constExprIsStringLiteralConcat(expr) || exprIsSlicedStringLiteral(expr)
 }
 
 // exprIsSlicedStringLiteral reports whether expr is a SLICE of a string literal (`"abc"[:n]`,
 // possibly parenthesized at either level) — the shape that renders as `"abc"u8[..n]`, a bare
-// `ReadOnlySpan<byte>` rather than the UTF-8 literal C#'s span concatenation requires.
+// `ReadOnlySpan<byte>` rather than the UTF-8 literal C#'s span concatenation requires. A slice of
+// such a slice (`"abc"[1:][:n]`), or of a concatenation of literals, is a span too.
 func exprIsSlicedStringLiteral(expr ast.Expr) bool {
-	for {
-		paren, isParen := expr.(*ast.ParenExpr)
+	sliceExpr, isSlice := ast.Unparen(expr).(*ast.SliceExpr)
 
-		if !isParen {
-			break
-		}
-
-		expr = paren.X
-	}
-
-	sliceExpr, isSlice := expr.(*ast.SliceExpr)
-
-	if !isSlice {
-		return false
-	}
-
-	base := sliceExpr.X
-
-	for {
-		paren, isParen := base.(*ast.ParenExpr)
-
-		if !isParen {
-			break
-		}
-
-		base = paren.X
-	}
-
-	lit, isLit := base.(*ast.BasicLit)
-
-	return isLit && lit.Kind == token.STRING
+	return isSlice && exprRendersAsStringSpan(sliceExpr.X)
 }
 
 // constExprIsIntLiteralArithmetic reports whether expr is built exclusively from INTEGER literals

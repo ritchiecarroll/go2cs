@@ -23,6 +23,10 @@ internal class InheritedTypeTemplate : TemplateBase
     public required string TargetTypeName;
     public string? TargetValueTypeName = null;
     public string? TargetTypeSize = null;
+
+    // For the "Channel" TypeClass: the lengths of an unnamed array element, outermost first; null for any other element.
+    public long[]? ElementDims = null;
+
     public required string TypeClass;
 
     // For the "Array" TypeClass: the construction expression for ONE element of the lazy backing, or
@@ -296,7 +300,7 @@ internal class InheritedTypeTemplate : TemplateBase
         "Map" => HoldsMapInHolder ?
             IMapTypeTemplate.Generate(ObjectName, ConstructorName, TargetTypeName, TargetValueTypeName!, GoMethodNames, ValueMember, made => $"new {ValueFieldType}({made})") :
             IMapTypeTemplate.Generate(ObjectName, ConstructorName, TargetTypeName, TargetValueTypeName!, GoMethodNames),
-        "Channel" => IChannelTypeTemplate.Generate(ObjectName, ConstructorName, TypeName, TargetTypeName, GoMethodNames),
+        "Channel" => IChannelTypeTemplate.Generate(ObjectName, ConstructorName, TypeName, TargetTypeName, GoMethodNames, ElementDims),
         "Array" => IArrayTypeTemplate.Generate(ObjectName, TypeName, TargetTypeName, TargetTypeSize, GoMethodNames),
         "Numeric" => NumericTypeTemplate.Generate(TypeName, TargetTypeName, GoMethodNames),
         "Pointer" => PointerTypeTemplate.Generate(ObjectName, TargetTypeName),
