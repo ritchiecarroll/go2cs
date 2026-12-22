@@ -122,10 +122,29 @@ public static bool Eq<T>(T a, T b)
 ```
 
 A set without `bool` keeps every operator it had (`int64 | float64` still lifts the arithmetic, equality and ordering
-interfaces). `!`, `&&`, `||`, conditions, constants and conversions on a `~bool` parameter do not convert ([Known issues](../KnownIssues.md#bool-operations-on-a-bool-type-parameter-do-not-compile)).
+interfaces).
 (Guarded by `UnionBoolConstraint`: otel's `sliceElem` and `SliceValue`, `==` and `!=` over unions holding `bool`,
 `~bool` alone and a defined bool type, values vs Go.)<!-- 2026-12-01 (R, H's wall 8, COORD 235827Z): census in the
 seat's RED/CURE messages; std 0 sites on five targets, otel 1.44.0 four type parameters and one interface. -->
+
+A parameter whose set is bool alone also takes constants, conditions, logical operators and conversions. A bool that Go types
+as the parameter goes through golib's `BoolToType<T>`, and a value of it that C# needs as a bool through `TypeToBool`:
+
+```go
+func other[T ~bool](a T) T {
+	if !a { return true }
+	return a == false
+}
+```
+
+```csharp
+if (!builtin.TypeToBool(a)) {
+    return builtin.BoolToType<T>(true);
+}
+return builtin.BoolToType<T>(AreEqual(a, builtin.BoolToType<T>(false)));
+```
+
+(See `boolTypeParam.go`; guarded by `BoolTypeParam`.)
 
 ## A single-term pointer constraint `[P *T]` erases the parameter to `ж<T>`
 

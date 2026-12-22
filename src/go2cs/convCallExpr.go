@@ -1339,6 +1339,11 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			}
 		}
 
+		// A bool type parameter on either end, `T(b)` or `bool(t)` with T ~bool (boolTypeParam.go).
+		if converted, ok := v.boolTypeParamConversion(callExpr, arg, expr, targetTypeName); ok {
+			return converted
+		}
+
 		// A slice type parameter on either end, `T(s)` or `string(t)` with T ~[]byte (sliceTypeParamConversion.go).
 		if converted, ok := v.sliceTypeParamConversion(callExpr, arg, expr); ok {
 			return converted

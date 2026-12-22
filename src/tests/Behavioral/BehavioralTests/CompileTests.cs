@@ -391,6 +391,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckBlankTypeParam() => CheckTarget("BlankTypeParam");
 
     [TestMethod]
+    public void CheckBoolTypeParam() => CheckTarget("BoolTypeParam");
+
+    [TestMethod]
     public void CheckBoxedMapFieldWrite() => CheckTarget("BoxedMapFieldWrite");
 
     [TestMethod]

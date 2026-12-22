@@ -464,6 +464,37 @@ public static partial class builtin
         return StringWrapper<T>("ByteSeqToType").FromString((@string)value);
     }
 
+    /// <summary>
+    /// A bool as a <c>~bool</c> type parameter: Go's <c>T(b)</c>, and a bool constant, comparison or logical operation used
+    /// as <c>T</c> (<c>t == true</c>, <c>return !t</c>). A defined bool type converts through the wrapper go2cs-gen generates
+    /// for it (<see cref="IGoBoolWrapper{TSelf}"/>), with no reflection.
+    /// </summary>
+    public static T BoolToType<T>(bool value) where T : new()
+    {
+        if (typeof(T) == typeof(bool)) return (T)(object)value;
+
+        return BoolWrapper<T>("BoolToType").FromBool(value);
+    }
+
+    /// <summary>
+    /// A <c>~bool</c> type parameter's value as a bool: Go's <c>bool(t)</c>, and <c>t</c> as a condition or an operand of
+    /// <c>!</c>, <c>&amp;&amp;</c> and <c>||</c>.
+    /// </summary>
+    public static bool TypeToBool<T>(T value) where T : new()
+    {
+        if (typeof(T) == typeof(bool)) return (bool)(object)value!;
+
+        return BoolWrapper<T>("TypeToBool").ToBool(value);
+    }
+
+    private static IGoBoolWrapper<T> BoolWrapper<T>(string caller) =>
+        BoolWrapperOf<T>.Instance ?? throw new NotSupportedException($"{caller}: no bool wrapper surface on {typeof(T)}");
+
+    private static class BoolWrapperOf<T>
+    {
+        internal static readonly IGoBoolWrapper<T>? Instance = default(T) as IGoBoolWrapper<T>;
+    }
+
     // The named-string counterpart of NumericWrapper, the same one boxed default(T) per type.
     private static IGoStringWrapper<T> StringWrapper<T>(string caller) =>
         StringWrapperOf<T>.Instance ?? throw new NotSupportedException($"{caller}: no string wrapper surface on {typeof(T)}");

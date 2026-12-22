@@ -852,3 +852,10 @@
   <!-- golib UntypedInt.cs; convBinaryExpr.go, untypedConstOperations.go, visitValueSpec.go, convCallExpr.go,
        goDeferConstArgs.go; behavioral row ConstantOperandKinds. Go's test/const.go, const8.go, intcvt.go, shift3.go,
        deferprint.go and typeparam/absdiff3.go, all six the same as Go now. -->
+- SEAT claude/c3-bool-type-param — **Fixed: a value of a `~bool` type parameter compared with a constant gave the wrong
+  answer.** With `type flag bool` and `func isTrue[T ~bool](v T) bool { return v == true }`, `isTrue(flag(true))` was false,
+  and a `switch` over such a value took no case. The program built without a report. Conditions, `!`, `&&`, `||`,
+  constants and conversions on such a parameter did not build; they convert now.
+  <!-- src/go2cs/boolTypeParam.go; golib BoolToType, TypeToBool, IGoBoolWrapper; go2cs-gen InheritedTypeTemplate; behavioral
+       row BoolTypeParam; the Known issues entry moved to Issues in older versions. Go's
+       test/typeparam/issue54537.go is the same as Go now. -->

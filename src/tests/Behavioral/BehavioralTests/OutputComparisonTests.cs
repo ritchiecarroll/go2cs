@@ -386,6 +386,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckBlankTypeParam() => CheckTarget("BlankTypeParam");
 
     [TestMethod]
+    public void CheckBoolTypeParam() => CheckTarget("BoolTypeParam");
+
+    [TestMethod]
     public void CheckBoxedMapFieldWrite() => CheckTarget("BoxedMapFieldWrite");
 
     [TestMethod]
