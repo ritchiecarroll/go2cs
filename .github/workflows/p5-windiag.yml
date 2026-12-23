@@ -16,13 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-2025, arm: cure }
-          - { os: windows-2022, arm: cure }
-          - { os: windows-2025, arm: cure-aotcfg }
           - { os: windows-2025, arm: cure-dotnetcaller }
-          - { os: windows-2025, arm: cure-coreclr }
-          - { os: windows-2022, arm: cure-coreclr }
-          - { os: windows-2025, arm: red-coreclr }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     steps:
