@@ -90,6 +90,23 @@ public class RecoverModelTests
         return true;
     }
 
+    private interface IRecovers
+    {
+        void Method();
+    }
+
+    // As go2cs-gen implements an interface of the converter's: explicitly, so the method's name holds the interface's.
+    private sealed class Implementation : IRecovers
+    {
+        void IRecovers.Method() => Method();
+
+        private static void Method()
+        {
+            bool calledByDefer = GoFrame.TakeDeferredCall();
+            s_read = $"{recover(calledByDefer) ?? "nil"}";
+        }
+    }
+
     private static void Helper() => Recoverer();
 
     private static void HelperOf(nint n) => Recoverer();
@@ -107,6 +124,7 @@ public class RecoverModelTests
     public void OnlyTheFunctionADeferNamesTakesItsMark()
     {
         Action over = Helper;
+        IRecovers implementation = new Implementation();
 
         (string name, FrameBody register, bool recovers)[] rows =
         [
@@ -115,6 +133,7 @@ public class RecoverModelTests
             ("with a result", (ref GoFrame frame) => deferᶠ(RecovererWithResult, ref frame, recovers: true), true),
             ("behind the converter's closure", (ref GoFrame frame) => defer(() => Recoverer(), ref frame, recovers: true), true),
             ("a delegate over its delegate", (ref GoFrame frame) => defer(new Action(((Action)Recoverer).Invoke), ref frame, recovers: true), true),
+            ("a method of an interface", (ref GoFrame frame) => defer(implementation.Method, ref frame, recovers: true), true),
             ("a helper", (ref GoFrame frame) => defer(Helper, ref frame, recovers: true), false),
             ("a helper with an argument", (ref GoFrame frame) => defer(HelperOf, (nint)1, ref frame, recovers: true), false),
             ("a helper with a result", (ref GoFrame frame) => deferᶠ(HelperWithResult, ref frame, recovers: true), false),

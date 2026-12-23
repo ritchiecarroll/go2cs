@@ -254,6 +254,40 @@ func methodExpressionInterfaceDirect() {
 	panic("method expression of an interface, deferred")
 }
 
+// The same method called through an interface: directly, as a method value, promoted from an embedded one, and of a type
+// parameter.
+type holdsInterface struct{ recer }
+
+func interfaceMethod() {
+	var r recer = &target{14}
+	defer r.rec()
+	panic("method of an interface")
+}
+
+func interfaceMethodValue() {
+	var r recer = &target{15}
+	f := r.rec
+	defer f()
+	panic("method value of an interface")
+}
+
+func embeddedInterfaceMethod() {
+	h := holdsInterface{&target{16}}
+	defer h.rec()
+	panic("method of an embedded interface")
+}
+
+func typeParameterMethod[R recer](r R) {
+	defer r.rec()
+	panic("method of a type parameter")
+}
+
+func typeParameterMethodValue[R recer](r R) {
+	f := r.rec
+	defer f()
+	panic("method value of a type parameter")
+}
+
 func methodExpressionGeneric() {
 	f := (*box[string]).rec
 	defer f(&box[string]{"g"})
@@ -360,6 +394,10 @@ func main() {
 		{"methodExpressionParameter", func() { takes((*target).rec) }},
 		{"methodExpressionPromoted", methodExpressionPromoted}, {"methodExpressionInterface", methodExpressionInterface},
 		{"methodExpressionInterfaceDirect", methodExpressionInterfaceDirect},
+		{"interfaceMethod", interfaceMethod}, {"interfaceMethodValue", interfaceMethodValue},
+		{"embeddedInterfaceMethod", embeddedInterfaceMethod},
+		{"typeParameterMethod", func() { typeParameterMethod(&target{17}) }},
+		{"typeParameterMethodValue", func() { typeParameterMethodValue(recer(&target{18})) }},
 		{"methodExpressionGeneric", methodExpressionGeneric}, {"methodExpressionCalled", methodExpressionCalled},
 		{"sliceElement", sliceElement}, {"mapElement", mapElement},
 		{"genericElement", genericElement}, {"genericInstance", genericInstance},

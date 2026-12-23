@@ -642,10 +642,11 @@ namespace go;
     }
 
     // A function's name without what marks its other bodies: a method's own beside its forwarder (`M⁔`) and its M:N twin
-    // (`Mꞏtwin`).
+    // (`Mꞏtwin`). A method taken from an interface (`defer i.M()`, `f := i.M`) is bound to the explicit implementation go2cs-gen
+    // writes, whose name has the interface's before its own (`go.main_package.I.M`).
     private static ReadOnlySpan<char> FunctionName(string name)
     {
-        ReadOnlySpan<char> bare = name;
+        ReadOnlySpan<char> bare = name.AsSpan(name.LastIndexOf('.') + 1);
 
         if (bare.EndsWith("ꞏtwin"))
             bare = bare[..^"ꞏtwin".Length];
