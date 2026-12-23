@@ -1735,10 +1735,16 @@ To get Go's lines in a program, use one of these, at a large cost in speed:
 <!-- Measured 2026-11-24 on linux-x64 (.NET 10), go1.26.11, P2's Δ cure seat at 27691240dc: Native AOT publishes of
      DeltaNameProjection (Go `frame: main.Δf 78`, AOT `frame: main.Δf 0`) and CallerLineCallSite (9 of 9 rows false
      against Go's true) under PublishAot=true. COORD 2026-11-24T05:20:52Z: same class as the 11-22 ruling; BOARD row
-     "caller line under Native AOT reads 0". -->
-Under Native AOT, `runtime.Caller` reports line 0 instead of the call's line, measured on `linux-x64`; the function
-name it reports matches Go. Neither route above applies to a Native AOT program, so for Go's lines run the program
-under the JIT with one of them.
+     "caller line under Native AOT reads 0". Measured 2026-12-23 (i9) on win-x64, go1.26.12: CallerLineCallSite 14 of 14
+     lines false, CallerViaInterface 9 of 9 `.:0`, the same with DebugType=portable and NativeDebugSymbols=true, the
+     symbol file beside the executable; a scratch program at 49aa7c3c2f reads file "", line 0, ok true and the right
+     function name, and its log.Lshortfile line starts `:0:`. -->
+Under Native AOT, `runtime.Caller` reports line 0 instead of the call's line, measured on `linux-x64` and `win-x64`;
+on `win-x64` the file name it reports is empty too. A program that prints `filepath.Base(file)` and the line shows
+`.:0` where Go shows `main.go:61`, and a line that `log` writes with `log.Lshortfile` starts with `:0:`. The function
+name matches Go. No publish setting brings the position back: .NET 10's Native AOT compiler has no option for it, and
+a program published with its debug symbols reports the same. Neither route above applies to a Native AOT program, so
+for Go's lines run the program under the JIT with one of them.
 
 ## <a id="converted-tests-that-check-collection"></a>A converted test that checks an object was collected can fail {#converted-tests-that-check-collection}
 
@@ -4487,16 +4493,44 @@ Asking such a value at run time for one of the promoted methods panics: `any(&c)
 case, `reflect.Type.Implements`, or `reflect.Value.MethodByName("Lock")`. The panic reads "go2cs: cannot close method Lock
 of main.cache[string,int] over its type arguments: the type has no generated method source (IGoMethodSource) and this
 runtime cannot generate code", and `recover` can catch it. An embedded interface gives the same panic for an interface
-that is not the embedded one but asks for one of its methods. Everything else works: calling `c.Lock()`, giving `&c` to a
-`sync.Locker` variable, `fmt.Println(&c)`, `json.Marshal(&c)`, and assertions to interfaces that ask for other methods.
-Under the JIT, and so with the default publish, all of it works.
+that is not the embedded one but asks for one of its methods. An assertion panics also where Go answers false, when the
+interface asks for a promoted method by name but with another signature. Calling `c.Lock()`, giving `&c` to a
+`sync.Locker` variable, and assertions to interfaces that ask for other methods work.
+
+`fmt` and `encoding/json` make such assertions themselves. `fmt.Println(&c)` and `json.Marshal(&c)` work for the struct
+above, because `sync.Mutex` has none of the methods they ask for. They panic when the embedded type has one, as
+`time.Time` has:
+
+```go
+type timed[T any] struct {
+	time.Time
+	Value T
+}
+```
+
+For a `timed[string]`, `fmt.Println` panics for the method `Format`, `json.Marshal` for `MarshalJSON` and
+`json.Unmarshal` for `UnmarshalJSON`. Under the JIT, and so with the default publish, all of it works.
 
 **Cause.** A .NET method of a generic type must be compiled for each type it is used with. For Native AOT, go2cs writes a
 table of these methods beside each generic struct. The methods that Go promotes from an embedded field are written by
 another step and are missing from that table. A struct that is not generic is not affected.
 
-**Workaround.** Convert the value to the interface in the code that knows its type (`var l sync.Locker = &c`) and pass the
-interface on. Or declare the promoted method on the generic struct yourself. Or publish without Native AOT.
+**Workaround.** Use one of these:
+- Declare the promoted methods on the generic struct yourself, each calling the embedded field's. Declare every one that
+  the code or package asks for: for `timed`, `MarshalJSON` and `UnmarshalJSON` are enough for `encoding/json`, but
+  `fmt` needs `Format` as well as `String`.
+
+  ```go
+  func (t timed[T]) Format(layout string) string      { return t.Time.Format(layout) }
+  func (t timed[T]) String() string                   { return t.Time.String() }
+  func (t timed[T]) MarshalJSON() ([]byte, error)     { return t.Time.MarshalJSON() }
+  func (t *timed[T]) UnmarshalJSON(data []byte) error { return t.Time.UnmarshalJSON(data) }
+  ```
+
+- Pass the embedded field instead of the struct: `fmt.Println(v.Time)`, `json.Marshal(v.Time)`.
+- Convert the value to the interface in the code that knows its type (`var l sync.Locker = &c`) and call the methods
+  through that interface. This does not help with `fmt` or `encoding/json`, which ask the value again.
+- Use a struct without type parameters, or publish without Native AOT.
 <!-- 2026-12-23 (i9), found by the Native AOT pass: row GenericInterfaceBelowEmbeds. Measured at this
      branch with one scratch program, 46 cases, one per process, against go1.26.12: the JIT is right in all; Native AOT
      win-x64, and the JIT with RuntimeFeature.IsDynamicCodeSupported=false, stop in the same 5, each an assertion,
@@ -4505,7 +4539,14 @@ interface on. Or declare the promoted method on the generic struct yourself. Or 
      golib's (the refused method stays in the candidate list, open, and only its use refuses), any read of the method set
      refused: 21 of 29 cases stopped at 3103e696db, fmt.Println and json.Marshal of the cache above among them. The declared
      method is measured for an interface with one method. The cause: go2cs-gen MethodSource sees the converter's methods, not
-     the promoted ones ImplementGenerator writes. The cure in the generator is planned after 1.26.12.1 (COORD). -->
+     the promoted ones ImplementGenerator writes. The cure in the generator is planned after 1.26.12.1 (COORD).
+     The time.Time part and the workarounds: one scratch program at 49aa7c3c2f, 32 cases, each struct a type of its own,
+     go1.26.12 and win-x64; the JIT is right in all. Native AOT stops in the 6 cases of the plain struct (Println of the
+     value and of its pointer, Marshal, Unmarshal, an assertion to fmt.Formatter, which Go answers false, and one to
+     fmt.Stringer), in Println and Marshal with only String declared, in Println with only the JSON pair declared, and in
+     json.Marshal(json.Marshaler(v)), json.Unmarshal(data, json.Unmarshaler(&v)) and Println(fmt.Stringer(v)). It is
+     right with all four declared (7 cases), with the JSON pair for encoding/json, with the field passed, with a named
+     field, with a struct that is not generic, and for String called through the converted interface. -->
 
 ## <a id="under-native-aot-an-assertion-to-another-packages-sealed-interface-can-panic-for-a-pointer-to-a-generic-struct"></a>Under Native AOT, an assertion to another package's interface with an unexported method can panic for a pointer to a generic struct {#under-native-aot-an-assertion-to-another-packages-sealed-interface-can-panic-for-a-pointer-to-a-generic-struct}
 
