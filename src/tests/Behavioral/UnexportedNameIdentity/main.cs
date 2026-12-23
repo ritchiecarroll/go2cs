@@ -178,7 +178,7 @@ partial struct halfPlain {
 
 // Go method set entry for the promoted 'Sealed.seal()' - selected through an interface embedded
 // below a struct embed of halfPlain; the struct or a shallower embed supplies its other methods.
-[global::go.golib.GoPromotedFrom(typeof(global::go.UnexportedNameIdentity.lib_package.Sealed))] internal static @string seal(this halfPlain recvᴛ) => recvᴛ.Sealed.seal();
+[global::go.GoPromoted(Depth = 2)] [global::go.golib.GoPromotedFrom(typeof(global::go.UnexportedNameIdentity.lib_package.Sealed))] internal static @string seal(this halfPlain recvᴛ) => recvᴛ.Sealed.seal();
 
 internal static @string Dec(this halfPlain _) { return "half plain dec"; }
 

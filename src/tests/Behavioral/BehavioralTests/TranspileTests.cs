@@ -3361,6 +3361,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckPromotedForeignDepth() => CheckTarget("PromotedForeignDepth");
 
     [TestMethod]
+    public void CheckPromotedForwarderDepth() => CheckTarget("PromotedForwarderDepth");
+
+    [TestMethod]
     public void CheckPromotedForwarderTypeNameCollision() => CheckTarget("PromotedForwarderTypeNameCollision");
 
     [TestMethod]

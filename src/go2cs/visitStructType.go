@@ -1612,6 +1612,14 @@ func (v *Visitor) emitPromotedInterfaceForwarders(target *strings.Builder, mark 
 	}
 
 	for _, fwd := range v.promotedInterfaceForwarders[mark:] {
+		// The mark says how far below the struct Go reaches the method: go2cs-gen reads the forwarder as a method of the
+		// struct, and unmarked it would rank as one the struct declares, wherever the struct is embedded.
+		if receiver != nil {
+			if _, index, _ := types.LookupFieldOrMethod(receiver, true, fwd.method.Pkg(), fwd.method.Name()); len(index) > 1 {
+				fwd.promotedFrom = fmt.Sprintf("[global::%s.GoPromoted(Depth = %d)] ", RootNamespace, len(index)-1) + fwd.promotedFrom
+			}
+		}
+
 		params, args, resultType := v.promotedForwarderSignature(fwd.method.Type().(*types.Signature))
 
 		// The METHOD's spelling, as the interface declares it (visitInterfaceType) and as call sites read it:
