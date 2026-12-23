@@ -1,4 +1,4 @@
-# A diagnostic of lane P5: the windows syscall row's fast fail, with the fast-fail code and the stack. Never a gate.
+# A diagnostic of lane P5: the first SyscallN of a converted program ends with a fast fail on the hosted windows image. Never a gate.
 name: P5 windows syscall diagnostic
 on:
   push:
@@ -12,8 +12,12 @@ env:
   GOTOOLCHAIN: local
 jobs:
   diag:
-    runs-on: windows-latest
-    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
     steps:
       - run: git config --global core.longpaths true
       - uses: actions/checkout@v5
@@ -25,59 +29,43 @@ jobs:
         shell: pwsh
         run: |
           (Get-CimInstance Win32_Processor).Name
-          (Get-Item C:\Windows\System32\kernel32.dll).VersionInfo.FileVersionRaw
-          (Get-Item C:\Windows\System32\kernelbase.dll).VersionInfo.FileVersionRaw
-          Get-ProcessMitigation -System | Out-String
-          Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64' -Filter *db.exe -EA SilentlyContinue | % FullName
+          (Get-Item C:\Windows\System32\kernel32.dll).VersionInfo.FileVersionRaw | Out-String
           dotnet --list-runtimes
-          $k = 'HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps'
-          New-Item -Force $k | Out-Null
-          New-ItemProperty -Force $k -Name DumpFolder -Value D:\dumps -PropertyType ExpandString | Out-Null
-          New-ItemProperty -Force $k -Name DumpType -Value 2 -PropertyType DWord | Out-Null
-          dotnet tool install -g dotnet-sos; dotnet tool install -g dotnet-dump
-          dotnet-sos install
-      - name: Smallest program
+      - name: Smallest program at this tree
         shell: pwsh
         run: |
           $p = 'src/tests/Behavioral/P5WinDiag'
           dotnet build "$p/P5WinDiag.csproj" -c Release -v q -clp:ErrorsOnly
           $exe = (Get-ChildItem $p/bin -Recurse -Filter P5WinDiag.exe | Select-Object -First 1).FullName
-          Write-Host "exe $exe"
-          foreach ($off in '', 'off') {
-            $env:GO2CS_SYSCALL_TRAMPOLINE = $off
-            foreach ($n in 'GetVersion','GetCurrentProcessId','GetTickCount','GetCurrentThreadId','GetProcessHeap','IsDebuggerPresent') {
-              Write-Host "== $n trampoline='$off'"
-              & $exe $n; Write-Host ("exit {0:x8}" -f $LASTEXITCODE)
-            }
-          }
-          exit 0
-      - name: The row's host
-        shell: pwsh
-        run: |
-          ./src/run-validated-sweep.ps1 -Filter syscall -Exact -TestTimeout 10m -IgnoreDiskPreflight *>&1 | Select-Object -Last 12
-          $exe = (Get-ChildItem src/core/syscall/bin -Recurse -Filter go.syscall.tests.exe | Where-Object FullName -match publish | Select-Object -First 1).FullName
-          Write-Host "host $exe"
-          Push-Location src/core/syscall
-          foreach ($run in 'TestSyscallAllocations','TestOpen|TestSyscallAllocations','TestEnv|TestSyscallAllocations') {
-            Write-Host "== -test.run $run"
-            & $exe -test.v "-test.run=$run" 2>&1 | Select-Object -Last 25; Write-Host ("exit {0:x8}" -f $LASTEXITCODE)
-          }
-          $env:GO2CS_SYSCALL_TRAMPOLINE = 'off'
-          Write-Host "== trampoline off"
-          & $exe -test.v "-test.run=TestSyscallAllocations" 2>&1 | Select-Object -Last 25; Write-Host ("exit {0:x8}" -f $LASTEXITCODE)
-          $env:GO2CS_SYSCALL_TRAMPOLINE = ''
+          "EXE=$exe" >> $env:GITHUB_ENV
+          Write-Host "== as built"; & $exe; Write-Host ("exit {0:x8}" -f $LASTEXITCODE)
           $cdb = 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe'
           if (Test-Path $cdb) {
-            $sos = "$env:USERPROFILE\.dotnet\sos\sos.dll"
-            & $cdb -y "srv*D:\sym*https://msdl.microsoft.com/download/symbols" -c "sxd av;sxd clr;sxd eh;g;.lastevent;.exr -1;r;k 60;.load $sos;!clrstack;u @rip-20 L20;lm;q" $exe -test.v "-test.run=TestSyscallAllocations" 2>&1 | Select-Object -Last 260
+            & $cdb -y "srv*D:\sym*https://msdl.microsoft.com/download/symbols" -c "sxd av;sxd clr;sxd eh;g;.lastevent;.exr -1;.ecxr;r;kn 24;ub @rip L8;u @rip L4;dqs @rsp L20;!address @rip;q" $exe 2>&1 | Where-Object { $_ -notmatch 'ModLoad|deferred|NatVis' } | Select-Object -Last 140
           }
-          Pop-Location
+          Write-Host "== dotnet the dll (another host)"; dotnet ($exe -replace 'exe$','dll'); Write-Host ("exit {0:x8}" -f $LASTEXITCODE)
+          Set-ProcessMitigation -Name P5WinDiag.exe -Disable UserShadowStack
+          Write-Host "== shadow stack off"; & $exe; Write-Host ("exit {0:x8}" -f $LASTEXITCODE)
+          Set-ProcessMitigation -Name P5WinDiag.exe -Remove
+          Set-ProcessMitigation -Name P5WinDiag.exe -Disable CFG
+          Write-Host "== CFG off"; & $exe; Write-Host ("exit {0:x8}" -f $LASTEXITCODE)
+          Set-ProcessMitigation -Name P5WinDiag.exe -Remove
+          dotnet build "$p/P5WinDiag.csproj" -c Release -v q -clp:ErrorsOnly -p:CETCompat=false
+          Write-Host "== CETCompat=false"; & $exe; Write-Host ("exit {0:x8}" -f $LASTEXITCODE)
           exit 0
-      - name: Dumps
-        if: always()
+      - name: The published 1.26.11.1
         shell: pwsh
         run: |
-          $d = Get-ChildItem D:\dumps -Filter *.dmp -EA SilentlyContinue
-          $d | Format-Table Name, Length | Out-String
-          foreach ($f in @($d | Select-Object -First 2)) { Write-Host "=== $($f.Name)"; dotnet-dump analyze $f.FullName -c "clrstack" -c "pe" -c "clrthreads" -c "registers" -c "exit" 2>&1 | Select-Object -First 160 }
+          dotnet tool install -g go2cs --version 1.26.11.1
+          New-Item -ItemType Directory D:\old\in | Out-Null
+          Copy-Item src/tests/Behavioral/P5WinDiag/main.go, src/tests/Behavioral/P5WinDiag/go.mod D:\old\in
+          Set-Location D:\old
+          go2cs -recurse=nuget D:\old\in D:\old\out
+          $proj = (Get-ChildItem D:\old\out -Recurse -Filter P5WinDiag.csproj | Select-Object -First 1).FullName
+          Write-Host "project $proj"
+          dotnet build $proj -c Release -v q -clp:ErrorsOnly
+          Get-ChildItem D:\old\out -Recurse -Filter go.syscall.dll | Select-Object -First 1 | % { $_.VersionInfo.ProductVersion }
+          Select-String -Path (Get-ChildItem D:\old\out -Recurse -Filter project.assets.json | Select-Object -First 1).FullName -Pattern '"go.syscall/' | Select-Object -First 1
+          $exe = (Get-ChildItem D:\old\out -Recurse -Filter P5WinDiag.exe | Where-Object FullName -match bin | Select-Object -First 1).FullName
+          foreach ($i in 1..2) { Write-Host "== published $i"; & $exe; Write-Host ("exit {0:x8}" -f $LASTEXITCODE) }
           exit 0
