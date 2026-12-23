@@ -5097,7 +5097,7 @@ that method, calls the deeper one, **with no message**.
 ## <a id="with-go2cs-126111-or-earlier-a-field-that-another-packages-struct-promotes-can-be-taken-for-a-shallower-one"></a>With go2cs 1.26.11.1 or earlier, a field that another package's struct promotes can be taken for a shallower one {#with-go2cs-126111-or-earlier-a-field-that-another-packages-struct-promotes-can-be-taken-for-a-shallower-one}
 
 **Symptom.** Your struct embeds another package's struct that itself promotes a field, beside another embed with a field of
-the same name. Go takes the field with the fewest embeds above it. There are two forms:
+the same name. Go takes the field with the fewest embeds above it. There are three forms:
 
 - **It reads and writes the wrong field, with no message**, where the other embed is a struct of your package that promotes
   the field too. Package `lib` has `type Args struct{ Name string }`, `type MapArgs struct{ Args }` and
@@ -5107,15 +5107,22 @@ the same name. Go takes the field with the fewest embeds above it. There are two
   `type plugin struct { lib.Meta; lib.MapArgs }` in yours, `p.Name` stops with CS1061 or CS1929, "does not contain a
   definition for 'Name'". `sigs.k8s.io/kustomize/api` has this form, so a program that imports its `krusty` package, or
   `k8s.io/kubectl/pkg/cmd`, does not build.
+- **Through a pointer, a field of a defined type is not seen.** With `type Base struct{ Name string }` and `type Def Base` in
+  `lib`, `type low struct{ Name string }`, `type deep struct{ low }` and `type a struct { deep; lib.Def }` in yours, and `q` a
+  `*a`, `q.Name` is `Def`'s in Go, and read and wrote `low`'s, **with no message**. In `struct{ lib.Def }` alone, `q.Name` does
+  not build (CS1061 or CS1929).
 
 **Fix.** Fixed in go2cs 1.26.12.1; re-convert with it.
 
-**Workaround on 1.26.11.1.** Name the embed: `b.near.Name`, `p.Meta.Name`.
+**Workaround on 1.26.11.1.** Name the embed: `b.near.Name`, `p.Meta.Name`, `q.Def.Name`.
 <!-- 2026-12-23 (P2, claude/p2-promoted-field-entry; COORD 20261223T095213Z): row PromotedShallowestSelection
      (claude/p2-promoted-field-depth). Found in the C# build of k8s.io/kubectl v0.37.1. Both programs and both workarounds
      were built and run with the published 1.26.11.1 packages on linux/amd64 beside go run at 1.26.12. In 1.26.11.1
      go2cs-gen ranked a field that another package's struct promotes as if that struct declared it. In kustomize the
-     selections are p.Name and p.Namespace in ConfigMapGenerator.go and SecretGenerator.go of api/internal/builtins. -->
+     selections are p.Name and p.Namespace in ConfigMapGenerator.go and SecretGenerator.go of api/internal/builtins.
+     The third form (COORD 20261223T110222Z, from the A reviewer's generator of embeds): row BoxedForeignDefinedEmbed. The
+     pointer's field properties are ranked by FieldAccessGenerator, which saw no field in another package's defined type.
+     Both of its programs and the workaround in each were built and run the same way. -->
 
 ## <a id="with-go2cs-126111-or-earlier-some-views-through-unsafe-pointer-have-the-wrong-length-or-panic"></a>With go2cs 1.26.11.1 or earlier, some views through `unsafe.Pointer` have the wrong length or panic {#with-go2cs-126111-or-earlier-some-views-through-unsafe-pointer-have-the-wrong-length-or-panic}
 
