@@ -2490,17 +2490,6 @@ In any package, a constraint with a type term beside its method does not take an
 `type StringerInt interface{ ~int64; String() string }` and `func Tag[T StringerInt](x T) string` in `lib`,
 `lib.Tag(time.Duration(3))` fails to build with CS0535 in generated code.
 
-A type parameter that one generic function hands to another package's fails too, where its own constraint has a pointer
-term, or spells the method out instead of naming the callee's interface. With `lib.Describe` above:
-
-```go
-func Show[T any, PT interface{ *T; fmt.Stringer }](v T) string { return lib.Describe(PT(&v)) } // CS0311
-func Text[S interface{ String() string }](s S) string          { return lib.Describe(s) }      // CS0314
-```
-
-Write `lib.Describe[fmt.Stringer](PT(&v))` and `lib.Describe[fmt.Stringer](s)`. In `Text`, the constraint
-`interface{ fmt.Stringer }` works as well.
-
 **Workaround.** Name the constraint as the type argument, `lib.Describe[fmt.Stringer](time.Second)`, where the function
 only calls the methods. Otherwise, give the function a type of your own package: `type seconds time.Duration` with a
 `String` method satisfies the clause.
@@ -2522,8 +2511,9 @@ only calls the methods. Otherwise, give the function a type of your own package:
      linux, `type Keyed interface { comparable; String() string }` against time.Duration: CS0315 at the call. With
      `type seconds time.Duration` and a `String` method in the program all four build and equal Go. Pin: the same test.
      The same day (P2, claude/p2-param-handoff-entry, COORD 20261222T230708Z): the two hand-offs of a type parameter, P3's
-     note of 230103Z. Built on linux at 7cc3e2bd64, each form with its error, each way round it compared with Go. The cure
-     is on claude/p2-param-handoff: foreignValuePositionsIn asks typeParamConvertsDynamically. -->
+     note of 230103Z. Built on linux at 7cc3e2bd64, each form with its error, each way round it compared with Go.
+     2026-12-23 (P2, claude/p2-param-handoff, COORD 20261223T013733Z): both build, and so does an interface argument whose
+     C# type does not name the constraint; the paragraph is out. Row ForeignValueTypeConstraint (lib/hand, middle.go). -->
 
 ## A few generic shapes declared inside a function do not build {#a-few-generic-shapes-declared-inside-a-function-do-not-build}
 
@@ -5011,12 +5001,15 @@ condition or the post saves reads the variable's last value, not its own iterati
      entry and the one above name 1.26.11.1, the last release without the cures; read in the emission of tag
      nuget-1.26.11.1's converter for one program with all three shapes. -->
 
-## With go2cs 1.26.12.1 or earlier, a func type or another package's value type under a method constraint does not build {#with-go2cs-126121-or-earlier-a-value-type-under-a-method-constraint-does-not-build}
+## With go2cs 1.26.11.1 or earlier, a func type or another package's value type under a method constraint does not build {#with-go2cs-126111-or-earlier-a-value-type-under-a-method-constraint-does-not-build}
 
 **Symptom.** A generic function or type whose type parameter has a method constraint is given a func type with
 methods (`run(HandlerFunc(f))` against `func run[S Server](s S)`) or a value type of another package
 (`show(time.Second)` against `func show[S fmt.Stringer](s S)`). The converted project fails to build with CS0311 or
-CS0315: there is no implicit reference or boxing conversion from the type to the interface.
+CS0315: there is no implicit reference or boxing conversion from the type to the interface. A generic function of
+another package fails the same way, or with CS0314, on a type parameter whose own constraint has a pointer term
+(`interface{ *T; fmt.Stringer }`) or writes the method out (`interface{ String() string }`), and on an interface with
+the constraint's methods that does not name it.
 
 **Cause.** The constraint converted to a C# `where S : Server` clause, which only a type that names the interface
 satisfies. A func type converts to a delegate, which implements no interface, and another package's struct was compiled
@@ -5029,7 +5022,9 @@ body observes a zero value, except in [a few shapes](#a-few-calls-that-give-anot
 
 **Workaround.** Name the constraint as the type argument: `show[fmt.Stringer](time.Second)`.
 <!-- 2026-12-22 (P2, seat claude/p2-value-constraint-proxy). Rows ValueTypeMethodConstraint and
-     ForeignValueTypeConstraint; the red reading at the seat base is in the seat's post. -->
+     ForeignValueTypeConstraint; the red reading at the seat base is in the seat's post.
+     2026-12-23 (P2, claude/p2-param-handoff): the type parameter and the interface argument. The heading said 1.26.12.1,
+     the release with the fix. -->
 
 ## With go2cs 1.26.11.1 or earlier, a constraint written through an alias of comparable does not compile {#with-go2cs-126111-or-earlier-a-constraint-written-through-an-alias-of-comparable-does-not-compile}
 
