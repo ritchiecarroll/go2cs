@@ -104,6 +104,10 @@ raw byte moves, no allocation.
   That is the census member's shape exactly.
 - An ESCAPING view (`b := (*[N]byte)(unsafe.Pointer(&s))`), another element type, or another N keeps today's
   arm-2a refusal by name. No corpus member reaches those; they are named limits, not silent gaps.
+> 2026-12-23 (P5): an escaping view is answered where the struct is a local that nothing uses after it, which is
+> golang.org/x/net's `setAttachFilter`. `unsafe.GoImageBytes(p)` returns the image as a slice of its own, and the
+> pointer fields the copy form refuses are written as pinned addresses, because the kernel reads them. The predicate is
+> `goImageLastUse` (goImageCopyView.go); every other escaping view keeps the refusal above.
 
 ## Predictions and gates
 

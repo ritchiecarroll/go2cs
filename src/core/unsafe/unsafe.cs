@@ -3048,4 +3048,9 @@ public static class ArrayPointer<T> {
 // the order-token refusal by name.
 public static global::go.GoImage<S> GoImage<S>(ж<S> p) => global::go.GoImage<S>.Of(p);
 
+// The same view kept as a slice, `b := (*[unsafe.Sizeof(s)]byte)(unsafe.Pointer(&s))[:]`, where nothing names s after it:
+// the converter emits it only there (goImageLastUse), so the slice is the struct's Go-layout image and nothing can tell it
+// from the struct's own bytes. A pointer in s is the address of what it points to, which the slice keeps as s kept it.
+public static slice<byte> GoImageBytes<S>(ж<S> p) => global::go.golib.GoImageBytes.Of(p);
+
 } // end unsafe_package

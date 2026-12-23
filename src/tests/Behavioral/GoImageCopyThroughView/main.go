@@ -31,6 +31,27 @@ type Pair struct {
 	C uint64
 }
 
+// Prog is golang.org/x/sys/unix's SockFprog: a count, padding, and a pointer to the first of the filters. The pointer
+// gives the struct no address either.
+type Prog struct {
+	Len    uint16
+	Pad    [6]byte
+	Filter *Filter
+}
+
+type Filter struct {
+	Code   uint16
+	Jt, Jf uint8
+	K      uint32
+}
+
+// view keeps the bytes of a struct that nothing names again, golang.org/x/net's setAttachFilter.
+func view(filters []Filter) []byte {
+	prog := Prog{Len: uint16(len(filters)), Pad: [6]byte{1, 2, 3, 4, 5, 6}, Filter: &filters[0]}
+	b := (*[unsafe.Sizeof(prog)]byte)(unsafe.Pointer(&prog))[:unsafe.Sizeof(prog)]
+	return b
+}
+
 func main() {
 	// Write through the view: a whole record decoded from bytes.
 	data := make([]byte, unsafe.Sizeof(Dirent{}))
@@ -58,4 +79,14 @@ func main() {
 	q := &p
 	n = copy((*[unsafe.Sizeof(p)]byte)(unsafe.Pointer(q))[8:10], []byte{0xAA, 0xBB, 0xCC})
 	fmt.Printf("%d %#x %v\n", n, p.C, p.B)
+
+	// The bytes of a struct with a pointer, kept in a slice: the pointer in them reads back as the address it is.
+	filters := []Filter{{6, 0, 0, 0xffff}, {0x15, 1, 2, 80}}
+	b := view(filters)
+	word := *(*uintptr)(unsafe.Pointer(&b[unsafe.Offsetof(Prog{}.Filter)]))
+	fmt.Println(len(b), b[:8], word == uintptr(unsafe.Pointer(&filters[0])))
+
+	b[0] = 9
+	c := view(filters[1:])
+	fmt.Println(b[0], c[0], *(*uintptr)(unsafe.Pointer(&c[8]))-word)
 }

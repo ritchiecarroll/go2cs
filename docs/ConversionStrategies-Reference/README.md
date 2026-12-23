@@ -463,6 +463,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [Nine coupled rules from the flag, flate, binary and syntax packages](pointers.md#nine-coupled-rules-from-the-flag-flate-binary-and-syntax-packages)
   - [Slice-to-array: the VALUE form copies, the POINTER form ALIASES](pointers.md#slice-to-array-the-value-form-copies-the-pointer-form-aliases)
   - [An element pointer reinterpreted as an array pointer ALIASES the element's storage](pointers.md#an-element-pointer-reinterpreted-as-an-array-pointer-aliases-the-elements-storage)
+  - [A byte view of a struct that holds a pointer is an image of its Go bytes](pointers.md#a-byte-view-of-a-struct-that-holds-a-pointer-is-an-image-of-its-go-bytes)
   - [A direct-ж method on a value field-chain boxes through the &-machinery](pointers.md#a-direct-ж-method-on-a-value-field-chain-boxes-through-the--machinery)
   - [Field address of a collision-renamed heap-boxed local uses the raw box name](pointers.md#field-address-of-a-collision-renamed-heap-boxed-local-uses-the-raw-box-name)
   - [A capture-mode method on a shadow-renamed heap-boxed local uses the rendered box name](pointers.md#a-capture-mode-method-on-a-shadow-renamed-heap-boxed-local-uses-the-rendered-box-name)

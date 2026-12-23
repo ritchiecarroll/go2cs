@@ -2632,6 +2632,61 @@ Guarded by `ArrayPointerElementAlias` (write-through at element 0 and at an offs
 `p[1:3]` aliasing with `len`/`cap`, element identity, a Go fixed-array source, and a re-sliced
 view).
 
+## A byte view of a struct that holds a pointer is an image of its Go bytes
+Go code hands a struct to the operating system as bytes: `(*[unsafe.Sizeof(s)]byte)(unsafe.Pointer(&s))[:]`. A struct
+that holds a Go pointer, or an array go2cs keeps as an object, has no address in C#, so there are no bytes to alias.
+golib builds them instead, at Go's own offsets with the padding zero. Two emissions do that, and both need the
+conversion to name every byte of the struct: the element is `byte`, and `N` is the struct's `unsafe.Sizeof`.
+
+**An argument of `copy`** is a view that lives for the one statement. `unsafe.GoImage(p)` copies the bytes out of the
+struct, and back into it when the view is the destination:
+
+```go
+n := copy((*[unsafe.Sizeof(dirent)]byte)(unsafe.Pointer(&dirent))[:], data)
+```
+
+<!-- source: src/tests/Behavioral/GoImageCopyThroughView/main.cs.target:53 -->
+```csharp
+nint n = copy(@unsafe.GoImage(Ꮡdirent).slice(), data);
+```
+
+**A slice that outlives the statement** is emitted where the struct is a local variable that nothing uses afterwards.
+Nothing can then tell the slice from the struct's own memory:
+
+```go
+func view(filters []Filter) []byte {
+	prog := Prog{Len: uint16(len(filters)), Pad: [6]byte{1, 2, 3, 4, 5, 6}, Filter: &filters[0]}
+	b := (*[unsafe.Sizeof(prog)]byte)(unsafe.Pointer(&prog))[:unsafe.Sizeof(prog)]
+	return b
+}
+```
+
+<!-- source: src/tests/Behavioral/GoImageCopyThroughView/main.cs.target:39-43 -->
+```csharp
+internal static slice<byte> view(slice<Filter> filters) {
+    ref var prog = ref heap<Prog>(new Prog(Len: (uint16)len(filters), Pad: array<byte>([1, 2, 3, 4, 5, 6]), Filter: Ꮡ(filters, 0)), out var Ꮡprog);
+    var b = @unsafe.GoImageBytes(Ꮡprog).slice(0, (nint)(/* unsafe.Sizeof(prog) */ (uintptr)16));
+    return b;
+}
+```
+
+`unsafe.GoImageBytes` writes a pointer field as the address of what it points to, and the slice keeps that object in
+place for as long as the slice is reachable. golang.org/x/net attaches a socket filter this way: `unix.SockFprog` holds
+a count and a pointer to the filters, and its bytes go to `setsockopt`.
+
+The converter answers "nothing uses it afterwards" from the source, and says no whenever it cannot see that: the
+variable belongs to the package or is a named result, a function literal names it, the view stands in a loop or a
+function literal the variable was declared outside of, the function has a `goto`, or an earlier statement could have kept
+the variable's address (`&s.f`, a pointer method, a slice of an array field). Those views keep the ordinary conversion,
+whose first use panics and names the type. A field with no image is refused by name as well: a string, a slice, a map, a
+channel, a func, an interface, or a pointer to something that has no address itself.
+
+Guarded by `GoImageCopyThroughView` (the output of both forms against Go) and `TestGoImageBytesIsTheLastUse` (each of the
+shapes above, emitted or not).
+<!-- 2026-12-23: the outliving form is P5's, for x/net v0.58.0 bpf, ipv4 and ipv6 (45 tests refused at 35cdde844d:
+     setAttachFilter's `b := (*[sizeofSockFprog]byte)(unsafe.Pointer(&prog))[:sizeofSockFprog]`). The copy form and its
+     limits: docs/phase4/DESIGN-reinterpret-seam.md. -->
+
 ## A direct-ж method on a value field-chain boxes through the &-machinery
 A direct-ж (box-receiver) method called on a field of a plain VALUE param — netip's
 `ip.addr.halves()`, where Go auto-addresses `&ip.addr` — routes the receiver through the

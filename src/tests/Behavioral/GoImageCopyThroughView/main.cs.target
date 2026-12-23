@@ -24,6 +24,24 @@ partial class main_package {
     [FieldOffset(8)] public uint64 C;
 }
 
+partial struct Prog {
+    public uint16 Len;
+    public array<byte> Pad = new(6);
+    public ж<Filter> Filter;
+}
+
+partial struct Filter {
+    public uint16 Code;
+    public uint8 Jt, Jf;
+    public uint32 K;
+}
+
+internal static slice<byte> view(slice<Filter> filters) {
+    ref var prog = ref heap<Prog>(new Prog(Len: (uint16)len(filters), Pad: array<byte>([1, 2, 3, 4, 5, 6]), Filter: Ꮡ(filters, 0)), out var Ꮡprog);
+    var b = @unsafe.GoImageBytes(Ꮡprog).slice(0, (nint)(/* unsafe.Sizeof(prog) */ (uintptr)16));
+    return b;
+}
+
 internal static void main() {
     var data = new slice<byte>((nint)(/* unsafe.Sizeof(Dirent{}) */ (uintptr)1048));
     data[0] = 7;
@@ -47,6 +65,15 @@ internal static void main() {
     var q = Ꮡp;
     n = copy(@unsafe.GoImage(q).slice(8, 10), slice<byte>([0xAA, 0xBB, 0xCC]));
     fmt.Printf("%d %#x %v\n"u8, n, p.C, p.B.ΔCopy());
+
+    var filters = slice<Filter>([new(6, 0, 0, 0xffff), new(0x15, 1, 2, 80)]);
+    var b = view(filters);
+    var word = ~Ꮡ(b, /* unsafe.Offsetof(Prog{}.Filter) */ (uintptr)8).Reinterpret<byte, uintptr>();
+    fmt.Println(len(b), b[..8], word == (uintptr)Ꮡ(filters, 0));
+
+    b[0] = 9;
+    var c = view(filters[1..]);
+    fmt.Println(b[0], c[0], ~Ꮡ(c, 8).Reinterpret<byte, uintptr>() - word);
 }
 
 } // end main_package

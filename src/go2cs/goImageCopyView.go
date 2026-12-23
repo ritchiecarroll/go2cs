@@ -11,6 +11,7 @@ package main
 import (
 	"fmt"
 	"go/ast"
+	"go/token"
 	"go/types"
 )
 
@@ -32,7 +33,18 @@ import (
 //   - the slice's operand is `(*[N]E)(unsafe.Pointer(P))`, with E byte and N equal to unsafe.Sizeof(*P);
 //   - *P is a struct that is reference-bearing in go2cs's model;
 //   - the slice expression is an argument of the builtin copy itself.
-// Every other use of such a view (stored in a variable, indexed, another element type or length) keeps the route
+//
+// THE LAST USE OF THE VARIABLE is the second form. A program that hands a struct to the kernel as bytes keeps the view:
+//
+//	prog := unix.SockFprog{Len: n, Filter: f}
+//	b := (*[unix.SizeofSockFprog]byte)(unsafe.Pointer(&prog))[:unix.SizeofSockFprog]
+//	return so.Set(c, b)
+//
+// Nothing names prog after the view is taken, so nothing can tell its bytes from a separate copy of them: the view
+// emits as `@unsafe.GoImageBytes(Ꮡprog).slice(…)`, an ordinary slice of the struct's Go-layout image, each pointer in it
+// the address of what it points to (goImageLastUse says when, and refuses whenever it cannot see that).
+//
+// Every other use of such a view (of a variable named again, indexed, another element type or length) keeps the route
 // it had, whose dereference refuses by name.
 
 // markGoImageCopyArgs records the arguments of a builtin copy call that take the Go-image route, before the call's
@@ -138,17 +150,23 @@ func goImageReferenceBearing(t types.Type, seen map[types.Type]bool) bool {
 
 // goImageCopySlice emits a marked slice as a window of the Go-image view, or reports false for any other slice.
 func (v *Visitor) goImageCopySlice(sliceExpr *ast.SliceExpr) (string, bool) {
+	door := "GoImage"
+	p, isView := v.goImageViewOperand(sliceExpr)
+
 	if !v.goImageCopySlices[sliceExpr] {
-		return "", false
+		if !isView || !v.goImageLastUse(p) {
+			return "", false
+		}
+
+		door = "GoImageBytes"
 	}
 
-	p, _ := v.goImageViewOperand(sliceExpr)
-	view := fmt.Sprintf("@unsafe.GoImage(%s)", v.convExpr(p, nil))
+	view := fmt.Sprintf("@unsafe.%s(%s)", door, v.convExpr(p, nil))
 	bound := func(expr ast.Expr) string {
 		text := v.convExpr(expr, nil)
 
-		if tv, ok := v.info.Types[expr]; ok && tv.Value == nil {
-			if basic, ok := tv.Type.Underlying().(*types.Basic); !ok || basic.Kind() != types.Int {
+		if tv, ok := v.info.Types[expr]; ok {
+			if basic, ok := tv.Type.Underlying().(*types.Basic); !ok || basic.Info()&types.IsUntyped == 0 && basic.Kind() != types.Int {
 				return "(nint)(" + text + ")"
 			}
 		}
@@ -172,4 +190,156 @@ func (v *Visitor) goImageCopySlice(sliceExpr *ast.SliceExpr) (string, bool) {
 	default:
 		return view + ".slice()", true
 	}
+}
+
+// goImageLastUse reports whether p is `&x`, x a local struct variable whose address the program takes here and nowhere
+// else, and which nothing reads or writes after this expression. The bytes of x are then the view's alone.
+//
+// It answers no whenever it cannot see that: a variable of the package or a named result; a view in a function literal
+// or a loop that x was declared outside of, which can run again; any use of x in a function literal, which can run later;
+// a goto; and any earlier use that could keep x's address (`&x.f`, a method call, a slice of an array field).
+func (v *Visitor) goImageLastUse(p ast.Expr) bool {
+	address, ok := ast.Unparen(p).(*ast.UnaryExpr)
+
+	if !ok || address.Op != token.AND || v.currentFuncDecl == nil || v.currentFuncDecl.Body == nil {
+		return false
+	}
+
+	ident, ok := ast.Unparen(address.X).(*ast.Ident)
+
+	if !ok {
+		return false
+	}
+
+	x, ok := v.info.Uses[ident].(*types.Var)
+
+	// A struct that C# lays out with no reference in it has an address, and the view doors alias it.
+	if !ok || x.IsField() || !v.managedStructLayout(x.Type()) {
+		return false
+	}
+
+	decl := v.currentFuncDecl
+
+	if x.Pos() < decl.Pos() || x.Pos() >= decl.End() || goImageNamesResult(decl.Type, x) {
+		return false
+	}
+
+	parents := v.currentFuncParents()
+
+	for node := parents[ident]; node != nil && node != ast.Node(decl); node = parents[node] {
+		var body *ast.BlockStmt
+
+		switch n := node.(type) {
+		case *ast.FuncLit:
+			// A parameter of the literal is declared before its body and lives as long as one call.
+			if x.Pos() < n.Pos() || goImageNamesResult(n.Type, x) {
+				return false
+			}
+		case *ast.ForStmt:
+			body = n.Body
+		case *ast.RangeStmt:
+			body = n.Body
+		case *ast.DeferStmt, *ast.GoStmt:
+			return false
+		}
+
+		// A variable of the loop's own clause is carried from one turn to the next.
+		if body != nil && (x.Pos() < body.Pos() || x.Pos() >= body.End()) {
+			return false
+		}
+	}
+
+	last := true
+
+	ast.Inspect(decl.Body, func(node ast.Node) bool {
+		switch n := node.(type) {
+		case *ast.BranchStmt:
+			last = last && n.Tok != token.GOTO
+		case *ast.Ident:
+			if n != ident && v.info.Uses[n] == types.Object(x) && !v.goImagePlainUse(n, x, ident.Pos()) {
+				last = false
+			}
+		}
+
+		return last
+	})
+
+	return last
+}
+
+// managedStructLayout reports whether t is a struct whose C# form holds a managed reference, so that a box over one has
+// no address.
+func (v *Visitor) managedStructLayout(t types.Type) bool {
+	if packageInlineAdmission.admits(t) {
+		return csManagedFieldInline(t, 0)
+	}
+
+	return csManagedField(t, 0)
+}
+
+// goImagePlainUse reports whether use, a mention of x, comes before the view and is a read or a write that keeps no
+// address of x.
+func (v *Visitor) goImagePlainUse(use *ast.Ident, x *types.Var, view token.Pos) bool {
+	parents := v.currentFuncParents()
+
+	// `unsafe.Sizeof(x)` is a constant: nothing reads x.
+	for node := parents[use]; node != nil; node = parents[node] {
+		if expr, ok := node.(ast.Expr); ok && v.info.Types[expr].Value != nil {
+			return true
+		}
+	}
+
+	if use.Pos() > view {
+		return false
+	}
+
+	// A use inside a function literal that x is declared outside of can run at any time.
+	for node := parents[use]; node != nil; node = parents[node] {
+		if literal, ok := node.(*ast.FuncLit); ok && x.Pos() < literal.Pos() {
+			return false
+		}
+	}
+
+	// Climb from x to the whole place the program names, `x.f.g` or `x.a[i]`, and see what is done with it. What lies
+	// behind a pointer or a slice in x is not x's storage.
+	var place ast.Expr = use
+
+	for {
+		held := v.info.TypeOf(place).Underlying()
+		_, array := held.(*types.Array)
+
+		switch parent := parents[place].(type) {
+		case *ast.ParenExpr:
+			place = parent
+		case *ast.SelectorExpr:
+			switch held.(type) {
+			case *types.Pointer, *types.Interface:
+				return true
+			}
+
+			// A method call can take its receiver's address.
+			if selection, ok := v.info.Selections[parent]; !ok || selection.Kind() != types.FieldVal {
+				return false
+			}
+
+			place = parent
+		case *ast.IndexExpr:
+			if parent.X != place || !array {
+				return true
+			}
+
+			place = parent
+		case *ast.UnaryExpr:
+			return parent.Op != token.AND
+		case *ast.SliceExpr:
+			return parent.X != place || !array
+		default:
+			return true
+		}
+	}
+}
+
+// goImageNamesResult reports whether x is a named result of a function type: a return reads it.
+func goImageNamesResult(funcType *ast.FuncType, x *types.Var) bool {
+	return funcType.Results != nil && x.Pos() >= funcType.Results.Pos() && x.Pos() < funcType.Results.End()
 }
