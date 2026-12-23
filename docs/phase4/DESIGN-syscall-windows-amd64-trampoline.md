@@ -427,8 +427,8 @@ trampoline makes no check, and neither did the C# call this stub stands for unde
 - **Which process is which** (COORD, `7531de59c8`, found by P3's read of `5b25a28e68`). `IsDynamicCodeSupported` alone
   does not say it: the SDK turns that switch off in every run of a project whose `.csproj` sets `PublishAot`, `dotnet run`
   under the JIT included, and the stub still checked `Fn` there. The host gives every CoreCLR process the list of its
-  platform assemblies (`TRUSTED_PLATFORM_ASSEMBLIES`) and a Native AOT process has none, so the stub makes no check
-  when either says CoreCLR. ReadyToRun code makes no CFG check, as the JIT's makes none.
+  platform assemblies (`TRUSTED_PLATFORM_ASSEMBLIES`; the empty string in a self-contained single file) and a Native AOT
+  process has none, so the stub makes no check when either says CoreCLR. ReadyToRun code makes no CFG check, as the JIT's makes none.
 - **`SetProcessValidCallTargets` is no longer called**, so its import is gone from `syscall`.
 - **Native AOT built with CFG is unchanged.** Its own call to the stub is checked, so the entry has to be valid and the
   check of `Fn` stays. There `syscall.GetProcAddress` ends the process, as the C# call did before the trampoline:
@@ -443,6 +443,6 @@ comparison function CFG checks, gets the stub as that function and a `StdCallInf
 valid export. It must end with `0xC0000409`; at revision 5, whose entry is valid, it returns the export's result. The
 stub's own refusals have the same exit code, so the plain Native AOT caller, without CFG, is the control: the same call
 returns the export's result there. `TestSyscallTrampolineShippedCoreClr` runs the same reads in three more callers: a
-project that sets `PublishAot`, built and not published; a ReadyToRun publish; and a self-contained single file.
+project that sets `PublishAot`, built and not published; a ReadyToRun publish; and a self-contained single file built with `DynamicCodeSupport=false`.
 `TestSyscallTrampolineCfgDotnetCaller`: the shipped choice under the JIT marks no location, and page+0 answers 7; the
 marking call is recorded as `jit-mark`.

@@ -25,7 +25,8 @@ import (
 // converted program can have: the JIT through its apphost and through dotnet, Native AOT, and Native AOT built with
 // <ControlFlowGuard>Guard</ControlFlowGuard>; and three more under CoreCLR: a project that sets PublishAot, built and
 // not published (the SDK turns RuntimeFeature.IsDynamicCodeSupported off there), a ReadyToRun publish, and a
-// self-contained single file. Each prints:
+// self-contained single file with DynamicCodeSupport=false, where the host's list of platform assemblies, which syscall
+// asks for, is the empty string and not null. Each prints:
 //
 //   - its runtime, jit for every CoreCLR process, and whether the process runs with CFG;
 //   - strtod("2.5") through LazyProc.Call, which reads 2.5 only through the trampoline (the fallback reads 0);
@@ -447,7 +448,7 @@ func shippedTrampolineRow(t *testing.T, callers shippedCallers) {
 		}
 
 		switch {
-		case arm == "jit-publishaot":
+		case arm == "jit-publishaot" || arm == "jit-singlefile":
 			lines = append(lines, "runtime: jit", "dynamic code: 0")
 		case jit:
 			lines = append(lines, "runtime: jit", "dynamic code: 1", "callback: 42")
@@ -521,7 +522,7 @@ func shippedTrampolineRow(t *testing.T, callers shippedCallers) {
 		caller("jit-r2r", true, exe("r2r"))
 
 		sdk("single-file publish", "publish", "-c", "Release", "-r", "win-x64", "-nologo", "--self-contained", "true",
-			"-p:PublishSingleFile=true", "-o", filepath.Join(dir, "single"))
+			"-p:PublishSingleFile=true", "-p:DynamicCodeSupport=false", "-o", filepath.Join(dir, "single"))
 		caller("jit-singlefile", true, exe("single"))
 		return
 	}
