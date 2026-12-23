@@ -219,6 +219,10 @@ type lookups []func(string) (int, error)
 
 type makers []func() fmt.Stringer
 
+type verdict bool
+
+type checks []func() verdict
+
 type done struct{ name string }
 
 func (d done) Error() string { return "done " + d.name }
@@ -271,6 +275,10 @@ func appendFuncLiterals(names ...string) {
 
 	ms := append(makers{}, func() fmt.Stringer { return done{"made"} }, func() fmt.Stringer { return nil })
 	fmt.Println(ms[0](), ms[1]() == nil)
+
+	ks := append(checks(nil), func() verdict { return len(names) > 1 })
+	ks = append(ks, func() verdict { return (total == 7) }, func() verdict { return true })
+	fmt.Printf("%T %v %v %v\n", ks, ks[0](), ks[1](), ks[2]())
 
 	for _, v := range []any{append(chain{}, func(x int) int { return x }), append(cleanups{}, func() error { return nil })} {
 		fmt.Printf("%T\n", v)

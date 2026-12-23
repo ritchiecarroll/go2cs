@@ -53,7 +53,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAsigoKCgoKClIKCnIKCgoKegoKCgpSCgoKCggANJoKCgoKCgoKCgoKCgpSCgoKCgoKCABYwgoKCgoKUgoKCgpSCgpSCgpSCgoKUgoKUgoKCABYkgoKCgoKClIKUgpSCqoKUlLS0tLTEABMmlJSigoKClIKmlJSCgoK4gKSCgriUgoKmpoKCpoKUgt6CgoKC", "184-184:1;184-184:2;230-230:1;231-231:2;231-231:3;243-246:4;249-249:5;249-249:6;257-257:7;259-265:8;272-272:9;272-272:10;275-275:11;275-275:12")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAsigoKCgoKClIKCnIKCgoKegoKCgpSCgoKCggANJoKCgoKCgoKCgoKCgpSCgoKCgoKCABYwgoKCgoKUgoKCgpSCgpSCgpSCgoKUgoKUgoKCABYkgoKCgoKClIKUgpSCqoKUlLS0tLTEABculJSigoKClIKmlJSCgoK4gKSCgriUgoKmpoKCpoKUkpKEkt6CgoKC", "184-184:1;184-184:2;234-234:1;235-235:2;235-235:3;247-250:4;253-253:5;253-253:6;261-261:7;263-269:8;276-276:9;276-276:10;279-279:11;280-280:12;280-280:13;283-283:14;283-283:15")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -73,6 +73,7 @@ public static partial class main_package
     internal partial struct byName {}
     internal partial struct calls {}
     internal partial struct chain {}
+    internal partial struct checks {}
     internal partial struct cleanups {}
     internal partial struct count {}
     internal partial struct counts {}
@@ -94,6 +95,7 @@ public static partial class main_package
     internal partial struct small {}
     internal partial struct tags {}
     internal partial struct temps {}
+    internal partial struct verdict {}
     internal partial struct wides {}
     internal partial struct words {}
     // </TypeAccessibility>

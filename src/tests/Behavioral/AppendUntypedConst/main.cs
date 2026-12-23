@@ -212,6 +212,10 @@ partial struct lookups /*[]Func<@string, (nint, error)>*/;
 
 partial struct makers /*[]Func<fmt.Stringer>*/;
 
+partial struct verdict /*bool*/;
+
+partial struct checks /*[]Func<verdict>*/;
+
 partial struct done {
     internal @string name;
 }
@@ -221,7 +225,7 @@ internal static @string Error(this done d) { return "done "u8 + d.name; }
 internal static @string String(this done d) { return d.name; }
 
 internal static void appendFuncLiterals(params ꓸꓸꓸstring namesʗp) {
-    var names = namesʗp.sslice();
+    var names = namesʗp.slice();
 
     chain c = default;
     c = append(c, (step)([GoFunc("appendFuncLiterals.func1")] (nint x) => x + 1));
@@ -271,7 +275,13 @@ internal static void appendFuncLiterals(params ꓸꓸꓸstring namesʗp) {
     var ms = append(new makers(new Func<fmt.Stringer>[]{}.slice()), (Func<fmt.Stringer>)([GoFunc("appendFuncLiterals.func9")] () => new done("made")), (Func<fmt.Stringer>)([GoFunc("appendFuncLiterals.func10")] () => default));
     fmt.Println(ms[0](), ms[1]() == nil);
 
-    foreach (var (_, v) in range(new any[]{append(new chain(new step[]{}.slice()), (step)([GoFunc("appendFuncLiterals.func11")] (nint x) => x)), append(new cleanups(new Func<error>[]{}.slice()), (Func<error>)([GoFunc("appendFuncLiterals.func12")] () => default))}.slice())) {
+    var namesʗ1 = names;
+    var ks = append((checks)default, (Func<verdict>)([GoFunc("appendFuncLiterals.func11")] () => len(namesʗ1) > 1));
+
+    ks = append(ks, (Func<verdict>)([GoFunc("appendFuncLiterals.func12")] () => (total == 7)), (Func<verdict>)([GoFunc("appendFuncLiterals.func13")] () => true));
+    fmt.Printf("%T %v %v %v\n"u8, ks, ks[0](), ks[1](), ks[2]());
+
+    foreach (var (_, v) in range(new any[]{append(new chain(new step[]{}.slice()), (step)([GoFunc("appendFuncLiterals.func14")] (nint x) => x)), append(new cleanups(new Func<error>[]{}.slice()), (Func<error>)([GoFunc("appendFuncLiterals.func15")] () => default))}.slice())) {
         fmt.Printf("%T\n"u8, v);
     }
 }

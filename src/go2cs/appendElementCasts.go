@@ -240,8 +240,11 @@ func (v *Visitor) returnHasResultTypes(statement *ast.ReturnStmt, results *types
 	for i, result := range statement.Results {
 		declared := results.At(i).Type()
 
-		if v.isUntypedConstExpr(result) && types.Identical(declared, types.Typ[types.Bool]) {
+		if isPlainBool := types.Identical(declared, types.Typ[types.Bool]); isPlainBool && v.isUntypedConstExpr(result) {
 			continue
+		} else if !isPlainBool && isComparison(result) {
+			// A comparison is a C# bool, whatever bool type go/types gives it.
+			return false
 		}
 
 		if v.info.Types[result].IsNil() || v.isUntypedConstExpr(result) || !types.Identical(v.info.TypeOf(result), declared) {
@@ -254,6 +257,13 @@ func (v *Visitor) returnHasResultTypes(statement *ast.ReturnStmt, results *types
 	}
 
 	return true
+}
+
+// isComparison reports whether expr is a comparison, in parentheses or not.
+func isComparison(expr ast.Expr) bool {
+	binary, isBinary := ast.Unparen(expr).(*ast.BinaryExpr)
+
+	return isBinary && isComparisonOp(binary.Op)
 }
 
 // appendsInteger reports whether an untyped constant expression over a floating-point element renders as a C# integer: a
