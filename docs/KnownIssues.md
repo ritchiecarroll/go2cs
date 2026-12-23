@@ -4808,33 +4808,6 @@ code under the JIT.
      code. claude/p6-escape-registry (6b6a932aac, after 1.26.12.1) cures the literal and the pointer method; the generic
      function is open. -->
 
-## <a id="under-native-aot-a-program-can-stop-with-reports-no-instance-fields-for-a-struct-that-holds-an-inline-array"></a>Under Native AOT, a program can stop with "reports no instance fields" for a struct that holds an inline array {#under-native-aot-a-program-can-stop-with-reports-no-instance-fields-for-a-struct-that-holds-an-inline-array}
-
-**Symptom.** A Native AOT executable (`PublishAot`) stops with status 2 and a `System.InvalidOperationException` that names
-a type of `go.arrays`, for example "go2cs: go.arrays.array6<uintptr> ... occupies 48 bytes and reports no instance fields —
-its field metadata was removed, most likely by trimming". Without Native AOT the same program works.
-
-**Who meets it.** A program with a struct that go2cs lays out with its arrays inline, because the struct's package reads it
-through `unsafe.Pointer`. `golang.org/x/sys/unix` and `modernc.org/libc` have such structs. The program stops when it takes
-the address of a field of that struct as a number, among other uses, so a program that uses these packages can also run
-without meeting it. A program that uses `modernc.org/sqlite` on Linux stops at its first query.
-
-**Cause.** The Native AOT compiler drops the field information of the inline array types, and the message's advice about
-trimming does not help: the packages' default already keeps the assemblies whole.
-
-**Workaround.** Publish without Native AOT.
-<!-- 2026-12-23 (P6), linux-x64, packages 1.26.12.1-ci.51355785113, ILC of SDK 10.0.404: sqlite-cs's demo
-     at 2a68008 converted with -recurse=nuget publishes (527,675,504 bytes) and exits 2 with nothing printed; the stack is
-     GoFieldMetadata.InstanceFields, GoZeroSizeFacts.Classify, FieldRefBox.get_TargetsSharedZeroSizeSlot, libc.NewTLS,
-     sqlite.newConn. Go prints four lines, as the repository's JIT proof does. README's program (fatih/color) and
-     go-sqlite3's demo publish and run. Cause, by a probe library of seven generic structs published with
-     TrimMode=partial: ILC's default rooting compiles a library's generic struct over a shared reference type, which it
-     cannot do when the parameter is constrained to struct or unmanaged; those three report 0 fields, the unconstrained
-     and interface-constrained ones report all. The family carries the constraint on purpose
-     (DESIGN-array-value-storage.md, 7.7.2). x/sys/unix is named from its admitted structs, not from a program that
-     stopped. Earlier releases not run. The cure, golib's zero-size question answered from the element type, is
-     claude/p6-inline-array-aot for the release after 1.26.12.1. -->
-
 ## <a id="under-native-aot-reflectmakefunc-panics-for-a-func-type-that-only-reflectfuncof-built"></a>Under Native AOT, `reflect.MakeFunc` panics for a func type that only `reflect.FuncOf` built {#under-native-aot-reflectmakefunc-panics-for-a-func-type-that-only-reflectfuncof-built}
 
 **Symptom.** In a Native AOT executable (`PublishAot`), `reflect.MakeFunc` panics when its type comes from
