@@ -1768,6 +1768,13 @@ A division that panics is a related case. In `fmt.Println(x/y, bump())` with `x`
 runs `bump` and then panics on the division; the converted program panics first, so `bump` never runs. It is right when
 they are package variables or a closure changes one of them.
 
+The opposite can happen in a generic function, to a value of a type parameter that becomes an `any` beside a call. With
+`m` a `map[string]T`, `T` a `bool` and an `f` that sets `m["k"]`, `append([]any{}, m["k"], f())` holds the new value, and
+Go holds the old one. A `return m["k"], f()` of a function literal does the same. Take the value into a variable first:
+`v := m["k"]`.
+<!-- 2026-12-23, P3's read of claude/c4-append-literal-results (finding 1, 20261223T064146Z), beside go run at 1.26.12 on
+     linux/amd64; the same before that change. operandCopies.go takes a bare type parameter as not boxed by address. -->
+
 **Workaround.** Make the call its own statement first, then read the variable: `b := bump()` and then
 `x := pick(g, b)` reads `g` after the call in both languages.
 
