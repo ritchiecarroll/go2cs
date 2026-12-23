@@ -349,7 +349,7 @@ func (v *Visitor) foldedMixedIntegerConstLiteral(expr ast.Expr) string {
 		case csType == "nuint" || csType == "uintptr":
 			return uncheckedIfBeyond32Bit("nuint", lit, u > math.MaxUint32)
 		case isNamed:
-			return "(" + convertToCSTypeName(v.getScopeCheckedTypeName(named)) + ")(" + lit + ")"
+			return "(" + v.scopeCheckedCSTypeName(named) + ")(" + lit + ")"
 		case csType == "uint64":
 			return lit
 		default:
@@ -369,7 +369,7 @@ func (v *Visitor) foldedMixedIntegerConstLiteral(expr ast.Expr) string {
 	case basic.Kind() == types.Int:
 		return uncheckedIfBeyond32Bit("nint", lit, i > math.MaxInt32 || i < math.MinInt32)
 	case isNamed:
-		return "(" + convertToCSTypeName(v.getScopeCheckedTypeName(named)) + ")(" + lit + ")"
+		return "(" + v.scopeCheckedCSTypeName(named) + ")(" + lit + ")"
 	case basic.Kind() == types.Int64:
 		return lit
 	default:
@@ -1966,7 +1966,7 @@ func (v *Visitor) overflowingConstLiteral(expr ast.Expr) string {
 		if (smallLiteralOverflow || literalOperandOverflow || v.constExprHasUnrenderableLiteralStep(expr)) && (csType == "uint8" || csType == "uint16" || csType == "uint32") {
 			if named, isNamed := tv.Type.(*types.Named); isNamed {
 				if u, exact := constant.Uint64Val(val); exact {
-					return "(" + convertToCSTypeName(v.getScopeCheckedTypeName(named)) + ")(" + strconv.FormatUint(u, 10) + "UL)"
+					return "(" + v.scopeCheckedCSTypeName(named) + ")(" + strconv.FormatUint(u, 10) + "UL)"
 				}
 			}
 
@@ -2070,7 +2070,7 @@ func (v *Visitor) overflowingConstLiteral(expr ast.Expr) string {
 	// so the cast is always legal, and the Go source's own parentheses around a method-call receiver
 	// keep the postfix `.M()` binding to the cast rather than to the literal.
 	if named, isNamed := tv.Type.(*types.Named); isNamed {
-		return "(" + convertToCSTypeName(v.getScopeCheckedTypeName(named)) + ")(" + lit + ")"
+		return "(" + v.scopeCheckedCSTypeName(named) + ")(" + lit + ")"
 	}
 
 	return lit

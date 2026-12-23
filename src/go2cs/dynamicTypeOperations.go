@@ -1366,7 +1366,7 @@ func (v *Visitor) dynamicStructTypeName(expr ast.Expr) string {
 	// alias reaches an ANONYMOUS struct its package lifted and published (libc's `type X_iobuf = struct{...}`,
 	// `type FILE = X_iobuf`): `&X_iob[i]` took `.at<stdio.FILE>` (CS0426, sqlite-cs W5a).
 	if t != nil && (v.isForeignAliasOfNamed(t) || v.isPublishedForeignAnonStructAlias(t)) {
-		return convertToCSTypeName(v.getScopeCheckedTypeName(t))
+		return v.scopeCheckedCSTypeName(t)
 	}
 
 	// Concrete/named or otherwise resolvable type: use the normal path.

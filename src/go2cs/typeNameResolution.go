@@ -1250,6 +1250,12 @@ func (v *Visitor) getScopeCheckedTypeName(t types.Type) string {
 	return v.getAliasQualifiedTypeName(t, false)
 }
 
+// scopeCheckedCSTypeName is getScopeCheckedTypeName as C# text, with each fully-qualified name rooted where a
+// using alias of this file captures its leading segment (qualifyPackageReferences).
+func (v *Visitor) scopeCheckedCSTypeName(t types.Type) string {
+	return v.qualifyPackageReferences(convertToCSTypeName(v.getScopeCheckedTypeName(t)))
+}
+
 // markImportedTypeAliasUsed records that an emitted reference resolved through an imported type
 // alias, which is what qualifies its `global using` for emission (see usedImportedTypeAliases).
 func markImportedTypeAliasUsed(alias string) {
