@@ -1474,7 +1474,7 @@ p := *(*unsafe.Pointer)(unsafe.Pointer(&c))   // the word is a REFERENCE
 @unsafe.Pointer p = ~Ꮡ(new @unsafe.Pointer((uintptr)Ꮡc));   // the source BOX's pin token
 ```
 
-The uintptr arm is exact Go semantics. The managed arm carries the source box's
+The uintptr arm is exact Go semantics, a defined uintptr included (`(uintptr)(~Ꮡh)`). The managed arm carries the source box's
 `ManagedPointerTokens` pin token — non-nil for a live value, stable for the box's lifetime, and
 provenance-resolvable back to the storage it names. One corner is knowingly inexact and stated at
 the emission: a nil channel's word is 0 in Go while a box token is non-zero; the one stdlib
