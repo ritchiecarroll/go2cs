@@ -555,6 +555,29 @@ func closedAdapterNameGroup(record string) (string, bool) {
 	return form + "|" + closedCarrierBareName(structRef) + "|" + closedCarrierBareName(interfaceRef), true
 }
 
+// constraintProxyNameGroup is the group, as closedAdapterNameGroup gives it, of the pointer adapter that would have the name of a
+// record's constraint proxy. ok is false for any other line, and for a proxy over an interface that is not its own type argument,
+// whose name has a suffix.
+func constraintProxyNameGroup(record string) (string, bool) {
+	inner, isRecord := strings.CutPrefix(record, "[assembly: GoImplement<")
+	inner, isProxy := strings.CutSuffix(inner, ">(ConstraintProxy = true)]")
+
+	if !isRecord || !isProxy {
+		return "", false
+	}
+
+	structRef, interfaceRef, ok := splitImplementRecordTypes(inner)
+
+	bare, _, generic := strings.Cut(interfaceRef, "<")
+
+	// Another package's interface has its proxy there (`lib.жLesser<S>`), under another name.
+	if !ok || !generic || strings.Contains(bare, ".") {
+		return "", false
+	}
+
+	return "pointer|" + closedCarrierBareName(structRef) + "|" + closedCarrierBareName(interfaceRef), true
+}
+
 // closedAdapterPerInstantiation reports whether a record already in a package-info file has an adapter class written for
 // its one instantiation: a closed carrier's, another package's type's, or the pointer adapter of a type that is not
 // generic. The pointer adapter of the package's own generic type is one class for all of them.
@@ -606,6 +629,14 @@ func assignClosedAdapterOrdinals(lines []string, sites map[string][]string, merg
 
 		if group, ok := closedAdapterNameGroup(record); ok && closedAdapterPerInstantiation(record) {
 			number(record, group, ordinal)
+		}
+	}
+
+	// A pointer's constraint proxy under a generic interface (`smaller[*S]` with `[T Lesser[T]]`, SжLesser) has the first
+	// adapter name of the pair, so a `Lesser[*S]` value's adapter takes the next.
+	for _, line := range lines {
+		if group, ok := constraintProxyNameGroup(line); ok && !taken[group][1] {
+			number(line, group, 1)
 		}
 	}
 

@@ -3817,6 +3817,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckSealedRivalSignature() => CheckTarget("SealedRivalSignature");
 
     [TestMethod]
+    public void CheckSelfConstrainedInterfaceValue() => CheckTarget("SelfConstrainedInterfaceValue");
+
+    [TestMethod]
     public void CheckSelfConstraintCrossPackage() => CheckTarget("SelfConstraintCrossPackage");
 
     [TestMethod]

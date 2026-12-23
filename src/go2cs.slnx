@@ -1867,6 +1867,8 @@
     <Project Path="tests/Behavioral/RuntimeCallerFrames/RuntimeCallerFrames.csproj" />
     <Project Path="tests/Behavioral/SealedRivalSignature/SealedRivalSignature.csproj" />
     <Project Path="tests/Behavioral/SealedRivalSignature/lib/SealedRivalSignature.lib.csproj" />
+    <Project Path="tests/Behavioral/SelfConstrainedInterfaceValue/SelfConstrainedInterfaceValue.csproj" />
+    <Project Path="tests/Behavioral/SelfConstrainedInterfaceValue/lib/SelfConstrainedInterfaceValue.lib.csproj" />
     <Project Path="tests/Behavioral/SelfConstraintCrossPackage/SelfConstraintCrossPackage.csproj" />
     <Project Path="tests/Behavioral/SelfConstraintCrossPackage/lib/SelfConstraintCrossPackage.lib.csproj" />
     <Project Path="tests/Behavioral/SelfConstraintStorage/SelfConstraintStorage.csproj" />

@@ -631,6 +631,24 @@ public class ImplementGenerator : ISourceGenerator
                 else
                     EmitConstraintProxyBind(context, attributeSyntax, structType, (INamedTypeSymbol)interfaceType, packageNamespace, packageName, packageClassName, usingStatements, emittedHintNames, emittedGenericPointerAdapters, foreignPromotions);
 
+                // The proxy is the pair's adapter too where the interface constrains itself, so an assertion of a bare *S to
+                // it (`a.(Keyed[*S])`) finds it as it finds an adapter.
+                if (!closedConstraint && SelfConstrained(((INamedTypeSymbol)interfaceType).OriginalDefinition) && structType is INamedTypeSymbol { IsGenericType: false })
+                {
+                    INamedTypeSymbol selfInterface = ((INamedTypeSymbol)interfaceType).OriginalDefinition;
+                    string element = structType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+                    string box = $"{PointerPrefix}<{element}>";
+
+                    string proxy = SymbolEqualityComparer.Default.Equals(selfInterface.ContainingAssembly, context.Compilation.Assembly)
+                        ? $"{structType.Name}{PointerPrefix}{selfInterface.Name}"
+                        : $"{GlobalQualify(selfInterface.ContainingType.ToDisplayString())}.{GenericConstraintProxyName(selfInterface)}<{element}>";
+
+                    if (!adapterRegistrations.TryGetValue((packageNamespace, packageName), out List<string>? adapters))
+                        adapterRegistrations[(packageNamespace, packageName)] = adapters = [];
+
+                    adapters.Add($"global::go.AdapterRegistry.Register(typeof({box}), typeof({StripGenericTypeArguments(GlobalQualify(selfInterface.ToDisplayString()))}<{proxy}>), static box => new {proxy}(({box})box));");
+                }
+
                 continue;
             }
 
@@ -2946,6 +2964,11 @@ public class ImplementGenerator : ISourceGenerator
 
         return clauses.Count > 0 ? $" {string.Join(" ", clauses)}" : string.Empty;
     }
+
+    // Whether a generic interface constrains its one type parameter by itself: `type Keyed[T Keyed[T]] interface{ ... }`.
+    private static bool SelfConstrained(INamedTypeSymbol interfaceDef) =>
+        interfaceDef.TypeParameters.Length == 1 &&
+        interfaceDef.TypeParameters[0].ConstraintTypes.Any(constraint => SymbolEqualityComparer.Default.Equals(constraint.OriginalDefinition, interfaceDef));
 
     // Emits a SELF-REFERENTIAL constraint proxy for a GoImplement(ConstraintProxy = true) record:
     // `elementжinterface : interface<itself>` wrapping ж<element>, with implicit ж<element>↔proxy
