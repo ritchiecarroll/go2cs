@@ -3569,6 +3569,23 @@ so each type is converted with one choice.
      TestGenericInterfaceRecordWithTwoChoicesRecordsNeither (src/go2cs), which asserts neither pair is recorded and a
      one-choice control keeps its record; a cure turns it red and retires this entry. -->
 
+## A generic struct that takes a generic constraint's method from another package's embedded type does not build {#a-generic-struct-that-takes-a-generic-constraints-method-from-another-packages-embed-does-not-build}
+
+**Symptom.** A package declares a generic constraint (`type Marker[U any] interface{ Name() string }`), and a generic
+struct meets it only through an embedded type of another package (`type Far[E any] struct { base.Tag; E E }`). The
+package names a type at that struct twice: once with the struct's own type argument for the constraint
+(`Marked[Far[bool], bool]`), once with another (`Marked[Far[bool], string]`). It converts, and its project fails to build
+with CS0695 on the struct. Either of the two alone builds.
+
+**Cause.** go2cs records that the struct has the constraint's method, and here it needs two records, `Marker<E>` and
+`Marker<string>`. C# does not let one generic struct implement both.
+
+**Workaround.** Declare the method on the struct: `func (f Far[E]) Name() string { return f.Tag.Name() }`.
+<!-- 2026-12-23, found by P3 in the read of claude/p1-witness-home-instance (note 3); older than that seat, same at its
+     base. Programs built and run at 68e3f934b8 on linux/amd64: the two instantiations fail with CS0695
+     (package_info.cs), either alone builds, the same embed of the package's own type takes no record, and the
+     workaround builds; all that build print what Go prints. No pin yet. -->
+
 ## Two uses of the pointer-method constraint idiom are refused {#three-uses-of-the-pointer-method-constraint-idiom-are-refused}
 The idiom `func F[T any, PT interface{ *T; M() }]`, in its inline spelling or through a named constraint such as
 `type Setter[T any] interface{ *T; Set(string) }`, converts and runs as in Go: `PT` becomes `ж<T>` and its methods
