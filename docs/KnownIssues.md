@@ -4473,7 +4473,8 @@ pointer and assertions to other interfaces.
 
 **Cause.** go2cs meets such an interface with a small generic adapter type, and .NET must compile it for each type argument
 that is not a pointer. A Native AOT image holds only the forms the program's code names; an assertion of an `any` names
-none.
+none. An assertion to an interface of a third package whose unexported method has the same name stops by name as well, where
+Go answers false.
 
 **Workaround.** Convert a pointer of that type to the interface once in the program's code, for each type argument:
 `var _ lib.Sealed = &box[string]{}`, at package level, or with a variable's name in a function that runs. Or publish without Native AOT.
