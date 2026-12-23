@@ -3814,6 +3814,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckSealedRivalSignature() => CheckTarget("SealedRivalSignature");
 
     [TestMethod]
+    public void CheckSelfArgumentConstraint() => CheckTarget("SelfArgumentConstraint");
+
+    [TestMethod]
     public void CheckSelfConstraintCrossPackage() => CheckTarget("SelfConstraintCrossPackage");
 
     [TestMethod]

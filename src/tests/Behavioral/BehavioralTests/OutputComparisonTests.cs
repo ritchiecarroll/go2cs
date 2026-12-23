@@ -3752,6 +3752,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckSealedRivalSignature() => CheckTarget("SealedRivalSignature");
 
     [TestMethod]
+    public void CheckSelfArgumentConstraint() => CheckTarget("SelfArgumentConstraint");
+
+    [TestMethod]
     public void CheckSelfConstraintCrossPackage() => CheckTarget("SelfConstraintCrossPackage");
 
     [TestMethod]
