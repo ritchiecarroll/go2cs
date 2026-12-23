@@ -3758,9 +3758,10 @@ literal (`type RateLimiter interface{ TypedRateLimiter[any] }`), which is a real
 
 **Symptom.** In `defer func(g func()) { g() }(f)`, where `f` is a function literal that calls `recover`, that `recover`
 stops the panic once the code is optimized: after the function has run some dozens of times, or in a program published
-with ReadyToRun or Native AOT. In Go it returns nil and the panic goes on, because `f` is not the deferred function. In
-a Native AOT program published with `StackTraceSupport` set to `false`, the same holds for every function literal that
-calls `recover` and is called by a deferred function.
+with ReadyToRun or Native AOT. In Go it returns nil and the panic goes on, because `f` is not the deferred function. The
+same holds for every literal deferred with arguments that ends by calling `f`, such as `g := func(n int) { f() }` with
+`defer g(1)`. In a Native AOT program published with `StackTraceSupport` set to `false`, it holds for every function
+literal that calls `recover` and is called by a deferred function.
 
 **Cause.** go2cs reads from the stack which function called the literal. When the call is the last thing the deferred
 literal does, optimized code leaves no frame for that literal. go2cs then compares the literal with the function that was
@@ -3771,8 +3772,34 @@ to compare.
 <!-- 2026-12-22 (i9), claude/i9-aot-recover-frame. Found by the Native AOT pass at a9131cf867: row DeferRecoverInDeferred,
      its valueCalled case. A probe of 31 cases, each also on a goroutine, against go1.26.12 on win-x64 at 3103e696db: before,
      8 of 62 wrong on the JIT as it starts (a literal in a func value of a defined type, or with a result, lost its
-     recover) and 28 of 62 with DOTNET_TieredCompilation=0; after, 0 and 2, the two being this entry's case. Pinned by the
-     row RecoverThroughFuncValue, which runs each case 160 times so that the JIT optimizes it. -->
+     recover) and 28 of 62 with DOTNET_TieredCompilation=0; after, 0 and 2, the two being this entry's case. The
+     row RecoverThroughFuncValue pins the cure, each case run 160 times so that the JIT optimizes it; it has no case of
+     this entry's shape. GolibTests RecoverModelTests.ALiteralPassedToADeferredLiteralRecoversWhenOptimized pins today's
+     wrong answer. defer g(1): P3's review of d3352034de. Without stack-trace data, win-x64: 30 of the 62 answer wrong,
+     each a recover too many, none lost. -->
+
+## A deferred func value can lose its `recover` {#a-deferred-func-value-can-lose-its-recover}
+
+**Symptom.** A `recover` that works in Go returns nil, and the panic goes on, in two cases:
+
+- **A method expression kept in a variable.** `me := (*T).rec` and then `defer me(t)`, where the method `rec` calls
+  `recover`.
+- **A func value of a defined type, with async twins.** `var h hook = func() { <-ch; r := recover(); … }` and then
+  `defer h()`, with `type hook func()`, where the function literal waits before it calls `recover`. Only in a program
+  built with [async twins](AsyncTwins.md) and run with `GO2CS_MN=1`.
+
+**Cause.** go2cs decides at run time whether the function that calls `recover` is the deferred one. In the first case the
+defer statement does not show that the call reaches a method that recovers; in the second the literal runs as its async
+twin, which is not recognized as the deferred function.
+
+**Workaround.** For a method, defer the call itself: `defer t.rec()`. For the func value, give the variable the plain func
+type: `h := func() { … }`.
+<!-- 2026-12-22, P3's review of claude/i9-aot-recover-frame d3352034de (20261222T232424Z, items 1 and 3), linux-x64; both
+     are older than that branch. Measured again on win-x64 at d3352034de against go1.26.12: me(t) loses the recover on the
+     JIT, plain and with DOTNET_TieredCompilation=0, with GO2CS_MN=1 and without; defer t.rec(), defer (*T).rec(t) and a
+     method value agree with Go. The parked literal loses it with GO2CS_MN=1 when main calls a named function that defers
+     h, and is right with DOTNET_TieredCompilation=0 or with h of type func(). Native AOT not measured for either. The
+     cause of the second case is by reading, not traced. -->
 
 ## Two method values of one method can report different code pointers {#method-value-code-pointers-differ}
 

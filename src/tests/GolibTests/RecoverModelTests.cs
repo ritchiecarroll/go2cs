@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.CompilerServices;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
 using static go.builtin;
@@ -246,5 +247,28 @@ public class RecoverModelTests
     public void RecoverOutsideAnyDeferredSequenceReadsNil()
     {
         Assert.IsNull(recover());
+    }
+
+    // KnownIssues.md, "A recover in a function literal passed to a deferred literal can stop the panic": in
+    // `defer func(g func()) { g() }(f)` golib registers a closure of its own, so when optimized code leaves no frame for
+    // the deferred literal, f reads the panic where Go reads nil. This pins today's answer; a cure turns it to null.
+    [TestMethod]
+    public void ALiteralPassedToADeferredLiteralRecoversWhenOptimized()
+    {
+        #if DEBUG
+        Assert.Inconclusive("A Debug build is not optimized: the deferred literal keeps its frame and f reads nil, as in Go.");
+        #endif
+
+        object? read = null;
+        Action f = [GoFunc("passed.func1")] () => { read = recoverChecked(); };
+
+        PanicException? escaped = RunInFrame((ref GoFrame frame) =>
+        {
+            defer([GoFunc("passed.func2"), MethodImpl(MethodImplOptions.AggressiveOptimization)] (Action g) => g(), f, ref frame);
+            throw panic("passed");
+        });
+
+        Assert.AreEqual("passed", read?.ToString());
+        Assert.IsNull(escaped);
     }
 }
