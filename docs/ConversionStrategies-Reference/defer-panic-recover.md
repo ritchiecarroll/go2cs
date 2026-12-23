@@ -1487,7 +1487,7 @@ CS1003/CS1026/CS1002/CS1022/CS1513). Both statement emitters
 convert the condition into a hoist buffer and write any collected decls on their own lines **before**
 the `if`/`for`, mirroring `visitExprStmt`:
 
-<!-- source: src/tests/Behavioral/FuncLitCaptureInCondition/main.cs.target:20-23 -->
+<!-- source: src/tests/Behavioral/FuncLitCaptureInCondition/main.cs.target:63-66 -->
 ```csharp
     var lookupʗ1 = lookup;
     if (anyMatch(vals, [GoFunc("main.func1")] (nint u) => lookupʗ1[u])) {

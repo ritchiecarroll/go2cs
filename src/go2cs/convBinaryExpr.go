@@ -2910,6 +2910,18 @@ func (v *Visitor) ownConstShiftCast(csType string, operand ast.Expr, rendered st
 	return rendered
 }
 
+// ownNativeConstShiftCast is ownConstShiftCast for an operand of a native-width type, whose cast takes the spelling
+// typeName that the operation has for the type: an alias's name, where the code uses one.
+func (v *Visitor) ownNativeConstShiftCast(widthTypeName, typeName string, operand ast.Expr, rendered string) string {
+	own := v.ownConstShiftCast(widthTypeName, operand, rendered)
+
+	if rest, ok := strings.CutPrefix(own, "("+widthTypeName+")"); ok {
+		return "(" + typeName + ")" + rest
+	}
+
+	return own
+}
+
 // castOfConstOperand is castOf for a constant operand, which keeps the cast that it has of its own.
 func (v *Visitor) castOfConstOperand(csType string, operand ast.Expr, rendered string) string {
 	if own := v.ownConstShiftCast(csType, operand, rendered); own != "" {
@@ -3778,7 +3790,7 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 			// such an operand to the native result type. A bare literal is left alone (C#'s
 			// constant-conversion implicitly fits it), and a named untyped-const ref is handled above.
 			if widthTypeName == "nuint" || widthTypeName == "nint" || widthTypeName == "uintptr" {
-				if own := v.ownConstShiftCast(binaryTypeName, binaryExpr.X, leftOperand); own != "" {
+				if own := v.ownNativeConstShiftCast(widthTypeName, binaryTypeName, binaryExpr.X, leftOperand); own != "" {
 					leftOperand = own
 				} else if v.isComputedConstOperand(binaryExpr.X) || v.isLargeIntLiteralOperand(binaryExpr.X) {
 					leftOperand = castOfSigned(binaryTypeName, leftOperand)
@@ -3798,7 +3810,7 @@ func (v *Visitor) convBinaryExprCore(binaryExpr *ast.BinaryExpr, context Pattern
 
 				andNotConst := binaryExpr.Op == token.AND_NOT && yConst
 
-				if own := v.ownConstShiftCast(binaryTypeName, binaryExpr.Y, rightOperand); own != "" {
+				if own := v.ownNativeConstShiftCast(widthTypeName, binaryTypeName, binaryExpr.Y, rightOperand); own != "" {
 					rightOperand = own
 				} else if v.isComputedConstOperand(binaryExpr.Y) || v.isLargeIntLiteralOperand(binaryExpr.Y) || andNotConst {
 					// A constant that leads with a sign is parenthesized: `(nint)-16` parses as `nint` MINUS 16
