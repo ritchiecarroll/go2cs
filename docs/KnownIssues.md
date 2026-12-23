@@ -3633,10 +3633,12 @@ expression as written, and C# computes it in float32, rounding at each step. The
      TestKnownIssueShiftInFloat32LiteralArithmeticPinned (knownIssuePins_test.go), which asserts today's emitted
      `float32 s1 = 0.1F * (1 << 3) * 0.3F;`; a cure turns it red and retires this entry. -->
 
-## A func literal that returns a constant expression can lose its defined result type {#a-func-literal-that-returns-a-constant-expression-can-lose-its-defined-result-type}
+## A func literal that returns a constant expression can lose its declared result type {#a-func-literal-that-returns-a-constant-expression-can-lose-its-declared-result-type}
 
-**Symptom.** A func literal has a defined number type as its result, every one of its `return` statements gives a
-constant expression, and the variable that `:=` declares for it is used as a value somewhere, not only called:
+**Symptom.** A func literal has a number type as its one result, every one of its `return` statements gives a constant,
+at least one of them as an expression (`1 + 2`, not `3`), and the variable that `:=` declares for the literal is used as
+a value somewhere, not only called. The result type is a defined one, or one of `int`, `int64`, `uint`, `uint32`,
+`uint64` and `uintptr`:
 
 ```go
 type count int
@@ -3646,30 +3648,32 @@ fmt.Printf("%T %T %v\n", f, f(), f())
 ```
 
 Go prints `func() main.count main.count 3`. The converted program prints `func() int32 int32 3`. `(4)`, `-(7)`,
-`'a' + 1`, `1 / 2.0` and, for a defined complex type, `2i` do the same. No error is reported, and more than the
-printing changes, because the result is a plain number to the rest of the program:
+`1 << 3`, `'a' + 1` and, for a defined float or complex type, `1 / 2.0` and `2i` do the same, and with `func() int`
+the program prints `func() int32 int32 3` too. No error is reported, and more than the printing changes, because the
+result has another type for the rest of the program:
 
-- a type switch or a type assertion on it takes another branch, and it does not find a `count` key in a map with keys
-  of type `any`;
+- a type switch or a type assertion on it takes another branch (`int32` where the program lists `int` or `count`), and
+  it does not find a `count` key in a map with keys of type `any`;
 - `fmt.Println` does not call the type's `String` method: a `time.Duration` prints as `2000`, not `2µs`.
 
-Calling a method on the result (`f().Double()`), and passing `f` where a `func() count` is expected, do not build
-(CS1929, CS1503).
+Calling a method on the result (`f().Double()`), and passing `f` where a `func() count` or a `func() int` is expected,
+do not build (CS1929, CS1503).
 
 **Cause.** For such a variable, C# infers the literal's result type from what it returns. go2cs writes the result type
 on the literal where each result is a single literal (`return 3`) or names an untyped constant (`return three`), but not
-where it is an expression of literals.
+where one is an expression of literals.
 
-**Workaround.** Write the conversion, `return count(1 + 2)`, or declare the variable with its type,
-`var f func() count = func() count { return 1 + 2 }`. An expression that names a constant of the type itself, such as
-`2 * time.Second`, is not affected.
+**Workaround.** Write the conversion, `return count(1 + 2)` or `return int(1 + 2)`, or declare the variable with its
+type, `var f func() count = func() count { return 1 + 2 }`. An expression that names a constant of the type itself,
+such as `2 * time.Second`, is not affected, and neither is a literal with a second result, such as an `error`.
 
-go2cs 1.26.11.1 and earlier do this too, and there a single literal (`return 3`) loses its type as well.
+go2cs 1.26.11.1 and earlier do this too, and there a single literal (`return 3`) loses a defined type as well.
 <!-- 2026-12-23, P5 (COORD 20261223T072138Z), from P3's read of row 295, finding 3 (20261223T071441Z-P3). Row 295 added
-     the one-literal and the named-constant forms at a defined type (funcLitArmsAreLiterals, convFuncLit.go). Every line
-     above was run at that seat's converter against go run, the two ways around too, and the emission of the converter of
-     nuget-1.26.11.1 was read and run for the last sentence. The cure, stating the result type at any constant arm, is
-     planned for January (J36). -->
+     the one-literal and the named-constant forms at a defined type (funcLitArmsAreLiterals, convFuncLit.go); a plain type
+     has them from funcLitNumericArmsMisinfer and funcLitReturnsUntypedNamedConst. Every line above was run at that
+     seat's converter against go run, the two ways around too, at a defined type and at int; for uint32, uint64 and
+     uintptr, and for the plain types at nuget-1.26.11.1, the emission was read. int8, int16, uint8 and uint16 are
+     emitted with a cast. The cure, stating the result type at any constant arm, is planned for January (J36). -->
 
 ## A promoted method that names a type of a package the file does not import can fail to build {#a-promoted-method-that-names-a-type-of-a-package-the-file-does-not-import-can-fail-to-build}
 
