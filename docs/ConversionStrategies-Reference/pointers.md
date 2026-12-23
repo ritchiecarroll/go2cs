@@ -147,7 +147,7 @@ var s1 show.Shower = pb.Kind(1)
 var s2 showv2.Shower = pbv2.Kind(2)
 ```
 
-<!-- source: src/tests/Behavioral/AdapterStructSideCollision/main.cs.target:27-28 -->
+<!-- source: src/tests/Behavioral/AdapterStructSideCollision/main.cs.target:54-55 -->
 ```csharp
 show.Shower s1 = new proto_pb_Kindᴠapi_show_Shower(((pb.Kind)1));
 showv2.Shower s2 = new v2_pb_Kindᴠv2_show_Shower(((pbv2.Kind)2));
