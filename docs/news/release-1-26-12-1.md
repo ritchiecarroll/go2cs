@@ -1124,6 +1124,11 @@ group, which go2cs refuses by name.
   <!-- variableAnalysisOperations.go capturedInClause, visitForStmt.go forClausePerIterVars, visitIncDecStmt.go; rows
        ClauseFuncLiterals and IncDecIndexOrder; two Known issues moved to the fixed entries. The type switch guard's
        came with claude/c2-shadow-literal-assign. -->
+- **A loop may take the address of its own variable in its condition.** `for it := start(); it.next(); { … }`, where `next`
+  has a pointer receiver and keeps the pointer, did not build. `github.com/gabriel-vasile/mimetype` has such loops, and the
+  newest `go-playground/validator` needs it, so gin with that validator builds too.
+  <!-- MERGE-GIN (claude/p5-cure-line 9a9ae5be62); row FuncLitCaptureInCondition, parts 5 and 6. The published 1.26.11.1
+       stops with CS0103 (probe loopaddr, linux, 2026-12-23). -->
 - **A `select` case receives into any variable Go allows**: a pointer parameter, an `error` from a `chan *MyErr`, an
   `any` from a `chan int`.
   <!-- src/go2cs/visitSelectStmt.go, selectRepointedPointerBinding; COORD 213016Z FOUND from the reviewer's read of
@@ -2456,6 +2461,7 @@ changes the announcement names.
 | b92a06feba | A struct that embeds a pointer to a struct named like the interface below it, as miekg/dns's `Transfer` does, has the interface's methods. |
 | 6a445f188d | A type defined over an array of pointers builds when the struct they point at holds an array. |
 | MERGE-FIBER | Arithmetic around a shift by a named constant takes the type of the place it is stored in; two packages of one name with types of one name can both be passed as an interface, also when one is the standard library's. |
+| MERGE-GIN | A loop whose condition takes the address of its variable builds. |
 ### Code that reads closer to Go
 
 | Merge | Change |
