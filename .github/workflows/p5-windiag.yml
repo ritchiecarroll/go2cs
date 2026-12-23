@@ -1,0 +1,83 @@
+# A diagnostic of lane P5: the windows syscall row's fast fail, with the fast-fail code and the stack. Never a gate.
+name: P5 windows syscall diagnostic
+on:
+  push:
+    branches: [claude/p5-windiag]
+permissions:
+  contents: read
+env:
+  MSBUILDDISABLENODEREUSE: '1'
+  DOTNET_NOLOGO: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+  GOTOOLCHAIN: local
+jobs:
+  diag:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - run: git config --global core.longpaths true
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with: { go-version: '1.26.12', cache: false }
+      - uses: actions/setup-dotnet@v5
+        with: { dotnet-version: '10.0.x' }
+      - name: Host
+        shell: pwsh
+        run: |
+          (Get-CimInstance Win32_Processor).Name
+          (Get-Item C:\Windows\System32\kernel32.dll).VersionInfo.FileVersionRaw
+          (Get-Item C:\Windows\System32\kernelbase.dll).VersionInfo.FileVersionRaw
+          Get-ProcessMitigation -System | Out-String
+          Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64' -Filter *db.exe -EA SilentlyContinue | % FullName
+          dotnet --list-runtimes
+          $k = 'HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps'
+          New-Item -Force $k | Out-Null
+          New-ItemProperty -Force $k -Name DumpFolder -Value D:\dumps -PropertyType ExpandString | Out-Null
+          New-ItemProperty -Force $k -Name DumpType -Value 2 -PropertyType DWord | Out-Null
+          dotnet tool install -g dotnet-sos; dotnet tool install -g dotnet-dump
+          dotnet-sos install
+      - name: Smallest program
+        shell: pwsh
+        run: |
+          $p = 'src/tests/Behavioral/P5WinDiag'
+          dotnet build "$p/P5WinDiag.csproj" -c Release -v q -clp:ErrorsOnly
+          $exe = (Get-ChildItem $p/bin -Recurse -Filter P5WinDiag.exe | Select-Object -First 1).FullName
+          Write-Host "exe $exe"
+          foreach ($off in '', 'off') {
+            $env:GO2CS_SYSCALL_TRAMPOLINE = $off
+            foreach ($n in 'GetVersion','GetCurrentProcessId','GetTickCount','GetCurrentThreadId','GetProcessHeap','IsDebuggerPresent') {
+              Write-Host "== $n trampoline='$off'"
+              & $exe $n; Write-Host ("exit {0:x8}" -f $LASTEXITCODE)
+            }
+          }
+          exit 0
+      - name: The row's host
+        shell: pwsh
+        run: |
+          ./src/run-validated-sweep.ps1 -Filter syscall -Exact -TestTimeout 10m -IgnoreDiskPreflight *>&1 | Select-Object -Last 12
+          $exe = (Get-ChildItem src/core/syscall/bin -Recurse -Filter go.syscall.tests.exe | Where-Object FullName -match publish | Select-Object -First 1).FullName
+          Write-Host "host $exe"
+          Push-Location src/core/syscall
+          foreach ($run in 'TestSyscallAllocations','TestOpen|TestSyscallAllocations','TestEnv|TestSyscallAllocations') {
+            Write-Host "== -test.run $run"
+            & $exe -test.v "-test.run=$run" 2>&1 | Select-Object -Last 25; Write-Host ("exit {0:x8}" -f $LASTEXITCODE)
+          }
+          $env:GO2CS_SYSCALL_TRAMPOLINE = 'off'
+          Write-Host "== trampoline off"
+          & $exe -test.v "-test.run=TestSyscallAllocations" 2>&1 | Select-Object -Last 25; Write-Host ("exit {0:x8}" -f $LASTEXITCODE)
+          $env:GO2CS_SYSCALL_TRAMPOLINE = ''
+          $cdb = 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe'
+          if (Test-Path $cdb) {
+            $sos = "$env:USERPROFILE\.dotnet\sos\sos.dll"
+            & $cdb -y "srv*D:\sym*https://msdl.microsoft.com/download/symbols" -c "sxd av;sxd clr;sxd eh;g;.lastevent;.exr -1;r;k 60;.load $sos;!clrstack;u @rip-20 L20;lm;q" $exe -test.v "-test.run=TestSyscallAllocations" 2>&1 | Select-Object -Last 260
+          }
+          Pop-Location
+          exit 0
+      - name: Dumps
+        if: always()
+        shell: pwsh
+        run: |
+          $d = Get-ChildItem D:\dumps -Filter *.dmp -EA SilentlyContinue
+          $d | Format-Table Name, Length | Out-String
+          foreach ($f in @($d | Select-Object -First 2)) { Write-Host "=== $($f.Name)"; dotnet-dump analyze $f.FullName -c "clrstack" -c "pe" -c "clrthreads" -c "registers" -c "exit" 2>&1 | Select-Object -First 160 }
+          exit 0
