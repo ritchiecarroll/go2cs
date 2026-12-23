@@ -646,14 +646,31 @@ partial class runtime_package
     // (debug.containermaxprocs, on by default); elsewhere it is empty.
     internal static void startGOMAXPROCS()
     {
-        numCPUStartup = getCPUCount();
-        defaultGOMAXPROCSInit();
-        initialGOMAXPROCS();
+        int32 procs = 0;
+        startProcs(ref procs);
+
+        if (procs == 0)
+        {
+            numCPUStartup = getCPUCount();
+            defaultGOMAXPROCSInit();
+        }
+
+        initialGOMAXPROCS(procs);
         gomaxprocsUpdateEnable();
+
+        // Go's sysmon looks at its first tick, some 20 us from here, and then once a second. This reading is that first
+        // one: a second reading so soon can find nothing new, and it would compile Go's readers beside the program's start.
+        s_lastgomaxprocs = nanotime();
     }
 
-    // schedinit's starting value, verbatim: GOMAXPROCS when a positive number (custom), else Go's default for NumCPU.
-    private static void initialGOMAXPROCS()
+    // The CPU count, the open cgroup and Go's default for them, by a short way where the system has one and it applies
+    // (linux/cgroup_linux_impl.cs): it sets numCPUStartup, cgroupCPU and cgroupOK and answers the default. Else procs
+    // stays 0 and Go's functions run.
+    static partial void startProcs(ref int32 procs);
+
+    // schedinit's starting value, verbatim: GOMAXPROCS when a positive number (custom), else Go's default for NumCPU,
+    // which the start may have worked out already.
+    private static void initialGOMAXPROCS(int32 startDefault = 0)
     {
         int32 procs;
         var (n, err) = @internal.strconv_package.ParseInt(gogetenv(gomaxprocsˢ), 10, 32);
@@ -665,7 +682,7 @@ partial class runtime_package
         }
         else
         {
-            procs = defaultGOMAXPROCS(numCPUStartup);
+            procs = startDefault > 0 ? startDefault : defaultGOMAXPROCS(numCPUStartup);
             sched.customGOMAXPROCS = false;
         }
 

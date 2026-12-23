@@ -135,6 +135,8 @@
     <Compile Remove="RuntimeFdSyscallTests.cs" />
     <!-- GoSchedGetaffinityProbe/GoGetCPUCountProbe/GoOsyieldProbe/GoExitProbe (runtime/linux/stubs2_impl.cs). -->
     <Compile Remove="RuntimeLinuxSchedExitTests.cs" />
+    <!-- GoStartCgroupPath/GoStartLimitV2/GoStartProcsProbe (runtime/linux/cgroup_linux_impl.cs). -->
+    <Compile Remove="StartUpCgroupTests.cs" />
     <!-- GoAllThreadsSyscallProbe (runtime/linux/os_linux_impl.cs). -->
     <Compile Remove="LinuxAllThreadsSyscallRefusalTests.cs" />
 
