@@ -2841,6 +2841,10 @@ the declaration, not its uses, so every package spells the same type. More cases
   gives a witness without that interface's unexported method, which no code of this package can call.
 * **A function over a type that keeps the proxy** (`func sign[P Point[P]](c *Curve[P])`, where `Curve` reaches its `P`
   only through `newPoint func() (P, error)`) keeps it too.
+* **A constraint that takes `T` beside other type arguments** (`[T Pairing[T, K], K any]`) takes the witness in every package and
+  form, as `PairingΔshape<T, T, K>`: go2cs-gen writes a proxy for an interface of one type parameter only. A value of such
+  an interface over a pointer, `Pairing[*P, string]`, names the pointer itself and is held by an adapter. Guarded by
+  `ConstraintOfTwoParameters`.
 * **A constraint whose method names a type constrained the same way** (`Owner() *Graph[N]` with
   `Graph[N GraphNode[N]]`) keeps the proxy: `Graph` would carry the witness, and the witness would need itself as a type
   argument.

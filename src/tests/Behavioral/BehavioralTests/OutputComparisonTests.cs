@@ -629,6 +629,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckConstFloatLiteralUnsignedOverflow() => CheckTarget("ConstFloatLiteralUnsignedOverflow");
 
     [TestMethod]
+    public void CheckConstraintOfTwoParameters() => CheckTarget("ConstraintOfTwoParameters");
+
+    [TestMethod]
     public void CheckConstShadowsParam() => CheckTarget("ConstShadowsParam");
 
     [TestMethod]
