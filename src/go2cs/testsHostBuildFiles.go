@@ -139,6 +139,13 @@ func writeOutputBuildFiles(outputPath string, options Options, marker string, pi
 		"       the guard keeps a second import inert. -->",
 		"  <Import Project=\"$(go2csPath)core/golib/buildTransitive/go.lib.rollforward.targets\"",
 		"          Condition=\"'$(GoLibRollForwardTargetsImported)' != 'true' and '$(go2csPath)' != '' and Exists('$(go2csPath)core/golib/buildTransitive/go.lib.rollforward.targets')\" />",
+		"",
+		"  <!-- The twin opt-in (GoTwinsFor, docs/AsyncTwins.md) and the Native AOT defaults (docs/Tuning.md), imported for the",
+		"       same reason: without them a build here takes neither, and says nothing. -->",
+		"  <Import Project=\"$(go2csPath)core/golib/buildTransitive/go.lib.twins.targets\"",
+		"          Condition=\"'$(GoLibTwinsTargetsImported)' != 'true' and '$(go2csPath)' != '' and Exists('$(go2csPath)core/golib/buildTransitive/go.lib.twins.targets')\" />",
+		"  <Import Project=\"$(go2csPath)core/golib/buildTransitive/go.lib.aot.targets\"",
+		"          Condition=\"'$(GoLibAotTargetsImported)' != 'true' and '$(go2csPath)' != '' and Exists('$(go2csPath)core/golib/buildTransitive/go.lib.aot.targets')\" />",
 	}
 
 	if len(recurseTargetPlatformLines(options.targetPlatform)) > 0 {

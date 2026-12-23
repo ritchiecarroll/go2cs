@@ -104,6 +104,8 @@ func TestTestsHostBuildFilesPinGo2CSPathOutsideTheRoot(t *testing.T) {
 		testsHostBuildFileMarker,
 		"GetPathOfFileAbove('Directory.Build.targets', '$(MSBuildThisFileDirectory)../')",
 		"$(go2csPath)core/golib/buildTransitive/go.lib.rollforward.targets",
+		"$(go2csPath)core/golib/buildTransitive/go.lib.twins.targets",
+		"$(go2csPath)core/golib/buildTransitive/go.lib.aot.targets",
 		"'$(GoLibRollForwardTargetsImported)' != 'true'",
 		"<_GenerateRestoreGraphProjectEntryInputProperties>",
 	} {
