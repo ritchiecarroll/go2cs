@@ -93,6 +93,7 @@ own syscall/syscall_impl.cs
 own syscall/windows/deadline_prepay_windows_impl.cs
 own syscall/windows/syscall_windows_callback_impl.cs
 own testing/ExportTest.cs
+own testing/GoTestFrames.cs
 own testing/HostDescriptorLimit.cs
 own testing/LongPathTree.cs
 own testing/PackageAncestry.cs
