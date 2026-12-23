@@ -709,8 +709,9 @@ var options = []Option{
 			"`array<T>`. With no override the rule is automatic: a struct is admitted when its own package's " +
 			"non-test files convert it whole through `unsafe.Pointer`, together with every struct it holds by value, " +
 			"each within the caps (4096 bytes and 4096 elements per array, 4096 bytes per struct), unless those " +
-			"files use one of its arrays in a way an inline array cannot express (sliced, its address or an address " +
-			"inside it taken, or used as a whole value other than as an interface argument). A pattern (an import " +
+			"files use one of its arrays in a way an inline array cannot express (its address taken; sliced, or an " +
+			"element's address taken, where the element is not a number or a bool; an address below an element; or a " +
+			"whole array of arrays stored, other than a literal). A pattern (an import " +
 			"path, or a `/...` prefix) forces its packages ON with every struct they declare or spell that holds an " +
 			"array; `-<pattern>` turns the rule OFF for them. An entry `<import path>#<TypeName>` seeds ONE type " +
 			"instead: that package admits the named type or alias as if its own files converted it whole through " +

@@ -52,7 +52,7 @@ partial:free-stmt	7
 top:go-blank-cs-none	79
 top:go-none-cs-blank	32
 top:unmapped:const	2
-top:unmapped:func	384
+top:unmapped:func	385
 top:unmapped:method	171
 top:unmapped:type-alias	62
 top:unmapped:type-other	68
