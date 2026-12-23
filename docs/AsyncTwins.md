@@ -285,6 +285,11 @@ nothing from twins.
        on refusal with one named stderr line. Before it, carriers reserved a fixed 1 MiB (GoScheduler's
        CarrierStackSize at cb6def82a2). Goroutine.Multiplexed.cs RunMainTwin: goroutine 1 runs main's twin multiplexed, except when an init
        locked the main goroutine to the startup thread. -->
+- **A map key sliced from a string literal.** `m["key"[:1]] = f()`, where `f` can wait, does not build with twins
+  (`CS4007`): the key is kept as a span, which cannot be held across the wait. Put the key in a variable first,
+  `k := "key"[:1]`, then `m[k] = f()`. Without `GoTwinsFor` it builds.
+  <!-- 2026-12-23 (C3), linux-x64 at 8c51439fd4: `=` and `+=`, a constant and a variable bound, and a sum that holds such a slice
+       do not build; a slice of a named string constant, a slice as an argument, and `m["ab"[1:]], ok = <-c` do. -->
 - **`runtime.LockOSThread`.** A goroutine that locks its thread keeps that thread to itself until it unlocks it, as in
   Go; the thread leaves the shared pool while it is locked.
 - **`debug.SetMaxThreads`.** A read from an `os.Pipe` that waits holds its thread, where Go parks the goroutine, and
