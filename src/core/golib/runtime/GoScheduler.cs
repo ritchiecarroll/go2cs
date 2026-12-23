@@ -1213,6 +1213,11 @@ public static class GoScheduler
                 // 3.4: the goroutine ended locked to this thread, so the thread ends with it, as Go terminates it.
                 if (m_retiring)
                 {
+                    // A goroutine this one readied before it locked its thread still waits in the run-next slot: it goes
+                    // to the queue, or it would end with the thread.
+                    if (Interlocked.Exchange(ref Next, null) is { } left)
+                        Enqueue(left, left.TakeReadyStep());
+
                     // DESIGN-mn-pin.md 15 (review MUST (i)): the retiring thread starts its replacement whenever fewer
                     // than P shared carriers remain, whatever the queue holds: a later Enqueue would strand too.
                     lock (s_carriersLock)
