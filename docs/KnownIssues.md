@@ -4301,6 +4301,82 @@ somewhere in the program (`make(chan T)`, `map[K]V{}`), so the compiler has the 
      recover missed it at that commit because RuntimeErrorPanic.TryAsPanic did not know NotSupportedException; since
      claude/c1-recoverable-refusals it does (the C1 note above). -->
 
+## Under Native AOT, a decode in a generic function, `reflect.New` and json-iterator can panic for a slice, map or array of your own type {#under-native-aot-a-generic-decode-reflectnew-and-json-iterator-can-panic-for-a-slice-of-your-own-type}
+
+**Symptom.** In a Native AOT executable (`PublishAot`), this program panics where Go and the JIT run it:
+
+```go
+type item struct{ N int }
+type page struct{ M map[string][]item }
+
+func decode[T any](s string) (T, error) {
+	var v T
+	err := json.Unmarshal([]byte(s), &v)
+	return v, err
+}
+
+p, err := decode[page](`{"M":{"a":[{"N":1}]}}`)
+```
+
+```
+go2cs: this Native AOT program holds no compiled code for the types this operation needs: 'go.GoTypeOps`1[go.slice`1[go.main_package+item]]' ...
+```
+
+`recover` can catch it. With the go.* 1.26.11.1 packages or earlier it cannot, and the program ends with exit status 2.
+
+It needs two things together. The first is a call that makes a new value of a slice, map or array type whose elements are of
+a type that your program defines:
+
+- `encoding/json`, `encoding/gob` or `encoding/xml` decoding into a map whose values are slices, maps or arrays (json, gob),
+  or into a pointer to a slice or a map (json, xml). A slice, a slice of slices, a map of structs and a map of pointers decode;
+- `reflect.New` of such a type;
+- json-iterator, which makes one for `Marshal` too.
+
+The second is that the program turns that type, or the type that contains it, into an interface value only in these ways:
+
+```go
+decode[page](s)                      // inside a generic function or a method of a generic type, as `&v` above
+r := reply{200, []item{one}}         // an interface field in a literal of your package's struct
+s.put([]item{one})                   // an argument to a method of your package, called through a pointer
+```
+
+Outside a generic function, `json.Unmarshal(data, &p)` is a conversion that counts, and so are `fmt.Println(p)` and
+`var v any = p`. One of them anywhere in the program is enough.
+
+**Cause.** Making the value needs compiled code for the type's operations. A Native AOT image has it only for the types that
+a source generator found on their way into an interface when the package was built. In a generic function that type is
+still `T`. The generator also does not see the constructors and the pointer methods that other generators write for the same
+package. The JIT compiles the code when it is needed.
+
+**Workaround.** Turn the type into an interface once, in the package that defines it. A declaration is enough, and for a
+struct it covers the types of its fields:
+
+```go
+var _ any = page{}
+var _ any = []item(nil)
+var _ any = map[string]item(nil)
+var _ any = [2]item{}
+```
+
+Publishing without Native AOT also avoids it: the converted project's default `dotnet publish` (ReadyToRun) runs the same
+code under the JIT.
+<!-- 2026-12-23, P6 (claude/p6-native-field-entry, COORD 20261223T053028Z). Two programs converted with -recurse at 906f4ea721
+     and published Native AOT, linux-x64, go1.26.12, SDK 10.0.404, each case with element types of its own; every line that did
+     not panic equals go run. (1) 19 cases with json-iterator v1.1.12 (254,127,888 bytes). Panic: reflect.New of a slice, a map
+     and an array from a literal's any field, of a slice from a pointer method's argument and from a generic function's
+     argument, and json-iterator's Marshal of a slice from a literal. Equal: the same six with `var _ any = ...` in the
+     package or the value first in a variable of type any (the array and the map measured for the literal only),
+     encoding/json's Marshal of the literal, json-iterator's Marshal of a slice passed directly, and its Unmarshal and
+     Marshal of a struct with a slice and a map. (2) 16 cases of decode[T] (247,775,200 bytes). Panic, nine: json into
+     map[string][]X in a struct and as T, map[string][2]X, map[string]map[string]X, *[]X, *map[string]X and through a method of
+     client[T]; gob into map[string][]X; xml into *[]X. Equal, seven: json into []X, struct{[]X}, [][]X, map[string]X and
+     map[string]*X; map[string][]X outside a generic function; and in decode[T] with `var _ any = T23{}`. A third program:
+     json, xml, gob, text/template, fmt and reflect.DeepEqual over a literal's any field all equal go run.
+     The exit status 2 of 1.26.11.1 is the entry above's (RuntimeErrorPanic.TryAsPanic), not run here.
+     The containers are registered by go2cs-gen's EscapeRegistryGenerator, whose remarks list the conversion inside generic
+     code. claude/p6-escape-registry (6b6a932aac, after 1.26.12.1) cures the literal and the pointer method; the generic
+     function is open. -->
+
 ## Under Native AOT, `reflect.MakeFunc` panics for a func type that only `reflect.FuncOf` built {#under-native-aot-reflectmakefunc-panics-for-a-func-type-that-only-reflectfuncof-built}
 
 **Symptom.** In a Native AOT executable (`PublishAot`), `reflect.MakeFunc` panics when its type comes from
