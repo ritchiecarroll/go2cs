@@ -27,7 +27,7 @@
     the assembly that would load at run time had the type all along.
 
     This target closes that seam from the package side, so the consumer changes nothing: after
-    ResolvePackageAssets, every go.* compile item whose package also ships a
+    ResolvePackageAssets, every go.* or nugetgo.* compile item whose package ships a
     runtimes/<rid>/lib/<tfm>/ twin of the same file is swapped to that twin, together with its
     HintPath. The HintPath half is NOT optional: ResolveAssemblyReference resolves a package
     reference through HintPath first ("{HintPathFromItem}"), so moving the item identity alone left
@@ -137,10 +137,10 @@
 
   <Target Name="_GoResolveRidFlavors" Condition="'$(GoCompileRuntimeIdentifier)' != ''">
     <ItemGroup>
-      <!-- The `go.` literal below is the published package-ID prefix, a question still open with the
-           owner: a rename of the go.* package IDs must update this test too, or the swap silently stops. -->
+      <!-- `go.` and `nugetgo.` are the published package-ID prefixes: a rename must update this test too, or the
+           swap silently stops. A nugetgo.* module ships per-platform builds whose members differ, as go.* does. -->
       <_GoRidCompileCandidate Include="@(ResolvedCompileFileDefinitions)"
-                              Condition="$([System.String]::Copy('%(ResolvedCompileFileDefinitions.NuGetPackageId)').StartsWith('go.', System.StringComparison.OrdinalIgnoreCase)) and '%(ResolvedCompileFileDefinitions.PathInPackage)' != ''" />
+                              Condition="($([System.String]::Copy('%(ResolvedCompileFileDefinitions.NuGetPackageId)').StartsWith('go.', System.StringComparison.OrdinalIgnoreCase)) or $([System.String]::Copy('%(ResolvedCompileFileDefinitions.NuGetPackageId)').StartsWith('nugetgo.', System.StringComparison.OrdinalIgnoreCase))) and '%(ResolvedCompileFileDefinitions.PathInPackage)' != ''" />
       <!-- The package root: strip PathInPackage off the item's full path. -->
       <_GoRidCompileCandidate>
         <GoRidPackageRoot>$([System.String]::Copy('%(FullPath)').Substring(0, $([MSBuild]::Subtract($([System.String]::Copy('%(FullPath)').Length), $([System.String]::Copy('%(PathInPackage)').Length)))))</GoRidPackageRoot>
@@ -177,7 +177,7 @@
     </ItemGroup>
 
     <Message Importance="low"
-             Text="go.lib: compiling $(GoCompileRuntimeIdentifier) against the resolved flavour of @(_GoRidCompileSwap->Count()) go.* package(s): @(_GoRidCompileSwap->'%(NuGetPackageId) (%(GoRidFlavor))', ', ')" />
+             Text="go.lib: compiling $(GoCompileRuntimeIdentifier) against the resolved flavour of @(_GoRidCompileSwap->Count()) package(s): @(_GoRidCompileSwap->'%(NuGetPackageId) (%(GoRidFlavor))', ', ')" />
   </Target>
 
   <Target Name="GoRefuseUnshippedRid"
@@ -185,7 +185,7 @@
           DependsOnTargets="_GoResolveRidFlavors"
           Condition="'$(GoAllowReferenceFlavor)' != 'true' and '$(GoCompileRuntimeIdentifier)' != ''">
     <ItemGroup>
-      <_GoRidUnshipped Include="@(_GoRidResolved)" Condition="'%(_GoRidResolved.GoRidFlavor)' == ''" />
+      <_GoRidUnshipped Include="@(_GoRidResolved)" Condition="'%(_GoRidResolved.GoRidFlavor)' == '' and $([System.String]::Copy('%(_GoRidResolved.NuGetPackageId)').StartsWith('go.', System.StringComparison.OrdinalIgnoreCase))" />
     </ItemGroup>
     <PropertyGroup Condition="'@(_GoRidUnshipped)' != ''">
       <_GoRidUnshippedIds>@(_GoRidUnshipped->'%(NuGetPackageId)'->Distinct())</_GoRidUnshippedIds>

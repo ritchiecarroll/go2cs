@@ -1,12 +1,11 @@
 # What is left of Go's test programs, by root
 
-These are the roots behind the programs that [README.md](README.md) marks as known, with the number of programs each one
-clears. A silent difference comes first, then the roots by number of programs. The times are estimates for one fix with
-its test, made before any of these fixes was started.
+These are the roots behind the programs that [README.md](README.md) marks as known, with the number of programs each
+one clears. The one that prints other text comes first, then the roots by number of programs. The times are estimates
+for one fix with its test, made before any of these fixes was started.
 
 | Root | Programs | Kind | Estimate |
 |---|---|---|---|
-| `recover()` in a method deferred as `reflect.Type.Method(i).Func.Interface().(func(*T))` returns nil | 1: `recover` | silent | 1 hour |
 | A type declared inside a generic function is one type for all its instantiations | 1: `typeparam/nested` | prints other text | over 2 hours |
 | A pointer as the type argument of a constraint generic in it, `f[T I[T]]` | 3: `typeparam/issue47925b`, `c`, `d` | refused, GO2CS2013 | over 2 hours |
 | Indexing a type parameter whose type set mixes a slice and an array | 2: `typeparam/index2`, `typeparam/issue49659b` | does not build, CS0021 | over 2 hours; an array argument must keep Go's copies |

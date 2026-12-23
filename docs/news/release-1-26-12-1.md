@@ -282,6 +282,15 @@ well-known modules.
   <!-- src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs EmitCrossPackage; behavioral test
        EmbeddedGenericPromotion (generic_struct.go, repeated_embed.go) and XpkgPromotedMethodSet (levels.go); GenTests
        CrossPackagePromotedForwarderTests. COORD 20261222T052906Z. -->
+- **An embedded type of another package gives the fields Go selects.** With `type Args struct{ Name string }`,
+  `type MapArgs struct{ Args }` and `type Far struct{ MapArgs }` in `lib`, and a struct of yours that embeds `lib.Far` beside
+  one with a `Name` two levels down, `b.Name` read and wrote `lib`'s, three levels down. A type that `lib` defines over a
+  struct of its own (`type Def Base`) could give the wrong field through a pointer, and an unexported `id` of yours could
+  read and change `lib`'s. Beside an embed that declares the name, the program did not build, as in
+  `sigs.k8s.io/kustomize/api`.
+  <!-- claude/p2-promoted-field-depth-2: go2cs-gen StructTypeTemplate, FieldAccessGenerator, InheritedTypeTemplate; rows
+       PromotedShallowestSelection, BoxedForeignDefinedEmbed, ForeignDefinedEmbedNames. Of the library's 18,055 generated
+       files 14 lose an accessor that a method hides, and nothing else moves. P2 and account A's reviewer, 2026-12-23. -->
 - **An interface call reaches the method Go selects.** With `type T struct{ lib.A }`, where `lib.A` is an interface
   with an unexported `seal`, and your own `func (T) seal() string`, the library's `a.seal()` called your method; Go
   calls the one of the value in `lib.A`, since an unexported name belongs to its package. With
@@ -376,9 +385,9 @@ well-known modules.
 - **A package variable set from a multi-line string literal keeps the literal's indentation.** When the literal was an
   argument of a call that passes several results to another call (`var help = join(split(prefix + "..."))`), and the
   initializer had to wait for another variable, the spaces and tabs at the start of each line were dropped.
-- **`make` with a capacity below the length panics.** `make([]int, 5, 3)`, and a zero or negative capacity, now panic
-  with `makeslice: cap out of range`. One case remains: a capacity of exactly `-1` in a generic function that makes
-  its type parameter ([Known issues](../KnownIssues.md#generic-make-with-capacity-minus-one)).
+- **`make` with a capacity below the length panics.** `make([]int, n, c)` with `c` below `n`, a negative `c` included,
+  now panics with `makeslice: cap out of range`, as in Go. One case remains: a capacity of exactly `-1` in a generic
+  function that makes its type parameter ([Known issues](../KnownIssues.md#generic-make-with-capacity-minus-one)).
   <!-- golib slice.cs, the constructors a written capacity binds to; go2cs-gen ISliceTypeTemplate for a named slice; row
        MakeSlicePanicRange. -->
 - **An untyped rune or complex constant prints as Go prints it.** `next := first + 1`, for `const first = 'a'`, printed
@@ -1273,16 +1282,17 @@ does not build or behaves otherwise:
   converted `modernc.org/sqlite` takes about a fifth less time than with 1.26.11.1, and about a third less memory
   (measured on linux/amd64, under the JIT).
   <!-- C1's readings against the published 1.26.11.1, linux/amd64, JIT, COORD 2026-12-23: 47.4 s against 60.1 (-21%), and
-       467 MB against 688 (-32%). -->
+       467 MB against 688 (-32%); at 35cdde844d, five pairs, 49.8 s against 61.9 (-20%), and 471 MB against 676 (-30%). Go's
+       own program takes 0.32 s and 20 MB. -->
 - **A small program starts more slowly.** A program that prints two lines and ends takes about a fifth longer than with
   1.26.11.1, up to a tenth of a second more at each start (measured on linux/amd64 with four processors, under the JIT).
   A program that runs for minutes does not notice it; a command-line tool that is called often can. With one processor,
   as in a small container, setting `GoCallCountingDelayMs` to `runtime` wins back more than was lost; with four it
   changes nothing ([Tuning](../Tuning.md#start-up-or-steady-state-the-call-counting-delay)).
-  <!-- HELD SPEED 2: P1 looks for a part of it to win back (COORD, 2026-12-23); read it again before the release, or delete
-       this mark. C1's readings against the published 1.26.11.1, linux/amd64, JIT: 435 ms against 361 (+20%, 74 ms). C5's,
-       another box, 40 starts each, medians, 1.26.11.1 / dbcca8e098 / the same with the delay at runtime: 487 / 582 / 572 ms
-       with four CPUs, 610 / 750 / 549 ms on one (taskset). -->
+  <!-- Read at 35cdde844d (2026-12-23) against the published 1.26.11.1, linux/amd64, JIT: C1, 60 pairs, 440 ms against 366
+       (+20%, 74 ms, slower in 60 of 60); P1, 520 against 444 (+17%). H, windows/amd64, against 69fd4a1f5f: 27 ms more in 179
+       of 190 pairs. C5's, another box, 40 starts each, medians, 1.26.11.1 / dbcca8e098 / the same with the delay at
+       runtime: 487 / 582 / 572 ms with four CPUs, 610 / 750 / 549 ms on one (taskset). -->
 - **Taking the address of one slice element many times no longer slows down as it goes.** Each `&b[0]` converted to
   `unsafe.Pointer` was checked against every earlier one at that address, so gorilla/websocket's mask loop, which does
   this once per 8-byte word, slowed down as a message grew. Each one now costs the same (measured on windows/amd64).
@@ -1342,9 +1352,10 @@ does not build or behaves otherwise:
        COORD's ruling on the hop fork's milestone: a user-visible behaviour change owes one line here. -->
 - **Windows, macOS and Native AOT.** On Apple silicon the packages carry the `arm64` standard library, and
   `-platforms darwin/arm64` is a conversion target. On Windows, `syscall.NewCallback` takes callbacks of up to 16
-  arguments, also under Native AOT; a system call returns a float result and passes up to 42 arguments, and Control
-  Flow Guard checks its target; a program that handles `SIGTERM` receives it when its console closes. A Native AOT
-  publish leaves identical-method folding and native debug symbols off by default, so it publishes faster; set
+  arguments, also under Native AOT; a system call returns a float result and passes up to 42 arguments; a program that
+  handles `SIGTERM` receives it when its console closes. In a Native AOT program built with Control Flow Guard, a system
+  call's target is checked as the program's own calls are ([Limitations](../Limitations.md)). A Native AOT publish leaves
+  identical-method folding and native debug symbols off by default, so it publishes faster; set
   `IlcFoldIdenticalMethodBodies=true` or `NativeDebugSymbols=true` to have them back ([Tuning](../Tuning.md)).
   <!-- Train 19, merge 794356390d (D6); train 17, merge 195544727e (D2); train 20, merges 4385f03f0c
        (claude/p1-syscall-stack-block, SECURITY: CFG and the stack-block check), 23be375b13, 9a55ccbd4f, 3d7aa8fbf1
@@ -2061,6 +2072,11 @@ does not build or behaves otherwise:
        src/core/internal/abi (seven on lib/ and on each runtimes/<rid>), and the guard re-read CLEAN with them.
        Fold 4 (the account-A reviewer's NIT 3 on fold 3): the caller's remedy is the embed, not a rebuild, and the
        Breaks table carries the row. -->
+- **A promoted field that Go hides behind a method no longer has an accessor.** `text/template`'s `Template` has a method
+  `Name` and embeds a `parse.Tree` with a field `Name`; the C# struct showed both. The property is gone: call the method,
+  `t.Name()`, or read the tree's field through the embed, `t.Tree`. In the standard library this is the one public member.
+  <!-- claude/p2-promoted-field-depth-2; go2cs-gen StructTypeTemplate, OwnMethodNames; suppressed in
+       src/core/text/template/CompatibilitySuppressions.xml (one CP0002, the ApiCompat tool against 1.26.11.1, 2026-12-23). -->
 - **A named pointer type is a struct.** A Go defined pointer type, `type P *T`, converts to a C# struct over its
   `ж<T>` box, where it was a class. Its zero value is therefore `P`'s typed nil, never a C# `null`, and converted code
   tests it with `== nil`, as before. In the standard library the one public such type is `syscall.Pointer` on Windows,
@@ -2090,10 +2106,10 @@ does not build or behaves otherwise:
   <!-- 2026-12-21 (C1): claude/c1-unsafe-cast-store, the change itself 2d77b7b727. push-nuget's binary-compatibility
        guard compared all 362 packages of that seat's aot-smoke pack against 1.26.11.1 and named this one CP0002,
        now suppressed in src/core/sync/atomic/CompatibilitySuppressions.xml (COORD 2026-12-21T13:08:30Z). -->
-- **In C#, a capacity below the length panics.** `new slice<int>(5, 3)` panics as Go's `make([]int, 5, 3)` does, for a
-  zero or negative capacity too, and `make<slice<T>>(length, capacity)` follows the same rule. Leave the capacity out
-  to mean "the same as the length". C# code compiled against an earlier release that passes exactly `-1` changes only
-  when it is recompiled.
+- **In C#, a capacity below the length panics.** `new slice<int>(5, 3)` panics as Go's `make([]int, n, c)` does when
+  `c` is below `n`, a negative one included, and `make<slice<T>>(length, capacity)` follows the same rule. Leave the
+  capacity out to mean "the same as the length". C# code compiled against an earlier release that passes exactly `-1`
+  changes only when it is recompiled.
   <!-- golib slice.cs: a written capacity binds to a constructor of its own, hidden and tier 2 (COORD ruling,
        2026-12-22). Older binaries call the three-parameter constructor, which refuses every capacity below the length
        but -1, its default's value. -->
@@ -2379,7 +2395,7 @@ changes the announcement names.
 
 | Merge | Change |
 |---|---|
-| 4385f03f0c | A windows/amd64 system call goes through Go's calling shape: a float result is returned, up to 42 arguments pass, Control Flow Guard checks the target, and a call block that is not on the thread's stack is refused. |
+| 4385f03f0c | A windows/amd64 system call goes through Go's calling shape: a float result is returned, up to 42 arguments pass, a Native AOT program built with Control Flow Guard checks the target, and a call block that is not on the thread's stack is refused. |
 | 23be375b13, 9a55ccbd4f | `syscall.NewCallback` binds callbacks of 0 to 16 arguments, also under Native AOT. |
 | 787d62cafa | A program that handles `SIGTERM` gets Windows' grace period on console close, logoff or shutdown, and the signal is delivered. |
 | 3d7aa8fbf1 | A Native AOT publish turns identical-method folding off by default: it publishes several times faster, and the executable is larger. `IlcFoldIdenticalMethodBodies=true` restores it. |
@@ -2450,6 +2466,7 @@ changes the announcement names.
 | beec1e9f99 | A major-version package keeps its version in its namespace: `math/rand/v2` is `rand_package` in `go.math.rand.v2`. |
 | fb2526882a | `net/http/httptest`'s `ResponseRecorder.Result` loses its `ref` form. |
 | *C1's cast-store seat (claude/c1-unsafe-cast-store)* | `sync/atomic`'s `LoadPointer<T>(ж<ж<T>>)` returns `unsafe.Pointer`, where it returned `ж<T>`. |
+| *P2's embed seat (claude/p2-promoted-field-depth-2)* | A promoted field Go hides behind a method has no accessor: `text/template`'s `Template` loses the property `Name`. Call `t.Name()`. |
 | *SF1-NOTE1 (claude/g-sf1-note1-defgen)* | A promoted method Go hides behind a field of the same name is no longer generated: `internal/abi`'s `ArrayType`, `ChanType`, `MapType`, `PtrType` and `SliceType` lose `Elem`, `Len` and `Key`. Call through the embed (`x.Type.Elem()`). |
 | 9b71871b51 | A converted Go `internal` or vendored package's assembly records its root, and warning `GO2CS0022` names hand-written C# that uses one of its types from outside it. |
 | 11f0a5dde1, c7cba87148, 528c057cfa, 067cccd25e, b297ccaa5e, 93ba8fd1a3, b84fd81611 | The named-wrapper members, `Δrecord`, the `Δ` names, the numeric caster, `@new<T>()`, `text/template`'s accessors and the registry `Key`, each described in *Upgrading* above. |

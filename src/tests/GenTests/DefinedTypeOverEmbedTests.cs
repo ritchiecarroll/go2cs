@@ -307,7 +307,8 @@ public class DefinedTypeOverEmbedTests
         // Metadata carries Outer's promoted accessors, so the foreign route had forwarded `ref nint Hits` beside the
         // method XShadow declares with that name.
         Assert.IsFalse(shadow.Contains(" Hits => ref m_value.Hits;"), "XShadow's own method Hits shadows the promoted field Hits");
-        Assert.IsFalse(shadow.Contains("ᏑHits("), "a shadowed promoted field has no field-box reference either");
+        // The reference stays: a type defined over XShadow does not have the method, and reaches the field through it.
+        StringAssert.Contains(shadow, "ᏑHits(ref XShadow instance) => global::go.dtoelib_package.Outer.ᏑHits(ref instance.m_value);");
         StringAssert.Contains(shadow, " N => ref m_value.N;");
     }
 
