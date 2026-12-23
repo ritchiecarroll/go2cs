@@ -531,6 +531,11 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     /// </summary>
     public ж<Telem> at<Telem>(nint index)
     {
+        // An array of more elements than one span holds, over native memory (Go's *[1<<48]byte over a mapped file), has
+        // no view of the whole: its element is taken at its address. The type test is a constant for any other T.
+        if (typeof(T) == typeof(array<Telem>) && (object)this is NativeArrayBox<Telem> { IsWiderThanASpan: true } wide)
+            return wide.WideElement(index);
+
         IArray<Telem> array = (IArray<Telem>)arrayView(new TypedArrayViewCheck<Telem>());
 
         // Go's &p[i] through a pointer-to-array panics with runtime.boundsError, which recover() sees;
@@ -557,6 +562,10 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
 
     public ж<Telem> at<Telem>(ulong index)
     {
+        // As the signed form: no view of the whole exists.
+        if (typeof(T) == typeof(array<Telem>) && (object)this is NativeArrayBox<Telem> { IsWiderThanASpan: true } wide)
+            return index < (ulong)wide.Length ? wide.WideElement((nint)index) : throw RuntimeErrorPanic.IndexOutOfRange(index, wide.Length);
+
         IArray<Telem> array = (IArray<Telem>)arrayView(new TypedArrayViewCheck<Telem>());
 
         if (index >= (ulong)array.Length)
@@ -581,7 +590,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     /// </remarks>
     public ElementAddress<Telem> Ꮡelem<Telem>(nint index)
     {
-        if (typeof(T) == typeof(array<Telem>) && TryGetNativeArrayView(typeof(Telem)) is null)
+        if (typeof(T) == typeof(array<Telem>) && (object)this is not NativeArrayBox<Telem> && TryGetNativeArrayView(typeof(Telem)) is null)
         {
             array<Telem> storage = Unsafe.As<T, array<Telem>>(ref Value);
 
@@ -600,7 +609,7 @@ public abstract partial class ж<T> : ICorePointer<ж<T>, T>, IEquatable<ж<T>>,
     /// <inheritdoc cref="Ꮡelem{Telem}(nint)"/>
     public ElementAddress<Telem> Ꮡelem<Telem>(ulong index)
     {
-        if (typeof(T) == typeof(array<Telem>) && TryGetNativeArrayView(typeof(Telem)) is null)
+        if (typeof(T) == typeof(array<Telem>) && (object)this is not NativeArrayBox<Telem> && TryGetNativeArrayView(typeof(Telem)) is null)
         {
             array<Telem> storage = Unsafe.As<T, array<Telem>>(ref Value);
 
