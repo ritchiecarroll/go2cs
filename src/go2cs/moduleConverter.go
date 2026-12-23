@@ -1229,7 +1229,8 @@ func (m *ModuleConverter) generateRecurseBuildFiles() {
 // windows/amd64 is not handed on, since it is what the standard library builds with nothing named. A C# project of the
 // user's that references a converted one gets the library as transitive references of its own, without the properties;
 // MSBuild takes a project with and without them for two, and built each library twice at once into one folder. On
-// Windows every first build of such a project stopped there (CS2012, src/tests/CSharpConsumer, 4 of 4, 2026-12-23).
+// Windows most first builds of such a project stopped there (CS2012, src/tests/CSharpConsumer, 5 of 6; 0 of 5 without
+// the hand-down, 2026-12-23).
 func recurseTargetPlatformLines(targetPlatform string) []string {
 	flavour := corpusFlavourOf(corpusLattice(), targetPlatform)
 	goos, goarch := goosOfTarget(flavour), archOfTarget(flavour)
