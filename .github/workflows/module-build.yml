@@ -1,0 +1,155 @@
+# Module build (on demand): converts modules of the target atlas with `go2cs -recurse` and builds every package of each
+# one, or converts and runs their own Go tests, on hosted Linux runners, one job per module. It measures and reports; it
+# is never a gate. The work is src/tools/target-atlas/measure.sh (arm `build`) and testbatch.sh (arm `test`), at the
+# versions of src/tools/target-atlas/modules.tsv.
+#
+# A dispatch names the arm and the ranks. A push to the lane branch below that changes hosted.txt runs the lines of that
+# file, `<arm> <rank> <rank> ...`: GitHub accepts a dispatch only for a workflow file it already knows.
+name: Module build (on demand)
+
+on:
+  workflow_dispatch:
+    inputs:
+      arm:
+        description: 'build (convert and compile) or test (convert and run the module''s own Go tests)'
+        type: choice
+        options: [build, test]
+        default: build
+      ranks:
+        description: 'Ranks of src/tools/target-atlas/modules.tsv, separated by spaces, e.g. "5 6 11"'
+        type: string
+        required: true
+  push:
+    branches: [claude/p5-module-build]
+    paths: [src/tools/target-atlas/hosted.txt]
+
+permissions:
+  contents: read
+
+env:
+  MSBUILDDISABLENODEREUSE: '1'
+  DOTNET_NOLOGO: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 'true'
+  GOTOOLCHAIN: local
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: m
+        shell: python3 -I {0}
+        env:
+          ARM: ${{ inputs.arm }}
+          RANKS: ${{ inputs.ranks }}
+        run: |
+          import json, os
+          mods = {}
+          for l in open('src/tools/target-atlas/modules.tsv', encoding='utf-8'):
+              f = l.rstrip('\n').split('\t')
+              if f[0].isdigit():
+                  mods[f[0]] = f
+          if os.environ.get('RANKS'):
+              lines = [os.environ['ARM'] + ' ' + os.environ['RANKS']]
+          else:
+              lines = open('src/tools/target-atlas/hosted.txt', encoding='utf-8').read().splitlines()
+          jobs = []
+          for l in lines:
+              w = l.split('#')[0].split()
+              if not w:
+                  continue
+              if w[0] not in ('build', 'test'):
+                  raise SystemExit(f'unknown arm {w[0]!r}')
+              for r in w[1:]:
+                  jobs.append({'arm': w[0], 'rank': int(r), 'module': mods[r][1], 'version': mods[r][2]})
+          print(json.dumps(jobs, indent=1))
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              f.write('matrix=' + json.dumps({'include': jobs}) + '\n')
+
+  module:
+    needs: plan
+    name: ${{ matrix.arm }} ${{ matrix.rank }} ${{ matrix.module }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.26.12'
+          check-latest: false
+          cache: false
+      - uses: actions/setup-dotnet@v5
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Disk
+        run: |
+          df -h / /mnt || true
+          sudo rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL
+          work=$HOME/atlas
+          if [ "$(df -Pm /mnt | awk 'NR==2{print $4}')" -gt "$(df -Pm / | awk 'NR==2{print $4}')" ]; then work=/mnt/atlas; fi
+          sudo mkdir -p "$work"; sudo chown "$USER" "$work"; echo "WORK=$work" >> "$GITHUB_ENV"
+          # The compilers of k8s.io/api's closure together need more than the runner's 16 GB, and a runner out of memory is
+          # lost with its log (run 51111756464). Swap keeps it, and two of the largest build two projects at a time.
+          sudo fallocate -l 20G "$work/swap" && sudo chmod 600 "$work/swap" && sudo mkswap "$work/swap" > /dev/null && sudo swapon "$work/swap"
+          case "${{ matrix.rank }}" in 5|21|25) echo "DOTNET_PROCESSOR_COUNT=2" >> "$GITHUB_ENV" ;; esac
+          df -h /  "$work"; nproc; free -m; go version; dotnet --version
+
+      - name: Convert and build, or convert and test
+        env:
+          RANK: ${{ matrix.rank }}
+          ARM: ${{ matrix.arm }}
+          ATLAS_MODULE_CAP_S: '19800'
+          ATLAS_LONG_CAP_S: '19800'
+          ATLAS_TEST_CAP_S: '19800'
+          # A hosted runner is slow, and k8s.io/api's compatibility test runs longer than the converter's own 2 minutes.
+          # gin waits 15 minutes for one test, and has 170 after it.
+          ATLAS_TEST_TIMEOUT: '60m'
+        run: |
+          here=src/tools/target-atlas
+          (cd src/go2cs && go build -o "$WORK/go2cs" .)
+          script=measure.sh; [ "$ARM" = test ] && script=testbatch.sh
+          bash $here/$script $here/modules.tsv "$RANK" "$RANK" "$WORK/go2cs" "$PWD/src" "$WORK/w" "$WORK/row.tsv"
+          df -h "$WORK"
+
+      - name: Reading
+        if: always()
+        env:
+          RANK: ${{ matrix.rank }}
+          MOD: ${{ matrix.module }}
+          VER: ${{ matrix.version }}
+        run: |
+          out=$WORK/reading.txt
+          {
+            git rev-parse HEAD; cat "$WORK/row.tsv"
+            l=$WORK/w/logs/$RANK
+            if [ -f "$l/build.log" ]; then
+              d=$(go mod download -json "$MOD@$VER" | python3 -I -c 'import json,sys;print(json.load(sys.stdin)["Dir"])')
+              echo "go packages in the module (GOOS=linux): $(cd "$d" && GOFLAGS=-mod=mod go list -e ./... 2>/dev/null | wc -l)"
+              echo "own projects that did not build:"; awk -F'\t' '$2==0{print "  " $1 " " $3}' "$l/projects.tsv"
+              echo "distinct errors:"
+              grep -E ': error ' "$l/build.log" | sed -E 's/ \[[^]]*\]$//; s/^ +//' | sed "s#$WORK/w/m/out/##g; s#$PWD/##g" | sort -u > "$l/errors.txt"
+              wc -l < "$l/errors.txt"; head -n 300 "$l/errors.txt" | cut -c1-600
+            fi
+            [ -f "$WORK/w/roots/$RANK.txt" ] && head -n 200 "$WORK/w/roots/$RANK.txt" | cut -c1-400
+          } > "$out" 2>&1
+          cat "$out"; { echo '```'; head -c 60000 "$out"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: ${{ matrix.arm }}-${{ matrix.rank }}
+          path: |
+            ${{ env.WORK }}/reading.txt
+            ${{ env.WORK }}/row.tsv
+            ${{ env.WORK }}/w/logs
+            ${{ env.WORK }}/w/roots
