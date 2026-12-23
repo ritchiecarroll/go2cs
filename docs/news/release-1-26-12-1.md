@@ -29,6 +29,20 @@ Unless an entry says otherwise, what it describes was so in go2cs 1.26.11.1, the
 ones. Wrong results come first: programs that converted, built and ran, and gave another answer than Go with no error. Convert a program again with this release to get the corrected code; the fixes that are in the libraries arrive
 with the 1.26.12.1 packages.
 
+**Check these first.**
+
+- **A deferred function that reads a named result, or anything that reads one after `return x`, could see an old
+  value.** No error was reported ([the shape](#a-deferred-function-sees-the-results)).
+- **A `recover` could be lost, and a panic that Go lets continue could be stopped.** It concerns a deferred func value
+  of a defined type, and programs built with optimization ([the shapes](#a-recover-follows-gos-rule)).
+- **`google.golang.org/protobuf` converts, builds and runs**, also when several goroutines marshal one message while
+  memory is collected ([more](#protobuf-reads-and-writes-its-messages)).
+- **`github.com/json-iterator/go` converts, builds and runs with reflect2 as its authors publish it**
+  ([more](#json-iterator-and-go-toml-run)).
+
+<!-- HELD MODULES: P5 confirms the two numbers at 65e2f23e4c; without that, delete this comment. The sentence: "Of the 25 most
+     used Go modules, 24 build whole, and 98 percent of their own tests give Go's answer (measured on Linux)." -->
+
 The standard library is converted from Go 1.26.12, Go's December 2026 security release
 ([below](#the-standard-library-the-runtime-and-platforms)).
 
@@ -44,9 +58,9 @@ Much of this list comes from comparing generated programs with Go, statement by 
 copies, pointers, assignments, methods and generics. The rest comes from Go's own test programs and from converting
 well-known modules.
 
-- **A deferred function that reads a named result sees the value `return` set.** It read the value the result had at the
-  `defer` statement, so a log line, a check or a cleanup in a deferred function could act on the wrong value. Many
-  programs have this form:
+- <a id="a-deferred-function-sees-the-results"></a>**A deferred function that reads a named result sees the value
+  `return` set.** It read the value the result had at the `defer` statement, so a log line, a check or a cleanup in a
+  deferred function could act on the wrong value. Many programs have this form:
 
   <!-- illustration: the shape of rows NamedResultReadByDefer and NamedResultReadAfterReturn -->
   ```go
@@ -61,9 +75,28 @@ well-known modules.
   `if err != nil { f.Close() }` did not run when a later `return nil, errors.New("too big")` set `err`. In a function
   without `defer`, a result of any type had the wrong value in a function literal called after the return, such as one
   given to `t.Cleanup` or started with `go`, and through a pointer to the result.
-  <!-- Train 39, merge 302037ed1f (row 204) and claude/c5-hidden-writes; rows NamedResultReadByDefer and
+  <!-- Train 39, merges 302037ed1f (row 204) and bb7f300737 (row 240); rows NamedResultReadByDefer and
        NamedResultReadAfterReturn. The published 1.26.11.1 gives the same wrong results (probes w1defer and x2, and the
        second row, linux, 2026-12-22); the err form was found in internal/fuzz's sharedMemTempFile. -->
+- <a id="a-recover-follows-gos-rule"></a>**A `recover` works in the deferred function and nowhere else, as in Go.** With
+  `type hook func()`, a deferred func value of that type lost its `recover`, and the panic ended the program:
+
+  <!-- illustration: the shape of row RecoverThroughFuncValue -->
+  ```go
+  func run(f hook) {
+      defer f() // f calls recover: it read nil here, and the panic went on
+      panic("boom")
+  }
+  ```
+
+  The same held for a func value with a result, `defer f()` with `f` a `func() int`, and for `defer recover()` inside a
+  deferred function. The opposite happened in code built with optimization, as a Release build that has run for a while or a
+  Native AOT program: in `defer func() { f() }()`, a `recover` in `f` stopped the panic, where Go lets it go on.
+  Known issues has two rarer forms that still differ:
+  [one that stops the panic](../KnownIssues.md#a-recover-in-a-literal-passed-to-a-deferred-literal-can-stop-the-panic), and
+  [one that loses the `recover`](../KnownIssues.md#a-deferred-func-value-can-lose-its-recover).
+  <!-- Train 39, merge 4fab9d802e (row 238); row RecoverThroughFuncValue. The published 1.26.11.1 gives both wrong results
+       (that row in Debug and with DOTNET_TieredCompilation=0 in Release, linux, 2026-12-23). -->
 - **Arrays are copied where Go copies them.** With `m` a `map[string][2]int`, `if v, ok := m[k]; ok { v[0] = 9 }` wrote
   into the map, and so did a generic cache whose `Get` returns `v, ok`. A map element, a slice element and a pointer
   target that hold an array now take the value in place or as a copy, as Go does: after `m[k] = arr`, a change to `arr`
@@ -165,12 +198,6 @@ well-known modules.
   a copy. `Count += 2` did not build.
   <!-- Train 39, merges e908209f02 (row 205) and 21a8fa2709 (row 220); row DotImportVariableAssign. The published 1.26.11.1 loses the store too (probe t2dot,
        linux, 2026-12-22). -->
-- **A value of a `~bool` type parameter compares as Go compares it.** With `type flag bool` and
-  `func isTrue[T ~bool](v T) bool { return v == true }`, `isTrue(flag(true))` was false, and a `switch` over such a
-  value took no case. `if v`, `!v`, `&&`, `||`, constants and conversions on such a parameter did not build.
-  <!-- src/go2cs/boolTypeParam.go; golib BoolToType, TypeToBool, IGoBoolWrapper; go2cs-gen InheritedTypeTemplate; behavioral
-       row BoolTypeParam; the Known issues entry moved to Issues in older versions. Go's
-       test/typeparam/issue54537.go is the same as Go now. -->
 - **A recovered run-time error is an `error` in a program that imports little.** In a program that imports nothing, or
   only packages such as `math` or `unicode/utf8`, `err, ok := recover().(error)` answered false for an index out of
   range, a nil dereference and every other run-time error, and `recover()` after `panic(nil)` gave nil. An unhashable
@@ -240,12 +267,24 @@ well-known modules.
   <!-- src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs EmitCrossPackage; behavioral test
        EmbeddedGenericPromotion (generic_struct.go, repeated_embed.go) and XpkgPromotedMethodSet (levels.go); GenTests
        CrossPackagePromotedForwarderTests. COORD 20261222T052906Z. -->
+- **An interface call reaches the method Go selects.** With `type T struct{ lib.A }`, where `lib.A` is an interface
+  with an unexported `seal`, and your own `func (T) seal() string`, the library's `a.seal()` called your method; Go
+  calls the one of the value in `lib.A`, since an unexported name belongs to its package. With
+  `type T struct{ lib.M; lib.A }`, where `lib.M` itself embeds `lib.A`, a `*T` in a `lib.A` called the method one
+  level too deep.
+  <!-- embeddedInterfaceMethodNeedsRecord (foreignUnexportedPromotionRefusal.go); go2cs-gen ForeignPromotions.Find and
+       StructTypeTemplate.UnexportedElsewhere. Behavioral row UnexportedNameIdentity. COORD, 2026-12-22. -->
+  <!-- go2cs-gen ImplementGenerator.GoSelectedEmbed. Behavioral row CrossPackageInterfaceDepth. COORD, 2026-12-22. -->
 - **A method that two embedded types both have is promoted from neither, as in Go.** With
   `type T struct{ C; Decoder }`, where `Decoder` is an interface and `C` has its `Decode` too, `any(T{}).(Decoder)`
   succeeded where Go's fails, and `fmt` could print through a `String` that Go does not find. Calls written in the
-  program were always right.
+  program were always right. The rule holds through a type defined over such a struct (`type Over Two`), and for a
+  field that is as deep as the method.
   <!-- go2cs-gen StructTypeTemplate, m_interfaceMethods; GenTests EmbeddedInterfaceTieTests, behavioral row
        PromotedForeignDepth (ifacetie.go). R's random programs, COORD 20261222T141050Z. -->
+  <!-- converter definedTypeTiedPromotions.go, go2cs-gen GoMethodHosts.RankedMethods and StructTypeTemplate; behavioral row
+       PromotedForeignDepth (definedtie.go). R's random programs, COORD 20261222T195115Z. -->
+  <!-- go2cs-gen StructTypeTemplate, DefinedOver; row PromotedForeignDepth (definedtie.go). R's random programs. -->
 - **`==` and map keys see a struct as Go does.** For `type T struct{ a int; _ int }`, `T{1, 7} == T{1, 8}` was false
   and the two were two map keys; a blank field now counts in neither, and printing `T{1, 7}` gives `{1 0}`, because
   the value a literal gives a blank field is evaluated and dropped. Two functions that both return
@@ -534,17 +573,25 @@ These are for code that uses `reflect` or `unsafe`. Most of them gave another an
   right.
   <!-- src/core/golib: IArray.WindowLow, PinnedBuffer.OfWindow and WindowPointer, and the readers of the pin; behavioral
        row ArrayWindowAddress and GolibTests ArrayWindowAddressTests. COORD's finding, 2026-12-21. -->
-- **`google.golang.org/protobuf` reads and writes its messages.** Marshalling, sizing or merging a message with a
-  repeated field or an optional enum panicked, and `reflect/protodesc` could not start. protobuf reads the first word
-  of a slice as a pointer, a `*Enum` field as `**int32` and a `[]*Msg` field as a slice of pointers. These work now,
-  and a store that cannot work is warned about at the conversion
+- <a id="protobuf-reads-and-writes-its-messages"></a>**`google.golang.org/protobuf` reads and writes its messages.**
+  Marshalling, sizing or merging a message with a repeated field or an optional enum panicked, and `reflect/protodesc`
+  could not start. protobuf reads the first word of a slice as a pointer, a `*Enum` field as `**int32` and a `[]*Msg`
+  field as a slice of pointers. These work now, and a store that cannot work is warned about at the conversion
   ([Known issues](../KnownIssues.md#a-few-stores-through-a-pointer-field-read-as-another-pointer-type-are-lost)).
-  Several goroutines can marshal one message: a field read by its offset could panic with a nil dereference when
-  another pointer to the same struct had just been collected.
+  Several goroutines can marshal one message while memory is collected, and a message held by value in a struct keeps
+  its message, list and map fields under reflection, so `proto.Equal` and `protojson` see them.
   <!-- golib PointerWordViews.cs, unsafe.cs OfWordValue; converter headerStore.go. Behavioral row PointerFieldWords; GolibTests
        PointerFieldWordTests; converter TestPointerWordStoresCommit. protobuf's own tests: P5's hosted run. -->
   <!-- golib ManagedPointerTokens.IsTokenArithmetic, Resolve, CarriedAt. GolibTests TokenOwnerTests; behavioral row
        TokenOwnerUnderCollection. Found by P5's run of protobuf's TestParallelMarshalMixed. -->
+  <!-- Messages held by value: train 39, merge fd81780db4 (row 245); behavioral test NewAtFirstField. A program over structpb,
+       eight goroutines that clone, marshal and compare under collection, gives Go's output at 65e2f23e4c; with the
+       published 1.26.11.1 it did not convert (linux, 2026-12-23). -->
+- **`reflect.Copy` between overlapping parts of one slice keeps every element.** `reflect.Copy(s[1:], s)`, through
+  `reflect.ValueOf`, repeated the first element. `reflect.MakeMap` of a map whose values are arrays keeps the arrays'
+  length in its type.
+  <!-- claude/p6-reflect2-as-published, train 39, merge ea9e72757e (row 239). The published 1.26.11.1 gives [1 1 1 1] and
+       map[string][]int (probe rcopy, linux, 2026-12-23). -->
 - **`reflect.NewAt` of a nil pointer is a nil pointer.** It answered a pointer to a new zero value, so protobuf's
   `proto.Clone` of a nil message gave an empty one.
   <!-- claude/p5-newat-nil, train 39, merge 9ea0cfcc80 (row 208); behavioral test ReflectNewAtField. protobuf v1.36.12's own
@@ -580,9 +627,9 @@ These are for code that uses `reflect` or `unsafe`. Most of them gave another an
        ConversionStrategies-Reference/pointers.md, "A DEFINED type over a struct takes the properties of the
        struct beneath". -->
 - **An interface can be read as Go's two words.** `(*eface)(unsafe.Pointer(&i))` gives the type word `reflect` hands
-  out and the data word, and a header written back whole rebuilds the interface, as protobuf and reflect2 do. A
-  pointer cast to a defined type over its first field, `(*messageState)(unsafe.Pointer(m))`, views that field, and
-  casts back to the same pointer.
+  out and the data word, and a header written back rebuilds the interface, whole or one word at a time
+  (`e.rtype = r; e.data = d`), as protobuf and reflect2 do. A pointer cast to a defined type over its first field,
+  `(*messageState)(unsafe.Pointer(m))`, views that field, and casts back to the same pointer.
   [Known issues](../KnownIssues.md#an-interfaces-type-and-data-words-through-unsafe-have-four-limits) lists four
   limits.
   <!-- 2026-12-06 (G): claude/g-iface-header-box, COORD ruling (protobuf option 1, golib intrinsics, plus one
@@ -682,7 +729,7 @@ group, which go2cs refuses by name.
   <!-- src/go2cs/shapeWitness.go shapeWitnessMakesContainer, shapeWitnessValuePair.go, nonSelfConstraintProxyFuncValue.go
        funcValueForeignValue; behavioral row ForeignValueSlice. COORD 20261222T172813Z. -->
   <!-- src/go2cs/foreignGenericValueCall.go; behavioral rows ForeignValueConstraintBody and ForeignValueTypeConstraint
-       (lib/unsafe.go). COORD 20261222T160347Z and 20261222T200308Z. -->
+       (lib/unsafe.go, lib/dot.go, lib/renamed.go, lib/mid). COORD 20261222T160347Z and 20261222T200308Z. -->
 - **A type parameter constrained by a slice, a map, a pointer or a number converts in more places.** `[S ~[]Shape]` with
   the package's own `Shape`, a composite literal of a type parameter's type, `m["x"]["n"]++` on a type parameter over a
   nested map, and a constant given to a type parameter that admits complex numbers, as in samber/lo's `Sum`, all
@@ -808,6 +855,21 @@ group, which go2cs refuses by name.
   <!-- definedTypePromotedForwarders.go; behavioral row ForeignGenericInstantiations, which also holds two instantiations
        of another package's generic struct as one interface (cured by the Ordinal of claude/p1-generic-constraint-forms
        and the forwarders of claude/p2-generic-struct-foreign-methods). P3's verdict 20261222T190720Z, 1 to 3. -->
+- **A type parameter constrained by `~bool` works**: comparisons, `if v`, `!v`, `&&`, `||`, a `switch`, constants and
+  conversions.
+  <!-- src/go2cs/boolTypeParam.go; golib BoolToType, TypeToBool, IGoBoolWrapper; go2cs-gen InheritedTypeTemplate; behavioral
+       row BoolTypeParam; the Known issues entry moved to Issues in older versions. Go's
+       test/typeparam/issue54537.go is the same as Go now. -->
+- **Names that Go predeclares can be used for your own things in more places**: a type parameter (`[string any]`), a
+  local variable named `nil`, and the variable of a type switch. A method whose name starts with a letter that has no
+  case, as in Chinese, is unexported as in Go, and builds.
+  ([two forms still do not build](../KnownIssues.md#a-type-named-error-or-string-can-fail-to-build)).
+  <!-- Train 39, merge b77d7385a1 (row 227). -->
+- **A `:=` of several values may give a pointer parameter a new pointer.** `n, depth := n.next, 0`, with `n` a
+  parameter or the receiver, did not build (CS0029). With a parameter that points to an interface it built, and wrote
+  into the caller's variable.
+  <!-- Train 39, merge bb7f300737 (row 240); row PointerParamDefinedAgain. The published 1.26.11.1 does the same (probes
+       p1redef and p2redef, linux, 2026-12-22). -->
 - **A method expression of a type written in place converts**: `interface{ m(string) }.m`, which was refused, and
   `struct{ T }.m`, where the method comes from an embedded type.
   <!-- src/go2cs/convSelectorExpr.go; behavioral row MethodExprInPlaceType. Go's test/method4.go, method7.go and
@@ -976,27 +1038,29 @@ group, which go2cs refuses by name.
 
 **Modules.**
 
-- **json-iterator's `Marshal` and go-toml's `Unmarshal` run.** reflect2 reads a slice through `unsafe.Pointer` as its
-  own slice header, and `github.com/pelletier/go-toml/v2` steps between the nodes of its parse tree by pointer
-  arithmetic; both used to stop by name.
+- <a id="json-iterator-and-go-toml-run"></a>**json-iterator and go-toml run.** `github.com/json-iterator/go` reaches
+  every type through `github.com/modern-go/reflect2`, which calls into Go's runtime and reads slices and interfaces as
+  raw words. Both convert as published, with no copy and no `replace` line, and `Marshal` and `Unmarshal` give Go's
+  results, for slices and `jsoniter.RawMessage` too. `github.com/pelletier/go-toml/v2` steps between the nodes of its
+  parse tree by pointer arithmetic, and runs too.
+  <!-- reflect.GoLinknameUnsafeNewArray and GoLinknameTypedslicecopy; InterfaceHeaderBox.OnHeaderFieldStore and
+       headerStore.go's field commits; the size-equal pun over references. Behavioral row ReflectSliceLinknamePull.
+       COORD 20261221T231114Z. -->
   <!-- golib SliceHeaderBox, reached from unsafe.To's three entrances (SliceHeaderViews); GolibTests
        SliceHeaderViewTests and the AtlasNamedRefusals row's slice line, now served. COORD 20261212T164831Z, T35. -->
   <!-- golib ж.ElementStorage, the interior pun and the interface words view; the linkname forward to
        reflect.GoLinknameTypedmemmove. Rows UnsafeInteriorReach, ReflectTypedmemmovePull and AtlasNamedRefusals.
        COORD's C45 seats of 2026-12-10 (owner yes on go-toml), T34. -->
-- **github.com/json-iterator/go converts with a copy of its reflect2 dependency that go2cs carries.**
-  github.com/modern-go/reflect2 reaches into Go's runtime through `//go:linkname`. go2cs connects some of those calls
-  to package `reflect`; any other, such as the one that allocates a slice's array, stops the program. The repository
-  now holds reflect2 v1.0.2 with those calls written over package `reflect`, at
-  `src/forks/github.com/modern-go/reflect2@v1.0.2`. A module that depends on reflect2 converts
-  with `replace github.com/modern-go/reflect2 => <go2cs clone>/src/forks/github.com/modern-go/reflect2@v1.0.2` in its
-  `go.mod`. Under Go, json-iterator's own tests give the same results with the copy as with the original. The copy's
-  `LikePtr` answers false for maps, chans, funcs, and structs and arrays holding a single one of those or a pointer;
-  its `FORK.md` lists the difference.
   <!-- T32 seat claude/i9-reflect2-fork (i9), cut on master 63c6e07e88: the fork's FORK.md, identity/check.sh (110
        lines, differing only on the six LikePtr lines until the interface model moves to InterfaceHeaderBox, T31 seat
        6) and json-iterator v1.1.12's suite under Go 1.26.11 (1287 tests, the same verdict for each, original vs fork).
        COORD rulings 2026-12-07: NEWS in this block (b); LikePtr stays printed, parity never exclude. -->
+- **`google.golang.org/grpc` builds in two more places**: its health package, where a function literal returns the
+  results of a call with other result types, and its xds client, where two imported packages named `status` each keep
+  their own type.
+  <!-- src/go2cs/convFuncLit.go forwardedTupleDiffers; behavioral test FuncLiteralDeclaredResultIface. -->
+  <!-- src/go2cs/importOperations.go markAliasKeysOfUnpublishedTypes; TestTypeKeepsItsPackageBesideASameNamedAlias. Found
+       in go-control-plane's discovery service, which grpc's xds client reads. -->
 - **A package below a command's directory, and a package at a module's root named unlike the module, build.** A module
   may keep packages under a command, as client_golang keeps `examples/middleware/httpmiddleware`; such a package is
   now named by its import path. Reconverting an earlier conversion writes the new project file beside the old one,
@@ -1013,9 +1077,13 @@ group, which go2cs refuses by name.
   <!-- testConversion.go writeExternalVariantMetadata; TestShapeWitnessRecompiledExternalSuiteDeclaresItsFamilyInTheTestClass. -->
 - **A module's converted tests start and end as Go's do** (`go2cs -tests`). A package that a test file imports for its
   side effects is initialized before the test file's variables, and a goroutine that logs after its test has ended no
-  longer ends the whole run while other tests run.
+  longer ends the whole run while other tests run. An `init` function that starts a goroutine and waits for it
+  returns.
   <!-- src/go2cs/testConversion.go testHostImportInits; converter tests TestTestHostInitializesTheTestFilesImportsFirst
        and ...Runs. protobuf v1.36.12's own tests, 2026-12-22. -->
+  <!-- src/core/golib/builtin.PackageInit.cs initPackages; src/go2cs/testConversion.go writeTestHost,
+       withProductionInit; converter test TestTestHostInitializesTheTestFilesImportsFirstRuns (packages waits and
+       asks). github.com/prometheus/client_golang's own tests, 2026-12-22. -->
   <!-- claude/p5-newat-nil, train 39, merge 9ea0cfcc80 (row 208); GolibTests LogAfterCompleteTests. gin v1.12.0's own
        tests, 2026-12-22. -->
 - **A package with its own struct named like another package's struct can pass the other one as an interface**, as
@@ -1196,6 +1264,9 @@ does not build or behaves otherwise:
        allocation about 53 KB lower per run." Start-up: train 1, merge 2506d6d48f (claude/p5-b3-a1-keys ec60592f47,
        golib 0a59f08ab1), docs/phase4/DATA-startup-method-sets-a1.md: BigAst wall -297 ms paired median, 30/30 faster
        (cloud linux/amd64, 4 vCPU, JIT). -->
+<!-- HELD SPEED 1 (C1 measures it against the published 1.26.11.1): converted SQLite's speed. No reading, no sentence. -->
+<!-- HELD SPEED 2 (C1 measures it against the published 1.26.11.1): how long a program takes to start. No reading, no
+     sentence. -->
 
 ### The standard library, the runtime and platforms
 
@@ -1586,10 +1657,9 @@ does not build or behaves otherwise:
   ([Known issues](../KnownIssues.md#under-native-aot-reflectmakefunc-panics-for-a-func-type-that-only-reflectfuncof-built)).
   <!-- Seat P5-AOT-FUNCOF-UNDECLARED (COORD 20261210T083516Z), branch claude/p5-aot-funcof; the Known issues entry
        carries the measurement. -->
-- **json-iterator needs go2cs's copy of reflect2 to decode into a slice.** With the original reflect2,
-  `github.com/json-iterator/go`'s `Unmarshal` into a slice ends the program, and `Marshal` of a `jsoniter.RawMessage`
-  field panics by name. A `replace` line in `go.mod` that names the copy in the go2cs repository gives Go's results for
-  both ([Known issues](../KnownIssues.md#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal)).
+- **`TypeByName` of `github.com/modern-go/reflect2` finds no type.** It and `TypeByPackageName` return nil for every
+  name. json-iterator, which uses reflect2 for every type, does not need them
+  ([Known issues](../KnownIssues.md#go-toml-json-iterator-and-reflect2-stop-with-a-named-refusal)).
   <!-- 2026-12-21, P6 (claude/p6-dot5-docs-accuracy): reworded from "stops with a named refusal on pointer fields and
        slices, and a map ends the program", which trains 34 to 39 cured. 54 cases on the T39 union; the entry has them. -->
   <!-- 2026-12-12, P5: narrowed by the T34 C45 line above. go-toml's Unmarshal, json-iterator's int and
@@ -1932,9 +2002,9 @@ does not build or behaves otherwise:
   tests it with `== nil`, as before. In the standard library the one public such type is `syscall.Pointer` on Windows,
   a class in 1.26.11.1 and a value type now, so a binary compiled against 1.26.11.1 that uses it must be rebuilt; C#
   written by hand that tests one against `null` writes `== nil` instead. One behavior moves with it, under Native AOT
-  only: `reflect.New` of an `ArrayOf` type, `MakeSlice`, `MakeMap` and `MakeChan` exit with status 2 for a type built
-  at run time over a named pointer element, where they ran before, because a struct element needs its own compiled
-  instantiation
+  only: `reflect.New` of an `ArrayOf` type, `MakeSlice`, `MakeMap` and `MakeChan` panic, with a text that `recover`
+  can catch, for a type built at run time over a named pointer element, where they ran before, because a struct
+  element needs its own compiled instantiation
   ([Known issues](../KnownIssues.md#under-native-aot-reflect-new-makechan-and-makemap-can-exit-for-a-type-built-at-run-time)).
   <!-- Measured by the probe src/tests/GolibTests/testdata/aotprobe-definedptr, win-x64: at 918ef457b3 all twelve
        cases print go's line; at the seat 0b8b1f2541 cases 1-6 and 12 exit 2. -->
@@ -2048,7 +2118,7 @@ changes the announcement names.
 | a6414e67b6 | A variable declared inside a loop made with a backward `goto` is new on each pass. |
 | 237fc3c8e6 | A deferred method call uses the receiver it had at the `defer` statement. |
 | e908209f02 | An assignment to a variable of a dot-imported package stores in it. |
-| 302037ed1f, *claude/c5-hidden-writes* | A function literal that reads a named result, deferred or called after the return, sees the value `return` gave it. |
+| 302037ed1f, bb7f300737 | A function literal that reads a named result, deferred or called after the return, sees the value `return` gave it. |
 | b80c25c32f | `defer c.Close()` and `go c.Close()` on a nil interface panic at the statement. |
 | 44f7b56ce1 | `defer recover()` inside a deferred function, a range that assigns an enclosing range's variable, and a promoted pointer method through a nil embedded pointer behave as in Go. |
 | 8070f37a3e, 1aaea19d08, 931429937b | A type assertion asks for the exact type: an array's length, a func type's results, a channel's direction and an anonymous struct's field types count. |
@@ -2073,6 +2143,10 @@ changes the announcement names.
 | 02d019da22 | A value of a `~bool` type parameter compares, switches and converts as in Go; constants of different kinds build in one expression. |
 | 3c23e44ea7 | A type declared in a generic function is its own type for each instantiation; run-time errors recover as errors in a program without package `runtime`; methods named `_`, and a method expression of a type written in place. |
 | 3d41462be4 | A waiting system call on Linux and macOS stores only the records it wrote. |
+| 4fab9d802e | `recover` works in the deferred function alone: a func value of a defined type keeps it, and optimized code does not recover where Go does not. |
+| d006622051 | Another package's unexported method is not replaced by one's own of the same name; a pointer in an interface calls the shallower embed's method. |
+| de94fd08b4 | A type embedded twice at different depths gives an interface the nearer one's method. |
+| 2469351814 | A name that two embeds tie for stays ambiguous through a defined type, and another package's defined type ranks its fields at their own depth. |
 
 ### `reflect` and `unsafe`
 
@@ -2103,6 +2177,8 @@ changes the announcement names.
 | 9ea0cfcc80 | `reflect.NewAt` of a nil pointer is nil; a log after a finished test no longer ends the run. |
 | f139b583d3 | A struct found by an offset is found while any pointer to it lives. |
 | df35d1e67d | Two more stores through a slice or string header that would be lost are warned about. |
+| ea9e72757e | json-iterator runs over reflect2 as published; one word of an interface's header can be stored alone; `reflect.Copy` of overlapping slices. |
+| fd81780db4 | `reflect.NewAt` finds the variable a carried pointer came from, so protobuf messages held by value keep their fields. |
 
 ### Go's order of evaluation
 
@@ -2152,6 +2228,7 @@ changes the announcement names.
 | 87e087af87 | A generic type defined over a struct satisfies the interfaces its embedded fields give it. |
 | 57599d4ac8 | Another package's generic function that reads its value through `unsafe` gets the value. |
 | 5227d3cf62 | A map of another package's type in a defined slice keeps its name inside a generic type or a func type. |
+| 97d9d94305 | A value handed on to a generic that uses `unsafe` and to one that does not; `unsafe` dot-imported or renamed. |
 
 ### Code that failed to compile
 
@@ -2198,6 +2275,10 @@ changes the announcement names.
 | a1a01918bd | A defined slice of maps that hold another package's type builds, and so does a field named as its struct. |
 | 88fba2c6b9 | A method that a struct promotes from another package's type is written once, where a second embedded struct made it twice. |
 | 2f33d3e550 | A package whose only tests are an external package with a generic test function builds. |
+| b77d7385a1 | Type parameters, locals and type switch variables named like a predeclared name; a name whose first letter has no case is unexported. |
+| bb7f300737 | A `:=` of several values can give a pointer parameter a new pointer. |
+| d9da54f604 | A function literal that returns a call's results states its declared result types. |
+| 1476c85aa1 | Two imported packages with one name each keep their own types. |
 
 ### Code that reads closer to Go
 
@@ -2283,6 +2364,9 @@ changes the announcement names.
 | 420fce465c | Message headers and lists of buffers cross to the Linux kernel. |
 | 356530b875 | A module's converted tests initialize the packages their files import before the test variables. |
 | 71e6bd394c | Helpers of the runtime libraries that converted code alone uses are hidden from C# editors. |
+| 4f2beb7e57 | A module's converted tests run a package's `init` that starts a goroutine and waits for it. |
+| 2bd9290173 | A captured variable that nothing writes again needs no temporary in the converted code. |
+| 47995ca819 | A single package converted outside the repository takes `GoTwinsFor` and the Native AOT defaults, as a module does. |
 
 ### Breaks
 
