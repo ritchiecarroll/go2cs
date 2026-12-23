@@ -1,0 +1,45 @@
+args|nogo|Go's own run needs command-line arguments.
+cmp|nogo|Its module name meets the standard package `cmp` here.
+cmplxdivide|nogo|Go's test runner builds it with a second file, `cmplxdivide1.go`.
+convert4|known|A defined slice type converted to a defined pointer to an array, `PInt4(s)` (CS0030, CS1061).
+convert5|nogo|Needs a flag of Go's compiler.
+devirtualization_nil_panics|out|Checks the line number in the panic text of Go's compiler when it devirtualizes a call.
+finprofiled|out|Reads Go's heap profile of tiny objects.
+heapsampling|out|Reads Go's heap profile sampling.
+inline_caller|out|Counts the frames of functions Go's compiler inlines.
+linkmain_run|nogo|Runs Go's linker.
+linkobj|nogo|Runs Go's linker.
+linkx_run|nogo|Runs Go's linker.
+mallocfin|out|Prints the order in which Go's collector runs finalizers.
+maplinear|out|Times map inserts of NaN keys and fails above a ratio, so it can pass on one run and fail on the next.
+maymorestack|nogo|Needs a flag of Go's compiler.
+nilptr|out|Asks that a 256 MB variable sit in the first 256 MB of memory.
+nilptr_aix|nogo|AIX only.
+noinit|out|Reads the init tasks Go's linker writes, through `//go:linkname`.
+recover|known|#recover-returns-nil-in-a-method-deferred-through-reflect-types-method
+recover4|out|Unmaps a page and turns the memory fault into a panic (`debug.SetPanicOnFault`); .NET ends the process.
+slicecap|out|Compares the words of string headers after slicing, read through `unsafe`.
+stackobj|out|Asks at which collection Go's collector frees an object on the stack.
+stackobj3|out|As stackobj.
+typeparam/absdiff2|known|#a-struct-literal-or-conversion-of-a-type-parameter-does-not-build
+typeparam/absdiffimp2|known|#a-struct-literal-or-conversion-of-a-type-parameter-does-not-build
+typeparam/chans|out|Waits for a finalizer to run at a chosen moment; Go's own collector decides that.
+typeparam/chansimp|out|As typeparam/chans.
+typeparam/cons|known|A generic struct converted to a generic interface at arguments built from its own, `mapNil[a, b]` as `Function[Nil[a], any]` (CS1503).
+typeparam/eface|known|A generic interface returned as an interface written in place with the same methods, and back: two C# types (CS0266).
+typeparam/index2|known|Indexing a type parameter whose type set mixes a slice and an array (CS0021).
+typeparam/issue47925b|known|GO2CS2013: a pointer as the type argument of a constraint generic in it, `f[T I[T]]`, where no method names the parameter, is refused.
+typeparam/issue47925c|known|As typeparam/issue47925b.
+typeparam/issue47925d|known|As typeparam/issue47925b.
+typeparam/issue48137|known|#func-type-parameter-refused
+typeparam/issue48185a|nogo|A build test of two packages with no program file.
+typeparam/issue48306|known|#a-few-values-returned-as-a-generic-interface-in-a-generic-function-do-not-build
+typeparam/issue49295|known|A slice converted to a type parameter that is a pointer to an array (CS0030).
+typeparam/issue49659b|known|As typeparam/index2 (CS0021).
+typeparam/issue50833|known|`{f: 1}` as an element of a slice of a defined pointer type, or of a type parameter over a pointer (CS0144, CS0304).
+typeparam/issue51236|known|A constraint that lists one unnamed slice type without `~`, `interface{ []byte }` (CS0527).
+typeparam/issue51303|known|A generic slice type met with a constraint that has both `~[]E` and a method naming `E` (CS0315).
+typeparam/issue54225|known|A generic struct as the type argument of an anonymous constraint with an unexported method (CS0315).
+typeparam/nested|known|#a-local-pointer-or-generic-type-in-a-generic-function-is-one-type
+unsafebuiltins|out|Asks `unsafe.Slice` and `unsafe.String` to panic at a made-up address, the last byte of memory.
+zerosize|out|Asks that every zero-size allocation share one address; the Go specification leaves this open.
