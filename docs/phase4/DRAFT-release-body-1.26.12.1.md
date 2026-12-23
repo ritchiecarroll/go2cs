@@ -1,4 +1,4 @@
-<!-- P6, 2026-12-23: the GitHub release body of 1.26.12.1, a draft for COORD. Paste everything below this comment: one line per paragraph, no wrapping. Source: docs/news/release-1-26-12-1.md and docs/DRAFT-news-next.md at 65e2f23e4c, read again at 35cdde844d (the second close). HELD: the start-up line in "Speed" waits for C1's and P1's last reading; it now says what the release news says. -->
+<!-- P6, 2026-12-23: the GitHub release body of 1.26.12.1, a draft for COORD. Paste everything below this comment: one line per paragraph, no wrapping. Source: docs/news/release-1-26-12-1.md and docs/DRAFT-news-next.md at 65e2f23e4c, read again at 35cdde844d (the second close). The start-up and SQLite lines in "Speed": C1 and P1 at 35cdde844d, linux/amd64, JIT, against 1.26.11.1 (C1: 0.366 to 0.440 s over 60 pairs, and SQLite 61.9 to 49.8 s, 676 to 471 MB; P1: 444 to 520 ms). -->
 
 **go2cs converts Go source into C# that behaves like the Go it came from and reads close to it. The Go standard library, converted, ships as the `go.*` NuGet packages.**
 
