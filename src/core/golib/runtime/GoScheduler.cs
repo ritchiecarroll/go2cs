@@ -946,7 +946,6 @@ public static class GoScheduler
             if (s_retake && (queued || Volatile.Read(ref s_pWaiters) > 0))
             {
                 int retake = 0;
-                int retakePinned = 0;
                 int sensed = 0;
 
                 lock (s_carriersLock)
@@ -969,22 +968,33 @@ public static class GoScheduler
 
                         if ((native && ++carrier.NativeTicks >= 2) || (waiting && ++carrier.SensedTicks >= 2))
                         {
-                            // DESIGN-mn-pin.md 15.2: the flag is set BEFORE the retake is published, so a step that releases
-                            // the retake at once still lowers the pinned count it raises.
+                            // DESIGN-mn-pin.md 15.2: the pinned share is raised BEFORE the retake is published, so a step
+                            // that releases the retake at once lowers the share this raised. The step may have counted
+                            // itself blocked since the reading above (it handed its P off): the carrier then holds two
+                            // shares, its own and this one, and each is lowered where its s_blocked falls.
                             bool pinned = carrier.IsPinned && !s_retakeUnpinned;
-                            carrier.BlockedPinned = pinned;
+
+                            if (pinned)
+                                carrier.RaisePinnedShare();
 
                             BeforeRetakeForTest?.Invoke(carrier.Thread);
 
                             if (Interlocked.CompareExchange(ref carrier.Retaken, 1, 0) == 0)
                             {
+                                // s_blocked rises here, under the lock and beside the pinned share, so that no reader of
+                                // SharedUnblocked (each holds this lock) sees the share without it. The P is released
+                                // after the walk.
+                                Interlocked.Increment(ref s_blocked);
                                 retake++;
 
                                 if (!native)
                                     sensed++;
-
-                                if (pinned)
-                                    retakePinned++;
+                            }
+                            else if (pinned)
+                            {
+                                // An earlier retake still stands against this step: nothing was published, so the share
+                                // raised for it is taken back.
+                                carrier.UnblockCounted();
                             }
                         }
                     }
@@ -996,11 +1006,6 @@ public static class GoScheduler
                         Interlocked.Increment(ref s_sensed);
                     else
                         Interlocked.Increment(ref s_retakes);
-
-                    Interlocked.Increment(ref s_blocked);
-
-                    if (i < retakePinned)
-                        Interlocked.Increment(ref s_pinnedBlocked);
 
                     ReleaseP();
                     EnsureCarrier();
@@ -1116,25 +1121,35 @@ public static class GoScheduler
 
         internal bool IsPinned => m_pinned is not null;
 
-        // DESIGN-mn-pin.md 15.2: whether this carrier's share of s_blocked is a pinned one. Set where its s_blocked rises (by
-        // the monitor before a retake is published), read and cleared where it falls.
-        internal bool BlockedPinned;
+        // DESIGN-mn-pin.md 15.2: how many of this carrier's shares of s_blocked are pinned ones, and so how much of
+        // s_pinnedBlocked is this carrier's. A count, not a flag: a carrier can hold two shares at once, its own (it
+        // handed its P off, or it waits for its pinned goroutine) and the monitor's (a retake published against the same
+        // step a moment later). Every raise of s_pinnedBlocked for a carrier goes through RaisePinnedShare, and every
+        // fall of a share of s_blocked through UnblockCounted, which lowers one of each while a share stands.
+        internal int PinnedShares;
 
         internal void BlockCounted()
         {
             if (IsPinned)
-            {
-                BlockedPinned = true;
-                Interlocked.Increment(ref s_pinnedBlocked);
-            }
+                RaisePinnedShare();
+        }
+
+        // The monitor's raise, before it publishes a retake of a pinned carrier's P; and BlockCounted's.
+        internal void RaisePinnedShare()
+        {
+            Interlocked.Increment(ref PinnedShares);
+            Interlocked.Increment(ref s_pinnedBlocked);
         }
 
         internal void UnblockCounted()
         {
-            if (BlockedPinned)
+            while (Volatile.Read(ref PinnedShares) is var shares and > 0)
             {
-                BlockedPinned = false;
+                if (Interlocked.CompareExchange(ref PinnedShares, shares - 1, shares) != shares)
+                    continue;
+
                 Interlocked.Decrement(ref s_pinnedBlocked);
+                return;
             }
         }
         private object? m_pinnedStep;
