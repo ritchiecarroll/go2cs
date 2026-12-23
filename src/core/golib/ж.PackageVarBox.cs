@@ -39,8 +39,6 @@ namespace go.golib;
 /// <typeparam name="T">Type of the variable.</typeparam>
 internal sealed class PackageVarBox<T> : ж<T>, IPackageLevelStorage
 {
-    private static readonly ConcurrentDictionary<string, PackageVarBox<T>> s_pointers = new(StringComparer.Ordinal);
-
     private static readonly bool s_valueCanBeNull =
         !typeof(T).IsValueType || Nullable.GetUnderlyingType(typeof(T)) is not null;
 
@@ -53,7 +51,7 @@ internal sealed class PackageVarBox<T> : ж<T>, IPackageLevelStorage
 
     // Go's pointer to a package variable is a constant and allocates nothing, so no allocation is charged.
     internal static PackageVarBox<T> Of(PackageVarRef<T> variable, string name) =>
-        s_pointers.TryGetValue(name, out PackageVarBox<T>? pointer) ? pointer : s_pointers.GetOrAdd(name, new PackageVarBox<T>(variable));
+        (PackageVarBox<T>)(GoBoxTables.PackageVarBoxes.TryGetValue(name, out object? pointer) ? pointer : GoBoxTables.PackageVarBoxes.GetOrAdd(name, new PackageVarBox<T>(variable)));
 
     /// <inheritdoc/>
     // As a heap box's (StandardBox<T>.Value): a held nil refuses here, and ValueSlot is how a pointer is read or replaced.

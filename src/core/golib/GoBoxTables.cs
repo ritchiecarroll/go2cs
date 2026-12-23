@@ -46,6 +46,16 @@ internal static class GoBoxTables
     /// <summary>The canonical typed nil that also carries a reached map's KEY dims, per (pointee type, key dims, dims).</summary>
     internal static ConcurrentDictionary<(Type, GoArrayDimsKey, GoArrayDimsKey), object> NilKeyDimsBoxes => NilBoxes.KeyDims;
 
+    /// <summary>The one pointer to an imported package's variable, by the variable's name with its import path
+    /// (<c>PackageVarBox&lt;T&gt;</c>). A name has one type, so it alone is the key.</summary>
+    internal static ConcurrentDictionary<string, object> PackageVarBoxes => PackageVars.Boxes;
+
+    // Apart for the same reason as NilBoxes: only a program that takes such a pointer asks for the dictionary.
+    private static class PackageVars
+    {
+        internal static readonly ConcurrentDictionary<string, object> Boxes = new(StringComparer.Ordinal);
+    }
+
     // Apart from the tables around them, which every program builds with its first field pointer: these two dictionaries
     // are instantiations of their own, and only a nil pointer to a Go array asks for them.
     private static class NilBoxes

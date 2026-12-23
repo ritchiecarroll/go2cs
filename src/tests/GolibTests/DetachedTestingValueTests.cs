@@ -85,6 +85,6 @@ public class DetachedTestingValueTests
 
         Assert.IsTrue(same, "one test's T equals itself");
         Assert.IsFalse(subtest, "a subtest's T is its own");
-        Assert.IsTrue(reflect_package.DeepEqual(new StandardBox<testing_package.T>(default), new StandardBox<testing_package.T>(default)), "two zero Ts");
+        Assert.IsTrue(reflect_package.DeepEqual(new StandardBox<testing_package.T>(new testing_package.T()), new StandardBox<testing_package.T>(new testing_package.T())), "two zero Ts");
     }
 }
