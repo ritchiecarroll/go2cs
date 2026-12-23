@@ -2066,9 +2066,14 @@ func renderCSFullTypeNameAs(typeName string, rootNested bool, declared bool) str
 			// (`[]chan<- T` emitted `go.slice<go.chan<_ T>`). `<-` cannot occur inside an import path.
 			pathStart := importPathStart(typeName[:scanEnd])
 
-			typeName = typeName[:pathStart] + keepingChanArrows(typeName[pathStart:], func(text string) string {
-				return convertImportPathToNamespace(text, "")
-			})
+			// A word that begins after the last slash is no path: it is the result of a func type whose parameters
+			// name a type of the package itself (`func(*example.com.main_package/Document, int) bool`). Converted as
+			// a path segment, `bool` became `@bool`, which names nothing. The func branch below renders each piece.
+			if lastSlash == -1 || pathStart < lastSlash {
+				typeName = typeName[:pathStart] + keepingChanArrows(typeName[pathStart:], func(text string) string {
+					return convertImportPathToNamespace(text, "")
+				})
+			}
 		}
 	}
 
